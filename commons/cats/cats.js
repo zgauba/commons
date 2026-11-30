@@ -168,11 +168,11 @@ function drawStations(){
     var title = stationTitle(s, x.programme), home = x.programme ? homeCats(s.id) : [];
     var miss = home.some(function(c){ return c.status === "missing"; });
     pts.push([s.lat, s.lng]);
-    /* Leaflet sets string content as HTML: names are escaped. Programme: how many cats live here; red = one is missing */
+    var head = title + (home.length ? " · " + jcFmt(home.length === 1 ? "ca_pin_cat" : "ca_pin_cats", { n: home.length }) : "");
+    /* dots only, the name on tap: always-on labels piled up and hid the pins (programme coordinator, 2026-11-30).
+       Leaflet sets string content as HTML: names are escaped. Programme: how many cats live here; red = one is missing */
     L.circleMarker([s.lat, s.lng], { radius: 11, weight: 3, color: col.ink, fillColor: miss ? col.danger : col.accent, fillOpacity: .95 }).addTo(m)
-      .bindTooltip('<span dir="auto">' + esc(title + (home.length ? " · " + jcFmt(home.length === 1 ? "ca_pin_cat" : "ca_pin_cats", { n: home.length }) : "")) + '</span>',
-        { permanent: true, direction: "top", offset: [0, -12], className: "bklabel" })
-      .bindPopup(jcPopHtml({ head: esc(title), headAuto: true, lat: s.lat, lng: s.lng,
+      .bindPopup(jcPopHtml({ head: esc(head), headAuto: true, lat: s.lat, lng: s.lng,
         body: '<div class="meta" dir="auto">' + esc(areaName(x.d, s.area_id)) + '</div>' +
           (x.programme && s.private === true ? '<div class="head"><span class="chip">' + esc(jcT("ca_private")) + '</span></div>' : ''),
         /* the cats after History · Directions: a long list scrolls (maxHeight) without pushing those out of reach */

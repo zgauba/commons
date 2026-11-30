@@ -343,6 +343,14 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
 - **Built 2026-11-19** (PR `cats-stations-cats-map`; review `docs/qa/cats-stations-cats-map-review-2026-11-19.md`):
   programme pins show "· N cats" and turn red when one is missing; the popup lists the cats (missing first), tap → cat page.
 
+### Cats map: dots only, name on tap  ·  decided (programme coordinator, 2026-11-30)
+- **Ask:** "just show the dots on the map and then the name comes up when the dot is clicked", so the locations show
+  clearly. Her screenshot: zoomed out, the always-on station labels pile up and hide the pins.
+- **Cause:** `cats.js` `drawStations()` binds a permanent tooltip (`bklabel`) per station.
+- **Fix:** drop the permanent label on the Cats map. The popup already shows the name, area and the cats; its heading
+  gains the "· N cats" count. The red dot (a cat missing) stays. Courts and Events keep their labels (few pins / shown
+  only from zoom 18). Screen-logic tier, no DB.
+
 ### Cats: road incidents, new colonies, one map with layers  ·  idea (programme coordinator, 2026-11-20)
 **The asks (her words, paraphrased):** (1) pin where cats are found **hit or dead on community roads**: many are run
 over, alive, and need expensive vet care; it is a traffic-safety issue too. She wants it as a programme metric so
@@ -365,11 +373,22 @@ Stations · Sightings · Incidents (multi-select = overlay) and a period (30 day
   Counting rule from her doc applies: road deaths count once in total deaths.
 - **M3 — Overlay + period filter** on the shared map (lands with M1, used by M2).
 
-**Open questions for Zee / her:** residents see incidents (community safety) or programme only (distressing,
-blames streets)? Residents report an injured cat in the app? (No alerts exist: an urgent in-app report could sit
-unseen, so urgent = WhatsApp the coordinator, in-app = record after.) Who logs incidents: volunteers too, or
-coordinators only? Does "colony" need its own lifecycle (watched → TNVR'd → stable) or is a flagged sighting enough?
-Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, maybe resident-facing).
+**Decisions (Zee, 2026-11-30)** (she asked again on 2026-11-30; same asks):
+- **Q1 Residents see incidents: yes.** Community safety outweighs the "distressing" concern. The resident view
+  carries no photos (graphic) and no reporter; pin, date and outcome only. Exact fields settled in `/plan-change`.
+- **Q2 Urgent cases go by WhatsApp:** residents with an injured cat WhatsApp the coordinator (the app has no alerts,
+  so an in-app report could sit unseen). The app records the incident afterwards; no resident "report an injured
+  cat" form for now.
+- **Q3 Who logs incidents: volunteers and coordinators** (recommended, Zee to confirm). Matches the volunteer role
+  above ("log feeding visits, sightings, incidents"). Volunteers are the ones on the roads; coordinators can edit or
+  hide any incident (moderation, same as sightings).
+- **Q4 Colonies: a flagged sighting, no lifecycle** (recommended, Zee to confirm). Colony = a sighting with a
+  headcount and a "new colony" flag. A colony the programme starts managing becomes a **station** (stations are the
+  managed colonies), so a watched → TNVR'd → stable lifecycle would duplicate stations and needs someone to keep
+  updating it. Later, "Make a station from this colony" if wanted. Revisit after ~3 months of data.
+- Still to ask her: **backfill** of past road cases (below).
+
+Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing per Q1 → full data/PII review tier).
 - **Backfill:** patterns need months of steady logging. Ask her whether past road cases (her records, WhatsApp history) can be loaded with the CC-6 import so the incident map isn't empty on day one.
 - Testers were told (tester guide, "Coming next") that these are being designed, with no date.
 
