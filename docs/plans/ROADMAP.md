@@ -379,10 +379,10 @@ Stations · Sightings · Incidents (multi-select = overlay) and a period (30 day
 - **Q2 Urgent cases go by WhatsApp:** residents with an injured cat WhatsApp the coordinator (the app has no alerts,
   so an in-app report could sit unseen). The app records the incident afterwards; no resident "report an injured
   cat" form for now.
-- **Q3 Who logs incidents: volunteers and coordinators** (recommended, Zee to confirm). Matches the volunteer role
+- **Q3 Who logs incidents: volunteers and coordinators.** Matches the volunteer role
   above ("log feeding visits, sightings, incidents"). Volunteers are the ones on the roads; coordinators can edit or
   hide any incident (moderation, same as sightings).
-- **Q4 Colonies: a flagged sighting, no lifecycle** (recommended, Zee to confirm). Colony = a sighting with a
+- **Q4 Colonies: a flagged sighting, no lifecycle.** Colony = a sighting with a
   headcount and a "new colony" flag. A colony the programme starts managing becomes a **station** (stations are the
   managed colonies), so a watched → TNVR'd → stable lifecycle would duplicate stations and needs someone to keep
   updating it. Later, "Make a station from this colony" if wanted. Revisit after ~3 months of data.
