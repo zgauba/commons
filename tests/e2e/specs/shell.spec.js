@@ -376,7 +376,7 @@ test("the footer (credit + Ideas & Feedback for members) is on every page; hidde
     const f = page.locator("#jcFooter");
     await expect(f).toBeVisible();
     await expect(f.locator("#credit")).toHaveText("Made by Zeeshan, your neighbor in Jubail Island");
-    await expect(f.locator("#credit a")).toHaveAttribute("href", "https://zgauba.github.io/");
+    await expect(f.locator("#credit a")).toHaveAttribute("href", "https://zeeshangauba.com/");
     await expect(f.locator("#fbLink")).toHaveAttribute("href", fb);
     await expect(page.locator("footer")).toHaveCount(1);                         // never two
   }

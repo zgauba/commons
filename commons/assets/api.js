@@ -369,7 +369,7 @@ function jcFooter(root){
   f.innerHTML = (JC_ME ? '<div class="fb"><a id="fbLink" href="' + root + 'home/?tab=account#feedback">' + esc(jcT("fb_link")) + '</a></div>' : '') +
     '<div id="credit">' + esc(jcT("credit_before")) +
     /* own tab: Commons stays open (Zee) */
-    '<a href="https://zgauba.github.io/" target="_blank" rel="noopener">' + esc(jcT("credit_name")) + '</a>' + esc(jcT("credit_after")) + '</div>';
+    '<a href="https://zeeshangauba.com/" target="_blank" rel="noopener">' + esc(jcT("credit_name")) + '</a>' + esc(jcT("credit_after")) + '</div>';
 }
 
 /* ---------- OT-1: filter chips + search, one copy for Pets and Organizer Tools (docs/plans/OT-organizer-tools-ia.md) ---------- */
