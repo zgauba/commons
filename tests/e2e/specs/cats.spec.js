@@ -922,7 +922,8 @@ test("DS-4c: residents' stations — a map with the public pins, the sort choice
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
   await expect(page.locator("#caMap")).toHaveAttribute("aria-label", "Map of the feeding stations");
-  await expect(page.locator("#caMap .bklabel")).toHaveText(["Behind the souk"]);
+  await expect(page.locator("#caMap path.leaflet-interactive")).toHaveCount(1);
+  await expect(page.locator("#caMap .leaflet-tooltip")).toHaveCount(0);                     // dots only, the name on tap (2026-11-30)
   await expect(page.locator("#caMap")).not.toContainText("S-0");                            // no Station ID for residents
   await expect(page.locator(".sortopts [data-sort]")).toHaveText(["Nearest Home", "Nearest Me"]);   // UI review E3: as Courts
   await expect(page.locator("#caStList > li.caStation .acts").getByRole("link", { name: "Directions" })).toHaveCount(1);
@@ -963,8 +964,8 @@ test("DS-4c: the programme's stations — private pins too, popup opens the hist
   await signIn(page);
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
-  await expect(page.locator("#caMap .bklabel")).toHaveCount(2);
-  await expect(page.locator("#caMap .bklabel")).toContainText(["S-002 · Next door"]);
+  await expect(page.locator("#caMap path.leaflet-interactive")).toHaveCount(2);           // the private pin too
+  await expect(page.locator("#caMap .leaflet-tooltip")).toHaveCount(0);
   // Nearest Home first (Villa 12's pin: S-001 ≈ 200 m, S-002 ≈ 1.3 km)
   await expect(page.locator("#sortHome")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#caStList > li").first()).toHaveAttribute("data-station", S1);
@@ -1007,13 +1008,17 @@ test("stations map (programme): cats per station, red pin for a missing cat, pop
   await signIn(page);
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
-  await expect(page.locator("#caMap .bklabel")).toContainText(["S-001 · Behind the souk · 3 cats", "S-002 · Next door"]);
-  await expect(page.locator("#caMap .bklabel").nth(1)).not.toContainText("cat");   // no cats at S-002: no count
+  await expect(page.locator("#caMap .leaflet-tooltip")).toHaveCount(0);           // dots only (2026-11-30): the count is in the popup
   const fills = await page.locator("#caMap path.leaflet-interactive").evaluateAll((ps) => ps.map((p) => p.getAttribute("fill")));
   const danger = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--jc-danger").trim());
   expect(fills.filter((f) => f === danger)).toHaveLength(1);                     // only the station with a missing cat is red
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/stations-cats-map.png" });
-  await page.locator("#caMap path.leaflet-interactive").nth(0).click({ force: true });
+  await page.locator("#caMap path.leaflet-interactive").nth(1).click({ force: true });
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("S-002 · Next door");   // no cats at S-002: no count
+  await page.locator(".leaflet-popup-close-button").click();                       // it covers the pin next door
+  await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+  await page.locator("#caMap path.leaflet-interactive").nth(0).dispatchEvent("click");   // the pan may have moved it off screen
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("S-001 · Behind the souk · 3 cats");
   const btns = page.locator(".leaflet-popup [data-popcat]");
   await expect(btns).toHaveText(["Luna · Missing", "Ash", "Caramel"]);           // missing first, then A–Z
   await expect(btns.first()).toHaveClass(/danger/);
