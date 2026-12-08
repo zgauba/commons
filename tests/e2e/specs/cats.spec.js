@@ -1497,3 +1497,20 @@ test("IM-1 Arabic: the layer and period pills and the count line, right to left"
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im1-layers-ar.png", fullPage: true });
 });
+
+test("IM-1 code review M1: when the sightings arrive, focus stays on the pill just tapped", async ({ page }) => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const sink = [];
+  await stubBackend(page, { rpc: mapBackend(["cats_vol"], sink, () => ok({ points: MP_POINTS, truncated: false, unplaced: 0, days: 90 })) });
+  await page.route(/jc_cat_map_points/, async (route) => { await gate; await route.fallback(); });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLy_sightings").click();
+  await expect(page.locator("#caMapCount")).toHaveText("One moment…");
+  await expect(page.locator("#caLy_sightings")).toBeFocused();
+  release();
+  await expect(page.locator("#caMapCount")).toHaveText("2 sightings");
+  await expect(page.locator("#caLy_sightings")).toBeFocused();                    // not dropped to the page
+});

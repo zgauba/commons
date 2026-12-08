@@ -50,17 +50,19 @@ function mapFetch(){
   rpc("jc_cat_map_points", { p_days: p === "all" ? null : Number(p) }).then(function(d){
     if (mp !== me) return;
     mp = { period: p, data: hObj(d) ? d : { points: [] } };
-    mapApply();
+    mapApply(true);
   }, function(e){
     if (mp !== me) return;
     mp = { period: p, err: (e && e.code) || "UNKNOWN" };
-    mapApply(); caMsg(mp.err);
+    mapApply(true); caMsg(mp.err);
   });
 }
-/* the controls and both layers, on the map drawn now (no redraw of the page, no refit) */
-function mapApply(){
-  var box = el("caMapCtl");
-  if (box) { box.innerHTML = mapCtlInner(); mapCtlWire(); }
+/* the controls and both layers, on the map drawn now (no redraw of the page, no refit).
+   late: a reply arrived — only the count line changes, so the pill that has focus stays (code review M1) */
+function mapApply(late){
+  var box = el("caMapCtl"), cnt = el("caMapCount");
+  if (late && cnt) cnt.textContent = mapCountText();
+  else if (box) { box.innerHTML = mapCtlInner(); mapCtlWire(); }
   if (!smap || !stGroup || !siGroup) return;
   siGroup.clearLayers();
   if (mapLayerOn("sightings")) mapPoints().forEach(function(p){ sightingPin(p).addTo(siGroup); });
