@@ -1683,3 +1683,18 @@ test("IM-2 Arabic: the Colonies pill, the colony popup and the form, right to le
   await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("مستعمرة جديدة · 6 قطط");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im2-map-ar.png", fullPage: true });
 });
+
+test("IM-2 Arabic: the sighting form's count and New colony, right to left", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  await stubBackend(page, { rpc: logBackend(["cats_vol"], { activity: [] }) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator("#caLogAct").click();
+  await page.locator("#caKind_sighting").click();
+  await page.locator("#caSCol").check();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("label.check:has(#caSCol)")).toHaveText("مستعمرة جديدة");
+  await expect(page.locator("#caSStBox")).toBeHidden();
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im2-form-ar.png", fullPage: true });
+});
