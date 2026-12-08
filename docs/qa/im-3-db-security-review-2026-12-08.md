@@ -69,6 +69,15 @@ Reviewers: `database-reviewer` and `security-reviewer` (static reads, foreground
 - Browser: `cats.spec.js` "IM-3: today's Activity list ignores an incident entry …" passes; mutation (log.js filter lets
   `incident` through) fails it (4 entries, expected 3). `cats.spec.js` + `cats-reports.spec.js` mobile: **102 passed**.
 
+## Applied (Zee: "apply", 2026-12-08)
+
+- One transaction: migration + history row `20261208190000 im3_cat_incidents`. Live after apply: last migration
+  `20261208190000`, `jc_cat_incidents` exists, 7 `jc_cat_incident%` functions, `jc_cat_activity` knows `incident`,
+  authenticated functions **131**, no test community or user left.
+- Full suite against the live schema (no migration argument): half A **936**, half B **1,139** — same as the dry run.
+- Security advisors: the same 5 categories as before the change; the new table and functions appear only under the two
+  by-design ones (RLS on with no policies = RPC-only; SECURITY DEFINER callable by `authenticated`).
+
 ## For IM-4 (carried, not IM-3 scope)
 
 - Disable Save while an incident save is in flight (DB-M3).
