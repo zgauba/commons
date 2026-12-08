@@ -15,7 +15,7 @@ var sd = null;          /* the sighting form's draft: { cat_id, desc, when, stat
 var logs = {};          /* history lists by key ("all:<filter>", "st:<id>", "cat:<id>") → { items, more, loading, err } */
 var actKind = "all";    /* the Activity tab's chip */
 var stLogId = null;     /* the station whose history is open */
-var LOG_KINDS = ["all", "visit", "sighting", "problem", "unidentified", "vet"];
+var LOG_KINDS = ["all", "visit", "sighting", "problem", "unidentified", "incident", "vet"];   /* IM-4: incidents */
 var caMinis = { maps: [], obs: null };   /* the sightings' small maps (map.js jcMinisDraw); cats.js show() takes them down */
 
 function logReset(){ logs = {}; mapReset(); }          /* IM-1: the map's sightings are fetched again too */
@@ -36,7 +36,7 @@ function logFetch(key, more){
   L.loading = true; L.err = null;
   rpc("jc_cat_activity", args).then(function(d){
     if (logs[key] !== L) return;
-    var items = d && Array.isArray(d.items) ? d.items.filter(function(x){ return hObj(x) && typeof x.id === "string" && (x.kind === "visit" || x.kind === "sighting" || x.kind === "vet"); }) : [];
+    var items = d && Array.isArray(d.items) ? d.items.filter(function(x){ return hObj(x) && typeof x.id === "string" && (x.kind === "visit" || x.kind === "sighting" || x.kind === "vet" || x.kind === "incident"); }) : [];   /* IM-4 */
     L.items = more ? L.items.concat(items) : items; L.more = !!(d && d.more === true); L.loading = false; L.loaded = true;
     logPaint(key);
   }, function(e){
@@ -75,8 +75,9 @@ function catLinks(list){
 function logItem(it, mini){
   var off = busy ? ' disabled' : '', can = it.can_hide === true, coord = canEditCats(), h = [];
   var hid = it.hidden === true ? '<span class="chip">' + esc(jcT("ca_l_hidden")) + '</span>' : '';   /* shares the sighting's chip row */
-  if (hid && it.kind !== "sighting") h.push('<div class="head">' + hid + '</div>');
+  if (hid && it.kind !== "sighting" && it.kind !== "incident") h.push('<div class="head">' + hid + '</div>');
   if (it.kind === "vet") h = h.concat(vetItemHtml(it));                                     /* CC-5, vet.js */
+  else if (it.kind === "incident") h = h.concat(incItemHtml(it, hid));                      /* IM-4, incident.js */
   else if (it.kind === "visit") {
     var checks = ["food", "water", "cleaned"].filter(function(k){ return it[k] === true; }).map(function(k){ return jcT("ca_v_" + k); });
     var counts = [["headcount", "ca_l_headcount"], ["unfamiliar", "ca_l_unfamiliar"], ["kittens", "ca_l_kittens"]].filter(function(p){
@@ -95,7 +96,7 @@ function logItem(it, mini){
     if (headN(it)) h.push('<div>' + esc(headText(it.headcount)) + '</div>');
   }
   if (typeof it.note === "string" && it.note) h.push('<div dir="auto">' + esc(it.note) + '</div>');
-  var pos = it.kind === "sighting" && finite(it.lat) && finite(it.lng);
+  var pos = (it.kind === "sighting" || it.kind === "incident") && finite(it.lat) && finite(it.lng);   /* IM-4 */
   if (pos && mini) h.push(jcMiniHtml(it.lat, it.lng));
   if (coord && it.kind === "sighting" && typeof it.description === "string" && it.description) {
     var live = catsList(reg).filter(function(c){ return !merged(c); });
@@ -106,13 +107,14 @@ function logItem(it, mini){
   var acts = [];
   if (pos) acts.push(jcMapLink(it.lat, it.lng));
   if (it.kind === "vet" && it.doc_url) acts.push(vetDocLink(it.doc_url));
+  if (it.kind === "incident") acts = acts.concat(incActs(it, off));                         /* IM-4: Edit · Mark Deceased */
   if (coord && it.kind === "sighting" && typeof it.description === "string" && it.description)
     acts.push('<button class="mini" type="button" data-llink="' + esc(it.id) + '"' + off + '>' + esc(jcT("ca_l_link")) + '</button>');
   if (can) acts.push('<button class="mini" type="button" data-lhide="' + esc(it.kind + ":" + it.id) + '" data-on="' + (it.hidden === true ? "0" : "1") + '"' + off + '>' +
     esc(jcT(it.hidden === true ? "ca_l_show" : "ca_l_hide")) + '</button>');
   if (acts.length) h.push('<div class="acts">' + acts.join("") + '</div>');
   return { liAttrs: 'class="caLog" data-log="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '"' + (it.hidden === true ? ' data-hidden' : ''),
-    meta: [jcT(it.kind === "visit" ? "ca_l_visit" : it.kind === "vet" ? "ca_l_vet" : "ca_l_sighting"), logWhen(it), logPlace(it),
+    meta: [jcT(it.kind === "visit" ? "ca_l_visit" : it.kind === "vet" ? "ca_l_vet" : it.kind === "incident" ? "ca_l_incident" : "ca_l_sighting"), logWhen(it), logPlace(it),
            typeof it.by === "string" && it.by ? jcFmt("ca_l_by", { n: it.by }) : ""].filter(Boolean).join(" · "),
     bodyHtml: h.join("") };
 }
@@ -128,7 +130,7 @@ function logListBody(key){
   if (err && !L.items.length) return h2 + err + '<div class="acts"><button class="btn ghost" type="button" data-lretry="' + esc(key) + '">' + esc(jcT("ca_l_retry")) + '</button></div>';
   var left = typeof window.L !== "undefined" ? LOG_MINIS : 0;      /* window.L = Leaflet (L here is the list) */
   return err + jcEntriesHtml({ heading: head, items: L.items.map(function(it){
-      var pin = it.kind === "sighting" && finite(it.lat) && finite(it.lng);
+      var pin = (it.kind === "sighting" || it.kind === "incident") && finite(it.lat) && finite(it.lng);
       return logItem(it, pin && left-- > 0);
     }), empty: jcT("ca_l_none"), emptyAttrs: 'data-lognone',
     afterHtml: L.more ? '<div class="acts"><button class="btn ghost" type="button" data-lmore="' + esc(key) + '"' + (L.loading ? ' disabled' : '') + '>' + esc(jcT("ca_l_more")) + '</button></div>' : '' });
@@ -141,16 +143,16 @@ function logWrite(name, args, okKey, btn){
   if (btn) jcBusy(btn.id || (btn.id = "caLb" + Date.now()), true);
   rpc(name, args).then(function(d){
     busy = false;
-    var it = d && (hObj(d.visit) ? d.visit : hObj(d.sighting) ? d.sighting : hObj(d.vet) ? d.vet : null);
+    var it = d && (hObj(d.visit) ? d.visit : hObj(d.sighting) ? d.sighting : hObj(d.vet) ? d.vet : hObj(d.incident) ? d.incident : null);
     Object.keys(logs).forEach(function(k){
       var box = document.querySelector('.caLogBox[data-logkey="' + k + '"]');
       if (!box || !it) { delete logs[k]; return; }
       logs[k].items = logs[k].items.map(function(x){ return x.id === it.id && x.kind === it.kind ? it : x; });
       logPaint(k);
     });
-    if (name === "jc_cat_log_hide") mapReset();                 /* IM-1: a hidden sighting leaves the map */
+    if (name === "jc_cat_log_hide" || name === "jc_cat_incident_mark_deceased") mapReset();   /* IM-1: a hidden sighting leaves the map */
     jcShowOk(jcT(okKey));
-    var again = it && document.querySelector('.caLog[data-log="' + it.id + '"] ' + (name === "jc_cat_log_hide" ? "[data-lhide]" : "[data-llink]"));
+    var again = it && document.querySelector('.caLog[data-log="' + it.id + '"] ' + (name === "jc_cat_log_hide" ? "[data-lhide]" : name === "jc_cat_incident_mark_deceased" ? "[data-lhide], [data-iedit]" : "[data-llink]"));
     if (again) again.focus();
   }, function(e){
     busy = false;
@@ -174,7 +176,19 @@ function logWire(root){
     if (!s) return;
     logWrite("jc_cat_sighting_link", { p_sighting: b.dataset.llink, p_cat: s.value || null }, s.value ? "ca_l_linked_ok" : "ca_l_unlinked_ok", b);
   });
+  /* IM-4: Edit / Mark Deceased on incidents — the entries of every list in this root */
+  Array.prototype.forEach.call(root.querySelectorAll(".caLogBox"), function(box){
+    var k = box.dataset.logkey, L = logs[k];
+    if (L) incWire(box, L.items, logBackFor(k));
+  });
+  if (root.classList && root.classList.contains("caLogBox") && logs[root.dataset.logkey]) incWire(root, logs[root.dataset.logkey].items, logBackFor(root.dataset.logkey));
   jcMinisDraw(caMinis, root === document ? null : root);
+}
+/* where Edit returns from a list: the cat's page, a station's history, or the Activity tab */
+function logBackFor(key){
+  if (key.indexOf("cat:") === 0) return { to: "cat", cat: key.slice(4) };
+  if (key.indexOf("st:") === 0) return { to: "stlog" };
+  return { to: "log" };
 }
 
 /* ---------- the Activity tab: one "Log activity" button (D10), the kinds, the list ---------- */
@@ -229,7 +243,8 @@ function logBack(b){
   else { if (b.to === "log") tab = "log"; show("home"); }
 }
 function kindHtml(k, off){
-  var items = [{ value: "visit", text: jcT("ca_l_visit") }, { value: "sighting", text: jcT("ca_l_sighting") }];
+  var items = [{ value: "visit", text: jcT("ca_l_visit") }, { value: "sighting", text: jcT("ca_l_sighting") },
+               { value: "incident", text: jcT("ca_l_incident") }];                             /* IM-4: the whole programme */
   if (canEditCats()) items.push({ value: "vet", text: jcT("ca_l_vet") });                    /* CC-5: coordinators */
   return jcPillsHtml({ id: "caKind", legend: jcT("ca_l_kind"), attr: "data-lkind", idPrefix: "caKind_", pressed: k, off: off, items: items });
 }
@@ -240,6 +255,7 @@ function wireKind(k, stationNow, back){
     var st = stationNow();
     if (b.dataset.lkind === "sighting") openSighting(null, back, st);
     else if (b.dataset.lkind === "vet") openVet(back);
+    else if (b.dataset.lkind === "incident") openIncident(back);                          /* IM-4 */
     else openVisit(st || null, back);
     var x = el("caKind_" + b.dataset.lkind); if (x) x.focus();
   });

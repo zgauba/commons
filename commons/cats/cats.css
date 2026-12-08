@@ -21,3 +21,5 @@
 /* IM-2: a new colony on the programme map — a light round pin with the headcount in it, ringed in the station green
    (stations are filled green dots, sightings small dark dots: size, shape and the number tell them apart) */
 .pin.caColony{background:var(--jc-bg); color:var(--jc-ink); border:3px solid var(--jc-accent); font-size:13px; font-weight:800}
+/* IM-4: a road incident — a dark pin with "!" (a different shape and fill from the sighting dot and the colony pin) */
+.pin.caInc{background:var(--jc-ink); color:var(--jc-bg); border:2px solid var(--jc-bg); font-size:15px; font-weight:900}
