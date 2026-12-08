@@ -5,43 +5,61 @@
    the count line says how many. Toggling changes the layers on the map in place: the view isn't refitted.
    Residents never see any of this (cats.js calls it for the programme only). Loaded before log.js and cats.js.
    IM-2 (docs/plans/IM-2-contract.md): a third pill, Colonies — sightings flagged "new colony" (always their own pin),
-   drawn as a round pin with the headcount inside; Sightings then shows the sightings that aren't colonies. */
+   drawn as a round pin with the headcount inside; Sightings then shows the sightings that aren't colonies.
+   IM-4 (docs/plans/IM-4-contract.md): a fourth pill, Incidents — road incidents (jc_cat_incident_points), a "!" pin
+   whose popup gives the outcome, cat or description, day and time. Residents get pills too, Stations · Incidents,
+   Incidents off at start: their pins and a dated list under the map come from jc_cat_incidents_public (outcome and day
+   only, pins rounded by the server). The period pills are shared. */
 
-var MAP_LAYERS = ["stations", "sightings", "colonies"], MAP_PERIODS = ["30", "90", "365", "all"];
+var MAP_LAYERS = ["stations", "sightings", "colonies", "incidents"], MAP_PERIODS = ["30", "90", "365", "all"];
+var RES_LAYERS = ["stations", "incidents"];                       /* IM-4: residents (the sightings reads are programme-only) */
 var mapOn = ["stations"], mapPeriod = "90";
 var mp = null;                        /* the sightings: { period, loading } | { period, data } | { period, err } */
-var stGroup = null, siGroup = null;   /* the two layers on the map drawn now (drawStations) */
+var mi = null;                        /* IM-4: the incidents, the same shape */
+var stGroup = null, siGroup = null, incGroup = null;   /* the layers on the map drawn now (drawStations) */
 
 function mapLayerOn(k){ return mapOn.indexOf(k) >= 0; }
-function mapWantsPoints(){ return mapLayerOn("sightings") || mapLayerOn("colonies"); }   /* IM-2: either needs the fetch */
+function mapWantsPoints(){ return !!prog && (mapLayerOn("sightings") || mapLayerOn("colonies")); }   /* IM-2: either needs the fetch */
+function mapWantsAny(){ return mapWantsPoints() || mapLayerOn("incidents"); }                      /* IM-4: the period applies */
+function mapLayers(){ return prog ? MAP_LAYERS : RES_LAYERS; }
 function isColony(p){ return p.new_colony === true; }
 /* the points the pills turned on (IM-2): colonies under Colonies, the rest under Sightings */
 function mapShown(){
   return mapPoints().filter(function(p){ return isColony(p) ? mapLayerOn("colonies") : mapLayerOn("sightings"); });
 }
-function mapReset(){ mp = null; }     /* a new or hidden sighting: fetch again next time (logReset) */
+function mapReset(){ mp = null; mi = null; }   /* a new or hidden entry: fetch again next time (logReset) */
 function mapPoints(){
   var d = mp && mp.period === mapPeriod && mp.data;
   return d ? (Array.isArray(d.points) ? d.points : []).filter(function(p){ return hObj(p) && typeof p.id === "string" && finite(p.lat) && finite(p.lng); }) : [];
 }
 function mapCountText(){
-  if (!mp || mp.period !== mapPeriod || mp.loading) return jcT("working");
-  if (mp.err) return "";                                            /* the message line says why */
-  var d = mp.data, si = mapLayerOn("sightings"), co = mapLayerOn("colonies");
-  var unplaced = si && finite(d.unplaced) ? d.unplaced : 0;      /* a colony always has its pin: only sightings lack one */
-  var n = si ? mapPoints().filter(function(p){ return !isColony(p); }).length + unplaced : 0;
-  var c = co ? mapPoints().filter(isColony).length : 0;
-  if (!n && !c) return jcT(si && co ? "ca_m_none_both" : co ? "ca_m_none_col" : "ca_m_none");
-  return [si ? jcFmt(n === 1 ? "ca_m_n1" : "ca_m_n", { n: n }) : "",
-          co ? jcFmt(c === 1 ? "ca_m_c1" : "ca_m_c", { n: c }) : "",
-          unplaced ? jcFmt("ca_m_unplaced", { n: unplaced }) : "",
-          d.truncated === true ? jcT("ca_m_trunc") : ""].filter(Boolean).join(" · ");
+  var pts = mapWantsPoints(), inc = mapLayerOn("incidents");
+  if ((pts && (!mp || mp.period !== mapPeriod || mp.loading)) || (inc && (!mi || mi.period !== mapPeriod || mi.loading))) return jcT("working");
+  if ((pts && mp.err) || (inc && mi.err)) return "";              /* the message line says why */
+  var parts = [], trunc = false;
+  if (pts) {
+    var d = mp.data, si = mapLayerOn("sightings"), co = mapLayerOn("colonies");
+    var unplaced = si && finite(d.unplaced) ? d.unplaced : 0;    /* a colony always has its pin: only sightings lack one */
+    var n = si ? mapPoints().filter(function(p){ return !isColony(p); }).length + unplaced : 0;
+    var c = co ? mapPoints().filter(isColony).length : 0;
+    if (!n && !c) parts.push(jcT(si && co ? "ca_m_none_both" : co ? "ca_m_none_col" : "ca_m_none"));
+    else parts.push(si ? jcFmt(n === 1 ? "ca_m_n1" : "ca_m_n", { n: n }) : "", co ? jcFmt(c === 1 ? "ca_m_c1" : "ca_m_c", { n: c }) : "",
+                    unplaced ? jcFmt("ca_m_unplaced", { n: unplaced }) : "");
+    trunc = d.truncated === true;
+  }
+  if (inc) {                                                        /* IM-4 */
+    var k = incPoints().length;
+    parts.push(k ? jcFmt(k === 1 ? "ca_m_i1" : "ca_m_i", { n: k }) : jcT("ca_m_none_inc"));
+    trunc = trunc || mi.data.truncated === true;
+  }
+  if (trunc) parts.push(jcT("ca_m_trunc"));
+  return parts.filter(Boolean).join(" · ");
 }
 function mapCtlInner(){
   return '<p class="help" id="caMapHelp">' + esc(jcT("ca_m_help")) + '</p>' +
     jcChipsHtml({ id: "caLayers", prefix: "caLy_", label: jcT("ca_m_layers"), multi: true, current: mapOn,
-      items: MAP_LAYERS.map(function(k){ return { key: k, text: jcT("ca_m_ly_" + k) }; }) }) +
-    (mapWantsPoints() ? jcChipsHtml({ id: "caPeriod", prefix: "caPd_", label: jcT("ca_m_period"), current: mapPeriod,
+      items: mapLayers().map(function(k){ return { key: k, text: jcT("ca_m_ly_" + k) }; }) }) +
+    (mapWantsAny() ? jcChipsHtml({ id: "caPeriod", prefix: "caPd_", label: jcT("ca_m_period"), current: mapPeriod,
         items: MAP_PERIODS.map(function(k){ return { key: k, text: jcT("ca_m_pd_" + k) }; }) }) +
       '<p class="help" id="caMapCount" role="status">' + esc(mapCountText()) + '</p>' : '');
 }
@@ -49,12 +67,16 @@ function mapCtlHtml(){ return '<div class="jcstack" id="caMapCtl">' + mapCtlInne
 function mapCtlWire(){
   jcChipsWire("caLayers", "caLy_", function(k){
     if (mapLayerOn(k)) mapOn = mapOn.filter(function(x){ return x !== k; }); else mapOn = mapOn.concat([k]);
-    if (k !== "stations" && mapLayerOn(k) && (!mp || mp.period !== mapPeriod || mp.err)) mapFetch();
+    if (k === "incidents") { if (mapLayerOn(k) && (!mi || mi.period !== mapPeriod || mi.err)) incFetch(); }   /* IM-4 */
+    else if (k !== "stations" && mapLayerOn(k) && (!mp || mp.period !== mapPeriod || mp.err)) mapFetch();
     mapApply();
   });
   jcChipsWire("caPeriod", "caPd_", function(k){
     if (k === mapPeriod) return;
-    mapPeriod = k; mapFetch(); mapApply();
+    mapPeriod = k;
+    if (mapWantsPoints()) mapFetch();
+    if (mapLayerOn("incidents")) incFetch();                        /* IM-4 */
+    mapApply();
   });
 }
 function mapFetch(){
@@ -72,23 +94,25 @@ function mapFetch(){
 /* the controls and both layers, on the map drawn now (no redraw of the page, no refit).
    late: a reply arrived — only the count line changes, so the pill that has focus stays (code review M1) */
 function mapApply(late){
-  var box = el("caMapCtl"), cnt = el("caMapCount");
+  var box = el("caMapCtl"), cnt = el("caMapCount"), ib = el("caIncBox");
   if (late && cnt) cnt.textContent = mapCountText();
   else if (box) { box.innerHTML = mapCtlInner(); mapCtlWire(); }
-  if (!smap || !stGroup || !siGroup) return;
-  siGroup.clearLayers();
+  if (ib) ib.innerHTML = incListHtml();                              /* IM-4: residents' list under the map */
+  if (!smap || !stGroup || !siGroup || !incGroup) return;
+  siGroup.clearLayers(); incGroup.clearLayers();
   mapShown().forEach(function(p){ (isColony(p) ? colonyPin(p) : sightingPin(p)).addTo(siGroup); });
-  [[siGroup, "points"], [stGroup, "stations"]].forEach(function(x){      /* sightings first: the stations sit on top */
+  incShown().forEach(function(p){ incidentPin(p).addTo(incGroup); });
+  [[siGroup, "points"], [incGroup, "incidents"], [stGroup, "stations"]].forEach(function(x){      /* points first: the stations sit on top */
     if (x[1] === "points" ? mapWantsPoints() : mapLayerOn(x[1])) { if (!smap.hasLayer(x[0])) x[0].addTo(smap); } else if (smap.hasLayer(x[0])) smap.removeLayer(x[0]);
   });
   if (mapLayerOn("stations") && smap.hasLayer(stGroup)) stGroup.eachLayer(function(l){ if (l.bringToFront) l.bringToFront(); });
   /* UI review U2: sightings just arrived and some are off screen → widen to show every visible pin; never on a toggle,
      never when they are all in view already (the map doesn't jump) */
-  var pts = mapShown().map(function(p){ return [p.lat, p.lng]; });
+  var pts = mapShown().concat(incShown()).map(function(p){ return [p.lat, p.lng]; });
   if (late && pts.length) {
     var b = smap.getBounds();
     if (pts.some(function(q){ return !b.contains(q); })) {
-      if (mapLayerOn("stations")) stationsOf(prog).filter(function(s){ return s.archived !== true; }).forEach(function(s){ pts.push([s.lat, s.lng]); });
+      if (mapLayerOn("stations")) stationsOf(prog || places).filter(function(s){ return s.archived !== true; }).forEach(function(s){ pts.push([s.lat, s.lng]); });
       jcFitPins(smap, pts);
     }
   }
@@ -128,4 +152,80 @@ function colonyPin(p){
     .bindPopup(jcPopHtml({ head: esc(n ? jcFmt("ca_m_colony", { n: n }) : jcT("ca_s_colony")), body: body,
       acts: jcMapLink(p.lat, p.lng, "mini") +
         (cat ? '<button type="button" class="mini" data-popcat="' + esc(cat.id) + '" dir="auto">' + esc(jcT("ca_m_open_cat")) + '</button>' : '') }), JC_POPUP);
+}
+
+/* ---------- IM-4: road incidents ---------- */
+/* the programme gets points (jc_cat_incident_points); residents get items (jc_cat_incidents_public: lat, lng, day,
+   outcome only). Same filter: an entry without a usable pin is never drawn */
+function incPoints(){
+  var d = mi && mi.period === mapPeriod && mi.data;
+  var list = d ? (prog ? d.points : d.items) : null;
+  return (Array.isArray(list) ? list : []).filter(function(p){ return hObj(p) && finite(p.lat) && finite(p.lng); });
+}
+function incShown(){ return mapLayerOn("incidents") ? incPoints() : []; }
+function incFetch(){
+  var p = mapPeriod, me = mi = { period: p, loading: true };
+  rpc(prog ? "jc_cat_incident_points" : "jc_cat_incidents_public", { p_days: p === "all" ? null : Number(p) }).then(function(d){
+    if (mi !== me) return;
+    mi = { period: p, data: hObj(d) ? d : {} };
+    mapApply(true);
+  }, function(e){
+    if (mi !== me) return;
+    mi = { period: p, err: (e && e.code) || "UNKNOWN" };
+    mapApply(true); caMsg(mi.err);
+  });
+}
+/* the day an incident happened: residents get the day itself, the programme the instant (day + time) */
+function incDay(p){ return typeof p.day === "string" ? dateText(p.day) : typeof p.happened_at === "string" ? dayOf(p.happened_at) : ""; }
+/* one shape for every incident ("!" in a pin: never the sighting dot or the numbered colony pin); the outcome is in
+   words in the popup and the pin's title, never shape or colour alone */
+function incidentPin(p){
+  var out = incOutText(p.outcome) || jcT("ca_l_incident");
+  var body;
+  if (prog) {
+    var cat = hObj(p.cat) && typeof p.cat.id === "string" ? p.cat : null;
+    var who = cat ? [cat.code, cat.name].filter(Boolean).join(" · ") : typeof p.description === "string" ? p.description : "";
+    body = (who ? '<div dir="auto">' + esc(who) + '</div>' : '') +
+      '<div class="meta">' + esc(incDay(p) + (typeof p.happened_at === "string" ? " " + jcClock(p.happened_at, cfg) : "")) + '</div>';
+    return L.marker([p.lat, p.lng], { icon: jcGlyphPin({ inner: "!", cls: " caInc", size: 26 }), keyboard: true, title: out })
+      .bindPopup(jcPopHtml({ head: esc(out), body: body, acts: jcMapLink(p.lat, p.lng, "mini") +
+        (cat ? '<button type="button" class="mini" data-popcat="' + esc(cat.id) + '" dir="auto">' + esc(jcT("ca_m_open_cat")) + '</button>' : '') }), JC_POPUP);
+  }
+  body = '<div class="meta">' + esc(incDay(p)) + '</div>';                         /* residents: the day, nothing else */
+  return L.marker([p.lat, p.lng], { icon: jcGlyphPin({ inner: "!", cls: " caInc", size: 26 }), keyboard: true, title: out })
+    .bindPopup(jcPopHtml({ head: esc(out), body: body }), JC_POPUP);
+}
+/* residents: the incidents in the period under the map, newest first as the server sends them ("the map is never the
+   only way", design §6), as the Pet page's Sightings rows: the shared dated-entry list (day as the meta line, the outcome
+   as the body; evaluator round 1 #7). Empty, loading or failed: nothing here (the count line / message say it) */
+function incListHtml(){
+  if (prog || !mapLayerOn("incidents") || !mi || mi.period !== mapPeriod || mi.loading || mi.err) return "";
+  var pts = incPoints();
+  if (!pts.length) return "";
+  return jcEntriesHtml({ heading: jcT("ca_m_inc_list"), id: "caIncList", items: pts.map(function(p){
+    return { meta: incDay(p), bodyHtml: '<div data-iout-row>' + esc(incOutText(p.outcome)) + '</div>' };
+  }) });
+}
+
+
+/* ---------- the map key ("Map Labels", the Events key window: jcKeySheet) ----------
+   One chip per kind of mark the viewer's map can show, under its layer's name (the programme: stations, a station with
+   a missing cat, sightings, colonies, incidents; residents: stations and incidents), each with a small copy of the mark. */
+function mapKeyHtml(){
+  function chip(sw, key){ return '<span class="chip"><span class="caKeySw" aria-hidden="true">' + sw + '</span><span>' + esc(jcT(key)) + '</span></span>'; }
+  var marks = {
+    stations: [chip('<span class="caKeyDot"></span>', "ca_k_station")].concat(prog ? [chip('<span class="caKeyDot caKeyMiss"></span>', "ca_k_station_missing")] : []),
+    sightings: [chip('<span class="caKeySi"></span>', "ca_k_sighting")],
+    colonies: [chip('<span class="pin caColony">3</span>', "ca_k_colony")],
+    incidents: [chip('<span class="pin caInc">!</span>', "ca_k_incident")]
+  };
+  /* a heading per layer, named as its pill (the Events key's heading-per-row) */
+  return '<div class="legend" id="caKey">' + mapLayers().map(function(k){
+    return '<h3>' + esc(jcT("ca_m_ly_" + k)) + '</h3><div class="row">' + marks[k].join("") + '</div>';
+  }).join("") + '</div>';
+}
+function mapKeyBtnHtml(){ return '<button type="button" class="lang" id="caLabelsBtn" aria-haspopup="dialog">' + esc(jcT("ev_labels")) + '</button>'; }
+function mapKeyWire(){
+  var b = el("caLabelsBtn");
+  if (b) b.addEventListener("click", function(){ jcKeySheet("caLabels", mapKeyHtml()); });
 }

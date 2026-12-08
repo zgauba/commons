@@ -45,7 +45,7 @@ function areasOf(d){ return (d && Array.isArray(d.areas) ? d.areas : []).filter(
 function stationsOf(d){ return (d && Array.isArray(d.stations) ? d.stations : []).filter(isStation); }
 function areaName(d, id){ var a = areasOf(d).filter(function(x){ return x.id === id; })[0]; return a ? a.name : ""; }
 function dayOf(iso){ return jcDayText(jcDateOf(iso, cfg), { weekday: undefined, year: "numeric" }); }
-function takeMap(){ if (map) { jcMapRemove(map); map = null; } if (ed && ed.w) ed.w.map = null; if (sd && sd.w) sd.w.map = null; if (rep && rep.w) rep.w.map = null; }
+function takeMap(){ if (map) { jcMapRemove(map); map = null; } if (ed && ed.w) ed.w.map = null; if (sd && sd.w) sd.w.map = null; if (rep && rep.w) rep.w.map = null; if (nd && nd.w) nd.w.map = null; }
 function draw(){ show(current); }
 
 /* ---------- data ---------- */
@@ -125,7 +125,9 @@ function stationListHtml(d, live, programme){
 }
 /* the whole Stations tab body below its buttons / help line */
 function stationsBlock(d, live, gone, programme, noneKey){
-  return (live.length && typeof L !== "undefined" ? jcMapHtml("caMap", sLayer, { attrs: ' role="region" aria-label="' + esc(jcT("ca_map_label")) + '"' }) : '') +
+  return (live.length && typeof L !== "undefined" ? jcMapHtml("caMap", sLayer, { attrs: ' role="region" aria-label="' + esc(jcT("ca_map_label")) + '"', before: mapKeyBtnHtml() }) +
+      jcKeySheetHtml("caLabels") +                                                                      /* the map key */
+      (programme ? '' : '<div class="jcstack" id="caIncBox">' + incListHtml() + '</div>') : '') +     /* IM-4: residents' list under the map */
     (live.length ? '<div class="jcstack" id="caStBox">' + stationListHtml(d, live, programme) + '</div>' : '<p class="help" id="caNone">' + esc(jcT(noneKey)) + '</p>') +
     (gone.length ? '<h2 class="group">' + esc(jcT("ca_archived_h")) + '</h2><ul class="bklist" id="caStGone">' + gone.map(function(s){ return stationCard(d, s, true); }).join("") + '</ul>' : '');
 }
@@ -161,11 +163,12 @@ function homeCats(stationId){
 function drawStations(){
   if (typeof L === "undefined" || !el("caMap")) return;
   var x = stationsData(), m = smap = jcBigMap("caMap", { cfg: cfg, layer: sLayer, onLayer: function(l){ sLayer = l; }, full: sfull });
+  mapKeyWire();
   jcFindMe(m, { alive: function(){ return smap === m; }, onPos: function(){ if (smap === m) redrawStList(); },
     onError: function(code){ sfull.set(false); caMsg(code); } });
   var col = jcMapColors(), pts = [];
   /* IM-1: the stations in their own layer, so the programme's pills can show / hide them (maplayers.js) */
-  stGroup = L.layerGroup(); siGroup = L.layerGroup();
+  stGroup = L.layerGroup(); siGroup = L.layerGroup(); incGroup = L.layerGroup();   /* IM-4: incidents */
   x.live.forEach(function(s){
     var title = stationTitle(s, x.programme), home = x.programme ? homeCats(s.id) : [];
     var miss = home.some(function(c){ return c.status === "missing"; });
@@ -196,12 +199,9 @@ function drawStations(){
     if (!b || smap !== m) return;
     sfull.set(false); catId = b.dataset.popcat; catTab = "about"; show("cat"); try { window.scrollTo(0, 0); } catch(e2){}
   });
-  if (!x.programme) stGroup.addTo(m);
-  else {
-    mapApply();                                   /* the layers turned on, the sightings already fetched */
-    if (!mapLayerOn("stations")) pts = [];
-    mapShown().forEach(function(p){ pts.push([p.lat, p.lng]); });
-  }
+  mapApply();                                     /* the layers turned on, the points already fetched (IM-4: residents too) */
+  if (!mapLayerOn("stations")) pts = [];
+  mapShown().concat(incShown()).forEach(function(p){ pts.push([p.lat, p.lng]); });
   jcFitPins(m, pts);
 }
 
@@ -224,7 +224,9 @@ var VIEWS = {
     if (!prog) {
       var pub = stationsOf(places);
       body = tab === "cats" ? catsHtml(pubCats, false) + repCtaHtml()
-        : '<p class="help">' + esc(jcT("ca_public_help")) + '</p>' + stationsBlock(places, pub, [], false, "ca_none_public");
+        : '<p class="help">' + esc(jcT("ca_public_help")) + '</p>' +
+          (pub.length && typeof L !== "undefined" ? mapCtlHtml() : '') +                  /* IM-4: Stations · Incidents */
+          stationsBlock(places, pub, [], false, "ca_none_public");
     } else body = tab === "areas" ? areasHtml() : tab === "cats" ? catsHtml(reg, true) + repCtaHtml() : tab === "log" ? logTabHtml()
       : tab === "reports" ? reportsTabHtml() : stationsHtml();
     el("view").innerHTML = head + jcTabsHtml("caTab_", keys, tab, function(k){
@@ -232,7 +234,11 @@ var VIEWS = {
       }, jcModTitle("cats"), "caPanel") +
       '<div ' + jcTabPanel("caTab_", tab, "caPanel") + '>' + body + '</div>';
     jcTabsWire("caTab_", keys, function(k){ tab = k; renaming = null; draw(); });
-    if (!prog) { if (tab === "cats") { wireCats(pubCats); wireRepCta(); } else { wireStSort(); drawStations(); } return; }
+    if (!prog) {
+      if (tab === "cats") { wireCats(pubCats); wireRepCta(); }
+      else { wireStSort(); if (mapLayerOn("incidents") && (!mi || mi.period !== mapPeriod)) incFetch(); drawStations(); }   /* IM-4 */
+      return;
+    }
     if (tab === "areas") wireAreas(); else if (tab === "cats") { wireCats(reg); wireRepCta(); } else if (tab === "log") wireLogTab();
     else if (tab === "reports") wireReportsTab(); else wireStations();
   },
@@ -240,6 +246,7 @@ var VIEWS = {
   visit: function(){ visitView(); },                 /* CC-4, log.js (loaded first) */
   sighting: function(){ sightingView(); },
   vet: function(){ vetView(); },                     /* CC-5, vet.js (loaded first) */
+  incident: function(){ incidentView(); },           /* IM-4, incident.js (loaded first) */
   report: function(){ reportView(); },               /* CC-7b, report.js (loaded first) */
   repdone: function(){ repDoneView(); },
   stlog: function(){ stationLogView(); },
@@ -324,6 +331,7 @@ function wireStations(){
   });
   wireStationActs(); wireStSort();
   if (mapWantsPoints() && (!mp || mp.period !== mapPeriod)) mapFetch();      /* IM-1: back on the tab */
+  if (mapLayerOn("incidents") && (!mi || mi.period !== mapPeriod)) incFetch();  /* IM-4 */
   drawStations();
 }
 function openEditor(id){

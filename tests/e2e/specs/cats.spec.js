@@ -1399,7 +1399,7 @@ test("IM-1 map layers: Stations · Sightings pills, the period, sightings at the
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
   const pins = page.locator("#caMap path.leaflet-interactive"), sights = page.locator("#caMap path.caSightPin");
-  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Sightings", "Colonies"]);   // IM-2 adds Colonies
+  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Sightings", "Colonies", "Incidents"]);   // IM-2 Colonies, IM-4 Incidents
   await expect(page.locator("#caLy_stations")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#caLy_sightings")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#caPeriod")).toHaveCount(0);                         // the period belongs to the sightings
@@ -1480,14 +1480,15 @@ test("IM-1 map errors: a failed load says so in words and leaves no stale pins; 
   expect(sink.map((a) => a.p_days)).toEqual([90, 365, 365]);
 });
 
-test("IM-1 residents: no layer pills, no sightings call; the public stations map as before", async ({ page }) => {
+test("IM-1 residents: no sightings pills or call (IM-4: Stations · Incidents only); the public stations map as before", async ({ page }) => {
   const sink = [];
   await stubBackend(page, { rpc: mapBackend([], sink, () => raise("NOT_ADMIN")) });
   await signIn(page);
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
   await expect(page.locator("#caMap path.leaflet-interactive")).toHaveCount(1);
-  await expect(page.locator("#caLayers, #caPeriod, #caMapCtl")).toHaveCount(0);
+  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Incidents"]);          // IM-4: no Sightings / Colonies
+  await expect(page.locator("#caPeriod")).toHaveCount(0);
   await expect(page.locator(".sortopts [data-sort]")).toHaveText(["Nearest Home", "Nearest Me"]);   // as before
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im1-resident-stations.png", fullPage: true });
   expect(sink).toHaveLength(0);
@@ -1501,7 +1502,7 @@ test("IM-1 Arabic: the layer and period pills and the count line, right to left"
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
   await page.locator("#caLy_sightings").click();
-  await expect(page.locator("#caLayers button")).toHaveText(["نقاط الإطعام", "المشاهدات", "المستعمرات"]);   // IM-2
+  await expect(page.locator("#caLayers button")).toHaveText(["نقاط الإطعام", "المشاهدات", "المستعمرات", "الحوادث"]);   // IM-2, IM-4
   await expect(page.locator("#caPeriod button")).toHaveText(["30 يومًا", "90 يومًا", "12 شهرًا", "الكل"]);
   await expect(page.locator("#caMapCount")).toHaveText("المشاهدات: 3 · بلا دبوس: 1");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -1624,7 +1625,7 @@ test("IM-2 map: a Colonies pill; colonies drawn as a numbered pin; Sightings sho
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
   const sights = page.locator("#caMap path.caSightPin"), cols = page.locator("#caMap .pin.caColony");
-  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Sightings", "Colonies"]);
+  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Sightings", "Colonies", "Incidents"]);   // IM-4
   await expect(page.locator("#caLy_colonies")).toHaveAttribute("aria-pressed", "false");
 
   await page.locator("#caLy_colonies").click();                                    // colonies alone
@@ -1699,24 +1700,573 @@ test("IM-2 Arabic: the sighting form's count and New colony, right to left", asy
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im2-form-ar.png", fullPage: true });
 });
 
-// ---------- IM-3: road incidents (DB only) — today's app must ignore the new Activity kind ----------
-test("IM-3: today's Activity list ignores an incident entry; visits, sightings and vet visits still render, no errors", async ({ page }) => {
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  const INC = { kind: "incident", id: "ffffffff-0000-4000-8000-0000000000e1", at: "2026-11-18T05:00:00+00:00",
-    happened_at: "2026-11-18T05:00:00+00:00", logged_at: "2026-11-18T05:10:00+00:00", outcome: "killed", lat: 24.53, lng: 54.43,
-    cat: { id: K1, code: "C-001", name: "Caramel", status: "deceased" }, description: null, note: "Main road by the gate",
-    by: "Vera", edited: false, mine: false, hidden: false, can_hide: true, can_edit: true, can_mark_deceased: false };
-  const rpc = logBackend(["cats"], { activity: [] });
-  rpc.jc_cat_activity = () => ok({ items: [ITEMS[0], INC, ITEMS[1], vetItem(true)], more: false, can_edit: true });
+// ---------- IM-4: road incidents in the app (docs/plans/IM-4-contract.md) ----------
+const IN1 = "ffffffff-0000-4000-8000-0000000000e1", IN2 = "ffffffff-0000-4000-8000-0000000000e2", IN3 = "ffffffff-0000-4000-8000-0000000000e3";
+function incItem(extra) {
+  return Object.assign({ kind: "incident", id: IN1, at: "2026-11-18T05:00:00+00:00", happened_at: "2026-11-18T05:00:00+00:00",
+    logged_at: "2026-11-18T05:10:00+00:00", outcome: "killed", lat: 24.53, lng: 54.43,
+    cat: { id: K1, code: "C-001", name: "Caramel", status: "community" }, description: null, note: "Main road by the gate",
+    by: "Vera", edited: false, mine: false, hidden: false, can_hide: true, can_edit: true, can_mark_deceased: true }, extra);
+}
+/* a programme member's backend with the incident calls recorded in sink: { add: [], edit: [], mark: [], hide: [], activity: [] } */
+function incBackend(scopes, sink, items) {
+  const rpc = logBackend(scopes, sink);
+  sink.add = []; sink.edit = []; sink.mark = []; sink.hide = []; sink.reg = 0; sink.order = [];
+  const reg = rpc.jc_cat_register;
+  rpc.jc_cat_register = (a, c) => { sink.reg++; sink.order.push("register");
+    if (!sink.mark.length && !sink.add.some((x) => x.p_fields.outcome === "killed")) return reg(a, c);
+    const r = reg(a, c).body;                                                                   // after a killed write: C-001 is Deceased
+    return ok(Object.assign({}, r, { cats: r.cats.map((k) => (k.id === K1 ? Object.assign({}, k, { status: "deceased" }) : k)) })); };
+  rpc.jc_cat_activity = (a) => { sink.activity.push(a);
+    return ok({ items: (sink.edit.length && sink.afterEdit) || items || [], more: false, can_edit: scopes.includes("cats") }); };
+  rpc.jc_cat_incident_add = (a) => { sink.add.push(a); sink.order.push("add"); return ok({ incident: incItem({ id: IN3 }) }); };
+  rpc.jc_cat_incident_edit = (a) => { sink.edit.push(a); return ok({ incident: incItem({ edited: true }) }); };
+  rpc.jc_cat_incident_mark_deceased = (a) => { sink.mark.push(a); sink.order.push("mark");
+    return ok({ incident: incItem({ can_mark_deceased: false, cat: { id: K1, code: "C-001", name: "Caramel", status: "deceased" } }) }); };
+  rpc.jc_cat_log_hide = (a) => { sink.hide.push(a); return ok({ incident: incItem({ hidden: a.p_hidden }) }); };
+  return rpc;
+}
+async function openIncForm(page) {
+  await page.locator("#caTab_log").click();
+  await page.locator("#caLogAct").click();
+  await page.locator("#caKind_incident").click();
+}
+async function dropPin(page) {
+  await page.context().grantPermissions(["geolocation"]);                                   // as the other pin tests
+  await page.locator("#caIWAdd").click();
+  await expect(page.locator("#caIWOk")).toBeEnabled();
+  await page.locator("#caIWOk").click();
+}
+/* datetime-local value on the page's clock, ms from now */
+async function localWhen(page, ms) {
+  return page.evaluate((d) => { const t = new Date(Date.now() + d), p = (n) => ("0" + n).slice(-2);
+    return t.getFullYear() + "-" + p(t.getMonth() + 1) + "-" + p(t.getDate()) + "T" + p(t.getHours()) + ":" + p(t.getMinutes()); }, ms);
+}
+
+test("IM-4 incident form: the Road Incident pill per role; refusals in words with nothing sent; the exact payload", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats_vol"], sink) });
+  await signIn(page);
+  await page.goto("cats/");
+  await openIncForm(page);
+  await expect(page.locator("#caKind button")).toHaveText(["Feeding Visit", "Sighting", "Road Incident"]);   // volunteers: no Vet
+  await expect(page.locator("#caIOut button")).toHaveText(["Injured", "Killed", "Near Miss"]);
+  await expect(page.locator("#caIPlaceHelp")).toHaveText("Drop a pin where it happened. A pin is needed.");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-form.png", fullPage: true });
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Choose the cat, or describe it.");
+  await page.locator("#caIDesc").fill("Grey tabby");
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Choose what happened: Injured, Killed or Near Miss.");
+  await page.locator("#caIOut_injured").click();
+  await expect(page.locator("#caIOut_injured")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#caIWhen").fill(await localWhen(page, -15 * 864e5));
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Choose a date in the last 14 days, not in the future.");
+  await page.locator("#caIWhen").fill(await localWhen(page, 2 * 3600e3));
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Choose a date in the last 14 days, not in the future.");
+  const when = await localWhen(page, -3600e3);
+  await page.locator("#caIWhen").fill(when);
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Drop a pin where it happened.");
+  expect(sink.add).toHaveLength(0);                                                          // nothing sent yet
+  await dropPin(page);
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Incident saved.");
+  const iso = await page.evaluate((w) => new Date(Date.parse(w)).toISOString(), when);
+  expect(sink.add).toEqual([{ p_fields: { happened_at: iso, lat: expect.any(Number), lng: expect.any(Number), outcome: "injured",
+    note: null, description: "Grey tabby" } }]);
+  expect(sink.add[0].p_fields.happened_at).toMatch(/Z$/);
+});
+
+test("IM-4 incident form: a coordinator gets Vet too, may date back to 2024 (not before), sends the register cat", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats"], sink) });
+  await signIn(page);
+  await page.goto("cats/");
+  await openIncForm(page);
+  await expect(page.locator("#caKind button")).toHaveText(["Feeding Visit", "Sighting", "Road Incident", "Vet Visit"]);
+  await page.locator("#caICat").selectOption(K2);
+  await expect(page.locator("#caIDescBox")).toBeHidden();
+  await page.locator("#caIOut_near_miss").click();
+  await page.locator("#caIWhen").fill("2023-12-30T12:00");                                 // before 1 Jan 2024 (Dubai) in any runner time zone (CI is UTC)
+  await dropPin(page);
+  await page.locator("#caINote").fill("  Swerved by the gate  ");
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Choose a time from 1 Jan 2024 up to now.");
+  await page.locator("#caIWhen").fill("2024-03-01T10:00");
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Incident saved.");
+  expect(sink.add[0].p_fields).toEqual({ happened_at: expect.stringMatching(/^2024-03-01T\d\d:00:00\.000Z$/), lat: expect.any(Number),
+    lng: expect.any(Number), outcome: "near_miss", note: "Swerved by the gate", cat_id: K2 });
+});
+
+for (const [code, en, ar] of [
+  ["NO_PIN", "Drop a pin where it happened.", "ضع دبوساً حيث وقع الحادث."],
+  ["BAD_OUTCOME", "Choose what happened: Injured, Killed or Near Miss.", "اختر ماذا حدث: مصابة أو نافقة أو نجت بأعجوبة."],
+  ["RATE_LIMITED", "That's the limit for now: 60 entries an hour. Try again later.", "هذا هو الحد حالياً: 60 إدخالاً في الساعة. حاول لاحقاً."],
+  ["BAD_DATE", "Choose a date in the last 14 days, not in the future.", "اختر تاريخاً خلال آخر 14 يوماً، وليس في المستقبل."]]) {
+  for (const lang of ["en", "ar"]) test(`IM-4 server refusals: ${code} in words (${lang}); the form stays`, async ({ page }) => {
+    {
+      const p = page;
+      if (lang === "ar") await p.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+      const sink = { activity: [] }, rpc = incBackend(["cats_vol"], sink);
+      rpc.jc_cat_incident_add = () => raise(code);
+      await stubBackend(p, { rpc });
+      await signIn(p);
+      await p.goto("cats/");
+      await openIncForm(p);
+      await p.locator("#caIDesc").fill("x");
+      await p.locator("#caIOut_killed").click();
+      await dropPin(p);
+      await p.locator("#caISave").click();
+      await expect(p.locator("#msg")).toHaveText(lang === "en" ? en : ar);
+      await expect(p.locator("#caIncForm")).toBeVisible();
+    }
+  });
+}
+
+test("IM-4 server refusals: NOT_KILLED on Mark Deceased, and a coordinator's BAD_DATE gets the coordinator's range", async ({ page }) => {
+  const sink = { activity: [] }, rpc = incBackend(["cats"], sink, [incItem()]);
+  rpc.jc_cat_incident_mark_deceased = () => raise("NOT_KILLED");
+  rpc.jc_cat_incident_add = () => raise("BAD_DATE");
   await stubBackend(page, { rpc });
   await signIn(page);
   await page.goto("cats/");
   await page.locator("#caTab_log").click();
-  await expect(page.locator(".caLog")).toHaveCount(3);
-  expect(await page.locator(".caLog").evaluateAll((ls) => ls.map((l) => l.dataset.kind))).toEqual(["visit", "sighting", "vet"]);
-  await expect(page.locator('.caLog[data-kind="incident"]')).toHaveCount(0);
-  await expect(page.locator(".caLogBox").first()).not.toContainText("Main road by the gate");
+  page.once("dialog", (d) => d.accept());
+  await page.locator(`[data-imark="${IN1}"]`).click();
+  await expect(page.locator("#msg")).toHaveText("Only a Killed entry with a cat from the register can mark the cat Deceased.");
+  await page.locator("#caLogAct").click();
+  await page.locator("#caKind_incident").click();
+  await page.locator("#caIDesc").fill("x");
+  await page.locator("#caIOut_injured").click();
+  await dropPin(page);
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Choose a time from 1 Jan 2024 up to now.");
+});
+
+test("IM-4 server refusals: NOT_KILLED in words (ar)", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  const sink = { activity: [] }, rpc = incBackend(["cats"], sink, [incItem()]);
+  rpc.jc_cat_incident_mark_deceased = () => raise("NOT_KILLED");
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  page.once("dialog", (d) => d.accept());
+  await page.locator(`[data-imark="${IN1}"]`).click();
+  await expect(page.locator("#msg")).toHaveText("لا يسجّل القطة نافقة إلا إدخال «نافقة» لقطة من السجل.");
+});
+
+test("IM-4 double tap sends one request", async ({ page }) => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats_vol"], sink) });
+  await page.route(/jc_cat_incident_add/, async (route) => { await gate; await route.fallback(); });
+  await signIn(page);
+  await page.goto("cats/");
+  await openIncForm(page);
+  await page.locator("#caIDesc").fill("x");
+  await page.locator("#caIOut_injured").click();
+  await dropPin(page);
+  await page.locator("#caISave").dblclick();
+  await expect(page.locator("#caISave")).toBeDisabled();
+  release();
+  await expect(page.locator("#msg")).toHaveText("Incident saved.");
+  expect(sink.add).toHaveLength(1);
+});
+
+test("IM-4 coordinator killed: confirm names the cat and date; Cancel sends nothing; OK saves and re-reads the register", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats"], sink) });
+  await signIn(page);
+  await page.goto("cats/");
+  await openIncForm(page);
+  await page.locator("#caICat").selectOption(K1);
+  await page.locator("#caIOut_killed").click();
+  await page.locator("#caIWhen").fill(await localWhen(page, -2 * 864e5));
+  await dropPin(page);
+  const day = await page.evaluate(() => dayOf(new Date(Date.parse(el("caIWhen").value)).toISOString()));
+  const asked = [];
+  page.once("dialog", (d) => { asked.push(d.message()); d.dismiss(); });
+  await page.locator("#caISave").click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toBe(`Mark C-001 Caramel Deceased from ${day}?`);
+  await expect(page.locator("#caIncForm")).toBeVisible();
+  expect(sink.add).toHaveLength(0);
+  const regBefore = sink.reg;
+  page.once("dialog", (d) => d.accept());
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Incident saved.");
+  expect(sink.add[0].p_fields).toMatchObject({ outcome: "killed", cat_id: K1 });
+  await expect.poll(() => sink.reg).toBeGreaterThan(regBefore);                              // the cat page shows Deceased
+  expect(sink.order.lastIndexOf("register")).toBeGreaterThan(sink.order.indexOf("add"));      // code review M1: read after the write
+});
+
+test("IM-4 volunteer killed: no confirm, the payload as typed", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats_vol"], sink) });
+  let dialogs = 0;
+  page.on("dialog", (d) => { dialogs++; d.dismiss(); });
+  await signIn(page);
+  await page.goto("cats/");
+  await openIncForm(page);
+  await page.locator("#caICat").selectOption(K1);
+  await page.locator("#caIOut_killed").click();
+  await dropPin(page);
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Incident saved.");
+  expect(dialogs).toBe(0);
+  expect(sink.add[0].p_fields).toMatchObject({ outcome: "killed", cat_id: K1 });
+});
+
+test("IM-4 Activity: an incident entry beside the other kinds; the Incidents chip; a cat's tab; Edited", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  const sink = { activity: [] };
+  const desc = incItem({ id: IN2, cat: null, description: "Black cat, white chest", outcome: "near_miss", edited: true, note: null, can_edit: false, can_mark_deceased: false });
+  await stubBackend(page, { rpc: incBackend(["cats_vol"], sink, [ITEMS[0], incItem({ can_edit: false, can_mark_deceased: false }), desc, ITEMS[1], vetItem(false)]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await expect(page.locator(".caLog")).toHaveCount(5);
+  expect(await page.locator(".caLog").evaluateAll((ls) => ls.map((l) => l.dataset.kind))).toEqual(["visit", "incident", "incident", "sighting", "vet"]);
+  const e1 = page.locator(`.caLog[data-log="${IN1}"]`), e2 = page.locator(`.caLog[data-log="${IN2}"]`);
+  await expect(e1.locator(".meta").first()).toContainText(/^Road Incident · .+ · pin on the map · by Vera$/);
+  await expect(e1.locator("[data-iout-chip]")).toHaveText("Killed");
+  await expect(e1.locator(`[data-lcat="${K1}"]`)).toHaveText("Caramel");
+  await expect(e1).toContainText("Main road by the gate");
+  await expect(e1.locator(".ptmini")).toHaveCount(1);
+  await expect(e1.locator('a:has-text("Open in Google Maps")')).toHaveCount(1);
+  await expect(e1.locator("[data-iedited]")).toHaveCount(0);
+  await expect(e2.locator("[data-iout-chip]")).toHaveText("Near Miss");
+  await expect(e2.locator("[data-iedited]")).toHaveText("Edited");
+  await expect(e2).toContainText("Black cat, white chest");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-entry.png", fullPage: true });
+  await page.locator("#caLk_incident").click();
+  await expect.poll(() => sink.activity[sink.activity.length - 1].p_kind).toBe("incident");
+  await expect(page.locator("#caLk_incident")).toHaveText("Incidents");
+  await e1.locator(`[data-lcat="${K1}"]`).click();                                          // a cat's Activity tab lists its incidents
+  await page.locator("#caPg_log").click();
+  await expect(page.locator(`.caLog[data-log="${IN1}"] [data-iout-chip]`)).toHaveText("Killed");
+  await expect.poll(() => sink.activity[sink.activity.length - 1].p_cat).toBe(K1);
   expect(errors).toEqual([]);
+});
+
+test("IM-4 Hide by role: a volunteer only on their own recent one; payload; repainted in place", async ({ page }) => {
+  // the server decides (can_hide); the page shows exactly what it says
+  const own = incItem({ id: IN1, mine: true, can_hide: true, can_edit: false, can_mark_deceased: false });
+  const other = incItem({ id: IN2, mine: false, can_hide: false, can_edit: false, can_mark_deceased: false });
+  const coordHid = incItem({ id: IN3, mine: true, hidden: true, can_hide: false, can_edit: false, can_mark_deceased: false });
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats_vol"], sink, [own, other, coordHid]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await expect(page.locator(`[data-lhide="incident:${IN1}"]`)).toHaveText("Hide");
+  await expect(page.locator(`[data-lhide="incident:${IN2}"]`)).toHaveCount(0);
+  await expect(page.locator(`[data-lhide="incident:${IN3}"]`)).toHaveCount(0);
+  await expect(page.locator(`.caLog[data-log="${IN3}"] .chip`).first()).toHaveText("Hidden");
+  await expect(page.locator("[data-iedit], [data-imark]")).toHaveCount(0);                  // volunteers: neither button
+  await page.locator(`[data-lhide="incident:${IN1}"]`).click();
+  await expect(page.locator("#msg")).not.toBeEmpty();
+  expect(sink.hide).toEqual([{ p_kind: "incident", p_id: IN1, p_hidden: true }]);
+  await expect(page.locator(`.caLog[data-log="${IN1}"]`)).toHaveAttribute("data-hidden", "");
+});
+
+test("IM-4 Show: a hidden incident's Show Again repaints it in place", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats_vol"], sink, [incItem({ mine: true, hidden: true, can_hide: true, can_edit: false, can_mark_deceased: false })]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await expect(page.locator(`.caLog[data-log="${IN1}"]`)).toHaveAttribute("data-hidden", "");
+  await page.locator(`[data-lhide="incident:${IN1}"]`).click();
+  expect(sink.hide).toEqual([{ p_kind: "incident", p_id: IN1, p_hidden: false }]);
+  await expect(page.locator(`.caLog[data-log="${IN1}"]`)).not.toHaveAttribute("data-hidden", "");
+  await expect(page.locator(`[data-lhide="incident:${IN1}"]`)).toHaveText("Hide");
+});
+
+test("IM-4 Hide by role: a coordinator gets Hide on every incident", async ({ page }) => {
+  const s2 = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats"], s2, [incItem({ id: IN1, can_hide: true }), incItem({ id: IN2, can_hide: true, mine: false })]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await expect(page.locator(`[data-lhide^="incident:"]`)).toHaveCount(2);
+});
+
+test("IM-4 mark deceased: coordinators only, confirm names the cat and date, the entry updates in place", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats"], sink, [incItem(), incItem({ id: IN2, can_mark_deceased: false })]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  const btn = page.locator(`[data-imark="${IN1}"]`);
+  await expect(btn).toHaveText("Mark C-001 Caramel Deceased");
+  await expect(page.locator(`[data-imark="${IN2}"]`)).toHaveCount(0);
+  const day = await page.evaluate(() => dayOf("2026-11-18T05:00:00+00:00"));
+  const asked = [];
+  page.once("dialog", (d) => { asked.push(d.message()); d.dismiss(); });
+  await btn.click();
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toBe(`Mark C-001 Caramel Deceased from ${day}?`);
+  expect(sink.mark).toHaveLength(0);
+  page.once("dialog", (d) => d.accept());
+  await btn.click();
+  await expect(page.locator("#msg")).toHaveText("Marked Deceased.");
+  expect(sink.mark).toEqual([{ p_id: IN1 }]);
+  await expect(page.locator(`[data-imark="${IN1}"]`)).toHaveCount(0);
+  await expect.poll(() => sink.order.lastIndexOf("register")).toBeGreaterThan(sink.order.indexOf("mark"));
+});
+
+test("IM-4 edit: coordinators get Edit; the form opens filled in; only the changed fields are sent", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats"], sink, [incItem({ outcome: "injured", note: "Limping" })]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator(`[data-iedit="${IN1}"]`).click();
+  await expect(page.locator("h1")).toHaveText("Edit road incident");
+  await expect(page.locator("#caKind")).toHaveCount(0);                                     // editing: no kind pills
+  await expect(page.locator("#caICat")).toHaveValue(K1);
+  await expect(page.locator("#caIOut_injured")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#caINote")).toHaveValue("Limping");
+  await expect(page.locator("#caIWPos")).toBeVisible();                                     // the pin is set
+  await page.locator("#caISave").click();                                                    // nothing changed: nothing sent
+  await expect(page.locator("#caLogAct")).toBeVisible();
+  expect(sink.edit).toHaveLength(0);
+  sink.afterEdit = [incItem({ outcome: "killed", note: "Taken to the vet, did not survive", edited: true })];   // the server's entry after the edit
+  await page.locator(`[data-iedit="${IN1}"]`).click();
+  await page.locator("#caIOut_killed").click();
+  await page.locator("#caINote").fill("Taken to the vet, did not survive");
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Incident updated.");
+  expect(sink.edit).toEqual([{ p_id: IN1, p_fields: { outcome: "killed", note: "Taken to the vet, did not survive" } }]);
+  await expect(page.locator("#caLogAct")).toBeVisible();
+  const ent = page.locator(`.caLog[data-log="${IN1}"]`);                                     // back on the list, the entry updated
+  await expect(ent.locator("[data-iout-chip]")).toHaveText("Killed");
+  await expect(ent.locator("[data-iedited]")).toHaveText("Edited");
+  await expect(ent).toContainText("Taken to the vet, did not survive");
+});
+
+test("IM-4 mark deceased on the cat's own page: the page then shows Deceased (code review M1)", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats"], sink, [incItem()]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator(`.caLog[data-log="${IN1}"] [data-lcat="${K1}"]`).click();             // the cat's page
+  await page.locator("#caPg_log").click();                                                  // its Activity tab
+  const heroChips = page.locator(".pthero .chip");                                           // the cat's status chips, above the tabs
+  await expect(heroChips.filter({ hasText: "Deceased" })).toHaveCount(0);
+  page.once("dialog", (d) => d.accept());
+  await page.locator(`[data-imark="${IN1}"]`).click();
+  await expect(page.locator("#msg")).toHaveText("Marked Deceased.");
+  await expect(heroChips.filter({ hasText: "Deceased" })).toHaveCount(1);                    // redrawn without leaving the tab
+});
+
+test("IM-4 edit: a described entry given a register cat clears the old description (code review L2)", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats"], sink, [incItem({ cat: null, description: "Ginger, limping" })]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator(`[data-iedit="${IN1}"]`).click();
+  await expect(page.locator("#caIDesc")).toHaveValue("Ginger, limping");
+  await page.locator("#caICat").selectOption(K1);
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Incident updated.");
+  expect(sink.edit).toEqual([{ p_id: IN1, p_fields: { cat_id: K1, description: null } }]);
+});
+
+const MI_POINTS = [
+  { id: IN1, happened_at: "2026-12-05T18:30:00Z", lat: 24.531, lng: 54.431, outcome: "killed", cat: { id: K1, code: "C-001", name: "Caramel" }, description: null },
+  { id: IN2, happened_at: "2026-12-01T07:00:00Z", lat: 24.536, lng: 54.437, outcome: "near_miss", cat: null, description: "Black cat" }];
+function incMapBackend(scopes, sink, answer) {
+  const rpc = mapBackend(scopes, sink.points || (sink.points = []), () => ok({ points: [], truncated: false, unplaced: 0, days: 90 }));
+  rpc.jc_cat_incident_points = (a) => { (sink.inc || (sink.inc = [])).push(a); return answer(a); };
+  rpc.jc_cat_incidents_public = (a) => { (sink.pub || (sink.pub = [])).push(a); return answer(a); };
+  return rpc;
+}
+
+test("IM-4 programme map: Incidents pill off at start; '!' pins; popup; count, empty, truncated and failed lines", async ({ page }) => {
+  const sink = {};
+  let mode = "ok";
+  await stubBackend(page, { rpc: incMapBackend(["cats_vol"], sink, (a) => mode === "err" ? raise("UNKNOWN")
+    : ok(mode === "none" ? { points: [], truncated: false, days: a.p_days } : { points: MI_POINTS, truncated: mode === "trunc", days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Sightings", "Colonies", "Incidents"]);
+  await expect(page.locator("#caLy_incidents")).toHaveAttribute("aria-pressed", "false");
+  expect(sink.inc).toBeUndefined();
+  await page.locator("#caLy_incidents").click();
+  await expect(page.locator("#caMapCount")).toHaveText("2 incidents");
+  expect(sink.inc).toEqual([{ p_days: 90 }]);
+  const pins = page.locator("#caMap .pin.caInc");
+  await expect(pins).toHaveCount(2);
+  await expect(pins.first()).toHaveText("!");
+  await expect(page.locator("#caMap .pin.caColony")).toHaveCount(0);
+  await pins.first().click();
+  const pop = page.locator(".leaflet-popup .pop");
+  await expect(pop.locator("b").first()).toHaveText("Killed");
+  await expect(pop).toContainText("C-001 · Caramel");
+  await expect(pop.locator('a:has-text("Open in Google Maps")')).toHaveCount(1);
+  await expect(page.locator(".leaflet-popup")).toHaveCSS("opacity", "1");                    // faded in (the map's controls hide while a popup is open, by design)
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-map-programme.png", fullPage: true });
+  mode = "none"; await page.locator("#caPd_30").click();
+  await expect(page.locator("#caMapCount")).toHaveText("No road incidents in this period.");
+  await expect(pins).toHaveCount(0);
+  mode = "trunc"; await page.locator("#caPd_365").click();
+  await expect(page.locator("#caMapCount")).toHaveText("2 incidents · showing the newest 2,000");
+  mode = "err"; await page.locator("#caPd_all").click();
+  await expect(page.locator("#msg")).toHaveText("Something went wrong. Try again.");
+  await expect(pins).toHaveCount(0);
+});
+
+const PUB_ITEMS = [   // the server sends lat, lng, day, outcome only; extra keys here prove the page never shows anything else
+  { lat: 24.5312, lng: 54.4312, day: "2026-12-05", outcome: "killed", note: "SECRET NOTE", cat: { name: "SECRET CAT" }, by: "SECRET BY" },
+  { lat: 24.5361, lng: 54.4371, day: "2026-12-01", outcome: "near_miss", description: "SECRET DESC", happened_at: "2026-12-01T07:00:00Z" }];
+
+test("IM-4 residents: help line, Stations · Incidents, Incidents off at start; nothing asked until tapped", async ({ page }) => {
+  const sink = {};
+  await stubBackend(page, { rpc: incMapBackend([], sink, (a) => ok({ items: PUB_ITEMS, truncated: false, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await expect(page.locator("#caTab_log")).toHaveCount(0);                                  // residents: no Activity, no Road Incident pill
+  await page.locator("#caTab_stations").click();
+  await expect(page.locator("#caMapHelp")).toHaveText("Tap to show or hide each layer on the map.");
+  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Incidents"]);
+  await expect(page.locator("#caLy_stations")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#caLy_incidents")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#caMap path.leaflet-interactive")).toHaveCount(1);             // the public station, as today
+  await expect(page.locator("#caIncList")).toHaveCount(0);
+  expect(sink.pub).toBeUndefined();
+  expect(sink.inc).toBeUndefined();
+  expect(sink.points).toEqual([]);
+});
+
+test("IM-4 residents: pins and the list show the day and outcome only", async ({ page }) => {
+  const sink = {}, calls = [];
+  await stubBackend(page, { rpc: incMapBackend([], sink, (a) => ok({ items: PUB_ITEMS, truncated: false, days: a.p_days })) });
+  page.on("request", (r) => { const m = /rest\/v1\/rpc\/(jc_[a-z_]+)/.exec(r.url()); if (m && r.method() === "POST") calls.push(m[1]); });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLy_incidents").click();
+  await expect(page.locator("#caMapCount")).toHaveText("2 incidents");
+  expect(sink.pub).toEqual([{ p_days: 90 }]);
+  const d1 = await page.evaluate(() => dateText("2026-12-05")), d2 = await page.evaluate(() => dateText("2026-12-01"));
+  await expect(page.locator("#caIncList li .meta")).toHaveText([d1, d2]);
+  await expect(page.locator("#caIncList li [data-iout-row]")).toHaveText(["Killed", "Near Miss"]);
+  const pins = page.locator("#caMap .pin.caInc");
+  await expect(pins).toHaveCount(2);
+  await pins.first().click();
+  const pop = page.locator(".leaflet-popup .pop");
+  await expect(pop.locator("b").first()).toHaveText("Killed");
+  await expect(pop).toContainText(d1);
+  await expect(pop.locator("a, button.mini")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("SECRET");
+  await expect(page.locator(".leaflet-popup")).toHaveCSS("opacity", "1");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-map-resident.png", fullPage: true });
+  const incCalls = calls.filter((n) => /incident/.test(n));
+  expect([...new Set(incCalls)]).toEqual(["jc_cat_incidents_public"]);
+  expect(sink.inc).toBeUndefined();
+});
+
+test("IM-4 residents: empty period, truncated reply, failed load", async ({ page }) => {
+  const sink = {};
+  let mode = "none";
+  await stubBackend(page, { rpc: incMapBackend([], sink, (a) => mode === "err" ? raise("UNKNOWN")
+    : ok(mode === "none" ? { items: [], truncated: false, days: a.p_days } : { items: PUB_ITEMS, truncated: true, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLy_incidents").click();
+  await expect(page.locator("#caMapCount")).toHaveText("No road incidents in this period.");
+  await expect(page.locator("#caIncList")).toHaveCount(0);
+  mode = "trunc"; await page.locator("#caPd_365").click();
+  await expect(page.locator("#caMapCount")).toHaveText("2 incidents · showing the newest 2,000");
+  await expect(page.locator("#caIncList li")).toHaveCount(2);
+  mode = "err"; await page.locator("#caPd_all").click();
+  await expect(page.locator("#msg")).toHaveText("Something went wrong. Try again.");
+  await expect(page.locator("#caIncList")).toHaveCount(0);
+  await expect(page.locator("#caMap .pin.caInc")).toHaveCount(0);
+});
+
+test("IM-4 Arabic: the incident form, right to left", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  await stubBackend(page, { rpc: incBackend(["cats_vol"], { activity: [] }) });
+  await signIn(page);
+  await page.goto("cats/");
+  await openIncForm(page);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("#caKind_incident")).toHaveText("حادث طريق");
+  await expect(page.locator("#caIOut button")).toHaveText(["مصابة", "نافقة", "نجت بأعجوبة"]);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-form-ar.png", fullPage: true });
+});
+
+test("IM-4 Arabic: the residents' Incidents layer and list, right to left", async ({ page }) => {
+  const p2 = page;
+  await p2.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  await stubBackend(p2, { rpc: incMapBackend([], {}, (a) => ok({ items: PUB_ITEMS, truncated: false, days: a.p_days })) });
+  await signIn(p2);
+  await p2.goto("cats/");
+  await p2.locator("#caTab_stations").click();
+  await p2.locator("#caLy_incidents").click();
+  await expect(p2.locator("#caLayers button")).toHaveText(["نقاط الإطعام", "الحوادث"]);
+  await expect(p2.locator("#caIncList li [data-iout-row]")).toHaveText(["نافقة", "نجت بأعجوبة"]);
+  if (process.env.SHOT_DIR) await p2.screenshot({ path: process.env.SHOT_DIR + "/im4-map-resident-ar.png", fullPage: true });
+});
+
+test("IM-4 map key: Map Labels names every mark on the programme map (each with its own mark); Close shuts it", async ({ page }) => {
+  await stubBackend(page, { rpc: incMapBackend(["cats_vol"], {}, (a) => ok({ points: [], truncated: false, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await expect(page.locator("#caMap").locator("xpath=..").locator(".mapbtns #caLabelsBtn")).toHaveText("Map Labels");   // beside Street, as on Events
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-key-button-en.png" });
+  await page.locator("#caLabelsBtn").click();
+  const key = page.locator("#caLabels");
+  await expect(key).toBeVisible();
+  await expect(key.locator("h2")).toHaveText("Map Labels");
+  await expect(key.locator("#caKey .chip > span:last-child")).toHaveText(["Feeding station", "Station with a missing cat", "Sighting",
+    "New colony (number of cats)", "Road incident"]);
+  await expect(key.locator("#caKey h3")).toHaveText(["Stations", "Sightings", "Colonies", "Incidents"]);   // named as the pills
+  await expect(key.locator(".chip .caKeyDot")).toHaveCount(2);
+  await expect(key.locator(".chip .caKeyDot.caKeyMiss")).toHaveCount(1);
+  await expect(key.locator(".chip .caKeySi")).toHaveCount(1);
+  await expect(key.locator(".chip .pin.caColony")).toHaveText("3");
+  await expect(key.locator(".chip .pin.caInc")).toHaveText("!");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-key-programme-en.png" });
+  await page.locator("#caLabelsClose").click();
+  await expect(key).toBeHidden();
+});
+
+test("IM-4 map key: residents see only the marks their map can show (stations, incidents)", async ({ page }) => {
+  await stubBackend(page, { rpc: incMapBackend([], {}, (a) => ok({ items: [], truncated: false, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLabelsBtn").click();
+  await expect(page.locator("#caKey .chip > span:last-child")).toHaveText(["Feeding station", "Road incident"]);
+  await expect(page.locator("#caKey h3")).toHaveText(["Stations", "Incidents"]);
+  await expect(page.locator("#caKey .caKeySi, #caKey .caColony, #caKey .caKeyMiss")).toHaveCount(0);
+});
+
+test("IM-4 map key: Arabic, right to left", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  await stubBackend(page, { rpc: incMapBackend([], {}, (a) => ok({ items: [], truncated: false, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLabelsBtn").click();
+  await expect(page.locator("#caLabels h2")).toHaveText("دليل الخريطة");
+  await expect(page.locator("#caKey .chip > span:last-child")).toHaveText(["نقطة إطعام", "حادث طريق"]);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-key-resident-ar.png" });
 });
