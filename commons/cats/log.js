@@ -88,9 +88,11 @@ function logItem(it, mini){
     if (cats.length) h.push('<div class="head"><span class="meta">' + esc(jcT("ca_l_recognised")) + '</span>' + catLinks(cats) + '</div>');
     if (typeof it.problem === "string" && it.problem) h.push('<p class="notice warn caProblem" dir="auto"><b>' + esc(jcT("ca_l_problem")) + ':</b> ' + esc(it.problem) + '</p>');
   } else {
-    if (hObj(it.cat)) h.push('<div class="head">' + hid + catLinks([it.cat]) + (it.linked === true ? '<span class="meta">' + esc(jcT("ca_l_linked")) + '</span>' : '') + '</div>');
-    else h.push('<div class="head">' + hid + '<span class="chip" data-unid>' + esc(jcT("ca_l_unid")) + '</span></div>');
+    var col = it.new_colony === true ? '<span class="chip" data-colony>' + esc(jcT("ca_s_colony")) + '</span>' : '';   /* IM-2 */
+    if (hObj(it.cat)) h.push('<div class="head">' + hid + col + catLinks([it.cat]) + (it.linked === true ? '<span class="meta">' + esc(jcT("ca_l_linked")) + '</span>' : '') + '</div>');
+    else h.push('<div class="head">' + hid + col + '<span class="chip" data-unid>' + esc(jcT("ca_l_unid")) + '</span></div>');
     if (typeof it.description === "string" && it.description) h.push('<div dir="auto">' + esc(it.description) + '</div>');
+    if (headN(it)) h.push('<div>' + esc(headText(it.headcount)) + '</div>');
   }
   if (typeof it.note === "string" && it.note) h.push('<div dir="auto">' + esc(it.note) + '</div>');
   var pos = it.kind === "sighting" && finite(it.lat) && finite(it.lng);
@@ -355,7 +357,7 @@ function visitView(){
 /* ---------- the sighting form ---------- */
 function openSighting(catIdOrNull, back, stationId){
   var now = new Date(), pad = function(n){ return ("0" + n).slice(-2); };
-  sd = { cat_id: catIdOrNull || "", desc: "", note: "", station_id: stationId || "", area_id: "",
+  sd = { cat_id: catIdOrNull || "", desc: "", note: "", station_id: stationId || "", area_id: "", head: "", colony: false,   /* IM-2 */
          when: now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes()),
          w: { lat: null, lng: null, picking: false }, back: back || { to: "log" } };
   show("sighting");
@@ -378,7 +380,10 @@ function sightingView(){
       '<input type="text" id="caSDesc" maxlength="200" dir="auto" autocomplete="off" aria-describedby="caSDescHelp"' + off + '></label>' +
       '<p class="help" id="caSDescHelp">' + esc(jcT("ca_s_desc_help")) + '</p></div>' +
     '<label>' + esc(jcT("ca_s_when")) + '<input type="datetime-local" id="caSWhen" value="' + esc(s.when) + '"' + off + '></label>' +
-    '<label>' + esc(jcT("ca_s_station")) + '<select id="caSSt"' + off + '>' + stationOpts(s.station_id, "ca_s_no_station") + '</select></label>' +
+    numHtml("caSHead", "ca_v_headcount", s.head, 200, off) +                                         /* IM-2 */
+    '<label class="check"><input type="checkbox" id="caSCol" aria-describedby="caSColHelp"' + (s.colony ? ' checked' : '') + off + '> <span>' + esc(jcT("ca_s_colony")) + '</span></label>' +
+    '<p class="help" id="caSColHelp">' + esc(jcT("ca_s_colony_help")) + '</p>' +
+    '<label id="caSStBox"' + (s.colony ? ' hidden' : '') + '>' + esc(jcT("ca_s_station")) + '<select id="caSSt"' + off + '>' + stationOpts(s.station_id, "ca_s_no_station") + '</select></label>' +
     '<div class="jcstack" id="caSPlaceBox"' + (s.station_id ? ' hidden' : '') + '>' +
       '<fieldset id="caSWhere"><legend>' + esc(jcT("ca_where")) + '</legend>' + jcWhereHtml(s.w, "caSW", off) + '</fieldset>' +
       '<label>' + esc(jcT("ca_area")) + '<select id="caSArea"' + off + '><option value="">' + esc(jcT("ca_none_opt")) + '</option>' +
@@ -391,6 +396,13 @@ function sightingView(){
   var dsc = el("caSDesc");
   dsc.value = s.desc; dsc.addEventListener("input", function(){ s.desc = dsc.value; });
   el("caSWhen").addEventListener("change", function(){ s.when = el("caSWhen").value; });
+  el("caSHead").addEventListener("input", function(){ s.head = el("caSHead").value; });          /* IM-2 */
+  /* IM-2 (D2): a colony is never at a station — ticking it hides the station choice (D9: hidden, not removed) */
+  el("caSCol").addEventListener("change", function(){
+    s.colony = el("caSCol").checked;
+    if (s.colony && s.station_id) { s.station_id = ""; el("caSSt").value = ""; }
+    el("caSStBox").hidden = s.colony; el("caSPlaceBox").hidden = !!s.station_id;
+  });
   el("caSSt").addEventListener("change", function(){
     s.station_id = el("caSSt").value;
     if (s.w.picking) { s.w.picking = false; s.w.tok = null; draw(); return; }      /* the pin map can't stay open, hidden */
@@ -407,8 +419,17 @@ function sightingView(){
     if (!s.cat_id && !s.desc.trim()) { caMsg("NO_CAT"); el("caSDesc").focus(); return; }
     var t = Date.parse(s.when);
     if (!isFinite(t) || t > Date.now() + 300000 || t < Date.now() - 14 * 864e5) { caMsg("BAD_DATE"); el("caSWhen").focus(); return; }
+    var hs = String(s.head).trim(), head = null;                                                       /* IM-2 */
+    if (hs !== "") {
+      head = Number(hs);
+      if (!/^\d+$/.test(hs) || head < 1 || head > 200) { caMsg("BAD_COUNT"); el("caSHead").focus(); return; }
+    }
+    if (s.colony && s.w.lat == null) { caMsg("COLONY_PIN"); var pa = el("caSWAdd"); (pa || el("caSCol")).focus(); return; }
+    if (s.colony && (head == null || head < 2)) { caMsg("COLONY_COUNT"); el("caSHead").focus(); return; }
     if (!s.station_id && s.w.lat == null && !s.area_id) { caMsg("NO_PLACE"); el("caSSt").focus(); return; }
     var f = { seen_at: new Date(t).toISOString(), note: s.note.trim() || null };
+    if (head != null) f.headcount = head;
+    if (s.colony) f.new_colony = true;
     if (s.cat_id) f.cat_id = s.cat_id; else f.description = s.desc.trim();
     if (s.station_id) f.station_id = s.station_id;
     else { if (s.w.lat != null) { f.lat = s.w.lat; f.lng = s.w.lng; } if (s.area_id) f.area_id = s.area_id; }

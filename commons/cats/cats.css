@@ -18,3 +18,6 @@
 .row .rqMain{flex-basis:100%}
 /* the other two keep one line each; when both don't fit (a wider font, Arabic), the second takes its own row */
 .row .rqSub{flex:1 1 auto; white-space:nowrap}
+/* IM-2: a new colony on the programme map — a light round pin with the headcount in it, ringed in the station green
+   (stations are filled green dots, sightings small dark dots: size, shape and the number tell them apart) */
+.pin.caColony{background:var(--jc-bg); color:var(--jc-ink); border:3px solid var(--jc-accent); font-size:13px; font-weight:800}
