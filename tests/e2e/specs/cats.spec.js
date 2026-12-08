@@ -1790,7 +1790,7 @@ test("IM-4 incident form: a coordinator gets Vet too, may date back to 2024 (not
   await page.locator("#caICat").selectOption(K2);
   await expect(page.locator("#caIDescBox")).toBeHidden();
   await page.locator("#caIOut_near_miss").click();
-  await page.locator("#caIWhen").fill("2023-12-31T23:00");
+  await page.locator("#caIWhen").fill("2023-12-30T12:00");                                 // before 1 Jan 2024 (Dubai) in any runner time zone (CI is UTC)
   await dropPin(page);
   await page.locator("#caINote").fill("  Swerved by the gate  ");
   await page.locator("#caISave").click();
