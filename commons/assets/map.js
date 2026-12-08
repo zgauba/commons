@@ -253,6 +253,14 @@ function jcFitPins(m, pts, oneZoom){
 }
 
 /* Walking directions as a link — always opener- and referrer-free (the page's URL can carry tokens) */
+/* a round pin with something inside it (a glyph, a number): Events' home pins, Cats colonies (IM-2, extracted at its
+   2nd use). o.cls: extra classes, each with its leading space; o.style: a ready attribute (' style="…"') or ""; o.inner:
+   ready HTML (the caller escapes) */
+function jcGlyphPin(o){
+  var size = o.size || 32;
+  return L.divIcon({ className: "", iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2],
+    html: '<div class="pin' + (o.cls || "") + '"' + (o.style || "") + '>' + (o.inner || "") + '</div>' });
+}
 function jcDirLink(lat, lng){
   return '<a target="_blank" rel="noopener noreferrer" href="' + esc(jcDirectionsUrl(lat, lng)) + '">' + esc(jcT("ev_directions")) + '</a>';
 }

@@ -130,9 +130,8 @@ function ringClass(f, e){ return f ? ringOf(f.spec, e.payload && e.payload[f.key
 function pinIcon(e){
   var ev = data.event, st = pinState(e), gf = pinField(ev, "glyph");
   var inner = st === "done" ? "✕" : st === "reported" ? "?" : gf ? glyphHtml(gf.spec, e.payload && e.payload[gf.key]) : "";
-  var size = 32, ring = ringClass(pinField(ev, "ring"), e);
-  return L.divIcon({ className: "", iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2],
-    html: '<div class="pin' + (st ? " " + st : "") + ring.cls + '"' + ring.style + '>' + inner + '</div>' });
+  var ring = ringClass(pinField(ev, "ring"), e);
+  return jcGlyphPin({ inner: inner, cls: (st ? " " + st : "") + ring.cls, style: ring.style, size: 32 });   /* IM-2: shared (map.js) */
 }
 /* the map key, one row each: icons · gates (rings) · tonight's states — wraps, never scrolls
    sideways (5a.1: the gate chips sat off-screen) */

@@ -56,3 +56,7 @@ main:not(.jcpage) .sortbox{margin:8px 0 12px}           /* Events: no shared 12p
 .sortopts button{flex:1 1 0; min-width:fit-content; padding-inline:8px; white-space:nowrap}   /* equal widths; wraps on a narrow phone */
 .sortopts button:disabled{color:var(--jc-faint); cursor:default}
 .sortbox .help{margin:6px 0 0}
+/* round pin with a glyph or number inside (jcGlyphPin, map.js): Events home pins, Cats colonies (IM-2: moved from events.css) */
+.pin{width:100%; height:100%; box-sizing:border-box; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:15px; line-height:1; background:var(--jc-accent); color:var(--jc-accent-ink); border:4px solid var(--jc-ink);
+  box-shadow:0 2px 8px rgba(0,0,0,.5); white-space:nowrap}

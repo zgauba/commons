@@ -200,7 +200,7 @@ function drawStations(){
   else {
     mapApply();                                   /* the layers turned on, the sightings already fetched */
     if (!mapLayerOn("stations")) pts = [];
-    mapPoints().forEach(function(p){ if (mapLayerOn("sightings")) pts.push([p.lat, p.lng]); });
+    mapShown().forEach(function(p){ pts.push([p.lat, p.lng]); });
   }
   jcFitPins(m, pts);
 }
@@ -323,7 +323,7 @@ function wireStations(){
     openEditor(null);
   });
   wireStationActs(); wireStSort();
-  if (mapLayerOn("sightings") && (!mp || mp.period !== mapPeriod)) mapFetch();      /* IM-1: back on the tab */
+  if (mapWantsPoints() && (!mp || mp.period !== mapPeriod)) mapFetch();      /* IM-1: back on the tab */
   drawStations();
 }
 function openEditor(id){

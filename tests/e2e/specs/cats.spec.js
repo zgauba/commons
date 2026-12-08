@@ -1399,7 +1399,7 @@ test("IM-1 map layers: Stations · Sightings pills, the period, sightings at the
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
   const pins = page.locator("#caMap path.leaflet-interactive"), sights = page.locator("#caMap path.caSightPin");
-  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Sightings"]);
+  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Sightings", "Colonies"]);   // IM-2 adds Colonies
   await expect(page.locator("#caLy_stations")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#caLy_sightings")).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#caPeriod")).toHaveCount(0);                         // the period belongs to the sightings
@@ -1501,7 +1501,7 @@ test("IM-1 Arabic: the layer and period pills and the count line, right to left"
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
   await page.locator("#caLy_sightings").click();
-  await expect(page.locator("#caLayers button")).toHaveText(["نقاط الإطعام", "المشاهدات"]);
+  await expect(page.locator("#caLayers button")).toHaveText(["نقاط الإطعام", "المشاهدات", "المستعمرات"]);   // IM-2
   await expect(page.locator("#caPeriod button")).toHaveText(["30 يومًا", "90 يومًا", "12 شهرًا", "الكل"]);
   await expect(page.locator("#caMapCount")).toHaveText("المشاهدات: 3 · بلا دبوس: 1");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
@@ -1541,4 +1541,160 @@ test("IM-1 UI review U2: sightings off screen widen the map when they arrive; a 
   await page.locator("#caLy_stations").click();                                    // a toggle: the view stays put
   await page.locator("#caLy_stations").click();
   expect(await page.evaluate(() => [smap.getCenter().lat, smap.getCenter().lng, smap.getZoom()])).toEqual(before);
+});
+
+// IM-2 — colonies (docs/plans/IM-2-contract.md rows 1, 3). A colony = a sighting with a headcount + new_colony.
+test("IM-2 colony form: How many cats + New colony; a colony hides the station, needs a pin and 2+ cats; Activity shows it", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 24.5333, longitude: 54.4333 });
+  const sink = { activity: [] };
+  const rpc = logBackend(["cats_vol"], sink);
+  const COL = Object.assign({}, ITEMS[1], { id: "ffffffff-0000-4000-8000-0000000000c1", description: "Six behind the site office",
+    headcount: 6, new_colony: true });
+  const HEAD = Object.assign({}, ITEMS[1], { id: "ffffffff-0000-4000-8000-0000000000c2", description: "Grey and friends", headcount: 3 });
+  rpc.jc_cat_activity = (a) => { sink.activity.push(a); return ok({ items: [COL, HEAD, ITEMS[0]], more: false, can_edit: false }); };
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  const col = page.locator(`.caLog[data-log="${COL.id}"]`), head = page.locator(`.caLog[data-log="${HEAD.id}"]`);
+  await expect(col.locator("[data-colony]")).toHaveText("New colony");                       // row 1: Activity
+  await expect(col).toContainText("6 cats seen");
+  await expect(head.locator("[data-colony]")).toHaveCount(0);
+  await expect(head).toContainText("3 cats seen");
+
+  await page.locator("#caLogAct").click();
+  await page.locator("#caKind_sighting").click();
+  await expect(page.locator("#caSHead")).toBeVisible();
+  await expect(page.locator("#caSCol")).not.toBeChecked();
+  await page.locator("#caSDesc").fill("Six behind the site office");
+  await page.locator("#caSSt").selectOption(S2);
+  await expect(page.locator("#caSPlaceBox")).toBeHidden();
+  await page.locator("#caSCol").check();                                                     // a colony is never at a station
+  await expect(page.locator("#caSStBox")).toBeHidden();
+  await expect(page.locator("#caSPlaceBox")).toBeVisible();
+  await expect(page.locator("#caSColHelp")).toHaveText("Several cats living here that no station looks after yet. Needs a pin on the map and at least 2 cats.");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im2-form.png", fullPage: true });
+  await page.locator("#caSSave").click();
+  await expect(page.locator("#msg")).toHaveText("A new colony needs a pin on the map, not a station.");
+  await page.locator("#caSWAdd").click();
+  await expect(page.locator("#caSWOk")).toBeEnabled();
+  await page.locator("#caSWOk").click();
+  await page.locator("#caSHead").fill("1");
+  await page.locator("#caSSave").click();
+  await expect(page.locator("#msg")).toHaveText("A new colony needs at least 2 cats.");
+  await expect(page.locator("#caSHead")).toBeFocused();
+  await page.locator("#caSHead").fill("201");
+  await page.locator("#caSSave").click();
+  await expect(page.locator("#msg")).toHaveText("Counts are whole numbers: up to 200 cats, 50 unfamiliar cats or kittens.");
+  expect(sink.sighting).toBeUndefined();                                                     // nothing sent yet
+  await page.locator("#caSHead").fill("6");
+  await page.locator("#caSSave").click();
+  await expect(page.locator("#msg")).toHaveText("Sighting saved.");
+  expect(sink.sighting.p_fields).toEqual({ seen_at: expect.any(String), note: null, description: "Six behind the site office",
+    lat: expect.any(Number), lng: expect.any(Number), headcount: 6, new_colony: true });         // exact: no station
+});
+
+test("IM-2 colony form: a plain sighting with a count sends headcount only; unticking the colony brings the station back", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: logBackend(["cats"], sink) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator("#caLogAct").click();
+  await page.locator("#caKind_sighting").click();
+  await page.locator("#caSCol").check();
+  await page.locator("#caSCol").uncheck();
+  await expect(page.locator("#caSStBox")).toBeVisible();
+  await page.locator("#caSDesc").fill("Two gingers");
+  await page.locator("#caSSt").selectOption(S1);
+  await page.locator("#caSHead").fill("2");
+  await page.locator("#caSSave").click();
+  await expect(page.locator("#msg")).toHaveText("Sighting saved.");
+  expect(sink.sighting.p_fields).toEqual({ seen_at: expect.any(String), note: null, description: "Two gingers", station_id: S1, headcount: 2 });
+});
+
+const MP_COLONY = { id: "ffffffff-0000-4000-8000-0000000000c3", seen_at: "2026-12-07T08:00:00Z", lat: 24.533, lng: 54.434, placed: "pin",
+  station_id: null, cat: null, description: "Behind the site office", headcount: 6, new_colony: true };
+test("IM-2 map: a Colonies pill; colonies drawn as a numbered pin; Sightings shows the rest; the count line names both", async ({ page }) => {
+  const sink = [];
+  await stubBackend(page, { rpc: mapBackend(["cats"], sink, (a) =>
+    ok({ points: MP_POINTS.concat([MP_COLONY]), truncated: false, unplaced: 1, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  const sights = page.locator("#caMap path.caSightPin"), cols = page.locator("#caMap .pin.caColony");
+  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Sightings", "Colonies"]);
+  await expect(page.locator("#caLy_colonies")).toHaveAttribute("aria-pressed", "false");
+
+  await page.locator("#caLy_colonies").click();                                    // colonies alone
+  await expect(page.locator("#caPeriod button")).toHaveCount(4);                   // the period applies to colonies too
+  await expect(page.locator("#caMapCount")).toHaveText("1 colony");
+  await expect(cols).toHaveCount(1);
+  await expect(cols).toHaveText("6");
+  await expect(sights).toHaveCount(0);
+  expect(sink).toEqual([{ p_days: 90 }]);
+  await cols.first().click();
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("New colony · 6 cats");
+  await expect(page.locator(".leaflet-popup .pop")).toContainText("Behind the site office");
+  await expect(page.locator(".leaflet-popup .pop")).toContainText("Seen");
+  await expect(page.locator(".leaflet-popup .popacts a")).toHaveText("Open in Google Maps");
+  await page.locator(".leaflet-popup-close-button").click();
+
+  await page.locator("#caLy_sightings").click();                                   // overlay: both, one fetch
+  await expect(page.locator("#caMapCount")).toHaveText("3 sightings · 1 colony · 1 without a pin");
+  await expect(sights).toHaveCount(2);
+  await expect(cols).toHaveCount(1);
+  expect(sink).toHaveLength(1);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im2-map.png", fullPage: true });
+
+  await page.locator("#caLy_colonies").click();                                    // colonies off: sightings as IM-1
+  await expect(cols).toHaveCount(0);
+  await expect(sights).toHaveCount(2);
+  await expect(page.locator("#caMapCount")).toHaveText("3 sightings · 1 without a pin");
+
+  await page.locator("#caLy_sightings").click();
+  await page.locator("#caLy_colonies").click();
+  await page.locator("#caPd_30").click();
+  await expect(page.locator("#caMapCount")).toHaveText("1 colony");
+});
+
+test("IM-2 map: no colonies in the period says so in words", async ({ page }) => {
+  await stubBackend(page, { rpc: mapBackend(["cats_vol"], [], () => ok({ points: MP_POINTS, truncated: false, unplaced: 0, days: 90 })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLy_colonies").click();
+  await expect(page.locator("#caMapCount")).toHaveText("No colonies in this period.");
+  await expect(page.locator("#caMap .pin.caColony")).toHaveCount(0);
+});
+
+test("IM-2 Arabic: the Colonies pill, the colony popup and the form, right to left", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  await stubBackend(page, { rpc: mapBackend(["cats"], [], () => ok({ points: [MP_COLONY], truncated: false, unplaced: 0, days: 90 })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLy_colonies").click();
+  await expect(page.locator("#caLy_colonies")).toHaveText("المستعمرات");
+  await expect(page.locator("#caMapCount")).toHaveText("مستعمرة واحدة");
+  await page.locator("#caMap .pin.caColony").click();
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("مستعمرة جديدة · 6 قطط");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im2-map-ar.png", fullPage: true });
+});
+
+test("IM-2 Arabic: the sighting form's count and New colony, right to left", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  await stubBackend(page, { rpc: logBackend(["cats_vol"], { activity: [] }) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator("#caLogAct").click();
+  await page.locator("#caKind_sighting").click();
+  await page.locator("#caSCol").check();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("label.check:has(#caSCol)")).toHaveText("مستعمرة جديدة");
+  await expect(page.locator("#caSStBox")).toBeHidden();
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im2-form-ar.png", fullPage: true });
 });
