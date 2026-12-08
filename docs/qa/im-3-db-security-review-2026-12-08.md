@@ -101,3 +101,40 @@ map read FOLLOWED with the CR-L3 deviations. Table in the PR body.
 - The Incidents layer's period starts at local midnight, the Sightings / Colonies layers' at `now() − N days`; incident
   points carry `happened_at` (not `seen_at`) and no `placed` / `unplaced` (CR-L3).
 - Edit screen: changing an entry away from "killed" leaves the cat Deceased; say so (CR-L5).
+
+## Intent check
+
+| Contract version | Hash | Verdict | Note |
+|---|---|---|---|
+| as first committed (bb492d3) | fc5aaca2 | ASK, then FIX | FIX = its own gaps: no rollback row, row 7 proved by a grep. Both fixed in the next commit, before any code |
+| revised (9f2646c) | ec30ad07 | ASK, then **PASS** | cleared by Zee's "approved, go ahead" (11:54:32Z), after the ASK |
+
+## Evaluator
+
+### Round 1 (final), head 630aa3a, contract b5b62601: NOT READY
+
+Rows 1–8 HUMAN (SQL proofs run only against the live project; the evaluator cannot run live SQL). Row 7's local part
+re-run and PASS (102 passed; the log.js mutation fails the IM-3 test, 4 vs 3). Intent check: FAIL (no PASS for fc5aaca2).
+Re-agreed: #5 tighter, #7 tighter, #8 tighter, #8 proof equivalent. No flakes.
+
+### Round 2 (final), head 4e66372, contract b5b62601: NOT READY
+
+| # | Verdict | Evidence (short) |
+|---|---|---|
+| 1–6 | HUMAN | `s42` IN01–IN06 exist; dry run and live runs need the live project |
+| 7 | HUMAN | local part PASS (102 passed; mutation fails the IM-3 test); SQL slices on live + the post-merge commons.ae check for Zee |
+| 8 | HUMAN | `im3_rehearse.sh` targets the live project; Zee checks `ROLLBACK_OK (5 checks)` |
+| intent check | FAIL | no PASS recorded for fc5aaca2 (ASK 11:32:48Z, FIX 12:44:17Z); ec30ad07 has a PASS (12:44:57Z) |
+
+Re-agreed: #5, #7, #8 tighter. No rows removed or weakened; test diffs are additions only. No flakes.
+
+## Evaluator disputes
+
+| Row | Claim | Evaluator's second verdict | Outcome |
+|---|---|---|---|
+| intent check | The first-committed version (fc5aaca2) can never PASS: its FIX items were fixed in the next commit (ec30ad07, PASS) before any code, and rewriting the first commit is forbidden | Upheld: the facts are true, but the rule needs a PASS for the hash as added; accepting ec30ad07's PASS instead is Zee's call | **Stop: Zee decides** |
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=4e66372c2622a0733a43dcb854a69b26bc037fc1 contract=b5b62601
+CODE-REVIEW: critical=0 high=0 head=630aa3a6250df0743b5dc996460be24a259066f7
