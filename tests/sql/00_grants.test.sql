@@ -77,7 +77,10 @@ declare
     -- CC-7a Cats reports queue
     'jc_cat_reports_list', 'jc_cat_report_close',
     -- IM-1 Cats map: sightings as pins
-    'jc_cat_map_points'];
+    'jc_cat_map_points',
+    -- IM-3 Cats road incidents
+    'jc_cat_incident_add', 'jc_cat_incident_edit', 'jc_cat_incident_mark_deceased', 'jc_cat_incident_points',
+    'jc_cat_incidents_public'];
 begin
   -- Pre-launch suite: fixtures are written into 'jubail' and rolled back. Refuse to run
   -- once real residents exist — post-launch tests must move to a test community.
