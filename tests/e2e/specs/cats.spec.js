@@ -1376,3 +1376,124 @@ test("Cats UI review #4 + #8: Add a cat is the compact button like Add a station
   // every dot is held to the word before it (regex: matched on the raw text, no whitespace folding)
   await expect(page.locator("#caFacts dd").first()).toHaveText(/^(?![\s\S]* ·)[\s\S]*\u00a0· /);
 });
+
+// IM-1 — the programme map's layers (docs/plans/IM-1-contract.md rows 1, 2, 6). jc_cat_map_points: a pinned sighting of a
+// register cat, one placed at station S-001 (drawn at its pin), and one area-only (counted, not drawn).
+const MP_POINTS = [
+  { id: "ffffffff-0000-4000-8000-000000000001", seen_at: "2026-12-06T08:00:00Z", lat: 24.531, lng: 54.432, placed: "pin",
+    station_id: null, cat: { id: K1, code: "C-001", name: "Caramel" }, description: null },
+  { id: "ffffffff-0000-4000-8000-000000000002", seen_at: "2026-12-05T08:00:00Z", lat: 24.5301, lng: 54.4301, placed: "station",
+    station_id: S1, cat: null, description: "Grey tabby" },
+];
+function mapBackend(scopes, sink, answer) {
+  const rpc = member(scopes);
+  rpc.jc_cat_map_points = (a) => { sink.push(a); return answer(a); };
+  return rpc;
+}
+
+test("IM-1 map layers: Stations · Sightings pills, the period, sightings at their pin or their station, the count line", async ({ page }) => {
+  const sink = [];
+  await stubBackend(page, { rpc: mapBackend(["cats_vol"], sink, (a) =>
+    ok(a.p_days === 30 ? { points: [], truncated: false, unplaced: 0, days: 30 } : { points: MP_POINTS, truncated: false, unplaced: 1, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  const pins = page.locator("#caMap path.leaflet-interactive"), sights = page.locator("#caMap path.caSightPin");
+  await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Sightings"]);
+  await expect(page.locator("#caLy_stations")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#caLy_sightings")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#caPeriod")).toHaveCount(0);                         // the period belongs to the sightings
+  await expect(pins).toHaveCount(2);                                               // the two stations, as before
+  expect(sink).toHaveLength(0);                                                    // nothing fetched until asked
+
+  await page.locator("#caLy_sightings").click();
+  await expect(page.locator("#caLy_sightings")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#caLy_sightings")).toBeFocused();
+  await expect(page.locator("#caPeriod button")).toHaveText(["30 Days", "90 Days", "12 Months", "All"]);
+  await expect(page.locator("#caPd_90")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#caMapCount")).toHaveText("3 sightings · 1 without a pin");
+  expect(sink).toEqual([{ p_days: 90 }]);
+  await expect(sights).toHaveCount(2);                                             // the area-only one isn't drawn
+  await expect(pins).toHaveCount(4);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im1-layers.png", fullPage: true });
+
+  await sights.nth(1).dispatchEvent("click");                                     // placed at S-001: says so
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("Grey tabby");
+  await expect(page.locator(".leaflet-popup .pop")).toContainText("At station S-001 · Behind the souk");
+  await page.locator(".leaflet-popup-close-button").click();
+  await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+  await sights.nth(0).dispatchEvent("click");
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("C-001 · Caramel");
+  await expect(page.locator(".leaflet-popup [data-popcat]")).toHaveText("Open Cat");
+  await page.locator(".leaflet-popup-close-button").click();
+  await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+
+  await page.locator("#caLy_stations").click();                                    // stations off: only the sightings stay
+  await expect(page.locator("#caLy_stations")).toHaveAttribute("aria-pressed", "false");
+  await expect(pins).toHaveCount(2);
+  await expect(sights).toHaveCount(2);
+  await expect(page.locator("#caStList .caStation")).toHaveCount(2);              // the list under the map stays
+
+  await page.locator("#caPd_30").click();
+  await expect(page.locator("#caMapCount")).toHaveText("No sightings in this period.");
+  await expect(sights).toHaveCount(0);
+  await page.locator("#caPd_all").click();
+  await expect(sights).toHaveCount(2);
+  expect(sink).toEqual([{ p_days: 90 }, { p_days: 30 }, { p_days: null }]);
+
+  await page.locator("#caLy_sightings").click();                                   // both off: an empty map, nothing asked
+  await expect(pins).toHaveCount(0);
+  await expect(page.locator("#caPeriod")).toHaveCount(0);
+  expect(sink).toHaveLength(3);
+});
+
+test("IM-1 map errors: a failed load says so in words and leaves no stale pins; Try again by tapping the pill", async ({ page }) => {
+  const sink = [];
+  let fail = false;
+  await stubBackend(page, { rpc: mapBackend(["cats"], sink, () =>
+    fail ? raise("UNKNOWN") : ok({ points: MP_POINTS, truncated: true, unplaced: 0, days: 90 })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLy_sightings").click();
+  await expect(page.locator("#caMapCount")).toHaveText("2 sightings · showing the newest 2,000");
+  await expect(page.locator("#caMap path.caSightPin")).toHaveCount(2);
+  fail = true;
+  await page.locator("#caPd_365").click();
+  await expect(page.locator("#msg")).toHaveText("Something went wrong. Try again.");
+  await expect(page.locator("#caMap path.caSightPin")).toHaveCount(0);            // never the 90-day pins under a 12-month pill
+  await expect(page.locator("#caMapCount")).toHaveText("");
+  fail = false;
+  await page.locator("#caLy_sightings").click();                                   // off, then on again: asks again
+  await page.locator("#caLy_sightings").click();
+  await expect(page.locator("#caMap path.caSightPin")).toHaveCount(2);
+  expect(sink.map((a) => a.p_days)).toEqual([90, 365, 365]);
+});
+
+test("IM-1 residents: no layer pills, no sightings call; the public stations map as before", async ({ page }) => {
+  const sink = [];
+  await stubBackend(page, { rpc: mapBackend([], sink, () => raise("NOT_ADMIN")) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await expect(page.locator("#caMap path.leaflet-interactive")).toHaveCount(1);
+  await expect(page.locator("#caLayers, #caPeriod, #caMapCtl")).toHaveCount(0);
+  await expect(page.locator(".sortopts [data-sort]")).toHaveText(["Nearest Home", "Nearest Me"]);   // as before
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im1-resident-stations.png", fullPage: true });
+  expect(sink).toHaveLength(0);
+});
+
+test("IM-1 Arabic: the layer and period pills and the count line, right to left", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  const sink = [];
+  await stubBackend(page, { rpc: mapBackend(["cats_vol"], sink, () => ok({ points: MP_POINTS, truncated: false, unplaced: 1, days: 90 })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLy_sightings").click();
+  await expect(page.locator("#caLayers button")).toHaveText(["نقاط الإطعام", "المشاهدات"]);
+  await expect(page.locator("#caPeriod button")).toHaveText(["30 يومًا", "90 يومًا", "12 شهرًا", "الكل"]);
+  await expect(page.locator("#caMapCount")).toHaveText("المشاهدات: 3 · بلا دبوس: 1");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im1-layers-ar.png", fullPage: true });
+});
