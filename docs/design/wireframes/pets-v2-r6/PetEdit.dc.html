@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit pet, v2 fields</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#141210}
+a{color:#3e9b76}a:hover{color:#6fcf8f}
+.ph{color:#f6f2e9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;font-size:15px;line-height:1.4}
+.top{display:flex;align-items:center;gap:10px;padding:16px 16px 4px}
+.top .logo{font-weight:800;font-size:19px;flex:1}
+.lang{height:36px;padding:0 14px;border-radius:999px;border:1px solid #3b352c;background:#1f1c17;color:#f6f2e9;font:inherit}
+.back{color:#f6f2e9;display:flex}
+.main{padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:22px;font-weight:800}
+.help{color:#9a9384;font-size:12.5px;margin:0;line-height:1.45}
+.sect{margin:8px 0 0;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#a9a294;font-weight:700;border-top:1px solid #3b352c;padding-top:14px}
+.panel{background:#1f1c17;border:1px solid #3b352c;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.panel.danger{border-color:#ef7b7b}
+.lbl{display:flex;flex-direction:column;gap:6px;color:#a9a294;font-size:13px;font-weight:700}
+.field{box-sizing:border-box;width:100%;min-height:46px;border-radius:10px;border:1px solid #3b352c;background:#2a2620;color:#f6f2e9;font:inherit;font-size:16px;padding:0 12px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+legend{color:#a9a294;font-size:13px;font-weight:700;padding:0;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3b352c;background:#1f1c17;color:#f6f2e9;font:inherit;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.opts button[aria-pressed="true"]{border:2px solid #3e9b76;background:#16241e}
+.opts.gtk button[aria-pressed="true"]{border:2px solid #f2b33c;background:#2b2314}
+.opts button:disabled{opacity:.45}
+.row2{display:flex;gap:8px;align-items:center}
+.count{color:#9a9384;font-size:12.5px;text-align:end}
+.check{display:flex;gap:10px;align-items:center;font-weight:600}
+.check input{width:20px;height:20px;accent-color:#3e9b76}
+.more summary{color:#3e9b76;font-weight:700;min-height:44px;display:flex;align-items:center}
+.btn{min-height:46px;border-radius:10px;border:0;background:#3e9b76;color:#06231b;font:inherit;font-weight:800;padding:0 16px;display:flex;align-items:center;justify-content:center}
+.btn.ghost{background:transparent;border:1px solid #3b352c;color:#f6f2e9}
+.btn.danger{background:transparent;border:1px solid #ef7b7b;color:#ef7b7b}
+.tabbar{display:flex;border-top:1px solid #3b352c;background:#1f1c17;padding:6px 8px}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:#a9a294;text-decoration:none;padding:6px;border-radius:10px}
+.tabbar a[aria-current="page"]{background:#2a2620;color:#f6f2e9}
+</style>
+</helmet>
+<div class="ph" style="width:390px;min-height:2900px;box-sizing:border-box;background:#141210;display:flex;flex-direction:column">
+  <div class="top">
+    <a class="back" href="Main.dc.html" aria-label="Back to Biscuit"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><g fill="#3e9b76"><circle cx="13" cy="4" r="2"/><circle cx="13" cy="22" r="2"/><circle cx="4" cy="13" r="2"/><circle cx="22" cy="13" r="2"/><circle cx="7" cy="7" r="1.6"/><circle cx="19" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="7" cy="19" r="1.6"/><circle cx="13" cy="13" r="2.6"/></g></svg>
+    <span class="logo">Jubail Commons</span>
+    <button class="lang" type="button">عربي</button>
+  </div>
+  <main class="main" style="flex:1">
+    <h1>Edit Biscuit</h1>
+    <form class="panel" onsubmit="return false">
+      <label class="lbl">Name<input class="field" type="text" value="Biscuit"></label>
+      <div class="lbl">Photos
+        <div class="row2"><button class="btn ghost" type="button">Add Photo</button></div>
+      </div>
+      <details class="more"><summary>Who sees your photos</summary><p class="help">Neighbors in your community. Keep people, faces, house numbers and car plates out of them.</p></details>
+      <fieldset><legend>Kind of animal</legend>
+        <div class="opts"><button type="button" aria-pressed="false">Cat</button><button type="button" aria-pressed="true">Dog</button><button type="button" aria-pressed="false">Bird</button><button type="button" aria-pressed="false">Rabbit</button><button type="button" aria-pressed="false">Other</button></div>
+      </fieldset>
+
+      <h2 class="sect">About Biscuit</h2>
+      <label class="lbl">Breed (optional)<input class="field" type="text" value="Golden Retriever" list="dogBreeds"></label>
+      <p class="help">Suggestions as you type: Mixed, Saluki, Golden Retriever, Labrador… Any answer is fine.</p>
+      <fieldset><legend>Sex</legend>
+        <div class="opts"><button type="button" aria-pressed="false">Female</button><button type="button" aria-pressed="true">Male</button><button type="button" aria-pressed="false">Not Sure</button></div>
+      </fieldset>
+      <fieldset><legend>Neutered</legend>
+        <div class="opts"><button type="button" aria-pressed="true">Yes</button><button type="button" aria-pressed="false">No</button><button type="button" aria-pressed="false">Not Sure</button></div>
+        <p class="help">Helps the Cats programme: a neutered cat out alone won't be trapped again.</p>
+      </fieldset>
+      <fieldset><legend>Age</legend>
+        <div class="opts"><button type="button" aria-pressed="false">I Know the Birthday</button><button type="button" aria-pressed="true">Roughly</button></div>
+        <div class="row2"><span>About</span><input class="field" type="number" value="4" aria-label="Age in years" style="width:80px"><span>years old</span></div>
+        <p class="help">Rescues often don't have a birthday. "Roughly" keeps counting up each year.</p>
+      </fieldset>
+      <fieldset><legend>Size</legend>
+        <div class="opts"><button type="button" aria-pressed="false">Small</button><button type="button" aria-pressed="false">Medium</button><button type="button" aria-pressed="true">Large</button></div>
+        <p class="help">For dogs: small under 10 kg · medium 10–25 kg · large over 25 kg. A rough guess is fine.</p>
+      </fieldset>
+
+      <h2 class="sect">In your words (optional)</h2>
+      <p class="help">Pick up to 2. Short is best.</p>
+      <div class="lbl">First line
+        <select class="field" aria-label="First line starts with"><option>Known for…</option><option>Favourite spot in Jubail…</option><option>Will do anything for…</option></select>
+        <input class="field" type="text" value="Carrying a tennis ball everywhere, even to bed." aria-label="Known for">
+        <span class="count">48 / 80</span>
+      </div>
+      <div class="lbl">Second line
+        <select class="field" aria-label="Second line starts with"><option>Favourite spot in Jubail…</option><option>Known for…</option><option>Will do anything for…</option></select>
+        <input class="field" type="text" value="The shady bench by the mangrove walk." aria-label="Favourite spot in Jubail">
+        <span class="count">37 / 80</span>
+      </div>
+
+      <h2 class="sect">Good to know</h2>
+      <fieldset><legend>Shown first, on the page and on a missing poster</legend>
+        <div class="opts gtk">
+          <button type="button" aria-pressed="false"><span aria-hidden="true">🧭</span>Wanderer</button>
+          <button type="button" aria-pressed="false"><span aria-hidden="true">🚫</span>Please Don't Feed Me</button>
+          <button type="button" aria-pressed="true"><span aria-hidden="true">✋</span>Ask Before Petting</button>
+          <button type="button" aria-pressed="false"><span aria-hidden="true">🏃</span>Escape Artist</button>
+          <button type="button" aria-pressed="true"><span aria-hidden="true">🐕</span>Good with Dogs</button>
+          <button type="button" aria-pressed="false"><span aria-hidden="true">🐈</span>Good with Cats</button>
+          <button type="button" aria-pressed="true"><span aria-hidden="true">🧒</span>Good with Kids</button>
+        </div>
+        <p class="help">Wanderer: known to roam the neighbourhood, no need to worry. Hidden while Biscuit is missing.</p>
+      </fieldset>
+
+      <h2 class="sect">Personality</h2>
+      <fieldset><legend>Pick up to 4 · 4 picked</legend>
+        <div class="opts">
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">🦋</span>Social Butterfly</button>
+          <button type="button" aria-pressed="true"><span aria-hidden="true">🎾</span>Playful</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">💨</span>Zoomies</button>
+          <button type="button" aria-pressed="true"><span aria-hidden="true">🏖️</span>Beach Bum</button>
+          <button type="button" aria-pressed="true"><span aria-hidden="true">💞</span>Velcro</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">🦉</span>Night Owl</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">🛟</span>Proud Rescue</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">🛋️</span>Couch Potato</button>
+          <button type="button" aria-pressed="true"><span aria-hidden="true">🍗</span>Foodie</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">💬</span>Chatterbox</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">☀️</span>Sun Seeker</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">🥏</span>Fetch Pro</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">👑</span>Boss of the House</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">🌊</span>Water Lover</button>
+          <button type="button" aria-pressed="false" disabled><span aria-hidden="true">🧸</span>Gentle Giant</button>
+        </div>
+        <p class="help">4 picked: untick one to choose another. Bird Watcher is for cats, so it isn't shown for a dog.</p>
+      </fieldset>
+
+      <label class="check"><input type="checkbox" checked>Microchipped</label>
+      <p class="help">Neighbors see Biscuit with your home (Villa 206 · Seef Al Jubail).</p>
+      <button class="btn" type="submit">Save</button>
+    </form>
+    <div class="panel danger">
+      <p class="help" style="color:#a9a294">Moved away, or Biscuit has passed on? Removing takes Biscuit off the list for everyone.</p>
+      <button class="btn danger" type="button">Remove Biscuit from the Directory</button>
+    </div>
+  </main>
+  <nav class="tabbar" aria-label="Main">
+    <a href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="currentColor"><circle cx="11" cy="4" r="1.6"/><circle cx="4" cy="11" r="1.6"/><circle cx="18" cy="11" r="1.6"/><circle cx="11" cy="18" r="1.6"/><circle cx="11" cy="11" r="2.4"/></g></svg>Commons</a>
+    <a href="PetsList.dc.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="#3e9b76"><circle cx="6" cy="7" r="2"/><circle cx="11" cy="4.5" r="2"/><circle cx="16" cy="7" r="2"/><ellipse cx="11" cy="14" rx="4.5" ry="4"/></g></svg>Pets</a>
+    <a href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="currentColor"><circle cx="11" cy="4" r="1.6"/><circle cx="6" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="11" cy="14" r="2.4"/><circle cx="6" cy="17" r="1.4"/><circle cx="16" cy="17" r="1.4"/></g></svg>My Home</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2900}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

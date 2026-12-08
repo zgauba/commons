@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Buses</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#141210}
+a{color:#3e9b76}a:hover{color:#6fcf8f}
+.ph{color:#f6f2e9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;font-size:15px;line-height:1.4}
+.top{display:flex;align-items:center;gap:10px;padding:16px 16px 4px}
+.top .logo{font-weight:800;font-size:19px;flex:1}
+.back{color:#f6f2e9;display:flex}
+.circ{width:36px;height:36px;border-radius:999px;border:1px solid #3b352c;background:#1f1c17;color:#f6f2e9;font:inherit;font-weight:800}
+.lang{height:36px;padding:0 14px;border-radius:999px;border:1px solid #3b352c;background:#1f1c17;color:#f6f2e9;font:inherit}
+.main{padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:22px;font-weight:800}
+.meta{color:#a9a294;font-size:13px;margin:0}
+.help{color:#9a9384;font-size:12.5px;margin:0;line-height:1.45}
+.group{margin:4px 0 0;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#a9a294;font-weight:700}
+.filters{display:flex;flex-wrap:wrap;gap:6px}
+.filters button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #3b352c;background:#1f1c17;color:#f6f2e9;font:inherit}
+.filters button[aria-pressed="true"]{border:2px solid #3e9b76}
+.panel{background:#1f1c17;border:1px solid #3b352c;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}
+.facts dt{color:#a9a294;font-weight:700}
+.facts dd{margin:0}
+.stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.stops li{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid #3b352c}
+.stops li:first-child{border-top:0}
+.dot{width:10px;height:10px;border-radius:999px;border:2px solid #3e9b76;flex:none}
+.stops li span.nm{flex:1}
+.mini{min-height:36px;border-radius:8px;border:1px solid #3b352c;background:transparent;color:#f6f2e9;font:inherit;font-size:13px;font-weight:700;padding:0 12px;display:inline-flex;align-items:center;text-decoration:none}
+.tabbar{display:flex;border-top:1px solid #3b352c;background:#1f1c17;padding:6px 8px}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:#a9a294;text-decoration:none;padding:6px;border-radius:10px}
+.tabbar a[aria-current="page"]{background:#2a2620;color:#f6f2e9}
+</style>
+</helmet>
+<div class="ph" style="width:390px;min-height:1100px;box-sizing:border-box;background:#141210;display:flex;flex-direction:column">
+  <div class="top">
+    <a class="back" href="CommunityInfo.dc.html" aria-label="Back to Info"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><g fill="#3e9b76"><circle cx="13" cy="4" r="2"/><circle cx="13" cy="22" r="2"/><circle cx="4" cy="13" r="2"/><circle cx="22" cy="13" r="2"/><circle cx="7" cy="7" r="1.6"/><circle cx="19" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="7" cy="19" r="1.6"/><circle cx="13" cy="13" r="2.6"/></g></svg>
+    <span class="logo">Jubail Commons</span>
+    <button class="circ" type="button" aria-label="Help">?</button>
+    <button class="lang" type="button">عربي</button>
+  </div>
+  <main class="main" style="flex:1">
+    <h1>Buses</h1>
+    <p class="meta">Updated 12 Nov by the community team</p>
+    <div class="filters" role="group" aria-label="Route">
+      <button type="button" aria-pressed="true">Route [A]</button><button type="button" aria-pressed="false">Route [B]</button>
+    </div>
+    <div class="panel">
+      <dl class="facts">
+        <dt>Runs</dt><dd>[Every day, 06:00–23:00]</dd>
+        <dt>Every</dt><dd>[20] minutes</dd>
+        <dt>Fare</dt><dd>[Free / AED X]</dd>
+      </dl>
+    </div>
+    <h2 class="group">Stops, in order</h2>
+    <ul class="stops">
+      <li><span class="dot" aria-hidden="true"></span><span class="nm">[Stop 1 · Souk]</span><a class="mini" href="#">Directions</a></li>
+      <li><span class="dot" aria-hidden="true"></span><span class="nm">[Stop 2 · Seef Al Jubail]</span><a class="mini" href="#">Directions</a></li>
+      <li><span class="dot" aria-hidden="true"></span><span class="nm">[Stop 3 · Ain Al Maha]</span><a class="mini" href="#">Directions</a></li>
+      <li><span class="dot" aria-hidden="true"></span><span class="nm">[Stop 4 · Marfaa]</span><a class="mini" href="#">Directions</a></li>
+    </ul>
+    <h2 class="group">Timetable</h2>
+    <div class="panel">
+      <p class="meta">The operator's timetable (image or PDF)</p>
+      <div style="height:160px;border-radius:10px;border:1px dashed #5a5246;display:flex;align-items:center;justify-content:center;color:#9a9384;font-size:13px">Timetable image · tap to enlarge</div>
+    </div>
+    <p class="help">Times change. If the bus doesn't match, the operator's own notice wins.</p>
+  </main>
+  <nav class="tabbar" aria-label="Main">
+    <a href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="currentColor"><circle cx="11" cy="4" r="1.6"/><circle cx="4" cy="11" r="1.6"/><circle cx="18" cy="11" r="1.6"/><circle cx="11" cy="18" r="1.6"/><circle cx="11" cy="11" r="2.4"/></g></svg>Commons</a>
+    <a href="CommunityMap.dc.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#3e9b76" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Community</a>
+    <a href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="currentColor"><circle cx="11" cy="4" r="1.6"/><circle cx="6" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="11" cy="14" r="2.4"/><circle cx="6" cy="17" r="1.4"/><circle cx="16" cy="17" r="1.4"/></g></svg>My Home</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1100}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

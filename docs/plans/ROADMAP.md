@@ -301,6 +301,10 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
   "don't worry", missing says "worry").
 - **Later, not v1:** automatic badges (🎂 birthday this week, Golden Oldie from age, New to Jubail for 30 days) and an
   opt-in birthday shout-out on the Commons home.
+- **Wireframes (2026-11-30):** `docs/design/wireframes/pets-v2-r6/` (pet page, missing, edit, list); canvas
+  https://claude.ai/artifact/WqLR4fgVoHrcBf6mv2hovU. Open questions from them, for the `/plan-change`: Good to know chips
+  in the hero vs About tab; list cards show Good to know only (max 2); WhatsApp share text carries Good to know?;
+  per-species hidden personality badges; "about N years" stored as a year keeps counting up (wanted?).
 
 ### Desktop layout (shared, every module)  ·  app only  (Zee 2026-11-17)  ·  ✓ DL-1 done (`docs/plans/DL-desktop-layout.md`)
 - Today every page is a phone-width strip on a computer (`main{max-width:480px}` in `app.css`, no breakpoints
@@ -402,14 +406,19 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
 - Optional per-home extras stay opt-in (zero-PII default).
 - **Community information** (Zee 2026-11-10): bus routes / timetables, waste collection, other practical info as
   editor-maintained static content in this section (`docs/plans/neighbourhood-edit-brief.md` → follow-on).
-- **Meetups** (Zee 2026-11-11: "maybe they should live in The Community … a sub-section called Meet ups? I don't want
-  to create another module"): a tab inside The Community — regular gatherings (what · weekly day + time · place pin ·
-  how to join, e.g. a WhatsApp group link). No sign-ups, no capacity. Residents **suggest** a meetup (or an event) →
-  it lands in Organizer Tools → an admin approves with one tap → published. Direct resident posting later, once
-  moderation and the contact-person (PII) question are settled. Needs its own `/plan-change`.
+- ~~**Meetups**~~ — **removed (Zeeshan 2026-11-30).** Was (2026-11-11): a tab inside The Community for regular
+  gatherings; residents suggest a meetup (or an event) → an admin approves. The resident "suggest an event" path went
+  with it. R6's tabs are **Map · Homes · Info**.
 - **Parcel notice** (resident suggestion, 2026-11-16): a resident tells a household a parcel is at Villa X — one-way,
   in-app, no contact details shared; joins the digest only if that household opted in. Needs its own `/plan-change`
-  (abuse limits, who can send to whom).
+  (abuse limits, who can send to whom). **Blocked on a notification channel** (no push, no digest yet: a note sits
+  unread). Build after the daily digest, or move to after launch.
+- **Gap found in the wireframes (2026-11-30):** "find any villa on the island" doesn't match `jc_directory_list`, which
+  returns only homes that joined Commons. Covering every villa needs a full Jubail home list (where it comes from, who
+  loads it): decide at R6's `/plan-change`.
+- **Wireframes (2026-11-30):** `docs/design/wireframes/pets-v2-r6/` (Map, Homes, Info, Contacts, Buses, Parcel notice,
+  Organizer Tools Info editor); canvas https://claude.ai/artifact/WqLR4fgVoHrcBf6mv2hovU. Info content is placeholder
+  ([brackets]); verify the 999 / 998 / 997 emergency numbers before launch.
 - **"Hidden homes stay hidden" above is void** — home hiding was removed 2026-11-12 (`docs/plans/HH-remove-home-hiding.md`).
 
 ### "See it as a resident" for admins  ·  app only  ·  idea (Zee 2026-11-18)
