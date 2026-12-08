@@ -1717,7 +1717,8 @@ function incBackend(scopes, sink, items) {
     if (!sink.mark.length && !sink.add.some((x) => x.p_fields.outcome === "killed")) return reg(a, c);
     const r = reg(a, c).body;                                                                   // after a killed write: C-001 is Deceased
     return ok(Object.assign({}, r, { cats: r.cats.map((k) => (k.id === K1 ? Object.assign({}, k, { status: "deceased" }) : k)) })); };
-  rpc.jc_cat_activity = (a) => { sink.activity.push(a); return ok({ items: items || [], more: false, can_edit: scopes.includes("cats") }); };
+  rpc.jc_cat_activity = (a) => { sink.activity.push(a);
+    return ok({ items: (sink.edit.length && sink.afterEdit) || items || [], more: false, can_edit: scopes.includes("cats") }); };
   rpc.jc_cat_incident_add = (a) => { sink.add.push(a); sink.order.push("add"); return ok({ incident: incItem({ id: IN3 }) }); };
   rpc.jc_cat_incident_edit = (a) => { sink.edit.push(a); return ok({ incident: incItem({ edited: true }) }); };
   rpc.jc_cat_incident_mark_deceased = (a) => { sink.mark.push(a); sink.order.push("mark");
@@ -1846,6 +1847,19 @@ test("IM-4 server refusals: NOT_KILLED on Mark Deceased, and a coordinator's BAD
   await expect(page.locator("#msg")).toHaveText("Choose a time from 1 Jan 2024 up to now.");
 });
 
+test("IM-4 server refusals: NOT_KILLED in words (ar)", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  const sink = { activity: [] }, rpc = incBackend(["cats"], sink, [incItem()]);
+  rpc.jc_cat_incident_mark_deceased = () => raise("NOT_KILLED");
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  page.once("dialog", (d) => d.accept());
+  await page.locator(`[data-imark="${IN1}"]`).click();
+  await expect(page.locator("#msg")).toHaveText("لا يسجّل القطة نافقة إلا إدخال «نافقة» لقطة من السجل.");
+});
+
 test("IM-4 double tap sends one request", async ({ page }) => {
   let release;
   const gate = new Promise((r) => { release = r; });
@@ -1936,7 +1950,10 @@ test("IM-4 Activity: an incident entry beside the other kinds; the Incidents chi
   await page.locator("#caLk_incident").click();
   await expect.poll(() => sink.activity[sink.activity.length - 1].p_kind).toBe("incident");
   await expect(page.locator("#caLk_incident")).toHaveText("Incidents");
-  await page.locator("#caTab_cats").click();                                                 // a cat's Activity tab lists its incidents
+  await e1.locator(`[data-lcat="${K1}"]`).click();                                          // a cat's Activity tab lists its incidents
+  await page.locator("#caPg_log").click();
+  await expect(page.locator(`.caLog[data-log="${IN1}"] [data-iout-chip]`)).toHaveText("Killed");
+  await expect.poll(() => sink.activity[sink.activity.length - 1].p_cat).toBe(K1);
   expect(errors).toEqual([]);
 });
 
@@ -1959,6 +1976,19 @@ test("IM-4 Hide by role: a volunteer only on their own recent one; payload; repa
   await expect(page.locator("#msg")).not.toBeEmpty();
   expect(sink.hide).toEqual([{ p_kind: "incident", p_id: IN1, p_hidden: true }]);
   await expect(page.locator(`.caLog[data-log="${IN1}"]`)).toHaveAttribute("data-hidden", "");
+});
+
+test("IM-4 Show: a hidden incident's Show Again repaints it in place", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats_vol"], sink, [incItem({ mine: true, hidden: true, can_hide: true, can_edit: false, can_mark_deceased: false })]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await expect(page.locator(`.caLog[data-log="${IN1}"]`)).toHaveAttribute("data-hidden", "");
+  await page.locator(`[data-lhide="incident:${IN1}"]`).click();
+  expect(sink.hide).toEqual([{ p_kind: "incident", p_id: IN1, p_hidden: false }]);
+  await expect(page.locator(`.caLog[data-log="${IN1}"]`)).not.toHaveAttribute("data-hidden", "");
+  await expect(page.locator(`[data-lhide="incident:${IN1}"]`)).toHaveText("Hide");
 });
 
 test("IM-4 Hide by role: a coordinator gets Hide on every incident", async ({ page }) => {
@@ -2010,6 +2040,7 @@ test("IM-4 edit: coordinators get Edit; the form opens filled in; only the chang
   await page.locator("#caISave").click();                                                    // nothing changed: nothing sent
   await expect(page.locator("#caLogAct")).toBeVisible();
   expect(sink.edit).toHaveLength(0);
+  sink.afterEdit = [incItem({ outcome: "killed", note: "Taken to the vet, did not survive", edited: true })];   // the server's entry after the edit
   await page.locator(`[data-iedit="${IN1}"]`).click();
   await page.locator("#caIOut_killed").click();
   await page.locator("#caINote").fill("Taken to the vet, did not survive");
@@ -2017,6 +2048,10 @@ test("IM-4 edit: coordinators get Edit; the form opens filled in; only the chang
   await expect(page.locator("#msg")).toHaveText("Incident updated.");
   expect(sink.edit).toEqual([{ p_id: IN1, p_fields: { outcome: "killed", note: "Taken to the vet, did not survive" } }]);
   await expect(page.locator("#caLogAct")).toBeVisible();
+  const ent = page.locator(`.caLog[data-log="${IN1}"]`);                                     // back on the list, the entry updated
+  await expect(ent.locator("[data-iout-chip]")).toHaveText("Killed");
+  await expect(ent.locator("[data-iedited]")).toHaveText("Edited");
+  await expect(ent).toContainText("Taken to the vet, did not survive");
 });
 
 test("IM-4 mark deceased on the cat's own page: the page then shows Deceased (code review M1)", async ({ page }) => {
@@ -2127,8 +2162,8 @@ test("IM-4 residents: pins and the list show the day and outcome only", async ({
   await expect(page.locator("#caMapCount")).toHaveText("2 incidents");
   expect(sink.pub).toEqual([{ p_days: 90 }]);
   const d1 = await page.evaluate(() => dateText("2026-12-05")), d2 = await page.evaluate(() => dateText("2026-12-01"));
-  await expect(page.locator("#caIncList li .nm")).toHaveText([d1, d2]);
-  await expect(page.locator("#caIncList li .st")).toHaveText(["Killed", "Near Miss"]);
+  await expect(page.locator("#caIncList li .meta")).toHaveText([d1, d2]);
+  await expect(page.locator("#caIncList li [data-iout-row]")).toHaveText(["Killed", "Near Miss"]);
   const pins = page.locator("#caMap .pin.caInc");
   await expect(pins).toHaveCount(2);
   await pins.first().click();
@@ -2185,6 +2220,6 @@ test("IM-4 Arabic: the residents' Incidents layer and list, right to left", asyn
   await p2.locator("#caTab_stations").click();
   await p2.locator("#caLy_incidents").click();
   await expect(p2.locator("#caLayers button")).toHaveText(["نقاط الإطعام", "الحوادث"]);
-  await expect(p2.locator("#caIncList li .st")).toHaveText(["نافقة", "نجت بأعجوبة"]);
+  await expect(p2.locator("#caIncList li [data-iout-row]")).toHaveText(["نافقة", "نجت بأعجوبة"]);
   if (process.env.SHOT_DIR) await p2.screenshot({ path: process.env.SHOT_DIR + "/im4-map-resident-ar.png", fullPage: true });
 });
