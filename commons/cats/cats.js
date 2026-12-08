@@ -173,9 +173,11 @@ function drawStations(){
     var head = title + (home.length ? " · " + jcFmt(home.length === 1 ? "ca_pin_cat" : "ca_pin_cats", { n: home.length }) : "");
     /* dots only, the name on tap: always-on labels piled up and hid the pins (programme coordinator, 2026-11-30).
        Leaflet sets string content as HTML: names are escaped. Programme: how many cats live here; red = one is missing */
+    /* built when it opens (IM-1 U1): the sightings placed here are counted from what is loaded at that moment */
     L.circleMarker([s.lat, s.lng], { radius: 11, weight: 3, color: col.ink, fillColor: miss ? col.danger : col.accent, fillOpacity: .95 }).addTo(stGroup)
-      .bindPopup(jcPopHtml({ head: esc(head), headAuto: true, lat: s.lat, lng: s.lng,
+      .bindPopup(function(){ var sn = x.programme ? stationSightN(s.id) : 0; return jcPopHtml({ head: esc(head), headAuto: true, lat: s.lat, lng: s.lng,
         body: '<div class="meta" dir="auto">' + esc(areaName(x.d, s.area_id)) + '</div>' +
+          (sn ? '<div class="meta" data-sightn>' + esc(jcFmt(sn === 1 ? "ca_m_here1" : "ca_m_here", { n: sn })) + '</div>' : '') +
           (x.programme && s.private === true ? '<div class="head"><span class="chip">' + esc(jcT("ca_private")) + '</span></div>' : ''),
         /* the cats after History · Directions: a long list scrolls (maxHeight) without pushing those out of reach */
         after: (home.length ? '<div class="popacts" data-popcats>' + home.map(function(c){
@@ -183,7 +185,7 @@ function drawStations(){
             return '<button type="button" class="mini' + (lost ? ' danger' : '') + '" data-popcat="' + esc(c.id) + '" dir="auto">' +
               esc(catTitle(c) + (lost ? " · " + jcT("ca_st_missing") : "")) + '</button>';
           }).join("") + '</div>' : ''),
-        open: x.programme ? { id: s.id, label: jcT("ca_l_history") } : null }), home.length ? Object.assign({}, JC_POPUP, { maxHeight: 240 }) : JC_POPUP);
+        open: x.programme ? { id: s.id, label: jcT("ca_l_history") } : null }); }, home.length ? Object.assign({}, JC_POPUP, { maxHeight: 240 }) : JC_POPUP);
   });
   jcMapPopups(m, x.programme ? function(id){ sfull.set(false); openStationLog(id); } : null);
   /* a cat in a station's popup → its page (out of full screen first, as History). One listener on the map box, not one

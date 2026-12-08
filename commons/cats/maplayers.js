@@ -70,6 +70,20 @@ function mapApply(late){
     if (mapLayerOn(x[1])) { if (!smap.hasLayer(x[0])) x[0].addTo(smap); } else if (smap.hasLayer(x[0])) smap.removeLayer(x[0]);
   });
   if (mapLayerOn("stations") && smap.hasLayer(stGroup)) stGroup.eachLayer(function(l){ if (l.bringToFront) l.bringToFront(); });
+  /* UI review U2: sightings just arrived and some are off screen → widen to show every visible pin; never on a toggle,
+     never when they are all in view already (the map doesn't jump) */
+  var pts = mapPoints().map(function(p){ return [p.lat, p.lng]; });
+  if (late && mapLayerOn("sightings") && pts.length) {
+    var b = smap.getBounds();
+    if (pts.some(function(q){ return !b.contains(q); })) {
+      if (mapLayerOn("stations")) stationsOf(prog).filter(function(s){ return s.archived !== true; }).forEach(function(s){ pts.push([s.lat, s.lng]); });
+      jcFitPins(smap, pts);
+    }
+  }
+}
+/* UI review U1: a sighting placed at a station sits under the station's dot, so the station's popup counts them */
+function stationSightN(id){
+  return mapLayerOn("sightings") ? mapPoints().filter(function(p){ return p.placed === "station" && p.station_id === id; }).length : 0;
 }
 /* a sighting: a small light dot (stations are big and green: size and fill differ, never colour alone); the popup
    names the cat or the description, the day, and the station it was placed at */

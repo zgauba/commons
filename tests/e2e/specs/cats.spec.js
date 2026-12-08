@@ -1405,6 +1405,12 @@ test("IM-1 map layers: Stations · Sightings pills, the period, sightings at the
   await expect(page.locator("#caPeriod")).toHaveCount(0);                         // the period belongs to the sightings
   await expect(pins).toHaveCount(2);                                               // the two stations, as before
   expect(sink).toHaveLength(0);                                                    // nothing fetched until asked
+  const stPins = page.locator("#caMap path.leaflet-interactive:not(.caSightPin)");
+  await stPins.nth(0).dispatchEvent("click");                                     // UI review U1: no count before sightings load
+  await expect(page.locator(".leaflet-popup .pop > b")).toContainText("S-001");
+  await expect(page.locator(".leaflet-popup [data-sightn]")).toHaveCount(0);
+  await page.locator(".leaflet-popup-close-button").click();
+  await expect(page.locator(".leaflet-popup")).toHaveCount(0);
 
   await page.locator("#caLy_sightings").click();
   await expect(page.locator("#caLy_sightings")).toHaveAttribute("aria-pressed", "true");
@@ -1416,6 +1422,10 @@ test("IM-1 map layers: Stations · Sightings pills, the period, sightings at the
   await expect(sights).toHaveCount(2);                                             // the area-only one isn't drawn
   await expect(pins).toHaveCount(4);
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im1-layers.png", fullPage: true });
+  await stPins.nth(0).dispatchEvent("click");                                     // U1: the sighting hidden under S-001 is counted
+  await expect(page.locator(".leaflet-popup [data-sightn]")).toHaveText("1 sighting here in this period");
+  await page.locator(".leaflet-popup-close-button").click();
+  await expect(page.locator(".leaflet-popup")).toHaveCount(0);
 
   await sights.nth(1).dispatchEvent("click");                                     // placed at S-001: says so
   await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("Grey tabby");
@@ -1513,4 +1523,22 @@ test("IM-1 code review M1: when the sightings arrive, focus stays on the pill ju
   release();
   await expect(page.locator("#caMapCount")).toHaveText("2 sightings");
   await expect(page.locator("#caLy_sightings")).toBeFocused();                    // not dropped to the page
+});
+
+test("IM-1 UI review U2: sightings off screen widen the map when they arrive; a toggle never moves it", async ({ page }) => {
+  const FAR = { id: "ffffffff-0000-4000-8000-000000000009", seen_at: "2026-12-04T08:00:00Z", lat: 24.60, lng: 54.50, placed: "pin",
+    station_id: null, cat: null, description: "Far away" };
+  await stubBackend(page, { rpc: mapBackend(["cats_vol"], [], () => ok({ points: [FAR], truncated: false, unplaced: 0, days: 90 })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  const inView = () => page.evaluate(() => smap.getBounds().contains(L.latLng(24.60, 54.50)));
+  expect(await inView()).toBe(false);                                              // fitted to the stations only
+  await page.locator("#caLy_sightings").click();
+  await expect(page.locator("#caMap path.caSightPin")).toHaveCount(1);
+  await expect.poll(inView).toBe(true);                                            // widened to show it
+  const before = await page.evaluate(() => [smap.getCenter().lat, smap.getCenter().lng, smap.getZoom()]);
+  await page.locator("#caLy_stations").click();                                    // a toggle: the view stays put
+  await page.locator("#caLy_stations").click();
+  expect(await page.evaluate(() => [smap.getCenter().lat, smap.getCenter().lng, smap.getZoom()])).toEqual(before);
 });
