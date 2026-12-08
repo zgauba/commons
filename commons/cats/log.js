@@ -137,7 +137,7 @@ function logListBody(key){
 }
 /* code review M3: a hide / show / link changes one entry in place — the person keeps their place, the pages already loaded
    and focus. Lists on screen get the server's new entry; lists not on screen are dropped (re-read when next shown). */
-function logWrite(name, args, okKey, btn){
+function logWrite(name, args, okKey, btn, after){                 /* after: run once the write landed (IM-4) */
   if (busy) return;
   busy = true;
   if (btn) jcBusy(btn.id || (btn.id = "caLb" + Date.now()), true);
@@ -150,7 +150,8 @@ function logWrite(name, args, okKey, btn){
       logs[k].items = logs[k].items.map(function(x){ return x.id === it.id && x.kind === it.kind ? it : x; });
       logPaint(k);
     });
-    if (name === "jc_cat_log_hide" || name === "jc_cat_incident_mark_deceased") mapReset();   /* IM-1: a hidden sighting leaves the map */
+    if (name === "jc_cat_log_hide") mapReset();                 /* IM-1: a hidden sighting leaves the map */
+    if (after) after(d);
     jcShowOk(jcT(okKey));
     var again = it && document.querySelector('.caLog[data-log="' + it.id + '"] ' + (name === "jc_cat_log_hide" ? "[data-lhide]" : name === "jc_cat_incident_mark_deceased" ? "[data-lhide], [data-iedit]" : "[data-llink]"));
     if (again) again.focus();

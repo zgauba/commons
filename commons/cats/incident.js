@@ -13,6 +13,10 @@
 
 var INC_OUT = ["injured", "killed", "near_miss"];
 var INC_FROM = Date.parse("2024-01-01T00:00:00+04:00");   /* coordinators may date an incident back to here (IM-3 decision 4) */
+/* code review M1: the register is read again only after the write landed, and the cat page redraws if it is showing */
+function incRegReload(okKey){
+  rpc("jc_cat_register").then(function(r){ reg = r; if (current === "cat") { draw(); jcShowOk(jcT(okKey)); } }, function(){});   /* the redraw clears the line: say it again */
+}
 var nd = null;   /* the incident form's draft: { id (edit) | null, orig, cat_id, desc, outcome, when, w (where.js), note, back } */
 
 function incOutText(o){ return lab("ca_in_o_", INC_OUT, o); }
@@ -92,8 +96,8 @@ function incidentView(){
     busy = true; draw();
     rpc("jc_cat_incident_add", { p_fields: f }).then(function(){
       busy = false; logReset();
-      if (marks) rpc("jc_cat_register").then(function(r){ reg = r; }, function(){});      /* the cat page shows Deceased */
       incBack(); jcShowOk(jcT("ca_in_saved"));
+      if (marks) incRegReload("ca_in_saved");                                                          /* the cat page shows Deceased */
     }, function(err){ busy = false; draw(); incMsg(err); });
   });
 }
@@ -102,7 +106,8 @@ function incSaveEdit(n, f, t){
   var o = n.orig, d = {};
   if (n.outcome !== o.outcome) d.outcome = f.outcome;
   if (n.cat_id !== o.cat_id || (!n.cat_id && n.desc.trim() !== o.desc)) {
-    if (n.cat_id) d.cat_id = n.cat_id; else { if (o.cat_id) d.cat_id = null; d.description = f.description; }
+    if (n.cat_id) { d.cat_id = n.cat_id; if (o.desc) d.description = null; }        /* code review L2: no stale description */
+    else { if (o.cat_id) d.cat_id = null; d.description = f.description; }
   }
   if (n.when !== o.when) d.happened_at = f.happened_at;
   if (n.w.lat !== o.lat || n.w.lng !== o.lng) { d.lat = f.lat; d.lng = f.lng; }
@@ -140,8 +145,7 @@ function incWire(root, items, back){
     b.addEventListener("click", function(){
       var it = find(b.dataset.imark);
       if (!it || busy || !window.confirm(jcFmt("ca_in_mark_q", { c: incCatName(it.cat), d: dayOf(it.happened_at) }))) return;
-      logWrite("jc_cat_incident_mark_deceased", { p_id: it.id }, "ca_in_marked_ok", b);
-      rpc("jc_cat_register").then(function(r){ reg = r; }, function(){});
+      logWrite("jc_cat_incident_mark_deceased", { p_id: it.id }, "ca_in_marked_ok", b, function(){ incRegReload("ca_in_marked_ok"); });
     });
   });
 }

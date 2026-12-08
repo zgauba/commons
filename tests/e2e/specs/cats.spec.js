@@ -1711,13 +1711,16 @@ function incItem(extra) {
 /* a programme member's backend with the incident calls recorded in sink: { add: [], edit: [], mark: [], hide: [], activity: [] } */
 function incBackend(scopes, sink, items) {
   const rpc = logBackend(scopes, sink);
-  sink.add = []; sink.edit = []; sink.mark = []; sink.hide = []; sink.reg = 0;
+  sink.add = []; sink.edit = []; sink.mark = []; sink.hide = []; sink.reg = 0; sink.order = [];
   const reg = rpc.jc_cat_register;
-  rpc.jc_cat_register = (a, c) => { sink.reg++; return reg(a, c); };
+  rpc.jc_cat_register = (a, c) => { sink.reg++; sink.order.push("register");
+    if (!sink.mark.length && !sink.add.some((x) => x.p_fields.outcome === "killed")) return reg(a, c);
+    const r = reg(a, c).body;                                                                   // after a killed write: C-001 is Deceased
+    return ok(Object.assign({}, r, { cats: r.cats.map((k) => (k.id === K1 ? Object.assign({}, k, { status: "deceased" }) : k)) })); };
   rpc.jc_cat_activity = (a) => { sink.activity.push(a); return ok({ items: items || [], more: false, can_edit: scopes.includes("cats") }); };
-  rpc.jc_cat_incident_add = (a) => { sink.add.push(a); return ok({ incident: incItem({ id: IN3 }) }); };
+  rpc.jc_cat_incident_add = (a) => { sink.add.push(a); sink.order.push("add"); return ok({ incident: incItem({ id: IN3 }) }); };
   rpc.jc_cat_incident_edit = (a) => { sink.edit.push(a); return ok({ incident: incItem({ edited: true }) }); };
-  rpc.jc_cat_incident_mark_deceased = (a) => { sink.mark.push(a);
+  rpc.jc_cat_incident_mark_deceased = (a) => { sink.mark.push(a); sink.order.push("mark");
     return ok({ incident: incItem({ can_mark_deceased: false, cat: { id: K1, code: "C-001", name: "Caramel", status: "deceased" } }) }); };
   rpc.jc_cat_log_hide = (a) => { sink.hide.push(a); return ok({ incident: incItem({ hidden: a.p_hidden }) }); };
   return rpc;
@@ -1886,6 +1889,7 @@ test("IM-4 coordinator killed: confirm names the cat and date; Cancel sends noth
   await expect(page.locator("#msg")).toHaveText("Incident saved.");
   expect(sink.add[0].p_fields).toMatchObject({ outcome: "killed", cat_id: K1 });
   await expect.poll(() => sink.reg).toBeGreaterThan(regBefore);                              // the cat page shows Deceased
+  expect(sink.order.lastIndexOf("register")).toBeGreaterThan(sink.order.indexOf("add"));      // code review M1: read after the write
 });
 
 test("IM-4 volunteer killed: no confirm, the payload as typed", async ({ page }) => {
@@ -1987,6 +1991,7 @@ test("IM-4 mark deceased: coordinators only, confirm names the cat and date, the
   await expect(page.locator("#msg")).toHaveText("Marked Deceased.");
   expect(sink.mark).toEqual([{ p_id: IN1 }]);
   await expect(page.locator(`[data-imark="${IN1}"]`)).toHaveCount(0);
+  await expect.poll(() => sink.order.lastIndexOf("register")).toBeGreaterThan(sink.order.indexOf("mark"));
 });
 
 test("IM-4 edit: coordinators get Edit; the form opens filled in; only the changed fields are sent", async ({ page }) => {
@@ -2012,6 +2017,36 @@ test("IM-4 edit: coordinators get Edit; the form opens filled in; only the chang
   await expect(page.locator("#msg")).toHaveText("Incident updated.");
   expect(sink.edit).toEqual([{ p_id: IN1, p_fields: { outcome: "killed", note: "Taken to the vet, did not survive" } }]);
   await expect(page.locator("#caLogAct")).toBeVisible();
+});
+
+test("IM-4 mark deceased on the cat's own page: the page then shows Deceased (code review M1)", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats"], sink, [incItem()]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator(`.caLog[data-log="${IN1}"] [data-lcat="${K1}"]`).click();             // the cat's page
+  await page.locator("#caPg_log").click();                                                  // its Activity tab
+  const heroChips = page.locator(".pthero .chip");                                           // the cat's status chips, above the tabs
+  await expect(heroChips.filter({ hasText: "Deceased" })).toHaveCount(0);
+  page.once("dialog", (d) => d.accept());
+  await page.locator(`[data-imark="${IN1}"]`).click();
+  await expect(page.locator("#msg")).toHaveText("Marked Deceased.");
+  await expect(heroChips.filter({ hasText: "Deceased" })).toHaveCount(1);                    // redrawn without leaving the tab
+});
+
+test("IM-4 edit: a described entry given a register cat clears the old description (code review L2)", async ({ page }) => {
+  const sink = { activity: [] };
+  await stubBackend(page, { rpc: incBackend(["cats"], sink, [incItem({ cat: null, description: "Ginger, limping" })]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator(`[data-iedit="${IN1}"]`).click();
+  await expect(page.locator("#caIDesc")).toHaveValue("Ginger, limping");
+  await page.locator("#caICat").selectOption(K1);
+  await page.locator("#caISave").click();
+  await expect(page.locator("#msg")).toHaveText("Incident updated.");
+  expect(sink.edit).toEqual([{ p_id: IN1, p_fields: { cat_id: K1, description: null } }]);
 });
 
 const MI_POINTS = [
