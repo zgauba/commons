@@ -13,3 +13,5 @@ Plan: `docs/plans/IM-incident-map.md` (/plan-change in session, 2026-12-08)
 | 7 | The existing pick-one filter rows (Activity kinds, Pets list) behave exactly as before after the shared helper gains `multi` | `pets.spec.js`, `cats.spec.js`, `cats-reports.spec.js`, `admin-events-chips.spec.js`, `admin-pets.spec.js`, `strings-parity`, `a11y`, `button-case`: 239 passed (mobile, 2026-12-08, after the review fixes) | Pass |
 
 Re-agreed 2026-12-08 (self): #1: the period pills show only while Sightings is on (they filter sightings only; with Stations alone they would do nothing). The bar is unchanged otherwise: both rows, 90 days at start, proved by the same test after turning Sightings on — equivalent.
+Re-agreed 2026-12-08: #1 — the period pills show only while Sightings is on (evaluator round 1 labelled the self re-agreement weaker); Zee accepted it: "1A".
+Row #3 proof (evaluator round 1: HUMAN, it may not run SQL against the live project): Zee accepted the CLI-run proof, "2 accept" (2026-12-08): the rolled-back dry run with `s40_cat_map` MP01–MP06 (887 + 1,016 checks) and the same on live after apply, nothing persisted.
