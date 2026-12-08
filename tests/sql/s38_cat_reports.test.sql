@@ -166,7 +166,8 @@ begin
   if exists (select 1 from jc_cat_sightings where community_id = 'testville38' and (note is not null or description is not null)) then
     raise exception 'FAIL RP02d resident text copied into a sighting (security M1)'; end if;
   if exists (select 1 from jc_admin_log where community_id = 'testville38' and action = 'cat_report_close'
-              and target::text ~ '(971|Ali|souk)') then raise exception 'FAIL RP02e content in the admin log'; end if;
+              -- ids left out: a random uuid can contain "971" (flaky, found in IM-2's dry run)
+              and (target - 'report_id' - 'cat_id' - 'sighting_id')::text ~ '(971|Ali|souk)') then raise exception 'FAIL RP02e content in the admin log'; end if;
   if not exists (select 1 from jc_admin_log where community_id = 'testville38' and action = 'cat_report_close'
                   and target ->> 'report_id' = q1::text and (target ->> 'photo_moved')::boolean) then raise exception 'FAIL RP02f logged'; end if;
   execute 'set local role authenticated';
