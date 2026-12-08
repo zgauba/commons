@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pet page, About tab</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#141210}
+a{color:#3e9b76}a:hover{color:#6fcf8f}
+.ph{color:#f6f2e9;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;font-size:15px;line-height:1.4}
+.top{display:flex;align-items:center;gap:10px;padding:16px 16px 4px}
+.top .logo{font-weight:800;font-size:19px;flex:1}
+.circ{width:36px;height:36px;border-radius:999px;border:1px solid #3b352c;background:#1f1c17;color:#f6f2e9;font:inherit;font-weight:800}
+.lang{height:36px;padding:0 14px;border-radius:999px;border:1px solid #3b352c;background:#1f1c17;color:#f6f2e9;font:inherit}
+.back{color:#f6f2e9;display:flex}
+.main{padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:22px;font-weight:800}
+.meta{color:#a9a294;font-size:13px;margin:0}
+.help{color:#9a9384;font-size:12.5px;margin:0;line-height:1.45}
+.group{margin:4px 0 0;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:#a9a294;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;border:1px solid #3b352c;background:#2a2620;font-size:13px}
+.chip.warn{border-color:#f2b33c;background:#2b2314;color:#f6dca3}
+.chip.miss{background:#ef7b7b;border-color:#ef7b7b;color:#2d0808;font-weight:800}
+.hero{display:flex;gap:16px;align-items:flex-start}
+.tile{width:104px;height:104px;flex:none;border-radius:14px;background:#2a2620;border:1px dashed #5a5246;display:flex;align-items:center;justify-content:center;color:#9a9384;font-size:12px}
+.who{display:flex;flex-direction:column;gap:6px;min-width:0}
+.tabs{display:flex;border-bottom:1px solid #3b352c}
+.tabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:#a9a294;font:inherit;font-weight:700;padding:12px 0}
+.tabs button[aria-selected="true"]{color:#f6f2e9;border-bottom-color:#3e9b76}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0}
+.facts dt{color:#a9a294;font-weight:700}
+.facts dd{margin:0}
+.prompts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.prompts li{background:#1f1c17;border:1px solid #3b352c;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.btn{min-height:46px;border-radius:10px;border:0;background:#3e9b76;color:#06231b;font:inherit;font-weight:800;padding:0 16px;display:flex;align-items:center;justify-content:center}
+.btn.ghost{background:transparent;border:1px solid #3b352c;color:#f6f2e9}
+.tabbar{display:flex;border-top:1px solid #3b352c;background:#1f1c17;padding:6px 8px}
+.tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:700;color:#a9a294;text-decoration:none;padding:6px;border-radius:10px}
+.tabbar a[aria-current="page"]{background:#2a2620;color:#f6f2e9}
+.foot{text-align:center;color:#a9a294;font-size:13px;padding:8px 16px 20px;margin:0}
+</style>
+</helmet>
+<div class="ph" style="width:390px;min-height:1240px;box-sizing:border-box;background:#141210;display:flex;flex-direction:column">
+  <div class="top">
+    <a class="back" href="PetsList.dc.html" aria-label="Back to Pets"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><g fill="#3e9b76"><circle cx="13" cy="4" r="2"/><circle cx="13" cy="22" r="2"/><circle cx="4" cy="13" r="2"/><circle cx="22" cy="13" r="2"/><circle cx="7" cy="7" r="1.6"/><circle cx="19" cy="19" r="1.6"/><circle cx="19" cy="7" r="1.6"/><circle cx="7" cy="19" r="1.6"/><circle cx="13" cy="13" r="2.6"/></g></svg>
+    <span class="logo">Jubail Commons</span>
+    <button class="circ" type="button" aria-label="Help">?</button>
+    <button class="lang" type="button">عربي</button>
+  </div>
+  <main class="main" style="flex:1">
+    <div class="hero">
+      <button class="tile" type="button" aria-label="Open Biscuit's photo">Photo</button>
+      <div class="who">
+        <h1>Biscuit</h1>
+        <p class="meta">Dog · Pet</p>
+        <div class="chips" aria-label="Good to know">
+          <span class="chip warn"><span aria-hidden="true">✋</span>Ask before petting</span>
+          <span class="chip warn"><span aria-hidden="true">🐕</span>Good with dogs</span>
+          <span class="chip warn"><span aria-hidden="true">🧒</span>Good with kids</span>
+        </div>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Biscuit">
+      <button type="button" role="tab" aria-selected="true">About</button>
+      <button type="button" role="tab" aria-selected="false">Sightings</button>
+      <button type="button" role="tab" aria-selected="false">Map</button>
+    </div>
+    <dl class="facts">
+      <dt>Breed</dt><dd>Golden Retriever</dd>
+      <dt>Sex</dt><dd>Male · Neutered</dd>
+      <dt>Age</dt><dd>About 4 years old</dd>
+      <dt>Size</dt><dd>Large</dd>
+      <dt>Home</dt><dd>Villa 206 · Seef Al Jubail</dd>
+      <dt>Microchipped</dt><dd>Yes</dd>
+    </dl>
+    <h2 class="group">Personality</h2>
+    <div class="chips">
+      <span class="chip"><span aria-hidden="true">🎾</span>Playful</span>
+      <span class="chip"><span aria-hidden="true">🏖️</span>Beach Bum</span>
+      <span class="chip"><span aria-hidden="true">🍗</span>Foodie</span>
+      <span class="chip"><span aria-hidden="true">💞</span>Velcro</span>
+    </div>
+    <h2 class="group">In their family's words</h2>
+    <ul class="prompts">
+      <li><span class="meta">Known for…</span><span>Carrying a tennis ball everywhere, even to bed.</span></li>
+      <li><span class="meta">Favourite spot in Jubail…</span><span>The shady bench by the mangrove walk.</span></li>
+    </ul>
+    <button class="btn ghost" type="button">Seen Biscuit Out on Their Own?</button>
+    <p class="help">Sample pet. All fields except the name are optional; a row with nothing in it isn't shown.</p>
+  </main>
+  <p class="foot"><a href="#">Ideas &amp; Feedback</a></p>
+  <nav class="tabbar" aria-label="Main">
+    <a href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="currentColor"><circle cx="11" cy="4" r="1.6"/><circle cx="4" cy="11" r="1.6"/><circle cx="18" cy="11" r="1.6"/><circle cx="11" cy="18" r="1.6"/><circle cx="11" cy="11" r="2.4"/></g></svg>Commons</a>
+    <a href="PetsList.dc.html" aria-current="page"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="#3e9b76"><circle cx="6" cy="7" r="2"/><circle cx="11" cy="4.5" r="2"/><circle cx="16" cy="7" r="2"/><ellipse cx="11" cy="14" rx="4.5" ry="4"/></g></svg>Pets</a>
+    <a href="#"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><g fill="currentColor"><circle cx="11" cy="4" r="1.6"/><circle cx="6" cy="9" r="1.6"/><circle cx="16" cy="9" r="1.6"/><circle cx="11" cy="14" r="2.4"/><circle cx="6" cy="17" r="1.4"/><circle cx="16" cy="17" r="1.4"/></g></svg>My Home</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

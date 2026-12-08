@@ -1,0 +1,176 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-30T10:00:00Z"
+  },
+  "title": "Commons wireframes — Pets v2 + The Community",
+  "launch": {
+    "view": "canvas"
+  },
+  "boards": {
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 390,
+      "h": 1240,
+      "title": "Pet page · About (neighbour's dog)"
+    },
+    "PetMissing.dc.html": {
+      "x": 470,
+      "y": 0,
+      "w": 390,
+      "h": 1240,
+      "title": "Pet page · Missing"
+    },
+    "PetEdit.dc.html": {
+      "x": 940,
+      "y": 0,
+      "w": 390,
+      "h": 2900,
+      "title": "Edit pet · v2 fields"
+    },
+    "PetsList.dc.html": {
+      "x": 1410,
+      "y": 0,
+      "w": 390,
+      "h": 1240,
+      "title": "Pets list · cards with badges"
+    },
+    "CommunityMap.dc.html": {
+      "x": 0,
+      "y": 3400,
+      "w": 390,
+      "h": 1000,
+      "title": "Community · Map"
+    },
+    "CommunityHomes.dc.html": {
+      "x": 470,
+      "y": 3400,
+      "w": 390,
+      "h": 1100,
+      "title": "Community · Homes (find a home)"
+    },
+    "CommunityInfo.dc.html": {
+      "x": 940,
+      "y": 3400,
+      "w": 390,
+      "h": 1000,
+      "title": "Community · Info"
+    },
+    "InfoContacts.dc.html": {
+      "x": 1410,
+      "y": 3400,
+      "w": 390,
+      "h": 1100,
+      "title": "Info · Emergency & Helpful Contacts"
+    },
+    "InfoBuses.dc.html": {
+      "x": 1880,
+      "y": 3400,
+      "w": 390,
+      "h": 1100,
+      "title": "Info · Buses"
+    },
+    "ParcelNotice.dc.html": {
+      "x": 2350,
+      "y": 3400,
+      "w": 390,
+      "h": 1200,
+      "title": "Parcel notice (blocked)"
+    },
+    "InfoEditor.dc.html": {
+      "x": 2820,
+      "y": 3400,
+      "w": 390,
+      "h": 1400,
+      "title": "Organizer Tools · Edit an Info page"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "PetMissing.dc.html",
+    "PetEdit.dc.html",
+    "PetsList.dc.html",
+    "CommunityMap.dc.html",
+    "CommunityHomes.dc.html",
+    "CommunityInfo.dc.html",
+    "InfoContacts.dc.html",
+    "InfoBuses.dc.html",
+    "ParcelNotice.dc.html",
+    "InfoEditor.dc.html"
+  ],
+  "notes": {
+    "petsTitle": {
+      "x": 0,
+      "y": -320,
+      "text": "Pets profile v2 — wireframes",
+      "kind": "title1",
+      "maxW": 1800
+    },
+    "petsN1": {
+      "x": 1880,
+      "y": 0,
+      "w": 380,
+      "fill": "teal",
+      "text": "Placement to confirm\n\n1. Good to know chips (amber) sit in the hero, under the name, so a neighbour sees them before any tab.\n2. Personality chips + the owner's two fill-ins live on the About tab.\n3. List cards show Good to know only (max 2), never personality: cards stay short."
+    },
+    "petsN2": {
+      "x": 1880,
+      "y": 440,
+      "w": 380,
+      "fill": "red",
+      "text": "Missing\n\nGood to know chips repeat inside the red box: a finder needs 'Ask before petting' / 'Escape artist' / 'Please don't feed me'.\nWanderer is hidden while missing (roadmap rule).\nNot in the roadmap yet: should the WhatsApp share text carry them too?"
+    },
+    "petsN3": {
+      "x": 1880,
+      "y": 880,
+      "w": 380,
+      "fill": "blue",
+      "text": "Editor\n\nBadges are choice toggles in the editor, never chips (design.md: chips are never tappable).\nPersonality caps at 4: a 5th tap is refused with a line saying why.\nSpecies-hidden personality badges: exact list per species not decided (e.g. Fetch Pro for cats?)."
+    },
+    "petsN4": {
+      "x": 1880,
+      "y": 1320,
+      "w": 380,
+      "fill": "orange",
+      "text": "Open questions\n\n• 'About 4 years old' stores a birth year, so it reads 5 next year on its own. Wanted? (I'd say yes.)\n• 🛟 Proud Rescue is a 2021 emoji: older phones show a box; the label still reads.\n• Size guidance changes with the species; no size for bird / rabbit / other."
+    },
+    "comTitle": {
+      "x": 0,
+      "y": 3080,
+      "text": "R6 · The Community — Map · Homes · Info (no Meetups)",
+      "kind": "title1",
+      "maxW": 3210
+    },
+    "comN1": {
+      "x": 3290,
+      "y": 3400,
+      "w": 380,
+      "fill": "green",
+      "text": "Meetups removed (Zeeshan, 2026-11-30).\nTabs: Map · Homes · Info.\nResident 'suggest an event' went with it: it lived inside Meetups."
+    },
+    "comN2": {
+      "x": 3290,
+      "y": 3820,
+      "w": 380,
+      "fill": "red",
+      "text": "Gap: 'find any villa on the island'\n\njc_directory_list returns only homes that have joined Commons. Villas nobody claimed won't be findable.\nTo cover the island you need a full home list for Jubail: where it comes from and who loads it is undecided."
+    },
+    "comN3": {
+      "x": 3290,
+      "y": 4240,
+      "w": 380,
+      "fill": "teal",
+      "text": "Info = curator-edited pages (Organizer Tools → Community → Info), EN + AR, no personal data.\nEverything in [brackets] is a placeholder to fill.\n999 / 998 / 997 are the UAE police / ambulance / civil defence numbers: verify before launch."
+    },
+    "comN4": {
+      "x": 3290,
+      "y": 4660,
+      "w": 380,
+      "fill": "orange",
+      "text": "Parcel notice is blocked\n\nNo notification channel yet. Without push or the email digest the note sits unread while the WhatsApp post gets seen.\nOptions: build it after the digest, or move it out of R6 to after launch."
+    }
+  },
+  "designSystems": []
+}
