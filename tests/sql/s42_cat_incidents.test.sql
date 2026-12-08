@@ -12,7 +12,7 @@ declare
   v2 uuid := '00000000-0000-4000-8000-000000004205';  -- second volunteer ("Wren"), deletes their account in IN06
   v jsonb; x jsonb; k int := 0; n int; s text; tok text; e text; d date; tz text := 'Asia/Dubai';
   a1 uuid; st1 uuid; cat1 uuid; cat2 uuid; cat3 uuid; cat4 uuid; cat6 uuid; cat7 uuid; catx uuid; catm uuid;
-  ifirst uuid; i1 uuid; i2 uuid; i3 uuid; i4 uuid; i5 uuid; i6 uuid; ih uuid; iw uuid; iold uuid;
+  iother uuid; ifirst uuid; i1 uuid; i2 uuid; i3 uuid; i4 uuid; i5 uuid; i6 uuid; ih uuid; iw uuid; iold uuid;
   long201 text := repeat('d', 201); long501 text := repeat('n', 501);
 begin
   execute $f$create function pg_temp.s42_as(u uuid) returns void language sql as
@@ -329,7 +329,21 @@ begin
   -- ---------- IN05 residents (row 5) ----------
   execute 'reset role';
   insert into jc_cat_incidents (community_id, happened_at, lat, lng, outcome, description)
-    values ('testville42b', now(), 10.12345, 20.12345, 'killed', 'elsewhere');
+    values ('testville42b', now(), 10.12345, 20.12345, 'killed', 'elsewhere') returning id into iother;
+  -- code review M2: another community's incident is out of reach of every programme function
+  execute 'set local role authenticated';
+  perform pg_temp.s42_as(co);
+  foreach s in array array[format('select jc_cat_incident_edit(%L, %L::jsonb)', iother, '{"note": "x"}'),
+                           format('select jc_cat_incident_mark_deceased(%L)', iother),
+                           format('select jc_cat_log_hide(%L, %L, true)', 'incident', iother)] loop
+    if pg_temp.s42_err(s) is distinct from 'NOT_FOUND' then raise exception 'FAIL IN05t other community: % → %', s, pg_temp.s42_err(s); end if;
+    k := k + 1;
+  end loop;
+  if iother = any (pg_temp.s42_ids(jc_cat_activity(null, null, 'incident', null, null) -> 'items'))
+     or iother = any (pg_temp.s42_ids(jc_cat_incident_points(null) -> 'points')) then
+    raise exception 'FAIL IN05u other community in Activity or on the map'; end if;
+  k := k + 1;
+  execute 'reset role';
   execute 'set local role authenticated';
   perform pg_temp.s42_as(r2);
   v := jc_cat_incidents_public(null);

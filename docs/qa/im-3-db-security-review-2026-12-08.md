@@ -37,6 +37,20 @@ Reviewers: `database-reviewer` and `security-reviewer` (static reads, foreground
 | DB-L6 | Low | Composite-type parameter ties the checker to the table | **Accepted**: the down drops the function before the table |
 | DB-L7 | Low | `logged_by` / `edited_by` / `hidden_by` unindexed | **Accepted**: account deletion scans a small table |
 
+### Code review (`code-reviewer`, head 630aa3a; no Critical, no High)
+
+| ID | Sev | Finding | Disposition |
+|---|---|---|---|
+| CR-M1 | Medium | `jc_cat_log_hide`'s author rule is `v_by = auth.uid()`: when the reporter's account is deleted (`logged_by` null) within 24 h, the check is NULL and doesn't refuse, so any volunteer can hide that entry; `can_hide` is JSON null | **Deferred** (ROADMAP backlog "Hide check on entries whose author deleted their account"): the same line is live, unchanged, for visits and sightings since CC-4, so the fix (`coalesce(v_by = auth.uid(), false)`) belongs in one follow-up migration for all three kinds. Impact: a reversible hide by a programme volunteer; no incident can be created before IM-4 |
+| CR-M2 | Medium | Cross-community isolation untested for edit / mark deceased / hide | **Fixed** (test only): IN05t (edit, mark deceased, hide on another community's incident → NOT_FOUND), IN05u (not in Activity or on the map). s42 on live after apply, rolled back: **134** checks |
+| CR-L3 | Low | The incident map's period starts at local midnight; IM-1/IM-2's sightings map uses `now() − N days`; point keys differ (`happened_at`, no `placed`/`unplaced`) | **IM-4**: listed below |
+| CR-L4 | Low | `jc_cat_incident_check` repeats the sighting validator's shape | **Accepted**: different keys and rules (pin required, outcome, strict date, edit semantics); a shared validator would change `jc_cat_sighting_add`, out of scope |
+| CR-L5 | Low | Editing away from / to "killed" doesn't undo or redo Deceased | **Accepted** (DB-L5); IM-4 edit screen note below |
+| CR-L6 | Low | Manifest "191 `jc_` functions in `public`" stale | **Fixed**: 198 (live count) |
+
+Plan conformance (code-reviewer): every IM-3 Prior Art row and Decisions 1–5 FOLLOWED; Decision 6 N/A (app);
+map read FOLLOWED with the CR-L3 deviations. Table in the PR body.
+
 ### Test gaps raised by the database review
 
 | Gap | Disposition |
@@ -84,3 +98,6 @@ Reviewers: `database-reviewer` and `security-reviewer` (static reads, foreground
 - The "Mark ⟨cat⟩ deceased" confirm shows the incident's date (DB-L3).
 - Always send `happened_at` as ISO with the device's offset (DB-M4 refuses anything else).
 - Render `note`, `description` and `by` as text (`esc()`), as for sightings.
+- The Incidents layer's period starts at local midnight, the Sightings / Colonies layers' at `now() − N days`; incident
+  points carry `happened_at` (not `seen_at`) and no `placed` / `unplaced` (CR-L3).
+- Edit screen: changing an entry away from "killed" leaves the cat Deceased; say so (CR-L5).

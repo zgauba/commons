@@ -403,6 +403,13 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
   account. IM-3's incidents table stores no name (joined at read), so it doesn't add to this. Needs `/plan-change`
   (data / PII tier).
 
+### Hide check on entries whose author deleted their account  ·  DB  ·  found 2026-12-08 (IM-3 code review CR-M1)
+- `jc_cat_log_hide` allows an author to hide their own entry within 24 h with `v_by = auth.uid()`. After the author
+  deletes their account, `logged_by` is null, the comparison is NULL, and the NOT_ADMIN check doesn't fire: any
+  programme volunteer can hide that entry (visits, sightings and incidents alike; `can_hide` reads JSON null). Fix in
+  one migration for all kinds: `coalesce(v_by = auth.uid(), false)` in the check and in `jc_cat_log_json`'s
+  `can_hide`; add a test per kind. Small (a hide is reversible by a coordinator). Data tier.
+
 ### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)
 - The full `tests/sql/build_dryrun.sh` paste now takes > ~100 s via `supabase db query --linked` (HTTP 524). IM-1 ran
   it in two halves by hand (builder file order matters: `s6` unschedules a job `s13` needs). Make the builder emit the
