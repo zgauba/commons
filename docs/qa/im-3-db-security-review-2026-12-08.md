@@ -1,0 +1,77 @@
+# IM-3 — database + security review (2026-12-08)
+
+Change: `supabase/commons/migrations/20261208190000_im3_cat_incidents.sql` (road incidents, DB only) + test slice
+`tests/sql/s42_cat_incidents.test.sql` + down section `tests/sql/rollback/20261208190000_im3_cat_incidents.down.sql`
+and its rehearsal `tests/sql/rollback/im3_rehearse.sh`. Contract: `docs/plans/IM-3-contract.md`.
+Reviewers: `database-reviewer` and `security-reviewer` (static reads, foreground before apply). Tier: data / PII.
+
+## Findings and disposition
+
+### Security review (no Critical, no High)
+
+| ID | Sev | Finding | Disposition |
+|---|---|---|---|
+| S-M1 | Medium | The resident read cut the period at `now() − N days`, so a resident polling it could see when a pin drops out and learn its time of day (contract row 5: no time) | **Fixed**: both reads start the period at community-local midnight. Tests IN05n (resident) and IN05o (map): a pin at 00:00:30 local 30 days back is in, 23:59:30 31 days back is out. Mutation run (old cut restored) fails IN05n |
+| S-M1b | Info | A pin appears when it is logged, so a resident polling every few minutes learns the *logging* time | **Accepted**: logging time is not the incident's time (back-dating is normal), and nothing else stops a resident from noticing a new pin. Same for any list in the app |
+| S-M2 | Medium | The two map reads have no rate limit | **Accepted**: no read RPC in the app is rate-limited (IM-1's `jc_cat_map_points`, `jc_cat_places`, `jc_cats_public`), the reads are `stable` (a rate counter is a write), and output is capped at 2,000 rows |
+| S-L1 | Low | `mark_deceased` worked on a hidden incident | **Fixed**: hidden → `NOT_FOUND`; `can_mark_deceased` false on a hidden entry. Tests IN02n–IN02p |
+| S-L2 | Low | Incidents share the `cat_log` bucket (60 an hour) with visits and sightings | **Accepted**: the approved IM plan's prior-art table chose REUSE of that bucket. Test IN01i/j proves an incident is refused at the 61st entry |
+| S-L3 | Low | Naive or special date strings (`now`, `today`, a bare date) are read in the session zone | **Fixed** with DB-M4 below |
+| S-L4 | Info | `cat.status` shown to all programme readers | No action (consistent with visits and sightings) |
+
+### Database review (1 High, no Critical)
+
+| ID | Sev | Finding | Disposition |
+|---|---|---|---|
+| DB-H1 | High | Two coordinators logging "killed" for the same cat at once could deadlock: the insert's FK check holds a share lock on the cat, then each asks for `FOR UPDATE` | **Fixed**: `jc_cat_incident_add` locks the cat row `FOR UPDATE` *before* the insert when the deceased step will run. **Not provable in the dry run** (one session, one transaction); the fix is reasoned from Postgres's lock rules, not run with two sessions |
+| DB-M1 | Medium | `jc_cat_save` builds and returns the whole register; the add discards it | **Accepted**: only on a coordinator's "killed" with a register cat or a "mark deceased", rare events. `jc_cat_save`'s signature is not touched |
+| DB-M2 | Medium | Down section: no transaction, silent data loss, never rehearsed with rows, frozen bodies | **Fixed**: header gives the one-transaction run command; a guard refuses while incidents exist unless `im3.allow_data_loss = 'yes'`; rehearsal inserts an incident and runs the file's own guard (RB05) before the confirmed run; header says what is not undone (Deceased statuses, admin-log rows) and that the restored bodies are valid only while IM-3 is the latest change to them |
+| DB-M3 | Medium | No duplicate protection on add (double taps) | **Deferred to IM-4**: the form disables Save while a save is in flight, as the sighting form does; sightings have no server dedupe either. Added to the IM-4 checklist below |
+| DB-M4 | Medium | `::timestamptz` accepts `yesterday`, `now` and bare dates (read as UTC) | **Fixed**: `happened_at` must be an ISO date-time with an explicit offset (`Z`, `+04`, `+0400` or `+04:00`). Tests IN01e (yesterday, now, a bare date, no offset, +6 min) and IN01k (Z, +0400, 13 d 23 h back, +4 min allowed) |
+| DB-M5 | Medium | Index without the `id` tie-break; resident truncation rule unexplained | **Fixed**: index `(community_id, happened_at desc, id desc)`; comment on which row is left out past 2,000 |
+| DB-L1 | Low | A merge between resolve and lock makes the add fail with `MERGED` | **Accepted**: rare, fails whole and retries cleanly. Commented |
+| DB-L2 | Low | `mark_deceased` silent no-op if the cat isn't found | **Accepted**: an incident's cat is validated in-community on add, and cats never change community |
+| DB-L3 | Low | A back-dated "killed" can mark a cat with later sightings | **IM-4**: the confirm step shows the incident date. Added below |
+| DB-L4 | Low | An empty edit `{}` stamped `edited_at` and logged | **Fixed**: `{}` → `BAD_FIELDS` (IN03e) |
+| DB-L5 | Low | Editing a processed "killed" entry doesn't move the status date | **Accepted**: by design (the button covers it); commented |
+| DB-L6 | Low | Composite-type parameter ties the checker to the table | **Accepted**: the down drops the function before the table |
+| DB-L7 | Low | `logged_by` / `edited_by` / `hidden_by` unindexed | **Accepted**: account deletion scans a small table |
+
+### Test gaps raised by the database review
+
+| Gap | Disposition |
+|---|---|
+| 1 resident order not asserted | **Fixed**: IN05p (two same-day incidents whose time order is the reverse of lat order come out in lat order), IN05q (days newest first). Mutation (order by time) fails IN05p |
+| 2 cap boundary | **Fixed**: exactly 2,000 → not truncated (IN04q, IN05s); 2,001 → truncated and the oldest incident (2024-01-01 00:00) left out of the map (IN04r) |
+| 3 90 / 365 never positive | **Fixed**: IN05r / IN04p with incidents 60 and 200 days back across 30 · 90 · 365 |
+| 4 edit after a merge, lone lat | **Fixed**: IN03p (note edit on an incident whose cat was merged since; entry shows the cat it became), IN03e (`{"lat": …}` alone → BAD_FIELDS) |
+| 5 `can_hide` not asserted | **Fixed**: IN01a |
+| 6 status date via mark deceased; no `cat_save` from a volunteer | **Fixed**: IN02j (status date = the back-dated incident's local day; status entry's source and `logged_by`), IN02e (no `cat_save` log row after a volunteer's add) |
+| 7 rollback with rows; 00_grants after down | **Fixed**: RB05 with an incident present. RB04 compares both executable-function lists with the snapshot taken before the migration, which is what 00_grants asserts |
+| 8 concurrency | Not testable in the single-transaction suite (see DB-H1) |
+| 9 date edges | **Fixed**: IN01e / IN01k |
+| 10 deleted coordinator in `hidden_by` | Accepted: the rule compares `hidden_by` with the caller; null is never the caller, so a volunteer still can't undo it |
+
+## Tests
+
+- Dry run, rolled back (two halves in builder order; the full paste exceeds the API's ~100 s limit):
+  half A **936**, half B **1,139** = **2,075** checks (s42: **130**). Before IM-3: 1,945.
+- Mutation runs against s42 (each must fail): resident read with an extra key → **IN05a**; a volunteer's "killed"
+  marking the cat → refused (`jc_cat_save`'s own coordinator check, a second guard); the old `now() − N days` period →
+  **IN05n**; resident order by time → **IN05p**.
+- Rollback rehearsal (`tests/sql/rollback/im3_rehearse.sh`, rolled back): **ROLLBACK_OK (5 checks)** — RB01 no incident
+  function left, RB02 no table, RB03 the three replaced functions' `md5(pg_get_functiondef)` equal their pre-IM-3 values,
+  RB04 anon / authenticated executable lists equal the pre-migration snapshot, RB05 the down file's guard refuses while
+  an incident exists. Mutation (down without `jc_cat_activity`'s restore) fails **RB03**.
+- Nothing persisted (live query after every run): no `jc_cat_incidents`, no `jc_cat_incident%` function,
+  `jc_cat_activity` without "incident", no `testville4%` community, no `@s42.test` user, authenticated functions 126,
+  last migration `20261208150000`.
+- Browser: `cats.spec.js` "IM-3: today's Activity list ignores an incident entry …" passes; mutation (log.js filter lets
+  `incident` through) fails it (4 entries, expected 3). `cats.spec.js` + `cats-reports.spec.js` mobile: **102 passed**.
+
+## For IM-4 (carried, not IM-3 scope)
+
+- Disable Save while an incident save is in flight (DB-M3).
+- The "Mark ⟨cat⟩ deceased" confirm shows the incident's date (DB-L3).
+- Always send `happened_at` as ISO with the device's offset (DB-M4 refuses anything else).
+- Render `note`, `description` and `by` as text (`esc()`), as for sightings.

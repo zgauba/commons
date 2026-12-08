@@ -1698,3 +1698,25 @@ test("IM-2 Arabic: the sighting form's count and New colony, right to left", asy
   await expect(page.locator("#caSStBox")).toBeHidden();
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im2-form-ar.png", fullPage: true });
 });
+
+// ---------- IM-3: road incidents (DB only) — today's app must ignore the new Activity kind ----------
+test("IM-3: today's Activity list ignores an incident entry; visits, sightings and vet visits still render, no errors", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  const INC = { kind: "incident", id: "ffffffff-0000-4000-8000-0000000000e1", at: "2026-11-18T05:00:00+00:00",
+    happened_at: "2026-11-18T05:00:00+00:00", logged_at: "2026-11-18T05:10:00+00:00", outcome: "killed", lat: 24.53, lng: 54.43,
+    cat: { id: K1, code: "C-001", name: "Caramel", status: "deceased" }, description: null, note: "Main road by the gate",
+    by: "Vera", edited: false, mine: false, hidden: false, can_hide: true, can_edit: true, can_mark_deceased: false };
+  const rpc = logBackend(["cats"], { activity: [] });
+  rpc.jc_cat_activity = () => ok({ items: [ITEMS[0], INC, ITEMS[1], vetItem(true)], more: false, can_edit: true });
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await expect(page.locator(".caLog")).toHaveCount(3);
+  expect(await page.locator(".caLog").evaluateAll((ls) => ls.map((l) => l.dataset.kind))).toEqual(["visit", "sighting", "vet"]);
+  await expect(page.locator('.caLog[data-kind="incident"]')).toHaveCount(0);
+  await expect(page.locator(".caLogBox").first()).not.toContainText("Main road by the gate");
+  expect(errors).toEqual([]);
+});
