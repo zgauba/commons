@@ -94,7 +94,7 @@ function peopleLine(s){
 /* DS-4c: stations as the Pets Strays tab was (retired in CC-7c) — a map of the stations above a nearest-first list of list cards
    (sorted-by line, Use Where I Am), archived ones last. The map: Street / Satellite, Full Screen, Find Me (the kit). */
 var smap = null, sLayer = "sat", sfull = jcMapFull(function(){ return smap; }, null);
-function dropSmap(){ sfull.reset(); if (smap) { var m = smap; smap = null; jcMapRemove(m); } }
+function dropSmap(){ sfull.reset(); stGroup = siGroup = null; if (smap) { var m = smap; smap = null; jcMapRemove(m); } }   /* IM-1: its layers too */
 function stationAt(s){ return { lat: s.lat, lng: s.lng }; }
 function stationTitle(s, programme){ return programme && s.code ? s.code + (s.landmark ? " · " + s.landmark : "") : (s.landmark || jcT("ca_station")); }
 function stationCard(d, s, programme){
@@ -164,6 +164,8 @@ function drawStations(){
   jcFindMe(m, { alive: function(){ return smap === m; }, onPos: function(){ if (smap === m) redrawStList(); },
     onError: function(code){ sfull.set(false); caMsg(code); } });
   var col = jcMapColors(), pts = [];
+  /* IM-1: the stations in their own layer, so the programme's pills can show / hide them (maplayers.js) */
+  stGroup = L.layerGroup(); siGroup = L.layerGroup();
   x.live.forEach(function(s){
     var title = stationTitle(s, x.programme), home = x.programme ? homeCats(s.id) : [];
     var miss = home.some(function(c){ return c.status === "missing"; });
@@ -171,9 +173,11 @@ function drawStations(){
     var head = title + (home.length ? " · " + jcFmt(home.length === 1 ? "ca_pin_cat" : "ca_pin_cats", { n: home.length }) : "");
     /* dots only, the name on tap: always-on labels piled up and hid the pins (programme coordinator, 2026-11-30).
        Leaflet sets string content as HTML: names are escaped. Programme: how many cats live here; red = one is missing */
-    L.circleMarker([s.lat, s.lng], { radius: 11, weight: 3, color: col.ink, fillColor: miss ? col.danger : col.accent, fillOpacity: .95 }).addTo(m)
-      .bindPopup(jcPopHtml({ head: esc(head), headAuto: true, lat: s.lat, lng: s.lng,
+    /* built when it opens (IM-1 U1): the sightings placed here are counted from what is loaded at that moment */
+    L.circleMarker([s.lat, s.lng], { radius: 11, weight: 3, color: col.ink, fillColor: miss ? col.danger : col.accent, fillOpacity: .95 }).addTo(stGroup)
+      .bindPopup(function(){ var sn = x.programme ? stationSightN(s.id) : 0; return jcPopHtml({ head: esc(head), headAuto: true, lat: s.lat, lng: s.lng,
         body: '<div class="meta" dir="auto">' + esc(areaName(x.d, s.area_id)) + '</div>' +
+          (sn ? '<div class="meta" data-sightn>' + esc(jcFmt(sn === 1 ? "ca_m_here1" : "ca_m_here", { n: sn })) + '</div>' : '') +
           (x.programme && s.private === true ? '<div class="head"><span class="chip">' + esc(jcT("ca_private")) + '</span></div>' : ''),
         /* the cats after History · Directions: a long list scrolls (maxHeight) without pushing those out of reach */
         after: (home.length ? '<div class="popacts" data-popcats>' + home.map(function(c){
@@ -181,7 +185,7 @@ function drawStations(){
             return '<button type="button" class="mini' + (lost ? ' danger' : '') + '" data-popcat="' + esc(c.id) + '" dir="auto">' +
               esc(catTitle(c) + (lost ? " · " + jcT("ca_st_missing") : "")) + '</button>';
           }).join("") + '</div>' : ''),
-        open: x.programme ? { id: s.id, label: jcT("ca_l_history") } : null }), home.length ? Object.assign({}, JC_POPUP, { maxHeight: 240 }) : JC_POPUP);
+        open: x.programme ? { id: s.id, label: jcT("ca_l_history") } : null }); }, home.length ? Object.assign({}, JC_POPUP, { maxHeight: 240 }) : JC_POPUP);
   });
   jcMapPopups(m, x.programme ? function(id){ sfull.set(false); openStationLog(id); } : null);
   /* a cat in a station's popup → its page (out of full screen first, as History). One listener on the map box, not one
@@ -192,6 +196,12 @@ function drawStations(){
     if (!b || smap !== m) return;
     sfull.set(false); catId = b.dataset.popcat; catTab = "about"; show("cat"); try { window.scrollTo(0, 0); } catch(e2){}
   });
+  if (!x.programme) stGroup.addTo(m);
+  else {
+    mapApply();                                   /* the layers turned on, the sightings already fetched */
+    if (!mapLayerOn("stations")) pts = [];
+    mapPoints().forEach(function(p){ if (mapLayerOn("sightings")) pts.push([p.lat, p.lng]); });
+  }
   jcFitPins(m, pts);
 }
 
@@ -304,6 +314,7 @@ function stationsHtml(){
   var x = stationsData(), off = busy ? ' disabled' : '';
   return (canEdit() ? '<div class="acts"><button class="btn" type="button" id="caAdd"' + off + '>' + esc(jcT("ca_add_station")) + '</button></div>' +
       (areasOf(prog).filter(function(a){ return a.archived !== true; }).length ? '' : '<p class="help" id="caAreaFirst">' + esc(jcT("ca_area_first")) + '</p>') : '') +
+    (x.live.length && typeof L !== "undefined" ? mapCtlHtml() : '') +        /* IM-1: layers + period above the map */
     stationsBlock(prog, x.live, x.gone, true, "ca_none");
 }
 function wireStations(){
@@ -311,7 +322,9 @@ function wireStations(){
     if (!areasOf(prog).filter(function(a){ return a.archived !== true; }).length) { tab = "areas"; draw(); return; }
     openEditor(null);
   });
-  wireStationActs(); wireStSort(); drawStations();
+  wireStationActs(); wireStSort();
+  if (mapLayerOn("sightings") && (!mp || mp.period !== mapPeriod)) mapFetch();      /* IM-1: back on the tab */
+  drawStations();
 }
 function openEditor(id){
   var st = id ? stationsOf(prog).filter(function(x){ return x.id === id; })[0] : null;

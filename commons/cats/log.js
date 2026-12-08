@@ -18,7 +18,7 @@ var stLogId = null;     /* the station whose history is open */
 var LOG_KINDS = ["all", "visit", "sighting", "problem", "unidentified", "vet"];
 var caMinis = { maps: [], obs: null };   /* the sightings' small maps (map.js jcMinisDraw); cats.js show() takes them down */
 
-function logReset(){ logs = {}; }
+function logReset(){ logs = {}; mapReset(); }          /* IM-1: the map's sightings are fetched again too */
 /* the forms' refusals; BAD_STATION here means the station was archived meanwhile (code review L7) */
 function logMsg(e){ var c = (e && e.code) || "UNKNOWN"; caMsg(c === "BAD_STATION" ? "BAD_STATION_LOG" : c); }
 function logArgs(key){
@@ -146,6 +146,7 @@ function logWrite(name, args, okKey, btn){
       logs[k].items = logs[k].items.map(function(x){ return x.id === it.id && x.kind === it.kind ? it : x; });
       logPaint(k);
     });
+    if (name === "jc_cat_log_hide") mapReset();                 /* IM-1: a hidden sighting leaves the map */
     jcShowOk(jcT(okKey));
     var again = it && document.querySelector('.caLog[data-log="' + it.id + '"] ' + (name === "jc_cat_log_hide" ? "[data-lhide]" : "[data-llink]"));
     if (again) again.focus();

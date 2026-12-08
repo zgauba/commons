@@ -396,6 +396,18 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
 - **Backfill:** patterns need months of steady logging. Ask her whether past road cases (her records, WhatsApp history) can be loaded with the CC-6 import so the incident map isn't empty on day one.
 - Testers were told (tester guide, "Coming next") that these are being designed, with no date.
 
+### Account deletion leaves names on Cats entries  ·  DB  ·  found 2026-12-08 (IM plan inventory)
+- `jc_account_delete` (unchanged since S1) deletes the user; `logged_by` goes null, but `logged_name` stays on Cats
+  visits, sightings and vet visits (and the CC-4 test asserts names are *kept* after someone leaves the programme).
+  Decide: blank `logged_name` on account deletion (PII only when necessary), keep it for leavers who still have an
+  account. IM-3's incidents table stores no name (joined at read), so it doesn't add to this. Needs `/plan-change`
+  (data / PII tier).
+
+### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)
+- The full `tests/sql/build_dryrun.sh` paste now takes > ~100 s via `supabase db query --linked` (HTTP 524). IM-1 ran
+  it in two halves by hand (builder file order matters: `s6` unschedules a job `s13` needs). Make the builder emit the
+  halves itself (or a `--part` flag) and update `/db-rehearse`, so every migration doesn't rediscover this.
+
 ### Events: per-event organizers draft, admin approves  ·  idea (2026-11-17)
 - Per-event organizers already exist (T5.2b: invite link, then they run that one event). They can't **create** or
   publish. Idea: an organizer drafts an event → it waits in Organizer Tools → a community admin publishes it.
