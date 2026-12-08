@@ -207,3 +207,25 @@ function incListHtml(){
   }) });
 }
 
+
+/* ---------- the map key ("Map Labels", the Events key window: jcKeySheet) ----------
+   One chip per kind of mark the viewer's map can show, under its layer's name (the programme: stations, a station with
+   a missing cat, sightings, colonies, incidents; residents: stations and incidents), each with a small copy of the mark. */
+function mapKeyHtml(){
+  function chip(sw, key){ return '<span class="chip"><span class="caKeySw" aria-hidden="true">' + sw + '</span><span>' + esc(jcT(key)) + '</span></span>'; }
+  var marks = {
+    stations: [chip('<span class="caKeyDot"></span>', "ca_k_station")].concat(prog ? [chip('<span class="caKeyDot caKeyMiss"></span>', "ca_k_station_missing")] : []),
+    sightings: [chip('<span class="caKeySi"></span>', "ca_k_sighting")],
+    colonies: [chip('<span class="pin caColony">3</span>', "ca_k_colony")],
+    incidents: [chip('<span class="pin caInc">!</span>', "ca_k_incident")]
+  };
+  /* a heading per layer, named as its pill (the Events key's heading-per-row) */
+  return '<div class="legend" id="caKey">' + mapLayers().map(function(k){
+    return '<h3>' + esc(jcT("ca_m_ly_" + k)) + '</h3><div class="row">' + marks[k].join("") + '</div>';
+  }).join("") + '</div>';
+}
+function mapKeyBtnHtml(){ return '<button type="button" class="lang" id="caLabelsBtn" aria-haspopup="dialog">' + esc(jcT("ev_labels")) + '</button>'; }
+function mapKeyWire(){
+  var b = el("caLabelsBtn");
+  if (b) b.addEventListener("click", function(){ jcKeySheet("caLabels", mapKeyHtml()); });
+}

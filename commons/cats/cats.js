@@ -125,7 +125,8 @@ function stationListHtml(d, live, programme){
 }
 /* the whole Stations tab body below its buttons / help line */
 function stationsBlock(d, live, gone, programme, noneKey){
-  return (live.length && typeof L !== "undefined" ? jcMapHtml("caMap", sLayer, { attrs: ' role="region" aria-label="' + esc(jcT("ca_map_label")) + '"' }) +
+  return (live.length && typeof L !== "undefined" ? jcMapHtml("caMap", sLayer, { attrs: ' role="region" aria-label="' + esc(jcT("ca_map_label")) + '"', before: mapKeyBtnHtml() }) +
+      jcKeySheetHtml("caLabels") +                                                                      /* the map key */
       (programme ? '' : '<div class="jcstack" id="caIncBox">' + incListHtml() + '</div>') : '') +     /* IM-4: residents' list under the map */
     (live.length ? '<div class="jcstack" id="caStBox">' + stationListHtml(d, live, programme) + '</div>' : '<p class="help" id="caNone">' + esc(jcT(noneKey)) + '</p>') +
     (gone.length ? '<h2 class="group">' + esc(jcT("ca_archived_h")) + '</h2><ul class="bklist" id="caStGone">' + gone.map(function(s){ return stationCard(d, s, true); }).join("") + '</ul>' : '');
@@ -162,6 +163,7 @@ function homeCats(stationId){
 function drawStations(){
   if (typeof L === "undefined" || !el("caMap")) return;
   var x = stationsData(), m = smap = jcBigMap("caMap", { cfg: cfg, layer: sLayer, onLayer: function(l){ sLayer = l; }, full: sfull });
+  mapKeyWire();
   jcFindMe(m, { alive: function(){ return smap === m; }, onPos: function(){ if (smap === m) redrawStList(); },
     onError: function(code){ sfull.set(false); caMsg(code); } });
   var col = jcMapColors(), pts = [];

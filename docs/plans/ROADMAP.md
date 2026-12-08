@@ -410,11 +410,6 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
   one migration for all kinds: `coalesce(v_by = auth.uid(), false)` in the check and in `jc_cat_log_json`'s
   `can_hide`; add a test per kind. Small (a hide is reversible by a coordinator). Data tier.
 
-### Cats map key (Map Labels) for all layers  ·  app  ·  found 2026-12-08 (IM-4 code review CR-M2)
-- The Cats map has no key: Stations (dot, red = a cat missing), Sightings (small dot), Colonies (numbered pin) and
-  Incidents ("!" pin) say what they are only in their popups and titles. The IM plan's prior art said REUSE
-  `jcKeySheet` ("Map Labels", Events). Add one key for all four layers (EN + AR). Screen-logic tier.
-
 ### WebKit: "stations map (programme)" popup test fails  ·  tests  ·  found 2026-12-08 (IM-4 PR #19 CI)
 - `cats.spec.js` "stations map (programme): cats per station, red pin …" fails on WebKit at the S-002 popup (no
   popup after a forced click on the second station dot). It fails on local WebKit on `main` too (3/3), passed on #18's

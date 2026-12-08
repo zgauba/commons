@@ -2223,3 +2223,50 @@ test("IM-4 Arabic: the residents' Incidents layer and list, right to left", asyn
   await expect(p2.locator("#caIncList li [data-iout-row]")).toHaveText(["نافقة", "نجت بأعجوبة"]);
   if (process.env.SHOT_DIR) await p2.screenshot({ path: process.env.SHOT_DIR + "/im4-map-resident-ar.png", fullPage: true });
 });
+
+test("IM-4 map key: Map Labels names every mark on the programme map (each with its own mark); Close shuts it", async ({ page }) => {
+  await stubBackend(page, { rpc: incMapBackend(["cats_vol"], {}, (a) => ok({ points: [], truncated: false, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await expect(page.locator("#caMap").locator("xpath=..").locator(".mapbtns #caLabelsBtn")).toHaveText("Map Labels");   // beside Street, as on Events
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-key-button-en.png" });
+  await page.locator("#caLabelsBtn").click();
+  const key = page.locator("#caLabels");
+  await expect(key).toBeVisible();
+  await expect(key.locator("h2")).toHaveText("Map Labels");
+  await expect(key.locator("#caKey .chip > span:last-child")).toHaveText(["Feeding station", "Station with a missing cat", "Sighting",
+    "New colony (number of cats)", "Road incident"]);
+  await expect(key.locator("#caKey h3")).toHaveText(["Stations", "Sightings", "Colonies", "Incidents"]);   // named as the pills
+  await expect(key.locator(".chip .caKeyDot")).toHaveCount(2);
+  await expect(key.locator(".chip .caKeyDot.caKeyMiss")).toHaveCount(1);
+  await expect(key.locator(".chip .caKeySi")).toHaveCount(1);
+  await expect(key.locator(".chip .pin.caColony")).toHaveText("3");
+  await expect(key.locator(".chip .pin.caInc")).toHaveText("!");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-key-programme-en.png" });
+  await page.locator("#caLabelsClose").click();
+  await expect(key).toBeHidden();
+});
+
+test("IM-4 map key: residents see only the marks their map can show (stations, incidents)", async ({ page }) => {
+  await stubBackend(page, { rpc: incMapBackend([], {}, (a) => ok({ items: [], truncated: false, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLabelsBtn").click();
+  await expect(page.locator("#caKey .chip > span:last-child")).toHaveText(["Feeding station", "Road incident"]);
+  await expect(page.locator("#caKey h3")).toHaveText(["Stations", "Incidents"]);
+  await expect(page.locator("#caKey .caKeySi, #caKey .caColony, #caKey .caKeyMiss")).toHaveCount(0);
+});
+
+test("IM-4 map key: Arabic, right to left", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  await stubBackend(page, { rpc: incMapBackend([], {}, (a) => ok({ items: [], truncated: false, days: a.p_days })) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caLabelsBtn").click();
+  await expect(page.locator("#caLabels h2")).toHaveText("دليل الخريطة");
+  await expect(page.locator("#caKey .chip > span:last-child")).toHaveText(["نقطة إطعام", "حادث طريق"]);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-key-resident-ar.png" });
+});

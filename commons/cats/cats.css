@@ -23,3 +23,9 @@
 .pin.caColony{background:var(--jc-bg); color:var(--jc-ink); border:3px solid var(--jc-accent); font-size:13px; font-weight:800}
 /* IM-4: a road incident — a dark pin with "!" (a different shape and fill from the sighting dot and the colony pin) */
 .pin.caInc{background:var(--jc-ink); color:var(--jc-bg); border:2px solid var(--jc-bg); font-size:15px; font-weight:900}
+/* the map key ("Map Labels"): a small copy of each mark, in a 24px box so the chips line up */
+.caKeySw{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; flex:0 0 auto}
+.caKeySw .pin{box-shadow:none}
+.caKeyDot{width:20px; height:20px; box-sizing:border-box; border-radius:50%; border:3px solid var(--jc-ink); background:var(--jc-accent)}
+.caKeyDot.caKeyMiss{background:var(--jc-danger)}
+.caKeySi{width:12px; height:12px; box-sizing:border-box; border-radius:50%; border:2px solid var(--jc-accent); background:var(--jc-ink)}
