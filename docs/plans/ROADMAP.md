@@ -410,6 +410,13 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
   one migration for all kinds: `coalesce(v_by = auth.uid(), false)` in the check and in `jc_cat_log_json`'s
   `can_hide`; add a test per kind. Small (a hide is reversible by a coordinator). Data tier.
 
+### Residents' road-incident list: revisit its rows  ·  app  ·  found 2026-12-08 (IM-4 PR #19)
+- The plan (IM-incident-map, IM-4 Prior art) named NEW `ul.care` record rows for the residents' dated incident list under
+  the Stations map; IM-4 shipped it on the shared dated-entry list (`jcEntriesHtml`: day as the meta line, the outcome
+  as the body) to match the Pet page's Sightings rows (evaluator round 1 #7). Zee parked the choice here rather than
+  accepting it outright: decide the row design (shared entries vs record rows, any grouping by month) before launch.
+  Screen-logic tier. Code: `incListHtml` in `commons/cats/maplayers.js`.
+
 ### WebKit: "stations map (programme)" popup test fails  ·  tests  ·  found 2026-12-08 (IM-4 PR #19 CI)
 - `cats.spec.js` "stations map (programme): cats per station, red pin …" fails on WebKit at the S-002 popup (no
   popup after a forced click on the second station dot). It fails on local WebKit on `main` too (3/3), passed on #18's
