@@ -10,8 +10,8 @@
 
 ## The launch rule
 
-**No launch to residents until the full app is built** — Events, Courts, Pets, The Community, the
-pre-launch phases below — and the launch gate (R8) passes. The launch gate is the **last** step.
+**No launch to residents until the full app is built** — Events, Courts, Pets, Community Cats, The Community,
+Marketplace (added Zee 2026-12-09), the pre-launch phases below — and the launch gate (R8) passes. The launch gate is the **last** step.
 The `e2e` test community stays the place to try everything; Jubail's modules stay OFF until R8.
 
 ## Done (as of 2026-11-10)
@@ -443,6 +443,56 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
   publish. Idea: an organizer drafts an event → it waits in Organizer Tools → a community admin publishes it.
   Not decided; needs `/plan-change` if wanted.
 
+### SN-2 — Name required at sign-up  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  needs `/plan-change`
+Reverses the 2026-11-17 "optional, never blocks joining" decision. **Why** (shown under the field): "so admins and
+neighbours know who you are". It also makes the admin grant flow (AG-1) usable: a grant is confirmed by name.
+- **New sign-ups only.** Existing test accounts are not prompted: Jubail starts fresh at launch (Zee 2026-12-09).
+- **Fix the known bypass in the same change:** someone already signed in who then enters a join code skips the account
+  step and is never asked. Every path into a community must ask.
+- Fold in the R7 "Display names" hardening (it's the same function): clean on the server (security review M1:
+  `jc_clean_line(left(p_name, 200))`, strip bidi overrides, BAD_NAME if nothing is left), reserved-name block,
+  admin "clear name". A cleared name means the resident is asked again on their next visit.
+- `jc_display_name_set` is a sign-up-class RPC: **never change its signature** — a follow-up RPC if the shape must change.
+- Privacy copy: the disclosure under the field and the privacy promise say the name is required and who sees it.
+
+### AG-1 — Give admin roles by email  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  needs `/plan-change`
+Simpler than today's link flow (`jc_module_admin_link_create` → share → `jc_module_admin_accept`).
+- Admins screen → **Add an admin** → type the person's **email** (exact match, case-insensitive, members of this
+  community only) → the screen shows their **name + village** to confirm → tick **one or more** roles (community,
+  events, bookings, pets, cats coordinator / volunteer, marketplace) → Give access. Email, not a name list (Zee
+  2026-12-09): it pins the right person when two members share a name.
+- Not found → one generic reply ("No member with that email in this community") so the screen can't be used to test
+  whether an address has an account elsewhere. Rate-limited per admin.
+- The person sees "You're now Pets admin" on their next visit and can step down. Written to the admin log.
+- Who may give which role follows today's grant rules (R4a-3); the last community admin still can't be removed.
+- Keep the link flow for now as the fallback (e.g. someone who hasn't joined yet); decide at the plan whether to retire it.
+- New RPC(s) only; the existing link RPCs keep their signatures.
+
+### AM-1 — Community admins turn modules on / off  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  needs `/plan-change`
+Today `jc_communities.modules.<key>.enabled` is set only by SQL / migrations; there is no admin screen.
+- Organizer Tools → **Modules**: one switch per module, community admins only; confirm screen says data is kept and
+  the module is hidden from residents until switched back on. Admin log entry.
+- Turning off stays the compliance kill switch (Bookings, MCD §15.10). No extra gate on turning on: Jubail has **no
+  admins at all** (verified live 2026-12-09: 0 community admins, every module off), so nobody can switch Jubail early
+  (Zee 2026-12-09). Revisit if a Jubail admin is appointed before R8.
+- Handle a module key missing from a community's `modules` (Jubail has no `cats` key yet) as off.
+
+### MK — Marketplace (Buy & Sell, Give away, Borrow)  ·  new module  ·  DB + app  ·  **for launch** (Zee 2026-12-09)  ·  needs `/plan-change`
+One module for both ideas (Zee 2026-12-09), not a tab in The Community: listings are resident posts with moderation and
+expiry, so they need their own module flag (kill switch) and admin role (AG-1).
+- **Listing types:** For sale (price in AED) · Free · To borrow. Photo(s), title, short description, village. Listings
+  expire (length decided at the plan); the poster can mark Sold / Given / Closed.
+- **No payments on the platform**, ever. Copy: "Commons isn't part of the deal."
+- **Contact (Zee 2026-12-09):** the poster can **optionally add a phone number** to a listing; when they do, the listing
+  shows a **WhatsApp** button (`wa.me` with a pre-filled "About your listing …" message). PII-only-when-necessary:
+  opt-in per listing, disclosed where it's entered, visible to signed-in members of this community only, deleted when
+  the listing closes or expires. No number → no contact button (decide at the plan whether a no-number listing is allowed).
+- **Borrow:** a listing + contact only in v1; no loan / return / damage tracking (disputes stay off-platform).
+- Moderation: residents can report a listing; marketplace admins hide / remove; banned-items line on the post screen.
+  Check the Master Community Declaration for rules on trading between residents before the plan.
+- Name: working name "Marketplace", key `marketplace`, renamable per community (RM). Arabic name at the plan.
+- Reuse: Pets card grid + photo upload + Photo viewer; the opt-in number pattern is the one Find a Game was to use.
+
 ### R6 — The Community: map + directory  ·  app (+ DB if needed)
 - Find any villa on the island and get directions (`jc_directory_list` exists; hidden homes stay hidden).
 - Optional per-home extras stay opt-in (zero-PII default).
@@ -597,7 +647,8 @@ No switch.
   what the screens actually do at launch. Help was written feature by feature, so expect stale steps and drift.
   After the last feature (Commons home v2) so it's reviewed once, against the final app.
 - Per-community split of App Health's platform numbers (needed before a second community admin exists).
-- **Display names, before any real resident joins** (Zee 2026-11-17: not now, while testing). One small migration
+- **Display names, before any real resident joins** (Zee 2026-11-17: not now, while testing). **Now built with SN-2
+  (Zee 2026-12-09)**, which touches the same function. One small migration
   (`/db-rehearse`) + Households screen:
   - **Clean names on the server:** `jc_display_name_set` cleans like other text (`jc_clean_line(left(p_name, 200))`
     + strip bidi overrides; BAD_NAME if nothing is left). Security review M1, `docs/qa/signup-display-name-review-2026-11-17.md`.
@@ -675,6 +726,16 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - **Second community / B2B** — trigger: a second community asks. Needs the platform console + per-community
   numbers (R7), and the sign-up community picker as a dropdown / search instead of a long list (Zee 2026-11-04, item 1).
 - **Print maps** — parked on community privacy consensus; never re-enable without Zee.
+- **Community Cats after launch — proposed order (2026-12-09, not yet confirmed by Zee).** Phase 2/3 content is in
+  "Community Cats" above; this is the order, by value to the programme vs cost:
+  1. **Vet follow-ups + next-dose due list** — an in-app "due this week" list for coordinators from the vet log's
+     next-dose dates. No reminders yet: there is no notification channel (email digest not built).
+  2. **Welfare cases** (urgency, owner, due date), with the **incident ↔ vet link** (deferred from IM) folded in.
+  3. **Area figures + CSV export** (counting rules from her doc) — the first step of Phase 3's management report.
+  4. **Incidents from anywhere** (near misses, complaints, feeding outside stations) — road incidents already ship.
+  5. **Mother / kitten links.**
+  6. **Volunteer shifts** last: the WhatsApp group already does this job; build only if coordinators ask.
+  Revisit the shared red (incident pins vs missing-cat station dots) only if testers mix them up.
 
 ## Event calendar
 
@@ -735,6 +796,18 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
   first. Full rules: "Email" above; launch setup in R8.
 - **Display names:** clean + reserved-name block + admin "clear name" before any real resident joins (R7), not during
   testing.
+
+## Decisions (2026-12-09)
+
+- **Name required at sign-up** (SN-2), new sign-ups only; the signed-in join-code bypass is fixed with it. Supersedes
+  "optional display name, never blocks joining" (2026-11-17).
+- **Admin roles given by email** (AG-1): type the email, confirm name + village, pick one or more roles.
+- **Community admins switch modules on / off** (AM-1); no extra gate on switching on, because Jubail has no admins yet.
+- **Marketplace** (MK): one module for Buy & Sell, Give away and Borrow; optional phone number per listing → WhatsApp
+  button; no payments; **for launch**.
+- **Proposed build order (not yet confirmed by Zee):** SN-2 → AG-1 → AM-1 → MK → R6 → Pets profile v2 → Commons home v2
+  (last; its tiles must include Marketplace) → R7 → R8. Cats pre-launch work (CC-6 import, the two account-deletion DB
+  fixes, the management preview) runs whenever the CSVs / management are ready, between PRs.
 
 ## Superseded ideas (from the Oct–Nov planning conversations)
 
