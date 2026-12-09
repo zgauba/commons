@@ -355,6 +355,11 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
   gains the "· N cats" count. The red dot (a cat missing) stays. Courts and Events keep their labels (few pins / shown
   only from zoom 18). Screen-logic tier, no DB.
 
+### Cats: the Stations tab is called "Map"  ·  done (Zee 2026-12-09)
+- The tab holds the layered map (Stations · Sightings · Colonies · Incidents; residents Stations · Incidents) and the
+  station list, so it is labelled **Map** (AR الخريطة) like Events, Courts and Pets. The list under the map gets a
+  "Stations" heading. The tab id stays `stations` (links and tests). Cosmetic tier.
+
 ### Cats: road incidents, new colonies, one map with layers  ·  idea (programme coordinator, 2026-11-20)
 **The asks (her words, paraphrased):** (1) pin where cats are found **hit or dead on community roads**: many are run
 over, alive, and need expensive vet care; it is a traffic-safety issue too. She wants it as a programme metric so

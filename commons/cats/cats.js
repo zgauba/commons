@@ -120,10 +120,11 @@ function stationOrder(d, list){
   return jcNear(byArea, jcOrigin(), stationAt);
 }
 function stationListHtml(d, live, programme){
-  return jcSortChoiceHtml({ id: "caSorted", fallback: "ca_sorted_area" }) +
+  return '<h2 class="group" id="caStListH">' + esc(jcT("ca_st_list_h")) + '</h2>' +   /* the tab is "Map": the list keeps its name */
+    jcSortChoiceHtml({ id: "caSorted", fallback: "ca_sorted_area" }) +
     '<ul class="bklist" id="caStList">' + stationOrder(d, live).map(function(s){ return stationCard(d, s, programme); }).join("") + '</ul>';
 }
-/* the whole Stations tab body below its buttons / help line */
+/* the whole Map tab body (tab id "stations") below its buttons / help line */
 function stationsBlock(d, live, gone, programme, noneKey){
   return (live.length && typeof L !== "undefined" ? jcMapHtml("caMap", sLayer, { attrs: ' role="region" aria-label="' + esc(jcT("ca_map_label")) + '"', before: mapKeyBtnHtml() }) +
       jcKeySheetHtml("caLabels") +                                                                      /* the map key */
