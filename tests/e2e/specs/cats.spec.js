@@ -921,7 +921,7 @@ test("DS-4c: residents' stations — a map with the public pins, the sort choice
   await signIn(page);
   await page.goto("cats/");
   await page.locator("#caTab_stations").click();
-  await expect(page.locator("#caMap")).toHaveAttribute("aria-label", "Map of the feeding stations");
+  await expect(page.locator("#caMap")).toHaveAttribute("aria-label", "Cats map");
   await expect(page.locator("#caMap path.leaflet-interactive")).toHaveCount(1);
   await expect(page.locator("#caMap .leaflet-tooltip")).toHaveCount(0);                     // dots only, the name on tap (2026-11-30)
   await expect(page.locator("#caMap")).not.toContainText("S-0");                            // no Station ID for residents
@@ -1490,6 +1490,9 @@ test("IM-1 residents: no sightings pills or call (IM-4: Stations · Incidents on
   await page.locator("#caTab_stations").click();
   await expect(page.locator("#caMap path.leaflet-interactive")).toHaveCount(1);
   await expect(page.locator("#caLayers button")).toHaveText(["Stations", "Incidents"]);          // IM-4: no Sightings / Colonies
+  await expect(page.locator("#caTab_stations")).toHaveText("Map");                                // the tab is "Map" (Zee 2026-12-09)
+  await expect(page.locator("#caStListH")).toHaveText("Stations");                                // the list under the map keeps its name
+  expect(await page.locator("#caStListH").evaluate((h) => h.compareDocumentPosition(document.getElementById("caStList")) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTruthy();
   await expect(page.locator("#caPeriod")).toHaveCount(0);
   await expect(page.locator(".sortopts [data-sort]")).toHaveText(["Nearest Home", "Nearest Me"]);   // as before
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im1-resident-stations.png", fullPage: true });
@@ -1505,6 +1508,8 @@ test("IM-1 Arabic: the layer and period pills and the count line, right to left"
   await page.locator("#caTab_stations").click();
   await page.locator("#caLy_sightings").click();
   await expect(page.locator("#caLayers button")).toHaveText(["نقاط الإطعام", "المشاهدات", "المستعمرات", "الحوادث"]);   // IM-2, IM-4
+  await expect(page.locator("#caTab_stations")).toHaveText("الخريطة");
+  await expect(page.locator("#caStListH")).toHaveText("نقاط الإطعام");
   await expect(page.locator("#caPeriod button")).toHaveText(["30 يومًا", "90 يومًا", "12 شهرًا", "الكل"]);
   await expect(page.locator("#caMapCount")).toHaveText("المشاهدات: 3 · بلا دبوس: 1");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
