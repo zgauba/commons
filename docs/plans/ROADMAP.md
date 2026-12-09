@@ -390,10 +390,9 @@ Stations · Sightings · Incidents (multi-select = overlay) and a period (30 day
   headcount and a "new colony" flag. A colony the programme starts managing becomes a **station** (stations are the
   managed colonies), so a watched → TNVR'd → stable lifecycle would duplicate stations and needs someone to keep
   updating it. Later, "Make a station from this colony" if wanted. Revisit after ~3 months of data.
-- Still to ask her: **backfill** of past road cases (below).
 
 Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing per Q1 → full data/PII review tier).
-- **Backfill:** patterns need months of steady logging. Ask her whether past road cases (her records, WhatsApp history) can be loaded with the CC-6 import so the incident map isn't empty on day one.
+- **Backfill: none (Zee 2026-12-09).** Past road cases won't be loaded; the incident map starts empty and fills from live logging.
 - Testers were told (tester guide, "Coming next") that these are being designed, with no date.
 
 ### Account deletion leaves names on Cats entries  ·  DB  ·  found 2026-12-08 (IM plan inventory)
@@ -426,9 +425,8 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
   WebKit scrolls the page 74 px to show it, and `pointerup` lands on the map background, so no `click` reaches the dot.
   Not flaky: deterministic whenever the map sits partly below the fold. **Fix:** the step now uses `tap()` (the WebKit
   project is an iPhone 13). Passes 3/3 on WebKit and Chromium.
-- Unverified on a real iPhone: the same focus may make the page jump when someone first taps a dot on a map that
-  runs below the fold (iOS sends the tap's mouse events after the touch, so the popup itself should still open).
-  Check by hand before launch; screen-logic tier if it's real.
+- **✓ Checked on a real iPhone 2026-12-09 (Zee):** the first tap on a station dot with the map below the fold does
+  not make the page jump. No app change needed.
 
 ### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)
 - The full `tests/sql/build_dryrun.sh` paste now takes > ~100 s via `supabase db query --linked` (HTTP 524). IM-1 ran

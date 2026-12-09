@@ -2113,6 +2113,7 @@ test("IM-4 programme map: Incidents pill off at start; '!' pins; popup; count, e
   const pins = page.locator("#caMap .pin.caInc");
   await expect(pins).toHaveCount(2);
   await expect(pins.first()).toHaveText("!");
+  await expect(pins.first()).toHaveCSS("background-color", "rgb(239, 123, 123)");   // red (--jc-danger), Zee 2026-12-09
   await expect(page.locator("#caMap .pin.caColony")).toHaveCount(0);
   await pins.first().click();
   const pop = page.locator(".leaflet-popup .pop");
@@ -2245,6 +2246,7 @@ test("IM-4 map key: Map Labels names every mark on the programme map (each with 
   await expect(key.locator(".chip .caKeySi")).toHaveCount(1);
   await expect(key.locator(".chip .pin.caColony")).toHaveText("3");
   await expect(key.locator(".chip .pin.caInc")).toHaveText("!");
+  await expect(key.locator(".chip .pin.caInc")).toHaveCSS("background-color", "rgb(239, 123, 123)");   // the key matches the red pin
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-key-programme-en.png" });
   await page.locator("#caLabelsClose").click();
   await expect(key).toBeHidden();
