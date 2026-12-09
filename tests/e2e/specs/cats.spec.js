@@ -1013,7 +1013,9 @@ test("stations map (programme): cats per station, red pin for a missing cat, pop
   const danger = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--jc-danger").trim());
   expect(fills.filter((f) => f === danger)).toHaveLength(1);                     // only the station with a missing cat is red
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/stations-cats-map.png" });
-  await page.locator("#caMap path.leaflet-interactive").nth(1).click({ force: true });
+  // A tap, as on the phone: a mouse click's mousedown focuses the map and WebKit scrolls it into view before the
+  // mouseup, so down and up land on different elements and no click reaches the dot (2026-12-08).
+  await page.locator("#caMap path.leaflet-interactive").nth(1).tap({ force: true });
   await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("S-002 · Next door");   // no cats at S-002: no count
   await page.locator(".leaflet-popup-close-button").click();                       // it covers the pin next door
   await expect(page.locator(".leaflet-popup")).toHaveCount(0);

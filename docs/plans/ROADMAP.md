@@ -422,6 +422,13 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
   popup after a forced click on the second station dot). It fails on local WebKit on `main` too (3/3), passed on #18's
   CI and failed on #19's; IM-4 doesn't change that path. Fix the test's click (as the 2026-11-24 fix did for the
   cat buttons) rather than re-running. `e2e-webkit` isn't a required check.
+- **✓ Fixed 2026-12-08. Cause (logged events):** the mouse click's `pointerdown` hits the dot, Leaflet focuses the map,
+  WebKit scrolls the page 74 px to show it, and `pointerup` lands on the map background, so no `click` reaches the dot.
+  Not flaky: deterministic whenever the map sits partly below the fold. **Fix:** the step now uses `tap()` (the WebKit
+  project is an iPhone 13). Passes 3/3 on WebKit and Chromium.
+- Unverified on a real iPhone: the same focus may make the page jump when someone first taps a dot on a map that
+  runs below the fold (iOS sends the tap's mouse events after the touch, so the popup itself should still open).
+  Check by hand before launch; screen-logic tier if it's real.
 
 ### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)
 - The full `tests/sql/build_dryrun.sh` paste now takes > ~100 s via `supabase db query --linked` (HTTP 524). IM-1 ran
