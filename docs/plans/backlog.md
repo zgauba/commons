@@ -1,4 +1,30 @@
-# Jubail Commons — working backlog
+# Jubail Commons — working backlog  ·  **SUPERSEDED 2026-12-09**
+
+> **Do not add to this file. `docs/plans/ROADMAP.md` is the one list** (Zee 2026-12-09). Every item that was still open
+> here was moved into ROADMAP and tagged pre-launch / after launch. Kept below as history only.
+>
+> **Moved to ROADMAP (still open, checked 2026-12-09):** popup buttons lose their tap on re-render · per-event admin link
+> → `#eventadmin=` · SQL fixtures off `jubail` + `00_grants` ABORT · `jc_assert_admin` community check · codes section
+> after retirement · "no third parties" vs map tiles · buttons follow a renamed section · What's On in Abu Dhabi ·
+> resident event submissions. Already in ROADMAP before: Find a Game, walking route + km walked, parcel notice.
+>
+> **Closed as stale (checked 2026-12-09):**
+> - `jc_season_close` paste: the function was removed from the foundation migration ("(removed) jc_season_close").
+> - WebKit lane times out: fixed by #213 (timeout) and #220 (WebKit in 3 shards).
+> - Flaky WebKit Courts tests (`courts.spec.js:271/475/589`): no Courts failure in the last 6 failed e2e runs
+>   (2026-11-30 → 12-08); the only WebKit failures were the Cats popup test (fixed 2026-12-08) and one
+>   `event-day.spec.js:240`, now a watch line in ROADMAP.
+> - Pet card's home has no type: shipped (`20261111120000_r5b_pet_home_type.sql`).
+> - Haq al Laila theme: the `haq_al_laila` event look exists (`events.js`); its native review is in R8.
+> - December holiday-lights re-skin: shipped as the holiday lights look + template (R2b-2, #69).
+> - Commons foundation, EN/AR + RTL, identity model, control panel, supply gauge, crowd reports, facility booking,
+>   privacy-clean visit counter, per-event safety block, pet directory, organizers rename modules: all shipped (see
+>   ROADMAP "Done").
+> - Native-speaker review of the Pets AR strings: covered by R8's native Arabic review.
+> - Set the `jubail` passcode + admin code: covered by R8 "Fresh Jubail codes".
+> - Update stale stats on `/` and `/jubail/`: those pages live in `zgauba.github.io`, not this repo.
+> - "Backend hardening (private)": tracked in the private Ops Reference only.
+
 
 > **The plan of record is `docs/plans/ROADMAP.md` (2026-11-06).** This file is the raw idea log; when they
 > disagree, the roadmap wins.

@@ -118,7 +118,7 @@ accessibility.
   Organizer Tools); fix the tab rows (role=tab without tabpanel / arrow keys, focus lost on re-render — T5.2
   polish #6) as part of the nav rebuild, not before it.
 
-### News on the Commons home  ·  sequenced after R3a
+### News on the Commons home  ·  sequenced after R3a  ·  **→ after launch** (tagged 2026-12-09)
 - Zee 2026-11-08 (R3 Decision 2): a **News** section on the Commons home (hub) for community and household
   information. Needs its own `/plan-change` (who may post, how long items stay, EN + AR, zero-PII default).
 
@@ -318,7 +318,7 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
   next / previous when there are several photos). One shared component in `assets/`, reused by Events and Bookings
   wherever they show photos (cross-module consistency rule).
 
-### Events: village-only events + sign-up limits  ·  DB + app  (idea, Zee 2026-11-11 — needs `/plan-change`)
+### Events: village-only events + sign-up limits  ·  DB + app  (idea, Zee 2026-11-11 — needs `/plan-change`)  ·  **→ after launch** (tagged 2026-12-09) unless Haq al Laila needs it
 - An event open to selected villages only. Default: **only those villages see it**; optional "everyone sees it, only
   these villages can sign up" (the page says why you can't join). Enforced on the server in `jc_event_signup` (body
   only — frozen signature); new refusal code.
@@ -433,15 +433,28 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
 - **✓ Checked on a real iPhone 2026-12-09 (Zee):** the first tap on a station dot with the map below the fold does
   not make the page jump. No app change needed.
 
-### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)
+### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)  ·  **→ fix during SN-2's rehearsal** (first migration next)
 - The full `tests/sql/build_dryrun.sh` paste now takes > ~100 s via `supabase db query --linked` (HTTP 524). IM-1 ran
   it in two halves by hand (builder file order matters: `s6` unschedules a job `s13` needs). Make the builder emit the
   halves itself (or a `--part` flag) and update `/db-rehearse`, so every migration doesn't rediscover this.
 
-### Events: per-event organizers draft, admin approves  ·  idea (2026-11-17)
+### Events: per-event organizers draft, admin approves  ·  idea (2026-11-17)  ·  **→ after launch** (tagged 2026-12-09)
 - Per-event organizers already exist (T5.2b: invite link, then they run that one event). They can't **create** or
   publish. Idea: an organizer drafts an event → it waits in Organizer Tools → a community admin publishes it.
   Not decided; needs `/plan-change` if wanted.
+
+### Moved from `backlog.md` (2026-12-09)  ·  pre-launch  ·  each checked against code that day
+- **Popup buttons lose their tap when Leaflet re-renders an open popup** (found 2026-11-24 in cats-960-flake): still
+  open. Leaflet 1.9.4 can redo an open popup's content without a new `popupopen`, so listeners added on `popupopen`
+  are lost. Cats' buttons were fixed (#cats-960, one listener on the map box). Still affected: the shared History /
+  open button (`jcMapPopups` `[data-popopen]`, `commons/assets/map.js` ~113: Events, Courts, Pets, Cats) → delegate on
+  `m.getContainer()`; Events' "They're Out" (`[data-report]`, `events.js` ~880). Pre-launch because it can bite on
+  event night. Screen-logic tier.
+- **Per-event admin link: token into the fragment** (Zee 2026-11-08, R4b-1 plan Q2): still open — `admin.js:1747`
+  builds `?eventadmin=<token>`. Move to `#eventadmin=` like the R4b-1a invites, so the token stays out of logs, Referer
+  and the sign-in `next` (`api.js:240` allow-list changes with it). Small own PR; keep old `?eventadmin=` links working.
+- **Watch:** WebKit `event-day.spec.js:240` ("By Number, tap Nearest Me, a refresh redraws the list…") failed once
+  (CI run 48047868127, alongside the since-fixed Cats popup test). Fix the cause if it fails again; no retries.
 
 ### SN-2 — Name required at sign-up  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  needs `/plan-change`
 Reverses the 2026-11-17 "optional, never blocks joining" decision. **Why** (shown under the field): "so admins and
@@ -513,7 +526,7 @@ expiry, so they need their own module flag (kill switch) and admin role (AG-1).
   ([brackets]); verify the 999 / 998 / 997 emergency numbers before launch.
 - **"Hidden homes stay hidden" above is void** — home hiding was removed 2026-11-12 (`docs/plans/HH-remove-home-hiding.md`).
 
-### "See it as a resident" for admins  ·  app only  ·  idea (Zee 2026-11-18)
+### "See it as a resident" for admins  ·  app only  ·  idea (Zee 2026-11-18)  ·  **→ after launch** (tagged 2026-12-09)
 Anyone holding an admin role (community, events, bookings, pets, Cats coordinator or volunteer) wants a button that shows
 the app as a plain resident sees it, without signing out. Proposed shape: a **"See as a resident" switch in Settings**
 (and a one-line banner "You're seeing what residents see · Back" on every page while it's on). Display only: the page
@@ -606,11 +619,11 @@ No switch.
 10. **Measure it:** App Health shows emails sent per day by kind, plus any roll-over.
 
 **Built from these rules (each its own `/plan-change`):**
-- **Daily digest email** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
+- **Daily digest email** **(→ after launch, tagged 2026-12-09: needs R8 custom SMTP; Cats vet reminders wait on it)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
   `/db-rehearse` (digest queue, budget counter, per-person email preferences + confirmed address).
-- **Organizer "Share to WhatsApp"** on event and news screens (rule 8). Prior art: Pets' WhatsApp button (copy the
+- **Organizer "Share to WhatsApp"** **(→ pre-launch, tagged 2026-12-09: how launch news reaches residents)** on event and news screens (rule 8). Prior art: Pets' WhatsApp button (copy the
   message + open the group link, `jcWaGroupOk`).
-- **Add to calendar (.ics)** on bookings and event sign-ups (rule 7).
+- **Add to calendar (.ics)** **(→ after launch, tagged 2026-12-09)** on bookings and event sign-ups (rule 7).
 
 **Answers (Zee 2026-11-17, on Claude's review) — these amend the rules above:**
 - **Invites stay links, not emails.** A member copies a one-time link and sends it themselves (`mh_invite_help`).
@@ -647,6 +660,16 @@ No switch.
   what the screens actually do at launch. Help was written feature by feature, so expect stale steps and drift.
   After the last feature (Commons home v2) so it's reviewed once, against the final app.
 - Per-community split of App Health's platform numbers (needed before a second community admin exists).
+- **Moved from `backlog.md` 2026-12-09 (each checked against code / live DB that day):**
+  - **SQL suite fixtures off `jubail`** + drop the `00_grants` ABORT guard (R4b-1 plan, super-admin track): still open —
+    `tests/sql/s1`–`s5` seed `jubail`, `00_grants.test.sql:89` aborts once Jubail has residents. Required before any
+    real Jubail account.
+  - **`jc_assert_admin` code-grant lookup has no community check** (RM-a security L1): still open — the live function
+    matches `jc_admin_grants` on user + scope only, never `g.community_id = v_comm`. Latent while an account belongs to
+    one community; fix in its own migration + test (or in the grant-model structural audit below).
+  - **Codes section after code retirement**: once codes are retired (needs ≥ 2 invite-made community admins in
+    different homes), hide the admin / organizer code rows and "Enter Another Code", and make `jc_admin_code_rotate`
+    refuse retired scopes. Still open (live `jc_admin_code_rotate` has no retired check). The join code stays.
 - **Display names, before any real resident joins** (Zee 2026-11-17: not now, while testing). **Now built with SN-2
   (Zee 2026-12-09)**, which touches the same function. One small migration
   (`/db-rehearse`) + Households screen:
@@ -690,6 +713,9 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     Account email only; every other email kind is opt-in (address confirmed at opt-in). Name each processor and where
     it is (cross-border: check the UAE data protection law). No "last seen" (rule 4 dropped for v1).
 - Free-tier auto-pause resolved.
+- **"No third parties" vs map tiles** (R4c security L5, moved from `backlog.md` 2026-12-09): `join_privacy` and
+  `help_join_3` still say "no third parties", but every map loads tiles from OpenStreetMap / Esri (IP + tile
+  coordinates). Fix the wording in the privacy policy pass, or self-host tiles (decide with the tile provider).
 - **Map tile provider** chosen for event-night load (OSM's volunteer tiles have no SLA; Esri imagery date
   over Jubail unverified).
 - **Upgrade JubailCommons to Supabase Pro** (backups; KG 8) before any resident data, spend cap on.
@@ -703,6 +729,18 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - Jubail modules switched on one at a time; invites go out.
 
 ## After launch
+
+**Tagged "after launch" on 2026-12-09** (described where they sit above): News on the Commons home · Events
+village-only events + sign-up limits (unless Haq al Laila needs it) · Events organizers draft / admin publishes ·
+"See it as a resident" · Daily digest email · Add to calendar (.ics) · Light mode · Bookings rooms / BBQ / halls.
+
+**Moved from `backlog.md` 2026-12-09 (after launch):**
+- **Buttons follow a renamed section** (Zee 2026-11-10): hub-card buttons ("See Events", "Book a Court or Pitch",
+  "Add a Pet") and the Events back label keep the built-in words after a rename (still open: `landing.js` uses
+  `cta_<key>`). Per-module button text in `module_labels`, or name-free verbs ("Open", "Book Now"). Move before launch
+  only if Jubail renames a module.
+- **"What's On in Abu Dhabi"** off-island events calendar (2026-11-10): blocked on who keeps it updated.
+- **Resident submissions for events** (2026-11-10), separate from Neighbourhood Edit recommendations.
 
 - **The Neighbourhood Edit — FAST FOLLOWER, first after launch** (Zee 2026-11-10: "launch without it, fast
   follower"). Module key `directory`, tab "Services" / «الخدمات», brand "The Neighbourhood Edit". Curated local
@@ -799,13 +837,15 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
 
 ## Decisions (2026-12-09)
 
+- **One list:** every open `backlog.md` item moved here and tagged pre-launch / after launch (Zee 2026-12-09);
+  `backlog.md` is superseded. Stale entries closed after a code check (listed in `backlog.md`'s banner).
 - **Name required at sign-up** (SN-2), new sign-ups only; the signed-in join-code bypass is fixed with it. Supersedes
   "optional display name, never blocks joining" (2026-11-17).
 - **Admin roles given by email** (AG-1): type the email, confirm name + village, pick one or more roles.
 - **Community admins switch modules on / off** (AM-1); no extra gate on switching on, because Jubail has no admins yet.
 - **Marketplace** (MK): one module for Buy & Sell, Give away and Borrow; optional phone number per listing → WhatsApp
   button; no payments; **for launch**.
-- **Proposed build order (not yet confirmed by Zee):** SN-2 → AG-1 → AM-1 → MK → R6 → Pets profile v2 → Commons home v2
+- **Proposed build order (not yet confirmed by Zee):** SN-2 → AG-1 → AM-1 → popup-tap fix + `#eventadmin=` link → Share to WhatsApp → MK → R6 → Pets profile v2 → Commons home v2
   (last; its tiles must include Marketplace) → R7 → R8. Cats pre-launch work (CC-6 import, the two account-deletion DB
   fixes, the management preview) runs whenever the CSVs / management are ready, between PRs.
 
