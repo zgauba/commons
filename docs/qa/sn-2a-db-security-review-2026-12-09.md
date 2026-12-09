@@ -63,3 +63,23 @@ Tier 3 (data / auth / PII): database-reviewer + security-reviewer, both read-onl
 | 12 | INFO | Space collapse ASCII-only | **Fixed** (all Unicode spaces become ' ' first) |
 
 No Critical or High findings. Fixes re-rehearsed (both parts + down) before apply.
+
+## Evaluator
+Round 1 (final), 2026-12-09, HEAD c4249e1, contract 07649383:
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | New joiners marked until a valid name; pre-existing not marked | HUMAN | needs the live project (linked CLI); s43 NR01–NR03 read, not run |
+| 2 | Server cleaning, 200 bound, BAD_NAME / RESERVED_NAME | HUMAN | same; NR04–NR09b read |
+| 3 | Admin clear: mark, log, refusals | HUMAN | same; NR10–NR13, NR12b–e read |
+| 4 | Households `named` + `email_masked` | HUMAN | same; NR14 / NR14p / NR14b read |
+| 5 | Signatures + grants kept; every slice passes | HUMAN | suite runs only on the live project; 00_grants only adds the new function |
+| 6 | `--part 1/2` halves, no 524 | HUMAN | local half PASS (parts 1 + 2 = exactly the full build's 44 test files; `--part 3` → exit 2); linked-CLI runs need the live project |
+| 6b | `/db-rehearse` repo-neutral 524 split + cheatsheet line | PASS | SKILL.md:54-63, CHEATSHEET.md:51 read directly |
+| 7 | Live bodies = file; history row | HUMAN | needs the live project |
+
+PASS 1 · FAIL 0 · DEFERRED 0 · HUMAN 7 · CI-LATER 0 → NOT READY (HUMAN rows only; the CLI-run proofs are above under "Rehearsal" and in the contract).
+`EVALUATOR: NOT READY head=c4249e10ca343c6716bb73da22dbc27ae64fe572 contract=07649383`
+
+## Evaluator disputes
+None.
