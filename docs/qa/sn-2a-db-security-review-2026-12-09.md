@@ -83,3 +83,11 @@ PASS 1 · FAIL 0 · DEFERRED 0 · HUMAN 7 · CI-LATER 0 → NOT READY (HUMAN row
 
 ## Evaluator disputes
 None.
+
+## HUMAN rows
+Zee 2026-12-09 (question in session): **"Accept + merge"**: rows 1–5, 6 (linked-CLI half) and 7 accepted on the CLI-run
+proofs recorded in the contract and under "Rehearsal" above (as IM-1, 2026-12-08).
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=c4249e10ca343c6716bb73da22dbc27ae64fe572 contract=07649383
