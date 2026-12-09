@@ -156,5 +156,7 @@ JC-014;JC-022,2026-05-02,deworming,City Vet,,,,,,no,
 3. End with a count check: rows loaded = rows in each file, or it raises and rolls everything back.
 4. Write the import to the admin log as counts only.
 
-Before a real import on `e2e`, the sample data (cats whose old ID starts `SAMPLE-`, stations whose landmark ends "(sample)", their vet visits and photos) is removed.
-Cats is switched on only for `e2e` until the Jubail management question on the ROADMAP is settled.
+**Target (Zee 2026-12-09): the real import goes into `jubail`, never `e2e`** (`e2e` is test-only; its sample data — cats whose
+old ID starts `SAMPLE-`, stations whose landmark ends "(sample)" — goes with the R7 `e2e` teardown). Jubail has no
+`cats` module key yet: the import migration or AM-1 adds it, **off**; Cats on Jubail is switched on at R8 like every
+module. No Jubail management preview (decided 2026-12-09).

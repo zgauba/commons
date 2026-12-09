@@ -215,9 +215,12 @@ Requirements (draft)". She needs **colony and case management**, not a directory
   status. Volunteers and coordinators: everything else (vet detail, dates, private locations, document links,
   contacts).
 
-**Open: Jubail management.** The programme runs with Jubail management's approval (they review its plans and meet
+~~**Open: Jubail management.**~~ **Decided (Zee 2026-12-09): no management preview for Cats — there is no need.** Was: the programme runs with Jubail management's approval (they review its plans and meet
 with the programme). Community Cats puts that programme into a resident app, so management should see it before it is
 turned on for Jubail. Not yet decided how or when; at the latest, part of R8.
+**Where the real data goes (Zee 2026-12-09):** the CC-6 import loads into **`jubail`**, never `e2e`; `e2e` is for testing
+only (its sample data goes with the R7 `e2e` teardown, not before the import). Cats on Jubail stays off until R8 like
+every module.
 
 **Roles (new):** *volunteer* (log feeding visits, sightings, incidents) and *coordinator* (create areas and stations,
 verify or merge cats, edit, see private fields). Same invite-link → named grant → listed → removable model as every
@@ -825,7 +828,8 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
 - **Desktop layout** is a shared change for every module; **photo viewer** is one shared component.
 - **Community Cats: no money in the app** (appeals and contributions stay in WhatsApp; people pay the vet directly).
   Invoices live in the programme's Google Drive; Commons links to them from the vet log, which moves into Phase 1.
-  Purpose: visibility for residents, working records for volunteers. Jubail management to see it before it's on.
+  Purpose: visibility for residents, working records for volunteers. ~~Jubail management to see it before it's on.~~
+  (Superseded 2026-12-09: no management preview.)
 - **Organizer guide** (what organizers can do, what to do in specific scenarios): written once development is
   finished, before launch (R7).
 - **Email:** stay on Resend Free; email is the last resort (in-app first, one digest per person per day at most,
@@ -837,6 +841,8 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
 
 ## Decisions (2026-12-09)
 
+- **Cats: no Jubail management preview** (no need). **CC-6 real data goes into `jubail`**; `e2e` is test-only.
+
 - **One list:** every open `backlog.md` item moved here and tagged pre-launch / after launch (Zee 2026-12-09);
   `backlog.md` is superseded. Stale entries closed after a code check (listed in `backlog.md`'s banner).
 - **Name required at sign-up** (SN-2), new sign-ups only; the signed-in join-code bypass is fixed with it. Supersedes
@@ -846,8 +852,8 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
 - **Marketplace** (MK): one module for Buy & Sell, Give away and Borrow; optional phone number per listing → WhatsApp
   button; no payments; **for launch**.
 - **Proposed build order (not yet confirmed by Zee):** SN-2 → AG-1 → AM-1 → popup-tap fix + `#eventadmin=` link → Share to WhatsApp → MK → R6 → Pets profile v2 → Commons home v2
-  (last; its tiles must include Marketplace) → R7 → R8. Cats pre-launch work (CC-6 import, the two account-deletion DB
-  fixes, the management preview) runs whenever the CSVs / management are ready, between PRs.
+  (last; its tiles must include Marketplace) → R7 → R8. Cats pre-launch work (CC-6 import into `jubail`, the two account-deletion DB
+  fixes) runs whenever Zee's CSVs are ready, between PRs.
 
 ## Superseded ideas (from the Oct–Nov planning conversations)
 
