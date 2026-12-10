@@ -105,12 +105,12 @@ function rolesFrom(me){
 }
 function roleNotesHtml(){
   return newRoles.map(function(s){
-    var err = roleErr[s];
-    return '<div class="card rolenote" data-role="' + s + '">' +
+    var err = roleErr[s] ? (roleErr[s] === "LAST_ADMIN" ? jcT("hub_role_err_LAST_ADMIN") : jcErrText({ code: roleErr[s] })) : "";
+    return '<div class="card rolenote" data-role="' + esc(s) + '">' +
       '<p class="rnmsg" dir="auto">' + esc(jcFmt("hub_role_new", { r: jcRoleName(s) })) + '</p>' +
       (err ? '<p class="rnerr" role="alert">' + esc(err) + '</p>' : '') +
-      '<div class="acts"><button class="go" type="button" data-rnok="' + s + '">' + esc(jcT("hub_role_ok")) + '</button>' +
-      '<button class="go ghost" type="button" data-rnleave="' + s + '">' + esc(jcT("hub_role_leave")) + '</button></div></div>';
+      '<div class="acts"><button class="go" type="button" data-rnok="' + esc(s) + '">' + esc(jcT("hub_role_ok")) + '</button>' +
+      '<button class="go ghost" type="button" data-rnleave="' + esc(s) + '">' + esc(jcT("hub_role_leave")) + '</button></div></div>';
   }).join("");
 }
 function roleCall(s, name, args){
@@ -119,13 +119,13 @@ function roleCall(s, name, args){
   Array.prototype.forEach.call(document.querySelectorAll("#roleNotes button"), function(x){ x.disabled = true; });
   rpc(name, args).then(function(me){
     roleBusy = false; delete roleErr[s];
-    /* both answer jc_me_get: its list is the truth; a malformed answer still drops this one notice */
-    newRoles = me && typeof me === "object" ? rolesFrom(me) : newRoles.filter(function(r){ return r !== s; });
+    /* both answer jc_me_get: its list is the truth; an answer without one drops only this notice (code review M1) */
+    newRoles = me && Array.isArray(me.new_roles) ? rolesFrom(me) : newRoles.filter(function(r){ return r !== s; });
     renderRoleNotes();
   }, function(e){
     roleBusy = false;
     var code = (e && e.code) || "UNKNOWN";
-    roleErr[s] = code === "LAST_ADMIN" ? jcT("hub_role_err_LAST_ADMIN") : jcErrText({ code: code });
+    roleErr[s] = code;                                  /* the code, worded at draw time: a language switch rewords it */
     renderRoleNotes();
   });
 }

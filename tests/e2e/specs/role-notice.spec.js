@@ -118,3 +118,24 @@ test("a member with no new roles sees no notice", async ({ page }) => {
   await expect(notes(page)).toHaveCount(0);
   await expect(page.locator("#roleNotes")).toBeHidden();
 });
+
+test("an answer without a role list drops only the notice tapped, never the others", async ({ page }) => {
+  const b = roleBackend({ scopes: ["pets", "events"], newRoles: ["events", "pets"] });
+  b.rpc.jc_admin_roles_seen = () => ok({});
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.locator('[data-rnok="pets"]').click();
+  await expect(notes(page)).toHaveCount(1);
+  await expect(page.locator('[data-role="events"]')).toBeVisible();
+});
+
+test("a refusal is reworded when the language changes", async ({ page }) => {
+  const b = roleBackend({ scopes: ["community"], newRoles: ["community"], stepErr: "LAST_ADMIN" });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  page.on("dialog", (d) => d.accept());
+  await page.locator('[data-rnleave="community"]').click();
+  await expect(page.locator('[data-role="community"] .rnerr')).toHaveText("You're the last community admin. Add another one first.");
+  await page.locator("#langBtn").click();
+  await expect(page.locator('[data-role="community"] .rnerr')).toHaveText("أنت آخر مشرف للمجتمع. أضف مشرفاً آخر أولاً.");
+});

@@ -719,7 +719,7 @@ var VIEWS = {
     on("healthOpen", function(){ health = null; show("health"); });
     on("hhOpen", function(){ hh = null; show("households"); });
     on("mnOpen", function(){ mnDraft = null; mnSec = null; show("names"); });
-    on("adOpen", function(){ ad = null; show("admins"); });
+    on("adOpen", function(){ ad = null; adFind = { q: "", m: null, pick: {} }; show("admins"); });   /* no old lookup on a new visit (review M2) */
     on("codesOpen", function(){ show("codes"); });
     on("accessOpen", function(){ show("access"); });
     wireEvRows(document);

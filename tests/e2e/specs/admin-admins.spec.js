@@ -627,3 +627,17 @@ test("a member whose only role is Marketplace admin gets no Organizer Tools", as
   await expect(page.locator("#adOpen")).toHaveCount(0);
   await expect(page.locator("#view")).not.toContainText("Admins");
 });
+
+test("Add an Admin: leaving Admins and coming back starts a fresh lookup", async ({ page }) => {
+  const b = addBackend();
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openAdmins(page);
+  await findRana(page);
+  await expect(page.locator("#adFound")).toBeVisible();
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#adOpen").click();
+  await expect(page.locator("#view")).not.toContainText("One moment");
+  await expect(page.locator("#adFound")).toHaveCount(0);
+  await expect(page.locator("#adFindEmail")).toHaveValue("");
+});
