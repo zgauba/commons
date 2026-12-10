@@ -446,7 +446,7 @@ var JC_STRINGS = {
     /* R4b-1a — admins at every level (Admins screen + invite landing) */
     adm_ad_open: "Admins",
     adm_ad_title: "Admins",
-    adm_ad_sub: "Everyone who helps run the community, by name. Add someone with a one-time invite link; remove anyone with one tap.",
+    adm_ad_sub: "Everyone who helps run the community, by name. Add a member by their email, or send a one-time invite link; remove anyone with one tap.",
     adm_ad_warn_two: "Fewer than two community admins were added by invite. Invite a second one from a different household, so the community is never left without an admin.",
     adm_ad_scope_community: "Community admins",
     adm_ad_scope_events: "Event organizers",
@@ -2136,7 +2136,7 @@ var JC_STRINGS = {
     /* R4b-1a — DRAFT, pending Arabic review */
     adm_ad_open: "المشرفون",
     adm_ad_title: "المشرفون",
-    adm_ad_sub: "كل من يساعد في إدارة المجتمع، بالاسم. أضف شخصاً برابط دعوة يُستخدم مرة واحدة، وأزل أي شخص بلمسة واحدة.",
+    adm_ad_sub: "كل من يساعد في إدارة المجتمع، بالاسم. أضف عضواً ببريده الإلكتروني، أو أرسل رابط دعوة يُستخدم مرة واحدة، وأزل أي شخص بلمسة واحدة.",
     adm_ad_warn_two: "أقل من مشرفَين للمجتمع أُضيفا بدعوة. ادعُ مشرفاً ثانياً من منزل آخر، حتى لا يبقى المجتمع بلا مشرف أبداً.",
     adm_ad_scope_community: "مشرفو المجتمع",
     adm_ad_scope_events: "منظمو الفعاليات",
