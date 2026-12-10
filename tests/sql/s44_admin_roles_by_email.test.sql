@@ -1,5 +1,5 @@
 -- AG-1a — give admin roles by email (DB half).
--- Done-when (docs/plans/AG-1a-contract.md): row 1 AG01–AG08 · row 2 AG10–AG17 · row 3 AG20–AG23 · row 4 AG30–AG35 ·
+-- Done-when (docs/plans/AG-1a-contract.md): row 1 AG01–AG08 · row 2 AG10–AG18 · row 3 AG20–AG23 · row 4 AG30–AG36 ·
 -- row 5 AG40–AG41 · row 5b AG45–AG48. Reviews 2026-12-10: AG06 per admin, AG18 give limit, AG21b only the roles shown,
 -- AG36 a non-community code unlock. Two admins stepping down at once can't run in one DO block: it rests on the shared
 -- advisory lock (same key as jc_module_admin_revoke), traced by both reviews. Each fails on the code live before AG-1a (the functions / keys / role don't exist).
@@ -14,6 +14,7 @@ declare
   ea uuid := '00000000-0000-4000-8000-000000004405';  -- Events-only admin (by link)
   ob uuid := '00000000-0000-4000-8000-000000004406';  -- member of testville44b
   mk uuid := '00000000-0000-4000-8000-000000004407';  -- Marketplace-only admin
+  o2 uuid := '00000000-0000-4000-8000-000000004408';  -- community admin of testville44b
   v jsonb; k int := 0; n int; e text; s text; tok text; m_r1 text; m_ea text;
 begin
   execute $f$create function pg_temp.s44_as(u uuid) returns void language sql as
@@ -24,7 +25,7 @@ begin
 
   -- ---------- fixtures (as postgres) ----------
   insert into auth.users (id, email) values (c1, 'c1@s44.test'), (ca, 'ca@s44.test'), (r1, 'Rana.One@S44.test'),
-    (r2, 'r2@s44.test'), (ea, 'ea@s44.test'), (ob, 'ob@s44.test'), (mk, 'mk@s44.test');
+    (r2, 'r2@s44.test'), (ea, 'ea@s44.test'), (ob, 'ob@s44.test'), (mk, 'mk@s44.test'), (o2, 'o2@s44.test');
   m_r1 := jc_mask_email('Rana.One@S44.test'); m_ea := jc_mask_email('ea@s44.test');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
     ('testville44', 'Testville 44', 24.53, 54.43,
@@ -35,6 +36,7 @@ begin
   perform jc_code_set('testville44', 'community', 'S44-COMMUNITY-01');
   perform jc_code_set('testville44', 'events', 'S44-EVENTS-CODE-1');
   perform jc_code_set('testville44b', 'join', 'S44-JOIN-CODE-02');
+  perform jc_code_set('testville44b', 'community', 'S44-COMMUNITY-02');
 
   execute 'set local role authenticated';
   perform pg_temp.s44_as(c1); perform jc_join('testville44', 'S44-JOIN-CODE-01'); perform jc_admin_unlock('S44-COMMUNITY-01');
@@ -44,6 +46,7 @@ begin
   end loop;
   perform pg_temp.s44_as(r1); perform jc_display_name_set('Rana'); perform jc_home_claim('north', 'villa', null, '44');
   perform pg_temp.s44_as(ob); perform jc_join('testville44b', 'S44-JOIN-CODE-02');
+  perform pg_temp.s44_as(o2); perform jc_join('testville44b', 'S44-JOIN-CODE-02');
   -- ea becomes Events admin through an invite link (the old way)
   perform pg_temp.s44_as(c1); tok := jc_module_admin_link_create('events') ->> 'token';
   perform pg_temp.s44_as(ea); perform jc_module_admin_accept(tok);
@@ -166,6 +169,20 @@ begin
   e := pg_temp.s44_err('select jc_admin_member_find(''r2@s44.test'')');
   if e is distinct from 'RATE_LIMITED' then raise exception 'FAIL AG06b c1 no longer limited: %', e; end if;
   k := k + 3;
+  -- AG07 spaces inside, two addresses, an over-long input: each the same NOT_FOUND (ca has lookups left)
+  perform pg_temp.s44_as(ca);
+  foreach s in array array['rana one@s44.test', 'rana.one@s44.test, r2@s44.test', 'rana.one@s44.test r2@s44.test',
+                           repeat('a', 400) || '@s44.test'] loop
+    v := jc_admin_member_find(s);
+    if v is distinct from '{"error": "NOT_FOUND"}'::jsonb then raise exception 'FAIL AG07 % → %', left(s, 40), v; end if;
+    k := k + 1;
+  end loop;
+  -- AG08 the lookup follows the caller's community: testville44b's admin finds its own member, not testville44's
+  perform pg_temp.s44_as(o2); perform jc_admin_unlock('S44-COMMUNITY-02');
+  if jc_admin_member_find('OB@s44.test') ->> 'user_id' is distinct from ob::text then raise exception 'FAIL AG08 own member'; end if;
+  v := jc_admin_member_find('rana.one@s44.test');
+  if v is distinct from '{"error": "NOT_FOUND"}'::jsonb then raise exception 'FAIL AG08b other community → %', v; end if;
+  k := k + 2;
   -- AG17 the cats roles are given too
   perform pg_temp.s44_as(c1);
   if jc_admin_roles_give(r2, array['cats_vol', 'cats']) -> 'added' <> '["cats", "cats_vol"]'::jsonb then raise exception 'FAIL AG17 cats'; end if;
