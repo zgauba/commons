@@ -205,7 +205,7 @@ begin
      or v ->> 'granted_at' is null or v ->> 'last_used_at' is null then
     raise exception 'FAIL MA07b admin row: %', v; end if;
   if (select array_agg(key order by key) from jsonb_object_keys(v) key)
-     is distinct from array['building', 'granted_at', 'idle', 'last_used_at', 'name', 'number', 'type', 'user_id', 'via', 'village'] then   -- R4a-3: + idle, via
+     is distinct from array['building', 'email_masked', 'granted_at', 'idle', 'last_used_at', 'name', 'number', 'type', 'user_id', 'via', 'village'] then   -- R4a-3: + idle, via; AG-1a: + email_masked
     raise exception 'FAIL MA07c admin row keys: %', v; end if;
   if jc_module_admins_list('bookings')::text like '%bk@s18.test%' then raise exception 'FAIL MA07d full email listed'; end if;
   v := jc_module_admins_list('pets');
