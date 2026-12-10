@@ -116,7 +116,7 @@ var VIEWS = {
         '</div>' +
         '<div class="panel section">' +
           '<label>' + esc(jcT("mh_name")) +
-            '<input id="dname" type="text" maxlength="40" autocomplete="nickname"></label>' +
+            '<input id="dname" type="text" maxlength="40" autocomplete="nickname" dir="auto" required></label>' +
           '<p class="help">' + esc(jcT("mh_name_help")) + '</p>' +
           '<button class="btn ghost" type="button" id="saveName">' + esc(jcT("mh_save")) + '</button>' +
         '</div>' +
@@ -181,6 +181,7 @@ var VIEWS = {
     on("toEdit", function(){ show("edit"); });
     on("invite", doInvite);
     on("saveName", function(){
+      if (!el("dname").value.trim()) return showErr("NAME_MISSING");   /* SN-2: required (the server refuses it too) */
       busy("saveName", true);
       rpc("jc_display_name_set", { p_name: el("dname").value }).then(function(m2){
         state.me = m2; show("myhome"); showOk(jcT("mh_saved"));

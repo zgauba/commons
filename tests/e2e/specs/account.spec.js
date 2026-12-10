@@ -46,6 +46,7 @@ test("join: code first → account → jc_join with community + code → in", as
   await page.locator("#go").click();
   await expect(page.locator("#privacyMore")).toContainText("no third parties");
   await page.locator("#email").fill("a@example.com");
+  await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/home\/$/)  // new member → claim your home;
@@ -54,17 +55,18 @@ test("join: code first → account → jc_join with community + code → in", as
   expect(join.signedIn).toBe(true);
 });
 
-// Zee 2026-11-17: the optional display name is asked at sign-up (buried in My Home nobody fills it), with who sees it
-// said under it. Saved after jc_join (the RPC needs a member); empty → no call; a failed save never blocks joining.
-test("sign-up asks for an optional display name, says who sees it, saves it after joining", async ({ page }) => {
+// SN-2 (Zee 2026-12-09): the name is REQUIRED at sign-up (was optional, 2026-11-17), with why and who sees it said under
+// it. Saved after jc_join (the RPC needs a member).
+test("SN-2 name required on the account step: says why + who sees it, saves it after joining", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)),
     { jc_display_name_set: () => ok(MEMBER_NO_HOME) }) });
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ABCD-EFGH-JK");
   await page.locator("#go").click();
-  await expect(page.locator("#dname")).toBeVisible();
-  await expect(page.locator("#dname")).not.toHaveAttribute("required", "");
-  await expect(page.locator("#dnameHelp")).toHaveText("A first name or nickname. Your household and the community's organizers see it instead of your email. You can change or remove it later in My Home.");
+  await expect(page.locator("label:has(#dname)")).toHaveText("Your name");
+  await expect(page.locator("label:has(#dname)")).not.toContainText("optional");
+  await expect(page.locator("#dname")).toHaveAttribute("required", "");
+  await expect(page.locator("#dnameHelp")).toHaveText("Required, so admins and neighbours know who you are. Seen by your household, organizers and people in a programme you join; never on bookings.");
   await page.locator("#dname").fill("  Sam  ");
   await page.locator("#back").click();                                   // Back keeps what was typed
   await page.locator("#go").click();
@@ -79,21 +81,28 @@ test("sign-up asks for an optional display name, says who sees it, saves it afte
   expect(order).toEqual(["jc_join", "jc_display_name_set"]);             // after joining, never before
 });
 
-test("sign-up without a display name sends no name call", async ({ page }) => {
-  let st = await stubBackend(page, { rpc: joinFlowRpc(() => ok(MEMBER_NO_HOME)) });
+test("SN-2 name required on the account step: empty (or only spaces) → 'Please enter your name', no account made", async ({ page }) => {
+  const { calls } = await stubBackend(page, { rpc: joinFlowRpc(() => ok(MEMBER_NO_HOME)) });
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ABCD-EFGH-JK");
   await page.locator("#go").click();
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#dname").fill("   ");
   await page.locator("#go").click();
-  await expect(page).toHaveURL(/\/commons\/home\/$/);
-  expect(st.calls.some((c) => c.name === "jc_display_name_set")).toBe(false);
+  await expect(page.locator("#msg")).toHaveText("Please enter your name.");
+  await expect(page).toHaveURL(/account\//);
+  expect(calls.some((c) => c.name === "signup")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_join")).toBe(false);
 });
 
-test("a failed display-name save never blocks joining", async ({ page }) => {
-  const { calls } = await stubBackend(page, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)),
-    { jc_display_name_set: () => raise("BAD_NAME") }) });
+// SN-2: a failed save still joins; the server's mark stays, so the name screen asks again straight away
+test("a failed name save never blocks joining: the name screen asks again", async ({ page }) => {
+  const st = { saved: false };
+  const me = () => Object.assign({}, MEMBER_NO_HOME, { account: { email: "a@example.com", display_name: null, name_needed: !st.saved } });
+  const { calls } = await stubBackend(page, { rpc: Object.assign(joinFlowRpc(() => ok(me())), {
+    jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : joined.member ? ok(me()) : raise("NOT_MEMBER")),
+    jc_display_name_set: () => raise("NETWORK_GLITCH") }) });
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ABCD-EFGH-JK");
   await page.locator("#go").click();
@@ -101,7 +110,8 @@ test("a failed display-name save never blocks joining", async ({ page }) => {
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("long-enough-pw");
   await page.locator("#go").click();
-  await expect(page).toHaveURL(/\/commons\/home\/$/);
+  await expect(page.locator("h1")).toHaveText("Your Name");
+  expect(calls.some((c) => c.name === "jc_join")).toBe(true);
   expect(calls.some((c) => c.name === "jc_display_name_set")).toBe(true);
 });
 
@@ -136,6 +146,7 @@ test("RATE_LIMITED (raised) shows try-later copy", async ({ page }) => {
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await page.locator("#email").fill("a@example.com");
+  await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("Too many attempts. Try again later.");
@@ -148,6 +159,7 @@ test("email already registered → offer sign-in", async ({ page }) => {
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await page.locator("#email").fill("a@example.com");
+  await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("That email already has an account. Sign in instead.");
@@ -167,6 +179,7 @@ test("email taken, then a too-short password: the Sign In offer goes away (only 
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await page.locator("#email").fill("a@example.com");
+  await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
   await page.locator("#go").click();
   await expect(page.locator("#toSigninTaken")).toBeVisible();
@@ -208,6 +221,7 @@ test("email taken → Sign In → the code typed before is kept (straight back t
   await page.locator("#go").click();
   await expect(page.locator("#takenRow")).toBeHidden();          // only after the server says the email is taken
   await page.locator("#email").fill("a@example.com");
+  await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
   await page.locator("#go").click();
   await page.locator("#toSigninTaken").click();
@@ -223,6 +237,7 @@ test("sign-up without a session (confirmation drifted ON) is said out loud", asy
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await page.locator("#email").fill("a@example.com");
+  await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
   await page.locator("#go").click();
   // C3: not an error — Sign In with the email filled in, the next step said in green, no second Create Account
@@ -239,7 +254,7 @@ test("Create Your Account: one privacy line, the full text a tap away; Create Ac
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
-  await expect(page.locator("#privacy")).toHaveText("We keep only your email and what you choose to share. No ads, no trackers.");
+  await expect(page.locator("#privacy")).toHaveText("We keep your email, your name (required) and what you choose to share. No ads, no trackers.");
   await expect(page.locator("#privacyMore summary")).toHaveText("What we keep");
   await expect(page.locator("#privacyMore")).not.toHaveAttribute("open", "");
   await expect(page.locator("#privacyMore p")).toBeHidden();
@@ -257,6 +272,7 @@ test("short password is refused client-side before any request", async ({ page }
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await page.locator("#email").fill("a@example.com");
+  await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("short");
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText(/at least 8 characters/);
@@ -417,4 +433,142 @@ test("account page in Arabic is RTL", async ({ page }) => {
   await page.locator("#langBtn").click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("h1")).toHaveText("تسجيل الدخول");
+});
+
+// ---------- SN-2: the name screen (contract docs/plans/SN-2b-contract.md) ----------
+// A server that marks a member as owing a name until jc_display_name_set succeeds (SN-2a's rule).
+function nameBackend(opts = {}) {
+  const st = { member: opts.member !== false, needed: opts.needed !== false, name: null, home: opts.home || null };
+  const me = () => Object.assign({}, MEMBER_NO_HOME, { home: st.home,
+    account: { email: "a@example.com", display_name: st.name, name_needed: st.needed } });
+  return { st, rpc: {
+    jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(me()) : raise("NOT_MEMBER")),
+    jc_join: () => { st.member = true; return ok(me()); },
+    jc_display_name_set: (a) => {
+      if (opts.refuse && opts.refuse[a.p_name]) return raise(opts.refuse[a.p_name]);
+      st.name = a.p_name.trim(); st.needed = false; return ok(me());
+    },
+  } };
+}
+
+test("SN-2 signed-in join asks for the name: no page opens until it is saved, then on to where they were going", async ({ page }) => {
+  const nb = nameBackend({ member: false });
+  const { calls } = await stubBackend(page, { rpc: nb.rpc });
+  await page.goto("account/");
+  await signIn(page, "correct-horse");
+  await expect(page.locator("#code")).toBeVisible();                      // signed in, not a member: the old bypass
+  await page.locator("#code").fill("ABCD-EFGH-JK");
+  await page.locator("#go").click();
+  await expect(page.locator("h1")).toHaveText("Your Name");
+  await page.goto("home/");                                               // trying to skip it
+  await expect(page).toHaveURL(/\/account\/\?view=name&next=\.\.%2Fhome%2F$/);
+  await expect(page.locator("h1")).toHaveText("Your Name");
+  await expect(page.locator("#dnameHelp")).toContainText("so admins and neighbours know who you are");
+  await page.locator("#dname").fill("Sam");
+  await page.locator("#go").click();
+  await expect(page).toHaveURL(/\/commons\/home\/$/);
+  await expect(page.locator("h1")).not.toHaveText("Your Name");
+  expect(calls.filter((c) => c.name === "jc_display_name_set").map((c) => c.args)).toEqual([{ p_name: "Sam" }]);
+});
+
+test("SN-2 name_needed sends every page to the name screen and back", async ({ page }) => {
+  const nb = nameBackend({ home: require("./stub").HOME_V12 });
+  await stubBackend(page, { rpc: nb.rpc });
+  await page.goto("account/");
+  await signIn(page, "correct-horse");
+  await expect(page.locator("h1")).toHaveText("Your Name");             // straight after signing in
+  for (const p of ["", "events/", "home/", "admin/", "pets/", "bookings/", "cats/"]) {
+    await page.goto(p || "./");
+    await expect(page).toHaveURL(/\/account\/\?view=name&next=/);
+    expect(new URL(page.url()).searchParams.get("next"), p || "landing").toBe("../" + p);
+    await expect(page.locator("h1")).toHaveText("Your Name");
+  }
+  await page.goto("home/?tab=account");                                   // back to where they were going
+  await expect(page).toHaveURL(/view=name/);
+  await page.locator("#dname").fill("Sam");
+  await page.locator("#go").click();
+  await expect(page).toHaveURL(/\/commons\/home\/$/);
+  await page.goto("events/");                                             // saved: no page sends them there again
+  await expect(page).toHaveURL(/\/commons\/events\//);
+});
+
+for (const [label, acct] of [["no name_needed key", { email: "a@example.com", display_name: null }],
+                             ["name_needed false", { email: "a@example.com", display_name: null, name_needed: false }]]) {
+  test("SN-2 unmarked account without a name is not prompted (accounts from before SN-2): " + label, async ({ page }) => {
+    const { MEMBER } = require("./stub");
+    await stubBackend(page, { rpc: { jc_me_get: (a, ctx) => (ctx.signedIn ? ok(Object.assign({}, MEMBER, { account: acct })) : raise("NOT_SIGNED_IN")) } });
+    await page.goto("account/");
+    await signIn(page, "correct-horse");
+    await expect(page).toHaveURL(/\/commons\/$/);                        // signed in → Commons, no name screen
+    await page.goto("home/");
+    await expect(page).toHaveURL(/\/commons\/home\/$/);
+    await expect(page.locator("h1")).not.toHaveText("Your Name");
+  });
+}
+
+test("SN-2 name errors on the name screen: empty, reserved, too long — in words", async ({ page }) => {
+  const nb = nameBackend({ refuse: { Admin: "RESERVED_NAME", LongLongName: "BAD_NAME" } });
+  const { calls } = await stubBackend(page, { rpc: nb.rpc });
+  await page.goto("account/");
+  await signIn(page, "correct-horse");
+  await expect(page.locator("h1")).toHaveText("Your Name");
+  await page.locator("#dname").fill("  ");
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveText("Please enter your name.");
+  expect(calls.some((c) => c.name === "jc_display_name_set")).toBe(false);
+  await page.locator("#dname").fill("Admin");
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveText("That name is reserved — please use your own name.");
+  await page.locator("#dname").fill("LongLongName");
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveText("Names can be up to 40 characters.");
+  await expect(page.locator("h1")).toHaveText("Your Name");               // still asked
+});
+
+test("SN-2 copy says required (EN + AR): account step, privacy promise, Joining help", async ({ page }) => {
+  await stubBackend(page);
+  await page.goto("account/?view=join");
+  await page.locator("#code").fill("ANY");
+  await page.locator("#go").click();
+  await expect(page.locator("label:has(#dname)")).toHaveText("Your name");
+  await expect(page.locator("#dnameHelp")).toContainText("Required, so admins and neighbours know who you are");
+  await expect(page.locator("#privacy")).toContainText("your name (required)");
+  await page.locator("#privacyMore summary").click();
+  await expect(page.locator("#privacyMore p")).toContainText("your name (required: your household, the community's organizers and the people in a programme you join see it; never shown on bookings)");
+  await page.locator("#jcHelpBtn").click();
+  await expect(page.locator("#jcHelp")).toContainText("Your name is required so admins and neighbours know who you are");
+  await expect(page.locator("#jcHelp")).not.toContainText("optional");
+  await page.locator("#jcHelpClose").click();
+  await page.locator("#langBtn").click();                               // redraws this same step in Arabic
+  await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
+  await expect(page.locator("#dnameHelp")).toContainText("مطلوب، ليعرف المشرفون والجيران من أنت");
+  await expect(page.locator("#privacy")).toContainText("واسمك (مطلوب)");
+  await page.locator("#privacyMore summary").click();
+  await expect(page.locator("#privacyMore p")).toContainText("واسمك (مطلوب: يراه أهل منزلك");
+  await page.locator("#jcHelpBtn").click();
+  await expect(page.locator("#jcHelp")).toContainText("الاسم مطلوب ليعرف المشرفون والجيران من أنت");
+  await expect(page.locator("#jcHelp")).not.toContainText("اختياري");
+});
+
+test("SN-2 Arabic account step: the name is required, RTL", async ({ page }) => {
+  await stubBackend(page);
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  await page.goto("account/?view=join");
+  await page.locator("#code").fill("ANY");
+  await page.locator("#go").click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
+  await expect(page.locator("#dname")).toHaveAttribute("required", "");
+});
+
+test("SN-2 Arabic name screen: same panel as the account step, RTL", async ({ page }) => {
+  const nb = nameBackend();
+  await stubBackend(page, { rpc: nb.rpc });
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  await page.goto("account/");
+  await signIn(page, "correct-horse");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("h1")).toHaveText("اسمك");
+  await expect(page.locator("form.panel label:has(#dname)")).toHaveText("اسمك");
+  await expect(page.locator("#go")).toHaveText("احفظ وتابع");
 });

@@ -471,6 +471,13 @@ neighbours know who you are". It also makes the admin grant flow (AG-1) usable: 
 - `jc_display_name_set` is a sign-up-class RPC: **never change its signature** — a follow-up RPC if the shape must change.
 - Privacy copy: the disclosure under the field and the privacy promise say the name is required and who sees it.
 
+### Masked email beside names on the other admin lists  ·  DB + app  ·  pre-launch  ·  from SN-2 (Zee 2026-12-09)
+SN-2 shows the masked email (`z•••@gmail.com`) beside a chosen name on **Households** only (Zee chose "Households
+only"). Still to do, so lookalike names can be told apart everywhere an organizer picks a person: the **Admins**
+list, **event admins** and **Cats role rows** (coordinators / volunteers / station feeders). Each list's RPC gains
+`email_masked` (new key, same signature) and its row shows it under the name. Fold into AG-1 where it touches the
+Admins list.
+
 ### AG-1 — Give admin roles by email  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  needs `/plan-change`
 Simpler than today's link flow (`jc_module_admin_link_create` → share → `jc_module_admin_accept`).
 - Admins screen → **Add an admin** → type the person's **email** (exact match, case-insensitive, members of this

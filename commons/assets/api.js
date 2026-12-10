@@ -107,6 +107,11 @@ var JC_FIRST_PAGE = (function(){
 /* The last jc_me_get this page saw (jcState, or a write that returns it). The bar reads its
    saved choices from here, so its callers never pass them in. */
 var JC_ME = null;
+/* SN-2: the site root (where assets/ lives), from this script's own URL, so the shared routing step can send any page
+   to account/ — the landing page is at the root, every module one level down. */
+var JC_ROOT = (function(){
+  try { return new URL("../", document.currentScript.src); } catch (e) { return null; }
+})();
 
 /* Running as the app saved to the Home Screen (R3b): iPhone (navigator.standalone) or a
    standalone display mode. */
@@ -220,6 +225,12 @@ function jcState(){
     var email = session.user && session.user.email;
     return rpc("jc_me_get").then(function(me){
       JC_ME = me;
+      /* SN-2: a member who still owes a name (new sign-up, a failed save, or an admin cleared it) gives one before
+         using any page; the account page hosts that screen and handles the flag itself. Old accounts are never marked. */
+      if (me && me.account && me.account.name_needed === true && !jcOnAccountPage()) {
+        jcGoNameScreen();
+        return new Promise(function(){});           /* the page never renders behind the redirect */
+      }
       return { status: "member", email: email, me: me };
     }, function(e){
       if (e.code === "NOT_MEMBER") return { status: "not_member", email: email };
@@ -227,6 +238,19 @@ function jcState(){
       throw e;
     });
   });
+}
+
+/* SN-2: the account page (it shows the name screen itself) and the hop there, with the way back as ?next=. */
+function jcOnAccountPage(){
+  return !!JC_ROOT && location.pathname.indexOf(JC_ROOT.pathname + "account/") === 0;
+}
+function jcGoNameScreen(){
+  if (!JC_ROOT) return;
+  var here = location.pathname.indexOf(JC_ROOT.pathname) === 0 ? location.pathname.slice(JC_ROOT.pathname.length) : "";
+  /* the page with its query when that's an allowed way back (a pet, an event tab), else the page itself */
+  var next = jcSafeNext("../" + here + location.search);
+  if (next === "../" && here) next = jcSafeNext("../" + here);
+  location.replace(new URL("account/?view=name&next=" + encodeURIComponent(next), JC_ROOT).href);
 }
 
 /* Post-sign-in / post-pin destination: relative Commons paths only (never an open

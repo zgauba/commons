@@ -514,3 +514,37 @@ test("jcSafeNext admits exactly an event + known tab", async ({ page }) => {
   expect(r.slice(0, 2)).toEqual(["../events/?id=" + EV + "&tab=mine", "../events/?id=" + EV + "&tab=list"]);
   expect(r.slice(2).every((x) => x === "../")).toBe(true);
 });
+
+// SN-2 (contract docs/plans/SN-2b-contract.md rows 4 + 5c): the name is required in My Home too; the server's refusals
+// are said in words; the copy (label, help, Help sheet) says required, EN + AR.
+test("SN-2 name errors in My Home: empty, reserved, too long — in words; copy says required (EN + AR)", async ({ page }) => {
+  const hb = homeBackend(MEMBER);
+  const set = hb.rpc.jc_display_name_set;
+  hb.rpc.jc_display_name_set = (a) => (a.p_name === "Admin" ? raise("RESERVED_NAME")
+    : a.p_name === "LongLongName" ? raise("BAD_NAME") : set(a));
+  const { calls } = await stubBackend(page, { rpc: hb.rpc });
+  await signIn(page);
+  await page.goto("home/?tab=account");
+  await expect(page.locator("label:has(#dname)")).toHaveText("Your name");
+  await expect(page.locator("#dname")).toHaveAttribute("required", "");
+  await expect(page.locator(".panel:has(#dname) .help")).toHaveText("Required, so admins and neighbours know who you are. Your household, the community's organizers and the people in a programme you join (for example Cats feeders) see it. Never shown on bookings.");
+  await page.locator("#dname").fill("   ");
+  await page.locator("#saveName").click();
+  await expect(page.locator("#msg")).toHaveText("Please enter your name.");
+  expect(calls.some((c) => c.name === "jc_display_name_set")).toBe(false);
+  await page.locator("#dname").fill("Admin");
+  await page.locator("#saveName").click();
+  await expect(page.locator("#msg")).toHaveText("That name is reserved — please use your own name.");
+  await page.locator("#dname").fill("LongLongName");
+  await page.locator("#saveName").click();
+  await expect(page.locator("#msg")).toHaveText("Names can be up to 40 characters.");
+  await page.locator("#jcHelpBtn").click();
+  await expect(page.locator("#jcHelp")).toContainText("we store your email, your home number and your name (required)");
+  await expect(page.locator("#jcHelp")).not.toContainText("only if you add one");
+  await page.locator("#jcHelpClose").click();
+  await page.locator("#langBtn").click();
+  await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
+  await expect(page.locator(".panel:has(#dname) .help")).toContainText("مطلوب، ليعرف المشرفون والجيران من أنت");
+  await page.locator("#jcHelpBtn").click();
+  await expect(page.locator("#jcHelp")).toContainText("نحفظ بريدك الإلكتروني ورقم منزلك واسمك (مطلوب)");
+});
