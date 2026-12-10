@@ -436,7 +436,7 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
 - **✓ Checked on a real iPhone 2026-12-09 (Zee):** the first tap on a station dot with the map below the fold does
   not make the page jump. No app change needed.
 
-### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)  ·  **→ fix during SN-2's rehearsal** (first migration next)
+### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)  ·  **fixed in SN-2a** (`build_dryrun.sh --part 1|2`; `/db-rehearse` says how to split in any repo)
 - The full `tests/sql/build_dryrun.sh` paste now takes > ~100 s via `supabase db query --linked` (HTTP 524). IM-1 ran
   it in two halves by hand (builder file order matters: `s6` unschedules a job `s13` needs). Make the builder emit the
   halves itself (or a `--part` flag) and update `/db-rehearse`, so every migration doesn't rediscover this.
@@ -459,7 +459,7 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
 - **Watch:** WebKit `event-day.spec.js:240` ("By Number, tap Nearest Me, a refresh redraws the list…") failed once
   (CI run 48047868127, alongside the since-fixed Cats popup test). Fix the cause if it fails again; no retries.
 
-### SN-2 — Name required at sign-up  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  needs `/plan-change`
+### SN-2 — Name required at sign-up  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  **in progress** (SN-2a DB `docs/plans/SN-2a-contract.md`, SN-2b app `docs/plans/SN-2b-contract.md`)
 Reverses the 2026-11-17 "optional, never blocks joining" decision. **Why** (shown under the field): "so admins and
 neighbours know who you are". It also makes the admin grant flow (AG-1) usable: a grant is confirmed by name.
 - **New sign-ups only.** Existing test accounts are not prompted: Jubail starts fresh at launch (Zee 2026-12-09).
@@ -841,6 +841,10 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
 
 ## Decisions (2026-12-09)
 
+- **Haq al Laila (≈ 23 Jan 2027): launch Commons with Events alone** (Zee 2026-12-09, option a). The other modules
+  stay off and are switched on after launch by community admins (AM-1). Supersedes "launch only when the full app is
+  built" (2026-11-06) for Events; the build order below is to be re-cut so the Events launch path (SN-2, AG-1, AM-1,
+  popup-tap fix + `#eventadmin=`, Share to WhatsApp, R7, R8) comes first. Not yet re-cut: proposed at the next session.
 - **Cats: no Jubail management preview** (no need). **CC-6 real data goes into `jubail`**; `e2e` is test-only.
 
 - **One list:** every open `backlog.md` item moved here and tagged pre-launch / after launch (Zee 2026-12-09);
