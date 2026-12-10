@@ -227,8 +227,7 @@ function jcState(){
       JC_ME = me;
       /* SN-2: a member who still owes a name (new sign-up, a failed save, or an admin cleared it) gives one before
          using any page; the account page hosts that screen and handles the flag itself. Old accounts are never marked. */
-      if (me && me.account && me.account.name_needed === true && !jcOnAccountPage()) {
-        jcGoNameScreen();
+      if (me && me.account && me.account.name_needed === true && !jcOnAccountPage() && jcGoNameScreen()) {
         return new Promise(function(){});           /* the page never renders behind the redirect */
       }
       return { status: "member", email: email, me: me };
@@ -242,15 +241,17 @@ function jcState(){
 
 /* SN-2: the account page (it shows the name screen itself) and the hop there, with the way back as ?next=. */
 function jcOnAccountPage(){
-  return !!JC_ROOT && location.pathname.indexOf(JC_ROOT.pathname + "account/") === 0;
+  var a = JC_ROOT ? JC_ROOT.pathname + "account" : null;     /* /account, /account/, /account/index.html */
+  return !!a && location.pathname.indexOf(a) === 0 && /^(\/|$)/.test(location.pathname.slice(a.length));
 }
 function jcGoNameScreen(){
-  if (!JC_ROOT) return;
+  if (!JC_ROOT) return false;                         /* no root (api.js loaded async): never stall the page */
   var here = location.pathname.indexOf(JC_ROOT.pathname) === 0 ? location.pathname.slice(JC_ROOT.pathname.length) : "";
   /* the page with its query when that's an allowed way back (a pet, an event tab), else the page itself */
   var next = jcSafeNext("../" + here + location.search);
   if (next === "../" && here) next = jcSafeNext("../" + here);
   location.replace(new URL("account/?view=name&next=" + encodeURIComponent(next), JC_ROOT).href);
+  return true;
 }
 
 /* Post-sign-in / post-pin destination: relative Commons paths only (never an open
