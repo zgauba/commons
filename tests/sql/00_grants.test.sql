@@ -82,7 +82,9 @@ declare
     'jc_cat_incident_add', 'jc_cat_incident_edit', 'jc_cat_incident_mark_deceased', 'jc_cat_incident_points',
     'jc_cat_incidents_public',
     -- SN-2a name required
-    'jc_admin_member_name_clear'];
+    'jc_admin_member_name_clear',
+    -- AG-1a admin roles by email
+    'jc_admin_member_find', 'jc_admin_roles_give', 'jc_admin_roles_seen', 'jc_admin_step_down'];
 begin
   -- Pre-launch suite: fixtures are written into 'jubail' and rolled back. Refuse to run
   -- once real residents exist — post-launch tests must move to a test community.

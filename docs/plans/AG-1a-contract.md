@@ -20,3 +20,6 @@ Decided (Claude): Exact address only (no partial match, no list of members by na
 Decided (Claude): Giving a role needs no extra rate limit: it takes a user id, works only on members of the admin's own community, and is logged. Who may give a role follows today's rule: community admins only, for every role.
 Decided (Claude): "Told once" uses a stored mark on the role (`seen_at`, set for every existing role and for roles accepted by link), so no current admin is suddenly notified.
 Decided (Claude): Anyone holding a role can step down from it, with the same last-community-admin guard and link cancelling as an admin's "Remove".
+
+Re-agreed 2026-12-10 (self): #3: `jc_admin_roles_seen()` → `jc_admin_roles_seen(p_scopes)`, acknowledging only the roles the notice showed (a role given meanwhile stays new) — DB review M3. Tighter.
+Re-agreed 2026-12-10 (self): #2: giving is also limited to 20 an hour per admin (`RATE_LIMITED`, AG18) — security review M1. Tighter.

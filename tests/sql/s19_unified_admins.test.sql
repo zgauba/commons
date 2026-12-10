@@ -191,7 +191,7 @@ begin
     raise exception 'FAIL UA07b events list: %', v -> 'admins'; end if;
   select x into v from jsonb_array_elements(v -> 'admins') x where (x ->> 'user_id')::uuid = ev;
   if (select array_agg(key order by key) from jsonb_object_keys(v) key)
-     is distinct from array['building', 'granted_at', 'idle', 'last_used_at', 'name', 'number', 'type', 'user_id', 'via', 'village']
+     is distinct from array['building', 'email_masked', 'granted_at', 'idle', 'last_used_at', 'name', 'number', 'type', 'user_id', 'via', 'village']   -- AG-1a: + email_masked
      or v ->> 'name' is distinct from 'e•••@s19.test' or (v ->> 'idle')::boolean then
     raise exception 'FAIL UA07c row: %', v; end if;
   if jc_module_admins_list('events')::text ~ '(ev|ec)@s19' then raise exception 'FAIL UA07d full email listed'; end if;
