@@ -33,7 +33,7 @@ if (GRANT && !/^[A-Za-z0-9_-]{16,64}$/.test(GRANT)) GRANT = null;
    The link carries NO role: anyone could edit one (security review M1), so the question never names a level —
    the server's answer does, right after accepting. */
 var INVITE_KEY = "jc_admin_invite";
-var INVITE_ROLES = { community: "y", events: "y", bookings: "y", pets: "y", cats: "y", cats_vol: "y" };   /* scopes the answer may name */
+var INVITE_ROLES = { community: "y", events: "y", bookings: "y", pets: "y", cats: "y", cats_vol: "y", marketplace: "y" };   /* scopes the answer may name */
 var INVITE = (function(){
   var h = JC_URL_HASH || "";
   var m = /^#admininvite=([A-Za-z0-9_-]{16,64})$/.exec(h);
@@ -57,11 +57,18 @@ var AD_SCOPES = ["community", "events", "bookings", "pets"];
    while anyone still holds one / a link is open, so switching Cats off (the kill switch) never leaves a role that
    can't be removed (code review M2) */
 var AD_CATS = ["cats", "cats_vol"];
-function adScopes(){ return AD_SCOPES.concat(AD_CATS); }
+/* AG-1: Marketplace admins exist before the Marketplace does (MK): listed only once someone holds it or a link is open */
+var AD_LATER = ["marketplace"];
+function adScopes(){ return AD_SCOPES.concat(AD_LATER, AD_CATS); }
 function adShown(s){
-  if (AD_CATS.indexOf(s) < 0) return !!ad[s];
-  return !!ad[s] && (jcModuleOn(cfg, "cats") || ad[s].admins.length > 0 || ad[s].links.length > 0);
+  if (!ad[s]) return false;
+  var held = ad[s].admins.length > 0 || ad[s].links.length > 0;
+  if (AD_LATER.indexOf(s) >= 0) return held;
+  if (AD_CATS.indexOf(s) < 0) return true;
+  return jcModuleOn(cfg, "cats") || held;
 }
+/* AG-1 Add an Admin: { q: typed email, m: the member found | null, pick: { scope: true } } */
+var adFind = { q: "", m: null, pick: {} };
 var ad = null;            /* R4b-1a: { <scope>: { admins, links } } from jc_module_admins_list | null */
 var adSent = {};          /* scope → true once its new link was copied or shared (Done asks only if not) */
 var adLinks = {};         /* scope → url: new invite links, shown until the person leaves the Admins screen
@@ -712,7 +719,7 @@ var VIEWS = {
     on("healthOpen", function(){ health = null; show("health"); });
     on("hhOpen", function(){ hh = null; show("households"); });
     on("mnOpen", function(){ mnDraft = null; mnSec = null; show("names"); });
-    on("adOpen", function(){ ad = null; show("admins"); });
+    on("adOpen", function(){ ad = null; adFind = { q: "", m: null, pick: {} }; show("admins"); });   /* no old lookup on a new visit (review M2) */
     on("codesOpen", function(){ show("codes"); });
     on("accessOpen", function(){ show("access"); });
     wireEvRows(document);
@@ -1063,7 +1070,7 @@ var VIEWS = {
     /* code unlocks are ephemeral (R4a-3 review D3): the durable floor is two people added by invite */
     var invited = ad.community.admins.filter(function(a){ return a.via.indexOf("invite") >= 0; }).length;
     if (invited < 2) html += '<div class="panel adwarn" id="adWarn" role="note">' + esc(jcT("adm_ad_warn_two")) + '</div>';
-    el("view").innerHTML = html + adScopes().filter(adShown).map(adScopeHtml).join("");
+    el("view").innerHTML = html + adFindHtml() + adScopes().filter(adShown).map(adScopeHtml).join("");
     wireAdminsView();
   },
 
@@ -1286,10 +1293,7 @@ var VIEWS = {
 /* The built-in role / tab / scope words name a module: show the community's own section name instead.
    Not 'community' — there it means the community-admin role, not The Community section. */
 function scopeName(s){ return s === "events" || s === "bookings" || s === "pets" ? jcModName(s) : jcT("scope_" + s); }   /* RM-ok */
-function adScopeName(s){
-  if (s === "cats" || s === "cats_vol") return jcFmt("adm_ad_scope_" + s, { m: jcModName("cats") });   /* CC-1 */
-  return s === "bookings" || s === "pets" ? jcFmt("adm_ad_scope_mod", { m: jcModName(s) }) : jcT("adm_ad_scope_" + s);   /* RM-ok */
-}
+function adScopeName(s){ return jcRoleName(s); }   /* nav.js: shared with the Commons home's new-role notice */
 function admTabLabel(t){ return t === "events" ? jcModName("events") : t === "courts" ? jcModName("bookings") : t === "pets" ? jcModName("pets") : jcT("adm_tab_" + t); }   /* RM-ok */
 var MN_KEYS = ["events", "bookings", "pets", "community"];
 /* CC-1: Cats can be renamed while it is switched on */
@@ -2696,6 +2700,7 @@ function adScopeHtml(s){
                  a.via.indexOf("code") >= 0 ? jcT("adm_ad_via_code") : null,
                  a.idle === true ? jcT("adm_ad_idle") : null].filter(Boolean);
     return '<li data-admin="' + esc(a.user_id) + '"><span><b dir="auto">' + esc(a.name) + '</b>' +
+      (a.email_masked && a.email_masked !== a.name ? '<small class="adEmail" dir="ltr">' + esc(a.email_masked) + '</small>' : '') +
       (home ? '<small>' + esc(home) + '</small>' : '') +
       (chips.length ? '<small class="chips">' + chips.map(function(t){ return '<span class="chip">' + esc(t) + '</span>'; }).join("") + '</small>' : '') +
       '</span><button class="mini danger" type="button" data-adrm="' + s + '" data-user="' + esc(a.user_id) +
@@ -2719,6 +2724,36 @@ function adScopeHtml(s){
         '</div>'
       : '<button class="btn small" type="button" data-admake="' + s + '">' + esc(jcT("adm_ad_make")) + '</button>') +
     '</div>';
+}
+/* AG-1: find a member by their exact email, tick the roles to give. Every role, always (MK, Cats off or on). */
+function adFindHtml(){
+  var m = adFind.m, held = m ? m.roles : [];
+  var anyNew = Object.keys(adFind.pick).some(function(s){ return adFind.pick[s] && held.indexOf(s) < 0; });
+  return '<div class="group-h" role="heading" aria-level="2" id="adAddHead">' + esc(jcT("adm_ad_add_title")) + '</div>' +
+    '<form class="panel" id="adFindForm" novalidate data-no-autoreload>' +
+      '<p class="help">' + esc(jcT("adm_ad_add_help")) + '</p>' +
+      '<label><span>' + esc(jcT("adm_ad_add_email")) + '</span><input id="adFindEmail" type="email" maxlength="320" ' +
+        'autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr" value="' + esc(adFind.q) + '"></label>' +
+      '<div class="row"><button class="btn" type="submit" id="adFindGo">' + esc(jcT("adm_ad_add_find")) + '</button></div>' +
+    '</form>' +
+    (m ? '<div class="panel" id="adFound" data-user="' + esc(m.user_id) + '">' +
+      '<p><b dir="auto">' + esc(m.name) + '</b>' +
+        (m.email_masked && m.email_masked !== m.name ? ' <small class="adEmail" dir="ltr">' + esc(m.email_masked) + '</small>' : '') +
+        (m.number ? '<br><small>' + esc(jcHomeLabel(m)) + '</small>' : '') + '</p>' +
+      '<p class="help">' + esc(jcT("adm_ad_add_roles")) + '</p>' +
+      adScopes().map(function(s){
+        var has = held.indexOf(s) >= 0;
+        return '<label class="check"><input type="checkbox" data-adpick="' + s + '"' + (has || adFind.pick[s] ? ' checked' : '') +
+          (has ? ' disabled' : '') + '> <span>' + esc(adScopeName(s)) + '</span></label>';
+      }).join("") +
+      '<div class="row"><button class="btn" type="button" id="adGive"' + (anyNew ? '' : ' disabled') + '>' +
+        esc(jcT("adm_ad_add_give")) + '</button></div></div>' : '');
+}
+function adFindShape(d){
+  d = hObj(d);
+  if (!d || typeof d.user_id !== "string") return null;
+  return Object.assign({}, d, { name: typeof d.name === "string" ? d.name : "",
+    roles: (Array.isArray(d.roles) ? d.roles : []).filter(function(s){ return typeof s === "string"; }) });
 }
 function wireAdminsView(){
   function draw(okText){
@@ -2797,6 +2832,46 @@ function wireAdminsView(){
     }, function(d){ if (ad) ad[s] = adShape(d); draw(); });
   });
   on("adRetry", function(){ ad = null; adErr = null; VIEWS.admins(); });
+  /* AG-1 Add an Admin: its own errors (a miss is "no member", never the list-changed reload) */
+  function addCall(b, call, done){
+    if (adBusy) return;
+    adBusy = true; b.disabled = true;                    /* no double lookup while one is in flight (DB review M2) */
+    call().then(function(d){ adBusy = false; return done(d); }).catch(function(e){
+      adBusy = false; b.disabled = false;
+      if (current !== "admins") return;
+      var code = (e && e.code) || "UNKNOWN";
+      if (code === "NOT_ADMIN") return fail(e);
+      adMsg(code === "NOT_FOUND" ? "FIND_NOT_FOUND" : code);
+    });
+  }
+  function giveState(){
+    var g = el("adGive"), m = adFind.m;
+    if (g) g.disabled = !(m && adScopes().some(function(s){ return adFind.pick[s] && m.roles.indexOf(s) < 0; }));
+  }
+  var ff = el("adFindForm");
+  if (ff) ff.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    adFind.q = el("adFindEmail").value.trim();
+    if (!adFind.q) return adMsg("FIND_NOT_FOUND");
+    addCall(el("adFindGo"), function(){ return rpc("jc_admin_member_find", { p_email: adFind.q }); }, function(d){
+      adFind.m = adFindShape(d); adFind.pick = {};
+      draw();
+      if (!adFind.m) adMsg("UNKNOWN");
+    });
+  });
+  each("[data-adpick]", function(c){ adFind.pick[c.dataset.adpick] = c.checked; giveState(); }, "change");
+  on("adGive", function(){
+    var b = el("adGive"), m = adFind.m;
+    var list = m ? adScopes().filter(function(s){ return adFind.pick[s] && m.roles.indexOf(s) < 0; }) : [];
+    if (!list.length) return;
+    addCall(b, function(){
+      return rpc("jc_admin_roles_give", { p_user: m.user_id, p_scopes: list });
+    }, function(){
+      var name = m.name;
+      adFind = { q: "", m: null, pick: {} };
+      ad = null; return loadAdmins(function(){ showOk(jcFmt("adm_ad_add_done", { n: name })); }, adLinks);
+    });
+  });
 }
 
 /* The invite's landing (R4b-1a): ask first, accept once (server-checked). The link names no level (anyone could

@@ -18,8 +18,8 @@ const SARA = { user_id: "u-9", name: "Sara", village: "ain-al-maha", type: "vill
 function backend(opts = {}) {
   const ab = adminBackend({ scopes: opts.scopes || ["community"] });
   const st = ab.st;
-  st.lists = Object.assign({ community: [ME], events: [OMAR], bookings: [], pets: [], cats: [], cats_vol: [] }, opts.lists || {});
-  st.mlinks = { community: [], events: [], bookings: [], pets: [], cats: [], cats_vol: [] };   // CC-1: the Cats lists are always read
+  st.lists = Object.assign({ community: [ME], events: [OMAR], bookings: [], pets: [], cats: [], cats_vol: [], marketplace: [] }, opts.lists || {});
+  st.mlinks = { community: [], events: [], bookings: [], pets: [], cats: [], cats_vol: [], marketplace: [] };   // CC-1: the Cats lists are always read
   st.acceptable = opts.acceptable || {};          // token → scope
   let n = 0;
   const community = () => st.scopes.includes("community");
@@ -79,7 +79,7 @@ test("community admin: Admins lists every level with chips (Pets too, R5d-1); tw
   await openAdmins(page);
   await expect(page.locator("h2.group")).toHaveText(["Community admins", "Event organizers", "Bookings admins", "Pets admins"]);
   expect(calls.filter((c) => c.name === "jc_module_admins_list").map((c) => c.args.p_scope).sort())
-    .toEqual(["bookings", "cats", "cats_vol", "community", "events", "pets"]);
+    .toEqual(["bookings", "cats", "cats_vol", "community", "events", "marketplace", "pets"]);
   const community = page.locator('[data-scope="community"]');
   await expect(community.locator('[data-admin="u-me"] .chip')).toHaveText(["Code"]);
   await expect(page.locator('[data-scope="events"] [data-admin="u-7"]')).toContainText("Villa 7");
@@ -182,7 +182,7 @@ test("someone else changed it: NOT_FOUND re-reads the lists and says so", async 
   page.once("dialog", (d) => d.accept());
   await page.locator('[data-adrm="events"][data-user="u-7"]').click();
   await expect(page.locator("#msg")).toHaveText("That changed in the meantime. The list below is up to date.");
-  expect(calls.filter((c) => c.name === "jc_module_admins_list").length).toBe(before + 6);   // 4 levels + the 2 Cats lists (CC-1)
+  expect(calls.filter((c) => c.name === "jc_module_admins_list").length).toBe(before + 7);   // 4 levels + the 2 Cats lists (CC-1) + Marketplace (AG-1)
 });
 
 test("removing yourself while another community admin remains: re-reads who you are and leaves the Admins screen", async ({ page }) => {
@@ -373,7 +373,7 @@ test("removing another community admin stays on Admins and re-reads every level"
   await page.locator('[data-adrm="community"][data-user="u-8"]').click();
   await expect(page.locator("#msg")).toHaveText("Removed.");
   await expect(page.locator("h1")).toHaveText("Admins");
-  expect(calls.filter((c) => c.name === "jc_module_admins_list").length).toBe(before + 6);   // 4 levels + the 2 Cats lists (CC-1)
+  expect(calls.filter((c) => c.name === "jc_module_admins_list").length).toBe(before + 7);   // 4 levels + the 2 Cats lists (CC-1) + Marketplace (AG-1)
 });
 
 test("R5d-1: accepting a Pets admin invite lands on Organizer Tools → Pets (it has screens now)", async ({ page }) => {
@@ -477,4 +477,167 @@ test("Done on one link keeps another scope's open link; cancelling Share counts 
   expect(asked, "a cancelled Share is not 'sent': Done still asks").toBe(1);
   await expect(page.locator('[data-adurl="events"]')).toHaveCount(0);
   await expect(page.locator('[data-adurl="community"]')).toBeVisible();     // the other scope's link stays
+});
+
+// ---------- AG-1b: Add an Admin (find by email, tick roles, Give Access) ----------
+const RANA = { user_id: "u-21", name: "Rana", named: true, email_masked: "r•••@example.com",
+               village: "ain-al-maha", type: "villa", building: null, number: "21", roles: ["events"] };
+const ROLE_ORDER = ["community", "events", "bookings", "pets", "marketplace", "cats", "cats_vol"];
+// the find / give RPCs over backend(): who is found and what each answer is
+function addBackend(opts = {}) {
+  const b = backend(opts);
+  const st = b.st;
+  st.found = opts.found === undefined ? RANA : opts.found;
+  b.rpc.jc_admin_member_find = (a) => {
+    if (opts.findErr) return opts.findErr === "NOT_FOUND" ? ok({ error: "NOT_FOUND" }) : raise(opts.findErr);
+    return a.p_email.trim().toLowerCase() === "rana@example.com" && st.found ? ok(st.found) : ok({ error: "NOT_FOUND" });
+  };
+  b.rpc.jc_admin_roles_give = (a) => {
+    if (opts.giveErr) return raise(opts.giveErr);
+    a.p_scopes.forEach((s) => { st.lists[s] = st.lists[s].concat([Object.assign({}, st.found, { via: ["invite"], idle: false })]); });
+    return ok({ added: a.p_scopes.slice().sort() });
+  };
+  return b;
+}
+async function findRana(page, email = "  Rana@Example.com ") {
+  await page.locator("#adFindEmail").fill(email);
+  await page.locator("#adFindGo").click();
+}
+
+test("Add an Admin: find by email, every role as a tick box (held ones locked), Give Access adds them without a reload", async ({ page }) => {
+  const b = addBackend();
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openAdmins(page);
+  // above the role lists
+  const head = page.locator("#adAddHead");
+  await expect(head).toHaveText("Add an Admin");
+  expect(await page.locator("#adAddHead, h2.group").evaluateAll((n) => n.map((x) => x.id || x.textContent))).toEqual(
+    ["adAddHead", "Community admins", "Event organizers", "Bookings admins", "Pets admins"]);
+  await expect(page.locator("#adFound")).toHaveCount(0);
+  await findRana(page);
+  expect(lastCall(calls, "jc_admin_member_find").args).toEqual({ p_email: "Rana@Example.com" });
+  const card = page.locator("#adFound");
+  await expect(card).toContainText("Rana");
+  await expect(card.locator(".adEmail")).toHaveText("r•••@example.com");
+  await expect(card).toContainText("Villa 21");
+  // every role, always — Cats is off in this community and the Marketplace doesn't exist yet
+  expect(await card.locator("[data-adpick]").evaluateAll((n) => n.map((x) => x.dataset.adpick))).toEqual(ROLE_ORDER);
+  await expect(card.locator("label.check span")).toHaveText(["Community admins", "Event organizers", "Bookings admins", "Pets admins",
+    "Marketplace admins", "Cats coordinators", "Cats volunteers"]);
+  const held = card.locator('[data-adpick="events"]');
+  await expect(held).toBeChecked();
+  await expect(held).toBeDisabled();
+  await expect(page.locator("#adGive")).toBeDisabled();                     // nothing new ticked yet
+  await card.locator('[data-adpick="pets"]').check();
+  await card.locator('[data-adpick="marketplace"]').check();
+  await expect(page.locator("#adGive")).toBeEnabled();
+  await card.locator('[data-adpick="marketplace"]').uncheck();
+  await expect(page.locator("#adGive")).toBeEnabled();
+  await page.locator("#adGive").click();
+  expect(lastCall(calls, "jc_admin_roles_give").args).toEqual({ p_user: "u-21", p_scopes: ["pets"] });
+  await expect(page.locator("#msg")).toHaveText("Access given to Rana.");
+  await expect(page.locator('[data-scope="pets"] [data-admin="u-21"]')).toContainText("Rana");   // no reload
+  await expect(page.locator("#adFound")).toHaveCount(0);
+  await expect(page.locator("#adFindEmail")).toHaveValue("");
+});
+
+test("Add an Admin in Arabic: the panel, the role names and the answer", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  const b = addBackend();
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await page.locator("#adOpen").click();
+  await expect(page.locator("#view")).not.toContainText("لحظة");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("#adAddHead")).toHaveText("إضافة مشرف");
+  await findRana(page);
+  await expect(page.locator('#adFound [data-adpick="marketplace"] + span')).toHaveText("مشرفو السوق");
+  await expect(page.locator('#adFound [data-adpick="pets"] + span')).toHaveText("مشرفو الحيوانات الأليفة");
+  await page.locator('#adFound [data-adpick="pets"]').check();
+  await page.locator("#adGive").click();
+  await expect(page.locator("#msg")).toHaveText("مُنحت الصلاحية لـ Rana.");
+});
+
+for (const [code, opts, email, want] of [
+  ["NOT_FOUND", {}, "nobody@example.com", "No member with that email in this community."],
+  ["RATE_LIMITED", { findErr: "RATE_LIMITED" }, "rana@example.com", "Too many attempts. Try again later."],
+]) {
+  test(`Add an Admin: a lookup answered ${code} says so, and nothing else`, async ({ page }) => {
+    const b = addBackend(opts);
+    await stubBackend(page, { rpc: b.rpc });
+    await signIn(page);
+    await openAdmins(page);
+    await findRana(page, email);
+    await expect(page.locator("#msg")).toHaveText(want);
+    await expect(page.locator("#adFound")).toHaveCount(0);
+    await expect(page.locator("#adFindGo")).toBeEnabled();
+  });
+}
+
+test("Add an Admin: giving a role they already hold says so; the found card stays", async ({ page }) => {
+  const b = addBackend({ giveErr: "ALREADY_ADMIN" });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openAdmins(page);
+  await findRana(page);
+  await page.locator('#adFound [data-adpick="bookings"]').check();
+  await page.locator("#adGive").click();
+  await expect(page.locator("#msg")).toHaveText("They already have that role.");
+  await expect(page.locator("#adFound")).toBeVisible();
+  await expect(page.locator("#adGive")).toBeEnabled();
+});
+
+test("every admin row shows the masked email under the name (two people with one name told apart)", async ({ page }) => {
+  const A = Object.assign({}, OMAR, { user_id: "u-31", name: "Ali", email_masked: "a•••@gmail.com" });
+  const B = Object.assign({}, OMAR, { user_id: "u-32", name: "Ali", email_masked: "a•••@outlook.com" });
+  const b = backend({ lists: { events: [A, B], community: [Object.assign({}, ME, { email_masked: "a***@example.com" })] } });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openAdmins(page);
+  await expect(page.locator('[data-admin="u-31"] .adEmail')).toHaveText("a•••@gmail.com");
+  await expect(page.locator('[data-admin="u-32"] .adEmail')).toHaveText("a•••@outlook.com");
+  await expect(page.locator('[data-admin="u-me"] .adEmail')).toHaveCount(0);   // an unnamed admin's name already is the masked email
+});
+
+test("Marketplace admins: listed (Remove, Make Invite Link) only once someone holds it or a link is open", async ({ page }) => {
+  const b = backend();
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openAdmins(page);
+  await expect(page.locator('[data-scope="marketplace"]')).toHaveCount(0);
+  b.st.lists.marketplace = [Object.assign({}, OMAR, { user_id: "u-41", name: "Mona" })];
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#adOpen").click();
+  const box = page.locator('[data-scope="marketplace"]');
+  await expect(box).toBeVisible();
+  await expect(page.locator("h2.group").last()).toHaveText("Marketplace admins");
+  await expect(box.locator('[data-adrm="marketplace"][data-user="u-41"]')).toBeVisible();
+  await expect(box.locator('[data-admake="marketplace"]')).toBeVisible();
+});
+
+test("a member whose only role is Marketplace admin gets no Organizer Tools", async ({ page }) => {
+  const b = backend({ scopes: ["marketplace"] });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await expect(page.locator("#hub")).toBeVisible();
+  await expect(page.locator('#tabbar [data-tab="admin"]')).toHaveCount(0);
+  await page.goto("admin/");
+  await expect(page.locator("#adOpen")).toHaveCount(0);
+  await expect(page.locator("#view")).not.toContainText("Admins");
+});
+
+test("Add an Admin: leaving Admins and coming back starts a fresh lookup", async ({ page }) => {
+  const b = addBackend();
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openAdmins(page);
+  await findRana(page);
+  await expect(page.locator("#adFound")).toBeVisible();
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#adOpen").click();
+  await expect(page.locator("#view")).not.toContainText("One moment");
+  await expect(page.locator("#adFound")).toHaveCount(0);
+  await expect(page.locator("#adFindEmail")).toHaveValue("");
 });

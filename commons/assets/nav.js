@@ -37,8 +37,15 @@ function jcDestLabel(d){
   return Object.prototype.hasOwnProperty.call(JC_MOD_NAME, d.key) ? jcModName(d.key) : jcT(d.label);   /* RM-ok */
 }
 /* Cats roles (CC-1: coordinators 'cats', volunteers 'cats_vol') work on the Cats page only: they never show
-   Organizer Tools (plan CC Step 2 item 2). Display only — the server gates every call. */
-var JC_NOT_ORGANIZER = ["cats", "cats_vol"];
+   Organizer Tools (plan CC Step 2 item 2). Marketplace (AG-1) has nothing to run until MK. Display only — the
+   server gates every call. */
+var JC_NOT_ORGANIZER = ["cats", "cats_vol", "marketplace"];
+/* A role's name ("Pets admins", "Cats coordinators"): a renamed section shows its own name (RM). Shared by the
+   Admins screen and the new-role notice on the Commons home (AG-1). */
+function jcRoleName(s){
+  if (s === "cats" || s === "cats_vol") return jcFmt("adm_ad_scope_" + s, { m: jcModName("cats") });
+  return s === "bookings" || s === "pets" ? jcFmt("adm_ad_scope_mod", { m: jcModName(s) }) : jcT("adm_ad_scope_" + s);   /* RM-ok */
+}
 function jcIsAdmin(me){
   me = me || {};
   return (Array.isArray(me.admin_scopes) && me.admin_scopes.some(function(s){ return JC_NOT_ORGANIZER.indexOf(s) < 0; })) ||
