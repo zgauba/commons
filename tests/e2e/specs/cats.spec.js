@@ -387,6 +387,9 @@ test("a resident sees the cats (resident view only), searches, opens a cat; neve
   // DS-4a: one photo beside the name (the hero); it opens the viewer with every photo
   await expect(page.locator(".pthero [data-view]")).toHaveCount(1);
   expect(JSON.parse(await page.locator(".pthero [data-view]").getAttribute("data-view"))).toHaveLength(2);
+  // tester 2026-12-10: the hero says there is more than one photo
+  await expect(page.locator(".pthero .ptcount")).toHaveText("1 of 2");
+  await expect(page.locator(".pthero [data-view]")).toHaveAttribute("aria-label", "View photo, 1 of 2");
   await expect(page.locator("#caEditCat, #caHist, #caPg_log")).toHaveCount(0);
   await expect(page.locator("#caPage")).not.toContainText("Also filed as");
   await expect(page.locator("body")).not.toContainText("JB-07");

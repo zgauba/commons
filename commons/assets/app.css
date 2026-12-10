@@ -212,6 +212,10 @@ h2.group{font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color
 .ptview.big{display:block; width:100%}
 .ptphotoedit .ptview.big{max-width:320px}
 .ptview:focus-visible{outline:2px solid var(--jc-accent); outline-offset:2px; border-radius:14px}
+/* "1 of 3" on a hero photo that opens several (pet-photo.js) */
+.ptview.tile{position:relative}
+.ptcount{position:absolute; inset-inline-end:6px; bottom:6px; padding:2px 7px; border-radius:999px; font-size:11.5px;
+  font-weight:700; line-height:1.4; color:#fff; background:rgba(0,0,0,.62); pointer-events:none; white-space:nowrap}
 dialog.photoview{width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0;
   background:rgba(0,0,0,.94); color:#fff; overflow:hidden}
 dialog.photoview[open]{display:flex; flex-direction:column; overscroll-behavior:contain}
