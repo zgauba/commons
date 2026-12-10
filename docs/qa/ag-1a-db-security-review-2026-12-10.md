@@ -9,6 +9,8 @@ Migration `supabase/commons/migrations/20261210120000_ag1a_admin_roles_by_email.
 - After the fixes: part 1 **1023**, part 2 **1194** → **2,217** (was 2,141 before AG-1a). No HTTP 524.
 - Nothing persisted (live query after the run): 0 new functions, no `seen_at` column, 0 test communities, 0 `.test` users,
   0 `admin_find` / `admin_give` rate rows.
+- After apply (live schema, rolled back), at 2b44883 after the evaluator's round 1 added AG07/AG08: part 1 **1023**,
+  part 2 **1200** → **2,223**. Afterwards: 0 test communities, 0 `@s44.test` users, 0 unacknowledged roles.
 
 ## Findings and disposition
 
@@ -28,3 +30,44 @@ Migration `supabase/commons/migrations/20261210120000_ag1a_admin_roles_by_email.
 
 ## Contract
 Row 3 names `jc_admin_roles_seen()`; it now takes the roles shown (`Re-agreed` line in the contract, tighter).
+
+## Evaluator
+
+### Round 1 (final), HEAD f555a4b: NOT READY (FAIL 2, HUMAN 5)
+| # | Verdict | Evidence (short) |
+|---|---|---|
+| 1 | FAIL | Agreed Proof names `s44` AG01–AG08; AG07 missing, AG08 only in the header comment; Proof narrowed to AG01–AG06 with no Re-agreed line |
+| 2 | HUMAN | AG10–AG18 need the live DB |
+| 3 | FAIL | Check cell still said `jc_admin_roles_seen()` empties `new_roles`; the function takes `p_scopes` (Re-agreed #3 existed, cell not rewritten) |
+| 4 | HUMAN | AG30–AG36 need the live DB |
+| 5 | HUMAN | AG40–AG41 need the live DB; s18/s19 changes stricter |
+| 5b | HUMAN | AG45–AG48 need the live DB |
+| 6 | HUMAN | signatures + grants read OK; dry run needs the live DB |
+| 7 | HUMAN | live `prosrc` + history row need the live DB |
+
+Side note: the "no extra rate limit" Decided line contradicted Re-agreed #2.
+
+**Fixes (2b44883):** added AG07 (spaces inside, two addresses, over-long input → one NOT_FOUND) and AG08 (a second community's admin finds its own member, not another community's) with a testville44b admin fixture; row 1 Proof back to AG01–AG08; row 3 Check cell rewritten to the built behaviour (covered by Re-agreed #3); Decided line corrected. Part 2 re-run: 1,200.
+
+### Round 2 (final), HEAD 2b44883: NOT READY (FAIL 0, HUMAN 8)
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | find: matching, payload, one NOT_FOUND, NOT_ADMIN, 31st RATE_LIMITED | HUMAN | `s44` AG01–AG08 need the live DB; AG01–AG08 present (AG07/AG08 added after the apply) |
+| 2 | give | HUMAN | AG10–AG18 need the live DB |
+| 3 | new_roles / roles_seen(p_scopes); live unseen = 0 | HUMAN | AG20–AG23 + count need the live DB |
+| 4 | step down | HUMAN | AG30–AG36 need the live DB |
+| 5 | `email_masked` on the Admins list | HUMAN | AG40–AG41, s18 MA07c, s19 UA07c need the live DB; diffs stricter |
+| 5b | marketplace role | HUMAN | AG45–AG48 need the live DB |
+| 6 | signatures/grants unchanged; all slices pass; nothing left | HUMAN | dry run parts 1+2 need the live DB; 00_grants diff only adds the 4 names |
+| 7 | live bodies match; history row | HUMAN | needs live `prosrc` + history table |
+
+Re-agreed: #2 tighter, #3 tighter. Disputes: none. Intent check: PASS b015d35a on record.
+
+**What the HUMAN rows need, and what this session ran (for Zeeshan to accept):** at HEAD 2b44883 against JubailCommons,
+part 1 `ALL_TESTS_PASSED (1023 checks)`, part 2 `ALL_TESTS_PASSED (1200 checks)`; leftover test rows 0; unacknowledged
+roles 0. Live bodies of all 9 functions matched the file and the history row `20261210120000 ag1a_admin_roles_by_email`
+exists (checked at apply, f555a4b; the migration file has not changed since).
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=2b448834abaf8a5a381ca473f7f4e41cda04a6f8 contract=995edc1c
