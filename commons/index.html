@@ -61,7 +61,7 @@ h1{font-size:26px; font-weight:800; letter-spacing:-.01em; margin:0}
 .pill{align-self:flex-start; font-size:11.5px; font-weight:800; letter-spacing:.04em;
   border-radius:var(--jc-radius-pill); padding:4px 10px; background:var(--jc-surface-2);
   color:var(--jc-muted); border:1px solid var(--jc-line); text-transform:uppercase}
-a.go{align-self:flex-start; background:var(--jc-accent); color:var(--jc-accent-ink);
+a.go, button.go{align-self:flex-start; background:var(--jc-accent); color:var(--jc-accent-ink);
   text-decoration:none; font-weight:800; font-size:13.5px; padding:9px 16px; border-radius:10px}
 .notice{color:var(--jc-faint); font-size:12px; margin:26px auto 0; line-height:1.7; text-align:center; max-width:62ch}
 .notice a{color:var(--jc-muted)}
@@ -99,8 +99,15 @@ body.mode-picker .tagline{margin:6px auto 22px; font-size:17px; color:var(--jc-i
   padding:18px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px}
 .community .names b{display:block; font-size:18px}
 .community .names span{color:var(--jc-muted); font-size:14px}
-.community .acts{display:flex; gap:8px; flex-wrap:wrap}
-a.go.ghost{background:transparent; color:var(--jc-ink); border:1px solid var(--jc-line)}
+.community .acts, .rolenote .acts{display:flex; gap:8px; flex-wrap:wrap}
+/* AG-1: "You're now one of the Pets admins." — one card per role given by email, above the module cards */
+#roleNotes{display:grid; gap:14px; margin-bottom:14px}
+#roleNotes:empty{display:none}
+.rolenote .rnmsg{color:var(--jc-ink); font-weight:700}
+.rolenote .rnerr{color:var(--jc-danger)}
+button.go{border:0; font-family:inherit; cursor:pointer}
+button.go:disabled{opacity:.6; cursor:default}
+a.go.ghost, button.go.ghost{background:transparent; color:var(--jc-ink); border:1px solid var(--jc-line)}
 </style>
 </head>
 <body>
@@ -138,6 +145,7 @@ a.go.ghost{background:transparent; color:var(--jc-ink); border:1px solid var(--j
   <!-- signed in: the community hub (T5.0b rebuilds this with the tab bar) -->
   <section id="hub" hidden>
     <div id="bcast" role="alert"></div>
+    <div id="roleNotes"></div>
     <div class="cards" id="cards"></div>
   </section>
 </main>

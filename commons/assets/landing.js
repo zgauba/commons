@@ -98,6 +98,52 @@ function renderPicker(){
 }
 
 var hubHome = null;      /* the member's home (jc_me_get) — for the greeting */
+/* AG-1: roles given by email that this member hasn't acknowledged (jc_me_get new_roles); errors by role */
+var newRoles = [], roleErr = {}, roleBusy = false;
+function rolesFrom(me){
+  return (me && Array.isArray(me.new_roles) ? me.new_roles : []).filter(function(s){ return typeof s === "string" && /^[a-z_]{1,20}$/.test(s); });
+}
+function roleNotesHtml(){
+  return newRoles.map(function(s){
+    var err = roleErr[s];
+    return '<div class="card rolenote" data-role="' + s + '">' +
+      '<p class="rnmsg" dir="auto">' + esc(jcFmt("hub_role_new", { r: jcRoleName(s) })) + '</p>' +
+      (err ? '<p class="rnerr" role="alert">' + esc(err) + '</p>' : '') +
+      '<div class="acts"><button class="go" type="button" data-rnok="' + s + '">' + esc(jcT("hub_role_ok")) + '</button>' +
+      '<button class="go ghost" type="button" data-rnleave="' + s + '">' + esc(jcT("hub_role_leave")) + '</button></div></div>';
+  }).join("");
+}
+function roleCall(s, name, args){
+  if (roleBusy) return;
+  roleBusy = true;
+  Array.prototype.forEach.call(document.querySelectorAll("#roleNotes button"), function(x){ x.disabled = true; });
+  rpc(name, args).then(function(me){
+    roleBusy = false; delete roleErr[s];
+    /* both answer jc_me_get: its list is the truth; a malformed answer still drops this one notice */
+    newRoles = me && typeof me === "object" ? rolesFrom(me) : newRoles.filter(function(r){ return r !== s; });
+    renderRoleNotes();
+  }, function(e){
+    roleBusy = false;
+    var code = (e && e.code) || "UNKNOWN";
+    roleErr[s] = code === "LAST_ADMIN" ? jcT("hub_role_err_LAST_ADMIN") : jcErrText({ code: code });
+    renderRoleNotes();
+  });
+}
+function renderRoleNotes(){
+  var box = el("roleNotes");
+  if (!box) return;
+  box.innerHTML = roleNotesHtml();
+  Array.prototype.forEach.call(box.querySelectorAll("[data-rnok]"), function(b){
+    b.addEventListener("click", function(){ roleCall(b.dataset.rnok, "jc_admin_roles_seen", { p_scopes: [b.dataset.rnok] }); });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-rnleave]"), function(b){
+    b.addEventListener("click", function(){
+      var s = b.dataset.rnleave;
+      if (!window.confirm(jcFmt("hub_role_leave_confirm", { r: jcRoleName(s) }))) return;
+      roleCall(s, "jc_admin_step_down", { p_scope: s });
+    });
+  });
+}
 /* R5b-2b-2a: the Pets card's lines — "1 missing pet" (red) and, for the household only, "Biscuit was seen out ·
    2 h ago" (amber). One jc_pets_alerts read per hub visit, only while the pets flag is on (the kill switch: no pets
    RPC otherwise). Unreadable → no lines, never an error on the hub. */
@@ -138,6 +184,7 @@ function renderHub(){
   }).join("");
   if (mods.pets && mods.pets.enabled === true) loadPetAlerts();
   jcTabBar("", "commons", cfg);
+  renderRoleNotes();
   var b = (cfg.broadcast || "").trim();
   el("bcast").textContent = b ? "⚠️ " + b : "";
   el("bcast").style.display = b ? "block" : "none";
@@ -204,9 +251,11 @@ jcState().then(function(s){
     if (!s.me.home) { location.replace("home/"); return; }
     hubCommunity = s.me.community;
     hubHome = s.me.home;
+    newRoles = rolesFrom(s.me);
     return (cfgs[hubCommunity] ? Promise.resolve() : loadConfig(hubCommunity))
       .then(function(){
-        var go = startPage(s.me);
+        /* AG-1: a role just given by email is said here first: this visit skips the start page */
+        var go = newRoles.length ? null : startPage(s.me);
         if (go) { location.replace(go); return; }
         setMode("hub");
       });

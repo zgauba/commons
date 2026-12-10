@@ -17,3 +17,5 @@ Decided (Claude): The notice lives on the Commons home (every member has one; Ca
 Decided (Claude): No new screen for stepping down later; Step Down sits on the notice, and an admin can still be removed from the Admins screen as today.
 Decided (Claude): Role names on the tick boxes are the existing role headings, so a renamed section shows its own name.
 Zee 2026-12-10 (question in session): **add the Marketplace role now** ("Approve + Marketplace now"). Its tick box always shows on Add an Admin; MK later gives it something to run.
+
+Re-agreed 2026-12-10 (self): #5: three existing `admin-admins.spec.js` assertions that pin exactly which role lists the Admins screen reads (the list of scopes, and "+6 reads" twice) now include the Marketplace list (+7), because row 1b — Zee's "Approve + Marketplace now" — needs that list read. Each still checks the exact set and count; the stub's default lists gain an empty `marketplace`. Nothing else in the existing specs changed. Equivalent.

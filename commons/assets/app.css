@@ -166,7 +166,8 @@ a.badge:visited{color:var(--jc-accent)}
 .mini:disabled{opacity:.5; cursor:default}
 fieldset{border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
 legend{font-size:13px; font-weight:700; color:var(--jc-muted); margin-bottom:6px; padding:0}
-h2.group{font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--jc-muted); margin:10px 0 0}
+/* .group-h: a section title styled like h2.group that isn't one of a screen's role lists (AG-1 Add an Admin) */
+h2.group, .group-h{font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--jc-muted); margin:10px 0 0}
 .notice{margin:0; padding:10px 12px; border-radius:10px; border:1px solid var(--jc-accent); background:var(--jc-surface); font-size:13.5px; line-height:1.4}
 .notice.warn{border-color:var(--jc-warn)} .notice.warn b{color:var(--jc-warn)}   /* a heads-up inside a card, e.g. a feeding visit's problem (Cats UI review #1) */
 
