@@ -14,7 +14,7 @@ var params = new URLSearchParams(location.search);
 var NEXT = jcSafeNext(params.get("next"));
 
 var joinCode = "";      /* code step → account step; memory only */
-var joinName = "";      /* optional display name, account step → after jc_join; memory only */
+var joinName = "";      /* the name typed on the account step (required, SN-2) → saved after jc_join; memory only */
 var signinEmail = "";   /* sign-up → Sign In hand-off (email taken / confirm first); memory only, used once */
 var handedEmail = "";   /* the email that hand-off was for: a different one signing in drops the typed name (shared phone) */
 var state = null;       /* last jcState() */
@@ -100,10 +100,9 @@ var VIEWS = {
       '<form class="panel" id="form" novalidate>' +
         field("email", "acct_email", "email", "email") +
         field("password", "acct_password_new", "password", "new-password") +
-        /* Zee 2026-11-17: ask for the optional display name HERE — buried in My Home → Account nobody fills it.
-           Optional, never required; who sees it is said right under it (PII only when necessary, disclosed). */
+        /* SN-2 (Zee 2026-12-09): the name is required, asked here; why and who sees it is said right under it */
         '<label>' + esc(jcT("mh_name")) +
-          '<input id="dname" type="text" maxlength="40" autocomplete="nickname" dir="auto"></label>' +
+          '<input id="dname" type="text" maxlength="40" autocomplete="nickname" dir="auto" required></label>' +
         '<p class="help" id="dnameHelp">' + esc(jcT("join_name_help")) + '</p>' +
         /* the disclosure stays on the screen that collects the email: one line + the full text a tap away (C2) */
         '<p class="help" id="privacy">' + esc(jcT("join_privacy_short")) + '</p>' +
@@ -120,6 +119,24 @@ var VIEWS = {
     on("back", function(){ joinName = el("dname").value; show("code"); });
     on("toSigninTaken", function(){ joinName = el("dname").value; signinEmail = val("email"); show("signin"); });
     onSubmit(doSignUp);
+  },
+
+  /* SN-2: a member who still owes a name (new sign-up whose save failed, joined while signed in, or an admin cleared
+     it). Same panel as the account step; saving clears the server's mark, then on to where they were going. */
+  name: function(){
+    el("view").innerHTML =
+      '<h1>' + esc(jcT("name_title")) + '</h1>' +
+      '<p class="who">' + esc(jcT("acct_signed_in_as")) + ' <b>' + esc(state.email) + '</b></p>' +
+      '<form class="panel" id="form" novalidate>' +
+        '<label>' + esc(jcT("mh_name")) +
+          '<input id="dname" type="text" maxlength="40" autocomplete="nickname" dir="auto" required></label>' +
+        '<p class="help" id="dnameHelp">' + esc(jcT("join_name_help")) + '</p>' +
+        msgBox() +
+        '<button class="btn" id="go" type="submit">' + esc(jcT("name_save")) + '</button>' +
+      '</form>' +
+      '<div class="links">' + linkBtn("signOut", "acct_sign_out_link") + '</div>';
+    on("signOut", doSignOut);
+    onSubmit(doSaveName);
   },
 
   forgot: function(){
@@ -166,7 +183,7 @@ var VIEWS = {
 
 var current = "signin";
 /* "?" help per step (D): sign-in, joining (code + account), password reset (forgot + new password) */
-var HELP = { signin: "signin", code: "join", account: "join", forgot: "reset", recover: "reset" };
+var HELP = { signin: "signin", code: "join", account: "join", name: "join", forgot: "reset", recover: "reset" };
 function show(name){
   current = name; VIEWS[name]();
   jcHelp(HELP[name] || null);
@@ -182,7 +199,7 @@ function val(id){ return el(id).value.trim(); }
 function afterAuth(){
   return jcState().then(function(s){
     state = s;
-    if (s.status === "member") { location.href = NEXT; return; }
+    if (s.status === "member") { if (needsName(s)) show("name"); else location.href = NEXT; return; }
     if (s.status === "not_member") { show("code"); return; }
     show("signin");
   });
@@ -205,6 +222,7 @@ function doSignUp(){
   var pw = el("password").value, email = val("email");
   el("takenRow").hidden = true;      /* only the latest attempt's answer decides whether Sign In is offered */
   joinName = el("dname").value.trim();
+  if (!joinName) return showErr("NAME_MISSING");          /* SN-2: required; no account is made without it */
   if (pw.length < 8) return showErr("WEAK_PASSWORD");
   busy("go", true);
   jcDb.auth.signUp({ email: email, password: pw })
@@ -223,8 +241,8 @@ function doSignUp(){
     });
 }
 
-/* The optional display name typed at sign-up, saved once the account is a member (jc_display_name_set needs one).
-   Never blocks joining: if the save fails the person is still in, and My Home → Account says the name is empty. */
+/* The name typed at sign-up, saved once the account is a member (jc_display_name_set needs one). A failed save never
+   blocks joining: the server's name_needed mark stays, so afterAuth shows the name screen (SN-2). */
 function saveJoinName(){
   var n = joinName; joinName = "";
   if (!n) return Promise.resolve();
@@ -245,6 +263,18 @@ function doJoin(btnId){
         showErr(e.code || "UNKNOWN");
       });
     });
+}
+
+/* SN-2: the server's mark, read from jc_me_get */
+function needsName(s){ return !!(s && s.me && s.me.account && s.me.account.name_needed === true); }
+
+function doSaveName(){
+  var n = val("dname");
+  if (!n) return showErr("NAME_MISSING");
+  busy("go", true);
+  rpc("jc_display_name_set", { p_name: n })
+    .then(function(){ location.href = NEXT; })
+    .catch(function(e){ busy("go", false); showErr(e.code || "UNKNOWN"); });
 }
 
 function doForgot(){
@@ -311,7 +341,7 @@ jcDb.auth.onAuthStateChange(function(event){
 function routeNormally(){
   return jcState().then(function(s){
     state = s;
-    if (s.status === "member") return show("member");
+    if (s.status === "member") return show(needsName(s) ? "name" : "member");
     if (s.status === "not_member") return show("code");
     show(params.get("view") === "join" ? "code" : "signin");
   }, function(e){

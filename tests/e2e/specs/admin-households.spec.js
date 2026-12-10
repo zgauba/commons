@@ -28,7 +28,7 @@ const LOG = [
 ];
 
 function hhBackend(opts = {}) {
-  const st = { homes: opts.homes || homes(), pending: PENDING.map((p) => Object.assign({}, p)), log: opts.log || LOG };
+  const st = { homes: opts.homes || homes(), pending: (opts.pending || PENDING).map((p) => Object.assign({}, p)), log: opts.log || LOG };
   const list = () => ok({ homes: st.homes, pending: st.pending });
   const home = (id) => st.homes.find((h) => h.id === id);
   const rpc = {
@@ -48,6 +48,13 @@ function hhBackend(opts = {}) {
     },
     jc_admin_member_remove: (a) => {
       st.homes.forEach((h) => { h.members = h.members.filter((m) => m.user_id !== a.p_user); });
+      return list();
+    },
+    // SN-2: clear only a named member of this community (NOT_FOUND otherwise); the row falls back to the masked email
+    jc_admin_member_name_clear: (a) => {
+      const m = st.homes.flatMap((h) => h.members).find((x) => x.user_id === a.p_user && x.named);
+      if (!m) return raise("NOT_FOUND");
+      Object.assign(m, { name: m.email_masked, named: false });
       return list();
     },
     jc_admin_log_list: () => ok(st.log),
@@ -493,4 +500,68 @@ test("G4: 12px between the join-request cards and the search box", async ({ page
     const reqs = await page.locator("[data-invite]").last().boundingBox(), s = await page.locator("#hhSearch").boundingBox();
     return Math.round(s.y - (reqs.y + reqs.height));
   }).toBeGreaterThanOrEqual(12);
+});
+
+// ---------- SN-2 (contract docs/plans/SN-2b-contract.md rows 5, 5b) ----------
+// The live SN-2a shape: named + email_masked per member and pending request.
+const snHomes = () => [
+  { id: "h7", village: "ain-al-maha", type: "villa", building: null, number: "7", lat: 24.53, lng: 54.43,
+    pin_set_at: "2026-11-03T10:00:00Z", flags: {}, created_at: "2026-11-03T09:00:00Z",
+    members: [
+      { user_id: "u-secret-alice", name: "Alice", named: true, email_masked: "a•••@example.com", joined_at: "2026-11-03T09:00:00Z", via: "claim" },
+      { user_id: "u-secret-bob", name: "b•••@example.com", named: false, email_masked: "b•••@example.com", joined_at: "2026-11-04T09:00:00Z", via: "invite" },
+    ] },
+];
+const snPending = [{ invite_id: "inv-1", home_id: "h7", requester: "Dana", email_masked: "d•••@example.org", created_at: "2026-11-05T12:00:00Z" }];
+
+test("SN-2 masked email beside the name: members and pending requests; an unnamed member shows it once", async ({ page }) => {
+  await openHouseholds(page, { homes: snHomes(), pending: snPending });
+  const alice = card(page, "h7").locator(".adminlist li").nth(0);
+  const bob = card(page, "h7").locator(".adminlist li").nth(1);
+  await expect(alice.locator("span[dir=auto]").first()).toHaveText("Alice");
+  await expect(alice.locator(".hhEmail")).toHaveText("a•••@example.com");
+  await expect(bob.locator(".hhEmail")).toHaveCount(0);
+  expect((await bob.innerText()).split("b•••@example.com").length - 1).toBe(1);       // shown once, as the name
+  const req = page.locator("[data-invite]");
+  await expect(req.locator("b")).toHaveText("Dana");
+  await expect(req.locator(".hhEmail")).toHaveText("d•••@example.org");
+  expect(await page.content()).not.toContain("u-secret");
+  await alice.evaluate((e) => e.scrollIntoView({ block: "center" }));   // clear of the fixed tab bar
+  await expect(alice.locator('[data-hh="clearname"]')).toBeInViewport();
+});
+
+test("SN-2 clear name: only for named members, asks first, then the row shows the masked email", async ({ page }) => {
+  const { calls } = await openHouseholds(page, { homes: snHomes(), pending: [] });
+  const alice = card(page, "h7").locator(".adminlist li").nth(0);
+  const bob = card(page, "h7").locator(".adminlist li").nth(1);
+  await expect(alice.locator('[data-hh="clearname"]')).toHaveText("Clear Name");
+  await expect(bob.locator('[data-hh="clearname"]')).toHaveCount(0);
+  await expect(alice.locator('[data-hh="remove"]')).toBeVisible();          // beside Remove
+  let asked = null;
+  page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });       // Cancel: nothing sent
+  await alice.locator('[data-hh="clearname"]').click();
+  expect(asked).toBe("Clear Alice's name? They'll be asked for a name on their next visit.");
+  expect(writes(calls, "jc_admin_member_name_clear")).toEqual([]);
+  page.once("dialog", (d) => d.accept());
+  await alice.locator('[data-hh="clearname"]').click();
+  await expect(page.locator("#msg")).toHaveText("Name cleared.");
+  expect(writes(calls, "jc_admin_member_name_clear")).toEqual([{ p_user: "u-secret-alice" }]);
+  const after = card(page, "h7").locator(".adminlist li").nth(0);
+  await expect(after.locator("span[dir=auto]").first()).toHaveText("a•••@example.com");
+  await expect(after.locator('[data-hh="clearname"]')).toHaveCount(0);
+});
+
+test("SN-2 Arabic: Clear Name beside Remove, masked email LTR inside the RTL row", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+  const hb = hhBackend({ homes: snHomes(), pending: [] });
+  const ab = adminBackend({ scopes: ["community"], rpc: hb.rpc });
+  await stubBackend(page, { rpc: ab.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await page.locator("#hhOpen").click();
+  const alice = card(page, "h7").locator(".adminlist li").nth(0);
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(alice.locator('[data-hh="clearname"]')).toHaveText("مسح الاسم");
+  await expect(alice.locator(".hhEmail")).toHaveAttribute("dir", "ltr");
+  await alice.evaluate((e) => e.scrollIntoView({ block: "center" }));
 });

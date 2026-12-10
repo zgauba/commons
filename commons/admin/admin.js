@@ -1181,6 +1181,7 @@ var VIEWS = {
       '<ul class="sulist">' + d.pending.map(function(p){
         var h = hhHome(p.home_id);
         return '<li data-invite="' + esc(p.invite_id) + '"><b dir="auto">' + esc(p.requester) + '</b>' +
+          (p.email_masked && p.email_masked !== p.requester ? ' <small class="hhEmail" dir="ltr">' + esc(p.email_masked) + '</small>' : '') +
           '<div class="meta">' + esc(jcFmt("adm_hh_wants", { h: h ? hhLabel(h) : jcT("adm_h_no_home"), t: hDate(p.created_at) })) + '</div>' +
           '<div class="acts"><button class="mini" type="button" data-inv="' + esc(p.invite_id) + '" data-yes="1">' + esc(jcT("adm_hh_approve")) + '</button>' +
           '<button class="mini danger" type="button" data-inv="' + esc(p.invite_id) + '" data-yes="0">' + esc(jcT("adm_hh_decline")) + '</button></div></li>';
@@ -1340,7 +1341,7 @@ function mnSave(k, v, form){
   });
 }
 
-var LOG_KEYS = { home_edit: "y", home_pin_set: "y", home_suppress: "y" /* old rows (HH removed the action) */, member_remove: "y", invite_approve: "y",
+var LOG_KEYS = { home_edit: "y", home_pin_set: "y", home_suppress: "y" /* old rows (HH removed the action) */, member_remove: "y", member_name_clear: "y", invite_approve: "y",
   invite_decline: "y", code_rotate: "y", broadcast_set: "y", notice_resolve: "y", event_save: "y", event_publish: "y",
   event_signups: "y", event_announce: "y", event_close: "y", event_autoclose: "y", entry_moderate: "y", entry_pin_set: "y",
   entry_spot_set: "y", event_admin_link: "y", event_admin_accept: "y", event_admin_revoke: "y",
@@ -1418,8 +1419,13 @@ function homeCard(h){
   }
   /* a member is addressed by position in this list: no account id goes into the page */
   var members = h.members.length ? '<ul class="adminlist">' + h.members.map(function(m, i){
-    return '<li><span dir="auto">' + esc(m.name) + '<small>' + esc(jcFmt("adm_hh_joined", { t: hDate(m.joined_at) })) + '</small></span>' +
-      b("remove", jcT("adm_hh_remove"), "danger", i) + '</li>';
+    /* SN-2: the masked email beside a chosen name, so lookalike names can be told apart (an unnamed member's name
+       already is the masked email: shown once); Clear Name only when there is a name to clear */
+    return '<li><span><span dir="auto">' + esc(m.name) + '</span>' +
+      (m.named && m.email_masked ? '<small class="hhEmail" dir="ltr">' + esc(m.email_masked) + '</small>' : '') +
+      '<small>' + esc(jcFmt("adm_hh_joined", { t: hDate(m.joined_at) })) + '</small></span>' +
+      '<span class="acts">' + (m.named ? b("clearname", jcT("adm_hh_clearname"), "", i) : '') +
+      b("remove", jcT("adm_hh_remove"), "danger", i) + '</span></li>';
   }).join("") + '</ul>' : '';
   var acts = '<div class="acts">' + b("edit", jcT("adm_hh_edit")) +
     b("pin", jcT(h.lat != null ? "adm_hh_pin_fix" : "adm_hh_pin_set")) + '</div>';   /* HH: no Hide / Show */
@@ -1502,6 +1508,12 @@ function wireHouseholds(root){
       var h = hhHome(b.dataset.id), a = b.dataset.hh;
       if (!h || hhBusy) return;
       if (a === "pin") { hh.open = null; hhPin = { id: h.id }; return show("hhpin"); }
+      if (a === "clearname") {                          /* SN-2: clear only, never edit; asked first, by name */
+        var cm = h.members[Number(b.dataset.m)];
+        if (!cm || !cm.user_id || !window.confirm(jcFmt("adm_hh_clearname_confirm", { n: cm.name }))) return;
+        b.disabled = true;
+        return hhWrite("jc_admin_member_name_clear", { p_user: cm.user_id }, jcT("adm_hh_name_cleared"));
+      }
       if (a === "edit" || a === "remove") {
         var m = a === "remove" ? Number(b.dataset.m) : null;
         var same = hh.open && hh.open.id === h.id && hh.open.what === a && hh.open.m === m;
