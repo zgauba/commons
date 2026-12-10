@@ -272,7 +272,7 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 |---|---|
 | Status | **Shared**, with zoom (DS-3c, D12) |
 | Native basis | `button` (tappable photo), `dialog` (viewer) |
-| Markup | `jcPetPhotoHtml(p, size, cls, {view})` (`pet-photo.js`); `.ptph` `.thumb` 44px · `.tile` · `.big`; paw placeholder until loaded |
+| Markup | `jcPetPhotoHtml(p, size, cls, {view})` (`pet-photo.js`); `.ptph` `.thumb` 44px · `.tile` · `.big`; paw placeholder until loaded. A `.tile` that opens several photos carries a `.ptcount` badge ("1 of 3", the viewer's own `pv_count`; 2026-12-10) |
 | Variants / states | `{view:true}` or a list of paths → opens `jcPhotoView(paths, i, from)`: full screen, count, prev/next, **Zoom** (button `#pvZoom`, one label, state in `aria-pressed`) or a double-tap on the photo = 2.5× toward the tapped point; drag — or the arrow keys — to look around (the photo always covers the screen). Zoom waits for the photo to load. While zoomed a drag never changes photo and a tap never closes; a new photo starts unzoomed |
 | Accessibility | Count `aria-live`; prev/next labelled, mirrored in Arabic; ←/→ keys; one-finger swipe; focus returns to the photo on close |
 | Wiring | `jcPetPhotoFill()` after `innerHTML` |

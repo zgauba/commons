@@ -23,6 +23,7 @@ test("the pet's own photo opens full screen; Close, Escape and a tap outside the
   await open(page, { q: "?pet=" + ID(1) });
   const photo = page.locator(".pthero .ptview");
   await expect(photo).toHaveAttribute("aria-label", "View photo");
+  await expect(page.locator(".pthero .ptcount")).toHaveCount(0);           // one photo: no "1 of n"
   await photo.click();
   await expect(viewer(page)).toBeVisible();
   await expect.poll(() => loaded(viewer(page).locator(".ptph.full"))).toBe(true);

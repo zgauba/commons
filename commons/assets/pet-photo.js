@@ -16,9 +16,12 @@ function jcPetPhotoHtml(p, size, cls, opt){
   if (!path) return cls === "tile" ? '<span class="ptph tile">' + jcIcon("pets", size) + '</span>' : jcIcon("pets", size);
   var h = '<span class="ptph ' + cls + '" data-photo="' + esc(path) + '">' + jcIcon("pets", size) + '</span>';
   if (!opt || !opt.view) return h;
-  var paths = Array.isArray(opt.view) ? opt.view : [path];
-  return '<button type="button" class="ptview ' + cls + '" data-view="' + esc(JSON.stringify(paths)) + '" data-view-at="' +
-    Math.max(0, paths.indexOf(path)) + '" aria-label="' + esc(jcT("pv_view")) + '">' + h + '</button>';
+  var paths = Array.isArray(opt.view) ? opt.view : [path], at = Math.max(0, paths.indexOf(path));
+  /* a hero tile with several photos says so ("1 of 3"): one small photo otherwise hides the rest (tester 2026-12-10) */
+  var count = cls === "tile" && paths.length > 1 ? jcFmt("pv_count", { n: at + 1, t: paths.length }) : "";
+  return '<button type="button" class="ptview ' + cls + '" data-view="' + esc(JSON.stringify(paths)) + '" data-view-at="' + at +
+    '" aria-label="' + esc(jcT("pv_view") + (count ? ", " + count : "")) + '">' + h +
+    (count ? '<span class="ptcount" aria-hidden="true">' + esc(count) + '</span>' : '') + '</button>';
 }
 /* a signed URL is good for an hour; re-sign 5 minutes early so a long-open page never keeps a dead one (review) */
 function jcPetPhotoUrl(path){ var u = jcPetPhotoUrls[path]; return u && u.exp > Date.now() ? u.url : null; }

@@ -392,6 +392,20 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
   station list, so it is labelled **Map** (AR الخريطة) like Events, Courts and Pets. The list under the map gets a
   "Stations" heading. The tab id stays `stations` (links and tests). Cosmetic tier.
 
+### Photos: show there is more than one  ·  app only  ·  tester feedback 2026-12-10 (Zee: do now)  ·  ✓ done (this PR)
+- A tester added three photos of a cat and asked where to see them outside the editor. Tapping the page's photo
+  already opens all of them in the viewer, but only one small photo shows with no hint. The hero photo now carries a
+  "1 of 3" badge when it opens more than one (shared `jcPetPhotoHtml`, so Pets gets it if a pet ever has several);
+  the button's label says the count too. Editor thumbnails unchanged.
+
+### Cats: "Looking for a home"  ·  DB + app  ·  idea (tester feedback 2026-12-10)  ·  **→ after launch** (Cats)  ·  needs `/plan-change`
+- Tester: "I really like the 'In foster' tab. I would love an 'up for adoption' tab for our cats that need a home."
+  ("In foster" is the status chip; the register has no status filter today.)
+- Recommended shape: a **separate yes / no** a coordinator sets, not a ninth status — a cat in foster or a friendly
+  community cat can both be looking for a home. A chip on the cat page + a "Looking for a home" filter on the register.
+- At the plan: how a resident asks to adopt (contact the programme: whose number, opt-in, PII-only-when-necessary);
+  coordinators only set it; it clears itself when the status becomes Adopted / Transferred / Deceased; EN / AR wording.
+
 ### Cats: road incidents, new colonies, one map with layers  ·  idea (programme coordinator, 2026-11-20)
 **The asks (her words, paraphrased):** (1) pin where cats are found **hit or dead on community roads**: many are run
 over, alive, and need expensive vet care; it is a traffic-safety issue too. She wants it as a programme metric so
