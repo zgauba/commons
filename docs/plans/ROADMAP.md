@@ -10,9 +10,38 @@
 
 ## The launch rule
 
-**No launch to residents until the full app is built** — Events, Courts, Pets, Community Cats, The Community,
-Marketplace (added Zee 2026-12-09), the pre-launch phases below — and the launch gate (R8) passes. The launch gate is the **last** step.
-The `e2e` test community stays the place to try everything; Jubail's modules stay OFF until R8.
+**Events-first launch (Zee 2026-12-09, Decisions below):** Commons launches to Jubail residents for **Haq al Laila
+(≈ Sat 23 Jan 2027) with Events alone**, once the Events launch path below is built and the launch gate (R8) passes.
+Every other module (Courts, Pets, Community Cats, The Community, Marketplace) stays off at launch and is switched on
+later by Jubail's community admins (AM-1), each when it is built and checked. The launch gate is still the **last**
+step before residents. The `e2e` test community stays the place to try everything; Jubail's modules stay OFF until R8.
+(Replaces "no launch until the full app is built", 2026-11-06.)
+
+## Build order (re-cut 2026-12-10 for the Events-first launch)
+
+**Path to the Haq al Laila launch, in order.** Each step's detail stays where it sits further down.
+
+| # | Step | Where | Status |
+|---|---|---|---|
+| 1 | SN-2: name required at sign-up | "SN-2" below | ✓ done 2026-12-10 (#27, #28) |
+| 2 | AG-1: give admin roles by email (+ masked email on the Admins list) | "AG-1", "Masked email…" | next, `/plan-change` |
+| 3 | AM-1: community admins switch modules on / off | "AM-1" | |
+| 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | |
+| 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | |
+| 6 | R7, Events-launch slice (list below) | "R7" | |
+| 7 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
+
+**R7 items on the launch path:** SQL suite fixtures off `jubail` + drop the `00_grants` guard (required before any
+real Jubail account) · `jc_assert_admin` community check · join wrong-community help · retire the shared `events`
+organizer code (AG-1 replaces it) · structural audit of the grant model, now after AM-1 (the last migration before
+launch) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · organizer guide
+for community and Events admins · Halloween site retirement · free-tier decision (Pro before resident data).
+**Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
+
+**After the Events launch, in order** (each switched on for Jubail through AM-1 when ready): Cats pre-launch work
+(CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
+MK Marketplace → R6 The Community → Pets profile v2 → Commons home v2 (tiles include Marketplace) → help-copy review
+for each module as it switches on. Then the "After launch" list at the end of this file.
 
 ## Done (as of 2026-11-10)
 
@@ -459,7 +488,10 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
 - **Watch:** WebKit `event-day.spec.js:240` ("By Number, tap Nearest Me, a refresh redraws the list…") failed once
   (CI run 48047868127, alongside the since-fixed Cats popup test). Fix the cause if it fails again; no retries.
 
-### SN-2 — Name required at sign-up  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  **in progress** (SN-2a DB `docs/plans/SN-2a-contract.md`, SN-2b app `docs/plans/SN-2b-contract.md`)
+### SN-2 — Name required at sign-up  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  ✓ **done 2026-12-10**: SN-2a DB #27 (`20261209120000_sn2a_name_required`, applied live; `docs/plans/SN-2a-contract.md`), SN-2b app #28 (`docs/plans/SN-2b-contract.md`); commons.ae live-checked
+SN-2b row 8 note: commons.ae `build.txt` carries no commit hash, so the live deploy was proved by the served
+`strings.js` / `api.js` and a live screenshot of the required name field. Not covered by app-check flows: the Your
+Name screen and Households (Zee accepted sweep pictures for row 6); add flows for them later.
 Reverses the 2026-11-17 "optional, never blocks joining" decision. **Why** (shown under the field): "so admins and
 neighbours know who you are". It also makes the admin grant flow (AG-1) usable: a grant is confirmed by name.
 - **New sign-ups only.** Existing test accounts are not prompted: Jubail starts fresh at launch (Zee 2026-12-09).
@@ -680,8 +712,8 @@ No switch.
   - **Codes section after code retirement**: once codes are retired (needs ≥ 2 invite-made community admins in
     different homes), hide the admin / organizer code rows and "Enter Another Code", and make `jc_admin_code_rotate`
     refuse retired scopes. Still open (live `jc_admin_code_rotate` has no retired check). The join code stays.
-- **Display names, before any real resident joins** (Zee 2026-11-17: not now, while testing). **Now built with SN-2
-  (Zee 2026-12-09)**, which touches the same function. One small migration
+- ✓ **Display names, before any real resident joins** (Zee 2026-11-17: not now, while testing). **Done in SN-2
+  (2026-12-10)**, except the masked email on organizer rows other than Households (own entry above, folded into AG-1). One small migration
   (`/db-rehearse`) + Households screen:
   - **Clean names on the server:** `jc_display_name_set` cleans like other text (`jc_clean_line(left(p_name, 200))`
     + strip bidi overrides; BAD_NAME if nothing is left). Security review M1, `docs/qa/signup-display-name-review-2026-11-17.md`.
@@ -729,14 +761,15 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - **Map tile provider** chosen for event-night load (OSM's volunteer tiles have no SLA; Esri imagery date
   over Jubail unverified).
 - **Upgrade JubailCommons to Supabase Pro** (backups; KG 8) before any resident data, spend cap on.
-- Supabase dashboard: **email confirmation OFF** (drift: still on), **leaked-password protection ON** (Pro-only —
+- Supabase dashboard: ~~email confirmation OFF~~ ✓ off (public Auth settings, re-read 2026-12-10), **leaked-password protection ON** (Pro-only —
   after the upgrade),
   Auth rate limits raised for the invite burst, Site URL + redirect allowlist for commons.ae.
 - **Manual verification run** (synthesis S6, KG 11 + KG 15) — two-tab concurrency (rate-limit lock, event-admin
   link cap + accept vs close, capacity at the last place — **this one before the first capacity event**),
   Storage smoke test with a real sign-in, real-iPhone pass (editor dates, Save as an app), `curl -sI` framing
   headers on commons.ae, every Arabic string still marked DRAFT reviewed. Each line ticked with date + who.
-- Jubail modules switched on one at a time; invites go out.
+- **Events only** switched on for Jubail (Events-first launch); invites go out. Other modules later, one at a time,
+  by Jubail's community admins (AM-1).
 
 ## After launch
 
@@ -851,7 +884,7 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
 - **Haq al Laila (≈ 23 Jan 2027): launch Commons with Events alone** (Zee 2026-12-09, option a). The other modules
   stay off and are switched on after launch by community admins (AM-1). Supersedes "launch only when the full app is
   built" (2026-11-06) for Events; the build order below is to be re-cut so the Events launch path (SN-2, AG-1, AM-1,
-  popup-tap fix + `#eventadmin=`, Share to WhatsApp, R7, R8) comes first. Not yet re-cut: proposed at the next session.
+  popup-tap fix + `#eventadmin=`, Share to WhatsApp, R7, R8) comes first. **Re-cut 2026-12-10:** see "Build order" at the top.
 - **Cats: no Jubail management preview** (no need). **CC-6 real data goes into `jubail`**; `e2e` is test-only.
 
 - **One list:** every open `backlog.md` item moved here and tagged pre-launch / after launch (Zee 2026-12-09);
@@ -862,7 +895,7 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
 - **Community admins switch modules on / off** (AM-1); no extra gate on switching on, because Jubail has no admins yet.
 - **Marketplace** (MK): one module for Buy & Sell, Give away and Borrow; optional phone number per listing → WhatsApp
   button; no payments; **for launch**.
-- **Proposed build order (not yet confirmed by Zee):** SN-2 → AG-1 → AM-1 → popup-tap fix + `#eventadmin=` link → Share to WhatsApp → MK → R6 → Pets profile v2 → Commons home v2
+- ~~**Proposed build order (not yet confirmed by Zee):**~~ superseded 2026-12-10 by "Build order" at the top: SN-2 → AG-1 → AM-1 → popup-tap fix + `#eventadmin=` link → Share to WhatsApp → MK → R6 → Pets profile v2 → Commons home v2
   (last; its tiles must include Marketplace) → R7 → R8. Cats pre-launch work (CC-6 import into `jubail`, the two account-deletion DB
   fixes) runs whenever Zee's CSVs are ready, between PRs.
 
