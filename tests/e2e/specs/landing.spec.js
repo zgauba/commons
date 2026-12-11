@@ -1,6 +1,5 @@
 // Landing: signed-out platform entry (wireframe band 01) vs signed-in hub, plus the
-// regressions carried from the original landing (plan Step 3 items 1–5), CSP,
-// and the github.io → commons.ae canonical redirect.
+// regressions carried from the original landing (plan Step 3 items 1–5) and CSP.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, CONFIG } = require("./stub");
 
@@ -104,7 +103,7 @@ test("language toggle switches to Arabic + RTL", async ({ page }) => {
   await expect(page.locator("#authLink")).toBeHidden();  // no duplicate Sign in for signed-out visitors
 });
 
-test("the footer has no Halloween 2026 link any more (Zee 2026-11-14), even when the config still names one", async ({ page }) => {
+test("the footer has no Halloween 2026 link any more (Zee 2026-11-14)", async ({ page }) => {
   await stubBackend(page);
   await page.goto("./");
   await expect(page.locator(".community")).toHaveCount(1);
@@ -113,26 +112,6 @@ test("the footer has no Halloween 2026 link any more (Zee 2026-11-14), even when
   await expect(page.locator('a[href*="jubail-halloween"]')).toHaveCount(0);
 });
 
-test("canonical redirect: only the github.io copy forwards, path/query/fragment kept", async ({ page }) => {
-  await stubBackend(page);
-  await page.goto("./");
-  const r = await page.evaluate(() => [
-    jcCanonicalUrl("zgauba.github.io", "/commons/", "", ""),
-    jcCanonicalUrl("zgauba.github.io", "/commons", "", ""),
-    jcCanonicalUrl("zgauba.github.io", "/commons/account/", "?view=join&community=jubail", "#x"),
-    jcCanonicalUrl("commons.ae", "/account/", "", ""),
-    jcCanonicalUrl("commons-7ii.pages.dev", "/", "", ""),
-    jcCanonicalUrl("localhost", "/commons/", "", ""),
-    jcCanonicalUrl("zgauba.github.io", "/commonsfoo/", "", ""),
-  ]);
-  expect(r).toEqual([
-    "https://commons.ae/",
-    "https://commons.ae/",
-    "https://commons.ae/account/?view=join&community=jubail#x",
-    null, null, null,
-    "https://commons.ae/commonsfoo/",
-  ]);
-});
 
 test("?community=e2e adds that community's card for this visitor only", async ({ page }) => {
   await stubBackend(page, { rpc: { jc_config_get: (a) => ok(a.p_community === "e2e"

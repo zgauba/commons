@@ -25,8 +25,8 @@ step before residents. The `e2e` test community stays the place to try everythin
 |---|---|---|---|
 | 1 | SN-2: name required at sign-up | "SN-2" below | ✓ done 2026-12-10 (#27, #28) |
 | 2 | AG-1: give admin roles by email (+ masked email on the Admins list) | "AG-1", "Masked email…" | ✓ done 2026-12-10 (#31, #32) |
-| 3 | AM-1: community admins switch modules on / off | "AM-1" | next, `/plan-change` |
-| 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | |
+| 3 | AM-1: community admins switch modules on / off | "AM-1" | ✓ done 2026-12-11 (#36, #37) |
+| 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | popup-tap ✓ 2026-12-11 (#34); `#eventadmin=` next |
 | 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | |
 | 6 | R7, Events-launch slice (list below) | "R7" | |
 | 7 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
@@ -538,7 +538,8 @@ Simpler than today's link flow (`jc_module_admin_link_create` → share → `jc_
 - Keep the link flow for now as the fallback (e.g. someone who hasn't joined yet); decide at the plan whether to retire it.
 - New RPC(s) only; the existing link RPCs keep their signatures.
 
-### AM-1 — Community admins turn modules on / off  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  needs `/plan-change`
+### ✓ AM-1 — Community admins turn modules on / off  ·  **done 2026-12-11** (AM-1a #36 `jc_admin_module_set`, AM-1b #37 Organizer Tools → Modules)
+Zee accepted (2026-12-11): a switched-on module joins an organizer's tab bar only when the bar has room (3 chosen sections); switching off always hides it at once.
 Today `jc_communities.modules.<key>.enabled` is set only by SQL / migrations; there is no admin screen.
 - Organizer Tools → **Modules**: one switch per module, community admins only; confirm screen says data is kept and
   the module is hidden from residents until switched back on. Admin log entry.
@@ -704,15 +705,11 @@ No switch.
 - **Organizer guide** (Zee 2026-11-17): what organizers can do at each level (community, module, per-event,
   programme coordinator / volunteer) and what to do in specific scenarios. Written after development is finished.
 - **Retire the shared `events` organizer code** (Step C, parked until testing is done) → per-event admins only.
-- **Retire the Halloween site** into Commons (Zee 2026-11-14: a pre-launch step, not before). Inventory 2026-11-14:
-  - **The page:** `jubail-halloween/` stays at its URL forever as a pointer page ("Halloween 2026 is over, events live on
-    Jubail Commons", a button to commons.ae). Old QR codes and installed app icons keep working. Its service worker
-    caches nothing (network-only), so the replacement reaches installed copies at once. `dashboard.html` goes too.
-  - **The data:** the site promised "Data deleted after the season". Keep totals only, then delete the `jh_` rows and
-    RPCs in SignalPost (`/db-rehearse`, live only on Zee's "apply"). Check first: the SignalPost DB didn't answer on
-    2026-11-14 (possibly paused).
-  - **Leftovers:** `jc_communities.links.halloween_archive` (unread since #111), the `admin.js` wording comment, test
-    stubs, and the /jubail/ page copy that mentions it.
+- **Retire the Halloween site** (Zee 2026-12-11: zgauba.github.io went private, so the Halloween site, `/jubail/` and
+  old `zgauba.github.io/commons/` links 404; **accepted**, no pointer page; commons.ae is the address). Leftovers in
+  this repo removed by HCL (`canonical.js`, the `halloween_archive` link, the admin.js comment). **Left:** delete the
+  `jh_` rows and RPCs in SignalPost, keeping totals only (the site promised "Data deleted after the season";
+  `/db-rehearse`, live only on Zee's "apply"; needs Kardl paused while SignalPost is unpaused; Zee: later).
 - **Re-review all help copy** (Zee 2026-11-16) — every page help "?" panel and in-screen help/explainer text across
   every module (Events, Courts, Pets incl. stray reports, The Community, My Home, Organizer Tools), EN + AR, against
   what the screens actually do at launch. Help was written feature by feature, so expect stale steps and drift.
