@@ -72,3 +72,27 @@ cells only.
 
 PASS 9 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → NOT READY (interim round; ready for the final round)
 EVALUATOR: NOT READY head=dacce7816cfbcd7b72d72401550391391dc33c40 contract=3f8386d2
+
+### Round 2 (final), head 526a062, contract 3f8386d2
+
+| # | Verdict | Evidence (short) |
+|---|---|---|
+| 1 | PASS | `events-share.spec.js:43` ×3 roles in 327 passed (mobile) |
+| 2 | PASS | `:61` ×3 states exact `toBe`; `:70` no Arabic title |
+| 3 | PASS | `:86` href / target / rel |
+| 3b | PASS | `:97` group invite; `:113` ×2 wa.me / no link |
+| 4 | PASS | `:121`, `:128`, `:134` |
+| 5 | PASS | `:140`, `:149`; `api.js` diff empty |
+| 6 | PASS | pets.spec not in diff, cats-reports only appended; box test dashed/pre-line vs none/normal on main; Pets before/after identical but for the port |
+| 7 | PASS | EN + AR before/after; Share window vs Map Labels; `events.spec.js:665` |
+| 8 | PASS | `:160` + looks-pins map-key tests + cats IM-4 map key + `events.spec.js:1164` |
+
+PASS 9 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY. CI on PR #40 (head 526a062): all 13 checks pass, including e2e-webkit (3 shards).
+
+Code reviewer's last line (re-review of dacce78; nothing outside `docs/` changed after it):
+CODE-REVIEW quoted: critical=0 high=0 head=dacce7816cfbcd7b72d72401550391391dc33c40
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=526a062d0a084e6e61d51e00ddafc09a9d416735 contract=3f8386d2
+CODE-REVIEW: critical=0 high=0 head=dacce7816cfbcd7b72d72401550391391dc33c40
