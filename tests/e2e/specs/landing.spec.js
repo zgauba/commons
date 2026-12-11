@@ -103,15 +103,18 @@ test("language toggle switches to Arabic + RTL", async ({ page }) => {
   await expect(page.locator("#authLink")).toBeHidden();  // no duplicate Sign in for signed-out visitors
 });
 
-test("the footer has no Halloween 2026 link any more (Zee 2026-11-14)", async ({ page }) => {
-  await stubBackend(page);
+test("the footer has no Halloween 2026 link any more (Zee 2026-11-14), even when the config still names one", async ({ page }) => {
+  await stubBackend(page, {
+    rpc: { jc_config_get: () => ok(Object.assign({}, CONFIG, {
+      links: { halloween_archive: "https://zgauba.github.io/jubail-halloween/" },
+    })) },
+  });
   await page.goto("./");
   await expect(page.locator(".community")).toHaveCount(1);
   await expect(page.locator("#jcFooter")).toBeVisible();
   await expect(page.locator("#jcFooter")).not.toContainText("Halloween");
   await expect(page.locator('a[href*="jubail-halloween"]')).toHaveCount(0);
 });
-
 
 test("?community=e2e adds that community's card for this visitor only", async ({ page }) => {
   await stubBackend(page, { rpc: { jc_config_get: (a) => ok(a.p_community === "e2e"
