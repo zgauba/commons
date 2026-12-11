@@ -32,7 +32,7 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 7 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
 
 **R7 items on the launch path:** ~~SQL suite fixtures off `jubail` + drop the `00_grants` guard~~ ✓ SQLFIX
-2026-12-11 · `jc_assert_admin` community check · join wrong-community help · retire the shared `events`
+2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · join wrong-community help · retire the shared `events`
 organizer code (AG-1 replaces it) · structural audit of the grant model, now after AM-1 (the last migration before
 launch) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · organizer guide
 for community and Events admins · Halloween site retirement · free-tier decision (Pro before resident data).
@@ -722,12 +722,18 @@ No switch.
     `docs/plans/SQLFIX-contract.md`)**: s1–s5 run in their own island-shaped test communities (`testisle1`–`5`,
     `pg_temp.jc_test_island` in `tests/sql/01_fixtures.sql`, which documents the pattern for new slices); the ABORT is
     gone; `build_dryrun.sh` refuses to build if a test file names `jubail` or `'e2e'`, and `--residents` proves the
-    suite passes with residents in every real community. Follow-up (not on the launch path): `s11_feedback` still
-    wipes `jc_feedback` and the Resend vault secrets globally (rolled back) and counts exactly; scope it to its own
-    community's rows (SQLFIX database review M3).
-  - **`jc_assert_admin` code-grant lookup has no community check** (RM-a security L1): still open — the live function
-    matches `jc_admin_grants` on user + scope only, never `g.community_id = v_comm`. Latent while an account belongs to
-    one community; fix in its own migration + test (or in the grant-model structural audit below).
+    suite passes with residents in every real community. ~~Follow-up: `s11_feedback` still wipes `jc_feedback` and
+    the Resend vault secrets globally (rolled back) and counts exactly~~ ✓ **Done 2026-12-11 (AAC, #41)**: s11 no
+    longer deletes `jc_feedback`; its checks read `testville11`'s rows or compare with what existed before; probes
+    `tests/sql/probes/foreign_feedback*.sql` prove another community's feedback survives. The vault secrets and the
+    feedback email-throttle log lines stay neutralised (global set-up, no community; rolled back).
+  - ~~**`jc_assert_admin` code-grant lookup has no community check** (RM-a security L1)~~ ✓ **Done 2026-12-11 (AAC,
+    #41, `docs/plans/AAC-contract.md`)**: migration `20261211140000_aac_assert_admin_community` adds
+    `g.community_id = v_comm`; slice s47 proves a grant recorded for another community is refused. **For the
+    grant-model structural audit:** `jc_admin_has`, `jc_events_organizer` and `jc_me_get` keep the same user + scope
+    code-grant lookup (and the first two's `jc_module_admins` branch has no community filter). Latent (one community
+    per account, enforced by FKs); fix them before any account-move, multi-community or super-admin feature (AAC
+    security review).
   - **Codes section after code retirement**: once codes are retired (needs ≥ 2 invite-made community admins in
     different homes), hide the admin / organizer code rows and "Enter Another Code", and make `jc_admin_code_rotate`
     refuse retired scopes. Still open (live `jc_admin_code_rotate` has no retired check). The join code stays.
