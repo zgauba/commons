@@ -23,3 +23,10 @@ Not run: no function, grant, policy, auth or PII change; the migration removes o
 
 ## Local tests
 landing + account + home specs: 170 passed (all browser projects).
+
+## Code review (code-reviewer, head 9ecc8bb)
+0 CRITICAL / 0 HIGH. Nothing else references canonical.js (no service worker; update.js has no asset list; no spec
+counts scripts; CSP unaffected). LOW, all accepted: (1) `.claude/auto-merge.json` still lists the deleted file in its
+deny paths: harmless, and a gate file, so left as is (it also blocks re-adding the file without review);
+(2) a double blank line in landing.spec.js where the removed test was: cosmetic, left; (3) review file missing: fixed
+(this file).
