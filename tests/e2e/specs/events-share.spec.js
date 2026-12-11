@@ -74,6 +74,15 @@ test("row 2: no Arabic title → the English title in the Arabic part too", asyn
   expect(text.split("\n\n")[1].startsWith("National Day Gathering · " + dateIn("ar") + "\n")).toBe(true);
 });
 
+test("code review L: an organizer-typed title with markup is shown as text, never run", async ({ page }) => {
+  const evil = '<img src=x onerror="window.__xss=1">';
+  await openEvent(page, { scopes: ["events"], event: { title_en: evil, title_ar: null } });
+  await page.locator("#evShare").click();
+  await expect(page.locator("#evWaText")).toContainText(evil);
+  await expect(page.locator("#shareWin img")).toHaveCount(0);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+});
+
 test("row 3: Send on WhatsApp opens wa.me with the message, in a new tab, noopener noreferrer", async ({ page }) => {
   await openEvent(page, { scopes: ["events"] });
   await page.locator("#evShare").click();

@@ -499,6 +499,7 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
 - **Per-event admin link: token into the fragment** (Zee 2026-11-08, R4b-1 plan Q2): still open — `admin.js:1747`
   builds `?eventadmin=<token>`. Move to `#eventadmin=` like the R4b-1a invites, so the token stays out of logs, Referer
   and the sign-in `next` (`api.js:240` allow-list changes with it). Small own PR; keep old `?eventadmin=` links working.
+- **Watch (found 2026-12-11, WSH):** WebKit `cats.spec.js:1057` ("CC-5: a coordinator logs a vet visit …") fails every local run at line 1079 (`[data-vtdone="vaccination"]` not focused after the tap) — also on `main` (9ecc8bb), so not from WSH. Likely Safari not focusing a tapped button; fix the cause (focus it in code, or assert what the user sees). Check whether CI's WebKit job shows it.
 - **Watch:** WebKit `event-day.spec.js:240` ("By Number, tap Nearest Me, a refresh redraws the list…") failed once
   (CI run 48047868127, alongside the since-fixed Cats popup test). Fix the cause if it fails again; no retries.
 
