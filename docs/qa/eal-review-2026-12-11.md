@@ -76,6 +76,20 @@ PASS 5 · FAIL 1 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → NOT READY
 `EVALUATOR: NOT READY head=3376d481bb77328393633a1845692093f139fc1e contract=97277445`
 (Row 6: the evaluator flagged a likely race in the test, not the EAL diff; fixed above rather than disputed.)
 
+### Round 2 (final), HEAD cbe50b6, contract 77519a24
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Admins panel grant link is `<site>/admin/#eventadmin=<token>`, no `?eventadmin=` | PASS | mobile run "129 passed"; admin.spec.js:464 exact `#eventadmin=` match |
+| 2 | Signed-in `admin/#eventadmin=` asks first, URL keeps neither fragment nor token, Yes accepts once | PASS | admin.spec.js:552 |
+| 3 | Old `?eventadmin=` link: same question, token dropped, accepts once | PASS | admin.spec.js:503, unchanged by the branch |
+| 4 | Signed out, both forms: no token in sign-in URL, `next` = `../admin/`, back to question, accept sends token | PASS | admin.spec.js:534 (both forms) |
+| 5 | Kept grant forgotten after No Thanks / accept / used link / sign-out; `jcSafeNext` → `"../"` | PASS | admin.spec.js:569 + end of :552 |
+| 6 | Regression: invites, account, Organizer Tools as before | PASS | local 129 passed; CI run 48780603342 on 78e57f33 success, all PR checks green; only docs changed since |
+| 7 | Post-merge: commons.ae serves the new code | DEFERRED | post-merge row |
+
+PASS 6 · FAIL 0 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → READY
+
 ## Evaluator disputes
 
 None.
@@ -87,3 +101,8 @@ HTTP/2 200
 x-frame-options: DENY
 content-security-policy: frame-ancestors 'none'
 ```
+
+## Merge evidence
+TIER: 3
+EVALUATOR: READY head=cbe50b6aa45efe907e607065b5b98c01c45d9e20 contract=77519a24
+CODE-REVIEW: critical=0 high=0 head=78e57f33d466fac1992b461ae283d5c8d52de0ff
