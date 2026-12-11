@@ -93,7 +93,14 @@ guard greps test + probe files), no service-role keys or JWTs.
 
 Rehearsal after the fixes: see the database review above.
 
+## Code review after merging main (2026-12-11)
+
+origin/main (#39 EAL, #40 WSH) merged in cleanly at 960b34d; the branch diff against main is AAC files only.
+code-reviewer at 960b34d: 0 findings (function change one predicate, signature / SECURITY DEFINER / search_path /
+ACL unchanged; s47 A01 fails on the old function; no secrets or resident data). e2e run by hand on this head
+(the workflow doesn't start for database-only PRs).
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=c908861de6194d1f4df78413f1ccafeb20e5e54e contract=ca90f9c0
-CODE-REVIEW: critical=0 high=0 head=d6ad4287acb23a677d88c7419e66e0788c2c0d8d
+CODE-REVIEW: critical=0 high=0 head=960b34d1d342c9099cfbbddf6f8199d1e7655d8b
