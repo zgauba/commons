@@ -35,6 +35,11 @@ Reviews (all in this file; merge-check reads exactly one review file per PR):
 | 5 | HUMAN | history row / counts / live suite are live; evidence above |
 | 6 | PASS | manifest, ROADMAP (#41), both review files |
 
+- Round 3 (final, the 3-round cap), HEAD c908861, contract ca90f9c0: **PASS 1 · FAIL 0 · HUMAN 5** → NOT READY.
+  Same HUMAN rows 1–5 (live-database proofs; no local Postgres, no CI SQL job). Re-agreed #4 labelled **tighter**,
+  #6 **equivalent** (the two reviews folded into this file because merge-check reads exactly one review file).
+  Rows 1–5 clear only when Zeeshan accepts the live evidence above.
+
 Evaluator disputes: none.
 
 ## Database review (database-reviewer)
@@ -90,5 +95,5 @@ Rehearsal after the fixes: see the database review above.
 
 ## Merge evidence
 TIER: 3
-EVALUATOR: NOT READY head=d6ad4287acb23a677d88c7419e66e0788c2c0d8d contract=c2cede22
+EVALUATOR: NOT READY head=c908861de6194d1f4df78413f1ccafeb20e5e54e contract=ca90f9c0
 CODE-REVIEW: critical=0 high=0 head=d6ad4287acb23a677d88c7419e66e0788c2c0d8d
