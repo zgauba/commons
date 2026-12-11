@@ -516,9 +516,9 @@ test("Add an Admin: find by email, every role as a tick box (held ones locked), 
     ["adAddHead", "Community admins", "Event organizers", "Bookings admins", "Pets admins"]);
   await expect(page.locator("#adFound")).toHaveCount(0);
   await findRana(page);
-  expect(lastCall(calls, "jc_admin_member_find").args).toEqual({ p_email: "Rana@Example.com" });
   const card = page.locator("#adFound");
-  await expect(card).toContainText("Rana");
+  await expect(card).toContainText("Rana");                                // drawn from the answer: the call is logged by now
+  expect(lastCall(calls, "jc_admin_member_find").args).toEqual({ p_email: "Rana@Example.com" });
   await expect(card.locator(".adEmail")).toHaveText("r•••@example.com");
   await expect(card).toContainText("Villa 21");
   // every role, always — Cats is off in this community and the Marketplace doesn't exist yet
@@ -535,8 +535,8 @@ test("Add an Admin: find by email, every role as a tick box (held ones locked), 
   await card.locator('[data-adpick="marketplace"]').uncheck();
   await expect(page.locator("#adGive")).toBeEnabled();
   await page.locator("#adGive").click();
+  await expect(page.locator("#msg")).toHaveText("Access given to Rana.");    // the answer is in: the call is logged
   expect(lastCall(calls, "jc_admin_roles_give").args).toEqual({ p_user: "u-21", p_scopes: ["pets"] });
-  await expect(page.locator("#msg")).toHaveText("Access given to Rana.");
   await expect(page.locator('[data-scope="pets"] [data-admin="u-21"]')).toContainText("Rana");   // no reload
   await expect(page.locator("#adFound")).toHaveCount(0);
   await expect(page.locator("#adFindEmail")).toHaveValue("");
