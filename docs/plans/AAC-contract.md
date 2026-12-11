@@ -32,3 +32,6 @@ its own checks with the other community's rows present, because its first step d
 `tests/sql/probes/foreign_feedback_after.sql` (run right after s11) asserts the other community's 3 unread rows are
 still there with their text. It fails after today's s11 (0 left) and passes after the new one. Adds a proof, drops
 none (tighter).
+Re-agreed 2026-12-11 (self): #6: the two reviews are saved as sections ("Database review", "Security review") of the
+one PR review file `docs/qa/AAC-review-2026-12-11.md` instead of two files, because merge-check accepts exactly one
+`docs/qa` review file per PR. Same content, same bar (equivalent).
