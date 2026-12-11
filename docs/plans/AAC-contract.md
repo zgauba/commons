@@ -26,3 +26,9 @@ email set-up with no community, so they stay neutralised (rolled back) — the a
 "not set up" and "one email an hour" paths at all.
 Decided (Claude): the probe in check #4 is committed under `tests/sql/probes/` so the evaluator can re-run it; it
 creates its own community (`probefb`), never a real one.
+
+Re-agreed 2026-12-11 (self): #4: the "fails with today's s11" half needed a second probe. Today's s11 still passes
+its own checks with the other community's rows present, because its first step deletes them; so a follow-on probe
+`tests/sql/probes/foreign_feedback_after.sql` (run right after s11) asserts the other community's 3 unread rows are
+still there with their text. It fails after today's s11 (0 left) and passes after the new one. Adds a proof, drops
+none (tighter).
