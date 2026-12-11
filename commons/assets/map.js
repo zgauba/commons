@@ -109,10 +109,14 @@ function jcMapFull(getMap, onExit){
 function jcMapPopups(m, onOpen, hooks){
   var wrap = document.querySelector(".evmapwrap");
   hooks = hooks || {};
+  /* One listener on the map box, not one per button: Leaflet can re-render an open popup's content without a new
+     "popupopen", and a listener added on open was lost with the old button (as the Cats station popup, PR #211) */
+  m.getContainer().addEventListener("click", function(e){
+    var b = e.target.closest && e.target.closest(".leaflet-popup [data-popopen]");
+    if (b && onOpen) onOpen(b.dataset.popopen);
+  });
   m.on("popupopen", function(pe){
     if (wrap) wrap.classList.add("popopen");
-    var b = pe.popup.getElement() && pe.popup.getElement().querySelector("[data-popopen]");
-    if (b && onOpen) b.addEventListener("click", function(){ onOpen(b.dataset.popopen); });
     if (hooks.open) hooks.open(pe);
   });
   m.on("popupclose", function(){ if (wrap) wrap.classList.remove("popopen"); if (hooks.close) hooks.close(); });

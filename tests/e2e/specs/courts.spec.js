@@ -806,3 +806,13 @@ for (const lang of ["en", "ar"]) {
     }
   });
 }
+
+test("Map tab: the popup open button still works after Leaflet re-renders the popup without a new popupopen", async ({ page }) => {
+  await open(page, backend(), { q: "?tab=map" });
+  await tapWhenStill(page, page.locator(".leaflet-interactive").first());
+  await expect(page.locator(".leaflet-popup [data-popopen]")).toBeVisible();
+  // what Leaflet does on its own at times: new content in the open popup, no new "popupopen"
+  await page.evaluate(() => { const p = window.map._popup; p.setContent(p.getContent()); });
+  await page.locator(".leaflet-popup [data-popopen]").click();
+  await expect(page.locator("#bkSlots")).toBeVisible();
+});
