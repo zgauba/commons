@@ -1,5 +1,5 @@
 -- RM-a — renamable modules: jc_communities.module_labels, jc_admin_module_label_set, jc_config_get 'labels'.
--- Own communities (testville22 / testville22b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville22 / testville22b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

@@ -3,7 +3,7 @@
 -- row 5 AG40–AG41 · row 5b AG45–AG48. Reviews 2026-12-10: AG06 per admin, AG18 give limit, AG21b only the roles shown,
 -- AG36 a non-community code unlock. Two admins stepping down at once can't run in one DO block: it rests on the shared
 -- advisory lock (same key as jc_module_admin_revoke), traced by both reviews. Each fails on the code live before AG-1a (the functions / keys / role don't exist).
--- Own communities (testville44, testville44b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville44, testville44b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

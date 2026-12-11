@@ -1,5 +1,5 @@
 -- R5c-2 — jc_pet_photo_remove: who may remove, what it clears, what it leaves (pending uploads, the file for the purge).
--- Own communities (testville23 / testville23b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back — storage rows included).
+-- Own communities (testville23 / testville23b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back — storage rows included).
 
 do $t$
 declare

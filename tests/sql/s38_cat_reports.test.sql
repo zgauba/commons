@@ -10,7 +10,7 @@
 --   D5 refusals (bad outcome / cat, other community's cat, merged cat), photo cap 4, a reporter who left, a merged
 --      cat shows its survivor, a closed report can't be closed again (CC-7d: the Organizer Tools close is gone),
 --      photo reads by role                                                                                     → RP05
--- Own communities (testville38, testville38b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville38, testville38b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

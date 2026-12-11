@@ -10,7 +10,7 @@
 --      snapshot counts visits / sightings / problems                                                      → CV04
 --   D5 bad input refused (dates, counts, cats of another community / merged, place, keys); rate limit; the
 --      admin log holds no content; names kept after the author leaves the programme                       → CV05
--- Own communities (testville35, testville35b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville35, testville35b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

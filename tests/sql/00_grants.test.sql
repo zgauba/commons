@@ -86,12 +86,8 @@ declare
     -- AG-1a admin roles by email
     'jc_admin_member_find', 'jc_admin_roles_give', 'jc_admin_roles_seen', 'jc_admin_step_down'];
 begin
-  -- Pre-launch suite: fixtures are written into 'jubail' and rolled back. Refuse to run
-  -- once real residents exist — post-launch tests must move to a test community.
-  if exists (select 1 from jc_accounts where community_id = 'jubail')
-     or exists (select 1 from jc_homes where community_id = 'jubail') then
-    raise exception 'ABORT: jubail has real residents — this suite is pre-launch only';
-  end if;
+  -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
+  -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)
 
   select array_agg(pr.proname::text order by pr.proname) into v_actual
     from pg_proc pr join pg_namespace ns on ns.oid = pr.pronamespace

@@ -1,5 +1,5 @@
 -- T4c behaviour tests: orphan auth-user purge, photo-purge queue/done, single-use nonce gate,
--- maintenance section of the report. Community 'testville7' (not jubail).
+-- maintenance section of the report. Community 'testville7' (not a real community).
 -- Not testable here (needs HTTP + Storage API): the Edge Function itself — verified after
 -- deploy by invoking it and reading jc_maintenance_log (see plan doc, Step 8c).
 

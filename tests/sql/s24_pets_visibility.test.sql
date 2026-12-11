@@ -1,5 +1,5 @@
 -- R5b-2b-0 — who sees a pet's sightings (rule A: jc_pet_sight_from), out-alone reports, card last_seen,
--- nearest-first order, jc_pets_alerts. Own communities (testville24 / testville24b) — never jubail.
+-- nearest-first order, jc_pets_alerts. Own communities (testville24 / testville24b) — never a real community.
 -- Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$

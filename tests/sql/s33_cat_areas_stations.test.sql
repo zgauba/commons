@@ -10,7 +10,7 @@
 --      can't read it; volunteers never see masked emails                                                   → CS06
 --   D7 module off = MODULE_OFF from every Cats RPC                                                          → CS07
 --   D8 bad input refused; the admin log never holds a station's content                                    → CS08
--- Own community (testville33) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own community (testville33) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

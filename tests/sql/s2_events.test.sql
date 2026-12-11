@@ -1,6 +1,7 @@
 -- T2 / S2 behaviour tests: events, event-day state, crowd reports, archive-at-close,
 -- instrumentation, Halloween baseline. Run via tests/sql/build_dryrun.sh (rolls back).
--- Users u1..u8 are disjoint from S1's fixtures; homes avoid S1's (Ain Al Maha 12-A / 14).
+-- Own communities (testisle2, island-shaped, + testville2). The archived Halloween 2026 baseline (E02) is a
+-- copy of the real one's shape, made here: archived event + manual stats snapshot (124 homes, 2 in harbour).
 
 do $t$
 declare
@@ -21,41 +22,56 @@ begin
   insert into auth.users (id, email) values
     (u1, 'u1@s2.test'), (u2, 'u2@s2.test'), (u3, 'u3@s2.test'), (u4, 'u4@s2.test'),
     (u5, 'u5@s2.test'), (u6, 'u6@s2.test'), (u7, 'u7@s2.test'), (u8, 'u8@s2.test');
-  perform jc_code_set('jubail', 'join', 'S2-JOIN-CODE-01');
-  perform jc_code_set('jubail', 'events', 'S2-EVENTS-ADMIN-01');
-  perform jc_code_set('jubail', 'community', 'S2-COMMUNITY-ADMIN-01');
+  perform pg_temp.jc_test_island('testisle2');  -- own island-shaped community (01_fixtures.sql)
+  perform jc_code_set('testisle2', 'join', 'S2-JOIN-CODE-01');
+  perform jc_code_set('testisle2', 'events', 'S2-EVENTS-ADMIN-01');
+  perform jc_code_set('testisle2', 'community', 'S2-COMMUNITY-ADMIN-01');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules)
   values ('testville2', 'Testville 2', 25.0, 55.0, '{"events": {"enabled": true}}');
   perform jc_code_set('testville2', 'join', 'S2-TV2-JOIN-01');
   insert into jc_villages (community_id, key, name_en) values ('testville2', 'north', 'North');
-  select id into v_hw from jc_events where community_id = 'jubail' and slug = 'halloween-2026';
+  insert into jc_events (community_id, slug, title_en, kind, status, signups_open, starts_at, ends_at, archived_at,
+                         features, payload_schema)
+  values ('testisle2', 'halloween-2026', 'Halloween 2026', 'homes', 'archived', false,
+          '2026-10-30 20:00+00', '2026-10-31 19:59+00', '2026-11-02 20:00+00', '{"giant_switch": true}',
+          '{"fields": {"entrance": {"type": "enum", "values": ["front", "garden", "both"], "required": true},
+                       "handout": {"type": "enum", "values": ["door", "self_serve"], "required": true},
+                       "treats": {"type": "enum", "values": ["candy", "non_food", "both"], "required": true}}}')
+  returning id into v_hw;
+  insert into jc_event_stats (event_id, community_id, source, taken_at, snapshot)
+  values (v_hw, 'testisle2', 'manual', '2026-11-02 20:00+00',
+          '{"homes": 124, "done": 33, "by_type": {"villa": 96, "townhouse": 28},
+            "by_village": {"east": 21, "harbour": 2, "hills": 31, "shore": 26, "souk": 44},
+            "payload": {"entrance": {"both": 5, "front": 111, "garden": 8}, "handout": {"door": 86, "self_serve": 38},
+                        "treats": {"both": 19, "candy": 102, "non_food": 3}},
+            "supply": {}}');
 
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S2-JOIN-CODE-01');
-  v_home1 := (jc_home_claim('seef-al-jubail', 'villa', null, '1') -> 'home' ->> 'id')::uuid;
+  perform jc_join('testisle2', 'S2-JOIN-CODE-01');
+  v_home1 := (jc_home_claim('shore', 'villa', null, '1') -> 'home' ->> 'id')::uuid;
   perform jc_home_pin_set(24.5600, 54.5000);
   v_tok := jc_invite_create() ->> 'token';
   perform set_config('request.jwt.claims', json_build_object('sub', u5, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S2-JOIN-CODE-01');
+  perform jc_join('testisle2', 'S2-JOIN-CODE-01');
   perform jc_invite_accept(v_tok);
   perform set_config('request.jwt.claims', json_build_object('sub', u2, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S2-JOIN-CODE-01');
-  perform jc_home_claim('seef-al-jubail', 'villa', null, '2');
+  perform jc_join('testisle2', 'S2-JOIN-CODE-01');
+  perform jc_home_claim('shore', 'villa', null, '2');
   perform jc_home_pin_set(24.5610, 54.5010);  -- T5.2: signing up needs a pin (NO_PIN)
   perform set_config('request.jwt.claims', json_build_object('sub', u3, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S2-JOIN-CODE-01');
-  perform jc_home_claim('marsa-al-jubail', 'villa', null, '7');
+  perform jc_join('testisle2', 'S2-JOIN-CODE-01');
+  perform jc_home_claim('marina', 'villa', null, '7');
   perform jc_home_pin_set(24.5620, 54.5020);
   perform set_config('request.jwt.claims', json_build_object('sub', u4, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S2-JOIN-CODE-01');
-  perform jc_home_claim('nad-al-dhabi', 'villa', null, '3');
+  perform jc_join('testisle2', 'S2-JOIN-CODE-01');
+  perform jc_home_claim('hills', 'villa', null, '3');
   perform jc_home_pin_set(24.5630, 54.5030);
   perform set_config('request.jwt.claims', json_build_object('sub', u6, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S2-JOIN-CODE-01');
+  perform jc_join('testisle2', 'S2-JOIN-CODE-01');
   perform set_config('request.jwt.claims', json_build_object('sub', u7, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S2-JOIN-CODE-01');
-  perform jc_home_claim('souk-al-jubail', 'villa', null, '9');
+  perform jc_join('testisle2', 'S2-JOIN-CODE-01');
+  perform jc_home_claim('souk', 'villa', null, '9');
   perform jc_admin_unlock('s2-events-admin-01');
   perform set_config('request.jwt.claims', json_build_object('sub', u8, 'role', 'authenticated')::text, true);
   perform jc_join('testville2', 'S2-TV2-JOIN-01');
@@ -68,7 +84,7 @@ begin
   v_err := null; begin perform jc_my_history(); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'MODULE_OFF' then raise exception 'FAIL E01b history visible with module off: %', v_err; end if;
   execute 'reset role';
-  update jc_communities set modules = jsonb_set(modules, '{events,enabled}', 'true') where id = 'jubail';
+  update jc_communities set modules = jsonb_set(modules, '{events,enabled}', 'true') where id = 'testisle2';
   execute 'set local role authenticated';
   k := k + 2;
 
@@ -78,7 +94,7 @@ begin
                   where x ->> 'slug' = 'halloween-2026' and x ->> 'status' = 'archived' and (x ->> 'homes_in')::int = 124) then
     raise exception 'FAIL E02a baseline not listed: %', v; end if;
   v := jc_event_stats_get(v_hw);
-  if (v ->> 'homes')::int <> 124 or (v -> 'by_village' ->> 'marfaa-al-jubail')::int <> 2
+  if (v ->> 'homes')::int <> 124 or (v -> 'by_village' ->> 'harbour')::int <> 2
      or (v -> 'payload' -> 'treats' ->> 'non_food')::int <> 3 or v ->> 'source' <> 'manual' then
     raise exception 'FAIL E02b baseline stats: %', v; end if;
   v := jc_event_get(v_hw);
@@ -164,7 +180,7 @@ begin
   v := jc_event_get(v_diwali);
   v_e2 := (v -> 'mine' ->> 'id')::uuid;
   if jsonb_array_length(v -> 'entries') <> 4
-     or not exists (select 1 from jsonb_array_elements(v -> 'entries') x where x ->> 'village' = 'marsa-al-jubail') then
+     or not exists (select 1 from jsonb_array_elements(v -> 'entries') x where x ->> 'village' = 'marina') then
     raise exception 'FAIL E07: %', v -> 'entries'; end if;
   k := k + 1;
 
@@ -237,7 +253,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u3, 'role', 'authenticated')::text, true);
   v_err := null; begin perform jc_entry_reports_clear(v_quiet); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'NOT_FOUND' then raise exception 'FAIL E10i clear without an entry: %', v_err; end if;
-  select (x ->> 'id')::uuid into v_tok from jsonb_array_elements(jc_event_get(v_quiet) -> 'entries') x where x ->> 'village' = 'seef-al-jubail';
+  select (x ->> 'id')::uuid into v_tok from jsonb_array_elements(jc_event_get(v_quiet) -> 'entries') x where x ->> 'village' = 'shore';
   v_err := null; begin perform jc_entry_report(v_tok::uuid); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'NOT_FOUND' then raise exception 'FAIL E10j report with crowd_reports off: %', v_err; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u7, 'role', 'authenticated')::text, true);
@@ -252,7 +268,7 @@ begin
   perform jc_admin_event_signups(v_diwali, false);
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
   select (x ->> 'id')::uuid into v_tok from jsonb_array_elements(jc_event_get(v_diwali) -> 'entries') x
-   where x ->> 'village' = 'nad-al-dhabi';
+   where x ->> 'village' = 'hills';
   perform jc_entry_report(v_tok::uuid);
   perform set_config('request.jwt.claims', json_build_object('sub', u4, 'role', 'authenticated')::text, true);
   v := jc_entry_withdraw(v_diwali);
@@ -279,7 +295,7 @@ begin
 
   -- ---------- E13 community isolation ----------
   perform set_config('request.jwt.claims', json_build_object('sub', u8, 'role', 'authenticated')::text, true);
-  if jsonb_array_length(jc_events_list()) <> 0 then raise exception 'FAIL E13a testville2 sees jubail events'; end if;
+  if jsonb_array_length(jc_events_list()) <> 0 then raise exception 'FAIL E13a testville2 sees testisle2 events'; end if;
   v_err := null; begin perform jc_event_get(v_diwali); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'NOT_FOUND' then raise exception 'FAIL E13b: %', v_err; end if;
   v_err := null; begin perform jc_entry_report(v_e1); exception when others then v_err := sqlerrm; end;
@@ -296,7 +312,7 @@ begin
   v := jc_event_close(v_diwali, 'diwali-2026');
   -- in: u1-home (lamps no), u3 Marsa (yes); u2 hidden, u4 withdrawn → excluded
   if (v ->> 'homes')::int <> 2 or (v ->> 'done')::int <> 0
-     or (v -> 'by_village' ->> 'marfaa-al-jubail')::int <> 1 or (v -> 'by_village' ->> 'seef-al-jubail')::int <> 1
+     or (v -> 'by_village' ->> 'harbour')::int <> 1 or (v -> 'by_village' ->> 'shore')::int <> 1
      or v -> 'payload' -> 'lamps' <> '{"no": 1, "yes": 1}'::jsonb or v -> 'payload' ? 'sweets' then
     raise exception 'FAIL E14c snapshot: %', v; end if;
   execute 'reset role';
@@ -337,11 +353,11 @@ begin
   perform jc_home_leave();
   execute 'reset role';
   select count(*) into n from jc_event_entries en join jc_homes h on h.id = en.home_id
-   where en.event_id = v_quiet and h.village_key = 'nad-al-dhabi' and h.number_raw = '3'
+   where en.event_id = v_quiet and h.village_key = 'hills' and h.number_raw = '3'
      and en.status = 'withdrawn' and en.note is null;
   if n <> 1 then raise exception 'FAIL E16 vacated home still live, or its note survived'; end if;
   select count(*) into n from jc_event_entries en join jc_homes h on h.id = en.home_id
-   where en.event_id = v_diwali and h.village_key = 'nad-al-dhabi' and h.number_raw = '3'
+   where en.event_id = v_diwali and h.village_key = 'hills' and h.number_raw = '3'
      and en.archived_at is not null and en.payload = '{}';
   if n <> 1 then raise exception 'FAIL E16b archived row gone, or the old family''s answers survived'; end if;
   k := k + 2;
@@ -359,16 +375,16 @@ begin
 
   -- ---------- E18 hit counter (anon) ----------
   execute 'set local role anon';
-  perform jc_hit('jubail', 'landing');
-  perform jc_hit('jubail', 'landing');
-  v_err := null; begin perform jc_hit('jubail', 'secret'); exception when others then v_err := sqlerrm; end;
+  perform jc_hit('testisle2', 'landing');
+  perform jc_hit('testisle2', 'landing');
+  v_err := null; begin perform jc_hit('testisle2', 'secret'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BAD_PAGE' then raise exception 'FAIL E18a: %', v_err; end if;
   v_err := null; begin perform jc_hit('nowhere', 'landing'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'NOT_FOUND' then raise exception 'FAIL E18b: %', v_err; end if;
   v_err := null; begin perform jc_events_list(); exception when others then v_err := sqlerrm; end;
   if v_err not like 'permission denied%' then raise exception 'FAIL E18c anon called events_list: %', v_err; end if;
   execute 'reset role';
-  if (select count from jc_hits where community_id = 'jubail' and page = 'landing'
+  if (select count from jc_hits where community_id = 'testisle2' and page = 'landing'
         and hour = date_trunc('hour', now())) < 2 then raise exception 'FAIL E18d count'; end if;
   k := k + 4;
 
@@ -398,7 +414,7 @@ begin
   if (jc_event_get(v_quiet) -> 'mine') ? 'home_hidden' then raise exception 'FAIL E21c home_hidden still sent'; end if;
   k := k + 3;
 
-  -- ---------- E22 another community's events admin can't touch jubail events ----------
+  -- ---------- E22 another community's events admin can't touch testisle2 events ----------
   execute 'reset role';
   perform jc_code_set('testville2', 'events', 'S2-TV2-EVENTS-01');
   execute 'set local role authenticated';

@@ -9,7 +9,7 @@
 --      admins and other communities get nothing; community admins can log; only Google Drive / Docs links     → VT03
 --   D4 module off → MODULE_OFF                                                                               → VT04
 --   D5 bad input refused; rate limit shared with visits + sightings; admin log holds ids only               → VT05
--- Own communities (testville37, testville37b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville37, testville37b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

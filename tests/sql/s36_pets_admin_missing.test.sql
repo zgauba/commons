@@ -1,5 +1,5 @@
 -- Pets admins mark / un-mark a resident's pet missing (migration 20261119140000_pets_admin_missing).
--- Own communities (testville36 / testville36b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville36 / testville36b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

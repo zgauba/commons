@@ -6,7 +6,7 @@
 --   D4 'cats' is in every module-key list (label names, page hits, both scope CHECKs agree)     → CF06, CF07, CF10
 --   D5 volunteers aren't counted as admins in the hourly snapshot                                 → CF09
 -- Each CF check fails on the code live before CC-1 (BAD_SCOPE / BAD_MODULE / BAD_PAGE / count) unless "unchanged".
--- Own community (testville32) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own community (testville32) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare
