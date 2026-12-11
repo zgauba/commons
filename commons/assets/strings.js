@@ -303,6 +303,15 @@ var JC_STRINGS = {
     ev_legend: "Map key",
     ev_labels: "Map Labels",
     ev_labels_close: "Close",
+    /* WSH: an organizer's Share to WhatsApp (email rule 8: community-wide news goes by WhatsApp, never email) */
+    ev_share: "Share",
+    ev_share_title: "Share to WhatsApp",
+    ev_share_group: "Tell the Community Group",
+    ev_share_any: "Send on WhatsApp",
+    ev_share_help: "The message is in English and Arabic. Send on WhatsApp opens your chats: pick the community group.",
+    ev_wa_open: "{t}\nSign-ups are open on Commons: {u}",
+    ev_wa_soon: "{t}\nComing soon on Commons: {u}",
+    ev_wa_closed: "{t}\nDetails on Commons: {u}",
     pv_view: "View photo",
     pv_prev: "Previous photo",
     pv_next: "Next photo",
@@ -2008,6 +2017,14 @@ var JC_STRINGS = {
     ev_legend: "دليل الخريطة",
     ev_labels: "دليل الخريطة",
     ev_labels_close: "إغلاق",
+    ev_share: "مشاركة",
+    ev_share_title: "شارك على واتساب",
+    ev_share_group: "أخبر مجموعة المجتمع",
+    ev_share_any: "أرسل على واتساب",
+    ev_share_help: "الرسالة بالإنجليزية والعربية. «أرسل على واتساب» يفتح محادثاتك: اختر مجموعة المجتمع.",
+    ev_wa_open: "{t}\nالتسجيل مفتوح على كومنز: {u}",
+    ev_wa_soon: "{t}\nقريبًا على كومنز: {u}",
+    ev_wa_closed: "{t}\nالتفاصيل على كومنز: {u}",
     pv_view: "عرض الصورة",
     pv_prev: "الصورة السابقة",
     pv_next: "الصورة التالية",
@@ -3425,8 +3442,9 @@ var JC_STRINGS = {
 function jcLang(){
   try { return localStorage.getItem("jc_lang") || "en"; } catch(e){ return "en"; }
 }
-function jcT(key){
-  var pack = JC_STRINGS[jcLang()] || JC_STRINGS.en;
+/* lang (optional): a fixed language, e.g. a WhatsApp message written in both (WSH) */
+function jcT(key, lang){
+  var pack = JC_STRINGS[lang || jcLang()] || JC_STRINGS.en;
   return pack[key] != null ? pack[key] : (JC_STRINGS.en[key] != null ? JC_STRINGS.en[key] : key);
 }
 function jcSetLang(lang){
@@ -3441,8 +3459,8 @@ function jcSetLang(lang){
 
 /* jcFmt("home_villa", {n: "12"}) → "Villa 12". Values are inserted as-is: callers
    still esc() the RESULT before putting it in HTML. */
-function jcFmt(key, vals){
-  return String(jcT(key)).replace(/\{(\w+)\}/g, function(m, k){
+function jcFmt(key, vals, lang){
+  return String(jcT(key, lang)).replace(/\{(\w+)\}/g, function(m, k){
     return vals && vals[k] != null ? String(vals[k]) : m;
   });
 }

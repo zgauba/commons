@@ -64,3 +64,25 @@ function jcEntriesHtml(o){
     return '<li' + (it.liAttrs ? ' ' + it.liAttrs : '') + '><div class="meta">' + esc(it.meta) + '</div>' + (it.bodyHtml || '') + '</li>';
   }).join("") + '</ul>' + (o.afterHtml || '');
 }
+
+/* The WhatsApp share block (design.md §5; Pets, Cats reports, Events Share — promoted on its 3rd use, WSH): the message
+   in a dashed box, "Tell the … Group" (copy the message, then the group opens — WhatsApp group links can't carry a
+   message; only with a group invite link, jcWaGroupOk) and "Send …" (WhatsApp's own chat list, wa.me).
+   o: { id — prefix: <id>WaText / <id>WaGroup / <id>WaAny; text; group — a checked invite link or null;
+        groupKey, anyKey, groupHelpKey — string keys }. Links are set as attributes by jcWaShareWire, never markup. */
+function jcWaShareHtml(o){
+  return '<p class="wamsg" id="' + esc(o.id) + 'WaText" dir="auto">' + esc(o.text) + '</p>' +
+    '<div class="acts">' + (o.group ? '<a class="btn" id="' + esc(o.id) + 'WaGroup" target="_blank" rel="noopener noreferrer">' + esc(jcT(o.groupKey)) + '</a>' : '') +
+    '<a class="btn ghost" id="' + esc(o.id) + 'WaAny" target="_blank" rel="noopener noreferrer">' + esc(jcT(o.anyKey)) + '</a></div>' +
+    (o.group && o.groupHelpKey ? '<p class="help">' + esc(jcT(o.groupHelpKey)) + '</p>' : '');
+}
+/* done / fail: what the page says after the copy (Pets: "Message copied. Paste it into the group.") */
+function jcWaShareWire(o, done, fail){
+  document.getElementById(o.id + "WaAny").setAttribute("href", "https://wa.me/?text=" + encodeURIComponent(o.text));
+  var g = o.group && document.getElementById(o.id + "WaGroup");
+  if (!g) return;
+  g.setAttribute("href", o.group);
+  g.addEventListener("click", function(){
+    try { navigator.clipboard.writeText(o.text).then(done, fail); } catch(e){ fail(); }
+  });
+}

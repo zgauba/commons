@@ -579,3 +579,16 @@ test("UI review #5 follow-up: with a wider font the two buttons stack rather tha
     expect(box.height).toBeLessThan(70);                                                       // one line at 24px, not two
   }
 });
+
+// WSH row 6: the WhatsApp message box is shared now (app.css); Cats' had no box style (it lived in Pets' CSS)
+test("WSH: the thank-you screen's WhatsApp message sits in the shared dashed box", async ({ page }) => {
+  const b = backend([]);
+  await open(page, b);
+  await page.locator("#rpOpen").click();
+  await page.locator("#rpPlace").fill("Behind the souk");
+  await page.locator("#rpSend").click();
+  await expect(page.locator("h1")).toHaveText("Thanks for reporting");
+  const box = await page.locator("#rpWaText").evaluate((n) => { const s = getComputedStyle(n); return [s.borderTopStyle, s.whiteSpace]; });
+  expect(box).toEqual(["dashed", "pre-line"]);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/wsh-cats-thanks.png", fullPage: true });
+});
