@@ -26,7 +26,7 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 1 | SN-2: name required at sign-up | "SN-2" below | ✓ done 2026-12-10 (#27, #28) |
 | 2 | AG-1: give admin roles by email (+ masked email on the Admins list) | "AG-1", "Masked email…" | ✓ done 2026-12-10 (#31, #32) |
 | 3 | AM-1: community admins switch modules on / off | "AM-1" | ✓ done 2026-12-11 (#36, #37) |
-| 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | popup-tap ✓ 2026-12-11 (#34); `#eventadmin=` next |
+| 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | popup-tap ✓ 2026-12-11 (#34); `#eventadmin=` ✓ 2026-12-11 (#39, EAL) |
 | 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | |
 | 6 | R7, Events-launch slice (list below) | "R7" | |
 | 7 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
@@ -496,7 +496,8 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
   open button (`jcMapPopups` `[data-popopen]`, `commons/assets/map.js` ~113: Events, Courts, Pets, Cats) → delegate on
   `m.getContainer()`; Events' "They're Out" (`[data-report]`, `events.js` ~880). Pre-launch because it can bite on
   event night. Screen-logic tier.
-- **Per-event admin link: token into the fragment** (Zee 2026-11-08, R4b-1 plan Q2): still open — `admin.js:1747`
+- **Per-event admin link: token into the fragment** (Zee 2026-11-08, R4b-1 plan Q2): ✓ **done 2026-12-11** (#39,
+  `docs/plans/EAL-contract.md`: `#eventadmin=`, kept per tab like `#admininvite=`, old links still work). Was: `admin.js:1747`
   builds `?eventadmin=<token>`. Move to `#eventadmin=` like the R4b-1a invites, so the token stays out of logs, Referer
   and the sign-in `next` (`api.js:240` allow-list changes with it). Small own PR; keep old `?eventadmin=` links working.
 - **Watch:** WebKit `event-day.spec.js:240` ("By Number, tap Nearest Me, a refresh redraws the list…") failed once
