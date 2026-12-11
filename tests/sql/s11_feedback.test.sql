@@ -142,10 +142,14 @@ begin
   if not exists (select 1 from net.http_request_queue q
                   where q.url = 'https://api.resend.com/emails'
                     and convert_from(q.body, 'utf8')::jsonb -> 'to' = '["owner@s11.test"]'
-                    and convert_from(q.body, 'utf8')::jsonb ->> 'text' like (6 + b_unsent) || ' new (' || (6 + b_unread) || ' unread) from %'
-                    -- the homes list is sorted and cut at 400 characters: other communities' labels can push ours
-                    -- out, so the label is checked only when this slice's rows are the whole batch
-                    and (b_unsent > 0 or convert_from(q.body, 'utf8')::jsonb ->> 'text' like '%Villa 7 · North%')
+                    -- the whole first line, rebuilt from this run's batch (other communities' unsent rows included)
+                    and split_part(convert_from(q.body, 'utf8')::jsonb ->> 'text', E'.\n', 1)
+                        = (6 + b_unsent) || ' new (' || (6 + b_unread) || ' unread) from '
+                          || (select left(string_agg(distinct coalesce(f.home_label, 'no home yet'), '; '), 400)
+                                from jc_feedback f where f.notified_at = now())
+                    -- this slice's home is named on every run (the list is sorted and cut at 400 characters: it
+                    -- would only drop out behind ~20 other unsent home labels; then this fails loudly)
+                    and convert_from(q.body, 'utf8')::jsonb ->> 'text' like '%Villa 7 · North%'
                     and convert_from(q.body, 'utf8')::jsonb ->> 'text' not like '%dog park%') then
     raise exception 'FAIL F07f request: %', (select jsonb_agg(convert_from(body, 'utf8')) from net.http_request_queue); end if;
   if jc_private.feedback_notify() <> 0 then raise exception 'FAIL F07g re-sent'; end if;
