@@ -113,15 +113,21 @@ test("the server refuses: error shown, the section keeps its old state", async (
 
 test("the network fails: an error line, the section keeps its old state", async ({ page }) => {
   const b = modulesBackend();
-  b.st.fail = "NETWORK_X";
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await openModules(page);
+  let aborted = 0;                                               // the request itself fails (no server reply at all)
+  await page.route("**/rest/v1/rpc/jc_admin_module_set", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    aborted++; return route.abort("internetdisconnected");
+  });
   page.once("dialog", (d) => d.accept());
   await page.locator('[data-mdpick="bookings"]').click();
   await expect(page.locator("#msg")).toHaveClass(/err/);
   await expect(page.locator("#msg")).not.toBeEmpty();
   await expect(rowState(page, "bookings")).toHaveText("On");
+  expect(aborted).toBe(1);
+  expect(b.st.modules.bookings.enabled).toBe(true);
 });
 
 test("two quick taps send one call", async ({ page }) => {
