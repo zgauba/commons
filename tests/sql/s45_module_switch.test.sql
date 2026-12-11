@@ -29,8 +29,8 @@ begin
     ('testville45b', 'Testville 45b', 24.53, 54.43,
      '{"events": {"enabled": true}, "pets": {"enabled": false}}');
   insert into jc_villages (community_id, key, name_en) values ('testville45', 'north', 'North');
-  insert into jc_events (community_id, slug, title_en, status) values ('testville45', 'picnic45', 'Picnic', 'open');
-  insert into jc_cats (community_id, num) values ('testville45', 1);
+  insert into jc_events (community_id, slug, title_en, status) values ('testville45', 'picnic45', 'Picnic', 'live');
+  insert into jc_cats (community_id, num, name) values ('testville45', 1, 'Tabby');
   perform jc_code_set('testville45', 'join', 'S45-JOIN-CODE-01');
   perform jc_code_set('testville45', 'community', 'S45-COMMUNITY-01');
 
