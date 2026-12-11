@@ -278,7 +278,7 @@ function show(name){
   /* back, in the top bar: sign-ups → the events list; pin move → the sign-ups */
   jcBack(name === "signups" ? leaveSignups
        : name === "pinmove" ? function(){ pm = null; show("signups"); }
-       : name === "feedback" || name === "health" || name === "households" || name === "admins" || name === "codes" || name === "access" || name === "petsgroup"
+       : name === "feedback" || name === "health" || name === "households" || name === "admins" || name === "codes" || name === "access" || name === "petsgroup" || name === "modules"
          ? function(){ show("home"); }
        : name === "names" ? mnBack
        : name === "adminlog" ? function(){ show("households"); }
@@ -539,6 +539,7 @@ function admCommunityHtml(){
     setRow("hhOpen", jcT("adm_hh_open"), jcT("adm_row_hh_d")),
     setRow("healthOpen", jcT("adm_h_open"), jcT("adm_row_health_d")),
     setRow("mnOpen", jcT("adm_mn_open"), jcT("adm_row_names_d")),
+    setRow("mdOpen", jcT("adm_md_open"), jcT("adm_row_modules_d")),
     setRow("codesOpen", jcT("adm_codes"), jcT("adm_row_codes_d")));
   if (owner) rows.push(setRow("fbOpen", jcT("adm_fb_title"),
     fb && fb.unread ? jcFmt("adm_fb_unread", { n: fb.unread }) : jcT("adm_row_fb_d"), !!(fb && fb.unread)));
@@ -719,6 +720,7 @@ var VIEWS = {
     on("healthOpen", function(){ health = null; show("health"); });
     on("hhOpen", function(){ hh = null; show("households"); });
     on("mnOpen", function(){ mnDraft = null; mnSec = null; show("names"); });
+    on("mdOpen", function(){ show("modules"); });
     on("adOpen", function(){ ad = null; adFind = { q: "", m: null, pick: {} }; show("admins"); });   /* no old lookup on a new visit (review M2) */
     on("codesOpen", function(){ show("codes"); });
     on("accessOpen", function(){ show("access"); });
@@ -999,6 +1001,23 @@ var VIEWS = {
      village with its members. Names are what the server sends (display name or masked email). */
   /* R4b-1a — admins at every level: named people, one-time invite links, one-tap Remove (community admins only;
      the server enforces it) */
+  /* AM-1b — Modules (community admins; the server enforces it): each section On or Off in words, the community's
+     own section names; tap → the usual confirm (what residents will see; nothing is deleted) → one call, then the
+     bar and this list follow at once. A section with no entry in the community's settings is Off. */
+  modules: function(){
+    var html = '<h1>' + esc(jcT("adm_md_title")) + '</h1><p class="sub">' + esc(jcT("adm_md_sub")) + '</p>' + msgBox();
+    if (!cfg) { el("view").innerHTML = html; el("msg").className = "msg err"; el("msg").textContent = jcT("error_config"); return; }
+    el("view").innerHTML = html + '<ul class="mnlist">' + MD_KEYS.map(function(k){
+      return '<li><button type="button" data-mdpick="' + k + '"' + (mdBusy ? ' disabled' : '') + '>' + jcIcon(k, 22) +
+        '<span class="nm" dir="auto">' + esc(jcModName(k)) + '</span>' +
+        '<span class="cur">' + esc(jcT(jcModuleOn(cfg, k) ? "adm_md_on" : "adm_md_off")) + '</span>' +
+        '<span class="chev" aria-hidden="true">›</span></button></li>';
+    }).join("") + '</ul>';
+    Array.prototype.forEach.call(document.querySelectorAll("[data-mdpick]"), function(b){
+      b.addEventListener("click", function(){ mdSwitch(b.dataset.mdpick); });
+    });
+  },
+
   /* RM — Section Names (community admins; the server enforces it): per module a name (EN + AR, or neither)
      and an optional title. Saving one section never touches another; empty boxes = the usual name. */
   names: function(){
@@ -1256,7 +1275,9 @@ var VIEWS = {
     html += '<p class="sub">' + esc(jcT("adm_log_sub")) + '</p>' +
       (hlog.length ? '<ul class="fblist">' + hlog.map(function(l){
         var t = hObj(l.target) || {}, h = typeof t.home_id === "string" ? hhHome(t.home_id) : null;
-        var what = jcOwn(LOG_KEYS, l.action) ? jcT("adm_log_" + l.action) : jcFmt("adm_log_other", { k: String(l.action) });
+        var what = l.action === "module_set" && MD_KEYS.indexOf(t.module) >= 0 && typeof t.on === "boolean"
+          ? jcFmt(t.on ? "adm_log_module_set_on" : "adm_log_module_set_off", { m: jcModName(t.module) })   /* AM-1b */
+          : jcOwn(LOG_KEYS, l.action) ? jcT("adm_log_" + l.action) : jcFmt("adm_log_other", { k: String(l.action) });
         var who = typeof l.actor === "string" && l.actor ? l.actor : jcT("adm_log_auto");
         return '<li class="read"><div class="fbhead"><span class="fbkind">' + esc(what) + '</span>' +
           '<small>' + esc(hDate(l.at)) + '</small></div>' +
@@ -1345,6 +1366,31 @@ function mnSave(k, v, form){
   });
 }
 
+/* ---------- AM-1b — modules on / off ---------- */
+var MD_KEYS = ["events", "bookings", "pets", "cats"];   /* the switchable sections (AM-1a jc_admin_module_set) */
+var mdBusy = false;
+function mdSwitch(k){
+  if (mdBusy || MD_KEYS.indexOf(k) < 0) return;
+  var turnOn = !jcModuleOn(cfg, k), name = jcModName(k);
+  if (!window.confirm(jcFmt(turnOn ? "adm_md_on_q" : "adm_md_off_q", { m: name }))) return;
+  mdBusy = true;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-mdpick]"), function(b){ b.disabled = true; });
+  rpc("jc_admin_module_set", { p_module: k, p_on: turnOn }).then(function(mods){
+    mdBusy = false;
+    cfg = Object.assign({}, cfg, { modules: hObj(mods) || {} });
+    paint();                                  /* the bar shows / hides the section at once */
+    if (current !== "modules") return;        /* left the screen meanwhile: never draw over another */
+    VIEWS.modules();
+    showOk(jcFmt(turnOn ? "adm_md_now_on" : "adm_md_now_off", { m: name }));
+  }, function(e){
+    mdBusy = false;
+    if (e.code === "NOT_ADMIN") return fail(e);
+    if (current !== "modules") return;
+    VIEWS.modules();
+    jcShowErrFor("adm_md_err_", e.code);
+  });
+}
+
 var LOG_KEYS = { home_edit: "y", home_pin_set: "y", home_suppress: "y" /* old rows (HH removed the action) */, member_remove: "y", member_name_clear: "y", invite_approve: "y",
   invite_decline: "y", code_rotate: "y", broadcast_set: "y", notice_resolve: "y", event_save: "y", event_publish: "y",
   event_signups: "y", event_announce: "y", event_close: "y", event_autoclose: "y", entry_moderate: "y", entry_pin_set: "y",
@@ -1355,6 +1401,8 @@ var LOG_KEYS = { home_edit: "y", home_pin_set: "y", home_suppress: "y" /* old ro
   module_admin_link: "y", module_admin_accept: "y", module_admin_revoke: "y",
   /* RM */
   module_label_set: "y",
+  /* AM-1 */
+  module_set: "y",
   /* R5d-1: Pets (S4 + R5a). stray_save / pet_care_* stay: the admin log keeps their old rows after CC-7c */
   stray_save: "y", pet_care_set: "y", pet_care_add: "y", pet_archive: "y", sighting_hide: "y", pets_group_set: "y",
   /* soft archive */

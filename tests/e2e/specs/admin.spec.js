@@ -948,8 +948,8 @@ test("Organizer Tools sub-menu: Events · Courts · Pets · Community · Banner 
   await page.locator("#atab-community").click();
   await expect(page).toHaveURL(/tab=community/);
   await expect(page.locator("#healthOpen")).toBeVisible();
-  await expect(page.locator(".setrow b")).toHaveText(["Admins", "Households", "App Health & Notices", "Section Names", "Codes",
-    "Feedback Inbox", "Your Access"]);
+  await expect(page.locator(".setrow b")).toHaveText(["Admins", "Households", "App Health & Notices", "Section Names", "Modules", "Codes",
+    "Feedback Inbox", "Your Access"]);   // AM-1b: Modules after Section Names
   await page.reload();
   await expect(page.locator("#atab-community")).toHaveAttribute("aria-selected", "true");
 });
@@ -996,7 +996,7 @@ test("Community rows: each opens its screen and Back returns to the rows; Arabic
   await signIn(page);
   await page.goto("admin/?tab=community");
   await expect(page.locator("#codesOpen small")).toHaveText("Change the join code and the organizer codes");
-  for (const [id, h1] of [["codesOpen", "Codes"], ["accessOpen", "Your Access"], ["hhOpen", "Households"]]) {
+  for (const [id, h1] of [["codesOpen", "Codes"], ["accessOpen", "Your Access"], ["hhOpen", "Households"], ["mdOpen", "Modules"]]) {
     await page.locator("#" + id).click();
     await expect(page.locator("h1")).toHaveText(h1);
     await page.locator("#jcBackBtn").click();

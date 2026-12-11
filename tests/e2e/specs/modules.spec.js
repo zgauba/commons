@@ -1,0 +1,191 @@
+// AM-1b — Organizer Tools → Community → Modules (contract docs/plans/AM-1b-contract.md).
+// Server: AM-1a jc_admin_module_set(p_module, p_on), community admins only; config `modules` drives the bar.
+const { test, expect } = require("@playwright/test");
+const { stubBackend, ok, raise, CONFIG } = require("./stub");
+const { adminBackend, signIn } = require("./backends");
+
+const callsTo = (calls, name) => calls.filter((c) => c.name === name);
+
+// like the real island today: no `cats` key at all; bookings carries its own settings
+const START = { events: { enabled: true }, bookings: { enabled: true, per_home_active: 2 }, pets: { enabled: false } };
+
+function modulesBackend(opts = {}) {
+  const ab = adminBackend({ scopes: opts.scopes || ["community"] });
+  const st = Object.assign(ab.st, { modules: JSON.parse(JSON.stringify(opts.modules || START)), fail: null, log: opts.log || [] });
+  const rpc = Object.assign({}, ab.rpc, {
+    jc_config_get: () => ok(Object.assign({}, CONFIG, { modules: st.modules })),
+    jc_admin_module_set: (a) => {
+      if (!st.scopes.includes("community")) return raise("NOT_ADMIN");
+      if (st.fail) return raise(st.fail);
+      const cur = st.modules[a.p_module];
+      st.modules = Object.assign({}, st.modules,
+        { [a.p_module]: Object.assign({}, cur && typeof cur === "object" ? cur : {}, { enabled: a.p_on }) });
+      return ok(st.modules);
+    },
+    jc_admin_homes_list: () => ok({ homes: [], pending: [] }),
+    jc_admin_log_list: () => ok(st.log),
+  });
+  return { st, rpc };
+}
+async function openModules(page) {
+  await page.goto("admin/?tab=community");
+  await page.locator("#mdOpen").click();
+  await expect(page.locator("h1")).toHaveText("Modules");
+}
+const rowState = (page, k) => page.locator('[data-mdpick="' + k + '"] .cur');
+
+test("community admin sees Modules: four sections in words; a section with no entry is Off", async ({ page }) => {
+  const b = modulesBackend();
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await expect(page.locator("#mdOpen")).toHaveCount(0);           // not on the Commons home, only in Organizer Tools
+  await openModules(page);
+  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["Events", "Bookings", "Pets", "Cats"]);
+  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["On", "On", "Off", "Off"]);
+});
+
+test("a module-only admin (Events) doesn't see the Modules row", async ({ page }) => {
+  const b = modulesBackend({ scopes: ["events"] });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await expect(page.locator("#accessOpen")).toBeVisible();        // the Community screen did draw
+  await expect(page.locator("#mdOpen")).toHaveCount(0);
+});
+
+test("switch off: confirm says nothing is deleted + hidden until back on; one call; row, bar and message follow", async ({ page }) => {
+  const b = modulesBackend();
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  await expect(page.locator('#tabbar a[data-tab="events"]')).toHaveCount(1);
+  let asked = null;
+  page.once("dialog", (d) => { asked = d.message(); d.accept(); });
+  await page.locator('[data-mdpick="events"]').click();
+  await expect(page.locator("#msg")).toHaveText("Events is now off.");
+  expect(asked).toBe("Switch Events off? Residents won't see it until you switch it back on. Nothing is deleted.");
+  expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "events", p_on: false }]);
+  await expect(rowState(page, "events")).toHaveText("Off");
+  await expect(page.locator('#tabbar a[data-tab="events"]')).toHaveCount(0);   // gone from the bar at once
+  expect(b.st.modules.bookings).toEqual({ enabled: true, per_home_active: 2 });
+});
+
+test("switch Cats on where the community has no cats key: confirm wording, one call, row and bar show it", async ({ page }) => {
+  // Events off so the organizer's bar (3 chosen sections) has room for Cats; still no cats key
+  const b = modulesBackend({ modules: Object.assign({}, START, { events: { enabled: false } }) });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  await expect(rowState(page, "cats")).toHaveText("Off");
+  let asked = null;
+  page.once("dialog", (d) => { asked = d.message(); d.accept(); });
+  await page.locator('[data-mdpick="cats"]').click();
+  await expect(page.locator("#msg")).toHaveText("Cats is now on.");
+  expect(asked).toBe("Switch Cats on? Residents will see it straight away.");
+  expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "cats", p_on: true }]);
+  await expect(rowState(page, "cats")).toHaveText("On");
+  await expect(page.locator('#tabbar a[data-tab="cats"]')).toHaveCount(1);
+});
+
+test("cancel the confirm: no call, nothing changes", async ({ page }) => {
+  const b = modulesBackend();
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  page.once("dialog", (d) => d.dismiss());
+  await page.locator('[data-mdpick="pets"]').click();
+  await expect(rowState(page, "pets")).toHaveText("Off");
+  expect(callsTo(calls, "jc_admin_module_set")).toHaveLength(0);
+});
+
+test("the server refuses: error shown, the section keeps its old state", async ({ page }) => {
+  const b = modulesBackend();
+  b.st.fail = "BAD_MODULE";
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  page.once("dialog", (d) => d.accept());
+  await page.locator('[data-mdpick="pets"]').click();
+  await expect(page.locator("#msg")).toHaveText("That section can't be switched on or off here.");
+  await expect(page.locator("#msg")).toHaveClass(/err/);
+  await expect(rowState(page, "pets")).toHaveText("Off");
+});
+
+test("the network fails: an error line, the section keeps its old state", async ({ page }) => {
+  const b = modulesBackend();
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  let aborted = 0;                                               // the request itself fails (no server reply at all)
+  await page.route("**/rest/v1/rpc/jc_admin_module_set", (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    aborted++; return route.abort("internetdisconnected");
+  });
+  page.once("dialog", (d) => d.accept());
+  await page.locator('[data-mdpick="bookings"]').click();
+  await expect(page.locator("#msg")).toHaveClass(/err/);
+  await expect(page.locator("#msg")).not.toBeEmpty();
+  await expect(rowState(page, "bookings")).toHaveText("On");
+  expect(aborted).toBe(1);
+  expect(b.st.modules.bookings.enabled).toBe(true);
+});
+
+test("two quick taps send one call", async ({ page }) => {
+  const b = modulesBackend();
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  page.on("dialog", (d) => d.accept());
+  await page.locator('[data-mdpick="pets"]').dblclick();
+  await expect(page.locator("#msg")).toHaveText("Pets is now on.");
+  expect(callsTo(calls, "jc_admin_module_set")).toHaveLength(1);
+});
+
+test("the admin log says which section was switched, on or off, in words", async ({ page }) => {
+  const b = modulesBackend({ log: [
+    { at: "2026-12-11T08:00:00Z", actor: "Zee", action: "module_set", target: { module: "pets", on: false } },
+    { at: "2026-12-11T07:00:00Z", actor: "Zee", action: "module_set", target: { module: "cats", on: true } },
+  ] });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await page.locator("#hhOpen").click();
+  await page.locator("#logOpen").click();
+  await expect(page.locator(".fblist .fbkind")).toHaveText(["Switched Pets off", "Switched Cats on"]);
+});
+
+test("Arabic: the Modules screen and its states are translated, right to left", async ({ page }) => {
+  const b = modulesBackend();
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  await page.locator("#langBtn").click();
+  await expect(page.locator("h1")).toHaveText("تشغيل الأقسام");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["يعمل", "يعمل", "متوقف", "متوقف"]);
+  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "القطط"]);
+});
+
+test("the server says NOT_ADMIN mid-switch: the screen leaves Modules (no stale admin view)", async ({ page }) => {
+  const b = modulesBackend();
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  b.st.scopes = [];                                              // the role was removed meanwhile
+  page.once("dialog", (d) => d.accept());
+  await page.locator('[data-mdpick="pets"]').click();
+  await expect(page.locator("h1")).not.toHaveText("Modules");
+  expect(callsTo(calls, "jc_admin_module_set")).toHaveLength(1);
+});
+
+test("an odd module_set log entry falls back to words, never the raw action name", async ({ page }) => {
+  const b = modulesBackend({ log: [
+    { at: "2026-12-11T08:00:00Z", actor: "Zee", action: "module_set", target: { module: "marketplace", on: "yes" } },
+  ] });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await page.locator("#hhOpen").click();
+  await page.locator("#logOpen").click();
+  await expect(page.locator(".fblist .fbkind")).toHaveText(["Switched a section on or off"]);
+});
