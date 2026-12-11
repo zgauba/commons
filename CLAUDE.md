@@ -6,7 +6,7 @@ If you're a Claude Code session starting work in this repo, read this file first
 
 **Jubail Commons**: community-run events, facility booking, pet directory and community cats for Jubail Island, Abu Dhabi. Platform name "Commons"; multi-community pattern is "⟨Community⟩ Commons". The app lives in `commons/` and is served at **commons.ae** by Cloudflare Pages (build output directory `commons/`, no build command).
 
-Split out of `zgauba/zgauba.github.io` on 2026-11-26 (full history kept; plan `docs/plans/SPLIT-commons-repo-contract.md`). That repo keeps Zeeshan's personal page, the `/jubail/` redirect, the legacy Halloween site and its SignalPost (`jh_`) migrations, plus a `commons/` redirect stub so old `zgauba.github.io/commons/…` links forward to commons.ae. PR numbers up to #226 in docs and commit messages refer to that repo (`zgauba.github.io#NNN`).
+Split out of `zgauba/zgauba.github.io` on 2026-11-26 (full history kept; plan `docs/plans/SPLIT-commons-repo-contract.md`). That repo keeps Zeeshan's personal page, the `/jubail/` redirect, the legacy Halloween site and its SignalPost (`jh_`) migrations. It went private on 2026-12-11, so old `zgauba.github.io/…` links (Halloween, `/jubail/`, `/commons/`) return 404 by decision (HCL). PR numbers up to #226 in docs and commit messages refer to that repo (`zgauba.github.io#NNN`).
 
 Backend: dedicated Supabase project **JubailCommons** (`qrpxfssdeeuzmsmlbtbu`, ap-south-1). Never put `jc_` tables in SignalPost (`hrdmhifeynnokzjqtlsa`). Schema SQL: `supabase/commons/migrations/`.
 
@@ -26,7 +26,7 @@ Backend: dedicated Supabase project **JubailCommons** (`qrpxfssdeeuzmsmlbtbu`, a
 - **This repo is PUBLIC** (until the R8 launch-gate step makes it private). Never commit: organizer/admin codes, sign-up passcodes, service-role keys, resident data. Supabase publishable (anon) keys in HTML are public by design.
 - **PII only when necessary** (Zee, 2026-11-16; replaces the old zero-PII promise): collect personal data only when a feature genuinely needs it, never "just in case". Opt-in where possible, minimal, disclosed on the screen that collects it, deleted once it's no longer needed. First-party only: no third parties, no ad-tech. Never a silent schema change.
 - **Never change a `jc_` signup-class RPC's signature once live** (cached pages + PostgREST overload ambiguity). Follow-up RPCs instead.
-- **GitHub Pages stays OFF in this repo**: a project site named `commons` would claim `zgauba.github.io/commons/` and fight the redirect stub.
+- **GitHub Pages stays OFF in this repo**: a project site named `commons` would claim `zgauba.github.io/commons/`.
 
 ## App rules (`commons/`)
 

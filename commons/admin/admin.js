@@ -133,7 +133,7 @@ var hlog = null;          /* R1: jc_admin_log_list rows */
 var hhBusy = false;       /* R1: a households write is in flight — one at a time (as H6) */
 var hhPin = null;         /* R1.1: { id (home) } — the households pin fix (hhpin view) */
 
-/* Halloween 2026, as residents knew it (jubail-halloween/): friendly wording and the
+/* Halloween 2026, as residents knew it: friendly wording and the
    pin hints PR 5 draws (ring = which gate, icon = what's handed out). Arabic: DRAFT. */
 var HALLOWEEN = { fields: {
   treats: { type: "enum", values: ["candy", "non_food", "both"], required: true, pin: "glyph",

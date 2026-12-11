@@ -54,7 +54,7 @@ const MEMBER_NO_PIN = Object.assign({}, MEMBER_NO_HOME, { home: HOME_V12_NO_PIN 
 const CONFIG = {
   id: "jubail", name_en: "Jubail Commons", name_ar: "كومنز الجبيل",
   modules: { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: false } },
-  links: { halloween_archive: "https://zgauba.github.io/jubail-halloween/" }, broadcast: "",
+  links: {}, broadcast: "",
   map: { lat: 24.53, lng: 54.43, zoom: 15 },
   villages: [
     { key: "ain-al-maha", en: "Ain Al Maha", ar: "عين المها", status: "delivered", delivery: null, parent: null },
