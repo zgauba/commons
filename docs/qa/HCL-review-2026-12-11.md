@@ -35,3 +35,19 @@ deny paths: harmless, and a gate file, so left as is (it also blocks re-adding t
 One transaction: migration + history row `20261211130000`. After: jubail and e2e `links` = `{}` (md5 99914b93…, as
 expected); `modules` md5 unchanged for both (e2e 6226cc15…, jubail f08d037d…); history row present; live suite
 1,067 + 1,208 = **2,275 checks** passed (includes HL01).
+
+## Evaluator
+- Round 1 (final), HEAD 1f0b120: PASS 3 · FAIL 1 · HUMAN 1 → NOT READY. FAIL row 3: the footer test no longer ran with
+  a config naming the Halloween link (stub dropped it). **Fixed** (2e3b3a9): the test sets its own config with
+  `halloween_archive`. Also noted plan-followed red (Done when table not yet in the PR body): fixed.
+- Round 2 (final), HEAD bbe0adb, contract d1138887: **PASS 3 · FAIL 0 · HUMAN 2** → NOT READY.
+  - Row 2 HUMAN: live data (the evaluator may not query live). Evidence I ran: "Live apply" above.
+  - Row 3 HUMAN: the commons.ae curl is after deploy. Before merge, the branch preview
+    (`9f43a03b.commons-app-cp6.pages.dev/admin/`) sends `frame-ancestors 'none'` + `X-Frame-Options: DENY`; the
+    `_headers` rules are unchanged (comment-only diff). I'll curl commons.ae after the merge deploys.
+
+Evaluator disputes: none.
+
+## Merge evidence
+TIER: 3
+CODE-REVIEW: critical=0 high=0 head=9ecc8bba44140d4038f7c1ccd78cc24bfeae5f83
