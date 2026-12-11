@@ -69,3 +69,13 @@ test file → exit 2; unchanged suite → exit 0.
 
 Round 1 (first-committed contract, e92ddafd): **FIX**: the contract proved a pass only while Jubail is empty. Fixed by
 contract row 7 (`--residents` run + control). Round 2 (contract 99da9bde, head 00615ff): **PASS**, always-stop none.
+
+## Evaluator
+
+Round 1 (final), head dfc3bb6, contract 99da9bde: **NOT READY**. PASS 3 (rows 1, 2, 6) · HUMAN 4 (rows 3 mutation, 4, 5, 7: each needs a run on the live JubailCommons DB, which the evaluator may not touch; the builder's runs and live counts are recorded above) · FAIL 1 (no intent PASS recorded for the contract as first committed, e92ddafd: that version got FIX, and the fixed version 99da9bde got PASS). Evaluator verified locally: no `jubail` in tests/sql, no ABORT in 00_grants, guard exits 3 on a scratch `jc_join('jubail', …)` line and 0 on the clean suite, `--residents` builds for both parts, CI green on dfc3bb6, no assertion removed or loosened (diff swaps ids/keys only). Re-agreed #7 judged tighter.
+
+For Zeeshan (HUMAN rows): rows 3, 4, 5 and 7 rest on the dry runs in "Test runs" and "Persistence" above (2026-12-11, linked CLI). Intent row: decide whether the round-2 PASS on the fixed contract covers it.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=dfc3bb6a120d5f5e4986938301f42c54bafd5332 contract=99da9bde
