@@ -84,7 +84,9 @@ declare
     -- SN-2a name required
     'jc_admin_member_name_clear',
     -- AG-1a admin roles by email
-    'jc_admin_member_find', 'jc_admin_roles_give', 'jc_admin_roles_seen', 'jc_admin_step_down'];
+    'jc_admin_member_find', 'jc_admin_roles_give', 'jc_admin_roles_seen', 'jc_admin_step_down',
+    -- AM-1a modules on / off
+    'jc_admin_module_set'];
 begin
   -- Pre-launch suite: fixtures are written into 'jubail' and rolled back. Refuse to run
   -- once real residents exist — post-launch tests must move to a test community.
