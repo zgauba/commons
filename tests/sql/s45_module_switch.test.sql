@@ -1,7 +1,7 @@
 -- AM-1a — community admins switch modules on / off (DB half).
 -- Done-when (docs/plans/AM-1a-contract.md): row 1 MS01–MS06 · row 2 MS10–MS14 · row 3 MS20–MS28 · row 4 MS30–MS31 · reviews 2026-12-11: MS07–MS09 (shapes), MS15 (anon), MS04c, MS31 (both directions).
 -- Each fails on the code live before AM-1a (jc_admin_module_set doesn't exist).
--- Own communities (testville45, testville45b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville45, testville45b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare
@@ -23,7 +23,7 @@ begin
   -- ---------- fixtures (as postgres) ----------
   insert into auth.users (id, email) values (c1, 'c1@s45.test'), (r1, 'r1@s45.test'), (ea, 'ea@s45.test'),
     (pa, 'pa@s45.test'), (cc, 'cc@s45.test'), (c2, 'c2@s45.test');
-  -- testville45 has no `cats` key (like jubail today); bookings carries its own settings
+  -- testville45 has no `cats` key (like the real island today); bookings carries its own settings
   insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
     ('testville45', 'Testville 45', 24.53, 54.43,
      '{"events": {"enabled": true}, "bookings": {"enabled": true, "per_home_active": 2, "per_home_per_day": 1},
