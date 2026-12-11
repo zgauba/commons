@@ -30,3 +30,8 @@ counts scripts; CSP unaffected). LOW, all accepted: (1) `.claude/auto-merge.json
 deny paths: harmless, and a gate file, so left as is (it also blocks re-adding the file without review);
 (2) a double blank line in landing.spec.js where the removed test was: cosmetic, left; (3) review file missing: fixed
 (this file).
+
+## Live apply (Zeeshan "apply", 2026-12-11)
+One transaction: migration + history row `20261211130000`. After: jubail and e2e `links` = `{}` (md5 99914b93…, as
+expected); `modules` md5 unchanged for both (e2e 6226cc15…, jubail f08d037d…); history row present; live suite
+1,067 + 1,208 = **2,275 checks** passed (includes HL01).
