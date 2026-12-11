@@ -31,8 +31,8 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 6 | R7, Events-launch slice (list below) | "R7" | |
 | 7 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
 
-**R7 items on the launch path:** SQL suite fixtures off `jubail` + drop the `00_grants` guard (required before any
-real Jubail account) · `jc_assert_admin` community check · join wrong-community help · retire the shared `events`
+**R7 items on the launch path:** ~~SQL suite fixtures off `jubail` + drop the `00_grants` guard~~ ✓ SQLFIX
+2026-12-11 · `jc_assert_admin` community check · join wrong-community help · retire the shared `events`
 organizer code (AG-1 replaces it) · structural audit of the grant model, now after AM-1 (the last migration before
 launch) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · organizer guide
 for community and Events admins · Halloween site retirement · free-tier decision (Pro before resident data).
@@ -719,9 +719,13 @@ No switch.
   After the last feature (Commons home v2) so it's reviewed once, against the final app.
 - Per-community split of App Health's platform numbers (needed before a second community admin exists).
 - **Moved from `backlog.md` 2026-12-09 (each checked against code / live DB that day):**
-  - **SQL suite fixtures off `jubail`** + drop the `00_grants` ABORT guard (R4b-1 plan, super-admin track): still open —
-    `tests/sql/s1`–`s5` seed `jubail`, `00_grants.test.sql:89` aborts once Jubail has residents. Required before any
-    real Jubail account.
+  - ~~**SQL suite fixtures off `jubail`** + drop the `00_grants` ABORT guard~~ ✓ **Done 2026-12-11 (SQLFIX,
+    `docs/plans/SQLFIX-contract.md`)**: s1–s5 run in their own island-shaped test communities (`testisle1`–`5`,
+    `pg_temp.jc_test_island` in `tests/sql/01_fixtures.sql`, which documents the pattern for new slices); the ABORT is
+    gone; `build_dryrun.sh` refuses to build if a test file names `jubail` or `'e2e'`, and `--residents` proves the
+    suite passes with residents in every real community. Follow-up (not on the launch path): `s11_feedback` still
+    wipes `jc_feedback` and the Resend vault secrets globally (rolled back) and counts exactly; scope it to its own
+    community's rows (SQLFIX database review M3).
   - **`jc_assert_admin` code-grant lookup has no community check** (RM-a security L1): still open — the live function
     matches `jc_admin_grants` on user + scope only, never `g.community_id = v_comm`. Latent while an account belongs to
     one community; fix in its own migration + test (or in the grant-model structural audit below).

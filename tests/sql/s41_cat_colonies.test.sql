@@ -3,7 +3,7 @@
 -- before), row 3 (map points carry headcount + new_colony), row 4 (a resident still gets NOT_ADMIN; no resident read
 -- returns the new columns).
 --   CO01 stored + returned · CO02 refusals · CO03 old callers unchanged · CO04 map points + residents · CO05 table rule
--- Own community (testville41) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own community (testville41) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

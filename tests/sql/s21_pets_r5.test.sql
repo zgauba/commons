@@ -2,7 +2,7 @@
 -- (CC-7d: the stray editor, territory + care record RPCs and the strays / community filters left Pets)
 -- sightings retention (reporter erased after 24 h, rows deleted after 30 days), the missing-pet show-home
 -- opt-in, and the members-only pets WhatsApp group link.
--- Own communities (testville21 / testville21b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville21 / testville21b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

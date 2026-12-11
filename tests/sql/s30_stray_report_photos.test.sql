@@ -2,7 +2,7 @@
 -- read it, replace / withdraw, retire on Not a stray, nightly retention. CC-7d: Organizer Tools' close + list are gone
 -- (the moves to a Pets stray, P08 / P09 / P12e / P14d, went with them — the Cats queue's moves are s38 RP02 / RP03 /
 -- RP05j); the organizer here is a community admin, who reads through the Cats rule.
--- Own communities (testville30 / testville30b) — never jubail. Rolled back by build_dryrun.sh (storage rows included).
+-- Own communities (testville30 / testville30b) — never a real community. Rolled back by build_dryrun.sh (storage rows included).
 do $t$
 declare
   r1 uuid := '00000000-0000-4000-8000-000000003001';  -- reporter, home 1

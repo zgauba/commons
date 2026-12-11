@@ -1,7 +1,7 @@
 -- IM-3 — Cats road incidents (DB only).
 -- Done-when (docs/plans/IM-3-contract.md): row 1 IN01 add + refusals + rate limit · row 2 IN02 killed → Deceased ·
 -- row 3 IN03 edit / hide / admin log · row 4 IN04 programme reads · row 5 IN05 residents · row 6 IN06 account deletion.
--- Own communities (testville42, testville42b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville42, testville42b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

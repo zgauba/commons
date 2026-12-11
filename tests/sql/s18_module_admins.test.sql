@@ -1,7 +1,7 @@
 -- R4a-2 — per-person module admins by invite link (Zee decision 10) + two R4a deferred fixes (bidi controls in
 -- jc_clean_line callers; block reasons capped at 185 so 'BLOCKED: ' || reason (B-1 F1; was 'Court blocked: ') fits cancel_reason whole).
 -- Each module-admin check fails on the code live before R4a-2 (no jc_module_admin_* functions; the gates only read
--- codes). Own communities (testville18 / testville18b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- codes). Own communities (testville18 / testville18b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

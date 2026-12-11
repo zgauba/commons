@@ -2,7 +2,7 @@
 -- 'bookings' / 'pets'; the gates; who may invite; the last-admin guard; lists (via / idle); member removal ends every
 -- admin right; existing code / per-event behaviour unchanged. Each UA check fails on the code live before R4a-3
 -- (BAD_SCOPE for community / events, no guard, no via / idle) unless marked "unchanged".
--- Own communities (testville19 / testville19b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville19 / testville19b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

@@ -1,6 +1,6 @@
 -- T5.2 PR 3a behaviour tests: organizer pin moves (home / event-only), broadcast, NO_PIN on
 -- sign-up, the event-only pin cleared when a home is vacated, schema wording caps.
--- Runs in its own communities (testville8 / testville8b), so it never depends on jubail.
+-- Runs in its own communities (testville8 / testville8b), so it never depends on a real community.
 -- Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$

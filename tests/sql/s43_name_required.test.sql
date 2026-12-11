@@ -1,6 +1,6 @@
 -- SN-2a — name required at sign-up (DB half).
 -- Done-when (docs/plans/SN-2a-contract.md): row 1 NR01–NR03 · row 2 NR04–NR09 · row 3 NR10–NR13 · row 4 NR14.
--- Own communities (testville43, testville43b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville43, testville43b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare
