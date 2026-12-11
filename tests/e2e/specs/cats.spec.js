@@ -3,7 +3,7 @@
 // invite pointing at the Cats page. Plan: docs/plans/CC-community-cats.md (CC-1).
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
-const { adminBackend, signIn } = require("./backends");
+const { adminBackend, signIn, tapWhenStill } = require("./backends");
 
 const CATS_ON = Object.assign({}, CONFIG, { modules: Object.assign({}, CONFIG.modules, { cats: { enabled: true } }) });
 const TOKEN = "INVITEtoken_abcdefghij12";
@@ -2281,4 +2281,17 @@ test("IM-4 map key: Arabic, right to left", async ({ page }) => {
   await expect(page.locator("#caLabels h2")).toHaveText("دليل الخريطة");
   await expect(page.locator("#caKey .chip > span:last-child")).toHaveText(["نقطة إطعام", "حادث طريق"]);
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/im4-key-resident-ar.png" });
+});
+
+test("stations map (programme): the popup History button still works after Leaflet re-renders the popup without a new popupopen", async ({ page }) => {
+  await stubBackend(page, { rpc: logBackend(["cats"], { activity: [] }) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await expect(page.locator("#caMap path.leaflet-interactive")).toHaveCount(2);
+  await tapWhenStill(page, page.locator("#caMap .leaflet-interactive").first());
+  await expect(page.locator(".leaflet-popup [data-popopen]")).toBeVisible();
+  await page.evaluate(() => { const p = window.smap._popup; p.setContent(p.getContent()); });
+  await page.locator(".leaflet-popup [data-popopen]").click();
+  await expect(page.locator("h1")).toContainText("S-00");                                   // a station history
 });
