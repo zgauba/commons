@@ -6,7 +6,7 @@
 --        with Cats off; a stray's pending photo can't be written (an owned pet's still can)
 --   ST05 jc_snapshot_run: the pets row has owned + missing and no 'strays'
 --   ST06 regression: a household's owned pet — save, mark missing, the 'missing' list
--- Own communities (testville39, testville39b) — never jubail / e2e. Run via tests/sql/build_dryrun.sh (rolls back —
+-- Own communities (testville39, testville39b) — never a real community (Jubail / e2e). Run via tests/sql/build_dryrun.sh (rolls back —
 -- storage rows included). now() is frozen inside the transaction: rows this run inserts have created_at = now().
 
 do $t$

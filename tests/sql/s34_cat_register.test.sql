@@ -17,7 +17,7 @@
 --   D9 review negatives: unmerge after re-merge (db M1), retention / purge leave cat photos alone, storage
 --      rules for Pets admins / other coordinators / merged cats / module off, cross-community refusals,
 --      clearing + archived stations, the ledger's one-owner rule                                          → CR09
--- Own communities (testville34, testville34b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville34, testville34b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

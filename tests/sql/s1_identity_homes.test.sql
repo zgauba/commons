@@ -30,11 +30,12 @@ begin
     (J, 'jay@example.test');
   insert into jc_communities (id, name_en, map_lat, map_lng) values ('testville', 'Testville', 25.0, 55.0);
   insert into jc_villages (community_id, key, name_en) values ('testville', 'north', 'North');
-  perform jc_code_set('jubail', 'join', 'join-test-1');
-  perform jc_code_set('jubail', 'community', 'Admin Test 1');
-  perform jc_code_set('jubail', 'events', 'events-test-1');
+  perform pg_temp.jc_test_island('testisle1');  -- own island-shaped community (01_fixtures.sql)
+  perform jc_code_set('testisle1', 'join', 'join-test-1');
+  perform jc_code_set('testisle1', 'community', 'Admin Test 1');
+  perform jc_code_set('testisle1', 'events', 'events-test-1');
   perform jc_code_set('testville', 'join', 'tv-join-test');
-  v_err := null; begin perform jc_code_set('jubail', 'pets', '123456'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_code_set('testisle1', 'pets', '123456'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'CODE_TOO_SHORT' then raise exception 'FAIL T00 short code accepted: %', v_err; end if;
   if char_length(jc_code_bootstrap('testville', 'community')) <> 10 then raise exception 'FAIL T00b bootstrap'; end if;
   k := k + 2;
@@ -54,13 +55,13 @@ begin
   k := k + 2;
 
   -- ---------- T04 public config contract ----------
-  v := jc_config_get('jubail');
+  v := jc_config_get('testisle1');
   if not (v ?& array['name_en', 'name_ar', 'links', 'brand', 'modules', 'broadcast', 'map', 'villages', 'tz'])
      or v ? 'retention_days' or v ? 'passcode' or v ? 'admin_code' then
     raise exception 'FAIL T04a config keys: %', (select array_agg(x) from jsonb_object_keys(v) x); end if;
   if jsonb_array_length(v -> 'villages') <> 8
-     or (select x ->> 'parent' from jsonb_array_elements(v -> 'villages') x where x ->> 'key' = 'marsa-al-jubail') <> 'marfaa-al-jubail'
-     or (select x ->> 'status' from jsonb_array_elements(v -> 'villages') x where x ->> 'key' = 'bada-al-jubail') <> 'upcoming' then
+     or (select x ->> 'parent' from jsonb_array_elements(v -> 'villages') x where x ->> 'key' = 'marina') <> 'harbour'
+     or (select x ->> 'status' from jsonb_array_elements(v -> 'villages') x where x ->> 'key' = 'future') <> 'upcoming' then
     raise exception 'FAIL T04b villages: %', v -> 'villages'; end if;
   k := k + 2;
 
@@ -76,10 +77,10 @@ begin
 
   -- ---------- T07 code pre-check retired by T3 (no anon or authenticated access) ----------
   execute 'reset role'; execute 'set local role anon';
-  v_err := null; begin perform jc_code_check('jubail', 'join-test-1'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_code_check('testisle1', 'join-test-1'); exception when others then v_err := sqlerrm; end;
   if v_err not like 'permission denied%' then raise exception 'FAIL T07a anon jc_code_check: %', v_err; end if;
   execute 'reset role'; execute 'set local role authenticated';
-  v_err := null; begin perform jc_code_check('jubail', 'join-test-1'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_code_check('testisle1', 'join-test-1'); exception when others then v_err := sqlerrm; end;
   if v_err not like 'permission denied%' then raise exception 'FAIL T07b authenticated jc_code_check: %', v_err; end if;
   execute 'reset role';
   k := k + 2;
@@ -87,36 +88,36 @@ begin
   -- ---------- T08 join (wrong code returns an error object, fast — H1; case/space-insensitive) ----------
   execute 'set local role authenticated';
   v_t := clock_timestamp();
-  v := jc_join('jubail', 'nope-nope');
+  v := jc_join('testisle1', 'nope-nope');
   if clock_timestamp() - v_t > interval '0.5 seconds' then raise exception 'FAIL T08d join-code failure is tar-pitted (H1: must be fast)'; end if;
   if v ->> 'error' is distinct from 'BAD_CODE' then raise exception 'FAIL T08a: %', v; end if;
-  v := jc_join('jubail', ' JOIN-TEST-1 ');
-  if v ->> 'community' <> 'jubail' then raise exception 'FAIL T08b: %', v; end if;
-  v := jc_join('jubail', 'anything');  -- idempotent for an existing member
+  v := jc_join('testisle1', ' JOIN-TEST-1 ');
+  if v ->> 'community' <> 'testisle1' then raise exception 'FAIL T08b: %', v; end if;
+  v := jc_join('testisle1', 'anything');  -- idempotent for an existing member
   v_err := null; begin perform jc_join('testville', 'tv-join-test'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'ALREADY_MEMBER_ELSEWHERE' then raise exception 'FAIL T08c: %', v_err; end if;
   k := k + 4;
 
   -- ---------- T09 claim rules ----------
-  v_err := null; begin perform jc_home_claim('bada-al-jubail', 'villa', null, '3'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_home_claim('future', 'villa', null, '3'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'VILLAGE_NOT_DELIVERED' then raise exception 'FAIL T09a: %', v_err; end if;
-  v := jc_home_claim('ain-al-maha', 'villa', 'ignored', '12-A');
+  v := jc_home_claim('east', 'villa', 'ignored', '12-A');
   if v -> 'home' ->> 'number' <> '12-A' or v -> 'home' ->> 'building' is not null then raise exception 'FAIL T09b: %', v; end if;
   v_home := (v -> 'home' ->> 'id')::uuid;
   k := k + 2;
 
   -- ---------- T10 normalization (incl. Arabic digits) + apartment/building rules ----------
   perform set_config('request.jwt.claims', json_build_object('sub', B, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'join-test-1');
-  v_err := null; begin perform jc_home_claim('ain-al-maha', 'villa', null, '12 a'); exception when others then v_err := sqlerrm; end;
+  perform jc_join('testisle1', 'join-test-1');
+  v_err := null; begin perform jc_home_claim('east', 'villa', null, '12 a'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'HOME_TAKEN' then raise exception 'FAIL T10a (12-A vs 12 a): %', v_err; end if;
-  v_err := null; begin perform jc_home_claim('ain-al-maha', 'townhouse', null, '١٢-A'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_home_claim('east', 'townhouse', null, '١٢-A'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'HOME_TAKEN' then raise exception 'FAIL T10b (Arabic digits): %', v_err; end if;
-  v_err := null; begin perform jc_home_claim('souk-al-jubail', 'apartment', '  ', '304'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_home_claim('souk', 'apartment', '  ', '304'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BUILDING_REQUIRED' then raise exception 'FAIL T10c: %', v_err; end if;
-  v_err := null; begin perform jc_home_claim('souk-al-jubail', 'apartment', '--', '304'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_home_claim('souk', 'apartment', '--', '304'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BAD_BUILDING' then raise exception 'FAIL T10d (punctuation building): %', v_err; end if;
-  v_err := null; begin perform jc_home_claim('souk-al-jubail', 'apartment', repeat('B', 21), '304'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_home_claim('souk', 'apartment', repeat('B', 21), '304'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BAD_BUILDING' then raise exception 'FAIL T10e (long building): %', v_err; end if;
   k := k + 5;
 
@@ -128,7 +129,7 @@ begin
   if v ->> 'status' <> 'joined' or jsonb_array_length(v -> 'me' -> 'home' -> 'members') <> 2 then raise exception 'FAIL T11a: %', v; end if;
   v_err := null; begin perform jc_invite_accept(v_tok); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'ALREADY_HAS_HOME' then raise exception 'FAIL T11b reuse: %', v_err; end if;
-  v_err := null; begin perform jc_home_edit('ain-al-maha', 'villa', null, '13'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_home_edit('east', 'villa', null, '13'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'ADMIN_ASSIST_REQUIRED' then raise exception 'FAIL T12: %', v_err; end if;
   k := k + 3;
 
@@ -137,13 +138,13 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', A, 'role', 'authenticated')::text, true);
     v_tok := jc_invite_create() ->> 'token';
     perform set_config('request.jwt.claims', json_build_object('sub', v_inv, 'role', 'authenticated')::text, true);
-    perform jc_join('jubail', 'join-test-1');
+    perform jc_join('testisle1', 'join-test-1');
     perform jc_invite_accept(v_tok);
   end loop;
   perform set_config('request.jwt.claims', json_build_object('sub', A, 'role', 'authenticated')::text, true);
   v_tok := jc_invite_create() ->> 'token';
   perform set_config('request.jwt.claims', json_build_object('sub', F, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'join-test-1');
+  perform jc_join('testisle1', 'join-test-1');
   v := jc_invite_accept(v_tok);
   if v ->> 'status' <> 'pending_approval' then raise exception 'FAIL T13a 5th member: %', v; end if;
   execute 'reset role';
@@ -159,11 +160,11 @@ begin
   v_tok := jc_invite_create() ->> 'token';
   perform set_config('request.jwt.claims', json_build_object('sub', C, 'role', 'authenticated')::text, true);
   perform jc_join('testville', 'TV-JOIN-TEST');
-  if jsonb_array_length(jc_directory_list()) <> 0 then raise exception 'FAIL T14a testville sees jubail homes'; end if;
+  if jsonb_array_length(jc_directory_list()) <> 0 then raise exception 'FAIL T14a testville sees testisle1 homes'; end if;
   v_err := null; begin perform jc_invite_accept(v_tok); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BAD_INVITE' then raise exception 'FAIL T14b cross-community invite: %', v_err; end if;
   v := jc_admin_unlock('Admin Test 1');
-  if v ->> 'error' is distinct from 'BAD_ADMIN' then raise exception 'FAIL T14c jubail admin code in testville: %', v; end if;
+  if v ->> 'error' is distinct from 'BAD_ADMIN' then raise exception 'FAIL T14c testisle1 admin code in testville: %', v; end if;
   k := k + 3;
 
   -- ---------- T15 admin unlock + scope ----------
@@ -212,8 +213,8 @@ begin
   v := jc_home_pin_set(24.5500, 54.4900);
   if (v -> 'home' ->> 'lat')::float <> 24.55 then raise exception 'FAIL T19a: %', v; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', G, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'join-test-1');
-  v := jc_home_claim('ain-al-maha', 'villa', null, '14');
+  perform jc_join('testisle1', 'join-test-1');
+  v := jc_home_claim('east', 'villa', null, '14');
   v_home2 := (v -> 'home' ->> 'id')::uuid;
   perform jc_home_pin_set(24.55002, 54.49002);  -- ~3 m from villa 12-A
   perform jc_home_pin_set(24.55003, 54.49003);  -- re-pin, still flagged
@@ -238,8 +239,8 @@ begin
   v := jc_home_leave();
   if v -> 'home' <> 'null'::jsonb then raise exception 'FAIL T21a: %', v; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', H, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'join-test-1');
-  v := jc_home_claim('ain-al-maha', 'villa', null, '14');
+  perform jc_join('testisle1', 'join-test-1');
+  v := jc_home_claim('east', 'villa', null, '14');
   if (v -> 'home' ->> 'id')::uuid <> v_home2 or v -> 'home' ->> 'lat' is null then raise exception 'FAIL T21b reclaim: %', v; end if;
   k := k + 2;
 
@@ -288,7 +289,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', A, 'role', 'authenticated')::text, true);
   perform jc_admin_member_remove(E, false);
   perform set_config('request.jwt.claims', json_build_object('sub', I, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', v_join);
+  perform jc_join('testisle1', v_join);
   v_err := null; begin perform jc_invite_accept(v_tok); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BAD_INVITE' then raise exception 'FAIL T26a departed issuer''s invite still works: %', v_err; end if;
   k := k + 1;
@@ -313,7 +314,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', A, 'role', 'authenticated')::text, true);
   v_tok := jc_invite_create() ->> 'token';
   perform set_config('request.jwt.claims', json_build_object('sub', J, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', v_join);
+  perform jc_join('testisle1', v_join);
   if jc_invite_accept(v_tok) ->> 'status' <> 'pending_approval' then raise exception 'FAIL T28a'; end if;
   execute 'reset role';
   select id into v_inv from jc_home_invites where requested_by = J;

@@ -15,15 +15,16 @@ declare
 begin
   -- ---------- setup (as postgres) ----------
   insert into auth.users (id, email) values (r1, 'r1@t3.test'), (r2, 'r2@t3.test'), (r3, 'r3@t3.test');
-  perform jc_code_set('jubail', 'join', 'T3-JOIN-CODE-01');
-  perform jc_code_set('jubail', 'community', 'T3-COMMUNITY-ADMIN-01');
+  perform pg_temp.jc_test_island('testisle5');  -- own island-shaped community (01_fixtures.sql)
+  perform jc_code_set('testisle5', 'join', 'T3-JOIN-CODE-01');
+  perform jc_code_set('testisle5', 'community', 'T3-COMMUNITY-ADMIN-01');
 
   -- ---------- R01 a failed attempt's count survives (returned, not raised) ----------
   -- Asserts the failure is a returned value (no error) and that the count is written.
   -- A raise would roll the count back at the request boundary — the original reason for T3.
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', r1, 'role', 'authenticated')::text, true);
-  v_err := null; begin v := jc_join('jubail', 'wrong-wrong'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin v := jc_join('testisle5', 'wrong-wrong'); exception when others then v_err := sqlerrm; end;
   execute 'reset role';
   if v_err is not null or v ->> 'error' is distinct from 'BAD_CODE' then raise exception 'FAIL R01a: % / %', v_err, v; end if;
   select jc_rate.n into n from jc_rate where user_id = r1 and bucket = 'join';
@@ -33,11 +34,11 @@ begin
   -- ---------- R02 join: 10 attempts per hour, the 11th is refused fast ----------
   execute 'set local role authenticated';
   for i in 2..10 loop
-    v := jc_join('jubail', 'wrong-wrong');
+    v := jc_join('testisle5', 'wrong-wrong');
     if v ->> 'error' is distinct from 'BAD_CODE' then raise exception 'FAIL R02a attempt %: %', i, v; end if;
   end loop;
   v_t := clock_timestamp();
-  v_err := null; begin perform jc_join('jubail', 'wrong-wrong'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_join('testisle5', 'wrong-wrong'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'RATE_LIMITED' then raise exception 'FAIL R02b 11th attempt: %', v_err; end if;
   execute 'reset role';
   if (select jc_rate.n from jc_rate where user_id = r1 and bucket = 'join') is distinct from 10 then
@@ -45,7 +46,7 @@ begin
   execute 'set local role authenticated';
   if clock_timestamp() - v_t > interval '0.5 seconds' then raise exception 'FAIL R02c refusal is slow'; end if;
   -- attempts, not failures: the right code is refused too while limited
-  v_err := null; begin perform jc_join('jubail', 'T3-JOIN-CODE-01'); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin perform jc_join('testisle5', 'T3-JOIN-CODE-01'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'RATE_LIMITED' then raise exception 'FAIL R02d right code while limited: %', v_err; end if;
   execute 'reset role';
   if exists (select 1 from jc_accounts where user_id = r1) then raise exception 'FAIL R02e joined while limited'; end if;
@@ -54,17 +55,17 @@ begin
   -- ---------- R03 window expiry; success clears the counter ----------
   update jc_rate set window_start = now() - interval '61 minutes' where user_id = r1 and bucket = 'join';
   execute 'set local role authenticated';
-  v := jc_join('jubail', 'T3-JOIN-CODE-01');
+  v := jc_join('testisle5', 'T3-JOIN-CODE-01');
   execute 'reset role';
-  if v ->> 'community' is distinct from 'jubail' then raise exception 'FAIL R03a join after expiry: %', v; end if;
+  if v ->> 'community' is distinct from 'testisle5' then raise exception 'FAIL R03a join after expiry: %', v; end if;
   if exists (select 1 from jc_rate where user_id = r1 and bucket = 'join') then raise exception 'FAIL R03b counter not cleared'; end if;
   k := k + 2;
 
   -- ---------- R04 limits are per account ----------
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', r2, 'role', 'authenticated')::text, true);
-  v := jc_join('jubail', 'T3-JOIN-CODE-01');
-  if v ->> 'community' is distinct from 'jubail' then raise exception 'FAIL R04 r2 blocked by r1''s history: %', v; end if;
+  v := jc_join('testisle5', 'T3-JOIN-CODE-01');
+  if v ->> 'community' is distinct from 'testisle5' then raise exception 'FAIL R04 r2 blocked by r1''s history: %', v; end if;
   k := k + 1;
 
   -- ---------- R05 admin unlock: failure counted + still tar-pitted ----------
@@ -105,7 +106,7 @@ begin
   -- ---------- R08 counter is server-only; deleting the user removes its rows ----------
   perform set_config('request.jwt.claims', json_build_object('sub', r3, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  v := jc_join('jubail', 'wrong-wrong');
+  v := jc_join('testisle5', 'wrong-wrong');
   v_err := null; begin perform 1 from jc_rate; exception when others then v_err := sqlerrm; end;
   if v_err not like 'permission denied%' then raise exception 'FAIL R08a authenticated read jc_rate: %', v_err; end if;
   v_err := null; begin perform jc_rate_take(r3, 'join', 1000, interval '1 second'); exception when others then v_err := sqlerrm; end;

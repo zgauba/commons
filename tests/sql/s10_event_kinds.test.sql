@@ -2,7 +2,7 @@
 -- Venue events: no home pin needed, residents see a count not the homes, FULL at capacity
 -- (re-join counts as new, an update doesn't), spots unique + freed on withdraw / spots off,
 -- kind fixed once anyone signs up, publish needs the venue. Own communities (testville10 /
--- testville10b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- testville10b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

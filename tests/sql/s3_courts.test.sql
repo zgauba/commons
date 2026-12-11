@@ -1,6 +1,6 @@
 -- T2 / S3 behaviour tests: facilities, slot bookings, quota, blocks, admin cancel,
 -- vacancy release, retirement. Run via tests/sql/build_dryrun.sh (rolls back).
--- Users w1..w8 are disjoint from S1/S2 fixtures; homes are Souk Al Jubail 21–24.
+-- Own communities (testisle3, island-shaped, + testville3); homes are Souk 21–24.
 -- All times are relative to "tomorrow, Dubai" so the suite runs at any hour.
 
 do $t$
@@ -24,9 +24,10 @@ begin
   insert into auth.users (id, email) values
     (w1, 'w1@s3.test'), (w2, 'w2@s3.test'), (w3, 'w3@s3.test'), (w4, 'w4@s3.test'),
     (w5, 'w5@s3.test'), (w6, 'w6@s3.test'), (w7, 'w7@s3.test'), (w8, 'w8@s3.test');
-  perform jc_code_set('jubail', 'join', 'S3-JOIN-CODE-01');
-  perform jc_code_set('jubail', 'bookings', 'S3-BOOKINGS-ADMIN-01');
-  perform jc_code_set('jubail', 'events', 'S3-EVENTS-ADMIN-01');
+  perform pg_temp.jc_test_island('testisle3');  -- own island-shaped community (01_fixtures.sql)
+  perform jc_code_set('testisle3', 'join', 'S3-JOIN-CODE-01');
+  perform jc_code_set('testisle3', 'bookings', 'S3-BOOKINGS-ADMIN-01');
+  perform jc_code_set('testisle3', 'events', 'S3-EVENTS-ADMIN-01');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules)
   values ('testville3', 'Testville 3', 25.0, 55.0, '{"bookings": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville3', 'north', 'North');
@@ -34,26 +35,26 @@ begin
 
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', w1, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S3-JOIN-CODE-01');
-  perform jc_home_claim('souk-al-jubail', 'villa', null, '21');
+  perform jc_join('testisle3', 'S3-JOIN-CODE-01');
+  perform jc_home_claim('souk', 'villa', null, '21');
   v_tok := jc_invite_create() ->> 'token';
   perform set_config('request.jwt.claims', json_build_object('sub', w2, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S3-JOIN-CODE-01');
+  perform jc_join('testisle3', 'S3-JOIN-CODE-01');
   perform jc_invite_accept(v_tok);
   perform set_config('request.jwt.claims', json_build_object('sub', w3, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S3-JOIN-CODE-01');
-  perform jc_home_claim('souk-al-jubail', 'villa', null, '22');
+  perform jc_join('testisle3', 'S3-JOIN-CODE-01');
+  perform jc_home_claim('souk', 'villa', null, '22');
   perform set_config('request.jwt.claims', json_build_object('sub', w4, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S3-JOIN-CODE-01');
-  perform jc_home_claim('souk-al-jubail', 'villa', null, '23');
+  perform jc_join('testisle3', 'S3-JOIN-CODE-01');
+  perform jc_home_claim('souk', 'villa', null, '23');
   perform set_config('request.jwt.claims', json_build_object('sub', w5, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S3-JOIN-CODE-01');
+  perform jc_join('testisle3', 'S3-JOIN-CODE-01');
   perform set_config('request.jwt.claims', json_build_object('sub', w6, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S3-JOIN-CODE-01');
-  perform jc_home_claim('souk-al-jubail', 'villa', null, '24');
+  perform jc_join('testisle3', 'S3-JOIN-CODE-01');
+  perform jc_home_claim('souk', 'villa', null, '24');
   perform jc_admin_unlock('S3-BOOKINGS-ADMIN-01');
   perform set_config('request.jwt.claims', json_build_object('sub', w7, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S3-JOIN-CODE-01');
+  perform jc_join('testisle3', 'S3-JOIN-CODE-01');
   perform jc_admin_unlock('S3-EVENTS-ADMIN-01');
   perform set_config('request.jwt.claims', json_build_object('sub', w8, 'role', 'authenticated')::text, true);
   perform jc_join('testville3', 'S3-TV3-JOIN-01');
@@ -66,11 +67,11 @@ begin
   v_err := null; begin perform jc_my_bookings(); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'MODULE_OFF' then raise exception 'FAIL C01b: %', v_err; end if;
   execute 'reset role';
-  update jc_communities set modules = jsonb_set(modules, '{bookings,enabled}', 'true') where id = 'jubail';
+  update jc_communities set modules = jsonb_set(modules, '{bookings,enabled}', 'true') where id = 'testisle3';
   -- R4a: w4's household joined before today. In one transaction joined_at = cancelled_at = now(), which
   -- jc_my_bookings' "cancelled since you joined" filter rightly hides; C10b / C11e used to pass on a NULL.
   update jc_home_members set joined_at = now() - interval '1 day' where user_id = w4;
-  if (select modules -> 'bookings' ->> 'per_home_per_day' from jc_communities where id = 'jubail') <> '1' then
+  if (select modules -> 'bookings' ->> 'per_home_per_day' from jc_communities where id = 'testisle3') <> '1' then
     raise exception 'FAIL C01c quota rule missing from config'; end if;
   execute 'set local role authenticated';
   k := k + 3;
@@ -274,7 +275,7 @@ begin
   if v_err is distinct from 'BAD_SCOPE' then raise exception 'FAIL C14c unscoped bulk cancel: %', v_err; end if;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', w5, 'role', 'authenticated')::text, true);
-  perform jc_home_claim('souk-al-jubail', 'villa', null, '22');  -- the next family moves in
+  perform jc_home_claim('souk', 'villa', null, '22');  -- the next family moves in
   if jc_my_bookings() <> '[]'::jsonb then raise exception 'FAIL C14d new family sees the last one''s bookings'; end if;
   k := k + 4;
 

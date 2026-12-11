@@ -1,7 +1,7 @@
 -- T2 / S4 behaviour tests: owned pets, wanderers, missing, sightings (strays left Pets in CC-7d),
 -- moderation, vacancy, the offboarding trigger, and the storage policies + photo ledger.
 -- Run via tests/sql/build_dryrun.sh (rolls back — storage rows included).
--- Users p1..p8 are disjoint from earlier fixtures; homes are Nad Al Dhabi 41–44.
+-- Own communities (testisle4, island-shaped, + testville4); homes are Hills 41–44.
 
 do $t$
 declare
@@ -22,8 +22,9 @@ begin
   insert into auth.users (id, email) values
     (p1, 'p1@s4.test'), (p2, 'p2@s4.test'), (p3, 'p3@s4.test'), (p4, 'p4@s4.test'),
     (p5, 'p5@s4.test'), (p6, 'p6@s4.test'), (p8, 'p8@s4.test');
-  perform jc_code_set('jubail', 'join', 'S4-JOIN-CODE-01');
-  perform jc_code_set('jubail', 'pets', 'S4-PETS-ADMIN-01');
+  perform pg_temp.jc_test_island('testisle4');  -- own island-shaped community (01_fixtures.sql)
+  perform jc_code_set('testisle4', 'join', 'S4-JOIN-CODE-01');
+  perform jc_code_set('testisle4', 'pets', 'S4-PETS-ADMIN-01');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules)
   values ('testville4', 'Testville 4', 25.0, 55.0, '{"pets": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville4', 'north', 'North');
@@ -31,20 +32,20 @@ begin
 
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', p1, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S4-JOIN-CODE-01');
-  perform jc_home_claim('nad-al-dhabi', 'villa', null, '41');
+  perform jc_join('testisle4', 'S4-JOIN-CODE-01');
+  perform jc_home_claim('hills', 'villa', null, '41');
   v_tok := jc_invite_create() ->> 'token';
   perform set_config('request.jwt.claims', json_build_object('sub', p2, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S4-JOIN-CODE-01');
+  perform jc_join('testisle4', 'S4-JOIN-CODE-01');
   perform jc_invite_accept(v_tok);
   perform set_config('request.jwt.claims', json_build_object('sub', p3, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S4-JOIN-CODE-01');
-  perform jc_home_claim('nad-al-dhabi', 'villa', null, '42');
+  perform jc_join('testisle4', 'S4-JOIN-CODE-01');
+  perform jc_home_claim('hills', 'villa', null, '42');
   perform set_config('request.jwt.claims', json_build_object('sub', p4, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S4-JOIN-CODE-01');
+  perform jc_join('testisle4', 'S4-JOIN-CODE-01');
   perform set_config('request.jwt.claims', json_build_object('sub', p5, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S4-JOIN-CODE-01');
-  perform jc_home_claim('nad-al-dhabi', 'villa', null, '43');
+  perform jc_join('testisle4', 'S4-JOIN-CODE-01');
+  perform jc_home_claim('hills', 'villa', null, '43');
   perform set_config('request.jwt.claims', json_build_object('sub', p8, 'role', 'authenticated')::text, true);
   perform jc_join('testville4', 'S4-TV4-JOIN-01');
   perform jc_home_claim('north', 'villa', null, '1');
@@ -56,7 +57,7 @@ begin
   v_err := null; begin perform jc_pet_save(null, '{"species": "cat", "name": "X"}'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'MODULE_OFF' then raise exception 'FAIL P01b write with module off: %', v_err; end if;
   execute 'reset role';
-  update jc_communities set modules = jsonb_set(modules, '{pets,enabled}', 'true') where id = 'jubail';
+  update jc_communities set modules = jsonb_set(modules, '{pets,enabled}', 'true') where id = 'testisle4';
   execute 'set local role authenticated';
   k := k + 2;
 
@@ -139,8 +140,8 @@ begin
   -- a stray row as the archived ones CC-7d leaves behind (inserted active: the edit guard still holds), with a care
   -- log row by the Pets admin (P14 checks it survives the admin's deletion)
   insert into jc_pets (community_id, kind, species, name, care_state, created_by)
-  values ('jubail', 'stray', 'cat', 'Souk cat #3', 'needs_help', p5) returning id into v_stray;
-  insert into jc_pet_care_log (community_id, pet_id, author, kind, note) values ('jubail', v_stray, p5, 'fed', 'Fed at 7pm');
+  values ('testisle4', 'stray', 'cat', 'Souk cat #3', 'needs_help', p5) returning id into v_stray;
+  insert into jc_pet_care_log (community_id, pet_id, author, kind, note) values ('testisle4', v_stray, p5, 'fed', 'Fed at 7pm');
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', p5, 'role', 'authenticated')::text, true);
   perform jc_admin_unlock('S4-PETS-ADMIN-01');
@@ -169,7 +170,7 @@ begin
   v_err := null; begin perform jc_pet_photo_begin(v_simba, 'exe'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BAD_FIELDS' then raise exception 'FAIL P08b: %', v_err; end if;
   v_path1 := jc_pet_photo_begin(v_simba, 'jpg') ->> 'path';
-  if v_path1 !~ ('^jubail/' || v_simba || '/[0-9a-f]{24}\.jpg$') then raise exception 'FAIL P08c path %', v_path1; end if;
+  if v_path1 !~ ('^testisle4/' || v_simba || '/[0-9a-f]{24}\.jpg$') then raise exception 'FAIL P08c path %', v_path1; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', p2, 'role', 'authenticated')::text, true);
   v_err := null; begin perform jc_pet_photo_begin(v_simba, 'jpg'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'PHOTO_PENDING' then raise exception 'FAIL P08d trampled a fresh upload: %', v_err; end if;
@@ -180,7 +181,7 @@ begin
   v_err := null; begin insert into storage.objects (bucket_id, name, owner, metadata) values ('pet-photos', v_path1, p3, v_meta); exception when others then v_err := sqlerrm; end;
   if v_err not like 'new row violates row-level security policy%' then raise exception 'FAIL P08f foreign upload: %', v_err; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', p1, 'role', 'authenticated')::text, true);
-  v_err := null; begin insert into storage.objects (bucket_id, name, owner, metadata) values ('pet-photos', 'jubail/' || v_simba || '/evil.jpg', p1, v_meta); exception when others then v_err := sqlerrm; end;
+  v_err := null; begin insert into storage.objects (bucket_id, name, owner, metadata) values ('pet-photos', 'testisle4/' || v_simba || '/evil.jpg', p1, v_meta); exception when others then v_err := sqlerrm; end;
   if v_err not like 'new row violates row-level security policy%' then raise exception 'FAIL P08g arbitrary path: %', v_err; end if;
   insert into storage.objects (bucket_id, name, owner, metadata) values ('pet-photos', v_path1, p1, v_meta);
   v := jc_pet_photo_commit(v_simba);
@@ -231,13 +232,13 @@ begin
   v_err := null; begin select count(*) into n from storage.objects where bucket_id = 'pet-photos'; exception when others then v_err := sqlerrm; end;
   if v_err is null and n <> 0 then raise exception 'FAIL P08r anon sees photos'; end if;
   execute 'reset role';
-  update jc_communities set modules = jsonb_set(modules, '{pets,enabled}', 'false') where id = 'jubail';
+  update jc_communities set modules = jsonb_set(modules, '{pets,enabled}', 'false') where id = 'testisle4';
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', p3, 'role', 'authenticated')::text, true);
   select count(*) into n from storage.objects where bucket_id = 'pet-photos' and name = v_path1;
   if n <> 0 then raise exception 'FAIL P08s photo readable with module off'; end if;
   execute 'reset role';
-  update jc_communities set modules = jsonb_set(modules, '{pets,enabled}', 'true') where id = 'jubail';
+  update jc_communities set modules = jsonb_set(modules, '{pets,enabled}', 'true') where id = 'testisle4';
   -- a member who leaves the household loses their in-flight upload
   update jc_pets set pending_photo_at = now() - interval '2 minutes' where id = v_simba;
   execute 'set local role authenticated';
@@ -310,8 +311,8 @@ begin
   -- ---------- P15 a dashboard delete of a user still runs offboarding (trigger) ----------
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', p6, 'role', 'authenticated')::text, true);
-  perform jc_join('jubail', 'S4-JOIN-CODE-01');
-  v_home44 := (jc_home_claim('nad-al-dhabi', 'villa', null, '44') -> 'home' ->> 'id')::uuid;
+  perform jc_join('testisle4', 'S4-JOIN-CODE-01');
+  v_home44 := (jc_home_claim('hills', 'villa', null, '44') -> 'home' ->> 'id')::uuid;
   v_bob := (jc_pet_save(null, '{"species": "dog", "name": "Bob"}') ->> 'id')::uuid;
   execute 'reset role';
   delete from auth.users where id = p6;  -- not via jc_account_delete

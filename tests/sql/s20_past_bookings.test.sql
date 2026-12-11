@@ -1,7 +1,7 @@
 -- R4d — jc_my_bookings_past(): own home only, ended slots only, since this member joined, within 90 days,
 -- booked + organizer-cancelled (never the household's own cancels), no names, newest first, at most 100,
 -- [] without a home, MODULE_OFF when Courts is off, anon can't call it.
--- Own communities (testville20 / testville20b) — never jubail. Rows are inserted directly as postgres because the
+-- Own communities (testville20 / testville20b) — never a real community. Rows are inserted directly as postgres because the
 -- booking RPCs refuse past slots. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$

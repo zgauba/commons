@@ -1,7 +1,7 @@
 -- T5.2 PR A — per-event admins: grant links, the per-event check on all ten events-admin
 -- functions (own event / other event / resident / community admin), create + publish stay
 -- with the community, the 5-day read-only window after close, revoke, legacy `events` code,
--- account deletion. Own communities (testville9 / testville9b) — never jubail.
+-- account deletion. Own communities (testville9 / testville9b) — never a real community.
 -- Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$

@@ -1,5 +1,5 @@
 -- T4a behaviour tests: hourly snapshot writer + the community admin's health report.
--- Runs entirely in community 'testville6' (not jubail), so it keeps working after launch.
+-- Runs entirely in community 'testville6' (not a real community), so it keeps working after launch.
 -- Fixtures are inserted directly as postgres — this slice tests counting, not the RPCs
 -- that create the rows (those are covered by s1–s4).
 

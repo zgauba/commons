@@ -4,7 +4,7 @@
 -- Plus: a station-placed sighting is drawn at its station's pin; an area-only one is counted, not drawn; no ids,
 -- names or notes in a point; another community's sightings never appear; bad period refused; module off refused.
 --   MP01 who may read · MP02 placement + count · MP03 hidden / period / other community · MP04 cap · MP05 input
--- Own communities (testville40, testville40b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- Own communities (testville40, testville40b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare

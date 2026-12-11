@@ -1,5 +1,5 @@
 -- NF-1 — a court's optional village (where it is; never who may book). Own communities (testville25 / testville25b) —
--- never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
+-- never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare
