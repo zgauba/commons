@@ -159,3 +159,27 @@ test("Arabic: the Modules screen and its states are translated, right to left", 
   await expect(page.locator("[data-mdpick] .cur")).toHaveText(["يعمل", "يعمل", "متوقف", "متوقف"]);
   await expect(page.locator("[data-mdpick] .nm")).toHaveText(["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "القطط"]);
 });
+
+test("the server says NOT_ADMIN mid-switch: the screen leaves Modules (no stale admin view)", async ({ page }) => {
+  const b = modulesBackend();
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  b.st.scopes = [];                                              // the role was removed meanwhile
+  page.once("dialog", (d) => d.accept());
+  await page.locator('[data-mdpick="pets"]').click();
+  await expect(page.locator("h1")).not.toHaveText("Modules");
+  expect(callsTo(calls, "jc_admin_module_set")).toHaveLength(1);
+});
+
+test("an odd module_set log entry falls back to words, never the raw action name", async ({ page }) => {
+  const b = modulesBackend({ log: [
+    { at: "2026-12-11T08:00:00Z", actor: "Zee", action: "module_set", target: { module: "marketplace", on: "yes" } },
+  ] });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await page.locator("#hhOpen").click();
+  await page.locator("#logOpen").click();
+  await expect(page.locator(".fblist .fbkind")).toHaveText(["Switched a section on or off"]);
+});
