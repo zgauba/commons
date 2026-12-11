@@ -311,10 +311,12 @@ function jcMapFit(o){
    the caller). Close button, Escape (native <dialog>), and a tap on the dimmed backdrop all close it. */
 function jcKeySheetHtml(id){ return '<dialog class="sheet" id="' + id + '" aria-label="' + esc(jcT("ev_labels")) + '"></dialog>'; }
 function jcKeySheetClose(d){ if (!d) return; if (d.close) d.close(); else d.removeAttribute("open"); }   /* no <dialog>: opened with [open] (review F1) */
-function jcKeySheet(id, html){
+function jcKeySheet(id, html, titleKey){   /* titleKey: the window's title (WSH Share window); default "Map Labels" */
   var d = document.getElementById(id);
   if (!d) return;
-  d.innerHTML = '<div class="sheethead"><h2>' + esc(jcT("ev_labels")) + '</h2>' +
+  var t = jcT(titleKey || "ev_labels");
+  d.setAttribute("aria-label", t);
+  d.innerHTML = '<div class="sheethead"><h2>' + esc(t) + '</h2>' +
     '<button type="button" class="lang" id="' + id + 'Close">' + esc(jcT("ev_labels_close")) + '</button></div>' + html;
   document.getElementById(id + "Close").addEventListener("click", function(){ jcKeySheetClose(d); });
   if (!d.dataset.wired) {

@@ -182,6 +182,14 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Use / Don't | Never stacked loosely or floating beside content (D11). The card's main action may be an accent `.mini` |
 | Reference | `design/admin.jpg` |
 
+### WhatsApp share block
+| | |
+|---|---|
+| Status | **Shared** (`jcWaShareHtml(o)` / `jcWaShareWire(o, done, fail)` in `assets/blocks.js`, `.wamsg` in `app.css`; promoted on its 3rd use, WSH 2026-12-11) |
+| Native basis | `p`, `a` |
+| Markup | `p.wamsg#<id>WaText` (the message, dashed box, each paragraph in its own direction) + `.acts`: `a.btn#<id>WaGroup` (only with a group invite link, `jcWaGroupOk`: copies the message, then the group opens) + `a.btn.ghost#<id>WaAny` (`wa.me/?text=`, WhatsApp's own chat list). Links are attributes set by the wire function, never markup |
+| Use / Don't | Pets (missing / seen), Cats report thank-you, Events organizer Share (in a `jcKeySheet` window, title "Share to WhatsApp"). Community-wide news is shared this way, never by email (email rule 8). Never a copy of the block in a module |
+
 ### Settings rows
 | | |
 |---|---|

@@ -27,7 +27,7 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 2 | AG-1: give admin roles by email (+ masked email on the Admins list) | "AG-1", "Masked email…" | ✓ done 2026-12-10 (#31, #32) |
 | 3 | AM-1: community admins switch modules on / off | "AM-1" | ✓ done 2026-12-11 (#36, #37) |
 | 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | popup-tap ✓ 2026-12-11 (#34); `#eventadmin=` next |
-| 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | |
+| 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | ✓ done 2026-12-11 (WSH, `docs/plans/WSH-contract.md`) |
 | 6 | R7, Events-launch slice (list below) | "R7" | |
 | 7 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
 
@@ -680,7 +680,7 @@ No switch.
 **Built from these rules (each its own `/plan-change`):**
 - **Daily digest email** **(→ after launch, tagged 2026-12-09: needs R8 custom SMTP; Cats vet reminders wait on it)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
   `/db-rehearse` (digest queue, budget counter, per-person email preferences + confirmed address).
-- **Organizer "Share to WhatsApp"** **(→ pre-launch, tagged 2026-12-09: how launch news reaches residents)** on event and news screens (rule 8). Prior art: Pets' WhatsApp button (copy the
+- ✓ **Organizer "Share to WhatsApp"** — **events done 2026-12-11 (WSH)**: Share beside Admin on a live event opens a window with the EN + AR message, Tell the Community Group (when `links.whatsapp` is a group invite) and Send on WhatsApp; the share block is shared now (`jcWaShareHtml`). **News screens:** use the same block when Commons home v2 builds them. Original entry: **(→ pre-launch, tagged 2026-12-09: how launch news reaches residents)** on event and news screens (rule 8). Prior art: Pets' WhatsApp button (copy the
   message + open the group link, `jcWaGroupOk`).
 - **Add to calendar (.ics)** **(→ after launch, tagged 2026-12-09)** on bookings and event sign-ups (rule 7).
 
