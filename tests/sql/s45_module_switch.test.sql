@@ -1,5 +1,5 @@
 -- AM-1a — community admins switch modules on / off (DB half).
--- Done-when (docs/plans/AM-1a-contract.md): row 1 MS01–MS06 · row 2 MS10–MS14 · row 3 MS20–MS28 · row 4 MS30.
+-- Done-when (docs/plans/AM-1a-contract.md): row 1 MS01–MS06 · row 2 MS10–MS14 · row 3 MS20–MS28 · row 4 MS30–MS31 · reviews 2026-12-11: MS07–MS09 (shapes), MS15 (anon), MS04c, MS31 (both directions).
 -- Each fails on the code live before AM-1a (jc_admin_module_set doesn't exist).
 -- Own communities (testville45, testville45b) — never jubail. Run via tests/sql/build_dryrun.sh (rolls back).
 
@@ -10,6 +10,7 @@ declare
   ea uuid := '00000000-0000-4000-8000-000000004503';  -- Events-only admin (by link)
   pa uuid := '00000000-0000-4000-8000-000000004504';  -- Pets-only admin (by link)
   cc uuid := '00000000-0000-4000-8000-000000004505';  -- Cats coordinator (by link)
+  c2 uuid := '00000000-0000-4000-8000-000000004506';  -- community admin of testville45b
   v jsonb; before jsonb; other jsonb; k int := 0; n int; n2 int; e text; s text; tok text;
 begin
   execute $f$create function pg_temp.s45_as(u uuid) returns void language sql as
@@ -17,10 +18,11 @@ begin
   execute $f$create function pg_temp.s45_err(q text) returns text language plpgsql as
     $b$ begin execute q; return null; exception when others then return sqlerrm; end $b$$f$;
   execute 'grant execute on function pg_temp.s45_as(uuid), pg_temp.s45_err(text) to authenticated';
+  execute 'grant execute on function pg_temp.s45_err(text) to anon';   -- MS15: the refusal must come from jc_admin_module_set
 
   -- ---------- fixtures (as postgres) ----------
   insert into auth.users (id, email) values (c1, 'c1@s45.test'), (r1, 'r1@s45.test'), (ea, 'ea@s45.test'),
-    (pa, 'pa@s45.test'), (cc, 'cc@s45.test');
+    (pa, 'pa@s45.test'), (cc, 'cc@s45.test'), (c2, 'c2@s45.test');
   -- testville45 has no `cats` key (like jubail today); bookings carries its own settings
   insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
     ('testville45', 'Testville 45', 24.53, 54.43,
@@ -33,12 +35,15 @@ begin
   insert into jc_cats (community_id, num, name) values ('testville45', 1, 'Tabby');
   perform jc_code_set('testville45', 'join', 'S45-JOIN-CODE-01');
   perform jc_code_set('testville45', 'community', 'S45-COMMUNITY-01');
+  perform jc_code_set('testville45b', 'join', 'S45-JOIN-CODE-02');
+  perform jc_code_set('testville45b', 'community', 'S45-COMMUNITY-02');
 
   execute 'set local role authenticated';
   perform pg_temp.s45_as(c1); perform jc_join('testville45', 'S45-JOIN-CODE-01'); perform jc_admin_unlock('S45-COMMUNITY-01');
   foreach s in array array[r1::text, ea::text, pa::text, cc::text] loop
     perform pg_temp.s45_as(s::uuid); perform jc_join('testville45', 'S45-JOIN-CODE-01');
   end loop;
+  perform pg_temp.s45_as(c2); perform jc_join('testville45b', 'S45-JOIN-CODE-02'); perform jc_admin_unlock('S45-COMMUNITY-02');
   perform pg_temp.s45_as(r1); perform jc_home_claim('north', 'villa', null, '45');
   perform jc_pet_save(null, '{"species": "dog", "name": "Rolo"}');
   perform pg_temp.s45_as(c1); perform jc_admin_facility_save(null, '{"kind": "tennis", "name_en": "Court 45"}');
@@ -86,7 +91,11 @@ begin
   if not exists (select 1 from jc_admin_log where community_id = 'testville45' and action = 'module_set'
                   and target = '{"module": "pets", "on": false}'::jsonb) then
     raise exception 'FAIL MS04b log content'; end if;
-  k := k + 2;
+  -- MS04c the "on" state is logged as on, and the actor is the admin who switched
+  if not exists (select 1 from jc_admin_log where community_id = 'testville45' and action = 'module_set'
+                  and target = '{"module": "cats", "on": true}'::jsonb and actor = c1) then
+    raise exception 'FAIL MS04c on + actor'; end if;
+  k := k + 3;
   -- MS05 the same state again: nothing changes, no log row, the answer is still the modules
   execute 'set local role authenticated';
   perform pg_temp.s45_as(c1);
@@ -140,6 +149,12 @@ begin
   -- MS13 a null state
   e := pg_temp.s45_err('select jc_admin_module_set(''pets'', null)');
   if e is distinct from 'BAD_VALUE' then raise exception 'FAIL MS13 null state → %', e; end if;
+  k := k + 1;
+  -- MS15 anon can't call it at all
+  execute 'reset role'; execute 'set local role anon';
+  e := pg_temp.s45_err('select jc_admin_module_set(''pets'', true)');
+  if e is distinct from 'permission denied for function jc_admin_module_set' then raise exception 'FAIL MS15 anon → %', e; end if;
+  execute 'reset role'; execute 'set local role authenticated';
   k := k + 1;
   -- MS14 none of the above changed anything or logged anything
   execute 'reset role';
@@ -235,6 +250,45 @@ begin
     raise exception 'FAIL MS30 other community changed'; end if;
   if exists (select 1 from jc_admin_log where community_id = 'testville45b' and action = 'module_set') then
     raise exception 'FAIL MS30b other community logged'; end if;
+  k := k + 2;
+  -- MS31 the other direction: testville45b's own admin switches there; testville45 is untouched
+  select modules into before from jc_communities where id = 'testville45';
+  execute 'set local role authenticated';
+  perform pg_temp.s45_as(c2);
+  v := jc_admin_module_set('pets', true);
+  if v -> 'pets' is distinct from '{"enabled": true}'::jsonb then raise exception 'FAIL MS31 45b pets: %', v; end if;
+  execute 'reset role';
+  if (select modules from jc_communities where id = 'testville45') is distinct from before then
+    raise exception 'FAIL MS31b testville45 changed'; end if;
+  k := k + 2;
+
+  -- ---------- review cases: odd shapes (hand-edited flags) ----------
+  -- MS07 modules = '{}': switching on creates just that key
+  update jc_communities set modules = '{}' where id = 'testville45b';
+  execute 'set local role authenticated';
+  perform pg_temp.s45_as(c2);
+  v := jc_admin_module_set('cats', true);
+  if v is distinct from '{"cats": {"enabled": true}}'::jsonb then raise exception 'FAIL MS07 empty modules: %', v; end if;
+  k := k + 1;
+  -- MS08 an entry that isn't an object reads as off and is replaced by an object, never an array
+  execute 'reset role';
+  update jc_communities set modules = '{"pets": true}' where id = 'testville45b';
+  execute 'set local role authenticated';
+  v := jc_admin_module_set('pets', false);
+  if v is distinct from '{"pets": true}'::jsonb then raise exception 'FAIL MS08 scalar + off: %', v; end if;
+  v := jc_admin_module_set('pets', true);
+  if v is distinct from '{"pets": {"enabled": true}}'::jsonb then raise exception 'FAIL MS08b scalar + on: %', v; end if;
+  k := k + 2;
+  -- MS09 a non-boolean enabled reads as off, no cast error, and keeps the entry's other settings
+  execute 'reset role';
+  update jc_communities set modules = '{"bookings": {"enabled": "maybe", "per_home_active": 3}}' where id = 'testville45b';
+  execute 'set local role authenticated';
+  e := pg_temp.s45_err('select jc_admin_module_set(''bookings'', true)');
+  if e is not null then raise exception 'FAIL MS09 odd enabled → %', e; end if;
+  execute 'reset role';
+  if (select modules -> 'bookings' from jc_communities where id = 'testville45b')
+     is distinct from '{"enabled": true, "per_home_active": 3}'::jsonb then
+    raise exception 'FAIL MS09b odd enabled result'; end if;
   k := k + 2;
   execute 'reset role';                                          -- ends as postgres, like every slice
 

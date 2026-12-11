@@ -9,7 +9,8 @@
 -- §15.10, so a module's own admin can't). Modules: events, bookings, pets, cats (R6 `community` and MK `marketplace`
 -- add their keys when they are built). One UPDATE sets only <module>.enabled: the module's other settings
 -- (bookings per_home_active / per_home_per_day) and every other module are kept; a missing entry becomes
--- {"enabled": true|false}. Switching off deletes and cancels nothing. A real change writes admin-log 'module_set'
+-- {"enabled": true|false}; a hand-edited entry that isn't an object is replaced, never turned into an array
+-- (reviews 2026-12-11: database M2 / security L4). Switching off deletes and cancels nothing. A real change writes admin-log 'module_set'
 -- {module, on}; asking for the state it already has changes nothing and logs nothing. Returns the community's modules.
 --
 -- +1 authenticated fn. No existing function, table or grant changes; no data changes (the apply switches nothing).
@@ -34,9 +35,10 @@ begin
   -- one statement: the row lock and the read-modify-write can't interleave with another admin's switch
   update jc_communities
      set modules = jsonb_set(modules, array[p_module],
-                             coalesce(modules -> p_module, '{}'::jsonb) || jsonb_build_object('enabled', p_on))
+                             (case when jsonb_typeof(modules -> p_module) = 'object' then modules -> p_module
+                                   else '{}'::jsonb end) || jsonb_build_object('enabled', p_on))
    where id = v_comm
-     and coalesce((modules -> p_module ->> 'enabled')::boolean, false) is distinct from p_on
+     and coalesce((modules -> p_module ->> 'enabled') = 'true', false) is distinct from p_on   -- missing / odd = off, no cast error
   returning modules into v_mods;
 
   if found then
