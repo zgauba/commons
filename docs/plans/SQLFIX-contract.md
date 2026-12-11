@@ -1,0 +1,12 @@
+# SQLFIX — contract (SQL test suite off the real Jubail community; drop the 00_grants ABORT guard)
+Status: agreed 2026-12-11 (Claude; intent check)
+Plan: ROADMAP R7, "Moved from `backlog.md` 2026-12-09", first sub-bullet ("SQL suite fixtures off `jubail` + drop the `00_grants` ABORT guard … Required before any real Jubail account"); R4b-1 plan, super-admin track, step (2). Tests and docs only: no migration, no `supabase/`, no app code.
+
+| # | Check | Proof | Pass/Fail |
+|---|---|---|---|
+| 1 | No SQL test file names the real community: a case-sensitive search for the lowercase slug `jubail` in `tests/sql/*.sql` finds nothing (ids, village keys and storage paths are always lowercase; display text like "Jubail Vet Clinic" is allowed) | `grep -n jubail tests/sql/*.sql` → no output | |
+| 2 | The `00_grants` ABORT guard ("jubail has real residents") is gone, and a replacement stops the problem coming back: `build_dryrun.sh` refuses to build a paste (exit 3, offending file:line listed) when any test file names the real community | `grep -n ABORT tests/sql/00_grants.test.sql` → no output; probe on a scratch copy with one `jc_join('jubail', …)` line added → exit 3 naming that line; unchanged suite builds (exit 0) | |
+| 3 | Slices s1–s5 run in their own test communities (`testisle1`–`testisle5`) made inside the transaction from one shared, documented helper (`tests/sql/01_fixtures.sql`, `pg_temp.jc_test_island`) that mirrors the real island's structure (8 villages incl. 2 upcoming and one sub-village, all modules off, Dubai time); the fixture is actually exercised (breaking it makes a test fail) | `01_fixtures.sql` header documents the pattern; mutation on a scratch copy (fixture's upcoming village made delivered) → part 1 fails `FAIL T04b villages` | |
+| 4 | The whole suite passes against the live schema with at least as many checks as before (baseline 1,023 + 1,200 = 2,223 on 2026-12-11, before the change) | dry run `--part 1` → `ALL_TESTS_PASSED (n1 checks)`, `--part 2` → `ALL_TESTS_PASSED (n2 checks)`, n1 + n2 ≥ 2,223 | |
+| 5 | Nothing persisted: after the dry runs, live has the same communities (`e2e`, `jubail`), users, accounts, homes, codes, events and admin-log counts as before them, no `.test` users, no test villages, no `jc_test_island` function, and Jubail still has 0 accounts and 0 homes | live count query before vs after, both recorded in the review file | |
+| 6 | CI is green on the PR | `gh pr checks <n>`: every check pass | |
