@@ -24,8 +24,8 @@ step before residents. The `e2e` test community stays the place to try everythin
 | # | Step | Where | Status |
 |---|---|---|---|
 | 1 | SN-2: name required at sign-up | "SN-2" below | ✓ done 2026-12-10 (#27, #28) |
-| 2 | AG-1: give admin roles by email (+ masked email on the Admins list) | "AG-1", "Masked email…" | next, `/plan-change` |
-| 3 | AM-1: community admins switch modules on / off | "AM-1" | |
+| 2 | AG-1: give admin roles by email (+ masked email on the Admins list) | "AG-1", "Masked email…" | ✓ done 2026-12-10 (#31, #32) |
+| 3 | AM-1: community admins switch modules on / off | "AM-1" | next, `/plan-change` |
 | 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | |
 | 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | |
 | 6 | R7, Events-launch slice (list below) | "R7" | |
@@ -518,13 +518,14 @@ neighbours know who you are". It also makes the admin grant flow (AG-1) usable: 
 - Privacy copy: the disclosure under the field and the privacy promise say the name is required and who sees it.
 
 ### Masked email beside names on the other admin lists  ·  DB + app  ·  pre-launch  ·  from SN-2 (Zee 2026-12-09)
+**Admins list ✓ done 2026-12-10 in AG-1 (#31, #32).** Still open: event admins and Cats role rows.
 SN-2 shows the masked email (`z•••@gmail.com`) beside a chosen name on **Households** only (Zee chose "Households
 only"). Still to do, so lookalike names can be told apart everywhere an organizer picks a person: the **Admins**
 list, **event admins** and **Cats role rows** (coordinators / volunteers / station feeders). Each list's RPC gains
 `email_masked` (new key, same signature) and its row shows it under the name. Fold into AG-1 where it touches the
 Admins list.
 
-### AG-1 — Give admin roles by email  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  needs `/plan-change`
+### AG-1 — Give admin roles by email  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  ✓ **done 2026-12-10**: AG-1a DB #31 (`20261210120000_ag1a_admin_roles_by_email`, applied live; `docs/plans/AG-1a-contract.md`), AG-1b app #32 (`docs/plans/AG-1b-contract.md`); commons.ae live-checked. The invite-link flow stays as the fallback (not retired). A `marketplace` role already exists (Zee 2026-12-10) and shows on Add an Admin.
 Simpler than today's link flow (`jc_module_admin_link_create` → share → `jc_module_admin_accept`).
 - Admins screen → **Add an admin** → type the person's **email** (exact match, case-insensitive, members of this
   community only) → the screen shows their **name + village** to confirm → tick **one or more** roles (community,
@@ -548,7 +549,8 @@ Today `jc_communities.modules.<key>.enabled` is set only by SQL / migrations; th
 
 ### MK — Marketplace (Buy & Sell, Give away, Borrow)  ·  new module  ·  DB + app  ·  **for launch** (Zee 2026-12-09)  ·  needs `/plan-change`
 One module for both ideas (Zee 2026-12-09), not a tab in The Community: listings are resident posts with moderation and
-expiry, so they need their own module flag (kill switch) and admin role (AG-1).
+expiry, so they need their own module flag (kill switch) and admin role (AG-1). The `marketplace` role already exists since AG-1
+(2026-12-10: database scope, Add an Admin tick box, Admins list); MK only gives it something to run.
 - **Listing types:** For sale (price in AED) · Free · To borrow. Photo(s), title, short description, village. Listings
   expire (length decided at the plan); the poster can mark Sold / Given / Closed.
 - **No payments on the platform**, ever. Copy: "Commons isn't part of the deal."
