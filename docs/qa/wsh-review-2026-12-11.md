@@ -92,7 +92,26 @@ PASS 9 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY. CI on PR #40 
 Code reviewer's last line (re-review of dacce78; nothing outside `docs/` changed after it):
 CODE-REVIEW quoted: critical=0 high=0 head=dacce7816cfbcd7b72d72401550391391dc33c40
 
+### Round 3 (final), head 1faaa07 (after merging main: #39 EAL), contract 3f8386d2
+
+| # | Verdict | Evidence (short) |
+|---|---|---|
+| 1 | PASS | `events-share.spec.js:43` ×3 in 327 passed (mobile) |
+| 2 | PASS | `:61` ×3 exact `toBe`; `:70` |
+| 3 | PASS | `:86` |
+| 3b | PASS | `:97`; `:113` ×2 |
+| 4 | PASS | `:121`, `:128`, `:134` |
+| 5 | PASS | `:140`, `:149`; `api.js` not in the branch diff |
+| 6 | PASS | pets.spec unchanged; box test dashed/pre-line vs none/normal on main; Pets identical but for the port; Cats before/after |
+| 7 | PASS | `events.spec.js:665`; EN + AR main vs branch; Share window vs Map Labels |
+| 8 | PASS | `:160`, `cats.spec.js:2238`, `events.spec.js:1164`, looks-pins |
+
+PASS 9 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY. Round 2's READY (head 526a062) went stale when main moved 8 commits (#39); main was merged in (ROADMAP rows 4/5 conflict, both kept).
+
+Code review of the merge commit 1faaa07: the non-docs diff from dacce78 equals #39's change; `jcSafeNext` still has the events rule WSH relies on; 0 critical / 0 high.
+CI on 1faaa07: all 13 checks pass (incl. e2e-webkit ×3).
+
 ## Merge evidence
 TIER: 2
-EVALUATOR: READY head=526a062d0a084e6e61d51e00ddafc09a9d416735 contract=3f8386d2
-CODE-REVIEW: critical=0 high=0 head=dacce7816cfbcd7b72d72401550391391dc33c40
+EVALUATOR: READY head=1faaa07e839540d0446311cd33a75ef8c6f837fb contract=3f8386d2
+CODE-REVIEW: critical=0 high=0 head=1faaa07e839540d0446311cd33a75ef8c6f837fb
