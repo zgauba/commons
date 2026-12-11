@@ -473,7 +473,7 @@ test("community admin: Admins panel — make a link (shown once), see holders, r
   await expect(row.locator(".adminlist li").first()).toContainText("Omar");
   await expect(row.locator(".adminlist li").first()).toContainText("Villa 7");
   await row.locator("#makeLink").click();
-  await expect(page.locator("#newLink")).toHaveText(baseURL + "admin/?eventadmin=TOKEN_eventadmin_1abcdef");
+  await expect(page.locator("#newLink")).toHaveText(baseURL + "admin/#eventadmin=TOKEN_eventadmin_1abcdef");   // EAL: fragment
   expect(lastCall(calls, "jc_event_admin_link_create").args).toEqual({ p_event: LIVE_ID });
   await expect(row.locator(".adminlist li")).toHaveCount(2);               // + the unused link
   await expect(row.locator(".adminlist li").last()).toContainText("Unused link");
@@ -529,17 +529,75 @@ test("grant link: used / expired → explained; language switch keeps the questi
   await expect(page.locator("#msg")).toHaveText("This link has been used, has expired, or was cancelled — ask for a new one.");
 });
 
-test("grant link while signed out: sign in, then straight back to the question", async ({ page }) => {
+// EAL: the token never rides in the sign-in URL (`next`), for the new fragment link and the old ?eventadmin= one
+for (const form of ["#", "?"]) {
+  test(`grant link while signed out (${form}eventadmin=): the token stays out of the sign-in URL; back to the question`, async ({ page }) => {
+    const ab = adminBackend({ acceptable: [GRANT] });
+    const { calls } = await stubBackend(page, { rpc: ab.rpc });
+    await page.goto("admin/" + form + "eventadmin=" + GRANT);
+    await expect(page).toHaveURL(/\/commons\/account\/\?next=/);
+    expect(page.url()).not.toContain(GRANT);
+    expect(new URL(page.url()).searchParams.get("next")).toBe("../admin/");
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#password").fill("correct-horse");
+    await page.locator("#go").click();
+    await expect(page).toHaveURL(/\/commons\/admin\/$/);
+    await expect(page.locator("h1")).toHaveText("Help Run an Event");
+    await page.locator("#accYes").click();
+    await expect(page.locator("#msg")).toHaveText("You're now an admin of Test Event.");
+    expect(calls.filter((c) => c.name === "jc_event_admin_accept").map((c) => c.args)).toEqual([{ p_token: GRANT }]);
+  });
+}
+
+test("grant link in the fragment: dropped from the URL at once, asks first, accepts once", async ({ page }) => {
   const ab = adminBackend({ acceptable: [GRANT] });
+  const { calls } = await stubBackend(page, { rpc: ab.rpc });
+  await signIn(page);
+  await page.goto("admin/#eventadmin=" + GRANT);
+  await expect(page.locator("h1")).toHaveText("Help Run an Event");
+  expect(new URL(page.url()).hash).toBe("");
+  expect(page.url()).not.toContain(GRANT);
+  expect(calls.some((c) => c.name === "jc_event_admin_accept")).toBe(false);
+  await page.locator("#accYes").click();
+  await expect(page.locator("#msg")).toHaveText("You're now an admin of Test Event.");
+  expect(calls.filter((c) => c.name === "jc_event_admin_accept").map((c) => c.args)).toEqual([{ p_token: GRANT }]);
+  await page.goto("admin/");                                                // accepted: not asked again
+  await expect(page.locator(".aevents li")).toHaveCount(1);
+  await expect(page.locator("h1")).not.toHaveText("Help Run an Event");
+});
+
+test("a kept grant is forgotten after No Thanks, a used link and signing out; next never lets it through", async ({ page, baseURL }) => {
+  const ab = adminBackend({ acceptable: [] });
   await stubBackend(page, { rpc: ab.rpc });
-  await page.goto("admin/?eventadmin=" + GRANT);
-  await expect(page).toHaveURL(/\/commons\/account\/\?next=/);
-  expect(new URL(page.url()).searchParams.get("next")).toBe("../admin/?eventadmin=" + GRANT);
+  await signIn(page);
+  expect(await page.evaluate((t) => jcSafeNext("../admin/?eventadmin=" + t), GRANT)).toBe("../");
+  await page.goto("admin/#eventadmin=" + GRANT);                           // No Thanks
+  await page.locator("#accNo").click();
+  await expect(page).toHaveURL(/\/commons\/$/);                             // no admin rights: back to the hub
+  await page.goto("admin/");
+  await expect(page.locator("#code")).toBeVisible();
+  await expect(page.locator("h1")).not.toHaveText("Help Run an Event");
+  await page.goto("about:blank");                                          // a fresh open (admin/ → admin/#… is no reload)
+  await page.goto(baseURL + "admin/#eventadmin=" + GRANT);                 // used / expired / cancelled
+  await page.locator("#accYes").click();
+  await expect(page.locator("#msg")).toHaveText("This link has been used, has expired, or was cancelled — ask for a new one.");
+  await page.goto("admin/");
+  await expect(page.locator("#code")).toBeVisible();
+  await expect(page.locator("h1")).not.toHaveText("Help Run an Event");
+  await page.goto("about:blank");
+  await page.goto(baseURL + "admin/#eventadmin=" + GRANT);                 // signing out
+  await expect(page.locator("h1")).toHaveText("Help Run an Event");
+  await page.goto("account/");
+  await page.locator("#signOut").click();
+  await expect(page.locator("#email")).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem("jc_event_grant"))).toBeNull();
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("correct-horse");
   await page.locator("#go").click();
-  await expect(page).toHaveURL(new RegExp("/commons/admin/"));
-  await expect(page.locator("h1")).toHaveText("Help Run an Event");
+  await expect(page).toHaveURL(/\/commons\/$/);
+  await page.goto("admin/");
+  await expect(page.locator("#code")).toBeVisible();
+  await expect(page.locator("h1")).not.toHaveText("Help Run an Event");
 });
 
 test("already in: 'Enter Another Code' opens the code box with Back; a community code adds Codes", async ({ page }) => {

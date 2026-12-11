@@ -24,9 +24,32 @@ var OPEN_PET = new URLSearchParams(location.search).get("pet");       /* R5d-1: 
 /* CC-7c: Reported strays moved to the Cats page's Reports tab (CC-7b) — an old ?open=reports link goes there */
 var TO_CATS = new URLSearchParams(location.search).get("open") === "reports";
 if (TO_CATS) location.replace("../cats/?tab=reports");
-/* ?eventadmin=<token> — a community admin's grant link (T5.2 PR B): asked, never auto-accepted */
-var GRANT = new URLSearchParams(location.search).get("eventadmin");
-if (GRANT && !/^[A-Za-z0-9_-]{16,64}$/.test(GRANT)) GRANT = null;
+/* #eventadmin=<token> — a community admin's grant link for one event (T5.2 PR B): asked, never auto-accepted.
+   EAL: the token rides in the fragment like #admininvite= below (no access log, no Referer, never in the sign-in
+   `next`): dropped from the URL at once, kept for this tab only (≤ 1 h, forgotten on sign-out — api.js).
+   Old ?eventadmin=<token> links take the same path. */
+var GRANT_KEY = "jc_event_grant";
+var GRANT = (function(){
+  var h = /^#eventadmin=([A-Za-z0-9_-]{16,64})$/.exec(JC_URL_HASH || "");
+  var q = new URLSearchParams(location.search);
+  var old = q.get("eventadmin");
+  var t = h ? h[1] : old && /^[A-Za-z0-9_-]{16,64}$/.test(old) ? old : null;
+  if (/^#eventadmin=/.test(JC_URL_HASH || "") || q.has("eventadmin")) {
+    q.delete("eventadmin");
+    jcSetUrl(q.toString() || null);   /* drops the token: the fragment and the old query parameter */
+  }
+  try {
+    if (t) sessionStorage.setItem(GRANT_KEY, JSON.stringify({ token: t, at: Date.now() }));
+    else {
+      var s = JSON.parse(sessionStorage.getItem(GRANT_KEY) || "null");
+      if (s && typeof s.token === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(s.token) &&
+          typeof s.at === "number" && Date.now() - s.at < 3600e3) t = s.token;
+      else sessionStorage.removeItem(GRANT_KEY);
+    }
+  } catch(e){}
+  return t;
+})();
+function grantForget(){ GRANT = null; try { sessionStorage.removeItem(GRANT_KEY); } catch(e){} }
 /* #admininvite=<token> — R4b-1a: an invite to an admin level (R4a-3). The token rides in the fragment (never
    sent to the server: no access log, no Referer — R4a-2 review S9), is dropped from the URL at once, and is kept
    for this tab only (sessionStorage, ≤ 1 h, forgotten on sign-out — api.js) across sign-in / joining.
@@ -1808,7 +1831,7 @@ function wireAdmins(){
     rpc("jc_event_admin_link_create", { p_event: id }).then(function(r){
       /* drawn once; the next show() drops it — and shown even if the list refresh fails,
          because the token can never be shown again */
-      var link = { event: id, url: location.origin + location.pathname + "?eventadmin=" + encodeURIComponent(r.token), sent: false };
+      var link = { event: id, url: location.origin + location.pathname + "#eventadmin=" + encodeURIComponent(r.token), sent: false };
       return rpc("jc_event_admins_list", { p_event: id }).then(function(d){
         if (admining === id) adminsData = d;
         draw(link);
@@ -2979,17 +3002,21 @@ function acceptView(token){
       msgBox() +
       '<button class="btn" type="button" id="accYes">' + esc(jcT("acc_yes")) + '</button>' +
       '<button class="btn ghost" type="button" id="accNo">' + esc(jcT("acc_no")) + '</button></div>';
-  on("accNo", function(){ GRANT = null; if (canEnter()) loadHome(); else location.href = "../"; });
+  on("accNo", function(){ grantForget(); if (canEnter()) loadHome(); else location.href = "../"; });
   on("accYes", function(){
     busy("accYes", true);
     rpc("jc_event_admin_accept", { p_token: token }).then(function(r){
-      GRANT = null;
+      grantForget();
       if (adminEvents.indexOf(r.event_id) < 0) adminEvents.push(r.event_id);
       OPEN_EVENT = null;
       return loadHome().then(function(){
         showOk(jcFmt("acc_done", { t: ar() && r.title_ar ? r.title_ar : r.title_en }));
       });
-    }, function(err){ busy("accYes", false); accErr = err.code; showErr(err.code); });
+    }, function(err){
+      busy("accYes", false); accErr = err.code; showErr(err.code);
+      /* used / expired / cancelled: not asked again on the next visit (the question stays for a language switch) */
+      if (err.code === "BAD_LINK") { try { sessionStorage.removeItem(GRANT_KEY); } catch(e){} }
+    });
   });
   if (accErr) showErr(accErr);
 }
@@ -3768,8 +3795,8 @@ jcHit("admin");
 jcState().then(function(s){
   if (TO_CATS) return;                     /* on its way to the Cats page: no second redirect, nothing drawn */
   state = s;
-  /* a grant link survives sign-in / joining: it comes back here (jcSafeNext allows it) */
-  var back = GRANT ? "../admin/?eventadmin=" + GRANT : "../admin/";
+  /* a grant link survives sign-in / joining in this tab's storage (EAL): the way back never carries the token */
+  var back = "../admin/";
   if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent(back)); return; }
   if (s.status === "not_member") { location.replace("../account/?view=join&next=" + encodeURIComponent(back)); return; }
   scopes = s.me.admin_scopes || [];

@@ -128,10 +128,10 @@ function jcStandalone(){
 var jcDb = supabase.createClient(JC_URL, JC_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
 });
-/* R4b-1a (security review L3): an admin invite kept for this tab (admin.js) never outlives the session
-   that opened it — on a shared phone the next person must not be asked to accept it */
+/* R4b-1a (security review L3): an admin invite / event grant (EAL) kept for this tab (admin.js) never outlives
+   the session that opened it — on a shared phone the next person must not be asked to accept it */
 jcDb.auth.onAuthStateChange(function(ev){
-  if (ev === "SIGNED_OUT") { try { sessionStorage.removeItem("jc_admin_invite"); } catch(e){} }
+  if (ev === "SIGNED_OUT") { try { sessionStorage.removeItem("jc_admin_invite"); sessionStorage.removeItem("jc_event_grant"); } catch(e){} }
 });
 
 function el(id){ return document.getElementById(id); }
@@ -261,8 +261,6 @@ function jcGoNameScreen(){
 function jcSafeNext(next){
   return (typeof next === "string" &&
           (/^\.\.?\/[a-z0-9\/_-]*(\?invite=[A-Za-z0-9_-]{16,64})?$/.test(next) ||
-           /* T5.2 PR B: back to an event-admin grant link after signing in / joining */
-           /^\.\.\/admin\/\?eventadmin=[A-Za-z0-9_-]{16,64}$/.test(next) ||
            /* T5.2: back to an event's tab after pinning the home */
            /^\.\.\/events\/\?id=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}&tab=(map|list|mine)$/.test(next) ||
            /* R5b-1: a shared pet link (WhatsApp) opened before signing in / joining lands on that pet */
