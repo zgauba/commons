@@ -48,6 +48,38 @@ never auto-accepted; storage cleared on `BAD_LINK` and sign-out. "At least as st
 | Done when | Rows 1–7 | see contract | rows 1–5 proved locally; 6 CI; 7 post-merge |
 | Duplication | no copied shared code beyond the stated DEPART-free copy of the invite IIFE shape | FOLLOWED | the plan chose a copy over a shared helper (Decided line 2); nothing else duplicated |
 
+## Test fix found by the evaluator (round 1)
+
+`admin-admins.spec.js` "Add an Admin: find by email …" (not touched by EAL) failed once in the evaluator's run:
+`lastCall(calls, "jc_admin_member_find")` was read straight after the click, before the stubbed RPC was logged
+(2 / 30 in repeats; the same race at the `jc_admin_roles_give` read). **Fixed** (78e57f3): both reads now follow the
+web-first assertion on what the answer draws (`#adFound` contains "Rana"; `#msg` "Access given to Rana."). Same
+expected values, nothing removed; 40 / 40 repeats green. The EAL grant tests: 135 / 135 over 15 repeats.
+Re-review of the delta b74a201..78e57f3 (code-reviewer): no findings, nothing under `commons/` changed.
+Last line: `CODE-REVIEW: critical=0 high=0 head=78e57f33d466fac1992b461ae283d5c8d52de0ff`
+
+## Evaluator
+
+### Round 1 (interim), HEAD 3376d48, contract 97277445
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Admins panel link is `<site>/admin/#eventadmin=<token>`, no `?eventadmin=` | PASS | admin.spec.js:464 passed in a 129-test mobile run; expectation changed to `#eventadmin=` as agreed |
+| 2 | Signed in, `admin/#eventadmin=` asks first, URL keeps no fragment / token, Yes accepts once | PASS | admin.spec.js:552 passed (hash "", no token in URL, no accept before tap, exactly `[{ p_token: GRANT }]` after) |
+| 3 | Old `?eventadmin=` links still ask, drop the token, accept once | PASS | admin.spec.js:503 passed; untouched by the diff |
+| 4 | Signed out, both forms: no token in sign-in URL, `next` = `../admin/`, back to question, accept with token | PASS | both admin.spec.js:534 loop tests passed |
+| 5 | Kept grant forgotten after No Thanks / accept / used link / sign-out; `jcSafeNext` → `"../"` | PASS | admin.spec.js:569 passed; accept case at the end of :552 |
+| 6 | Regression: invites, sign-in / join, Organizer Tools as before | FAIL | admin-admins.spec.js:507 → `TypeError … reading 'args'` at :519 (128 / 129); CI part not judged |
+| 7 | Post-merge: commons.ae serves the new code | DEFERRED | post-merge row |
+
+PASS 5 · FAIL 1 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → NOT READY
+`EVALUATOR: NOT READY head=3376d481bb77328393633a1845692093f139fc1e contract=97277445`
+(Row 6: the evaluator flagged a likely race in the test, not the EAL diff; fixed above rather than disputed.)
+
+## Evaluator disputes
+
+None.
+
 HCL row 3 post-merge proof: commons.ae/admin/ still sends frame-ancestors 'none' + X-Frame-Options DENY
 — checked 2026-12-11T12:09:57Z with `curl -sI https://commons.ae/admin/`:
 ```
