@@ -164,7 +164,7 @@ function openLabels(){ jcKeySheet("labels", legendHtml(data.event)); }   /* the 
 function show(name){
   /* state first: map.remove() fires popupclose, which must not draw onto a dying map (review R1) */
   var old = map;
-  map = null; homeLayer = null; popupOpen = false; pendingRepaint = false; mineShown = null;
+  map = null; homeLayer = null; popupOpen = false; openPopup = null; pendingRepaint = false; mineShown = null;
   full.reset();   /* any redraw: the map is back in the page */
   jcMapRemove(old);
   current = name;
@@ -676,7 +676,7 @@ function report(e, popup, btn){
 
 /* Redraw what the server changed without rebuilding the page: the map keeps its zoom and an open
    popup (redrawn when it closes), the list keeps its search, a half-filled form is never touched. */
-var homeLayer = null, popupOpen = false, pendingRepaint = false;
+var homeLayer = null, popupOpen = false, pendingRepaint = false, openPopup = null;
 function repaint(){
   if (current !== "detail" || !data) return;
   if (data.event.status !== "live") return show(data.event.status === "archived" ? "stats" : "detail");
@@ -875,16 +875,17 @@ function renderMap(entries){
   }
   /* a neighbor's "They're Out" button lives in the popup; a refresh waits for the popup to close */
   jcMapPopups(m, null, {
-    open: function(pe){
-      popupOpen = true;
-      var node = pe.popup.getElement(), b = node && node.querySelector("[data-report]");
-      var e = b && (data.entries || []).filter(function(x){ return x.id === b.dataset.report; })[0];
-      if (e) b.addEventListener("click", function(){ report(e, pe.popup, b); });
-    },
+    open: function(pe){ popupOpen = true; openPopup = pe.popup; },
     close: function(){
-      popupOpen = false;
+      popupOpen = false; openPopup = null;
       if (pendingRepaint) { pendingRepaint = false; drawHomes(data.entries || []); }
     }
+  });
+  /* One listener on the map box (as jcMapPopups): the popup's content can be re-rendered without a new "popupopen" */
+  m.getContainer().addEventListener("click", function(ev){
+    var b = ev.target.closest && ev.target.closest(".leaflet-popup [data-report]");
+    var e = b && openPopup && (data.entries || []).filter(function(x){ return x.id === b.dataset.report; })[0];
+    if (e) report(e, openPopup, b);
   });
   /* Find Me also sets the visit position (the kit's jcHere) for "≈ 120 m from you" and the list's order */
   jcFindMe(m, { alive: function(){ return map === m; },

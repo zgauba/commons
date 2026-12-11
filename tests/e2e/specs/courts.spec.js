@@ -806,3 +806,28 @@ for (const lang of ["en", "ar"]) {
     }
   });
 }
+
+test("Map tab: the popup open button still works after Leaflet re-renders the popup without a new popupopen", async ({ page }) => {
+  await open(page, backend(), { q: "?tab=map" });
+  await tapWhenStill(page, page.locator(".leaflet-interactive").first());
+  await expect(page.locator(".leaflet-popup [data-popopen]")).toBeVisible();
+  // what Leaflet does on its own at times: new content in the open popup, no new "popupopen"
+  await page.evaluate(() => { const p = window.map._popup; p.setContent(p.getContent()); });
+  await page.locator(".leaflet-popup [data-popopen]").click();
+  await expect(page.locator("#bkSlots")).toBeVisible();
+});
+
+test("Map tab: after several popups open and close, the open button runs its action exactly once", async ({ page }) => {
+  await open(page, backend(), { q: "?tab=map" });
+  await page.evaluate(() => { window.__opened = 0; const orig = window.openCourt; window.openCourt = function(f){ window.__opened++; return orig(f); }; });
+  for (let i = 0; i < 3; i++) {
+    await tapWhenStill(page, page.locator(".leaflet-interactive").first());
+    await expect(page.locator(".leaflet-popup [data-popopen]")).toBeVisible();
+    await page.locator(".leaflet-popup-close-button").click();
+    await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+  }
+  await tapWhenStill(page, page.locator(".leaflet-interactive").first());
+  await page.locator(".leaflet-popup [data-popopen]").click();
+  await expect(page.locator("#bkSlots")).toBeVisible();
+  expect(await page.evaluate(() => window.__opened)).toBe(1);
+});

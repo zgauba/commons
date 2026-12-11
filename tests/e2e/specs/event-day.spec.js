@@ -292,3 +292,14 @@ test("Arabic: the switch, levels and banner are translated", async ({ page }) =>
   await expect(page.locator("#live .seg4 button").nth(0)).toHaveText("كثير");
   await expect(page.locator("#notOut")).toHaveText("لم تنفد بعد");
 });
+
+test("report a neighbor: the button still works after Leaflet re-renders the popup without a new popupopen", async ({ page }) => {
+  const { calls } = await openDay(page, {}, "map");
+  await page.locator("#map .leaflet-marker-icon").nth(0).dispatchEvent("click");
+  await expect(page.locator(".leaflet-popup .rep")).toBeVisible();
+  await page.evaluate(() => { const p = window.map._popup; p.setContent(p.getContent()); });
+  page.once("dialog", (d) => d.accept());
+  await page.locator(".leaflet-popup .rep").click();
+  await expect(page.locator(".leaflet-popup")).toContainText("You reported this home");
+  expect(rpcCalls(calls, "jc_entry_report").map((c) => c.args)).toEqual([{ p_entry: "a" }]);
+});
