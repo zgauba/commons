@@ -129,6 +129,8 @@ dialog.sheet{border:1px solid var(--jc-line); border-radius:16px; background:var
 dialog.sheet::backdrop{background:rgba(0,0,0,.6)}
 .sheethead{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:6px}
 .sheethead h2{margin:0; font-size:18px}
+/* a window's button row (WSH Share window): the .jcpage .acts row below, with room around it */
+dialog.sheet .acts{margin:10px 0 6px}
 /* the "?" help button in the top bar (2026-11-06) */
 .topbar .help-btn{width:30px; height:30px; min-width:30px; padding:0; border-radius:50%; font-weight:800; font-size:14px; flex:0 0 auto; margin-inline-end:-4px}
 .helplist{margin:4px 0 0; padding-inline-start:18px; display:flex; flex-direction:column; gap:8px; font-size:15px; line-height:1.45}
@@ -146,6 +148,8 @@ a.badge:visited{color:var(--jc-accent)}
 .evtitle{display:flex; align-items:flex-start; gap:10px}
 .evtitle h1{flex:1 1 auto; min-width:0; overflow-wrap:anywhere}
 .evtitle .adminbtn, .evtitle .adminbtn:visited{flex:0 0 auto; margin-top:2px; text-decoration:none; color:var(--jc-ink)}
+/* a <button> beside the title (WSH Share) matches the Admin link: buttons don't inherit the page font */
+.evtitle button.adminbtn{font-family:inherit; line-height:inherit}
 
 /* chips (Pets, Organizer Tools; R5d-1 moved here from pets.css + admin.css): colour only for real states —
    Missing = red, Needs help = amber, the rest neutral */
@@ -305,7 +309,10 @@ html[dir="rtl"] .jcpage .desc, html[dir="rtl"] .bklist li > [dir="auto"]{text-al
 /* a thing's page (Pets, Cats; DS-4a): the story under the hero; the red "missing" box above the tabs; a row of
    buttons outside a list card. Scoped to .jcpage: Events / Organizer Tools have their own .desc / .acts */
 .jcpage .desc{margin:0; font-size:14.5px; line-height:1.45; overflow-wrap:anywhere}
-.jcpage .acts{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.jcpage .acts, dialog.sheet .acts{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+/* the WhatsApp message box (jcWaShareHtml, blocks.js; promoted from Pets on its 3rd use, WSH): Pets, Cats, Events */
+.wamsg{margin:0; padding:10px 12px; border:1px dashed var(--jc-line); border-radius:10px; background:var(--jc-surface-2);
+  font-size:13.5px; overflow-wrap:anywhere; user-select:all; white-space:pre-line; unicode-bidi:plaintext; text-align:start}
 .alarm{border:2px solid var(--jc-danger); border-radius:var(--jc-radius); padding:12px 14px; background:var(--jc-surface)}
 .alarm b{color:var(--jc-danger)}
 .alarm p{margin:6px 0 0; font-size:14px}

@@ -486,26 +486,13 @@ function drawShare(){
     shareLinksHtml(text);
   wireShareLinks(text);
 }
-/* the message + "Tell the pets group" (copy, then the group opens) + "Send to someone else" */
-function shareLinksHtml(text){
-  return '<p class="wamsg" id="ptWaText" dir="auto">' + esc(text) + '</p>' +
-    '<div class="acts">' + (group ? '<a class="btn" id="ptWaGroup" target="_blank" rel="noopener noreferrer">' + esc(jcT("pt_wa_group")) + '</a>' : '') +
-    '<a class="btn ghost" id="ptWaAny" target="_blank" rel="noopener noreferrer">' + esc(jcT("pt_wa_any")) + '</a></div>' +
-    (group ? '<p class="help">' + esc(jcT("pt_wa_group_help")) + '</p>' : '');
+/* the message + "Tell the pets group" (copy, then the group opens) + "Send to someone else": the shared block (blocks.js) */
+function waShare(text){
+  return { id: "pt", text: text, group: group, groupKey: "pt_wa_group", anyKey: "pt_wa_any", groupHelpKey: "pt_wa_group_help" };
 }
+function shareLinksHtml(text){ return jcWaShareHtml(waShare(text)); }
 function wireShareLinks(text){
-  /* attributes, not markup: the link never passes through an HTML string */
-  el("ptWaAny").setAttribute("href", "https://wa.me/?text=" + encodeURIComponent(text));
-  var g = el("ptWaGroup");
-  if (g) {
-    g.setAttribute("href", group);
-    g.addEventListener("click", function(){
-      /* WhatsApp group links can't carry a message: copy it, the group opens in the same tap */
-      var done = function(){ showOk(jcT("pt_wa_copied")); };
-      var fail = function(){ say("err", jcT("pt_wa_copy_failed")); };
-      try { navigator.clipboard.writeText(text).then(done, fail); } catch(e){ fail(); }
-    });
-  }
+  jcWaShareWire(waShare(text), function(){ showOk(jcT("pt_wa_copied")); }, function(){ say("err", jcT("pt_wa_copy_failed")); });
 }
 
 /* ---------- wiring ---------- */

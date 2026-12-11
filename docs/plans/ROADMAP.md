@@ -27,7 +27,7 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 2 | AG-1: give admin roles by email (+ masked email on the Admins list) | "AG-1", "Masked email…" | ✓ done 2026-12-10 (#31, #32) |
 | 3 | AM-1: community admins switch modules on / off | "AM-1" | ✓ done 2026-12-11 (#36, #37) |
 | 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | popup-tap ✓ 2026-12-11 (#34); `#eventadmin=` ✓ 2026-12-11 (#39, EAL) |
-| 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | |
+| 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | ✓ done 2026-12-11 (#40, WSH, `docs/plans/WSH-contract.md`) |
 | 6 | R7, Events-launch slice (list below) | "R7" | |
 | 7 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
 
@@ -500,6 +500,7 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
   `docs/plans/EAL-contract.md`: `#eventadmin=`, kept per tab like `#admininvite=`, old links still work). Was: `admin.js:1747`
   builds `?eventadmin=<token>`. Move to `#eventadmin=` like the R4b-1a invites, so the token stays out of logs, Referer
   and the sign-in `next` (`api.js:240` allow-list changes with it). Small own PR; keep old `?eventadmin=` links working.
+- **Watch (found 2026-12-11, WSH):** WebKit `cats.spec.js:1057` ("CC-5: a coordinator logs a vet visit …") fails every local run at line 1079 (`[data-vtdone="vaccination"]` not focused after the tap) — also on `main` (9ecc8bb), so not from WSH. Likely Safari not focusing a tapped button; fix the cause (focus it in code, or assert what the user sees). Check whether CI's WebKit job shows it.
 - **Watch:** WebKit `event-day.spec.js:240` ("By Number, tap Nearest Me, a refresh redraws the list…") failed once
   (CI run 48047868127, alongside the since-fixed Cats popup test). Fix the cause if it fails again; no retries.
 
@@ -681,7 +682,7 @@ No switch.
 **Built from these rules (each its own `/plan-change`):**
 - **Daily digest email** **(→ after launch, tagged 2026-12-09: needs R8 custom SMTP; Cats vet reminders wait on it)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
   `/db-rehearse` (digest queue, budget counter, per-person email preferences + confirmed address).
-- **Organizer "Share to WhatsApp"** **(→ pre-launch, tagged 2026-12-09: how launch news reaches residents)** on event and news screens (rule 8). Prior art: Pets' WhatsApp button (copy the
+- ✓ **Organizer "Share to WhatsApp"** — **events done 2026-12-11 (WSH)**: Share beside Admin on a live event opens a window with the EN + AR message, Tell the Community Group (when `links.whatsapp` is a group invite) and Send on WhatsApp; the share block is shared now (`jcWaShareHtml`). **News screens:** use the same block when Commons home v2 builds them. Original entry: **(→ pre-launch, tagged 2026-12-09: how launch news reaches residents)** on event and news screens (rule 8). Prior art: Pets' WhatsApp button (copy the
   message + open the group link, `jcWaGroupOk`).
 - **Add to calendar (.ics)** **(→ after launch, tagged 2026-12-09)** on bookings and event sign-ups (rule 7).
 

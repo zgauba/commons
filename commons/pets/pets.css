@@ -4,8 +4,6 @@
 .status{font-size:13.5px; margin:0; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
 .status.ok{color:var(--jc-good)}
 .share{display:flex; flex-direction:column; gap:8px}
-.wamsg{margin:0; padding:10px 12px; border:1px dashed var(--jc-line); border-radius:10px; background:var(--jc-surface-2);
-  font-size:13.5px; overflow-wrap:anywhere; user-select:all}
 .share .btn{flex:1 1 auto}
 .btn.wide{width:100%}
 /* Remove sits apart from Save, at the bottom of the Edit form */

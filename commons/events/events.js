@@ -39,9 +39,9 @@ function title(ev){ return ar() && ev.title_ar ? ev.title_ar : ev.title_en; }
 function desc(ev){ return ar() && ev.description_ar ? ev.description_ar : (ev.description_en || ""); }
 function myHome(){ return state && state.me && state.me.home; }
 function myLabel(){ return jcHomeLabel(myHome()); }
-function fmtDate(iso){
+function fmtDate(iso, lang){   /* lang: a fixed language (the WhatsApp message carries both, WSH) */
   if (!iso) return "";
-  return new Date(iso).toLocaleDateString(ar() ? "ar-AE-u-nu-latn" : "en-GB",
+  return new Date(iso).toLocaleDateString((lang ? lang === "ar" : ar()) ? "ar-AE-u-nu-latn" : "en-GB",
     { day: "numeric", month: "short", timeZone: (cfg && cfg.tz) || "Asia/Dubai" });
 }
 /* "non_food" → "Non food"; a schema may carry per-language labels:
@@ -65,6 +65,30 @@ function goPin(){ location.href = pinUrl4Me(); }
 function whatsappUrl(){
   var u = cfg && cfg.links && cfg.links.whatsapp;
   return (typeof u === "string" && /^https:\/\/(chat\.whatsapp\.com|wa\.me)\/[A-Za-z0-9_\/+-]+$/.test(u)) ? u : null;
+}
+
+/* ---------- Share to WhatsApp (WSH; email rule 8: community-wide news goes by WhatsApp, never email) ----------
+   Organizers and this event's admins, on a live event that hasn't ended. One message in English, then Arabic; the link
+   opens the event's Sign Up tab while sign-ups are open, else its map (both survive sign-in: jcSafeNext). */
+function canShare(ev, canAdmin){ return canAdmin && ev.status === "live" && !ended(ev); }
+function shareUrl(ev){
+  return location.origin + location.pathname + "?id=" + encodeURIComponent(ev.id) + "&tab=" + (openNow(ev) ? "mine" : "map");
+}
+function sharePart(ev, lang){
+  var t = (lang === "ar" && ev.title_ar) ? ev.title_ar : ev.title_en;
+  var d = fmtDate(ev.starts_at, lang);
+  return jcFmt(openNow(ev) ? "ev_wa_open" : ev.coming_soon ? "ev_wa_soon" : "ev_wa_closed",
+    { t: d ? t + " · " + d : t, u: shareUrl(ev) }, lang);
+}
+function shareText(ev){ return sharePart(ev, "en") + "\n\n" + sharePart(ev, "ar"); }
+function openShare(){
+  var wa = whatsappUrl();
+  var o = { id: "ev", text: shareText(data.event), group: jcWaGroupOk(wa) ? wa : null,
+            groupKey: "ev_share_group", anyKey: "ev_share_any" };
+  jcKeySheet("shareWin", '<p class="help">' + esc(jcT("ev_share_help")) + '</p>' + jcWaShareHtml(o) +
+    '<p class="help" id="evWaSaid" role="status" aria-live="polite"></p>', "ev_share_title");
+  var said = function(k){ return function(){ el("evWaSaid").textContent = jcT(k); }; };
+  jcWaShareWire(o, said("pt_wa_copied"), said("pt_wa_copy_failed"));
 }
 
 /* ---------- looks + pins (T5.2 PR 5a) ----------
@@ -270,6 +294,7 @@ var VIEWS = {
         (look === "haq_al_laila" ? '<div class="taglines">' + (ar() ? '' : '<p class="tagline-en">' + esc(jcT("look_tagline_haq_al_laila_en")) + '</p>') +
           '<p class="tagline" lang="ar" dir="rtl">' + esc(jcT("look_tagline_haq_al_laila")) + '</p></div>' : '') +
         '<div class="evtitle"><h1>' + (look ? '<span class="mark" aria-hidden="true">' + LOOK_MARKS[look] + '</span> ' : '') + esc(title(ev)) + '</h1>' +
+        (canShare(ev, canAdmin) ? '<button type="button" class="lang adminbtn" id="evShare" aria-haspopup="dialog">' + esc(jcT("ev_share")) + '</button>' : '') +
         (canAdmin ? '<a class="lang adminbtn" id="evAdmin" href="../admin/?event=' + encodeURIComponent(ev.id) + '">' + esc(jcT("ev_admin")) + '</a>' : '') +
         '</div>' +
         '<p class="sub" id="evsub">' + esc(headSub(ev, entries)) + '</p>' +
@@ -285,8 +310,10 @@ var VIEWS = {
       '<div id="banner"></div>' +                                   /* event day (5b) */
       '<p class="upd" id="upd" aria-live="polite" hidden></p>' +
       msgBox() +
-      '<div ' + jcTabPanel("tab-", tab, "body") + '></div>';
+      '<div ' + jcTabPanel("tab-", tab, "body") + '></div>' +
+      (canShare(ev, canAdmin) ? jcKeySheetHtml("shareWin") : '');
     paintDay();
+    on("evShare", openShare);
     jcTabsWire("tab-", tabs, function(t){
       tab = t; editing = false;
       jcSetUrl("id=" + encodeURIComponent(ev.id) + "&tab=" + t);
@@ -999,8 +1026,10 @@ jcSetLang(jcLang());
 paint();
 jcState().then(function(s){
   state = s;
-  if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent("../events/")); return; }
-  if (s.status === "not_member") { location.replace("../account/?view=join&next=" + encodeURIComponent("../events/")); return; }
+  /* a shared event link (WSH) comes back to that event after signing in / joining: jcSafeNext allows id + tab */
+  var back = EVENT_ID ? "../events/?id=" + EVENT_ID.toLowerCase() + "&tab=" + tab : "../events/";
+  if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent(back)); return; }
+  if (s.status === "not_member") { location.replace("../account/?view=join&next=" + encodeURIComponent(back)); return; }
   return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
     cfg = c;
     paint();

@@ -165,16 +165,17 @@ function repSend(withPhoto){
     return false;
   });
 }
+/* the thank-you screen's WhatsApp message: "Send to Someone Else" only (no group) */
+function rpShare(){ return { id: "rp", text: repDone.text, group: null, anyKey: "pt_wa_any" }; }
 function repDoneView(){
   if (!repDone) return show("home");
   jcBack(function(){ repDone = null; tab = "cats"; show("home"); });
   el("view").innerHTML = '<h1>' + esc(jcT("ca_rp_done_title")) + '</h1>' + msgBox() +
     '<p class="desc">' + esc(jcT("ca_rp_done_body")) + '</p>' +
     '<h2 class="group" id="rpTellHead">' + esc(jcT("ca_rp_done_tell")) + '</h2>' +
-    '<p class="wamsg" id="rpWaText" dir="auto">' + esc(repDone.text) + '</p>' +
-    '<div class="acts"><a class="btn ghost" id="rpWaAny" target="_blank" rel="noopener noreferrer">' + esc(jcT("pt_wa_any")) + '</a></div>' +
+    jcWaShareHtml(rpShare()) +
     '<div class="row"><button class="btn ghost" type="button" id="rpToCats">' + esc(jcT("ca_rp_back")) + '</button></div>';
-  el("rpWaAny").setAttribute("href", "https://wa.me/?text=" + encodeURIComponent(repDone.text));   /* an attribute, never markup */
+  jcWaShareWire(rpShare());   /* the shared block (blocks.js): links set as attributes, never markup */
   on("rpToCats", function(){ repDone = null; tab = "cats"; show("home"); });
 }
 
