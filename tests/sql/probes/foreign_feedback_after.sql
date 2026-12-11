@@ -4,7 +4,10 @@
 do $p$
 begin
   if (select count(*) from jc_feedback where community_id = 'probefb'
-       and body in ('probe one', 'probe two', 'probe three') and read_at is null) <> 3 then
+       and read_at is null
+       and (body, kind, home_label, created_at::date) in (('probe one', 'idea', 'Villa 1 · Probe', (now() - interval '3 days')::date),
+                                                          ('probe two', 'problem', 'Villa 2 · Probe', (now() - interval '2 days')::date))
+        or community_id = 'probefb' and read_at is null and body = 'probe three' and kind = 'other' and home_label is null) <> 3 then
     raise exception 'PROBE FAIL: s11 removed or changed another community''s feedback (% left)',
       (select count(*) from jc_feedback where community_id = 'probefb');
   end if;

@@ -47,18 +47,23 @@ begin
   -- ---------- A01 a grant recorded for another community never passes (row 1) ----------
   -- No RPC can make this grant today: jc_admin_grants (user_id, community_id) → jc_accounts, and an account has one
   -- community. So the foreign key is dropped inside this sub-block only; raising at its end rolls the sub-block back,
-  -- which restores the key and releases its lock at once (not held for the rest of the run).
+  -- which restores the key and releases its lock at once (not held for the rest of the run). The DROP locks
+  -- jc_admin_grants and jc_accounts: lock_timeout makes it give up (A01 fails loudly) rather than queue live traffic
+  -- behind it (reviews 2026-12-11). session_replication_role would avoid the DDL but needs superuser on Supabase.
   begin
+    set local lock_timeout = '2s';
     alter table jc_admin_grants drop constraint jc_admin_grants_user_id_community_id_fkey;
     insert into jc_admin_grants (user_id, community_id, scope, code_version, granted_at, last_used_at)
-    select x1, c.community_id, c.scope, c.version, now(), now()
+    select x1, c.community_id, c.scope, c.version, now(), now() - interval '1 day'
       from jc_codes c where c.community_id = 'testville47' and c.scope in ('events', 'community');
     perform pg_temp.s47_as(x1);
-    raise exception 'S47_UNDO events=% pets=% community=%',
-      pg_temp.s47_try('events'), pg_temp.s47_try('pets'), pg_temp.s47_try('community');
+    v_res := format('events=%s pets=%s community=%s', pg_temp.s47_try('events'), pg_temp.s47_try('pets'), pg_temp.s47_try('community'));
+    -- a refused check must not stamp the other community's grant either
+    raise exception 'S47_UNDO % stamped=%', v_res,
+      (select count(*) from jc_admin_grants where user_id = x1 and last_used_at >= now() - interval '1 hour');
   exception when others then v_res := sqlerrm;
   end;
-  if v_res is distinct from 'S47_UNDO events=NOT_ADMIN pets=NOT_ADMIN community=NOT_ADMIN' then
+  if v_res is distinct from 'S47_UNDO events=NOT_ADMIN pets=NOT_ADMIN community=NOT_ADMIN stamped=0' then
     raise exception 'FAIL A01 another community''s grant: %', v_res; end if;
   if not exists (select 1 from pg_constraint where conname = 'jc_admin_grants_user_id_community_id_fkey'
                   and conrelid = 'public.jc_admin_grants'::regclass)

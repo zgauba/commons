@@ -5,6 +5,8 @@
 -- testville11's rows, or a global number compared with what existed before the slice (b_*). The Resend vault
 -- secrets and the feedback lines of the maintenance log are global email set-up with no community: they stay
 -- neutralised for the run (rolled back), or the "not set up" and "one email an hour" paths could not be tested.
+-- Known race (accepted, reviews 2026-12-11): live feedback committed while the slice runs makes the b_* baselines
+-- stale and fails the run spuriously; it never changes data (everything rolls back).
 
 do $t$
 declare
@@ -131,14 +133,19 @@ begin
   if exists (select 1 from jc_feedback where notified_at is not null and community_id = 'testville11') then raise exception 'FAIL F07c marked without secrets'; end if;
   perform vault.create_secret('re_test_key_s11', 'jc_resend_api_key');
   perform vault.create_secret('owner@s11.test', 'jc_feedback_to');
-  select count(*) into n from net.http_request_queue;
   -- the batch is global: this slice's 6 plus whatever other communities had not been sent yet
   if jc_private.feedback_notify() <> 6 + b_unsent then raise exception 'FAIL F07d batch size'; end if;
-  if (select count(*) from net.http_request_queue) <> n + 1 then raise exception 'FAIL F07e one request queued'; end if;
+  -- the live pg_net worker drains the queue concurrently: count only this run's request (its test address)
+  if (select count(*) from net.http_request_queue q where q.url = 'https://api.resend.com/emails'
+       and convert_from(q.body, 'utf8')::jsonb -> 'to' = '["owner@s11.test"]') <> 1 then
+    raise exception 'FAIL F07e one request queued'; end if;
   if not exists (select 1 from net.http_request_queue q
                   where q.url = 'https://api.resend.com/emails'
                     and convert_from(q.body, 'utf8')::jsonb -> 'to' = '["owner@s11.test"]'
-                    and convert_from(q.body, 'utf8')::jsonb ->> 'text' like (6 + b_unsent) || ' new (' || (6 + b_unread) || ' unread) from %Villa 7 · North%'
+                    and convert_from(q.body, 'utf8')::jsonb ->> 'text' like (6 + b_unsent) || ' new (' || (6 + b_unread) || ' unread) from %'
+                    -- the homes list is sorted and cut at 400 characters: other communities' labels can push ours
+                    -- out, so the label is checked only when this slice's rows are the whole batch
+                    and (b_unsent > 0 or convert_from(q.body, 'utf8')::jsonb ->> 'text' like '%Villa 7 · North%')
                     and convert_from(q.body, 'utf8')::jsonb ->> 'text' not like '%dog park%') then
     raise exception 'FAIL F07f request: %', (select jsonb_agg(convert_from(body, 'utf8')) from net.http_request_queue); end if;
   if jc_private.feedback_notify() <> 0 then raise exception 'FAIL F07g re-sent'; end if;
