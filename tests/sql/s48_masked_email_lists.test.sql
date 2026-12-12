@@ -13,7 +13,7 @@ declare
   pa uuid := '00000000-0000-4000-8000-000000004806';  -- Pets admin by invite
   ev uuid := '00000000-0000-4000-8000-000000004807';  -- Events admin by the shared events code
   r1 uuid := '00000000-0000-4000-8000-000000004808';  -- resident
-  ev_a uuid; v jsonb; x jsonb; k int := 0; s text; tok text;
+  ev_a uuid; a1 uuid; v jsonb; x jsonb; k int := 0; s text; tok text; m_e1 text; m_e2 text; m_co text; m_vo text;
 begin
   execute $f$create function pg_temp.s48_as(u uuid) returns void language sql as
     $b$ select set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true) $b$$f$;
@@ -32,6 +32,9 @@ begin
   perform jc_code_set('testville48', 'events', 'S48-EVENTS-CODE-01');
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema)
   values ('testville48', 'event-a', 'Event A', 'live', true, '{"fields": {}}') returning id into ev_a;
+  -- jc_mask_email is not granted to authenticated: work out the expected masks here, as postgres
+  m_e1 := jc_mask_email('Omar.One@S48.test'); m_e2 := jc_mask_email('e2@s48.test');
+  m_co := jc_mask_email('co@s48.test');       m_vo := jc_mask_email('vo@s48.test');
 
   execute 'set local role authenticated';
   perform pg_temp.s48_as(c1); perform jc_join('testville48', 'S48-JOIN-CODE-01'); perform jc_admin_unlock('S48-COMMUNITY-01');
@@ -50,15 +53,22 @@ begin
     perform pg_temp.s48_as(split_part(s, ':', 2)::uuid); perform jc_module_admin_accept(tok);
   end loop;
 
+  -- a station with people (the unnamed volunteer as feeder), so ME03a sees a filled station people list
+  perform pg_temp.s48_as(co);
+  a1 := (jc_cat_area_save(null, 'Souk', null) #>> '{areas,0,id}')::uuid;
+  v := jc_cat_station_save(null, jsonb_build_object('area_id', a1, 'lat', 24.5301, 'lng', 54.4301, 'private', false));
+  perform jc_cat_station_save((v #>> '{stations,0,id}')::uuid, jsonb_build_object('people', jsonb_build_array(
+    jsonb_build_object('user_id', co, 'role', 'lead'), jsonb_build_object('user_id', vo, 'role', 'feeder'))));
+
   -- ---------- ME01 event admins list: email_masked per admin (row 1) ----------
   perform pg_temp.s48_as(c1);
   v := jc_event_admins_list(ev_a);
   if jsonb_array_length(v -> 'admins') <> 2 then raise exception 'FAIL ME01a admins: %', v; end if;
   select a into x from jsonb_array_elements(v -> 'admins') a where (a ->> 'user_id')::uuid = e1;
-  if x ->> 'name' <> 'Omar' or x ->> 'email_masked' is distinct from jc_mask_email('Omar.One@S48.test') then
+  if x ->> 'name' <> 'Omar' or x ->> 'email_masked' is distinct from m_e1 then
     raise exception 'FAIL ME01b named admin: %', x; end if;
   select a into x from jsonb_array_elements(v -> 'admins') a where (a ->> 'user_id')::uuid = e2;
-  if x ->> 'email_masked' is distinct from jc_mask_email('e2@s48.test') or x ->> 'name' <> x ->> 'email_masked' then
+  if x ->> 'email_masked' is distinct from m_e2 or x ->> 'name' <> x ->> 'email_masked' then
     raise exception 'FAIL ME01c unnamed admin: %', x; end if;
   if v::text like '%Omar.One%' or v::text like '%e2@s48%' then raise exception 'FAIL ME01d full email: %', v; end if;
   k := k + 4;
@@ -69,10 +79,10 @@ begin
     v := jc_cat_programme();
     if jsonb_array_length(v -> 'people') <> 2 then raise exception 'FAIL ME02a picker (%): %', s, v -> 'people'; end if;
     select p into x from jsonb_array_elements(v -> 'people') p where (p ->> 'user_id')::uuid = co;
-    if x ->> 'name' <> 'Cora' or x ->> 'email_masked' is distinct from jc_mask_email('co@s48.test') then
+    if x ->> 'name' <> 'Cora' or x ->> 'email_masked' is distinct from m_co then
       raise exception 'FAIL ME02b named person (%): %', s, x; end if;
     select p into x from jsonb_array_elements(v -> 'people') p where (p ->> 'user_id')::uuid = vo;
-    if x ->> 'email_masked' is distinct from jc_mask_email('vo@s48.test') or x ->> 'name' <> x ->> 'email_masked' then
+    if x ->> 'email_masked' is distinct from m_vo or x ->> 'name' <> x ->> 'email_masked' then
       raise exception 'FAIL ME02c unnamed person (%): %', s, x; end if;
     k := k + 3;
   end loop;
@@ -80,8 +90,10 @@ begin
   -- ---------- ME03 no email for volunteers or residents; others can't read the event list (row 3) ----------
   perform pg_temp.s48_as(vo);
   v := jc_cat_programme();
-  if v::text like '%@%' or v::text like '%email_masked%' or jsonb_array_length(v -> 'people') <> 0 then
-    raise exception 'FAIL ME03a volunteer sees an email: %', v; end if;
+  if v::text like '%@%' or v::text like '%email_masked%' or jsonb_array_length(v -> 'people') <> 0
+     or jsonb_array_length(v #> '{stations,0,people}') <> 2
+     or exists (select 1 from jsonb_array_elements(v #> '{stations,0,people}') p where p ? 'user_id' or p ? 'email_masked') then
+    raise exception 'FAIL ME03a volunteer sees an email or id: %', v; end if;
   perform pg_temp.s48_as(r1);
   if pg_temp.s48_err('select jc_cat_programme()') is distinct from 'NOT_ADMIN' then raise exception 'FAIL ME03b resident reads the programme'; end if;
   foreach s in array array[pa::text, ev::text, e1::text, r1::text, co::text] loop
@@ -107,11 +119,11 @@ begin
     raise exception 'FAIL ME04d programme keys: %', v; end if;
   execute 'reset role';
   if (select string_agg(p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')->' || pg_get_function_result(p.oid)
-                        || ' definer=' || p.prosecdef || ' ' || array_to_string(p.proconfig, ','), ' | ' order by p.proname)
+                        || ' definer=' || p.prosecdef || ' vol=' || p.provolatile::text || ' ' || array_to_string(p.proconfig, ','), ' | ' order by p.proname)
         from pg_proc p join pg_namespace n on n.oid = p.pronamespace
        where n.nspname = 'public' and p.proname in ('jc_cat_programme', 'jc_event_admins_list'))
-     is distinct from 'jc_cat_programme()->jsonb definer=true search_path=public, pg_temp | '
-                   || 'jc_event_admins_list(p_event uuid)->jsonb definer=true search_path=public, pg_temp' then
+     is distinct from 'jc_cat_programme()->jsonb definer=true vol=s search_path=public, pg_temp | '
+                   || 'jc_event_admins_list(p_event uuid)->jsonb definer=true vol=v search_path=public, pg_temp' then
     raise exception 'FAIL ME04e signatures changed'; end if;
   if not has_function_privilege('authenticated', 'public.jc_event_admins_list(uuid)', 'execute')
      or not has_function_privilege('authenticated', 'public.jc_cat_programme()', 'execute')

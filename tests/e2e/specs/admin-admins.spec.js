@@ -599,6 +599,7 @@ test("every admin row shows the masked email under the name (two people with one
   await expect(page.locator('[data-admin="u-31"] .adEmail')).toHaveText("a•••@gmail.com");
   await expect(page.locator('[data-admin="u-32"] .adEmail')).toHaveText("a•••@outlook.com");
   await expect(page.locator('[data-admin="u-me"] .adEmail')).toHaveCount(0);   // an unnamed admin's name already is the masked email
+  if (process.env.SHOT_DIR) await page.locator('[data-admin="u-31"]').locator("xpath=ancestor::div[contains(@class,'adminsbox')]").screenshot({ path: process.env.SHOT_DIR + "/me-ref-admins-en.png" });   // ME row 5 reference
 });
 
 test("Marketplace admins: listed (Remove, Make Invite Link) only once someone holds it or a link is open", async ({ page }) => {
