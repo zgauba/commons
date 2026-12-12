@@ -235,6 +235,7 @@ for (const lang of ["en", "ar"]) test(`ME: station picker shows masked email und
   await expect(cora.locator(".caEmail")).toHaveText("c•••@gmail.com");
   await expect(cora.locator(".caEmail")).toHaveAttribute("dir", "ltr");
   await expect(cora).toContainText("Cora");
+  await expect(cora.locator(".caEmail")).toHaveCSS("text-align", lang === "ar" ? "right" : "start");   // lines up with the name
   await expect(vera.locator(".caEmail")).toHaveCount(0);                    // name is already the masked email
   await expect(vera).toContainText("v•••@outlook.com");
   if (process.env.SHOT_DIR) await page.locator("#caWho").screenshot({ path: process.env.SHOT_DIR + "/me-cats-picker-" + lang + ".png" });
