@@ -490,12 +490,9 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
   Not decided; needs `/plan-change` if wanted.
 
 ### Moved from `backlog.md` (2026-12-09)  ·  pre-launch  ·  each checked against code that day
-- **Popup buttons lose their tap when Leaflet re-renders an open popup** (found 2026-11-24 in cats-960-flake): still
-  open. Leaflet 1.9.4 can redo an open popup's content without a new `popupopen`, so listeners added on `popupopen`
-  are lost. Cats' buttons were fixed (#cats-960, one listener on the map box). Still affected: the shared History /
-  open button (`jcMapPopups` `[data-popopen]`, `commons/assets/map.js` ~113: Events, Courts, Pets, Cats) → delegate on
-  `m.getContainer()`; Events' "They're Out" (`[data-report]`, `events.js` ~880). Pre-launch because it can bite on
-  event night. Screen-logic tier.
+- **Popup buttons lose their tap when Leaflet re-renders an open popup** (found 2026-11-24 in cats-960-flake): ✓ **done 2026-12-11** (#34,
+  `docs/plans/POPUP-TAP-contract.md`: one delegated click on the map box for the shared `[data-popopen]` button in `jcMapPopups` and for
+  Events' "They're Out" `[data-report]`; Cats' buttons were fixed earlier in #211). `cats/reports.js` `data-report` is a list-row attribute, not a popup button, so it was never affected.
 - **Per-event admin link: token into the fragment** (Zee 2026-11-08, R4b-1 plan Q2): ✓ **done 2026-12-11** (#39,
   `docs/plans/EAL-contract.md`: `#eventadmin=`, kept per tab like `#admininvite=`, old links still work). Was: `admin.js:1747`
   builds `?eventadmin=<token>`. Move to `#eventadmin=` like the R4b-1a invites, so the token stays out of logs, Referer
