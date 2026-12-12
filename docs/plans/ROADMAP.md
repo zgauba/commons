@@ -33,8 +33,9 @@ step before residents. The `e2e` test community stays the place to try everythin
 
 **R7 items on the launch path:** ~~SQL suite fixtures off `jubail` + drop the `00_grants` guard~~ ✓ SQLFIX
 2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · join wrong-community help · retire the shared `events`
-organizer code (AG-1 replaces it) · structural audit of the grant model, now after AM-1 (the last migration before
-launch) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · organizer guide
+organizer code (AG-1 replaces it; must cover `docs/qa/grant-model-audit-2026-12-12.md` checklist) · ~~structural
+audit of the grant model~~ ✓ audited 2026-12-12 (`docs/qa/grant-model-audit-2026-12-12.md`: 0 critical / 0 high, 5
+medium; fixes go in the retire-code migration, G5 with the account-deletion fixes) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · organizer guide
 for community and Events admins · Halloween site retirement · free-tier decision (Pro before resident data).
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
