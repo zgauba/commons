@@ -46,6 +46,9 @@ input:disabled, select:disabled, textarea:disabled{opacity:.6}
 /* a checkbox or radio with its text: the box first, the theme's colour (never browser blue — Cats review D13) */
 label.check{flex-direction:row; align-items:flex-start; gap:8px; font-weight:600; color:var(--jc-ink); font-size:14px}
 label.check input{width:20px; height:20px; flex:0 0 auto; margin:1px 0 0; accent-color:var(--jc-accent)}
+/* a muted second line under a name inside a form label (ME, promoted from admin.css): Admins role ticks, Cats picker email */
+label.check span small, .lblsub{display:block; color:var(--jc-muted); font-size:12.5px; font-weight:400}
+html[dir="rtl"] .lblsub{text-align:right}   /* a left-to-right line still lines up with the Arabic (§1) */
 /* every keyboard-reachable thing gets the same ring on the dark surface (R3c P3): textareas, selects,
    <summary>, Leaflet's keyboard markers ([tabindex]). A heading focused by script (tabindex=-1, nav.js
    jcFocusKeep) isn't a control: no ring. */

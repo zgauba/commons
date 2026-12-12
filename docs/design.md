@@ -312,7 +312,7 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 |---|---|
 | Status | **Shared** |
 | Native basis | `label`, `fieldset`, `legend`, `p` |
-| Markup | `label` wraps its control (column, 13px muted bold) · groups: `fieldset > legend` · help under a field: `p.help` |
+| Markup | `label` wraps its control (column, 13px muted bold) · groups: `fieldset > legend` · help under a field: `p.help` · a muted second line under a name in a label (a person's masked email, a role's note): `<small class="lblsub">` (`label.check span small` in tick labels), one rule in `app.css` (ME, 2026-12-12) |
 | Accessibility | Every control has exactly one accessible name |
 | Use / Don't | **One caption per control: legend or label, never both saying the same word (D8)** |
 
