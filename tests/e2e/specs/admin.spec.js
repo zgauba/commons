@@ -491,6 +491,25 @@ test("community admin: Admins panel — make a link (shown once), see holders, r
   expect(lastCall(calls, "jc_event_admin_revoke").args).toEqual({ p_event: LIVE_ID, p_user: null, p_link: "link-1" });
 });
 
+test("ME: event admins show masked email under the name, once when there is no name", async ({ page }) => {
+  const ab = adminBackend({ scopes: ["community"], admins: [
+    { user_id: "u-7", name: "Omar", email_masked: "o•••@example.com", village: "ain-al-maha", type: "villa", building: null, number: "7" },
+    { user_id: "u-8", name: "s•••@example.org", email_masked: "s•••@example.org", village: null, type: null, building: null, number: null }] });
+  await stubBackend(page, { rpc: ab.rpc });
+  await signIn(page);
+  await page.goto("admin/");
+  const row = page.locator('[data-event="test-event"]');
+  await row.locator('[data-act="admins"]').click();
+  const omar = row.locator('.adminlist li:has([data-unadmin="u-7"])');
+  const anon = row.locator('.adminlist li:has([data-unadmin="u-8"])');
+  await expect(omar.locator(".adEmail")).toHaveText("o•••@example.com");
+  await expect(omar.locator(".adEmail")).toHaveAttribute("dir", "ltr");
+  await expect(omar).toContainText("Villa 7");
+  await expect(anon.locator(".adEmail")).toHaveCount(0);                    // name is already the masked email
+  await expect(anon.locator("b")).toHaveText("s•••@example.org");
+  if (process.env.SHOT_DIR) await row.locator(".adminsbox").screenshot({ path: process.env.SHOT_DIR + "/me-event-admins.png" });
+});
+
 test("the old shared events code runs events but can't appoint admins", async ({ page }) => {
   const ab = adminBackend({ scopes: ["events"] });
   await stubBackend(page, { rpc: ab.rpc });

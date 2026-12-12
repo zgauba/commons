@@ -2,6 +2,8 @@
 /* form controls (textarea, select, dates, checks): shared, in assets/app.css (DS-3a) */
 .panel p{margin:0}
 #caWho{gap:14px}
+/* ME: the masked email beside a picker name, like the Admins list's (.adminlist small) */
+.caEmail{display:block; color:var(--jc-muted); font-size:12.5px; font-weight:400}
 /* CC-3: the photo row in the cat editor (cards, hero, facts, story: shared, DS-4a) */
 .caPhotos{display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end}
 .caPhotoEd{display:flex; flex-direction:column; align-items:center; gap:4px}

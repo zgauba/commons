@@ -217,6 +217,27 @@ test("a volunteer sees every station (private ones too) with who feeds there, bu
   await expect(page.locator("[data-edit], #caAdd, #caTab_areas")).toHaveCount(0);
 });
 
+test("ME: station picker shows masked email under each name, once when there is no name", async ({ page }) => {
+  const rpc = member(["cats"]);
+  const prog = progFor(true);
+  prog.people = [{ user_id: CORA, scope: "cats", name: "Cora", email_masked: "c•••@gmail.com" },
+                 { user_id: VERA, scope: "cats_vol", name: "v•••@outlook.com", email_masked: "v•••@outlook.com" }];
+  rpc.jc_cat_programme = () => ok(prog);
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await page.locator("#caAdd").click();
+  const cora = page.locator(`#caWho label:has([data-person="${CORA}"])`);
+  const vera = page.locator(`#caWho label:has([data-person="${VERA}"])`);
+  await expect(cora.locator(".caEmail")).toHaveText("c•••@gmail.com");
+  await expect(cora.locator(".caEmail")).toHaveAttribute("dir", "ltr");
+  await expect(cora).toContainText("Cora");
+  await expect(vera.locator(".caEmail")).toHaveCount(0);                    // name is already the masked email
+  await expect(vera).toContainText("v•••@outlook.com");
+  if (process.env.SHOT_DIR) await page.locator("#caWho").screenshot({ path: process.env.SHOT_DIR + "/me-cats-picker.png" });
+});
+
 test("a coordinator adds a station: area, pin, private choice all required; the server gets exactly the form", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 24.5333, longitude: 54.4333 });
