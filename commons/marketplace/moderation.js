@@ -1,0 +1,134 @@
+/* Marketplace page — Reports tab (MK-c): moderation on the Marketplace page, for Marketplace admins (AG-1 role
+   `marketplace`) and community admins only (plan MK-plan.md "Defaults accepted"; Marketplace admins never see
+   Organizer Tools). Display only: every call is checked by the server (jc_assert_admin('marketplace')).
+   Server: jc_admin_market_queue(p_show 'reported' | 'hidden'), _hide(p_id, p_reason), _unhide(p_id),
+   _remove(p_id, p_reason), _dismiss(p_id) (MK-a).
+   PRIVACY: the queue shows the poster's name, masked email and home (admins only, as on Organizer Tools' lists), the
+   report count by reason and the reporters' notes; never who reported, never the poster's WhatsApp number (the server
+   sends neither). Loaded before marketplace.js; uses its globals (state, cfg, current, mkBusy, mkWrite, draw…) at
+   call time only. */
+
+var RQ_SHOW = ["reported", "hidden"];
+var rq = { show: "reported", lists: {}, seq: 0, act: null };    /* lists[show]: undefined = not read · array · { err } */
+
+function canModerate(){
+  var sc = (state && state.me && state.me.admin_scopes) || [];
+  return sc.indexOf("marketplace") >= 0 || sc.indexOf("community") >= 0;
+}
+function rqMsg(code){ var t = jcT("mk_rq_err_" + code); jcSay("err", t !== "mk_rq_err_" + code ? t : jcErrTextFor("mk_err_", code)); }
+function rqLoad(which){
+  var seq = ++rq.seq;
+  rpc("jc_admin_market_queue", { p_show: which }).then(function(d){
+    if (seq !== rq.seq) return;
+    rq.lists[which] = Array.isArray(d) ? d.filter(isCard) : [];
+    if (current === "list" && tab === "reports") draw();
+  }, function(e){
+    if (seq !== rq.seq) return;
+    if (e.code === "MODULE_OFF") return show("off");
+    if (e.code === "NOT_ADMIN") { tab = "sell"; setUrl(null); if (current === "list") show("list"); return; }
+    rq.lists[which] = { err: e.code || "UNKNOWN" };
+    if (current === "list" && tab === "reports") { draw(); rqMsg(rq.lists[which].err); }
+  });
+}
+function rqItem(id){ var l = rq.lists[rq.show]; return Array.isArray(l) ? l.filter(function(x){ return x.id === id; })[0] : null; }
+
+/* one listing in the queue: the Organizer list's dated card (jcEntriesHtml) with its actions under it */
+function rqEntry(x){
+  var reasons = hObj(x.reasons) ? Object.keys(x.reasons).filter(function(k){ return REASONS.indexOf(k) >= 0; })
+    .map(function(k){ return jcT("mk_rr_" + k) + " " + x.reasons[k]; }) : [];
+  var n = typeof x.reports === "number" ? x.reports : 0;
+  var meta = (n ? jcFmt(n === 1 ? "mk_rq_reports_1" : "mk_rq_reports_n", { n: n }) : jcT("mk_rq_no_reports")) + (reasons.length ? " · " + reasons.join(" · ") : "");
+  var p = hObj(x.poster) ? x.poster : {};
+  var who = [typeof p.name === "string" && p.name ? p.name : "", typeof p.email_masked === "string" ? p.email_masked : "",
+             [homeLabel(p.home), villageText(hObj(p.home) && p.home.village)].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
+  var photos = Array.isArray(x.photos) ? x.photos.filter(function(s){ return typeof s === "string" && s; }) : [];
+  var notes = Array.isArray(x.notes) ? x.notes.filter(function(s){ return typeof s === "string" && s; }) : [];
+  var off = mkBusy ? ' disabled' : '', id = esc(x.id), hidden = x.hidden === true;
+  var body = '<div class="mkrq">' + photoHtml(photos[0] || x.photo, 34, "tile", photos.length ? { view: photos } : null) +
+    '<div class="mkrqtext"><b dir="auto">' + esc(x.title) + '</b>' +
+    '<div class="meta">' + esc(priceText(x) + " · " + catText(x.category)) + '</div>' +
+    (who ? '<div class="meta" dir="auto" data-rqwho>' + esc(jcFmt("mk_rq_posted_by", { w: who })) + '</div>' : '') + '</div></div>' +
+    (x.description ? '<p class="desc" dir="auto">' + esc(x.description) + '</p>' : '') +
+    (notes.length ? '<div class="mkrqnotes">' + notes.map(function(t){ return '<p dir="auto" data-rqnote>' + esc(jcFmt("mk_rq_note", { t: t })) + '</p>'; }).join("") + '</div>' : '') +
+    (hidden ? '<p class="help" data-rqhidden>' + esc(jcT(x.hidden_reason === "reports" ? "mk_rq_hidden_auto" : "mk_rq_hidden_by_admin")) + '</p>' : '');
+  if (rq.act && rq.act.id === x.id) {
+    var a = rq.act;
+    body += '<div class="panel" id="rqAct">' + jcPillsHtml({ id: "rqReason", legend: jcT(a.kind === "remove" ? "mk_rq_remove_why" : "mk_rq_hide_why"), pressed: a.reason,
+        attr: "data-rqreason", idPrefix: "rqReason-", items: REASONS.map(function(k){ return { value: k, text: jcT("mk_rr_" + k) }; }) }) +
+      (a.kind === "remove" ? '<p class="help">' + esc(jcT("mk_rq_remove_help")) + '</p>' : '<p class="help">' + esc(jcT("mk_rq_hide_help")) + '</p>') +
+      '<div class="row"><button class="btn' + (a.kind === "remove" ? ' danger-fill' : '') + '" type="button" id="rqActGo"' + off + '>' + esc(jcT(a.kind === "remove" ? "mk_rq_remove" : "mk_rq_hide")) + '</button>' +
+      '<button class="btn ghost" type="button" id="rqActKeep">' + esc(jcT("ct_cancel")) + '</button></div></div>';
+  } else {
+    body += '<div class="acts">' +           /* small actions inside a card: .mini in .acts (the Cats reports queue's) */
+      (hidden ? '<button class="mini" type="button" data-rqunhide="' + id + '"' + off + '>' + esc(jcT("mk_rq_unhide")) + '</button>'
+              : '<button class="mini" type="button" data-rqhide="' + id + '"' + off + '>' + esc(jcT("mk_rq_hide")) + '</button>') +
+      (n ? '<button class="mini" type="button" data-rqkeep="' + id + '"' + off + '>' + esc(jcT("mk_rq_keep")) + '</button>' : '') +
+      '<button class="mini danger" type="button" data-rqremove="' + id + '"' + off + '>' + esc(jcT("mk_rq_remove")) + '</button></div>';
+  }
+  return { liAttrs: 'data-rq="' + id + '"', meta: meta, bodyHtml: body };
+}
+function reportsHtml(){
+  var l = rq.lists[rq.show];
+  if (l === undefined) { rq.lists[rq.show] = null; rqLoad(rq.show); l = null; }
+  var chips = jcChipsHtml({ id: "rqShow", prefix: "rqShow-", label: jcT("mk_rq_filter"), current: rq.show,
+    items: RQ_SHOW.map(function(k){ var x = rq.lists[k]; return { key: k, text: jcT("mk_rq_show_" + k), n: Array.isArray(x) ? x.length : null }; }) });
+  var body;
+  if (l === null) body = '<p class="help" role="status">' + esc(jcT("working")) + '</p>';
+  else if (!Array.isArray(l)) body = '<div class="row"><button class="btn ghost" type="button" id="rqRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>';
+  else if (!l.length) body = '<p class="help" id="rqNone" role="status">' + esc(jcT(rq.show === "hidden" ? "mk_rq_none_hidden" : "mk_rq_none")) + '</p>';
+  else body = jcEntriesHtml({ id: "rqList", items: l.map(rqEntry) });
+  return '<p class="help" id="rqHelp">' + esc(jcT("mk_rq_help")) + '</p><div class="evtools">' + chips + '</div>' + body;
+}
+/* after a write: the queue is read again (both filters), then the message is said */
+function rqDone(okText){
+  rq.act = null; rq.lists = {};
+  var which = rq.show, seq = ++rq.seq;
+  rq.lists[which] = null;
+  rpc("jc_admin_market_queue", { p_show: which }).then(function(d){
+    if (seq !== rq.seq) return;
+    rq.lists[which] = Array.isArray(d) ? d.filter(isCard) : [];
+    if (current === "list" && tab === "reports") { draw(); showOk(okText); }
+  }, function(e){
+    if (seq !== rq.seq) return;
+    rq.lists[which] = { err: e.code || "UNKNOWN" };
+    if (current === "list" && tab === "reports") { draw(); showOk(okText); }
+  });
+  draw();
+}
+/* a refused write: said in words, the buttons usable again (the queue may have moved: read it again) */
+function rqFail(code){
+  if (code === "NOT_ADMIN") { tab = "sell"; setUrl(null); show("list"); return true; }
+  rq.act = null; draw(); rqMsg(code);
+  return true;
+}
+function wireReports(){
+  jcChipsWire("rqShow", "rqShow-", function(k){ if (mkBusy || RQ_SHOW.indexOf(k) < 0) return; rq.show = k; rq.act = null; draw(); });
+  on("rqRetry", function(){ rq.lists[rq.show] = undefined; draw(); });
+  each("[data-rqhide]", function(b){ if (mkBusy) return; rq.act = { id: b.dataset.rqhide, kind: "hide", reason: null }; draw(); var f = el("rqReason-banned"); if (f) f.focus(); });
+  each("[data-rqremove]", function(b){ if (mkBusy) return; rq.act = { id: b.dataset.rqremove, kind: "remove", reason: null }; draw(); var f = el("rqReason-banned"); if (f) f.focus(); });
+  on("rqActKeep", function(){ var id = rq.act && rq.act.id; rq.act = null; draw(); var b = document.querySelector('[data-rq="' + id + '"] [data-rqremove]'); if (b) b.focus(); });
+  each("[data-rqreason]", function(b){
+    if (REASONS.indexOf(b.dataset.rqreason) < 0 || !rq.act) return;
+    rq.act.reason = b.dataset.rqreason;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-rqreason]"), function(x){ x.setAttribute("aria-pressed", String(x === b)); });
+  });
+  on("rqActGo", function(){
+    var a = rq.act, x = a && rqItem(a.id);
+    if (!a || !x) return;
+    if (!a.reason) return rqMsg("REASON_REQUIRED");
+    if (a.kind === "remove" && !window.confirm(jcFmt("mk_rq_remove_q", { t: x.title }))) return;
+    mkWrite(el("rqActGo"), function(){
+      return rpc(a.kind === "remove" ? "jc_admin_market_remove" : "jc_admin_market_hide", { p_id: a.id, p_reason: a.reason });
+    }, function(){ rqDone(jcFmt(a.kind === "remove" ? "mk_rq_removed" : "mk_rq_hidden", { t: x.title })); }, rqFail);
+  });
+  each("[data-rqunhide]", function(b){
+    var x = rqItem(b.dataset.rqunhide);
+    if (!x) return;
+    mkWrite(b, function(){ return rpc("jc_admin_market_unhide", { p_id: x.id }); }, function(){ rqDone(jcFmt("mk_rq_unhidden", { t: x.title })); }, rqFail);
+  });
+  each("[data-rqkeep]", function(b){
+    var x = rqItem(b.dataset.rqkeep);
+    if (!x) return;
+    mkWrite(b, function(){ return rpc("jc_admin_market_dismiss", { p_id: x.id }); }, function(){ rqDone(jcFmt("mk_rq_kept", { t: x.title })); }, rqFail);
+  });
+}

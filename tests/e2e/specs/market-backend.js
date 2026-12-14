@@ -48,6 +48,20 @@ function marketBackend(opts = {}) {
     if (/^00/.test(d)) d = "+" + d.slice(2);
     return /^\+[0-9]{8,15}$/.test(d) && !/^\+9710/.test(d) ? d : null;
   };
+  st.queue = opts.queue || [];
+  st.modFail = null;                                  // a code the next moderation write is refused with
+  const modOk = () => (st.me.admin_scopes || []).some((x) => x === "marketplace" || x === "community");
+  const modWrite = (a, needReason, f, openOnly = true) => {
+    if (!modOk()) return raise("NOT_ADMIN");
+    if (st.modFail) { const c = st.modFail; st.modFail = null; return raise(c); }
+    if (needReason && !a.p_reason) return raise("REASON_REQUIRED");
+    if (needReason && !["banned", "scam", "offensive", "wrong_info", "other"].includes(a.p_reason)) return raise("BAD_REASON");
+    const x = st.queue.find((q) => q.id === a.p_id);
+    if (!x) return raise("NOT_FOUND");
+    if (openOnly && x.state !== "open") return raise("NOT_OPEN");
+    const r = f(x);
+    return r && r.status ? r : ok({ id: x.id });
+  };
   const rpc = {
     jc_config_get: () => ok(Object.assign({}, CONFIG, { tz: "Asia/Dubai", labels: opts.labels,
       modules: { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: !!opts.pets }, marketplace: { enabled: st.enabled } } })),
@@ -144,6 +158,17 @@ function marketBackend(opts = {}) {
       l.reported_by_me = true;
       return ok({ id: l.id, reported: true });
     },
+    // MK-c moderation: Marketplace admins + community admins (jc_assert_admin('marketplace'))
+    jc_admin_market_queue: (a) => {
+      if (!modOk()) return raise("NOT_ADMIN");
+      if (!["reported", "hidden"].includes(a.p_show)) return raise("BAD_FILTER");
+      return ok(st.queue.filter((x) => x.state === "open" && (a.p_show === "hidden" ? x.hidden : x.reports > 0)).map((x) => Object.assign({}, x)));
+    },
+    jc_admin_market_hide: (a) => modWrite(a, true, (x) => Object.assign(x, { hidden: true, hidden_reason: a.p_reason, reports: 0, reasons: {}, notes: [] })),
+    jc_admin_market_remove: (a) => modWrite(a, true, (x) => Object.assign(x, { state: "removed", reports: 0 })),
+    jc_admin_market_unhide: (a) => modWrite(a, false, (x) => { if (x.state !== "open" || !x.hidden) return raise("NOT_HIDDEN"); Object.assign(x, { hidden: false, hidden_reason: null, reports: 0, reasons: {}, notes: [] }); }, false),
+    jc_admin_market_dismiss: (a) => modWrite(a, false, (x) => Object.assign(x, { reports: 0, reasons: {}, notes: [], hidden: x.hidden_reason === "reports" ? false : x.hidden,
+      hidden_reason: x.hidden_reason === "reports" ? null : x.hidden_reason }), false),
     jc_market_for_me: () => ok({ sell: st.forMe || { checkin: [], ended: [] },
       borrow: { borrowed: [], to_answer: [], still_lending: [], lapsed_requests: [] } }),
   };

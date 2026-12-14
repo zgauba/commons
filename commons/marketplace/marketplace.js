@@ -22,7 +22,9 @@ if (LISTING && !UUID.test(LISTING)) LISTING = null;
 
 var state = null, cfg = null, current = null;
 var TABS = ["sell", "mine"];
-var tab = TABS.indexOf(params.get("tab")) >= 0 ? params.get("tab") : "sell";
+/* MK-c: Reports for Marketplace / community admins (moderation.js); ?tab=reports is checked against the role at boot */
+function tabs(){ return canModerate() ? TABS.concat(["reports"]) : TABS; }
+var tab = TABS.concat(["reports"]).indexOf(params.get("tab")) >= 0 ? params.get("tab") : "sell";
 var CATS = ["furniture_home", "appliances", "electronics", "kids_baby", "toys_games", "sports_outdoors", "vehicles",
             "tools_garden", "building", "party_events", "clothing_books", "other"];
 var CAT_HELP = ["vehicles", "appliances", "building"];   /* a short "what goes here" under these three (C1) */
@@ -172,6 +174,7 @@ function backToList(code, okText){
   setUrl(listUrl());
   var then = code || okText ? function(){ if (code) mkMsg(code); else showOk(okText); } : null;
   items = null; mine = null; forMe = null; listErr = null; mineErr = null;
+  if (tab === "reports") tab = "sell";                           /* a listing is never opened from Reports */
   if (tab === "mine") loadMine(then); else loadList(then);      /* first: show() then sees a load in flight (review L1) */
   show("list");
 }
@@ -215,11 +218,16 @@ var VIEWS = {
 
   list: function(){
     var html = '<h1 dir="auto">' + esc(jcModTitle("marketplace")) + '</h1>' +
-      jcTabsHtml("mktab-", TABS, tab, function(t){ return jcT("mk_tab_" + t); }, jcModName("marketplace"), "mkBody") + msgBox();
+      jcTabsHtml("mktab-", tabs(), tab, function(t){ return jcT("mk_tab_" + t); }, jcModName("marketplace"), "mkBody") + msgBox();
     function wireTabs(){
-      jcTabsWire("mktab-", TABS, function(t){ tab = t; relist = null; setUrl(listUrl()); show("list"); });
+      jcTabsWire("mktab-", tabs(), function(t){ if (mkBusy) return; tab = t; relist = null; rq.act = null; setUrl(listUrl()); show("list"); });
     }
     function panel(body){ return html + '<div ' + jcTabPanel("mktab-", tab, "mkBody") + '>' + body + '</div>'; }
+    if (tab === "reports") {
+      el("view").innerHTML = panel(reportsHtml());
+      wireTabs();
+      return wireReports();
+    }
     var err = tab === "mine" ? mineErr : listErr;
     if (tab === "sell" && !hasHome()) {
       el("view").innerHTML = panel(jcNoHomeHtml("mkNoHome", "mk_no_home"));
@@ -606,7 +614,7 @@ jcSetLang(jcLang());
 paint();
 jcState().then(function(s){
   state = s;
-  var back = "../marketplace/" + (LISTING ? "?listing=" + LISTING.toLowerCase() : tab === "mine" ? "?tab=mine" : "");
+  var back = "../marketplace/" + (LISTING ? "?listing=" + LISTING.toLowerCase() : tab !== "sell" ? "?tab=" + tab : "");
   if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent(back)); return; }
   if (s.status === "not_member") { location.replace("../account/?view=join&next=" + encodeURIComponent(back)); return; }
   return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
@@ -616,6 +624,7 @@ jcState().then(function(s){
     jcHit("marketplace");
     if (LISTING) { current = "listing"; openListing(LISTING); return; }
     current = "list";
+    if (tab === "reports" && !canModerate()) { tab = "sell"; setUrl(null); }
     show("list");
   });
 }, function(e){

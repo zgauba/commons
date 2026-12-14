@@ -12,3 +12,9 @@
 
 /* Mine: a listing that needs the poster (hidden / lapsed) reads amber, a heads-up */
 .ptcard .meta.state.seenout{color:var(--jc-warn); font-weight:600}
+
+/* MK-c Reports tab: a queued listing's photo beside its title, poster and price (a small tile, as on a pet's page) */
+.mkrq{display:flex; align-items:flex-start; gap:12px}
+.mkrq .ptph.tile, .mkrq .ptview.tile{width:72px; height:72px; flex:none; border-radius:12px}
+.mkrqtext{display:flex; flex-direction:column; gap:3px; min-width:0; overflow-wrap:anywhere}
+.mkrqnotes{display:flex; flex-direction:column; gap:4px; border-inline-start:3px solid var(--jc-line); padding-inline-start:10px}

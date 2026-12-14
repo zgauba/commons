@@ -192,7 +192,7 @@ function namesBackend(opts = {}) {
   const ab = adminBackend({ scopes: opts.scopes || ["community"] });
   const st = Object.assign(ab.st, { labels: opts.labels || {}, fail: null });
   const rpc = Object.assign({}, ab.rpc, {
-    jc_config_get: () => ok(Object.assign({}, CONFIG, { modules: ON, labels: st.labels })),
+    jc_config_get: () => ok(Object.assign({}, CONFIG, { modules: opts.modules || ON, labels: st.labels })),
     jc_admin_module_label_set: (a) => {
       if (!st.scopes.includes("community")) return raise("NOT_ADMIN");
       if (st.fail) return raise(st.fail);
@@ -348,4 +348,23 @@ test("Back while a save is in flight is ignored; then Back goes to the list, the
   await page.locator("#jcBackBtn").click();                                // …then Organizer Tools
   await expect(page.locator("h1")).toHaveText("Organizer Tools");
   await expect(page.locator("form[data-mn]")).toHaveCount(0);
+});
+
+// MK-c (shared change A7): Marketplace can be renamed while it is switched on
+test("Section Names lists Marketplace only while it is on", async ({ page }) => {
+  const b = namesBackend({ modules: Object.assign({}, ON, { marketplace: { enabled: true } }) });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openNames(page);
+  await expect(page.locator("[data-mnpick] .nm")).toHaveText(["Events", "Bookings", "Pets", "Marketplace", "The Community"]);
+  await page.locator('[data-mnpick="marketplace"]').click();
+  await expect(page.locator('form[data-mn="marketplace"]')).toBeVisible();
+});
+
+test("Section Names leaves Marketplace out while it is off", async ({ page }) => {
+  const b = namesBackend();
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openNames(page);
+  await expect(page.locator('[data-mnpick="marketplace"]')).toHaveCount(0);
 });
