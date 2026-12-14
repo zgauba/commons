@@ -74,8 +74,10 @@ escaped; no secrets.
   A4/A5/A7 not yet recorded, #59 not merged, SQL dry run only in this file.
 - Fixed: the queue test now asserts the signed photo (and the bag tile when there is none); new admin-admins test
   "an open invite link alone keeps the box listed" (fails when `held` ignores links, checked).
+- Round 2 (final, head 47a7ec9): NOT READY. Rows 1, 2, 3, 5 PASS (photo and open-link gaps closed). Row 4 FAIL only on
+  the human / merge steps: Zeeshan's review of A4/A5/A7 not yet recorded, #59 not merged, SQL dry-run log to accept.
 
 ## Merge evidence
 TIER: 3
-EVALUATOR: NOT READY head=c05fa65df1329ef1a9e190a2f7418f8295d9431b contract=3de010e6
+EVALUATOR: NOT READY head=47a7ec9039118907411f13e5677ee18e0bc5b95d contract=3de010e6
 CODE-REVIEW: critical=0 high=0 head=8d71173
