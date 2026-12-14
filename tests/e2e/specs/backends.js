@@ -317,7 +317,7 @@ function adminBackend(opts = {}) {
         return ok(fbList());
       },
       jc_admin_unlock: (a) => {
-        const map = { "EVENTS-CODE-1": ["events"], "COMMUNITY-1": ["community"], "PETS-1": ["pets"] };
+        const map = { "COMMUNITY-1": ["community"] };   // RE-1: only the community admin code unlocks (events / Pets codes retired, RE-2)
         if (!map[a.p_code]) return ok({ error: "BAD_ADMIN" });   // T3: wrong code is a 200 with an error body
         st.scopes = map[a.p_code];
         return ok(st.scopes);

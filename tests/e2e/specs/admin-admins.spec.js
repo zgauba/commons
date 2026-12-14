@@ -268,7 +268,7 @@ test("changing a code says who loses access and that invited admins keep theirs"
   await page.locator("#codesOpen").click();
   let asked = "";
   page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
-  await page.locator('[data-rotate="events"]').click();
+  await page.locator('[data-rotate="community"]').click();
   await expect.poll(() => asked).toContain("everyone who unlocked with it loses access. Admins added by invite keep theirs.");
 });
 

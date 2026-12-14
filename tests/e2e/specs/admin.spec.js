@@ -10,7 +10,7 @@ async function unlock(page, code) {
 }
 const lastCall = (calls, name) => calls.filter((c) => c.name === name).pop();
 
-test("lock: a wrong code says so; an events code opens the list (drafts included, no Codes)", async ({ page }) => {
+test("lock: a wrong code says so; the community admin code opens the list (drafts included, Codes on its own screen)", async ({ page }) => {
   const ab = adminBackend();
   const { calls } = await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
@@ -18,21 +18,20 @@ test("lock: a wrong code says so; an events code opens the list (drafts included
   await expect(page.locator("h1")).toHaveText("Organizer Tools");
   await unlock(page, "nope");
   await expect(page.locator("#msg")).toHaveText("That code didn't work.");
-  await unlock(page, "EVENTS-CODE-1");
-  await expect(page.locator(".sub")).toHaveText("Unlocked: Events");
+  await unlock(page, "COMMUNITY-1");
+  await expect(page.locator(".sub")).toHaveText("Unlocked: Community admin");
   await expect(page.locator('li[data-event="national-day-2026"] .chip.draft')).toHaveText("Draft — only organizers can see it");
   await expect(page.locator('li[data-event="test-event"] small')).toContainText("Live · sign-ups open");
   await expect(page.locator('li[data-event="halloween-2026"] small')).toContainText("Closed");
-  await expect(page.locator("[data-rotate]")).toHaveCount(0);                 // only community admins change codes
+  await expect(page.locator("[data-rotate]")).toHaveCount(0);                 // codes live on their own screen
   expect(calls.filter((c) => c.name === "jc_hit").map((c) => c.args.p_page)).toContain("admin");
 });
 
-test("a Pets code opens Organizer Tools on Pets only — never the event tools (R5d-1)", async ({ page }) => {
-  const ab = adminBackend();
+test("a Pets admin opens Organizer Tools on Pets only — never the event tools (R5d-1; AG-1 role since RE-1)", async ({ page }) => {
+  const ab = adminBackend({ scopes: ["pets"] });
   await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
   await page.goto("admin/");
-  await unlock(page, "PETS-1");
   await expect(page.locator('[role="tab"]')).toHaveText(["Pets", "Community"]);
   await expect(page.locator("#newEv")).toHaveCount(0);
   await expect(page.locator("#paNone")).toHaveText("No pets yet.");
@@ -172,7 +171,8 @@ test("community admin: change a code — shown once, gone after navigating", asy
   await page.goto("admin/?tab=community");                                 // codes live under Community (2026-11-06)
   await page.locator("#codesOpen").click();                                 // their own screen (OT-2)
   await expect(page.locator("h1")).toHaveText("Codes");
-  await expect(page.locator("[data-rotate]")).toHaveCount(3);
+  await expect(page.locator("[data-rotate]")).toHaveCount(2);             // RE-1: join + community, no events code
+  await expect(page.locator('[data-rotate="events"]')).toHaveCount(0);
   page.once("dialog", (d) => d.accept());
   await page.locator('[data-rotate="join"]').click();
   await expect(page.locator("#newCode")).toHaveText("NEWCODEJOIN");
@@ -187,9 +187,74 @@ test("community admin: change a code — shown once, gone after navigating", asy
   await expect(page.locator("#newCode")).toHaveCount(0);
   // declining the confirm sends nothing
   page.once("dialog", (d) => d.dismiss());
-  await page.locator('[data-rotate="events"]').click();
+  await page.locator('[data-rotate="community"]').click();
   expect(calls.filter((c) => c.name === "jc_admin_code_rotate").length).toBe(1);
 });
+
+const setLang = (page, l) => page.addInitScript((x) => { try { localStorage.setItem("jc_lang", x); } catch (e) {} }, l);
+const RE1 = {
+  en: { join: "Join code (residents)", community: "Community admin code", row: "Change the join code and the community admin code",
+        bad: "That code didn't work.", scope: "Unknown code type.", home: "Have a community admin code?",
+        lock: "Enter your community admin code. It unlocks these tools on your account for 60 days. Event organizers and other helpers don't need a code: a community admin adds them by email." },
+  ar: { join: "رمز الانضمام (السكان)", community: "رمز مشرف المجتمع", row: "تغيير رمز الانضمام ورمز مشرف المجتمع",
+        bad: "هذا الرمز غير صحيح.", scope: "نوع رمز غير معروف.", home: "لديك رمز مشرف المجتمع؟",
+        lock: "أدخل رمز مشرف المجتمع. يفتح هذه الأدوات على حسابك لمدة 60 يوماً. لا يحتاج منظمو الفعاليات وغيرهم من المساعدين إلى رمز: يضيفهم مشرف المجتمع عبر البريد الإلكتروني." },
+};
+for (const lang of ["en", "ar"]) {
+  const t = RE1[lang];
+  test(`RE-1: Codes lists join and community only (${lang})`, async ({ page }) => {
+    await setLang(page, lang);
+    const ab = adminBackend({ scopes: ["community"] });
+    await stubBackend(page, { rpc: ab.rpc });
+    await signIn(page);
+    await page.goto("admin/?tab=community");
+    await expect(page.locator("#codesOpen")).toContainText(t.row);
+    await page.locator("#codesOpen").click();
+    await expect(page.locator(".coderow > span")).toHaveText([t.join, t.community]);
+    await expect(page.locator('[data-rotate="events"]')).toHaveCount(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/after-codes-" + lang + ".png", fullPage: true });
+  });
+  test(`RE-1: an old events code at the lock is refused (${lang})`, async ({ page }) => {
+    await setLang(page, lang);
+    const ab = adminBackend();
+    await stubBackend(page, { rpc: ab.rpc });
+    await signIn(page);
+    await page.goto("admin/");
+    await unlock(page, "EVENTS-CODE-1");                                        // retired: the server answers BAD_ADMIN
+    await expect(page.locator("#msg")).toHaveText(t.bad);
+    await expect(page.locator("#code")).toBeVisible();                          // still on the lock
+  });
+  test(`RE-1: a refused code type says so (${lang})`, async ({ page }) => {
+    await setLang(page, lang);
+    const ab = adminBackend({ scopes: ["community"], rpc: { jc_admin_code_rotate: () => raise("BAD_SCOPE") } });
+    await stubBackend(page, { rpc: ab.rpc });
+    await signIn(page);
+    await page.goto("admin/?tab=community");
+    await page.locator("#codesOpen").click();
+    page.once("dialog", (d) => d.accept());
+    await page.locator('[data-rotate="community"]').click();
+    await expect(page.locator("#msg")).toHaveText(t.scope);
+    await expect(page.locator("#newCode")).toHaveCount(0);
+  });
+  test(`RE-1: the lock and the home link ask for the community admin code (${lang})`, async ({ page }) => {
+    await setLang(page, lang);
+    const ab = adminBackend();
+    await stubBackend(page, { rpc: ab.rpc });
+    await signIn(page);
+    await page.goto("admin/");
+    await expect(page.locator(".sub")).toHaveText(t.lock);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/after-lock-" + lang + ".png" });
+  });
+  test(`RE-1: the home link asks for the community admin code (${lang})`, async ({ page }) => {
+    await setLang(page, lang);
+    await stubBackend(page);                                                    // a plain resident, no organizer role
+    await signIn(page);
+    await page.goto("home/?tab=account");
+    await expect(page.locator("#toAdmin")).toHaveText(t.home);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/after-home-" + lang + ".png", fullPage: true });
+  });
+
+}
 
 test("a grant that expired mid-session (NOT_ADMIN) goes back to the lock with a clear message", async ({ page }) => {
   const ab = adminBackend({ scopes: ["events"] });
@@ -247,10 +312,10 @@ test("copying a new code that the browser blocks says so (never a silent failure
   await page.evaluate(() => { Object.defineProperty(navigator, "clipboard", { value: { writeText: () => Promise.reject(new Error("blocked")) } }); });
   await page.locator("#codesOpen").click();
   page.once("dialog", (d) => d.accept());
-  await page.locator('[data-rotate="events"]').click();
+  await page.locator('[data-rotate="community"]').click();
   await page.locator("#copyCode").click();
   await expect(page.locator("#msg")).toHaveText("Couldn't copy — select the code and copy it by hand.");
-  await expect(page.locator("#newCode")).toHaveText("NEWCODEEVENTS");
+  await expect(page.locator("#newCode")).toHaveText("NEWCODECOMMUNITY");
 });
 
 test("signing in from the organizer page comes back to it", async ({ page }) => {
@@ -512,13 +577,16 @@ for (const lang of ["en", "ar"]) test(`ME: event admins show masked email under 
   if (process.env.SHOT_DIR) await row.locator(".adminsbox").screenshot({ path: process.env.SHOT_DIR + "/me-event-admins-" + lang + ".png" });
 });
 
-test("the old shared events code runs events but can't appoint admins", async ({ page }) => {
+test("the AG-1 events role runs events but can't appoint admins or change codes", async ({ page }) => {
   const ab = adminBackend({ scopes: ["events"] });
   await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
   await page.goto("admin/?show=all");
   await expect(page.locator(".aevents li")).toHaveCount(3);
   await expect(page.locator('[data-act="admins"]')).toHaveCount(0);
+  await expect(page.locator("#newEv")).toBeVisible();                          // creates events
+  await page.goto("admin/?tab=community");
+  await expect(page.locator("#codesOpen, [data-rotate]")).toHaveCount(0);   // never the codes
 });
 
 test("grant link: asks first (nothing on page load), says what the role sees, accepts once", async ({ page }) => {
@@ -987,12 +1055,12 @@ test("My Home → Account: organizers get their own button above the box; reside
   expect(await page.locator(".panel #toAdmin").count()).toBe(0);
 });
 
-test("My Home → Account: a resident sees 'Have an organizer code?' at the bottom, not a big button", async ({ page }) => {
+test("My Home → Account: a resident sees 'Have a community admin code?' at the bottom, not a big button", async ({ page }) => {
   const ab = adminBackend();
   await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
   await page.goto("home/?tab=account");
-  await expect(page.locator("#toAdmin")).toHaveText("Have an organizer code?");
+  await expect(page.locator("#toAdmin")).toHaveText("Have a community admin code?");
   await expect(page.locator("a#toAdmin.btn")).toHaveCount(0);
 });
 
@@ -1007,7 +1075,7 @@ test("My Home → Account: every admin role gets the Organizer Tools button (pet
   await expect(page.locator("a#toAdmin.btn")).toHaveText("Organizer Tools");
   ab.st.scopes = [];
   await page.reload();
-  await expect(page.locator("#toAdmin")).toHaveText("Have an organizer code?");
+  await expect(page.locator("#toAdmin")).toHaveText("Have a community admin code?");
   ab.st.owner = true;
   await page.reload();
   await expect(page.locator("a#toAdmin.btn")).toHaveText("Organizer Tools");
@@ -1074,7 +1142,7 @@ test("Community rows: each opens its screen and Back returns to the rows; Arabic
   await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
   await page.goto("admin/?tab=community");
-  await expect(page.locator("#codesOpen small")).toHaveText("Change the join code and the organizer codes");
+  await expect(page.locator("#codesOpen small")).toHaveText("Change the join code and the community admin code");
   for (const [id, h1] of [["codesOpen", "Codes"], ["accessOpen", "Your Access"], ["hhOpen", "Households"], ["mdOpen", "Modules"]]) {
     await page.locator("#" + id).click();
     await expect(page.locator("h1")).toHaveText(h1);
