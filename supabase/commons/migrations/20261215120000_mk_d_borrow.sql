@@ -471,8 +471,9 @@ $$;
 -- are kept apart (A6). MK-a fills `sell`; MK-d fills `borrow` (keys only ever added). An area whose module is off
 -- returns empty lists. The caller's own items only, at most 10 per list.
 -- MK-d borrow: borrowed (my loans due tomorrow or overdue, A4), to_answer (requests on my items), still_lending (my
--- items due the 6-monthly check), lapsed_requests (my requests that lapsed or were declined, not yet seen, A3), and
--- two added keys for Mine: out (every loan I have out) and waiting (my requests still waiting).
+-- items due the 6-monthly check), lapsed_requests (my requests that lapsed or were declined, not yet seen, A3). An added
+-- top-level key `borrowing` for Mine's My Borrowed: out (every loan I have out), waiting (my requests still waiting) —
+-- kept out of `borrow`, whose lists are all "needs a look" (the Commons home counts them).
 create or replace function public.jc_market_for_me() returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp
 as $$
@@ -507,7 +508,7 @@ begin
              and (l.state = 'expired' or (l.state = 'open' and l.expires_at <= now()))
            order by e desc, i limit 10) q), '[]'::jsonb) end),
     'borrow', case when not v_bon then jsonb_build_object('borrowed', '[]'::jsonb, 'to_answer', '[]'::jsonb,   -- MK-d
-                     'still_lending', '[]'::jsonb, 'lapsed_requests', '[]'::jsonb, 'out', '[]'::jsonb, 'waiting', '[]'::jsonb)
+                     'still_lending', '[]'::jsonb, 'lapsed_requests', '[]'::jsonb)
     else jsonb_build_object(
       'borrowed', coalesce((
         select jsonb_agg(x order by d, i) from (
@@ -547,7 +548,9 @@ begin
            where lo.borrower = v_user and l.community_id = v_comm and lo.seen_at is null
              and (lo.state in ('lapsed', 'declined')
                   or (lo.state = 'requested' and lo.requested_at <= now() - interval '3 days'))
-           order by d desc, i limit 10) q), '[]'::jsonb),
+           order by d desc, i limit 10) q), '[]'::jsonb)) end,
+    'borrowing', case when not v_bon then jsonb_build_object('out', '[]'::jsonb, 'waiting', '[]'::jsonb)   -- MK-d
+    else jsonb_build_object(
       'out', coalesce((
         select jsonb_agg(x order by d, i) from (
           select jsonb_strip_nulls(jsonb_build_object('listing', l.id, 'loan', lo.id, 'title', l.title,

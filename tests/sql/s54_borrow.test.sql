@@ -262,8 +262,8 @@ begin
   if (v ->> 'lent')::boolean is not true or v #> '{loan}' ? 'return_by' then raise exception 'FAIL BR13b no return-by: %', v; end if;
   perform pg_temp.s54_as(b3);
   v := jc_market_for_me();
-  if jsonb_array_length(v #> '{borrow,borrowed}') <> 0 or not (i1::text = any(pg_temp.s54_lids(v #> '{borrow,out}'))) then
-    raise exception 'FAIL BR13c no reminder without a return-by: %', v -> 'borrow'; end if;
+  if jsonb_array_length(v #> '{borrow,borrowed}') <> 0 or not (i1::text = any(pg_temp.s54_lids(v #> '{borrowing,out}'))) then
+    raise exception 'FAIL BR13c no reminder without a return-by: %', v; end if;
   perform pg_temp.s54_as(ln); perform jc_market_loan_returned(i1);
   k := k + 2;
   -- BR14 Mark as Lent without naming anyone: Lent, no borrower, no home; waiting requests declined
@@ -563,8 +563,8 @@ begin
   values (q1, i1, 'testville54', b1, hb1, 'active', v_today + 2, now());
   execute 'set local role authenticated';
   perform pg_temp.s54_as(b1);
-  v := jc_market_for_me() -> 'borrow';
-  if jsonb_array_length(v -> 'borrowed') <> 0 or not (i1::text = any(pg_temp.s54_lids(v -> 'out'))) then
+  v := jc_market_for_me();
+  if jsonb_array_length(v #> '{borrow,borrowed}') <> 0 or not (i1::text = any(pg_temp.s54_lids(v #> '{borrowing,out}'))) then
     raise exception 'FAIL BR80 two days out: %', v; end if;
   execute 'reset role'; update jc_market_loans set return_by = v_today + 1 where id = q1; execute 'set local role authenticated';
   v := jc_market_for_me() #> '{borrow,borrowed}';
@@ -575,7 +575,7 @@ begin
   k := k + 3;
   -- BR81 to_answer: requests on my items, with the asker's home; waiting: my own requests still waiting
   perform pg_temp.s54_as(b2); perform jc_market_borrow_request(i3, q3);
-  v := jc_market_for_me() #> '{borrow,waiting}';
+  v := jc_market_for_me() #> '{borrowing,waiting}';
   if not (i3::text = any(pg_temp.s54_lids(v))) or v #>> '{0,lender_home,number}' <> '12' then raise exception 'FAIL BR81 waiting: %', v; end if;
   perform pg_temp.s54_as(l2);
   v := (select y from jsonb_array_elements(jc_market_for_me() #> '{borrow,to_answer}') y where y ->> 'loan' = q3::text);
@@ -610,7 +610,8 @@ begin
   execute 'set local role authenticated';
   perform pg_temp.s54_as(b1);
   v := jc_market_for_me();
-  if v -> 'borrow' <> '{"borrowed": [], "to_answer": [], "still_lending": [], "lapsed_requests": [], "out": [], "waiting": []}'::jsonb
+  if v -> 'borrow' <> '{"borrowed": [], "to_answer": [], "still_lending": [], "lapsed_requests": []}'::jsonb
+     or v -> 'borrowing' <> '{"out": [], "waiting": []}'::jsonb
      or not (v -> 'sell' ? 'checkin' and v -> 'sell' ? 'ended') then raise exception 'FAIL BR84 off: %', v; end if;
   execute 'reset role'; update jc_communities set modules = modules || '{"borrow": {"enabled": true}}' where id = 'testville54';
   execute 'set local role authenticated';

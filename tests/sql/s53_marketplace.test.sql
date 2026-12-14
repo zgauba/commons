@@ -534,7 +534,7 @@ begin
   -- MK52 the Borrow area is there and empty; switched off, Buy & Sell's lists are empty
   perform pg_temp.s53_as(r4);
   v := jc_market_for_me();
-  if v -> 'borrow' <> '{"borrowed": [], "to_answer": [], "still_lending": [], "lapsed_requests": [], "out": [], "waiting": []}'::jsonb   -- MK-d: + out, waiting
+  if v -> 'borrow' <> '{"borrowed": [], "to_answer": [], "still_lending": [], "lapsed_requests": []}'::jsonb
      or not (v -> 'sell' ? 'checkin' and v -> 'sell' ? 'ended') then raise exception 'FAIL MK52 shape: %', v; end if;
   k := k + 1;
 
