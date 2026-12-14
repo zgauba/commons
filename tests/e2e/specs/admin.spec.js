@@ -236,7 +236,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#msg")).toHaveText(t.scope);
     await expect(page.locator("#newCode")).toHaveCount(0);
   });
-  test(`RE-1: the lock and the home link ask for the community admin code (${lang})`, async ({ page }) => {
+  test(`RE-1: the lock asks for the community admin code (${lang})`, async ({ page }) => {
     await setLang(page, lang);
     const ab = adminBackend();
     await stubBackend(page, { rpc: ab.rpc });
@@ -253,7 +253,6 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#toAdmin")).toHaveText(t.home);
     if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/after-home-" + lang + ".png", fullPage: true });
   });
-
 }
 
 test("a grant that expired mid-session (NOT_ADMIN) goes back to the lock with a clear message", async ({ page }) => {
