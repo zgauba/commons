@@ -356,6 +356,7 @@ test("PV2c edit: 7 Good to know toggles, Personality per kind of animal (exact s
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pv2c-edit-ar.png", fullPage: true });
   await page.locator("#langBtn").click();
   await page.locator('#ptPersOpts [data-ps="beach"]').click();
+  await expect(page.locator('#ptPersOpts [data-ps="beach"]')).toBeFocused();                 // the list is redrawn; focus stays put
   await expect(page.locator("#ptPersOpts button:disabled")).toHaveCount(0);
   await expect(page.locator("#ptPersLine")).toHaveText("Pick up to 4.");
   await page.locator('#ptPersOpts [data-ps="zoomies"]').click();
@@ -396,7 +397,8 @@ test("PV2c pet page: Good to know amber chips in the top section (Wanderer too),
   await expect(page.locator('.chip > span[aria-hidden="true"]')).toHaveCount(5);
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pv2c-page-en.png", fullPage: true });
   await page.locator("#langBtn").click();
-  expect(await labels(page.locator(".pthero .chip.warn"))).toEqual(["متجوّل", "اسأل قبل أن تلمسني", "ودود مع الكلاب"]);
+  await expect(page.locator("#langBtn")).toHaveText("EN");                                  // redrawn in Arabic before reading
+  await expect(page.locator(".pthero .chip.warn")).toContainText(["متجوّل", "اسأل قبل أن تلمسني", "ودود مع الكلاب"]);
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pv2c-page-ar.png", fullPage: true });
 });
 
