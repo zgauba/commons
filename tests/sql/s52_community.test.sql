@@ -315,12 +315,33 @@ begin
       ('CI64g email with two @',    '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "email", "v": "a@b@example.org"}]}]}', 'rows'),
       ('CI64h email with a space',  '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "email", "v": "a b@example.org"}]}]}', 'rows'),
       ('CI64i 121-char email',      jsonb_build_object('title_en', 'T', 'rows', jsonb_build_array(jsonb_build_object('name_en', 'A',
-                                      'btns', jsonb_build_array(jsonb_build_object('k', 'email', 'v', repeat('a', 109) || '@example.org')))))::text, 'rows'),
+                                      'btns', jsonb_build_array(jsonb_build_object('k', 'email', 'v', repeat('a', 64) || '@' || repeat('b', 52) || '.org')))))::text, 'rows'),
       ('CI64j pin lat 91',          '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "dir", "v": {"lat": 91, "lng": 54}}]}]}', 'rows'),
       ('CI64k pin lng -181',        '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "dir", "v": {"lat": 24, "lng": -181}}]}]}', 'rows'),
       ('CI64l unknown row key',     '{"title_en": "T", "rows": [{"name_en": "A", "phone_of_resident": "x"}]}', 'rows'),
       ('CI64m unknown button key',  '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "call", "v": "999", "who": "x"}]}]}', 'rows'),
-      ('CI64n unknown page key',    '{"title_en": "T", "owner": "x"}',                         'page')
+      ('CI64n unknown page key',    '{"title_en": "T", "owner": "x"}',                         'page'),
+      -- reviews 2026-12-14 (database M1 / L5, security M1 / M2 / M3 / L1 / L4)
+      ('CI64o null button kind',    '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": null, "v": "desk@example.org"}]}]}', 'rows'),
+      ('CI64p scalar row',          '{"title_en": "T", "rows": [1]}',                          'rows'),
+      ('CI64q scalar button',       '{"title_en": "T", "rows": [{"name_en": "A", "btns": [1]}]}', 'rows'),
+      ('CI64r blank row name',      '{"title_en": "T", "rows": [{"name_en": "   "}]}',         'rows'),
+      ('CI64s 101-char row AR line', jsonb_build_object('title_en', 'T', 'rows', jsonb_build_array(jsonb_build_object('name_en', 'A', 'line_ar', long101)))::text, 'rows'),
+      ('CI64t email with ?bcc=',    '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "email", "v": "desk@example.org?bcc=x@evil.example"}]}]}', 'rows'),
+      ('CI64u email, two people',   '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "email", "v": "desk@example.org,x@evil.example"}]}]}', 'rows'),
+      ('CI64v email with a quote',  '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "email", "v": "de\"sk@example.org"}]}]}', 'rows'),
+      ('CI64w link with userinfo',  '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "link", "v": "https://bank.example@evil.example/"}]}]}', 'rows'),
+      ('CI64x link with a quote',   '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "link", "v": "https://example.org/a\"b"}]}]}', 'rows'),
+      ('CI64y link with backslash', '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "link", "v": "https://example.org\\evil"}]}]}', 'rows'),
+      ('CI64z link, zero-width',    '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "link", "v": "https://exa\u200bmple.org/"}]}]}', 'rows'),
+      ('CI64z2 title, bidi override', '{"title_en": "Villa \u202e21"}',                     'title_en'),
+      ('CI64z3 number as title',    '{"title_en": 5}',                                         'title_en'),
+      ('CI64z4 page over 60000 bytes', jsonb_build_object('title_en', 'T', 'body_en', repeat('b', 4000), 'body_ar', repeat('ب', 4000),
+                                      'rows', (select jsonb_agg(jsonb_build_object('name_en', repeat('n', 60), 'name_ar', repeat('ن', 60),
+                                         'line_en', repeat('l', 100), 'line_ar', repeat('ل', 100), 'btns', jsonb_build_array(
+                                           jsonb_build_object('k', 'link', 'v', 'https://example.org/' || repeat('a', 280)),
+                                           jsonb_build_object('k', 'link', 'v', 'https://example.org/' || repeat('c', 280)))))
+                                         from generate_series(1, 40) i))::text, 'page')
     ) b(label, page, field) loop
     select (x ->> 'updated_at')::timestamptz into seen from jsonb_array_elements(jc_admin_info_list()) x where (x ->> 'id')::uuid = p2;
     e := pg_temp.s52_err(format('select jc_admin_info_save(%L, %L, %L, false)', p2, bad.page, seen));
@@ -343,7 +364,7 @@ begin
                         jsonb_build_object('k', 'call', 'v', '999'), jsonb_build_object('k', 'call', 'v', '+' || repeat('1', 20)))),
                       jsonb_build_object('name_en', 'Stop', 'btns', jsonb_build_array(
                         jsonb_build_object('k', 'link', 'v', 'https://example.org/' || repeat('a', 280)),
-                        jsonb_build_object('k', 'email', 'v', repeat('a', 108) || '@example.org'))))),
+                        jsonb_build_object('k', 'email', 'v', repeat('a', 64) || '@' || repeat('b', 51) || '.org'))))),
        seen, false);
   if jsonb_array_length(v -> 'rows') <> 40 or char_length(v ->> 'body_en') <> 4000 or char_length(v ->> 'title_en') <> 60 then
     raise exception 'FAIL CI65 edges: %', left(v::text, 300); end if;
@@ -352,6 +373,36 @@ begin
   v := jc_admin_info_save(p2, '{"title_en": "Stops", "rows": [{"name_en": "Souk", "btns": [{"k": "dir", "v": {"lat": -90, "lng": 180}}]}]}', seen, false);
   if v #> '{rows,0,btns,0,v}' is distinct from '{"lat": -90, "lng": 180}'::jsonb then raise exception 'FAIL CI66 pin edge: %', v; end if;
   k := k + 1;
+  -- CI67 the other pin edges, a pin rounded to 6 decimals, mark-as-updated on an update, a stamp the browser has cut to
+  -- milliseconds is not STALE (review database M3)
+  seen := date_trunc('milliseconds', (v ->> 'updated_at')::timestamptz);
+  v := jc_admin_info_save(p2, '{"title_en": "Stops", "rows": [{"name_en": "Souk", "btns": [{"k": "dir", "v": {"lat": 90, "lng": -180}},
+         {"k": "dir", "v": {"lat": 24.123456789, "lng": 54.1}}]}]}', seen, true);
+  if v #> '{rows,0,btns,0,v}' is distinct from '{"lat": 90, "lng": -180}'::jsonb
+     or v #> '{rows,0,btns,1,v}' is distinct from '{"lat": 24.123457, "lng": 54.1}'::jsonb
+     or (v ->> 'recent')::boolean is not true then
+    raise exception 'FAIL CI67 edges / mark on update: %', v; end if;
+  k := k + 1;
+  -- CI68 an admin list never shows another community's pages
+  perform pg_temp.s52_as(a2);
+  v := jc_admin_info_list();
+  if jsonb_array_length(v) <> 1 or (v -> 0 ->> 'id')::uuid <> pb then raise exception 'FAIL CI68 other admin list: %', jsonb_array_length(v); end if;
+  -- CI69 hide / move without a direction: BAD_FIELDS
+  perform pg_temp.s52_as(a1);
+  e := pg_temp.s52_err(format('select jc_admin_info_hide(%L, null)', p1));
+  if e is distinct from 'BAD_FIELDS/hidden' then raise exception 'FAIL CI69a null hidden → %', e; end if;
+  e := pg_temp.s52_err(format('select jc_admin_info_move(%L, null)', p1));
+  if e is distinct from 'BAD_FIELDS/up' then raise exception 'FAIL CI69b null up → %', e; end if;
+  k := k + 3;
+  -- CI70 a signed-in person who hasn't joined any community gets NOT_MEMBER, not someone's pages
+  execute 'reset role';
+  insert into auth.users (id, email) values ('00000000-0000-4000-8000-000000005207', 'nm@s52.test');
+  execute 'set local role authenticated';
+  perform pg_temp.s52_as('00000000-0000-4000-8000-000000005207');
+  e := pg_temp.s52_err('select jc_info_pages()');
+  if e is distinct from 'NOT_MEMBER' then raise exception 'FAIL CI70 not a member → %', e; end if;
+  k := k + 1;
+  execute 'reset role';   -- the next slice starts as postgres
 
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);
   raise notice 's52_community: % checks passed', k;

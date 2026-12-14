@@ -29,8 +29,8 @@
 --       public.jc_info_pages(), public.jc_info_page_json(public.jc_info_pages, boolean),
 --       public.jc_info_rows_check(jsonb), public.jc_info_text(jsonb, text, int, boolean);
 --   (2) drop table public.jc_info_pages;
---   (3) re-create jc_admin_module_set from 20261211120000_am1a_module_switch and jc_directory_list from
---       20261111160000_hh_remove_home_hiding (or this file's bodies without the R6a lines);
+--   (3) take the LIVE bodies of jc_admin_module_set and jc_directory_list (pg_get_functiondef) and remove only the two
+--       lines marked R6a — never restore an older file's body over keys another lane added since (MK);
 --   (4) update jc_communities set modules = modules - 'community' where id = 'e2e';
 --   (5) delete from supabase_migrations.schema_migrations where version = '20261214160000'.
 --   Old admin-log rows ('info_save', 'info_hide') stay as history.
@@ -58,18 +58,21 @@ revoke all on table public.jc_info_pages from public, anon, authenticated;
 create index jc_info_pages_order on public.jc_info_pages (community_id, sort, created_at);
 
 -- ---------- 2. internal helpers (no client role) ----------
--- One optional / required text field of a json object: trimmed, blank = null; a non-string, a missing required value
--- or one longer than p_max → BAD_FIELDS with the field's name as the detail.
+-- One optional / required text field of a json object: trimmed of any whitespace, blank = null. A non-string, a
+-- missing required value, one longer than p_max, or one holding control characters, direction overrides or
+-- zero-width marks (they can visually reorder a name or a number; review 2026-12-14 security L1) → BAD_FIELDS with
+-- the field's name as the detail. Newlines and tabs are kept (bodies are multi-line).
 create function public.jc_info_text(p jsonb, p_key text, p_max int, p_required boolean) returns text
-language plpgsql immutable set search_path = public, pg_temp
+language plpgsql stable set search_path = public, pg_temp
 as $$
 declare v text;
 begin
   if p ? p_key and jsonb_typeof(p -> p_key) not in ('string', 'null') then
     raise exception 'BAD_FIELDS' using detail = p_key;
   end if;
-  v := nullif(btrim(p ->> p_key), '');
-  if (v is null and p_required) or char_length(v) > p_max then
+  v := nullif(regexp_replace(p ->> p_key, '^[[:space:]]+|[[:space:]]+$', '', 'g'), '');
+  if (v is null and p_required) or char_length(v) > p_max
+     or v ~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]' then
     raise exception 'BAD_FIELDS' using detail = p_key;
   end if;
   return v;
@@ -77,11 +80,14 @@ end;
 $$;
 
 -- The rows of a page: ≤ 40; each {name_en 1–60, name_ar ≤ 60, line_en / line_ar ≤ 100, btns: ≤ 2 of {k, v}}.
--- k: call (+, digits, spaces; 3–20 digits) · email (one @, no spaces, ≤ 120) · link (https://, ≤ 300, no spaces or
--- <>") · dir ({lat, lng} numbers in range). Unknown keys refused. Returns the rows trimmed, blank optional keys dropped.
+-- k: call (+, digits, spaces; 3–20 digits, ≤ 40 chars) · email (plain address: local part ≤ 64 of A–Z a–z 0–9 . _ % + -,
+-- a dotted host; ≤ 120; nothing a mailto: link could carry as ?bcc= / several recipients) · link (https:// + a plain
+-- host, optional port and path of URL-safe characters only, ≤ 300; no userinfo, quotes, backslashes, spaces or
+-- invisible characters) · dir ({lat, lng} numbers in range, rounded to 6 decimals). Allow-lists, not deny-lists
+-- (review 2026-12-14 security M1 / M2). Unknown keys refused. Returns the rows trimmed, blank optional keys dropped.
 -- Any fault → BAD_FIELDS, detail 'rows'.
 create function public.jc_info_rows_check(p jsonb) returns jsonb
-language plpgsql immutable set search_path = public, pg_temp
+language plpgsql stable set search_path = public, pg_temp
 as $$
 declare r jsonb; b jsonb; out_rows jsonb := '[]'; out_row jsonb; out_btns jsonb; v text; k text; dlat numeric; dlng numeric;
 begin
@@ -89,8 +95,9 @@ begin
     raise exception 'BAD_FIELDS' using detail = 'rows';
   end if;
   for r in select x from jsonb_array_elements(p) x loop
-    if jsonb_typeof(r) <> 'object'
-       or exists (select 1 from jsonb_object_keys(r) kk where kk not in ('name_en', 'name_ar', 'line_en', 'line_ar', 'btns')) then
+    -- CASE, not OR: jsonb_object_keys on a scalar raises, and OR doesn't promise left-to-right (review L5)
+    if (case when jsonb_typeof(r) <> 'object' then true
+             else exists (select 1 from jsonb_object_keys(r) kk where kk not in ('name_en', 'name_ar', 'line_en', 'line_ar', 'btns')) end) then
       raise exception 'BAD_FIELDS' using detail = 'rows';
     end if;
     begin
@@ -106,29 +113,37 @@ begin
         raise exception 'BAD_FIELDS' using detail = 'rows';
       end if;
       for b in select x from jsonb_array_elements(r -> 'btns') x loop
-        if jsonb_typeof(b) <> 'object' or (select array_agg(kk order by kk) from jsonb_object_keys(b) kk) is distinct from array['k', 'v'] then
+        if (case when jsonb_typeof(b) <> 'object' then true
+                 else (select array_agg(kk order by kk) from jsonb_object_keys(b) kk) is distinct from array['k', 'v'] end) then
+          raise exception 'BAD_FIELDS' using detail = 'rows';
+        end if;
+        -- the kind first: a JSON null kind would make every test below NULL, and NOT NULL doesn't raise (review M1)
+        if jsonb_typeof(b -> 'k') is distinct from 'string' or b ->> 'k' not in ('call', 'email', 'link', 'dir') then
           raise exception 'BAD_FIELDS' using detail = 'rows';
         end if;
         k := b ->> 'k';
         if k = 'dir' then
-          if jsonb_typeof(b -> 'v') <> 'object'
-             or (select array_agg(kk order by kk) from jsonb_object_keys(b -> 'v') kk) is distinct from array['lat', 'lng']
-             or jsonb_typeof(b #> '{v,lat}') <> 'number' or jsonb_typeof(b #> '{v,lng}') <> 'number' then
+          if (case when jsonb_typeof(b -> 'v') <> 'object' then true
+                   else (select array_agg(kk order by kk) from jsonb_object_keys(b -> 'v') kk) is distinct from array['lat', 'lng']
+                        or jsonb_typeof(b #> '{v,lat}') <> 'number' or jsonb_typeof(b #> '{v,lng}') <> 'number' end) then
             raise exception 'BAD_FIELDS' using detail = 'rows';
           end if;
           dlat := (b #>> '{v,lat}')::numeric; dlng := (b #>> '{v,lng}')::numeric;
           if dlat not between -90 and 90 or dlng not between -180 and 180 then
             raise exception 'BAD_FIELDS' using detail = 'rows';
           end if;
-          out_btns := out_btns || jsonb_build_array(jsonb_build_object('k', 'dir', 'v', jsonb_build_object('lat', dlat, 'lng', dlng)));
+          out_btns := out_btns || jsonb_build_array(jsonb_build_object('k', 'dir',
+                        'v', jsonb_build_object('lat', round(dlat, 6), 'lng', round(dlng, 6))));
           continue;
         end if;
         if jsonb_typeof(b -> 'v') <> 'string' then raise exception 'BAD_FIELDS' using detail = 'rows'; end if;
-        v := btrim(b ->> 'v');
-        if not (
-             (k = 'call'  and v ~ '^\+?[0-9 ]+$' and char_length(regexp_replace(v, '[^0-9]', '', 'g')) between 3 and 20)
-          or (k = 'email' and char_length(v) <= 120 and v ~ '^[^@[:space:]]+@[^@[:space:]]+$')
-          or (k = 'link'  and char_length(v) <= 300 and v ~ '^https://[^[:space:]<>"]+$')) then
+        v := regexp_replace(b ->> 'v', '^[[:space:]]+|[[:space:]]+$', '', 'g');
+        if not coalesce(
+             (k = 'call'  and char_length(v) <= 40 and v ~ '^\+?[0-9 ]+$'
+                          and char_length(regexp_replace(v, '[^0-9]', '', 'g')) between 3 and 20)
+          or (k = 'email' and char_length(v) <= 120 and v ~ '^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$')
+          or (k = 'link'  and char_length(v) <= 300
+                          and v ~ '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~!$&()*+,;=:@%/?#-]*)?$'), false) then
           raise exception 'BAD_FIELDS' using detail = 'rows';
         end if;
         out_btns := out_btns || jsonb_build_array(jsonb_build_object('k', k, 'v', v));
@@ -193,7 +208,11 @@ declare
   t_en text; t_ar text; l_en text; l_ar text; b_en text; b_ar text; v_rows jsonb;
 begin
   v_comm := jc_assert_admin('community');
-  if p_page is null or jsonb_typeof(p_page) <> 'object' then raise exception 'BAD_FIELDS' using detail = 'page'; end if;
+  -- the whole page, every save: an omitted optional field or `rows` is cleared. ≤ 60 000 bytes in all, so 30 pages
+  -- stay a light read for residents (review 2026-12-14 security M3)
+  if p_page is null or jsonb_typeof(p_page) <> 'object' or octet_length(p_page::text) > 60000 then
+    raise exception 'BAD_FIELDS' using detail = 'page';
+  end if;
   if exists (select 1 from jsonb_object_keys(p_page) kk
               where kk not in ('title_en', 'title_ar', 'line_en', 'line_ar', 'body_en', 'body_ar', 'rows')) then
     raise exception 'BAD_FIELDS' using detail = 'page';
@@ -208,7 +227,9 @@ begin
 
   if p_id is null then
     -- the community row lock serialises creates, so two admins can't both pass the cap
-    perform 1 from jc_communities where id = v_comm for update;
+    -- NO KEY UPDATE: still serialises creates / moves, but doesn't block the FK KEY SHARE lock jc_admin_log_add takes
+    -- (FOR UPDATE could deadlock against a hide / update holding a page row; review 2026-12-14 database M2)
+    perform 1 from jc_communities where id = v_comm for no key update;
     select count(*) into n from jc_info_pages where community_id = v_comm;
     if n >= 30 then raise exception 'TOO_MANY'; end if;
     insert into jc_info_pages (community_id, sort, title_en, title_ar, line_en, line_ar, body_en, body_ar, rows,
@@ -220,7 +241,11 @@ begin
   else
     select * into pg from jc_info_pages where id = p_id and community_id = v_comm for update;
     if not found then raise exception 'NOT_FOUND'; end if;
-    if p_seen is null or pg.updated_at is distinct from p_seen then raise exception 'STALE'; end if;
+    -- compared to the millisecond: a browser Date keeps milliseconds only (review 2026-12-14 database M3); clock_timestamp
+    -- below still gives two saves different stamps
+    if p_seen is null or date_trunc('milliseconds', pg.updated_at) is distinct from date_trunc('milliseconds', p_seen) then
+      raise exception 'STALE';
+    end if;
     -- clock_timestamp, not now(): two saves in one transaction still get different stamps
     update jc_info_pages
        set title_en = t_en, title_ar = t_ar, line_en = l_en, line_ar = l_ar, body_en = b_en, body_ar = b_ar,
@@ -264,7 +289,7 @@ declare v_comm text; v_pos int; v_other uuid;
 begin
   v_comm := jc_assert_admin('community');
   if p_up is null then raise exception 'BAD_FIELDS' using detail = 'up'; end if;
-  perform 1 from jc_communities where id = v_comm for update;   -- one reorder at a time per community
+  perform 1 from jc_communities where id = v_comm for no key update;   -- one reorder at a time per community (review M2)
   update jc_info_pages p set sort = o.rn
     from (select id, row_number() over (order by sort, created_at, id) rn
             from jc_info_pages where community_id = v_comm) o
