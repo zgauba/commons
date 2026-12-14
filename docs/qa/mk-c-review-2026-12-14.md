@@ -54,6 +54,10 @@ direction (`dir="auto"`).
 | L7 | Test gaps (race, mid-session NOT_ADMIN, tab click while busy) | Race covered (H1). NOT_ADMIN mid-session and busy tab clicks: accepted, simple guarded paths |
 | L8 | `mk_rq_hidden_auto` hard-codes "3 homes" | Accepted: matches MK-a (migration line 427); change both together if the threshold moves |
 
+Re-review of the fixes (code-reviewer, delta c744ce7..59d96a6, head 8d71173): H1, M2, M3, M4 fixed, no regressions;
+two non-blocking nits (MODULE_OFF leaves the list `null` while the view switches to "off"; `items = null` set while on
+Reports, read only by Buy & Sell). **critical=0 high=0.**
+
 ## Security review (security-reviewer, head c744ce7): critical=0 high=0 medium=0 low=2
 PASS on all five: the queue never carries the reporter or the number (`jc_market_card(l,false)` + listed fields; the
 client has no number path); after Remove the contact is null (table check), photos retired, reports resolved, client
