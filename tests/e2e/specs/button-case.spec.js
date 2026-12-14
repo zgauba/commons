@@ -5,7 +5,7 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
-const vm = require("vm");
+const { loadStrings } = require("./strings-load");
 
 const ROOT = path.join(__dirname, "../../../commons");
 const SMALL = new Set("a an the and or nor but of to in on at for by as with from per via vs".split(" "));
@@ -18,16 +18,13 @@ const NOT_LABELS = new Set([
 ]);
 
 function enStrings() {
-  const ctx = {};
-  vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, "assets/strings.js"), "utf8") + ";this.S = JC_STRINGS;", ctx);
-  return ctx.S.en;
+  return loadStrings().en;   /* strings.js + the packs in assets/strings/ (split 2026-12-14) */
 }
 
 function sourceFiles(dir, out) {
   for (const f of fs.readdirSync(dir)) {
     const p = path.join(dir, f);
-    if (f === "vendor" || f === "strings.js") continue;
+    if (f === "vendor" || f === "strings.js" || p === path.join(ROOT, "assets/strings")) continue;
     if (fs.statSync(p).isDirectory()) sourceFiles(p, out);
     else if (/\.(js|html)$/.test(f)) out.push(p);
   }

@@ -18,13 +18,15 @@ function loadStrings(src) {
   vm.runInContext(src + ";this.S = JC_STRINGS;", ctx);
   return ctx.S;
 }
-const S = loadStrings(fs.readFileSync(path.join(ROOT, "assets/strings.js"), "utf8"));
+const { stringsScripts } = require("./strings-load");
+// the whole dictionary, as the pages load it: assets/strings.js + the packs in assets/strings/ (split 2026-12-14)
+const S = loadStrings(stringsScripts().map((f) => fs.readFileSync(path.join(ROOT, f), "utf8")).join("\n;\n"));
 const placeholders = (s) => [...new Set(String(s).match(/\{[a-z0-9_]+\}/gi) || [])].sort();
 
 function appFiles(dir, out = []) {
   for (const f of fs.readdirSync(dir)) {
     const p = path.join(dir, f);
-    if (fs.statSync(p).isDirectory()) { if (f !== "vendor") appFiles(p, out); }
+    if (fs.statSync(p).isDirectory()) { if (f !== "vendor" && p !== path.join(ROOT, "assets/strings")) appFiles(p, out); }
     else if (/\.(js|html)$/.test(f) && f !== "strings.js") out.push(p);
   }
   return out;
@@ -103,5 +105,45 @@ test.describe("strings dictionary (EN/AR)", () => {
     const src = 'jcT("one"); jcFmt("two", { n: 1 }); jcT(a ? "three" : b === "sat" ? "four" : "five"); ' +
                 'jcT("pre_" + x); jcT(k); jcT(f("x"), y);';
     expect(firstArgs(src).map(keysIn)).toEqual([["one"], ["two"], ["three", "four", "five"], null, [], []]);
+  });
+});
+
+// Strings split (2026-12-14): the dictionary is assets/strings.js + one pack per module in assets/strings/.
+// A page that skips a pack shows raw keys ("mk_post_title") for that module, so every page must load the same list.
+test.describe("strings packs", () => {
+  const pages = (dir, out = []) => {
+    for (const f of fs.readdirSync(dir)) {
+      const p = path.join(dir, f);
+      if (fs.statSync(p).isDirectory()) { if (f !== "vendor" && f !== "assets") pages(p, out); }
+      else if (f === "index.html") out.push(path.relative(ROOT, p));
+    }
+    return out;
+  };
+
+  test("every page that loads the strings loads every pack, in the same order", () => {
+    const want = stringsScripts();
+    expect(want[0]).toBe("assets/strings.js");
+    const loaders = pages(ROOT).filter((p) => stringsScripts(p).length);
+    expect(loaders.length).toBeGreaterThanOrEqual(8);
+    for (const p of loaders) expect(stringsScripts(p), p).toEqual(want);
+  });
+
+  test("no key is defined in two strings files (a later pack would silently win)", () => {
+    const owner = {}, clashes = [];
+    for (const f of stringsScripts()) {
+      const ctx = { JC_STRINGS: { en: {}, ar: {} } };
+      vm.createContext(ctx);
+      vm.runInContext(fs.readFileSync(path.join(ROOT, f), "utf8") + ";this.S = JC_STRINGS;", ctx);
+      for (const lang of ["en", "ar"]) for (const k of Object.keys(ctx.S[lang])) {
+        const id = lang + "." + k;
+        if (owner[id]) clashes.push(id + ": " + owner[id] + " and " + f); else owner[id] = f;
+      }
+    }
+    expect(clashes).toEqual([]);
+  });
+
+  test("every pack file in assets/strings/ is loaded (none forgotten)", () => {
+    const files = fs.readdirSync(path.join(ROOT, "assets/strings")).filter((f) => f.endsWith(".js")).map((f) => "assets/strings/" + f).sort();
+    expect(stringsScripts().slice(1).sort()).toEqual(files);
   });
 });
