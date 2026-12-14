@@ -676,6 +676,28 @@ function courtsBackend(opts = {}) {
   return { rpc };
 }
 /* === PV2 (Pets profile v2) additions (fixtures + backends; export them below in your own line) === */
+// PV2b: petsBackend plus the profile v2 keys the live jc_pet_card sends (PV2a). Saves still go through petsBackend's
+// jc_pet_save (Object.assign of p_fields), so whatever was saved comes back on the next read.
+const PV2_DEFAULTS = { breed: null, sex: "unknown", sterilised: "unknown", birth_year: null, birth_month: null, birth_day: null,
+  size: null, prompts: [], good_to_know: [], personality: [] };
+function petsV2Backend(opts = {}) {
+  const b = petsBackend(opts);
+  const v2 = (c) => {
+    const p = c && b.st.pets.find((x) => x.id === c.id);
+    if (!p) return c;
+    const out = Object.assign({}, c);
+    for (const k of Object.keys(PV2_DEFAULTS)) out[k] = p[k] === undefined ? PV2_DEFAULTS[k] : p[k];
+    if (!["dog", "cat"].includes(p.species)) out.size = null;               // the server clears size for other species
+    return out;
+  };
+  const wrap = (name) => {
+    const f = b.rpc[name];
+    const add = (r) => (r.status !== 200 ? r : { status: r.status, body: Array.isArray(r.body) ? r.body.map(v2) : v2(r.body) });
+    b.rpc[name] = (a, c) => { const r = f(a, c); return r && typeof r.then === "function" ? r.then(add) : add(r); };
+  };
+  ["jc_pets_list", "jc_pet_get", "jc_pet_save"].forEach(wrap);
+  return b;
+}
 
 /* === MK (Marketplace) additions (fixtures + backends; export them below in your own line) === */
 
@@ -684,3 +706,4 @@ function courtsBackend(opts = {}) {
 module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP, petId, PET_MY_HOME, PET_V40, PET_MINE_HOME, PET_PNG, eventsBackend, adminBackend, signIn, LIVE_ID, PAST_ID, SCHEMA, LIVE, PAST, ENTRIES, STATS,
   PIN_SCHEMA, home, pinEvent, PINS_ID, HAQ_ID, DAY_ID, LIGHTS_ID, LIGHTS_EVENT, LIGHTS_SAFETY, dayBackend, healthReport, NOTICES,
   ADMIN_DRAFT_ID, ADMIN_LIVE_ID, ADMIN_PAST_ID, ADMIN_MARKET_ID, ADMIN_MARKET };
+Object.assign(module.exports, { petsV2Backend, PV2_DEFAULTS });   // PV2 lane

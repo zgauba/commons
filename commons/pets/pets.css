@@ -22,3 +22,6 @@
 .seenbox .btn{flex:1 1 auto}
 #ptMapKey, #ptMapNone{margin:0}
 #ptPickHelp:focus{outline:none}
+/* PV2b — the edit form's "About [N] years old" line: the number box sits between its words */
+.ptyears{align-items:center}
+.ptyears .ptyrs{width:5.5em; flex:0 0 auto}   /* beats the shared field width (100%) */
