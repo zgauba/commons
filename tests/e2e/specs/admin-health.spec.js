@@ -27,7 +27,7 @@ test("all healthy: one ✅ summary, every check in words, notices listed by home
   await expect(row(page, "Storage (whole platform)")).toContainText(/3\.2 MB\u2069? of \u2066?1 GB\u2069? used \(0\.3%\)\./);
   await expect(row(page, "Page views")).toContainText("412 page views.");
   await expect(row(page, "Locked out right now")).toContainText("Nobody.");
-  await expect(row(page, "Wrong codes (whole platform)")).toContainText("3 wrong organizer codes · 7 wrong join codes since");
+  await expect(row(page, "Wrong codes (whole platform)")).toContainText("3 wrong admin codes · 7 wrong join codes since");
   await expect(row(page, "Activity")).toContainText("14 switch flips · 3 neighbor reports · 2 sign-up changes");
   await expect(page.locator(".hrow")).toHaveCount(9);
   // notices: the home's label + village, never the account stored in `detail`
@@ -57,7 +57,7 @@ test("problems are named, not hidden: stale backup, failed job, storage near ful
   await expect(row(page, "expired photos").locator("small")).toHaveText("bucket missing");
   await expect(row(page, "Storage")).toHaveClass(/\bwarn\b/);
   await expect(row(page, "Page views")).toContainText("the counter may be broken");
-  await expect(row(page, "Locked out")).toContainText("1 here after wrong organizer codes · 2 on the platform");
+  await expect(row(page, "Locked out")).toContainText("1 here after wrong admin codes · 2 on the platform");
 });
 
 test("missing or odd values are 'couldn't check', never ✅", async ({ page }) => {
@@ -188,7 +188,7 @@ test("a community admin who isn't the platform owner: no whole-platform rows; lo
   await expect(page.locator(".hrow")).toHaveCount(7);
   await expect(row(page, "Storage")).toHaveCount(0);
   await expect(row(page, "Wrong codes")).toHaveCount(0);
-  await expect(row(page, "Locked out")).toContainText("1 after wrong organizer codes.");
+  await expect(row(page, "Locked out")).toContainText("1 after wrong admin codes.");
   await expect(page.locator("#view")).not.toContainText("on the platform");
 });
 
