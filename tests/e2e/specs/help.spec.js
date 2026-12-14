@@ -51,7 +51,7 @@ test("Organizer Tools help mentions who sees the platform numbers; none on the l
   await page.goto("admin/");
   await expect(page.locator("#code")).toBeVisible();
   await expect(page.locator("#jcHelpBtn")).toHaveCount(0);
-  await page.locator("#code").fill("EVENTS-CODE-1");
+  await page.locator("#code").fill("COMMUNITY-1");
   await page.locator("#go").click();
   const h = await openHelp(page);
   await expect(h.locator("h2")).toHaveText("Organizer Tools");

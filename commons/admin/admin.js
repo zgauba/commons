@@ -572,7 +572,7 @@ function admCommunityHtml(){
 /* the codes: rotate one, and the new code shows here once */
 function admCodesHtml(){
   return '<div class="panel"><p class="help">' + esc(jcT("adm_codes_help")) + '</p>' +
-    ["join", "community", "events"].map(function(s){
+    ["join", "community"].map(function(s){   /* RE-1: the shared events code is retired (AG-1 roles instead) */
       return '<div class="coderow"><span>' + esc(jcT("adm_code_" + s)) + '</span>' +
         '<button class="btn ghost" type="button" data-rotate="' + s + '">' + esc(jcT("adm_rotate")) + '</button></div>' +
         (newCode && newCode.scope === s
