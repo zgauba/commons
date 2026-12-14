@@ -253,7 +253,7 @@ begin
   -- AG36 an events role (not community) goes with step down (RE-2: was an events code unlock)
   perform pg_temp.s44_as(r2); perform pg_temp.jc_test_role(r2, 'events');
   if not (jc_me_get() -> 'admin_scopes' ? 'events') then raise exception 'FAIL AG36a unlock'; end if;
-  if jc_admin_step_down('events') -> 'admin_scopes' ? 'events' then raise exception 'FAIL AG36 events code kept'; end if;
+  if jc_admin_step_down('events') -> 'admin_scopes' ? 'events' then raise exception 'FAIL AG36 events role kept'; end if;
   execute 'reset role';
   if exists (select 1 from jc_module_admins where user_id = r2 and scope = 'events') then raise exception 'FAIL AG36b role row'; end if;
   execute 'set local role authenticated';

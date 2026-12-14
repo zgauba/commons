@@ -314,6 +314,7 @@ begin
   perform pg_temp.s18_as(c1);
   if pg_temp.s18_err('select jc_admin_code_rotate(''bookings'')') is distinct from 'BAD_SCOPE' then
     raise exception 'FAIL MA11c a bookings code can be minted (RE-2)'; end if;
+  perform jc_admin_code_rotate('community');                         -- RE-2: the community code is the one a rotation can hit
   perform pg_temp.s18_as(b2);
   if jsonb_array_length(jc_admin_facilities_list()) is distinct from 1 then raise exception 'FAIL MA11d rotation dropped an invited admin'; end if;
   -- "lock" on a device (jc_admin_exit) drops code unlocks, not the appointment

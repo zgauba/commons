@@ -298,12 +298,15 @@ begin
   if jsonb_typeof(jc_admin_homes_list()) is null then raise exception 'FAIL UA11a rotation dropped a community invitee'; end if;
   perform jc_admin_exit();
   if jsonb_typeof(jc_admin_homes_list()) is null then raise exception 'FAIL UA11b exit dropped a community invitee'; end if;
-  -- unchanged: a code unlock lapses after 60 days unused (ec, code only)
+  -- unchanged: a code unlock lapses after 60 days unused (RE-2: o2, community by code only; restored after)
   execute 'reset role';
-  update jc_admin_grants set last_used_at = now() - interval '61 days' where user_id = ec;
+  update jc_admin_grants set last_used_at = now() - interval '61 days' where user_id = o2;
   execute 'set local role authenticated';
-  perform pg_temp.s19_as(ec);
+  perform pg_temp.s19_as(o2);
   if pg_temp.s19_err('select jc_admin_events_list()') is distinct from 'NOT_ADMIN' then raise exception 'FAIL UA11c 60-day lapse'; end if;
+  execute 'reset role';
+  update jc_admin_grants set last_used_at = now() where user_id = o2;
+  execute 'set local role authenticated';
   -- unchanged: per-event links (community admins only; an event admin runs only their event)
   perform pg_temp.s19_as(ca); tok := jc_event_admin_link_create(evt2) ->> 'token';
   perform pg_temp.s19_as(pe); perform jc_event_admin_accept(tok);
