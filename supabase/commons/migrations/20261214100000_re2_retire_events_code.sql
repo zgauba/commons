@@ -8,6 +8,12 @@
 -- The community filters (G1–G3, G6b, G7b) are latent today: the (user_id, community_id) foreign key to jc_accounts
 -- ties every grant and role to its holder's one community.
 
+-- Applied as one transaction (begin … commit, with its history row): a failure anywhere applies nothing. The ALTERs
+-- below take ACCESS EXCLUSIVE on jc_codes / jc_admin_grants: give up after 3 s rather than queue live traffic.
+set local lock_timeout = '3s';
+-- security review L1: no old-version rotate can slip a retired-scope row in between the DELETE and the new CHECK
+lock table jc_codes, jc_admin_grants in access exclusive mode;
+
 -- ---------- 1. the retired code rows and code grants (audit item 1) ----------
 -- Counts only: never a hash, never a code.
 do $re2$
