@@ -259,7 +259,7 @@ from a branch copy, so an earlier apply is never silently undone (premortem #1).
 | Object | Last replaced by | MK adds | Also touched by |
 |---|---|---|---|
 | `jc_admin_module_set` allow-list | `20261211120000_am1a_module_switch` | `marketplace` (MK-a), `borrow` (MK-d) | **R6** (`community`) — certain per the AM-1a header |
-| `jc_admin_module_label_set` allow-list + built-ins | `20261209120000_sn2a_name_required` | `marketplace` + `Marketplace` / `Market` / `السوق` (MK-a); `borrow` + `Borrow` / `Lending` / `استعارة` (MK-d) | R6 unlikely (`community` already there) |
+| `jc_admin_module_label_set` allow-list + built-ins | `20261118100000_cc1_cats_foundation` | `marketplace` + `Marketplace` / `Market` / `السوق` (MK-a); `borrow` + `Borrow` / `Lending` / `استعارة` (MK-d) | R6 unlikely (`community` already there) |
 | `jc_hits_page_check` | `20261118100000_cc1_cats_foundation` | `marketplace` (one page for both) | R6 unlikely |
 | `jc_pet_photos_owner` CHECK (+ `listing_id`, FK, index) | `20261118180000_cc3_cat_register` | 4th owner (MK-a) | PV2 only if it adds photo owners (not in its spec) |
 | `jc_private.pet_photo_can_read` / `_can_write` | `20261120140000_cc7d_strays_off` | listing branch (MK-a), kind-aware flag (MK-d) | PV2 if it changes pet photo rules |
