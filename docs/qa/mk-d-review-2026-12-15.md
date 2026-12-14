@@ -1,0 +1,91 @@
+# MK-d review — Marketplace: Borrow (database + screens), 2026-12-15
+
+Contract: `docs/plans/MK-d-contract.md` (intent check PASS, contract=e086ad12). Plan: `docs/plans/MK-plan.md`.
+Tier 3 (new table holding a resident's home; number while Lent; photos): database, security and code reviews, the
+SQL suite in a rolled-back dry run, the full e2e suite.
+
+## What changed
+- Migration `supabase/commons/migrations/20261215120000_mk_d_borrow.sql` (target `qrpxfssdeeuzmsmlbtbu`; **dry run
+  only — the live apply is the coordinator's**): kind `borrow` on `jc_market_listings` (no expiry, 6-monthly check,
+  pause), table `jc_market_loans` (RLS on, no grants), 8 new resident RPCs, the replaced `jc_market_*` bodies, admin
+  remove ends the loan, the retention job (lapse / pause / close / delete loans), `jc_admin_module_set` and
+  `jc_admin_module_label_set` (+ `borrow`; from live bodies), photo rules follow the item's own switch.
+- Tests: `tests/sql/s54_borrow.test.sql` (new); `s53`, `s45`, `00_grants` rows for the new kind / switch / functions.
+- Screens: `commons/marketplace/borrow.js` (new): Borrow tab (Available / Lent, chips, search), lending form (no
+  price, no Vehicles / Building), I'm Borrowing This (disclosure first) → Waiting / Withdraw, lender's Requests
+  (Confirm with optional return-by / Decline), Mark as Lent, Change Return Date, Mark as Returned, Pause / Lend Again,
+  Still Lending; Mine cards (due, amber Overdue, to answer, still lending?, didn't answer / can't lend) and My
+  Borrowed. `marketplace.js`: tabs follow each switch, the page / bar button named after the area shown.
+- `strings/mk.js` (EN + AR, parity 266 = 266), `icons.js` (+ `borrow`), `nav.js` MK block (+ Borrow destination).
+- Shared change **A8 applied on this branch for testing** (api.js names, admin.js `MD_KEYS`), as written in
+  `docs/plans/MK-shared-changes.md`; waiting for Zeeshan's review. No landing.js change needed: My Borrowed's lists
+  come back under their own `for_me.borrowing` key, so the home line counts only the "needs a look" cards.
+- e2e: `marketplace-borrow.spec.js` (24 tests), `market-backend.js` (Borrow RPCs), `modules.spec.js` (+1, six
+  sections), `section-names.spec.js` (+1).
+
+## Protected-file diff (vs `origin/feat/mk-c-moderation`)
+- `commons/assets/nav.js`: 1 added line inside the MK block.
+- `commons/assets/api.js` lines 48–49 and `commons/admin/admin.js` `MD_KEYS`: A8 only.
+- Nothing else protected touched; new strings only in `mk.js`.
+
+## Dry run (`/db-rehearse`, rolled back)
+| Tree | Part 1 | Part 2 |
+|---|---|---|
+| d880a7c (after database review) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1761 checks) |
+| f9c8da2 (after security review) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1763 checks) |
+Nothing persisted (checked after the last run): no `jc_market_loans` table live, 0 listings, 0 `testville%`
+communities, latest live version still 20261214200000.
+
+## Database review (database-reviewer) — critical=0 high=0 medium=2 low=8
+| # | Finding | Disposition |
+|---|---|---|
+| M1 | Pause / the 90-day close could take an item off the board while it is Lent | **Fixed**: `pause` → `LENT`; the job skips Lent items |
+| M2 | A deleted borrower's home kept on the loan | **Fixed**: nulled by the job |
+| L1 | Owner's number hidden while off the board | **Declined**: MK-a contract row 2 says no number off the board, the poster's view too |
+| L2 | Error order in borrow_request | Accepted, noted |
+| L3 | Other requests auto-declined at Confirm | Accepted: contract row 1 says so |
+| L4 | Client must treat ALREADY_LENT as done | Done: re-reads the item and says so |
+| L5 | No community index on loans | **Fixed** |
+| L6, L7 | Minor | Accepted, no change |
+| L8 | Unlent ended requests keep the home | **Fixed**: nulled at close / remove |
+
+## Security review (security-reviewer) — critical=0 high=0 medium=2 low=4
+| # | Finding | Disposition |
+|---|---|---|
+| M1 | Borrow moderation when only `borrow` is on: unproven | **Tested**: "only Borrow on: a Marketplace admin still gets Reports…" |
+| M2 | Lent / Returned in a loop writes rows without limit | **Fixed**: 10 Lent-without-borrower a day per item → `RATE_LIMITED` (s54 BR14d) |
+| L1 | A replayed old request id answered as if asked | **Fixed**: `NOT_WAITING` (s54 BR15e) |
+| L2 | Returned loans keep the borrower's home 30 days | **Declined**: plan §5 and the on-screen disclosure say "deleted 30 days after it's returned"; nothing reads it |
+| L3 | Requests auto-declined at Confirm get the 7-day cool-off | **Accepted, raised for Zeeshan**: contract row 1 says "declined"; a separate "superseded" state is a follow-up if he wants it |
+| L4 | Home label snapshot after the borrower leaves | Accepted: bounded (3 days / the loan); the job nulls it once they're gone (db M2) |
+Verified sound: home only to the lender while waiting / out; no number while Lent except to the lender; return-by to
+lender and borrower only; every new RPC scoped to caller + community; grants; photo rules; client escaping.
+
+## Code review (code-reviewer) — critical=0 high=0 medium=2 low=4
+| # | Finding | Disposition |
+|---|---|---|
+| M1 | Config read fails → no Buy & Sell tab | **Fixed**: `mkOn()` fails open; test "config unreadable…" |
+| M2 | Mine's Pause on a Lent item / a stale Dismiss leaves a dead card | **Fixed**: refusal re-reads Mine, then says why; test "Pause on an item that went out meanwhile…" |
+| L3 | No `paint()` after the NOT_ADMIN fallback | **Fixed** |
+| L4 | Bare `?listing=` Borrow link named Marketplace | **Fixed**: opens as Borrow; test "a bare ?listing= link…" |
+| L5 | Focus after Cancel falls back to the tab | Accepted (jcFocusKeep fallback) |
+| L6 | Missing tests (double tap, NOT_FOUND) | Partly: the gaps above now tested; double tap is covered server-side (s54 idempotency) |
+
+## Screens (`docs/qa/mk-d/`, compared with `docs/design/pets-list.jpg`)
+`mk-d-{borrow,ask,lent,lender,post,mine}-{en,ar}.png`. Same photo grid, chips, tab underline and meta lines as the
+Pets list / Buy & Sell. First take: the owner card repeated "Available" twice and the lender page showed an empty
+"Your item" heading above "Requests"; fixed (requests first, the card's second line is the listed date), re-shot.
+Arabic reads right to left; resident text keeps its own direction. axe: no serious / critical on all six screens, both
+languages.
+
+## Test runs
+| Run | Head | Result |
+|---|---|---|
+| Full e2e (`--project=mobile`) | cd91e2d | 1034 passed |
+| `marketplace-borrow.spec.js` ×3 (repeat-each) | f9c8da2 | 72 passed |
+| Full e2e after review fixes | f9c8da2 | 1038 passed |
+| design-guard / repo-rules (local) | cd91e2d | OK / OK (R1–R9) |
+
+## Merge evidence
+TIER: 3
+CODE-REVIEW: critical=0 high=0 head=cd91e2df0207dd00dc2955235dd6fa350038d668
