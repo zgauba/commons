@@ -108,23 +108,25 @@ function pv2Fields(f){
   if (v.sterilised !== o.sterilised) out.sterilised = v.sterilised;
   var size = pv2Sized(f.species) ? v.size : null;
   if (size !== o.size) out.size = size;
-  if (v.ageTouched) {
-    var b = [null, null, null];
-    if (v.age === "exact" && v.bdate) {
-      if (!jcIsDate(v.bdate) || v.bdate > jcTzToday(cfg)) return { err: "pt2_err_future", focus: "ptBirth" };
-      b = v.bdate.split("-").map(Number);
-    } else if (v.age === "about" && v.years.trim() !== "") {
-      var n = v.years.trim();
-      if (!/^\d{1,2}$/.test(n) || +n > 30) return { err: "pt2_err_years", focus: "ptYears" };
-      b = [pv2Year() - +n, null, null];
-    }
-    if (b.join() !== o.birth.join()) { out.birth_year = b[0]; out.birth_month = b[1]; out.birth_day = b[2]; }
+  /* the age: an empty box keeps what was saved (a pill tapped by mistake never wipes it); un-pressing the pill clears it */
+  var b = null;
+  if (v.ageTouched && v.age === null) b = [null, null, null];
+  else if (v.ageTouched && v.age === "exact" && v.bdate) {
+    if (!jcIsDate(v.bdate) || v.bdate < "1990-01-01") return { err: "pt2_err_date", focus: "ptBirth" };
+    if (v.bdate > jcTzToday(cfg)) return { err: "pt2_err_future", focus: "ptBirth" };
+    b = v.bdate.split("-").map(Number);
+  } else if (v.ageTouched && v.age === "about" && v.years.trim() !== "") {
+    var n = v.years.trim();
+    if (!/^\d{1,2}$/.test(n) || +n > 30) return { err: "pt2_err_years", focus: "ptYears" };
+    b = [pv2Year() - +n, null, null];
   }
+  if (b && b.join() !== o.birth.join()) { out.birth_year = b[0]; out.birth_month = b[1]; out.birth_day = b[2]; }
   var pr = v.rows.filter(function(r){ return r.k && r.t.trim(); }).map(function(r){ return { k: r.k, t: r.t.trim() }; });
   if (JSON.stringify(pr) !== JSON.stringify(o.prompts)) out.prompts = pr;
   return { fields: out };
 }
-function pv2N(key, n){ return jcFmt(n === 1 ? key + "_one" : n === 2 ? key + "_two" : key, { n: n }); }
+/* Arabic counts take a different noun for 1, 2, 3–10 and 11+ (English: the same text for 2+) */
+function pv2N(key, n){ return jcFmt(n === 1 ? key + "_one" : n === 2 ? key + "_two" : n >= 11 ? key + "_many" : key, { n: n }); }
 /* "7 months old" from a birthday; "About 4 years old" from a year (counts up by itself); "" when not given */
 function pv2AgeText(v){
   var b = v.birth, t = jcTzToday(cfg), ty = +t.slice(0, 4), tm = +t.slice(5, 7), td = +t.slice(8, 10);
@@ -195,7 +197,8 @@ function pv2EditHtml(f){
       var n = i + 1, r = v.rows[i];
       return '<fieldset id="ptLine' + n + '"><legend id="ptLg' + n + '">' + esc(jcT("pt2_line_" + n)) + '</legend>' +
         '<select id="ptQ' + n + '" aria-labelledby="ptLg' + n + '">' + pv2PromptOpts(i, v.rows) + '</select>' +
-        '<input type="text" id="ptW' + n + '" maxlength="80" dir="auto" autocomplete="off" aria-labelledby="ptLg' + n + '"' + (r.k ? '' : ' disabled') + '>' +
+        /* named by its line and the prompt it answers ("First line, Known for…") */
+        '<input type="text" id="ptW' + n + '" maxlength="80" dir="auto" autocomplete="off" aria-labelledby="ptLg' + n + ' ptQ' + n + '"' + (r.k ? '' : ' disabled') + '>' +
         '<p class="help"><span dir="ltr" id="ptWn' + n + '">' + esc(jcFmt("pt2_count", { n: r.t.length })) + '</span></p></fieldset>';   /* "6 / 80", never "80 / 6" in Arabic */
     }).join("");
 }
@@ -214,11 +217,11 @@ function pv2Wire(f){
   el("ptName").addEventListener("input", function(){ el("ptAboutH").textContent = pv2AboutHead(f); });
   each("[data-pv2]", function(b){
     var k = b.dataset.pv2, x = b.dataset.v;
-    if (k === "age") {
-      v.age = x; v.ageTouched = true;
-      el("ptAgeExact").hidden = x !== "exact"; el("ptAgeAbout").hidden = x !== "about";
-    } else v[k] = x;
-    Array.prototype.forEach.call(b.parentNode.querySelectorAll("button"), function(y){ y.setAttribute("aria-pressed", String(y === b)); });
+    /* age and size have no "not given" pill: tapping the pressed one again un-presses it */
+    if ((k === "age" || k === "size") && v[k] === x) x = null;
+    v[k] = x;
+    if (k === "age") { v.ageTouched = true; el("ptAgeExact").hidden = x !== "exact"; el("ptAgeAbout").hidden = x !== "about"; }
+    Array.prototype.forEach.call(b.parentNode.querySelectorAll("button"), function(y){ y.setAttribute("aria-pressed", String(x !== null && y === b)); });
   });
   el("ptBirth").addEventListener("input", function(){ v.bdate = el("ptBirth").value; v.ageTouched = true; });
   el("ptYears").addEventListener("input", function(){ v.years = el("ptYears").value; v.ageTouched = true; });

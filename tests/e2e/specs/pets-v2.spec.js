@@ -15,7 +15,7 @@ const BASE = { species: "dog", name: "Biscuit", description: null, wanderer: fal
 const BISCUIT = { id: ID(20), kind: "owned", species: "dog", name: "Biscuit", home: MINE_HOME };
 
 async function open(page, b, opts = {}) {
-  await page.clock.install({ time: NOW });
+  await page.clock.install({ time: opts.now || NOW });
   if (opts.lang) await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, opts.lang);
   const stub = await stubBackend(page, { rpc: b.rpc, storage: b.storage });
   await signIn(page);
@@ -243,4 +243,62 @@ test("axe: the filled edit form and the About tab have no violations", async ({ 
   await page.locator("#ptEdit").click();
   await expect(page.locator("#ptW1")).toHaveValue("Tennis balls");
   expect(await scan()).toEqual([]);
+});
+
+test("a mistaken age pill keeps the saved age; un-pressing clears it; cleared breed / fill-ins send null / []; typed text stays text", async ({ page }) => {
+  const evil = '<img src=x onerror="window.__xss=1">';
+  const b = petsV2Backend({ extra: [Object.assign({}, BISCUIT, { breed: evil, birth_year: 2022, size: "large", prompts: [{ k: "known_for", t: evil }] })] });
+  const { calls } = await open(page, b, { q: "?pet=" + ID(20) });
+  await expect(page.locator("#ptFacts dd").first()).toHaveText(evil);
+  await expect(page.locator("#ptWords li > div[dir=auto]")).toHaveText([evil]);
+  await page.locator("#ptEdit").click();
+  await expect(page.locator("#ptBreed")).toHaveValue(evil);
+  await expect(page.locator("#ptW1")).toHaveValue(evil);
+  expect(await page.evaluate(() => window.__xss)).toBeUndefined();
+  // the fill-in's name says which prompt it answers
+  await expect(page.locator("#ptW1")).toHaveAccessibleName("First line Known for…");
+  // a tap on the other age pill with nothing typed: the saved age stays (nothing sent)
+  await page.locator('#ptAge [data-v="exact"]').click();
+  await page.locator("#ptSave").click();
+  await expect(page.locator("#msg")).toHaveText("Saved.");
+  expect(lastCall(calls, "jc_pet_save").args).toEqual({ p_pet: ID(20), p_fields: BASE });
+  // un-pressing Roughly clears the age; un-pressing Large clears the size; emptied breed and fill-in go as null / []
+  await page.locator("#ptEdit").click();
+  await page.locator('#ptAge [data-v="about"]').click();
+  await expect(page.locator("#ptAge [aria-pressed=true]")).toHaveCount(0);
+  await expect(page.locator("#ptAgeAbout")).toBeHidden();
+  await page.locator('#ptSize [data-v="large"]').click();
+  await expect(page.locator("#ptSize [aria-pressed=true]")).toHaveCount(0);
+  await page.locator("#ptBreed").fill("  ");
+  await page.locator("#ptQ1").selectOption("");
+  await expect(page.locator("#ptW1")).toBeDisabled();
+  await expect(page.locator("#ptW1")).toHaveValue("");
+  await page.locator("#ptSave").click();
+  await expect(page.locator("#msg")).toHaveText("Saved.");
+  expect(lastCall(calls, "jc_pet_save").args).toEqual({ p_pet: ID(20), p_fields: Object.assign({}, BASE,
+    { breed: null, size: null, birth_year: null, birth_month: null, birth_day: null, prompts: [] }) });
+  await expect(page.locator("#ptFacts dt")).toHaveText(["Lives at", "Microchipped"]);
+  // a birthday before 1990 is refused before sending
+  await page.locator("#ptEdit").click();
+  await page.locator('#ptAge [data-v="exact"]').click();
+  await page.locator("#ptBirth").fill("1985-01-01");
+  await page.locator("#ptSave").click();
+  await expect(page.locator("#msg")).toHaveText("Enter a birthday from 1990 to today.");
+  expect(calls.filter((c) => c.name === "jc_pet_save")).toHaveLength(2);
+});
+
+test("age is counted where the community lives: on 31 Dec 21:00 UTC it is already 2027 in Dubai", async ({ page }) => {
+  const b = petsV2Backend({ extra: [Object.assign({}, BISCUIT, { birth_year: 2023 }),
+    { id: ID(21), kind: "owned", species: "cat", name: "Nala", home: V40, birth_year: 2026, birth_month: 12, birth_day: 1 },
+    { id: ID(22), kind: "owned", species: "cat", name: "Oldie", home: V40, birth_year: 2014 }] });
+  await open(page, b, { q: "?pet=" + ID(20), now: Date.parse("2026-12-31T21:00:00Z") });   // London: 31 Dec 2026; Dubai: 1 Jan 2027
+  await expect(page.locator("#ptFacts dd").first()).toHaveText("About 4 years old");
+  await page.locator("#ptEdit").click();
+  await expect(page.locator("#ptYears")).toHaveValue("4");                                  // the form counts the same way
+  await page.goto("pets/?pet=" + ID(21));
+  await expect(page.locator("#ptFacts dd").first()).toHaveText("1 month old");
+  await page.goto("pets/?pet=" + ID(22));
+  await expect(page.locator("#ptFacts dd").first()).toHaveText("About 13 years old");
+  await page.locator("#langBtn").click();
+  await expect(page.locator("#ptFacts dd").first()).toHaveText("حوالي 13 سنة");      // 11+: the singular noun
 });
