@@ -150,7 +150,10 @@ begin
                                       'pet_photo_can_read', 'pet_photo_can_write',
                                       -- (CC-7d dropped Organizer Tools' jc_admin_stray_report_close)
                                       -- CC-7a the Cats queue's close: the same checks (s38 RP05h-j)
-                                      'jc_cat_report_close')) then
+                                      'jc_cat_report_close',
+                                      -- MK-a Marketplace: records the caller's report / "reported by me" filters to the
+                                      -- caller (s53 MK80 proves the admin queue never shows a reporter)
+                                      'jc_market_report', 'jc_market_get')) then
     raise exception 'FAIL H07a a new client function touches reporter: %',
       (select string_agg(p.proname, ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname in ('public', 'jc_private') and p.prokind = 'f'

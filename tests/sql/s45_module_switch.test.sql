@@ -137,7 +137,7 @@ begin
   end loop;
   -- MS11 modules that can't be switched
   perform pg_temp.s45_as(c1);
-  foreach s in array array['marketplace', '', 'Events', 'directory', 'Community'] loop   -- R6a: 'community' is switchable now
+  foreach s in array array['borrow', '', 'Events', 'directory', 'Community', 'Marketplace'] loop   -- R6a: 'community' and MK-a: 'marketplace' are switchable now
     e := pg_temp.s45_err(format('select jc_admin_module_set(%L, true)', s));
     if e is distinct from 'BAD_MODULE' then raise exception 'FAIL MS11 % → %', to_json(s), e; end if;
     k := k + 1;
