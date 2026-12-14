@@ -26,17 +26,15 @@ begin
     ('testville36b', 'Testville 36b', 25.00, 55.00, '{"pets": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville36', 'north', 'North'), ('testville36b', 'north', 'North');
   perform jc_code_set('testville36', 'join', 'S36-JOIN-CODE-01');
-  perform jc_code_set('testville36', 'pets', 'S36-PETS-ADMIN-01');
   perform jc_code_set('testville36', 'community', 'S36-COMMUNITY-01');
   perform jc_code_set('testville36b', 'join', 'S36-JOIN-CODE-02');
-  perform jc_code_set('testville36b', 'pets', 'S36B-PETS-ADMIN1');
 
   execute 'set local role authenticated';
   perform pg_temp.s36_as(o1); perform jc_join('testville36', 'S36-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '1');
   v_rex := (jc_pet_save(null, '{"species": "dog", "name": "Rex"}') ->> 'id')::uuid;
   v_bo := (jc_pet_save(null, '{"species": "cat", "name": "Bo"}') ->> 'id')::uuid;
   perform pg_temp.s36_as(o2); perform jc_join('testville36', 'S36-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '2');
-  perform pg_temp.s36_as(ad); perform jc_join('testville36', 'S36-JOIN-CODE-01'); perform jc_admin_unlock('S36-PETS-ADMIN-01');
+  perform pg_temp.s36_as(ad); perform jc_join('testville36', 'S36-JOIN-CODE-01'); perform pg_temp.jc_test_role(ad, 'pets');
   execute 'reset role';   -- CC-7d: a stray row inserted as postgres (the stray editor is gone)
   insert into jc_pets (community_id, kind, species, name, care_state) values ('testville36', 'stray', 'cat', 'Snow', 'known_fine')
     returning id into v_snow;
@@ -44,7 +42,7 @@ begin
   perform pg_temp.s36_as(ca); perform jc_join('testville36', 'S36-JOIN-CODE-01'); perform jc_admin_unlock('S36-COMMUNITY-01');
   perform pg_temp.s36_as(x1); perform jc_join('testville36b', 'S36-JOIN-CODE-02'); perform jc_home_claim('north', 'villa', null, '9');
   v_max := (jc_pet_save(null, '{"species": "dog", "name": "Max"}') ->> 'id')::uuid;
-  perform pg_temp.s36_as(xa); perform jc_join('testville36b', 'S36-JOIN-CODE-02'); perform jc_admin_unlock('S36B-PETS-ADMIN1');
+  perform pg_temp.s36_as(xa); perform jc_join('testville36b', 'S36-JOIN-CODE-02'); perform pg_temp.jc_test_role(xa, 'pets');
 
   -- ---------- AM01 a Pets admin marks a neighbour's pet missing (Done when 1) ----------
   perform pg_temp.s36_as(ad);

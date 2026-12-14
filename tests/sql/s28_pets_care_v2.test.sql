@@ -16,13 +16,12 @@ begin
   insert into jc_communities (id, name_en, map_lat, map_lng, modules)
   values ('testville28', 'Testville 28', 25.0, 55.0, '{"pets": {"enabled": true}}');
   perform jc_code_set('testville28', 'join', 'S28-JOIN-CODE-01');
-  perform jc_code_set('testville28', 'pets', 'S28-PETS-ADMIN-01');
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', c3, 'role', 'authenticated')::text, true);
   perform jc_join('testville28', 'S28-JOIN-CODE-01');                          -- c3 stays a resident
   perform set_config('request.jwt.claims', json_build_object('sub', c1, 'role', 'authenticated')::text, true);
   perform jc_join('testville28', 'S28-JOIN-CODE-01');
-  perform jc_admin_unlock('S28-PETS-ADMIN-01');
+  perform pg_temp.jc_test_role(c1, 'pets');
   execute 'reset role';
   insert into jc_pets (community_id, kind, species, name, care_state) values ('testville28', 'stray', 'cat', 'S28 cat', 'needs_help')
     returning id into v_cat;

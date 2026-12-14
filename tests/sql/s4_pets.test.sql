@@ -24,7 +24,6 @@ begin
     (p5, 'p5@s4.test'), (p6, 'p6@s4.test'), (p8, 'p8@s4.test');
   perform pg_temp.jc_test_island('testisle4');  -- own island-shaped community (01_fixtures.sql)
   perform jc_code_set('testisle4', 'join', 'S4-JOIN-CODE-01');
-  perform jc_code_set('testisle4', 'pets', 'S4-PETS-ADMIN-01');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules)
   values ('testville4', 'Testville 4', 25.0, 55.0, '{"pets": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville4', 'north', 'North');
@@ -144,7 +143,7 @@ begin
   insert into jc_pet_care_log (community_id, pet_id, author, kind, note) values ('testisle4', v_stray, p5, 'fed', 'Fed at 7pm');
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', p5, 'role', 'authenticated')::text, true);
-  perform jc_admin_unlock('S4-PETS-ADMIN-01');
+  perform pg_temp.jc_test_role(p5, 'pets');
   perform set_config('request.jwt.claims', json_build_object('sub', p3, 'role', 'authenticated')::text, true);
   perform jc_pet_sighting_add(v_fish, 'near the mosque', null, null);
   perform jc_pet_sighting_add(v_fish, 'buy cheap stuff at spam.example', null, null);

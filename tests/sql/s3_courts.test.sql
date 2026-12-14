@@ -26,8 +26,6 @@ begin
     (w5, 'w5@s3.test'), (w6, 'w6@s3.test'), (w7, 'w7@s3.test'), (w8, 'w8@s3.test');
   perform pg_temp.jc_test_island('testisle3');  -- own island-shaped community (01_fixtures.sql)
   perform jc_code_set('testisle3', 'join', 'S3-JOIN-CODE-01');
-  perform jc_code_set('testisle3', 'bookings', 'S3-BOOKINGS-ADMIN-01');
-  perform jc_code_set('testisle3', 'events', 'S3-EVENTS-ADMIN-01');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules)
   values ('testville3', 'Testville 3', 25.0, 55.0, '{"bookings": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville3', 'north', 'North');
@@ -52,10 +50,10 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', w6, 'role', 'authenticated')::text, true);
   perform jc_join('testisle3', 'S3-JOIN-CODE-01');
   perform jc_home_claim('souk', 'villa', null, '24');
-  perform jc_admin_unlock('S3-BOOKINGS-ADMIN-01');
+  perform pg_temp.jc_test_role(w6, 'bookings');
   perform set_config('request.jwt.claims', json_build_object('sub', w7, 'role', 'authenticated')::text, true);
   perform jc_join('testisle3', 'S3-JOIN-CODE-01');
-  perform jc_admin_unlock('S3-EVENTS-ADMIN-01');
+  perform pg_temp.jc_test_role(w7, 'events');
   perform set_config('request.jwt.claims', json_build_object('sub', w8, 'role', 'authenticated')::text, true);
   perform jc_join('testville3', 'S3-TV3-JOIN-01');
   perform jc_home_claim('north', 'villa', null, '1');

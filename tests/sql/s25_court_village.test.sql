@@ -24,14 +24,12 @@ begin
   insert into jc_villages (community_id, key, name_en) values
     ('testville25', 'north', 'North'), ('testville25', 'south', 'South'), ('testville25b', 'east', 'East');
   perform jc_code_set('testville25', 'join', 'S25-JOIN-CODE-01');
-  perform jc_code_set('testville25', 'bookings', 'S25-BOOKINGS-01');
   perform jc_code_set('testville25b', 'join', 'S25B-JOIN-CODE-01');
-  perform jc_code_set('testville25b', 'bookings', 'S25B-BOOKINGS-01');
 
   execute 'set local role authenticated';
-  perform pg_temp.s25_as(ad); perform jc_join('testville25', 'S25-JOIN-CODE-01'); perform jc_admin_unlock('S25-BOOKINGS-01');
+  perform pg_temp.s25_as(ad); perform jc_join('testville25', 'S25-JOIN-CODE-01'); perform pg_temp.jc_test_role(ad, 'bookings');
   perform pg_temp.s25_as(r1); perform jc_join('testville25', 'S25-JOIN-CODE-01'); perform jc_home_claim('south', 'villa', null, '7');
-  perform pg_temp.s25_as(b1); perform jc_join('testville25b', 'S25B-JOIN-CODE-01'); perform jc_admin_unlock('S25B-BOOKINGS-01');
+  perform pg_temp.s25_as(b1); perform jc_join('testville25b', 'S25B-JOIN-CODE-01'); perform pg_temp.jc_test_role(b1, 'bookings');
 
   -- ---------- C01 a new court with a village; the organizer list returns it ----------
   perform pg_temp.s25_as(ad);

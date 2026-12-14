@@ -11,7 +11,7 @@ declare
   co uuid := '00000000-0000-4000-8000-000000004804';  -- Cats coordinator, display name "Cora"
   vo uuid := '00000000-0000-4000-8000-000000004805';  -- Cats volunteer, no display name
   pa uuid := '00000000-0000-4000-8000-000000004806';  -- Pets admin by invite
-  ev uuid := '00000000-0000-4000-8000-000000004807';  -- Events admin by the shared events code
+  ev uuid := '00000000-0000-4000-8000-000000004807';  -- Events admin by the AG-1 events role (RE-2: was the shared events code)
   r1 uuid := '00000000-0000-4000-8000-000000004808';  -- resident
   ev_a uuid; a1 uuid; v jsonb; x jsonb; k int := 0; s text; tok text; m_e1 text; m_e2 text; m_co text; m_vo text;
 begin
@@ -29,7 +29,6 @@ begin
   insert into jc_villages (community_id, key, name_en) values ('testville48', 'north', 'North');
   perform jc_code_set('testville48', 'join', 'S48-JOIN-CODE-01');
   perform jc_code_set('testville48', 'community', 'S48-COMMUNITY-01');
-  perform jc_code_set('testville48', 'events', 'S48-EVENTS-CODE-01');
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema)
   values ('testville48', 'event-a', 'Event A', 'live', true, '{"fields": {}}') returning id into ev_a;
   -- jc_mask_email is not granted to authenticated: work out the expected masks here, as postgres
@@ -43,7 +42,7 @@ begin
   end loop;
   perform pg_temp.s48_as(e1); perform jc_display_name_set('Omar');
   perform pg_temp.s48_as(co); perform jc_display_name_set('Cora');
-  perform pg_temp.s48_as(ev); perform jc_admin_unlock('S48-EVENTS-CODE-01');
+  perform pg_temp.s48_as(ev); perform pg_temp.jc_test_role(ev, 'events');
   foreach s in array array[e1::text, e2::text] loop                       -- two event admins of event A
     perform pg_temp.s48_as(c1); tok := jc_event_admin_link_create(ev_a) ->> 'token';
     perform pg_temp.s48_as(s::uuid); perform jc_event_admin_accept(tok);

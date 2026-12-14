@@ -33,7 +33,6 @@ begin
   perform pg_temp.jc_test_island('testisle1');  -- own island-shaped community (01_fixtures.sql)
   perform jc_code_set('testisle1', 'join', 'join-test-1');
   perform jc_code_set('testisle1', 'community', 'Admin Test 1');
-  perform jc_code_set('testisle1', 'events', 'events-test-1');
   perform jc_code_set('testville', 'join', 'tv-join-test');
   v_err := null; begin perform jc_code_set('testisle1', 'pets', '123456'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'CODE_TOO_SHORT' then raise exception 'FAIL T00 short code accepted: %', v_err; end if;
@@ -268,7 +267,8 @@ begin
   -- ---------- T24 module admin cannot reach community-only functions ----------
   perform set_config('request.jwt.claims', json_build_object('sub', D, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
-  if jc_admin_unlock('events-test-1') <> '["events"]'::jsonb then raise exception 'FAIL T24a'; end if;
+  perform pg_temp.jc_test_role(D, 'events');                                   -- RE-2: the AG-1 role, not a code
+  if not (jc_me_get() -> 'admin_scopes' ? 'events') then raise exception 'FAIL T24a'; end if;
   v_err := null; begin perform jc_admin_homes_list(); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'NOT_ADMIN' then raise exception 'FAIL T24b events admin read Homes queue: %', v_err; end if;
   v_err := null; begin perform jc_admin_code_rotate('join'); exception when others then v_err := sqlerrm; end;

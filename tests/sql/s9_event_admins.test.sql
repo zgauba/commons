@@ -12,7 +12,7 @@ declare
   r1 uuid := '00000000-0000-4000-8000-000000000904';  -- resident, signed up to A
   r2 uuid := '00000000-0000-4000-8000-000000000905';  -- resident, signed up to B
   r3 uuid := '00000000-0000-4000-8000-000000000906';  -- resident, not signed up anywhere
-  lg uuid := '00000000-0000-4000-8000-000000000907';  -- holds the legacy shared `events` code
+  lg uuid := '00000000-0000-4000-8000-000000000907';  -- holds the AG-1 `events` role (RE-2: was the retired shared events code)
   o1 uuid := '00000000-0000-4000-8000-000000000908';  -- testville9b member
   ev_a uuid; ev_b uuid; ev_d uuid; ev_x uuid; en_a uuid; en_b uuid; h_r1 uuid; h_r2 uuid; h_r3 uuid;
   tok text; tok2 text; v jsonb; v_err text; k int := 0; i int; l_id uuid;
@@ -35,7 +35,6 @@ begin
   insert into jc_villages (community_id, key, name_en) values ('testville9', 'north', 'North'), ('testville9b', 'north', 'North');
   perform jc_code_set('testville9', 'join', 'S9-JOIN-CODE-01');
   perform jc_code_set('testville9', 'community', 'S9-COMMUNITY-01');
-  perform jc_code_set('testville9', 'events', 'S9-EVENTS-LEGACY-01');
   perform jc_code_set('testville9b', 'join', 'S9B-JOIN-CODE-01');
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema)
   values ('testville9', 'event-a', 'Event A', 'live', true, '{"fields": {}}') returning id into ev_a;
@@ -60,7 +59,7 @@ begin
   perform pg_temp.as_user(r3); perform jc_join('testville9', 'S9-JOIN-CODE-01');
   h_r3 := (jc_home_claim('north', 'villa', null, '3') -> 'home' ->> 'id')::uuid;
   perform jc_home_pin_set(24.5330, 54.4330);
-  perform pg_temp.as_user(lg); perform jc_join('testville9', 'S9-JOIN-CODE-01'); perform jc_admin_unlock('S9-EVENTS-LEGACY-01');
+  perform pg_temp.as_user(lg); perform jc_join('testville9', 'S9-JOIN-CODE-01'); perform pg_temp.jc_test_role(lg, 'events');
   perform pg_temp.as_user(o1); perform jc_join('testville9b', 'S9B-JOIN-CODE-01');
   execute 'reset role';
   select id into en_a from jc_event_entries where event_id = ev_a;
@@ -71,7 +70,7 @@ begin
   perform pg_temp.as_user(r1);
   if pg_temp.err(format('select jc_event_admin_link_create(%L)', ev_a)) is distinct from 'NOT_ADMIN' then
     raise exception 'FAIL Q01a resident made a link'; end if;
-  perform pg_temp.as_user(lg);   -- the legacy events code runs events but does not appoint people
+  perform pg_temp.as_user(lg);   -- the events role runs events but does not appoint people
   if pg_temp.err(format('select jc_event_admin_link_create(%L)', ev_a)) is distinct from 'NOT_ADMIN' then
     raise exception 'FAIL Q01b legacy events code made a link'; end if;
   perform pg_temp.as_user(c1);
@@ -262,15 +261,15 @@ begin
   k := k + 1;
   k := k + 7;
 
-  -- ---------- Q08 legacy `events` code: still runs every event (until PR C) ----------
+  -- ---------- Q08 the `events` role runs every event (RE-2: the shared code it replaced is retired) ----------
   execute 'reset role';
-  update jc_admin_grants set last_used_at = now() - interval '30 days' where user_id = lg;
+  update jc_module_admins set last_used_at = now() - interval '30 days' where user_id = lg and scope = 'events';
   execute 'set local role authenticated';
   perform pg_temp.as_user(lg);
   perform jc_admin_entries_list(ev_b);
   execute 'reset role';
-  if (select last_used_at from jc_admin_grants where user_id = lg) < now() - interval '1 minute' then
-    raise exception 'FAIL Q08x organizer read did not slide the 60-day unlock'; end if;
+  if (select last_used_at from jc_module_admins where user_id = lg and scope = 'events') < now() - interval '1 minute' then
+    raise exception 'FAIL Q08x organizer read did not refresh the role''s last use'; end if;
   execute 'set local role authenticated';
   perform pg_temp.as_user(lg);
   k := k + 1;

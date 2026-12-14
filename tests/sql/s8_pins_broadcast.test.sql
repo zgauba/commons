@@ -21,8 +21,6 @@ begin
     ('testville8b', 'Testville 8b', 25.00, 55.00, '{"events": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville8', 'north', 'North'), ('testville8b', 'north', 'North');
   perform jc_code_set('testville8', 'join', 'S8-JOIN-CODE-01');
-  perform jc_code_set('testville8', 'events', 'S8-EVENTS-ADMIN-01');
-  perform jc_code_set('testville8', 'bookings', 'S8-COURTS-ADMIN-01');
   perform jc_code_set('testville8b', 'join', 'S8B-JOIN-CODE-01');
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema)
   values ('testville8b', 'other-party', 'Other party', 'live', true, '{"fields": {}}')
@@ -49,7 +47,7 @@ begin
   perform jc_event_signup(v_ev4, '{}');
   perform set_config('request.jwt.claims', json_build_object('sub', u5, 'role', 'authenticated')::text, true);
   perform jc_join('testville8', 'S8-JOIN-CODE-01');
-  perform jc_admin_unlock('S8-COURTS-ADMIN-01');
+  perform pg_temp.jc_test_role(u5, 'bookings');
   execute 'reset role';
   select id into v_entry4 from jc_event_entries where event_id = v_ev4;
   execute 'set local role authenticated';
@@ -81,7 +79,7 @@ begin
 
   -- ---------- P03 organizer pins the home → sign-up works; logged with from/to ----------
   perform set_config('request.jwt.claims', json_build_object('sub', u1, 'role', 'authenticated')::text, true);
-  perform jc_admin_unlock('S8-EVENTS-ADMIN-01');
+  perform pg_temp.jc_test_role(u1, 'events');
   v_err := null; begin perform jc_admin_home_pin_set(v_home2, null, 54.43); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BAD_PIN' then raise exception 'FAIL P03a null lat: %', v_err; end if;
   v_err := null; begin perform jc_admin_home_pin_set(v_home2, 91, 54.43); exception when others then v_err := sqlerrm; end;

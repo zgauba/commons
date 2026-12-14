@@ -25,10 +25,8 @@ begin
     ('testville31b', 'Testville 31b', 25.0, 55.0, '{"pets": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville31', 'north', 'North');
   perform jc_code_set('testville31', 'join', 'S31-JOIN-CODE-01');
-  perform jc_code_set('testville31', 'pets', 'S31-PETS-ADMIN-01');
   perform jc_code_set('testville31', 'community', 'S31-COMMUNITY-01');
   perform jc_code_set('testville31b', 'join', 'S31B-JOIN-CODE-1');
-  perform jc_code_set('testville31b', 'pets', 'S31B-PETS-ADMIN1');
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', h1, 'role', 'authenticated')::text, true);
   perform jc_join('testville31', 'S31-JOIN-CODE-01');
@@ -47,10 +45,10 @@ begin
   v_dog := (jc_pet_save(null, jsonb_build_object('species', 'dog', 'name', 'S31 dog')) ->> 'id')::uuid;
   perform set_config('request.jwt.claims', json_build_object('sub', o1, 'role', 'authenticated')::text, true);
   perform jc_join('testville31b', 'S31B-JOIN-CODE-1');
-  perform jc_admin_unlock('S31B-PETS-ADMIN1');
+  perform pg_temp.jc_test_role(o1, 'pets');
   perform set_config('request.jwt.claims', json_build_object('sub', a1, 'role', 'authenticated')::text, true);
   perform jc_join('testville31', 'S31-JOIN-CODE-01');
-  perform jc_admin_unlock('S31-PETS-ADMIN-01');
+  perform pg_temp.jc_test_role(a1, 'pets');
   execute 'reset role';
   insert into jc_pets (community_id, kind, species, name, care_state) values ('testville31b', 'stray', 'cat', 'S31 far cat', 'known_fine')
     returning id into v_far;
