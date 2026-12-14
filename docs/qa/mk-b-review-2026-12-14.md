@@ -73,5 +73,15 @@ Rows 1–6 PASS. Row 7 FAIL only because CI was still running. Row 8 FAIL: A1–
 HUMAN), SQL dry run needs the live database (no SQL changed). Outside the contract: `repo-rules` R9 (the skipped
 screenshot test) → test removed; ~78 unrelated screenshots had landed in `docs/qa/mk-b/` from a SHOT_DIR run → removed.
 
+## Evaluator round 2 (head e74e307) — NOT READY
+Rows 1–6 PASS (45 tests re-run by the evaluator). Row 7 FAIL: the evaluator may only take its own pictures through
+`.claude/app-check.json`, which has no Marketplace flow (a gate file, not changed by a lane), and the Pets reference
+shots had been removed with the stray ones → the three Pets references are restored; **HUMAN: Zeeshan accepts or
+rejects `docs/qa/mk-b/` (mk-* next to pets-list-photos / pet-page-photo / pet-edit-photo)**. Row 8 FAIL: main moved
+(PV2b #56, PV2c #58) → **merged into the branch, clean, full local suite 987 passed**; A1–A3 still await Zeeshan's
+review; the SQL dry run is HUMAN (no SQL changed on this branch).
+
 ## Merge evidence
 TIER: 3
+EVALUATOR: NOT READY head=e74e30739f12c0dc49869c0d3140fc0631927467 contract=ed6c4e85
+CODE-REVIEW: critical=0 high=0 head=142f30c4956d3b24c80f2fa0b9a6e457b7088aab
