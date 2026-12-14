@@ -84,6 +84,7 @@ languages.
 | Full e2e (`--project=mobile`) | cd91e2d | 1034 passed |
 | `marketplace-borrow.spec.js` ×3 (repeat-each) | f9c8da2 | 72 passed |
 | Full e2e after review fixes | f9c8da2 | 1038 passed |
+| CI #61 first run | 9e… (review file commit) | Chromium shard 2: `pets-v2.spec.js` "Arabic mid-edit…" failed — read `jc_pet_save`'s call straight after the click (race, not MK code). **Fixed at the root**: the test now waits for the call (`expect.poll`); 5/5 locally |
 | design-guard / repo-rules (local) | cd91e2d | OK / OK (R1–R9) |
 
 ## Merge evidence

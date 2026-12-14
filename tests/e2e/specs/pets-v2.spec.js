@@ -224,7 +224,8 @@ test("Arabic mid-edit keeps every typed value; the form and About read right to 
   await expect(page.locator("#ptWn1")).toHaveText("6 / 80");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pv2-edit-ar.png", fullPage: true });
   await page.locator("#ptSave").click();
-  expect(lastCall(calls, "jc_pet_save").args).toEqual({ p_pet: ID(20), p_fields: Object.assign({}, BASE, {
+  // the save is asynchronous: wait for the call to be sent, never read it straight after the click (CI flake, MK-d #61)
+  await expect.poll(() => (lastCall(calls, "jc_pet_save") || {}).args).toEqual({ p_pet: ID(20), p_fields: Object.assign({}, BASE, {
     breed: "Saluki", sex: "female", sterilised: "no", birth_year: 2023, birth_month: null, birth_day: null, size: "small",
     prompts: [{ k: "anything_for", t: "Cheese" }] }) });
   await expect(page.locator("#ptFacts dt")).toHaveText(["السلالة", "الجنس", "العمر", "الحجم", "يعيش في", "شريحة تعريف"]);
