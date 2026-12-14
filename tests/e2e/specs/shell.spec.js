@@ -99,7 +99,7 @@ test("Settings: hide, reorder, start page → exact merged jc_prefs_set → bar 
   await expect(page.locator("#tabbar a").last()).toHaveAttribute("data-tab", "home");
 });
 
-const ALL_ON = { events: { enabled: true }, bookings: { enabled: true }, pets: { enabled: true } };
+const ALL_ON = { events: { enabled: true }, bookings: { enabled: true }, pets: { enabled: true }, community: { enabled: true } };   // R6b: The Community has a switch (S1)
 test("a resident chooses up to 4 buttons: a 5th can't be switched on", async ({ page }) => {
   const b = shellBackend({ modules: ALL_ON });
   await allPagesExist(page);                                               // 5 destinations on offer
@@ -196,7 +196,7 @@ test("a full bar keeps a switched-off button in its place; tapping the checked C
   const all = ["commons", "events", "bookings", "pets", "community", "admin"];
   const b = shellBackend({ extra: { is_owner: true },
     prefs: { shell: { v: 1, tabs: ["events", "commons", "bookings"], start: "events", known: all } } });
-  b.st.modules = { events: { enabled: false }, bookings: { enabled: true }, pets: { enabled: true } };
+  b.st.modules = { events: { enabled: false }, bookings: { enabled: true }, pets: { enabled: true }, community: { enabled: true } };
   const { calls } = await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await openSettings(page);
@@ -209,7 +209,7 @@ test("a full bar keeps a switched-off button in its place; tapping the checked C
   expect(calls.find((c) => c.name === "jc_prefs_set").args.p_prefs.shell).toEqual(
     { v: 1, tabs: ["events", "commons", "bookings", "pets"], start: "commons",
       known: ["commons", "bookings", "pets", "community", "admin", "events"] });
-  b.st.modules = { events: { enabled: true }, bookings: { enabled: true }, pets: { enabled: true } };
+  b.st.modules = { events: { enabled: true }, bookings: { enabled: true }, pets: { enabled: true }, community: { enabled: true } };
   const v = await newVisit(context, b.rpc);
   await v.p.goto("./");
   await expect(v.p.locator("#hub")).toBeVisible();                          // no stale start page

@@ -1,0 +1,4 @@
+/* R6b — The Community. Tabs, map, sort row, list cards and settings rows: shared (app.css, mapui.css, tabbar.css). */
+/* the Borrow row is a link (it leaves for the Marketplace) drawn as a settings row */
+a.setrow, a.setrow:visited{color:var(--jc-ink); text-decoration:none}
+.setrow b .chip{margin-inline-start:6px; vertical-align:2px}
