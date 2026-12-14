@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marketplace mockup · Jubail Commons</title>
+<!-- MK Marketplace: clickable mockup for Zeeshan to react to, not app code. Self-contained: no external requests.
+     Styles are copied from commons/assets/tokens.css + app.css + tabbar.css (values only) so the screens look like the
+     real app. Sample data is made up. Real build: the shared jcCardHtml / jcHeroHtml / jcPhotoView / dialog.sheet. -->
+<style>
+:root{
+  color-scheme:dark;
+  --jc-bg:#141210; --jc-surface:#1f1c17; --jc-surface-2:#2a2620; --jc-line:#3b352c;
+  --jc-ink:#f6f2e9; --jc-muted:#a9a294; --jc-faint:#9a9384;
+  --jc-accent:#3e9b76; --jc-accent-ink:#06231b; --jc-brand-deep:#14453a;
+  --jc-good:#6fcf8f; --jc-warn:#f2b33c; --jc-danger:#ef7b7b; --jc-info:#58c4d4;
+  --jc-radius:14px; --jc-radius-pill:999px;
+  --jc-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Arabic","Geeza Pro",sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0}
+body{background:#0a0908; color:var(--jc-ink); font:15px/1.6 var(--jc-font); -webkit-font-smoothing:antialiased}
+
+/* ---------- mockup controls (outside the phone; not part of the design) ---------- */
+.ctl{max-width:760px; margin:0 auto; padding:16px 16px 8px; display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; justify-content:center; font-size:13px; color:var(--jc-muted)}
+.ctl .grp{display:flex; align-items:center; gap:6px}
+.ctl .seg{display:inline-flex; border:1px solid var(--jc-line); border-radius:999px; overflow:hidden}
+.ctl .seg button{font:inherit; font-size:13px; font-weight:700; color:var(--jc-muted); background:var(--jc-surface); border:0; padding:6px 12px; cursor:pointer}
+.ctl .seg button[aria-pressed="true"]{background:var(--jc-accent); color:var(--jc-accent-ink)}
+.ctl select{font:inherit; font-size:13px; color:var(--jc-ink); background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:8px; padding:6px 8px}
+.ctl .tag{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--jc-faint)}
+.note{max-width:560px; margin:0 auto 12px; text-align:center; font-size:12px; color:var(--jc-faint); padding:0 16px}
+
+/* ---------- the phone ---------- */
+.stage{display:flex; justify-content:center; padding:0 0 40px}
+.phone{position:relative; width:390px; height:844px; border:10px solid #000; border-radius:48px; overflow:hidden;
+  background:var(--jc-bg); box-shadow:0 0 0 1px #2a2620, 0 30px 80px rgba(0,0,0,.6)}
+@media (max-width:420px){ .phone{width:100vw; height:100vh; border:0; border-radius:0} .stage{padding:0} }
+.scroll{position:absolute; inset:0; overflow-y:auto; overflow-x:hidden; padding-bottom:64px; scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+
+/* app.css (copied values) */
+a{color:var(--jc-accent)}
+main{padding:20px 18px 28px}
+main.jcpage, .jcstack, [role="tabpanel"]{display:flex; flex-direction:column; gap:12px}
+.topbar{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.topbar .home span:last-child{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.topbar .home{color:var(--jc-ink); text-decoration:none; font-weight:800; font-size:20px; display:flex; align-items:center; gap:10px; margin-inline-end:auto; min-width:0; background:none; border:0; font-family:inherit; cursor:pointer; padding:0}
+.topbar .back{flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin-inline:-12px -6px; border-radius:999px; color:var(--jc-ink); background:none; border:0; cursor:pointer}
+[dir=rtl] .topbar .back svg{transform:scaleX(-1)}
+.lang, .help-btn{border:1px solid var(--jc-line); background:var(--jc-surface); color:var(--jc-ink); border-radius:999px; padding:6px 14px; font:inherit; font-size:13px; font-weight:700; cursor:pointer}
+.help-btn{width:30px; height:30px; padding:0; font-size:14px; font-weight:800}
+h1{font-size:22px; font-weight:800; margin:0; line-height:1.25}
+.sub{color:var(--jc-muted); margin:0; font-size:14px}
+.panel{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:18px 16px; display:flex; flex-direction:column; gap:12px}
+label{display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:700; color:var(--jc-muted)}
+input[type=text], input[type=number], input[type=tel], textarea, select{font:inherit; font-size:16px; color:var(--jc-ink); background:var(--jc-surface-2); border:1px solid var(--jc-line); border-radius:10px; padding:11px 12px; width:100%}
+textarea{min-height:80px; resize:vertical}
+select{-webkit-appearance:none; appearance:none; min-height:46px; padding-inline-end:36px; cursor:pointer;
+  background-image:linear-gradient(45deg, transparent 50%, var(--jc-muted) 50%), linear-gradient(135deg, var(--jc-muted) 50%, transparent 50%);
+  background-position:calc(100% - 20px) 50%, calc(100% - 15px) 50%; background-size:5px 5px; background-repeat:no-repeat}
+[dir=rtl] select{background-position:15px 50%, 20px 50%}
+[aria-invalid="true"]{border-color:var(--jc-danger) !important}
+label.check{flex-direction:row; align-items:flex-start; gap:8px; font-weight:600; color:var(--jc-ink); font-size:14px; cursor:pointer}
+label.check input{width:20px; height:20px; flex:0 0 auto; margin:1px 0 0; accent-color:var(--jc-accent)}
+input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus-visible{outline:2px solid var(--jc-accent); outline-offset:2px}
+.btn{font:inherit; font-weight:800; font-size:15px; border:1px solid transparent; border-radius:10px; padding:12px 16px; background:var(--jc-accent); color:var(--jc-accent-ink); cursor:pointer; text-align:center; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; gap:8px}
+.btn.ghost{background:transparent; color:var(--jc-ink); border-color:var(--jc-line)}
+.btn.wide{width:100%}
+.btn.danger-fill{background:var(--jc-danger); color:#2d0808}
+.btn.ghost.danger{color:var(--jc-danger); border-color:var(--jc-danger)}
+.linkbtn{font:inherit; font-size:14px; background:none; border:0; padding:0; color:var(--jc-accent); cursor:pointer; text-decoration:underline; text-align:start; align-self:flex-start; min-height:32px}
+.help{color:var(--jc-faint); font-size:12.5px; margin:0; line-height:1.5}
+.msg{border-radius:10px; padding:9px 12px; font-size:13.5px; margin:0; background:var(--jc-surface-2)}
+.msg.err{border:1px solid var(--jc-danger); color:var(--jc-danger)}
+.msg.ok{border:1px solid var(--jc-good); color:var(--jc-good)}
+.subtabs{display:flex; gap:4px; box-shadow:inset 0 -1px 0 var(--jc-line)}
+.subtabs button{flex:1 0 0; white-space:nowrap; font:inherit; font-weight:700; cursor:pointer; color:var(--jc-muted); background:none; border:0; border-bottom:3px solid transparent; padding:10px 6px}
+.subtabs button[aria-selected="true"]{color:var(--jc-ink); border-bottom-color:var(--jc-accent)}
+.subtabs .n{font-variant-numeric:tabular-nums; color:var(--jc-muted); font-weight:600}
+h2.group{font-weight:700; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--jc-muted); margin:6px 0 0}
+[dir=rtl] h2.group{letter-spacing:0}
+.notice{margin:0; padding:10px 12px; border-radius:10px; border:1px solid var(--jc-accent); background:var(--jc-surface); font-size:13.5px; line-height:1.45}
+.notice.warn{border-color:var(--jc-warn)}
+.notice.plain{border-color:var(--jc-line)}
+.row, .acts{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.row .btn{flex:1}
+.mini{font:inherit; font-size:13px; font-weight:700; cursor:pointer; color:var(--jc-ink); background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:8px; padding:7px 12px; min-height:36px}
+.mini.accent{background:var(--jc-accent); border-color:var(--jc-accent); color:var(--jc-accent-ink)}
+.mini.danger{color:var(--jc-danger); border-color:var(--jc-danger)}
+fieldset{border:0; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; min-width:0}
+legend{font-size:13px; font-weight:700; color:var(--jc-muted); margin-bottom:6px; padding:0}
+.filters, .opts{display:flex; flex-wrap:wrap; gap:6px}
+.filters button, .opts button{font:inherit; font-size:14px; cursor:pointer; color:var(--jc-ink); background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:999px; padding:7px 14px; min-height:40px}
+.filters button[aria-pressed="true"], .opts button[aria-pressed="true"]{border-color:var(--jc-accent); box-shadow:inset 0 0 0 1px var(--jc-accent)}
+.filters .n{color:var(--jc-muted); font-size:12.5px; margin-inline-start:3px}
+.chip{display:inline-block; font-size:11.5px; line-height:1.5; border:1px solid var(--jc-line); border-radius:999px; padding:0 8px; color:var(--jc-muted)}
+.chip.warn{border-color:var(--jc-warn); color:var(--jc-warn); font-weight:700}
+.chip.good{border-color:var(--jc-good); color:var(--jc-good); font-weight:700}
+.head{display:flex; flex-wrap:wrap; align-items:center; gap:4px}
+.badge{font:inherit; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; border-radius:999px; padding:4px 10px; color:var(--jc-accent); border:1px solid var(--jc-accent); background:none; cursor:pointer; flex:0 0 auto}
+.evtitle{display:flex; align-items:center; justify-content:space-between; gap:10px}
+details.more summary{cursor:pointer; font-weight:700; color:var(--jc-accent); min-height:44px; display:flex; align-items:center; font-size:14px}
+details.more p{margin:0 0 4px}
+.danger-zone{border-color:var(--jc-danger)}
+.danger-zone .btn{align-self:flex-start}
+
+/* photo cards (jcCardHtml) */
+.ptgrid{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px}
+.ptgrid li{display:flex; min-width:0}
+.ptcard{font:inherit; color:var(--jc-ink); text-align:start; cursor:pointer; width:100%; display:flex; flex-direction:column; background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:0; overflow:hidden}
+.ptbody{display:flex; flex-direction:column; gap:3px; padding:10px 12px 12px; min-width:0; overflow-wrap:anywhere}
+.ptbody b{font-size:15px; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.ptbody .meta{color:var(--jc-muted); font-size:12.5px; line-height:1.35}
+.price{font-weight:800; font-size:15px; color:var(--jc-ink)}
+.price.free{color:var(--jc-accent)}
+.price.borrow{color:var(--jc-ink)}
+html[dir="rtl"] .ptbody b, html[dir="rtl"] .ptwho h1, html[dir="rtl"] .facts dd, html[dir="rtl"] .desc, html[dir="rtl"] .bklist [dir="auto"]{text-align:right}
+
+/* placeholder photos */
+.ph{position:relative; display:block; width:100%; aspect-ratio:1 / 1; overflow:hidden; background:var(--bgc, #2a2620)}
+.ph svg{position:absolute; inset:0; width:100%; height:100%}
+.ptcount{position:absolute; inset-inline-end:6px; bottom:6px; padding:2px 7px; border-radius:999px; font-size:11.5px; font-weight:700; line-height:1.4; color:#fff; background:rgba(0,0,0,.62); white-space:nowrap}
+.ph.closed{filter:grayscale(1) brightness(.7)}
+
+/* hero (jcHeroHtml) */
+.pthero{display:flex; align-items:center; gap:14px}
+.pthero .tilebtn{all:unset; box-sizing:border-box; flex:0 0 auto; width:112px; height:112px; border-radius:14px; overflow:hidden; cursor:zoom-in; position:relative}
+.pthero .tilebtn:focus-visible{outline:2px solid var(--jc-accent); outline-offset:2px}
+.pthero .tilebtn .ph{height:100%}
+.ptwho{display:flex; flex-direction:column; gap:4px; min-width:0}
+.ptwho h1{overflow-wrap:anywhere}
+.ptwho .meta{margin:0; color:var(--jc-muted); font-size:14px}
+.ptwho .price{font-size:20px}
+.thumbs{display:flex; gap:8px}
+.thumbs button{all:unset; cursor:zoom-in; width:64px; height:64px; border-radius:10px; overflow:hidden; position:relative; border:2px solid transparent}
+.thumbs button:focus-visible{outline:2px solid var(--jc-accent); outline-offset:2px}
+.desc{margin:0; font-size:14.5px; line-height:1.5; overflow-wrap:anywhere}
+.facts{display:grid; grid-template-columns:8.5em 1fr; gap:6px 14px; margin:0; font-size:14px}
+.facts dt{color:var(--jc-muted); font-weight:700}
+.facts dd{margin:0}
+.facts dd.warn{color:var(--jc-warn); font-weight:700}
+.wa{background:#25d366; color:#062b14}
+.wa svg{flex:0 0 auto}
+
+/* list cards (bklist) with a small photo */
+.bklist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.bklist > li{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px; display:flex; flex-direction:column; gap:8px; font-size:14px}
+.bklist .top{display:flex; gap:12px; align-items:flex-start; cursor:pointer; background:none; border:0; padding:0; font:inherit; color:inherit; text-align:start; width:100%}
+.bklist .top .ph{width:64px; height:64px; flex:0 0 auto; border-radius:10px; aspect-ratio:auto}
+.bklist .txt{display:flex; flex-direction:column; gap:2px; min-width:0; flex:1}
+.bklist .txt b{font-size:15px}
+.bklist .meta{color:var(--jc-muted); font-size:13px}
+.bklist .meta.warn{color:var(--jc-warn); font-weight:700}
+.bklist .quote{margin:0; padding-inline-start:10px; border-inline-start:3px solid var(--jc-line); color:var(--jc-muted); font-size:13.5px}
+
+/* tab bar (tabbar.css) */
+.tabbar{position:absolute; inset-inline:0; bottom:0; z-index:20; display:flex; justify-content:space-around; gap:4px; background:var(--jc-surface); border-top:1px solid var(--jc-line); padding:3px 8px 8px}
+.tabbar button{flex:1; max-width:120px; display:flex; flex-direction:column; align-items:center; gap:2px; min-height:44px; padding:5px 4px 4px; border-radius:10px; color:var(--jc-muted); font:inherit; font-size:11px; font-weight:700; line-height:1.2; background:none; border:0; cursor:pointer}
+.tabbar button[aria-current="page"]{color:var(--jc-ink); background:var(--jc-surface-2)}
+.tabbar button[aria-current="page"] .ico{color:var(--jc-accent)}
+.mark{color:var(--jc-accent)}
+
+/* sheet (dialog.sheet look), inside the phone */
+.overlay{position:absolute; inset:0; z-index:40; background:rgba(0,0,0,.6); display:flex; align-items:center; justify-content:center; padding:16px}
+.sheet{border:1px solid var(--jc-line); border-radius:16px; background:var(--jc-bg); color:var(--jc-ink); width:100%; max-height:88%; overflow:auto; padding:14px 16px 18px; display:flex; flex-direction:column; gap:12px}
+.sheethead{display:flex; align-items:center; justify-content:space-between; gap:10px}
+.sheethead h2{margin:0; font-size:18px}
+.x{width:36px; height:36px; border-radius:999px; border:1px solid var(--jc-line); background:var(--jc-surface); color:var(--jc-ink); font-size:18px; cursor:pointer; flex:0 0 auto}
+
+/* photo viewer (dialog.photoview look) */
+.viewer{position:absolute; inset:0; z-index:50; background:#000; color:#fff; display:flex; flex-direction:column}
+.pvhead{display:flex; align-items:center; justify-content:space-between; padding:16px}
+.pvcount{font-size:14px; font-weight:700}
+.pvstage{flex:1; display:flex; align-items:center; justify-content:center; padding:0 8px; touch-action:pan-y; user-select:none}
+.pvstage .ph{width:100%; aspect-ratio:1 / 1; border-radius:4px}
+.pvnav{display:flex; justify-content:center; gap:24px; padding:16px 16px 28px}
+.pvnav .btn{min-width:64px; font-size:22px; line-height:1; color:#fff; border-color:rgba(255,255,255,.4)}
+.pvnav .btn:disabled{opacity:.35}
+/* ‹ › are bidi-mirrored characters: Arabic flips them on its own, no transform needed */
+
+/* toast (mockup only) */
+.toast{position:absolute; inset-inline:16px; bottom:78px; z-index:60; background:#000; color:#fff; border:1px solid var(--jc-line); border-radius:12px; padding:10px 14px; font-size:13.5px; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.empty{text-align:center; padding:28px 12px; display:flex; flex-direction:column; gap:10px; align-items:center}
+.empty .ico{color:var(--jc-faint)}
+.empty p{margin:0}
+.thumbedit{display:flex; gap:8px; flex-wrap:wrap}
+.thumbedit .ph{width:72px; height:72px; border-radius:10px; aspect-ratio:auto}
+.thumbedit .rm{position:absolute; inset-inline-end:4px; top:4px; width:24px; height:24px; border-radius:999px; border:0; background:rgba(0,0,0,.7); color:#fff; cursor:pointer; font-size:14px; line-height:24px; padding:0}
+footer{color:var(--jc-faint); font-size:12px; text-align:center; padding:4px 16px 18px}
+</style>
+</head>
+<body>
+
+<div class="ctl" id="ctl" dir="ltr">
+  <span class="tag">MK mockup</span>
+  <span class="grp">Language <span class="seg"><button data-c="lang" data-v="en">EN</button><button data-c="lang" data-v="ar">AR</button></span></span>
+  <span class="grp">View as <span class="seg"><button data-c="role" data-v="resident">Resident</button><button data-c="role" data-v="admin">Marketplace admin</button></span></span>
+  <span class="grp">Screen <select id="jump" aria-label="Jump to screen"></select></span>
+</div>
+<p class="note">Clickable mockup, not the app. Sample listings are made up; photos are placeholders. Anything that would leave Commons shows a "Would open …" note.</p>
+<div class="stage"><div class="phone" id="phone"></div></div>
+
+<script>
+/* ======================= icons (commons/assets/icons.js, dots only) ======================= */
+var ICONS = {
+  mark: ["3.95 3.95 88.1 88.1", '<circle cx="48" cy="48" r="11.75"/><g opacity=".75"><circle cx="48" cy="11" r="7.05"/><circle cx="80" cy="29.5" r="7.05"/><circle cx="80" cy="66.5" r="7.05"/><circle cx="48" cy="85" r="7.05"/><circle cx="16" cy="66.5" r="7.05"/><circle cx="16" cy="29.5" r="7.05"/></g>'],
+  pets: ["2 -5 76 76", '<circle cx="10" cy="30" r="8"/><circle cx="28" cy="12" r="8"/><circle cx="52" cy="12" r="8"/><circle cx="70" cy="30" r="8"/><circle cx="40" cy="46" r="16"/>'],
+  house: ["5.24 5.24 109.52 109.52", '<circle cx="60" cy="14" r="8.76"/><circle cx="38" cy="34" r="8.76"/><circle cx="82" cy="34" r="8.76"/><circle cx="18" cy="54" r="8.76"/><circle cx="102" cy="54" r="8.76"/><circle cx="30" cy="80" r="8.76"/><circle cx="90" cy="80" r="8.76"/><circle cx="30" cy="106" r="8.76"/><circle cx="90" cy="106" r="8.76"/><circle cx="60" cy="96" r="13.63"/>'],
+  tools: ["2.5 0.5 95 95", '<circle cx="14" cy="18" r="7.6"/><circle cx="38" cy="18" r="7.6"/><circle cx="62" cy="18" r="11.5"/><circle cx="86" cy="18" r="7.6"/><circle cx="14" cy="48" r="11.5"/><circle cx="38" cy="48" r="7.6"/><circle cx="62" cy="48" r="7.6"/><circle cx="86" cy="48" r="7.6"/><circle cx="14" cy="78" r="7.6"/><circle cx="38" cy="78" r="7.6"/><circle cx="62" cy="78" r="7.6"/><circle cx="86" cy="78" r="11.5"/>'],
+  /* NEW for MK (not in the approved set, brand review needed): a bag in dots, handle arc over a 3x3 body, accent centre */
+  market: ["4 0 92 100", '<circle cx="32" cy="24" r="7.4"/><circle cx="50" cy="10" r="7.4"/><circle cx="68" cy="24" r="7.4"/><circle cx="18" cy="46" r="7.4"/><circle cx="50" cy="46" r="7.4"/><circle cx="82" cy="46" r="7.4"/><circle cx="18" cy="68" r="7.4"/><circle cx="50" cy="68" r="11.5"/><circle cx="82" cy="68" r="7.4"/><circle cx="18" cy="90" r="7.4"/><circle cx="50" cy="90" r="7.4"/><circle cx="82" cy="90" r="7.4"/>']
+};
+function ico(n, s){ var i = ICONS[n]; return '<svg class="ico" width="' + s + '" height="' + s + '" viewBox="' + i[0] + '" fill="currentColor" aria-hidden="true">' + i[1] + '</svg>'; }
+var BACK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
+var WA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+
+/* ======================= placeholder photos (inline SVG line drawings) ======================= */
+var ART = {
+  bike: '<circle cx="34" cy="66" r="16"/><circle cx="86" cy="66" r="16"/><path d="M34 66l16-26h24l12 26M50 40l14 26h-30M74 40l-4-10h-8M50 40l-3-8h-8"/>',
+  sofa: '<path d="M22 46v-12a6 6 0 0 1 6-6h64a6 6 0 0 1 6 6v12"/><rect x="14" y="46" width="92" height="22" rx="6"/><path d="M30 46v-8h60v8M60 38v30M22 68v8M98 68v8"/>',
+  washer: '<rect x="30" y="34" width="34" height="34" rx="5"/><circle cx="36" cy="74" r="5"/><circle cx="58" cy="74" r="5"/><path d="M38 34v-8h18v8M64 50c14 0 10 22 24 22M88 72l14-30M100 38l6 4"/>',
+  goal: '<path d="M16 76V28h88v48"/><path d="M16 28l12 10h64l12-10M28 38v38M92 38v38M40 38v38M52 38v38M64 38v38M76 38v38M28 50h64M28 62h64"/>',
+  stroller: '<path d="M30 50h50a20 20 0 0 1-20 20H48A18 18 0 0 1 30 50zM30 50a26 26 0 0 1 26-24v24M80 50l8-22h10"/><circle cx="44" cy="78" r="6"/><circle cx="72" cy="78" r="6"/>',
+  boxes: '<rect x="20" y="48" width="36" height="28" rx="2"/><rect x="62" y="48" width="36" height="28" rx="2"/><rect x="40" y="22" width="36" height="26" rx="2"/><path d="M38 48v8M80 48v8M58 22v8"/>',
+  tent: '<path d="M14 78L60 22l46 56zM60 22v56M48 78l12-22 12 22"/>',
+  books: '<rect x="22" y="30" width="14" height="46" rx="2"/><rect x="38" y="24" width="14" height="52" rx="2"/><rect x="54" y="34" width="14" height="42" rx="2"/><path d="M74 76l10-42 12 3-10 42z"/><path d="M14 78h92"/>',
+  board: '<ellipse cx="60" cy="54" rx="48" ry="12"/><path d="M28 54h64M30 22l60 56M86 72l8 8"/>',
+  chairs: '<path d="M30 24v52M30 52h30v24M60 52v-4M30 28h22v24M66 24v52M66 52h30v24M66 28h22v24"/>',
+  lego: '<rect x="24" y="44" width="72" height="30" rx="3"/><rect x="32" y="34" width="12" height="10" rx="2"/><rect x="54" y="34" width="12" height="10" rx="2"/><rect x="76" y="34" width="12" height="10" rx="2"/>',
+  phone: '<rect x="42" y="16" width="36" height="66" rx="6"/><path d="M54 22h12M56 74h8"/>',
+  knife: '<path d="M22 70l52-40c6-4 12 2 8 8L42 82zM20 72l-6 6M50 42l8 8"/>',
+  tub: '<rect x="40" y="24" width="40" height="56" rx="6"/><path d="M40 38h40M48 24v-6h24v6"/>'
+};
+var lc = 0;
+function art(key, bg, v, opts){
+  opts = opts || {};
+  var t = v === 1 ? ' transform="translate(60 50) scale(1.35) translate(-60 -50)"' : v === 2 ? ' transform="translate(60 50) rotate(-12) scale(.9) translate(-60 -50)"' : '';
+  var shade = v === 1 ? 'rgba(0,0,0,.18)' : v === 2 ? 'rgba(255,255,255,.06)' : 'transparent';
+  return '<span class="ph' + (opts.closed ? ' closed' : '') + '" style="--bgc:' + bg + '"><svg viewBox="0 0 120 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
+    '<rect width="120" height="100" fill="' + shade + '"/><rect y="78" width="120" height="22" fill="rgba(0,0,0,.18)"/>' +
+    '<g fill="none" stroke="rgba(246,242,233,.85)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"' + t + '>' + ART[key] + '</g></svg>' +
+    (opts.count ? '<span class="ptcount">' + opts.count + '</span>' : '') + '</span>';
+}
+
+/* ======================= strings EN / AR ======================= */
+var S = {
+  en: {
+    brand: "Jubail Commons", langBtn: "عربي", title: "Marketplace",
+    sub: "Sell, give away or lend things to neighbours.",
+    tabListings: "Listings", tabMine: "My Listings",
+    post: "Post a Listing", filterLabel: "Show",
+    all: "All", sale: "For Sale", free: "Free", borrow: "To Borrow",
+    priceFree: "Free", priceBorrow: "To borrow", aed: "AED {n}",
+    today: "Today", day1: "1 day", days: "{n} days",
+    agoToday: "Posted today", ago: "Posted {d} ago",
+    endsToday: "Ends today", endsIn: "Ends in {d}",
+    emptyAll: "Nothing listed yet.", emptyAllHelp: "Got something to sell, give away or lend? It only takes a minute.",
+    emptyFilter: "Nothing {t} right now.", emptyFilterWord: { sale: "for sale", free: "free", borrow: "to borrow" },
+    seeAll: "Show All",
+    nav: { home: "Commons", pets: "Pets", market: "Marketplace", myhome: "My Home", tools: "Admin" },
+    footer: "Made by Zeeshan, your neighbour in Jubail Island",
+    /* detail */
+    type: "Type", price: "Price", village: "Village", by: "Posted by", posted: "Posted", ends: "Ends",
+    typeName: { sale: "For sale", free: "Free", borrow: "To borrow" },
+    photoOf: "{i} of {n}", photosLabel: "Photos",
+    waBtn: "Message on WhatsApp", waHelp: "Opens WhatsApp with “About your listing ‘{t}’ on Jubail Commons” ready to send.",
+    noContact: "No contact added", noContactHelp: "The poster didn't add a number, so there's no way to reach them through Commons yet.",
+    deal: "Commons isn't part of the deal.", dealMore: "Agree the price, meeting and hand-over between yourselves. Meet in a public spot and check the item first.",
+    report: "Report this listing", reported: "You reported this listing. A marketplace admin will look at it.",
+    mineNote: "This is your listing. Neighbours who are signed in see your WhatsApp button.",
+    mineNoNum: "This is your listing. You didn't add a number, so neighbours can't contact you about it.",
+    edit: "Edit", markSold: "Mark Sold", markGiven: "Mark Given", close: "Close", renew: "Renew",
+    adminBox: "Marketplace admin", adminHide: "Hide", adminRemove: "Remove",
+    adminBoxHelp: "Hide takes it off the list while you check. Remove ends it and tells the poster why.",
+    hiddenChip: "Hidden by an admin",
+    /* form */
+    postTitle: "Post a Listing", editTitle: "Edit Listing",
+    formHelp: "Listings stay up for 14 days. Renew from My Listings in the last 3 days.",
+    fType: "What kind of listing?", fTitle: "Title", fTitlePh: "e.g. Kids' bike, 16 inch",
+    fDesc: "Description", fDescHelp: "Size, condition, anything a neighbour would ask. Up to 280 characters.",
+    fPrice: "Price (AED)", fPriceHelp: "Whole dirhams. Commons never handles the money.",
+    fPhotos: "Photos (up to 4)", addPhoto: "Add Photo", fPhotosHelp: "The first photo is the one on the card. Keep faces, house numbers and car plates out of them.",
+    fVillage: "Village",
+    fWa: "Can neighbours reach you?", fWaQ: "Add my WhatsApp number to this listing", fPhone: "Your WhatsApp number, with country code",
+    fWaHelp: "Only signed-in members of Jubail Commons see your number, and only on this listing. It's deleted when the listing is closed or expires.",
+    fWaOff: "Without a number, your listing has no contact button.",
+    banned: "What can't be listed", bannedText: "Weapons, alcohol, tobacco and vapes, medicines and supplements, animals (use Pets), anything counterfeit or illegal in the UAE, and services or rentals. Admins remove listings that break these rules.",
+    postBtn: "Post Listing", saveBtn: "Save", del: "Delete Listing", delHelp: "Deleting takes it off Marketplace now and deletes your number.",
+    errTitle: "Add a title.", errPrice: "Add a price in AED, or choose Free.", errPhone: "Add your WhatsApp number with the country code (e.g. +971 50 123 4567), or untick the box.",
+    errMany: "Fix the {n} things marked in red.",
+    posted_ok: "Posted. It's on Marketplace for 14 days.", saved_ok: "Saved.",
+    /* my listings */
+    active: "Active", closed: "Closed", noActive: "You have no active listings.",
+    st: { sold: "Sold", given: "Given away", closed: "Closed", expired: "Expired", removed: "Removed by an admin" },
+    closedMeta: "{s} · {d} ago", numDeleted: "Number deleted.",
+    postAgain: "Post Again", closedHelp: "Closed listings disappear from here after 30 days.",
+    renewed: "Renewed. Ends in 14 days.", markedOk: "Done. It's off Marketplace and your number is deleted.",
+    removedWhy: "Reason: {r}",
+    /* sheets */
+    sheetMark: "Mark as {s}?", sheetMarkBody: "“{t}” leaves Marketplace for everyone and your WhatsApp number is deleted. You'll still see it under Closed.",
+    cancel: "Cancel",
+    repTitle: "Report This Listing", repWhy: "What's wrong?",
+    repR: ["It's not allowed on Commons", "Looks like a scam", "Offensive or unsafe", "It's already gone", "Something else"],
+    repNote: "Anything to add? (optional)", repHelp: "Marketplace admins see your report and your home. The poster never sees who reported.",
+    repSend: "Send Report", repErr: "Pick what's wrong.",
+    repDone: "Report Sent", repDoneBody: "Thanks. A marketplace admin will look at it. The listing stays up until they decide.", done: "Done",
+    /* admin */
+    admTitle: "Marketplace Reports", admReported: "Reported", admHidden: "Hidden",
+    admReports: "{n} reports", admReport1: "1 report", admBy: "{h} · {v}",
+    admHide: "Hide", admUnhide: "Show Again", admRemove: "Remove", admDismiss: "Dismiss",
+    admHelp: "Hide: off the list while you check (the poster still sees it). Remove: ends the listing and deletes the number; the poster sees your reason. Dismiss: clears the reports, the listing stays.",
+    admEmpty: "No reports waiting. Nice.", admHiddenEmpty: "Nothing hidden.",
+    admHiddenMeta: "Hidden {d} ago",
+    rmTitle: "Remove Listing", rmWhy: "Reason (the poster sees this)",
+    rmR: ["Not allowed on Commons", "Scam or misleading", "Offensive", "Duplicate listing", "Other"],
+    rmNote: "Note to the poster (optional)", rmConfirm: "Remove Listing", rmErr: "Pick a reason.",
+    admHidOk: "Hidden. Only the poster sees it now.", admRmOk: "Removed. The poster sees why; their number is deleted.", admDisOk: "Dismissed. The listing stays up.", admUnhideOk: "It's back on Marketplace.",
+    would: "Would open {x}", wa: "WhatsApp: wa.me/9715… with “About your listing ‘{t}’ on Jubail Commons”",
+    whelp: "the Marketplace help", wpicker: "the phone's photo picker", wnav: "{x}", wdel: "a confirm, then delete this listing"
+  },
+  ar: {
+    brand: "كومنز الجبيل", langBtn: "English", title: "السوق",
+    sub: "بِع أو تبرّع أو أعِر أغراضك للجيران.",
+    tabListings: "الإعلانات", tabMine: "إعلاناتي",
+    post: "أضف إعلانًا", filterLabel: "عرض",
+    all: "الكل", sale: "للبيع", free: "مجانًا", borrow: "للإعارة",
+    priceFree: "مجانًا", priceBorrow: "للإعارة", aed: "{n} درهم",
+    today: "اليوم", day1: "يوم واحد", days: "{n} أيام",
+    agoToday: "نُشر اليوم", ago: "نُشر قبل {d}",
+    endsToday: "ينتهي اليوم", endsIn: "ينتهي خلال {d}",
+    emptyAll: "لا توجد إعلانات بعد.", emptyAllHelp: "لديك شيء للبيع أو للتبرّع أو للإعارة؟ لن يستغرق سوى دقيقة.",
+    emptyFilter: "لا يوجد شيء {t} الآن.", emptyFilterWord: { sale: "للبيع", free: "مجانًا", borrow: "للإعارة" },
+    seeAll: "عرض الكل",
+    nav: { home: "الرئيسية", pets: "الحيوانات", market: "السوق", myhome: "منزلي", tools: "الإدارة" },
+    footer: "صنعه زيشان، جارك في جزيرة الجبيل",
+    type: "النوع", price: "السعر", village: "القرية", by: "نشره", posted: "تاريخ النشر", ends: "ينتهي",
+    typeName: { sale: "للبيع", free: "مجانًا", borrow: "للإعارة" },
+    photoOf: "{i} من {n}", photosLabel: "الصور",
+    waBtn: "راسل على واتساب", waHelp: "يفتح واتساب ومعه رسالة جاهزة: «بخصوص إعلانك ‹{t}› على كومنز الجبيل».",
+    noContact: "لا توجد وسيلة تواصل", noContactHelp: "لم يُضف صاحب الإعلان رقمًا، لذا لا يمكن التواصل معه عبر كومنز حاليًا.",
+    deal: "كومنز ليس طرفًا في الصفقة.", dealMore: "اتفقوا على السعر والموعد والتسليم فيما بينكم. التقوا في مكان عام وافحصوا الغرض أولًا.",
+    report: "الإبلاغ عن هذا الإعلان", reported: "أبلغت عن هذا الإعلان. سيراجعه أحد مشرفي السوق.",
+    mineNote: "هذا إعلانك. يرى الجيران المسجّلون زر واتساب.",
+    mineNoNum: "هذا إعلانك. لم تُضف رقمًا، لذا لا يستطيع الجيران التواصل معك بشأنه.",
+    edit: "تعديل", markSold: "تم البيع", markGiven: "تم التسليم", close: "إغلاق", renew: "تجديد",
+    adminBox: "مشرف السوق", adminHide: "إخفاء", adminRemove: "حذف",
+    adminBoxHelp: "الإخفاء يرفعه من القائمة أثناء المراجعة. الحذف ينهيه ويُخبر صاحبه بالسبب.",
+    hiddenChip: "أخفاه مشرف",
+    postTitle: "أضف إعلانًا", editTitle: "تعديل الإعلان",
+    formHelp: "يبقى الإعلان 14 يومًا. يمكنك تجديده من إعلاناتي في آخر 3 أيام.",
+    fType: "ما نوع الإعلان؟", fTitle: "العنوان", fTitlePh: "مثال: دراجة أطفال مقاس 16",
+    fDesc: "الوصف", fDescHelp: "المقاس والحالة وكل ما قد يسأل عنه الجار. حتى 280 حرفًا.",
+    fPrice: "السعر (درهم)", fPriceHelp: "بالدرهم الكامل. كومنز لا يتعامل مع المال أبدًا.",
+    fPhotos: "الصور (حتى 4)", addPhoto: "أضف صورة", fPhotosHelp: "الصورة الأولى هي التي تظهر على البطاقة. لا تُظهر الوجوه أو أرقام المنازل أو لوحات السيارات.",
+    fVillage: "القرية",
+    fWa: "هل يمكن للجيران التواصل معك؟", fWaQ: "أضف رقم واتساب الخاص بي إلى هذا الإعلان", fPhone: "رقم واتساب مع رمز الدولة",
+    fWaHelp: "لا يرى رقمك إلا الأعضاء المسجّلون في كومنز الجبيل، وعلى هذا الإعلان فقط. يُحذف عند إغلاق الإعلان أو انتهائه.",
+    fWaOff: "بدون رقم، لن يظهر زر تواصل في إعلانك.",
+    banned: "ما لا يُسمح بنشره", bannedText: "الأسلحة، والكحول، والتبغ والسجائر الإلكترونية، والأدوية والمكمّلات، والحيوانات (استخدم قسم الحيوانات)، وكل ما هو مقلّد أو مخالف لقوانين الإمارات، والخدمات والإيجارات. يحذف المشرفون الإعلانات المخالفة.",
+    postBtn: "انشر الإعلان", saveBtn: "حفظ", del: "احذف الإعلان", delHelp: "الحذف يرفعه من السوق فورًا ويحذف رقمك.",
+    errTitle: "أضف عنوانًا.", errPrice: "أضف السعر بالدرهم، أو اختر مجانًا.", errPhone: "أضف رقم واتساب مع رمز الدولة (مثل ‎+971 50 123 4567‎)، أو ألغِ التحديد.",
+    errMany: "صحّح الحقول المعلّمة بالأحمر ({n}).",
+    posted_ok: "تم النشر. سيبقى في السوق 14 يومًا.", saved_ok: "تم الحفظ.",
+    active: "نشطة", closed: "مغلقة", noActive: "ليس لديك إعلانات نشطة.",
+    st: { sold: "بيع", given: "تم التسليم", closed: "مغلق", expired: "انتهى", removed: "حذفه مشرف" },
+    closedMeta: "{s} · قبل {d}", numDeleted: "حُذف الرقم.",
+    postAgain: "انشره مجددًا", closedHelp: "تختفي الإعلانات المغلقة من هنا بعد 30 يومًا.",
+    renewed: "تم التجديد. ينتهي خلال 14 يومًا.", markedOk: "تم. رُفع من السوق وحُذف رقمك.",
+    removedWhy: "السبب: {r}",
+    sheetMark: "تأكيد: {s}؟", sheetMarkBody: "سيُرفع «{t}» من السوق للجميع ويُحذف رقم واتساب الخاص بك. سيبقى ظاهرًا لك ضمن المغلقة.",
+    cancel: "إلغاء",
+    repTitle: "الإبلاغ عن الإعلان", repWhy: "ما المشكلة؟",
+    repR: ["غير مسموح به في كومنز", "يبدو احتيالًا", "مسيء أو غير آمن", "لم يعد متوفرًا", "شيء آخر"],
+    repNote: "هل تريد إضافة شيء؟ (اختياري)", repHelp: "يرى مشرفو السوق بلاغك ومنزلك. لا يعرف صاحب الإعلان من أبلغ أبدًا.",
+    repSend: "أرسل البلاغ", repErr: "اختر المشكلة.",
+    repDone: "تم إرسال البلاغ", repDoneBody: "شكرًا. سيراجعه أحد مشرفي السوق. يبقى الإعلان ظاهرًا حتى يقرّروا.", done: "تم",
+    admTitle: "بلاغات السوق", admReported: "مُبلغ عنها", admHidden: "مخفية",
+    admReports: "{n} بلاغات", admReport1: "بلاغ واحد", admBy: "{h} · {v}",
+    admHide: "إخفاء", admUnhide: "إظهار", admRemove: "حذف", admDismiss: "تجاهل",
+    admHelp: "إخفاء: يُرفع من القائمة أثناء المراجعة (يبقى ظاهرًا لصاحبه). حذف: ينهي الإعلان ويحذف الرقم، ويرى صاحبه السبب. تجاهل: تُمسح البلاغات ويبقى الإعلان.",
+    admEmpty: "لا بلاغات بانتظارك.", admHiddenEmpty: "لا شيء مخفي.",
+    admHiddenMeta: "أُخفي قبل {d}",
+    rmTitle: "حذف الإعلان", rmWhy: "السبب (يراه صاحب الإعلان)",
+    rmR: ["غير مسموح به في كومنز", "احتيال أو تضليل", "مسيء", "إعلان مكرر", "سبب آخر"],
+    rmNote: "ملاحظة لصاحب الإعلان (اختياري)", rmConfirm: "احذف الإعلان", rmErr: "اختر سببًا.",
+    admHidOk: "أُخفي. لا يراه الآن إلا صاحبه.", admRmOk: "حُذف. يرى صاحبه السبب، وحُذف رقمه.", admDisOk: "تم التجاهل. يبقى الإعلان.", admUnhideOk: "عاد إلى السوق.",
+    would: "سيفتح {x}", wa: "واتساب: wa.me/9715… مع «بخصوص إعلانك ‹{t}› على كومنز الجبيل»",
+    whelp: "مساعدة السوق", wpicker: "منتقي الصور في الهاتف", wnav: "{x}", wdel: "تأكيدًا، ثم حذف هذا الإعلان"
+  }
+};
+var VILLAGES = { souk: ["Souk Al Jubail", "سوق الجبيل"], maha: ["Ain Al Maha", "عين المها"], seef: ["Seef Al Jubail", "سيف الجبيل"] };
+var LIFE = 14;
+
+/* ======================= sample data ======================= */
+function L(o){ o.status = o.status || "active"; o.photos = o.photos || 1; return o; }
+var DATA0 = [
+  L({ id: 1, type: "sale", price: 150, title: "Kids' bike, 16 inch", desc: "Blue, with stabilisers (easy to take off). Fits about 4 to 6 years. Small scratch on the frame, brakes and chain fine.", v: "souk", home: "Villa 12", age: 3, photos: 3, phone: true, mine: true, art: "bike", bg: "#2c4a63" }),
+  L({ id: 2, type: "free", title: "كنبة ثلاثية رمادية", desc: "كنبة قماش بحالة جيدة. نحتاج المساحة. الاستلام من المنزل، يلزم شخصان لحملها.", v: "maha", home: "Villa 7", age: 5, photos: 2, phone: true, art: "sofa", bg: "#4a4038" }),
+  L({ id: 3, type: "borrow", title: "Pressure washer (Kärcher K4)", desc: "Happy to lend for a weekend. Good for the driveway and garden furniture. Bring it back clean please.", v: "seef", home: "Villa 31", age: 2, photos: 1, phone: false, art: "washer", bg: "#5a5124" }),
+  L({ id: 4, type: "sale", price: 200, title: "Football goal, 2 m, foldable", desc: "Pop-up goal with pegs and a carry bag. Used one season.", v: "maha", home: "Villa 40", age: 6, photos: 2, phone: true, art: "goal", bg: "#2f5a3e" }),
+  L({ id: 5, type: "sale", price: 450, title: "Stroller, folds flat", desc: "Reclines fully, rain cover included. From a smoke-free home.", v: "seef", home: "Villa 22", age: 1, photos: 3, phone: true, art: "stroller", bg: "#4b3550" }),
+  L({ id: 6, type: "free", title: "Moving boxes (about 20)", desc: "Flat-packed, mostly large. Take some or all.", v: "souk", home: "Villa 3", age: 0, photos: 1, phone: true, art: "boxes", bg: "#5c4630" }),
+  L({ id: 7, type: "borrow", title: "4-person camping tent", desc: "For a desert weekend. Takes 10 minutes to put up.", v: "souk", home: "Villa 18", age: 8, photos: 2, phone: true, art: "tent", bg: "#3b4a2a" }),
+  L({ id: 8, type: "free", title: "Children's books, ages 5–8", desc: "About 30 books, English and Arabic.", v: "maha", home: "Villa 9", age: 4, photos: 1, phone: true, art: "books", bg: "#57303a" }),
+  /* mine (Villa 12) */
+  L({ id: 20, type: "borrow", title: "Stand-up paddle board", desc: "Inflatable, pump and paddle included.", v: "souk", home: "Villa 12", age: 12, photos: 2, phone: true, mine: true, art: "board", bg: "#21505a" }),
+  L({ id: 21, type: "sale", price: 300, title: "Dining chairs (4)", desc: "", v: "souk", home: "Villa 12", age: 9, mine: true, status: "sold", closedAgo: 2, art: "chairs", bg: "#4a3b2c" }),
+  L({ id: 22, type: "free", title: "Lego Classic box", desc: "", v: "souk", home: "Villa 12", age: 20, mine: true, status: "expired", closedAgo: 6, art: "lego", bg: "#5a2f2f" }),
+  L({ id: 23, type: "sale", price: 120, title: "Protein powder, sealed", desc: "", v: "souk", home: "Villa 12", age: 15, mine: true, status: "removed", closedAgo: 9, reason: 0, art: "tub", bg: "#3a3a48" })
+];
+var REPORTS0 = [
+  { id: 101, title: "iPhone 15 Pro, as new", type: "sale", price: 900, v: "maha", home: "Villa 55", art: "phone", bg: "#2a2a35",
+    reasons: [[1, 2], [3, 1]], notes: ["Asked me for a deposit by bank transfer before meeting."] },
+  { id: 102, title: "Hunting knife set", type: "sale", price: 250, v: "seef", home: "Villa 14", art: "knife", bg: "#3d3328",
+    reasons: [[0, 1]], notes: [] }
+];
+var HIDDEN0 = [ { id: 103, title: "Vape kit, unused", type: "free", v: "souk", home: "Villa 61", art: "tub", bg: "#33402f", hiddenAgo: 1, reasons: [[0, 2]], notes: [] } ];
+
+/* ======================= state ======================= */
+var st;
+function reset(){
+  st = { lang: st ? st.lang : "en", role: st ? st.role : "resident", screen: "browse", tab: "listings", filter: "all", id: 1,
+    empty: false, data: JSON.parse(JSON.stringify(DATA0)), reports: JSON.parse(JSON.stringify(REPORTS0)), hidden: JSON.parse(JSON.stringify(HIDDEN0)),
+    adminTab: "reported", sheet: null, viewer: null, msg: null, toast: null, reportedIds: {}, form: null, back: [] };
+}
+reset();
+
+/* ======================= helpers ======================= */
+function T(k){ return S[st.lang][k]; }
+function F(k, o){ return String(T(k)).replace(/\{(\w+)\}/g, function(_, n){ return o[n]; }); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+function iso(s){ return "⁨" + s + "⁩"; }   /* typed text inside a joined Arabic line keeps its order (design.md §1) */
+function dur(n){
+  if (st.lang === "ar") return n === 1 ? "يوم واحد" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يومًا";
+  return n === 1 ? T("day1") : F("days", { n: n });
+}
+function ageShort(n){ return n === 0 ? T("today") : dur(n); }
+function vName(k){ return VILLAGES[k][st.lang === "ar" ? 1 : 0]; }
+function home(h){ return st.lang === "ar" ? h.replace("Villa", "فيلا") : h; }
+function priceHtml(l, big){
+  var cls = "price" + (l.type === "free" ? " free" : l.type === "borrow" ? " borrow" : "");
+  var txt = l.type === "sale" ? F("aed", { n: l.price }) : l.type === "free" ? T("priceFree") : T("priceBorrow");
+  return '<span class="' + cls + '">' + esc(txt) + '</span>';
+}
+function left(l){ return LIFE - l.age; }
+function endsTxt(l){ var d = left(l); return d <= 0 ? T("endsToday") : F("endsIn", { d: dur(d) }); }
+function byId(id){ return st.data.filter(function(x){ return x.id === id; })[0]; }
+function active(){ return st.data.filter(function(x){ return x.status === "active" && !x.hiddenByAdmin; }); }
+function go(screen, o){ st.toast = null; st.back.push({ screen: st.screen, tab: st.tab, id: st.id }); st.screen = screen; Object.assign(st, o || {}); st.msg = (o && o.msg) || null; render(true); }
+function goBack(){ var b = st.back.pop() || { screen: "browse", tab: "listings" }; st.screen = b.screen; st.tab = b.tab; st.id = b.id; st.msg = null; render(true); }
+function toast(x){ st.toast = F("would", { x: x }); render(); clearTimeout(toast.t); toast.t = setTimeout(function(){ st.toast = null; render(); }, 2600); }
+
+/* ======================= screens ======================= */
+function topbar(withBack){
+  return '<div class="topbar">' + (withBack ? '<button class="back" data-act="back" aria-label="Back">' + BACK + '</button>' : '') +
+    '<button class="home" data-act="nav" data-v="home"><span class="mark">' + ico("mark", 28) + '</span><span>' + esc(T("brand")) + '</span></button>' +
+    '<button class="help-btn" data-act="toast" data-v="whelp" aria-label="Help">?</button>' +
+    '<button class="lang" data-act="lang">' + esc(T("langBtn")) + '</button></div>';
+}
+function msgHtml(){ return st.msg ? '<p class="msg ' + st.msg[0] + '" role="status">' + esc(st.msg[1]) + '</p>' : ''; }
+
+function cardHtml(l){
+  return '<li><button class="ptcard" data-act="open" data-id="' + l.id + '">' +
+    art(l.art, l.bg, 0, { count: l.photos > 1 ? F("photoOf", { i: 1, n: l.photos }) : "" }) +
+    '<span class="ptbody">' + priceHtml(l) + '<b dir="auto">' + esc(l.title) + '</b>' +
+    '<span class="meta">' + esc(vName(l.v)) + ' · ' + esc(ageShort(l.age)) + '</span></span></button></li>';
+}
+
+function browse(){
+  var isAdmin = st.role === "admin";
+  var list = st.empty ? [] : active();
+  var counts = { all: list.length, sale: 0, free: 0, borrow: 0 };
+  list.forEach(function(l){ counts[l.type]++; });
+  var shown = list.filter(function(l){ return st.filter === "all" || l.type === st.filter; });
+  var h = topbar(false) +
+    '<div class="evtitle"><h1>' + esc(T("title")) + '</h1>' +
+    (isAdmin ? '<button class="badge" data-act="admin">' + esc(T("nav").tools) + ' · ' + st.reports.length + '</button>' : '') + '</div>' +
+    '<p class="sub">' + esc(T("sub")) + '</p>' +
+    '<div class="subtabs" role="tablist"><button role="tab" aria-selected="true">' + esc(T("tabListings")) + '</button>' +
+    '<button role="tab" aria-selected="false" data-act="tab" data-v="mine">' + esc(T("tabMine")) + '</button></div>' + msgHtml() +
+    '<button class="btn wide" data-act="post">' + esc(T("post")) + '</button>';
+  if (!list.length) {
+    return h + '<div class="empty">' + ico("market", 44) + '<p><b>' + esc(T("emptyAll")) + '</b></p><p class="help">' + esc(T("emptyAllHelp")) + '</p></div>';
+  }
+  h += '<div class="filters" role="group" aria-label="' + esc(T("filterLabel")) + '">' +
+    ["all", "sale", "free", "borrow"].map(function(k){
+      return '<button aria-pressed="' + (st.filter === k) + '" data-act="filter" data-v="' + k + '">' + esc(T(k)) + '<span class="n">' + counts[k] + '</span></button>';
+    }).join("") + '</div>';
+  if (!shown.length) {
+    h += '<div class="empty"><p>' + esc(F("emptyFilter", { t: T("emptyFilterWord")[st.filter] })) + '</p><button class="btn ghost" data-act="filter" data-v="all">' + esc(T("seeAll")) + '</button></div>';
+  } else {
+    h += '<ul class="ptgrid">' + shown.map(cardHtml).join("") + '</ul>';
+  }
+  return h;
+}
+
+function markLabel(l){ return l.type === "sale" ? T("markSold") : l.type === "free" ? T("markGiven") : T("close"); }
+function markStatus(l){ return l.type === "sale" ? "sold" : l.type === "free" ? "given" : "closed"; }
+
+function detail(){
+  var l = byId(st.id); if (!l) return browse();
+  var thumbs = "";
+  if (l.photos > 1) {
+    thumbs = '<div class="thumbs" aria-label="' + esc(T("photosLabel")) + '">';
+    for (var i = 0; i < l.photos; i++) thumbs += '<button data-act="view" data-i="' + i + '" aria-label="' + esc(F("photoOf", { i: i + 1, n: l.photos })) + '">' + art(l.art, l.bg, i) + '</button>';
+    thumbs += '</div>';
+  }
+  var d = left(l);
+  var facts = [[T("type"), T("typeName")[l.type]],
+    [T("village"), vName(l.v)], [T("by"), home(l.home)],
+    [T("posted"), l.age === 0 ? T("today") : F("ago", { d: dur(l.age) }).replace(/^Posted /, "").replace(/^نُشر /, "")]];
+  var h = topbar(true) +
+    '<div class="pthero"><button class="tilebtn" data-act="view" data-i="0" aria-label="' + esc(F("photoOf", { i: 1, n: l.photos })) + '">' +
+      art(l.art, l.bg, 0, { count: l.photos > 1 ? F("photoOf", { i: 1, n: l.photos }) : "" }) + '</button>' +
+    '<div class="ptwho"><h1 dir="auto">' + esc(l.title) + '</h1>' + priceHtml(l) +
+      '<p class="meta">' + esc(vName(l.v)) + ' · ' + esc(l.age === 0 ? T("agoToday") : F("ago", { d: dur(l.age) })) + '</p>' +
+      (l.hiddenByAdmin ? '<span class="head"><span class="chip warn">' + esc(T("hiddenChip")) + '</span></span>' : '') + '</div></div>' + msgHtml() +
+    thumbs + (l.desc ? '<p class="desc" dir="auto">' + esc(l.desc) + '</p>' : '') +
+    '<dl class="facts">' + facts.map(function(p){ return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join("") +
+      '<dt>' + esc(T("ends")) + '</dt><dd class="' + (d <= 3 ? "warn" : "") + '">' + esc(endsTxt(l).replace(/^Ends /, "").replace(/^ينتهي /, "")) + '</dd></dl>';
+  if (l.mine) {
+    h += '<p class="notice plain">' + esc(T(l.phone ? "mineNote" : "mineNoNum")) + '</p>' +
+      '<div class="row"><button class="btn ghost" data-act="edit" data-id="' + l.id + '">' + esc(T("edit")) + '</button>' +
+      '<button class="btn" data-act="mark" data-id="' + l.id + '">' + esc(markLabel(l)) + '</button></div>';
+  } else {
+    if (l.phone) {
+      h += '<button class="btn wide wa" data-act="wa">' + WA + esc(T("waBtn")) + '</button>' +
+        '<p class="help">' + esc(F("waHelp", { t: iso(l.title) })) + '</p>';
+    } else {
+      h += '<div class="notice plain"><b>' + esc(T("noContact")) + '</b><br><span class="help">' + esc(T("noContactHelp")) + '</span></div>';
+    }
+    h += '<div class="notice plain"><b>' + esc(T("deal")) + '</b> <span style="color:var(--jc-muted)">' + esc(T("dealMore")) + '</span></div>';
+    h += st.reportedIds[l.id] ? '<p class="help">' + esc(T("reported")) + '</p>' : '<button class="linkbtn" data-act="report">' + esc(T("report")) + '</button>';
+    if (st.role === "admin") {
+      h += '<div class="panel danger-zone"><h2 class="group" style="margin:0">' + esc(T("adminBox")) + '</h2><p class="help">' + esc(T("adminBoxHelp")) + '</p>' +
+        '<div class="row"><button class="btn ghost" data-act="dhide">' + esc(T("adminHide")) + '</button>' +
+        '<button class="btn ghost danger" data-act="rmsheet" data-id="' + l.id + '" data-src="detail">' + esc(T("adminRemove")) + '</button></div></div>';
+    }
+  }
+  return h;
+}
+
+function blankForm(){ return { type: "sale", title: "", desc: "", price: "", photos: 0, v: "souk", wa: true, phone: "", errs: {}, editing: null }; }
+function form(){
+  var f = st.form, e = f.errs, n = Object.keys(e).length;
+  var types = ["sale", "free", "borrow"];
+  var thumbs = "";
+  for (var i = 0; i < f.photos; i++) thumbs += '<span style="position:relative">' + art(f.art || "bike", f.bg || "#2c4a63", i) + '<button type="button" class="rm" data-act="rmphoto" aria-label="Remove photo">×</button></span>';
+  var h = topbar(true) + '<h1>' + esc(T(f.editing ? "editTitle" : "postTitle")) + '</h1>' +
+    '<p class="help">' + esc(T("formHelp")) + '</p>' +
+    (n ? '<p class="msg err" role="alert">' + esc(n > 1 ? F("errMany", { n: n }) : (e.title || e.price || e.phone)) + '</p>' : '') +
+    '<form class="panel" onsubmit="return false" novalidate>' +
+    '<fieldset><legend>' + esc(T("fType")) + '</legend><div class="opts">' + types.map(function(k){
+      return '<button type="button" aria-pressed="' + (f.type === k) + '" data-act="ftype" data-v="' + k + '">' + esc(T(k)) + '</button>'; }).join("") + '</div></fieldset>' +
+    '<label>' + esc(T("fTitle")) + '<input type="text" id="fTitle" maxlength="60" dir="auto" placeholder="' + esc(T("fTitlePh")) + '"' + (e.title ? ' aria-invalid="true"' : '') + ' value="' + esc(f.title) + '"></label>' +
+    (e.title && n > 1 ? '<p class="help" style="color:var(--jc-danger)">' + esc(e.title) + '</p>' : '') +
+    (f.type === "sale" ? '<label>' + esc(T("fPrice")) + '<input type="number" id="fPrice" inputmode="numeric" min="1" step="1" dir="ltr"' + (e.price ? ' aria-invalid="true"' : '') + ' value="' + esc(f.price) + '"></label>' +
+      (e.price && n > 1 ? '<p class="help" style="color:var(--jc-danger)">' + esc(e.price) + '</p>' : '') +
+      '<p class="help">' + esc(T("fPriceHelp")) + '</p>' : '') +
+    '<label>' + esc(T("fDesc")) + '<textarea id="fDesc" maxlength="280" dir="auto">' + esc(f.desc) + '</textarea></label><p class="help">' + esc(T("fDescHelp")) + '</p>' +
+    '<fieldset><legend>' + esc(T("fPhotos")) + '</legend>' + (thumbs ? '<div class="thumbedit">' + thumbs + '</div>' : '') +
+      (f.photos < 4 ? '<div class="row"><button type="button" class="btn ghost" style="flex:0 0 auto" data-act="addphoto">' + esc(T("addPhoto")) + '</button></div>' : '') +
+      '<p class="help">' + esc(T("fPhotosHelp")) + '</p></fieldset>' +
+    '<label>' + esc(T("fVillage")) + '<select id="fVillage">' + Object.keys(VILLAGES).map(function(k){
+      return '<option value="' + k + '"' + (f.v === k ? ' selected' : '') + '>' + esc(vName(k)) + '</option>'; }).join("") + '</select></label>' +
+    '<fieldset><legend>' + esc(T("fWa")) + '</legend>' +
+      '<label class="check"><input type="checkbox" id="fWa"' + (f.wa ? ' checked' : '') + '> <span>' + esc(T("fWaQ")) + '</span></label>' +
+      (f.wa ? '<label>' + esc(T("fPhone")) + '<input type="tel" id="fPhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" placeholder="+971 50 123 4567"' + (e.phone ? ' aria-invalid="true"' : '') + ' value="' + esc(f.phone) + '"></label>' +
+        (e.phone && n > 1 ? '<p class="help" style="color:var(--jc-danger)">' + esc(e.phone) + '</p>' : '') : '') +
+      '<p class="help">' + esc(T(f.wa ? "fWaHelp" : "fWaOff")) + '</p></fieldset>' +
+    '<details class="more"><summary>' + esc(T("banned")) + '</summary><p class="help">' + esc(T("bannedText")) + '</p></details>' +
+    '<button type="button" class="btn wide" data-act="submit">' + esc(T(f.editing ? "saveBtn" : "postBtn")) + '</button></form>';
+  if (f.editing) h += '<div class="panel danger-zone"><p class="help">' + esc(T("delHelp")) + '</p><button class="btn ghost danger" data-act="toast" data-v="wdel">' + esc(T("del")) + '</button></div>';
+  return h;
+}
+
+function mine(){
+  var mineAll = st.data.filter(function(l){ return l.mine; });
+  var act = mineAll.filter(function(l){ return l.status === "active"; });
+  var cl = mineAll.filter(function(l){ return l.status !== "active"; });
+  var h = topbar(false) + '<div class="evtitle"><h1>' + esc(T("title")) + '</h1></div>' +
+    '<div class="subtabs" role="tablist"><button role="tab" aria-selected="false" data-act="tab" data-v="listings">' + esc(T("tabListings")) + '</button>' +
+    '<button role="tab" aria-selected="true">' + esc(T("tabMine")) + '</button></div>' + msgHtml() +
+    '<button class="btn wide" data-act="post">' + esc(T("post")) + '</button>' +
+    '<h2 class="group">' + esc(T("active")) + '</h2>';
+  h += act.length ? '<ul class="bklist">' + act.map(function(l){
+    var d = left(l);
+    return '<li><button class="top" data-act="open" data-id="' + l.id + '">' + art(l.art, l.bg, 0) +
+      '<span class="txt">' + priceHtml(l) + '<b dir="auto">' + esc(l.title) + '</b>' +
+      '<span class="meta' + (d <= 3 ? ' warn' : '') + '">' + esc(endsTxt(l)) + '</span>' +
+      '<span class="meta">' + esc(l.phone ? "WhatsApp ✓" : T("noContact")) + '</span></span></button>' +
+      '<div class="acts"><button class="mini" data-act="edit" data-id="' + l.id + '">' + esc(T("edit")) + '</button>' +
+      '<button class="mini" data-act="mark" data-id="' + l.id + '">' + esc(markLabel(l)) + '</button>' +
+      (l.type !== "borrow" ? '<button class="mini" data-act="closeit" data-id="' + l.id + '">' + esc(T("close")) + '</button>' : '') +
+      (d <= 3 ? '<button class="mini accent" data-act="renew" data-id="' + l.id + '">' + esc(T("renew")) + '</button>' : '') + '</div></li>';
+  }).join("") + '</ul>' : '<p class="help">' + esc(T("noActive")) + '</p>';
+  h += '<h2 class="group">' + esc(T("closed")) + '</h2><ul class="bklist">' + cl.map(function(l){
+    return '<li><div class="top" style="cursor:default">' + art(l.art, l.bg, 0, { closed: true }) +
+      '<span class="txt">' + priceHtml(l) + '<b dir="auto">' + esc(l.title) + '</b>' +
+      '<span class="meta">' + esc(F("closedMeta", { s: T("st")[l.status], d: dur(l.closedAgo) })) + '</span>' +
+      (l.status === "removed" ? '<span class="meta">' + esc(F("removedWhy", { r: T("rmR")[l.reason] })) + '</span>' : '') +
+      '<span class="help">' + esc(T("numDeleted")) + '</span></span></div>' +
+      (l.status !== "removed" ? '<div class="acts"><button class="mini" data-act="again" data-id="' + l.id + '">' + esc(T("postAgain")) + '</button></div>' : '') + '</li>';
+  }).join("") + '</ul><p class="help">' + esc(T("closedHelp")) + '</p>';
+  return h;
+}
+
+function reasonsLine(r){
+  return r.reasons.map(function(p){ return T("repR")[p[0]] + (p[1] > 1 ? " ×" + p[1] : ""); }).join(" · ");
+}
+function admin(){
+  var rep = st.adminTab === "reported";
+  var list = rep ? st.reports : st.hidden;
+  var h = topbar(true) + '<h1>' + esc(T("admTitle")) + '</h1>' +
+    '<div class="subtabs" role="tablist">' +
+      '<button role="tab" aria-selected="' + rep + '" data-act="atab" data-v="reported">' + esc(T("admReported")) + ' <span class="n">' + st.reports.length + '</span></button>' +
+      '<button role="tab" aria-selected="' + !rep + '" data-act="atab" data-v="hidden">' + esc(T("admHidden")) + ' <span class="n">' + st.hidden.length + '</span></button></div>' +
+    msgHtml() + '<p class="help">' + esc(T("admHelp")) + '</p>';
+  if (!list.length) return h + '<p class="help">' + esc(T(rep ? "admEmpty" : "admHiddenEmpty")) + '</p>';
+  h += '<ul class="bklist">' + list.map(function(r){
+    var total = r.reasons.reduce(function(a, p){ return a + p[1]; }, 0);
+    return '<li><div class="top" style="cursor:default">' + art(r.art, r.bg, 0) + '<span class="txt">' + priceHtml(r) +
+      '<b dir="auto">' + esc(r.title) + '</b><span class="meta">' + esc(F("admBy", { h: home(r.home), v: vName(r.v) })) + '</span>' +
+      '<span class="meta warn">' + esc(rep ? (total === 1 ? T("admReport1") : F("admReports", { n: total })) : F("admHiddenMeta", { d: dur(r.hiddenAgo) })) + '</span></span></div>' +
+      '<span class="meta">' + esc(reasonsLine(r)) + '</span>' +
+      r.notes.map(function(n){ return '<p class="quote" dir="auto">' + esc(n) + '</p>'; }).join("") +
+      '<div class="acts">' + (rep ? '<button class="mini" data-act="ahide" data-id="' + r.id + '">' + esc(T("admHide")) + '</button>'
+                                 : '<button class="mini" data-act="aunhide" data-id="' + r.id + '">' + esc(T("admUnhide")) + '</button>') +
+      '<button class="mini danger" data-act="rmsheet" data-id="' + r.id + '" data-src="admin">' + esc(T("admRemove")) + '</button>' +
+      (rep ? '<button class="mini" data-act="adismiss" data-id="' + r.id + '">' + esc(T("admDismiss")) + '</button>' : '') + '</div></li>';
+  }).join("") + '</ul>';
+  return h;
+}
+
+/* ---------- sheets and viewer ---------- */
+function sheetHtml(){
+  var s = st.sheet; if (!s) return "";
+  var head = function(t){ return '<div class="sheethead"><h2>' + esc(t) + '</h2><button class="x" data-act="sclose" aria-label="Close">×</button></div>'; };
+  var body = "";
+  if (s.kind === "mark") {
+    var l = byId(s.id), stName = T("st")[s.status];
+    body = head(F("sheetMark", { s: stName })) + '<p style="margin:0">' + esc(F("sheetMarkBody", { t: iso(l.title) })) + '</p>' +
+      '<div class="row"><button class="btn ghost" data-act="sclose">' + esc(T("cancel")) + '</button><button class="btn" data-act="markok">' + esc(s.label) + '</button></div>';
+  } else if (s.kind === "report") {
+    if (s.sent) {
+      body = head(T("repDone")) + '<p class="msg ok" style="margin:0">' + esc(T("repDoneBody")) + '</p><button class="btn wide" data-act="sclose">' + esc(T("done")) + '</button>';
+    } else {
+      body = head(T("repTitle")) + (s.err ? '<p class="msg err" role="alert">' + esc(T("repErr")) + '</p>' : '') +
+        '<fieldset><legend>' + esc(T("repWhy")) + '</legend>' + T("repR").map(function(r, i){
+          return '<label class="check"><input type="radio" name="rr" data-act="rpick" data-i="' + i + '"' + (s.pick === i ? ' checked' : '') + '> <span>' + esc(r) + '</span></label>'; }).join("") + '</fieldset>' +
+        '<label>' + esc(T("repNote")) + '<textarea rows="2" maxlength="280" dir="auto"></textarea></label>' +
+        '<p class="help">' + esc(T("repHelp")) + '</p>' +
+        '<div class="row"><button class="btn ghost" data-act="sclose">' + esc(T("cancel")) + '</button><button class="btn" data-act="rsend">' + esc(T("repSend")) + '</button></div>';
+    }
+  } else if (s.kind === "remove") {
+    body = head(T("rmTitle")) + (s.err ? '<p class="msg err" role="alert">' + esc(T("rmErr")) + '</p>' : '') +
+      '<fieldset><legend>' + esc(T("rmWhy")) + '</legend>' + T("rmR").map(function(r, i){
+        return '<label class="check"><input type="radio" name="rm" data-act="rmpick" data-i="' + i + '"' + (s.pick === i ? ' checked' : '') + '> <span>' + esc(r) + '</span></label>'; }).join("") + '</fieldset>' +
+      '<label>' + esc(T("rmNote")) + '<textarea rows="2" maxlength="280" dir="auto"></textarea></label>' +
+      '<div class="row"><button class="btn ghost" data-act="sclose">' + esc(T("cancel")) + '</button><button class="btn danger-fill" data-act="rmok">' + esc(T("rmConfirm")) + '</button></div>';
+  }
+  return '<div class="overlay" data-act="sbackdrop"><div class="sheet" role="dialog" aria-modal="true">' + body + '</div></div>';
+}
+function viewerHtml(){
+  var v = st.viewer; if (!v) return "";
+  var l = byId(st.id);
+  return '<div class="viewer" role="dialog" aria-modal="true"><div class="pvhead"><span class="pvcount" aria-live="polite">' + esc(F("photoOf", { i: v.i + 1, n: l.photos })) + '</span>' +
+    '<button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.4)" data-act="vclose">' + esc(st.lang === "ar" ? "إغلاق" : "Close") + '</button></div>' +
+    '<div class="pvstage" id="pvstage">' + art(l.art, l.bg, v.i) + '</div>' +
+    '<div class="pvnav"><button class="btn ghost" data-act="vprev" aria-label="Previous"' + (v.i === 0 ? ' disabled' : '') + '><span class="pvchev">‹</span></button>' +
+    '<button class="btn ghost" data-act="vnext" aria-label="Next"' + (v.i >= l.photos - 1 ? ' disabled' : '') + '><span class="pvchev">›</span></button></div></div>';
+}
+
+function tabbar(){
+  var tabs = [["home", "mark"], ["pets", "pets"], ["market", "market"], ["myhome", "house"]];
+  if (st.role === "admin") tabs.push(["tools", "tools"]);
+  var cur = st.screen === "admin" ? "tools" : "market";
+  return '<nav class="tabbar">' + tabs.map(function(t){
+    return '<button data-act="nav" data-v="' + t[0] + '"' + (t[0] === cur ? ' aria-current="page"' : '') + '>' + ico(t[1], 22) + '<span>' + esc(T("nav")[t[0]]) + '</span></button>';
+  }).join("") + '</nav>';
+}
+
+/* ======================= render ======================= */
+function render(scrollTop){
+  var phone = document.getElementById("phone");
+  var sc = phone.querySelector(".scroll"), keep = sc && !scrollTop ? sc.scrollTop : 0;
+  var view = { browse: browse, detail: detail, form: form, mine: mine, admin: admin }[st.screen === "browse" && st.tab === "mine" ? "mine" : st.screen]();
+  phone.setAttribute("dir", st.lang === "ar" ? "rtl" : "ltr");
+  phone.setAttribute("lang", st.lang);
+  document.documentElement.setAttribute("dir", st.lang === "ar" ? "rtl" : "ltr");
+  phone.innerHTML = '<div class="scroll"><main class="jcpage">' + view + '</main><footer>' + esc(T("footer")) + '</footer></div>' +
+    tabbar() + sheetHtml() + viewerHtml() + (st.toast ? '<div class="toast" role="status">' + esc(st.toast) + '</div>' : '');
+  phone.querySelector(".scroll").scrollTop = keep;
+  wireForm(); wireSwipe(); syncCtl();
+}
+function wireForm(){
+  var f = st.form; if (st.screen !== "form" || !f) return;
+  var on = function(id, k){ var e = document.getElementById(id); if (e) e.addEventListener("input", function(){ f[k] = e.value; }); };
+  on("fTitle", "title"); on("fPrice", "price"); on("fDesc", "desc"); on("fPhone", "phone");
+  var v = document.getElementById("fVillage"); if (v) v.addEventListener("change", function(){ f.v = v.value; });
+  var w = document.getElementById("fWa"); if (w) w.addEventListener("change", function(){ f.wa = w.checked; delete f.errs.phone; render(); });
+}
+function wireSwipe(){
+  var s = document.getElementById("pvstage"); if (!s) return;
+  var x0 = null;
+  s.addEventListener("pointerdown", function(e){ x0 = e.clientX; });
+  s.addEventListener("pointerup", function(e){
+    if (x0 === null) return; var dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) < 40) return;
+    var fwd = st.lang === "ar" ? dx > 0 : dx < 0;
+    step(fwd ? 1 : -1);
+  });
+}
+function step(d){ var l = byId(st.id), n = st.viewer.i + d; if (n >= 0 && n < l.photos) { st.viewer.i = n; render(); } }
+
+function validate(){
+  var f = st.form, e = {};
+  if (!f.title.trim()) e.title = T("errTitle");
+  if (f.type === "sale" && !(+f.price > 0)) e.price = T("errPrice");
+  if (f.wa && !/^\+?[0-9 ]{9,}$/.test(f.phone.trim())) e.phone = T("errPhone");
+  f.errs = e; return !Object.keys(e).length;
+}
+
+/* ======================= events ======================= */
+document.getElementById("phone").addEventListener("click", function(ev){
+  var b = ev.target.closest("[data-act]"); if (!b) return;
+  var a = b.dataset.act, id = +b.dataset.id, l;
+  if (a === "sbackdrop" && ev.target !== b) return;
+  switch (a) {
+    case "back": goBack(); break;
+    case "lang": st.lang = st.lang === "en" ? "ar" : "en"; render(); break;
+    case "nav":
+      if (b.dataset.v === "market") { st.back = []; st.screen = "browse"; st.tab = "listings"; st.msg = null; render(true); }
+      else if (b.dataset.v === "tools") go("admin");
+      else toast(T("nav")[b.dataset.v]);
+      break;
+    case "toast": toast(T(b.dataset.v)); break;
+    case "tab": st.tab = b.dataset.v; st.msg = null; render(true); break;
+    case "filter": st.filter = b.dataset.v; render(); break;
+    case "open": go("detail", { id: id }); break;
+    case "post": st.form = blankForm(); go("form"); break;
+    case "edit": l = byId(id); st.form = Object.assign(blankForm(), { type: l.type, title: l.title, desc: l.desc, price: l.price || "", photos: l.photos, v: l.v, wa: l.phone, phone: l.phone ? "+971 50 *** 4567" : "", editing: id, art: l.art, bg: l.bg }); go("form"); break;
+    case "again": l = byId(id); st.form = Object.assign(blankForm(), { type: l.type, title: l.title, desc: l.desc, price: l.price || "", photos: 1, v: l.v, wa: false, art: l.art, bg: l.bg }); go("form"); break;
+    case "ftype": st.form.type = b.dataset.v; delete st.form.errs.price; render(); break;
+    case "addphoto": st.form.photos++; toast(T("wpicker")); break;
+    case "rmphoto": st.form.photos--; render(); break;
+    case "submit":
+      if (!validate()) { render(true); break; }
+      if (st.form.editing) { l = byId(st.form.editing); Object.assign(l, { title: st.form.title, desc: st.form.desc, price: +st.form.price, type: st.form.type, v: st.form.v, phone: st.form.wa }); st.back.pop(); st.screen = "detail"; st.id = l.id; st.msg = ["ok", T("saved_ok")]; }
+      else {
+        var nl = L({ id: Date.now(), type: st.form.type, price: +st.form.price, title: st.form.title, desc: st.form.desc, v: st.form.v, home: "Villa 12", age: 0, photos: Math.max(1, st.form.photos), phone: st.form.wa, mine: true, art: st.form.art || "boxes", bg: st.form.bg || "#3b4a2a" });
+        st.data.unshift(nl); st.back = []; st.screen = "browse"; st.tab = "mine"; st.msg = ["ok", T("posted_ok")];
+      }
+      render(true); break;
+    case "mark": l = byId(id); st.sheet = { kind: "mark", id: id, status: markStatus(l), label: markLabel(l) }; render(); break;
+    case "closeit": l = byId(id); st.sheet = { kind: "mark", id: id, status: "closed", label: T("close") }; render(); break;
+    case "markok":
+      l = byId(st.sheet.id); l.status = st.sheet.status; l.closedAgo = 0; l.phone = false; st.sheet = null;
+      st.back = []; st.screen = "browse"; st.tab = "mine"; st.msg = ["ok", T("markedOk")]; render(true); break;
+    case "renew": l = byId(id); l.age = 0; st.msg = ["ok", T("renewed")]; render(); break;
+    case "wa": toast(F("wa", { t: iso(byId(st.id).title) })); break;
+    case "report": st.sheet = { kind: "report", pick: null }; render(); break;
+    case "rpick": st.sheet.pick = +b.dataset.i; st.sheet.err = false; return;
+    case "rsend": if (st.sheet.pick === null) { st.sheet.err = true; render(); break; } st.sheet.sent = true; st.reportedIds[st.id] = true; render(); break;
+    case "sclose": case "sbackdrop": st.sheet = null; render(); break;
+    case "view": st.viewer = { i: +b.dataset.i }; render(); break;
+    case "vclose": st.viewer = null; render(); break;
+    case "vprev": step(-1); break;
+    case "vnext": step(1); break;
+    case "admin": go("admin"); break;
+    case "atab": st.adminTab = b.dataset.v; st.msg = null; render(); break;
+    case "ahide": moveTo(id, "hidden"); st.msg = ["ok", T("admHidOk")]; render(); break;
+    case "aunhide": st.hidden = st.hidden.filter(function(r){ return r.id !== id; }); st.msg = ["ok", T("admUnhideOk")]; render(); break;
+    case "adismiss": st.reports = st.reports.filter(function(r){ return r.id !== id; }); st.msg = ["ok", T("admDisOk")]; render(); break;
+    case "dhide": l = byId(st.id); l.hiddenByAdmin = true; st.msg = ["ok", T("admHidOk")]; render(); break;
+    case "rmsheet": st.sheet = { kind: "remove", id: id, src: b.dataset.src, pick: null }; render(); break;
+    case "rmpick": st.sheet.pick = +b.dataset.i; st.sheet.err = false; return;
+    case "rmok":
+      if (st.sheet.pick === null) { st.sheet.err = true; render(); break; }
+      var s = st.sheet; st.sheet = null;
+      if (s.src === "admin") { st.reports = st.reports.filter(function(r){ return r.id !== s.id; }); st.hidden = st.hidden.filter(function(r){ return r.id !== s.id; }); st.msg = ["ok", T("admRmOk")]; render(); }
+      else { l = byId(s.id); l.status = "removed"; st.back = []; st.screen = "browse"; st.tab = "listings"; st.msg = ["ok", T("admRmOk")]; render(true); }
+      break;
+  }
+});
+function moveTo(id){ var r = st.reports.filter(function(x){ return x.id === id; })[0]; st.reports = st.reports.filter(function(x){ return x.id !== id; }); r.hiddenAgo = 1; st.hidden.unshift(r); }
+document.addEventListener("keydown", function(e){
+  if (st.viewer) { var rtl = st.lang === "ar"; if (e.key === "ArrowRight") step(rtl ? -1 : 1); if (e.key === "ArrowLeft") step(rtl ? 1 : -1); if (e.key === "Escape") { st.viewer = null; render(); } }
+  else if (st.sheet && e.key === "Escape") { st.sheet = null; render(); }
+});
+
+/* ======================= controls above the phone ======================= */
+var JUMPS = [
+  ["browse", "Browse", function(){}],
+  ["browse-empty", "Browse: empty", function(){ st.empty = true; }],
+  ["browse-free", "Browse: Free filter", function(){ st.filter = "free"; }],
+  ["detail-wa", "Listing: with WhatsApp", function(){ st.screen = "detail"; st.id = 4; }],
+  ["detail-ar", "Listing: typed in Arabic", function(){ st.screen = "detail"; st.id = 2; }],
+  ["detail-none", "Listing: no contact added", function(){ st.screen = "detail"; st.id = 3; }],
+  ["detail-mine", "Listing: my own", function(){ st.screen = "detail"; st.id = 1; }],
+  ["viewer", "Photo viewer (1 of 3)", function(){ st.screen = "detail"; st.id = 5; st.viewer = { i: 0 }; }],
+  ["post", "Post form", function(){ st.screen = "form"; st.form = blankForm(); }],
+  ["post-err", "Post form: validation", function(){ st.screen = "form"; st.form = blankForm(); st.form.title = ""; st.form.phone = "050"; validate(); }],
+  ["edit", "Edit form", function(){ var l = byId(1); st.screen = "form"; st.form = Object.assign(blankForm(), { type: l.type, title: l.title, desc: l.desc, price: l.price, photos: 3, v: l.v, wa: true, phone: "+971 50 *** 4567", editing: 1, art: l.art, bg: l.bg }); }],
+  ["mine", "My Listings", function(){ st.tab = "mine"; }],
+  ["mark", "Mark Sold sheet", function(){ st.tab = "mine"; st.sheet = { kind: "mark", id: 1, status: "sold", label: S[st.lang].markSold }; }],
+  ["report", "Report sheet", function(){ st.screen = "detail"; st.id = 4; st.sheet = { kind: "report", pick: null }; }],
+  ["report-sent", "Report sent", function(){ st.screen = "detail"; st.id = 4; st.sheet = { kind: "report", pick: 1, sent: true }; st.reportedIds[4] = true; }],
+  ["admin", "Admin: reports queue", function(){ st.role = "admin"; st.screen = "admin"; }],
+  ["admin-hidden", "Admin: hidden", function(){ st.role = "admin"; st.screen = "admin"; st.adminTab = "hidden"; }],
+  ["admin-remove", "Admin: remove with reason", function(){ st.role = "admin"; st.screen = "admin"; st.sheet = { kind: "remove", id: 101, src: "admin", pick: null }; }],
+  ["detail-admin", "Listing as admin", function(){ st.role = "admin"; st.screen = "detail"; st.id = 4; }]
+];
+var jump = document.getElementById("jump");
+jump.innerHTML = JUMPS.map(function(j){ return '<option value="' + j[0] + '">' + j[1] + '</option>'; }).join("");
+jump.addEventListener("change", function(){
+  var j = JUMPS.filter(function(x){ return x[0] === jump.value; })[0];
+  reset(); j[2](); if (st.screen !== "browse") st.back = [{ screen: "browse", tab: "listings" }]; render(true);
+});
+document.getElementById("ctl").addEventListener("click", function(e){
+  var b = e.target.closest("[data-c]"); if (!b) return;
+  st[b.dataset.c] = b.dataset.v;
+  if (b.dataset.c === "role" && st.role === "resident" && st.screen === "admin") { st.screen = "browse"; st.back = []; }
+  render();
+});
+function syncCtl(){
+  document.querySelectorAll("#ctl [data-c]").forEach(function(b){ b.setAttribute("aria-pressed", String(st[b.dataset.c] === b.dataset.v)); });
+}
+render(true);
+</script>
+</body>
+</html>
