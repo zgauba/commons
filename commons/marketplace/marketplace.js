@@ -386,11 +386,11 @@ function ownerHtml(l){
   var open = !l.state || l.state === "open";
   if (!open) return '';
   var free = l.kind === "free";
-  return '<h2 class="group">' + esc(jcT("mk_yours")) + '</h2><div class="panel" id="mkOwner">' +
-    (l.checkin_due === true ? '<button class="btn wide" type="button" id="mkStill"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_still")) + '</button>' : '') +
-    '<button class="btn ghost wide" type="button" id="mkEdit">' + esc(jcT("mk_edit")) + '</button>' +
-    '<button class="btn ghost wide" type="button" id="mkMark" data-outcome="' + (free ? "given" : "sold") + '"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT(free ? "mk_mark_given" : "mk_mark_sold")) + '</button>' +
-    '<button class="btn ghost wide danger" type="button" id="mkMarkClosed"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_mark_closed")) + '</button></div>';
+  return '<h2 class="group">' + esc(jcT("mk_yours")) + '</h2><div class="acts" id="mkOwner">' +
+    (l.checkin_due === true ? '<button class="btn" type="button" id="mkStill"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_still")) + '</button>' : '') +
+    '<button class="btn ghost" type="button" id="mkEdit">' + esc(jcT("mk_edit")) + '</button>' +
+    '<button class="btn ghost" type="button" id="mkMark" data-outcome="' + (free ? "given" : "sold") + '"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT(free ? "mk_mark_given" : "mk_mark_sold")) + '</button>' +
+    '<button class="btn ghost danger" type="button" id="mkMarkClosed"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_mark_closed")) + '</button></div>';
 }
 function reportHtml(l){
   if (l.reported_by_me === true) return '<p class="help" id="mkReported">' + esc(jcT("mk_reported_already")) + '</p>';

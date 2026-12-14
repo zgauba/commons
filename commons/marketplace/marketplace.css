@@ -1,0 +1,14 @@
+/* Marketplace page (MK-b): only what app.css doesn't already give (docs/design.md). Module CSS never restyles bare
+   elements; everything here is scoped to a Marketplace class or id. */
+
+/* the 12 categories: a tap-to-pick grid of the shared .opts buttons, two to a row (design §5 "Tap-to-pick grid") */
+.mkcats{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr))}
+.mkcats [data-cat]{text-align:start; border-radius:12px}   /* pills with two lines read as blobs: a softer box */
+.mkcats [data-cat] small{display:block; margin-top:2px; color:var(--jc-faint); font-size:11.5px; line-height:1.3}
+
+/* photos on the form: each with its own Remove / Don't Use under it */
+.mkphotos .mkphoto{display:flex; flex-direction:column; align-items:flex-start; gap:6px; width:100%}
+#mkPhotoIn:focus-visible + .row #mkPhotoPick{outline:2px solid var(--jc-accent); outline-offset:3px}
+
+/* Mine: a listing that needs the poster (hidden / lapsed) reads amber, a heads-up */
+.ptcard .meta.state.seenout{color:var(--jc-warn); font-weight:600}
