@@ -1725,7 +1725,12 @@ var JC_STRINGS = {
     adm_log_pet_restore: "Restored an animal", adm_log_sighting_unhide: "Showed a hidden sighting again",
     adm_log_cat_area_save: "Changed a Cats area", adm_log_cat_station_save: "Changed a feeding station",
     adm_log_pets_group_set: "Changed the pets WhatsApp group link",
-    adm_ad_scope_mod: "{m} admins"
+    adm_ad_scope_mod: "{m} admins",
+    /* Parallel-build lanes (2026-12-14): each lane adds only inside its own block; a change to an existing line goes in
+       docs/plans/<ID>-shared-changes.md instead. Delete a block when its lane has merged. */
+    /* === PV2 (Pets profile v2) additions === */
+    /* === MK (Marketplace) additions === */
+    /* === R6 (The Community) additions === */
   },
   ar: {
     dir: "rtl",
@@ -3433,7 +3438,10 @@ var JC_STRINGS = {
     adm_log_pet_restore: "استعاد حيواناً", adm_log_sighting_unhide: "أظهر مشاهدة مخفية مجدداً",
     adm_log_cat_area_save: "غيّر منطقة في القطط", adm_log_cat_station_save: "غيّر نقطة إطعام",
     adm_log_pets_group_set: "غيّر رابط مجموعة واتساب للحيوانات",
-    adm_ad_scope_mod: "مشرفو {m}"
+    adm_ad_scope_mod: "مشرفو {m}",
+    /* === PV2 (Pets profile v2) additions === */
+    /* === MK (Marketplace) additions === */
+    /* === R6 (The Community) additions === */
   }
 };
 

@@ -163,3 +163,10 @@ li[data-event] .chip.draft{display:table; margin:3px 0 2px}
 .notice + .setrows, .help + .sulist, .sulist + .jcsearch{margin-top:12px}   /* nothing touches (UI review P3: Manage's hide help → sightings) */
 /* a live event's title opens its page (UI review E8: replaces the View button) */
 .evtitle-link{color:inherit; text-decoration-color:var(--jc-line); text-underline-offset:3px}
+
+/* === PV2 (Pets profile v2) additions === */
+
+/* === MK (Marketplace) additions === */
+
+/* === R6 (The Community) additions === */
+

@@ -675,6 +675,12 @@ function courtsBackend(opts = {}) {
   };
   return { rpc };
 }
+/* === PV2 (Pets profile v2) additions (fixtures + backends; export them below in your own line) === */
+
+/* === MK (Marketplace) additions (fixtures + backends; export them below in your own line) === */
+
+/* === R6 (The Community) additions (fixtures + backends; export them below in your own line) === */
+
 module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP, petId, PET_MY_HOME, PET_V40, PET_MINE_HOME, PET_PNG, eventsBackend, adminBackend, signIn, LIVE_ID, PAST_ID, SCHEMA, LIVE, PAST, ENTRIES, STATS,
   PIN_SCHEMA, home, pinEvent, PINS_ID, HAQ_ID, DAY_ID, LIGHTS_ID, LIGHTS_EVENT, LIGHTS_SAFETY, dayBackend, healthReport, NOTICES,
   ADMIN_DRAFT_ID, ADMIN_LIVE_ID, ADMIN_PAST_ID, ADMIN_MARKET_ID, ADMIN_MARKET };

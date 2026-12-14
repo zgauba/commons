@@ -143,6 +143,11 @@ var ADM_TABS = [
   { key: "courts",    show: isCourtsAdmin, html: admCourtsHtml },
   { key: "pets",      show: isPetsAdmin, html: admPetsHtml },
   { key: "community", show: function(){ return true; }, html: admCommunityHtml },
+  /* Parallel-build lanes (2026-12-14): each lane adds only inside its own block; a change to an existing line goes in
+     docs/plans/<ID>-shared-changes.md instead. Delete a block when its lane has merged. */
+  /* === PV2 (Pets profile v2) additions === */
+  /* === MK (Marketplace) additions === */
+  /* === R6 (The Community) additions === */
   /* the Banner is the last tab (Zee 2026-11-14) */
   { key: "banner",    show: function(){ return isOrganizer() || events.some(function(e){ return e.status === "live"; }); },
     html: admBannerHtml }
@@ -1328,7 +1333,10 @@ var VIEWS = {
     on("pmHome", function(){ movePin("home"); });
     on("pmEvent", function(){ movePin("event"); });
     on("pmReset", function(){ movePin("reset"); });
-  }
+  },
+  /* === PV2 (Pets profile v2) additions (views) === */
+  /* === MK (Marketplace) additions (views) === */
+  /* === R6 (The Community) additions (views) === */
 };
 
 /* ---------- Households (R1) ---------- */
@@ -3759,6 +3767,12 @@ function loadHome(){
       if (e.code === "NOT_ADMIN" && (owner || has("bookings") || has("pets"))) { events = []; return show("home"); }
       if (e.code === "NOT_ADMIN") { scopes = []; adminEvents = []; show("lock"); showErr(e.code); } else { show("lock"); showErr(e.code); } });
 }
+
+/* === PV2 (Pets profile v2) additions (functions) === */
+
+/* === MK (Marketplace) additions (functions) === */
+
+/* === R6 (The Community) additions (functions) === */
 
 /* ---------- boot ---------- */
 function paint(){
