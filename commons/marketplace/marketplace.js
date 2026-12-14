@@ -31,7 +31,7 @@ var HOME_TYPES = ["villa", "townhouse", "apartment"];
 var typeF = "all", catF = "all", mkQ = "";
 var items = null, listErr = null, listLoading = false, listSeq = 0;          /* Buy & Sell (jc_market_list sell) */
 var mine = null, mineErr = null, mineLoading = false, mineSeq = 0;           /* Mine (jc_market_list sell, mine) */
-var forMe = null, forMeSeq = 0;                                              /* Mine's cards (jc_market_for_me) */
+var forMe = null;                                                           /* Mine's cards (jc_market_for_me) */
 var listing = null, listingId = null, listingErr = null, listingSeq = 0;     /* the open listing (jc_market_get) */
 var sheet = null, report = null;     /* the listing page's report form: sheet "report", report { reason, note } */
 var relist = null;                   /* Mine: the ended card being relisted { id, number } */
@@ -68,7 +68,9 @@ function myHomeText(){
 }
 function photoHtml(path, size, cls, opt){ return jcPetPhotoHtml({ photo_path: path || null }, size, cls, Object.assign({ icon: "marketplace" }, opt || {})); }
 /* the number as the server takes it: international, and never +971 0… (MK-a review) */
-function mkPhone(v){ var p = jcWaPhone(v); return p && !/^\+9710/.test(p) ? p : null; }
+function mkPhone(v){ var p = jcWaPhone(latin(v)); return p && !/^\+9710/.test(p) ? p : null; }
+/* Arabic-Indic and Persian digits typed on an Arabic keyboard → 0–9 (review L4) */
+function latin(v){ return String(v || "").replace(/[\u0660-\u0669\u06F0-\u06F9]/g, function(c){ return String(c.charCodeAt(0) & 15); }); }
 function newId(){
   try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch(e){}
   var b = new Uint8Array(16); crypto.getRandomValues(b);
@@ -116,18 +118,16 @@ function loadList(then){
   });
 }
 function loadMine(then){
-  var seq = ++mineSeq, fseq = ++forMeSeq;
+  var seq = ++mineSeq;
   mineLoading = true; mineErr = null;
-  /* the cards first: an unreadable "for you" read leaves the cards out, never the list */
-  rpc("jc_market_for_me").then(function(d){
-    if (fseq !== forMeSeq) return;
-    forMe = hObj(d) && hObj(d.sell) ? d.sell : { checkin: [], ended: [] };
-    if (current === "list" && tab === "mine" && mine) show("list");
-  }, function(){ if (fseq === forMeSeq) forMe = { checkin: [], ended: [] }; });
-  rpc("jc_market_list", { p_kind: "sell", p_mine: true }).then(function(d){
+  /* both reads, then one draw (review M1: a late "for you" redraw wiped the message). An unreadable "for you" read
+     leaves the cards out, never the list. */
+  var cards = rpc("jc_market_for_me").then(function(d){ return hObj(d) && hObj(d.sell) ? d.sell : null; }, function(){ return null; });
+  Promise.all([rpc("jc_market_list", { p_kind: "sell", p_mine: true }), cards]).then(function(r){
     if (seq !== mineSeq) return;
     mineLoading = false;
-    mine = Array.isArray(d) ? d.filter(isCard) : [];
+    mine = Array.isArray(r[0]) ? r[0].filter(isCard) : [];
+    forMe = r[1] || { checkin: [], ended: [] };
     if (current !== "list" || tab !== "mine") return;
     show("list");
     if (then) then();
@@ -171,9 +171,9 @@ function backToList(code, okText){
   listing = null; sheet = null; report = null; listingSeq++; LISTING = null;
   setUrl(listUrl());
   var then = code || okText ? function(){ if (code) mkMsg(code); else showOk(okText); } : null;
-  items = null; mine = null; forMe = null;
+  items = null; mine = null; forMe = null; listErr = null; mineErr = null;
+  if (tab === "mine") loadMine(then); else loadList(then);      /* first: show() then sees a load in flight (review L1) */
   show("list");
-  if (tab === "mine") loadMine(then); else loadList(then);
 }
 function draw(){ var r = jcFocusKeep(); VIEWS[current](); r(); jcPetPhotoFill(); }
 function show(name){
@@ -347,7 +347,11 @@ function cardTitle(id){
   var x = all.filter(function(y){ return hObj(y) && y.listing === id; })[0];
   return x ? x.title : "";
 }
-function afterMine(okText){ mine = null; forMe = null; items = null; relist = null; loadMine(function(){ showOk(okText); }); show("list"); }
+function afterMine(okText){
+  mine = null; forMe = null; items = null; relist = null;
+  if (tab !== "mine") return showOk(okText);           /* switched tabs while it was sent: still said (review L2) */
+  loadMine(function(){ showOk(okText); }); show("list");
+}
 function wireMine(){
   each("[data-still]", function(b){
     var id = b.dataset.still, t = cardTitle(id);
@@ -548,7 +552,7 @@ VIEWS.edit = function(){
     if (title.length < 3 || title.length > 60) { mkMsg("BAD_TITLE"); el("mkTitle").focus(); return; }
     var price = null;
     if (f.kind === "sale") {
-      var p = String(f.price || "").replace(/[\s,]/g, "");
+      var p = latin(f.price).replace(/[\s,\u066C]/g, "");
       price = /^[0-9]{1,7}$/.test(p) ? parseInt(p, 10) : NaN;
       if (!(price >= 1 && price <= 1000000)) { mkMsg("BAD_PRICE"); el("mkPrice").focus(); return; }
     }

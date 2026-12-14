@@ -318,6 +318,45 @@ test("Mine: check-in cards, a lapsed one says it's hidden, an ended one with Rel
   expect(lastCall(calls, "jc_market_relist").args).toEqual({ p_id: ID(13), p_contact: "+971550001111" });
 });
 
+test("Mine: a slow \"for you\" read never wipes the success message (review M1)", async ({ page }) => {
+  const b = backend({ forMe: { checkin: [{ listing: ID(3), title: "Old TV", kind: "sale", due_at: "2026-12-13T08:00:00Z", lapsed: false }], ended: [] } });
+  const fast = b.rpc.jc_market_for_me;
+  let slow = false;
+  b.rpc.jc_market_for_me = () => (slow ? new Promise((res) => setTimeout(() => res(fast()), 600)) : fast());
+  await open(page, b, { q: "?tab=mine" });
+  slow = true;
+  await page.locator(`#mkCheck-${ID(3)} [data-still]`).click();
+  await expect(page.locator("#msg")).toHaveText("Thanks. Old TV stays listed.");
+  await expect(page.locator(`#mkCheck-${ID(3)}`)).toHaveCount(0);
+  await expect(page.locator("#msg")).toHaveText("Thanks. Old TV stays listed.");
+});
+
+test("drafts survive a language switch: the post form, the report, the relist number; Arabic digits accepted", async ({ page }) => {
+  const b = backend();
+  const { calls } = await open(page, b);
+  await page.locator("#mkPost").click();
+  await page.locator("#mkCatPick-toys_games").click();
+  await page.locator("#mkTitle").fill("Board games");
+  await page.locator("#mkPrice").fill("٨٥");
+  await page.locator("#mkNumber").fill("+٩٧١ ٥٠ ١٢٣ ٤٥٦٧");
+  await page.locator("#langBtn").click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("#mkTitle")).toHaveValue("Board games");
+  await expect(page.locator("#mkCatPick-toys_games")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#langBtn").click();
+  await page.locator("#mkSave").click();
+  await expect(page.locator("#msg")).toHaveText("Board games is listed.");
+  expect(lastCall(calls, "jc_market_save").args).toMatchObject({ p_price: 85, p_contact: "+971501234567", p_category: "toys_games" });
+
+  await page.goto("marketplace/?listing=" + ID(1));
+  await page.locator("#mkReport").click();
+  await page.locator("#mkReason-offensive").click();
+  await page.locator("#mkReportNote").fill("Rude words");
+  await page.locator("#langBtn").click();
+  await expect(page.locator("#mkReportNote")).toHaveValue("Rude words");
+  await expect(page.locator("#mkReason-offensive")).toHaveAttribute("aria-pressed", "true");
+});
+
 test("Mine: Dismiss an ended card", async ({ page }) => {
   const b = backend({ listings: [
     { id: ID(13), kind: "free", category: "other", title: "Old curtains", price: null, village: "ain-al-maha", created_at: "2026-09-10T08:00:00Z",
