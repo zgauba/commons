@@ -39,6 +39,12 @@ var JC_ICONS = {
     '<circle cx="8" cy="46" r="8"/><circle cx="36" cy="46" r="8"/><circle cx="64" cy="46" r="8"/><circle cx="92" cy="46" r="8"/>' +
     '<circle cx="8" cy="69" r="8"/><circle cx="50" cy="69" r="12"/><circle cx="92" cy="69" r="8"/>' +
     '<circle cx="8" cy="92" r="8"/><circle cx="36" cy="92" r="8"/><circle cx="64" cy="92" r="8"/><circle cx="92" cy="92" r="8"/>' },
+  /* MK-d: Borrow — lend and give back: two dotted arrows, one each way */
+  borrow: { vb: "0 0 100 100", body:
+    '<circle cx="8" cy="30" r="8"/><circle cx="30" cy="30" r="8"/><circle cx="52" cy="30" r="8"/><circle cx="74" cy="30" r="8"/>' +
+    '<circle cx="74" cy="12" r="8"/><circle cx="92" cy="30" r="8"/><circle cx="74" cy="48" r="8"/>' +
+    '<circle cx="26" cy="70" r="8"/><circle cx="48" cy="70" r="8"/><circle cx="70" cy="70" r="8"/><circle cx="92" cy="70" r="8"/>' +
+    '<circle cx="26" cy="52" r="8"/><circle cx="8" cy="70" r="8"/><circle cx="26" cy="88" r="8"/>' },
   /* the reduced cut of the Commons mark (brand.md: <24px / small UI) — stands for
      "a community" on the platform picker */
   mark: { vb: "3.95 3.95 88.1 88.1", body:

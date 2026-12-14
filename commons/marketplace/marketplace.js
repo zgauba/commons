@@ -11,7 +11,9 @@
      visible (jc_market_get) and is put in the button's href as an attribute, after a strict format check
      (jcWaChatHref); the disclosure sits under the number field that collects it;
    - listing photos are shown through signed URLs that live at most 5 minutes (TTL below; re-signed a minute early);
-   - a report is anonymous to the poster; the note's hint asks for no name or number. */
+   - a report is anonymous to the poster; the note's hint asks for no name or number.
+   MK-d: Borrow (borrow.js) — its own switch: the Buy & Sell tab shows while `marketplace` is on, Borrow while `borrow`
+   is on, Mine while either is; the page, the heading and the bar button are named after the area shown. */
 
 JC_PET_PHOTO_TTL = 300; JC_PET_PHOTO_EARLY = 60;          /* pet-photo.js: listing photos, signed for ≤ 5 minutes */
 
@@ -21,9 +23,14 @@ var LISTING = params.get("listing");
 if (LISTING && !UUID.test(LISTING)) LISTING = null;
 
 var state = null, cfg = null, current = null;
-var TABS = ["sell", "mine"];
-/* MK-c: Reports for Marketplace / community admins (moderation.js); ?tab=reports is checked against the role at boot */
-function tabs(){ return canModerate() ? TABS.concat(["reports"]) : TABS; }
+var TABS = ["sell", "borrow", "mine"];
+/* MK-c: Reports for Marketplace / community admins (moderation.js); ?tab=reports is checked against the role at boot.
+   MK-d: each area's tab only while its switch is on (D2) */
+function tabs(){
+  var t = (mkOn() ? ["sell"] : []).concat(bOn() ? ["borrow"] : []).concat(["mine"]);
+  return canModerate() ? t.concat(["reports"]) : t;
+}
+function homeTab(){ return mkOn() ? "sell" : "borrow"; }
 var tab = TABS.concat(["reports"]).indexOf(params.get("tab")) >= 0 ? params.get("tab") : "sell";
 var CATS = ["furniture_home", "appliances", "electronics", "kids_baby", "toys_games", "sports_outdoors", "vehicles",
             "tools_garden", "building", "party_events", "clothing_books", "other"];
@@ -31,9 +38,11 @@ var CAT_HELP = ["vehicles", "appliances", "building"];   /* a short "what goes h
 var REASONS = ["banned", "scam", "offensive", "wrong_info", "other"];
 var HOME_TYPES = ["villa", "townhouse", "apartment"];
 var typeF = "all", catF = "all", mkQ = "";
-var items = null, listErr = null, listLoading = false, listSeq = 0;          /* Buy & Sell (jc_market_list sell) */
-var mine = null, mineErr = null, mineLoading = false, mineSeq = 0;           /* Mine (jc_market_list sell, mine) */
-var forMe = null;                                                           /* Mine's cards (jc_market_for_me) */
+/* the two lists (jc_market_list sell / borrow): items null = not read */
+var LS = { sell: { items: null, err: null, loading: false, seq: 0 }, borrow: { items: null, err: null, loading: false, seq: 0 } };
+var listTab = "sell";                                                       /* the list the filters belong to */
+var mine = null, mineErr = null, mineLoading = false, mineSeq = 0;           /* Mine (jc_market_list mine: both kinds) */
+var forMe = null;                                                           /* Mine's cards (jc_market_for_me, whole) */
 var listing = null, listingId = null, listingErr = null, listingSeq = 0;     /* the open listing (jc_market_get) */
 var sheet = null, report = null;     /* the listing page's report form: sheet "report", report { reason, note } */
 var relist = null;                   /* Mine: the ended card being relisted { id, number } */
@@ -44,13 +53,18 @@ var mkBusy = false, shrinkSeq = 0;
 var msgBox = jcMsgBox, say = jcSay, showOk = jcShowOk, on = jcOn, each = jcEach, hObj = jcObj, setUrl = jcSetUrl;
 function mkMsg(code){ jcShowErrFor("mk_err_", code); }
 function hasHome(){ return !!(state && state.me && state.me.home); }
-function moduleOn(){ return jcModuleOn(cfg, "marketplace"); }
+function mkOn(){ return jcModuleOn(cfg, "marketplace"); }
+function bOn(){ return jcModuleOn(cfg, "borrow"); }
+function moduleOn(){ return mkOn() || bOn(); }
+/* the area the page is named after (heading, title, bar button): Borrow on its tab or when it is the only one on */
+function areaKey(){ return tab === "borrow" || !mkOn() ? "borrow" : "marketplace"; }
+function listsReset(){ LS.sell.items = null; LS.borrow.items = null; LS.sell.err = null; LS.borrow.err = null; }
 function isCard(c){ return hObj(c) && typeof c.id === "string" && UUID.test(c.id) && typeof c.title === "string"; }
 function listUrl(){ return tab === "sell" ? null : "tab=" + tab; }
 function listingQuery(id){ return "listing=" + encodeURIComponent(id) + (tab === "sell" ? "" : "&tab=" + tab); }
 function catText(k){ return jcT("mk_cat_" + (CATS.indexOf(k) >= 0 ? k : "other")); }
 function money(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-function priceText(c){ return c.kind === "sale" && typeof c.price === "number" ? jcFmt("mk_price", { p: money(c.price) }) : jcT("mk_free"); }
+function priceText(c){ if (c.kind === "borrow") return bStatusText(c); return c.kind === "sale" && typeof c.price === "number" ? jcFmt("mk_price", { p: money(c.price) }) : jcT("mk_free"); }
 function days(key, iso){
   var n = jcDaysSince(iso);
   if (n < 0) n = 0;                                   /* a phone clock a little behind the server's: "today" */
@@ -101,22 +115,22 @@ function mkWrite(b, call, done, fail){
 }
 
 /* ---------- data ---------- */
-function loadList(then){
-  var seq = ++listSeq;
-  listLoading = true; listErr = null;
-  rpc("jc_market_list", { p_kind: "sell", p_mine: false }).then(function(d){
-    if (seq !== listSeq) return;
-    listLoading = false;
-    items = Array.isArray(d) ? d.filter(isCard) : [];
-    if (current !== "list" || tab !== "sell") return;
+function loadList(kind, then){
+  var x = LS[kind], seq = ++x.seq;
+  x.loading = true; x.err = null;
+  rpc("jc_market_list", { p_kind: kind, p_mine: false }).then(function(d){
+    if (seq !== x.seq) return;
+    x.loading = false;
+    x.items = Array.isArray(d) ? d.filter(isCard).filter(function(c){ return (c.kind === "borrow") === (kind === "borrow"); }) : [];
+    if (current !== "list" || tab !== kind) return;
     show("list");
     if (then) then();
   }, function(e){
-    if (seq !== listSeq) return;
-    listLoading = false;
+    if (seq !== x.seq) return;
+    x.loading = false;
     if (e.code === "MODULE_OFF") return show("off");
-    listErr = e.code || "UNKNOWN";
-    if (current === "list" && tab === "sell") show("list");
+    x.err = e.code || "UNKNOWN";
+    if (current === "list" && tab === kind) show("list");
   });
 }
 function loadMine(then){
@@ -124,12 +138,12 @@ function loadMine(then){
   mineLoading = true; mineErr = null;
   /* both reads, then one draw (review M1: a late "for you" redraw wiped the message). An unreadable "for you" read
      leaves the cards out, never the list. */
-  var cards = rpc("jc_market_for_me").then(function(d){ return hObj(d) && hObj(d.sell) ? d.sell : null; }, function(){ return null; });
-  Promise.all([rpc("jc_market_list", { p_kind: "sell", p_mine: true }), cards]).then(function(r){
+  var cards = rpc("jc_market_for_me").then(function(d){ return hObj(d) ? d : null; }, function(){ return null; });
+  Promise.all([rpc("jc_market_list", { p_kind: mkOn() ? "sell" : "borrow", p_mine: true }), cards]).then(function(r){
     if (seq !== mineSeq) return;
     mineLoading = false;
     mine = Array.isArray(r[0]) ? r[0].filter(isCard) : [];
-    forMe = r[1] || { checkin: [], ended: [] };
+    forMe = r[1] || {};
     if (current !== "list" || tab !== "mine") return;
     show("list");
     if (then) then();
@@ -149,7 +163,7 @@ function loadListing(id, then){
     if (!isCard(d)) { listingErr = "UNKNOWN"; if (current === "listing") draw(); return; }
     listing = d;
     if (current !== "listing") return;
-    sheet = null; report = null;
+    sheet = null; report = null; bAct = null;
     draw();
     if (then) then();
   }, function(e){
@@ -163,19 +177,19 @@ function loadListing(id, then){
   });
 }
 function openListing(id){
-  listing = null; listingErr = null; sheet = null; report = null;
+  listing = null; listingErr = null; sheet = null; report = null; bAct = null;
   setUrl(listingQuery(id));
   show("listing");
   loadListing(id);
 }
 /* back to the list, re-read; a message waits for the list to land, or the redraw would wipe it */
 function backToList(code, okText){
-  listing = null; sheet = null; report = null; listingSeq++; LISTING = null;
+  listing = null; sheet = null; report = null; bAct = null; listingSeq++; LISTING = null;
+  if (tab === "reports" || tabs().indexOf(tab) < 0) tab = homeTab();   /* a listing is never opened from Reports */
   setUrl(listUrl());
   var then = code || okText ? function(){ if (code) mkMsg(code); else showOk(okText); } : null;
-  items = null; mine = null; forMe = null; listErr = null; mineErr = null;
-  if (tab === "reports") tab = "sell";                           /* a listing is never opened from Reports */
-  if (tab === "mine") loadMine(then); else loadList(then);      /* first: show() then sees a load in flight (review L1) */
+  listsReset(); mine = null; forMe = null; mineErr = null;
+  if (tab === "mine") loadMine(then); else loadList(tab, then);  /* first: show() then sees a load in flight (review L1) */
   show("list");
 }
 function draw(){ var r = jcFocusKeep(); VIEWS[current](); r(); jcPetPhotoFill(); }
@@ -203,24 +217,29 @@ function card(c, owner){
 }
 /* Mine: where my listing stands */
 function stateLineHtml(c){
+  if (c.kind === "borrow" && (!c.state || c.state === "open")) return bStateLineHtml(c);
   if (c.state && c.state !== "open") return jcMetaHtml(jcT("mk_st_" + (["sold", "given", "closed", "expired", "removed"].indexOf(c.state) >= 0 ? c.state : "closed")), "state");
   if (c.expires_at && Date.parse(c.expires_at) <= Date.now()) return jcMetaHtml(jcT("mk_st_expired"), "state");
   if (c.hidden === true) return jcMetaHtml(jcT("mk_st_hidden"), "state seenout");
   if (c.checkin_lapsed === true) return jcMetaHtml(jcT("mk_st_lapsed"), "state seenout");
   return jcMetaHtml(freshText(c), "fresh");
 }
-function typeOk(c){ return typeF === "all" || c.kind === typeF; }
+function typeOk(c){ return tab === "borrow" || typeF === "all" || c.kind === typeF; }
 
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = '<h1 dir="auto">' + esc(jcModTitle("marketplace")) + '</h1><p class="notice" id="mkOff">' + esc(jcT("bk_off")) + '</p>';
+    el("view").innerHTML = '<h1 dir="auto">' + esc(jcModTitle(cfg && !mkOn() && bOn() ? "borrow" : "marketplace")) + '</h1><p class="notice" id="mkOff">' + esc(jcT("bk_off")) + '</p>';
   },
 
   list: function(){
-    var html = '<h1 dir="auto">' + esc(jcModTitle("marketplace")) + '</h1>' +
-      jcTabsHtml("mktab-", tabs(), tab, function(t){ return jcT("mk_tab_" + t); }, jcModName("marketplace"), "mkBody") + msgBox();
+    var html = '<h1 dir="auto">' + esc(jcModTitle(areaKey())) + '</h1>' +
+      jcTabsHtml("mktab-", tabs(), tab, function(t){ return jcT("mk_tab_" + t); }, jcModName(areaKey()), "mkBody") + msgBox();
     function wireTabs(){
-      jcTabsWire("mktab-", tabs(), function(t){ if (mkBusy) return; if (t === "reports" && tab !== "reports") rqReset(); tab = t; relist = null; rq.act = null; setUrl(listUrl()); show("list"); });
+      jcTabsWire("mktab-", tabs(), function(t){
+        if (mkBusy) return;
+        if (t === "reports" && tab !== "reports") rqReset();
+        tab = t; relist = null; rq.act = null; setUrl(listUrl()); paint(); show("list");
+      });
     }
     function panel(body){ return html + '<div ' + jcTabPanel("mktab-", tab, "mkBody") + '>' + body + '</div>'; }
     if (tab === "reports") {
@@ -228,34 +247,36 @@ var VIEWS = {
       wireTabs();
       return wireReports();
     }
-    var err = tab === "mine" ? mineErr : listErr;
-    if (tab === "sell" && !hasHome()) {
+    var err = tab === "mine" ? mineErr : LS[tab].err;
+    if (tab !== "mine" && !hasHome()) {
       el("view").innerHTML = panel(jcNoHomeHtml("mkNoHome", "mk_no_home"));
       return wireTabs();
     }
     if (err) {
       el("view").innerHTML = panel('<div class="row"><button class="btn ghost" type="button" id="mkRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>');
       mkMsg(err); wireTabs();
-      return on("mkRetry", function(){ if (tab === "mine") loadMine(); else loadList(); show("list"); });
+      return on("mkRetry", function(){ if (tab === "mine") loadMine(); else loadList(tab); show("list"); });
     }
-    var data = tab === "mine" ? mine : items;
+    var data = tab === "mine" ? mine : LS[tab].items;
     if (!data) {
       el("view").innerHTML = panel('<p class="help" role="status">' + esc(jcT("working")) + '</p>');
       wireTabs();
-      if (tab === "mine" ? !mineLoading : !listLoading) { if (tab === "mine") loadMine(); else loadList(); }
+      if (tab === "mine" ? !mineLoading : !LS[tab].loading) { if (tab === "mine") loadMine(); else loadList(tab); }
       return;
     }
+    if (tab !== "mine" && listTab !== tab) { listTab = tab; catF = "all"; mkQ = ""; typeF = "all"; }   /* each list its own filters */
     el("view").innerHTML = panel(tab === "mine" ? mineHtml() : sellHtml());
     wireTabs();
     each("[data-open]", function(b){ openListing(b.dataset.open); });
-    on("mkPost", startPost);
+    on("mkPost", function(){ startPost(tab === "borrow" ? "borrow" : "sale"); });
+    on("mkPostB", function(){ startPost("borrow"); });
     if (tab === "mine") return wireMine();
     each("[data-type]", function(b){ if (["all", "sale", "free"].indexOf(b.dataset.type) < 0) return; typeF = b.dataset.type; show("list"); });
     jcChipsWire("mkCats", "mkCat-", function(k){ if (k !== "all" && CATS.indexOf(k) < 0) return; catF = k; show("list"); });
     var sb = el("mkSearch");
     if (sb) sb.addEventListener("input", function(){
       mkQ = sb.value;                                    /* only the list redraws: the box keeps focus */
-      el("mkListBox").innerHTML = sellListHtml();
+      el("mkListBox").innerHTML = sellListHtml();   /* the open tab's list (sell or borrow) */
       each("#mkListBox [data-open]", function(b){ openListing(b.dataset.open); });
       jcPetPhotoFill();
     });
@@ -268,7 +289,7 @@ var VIEWS = {
       return on("mkGetRetry", function(){ if (listingId) { listingErr = null; loadListing(listingId); draw(); } });
     }
     if (!listing) { el("view").innerHTML = msgBox() + '<p class="help" role="status">' + esc(jcT("working")) + '</p>'; return; }
-    var l = listing, own = l.mine === true, open = !l.state || l.state === "open";
+    var l = listing, own = l.mine === true, open = !l.state || l.state === "open", lend = l.kind === "borrow";
     var photos = Array.isArray(l.photos) ? l.photos.filter(function(p){ return typeof p === "string" && p; }) : [];
     var h = jcHeroHtml({ photoHtml: photoHtml(photos[0] || l.photo, 34, "tile", photos.length ? { view: photos } : null), name: l.title,
       meta: priceText(l) + " · " + catText(l.category), chipsHtml: own && !open ? '<span class="chip">' + esc(jcT("mk_st_" + l.state)) + '</span>' : '' });
@@ -276,11 +297,12 @@ var VIEWS = {
     var b = '';
     if (l.description) b += '<p class="desc" dir="auto" id="mkDesc">' + esc(l.description) + '</p>';
     var from = [homeLabel(l.home), villageText(l.village || (hObj(l.home) && l.home.village))].filter(Boolean).join(" · ");
-    var facts = [[jcT("mk_f_price"), priceText(l)], [jcT("mk_f_category"), catText(l.category)]];
+    var facts = [[jcT(lend ? "mk_f_status" : "mk_f_price"), priceText(l)], [jcT("mk_f_category"), catText(l.category)]];
     if (from) facts.push([jcT("mk_f_from"), from]);
     if (freshText(l)) facts.push([jcT("mk_f_listed"), freshText(l)]);
     b += jcFactsHtml(facts, "mkFacts");
-    if (own) b += ownerHtml(l);
+    if (own) b += lend ? bOwnerHtml(l) : ownerHtml(l);
+    else if (lend) b += bVisitorHtml(l) + reportHtml(l);
     else {
       /* D6 (positive copy): who to message, then the button. The link is set as an attribute below. */
       var home = homeLabel(l.home);
@@ -292,16 +314,19 @@ var VIEWS = {
     var wa = el("mkWa");
     if (wa) wa.setAttribute("href", jcWaChatHref(l.contact, jcFmt("mk_wa_text", { t: l.title })));
     wireListing();
+    if (lend) wireBorrowListing(l);
   }
 };
 
+/* the open list tab: Buy & Sell (type pills) or Borrow (MK-d: no type, Available / Lent on each card) */
 function sellHtml(){
+  var items = LS[tab].items, lend = tab === "borrow";
   var typed = items.filter(typeOk);
   /* category chips: only categories with a listing (of the chosen type); "All" first, by default (C1) */
   var used = CATS.filter(function(k){ return typed.some(function(c){ return c.category === k; }); });
   if (catF !== "all" && used.indexOf(catF) < 0) catF = "all";
-  return '<div class="row"><button class="btn" type="button" id="mkPost">' + esc(jcT("mk_post")) + '</button></div>' +
-    (items.length ? jcPillsHtml({ id: "mkType", legend: jcT("mk_type"), pressed: typeF, attr: "data-type", idPrefix: "mkType-",
+  return '<div class="row"><button class="btn" type="button" id="mkPost">' + esc(jcT(lend ? "mk_b_post" : "mk_post")) + '</button></div>' +
+    (items.length && !lend ? jcPillsHtml({ id: "mkType", legend: jcT("mk_type"), pressed: typeF, attr: "data-type", idPrefix: "mkType-",
       items: ["all", "sale", "free"].map(function(k){ return { value: k, text: jcT("mk_type_" + k) }; }) }) : '') +
     (used.length ? jcChipsHtml({ id: "mkCats", prefix: "mkCat-", label: jcT("mk_cats_label"), current: catF,
       items: [{ key: "all", text: jcT("mk_cat_all") }].concat(used.map(function(k){
@@ -311,23 +336,26 @@ function sellHtml(){
     '<div id="mkListBox">' + sellListHtml() + '</div>';
 }
 function sellListHtml(){
+  var items = LS[tab].items;
   var shown = items.filter(function(c){ return typeOk(c) && (catF === "all" || c.category === catF); });
   var found = shown.filter(function(c){ return jcMatches(mkQ, [c.title]); });
   return found.length ? '<ul class="ptgrid" id="mkList">' + found.map(function(c){ return card(c, false); }).join("") + '</ul>'
     : '<p class="help" id="mkList" role="status">' + esc(mkQ.trim() && shown.length ? jcFmt("mk_no_match", { q: mkQ.trim() })
-                                                       : jcT(items.length ? "mk_none_filter" : "mk_none")) + '</p>';
+                                                       : jcT(items.length ? "mk_none_filter" : tab === "borrow" ? "mk_b_none" : "mk_none")) + '</p>';
 }
 
 /* Mine: the "needs a look" cards (D9, A2) on top, then my listings, then Post */
 function mineHtml(){
-  var f = forMe || { checkin: [], ended: [] };
+  var f = hObj(forMe) && hObj(forMe.sell) ? forMe.sell : { checkin: [], ended: [] };
   var ci = (Array.isArray(f.checkin) ? f.checkin : []).filter(function(x){ return hObj(x) && typeof x.listing === "string" && UUID.test(x.listing); });
   var en = (Array.isArray(f.ended) ? f.ended : []).filter(function(x){ return hObj(x) && typeof x.listing === "string" && UUID.test(x.listing); });
-  var cards = ci.map(checkinHtml).concat(en.map(endedHtml));
+  var cards = (mkOn() ? ci.map(checkinHtml).concat(en.map(endedHtml)) : []).concat(bOn() ? bCardsHtml() : []);
   return (cards.length ? '<h2 class="group" id="mkCardsHead">' + esc(jcT("mk_mine_cards")) + '</h2><div class="jcstack" id="mkCards">' + cards.join("") + '</div>' : '') +
+    (bOn() ? bMineHtml() : '') +
     (mine.length ? '<h2 class="group">' + esc(jcT("mk_mine_list")) + '</h2><ul class="ptgrid" id="mkMine">' + mine.map(function(c){ return card(c, true); }).join("") + '</ul>'
                  : '<p class="help" id="mkMine">' + esc(jcT("mk_mine_none")) + '</p>') +
-    (hasHome() ? '<div class="row"><button class="btn" type="button" id="mkPost">' + esc(jcT("mk_post")) + '</button></div>'
+    (hasHome() ? '<div class="row">' + (mkOn() ? '<button class="btn" type="button" id="mkPost">' + esc(jcT("mk_post")) + '</button>' : '') +
+                   (bOn() ? '<button class="btn' + (mkOn() ? ' ghost' : '') + '" type="button" id="mkPostB">' + esc(jcT("mk_b_post")) + '</button>' : '') + '</div>'
                : jcNoHomeHtml("mkNoHome", "mk_no_home"));
 }
 function checkinHtml(x){
@@ -351,12 +379,12 @@ function endedHtml(x){
     '</div>';
 }
 function cardTitle(id){
-  var f = forMe || {}, all = [].concat(Array.isArray(f.checkin) ? f.checkin : [], Array.isArray(f.ended) ? f.ended : []);
+  var f = hObj(forMe) && hObj(forMe.sell) ? forMe.sell : {}, all = [].concat(Array.isArray(f.checkin) ? f.checkin : [], Array.isArray(f.ended) ? f.ended : [], bCardItems());
   var x = all.filter(function(y){ return hObj(y) && y.listing === id; })[0];
   return x ? x.title : "";
 }
 function afterMine(okText){
-  mine = null; forMe = null; items = null; relist = null;
+  mine = null; forMe = null; listsReset(); relist = null;
   if (tab !== "mine") return showOk(okText);           /* switched tabs while it was sent: still said (review L2) */
   loadMine(function(){ showOk(okText); }); show("list");
 }
@@ -391,6 +419,7 @@ function wireMine(){
     var id = b.dataset.dismiss;
     mkWrite(b, function(){ return rpc("jc_market_ended_dismiss", { p_id: id }); }, function(){ afterMine(jcT("mk_dismissed")); });
   });
+  wireBorrowMine();
 }
 
 /* the poster's panel on their own listing: Edit, Mark Sold (Given) / Mark Closed — never Report */
@@ -426,7 +455,7 @@ function wireListing(){
     show("edit");
   });
   function closeAs(oc, b){
-    if (!window.confirm(jcFmt("mk_close_q_" + oc, { t: l.title }))) return;
+    if (!window.confirm(jcFmt("mk_close_q_" + oc + (l.kind === "borrow" ? "_b" : ""), { t: l.title }))) return;
     mkWrite(b, function(){ return rpc("jc_market_close", { p_id: l.id, p_outcome: oc }); }, function(){
       tab = "mine"; backToList(null, jcFmt("mk_closed_done", { t: l.title }));
     });
@@ -458,12 +487,14 @@ function wireListing(){
 }
 
 /* ---------- post / edit ---------- */
-function startPost(){
+function startPost(kind){
   if (!hasHome()) return mkMsg("NO_HOME");
-  form = { id: newId(), isNew: true, kind: "sale", category: null, title: "", description: "", price: "", number: "", photos: [], added: [], shrinking: null };
+  form = { id: newId(), isNew: true, kind: kind === "borrow" ? "borrow" : "sale", category: null, title: "", description: "", price: "", number: "", photos: [], added: [], shrinking: null };
   show("edit");
 }
 /* listing photos: the server picks the path (jc_market_photo_begin), the poster uploads, the server checks and adds it */
+/* the categories a kind can use (C1: never Vehicles / Building for Borrow; the server says so too) */
+function catsFor(kind){ return kind === "borrow" ? CATS.filter(function(k){ return k !== "vehicles" && k !== "building"; }) : CATS; }
 function mkPhotoUpload(id, dataUrl){
   return rpc("jc_market_photo_begin", { p_id: id, p_ext: "jpg" }).then(function(b){
     if (!hObj(b) || typeof b.path !== "string") throw jcErr("UNKNOWN");
@@ -477,14 +508,16 @@ function mkPhotoUpload(id, dataUrl){
 }
 VIEWS.edit = function(){
   if (!form) return show("list");
-  var f = form, n = f.photos.length + f.added.length, sale = f.kind === "sale";
+  var f = form, n = f.photos.length + f.added.length, sale = f.kind === "sale", lend = f.kind === "borrow";
   var comm = jcCommunityName(cfg, state && state.me && state.me.community);
-  el("view").innerHTML = '<h1 dir="auto">' + esc(f.isNew ? jcT("mk_post") : jcFmt("mk_edit_title", { t: f.title || "" })) + '</h1>' + msgBox() +
+  /* MK-d: a new item can be any kind whose switch is on; a saved one keeps its area (Borrow never turns into Buy & Sell) */
+  var kinds = (f.isNew ? (mkOn() ? ["sale", "free"] : []).concat(bOn() ? ["borrow"] : []) : lend ? [] : ["sale", "free"]);
+  el("view").innerHTML = '<h1 dir="auto">' + esc(f.isNew ? jcT(lend ? "mk_b_post" : "mk_post") : jcFmt("mk_edit_title", { t: f.title || "" })) + '</h1>' + msgBox() +
     '<form class="panel" id="mkForm" novalidate>' +
-    jcPillsHtml({ id: "mkKind", legend: jcT("mk_kind"), pressed: f.kind, attr: "data-kind", idPrefix: "mkKind-",
-      items: ["sale", "free"].map(function(k){ return { value: k, text: jcT("mk_kind_" + k) }; }) }) +
-    /* 12 categories: a tap-to-pick grid (too many for one row of pills), one tap (C1) */
-    '<fieldset id="mkCatBox"><legend>' + esc(jcT("mk_category")) + '</legend><div class="opts mkcats" id="mkCatPick">' + CATS.map(function(k){
+    (kinds.length > 1 ? jcPillsHtml({ id: "mkKind", legend: jcT("mk_kind"), pressed: f.kind, attr: "data-kind", idPrefix: "mkKind-",
+      items: kinds.map(function(k){ return { value: k, text: jcT("mk_kind_" + k) }; }) }) : '') +
+    /* 12 categories: a tap-to-pick grid (too many for one row of pills), one tap (C1); Borrow: no Vehicles / Building */
+    '<fieldset id="mkCatBox"><legend>' + esc(jcT("mk_category")) + '</legend><div class="opts mkcats" id="mkCatPick">' + catsFor(f.kind).map(function(k){
       return '<button type="button" id="mkCatPick-' + k + '" data-cat="' + k + '" aria-pressed="' + (f.category === k) + '">' + esc(catText(k)) +
         (CAT_HELP.indexOf(k) >= 0 ? '<small>' + esc(jcT("mk_cat_help_" + k)) + '</small>' : '') + '</button>';
     }).join("") + '</div></fieldset>' +
@@ -505,7 +538,7 @@ VIEWS.edit = function(){
     '<p class="help" id="mkNumberWho">' + esc(jcFmt("mk_number_disclosure", { c: comm })) + '</p>' +
     '<p class="notice" id="mkBanned">' + esc(jcT("mk_banned")) + '</p>' +
     '<p class="help" id="mkShownWith">' + esc(jcFmt("mk_shown_with", { h: myHomeText() })) + '</p>' +
-    (f.isNew ? '<p class="help" id="mkLife">' + esc(jcT("mk_life")) + '</p>' : '') +
+    (f.isNew ? '<p class="help" id="mkLife">' + esc(jcT(lend ? "mk_b_life" : "mk_life")) + '</p>' : '') +
     '<button class="btn" type="submit" id="mkSave"' + (mkBusy || f.shrinking ? ' disabled' : '') + '>' + esc(jcT(f.isNew ? "mk_post_go" : "mk_save_go")) + '</button></form>';
   /* values, not markup */
   el("mkTitle").value = f.title; el("mkDescIn").value = f.description; el("mkNumber").value = f.number;
@@ -514,9 +547,14 @@ VIEWS.edit = function(){
   el("mkDescIn").addEventListener("input", function(){ f.description = el("mkDescIn").value; });
   el("mkNumber").addEventListener("input", function(){ f.number = el("mkNumber").value; });
   if (el("mkPrice")) el("mkPrice").addEventListener("input", function(){ f.price = el("mkPrice").value; });
-  each("[data-kind]", function(b){ if (b.dataset.kind !== "sale" && b.dataset.kind !== "free") return; f.kind = b.dataset.kind; draw(); var k = el("mkKind-" + f.kind); if (k) k.focus(); });
+  each("[data-kind]", function(b){
+    if (kinds.indexOf(b.dataset.kind) < 0) return;
+    f.kind = b.dataset.kind;
+    if (catsFor(f.kind).indexOf(f.category) < 0) f.category = null;
+    draw(); var k = el("mkKind-" + f.kind); if (k) k.focus();
+  });
   each("[data-cat]", function(b){
-    if (CATS.indexOf(b.dataset.cat) < 0) return;
+    if (catsFor(f.kind).indexOf(b.dataset.cat) < 0) return;
     f.category = b.dataset.cat;
     Array.prototype.forEach.call(document.querySelectorAll("[data-cat]"), function(x){ x.setAttribute("aria-pressed", String(x === b)); });
   });
@@ -556,7 +594,7 @@ VIEWS.edit = function(){
     e.preventDefault();
     if (f.shrinking) return;
     var title = f.title.replace(/\s+/g, " ").trim();
-    if (!f.category) { mkMsg("BAD_CATEGORY"); el("mkCatPick-" + CATS[0]).focus(); return; }
+    if (!f.category || catsFor(f.kind).indexOf(f.category) < 0) { mkMsg("BAD_CATEGORY"); el("mkCatPick-" + CATS[0]).focus(); return; }
     if (title.length < 3 || title.length > 60) { mkMsg("BAD_TITLE"); el("mkTitle").focus(); return; }
     var price = null;
     if (f.kind === "sale") {
@@ -580,7 +618,7 @@ VIEWS.edit = function(){
         return chain.then(function(){ return photoErr; });
       });
     }, function(photoErr){
-      form = null; items = null; mine = null; forMe = null;
+      form = null; listsReset(); mine = null; forMe = null;
       listing = null; setUrl(listingQuery(id));
       show("listing");
       loadListing(id, function(){
@@ -600,8 +638,8 @@ function paint(){
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
   el("homeLink").textContent = name;
   el("langBtn").textContent = jcT("toggle_label");
-  document.title = jcModTitle("marketplace") + " — " + name;
-  if (state && state.status === "member") jcTabBar("../", "marketplace", cfg);
+  document.title = jcModTitle(cfg ? areaKey() : "marketplace") + " — " + name;
+  if (state && state.status === "member") jcTabBar("../", cfg ? areaKey() : "marketplace", cfg);
 }
 
 el("langBtn").addEventListener("click", function(){
@@ -624,7 +662,7 @@ jcState().then(function(s){
     jcHit("marketplace");
     if (LISTING) { current = "listing"; openListing(LISTING); return; }
     current = "list";
-    if (tab === "reports" && !canModerate()) { tab = "sell"; setUrl(null); }
+    if (tabs().indexOf(tab) < 0) { tab = homeTab(); setUrl(listUrl()); paint(); }   /* a tab whose switch is off, or Reports without the role */
     show("list");
   });
 }, function(e){
