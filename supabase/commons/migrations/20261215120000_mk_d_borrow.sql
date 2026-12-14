@@ -30,8 +30,8 @@
 --   needs no change: its listing branch calls jc_market_visible, which is kind-aware from here.
 -- No module is switched on: `borrow` is off everywhere until an admin switches it on.
 --
--- Rollback (pre-launch, test data only), in this order: (1) restore the 18 replaced bodies from 20261214200000 (and
--- the shared three from it too); (2) drop the 12 new functions; (3) drop table jc_market_loans; (4) retire and purge
+-- Rollback (pre-launch, test data only), in this order: (1) restore the 15 replaced MK-a bodies and the 3 shared ones
+-- from 20261214200000; (2) drop the 12 new functions; (3) drop table jc_market_loans; (4) retire and purge
 -- the photos of borrow rows, delete them, then drop constraints jc_market_listings_kind / _expiry / _lending /
 -- _paused / _expired and columns lending_until, paused_at, paused_why, re-add the MK-a kind CHECK and
 -- `expires_at set not null`; (5) remove the `borrow` key from jc_communities.modules / module_labels; (6) delete the
@@ -70,6 +70,7 @@ create unique index jc_market_loans_active    on public.jc_market_loans (listing
 create unique index jc_market_loans_asked     on public.jc_market_loans (listing_id, borrower) where state = 'requested';
 create index        jc_market_loans_borrower  on public.jc_market_loans (borrower, requested_at) where borrower is not null;
 create index        jc_market_loans_listing   on public.jc_market_loans (listing_id, state);
+create index        jc_market_loans_community on public.jc_market_loans (community_id);            -- db review L5: FK
 
 -- ---------- 3. internal helpers (no grants) ----------
 -- the switch a kind follows: sale / free → marketplace (Buy & Sell), borrow → borrow
@@ -202,7 +203,8 @@ begin
     'description', l.description,
     'photos', jc_market_photos(l.id),
     'home', jc_market_home_label(l.home_id),
-    'contact', case when v_vis and (v_own or not v_lent) then l.contact end,   -- MK-d: not while Lent (A5)
+    'contact', case when v_vis and (v_own or not v_lent) then l.contact end,   -- MK-d: not while Lent (A5); off the
+                                                                               -- board = no number, the poster's view too (MK-a row 2)
     'reported_by_me', case when not v_own then exists (select 1 from jc_market_reports r
                                                          where r.listing_id = l.id and r.reporter = v_user) end,
     'can_relist', case when v_own and l.kind <> 'borrow' then (l.state = 'expired' or (l.state = 'open' and l.expires_at <= now()))
@@ -357,7 +359,8 @@ begin
   update jc_pet_photos set state = 'retired', retired_at = now()
    where listing_id = p_id and state in ('current', 'pending');
   update jc_market_loans set state = 'ended', decided_at = coalesce(decided_at, now()),                 -- MK-d
-         returned_at = case when state = 'active' then now() end
+         returned_at = case when state = 'active' then now() end,
+         borrower_home = case when state = 'active' then borrower_home end      -- db review L8: a request never lent
    where listing_id = p_id and state in ('requested', 'active');
   return jsonb_build_object('id', p_id, 'state', p_outcome);
 end;
@@ -580,6 +583,7 @@ begin
   if not found or l.kind <> 'borrow' then raise exception 'NOT_FOUND'; end if;
   if l.state <> 'open' then raise exception 'NOT_OPEN'; end if;
   if p_state = 'pause' then
+    if jc_market_lent(l.id) then raise exception 'LENT'; end if;    -- db review M1: never off the board while it is out
     update jc_market_listings set paused_at = coalesce(paused_at, now()), paused_why = coalesce(paused_why, 'lender'),
            updated_at = now() where id = p_id;
   else
@@ -785,7 +789,8 @@ begin
   update jc_pet_photos set state = 'retired', retired_at = now() where listing_id = p_id and state in ('current', 'pending');
   update jc_market_reports set resolved_at = now(), resolution = 'removed' where listing_id = p_id and resolved_at is null;
   update jc_market_loans set state = 'ended', decided_at = coalesce(decided_at, now()),                 -- MK-d
-         returned_at = case when state = 'active' then now() end
+         returned_at = case when state = 'active' then now() end,
+         borrower_home = case when state = 'active' then borrower_home end      -- db review L8: a request never lent
    where listing_id = p_id and state in ('requested', 'active');
   perform jc_admin_log_add(v_comm, 'market_remove', jsonb_build_object('listing', p_id, 'reason', p_reason));
   return jsonb_build_object('id', p_id, 'state', 'removed');
@@ -810,17 +815,19 @@ begin
   get diagnostics k = row_count; n := n + k;
   -- MK-d 2b. Borrow: no answer to "Still lending this?" 14 days on → paused; paused 90 days → closed
   update jc_market_listings set paused_at = now(), paused_why = 'unconfirmed', updated_at = now()
-   where state = 'open' and kind = 'borrow' and paused_at is null and lending_until + interval '14 days' <= now();
+   where state = 'open' and kind = 'borrow' and paused_at is null and lending_until + interval '14 days' <= now()
+     and not jc_market_lent(id);                                    -- db review M1: a loan out is never ended by silence
   get diagnostics k = row_count; n := n + k;
   update jc_market_listings set state = 'closed', contact = null, closed_at = now(), updated_at = now()
-   where state = 'open' and kind = 'borrow' and paused_at <= now() - interval '90 days';
+   where state = 'open' and kind = 'borrow' and paused_at <= now() - interval '90 days' and not jc_market_lent(id);
   get diagnostics k = row_count; n := n + k;
   -- MK-d 2c. loans: requests unanswered 3 days → lapsed (A3); a closed item's loan / requests end
   update jc_market_loans set state = 'lapsed', decided_at = requested_at + interval '3 days'
    where state = 'requested' and requested_at <= now() - interval '3 days';
   get diagnostics k = row_count; n := n + k;
   update jc_market_loans lo set state = 'ended', decided_at = coalesce(lo.decided_at, now()),
-         returned_at = case when lo.state = 'active' then now() end
+         returned_at = case when lo.state = 'active' then now() end,
+         borrower_home = case when lo.state = 'active' then lo.borrower_home end
     from jc_market_listings l
    where lo.listing_id = l.id and l.state <> 'open' and lo.state in ('requested', 'active');
   get diagnostics k = row_count; n := n + k;
@@ -831,6 +838,10 @@ begin
           or (l.state = 'expired'
               and (l.closed_at < now() - interval '30 days' or l.poster is null
                    or not exists (select 1 from jc_home_members m where m.user_id = l.poster and m.community_id = l.community_id))));
+  -- MK-d 2d. a deleted account's home label goes at once (db review M2); a request that ended unlent keeps none (L8)
+  update jc_market_loans set borrower_home = null
+   where borrower_home is not null and (borrower is null or (state = 'ended' and returned_at is null));
+  get diagnostics k = row_count; n := n + k;
   -- MK-d 2d. loan rows: returned / ended 30 days after return; declined / withdrawn / lapsed after 7 days
   delete from jc_market_loans
    where (state in ('returned', 'ended') and coalesce(returned_at, decided_at, requested_at) < now() - interval '30 days')

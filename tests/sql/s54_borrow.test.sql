@@ -419,7 +419,21 @@ begin
   if not (i3::text = any(pg_temp.s54_ids(jc_market_list('borrow', false)))) then raise exception 'FAIL BR47c resumed not listed'; end if;
   e := pg_temp.s54_err(format('select jc_market_lending_set(%L, ''still'')', i3));
   if e is distinct from 'NOT_FOUND' then raise exception 'FAIL BR47d not the lender → %', e; end if;
-  k := k + 4;
+  -- BR47e off the board, the number is off the screen for the lender too (MK-a row 2); never paused while Lent (M1)
+  perform pg_temp.s54_as(l2); perform jc_market_lending_set(i3, 'pause');
+  if jc_market_get(i3) ? 'contact' then raise exception 'FAIL BR47e a number while paused'; end if;
+  perform jc_market_lending_set(i3, 'resume');
+  execute 'reset role';
+  insert into jc_market_loans (id, listing_id, community_id, borrower, borrower_home, state, decided_at)
+  values (gen_random_uuid(), items[1], 'testville54', b1, hb1, 'active', now());
+  update jc_market_listings set lending_until = now() - interval '200 days' where id = items[1];
+  perform jc_market_retention();
+  if (select paused_at from jc_market_listings where id = items[1]) is not null then raise exception 'FAIL BR47f job paused a Lent item'; end if;
+  execute 'set local role authenticated';
+  perform pg_temp.s54_as(l2);
+  e := pg_temp.s54_err(format('select jc_market_lending_set(%L, ''pause'')', items[1]));
+  if e is distinct from 'LENT' then raise exception 'FAIL BR47g pause while Lent → %', e; end if;
+  k := k + 7;
   -- BR48 / BR49 the lender leaves their home, or deletes their account: closed, number gone, its loan ended
   perform pg_temp.s54_as(lv); perform jc_market_save(ig, 'borrow', 'kids_baby', 'Baby gate', null, null, '+971503334444');
   perform pg_temp.s54_as(dl); perform jc_market_save(ih, 'borrow', 'kids_baby', 'High chair', null, null, '+971504445555');
@@ -434,6 +448,15 @@ begin
   if exists (select 1 from jc_market_listings where id in (ig, ih) and (state <> 'closed' or contact is not null)) then
     raise exception 'FAIL BR48 a gone lender''s item still open'; end if;
   if exists (select 1 from jc_market_loans where listing_id in (ig, ih) and state <> 'ended') then raise exception 'FAIL BR49 loan not ended'; end if;
+  -- BR49b a deleted borrower's home goes at once; a request ended unlent keeps no home (db review M2, L8)
+  insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000054ff', 'gone@s54.test');
+  insert into jc_market_loans (id, listing_id, community_id, borrower, borrower_home, state, decided_at)
+  values ('00000000-0000-4000-8000-0000000054fe', items[2], 'testville54', '00000000-0000-4000-8000-0000000054ff', hb1, 'active', now());
+  delete from auth.users where id = '00000000-0000-4000-8000-0000000054ff';
+  perform jc_market_retention();
+  if (select borrower_home from jc_market_loans where id = '00000000-0000-4000-8000-0000000054fe') is not null then raise exception 'FAIL BR49b home kept'; end if;
+  if exists (select 1 from jc_market_loans where state = 'ended' and returned_at is null and borrower_home is not null) then
+    raise exception 'FAIL BR49c an unlent ended request keeps a home'; end if;
   execute 'set local role authenticated';
   k := k + 2;
   -- BR50 Borrow off: every Borrow call refused, except close and Returned; Buy & Sell keeps working
