@@ -618,6 +618,18 @@ test("Marketplace admins: while Marketplace and Borrow are off, listed (Remove, 
   await expect(box.locator('[data-admake="marketplace"]')).toBeVisible();
 });
 
+test("Marketplace admins: with Marketplace and Borrow off and nobody holding the role, an open invite link alone keeps the box listed", async ({ page }) => {
+  const b = backend();
+  b.st.mlinks.marketplace = [{ id: "l-41", expires_at: "2099-01-01T00:00:00Z" }];
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openAdmins(page);
+  const box = page.locator('[data-scope="marketplace"]');
+  await expect(box).toBeVisible();
+  await expect(box.locator("[data-adrm]")).toHaveCount(0);
+  await expect(box.locator("p.help").first()).toHaveText("Marketplace and Borrow: hide, show again or remove reported listings, on the Marketplace page. No Organizer Tools.");
+});
+
 test("a member whose only role is Marketplace admin gets no Organizer Tools", async ({ page }) => {
   const b = backend({ scopes: ["marketplace"] });
   await stubBackend(page, { rpc: b.rpc });

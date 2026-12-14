@@ -62,6 +62,11 @@ for (const scope of ["marketplace", "community"]) {
     const r1 = row(page, 1);
     await expect(r1.locator(":scope > .meta")).toHaveText("2 reports · Looks Like a Scam 1 · Wrong Information 1");
     await expect(r1.locator("b")).toHaveText("Oak dining table");
+    // its photo: the first saved photo, signed, opens the photo viewer; no photo = the bag tile
+    await expect(r1.locator('.mkrq .ptview[data-view]')).toHaveCount(1);
+    await expect(r1.locator(".mkrq .ptph img")).toHaveCount(1);
+    await expect(row(page, 2).locator(".mkrq .ptph.tile svg")).toHaveCount(1);
+    await expect(row(page, 2).locator(".mkrq img")).toHaveCount(0);
     await expect(r1.locator("[data-rqwho]")).toHaveText("Posted by Rana · r***@example.com · Villa 40 · Seef Al Jubail");
     await expect(r1.locator("[data-rqnote]")).toHaveText(["“Asked me to pay first by bank transfer”"]);
     await expect(r1.locator(".desc")).toHaveText("Seats six. Pickup only.");

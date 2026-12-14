@@ -68,4 +68,11 @@ escaped; no secrets.
 | L1 | A reporter's free-text note can identify them ("I live next door") | Accepted: admin-only, structural rule holds; noted for Zeeshan (optional hint under the report note field, MK-b screen) |
 | L2 | Retired photos stay reachable via an already-signed URL until it expires / the nightly purge | Accepted: MK-a design; Marketplace signs for 300 s (MK-b) |
 
+## Evaluator
+- Round 1 (head c05fa65): NOT READY. Rows 3 and 5 PASS. Row 1 FAIL: no test asserted a queue card's photo. Row 2
+  FAIL: no test of an open invite link alone keeping "Marketplace admins" listed. Row 4 FAIL: Zeeshan's review of
+  A4/A5/A7 not yet recorded, #59 not merged, SQL dry run only in this file.
+- Fixed: the queue test now asserts the signed photo (and the bag tile when there is none); new admin-admins test
+  "an open invite link alone keeps the box listed" (fails when `held` ignores links, checked).
+
 ## Merge evidence
