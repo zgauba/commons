@@ -555,12 +555,22 @@ expiry, so they need their own module flag (kill switch) and admin role (AG-1). 
 (2026-12-10: database scope, Add an Admin tick box, Admins list); MK only gives it something to run.
 - **Listing types:** For sale (price in AED) · Free · To borrow. Photo(s), title, short description, village. Listings
   expire (length decided at the plan); the poster can mark Sold / Given / Closed.
-- **No payments on the platform**, ever. Copy: "Commons isn't part of the deal."
+- **No payments on the platform**, ever. (Copy made positive 2026-12-14, see below.)
 - **Contact (Zee 2026-12-09):** the poster can **optionally add a phone number** to a listing; when they do, the listing
   shows a **WhatsApp** button (`wa.me` with a pre-filled "About your listing …" message). PII-only-when-necessary:
   opt-in per listing, disclosed where it's entered, visible to signed-in members of this community only, deleted when
   the listing closes or expires. No number → no contact button (decide at the plan whether a no-number listing is allowed).
-- **Borrow:** a listing + contact only in v1; no loan / return / damage tracking (disputes stay off-platform).
+- ~~**Borrow:** a listing + contact only in v1; no loan / return / damage tracking~~ **Replaced (Zeeshan 2026-12-14):**
+  Borrow is separate from Buy & Sell ("showing all of them together is not ideal"): sub-tabs **Buy & Sell** (For sale +
+  Free) · **Borrow** (a neighbours' lending library) · **Mine**. Borrow has **its own module switch** (key `borrow`) so it
+  can go live even if the Master Community Declaration restricts trading; built in the MK lane (same tables, photos,
+  moderation, `marketplace` admins), also linked from The Community's Info tab and the Commons home. Borrow listings
+  don't expire ("Still lending this?" every 6 months). **Loan handshake:** borrower taps "I'm Borrowing This" → lender
+  confirms → **Lent** for everyone → lender marks **Returned** → **Available**; optional return-by date; the borrower gets
+  **My Borrowed** + a Commons home "For you" reminder (in-app only: no notification channel). Loan records deleted 30 days
+  after return. Damage / disputes stay off-platform. Built last (MK-d) so Buy & Sell isn't blocked.
+- **Contact copy is positive** (Zeeshan 2026-12-14, replaces "Commons isn't part of the deal."): "Message {h} directly to
+  agree the price and pickup." / "Message {h} to arrange when to collect it." No payments on the platform still holds.
 - Moderation: residents can report a listing; marketplace admins hide / remove; banned-items line on the post screen.
   Check the Master Community Declaration for rules on trading between residents before the plan.
 - Name: working name "Marketplace", key `marketplace`, renamable per community (RM). Arabic name at the plan.
@@ -801,6 +811,9 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 **Tagged "after launch" on 2026-12-09** (described where they sit above): News on the Commons home · Events
 village-only events + sign-up limits (unless Haq al Laila needs it) · Events organizers draft / admin publishes ·
 "See it as a resident" · Daily digest email · Add to calendar (.ics) · Light mode · Bookings rooms / BBQ / halls.
+
+- **Marketplace "Wanted" posts** (Zeeshan asked 2026-12-14; not in v1): residents post what they want to buy or borrow.
+  Same listings table, a new type, no photo; 30-day expiry. Add if residents ask (the community WhatsApp group covers it today).
 
 **Moved from `backlog.md` 2026-12-09 (after launch):**
 - **Buttons follow a renamed section** (Zee 2026-11-10): hub-card buttons ("See Events", "Book a Court or Pitch",
