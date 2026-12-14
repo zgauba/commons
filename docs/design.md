@@ -65,6 +65,7 @@ show options openly when few, use a dropdown to save space when many; Baymard: d
 | **Dropdown** (`select`) | **≥ 6 options**, **or** the list comes from data and can grow (areas, stations, cats), whatever its size today |
 | **Search** (`jcSearchHtml`) | A data list likely to pass ~15 items |
 | **Checkbox** | Yes/no that is genuinely independent (not one of a set) |
+| **Multi-pick toggles** (`.opts` › `button.pttog[aria-pressed]`) | A set of independent badges picked together, each with an emoji + label (Pets Good to know, Personality — PV2c, 2026-12-14). Each tap toggles one; a cap (Personality: 4) disables the rest and a status line says why. The emoji is `aria-hidden`; labels are Title Case (they are buttons). Shown on a page as `.chip` (Good to know: `.chip.warn`), never tappable |
 
 Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills · TNVR stage (6), status (8) → dropdown.
 

@@ -374,7 +374,8 @@ test("My Pets: add (exact fields), then edit, then remove; the pet opens after a
   const id = new URL(page.url()).searchParams.get("pet");
   await page.locator("#ptEdit").click();
   await expect(page.locator("#ptName")).toHaveValue("Pepper");
-  await page.locator("#ptWand").check();
+  await page.locator("#ptWand").click();                                   // PV2c: Wanderer is a Good to know toggle
+  await expect(page.locator("#ptWand")).toHaveAttribute("aria-pressed", "true");
   await page.locator("#ptSave").click();
   await expect(page.locator("#msg")).toHaveText("Saved.");
   expect(lastCall(calls, "jc_pet_save").args).toEqual({ p_pet: id,

@@ -64,6 +64,19 @@ function kindText(){ return jcT("pt_kind_owned"); }
 /* ---------- PV2b: breed, sex, neutered, age, size, fill-ins (plan docs/plans/PV2-plan.md §5) ---------- */
 var PV2_SEX = ["female", "male", "unknown"], PV2_STER = ["yes", "no", "unknown"], PV2_SIZES = ["small", "medium", "large"];
 var PV2_PROMPTS = ["known_for", "fav_spot", "anything_for"];
+/* PV2c badges: key → emoji (labels in strings/pv2.js). Good to know shows first and amber; Wanderer is its own column */
+var PV2_GOOD = { no_feed: "🚫", ask_first: "✋", escape: "🏃", good_dogs: "🐕", good_cats: "🐈", good_kids: "🧒" };
+var PV2_GOOD_KEYS = Object.keys(PV2_GOOD), PV2_WAND = "🧭";
+var PV2_PERS = { social: "🦋", playful: "🎾", zoomies: "💨", beach: "🏖️", bird_watch: "🐦", velcro: "💞", night_owl: "🦉",
+  rescue: "🛟", couch: "🛋️", foodie: "🍗", chatter: "💬", sun: "☀️", fetch: "🥏", boss: "👑", water: "🌊", gentle: "🧸" };
+/* which Personality badges each kind of animal is offered (plan Q4); the server takes any of the 16 */
+var PV2_PERS_NOT = { dog: ["bird_watch"], cat: ["fetch", "water", "gentle"], rabbit: ["bird_watch", "fetch", "water", "gentle", "beach"],
+  bird: ["bird_watch", "fetch", "water", "gentle", "beach", "zoomies"], other: ["bird_watch", "fetch", "water", "gentle", "beach", "zoomies"] };
+function pv2PersFor(sp){ var no = PV2_PERS_NOT[sp] || PV2_PERS_NOT.other; return Object.keys(PV2_PERS).filter(function(k){ return no.indexOf(k) < 0; }); }
+/* known keys only, in the order picked (Good to know: the household's order is the order shown) */
+function pv2Picked(a, all){ return Array.isArray(a) ? a.filter(function(k, i){ return all.indexOf(k) >= 0 && a.indexOf(k) === i; }) : []; }
+/* known keys only, in the fixed order */
+function pv2Keys(a, all){ return Array.isArray(a) ? all.filter(function(k){ return a.indexOf(k) >= 0; }) : []; }
 /* suggestions only: any breed may be typed */
 var PV2_BREEDS = {
   dog: ["Mixed", "Saluki", "Golden Retriever", "Labrador", "German Shepherd", "Husky", "Poodle", "Beagle", "Shih Tzu",
@@ -86,7 +99,8 @@ function pv2Of(p){
     sex: PV2_SEX.indexOf(p.sex) >= 0 ? p.sex : "unknown",
     sterilised: PV2_STER.indexOf(p.sterilised) >= 0 ? p.sterilised : "unknown",
     birth: [pv2Int(p.birth_year), pv2Int(p.birth_month), pv2Int(p.birth_day)],
-    size: PV2_SIZES.indexOf(p.size) >= 0 ? p.size : null, prompts: pr };
+    size: PV2_SIZES.indexOf(p.size) >= 0 ? p.size : null, prompts: pr,
+    good: pv2Picked(p.good_to_know, PV2_GOOD_KEYS), pers: pv2Keys(p.personality, Object.keys(PV2_PERS)), species: p.species };
 }
 /* the edit form's v2 state; orig = the values as loaded (Save sends only what changed — plan §7 P1) */
 function pv2Form(v){
@@ -96,6 +110,7 @@ function pv2Form(v){
     bdate: exact ? b[0] + "-" + pv2Pad(b[1]) + "-" + pv2Pad(b[2]) : "",
     years: !exact && b[0] != null ? String(Math.max(0, pv2Year() - b[0])) : "",
     rows: [0, 1].map(function(i){ var x = v.prompts[i]; return x ? { k: x.k, t: x.t } : { k: "", t: "" }; }),
+    good: v.good.slice(), pers: v.pers.slice(), persTouched: false,
     orig: v };
 }
 /* the v2 keys to send: only those that differ from what was loaded (on Add: from "not given"); the three birth keys
@@ -123,6 +138,12 @@ function pv2Fields(f){
   if (b && b.join() !== o.birth.join()) { out.birth_year = b[0]; out.birth_month = b[1]; out.birth_day = b[2]; }
   var pr = v.rows.filter(function(r){ return r.k && r.t.trim(); }).map(function(r){ return { k: r.k, t: r.t.trim() }; });
   if (JSON.stringify(pr) !== JSON.stringify(o.prompts)) out.prompts = pr;
+  var good = pv2Picked(v.good, PV2_GOOD_KEYS);
+  if (good.join() !== o.good.join()) out.good_to_know = good;
+  /* Personality: only the ones this kind of animal is offered. An untouched pet keeps a badge the server holds for
+     another kind (nothing sent); a pick or a kind change sends the list as shown (a cat's Bird Watcher goes for a dog) */
+  var pers = pv2Keys(v.pers, pv2PersFor(f.species));
+  if ((v.persTouched || f.species !== o.species) && pers.join() !== o.pers.join()) out.personality = pers;
   return { fields: out };
 }
 /* Arabic counts take a different noun for 1, 2, 3–10 and 11+ (English: the same text for 2+) */
@@ -150,6 +171,73 @@ function pv2Facts(p){
   if (pv2AgeText(v)) r.push(["pt2_f_age", pv2AgeText(v)]);
   if (v.size && pv2Sized(p.species)) r.push(["pt2_f_size", jcT("pt2_size_" + v.size)]);
   return r;
+}
+/* a badge chip: the emoji is decoration (hidden from screen readers), the text is the label */
+function pv2Chip(cls, emoji, label){ return '<span class="chip' + (cls ? " " + cls : "") + '"><span aria-hidden="true">' + emoji + ' </span>' + esc(label) + '</span>'; }
+/* Good to know chips (amber). Wanderer says "don't worry", missing says "worry": never both, so it's dropped while missing */
+function pv2GoodChips(p){
+  var c = [];
+  if (p.wanderer === true && p.missing !== true) c.push(pv2Chip("warn", PV2_WAND, jcT("pt2_gtc_wanderer")));
+  pv2Of(p).good.forEach(function(k){ c.push(pv2Chip("warn", PV2_GOOD[k], jcT("pt2_gtc_" + k))); });
+  return c;
+}
+function pv2GoodLabels(p){ return pv2Of(p).good.map(function(k){ return jcT("pt2_gtc_" + k); }); }   /* no Wanderer: missing messages only */
+/* the About tab's Personality chips: plain, and only those offered for this kind of animal */
+function pv2PersHtml(p){
+  var ks = pv2Keys(pv2Of(p).pers, pv2PersFor(p.species));
+  return ks.length ? '<h2 class="group">' + esc(jcT("pt2_ps_h")) + '</h2><div class="head" id="ptPersChips">' +
+    ks.map(function(k){ return pv2Chip("", PV2_PERS[k], jcT("pt2_ps_" + k)); }).join("") + '</div>' : '';
+}
+/* the red box's "If you find Luna": Good to know (no Wanderer) and the description */
+function pv2FindHtml(p){
+  var c = pv2GoodChips(p);
+  if (!c.length && !p.description) return '';
+  return '<div id="ptFind"><b>' + esc(jcFmt("pt2_if_find", { n: p.name })) + '</b>' +
+    (c.length ? '<div class="head">' + c.join("") + '</div>' : '') +
+    (p.description ? '<p dir="auto" id="ptFindDesc">' + esc(p.description) + '</p>' : '') + '</div>';
+}
+/* the edit form's badge toggles: pressed = picked; Personality stops at 4 (the rest disabled, a line says why) */
+function pv2Toggle(attr, k, emoji, label, on, off, id){
+  return '<button type="button" class="pttog"' + (id ? ' id="' + id + '"' : '') + ' ' + attr + '="' + k + '" aria-pressed="' + on + '"' + (off ? ' disabled' : '') + '>' +
+    '<span aria-hidden="true">' + emoji + ' </span>' + esc(label) + '</button>';
+}
+function pv2PersToggles(f){
+  var v = f.v2, ks = pv2PersFor(f.species), n = pv2Keys(v.pers, ks).length;
+  return ks.map(function(k){ var on = v.pers.indexOf(k) >= 0; return pv2Toggle("data-ps", k, PV2_PERS[k], jcT("pt2_ps_" + k), on, !on && n >= 4); }).join("");
+}
+function pv2PersLine(f){ return jcT(pv2Keys(f.v2.pers, pv2PersFor(f.species)).length >= 4 ? "pt2_ps_full" : "pt2_ps_help"); }
+function pv2BadgesHtml(f){
+  var v = f.v2;
+  return '<fieldset id="ptGood"><legend>' + esc(jcT("pt2_gt_h")) + '</legend><p class="help">' + esc(jcT("pt2_gt_help")) + '</p><div class="opts">' +
+      pv2Toggle("data-gt", "wanderer", PV2_WAND, jcT("pt2_gtb_wanderer"), f.wanderer, false, "ptWand") +
+      PV2_GOOD_KEYS.map(function(k){ return pv2Toggle("data-gt", k, PV2_GOOD[k], jcT("pt2_gtb_" + k), v.good.indexOf(k) >= 0); }).join("") +
+    '</div><p class="help">' + esc(jcT("pt2_wand_help")) + '</p></fieldset>' +
+    '<fieldset id="ptPers"><legend>' + esc(jcT("pt2_ps_h")) + '</legend><p class="help" id="ptPersLine" role="status">' + esc(pv2PersLine(f)) + '</p>' +
+      '<div class="opts" id="ptPersOpts">' + pv2PersToggles(f) + '</div></fieldset>';
+}
+function pv2WireBadges(f){
+  var v = f.v2;
+  el("ptGood").addEventListener("click", function(e){
+    var b = e.target.closest("[data-gt]"); if (!b) return;
+    var k = b.dataset.gt, on = b.getAttribute("aria-pressed") !== "true";
+    if (k === "wanderer") f.wanderer = on;
+    else v.good = on ? v.good.concat([k]) : v.good.filter(function(x){ return x !== k; });
+    b.setAttribute("aria-pressed", String(on));
+  });
+  el("ptPersOpts").addEventListener("click", function(e){
+    var b = e.target.closest("[data-ps]"); if (!b || b.disabled) return;
+    var k = b.dataset.ps, on = v.pers.indexOf(k) < 0;
+    v.pers = on ? v.pers.concat([k]) : v.pers.filter(function(x){ return x !== k; });
+    v.persTouched = true;
+    pv2PersRefresh(f);
+    var again = document.querySelector('#ptPersOpts [data-ps="' + k + '"]'); if (again) again.focus();
+  });
+}
+/* the Personality list follows the kind of animal and the 4-pick limit: only that part is redrawn (D9) */
+function pv2PersRefresh(f){
+  if (!el("ptPersOpts")) return;
+  el("ptPersOpts").innerHTML = pv2PersToggles(f);
+  el("ptPersLine").textContent = pv2PersLine(f);
 }
 function pv2WordsHtml(p){
   var pr = pv2Of(p).prompts;
@@ -209,11 +297,13 @@ function pv2Species(f){
   if (pv2Sized(f.species)) el("ptSizeHelp").textContent = jcT(f.species === "dog" ? "pt2_size_help_dog" : "pt2_size_help_cat");
   el("ptSterHelp").hidden = f.species !== "cat";
   el("ptBreeds").innerHTML = pv2BreedOpts(f.species);
+  pv2PersRefresh(f);
 }
 function pv2Wire(f){
   var v = f.v2;
   el("ptBreed").value = v.breed; el("ptBirth").value = v.bdate; el("ptYears").value = v.years;
   el("ptBreed").addEventListener("input", function(){ v.breed = el("ptBreed").value; });
+  pv2WireBadges(f);
   el("ptName").addEventListener("input", function(){ el("ptAboutH").textContent = pv2AboutHead(f); });
   each("[data-pv2]", function(b){
     var k = b.dataset.pv2, x = b.dataset.v;
@@ -417,10 +507,13 @@ function show(name){
   jcPetPhotoFill();
 }
 
-function chips(p, noMissing){      /* noMissing: the pet page's alarm already says it */
+function chips(p, noMissing){      /* noMissing: the pet page — its alarm says "missing" and holds the Good to know chips */
   var c = [];
   if (p.missing === true && !noMissing) c.push('<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>');
-  if (p.wanderer === true) c.push('<span class="chip">' + esc(jcT("pt_wanderer_chip")) + '</span>');
+  /* PV2c: Good to know (amber, Wanderer included unless missing). A list card shows 2, then "+N" */
+  var g = noMissing && p.missing === true ? [] : pv2GoodChips(p);
+  if (!noMissing && g.length > 2) g = g.slice(0, 2).concat(['<span class="chip">' + esc(jcFmt("pt2_more", { n: g.length - 2 })) + '</span>']);
+  c = c.concat(g);
   if (p.mine === true) c.push('<span class="chip">' + esc(jcT("pt_mine_chip")) + '</span>');
   return c.join("");
 }
@@ -431,7 +524,7 @@ function card(p){
   var miss = p.missing === true, out = seenOut(p);
   return jcCardHtml({ missing: miss, liAttrs: 'data-pet="' + esc(p.id) + '"', btnAttrs: 'data-open="' + esc(p.id) + '"',
     photoHtml: jcPetPhotoHtml(p, 34, "tile"), name: p.name, linesHtml: [
-      jcMetaHtml(speciesText(p) + " · " + kindText(p)),
+      jcMetaHtml(speciesText(p) + " · " + (pv2Of(p).breed || kindText(p)), "", true),   /* "Dog · Saluki" (PV2c) */
       where && jcMetaHtml(where, "where", true),
       chips(p) && '<span class="head">' + chips(p) + '</span>',
       miss && p.last_seen_note && jcMetaHtml(jcFmt("pt_last_seen", { t: p.last_seen_note }), "", true),
@@ -531,6 +624,7 @@ var VIEWS = {
       h += jcAlarmHtml("ptAlarm", jcFmt("pt_missing_since", { n: p.name, d: when(p.missing_since) }),
         (p.last_seen_note ? '<p dir="auto">' + esc(jcFmt("pt_last_seen", { t: p.last_seen_note })) + '</p>' : '') +
         (p.mine === true && p.missing_by_team === true ? '<p id="ptByTeam">' + esc(jcT("pt_missing_by_team")) + '</p>' : '') +
+        pv2FindHtml(p) +
         ((p.mine === true && p.kind === "owned") || teamMiss(p) ? '<div class="acts"><button class="btn" type="button" id="ptFound"' + (ptBusy ? ' disabled' : '') + '>' +
           esc(jcFmt("pt_found", { n: p.name })) + '</button></div>' : ''));
     }
@@ -544,11 +638,11 @@ var VIEWS = {
     if (petTab === "about") {
       var facts = pv2Facts(p);
       if (hObj(p.home)) facts.push(['pt_lives', homeText(p.home)]);
-      if (p.wanderer === true) facts.push(['pt_wanderer', jcT("pt_wanderer_help")]);
+      if (p.wanderer === true && p.missing !== true) facts.push(['pt_wanderer', jcT("pt_wanderer_help")]);   /* never while missing (PV2c) */
       facts.push(['pt_chip', jcT(p.microchipped === true ? "pt_yes" : "pt_no_or_unknown")]);
       if (p.description) body += '<p class="desc" dir="auto" id="ptDesc">' + esc(p.description) + '</p>';
       body += jcFactsHtml(facts.map(function(f){ return [jcT(f[0]), f[1]]; }), "ptFacts");
-      body += pv2WordsHtml(p);
+      body += pv2PersHtml(p) + pv2WordsHtml(p);
       /* my own pet: the household's controls */
       if (p.mine === true) body += ownerHtml(p);
       else if (teamMiss(p)) body += ownerHtml(p, true);       /* the Pets team: the same panel, the missing switch only */
@@ -657,7 +751,9 @@ function waText(p){
      neighbors' shares carry the Commons link, where the home is shown under the server's rules (security review M1,
      Zee 2026-11-11) */
   var where = p.mine === true ? homeText(p.home) : "";
-  return jcFmt(where ? "pt_wa_missing_home" : "pt_wa_missing", { n: p.name, s: speciesText(p), h: where, u: petUrl(p) });
+  var good = pv2GoodLabels(p);           /* PV2c (Q3): a finder reading only WhatsApp needs "Please don't feed me" */
+  return jcFmt(where ? "pt_wa_missing_home" : "pt_wa_missing", { n: p.name, s: speciesText(p), h: where, u: petUrl(p) }) +
+    (good.length ? "\n" + jcFmt("pt2_wa_good", { t: good.join(ar() ? "، " : ", ") }) : "");
 }
 function drawShare(){
   var box = el("ptShare");
@@ -831,8 +927,7 @@ VIEWS.edit = function(){
     pv2EditHtml(f) +
     '<label>' + esc(jcT("pt2_desc")) + '<textarea id="ptDescIn" maxlength="280" dir="auto"></textarea></label>' +
     '<p class="help">' + esc(jcT("pt2_desc_help")) + '</p>' +
-    '<label class="check"><input type="checkbox" id="ptWand"' + (f.wanderer ? ' checked' : '') + '> <span>' + esc(jcT("pt_wanderer_q")) + '</span></label>' +
-    '<p class="help">' + esc(jcT("pt_wanderer_help")) + '</p>' +
+    pv2BadgesHtml(f) +
     '<label class="check"><input type="checkbox" id="ptChipIn"' + (f.microchipped ? ' checked' : '') + '> <span>' + esc(jcT("pt_chip_q")) + '</span></label>' +
     '<p class="help">' + esc(jcFmt("pt_shown_with", { h: myHomeText() })) + '</p>' +
     '<button class="btn" type="submit" id="ptSave"' + (ptBusy || f.shrinking ? ' disabled' : '') + '>' + esc(jcT("mh_save")) + '</button></form>' +
@@ -842,7 +937,6 @@ VIEWS.edit = function(){
   el("ptName").value = f.name; el("ptDescIn").value = f.description;   /* values, not markup */
   el("ptName").addEventListener("input", function(){ f.name = el("ptName").value; });
   el("ptDescIn").addEventListener("input", function(){ f.description = el("ptDescIn").value; });
-  el("ptWand").addEventListener("change", function(){ f.wanderer = el("ptWand").checked; });
   el("ptChipIn").addEventListener("change", function(){ f.microchipped = el("ptChipIn").checked; });
   pv2Wire(f);
   el("ptPhotoIn").addEventListener("change", function(){
