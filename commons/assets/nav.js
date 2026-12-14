@@ -15,6 +15,9 @@ var JC_DEST = [
   { key: "pets",      path: "pets/",      icon: "pets",      label: "feat_pets",        auto: true, module: "pets",     page: true },
   { key: "cats",      path: "cats/",      icon: "cats",      label: "feat_cats",        auto: true, module: "cats",     page: true },   /* CC-1 */
   { key: "community", path: "community/", icon: "community", label: "module_community", auto: true,                     page: false },
+  /* === PV2 (Pets profile v2) additions === */
+  /* === MK (Marketplace) additions === */
+  /* === R6 (The Community) additions === */
   { key: "admin",     path: "admin/",     icon: "tools",     label: "tab_admin",        admin: true }
 ];
 var JC_HOME_DEST = { key: "home", path: "home/", icon: "house", label: "tab_my_home" };
