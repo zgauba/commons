@@ -218,12 +218,12 @@ begin
   end loop;
   e := pg_temp.s53_err(format('select jc_market_save(%L, ''sale'', null, ''Oak dining table'', null, 800, ''+971501234567'')', l1));
   if e is distinct from 'BAD_CATEGORY' then raise exception 'FAIL MK10b null category → %', e; end if;
-  foreach s in array array['borrow', 'wanted', 'Sale'] loop
+  foreach s in array array['wanted', 'Sale'] loop   -- MK-d: 'borrow' is a kind now (s54)
     e := pg_temp.s53_err(format('select jc_market_save(%L, %L, ''other'', ''Oak dining table'', null, 800, ''+971501234567'')', l1, s));
     if e is distinct from 'BAD_KIND' then raise exception 'FAIL MK10c kind % → %', s, e; end if;
     k := k + 1;
   end loop;
-  foreach s in array array['borrow', 'Sell', ''] loop
+  foreach s in array array['Sell', '', 'Borrow'] loop   -- MK-d: 'borrow' is a list now (s54)
     e := pg_temp.s53_err(format('select jc_market_list(%L, false)', s));
     if e is distinct from 'BAD_KIND' then raise exception 'FAIL MK10d list kind % → %', s, e; end if;
     k := k + 1;
@@ -534,7 +534,7 @@ begin
   -- MK52 the Borrow area is there and empty; switched off, Buy & Sell's lists are empty
   perform pg_temp.s53_as(r4);
   v := jc_market_for_me();
-  if v -> 'borrow' <> '{"borrowed": [], "to_answer": [], "still_lending": [], "lapsed_requests": []}'::jsonb
+  if v -> 'borrow' <> '{"borrowed": [], "to_answer": [], "still_lending": [], "lapsed_requests": [], "out": [], "waiting": []}'::jsonb   -- MK-d: + out, waiting
      or not (v -> 'sell' ? 'checkin' and v -> 'sell' ? 'ended') then raise exception 'FAIL MK52 shape: %', v; end if;
   k := k + 1;
 
@@ -915,8 +915,9 @@ begin
   e := pg_temp.s53_err('select jc_admin_module_set(''borrow'', true)');
   if e is distinct from 'NOT_ADMIN' then raise exception 'FAIL MK120d → %', e; end if;
   perform pg_temp.s53_as(c1);
-  e := pg_temp.s53_err('select jc_admin_module_set(''borrow'', true)');
-  if e is distinct from 'BAD_MODULE' then raise exception 'FAIL MK120e borrow is MK-d → %', e; end if;
+  v := jc_admin_module_set('borrow', true);                                 -- MK-d: borrow is switchable (s54)
+  if (v #>> '{borrow,enabled}')::boolean is not true then raise exception 'FAIL MK120e borrow on: %', v; end if;
+  perform jc_admin_module_set('borrow', false);
   k := k + 5;
   -- MK121 the name: renamed; Marketplace / Market / السوق reserved for another section
   v := jc_admin_module_label_set('marketplace', 'Souq', 'سوق', null, null);
