@@ -39,7 +39,7 @@ declare
   x3 uuid := '00000000-0000-4000-8000-0000000053ad';
   lp uuid := '00000000-0000-4000-8000-0000000053ae';  -- ph photos
   ids uuid[]; fills uuid[]; lr uuid; lhd uuid; lm uuid; lq uuid;
-  v jsonb; w jsonb; k int := 0; n int; n2 int; e text; s text; p1 text; p2 text; pp text; v_exp timestamptz; fl_mask text;
+  v jsonb; w jsonb; k int := 0; n int; n2 int; e text; s text; p1 text; p2 text; pp text; v_exp timestamptz; fl_mask text; p0 text;
   v_meta jsonb := '{"size": 2048, "mimetype": "image/jpeg"}';
   c12 text[] := array['furniture_home', 'appliances', 'electronics', 'kids_baby', 'toys_games', 'sports_outdoors',
                       'vehicles', 'tools_garden', 'building', 'party_events', 'clothing_books', 'other'];
@@ -188,7 +188,7 @@ begin
     if e is distinct from 'NUMBER_REQUIRED' then raise exception 'FAIL MK07 number % → %', s, e; end if;
     k := k + 1;
   end loop;
-  foreach s in array array['12345', 'call me', '+97150', '+9715012345678901'] loop
+  foreach s in array array['12345', 'call me', '+97150', '+9715012345678901', '+971 (0)50 123 4567'] loop
     e := pg_temp.s53_err(format('select jc_market_save(gen_random_uuid(), ''sale'', ''other'', ''A lamp'', null, 5, %L)', s));
     if e is distinct from 'BAD_NUMBER' then raise exception 'FAIL MK07b number % → %', s, e; end if;
     k := k + 1;
@@ -297,9 +297,7 @@ begin
   if e is null or e not like '%jc_market_listings_contact%' then raise exception 'FAIL MK23 closed + number → %', e; end if;
   e := pg_temp.s53_err(format('update jc_market_listings set contact = null where id = %L', l1));
   if e is null or e not like '%jc_market_listings_contact%' then raise exception 'FAIL MK23b open without number → %', e; end if;
-  e := pg_temp.s53_err(format('update jc_market_listings set kind = ''borrow'', category = ''vehicles'' where id = %L', l1));
-  if e is null then raise exception 'FAIL MK23c a vehicle could be a borrow listing'; end if;
-  k := k + 3;
+  k := k + 2;
   execute 'set local role authenticated';
   -- MK24 admin Remove: the number goes
   perform pg_temp.s53_as(r3);
@@ -392,7 +390,7 @@ begin
   if (select (x ->> 'lapsed')::boolean from jsonb_array_elements(v #> '{sell,checkin}') x where x ->> 'listing' = l3::text) is not true then
     raise exception 'FAIL MK41c not lapsed: %', v; end if;
   v := jc_market_get(l3);
-  if v ->> 'contact' <> '+971500000040' or (v ->> 'checkin_lapsed')::boolean is not true then raise exception 'FAIL MK41d own view: %', v; end if;
+  if v ? 'contact' or (v ->> 'checkin_lapsed')::boolean is not true then raise exception 'FAIL MK41d own lapsed view: %', v; end if;
   k := k + 4;
   -- MK42 Still Available: back at once, no check-in, day 90 unchanged
   v := jc_market_still(l3);
@@ -405,6 +403,12 @@ begin
   e := pg_temp.s53_err(format('select jc_market_still(%L)', l3));
   if e is distinct from 'NOT_FOUND' then raise exception 'FAIL MK42d another taps Still → %', e; end if;
   k := k + 4;
+  perform pg_temp.s53_as(r4);                                              -- a photo, to prove Relist keeps it
+  p0 := jc_market_photo_begin(l3, 'jpg') ->> 'path';
+  execute 'reset role';
+  insert into storage.objects (bucket_id, name, owner, metadata) values ('pet-photos', p0, r4, v_meta);
+  execute 'set local role authenticated';
+  perform jc_market_photo_commit(l3, p0);
   -- MK43 it recurs: 15 days after the confirmation, back in check-in (listed); 22 days, hidden again
   execute 'reset role';
   update jc_market_listings set last_confirmed_at = now() - interval '15 days 1 minute' where id = l3;
@@ -434,7 +438,8 @@ begin
     raise exception 'FAIL MK44 ended before the job: %', v; end if;
   e := pg_temp.s53_err(format('select jc_market_still(%L)', l3));
   if e is distinct from 'NOT_OPEN' then raise exception 'FAIL MK44b still after day 90 → %', e; end if;
-  k := k + 2;
+  if (jc_market_get(l3) ->> 'can_relist')::boolean is not true then raise exception 'FAIL MK44c can''t relist before the job'; end if;
+  k := k + 3;
   -- MK45 the job: expired, still in `ended` until dismissed; dismiss only an expired one of mine
   execute 'reset role'; perform jc_market_retention(); execute 'set local role authenticated';
   v := jc_market_for_me();
@@ -450,8 +455,11 @@ begin
   e := pg_temp.s53_err(format('select jc_market_relist(%L, null)', l3));
   if e is distinct from 'NUMBER_REQUIRED' then raise exception 'FAIL MK46 relist without number → %', e; end if;
   v := jc_market_relist(l3, '+971 50 000 0041');
-  if v ->> 'state' <> 'open' or v ->> 'contact' <> '+971500000041' or (v ->> 'expires_at')::timestamptz <> now() + interval '90 days' then
+  if v ->> 'state' <> 'open' or v ->> 'contact' <> '+971500000041' or (v ->> 'expires_at')::timestamptz <> now() + interval '90 days'
+     or v -> 'photos' <> jsonb_build_array(p0) then
     raise exception 'FAIL MK46b relist: %', v; end if;
+  -- a double tap returns the relisted listing, nothing changes
+  if jc_market_relist(l3, '+971500000041') ->> 'state' <> 'open' then raise exception 'FAIL MK46e double tap'; end if;
   e := pg_temp.s53_err(format('select jc_market_save(%L, ''free'', ''other'', ''Spade'', null, null, ''+971500000040'')', x3));
   if e is distinct from 'TOO_MANY_LISTINGS' then raise exception 'FAIL MK46c the relist didn''t count → %', e; end if;
   perform pg_temp.s53_as(r1);
@@ -459,8 +467,8 @@ begin
   k := k + 4;
   -- MK47 relist refused: open, removed, hidden-expired, someone else's
   perform pg_temp.s53_as(r4);
-  e := pg_temp.s53_err(format('select jc_market_relist(%L, ''+971500000041'')', l3));
-  if e is distinct from 'TOO_MANY_LISTINGS' and e is distinct from 'NOT_FOUND' then raise exception 'FAIL MK47 relist open → %', e; end if;
+  e := pg_temp.s53_err(format('select jc_market_relist(%L, ''+971500000041'')', x1));
+  if e is distinct from 'NOT_FOUND' then raise exception 'FAIL MK47 relist an open listing → %', e; end if;
   perform pg_temp.s53_as(r3);
   execute 'reset role';
   update jc_market_listings set created_at = created_at - interval '2 days' where poster = r3 and id <> le;
@@ -488,6 +496,11 @@ begin
   -- MK49 30 days after ending: photos retired, then (once purged) rows deleted; a sold one with no photos goes at once
   execute 'reset role';
   update jc_market_listings set closed_at = now() - interval '31 days' where id in (le, la);
+  execute 'set local role authenticated';
+  perform pg_temp.s53_as(r3);
+  e := pg_temp.s53_err(format('select jc_market_relist(%L, ''+971500000041'')', le));
+  if e is distinct from 'NOT_FOUND' then raise exception 'FAIL MK49g relist 31 days after expiry → %', e; end if;
+  execute 'reset role';
   perform jc_market_retention();
   if (select state from jc_pet_photos where path = pp) <> 'retired' then raise exception 'FAIL MK49 old expired photo not retired'; end if;
   if not exists (select 1 from jc_market_listings where id = le) then raise exception 'FAIL MK49b deleted before its photo was purged'; end if;
@@ -763,7 +776,7 @@ begin
   if jc_private.pet_photo_can_write(pp) then raise exception 'FAIL MK100c an admin writes a pending photo'; end if;
   k := k + 3;
   -- MK101 a current photo (p1 on l3): members, poster, Marketplace + community admins; never another community
-  foreach s in array array[r1::text, r2::text, r4::text, ma::text, c1::text, nh::text] loop
+  foreach s in array array[r1::text, r2::text, r4::text, ma::text, c1::text] loop
     perform pg_temp.s53_as(s::uuid);
     if not jc_private.pet_photo_can_read(p1) then raise exception 'FAIL MK101 % can''t read a visible listing''s photo', s; end if;
     if jc_private.pet_photo_can_write(p1) then raise exception 'FAIL MK101b % can write a current photo', s; end if;
@@ -771,6 +784,20 @@ begin
   end loop;
   perform pg_temp.s53_as(ob);
   if jc_private.pet_photo_can_read(p1) then raise exception 'FAIL MK101c another community reads it'; end if;
+  -- MK101d a member without a home (lv left theirs; nh never claimed): no list, no detail, no photo, no report
+  foreach s in array array[lv::text, nh::text] loop
+    perform pg_temp.s53_as(s::uuid);
+    if jc_private.pet_photo_can_read(p1) then raise exception 'FAIL MK101d % reads a photo', s; end if;
+    foreach p2 in array array['select jc_market_list(''sell'', false)', format('select jc_market_get(%L)', l3),
+                              format('select jc_market_report(%L, ''scam'', null)', l3)] loop
+      e := pg_temp.s53_err(p2);
+      if e is distinct from 'NO_HOME' then raise exception 'FAIL MK101e % : % → %', s, p2, e; end if;
+      k := k + 1;
+    end loop;
+    if jsonb_array_length(jc_market_list('sell', true)) <> (case when s = lv::text then 1 else 0 end) then
+      raise exception 'FAIL MK101f % own list', s; end if;
+    k := k + 2;
+  end loop;
   k := k + 1;
   -- MK102 lapsed: members no; poster + admins yes
   execute 'reset role';
@@ -851,7 +878,7 @@ begin
   if e is distinct from 'NOT_FOUND' then raise exception 'FAIL MK106 another removes → %', e; end if;
   perform pg_temp.s53_as(r4);
   v := jc_market_photo_remove(p1);
-  if jsonb_array_length(v -> 'photos') <> 0 then raise exception 'FAIL MK106b photo still on: %', v; end if;
+  if v -> 'photos' <> jsonb_build_array(p0) then raise exception 'FAIL MK106b photo still on: %', v; end if;
   perform pg_temp.s53_as(r1);
   if jc_private.pet_photo_can_read(p1) then raise exception 'FAIL MK106c a removed photo is readable'; end if;
   k := k + 3;

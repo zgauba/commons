@@ -37,7 +37,9 @@
 -- (2) restore the 5 replaced bodies and the 3 widened CHECKs from the migrations named above; (3) retire every
 -- listing photo row, let the sweep purge them, then delete from jc_pet_photos where listing_id is not null; drop
 -- constraint jc_pet_photos_listing_fk, index jc_pet_photos_listing, column listing_id; (4) drop the 24 functions;
--- (5) drop table jc_market_reports, jc_market_listings; (6) delete the history row.
+-- (5) drop table jc_market_reports, jc_market_listings; (6) delete from jc_hits where page = 'marketplace' and from
+-- jc_maintenance_log where job = 'market_purge' BEFORE restoring their CHECKs in (2); remove the `marketplace` key
+-- from jc_communities.modules / module_labels; (7) delete the history row.
 
 -- ---------- 1. tables ----------
 create table public.jc_market_listings (
@@ -79,7 +81,8 @@ create table public.jc_market_listings (
 );
 alter table public.jc_market_listings enable row level security;
 revoke all on table public.jc_market_listings from public, anon, authenticated;
-create index jc_market_listings_board  on public.jc_market_listings (community_id, state, created_at desc);
+create index jc_market_listings_board  on public.jc_market_listings
+  (community_id, (coalesce(relisted_at, created_at)) desc, id) where state = 'open';
 create index jc_market_listings_poster on public.jc_market_listings (poster, created_at) where poster is not null;
 create index jc_market_listings_home   on public.jc_market_listings (home_id, state) where home_id is not null;
 create index jc_market_listings_ended  on public.jc_market_listings (closed_at) where closed_at is not null;
@@ -179,6 +182,7 @@ begin
   select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
   perform jc_module_on(v_comm, 'marketplace');
   if coalesce(p_kind, '') <> 'sell' then raise exception 'BAD_KIND'; end if;
+  if not coalesce(p_mine, false) and v_home is null then raise exception 'NO_HOME'; end if;   -- review: a removed member
   if coalesce(p_mine, false) then
     return coalesce((select jsonb_agg(jc_market_card(l, true) order by coalesce(l.relisted_at, l.created_at) desc, l.id)
                        from jc_market_listings l
@@ -208,15 +212,18 @@ begin
   v_own := l.poster = v_user;
   v_vis := jc_market_visible(l);
   if not v_own and not v_vis then raise exception 'NOT_FOUND'; end if;
+  if not v_own and v_home is null then raise exception 'NO_HOME'; end if;   -- review: a removed member reads nothing
   return jc_market_card(l, v_own) || jsonb_strip_nulls(jsonb_build_object(
     'description', l.description,
     'photos', jc_market_photos(l.id),
     'home', (select jsonb_build_object('village', h.village_key, 'type', h.home_type, 'building', h.building,
                                        'number', h.number_raw) from jc_homes h where h.id = l.home_id),
-    'contact', case when v_own or v_vis then l.contact end,
+    'contact', case when v_vis then l.contact end,          -- only while visible, the poster's own view included
     'reported_by_me', case when not v_own then exists (select 1 from jc_market_reports r
                                                          where r.listing_id = l.id and r.reporter = v_user) end,
-    'can_relist', case when v_own then l.state = 'expired' and l.hidden_at is null end));
+    'can_relist', case when v_own then (l.state = 'expired' or (l.state = 'open' and l.expires_at <= now()))
+                                       and l.hidden_at is null
+                                       and coalesce(l.closed_at, l.expires_at) > now() - interval '30 days' end));
 end;
 $$;
 
@@ -224,12 +231,12 @@ $$;
 create function public.jc_market_phone(p text) returns text
 language sql immutable set search_path = public, pg_temp
 as $$
-  select case when d ~ '^\+[0-9]{8,15}$' then d end
+  select case when d ~ '^\+[0-9]{8,15}$' and d !~ '^\+9710' then d end   -- +971 (0)50 … is a wrong number
     from (select regexp_replace(regexp_replace(coalesce(p, ''), '[\s().-]', '', 'g'), '^00', '+') d) x;
 $$;
 revoke execute on function public.jc_market_phone(text) from public, anon, authenticated;
 
--- caps for a new listing (or a relist): call under no lock; takes the per-account then per-community locks itself
+-- caps for a new listing (or a relist): takes the per-account, per-home, then per-community locks itself (fixed order)
 create function public.jc_market_caps(p_user uuid, p_comm text, p_home uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp
 as $$
@@ -237,8 +244,11 @@ begin
   perform pg_advisory_xact_lock(hashtext('jc_market:user'), hashtext(p_user::text));
   if (select count(*) from jc_market_listings
        where poster = p_user and greatest(created_at, coalesce(relisted_at, created_at)) > now() - interval '1 day') >= 3
-     or (select count(*) from jc_market_listings where poster = p_user and state = 'open') >= 10
-     or (select count(*) from jc_market_listings where home_id = p_home and state = 'open') >= 20 then
+     or (select count(*) from jc_market_listings where poster = p_user and state = 'open') >= 10 then
+    raise exception 'TOO_MANY_LISTINGS';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('jc_market:home'), hashtext(p_home::text));
+  if (select count(*) from jc_market_listings where home_id = p_home and state = 'open') >= 20 then
     raise exception 'TOO_MANY_LISTINGS';
   end if;
   perform pg_advisory_xact_lock(hashtext('jc_market:comm'), hashtext(p_comm));
@@ -278,6 +288,8 @@ begin
   v_phone := jc_market_phone(p_contact);
   if v_phone is null then raise exception 'BAD_NUMBER'; end if;
 
+  -- review: the account lock first, so a double submit of one new p_id finds the first one's row and edits it
+  perform pg_advisory_xact_lock(hashtext('jc_market:user'), hashtext(v_user::text));
   select * into l from jc_market_listings where id = p_id for update;
   if found then
     if l.community_id <> v_comm or l.poster is distinct from v_user then raise exception 'NOT_FOUND'; end if;
@@ -327,9 +339,17 @@ begin
   v_phone := jc_market_phone(p_contact);
   if v_phone is null then raise exception 'BAD_NUMBER'; end if;
   if v_home is null then raise exception 'NO_HOME'; end if;
-  perform jc_market_caps(v_user, v_comm, v_home);
+  perform pg_advisory_xact_lock(hashtext('jc_market:user'), hashtext(v_user::text));
   select * into l from jc_market_listings where id = p_id and community_id = v_comm and poster = v_user for update;
-  if not found or l.state <> 'expired' or l.hidden_at is not null then raise exception 'NOT_FOUND'; end if;
+  if not found then raise exception 'NOT_FOUND'; end if;
+  -- a double tap: the first relist already opened it
+  if l.state = 'open' and l.relisted_at > now() - interval '1 minute' then return jc_market_get(p_id); end if;
+  -- expired (by the job, or past day 90 before it ran), not hidden, and its photos not yet gone (30 days)
+  if not (l.state = 'expired' or (l.state = 'open' and l.expires_at <= now())) or l.hidden_at is not null
+     or coalesce(l.closed_at, l.expires_at) <= now() - interval '30 days' then
+    raise exception 'NOT_FOUND';
+  end if;
+  perform jc_market_caps(v_user, v_comm, v_home);
   update jc_market_listings
      set state = 'open', contact = v_phone, closed_at = null, closed_by = null, home_id = v_home,
          village_key = (select h.village_key from jc_homes h where h.id = v_home),
@@ -348,7 +368,8 @@ declare v_user uuid; v_comm text; v_home uuid;
 begin
   select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
   update jc_market_listings set ended_seen_at = coalesce(ended_seen_at, now())
-   where id = p_id and community_id = v_comm and poster = v_user and state = 'expired';
+   where id = p_id and community_id = v_comm and poster = v_user
+     and (state = 'expired' or (state = 'open' and expires_at <= now()));   -- review: before the job has run too
   if not found then raise exception 'NOT_FOUND'; end if;
   return jsonb_build_object('id', p_id, 'dismissed', true);
 end;
@@ -387,6 +408,7 @@ begin
   perform jc_module_on(v_comm, 'marketplace');
   if coalesce(p_reason, '') not in ('banned', 'scam', 'offensive', 'wrong_info', 'other') then raise exception 'BAD_REASON'; end if;
   if v_note is not null and char_length(v_note) > 280 then raise exception 'BAD_NOTE'; end if;
+  if v_home is null then raise exception 'NO_HOME'; end if;
   select * into l from jc_market_listings where id = p_id and community_id = v_comm for update;
   if not found then raise exception 'NOT_FOUND'; end if;
   if l.poster = v_user then raise exception 'OWN_LISTING'; end if;
@@ -850,7 +872,10 @@ as $function$
      where ph.path = p_name
        and ((ph.state = 'pending' and ph.created_by = auth.uid())
             or (ph.state = 'current'
-                and (l.poster = auth.uid() or public.jc_market_visible(l)
+                and (l.poster = auth.uid()
+                     or (public.jc_market_visible(l)
+                         and exists (select 1 from public.jc_home_members hm                  -- review: not a removed member
+                                      where hm.user_id = auth.uid() and hm.community_id = l.community_id))
                      or (l.state = 'open' and public.jc_admin_has('marketplace'))))));
 $function$;
 
