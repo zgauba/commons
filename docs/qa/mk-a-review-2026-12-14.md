@@ -60,7 +60,38 @@ PASS 0 · FAIL 0 · DEFERRED 1 · HUMAN 7 · CI-LATER 0 → NOT READY (HUMAN row
 Code reviewer's last line (re-review of 9d3b015):
 CODE-REVIEW quoted: critical=0 high=0 head=9d3b01580d220cb8c822b141153aa6d9cd89e1e8
 
+## Rebase onto R6a (live) — round 2
+
+Brought up to `origin/feat/r6a-db` after R6a (20261214170000) and PV2a (20261214160000) went live. The work was rebased locally (head f8fc34f, reviewed and evaluated below). A force push is blocked by the local git guard, so the branch carries a merge commit (39a4975) whose tree is byte-identical to f8fc34f (`git diff f8fc34f 39a4975` is empty).
+Conflicts: `00_grants` (R6a's 5 info functions + MK's 17, both kept) and `s45` MS11 (`community` and `marketplace` both switchable; `borrow`, `''`, `Events`, `directory`, `Community`, `Marketplace` refused).
+The 5 replaced bodies were regenerated from live `pg_get_functiondef` (read-only) plus MK-marked lines only. Live vs migration:
+- `jc_admin_module_set`: + `'marketplace'` in the list (R6a's `'community'` kept).
+- `jc_admin_module_label_set`: + `'marketplace'` in the list and the built-in `"marketplace": ["Marketplace", "Market", "السوق"]`.
+- `jc_maintenance_status`: + `('market_purge')`.
+- `pet_photo_can_read` / `_can_write`: + the MK `or exists (...)` listing branch; live branches unchanged.
+
+Version 20261214200000 is unique (live has …100000, …160000, …170000).
+
+Dry run (tree f8fc34f): part 1 `ALL_TESTS_PASSED (1190 checks)`, part 2 `ALL_TESTS_PASSED (1561 checks)`; nothing persisted (live counts 0).
+
+Re-reviews of the change (f8fc34f):
+- database-reviewer: 0 findings. It diffed the live definitions itself; the CHECK lists start from live.
+- security-reviewer: 0 findings. All pets / stray / cats branches are text-identical; the MK branch keeps its protections.
+- code-reviewer: 0 findings.
+
+### Round 2 (final), head f8fc34f, contract b8a2cd09
+
+| # | Verdict | Evidence (short) |
+|---|---|---|
+| 1–7 | HUMAN | proofs run only on live JubailCommons (evaluator barred); s53 cases present; Check / Proof cells unchanged since e9bad0a; changed tests not weakened |
+| 8 | DEFERRED | Post-merge: the integrator's live apply |
+
+PASS 0 · FAIL 0 · DEFERRED 1 · HUMAN 7 · CI-LATER 0 → NOT READY (Zeeshan accepts the dry-run output).
+
+Code reviewer's last line (re-review of f8fc34f):
+CODE-REVIEW quoted: critical=0 high=0 head=f8fc34f8c84898f6cd35fafde29a4e179467c646
+
 ## Merge evidence
 TIER: 3
-EVALUATOR: NOT READY head=9d3b01580d220cb8c822b141153aa6d9cd89e1e8 contract=9f7000d4
-CODE-REVIEW: critical=0 high=0 head=9d3b01580d220cb8c822b141153aa6d9cd89e1e8
+EVALUATOR: NOT READY head=f8fc34f8c84898f6cd35fafde29a4e179467c646 contract=b8a2cd09
+CODE-REVIEW: critical=0 high=0 head=f8fc34f8c84898f6cd35fafde29a4e179467c646
