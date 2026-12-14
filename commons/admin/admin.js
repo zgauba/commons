@@ -1791,7 +1791,9 @@ function adminsPanel(e){
   if (!adminsData) return '<div class="adminsbox"><p class="help">' + esc(jcT("working")) + '</p></div>';
   var rows = adminsData.admins.map(function(a){
     var home = a.number ? jcHomeLabel(a) : "";
-    return '<li><span><b>' + esc(a.name) + '</b>' + (home ? '<small>' + esc(home) + '</small>' : '') + '</span>' +
+    return '<li><span><b dir="auto">' + esc(a.name) + '</b>' +
+      (a.email_masked && a.email_masked !== a.name ? '<small class="adEmail" dir="ltr">' + esc(a.email_masked) + '</small>' : '') +   /* ME */
+      (home ? '<small>' + esc(home) + '</small>' : '') + '</span>' +
       '<button class="mini danger" type="button" data-unadmin="' + esc(a.user_id) + '" data-name="' + esc(a.name) + '">' +
       esc(jcT("adm_admins_remove")) + '</button></li>';
   }).concat(adminsData.links.map(function(l){

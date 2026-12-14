@@ -520,7 +520,7 @@ neighbours know who you are". It also makes the admin grant flow (AG-1) usable: 
 - Privacy copy: the disclosure under the field and the privacy promise say the name is required and who sees it.
 
 ### Masked email beside names on the other admin lists  ·  DB + app  ·  pre-launch  ·  from SN-2 (Zee 2026-12-09)
-**Admins list ✓ done 2026-12-10 in AG-1 (#31, #32).** Still open: event admins and Cats role rows.
+**Admins list ✓ done 2026-12-10 in AG-1 (#31, #32).** **✓ Event admins + Cats station picker done 2026-12-12 (ME, `docs/plans/ME-contract.md`; migration `20261212100000` applied live).** Cats coordinator / volunteer rows were already covered by the Admins list (AG-1).
 SN-2 shows the masked email (`z•••@gmail.com`) beside a chosen name on **Households** only (Zee chose "Households
 only"). Still to do, so lookalike names can be told apart everywhere an organizer picks a person: the **Admins**
 list, **event admins** and **Cats role rows** (coordinators / volunteers / station feeders). Each list's RPC gains

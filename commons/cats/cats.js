@@ -276,7 +276,9 @@ var VIEWS = {
       '<fieldset id="caWho"><legend>' + esc(jcT("ca_people")) + '</legend>' +
         (people.length ? people.map(function(p){
           var r = s.people[p.user_id] || "";
-          return '<label>' + '<span dir="auto">' + esc(p.name || jcT("ca_someone")) + '</span><select data-person="' + esc(p.user_id) + '"' + off + '>' +
+          var em = typeof p.email_masked === "string" && p.email_masked && p.email_masked !== p.name ? p.email_masked : "";   /* ME */
+          return '<label>' + '<span><span dir="auto">' + esc(p.name || jcT("ca_someone")) + '</span>' +
+            (em ? ' <small class="lblsub" dir="ltr">' + esc(em) + '</small>' : '') + '</span><select data-person="' + esc(p.user_id) + '"' + off + '>' +
             ["", "lead", "feeder", "backup"].map(function(x){ return '<option value="' + x + '"' + (x === r ? ' selected' : '') + '>' + esc(jcT(x ? "ca_r_" + x : "ca_r_none")) + '</option>'; }).join("") +
             '</select></label>';
         }).join("") : '<p class="help" id="caNoPeople">' + esc(jcT("ca_no_people")) + '</p>') +
