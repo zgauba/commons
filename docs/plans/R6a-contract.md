@@ -1,7 +1,7 @@
 # R6a — The Community: database (Info pages, module switch, directory) — contract
 Status: agreed 2026-12-14 (plan final, Zeeshan "defaults are good"; intent check before code)
 Plan: `docs/plans/R6-plan.md` §4 (database design), §5 (PII), §10 (decisions), §11 (villa-number follow-on).
-Migration: `supabase/commons/migrations/20261214160000_r6a_community.sql` (target JubailCommons `qrpxfssdeeuzmsmlbtbu`).
+Migration: `supabase/commons/migrations/20261214170000_r6a_community.sql` (target JubailCommons `qrpxfssdeeuzmsmlbtbu`).
 SQL slice: `tests/sql/s52_community.test.sql` (own communities `testville52` / `testville52b`, never a real one).
 Live apply: **not in this PR's hands.** The coordinator applies it at integration, regenerating the two replaced bodies
 (`jc_admin_module_set`, `jc_directory_list`) from the live definitions at that moment, so another lane's keys survive.

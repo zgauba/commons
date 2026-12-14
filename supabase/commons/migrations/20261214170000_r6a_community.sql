@@ -32,7 +32,7 @@
 --   (3) take the LIVE bodies of jc_admin_module_set and jc_directory_list (pg_get_functiondef) and remove only the two
 --       lines marked R6a — never restore an older file's body over keys another lane added since (MK);
 --   (4) update jc_communities set modules = modules - 'community' where id = 'e2e';
---   (5) delete from supabase_migrations.schema_migrations where version = '20261214160000'.
+--   (5) delete from supabase_migrations.schema_migrations where version = '20261214170000'.
 --   Old admin-log rows ('info_save', 'info_hide') stay as history.
 
 -- ---------- 1. table ----------
