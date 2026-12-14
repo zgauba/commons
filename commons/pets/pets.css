@@ -22,3 +22,16 @@
 .seenbox .btn{flex:1 1 auto}
 #ptMapKey, #ptMapNone{margin:0}
 #ptPickHelp:focus{outline:none}
+/* PV2b — the edit form's "About [N] years old" line: the number box sits between its words */
+.ptyears{align-items:center}
+.ptyears .ptyrs{width:5.5em; flex:0 0 auto}   /* beats the shared field width (100%) */
+/* PV2c — the missing box's "If you find ⟨name⟩": Good to know chips and the description, under the alarm's own lines */
+#ptFind{margin-top:10px}
+#ptFind .head{margin-top:6px}
+#ptFindDesc{margin:6px 0 0}
+/* the amber Good to know chip on the light theme: #f2b33c on sand is ~1.8:1, this is ≥ 4.5:1 (moves to tokens.css
+   as the light --jc-warn at integration: PV2-shared-changes §6) */
+[data-theme="light"] .chip.warn{color:#8a5a00; border-color:#8a5a00}
+/* PV2c — a Personality toggle past the 4-pick limit reads as off (pills have no shared disabled look yet:
+   PV2-shared-changes §7) */
+.pttog:disabled{opacity:.45; cursor:not-allowed}
