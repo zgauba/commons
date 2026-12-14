@@ -76,3 +76,6 @@ escaped; no secrets.
   "an open invite link alone keeps the box listed" (fails when `held` ignores links, checked).
 
 ## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=c05fa65df1329ef1a9e190a2f7418f8295d9431b contract=3de010e6
+CODE-REVIEW: critical=0 high=0 head=8d71173
