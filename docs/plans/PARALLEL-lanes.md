@@ -11,7 +11,13 @@ Each lane builds in its own git worktree and branch. **Protected files** may be 
 | **Add** new lines (keys, a tab entry, a view, functions, CSS rules, test fixtures) | Allowed, **only inside that lane's own marked block** (`/* === <ID> (<name>) additions === */`) |
 | **Change or delete** an existing line, or add anywhere outside the lane's block | **Not done.** Written up in `docs/plans/<ID>-shared-changes.md`: file, location, exact before → after, why, which test proves it. Zeeshan reviews it; it is applied at integration, one lane at a time |
 
-**Protected files:** `commons/assets/strings.js`, `commons/admin/admin.js`, `commons/admin/admin.css`,
+**Strings (split 2026-12-14):** the dictionary is `commons/assets/strings.js` (core) plus one pack per module in
+`commons/assets/strings/` (events, bookings, pets, cats, admin), loaded by every page in the order `commons/index.html`
+lists them. **Each lane has its own pack file** (`strings/pv2.js`, `strings/mk.js`, `strings/r6.js`, already loaded by
+every page): the lane adds its new keys there, EN in the first object and the AR twin in the second, and owns that
+file outright. The core file and the module packs are protected.
+
+**Protected files:** `commons/assets/strings.js` and `commons/assets/strings/{events,bookings,pets,cats,admin}.js`, `commons/admin/admin.js`, `commons/admin/admin.css`,
 `commons/assets/nav.js`, `commons/assets/landing.js`, `commons/assets/api.js`, `commons/assets/app.css`,
 `commons/assets/tokens.css`, `tests/e2e/specs/backends.js`, `tests/e2e/specs/stub.js`, `docs/architecture.md`,
 `docs/plans/ROADMAP.md`. A lane that needs a protected file without a marked block adds nothing there: it writes the
