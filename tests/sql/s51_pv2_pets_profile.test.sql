@@ -7,6 +7,7 @@ declare
   o1 uuid := '00000000-0000-4000-8000-000000005101';  -- owner (home 1)
   o2 uuid := '00000000-0000-4000-8000-000000005102';  -- neighbour (home 2)
   ad uuid := '00000000-0000-4000-8000-000000005103';  -- Pets admin (no home)
+  kz uuid := '00000000-0000-4000-8000-000000005104';  -- owner in testville51b (time zone UTC+14)
   v jsonb; w jsonb; x jsonb; k int := 0; msg text; f text; h1 text; h2 text; n int;
   v_rex uuid; v_bo uuid; v_plain uuid; v_bun uuid;
   v_today date := (now() at time zone 'Asia/Dubai')::date;
@@ -118,7 +119,14 @@ begin
       '{"birth_year": 2023, "birth_month": 2, "birth_day": 31}',
       '{"birth_year": 2023, "birth_month": null, "birth_day": 5}',
       '{"birth_year": null, "birth_month": 5, "birth_day": null}',
-      '{"breed": "' || repeat('b', 41) || '"}'] loop
+      '{"breed": "' || repeat('b', 41) || '"}',
+      -- db / security review: shapes that must never reach a raw error
+      '{"prompts": [1]}', '{"prompts": ["x"]}', '{"prompts": [null]}', '{"prompts": [[]]}', '{"prompts": {"k": "known_for"}}',
+      '{"good_to_know": "escape"}', '{"personality": [1]}', '{"personality": [null]}', '{"good_to_know": [["escape"]]}',
+      '{"birth_year": "2022"}', '{"birth_year": 2022.5}', '{"birth_year": -1}',
+      '{"birth_year": 2023, "birth_month": 4, "birth_day": 31}', '{"birth_year": 2023, "birth_month": 2, "birth_day": 29}',
+      '{"good_to_know": ["escape", "escape", "escape", "escape", "escape", "escape", "escape"]}',
+      '{"description": "' || repeat('d', 300) || '", "prompts": [{"k": "known_for", "t": "' || repeat('x', 8000) || '"}]}'] loop
     msg := pg_temp.s51_err(format('select jc_pet_save(%L, %L)', v_rex, f));
     if msg is distinct from 'BAD_FIELDS' then raise exception 'FAIL PV04 % → %', f, msg; end if;
     if pg_temp.s51_row(v_rex) <> h1 then raise exception 'FAIL PV04 % changed the pet', f; end if;
@@ -192,6 +200,62 @@ begin
       raise exception 'FAIL PV07d % differs: owner % neighbour % admin %', f, w -> f, x -> f, v -> f; end if;
   end loop;
   k := k + 4;
+
+  -- ---------- PV08 edge dates accepted; size on an existing bird; the community's own time zone (rows 1, 2) ----------
+  perform pg_temp.s51_as(o1);
+  v := jc_pet_save(v_plain, jsonb_build_object('birth_year', extract(year from v_today)::int,
+         'birth_month', extract(month from v_today)::int, 'birth_day', extract(day from v_today)::int));
+  if (v ->> 'birth_day')::int <> extract(day from v_today)::int then raise exception 'FAIL PV08a today refused: %', v; end if;
+  v := jc_pet_save(v_plain, '{"birth_year": 2024, "birth_month": 2, "birth_day": 29}');
+  if (v ->> 'birth_day')::int <> 29 then raise exception 'FAIL PV08b 29 Feb 2024 refused: %', v; end if;
+  msg := pg_temp.s51_err(format('select jc_pet_save(%L, %L)', v_rex, '{"size": "small"}'));   -- Rex is a bird since PV06
+  if msg is distinct from 'BAD_FIELDS' then raise exception 'FAIL PV08c size on an existing bird: %', msg; end if;
+  execute 'reset role';
+  insert into auth.users (id, email) values (kz, 'kz@s51.test');
+  insert into jc_communities (id, name_en, map_lat, map_lng, modules, tz) values
+    ('testville51b', 'Testville 51b', 1.87, -157.4, '{"pets": {"enabled": true}}', 'Pacific/Kiritimati');
+  insert into jc_villages (community_id, key, name_en) values ('testville51b', 'north', 'North');
+  perform jc_code_set('testville51b', 'join', 'S51-JOIN-CODE-02');
+  execute 'set local role authenticated';
+  perform pg_temp.s51_as(kz); perform jc_join('testville51b', 'S51-JOIN-CODE-02'); perform jc_home_claim('north', 'villa', null, '5');
+  -- "today" where that community lives (UTC+14: a calendar day ahead of UTC for ten hours a day)
+  v := jc_pet_save(null, jsonb_build_object('species', 'cat', 'name', 'Kiri',
+         'birth_year', extract(year from (now() at time zone 'Pacific/Kiritimati'))::int,
+         'birth_month', extract(month from (now() at time zone 'Pacific/Kiritimati'))::int,
+         'birth_day', extract(day from (now() at time zone 'Pacific/Kiritimati'))::int));
+  if v ->> 'name' <> 'Kiri' then raise exception 'FAIL PV08d today in the community''s zone refused: %', v; end if;
+  msg := pg_temp.s51_err(format('select jc_pet_save(%L, %L)', v ->> 'id', jsonb_build_object(
+         'birth_year', extract(year from (now() at time zone 'Pacific/Kiritimati') + interval '1 day')::int,
+         'birth_month', extract(month from (now() at time zone 'Pacific/Kiritimati') + interval '1 day')::int,
+         'birth_day', extract(day from (now() at time zone 'Pacific/Kiritimati') + interval '1 day')::int)));
+  if msg is distinct from 'BAD_FIELDS' then raise exception 'FAIL PV08e tomorrow in the community''s zone: %', msg; end if;
+  k := k + 5;
+
+  -- ---------- PV09 the table CHECKs on their own (direct writes as the owner role; 23514 = check_violation) ----------
+  execute 'reset role';
+  foreach f in array array[
+      'birth_month = 2, birth_year = 2023, birth_day = 31', 'birth_year = 2023, birth_month = null, birth_day = 5',
+      'birth_year = null, birth_month = 3, birth_day = null', 'birth_year = 1989', 'birth_year = 2023, birth_month = 13',
+      'breed = repeat(''b'', 41)', 'breed = ''''', 'sex = ''x''', 'sterilised = ''maybe''',
+      'species = ''bird'', size = ''small''', 'species = ''dog'', size = ''huge''',
+      'prompts = ''[{"k": "known_for", "t": "a"}, {"k": "fav_spot", "t": "b"}, {"k": "anything_for", "t": "c"}]''',
+      'prompts = ''[{"k": "known_for", "t": "a"}, {"k": "known_for", "t": "b"}]''', 'prompts = ''[1]''',
+      'prompts = ''[{"k": "known_for", "t": "a", "x": 1}]''', 'prompts = ''{}''',
+      'good_to_know = array[''wanderer'']', 'good_to_know = array[null]::text[]',
+      'personality = array[''social'', ''playful'', ''zoomies'', ''beach'', ''couch'']', 'personality = array[null]::text[]'] loop
+    msg := null;
+    begin
+      execute format('update jc_pets set %s where id = %L', f, v_bo);
+    exception when others then msg := sqlstate;
+    end;
+    if msg is distinct from '23514' then raise exception 'FAIL PV09 CHECK let through or raised %: %', msg, f; end if;
+    k := k + 1;
+  end loop;
+  -- the helper answers false, never an error
+  if jc_pet_prompts_ok(null) or jc_pet_prompts_ok('1') or jc_pet_prompts_ok('{}') or jc_pet_prompts_ok('[1]')
+     or jc_pet_prompts_ok('"x"') or jc_pet_prompts_ok('[[]]') or not jc_pet_prompts_ok('[]') then
+    raise exception 'FAIL PV09z jc_pet_prompts_ok'; end if;
+  k := k + 1;
 
   execute 'reset role';
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);

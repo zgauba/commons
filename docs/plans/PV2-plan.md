@@ -133,6 +133,8 @@ new fields like `description` today (kept with the archived row for the 30-day r
   re-opens a picker (design.md D9). Form state survives the language switch (as today).
 - **About tab:** facts rows Breed · Sex (· Neutered/Spayed) · Age · Size · Lives at · Microchipped (a row with nothing
   isn't shown); Personality chips; "In their family's words" fill-ins.
+- **Saving the age:** the edit form always sends all three `birth_year / birth_month / birth_day` keys together
+  (nulls included), never one alone: the server merges a lone key with the stored ones (PV2a db review L2).
 - **Age text:** exact → "4 years old" / "7 months old" / "Under a month old"; about → "About 4 years old" (this year −
   birth year; "Under a year old" for 0). Year taken in the community's timezone (`jcDateOf(…, cfg)`).
 - **Hero:** Good to know chips (amber) + "Yours"; while missing, the Good to know chips move into the red box and

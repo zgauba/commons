@@ -20,8 +20,8 @@
 --                            later than today (community time zone) is refused; every bad value → BAD_FIELDS.
 -- jc_pet_card(p_pet, p_viewer_home)  body replaced from live: + the 10 keys. Same signature, same audience.
 --
--- Rollback, in this order: 1. re-create jc_pet_save from 20261104000000_s4_pets.sql and jc_pet_card from
--- 20261119140000_pets_admin_missing.sql; 2. alter table jc_pets drop constraint jc_pets_pv2_* (7), drop column
+-- Rollback, in this order: 1. `create or replace` jc_pet_save with the body from 20261104000000_s4_pets.sql and
+-- jc_pet_card with the body from 20261119140000_pets_admin_missing.sql (the new columns' data is lost in step 2); 2. alter table jc_pets drop constraint jc_pets_pv2_* (7), drop column
 -- breed, sex, sterilised, birth_year, birth_month, birth_day, size, prompts, good_to_know, personality;
 -- 3. drop function jc_pet_prompts_ok(jsonb).
 
@@ -35,12 +35,13 @@ as $$
               when jsonb_array_length(p) > 2 then false
               else not exists (
                      select 1 from jsonb_array_elements(p) e
-                      where jsonb_typeof(e) <> 'object'
-                         or (select count(*) from jsonb_object_keys(e)) <> 2
-                         or jsonb_typeof(e -> 'k') is distinct from 'string'
-                         or jsonb_typeof(e -> 't') is distinct from 'string'
-                         or e ->> 'k' not in ('known_for', 'fav_spot', 'anything_for')
-                         or char_length(e ->> 't') not between 1 and 80)
+                      -- CASE, not OR: jsonb_object_keys raises on a scalar, and OR has no promised order (db review M1)
+                      where case when jsonb_typeof(e) <> 'object' then true
+                                 else (select count(*) from jsonb_object_keys(e)) <> 2
+                                      or jsonb_typeof(e -> 'k') is distinct from 'string'
+                                      or jsonb_typeof(e -> 't') is distinct from 'string'
+                                      or e ->> 'k' not in ('known_for', 'fav_spot', 'anything_for')
+                                      or char_length(e ->> 't') not between 1 and 80 end)
                    and (select count(distinct e ->> 'k') from jsonb_array_elements(p) e) = jsonb_array_length(p)
          end
 $$;
@@ -100,6 +101,7 @@ begin
      or (p_fields ? 'wanderer' and jsonb_typeof(p_fields -> 'wanderer') <> 'boolean')
      or (p_fields ? 'microchipped' and jsonb_typeof(p_fields -> 'microchipped') <> 'boolean')
      or char_length(p_fields ->> 'description') > 400
+     or octet_length(p_fields::text) > 8192                                  -- PV2: bounded work before any unnest (security M1)
      -- PV2: shapes (values are the table CHECKs' job; a check_violation below becomes BAD_FIELDS)
      or (p_fields ? 'breed' and jsonb_typeof(p_fields -> 'breed') not in ('string', 'null'))
      or (p_fields ? 'sex' and jsonb_typeof(p_fields -> 'sex') <> 'string')
@@ -110,8 +112,17 @@ begin
                        or (jsonb_typeof(p_fields -> b) = 'number' and (p_fields ->> b) ~ '^[0-9]{1,4}$')))
      or (p_fields ? 'prompts' and jsonb_typeof(p_fields -> 'prompts') <> 'array')
      or exists (select 1 from unnest(array['good_to_know', 'personality']) b
-                 where p_fields ? b and (jsonb_typeof(p_fields -> b) <> 'array'
-                       or exists (select 1 from jsonb_array_elements(p_fields -> b) e where jsonb_typeof(e) <> 'string'))) then
+                 where p_fields ? b and jsonb_typeof(p_fields -> b) <> 'array') then
+    raise exception 'BAD_FIELDS';
+  end if;
+  -- PV2: element shapes and counts, now that every array is known to be an array (security M1, db review M1)
+  if (p_fields ? 'prompts' and (jsonb_array_length(p_fields -> 'prompts') > 2
+        or exists (select 1 from jsonb_array_elements(p_fields -> 'prompts') e where jsonb_typeof(e) <> 'object')))
+     or (p_fields ? 'good_to_know' and jsonb_array_length(p_fields -> 'good_to_know') > 6)
+     or (p_fields ? 'personality' and jsonb_array_length(p_fields -> 'personality') > 16)
+     or exists (select 1 from unnest(array['good_to_know', 'personality']) b
+                 where p_fields ? b
+                   and exists (select 1 from jsonb_array_elements(p_fields -> b) e where jsonb_typeof(e) <> 'string')) then
     raise exception 'BAD_FIELDS';
   end if;
   -- PV2: fill-ins cleaned (a line, no control characters); arrays de-duplicated, first-seen order kept
