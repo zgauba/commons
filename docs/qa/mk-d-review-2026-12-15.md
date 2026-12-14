@@ -33,6 +33,7 @@ SQL suite in a rolled-back dry run, the full e2e suite.
 |---|---|---|
 | d880a7c (after database review) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1761 checks) |
 | f9c8da2 (after security review) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1763 checks) |
+| evaluator fix (withdraw / seen gated) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1768 checks) |
 Nothing persisted (checked after the last run): no `jc_market_loans` table live, 0 listings, 0 `testville%`
 communities, latest live version still 20261214200000.
 
@@ -71,6 +72,15 @@ lender and borrower only; every new RPC scoped to caller + community; grants; ph
 | L5 | Focus after Cancel falls back to the tab | Accepted (jcFocusKeep fallback) |
 | L6 | Missing tests (double tap, NOT_FOUND) | Partly: the gaps above now tested; double tap is covered server-side (s54 idempotency) |
 
+## Evaluator round 1 (final), head dcb5816 — NOT READY
+| Row | Verdict | Disposition |
+|---|---|---|
+| 2 | FAIL: `jc_market_borrow_withdraw` / `jc_market_request_seen` worked with `borrow` off | **Fixed**: both call `jc_module_on(…, 'borrow')`; s54 BR50 now also asserts withdraw, seen, request, decide, return_by → `MODULE_OFF` |
+| 1, 2, 4, 5, intent | contract edited after the adding commit (827a04cc, intent FIX) without `Re-agreed` lines; PASS recorded for e086ad12 only; "optional return-by" read as weaker | **For the coordinator / Zeeshan**: the edits are the intent check's own FIX items (optional return-by is D4's "Optional return-by date"), re-checked → PASS e086ad12. Not re-written here |
+| 6 | A8 unreviewed; main lacks #59 / #60; WebKit shard pending | Waiting (A8 review, #59/#60 merge); WebKit shard re-run → green |
+| 3, 7 | PASS | — |
+| 8 | DEFERRED (post-merge) | — |
+
 ## Screens (`docs/qa/mk-d/`, compared with `docs/design/pets-list.jpg`)
 `mk-d-{borrow,ask,lent,lender,post,mine}-{en,ar}.png`. Same photo grid, chips, tab underline and meta lines as the
 Pets list / Buy & Sell. First take: the owner card repeated "Available" twice and the lender page showed an empty
@@ -89,4 +99,5 @@ languages.
 
 ## Merge evidence
 TIER: 3
+EVALUATOR: NOT READY head=dcb58169fa310dfa1b9f2c1d08348d8c6123875f contract=e086ad12
 CODE-REVIEW: critical=0 high=0 head=cd91e2df0207dd00dc2955235dd6fa350038d668

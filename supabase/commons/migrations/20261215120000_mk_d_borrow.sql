@@ -652,6 +652,7 @@ as $$
 declare v_user uuid; v_comm text; v_home uuid; lo public.jc_market_loans%rowtype;
 begin
   select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
+  perform jc_module_on(v_comm, 'borrow');                            -- evaluator: Borrow off → MODULE_OFF (row 2)
   select * into lo from jc_market_loans where id = p_loan_id and borrower = v_user and community_id = v_comm for update;
   if not found then raise exception 'NOT_FOUND'; end if;
   if lo.state = 'withdrawn' then return jsonb_build_object('id', lo.id, 'state', lo.state); end if;
@@ -668,6 +669,7 @@ as $$
 declare v_user uuid; v_comm text; v_home uuid;
 begin
   select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
+  perform jc_module_on(v_comm, 'borrow');                            -- evaluator: Borrow off → MODULE_OFF (row 2)
   update jc_market_loans set seen_at = coalesce(seen_at, now())
    where id = p_loan_id and borrower = v_user and community_id = v_comm
      and (state in ('lapsed', 'declined') or (state = 'requested' and requested_at <= now() - interval '3 days'));

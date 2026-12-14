@@ -210,6 +210,7 @@ function marketBackend(opts = {}) {
       return ok(get(l));
     },
     jc_market_borrow_withdraw: (a) => {
+      if (bOff()) return bOff();
       const l = st.listings.find((x) => x.my_request && x.my_request.id === a.p_loan_id);
       if (!l) return raise("NOT_FOUND");
       if (l.my_request.state !== "requested") return raise("NOT_WAITING");
@@ -217,6 +218,7 @@ function marketBackend(opts = {}) {
       return ok({ id: a.p_loan_id, state: "withdrawn" });
     },
     jc_market_request_seen: (a) => {
+      if (bOff()) return bOff();
       const f = st.bForMe;
       if (!f || !f.lapsed_requests.some((x) => x.loan === a.p_loan_id)) return raise("NOT_FOUND");
       f.lapsed_requests = f.lapsed_requests.filter((x) => x.loan !== a.p_loan_id);

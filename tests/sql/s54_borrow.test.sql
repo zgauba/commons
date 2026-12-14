@@ -476,7 +476,11 @@ begin
       'select jc_market_list(''borrow'', false)', format('select jc_market_get(%L)', i2),
       format('select jc_market_save(%L, ''borrow'', ''other'', ''Aluminium ladder'', null, null, ''+971501112222'')', i2),
       format('select jc_market_lending_set(%L, ''still'')', i2), format('select jc_market_loan_lent(%L, null)', i1),
-      format('select jc_market_photo_begin(%L, ''jpg'')', i2), format('select jc_market_report(%L, ''scam'', null)', i2)] loop
+      format('select jc_market_photo_begin(%L, ''jpg'')', i2), format('select jc_market_report(%L, ''scam'', null)', i2),
+      'select jc_market_borrow_withdraw(gen_random_uuid())', 'select jc_market_request_seen(gen_random_uuid())',
+      format('select jc_market_borrow_request(%L, gen_random_uuid())', i2),
+      format('select jc_market_loan_decide(gen_random_uuid(), true, null)'),
+      'select jc_market_loan_return_by(gen_random_uuid(), null)'] loop
     e := pg_temp.s54_err(s);
     if e is distinct from 'MODULE_OFF' then raise exception 'FAIL BR50 % → %', s, e; end if;
     k := k + 1;
