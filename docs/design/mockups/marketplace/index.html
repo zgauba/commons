@@ -189,6 +189,42 @@ html[dir="rtl"] .ptbody b, html[dir="rtl"] .ptwho h1, html[dir="rtl"] .facts dd,
 .thumbedit .ph{width:72px; height:72px; border-radius:10px; aspect-ratio:auto}
 .thumbedit .rm{position:absolute; inset-inline-end:4px; top:4px; width:24px; height:24px; border-radius:999px; border:0; background:rgba(0,0,0,.7); color:#fff; cursor:pointer; font-size:14px; line-height:24px; padding:0}
 footer{color:var(--jc-faint); font-size:12px; text-align:center; padding:4px 16px 18px}
+
+/* Borrow: a lent card stays visible, dimmed (the chip says "Lent" in words too) */
+.ptgrid li.lent .ptcard{opacity:.55}
+.reqcard{border:2px solid var(--jc-accent); border-radius:var(--jc-radius); padding:12px 14px; background:var(--jc-surface); display:flex; flex-direction:column; gap:10px}
+.reqcard.warn{border-color:var(--jc-warn)}
+.reqcard b{font-size:15px}
+.reqcard p{margin:0; font-size:14px}
+.reqcard input[type=date]{font:inherit; font-size:16px; color:var(--jc-ink); background:var(--jc-surface-2); border:1px solid var(--jc-line); border-radius:10px; padding:10px 12px; width:100%; min-height:46px; color-scheme:dark}
+.statusline{display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:14px}
+/* Commons home v2 "For you" cards (copied from the HV2 mockup, feat/hv2-mockup) */
+.who{font-size:14px; color:var(--jc-muted); margin:0}
+.foryou{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.fy{width:100%; display:flex; gap:12px; align-items:flex-start; text-align:start; cursor:pointer; color:var(--jc-ink); font:inherit;
+  background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px; font-size:15px}
+.fy:active{background:var(--jc-surface-2)}
+div.fy{cursor:default} div.fy:active{background:var(--jc-surface)}
+.fy.todo{border-color:var(--jc-warn)}
+.fy .fybadge{flex:0 0 auto; width:40px; height:40px; border-radius:12px; background:var(--jc-surface-2); display:flex; align-items:center; justify-content:center; color:var(--jc-accent)}
+.fy.todo .fybadge{color:var(--jc-warn)}
+.fy .txt{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px}
+.fy .kicker{font-size:12px; font-weight:700; color:var(--jc-muted); text-transform:uppercase; letter-spacing:.06em}
+[dir=rtl] .fy .kicker{letter-spacing:0}
+.fy.todo .kicker{color:var(--jc-warn)}
+.fy b{font-size:15.5px; line-height:1.3}
+.fy .meta{font-size:13px; color:var(--jc-muted); line-height:1.4}
+.chev{flex:0 0 auto; align-self:center; color:var(--jc-muted)}
+[dir=rtl] .chev{transform:scaleX(-1)}
+.setrows{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); overflow:hidden}
+.setrows li + li{border-top:1px solid var(--jc-line)}
+.setrow{font:inherit; color:var(--jc-ink); background:none; border:0; width:100%; cursor:pointer; text-align:start; display:flex; align-items:center; gap:12px; padding:13px 14px; min-height:56px}
+.setrow > span{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px}
+.setrow small{color:var(--jc-muted); font-size:13px}
+.setrow.hot small{color:var(--jc-accent); font-weight:700}
+.setrow.mod{cursor:default}
+.setrow.mod input{width:22px; height:22px; accent-color:var(--jc-accent); flex:0 0 auto}
+.setrow.mod.sub{padding-inline-start:30px}
 </style>
 </head>
 <body>
@@ -199,7 +235,7 @@ footer{color:var(--jc-faint); font-size:12px; text-align:center; padding:4px 16p
   <span class="grp">View as <span class="seg"><button data-c="role" data-v="resident">Resident</button><button data-c="role" data-v="admin">Marketplace admin</button></span></span>
   <span class="grp">Screen <select id="jump" aria-label="Jump to screen"></select></span>
 </div>
-<p class="note">Clickable mockup, not the app. Sample listings are made up; photos are placeholders. Anything that would leave Commons shows a "Would open …" note.</p>
+<p class="note">Clickable mockup, not the app (rev 2, Zeeshan 2026-12-14: Borrow separated; Buy &amp; Sell lasts 90 days with a check-in every 15). Sample listings are made up; photos are placeholders. Anything that would leave Commons shows a "Would open …" note.</p>
 <div class="stage"><div class="phone" id="phone"></div></div>
 
 <script>
@@ -209,12 +245,14 @@ var ICONS = {
   pets: ["2 -5 76 76", '<circle cx="10" cy="30" r="8"/><circle cx="28" cy="12" r="8"/><circle cx="52" cy="12" r="8"/><circle cx="70" cy="30" r="8"/><circle cx="40" cy="46" r="16"/>'],
   house: ["5.24 5.24 109.52 109.52", '<circle cx="60" cy="14" r="8.76"/><circle cx="38" cy="34" r="8.76"/><circle cx="82" cy="34" r="8.76"/><circle cx="18" cy="54" r="8.76"/><circle cx="102" cy="54" r="8.76"/><circle cx="30" cy="80" r="8.76"/><circle cx="90" cy="80" r="8.76"/><circle cx="30" cy="106" r="8.76"/><circle cx="90" cy="106" r="8.76"/><circle cx="60" cy="96" r="13.63"/>'],
   tools: ["2.5 0.5 95 95", '<circle cx="14" cy="18" r="7.6"/><circle cx="38" cy="18" r="7.6"/><circle cx="62" cy="18" r="11.5"/><circle cx="86" cy="18" r="7.6"/><circle cx="14" cy="48" r="11.5"/><circle cx="38" cy="48" r="7.6"/><circle cx="62" cy="48" r="7.6"/><circle cx="86" cy="48" r="7.6"/><circle cx="14" cy="78" r="7.6"/><circle cx="38" cy="78" r="7.6"/><circle cx="62" cy="78" r="7.6"/><circle cx="86" cy="78" r="11.5"/>'],
-  /* NEW for MK (not in the approved set, brand review needed): a bag in dots, handle arc over a 3x3 body, accent centre */
-  market: ["4 0 92 100", '<circle cx="32" cy="24" r="7.4"/><circle cx="50" cy="10" r="7.4"/><circle cx="68" cy="24" r="7.4"/><circle cx="18" cy="46" r="7.4"/><circle cx="50" cy="46" r="7.4"/><circle cx="82" cy="46" r="7.4"/><circle cx="18" cy="68" r="7.4"/><circle cx="50" cy="68" r="11.5"/><circle cx="82" cy="68" r="7.4"/><circle cx="18" cy="90" r="7.4"/><circle cx="50" cy="90" r="7.4"/><circle cx="82" cy="90" r="7.4"/>']
+  bookings: ["2.86 2.86 114.29 114.29", '<circle cx="12" cy="12" r="9.14"/><circle cx="60" cy="12" r="9.14"/><circle cx="108" cy="12" r="9.14"/><circle cx="12" cy="36" r="9.14"/><circle cx="108" cy="36" r="9.14"/><circle cx="12" cy="60" r="9.14"/><circle cx="36" cy="60" r="9.14"/><circle cx="60" cy="60" r="9.14"/><circle cx="84" cy="60" r="9.14"/><circle cx="108" cy="60" r="9.14"/><circle cx="12" cy="84" r="9.14"/><circle cx="108" cy="84" r="9.14"/><circle cx="12" cy="108" r="9.14"/><circle cx="60" cy="108" r="9.14"/><circle cx="108" cy="108" r="9.14"/>'],
+  /* NEW for MK (not in the approved set; same bag as the HV2 mockup's "market"): handle arc over a dotted body */
+  market: ["0 2 100 100", '<circle cx="32" cy="24" r="8"/><circle cx="50" cy="12" r="8"/><circle cx="68" cy="24" r="8"/><circle cx="10" cy="46" r="8"/><circle cx="36" cy="46" r="8"/><circle cx="64" cy="46" r="8"/><circle cx="90" cy="46" r="8"/><circle cx="10" cy="70" r="8"/><circle cx="50" cy="70" r="12"/><circle cx="90" cy="70" r="8"/><circle cx="10" cy="94" r="8"/><circle cx="36" cy="94" r="8"/><circle cx="64" cy="94" r="8"/><circle cx="90" cy="94" r="8"/>']
 };
 function ico(n, s){ var i = ICONS[n]; return '<svg class="ico" width="' + s + '" height="' + s + '" viewBox="' + i[0] + '" fill="currentColor" aria-hidden="true">' + i[1] + '</svg>'; }
 var BACK = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>';
-var WA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.7.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
+var CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var WA = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.300-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2c0 1.3.9 2.5 1 2.700.1.2 1.8 2.8 4.4 3.9 1.6.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>';
 
 /* ======================= placeholder photos (inline SVG line drawings) ======================= */
 var ART = {
@@ -231,9 +269,14 @@ var ART = {
   lego: '<rect x="24" y="44" width="72" height="30" rx="3"/><rect x="32" y="34" width="12" height="10" rx="2"/><rect x="54" y="34" width="12" height="10" rx="2"/><rect x="76" y="34" width="12" height="10" rx="2"/>',
   phone: '<rect x="42" y="16" width="36" height="66" rx="6"/><path d="M54 22h12M56 74h8"/>',
   knife: '<path d="M22 70l52-40c6-4 12 2 8 8L42 82zM20 72l-6 6M50 42l8 8"/>',
-  tub: '<rect x="40" y="24" width="40" height="56" rx="6"/><path d="M40 38h40M48 24v-6h24v6"/>'
+  tub: '<rect x="40" y="24" width="40" height="56" rx="6"/><path d="M40 38h40M48 24v-6h24v6"/>',
+  ladder: '<path d="M44 16l-10 66M76 16l10 66M42 28h36M40 42h40M38 56h44M36 70h48"/>',
+  drill: '<path d="M30 34h44a8 8 0 0 1 0 16H30zM74 42h20M94 40v4M40 50l-6 26h16l4-26"/>',
+  tables: '<path d="M16 40h88M24 40l-8 36M96 40l8 36M40 40v36M80 40v36"/>',
+  speaker: '<rect x="38" y="18" width="44" height="64" rx="6"/><circle cx="60" cy="58" r="13"/><circle cx="60" cy="32" r="6"/>',
+  gate: '<path d="M18 26v52M102 26v52M18 30h84M18 74h84M32 30v44M46 30v44M60 30v44M74 30v44M88 30v44"/>',
+  seat: '<path d="M38 22c10-6 26-4 30 8l6 30H40c-6 0-10-4-10-10V34c0-5 3-9 8-12zM36 60l-4 18h56l-6-18"/>'
 };
-var lc = 0;
 function art(key, bg, v, opts){
   opts = opts || {};
   var t = v === 1 ? ' transform="translate(60 50) scale(1.35) translate(-60 -50)"' : v === 2 ? ' transform="translate(60 50) rotate(-12) scale(.9) translate(-60 -50)"' : '';
@@ -244,30 +287,43 @@ function art(key, bg, v, opts){
     (opts.count ? '<span class="ptcount">' + opts.count + '</span>' : '') + '</span>';
 }
 
+/* ======================= dates (mock "today" = Mon 14 Dec 2026) ======================= */
+var TODAY = new Date(2026, 11, 14);
+function dayOff(n){ var d = new Date(TODAY); d.setDate(d.getDate() + n); return d; }
+function diffDays(d){ return Math.round((d - TODAY) / 864e5); }
+function fmtDay(d){
+  var loc = st.lang === "ar" ? "ar-u-nu-latn" : "en-GB", n = diffDays(d);
+  return Math.abs(n) <= 6 ? d.toLocaleDateString(loc, { weekday: "short" }) : d.toLocaleDateString(loc, { weekday: "short", day: "numeric", month: "short" });
+}
+function isoDate(d){ return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+
 /* ======================= strings EN / AR ======================= */
 var S = {
   en: {
     brand: "Jubail Commons", langBtn: "عربي", title: "Marketplace",
-    sub: "Sell, give away or lend things to neighbours.",
-    tabListings: "Listings", tabMine: "My Listings",
-    post: "Post a Listing", filterLabel: "Show",
-    all: "All", sale: "For Sale", free: "Free", borrow: "To Borrow",
-    priceFree: "Free", priceBorrow: "To borrow", aed: "AED {n}",
+    tabSell: "Buy & Sell", tabBorrow: "Borrow", tabMine: "Mine",
+    subSell: "Sell or give away things to neighbours.",
+    subBorrow: "Things neighbours are happy to lend. Message them to arrange it.",
+    postSell: "Sell or Give Away", postLend: "Lend Something", filterLabel: "Show",
+    all: "All", sale: "For Sale", free: "Free",
+    priceFree: "Free", aed: "AED {n}",
     today: "Today", day1: "1 day", days: "{n} days",
     agoToday: "Posted today", ago: "Posted {d} ago",
     endsToday: "Ends today", endsIn: "Ends in {d}",
-    emptyAll: "Nothing listed yet.", emptyAllHelp: "Got something to sell, give away or lend? It only takes a minute.",
-    emptyFilter: "Nothing {t} right now.", emptyFilterWord: { sale: "for sale", free: "free", borrow: "to borrow" },
-    seeAll: "Show All",
+    emptySell: "Nothing for sale yet.", emptySellHelp: "Got something to sell or give away? It only takes a minute.",
+    emptyFilter: "Nothing {t} right now.", emptyFilterWord: { sale: "for sale", free: "free" }, seeAll: "Show All",
+    emptyBorrow: "Nothing to borrow yet.", emptyBorrowHelp: "Got a ladder, a drill or a tent you'd lend? Neighbours will thank you.",
+    avail: "Available", lent: "Lent", backBy: "Back by {d}",
     nav: { home: "Commons", pets: "Pets", market: "Marketplace", myhome: "My Home", tools: "Admin" },
     footer: "Made by Zeeshan, your neighbour in Jubail Island",
-    /* detail */
-    type: "Type", price: "Price", village: "Village", by: "Posted by", posted: "Posted", ends: "Ends",
+    type: "Type", village: "Village", by: "Posted by", lender: "Lent by", posted: "Posted", ends: "Ends", status: "Status",
     typeName: { sale: "For sale", free: "Free", borrow: "To borrow" },
     photoOf: "{i} of {n}", photosLabel: "Photos",
     waBtn: "Message on WhatsApp", waHelp: "Opens WhatsApp with “About your listing ‘{t}’ on Jubail Commons” ready to send.",
     noContact: "No contact added", noContactHelp: "The poster didn't add a number, so there's no way to reach them through Commons yet.",
-    deal: "Commons isn't part of the deal.", dealMore: "Agree the price, meeting and hand-over between yourselves. Meet in a public spot and check the item first.",
+    contactSale: "Message {h} directly to agree the price and pickup.", contactFree: "Message {h} directly to arrange pickup.",
+    contactBorrow: "Message {h} to arrange when to collect it.",
+    tipSale: "Tip: meet somewhere public and check the item before you pay.", tipFree: "Tip: check the item when you collect it.",
     report: "Report this listing", reported: "You reported this listing. A marketplace admin will look at it.",
     mineNote: "This is your listing. Neighbours who are signed in see your WhatsApp button.",
     mineNoNum: "This is your listing. You didn't add a number, so neighbours can't contact you about it.",
@@ -275,28 +331,63 @@ var S = {
     adminBox: "Marketplace admin", adminHide: "Hide", adminRemove: "Remove",
     adminBoxHelp: "Hide takes it off the list while you check. Remove ends it and tells the poster why.",
     hiddenChip: "Hidden by an admin",
-    /* form */
-    postTitle: "Post a Listing", editTitle: "Edit Listing",
-    formHelp: "Listings stay up for 14 days. Renew from My Listings in the last 3 days.",
-    fType: "What kind of listing?", fTitle: "Title", fTitlePh: "e.g. Kids' bike, 16 inch",
+    /* borrow: the borrower */
+    borrowBtn: "I'm Borrowing This", borrowHelp: "Tap this once you've agreed a time, so {h} can mark it lent and nobody else asks.",
+    waiting: "Waiting for {h} to confirm.", waitingHelp: "They'll see it next time they open Marketplace. Until then it still shows as available.",
+    cancelReq: "Cancel Request",
+    youBorrow: "You're borrowing this. Return it to {h} by {d}.", youBorrowNoDate: "You're borrowing this from {h}.",
+    youOverdue: "This was due back {d}. Message {h} to arrange the return.",
+    lentNow: "Lent right now, back by {d}.", lentNowNoDate: "Lent right now.", lentNowHelp: "{h} marks it returned when it's back; then you can ask.",
+    requestedOk: "Sent. {h} will confirm.", cancelledOk: "Request cancelled.",
+    /* borrow: the lender */
+    reqCard: "{h} says they're borrowing this", reqHelp: "Confirm once you've agreed. Add a return date and they'll get a reminder on their Commons home.",
+    returnBy: "Return by (optional)", confirm: "Confirm", decline: "Decline",
+    lentTo: "Lent to {h} · back by {d}", lentToNoDate: "Lent to {h}", lentNoName: "Lent · back by {d}", lentNoNameNoDate: "Lent",
+    markReturned: "Mark Returned", markLent: "Mark as Lent",
+    availMine: "Available. Neighbours can message you and say they're borrowing it.",
+    markLentHelp: "Lent it without a request (or to someone not on Commons)? Mark it lent so neighbours don't ask.",
+    still: "Still lending this?", stillHelp: "We ask every 6 months so the Borrow list stays real.",
+    stillYes: "Yes, Still Lending", stillNo: "No, Take It Down",
+    stillOk: "Thanks. We'll ask again in 6 months.", takenDown: "Taken down. Your number is deleted.",
+    confirmedOk: "Marked lent to {h}.", declinedOk: "Declined. It shows as available again.", returnedOk: "Marked returned. It's available again.", lentOk: "Marked lent.",
+    lentSheet: "Mark as Lent", lentSheetHelp: "No borrower is named, so nobody gets a return reminder.",
+    takeDown: "Take It Down",
+    reqChip: "Request waiting",
+    /* forms */
+    postTitle: "Sell or Give Away", editTitle: "Edit Listing", lendTitle: "Lend Something",
+    formHelp: "Listings stay up for 90 days. Every 15 days we'll ask on your Commons home if it's still available.",
+    relistTitle: "Relist", relistHelp: "Your number was deleted when the listing ended. Add it again if you want the WhatsApp button.",
+    listedToday: "Listed today", listed: "Listed {d} ago", confToday: "Still available · confirmed today", conf: "Still available · confirmed {d} ago",
+    kCheck: "Still available?", ciSale: "Is the {t} still for sale?", ciFree: "Is the {t} still free to take?", ciM: "Listed {d} ago. We ask every 15 days so Buy & Sell stays real.", stillAvail: "Still Available",
+    kEnded: "Listing ended", endedT: "Your listing ‘{t}’ has ended", endedM: "It was up for 90 days, so it's off Buy & Sell and your number is deleted.", relist: "Relist", dismiss: "Dismiss",
+    stillOkSell: "Thanks. We'll ask again in 15 days.", checkins: "Quick check",
+    lendHelp: "Stays up until you take it down. Every 6 months we'll ask if you're still lending it.",
+    fType: "Selling or giving away?", fTitle: "Title", fTitlePh: "e.g. Kids' bike, 16 inch", fTitlePhLend: "e.g. Ladder, 3 m",
     fDesc: "Description", fDescHelp: "Size, condition, anything a neighbour would ask. Up to 280 characters.",
-    fPrice: "Price (AED)", fPriceHelp: "Whole dirhams. Commons never handles the money.",
+    fPrice: "Price (AED)", fPriceHelp: "Whole dirhams. The payment is between you and the buyer.",
     fPhotos: "Photos (up to 4)", addPhoto: "Add Photo", fPhotosHelp: "The first photo is the one on the card. Keep faces, house numbers and car plates out of them.",
     fVillage: "Village",
     fWa: "Can neighbours reach you?", fWaQ: "Add my WhatsApp number to this listing", fPhone: "Your WhatsApp number, with country code",
     fWaHelp: "Only signed-in members of Jubail Commons see your number, and only on this listing. It's deleted when the listing is closed or expires.",
     fWaOff: "Without a number, your listing has no contact button.",
+    fWaLend: "How neighbours ask you",
+    fWaLendHelp: "Needed to lend: it's how neighbours ask. Only signed-in members of Jubail Commons see it, only on this listing. It's deleted when you take the listing down.",
     banned: "What can't be listed", bannedText: "Weapons, alcohol, tobacco and vapes, medicines and supplements, animals (use Pets), anything counterfeit or illegal in the UAE, and services or rentals. Admins remove listings that break these rules.",
     postBtn: "Post Listing", saveBtn: "Save", del: "Delete Listing", delHelp: "Deleting takes it off Marketplace now and deletes your number.",
     errTitle: "Add a title.", errPrice: "Add a price in AED, or choose Free.", errPhone: "Add your WhatsApp number with the country code (e.g. +971 50 123 4567), or untick the box.",
+    errPhoneLend: "Add your WhatsApp number with the country code (e.g. +971 50 123 4567).",
     errMany: "Fix the {n} things marked in red.",
-    posted_ok: "Posted. It's on Marketplace for 14 days.", saved_ok: "Saved.",
-    /* my listings */
-    active: "Active", closed: "Closed", noActive: "You have no active listings.",
-    st: { sold: "Sold", given: "Given away", closed: "Closed", expired: "Expired", removed: "Removed by an admin" },
+    posted_ok: "Posted. It's on Buy & Sell for 90 days.", lend_ok: "Posted. It's on Borrow until you take it down.", saved_ok: "Saved.",
+    /* mine */
+    myListings: "My Listings", myBorrowed: "My Borrowed", closed: "Closed",
+    noActive: "You have no listings up.", noBorrowed: "Nothing borrowed right now.",
+    from: "From {h}", returnByD: "Return by {d}", wasDue: "Was due {d}", noReturnDate: "No return date",
+    borrowedHelp: "The lender marks it returned when they have it back.",
+    msgLender: "Message {h}",
+    st: { sold: "Sold", given: "Given away", closed: "Closed", expired: "Expired", removed: "Removed by an admin", down: "Taken down" },
     closedMeta: "{s} · {d} ago", numDeleted: "Number deleted.",
     postAgain: "Post Again", closedHelp: "Closed listings disappear from here after 30 days.",
-    renewed: "Renewed. Ends in 14 days.", markedOk: "Done. It's off Marketplace and your number is deleted.",
+    markedOk: "Done. It's off Marketplace and your number is deleted.",
     removedWhy: "Reason: {r}",
     /* sheets */
     sheetMark: "Mark as {s}?", sheetMarkBody: "“{t}” leaves Marketplace for everyone and your WhatsApp number is deleted. You'll still see it under Closed.",
@@ -309,65 +400,116 @@ var S = {
     /* admin */
     admTitle: "Marketplace Reports", admReported: "Reported", admHidden: "Hidden",
     admReports: "{n} reports", admReport1: "1 report", admBy: "{h} · {v}",
+    kind: { sell: "Buy & Sell", borrow: "Borrow" },
     admHide: "Hide", admUnhide: "Show Again", admRemove: "Remove", admDismiss: "Dismiss",
-    admHelp: "Hide: off the list while you check (the poster still sees it). Remove: ends the listing and deletes the number; the poster sees your reason. Dismiss: clears the reports, the listing stays.",
+    admHelp: "Buy & Sell and Borrow listings both land here. Hide: off the list while you check (the poster still sees it). Remove: ends the listing and deletes the number; the poster sees your reason. Dismiss: clears the reports.",
     admEmpty: "No reports waiting. Nice.", admHiddenEmpty: "Nothing hidden.",
     admHiddenMeta: "Hidden {d} ago",
     rmTitle: "Remove Listing", rmWhy: "Reason (the poster sees this)",
-    rmR: ["Not allowed on Commons", "Scam or misleading", "Offensive", "Duplicate listing", "Other"],
+    rmR: ["Not allowed on Commons", "Scam or misleading", "Offensive or unsafe", "Duplicate listing", "Other"],
     rmNote: "Note to the poster (optional)", rmConfirm: "Remove Listing", rmErr: "Pick a reason.",
     admHidOk: "Hidden. Only the poster sees it now.", admRmOk: "Removed. The poster sees why; their number is deleted.", admDisOk: "Dismissed. The listing stays up.", admUnhideOk: "It's back on Marketplace.",
+    /* Organizer Tools */
+    toolsTitle: "Organizer Tools", trReports: "Marketplace Reports", trReportsS: "{n} waiting", trModules: "Modules", trModulesS: "Turn sections on or off for Jubail",
+    modTitle: "Modules", modHelp: "Each section switches on or off on its own. Off = residents stop seeing it; nothing is deleted. Buy & Sell and Borrow are separate, so a community can run one without the other.",
+    mods: [["events", "Events", "Sign-ups, maps, organizer tools"], ["bookings", "Bookings", "Courts and pitches"], ["pets", "Pets", "Directory, missing alerts"],
+      ["cats", "Community Cats", "Feeding and care"], ["sell", "Buy & Sell", "Marketplace: sell or give away, listings end after 90 days"], ["borrow", "Borrow", "Marketplace: a lending library, no end date"]],
+    modOff: "Marketplace is off: both Buy & Sell and Borrow are switched off.",
+    modSaved: "Saved. Residents see the change next time they open Commons.",
+    /* home */
+    homeWho: "Villa 12 · Ain Al Maha", fy: "For You", homeNote: "Preview: the Commons home v2 (HV2 mockup), showing only the For You cards Marketplace adds, plus one booking for context.",
+    kReturn: "To return", kOverdue: "Overdue", kWaiting: "Waiting for you", kBooking: "Your next booking",
+    fyReturn: "Return the {t} to {h}", fyDue: "Due {d}", fyWasDue: "Was due {d}",
+    fyReq: "{h} says they're borrowing your {t}", fyReqM: "Confirm or decline in Marketplace",
+    fyBook: "Football pitch 2 · Tomorrow", fyBookM: "6:00–7:00 PM · Seef Al Jubail",
     would: "Would open {x}", wa: "WhatsApp: wa.me/9715… with “About your listing ‘{t}’ on Jubail Commons”",
-    whelp: "the Marketplace help", wpicker: "the phone's photo picker", wnav: "{x}", wdel: "a confirm, then delete this listing"
+    whelp: "the Marketplace help", wpicker: "the phone's photo picker", wdel: "a confirm, then delete this listing", wbook: "the booking"
   },
   ar: {
     brand: "كومنز الجبيل", langBtn: "English", title: "السوق",
-    sub: "بِع أو تبرّع أو أعِر أغراضك للجيران.",
-    tabListings: "الإعلانات", tabMine: "إعلاناتي",
-    post: "أضف إعلانًا", filterLabel: "عرض",
-    all: "الكل", sale: "للبيع", free: "مجانًا", borrow: "للإعارة",
-    priceFree: "مجانًا", priceBorrow: "للإعارة", aed: "{n} درهم",
+    tabSell: "بيع وشراء", tabBorrow: "إعارة", tabMine: "خاصتي",
+    subSell: "بِع أغراضك أو أهدِها للجيران.",
+    subBorrow: "أغراض يسعد الجيران بإعارتها. راسلهم للترتيب.",
+    postSell: "بيع أو إهداء", postLend: "أعِر شيئًا", filterLabel: "عرض",
+    all: "الكل", sale: "للبيع", free: "مجانًا",
+    priceFree: "مجانًا", aed: "{n} درهم",
     today: "اليوم", day1: "يوم واحد", days: "{n} أيام",
     agoToday: "نُشر اليوم", ago: "نُشر قبل {d}",
     endsToday: "ينتهي اليوم", endsIn: "ينتهي خلال {d}",
-    emptyAll: "لا توجد إعلانات بعد.", emptyAllHelp: "لديك شيء للبيع أو للتبرّع أو للإعارة؟ لن يستغرق سوى دقيقة.",
-    emptyFilter: "لا يوجد شيء {t} الآن.", emptyFilterWord: { sale: "للبيع", free: "مجانًا", borrow: "للإعارة" },
-    seeAll: "عرض الكل",
+    emptySell: "لا شيء للبيع بعد.", emptySellHelp: "لديك شيء للبيع أو للإهداء؟ لن يستغرق سوى دقيقة.",
+    emptyFilter: "لا يوجد شيء {t} الآن.", emptyFilterWord: { sale: "للبيع", free: "مجانًا" }, seeAll: "عرض الكل",
+    emptyBorrow: "لا شيء للإعارة بعد.", emptyBorrowHelp: "لديك سلّم أو مثقاب أو خيمة يمكنك إعارتها؟ سيشكرك الجيران.",
+    avail: "متاح", lent: "مُعار", backBy: "يعود {d}",
     nav: { home: "الرئيسية", pets: "الحيوانات", market: "السوق", myhome: "منزلي", tools: "الإدارة" },
     footer: "صنعه زيشان، جارك في جزيرة الجبيل",
-    type: "النوع", price: "السعر", village: "القرية", by: "نشره", posted: "تاريخ النشر", ends: "ينتهي",
+    type: "النوع", village: "القرية", by: "نشره", lender: "يُعيره", posted: "تاريخ النشر", ends: "ينتهي", status: "الحالة",
     typeName: { sale: "للبيع", free: "مجانًا", borrow: "للإعارة" },
     photoOf: "{i} من {n}", photosLabel: "الصور",
     waBtn: "راسل على واتساب", waHelp: "يفتح واتساب ومعه رسالة جاهزة: «بخصوص إعلانك ‹{t}› على كومنز الجبيل».",
     noContact: "لا توجد وسيلة تواصل", noContactHelp: "لم يُضف صاحب الإعلان رقمًا، لذا لا يمكن التواصل معه عبر كومنز حاليًا.",
-    deal: "كومنز ليس طرفًا في الصفقة.", dealMore: "اتفقوا على السعر والموعد والتسليم فيما بينكم. التقوا في مكان عام وافحصوا الغرض أولًا.",
+    contactSale: "راسل {h} مباشرة للاتفاق على السعر والاستلام.", contactFree: "راسل {h} مباشرة لترتيب الاستلام.",
+    contactBorrow: "راسل {h} للاتفاق على موعد الاستلام.",
+    tipSale: "نصيحة: التقوا في مكان عام وافحص الغرض قبل الدفع.", tipFree: "نصيحة: افحص الغرض عند استلامه.",
     report: "الإبلاغ عن هذا الإعلان", reported: "أبلغت عن هذا الإعلان. سيراجعه أحد مشرفي السوق.",
     mineNote: "هذا إعلانك. يرى الجيران المسجّلون زر واتساب.",
     mineNoNum: "هذا إعلانك. لم تُضف رقمًا، لذا لا يستطيع الجيران التواصل معك بشأنه.",
-    edit: "تعديل", markSold: "تم البيع", markGiven: "تم التسليم", close: "إغلاق", renew: "تجديد",
+    edit: "تعديل", markSold: "تم البيع", markGiven: "تم الإهداء", close: "إغلاق", renew: "تجديد",
     adminBox: "مشرف السوق", adminHide: "إخفاء", adminRemove: "حذف",
     adminBoxHelp: "الإخفاء يرفعه من القائمة أثناء المراجعة. الحذف ينهيه ويُخبر صاحبه بالسبب.",
     hiddenChip: "أخفاه مشرف",
-    postTitle: "أضف إعلانًا", editTitle: "تعديل الإعلان",
-    formHelp: "يبقى الإعلان 14 يومًا. يمكنك تجديده من إعلاناتي في آخر 3 أيام.",
-    fType: "ما نوع الإعلان؟", fTitle: "العنوان", fTitlePh: "مثال: دراجة أطفال مقاس 16",
+    borrowBtn: "سأستعير هذا", borrowHelp: "اضغط بعد أن تتفقا على موعد، ليُسجّله {h} مُعارًا ولا يسأل عنه أحد آخر.",
+    waiting: "بانتظار تأكيد {h}.", waitingHelp: "سيرى طلبك عند فتح السوق. حتى ذلك الحين يظهر الغرض متاحًا.",
+    cancelReq: "إلغاء الطلب",
+    youBorrow: "أنت تستعير هذا. أعِده إلى {h} قبل {d}.", youBorrowNoDate: "أنت تستعير هذا من {h}.",
+    youOverdue: "كان موعد إعادته {d}. راسل {h} لترتيب الإعادة.",
+    lentNow: "مُعار حاليًا، يعود {d}.", lentNowNoDate: "مُعار حاليًا.", lentNowHelp: "يُسجّل {h} عودته عند استلامه، وبعدها يمكنك أن تطلبه.",
+    requestedOk: "تم الإرسال. سيؤكد {h}.", cancelledOk: "أُلغي الطلب.",
+    reqCard: "{h} يقول إنه يستعير هذا", reqHelp: "أكّد بعد أن تتفقا. أضف موعد الإعادة ليصله تذكير في صفحة كومنز الرئيسية.",
+    returnBy: "موعد الإعادة (اختياري)", confirm: "تأكيد", decline: "رفض",
+    lentTo: "مُعار إلى {h} · يعود {d}", lentToNoDate: "مُعار إلى {h}", lentNoName: "مُعار · يعود {d}", lentNoNameNoDate: "مُعار",
+    markReturned: "تمت الإعادة", markLent: "سجّله مُعارًا",
+    availMine: "متاح. يمكن للجيران مراسلتك وإخبارك بأنهم يستعيرونه.",
+    markLentHelp: "أعرته دون طلب (أو لشخص ليس على كومنز)؟ سجّله مُعارًا حتى لا يسأل الجيران.",
+    still: "هل ما زلت تُعير هذا؟", stillHelp: "نسأل كل 6 أشهر لتبقى قائمة الإعارة حقيقية.",
+    stillYes: "نعم، ما زلت أُعيره", stillNo: "لا، احذفه",
+    stillOk: "شكرًا. سنسأل مجددًا بعد 6 أشهر.", takenDown: "حُذف. وحُذف رقمك.",
+    confirmedOk: "سُجّل مُعارًا إلى {h}.", declinedOk: "رُفض الطلب. يظهر متاحًا مجددًا.", returnedOk: "سُجّلت الإعادة. أصبح متاحًا مجددًا.", lentOk: "سُجّل مُعارًا.",
+    lentSheet: "سجّله مُعارًا", lentSheetHelp: "لا يوجد مستعير محدد، لذا لن يصل تذكير بالإعادة لأحد.",
+    takeDown: "احذفه",
+    reqChip: "طلب بانتظارك",
+    postTitle: "بيع أو إهداء", editTitle: "تعديل الإعلان", lendTitle: "أعِر شيئًا",
+    formHelp: "يبقى الإعلان 90 يومًا. كل 15 يومًا نسألك في صفحة كومنز الرئيسية إن كان ما زال متاحًا.",
+    relistTitle: "إعادة النشر", relistHelp: "حُذف رقمك عند انتهاء الإعلان. أضفه مجددًا إن أردت زر واتساب.",
+    listedToday: "نُشر اليوم", listed: "نُشر قبل {d}", confToday: "ما زال متاحًا · تأكّد اليوم", conf: "ما زال متاحًا · تأكّد قبل {d}",
+    kCheck: "ما زال متاحًا؟", ciSale: "هل ما زال {t} معروضًا للبيع؟", ciFree: "هل ما زال {t} متاحًا مجانًا؟", ciM: "نُشر قبل {d}. نسأل كل 15 يومًا ليبقى «بيع وشراء» حقيقيًا.", stillAvail: "ما زال متاحًا",
+    kEnded: "انتهى الإعلان", endedT: "انتهى إعلانك ‹{t}›", endedM: "بقي 90 يومًا، فرُفع من «بيع وشراء» وحُذف رقمك.", relist: "أعِد النشر", dismiss: "تجاهل",
+    stillOkSell: "شكرًا. سنسأل مجددًا بعد 15 يومًا.", checkins: "تحقّق سريع",
+    lendHelp: "يبقى حتى تحذفه. كل 6 أشهر نسألك إن كنت ما زلت تُعيره.",
+    fType: "بيع أم إهداء؟", fTitle: "العنوان", fTitlePh: "مثال: دراجة أطفال مقاس 16", fTitlePhLend: "مثال: سلّم 3 أمتار",
     fDesc: "الوصف", fDescHelp: "المقاس والحالة وكل ما قد يسأل عنه الجار. حتى 280 حرفًا.",
-    fPrice: "السعر (درهم)", fPriceHelp: "بالدرهم الكامل. كومنز لا يتعامل مع المال أبدًا.",
+    fPrice: "السعر (درهم)", fPriceHelp: "بالدرهم الكامل. الدفع بينك وبين المشتري.",
     fPhotos: "الصور (حتى 4)", addPhoto: "أضف صورة", fPhotosHelp: "الصورة الأولى هي التي تظهر على البطاقة. لا تُظهر الوجوه أو أرقام المنازل أو لوحات السيارات.",
     fVillage: "القرية",
     fWa: "هل يمكن للجيران التواصل معك؟", fWaQ: "أضف رقم واتساب الخاص بي إلى هذا الإعلان", fPhone: "رقم واتساب مع رمز الدولة",
     fWaHelp: "لا يرى رقمك إلا الأعضاء المسجّلون في كومنز الجبيل، وعلى هذا الإعلان فقط. يُحذف عند إغلاق الإعلان أو انتهائه.",
     fWaOff: "بدون رقم، لن يظهر زر تواصل في إعلانك.",
+    fWaLend: "كيف يطلب منك الجيران",
+    fWaLendHelp: "مطلوب للإعارة: هكذا يطلب منك الجيران. لا يراه إلا الأعضاء المسجّلون في كومنز الجبيل، وعلى هذا الإعلان فقط. يُحذف عند حذف الإعلان.",
     banned: "ما لا يُسمح بنشره", bannedText: "الأسلحة، والكحول، والتبغ والسجائر الإلكترونية، والأدوية والمكمّلات، والحيوانات (استخدم قسم الحيوانات)، وكل ما هو مقلّد أو مخالف لقوانين الإمارات، والخدمات والإيجارات. يحذف المشرفون الإعلانات المخالفة.",
     postBtn: "انشر الإعلان", saveBtn: "حفظ", del: "احذف الإعلان", delHelp: "الحذف يرفعه من السوق فورًا ويحذف رقمك.",
     errTitle: "أضف عنوانًا.", errPrice: "أضف السعر بالدرهم، أو اختر مجانًا.", errPhone: "أضف رقم واتساب مع رمز الدولة (مثل ‎+971 50 123 4567‎)، أو ألغِ التحديد.",
+    errPhoneLend: "أضف رقم واتساب مع رمز الدولة (مثل ‎+971 50 123 4567‎).",
     errMany: "صحّح الحقول المعلّمة بالأحمر ({n}).",
-    posted_ok: "تم النشر. سيبقى في السوق 14 يومًا.", saved_ok: "تم الحفظ.",
-    active: "نشطة", closed: "مغلقة", noActive: "ليس لديك إعلانات نشطة.",
-    st: { sold: "بيع", given: "تم التسليم", closed: "مغلق", expired: "انتهى", removed: "حذفه مشرف" },
+    posted_ok: "تم النشر. سيبقى في «بيع وشراء» 90 يومًا.", lend_ok: "تم النشر. سيبقى في «إعارة» حتى تحذفه.", saved_ok: "تم الحفظ.",
+    myListings: "إعلاناتي", myBorrowed: "ما استعرته", closed: "مغلقة",
+    noActive: "ليس لديك إعلانات منشورة.", noBorrowed: "لم تستعر شيئًا حاليًا.",
+    from: "من {h}", returnByD: "أعِده قبل {d}", wasDue: "كان موعده {d}", noReturnDate: "بلا موعد إعادة",
+    borrowedHelp: "يُسجّل صاحب الغرض إعادته عند استلامه.",
+    msgLender: "راسل {h}",
+    st: { sold: "بيع", given: "أُهدي", closed: "مغلق", expired: "انتهى", removed: "حذفه مشرف", down: "حُذف" },
     closedMeta: "{s} · قبل {d}", numDeleted: "حُذف الرقم.",
     postAgain: "انشره مجددًا", closedHelp: "تختفي الإعلانات المغلقة من هنا بعد 30 يومًا.",
-    renewed: "تم التجديد. ينتهي خلال 14 يومًا.", markedOk: "تم. رُفع من السوق وحُذف رقمك.",
+    markedOk: "تم. رُفع من السوق وحُذف رقمك.",
     removedWhy: "السبب: {r}",
     sheetMark: "تأكيد: {s}؟", sheetMarkBody: "سيُرفع «{t}» من السوق للجميع ويُحذف رقم واتساب الخاص بك. سيبقى ظاهرًا لك ضمن المغلقة.",
     cancel: "إلغاء",
@@ -378,51 +520,75 @@ var S = {
     repDone: "تم إرسال البلاغ", repDoneBody: "شكرًا. سيراجعه أحد مشرفي السوق. يبقى الإعلان ظاهرًا حتى يقرّروا.", done: "تم",
     admTitle: "بلاغات السوق", admReported: "مُبلغ عنها", admHidden: "مخفية",
     admReports: "{n} بلاغات", admReport1: "بلاغ واحد", admBy: "{h} · {v}",
+    kind: { sell: "بيع وشراء", borrow: "إعارة" },
     admHide: "إخفاء", admUnhide: "إظهار", admRemove: "حذف", admDismiss: "تجاهل",
-    admHelp: "إخفاء: يُرفع من القائمة أثناء المراجعة (يبقى ظاهرًا لصاحبه). حذف: ينهي الإعلان ويحذف الرقم، ويرى صاحبه السبب. تجاهل: تُمسح البلاغات ويبقى الإعلان.",
+    admHelp: "تصل هنا بلاغات «بيع وشراء» و«إعارة» معًا. إخفاء: يُرفع من القائمة أثناء المراجعة (يبقى ظاهرًا لصاحبه). حذف: ينهي الإعلان ويحذف الرقم، ويرى صاحبه السبب. تجاهل: تُمسح البلاغات.",
     admEmpty: "لا بلاغات بانتظارك.", admHiddenEmpty: "لا شيء مخفي.",
     admHiddenMeta: "أُخفي قبل {d}",
     rmTitle: "حذف الإعلان", rmWhy: "السبب (يراه صاحب الإعلان)",
-    rmR: ["غير مسموح به في كومنز", "احتيال أو تضليل", "مسيء", "إعلان مكرر", "سبب آخر"],
+    rmR: ["غير مسموح به في كومنز", "احتيال أو تضليل", "مسيء أو غير آمن", "إعلان مكرر", "سبب آخر"],
     rmNote: "ملاحظة لصاحب الإعلان (اختياري)", rmConfirm: "احذف الإعلان", rmErr: "اختر سببًا.",
     admHidOk: "أُخفي. لا يراه الآن إلا صاحبه.", admRmOk: "حُذف. يرى صاحبه السبب، وحُذف رقمه.", admDisOk: "تم التجاهل. يبقى الإعلان.", admUnhideOk: "عاد إلى السوق.",
+    toolsTitle: "أدوات المنظّمين", trReports: "بلاغات السوق", trReportsS: "{n} بانتظارك", trModules: "الأقسام", trModulesS: "تشغيل الأقسام أو إيقافها في الجبيل",
+    modTitle: "الأقسام", modHelp: "يُشغَّل كل قسم أو يُوقَف وحده. الإيقاف يُخفيه عن السكان ولا يحذف شيئًا. «بيع وشراء» و«إعارة» منفصلان، فيمكن لمجتمع تشغيل أحدهما دون الآخر.",
+    mods: [["events", "الفعاليات", "التسجيل والخرائط وأدوات المنظّمين"], ["bookings", "الحجوزات", "الملاعب"], ["pets", "الحيوانات الأليفة", "الدليل وتنبيهات الفقدان"],
+      ["cats", "قطط المجتمع", "الإطعام والرعاية"], ["sell", "بيع وشراء", "السوق: بيع أو إهداء، تنتهي الإعلانات بعد 90 يومًا"], ["borrow", "إعارة", "السوق: مكتبة إعارة، بلا تاريخ انتهاء"]],
+    modOff: "السوق متوقف: «بيع وشراء» و«إعارة» كلاهما متوقفان.",
+    modSaved: "تم الحفظ. سيرى السكان التغيير عند فتح كومنز.",
+    homeWho: "فيلا 12 · عين المها", fy: "لك", homeNote: "معاينة: صفحة كومنز الرئيسية الجديدة (نموذج HV2)، تعرض فقط بطاقات «لك» التي يضيفها السوق، وحجزًا واحدًا للسياق.",
+    kReturn: "للإعادة", kOverdue: "متأخر", kWaiting: "بانتظارك", kBooking: "حجزك القادم",
+    fyReturn: "أعِد {t} إلى {h}", fyDue: "موعده {d}", fyWasDue: "كان موعده {d}",
+    fyReq: "{h} يقول إنه يستعير {t}", fyReqM: "أكّد أو ارفض في السوق",
+    fyBook: "ملعب كرة القدم 2 · غدًا", fyBookM: "6:00–7:00 مساءً · سيف الجبيل",
     would: "سيفتح {x}", wa: "واتساب: wa.me/9715… مع «بخصوص إعلانك ‹{t}› على كومنز الجبيل»",
-    whelp: "مساعدة السوق", wpicker: "منتقي الصور في الهاتف", wnav: "{x}", wdel: "تأكيدًا، ثم حذف هذا الإعلان"
+    whelp: "مساعدة السوق", wpicker: "منتقي الصور في الهاتف", wdel: "تأكيدًا، ثم حذف هذا الإعلان", wbook: "الحجز"
   }
 };
 var VILLAGES = { souk: ["Souk Al Jubail", "سوق الجبيل"], maha: ["Ain Al Maha", "عين المها"], seef: ["Seef Al Jubail", "سيف الجبيل"] };
-var LIFE = 14;
+var LIFE = 90, ME = "Villa 12";
+/* short item names for the home reminders (typed by the poster in real life: the item's title) */
+var SHORT = { 1: ["kids' bike", "دراجة الأطفال"], 24: ["baby clothes bag", "كيس ملابس الرضّع"], 30: ["pressure washer", "جهاز الغسيل بالضغط"], 31: ["camping tent", "الخيمة"], 40: ["paddle board", "لوح التجديف"] };
 
 /* ======================= sample data ======================= */
-function L(o){ o.status = o.status || "active"; o.photos = o.photos || 1; return o; }
+function L(o){ o.status = o.status || "active"; o.photos = o.photos || 1; if (o.phone === undefined) o.phone = true; return o; }
 var DATA0 = [
-  L({ id: 1, type: "sale", price: 150, title: "Kids' bike, 16 inch", desc: "Blue, with stabilisers (easy to take off). Fits about 4 to 6 years. Small scratch on the frame, brakes and chain fine.", v: "souk", home: "Villa 12", age: 3, photos: 3, phone: true, mine: true, art: "bike", bg: "#2c4a63" }),
-  L({ id: 2, type: "free", title: "كنبة ثلاثية رمادية", desc: "كنبة قماش بحالة جيدة. نحتاج المساحة. الاستلام من المنزل، يلزم شخصان لحملها.", v: "maha", home: "Villa 7", age: 5, photos: 2, phone: true, art: "sofa", bg: "#4a4038" }),
-  L({ id: 3, type: "borrow", title: "Pressure washer (Kärcher K4)", desc: "Happy to lend for a weekend. Good for the driveway and garden furniture. Bring it back clean please.", v: "seef", home: "Villa 31", age: 2, photos: 1, phone: false, art: "washer", bg: "#5a5124" }),
-  L({ id: 4, type: "sale", price: 200, title: "Football goal, 2 m, foldable", desc: "Pop-up goal with pegs and a carry bag. Used one season.", v: "maha", home: "Villa 40", age: 6, photos: 2, phone: true, art: "goal", bg: "#2f5a3e" }),
-  L({ id: 5, type: "sale", price: 450, title: "Stroller, folds flat", desc: "Reclines fully, rain cover included. From a smoke-free home.", v: "seef", home: "Villa 22", age: 1, photos: 3, phone: true, art: "stroller", bg: "#4b3550" }),
-  L({ id: 6, type: "free", title: "Moving boxes (about 20)", desc: "Flat-packed, mostly large. Take some or all.", v: "souk", home: "Villa 3", age: 0, photos: 1, phone: true, art: "boxes", bg: "#5c4630" }),
-  L({ id: 7, type: "borrow", title: "4-person camping tent", desc: "For a desert weekend. Takes 10 minutes to put up.", v: "souk", home: "Villa 18", age: 8, photos: 2, phone: true, art: "tent", bg: "#3b4a2a" }),
-  L({ id: 8, type: "free", title: "Children's books, ages 5–8", desc: "About 30 books, English and Arabic.", v: "maha", home: "Villa 9", age: 4, photos: 1, phone: true, art: "books", bg: "#57303a" }),
-  /* mine (Villa 12) */
-  L({ id: 20, type: "borrow", title: "Stand-up paddle board", desc: "Inflatable, pump and paddle included.", v: "souk", home: "Villa 12", age: 12, photos: 2, phone: true, mine: true, art: "board", bg: "#21505a" }),
-  L({ id: 21, type: "sale", price: 300, title: "Dining chairs (4)", desc: "", v: "souk", home: "Villa 12", age: 9, mine: true, status: "sold", closedAgo: 2, art: "chairs", bg: "#4a3b2c" }),
-  L({ id: 22, type: "free", title: "Lego Classic box", desc: "", v: "souk", home: "Villa 12", age: 20, mine: true, status: "expired", closedAgo: 6, art: "lego", bg: "#5a2f2f" }),
-  L({ id: 23, type: "sale", price: 120, title: "Protein powder, sealed", desc: "", v: "souk", home: "Villa 12", age: 15, mine: true, status: "removed", closedAgo: 9, reason: 0, art: "tub", bg: "#3a3a48" })
+  /* Buy & Sell */
+  L({ id: 1, type: "sale", price: 150, title: "Kids' bike, 16 inch", desc: "Blue, with stabilisers (easy to take off). Fits about 4 to 6 years. Small scratch on the frame, brakes and chain fine.", v: "maha", home: ME, age: 40, confirmedAgo: 17, photos: 3, mine: true, art: "bike", bg: "#2c4a63" }),
+  L({ id: 2, type: "free", title: "كنبة ثلاثية رمادية", desc: "كنبة قماش بحالة جيدة. نحتاج المساحة. الاستلام من المنزل، يلزم شخصان لحملها.", v: "maha", home: "Villa 7", age: 20, confirmedAgo: 5, photos: 2, art: "sofa", bg: "#4a4038" }),
+  L({ id: 4, type: "sale", price: 200, title: "Football goal, 2 m, foldable", desc: "Pop-up goal with pegs and a carry bag. Used one season.", v: "maha", home: "Villa 40", age: 6, photos: 2, art: "goal", bg: "#2f5a3e" }),
+  L({ id: 5, type: "sale", price: 450, title: "Stroller, folds flat", desc: "Reclines fully, rain cover included. From a smoke-free home.", v: "seef", home: "Villa 22", age: 33, confirmedAgo: 3, photos: 3, art: "stroller", bg: "#4b3550" }),
+  L({ id: 6, type: "free", title: "Moving boxes (about 20)", desc: "Flat-packed, mostly large. Take some or all.", v: "souk", home: "Villa 3", age: 0, phone: false, art: "boxes", bg: "#5c4630" }),
+  L({ id: 8, type: "free", title: "Children's books, ages 5–8", desc: "About 30 books, English and Arabic.", v: "maha", home: "Villa 9", age: 61, confirmedAgo: 1, art: "books", bg: "#57303a" }),
+  /* Borrow (others') */
+  L({ id: 30, type: "borrow", title: "Pressure washer (Kärcher K4)", desc: "Happy to lend for a weekend. Good for the driveway and garden furniture. Bring it back clean please.", v: "seef", home: "Villa 31", art: "washer", bg: "#5a5124", lent: { to: ME, back: 5 } }),
+  L({ id: 31, type: "borrow", title: "4-person camping tent", desc: "For a desert weekend. Takes 10 minutes to put up.", v: "souk", home: "Villa 18", photos: 2, art: "tent", bg: "#3b4a2a", lent: { to: ME, back: -4 } }),
+  L({ id: 32, type: "borrow", title: "Ladder, 3 m", desc: "Aluminium step ladder. Fits in an SUV with the seats down.", v: "maha", home: "Villa 5", art: "ladder", bg: "#3a4652" }),
+  L({ id: 33, type: "borrow", title: "Cordless drill + bits", desc: "Bosch 18 V, two batteries.", v: "seef", home: "Villa 22", art: "drill", bg: "#4d3a26" }),
+  L({ id: 34, type: "borrow", title: "Toddler car seat", desc: "For visiting grandchildren. Group 1, 9–18 kg.", v: "maha", home: "Villa 9", art: "seat", bg: "#46304a", lent: { to: "Villa 44", back: 2 } }),
+  L({ id: 35, type: "borrow", title: "Folding tables (2) and 8 chairs", desc: "For parties. You collect and bring back.", v: "souk", home: "Villa 3", photos: 2, art: "tables", bg: "#2f4a44" }),
+  L({ id: 24, type: "free", title: "Baby clothes bag, 0–6 months", desc: "About 40 pieces, washed.", v: "maha", home: ME, age: 16, mine: true, art: "boxes", bg: "#4a3f55" }),
+  /* mine: Borrow */
+  L({ id: 40, type: "borrow", title: "Stand-up paddle board", desc: "Inflatable, pump and paddle included.", v: "maha", home: ME, photos: 2, mine: true, art: "board", bg: "#21505a", request: { by: "Villa 41" } }),
+  L({ id: 41, type: "borrow", title: "Party speaker", desc: "Bluetooth, about 4 hours of battery.", v: "maha", home: ME, mine: true, art: "speaker", bg: "#3a2f4f", lent: { to: "Villa 33", back: 6 } }),
+  L({ id: 42, type: "borrow", title: "Baby gate", desc: "Pressure-fit, 75–85 cm.", v: "maha", home: ME, mine: true, art: "gate", bg: "#44402a", stillAsk: true }),
+  /* mine: closed */
+  L({ id: 21, type: "sale", price: 300, title: "Dining chairs (4)", desc: "", v: "maha", home: ME, age: 9, mine: true, status: "sold", closedAgo: 2, art: "chairs", bg: "#4a3b2c" }),
+  L({ id: 22, type: "free", title: "Lego Classic box", desc: "", v: "maha", home: ME, age: 90, mine: true, status: "expired", closedAgo: 0, notify: true, art: "lego", bg: "#5a2f2f" }),
+  L({ id: 23, type: "sale", price: 120, title: "Protein powder, sealed", desc: "", v: "maha", home: ME, age: 15, mine: true, status: "removed", closedAgo: 9, reason: 0, art: "tub", bg: "#3a3a48" })
 ];
 var REPORTS0 = [
-  { id: 101, title: "iPhone 15 Pro, as new", type: "sale", price: 900, v: "maha", home: "Villa 55", art: "phone", bg: "#2a2a35",
-    reasons: [[1, 2], [3, 1]], notes: ["Asked me for a deposit by bank transfer before meeting."] },
-  { id: 102, title: "Hunting knife set", type: "sale", price: 250, v: "seef", home: "Villa 14", art: "knife", bg: "#3d3328",
-    reasons: [[0, 1]], notes: [] }
+  { id: 101, kind: "sell", title: "iPhone 15 Pro, as new", type: "sale", price: 900, v: "maha", home: "Villa 55", art: "phone", bg: "#2a2a35", reasons: [[1, 2], [3, 1]], notes: ["Asked me for a deposit by bank transfer before meeting."] },
+  { id: 104, kind: "borrow", title: "Ladder, 5 m extension", type: "borrow", v: "souk", home: "Villa 27", art: "ladder", bg: "#3a4652", reasons: [[2, 1]], notes: ["A rung is cracked, see photo 2. Someone could fall."] },
+  { id: 102, kind: "sell", title: "Hunting knife set", type: "sale", price: 250, v: "seef", home: "Villa 14", art: "knife", bg: "#3d3328", reasons: [[0, 1]], notes: [] }
 ];
-var HIDDEN0 = [ { id: 103, title: "Vape kit, unused", type: "free", v: "souk", home: "Villa 61", art: "tub", bg: "#33402f", hiddenAgo: 1, reasons: [[0, 2]], notes: [] } ];
+var HIDDEN0 = [ { id: 103, kind: "sell", title: "Vape kit, unused", type: "free", v: "souk", home: "Villa 61", art: "tub", bg: "#33402f", hiddenAgo: 1, reasons: [[0, 2]], notes: [] } ];
 
 /* ======================= state ======================= */
 var st;
 function reset(){
-  st = { lang: st ? st.lang : "en", role: st ? st.role : "resident", screen: "browse", tab: "listings", filter: "all", id: 1,
+  st = { lang: st ? st.lang : "en", role: st ? st.role : "resident", screen: "browse", tab: "sell", filter: "all", id: 1,
     empty: false, data: JSON.parse(JSON.stringify(DATA0)), reports: JSON.parse(JSON.stringify(REPORTS0)), hidden: JSON.parse(JSON.stringify(HIDDEN0)),
+    mods: { events: true, bookings: true, pets: true, cats: true, sell: true, borrow: true },
     adminTab: "reported", sheet: null, viewer: null, msg: null, toast: null, reportedIds: {}, form: null, back: [] };
 }
 reset();
@@ -439,18 +605,39 @@ function dur(n){
 function ageShort(n){ return n === 0 ? T("today") : dur(n); }
 function vName(k){ return VILLAGES[k][st.lang === "ar" ? 1 : 0]; }
 function home(h){ return st.lang === "ar" ? h.replace("Villa", "فيلا") : h; }
-function priceHtml(l, big){
-  var cls = "price" + (l.type === "free" ? " free" : l.type === "borrow" ? " borrow" : "");
-  var txt = l.type === "sale" ? F("aed", { n: l.price }) : l.type === "free" ? T("priceFree") : T("priceBorrow");
-  return '<span class="' + cls + '">' + esc(txt) + '</span>';
+function priceHtml(l){
+  if (l.type === "borrow") return "";
+  var txt = l.type === "sale" ? F("aed", { n: l.price }) : T("priceFree");
+  return '<span class="price' + (l.type === "free" ? " free" : "") + '">' + esc(txt) + '</span>';
 }
 function left(l){ return LIFE - l.age; }
 function endsTxt(l){ var d = left(l); return d <= 0 ? T("endsToday") : F("endsIn", { d: dur(d) }); }
+function fresh(l){
+  if (l.confirmedAgo !== undefined && l.confirmedAgo !== null) return l.confirmedAgo === 0 ? T("confToday") : F("conf", { d: dur(l.confirmedAgo) });
+  return l.age === 0 ? T("listedToday") : F("listed", { d: dur(l.age) });
+}
+function checkinDue(l){ var c = l.confirmedAgo !== undefined && l.confirmedAgo !== null ? l.confirmedAgo : l.age; return l.mine && l.type !== "borrow" && l.status === "active" && c >= 15; }
+function shortName(l){ return SHORT[l.id] ? SHORT[l.id][st.lang === "ar" ? 1 : 0] : l.title; }
+function checkinCard(l){
+  return '<li><div class="fy todo"><span class="fybadge">' + ico("market", 22) + '</span><span class="txt"><span class="kicker">' + esc(T("kCheck")) + '</span>' +
+    '<b dir="auto">' + esc(F(l.type === "sale" ? "ciSale" : "ciFree", { t: shortName(l) })) + '</b><span class="meta">' + esc(F("ciM", { d: dur(l.age) })) + '</span>' +
+    '<span class="acts" style="margin-top:6px"><button class="mini accent" data-act="stillavail" data-id="' + l.id + '">' + esc(T("stillAvail")) + '</button>' +
+    '<button class="mini" data-act="mark" data-id="' + l.id + '">' + esc(markLabel(l)) + '</button></span></span></div></li>';
+}
+function endedCard(l){
+  return '<li><div class="fy todo"><span class="fybadge">' + ico("market", 22) + '</span><span class="txt"><span class="kicker">' + esc(T("kEnded")) + '</span>' +
+    '<b dir="auto">' + esc(F("endedT", { t: iso(l.title) })) + '</b><span class="meta">' + esc(T("endedM")) + '</span>' +
+    '<span class="acts" style="margin-top:6px"><button class="mini accent" data-act="relist" data-id="' + l.id + '">' + esc(T("relist")) + '</button>' +
+    '<button class="mini" data-act="dismiss" data-id="' + l.id + '">' + esc(T("dismiss")) + '</button></span></span></div></li>';
+}
 function byId(id){ return st.data.filter(function(x){ return x.id === id; })[0]; }
-function active(){ return st.data.filter(function(x){ return x.status === "active" && !x.hiddenByAdmin; }); }
+function live(l){ return l.status === "active" && !l.hiddenByAdmin; }
+function backDay(l){ return l.lent && l.lent.back !== null && l.lent.back !== undefined ? dayOff(l.lent.back) : null; }
+function tabs(){ var t = []; if (st.mods.sell) t.push("sell"); if (st.mods.borrow) t.push("borrow"); t.push("mine"); return t; }
 function go(screen, o){ st.toast = null; st.back.push({ screen: st.screen, tab: st.tab, id: st.id }); st.screen = screen; Object.assign(st, o || {}); st.msg = (o && o.msg) || null; render(true); }
-function goBack(){ var b = st.back.pop() || { screen: "browse", tab: "listings" }; st.screen = b.screen; st.tab = b.tab; st.id = b.id; st.msg = null; render(true); }
+function goBack(){ var b = st.back.pop() || { screen: "browse", tab: "sell" }; st.screen = b.screen; st.tab = b.tab; st.id = b.id; st.msg = null; render(true); }
 function toast(x){ st.toast = F("would", { x: x }); render(); clearTimeout(toast.t); toast.t = setTimeout(function(){ st.toast = null; render(); }, 2600); }
+function say(kind, text){ st.msg = [kind, text]; }
 
 /* ======================= screens ======================= */
 function topbar(withBack){
@@ -460,104 +647,158 @@ function topbar(withBack){
     '<button class="lang" data-act="lang">' + esc(T("langBtn")) + '</button></div>';
 }
 function msgHtml(){ return st.msg ? '<p class="msg ' + st.msg[0] + '" role="status">' + esc(st.msg[1]) + '</p>' : ''; }
-
+function subtabs(){
+  var lab = { sell: "tabSell", borrow: "tabBorrow", mine: "tabMine" };
+  return '<div class="subtabs" role="tablist">' + tabs().map(function(k){
+    return '<button role="tab" aria-selected="' + (st.tab === k) + '" data-act="tab" data-v="' + k + '">' + esc(T(lab[k])) + '</button>'; }).join("") + '</div>';
+}
+function header(){
+  return topbar(false) + '<div class="evtitle"><h1>' + esc(T("title")) + '</h1>' +
+    (st.role === "admin" ? '<button class="badge" data-act="tools">' + esc(T("nav").tools) + ' · ' + st.reports.length + '</button>' : '') + '</div>' + subtabs() + msgHtml();
+}
+function borrowChip(l){
+  if (l.lent) return '<span class="chip">' + esc(T("lent")) + '</span>';
+  return '<span class="chip good">' + esc(T("avail")) + '</span>';
+}
 function cardHtml(l){
-  return '<li><button class="ptcard" data-act="open" data-id="' + l.id + '">' +
+  var b = l.type === "borrow", d = backDay(l);
+  var meta = b ? (l.lent && d && diffDays(d) >= 0 ? F("backBy", { d: fmtDay(d) }) + ' · ' : '') + vName(l.v) : vName(l.v);
+  return '<li' + (b && l.lent ? ' class="lent"' : '') + '><button class="ptcard" data-act="open" data-id="' + l.id + '">' +
     art(l.art, l.bg, 0, { count: l.photos > 1 ? F("photoOf", { i: 1, n: l.photos }) : "" }) +
-    '<span class="ptbody">' + priceHtml(l) + '<b dir="auto">' + esc(l.title) + '</b>' +
-    '<span class="meta">' + esc(vName(l.v)) + ' · ' + esc(ageShort(l.age)) + '</span></span></button></li>';
+    '<span class="ptbody">' + (b ? '<span class="head">' + borrowChip(l) + '</span>' : priceHtml(l)) + '<b dir="auto">' + esc(l.title) + '</b>' +
+    '<span class="meta">' + esc(meta) + '</span>' + (b ? '' : '<span class="meta">' + esc(fresh(l)) + '</span>') + '</span></button></li>';
 }
 
-function browse(){
-  var isAdmin = st.role === "admin";
-  var list = st.empty ? [] : active();
-  var counts = { all: list.length, sale: 0, free: 0, borrow: 0 };
+function browseSell(){
+  var list = st.empty ? [] : st.data.filter(function(l){ return live(l) && l.type !== "borrow"; });
+  var counts = { all: list.length, sale: 0, free: 0 };
   list.forEach(function(l){ counts[l.type]++; });
   var shown = list.filter(function(l){ return st.filter === "all" || l.type === st.filter; });
-  var h = topbar(false) +
-    '<div class="evtitle"><h1>' + esc(T("title")) + '</h1>' +
-    (isAdmin ? '<button class="badge" data-act="admin">' + esc(T("nav").tools) + ' · ' + st.reports.length + '</button>' : '') + '</div>' +
-    '<p class="sub">' + esc(T("sub")) + '</p>' +
-    '<div class="subtabs" role="tablist"><button role="tab" aria-selected="true">' + esc(T("tabListings")) + '</button>' +
-    '<button role="tab" aria-selected="false" data-act="tab" data-v="mine">' + esc(T("tabMine")) + '</button></div>' + msgHtml() +
-    '<button class="btn wide" data-act="post">' + esc(T("post")) + '</button>';
-  if (!list.length) {
-    return h + '<div class="empty">' + ico("market", 44) + '<p><b>' + esc(T("emptyAll")) + '</b></p><p class="help">' + esc(T("emptyAllHelp")) + '</p></div>';
+  var h = header() + '<p class="sub">' + esc(T("subSell")) + '</p><button class="btn wide" data-act="post">' + esc(T("postSell")) + '</button>';
+  if (!list.length) return h + '<div class="empty">' + ico("market", 44) + '<p><b>' + esc(T("emptySell")) + '</b></p><p class="help">' + esc(T("emptySellHelp")) + '</p></div>';
+  h += '<div class="filters" role="group" aria-label="' + esc(T("filterLabel")) + '">' + ["sale", "free", "all"].map(function(k){
+    return '<button aria-pressed="' + (st.filter === k) + '" data-act="filter" data-v="' + k + '">' + esc(T(k)) + '<span class="n">' + counts[k] + '</span></button>'; }).join("") + '</div>';
+  if (!shown.length) h += '<div class="empty"><p>' + esc(F("emptyFilter", { t: T("emptyFilterWord")[st.filter] })) + '</p><button class="btn ghost" data-act="filter" data-v="all">' + esc(T("seeAll")) + '</button></div>';
+  else h += '<ul class="ptgrid">' + shown.map(cardHtml).join("") + '</ul>';
+  return h;
+}
+function browseBorrow(){
+  var list = st.empty ? [] : st.data.filter(function(l){ return live(l) && l.type === "borrow"; });
+  list.sort(function(a, b){ return (a.lent ? 1 : 0) - (b.lent ? 1 : 0); });   /* available first; lent stay visible */
+  var h = header() + '<p class="sub">' + esc(T("subBorrow")) + '</p><button class="btn wide" data-act="lend">' + esc(T("postLend")) + '</button>';
+  if (!list.length) return h + '<div class="empty">' + ico("market", 44) + '<p><b>' + esc(T("emptyBorrow")) + '</b></p><p class="help">' + esc(T("emptyBorrowHelp")) + '</p></div>';
+  return h + '<ul class="ptgrid">' + list.map(cardHtml).join("") + '</ul>';
+}
+
+function markLabel(l){ return l.type === "sale" ? T("markSold") : T("markGiven"); }
+function markStatus(l){ return l.type === "sale" ? "sold" : "given"; }
+
+function waButton(l){ return '<button class="btn wide wa" data-act="wa">' + WA + esc(T("waBtn")) + '</button>'; }
+function lenderBlock(l){
+  var d = backDay(l), h = "";
+  if (l.stillAsk) {
+    h += '<div class="reqcard warn"><b>' + esc(T("still")) + '</b><p class="help">' + esc(T("stillHelp")) + '</p>' +
+      '<div class="row"><button class="btn" data-act="stillyes" data-id="' + l.id + '">' + esc(T("stillYes")) + '</button>' +
+      '<button class="btn ghost" data-act="stillno" data-id="' + l.id + '">' + esc(T("stillNo")) + '</button></div></div>';
   }
-  h += '<div class="filters" role="group" aria-label="' + esc(T("filterLabel")) + '">' +
-    ["all", "sale", "free", "borrow"].map(function(k){
-      return '<button aria-pressed="' + (st.filter === k) + '" data-act="filter" data-v="' + k + '">' + esc(T(k)) + '<span class="n">' + counts[k] + '</span></button>';
-    }).join("") + '</div>';
-  if (!shown.length) {
-    h += '<div class="empty"><p>' + esc(F("emptyFilter", { t: T("emptyFilterWord")[st.filter] })) + '</p><button class="btn ghost" data-act="filter" data-v="all">' + esc(T("seeAll")) + '</button></div>';
+  if (l.request) {
+    h += '<div class="reqcard"><b>' + esc(F("reqCard", { h: home(l.request.by) })) + '</b><p class="help">' + esc(T("reqHelp")) + '</p>' +
+      '<label>' + esc(T("returnBy")) + '<input type="date" id="retBy" min="' + isoDate(TODAY) + '" value="' + isoDate(dayOff(5)) + '"></label>' +
+      '<div class="row"><button class="btn" data-act="confirm" data-id="' + l.id + '">' + esc(T("confirm")) + '</button>' +
+      '<button class="btn ghost" data-act="decline" data-id="' + l.id + '">' + esc(T("decline")) + '</button></div></div>';
+  } else if (l.lent) {
+    var line = l.lent.to ? (d ? F("lentTo", { h: home(l.lent.to), d: fmtDay(d) }) : F("lentToNoDate", { h: home(l.lent.to) })) : (d ? F("lentNoName", { d: fmtDay(d) }) : T("lentNoNameNoDate"));
+    h += '<div class="reqcard"><span class="statusline"><span class="chip">' + esc(T("lent")) + '</span><b>' + esc(line) + '</b></span>' +
+      '<button class="btn" data-act="returned" data-id="' + l.id + '">' + esc(T("markReturned")) + '</button></div>';
   } else {
-    h += '<ul class="ptgrid">' + shown.map(cardHtml).join("") + '</ul>';
+    h += '<p class="statusline"><span class="chip good">' + esc(T("avail")) + '</span><span>' + esc(T("availMine")) + '</span></p>' +
+      '<p class="help">' + esc(T("markLentHelp")) + '</p>' +
+      '<div class="row"><button class="btn ghost" data-act="edit" data-id="' + l.id + '">' + esc(T("edit")) + '</button>' +
+      '<button class="btn" data-act="lentsheet" data-id="' + l.id + '">' + esc(T("markLent")) + '</button></div>';
+  }
+  return h;
+}
+function borrowerBlock(l){
+  var d = backDay(l), lender = home(l.home), h = "";
+  if (l.lent && l.lent.to === ME) {
+    var over = d && diffDays(d) < 0;
+    h += '<div class="reqcard' + (over ? ' warn' : '') + '"><b>' + esc(over ? F("youOverdue", { d: fmtDay(d), h: lender }) : d ? F("youBorrow", { h: lender, d: fmtDay(d) }) : F("youBorrowNoDate", { h: lender })) + '</b></div>' +
+      waButton(l) + '<p class="help">' + esc(T("borrowedHelp")) + '</p>';
+  } else if (l.lent) {
+    h += '<div class="reqcard"><span class="statusline"><span class="chip">' + esc(T("lent")) + '</span><b>' + esc(d ? F("lentNow", { d: fmtDay(d) }) : T("lentNowNoDate")) + '</b></span>' +
+      '<p class="help">' + esc(F("lentNowHelp", { h: lender })) + '</p></div>';
+  } else if (l.request && l.request.by === ME) {
+    h += '<p class="statusline"><span class="chip good">' + esc(T("avail")) + '</span></p>' + '<p style="margin:0">' + esc(F("contactBorrow", { h: lender })) + '</p>' + waButton(l) +
+      '<div class="reqcard"><b>' + esc(F("waiting", { h: lender })) + '</b><p class="help">' + esc(T("waitingHelp")) + '</p>' +
+      '<button class="btn ghost" data-act="cancelreq" data-id="' + l.id + '">' + esc(T("cancelReq")) + '</button></div>';
+  } else {
+    h += '<p class="statusline"><span class="chip good">' + esc(T("avail")) + '</span></p>' + '<p style="margin:0">' + esc(F("contactBorrow", { h: lender })) + '</p>' + waButton(l) +
+      '<button class="btn ghost wide" data-act="borrow" data-id="' + l.id + '">' + esc(T("borrowBtn")) + '</button>' +
+      '<p class="help">' + esc(F("borrowHelp", { h: lender })) + '</p>';
   }
   return h;
 }
 
-function markLabel(l){ return l.type === "sale" ? T("markSold") : l.type === "free" ? T("markGiven") : T("close"); }
-function markStatus(l){ return l.type === "sale" ? "sold" : l.type === "free" ? "given" : "closed"; }
-
 function detail(){
-  var l = byId(st.id); if (!l) return browse();
+  var l = byId(st.id); if (!l) return browseSell();
+  var b = l.type === "borrow";
   var thumbs = "";
   if (l.photos > 1) {
     thumbs = '<div class="thumbs" aria-label="' + esc(T("photosLabel")) + '">';
     for (var i = 0; i < l.photos; i++) thumbs += '<button data-act="view" data-i="' + i + '" aria-label="' + esc(F("photoOf", { i: i + 1, n: l.photos })) + '">' + art(l.art, l.bg, i) + '</button>';
     thumbs += '</div>';
   }
-  var d = left(l);
-  var facts = [[T("type"), T("typeName")[l.type]],
-    [T("village"), vName(l.v)], [T("by"), home(l.home)],
-    [T("posted"), l.age === 0 ? T("today") : F("ago", { d: dur(l.age) }).replace(/^Posted /, "").replace(/^نُشر /, "")]];
+  var facts = b ? [[T("type"), T("typeName").borrow], [T("village"), vName(l.v)], [T("lender"), home(l.home)]]
+    : [[T("type"), T("typeName")[l.type]], [T("village"), vName(l.v)], [T("by"), home(l.home)],
+       [T("status"), fresh(l)]];
   var h = topbar(true) +
     '<div class="pthero"><button class="tilebtn" data-act="view" data-i="0" aria-label="' + esc(F("photoOf", { i: 1, n: l.photos })) + '">' +
       art(l.art, l.bg, 0, { count: l.photos > 1 ? F("photoOf", { i: 1, n: l.photos }) : "" }) + '</button>' +
     '<div class="ptwho"><h1 dir="auto">' + esc(l.title) + '</h1>' + priceHtml(l) +
-      '<p class="meta">' + esc(vName(l.v)) + ' · ' + esc(l.age === 0 ? T("agoToday") : F("ago", { d: dur(l.age) })) + '</p>' +
+      '<p class="meta">' + esc(b ? T("typeName").borrow + ' · ' + vName(l.v) : vName(l.v) + ' · ' + (l.age === 0 ? T("agoToday") : F("ago", { d: dur(l.age) }))) + '</p>' +
       (l.hiddenByAdmin ? '<span class="head"><span class="chip warn">' + esc(T("hiddenChip")) + '</span></span>' : '') + '</div></div>' + msgHtml() +
     thumbs + (l.desc ? '<p class="desc" dir="auto">' + esc(l.desc) + '</p>' : '') +
     '<dl class="facts">' + facts.map(function(p){ return '<dt>' + esc(p[0]) + '</dt><dd>' + esc(p[1]) + '</dd>'; }).join("") +
-      '<dt>' + esc(T("ends")) + '</dt><dd class="' + (d <= 3 ? "warn" : "") + '">' + esc(endsTxt(l).replace(/^Ends /, "").replace(/^ينتهي /, "")) + '</dd></dl>';
-  if (l.mine) {
+      (b ? '' : '<dt>' + esc(T("ends")) + '</dt><dd class="' + (left(l) <= 7 ? "warn" : "") + '">' + esc(endsTxt(l).replace(/^Ends /, "").replace(/^ينتهي /, "")) + '</dd>') + '</dl>';
+  if (b) {
+    h += l.mine ? lenderBlock(l) : borrowerBlock(l);
+  } else if (l.mine) {
     h += '<p class="notice plain">' + esc(T(l.phone ? "mineNote" : "mineNoNum")) + '</p>' +
       '<div class="row"><button class="btn ghost" data-act="edit" data-id="' + l.id + '">' + esc(T("edit")) + '</button>' +
       '<button class="btn" data-act="mark" data-id="' + l.id + '">' + esc(markLabel(l)) + '</button></div>';
+  } else if (l.phone) {
+    h += '<p style="margin:0">' + esc(F(l.type === "sale" ? "contactSale" : "contactFree", { h: home(l.home) })) + '</p>' + waButton(l) +
+      '<p class="help">' + esc(F("waHelp", { t: iso(l.title) })) + '</p><p class="help">' + esc(T(l.type === "sale" ? "tipSale" : "tipFree")) + '</p>';
   } else {
-    if (l.phone) {
-      h += '<button class="btn wide wa" data-act="wa">' + WA + esc(T("waBtn")) + '</button>' +
-        '<p class="help">' + esc(F("waHelp", { t: iso(l.title) })) + '</p>';
-    } else {
-      h += '<div class="notice plain"><b>' + esc(T("noContact")) + '</b><br><span class="help">' + esc(T("noContactHelp")) + '</span></div>';
-    }
-    h += '<div class="notice plain"><b>' + esc(T("deal")) + '</b> <span style="color:var(--jc-muted)">' + esc(T("dealMore")) + '</span></div>';
+    h += '<div class="notice plain"><b>' + esc(T("noContact")) + '</b><br><span class="help">' + esc(T("noContactHelp")) + '</span></div>';
+  }
+  if (!l.mine) {
     h += st.reportedIds[l.id] ? '<p class="help">' + esc(T("reported")) + '</p>' : '<button class="linkbtn" data-act="report">' + esc(T("report")) + '</button>';
     if (st.role === "admin") {
       h += '<div class="panel danger-zone"><h2 class="group" style="margin:0">' + esc(T("adminBox")) + '</h2><p class="help">' + esc(T("adminBoxHelp")) + '</p>' +
         '<div class="row"><button class="btn ghost" data-act="dhide">' + esc(T("adminHide")) + '</button>' +
         '<button class="btn ghost danger" data-act="rmsheet" data-id="' + l.id + '" data-src="detail">' + esc(T("adminRemove")) + '</button></div></div>';
     }
+  } else if (b) {
+    h += '<div class="panel danger-zone"><button class="btn ghost danger" data-act="stillno" data-id="' + l.id + '">' + esc(T("takeDown")) + '</button></div>';
   }
   return h;
 }
 
-function blankForm(){ return { type: "sale", title: "", desc: "", price: "", photos: 0, v: "souk", wa: true, phone: "", errs: {}, editing: null }; }
+function blankForm(kind){ return { kind: kind || "sell", type: kind === "lend" ? "borrow" : "sale", title: "", desc: "", price: "", photos: 0, v: "maha", wa: true, phone: "", errs: {}, editing: null }; }
 function form(){
-  var f = st.form, e = f.errs, n = Object.keys(e).length;
-  var types = ["sale", "free", "borrow"];
+  var f = st.form, e = f.errs, n = Object.keys(e).length, lend = f.kind === "lend";
   var thumbs = "";
-  for (var i = 0; i < f.photos; i++) thumbs += '<span style="position:relative">' + art(f.art || "bike", f.bg || "#2c4a63", i) + '<button type="button" class="rm" data-act="rmphoto" aria-label="Remove photo">×</button></span>';
-  var h = topbar(true) + '<h1>' + esc(T(f.editing ? "editTitle" : "postTitle")) + '</h1>' +
-    '<p class="help">' + esc(T("formHelp")) + '</p>' +
+  for (var i = 0; i < f.photos; i++) thumbs += '<span style="position:relative">' + art(f.art || "ladder", f.bg || "#3a4652", i) + '<button type="button" class="rm" data-act="rmphoto" aria-label="Remove photo">×</button></span>';
+  var red = function(m){ return m && n > 1 ? '<p class="help" style="color:var(--jc-danger)">' + esc(m) + '</p>' : ''; };
+  var h = topbar(true) + '<h1>' + esc(T(f.editing ? "editTitle" : f.relist ? "relistTitle" : lend ? "lendTitle" : "postTitle")) + '</h1>' +
+    '<p class="help">' + esc(T(lend ? "lendHelp" : "formHelp")) + '</p>' + (f.relist ? '<p class="notice plain">' + esc(T("relistHelp")) + '</p>' : '') +
     (n ? '<p class="msg err" role="alert">' + esc(n > 1 ? F("errMany", { n: n }) : (e.title || e.price || e.phone)) + '</p>' : '') +
     '<form class="panel" onsubmit="return false" novalidate>' +
-    '<fieldset><legend>' + esc(T("fType")) + '</legend><div class="opts">' + types.map(function(k){
-      return '<button type="button" aria-pressed="' + (f.type === k) + '" data-act="ftype" data-v="' + k + '">' + esc(T(k)) + '</button>'; }).join("") + '</div></fieldset>' +
-    '<label>' + esc(T("fTitle")) + '<input type="text" id="fTitle" maxlength="60" dir="auto" placeholder="' + esc(T("fTitlePh")) + '"' + (e.title ? ' aria-invalid="true"' : '') + ' value="' + esc(f.title) + '"></label>' +
-    (e.title && n > 1 ? '<p class="help" style="color:var(--jc-danger)">' + esc(e.title) + '</p>' : '') +
-    (f.type === "sale" ? '<label>' + esc(T("fPrice")) + '<input type="number" id="fPrice" inputmode="numeric" min="1" step="1" dir="ltr"' + (e.price ? ' aria-invalid="true"' : '') + ' value="' + esc(f.price) + '"></label>' +
-      (e.price && n > 1 ? '<p class="help" style="color:var(--jc-danger)">' + esc(e.price) + '</p>' : '') +
+    (lend ? '' : '<fieldset><legend>' + esc(T("fType")) + '</legend><div class="opts">' + ["sale", "free"].map(function(k){
+      return '<button type="button" aria-pressed="' + (f.type === k) + '" data-act="ftype" data-v="' + k + '">' + esc(T(k)) + '</button>'; }).join("") + '</div></fieldset>') +
+    '<label>' + esc(T("fTitle")) + '<input type="text" id="fTitle" maxlength="60" dir="auto" placeholder="' + esc(T(lend ? "fTitlePhLend" : "fTitlePh")) + '"' + (e.title ? ' aria-invalid="true"' : '') + ' value="' + esc(f.title) + '"></label>' + red(e.title) +
+    (!lend && f.type === "sale" ? '<label>' + esc(T("fPrice")) + '<input type="number" id="fPrice" inputmode="numeric" min="1" step="1" dir="ltr"' + (e.price ? ' aria-invalid="true"' : '') + ' value="' + esc(f.price) + '"></label>' + red(e.price) +
       '<p class="help">' + esc(T("fPriceHelp")) + '</p>' : '') +
     '<label>' + esc(T("fDesc")) + '<textarea id="fDesc" maxlength="280" dir="auto">' + esc(f.desc) + '</textarea></label><p class="help">' + esc(T("fDescHelp")) + '</p>' +
     '<fieldset><legend>' + esc(T("fPhotos")) + '</legend>' + (thumbs ? '<div class="thumbedit">' + thumbs + '</div>' : '') +
@@ -565,11 +806,13 @@ function form(){
       '<p class="help">' + esc(T("fPhotosHelp")) + '</p></fieldset>' +
     '<label>' + esc(T("fVillage")) + '<select id="fVillage">' + Object.keys(VILLAGES).map(function(k){
       return '<option value="' + k + '"' + (f.v === k ? ' selected' : '') + '>' + esc(vName(k)) + '</option>'; }).join("") + '</select></label>' +
-    '<fieldset><legend>' + esc(T("fWa")) + '</legend>' +
-      '<label class="check"><input type="checkbox" id="fWa"' + (f.wa ? ' checked' : '') + '> <span>' + esc(T("fWaQ")) + '</span></label>' +
-      (f.wa ? '<label>' + esc(T("fPhone")) + '<input type="tel" id="fPhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" placeholder="+971 50 123 4567"' + (e.phone ? ' aria-invalid="true"' : '') + ' value="' + esc(f.phone) + '"></label>' +
-        (e.phone && n > 1 ? '<p class="help" style="color:var(--jc-danger)">' + esc(e.phone) + '</p>' : '') : '') +
-      '<p class="help">' + esc(T(f.wa ? "fWaHelp" : "fWaOff")) + '</p></fieldset>' +
+    (lend
+      ? '<fieldset><legend>' + esc(T("fWaLend")) + '</legend><label>' + esc(T("fPhone")) + '<input type="tel" id="fPhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" placeholder="+971 50 123 4567"' + (e.phone ? ' aria-invalid="true"' : '') + ' value="' + esc(f.phone) + '"></label>' + red(e.phone) +
+        '<p class="help">' + esc(T("fWaLendHelp")) + '</p></fieldset>'
+      : '<fieldset><legend>' + esc(T("fWa")) + '</legend>' +
+        '<label class="check"><input type="checkbox" id="fWa"' + (f.wa ? ' checked' : '') + '> <span>' + esc(T("fWaQ")) + '</span></label>' +
+        (f.wa ? '<label>' + esc(T("fPhone")) + '<input type="tel" id="fPhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" placeholder="+971 50 123 4567"' + (e.phone ? ' aria-invalid="true"' : '') + ' value="' + esc(f.phone) + '"></label>' + red(e.phone) : '') +
+        '<p class="help">' + esc(T(f.wa ? "fWaHelp" : "fWaOff")) + '</p></fieldset>') +
     '<details class="more"><summary>' + esc(T("banned")) + '</summary><p class="help">' + esc(T("bannedText")) + '</p></details>' +
     '<button type="button" class="btn wide" data-act="submit">' + esc(T(f.editing ? "saveBtn" : "postBtn")) + '</button></form>';
   if (f.editing) h += '<div class="panel danger-zone"><p class="help">' + esc(T("delHelp")) + '</p><button class="btn ghost danger" data-act="toast" data-v="wdel">' + esc(T("del")) + '</button></div>';
@@ -577,51 +820,66 @@ function form(){
 }
 
 function mine(){
-  var mineAll = st.data.filter(function(l){ return l.mine; });
-  var act = mineAll.filter(function(l){ return l.status === "active"; });
-  var cl = mineAll.filter(function(l){ return l.status !== "active"; });
-  var h = topbar(false) + '<div class="evtitle"><h1>' + esc(T("title")) + '</h1></div>' +
-    '<div class="subtabs" role="tablist"><button role="tab" aria-selected="false" data-act="tab" data-v="listings">' + esc(T("tabListings")) + '</button>' +
-    '<button role="tab" aria-selected="true">' + esc(T("tabMine")) + '</button></div>' + msgHtml() +
-    '<button class="btn wide" data-act="post">' + esc(T("post")) + '</button>' +
-    '<h2 class="group">' + esc(T("active")) + '</h2>';
+  var all = st.data.filter(function(l){ return l.mine; });
+  var act = all.filter(function(l){ return l.status === "active"; });
+  var cl = all.filter(function(l){ return l.status !== "active"; });
+  var borrowed = st.data.filter(function(l){ return l.lent && l.lent.to === ME && l.status === "active"; });
+  var h = header() + '<div class="row">' + (st.mods.sell ? '<button class="btn" data-act="post">' + esc(T("postSell")) + '</button>' : '') +
+    (st.mods.borrow ? '<button class="btn ghost" data-act="lend">' + esc(T("postLend")) + '</button>' : '') + '</div>';
+  var due = act.filter(checkinDue);
+  if (due.length) h += '<h2 class="group">' + esc(T("checkins")) + '</h2><ul class="foryou">' + due.map(checkinCard).join("") + '</ul>';
+  h += '<h2 class="group">' + esc(T("myListings")) + '</h2>';
   h += act.length ? '<ul class="bklist">' + act.map(function(l){
-    var d = left(l);
+    var b = l.type === "borrow", d = backDay(l), line, warn = false, acts;
+    if (b) {
+      line = l.stillAsk ? T("still") : l.request ? F("reqCard", { h: home(l.request.by) }) : l.lent ? (l.lent.to ? (d ? F("lentTo", { h: home(l.lent.to), d: fmtDay(d) }) : F("lentToNoDate", { h: home(l.lent.to) })) : (d ? F("lentNoName", { d: fmtDay(d) }) : T("lentNoNameNoDate"))) : T("avail");
+      warn = !!(l.stillAsk || l.request);
+      acts = '<button class="mini' + (warn ? ' accent' : '') + '" data-act="open" data-id="' + l.id + '">' + esc(l.request ? T("confirm") + " / " + T("decline") : l.stillAsk ? T("still").replace("?", "") : l.lent ? T("markReturned") : T("markLent")) + '</button>' +
+        '<button class="mini" data-act="edit" data-id="' + l.id + '">' + esc(T("edit")) + '</button>';
+    } else {
+      line = endsTxt(l); warn = left(l) <= 7; l._fresh = '<span class="meta' + (checkinDue(l) ? ' warn' : '') + '">' + esc(fresh(l)) + '</span>';
+      acts = '<button class="mini" data-act="edit" data-id="' + l.id + '">' + esc(T("edit")) + '</button>' +
+        '<button class="mini" data-act="mark" data-id="' + l.id + '">' + esc(markLabel(l)) + '</button>' +
+        '<button class="mini" data-act="closeit" data-id="' + l.id + '">' + esc(T("close")) + '</button>';
+    }
     return '<li><button class="top" data-act="open" data-id="' + l.id + '">' + art(l.art, l.bg, 0) +
-      '<span class="txt">' + priceHtml(l) + '<b dir="auto">' + esc(l.title) + '</b>' +
-      '<span class="meta' + (d <= 3 ? ' warn' : '') + '">' + esc(endsTxt(l)) + '</span>' +
-      '<span class="meta">' + esc(l.phone ? "WhatsApp ✓" : T("noContact")) + '</span></span></button>' +
-      '<div class="acts"><button class="mini" data-act="edit" data-id="' + l.id + '">' + esc(T("edit")) + '</button>' +
-      '<button class="mini" data-act="mark" data-id="' + l.id + '">' + esc(markLabel(l)) + '</button>' +
-      (l.type !== "borrow" ? '<button class="mini" data-act="closeit" data-id="' + l.id + '">' + esc(T("close")) + '</button>' : '') +
-      (d <= 3 ? '<button class="mini accent" data-act="renew" data-id="' + l.id + '">' + esc(T("renew")) + '</button>' : '') + '</div></li>';
+      '<span class="txt"><span class="head"><span class="chip">' + esc(T("kind")[b ? "borrow" : "sell"]) + '</span>' + (b ? '' : priceHtml(l)) + '</span>' +
+      '<b dir="auto">' + esc(l.title) + '</b><span class="meta' + (warn ? ' warn' : '') + '">' + esc(line) + '</span>' + (b ? '' : l._fresh) + '</span></button>' +
+      '<div class="acts">' + acts + '</div></li>';
   }).join("") + '</ul>' : '<p class="help">' + esc(T("noActive")) + '</p>';
+  h += '<h2 class="group">' + esc(T("myBorrowed")) + '</h2>';
+  h += borrowed.length ? '<ul class="bklist">' + borrowed.map(function(l){
+    var d = backDay(l), over = d && diffDays(d) < 0;
+    return '<li><button class="top" data-act="open" data-id="' + l.id + '">' + art(l.art, l.bg, 0) + '<span class="txt"><b dir="auto">' + esc(l.title) + '</b>' +
+      '<span class="meta">' + esc(F("from", { h: home(l.home) }) + ' · ' + vName(l.v)) + '</span>' +
+      '<span class="meta' + (over ? ' warn' : '') + '">' + esc(!d ? T("noReturnDate") : over ? F("wasDue", { d: fmtDay(d) }) : F("returnByD", { d: fmtDay(d) })) + '</span></span></button>' +
+      '<div class="acts"><button class="mini" data-act="wa" data-id="' + l.id + '">' + esc(F("msgLender", { h: home(l.home) })) + '</button></div></li>';
+  }).join("") + '</ul><p class="help">' + esc(T("borrowedHelp")) + '</p>' : '<p class="help">' + esc(T("noBorrowed")) + '</p>';
   h += '<h2 class="group">' + esc(T("closed")) + '</h2><ul class="bklist">' + cl.map(function(l){
     return '<li><div class="top" style="cursor:default">' + art(l.art, l.bg, 0, { closed: true }) +
       '<span class="txt">' + priceHtml(l) + '<b dir="auto">' + esc(l.title) + '</b>' +
-      '<span class="meta">' + esc(F("closedMeta", { s: T("st")[l.status], d: dur(l.closedAgo) })) + '</span>' +
+      '<span class="meta">' + esc(F("closedMeta", { s: T("st")[l.status], d: l.closedAgo ? dur(l.closedAgo) : T("today") }).replace(/ · .*$/, l.closedAgo ? "$&" : "")) + '</span>' +
       (l.status === "removed" ? '<span class="meta">' + esc(F("removedWhy", { r: T("rmR")[l.reason] })) + '</span>' : '') +
       '<span class="help">' + esc(T("numDeleted")) + '</span></span></div>' +
-      (l.status !== "removed" ? '<div class="acts"><button class="mini" data-act="again" data-id="' + l.id + '">' + esc(T("postAgain")) + '</button></div>' : '') + '</li>';
+      (l.status === "expired" ? '<div class="acts"><button class="mini accent" data-act="relist" data-id="' + l.id + '">' + esc(T("relist")) + '</button></div>'
+        : l.status !== "removed" ? '<div class="acts"><button class="mini" data-act="again" data-id="' + l.id + '">' + esc(T("postAgain")) + '</button></div>' : '') + '</li>';
   }).join("") + '</ul><p class="help">' + esc(T("closedHelp")) + '</p>';
   return h;
 }
 
-function reasonsLine(r){
-  return r.reasons.map(function(p){ return T("repR")[p[0]] + (p[1] > 1 ? " ×" + p[1] : ""); }).join(" · ");
-}
+function reasonsLine(r){ return r.reasons.map(function(p){ return T("repR")[p[0]] + (p[1] > 1 ? " ×" + p[1] : ""); }).join(" · "); }
 function admin(){
-  var rep = st.adminTab === "reported";
-  var list = rep ? st.reports : st.hidden;
+  var rep = st.adminTab === "reported", list = rep ? st.reports : st.hidden;
   var h = topbar(true) + '<h1>' + esc(T("admTitle")) + '</h1>' +
     '<div class="subtabs" role="tablist">' +
       '<button role="tab" aria-selected="' + rep + '" data-act="atab" data-v="reported">' + esc(T("admReported")) + ' <span class="n">' + st.reports.length + '</span></button>' +
       '<button role="tab" aria-selected="' + !rep + '" data-act="atab" data-v="hidden">' + esc(T("admHidden")) + ' <span class="n">' + st.hidden.length + '</span></button></div>' +
     msgHtml() + '<p class="help">' + esc(T("admHelp")) + '</p>';
   if (!list.length) return h + '<p class="help">' + esc(T(rep ? "admEmpty" : "admHiddenEmpty")) + '</p>';
-  h += '<ul class="bklist">' + list.map(function(r){
+  return h + '<ul class="bklist">' + list.map(function(r){
     var total = r.reasons.reduce(function(a, p){ return a + p[1]; }, 0);
-    return '<li><div class="top" style="cursor:default">' + art(r.art, r.bg, 0) + '<span class="txt">' + priceHtml(r) +
+    return '<li><div class="top" style="cursor:default">' + art(r.art, r.bg, 0) + '<span class="txt">' +
+      '<span class="head"><span class="chip">' + esc(T("kind")[r.kind]) + '</span>' + priceHtml(r) + '</span>' +
       '<b dir="auto">' + esc(r.title) + '</b><span class="meta">' + esc(F("admBy", { h: home(r.home), v: vName(r.v) })) + '</span>' +
       '<span class="meta warn">' + esc(rep ? (total === 1 ? T("admReport1") : F("admReports", { n: total })) : F("admHiddenMeta", { d: dur(r.hiddenAgo) })) + '</span></span></div>' +
       '<span class="meta">' + esc(reasonsLine(r)) + '</span>' +
@@ -631,7 +889,47 @@ function admin(){
       '<button class="mini danger" data-act="rmsheet" data-id="' + r.id + '" data-src="admin">' + esc(T("admRemove")) + '</button>' +
       (rep ? '<button class="mini" data-act="adismiss" data-id="' + r.id + '">' + esc(T("admDismiss")) + '</button>' : '') + '</div></li>';
   }).join("") + '</ul>';
-  return h;
+}
+
+function tools(){
+  return topbar(false) + '<h1>' + esc(T("toolsTitle")) + '</h1>' + msgHtml() + '<ul class="setrows">' +
+    '<li><button class="setrow hot" data-act="admin"><span><b>' + esc(T("trReports")) + '</b><small>' + esc(F("trReportsS", { n: st.reports.length })) + '</small></span>' + CHEV + '</button></li>' +
+    '<li><button class="setrow" data-act="modules"><span><b>' + esc(T("trModules")) + '</b><small>' + esc(T("trModulesS")) + '</small></span>' + CHEV + '</button></li></ul>';
+}
+function modules(){
+  var off = !st.mods.sell && !st.mods.borrow;
+  return topbar(true) + '<h1>' + esc(T("modTitle")) + '</h1>' + msgHtml() + '<p class="help">' + esc(T("modHelp")) + '</p>' +
+    '<ul class="setrows">' + T("mods").map(function(m){
+      var sub = m[0] === "sell" || m[0] === "borrow";
+      return '<li><label class="setrow mod' + (sub ? ' sub' : '') + '"><span><b>' + esc(m[1]) + '</b><small>' + esc(m[2]) + '</small></span>' +
+        '<input type="checkbox" data-act="mod" data-v="' + m[0] + '"' + (st.mods[m[0]] ? ' checked' : '') + '></label></li>';
+    }).join("") + '</ul>' + (off ? '<p class="notice warn">' + esc(T("modOff")) + '</p>' : '');
+}
+
+function homeV2(){
+  var me = st.data.filter(function(l){ return l.lent && l.lent.to === ME && l.status === "active"; });
+  var reqs = st.data.filter(function(l){ return l.mine && l.request && l.status === "active"; });
+  var short = shortName;
+  var cards = [];
+  me.forEach(function(l){
+    var d = backDay(l), over = d && diffDays(d) < 0;
+    cards.push({ cls: over ? "todo" : "", k: over ? "kOverdue" : "kReturn", ti: F("fyReturn", { t: short(l), h: home(l.home) }),
+      m: d ? F(over ? "fyWasDue" : "fyDue", { d: fmtDay(d) }) + ' · ' + vName(l.v) : vName(l.v), id: l.id, over: over });
+  });
+  reqs.forEach(function(l){ cards.push({ cls: "todo", k: "kWaiting", ti: F("fyReq", { h: home(l.request.by), t: short(l) }), m: T("fyReqM"), id: l.id, over: true }); });
+  st.data.filter(checkinDue).forEach(function(l){ cards.push({ html: checkinCard(l), over: true }); });
+  st.data.filter(function(l){ return l.mine && l.status === "expired" && l.notify; }).forEach(function(l){ cards.push({ html: endedCard(l), over: true }); });
+  cards.sort(function(a, b){ return (b.over ? 1 : 0) - (a.over ? 1 : 0); });
+  cards.push({ cls: "", k: "kBooking", ti: T("fyBook"), m: T("fyBookM"), ic: "bookings" });
+  return '<div class="topbar"><span class="home"><span class="mark">' + ico("mark", 28) + '</span><span>' + esc(T("brand")) + '</span></span>' +
+      '<button class="lang" data-act="lang">' + esc(T("langBtn")) + '</button></div>' +
+    '<p class="who">' + esc(T("homeWho")) + '</p><p class="notice plain help">' + esc(T("homeNote")) + '</p>' + msgHtml() +
+    '<h2 class="group">' + esc(T("fy")) + '</h2><ul class="foryou">' + cards.map(function(c){
+      if (c.html) return c.html;
+      return '<li><button type="button" class="fy ' + c.cls + '" ' + (c.id ? 'data-act="open" data-id="' + c.id + '"' : 'data-act="toast" data-v="wbook"') + '>' +
+        '<span class="fybadge">' + ico(c.ic || "market", 22) + '</span>' +
+        '<span class="txt"><span class="kicker">' + esc(T(c.k)) + '</span><b dir="auto">' + esc(c.ti) + '</b><span class="meta">' + esc(c.m) + '</span></span>' + CHEV + '</button></li>';
+    }).join("") + '</ul>';
 }
 
 /* ---------- sheets and viewer ---------- */
@@ -640,9 +938,13 @@ function sheetHtml(){
   var head = function(t){ return '<div class="sheethead"><h2>' + esc(t) + '</h2><button class="x" data-act="sclose" aria-label="Close">×</button></div>'; };
   var body = "";
   if (s.kind === "mark") {
-    var l = byId(s.id), stName = T("st")[s.status];
-    body = head(F("sheetMark", { s: stName })) + '<p style="margin:0">' + esc(F("sheetMarkBody", { t: iso(l.title) })) + '</p>' +
+    var l = byId(s.id);
+    body = head(F("sheetMark", { s: T("st")[s.status] })) + '<p style="margin:0">' + esc(F("sheetMarkBody", { t: iso(l.title) })) + '</p>' +
       '<div class="row"><button class="btn ghost" data-act="sclose">' + esc(T("cancel")) + '</button><button class="btn" data-act="markok">' + esc(s.label) + '</button></div>';
+  } else if (s.kind === "lent") {
+    body = head(T("lentSheet")) + '<label>' + esc(T("returnBy")) + '<input type="date" id="lentBy" min="' + isoDate(TODAY) + '" style="font:inherit;font-size:16px;color:var(--jc-ink);background:var(--jc-surface-2);border:1px solid var(--jc-line);border-radius:10px;padding:10px 12px;min-height:46px;color-scheme:dark"></label>' +
+      '<p class="help">' + esc(T("lentSheetHelp")) + '</p>' +
+      '<div class="row"><button class="btn ghost" data-act="sclose">' + esc(T("cancel")) + '</button><button class="btn" data-act="lentok">' + esc(T("markLent")) + '</button></div>';
   } else if (s.kind === "report") {
     if (s.sent) {
       body = head(T("repDone")) + '<p class="msg ok" style="margin:0">' + esc(T("repDoneBody")) + '</p><button class="btn wide" data-act="sclose">' + esc(T("done")) + '</button>';
@@ -672,13 +974,14 @@ function viewerHtml(){
     '<div class="pvnav"><button class="btn ghost" data-act="vprev" aria-label="Previous"' + (v.i === 0 ? ' disabled' : '') + '><span class="pvchev">‹</span></button>' +
     '<button class="btn ghost" data-act="vnext" aria-label="Next"' + (v.i >= l.photos - 1 ? ' disabled' : '') + '><span class="pvchev">›</span></button></div></div>';
 }
-
 function tabbar(){
-  var tabs = [["home", "mark"], ["pets", "pets"], ["market", "market"], ["myhome", "house"]];
-  if (st.role === "admin") tabs.push(["tools", "tools"]);
-  var cur = st.screen === "admin" ? "tools" : "market";
-  return '<nav class="tabbar">' + tabs.map(function(t){
-    return '<button data-act="nav" data-v="' + t[0] + '"' + (t[0] === cur ? ' aria-current="page"' : '') + '>' + ico(t[1], 22) + '<span>' + esc(T("nav")[t[0]]) + '</span></button>';
+  var t = [["home", "mark"], ["pets", "pets"]];
+  if (st.mods.sell || st.mods.borrow) t.push(["market", "market"]);
+  t.push(["myhome", "house"]);
+  if (st.role === "admin") t.push(["tools", "tools"]);
+  var cur = st.screen === "home" ? "home" : (st.screen === "admin" || st.screen === "tools" || st.screen === "modules") ? "tools" : "market";
+  return '<nav class="tabbar">' + t.map(function(x){
+    return '<button data-act="nav" data-v="' + x[0] + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + ico(x[1], 22) + '<span>' + esc(T("nav")[x[0]]) + '</span></button>';
   }).join("") + '</nav>';
 }
 
@@ -686,10 +989,11 @@ function tabbar(){
 function render(scrollTop){
   var phone = document.getElementById("phone");
   var sc = phone.querySelector(".scroll"), keep = sc && !scrollTop ? sc.scrollTop : 0;
-  var view = { browse: browse, detail: detail, form: form, mine: mine, admin: admin }[st.screen === "browse" && st.tab === "mine" ? "mine" : st.screen]();
+  if (tabs().indexOf(st.tab) < 0) st.tab = tabs()[0];
+  var key = st.screen === "browse" ? { sell: "sell", borrow: "borrow", mine: "mine" }[st.tab] : st.screen;
+  var view = { sell: browseSell, borrow: browseBorrow, mine: mine, detail: detail, form: form, admin: admin, tools: tools, modules: modules, home: homeV2 }[key]();
   phone.setAttribute("dir", st.lang === "ar" ? "rtl" : "ltr");
   phone.setAttribute("lang", st.lang);
-  document.documentElement.setAttribute("dir", st.lang === "ar" ? "rtl" : "ltr");
   phone.innerHTML = '<div class="scroll"><main class="jcpage">' + view + '</main><footer>' + esc(T("footer")) + '</footer></div>' +
     tabbar() + sheetHtml() + viewerHtml() + (st.toast ? '<div class="toast" role="status">' + esc(st.toast) + '</div>' : '');
   phone.querySelector(".scroll").scrollTop = keep;
@@ -709,58 +1013,85 @@ function wireSwipe(){
   s.addEventListener("pointerup", function(e){
     if (x0 === null) return; var dx = e.clientX - x0; x0 = null;
     if (Math.abs(dx) < 40) return;
-    var fwd = st.lang === "ar" ? dx > 0 : dx < 0;
-    step(fwd ? 1 : -1);
+    step((st.lang === "ar" ? dx > 0 : dx < 0) ? 1 : -1);
   });
 }
 function step(d){ var l = byId(st.id), n = st.viewer.i + d; if (n >= 0 && n < l.photos) { st.viewer.i = n; render(); } }
-
 function validate(){
-  var f = st.form, e = {};
+  var f = st.form, e = {}, lend = f.kind === "lend";
   if (!f.title.trim()) e.title = T("errTitle");
-  if (f.type === "sale" && !(+f.price > 0)) e.price = T("errPrice");
-  if (f.wa && !/^\+?[0-9 ]{9,}$/.test(f.phone.trim())) e.phone = T("errPhone");
+  if (!lend && f.type === "sale" && !(+f.price > 0)) e.price = T("errPrice");
+  if ((lend || f.wa) && !/^\+?[0-9 ]{9,}$/.test(f.phone.trim())) e.phone = T(lend ? "errPhoneLend" : "errPhone");
   f.errs = e; return !Object.keys(e).length;
+}
+function dateVal(id){ var e = document.getElementById(id); if (!e || !e.value) return null; var p = e.value.split("-"); return diffDays(new Date(+p[0], +p[1] - 1, +p[2])); }
+function editForm(l){
+  return Object.assign(blankForm(l.type === "borrow" ? "lend" : "sell"), { type: l.type, title: l.title, desc: l.desc, price: l.price || "", photos: l.photos, v: l.v, wa: l.phone, phone: l.phone ? "+971 50 *** 4567" : "", editing: l.id, art: l.art, bg: l.bg });
 }
 
 /* ======================= events ======================= */
-document.getElementById("phone").addEventListener("click", function(ev){
+var phoneEl = document.getElementById("phone");
+phoneEl.addEventListener("change", function(ev){
+  var b = ev.target.closest('[data-act="mod"]'); if (!b) return;
+  st.mods[b.dataset.v] = b.checked; say("ok", T("modSaved")); render();
+});
+phoneEl.addEventListener("click", function(ev){
   var b = ev.target.closest("[data-act]"); if (!b) return;
   var a = b.dataset.act, id = +b.dataset.id, l;
   if (a === "sbackdrop" && ev.target !== b) return;
+  if (a === "mod") return;
   switch (a) {
     case "back": goBack(); break;
     case "lang": st.lang = st.lang === "en" ? "ar" : "en"; render(); break;
     case "nav":
-      if (b.dataset.v === "market") { st.back = []; st.screen = "browse"; st.tab = "listings"; st.msg = null; render(true); }
-      else if (b.dataset.v === "tools") go("admin");
+      if (b.dataset.v === "market") { st.back = []; st.screen = "browse"; st.tab = tabs()[0]; st.msg = null; render(true); }
+      else if (b.dataset.v === "tools") { st.back = []; st.screen = "tools"; st.msg = null; render(true); }
+      else if (b.dataset.v === "home") { st.back = []; st.screen = "home"; st.msg = null; render(true); }
       else toast(T("nav")[b.dataset.v]);
       break;
     case "toast": toast(T(b.dataset.v)); break;
-    case "tab": st.tab = b.dataset.v; st.msg = null; render(true); break;
+    case "tab": st.screen = "browse"; st.tab = b.dataset.v; st.msg = null; render(true); break;
     case "filter": st.filter = b.dataset.v; render(); break;
     case "open": go("detail", { id: id }); break;
-    case "post": st.form = blankForm(); go("form"); break;
-    case "edit": l = byId(id); st.form = Object.assign(blankForm(), { type: l.type, title: l.title, desc: l.desc, price: l.price || "", photos: l.photos, v: l.v, wa: l.phone, phone: l.phone ? "+971 50 *** 4567" : "", editing: id, art: l.art, bg: l.bg }); go("form"); break;
-    case "again": l = byId(id); st.form = Object.assign(blankForm(), { type: l.type, title: l.title, desc: l.desc, price: l.price || "", photos: 1, v: l.v, wa: false, art: l.art, bg: l.bg }); go("form"); break;
+    case "post": st.form = blankForm("sell"); go("form"); break;
+    case "lend": st.form = blankForm("lend"); go("form"); break;
+    case "edit": st.form = editForm(byId(id)); go("form"); break;
+    case "again": l = byId(id); st.form = Object.assign(editForm(l), { editing: null, wa: false, phone: "", photos: 1 }); go("form"); break;
     case "ftype": st.form.type = b.dataset.v; delete st.form.errs.price; render(); break;
     case "addphoto": st.form.photos++; toast(T("wpicker")); break;
     case "rmphoto": st.form.photos--; render(); break;
     case "submit":
+      var f = st.form;
       if (!validate()) { render(true); break; }
-      if (st.form.editing) { l = byId(st.form.editing); Object.assign(l, { title: st.form.title, desc: st.form.desc, price: +st.form.price, type: st.form.type, v: st.form.v, phone: st.form.wa }); st.back.pop(); st.screen = "detail"; st.id = l.id; st.msg = ["ok", T("saved_ok")]; }
+      if (f.editing) { l = byId(f.editing); Object.assign(l, { title: f.title, desc: f.desc, price: +f.price, type: f.type, v: f.v, phone: f.kind === "lend" || f.wa }); st.back.pop(); st.screen = "detail"; st.id = l.id; say("ok", T("saved_ok")); }
       else {
-        var nl = L({ id: Date.now(), type: st.form.type, price: +st.form.price, title: st.form.title, desc: st.form.desc, v: st.form.v, home: "Villa 12", age: 0, photos: Math.max(1, st.form.photos), phone: st.form.wa, mine: true, art: st.form.art || "boxes", bg: st.form.bg || "#3b4a2a" });
-        st.data.unshift(nl); st.back = []; st.screen = "browse"; st.tab = "mine"; st.msg = ["ok", T("posted_ok")];
+        if (f.relist) st.data = st.data.filter(function(x){ return x.id !== f.relist; });
+        st.data.unshift(L({ id: Date.now(), type: f.type, price: +f.price, title: f.title, desc: f.desc, v: f.v, home: ME, age: 0, photos: Math.max(1, f.photos), phone: f.kind === "lend" || f.wa, mine: true, art: f.art || (f.kind === "lend" ? "ladder" : "boxes"), bg: f.bg || "#3b4a2a" }));
+        st.back = []; st.screen = "browse"; st.tab = "mine"; say("ok", T(f.kind === "lend" ? "lend_ok" : "posted_ok"));
       }
       render(true); break;
     case "mark": l = byId(id); st.sheet = { kind: "mark", id: id, status: markStatus(l), label: markLabel(l) }; render(); break;
-    case "closeit": l = byId(id); st.sheet = { kind: "mark", id: id, status: "closed", label: T("close") }; render(); break;
+    case "closeit": st.sheet = { kind: "mark", id: id, status: "closed", label: T("close") }; render(); break;
     case "markok":
       l = byId(st.sheet.id); l.status = st.sheet.status; l.closedAgo = 0; l.phone = false; st.sheet = null;
-      st.back = []; st.screen = "browse"; st.tab = "mine"; st.msg = ["ok", T("markedOk")]; render(true); break;
-    case "renew": l = byId(id); l.age = 0; st.msg = ["ok", T("renewed")]; render(); break;
-    case "wa": toast(F("wa", { t: iso(byId(st.id).title) })); break;
+      if (st.screen !== "home") { st.back = []; st.screen = "browse"; st.tab = "mine"; }
+      say("ok", T("markedOk")); render(true); break;
+    case "stillavail": byId(id).confirmedAgo = 0; say("ok", T("stillOkSell")); render(); break;
+    case "relist": l = byId(id); l.notify = false; st.form = Object.assign(editForm(l), { editing: null, relist: id, wa: true, phone: "" }); go("form"); break;
+    case "dismiss": byId(id).notify = false; render(); break;
+    case "wa": l = byId(id || st.id); toast(F("wa", { t: iso(l.title) })); break;
+    /* borrow: borrower */
+    case "borrow": l = byId(id); l.request = { by: ME }; say("ok", F("requestedOk", { h: home(l.home) })); render(); break;
+    case "cancelreq": l = byId(id); delete l.request; say("ok", T("cancelledOk")); render(); break;
+    /* borrow: lender */
+    case "confirm": l = byId(id); l.lent = { to: l.request.by, back: dateVal("retBy") }; delete l.request; say("ok", F("confirmedOk", { h: home(l.lent.to) })); render(); break;
+    case "decline": l = byId(id); delete l.request; say("ok", T("declinedOk")); render(); break;
+    case "returned": l = byId(id); delete l.lent; say("ok", T("returnedOk")); render(); break;
+    case "lentsheet": st.sheet = { kind: "lent", id: id }; render(); break;
+    case "lentok": l = byId(st.sheet.id); l.lent = { to: null, back: dateVal("lentBy") }; st.sheet = null; say("ok", T("lentOk")); render(); break;
+    case "stillyes": l = byId(id); delete l.stillAsk; say("ok", T("stillOk")); render(); break;
+    case "stillno": l = byId(id); l.status = "down"; l.closedAgo = 0; l.phone = false; st.back = []; st.screen = "browse"; st.tab = "mine"; say("ok", T("takenDown")); render(true); break;
+    /* report */
     case "report": st.sheet = { kind: "report", pick: null }; render(); break;
     case "rpick": st.sheet.pick = +b.dataset.i; st.sheet.err = false; return;
     case "rsend": if (st.sheet.pick === null) { st.sheet.err = true; render(); break; } st.sheet.sent = true; st.reportedIds[st.id] = true; render(); break;
@@ -769,23 +1100,25 @@ document.getElementById("phone").addEventListener("click", function(ev){
     case "vclose": st.viewer = null; render(); break;
     case "vprev": step(-1); break;
     case "vnext": step(1); break;
+    /* admin */
+    case "tools": go("tools"); break;
     case "admin": go("admin"); break;
+    case "modules": go("modules"); break;
     case "atab": st.adminTab = b.dataset.v; st.msg = null; render(); break;
-    case "ahide": moveTo(id, "hidden"); st.msg = ["ok", T("admHidOk")]; render(); break;
-    case "aunhide": st.hidden = st.hidden.filter(function(r){ return r.id !== id; }); st.msg = ["ok", T("admUnhideOk")]; render(); break;
-    case "adismiss": st.reports = st.reports.filter(function(r){ return r.id !== id; }); st.msg = ["ok", T("admDisOk")]; render(); break;
-    case "dhide": l = byId(st.id); l.hiddenByAdmin = true; st.msg = ["ok", T("admHidOk")]; render(); break;
+    case "ahide": var r = st.reports.filter(function(x){ return x.id === id; })[0]; st.reports = st.reports.filter(function(x){ return x.id !== id; }); r.hiddenAgo = 1; st.hidden.unshift(r); say("ok", T("admHidOk")); render(); break;
+    case "aunhide": st.hidden = st.hidden.filter(function(x){ return x.id !== id; }); say("ok", T("admUnhideOk")); render(); break;
+    case "adismiss": st.reports = st.reports.filter(function(x){ return x.id !== id; }); say("ok", T("admDisOk")); render(); break;
+    case "dhide": byId(st.id).hiddenByAdmin = true; say("ok", T("admHidOk")); render(); break;
     case "rmsheet": st.sheet = { kind: "remove", id: id, src: b.dataset.src, pick: null }; render(); break;
     case "rmpick": st.sheet.pick = +b.dataset.i; st.sheet.err = false; return;
     case "rmok":
       if (st.sheet.pick === null) { st.sheet.err = true; render(); break; }
       var s = st.sheet; st.sheet = null;
-      if (s.src === "admin") { st.reports = st.reports.filter(function(r){ return r.id !== s.id; }); st.hidden = st.hidden.filter(function(r){ return r.id !== s.id; }); st.msg = ["ok", T("admRmOk")]; render(); }
-      else { l = byId(s.id); l.status = "removed"; st.back = []; st.screen = "browse"; st.tab = "listings"; st.msg = ["ok", T("admRmOk")]; render(true); }
+      if (s.src === "admin") { st.reports = st.reports.filter(function(x){ return x.id !== s.id; }); st.hidden = st.hidden.filter(function(x){ return x.id !== s.id; }); say("ok", T("admRmOk")); render(); }
+      else { byId(s.id).status = "removed"; st.back = []; st.screen = "browse"; say("ok", T("admRmOk")); render(true); }
       break;
   }
 });
-function moveTo(id){ var r = st.reports.filter(function(x){ return x.id === id; })[0]; st.reports = st.reports.filter(function(x){ return x.id !== id; }); r.hiddenAgo = 1; st.hidden.unshift(r); }
 document.addEventListener("keydown", function(e){
   if (st.viewer) { var rtl = st.lang === "ar"; if (e.key === "ArrowRight") step(rtl ? -1 : 1); if (e.key === "ArrowLeft") step(rtl ? 1 : -1); if (e.key === "Escape") { st.viewer = null; render(); } }
   else if (st.sheet && e.key === "Escape") { st.sheet = null; render(); }
@@ -793,41 +1126,56 @@ document.addEventListener("keydown", function(e){
 
 /* ======================= controls above the phone ======================= */
 var JUMPS = [
-  ["browse", "Browse", function(){}],
-  ["browse-empty", "Browse: empty", function(){ st.empty = true; }],
-  ["browse-free", "Browse: Free filter", function(){ st.filter = "free"; }],
-  ["detail-wa", "Listing: with WhatsApp", function(){ st.screen = "detail"; st.id = 4; }],
-  ["detail-ar", "Listing: typed in Arabic", function(){ st.screen = "detail"; st.id = 2; }],
-  ["detail-none", "Listing: no contact added", function(){ st.screen = "detail"; st.id = 3; }],
-  ["detail-mine", "Listing: my own", function(){ st.screen = "detail"; st.id = 1; }],
+  ["sell", "Buy & Sell", function(){}],
+  ["sell-empty", "Buy & Sell: empty", function(){ st.empty = true; }],
+  ["sell-free", "Buy & Sell: Free filter", function(){ st.filter = "free"; }],
+  ["borrow", "Borrow (lending library)", function(){ st.tab = "borrow"; }],
+  ["borrow-empty", "Borrow: empty", function(){ st.tab = "borrow"; st.empty = true; }],
+  ["detail-sale", "Listing: for sale, WhatsApp", function(){ st.screen = "detail"; st.id = 4; }],
+  ["detail-ar", "Listing: free, typed in Arabic", function(){ st.screen = "detail"; st.id = 2; }],
+  ["detail-none", "Listing: no contact added", function(){ st.screen = "detail"; st.id = 6; }],
+  ["detail-mine", "Listing: my own (for sale)", function(){ st.screen = "detail"; st.id = 1; }],
+  ["b-avail", "Borrow item: available", function(){ st.screen = "detail"; st.id = 32; }],
+  ["b-waiting", "Borrow item: waiting for lender", function(){ st.screen = "detail"; st.id = 32; byId(32).request = { by: ME }; }],
+  ["b-lent", "Borrow item: lent to someone else", function(){ st.screen = "detail"; st.id = 34; }],
+  ["b-mine", "Borrow item: I'm borrowing it", function(){ st.screen = "detail"; st.id = 30; }],
+  ["b-overdue", "Borrow item: I'm borrowing it, overdue", function(){ st.screen = "detail"; st.id = 31; }],
+  ["l-request", "Lender: request to confirm", function(){ st.screen = "detail"; st.id = 40; }],
+  ["l-lent", "Lender: lent, Mark Returned", function(){ st.screen = "detail"; st.id = 41; }],
+  ["l-avail", "Lender: available, Mark as Lent", function(){ st.screen = "detail"; st.id = 40; delete byId(40).request; }],
+  ["l-lentsheet", "Lender: Mark as Lent sheet", function(){ st.screen = "detail"; st.id = 40; delete byId(40).request; st.sheet = { kind: "lent", id: 40 }; }],
+  ["l-still", "Lender: Still lending this?", function(){ st.screen = "detail"; st.id = 42; }],
   ["viewer", "Photo viewer (1 of 3)", function(){ st.screen = "detail"; st.id = 5; st.viewer = { i: 0 }; }],
-  ["post", "Post form", function(){ st.screen = "form"; st.form = blankForm(); }],
-  ["post-err", "Post form: validation", function(){ st.screen = "form"; st.form = blankForm(); st.form.title = ""; st.form.phone = "050"; validate(); }],
-  ["edit", "Edit form", function(){ var l = byId(1); st.screen = "form"; st.form = Object.assign(blankForm(), { type: l.type, title: l.title, desc: l.desc, price: l.price, photos: 3, v: l.v, wa: true, phone: "+971 50 *** 4567", editing: 1, art: l.art, bg: l.bg }); }],
-  ["mine", "My Listings", function(){ st.tab = "mine"; }],
+  ["post", "Post: sell or give away", function(){ st.screen = "form"; st.form = blankForm("sell"); }],
+  ["post-err", "Post: validation", function(){ st.screen = "form"; st.form = blankForm("sell"); st.form.phone = "050"; validate(); }],
+  ["lend", "Post: lend something", function(){ st.screen = "form"; st.form = blankForm("lend"); }],
+  ["edit", "Edit form", function(){ st.screen = "form"; st.form = editForm(byId(1)); }],
+  ["mine", "Mine (my listings + my borrowed)", function(){ st.tab = "mine"; }],
+  ["relist", "Relist an expired listing", function(){ st.screen = "form"; var l = byId(22); st.form = Object.assign(editForm(l), { editing: null, relist: 22, wa: true, phone: "" }); }],
   ["mark", "Mark Sold sheet", function(){ st.tab = "mine"; st.sheet = { kind: "mark", id: 1, status: "sold", label: S[st.lang].markSold }; }],
   ["report", "Report sheet", function(){ st.screen = "detail"; st.id = 4; st.sheet = { kind: "report", pick: null }; }],
   ["report-sent", "Report sent", function(){ st.screen = "detail"; st.id = 4; st.sheet = { kind: "report", pick: 1, sent: true }; st.reportedIds[4] = true; }],
+  ["home", "Commons home: For You reminders", function(){ st.screen = "home"; }],
   ["admin", "Admin: reports queue", function(){ st.role = "admin"; st.screen = "admin"; }],
   ["admin-hidden", "Admin: hidden", function(){ st.role = "admin"; st.screen = "admin"; st.adminTab = "hidden"; }],
   ["admin-remove", "Admin: remove with reason", function(){ st.role = "admin"; st.screen = "admin"; st.sheet = { kind: "remove", id: 101, src: "admin", pick: null }; }],
-  ["detail-admin", "Listing as admin", function(){ st.role = "admin"; st.screen = "detail"; st.id = 4; }]
+  ["detail-admin", "Listing as admin", function(){ st.role = "admin"; st.screen = "detail"; st.id = 4; }],
+  ["tools", "Organizer Tools", function(){ st.role = "admin"; st.screen = "tools"; }],
+  ["modules", "Organizer Tools: Modules", function(){ st.role = "admin"; st.screen = "modules"; }]
 ];
 var jump = document.getElementById("jump");
 jump.innerHTML = JUMPS.map(function(j){ return '<option value="' + j[0] + '">' + j[1] + '</option>'; }).join("");
 jump.addEventListener("change", function(){
   var j = JUMPS.filter(function(x){ return x[0] === jump.value; })[0];
-  reset(); j[2](); if (st.screen !== "browse") st.back = [{ screen: "browse", tab: "listings" }]; render(true);
+  reset(); j[2](); if (st.screen !== "browse" && st.screen !== "home" && st.screen !== "tools") st.back = [{ screen: "browse", tab: st.tab }]; render(true);
 });
 document.getElementById("ctl").addEventListener("click", function(e){
   var b = e.target.closest("[data-c]"); if (!b) return;
   st[b.dataset.c] = b.dataset.v;
-  if (b.dataset.c === "role" && st.role === "resident" && st.screen === "admin") { st.screen = "browse"; st.back = []; }
+  if (b.dataset.c === "role" && st.role === "resident" && ["admin", "tools", "modules"].indexOf(st.screen) >= 0) { st.screen = "browse"; st.back = []; }
   render();
 });
-function syncCtl(){
-  document.querySelectorAll("#ctl [data-c]").forEach(function(b){ b.setAttribute("aria-pressed", String(st[b.dataset.c] === b.dataset.v)); });
-}
+function syncCtl(){ document.querySelectorAll("#ctl [data-c]").forEach(function(b){ b.setAttribute("aria-pressed", String(st[b.dataset.c] === b.dataset.v)); }); }
 render(true);
 </script>
 </body>
