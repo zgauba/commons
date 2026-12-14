@@ -145,25 +145,83 @@ test("Show Again and Keep It Up: one call each, redraw, said in words", async ({
   await expect(page.locator("#rqNone")).toHaveText("No reported listings. Nothing to do.");
 });
 
-for (const code of [["RATE_LIMITED", "That's a lot of hiding and removing in the last hour. Try again later."],
-                    ["NOT_OPEN", "That listing is already closed."]]) {
-  test(`a refused write (${code[0]}) is said in words and the buttons stay usable`, async ({ page }) => {
-    const b = marketBackend({ me: asAdmin(["marketplace"]), queue: queue() });
-    const { calls } = await open(page, b, { q: "?tab=reports" });
-    b.st.modFail = code[0];
-    await row(page, 1).locator("[data-rqhide]").click();
-    await page.locator("#rqReason-other").click();
-    await page.locator("#rqActGo").click();
-    await expect(page.locator("#msg")).toContainText(code[1]);
-    await expect(row(page, 1).locator("[data-rqhide]")).toBeEnabled();
-    await expect(row(page, 1).locator("[data-rqkeep]")).toBeEnabled();
-    // and the next try goes through
-    await row(page, 1).locator("[data-rqkeep]").click();
-    await expect(page.locator("#msg")).toContainText("Oak dining table stays up.");
-    expect(named(calls, "jc_admin_market_hide").length).toBe(1);
-    expect(named(calls, "jc_admin_market_dismiss").length).toBe(1);
-  });
-}
+test("a refused write (RATE_LIMITED) is said in words and the buttons stay usable", async ({ page }) => {
+  const b = marketBackend({ me: asAdmin(["marketplace"]), queue: queue() });
+  const { calls } = await open(page, b, { q: "?tab=reports" });
+  b.st.modFail = "RATE_LIMITED";
+  await row(page, 1).locator("[data-rqhide]").click();
+  await page.locator("#rqReason-other").click();
+  await page.locator("#rqActGo").click();
+  await expect(page.locator("#msg")).toContainText("That's a lot of hiding and removing in the last hour. Try again later.");
+  await expect(row(page, 1).locator("[data-rqhide]")).toBeEnabled();
+  await expect(row(page, 1).locator("[data-rqkeep]")).toBeEnabled();
+  // and the next try goes through
+  await row(page, 1).locator("[data-rqkeep]").click();
+  await expect(page.locator("#msg")).toContainText("Oak dining table stays up.");
+  expect(named(calls, "jc_admin_market_hide").length).toBe(1);
+  expect(named(calls, "jc_admin_market_dismiss").length).toBe(1);
+});
+
+test("a refused write that means the queue moved (NOT_OPEN: closed meanwhile) is said and the queue is read again", async ({ page }) => {
+  const b = marketBackend({ me: asAdmin(["marketplace"]), queue: queue() });
+  const { calls } = await open(page, b, { q: "?tab=reports" });
+  await row(page, 1).locator("[data-rqhide]").click();
+  await page.locator("#rqReason-other").click();
+  b.st.queue[0].state = "sold";                       // the poster marked it sold while the admin was choosing
+  await page.locator("#rqActGo").click();
+  await expect(page.locator("#msg")).toContainText("That listing is already closed.");
+  await expect(row(page, 1)).toHaveCount(0);
+  await expect(row(page, 2).locator("[data-rqunhide]")).toBeEnabled();
+  expect(named(calls, "jc_admin_market_queue").length).toBe(2);
+});
+
+test("switching filters while a queue read is still out never leaves the other filter stuck on Working", async ({ page }) => {
+  const b = marketBackend({ me: asAdmin(["marketplace"]), queue: queue() });
+  const real = b.rpc.jc_admin_market_queue;
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  b.rpc.jc_admin_market_queue = async (a) => { if (a.p_show === "reported") await gate; return real(a); };
+  await open(page, b, { q: "?tab=reports" });
+  await expect(page.locator("#mkBody [role=status]")).toBeVisible();
+  await page.locator("#rqShow-hidden").click();
+  await expect(row(page, 4)).toBeVisible();
+  release();
+  await page.locator("#rqShow-reported").click();
+  await expect(row(page, 1)).toBeVisible();
+  await expect(page.locator("#rqList > li")).toHaveCount(2);
+});
+
+test("coming back to Reports reads the queue again; after a write, Buy & Sell is read again", async ({ page }) => {
+  const b = marketBackend({ me: asAdmin(["marketplace"]), queue: queue() });
+  const { calls } = await open(page, b, { q: "?tab=reports" });
+  await expect(row(page, 1)).toBeVisible();
+  await page.locator("#mktab-sell").click();
+  await expect(page.locator(".ptcard").first()).toBeVisible();
+  const lists = named(calls, "jc_market_list").length;
+  b.st.queue[0].reports = 0;                          // another admin handled it meanwhile
+  await page.locator("#mktab-reports").click();
+  await expect(page.locator("#rqList > li")).toHaveCount(1);
+  expect(named(calls, "jc_admin_market_queue").length).toBe(2);
+  await row(page, 2).locator("[data-rqkeep]").click();
+  await expect(page.locator("#msg")).toContainText("Baby stroller stays up.");
+  await page.locator("#mktab-sell").click();
+  await expect(page.locator(".ptcard").first()).toBeVisible();
+  expect(named(calls, "jc_market_list").length).toBe(lists + 1);
+});
+
+test("a write that lands but whose queue re-read fails says both", async ({ page }) => {
+  const b = marketBackend({ me: asAdmin(["marketplace"]), queue: queue() });
+  const real = b.rpc.jc_admin_market_queue;
+  let n = 0;
+  b.rpc.jc_admin_market_queue = (a) => (++n === 2 ? { status: 500, body: { message: "boom" } } : real(a));
+  await open(page, b, { q: "?tab=reports" });
+  await row(page, 1).locator("[data-rqkeep]").click();
+  await expect(page.locator("#msg")).toContainText("Oak dining table stays up.");
+  await expect(page.locator("#msg")).toHaveClass(/err/);
+  await expect(page.locator("#rqRetry")).toBeVisible();
+  await page.locator("#rqRetry").click();
+  await expect(page.locator("#rqList > li")).toHaveCount(1);
+});
 
 test("listing text and notes are shown as text, never markup", async ({ page }) => {
   const q = queue();

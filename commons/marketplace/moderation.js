@@ -9,26 +9,34 @@
    call time only. */
 
 var RQ_SHOW = ["reported", "hidden"];
-var rq = { show: "reported", lists: {}, seq: 0, act: null };    /* lists[show]: undefined = not read · array · { err } */
+var rq = { show: "reported", lists: {}, seq: {}, act: null };   /* lists[show]: undefined = not read · null = reading · array · { err };
+                                                                   seq[show]: one per filter, so switching filters never drops a read */
 
 function canModerate(){
   var sc = (state && state.me && state.me.admin_scopes) || [];
   return sc.indexOf("marketplace") >= 0 || sc.indexOf("community") >= 0;
 }
 function rqMsg(code){ var t = jcT("mk_rq_err_" + code); jcSay("err", t !== "mk_rq_err_" + code ? t : jcErrTextFor("mk_err_", code)); }
-function rqLoad(which){
-  var seq = ++rq.seq;
+/* read one filter's queue; then(err) runs after the redraw (err = the refusal code, or null) */
+function rqLoad(which, then){
+  var seq = rq.seq[which] = (rq.seq[which] || 0) + 1;
+  rq.lists[which] = null;
   rpc("jc_admin_market_queue", { p_show: which }).then(function(d){
-    if (seq !== rq.seq) return;
+    if (seq !== rq.seq[which]) return;
     rq.lists[which] = Array.isArray(d) ? d.filter(isCard) : [];
-    if (current === "list" && tab === "reports") draw();
+    if (current === "list" && tab === "reports") { draw(); if (then) then(null); }
   }, function(e){
-    if (seq !== rq.seq) return;
+    if (seq !== rq.seq[which]) return;
     if (e.code === "MODULE_OFF") return show("off");
     if (e.code === "NOT_ADMIN") { tab = "sell"; setUrl(null); if (current === "list") show("list"); return; }
     rq.lists[which] = { err: e.code || "UNKNOWN" };
-    if (current === "list" && tab === "reports") { draw(); rqMsg(rq.lists[which].err); }
+    if (current === "list" && tab === "reports") { draw(); if (then) then(rq.lists[which].err); else rqMsg(rq.lists[which].err); }
   });
+}
+/* forget every filter's queue (a write, or coming back to the tab): the shown one is read again now, the other on its chip */
+function rqReset(){
+  Object.keys(rq.seq).forEach(function(k){ rq.seq[k]++; });
+  rq.lists = {}; rq.act = null;
 }
 function rqItem(id){ var l = rq.lists[rq.show]; return Array.isArray(l) ? l.filter(function(x){ return x.id === id; })[0] : null; }
 
@@ -69,7 +77,7 @@ function rqEntry(x){
 }
 function reportsHtml(){
   var l = rq.lists[rq.show];
-  if (l === undefined) { rq.lists[rq.show] = null; rqLoad(rq.show); l = null; }
+  if (l === undefined) { rqLoad(rq.show); l = null; }
   var chips = jcChipsHtml({ id: "rqShow", prefix: "rqShow-", label: jcT("mk_rq_filter"), current: rq.show,
     items: RQ_SHOW.map(function(k){ var x = rq.lists[k]; return { key: k, text: jcT("mk_rq_show_" + k), n: Array.isArray(x) ? x.length : null }; }) });
   var body;
@@ -79,25 +87,28 @@ function reportsHtml(){
   else body = jcEntriesHtml({ id: "rqList", items: l.map(rqEntry) });
   return '<p class="help" id="rqHelp">' + esc(jcT("mk_rq_help")) + '</p><div class="evtools">' + chips + '</div>' + body;
 }
-/* after a write: the queue is read again (both filters), then the message is said */
+/* after a write: Buy & Sell is read again when next shown, the queue now; then the message is said (with the read's
+   refusal if the queue couldn't be read) */
 function rqDone(okText){
-  rq.act = null; rq.lists = {};
-  var which = rq.show, seq = ++rq.seq;
-  rq.lists[which] = null;
-  rpc("jc_admin_market_queue", { p_show: which }).then(function(d){
-    if (seq !== rq.seq) return;
-    rq.lists[which] = Array.isArray(d) ? d.filter(isCard) : [];
-    if (current === "list" && tab === "reports") { draw(); showOk(okText); }
-  }, function(e){
-    if (seq !== rq.seq) return;
-    rq.lists[which] = { err: e.code || "UNKNOWN" };
-    if (current === "list" && tab === "reports") { draw(); showOk(okText); }
+  rqReset(); items = null;
+  rqLoad(rq.show, function(err){
+    if (!err) return showOk(okText);
+    var t = jcT("mk_rq_err_" + err);
+    jcSay("err", okText + " " + (t !== "mk_rq_err_" + err ? t : jcErrTextFor("mk_err_", err)));
   });
   draw();
 }
-/* a refused write: said in words, the buttons usable again (the queue may have moved: read it again) */
+/* a refused write: said in words, the buttons usable again; a refusal that means the queue moved (another admin acted,
+   the poster closed it) reads the queue again */
+var RQ_MOVED = ["NOT_OPEN", "NOT_FOUND", "NOT_HIDDEN"];
 function rqFail(code){
   if (code === "NOT_ADMIN") { tab = "sell"; setUrl(null); show("list"); return true; }
+  if (RQ_MOVED.indexOf(code) >= 0) {
+    rqReset(); items = null;
+    rqLoad(rq.show, function(){ rqMsg(code); });
+    draw(); rqMsg(code);
+    return true;
+  }
   rq.act = null; draw(); rqMsg(code);
   return true;
 }

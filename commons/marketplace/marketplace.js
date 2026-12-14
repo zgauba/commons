@@ -220,7 +220,7 @@ var VIEWS = {
     var html = '<h1 dir="auto">' + esc(jcModTitle("marketplace")) + '</h1>' +
       jcTabsHtml("mktab-", tabs(), tab, function(t){ return jcT("mk_tab_" + t); }, jcModName("marketplace"), "mkBody") + msgBox();
     function wireTabs(){
-      jcTabsWire("mktab-", tabs(), function(t){ if (mkBusy) return; tab = t; relist = null; rq.act = null; setUrl(listUrl()); show("list"); });
+      jcTabsWire("mktab-", tabs(), function(t){ if (mkBusy) return; if (t === "reports" && tab !== "reports") rqReset(); tab = t; relist = null; rq.act = null; setUrl(listUrl()); show("list"); });
     }
     function panel(body){ return html + '<div ' + jcTabPanel("mktab-", tab, "mkBody") + '>' + body + '</div>'; }
     if (tab === "reports") {
