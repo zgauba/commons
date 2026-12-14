@@ -34,7 +34,6 @@ begin
   insert into jc_villages (community_id, key, name_en) values ('testville44', 'north', 'North');
   perform jc_code_set('testville44', 'join', 'S44-JOIN-CODE-01');
   perform jc_code_set('testville44', 'community', 'S44-COMMUNITY-01');
-  perform jc_code_set('testville44', 'events', 'S44-EVENTS-CODE-1');
   perform jc_code_set('testville44b', 'join', 'S44-JOIN-CODE-02');
   perform jc_code_set('testville44b', 'community', 'S44-COMMUNITY-02');
 
@@ -251,12 +250,12 @@ begin
   e := pg_temp.s44_err('select jc_admin_step_down(null)');
   if e is distinct from 'BAD_SCOPE' then raise exception 'FAIL AG35n null: %', e; end if;
   k := k + 2;
-  -- AG36 an events code unlock (not community) goes with step down
-  perform pg_temp.s44_as(r2); perform jc_admin_unlock('S44-EVENTS-CODE-1');
+  -- AG36 an events role (not community) goes with step down (RE-2: was an events code unlock)
+  perform pg_temp.s44_as(r2); perform pg_temp.jc_test_role(r2, 'events');
   if not (jc_me_get() -> 'admin_scopes' ? 'events') then raise exception 'FAIL AG36a unlock'; end if;
-  if jc_admin_step_down('events') -> 'admin_scopes' ? 'events' then raise exception 'FAIL AG36 events code kept'; end if;
+  if jc_admin_step_down('events') -> 'admin_scopes' ? 'events' then raise exception 'FAIL AG36 events role kept'; end if;
   execute 'reset role';
-  if exists (select 1 from jc_admin_grants where user_id = r2 and scope = 'events') then raise exception 'FAIL AG36b grant row'; end if;
+  if exists (select 1 from jc_module_admins where user_id = r2 and scope = 'events') then raise exception 'FAIL AG36b role row'; end if;
   execute 'set local role authenticated';
   k := k + 2;
 

@@ -17,7 +17,6 @@ begin
   insert into jc_communities (id, name_en, map_lat, map_lng, modules)
   values ('testville26', 'Testville 26', 25.0, 55.0, '{"pets": {"enabled": true}}');
   perform jc_code_set('testville26', 'join', 'S26-JOIN-CODE-01');
-  perform jc_code_set('testville26', 'pets', 'S26-PETS-ADMIN-01');
   execute 'set local role authenticated';
   foreach v_id in array array[m1, m2, m3] loop
     perform set_config('request.jwt.claims', json_build_object('sub', v_id, 'role', 'authenticated')::text, true);
@@ -25,7 +24,7 @@ begin
   end loop;
   foreach v_id in array array[m1, m2] loop                                   -- m3 stays a resident
     perform set_config('request.jwt.claims', json_build_object('sub', v_id, 'role', 'authenticated')::text, true);
-    perform jc_admin_unlock('S26-PETS-ADMIN-01');
+    perform pg_temp.jc_test_role(v_id, 'pets');
   end loop;
   execute 'reset role';
   -- the animals: stray rows inserted as postgres (CC-7d dropped the stray editor; archive / hide don't care about kind)

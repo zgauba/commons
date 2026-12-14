@@ -32,8 +32,8 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 7 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
 
 **R7 items on the launch path:** ~~SQL suite fixtures off `jubail` + drop the `00_grants` guard~~ ✓ SQLFIX
-2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · join wrong-community help · retire the shared `events`
-organizer code (AG-1 replaces it; must cover `docs/qa/grant-model-audit-2026-12-12.md` checklist) · ~~structural
+2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · join wrong-community help · ~~retire the shared `events`
+organizer code~~ ✓ RE-1/RE-2 2026-12-14 · ~~structural
 audit of the grant model~~ ✓ audited 2026-12-12 (`docs/qa/grant-model-audit-2026-12-12.md`: 0 critical / 0 high, 5
 medium; fixes go in the retire-code migration, G5 with the account-deletion fixes) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · organizer guide
 for community and Events admins · Halloween site retirement · free-tier decision (Pro before resident data).
@@ -704,7 +704,8 @@ No switch.
   - Until then: send testers the join link with `?community=e2e`, opened in the tab they sign up in.
 - **Organizer guide** (Zee 2026-11-17): what organizers can do at each level (community, module, per-event,
   programme coordinator / volunteer) and what to do in specific scenarios. Written after development is finished.
-- **Retire the shared `events` organizer code** (Zee 2026-12-14: "Shared code only": the AG-1 `events` role and community admins replace it; the role stays). RE-1 app half (`docs/plans/RE-1-contract.md`), RE-2 migration (`docs/plans/RE-2-contract.md`). Left for the help-copy review: the lock field label "Organizer code" / "رمز المنظم" (`adm_code`) and the Health strings `adm_h_locked_here` / `adm_h_locked_text` / `adm_h_wrong_text` still say "organizer code" (accurate for the community admin code; RE-1 review).
+- ✓ **Retired 2026-12-14** (RE-1 #45 app; RE-2 migration `20261214100000` applied live). Organizer guide note (RE-2 security review L2): event-admin links made by a community admin who holds only the community code stop working when that code is changed or their unlock goes 60 days unused.
+  **Retire the shared `events` organizer code** (Zee 2026-12-14: "Shared code only": the AG-1 `events` role and community admins replace it; the role stays). RE-1 app half (`docs/plans/RE-1-contract.md`), RE-2 migration (`docs/plans/RE-2-contract.md`). Left for the help-copy review: the lock field label "Organizer code" / "رمز المنظم" (`adm_code`) and the Health strings `adm_h_locked_here` / `adm_h_locked_text` / `adm_h_wrong_text` still say "organizer code" (accurate for the community admin code; RE-1 review).
 - **Retire the Halloween site** (Zee 2026-12-11: zgauba.github.io went private, so the Halloween site, `/jubail/` and
   old `zgauba.github.io/commons/` links 404; **accepted**, no pointer page; commons.ae is the address). Leftovers in
   this repo removed by HCL (`canonical.js`, the `halloween_archive` link, the admin.js comment). **Left:** delete the

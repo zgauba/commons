@@ -4,7 +4,7 @@
 do $t$
 declare
   ca uuid := '00000000-0000-4000-8000-000000002201';  -- community admin (code unlock)
-  ba uuid := '00000000-0000-4000-8000-000000002202';  -- Courts admin only (code unlock)
+  ba uuid := '00000000-0000-4000-8000-000000002202';  -- Courts admin only (bookings role; RE-2)
   mb uuid := '00000000-0000-4000-8000-000000002203';  -- plain member
   xa uuid := '00000000-0000-4000-8000-000000002204';  -- testville22b community admin
   v jsonb; k int := 0; msg text; n int;
@@ -23,13 +23,12 @@ begin
   insert into jc_villages (community_id, key, name_en) values ('testville22', 'north', 'North'), ('testville22b', 'north', 'North');
   perform jc_code_set('testville22', 'join', 'S22-JOIN-CODE-01');
   perform jc_code_set('testville22', 'community', 'S22-COMMUNITY-01');
-  perform jc_code_set('testville22', 'bookings', 'S22-BOOKINGS-01');
   perform jc_code_set('testville22b', 'join', 'S22B-JOIN-CODE-01');
   perform jc_code_set('testville22b', 'community', 'S22B-COMMUNITY-01');
 
   execute 'set local role authenticated';
   perform pg_temp.s22_as(ca); perform jc_join('testville22', 'S22-JOIN-CODE-01'); perform jc_admin_unlock('S22-COMMUNITY-01');
-  perform pg_temp.s22_as(ba); perform jc_join('testville22', 'S22-JOIN-CODE-01'); perform jc_admin_unlock('S22-BOOKINGS-01');
+  perform pg_temp.s22_as(ba); perform jc_join('testville22', 'S22-JOIN-CODE-01'); perform pg_temp.jc_test_role(ba, 'bookings');
   perform pg_temp.s22_as(mb); perform jc_join('testville22', 'S22-JOIN-CODE-01');
   perform pg_temp.s22_as(xa); perform jc_join('testville22b', 'S22B-JOIN-CODE-01'); perform jc_admin_unlock('S22B-COMMUNITY-01');
 

@@ -30,7 +30,6 @@ begin
     ('testville24b', 'Testville 24b', 25.00, 55.00, '{"pets": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville24', 'north', 'North'), ('testville24b', 'north', 'North');
   perform jc_code_set('testville24', 'join', 'S24-JOIN-CODE-01');
-  perform jc_code_set('testville24', 'pets', 'S24-PETS-ADMIN-01');
   perform jc_code_set('testville24b', 'join', 'S24-JOIN-CODE-02');
 
   execute 'set local role authenticated';
@@ -44,7 +43,7 @@ begin
   perform jc_home_pin_set(24.5302, 54.4302);
   v_zig := (jc_pet_save(null, '{"species": "dog", "name": "Ziggy"}') ->> 'id')::uuid;
   perform pg_temp.s24_as(ad); perform jc_join('testville24', 'S24-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '3');
-  perform jc_admin_unlock('S24-PETS-ADMIN-01');
+  perform pg_temp.jc_test_role(ad, 'pets');
   perform jc_pet_save(null, '{"species": "dog", "name": "Bo"}');   -- owned pet at an unpinned home → sorts last
   perform pg_temp.s24_as(x1); perform jc_join('testville24b', 'S24-JOIN-CODE-02');
   execute 'reset role';

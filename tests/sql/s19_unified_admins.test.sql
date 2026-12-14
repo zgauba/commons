@@ -11,7 +11,7 @@ declare
   ev uuid := '00000000-0000-4000-8000-000000001903';  -- events admin by invite
   bk uuid := '00000000-0000-4000-8000-000000001904';  -- courts admin by invite (later also community)
   r2 uuid := '00000000-0000-4000-8000-000000001905';  -- resident (has a home)
-  ec uuid := '00000000-0000-4000-8000-000000001906';  -- holds the shared events code
+  ec uuid := '00000000-0000-4000-8000-000000001906';  -- AG-1 `events` role given directly (RE-2: was the retired shared events code)
   pe uuid := '00000000-0000-4000-8000-000000001907';  -- per-event admin only
   mx uuid := '00000000-0000-4000-8000-000000001908';  -- holds a bit of everything, then removed as a member
   oc uuid := '00000000-0000-4000-8000-000000001909';  -- testville19b: community code
@@ -37,7 +37,6 @@ begin
   insert into jc_villages (community_id, key, name_en) values ('testville19', 'north', 'North'), ('testville19b', 'north', 'North');
   perform jc_code_set('testville19', 'join', 'S19-JOIN-CODE-01');
   perform jc_code_set('testville19', 'community', 'S19-COMMUNITY-01');
-  perform jc_code_set('testville19', 'events', 'S19-EVENTS-CODE-1');
   perform jc_code_set('testville19b', 'join', 'S19B-JOIN-CODE-01');
   perform jc_code_set('testville19b', 'community', 'S19B-COMMUNITY-01');
 
@@ -47,7 +46,7 @@ begin
     perform pg_temp.s19_as(s::uuid); perform jc_join('testville19', 'S19-JOIN-CODE-01');
   end loop;
   perform pg_temp.s19_as(r2); perform jc_home_claim('north', 'villa', null, '91');
-  perform pg_temp.s19_as(ec); perform jc_join('testville19', 'S19-JOIN-CODE-01'); perform jc_admin_unlock('S19-EVENTS-CODE-1');
+  perform pg_temp.s19_as(ec); perform jc_join('testville19', 'S19-JOIN-CODE-01'); perform pg_temp.jc_test_role(ec, 'events');
   perform pg_temp.s19_as(oc); perform jc_join('testville19b', 'S19B-JOIN-CODE-01'); perform jc_admin_unlock('S19B-COMMUNITY-01');
   perform pg_temp.s19_as(o1); perform jc_join('testville19b', 'S19B-JOIN-CODE-01');
   perform pg_temp.s19_as(o2); perform jc_join('testville19b', 'S19B-JOIN-CODE-01'); perform jc_admin_unlock('S19B-COMMUNITY-01');
@@ -90,7 +89,7 @@ begin
   perform pg_temp.s19_as(c1); tok := jc_module_admin_link_create('bookings') ->> 'token';
   perform pg_temp.s19_as(bk); perform jc_module_admin_accept(tok);
   execute 'reset role';
-  if (select array_agg(scope order by scope) from jc_module_admins where community_id = 'testville19')
+  if (select array_agg(scope order by scope) from jc_module_admins where community_id = 'testville19' and user_id <> ec)
      is distinct from array['bookings', 'community', 'events'] then
     raise exception 'FAIL UA02c grants: %', (select array_agg(user_id || ':' || scope) from jc_module_admins where community_id = 'testville19'); end if;
   execute 'set local role authenticated';
@@ -105,7 +104,8 @@ begin
     raise exception 'FAIL UA03b community-by-invite can''t run a module'; end if;
   -- runs the admin screens of every level: invites, lists, per-event links
   if jc_module_admin_link_create('pets') ->> 'token' is null or jc_module_admins_list('events') is null
-     or jc_event_admin_link_create(evt2) ->> 'token' is null or jc_admin_code_rotate('pets') ->> 'code' is null then
+     or jc_event_admin_link_create(evt2) ->> 'token' is null
+     or pg_temp.s19_err('select jc_admin_code_rotate(''pets'')') is distinct from 'BAD_SCOPE' then   -- RE-2: past the gate, scope retired
     raise exception 'FAIL UA03c community-by-invite can''t manage admins'; end if;
   execute 'reset role';
   perform pg_temp.s19_as(ca);
@@ -187,7 +187,7 @@ begin
     raise exception 'FAIL UA07a community list: %', v -> 'admins'; end if;
   v := jc_module_admins_list('events');
   if (select array_agg((x ->> 'user_id') || ':' || (x -> 'via')::text order by x ->> 'user_id') from jsonb_array_elements(v -> 'admins') x)
-     is distinct from array[ev || ':["invite"]', ec || ':["code"]'] then
+     is distinct from array[ev || ':["invite"]', ec || ':["invite"]'] then   -- RE-2: ec's role, no code
     raise exception 'FAIL UA07b events list: %', v -> 'admins'; end if;
   select x into v from jsonb_array_elements(v -> 'admins') x where (x ->> 'user_id')::uuid = ev;
   if (select array_agg(key order by key) from jsonb_object_keys(v) key)
@@ -210,14 +210,13 @@ begin
   if jsonb_array_length(jc_module_admins_list('pets') -> 'admins') is distinct from 0 then raise exception 'FAIL UA07h pets list'; end if;
   k := k + 8;
 
-  -- ---------- UA08 one "Remove" ends a code holder's unlock too; the code itself still works ----------
+  -- ---------- UA08 one "Remove" ends the events role; no shared events code is left to fall back on (RE-2) ----------
   v := jc_module_admin_revoke('events', ec, null);
   if exists (select 1 from jsonb_array_elements(v -> 'admins') x where (x ->> 'user_id')::uuid = ec) then
     raise exception 'FAIL UA08a removed code holder still listed'; end if;
   perform pg_temp.s19_as(ec);
   if pg_temp.s19_err('select jc_admin_events_list()') is distinct from 'NOT_ADMIN' then raise exception 'FAIL UA08b removed code holder kept events'; end if;
-  perform jc_admin_unlock('S19-EVENTS-CODE-1');   -- documented: the shared code unlocks again until it is retired
-  if jsonb_array_length(jc_admin_events_list()) is distinct from 2 then raise exception 'FAIL UA08c the events code stopped working'; end if;
+  if jc_me_get() -> 'admin_scopes' is distinct from '[]'::jsonb then raise exception 'FAIL UA08c removed role holder kept a scope'; end if;
   perform pg_temp.s19_as(ca);
   if pg_temp.s19_err(format('select jc_module_admin_revoke(''events'', %L, null)', r2)) is distinct from 'NOT_FOUND' then
     raise exception 'FAIL UA08d revoke of a non-holder'; end if;
@@ -272,7 +271,7 @@ begin
   tok := jc_module_admin_link_create('community') ->> 'token';
   tok2 := jc_module_admin_link_create('pets') ->> 'token';
   perform pg_temp.s19_as(mx); perform jc_module_admin_accept(tok); perform jc_module_admin_accept(tok2);
-  perform jc_admin_unlock('S19-EVENTS-CODE-1');
+  perform pg_temp.jc_test_role(mx, 'events');
   perform pg_temp.s19_as(c1); tok := jc_event_admin_link_create(evt) ->> 'token';
   perform pg_temp.s19_as(mx); perform jc_event_admin_accept(tok);
   if jc_me_get() -> 'admin_scopes' is distinct from '["community", "events", "pets"]'::jsonb
@@ -286,8 +285,8 @@ begin
   execute 'reset role';
   if not exists (select 1 from jc_admin_log where community_id = 'testville19' and action = 'member_remove'
                   and (target ->> 'user_id')::uuid = mx and actor = ca
-                  and target -> 'module_admin_removed' = '["community", "pets"]'::jsonb
-                  and target -> 'code_unlocks_removed' = '["events"]'::jsonb
+                  and target -> 'module_admin_removed' = '["community", "events", "pets"]'::jsonb   -- RE-2: events is a role
+                  and coalesce(target -> 'code_unlocks_removed', '[]'::jsonb) = '[]'::jsonb
                   and (target ->> 'event_admin_removed')::int = 1) then
     raise exception 'FAIL UA10c member_remove log: %', (select target from jc_admin_log where action = 'member_remove' and actor = ca); end if;
   execute 'set local role authenticated';
@@ -299,12 +298,15 @@ begin
   if jsonb_typeof(jc_admin_homes_list()) is null then raise exception 'FAIL UA11a rotation dropped a community invitee'; end if;
   perform jc_admin_exit();
   if jsonb_typeof(jc_admin_homes_list()) is null then raise exception 'FAIL UA11b exit dropped a community invitee'; end if;
-  -- unchanged: a code unlock lapses after 60 days unused (ec, code only)
+  -- unchanged: a code unlock lapses after 60 days unused (RE-2: o2, community by code only; restored after)
   execute 'reset role';
-  update jc_admin_grants set last_used_at = now() - interval '61 days' where user_id = ec;
+  update jc_admin_grants set last_used_at = now() - interval '61 days' where user_id = o2;
   execute 'set local role authenticated';
-  perform pg_temp.s19_as(ec);
+  perform pg_temp.s19_as(o2);
   if pg_temp.s19_err('select jc_admin_events_list()') is distinct from 'NOT_ADMIN' then raise exception 'FAIL UA11c 60-day lapse'; end if;
+  execute 'reset role';
+  update jc_admin_grants set last_used_at = now() where user_id = o2;
+  execute 'set local role authenticated';
   -- unchanged: per-event links (community admins only; an event admin runs only their event)
   perform pg_temp.s19_as(ca); tok := jc_event_admin_link_create(evt2) ->> 'token';
   perform pg_temp.s19_as(pe); perform jc_event_admin_accept(tok);
@@ -327,7 +329,7 @@ begin
             and target ->> 'scope' in ('community', 'events')) is distinct from 2::bigint
      or not exists (select 1 from jc_admin_log where community_id = 'testville19' and action = 'module_admin_revoke'
                      and actor = ca and target ->> 'scope' = 'events' and (target ->> 'user_id')::uuid = ec
-                     and (target ->> 'code_unlock_removed')::boolean)
+                     and not (target ->> 'code_unlock_removed')::boolean)   -- RE-2: a role, no code unlock
      or not exists (select 1 from jc_admin_log where community_id = 'testville19b' and action = 'module_admin_revoke'
                      and actor = o1 and target ->> 'scope' = 'community' and (target ->> 'user_id')::uuid = o1
                      and not (target ->> 'code_unlock_removed')::boolean) then
@@ -411,8 +413,8 @@ begin
                   and objid::bigint = (hashtext('testville19b')::bigint & 4294967295)) then
     raise exception 'FAIL UA13k revoke did not take the community-admin lock'; end if;
   -- a code unlock is logged (scopes only, never the code)
-  if not exists (select 1 from jc_admin_log where action = 'admin_unlock' and actor = ec and community_id = 'testville19'
-                  and target = '{"scopes": ["events"]}'::jsonb)
+  if not exists (select 1 from jc_admin_log where action = 'admin_unlock' and actor = c1 and community_id = 'testville19'
+                  and target = '{"scopes": ["community"]}'::jsonb)   -- RE-2: the community code is the only one left
      or exists (select 1 from jc_admin_log where action = 'admin_unlock' and target::text ilike '%S19%') then
     raise exception 'FAIL UA13l unlock log'; end if;
   -- link log carries link id + expiry

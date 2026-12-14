@@ -49,3 +49,20 @@ begin
   values (p_id, 'marina', 'Marina', 'المرسى', 31, 'delivered', 'harbour');
 end
 $f$;
+
+-- RE-2: the shared events organizer code is retired, so an events organizer in a test is an AG-1 `events` role
+-- (jc_module_admins), exactly what a community admin gives by email. Gives p_user the role p_scope in the community
+-- of p_user's account. Callable mid-test from any role: it steps out to postgres for the insert and puts the caller's
+-- role back (granted to authenticated for that reason only; it rolls back with the run like every fixture).
+create or replace function pg_temp.jc_test_role(p_user uuid, p_scope text) returns void
+language plpgsql as $f$
+declare r text := current_user;
+begin
+  execute 'reset role';
+  insert into jc_module_admins (user_id, community_id, scope)
+  select p_user, a.community_id, p_scope from jc_accounts a where a.user_id = p_user;
+  if not found then raise exception 'jc_test_role: % has no account', p_user; end if;
+  if r <> current_user then execute format('set local role %I', r); end if;
+end
+$f$;
+grant execute on function pg_temp.jc_test_role(uuid, text) to authenticated;

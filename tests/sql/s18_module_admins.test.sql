@@ -11,7 +11,7 @@ declare
   ea uuid := '00000000-0000-4000-8000-000000001804';  -- per-event admin only
   r1 uuid := '00000000-0000-4000-8000-000000001805';  -- resident with a home (books, owns a pet)
   r2 uuid := '00000000-0000-4000-8000-000000001806';  -- resident, nothing else
-  lg uuid := '00000000-0000-4000-8000-000000001807';  -- holds the shared `bookings` code
+  lg uuid := '00000000-0000-4000-8000-000000001807';  -- holds the `bookings` role (RE-2: was the retired shared bookings code)
   b2 uuid := '00000000-0000-4000-8000-000000001808';  -- second courts admin by invite (deleted later)
   oc uuid := '00000000-0000-4000-8000-000000001809';  -- testville18b community admin
   o1 uuid := '00000000-0000-4000-8000-000000001810';  -- testville18b member
@@ -37,7 +37,6 @@ begin
   insert into jc_villages (community_id, key, name_en) values ('testville18', 'north', 'North'), ('testville18b', 'north', 'North');
   perform jc_code_set('testville18', 'join', 'S18-JOIN-CODE-01');
   perform jc_code_set('testville18', 'community', 'S18-COMMUNITY-01');
-  perform jc_code_set('testville18', 'bookings', 'S18-BOOKINGS-01');
   perform jc_code_set('testville18b', 'join', 'S18B-JOIN-CODE-01');
   perform jc_code_set('testville18b', 'community', 'S18B-COMMUNITY-01');
 
@@ -50,7 +49,7 @@ begin
   perform pg_temp.s18_as(r1); perform jc_join('testville18', 'S18-JOIN-CODE-01');
   h1 := (jc_home_claim('north', 'villa', null, '81') -> 'home' ->> 'id')::uuid;
   perform pg_temp.s18_as(r2); perform jc_join('testville18', 'S18-JOIN-CODE-01');
-  perform pg_temp.s18_as(lg); perform jc_join('testville18', 'S18-JOIN-CODE-01'); perform jc_admin_unlock('S18-BOOKINGS-01');
+  perform pg_temp.s18_as(lg); perform jc_join('testville18', 'S18-JOIN-CODE-01'); perform pg_temp.jc_test_role(lg, 'bookings');
   perform pg_temp.s18_as(b2); perform jc_join('testville18', 'S18-JOIN-CODE-01');
   perform pg_temp.s18_as(oc); perform jc_join('testville18b', 'S18B-JOIN-CODE-01'); perform jc_admin_unlock('S18B-COMMUNITY-01');
   perform pg_temp.s18_as(o1); perform jc_join('testville18b', 'S18B-JOIN-CODE-01');
@@ -66,7 +65,7 @@ begin
                            format('select jc_module_admin_revoke(''bookings'', %L, null)', r2)] loop
     perform pg_temp.s18_as(r2);  msg := pg_temp.s18_err(q);
     if msg is distinct from 'NOT_ADMIN' then raise exception 'FAIL MA01a resident: % -> %', q, msg; end if;
-    perform pg_temp.s18_as(lg);  msg := pg_temp.s18_err(q);   -- the shared bookings code runs courts, appoints nobody
+    perform pg_temp.s18_as(lg);  msg := pg_temp.s18_err(q);   -- the bookings role runs courts, appoints nobody
     if msg is distinct from 'NOT_ADMIN' then raise exception 'FAIL MA01b bookings-code holder: % -> %', q, msg; end if;
     perform pg_temp.s18_as(ea);  msg := pg_temp.s18_err(q);
     if msg is distinct from 'NOT_ADMIN' then raise exception 'FAIL MA01c event admin: % -> %', q, msg; end if;
@@ -186,14 +185,20 @@ begin
   if jc_me_get() -> 'admin_scopes' is distinct from '["pets"]'::jsonb then raise exception 'FAIL MA06b pets admin scopes'; end if;
   perform pg_temp.s18_as(r2);
   if jc_me_get() -> 'admin_scopes' is distinct from '[]'::jsonb then raise exception 'FAIL MA06c resident scopes'; end if;
-  -- the code holder also takes an invite: still one "bookings"; a pets invite on top sorts after it
+  -- the bookings role holder is offered bookings again (refused, link stays unused) and takes a pets invite: sorted
   perform pg_temp.s18_as(c1);
   tok := jc_module_admin_link_create('bookings') ->> 'token';
   tok2 := jc_module_admin_link_create('pets') ->> 'token';
-  perform pg_temp.s18_as(lg); perform jc_module_admin_accept(tok); perform jc_module_admin_accept(tok2);
+  perform pg_temp.s18_as(lg);
+  if pg_temp.s18_err(format('select jc_module_admin_accept(%L)', tok)) is distinct from 'ALREADY_ADMIN' then
+    raise exception 'FAIL MA06d2 second bookings grant'; end if;
+  execute 'reset role';                                -- the refused link is closed so MA08's open-link counts hold
+  update jc_module_admin_links set revoked_at = now() where token_hash = encode(extensions.digest(tok, 'sha256'), 'hex');
+  execute 'set local role authenticated';
+  perform jc_module_admin_accept(tok2);
   if jc_me_get() -> 'admin_scopes' is distinct from '["bookings", "pets"]'::jsonb then
     raise exception 'FAIL MA06d code + invite scopes: %', jc_me_get() -> 'admin_scopes'; end if;
-  k := k + 4;
+  k := k + 5;
 
   -- ---------- MA07 list: identified like the per-event admin list, no new PII ----------
   perform pg_temp.s18_as(c1);
@@ -301,14 +306,15 @@ begin
   perform pg_temp.s18_as(c1);
   if jsonb_array_length(jc_admin_facilities_list()) is distinct from 1 then raise exception 'FAIL MA11a community code lost courts'; end if;
   execute 'reset role';
-  delete from jc_module_admins where user_id = lg;   -- lg back to "code only"
+  delete from jc_module_admins where user_id = lg;   -- RE-2: lg's roles end, and no bookings code is left to fall back on
   execute 'set local role authenticated';
   perform pg_temp.s18_as(lg);
-  if jsonb_array_length(jc_admin_facilities_list()) is distinct from 1 then raise exception 'FAIL MA11b bookings code lost courts'; end if;
-  perform pg_temp.s18_as(c1); perform jc_admin_code_rotate('bookings');
-  perform pg_temp.s18_as(lg);
   if pg_temp.s18_err('select jc_admin_facilities_list()') is distinct from 'NOT_ADMIN' then
-    raise exception 'FAIL MA11c rotation did not end the old code'; end if;
+    raise exception 'FAIL MA11b a removed bookings role kept courts'; end if;
+  perform pg_temp.s18_as(c1);
+  if pg_temp.s18_err('select jc_admin_code_rotate(''bookings'')') is distinct from 'BAD_SCOPE' then
+    raise exception 'FAIL MA11c a bookings code can be minted (RE-2)'; end if;
+  perform jc_admin_code_rotate('community');                         -- RE-2: the community code is the one a rotation can hit
   perform pg_temp.s18_as(b2);
   if jsonb_array_length(jc_admin_facilities_list()) is distinct from 1 then raise exception 'FAIL MA11d rotation dropped an invited admin'; end if;
   -- "lock" on a device (jc_admin_exit) drops code unlocks, not the appointment
@@ -346,9 +352,9 @@ begin
   if (select (metrics ->> 'admins')::int from jc_snapshots
        where community_id = 'testville18b' and module = 'accounts' and bucket = date_trunc('hour', now())) is distinct from 2 then
     raise exception 'FAIL MA12f snapshot admins (code + invite) for 18b'; end if;
-  -- testville18: c1 + lg (code grants) + pt (invite) — bk revoked, b2 deleted
+  -- testville18: c1 (code grant) + pt (invite) — bk revoked, b2 deleted, lg's roles removed in MA11 (RE-2)
   if (select (metrics ->> 'admins')::int from jc_snapshots
-       where community_id = 'testville18' and module = 'accounts' and bucket = date_trunc('hour', now())) is distinct from 3 then
+       where community_id = 'testville18' and module = 'accounts' and bucket = date_trunc('hour', now())) is distinct from 2 then
     raise exception 'FAIL MA12g snapshot admins for 18'; end if;
   execute 'set local role authenticated';
   k := k + 7;

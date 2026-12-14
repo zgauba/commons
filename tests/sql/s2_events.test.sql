@@ -24,7 +24,6 @@ begin
     (u5, 'u5@s2.test'), (u6, 'u6@s2.test'), (u7, 'u7@s2.test'), (u8, 'u8@s2.test');
   perform pg_temp.jc_test_island('testisle2');  -- own island-shaped community (01_fixtures.sql)
   perform jc_code_set('testisle2', 'join', 'S2-JOIN-CODE-01');
-  perform jc_code_set('testisle2', 'events', 'S2-EVENTS-ADMIN-01');
   perform jc_code_set('testisle2', 'community', 'S2-COMMUNITY-ADMIN-01');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules)
   values ('testville2', 'Testville 2', 25.0, 55.0, '{"events": {"enabled": true}}');
@@ -72,7 +71,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', u7, 'role', 'authenticated')::text, true);
   perform jc_join('testisle2', 'S2-JOIN-CODE-01');
   perform jc_home_claim('souk', 'villa', null, '9');
-  perform jc_admin_unlock('s2-events-admin-01');
+  perform pg_temp.jc_test_role(u7, 'events');                                  -- RE-2: the AG-1 role, not a code
   perform set_config('request.jwt.claims', json_build_object('sub', u8, 'role', 'authenticated')::text, true);
   perform jc_join('testville2', 'S2-TV2-JOIN-01');
   perform jc_home_claim('north', 'villa', null, '1');  -- a resident WITH a home, so E13 tests isolation, not NO_HOME
@@ -415,11 +414,8 @@ begin
   k := k + 3;
 
   -- ---------- E22 another community's events admin can't touch testisle2 events ----------
-  execute 'reset role';
-  perform jc_code_set('testville2', 'events', 'S2-TV2-EVENTS-01');
-  execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', u8, 'role', 'authenticated')::text, true);
-  perform jc_admin_unlock('S2-TV2-EVENTS-01');
+  perform pg_temp.jc_test_role(u8, 'events');                                  -- RE-2: the AG-1 role, not a code
   v_err := null; begin perform jc_admin_event_save(v_quiet, '{"title_en": "mine now"}'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'NOT_FOUND' then raise exception 'FAIL E22a cross-community edit: %', v_err; end if;
   v_err := null; begin perform jc_event_close(v_quiet, 'quiet-meet'); exception when others then v_err := sqlerrm; end;

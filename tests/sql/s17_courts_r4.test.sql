@@ -7,9 +7,9 @@
 do $t$
 declare
   a1 uuid := '00000000-0000-4000-8000-000000001701';  -- community admin
-  a2 uuid := '00000000-0000-4000-8000-000000001702';  -- courts admin (bookings code)
-  a3 uuid := '00000000-0000-4000-8000-000000001703';  -- events admin (events code)
-  a4 uuid := '00000000-0000-4000-8000-000000001704';  -- pets admin (pets code)
+  a2 uuid := '00000000-0000-4000-8000-000000001702';  -- courts admin (bookings role; RE-2)
+  a3 uuid := '00000000-0000-4000-8000-000000001703';  -- events admin (events role; RE-2)
+  a4 uuid := '00000000-0000-4000-8000-000000001704';  -- pets admin (pets role; RE-2)
   a5 uuid := '00000000-0000-4000-8000-000000001705';  -- per-event admin only
   r1 uuid := '00000000-0000-4000-8000-000000001706';  -- home 1
   r2 uuid := '00000000-0000-4000-8000-000000001707';  -- home 2
@@ -42,17 +42,13 @@ begin
   insert into jc_villages (community_id, key, name_en) values ('testville17', 'north', 'North'), ('testville17b', 'north', 'North');
   perform jc_code_set('testville17', 'join', 'S17-JOIN-CODE-01');
   perform jc_code_set('testville17', 'community', 'S17-COMMUNITY-01');
-  perform jc_code_set('testville17', 'bookings', 'S17-BOOKINGS-01');
-  perform jc_code_set('testville17', 'events', 'S17-EVENTS-01');
-  perform jc_code_set('testville17', 'pets', 'S17-PETS-01');
   perform jc_code_set('testville17b', 'join', 'S17B-JOIN-CODE-01');
-  perform jc_code_set('testville17b', 'bookings', 'S17B-BOOKINGS-01');
 
   execute 'set local role authenticated';
   perform pg_temp.s17_as(a1); perform jc_join('testville17', 'S17-JOIN-CODE-01'); perform jc_admin_unlock('S17-COMMUNITY-01');
-  perform pg_temp.s17_as(a2); perform jc_join('testville17', 'S17-JOIN-CODE-01'); perform jc_admin_unlock('S17-BOOKINGS-01');
-  perform pg_temp.s17_as(a3); perform jc_join('testville17', 'S17-JOIN-CODE-01'); perform jc_admin_unlock('S17-EVENTS-01');
-  perform pg_temp.s17_as(a4); perform jc_join('testville17', 'S17-JOIN-CODE-01'); perform jc_admin_unlock('S17-PETS-01');
+  perform pg_temp.s17_as(a2); perform jc_join('testville17', 'S17-JOIN-CODE-01'); perform pg_temp.jc_test_role(a2, 'bookings');
+  perform pg_temp.s17_as(a3); perform jc_join('testville17', 'S17-JOIN-CODE-01'); perform pg_temp.jc_test_role(a3, 'events');
+  perform pg_temp.s17_as(a4); perform jc_join('testville17', 'S17-JOIN-CODE-01'); perform pg_temp.jc_test_role(a4, 'pets');
   perform pg_temp.s17_as(a5); perform jc_join('testville17', 'S17-JOIN-CODE-01');
   perform pg_temp.s17_as(r1); perform jc_join('testville17', 'S17-JOIN-CODE-01');
   h1 := (jc_home_claim('north', 'villa', null, '1') -> 'home' ->> 'id')::uuid;
@@ -60,7 +56,7 @@ begin
   h2 := (jc_home_claim('north', 'villa', null, '2') -> 'home' ->> 'id')::uuid;
   perform pg_temp.s17_as(r3); perform jc_join('testville17', 'S17-JOIN-CODE-01');
   h3 := (jc_home_claim('north', 'villa', null, '3') -> 'home' ->> 'id')::uuid;
-  perform pg_temp.s17_as(b1); perform jc_join('testville17b', 'S17B-JOIN-CODE-01'); perform jc_admin_unlock('S17B-BOOKINGS-01');
+  perform pg_temp.s17_as(b1); perform jc_join('testville17b', 'S17B-JOIN-CODE-01'); perform pg_temp.jc_test_role(b1, 'bookings');
   execute 'reset role';
   if h1 is null or h2 is null or h3 is null then raise exception 'FAIL setup: homes %, %, %', h1, h2, h3; end if;
   -- households joined before today (my_bookings shows cancellations made after joining; one transaction = one now())

@@ -26,7 +26,6 @@ begin
     ('testville23b', 'Testville 23b', 25.00, 55.00, '{"pets": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville23', 'north', 'North'), ('testville23b', 'north', 'North');
   perform jc_code_set('testville23', 'join', 'S23-JOIN-CODE-01');
-  perform jc_code_set('testville23', 'pets', 'S23-PETS-ADMIN-01');
   perform jc_code_set('testville23b', 'join', 'S23-JOIN-CODE-02');
 
   execute 'set local role authenticated';
@@ -35,7 +34,7 @@ begin
   perform pg_temp.s23_as(m2); perform jc_join('testville23', 'S23-JOIN-CODE-01'); perform jc_invite_accept(v_tok);
   perform pg_temp.s23_as(o2); perform jc_join('testville23', 'S23-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '2');
   perform pg_temp.s23_as(ad); perform jc_join('testville23', 'S23-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '3');
-  perform jc_admin_unlock('S23-PETS-ADMIN-01');
+  perform pg_temp.jc_test_role(ad, 'pets');
   perform pg_temp.s23_as(x1); perform jc_join('testville23b', 'S23-JOIN-CODE-02');
   -- o1's dog with a committed photo
   perform pg_temp.s23_as(o1);

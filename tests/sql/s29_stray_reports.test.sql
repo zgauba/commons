@@ -26,7 +26,6 @@ begin
   perform jc_code_set('testville29', 'join', 'S29-JOIN-CODE-01');
   perform jc_code_set('testville29', 'community', 'S29-COMMUNITY-01');
   perform jc_code_set('testville29b', 'join', 'S29B-JOIN-CODE-1');
-  perform jc_code_set('testville29b', 'pets', 'S29B-PETS-ADMIN1');
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', r1, 'role', 'authenticated')::text, true);
   perform jc_join('testville29', 'S29-JOIN-CODE-01');
@@ -35,7 +34,7 @@ begin
   perform jc_join('testville29', 'S29-JOIN-CODE-01');
   perform set_config('request.jwt.claims', json_build_object('sub', o1, 'role', 'authenticated')::text, true);
   perform jc_join('testville29b', 'S29B-JOIN-CODE-1');
-  perform jc_admin_unlock('S29B-PETS-ADMIN1');
+  perform pg_temp.jc_test_role(o1, 'pets');
   perform set_config('request.jwt.claims', json_build_object('sub', a1, 'role', 'authenticated')::text, true);
   perform jc_join('testville29', 'S29-JOIN-CODE-01');
   perform jc_admin_unlock('S29-COMMUNITY-01');

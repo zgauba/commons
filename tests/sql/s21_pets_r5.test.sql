@@ -8,7 +8,7 @@ do $t$
 declare
   o1 uuid := '00000000-0000-4000-8000-000000002101';  -- owner, home 1 (directory-hidden)
   o2 uuid := '00000000-0000-4000-8000-000000002102';  -- neighbor, home 2
-  ad uuid := '00000000-0000-4000-8000-000000002103';  -- Pets admin (code unlock), home 3
+  ad uuid := '00000000-0000-4000-8000-000000002103';  -- Pets admin (pets role; RE-2), home 3
   x1 uuid := '00000000-0000-4000-8000-000000002104';  -- testville21b member
   v jsonb; k int := 0; msg text; n int;
   v_dog uuid; v_cat uuid; v_fine uuid; v_old bigint; v_recent bigint; v_ancient bigint; v_h2 uuid;
@@ -26,7 +26,6 @@ begin
     ('testville21b', 'Testville 21b', 25.00, 55.00, '{"pets": {"enabled": true}}');
   insert into jc_villages (community_id, key, name_en) values ('testville21', 'north', 'North'), ('testville21b', 'north', 'North');
   perform jc_code_set('testville21', 'join', 'S21-JOIN-CODE-01');
-  perform jc_code_set('testville21', 'pets', 'S21-PETS-ADMIN-01');
   perform jc_code_set('testville21', 'community', 'S21-COMMUNITY-01');
   perform jc_code_set('testville21b', 'join', 'S21-JOIN-CODE-02');
 
@@ -34,7 +33,7 @@ begin
   perform pg_temp.s21_as(o1); perform jc_join('testville21', 'S21-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '1');
   perform pg_temp.s21_as(o2); perform jc_join('testville21', 'S21-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '2');
   perform pg_temp.s21_as(ad); perform jc_join('testville21', 'S21-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '3');
-  perform jc_admin_unlock('S21-PETS-ADMIN-01');
+  perform pg_temp.jc_test_role(ad, 'pets');
   perform pg_temp.s21_as(x1); perform jc_join('testville21b', 'S21-JOIN-CODE-02');
   perform pg_temp.s21_as(o1);
   v_dog := (jc_pet_save(null, '{"species": "dog", "name": "Biscuit"}') ->> 'id')::uuid;
