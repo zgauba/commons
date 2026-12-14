@@ -28,8 +28,9 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 3 | AM-1: community admins switch modules on / off | "AM-1" | ✓ done 2026-12-11 (#36, #37) |
 | 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | popup-tap ✓ 2026-12-11 (#34); `#eventadmin=` ✓ 2026-12-11 (#39, EAL) |
 | 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | ✓ done 2026-12-11 (#40, WSH, `docs/plans/WSH-contract.md`) |
-| 6 | R7, Events-launch slice (list below) | "R7" | |
-| 7 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
+| 6 | **Feature batch before launch prep** (Zeeshan 2026-12-14: "I do not want to get into R7 or R8 before we have [these] done … as quickly as possible", in parallel where possible): **R6 The Community**, **Pets profile v2**, **MK Marketplace** (Zeeshan 2026-12-14: in this batch too), then **Commons home v2** last (its tiles and "For you" draw on the other three) | "R6", "Pets profile v2", "MK", "Commons home v2" | not started |
+| 7 | R7, Events-launch slice (list below) | "R7" | after step 6 |
+| 8 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
 
 **R7 items on the launch path:** ~~SQL suite fixtures off `jubail` + drop the `00_grants` guard~~ ✓ SQLFIX
 2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · join wrong-community help · ~~retire the shared `events`
@@ -41,7 +42,7 @@ for community and Events admins · Halloween site retirement · free-tier decisi
 
 **After the Events launch, in order** (each switched on for Jubail through AM-1 when ready): Cats pre-launch work
 (CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
-MK Marketplace → R6 The Community → Pets profile v2 → Commons home v2 (tiles include Marketplace) → help-copy review
+switch on The Community, Pets v2, Marketplace and Commons home v2 (built in step 6) → help-copy review
 for each module as it switches on. Then the "After launch" list at the end of this file.
 
 ## Done (as of 2026-11-10)
@@ -548,7 +549,7 @@ Today `jc_communities.modules.<key>.enabled` is set only by SQL / migrations; th
   (Zee 2026-12-09). Revisit if a Jubail admin is appointed before R8.
 - Handle a module key missing from a community's `modules` (Jubail has no `cats` key yet) as off.
 
-### MK — Marketplace (Buy & Sell, Give away, Borrow)  ·  new module  ·  DB + app  ·  **for launch** (Zee 2026-12-09)  ·  needs `/plan-change`
+### MK — Marketplace (Buy & Sell, Give away, Borrow)  ·  new module  ·  DB + app  ·  **build order step 6** (Zeeshan 2026-12-14; was "for launch" 2026-12-09)  ·  needs `/plan-change`
 One module for both ideas (Zee 2026-12-09), not a tab in The Community: listings are resident posts with moderation and
 expiry, so they need their own module flag (kill switch) and admin role (AG-1). The `marketplace` role already exists since AG-1
 (2026-12-10: database scope, Add an Admin tick box, Admins list); MK only gives it something to run.
@@ -569,7 +570,7 @@ expiry, so they need their own module flag (kill switch) and admin role (AG-1). 
 - Find any villa on the island and get directions (`jc_directory_list` exists; hidden homes stay hidden).
 - Optional per-home extras stay opt-in (zero-PII default).
 - **Community information** (Zee 2026-11-10): bus routes / timetables, waste collection, other practical info as
-  editor-maintained static content in this section (`docs/plans/neighbourhood-edit-brief.md` → follow-on).
+  editor-maintained static content in this section (was a follow-on of `docs/plans/neighbourhood-edit-brief.md`; The Neighbourhood Edit was dropped 2026-12-14, so Info is designed on its own at R6's `/plan-change`).
 - ~~**Meetups**~~ — **removed (Zeeshan 2026-11-30).** Was (2026-11-11): a tab inside The Community for regular
   gatherings; residents suggest a meetup (or an event) → an admin approves. The resident "suggest an event" path went
   with it. R6's tabs are **Map · Homes · Info**.
@@ -809,7 +810,7 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
 - **"What's On in Abu Dhabi"** off-island events calendar (2026-11-10): blocked on who keeps it updated.
 - **Resident submissions for events** (2026-11-10), separate from Neighbourhood Edit recommendations.
 
-- **The Neighbourhood Edit — FAST FOLLOWER, first after launch** (Zee 2026-11-10: "launch without it, fast
+- ~~**The Neighbourhood Edit — FAST FOLLOWER, first after launch**~~ **Dropped (Zeeshan 2026-12-14):** the curator is building it on her own, so Commons won't. Kept below for the record. (Zee 2026-11-10: "launch without it, fast
   follower"). Module key `directory`, tab "Services" / «الخدمات», brand "The Neighbourhood Edit". Curated local
   vendors: categories + subcategories, Call / WhatsApp / Website / Instagram / Flyer buttons, the curator's
   phone editor (scoped `directory` admin), resident submissions → moderation queue, household "used by N ≥ 3"
