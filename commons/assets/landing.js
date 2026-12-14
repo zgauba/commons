@@ -45,7 +45,8 @@ function moduleCard(key, enabled){
   return '<div class="card">' + jcIcon(key, 26) + '<h2 dir="auto">' + esc(jcModTitle(key)) + '</h2>' +
     '<p>' + esc(jcT("module_" + key + "_desc")) + '</p>' +
     (key === "pets" && enabled ? petAlertsHtml() : '') +
-    (enabled ? '<a class="go" href="' + esc(key) + '/">' + esc(jcT("cta_" + key)) + '</a>'
+    ((key === "marketplace" || key === "borrow") && enabled ? mkNoteHtml(key) : '') +                /* MK (D9, A6) */
+    (enabled ? '<a class="go" href="' + esc(key === "borrow" ? "marketplace/?tab=borrow" : key + "/") + '">' + esc(jcT("cta_" + key)) + '</a>'
              : '<span class="pill">' + esc(jcT("coming_soon")) + '</span>') + '</div>';
 }
 
@@ -170,6 +171,30 @@ function loadPetAlerts(){
     if (mode === "hub") renderHub();
   }, function(){ petAlertsAsked = false; /* no lines; the next hub draw may ask again (no retry loop) */ });
 }
+/* MK (D9, A6): one line inside the Marketplace card for Buy & Sell cards ("2 Marketplace listings need a look") and one
+   inside the Borrow card for Borrow cards ("1 Borrow item needs a look"), when jc_market_for_me returns any card for
+   this resident in that area. Each links to Marketplace → Mine, where the cards are. One read per hub visit, only while
+   either flag is on. Commons home v2 replaces this with its "For you" card (same RPC). Unreadable → no line. */
+var mkNote = null, mkNoteAsked = false;
+function mkNoteCount(area){
+  var a = mkNote && mkNote[area];
+  return a && typeof a === "object" ? Object.keys(a).reduce(function(n, k){ return n + (Array.isArray(a[k]) ? a[k].length : 0); }, 0) : 0;
+}
+function mkNoteHtml(key){
+  var area = key === "borrow" ? "borrow" : "sell", n = mkNoteCount(area);
+  if (!n) return '';
+  return '<div class="hubalerts" id="hubMk-' + area + '"><a class="hubout" href="marketplace/?tab=mine">' +
+    esc(jcFmt(n === 1 ? "hub_mk_note_" + area + "_1" : "hub_mk_note_" + area + "_n", { n: n })) + '</a></div>';
+}
+function loadMkNote(){
+  if (mkNoteAsked) return;
+  mkNoteAsked = true;
+  rpc("jc_market_for_me").then(function(d){
+    if (!d || typeof d !== "object") return;
+    mkNote = d;
+    if (mode === "hub") renderHub();
+  }, function(){ mkNoteAsked = false; });
+}
 function renderHub(){
   var cfg = cfgFor(hubCommunity), name = jcCommunityName(cfgs[hubCommunity], hubCommunity);
   document.title = name;
@@ -177,12 +202,16 @@ function renderHub(){
   el("tagline").textContent = hubHome ? jcFmt("hub_hello", { h: jcHomeLabel(hubHome) }) : jcT("tagline");
   var mods = cfg.modules || {};
   /* The Community (map + directory) has no module flag; it lands later in T5 */
-  /* CC-1: Cats is a programme, not every community's: its card shows only while it is switched on (no "coming soon") */
-  var keys = ["events", "bookings", "pets"].concat(mods.cats && mods.cats.enabled === true ? ["cats"] : []).concat(["community"]);
+  /* CC-1: Cats is a programme, not every community's: its card shows only while it is switched on (no "coming soon").
+     MK: Marketplace (Buy & Sell) and Borrow likewise show only while each is on */
+  var on = function(k){ return !!(mods[k] && mods[k].enabled === true); };
+  var keys = ["events", "bookings", "pets"].concat(on("cats") ? ["cats"] : [])
+    .concat(on("marketplace") ? ["marketplace"] : []).concat(on("borrow") ? ["borrow"] : []).concat(["community"]);
   el("cards").innerHTML = keys.map(function(k){
     return moduleCard(k, !!(mods[k] && mods[k].enabled));
   }).join("");
   if (mods.pets && mods.pets.enabled === true) loadPetAlerts();
+  if (on("marketplace") || on("borrow")) loadMkNote();
   jcTabBar("", "commons", cfg);
   renderRoleNotes();
   var b = (cfg.broadcast || "").trim();

@@ -7,14 +7,18 @@
    swaps it in (jc_pet_photo_commit). Shown through short-lived signed URLs, asked once per path per page view;
    until (or unless) one loads, the paw stays. Photos are shrunk on the phone first (≤ 1280 px JPEG). */
 var JC_PET_PHOTO_MAX = 1280, JC_PET_PHOTO_TTL = 3600;
+/* re-sign this many seconds before a URL dies. A page may shorten both before it draws (Marketplace: 300 / 60 —
+   listing photos live at most 5 minutes, MK-a security review) */
+var JC_PET_PHOTO_EARLY = 300;
 var JC_PET_PHOTO_IN_MAX = 25e6, JC_PET_PHOTO_PX_MAX = 50e6;        /* refuse before decoding: a huge file / bitmap can kill the tab */
 var jcPetPhotoUrls = {}, jcPetPhotoAsked = {};                 /* path → { url, exp } · path → true while being signed */
 /* opt.view: the saved photo becomes a button that opens the photo viewer (PV-1) — true, or a list of paths (several
-   photos, this one first). Never inside another button (a list card): the card opens the pet instead. */
+   photos, this one first). Never inside another button (a list card): the card opens the pet instead.
+   opt.icon: the placeholder's icon (default the paw; Marketplace: its own). */
 function jcPetPhotoHtml(p, size, cls, opt){
-  var path = typeof p.photo_path === "string" && p.photo_path ? p.photo_path : null;
-  if (!path) return cls === "tile" ? '<span class="ptph tile">' + jcIcon("pets", size) + '</span>' : jcIcon("pets", size);
-  var h = '<span class="ptph ' + cls + '" data-photo="' + esc(path) + '">' + jcIcon("pets", size) + '</span>';
+  var path = typeof p.photo_path === "string" && p.photo_path ? p.photo_path : null, ic = (opt && opt.icon) || "pets";
+  if (!path) return cls === "tile" ? '<span class="ptph tile">' + jcIcon(ic, size) + '</span>' : jcIcon(ic, size);
+  var h = '<span class="ptph ' + cls + '" data-photo="' + esc(path) + '">' + jcIcon(ic, size) + '</span>';
   if (!opt || !opt.view) return h;
   var paths = Array.isArray(opt.view) ? opt.view : [path], at = Math.max(0, paths.indexOf(path));
   /* a hero tile with several photos says so ("1 of 3"): one small photo otherwise hides the rest (tester 2026-12-10) */
@@ -23,7 +27,7 @@ function jcPetPhotoHtml(p, size, cls, opt){
     '" aria-label="' + esc(jcT("pv_view") + (count ? ", " + count : "")) + '">' + h +
     (count ? '<span class="ptcount" aria-hidden="true">' + esc(count) + '</span>' : '') + '</button>';
 }
-/* a signed URL is good for an hour; re-sign 5 minutes early so a long-open page never keeps a dead one (review) */
+/* a signed URL is good for an hour (TTL); re-sign 5 minutes (EARLY) early so a long-open page never keeps a dead one (review) */
 function jcPetPhotoUrl(path){ var u = jcPetPhotoUrls[path]; return u && u.exp > Date.now() ? u.url : null; }
 function jcPetPhotoPlace(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-photo]"), function(s){
@@ -50,7 +54,7 @@ function jcPetPhotoFill(){
   jcPetPhotoPlace();
   if (!need.length) return;
   need.forEach(function(path){ jcPetPhotoAsked[path] = true; });
-  var exp = Date.now() + (JC_PET_PHOTO_TTL - 300) * 1000;
+  var exp = Date.now() + (JC_PET_PHOTO_TTL - JC_PET_PHOTO_EARLY) * 1000;
   function done(){ need.forEach(function(path){ delete jcPetPhotoAsked[path]; }); }
   jcDb.storage.from("pet-photos").createSignedUrls(need, JC_PET_PHOTO_TTL).then(function(r){
     done();

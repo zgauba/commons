@@ -1,0 +1,620 @@
+/* Marketplace page (MK-b) — Buy & Sell (For sale + Free) between residents. Plan: docs/plans/MK-plan.md (decisions
+   D1–D9, A1–A6, C1 by Zeeshan 2026-12-14); contract docs/plans/MK-b-contract.md; database MK-a.
+   Views: list (tabs Buy & Sell · Mine) · listing (?listing=<uuid>) · edit (post / edit one of my listings) · off.
+   Built from the Pets page's pieces (screens to match: Pets list, pet page, Edit pet).
+   Server: jc_market_list, _get, _save, _still, _relist, _ended_dismiss, _close, _report, _photo_begin / _commit /
+   _remove, _for_me.
+   PRIVACY / SAFETY — this page renders what the server sends and nothing else:
+   - every text a resident typed (title, description) goes through esc() or textContent, never as markup (MK-a
+     security review);
+   - a listing shows the poster's home label, never a name; the WhatsApp number arrives only while the listing is
+     visible (jc_market_get) and is put in the button's href as an attribute, after a strict format check
+     (jcWaChatHref); the disclosure sits under the number field that collects it;
+   - listing photos are shown through signed URLs that live at most 5 minutes (TTL below; re-signed a minute early);
+   - a report is anonymous to the poster; the note's hint asks for no name or number. */
+
+JC_PET_PHOTO_TTL = 300; JC_PET_PHOTO_EARLY = 60;          /* pet-photo.js: listing photos, signed for ≤ 5 minutes */
+
+var params = new URLSearchParams(location.search);
+var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var LISTING = params.get("listing");
+if (LISTING && !UUID.test(LISTING)) LISTING = null;
+
+var state = null, cfg = null, current = null;
+var TABS = ["sell", "mine"];
+var tab = TABS.indexOf(params.get("tab")) >= 0 ? params.get("tab") : "sell";
+var CATS = ["furniture_home", "appliances", "electronics", "kids_baby", "toys_games", "sports_outdoors", "vehicles",
+            "tools_garden", "building", "party_events", "clothing_books", "other"];
+var CAT_HELP = ["vehicles", "appliances", "building"];   /* a short "what goes here" under these three (C1) */
+var REASONS = ["banned", "scam", "offensive", "wrong_info", "other"];
+var HOME_TYPES = ["villa", "townhouse", "apartment"];
+var typeF = "all", catF = "all", mkQ = "";
+var items = null, listErr = null, listLoading = false, listSeq = 0;          /* Buy & Sell (jc_market_list sell) */
+var mine = null, mineErr = null, mineLoading = false, mineSeq = 0;           /* Mine (jc_market_list sell, mine) */
+var forMe = null, forMeSeq = 0;                                              /* Mine's cards (jc_market_for_me) */
+var listing = null, listingId = null, listingErr = null, listingSeq = 0;     /* the open listing (jc_market_get) */
+var sheet = null, report = null;     /* the listing page's report form: sheet "report", report { reason, note } */
+var relist = null;                   /* Mine: the ended card being relisted { id, number } */
+var form = null;                     /* edit: { id, isNew, kind, category, title, description, price, number, photos (saved paths), added (data URLs), shrinking } */
+var mkBusy = false, shrinkSeq = 0;
+
+/* ---------- helpers ---------- */
+var msgBox = jcMsgBox, say = jcSay, showOk = jcShowOk, on = jcOn, each = jcEach, hObj = jcObj, setUrl = jcSetUrl;
+function mkMsg(code){ jcShowErrFor("mk_err_", code); }
+function hasHome(){ return !!(state && state.me && state.me.home); }
+function moduleOn(){ return jcModuleOn(cfg, "marketplace"); }
+function isCard(c){ return hObj(c) && typeof c.id === "string" && UUID.test(c.id) && typeof c.title === "string"; }
+function listUrl(){ return tab === "sell" ? null : "tab=" + tab; }
+function listingQuery(id){ return "listing=" + encodeURIComponent(id) + (tab === "sell" ? "" : "&tab=" + tab); }
+function catText(k){ return jcT("mk_cat_" + (CATS.indexOf(k) >= 0 ? k : "other")); }
+function money(n){ return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function priceText(c){ return c.kind === "sale" && typeof c.price === "number" ? jcFmt("mk_price", { p: money(c.price) }) : jcT("mk_free"); }
+function days(key, iso){
+  var n = jcDaysSince(iso);
+  if (n < 0) n = 0;                                   /* a phone clock a little behind the server's: "today" */
+  return jcFmt(key + (n === 0 ? "_0" : n === 1 ? "_1" : "_n"), { n: n });
+}
+/* "Still available · confirmed 3 days ago" once the seller has answered a check-in, else "Listed 3 days ago" */
+function freshText(c){ return c.last_confirmed_at ? days("mk_confirmed", c.last_confirmed_at) : c.listed_at ? days("mk_listed", c.listed_at) : ""; }
+function villageText(v){ return typeof v === "string" && v ? jcVillageName(cfg, v) : ""; }
+/* the poster's home: its type once the server sends it; never a guessed "Villa" */
+function homeLabel(h){
+  if (!hObj(h) || h.number == null) return "";
+  return HOME_TYPES.indexOf(h.type) >= 0 ? jcHomeLabel(h) : jcFmt(h.building ? "pt_home_b" : "pt_home", { n: h.number, b: h.building });
+}
+function myHomeText(){
+  var h = state && state.me && state.me.home;
+  return h ? [jcHomeLabel(h), jcVillageName(cfg, h.village)].filter(Boolean).join(" · ") : "";
+}
+function photoHtml(path, size, cls, opt){ return jcPetPhotoHtml({ photo_path: path || null }, size, cls, Object.assign({ icon: "marketplace" }, opt || {})); }
+/* the number as the server takes it: international, and never +971 0… (MK-a review) */
+function mkPhone(v){ var p = jcWaPhone(v); return p && !/^\+9710/.test(p) ? p : null; }
+function newId(){
+  try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID(); } catch(e){}
+  var b = new Uint8Array(16); crypto.getRandomValues(b);
+  b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128;
+  var h = Array.prototype.map.call(b, function(x){ return (x + 256).toString(16).slice(1); }).join("");
+  return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
+}
+
+/* every write: one at a time; mkBusy always comes back down */
+function mkWrite(b, call, done, fail){
+  if (mkBusy) return;
+  mkBusy = true; if (b) b.disabled = true;
+  var view = current;
+  Promise.resolve().then(call).then(function(d){
+    mkBusy = false;
+    if (current !== view) return;
+    return done(d);
+  }).catch(function(e){
+    mkBusy = false; if (b) b.disabled = false;
+    if (current !== view) return;
+    var code = (e && e.code) || "UNKNOWN";
+    if (code === "MODULE_OFF") return show("off");
+    if (fail && fail(code) === true) return;
+    mkMsg(code);
+  });
+}
+
+/* ---------- data ---------- */
+function loadList(then){
+  var seq = ++listSeq;
+  listLoading = true; listErr = null;
+  rpc("jc_market_list", { p_kind: "sell", p_mine: false }).then(function(d){
+    if (seq !== listSeq) return;
+    listLoading = false;
+    items = Array.isArray(d) ? d.filter(isCard) : [];
+    if (current !== "list" || tab !== "sell") return;
+    show("list");
+    if (then) then();
+  }, function(e){
+    if (seq !== listSeq) return;
+    listLoading = false;
+    if (e.code === "MODULE_OFF") return show("off");
+    listErr = e.code || "UNKNOWN";
+    if (current === "list" && tab === "sell") show("list");
+  });
+}
+function loadMine(then){
+  var seq = ++mineSeq, fseq = ++forMeSeq;
+  mineLoading = true; mineErr = null;
+  /* the cards first: an unreadable "for you" read leaves the cards out, never the list */
+  rpc("jc_market_for_me").then(function(d){
+    if (fseq !== forMeSeq) return;
+    forMe = hObj(d) && hObj(d.sell) ? d.sell : { checkin: [], ended: [] };
+    if (current === "list" && tab === "mine" && mine) show("list");
+  }, function(){ if (fseq === forMeSeq) forMe = { checkin: [], ended: [] }; });
+  rpc("jc_market_list", { p_kind: "sell", p_mine: true }).then(function(d){
+    if (seq !== mineSeq) return;
+    mineLoading = false;
+    mine = Array.isArray(d) ? d.filter(isCard) : [];
+    if (current !== "list" || tab !== "mine") return;
+    show("list");
+    if (then) then();
+  }, function(e){
+    if (seq !== mineSeq) return;
+    mineLoading = false;
+    if (e.code === "MODULE_OFF") return show("off");
+    mineErr = e.code || "UNKNOWN";
+    if (current === "list" && tab === "mine") show("list");
+  });
+}
+function loadListing(id, then){
+  var seq = ++listingSeq;
+  listingId = id; listingErr = null;
+  rpc("jc_market_get", { p_id: id }).then(function(d){
+    if (seq !== listingSeq) return;
+    if (!isCard(d)) { listingErr = "UNKNOWN"; if (current === "listing") draw(); return; }
+    listing = d;
+    if (current !== "listing") return;
+    sheet = null; report = null;
+    draw();
+    if (then) then();
+  }, function(e){
+    if (seq !== listingSeq) return;
+    var code = e.code || "UNKNOWN";
+    if (code === "MODULE_OFF") return show("off");
+    if (current !== "listing") return;
+    if (code === "NOT_FOUND") return backToList("NOT_FOUND");
+    listingErr = code;
+    draw();
+  });
+}
+function openListing(id){
+  listing = null; listingErr = null; sheet = null; report = null;
+  setUrl(listingQuery(id));
+  show("listing");
+  loadListing(id);
+}
+/* back to the list, re-read; a message waits for the list to land, or the redraw would wipe it */
+function backToList(code, okText){
+  listing = null; sheet = null; report = null; listingSeq++; LISTING = null;
+  setUrl(listUrl());
+  var then = code || okText ? function(){ if (code) mkMsg(code); else showOk(okText); } : null;
+  items = null; mine = null; forMe = null;
+  show("list");
+  if (tab === "mine") loadMine(then); else loadList(then);
+}
+function draw(){ var r = jcFocusKeep(); VIEWS[current](); r(); jcPetPhotoFill(); }
+function show(name){
+  current = name;
+  var back = null;
+  if (name === "listing") back = function(){ if (!mkBusy) backToList(); };
+  if (name === "edit") back = function(){ if (mkBusy) return; var id = form && !form.isNew && form.id; form = null; if (id && listing) show("listing"); else show("list"); };
+  jcBack(back, "back");
+  jcHelp(null);
+  var refocus = jcFocusKeep();
+  VIEWS[name]();
+  refocus();
+  jcPetPhotoFill();
+}
+
+/* ---------- views ---------- */
+/* a photo-led card (the Pets list's); the whole card opens the listing */
+function card(c, owner){
+  return jcCardHtml({ liAttrs: 'data-listing="' + esc(c.id) + '"', btnAttrs: 'data-open="' + esc(c.id) + '"',
+    photoHtml: photoHtml(c.photo, 34, "tile"), name: c.title, linesHtml: [
+      jcMetaHtml(priceText(c) + " · " + catText(c.category), "price"),
+      villageText(c.village) && jcMetaHtml(villageText(c.village), "where"),
+      owner ? stateLineHtml(c) : jcMetaHtml(freshText(c), "fresh") ] });
+}
+/* Mine: where my listing stands */
+function stateLineHtml(c){
+  if (c.state && c.state !== "open") return jcMetaHtml(jcT("mk_st_" + (["sold", "given", "closed", "expired", "removed"].indexOf(c.state) >= 0 ? c.state : "closed")), "state");
+  if (c.expires_at && Date.parse(c.expires_at) <= Date.now()) return jcMetaHtml(jcT("mk_st_expired"), "state");
+  if (c.hidden === true) return jcMetaHtml(jcT("mk_st_hidden"), "state seenout");
+  if (c.checkin_lapsed === true) return jcMetaHtml(jcT("mk_st_lapsed"), "state seenout");
+  return jcMetaHtml(freshText(c), "fresh");
+}
+function typeOk(c){ return typeF === "all" || c.kind === typeF; }
+
+var VIEWS = {
+  off: function(){
+    el("view").innerHTML = '<h1 dir="auto">' + esc(jcModTitle("marketplace")) + '</h1><p class="notice" id="mkOff">' + esc(jcT("bk_off")) + '</p>';
+  },
+
+  list: function(){
+    var html = '<h1 dir="auto">' + esc(jcModTitle("marketplace")) + '</h1>' +
+      jcTabsHtml("mktab-", TABS, tab, function(t){ return jcT("mk_tab_" + t); }, jcModName("marketplace"), "mkBody") + msgBox();
+    function wireTabs(){
+      jcTabsWire("mktab-", TABS, function(t){ tab = t; relist = null; setUrl(listUrl()); show("list"); });
+    }
+    function panel(body){ return html + '<div ' + jcTabPanel("mktab-", tab, "mkBody") + '>' + body + '</div>'; }
+    var err = tab === "mine" ? mineErr : listErr;
+    if (tab === "sell" && !hasHome()) {
+      el("view").innerHTML = panel(jcNoHomeHtml("mkNoHome", "mk_no_home"));
+      return wireTabs();
+    }
+    if (err) {
+      el("view").innerHTML = panel('<div class="row"><button class="btn ghost" type="button" id="mkRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>');
+      mkMsg(err); wireTabs();
+      return on("mkRetry", function(){ if (tab === "mine") loadMine(); else loadList(); show("list"); });
+    }
+    var data = tab === "mine" ? mine : items;
+    if (!data) {
+      el("view").innerHTML = panel('<p class="help" role="status">' + esc(jcT("working")) + '</p>');
+      wireTabs();
+      if (tab === "mine" ? !mineLoading : !listLoading) { if (tab === "mine") loadMine(); else loadList(); }
+      return;
+    }
+    el("view").innerHTML = panel(tab === "mine" ? mineHtml() : sellHtml());
+    wireTabs();
+    each("[data-open]", function(b){ openListing(b.dataset.open); });
+    on("mkPost", startPost);
+    if (tab === "mine") return wireMine();
+    each("[data-type]", function(b){ if (["all", "sale", "free"].indexOf(b.dataset.type) < 0) return; typeF = b.dataset.type; show("list"); });
+    jcChipsWire("mkCats", "mkCat-", function(k){ if (k !== "all" && CATS.indexOf(k) < 0) return; catF = k; show("list"); });
+    var sb = el("mkSearch");
+    if (sb) sb.addEventListener("input", function(){
+      mkQ = sb.value;                                    /* only the list redraws: the box keeps focus */
+      el("mkListBox").innerHTML = sellListHtml();
+      each("#mkListBox [data-open]", function(b){ openListing(b.dataset.open); });
+      jcPetPhotoFill();
+    });
+  },
+
+  listing: function(){
+    if (listingErr) {
+      el("view").innerHTML = msgBox() + '<div class="row"><button class="btn ghost" type="button" id="mkGetRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>';
+      mkMsg(listingErr);
+      return on("mkGetRetry", function(){ if (listingId) { listingErr = null; loadListing(listingId); draw(); } });
+    }
+    if (!listing) { el("view").innerHTML = msgBox() + '<p class="help" role="status">' + esc(jcT("working")) + '</p>'; return; }
+    var l = listing, own = l.mine === true, open = !l.state || l.state === "open";
+    var photos = Array.isArray(l.photos) ? l.photos.filter(function(p){ return typeof p === "string" && p; }) : [];
+    var h = jcHeroHtml({ photoHtml: photoHtml(photos[0] || l.photo, 34, "tile", photos.length ? { view: photos } : null), name: l.title,
+      meta: priceText(l) + " · " + catText(l.category), chipsHtml: own && !open ? '<span class="chip">' + esc(jcT("mk_st_" + l.state)) + '</span>' : '' });
+    h += msgBox();
+    var b = '';
+    if (l.description) b += '<p class="desc" dir="auto" id="mkDesc">' + esc(l.description) + '</p>';
+    var from = [homeLabel(l.home), villageText(l.village || (hObj(l.home) && l.home.village))].filter(Boolean).join(" · ");
+    var facts = [[jcT("mk_f_price"), priceText(l)], [jcT("mk_f_category"), catText(l.category)]];
+    if (from) facts.push([jcT("mk_f_from"), from]);
+    if (freshText(l)) facts.push([jcT("mk_f_listed"), freshText(l)]);
+    b += jcFactsHtml(facts, "mkFacts");
+    if (own) b += ownerHtml(l);
+    else {
+      /* D6 (positive copy): who to message, then the button. The link is set as an attribute below. */
+      var home = homeLabel(l.home);
+      if (jcWaChatHref(l.contact)) b += '<p id="mkContact">' + esc(jcFmt("mk_contact", { h: home || jcT("mk_f_from") })) + '</p>' +
+        '<div class="acts"><a class="btn" id="mkWa" target="_blank" rel="noopener noreferrer">' + esc(jcT("mk_wa")) + '</a></div>';
+      b += reportHtml(l);
+    }
+    el("view").innerHTML = h + '<div id="mkPage" class="jcstack">' + b + '</div>';
+    var wa = el("mkWa");
+    if (wa) wa.setAttribute("href", jcWaChatHref(l.contact, jcFmt("mk_wa_text", { t: l.title })));
+    wireListing();
+  }
+};
+
+function sellHtml(){
+  var typed = items.filter(typeOk);
+  /* category chips: only categories with a listing (of the chosen type); "All" first, by default (C1) */
+  var used = CATS.filter(function(k){ return typed.some(function(c){ return c.category === k; }); });
+  if (catF !== "all" && used.indexOf(catF) < 0) catF = "all";
+  return '<div class="row"><button class="btn" type="button" id="mkPost">' + esc(jcT("mk_post")) + '</button></div>' +
+    (items.length ? jcPillsHtml({ id: "mkType", legend: jcT("mk_type"), pressed: typeF, attr: "data-type", idPrefix: "mkType-",
+      items: ["all", "sale", "free"].map(function(k){ return { value: k, text: jcT("mk_type_" + k) }; }) }) : '') +
+    (used.length ? jcChipsHtml({ id: "mkCats", prefix: "mkCat-", label: jcT("mk_cats_label"), current: catF,
+      items: [{ key: "all", text: jcT("mk_cat_all") }].concat(used.map(function(k){
+        return { key: k, text: catText(k), n: typed.filter(function(c){ return c.category === k; }).length };
+      })) }) : '') +
+    (items.length ? jcSearchHtml({ id: "mkSearch", placeholder: jcT("mk_search"), value: mkQ }) : '') +
+    '<div id="mkListBox">' + sellListHtml() + '</div>';
+}
+function sellListHtml(){
+  var shown = items.filter(function(c){ return typeOk(c) && (catF === "all" || c.category === catF); });
+  var found = shown.filter(function(c){ return jcMatches(mkQ, [c.title]); });
+  return found.length ? '<ul class="ptgrid" id="mkList">' + found.map(function(c){ return card(c, false); }).join("") + '</ul>'
+    : '<p class="help" id="mkList" role="status">' + esc(mkQ.trim() && shown.length ? jcFmt("mk_no_match", { q: mkQ.trim() })
+                                                       : jcT(items.length ? "mk_none_filter" : "mk_none")) + '</p>';
+}
+
+/* Mine: the "needs a look" cards (D9, A2) on top, then my listings, then Post */
+function mineHtml(){
+  var f = forMe || { checkin: [], ended: [] };
+  var ci = (Array.isArray(f.checkin) ? f.checkin : []).filter(function(x){ return hObj(x) && typeof x.listing === "string" && UUID.test(x.listing); });
+  var en = (Array.isArray(f.ended) ? f.ended : []).filter(function(x){ return hObj(x) && typeof x.listing === "string" && UUID.test(x.listing); });
+  var cards = ci.map(checkinHtml).concat(en.map(endedHtml));
+  return (cards.length ? '<h2 class="group" id="mkCardsHead">' + esc(jcT("mk_mine_cards")) + '</h2><div class="jcstack" id="mkCards">' + cards.join("") + '</div>' : '') +
+    (mine.length ? '<h2 class="group">' + esc(jcT("mk_mine_list")) + '</h2><ul class="ptgrid" id="mkMine">' + mine.map(function(c){ return card(c, true); }).join("") + '</ul>'
+                 : '<p class="help" id="mkMine">' + esc(jcT("mk_mine_none")) + '</p>') +
+    (hasHome() ? '<div class="row"><button class="btn" type="button" id="mkPost">' + esc(jcT("mk_post")) + '</button></div>'
+               : jcNoHomeHtml("mkNoHome", "mk_no_home"));
+}
+function checkinHtml(x){
+  var free = x.kind === "free";
+  return '<div class="notice warn" id="mkCheck-' + esc(x.listing) + '"><b dir="auto">' + esc(jcFmt(free ? "mk_checkin_free" : "mk_checkin_sale", { t: x.title })) + '</b>' +
+    (x.lapsed === true ? '<p class="help" id="mkLapsed-' + esc(x.listing) + '">' + esc(jcT("mk_checkin_lapsed")) + '</p>' : '') +
+    '<div class="acts"><button class="btn" type="button" data-still="' + esc(x.listing) + '"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_still")) + '</button>' +
+    '<button class="btn ghost" type="button" data-close="' + esc(x.listing) + '" data-outcome="' + (free ? "given" : "sold") + '"' + (mkBusy ? ' disabled' : '') + '>' +
+    esc(jcT(free ? "mk_mark_given" : "mk_mark_sold")) + '</button></div></div>';
+}
+function endedHtml(x){
+  var r = relist && relist.id === x.listing;
+  return '<div class="notice warn" id="mkEnded-' + esc(x.listing) + '"><b dir="auto">' + esc(jcFmt("mk_ended", { t: x.title })) + '</b>' +
+    '<p class="help">' + esc(jcT("mk_ended_help")) + '</p>' +
+    (r ? '<label>' + esc(jcT("mk_relist_number")) + '<input type="tel" id="mkRelistNumber" autocomplete="tel" dir="ltr" maxlength="24"></label>' +
+         '<p class="help" id="mkRelistWho">' + esc(jcFmt("mk_number_disclosure", { c: jcCommunityName(cfg, state.me.community) })) + '</p>' +
+         '<div class="acts"><button class="btn" type="button" id="mkRelistGo"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_relist_go")) + '</button>' +
+         '<button class="btn ghost" type="button" id="mkRelistKeep">' + esc(jcT("ct_cancel")) + '</button></div>'
+       : '<div class="acts"><button class="btn" type="button" data-relist="' + esc(x.listing) + '"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_relist")) + '</button>' +
+         '<button class="btn ghost" type="button" data-dismiss="' + esc(x.listing) + '"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_dismiss")) + '</button></div>') +
+    '</div>';
+}
+function cardTitle(id){
+  var f = forMe || {}, all = [].concat(Array.isArray(f.checkin) ? f.checkin : [], Array.isArray(f.ended) ? f.ended : []);
+  var x = all.filter(function(y){ return hObj(y) && y.listing === id; })[0];
+  return x ? x.title : "";
+}
+function afterMine(okText){ mine = null; forMe = null; items = null; relist = null; loadMine(function(){ showOk(okText); }); show("list"); }
+function wireMine(){
+  each("[data-still]", function(b){
+    var id = b.dataset.still, t = cardTitle(id);
+    mkWrite(b, function(){ return rpc("jc_market_still", { p_id: id }); }, function(){ afterMine(jcFmt("mk_still_done", { t: t })); });
+  });
+  each("[data-close]", function(b){
+    var id = b.dataset.close, oc = b.dataset.outcome, t = cardTitle(id);
+    if (["sold", "given"].indexOf(oc) < 0) return;
+    if (!window.confirm(jcFmt("mk_close_q_" + oc, { t: t }))) return;
+    mkWrite(b, function(){ return rpc("jc_market_close", { p_id: id, p_outcome: oc }); }, function(){ afterMine(jcFmt("mk_closed_done", { t: t })); });
+  });
+  each("[data-relist]", function(b){
+    if (mkBusy) return;
+    relist = { id: b.dataset.relist, number: "" }; draw();
+    var n = el("mkRelistNumber"); if (n) n.focus();
+  });
+  var rn = el("mkRelistNumber");
+  if (rn) { rn.value = relist.number; rn.addEventListener("input", function(){ relist.number = rn.value; }); }
+  on("mkRelistKeep", function(){ var id = relist && relist.id; relist = null; draw(); var b = document.querySelector('[data-relist="' + id + '"]'); if (b) b.focus(); });
+  on("mkRelistGo", function(){
+    var r = relist, raw = (el("mkRelistNumber").value || "").trim(), t = cardTitle(r.id);
+    if (!raw) { mkMsg("NUMBER_REQUIRED"); el("mkRelistNumber").focus(); return; }
+    var num = mkPhone(raw);
+    if (!num) { mkMsg("BAD_NUMBER"); el("mkRelistNumber").focus(); return; }
+    mkWrite(el("mkRelistGo"), function(){ return rpc("jc_market_relist", { p_id: r.id, p_contact: num }); },
+      function(){ afterMine(jcFmt("mk_relisted", { t: t })); });
+  });
+  each("[data-dismiss]", function(b){
+    var id = b.dataset.dismiss;
+    mkWrite(b, function(){ return rpc("jc_market_ended_dismiss", { p_id: id }); }, function(){ afterMine(jcT("mk_dismissed")); });
+  });
+}
+
+/* the poster's panel on their own listing: Edit, Mark Sold (Given) / Mark Closed — never Report */
+function ownerHtml(l){
+  var open = !l.state || l.state === "open";
+  if (!open) return '';
+  var free = l.kind === "free";
+  return '<h2 class="group">' + esc(jcT("mk_yours")) + '</h2><div class="panel" id="mkOwner">' +
+    (l.checkin_due === true ? '<button class="btn wide" type="button" id="mkStill"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_still")) + '</button>' : '') +
+    '<button class="btn ghost wide" type="button" id="mkEdit">' + esc(jcT("mk_edit")) + '</button>' +
+    '<button class="btn ghost wide" type="button" id="mkMark" data-outcome="' + (free ? "given" : "sold") + '"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT(free ? "mk_mark_given" : "mk_mark_sold")) + '</button>' +
+    '<button class="btn ghost wide danger" type="button" id="mkMarkClosed"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_mark_closed")) + '</button></div>';
+}
+function reportHtml(l){
+  if (l.reported_by_me === true) return '<p class="help" id="mkReported">' + esc(jcT("mk_reported_already")) + '</p>';
+  if (sheet !== "report") return '<div class="acts"><button class="btn ghost" type="button" id="mkReport">' + esc(jcT("mk_report")) + '</button></div>';
+  var r = report || { reason: null, note: "" };
+  return '<div class="panel" id="mkReportForm"><b>' + esc(jcT("mk_report")) + '</b>' +
+    jcPillsHtml({ id: "mkReason", legend: jcT("mk_report_reason"), pressed: r.reason, attr: "data-reason", idPrefix: "mkReason-",
+      items: REASONS.map(function(k){ return { value: k, text: jcT("mk_rr_" + k) }; }) }) +
+    '<label>' + esc(jcT("mk_report_note")) + '<textarea id="mkReportNote" maxlength="280" dir="auto"></textarea></label>' +
+    '<p class="help" id="mkReportHint">' + esc(jcT("mk_report_hint")) + '</p>' +
+    '<p class="help" id="mkReportWho">' + esc(jcT("mk_report_who")) + '</p>' +
+    '<div class="acts"><button class="btn" type="button" id="mkReportGo"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_report_go")) + '</button>' +
+    '<button class="btn ghost" type="button" id="mkReportKeep">' + esc(jcT("ct_cancel")) + '</button></div></div>';
+}
+function wireListing(){
+  var l = listing;
+  on("mkEdit", function(){
+    form = { id: l.id, isNew: false, kind: l.kind, category: l.category, title: l.title, description: l.description || "",
+             price: l.price != null ? String(l.price) : "", number: typeof l.contact === "string" ? l.contact : "",
+             photos: Array.isArray(l.photos) ? l.photos.slice() : [], added: [], shrinking: null };
+    show("edit");
+  });
+  function closeAs(oc, b){
+    if (!window.confirm(jcFmt("mk_close_q_" + oc, { t: l.title }))) return;
+    mkWrite(b, function(){ return rpc("jc_market_close", { p_id: l.id, p_outcome: oc }); }, function(){
+      tab = "mine"; backToList(null, jcFmt("mk_closed_done", { t: l.title }));
+    });
+  }
+  on("mkMark", function(){ var b = el("mkMark"), oc = b.dataset.outcome; if (oc === "sold" || oc === "given") closeAs(oc, b); });
+  on("mkMarkClosed", function(){ closeAs("closed", el("mkMarkClosed")); });
+  on("mkStill", function(){
+    mkWrite(el("mkStill"), function(){ return rpc("jc_market_still", { p_id: l.id }); }, function(){
+      loadListing(l.id, function(){ showOk(jcFmt("mk_still_done", { t: l.title })); });
+    });
+  });
+  on("mkReport", function(){ sheet = "report"; report = { reason: null, note: "" }; draw(); var f = el("mkReason-banned"); if (f) f.focus(); });
+  on("mkReportKeep", function(){ sheet = null; report = null; draw(); var b = el("mkReport"); if (b) b.focus(); });
+  var rn = el("mkReportNote");
+  if (rn) { rn.value = report.note; rn.addEventListener("input", function(){ report.note = rn.value; }); }
+  each("[data-reason]", function(b){
+    if (REASONS.indexOf(b.dataset.reason) < 0) return;
+    report.reason = b.dataset.reason;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-reason]"), function(x){ x.setAttribute("aria-pressed", String(x === b)); });
+  });
+  on("mkReportGo", function(){
+    var r = report;
+    if (!r.reason) return mkMsg("REASON_EMPTY");
+    var note = (r.note || "").trim();
+    mkWrite(el("mkReportGo"), function(){ return rpc("jc_market_report", { p_id: l.id, p_reason: r.reason, p_note: note || null }); }, function(){
+      sheet = null; report = null; l.reported_by_me = true; draw(); showOk(jcT("mk_reported"));
+    }, function(code){ if (code === "NOT_FOUND") { backToList("NOT_FOUND"); return true; } return false; });
+  });
+}
+
+/* ---------- post / edit ---------- */
+function startPost(){
+  if (!hasHome()) return mkMsg("NO_HOME");
+  form = { id: newId(), isNew: true, kind: "sale", category: null, title: "", description: "", price: "", number: "", photos: [], added: [], shrinking: null };
+  show("edit");
+}
+/* listing photos: the server picks the path (jc_market_photo_begin), the poster uploads, the server checks and adds it */
+function mkPhotoUpload(id, dataUrl){
+  return rpc("jc_market_photo_begin", { p_id: id, p_ext: "jpg" }).then(function(b){
+    if (!hObj(b) || typeof b.path !== "string") throw jcErr("UNKNOWN");
+    var bin = atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), buf = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    return jcDb.storage.from("pet-photos").upload(b.path, buf.buffer, { contentType: "image/jpeg", upsert: false }).then(function(r){
+      if (!r || r.error) throw jcErr("PHOTO_UPLOAD_FAILED");
+      return rpc("jc_market_photo_commit", { p_id: id, p_path: b.path });
+    });
+  });
+}
+VIEWS.edit = function(){
+  if (!form) return show("list");
+  var f = form, n = f.photos.length + f.added.length, sale = f.kind === "sale";
+  var comm = jcCommunityName(cfg, state && state.me && state.me.community);
+  el("view").innerHTML = '<h1 dir="auto">' + esc(f.isNew ? jcT("mk_post") : jcFmt("mk_edit_title", { t: f.title || "" })) + '</h1>' + msgBox() +
+    '<form class="panel" id="mkForm" novalidate>' +
+    jcPillsHtml({ id: "mkKind", legend: jcT("mk_kind"), pressed: f.kind, attr: "data-kind", idPrefix: "mkKind-",
+      items: ["sale", "free"].map(function(k){ return { value: k, text: jcT("mk_kind_" + k) }; }) }) +
+    /* 12 categories: a tap-to-pick grid (too many for one row of pills), one tap (C1) */
+    '<fieldset id="mkCatBox"><legend>' + esc(jcT("mk_category")) + '</legend><div class="opts mkcats" id="mkCatPick">' + CATS.map(function(k){
+      return '<button type="button" id="mkCatPick-' + k + '" data-cat="' + k + '" aria-pressed="' + (f.category === k) + '">' + esc(catText(k)) +
+        (CAT_HELP.indexOf(k) >= 0 ? '<small>' + esc(jcT("mk_cat_help_" + k)) + '</small>' : '') + '</button>';
+    }).join("") + '</div></fieldset>' +
+    '<label>' + esc(jcT("mk_title")) + '<input type="text" id="mkTitle" maxlength="60" dir="auto" autocomplete="off" required></label>' +
+    (sale ? '<label id="mkPriceBox">' + esc(jcT("mk_price_in")) + '<input type="text" id="mkPrice" inputmode="numeric" maxlength="9" dir="ltr" autocomplete="off"></label>' : '') +
+    '<label>' + esc(jcT("mk_desc")) + '<textarea id="mkDescIn" maxlength="500" dir="auto"></textarea></label>' +
+    '<fieldset id="mkPhotoBox"><legend>' + esc(jcT("mk_photos")) + '</legend><div class="ptphotoedit mkphotos">' +
+      f.photos.map(function(p, i){
+        return '<div class="mkphoto">' + photoHtml(p, 44, "big") + '<button class="btn ghost danger" type="button" data-rmphoto="' + i + '"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_photo_remove")) + '</button></div>';
+      }).join("") +
+      f.added.map(function(u, i){
+        return '<div class="mkphoto"><span class="ptph big has"><img alt="" src="' + esc(u) + '"></span><button class="btn ghost" type="button" data-dropphoto="' + i + '"' + (mkBusy ? ' disabled' : '') + '>' + esc(jcT("mk_photo_drop")) + '</button></div>';
+      }).join("") +
+      (n < 4 ? '<input type="file" id="mkPhotoIn" class="sr-only" accept="image/*"' + (mkBusy ? ' disabled' : '') + '>' +
+               '<div class="row"><label class="btn ghost" id="mkPhotoPick" for="mkPhotoIn">' + esc(jcT("mk_photo_add")) + '</label></div>' : '') +
+      '</div><p class="help" id="mkPhotoHelp" role="status">' + esc(f.shrinking ? jcT("working") : jcT("mk_photo_help")) + '</p></fieldset>' +
+    '<label>' + esc(jcT("mk_number")) + '<input type="tel" id="mkNumber" autocomplete="tel" dir="ltr" maxlength="24" required aria-describedby="mkNumberWho"></label>' +
+    '<p class="help" id="mkNumberWho">' + esc(jcFmt("mk_number_disclosure", { c: comm })) + '</p>' +
+    '<p class="notice" id="mkBanned">' + esc(jcT("mk_banned")) + '</p>' +
+    '<p class="help" id="mkShownWith">' + esc(jcFmt("mk_shown_with", { h: myHomeText() })) + '</p>' +
+    (f.isNew ? '<p class="help" id="mkLife">' + esc(jcT("mk_life")) + '</p>' : '') +
+    '<button class="btn" type="submit" id="mkSave"' + (mkBusy || f.shrinking ? ' disabled' : '') + '>' + esc(jcT(f.isNew ? "mk_post_go" : "mk_save_go")) + '</button></form>';
+  /* values, not markup */
+  el("mkTitle").value = f.title; el("mkDescIn").value = f.description; el("mkNumber").value = f.number;
+  if (el("mkPrice")) el("mkPrice").value = f.price;
+  el("mkTitle").addEventListener("input", function(){ f.title = el("mkTitle").value; });
+  el("mkDescIn").addEventListener("input", function(){ f.description = el("mkDescIn").value; });
+  el("mkNumber").addEventListener("input", function(){ f.number = el("mkNumber").value; });
+  if (el("mkPrice")) el("mkPrice").addEventListener("input", function(){ f.price = el("mkPrice").value; });
+  each("[data-kind]", function(b){ if (b.dataset.kind !== "sale" && b.dataset.kind !== "free") return; f.kind = b.dataset.kind; draw(); var k = el("mkKind-" + f.kind); if (k) k.focus(); });
+  each("[data-cat]", function(b){
+    if (CATS.indexOf(b.dataset.cat) < 0) return;
+    f.category = b.dataset.cat;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cat]"), function(x){ x.setAttribute("aria-pressed", String(x === b)); });
+  });
+  each("[data-dropphoto]", function(b){ if (mkBusy) return; f.added.splice(+b.dataset.dropphoto, 1); draw(); });
+  each("[data-rmphoto]", function(b){
+    var path = f.photos[+b.dataset.rmphoto];
+    if (!path || !window.confirm(jcFmt("mk_photo_remove_q", { t: f.title }))) return;
+    mkWrite(b, function(){ return rpc("jc_market_photo_remove", { p_path: path }); }, function(d){
+      f.photos = isCard(d) && Array.isArray(d.photos) ? d.photos.slice() : f.photos.filter(function(p){ return p !== path; });
+      if (listing && listing.id === f.id && isCard(d)) listing = d;
+      draw();
+    });
+  });
+  var pin = el("mkPhotoIn");
+  if (pin) pin.addEventListener("change", function(){
+    var file = pin.files && pin.files[0];
+    if (!file || mkBusy) return;
+    var my = ++shrinkSeq;
+    f.shrinking = my;
+    el("mkPhotoHelp").textContent = jcT("working");
+    if (el("mkSave")) el("mkSave").disabled = true;
+    jcPetPhotoShrink(file).then(function(url){
+      if (f.shrinking !== my) return;
+      f.shrinking = null;
+      if (form !== f) return;
+      if (f.photos.length + f.added.length < 4) f.added.push(url);
+      if (current === "edit") { draw(); var p = el("mkPhotoIn") || el("mkSave"); if (p) p.focus(); }
+    }, function(e){
+      if (f.shrinking !== my) return;
+      f.shrinking = null;
+      if (form !== f || current !== "edit") return;
+      draw();
+      mkMsg(e.code || "PHOTO_UNREADABLE");
+    });
+  });
+  el("mkForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    if (f.shrinking) return;
+    var title = f.title.replace(/\s+/g, " ").trim();
+    if (!f.category) { mkMsg("BAD_CATEGORY"); el("mkCatPick-" + CATS[0]).focus(); return; }
+    if (title.length < 3 || title.length > 60) { mkMsg("BAD_TITLE"); el("mkTitle").focus(); return; }
+    var price = null;
+    if (f.kind === "sale") {
+      var p = String(f.price || "").replace(/[\s,]/g, "");
+      price = /^[0-9]{1,7}$/.test(p) ? parseInt(p, 10) : NaN;
+      if (!(price >= 1 && price <= 1000000)) { mkMsg("BAD_PRICE"); el("mkPrice").focus(); return; }
+    }
+    var raw = f.number.trim();
+    if (!raw) { mkMsg("NUMBER_REQUIRED"); el("mkNumber").focus(); return; }       /* nothing is sent without it (A1) */
+    var num = mkPhone(raw);
+    if (!num) { mkMsg("BAD_NUMBER"); el("mkNumber").focus(); return; }
+    var added = f.added.slice(), id = f.id, isNew = f.isNew;
+    mkWrite(el("mkSave"), function(){
+      return rpc("jc_market_save", { p_id: id, p_kind: f.kind, p_category: f.category, p_title: title,
+                                     p_description: f.description.trim() || null, p_price: price, p_contact: num }).then(function(){
+        /* the listing is saved either way: a photo that fails is said plainly, never loses the rest */
+        var chain = Promise.resolve(), photoErr = null;
+        added.forEach(function(u){
+          chain = chain.then(function(){ if (!photoErr) return mkPhotoUpload(id, u).catch(function(e){ photoErr = (e && e.code) || "UNKNOWN"; }); });
+        });
+        return chain.then(function(){ return photoErr; });
+      });
+    }, function(photoErr){
+      form = null; items = null; mine = null; forMe = null;
+      listing = null; setUrl(listingQuery(id));
+      show("listing");
+      loadListing(id, function(){
+        if (!photoErr) return showOk(jcFmt(isNew ? "mk_posted" : "mk_saved", { t: title }));
+        say("err", jcFmt("mk_photo_failed", { t: title, why: jcErrTextFor("mk_err_", photoErr) }));
+      });
+    }, function(code){
+      if (code === "NOT_FOUND" || code === "NOT_OPEN") { form = null; backToList(code); return true; }
+      return false;
+    });
+  });
+};
+
+/* ---------- boot ---------- */
+function paint(){
+  jcFooter("../");
+  var name = jcCommunityName(cfg, state && state.me && state.me.community);
+  el("homeLink").textContent = name;
+  el("langBtn").textContent = jcT("toggle_label");
+  document.title = jcModTitle("marketplace") + " — " + name;
+  if (state && state.status === "member") jcTabBar("../", "marketplace", cfg);
+}
+
+el("langBtn").addEventListener("click", function(){
+  jcSetLang(jcIsAr() ? "en" : "ar");
+  paint();
+  if (current) show(current);              /* drafts (form / report / relist) live in state, so they survive */
+});
+
+jcSetLang(jcLang());
+paint();
+jcState().then(function(s){
+  state = s;
+  var back = "../marketplace/" + (LISTING ? "?listing=" + LISTING.toLowerCase() : tab === "mine" ? "?tab=mine" : "");
+  if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent(back)); return; }
+  if (s.status === "not_member") { location.replace("../account/?view=join&next=" + encodeURIComponent(back)); return; }
+  return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
+    cfg = c;
+    paint();
+    if (cfg && !moduleOn()) return show("off");   /* the kill switch: nothing asked of the server */
+    jcHit("marketplace");
+    if (LISTING) { current = "listing"; openListing(LISTING); return; }
+    current = "list";
+    show("list");
+  });
+}, function(e){
+  el("view").innerHTML = msgBox();
+  mkMsg(e.code || "UNKNOWN");
+});
