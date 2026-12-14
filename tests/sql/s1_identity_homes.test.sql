@@ -34,6 +34,8 @@ begin
   perform jc_code_set('testisle1', 'join', 'join-test-1');
   perform jc_code_set('testisle1', 'community', 'Admin Test 1');
   perform jc_code_set('testville', 'join', 'tv-join-test');
+  -- R6a: the directory is behind The Community's module switch; these communities have it on
+  update jc_communities set modules = modules || '{"community": {"enabled": true}}'::jsonb where id in ('testville', 'testisle1');
   v_err := null; begin perform jc_code_set('testisle1', 'pets', '123456'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'CODE_TOO_SHORT' then raise exception 'FAIL T00 short code accepted: %', v_err; end if;
   if char_length(jc_code_bootstrap('testville', 'community')) <> 10 then raise exception 'FAIL T00b bootstrap'; end if;

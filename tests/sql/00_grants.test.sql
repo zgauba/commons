@@ -87,6 +87,8 @@ declare
     'jc_admin_member_find', 'jc_admin_roles_give', 'jc_admin_roles_seen', 'jc_admin_step_down',
     -- AM-1a modules on / off
     'jc_admin_module_set',
+    -- R6a The Community (Info pages)
+    'jc_info_pages', 'jc_admin_info_list', 'jc_admin_info_save', 'jc_admin_info_hide', 'jc_admin_info_move',
     -- MK-a Marketplace (Buy & Sell)
     'jc_market_list', 'jc_market_get', 'jc_market_save', 'jc_market_still', 'jc_market_relist',
     'jc_market_ended_dismiss', 'jc_market_close', 'jc_market_report', 'jc_market_photo_begin',

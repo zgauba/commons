@@ -27,8 +27,9 @@
 --   jc_market_mod_caps, jc_market_retention.
 -- Replaced (signatures unchanged; bodies = the repo's last definition + lines marked MK — the integrator regenerates
 --   them from the LIVE definition at apply time, so a lane that applied first is never undone):
---   jc_admin_module_set (20261211120000_am1a), jc_admin_module_label_set (20261118100000_cc1),
---   jc_private.pet_photo_can_read / _can_write (20261120140000_cc7d), jc_maintenance_status (20261110090000_r5a).
+--   all 5 = the LIVE definitions read 2026-12-14 after R6a (20261214170000) and PV2a (20261214160000) were applied
+--   (pg_get_functiondef), + MK lines: jc_admin_module_set, jc_admin_module_label_set, jc_private.pet_photo_can_read /
+--   _can_write, jc_maintenance_status.
 -- Widened: jc_hits_page_check (+ marketplace), jc_maintenance_log_job_check (+ market_purge),
 --   jc_pet_photos_owner (+ listing_id). No module is switched on: `marketplace` is off everywhere until an admin
 --   switches it on.
@@ -702,28 +703,34 @@ $$;
 revoke execute on function public.jc_market_retention() from public, anon, authenticated;
 select cron.schedule('jc-market-purge', '40 3 * * *', 'select public.jc_market_retention()');
 
-create or replace function public.jc_maintenance_status() returns jsonb
-language sql stable security definer set search_path = public, pg_temp
-as $$
+CREATE OR REPLACE FUNCTION public.jc_maintenance_status()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
   select jsonb_object_agg(j.job, jsonb_build_object(
            'last_at', l.at, 'affected', l.affected, 'error', l.error,
            'stale', l.at is not null and l.at < now() - interval '36 hours',
            'never_run', l.at is null))
-    from (values ('orphan_users'), ('photo_purge'), ('pets_purge'), ('market_purge')) j(job)        -- MK: + market_purge
+    from (values ('orphan_users'), ('photo_purge'), ('pets_purge'), ('market_purge')) j(job)   -- MK: + market_purge
     left join lateral (select at, affected, error from jc_maintenance_log m
                         where m.job = j.job order by at desc, id desc limit 1) l on true;
-$$;
+$function$;
 
 -- ---------- 8. platform: switch, name, photo rules ----------
-create or replace function public.jc_admin_module_set(p_module text, p_on boolean) returns jsonb
-language plpgsql security definer set search_path = public, pg_temp
-as $$
+CREATE OR REPLACE FUNCTION public.jc_admin_module_set(p_module text, p_on boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
 declare
   v_comm text;
   v_mods jsonb;
 begin
   v_comm := jc_assert_admin('community');
-  if p_module is null or p_module not in ('events', 'bookings', 'pets', 'cats', 'marketplace') then   -- MK: + marketplace
+  if p_module is null or p_module not in ('events', 'bookings', 'pets', 'cats', 'community', 'marketplace') then   -- R6a: + community; MK: + marketplace
     raise exception 'BAD_MODULE';
   end if;
   if p_on is null then raise exception 'BAD_VALUE'; end if;
@@ -743,7 +750,7 @@ begin
   end if;
   return (select modules from jc_communities where id = v_comm);   -- already in that state: nothing to do
 end;
-$$;
+$function$;
 
 CREATE OR REPLACE FUNCTION public.jc_admin_module_label_set(p_module text, p_name_en text, p_name_ar text, p_title_en text, p_title_ar text)
  RETURNS jsonb
@@ -756,7 +763,7 @@ declare
   c_ara  constant text := 'ء-غف-ي0-9٠-٩';
   c_builtin constant jsonb := '{"events": ["Events", "الفعاليات"], "bookings": ["Bookings", "Courts", "الحجوزات", "الملاعب"],
     "pets": ["Pets", "الحيوانات الأليفة"], "cats": ["Cats", "القطط"], "community": ["The Community", "Community", "المجتمع"],
-    "marketplace": ["Marketplace", "Market", "السوق"]}';
+    "marketplace": ["Marketplace", "Market", "السوق"]}';   -- MK
   c_fixed constant text[] := array['Commons', 'Home', 'My Home', 'Admin', 'Organizer', 'Organizer Tools', 'Sign In',
     'Account', 'Settings', 'Help', 'Back', 'كومنز', 'الرئيسية', 'منزلي', 'الإدارة', 'التنظيم', 'أدوات المنظمين',
     'تسجيل الدخول', 'حسابي', 'الإعدادات', 'مساعدة', 'رجوع'];
@@ -822,12 +829,12 @@ begin
 end;
 $function$;
 
-create or replace function jc_private.pet_photo_can_read(p_name text)
- returns boolean
- language sql
- stable security definer
- set search_path to 'public', 'pg_temp'
-as $function$
+CREATE OR REPLACE FUNCTION jc_private.pet_photo_can_read(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
   select exists (
     select 1 from public.jc_pets p
       join public.jc_accounts a on a.user_id = auth.uid() and a.community_id = p.community_id
@@ -879,12 +886,12 @@ as $function$
                      or (l.state = 'open' and public.jc_admin_has('marketplace'))))));
 $function$;
 
-create or replace function jc_private.pet_photo_can_write(p_name text)
- returns boolean
- language sql
- stable security definer
- set search_path to 'public', 'pg_temp'
-as $function$
+CREATE OR REPLACE FUNCTION jc_private.pet_photo_can_write(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
   select exists (
     select 1 from public.jc_pets p
       join public.jc_communities c on c.id = p.community_id
