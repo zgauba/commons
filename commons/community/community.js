@@ -227,9 +227,9 @@ function rowButton(b){
   a.className = "btn ghost";
   if (b.k === "call" && typeof b.v === "string") {
     var n = b.v.replace(/[^0-9+]/g, "");
-    if (!n) return null;
+    if (!/[0-9]/.test(n)) return null;
     a.href = "tel:" + n; a.textContent = jcT("cm_call");
-  } else if (b.k === "email" && typeof b.v === "string" && /^[^\s@]+@[^\s@]+$/.test(b.v)) {
+  } else if (b.k === "email" && typeof b.v === "string" && /^[^\s@?&#]+@[^\s@?&#]+$/.test(b.v)) {
     a.href = "mailto:" + b.v; a.textContent = jcT("cm_email");
   } else if (b.k === "dir" && hObj(b.v) && jcHasPos(b.v)) {
     a.href = jcDirectionsUrl(b.v.lat, b.v.lng); a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = jcT("ev_directions");

@@ -326,3 +326,21 @@ for (const lang of ["en", "ar"]) {
     await check("page");
   });
 }
+
+test("escaping: a hostile home number or village never becomes markup (map, popup, homes)", async ({ page }) => {
+  const bad = '<img src=x onerror="window.xssHit=1">';
+  const homes = [{ village: '<b id="vx">v</b>', type: "villa", building: null, number: bad, lat: 24.53, lng: 54.43 }];
+  const pages = [{ id: "p1", title_en: "Contacts", rows: [{ name_en: "Desk", btns: [{ k: "call", v: "+" }, { k: "email", v: "a@b.com?bcc=x@y.com" }] }],
+    updated_at: "2026-12-01T09:00:00Z", recent: false }];
+  await open(page, { homes, pages });
+  await tapWhenStill(page, page.locator("#cmMap path.leaflet-interactive").first());
+  await expect(page.locator(".leaflet-popup")).toContainText("<img src=x");
+  await page.locator("#cmTab_homes").click();
+  await expect(page.locator("#cmList li[data-home] > b")).toContainText("<img src=x");
+  await expect(page.locator("main img, #vx")).toHaveCount(0);
+  expect(await page.evaluate(() => window.xssHit)).toBeUndefined();
+  // a "+"-only phone and a mailto with extra fields are not drawn as buttons
+  await page.locator("#cmTab_info").click();
+  await page.locator("#cmInfo .setrow").first().click();
+  await expect(page.locator("#cmRows a")).toHaveCount(0);
+});
