@@ -95,3 +95,19 @@ CODE-REVIEW quoted: critical=0 high=0 head=f8fc34f8c84898f6cd35fafde29a4e179467c
 TIER: 3
 EVALUATOR: NOT READY head=f8fc34f8c84898f6cd35fafde29a4e179467c646 contract=b8a2cd09
 CODE-REVIEW: critical=0 high=0 head=f8fc34f8c84898f6cd35fafde29a4e179467c646
+
+## Integration record (live apply, 2026-12-14, by the coordinator)
+
+- **Rehearsal** from the tree of `origin/feat/mk-a-db` (9e9430f, R6a merged in): part 1 `ALL_TESTS_PASSED (1190 checks)`, part 2 `ALL_TESTS_PASSED (1561 checks)` = 2,751.
+- **Persistence check before apply**: 0 `jc_market%` tables, 0 `jc_market%` functions, 0 `listing_id` column on `jc_pet_photos`, 0 `jc-market-purge` job, 0 history row `20261214200000`.
+- **Apply**: `begin;` + the migration + `insert into supabase_migrations.schema_migrations (version, name, statements) values ('20261214200000','mk_a_marketplace',array[]::text[]);` + `commit;`, via `supabase db query --linked -f`.
+- **Row 8 (live)**:
+  - Function bodies: all 29 functions created or replaced by the migration have `md5(prosrc)` equal to the file's body (29 / 29), including the regenerated shared `jc_admin_module_set` and `jc_admin_module_label_set`. `jc_admin_module_set` accepts both `community` and `marketplace`.
+  - History row `20261214200000 / mk_a_marketplace` present.
+  - `jc_communities.modules` after = before: no `marketplace` key on `jubail` or `e2e` (off everywhere); `community` still on for `e2e` only.
+  - `cron.job` `jc-market-purge` active, schedule `40 3 * * *`.
+  - 2 tables (`jc_market_listings`, `jc_market_reports`), 0 listing rows.
+- **Live suite after apply** (no migration argument, rolled back): 1,190 + 1,561 = **2,751 checks**.
+- **Security advisors**: the same 5 categories. `rls_enabled_no_policy` 52 (the two new tables, by design: RPC-only); `authenticated_security_definer_function_executable` 159 (+17 MK RPCs); anon-callable stays 3 (no market function open to signed-out users); `extension_in_public` 1; leaked-password 1.
+
+Row 8: PASS (integrator, live). Rows 1–7: the dry-run output above is the proof (evaluator barred from live).
