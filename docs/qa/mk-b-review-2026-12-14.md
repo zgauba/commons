@@ -30,7 +30,7 @@ Only `api.js`, `nav.js`, `landing.js` changed (38 insertions, 8 deletions):
   lane can't export from its block. MK's stub lives in its own file `tests/e2e/specs/market-backend.js` instead.
 - No SQL changed (`git diff origin/main -- supabase tests/sql` is empty).
 
-## Screens (docs/qa/mk-b/, 390 px, EN + AR)
+## Screens (docs/qa/mk-b/, 390 px, EN + AR; taken with a one-off SHOT_DIR test, removed afterwards: repo rule R9 bans skipped tests)
 `mk-sell-*` vs `docs/design/pets-list.jpg` (same card grid, chips, search, bar); `mk-listing-*` vs `pet-stray.jpg` /
 `pet-stray-ar.jpg` (hero photo beside the name, facts list, then actions; RTL mirrored); `mk-post-*` vs `pet-edit.jpg`
 (one `.panel` form, Save at the bottom); `mk-mine-*` (amber `.notice.warn` cards, then the grid). One fix from looking:
@@ -67,6 +67,11 @@ A1 `api.js` 48–49 (`marketplace` in `JC_MOD_NAME` / `JC_MOD_TITLE`) · A2 `lan
   photo-viewer + strings-parity + a11y: all passed; full suite again after the review fixes: **973 passed, 1 skipped
   (screenshots on demand), 0 failed**.
 - `design-guard`: OK, no new baseline line.
+
+## Evaluator round 1 (head 12b9a2c) — NOT READY
+Rows 1–6 PASS. Row 7 FAIL only because CI was still running. Row 8 FAIL: A1–A3 not yet reviewed by Zeeshan (expected;
+HUMAN), SQL dry run needs the live database (no SQL changed). Outside the contract: `repo-rules` R9 (the skipped
+screenshot test) → test removed; ~78 unrelated screenshots had landed in `docs/qa/mk-b/` from a SHOT_DIR run → removed.
 
 ## Merge evidence
 TIER: 3

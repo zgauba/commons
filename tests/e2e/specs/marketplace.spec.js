@@ -426,27 +426,3 @@ test("Arabic: the page, tabs, categories and the contact line in Arabic, right t
   await expect(page.locator('[role="tab"]')).toHaveText(["بيع وشراء", "إعلاناتي"]);
   await expect(page.locator("h1")).toHaveText("السوق");
 });
-
-// Screenshots for the UI review (docs/qa/mk-b/): only when SHOT_DIR is set
-test("screens for the review (EN + AR)", async ({ page }) => {
-  test.skip(!process.env.SHOT_DIR, "screenshots only on demand");
-  await page.setViewportSize({ width: 390, height: 1100 });
-  const b = backend({ forMe: { checkin: [{ listing: ID(3), title: "Old TV", kind: "sale", due_at: "2026-12-13T08:00:00Z", lapsed: false }], ended: [] } });
-  await open(page, b);
-  const p = page;
-  for (const lang of ["en", "ar"]) {
-    await p.evaluate((l) => localStorage.setItem("jc_lang", l), lang);
-    await p.goto("marketplace/");
-    await expect(p.locator("#mkList li .ptph img").first()).toBeVisible();
-    await p.screenshot({ path: `${process.env.SHOT_DIR}/mk-sell-${lang}.png`, fullPage: true });
-    await p.locator(`[data-open="${ID(1)}"]`).click();
-    await expect(p.locator("#mkWa")).toBeVisible();
-    await p.screenshot({ path: `${process.env.SHOT_DIR}/mk-listing-${lang}.png`, fullPage: true });
-    await p.goto("marketplace/");
-    await p.locator("#mkPost").click();
-    await p.screenshot({ path: `${process.env.SHOT_DIR}/mk-post-${lang}.png`, fullPage: true });
-    await p.goto("marketplace/?tab=mine");
-    await expect(p.locator("#mkCards")).toBeVisible();
-    await p.screenshot({ path: `${process.env.SHOT_DIR}/mk-mine-${lang}.png`, fullPage: true });
-  }
-});
