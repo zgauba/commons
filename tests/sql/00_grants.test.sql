@@ -86,7 +86,9 @@ declare
     -- AG-1a admin roles by email
     'jc_admin_member_find', 'jc_admin_roles_give', 'jc_admin_roles_seen', 'jc_admin_step_down',
     -- AM-1a modules on / off
-    'jc_admin_module_set'];
+    'jc_admin_module_set',
+    -- R6a The Community (Info pages)
+    'jc_info_pages', 'jc_admin_info_list', 'jc_admin_info_save', 'jc_admin_info_hide', 'jc_admin_info_move'];
 begin
   -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
   -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)
