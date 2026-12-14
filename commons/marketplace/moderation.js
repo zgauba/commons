@@ -28,7 +28,7 @@ function rqLoad(which, then){
   }, function(e){
     if (seq !== rq.seq[which]) return;
     if (e.code === "MODULE_OFF") return show("off");
-    if (e.code === "NOT_ADMIN") { tab = homeTab(); setUrl(listUrl()); if (current === "list") show("list"); return; }
+    if (e.code === "NOT_ADMIN") { tab = homeTab(); setUrl(listUrl()); paint(); if (current === "list") show("list"); return; }
     rq.lists[which] = { err: e.code || "UNKNOWN" };
     if (current === "list" && tab === "reports") { draw(); if (then) then(rq.lists[which].err); else rqMsg(rq.lists[which].err); }
   });
@@ -102,7 +102,7 @@ function rqDone(okText){
    the poster closed it) reads the queue again */
 var RQ_MOVED = ["NOT_OPEN", "NOT_FOUND", "NOT_HIDDEN"];
 function rqFail(code){
-  if (code === "NOT_ADMIN") { tab = homeTab(); setUrl(listUrl()); show("list"); return true; }
+  if (code === "NOT_ADMIN") { tab = homeTab(); setUrl(listUrl()); paint(); show("list"); return true; }
   if (RQ_MOVED.indexOf(code) >= 0) {
     rqReset(); listsReset();
     rqLoad(rq.show, function(){ rqMsg(code); });

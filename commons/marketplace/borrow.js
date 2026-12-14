@@ -246,15 +246,23 @@ function bMineHtml(){
   return '<h2 class="group" id="mkBMineHead">' + esc(jcT("mk_b_mine_head")) + '</h2>' +
     (lines.length ? '<ul class="ptgrid" id="mkBMine">' + lines.join("") + '</ul>' : '<p class="help" id="mkBMine">' + esc(jcT("mk_b_mine_none")) + '</p>');
 }
+/* a Mine card that is out of date (the item went out, closed, or the request was already cleared): read Mine again,
+   then say why — the card never stays to fail again (code review M2) */
+function bMineStale(code){
+  if (["LENT", "NOT_OPEN", "NOT_FOUND", "NOT_LENT"].indexOf(code) < 0) return false;
+  mine = null; forMe = null; listsReset();
+  if (tab === "mine") { loadMine(function(){ mkMsg(code); }); show("list"); } else mkMsg(code);
+  return true;
+}
 function wireBorrowMine(){
   each("[data-lend]", function(b){
     var id = b.dataset.id, st = b.dataset.lend, t = cardTitle(id);
     if (st !== "still" && st !== "pause") return;
     mkWrite(b, function(){ return rpc("jc_market_lending_set", { p_id: id, p_state: st }); },
-      function(){ afterMine(jcFmt(st === "still" ? "mk_b_still_done" : "mk_b_paused_done", { t: t })); });
+      function(){ afterMine(jcFmt(st === "still" ? "mk_b_still_done" : "mk_b_paused_done", { t: t })); }, bMineStale);
   });
   each("[data-seen]", function(b){
     var id = b.dataset.seen;
-    mkWrite(b, function(){ return rpc("jc_market_request_seen", { p_loan_id: id }); }, function(){ afterMine(jcT("mk_dismissed")); });
+    mkWrite(b, function(){ return rpc("jc_market_request_seen", { p_loan_id: id }); }, function(){ afterMine(jcT("mk_dismissed")); }, bMineStale);
   });
 }

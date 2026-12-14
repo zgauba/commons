@@ -2,7 +2,7 @@
 // A3–A5. The stub (market-backend.js) mirrors MK-d: the borrower's home only to the lender, no number while Lent.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { stubBackend } = require("./stub");
+const { stubBackend, raise } = require("./stub");
 const { signIn } = require("./backends");
 const { marketBackend: backend, mkId: ID, MK_NOW: NOW, mkIso: iso, MK_V40: V40 } = require("./market-backend");
 
@@ -340,6 +340,48 @@ test("Borrow off: Mine has no My Borrowed, no Borrow cards, no Lend Something", 
   await expect(page.locator("#mkBMineHead")).toHaveCount(0);
   await expect(page.locator("[id^=mkBDueCard]")).toHaveCount(0);
   await expect(page.locator("#mkPostB")).toHaveCount(0);
+});
+
+test("Mine: Pause on an item that went out meanwhile → said, and Mine is read again (no dead card)", async ({ page }) => {
+  const b = both({ bForMe: JSON.parse(JSON.stringify(B_FOR_ME)), borrowing: BORROWING });
+  const { calls } = await open(page, b, { q: "?tab=mine" });
+  await expect(page.locator(`#mkBStillCard-${ID(13)}`)).toBeVisible();
+  b.st.listings.find((l) => l.id === ID(13)).loan = { id: LOAN(8) };
+  const reads = named(calls, "jc_market_for_me").length;
+  b.st.bForMe.still_lending = [];                                  // the server no longer lists it once re-read
+  await page.locator(`#mkBStillCard-${ID(13)} [data-lend="pause"]`).click();
+  await expect(page.locator("#msg")).toHaveText("It's lent right now. Mark it returned first.");
+  await expect(page.locator(`#mkBStillCard-${ID(13)}`)).toHaveCount(0);
+  expect(named(calls, "jc_market_for_me").length).toBe(reads + 1);
+});
+
+test("a bare ?listing= link to a Borrow item opens as Borrow (name, bar button, Back to the Borrow list)", async ({ page }) => {
+  await open(page, both(), { q: "?listing=" + ID(11) });
+  await expect(page.locator("#mkBAsk")).toBeVisible();
+  await expect(page.locator('#tabbar a[data-tab="borrow"]')).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveTitle(/^Borrow — /);
+  await page.locator("#jcBackBtn").click();
+  await expect(page.locator("#mktab-borrow")).toHaveAttribute("aria-selected", "true");
+});
+
+test("config unreadable: the page still opens on Buy & Sell (fails open; the server decides)", async ({ page }) => {
+  const b = both();
+  b.rpc.jc_config_get = () => raise("UNKNOWN");
+  await open(page, b);
+  await expect(page.locator("#mktab-sell")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#mkList li")).toHaveCount(1);
+});
+
+test("only Borrow on: a Marketplace admin still gets Reports and can hide a reported Borrow item", async ({ page }) => {
+  const { MEMBER } = require("./stub");
+  const b = both({ enabled: false, me: Object.assign({}, MEMBER, { admin_scopes: ["marketplace"] }),
+    queue: [{ id: ID(11), kind: "borrow", category: "tools_garden", title: "Hedge trimmer", state: "open", hidden: false, reports: 3,
+      reasons: { scam: 3 }, notes: [], poster: { name: "Sam", email: "s***@example.com", home: V40 } }] });
+  const { calls } = await open(page, b, { q: "?tab=reports" });
+  await expect(page.locator('[role="tab"]')).toHaveText(["Borrow", "Mine", "Reports"]);
+  await expect(page.locator("#mktab-reports")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#rqList")).toContainText("Hedge trimmer");
+  expect(named(calls, "jc_admin_market_queue").length).toBeGreaterThan(0);
 });
 
 // ---------- the Commons home: the Borrow card's own reminder line (A2, A6) ----------

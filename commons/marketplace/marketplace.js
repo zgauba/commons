@@ -53,7 +53,8 @@ var mkBusy = false, shrinkSeq = 0;
 var msgBox = jcMsgBox, say = jcSay, showOk = jcShowOk, on = jcOn, each = jcEach, hObj = jcObj, setUrl = jcSetUrl;
 function mkMsg(code){ jcShowErrFor("mk_err_", code); }
 function hasHome(){ return !!(state && state.me && state.me.home); }
-function mkOn(){ return jcModuleOn(cfg, "marketplace"); }
+/* no config (its read failed): Buy & Sell as before MK-d; the server still decides (code review M1) */
+function mkOn(){ return !cfg || jcModuleOn(cfg, "marketplace"); }
 function bOn(){ return jcModuleOn(cfg, "borrow"); }
 function moduleOn(){ return mkOn() || bOn(); }
 /* the area the page is named after (heading, title, bar button): Borrow on its tab or when it is the only one on */
@@ -164,6 +165,8 @@ function loadListing(id, then){
     listing = d;
     if (current !== "listing") return;
     sheet = null; report = null; bAct = null;
+    /* a bare ?listing= link to a Borrow item: the page is Borrow's (name, bar, Back) — code review L4 */
+    if (d.kind === "borrow" && bOn() && tab !== "borrow" && tab !== "mine") { tab = "borrow"; setUrl(listingQuery(d.id)); paint(); }
     draw();
     if (then) then();
   }, function(e){

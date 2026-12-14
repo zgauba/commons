@@ -278,7 +278,13 @@ begin
   if (select borrower from jc_market_loans where listing_id = i2 and state = 'active') is not null then raise exception 'FAIL BR14c a borrower'; end if;
   execute 'set local role authenticated';
   perform jc_market_loan_returned(i2);
-  k := k + 3;
+  -- BR14d Lent / Returned in a loop: 10 a day per item, then RATE_LIMITED (security review M2)
+  for n in 1..9 loop perform jc_market_loan_lent(i2, null); perform jc_market_loan_returned(i2); end loop;
+  e := pg_temp.s54_err(format('select jc_market_loan_lent(%L, null)', i2));
+  if e is distinct from 'RATE_LIMITED' then raise exception 'FAIL BR14d an 11th Lent in a day → %', e; end if;
+  execute 'reset role'; update jc_market_loans set decided_at = now() - interval '2 days' where listing_id = i2;
+  execute 'set local role authenticated';
+  k := k + 4;
   -- BR15 Decline: the asker can't ask again for 7 days; after that they can
   perform pg_temp.s54_as(l2);
   perform jc_market_save(i3, 'borrow', 'sports_outdoors', 'Camping tent', null, null, '+971502223333');
@@ -295,7 +301,9 @@ begin
   execute 'set local role authenticated';
   v := jc_market_borrow_request(i3, q8);
   if v #>> '{my_request,state}' <> 'requested' then raise exception 'FAIL BR15d ask again after 7 days: %', v; end if;
-  k := k + 4;
+  e := pg_temp.s54_err(format('select jc_market_borrow_request(%L, %L)', i3, q7));      -- security review L1
+  if e is distinct from 'NOT_WAITING' then raise exception 'FAIL BR15e an old declined id replayed → %', e; end if;
+  k := k + 5;
   -- BR16 withdraw while waiting: gone from the lender's requests
   v := jc_market_borrow_withdraw(q8);
   if v ->> 'state' <> 'withdrawn' then raise exception 'FAIL BR16 withdraw: %', v; end if;

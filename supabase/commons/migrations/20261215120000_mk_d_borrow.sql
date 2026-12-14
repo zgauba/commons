@@ -612,7 +612,8 @@ begin
   select * into lo from jc_market_loans where id = p_loan_id;
   if found then                                                      -- a double tap: the first one's answer
     if lo.borrower is distinct from v_user or lo.listing_id <> p_id then raise exception 'NOT_FOUND'; end if;
-    return jc_market_get(p_id);
+    if lo.state not in ('requested', 'active') then raise exception 'NOT_WAITING'; end if;   -- security review L1: an
+    return jc_market_get(p_id);                                      -- old id replayed is never "asked" again
   end if;
   select * into l from jc_market_listings where id = p_id and community_id = v_comm for update;
   if not found or l.kind <> 'borrow' then raise exception 'NOT_FOUND'; end if;
@@ -734,6 +735,9 @@ begin
   if l.state <> 'open' then raise exception 'NOT_OPEN'; end if;
   if jc_market_lent(l.id) then raise exception 'ALREADY_LENT'; end if;
   perform jc_market_return_by_ok(v_comm, p_return_by);
+  -- security review M2: Lent / Returned in a loop would write rows without end; 10 a day per item is plenty
+  if (select count(*) from jc_market_loans where listing_id = l.id and borrower is null
+        and decided_at > now() - interval '1 day') >= 10 then raise exception 'RATE_LIMITED'; end if;
   insert into jc_market_loans (id, listing_id, community_id, borrower, borrower_home, state, return_by, decided_at)
   values (gen_random_uuid(), l.id, v_comm, null, null, 'active', p_return_by, now());
   update jc_market_loans set state = 'declined', decided_at = now() where listing_id = l.id and state = 'requested';
