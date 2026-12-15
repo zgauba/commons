@@ -643,12 +643,14 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await app.locator("#go").click();
   await expect.poll(() => appStub.calls.filter((c) => c.name === "jc_join").length).toBe(1);
   expect(appStub.calls.find((c) => c.name === "jc_join").args.p_community).toBe("e2e");
-  await app.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)));   // signed out again for the steps below
-  expect(await app.evaluate(() => localStorage.getItem("jc_community"))).toBe("e2e");
-  await app.close();
+  await app.close();                                                        // (the page navigates on after sign-up: nothing more read here)
 
   const other = await context.newPage();                                    // a later ?community=jubail link wins…
+  // signed out again for these steps: the sign-up above left a session; drop it before any page script runs
+  await other.addInitScript(() => Object.keys(localStorage).filter((k) => k.endsWith("-auth-token")).forEach((k) => localStorage.removeItem(k)));
   await stubBackend(other, { rpc: { jc_config_get: cfg } });
+  await other.goto("./");
+  expect(await other.evaluate(() => localStorage.getItem("jc_community"))).toBe("e2e");   // the sign-up kept the choice
   await other.goto("account/?view=join&community=jubail");
   await expect(other.locator("#code")).toBeVisible();
   await other.goto("./");                                                   // …and is remembered: only Jubail listed
