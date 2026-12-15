@@ -28,13 +28,14 @@
 --   jc_private.push_vapid_public(); drop table public.jc_push_prefs, public.jc_push_subs;
 --   delete from public.jc_rate where bucket = 'push_subscribe'; then restore jc_rate_bucket_check without
 --   'push_subscribe' (the 10-bucket list in 20261210120000_ag1a_admin_roles_by_email.sql).
+--   delete from supabase_migrations.schema_migrations where version = '20261216090000'.
 --   The Vault secrets (if stored by WP-b/WP-c ops) are left alone.
 
 -- ---------- 1–2. tables ----------
 create table public.jc_push_subs (
   id           uuid primary key default gen_random_uuid(),
   user_id      uuid not null references auth.users(id) on delete cascade,
-  community_id text not null references public.jc_communities(id),
+  community_id text not null references public.jc_communities(id) on delete cascade,  -- disposable (DB review M1)
   endpoint     text not null unique check (char_length(endpoint) <= 1024 and endpoint like 'https://%'),
   p256dh       text not null check (p256dh ~ '^[A-Za-z0-9_-]{87}$'),
   auth         text not null check (auth ~ '^[A-Za-z0-9_-]{22}$'),
@@ -42,7 +43,7 @@ create table public.jc_push_subs (
   created_at   timestamptz not null default now(),
   last_seen_at timestamptz not null default now(),
   fail_count   int not null default 0,
-  last_error   text
+  last_error   text check (char_length(last_error) <= 500)  -- WP-c writes a status code / fixed text only
 );
 create index jc_push_subs_user_idx on public.jc_push_subs (user_id);
 create index jc_push_subs_community_idx on public.jc_push_subs (community_id);

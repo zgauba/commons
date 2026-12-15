@@ -1,6 +1,6 @@
 -- WP-a — web push device subscriptions and preferences (DB). Contract docs/plans/WP-a-contract.md:
 --   row 1 P01–P12 · row 2 P20–P47 · row 3 P50–P66 (+ 00_grants G01/G02) · row 4 P70–P82 · row 5 P90–P94 ·
---   row 6 P100–P106 (+ the whole suite green in both parts).
+--   row 6 P100–P106 (+ the whole suite green in both parts) · review fixes P107–P108.
 -- Each fails on the code live before WP-a (no jc_push_* function or table exists).
 -- Own communities (testville58, testville58b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 -- Note: inside one transaction now() never moves, so "oldest device" is arranged by backdating last_seen_at as postgres.
@@ -342,6 +342,14 @@ begin
     raise exception 'FAIL P106 a subscription key was returned'; end if;
   execute 'reset role';
   k := k + 7;
+
+  -- ---------- review fixes (DB review M1, L5) ----------
+  if (select confdeltype from pg_constraint where conrelid = 'public.jc_push_subs'::regclass and contype = 'f'
+        and confrelid = 'public.jc_communities'::regclass) <> 'c' then
+    raise exception 'FAIL P107 jc_push_subs.community_id does not cascade on community delete'; end if;
+  if pg_temp.s58_err(format('update jc_push_subs set last_error = %L where endpoint = %L', repeat('x', 501), e1)) is null then
+    raise exception 'FAIL P108 a 501-character last_error was stored'; end if;
+  k := k + 2;
 
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);
 end
