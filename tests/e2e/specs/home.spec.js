@@ -232,6 +232,24 @@ test("invite outcomes: over the cap → pending; dead link → explained", async
   await expect(page.locator("#msg")).toHaveText("This invite link isn't valid anymore. Ask for a new one.");
 });
 
+test("the Commons home's My Home → Account link (#bar) lands on the Bottom Bar section, not the top", async ({ page }) => {
+  const hb = homeBackend(MEMBER);
+  await stubBackend(page, { rpc: hb.rpc });
+  await signIn(page);
+  // without the fragment the tab opens at the top and the section is below the fold (the bug)
+  await page.goto("home/?tab=account");
+  await expect(page.locator("#shellSec h2")).toHaveText("Bottom bar and start page");
+  const top = async () => (await page.locator("#shellSec").boundingBox()).y;   // the section's top, from the screen's top
+  expect(await top()).toBeGreaterThan(400);                                     // at best peeking above the bar; its buttons off screen
+  await expect(page.locator("#saveShell")).not.toBeInViewport();
+  await page.goto("./");                                                         // a fresh load, as from the Commons home
+  await page.goto("home/?tab=account#bar");
+  await expect(page.locator("#saveShell")).toBeAttached();
+  await expect.poll(top).toBeLessThan(40);                                      // the section starts at the top of the screen
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(page).toHaveURL(/\/home\/\?tab=account$/);   // the fragment is dropped, once
+});
+
 test("Account tab: Sign Out apart from the name form; Leave and Delete in separate danger boxes", async ({ page }) => {
   const hb = homeBackend(MEMBER);
   await stubBackend(page, { rpc: hb.rpc });

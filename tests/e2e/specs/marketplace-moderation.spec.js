@@ -42,7 +42,7 @@ for (const who of [{ t: "a resident", scopes: [] }, { t: "an Events admin", scop
   test(`${who.t} sees no Reports tab, and ?tab=reports falls back to Buy & Sell without reading the queue`, async ({ page }) => {
     const b = marketBackend({ me: asAdmin(who.scopes), queue: queue() });
     const { calls } = await open(page, b, { q: "?tab=reports" });
-    await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "Mine"]);
+    await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "My Listings"]);
     await expect(page.locator("#mktab-sell")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#rqList")).toHaveCount(0);
     await expect(page.locator(".ptcard").first()).toBeVisible();
@@ -54,7 +54,7 @@ for (const scope of ["marketplace", "community"]) {
   test(`a ${scope} admin: the Reports tab shows counts by reason, notes and the poster — never a reporter or a number`, async ({ page }) => {
     const b = marketBackend({ me: asAdmin([scope]), queue: queue() });
     const { calls } = await open(page, b);
-    await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "Mine", "Reports"]);
+    await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "My Listings", "Reports"]);
     await page.locator("#mktab-reports").click();
     await expect(page).toHaveURL(/\?tab=reports$/);
     await expect(page.locator("#rqList > li")).toHaveCount(2);

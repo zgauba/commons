@@ -399,13 +399,17 @@ function jcFooter(root){
 /* One choice at a time, with an optional count. o: { id (the row), prefix (each button's id = prefix + key), label (the
    row's name for screen readers), items: [{ key, text, n }], current }.
    IM-1: o.multi = several at once (map layers): current is then an array of the keys turned on, and each tap toggles
-   one (the page keeps the array; onPick(key) as below). */
+   one (the page keeps the array; onPick(key) as below).
+   o.legend: true = the label is shown (fieldset + legend) instead of read out only; use it when a screen has two rows. */
 function jcChipsHtml(o){
-  return '<div class="filters" id="' + esc(o.id) + '" role="group" aria-label="' + esc(o.label) + '">' + o.items.map(function(it){
+  var pills = o.items.map(function(it){
     var pressed = o.multi ? (o.current || []).indexOf(it.key) >= 0 : it.key === o.current;
     return '<button type="button" id="' + esc(o.prefix + it.key) + '" data-chip="' + esc(it.key) + '" aria-pressed="' + pressed + '">' +
       esc(it.text) + (it.n != null ? ' <span class="n">' + esc(it.n) + '</span>' : '') + '</button>';
-  }).join("") + '</div>';
+  }).join("");
+  /* o.legend: the label shows above the row, as on choice pills, for a screen with two filter rows (MK, 2026-12-15) */
+  if (o.legend) return '<fieldset id="' + esc(o.id) + '"><legend>' + esc(o.label) + '</legend><div class="filters">' + pills + '</div></fieldset>';
+  return '<div class="filters" id="' + esc(o.id) + '" role="group" aria-label="' + esc(o.label) + '">' + pills + '</div>';
 }
 /* onPick(key) on a tap; the page redraws and puts focus back on the chosen chip (prefix + key) */
 function jcChipsWire(id, prefix, onPick){
