@@ -188,3 +188,34 @@ test("Arabic: the admin group screen", async ({ page }) => {
   await expect(page.locator("#wgHow > li").first()).toHaveText("افتح واتساب وانتقل إلى مجموعة الإعلانات المبوّبة في مجتمعك.");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 });
+
+/* ---------- code review M1: the error paths ---------- */
+test("the link can't be read: the row and the screen say so, and Save still works", async ({ page }) => {
+  const b = marketBackend({ me: asAdmin(["marketplace"]), queue: [], groupFail: "UNKNOWN" });
+  const { calls } = await open(page, b, { q: "?tab=reports" });
+  await expect(page.locator("#wgOpen")).toContainText("The current link couldn't be read just now");
+  b.st.groupFail = null;                       // reopening the screen tries the read again
+  b.st.group = GROUP;
+  await page.locator("#wgOpen").click();
+  await expect(page.locator("#wgLink")).toHaveValue(GROUP);
+  expect(named(calls, "jc_market_group_get").length).toBe(2);
+});
+
+test("the link can't be read on my listing: only Send to Someone Else, and the page stays usable", async ({ page }) => {
+  const b = marketBackend({ listings: [mine(3)], group: GROUP, groupFail: "UNKNOWN" });
+  await open(page, b, { q: "?listing=" + ID(3) });
+  await expect(page.locator("#mkSWaAny")).toBeVisible();
+  await expect(page.locator("#mkSWaGroup")).toHaveCount(0);
+  await expect(page.locator("#mkEdit")).toBeVisible();
+});
+
+test("an admin whose role was taken away meanwhile: Save is refused and the page goes back to Buy & Sell", async ({ page }) => {
+  const b = marketBackend({ me: asAdmin(["marketplace"]), queue: [] });
+  await open(page, b, { q: "?tab=reports" });
+  await page.locator("#wgOpen").click();
+  b.st.me = MEMBER;
+  await page.locator("#wgLink").fill(GROUP);
+  await page.locator("#wgLinkSave").click();
+  await expect(page.locator("#mktab-sell")).toHaveAttribute("aria-selected", "true");
+  expect(b.st.group).toBe(null);
+});
