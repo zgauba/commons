@@ -239,3 +239,36 @@ test("HV2c: Arabic: headings, cards and tiles in Arabic, the chevrons mirror", a
   expect(await cards(page).first().locator(".chev").evaluate((n) => getComputedStyle(n).transform)).toBe("matrix(-1, 0, 0, 1, 0, 0)");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/hv2c-hub-ar.png", fullPage: true });
 });
+
+// ── code review (2026-12-15) ──
+test("HV2c: the community's config fails → For You still asks the server; never a false \"Nothing needs you\"", async ({ page }) => {
+  const { calls } = await hub(page, { forMe: { missing: HUB_FULL.missing }, rpc: { jc_config_get: () => ({ status: 500, body: { message: "down" } }) } });
+  await expect(page.locator("#errbar")).toBeVisible();
+  expect(named(calls, "jc_home_for_me")).toHaveLength(1);
+  await expect(cards(page).locator("b")).toHaveText(["Biscuit"]);
+  await expect(page.locator("#fyEmpty")).toHaveCount(0);
+});
+
+test("HV2c: a loan due today is \"To return\", not \"Overdue\"", async ({ page }) => {
+  await hub(page, { modules: Object.assign({}, OFF, { borrow: { enabled: true } }), forMe: { market: hubMarket({ borrow: {
+    borrowed: [{ listing: "l1", loan: "o1", title: "Drill", lender_home: HUB_HOME40, return_by: hubDay(0), overdue: false }] } }) } });
+  await expect(cards(page).locator(".kicker")).toHaveText(["To return"]);
+  await expect(cards(page)).not.toHaveClass(/todo/);
+});
+
+test("HV2c: a section that says it has items but sends none → the failure box, not a silent nothing", async ({ page }) => {
+  await hub(page, { modules: ONLY("pets"), forMe: { missing: { n: 2, first: null } } });
+  await expect(page.locator(".fyfail")).toBeVisible();
+  await expect(page.locator("#fyEmpty")).toHaveCount(0);
+});
+
+test("HV2c: names and titles are text, never markup", async ({ page }) => {
+  page.on("dialog", (d) => { throw new Error("script ran: " + d.message()); });
+  await hub(page, { forMe: { missing: { n: 1, first: { id: "\"><img src=x onerror=alert(1)>", name: "<img src=x onerror=alert(2)>", species: "cat", since: hubAgo(1), note: "<b>x</b>" } },
+                             market: hubMarket({ borrow: { to_answer: [{ loan: "o", listing: "l", title: "\"><script>alert(3)</script>", home: HUB_HOME40, requested_at: hubAgo(1) }] } }) } });
+  await expect(cards(page).nth(0).locator("b")).toHaveText("<img src=x onerror=alert(2)>");
+  await expect(cards(page).nth(0).locator(".meta")).toContainText("Last seen: <b>x</b>");
+  await expect(cards(page).nth(1).locator("b")).toHaveText("A neighbour asked to borrow your \"><script>alert(3)</script>");
+  await expect(page.locator("#foryou img, #foryou script, #foryou .meta b")).toHaveCount(0);
+  await expect(cards(page).nth(0)).toHaveAttribute("href", "pets/?pet=" + encodeURIComponent("\"><img src=x onerror=alert(1)>"));
+});

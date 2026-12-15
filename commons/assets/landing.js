@@ -156,14 +156,16 @@ function explainHtml(keys){
 }
 
 /* ---- For You (H5, H6, Q2): one jc_home_for_me read per hub draw from the network ---- */
-var fy = { state: "idle", d: null, asked: false };    /* state: idle | loading | ok | failed */
+var fy = { state: "idle", d: null, asked: false, seq: 0 };    /* state: idle | loading | ok | failed; seq: the newest read */
 function fyOn(k){ var m = (cfgFor(hubCommunity).modules || {})[k]; return !!(m && m.enabled === true); }
 function fyCatsRole(){
   var s = hubMe && Array.isArray(hubMe.admin_scopes) ? hubMe.admin_scopes : [];
   return s.indexOf("cats") >= 0 || s.indexOf("cats_vol") >= 0 || s.indexOf("community") >= 0;
 }
-/* nothing to ask about: every module the read covers is off (Cats counts only for someone with a Cats role) */
+/* nothing to ask about: every module the read covers is off (Cats counts only for someone with a Cats role). Only on the
+   community's loaded config: on the fallback defaults (config failed) the server decides, never a false "nothing" */
 function fyNeeded(){
+  if (configFailed || !cfgs[hubCommunity]) return true;
   return ["pets", "events", "bookings", "marketplace", "borrow"].some(fyOn) || (fyOn("cats") && fyCatsRole());
 }
 function loadForYou(){
@@ -171,11 +173,14 @@ function loadForYou(){
   fy.asked = true;
   if (!fyNeeded()) { fy.state = "ok"; fy.d = { v: 1 }; return; }
   fy.state = "loading";
+  var my = ++fy.seq;                                   /* a re-read (Back, Try Again) supersedes an answer still on its way */
   rpc("jc_home_for_me").then(function(d){
+    if (my !== fy.seq) return;
     fy.state = d && typeof d === "object" && !Array.isArray(d) ? "ok" : "failed";
     fy.d = fy.state === "ok" ? d : null;
     if (mode === "hub") renderForYou();
   }, function(){
+    if (my !== fy.seq) return;
     fy.state = "failed"; fy.d = null;
     if (mode === "hub") renderForYou();
   });
@@ -188,6 +193,7 @@ function forYouCards(d, failed){
   var card = function(c){ cards.push(c); };
   /* missing tier: the community's missing pets, then the home's own pets seen out (today's Pets-card line) */
   var mi = d.missing;
+  if (mi && typeof mi === "object" && mi.n > 0 && !(mi.first && typeof mi.first === "object")) failed.push("missing_shape");
   if (mi && typeof mi === "object" && mi.n > 0 && mi.first && typeof mi.first === "object") {
     var f = mi.first, sp = JC_STRINGS.en["pt_sp_" + f.species] ? jcT("pt_sp_" + f.species) : "";
     card(mi.n === 1
@@ -236,6 +242,7 @@ function forYouCards(d, failed){
     });
   }
   var ev = d.event;
+  if (ev && typeof ev === "object" && ev.n > 0 && !(ev.first && typeof ev.first === "object")) failed.push("event_shape");
   if (ev && typeof ev === "object" && ev.n > 0 && ev.first && typeof ev.first === "object") {
     var e = ev.first, title = fyStr(jcLang() === "ar" && e.title_ar ? e.title_ar : e.title_en), day = e.starts_at ? jcDayText(jcDateOf(e.starts_at, cfg)) : "";
     card(ev.n === 1
