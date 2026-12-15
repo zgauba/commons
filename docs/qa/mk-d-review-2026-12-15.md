@@ -98,6 +98,17 @@ lender and borrower only; every new RPC scoped to caller + community; grants; ph
 | Database (database-reviewer) | critical=0 high=0 medium=0 low=3 | L1 old notice beside a new request → **fixed** (asking again marks it seen; BR12h); L2 BR14b home not asserted → **fixed**; L3 MK123 narrowed → accepted: the live test community is switched on by hand and tests may not name real communities, so "the residents' community stays off" is contract row 8's live check |
 | Security (security-reviewer) | critical=0 high=0 medium=0 low=2 | L1 a stale (>3 days) request closed as lent_elsewhere → **fixed** (left for the job to lapse); L2 declined / withdrawn / lapsed kept the home → **fixed** (nulled at once; BR12i) |
 
+## Evaluator round 2, head e12a556 — NOT READY
+| Row | Verdict | Disposition |
+|---|---|---|
+| 1, 2, 4, 5 | FAIL: contract rewritten without `Re-agreed` lines; row 1 "optional return-by" weaker (HUMAN) | **Fixed**: `Re-agreed 2026-12-15` lines for #1–#5 in `MK-d-contract.md` citing Zeeshan's "Accept all" (e086ad12 + optional return-by) and "No wait"; rows 1 and 3 now say `lent_elsewhere` (they still said "declined at Confirm") |
+| intent | PASS recorded for e086ad12 only, not the adding commit's 827a04cc | **For Zeeshan**: his "Accept all" accepts e086ad12; not re-faked here |
+| 3 | HUMAN: the evaluator does not run the live-linked dry run | Final rehearsal in the table above: 1254 / 1772, nothing persisted |
+| 6 | FAIL: A8 not marked approved; #60 not merged; MK123 loosened; dry run not re-run by the evaluator | **Fixed**: A8 marked "Approved by Zeeshan 2026-12-15". MK123: accepted by the database re-review (L3); row 8 checks the residents' community live. #60 merge: Zeeshan's |
+| 7 | PASS | — |
+| 8 | DEFERRED (post-merge) | — |
+| screens | `docs/qa/mk-d/` taken at cd91e2d | **Re-shot** on the final code (only `mk-d-lent-ar.png` changed in pixels) |
+
 ## Screens (`docs/qa/mk-d/`, compared with `docs/design/pets-list.jpg`)
 `mk-d-{borrow,ask,lent,lender,post,mine}-{en,ar}.png`. Same photo grid, chips, tab underline and meta lines as the
 Pets list / Buy & Sell. First take: the owner card repeated "Available" twice and the lender page showed an empty
