@@ -475,3 +475,18 @@ for (const lang of ["en", "ar"]) {
     await check("pin");
   });
 }
+
+test("direct open of the editor without the community role is sent back to Organizer Tools", async ({ page }) => {
+  const b = infoAdminBackend({ scopes: ["pets"] });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await expect(page.locator("#accessOpen")).toBeVisible();
+  // no row leads there; open the views by name, as a stale page or a script could
+  for (const v of ["infolist", "infoedit", "infopin"]) {
+    await page.evaluate((name) => show(name), v);
+    await expect(page.locator("#accessOpen")).toBeVisible();
+    await expect(page.locator("#ciList, #ciForm, #ciPinUse")).toHaveCount(0);
+  }
+  expect(callsTo(calls, "jc_admin_info_list")).toHaveLength(0);
+});
