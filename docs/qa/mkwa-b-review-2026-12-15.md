@@ -62,10 +62,15 @@ Round 1 (interim, head 6f28f45): NOT READY: PASS 1, 2, 4 · FAIL 3 (no Free + no
 
 Round 2 (final, head 29c4f43; CI on 4945f61, all 13 checks green): PASS 7 · FAIL 0 · DEFERRED 0 · HUMAN 0 → READY. Rows 1–4 by `marketplace-group` + `strings-parity` (59 passed, 5 skipped, mobile + webkit); row 5 by its own sweep pictures + app-check Luna AR; row 6 by 324 passed + CI runs 49501387669 / 49501387673; row 7 by the protected-file diff (0 lines) and the S1–S2 "Before" blocks matching main exactly. Note taken: S3's app.css line is "after line 319" (fixed in the shared-changes file).
 
+Round 3 (final, head 91000ac; after the round-2 READY a Cats test flaked in CI run 49503391895 (`CC-5 vet entries`: `sink.hide` read on the line after the click, before the stub ran) and was fixed with `expect.poll` (10/10 with --repeat-each=5; code review: real fix, no other race in the test); CI run 49504934601 + design guard 49504927939 green on 91000ac): PASS 7 · FAIL 0 → READY.
+`EVALUATOR: READY head=91000ac04ca01d4c723370c39e3da331053c076f contract=a8856b88`
+
+Code review round 4 (head 91000ac, the Cats test fix): `CODE-REVIEW: critical=0 high=0 head=91000ac04ca01d4c723370c39e3da331053c076f`
+
 ## Evaluator disputes
 None.
 
 ## Merge evidence
 TIER: 2
-EVALUATOR: READY head=29c4f4387e34ce30f1309c9ee6d5b4a8d3ccd34b contract=a8856b88
-CODE-REVIEW: critical=0 high=0 head=4945f61f9a593bdcb9dd9053103333b9c3e5bb28
+EVALUATOR: READY head=91000ac04ca01d4c723370c39e3da331053c076f contract=a8856b88
+CODE-REVIEW: critical=0 high=0 head=91000ac04ca01d4c723370c39e3da331053c076f
