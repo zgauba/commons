@@ -182,6 +182,9 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fyList a.fy")).toHaveCount(4);
     for (const a of await page.locator("#fyList a.fy, #tiles a.tile").all()) expect((await a.innerText()).trim().length).toBeGreaterThan(0);
     await expect(page.locator("#hub h2.group")).toHaveCount(3);
+    const hs = await page.locator("#fyList a.fy, #tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().height));
+    expect(hs.length).toBe(11);                                                    // 4 cards + 7 tiles
+    for (const h of hs) expect(h).toBeGreaterThanOrEqual(44);                     // touch targets
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
       .map((v) => v.id + ": " + v.nodes.map((n) => n.target.join(" ")).join(", "));

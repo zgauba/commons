@@ -21,6 +21,11 @@ Tiles **Description**) and the Marketplace mockup's Commons-home "For you" previ
 | 12 | Visual: screenshots side by side with the mockup (EN / AR, resident / organizer, For You full / empty) and the signed-out picker before / after `index.html` loads `app.css`; a UI review saved in `docs/qa/`. | `docs/qa/hv2c/` screenshots + `docs/qa/hv2c-review-2026-12-15.md` || PASS (builder): `docs/qa/hv2c/` (hub EN/AR × resident/organizer × full/empty beside `ref-mockup-*`; `picker-before-*` / `picker-after-*`); review file `docs/qa/hv2c-review-2026-12-15.md` |
 | 13 | Post-merge live (Zeeshan's "ensure things are turned on with sample data in e2e community so I can see and test", 2026-12-15): in the e2e community every built module is switched on, so the hub shows the Events, Bookings, Pets, Cats, The Community, Marketplace and Borrow tiles; and the sample account's For You shows sample cards he can test: a missing pet, a to-do (the open sample stray report, for an account with a Cats role), a deadline (an event open for sign-up, or a loan reminder), a booking and a Marketplace card. The lane never writes live data: the coordinator switches on and seeds what is missing, with sample data only. | the coordinator's live check of `jc_config_get('e2e').modules` and `jc_home_for_me()` for the sample account + a commons.ae screenshot of the e2e hub | |
 
+Re-agreed 2026-12-15: #2, #4, #13 (intent check round 1 FIX on the contract as first added, d00d688d: it asked for the
+seen-out card (#2), the "Still lending this?" to-do and asserted loan-card links (#4), and e2e sample data for every module
+and card kind (#13); rows rewritten at 04886ff, intent check round 2 PASS on 27efbe94). Each is tighter than before: more
+cases and asserted hrefs; #13's proof names the live checks the coordinator runs and the screenshot.
+
 Decided (Claude): the hub's own CSS moves from the inline `<style>` to the new `commons/assets/home.css` (plan §3.3); the
 signed-out picker's rules move with it unchanged, so `design-guard` sees one file.
 Decided (Claude): the "Cats-team" empty wording (H5, plan §3.4 "organizer / Cats-team variant") shows when the answer

@@ -272,3 +272,11 @@ test("HV2c: names and titles are text, never markup", async ({ page }) => {
   await expect(page.locator("#foryou img, #foryou script, #foryou .meta b")).toHaveCount(0);
   await expect(cards(page).nth(0)).toHaveAttribute("href", "pets/?pet=" + encodeURIComponent("\"><img src=x onerror=alert(1)>"));
 });
+
+for (const [k, href] of [["marketplace", "marketplace/"], ["borrow", "marketplace/?tab=borrow"]]) {
+  test(`HV2c: only ${k} switched on → its tile alone of the two (each follows its own switch)`, async ({ page }) => {
+    await hub(page, { modules: Object.assign({}, OFF, { [k]: { enabled: true } }) });
+    expect(await page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "pets", k, "community"]);
+    await expect(page.locator(`#tiles [data-tile="${k}"] a.tile`)).toHaveAttribute("href", href);
+  });
+}
