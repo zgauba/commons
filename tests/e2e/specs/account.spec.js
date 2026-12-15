@@ -599,6 +599,26 @@ for (const [lang, text, dir] of [
   });
 }
 
+// JWC regression: a code valid nowhere still gets today's BAD_CODE text, on the same code step (EN + AR).
+for (const [lang, text] of [
+  ["en", "That code didn't work. Check it in the WhatsApp group and try again."],
+  ["ar", "الرمز غير صحيح. تحقّق منه في مجموعة واتساب وحاول مرة أخرى."],
+]) {
+  test(`JWC regression: a code valid nowhere keeps the BAD_CODE text (${lang})`, async ({ page }) => {
+    await stubBackend(page, { rpc: joinFlowRpc(() => ok({ error: "BAD_CODE" })) });
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("account/?view=join");
+    await page.locator("#code").fill("NOT-A-CODE");
+    await page.locator("#go").click();
+    await page.locator("#dname").fill("Sam");
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#go").click();
+    await expect(page.locator("#msg")).toHaveText(text);
+    await expect(page.locator("#code")).toBeVisible();
+  });
+}
+
 // JWC: the community chosen by a link outlives the tab: a new tab and the saved app's entry point (manifest start_url
 // "./") keep it; a later link switches it.
 test("JWC remembered community: new tab + saved app keep ?community=e2e; a later link switches it", async ({ context, page }) => {
