@@ -205,6 +205,40 @@ test("edit: row edit / move / remove", async ({ page }) => {
   ]);
 });
 
+test("button slots stay put: slot 1 empty + slot 2 Directions; clearing slot 1 keeps slot 2's spot", async ({ page }) => {
+  const b = infoAdminBackend();
+  const { calls } = await openInfo(page, b);
+  await page.locator("#ciAdd").click();
+  await page.locator("#ci_title_en").fill("Stops");
+  await page.locator("#ciRowAdd").click();
+  await page.locator("#ciRn_en").fill("Main stop");
+  await page.locator("#ciK1").selectOption("dir");                 // only the second button
+  await page.locator('[data-cipin="1"]').click();
+  await page.locator("#ciPinUse").click();
+  await expect(page.locator("#ciK0")).toHaveValue("");
+  await expect(page.locator("#ciK1")).toHaveValue("dir");
+  await expect(page.locator("#ciPinState1")).toHaveText("Spot set");
+  // a second row: Call in slot 1, pinned Directions in slot 2, then slot 1 cleared and another field typed
+  await page.locator("#ciRowDone").click();
+  await page.locator("#ciRowAdd").click();
+  await page.locator("#ciRn_en").fill("Office");
+  await page.locator("#ciK0").selectOption("call");
+  await page.locator("#ciV0").fill("+971 2 000 0000");
+  await page.locator("#ciK1").selectOption("dir");
+  await page.locator('[data-cipin="1"]').click();
+  await page.locator("#ciPinUse").click();
+  await page.locator("#ciK0").selectOption("");
+  await page.locator("#ciRl_en").fill("Sun–Thu");
+  await expect(page.locator("#ciPinState1")).toHaveText("Spot set");
+  await page.locator("#ciSave").click();
+  await expect(page.locator("#msg")).toHaveText("Saved.");
+  const rows = callsTo(calls, "jc_admin_info_save")[0].args.p_page.rows;
+  expect(rows.map((r) => r.btns.map((x) => x.k))).toEqual([["dir"], ["dir"]]);
+  expect(typeof rows[0].btns[0].v.lat).toBe("number");
+  expect(typeof rows[1].btns[0].v.lat).toBe("number");
+  expect(rows[1].line_en).toBe("Sun–Thu");
+});
+
 test("hide / show: one call each", async ({ page }) => {
   const b = infoAdminBackend();
   const { calls } = await openInfo(page, b);

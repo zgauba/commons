@@ -17,7 +17,7 @@ begin
   end if;
   v := nullif(regexp_replace(p ->> p_key, '^[[:space:]]+|[[:space:]]+$', '', 'g'), '');
   if (v is null and p_required) or char_length(v) > p_max
-     or v ~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f؜​-‏ -‮⁠-⁩﻿]' then
+     or v ~ '[\x01-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]' then
     raise exception 'BAD_FIELDS' using detail = p_key;
   end if;
   return v;

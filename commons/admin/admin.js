@@ -3803,10 +3803,12 @@ function ciLoad(){
   ci = ci || {};
   ci.err = null;
   return rpc("jc_admin_info_list").then(function(d){
+    if (!ci) return;                                   /* left Info Pages meanwhile */
     ci.list = (Array.isArray(d) ? d : []).filter(ciIsPage);
     if (current === "infolist") VIEWS.infolist();
   }, function(e){
     if (e.code === "NOT_ADMIN") { ci = null; return fail(e); }
+    if (!ci) return;
     ci.err = e.code || "UNKNOWN";
     if (current === "infolist") VIEWS.infolist();
   });
@@ -3861,14 +3863,17 @@ function ciListView(){
 function ciFind(id){ return (ci && ci.list || []).filter(function(p){ return p.id === id; })[0] || null; }
 function ciAct(name, args, done){
   if (ci.busy) return;
+  var mine = ci;                                       /* Back clears ci: a late answer then changes nothing */
   ci.busy = true; VIEWS.infolist();
   rpc(name, args).then(function(d){
+    if (ci !== mine) return;
     ci.busy = false;
     var say = done(d);                                 /* the list first, then its line (a redraw clears the line) */
     if (current !== "infolist") return;
     VIEWS.infolist();
     if (say) showOk(say);
   }, function(e){
+    if (ci !== mine) return;
     ci.busy = false;
     if (e.code === "NOT_ADMIN") { ci = null; return fail(e); }
     if (current !== "infolist") return;
@@ -3880,7 +3885,7 @@ function ciMove(id, up){
 }
 function ciHide(id, fromEditor){
   var p = ciFind(id);
-  if (!p) return;
+  if (!p || ci.busy) return;
   var hide = !p.hidden;
   if (hide && !window.confirm(jcFmt("adm_ci_hide_q", { t: ciText(p, "title") }))) return;
   if (fromEditor) { ci.ed = null; show("infolist"); }   /* the danger zone: back to the list, which shows the call's result */
@@ -3891,14 +3896,16 @@ function ciHide(id, fromEditor){
 }
 
 /* ---------- the editor ---------- */
-/* a stored row → the draft's shape: { name_en, name_ar, line_en, line_ar, btns: [{k, v}] } (v: text, or {lat, lng}) */
+/* a stored row → the draft's shape: { name_en, name_ar, line_en, line_ar, btns: [slot 1, slot 2] }, each slot {k, v}
+   (v: text, or {lat, lng}) or null. Slots stay where they are on screen; only the payload drops the empty ones. */
 function ciRowDraft(r){
-  var d = { name_en: "", name_ar: "", line_en: "", line_ar: "", btns: [] };
+  var d = { name_en: "", name_ar: "", line_en: "", line_ar: "", btns: [null, null] };
   if (!hObj(r)) return d;
   ["name_en", "name_ar", "line_en", "line_ar"].forEach(function(k){ if (typeof r[k] === "string") d[k] = r[k]; });
+  var n = 0;
   (Array.isArray(r.btns) ? r.btns : []).slice(0, 2).forEach(function(b){
     if (!hObj(b) || CI_KINDS.indexOf(b.k) < 0) return;
-    d.btns.push({ k: b.k, v: b.k === "dir" ? (hObj(b.v) && jcHasPos(b.v) ? { lat: b.v.lat, lng: b.v.lng } : null) : (typeof b.v === "string" ? b.v : "") });
+    d.btns[n++] = ({ k: b.k, v: b.k === "dir" ? (hObj(b.v) && jcHasPos(b.v) ? { lat: b.v.lat, lng: b.v.lng } : null) : (typeof b.v === "string" ? b.v : "") });
   });
   return d;
 }
@@ -3927,7 +3934,7 @@ function ciRowHtml(r, i){
   var ed = ci.ed, open = ed.open === i, n = ed.rows.length;
   var head = '<div class="head"><b dir="auto">' + esc(r.name_en || jcT("adm_ci_row_new")) + '</b></div>' +
     (r.line_en ? '<div class="meta" dir="auto">' + esc(r.line_en) + '</div>' : '') +
-    r.btns.map(function(b){ return '<div class="meta" dir="auto">' + esc(jcFmt("adm_ci_btn_line", { b: ciBtnSummary(b) })) + '</div>'; }).join("");
+    r.btns.filter(Boolean).map(function(b){ return '<div class="meta" dir="auto">' + esc(jcFmt("adm_ci_btn_line", { b: ciBtnSummary(b) })) + '</div>'; }).join("");
   if (!open) return '<li data-cirow="' + i + '">' + head + '<div class="acts">' +
     '<button class="mini" type="button" data-rowedit="' + i + '">' + esc(jcT("adm_ci_edit")) + '</button>' +
     (i > 0 ? '<button class="mini" type="button" data-rowup="' + i + '">' + esc(jcT("adm_ci_up")) + '</button>' : '') +
@@ -3961,13 +3968,11 @@ function ciRead(){
   var r = ed.open !== null ? ed.rows[ed.open] : null;
   if (!r || !el("ciRn_en")) return;
   r.name_en = el("ciRn_en").value; r.name_ar = el("ciRn_ar").value; r.line_en = el("ciRl_en").value; r.line_ar = el("ciRl_ar").value;
-  var btns = [];
-  [0, 1].forEach(function(j){
+  r.btns = [0, 1].map(function(j){
     var k = el("ciK" + j).value, old = r.btns[j] || {};
-    if (!k) return;
-    btns.push({ k: k, v: k === "dir" ? (old.k === "dir" ? old.v : null) : (old.k === "dir" ? "" : el("ciV" + j).value) });
+    if (!k) return null;
+    return { k: k, v: k === "dir" ? (old.k === "dir" ? old.v : null) : (old.k === "dir" ? "" : el("ciV" + j).value) };
   });
-  r.btns = btns;
 }
 function ciEditView(){
   var ed = ci && ci.ed;
@@ -4068,7 +4073,7 @@ function ciPayload(ed){
   page.rows = ed.rows.map(function(r){
     var o = { name_en: r.name_en.trim() };
     ["name_ar", "line_en", "line_ar"].forEach(function(k){ if (r[k].trim()) o[k] = r[k].trim(); });
-    var btns = r.btns.filter(function(b){ return b.k === "dir" ? !!b.v : typeof b.v === "string" && b.v.trim(); })
+    var btns = r.btns.filter(function(b){ return !b ? false : b.k === "dir" ? !!b.v : typeof b.v === "string" && b.v.trim(); })
       .map(function(b){ return { k: b.k, v: b.k === "dir" ? { lat: b.v.lat, lng: b.v.lng } : b.v.trim() }; });
     if (btns.length) o.btns = btns;
     return o;
@@ -4083,6 +4088,7 @@ function ciCheck(ed){
     if (!r.name_en.trim()) return { row: i, f: "ciRn_en", k: "adm_ci_need_name" };
     for (var j = 0; j < r.btns.length; j++) {
       var b = r.btns[j];
+      if (!b) continue;
       if (b.k === "dir" ? !b.v : !(typeof b.v === "string" && b.v.trim())) return { row: i, f: b.k === "dir" ? null : "ciV" + j, k: b.k === "dir" ? "adm_ci_need_pin" : "adm_ci_need_value" };
     }
   }
@@ -4102,7 +4108,7 @@ function ciSave(){
   }
   ed.busy = true; ed.stale = false; VIEWS.infoedit();
   rpc("jc_admin_info_save", { p_id: ed.id, p_page: ciPayload(ed), p_seen: ed.seen, p_mark: !!ed.mark }).then(function(p){
-    if (ci.ed !== ed) return;
+    if (!ci || ci.ed !== ed) return;
     ci.ed = null;
     if (ciIsPage(p) && ci.list) ci.list = ci.list.some(function(x){ return x.id === p.id; })
       ? ci.list.map(function(x){ return x.id === p.id ? p : x; }) : ci.list.concat([p]);
@@ -4111,7 +4117,7 @@ function ciSave(){
     show("infolist");
     showOk(jcT("adm_ci_saved_ok"));
   }, function(e){
-    if (ci.ed !== ed) return;
+    if (!ci || ci.ed !== ed) return;
     ed.busy = false;
     if (e.code === "NOT_ADMIN") { ci = null; return fail(e); }
     ed.stale = e.code === "STALE";
