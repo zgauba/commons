@@ -422,6 +422,9 @@ function jwcReadOpen(){
 }
 renderPicker = function(){
   jwcPickerBase();
+  /* a remembered (not linked) community whose config couldn't be read: forget it for next time (code review M1) */
+  var jwcC = jcCommunity();
+  if (configFailed && jwcC !== "jubail" && !cfgs[jwcC] && !new URLSearchParams(location.search).get("community")) jcCommunityForget();
   if (!jwcAsked) jwcReadOpen();
   Array.prototype.forEach.call(document.querySelectorAll("#communities .community"), function(card){
     if (jwcOpen[card.dataset.community] !== false) return;

@@ -270,3 +270,18 @@ test("JWC opens soon: a failed read keeps the Join button (never a false 'opens 
   await expect(card.getByRole("link", { name: "Join" })).toHaveAttribute("href", "account/?community=jubail&view=join");
   await expect(card.locator(".chip")).toHaveCount(0);
 });
+
+test("JWC: a remembered community that can't be loaded (a mistyped link) is forgotten; the next visit is back to normal", async ({ page }) => {
+  await stubBackend(page, { rpc: {
+    jc_config_get: (a) => ok(a.p_community === "jubail" ? CONFIG : null),
+    jc_join_open: () => ok(true),
+  } });
+  await page.goto("./?community=typo");
+  await expect(page.locator("#errbar")).toBeVisible();                       // the link's own visit says it failed
+  await page.goto("./");                                                     // remembered, no link: still broken once…
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("jc_community"))).toBe(null);   // …and forgotten
+  await page.goto("./");
+  await expect(page.locator("#errbar")).toBeHidden();
+  await expect(page.locator('.community[data-community="typo"]')).toHaveCount(0);
+  await expect(page.locator(".community[data-community=jubail]")).toBeVisible();
+});

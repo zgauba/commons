@@ -58,3 +58,16 @@ Screenshots (scratchpad, not in the repo), looked at:
 
 Critical 0 · High 0 across all three reviewers (code review: `CODE-REVIEW: critical=0 high=0 head=1acd1d9`; the C1 fix
 came after that head).
+
+## Integration (lead session, 2026-12-15)
+- Rebased onto main after MK-WA-b (#72) merged; branch renamed `feat/jwc-join-help` (the rebased history couldn't be force-pushed over the lane branch).
+- Live apply: dry run re-run on the rebased branch (1324 + 1817 ALL_TESTS_PASSED), persistence check clean (jc_join_open 0, new body 0, fixtures 0, users 0), applied in one transaction with its history row; live checks: jc_join 1 overload with the new branch, jc_join_open('jubail') false, ('e2e') true, anon can execute, history 1; live suite 1324 + 1817; security advisors: same 5 categories (jc_join_open in anon 4 / authenticated 171, as planned). Manifest updated (69 migrations).
+
+### Code review at the rebased head (1b88e80)
+| Finding | Severity | Disposition |
+|---|---|---|
+| A mistyped `?community=` is now remembered in localStorage and breaks later visits until a correct link | Medium | **Fixed**: `jcCommunityForget()` (api.js JWC block); the landing picker forgets a remembered, unlinked community whose config couldn't be read (landing.js JWC block). Test "JWC: a remembered community that can't be loaded … is forgotten" fails without the fix (Received "typo") and passes with it. Edge accepted: a tester whose config read fails for a network reason loses the remembered choice and reopens their link |
+| Contract row 7 still "pending live apply" | Medium | **Fixed**: row 7's proof and Pass cell filled from the live query |
+| `jcCommunity` / `renderPicker` wrappers are temporary | Low | Deferred to the shared changes A1 / L1 (protected files) |
+
+`CODE-REVIEW: critical=0 high=0 head=1b88e8070b45ee26e913a8edbfc4da17e267ed7a`

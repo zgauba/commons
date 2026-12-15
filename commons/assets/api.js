@@ -38,6 +38,9 @@ function jcCommunity(){
     return t && re.test(t) ? t : "jubail";
   } catch(e){ return q || "jubail"; }
 }
+/* code review M1 (2026-12-15): forget a remembered community the landing page couldn't load (a mistyped link), so the
+   next visit falls back to the default instead of keeping a broken card. A link's ?community= still wins. */
+function jcCommunityForget(){ try { localStorage.removeItem("jc_community"); } catch(e){} }
 /* JWC lane end */
 
 /* Header name. The real one comes from the community's config; until it loads, the last name this
