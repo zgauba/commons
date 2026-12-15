@@ -77,6 +77,10 @@ escaped; no secrets.
 - Round 2 (final, head 47a7ec9): NOT READY. Rows 1, 2, 3, 5 PASS (photo and open-link gaps closed). Row 4 FAIL only on
   the human / merge steps: Zeeshan's review of A4/A5/A7 not yet recorded, #59 not merged, SQL dry-run log to accept.
 
+## Zeeshan's decision (2026-12-15, question tool: "Accept + merge")
+- Shared changes A4, A5 and A7 **approved** (recorded in `docs/plans/MK-shared-changes.md`); row 4 accepted.
+- #59 merged into main; `origin/main` merged into this branch (no force-push).
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=47a7ec9039118907411f13e5677ee18e0bc5b95d contract=3de010e6

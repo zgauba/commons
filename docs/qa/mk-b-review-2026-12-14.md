@@ -81,6 +81,11 @@ rejects `docs/qa/mk-b/` (mk-* next to pets-list-photos / pet-page-photo / pet-ed
 (PV2b #56, PV2c #58) → **merged into the branch, clean, full local suite 987 passed**; A1–A3 still await Zeeshan's
 review; the SQL dry run is HUMAN (no SQL changed on this branch).
 
+## Zeeshan's decision (2026-12-15, question tool: "Accept + merge")
+- Shared changes A1–A3 **approved** (recorded in `docs/plans/MK-shared-changes.md`).
+- Screenshots `docs/qa/mk-b/` **accepted** (row 7's HUMAN item).
+- Rows 7 and 8 accepted; #59 merged into main by the coordinator.
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=e74e30739f12c0dc49869c0d3140fc0631927467 contract=ed6c4e85
