@@ -74,6 +74,7 @@ later promoted (2nd use, e.g. MK's Mine cards), that PR moves it into `app.css` 
 | `[repo]` landing line (line 31 / 33) | Hub = For You · Explore tiles · What You Can Do Here; 3 reads per visit |
 
 ### S7 — `commons/assets/strings/cats.js` (Cats pack): the report form's privacy copy after HV2a (HV2b)
+**Approved by Zeeshan 2026-12-15, applied on #67.**
 HV2a (live 2026-12-15) lets Cats volunteers read **open** cat reports (place, note, pin, photo; never the number or the
 reporter's home). Three lines on the report form still promised "coordinators only". **Applied on `feat/hv2b-…`** because
 `cats-reports.spec.js` ("the report form says volunteers see the open report …") asserts the new text; for Zeeshan's review.
