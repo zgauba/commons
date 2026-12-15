@@ -384,6 +384,21 @@ test("only Borrow on: a Marketplace admin still gets Reports and can hide a repo
   expect(named(calls, "jc_admin_market_queue").length).toBeGreaterThan(0);
 });
 
+test("lost out to another neighbour: told \"lent to someone else\" and can ask again at once — no 7-day wait", async ({ page }) => {
+  const listings = SELL.concat(BORROW).map((l) => Object.assign({}, l));
+  listings.find((l) => l.id === ID(11)).my_request = { id: LOAN(6), state: "lent_elsewhere", requested_at: iso(2) };
+  const b = backend({ borrow: true, listings, bForMe: { borrowed: [], to_answer: [], still_lending: [],
+    lapsed_requests: [{ loan: LOAN(6), listing: ID(11), title: "Hedge trimmer", lender_home: V40, state: "lent_elsewhere" }] } });
+  const { calls } = await open(page, b, { q: "?tab=mine" });
+  await expect(page.locator(`#mkBEnded-${LOAN(6)} b`)).toHaveText("Villa 40 lent Hedge trimmer to someone else. Ask again when it's back.");
+  await page.goto("marketplace/?listing=" + ID(11) + "&tab=borrow");
+  await expect(page.locator("#mkBElsewhere")).toHaveText("Villa 40 lent it to someone else last time. You can ask again now.");
+  await page.locator("#mkBAsk").click();
+  await page.locator("#mkBAskGo").click();
+  await expect(page.locator("#mkBWaiting b")).toHaveText("Waiting for Villa 40");
+  expect(named(calls, "jc_market_borrow_request")).toHaveLength(1);
+});
+
 // ---------- the Commons home: the Borrow card's own reminder line (A2, A6) ----------
 test("the Borrow home card carries its own line from the Borrow cards; Buy & Sell's line stays apart", async ({ page }) => {
   const b = both({ bForMe: B_FOR_ME, borrowing: BORROWING });

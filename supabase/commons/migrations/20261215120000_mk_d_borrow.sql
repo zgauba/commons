@@ -9,7 +9,8 @@
 --                     optional return-by, today … +90 days) or Declines → Lent → the lender marks Returned → Available.
 --                     The lender can also mark it Lent without naming anyone (no reminder). One active loan per item.
 --                     The borrower's home is returned to that item's lender only, while asked / out. Deleted 30 days
---                     after return; declined / withdrawn / lapsed after 7 days.
+--                     after return; declined / lent_elsewhere / withdrawn / lapsed after 7 days. A request that lost out
+--                     to another (lent_elsewhere, Zeeshan 2026-12-15 "No wait") never starts the 7-day ask-again wait.
 -- Lifetime (D3): every 6 months "Still lending this?" (lending_until); 14 days unanswered → hidden (decided by time on
 --   every read), the job marks it paused 'unconfirmed'; paused 90 days → closed, number cleared, photos retired.
 --   A request unanswered for 3 days lapses (A3): refused at Confirm by time, marked by the job, shown to the borrower.
@@ -57,7 +58,7 @@ create table public.jc_market_loans (
   community_id  text not null references public.jc_communities(id),
   borrower      uuid references auth.users(id) on delete set null,      -- null: marked Lent without naming anyone
   borrower_home uuid,                                  -- shown to the lender only (its label), while asked / out
-  state         text not null check (state in ('requested', 'declined', 'withdrawn', 'lapsed', 'active', 'returned', 'ended')),
+  state         text not null check (state in ('requested', 'declined', 'lent_elsewhere', 'withdrawn', 'lapsed', 'active', 'returned', 'ended')),
   return_by     date,                                  -- optional (D4); lender + borrower only
   requested_at  timestamptz not null default now(),
   decided_at    timestamptz,
@@ -226,8 +227,8 @@ begin
           from jc_market_loans lo
          where lo.listing_id = l.id and lo.borrower = v_user
            and (lo.state in ('requested', 'active')
-                or (lo.state in ('declined', 'lapsed') and coalesce(lo.decided_at, lo.requested_at) > now() - interval '7 days'))
-         order by lo.requested_at desc, lo.id limit 1) end));
+                or (lo.state in ('declined', 'lent_elsewhere', 'lapsed') and coalesce(lo.decided_at, lo.requested_at) > now() - interval '7 days'))
+         order by lo.state in ('requested', 'active') desc, lo.requested_at desc, lo.id limit 1) end));   -- a live one first
 end;
 $$;
 
@@ -542,11 +543,11 @@ begin
         select jsonb_agg(x order by d desc, i) from (
           select jsonb_build_object('loan', lo.id, 'listing', l.id, 'title', l.title,
                    'lender_home', jc_market_home_label(l.home_id),
-                   'state', case when lo.state = 'declined' then 'declined' else 'lapsed' end) x,
+                   'state', case when lo.state in ('declined', 'lent_elsewhere') then lo.state else 'lapsed' end) x,
                  lo.requested_at d, lo.id i
             from jc_market_loans lo join jc_market_listings l on l.id = lo.listing_id
            where lo.borrower = v_user and l.community_id = v_comm and lo.seen_at is null
-             and (lo.state in ('lapsed', 'declined')
+             and (lo.state in ('lapsed', 'declined', 'lent_elsewhere')
                   or (lo.state = 'requested' and lo.requested_at <= now() - interval '3 days'))
            order by d desc, i limit 10) q), '[]'::jsonb)) end,
     'borrowing', case when not v_bon then jsonb_build_object('out', '[]'::jsonb, 'waiting', '[]'::jsonb)   -- MK-d
@@ -672,7 +673,7 @@ begin
   perform jc_module_on(v_comm, 'borrow');                            -- evaluator: Borrow off → MODULE_OFF (row 2)
   update jc_market_loans set seen_at = coalesce(seen_at, now())
    where id = p_loan_id and borrower = v_user and community_id = v_comm
-     and (state in ('lapsed', 'declined') or (state = 'requested' and requested_at <= now() - interval '3 days'));
+     and (state in ('lapsed', 'declined', 'lent_elsewhere') or (state = 'requested' and requested_at <= now() - interval '3 days'));
   if not found then raise exception 'NOT_FOUND'; end if;
   return jsonb_build_object('id', p_loan_id, 'seen', true);
 end;
@@ -691,7 +692,8 @@ end;
 $$;
 revoke execute on function public.jc_market_return_by_ok(text, date) from public, anon, authenticated;
 
--- The lender answers a request: Confirm (optional return-by) → Lent, the other waiting requests declined; or Decline.
+-- The lender answers a request: Confirm (optional return-by) → Lent, the other waiting requests closed as lent_elsewhere
+-- (no 7-day wait: nobody said no to them, Zeeshan 2026-12-15); or Decline.
 create function public.jc_market_loan_decide(p_loan_id uuid, p_confirm boolean, p_return_by date) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
@@ -718,13 +720,13 @@ begin
   if jc_market_lent(l.id) then raise exception 'ALREADY_LENT'; end if;
   perform jc_market_return_by_ok(v_comm, p_return_by);
   update jc_market_loans set state = 'active', decided_at = now(), return_by = p_return_by where id = p_loan_id;
-  update jc_market_loans set state = 'declined', decided_at = now()
+  update jc_market_loans set state = 'lent_elsewhere', decided_at = now(), borrower_home = null
    where listing_id = l.id and state = 'requested' and id <> p_loan_id;
   return jc_market_get(l.id);
 end;
 $$;
 
--- Mark as Lent without naming anyone (D4 fallback): no borrower, so no reminder; waiting requests declined.
+-- Mark as Lent without naming anyone (D4 fallback): no borrower, so no reminder; waiting requests closed as lent_elsewhere.
 create function public.jc_market_loan_lent(p_id uuid, p_return_by date) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
@@ -742,7 +744,8 @@ begin
         and decided_at > now() - interval '1 day') >= 10 then raise exception 'RATE_LIMITED'; end if;
   insert into jc_market_loans (id, listing_id, community_id, borrower, borrower_home, state, return_by, decided_at)
   values (gen_random_uuid(), l.id, v_comm, null, null, 'active', p_return_by, now());
-  update jc_market_loans set state = 'declined', decided_at = now() where listing_id = l.id and state = 'requested';
+  update jc_market_loans set state = 'lent_elsewhere', decided_at = now(), borrower_home = null
+   where listing_id = l.id and state = 'requested';
   return jc_market_get(l.id);
 end;
 $$;
@@ -851,10 +854,10 @@ begin
   update jc_market_loans set borrower_home = null
    where borrower_home is not null and (borrower is null or (state = 'ended' and returned_at is null));
   get diagnostics k = row_count; n := n + k;
-  -- MK-d 2d. loan rows: returned / ended 30 days after return; declined / withdrawn / lapsed after 7 days
+  -- MK-d 2d. loan rows: returned / ended 30 days after return; declined / lent_elsewhere / withdrawn / lapsed after 7 days
   delete from jc_market_loans
    where (state in ('returned', 'ended') and coalesce(returned_at, decided_at, requested_at) < now() - interval '30 days')
-      or (state in ('declined', 'withdrawn', 'lapsed') and coalesce(decided_at, requested_at) < now() - interval '7 days');
+      or (state in ('declined', 'lent_elsewhere', 'withdrawn', 'lapsed') and coalesce(decided_at, requested_at) < now() - interval '7 days');
   get diagnostics k = row_count; n := n + k;
   -- 3. ended more than 30 days ago: deleted once every photo of it is purged (purged ledger rows go first)
   delete from jc_pet_photos ph using jc_market_listings l

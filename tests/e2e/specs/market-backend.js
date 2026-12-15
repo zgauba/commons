@@ -205,7 +205,7 @@ function marketBackend(opts = {}) {
       if (l.my_request && l.my_request.id === a.p_loan_id) return ok(get(l));
       if (lent(l)) return raise("NOT_AVAILABLE");
       if (st.bFail) { const c = st.bFail; st.bFail = null; return raise(c); }
-      if (l.my_request && l.my_request.state === "declined") return raise("DECLINED_RECENTLY");
+      if (l.my_request && l.my_request.state === "declined") return raise("DECLINED_RECENTLY");   // lent_elsewhere: no wait ("No wait")
       l.my_request = { id: a.p_loan_id, state: "requested", requested_at: new Date(NOW).toISOString() };
       return ok(get(l));
     },

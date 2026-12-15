@@ -54,6 +54,8 @@ function bVisitorHtml(l){
   }
   if (st === "declined") return b + '<p class="help" id="mkBDeclined">' + esc(jcFmt("mk_b_declined", { h: h })) + '</p>';
   if (st === "lapsed") b += '<p class="help" id="mkBLapsed">' + esc(jcFmt("mk_b_lapsed", { h: h })) + '</p>';
+  /* lost out to another neighbour: said plainly, and they can ask again at once (Zeeshan 2026-12-15, "No wait") */
+  if (st === "lent_elsewhere") b += '<p class="help" id="mkBElsewhere">' + esc(jcFmt("mk_b_elsewhere", { h: h })) + '</p>';
   if (!(bAct && bAct.kind === "ask")) {
     return b + '<p class="help" id="mkBAskHelp">' + esc(jcFmt("mk_b_ask_help", { h: h })) + '</p>' +
       '<div class="acts"><button class="btn ghost" type="button" id="mkBAsk">' + esc(jcT("mk_b_ask")) + '</button></div>';
@@ -222,7 +224,7 @@ function bCardsHtml(){
   bList("borrow", "lapsed_requests").filter(function(x){ return bOk(x, "loan"); }).forEach(function(x){
     var h = bHome(x.lender_home);
     out.push('<div class="notice" id="mkBEnded-' + esc(x.loan) + '"><b dir="auto">' +
-      esc(jcFmt(x.state === "declined" ? "mk_b_card_declined" : "mk_b_card_lapsed", { h: h, t: x.title })) + '</b>' +
+      esc(jcFmt(x.state === "declined" ? "mk_b_card_declined" : x.state === "lent_elsewhere" ? "mk_b_card_elsewhere" : "mk_b_card_lapsed", { h: h, t: x.title })) + '</b>' +
       '<div class="acts"><button class="btn ghost" type="button" data-seen="' + esc(x.loan) + '"' + bOff() + '>' + esc(jcT("mk_dismiss")) + '</button></div></div>');
   });
   return out;
