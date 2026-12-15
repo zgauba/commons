@@ -172,6 +172,18 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Use / Don't | Text entries without photos: sightings, activity, reports, bookings |
 | Reference | `design/pet-sightings.jpg` |
 
+### Commons home: For You card · Explore tile · explainer
+| | |
+|---|---|
+| Status | **Page-only** (`assets/home.css`, HV2c 2026-12-15; only `commons/index.html`). Candidate for promotion on its 2nd use (Marketplace → Mine's check-in cards look alike) |
+| Native basis | `ul > li > a` (cards and tiles navigate: links, not buttons) |
+| Markup | For You: `ul.foryou > li > a.fy[.missing / .todo]`: `.fybadge` (module icon), `.txt` (`.kicker`, `b` title `dir="auto"`, `.meta`, optional `.chips`), `.chev`. Empty: `.fyempty`; failure: `.fyfail` + `.btn.ghost` Try Again. Explore: `ul.tiles > li > a.tile` (icon, `b` name, `small` fixed line); a switched-off core module is a `div.tile.off` with a "Coming Soon" `.chip`. Explainer: `.explain > ul > li` (icon, bold lead + rest) and `.foot` |
+| Variants / states | `.fy.missing` red 2px border (a missing pet) · `.fy.todo` amber (a to-do or an overdue return) · plain (sign-ups, bookings) · empty card (worded by role) · failure box (never the empty card on failure) |
+| Accessibility | Each card and tile is one link; its name is its text; 44px minimum; headings are `h2.group`; the chevron is `aria-hidden` and mirrors in Arabic |
+| Wiring | `landing.js` `forYouCards(d)` builds the cards from the one `jc_home_for_me` read: tier order missing → to-do → deadline → booking, coalesced within a kind, cut to 4 |
+| Use / Don't | The Commons home only. **A new module adds its tile (`hv2_tile_<key>`), its explainer row (`hv2_x_<key>`) and, if it has something for the person, a `jc_home_for_me` key and a card kind, in its own plan** (HV2 premortem 2b) |
+| Reference | `docs/qa/hv2c/` (beside the HV2 mockup, `feat/hv2-mockup`) |
+
 ### Card actions
 | | |
 |---|---|

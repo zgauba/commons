@@ -1,0 +1,241 @@
+// HV2c — Commons home v2 (docs/plans/HV2-plan.md; contract docs/plans/HV2c-contract.md): the signed-in hub's For You
+// (one jc_home_for_me read), Explore tiles and What You Can Do Here. The stub answers as the live HV2a function does
+// (backends.js hubBackend).
+const { test, expect } = require("@playwright/test");
+const { stubBackend } = require("./stub");
+const { signIn, hubBackend, hubDay, hubAgo, hubMarket, HUB_FULL, HUB_ALL_ON, HUB_PET, HUB_PET2, HUB_EVENT, HUB_HOME40 } = require("./backends");
+
+async function hub(page, opts = {}) {
+  const b = hubBackend(opts);
+  const stub = await stubBackend(page, { rpc: Object.assign(b.rpc, opts.rpc || {}) });
+  if (opts.lang) await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, opts.lang);
+  await signIn(page);
+  await expect(page.locator("#hub")).toBeVisible();
+  return stub;
+}
+const named = (calls, n) => calls.filter((c) => c.name === n);
+const cards = (page) => page.locator("#fyList a.fy");
+const OFF = { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: false } };
+const ONLY = (k) => Object.assign({}, OFF, { [k]: { enabled: true } });
+
+// ── row 1: the reads ──
+test("HV2c: a hub visit makes 3 reads + the hit: config, me, jc_home_for_me; never the old hub reads", async ({ page }) => {
+  const { calls } = await hub(page, { forMe: HUB_FULL });
+  await expect(cards(page)).toHaveCount(4);
+  const rpcs = calls.filter((c) => c.kind === "rpc" && c.signedIn !== undefined).map((c) => c.name);
+  expect(named(calls, "jc_home_for_me")).toHaveLength(1);
+  for (const n of ["jc_pets_alerts", "jc_market_for_me", "jc_events_list", "jc_my_bookings", "jc_cat_reports_list"]) expect(rpcs, n).not.toContain(n);
+  expect([...new Set(rpcs)].sort()).toEqual(["jc_config_get", "jc_hit", "jc_home_for_me", "jc_me_get"]);
+});
+
+test("HV2c: every module the read covers is off (Cats on, but no Cats role) → no jc_home_for_me call, the friendly card", async ({ page }) => {
+  const { calls } = await hub(page, { modules: Object.assign({}, OFF, { cats: { enabled: true }, community: { enabled: true } }) });
+  await expect(page.locator("#fyEmpty")).toContainText("Nothing needs you right now.");
+  await expect(page.locator("#fyEmpty")).toContainText("Event sign-ups, your next booking and missing pets nearby show up here.");
+  expect(named(calls, "jc_home_for_me")).toEqual([]);
+});
+
+// ── row 2: order, links, coalescing ──
+test("HV2c: one card per tier → exactly 4, missing → to-do → deadline → booking, each a link to its screen", async ({ page }) => {
+  await hub(page, { scopes: ["cats"], forMe: { missing: HUB_FULL.missing, cat_reports: HUB_FULL.cat_reports, event: HUB_FULL.event, booking: HUB_FULL.booking } });
+  await expect(cards(page)).toHaveCount(4);
+  await expect(cards(page).locator(".kicker")).toHaveText(["Missing nearby", "Waiting for you", "Sign-ups open", "Your next booking"]);
+  expect(await cards(page).evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(
+    ["pets/?pet=" + HUB_PET, "cats/?tab=reports", "events/?id=" + HUB_EVENT, "bookings/?tab=mine"]);
+  const missing = cards(page).nth(0);
+  await expect(missing).toHaveClass(/missing/);
+  await expect(missing.locator("b")).toHaveText("Biscuit");
+  await expect(missing.locator(".meta")).toHaveText("Cat · Last seen: Near the souk · 2 h ago");
+  await expect(missing.locator(".chip.miss")).toHaveText("Missing");
+  await expect(cards(page).nth(1).locator("b")).toHaveText("3 stray reports waiting");
+  await expect(cards(page).nth(1).locator(".meta")).toHaveText("Community Cats · the oldest is from 30 h ago");
+  await expect(cards(page).nth(2).locator(".meta")).toHaveText("Villa 12 hasn't signed up yet.");
+  await expect(cards(page).nth(2).locator("b")).toContainText("Haq al Laila · ");
+  await expect(cards(page).nth(3).locator("b")).toContainText("Football pitch 2 · ");
+  await expect(cards(page).nth(3).locator(".meta")).toHaveText("18:00–19:00");
+  await expect(page.locator("#fyEmpty, .fyfail")).toHaveCount(0);
+  await cards(page).nth(1).click();
+  await expect(page).toHaveURL(/cats\/\?tab=reports$/);
+});
+
+test("HV2c: every kind present → cut to 4, in tier order (missing, seen out, then the to-dos)", async ({ page }) => {
+  await hub(page, { scopes: ["cats"], forMe: HUB_FULL });
+  await expect(cards(page)).toHaveCount(4);
+  await expect(cards(page).locator("b")).toHaveText(["Biscuit", "Mochi was seen out", "3 stray reports waiting", "A neighbour asked to borrow your Tent"]);
+});
+
+test("HV2c: within a kind, cards coalesce: 2 missing pets → Pets; 2 of your pets seen out → Pets", async ({ page }) => {
+  await hub(page, { modules: ONLY("pets"), forMe: {
+    missing: { n: 2, first: { id: HUB_PET, name: "Biscuit", species: "cat", since: hubAgo(2), note: null } },
+    seen_out: [{ id: HUB_PET2, name: "Mochi", at: hubAgo(1) }, { id: "p3", name: "Luna", at: hubAgo(3) }] } });
+  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page).locator("b")).toHaveText(["2 missing pets", "2 of your pets were seen out"]);
+  await expect(cards(page).nth(0).locator(".meta")).toHaveText("The latest: Biscuit");
+  await expect(cards(page).nth(1).locator(".meta")).toHaveText("Mochi, Luna");
+  expect(await cards(page).evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(["pets/", "pets/"]);
+});
+
+test("HV2c: your pet seen out in the last 24 h → a missing-tier card after missing pets, to the pet", async ({ page }) => {
+  await hub(page, { modules: ONLY("pets"), forMe: { missing: HUB_FULL.missing, seen_out: HUB_FULL.seen_out } });
+  await expect(cards(page).locator(".kicker")).toHaveText(["Missing nearby", "Seen out"]);
+  const seen = cards(page).nth(1);
+  await expect(seen.locator("b")).toHaveText("Mochi was seen out");
+  await expect(seen.locator(".meta")).toHaveText("1 h ago");
+  await expect(seen).toHaveAttribute("href", "pets/?pet=" + HUB_PET2);
+});
+
+// ── row 3: empty and failure ──
+for (const [name, opts, text] of [
+  ["a resident", { modules: ONLY("events") }, "Event sign-ups, your next booking and missing pets nearby show up here."],
+  ["a Cats volunteer (Cats on)", { modules: Object.assign({}, OFF, { cats: { enabled: true } }), scopes: ["cats_vol"] },
+    "Event sign-ups, your next booking, missing pets nearby and your to-dos show up here."],
+  ["Marketplace on", { modules: Object.assign({}, OFF, { marketplace: { enabled: true } }) },
+    "Event sign-ups, your next booking, missing pets nearby and your listings show up here."],
+  ["a Cats coordinator with Borrow on", { modules: Object.assign({}, OFF, { cats: { enabled: true }, borrow: { enabled: true } }), scopes: ["cats"] },
+    "Event sign-ups, your next booking, missing pets nearby, your to-dos and your listings show up here."],
+]) {
+  test(`HV2c: an empty answer → the friendly card, worded for ${name}`, async ({ page }) => {
+    const { calls } = await hub(page, opts);
+    await expect(page.locator("#fyEmpty b")).toHaveText("Nothing needs you right now.");
+    await expect(page.locator("#fyEmpty p")).toHaveText(text);
+    await expect(page.locator(".fyfail")).toHaveCount(0);
+    expect(named(calls, "jc_home_for_me")).toHaveLength(1);
+  });
+}
+
+test("HV2c: the read fails → \"Couldn't load your updates.\", never the empty card; Try Again reads once more", async ({ page }) => {
+  const { calls } = await hub(page, { fail: (n) => n === 1, forMe: { booking: HUB_FULL.booking } });
+  await expect(page.locator(".fyfail p")).toHaveText("Couldn't load your updates.");
+  await expect(page.locator("#fyEmpty")).toHaveCount(0);
+  await expect(cards(page)).toHaveCount(0);
+  await page.getByRole("button", { name: "Try Again" }).click();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(page.locator(".fyfail")).toHaveCount(0);
+  expect(named(calls, "jc_home_for_me")).toHaveLength(2);
+});
+
+test("HV2c: a section failed on the server → the cards it has + the failure box, never the empty card", async ({ page }) => {
+  await hub(page, { forMe: { booking: HUB_FULL.booking, failed: ["event"] } });
+  await expect(cards(page)).toHaveCount(1);
+  await expect(page.locator(".fyfail p")).toHaveText("Couldn't load your updates.");
+  await expect(page.locator("#fyEmpty")).toHaveCount(0);
+});
+
+test("HV2c: nothing at all but a failed section → the failure box, not \"Nothing needs you\"", async ({ page }) => {
+  await hub(page, { forMe: { failed: ["missing"] } });
+  await expect(page.locator(".fyfail")).toBeVisible();
+  await expect(page.locator("#fyEmpty")).toHaveCount(0);
+});
+
+test("HV2c: a Marketplace answer missing its lists (MK renamed a key) → the failure box, not a silent nothing", async ({ page }) => {
+  await hub(page, { modules: Object.assign({}, OFF, { marketplace: { enabled: true } }), forMe: { market: { sell: {}, borrow: {} } } });
+  await expect(page.locator(".fyfail")).toBeVisible();
+  await expect(page.locator("#fyEmpty")).toHaveCount(0);
+});
+
+// ── row 4: Marketplace and Borrow ──
+test("HV2c: Marketplace: check-ins + ended coalesce; requests, Still Lending, due tomorrow, overdue; all to Mine", async ({ page }) => {
+  await hub(page, { modules: Object.assign({}, OFF, { marketplace: { enabled: true }, borrow: { enabled: true } }), forMe: { market: HUB_FULL.market } });
+  // to-do tier (requests, listings, Still Lending) then the deadline tier (overdue, to return): cut to 4
+  await expect(cards(page).locator(".kicker")).toHaveText(["Waiting for you", "Waiting for you", "Waiting for you", "Overdue"]);
+  await expect(cards(page).locator("b")).toHaveText(["A neighbour asked to borrow your Tent", "2 listings need a look",
+    "Still lending your Pressure washer?", "Return the Ladder to Villa 40"]);
+  await expect(cards(page).nth(3).locator(".meta")).toHaveText("Was due " + await page.evaluate((d) => jcDayText(d), hubDay(-2)));
+  expect(await cards(page).evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(Array(4).fill("marketplace/?tab=mine"));
+  await expect(page.locator("#hubMk-sell, #hubMk-borrow")).toHaveCount(0);           // MK's interim notice is gone (H6)
+});
+
+test("HV2c: Borrow reminders: due tomorrow → To return; overdue → Overdue; due in 3 days → none", async ({ page }) => {
+  const loan = (id, title, d, overdue) => ({ listing: "l" + id, loan: "o" + id, title, lender_home: HUB_HOME40, return_by: hubDay(d), overdue });
+  await hub(page, { modules: Object.assign({}, OFF, { borrow: { enabled: true } }), forMe: { market: hubMarket({ borrow: {
+    borrowed: [loan(1, "Ladder", -1, true), loan(2, "Drill", 1, false), loan(3, "Tent", 3, false)] } }) } });
+  await expect(cards(page)).toHaveCount(2);
+  await expect(cards(page).locator(".kicker")).toHaveText(["Overdue", "To return"]);
+  await expect(cards(page).locator("b")).toHaveText(["Return the Ladder to Villa 40", "Return the Drill to Villa 40"]);
+  await expect(cards(page).nth(0)).toHaveClass(/todo/);
+  await expect(cards(page).nth(1).locator(".meta")).toHaveText("Due " + await page.evaluate((d) => jcDayText(d), hubDay(1)));
+  expect(await cards(page).evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(["marketplace/?tab=mine", "marketplace/?tab=mine"]);
+});
+
+test("HV2c: both Marketplace switches off → no Marketplace card, no Marketplace or Borrow tile", async ({ page }) => {
+  const { calls } = await hub(page, { modules: ONLY("events"), forMe: { market: HUB_FULL.market } });
+  await expect(page.locator("#fyEmpty")).toBeVisible();      // the server sends market: null while both are off
+  await expect(page.locator('#tiles [data-tile="marketplace"], #tiles [data-tile="borrow"]')).toHaveCount(0);
+  expect(named(calls, "jc_market_for_me")).toEqual([]);
+});
+
+// ── row 5: the stray-reports to-do by role ──
+for (const [who, scopes, shown] of [["a Cats coordinator", ["cats"], true], ["a Cats volunteer", ["cats_vol"], true],
+  ["a community admin", ["community"], true], ["a resident", [], false]]) {
+  test(`HV2c: stray reports waiting, ${who} → ${shown ? "a to-do card to Cats → Reports" : "no card"}`, async ({ page }) => {
+    await hub(page, { modules: Object.assign({}, OFF, { cats: { enabled: true }, events: { enabled: true } }), scopes,
+                      forMe: { cat_reports: { n: 1, oldest_at: hubAgo(5) } } });
+    if (shown) {
+      await expect(cards(page)).toHaveCount(1);
+      await expect(cards(page).locator("b")).toHaveText("1 stray report waiting");
+      await expect(cards(page)).toHaveAttribute("href", "cats/?tab=reports");
+    } else {
+      await expect(page.locator("#fyEmpty")).toBeVisible();
+      await expect(cards(page)).toHaveCount(0);
+    }
+  });
+}
+
+// ── rows 6–7: tiles and What You Can Do Here ──
+test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here below, one row per tile, positive copy", async ({ page }) => {
+  await hub(page);
+  const tiles = page.locator("#tiles > li");
+  await expect(tiles).toHaveCount(7);
+  expect(await tiles.evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"]);
+  await expect(page.locator("#tiles a.tile b")).toHaveText(["Events", "Bookings", "Pets", "Community Cats", "Marketplace", "Borrow", "The Community"]);
+  await expect(page.locator("#tiles a.tile small")).toHaveText(["Community events, mapped", "Book courts and pitches",
+    "The neighborhood pet directory", "Feeding, care and the cat register", "Buy, sell and give away",
+    "Borrow and lend among neighbours", "Find a neighbour's home, get directions"]);
+  expect(await page.locator("#tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(
+    ["events/", "bookings/", "pets/", "cats/", "marketplace/", "marketplace/?tab=borrow", "community/"]);
+  const [a, b, c] = await tiles.evaluateAll((ns) => ns.slice(0, 3).map((n) => n.getBoundingClientRect()));
+  expect(Math.round(a.top)).toBe(Math.round(b.top));                    // 2 columns: the 1st and 2nd share a row …
+  expect(c.top).toBeGreaterThan(a.bottom - 1);                          // … the 3rd starts the next
+  expect(Math.round(a.height)).toBe(Math.round(b.height));
+  for (const box of await page.locator("#tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
+  await expect(page.locator("#explain li")).toHaveCount(7);
+  await expect(page.locator('#explain li[data-x="marketplace"]')).toHaveText("Sell or give away things to neighbours, and agree the price and pickup directly with each other.");
+  await expect(page.locator('#explain li[data-x="borrow"]')).toHaveText("Lend things you don't use every day, or borrow a neighbour's: ask, collect, and return by the date you agree.");
+  await expect(page.locator("#hub")).not.toContainText("part of the deal");
+  await expect(page.locator("#explain .foot")).toHaveText("Make the bottom bar yours in My Home → Account");
+  await expect(page.locator("#explain .foot a")).toHaveAttribute("href", "home/?tab=account");
+  // order on the page: For You, Explore, What You Can Do Here
+  await expect(page.locator("#hub h2.group")).toHaveText(["For You", "Explore", "What You Can Do Here"]);
+  const y = await page.locator("#foryou, #tiles, #explain").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().top));
+  expect(y[0]).toBeLessThan(y[1]); expect(y[1]).toBeLessThan(y[2]);
+});
+
+test("HV2c: off core modules → a Coming Soon tile that isn't a link; Cats, Marketplace, Borrow hidden; the explainer still shows", async ({ page }) => {
+  await hub(page, { modules: OFF });
+  expect(await page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "pets", "community"]);
+  await expect(page.locator("#tiles a")).toHaveCount(0);
+  await expect(page.locator("#tiles .tile.off .chip")).toHaveText(["Coming Soon", "Coming Soon", "Coming Soon", "Coming Soon"]);
+  await expect(page.locator("#explain li")).toHaveCount(4);
+  await expect(page.locator("#explain .foot")).toBeVisible();
+});
+
+// ── row 9: Back re-reads ──
+test("HV2c: back to the hub from the page cache (pageshow persisted) → For You is read again", async ({ page }) => {
+  const { calls } = await hub(page, { forMe: (n) => (n === 1 ? { booking: HUB_FULL.booking } : {}) });
+  await expect(cards(page)).toHaveCount(1);
+  await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
+  await expect(page.locator("#fyEmpty")).toBeVisible();
+  expect(named(calls, "jc_home_for_me")).toHaveLength(2);
+});
+
+// ── row 10: Arabic ──
+test("HV2c: Arabic: headings, cards and tiles in Arabic, the chevrons mirror", async ({ page }) => {
+  await hub(page, { lang: "ar", scopes: ["cats"], forMe: { missing: HUB_FULL.missing, event: HUB_FULL.event } });
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("#hub h2.group")).toHaveText(["يخصّك", "استكشف", "ماذا يمكنك أن تفعل هنا"]);
+  await expect(cards(page).locator(".kicker")).toHaveText(["مفقود بالقرب منك", "التسجيل مفتوح"]);
+  await expect(cards(page).nth(1).locator("b")).toContainText("حق الليلة");
+  await expect(page.locator('#explain li[data-x="borrow"] b')).toHaveText("أعِر ما لا تستخدمه كل يوم، أو استعِر من جارك:");
+  expect(await cards(page).first().locator(".chev").evaluate((n) => getComputedStyle(n).transform)).toBe("matrix(-1, 0, 0, 1, 0, 0)");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/hv2c-hub-ar.png", fullPage: true });
+});

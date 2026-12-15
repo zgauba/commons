@@ -75,6 +75,9 @@ async function stubBackend(page, opts = {}) {
     jc_config_get: () => ok(CONFIG),
     jc_hit: () => ({ status: 204, body: null }),
     jc_me_get: (args, ctx) => (ctx.signedIn ? ok(MEMBER) : raise("NOT_SIGNED_IN")),
+    // === HV2c (Commons home v2): the hub's one For You read; an empty answer unless a spec gives its own ===
+    jc_home_for_me: (args, ctx) => (ctx.signedIn ? ok({ v: 1, failed: [] }) : raise("NOT_SIGNED_IN")),
+    // === end HV2c ===
   }, opts.rpc || {});
   const authHandlers = Object.assign({
     signup: (b) => ok(session(b.email)),

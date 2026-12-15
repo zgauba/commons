@@ -132,20 +132,28 @@ test("CC-7c: Cats off → no Report a stray cat line on Pets", async ({ page }) 
   await expect(page.locator("#rpCtaHelp")).toHaveCount(0);
 });
 
-test("My Pets: my pet seen out on its own in the last 24 h → an amber line; older → none; the hub card says it too", async ({ page }) => {
+test("My Pets: my pet seen out on its own in the last 24 h → an amber line; older → none; the hub's For You says it too", async ({ page }) => {
   const out = "2026-11-11T04:30:00Z";
   const b = backend({ alerts: { missing: [{ id: ID(2), name: "Luna" }], seen_out: [{ id: ID(6), name: "Mochi", at: out }] },
     extra: [{ id: ID(9), kind: "owned", species: "dog", name: "Bruno", home: MINE_HOME, last_seen_at: "2026-11-10T04:00:00Z" }] });
   b.st.pets.find((p) => p.name === "Mochi").last_seen_at = out;
+  // HV2c: the hub reads jc_home_for_me (as the live HV2a function answers for this home), never jc_pets_alerts
+  b.rpc.jc_home_for_me = () => ({ status: 200, body: { v: 1, failed: [], cat_reports: null, event: null, booking: null, market: null,
+    missing: { n: 1, first: { id: ID(2), name: "Luna", species: "cat", since: "2026-11-10T20:00:00Z", note: null } },
+    seen_out: [{ id: ID(6), name: "Mochi", at: out }] } });
   const { calls } = await open(page, b, { q: "?tab=mine" });
-  const before = named(calls, "jc_pets_alerts").length;
+  const before = named(calls, "jc_pets_alerts").length, hubBefore = named(calls, "jc_home_for_me").length;
   await expect(page.locator(`#ptMine [data-pet="${ID(6)}"] .seenout`)).toHaveText("Seen out on their own · 2 h ago");
   await expect(page.locator(`#ptMine [data-pet="${ID(9)}"] .seenout`)).toHaveCount(0);
   await page.goto("./");
-  await expect(page.locator("#hubPets .hubmiss")).toHaveText("1 missing pet");
-  await expect(page.locator("#hubPets .hubout")).toHaveText("Mochi was seen out · 2 h ago");
-  await expect.poll(() => named(calls, "jc_pets_alerts").length).toBe(before + 1);   // one read per hub visit
-  if (process.env.SHOT_DIR) await page.locator("#hubPets").locator("xpath=..").screenshot({ path: process.env.SHOT_DIR + "/pt-hub.png" });
+  const fy = page.locator("#fyList a.fy");
+  await expect(fy.locator("b")).toHaveText(["Luna", "Mochi was seen out"]);           // missing first, then seen out
+  await expect(fy.nth(1).locator(".kicker")).toHaveText("Seen out");
+  await expect(fy.nth(1).locator(".meta")).toHaveText("2 h ago");
+  await expect(fy.nth(1)).toHaveAttribute("href", "pets/?pet=" + ID(6));
+  expect(named(calls, "jc_home_for_me")).toHaveLength(hubBefore + 1);                 // one read per hub visit
+  expect(named(calls, "jc_pets_alerts")).toHaveLength(before);
+  if (process.env.SHOT_DIR) await page.locator("#foryou").screenshot({ path: process.env.SHOT_DIR + "/pt-hub.png" });
 });
 
 for (const lang of ["en", "ar"]) {

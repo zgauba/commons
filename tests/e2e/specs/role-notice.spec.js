@@ -114,7 +114,7 @@ test("a member with no new roles sees no notice", async ({ page }) => {
   const b = roleBackend({ scopes: ["pets"] });
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
-  await expect(page.locator("#cards .card").first()).toBeVisible();
+  await expect(page.locator("#tiles .tile").first()).toBeVisible();
   await expect(notes(page)).toHaveCount(0);
   await expect(page.locator("#roleNotes")).toBeHidden();
 });

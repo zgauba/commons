@@ -655,6 +655,7 @@ so the Commons button feels wasted. Needs `/plan-change`, and a clickable mockup
 - Decide with the mockup: a small fixed Commons icon at the far left of the bottom bar (6 buttons for organizers;
   Apple's guidance is 3–5; Arabic / renamed labels get tight; Commons icon vs My Home icon confusion).
 - **News** (organizer posts) stays its own track ("News on the Commons home" above) — DB + posting rules.
+- **HV2 built (2026-12-15)**: plan `docs/plans/HV2-plan.md` (decisions H1–H8, A6: bar unchanged, no fixed Commons icon; one read `jc_home_for_me`). HV2a #66 (DB, live), HV2b #67 (Cats volunteers' read-only Reports), HV2c (the hub: For You · Explore · What You Can Do Here). Follow-ups: other organizer queues as to-dos, a sign-up close date on the event card, birthday shout-out, drop `jc_pets_alerts` (no caller since HV2c).
 
 ### Email — provider + minimization rules  ·  decision of record (Zee 2026-11-17)  ·  nothing built yet
 **Provider: stay on Resend, Free plan** (3,000 / month, 100 / day). Already integrated (the feedback job; key in Vault).
