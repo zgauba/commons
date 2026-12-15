@@ -23,6 +23,7 @@ Line numbers are from `main` at
 ## A. Changes to existing lines of protected files
 
 ### A1 — `commons/assets/api.js` lines 48–49: section name / title maps (no MK block in api.js) · MK-b (+ `borrow` in MK-d, A8)
+**Approved by Zeeshan 2026-12-15** (question tool, "Accept + merge" on #59 / #60).
 Before:
 ```js
 var JC_MOD_NAME  = { events: "module_events", bookings: "module_bookings", pets: "feat_pets",   cats: "feat_cats",   community: "module_community" };
@@ -39,6 +40,7 @@ Conflict note: R6 may touch these lines — merge, don't replace.
 Proof: `marketplace.spec.js` "a renamed Marketplace uses its own name"; `section-names.spec.js`.
 
 ### A2 — `commons/assets/landing.js`: Commons home cards + the Marketplace notice (no marker block in landing.js) · MK-b (+ Borrow in MK-d)
+**Approved by Zeeshan 2026-12-15** (question tool, "Accept + merge" on #59 / #60).
 Three edits in one place, because they touch the same lines. Pattern copied from the Pets card's alert lines
 (`petAlertsHtml` / `loadPetAlerts`, R5b-2b-2a): one read per hub visit, only while a flag is on, unreadable → no line,
 never an error on the hub; the amber `b.hubout` look inside `.hubalerts` (already styled in the hub CSS, no new CSS).
@@ -116,6 +118,7 @@ home" (a Buy & Sell line shown with 2 sell cards and no Borrow line, absent with
 links to `marketplace/?tab=mine`); `marketplace-borrow.spec.js` "Borrow alone"; existing `landing.spec.js` cases pass.
 
 ### A3 — `commons/assets/nav.js` lines 42–44 and 50: comment + role name uses the section name · MK-b
+**Approved by Zeeshan 2026-12-15** (question tool, "Accept + merge" on #59 / #60).
 Before (comment):
 ```js
 /* Cats roles (CC-1: coordinators 'cats', volunteers 'cats_vol') work on the Cats page only: they never show
@@ -141,6 +144,7 @@ Bookings; unrenamed it still reads "Marketplace admins". `JC_NOT_ORGANIZER` unch
 Proof: `admin-admins.spec.js` (text unchanged); `marketplace.spec.js` renamed case.
 
 ### A4 — `commons/admin/admin.js` lines 83–91: Marketplace admins listed while either module is on · MK-c
+**Approved by Zeeshan 2026-12-15** (question tool, "Accept + merge" on #59 / #60).
 Before:
 ```js
 /* AG-1: Marketplace admins exist before the Marketplace does (MK): listed only once someone holds it or a link is open */
@@ -173,6 +177,7 @@ Proof: `admin-admins.spec.js` + "Marketplace admins show while Marketplace or Bo
 Marketplace doesn't exist yet" at `admin-admins.spec.js:524` is reworded in the same PR (test file, not protected).
 
 ### A5 — `commons/assets/strings/admin.js` line 38 (EN) and line 440 (AR): what the role can do · MK-c
+**Approved by Zeeshan 2026-12-15** (question tool, "Accept + merge" on #59 / #60).
 Before (EN): `    adm_ad_can_marketplace: "Marketplace: nothing to run yet. The role starts working when the Marketplace opens. No Organizer Tools.",`
 After (EN): `    adm_ad_can_marketplace: "Marketplace and Borrow: hide, show again or remove reported listings, on the Marketplace page. No Organizer Tools.",`
 Before (AR): `    adm_ad_can_marketplace: "السوق: لا شيء لإدارته بعد. يبدأ هذا الدور عمله عند إطلاق السوق. بلا أدوات المنظمين.",`
@@ -188,6 +193,7 @@ role check too — a second shared change. **Not applied under the default.**
 Proof (if applied): `shell.spec.js` organizer bar + a Marketplace-admin case.
 
 ### A7 — `commons/admin/admin.js` lines 1347, 1350–1352, 1401: scope names, Section names, Modules · MK-c (+ `borrow` in MK-d, A8)
+**Approved by Zeeshan 2026-12-15** (question tool, "Accept + merge" on #59 / #60).
 Before:
 ```js
 function scopeName(s){ return s === "events" || s === "bookings" || s === "pets" ? jcModName(s) : jcT("scope_" + s); }   /* RM-ok */
