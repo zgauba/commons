@@ -54,3 +54,43 @@ No plan: three small fixes asked for in session. The contract covers them. The i
 | 4 | Full local suite + CI | FAIL | Not run by the evaluator (the brief limited it to mobile specs on a low-memory machine); CI not yet run |
 
 Fixes: #1 `home-v2.spec` now asserts both For You lines in EN and AR (re-agreed, self: proof added). #4: the final round runs the full suite itself with fewer workers.
+
+### Round 2 (final), HEAD 30ef0cd, contract 5b312921 — NOT READY
+
+| # | Check (short) | Verdict | Evidence (short) |
+|---|---|---|---|
+| 1 | My Listings tab + the Commons home lines | PASS | Full run, mobile + webkit; home-v2 EN + AR line assertions; sweep pictures |
+| 2 | Type / Category labels | PASS | marketplace.spec "browsing"; pictures EN / AR / Borrow |
+| 3 | `#bar` landing | PASS | home.spec "#bar"; home-v2 href; its own `/shot` |
+| 4 | Full local suite + CI | FAIL | Its own run (`--workers=2`): 2240 passed, **1 failed**: [webkit] cats.spec.js:1082 CC-5, `toBeFocused()` on a clicked checkbox. CI green on 30ef0cd |
+| 5 | The Community explainer copy | PASS | home-v2 EN + AR assertions |
+
+Fix (not a dispute): the CC-5 line asserted that a *clicked* checkbox has focus, which depends on the browser (WebKit often doesn't focus a clicked checkbox). Its purpose (D9) is "the vaccine box shows in place, no redraw". It now tags the checkbox node before the ticks and asserts the same node is still there and ticked (3ce8b5f). 10/10 with `--repeat-each=5` on mobile + webkit. Code review of the fix: 0 findings.
+
+### Round 3 (final), HEAD 3ce8b5f, contract 5b312921 — READY
+
+| # | Check (short) | Verdict | Evidence (short) |
+|---|---|---|---|
+| 1 | My Listings tab + the Commons home lines (EN + AR) | PASS | Full run; marketplace / borrow / moderation tab tests; home-v2:137 and :151 MKL Arabic; sweep 003 (EN), 005 (AR) |
+| 2 | Type / Category labels (EN + AR), Borrow labelled | PASS | marketplace.spec:166; sweep 003, 005, 002 |
+| 3 | `#bar` lands on the Bottom Bar section; fragment dropped | PASS | home.spec:235 mobile + webkit; home-v2:194 href; `/shot` bar-en.png |
+| 4 | Full local suite + CI | PASS | `--workers=2`: 2241 passed, 5 skipped (strings-parity on webkit), 0 failed (11.0 min); every CI check passed on 3ce8b5f = HEAD |
+| 5 | The Community explainer copy (EN + AR) | PASS | home-v2:194 and :242, mobile + webkit |
+
+PASS 5 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY. Re-agreed rows: #1 tighter (self), #5 tighter (self). Possible flakes: none.
+
+## Evaluator disputes
+
+None.
+
+## Code reviews after the first
+
+| Head | Scope | Result |
+|---|---|---|
+| 30ef0cd | For You / explainer assertions, the copy change | 0 findings, approve |
+| 3ce8b5f | cats.spec CC-5 no-redraw check | 0 findings: still fails on a redraw; stronger than the focus check |
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=3ce8b5f2050ea9f74a9146e1f472daee4df25dfb contract=5b312921
+CODE-REVIEW: critical=0 high=0 head=3ce8b5f2050ea9f74a9146e1f472daee4df25dfb
