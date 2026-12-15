@@ -572,3 +572,104 @@ test("SN-2 Arabic name screen: same panel as the account step, RTL", async ({ pa
   await expect(page.locator("form.panel label:has(#dname)")).toHaveText("اسمك");
   await expect(page.locator("#go")).toHaveText("احفظ وتابع");
 });
+
+// JWC (incident 2026-11-17): right code, wrong community. jc_join answers 200 + {"error":"WRONG_COMMUNITY"}; the join
+// step says so in the reader's language and never names the other community.
+for (const [lang, text, dir] of [
+  ["en", "This code is for a different community. Open the exact link you were sent.", "ltr"],
+  ["ar", "هذا الرمز لمجتمع آخر. افتح الرابط نفسه الذي أُرسل إليك.", "rtl"],
+]) {
+  test(`JWC wrong-community code: says so, names nothing (${lang})`, async ({ page }) => {
+    const { calls } = await stubBackend(page, { rpc: Object.assign(joinFlowRpc(() => ok({ error: "WRONG_COMMUNITY" })),
+      { jc_display_name_set: () => ok(MEMBER_NO_HOME) }) });
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("account/?view=join");
+    await page.locator("#code").fill("OTHER-COMMUNITY-CODE");
+    await page.locator("#go").click();
+    await page.locator("#dname").fill("Sam");
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#go").click();
+    await expect(page.locator("#msg")).toHaveText(text);
+    await expect(page.locator("html")).toHaveAttribute("dir", dir);
+    await expect(page.locator("#view")).not.toContainText("e2e");
+    await expect(page.locator("#code")).toBeVisible();                     // back on the code step, ready for the right link
+    expect(calls.filter((c) => c.name === "jc_join").length).toBe(1);
+    expect(calls.some((c) => c.name === "jc_display_name_set")).toBe(false);
+  });
+}
+
+// JWC regression: a code valid nowhere still gets today's BAD_CODE text, on the same code step (EN + AR).
+for (const [lang, text] of [
+  ["en", "That code didn't work. Check it in the WhatsApp group and try again."],
+  ["ar", "الرمز غير صحيح. تحقّق منه في مجموعة واتساب وحاول مرة أخرى."],
+]) {
+  test(`JWC regression: a code valid nowhere keeps the BAD_CODE text (${lang})`, async ({ page }) => {
+    await stubBackend(page, { rpc: joinFlowRpc(() => ok({ error: "BAD_CODE" })) });
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("account/?view=join");
+    await page.locator("#code").fill("NOT-A-CODE");
+    await page.locator("#go").click();
+    await page.locator("#dname").fill("Sam");
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#go").click();
+    await expect(page.locator("#msg")).toHaveText(text);
+    await expect(page.locator("#code")).toBeVisible();
+  });
+}
+
+// JWC: the community chosen by a link outlives the tab: a new tab and the saved app's entry point (manifest start_url
+// "./") keep it; a later link switches it.
+test("JWC remembered community: new tab + saved app keep ?community=e2e; a later link switches it", async ({ context, page }) => {
+  const cfg = (a) => ok(a.p_community === "e2e" ? { id: "e2e", name_en: "E2E Test Commons", name_ar: null, modules: {} } : require("./stub").CONFIG);
+  await stubBackend(page, { rpc: { jc_config_get: cfg } });
+  await page.goto("account/?view=join&community=e2e");
+  await expect(page.locator(".who")).toContainText("e2e");
+
+  const app = await context.newPage();                                      // (b) the saved app opens start_url "./"
+  const appStub = await stubBackend(app, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)),
+    { jc_display_name_set: () => ok(MEMBER_NO_HOME), jc_config_get: cfg }) });
+  await app.goto("./");
+  const card = app.locator('.community[data-community="e2e"]');
+  await expect(card).toBeVisible();
+  await card.getByRole("link", { name: "Join" }).click();
+  await expect(app.locator(".who")).toContainText("e2e");
+  await app.locator("#code").fill("ABCD-EFGH-JK");                         // …and that join step signs up to e2e
+  await app.locator("#go").click();
+  await app.locator("#dname").fill("Sam");
+  await app.locator("#email").fill("b@example.com");
+  await app.locator("#password").fill("long-enough-pw");
+  await app.locator("#go").click();
+  await expect.poll(() => appStub.calls.filter((c) => c.name === "jc_join").length).toBe(1);
+  expect(appStub.calls.find((c) => c.name === "jc_join").args.p_community).toBe("e2e");
+  await app.close();                                                        // (the page navigates on after sign-up: nothing more read here)
+
+  const other = await context.newPage();                                    // a later ?community=jubail link wins…
+  // signed out again for these steps: the sign-up above left a session; drop it before any page script runs
+  await other.addInitScript(() => Object.keys(localStorage).filter((k) => k.endsWith("-auth-token")).forEach((k) => localStorage.removeItem(k)));
+  await stubBackend(other, { rpc: { jc_config_get: cfg } });
+  await other.goto("./");
+  expect(await other.evaluate(() => localStorage.getItem("jc_community"))).toBe("e2e");   // the sign-up kept the choice
+  await other.goto("account/?view=join&community=jubail");
+  await expect(other.locator("#code")).toBeVisible();
+  await other.goto("./");                                                   // …and is remembered: only Jubail listed
+  await expect(other.locator(".community")).toHaveCount(1);
+  await expect(other.locator('.community[data-community="e2e"]')).toHaveCount(0);
+  await other.goto("account/?view=join&community=e2e");                     // the tester's link again
+  await other.close();
+
+  const tab = await context.newPage();                                      // (a) a new tab, plain join link → joins e2e
+  const { calls } = await stubBackend(tab, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)),
+    { jc_display_name_set: () => ok(MEMBER_NO_HOME), jc_config_get: cfg }) });
+  await tab.goto("account/?view=join");
+  await expect(tab.locator(".who")).toContainText("e2e");
+  await tab.locator("#code").fill("ABCD-EFGH-JK");
+  await tab.locator("#go").click();
+  await tab.locator("#dname").fill("Sam");
+  await tab.locator("#email").fill("a@example.com");
+  await tab.locator("#password").fill("long-enough-pw");
+  await tab.locator("#go").click();
+  await expect.poll(() => calls.filter((c) => c.name === "jc_join").length).toBe(1);
+  expect(calls.find((c) => c.name === "jc_join").args.p_community).toBe("e2e");
+});

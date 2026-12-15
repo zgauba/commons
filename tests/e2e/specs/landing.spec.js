@@ -234,3 +234,54 @@ test("Marketplace off: no Marketplace tile and no jc_market_for_me call", async 
   await expect(page.locator('#tiles [data-tile="marketplace"]')).toHaveCount(0);
   expect(calls.filter((c) => c.name === "jc_market_for_me")).toEqual([]);
 });
+
+// JWC: a community with no join code yet shows "Opens Soon" (a label, not a button) where Join was, with a line for
+// testers sent a link; Sign In stays. A community taking joins keeps its Join button. A failed read keeps Join.
+for (const [lang, chip, note, dir] of [
+  ["en", "Opens Soon", "Joining opens soon. Were you sent a join link? Open that exact link.", "ltr"],
+  ["ar", "يفتح قريباً", "سيفتح الانضمام قريباً. هل أُرسل إليك رابط انضمام؟ افتح ذلك الرابط نفسه.", "rtl"],
+]) {
+  test(`JWC opens soon: closed community labelled, open community keeps Join (${lang})`, async ({ page }) => {
+    const { calls } = await stubBackend(page, { rpc: {
+      jc_config_get: (a) => ok(a.p_community === "e2e" ? { id: "e2e", name_en: "E2E Test Commons", name_ar: null, modules: {} } : CONFIG),
+      jc_join_open: (a) => ok(a.p_community === "e2e"),
+    } });
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("./?community=e2e");
+    await expect(page.locator("html")).toHaveAttribute("dir", dir);
+    const closed = page.locator(".community[data-community=jubail]");
+    await expect(closed.locator(".chip")).toHaveText(chip);
+    await expect(closed.locator('a[href*="view=join"]')).toHaveCount(0);
+    await expect(closed.getByRole("button")).toHaveCount(0);
+    await expect(closed.locator(".jwcnote")).toHaveText(note);
+    await expect(closed.locator('a[href="account/?community=jubail"]')).toBeVisible();          // Sign In stays
+    const open = page.locator('.community[data-community="e2e"]');
+    await expect(open.locator('a[href="account/?community=e2e&view=join"]')).toBeVisible();      // Join stays
+    await expect(open.locator(".chip")).toHaveCount(0);
+    expect(calls.filter((c) => c.name === "jc_join_open").map((c) => c.args.p_community).sort()).toEqual(["e2e", "jubail"]);
+  });
+}
+
+test("JWC opens soon: a failed read keeps the Join button (never a false 'opens soon')", async ({ page }) => {
+  const { calls } = await stubBackend(page, { rpc: { jc_join_open: () => ({ status: 500, body: { message: "boom" } }) } });
+  await page.goto("./");
+  await expect.poll(() => calls.filter((c) => c.name === "jc_join_open").length).toBe(1);
+  const card = page.locator(".community[data-community=jubail]");
+  await expect(card.getByRole("link", { name: "Join" })).toHaveAttribute("href", "account/?community=jubail&view=join");
+  await expect(card.locator(".chip")).toHaveCount(0);
+});
+
+test("JWC: a remembered community that can't be loaded (a mistyped link) is forgotten; the next visit is back to normal", async ({ page }) => {
+  await stubBackend(page, { rpc: {
+    jc_config_get: (a) => ok(a.p_community === "jubail" ? CONFIG : null),
+    jc_join_open: () => ok(true),
+  } });
+  await page.goto("./?community=typo");
+  await expect(page.locator("#errbar")).toBeVisible();                       // the link's own visit says it failed
+  await page.goto("./");                                                     // remembered, no link: still broken once…
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("jc_community"))).toBe(null);   // …and forgotten
+  await page.goto("./");
+  await expect(page.locator("#errbar")).toBeHidden();
+  await expect(page.locator('.community[data-community="typo"]')).toHaveCount(0);
+  await expect(page.locator(".community[data-community=jubail]")).toBeVisible();
+});

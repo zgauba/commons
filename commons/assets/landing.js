@@ -401,3 +401,46 @@ jcState().then(function(s){
   /* can't tell who this is (network) — the public entry is always safe to show */
   listedLoaded.then(function(){ setMode("picker"); });
 });
+
+/* JWC lane start */
+/* JWC: a community with no join code yet (Jubail until launch) shows "Opens Soon" where its Join button was, plus a line
+   for testers sent a link. jc_join_open answers true / false only, read once, the first time the picker draws (a member
+   on the hub never sees the picker, so never reads it). Unknown (not read yet, or the read failed) = Join stays: never
+   a false "opens soon" (the server still checks the code). Wraps renderPicker; integration folds this into
+   renderPicker itself (docs/plans/JWC-shared-changes.md L1). */
+var jwcOpen = {}, jwcAsked = false;
+var jwcPickerBase = renderPicker;
+function jwcReadOpen(){
+  jwcAsked = true;
+  LISTED.forEach(function(id){
+    jcAnon("jc_join_open", { p_community: id }).then(function(open){
+      if (typeof open !== "boolean") return;
+      jwcOpen[id] = open;
+      if (!open && mode === "picker") renderPicker();
+    }, function(){});
+  });
+}
+renderPicker = function(){
+  jwcPickerBase();
+  /* a remembered (not linked) community whose config couldn't be read: forget it for next time (code review M1) */
+  var jwcC = jcCommunity();
+  if (configFailed && jwcC !== "jubail" && !cfgs[jwcC] && !new URLSearchParams(location.search).get("community")) jcCommunityForget();
+  if (!jwcAsked) jwcReadOpen();
+  Array.prototype.forEach.call(document.querySelectorAll("#communities .community"), function(card){
+    if (jwcOpen[card.dataset.community] !== false) return;
+    var join = card.querySelector('a.go.ghost[href*="view=join"]');
+    if (!join) return;
+    var soon = document.createElement("span");
+    soon.className = "chip jwcsoon";
+    soon.textContent = jcT("jwc_opens_soon");
+    join.replaceWith(soon);
+    var note = document.createElement("p");
+    note.className = "help jwcnote";
+    note.textContent = jcT("jwc_opens_soon_note");
+    card.appendChild(note);
+  });
+};
+/* code review M1: the signed-out picker's first paint ran before this block; ask now so "Opens Soon" follows within one
+   read. A stored session (likely a member: the hub) still asks only if the picker draws. */
+if (mode === "picker") jwcReadOpen();
+/* JWC lane end */

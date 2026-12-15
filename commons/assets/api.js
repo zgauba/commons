@@ -22,6 +22,26 @@ function jcCommunity(){
     return sessionStorage.getItem("jc_community") || "jubail";
   } catch(e){ return (q && /^[a-z][a-z0-9-]{1,30}$/.test(q)) ? q : "jubail"; }
 }
+/* JWC lane start */
+/* JWC (incident 2026-11-17): the chosen community outlives the tab, so a new tab or the saved app keeps a tester's
+   ?community=e2e instead of falling back to Jubail. A link's ?community= always wins and replaces it. This later
+   declaration replaces the one above (both are hoisted; the last wins); integration folds it in place
+   (docs/plans/JWC-shared-changes.md A1). A tab opened before this change still has its sessionStorage choice. */
+function jcCommunity(){
+  var re = /^[a-z][a-z0-9-]{1,30}$/, q = new URLSearchParams(location.search).get("community");
+  q = q && re.test(q) ? q : null;
+  try {
+    if (q) localStorage.setItem("jc_community", q);
+    var s = localStorage.getItem("jc_community");
+    if (s && re.test(s)) return s;
+    var t = sessionStorage.getItem("jc_community");
+    return t && re.test(t) ? t : "jubail";
+  } catch(e){ return q || "jubail"; }
+}
+/* code review M1 (2026-12-15): forget a remembered community the landing page couldn't load (a mistyped link), so the
+   next visit falls back to the default instead of keeping a broken card. A link's ?community= still wins. */
+function jcCommunityForget(){ try { localStorage.removeItem("jc_community"); } catch(e){} }
+/* JWC lane end */
 
 /* Header name. The real one comes from the community's config; until it loads, the last name this
    browser saw (pages used to flash "Jubail Commons" before e.g. "E2E Test Commons" — Zee 2026-11-05),
