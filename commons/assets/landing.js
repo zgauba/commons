@@ -437,4 +437,7 @@ renderPicker = function(){
     card.appendChild(note);
   });
 };
+/* code review M1: the signed-out picker's first paint ran before this block; ask now so "Opens Soon" follows within one
+   read. A stored session (likely a member: the hub) still asks only if the picker draws. */
+if (mode === "picker") jwcReadOpen();
 /* JWC lane end */
