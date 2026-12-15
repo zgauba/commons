@@ -28,7 +28,7 @@ function rqLoad(which, then){
   }, function(e){
     if (seq !== rq.seq[which]) return;
     if (e.code === "MODULE_OFF") return show("off");
-    if (e.code === "NOT_ADMIN") { tab = "sell"; setUrl(null); if (current === "list") show("list"); return; }
+    if (e.code === "NOT_ADMIN") { tab = homeTab(); setUrl(listUrl()); paint(); if (current === "list") show("list"); return; }
     rq.lists[which] = { err: e.code || "UNKNOWN" };
     if (current === "list" && tab === "reports") { draw(); if (then) then(rq.lists[which].err); else rqMsg(rq.lists[which].err); }
   });
@@ -90,7 +90,7 @@ function reportsHtml(){
 /* after a write: Buy & Sell is read again when next shown, the queue now; then the message is said (with the read's
    refusal if the queue couldn't be read) */
 function rqDone(okText){
-  rqReset(); items = null;
+  rqReset(); listsReset();
   rqLoad(rq.show, function(err){
     if (!err) return showOk(okText);
     var t = jcT("mk_rq_err_" + err);
@@ -102,9 +102,9 @@ function rqDone(okText){
    the poster closed it) reads the queue again */
 var RQ_MOVED = ["NOT_OPEN", "NOT_FOUND", "NOT_HIDDEN"];
 function rqFail(code){
-  if (code === "NOT_ADMIN") { tab = "sell"; setUrl(null); show("list"); return true; }
+  if (code === "NOT_ADMIN") { tab = homeTab(); setUrl(listUrl()); paint(); show("list"); return true; }
   if (RQ_MOVED.indexOf(code) >= 0) {
-    rqReset(); items = null;
+    rqReset(); listsReset();
     rqLoad(rq.show, function(){ rqMsg(code); });
     draw(); rqMsg(code);
     return true;

@@ -93,7 +93,10 @@ declare
     'jc_market_list', 'jc_market_get', 'jc_market_save', 'jc_market_still', 'jc_market_relist',
     'jc_market_ended_dismiss', 'jc_market_close', 'jc_market_report', 'jc_market_photo_begin',
     'jc_market_photo_commit', 'jc_market_photo_remove', 'jc_market_for_me', 'jc_admin_market_queue',
-    'jc_admin_market_hide', 'jc_admin_market_unhide', 'jc_admin_market_remove', 'jc_admin_market_dismiss'];
+    'jc_admin_market_hide', 'jc_admin_market_unhide', 'jc_admin_market_remove', 'jc_admin_market_dismiss',
+    -- MK-d Marketplace (Borrow)
+    'jc_market_lending_set', 'jc_market_borrow_request', 'jc_market_borrow_withdraw', 'jc_market_request_seen',
+    'jc_market_loan_decide', 'jc_market_loan_lent', 'jc_market_loan_return_by', 'jc_market_loan_returned'];
 begin
   -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
   -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)

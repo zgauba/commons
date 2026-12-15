@@ -34,14 +34,14 @@ async function openModules(page) {
 }
 const rowState = (page, k) => page.locator('[data-mdpick="' + k + '"] .cur');
 
-test("community admin sees Modules: five sections in words (MK-c: + Marketplace); a section with no entry is Off", async ({ page }) => {
+test("community admin sees Modules: six sections in words (MK-c: + Marketplace, MK-d: + Borrow); a section with no entry is Off", async ({ page }) => {
   const b = modulesBackend();
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await expect(page.locator("#mdOpen")).toHaveCount(0);           // not on the Commons home, only in Organizer Tools
   await openModules(page);
-  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["Events", "Bookings", "Pets", "Cats", "Marketplace"]);
-  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["On", "On", "Off", "Off", "Off"]);
+  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["Events", "Bookings", "Pets", "Cats", "Marketplace", "Borrow"]);
+  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["On", "On", "Off", "Off", "Off", "Off"]);
 });
 
 test("a module-only admin (Events) doesn't see the Modules row", async ({ page }) => {
@@ -162,8 +162,8 @@ test("Arabic: the Modules screen and its states are translated, right to left", 
   await page.locator("#langBtn").click();
   await expect(page.locator("h1")).toHaveText("تشغيل الأقسام");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["يعمل", "يعمل", "متوقف", "متوقف", "متوقف"]);
-  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "القطط", "السوق"]);
+  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["يعمل", "يعمل", "متوقف", "متوقف", "متوقف", "متوقف"]);
+  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "القطط", "السوق", "استعارة"]);
 });
 
 test("the server says NOT_ADMIN mid-switch: the screen leaves Modules (no stale admin view)", async ({ page }) => {
@@ -204,6 +204,26 @@ test("Marketplace on / off: one jc_admin_module_set call each way; the bar follo
   await page.locator('[data-mdpick="marketplace"]').click();
   await expect(rowState(page, "marketplace")).toHaveText("Off");
   expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "marketplace", p_on: true }, { p_module: "marketplace", p_on: false }]);
+});
+
+// MK-d (shared change A8): Borrow has its own switch, apart from Marketplace
+test("Borrow on / off: one jc_admin_module_set('borrow') call each way; the bar follows; Marketplace untouched", async ({ page }) => {
+  const b = modulesBackend({ modules: Object.assign({}, START, { events: { enabled: false } }) });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  page.on("dialog", (d) => d.accept());
+  await page.locator('[data-mdpick="borrow"]').click();
+  await expect(rowState(page, "borrow")).toHaveText("On");
+  expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "borrow", p_on: true }]);
+  await expect(page.locator("#msg")).toContainText("Borrow");
+  await expect(page.locator('#tabbar a[data-tab="borrow"]')).toHaveAttribute("href", "../marketplace/?tab=borrow");
+  await expect(page.locator('#tabbar a[data-tab="marketplace"]')).toHaveCount(0);
+  await expect(rowState(page, "marketplace")).toHaveText("Off");
+  await page.locator('[data-mdpick="borrow"]').click();
+  await expect(rowState(page, "borrow")).toHaveText("Off");
+  expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "borrow", p_on: true }, { p_module: "borrow", p_on: false }]);
+  await expect(page.locator('#tabbar a[data-tab="borrow"]')).toHaveCount(0);
 });
 
 test("the log shows the four Marketplace moderation actions in words", async ({ page }) => {

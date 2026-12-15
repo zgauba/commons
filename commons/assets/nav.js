@@ -18,6 +18,7 @@ var JC_DEST = [
   /* === PV2 (Pets profile v2) additions === */
   /* === MK (Marketplace) additions === */
   { key: "marketplace", path: "marketplace/", icon: "marketplace", label: "module_marketplace", auto: true, module: "marketplace", page: true },
+  { key: "borrow", path: "marketplace/?tab=borrow", icon: "borrow", label: "module_borrow", auto: true, module: "borrow", page: true },   /* MK-d */
   /* === R6 (The Community) additions === */
   { key: "admin",     path: "admin/",     icon: "tools",     label: "tab_admin",        admin: true }
 ];

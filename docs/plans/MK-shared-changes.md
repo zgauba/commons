@@ -238,6 +238,13 @@ Proof: `modules.spec.js` + "Marketplace on / off"; `section-names.spec.js` + a M
 - `mnKeys` already includes `borrow` from A7 (filtered by its flag), so no further change.
 Why: the `borrow` switch and section name (D2). Proof: `modules.spec.js` "Borrow on / off", `section-names.spec.js`
 Borrow case, `marketplace-borrow.spec.js` "Borrow alone".
+**Approved by Zeeshan 2026-12-15** ("Accept all" on #61, relayed by the coordinator). Applied on `feat/mk-d-borrow`
+exactly as written above (api.js lines 48–49 gain `, borrow: "module_borrow"`; admin.js `MD_KEYS` gains `"borrow"`).
+Not a shared change (MK block addition): the `borrow` destination in `nav.js` `JC_DEST`, as listed at the top.
+Not needed after all: a `landing.js` change. My Borrowed's lists come back under a separate `jc_market_for_me` key
+(`borrowing`), so A2's `mkNoteCount("borrow")` still counts only the "needs a look" cards.
+Proof (as run): `modules.spec.js` "Borrow on / off …", `section-names.spec.js` "Section Names lists Borrow only while it
+is on …", `marketplace-borrow.spec.js` "only Borrow on …" and "the Borrow home card carries its own line …".
 
 ### A9 — `docs/plans/ROADMAP.md` (MK section) and `docs/architecture.md` (closeout)
 - ROADMAP: MK heading status "MK-a / b / c / d ✓ (#…)"; the 2026-12-14 decisions D1–D8 and the Q answers as one line

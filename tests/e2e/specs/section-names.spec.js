@@ -361,6 +361,17 @@ test("Section Names lists Marketplace only while it is on", async ({ page }) => 
   await expect(page.locator('form[data-mn="marketplace"]')).toBeVisible();
 });
 
+// MK-d (shared change A8): Borrow likewise, on its own switch
+test("Section Names lists Borrow only while it is on, apart from Marketplace", async ({ page }) => {
+  const b = namesBackend({ modules: Object.assign({}, ON, { borrow: { enabled: true } }) });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openNames(page);
+  await expect(page.locator("[data-mnpick] .nm")).toHaveText(["Events", "Bookings", "Pets", "Borrow", "The Community"]);
+  await page.locator('[data-mnpick="borrow"]').click();
+  await expect(page.locator('form[data-mn="borrow"]')).toBeVisible();
+});
+
 test("Section Names leaves Marketplace out while it is off", async ({ page }) => {
   const b = namesBackend();
   await stubBackend(page, { rpc: b.rpc });

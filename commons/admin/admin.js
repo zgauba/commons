@@ -1402,7 +1402,7 @@ function mnSave(k, v, form){
 }
 
 /* ---------- AM-1b — modules on / off ---------- */
-var MD_KEYS = ["events", "bookings", "pets", "cats", "marketplace"];   /* the switchable sections (AM-1a jc_admin_module_set; MK) */
+var MD_KEYS = ["events", "bookings", "pets", "cats", "marketplace", "borrow"];   /* the switchable sections (AM-1a jc_admin_module_set; MK) */
 var mdBusy = false;
 function mdSwitch(k){
   if (mdBusy || MD_KEYS.indexOf(k) < 0) return;
