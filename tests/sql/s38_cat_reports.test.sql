@@ -134,19 +134,23 @@ begin
   if jsonb_array_length(jc_cat_reports_list('open')) <> 8 then raise exception 'FAIL RP01d community admin'; end if;
   foreach s in array array[vo::text, pa::text, r2::text] loop
     perform pg_temp.s38_as(s::uuid);
-    msg := pg_temp.s38_err('select jc_cat_reports_list(''open'')');
+    -- HV2a: a volunteer reads the open queue without the number / reporter home (s55 HF30); 'closed' stays refused
+    msg := pg_temp.s38_err(case when s = vo::text then 'select jc_cat_reports_list(''closed'')' else 'select jc_cat_reports_list(''open'')' end);
     if msg is distinct from 'NOT_ADMIN' then raise exception 'FAIL RP01e % lists the queue: %', s, msg; end if;
     msg := pg_temp.s38_err(format('select jc_cat_report_close(%L, %L, null)', q5, 'not_stray'));
     if msg is distinct from 'NOT_ADMIN' then raise exception 'FAIL RP01f % closes: %', s, msg; end if;
   end loop;
   perform pg_temp.s38_as(vo);
-  if jc_private.pet_photo_can_read(v_p) then raise exception 'FAIL RP01g volunteer reads the report photo'; end if;
+  -- HV2a: a volunteer reads an open report's photo (s55 HF32), never its number
+  if not jc_private.pet_photo_can_read(v_p) then raise exception 'FAIL RP01g volunteer reads the open report photo'; end if;
+  if exists (select 1 from jsonb_array_elements(jc_cat_reports_list('open')) y where y ? 'contact' or y ? 'reporter_home') then
+    raise exception 'FAIL RP01g2 volunteer sees the number'; end if;
   perform pg_temp.s38_as(ob);
   if jsonb_array_length(jc_cat_reports_list('open')) <> 0 then raise exception 'FAIL RP01h another community sees them'; end if;
   if jc_private.pet_photo_can_read(v_p) then raise exception 'FAIL RP01i another community reads the photo'; end if;
   msg := pg_temp.s38_err(format('select jc_cat_report_close(%L, %L, null)', q5, 'not_stray'));
   if msg is distinct from 'NOT_FOUND' then raise exception 'FAIL RP01j another community closes: %', msg; end if;
-  k := k + 10;
+  k := k + 11;
 
   -- ---------- RP02 added: photo → the cat, one sighting at the pin, My reports shows the cat ----------
   perform pg_temp.s38_as(co);
