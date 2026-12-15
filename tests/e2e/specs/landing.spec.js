@@ -206,3 +206,52 @@ test("every Commons page declares itself dark, so browsers don't repaint it", as
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
   }
 });
+
+// MK-b (D9, A2; shared change A2): one line inside the Marketplace card when jc_market_for_me().sell has any card,
+// linking to Marketplace → Mine; one read per hub visit; none while the flag is off.
+const { signIn: mkSignIn } = require("./backends");
+const { marketBackend, mkId } = require("./market-backend");
+async function mkHub(page, b) {
+  const stub = await stubBackend(page, { rpc: b.rpc });
+  await mkSignIn(page);
+  return stub;
+}
+const mkCard = (page) => page.locator("#cards .card", { has: page.locator("a.go[href='marketplace/']") });
+
+test("Marketplace notice on the home: check-ins only → \"2 Marketplace listings need a look\" → Mine; one read per visit", async ({ page }) => {
+  const b = marketBackend({ forMe: { checkin: [
+    { listing: mkId(1), title: "Sofa", kind: "sale", due_at: "2026-12-13T08:00:00Z", lapsed: false },
+    { listing: mkId(2), title: "Cot", kind: "free", due_at: "2026-12-05T08:00:00Z", lapsed: true }], ended: [] } });
+  const { calls } = await mkHub(page, b);
+  const line = mkCard(page).locator("#hubMk-sell a.hubout");
+  await expect(line).toHaveText("2 Marketplace listings need a look");
+  await expect(line).toHaveAttribute("href", "marketplace/?tab=mine");
+  await expect(page.locator("#hubMk-borrow")).toHaveCount(0);
+  expect(calls.filter((c) => c.name === "jc_market_for_me")).toHaveLength(1);
+  await line.click();
+  await expect(page).toHaveURL(/marketplace\/\?tab=mine$/);
+  await expect(page.locator("#mktab-mine")).toHaveAttribute("aria-selected", "true");
+});
+
+test("Marketplace notice on the home: an ended (expired, day 90) listing only → \"1 Marketplace listing needs a look\"", async ({ page }) => {
+  const b = marketBackend({ forMe: { checkin: [], ended: [{ listing: mkId(3), title: "Bike rack", kind: "sale", ended_at: "2026-12-09T08:00:00Z" }] } });
+  await mkHub(page, b);
+  await expect(mkCard(page).locator("#hubMk-sell a")).toHaveText("1 Marketplace listing needs a look");
+});
+
+test("Marketplace notice on the home: nothing for me → no line (the card still shows)", async ({ page }) => {
+  const b = marketBackend();
+  const { calls } = await mkHub(page, b);
+  await expect(mkCard(page)).toBeVisible();
+  await expect.poll(() => calls.filter((c) => c.name === "jc_market_for_me").length).toBe(1);
+  await expect(page.locator("#hubMk-sell")).toHaveCount(0);
+});
+
+test("Marketplace notice on the home: flag off → no card, no line, no jc_market_for_me call", async ({ page }) => {
+  const b = marketBackend({ enabled: false, forMe: { checkin: [{ listing: mkId(1), title: "Sofa", kind: "sale", due_at: "2026-12-13T08:00:00Z", lapsed: false }], ended: [] } });
+  const { calls } = await mkHub(page, b);
+  await expect(page.locator("#cards h2").first()).toBeVisible();
+  await expect(mkCard(page)).toHaveCount(0);
+  await expect(page.locator("#hubMk-sell")).toHaveCount(0);
+  expect(calls.filter((c) => c.name === "jc_market_for_me")).toEqual([]);
+});

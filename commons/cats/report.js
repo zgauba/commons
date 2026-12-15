@@ -17,12 +17,7 @@ function repId(){
   var h = Array.prototype.map.call(b, function(x){ return (x + 256).toString(16).slice(1); }).join("");
   return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
 }
-/* the WhatsApp number: international only (+971 50 …, or 00971 …), so the coordinator's link opens a chat */
-function repPhone(v){
-  var d = String(v || "").replace(/[\s().-]/g, "");
-  if (/^00/.test(d)) d = "+" + d.slice(2);
-  return /^\+[0-9]{8,15}$/.test(d) ? d : null;
-}
+/* the WhatsApp number: jcWaPhone (blocks.js) — international only, so the coordinator's link opens a chat */
 /* seen: a missing cat a resident has seen (UI review #1) — { id, code, name }; the report names it in its note, and a
    coordinator links it with Already known. No cat field on the server yet, so nothing new is sent */
 function openReport(seen){
@@ -131,7 +126,7 @@ function reportView(){
 function repCheck(){
   var r = rep;
   if (r.w.lat == null && !r.place.trim()) { rpMsg("NO_WHERE"); if (el("rpPlace")) el("rpPlace").focus(); return false; }
-  if (r.wa && !repPhone(r.phone)) { rpMsg("PHONE"); if (el("rpPhone")) el("rpPhone").focus(); return false; }
+  if (r.wa && !jcWaPhone(r.phone)) { rpMsg("PHONE"); if (el("rpPhone")) el("rpPhone").focus(); return false; }
   return true;
 }
 function repSend(withPhoto){
@@ -143,7 +138,7 @@ function repSend(withPhoto){
   if (note) fields.note = note.slice(0, 280);           /* the server's cap: never cut silently mid-way on its side */
   if (r.place.trim()) fields.place = r.place.trim();
   if (r.w.lat != null) { fields.lat = r.w.lat; fields.lng = r.w.lng; }
-  if (r.wa) fields.contact = repPhone(r.phone);
+  if (r.wa) fields.contact = jcWaPhone(r.phone);
   var photo = withPhoto ? r.photo : null, where = r.place.trim(), seen = r.seen;
   repWrite(el(withPhoto ? "rpSendPhoto" : r.confirm ? "rpSendNoPhoto" : "rpSend"), function(){
     /* the same id on a retry: the server returns the first report, never a second */
