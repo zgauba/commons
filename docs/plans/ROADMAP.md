@@ -29,15 +29,16 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | popup-tap ✓ 2026-12-11 (#34); `#eventadmin=` ✓ 2026-12-11 (#39, EAL) |
 | 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | ✓ done 2026-12-11 (#40, WSH, `docs/plans/WSH-contract.md`) |
 | 6 | **Feature batch before launch prep** (Zeeshan 2026-12-14: "I do not want to get into R7 or R8 before we have [these] done … as quickly as possible", in parallel where possible): **R6 The Community**, **Pets profile v2**, **MK Marketplace** (Zeeshan 2026-12-14: in this batch too), then **Commons home v2** last (its tiles and "For you" draw on the other three) | "R6", "Pets profile v2", "MK", "Commons home v2" | not started |
-| 7 | R7, Events-launch slice (list below) | "R7" | after step 6 |
-| 8 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
+| 7 | **Web push notifications** (Zeeshan 2026-12-15: before launch) | "Web push notifications" | not started; needs `/plan-change` |
+| 8 | R7, Events-launch slice (list below), incl. the **Help site** (Zeeshan 2026-12-15: before launch) | "R7", "Help site" | after step 7 |
+| 9 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
 
 **R7 items on the launch path:** ~~SQL suite fixtures off `jubail` + drop the `00_grants` guard~~ ✓ SQLFIX
 2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · join wrong-community help · ~~retire the shared `events`
 organizer code~~ ✓ RE-1/RE-2 2026-12-14 · ~~structural
 audit of the grant model~~ ✓ audited 2026-12-12 (`docs/qa/grant-model-audit-2026-12-12.md`: 0 critical / 0 high, 5
-medium; fixes go in the retire-code migration, G5 with the account-deletion fixes) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · organizer guide
-for community and Events admins · Halloween site retirement · free-tier decision (Pro before resident data).
+medium; fixes go in the retire-code migration, G5 with the account-deletion fixes) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · **Help site**
+(resident user guide + organizer guide; replaces the separate organizer guide item) · Halloween site retirement · free-tier decision (Pro before resident data).
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
 **After the Events launch, in order** (each switched on for Jubail through AM-1 when ready): Cats pre-launch work
@@ -707,7 +708,11 @@ No switch.
   Revisit only if people complain of repeats. Nothing extra to disclose.
 - **Daily only for the first version** (rule 6's weekly option later).
 
-### Web push notifications (self-hosted)  ·  DB + app  ·  idea (Zeeshan 2026-12-15)  ·  **→ after launch**  ·  needs `/plan-change`
+### Web push notifications (self-hosted)  ·  DB + app  ·  Zeeshan 2026-12-15  ·  **→ pre-launch, build order step 7** (Zeeshan 2026-12-15: "notifications need to be prior to launch")  ·  needs `/plan-change`
+- **Launch scope:** Events is the only module on at launch, so v1 pushes are Events ones (decide the list at the plan,
+  e.g. sign-up opens for an event, a change to an event you signed up for, organizer to-dos). Each module adds its own
+  kinds when it switches on (Borrow return-by, stray reports, Parcel notice, Cats vet reminders).
+- **Daily digest email stays after launch** (it needs R8's custom SMTP); push is the launch-day channel.
 The free, first-party **real-time** channel; email (above) stays the safety net and the digest. Together they are the
 "notification channel" that Parcel notice, Borrow return reminders, stray-report alerts and Cats vet reminders wait on.
 - **How:** standard Web Push with our own VAPID keys (private key in Vault). A resident taps **Turn On Notifications**
@@ -719,8 +724,8 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 - **Needs a service worker** (Commons has a `manifest.webmanifest` but no service worker today). Push only: it must
   **not** cache pages, or an old app gets served after a deploy.
 - **iPhone catch (biggest risk):** push works on iOS 16.4+ **only after Add to Home Screen**; plain Safari gets nothing.
-  Pair it with the "Save as an app" prompt (R3) and expect partial uptake. Check how many residents would install the
-  app before building, and build the daily digest first if most won't.
+  Pair it with the "Save as an app" prompt (R3) and expect partial uptake; the launch invite and the Help site should
+  tell iPhone users to Add to Home Screen. Residents who don't install still see everything in-app.
 - **Rules carried over from Email:** in-app first (a push only ever repeats an in-app notice); opt-in per kind, default
   OFF; community-wide news is never pushed to everyone (rule 8); coalesce repeats; quiet hours.
 - **Ask for permission only after a tap** (browsers block prompts on page load). Delete dead subscriptions when a send
@@ -736,8 +741,19 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - Remember the chosen community beyond one tab (localStorage), so new tabs and the saved app keep it.
   - While Jubail has no join code (until R8), its Join button says the community opens soon.
   - Until then: send testers the join link with `?community=e2e`, opened in the tab they sign up in.
-- **Organizer guide** (Zee 2026-11-17): what organizers can do at each level (community, module, per-event,
-  programme coordinator / volunteer) and what to do in specific scenarios. Written after development is finished.
+- **Help site: knowledge base / user guide**  ·  app (static pages)  ·  **pre-launch** (Zeeshan 2026-12-15)  ·  needs
+  `/plan-change`. One place with the **entire user guide**, replacing the separate organizer guide item:
+  - **Residents:** getting started (join, account, home, household invites, Add to Home Screen + turning on
+    notifications), then a page per module (Events, Courts / Bookings, Pets, Cats, The Community, Marketplace / Borrow),
+    plus Settings, privacy and "who sees what".
+  - **Organizers** (was the Organizer guide, Zee 2026-11-17): what each level can do (community, module, per-event,
+    programme coordinator / volunteer) and what to do in specific scenarios.
+  - **Shape (decide at the plan):** static pages on commons.ae (e.g. `/help/`), no build step, EN + AR + RTL, the
+    shared design system, searchable, first-party (no third-party wiki or help-desk tool). A module's pages show only
+    when that module is on for the community. In-app "?" panels link to the matching page. Screenshots from the
+    `e2e` community only, never resident data.
+  - **When:** written after the last feature (Commons home v2), together with the help-copy review, so both describe
+    the final app once. Pages for modules switched on later are checked when each one switches on.
 - ✓ **Retired 2026-12-14** (RE-1 #45 app; RE-2 migration `20261214100000` applied live). Organizer guide note (RE-2 security review L2): event-admin links made by a community admin who holds only the community code stop working when that code is changed or their unlock goes 60 days unused.
   **Retire the shared `events` organizer code** (Zee 2026-12-14: "Shared code only": the AG-1 `events` role and community admins replace it; the role stays). RE-1 app half (`docs/plans/RE-1-contract.md`), RE-2 migration (`docs/plans/RE-2-contract.md`). ~~Left for the help-copy review: the lock field label `adm_code` and the Health strings `adm_h_locked_here` / `adm_h_locked_text` / `adm_h_wrong_text`~~ ✓ 2026-12-14 (#48: "Community admin code" / "admin codes", EN + AR).
 - **Retire the Halloween site** (Zee 2026-12-11: zgauba.github.io went private, so the Halloween site, `/jubail/` and
@@ -833,8 +849,8 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 
 **Tagged "after launch" on 2026-12-09** (described where they sit above): News on the Commons home · Events
 village-only events + sign-up limits (unless Haq al Laila needs it) · Events organizers draft / admin publishes ·
-"See it as a resident" · Daily digest email · Add to calendar (.ics) · Light mode · Bookings rooms / BBQ / halls ·
-Web push notifications (added 2026-12-15; with the daily digest, the notification channel).
+"See it as a resident" · Daily digest email · Add to calendar (.ics) · Light mode · Bookings rooms / BBQ / halls.
+(Web push notifications moved to pre-launch, build order step 7, Zeeshan 2026-12-15.)
 
 - **Marketplace "Wanted" posts** (Zeeshan asked 2026-12-14; not in v1): residents post what they want to buy or borrow.
   Same listings table, a new type, no photo; 30-day expiry. Add if residents ask (the community WhatsApp group covers it today).
