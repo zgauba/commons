@@ -40,7 +40,7 @@ Object.assign(JC_STRINGS.en, {
     hv2_x_bookings_b: "Book a court or pitch", hv2_x_bookings: "in a few taps; your bookings stay in My Bookings.",
     hv2_x_pets_b: "Add your pet,", hv2_x_pets: "report a missing one, or tell a neighbour you've seen theirs.",
     hv2_x_cats_b: "Help the community cats:", hv2_x_cats: "report a stray, join a feeding round, see each cat's care.",
-    hv2_x_community_b: "Find a neighbour's home", hv2_x_community: "and get directions, plus buses and helpful contacts.",
+    hv2_x_community_b: "Find a neighbour's home", hv2_x_community: "and get directions, helpful contacts, and other community info.",
     hv2_x_marketplace_b: "Sell or give away things to neighbours,", hv2_x_marketplace: "and agree the price and pickup directly with each other.",
     hv2_x_borrow_b: "Lend things you don't use every day, or borrow a neighbour's:", hv2_x_borrow: "ask, collect, and return by the date you agree.",
     hv2_x_foot: "Make the bottom bar yours in", hv2_x_foot_link: "My Home → Account"
@@ -80,7 +80,7 @@ Object.assign(JC_STRINGS.ar, {
     hv2_x_bookings_b: "احجز ملعباً", hv2_x_bookings: "بضغطات قليلة؛ تبقى حجوزاتك في «حجوزاتي».",
     hv2_x_pets_b: "أضف حيوانك الأليف،", hv2_x_pets: "أو أبلغ عن حيوان مفقود، أو أخبر جارك أنك رأيت حيوانه.",
     hv2_x_cats_b: "ساعد قطط المجتمع:", hv2_x_cats: "أبلغ عن قطة ضالة، وشارك في جولات الإطعام، وتابع رعاية كل قطة.",
-    hv2_x_community_b: "اعثر على منزل جارك", hv2_x_community: "واحصل على الاتجاهات، مع مواعيد الحافلات وأرقام مفيدة.",
+    hv2_x_community_b: "اعثر على منزل جارك", hv2_x_community: "واحصل على الاتجاهات والأرقام المفيدة ومعلومات أخرى عن المجتمع.",
     hv2_x_marketplace_b: "بِع أغراضك أو أهدِها للجيران،", hv2_x_marketplace: "واتفقوا مباشرةً على السعر وموعد الاستلام.",
     hv2_x_borrow_b: "أعِر ما لا تستخدمه كل يوم، أو استعِر من جارك:", hv2_x_borrow: "اطلب، واستلم، وأعِده في الموعد الذي تتفقان عليه.",
     hv2_x_foot: "خصّص الشريط السفلي من", hv2_x_foot_link: "منزلي ← الحساب"
