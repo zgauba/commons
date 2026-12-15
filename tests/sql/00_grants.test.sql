@@ -98,7 +98,9 @@ declare
     'jc_market_lending_set', 'jc_market_borrow_request', 'jc_market_borrow_withdraw', 'jc_market_request_seen',
     'jc_market_loan_decide', 'jc_market_loan_lent', 'jc_market_loan_return_by', 'jc_market_loan_returned',
     -- HV2a Commons home v2
-    'jc_home_for_me'];
+    'jc_home_for_me',
+    -- MK-WA-a: the Marketplace classifieds group link
+    'jc_market_group_get', 'jc_admin_market_group_set'];
 begin
   -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
   -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)
