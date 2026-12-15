@@ -76,6 +76,10 @@ escaped; no secrets.
   "an open invite link alone keeps the box listed" (fails when `held` ignores links, checked).
 - Round 2 (final, head 47a7ec9): NOT READY. Rows 1, 2, 3, 5 PASS (photo and open-link gaps closed). Row 4 FAIL only on
   the human / merge steps: Zeeshan's review of A4/A5/A7 not yet recorded, #59 not merged, SQL dry-run log to accept.
+- Round 3 (final, head 4ade545, after main + #59 merged in and the approvals recorded): NOT READY. Rows 1, 2, 3, 5
+  PASS; row 4 HUMAN on the SQL suite only: this branch's `tests/sql` equals main's, and a fresh dry run today fails
+  `MK123` because the live test community has Marketplace switched on by hand (not by a migration). `MK123` is
+  narrowed in #61 (MK-d), whose final rehearsal passes both parts (1254 / 1772). For Zeeshan to accept.
 
 ## Zeeshan's decision (2026-12-15, question tool: "Accept + merge")
 - Shared changes A4, A5 and A7 **approved** (recorded in `docs/plans/MK-shared-changes.md`); row 4 accepted.
@@ -87,5 +91,5 @@ admin.js shared lines A4/A5/A7 and the MK block in order). APPROVE.
 
 ## Merge evidence
 TIER: 3
-EVALUATOR: NOT READY head=47a7ec9039118907411f13e5677ee18e0bc5b95d contract=3de010e6
+EVALUATOR: NOT READY head=4ade54588926cbd21150f5fdd5766535be131e4a contract=3de010e6
 CODE-REVIEW: critical=0 high=0 head=3928956be49bb64debcbbb75b35b62f4a12a7efb
