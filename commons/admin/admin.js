@@ -3839,9 +3839,9 @@ function ciListView(){
   el("view").innerHTML = html +
     '<div class="row"><button class="btn" type="button" id="ciAdd"' + (full || ci.busy ? ' disabled' : '') + '>' + esc(jcT("adm_ci_add")) + '</button></div>' +
     (full ? '<p class="help" id="ciFull">' + esc(jcFmt("adm_ci_full", { n: CI_MAX_PAGES })) + '</p>' : '') +
-    (n ? '<ul class="bklist" id="ciList">' + ci.list.map(function(p, i){
+    (n ? '<ul class="bklist ci-pages" id="ciList">' + ci.list.map(function(p, i){
       var off = ci.busy ? ' disabled' : '';
-      return '<li data-ci="' + esc(p.id) + '"' + (p.hidden ? ' class="ciHidden"' : '') + '><div class="head"><b dir="auto">' + esc(ciText(p, "title")) + '</b>' +
+      return '<li data-ci="' + esc(p.id) + '"><div class="head"><b dir="auto">' + esc(ciText(p, "title")) + '</b>' +
           (p.hidden ? ' <span class="chip" data-hidden>' + esc(jcT("adm_ci_hidden")) + '</span>' : '') +
           (p.recent === true ? ' <span class="chip" data-recent>' + esc(jcT("cm_updated")) + '</span>' : '') + '</div>' +
         (ciText(p, "line") ? '<div class="meta" dir="auto">' + esc(ciText(p, "line")) + '</div>' : '') +
