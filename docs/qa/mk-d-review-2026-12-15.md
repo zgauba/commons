@@ -35,8 +35,9 @@ SQL suite in a rolled-back dry run, the full e2e suite.
 | f9c8da2 (after security review) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1763 checks) |
 | evaluator fix (withdraw / seen gated) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1768 checks) |
 | "No wait" + re-review fixes (final rehearsal) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1772 checks) |
-Nothing persisted (checked after the last run): no `jc_market_loans` table live, 0 listings, 0 `testville%`
-communities, latest live version still 20261214200000.
+Nothing persisted (checked after the last run): no `jc_market_loans` table live, 0 `testville%`
+communities, latest live version still 20261214200000. (Live `jc_market_listings` has rows since 2026-12-15 from
+hand testing in the live test community, where Marketplace was switched on by hand; none from these dry runs.)
 
 ## Database review (database-reviewer) — critical=0 high=0 medium=2 low=8
 | # | Finding | Disposition |
