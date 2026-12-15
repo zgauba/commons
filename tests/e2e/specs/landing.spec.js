@@ -234,3 +234,36 @@ test("Marketplace off: no Marketplace tile and no jc_market_for_me call", async 
   await expect(page.locator('#tiles [data-tile="marketplace"]')).toHaveCount(0);
   expect(calls.filter((c) => c.name === "jc_market_for_me")).toEqual([]);
 });
+
+// JWC: a community with no join code yet shows "Opens Soon" (a label, not a button) where Join was, with a line for
+// testers sent a link; Sign In stays. A community taking joins keeps its Join button. A failed read keeps Join.
+test("JWC opens soon: closed community labelled, open community keeps Join (EN + AR)", async ({ page }) => {
+  const { calls } = await stubBackend(page, { rpc: {
+    jc_config_get: (a) => ok(a.p_community === "e2e" ? { id: "e2e", name_en: "E2E Test Commons", name_ar: null, modules: {} } : CONFIG),
+    jc_join_open: (a) => ok(a.p_community === "e2e"),
+  } });
+  await page.goto("./?community=e2e");
+  const closed = page.locator(".community[data-community=jubail]");
+  await expect(closed.locator(".chip")).toHaveText("Opens Soon");
+  await expect(closed.getByRole("link", { name: "Join" })).toHaveCount(0);
+  await expect(closed.getByRole("button")).toHaveCount(0);
+  await expect(closed.locator(".jwcnote")).toHaveText("Joining opens soon. Were you sent a join link? Open that exact link.");
+  await expect(closed.getByRole("link", { name: "Sign In" })).toHaveAttribute("href", "account/?community=jubail");
+  const open = page.locator('.community[data-community="e2e"]');
+  await expect(open.getByRole("link", { name: "Join" })).toHaveAttribute("href", "account/?community=e2e&view=join");
+  await expect(open.locator(".chip")).toHaveCount(0);
+  expect(calls.filter((c) => c.name === "jc_join_open").map((c) => c.args.p_community).sort()).toEqual(["e2e", "jubail"]);
+  await page.locator("#langBtn").click();
+  await expect(closed.locator(".chip")).toHaveText("يفتح قريباً");
+  await expect(closed.locator(".jwcnote")).toHaveText("سيفتح الانضمام قريباً. هل أُرسل إليك رابط انضمام؟ افتح ذلك الرابط نفسه.");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+});
+
+test("JWC opens soon: a failed read keeps the Join button (never a false 'opens soon')", async ({ page }) => {
+  const { calls } = await stubBackend(page, { rpc: { jc_join_open: () => ({ status: 500, body: { message: "boom" } }) } });
+  await page.goto("./");
+  await expect.poll(() => calls.filter((c) => c.name === "jc_join_open").length).toBe(1);
+  const card = page.locator(".community[data-community=jubail]");
+  await expect(card.getByRole("link", { name: "Join" })).toHaveAttribute("href", "account/?community=jubail&view=join");
+  await expect(card.locator(".chip")).toHaveCount(0);
+});

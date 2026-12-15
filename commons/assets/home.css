@@ -111,3 +111,7 @@ a.tile:active{background:var(--jc-surface-2)}
 .explain li span{color:var(--jc-muted)}
 .explain .foot{margin:0; padding:10px 0 12px; border-top:1px solid var(--jc-line); font-size:13px; color:var(--jc-muted)}
 .explain .foot a{font-weight:700}
+
+/* JWC: a community not open for joining yet: the "Opens Soon" chip sits where Join was; the line below spans the card */
+.community .acts .jwcsoon{align-self:center}
+.community .jwcnote{flex-basis:100%}
