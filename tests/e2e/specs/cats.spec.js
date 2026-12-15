@@ -1146,7 +1146,8 @@ test("CC-5: vet entries in Activity — Vet chip asks the server; coordinators s
   await expect(a).toHaveAttribute("rel", "noopener noreferrer");
   await expect(a).toHaveAttribute("target", "_blank");
   await page.locator(`[data-lhide="vet:${VT1}"]`).click();
-  expect(sink.hide).toEqual({ p_kind: "vet", p_id: VT1, p_hidden: true });
+  // the call is async: wait for it to land (CI 49503391895 read sink.hide before it did)
+  await expect.poll(() => sink.hide).toEqual({ p_kind: "vet", p_id: VT1, p_hidden: true });
   // a volunteer: the server sends no invoice / link (s37 VT03a proves that); here only that the page adds nothing, no Hide, no Vet kind
   const sink2 = { activity: [] };
   await stubBackend(page, { rpc: vetBackend(["cats_vol"], sink2) });
