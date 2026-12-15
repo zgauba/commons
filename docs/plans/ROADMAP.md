@@ -752,6 +752,9 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 - **Ask for permission only after a tap** (browsers block prompts on page load). Delete dead subscriptions when a send
   fails with "gone"; delivery is best-effort, so nothing important lives only in a push.
 - **Free-tier check at the plan:** Edge Function invocations are well within Free for ~124 homes (re-check limits then).
+<!-- WP lane start -->
+- **Plan (2026-12-15):** `docs/plans/WP-plan.md`: split WP-a (DB, contract `docs/plans/WP-a-contract.md`) → WP-b (service worker + Notifications on My Home → Account) → WP-c (sender + Send Me a Test) → WP-d (v1 Events kinds); free tier checked (500,000 invocations, worst case 43,200 / month).
+<!-- WP lane end -->
 
 ### R7 — Launch prep (not features)
 - **Join: wrong-community help**  ·  app (+ maybe one RPC)  ·  incident-driven 2026-11-17; **pre-launch item, not
