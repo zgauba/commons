@@ -855,3 +855,69 @@ module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP
   ADMIN_DRAFT_ID, ADMIN_LIVE_ID, ADMIN_PAST_ID, ADMIN_MARKET_ID, ADMIN_MARKET };
 Object.assign(module.exports, { petsV2Backend, PV2_DEFAULTS });   // PV2 lane
 Object.assign(module.exports, { communityBackend, CM_CONFIG, CM_HOMES, CM_HERE, CM_PAGES, CM_PAGE_BUS, CM_PAGE_CONTACTS, infoAdminBackend, CI_SAMPLE, CI_P1, CI_P2, CI_P3 });   // R6 lane
+
+/* === HV2c (Commons home v2) additions: the hub's jc_home_for_me fixtures (export line below) === */
+// hubBackend({ modules, scopes, forMe, fail }) answers as the live jc_home_for_me (HV2a) does: a section is null while its
+// module is off; cat_reports only for a Cats coordinator / volunteer / community admin with Cats on. forMe: the answer's
+// sections (merged over an all-empty answer), or a function (call number) → answer; fail: the read answers 500.
+const HUB_PET = "22222222-cccc-4ccc-8ccc-000000000001", HUB_PET2 = "22222222-cccc-4ccc-8ccc-000000000002";
+const HUB_EVENT = "99999999-cccc-4ccc-8ccc-000000000001", HUB_BOOKING = "11111111-cccc-4ccc-8ccc-000000000001";
+const HUB_ALL_ON = { events: { enabled: true }, bookings: { enabled: true }, pets: { enabled: true }, cats: { enabled: true },
+  marketplace: { enabled: true }, borrow: { enabled: true }, community: { enabled: true } };
+// a community date (Asia/Dubai, as the server's v_today) n days from today, "YYYY-MM-DD"
+function hubDay(n) {
+  const p = {};
+  new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Dubai", year: "numeric", month: "2-digit", day: "2-digit" })
+    .formatToParts(new Date(Date.now() + n * 864e5)).forEach((x) => { p[x.type] = x.value; });
+  return p.year + "-" + p.month + "-" + p.day;
+}
+const hubAgo = (h) => new Date(Date.now() - h * 3600e3).toISOString();
+const HUB_HOME40 = { village: "seef-al-jubail", type: "villa", building: null, number: "40" };
+function hubMarket(over = {}) {
+  return { sell: Object.assign({ checkin: [], ended: [] }, over.sell || {}),
+    borrow: Object.assign({ borrowed: [], to_answer: [], still_lending: [], lapsed_requests: [] }, over.borrow || {}),
+    borrowing: { out: [], waiting: [] } };
+}
+// one card of every kind
+const HUB_FULL = {
+  missing: { n: 1, first: { id: HUB_PET, name: "Biscuit", species: "cat", since: hubAgo(2), note: "Near the souk" } },
+  seen_out: [{ id: HUB_PET2, name: "Mochi", at: hubAgo(1) }],
+  cat_reports: { n: 3, oldest_at: hubAgo(30) },
+  event: { n: 1, first: { id: HUB_EVENT, title_en: "Haq al Laila", title_ar: "حق الليلة", starts_at: hubDay(5) + "T15:00:00Z" } },
+  booking: { n: 1, id: HUB_BOOKING, facility: "Football pitch 2", facility_ar: "ملعب كرة القدم 2",
+             starts_at: hubDay(1) + "T14:00:00Z", ends_at: hubDay(1) + "T15:00:00Z" },
+  market: hubMarket({
+    sell: { checkin: [{ listing: "l1", title: "Sofa", kind: "sale", due_at: hubAgo(24), lapsed: false }],
+            ended: [{ listing: "l2", title: "Cot", kind: "free", ended_at: hubAgo(48) }] },
+    borrow: { borrowed: [{ listing: "l3", loan: "o3", title: "Drill", lender_home: HUB_HOME40, return_by: hubDay(1), overdue: false },
+                         { listing: "l4", loan: "o4", title: "Ladder", lender_home: HUB_HOME40, return_by: hubDay(-2), overdue: true }],
+              to_answer: [{ loan: "o5", listing: "l5", title: "Tent", home: HUB_HOME40, requested_at: hubAgo(3) }],
+              still_lending: [{ listing: "l6", title: "Pressure washer", due_at: hubAgo(24), lapsed: false }] } }),
+};
+function hubBackend(opts = {}) {
+  const modules = opts.modules || HUB_ALL_ON, scopes = opts.scopes || [];
+  const on = (k) => !!(modules[k] && modules[k].enabled === true);
+  let n = 0;
+  const rpc = {
+    jc_config_get: () => ok(Object.assign({}, CONFIG, { modules }, opts.config || {})),
+    jc_me_get: (a, c) => (c.signedIn ? ok(Object.assign({}, MEMBER, { admin_scopes: scopes, admin_events: [] })) : raise("NOT_SIGNED_IN")),
+    jc_home_for_me: (a, c) => {
+      if (!c.signedIn) return raise("NOT_SIGNED_IN");
+      n += 1;
+      if (typeof opts.fail === "function" ? opts.fail(n) : opts.fail) return { status: 500, body: { message: "boom" } };
+      const f = (typeof opts.forMe === "function" ? opts.forMe(n) : opts.forMe) || {};
+      const has = (k) => Object.prototype.hasOwnProperty.call(f, k);
+      const role = scopes.some((s) => ["cats", "cats_vol", "community"].includes(s));
+      return ok({ v: 1,
+        missing: on("pets") ? (has("missing") ? f.missing : { n: 0, first: null }) : null,
+        seen_out: on("pets") ? (has("seen_out") ? f.seen_out : []) : null,
+        cat_reports: on("cats") && role ? (has("cat_reports") ? f.cat_reports : { n: 0, oldest_at: null }) : null,
+        event: on("events") ? (has("event") ? f.event : { n: 0, first: null }) : null,
+        booking: on("bookings") ? (has("booking") ? f.booking : { n: 0 }) : null,
+        market: on("marketplace") || on("borrow") ? (has("market") ? f.market : hubMarket()) : null,
+        failed: has("failed") ? f.failed : [] });
+    },
+  };
+  return { rpc };
+}
+Object.assign(module.exports, { hubBackend, hubDay, hubAgo, hubMarket, HUB_FULL, HUB_ALL_ON, HUB_PET, HUB_PET2, HUB_EVENT, HUB_HOME40 });   // HV2 lane

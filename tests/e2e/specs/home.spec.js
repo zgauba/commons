@@ -184,7 +184,7 @@ test("tab bar shows a module only when its flag is on", async ({ page }) => {
   await expect(page.locator('#tabbar a[data-tab="events"]')).toHaveAttribute("href", "events/");
   await expect(page.locator('#tabbar a[data-tab="pets"]')).toHaveAttribute("href", "pets/");
   await expect(page.locator('#tabbar a[data-tab="bookings"]')).toHaveCount(0);
-  await expect(page.locator(".tagline")).toHaveText("Welcome, Villa 12");
+  await expect(page.locator(".tagline")).toHaveText("Villa 12 · Ain Al Maha");                // HV2c: the hub's home line
 });
 
 test("invite: signed-out invitee is sent to Join and comes back to the invite", async ({ page }) => {

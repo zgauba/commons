@@ -69,11 +69,13 @@ test("signed-in member: the hub (broadcast + enabled module), not the picker", a
   });
   await signIn(page);
   await expect(page.locator("#brand")).toHaveText("Jubail Commons");
+  await expect(page.locator("#tagline")).toHaveText("Villa 12 · Ain Al Maha");          // HV2c: the home line
   // Pets opens the directory, not an add form — residents who already added a pet saw "Add a Pet" (Zee 2026-11-18)
-  await expect(page.locator("#cards a.go[href='pets/']")).toHaveText("See Pets");
+  await expect(page.locator("#tiles a.tile[href='pets/'] b")).toHaveText("Pets");
   await expect(page.locator("#bcast")).toHaveText("⚠️ Road closed at Souk");
-  await expect(page.locator("#cards a.go[href='events/']")).toHaveText("See Events");
-  await expect(page.locator("#cards .card svg.ico")).toHaveCount(4);  // + The Community
+  await expect(page.locator("#tiles a.tile[href='events/'] b")).toHaveText("Events");
+  await expect(page.locator("#tiles .tile svg.ico")).toHaveCount(4);  // + Bookings (Coming Soon) and The Community
+  await expect(page.locator("#tiles .tile.off")).toHaveCount(2);      // Bookings and The Community are off
   await expect(page.locator("#picker")).toBeHidden();
   await expect(page.locator("#authLink")).toBeHidden();  // the My Home tab is the account page
 });
@@ -207,51 +209,28 @@ test("every Commons page declares itself dark, so browsers don't repaint it", as
   }
 });
 
-// MK-b (D9, A2; shared change A2): one line inside the Marketplace card when jc_market_for_me().sell has any card,
-// linking to Marketplace → Mine; one read per hub visit; none while the flag is off.
+// MK-b's interim Marketplace notice (D9, A2) is replaced by the hub's For You (HV2c, H6): the Marketplace cards come
+// from jc_home_for_me's `market` (home-v2.spec.js "Marketplace: …", "Borrow reminders …"). Here: with Marketplace on,
+// the hub draws no interim line and never reads jc_market_for_me itself; with it off, no tile.
 const { signIn: mkSignIn } = require("./backends");
 const { marketBackend, mkId } = require("./market-backend");
-async function mkHub(page, b) {
-  const stub = await stubBackend(page, { rpc: b.rpc });
-  await mkSignIn(page);
-  return stub;
-}
-const mkCard = (page) => page.locator("#cards .card", { has: page.locator("a.go[href='marketplace/']") });
 
-test("Marketplace notice on the home: check-ins only → \"2 Marketplace listings need a look\" → Mine; one read per visit", async ({ page }) => {
+test("Marketplace on the home: a tile to Marketplace, no interim notice line, no jc_market_for_me read (For You has the cards)", async ({ page }) => {
   const b = marketBackend({ forMe: { checkin: [
-    { listing: mkId(1), title: "Sofa", kind: "sale", due_at: "2026-12-13T08:00:00Z", lapsed: false },
-    { listing: mkId(2), title: "Cot", kind: "free", due_at: "2026-12-05T08:00:00Z", lapsed: true }], ended: [] } });
-  const { calls } = await mkHub(page, b);
-  const line = mkCard(page).locator("#hubMk-sell a.hubout");
-  await expect(line).toHaveText("2 Marketplace listings need a look");
-  await expect(line).toHaveAttribute("href", "marketplace/?tab=mine");
-  await expect(page.locator("#hubMk-borrow")).toHaveCount(0);
-  expect(calls.filter((c) => c.name === "jc_market_for_me")).toHaveLength(1);
-  await line.click();
-  await expect(page).toHaveURL(/marketplace\/\?tab=mine$/);
-  await expect(page.locator("#mktab-mine")).toHaveAttribute("aria-selected", "true");
+    { listing: mkId(1), title: "Sofa", kind: "sale", due_at: "2026-12-13T08:00:00Z", lapsed: false }], ended: [] } });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await mkSignIn(page);
+  await expect(page.locator('#tiles [data-tile="marketplace"] a.tile')).toHaveAttribute("href", "marketplace/");
+  await expect.poll(() => calls.filter((c) => c.name === "jc_home_for_me").length).toBe(1);
+  await expect(page.locator("#hubMk-sell, #hubMk-borrow")).toHaveCount(0);
+  expect(calls.filter((c) => c.name === "jc_market_for_me")).toEqual([]);
 });
 
-test("Marketplace notice on the home: an ended (expired, day 90) listing only → \"1 Marketplace listing needs a look\"", async ({ page }) => {
-  const b = marketBackend({ forMe: { checkin: [], ended: [{ listing: mkId(3), title: "Bike rack", kind: "sale", ended_at: "2026-12-09T08:00:00Z" }] } });
-  await mkHub(page, b);
-  await expect(mkCard(page).locator("#hubMk-sell a")).toHaveText("1 Marketplace listing needs a look");
-});
-
-test("Marketplace notice on the home: nothing for me → no line (the card still shows)", async ({ page }) => {
-  const b = marketBackend();
-  const { calls } = await mkHub(page, b);
-  await expect(mkCard(page)).toBeVisible();
-  await expect.poll(() => calls.filter((c) => c.name === "jc_market_for_me").length).toBe(1);
-  await expect(page.locator("#hubMk-sell")).toHaveCount(0);
-});
-
-test("Marketplace notice on the home: flag off → no card, no line, no jc_market_for_me call", async ({ page }) => {
-  const b = marketBackend({ enabled: false, forMe: { checkin: [{ listing: mkId(1), title: "Sofa", kind: "sale", due_at: "2026-12-13T08:00:00Z", lapsed: false }], ended: [] } });
-  const { calls } = await mkHub(page, b);
-  await expect(page.locator("#cards h2").first()).toBeVisible();
-  await expect(mkCard(page)).toHaveCount(0);
-  await expect(page.locator("#hubMk-sell")).toHaveCount(0);
+test("Marketplace off: no Marketplace tile and no jc_market_for_me call", async ({ page }) => {
+  const b = marketBackend({ enabled: false });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await mkSignIn(page);
+  await expect(page.locator("#tiles .tile").first()).toBeVisible();
+  await expect(page.locator('#tiles [data-tile="marketplace"]')).toHaveCount(0);
   expect(calls.filter((c) => c.name === "jc_market_for_me")).toEqual([]);
 });

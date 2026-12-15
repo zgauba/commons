@@ -229,21 +229,21 @@ test("module off: message, no RPC", async ({ page }) => {
 });
 
 test("bar + hub card follow the switch", async ({ page }) => {
-  // on: the hub card links to the page and the bar offers The Community
+  // on: the hub's tile links to the page and the bar offers The Community (HV2c: module cards → Explore tiles)
   await stubBackend(page, { rpc: communityBackend().rpc });
   await signIn(page);
-  const card = page.locator("#cards .card", { hasText: "The Community" });
-  await expect(card.locator("a.go")).toHaveText("See The Community");
-  await expect(card.locator("a.go")).toHaveAttribute("href", "community/");
+  const card = page.locator('#tiles [data-tile="community"]');
+  await expect(card.locator("a.tile b")).toHaveText("The Community");
+  await expect(card.locator("a.tile")).toHaveAttribute("href", "community/");
   await expect(page.locator('#tabbar [data-tab="community"]')).toHaveCount(1);
   await page.unrouteAll({ behavior: "ignoreErrors" });
   // off: "Coming Soon", no bar button
   await stubBackend(page, { rpc: communityBackend({ config: withMods({ community: { enabled: false } }) }).rpc });
   await page.goto("./");
   await expect(page.locator("#hub")).toBeVisible();
-  const off = page.locator("#cards .card", { hasText: "The Community" });
-  await expect(off.locator(".pill")).toHaveText("Coming Soon");
-  await expect(off.locator("a.go")).toHaveCount(0);
+  const off = page.locator('#tiles [data-tile="community"]');
+  await expect(off.locator(".tile.off .chip")).toHaveText("Coming Soon");
+  await expect(off.locator("a")).toHaveCount(0);
   await expect(page.locator('#tabbar [data-tab="community"]')).toHaveCount(0);
 });
 
@@ -292,12 +292,12 @@ test("signed out / not a member redirect", async ({ page }) => {
 test("hub card wording EN / AR", async ({ page }) => {
   await stubBackend(page, { rpc: communityBackend().rpc });
   await signIn(page);
-  const card = page.locator("#cards .card", { hasText: "The Community" });
-  await expect(card.locator("p")).toHaveText("Find a neighbour's home and get directions — no addresses needed.");
-  await expect(page.locator("#cards")).not.toContainText("Find any home");
+  // HV2c: the hub's tile carries a fixed line (H2), in the approved "Find a neighbour's home…" wording (#57)
+  const card = page.locator('#tiles [data-tile="community"]');
+  await expect(card.locator("small")).toHaveText("Find a neighbour's home, get directions");
+  await expect(page.locator("#hub")).not.toContainText("Find any home");
   await page.locator("#langBtn").click();
-  await expect(page.locator("#cards .card:has(a.go[href='community/']) p"))   // "المجتمع" is in other cards' text too
-    .toHaveText("اعثر على منزل أحد الجيران واحصل على الاتجاهات — دون الحاجة إلى عناوين.");
+  await expect(card.locator("small")).toHaveText("اعثر على منزل جارك واحصل على الاتجاهات");
 });
 
 // axe on each tab and an Info page, EN and AR (the a11y spec's rule: no serious or critical issue)

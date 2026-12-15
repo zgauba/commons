@@ -51,7 +51,7 @@ test("nothing renamed: today's labels everywhere; Pets is generic", async ({ pag
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await expect.poll(() => barLabels(page)).toEqual(["Commons", "Events", "Bookings", "Pets", "My Home"]);   // Pets has a page since R5b-1
-  await expect(page.locator("#cards h2")).toHaveText(["Events", "Bookings", "Pets", "The Community"]);
+  await expect(page.locator("#tiles .tile b")).toHaveText(["Events", "Bookings", "Pets", "The Community"]);   // HV2c: Explore tiles
 });
 
 test("renamed: bar, hub card, page heading, browser title — EN and AR, title falls back to the name", async ({ page }) => {
@@ -60,7 +60,7 @@ test("renamed: bar, hub card, page heading, browser title — EN and AR, title f
   await signIn(page);
   await expect.poll(() => barLabels(page)).toEqual(["Commons", "Events", "Sports", "My Home"]);
   await expect(page.locator("#tabbar a[data-tab=bookings] span")).toHaveAttribute("dir", "auto");
-  await expect(page.locator("#cards h2")).toHaveText(["What's On", "Island Sports", "Pets of Jubail", "The Community"]);
+  await expect(page.locator("#tiles .tile b")).toHaveText(["What's On", "Island Sports", "Pets of Jubail", "The Community"]);
 
   await page.goto("bookings/");
   await expect(page.locator("h1")).toHaveText("Island Sports");

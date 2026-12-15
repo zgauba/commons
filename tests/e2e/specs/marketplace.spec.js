@@ -43,8 +43,9 @@ test("off: the switched-off screen, no Marketplace RPC, no bar button, no home c
   expect(calls.filter((c) => /^jc_market/.test(c.name))).toEqual([]);
   await expect(page.locator('#tabbar a[data-tab="marketplace"]')).toHaveCount(0);
   await page.goto("./");
-  await expect(page.locator("#cards h2")).not.toContainText(["Marketplace"]);
-  await expect(page.locator("#cards a.go[href='marketplace/']")).toHaveCount(0);
+  await expect(page.locator("#tiles b").first()).toBeVisible();
+  await expect(page.locator("#tiles b")).not.toContainText(["Marketplace"]);
+  await expect(page.locator("#tiles a[href='marketplace/']")).toHaveCount(0);
   expect(named(calls, "jc_market_for_me")).toEqual([]);
 });
 
@@ -57,9 +58,9 @@ test("on: a bar button, a home card, the Buy & Sell tab; a renamed section shows
   await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "Mine"]);
   await expect(page.locator("#mktab-sell")).toHaveAttribute("aria-selected", "true");
   await page.goto("./");
-  const cardEl = page.locator("#cards .card", { has: page.locator("a.go[href='marketplace/']") });
-  await expect(cardEl.locator("h2")).toHaveText("Souq");
-  await expect(cardEl.locator("a.go")).toHaveText("See Marketplace");
+  const cardEl = page.locator('#tiles [data-tile="marketplace"]');                       // HV2c: module cards → Explore tiles
+  await expect(cardEl.locator("a.tile b")).toHaveText("Souq");
+  await expect(cardEl.locator("a.tile")).toHaveAttribute("href", "marketplace/");
 });
 
 test("on, not renamed: Marketplace in the bar, the heading and the home card", async ({ page }) => {
@@ -67,7 +68,7 @@ test("on, not renamed: Marketplace in the bar, the heading and the home card", a
   await expect(page.locator("h1")).toHaveText("Marketplace");
   await expect(page.locator('#tabbar a[data-tab="marketplace"] span')).toHaveText("Marketplace");
   await page.goto("./");
-  await expect(page.locator("#cards .card", { has: page.locator("a.go[href='marketplace/']") }).locator("h2")).toHaveText("Marketplace");
+  await expect(page.locator('#tiles [data-tile="marketplace"]').locator("a.tile b")).toHaveText("Marketplace");
 });
 
 test("posting: one-tap category among 12, price for sale only, 2 photos, the number required with its disclosure", async ({ page }) => {

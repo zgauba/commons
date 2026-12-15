@@ -1,8 +1,8 @@
 /* Landing — two modes (wireframe v4.1 band 01):
    - signed out (or not yet a member): PLATFORM ENTRY — what Commons is, then
      "choose your community" with Sign in / Join per community.
-   - signed-in member: the community HUB (module cards; T5.0b rebuilds it with
-     the tab bar).
+   - signed-in member: the community HUB (HV2c, Commons home v2: For You, Explore
+     tiles, What You Can Do Here; the tab bar below).
    Config comes from each community's row (DB is the only source of truth); the
    defaults render instantly and are kept, with a visible notice, if the fetch fails. */
 
@@ -39,15 +39,6 @@ function hasStoredSession(){
     }
   } catch(e){}
   return false;
-}
-
-function moduleCard(key, enabled){
-  return '<div class="card">' + jcIcon(key, 26) + '<h2 dir="auto">' + esc(jcModTitle(key)) + '</h2>' +
-    '<p>' + esc(jcT("module_" + key + "_desc")) + '</p>' +
-    (key === "pets" && enabled ? petAlertsHtml() : '') +
-    ((key === "marketplace" || key === "borrow") && enabled ? mkNoteHtml(key) : '') +                /* MK (D9, A6) */
-    (enabled ? '<a class="go" href="' + esc(key === "borrow" ? "marketplace/?tab=borrow" : key + "/") + '">' + esc(jcT("cta_" + key)) + '</a>'
-             : '<span class="pill">' + esc(jcT("coming_soon")) + '</span>') + '</div>';
 }
 
 /* OVERRIDE GUARDRAIL (see tokens.css): a config row may re-skin brand tokens,
@@ -90,7 +81,7 @@ function renderPicker(){
     return '<div class="community" data-community="' + esc(id) + '">' +
       '<div class="who">' + jcIcon("mark", 34) +
         '<div class="names"><b>' + esc(nameOf(cfg)) + '</b>' + (other ? '<span>' + esc(other) + '</span>' : '') + '</div></div>' +
-      '<div class="acts">' +
+      '<div class="acts row">' +
         '<a class="go" href="account/' + q + '">' + esc(jcT("community_signin")) + '</a>' +
         '<a class="go ghost" href="account/' + q + '&amp;view=join">' + esc(jcT("community_join")) + '</a>' +
       '</div></div>';
@@ -98,7 +89,8 @@ function renderPicker(){
   el("yours").textContent = jcT("your_community");
 }
 
-var hubHome = null;      /* the member's home (jc_me_get) — for the greeting */
+var hubHome = null;      /* the member's home (jc_me_get) — for the home line */
+var hubMe = null;        /* the member (jc_me_get): roles decide the For You read and its wording */
 /* AG-1: roles given by email that this member hasn't acknowledged (jc_me_get new_roles); errors by role */
 var newRoles = [], roleErr = {}, roleBusy = false;
 function rolesFrom(me){
@@ -110,7 +102,7 @@ function roleNotesHtml(){
     return '<div class="card rolenote" data-role="' + esc(s) + '">' +
       '<p class="rnmsg" dir="auto">' + esc(jcFmt("hub_role_new", { r: jcRoleName(s) })) + '</p>' +
       (err ? '<p class="rnerr" role="alert">' + esc(err) + '</p>' : '') +
-      '<div class="acts"><button class="go" type="button" data-rnok="' + esc(s) + '">' + esc(jcT("hub_role_ok")) + '</button>' +
+      '<div class="acts row"><button class="go" type="button" data-rnok="' + esc(s) + '">' + esc(jcT("hub_role_ok")) + '</button>' +
       '<button class="go ghost" type="button" data-rnleave="' + esc(s) + '">' + esc(jcT("hub_role_leave")) + '</button></div></div>';
   }).join("");
 }
@@ -145,73 +137,188 @@ function renderRoleNotes(){
     });
   });
 }
-/* R5b-2b-2a: the Pets card's lines — "1 missing pet" (red) and, for the household only, "Biscuit was seen out ·
-   2 h ago" (amber). One jc_pets_alerts read per hub visit, only while the pets flag is on (the kill switch: no pets
-   RPC otherwise). Unreadable → no lines, never an error on the hub. */
-var petAlerts = null, petAlertsAsked = false;
-function petAlertsHtml(){
-  var a = petAlerts;
-  if (!a) return '';
-  var miss = Array.isArray(a.missing) ? a.missing.length : 0;
-  var out = (Array.isArray(a.seen_out) ? a.seen_out : []).filter(function(x){
-    return x && typeof x.name === "string" && jcAgo(x.at);
-  }).slice(0, 2);
-  if (!miss && !out.length) return '';
-  return '<div class="hubalerts" id="hubPets">' +
-    (miss ? '<b class="hubmiss">' + esc(miss === 1 ? jcT("hub_pets_missing_1") : jcFmt("hub_pets_missing_n", { n: miss })) + '</b>' : '') +
-    out.map(function(x){ return '<b class="hubout" dir="auto">' + esc(jcFmt("hub_pets_seen_out", { n: x.name, t: jcAgo(x.at) })) + '</b>'; }).join("") +
-    '</div>';
+/* HV2c — Commons home v2 (docs/plans/HV2-plan.md): For You · Explore · What You Can Do Here. */
+
+/* Explore tiles (H2: a fixed line, no counts; A6: Marketplace and Borrow apart). Core modules that are off show a
+   "Coming Soon" chip and aren't links (Q3); Cats, Marketplace and Borrow are hidden while off. */
+function hubPath(key){ return key === "borrow" ? "marketplace/?tab=borrow" : key + "/"; }
+function tileHtml(key, enabled){
+  var inner = '<span class="row1">' + jcIcon(key, 24) + (enabled ? '' : '<span class="chip">' + esc(jcT("coming_soon")) + '</span>') + '</span>' +
+    '<b dir="auto">' + esc(jcModTitle(key)) + '</b><small>' + esc(jcT("hv2_tile_" + key)) + '</small>';
+  return '<li data-tile="' + esc(key) + '">' + (enabled ? '<a class="tile" href="' + esc(hubPath(key)) + '">' + inner + '</a>'
+                                                       : '<div class="tile off">' + inner + '</div>') + '</li>';
 }
-function loadPetAlerts(){
-  if (petAlertsAsked) return;
-  petAlertsAsked = true;
-  rpc("jc_pets_alerts").then(function(d){
-    if (!d || typeof d !== "object") return;
-    petAlerts = d;
-    if (mode === "hub") renderHub();
-  }, function(){ petAlertsAsked = false; /* no lines; the next hub draw may ask again (no retry loop) */ });
+/* What You Can Do Here (H4): one row per tile shown; Marketplace / Borrow in the positive copy (H7) */
+function explainHtml(keys){
+  return '<ul>' + keys.map(function(k){
+    return '<li data-x="' + esc(k) + '">' + jcIcon(k, 20) + '<div><b>' + esc(jcT("hv2_x_" + k + "_b")) + '</b> <span>' + esc(jcT("hv2_x_" + k)) + '</span></div></li>';
+  }).join("") + '</ul><p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=account">' + esc(jcT("hv2_x_foot_link")) + '</a></p>';
 }
-/* MK (D9, A6): one line inside the Marketplace card for Buy & Sell cards ("2 Marketplace listings need a look") and one
-   inside the Borrow card for Borrow cards ("1 Borrow item needs a look"), when jc_market_for_me returns any card for
-   this resident in that area. Each links to Marketplace → Mine, where the cards are. One read per hub visit, only while
-   either flag is on. Commons home v2 replaces this with its "For you" card (same RPC). Unreadable → no line. */
-var mkNote = null, mkNoteAsked = false;
-function mkNoteCount(area){
-  var a = mkNote && mkNote[area];
-  return a && typeof a === "object" ? Object.keys(a).reduce(function(n, k){ return n + (Array.isArray(a[k]) ? a[k].length : 0); }, 0) : 0;
+
+/* ---- For You (H5, H6, Q2): one jc_home_for_me read per hub draw from the network ---- */
+var fy = { state: "idle", d: null, asked: false, seq: 0 };    /* state: idle | loading | ok | failed; seq: the newest read */
+function fyOn(k){ var m = (cfgFor(hubCommunity).modules || {})[k]; return !!(m && m.enabled === true); }
+function fyCatsRole(){
+  var s = hubMe && Array.isArray(hubMe.admin_scopes) ? hubMe.admin_scopes : [];
+  return s.indexOf("cats") >= 0 || s.indexOf("cats_vol") >= 0 || s.indexOf("community") >= 0;
 }
-function mkNoteHtml(key){
-  var area = key === "borrow" ? "borrow" : "sell", n = mkNoteCount(area);
-  if (!n) return '';
-  return '<div class="hubalerts" id="hubMk-' + area + '"><a class="hubout" href="marketplace/?tab=mine">' +
-    esc(jcFmt(n === 1 ? "hub_mk_note_" + area + "_1" : "hub_mk_note_" + area + "_n", { n: n })) + '</a></div>';
+/* nothing to ask about: every module the read covers is off (Cats counts only for someone with a Cats role). Only on the
+   community's loaded config: on the fallback defaults (config failed) the server decides, never a false "nothing" */
+function fyNeeded(){
+  if (configFailed || !cfgs[hubCommunity]) return true;
+  return ["pets", "events", "bookings", "marketplace", "borrow"].some(fyOn) || (fyOn("cats") && fyCatsRole());
 }
-function loadMkNote(){
-  if (mkNoteAsked) return;
-  mkNoteAsked = true;
-  rpc("jc_market_for_me").then(function(d){
-    if (!d || typeof d !== "object") return;
-    mkNote = d;
-    if (mode === "hub") renderHub();
-  }, function(){ mkNoteAsked = false; });
+function loadForYou(){
+  if (fy.asked) return;
+  fy.asked = true;
+  if (!fyNeeded()) { fy.state = "ok"; fy.d = { v: 1 }; return; }
+  fy.state = "loading";
+  var my = ++fy.seq;                                   /* a re-read (Back, Try Again) supersedes an answer still on its way */
+  rpc("jc_home_for_me").then(function(d){
+    if (my !== fy.seq) return;
+    fy.state = d && typeof d === "object" && !Array.isArray(d) ? "ok" : "failed";
+    fy.d = fy.state === "ok" ? d : null;
+    if (mode === "hub") renderForYou();
+  }, function(){
+    if (my !== fy.seq) return;
+    fy.state = "failed"; fy.d = null;
+    if (mode === "hub") renderForYou();
+  });
 }
+function fyList(x){ return Array.isArray(x) ? x.filter(function(i){ return i && typeof i === "object"; }) : []; }
+function fyStr(x){ return typeof x === "string" ? x : ""; }
+/* the cards, in tier order (missing → to-do → deadline → booking), coalesced within a kind, cut to 4 */
+function forYouCards(d, failed){
+  var cards = [], cfg = cfgFor(hubCommunity), today = jcTzToday(cfg), tomorrow = jcDateAdd(today, 1);
+  var card = function(c){ cards.push(c); };
+  /* missing tier: the community's missing pets, then the home's own pets seen out (today's Pets-card line) */
+  var mi = d.missing;
+  if (mi && typeof mi === "object" && mi.n > 0 && !(mi.first && typeof mi.first === "object")) failed.push("missing_shape");
+  if (mi && typeof mi === "object" && mi.n > 0 && mi.first && typeof mi.first === "object") {
+    var f = mi.first, sp = JC_STRINGS.en["pt_sp_" + f.species] ? jcT("pt_sp_" + f.species) : "";
+    card(mi.n === 1
+      ? { cls: "missing", ic: "pets", k: "hv2_k_missing", t: fyStr(f.name), href: "pets/?pet=" + encodeURIComponent(fyStr(f.id)),
+          m: [sp, f.note ? jcFmt("hv2_missing_note", { x: f.note }) : "", jcAgo(f.since)].filter(Boolean).join(" · "),
+          chip: '<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>' }
+      : { cls: "missing", ic: "pets", k: "hv2_k_missing", t: jcFmt("hv2_missing_n", { n: mi.n }), href: "pets/",
+          m: jcFmt("hv2_missing_n_m", { x: fyStr(f.name) }), chip: '<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>' });
+  }
+  var out = fyList(d.seen_out).filter(function(x){ return typeof x.name === "string" && jcAgo(x.at); });
+  if (out.length === 1) card({ cls: "seen", ic: "pets", k: "hv2_k_seen", t: jcFmt("hv2_seen_1", { n: out[0].name }), m: jcAgo(out[0].at),
+                               href: "pets/?pet=" + encodeURIComponent(fyStr(out[0].id)) });
+  else if (out.length > 1) card({ cls: "seen", ic: "pets", k: "hv2_k_seen", t: jcFmt("hv2_seen_n", { n: out.length }), href: "pets/",
+                                  m: out.map(function(x){ return x.name; }).join(", ") });
+  /* to-do tier: stray reports (H3), then the Marketplace's (H6, Q2) */
+  var cr = d.cat_reports;
+  if (cr && typeof cr === "object" && cr.n > 0) {
+    card({ cls: "todo", ic: "cats", k: "hv2_k_todo", t: cr.n === 1 ? jcT("hv2_reports_1") : jcFmt("hv2_reports_n", { n: cr.n }), href: "cats/?tab=reports",
+           m: jcModTitle("cats") + (jcAgo(cr.oldest_at) ? " · " + jcFmt("hv2_reports_oldest", { t: jcAgo(cr.oldest_at) }) : "") });
+  }
+  var mk = d.market && typeof d.market === "object" ? d.market : null;
+  if (mk) {
+    var sell = mk.sell && typeof mk.sell === "object" ? mk.sell : {}, bo = mk.borrow && typeof mk.borrow === "object" ? mk.borrow : {};
+    if (!Array.isArray(sell.checkin) || !Array.isArray(sell.ended) || !Array.isArray(bo.borrowed) || !Array.isArray(bo.to_answer) ||
+        !Array.isArray(bo.still_lending)) failed.push("market_shape");               /* premortem #2: never a silent "nothing" */
+    var ask = fyList(bo.to_answer);
+    if (ask.length) card({ cls: "todo", ic: "borrow", k: "hv2_k_todo", href: "marketplace/?tab=mine", m: jcT("hv2_mk_ask_m"),
+                           t: ask.length === 1 ? jcFmt("hv2_mk_ask_1", { t: fyStr(ask[0].title) }) : jcFmt("hv2_mk_ask_n", { n: ask.length }) });
+    var look = fyList(sell.checkin).concat(fyList(sell.ended));
+    if (look.length) card({ cls: "todo", ic: "marketplace", k: "hv2_k_todo", href: "marketplace/?tab=mine", m: jcT("hv2_mk_look_m"),
+                            t: look.length === 1 ? jcFmt("hv2_mk_look_1", { t: fyStr(look[0].title) }) : jcFmt("hv2_mk_look_n", { n: look.length }) });
+    var still = fyList(bo.still_lending);
+    if (still.length) card({ cls: "todo", ic: "borrow", k: "hv2_k_todo", href: "marketplace/?tab=mine", m: jcT("hv2_mk_still_m"),
+                             t: still.length === 1 ? jcFmt("hv2_mk_still_1", { t: fyStr(still[0].title) }) : jcFmt("hv2_mk_still_n", { n: still.length }) });
+  }
+  /* deadline tier: overdue returns, returns due tomorrow (H6: 1 day before + overdue), then an event open for sign-up */
+  if (mk) {
+    var loans = fyList(mk.borrow && mk.borrow.borrowed).filter(function(x){ return x.overdue === true || (jcIsDate(x.return_by) && x.return_by <= tomorrow); });
+    [true, false].forEach(function(over){
+      var g = loans.filter(function(x){ return (x.overdue === true || x.return_by < today) === over; });
+      if (!g.length) return;
+      card({ cls: over ? "todo" : "", ic: "borrow", k: over ? "hv2_k_overdue" : "hv2_k_return", href: "marketplace/?tab=mine",
+             t: g.length === 1 ? jcFmt("hv2_ret_1", { t: fyStr(g[0].title), h: jcHomeLabel(g[0].lender_home) || jcT("mk_b_someone") })
+                               : jcFmt("hv2_ret_n", { n: g.length }),
+             m: g.length === 1 && jcIsDate(g[0].return_by) ? jcFmt(over ? "hv2_was_due" : "hv2_due", { d: jcDayText(g[0].return_by) }) : "" });
+    });
+  }
+  var ev = d.event;
+  if (ev && typeof ev === "object" && ev.n > 0 && !(ev.first && typeof ev.first === "object")) failed.push("event_shape");
+  if (ev && typeof ev === "object" && ev.n > 0 && ev.first && typeof ev.first === "object") {
+    var e = ev.first, title = fyStr(jcLang() === "ar" && e.title_ar ? e.title_ar : e.title_en), day = e.starts_at ? jcDayText(jcDateOf(e.starts_at, cfg)) : "";
+    card(ev.n === 1
+      ? { cls: "", ic: "events", k: "hv2_k_event", t: day ? jcFmt("hv2_event_t", { t: title, d: day }) : title,
+          m: jcFmt("hv2_event_m", { h: jcHomeLabel(hubHome) }), href: "events/?id=" + encodeURIComponent(fyStr(e.id)) }
+      : { cls: "", ic: "events", k: "hv2_k_event", t: jcFmt("hv2_event_n", { n: ev.n }), m: jcFmt("hv2_event_n_m", { t: title }), href: "events/" });
+  }
+  /* booking tier */
+  var bk = d.booking;
+  if (bk && typeof bk === "object" && bk.n === 1 && bk.starts_at) {
+    var fac = fyStr(jcLang() === "ar" && bk.facility_ar ? bk.facility_ar : bk.facility);
+    card({ cls: "", ic: "bookings", k: "hv2_k_booking", href: "bookings/?tab=mine",
+           t: jcFmt("hv2_booking_t", { f: fac, d: jcDayText(jcDateOf(bk.starts_at, cfg)) }),
+           m: bk.ends_at ? jcFmt("hv2_booking_m", { a: jcClock(bk.starts_at, cfg), b: jcClock(bk.ends_at, cfg) }) : jcClock(bk.starts_at, cfg) });
+  }
+  return cards.slice(0, 4);
+}
+var FY_CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var FY_CHECK = '<svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function fyCardHtml(c){
+  return '<li><a class="fy' + (c.cls ? " " + c.cls : "") + '" href="' + esc(c.href) + '">' +
+    '<span class="fybadge">' + jcIcon(c.ic, 22) + '</span>' +
+    '<span class="txt"><span class="kicker">' + esc(jcT(c.k)) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
+    (c.m ? '<span class="meta" dir="auto">' + esc(c.m) + '</span>' : '') + (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
+    FY_CHEV + '</a></li>';
+}
+function forYouHtml(){
+  if (fy.state === "idle" || fy.state === "loading") return '<p class="help" id="fyLoading">' + esc(jcT("hv2_fy_loading")) + '</p>';
+  var failed = fy.state === "failed" ? ["read"] : (Array.isArray(fy.d.failed) ? fy.d.failed.slice() : []);
+  var cards = fy.d ? forYouCards(fy.d, failed) : [];
+  var fail = failed.length ? '<div class="fyfail" role="alert"><p>' + esc(jcT("hv2_fy_fail")) + '</p>' +
+    '<button class="btn ghost" type="button" id="fyRetry">' + esc(jcT("hv2_fy_retry")) + '</button></div>' : '';
+  if (cards.length) return '<ul class="foryou" id="fyList">' + cards.map(fyCardHtml).join("") + '</ul>' + fail;
+  if (fail) return fail;
+  var todo = !!(fy.d && fy.d.cat_reports && typeof fy.d.cat_reports === "object"), mk = fyOn("marketplace") || fyOn("borrow");
+  return '<div class="fyempty" id="fyEmpty">' + FY_CHECK + '<div><b>' + esc(jcT("hv2_fy_empty_t")) + '</b><p>' +
+    esc(jcT("hv2_fy_empty_m" + (todo ? "_todo" : "") + (mk ? "_mk" : ""))) + '</p></div></div>';
+}
+function renderForYou(){
+  var box = el("foryou");
+  if (!box) return;
+  box.innerHTML = forYouHtml();
+  box.setAttribute("aria-busy", String(fy.state === "loading"));
+  var again = el("fyRetry");
+  if (again) again.addEventListener("click", function(){
+    again.disabled = true;
+    fy.asked = false;
+    loadForYou();
+    renderForYou();
+  });
+}
+/* Back to the hub from a card (bfcache): read again, so an answered card doesn't linger */
+window.addEventListener("pageshow", function(e){
+  if (!e.persisted || mode !== "hub") return;
+  fy.asked = false;
+  loadForYou();
+  renderForYou();
+});
+
 function renderHub(){
   var cfg = cfgFor(hubCommunity), name = jcCommunityName(cfgs[hubCommunity], hubCommunity);
   document.title = name;
   el("brand").textContent = name;
-  el("tagline").textContent = hubHome ? jcFmt("hub_hello", { h: jcHomeLabel(hubHome) }) : jcT("tagline");
-  var mods = cfg.modules || {};
-  /* The Community (map + directory) has no module flag; it lands later in T5 */
-  /* CC-1: Cats is a programme, not every community's: its card shows only while it is switched on (no "coming soon").
-     MK: Marketplace (Buy & Sell) and Borrow likewise show only while each is on */
-  var on = function(k){ return !!(mods[k] && mods[k].enabled === true); };
-  var keys = ["events", "bookings", "pets"].concat(on("cats") ? ["cats"] : [])
-    .concat(on("marketplace") ? ["marketplace"] : []).concat(on("borrow") ? ["borrow"] : []).concat(["community"]);
-  el("cards").innerHTML = keys.map(function(k){
-    return moduleCard(k, !!(mods[k] && mods[k].enabled));
-  }).join("");
-  if (mods.pets && mods.pets.enabled === true) loadPetAlerts();
-  if (on("marketplace") || on("borrow")) loadMkNote();
+  /* the home line: "Villa 12 · Ain Al Maha" */
+  el("tagline").textContent = hubHome ? [jcHomeLabel(hubHome), jcVillageName(cfgs[hubCommunity], hubHome.village)].filter(Boolean).join(" · ") : jcT("tagline");
+  /* CC-1: Cats is a programme, not every community's: its tile shows only while it is switched on (no "coming soon").
+     MK: Marketplace (Buy & Sell) and Borrow likewise show only while each is on (A6) */
+  var keys = ["events", "bookings", "pets"].concat(fyOn("cats") ? ["cats"] : [])
+    .concat(fyOn("marketplace") ? ["marketplace"] : []).concat(fyOn("borrow") ? ["borrow"] : []).concat(["community"]);
+  el("fyTitle").textContent = jcT("hv2_fy");
+  el("exploreTitle").textContent = jcT("hv2_explore");
+  el("explainTitle").textContent = jcT("hv2_explain");
+  el("tiles").innerHTML = keys.map(function(k){ return tileHtml(k, fyOn(k)); }).join("");
+  el("explain").innerHTML = explainHtml(keys);
+  loadForYou();
+  renderForYou();
   jcTabBar("", "commons", cfg);
   renderRoleNotes();
   var b = (cfg.broadcast || "").trim();
@@ -280,6 +387,7 @@ jcState().then(function(s){
     if (!s.me.home) { location.replace("home/"); return; }
     hubCommunity = s.me.community;
     hubHome = s.me.home;
+    hubMe = s.me;
     newRoles = rolesFrom(s.me);
     return (cfgs[hubCommunity] ? Promise.resolve() : loadConfig(hubCommunity))
       .then(function(){

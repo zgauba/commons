@@ -101,9 +101,9 @@ test("switch The Community on: one call; the hub card becomes a link and the bar
   await expect(rowState(page, "community")).toHaveText("On");
   await expect(page.locator('#tabbar a[data-tab="community"]')).toHaveCount(1);
   await page.goto("./");
-  const card = page.locator("#cards .card", { hasText: "The Community" });
-  await expect(card.locator("a.go")).toHaveText("See The Community");
-  await expect(card.locator("a.go")).toHaveAttribute("href", "community/");
+  const card = page.locator('#tiles [data-tile="community"]');                // HV2c: module cards → Explore tiles
+  await expect(card.locator("a.tile b")).toHaveText("The Community");
+  await expect(card.locator("a.tile")).toHaveAttribute("href", "community/");
 });
 
 test("cancel the confirm: no call, nothing changes", async ({ page }) => {

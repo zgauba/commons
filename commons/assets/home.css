@@ -1,0 +1,113 @@
+/* The Commons home (commons/index.html): the signed-out picker and the signed-in hub (HV2c, Commons home v2).
+   Loaded after app.css, so this page's main width, header and h1 win. Was the page's inline <style> until HV2c. */
+main{max-width:860px; margin:0 auto; padding:28px 18px 40px}
+header{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:6px}
+.brandrow{display:flex; align-items:center; gap:11px}
+.brandrow svg{flex:0 0 auto}
+h1{font-size:26px; font-weight:800; letter-spacing:-.01em; margin:0}
+.tagline{color:var(--jc-muted); margin:4px 0 26px; max-width:52ch}
+#langBtn{border:1px solid var(--jc-line); background:var(--jc-surface); color:var(--jc-ink);
+  border-radius:var(--jc-radius-pill); padding:7px 16px; font-size:13.5px; font-weight:700; cursor:pointer}
+.hdr-actions{display:flex; align-items:center; gap:10px}
+#authLink{color:var(--jc-ink); font-size:13.5px; font-weight:700; text-decoration:none;
+  border-bottom:1px solid var(--jc-line); padding-block:2px; white-space:nowrap}
+#bcast{display:none; background:var(--jc-danger); color:#2d0808; border-radius:var(--jc-radius);
+  padding:10px 14px; font-weight:700}
+.card{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius);
+  padding:18px 16px; display:flex; flex-direction:column; gap:8px}
+.card p{margin:0; color:var(--jc-muted); font-size:13.5px; flex:1}
+a.go, button.go{align-self:flex-start; background:var(--jc-accent); color:var(--jc-accent-ink);
+  text-decoration:none; font-weight:800; font-size:13.5px; padding:9px 16px; border-radius:10px}
+.pnotice{color:var(--jc-faint); font-size:12px; margin:26px auto 0; line-height:1.7; text-align:center; max-width:62ch}
+.pnotice a{color:var(--jc-muted)}
+.errbar{display:none; background:var(--jc-surface-2); border:1px solid var(--jc-line);
+  color:var(--jc-warn); border-radius:var(--jc-radius); padding:9px 13px; font-size:13px; margin:0 0 16px}
+/* signed-out platform entry (wireframe v4.1 band 01) */
+.lede{font-size:17px; color:var(--jc-ink); margin:0 0 6px; max-width:56ch}
+/* grid-auto-rows:1fr — every box as tall as the tallest, so the set reads as one row/column of equals */
+.feats{list-style:none; padding:0; margin:14px 0 30px; display:grid; gap:10px;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); grid-auto-rows:1fr}
+.feats li{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius);
+  padding:14px; font-size:13.5px; color:var(--jc-muted); display:flex; gap:12px; align-items:flex-start}
+.feats b{display:block; color:var(--jc-ink); font-size:15px; margin-bottom:2px}
+.ico{color:var(--jc-accent); flex:0 0 auto}
+.feats .ico{margin-top:3px}
+h2.choose{font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--jc-muted); margin:0 0 10px; text-align:center}
+/* hub: the community name fits on one line beside the language button */
+body:not(.mode-picker) h1{font-size:22px}
+body:not(.mode-picker) .brandrow svg{width:30px; height:30px}
+body:not(.mode-picker) .tagline{margin:2px 0 14px; font-size:13px}
+/* signed-out hero: the mark large and centered above the wordmark (wireframe band 01); the mark sits beside the
+   language button (not under it): the button is narrow and pinned to the end edge (Zee, T5.2 polish) */
+body.mode-picker main{padding-top:18px}
+body.mode-picker header{flex-direction:column; align-items:center; text-align:center; position:relative; padding-top:4px}
+body.mode-picker .hdr-actions{position:absolute; top:0; inset-inline-end:0}
+body.mode-picker .brandrow{flex-direction:column; gap:6px}
+body.mode-picker .brandrow svg{width:76px; height:76px}
+body.mode-picker h1{font-size:34px; line-height:1.1}
+body.mode-picker .tagline{margin:6px auto 22px; font-size:17px; color:var(--jc-ink)}
+.community .who{display:flex; align-items:center; gap:12px; min-width:0; font-size:inherit; color:inherit; line-height:inherit}   /* app.css .who is My Home's line */
+.community{background:var(--jc-surface); border:1px solid var(--jc-accent); border-radius:var(--jc-radius);
+  padding:18px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px}
+.community .names b{display:block; font-size:18px}
+.community .names span{color:var(--jc-muted); font-size:14px}
+/* AG-1: "You're now one of the Pets admins." — one card per role given by email, above For You */
+#roleNotes{display:grid; gap:14px}
+#roleNotes:empty{display:none}
+.rolenote .rnmsg{color:var(--jc-ink); font-weight:700}
+.rolenote .rnerr{color:var(--jc-danger)}
+button.go{border:0; font-family:inherit; cursor:pointer}
+button.go:disabled{opacity:.6; cursor:default}
+a.go.ghost, button.go.ghost{background:transparent; color:var(--jc-ink); border:1px solid var(--jc-line); padding:8px 15px}
+
+/* ---- HV2c hub, from the HV2 mockup (feat/hv2-mockup): For You · Explore · What You Can Do Here ---- */
+body:not(.mode-picker) main{max-width:560px}
+#hub h2.group{margin:6px 0 0}
+/* For You: one link per card */
+.foryou{list-style:none; margin:0; padding:0; display:grid; gap:8px}
+a.fy, a.fy:visited{display:flex; gap:12px; align-items:flex-start; min-height:44px; text-decoration:none; color:var(--jc-ink);
+  background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px; font-size:15px}
+a.fy:active{background:var(--jc-surface-2)}
+a.fy.missing{border:2px solid var(--jc-danger); padding:11px 13px}
+a.fy.todo{border-color:var(--jc-warn)}
+.fy .fybadge{flex:0 0 auto; width:40px; height:40px; border-radius:12px; background:var(--jc-surface-2);
+  display:flex; align-items:center; justify-content:center}
+.fy.missing .fybadge .ico, .fy.missing .kicker{color:var(--jc-danger)}
+.fy.todo .fybadge .ico, .fy.todo .kicker{color:var(--jc-warn)}
+.fy .txt{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px}
+.fy .kicker{font-size:12px; font-weight:700; color:var(--jc-muted); text-transform:uppercase; letter-spacing:.06em}
+html[dir="rtl"] .fy .kicker{letter-spacing:0}
+html[dir="rtl"] .fy [dir="auto"], html[dir="rtl"] .tile [dir="auto"]{text-align:right}   /* a Latin name still lines up with the Arabic (design.md §1) */
+.fy b{font-size:15.5px; line-height:1.3}
+.fy .meta{font-size:13px; color:var(--jc-muted); line-height:1.4}
+.fy .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:3px}
+.chev{flex:0 0 auto; align-self:center; color:var(--jc-muted)}
+html[dir="rtl"] .chev{transform:scaleX(-1)}
+.fyempty{background:var(--jc-surface); border:1px dashed var(--jc-line); border-radius:var(--jc-radius);
+  padding:16px 14px; display:flex; gap:12px; align-items:flex-start}
+.fyempty b{display:block; font-size:15px}
+.fyempty p{margin:2px 0 0; font-size:13px; color:var(--jc-muted)}
+.fyempty .ico{color:var(--jc-good); margin-top:2px}
+.fyfail{background:var(--jc-surface); border:1px solid var(--jc-warn); border-radius:var(--jc-radius);
+  padding:12px 14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px}
+.fyfail p{margin:0; color:var(--jc-warn); font-weight:700; font-size:14px}
+/* Explore: 2-column tiles (H2: a fixed line, no counts) */
+.tiles{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:8px}
+.tile, a.tile:visited{height:100%; min-height:44px; display:flex; flex-direction:column; align-items:flex-start; gap:6px;
+  text-decoration:none; color:var(--jc-ink); background:var(--jc-surface); border:1px solid var(--jc-line);
+  border-radius:var(--jc-radius); padding:12px}
+a.tile:active{background:var(--jc-surface-2)}
+.tile.off b, .tile.off .ico{opacity:.7}
+.tile .row1{display:flex; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
+.tile b{font-size:15px; line-height:1.25}
+.tile small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
+/* What You Can Do Here (H4) */
+.explain{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:4px 14px}
+.explain ul{list-style:none; margin:0; padding:0}
+.explain li{display:flex; gap:12px; align-items:flex-start; padding:11px 0; font-size:14px; line-height:1.45}
+.explain li + li{border-top:1px solid var(--jc-line)}
+.explain li .ico{margin-top:2px}
+.explain li b{color:var(--jc-ink)}
+.explain li span{color:var(--jc-muted)}
+.explain .foot{margin:0; padding:10px 0 12px; border-top:1px solid var(--jc-line); font-size:13px; color:var(--jc-muted)}
+.explain .foot a{font-weight:700}

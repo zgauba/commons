@@ -76,10 +76,10 @@ test("only Borrow on: no Buy & Sell tab, the bar button and the home card are na
   await expect(page.locator("#mkList li")).toHaveCount(3);
   expect(named(calls, "jc_market_list").filter((c) => c.args.p_kind === "sell" && !c.args.p_mine)).toEqual([]);
   await page.goto("./");
-  const card = page.locator("#cards .card", { has: page.locator("a.go[href='marketplace/?tab=borrow']") });
-  await expect(card.locator("h2")).toHaveText("Borrow");
-  await expect(card.locator("a.go")).toHaveText("See Borrow");
-  await expect(page.locator("#cards a.go[href='marketplace/']")).toHaveCount(0);
+  const card = page.locator('#tiles [data-tile="borrow"]');                         // HV2c: module cards → Explore tiles
+  await expect(card.locator("a.tile b")).toHaveText("Borrow");
+  await expect(card.locator("a.tile")).toHaveAttribute("href", "marketplace/?tab=borrow");
+  await expect(page.locator("#tiles a[href='marketplace/']")).toHaveCount(0);
 });
 
 test("Borrow off: no Borrow tab, bar button or home card; ?tab=borrow falls back to Buy & Sell; no Borrow read", async ({ page }) => {
@@ -91,7 +91,8 @@ test("Borrow off: no Borrow tab, bar button or home card; ?tab=borrow falls back
   await expect(page.locator("#mkList li")).toHaveCount(1);
   expect(named(calls, "jc_market_list").filter((c) => c.args.p_kind === "borrow")).toEqual([]);
   await page.goto("./");
-  await expect(page.locator("#cards a.go[href='marketplace/?tab=borrow']")).toHaveCount(0);
+  await expect(page.locator("#tiles b").first()).toBeVisible();
+  await expect(page.locator("#tiles a[href='marketplace/?tab=borrow']")).toHaveCount(0);
 });
 
 test("both off: the switched-off screen, nothing asked of the server", async ({ page }) => {
@@ -107,7 +108,7 @@ test("a renamed Borrow uses its own name on the tab bar, the heading and the hom
   await expect(page.locator("h1")).toHaveText("Lending Library");
   await expect(page.locator('#tabbar a[data-tab="borrow"] span')).toHaveText("Lending Library");
   await page.goto("./");
-  await expect(page.locator("#cards .card", { has: page.locator("a.go[href='marketplace/?tab=borrow']") }).locator("h2")).toHaveText("Lending Library");
+  await expect(page.locator('#tiles [data-tile="borrow"]').locator("a.tile b")).toHaveText("Lending Library");
 });
 
 // ---------- the Borrow tab (C1) ----------
@@ -399,18 +400,19 @@ test("lost out to another neighbour: told \"lent to someone else\" and can ask a
   expect(named(calls, "jc_market_borrow_request")).toHaveLength(1);
 });
 
-// ---------- the Commons home: the Borrow card's own reminder line (A2, A6) ----------
-test("the Borrow home card carries its own line from the Borrow cards; Buy & Sell's line stays apart", async ({ page }) => {
+// ---------- the Commons home (HV2c, H6): the Borrow reminders moved into For You ----------
+// MK's interim "5 Borrow items need a look" line inside the Borrow card is gone: the hub reads jc_home_for_me (whose
+// `market` is jc_market_for_me's answer) and shows the Borrow cards in For You (home-v2.spec.js "Borrow reminders",
+// "Marketplace: …"). Here: the hub never reads jc_market_for_me itself and draws no interim line.
+test("the Commons home no longer reads jc_market_for_me or draws the interim Borrow line (For You has the cards)", async ({ page }) => {
   const b = both({ bForMe: B_FOR_ME, borrowing: BORROWING });
   const { calls } = await open(page, b, { hub: true });
+  const before = named(calls, "jc_market_for_me").length;
   await page.goto("./");
-  await expect(page.locator("#hubMk-borrow a")).toHaveText("5 Borrow items need a look");
-  await expect(page.locator("#hubMk-borrow a")).toHaveAttribute("href", "marketplace/?tab=mine");
-  await expect(page.locator("#hubMk-sell")).toHaveCount(0);
-  const before = named(calls, "jc_market_for_me").length;                       // one read per hub visit
-  await page.reload();
-  await expect(page.locator("#hubMk-borrow a")).toHaveText("5 Borrow items need a look");
-  expect(named(calls, "jc_market_for_me")).toHaveLength(before + 1);
+  await expect(page.locator('#tiles [data-tile="borrow"]').locator("a.tile")).toBeVisible();
+  await expect.poll(() => named(calls, "jc_home_for_me").length).toBeGreaterThan(0);
+  await expect(page.locator("#hubMk-borrow, #hubMk-sell")).toHaveCount(0);
+  expect(named(calls, "jc_market_for_me")).toHaveLength(before);
 });
 
 // ---------- Arabic + axe + screenshots (row 4) ----------
