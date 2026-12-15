@@ -362,6 +362,11 @@ function shellMsg(ok, text){ var m = el("shellMsg"); if (m) { m.className = "msg
 function wireShell(){
   var sec = el("shellSec");
   if (!sec) return;
+  /* the Commons home's "My Home → Account" link lands on this section, not the top (Zeeshan 2026-12-15) */
+  if (location.hash === "#bar") {
+    sec.scrollIntoView();
+    jcSetUrl(location.search.slice(1) || null);   /* drops the #fragment; once, not on every redraw */
+  }
   sec.addEventListener("click", function(e){
     var b = e.target.closest ? e.target.closest("button[data-act]") : null;
     if (!b || b.disabled) return;

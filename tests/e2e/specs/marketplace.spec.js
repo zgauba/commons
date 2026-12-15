@@ -55,7 +55,7 @@ test("on: a bar button, a home card, the Buy & Sell tab; a renamed section shows
   await expect(page.locator('#tabbar a[data-tab="marketplace"] span')).toHaveText("Souq");
   await expect(page.locator("h1")).toHaveText("Souq");
   await expect(page).toHaveTitle(/^Souq — /);
-  await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "Mine"]);
+  await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "My Listings"]);
   await expect(page.locator("#mktab-sell")).toHaveAttribute("aria-selected", "true");
   await page.goto("./");
   const cardEl = page.locator('#tiles [data-tile="marketplace"]');                       // HV2c: module cards → Explore tiles
@@ -173,6 +173,11 @@ test("browsing: For Sale · Free, category chips only where there's a listing, t
   // chips: All + the three used categories, nothing else
   await expect(page.locator("#mkCats [data-chip]")).toHaveText(["All", "Furniture & Home 1", "Electronics 1", "Kids & Baby 1"]);
   await expect(page.locator("#mkCat-all")).toHaveAttribute("aria-pressed", "true");
+  // two rows, each with its own visible label, so two pressed "All"s read as two filters (Zeeshan 2026-12-15)
+  await expect(page.locator("#mkType > legend")).toHaveText("Type");
+  await expect(page.locator("#mkCats > legend")).toHaveText("Category");
+  await expect(page.locator("#mkCats > legend")).toBeVisible();
+  await expect(page.getByRole("group", { name: "Category" }).locator("[data-chip]")).toHaveCount(4);
   // freshness
   const oak = page.locator(`[data-listing="${ID(1)}"]`);
   await expect(oak).toContainText("Listed 3 days ago");

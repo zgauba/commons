@@ -203,7 +203,7 @@ test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here b
   await expect(page.locator('#explain li[data-x="borrow"]')).toHaveText("Lend things you don't use every day, or borrow a neighbour's: ask, collect, and return by the date you agree.");
   await expect(page.locator("#hub")).not.toContainText("part of the deal");
   await expect(page.locator("#explain .foot")).toHaveText("Make the bottom bar yours in My Home → Account");
-  await expect(page.locator("#explain .foot a")).toHaveAttribute("href", "home/?tab=account");
+  await expect(page.locator("#explain .foot a")).toHaveAttribute("href", "home/?tab=account#bar");
   // order on the page: For You, Explore, What You Can Do Here
   await expect(page.locator("#hub h2.group")).toHaveText(["For You", "Explore", "What You Can Do Here"]);
   const y = await page.locator("#foryou, #tiles, #explain").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().top));

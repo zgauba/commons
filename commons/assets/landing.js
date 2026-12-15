@@ -151,7 +151,7 @@ function tileHtml(key, enabled){
 function explainHtml(keys){
   return '<ul>' + keys.map(function(k){
     return '<li data-x="' + esc(k) + '">' + jcIcon(k, 20) + '<div><b>' + esc(jcT("hv2_x_" + k + "_b")) + '</b> <span>' + esc(jcT("hv2_x_" + k)) + '</span></div></li>';
-  }).join("") + '</ul><p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=account">' + esc(jcT("hv2_x_foot_link")) + '</a></p>';
+  }).join("") + '</ul><p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=account#bar">' + esc(jcT("hv2_x_foot_link")) + '</a></p>';
 }
 
 /* ---- For You (H5, H6, Q2): one jc_home_for_me read per hub draw from the network ---- */

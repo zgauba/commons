@@ -53,7 +53,7 @@ test("both on: two bar buttons, tabs Buy & Sell · Borrow · Mine; ?tab=borrow o
   await expect(page.locator('#tabbar a[data-tab="marketplace"]')).toHaveCount(1);
   await expect(page.locator('#tabbar a[data-tab="borrow"]')).toHaveAttribute("href", "../marketplace/?tab=borrow");
   await expect(page.locator('#tabbar a[data-tab="borrow"]')).toHaveAttribute("aria-current", "page");
-  await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "Borrow", "Mine"]);
+  await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "Borrow", "My Listings"]);
   await expect(page.locator("#mktab-borrow")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("h1")).toHaveText("Borrow");
   await expect(page).toHaveTitle(/^Borrow — /);
@@ -69,7 +69,7 @@ test("both on: two bar buttons, tabs Buy & Sell · Borrow · Mine; ?tab=borrow o
 test("only Borrow on: no Buy & Sell tab, the bar button and the home card are named Borrow, no Buy & Sell read", async ({ page }) => {
   const b = both({ enabled: false });
   const { calls } = await open(page, b);
-  await expect(page.locator('[role="tab"]')).toHaveText(["Borrow", "Mine"]);
+  await expect(page.locator('[role="tab"]')).toHaveText(["Borrow", "My Listings"]);
   await expect(page.locator("h1")).toHaveText("Borrow");
   await expect(page.locator('#tabbar a[data-tab="borrow"] span')).toHaveText("Borrow");
   await expect(page.locator('#tabbar a[data-tab="marketplace"]')).toHaveCount(0);
@@ -85,7 +85,7 @@ test("only Borrow on: no Buy & Sell tab, the bar button and the home card are na
 test("Borrow off: no Borrow tab, bar button or home card; ?tab=borrow falls back to Buy & Sell; no Borrow read", async ({ page }) => {
   const b = both({ borrow: false });
   const { calls } = await open(page, b, { q: "?tab=borrow" });
-  await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "Mine"]);
+  await expect(page.locator('[role="tab"]')).toHaveText(["Buy & Sell", "My Listings"]);
   await expect(page.locator("#mktab-sell")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator('#tabbar a[data-tab="borrow"]')).toHaveCount(0);
   await expect(page.locator("#mkList li")).toHaveCount(1);
@@ -379,7 +379,7 @@ test("only Borrow on: a Marketplace admin still gets Reports and can hide a repo
     queue: [{ id: ID(11), kind: "borrow", category: "tools_garden", title: "Hedge trimmer", state: "open", hidden: false, reports: 3,
       reasons: { scam: 3 }, notes: [], poster: { name: "Sam", email: "s***@example.com", home: V40 } }] });
   const { calls } = await open(page, b, { q: "?tab=reports" });
-  await expect(page.locator('[role="tab"]')).toHaveText(["Borrow", "Mine", "Reports"]);
+  await expect(page.locator('[role="tab"]')).toHaveText(["Borrow", "My Listings", "Reports"]);
   await expect(page.locator("#mktab-reports")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#rqList")).toContainText("Hedge trimmer");
   expect(named(calls, "jc_admin_market_queue").length).toBeGreaterThan(0);
