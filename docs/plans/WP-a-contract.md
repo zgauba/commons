@@ -18,3 +18,5 @@ Decided (Claude): kinds are stored per account in their own table, not in `jc_ac
 Decided (Claude): the push-service host allow-list is enforced in the database at subscribe time so the sender can never be pointed at an arbitrary URL; the list is re-checked against real subscriptions at the WP-b device check.
 Decided (Claude): both VAPID keys live in Vault (`jc_push_vapid_public`, `jc_push_vapid_private`), never in the repo; WP-a only reads the public one.
 Decided (Claude): up to 5 devices per account; a 6th replaces the oldest.
+
+Re-agreed 2026-12-15 (self): #3: "by anon stays 3" now reads "by anon stays unchanged (4)": JWC (#73, merged after this contract was written) added `jc_join_open` for anon, so the live anon count is 4; the bar (WP-a adds nothing callable by anon) is the same. Slice number: `s58_push_subs` (s57 was taken by JWC), as rows 1–6 allow ("or the next free slice number at build").
