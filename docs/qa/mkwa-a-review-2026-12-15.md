@@ -74,3 +74,23 @@ CODE-REVIEW: critical=0 high=0 head=a141985ef5533a466e2dbb0e270eae15d465cbd9
 | 7 | Applied live, history row, 170 / 3 | HUMAN | A live query: Zeeshan's to check |
 
 Intent check: PASS record found for dc9db3f6. Static reading: no gaps. Builder's evidence for Zeeshan: dry runs with the migration 1324 + 1797 `ALL_TESTS_PASSED`; the slice fails on the pre-migration schema; nothing persisted; after apply, live query (column, check, 2 functions, authenticated 170, anon 3, history row `20261215200000 mkwa_a_market_group`) and live suite 1324 + 1797 `ALL_TESTS_PASSED`.
+
+### Round 2 (final), HEAD 8a00bb2 (main merged in, manifest fix), contract 3b7e5cca — NOT READY (HUMAN 7)
+
+Same verdicts and reason as round 1: every row needs the live database (rule 6). Rule 8: 00_grants only adds the two
+names. Contract cells unchanged since the agreed commit apart from Pass/Fail.
+
+**Zeeshan accepted HUMAN rows 1–7 and asked to merge (session, 2026-12-15: "accept and merge"),** on the builder's
+recorded evidence: dry runs with the migration 1324 + 1797 `ALL_TESTS_PASSED`; the slice failing on the pre-migration
+schema; nothing persisted; after apply, the live query (column, check, 2 functions, authenticated 170, anon 3, history
+row) and the live suite 1324 + 1797 `ALL_TESTS_PASSED`.
+
+## Code review refresh (head 8a00bb2)
+
+Merge with main clean (no conflict markers, nothing of this branch's files changed); migration and tests unchanged since
+a141985; manifest medium fixed. 0 findings.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=8a00bb22c67024cb548d32a7cd2939517b6e2bc5 contract=3b7e5cca
+CODE-REVIEW: critical=0 high=0 head=8a00bb22c67024cb548d32a7cd2939517b6e2bc5
