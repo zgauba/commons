@@ -71,3 +71,6 @@ came after that head).
 | `jcCommunity` / `renderPicker` wrappers are temporary | Low | Deferred to the shared changes A1 / L1 (protected files) |
 
 `CODE-REVIEW: critical=0 high=0 head=1b88e8070b45ee26e913a8edbfc4da17e267ed7a`
+
+Re-review at eb9503b: the forget logic holds for render-before-load and link visits. Low (accepted): `configFailed` is one shared flag, so a Jubail config failure while a remembered test community is still loading also forgets it. Cost: that tester reopens their link once; residents (Jubail or nothing remembered) are never touched. Tightening (per-id failure set in `loadConfig`) goes with shared change L1.
+`CODE-REVIEW: critical=0 high=0 head=eb9503bd52972575b3be349c5d4b00f616387227`
