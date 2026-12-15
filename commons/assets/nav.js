@@ -14,7 +14,7 @@ var JC_DEST = [
   { key: "bookings",  path: "bookings/",  icon: "bookings",  label: "module_bookings",  auto: true, module: "bookings", page: true },
   { key: "pets",      path: "pets/",      icon: "pets",      label: "feat_pets",        auto: true, module: "pets",     page: true },
   { key: "cats",      path: "cats/",      icon: "cats",      label: "feat_cats",        auto: true, module: "cats",     page: true },   /* CC-1 */
-  { key: "community", path: "community/", icon: "community", label: "module_community", auto: true,                     page: false },
+  { key: "community", path: "community/", icon: "community", label: "module_community", auto: true, module: "community", page: true },   /* R6 */
   /* === PV2 (Pets profile v2) additions === */
   /* === MK (Marketplace) additions === */
   { key: "marketplace", path: "marketplace/", icon: "marketplace", label: "module_marketplace", auto: true, module: "marketplace", page: true },

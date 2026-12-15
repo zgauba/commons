@@ -26,7 +26,7 @@ var JC_STRINGS = {
     /* platform entry (signed out) is community-agnostic: generic titles where the
        module title names a community ("Pets of Jubail" → "Pets") */
     feat_pets: "Pets",
-    module_community_desc: "Find any home and get directions — no addresses needed.",
+    module_community_desc: "Find a neighbour's home and get directions — no addresses needed.",
     /* nouns in the nav, verbs on the buttons (ratified 2026-11-02) */
     cta_events: "See Events",
     cta_bookings: "Book a Court or Pitch",
@@ -399,7 +399,7 @@ var JC_STRINGS = {
     /* T5.0a draft — pending native review */
     module_community: "المجتمع",
     feat_pets: "الحيوانات الأليفة",
-    module_community_desc: "اعثر على أي منزل واحصل على الاتجاهات — دون الحاجة إلى عناوين.",
+    module_community_desc: "اعثر على منزل أحد الجيران واحصل على الاتجاهات — دون الحاجة إلى عناوين.",
     cta_events: "عرض الفعاليات",
     cta_bookings: "احجز ملعباً",
     cta_pets: "عرض الحيوانات الأليفة",

@@ -702,8 +702,75 @@ function petsV2Backend(opts = {}) {
 /* === MK (Marketplace) additions (fixtures + backends; export them below in your own line) === */
 
 /* === R6 (The Community) additions (fixtures + backends; export them below in your own line) === */
+// R6b: The Community (Map · Homes · Info). The stub answers as the live R6a functions do: jc_directory_list() = the
+// joined homes (village, type, building, number, lat / lng or null; never a person), jc_info_pages() = the Info pages.
+// Both raise MODULE_OFF while 'community' is off. The member (stub MEMBER) lives in Villa 12, Ain Al Maha (24.5302, 54.4322).
+const CM_CONFIG = Object.assign({}, CONFIG, {
+  modules: Object.assign({}, CONFIG.modules, { community: { enabled: true } }),
+  villages: [
+    { key: "ain-al-maha", en: "Ain Al Maha", ar: "عين المها", status: "delivered", delivery: null, parent: null },
+    { key: "seef-al-jubail", en: "Seef Al Jubail", ar: "سيف الجبيل", status: "delivered", delivery: null, parent: null },
+    { key: "marfaa", en: "Al Marfaa", ar: "المرفأ", status: "delivered", delivery: null, parent: null },
+    { key: "marsa", en: "Al Marsa", ar: "المرسى", status: "delivered", delivery: null, parent: "marfaa" },
+  ],
+});
+const cmHome = (village, number, lat, lng, type = "villa", building = null) => ({ village, type, building, number, lat, lng });
+// 12 homes, 10 pinned. "16" is in exactly two labels (Villa 16 in Ain Al Maha and in Seef). Nearest the member's home:
+// Ain Al Maha; nearest the test's phone position (CM_HERE, beside Al Marfaa): Al Marfaa / Al Marsa.
+const CM_HOMES = [
+  cmHome("ain-al-maha", "12", 24.5302, 54.4322),
+  cmHome("ain-al-maha", "10", 24.5330, 54.4350),
+  cmHome("ain-al-maha", "9", 24.5304, 54.4324),
+  cmHome("ain-al-maha", "16", 24.5360, 54.4390),
+  cmHome("ain-al-maha", "30", null, null),
+  cmHome("seef-al-jubail", "206", 24.5410, 54.4410),
+  cmHome("seef-al-jubail", "16", 24.5400, 54.4400),
+  cmHome("seef-al-jubail", "3", null, null, "townhouse"),
+  cmHome("marfaa", "7", 24.5205, 54.4205),
+  cmHome("marfaa", "5", 24.5200, 54.4200),
+  cmHome("marsa", "1", 24.5212, 54.4212),
+  cmHome("marsa", "4", 24.5214, 54.4214, "apartment", "B2"),
+];
+const CM_HERE = { latitude: 24.5199, longitude: 54.4199 };
+const CM_PAGE_BUS = "cccccccc-6666-4666-8666-000000000001", CM_PAGE_CONTACTS = "cccccccc-6666-4666-8666-000000000002";
+const CM_PAGES = [
+  { id: CM_PAGE_BUS, title_en: "Buses", title_ar: "الحافلات", line_en: "Island shuttle times", line_ar: "مواعيد حافلة الجزيرة",
+    body_en: "**Route 1** every 30 minutes.\n<img src=x onerror=\"window.xssHit=1\"><script>window.xssHit=2</script>",
+    body_ar: "**الخط 1** كل 30 دقيقة.",
+    rows: [{ name_en: "Timetable", name_ar: "الجدول", btns: [{ k: "link", v: "https://example.com/timetable" }] },
+           { name_en: "Main stop", line_en: "By the souk", btns: [{ k: "dir", v: { lat: 24.5301, lng: 54.4301 } }] }],
+    updated_at: "2026-11-12T09:00:00Z", recent: true },
+  { id: CM_PAGE_CONTACTS, title_en: "Useful contacts", title_ar: "", line_en: "Organisations only", line_ar: "",
+    body_en: "Organisations only, never a resident's personal number.", body_ar: "",
+    rows: [{ name_en: "Community office", line_en: "Sun–Thu", btns: [{ k: "call", v: "+971 2 000 0000" }, { k: "email", v: "office@example.com" }] },
+           { name_en: "Not a link", btns: [{ k: "link", v: "javascript:window.xssHit=3" }, { k: "script", v: "x" }] }],
+    updated_at: "2026-12-01T09:00:00Z", recent: false },
+];
+// opts: { config, homes, pages, homesFail (code; once: true → only the first call fails), pagesFail, me }
+function communityBackend(opts = {}) {
+  const config = opts.config || CM_CONFIG;
+  const st = { homesCalls: 0 };
+  const on = () => !!(config.modules && config.modules.community && config.modules.community.enabled === true);
+  const rpc = {
+    jc_config_get: () => ok(config),
+    jc_me_get: (a, ctx) => (ctx.signedIn ? ok(opts.me || MEMBER) : raise("NOT_SIGNED_IN")),
+    jc_directory_list: () => {
+      st.homesCalls++;
+      if (!on()) return raise("MODULE_OFF");
+      if (opts.homesFail && (!opts.once || st.homesCalls === 1)) return raise(opts.homesFail);
+      return ok(opts.homes || CM_HOMES);
+    },
+    jc_info_pages: () => {
+      if (!on()) return raise("MODULE_OFF");
+      if (opts.pagesFail) return raise(opts.pagesFail);
+      return ok(opts.pages || CM_PAGES);
+    },
+  };
+  return { rpc, st };
+}
 
 module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP, petId, PET_MY_HOME, PET_V40, PET_MINE_HOME, PET_PNG, eventsBackend, adminBackend, signIn, LIVE_ID, PAST_ID, SCHEMA, LIVE, PAST, ENTRIES, STATS,
   PIN_SCHEMA, home, pinEvent, PINS_ID, HAQ_ID, DAY_ID, LIGHTS_ID, LIGHTS_EVENT, LIGHTS_SAFETY, dayBackend, healthReport, NOTICES,
   ADMIN_DRAFT_ID, ADMIN_LIVE_ID, ADMIN_PAST_ID, ADMIN_MARKET_ID, ADMIN_MARKET };
 Object.assign(module.exports, { petsV2Backend, PV2_DEFAULTS });   // PV2 lane
+Object.assign(module.exports, { communityBackend, CM_CONFIG, CM_HOMES, CM_HERE, CM_PAGES, CM_PAGE_BUS, CM_PAGE_CONTACTS });   // R6 lane
