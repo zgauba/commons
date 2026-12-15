@@ -96,7 +96,9 @@ declare
     'jc_admin_market_hide', 'jc_admin_market_unhide', 'jc_admin_market_remove', 'jc_admin_market_dismiss',
     -- MK-d Marketplace (Borrow)
     'jc_market_lending_set', 'jc_market_borrow_request', 'jc_market_borrow_withdraw', 'jc_market_request_seen',
-    'jc_market_loan_decide', 'jc_market_loan_lent', 'jc_market_loan_return_by', 'jc_market_loan_returned'];
+    'jc_market_loan_decide', 'jc_market_loan_lent', 'jc_market_loan_return_by', 'jc_market_loan_returned',
+    -- HV2a Commons home v2
+    'jc_home_for_me'];
 begin
   -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
   -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)

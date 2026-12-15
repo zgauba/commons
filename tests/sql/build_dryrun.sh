@@ -48,6 +48,9 @@ esac
 fixtures="$dir/01_fixtures.sql"   # every part: slices in either half may call its helpers
 echo "-- DRY RUN — JubailCommons only. Always ends in an error; nothing persists.${part:+ Part $part of 2.}"
 echo "-- Success looks like: ERROR: ALL_TESTS_PASSED (n checks)"
+# HV2a: every community's switches as they were BEFORE the migrations under test, so a slice can assert that a
+# migration switched nothing on in a real community (s53 MK123, s54 BR55) without naming one.
+echo; echo "create temp table jc_test_modules_before as select id, modules from public.jc_communities;"
 for m in "$@"; do echo; echo "-- ===== migration: $m"; cat "$m"; done
 for t in $residents $grants $fixtures $slices; do echo; echo "-- ===== test: $(basename "$t")"; cat "$t"; done
 echo; cat "$dir/zz_finish.sql"
