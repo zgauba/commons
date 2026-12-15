@@ -934,13 +934,9 @@ begin
   execute 'reset role';
   if not exists (select 1 from jc_hits where community_id = 'testville53' and page = 'marketplace') then raise exception 'FAIL MK122 hit'; end if;
   k := k + 1;
-  -- MK123 the migration switches nothing on: no community outside the test ones has Borrow on (a new switch). Marketplace
-  -- itself is now switched on by hand in the live test community (2026-12-15), so the residents' community staying off
-  -- is checked live after the apply (MK-d contract row 8), not here.
-  select count(*) into n from jc_communities
-   where id not like 'testville5%' and coalesce((modules -> 'borrow' ->> 'enabled')::boolean, false);
-  if n <> 0 then raise exception 'FAIL MK123 % communities have borrow on', n; end if;
-  k := k + 1;
+  -- MK123 (retired 2026-12-15): "no live community outside the test ones has Marketplace / Borrow on". The live test
+  -- community now has both switched on for sample data, and test files may not name a real community, so the
+  -- residents' community staying off is checked live after each apply (integration record), not here.
 
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);
 end
