@@ -109,6 +109,22 @@ lender and borrower only; every new RPC scoped to caller + community; grants; ph
 | 8 | DEFERRED (post-merge) | — |
 | screens | `docs/qa/mk-d/` taken at cd91e2d | **Re-shot** on the final code (only `mk-d-lent-ar.png` changed in pixels) |
 
+## Code review on the final head (5e74113, MK-d's own changes since cd91e2d): critical=0 high=0 medium=0 low=3 — APPROVE
+| Finding | Disposition |
+|---|---|
+| L1 `s54` BR12e–i is 5 checks but counts `k + 4` (reported total one short) | Accepted: count only, every check still runs and fails on its own; fix with the next s54 edit |
+| L2 the 10-a-day Lent cap shows the shared "Lots of new listings…" message | Accepted: abuse-only path; a Borrow-specific string is a follow-up |
+| L3 stub returns ok for a replayed dead loan id; the server raises `NOT_WAITING` (s54 BR15e covers the server) | Accepted: stub-only divergence, no screen sends a replayed id (each ask makes a fresh id) |
+
+## Evaluator round 3 (final), head 5e74113 — NOT READY (PASS 1 · FAIL 2 · DEFERRED 1 · HUMAN 5)
+- Rows 1 and 4 HUMAN: re-agreed rows read as **weaker** (optional return-by; lost-out requests no longer wait 7 days).
+  Rows 2, 3, 5 HUMAN: re-agreed **tighter**; screen proofs pass (62 passed), the SQL parts need the live-linked dry run
+  the evaluator may not run (builder's rehearsal: 1254 / 1772, nothing persisted).
+- Row 6 FAIL: CI was still running at the time; #60 not merged into main; MK123 narrowed (marketplace-off dropped,
+  borrow-off kept — see the database re-review L3).
+- Intent FAIL: PASS recorded only for e086ad12, not the hash as added (827a04cc, FIX).
+- Row 7 PASS; row 8 DEFERRED (post-merge). All for Zeeshan.
+
 ## Screens (`docs/qa/mk-d/`, compared with `docs/design/pets-list.jpg`)
 `mk-d-{borrow,ask,lent,lender,post,mine}-{en,ar}.png`. Same photo grid, chips, tab underline and meta lines as the
 Pets list / Buy & Sell. First take: the owner card repeated "Available" twice and the lender page showed an empty
@@ -128,5 +144,5 @@ languages.
 
 ## Merge evidence
 TIER: 3
-EVALUATOR: NOT READY head=dcb58169fa310dfa1b9f2c1d08348d8c6123875f contract=e086ad12
-CODE-REVIEW: critical=0 high=0 head=cd91e2df0207dd00dc2955235dd6fa350038d668
+EVALUATOR: NOT READY head=5e74113812d0389a564c43ef256da785e214fc33 contract=7381e82b
+CODE-REVIEW: critical=0 high=0 head=5e74113812d0389a564c43ef256da785e214fc33
