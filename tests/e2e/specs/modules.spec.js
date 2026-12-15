@@ -34,14 +34,14 @@ async function openModules(page) {
 }
 const rowState = (page, k) => page.locator('[data-mdpick="' + k + '"] .cur');
 
-test("community admin sees Modules: four sections in words; a section with no entry is Off", async ({ page }) => {
+test("community admin sees Modules: five sections in words (MK-c: + Marketplace); a section with no entry is Off", async ({ page }) => {
   const b = modulesBackend();
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await expect(page.locator("#mdOpen")).toHaveCount(0);           // not on the Commons home, only in Organizer Tools
   await openModules(page);
-  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["Events", "Bookings", "Pets", "Cats"]);
-  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["On", "On", "Off", "Off"]);
+  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["Events", "Bookings", "Pets", "Cats", "Marketplace"]);
+  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["On", "On", "Off", "Off", "Off"]);
 });
 
 test("a module-only admin (Events) doesn't see the Modules row", async ({ page }) => {
@@ -162,8 +162,8 @@ test("Arabic: the Modules screen and its states are translated, right to left", 
   await page.locator("#langBtn").click();
   await expect(page.locator("h1")).toHaveText("تشغيل الأقسام");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["يعمل", "يعمل", "متوقف", "متوقف"]);
-  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "القطط"]);
+  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["يعمل", "يعمل", "متوقف", "متوقف", "متوقف"]);
+  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "القطط", "السوق"]);
 });
 
 test("the server says NOT_ADMIN mid-switch: the screen leaves Modules (no stale admin view)", async ({ page }) => {
@@ -180,7 +180,7 @@ test("the server says NOT_ADMIN mid-switch: the screen leaves Modules (no stale 
 
 test("an odd module_set log entry falls back to words, never the raw action name", async ({ page }) => {
   const b = modulesBackend({ log: [
-    { at: "2026-12-11T08:00:00Z", actor: "Zee", action: "module_set", target: { module: "marketplace", on: "yes" } },
+    { at: "2026-12-11T08:00:00Z", actor: "Zee", action: "module_set", target: { module: "directory", on: "yes" } },
   ] });
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
@@ -188,4 +188,32 @@ test("an odd module_set log entry falls back to words, never the raw action name
   await page.locator("#hhOpen").click();
   await page.locator("#logOpen").click();
   await expect(page.locator(".fblist .fbkind")).toHaveText(["Switched a section on or off"]);
+});
+
+// MK-c (shared change A7): Marketplace has its own switch; the log names the four moderation actions in words
+test("Marketplace on / off: one jc_admin_module_set call each way; the bar follows", async ({ page }) => {
+  const b = modulesBackend();
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  page.on("dialog", (d) => d.accept());
+  await page.locator('[data-mdpick="marketplace"]').click();
+  await expect(rowState(page, "marketplace")).toHaveText("On");
+  expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "marketplace", p_on: true }]);
+  await expect(page.locator("#msg")).toContainText("Marketplace");
+  await page.locator('[data-mdpick="marketplace"]').click();
+  await expect(rowState(page, "marketplace")).toHaveText("Off");
+  expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "marketplace", p_on: true }, { p_module: "marketplace", p_on: false }]);
+});
+
+test("the log shows the four Marketplace moderation actions in words", async ({ page }) => {
+  const b = modulesBackend({ log: ["market_hide", "market_unhide", "market_remove", "market_dismiss"].map((a, i) => (
+    { at: "2026-12-14T0" + i + ":00:00Z", actor: "Mona", action: a, target: { listing: "33333333-cccc-4ccc-8ccc-000000000001" } })) });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await page.locator("#hhOpen").click();
+  await page.locator("#logOpen").click();
+  await expect(page.locator(".fblist .fbkind")).toHaveText(["Hid a Marketplace listing", "Showed a Marketplace listing again",
+    "Removed a Marketplace listing", "Kept a reported Marketplace listing up"]);
 });

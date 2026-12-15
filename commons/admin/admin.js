@@ -80,13 +80,14 @@ var AD_SCOPES = ["community", "events", "bookings", "pets"];
    while anyone still holds one / a link is open, so switching Cats off (the kill switch) never leaves a role that
    can't be removed (code review M2) */
 var AD_CATS = ["cats", "cats_vol"];
-/* AG-1: Marketplace admins exist before the Marketplace does (MK): listed only once someone holds it or a link is open */
+/* AG-1 + MK: Marketplace admins (Buy & Sell and Borrow) are listed while either is on — or while anyone holds the role /
+   a link is open, so switching both off never leaves a role that can't be removed (the Cats rule, CC-1 review M2) */
 var AD_LATER = ["marketplace"];
 function adScopes(){ return AD_SCOPES.concat(AD_LATER, AD_CATS); }
 function adShown(s){
   if (!ad[s]) return false;
   var held = ad[s].admins.length > 0 || ad[s].links.length > 0;
-  if (AD_LATER.indexOf(s) >= 0) return held;
+  if (AD_LATER.indexOf(s) >= 0) return jcModuleOn(cfg, "marketplace") || jcModuleOn(cfg, "borrow") || held;
   if (AD_CATS.indexOf(s) < 0) return true;
   return jcModuleOn(cfg, "cats") || held;
 }
@@ -1344,12 +1345,15 @@ var VIEWS = {
 /* ---------- RM — section names ---------- */
 /* The built-in role / tab / scope words name a module: show the community's own section name instead.
    Not 'community' — there it means the community-admin role, not The Community section. */
-function scopeName(s){ return s === "events" || s === "bookings" || s === "pets" ? jcModName(s) : jcT("scope_" + s); }   /* RM-ok */
+function scopeName(s){ return s === "events" || s === "bookings" || s === "pets" || s === "marketplace" ? jcModName(s) : jcT("scope_" + s); }   /* RM-ok */
 function adScopeName(s){ return jcRoleName(s); }   /* nav.js: shared with the Commons home's new-role notice */
 function admTabLabel(t){ return t === "events" ? jcModName("events") : t === "courts" ? jcModName("bookings") : t === "pets" ? jcModName("pets") : jcT("adm_tab_" + t); }   /* RM-ok */
 var MN_KEYS = ["events", "bookings", "pets", "community"];
-/* CC-1: Cats can be renamed while it is switched on */
-function mnKeys(){ return jcModuleOn(cfg, "cats") ? ["events", "bookings", "pets", "cats", "community"] : MN_KEYS; }
+/* CC-1: Cats can be renamed while it is switched on; MK: so can Marketplace and Borrow */
+function mnKeys(){
+  var k = ["events", "bookings", "pets"].concat(["cats", "marketplace", "borrow"].filter(function(m){ return jcModuleOn(cfg, m); }));
+  return k.length === 3 ? MN_KEYS : k.concat(["community"]);
+}
 var MN_FIELDS = [{ k: "name_en", max: 14, dir: "ltr" }, { k: "name_ar", max: 18, dir: "rtl" },
                  { k: "title_en", max: 40, dir: "ltr" }, { k: "title_ar", max: 40, dir: "rtl" }];
 var mnDraft = null;       /* { <module>: {name_en, …} } typed, not saved — survives a language switch */
@@ -1398,7 +1402,7 @@ function mnSave(k, v, form){
 }
 
 /* ---------- AM-1b — modules on / off ---------- */
-var MD_KEYS = ["events", "bookings", "pets", "cats"];   /* the switchable sections (AM-1a jc_admin_module_set) */
+var MD_KEYS = ["events", "bookings", "pets", "cats", "marketplace"];   /* the switchable sections (AM-1a jc_admin_module_set; MK) */
 var mdBusy = false;
 function mdSwitch(k){
   if (mdBusy || MD_KEYS.indexOf(k) < 0) return;
@@ -3771,6 +3775,8 @@ function loadHome(){
 /* === PV2 (Pets profile v2) additions (functions) === */
 
 /* === MK (Marketplace) additions (functions) === */
+/* MK-c: the four moderation actions in the log, in words (strings/mk.js) */
+Object.assign(LOG_KEYS, { market_hide: "y", market_unhide: "y", market_remove: "y", market_dismiss: "y" });
 
 /* === R6 (The Community) additions (functions) === */
 

@@ -521,7 +521,7 @@ test("Add an Admin: find by email, every role as a tick box (held ones locked), 
   expect(lastCall(calls, "jc_admin_member_find").args).toEqual({ p_email: "Rana@Example.com" });
   await expect(card.locator(".adEmail")).toHaveText("r•••@example.com");
   await expect(card).toContainText("Villa 21");
-  // every role, always — Cats is off in this community and the Marketplace doesn't exist yet
+  // every role, always — Cats and the Marketplace are off in this community
   expect(await card.locator("[data-adpick]").evaluateAll((n) => n.map((x) => x.dataset.adpick))).toEqual(ROLE_ORDER);
   await expect(card.locator("label.check span")).toHaveText(["Community admins", "Event organizers", "Bookings admins", "Pets admins",
     "Marketplace admins", "Cats coordinators", "Cats volunteers"]);
@@ -602,7 +602,7 @@ test("every admin row shows the masked email under the name (two people with one
   if (process.env.SHOT_DIR) await page.locator('[data-admin="u-31"]').locator("xpath=ancestor::div[contains(@class,'adminsbox')]").screenshot({ path: process.env.SHOT_DIR + "/me-ref-admins-en.png" });   // ME row 5 reference
 });
 
-test("Marketplace admins: listed (Remove, Make Invite Link) only once someone holds it or a link is open", async ({ page }) => {
+test("Marketplace admins: while Marketplace and Borrow are off, listed (Remove, Make Invite Link) only once someone holds it or a link is open", async ({ page }) => {
   const b = backend();
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
@@ -616,6 +616,18 @@ test("Marketplace admins: listed (Remove, Make Invite Link) only once someone ho
   await expect(page.locator("h2.group").last()).toHaveText("Marketplace admins");
   await expect(box.locator('[data-adrm="marketplace"][data-user="u-41"]')).toBeVisible();
   await expect(box.locator('[data-admake="marketplace"]')).toBeVisible();
+});
+
+test("Marketplace admins: with Marketplace and Borrow off and nobody holding the role, an open invite link alone keeps the box listed", async ({ page }) => {
+  const b = backend();
+  b.st.mlinks.marketplace = [{ id: "l-41", expires_at: "2099-01-01T00:00:00Z" }];
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openAdmins(page);
+  const box = page.locator('[data-scope="marketplace"]');
+  await expect(box).toBeVisible();
+  await expect(box.locator("[data-adrm]")).toHaveCount(0);
+  await expect(box.locator("p.help").first()).toHaveText("Marketplace and Borrow: hide, show again or remove reported listings, on the Marketplace page. No Organizer Tools.");
 });
 
 test("a member whose only role is Marketplace admin gets no Organizer Tools", async ({ page }) => {
@@ -642,3 +654,20 @@ test("Add an Admin: leaving Admins and coming back starts a fresh lookup", async
   await expect(page.locator("#adFound")).toHaveCount(0);
   await expect(page.locator("#adFindEmail")).toHaveValue("");
 });
+
+// MK-c (shared changes A4, A5): Marketplace admins are listed while Marketplace or Borrow is on, with what the role does
+for (const [label, mods] of [["Marketplace", { marketplace: { enabled: true } }], ["Borrow only", { borrow: { enabled: true } }]]) {
+  test(`Marketplace admins listed while ${label} is on, nobody holding it; the can line says what the role does`, async ({ page }) => {
+    const b = backend();
+    const { CONFIG } = require("./stub");
+    const base = b.rpc.jc_config_get || (() => ok(CONFIG));
+    b.rpc.jc_config_get = (a, c) => { const r = base(a, c); return ok(Object.assign({}, r.body, { modules: Object.assign({}, r.body.modules, mods) })); };
+    await stubBackend(page, { rpc: b.rpc });
+    await signIn(page);
+    await openAdmins(page);
+    const box = page.locator('[data-scope="marketplace"]');
+    await expect(box).toBeVisible();
+    await expect(box.locator("p.help").first()).toHaveText("Marketplace and Borrow: hide, show again or remove reported listings, on the Marketplace page. No Organizer Tools.");
+    await expect(box.locator('[data-admake="marketplace"]')).toBeVisible();
+  });
+}
