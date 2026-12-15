@@ -34,14 +34,14 @@ async function openModules(page) {
 }
 const rowState = (page, k) => page.locator('[data-mdpick="' + k + '"] .cur');
 
-test("community admin sees Modules: six sections in words (MK-c: + Marketplace, MK-d: + Borrow); a section with no entry is Off", async ({ page }) => {
+test("community admin sees Modules: seven sections in words (MK-c: + Marketplace, MK-d: + Borrow, R6c: + The Community); a section with no entry is Off", async ({ page }) => {
   const b = modulesBackend();
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await expect(page.locator("#mdOpen")).toHaveCount(0);           // not on the Commons home, only in Organizer Tools
   await openModules(page);
-  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["Events", "Bookings", "Pets", "Cats", "Marketplace", "Borrow"]);
-  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["On", "On", "Off", "Off", "Off", "Off"]);
+  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["Events", "Bookings", "Pets", "Cats", "Marketplace", "Borrow", "The Community"]);
+  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["On", "On", "Off", "Off", "Off", "Off", "Off"]);
 });
 
 test("a module-only admin (Events) doesn't see the Modules row", async ({ page }) => {
@@ -85,6 +85,25 @@ test("switch Cats on where the community has no cats key: confirm wording, one c
   expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "cats", p_on: true }]);
   await expect(rowState(page, "cats")).toHaveText("On");
   await expect(page.locator('#tabbar a[data-tab="cats"]')).toHaveCount(1);
+});
+
+test("switch The Community on: one call; the hub card becomes a link and the bar offers it", async ({ page }) => {
+  // R6c (S6): Events off so the organizer's bar has room for The Community
+  const b = modulesBackend({ modules: Object.assign({}, START, { events: { enabled: false } }) });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openModules(page);
+  await expect(rowState(page, "community")).toHaveText("Off");
+  page.once("dialog", (d) => d.accept());
+  await page.locator('[data-mdpick="community"]').click();
+  await expect(page.locator("#msg")).toHaveText("The Community is now on.");
+  expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "community", p_on: true }]);
+  await expect(rowState(page, "community")).toHaveText("On");
+  await expect(page.locator('#tabbar a[data-tab="community"]')).toHaveCount(1);
+  await page.goto("./");
+  const card = page.locator("#cards .card", { hasText: "The Community" });
+  await expect(card.locator("a.go")).toHaveText("See The Community");
+  await expect(card.locator("a.go")).toHaveAttribute("href", "community/");
 });
 
 test("cancel the confirm: no call, nothing changes", async ({ page }) => {
@@ -162,8 +181,8 @@ test("Arabic: the Modules screen and its states are translated, right to left", 
   await page.locator("#langBtn").click();
   await expect(page.locator("h1")).toHaveText("تشغيل الأقسام");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["يعمل", "يعمل", "متوقف", "متوقف", "متوقف", "متوقف"]);
-  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "القطط", "السوق", "استعارة"]);
+  await expect(page.locator("[data-mdpick] .cur")).toHaveText(["يعمل", "يعمل", "متوقف", "متوقف", "متوقف", "متوقف", "متوقف"]);
+  await expect(page.locator("[data-mdpick] .nm")).toHaveText(["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "القطط", "السوق", "استعارة", "المجتمع"]);
 });
 
 test("the server says NOT_ADMIN mid-switch: the screen leaves Modules (no stale admin view)", async ({ page }) => {

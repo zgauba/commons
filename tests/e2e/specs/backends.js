@@ -769,11 +769,92 @@ function communityBackend(opts = {}) {
   return { rpc, st };
 }
 
+// R6c: Organizer Tools → Community → Info (the editor). The stub answers as the live R6a admin functions do:
+// jc_admin_info_list() = every page (hidden too) in order; _save(p_id, p_page, p_seen, p_mark) replaces the whole page
+// and raises STALE unless p_seen = updated_at; _hide(p_id, p_hidden) = the page; _move(p_id, p_up) = the list.
+// CI_SAMPLE copies the e2e community's live sample pages (the emergency numbers are as typed there, not verified).
+const CI_P1 = "dddddddd-6666-4666-8666-000000000001", CI_P2 = "dddddddd-6666-4666-8666-000000000002", CI_P3 = "dddddddd-6666-4666-8666-000000000003";
+const ciPage = (o) => Object.assign({ title_ar: "", line_en: "", line_ar: "", body_en: "", body_ar: "", rows: [], hidden: false,
+  recent: false, marked_at: null, created_at: "2026-12-01T08:00:00Z", updated_at: "2026-12-01T08:00:00Z" }, o);
+const CI_SAMPLE = [
+  ciPage({ id: CI_P1, sort: 1, title_en: "Emergency numbers", title_ar: "أرقام الطوارئ", line_en: "Police, ambulance and fire",
+    rows: [{ name_en: "Police", name_ar: "الشرطة", btns: [{ k: "call", v: "999" }] },
+           { name_en: "Ambulance", name_ar: "الإسعاف", btns: [{ k: "call", v: "998" }] },
+           { name_en: "Civil Defence (fire)", name_ar: "الدفاع المدني", btns: [{ k: "call", v: "997" }] }],
+    updated_at: "2026-12-15T06:00:00.123456Z", recent: true, marked_at: "2026-12-15T06:00:00Z" }),
+  ciPage({ id: CI_P2, sort: 2, title_en: "Getting around (sample)", line_en: "Sample page",
+    body_en: "**Sample** text: the shuttle stops by the community centre.", body_ar: "**نص** تجريبي: تتوقف الحافلة عند مركز المجتمع.",
+    rows: [{ name_en: "Community centre (sample)", line_en: "Sample pin", btns: [{ k: "dir", v: { lat: 24.552, lng: 54.49 } }] }],
+    updated_at: "2026-12-15T06:00:01Z" }),
+  ciPage({ id: CI_P3, sort: 3, title_en: "Useful links (sample)", line_en: "Sample page", hidden: true,
+    rows: [{ name_en: "Commons", btns: [{ k: "link", v: "https://commons.ae" }] },
+           { name_en: "Email the organisers (sample)", btns: [{ k: "email", v: "organisers@example.com" }] }],
+    updated_at: "2026-12-15T06:00:02Z" }),
+];
+// opts: { scopes, pages, modules (config modules), listFail (code; once), saveFail (code, every save) , log }
+function infoAdminBackend(opts = {}) {
+  const ab = adminBackend({ scopes: opts.scopes || ["community"] });
+  const st = Object.assign(ab.st, { pages: JSON.parse(JSON.stringify(opts.pages || CI_SAMPLE)), listCalls: 0, saveFail: opts.saveFail || null,
+    log: opts.log || [], clock: Date.parse("2026-12-15T10:00:00Z"), modules: opts.modules || CM_CONFIG.modules });
+  const community = () => st.scopes.includes("community");
+  const tick = () => new Date(st.clock += 60000).toISOString();
+  const rpc = Object.assign({}, ab.rpc, {
+    jc_config_get: () => ok(Object.assign({}, CM_CONFIG, { modules: st.modules })),
+    jc_admin_homes_list: () => ok({ homes: [], pending: [] }),
+    jc_admin_log_list: () => ok(st.log),
+    jc_admin_info_list: () => {
+      st.listCalls++;
+      if (!community()) return raise("NOT_ADMIN");
+      if (opts.listFail && (!opts.once || st.listCalls === 1)) return raise(opts.listFail);
+      return ok(st.pages);
+    },
+    jc_admin_info_save: (a) => {
+      if (!community()) return raise("NOT_ADMIN");
+      if (st.saveFail) { const r = raise(st.saveFail); r.body.details = st.saveDetail || null; return r; }
+      const now = tick();
+      const fields = {};
+      ["title_en", "title_ar", "line_en", "line_ar", "body_en", "body_ar"].forEach((k) => { fields[k] = a.p_page[k] || ""; });
+      fields.rows = a.p_page.rows || [];
+      if (a.p_id == null) {
+        if (st.pages.length >= 30) return raise("TOO_MANY");
+        const p = ciPage(Object.assign({ id: "dddddddd-6666-4666-8666-0000000001" + String(st.pages.length).padStart(2, "0"),
+          sort: st.pages.length + 1, created_at: now, updated_at: now, recent: !!a.p_mark }, fields));
+        st.pages.push(p);
+        st.log.unshift({ at: now, actor: "Zee", action: "info_save", target: { page: p.id } });
+        return ok(p);
+      }
+      const p = st.pages.find((x) => x.id === a.p_id);
+      if (!p) return raise("NOT_FOUND");
+      if (Date.parse(a.p_seen) !== Date.parse(p.updated_at)) return raise("STALE");
+      Object.assign(p, fields, { updated_at: now }, a.p_mark ? { recent: true, marked_at: now } : {});
+      st.log.unshift({ at: now, actor: "Zee", action: "info_save", target: { page: p.id } });
+      return ok(p);
+    },
+    jc_admin_info_hide: (a) => {
+      if (!community()) return raise("NOT_ADMIN");
+      const p = st.pages.find((x) => x.id === a.p_id);
+      if (!p) return raise("NOT_FOUND");
+      p.hidden = a.p_hidden; p.updated_at = tick();
+      if (a.p_hidden) st.log.unshift({ at: p.updated_at, actor: "Zee", action: "info_hide", target: { page: p.id } });
+      return ok(p);
+    },
+    jc_admin_info_move: (a) => {
+      if (!community()) return raise("NOT_ADMIN");
+      const i = st.pages.findIndex((x) => x.id === a.p_id);
+      if (i < 0) return raise("NOT_FOUND");
+      const j = a.p_up ? i - 1 : i + 1;
+      if (j >= 0 && j < st.pages.length) { const t = st.pages[i]; st.pages[i] = st.pages[j]; st.pages[j] = t; }
+      st.pages.forEach((p, n) => { p.sort = n + 1; });
+      return ok(st.pages);
+    },
+  });
+  return { st, rpc };
+}
 module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP, petId, PET_MY_HOME, PET_V40, PET_MINE_HOME, PET_PNG, eventsBackend, adminBackend, signIn, LIVE_ID, PAST_ID, SCHEMA, LIVE, PAST, ENTRIES, STATS,
   PIN_SCHEMA, home, pinEvent, PINS_ID, HAQ_ID, DAY_ID, LIGHTS_ID, LIGHTS_EVENT, LIGHTS_SAFETY, dayBackend, healthReport, NOTICES,
   ADMIN_DRAFT_ID, ADMIN_LIVE_ID, ADMIN_PAST_ID, ADMIN_MARKET_ID, ADMIN_MARKET };
 Object.assign(module.exports, { petsV2Backend, PV2_DEFAULTS });   // PV2 lane
-Object.assign(module.exports, { communityBackend, CM_CONFIG, CM_HOMES, CM_HERE, CM_PAGES, CM_PAGE_BUS, CM_PAGE_CONTACTS });   // R6 lane
+Object.assign(module.exports, { communityBackend, CM_CONFIG, CM_HOMES, CM_HERE, CM_PAGES, CM_PAGE_BUS, CM_PAGE_CONTACTS, infoAdminBackend, CI_SAMPLE, CI_P1, CI_P2, CI_P3 });   // R6 lane
 
 /* === HV2c (Commons home v2) additions: the hub's jc_home_for_me fixtures (export line below) === */
 // hubBackend({ modules, scopes, forMe, fail }) answers as the live jc_home_for_me (HV2a) does: a section is null while its

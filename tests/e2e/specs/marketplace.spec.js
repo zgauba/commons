@@ -248,9 +248,10 @@ test("Villa 12 example: the contact line names the poster's home; the poster see
   await expect(page.locator("#mkReport")).toHaveCount(0);
   await expect(page.locator("#mkWa")).toHaveCount(0);
   await page.locator("#mkMark").click();
-  expect(lastCall(calls, "jc_market_close").args).toEqual({ p_id: ID(6), p_outcome: "given" });
   await expect(page.locator("#mktab-mine")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#msg")).toHaveText("Moving boxes is closed. Your number is deleted.");
+  // read the call only once its answer has been drawn: right after the click the request may not be out yet (flaked in CI on #63)
+  expect(lastCall(calls, "jc_market_close").args).toEqual({ p_id: ID(6), p_outcome: "given" });
   await expect(page.locator(`[data-listing="${ID(6)}"]`)).toContainText("Given away");
 });
 

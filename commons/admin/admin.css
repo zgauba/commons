@@ -169,4 +169,6 @@ li[data-event] .chip.draft{display:table; margin:3px 0 2px}
 /* === MK (Marketplace) additions === */
 
 /* === R6 (The Community) additions === */
+/* R6c Info Pages: the page list sits a gap under Add a Page (nothing touches) */
+.ci-pages{margin-top:12px}
 
