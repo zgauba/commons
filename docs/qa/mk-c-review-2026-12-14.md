@@ -81,7 +81,11 @@ escaped; no secrets.
 - Shared changes A4, A5 and A7 **approved** (recorded in `docs/plans/MK-shared-changes.md`); row 4 accepted.
 - #59 merged into main; `origin/main` merged into this branch (no force-push).
 
+## Code review on the final head (3928956, after main + #59 merged in): critical=0 high=0 medium=0 low=0
+No conflict damage from the merge (no markers; moderation.js's 18 outside names all defined; nothing declared twice;
+admin.js shared lines A4/A5/A7 and the MK block in order). APPROVE.
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=47a7ec9039118907411f13e5677ee18e0bc5b95d contract=3de010e6
-CODE-REVIEW: critical=0 high=0 head=8d71173
+CODE-REVIEW: critical=0 high=0 head=3928956be49bb64debcbbb75b35b62f4a12a7efb
