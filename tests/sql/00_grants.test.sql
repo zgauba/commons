@@ -102,6 +102,10 @@ declare
     -- MK-WA-a: the Marketplace classifieds group link
     'jc_market_group_get', 'jc_admin_market_group_set'];
 begin
+  /* JWC lane start */
+  v_anon_expected := v_anon_expected || array['jc_join_open'];   -- JWC: is a community taking joins (signed out)
+  v_auth_expected := v_auth_expected || array['jc_join_open'];
+  /* JWC lane end */
   -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
   -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)
 
