@@ -1,8 +1,8 @@
 // CC-7b — stray-cat reports on the Cats page (plan docs/plans/CC-community-cats.md "CC-7 plan"): residents report a
 // stray cat (no species choice, Where on the shared where.js, the photo prompt, My reports), and Cats coordinators /
 // community admins work the queue on the Reports tab (Add as new cat → editor → report closed; Already known → tap
-// the cat; Not a stray). Volunteers never get the tab; Cats off → no form. The server's rules are s38's; this stub
-// mirrors the shapes only.
+// the cat; Not a stray). HV2b: volunteers get the tab read-only (open reports, no number / home, no actions); residents
+// never do; Cats off → no form. The server's rules are s38's and s55's; this stub mirrors the shapes only.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { signIn, PET_PNG } = require("./backends");
@@ -74,7 +74,10 @@ function backend(scopes, opts = {}) {
     },
     jc_stray_report_photo_remove: (a) => { const r = st.mine.find((x) => x.id === a.p_id); if (!r || !r.photo_path) return raise("NO_PHOTO"); r.photo_path = null; return ok(mineCard(r)); },
     jc_cat_activity: () => ok({ items: [], more: false }),
-    jc_cat_reports_list: (a) => off() || (coord ? ok(st.queue.filter((r) => (a.p_show === "open") === (r.state === "open"))) : raise("NOT_ADMIN")),
+    jc_cat_reports_list: (a) => off() || (coord ? ok(st.queue.filter((r) => (a.p_show === "open") === (r.state === "open")))
+      // HV2a: a volunteer gets the open ones in the public JSON (no number, no reporter home); 'closed' is refused
+      : inProg && a.p_show === "open" ? ok(st.queue.filter((r) => r.state === "open").map(({ contact, reporter_home, reporter_left, ...c }) => c))
+      : raise("NOT_ADMIN")),
     jc_cat_report_close: (a) => {
       if (off()) return off();
       if (!coord) return raise("NOT_ADMIN");
@@ -261,12 +264,75 @@ test("a coordinator: a report handled meanwhile by another coordinator → the q
   expect(named(calls, "jc_cat_reports_list").filter((c) => c.args.p_show === "open").length).toBeGreaterThanOrEqual(2);
 });
 
-test("a volunteer never gets the Reports tab (and never asks for the queue)", async ({ page }) => {
+test("HV2b: a volunteer: the read-only Reports tab — open reports, no reporter line, no WhatsApp, no actions, no chips", async ({ page }) => {
+  const b = backend(["cats_vol"], { queue: QUEUE.concat([{ id: RID(3), place: "Old one", state: "not_stray", closed_at: "2026-11-19T10:00:00Z" }]) });
+  b.storage.image = (path) => (path === QUEUE[0].photo_path ? PET_PNG : null);
+  const { calls } = await open(page, b, "cats/?tab=reports");                 // the hub's to-do link opens it
+  await expect(page.locator("#caTab_reports")).toHaveText("Reports (2)");
+  await expect(page.locator("#caTab_reports")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#rqList > li")).toHaveCount(2);
+  await expect(page.locator("#rqVolHelp")).toHaveText("Stray cats residents have reported. A Cats coordinator follows up and closes each report.");
+  const first = page.locator('[data-report="' + RP1 + '"]');
+  await expect(first).toContainText("19 Nov 2026");                           // the date line
+  await expect(first).toContainText("Ginger, thin");
+  await expect(first).toContainText("Where: Behind the souk");
+  await expect(first.locator("a[href*='google.com/maps'], a[href*='maps']").first()).toBeVisible();   // the map link
+  await expect(first).not.toContainText("From ");                             // no reporter line
+  await expect(page.locator("[data-rqwa]")).toHaveCount(0);                   // no WhatsApp link
+  await expect(page.locator("[data-rqadd], [data-rqknown], [data-rqnot]")).toHaveCount(0);   // no actions
+  await expect(page.locator("#rqChips")).toHaveCount(0);                      // no Waiting / Closed chips
+  await expect(page.locator("#rqShow-closed")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/hv2b-volunteer-reports-en.png", fullPage: true });
+  await first.locator(".ptview").click();                                     // the photo opens the shared viewer
+  await expect(page.locator("#jcPhotoView")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#jcPhotoView")).toBeHidden();
+  expect(named(calls, "jc_cat_reports_list").every((c) => c.args.p_show === "open")).toBe(true);
+  expect(named(calls, "jc_cat_report_close")).toHaveLength(0);
+});
+
+test("HV2b: Arabic: the volunteer's read-only Reports tab", async ({ page }) => {
+  await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
   const b = backend(["cats_vol"], { queue: QUEUE });
+  await open(page, b, "cats/?tab=reports");
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("#caTab_reports")).toHaveText("البلاغات (2)");
+  await expect(page.locator("#rqVolHelp")).toHaveText("قطط ضالّة أبلغ عنها السكان. يتابع منسّق القطط كل بلاغ ويغلقه.");
+  await expect(page.locator("[data-rqadd], [data-rqwa], #rqChips")).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/hv2b-volunteer-reports-ar.png", fullPage: true });
+});
+
+test("HV2b: a resident never gets the Reports tab, even with ?tab=reports, and never asks for the queue", async ({ page }) => {
+  const b = backend([], { queue: QUEUE });
   const { calls } = await open(page, b, "cats/?tab=reports");
-  await expect(page.locator("#caTab_log")).toBeVisible();
+  await expect(page.locator("#caTab_cats")).toBeVisible();
   await expect(page.locator("#caTab_reports")).toHaveCount(0);
   expect(named(calls, "jc_cat_reports_list")).toHaveLength(0);
+});
+
+test("HV2b: the report form says volunteers see the open report, never your home or number (EN + AR)", async ({ page }) => {
+  const b = backend([]);
+  await open(page, b);
+  await page.locator("#rpOpen").click();
+  await expect(page.locator("#rpPrivacy")).toContainText("Cats volunteers see the report while it's open, never your home or number");
+  await expect(page.locator("#rpPrivacy")).not.toContainText("volunteers and residents don't");
+  await expect(page.locator("#rpPhotoWho")).toContainText("while the report is open, Cats volunteers see it");
+  await page.locator("#rpPlace").fill("Beach path");
+  await page.locator("#rpPhotoIn").setInputFiles(await photo(page));
+  await page.locator("#rpSend").click();
+  await expect(page.locator("#rpC1")).toHaveText("The Cats coordinators and volunteers will see your photo.");
+  await page.evaluate(() => { localStorage.setItem("jc_lang", "ar"); });
+  await page.reload();
+  await page.locator("#rpOpen").click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("#rpPrivacy")).toContainText("يرى متطوعو القطط البلاغ ما دام مفتوحاً، دون منزلك أو رقمك");
+  await expect(page.locator("#rpPhotoWho")).toContainText("ومتطوعو القطط ما دام البلاغ مفتوحاً");
+  await page.locator("#rpPlace").fill("Beach path");
+  await page.locator("#rpPhotoIn").setInputFiles(await photo(page));
+  await page.locator("#rpSend").click();
+  await expect(page.locator("#rpC1")).toHaveText("سيرى منسّقو القطط ومتطوعوها صورتك.");
 });
 
 test("Arabic: the report form and the Reports tab", async ({ page }) => {
