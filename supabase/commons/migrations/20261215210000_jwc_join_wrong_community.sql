@@ -5,6 +5,8 @@
 --    Never says which community. Same jc_fail_return path (join-failure counter +1) after the same jc_rate_take
 --    (10 / hour), so it is counted and limited exactly like BAD_CODE. Signature, return type, SECURITY DEFINER,
 --    search_path and grants unchanged (CREATE OR REPLACE keeps the ACL); never change a signup-class RPC's signature.
+--    Cost: a failed join now runs one bcrypt check per community with a join code (at most one join row per community:
+--    primary key (community_id, scope)); 1 row today. Revisit (e.g. a non-secret prefilter) past ~50 communities.
 -- 2. jc_join_open(p_community): a follow-up RPC, callable signed out: true while the community has a join code set.
 --    Answers only true / false (false for an unknown id); reveals nothing about any code.
 CREATE OR REPLACE FUNCTION public.jc_join(p_community text, p_code text)

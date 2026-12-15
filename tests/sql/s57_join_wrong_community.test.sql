@@ -45,9 +45,13 @@ begin
   if v ->> 'error' is distinct from 'BAD_CODE' then raise exception 'FAIL J05 an admin code was recognised: %', v; end if;
   v := jc_join('testville57c', 'S57-JOIN-CODE-01');                       -- the incident: a closed community, a real code
   if v ->> 'error' is distinct from 'WRONG_COMMUNITY' then raise exception 'FAIL J06 closed community: %', v; end if;
+  v := jc_join('testville57', null);                                      -- db review L4: no code / empty code
+  if v ->> 'error' is distinct from 'BAD_CODE' then raise exception 'FAIL J06c null code: %', v; end if;
+  v := jc_join('testville57', '');
+  if v ->> 'error' is distinct from 'BAD_CODE' then raise exception 'FAIL J06d empty code: %', v; end if;
   execute 'reset role';
   if exists (select 1 from jc_accounts where user_id = u1) then raise exception 'FAIL J06b an account was created'; end if;
-  k := k + 7;
+  k := k + 9;
 
   -- ---------- row 2: counted and limited exactly like BAD_CODE ----------
   select last_value into c0 from jc_join_fail_count;
@@ -87,6 +91,7 @@ begin
   execute 'set local role anon';
   perform set_config('request.jwt.claims', '{"role": "anon"}', true);
   v_err := null; begin b := jc_join_open('testville57b'); exception when others then v_err := sqlerrm; end;
+  if v_err is null and jc_join_open('testville57c') is distinct from false then v_err := 'closed community read open'; end if;
   execute 'reset role';
   if v_err is not null or b is distinct from true then raise exception 'FAIL J15 anon read: % / %', v_err, b; end if;
   if (select pg_get_function_result(p.oid) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
