@@ -211,7 +211,18 @@ Object.assign(JC_STRINGS.en, {
     mk_err_ITEM_BUSY: "Lots of neighbors have asked for this already. Try again in a few days.",
     mk_err_NOT_AVAILABLE: "It's lent right now. Try again when it's back.",
     mk_err_NOT_LENT: "It isn't lent any more.",
-    mk_err_LENT: "It's lent right now. Mark it returned first."
+    mk_err_LENT: "It's lent right now. Mark it returned first.",
+    /* MK-WA-b: the classifieds WhatsApp group (Reports → its own screen; the poster's share block). Generic words are Pets' pa_ / pt_ keys. */
+    mk_wg: "Classifieds WhatsApp group",
+    mk_wg_row_set: "Set: posters can share For Sale and Free listings to it",
+    mk_wg_row_none: "Not set yet: posters can only send a listing to one person at a time",
+    mk_wg_row_unread: "The current link couldn't be read just now",
+    mk_wg_what: "When a resident posts something For Sale or Free, their listing page offers a \u201cTell the Classifieds Group\u201d button. One tap copies a ready-made message (the title, the price and a Commons link, never their number) and opens your group in WhatsApp; they paste it into the chat. Without a link, they can only send it to one person at a time.",
+    mk_wg_how_1: "Open WhatsApp and go to your community's classifieds group.",
+    mk_wg_who: "Only signed-in residents of this community, on their own For Sale or Free listing. It never appears on public pages. Anyone with the link can ask to join, so if it leaks, reset it in WhatsApp and paste the new one here.",
+    mk_wg_group: "Tell the Classifieds Group",
+    mk_wg_text_sale: "For sale: {t}, AED {p}. See it on Commons: {u}",
+    mk_wg_text_free: "Free: {t}. See it on Commons: {u}"
 });
 Object.assign(JC_STRINGS.ar, {
     module_marketplace: "السوق",
@@ -412,5 +423,15 @@ Object.assign(JC_STRINGS.ar, {
     mk_err_ITEM_BUSY: "طلبه جيران كثيرون بالفعل. حاول بعد أيام.",
     mk_err_NOT_AVAILABLE: "إنه مُعار حالياً. حاول عند إعادته.",
     mk_err_NOT_LENT: "لم يعد مُعاراً.",
-    mk_err_LENT: "إنه مُعار حالياً. علّمه مُعاداً أولاً."
+    mk_err_LENT: "إنه مُعار حالياً. علّمه مُعاداً أولاً.",
+    mk_wg: "مجموعة واتساب للإعلانات المبوّبة",
+    mk_wg_row_set: "مُعدّة: يستطيع المعلنون مشاركة إعلانات البيع والإهداء فيها",
+    mk_wg_row_none: "غير مُعدّة بعد: لا يستطيع المعلنون إرسال الإعلان إلا لشخص واحد في كل مرة",
+    mk_wg_row_unread: "تعذّرت قراءة الرابط الحالي الآن",
+    mk_wg_what: "عندما ينشر أحد السكان شيئاً للبيع أو مجاناً، تعرض صفحة إعلانه زرّ \u201cأخبر مجموعة الإعلانات المبوّبة\u201d. بلمسة واحدة تُنسخ رسالة جاهزة (العنوان والسعر ورابط على Commons، وليس رقمه أبداً) وتُفتح مجموعتك في واتساب، ثم يلصقها في المحادثة. بدون رابط، لا يمكنه إرسالها إلا لشخص واحد في كل مرة.",
+    mk_wg_how_1: "افتح واتساب وانتقل إلى مجموعة الإعلانات المبوّبة في مجتمعك.",
+    mk_wg_who: "فقط سكان هذا المجتمع المسجّلون، على إعلان البيع أو الإهداء الخاص بهم. لا يظهر أبداً على الصفحات العامة. يستطيع أي شخص لديه الرابط طلب الانضمام، فإذا تسرّب، أعِد تعيينه في واتساب والصق الرابط الجديد هنا.",
+    mk_wg_group: "أخبر مجموعة الإعلانات المبوّبة",
+    mk_wg_text_sale: "للبيع: {t}، {p} درهم. شاهده على Commons: {u}",
+    mk_wg_text_free: "مجاناً: {t}. شاهده على Commons: {u}"
 });

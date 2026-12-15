@@ -75,6 +75,68 @@ function rqEntry(x){
   }
   return { liAttrs: 'data-rq="' + id + '"', meta: meta, bodyHtml: body };
 }
+/* MK-WA-b: the classifieds WhatsApp group link (jc_market_group_get; set by jc_admin_market_group_set, MK-WA-a). Read once
+   per page, only where it is used: the Reports tab's row and screen, and the poster's own open For Sale / Free listing.
+   wg.state: null = not read · "reading" · "ok" (link: string or null) · "err" (couldn't be read) */
+var wg = { state: null, link: null, seq: 0 };
+function wgLoad(){
+  if (wg.state === "reading" || wg.state === "ok") return;
+  var seq = ++wg.seq;
+  wg.state = "reading";
+  rpc("jc_market_group_get").then(function(d){
+    if (seq !== wg.seq) return;
+    wg.state = "ok"; wg.link = hObj(d) && typeof d.link === "string" && d.link ? d.link : null;
+    wgRedraw();
+  }, function(){
+    if (seq !== wg.seq) return;
+    wg.state = "err"; wg.link = null;
+    wgRedraw();
+  });
+}
+/* only what shows the link is redrawn, never the whole page: a full redraw would wipe the message just said (the
+   "… is listed." after posting lands here; Pets' drawShare does the same) */
+function wgRedraw(){
+  if (current === "group") return draw();
+  var r = el("wgRows");
+  if (current === "list" && tab === "reports" && r) { r.outerHTML = wgRowHtml(); return on("wgOpen", wgOpenTap); }
+  if (current === "listing" && listing && shareOn(listing) && el("mkShare")) drawShare(listing);
+}
+function wgOpenTap(){ if (mkBusy) return; if (wg.state === "err") wg.state = null; show("group"); }
+/* the link as the group screen takes it: undefined = couldn't be read */
+function wgLink(){ return wg.state === "err" ? undefined : wg.link || ""; }
+function wgRowHtml(){
+  if (!mkOn()) return '';                    /* only For Sale / Free listings use it */
+  if (wg.state === null) wgLoad();
+  var d = wg.state === "err" ? "mk_wg_row_unread" : wg.state === "ok" ? (wg.link ? "mk_wg_row_set" : "mk_wg_row_none") : "working";
+  return '<ul class="setrows" id="wgRows">' + jcSetRowHtml("wgOpen", jcT("mk_wg"), jcT(d), wg.state === "ok" && !wg.link) + '</ul>';
+}
+function wgOpt(){ return { id: "wg", link: wgLink(), unreadKey: "pa_group_unread", whatKey: "mk_wg_what", how1Key: "mk_wg_how_1", whoKey: "mk_wg_who" }; }
+/* the group screen (VIEWS.group): Organizer Tools → Pets' group screen, from the shared block */
+function groupView(){
+  if (!canModerate() || !mkOn()) return show("list");
+  var html = '<h1 dir="auto">' + esc(jcT("mk_wg")) + '</h1>' + msgBox();
+  if (wg.state === null || wg.state === "reading") {
+    el("view").innerHTML = html + '<p class="help" role="status">' + esc(jcT("working")) + '</p>';
+    return wgLoad();
+  }
+  el("view").innerHTML = html + jcGroupLinkHtml(wgOpt());
+  jcGroupLinkWire(wgOpt(), wgSave);
+}
+function wgSave(v, btn){
+  if (mkBusy) return;
+  var c = jcGroupLinkCheck(v, btn === "wgLinkSave", wg.state === "ok" && !!wg.link);
+  if (!c) return;
+  if (c.err) return jcShowErrFor("pa_err_", c.err);
+  mkWrite(el(btn), function(){ return rpc("jc_admin_market_group_set", { p_link: c.v }); }, function(r){
+    wg.seq++; wg.state = "ok"; wg.link = hObj(r) && typeof r.link === "string" && r.link ? r.link : null;
+    draw(); showOk(jcT(c.v ? "pa_group_saved" : "pa_group_cleared"));
+  }, function(code){
+    if (code === "NOT_ADMIN") { tab = homeTab(); setUrl(listUrl()); paint(); show("list"); return true; }
+    jcShowErrFor("pa_err_", code);
+    return true;
+  });
+}
+
 function reportsHtml(){
   var l = rq.lists[rq.show];
   if (l === undefined) { rqLoad(rq.show); l = null; }
@@ -85,7 +147,7 @@ function reportsHtml(){
   else if (!Array.isArray(l)) body = '<div class="row"><button class="btn ghost" type="button" id="rqRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>';
   else if (!l.length) body = '<p class="help" id="rqNone" role="status">' + esc(jcT(rq.show === "hidden" ? "mk_rq_none_hidden" : "mk_rq_none")) + '</p>';
   else body = jcEntriesHtml({ id: "rqList", items: l.map(rqEntry) });
-  return '<p class="help" id="rqHelp">' + esc(jcT("mk_rq_help")) + '</p><div class="evtools">' + chips + '</div>' + body;
+  return wgRowHtml() + '<p class="help" id="rqHelp">' + esc(jcT("mk_rq_help")) + '</p><div class="evtools">' + chips + '</div>' + body;
 }
 /* after a write: Buy & Sell is read again when next shown, the queue now; then the message is said (with the read's
    refusal if the queue couldn't be read) */
@@ -113,6 +175,7 @@ function rqFail(code){
   return true;
 }
 function wireReports(){
+  on("wgOpen", wgOpenTap);
   jcChipsWire("rqShow", "rqShow-", function(k){ if (mkBusy || RQ_SHOW.indexOf(k) < 0) return; rq.show = k; rq.act = null; draw(); });
   on("rqRetry", function(){ rq.lists[rq.show] = undefined; draw(); });
   each("[data-rqhide]", function(b){ if (mkBusy) return; rq.act = { id: b.dataset.rqhide, kind: "hide", reason: null }; draw(); var f = el("rqReason-banned"); if (f) f.focus(); });

@@ -29,6 +29,8 @@ function marketBackend(opts = {}) {
     ]).map((l) => Object.assign({ state: "open", hidden: false, description: null, last_confirmed_at: null, photos: [],
       expires_at: new Date(Date.parse(l.created_at || iso(0)) + 90 * DAY).toISOString(), checkin_due: false, checkin_lapsed: false,
       reported_by_me: false, mine: false }, l)),
+    group: opts.group || null,          // MK-WA: the classifieds group invite link
+    groupFail: opts.groupFail || null,  // a refusal code for jc_market_group_get
     forMe: opts.forMe || null,          // { checkin: [...], ended: [...] } — else none
     // MK-d: Borrow — its own switch; borrow items carry lent / loan / requests (the lender's) / my_request (anyone else's)
     borrow: !!opts.borrow,
@@ -192,6 +194,19 @@ function marketBackend(opts = {}) {
     jc_admin_market_unhide: (a) => modWrite(a, false, (x) => { if (x.state !== "open" || !x.hidden) return raise("NOT_HIDDEN"); Object.assign(x, { hidden: false, hidden_reason: null, reports: 0, reasons: {}, notes: [] }); }, false),
     jc_admin_market_dismiss: (a) => modWrite(a, false, (x) => Object.assign(x, { reports: 0, reasons: {}, notes: [], hidden: x.hidden_reason === "reports" ? false : x.hidden,
       hidden_reason: x.hidden_reason === "reports" ? null : x.hidden_reason }), false),
+    // MK-WA-a: the classifieds WhatsApp group link (members with Marketplace on; set by Marketplace / community admins)
+    jc_market_group_get: () => {
+      if (!st.enabled) return raise("MODULE_OFF");
+      if (st.groupFail) return raise(st.groupFail);
+      return ok({ link: st.group });
+    },
+    jc_admin_market_group_set: (a) => {
+      if (!modOk()) return raise("NOT_ADMIN");
+      const v = String(a.p_link == null ? "" : a.p_link).trim();
+      if (v.length > 200 || (v && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]{16,40}$/.test(v))) return raise("BAD_LINK");
+      st.group = v || null;
+      return ok({ link: st.group });
+    },
     jc_market_for_me: () => ok({ sell: st.forMe || { checkin: [], ended: [] },
       borrow: st.borrow && st.bForMe ? st.bForMe : { borrowed: [], to_answer: [], still_lending: [], lapsed_requests: [] },
       borrowing: st.borrow && st.borrowing ? st.borrowing : { out: [], waiting: [] } }),

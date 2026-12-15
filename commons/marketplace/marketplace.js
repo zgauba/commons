@@ -200,6 +200,7 @@ function show(name){
   current = name;
   var back = null;
   if (name === "listing") back = function(){ if (!mkBusy) backToList(); };
+  if (name === "group") back = function(){ if (!mkBusy) show("list"); };
   if (name === "edit") back = function(){ if (mkBusy) return; var id = form && !form.isNew && form.id; form = null; if (id && listing) show("listing"); else show("list"); };
   jcBack(back, "back");
   jcHelp(null);
@@ -304,7 +305,7 @@ var VIEWS = {
     if (from) facts.push([jcT("mk_f_from"), from]);
     if (freshText(l)) facts.push([jcT("mk_f_listed"), freshText(l)]);
     b += jcFactsHtml(facts, "mkFacts");
-    if (own) b += lend ? bOwnerHtml(l) : ownerHtml(l);
+    if (own) b += lend ? bOwnerHtml(l) : ownerHtml(l) + (shareOn(l) ? shareHtml(l) : '');
     else if (lend) b += bVisitorHtml(l) + reportHtml(l);
     else {
       /* D6 (positive copy): who to message, then the button. The link is set as an attribute below. */
@@ -316,10 +317,36 @@ var VIEWS = {
     el("view").innerHTML = h + '<div id="mkPage" class="jcstack">' + b + '</div>';
     var wa = el("mkWa");
     if (wa) wa.setAttribute("href", jcWaChatHref(l.contact, jcFmt("mk_wa_text", { t: l.title })));
+    if (shareOn(l)) { wireShare(l); wgLoad(); }
     wireListing();
     if (lend) wireBorrowListing(l);
-  }
+  },
+
+  group: function(){ groupView(); }       /* MK-WA-b: Reports → Classifieds WhatsApp group (moderation.js) */
 };
+
+/* MK-WA-b: the poster shares their own open For Sale / Free listing — the shared WhatsApp share block (blocks.js), as a
+   missing pet's on Pets. Never on Borrow, someone else's listing, or one neighbours can't open (ended, expired, hidden,
+   waiting for the check-in): the link in the message would lead nowhere. The message carries the title, the price and
+   the listing's Commons page, never the poster's number. */
+function shareOn(l){
+  return mkOn() && l.mine === true && (!l.state || l.state === "open") && l.hidden !== true && l.checkin_lapsed !== true &&
+    !(l.expires_at && Date.parse(l.expires_at) <= Date.now()) &&
+    (l.kind === "free" || (l.kind === "sale" && typeof l.price === "number"));
+}
+function shareText(l){
+  var u = location.origin + location.pathname + "?listing=" + encodeURIComponent(l.id);
+  return l.kind === "sale" ? jcFmt("mk_wg_text_sale", { t: l.title, p: money(l.price), u: u }) : jcFmt("mk_wg_text_free", { t: l.title, u: u });
+}
+function wgShare(l){
+  return { id: "mkS", text: shareText(l), group: wg.state === "ok" && jcWaGroupOk(wg.link) ? wg.link : null,
+           groupKey: "mk_wg_group", anyKey: "pt_wa_any", groupHelpKey: "pt_wa_group_help" };
+}
+function shareBodyHtml(l){ return '<h2 class="group" id="mkShareHead">' + esc(jcT("pt_share")) + '</h2>' + jcWaShareHtml(wgShare(l)); }
+function shareHtml(l){ return '<section class="jcstack" id="mkShare" aria-labelledby="mkShareHead">' + shareBodyHtml(l) + '</section>'; }
+function wireShare(l){ jcWaShareWire(wgShare(l), function(){ showOk(jcT("pt_wa_copied")); }, function(){ say("err", jcT("pt_wa_copy_failed")); }); }
+/* the group link arrived: the share block alone is drawn again */
+function drawShare(l){ el("mkShare").innerHTML = shareBodyHtml(l); wireShare(l); }
 
 /* the open list tab: Buy & Sell (type pills) or Borrow (MK-d: no type, Available / Lent on each card) */
 function sellHtml(){

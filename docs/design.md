@@ -203,10 +203,17 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Markup | `p.wamsg#<id>WaText` (the message, dashed box, each paragraph in its own direction) + `.acts`: `a.btn#<id>WaGroup` (only with a group invite link, `jcWaGroupOk`: copies the message, then the group opens) + `a.btn.ghost#<id>WaAny` (`wa.me/?text=`, WhatsApp's own chat list). Links are attributes set by the wire function, never markup |
 | Use / Don't | Pets (missing / seen), Cats report thank-you, Events organizer Share (in a `jcKeySheet` window, title "Share to WhatsApp"). Community-wide news is shared this way, never by email (email rule 8). Never a copy of the block in a module |
 
+### WhatsApp group link screen
+| | |
+|---|---|
+| Status | **Shared** (`jcGroupLinkHtml(o)` / `jcGroupLinkWire(o, save)` / `jcGroupLinkCheck(v, fromSave, had)` in `assets/blocks.js`, MK-WA-b) |
+| Markup | `h2.group` "What it does" + `p.desc` · "How to get the link" + `ol.helplist#<id>How` (5 steps; step 1 the module's own) + `p.help` · "Who sees it" + `p.desc` · `.panel#<id>Group`: `label.field` + `input#<id>Link` (ltr) + `.row` Save Link / Remove Link (only with a link) + `a.btn.ghost#<id>LinkTest` (only with an invite link, href set as an attribute) |
+| Use / Don't | Each module's own WhatsApp group (Pets in Organizer Tools; Classifieds on Marketplace → Reports), opened from a settings row. An empty Save never clears blind; the link is checked with `jcWaGroupOk` before sending. Never a copy in a module |
+
 ### Settings rows
 | | |
 |---|---|
-| Status | **Shared** |
+| Status | **Shared** (`jcSetRowHtml(id, title, desc, hot)` in `assets/blocks.js` since MK-WA-b; Organizer Tools' own `setRow` moves onto it with MK-WA-shared-changes S1) |
 | Native basis | `ul > li > button` |
 | Markup | `ul.setrows > li > button.setrow` = `span` (`b` name + `small` one line) + `.chev` |
 | Variants / states | `.setrow.hot`: the line in accent (something needs attention) |
