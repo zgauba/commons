@@ -296,6 +296,11 @@ begin
   if jc_home_for_me() -> 'cat_reports' <> 'null'::jsonb then raise exception 'FAIL HF23 ex-volunteer'; end if;
   perform pg_temp.jc_test_role(vo, 'cats_vol');
   k := k + 1;
+  -- HF24 another community: its volunteer counts only its own open cat report (ours are 3, theirs 1)
+  perform pg_temp.s55_as(vb);
+  if jc_home_for_me() -> 'cat_reports' ->> 'n' is distinct from '1' then
+    raise exception 'FAIL HF24 other community count: %', jc_home_for_me() -> 'cat_reports'; end if;
+  k := k + 1;
 
   -- ================= row 3: the volunteer's Reports view =================
   -- HF30 open cat reports, oldest first, without the number, the reporter's home or "reporter left"

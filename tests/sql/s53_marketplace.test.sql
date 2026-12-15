@@ -934,9 +934,14 @@ begin
   execute 'reset role';
   if not exists (select 1 from jc_hits where community_id = 'testville53' and page = 'marketplace') then raise exception 'FAIL MK122 hit'; end if;
   k := k + 1;
-  -- MK123 retired (HV2a, 2026-12-15): it asserted no community outside the test ones has Borrow on, but Borrow (like
-  -- Marketplace) is now switched on by hand in the live test community for sample data, so the check failed on the
-  -- live schema with no migration under test. "MK-d switches nothing on" was proved at MK-d's apply (contract row 8).
+  -- MK123 the migrations switch nothing on: no community that existed before them has Borrow on now unless it had it
+  -- before (HV2a, 2026-12-15: compared with the builder's snapshot, since Borrow is now on by hand in the live test
+  -- community, which made "Borrow is off everywhere outside the tests" false with no migration under test)
+  select count(*) into n from jc_communities c join pg_temp.jc_test_modules_before b on b.id = c.id
+   where coalesce((c.modules -> 'borrow' ->> 'enabled')::boolean, false)
+     and not coalesce((b.modules -> 'borrow' ->> 'enabled')::boolean, false);
+  if n <> 0 then raise exception 'FAIL MK123 % communities had borrow switched on by the migrations', n; end if;
+  k := k + 1;
 
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);
 end

@@ -580,8 +580,13 @@ begin
       raise exception 'FAIL BR54c internal % is callable', s; end if;
     k := k + 1;
   end loop;
-  -- BR55 retired (HV2a, 2026-12-15): "Borrow is off everywhere outside the test communities" stopped holding when Borrow
-  -- was switched on by hand in the live test community for sample data; proved at MK-d's apply (contract row 8).
+  -- BR55 the migrations switched nothing: no community that existed before them gained Borrow (HV2a, 2026-12-15:
+  -- compared with the builder's snapshot; Borrow is on by hand in the live test community)
+  select count(*) into n from jc_communities c join pg_temp.jc_test_modules_before b on b.id = c.id
+   where coalesce((c.modules -> 'borrow' ->> 'enabled')::boolean, false)
+     and not coalesce((b.modules -> 'borrow' ->> 'enabled')::boolean, false);
+  if n <> 0 then raise exception 'FAIL BR55 % communities had borrow switched on by the migrations', n; end if;
+  k := k + 1;
   execute 'set local role authenticated';
 
   -- ================= row 3: the "for you" read =================
