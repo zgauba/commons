@@ -28,7 +28,7 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 3 | AM-1: community admins switch modules on / off | "AM-1" | ✓ done 2026-12-11 (#36, #37) |
 | 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | popup-tap ✓ 2026-12-11 (#34); `#eventadmin=` ✓ 2026-12-11 (#39, EAL) |
 | 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | ✓ done 2026-12-11 (#40, WSH, `docs/plans/WSH-contract.md`) |
-| 6 | **Feature batch before launch prep** (Zeeshan 2026-12-14: "I do not want to get into R7 or R8 before we have [these] done … as quickly as possible", in parallel where possible): **R6 The Community**, **Pets profile v2**, **MK Marketplace** (Zeeshan 2026-12-14: in this batch too), then **Commons home v2** last (its tiles and "For you" draw on the other three) | "R6", "Pets profile v2", "MK", "Commons home v2" | not started |
+| 6 | **Feature batch before launch prep** (Zeeshan 2026-12-14: "I do not want to get into R7 or R8 before we have [these] done … as quickly as possible", in parallel where possible): **R6 The Community**, **Pets profile v2**, **MK Marketplace** (Zeeshan 2026-12-14: in this batch too), then **Commons home v2** last (its tiles and "For you" draw on the other three) | "R6", "Pets profile v2", "MK", "Commons home v2" | ✓ done 2026-12-15: PV2 (#53, #56, #58), R6 (#54, #57, #63), MK (#55, #59, #60, #61, #62), HV2 (#66, #67, #68); lane integration PR closes it (shared changes applied, lane markers removed) |
 | 7 | **Web push notifications** (Zeeshan 2026-12-15: before launch) | "Web push notifications" | not started; needs `/plan-change` |
 | 8 | R7, Events-launch slice (list below), incl. the **Help site** (Zeeshan 2026-12-15: before launch) | "R7", "Help site" | after step 7 |
 | 9 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
@@ -309,7 +309,7 @@ C-001… (old programme IDs kept as a searchable field). **Tester feedback 2026-
 cat (look-alike orange cats); no per-cat "fed" button (one log per station visit); the organizer's optional
 "Pin here" step was missed while Report a stray's "Where" was intuitive → every Cats editor reuses the Where flow.
 
-### Pets profile v2  ·  DB + app  ·  after CC-7  (Zee 2026-11-18 — needs `/plan-change`)
+### Pets profile v2  ·  DB + app  ·  ✅ DONE 2026-12-15 (PV2a #53, PV2b #56, PV2c #58)
 Make residents' pet pages richer and more fun now that strays leave Pets. Sequenced **after CC-7** (both touch
 `pets.js`; no parallel work in the same area). All new fields optional; pet data only, so no new personal data.
 - **New fields:** breed (free text with per-species suggestions incl. "Mixed", Arabian Mau, Saluki); sex
@@ -337,9 +337,12 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
 - **Later, not v1:** automatic badges (🎂 birthday this week, Golden Oldie from age, New to Jubail for 30 days) and an
   opt-in birthday shout-out on the Commons home.
 - **Wireframes (2026-11-30):** `docs/design/wireframes/pets-v2-r6/` (pet page, missing, edit, list); canvas
-  https://claude.ai/artifact/WqLR4fgVoHrcBf6mv2hovU. Open questions from them, for the `/plan-change`: Good to know chips
-  in the hero vs About tab; list cards show Good to know only (max 2); WhatsApp share text carries Good to know?;
-  per-species hidden personality badges; "about N years" stored as a year keeps counting up (wanted?).
+  https://claude.ai/artifact/WqLR4fgVoHrcBf6mv2hovU. Answers (Zeeshan 2026-12-14, `docs/plans/PV2-plan.md` §10):
+  - Good to know chips: in the hero, under the name.
+  - List cards: Good to know only, at most 2, then "+N".
+  - WhatsApp: the missing-pet message carries the Good to know labels (not Wanderer); other messages don't.
+  - Per-species Personality badges: yes (Bird Watcher cats only; Fetch Pro, Water Lover, Gentle Giant dogs only; …).
+  - "About N years" is stored as a birth year and keeps counting up: wanted.
 
 ### Desktop layout (shared, every module)  ·  app only  (Zee 2026-11-17)  ·  ✓ DL-1 done (`docs/plans/DL-desktop-layout.md`)
 - Today every page is a phone-width strip on a computer (`main{max-width:480px}` in `app.css`, no breakpoints
@@ -550,7 +553,7 @@ Today `jc_communities.modules.<key>.enabled` is set only by SQL / migrations; th
   (Zee 2026-12-09). Revisit if a Jubail admin is appointed before R8.
 - Handle a module key missing from a community's `modules` (Jubail has no `cats` key yet) as off.
 
-### MK — Marketplace (Buy & Sell, Give away, Borrow)  ·  new module  ·  DB + app  ·  **build order step 6** (Zeeshan 2026-12-14; was "for launch" 2026-12-09)  ·  needs `/plan-change`
+### MK — Marketplace (Buy & Sell, Give away, Borrow)  ·  new module  ·  DB + app  ·  ✅ DONE 2026-12-15 (MK-a #55, MK-b #59, MK-c #60, MK-d #61, icon #62; plan `docs/plans/MK-plan.md`)
 One module for both ideas (Zee 2026-12-09), not a tab in The Community: listings are resident posts with moderation and
 expiry, so they need their own module flag (kill switch) and admin role (AG-1). The `marketplace` role already exists since AG-1
 (2026-12-10: database scope, Add an Admin tick box, Admins list); MK only gives it something to run.
@@ -575,20 +578,27 @@ expiry, so they need their own module flag (kill switch) and admin role (AG-1). 
 - Moderation: residents can report a listing; marketplace admins hide / remove; banned-items line on the post screen.
   Check the Master Community Declaration for rules on trading between residents before the plan.
 - Name: working name "Marketplace", key `marketplace`, renamable per community (RM). Arabic name at the plan.
+- **Decisions (Zeeshan 2026-12-14, `docs/plans/MK-plan.md` §0):**
+  - D1: one page, sub-tabs Buy & Sell · Borrow · Mine.
+  - D2: separate switches `marketplace` and `borrow`; one `marketplace` admin role moderates both.
+  - D3: Borrow listings don't expire; "Still lending this?" every 6 months, 14 days unanswered → hidden.
+  - D4: loan handshake (I'm Borrowing This → Confirm / Decline → Lent → Returned), optional return-by.
+  - D5: My Borrowed in Mine; one read for the Commons home's For You; reminders in-app only.
+  - D6: positive contact copy ("Message {h} directly to agree the price and pickup.").
+  - D7: no "Wanted" posts in v1 (after-launch list).
+  - D8: PR order MK-a → b → c → d.
+  - Moderation stays on the Marketplace page (A6 not applied).
 - Reuse: Pets card grid + photo upload + Photo viewer; the opt-in number pattern is the one Find a Game was to use.
 
-### R6 — The Community: map + directory  ·  app (+ DB if needed)
-- Find any villa on the island and get directions (`jc_directory_list` exists; hidden homes stay hidden).
-- Optional per-home extras stay opt-in (zero-PII default).
+### R6 — The Community: map + directory  ·  app (+ DB if needed)  ·  ✅ DONE 2026-12-15 (R6a #54, R6b #57, R6c #63; plan `docs/plans/R6-plan.md`)
+- Find a home that joined Commons and get directions (`jc_directory_list`); a full island list is a follow-up (R6-plan Q1).
+- Optional per-home extras: none in v1 (PII only when necessary).
 - **Community information** (Zee 2026-11-10): bus routes / timetables, waste collection, other practical info as
   editor-maintained static content in this section (was a follow-on of `docs/plans/neighbourhood-edit-brief.md`; The Neighbourhood Edit was dropped 2026-12-14, so Info is designed on its own at R6's `/plan-change`).
 - ~~**Meetups**~~ — **removed (Zeeshan 2026-11-30).** Was (2026-11-11): a tab inside The Community for regular
   gatherings; residents suggest a meetup (or an event) → an admin approves. The resident "suggest an event" path went
   with it. R6's tabs are **Map · Homes · Info**.
-- **Parcel notice** (resident suggestion, 2026-11-16): a resident tells a household a parcel is at Villa X — one-way,
-  in-app, no contact details shared; joins the digest only if that household opted in. Needs its own `/plan-change`
-  (abuse limits, who can send to whom). **Blocked on a notification channel** (no push, no digest yet: a note sits
-  unread). Build after the daily digest, or move to after launch.
+- **Parcel notice**: moved to the "After launch" list (R6 integration, 2026-12-15).
 - **Gap found in the wireframes (2026-11-30):** "find any villa on the island" doesn't match `jc_directory_list`, which
   returns only homes that joined Commons. Covering every villa needs a full Jubail home list (where it comes from, who
   loads it): decide at R6's `/plan-change`.
@@ -643,17 +653,17 @@ card grid, Activity gets one "Log activity" entry point (visit or sighting).
   already "bookings" (module flag, folder) and a court is a facility with a `kind`, so it is mostly new kinds + labels.
   First step done in B-1 (2026-11-17): Bookings name, "place" wording, Football kind. Rooms / BBQ / halls not scheduled.
 
-### Commons home v2  ·  app (+ DB only if "For you" needs one read)  ·  LAST feature before launch planning (Zee 2026-11-15)
+### Commons home v2  ·  app (+ DB only if "For you" needs one read)  ·  ✅ DONE 2026-12-15 (HV2a #66, HV2b #67, HV2c #68)
 The hub today is one column of big module cards and "Welcome, Villa 12" — nothing tells a resident what needs them,
 so the Commons button feels wasted. Needs `/plan-change`, and a clickable mockup first (Zee wants to see it).
 - **For you** (top): from data the app already has — events open for sign-up your home hasn't joined, your next court
-  booking, a missing pet nearby, an organizer's to-dos. Check the hub's load cost (3–4 reads → maybe one RPC).
+  booking, a missing pet nearby, an organizer's to-dos. ~~Check the hub's load cost (3–4 reads → maybe one RPC).~~ decided: one read, `jc_home_for_me` (H8).
   Organizer to-dos include **stray reports waiting** (Zee 2026-11-16: no notifications yet, so the count must reach
   organizers without opening Pets; interim: a line on the residents' Strays tab for Pets organizers).
 - **Modules in 2 columns**: compact tiles (icon, name, one line).
 - **What you can do here** (below the tiles): short explainer, doubles as onboarding.
-- Decide with the mockup: a small fixed Commons icon at the far left of the bottom bar (6 buttons for organizers;
-  Apple's guidance is 3–5; Arabic / renamed labels get tight; Commons icon vs My Home icon confusion).
+- ~~Decide with the mockup: a small fixed Commons icon at the far left of the bottom bar (6 buttons for organizers;
+  Apple's guidance is 3–5; Arabic / renamed labels get tight; Commons icon vs My Home icon confusion).~~ decided: no fixed icon (H1).
 - **News** (organizer posts) stays its own track ("News on the Commons home" above) — DB + posting rules.
 - **HV2 built (2026-12-15)**: plan `docs/plans/HV2-plan.md` (decisions H1–H8, A6: bar unchanged, no fixed Commons icon; one read `jc_home_for_me`). HV2a #66 (DB, live), HV2b #67 (Cats volunteers' read-only Reports), HV2c (the hub: For You · Explore · What You Can Do Here). Follow-ups: other organizer queues as to-dos, a sign-up close date on the event card, birthday shout-out, drop `jc_pets_alerts` (no caller since HV2c).
 
@@ -843,6 +853,14 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   link cap + accept vs close, capacity at the last place — **this one before the first capacity event**),
   Storage smoke test with a real sign-in, real-iPhone pass (editor dates, Save as an app), `curl -sI` framing
   headers on commons.ae, every Arabic string still marked DRAFT reviewed. Each line ticked with date + who.
+- **Lane batch follow-ups (lane integration, 2026-12-15):**
+  - **Shared text toolbar a11y:** `commons/assets/rich.js` fails axe `label-content-name-mismatch` (the "1." button is
+    named "Numbered list"); the R6c a11y test disables that one rule. Fix the name, then drop the exemption.
+  - `rich.js` could also strip U+061C (the server refuses it in Info text since R6c).
+  - Verify the emergency numbers 999 / 998 / 997 on the `e2e` Info page before any community gets that page.
+  - Pets list: the "Please don't feed me" chip wraps to two lines inside its pill.
+  - **Remove the `e2e` sample data and the fake "Sample Neighbour" auth user** (`docs/architecture.md`, "e2e sample
+    data"): "(sample)" listings, loans, Info pages, the sample event and booking, the stray report, PV2 pet fields.
 - **Events only** switched on for Jubail (Events-first launch); invites go out. Other modules later, one at a time,
   by Jubail's community admins (AM-1).
 
@@ -855,6 +873,10 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
 
 - **Marketplace "Wanted" posts** (Zeeshan asked 2026-12-14; not in v1): residents post what they want to buy or borrow.
   Same listings table, a new type, no photo; 30-day expiry. Add if residents ask (the community WhatsApp group covers it today).
+- **The Community: estimate an unjoined villa's place from its neighbours** (Zeeshan 2026-12-14: "derive villa numbers based on what the numbers are next it"): 12 and 16 joined and pinned on the same street → show 14 as an approximate area labelled as an estimate, never a confident pin, only between two joined neighbours on one street. Risks: odd / even sides, cul-de-sacs, corner plots, plot vs villa numbers. Needs a street column + its data source (none today). Plan: `docs/plans/R6-plan.md` §11. Needs `/plan-change`.
+- **Parcel notice** (resident suggestion, 2026-11-16; moved here from R6 2026-12-15): a resident tells a household a
+  parcel is at Villa X — one-way, in-app, no contact details shared; joins the digest only if that household opted in.
+  Needs its own `/plan-change` (abuse limits, who can send to whom). Blocked on a notification channel.
 
 **Moved from `backlog.md` 2026-12-09 (after launch):**
 - **Buttons follow a renamed section** (Zee 2026-11-10): hub-card buttons ("See Events", "Book a Court or Pitch",

@@ -68,8 +68,7 @@ function renderPicker(){
   document.title = jcT("platform_brand");
   el("brand").textContent = jcT("platform_brand");
   el("tagline").textContent = jcT("platform_lede");
-  /* the four things a resident gets — The Community (map + directory) has no module
-     flag: every member has it once their home is pinned */
+  /* the four things a resident gets — The Community is a switchable module since R6 */
   el("feats").innerHTML = ["events", "bookings", "pets", "community"].map(function(k){
     var title = JC_STRINGS.en["feat_" + k] ? jcT("feat_" + k) : jcT("module_" + k);
     return '<li>' + jcIcon(k, 24) + '<div><b>' + esc(title) + '</b>' + esc(jcT("module_" + k + "_desc")) + '</div></li>';
