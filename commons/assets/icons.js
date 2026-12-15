@@ -32,6 +32,13 @@ var JC_ICONS = {
     '<circle cx="8" cy="8" r="8"/><circle cx="12" cy="27" r="8"/><circle cx="29" cy="19" r="8"/>' +
     '<circle cx="92" cy="8" r="8"/><circle cx="88" cy="27" r="8"/><circle cx="71" cy="19" r="8"/>' +
     '<circle cx="50" cy="62" r="34"/>' },
+  /* MK: Marketplace — a shopping bag in the dot language: a three-dot handle over a square bag of 8% dots, the
+     accented centre dot as the clasp */
+  marketplace: { vb: "0 0 100 100", body:
+    '<circle cx="32" cy="26" r="8"/><circle cx="50" cy="8" r="8"/><circle cx="68" cy="26" r="8"/>' +
+    '<circle cx="8" cy="46" r="8"/><circle cx="36" cy="46" r="8"/><circle cx="64" cy="46" r="8"/><circle cx="92" cy="46" r="8"/>' +
+    '<circle cx="8" cy="69" r="8"/><circle cx="50" cy="69" r="12"/><circle cx="92" cy="69" r="8"/>' +
+    '<circle cx="8" cy="92" r="8"/><circle cx="36" cy="92" r="8"/><circle cx="64" cy="92" r="8"/><circle cx="92" cy="92" r="8"/>' },
   /* the reduced cut of the Commons mark (brand.md: <24px / small UI) — stands for
      "a community" on the platform picker */
   mark: { vb: "3.95 3.95 88.1 88.1", body:

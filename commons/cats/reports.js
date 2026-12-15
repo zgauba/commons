@@ -47,10 +47,6 @@ function rqWho(r){
   if (!h || h.number == null) return jcT("ca_rq_who_nohome");
   return jcFmt("ca_rq_who", { h: jcHomeLabel(h) + (h.village ? " · " + jcVillageName(cfg, h.village) : "") });
 }
-function rqDigits(c){
-  var d = typeof c === "string" ? c.replace(/[^0-9]/g, "").replace(/^00/, "") : "";
-  return d.length >= 8 && d.length <= 15 ? d : "";
-}
 /* the report itself: photo, note, place, who (the queue card under its date line, and the editor's "from a report" panel).
    Card = the shared dated-entry card (jcEntriesHtml), as the Activity tab; the photo a tile that opens the viewer */
 function rqBodyHtml(r){
@@ -70,7 +66,7 @@ function rqCard(r){
   }
   var links = (pos ? jcMapLink(r.lat, r.lng) : '') +
     /* the number itself is never printed: a link the coordinator taps (an attribute, set below) */
-    (rqDigits(r.contact) ? '<a target="_blank" rel="noopener noreferrer" data-rqwa="' + esc(r.id) + '">' + esc(jcT("ca_rq_wa")) + '</a>' : '');
+    (jcWaChatHref(r.contact) ? '<a target="_blank" rel="noopener noreferrer" data-rqwa="' + esc(r.id) + '">' + esc(jcT("ca_rq_wa")) + '</a>' : '');
   if (links) h += '<div class="acts">' + links + '</div>';
   if (rq.known === r.id) {
     var cats = catsList(reg).filter(function(c){ return !merged(c); });
@@ -111,8 +107,8 @@ function wireReportsTab(){
   jcChipsWire("rqChips", "rqShow-", function(k){ if (busy || (k !== "open" && k !== "closed")) return; rq.show = k; rq.known = null; draw(); });
   on("rqRetry", function(){ if (rq.show === "open") { rq.open = undefined; } else rq.closed = null; draw(); });
   Array.prototype.forEach.call(document.querySelectorAll("[data-rqwa]"), function(a){
-    var r = rqById(a.dataset.rqwa), d = r && rqDigits(r.contact);
-    if (d) a.setAttribute("href", "https://wa.me/" + d); else a.remove();
+    var r = rqById(a.dataset.rqwa), href = r && jcWaChatHref(r.contact);
+    if (href) a.setAttribute("href", href); else a.remove();
   });
   each("[data-rqcat]", function(b){ catId = b.dataset.rqcat; catTab = "about"; show("cat"); try { window.scrollTo(0, 0); } catch(e){} });
   each("[data-rqadd]", function(b){ var r = rqById(b.dataset.rqadd); if (r && !busy) { openCatEditor(null); rqFrom = r; draw(); } });

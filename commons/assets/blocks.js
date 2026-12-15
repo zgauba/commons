@@ -86,3 +86,18 @@ function jcWaShareWire(o, done, fail){
     try { navigator.clipboard.writeText(o.text).then(done, fail); } catch(e){ fail(); }
   });
 }
+
+/* A WhatsApp number as typed → "+<digits>", or null (extracted from Cats "Report a stray", MK on its 2nd use).
+   International only (+971 50 …, or 00971 …); spaces, dashes, dots and brackets dropped. */
+function jcWaPhone(v){
+  var d = String(v || "").replace(/[\s().-]/g, "");
+  if (/^00/.test(d)) d = "+" + d.slice(2);
+  return /^\+[0-9]{8,15}$/.test(d) ? d : null;
+}
+/* A WhatsApp chat with one number (Cats Reports, Marketplace): "https://wa.me/<digits>", plus "?text=" and the
+   encoded message when one is given; "" when the number isn't 8–15 digits. Set it as an attribute, never markup. */
+function jcWaChatHref(num, text){
+  var d = typeof num === "string" ? num.replace(/[^0-9]/g, "").replace(/^00/, "") : "";
+  if (d.length < 8 || d.length > 15) return "";
+  return "https://wa.me/" + d + (text ? "?text=" + encodeURIComponent(text) : "");
+}
