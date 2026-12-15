@@ -53,7 +53,7 @@ Rehearsal passed · nothing persisted · both reviews 0 critical / 0 high → ap
 
 | Severity | Finding | Disposition |
 |---|---|---|
-| Medium | `docs/architecture.md:50` still says authenticated 168 (line 7 says 170); line 48's migration count was already stale | **Deferred to MK-WA-b** (next PR on this repo): a manifest edit here would move the head after the evaluator's round, and only `docs/qa` / `docs/plans` may change after READY. Line 7, the current summary, is right |
+| Medium | `docs/architecture.md:50` still says authenticated 168 (line 7 says 170); line 48's migration count was already stale | **Fixed** (after main was merged in, which needed a new evaluator round anyway): line 48 → 68 migrations, line 50 → authenticated 170 |
 | Low | WA13 (200 characters) also fails the regex, so it doesn't isolate the length guard | **Accepted:** the guard is redundant with the regex and the column check; same as Pets R08 |
 | Low | Suite totals in the manifest can't be checked from the diff | **No change:** taken from the live re-run after apply (part 1 1,324, part 2 1,797) |
 
