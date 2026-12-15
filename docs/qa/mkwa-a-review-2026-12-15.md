@@ -48,3 +48,29 @@ SECURITY-REVIEW: critical=0 high=0
 ## Gate (db-rehearse step 5)
 
 Rehearsal passed · nothing persisted · both reviews 0 critical / 0 high → apply.
+
+## Code review (code-reviewer, head a141985)
+
+| Severity | Finding | Disposition |
+|---|---|---|
+| Medium | `docs/architecture.md:50` still says authenticated 168 (line 7 says 170); line 48's migration count was already stale | **Deferred to MK-WA-b** (next PR on this repo): a manifest edit here would move the head after the evaluator's round, and only `docs/qa` / `docs/plans` may change after READY. Line 7, the current summary, is right |
+| Low | WA13 (200 characters) also fails the regex, so it doesn't isolate the length guard | **Accepted:** the guard is redundant with the regex and the column check; same as Pets R08 |
+| Low | Suite totals in the manifest can't be checked from the diff | **No change:** taken from the live re-run after apply (part 1 1,324, part 2 1,797) |
+
+CODE-REVIEW: critical=0 high=0 head=a141985ef5533a466e2dbb0e270eae15d465cbd9
+
+## Evaluator
+
+### Round 1 (final), HEAD a141985, contract 3b7e5cca — NOT READY (HUMAN 7)
+
+| # | Check (short) | Verdict | Evidence (short) |
+|---|---|---|---|
+| 1 | Admin sets (trimmed); blank clears | HUMAN | The suite runs only on the live project (rule 6: the evaluator never touches live). Read WA01–WA05: covers every clause |
+| 2 | Anything else → BAD_LINK, nothing stored | HUMAN | Same; read WA10–WA18 + WA14 |
+| 3 | Non-admin → NOT_ADMIN, unchanged | HUMAN | Same; read WA20, WA21, WA21b |
+| 4 | Member read / other community none / MODULE_OFF / anon neither; 168 → 170 | HUMAN | Same; read WA30–WA35; 00_grants only adds the two names, exact-set comparison intact |
+| 5 | One log row per save / clear, fingerprint, never the link | HUMAN | Same; read WA40–WA43, recounted 7 rows |
+| 6 | Pets link independent; whole suite green | HUMAN | Same; read WA50–WA52 |
+| 7 | Applied live, history row, 170 / 3 | HUMAN | A live query: Zeeshan's to check |
+
+Intent check: PASS record found for dc9db3f6. Static reading: no gaps. Builder's evidence for Zeeshan: dry runs with the migration 1324 + 1797 `ALL_TESTS_PASSED`; the slice fails on the pre-migration schema; nothing persisted; after apply, live query (column, check, 2 functions, authenticated 170, anon 3, history row `20261215200000 mkwa_a_market_group`) and live suite 1324 + 1797 `ALL_TESTS_PASSED`.
