@@ -45,3 +45,6 @@
 /* R5b-1: My Pets link (icon + label) */
 #toPets{display:flex; align-items:center; justify-content:center; gap:8px}
 #toPets .ico{color:var(--jc-accent)}
+
+/* lands here from the Commons home (#bar): a gap above the heading, never flush with the screen edge */
+#shellSec{scroll-margin-top:12px}

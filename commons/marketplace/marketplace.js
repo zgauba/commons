@@ -331,7 +331,7 @@ function sellHtml(){
   return '<div class="row"><button class="btn" type="button" id="mkPost">' + esc(jcT(lend ? "mk_b_post" : "mk_post")) + '</button></div>' +
     (items.length && !lend ? jcPillsHtml({ id: "mkType", legend: jcT("mk_type"), pressed: typeF, attr: "data-type", idPrefix: "mkType-",
       items: ["all", "sale", "free"].map(function(k){ return { value: k, text: jcT("mk_type_" + k) }; }) }) : '') +
-    (used.length ? jcChipsHtml({ id: "mkCats", prefix: "mkCat-", label: jcT("mk_cats_label"), current: catF,
+    (used.length ? jcChipsHtml({ id: "mkCats", prefix: "mkCat-", label: jcT("mk_cats_label"), legend: true, current: catF,
       items: [{ key: "all", text: jcT("mk_cat_all") }].concat(used.map(function(k){
         return { key: k, text: catText(k), n: typed.filter(function(c){ return c.category === k; }).length };
       })) }) : '') +

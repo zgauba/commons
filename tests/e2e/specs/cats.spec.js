@@ -1098,10 +1098,13 @@ test("CC-5: a coordinator logs a vet visit — cats, what was done, vaccine, lin
   await page.locator("#caVtClinic").fill("Jubail Vet");
   await page.locator("#caVtSave").click();
   await expect(page.locator("#msg")).toHaveText("Tick what was done at the visit.");
+  // D9: the vaccine box shows in place, no redraw. Proved by the same checkbox element surviving the tick, not by focus:
+  // whether a click focuses a checkbox is up to the browser (WebKit often doesn't), which made a focus check flaky.
+  await page.locator('[data-vtdone="vaccination"]').evaluate((n) => { n.dataset.keep = "1"; });
   await page.locator('[data-vtdone="sterilisation"]').check();
   await page.locator('[data-vtdone="vaccination"]').check();
-  await expect(page.locator("#caVtVacBox")).toBeVisible();                            // D9: shown in place, no redraw
-  await expect(page.locator('[data-vtdone="vaccination"]')).toBeFocused();
+  await expect(page.locator("#caVtVacBox")).toBeVisible();
+  await expect(page.locator('[data-vtdone="vaccination"][data-keep="1"]')).toBeChecked();   // same node: nothing redrew
   await page.locator("#caVtSave").click();
   await expect(page.locator("#msg")).toHaveText("Choose which vaccine was given.");
   await page.locator("#caVtVac_rabies").click();

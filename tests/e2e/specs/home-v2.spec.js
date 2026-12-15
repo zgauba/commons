@@ -134,15 +134,24 @@ test("HV2c: a Marketplace answer missing its lists (MK renamed a key) → the fa
 });
 
 // ── row 4: Marketplace and Borrow ──
-test("HV2c: Marketplace: check-ins + ended coalesce; requests, Still Lending, due tomorrow, overdue; all to Mine", async ({ page }) => {
+test("HV2c: Marketplace: check-ins + ended coalesce; requests, Still Lending, due tomorrow, overdue; all to My Listings", async ({ page }) => {
   await hub(page, { modules: Object.assign({}, OFF, { marketplace: { enabled: true }, borrow: { enabled: true } }), forMe: { market: HUB_FULL.market } });
   // to-do tier (requests, listings, Still Lending) then the deadline tier (overdue, to return): cut to 4
   await expect(cards(page).locator(".kicker")).toHaveText(["Waiting for you", "Waiting for you", "Waiting for you", "Overdue"]);
   await expect(cards(page).locator("b")).toHaveText(["A neighbour asked to borrow your Tent", "2 listings need a look",
     "Still lending your Pressure washer?", "Return the Ladder to Villa 40"]);
   await expect(cards(page).nth(3).locator(".meta")).toHaveText("Was due " + await page.evaluate((d) => jcDayText(d), hubDay(-2)));
+  // the lines name the tab as it reads: My Listings (MKL, Zeeshan 2026-12-15)
+  await expect(cards(page).nth(0).locator(".meta")).toHaveText("Answer in Marketplace → My Listings");
+  await expect(cards(page).nth(1).locator(".meta")).toHaveText("Still available, or ended: see Marketplace → My Listings");
   expect(await cards(page).evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(Array(4).fill("marketplace/?tab=mine"));
   await expect(page.locator("#hubMk-sell, #hubMk-borrow")).toHaveCount(0);           // MK's interim notice is gone (H6)
+});
+
+test("MKL: Arabic: the Marketplace lines name the tab as the Arabic tab reads (إعلاناتي)", async ({ page }) => {
+  await hub(page, { lang: "ar", modules: Object.assign({}, OFF, { marketplace: { enabled: true }, borrow: { enabled: true } }), forMe: { market: HUB_FULL.market } });
+  await expect(cards(page).nth(0).locator(".meta")).toHaveText("ردّ في السوق ← إعلاناتي");
+  await expect(cards(page).nth(1).locator(".meta")).toHaveText("ما زال متاحاً، أو انتهى: راجع السوق ← إعلاناتي");
 });
 
 test("HV2c: Borrow reminders: due tomorrow → To return; overdue → Overdue; due in 3 days → none", async ({ page }) => {
@@ -199,11 +208,12 @@ test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here b
   expect(Math.round(a.height)).toBe(Math.round(b.height));
   for (const box of await page.locator("#tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
   await expect(page.locator("#explain li")).toHaveCount(7);
+  await expect(page.locator('#explain li[data-x="community"]')).toHaveText("Find a neighbour's home and get directions, helpful contacts, and other community info.");
   await expect(page.locator('#explain li[data-x="marketplace"]')).toHaveText("Sell or give away things to neighbours, and agree the price and pickup directly with each other.");
   await expect(page.locator('#explain li[data-x="borrow"]')).toHaveText("Lend things you don't use every day, or borrow a neighbour's: ask, collect, and return by the date you agree.");
   await expect(page.locator("#hub")).not.toContainText("part of the deal");
   await expect(page.locator("#explain .foot")).toHaveText("Make the bottom bar yours in My Home → Account");
-  await expect(page.locator("#explain .foot a")).toHaveAttribute("href", "home/?tab=account");
+  await expect(page.locator("#explain .foot a")).toHaveAttribute("href", "home/?tab=account#bar");
   // order on the page: For You, Explore, What You Can Do Here
   await expect(page.locator("#hub h2.group")).toHaveText(["For You", "Explore", "What You Can Do Here"]);
   const y = await page.locator("#foryou, #tiles, #explain").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().top));
@@ -236,6 +246,7 @@ test("HV2c: Arabic: headings, cards and tiles in Arabic, the chevrons mirror", a
   await expect(cards(page).locator(".kicker")).toHaveText(["مفقود بالقرب منك", "التسجيل مفتوح"]);
   await expect(cards(page).nth(1).locator("b")).toContainText("حق الليلة");
   await expect(page.locator('#explain li[data-x="borrow"] b')).toHaveText("أعِر ما لا تستخدمه كل يوم، أو استعِر من جارك:");
+  await expect(page.locator('#explain li[data-x="community"]')).toHaveText("اعثر على منزل جارك واحصل على الاتجاهات والأرقام المفيدة ومعلومات أخرى عن المجتمع.");
   expect(await cards(page).first().locator(".chev").evaluate((n) => getComputedStyle(n).transform)).toBe("matrix(-1, 0, 0, 1, 0, 0)");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/hv2c-hub-ar.png", fullPage: true });
 });
