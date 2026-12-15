@@ -87,6 +87,57 @@ function jcWaShareWire(o, done, fail){
   });
 }
 
+/* A settings row that opens its own screen (design.md "Settings rows": ul.setrows > li > button.setrow; Organizer
+   Tools' setRow, shared on its 2nd use, MK-WA-b). hot: the line in accent (something needs attention). */
+var JC_CHEVRON = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+  '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function jcSetRowHtml(id, title, desc, hot){
+  return '<li><button class="setrow' + (hot ? ' hot' : '') + '" type="button" id="' + esc(id) + '"><span><b>' + esc(title) + '</b>' +
+    '<small>' + esc(desc) + '</small></span>' + JC_CHEVRON + '</button></li>';
+}
+
+/* A module's WhatsApp group link screen, in plain words (Organizer Tools → Pets OT-3; Marketplace → Reports MK-WA-b,
+   extracted on its 2nd use): what it does, how to get the link, who sees it, then the link field with Save / Remove /
+   Test It. o: { id — prefix: <id>How / <id>Group / <id>Link / <id>LinkSave / <id>LinkClear / <id>LinkTest;
+   link — the saved link, "" or null = none, undefined = couldn't be read; unreadKey (said when undefined);
+   whatKey, how1Key, whoKey — the module's own words }. The generic words are Pets' pa_ keys. The Test link is set as an
+   attribute by jcGroupLinkWire, and only for a link that passes jcWaGroupOk. */
+function jcGroupLinkHtml(o){
+  var link = typeof o.link === "string" ? o.link : "", p = esc(o.id);
+  return '<h2 class="group">' + esc(jcT("pa_wa_what_h")) + '</h2><p class="desc">' + esc(jcT(o.whatKey)) + '</p>' +
+    '<h2 class="group">' + esc(jcT("pa_wa_how_h")) + '</h2><ol class="helplist" id="' + p + 'How">' +
+      [o.how1Key, "pa_wa_how_2", "pa_wa_how_3", "pa_wa_how_4", "pa_wa_how_5"].map(function(k){ return '<li>' + esc(jcT(k)) + '</li>'; }).join("") + '</ol>' +
+    '<p class="help">' + esc(jcT("pa_wa_how_admin")) + '</p>' +
+    '<h2 class="group">' + esc(jcT("pa_wa_who_h")) + '</h2><p class="desc">' + esc(jcT(o.whoKey)) + '</p>' +
+    '<div class="panel" id="' + p + 'Group"><label class="field"><span>' + esc(jcT("pa_group_link")) + '</span>' +
+      '<input type="text" id="' + p + 'Link" inputmode="url" autocomplete="off" maxlength="200" dir="ltr" ' +
+      'placeholder="https://chat.whatsapp.com/…" value="' + esc(link) + '"></label>' +
+      (o.link === undefined ? '<p class="help">' + esc(jcT(o.unreadKey)) + '</p>' : '') +
+      '<div class="row"><button class="btn" type="button" id="' + p + 'LinkSave">' + esc(jcT("pa_group_save")) + '</button>' +
+      (link ? '<button class="btn ghost" type="button" id="' + p + 'LinkClear">' + esc(jcT("pa_group_clear")) + '</button>' : '') + '</div>' +
+      (jcWaGroupOk(link) ? '<a class="btn ghost" id="' + p + 'LinkTest" target="_blank" rel="noopener noreferrer">' + esc(jcT("pa_wa_test")) + '</a>' : '') +
+    '</div>';
+}
+/* save(value, buttonId): Save sends what was typed, Remove (after its question) sends "" */
+function jcGroupLinkWire(o, save){
+  var t = document.getElementById(o.id + "LinkTest");
+  if (t) t.setAttribute("href", o.link);
+  jcOn(o.id + "LinkSave", function(){ save(document.getElementById(o.id + "Link").value, o.id + "LinkSave"); });
+  jcOn(o.id + "LinkClear", function(){ if (window.confirm(jcT("pa_group_clear_q"))) save("", o.id + "LinkClear"); });
+}
+/* the typed link checked as the server does, before sending (OT-3 reviews M1: an empty Save never clears blind):
+   { v } to send ("" = remove), { err: "NEED_LINK" | "BAD_LINK" } to say (pa_err_ words), or null = the admin said no.
+   fromSave: the Save button (not Remove); had: a link is set and was read. */
+function jcGroupLinkCheck(v, fromSave, had){
+  v = String(v || "").trim();
+  if (!v && fromSave) {
+    if (!had) return { err: "NEED_LINK" };
+    if (!window.confirm(jcT("pa_group_clear_q"))) return null;
+  }
+  if (v && !jcWaGroupOk(v)) return { err: "BAD_LINK" };
+  return { v: v };
+}
+
 /* A WhatsApp number as typed → "+<digits>", or null (extracted from Cats "Report a stray", MK on its 2nd use).
    International only (+971 50 …, or 00971 …); spaces, dashes, dots and brackets dropped. */
 function jcWaPhone(v){

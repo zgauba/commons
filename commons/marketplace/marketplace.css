@@ -18,3 +18,6 @@
 .mkrq .ptph.tile, .mkrq .ptview.tile{width:72px; height:72px; flex:none; border-radius:12px}
 .mkrqtext{display:flex; flex-direction:column; gap:3px; min-width:0; overflow-wrap:anywhere}
 .mkrqnotes{display:flex; flex-direction:column; gap:4px; border-inline-start:3px solid var(--jc-line); padding-inline-start:10px}
+/* MK-WA-b: the share block's buttons each take the full width, as a missing pet's on Pets (pets.css .share; the shared
+   rule moving to app.css is MK-WA-shared-changes S3) */
+#mkShare .acts .btn{flex-basis:100%}
