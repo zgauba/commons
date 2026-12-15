@@ -628,12 +628,23 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await expect(page.locator(".who")).toContainText("e2e");
 
   const app = await context.newPage();                                      // (b) the saved app opens start_url "./"
-  await stubBackend(app, { rpc: { jc_config_get: cfg } });
+  const appStub = await stubBackend(app, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)),
+    { jc_display_name_set: () => ok(MEMBER_NO_HOME), jc_config_get: cfg }) });
   await app.goto("./");
   const card = app.locator('.community[data-community="e2e"]');
   await expect(card).toBeVisible();
   await card.getByRole("link", { name: "Join" }).click();
   await expect(app.locator(".who")).toContainText("e2e");
+  await app.locator("#code").fill("ABCD-EFGH-JK");                         // …and that join step signs up to e2e
+  await app.locator("#go").click();
+  await app.locator("#dname").fill("Sam");
+  await app.locator("#email").fill("b@example.com");
+  await app.locator("#password").fill("long-enough-pw");
+  await app.locator("#go").click();
+  await expect.poll(() => appStub.calls.filter((c) => c.name === "jc_join").length).toBe(1);
+  expect(appStub.calls.find((c) => c.name === "jc_join").args.p_community).toBe("e2e");
+  await app.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)));   // signed out again for the steps below
+  expect(await app.evaluate(() => localStorage.getItem("jc_community"))).toBe("e2e");
   await app.close();
 
   const other = await context.newPage();                                    // a later ?community=jubail link wins…
