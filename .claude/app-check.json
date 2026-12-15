@@ -15,7 +15,7 @@
         { "name": "signed out", "env": { "SHOT_PATH": "", "SHOT_PERSONA": "anon" },
           "expect": "The Commons welcome: the logo, the tagline and section cards (Events, Bookings, Pets, The Community), with no greeting to a home" },
         { "name": "member", "env": { "SHOT_PATH": "" },
-          "expect": "Jubail Commons, 'Welcome, Villa 12', the Events card with See Events, Bookings marked coming soon" }
+          "expect": "Jubail Commons, 'Villa 12 · Ain Al Maha', For You (the friendly empty card), Explore tiles with Events as a link and Bookings marked Coming Soon, What You Can Do Here" }
       ]
     },
     "events": {

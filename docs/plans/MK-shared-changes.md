@@ -247,6 +247,7 @@ Proof (as run): `modules.spec.js` "Borrow on / off …", `section-names.spec.js`
 is on …", `marketplace-borrow.spec.js` "only Borrow on …" and "the Borrow home card carries its own line …".
 
 ### A9 — `docs/plans/ROADMAP.md` (MK section) and `docs/architecture.md` (closeout)
+**Applied at integration, #INTEG**: ROADMAP heading ✅ DONE with #55 / #59 / #60 / #61 / #62 and D1–D8 one line each ("Wanted" and the D6 copy were already in); architecture.md: Marketplace / Borrow `[live]` + `[repo]` bullets, modules line, callable count, LAST VERIFIED re-query. A1–A5, A7, A8 were applied on their MK PRs; A6 stays not applied (moderation on the Marketplace page).
 - ROADMAP: MK heading status "MK-a / b / c / d ✓ (#…)"; the 2026-12-14 decisions D1–D8 and the Q answers as one line
   each; "Wanted posts" moved to after launch; the "Commons isn't part of the deal" line replaced by the D6 copy.
 - architecture.md: LAST VERIFIED entries for the MK-a and MK-d applies (tables, function counts, cron

@@ -3,7 +3,7 @@
 // live jc_pet_card sends (petsV2Backend); a save merges p_fields, so what was saved comes back on the next read.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
-const { stubBackend } = require("./stub");
+const { stubBackend, raise } = require("./stub");
 const { signIn, petsV2Backend, PET_V40: V40, PET_MINE_HOME: MINE_HOME } = require("./backends");
 const ID = (n) => "44444444-dddd-4ddd-8ddd-0000000000" + n;   // two digits: a valid uuid
 
@@ -349,6 +349,10 @@ test("PV2c edit: 7 Good to know toggles, Personality per kind of animal (exact s
   await expect(page.locator("#ptPersLine")).toHaveText("4 picked: untick one to choose another.");
   await expect(page.locator("#ptPersOpts button:disabled")).toHaveCount(11);
   await expect(page.locator('#ptPersOpts [data-ps="playful"]')).toBeEnabled();
+  // the shared disabled pill look (app.css .opts button:disabled, PV2c §7): faded and not-allowed; a picked one is not
+  await expect(page.locator("#ptPersOpts button:disabled").first()).toHaveCSS("opacity", "0.45");
+  await expect(page.locator("#ptPersOpts button:disabled").first()).toHaveCSS("cursor", "not-allowed");
+  await expect(page.locator('#ptPersOpts [data-ps="playful"]')).toHaveCSS("opacity", "1");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pv2c-edit-en.png", fullPage: true });
   // Arabic: the picks and the 4-picked state survive the language switch
   await page.locator("#langBtn").click();
@@ -496,3 +500,18 @@ test("PV2c WhatsApp: a missing pet's message ends with its Good to know (no Wand
   await page.locator("#ptSightGo").click();
   await expect(page.locator("#ptWaText")).toHaveText("Is this Duke (Dog)? I just saw them out on their own: By the canal. Details on Commons: " + url(ID(34)));
 });
+
+// PV2 shared change §1 (applied at integration): the server's generic refusal points at the other answers too,
+// not only the name and description, now that the form has ten more fields the server can refuse.
+for (const [lang, said] of [["en", "Something in the form isn't valid. Check the name (up to 40 characters), the description (up to 280) and the other answers."],
+                            ["ar", "هناك خطأ في النموذج. تحقّق من الاسم (حتى 40 حرفاً) والوصف (حتى 280) وباقي الإجابات."]]) {
+  test(`a refused save says check the other answers (${lang})`, async ({ page }) => {
+    const b = petsV2Backend({ extra: [BISCUIT] });
+    b.rpc.jc_pet_save = () => raise("BAD_FIELDS");
+    const { calls } = await open(page, b, { q: "?pet=" + ID(20), lang });
+    await page.locator("#ptEdit").click();
+    await page.locator("#ptSave").click();
+    await expect(page.locator("#msg")).toHaveText(said);
+    expect(calls.filter((c) => c.name === "jc_pet_save")).toHaveLength(1);
+  });
+}

@@ -43,3 +43,19 @@ inside its block, never by editing the shared `module.exports` line.
 | MK | Marketplace | `feat/mk-*` |
 | R6 | The Community | `feat/r6-*` |
 | HV2 | Commons home v2 | after the three above (its main file `landing.js` is protected); mockup only until then |
+
+## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
+Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
+
+- **Exports in `backends.js`:** the lane blocks sat *above* the shared `module.exports = { … }` line, so a lane's own
+  `Object.assign(module.exports, …)` had to go *after* it (or the lane used its own file, as MK did with
+  `market-backend.js`). An `Object.assign` inside a block above the line is silently overwritten. Integration folded
+  every lane export into one `module.exports` at the end of the file.
+- **Migration versions must be unique across lanes.** Two lanes picked timestamps independently and R6a had to be
+  renamed. Pick the version at live-apply time, or reserve one per lane in this file.
+- **Live sample data can break SQL checks.** A test community with sample data switched on fails checks that assert
+  "no live community has X on". HV2a's fix in `tests/sql/build_dryrun.sh`: a temp table `jc_test_modules_before`
+  snapshots every community's switches before the migrations under test, and a slice asserts that the migration
+  switched nothing on compared with it (s53 MK123, s54 BR55), not that nothing is on.
+- **Merge approval needs a typed word.** The question tool's "Accept + merge" choice doesn't pass merge-guard; only a
+  typed `merge` does. Ask for merges as a typed line.

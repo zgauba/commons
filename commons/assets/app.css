@@ -183,6 +183,7 @@ h2.group, .group-h{font-weight:700; font-size:12.5px; letter-spacing:.08em; text
 .filters button, .opts button{font:inherit; font-size:14px; cursor:pointer; color:var(--jc-ink); background:var(--jc-surface);
   border:1px solid var(--jc-line); border-radius:var(--jc-radius-pill); padding:7px 14px; min-height:40px}
 .filters button[aria-pressed="true"], .opts button[aria-pressed="true"]{border-color:var(--jc-accent); box-shadow:inset 0 0 0 1px var(--jc-accent)}
+.opts button:disabled{opacity:.45; cursor:not-allowed}
 .filters .n{color:var(--jc-muted); font-size:12.5px; margin-inline-start:3px; font-variant-numeric:tabular-nums}
 .filters button[aria-pressed="true"] .n{color:var(--jc-ink)}
 /* the search box over a list (api.js jcSearchHtml) */

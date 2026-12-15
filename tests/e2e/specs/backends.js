@@ -675,7 +675,6 @@ function courtsBackend(opts = {}) {
   };
   return { rpc };
 }
-/* === PV2 (Pets profile v2) additions (fixtures + backends; export them below in your own line) === */
 // PV2b: petsBackend plus the profile v2 keys the live jc_pet_card sends (PV2a). Saves still go through petsBackend's
 // jc_pet_save (Object.assign of p_fields), so whatever was saved comes back on the next read.
 const PV2_DEFAULTS = { breed: null, sex: "unknown", sterilised: "unknown", birth_year: null, birth_month: null, birth_day: null,
@@ -699,9 +698,6 @@ function petsV2Backend(opts = {}) {
   return b;
 }
 
-/* === MK (Marketplace) additions (fixtures + backends; export them below in your own line) === */
-
-/* === R6 (The Community) additions (fixtures + backends; export them below in your own line) === */
 // R6b: The Community (Map · Homes · Info). The stub answers as the live R6a functions do: jc_directory_list() = the
 // joined homes (village, type, building, number, lat / lng or null; never a person), jc_info_pages() = the Info pages.
 // Both raise MODULE_OFF while 'community' is off. The member (stub MEMBER) lives in Villa 12, Ain Al Maha (24.5302, 54.4322).
@@ -850,13 +846,8 @@ function infoAdminBackend(opts = {}) {
   });
   return { st, rpc };
 }
-module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP, petId, PET_MY_HOME, PET_V40, PET_MINE_HOME, PET_PNG, eventsBackend, adminBackend, signIn, LIVE_ID, PAST_ID, SCHEMA, LIVE, PAST, ENTRIES, STATS,
-  PIN_SCHEMA, home, pinEvent, PINS_ID, HAQ_ID, DAY_ID, LIGHTS_ID, LIGHTS_EVENT, LIGHTS_SAFETY, dayBackend, healthReport, NOTICES,
-  ADMIN_DRAFT_ID, ADMIN_LIVE_ID, ADMIN_PAST_ID, ADMIN_MARKET_ID, ADMIN_MARKET };
-Object.assign(module.exports, { petsV2Backend, PV2_DEFAULTS });   // PV2 lane
-Object.assign(module.exports, { communityBackend, CM_CONFIG, CM_HOMES, CM_HERE, CM_PAGES, CM_PAGE_BUS, CM_PAGE_CONTACTS, infoAdminBackend, CI_SAMPLE, CI_P1, CI_P2, CI_P3 });   // R6 lane
 
-/* === HV2c (Commons home v2) additions: the hub's jc_home_for_me fixtures (export line below) === */
+/* HV2c (Commons home v2): the hub's jc_home_for_me fixtures */
 // hubBackend({ modules, scopes, forMe, fail }) answers as the live jc_home_for_me (HV2a) does: a section is null while its
 // module is off; cat_reports only for a Cats coordinator / volunteer / community admin with Cats on. forMe: the answer's
 // sections (merged over an all-empty answer), or a function (call number) → answer; fail: the read answers 500.
@@ -920,4 +911,9 @@ function hubBackend(opts = {}) {
   };
   return { rpc };
 }
-Object.assign(module.exports, { hubBackend, hubDay, hubAgo, hubMarket, HUB_FULL, HUB_ALL_ON, HUB_PET, HUB_PET2, HUB_EVENT, HUB_HOME40 });   // HV2 lane
+module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP, petId, PET_MY_HOME, PET_V40, PET_MINE_HOME, PET_PNG, eventsBackend, adminBackend, signIn, LIVE_ID, PAST_ID, SCHEMA, LIVE, PAST, ENTRIES, STATS,
+  PIN_SCHEMA, home, pinEvent, PINS_ID, HAQ_ID, DAY_ID, LIGHTS_ID, LIGHTS_EVENT, LIGHTS_SAFETY, dayBackend, healthReport, NOTICES,
+  ADMIN_DRAFT_ID, ADMIN_LIVE_ID, ADMIN_PAST_ID, ADMIN_MARKET_ID, ADMIN_MARKET,
+  petsV2Backend, PV2_DEFAULTS,                                                                    // PV2
+  communityBackend, CM_CONFIG, CM_HOMES, CM_HERE, CM_PAGES, CM_PAGE_BUS, CM_PAGE_CONTACTS, infoAdminBackend, CI_SAMPLE, CI_P1, CI_P2, CI_P3,   // R6
+  hubBackend, hubDay, hubAgo, hubMarket, HUB_FULL, HUB_ALL_ON, HUB_PET, HUB_PET2, HUB_EVENT, HUB_HOME40 };                      // HV2

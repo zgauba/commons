@@ -58,6 +58,7 @@
   --jc-faint:#7a6c50;        /* darkened from proposed #8a7a5c — 4.81:1 on sand (was 3.92) */
   --jc-accent:#1c6b52;        /* mangrove deep — mid green lacks contrast on sand */
   --jc-accent-ink:#fbf7ef;    /* #06231b on deep green is 2.59:1 — light ink required here */
+  --jc-warn:#8a5a00;   /* ≥ 4.5:1 on sand and white (PV2c) */
 }
 
 /* Pin rings (T5.2 PR 5a): the question marked "ring" colours each pin's border, one colour

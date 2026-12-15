@@ -15,6 +15,7 @@ ea6b7a7 (after the strings split #51) and will be re-found by the quoted text, n
 `pets/pets.css`, which isn't protected, and no `app.css` line changes.)
 
 ## 1. `commons/assets/strings/pets.js` — the generic save error names only name and description
+**Applied at integration, #INTEG** (EN + AR exactly as below; proof test added to `pets-v2.spec.js`: "a refused save says check the other answers", EN + AR).
 
 | | |
 |---|---|
@@ -27,6 +28,7 @@ ea6b7a7 (after the strings split #51) and will be re-found by the quoted text, n
 | Proof | `pets-v2.spec.js` "a refused save says check the other answers" (stub raises `BAD_FIELDS`) + `strings-parity` |
 
 ## 2. `commons/assets/strings/pets.js` — optional cleanup after PV2b (Q6 decided: keep + relabel)
+**Applied at integration, #INTEG**: the second option, the two unused keys `pt_desc` / `pt_desc_help` deleted (EN + AR); `grep` of `commons/` and `tests/` found no caller. PV2b's `pt2_desc` / `pt2_desc_help` stay.
 
 | | |
 |---|---|
@@ -52,6 +54,7 @@ ea6b7a7 (after the strings split #51) and will be re-found by the quoted text, n
 | Proof | `pets-v2.spec.js` rows 6–12 + every existing `pets.spec.js` test unchanged and green |
 
 ## 4. `docs/architecture.md` — Stack Manifest (no PV2 block)
+**Applied at integration, #INTEG**: (b) was already on main (the `[live, PV2a 2026-12-14]` bullet); (a) folded into the 2026-12-15 LAST VERIFIED re-query entry.
 
 | | |
 |---|---|
@@ -62,6 +65,7 @@ ea6b7a7 (after the strings split #51) and will be re-found by the quoted text, n
 | Proof | Live `pg_get_function_identity_arguments` + column query after apply, pasted into the entry |
 
 ## 5. `docs/plans/ROADMAP.md` — status of the Pets profile v2 section (no PV2 block)
+**Applied at integration, #INTEG** (heading ✅ DONE 2026-12-15 with #53 / #56 / #58; the open questions replaced by the answers from PV2-plan §10).
 
 | | |
 |---|---|
