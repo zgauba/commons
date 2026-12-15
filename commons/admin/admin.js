@@ -569,6 +569,7 @@ function admCommunityHtml(){
     setRow("healthOpen", jcT("adm_h_open"), jcT("adm_row_health_d")),
     setRow("mnOpen", jcT("adm_mn_open"), jcT("adm_row_names_d")),
     setRow("mdOpen", jcT("adm_md_open"), jcT("adm_row_modules_d")),
+    setRow("ciOpen", jcT("adm_ci_open"), jcT("adm_row_info_d")),   /* R6 */
     setRow("codesOpen", jcT("adm_codes"), jcT("adm_row_codes_d")));
   if (owner) rows.push(setRow("fbOpen", jcT("adm_fb_title"),
     fb && fb.unread ? jcFmt("adm_fb_unread", { n: fb.unread }) : jcT("adm_row_fb_d"), !!(fb && fb.unread)));
@@ -750,6 +751,7 @@ var VIEWS = {
     on("hhOpen", function(){ hh = null; show("households"); });
     on("mnOpen", function(){ mnDraft = null; mnSec = null; show("names"); });
     on("mdOpen", function(){ show("modules"); });
+    on("ciOpen", function(){ ci = null; show("infolist"); });   /* R6 */
     on("adOpen", function(){ ad = null; adFind = { q: "", m: null, pick: {} }; show("admins"); });   /* no old lookup on a new visit (review M2) */
     on("codesOpen", function(){ show("codes"); });
     on("accessOpen", function(){ show("access"); });
@@ -1407,7 +1409,7 @@ function mnSave(k, v, form){
 }
 
 /* ---------- AM-1b — modules on / off ---------- */
-var MD_KEYS = ["events", "bookings", "pets", "cats", "marketplace", "borrow"];   /* the switchable sections (AM-1a jc_admin_module_set; MK) */
+var MD_KEYS = ["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"];   /* the switchable sections (AM-1a jc_admin_module_set; MK; R6 adds community) */
 var mdBusy = false;
 function mdSwitch(k){
   if (mdBusy || MD_KEYS.indexOf(k) < 0) return;
