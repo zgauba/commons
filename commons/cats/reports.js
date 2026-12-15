@@ -1,6 +1,7 @@
 /* Cats — the reports queue (CC-7b; server 20261120100000_cc7a_cat_reports: jc_cat_reports_list / jc_cat_report_close).
-   Cats coordinators + community admins only (the Reports tab shows when can_edit; the server checks again) — never
-   volunteers: a report carries the reporter's home and WhatsApp number. Moved from Organizer Tools → Reported strays
+   Cats coordinators + community admins work it (the server checks again). HV2b (plan HV2 Q1): Cats volunteers get the
+   same tab read-only — the open reports only, which the server sends them without the reporter's home or WhatsApp
+   number (HV2a), so no reporter line, no WhatsApp link, no Waiting / Closed chips, no actions. Moved from Organizer Tools → Reported strays
    (the card is that screen's; it goes from there in CC-7c). Outcomes:
    - Add as new cat → the cat editor, with the report shown above it; saving adds the cat, then closes the report
      (the report's photo becomes the cat's, plan D3; a sighting at the report's pin);
@@ -53,7 +54,7 @@ function rqBodyHtml(r){
   return (r.photo_path ? jcPetPhotoHtml(r, 34, "tile", { view: true }) : '') +
     (r.note ? '<div dir="auto">' + esc(r.note) + '</div>' : '') +
     (r.place ? '<div class="meta" dir="auto">' + esc(jcFmt("ca_rq_place", { p: r.place })) + '</div>' : '') +
-    '<div class="meta">' + esc(rqWho(r)) + '</div>';
+    (canEdit() ? '<div class="meta">' + esc(rqWho(r)) + '</div>' : '');      /* HV2b: volunteers get no reporter line */
 }
 function rqEntry(r){ return { liAttrs: 'data-report="' + esc(r.id) + '"', meta: dayOf(r.created_at), bodyHtml: rqCard(r) }; }
 function rqCard(r){
@@ -64,6 +65,7 @@ function rqCard(r){
     return h + '<div class="ctchips"><span class="chip">' + esc(jcT("ca_rq_state_" + (RQ_STATES.indexOf(r.state) >= 0 ? r.state : "expired"))) + '</span></div>' +
       (cat ? '<div class="acts"><button class="mini" type="button" data-rqcat="' + esc(cat.id) + '" dir="auto">' + esc(cat.name) + '</button></div>' : '');
   }
+  if (!canEdit()) return h + (pos ? '<div class="acts">' + jcMapLink(r.lat, r.lng) + '</div>' : '');   /* HV2b: read-only */
   var links = (pos ? jcMapLink(r.lat, r.lng) : '') +
     /* the number itself is never printed: a link the coordinator taps (an attribute, set below) */
     (jcWaChatHref(r.contact) ? '<a target="_blank" rel="noopener noreferrer" data-rqwa="' + esc(r.id) + '">' + esc(jcT("ca_rq_wa")) + '</a>' : '');
@@ -86,6 +88,7 @@ function rqCard(r){
 }
 function reportsTabHtml(){
   if (rq.open === undefined) rqLoad();
+  if (!canEdit()) rq.show = "open";                                     /* HV2b: volunteers see the open reports only */
   var open = Array.isArray(rq.open) ? rq.open : null, closed = Array.isArray(rq.closed) ? rq.closed : null, body;
   var chips = jcChipsHtml({ id: "rqChips", prefix: "rqShow-", label: jcT("ca_rq_filter"), current: rq.show,
     items: [{ key: "open", text: jcT("ca_rq_open"), n: open ? open.length : 0 }, { key: "closed", text: jcT("ca_rq_closed"), n: closed ? closed.length : null }] });
@@ -99,6 +102,7 @@ function reportsTabHtml(){
   else if (!list.length) body = '<p class="help" id="rqNone" role="status">' + esc(jcT(rq.show === "open" ? "ca_rq_none" : "ca_rq_none_closed")) + '</p>';
   else body = jcEntriesHtml({ id: "rqList", items: list.map(rqEntry),
     afterHtml: rq.show === "closed" ? '<p class="help">' + esc(jcT("ca_rq_closed_kept")) + '</p>' : '' });
+  if (!canEdit()) return '<p class="help" id="rqVolHelp">' + esc(jcT("hv2_rq_vol_help")) + '</p>' + body;   /* HV2b */
   return '<p class="help">' + esc(jcT("ca_rq_help")) + '</p><div class="evtools">' + chips + '</div>' + body;
 }
 function wireReportsTab(){

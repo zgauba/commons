@@ -14,12 +14,13 @@
    Roles come from jc_me_get.admin_scopes (display only). CC-4 visits + sightings live in log.js (Activity tab, a station's
    history, a cat's history, the two forms). The vet log (CC-5) is vet.js. CC-7b: residents report a stray cat
    (report.js: the form + My reports at the foot of the Cats tab) and coordinators work the reports queue (reports.js:
-   the Reports tab, coordinators + community admins only). ?report=1 opens the form; ?tab=reports the queue. */
+   the Reports tab; HV2b: volunteers get it read-only — open reports, no number or home, no actions). ?report=1 opens
+   the form; ?tab=reports the queue. */
 
 var state = null, cfg = null, current = null;
 var msgBox = jcMsgBox, ar = jcIsAr, on = jcOn, each = jcEach, hObj = jcObj, finite = jcFinite;
 var places = null, prog = null, loadErr = null, busy = false, map = null;
-var tab = "cats";                     /* the programme's tabs: cats · log (CC-4 Activity) · reports + areas (coordinators) · stations */
+var tab = "cats";                     /* the programme's tabs: cats · log (CC-4 Activity) · reports (HV2b: volunteers too) · areas (coordinators) · stations */
 var params = new URLSearchParams(location.search);
 var openOnLoad = params.get("report") === "1" ? "report" : params.get("tab") === "reports" ? "reports" : null;   /* CC-7b links */
 var reg = null, pubCats = null;       /* CC-3: the register (programme) · the residents' cat list */
@@ -56,7 +57,7 @@ function load(){
   }
   var call = inProgramme() ? Promise.all([rpc("jc_cat_programme"), rpc("jc_cat_register")]).then(function(r){
     prog = r[0]; reg = r[1];
-    if (canEdit()) rqLoad();                     /* CC-7b: the Reports tab's count */
+    rqLoad();                                    /* CC-7b: the Reports tab's count (HV2b: volunteers too) */
   }, function(e){
     if (e && e.code === "NOT_ADMIN") { prog = null; reg = null; return asResident(); }   /* role just removed */
     throw e;
@@ -219,7 +220,7 @@ var VIEWS = {
     if (loadErr) { el("view").innerHTML = head + '<p class="notice" id="caErr">' + esc(jcErrTextFor("ca_err_", loadErr)) + '</p>'; return; }
     if (!prog && !places) { el("view").innerHTML = head + '<p class="help">' + esc(jcT("working")) + '</p>'; return; }
     /* residents: the cats + public stations only, in two tabs (DS-4a: as Pets, no headings repeating the tab) */
-    var keys = !prog ? ["cats", "stations"] : canEdit() ? ["cats", "log", "reports", "stations", "areas"] : ["cats", "log", "stations"];
+    var keys = !prog ? ["cats", "stations"] : canEdit() ? ["cats", "log", "reports", "stations", "areas"] : ["cats", "log", "reports", "stations"];
     if (keys.indexOf(tab) < 0) tab = "cats";
     var body;
     if (!prog) {
@@ -772,7 +773,7 @@ jcState().then(function(s){
     jcHit("cats");
     if (openOnLoad === "report") { openOnLoad = null; openReport(); } else show("home");
     return load().then(function(){
-      if (openOnLoad === "reports" && canEdit()) tab = "reports";
+      if (openOnLoad === "reports" && prog) tab = "reports";               /* HV2b: volunteers too (the hub's to-do) */
       openOnLoad = null;
       if (current === "home") show("home");
     });

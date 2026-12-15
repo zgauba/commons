@@ -68,7 +68,8 @@ function member(scopes, cfg) {
     jc_cats_public: () => ok(PUB),
     jc_cat_register: () => (inProg ? ok(regFor(scopes.includes("cats") || scopes.includes("community"))) : raise("NOT_ADMIN")),
     jc_stray_reports_mine: () => ok([]),                                    // CC-7b: My reports at the foot of the Cats tab
-    jc_cat_reports_list: () => (scopes.includes("cats") || scopes.includes("community") ? ok([]) : raise("NOT_ADMIN")),   // CC-7b
+    jc_cat_reports_list: (a) => (scopes.includes("cats") || scopes.includes("community")
+      || (scopes.includes("cats_vol") && a.p_show === "open") ? ok([]) : raise("NOT_ADMIN")),   // CC-7b; HV2b: volunteers read the open ones
   };
 }
 

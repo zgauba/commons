@@ -73,9 +73,26 @@ later promoted (2nd use, e.g. MK's Mine cards), that PR moves it into `app.css` 
 | LAST VERIFIED + the functions layer | After the HV2a apply: `jc_home_for_me` (+1 authenticated function), `jc_cat_reports_list` volunteer branch (read-only, no contact), `jc_pets_alerts` "no caller since HV2c (kept for cached pages)" |
 | `[repo]` landing line (line 31 / 33) | Hub = For You · Explore tiles · What You Can Do Here; 3 reads per visit |
 
+### S7 — `commons/assets/strings/cats.js` (Cats pack): the report form's privacy copy after HV2a (HV2b)
+HV2a (live 2026-12-15) lets Cats volunteers read **open** cat reports (place, note, pin, photo; never the number or the
+reporter's home). Three lines on the report form still promised "coordinators only". **Applied on `feat/hv2b-…`** because
+`cats-reports.spec.js` ("the report form says volunteers see the open report …") asserts the new text; for Zeeshan's review.
+Found by the HV2a security review (L3, `docs/qa/hv2a-review-2026-12-15.md` finding 10).
+
+| Key | Before | After |
+|---|---|---|
+| `ca_rp_photo_who` | "Only you and the Cats coordinators see it. If they add it as a new cat, it may become that cat's photo, seen by every neighbour on Commons." | "Only you, the Cats coordinators and, while the report is open, Cats volunteers see it. If a coordinator adds it as a new cat, it may become that cat's photo, seen by every neighbour on Commons." |
+| `ca_rp_privacy` | "Cats coordinators see this report and your home; volunteers and residents don't. Matched to a cat, only the time and your pin go into its history. Deleted 30 days after it's closed." | "Cats coordinators see this report and your home. Cats volunteers see the report while it's open, never your home or number; residents don't. Matched to a cat, only the time and your pin go into its history. Deleted 30 days after it's closed." |
+| `ca_rp_confirm_1` | "The Cats coordinators will see your photo." | "The Cats coordinators and volunteers will see your photo." |
+| `ca_rp_photo_who` | "لا يراها إلا أنت ومنسّقو القطط. إذا أضافوها كقطة جديدة، فقد تصبح صورة تلك القطة، ويراها كل الجيران على Commons." | "لا يراها إلا أنت ومنسّقو القطط، ومتطوعو القطط ما دام البلاغ مفتوحاً. إذا أضافها منسّق كقطة جديدة، فقد تصبح صورة تلك القطة، ويراها كل الجيران على Commons." |
+| `ca_rp_privacy` | "يرى منسّقو القطط هذا البلاغ ومنزلك، ولا يراه المتطوعون ولا السكان. إذا رُبط بقطة، فلا يُضاف إلى سجلها إلا الوقت والدبوس. يُحذف بعد 30 يوماً من إغلاقه." | "يرى منسّقو القطط هذا البلاغ ومنزلك. يرى متطوعو القطط البلاغ ما دام مفتوحاً، دون منزلك أو رقمك، ولا يراه السكان. إذا رُبط بقطة، فلا يُضاف إلى سجلها إلا الوقت والدبوس. يُحذف بعد 30 يوماً من إغلاقه." |
+| `ca_rp_confirm_1` | "سيرى منسّقو القطط صورتك." | "سيرى منسّقو القطط ومتطوعوها صورتك." |
+
+Proof: `cats-reports.spec.js` (EN + AR text asserts); `strings-parity.spec.js`.
+
 ### Not touched
 `commons/assets/nav.js` (H1: bar A, no change), `commons/assets/api.js`, `commons/assets/tokens.css`,
-`commons/admin/admin.js`, `commons/admin/admin.css`, the module string packs `strings/{events,bookings,pets,cats,admin}.js`,
+`commons/admin/admin.js`, `commons/admin/admin.css`, the module string packs `strings/{events,bookings,pets,admin}.js` (`strings/cats.js`: S7 only),
 `tests/e2e/specs/stub.js`.
 
 ## 3. Non-protected files HV2 edits (for completeness)
