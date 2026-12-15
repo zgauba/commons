@@ -218,12 +218,12 @@ begin
   end loop;
   e := pg_temp.s53_err(format('select jc_market_save(%L, ''sale'', null, ''Oak dining table'', null, 800, ''+971501234567'')', l1));
   if e is distinct from 'BAD_CATEGORY' then raise exception 'FAIL MK10b null category → %', e; end if;
-  foreach s in array array['borrow', 'wanted', 'Sale'] loop
+  foreach s in array array['wanted', 'Sale'] loop   -- MK-d: 'borrow' is a kind now (s54)
     e := pg_temp.s53_err(format('select jc_market_save(%L, %L, ''other'', ''Oak dining table'', null, 800, ''+971501234567'')', l1, s));
     if e is distinct from 'BAD_KIND' then raise exception 'FAIL MK10c kind % → %', s, e; end if;
     k := k + 1;
   end loop;
-  foreach s in array array['borrow', 'Sell', ''] loop
+  foreach s in array array['Sell', '', 'Borrow'] loop   -- MK-d: 'borrow' is a list now (s54)
     e := pg_temp.s53_err(format('select jc_market_list(%L, false)', s));
     if e is distinct from 'BAD_KIND' then raise exception 'FAIL MK10d list kind % → %', s, e; end if;
     k := k + 1;
@@ -915,8 +915,9 @@ begin
   e := pg_temp.s53_err('select jc_admin_module_set(''borrow'', true)');
   if e is distinct from 'NOT_ADMIN' then raise exception 'FAIL MK120d → %', e; end if;
   perform pg_temp.s53_as(c1);
-  e := pg_temp.s53_err('select jc_admin_module_set(''borrow'', true)');
-  if e is distinct from 'BAD_MODULE' then raise exception 'FAIL MK120e borrow is MK-d → %', e; end if;
+  v := jc_admin_module_set('borrow', true);                                 -- MK-d: borrow is switchable (s54)
+  if (v #>> '{borrow,enabled}')::boolean is not true then raise exception 'FAIL MK120e borrow on: %', v; end if;
+  perform jc_admin_module_set('borrow', false);
   k := k + 5;
   -- MK121 the name: renamed; Marketplace / Market / السوق reserved for another section
   v := jc_admin_module_label_set('marketplace', 'Souq', 'سوق', null, null);
@@ -933,10 +934,12 @@ begin
   execute 'reset role';
   if not exists (select 1 from jc_hits where community_id = 'testville53' and page = 'marketplace') then raise exception 'FAIL MK122 hit'; end if;
   k := k + 1;
-  -- MK123 nothing outside the test communities has marketplace switched on (the migration switches nothing)
+  -- MK123 the migration switches nothing on: no community outside the test ones has Borrow on (a new switch). Marketplace
+  -- itself is now switched on by hand in the live test community (2026-12-15), so the residents' community staying off
+  -- is checked live after the apply (MK-d contract row 8), not here.
   select count(*) into n from jc_communities
-   where id not like 'testville53%' and coalesce((modules -> 'marketplace' ->> 'enabled')::boolean, false);
-  if n <> 0 then raise exception 'FAIL MK123 % communities have marketplace on', n; end if;
+   where id not like 'testville5%' and coalesce((modules -> 'borrow' ->> 'enabled')::boolean, false);
+  if n <> 0 then raise exception 'FAIL MK123 % communities have borrow on', n; end if;
   k := k + 1;
 
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);

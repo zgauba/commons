@@ -35,7 +35,7 @@ Object.assign(JC_STRINGS.en, {
     adm_ad_can_bookings: "Bookings: set up and publish places, see which homes booked, cancel bookings and block times.",
     adm_ad_can_pets: "Pets: the homes' pets (hiding a sighting, archiving a pet with a reason) and the pets WhatsApp group link. Stray cats are the Cats coordinators'.",
     adm_ad_scope_marketplace: "Marketplace admins",
-    adm_ad_can_marketplace: "Marketplace: nothing to run yet. The role starts working when the Marketplace opens. No Organizer Tools.",
+    adm_ad_can_marketplace: "Marketplace and Borrow: hide, show again or remove reported listings, on the Marketplace page. No Organizer Tools.",
     adm_ad_scope_cats: "{m} coordinators",   /* CC-1: {m} = the section's own name */
     adm_ad_scope_cats_vol: "{m} volunteers",
     adm_ad_can_cats: "Runs the cat programme on the Cats page: areas, feeding stations, the cat register, visits and the vet log. No Organizer Tools.",
@@ -437,7 +437,7 @@ Object.assign(JC_STRINGS.ar, {
     adm_ad_can_bookings: "الحجوزات: إعداد الملاعب ونشرها، ومعرفة المنازل التي حجزت، وإلغاء الحجوزات وحجب الأوقات.",
     adm_ad_can_pets: "الحيوانات الأليفة: حيوانات المنازل (إخفاء مشاهدة، وأرشفة حيوان مع ذكر السبب) ورابط مجموعة واتساب للحيوانات. القطط الضالّة من مهام منسّقي القطط.",
     adm_ad_scope_marketplace: "مشرفو السوق",
-    adm_ad_can_marketplace: "السوق: لا شيء لإدارته بعد. يبدأ هذا الدور عمله عند إطلاق السوق. بلا أدوات المنظمين.",
+    adm_ad_can_marketplace: "السوق والاستعارة: إخفاء الإعلانات المُبلّغ عنها أو إظهارها مجدداً أو حذفها، من صفحة السوق. بلا أدوات المنظمين.",
     adm_ad_scope_cats: "منسّقو {m}",
     adm_ad_scope_cats_vol: "متطوعو {m}",
     adm_ad_can_cats: "يدير برنامج القطط في صفحة القطط: المناطق ونقاط الإطعام وسجل القطط والزيارات والسجل البيطري. دون أدوات المنظمين.",
