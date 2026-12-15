@@ -32,13 +32,14 @@ var JC_ICONS = {
     '<circle cx="8" cy="8" r="8"/><circle cx="12" cy="27" r="8"/><circle cx="29" cy="19" r="8"/>' +
     '<circle cx="92" cy="8" r="8"/><circle cx="88" cy="27" r="8"/><circle cx="71" cy="19" r="8"/>' +
     '<circle cx="50" cy="62" r="34"/>' },
-  /* MK: Marketplace — a shopping bag in the dot language: a three-dot handle over a square bag of 8% dots, the
-     accented centre dot as the clasp */
+  /* MK: Marketplace — a shop front in the dot language (Zeeshan, 2026-12-15: "more like" a storefront with a scalloped
+     awning): a full-width roof row, the awning's scallops hanging between its dots, two walls set in under the awning,
+     and the accented dot as the door */
   marketplace: { vb: "0 0 100 100", body:
-    '<circle cx="32" cy="26" r="8"/><circle cx="50" cy="8" r="8"/><circle cx="68" cy="26" r="8"/>' +
-    '<circle cx="8" cy="46" r="8"/><circle cx="36" cy="46" r="8"/><circle cx="64" cy="46" r="8"/><circle cx="92" cy="46" r="8"/>' +
-    '<circle cx="8" cy="69" r="8"/><circle cx="50" cy="69" r="12"/><circle cx="92" cy="69" r="8"/>' +
-    '<circle cx="8" cy="92" r="8"/><circle cx="36" cy="92" r="8"/><circle cx="64" cy="92" r="8"/><circle cx="92" cy="92" r="8"/>' },
+    '<circle cx="8" cy="8" r="8"/><circle cx="29" cy="8" r="8"/><circle cx="50" cy="8" r="8"/><circle cx="71" cy="8" r="8"/><circle cx="92" cy="8" r="8"/>' +
+    '<circle cx="18.5" cy="27" r="8"/><circle cx="39.5" cy="27" r="8"/><circle cx="60.5" cy="27" r="8"/><circle cx="81.5" cy="27" r="8"/>' +
+    '<circle cx="22" cy="50" r="8"/><circle cx="78" cy="50" r="8"/><circle cx="22" cy="71" r="8"/><circle cx="78" cy="71" r="8"/>' +
+    '<circle cx="22" cy="92" r="8"/><circle cx="78" cy="92" r="8"/><circle cx="50" cy="80" r="12"/>' },
   /* MK-d: Borrow — lend and give back: two dotted arrows, one each way */
   borrow: { vb: "0 0 100 100", body:
     '<circle cx="8" cy="30" r="8"/><circle cx="30" cy="30" r="8"/><circle cx="52" cy="30" r="8"/><circle cx="74" cy="30" r="8"/>' +
