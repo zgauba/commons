@@ -62,4 +62,8 @@ TDZ or cycle; the new tests fail on revert; the light `--jc-warn` and `.opts but
 their intended use today. Screenshots: stub fixtures only (no personal data), checked by the integrator.
 Commits after the reviewed head only swap the "#INTEG" placeholder for "#69" in the shared-changes files and add this note.
 
-CODE-REVIEW: critical=0 high=0 head=1d71d55
+## Merge evidence
+No evaluator run: this PR has no `-contract.md` (the plan is the five shared-changes files, checked row by row above),
+and it changes the gate file `.claude/app-check.json`, so merge-check answers ASK whatever the evidence: Zeeshan merges.
+TIER: 2
+CODE-REVIEW: critical=0 high=0 head=1d71d55b777a2bbe33bf06a2f0fa34643382446f
