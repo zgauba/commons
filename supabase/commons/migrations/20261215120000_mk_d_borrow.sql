@@ -622,7 +622,7 @@ begin
   if not jc_market_visible(l) then raise exception 'NOT_FOUND'; end if;
   if jc_market_lent(l.id) then raise exception 'NOT_AVAILABLE'; end if;
   -- my own old request on it, unanswered past 3 days, makes room for a new one
-  update jc_market_loans set state = 'lapsed', decided_at = requested_at + interval '3 days'
+  update jc_market_loans set state = 'lapsed', decided_at = requested_at + interval '3 days', borrower_home = null
    where listing_id = p_id and borrower = v_user and state = 'requested' and requested_at <= now() - interval '3 days';
   if exists (select 1 from jc_market_loans where listing_id = p_id and borrower = v_user and state = 'requested') then
     return jc_market_get(p_id);                                      -- already asked: nothing new
@@ -640,6 +640,9 @@ begin
         and requested_at > now() - interval '3 days') >= 5 then
     raise exception 'ITEM_BUSY';
   end if;
+  -- asking again clears my old "lent to someone else" / "can't lend" / "didn't answer" notice on it (db review)
+  update jc_market_loans set seen_at = now()
+   where listing_id = p_id and borrower = v_user and seen_at is null and state in ('lent_elsewhere', 'declined', 'lapsed');
   insert into jc_market_loans (id, listing_id, community_id, borrower, borrower_home, state)
   values (p_loan_id, p_id, v_comm, v_user, v_home, 'requested');
   return jc_market_get(p_id);
@@ -658,7 +661,7 @@ begin
   if not found then raise exception 'NOT_FOUND'; end if;
   if lo.state = 'withdrawn' then return jsonb_build_object('id', lo.id, 'state', lo.state); end if;
   if lo.state <> 'requested' then raise exception 'NOT_WAITING'; end if;
-  update jc_market_loans set state = 'withdrawn', decided_at = now() where id = p_loan_id;
+  update jc_market_loans set state = 'withdrawn', decided_at = now(), borrower_home = null where id = p_loan_id;
   return jsonb_build_object('id', p_loan_id, 'state', 'withdrawn');
 end;
 $$;
@@ -714,14 +717,15 @@ begin
     raise exception 'NOT_WAITING';                                   -- A3: lapsed by time, whether the job ran or not
   end if;
   if not p_confirm then
-    update jc_market_loans set state = 'declined', decided_at = now() where id = p_loan_id;
+    update jc_market_loans set state = 'declined', decided_at = now(), borrower_home = null where id = p_loan_id;
     return jc_market_get(l.id);
   end if;
   if jc_market_lent(l.id) then raise exception 'ALREADY_LENT'; end if;
   perform jc_market_return_by_ok(v_comm, p_return_by);
   update jc_market_loans set state = 'active', decided_at = now(), return_by = p_return_by where id = p_loan_id;
   update jc_market_loans set state = 'lent_elsewhere', decided_at = now(), borrower_home = null
-   where listing_id = l.id and state = 'requested' and id <> p_loan_id;
+   where listing_id = l.id and state = 'requested' and id <> p_loan_id
+     and requested_at > now() - interval '3 days';                   -- one already past 3 days is the job's to lapse
   return jc_market_get(l.id);
 end;
 $$;
@@ -745,7 +749,7 @@ begin
   insert into jc_market_loans (id, listing_id, community_id, borrower, borrower_home, state, return_by, decided_at)
   values (gen_random_uuid(), l.id, v_comm, null, null, 'active', p_return_by, now());
   update jc_market_loans set state = 'lent_elsewhere', decided_at = now(), borrower_home = null
-   where listing_id = l.id and state = 'requested';
+   where listing_id = l.id and state = 'requested' and requested_at > now() - interval '3 days';
   return jc_market_get(l.id);
 end;
 $$;
@@ -834,8 +838,8 @@ begin
    where state = 'open' and kind = 'borrow' and paused_at <= now() - interval '90 days' and not jc_market_lent(id);
   get diagnostics k = row_count; n := n + k;
   -- MK-d 2c. loans: requests unanswered 3 days → lapsed (A3); a closed item's loan / requests end
-  update jc_market_loans set state = 'lapsed', decided_at = requested_at + interval '3 days'
-   where state = 'requested' and requested_at <= now() - interval '3 days';
+  update jc_market_loans set state = 'lapsed', decided_at = requested_at + interval '3 days', borrower_home = null
+   where state = 'requested' and requested_at <= now() - interval '3 days';   -- a request that ended keeps no home (review)
   get diagnostics k = row_count; n := n + k;
   update jc_market_loans lo set state = 'ended', decided_at = coalesce(lo.decided_at, now()),
          returned_at = case when lo.state = 'active' then now() end,

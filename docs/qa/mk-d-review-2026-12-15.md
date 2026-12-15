@@ -34,6 +34,7 @@ SQL suite in a rolled-back dry run, the full e2e suite.
 | d880a7c (after database review) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1761 checks) |
 | f9c8da2 (after security review) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1763 checks) |
 | evaluator fix (withdraw / seen gated) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1768 checks) |
+| "No wait" + re-review fixes (final rehearsal) | ALL_TESTS_PASSED (1254 checks) | ALL_TESTS_PASSED (1772 checks) |
 Nothing persisted (checked after the last run): no `jc_market_loans` table live, 0 listings, 0 `testville%`
 communities, latest live version still 20261214200000.
 
@@ -81,6 +82,21 @@ lender and borrower only; every new RPC scoped to caller + community; grants; ph
 | 3, 7 | PASS | — |
 | 8 | DEFERRED (post-merge) | — |
 
+## Zeeshan's decisions (2026-12-15, question tool, relayed by the coordinator)
+- **"Accept all"**: contract **e086ad12 accepted by Zeeshan** — the intent-check FIX amendments and the optional
+  return-by (D4's "Optional return-by date"). This settles the evaluator's "rewritten without agreement / weaker" items
+  for rows 1, 2, 4, 5 and the intent record. Shared change **A8 approved**. Live apply approved after a final rehearsal.
+- **"No wait"**: requests that lose out when the lender confirms another (or marks it Lent) close as `lent_elsewhere`,
+  told "lent to someone else", with **no** 7-day ask-again wait; a real Decline still waits 7 days. Done in the same
+  unapplied migration (no second migration). s54 BR08b, BR12e–i, BR14b fail on the old behaviour; BR15c keeps the
+  Decline wait. Screens / strings (EN + AR) / stub / spec "lost out to another neighbour…".
+
+## Re-reviews of the "No wait" SQL
+| Review | Result | Findings → disposition |
+|---|---|---|
+| Database (database-reviewer) | critical=0 high=0 medium=0 low=3 | L1 old notice beside a new request → **fixed** (asking again marks it seen; BR12h); L2 BR14b home not asserted → **fixed**; L3 MK123 narrowed → accepted: the live test community is switched on by hand and tests may not name real communities, so "the residents' community stays off" is contract row 8's live check |
+| Security (security-reviewer) | critical=0 high=0 medium=0 low=2 | L1 a stale (>3 days) request closed as lent_elsewhere → **fixed** (left for the job to lapse); L2 declined / withdrawn / lapsed kept the home → **fixed** (nulled at once; BR12i) |
+
 ## Screens (`docs/qa/mk-d/`, compared with `docs/design/pets-list.jpg`)
 `mk-d-{borrow,ask,lent,lender,post,mine}-{en,ar}.png`. Same photo grid, chips, tab underline and meta lines as the
 Pets list / Buy & Sell. First take: the owner card repeated "Available" twice and the lender page showed an empty
@@ -94,6 +110,7 @@ languages.
 | Full e2e (`--project=mobile`) | cd91e2d | 1034 passed |
 | `marketplace-borrow.spec.js` ×3 (repeat-each) | f9c8da2 | 72 passed |
 | Full e2e after review fixes | f9c8da2 | 1038 passed |
+| Full e2e, "No wait" + main (via MK-c) merged | merge of 3928956 | 1039 passed |
 | CI #61 first run | 9e… (review file commit) | Chromium shard 2: `pets-v2.spec.js` "Arabic mid-edit…" failed — read `jc_pet_save`'s call straight after the click (race, not MK code). **Fixed at the root**: the test now waits for the call (`expect.poll`); 5/5 locally |
 | design-guard / repo-rules (local) | cd91e2d | OK / OK (R1–R9) |
 

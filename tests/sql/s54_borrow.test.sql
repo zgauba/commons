@@ -261,10 +261,13 @@ begin
     raise exception 'FAIL BR12f my_request: %', jc_market_get(i1); end if;
   v := jc_market_borrow_request(i1, gen_random_uuid());
   if v #>> '{my_request,state}' is distinct from 'requested' then raise exception 'FAIL BR12g ask again at once: %', v; end if;
-  perform jc_market_borrow_withdraw((v #>> '{my_request,id}')::uuid);
-  perform jc_market_request_seen(q2);
   if exists (select 1 from jsonb_array_elements(jc_market_for_me() #> '{borrow,lapsed_requests}') x where x ->> 'loan' = q2::text) then
-    raise exception 'FAIL BR12h seen'; end if;
+    raise exception 'FAIL BR12h asking again clears the old notice'; end if;
+  perform jc_market_borrow_withdraw((v #>> '{my_request,id}')::uuid);
+  execute 'reset role';
+  if (select borrower_home from jc_market_loans where id = (v #>> '{my_request,id}')::uuid) is not null then
+    raise exception 'FAIL BR12i a withdrawn request keeps the home'; end if;
+  execute 'set local role authenticated';
   k := k + 4;
   -- BR13 the return-by is optional; when given, today … +90 days
   perform pg_temp.s54_as(b3); perform jc_market_borrow_request(i1, q5);
@@ -290,7 +293,8 @@ begin
   if (v ->> 'lent')::boolean is not true or v #> '{loan}' ? 'home' or (v #>> '{loan,return_by}')::date <> v_today + 5 then
     raise exception 'FAIL BR14 lent: %', v; end if;
   execute 'reset role';
-  if (select state from jc_market_loans where id = q6) is distinct from 'lent_elsewhere' then raise exception 'FAIL BR14b waiting request not lent_elsewhere'; end if;
+  if (select state from jc_market_loans where id = q6) is distinct from 'lent_elsewhere' or (select borrower_home from jc_market_loans where id = q6) is not null then
+    raise exception 'FAIL BR14b waiting request not lent_elsewhere (home dropped)'; end if;
   if (select borrower from jc_market_loans where listing_id = i2 and state = 'active') is not null then raise exception 'FAIL BR14c a borrower'; end if;
   execute 'set local role authenticated';
   perform jc_market_loan_returned(i2);
