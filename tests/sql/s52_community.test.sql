@@ -336,6 +336,9 @@ begin
       ('CI64z link, zero-width',    '{"title_en": "T", "rows": [{"name_en": "A", "btns": [{"k": "link", "v": "https://exa\u200bmple.org/"}]}]}', 'rows'),
       ('CI64z2 title, bidi override', '{"title_en": "Villa \u202e21"}',                     'title_en'),
       ('CI64z3 number as title',    '{"title_en": 5}',                                         'title_en'),
+      -- R6c (20261215130000): U+061C, the Arabic letter mark, is an invisible direction mark too
+      ('CI64z5 AR title, letter mark', '{"title_en": "T", "title_ar": "فيلا \u061c21"}',     'title_ar'),
+      ('CI64z6 row AR name, letter mark', '{"title_en": "T", "rows": [{"name_en": "A", "name_ar": "\u061cالشرطة"}]}', 'rows'),
       ('CI64z4 page over 60000 bytes', jsonb_build_object('title_en', 'T', 'body_en', repeat('b', 4000), 'body_ar', repeat('ب', 4000),
                                       'rows', (select jsonb_agg(jsonb_build_object('name_en', repeat('n', 60), 'name_ar', repeat('ن', 60),
                                          'line_en', repeat('l', 100), 'line_ar', repeat('ل', 100), 'btns', jsonb_build_array(
