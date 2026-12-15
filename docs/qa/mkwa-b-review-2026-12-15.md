@@ -54,3 +54,4 @@ Plan conformance: every Prior art, Screens to match and Done-when row FOLLOWED (
 
 Round 1 (head 48b4ed9): `CODE-REVIEW: critical=0 high=0 head=48b4ed979333ba35bf941a45fa1a1a58c4f3b917`
 Round 2 (head 6f28f45): `CODE-REVIEW: critical=0 high=0 head=6f28f450bf93f5f2953da19a0d00c503c80e63ed`
+Round 3 (head 4945f61; one test + docs; S1–S2 "Before" blocks checked character for character against origin/main admin.js): `CODE-REVIEW: critical=0 high=0 head=4945f61f9a593bdcb9dd9053103333b9c3e5bb28`
