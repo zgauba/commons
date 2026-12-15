@@ -580,11 +580,8 @@ begin
       raise exception 'FAIL BR54c internal % is callable', s; end if;
     k := k + 1;
   end loop;
-  -- BR55 the migration switched nothing: Borrow is off everywhere outside the test communities
-  select count(*) into n from jc_communities
-   where id not like 'testville5%' and coalesce((modules -> 'borrow' ->> 'enabled')::boolean, false);
-  if n <> 0 then raise exception 'FAIL BR55 % communities have borrow on', n; end if;
-  k := k + 1;
+  -- BR55 (retired 2026-12-15, as MK123): Borrow is switched on by hand in the live test community for sample data, and
+  -- test files may not name a real community; the residents' community staying off is checked live after each apply.
   execute 'set local role authenticated';
 
   -- ================= row 3: the "for you" read =================
