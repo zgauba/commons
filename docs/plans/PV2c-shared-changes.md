@@ -4,7 +4,7 @@ PV2c adds to the PV2 lane's list in `docs/plans/PV2-shared-changes.md` (on #53).
 lane-local stand-in in `commons/pets/pets.css`; delete the stand-in when the shared change lands.
 
 ## §6 `commons/assets/tokens.css`: a light-theme amber (protected file)
-**Applied at integration, #INTEG**; the `pets.css` stand-in deleted.
+**Applied at integration, #69**; the `pets.css` stand-in deleted.
 The amber Good to know chip (`.chip.warn`, `--jc-warn` #f2b33c) is ~1.8:1 on the light theme's sand (#fbf7ef), below
 4.5:1 (PV2c contract row 5). No page sets `data-theme="light"` today, so nothing a resident sees changes.
 
@@ -14,7 +14,7 @@ The amber Good to know chip (`.chip.warn`, `--jc-warn` #f2b33c) is ~1.8:1 on the
 - Proof after the change: `pets-v2.spec.js` "PV2c contrast" stays green.
 
 ## §7 `commons/assets/app.css`: a disabled look for choice pills (protected file)
-**Applied at integration, #INTEG**; the `pets.css` `.pttog:disabled` stand-in deleted; `pets-v2.spec.js` now asserts the faded look (opacity 0.45, not-allowed).
+**Applied at integration, #69**; the `pets.css` `.pttog:disabled` stand-in deleted; `pets-v2.spec.js` now asserts the faded look (opacity 0.45, not-allowed).
 Pills (`.opts button`) have no `:disabled` style, so a Personality toggle past the 4-pick limit looked pressable.
 
 - Add next to the `.opts` rules: `.opts button:disabled{opacity:.45; cursor:not-allowed}`
