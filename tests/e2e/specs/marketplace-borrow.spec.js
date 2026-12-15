@@ -47,7 +47,7 @@ async function shot(page, name) {
 }
 
 // ---------- the switch: tabs, bar, home card (contract row 4 bar destinations; row 2 Borrow off) ----------
-test("both on: two bar buttons, tabs Buy & Sell · Borrow · Mine; ?tab=borrow opens Borrow, named Borrow", async ({ page }) => {
+test("both on: two bar buttons, tabs Buy & Sell · Borrow · My Listings; ?tab=borrow opens Borrow, named Borrow", async ({ page }) => {
   const b = both();
   const { calls } = await open(page, b, { q: "?tab=borrow" });
   await expect(page.locator('#tabbar a[data-tab="marketplace"]')).toHaveCount(1);

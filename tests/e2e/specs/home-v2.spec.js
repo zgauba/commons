@@ -134,15 +134,24 @@ test("HV2c: a Marketplace answer missing its lists (MK renamed a key) → the fa
 });
 
 // ── row 4: Marketplace and Borrow ──
-test("HV2c: Marketplace: check-ins + ended coalesce; requests, Still Lending, due tomorrow, overdue; all to Mine", async ({ page }) => {
+test("HV2c: Marketplace: check-ins + ended coalesce; requests, Still Lending, due tomorrow, overdue; all to My Listings", async ({ page }) => {
   await hub(page, { modules: Object.assign({}, OFF, { marketplace: { enabled: true }, borrow: { enabled: true } }), forMe: { market: HUB_FULL.market } });
   // to-do tier (requests, listings, Still Lending) then the deadline tier (overdue, to return): cut to 4
   await expect(cards(page).locator(".kicker")).toHaveText(["Waiting for you", "Waiting for you", "Waiting for you", "Overdue"]);
   await expect(cards(page).locator("b")).toHaveText(["A neighbour asked to borrow your Tent", "2 listings need a look",
     "Still lending your Pressure washer?", "Return the Ladder to Villa 40"]);
   await expect(cards(page).nth(3).locator(".meta")).toHaveText("Was due " + await page.evaluate((d) => jcDayText(d), hubDay(-2)));
+  // the lines name the tab as it reads: My Listings (MKL, Zeeshan 2026-12-15)
+  await expect(cards(page).nth(0).locator(".meta")).toHaveText("Answer in Marketplace → My Listings");
+  await expect(cards(page).nth(1).locator(".meta")).toHaveText("Still available, or ended: see Marketplace → My Listings");
   expect(await cards(page).evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(Array(4).fill("marketplace/?tab=mine"));
   await expect(page.locator("#hubMk-sell, #hubMk-borrow")).toHaveCount(0);           // MK's interim notice is gone (H6)
+});
+
+test("MKL: Arabic: the Marketplace lines name the tab as the Arabic tab reads (إعلاناتي)", async ({ page }) => {
+  await hub(page, { lang: "ar", modules: Object.assign({}, OFF, { marketplace: { enabled: true }, borrow: { enabled: true } }), forMe: { market: HUB_FULL.market } });
+  await expect(cards(page).nth(0).locator(".meta")).toHaveText("ردّ في السوق ← إعلاناتي");
+  await expect(cards(page).nth(1).locator(".meta")).toHaveText("ما زال متاحاً، أو انتهى: راجع السوق ← إعلاناتي");
 });
 
 test("HV2c: Borrow reminders: due tomorrow → To return; overdue → Overdue; due in 3 days → none", async ({ page }) => {
