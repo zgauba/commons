@@ -97,10 +97,10 @@ Decided (Claude): preferences get their own table, not a key in `jc_accounts.pre
   returns an endpoint, key material of a subscription, or the private key.
 - `jc_push_prefs_set(p_kinds text[])`: replaces the caller's kinds; unknown kind → `BAD_KIND`; `event_todo` only for a
   caller holding the Events admin scope (else `NOT_ADMIN`); nothing changes on an error.
-- Grants: the 4 RPCs revoked from public / anon, granted to authenticated (callable authenticated +4, anon stays 3).
+- Grants: the 4 RPCs revoked from public / anon, granted to authenticated (callable authenticated +4, anon unchanged at 4 after JWC).
 - Account deletion: both tables cascade from `auth.users`, so `jc_account_delete` and `jc_purge_orphan_users` clear them.
-- Tests: new slice `tests/sql/s57_push_subs.test.sql` (or the next free number at build: lanes share numbering)
-  in its own test communities (`testville57`, `testville57b`), plus the `00_grants` callable list.
+- Tests: new slice `tests/sql/s58_push_subs.test.sql` (s57 went to JWC)
+  in its own test communities (`testville58`, `testville58b`), plus the `00_grants` callable list.
 - Rollback: drop the 4 functions, drop both tables (no other object references them in WP-a).
 
 Decided (Claude): the endpoint host allow-list lives in the database check, not only in the Edge Function: the sender POSTs to whatever is stored, so an arbitrary URL would turn it into a request-forger (SSRF); refusing at the door means a bad row can never exist. The list is re-checked against real subscriptions from each browser at WP-b's device check; a missing host is a `Re-agreed` contract line, not a quiet change.
