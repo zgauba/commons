@@ -147,6 +147,14 @@ test("no group link set: the message and only Send to Someone Else", async ({ pa
   await expect(page.locator("#mkSWaGroup")).toHaveCount(0);
 });
 
+test("no group link set, my own Free listing: the Free message and only Send to Someone Else", async ({ page }) => {
+  const b = marketBackend({ listings: [mine(5, { kind: "free", title: "Baby stroller", price: null, category: "kids_baby" })] });
+  await open(page, b, { q: "?listing=" + ID(5) });
+  await expect(page.locator("#mkSWaAny")).toBeVisible();
+  await expect(page.locator("#mkSWaText")).toHaveText("Free: Baby stroller. See it on Commons: " + await pageLink(page, ID(5)));
+  await expect(page.locator("#mkSWaGroup")).toHaveCount(0);
+});
+
 const NOT_SHOWN = [
   { t: "someone else's listing", l: someoneElses, id: ID(1) },
   { t: "my own Borrow listing", l: mine(6, { kind: "borrow", category: "tools_garden", title: "Hedge trimmer", price: null }), id: ID(6), borrow: true },
