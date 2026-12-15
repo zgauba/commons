@@ -87,7 +87,7 @@ Proof: `admin-pets.spec.js` group tests unchanged and green.
   #mkShare .acts .btn{flex-basis:100%}
   ```
   → after: (those 3 lines deleted)
-- `commons/assets/app.css`, a new line after line 318 (the `.wamsg` rule): `.wamsg ~ .acts .btn{flex:1 1 100%}`
+- `commons/assets/app.css`, a new line after line 319 (the end of the `.wamsg` rule, lines 318–319): `.wamsg ~ .acts .btn{flex:1 1 100%}`
 
 Why: the shared WhatsApp share block looks the same in every module without each module styling it.
 Proof: side-by-side screenshots of the Pets and Marketplace share blocks unchanged; design-guard green.

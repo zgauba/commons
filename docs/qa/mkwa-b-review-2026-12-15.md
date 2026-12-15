@@ -55,3 +55,17 @@ Plan conformance: every Prior art, Screens to match and Done-when row FOLLOWED (
 Round 1 (head 48b4ed9): `CODE-REVIEW: critical=0 high=0 head=48b4ed979333ba35bf941a45fa1a1a58c4f3b917`
 Round 2 (head 6f28f45): `CODE-REVIEW: critical=0 high=0 head=6f28f450bf93f5f2953da19a0d00c503c80e63ed`
 Round 3 (head 4945f61; one test + docs; S1–S2 "Before" blocks checked character for character against origin/main admin.js): `CODE-REVIEW: critical=0 high=0 head=4945f61f9a593bdcb9dd9053103333b9c3e5bb28`
+
+## Evaluator
+Round 1 (interim, head 6f28f45): NOT READY: PASS 1, 2, 4 · FAIL 3 (no Free + no-link test), 5 (review file not committed; pictures not reproducible), 6 (2 webkit ENOENT trace errors: my own Playwright run overlapped in the same worktree), 7 (shared changes not exact before → after). Fixed: Free no-link test; review file committed with the sweep commands; row 6 re-run alone (324 passed); S1–S3 rewritten with the exact lines.
+`EVALUATOR: NOT READY head=6f28f450bf93f5f2953da19a0d00c503c80e63ed contract=d77c8265`
+
+Round 2 (final, head 29c4f43; CI on 4945f61, all 13 checks green): PASS 7 · FAIL 0 · DEFERRED 0 · HUMAN 0 → READY. Rows 1–4 by `marketplace-group` + `strings-parity` (59 passed, 5 skipped, mobile + webkit); row 5 by its own sweep pictures + app-check Luna AR; row 6 by 324 passed + CI runs 49501387669 / 49501387673; row 7 by the protected-file diff (0 lines) and the S1–S2 "Before" blocks matching main exactly. Note taken: S3's app.css line is "after line 319" (fixed in the shared-changes file).
+
+## Evaluator disputes
+None.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=29c4f4387e34ce30f1309c9ee6d5b4a8d3ccd34b contract=a8856b88
+CODE-REVIEW: critical=0 high=0 head=4945f61f9a593bdcb9dd9053103333b9c3e5bb28
