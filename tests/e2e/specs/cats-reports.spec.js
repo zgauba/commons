@@ -266,12 +266,14 @@ test("a coordinator: a report handled meanwhile by another coordinator → the q
 
 test("HV2b: a volunteer: the read-only Reports tab — open reports, no reporter line, no WhatsApp, no actions, no chips", async ({ page }) => {
   const b = backend(["cats_vol"], { queue: QUEUE.concat([{ id: RID(3), place: "Old one", state: "not_stray", closed_at: "2026-11-19T10:00:00Z" }]) });
+  b.storage.image = (path) => (path === QUEUE[0].photo_path ? PET_PNG : null);
   const { calls } = await open(page, b, "cats/?tab=reports");                 // the hub's to-do link opens it
   await expect(page.locator("#caTab_reports")).toHaveText("Reports (2)");
   await expect(page.locator("#caTab_reports")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#rqList > li")).toHaveCount(2);
   await expect(page.locator("#rqVolHelp")).toHaveText("Stray cats residents have reported. A Cats coordinator follows up and closes each report.");
   const first = page.locator('[data-report="' + RP1 + '"]');
+  await expect(first).toContainText("19 Nov 2026");                           // the date line
   await expect(first).toContainText("Ginger, thin");
   await expect(first).toContainText("Where: Behind the souk");
   await expect(first.locator("a[href*='google.com/maps'], a[href*='maps']").first()).toBeVisible();   // the map link
@@ -282,6 +284,10 @@ test("HV2b: a volunteer: the read-only Reports tab — open reports, no reporter
   await expect(page.locator("#rqShow-closed")).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/hv2b-volunteer-reports-en.png", fullPage: true });
+  await first.locator(".ptview").click();                                     // the photo opens the shared viewer
+  await expect(page.locator("#jcPhotoView")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#jcPhotoView")).toBeHidden();
   expect(named(calls, "jc_cat_reports_list").every((c) => c.args.p_show === "open")).toBe(true);
   expect(named(calls, "jc_cat_report_close")).toHaveLength(0);
 });
@@ -313,12 +319,20 @@ test("HV2b: the report form says volunteers see the open report, never your home
   await expect(page.locator("#rpPrivacy")).toContainText("Cats volunteers see the report while it's open, never your home or number");
   await expect(page.locator("#rpPrivacy")).not.toContainText("volunteers and residents don't");
   await expect(page.locator("#rpPhotoWho")).toContainText("while the report is open, Cats volunteers see it");
+  await page.locator("#rpPlace").fill("Beach path");
+  await page.locator("#rpPhotoIn").setInputFiles(await photo(page));
+  await page.locator("#rpSend").click();
+  await expect(page.locator("#rpC1")).toHaveText("The Cats coordinators and volunteers will see your photo.");
   await page.evaluate(() => { localStorage.setItem("jc_lang", "ar"); });
   await page.reload();
   await page.locator("#rpOpen").click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("#rpPhotoWho")).toContainText("ومتطوعو القطط ما دام البلاغ مفتوحاً");
   await expect(page.locator("#rpPrivacy")).toContainText("يرى متطوعو القطط البلاغ ما دام مفتوحاً، دون منزلك أو رقمك");
+  await expect(page.locator("#rpPhotoWho")).toContainText("ومتطوعو القطط ما دام البلاغ مفتوحاً");
+  await page.locator("#rpPlace").fill("Beach path");
+  await page.locator("#rpPhotoIn").setInputFiles(await photo(page));
+  await page.locator("#rpSend").click();
+  await expect(page.locator("#rpC1")).toHaveText("سيرى منسّقو القطط ومتطوعوها صورتك.");
 });
 
 test("Arabic: the report form and the Reports tab", async ({ page }) => {
