@@ -16,6 +16,7 @@ declare
   ob uuid := '00000000-0000-4000-8000-000000005508';  -- testville55b community admin, with a home
   ln uuid := '00000000-0000-4000-8000-000000005509';  -- lender / seller, home 7
   na uuid := '00000000-0000-4000-8000-00000000550a';  -- signed in, not a member anywhere
+  vb uuid := '00000000-0000-4000-8000-00000000550b';  -- testville55b Cats volunteer
   q1 uuid := '00000000-0000-4000-8000-0000000055a1';  -- open cat, number + photo, 3 days old
   q2 uuid := '00000000-0000-4000-8000-0000000055a2';  -- open cat, pin, 1 day old
   q3 uuid := '00000000-0000-4000-8000-0000000055a3';  -- open dog
@@ -45,7 +46,7 @@ begin
   -- ---------- fixtures (as postgres) ----------
   insert into auth.users (id, email) values (c1, 'c1@s55.test'), (co, 'co@s55.test'), (vo, 'vo@s55.test'),
     (pa, 'pa@s55.test'), (r1, 'r1@s55.test'), (r2, 'r2@s55.test'), (nh, 'nh@s55.test'), (ob, 'ob@s55.test'),
-    (ln, 'ln@s55.test'), (na, 'na@s55.test');
+    (ln, 'ln@s55.test'), (na, 'na@s55.test'), (vb, 'vb@s55.test');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
     ('testville55', 'Testville 55', 24.53, 54.43, all_on), ('testville55b', 'Testville 55b', 24.53, 54.43, all_on);
   insert into jc_villages (community_id, key, name_en) values ('testville55', 'north', 'North'), ('testville55b', 'north', 'North');
@@ -59,6 +60,7 @@ begin
   h1 := (jc_home_claim('north', 'villa', null, '1') -> 'home' ->> 'id')::uuid;
   perform pg_temp.s55_as(ob); perform jc_join('testville55b', 'S55-JOIN-CODE-02'); perform jc_admin_unlock('S55-COMMUNITY-02');
   hb := (jc_home_claim('north', 'villa', null, '1') -> 'home' ->> 'id')::uuid;
+  perform pg_temp.s55_as(vb); perform jc_join('testville55b', 'S55-JOIN-CODE-02'); perform jc_home_claim('north', 'villa', null, '2');
   foreach s in array array[co::text || ':2', vo::text || ':3', pa::text || ':4', r1::text || ':5', r2::text || ':6',
                            ln::text || ':7', nh::text || ':'] loop
     perform pg_temp.s55_as(split_part(s, ':', 1)::uuid); perform jc_join('testville55', 'S55-JOIN-CODE-01');
@@ -71,6 +73,7 @@ begin
   perform pg_temp.jc_test_role(co, 'cats');
   perform pg_temp.jc_test_role(vo, 'cats_vol');
   perform pg_temp.jc_test_role(pa, 'pets');
+  perform pg_temp.jc_test_role(vb, 'cats_vol');
   execute 'reset role';
   select (now() at time zone 'Asia/Dubai')::date into v_today;
 
@@ -97,7 +100,8 @@ begin
     (q1, 'testville55', r2, 'cat', 'Thin ginger', 'Behind the souk', '+971501234567', 'testville55/r/' || q1 || '/p.jpg', now() - interval '3 days');
   insert into jc_stray_reports (id, community_id, reporter, species, lat, lng, created_at) values
     (q2, 'testville55', r1, 'cat', 24.531, 54.431, now() - interval '1 day');
-  insert into jc_stray_reports (id, community_id, reporter, species, place) values (q3, 'testville55', r1, 'dog', 'Gate');
+  insert into jc_stray_reports (id, community_id, reporter, species, place, photo_path) values
+    (q3, 'testville55', r1, 'dog', 'Gate', 'testville55/r/' || q3 || '/p.jpg');
   insert into jc_stray_reports (id, community_id, reporter, species, place, state, closed_at, photo_path) values
     (q4, 'testville55', r2, 'cat', 'Pool', 'not_stray', now(), 'testville55/r/' || q4 || '/p.jpg');
   insert into jc_stray_reports (id, community_id, reporter, species, place, photo_path) values
@@ -249,7 +253,7 @@ begin
       raise exception 'FAIL HF11 only % on: %', split_part(s, ':', 1), v; end if;
     k := k + 1;
   end loop;
-  -- HF12 a STABLE read (PostgREST read-only): no write anywhere under it
+  -- HF12 STABLE + SECURITY DEFINER (that nothing under it writes is 00_grants G20)
   execute 'reset role';
   if (select provolatile from pg_proc where oid = 'public.jc_home_for_me()'::regprocedure) <> 's'
      or not (select prosecdef from pg_proc where oid = 'public.jc_home_for_me()'::regprocedure) then
@@ -298,7 +302,8 @@ begin
   perform pg_temp.s55_as(vo);
   v := jc_cat_reports_list('open');
   if pg_temp.s55_ids(v) <> array[q1, q2, q6]::text[] then raise exception 'FAIL HF30 volunteer list: %', pg_temp.s55_ids(v); end if;
-  if exists (select 1 from jsonb_array_elements(v) y where y ? 'contact' or y ? 'reporter_home' or y ? 'reporter_left') then
+  if exists (select 1 from jsonb_array_elements(v) y
+              where y ? 'contact' or y ? 'reporter_home' or y ? 'reporter_left' or y ? 'has_contact') then
     raise exception 'FAIL HF30b PII in the volunteer list: %', v; end if;
   x := v -> 0;
   if x ->> 'place' <> 'Behind the souk' or x ->> 'note' <> 'Thin ginger' or x ->> 'photo_path' <> 'testville55/r/' || q1 || '/p.jpg'
@@ -318,7 +323,14 @@ begin
   if jc_private.pet_photo_can_read('testville55/r/' || q4 || '/p.jpg') then raise exception 'FAIL HF32b volunteer reads a closed report photo'; end if;
   if jc_private.pet_photo_can_read('testville55/r/' || q6 || '/p.jpg') then raise exception 'FAIL HF32c reporter left'; end if;
   if jc_private.pet_photo_can_read('testville55b/r/' || q5 || '/p.jpg') then raise exception 'FAIL HF32d other community'; end if;
-  k := k + 4;
+  if jc_private.pet_photo_can_read('testville55/r/' || q3 || '/p.jpg') then raise exception 'FAIL HF32e a dog report photo'; end if;
+  k := k + 5;
+  -- HF32f another community's volunteer: only theirs, nothing of ours
+  perform pg_temp.s55_as(vb);
+  if pg_temp.s55_ids(jc_cat_reports_list('open')) <> array[q5]::text[] then raise exception 'FAIL HF32f other volunteer list'; end if;
+  if jc_private.pet_photo_can_read('testville55/r/' || q1 || '/p.jpg') then raise exception 'FAIL HF32g other volunteer reads our photo'; end if;
+  k := k + 2;
+  perform pg_temp.s55_as(vo);
   -- HF33 coordinators and community admins unchanged: the number, the reporter's home, the closed list
   foreach s in array array[co::text, c1::text] loop
     perform pg_temp.s55_as(s::uuid);

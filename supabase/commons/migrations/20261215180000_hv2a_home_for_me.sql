@@ -16,11 +16,13 @@
 --                                                                  slot starting within 7 days
 --      market       jc_market_for_me()                             marketplace or borrow on (MK owns the shape, H6)
 --      failed       [section keys that raised]                     each section in its own exception block, so one
---                                                                  failure never hides the rest (premortem #2)
+--                                                                  failure never hides the rest (premortem #2); the
+--                                                                  error goes to the Postgres log as a WARNING
 --    No other person's name, home or number travels: the missing pet's name, species and owner-typed note are what
 --    the Pets list shows every member; the reports section is a count.
 -- 2. jc_cat_reports_list(p_show) (body change, Q1): a caller whose only Cats role is the volunteer one ('cats_vol')
---    gets the open cat reports in the public JSON (jc_stray_report_json(r, false): no contact, no reporter home);
+--    gets the open cat reports in the public JSON (jc_stray_report_json(r, false) minus has_contact: no contact, no
+--    reporter home, not even whether a number was left);
 --    'closed' and jc_cat_report_close stay coordinators + community admins (NOT_ADMIN). Signature, VOLATILE, ACL
 --    unchanged. Coordinators / community admins: unchanged (body from the live definition, 2026-12-15).
 -- 3. jc_private.pet_photo_can_read (body change, Q1 "place, note, photo and map"): a volunteer reads the photo of an
@@ -69,7 +71,7 @@ begin
                  and p.status = 'active' and not p.missing and s.at is not null
                order by s.at desc, p.id limit 2) q;
     exception when others then
-      v_failed := array_append(v_failed, 'pets'); v_missing := null; v_seen := null;
+      raise warning 'jc_home_for_me pets: %', sqlerrm; v_failed := array_append(v_failed, 'pets'); v_missing := null; v_seen := null;
     end;
   end if;
 
@@ -81,7 +83,7 @@ begin
          where r.community_id = v_comm and r.state = 'open' and r.species = 'cat';
       end if;
     exception when others then
-      v_failed := array_append(v_failed, 'cat_reports'); v_reports := null;
+      raise warning 'jc_home_for_me cat_reports: %', sqlerrm; v_failed := array_append(v_failed, 'cat_reports'); v_reports := null;
     end;
   end if;
 
@@ -101,7 +103,7 @@ begin
            and not exists (select 1 from jc_event_entries en where en.event_id = ev.id and en.home_id = v_home);
       end if;
     exception when others then
-      v_failed := array_append(v_failed, 'event'); v_event := null;
+      raise warning 'jc_home_for_me event: %', sqlerrm; v_failed := array_append(v_failed, 'event'); v_event := null;
     end;
   end if;
 
@@ -115,7 +117,7 @@ begin
            and b.starts_at > now() and b.starts_at <= now() + interval '7 days'
          order by b.starts_at, b.id limit 1), jsonb_build_object('n', 0)) into v_booking;
     exception when others then
-      v_failed := array_append(v_failed, 'booking'); v_booking := null;
+      raise warning 'jc_home_for_me booking: %', sqlerrm; v_failed := array_append(v_failed, 'booking'); v_booking := null;
     end;
   end if;
 
@@ -123,7 +125,7 @@ begin
     begin
       v_market := jc_market_for_me();
     exception when others then
-      v_failed := array_append(v_failed, 'market'); v_market := null;
+      raise warning 'jc_home_for_me market: %', sqlerrm; v_failed := array_append(v_failed, 'market'); v_market := null;
     end;
   end if;
 
@@ -147,11 +149,11 @@ begin
   -- WhatsApp number, no home of whoever sent it (the report form promises the number to coordinators only);
   -- closing stays with coordinators. (Wording avoids the column name: s13 H07a scans function bodies for it.)
   if not jc_admin_has('cats') and jc_admin_has('cats_vol') then
-    select o_community into v_comm from jc_me();
+    v_comm := jc_assert_admin('cats_vol');                 -- touches last_used_at, like the coordinator path
     perform jc_module_on(v_comm, 'cats');
     if coalesce(p_show, '') not in ('open', 'closed') then raise exception 'BAD_FIELDS'; end if;
     if p_show <> 'open' then raise exception 'NOT_ADMIN'; end if;
-    return coalesce((select jsonb_agg(jc_stray_report_json(r, false) order by r.created_at, r.id)
+    return coalesce((select jsonb_agg(jc_stray_report_json(r, false) - 'has_contact' order by r.created_at, r.id)   -- security L1
                        from jc_stray_reports r where r.community_id = v_comm and r.state = 'open'
                         and r.species = 'cat'), '[]'::jsonb);
   end if;
