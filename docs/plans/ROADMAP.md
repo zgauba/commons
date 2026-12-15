@@ -589,6 +589,16 @@ expiry, so they need their own module flag (kill switch) and admin role (AG-1). 
   - D8: PR order MK-a → b → c → d.
   - Moderation stays on the Marketplace page (A6 not applied).
 - Reuse: Pets card grid + photo upload + Photo viewer; the opt-in number pattern is the one Find a Game was to use.
+- **MK-WA: share a listing to the community's WhatsApp classifieds group**  ·  DB + app  ·  asked (Zeeshan 2026-12-15)  ·  needs `/plan-change`
+  Zeeshan: "For every listing for sale that goes on, we should allow the user to post it on the classifieds sub-group of
+  the community … in admin, we should have an area for the admin to add that whatsapp group … similar to how we have for
+  pets … so it looks like it works hand in hand." Shape (reuse, not new): an Organizer Tools → Marketplace field for the
+  group invite link, like Pets' `jc_admin_pets_group_set` / `jc_pets_group_get` (members-only read, admin log,
+  `jcWaGroupOk` check); on a listing, the shared `jcWaShareHtml` block ("Tell the Classifieds Group": copy the message,
+  then open the group). Open at the plan: For sale only or Free (and Borrow) too; shown right after posting and/or on the
+  listing page; who sets the link (Marketplace admins and/or community admins); what the message carries (title, price,
+  a link to the listing, never the poster's number unless they added it). Marketplace is off at the Events-only launch,
+  so this ships with Marketplace's switch-on for Jubail unless Zeeshan moves it up.
 
 ### R6 — The Community: map + directory  ·  app (+ DB if needed)  ·  ✅ DONE 2026-12-15 (R6a #54, R6b #57, R6c #63; plan `docs/plans/R6-plan.md`)
 - Find a home that joined Commons and get directions (`jc_directory_list`); a full island list is a follow-up (R6-plan Q1).
