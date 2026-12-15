@@ -664,6 +664,9 @@ No switch.
     new work; SES = cheapest, but AWS setup and a sandbox-to-production approval.
   - **WhatsApp Business API**: needs every resident's phone number (PII that isn't necessary for this purpose), Meta
     business verification, pre-approved templates, per-message fees. Not for Commons.
+  - **WhatsApp from a free / virtual number with an unofficial bot** (looked at again 2026-12-15): against WhatsApp's
+    terms; automated bulk sending gets the number banned, so the channel could vanish on an event day. Same phone-number
+    PII problem. Not for Commons. Free real-time alerts go through **Web push** (below) instead.
 - **Trigger to revisit:** only if all-resident email is ever wanted; then choose between Resend Pro and Amazon SES.
 - Prices and Free-plan limits are time-sensitive: re-check them at the R8 setup.
 
@@ -703,6 +706,26 @@ No switch.
 - **Rule 4 dropped for the first version:** no "last seen" time; the digest is opt-in, so its readers asked for it.
   Revisit only if people complain of repeats. Nothing extra to disclose.
 - **Daily only for the first version** (rule 6's weekly option later).
+
+### Web push notifications (self-hosted)  ·  DB + app  ·  idea (Zeeshan 2026-12-15)  ·  **→ after launch**  ·  needs `/plan-change`
+The free, first-party **real-time** channel; email (above) stays the safety net and the digest. Together they are the
+"notification channel" that Parcel notice, Borrow return reminders, stray-report alerts and Cats vet reminders wait on.
+- **How:** standard Web Push with our own VAPID keys (private key in Vault). A resident taps **Turn On Notifications**
+  → the browser's push subscription is stored against their account (new `jc_` table, `/db-rehearse`) → a Supabase
+  Edge Function sends the push when something happens. No vendor, no per-message cost, no phone number or extra PII.
+  Apple / Google push servers deliver it but only see an encrypted payload (name them in the privacy policy).
+- **Rejected:** OneSignal / Firebase Cloud Messaging (free, but a third party holds the subscriber list), WhatsApp
+  (see Email above).
+- **Needs a service worker** (Commons has a `manifest.webmanifest` but no service worker today). Push only: it must
+  **not** cache pages, or an old app gets served after a deploy.
+- **iPhone catch (biggest risk):** push works on iOS 16.4+ **only after Add to Home Screen**; plain Safari gets nothing.
+  Pair it with the "Save as an app" prompt (R3) and expect partial uptake. Check how many residents would install the
+  app before building, and build the daily digest first if most won't.
+- **Rules carried over from Email:** in-app first (a push only ever repeats an in-app notice); opt-in per kind, default
+  OFF; community-wide news is never pushed to everyone (rule 8); coalesce repeats; quiet hours.
+- **Ask for permission only after a tap** (browsers block prompts on page load). Delete dead subscriptions when a send
+  fails with "gone"; delivery is best-effort, so nothing important lives only in a push.
+- **Free-tier check at the plan:** Edge Function invocations are well within Free for ~124 homes (re-check limits then).
 
 ### R7 — Launch prep (not features)
 - **Join: wrong-community help**  ·  app (+ maybe one RPC)  ·  incident-driven 2026-11-17; **pre-launch item, not
@@ -810,7 +833,8 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 
 **Tagged "after launch" on 2026-12-09** (described where they sit above): News on the Commons home · Events
 village-only events + sign-up limits (unless Haq al Laila needs it) · Events organizers draft / admin publishes ·
-"See it as a resident" · Daily digest email · Add to calendar (.ics) · Light mode · Bookings rooms / BBQ / halls.
+"See it as a resident" · Daily digest email · Add to calendar (.ics) · Light mode · Bookings rooms / BBQ / halls ·
+Web push notifications (added 2026-12-15; with the daily digest, the notification channel).
 
 - **Marketplace "Wanted" posts** (Zeeshan asked 2026-12-14; not in v1): residents post what they want to buy or borrow.
   Same listings table, a new type, no photo; 30-day expiry. Add if residents ask (the community WhatsApp group covers it today).
