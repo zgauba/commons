@@ -296,7 +296,7 @@ test("hub card wording EN / AR", async ({ page }) => {
   await expect(card.locator("p")).toHaveText("Find a neighbour's home and get directions — no addresses needed.");
   await expect(page.locator("#cards")).not.toContainText("Find any home");
   await page.locator("#langBtn").click();
-  await expect(page.locator("#cards .card", { hasText: "المجتمع" }).locator("p"))
+  await expect(page.locator("#cards .card:has(a.go[href='community/']) p"))   // "المجتمع" is in other cards' text too
     .toHaveText("اعثر على منزل أحد الجيران واحصل على الاتجاهات — دون الحاجة إلى عناوين.");
 });
 
