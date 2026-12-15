@@ -33,6 +33,7 @@ The branch wraps `renderPicker` in a JWC block at the end of the file (post-draw
 | `renderPicker()` `'<a class="go ghost" href="account/' + q + '&amp;view=join">' + esc(jcT("community_join")) + '</a>' +` | the Join link always | `(joinOpen[id] === false ? '<span class="chip jwcsoon">' + esc(jcT("jwc_opens_soon")) + '</span>' : '<a class="go ghost" …Join…</a>') +` |
 | `renderPicker()` card end `'</div></div>';` | — | `(joinOpen[id] === false ? '<p class="help jwcnote">' + esc(jcT("jwc_opens_soon_note")) + '</p>' : '') + '</div>';` |
 | `renderPicker()` first line | — | `if (!joinAsked) loadJoinOpen();` |
+| boot, right after `if (!hasStoredSession()) setMode("picker");` | — | nothing extra: with the logic inside `renderPicker`, the first paint asks (code review C1; the branch's block asks at its end when the picker already drew) |
 | end of file | the JWC block | removed |
 
 Why: R7 "While Jubail has no join code, its Join button says the community opens soon". Proof: `landing.spec.js`
