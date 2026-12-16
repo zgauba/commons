@@ -887,6 +887,16 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
 - **Parcel notice** (resident suggestion, 2026-11-16; moved here from R6 2026-12-15): a resident tells a household a
   parcel is at Villa X — one-way, in-app, no contact details shared; joins the digest only if that household opted in.
   Needs its own `/plan-change` (abuse limits, who can send to whom). Blocked on a notification channel.
+  **Mis-delivered parcels (Zeeshan's problem brief, 2026-12-15; WhatsApp evidence 7 Nov – 14 Dec: ~20 parcel posts in
+  5 weeks from two keyword searches).** Done now: CM-PARCEL copy on The Community (Map note, Homes foot, help) tells
+  a resident holding another home's parcel to find it there (2026-12-16). Claude's recommendation once web push (WP-c)
+  is live and enough homes have joined, in order: (1) **Parcel notice** as above, with structured replies ("Collected",
+  "Leave it at the gate") and a 72-hour expiry; (2) **"My parcel is missing"**: the owner sends the courier's photo to
+  the homes with the same villa number in other villages plus the ~8 nearest homes, a notification kind that starts
+  off, at most one a day per household; (3) **Share my home's location** for deliveries (a My Home link to send
+  couriers). No public "found parcels" board (it repeats posting labels to everyone). Open question for Zeeshan: is
+  there an official list of villa numbers with locations (a plot plan)? If so, a no-personal-data import would make
+  finding any home work regardless of who has joined. Measure: WhatsApp parcel posts per month (baseline ~4 a week).
 
 **Moved from `backlog.md` 2026-12-09 (after launch):**
 - **Buttons follow a renamed section** (Zee 2026-11-10): hub-card buttons ("See Events", "Book a Court or Pitch",

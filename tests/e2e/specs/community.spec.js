@@ -33,7 +33,7 @@ test("map: pins, popup, directions, no names", async ({ page }) => {
   await expect(page.locator('[role="tab"]')).toHaveText(["Map", "Homes", "Info"]);
   await expect(page.locator("#cmTab_map")).toHaveAttribute("aria-selected", "true");          // Map first
   await expect(page.locator("#cmMap path.leaflet-interactive")).toHaveCount(10);              // 12 homes, 10 pinned
-  await expect(page.locator("#cmMapNote")).toHaveText("Shows homes that have joined Commons. Homes only: no names.");
+  await expect(page.locator("#cmMapNote")).toHaveText("Got a parcel for another home? Find it here and get directions. Shows homes that have joined Commons. Homes only: no names.");
   await expect(page.locator("#cmUnpinned")).toContainText("2 homes have no pin yet");
   await tapWhenStill(page, page.locator("#cmMap path.leaflet-interactive").nth(1));          // Villa 10, Ain Al Maha
   const pop = page.locator(".leaflet-popup");
@@ -46,6 +46,20 @@ test("map: pins, popup, directions, no names", async ({ page }) => {
   await expect(page.locator("main")).not.toContainText(NAMES);
   await page.locator("#cmSeeHomes").click();                                                  // the unpinned line → Homes
   await expect(page.locator("#cmTab_homes")).toHaveAttribute("aria-selected", "true");
+});
+
+// CM-PARCEL: the Map note and the Homes foot tell someone holding another home's parcel how to find it, EN and AR
+test("parcel hint: Map note + Homes foot, EN / AR", async ({ page }) => {
+  await open(page);
+  await expect(page.locator("#cmMapNote")).toHaveText(/^Got a parcel for another home\? Find it here and get directions\./);
+  await page.locator("#cmTab_homes").click();
+  const foot = page.locator("#cmHomesFoot");
+  await expect(foot).toHaveText("Got a parcel for another home? Search its number, then tap Directions. Can't find a home? It may not have joined Commons yet. Only homes are listed, never who lives there.");
+  await page.locator("#langBtn").click();
+  await expect(foot).toHaveText(/^وصلك طرد لمنزل آخر؟ ابحث برقمه، ثم اضغط الاتجاهات\./);
+  await expect(foot).toContainText("ولا يظهر من يسكنها أبداً");
+  await page.locator("#cmTab_map").click();
+  await expect(page.locator("#cmMapNote")).toHaveText(/^وصلك طرد لمنزل آخر؟ ابحث عنه هنا واحصل على الاتجاهات\./);
 });
 
 test("homes: search, Arabic digits, match count, village, sub-village, sort, no pin", async ({ page }) => {
