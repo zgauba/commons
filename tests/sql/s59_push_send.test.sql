@@ -273,6 +273,61 @@ begin
   if not exists (select 1 from jc_maintenance_log where job = 'push_send' and at = now() and affected = 1 and error = 'ea: http 403') then
     raise exception 'FAIL W58 push_send log row'; end if;
   k := k + 16;
+  -- review fixes ------------------------------------------------------------------
+  -- W100 (DB review H1): enqueueing again while the row is out un-claims it, so done can't swallow the newer change
+  update jc_push_queue set claimed_at = now(), not_before = now() where id = q_due;
+  perform jc_private.push_enqueue(r1, 'testville59', 'event_open', ev1::text, now(), now() + interval '2 days');
+  if not exists (select 1 from jc_push_queue q where q.id = q_due and q.n = 2 and q.claimed_at is null
+                   and q.expires_at = now() + interval '2 days') then raise exception 'FAIL W100 re-enqueue did not un-claim'; end if;
+  execute 'set local role service_role';
+  perform jc_push_done(jsonb_build_object('rows', jsonb_build_array(jsonb_build_object('id', q_due, 'outcome', 'sent')), 'devices', '[]'::jsonb));
+  execute 'reset role';
+  if not exists (select 1 from jc_push_queue where id = q_due and sent_at is null) then raise exception 'FAIL W101 newer change swallowed by done'; end if;
+  update jc_push_queue q set n = 999 where q.id = q_due;
+  perform jc_private.push_enqueue(r1, 'testville59', 'event_open', ev1::text, now(), now() + interval '2 days');
+  if (select q.n from jc_push_queue q where q.id = q_due) <> 999 then raise exception 'FAIL W102 n cap'; end if;
+  if (select count(*) from jc_push_queue where user_id = r1 and kind = 'event_open' and sent_at is null) <> 1 then
+    raise exception 'FAIL W103 enqueue added a second unsent row'; end if;
+  update jc_push_queue set not_before = now() + interval '1 hour' where id = q_due;
+  -- W104 (DB M2 / security M2): a run where nothing got through strikes no device (a bad VAPID pair must not wipe
+  -- everyone); the status is still recorded. bad_device always strikes. A delivered push refreshes last seen.
+  update jc_push_subs set fail_count = 4, last_error = null where id = d6;
+  update jc_push_subs set fail_count = 0, last_error = null, last_seen_at = now() - interval '30 days' where id in (d7, d1);
+  execute 'set local role service_role';
+  perform jc_push_done(jsonb_build_object('rows', '[]'::jsonb, 'devices', jsonb_build_array(
+    jsonb_build_object('id', d6, 'result', 'fail', 'status', 403), jsonb_build_object('id', d4, 'result', 'fail', 'status', 401))));
+  execute 'reset role';
+  if not exists (select 1 from jc_push_subs where id = d6 and fail_count = 4 and last_error = 'http 403') then
+    raise exception 'FAIL W104 a nothing-delivered run struck (or deleted) a device'; end if;
+  execute 'set local role service_role';
+  perform jc_push_done(jsonb_build_object('rows', '[]'::jsonb, 'devices', jsonb_build_array(
+    jsonb_build_object('id', d7, 'result', 'bad_device', 'reason', 'bad_key'))));
+  perform jc_push_done(jsonb_build_object('rows', '[]'::jsonb, 'devices', jsonb_build_array(
+    jsonb_build_object('id', d1, 'result', 'ok', 'status', 201))));
+  execute 'reset role';
+  if not exists (select 1 from jc_push_subs where id = d7 and fail_count = 1 and last_error = 'bad_key') then raise exception 'FAIL W105 bad_device'; end if;
+  if not exists (select 1 from jc_push_subs where id = d1 and last_seen_at = now()) then raise exception 'FAIL W106 delivery did not refresh last seen'; end if;
+  -- W107 (DB L1): a row with no id, a fractional id, a bad_device without a known reason → BAD_RESULTS
+  execute 'set local role service_role';
+  foreach s in array array['{"rows": [{"outcome": "sent"}], "devices": []}', '{"rows": [{"id": 1.5, "outcome": "sent"}], "devices": []}',
+                           '{"rows": [], "devices": [{"id": "00000000-0000-4000-8000-000000000000", "result": "bad_device", "reason": "x"}]}'] loop
+    msg := pg_temp.s59_err(format('select jc_push_done(%L::jsonb)', s));
+    if msg is distinct from 'BAD_RESULTS' then raise exception 'FAIL W107 % accepted: %', s, msg; end if;
+  end loop;
+  execute 'reset role';
+  -- W108 (DB L3): a row in flight past its expiry is left for done, not closed as expired under it
+  update jc_push_queue set claimed_at = now() - interval '1 minute', expires_at = now() - interval '1 second', not_before = now()
+   where id = q_cs;
+  execute 'set local role service_role';
+  perform jc_push_claim(100);
+  execute 'reset role';
+  if not exists (select 1 from jc_push_queue where id = q_cs and sent_at is null) then raise exception 'FAIL W108 in-flight row closed'; end if;
+  update jc_push_queue set claimed_at = null, expires_at = now() + interval '1 hour', not_before = now() + interval '5 minutes' where id = q_cs;
+  -- W109: the enqueue helper is no API role's
+  if has_function_privilege('authenticated', 'jc_private.push_enqueue(uuid, text, text, text, timestamptz, timestamptz)', 'execute')
+     or has_function_privilege('service_role', 'jc_private.push_enqueue(uuid, text, text, text, timestamptz, timestamptz)', 'execute') then
+    raise exception 'FAIL W109 push_enqueue callable'; end if;
+  k := k + 10;
   -- an organizer who lost the scope since enqueue is closed at send time
   delete from jc_module_admins where user_id = ea and community_id = 'testville59';
   insert into jc_push_queue (user_id, community_id, kind, ref, expires_at) values (ea, 'testville59', 'event_todo', '', now() + interval '1 day');
@@ -311,6 +366,8 @@ begin
   update jc_push_queue set expires_at = now() where id = q_cs;   -- an expired row is not a backlog
   if (jc_health('testville59') ->> 'push_ok')::boolean is not true then raise exception 'FAIL W73 expired row flagged'; end if;
   update jc_push_queue set expires_at = now() + interval '1 hour' where id = q_cs;
+  -- the newest sender run (later done calls above logged no error): one that failed, with its text
+  insert into jc_maintenance_log (job, affected, error) values ('push_send', 0, 'S59 last run error');
   -- App Health as a community admin (not owner) of testville59
   insert into jc_push_queue (user_id, community_id, kind, ref, expires_at, sent_at) values
     (r2, 'testville59b', 'test', '', now() + interval '1 hour', now());                     -- the other community's sent push
@@ -337,7 +394,7 @@ begin
   perform pg_temp.s59_as(a1);
   v := jc_admin_report() -> 'push';
   execute 'reset role';
-  if v ->> 'last_error' is distinct from 'ea: http 403' then raise exception 'FAIL W79 owner error text: %', v; end if;
+  if v ->> 'last_error' is distinct from 'S59 last run error' then raise exception 'FAIL W79 owner error text: %', v; end if;
   delete from jc_platform_owners where user_id = a1;
   k := k + 10;
 
@@ -364,6 +421,12 @@ begin
   -- idle: the minute command queues no request and mints no nonce
   update jc_push_queue set sent_at = now() where sent_at is null;
   if jc_push_due() then raise exception 'FAIL W96 setup: something is still due in the dry run'; end if;
+  -- W96b: without the VAPID private key a due row does not wake the function (the backlog flag reports it instead)
+  delete from vault.secrets where name = 'jc_push_vapid_private';
+  insert into jc_push_queue (user_id, community_id, kind, ref, expires_at) values (r3, 'testville59', 'test', '', now() + interval '1 hour');
+  if jc_push_due() then raise exception 'FAIL W96b due without a VAPID key'; end if;
+  delete from jc_push_queue where user_id = r3 and sent_at is null;
+  perform vault.create_secret('S59-private-vapid-placeholder', 'jc_push_vapid_private');
   select count(*) into n from net.http_request_queue;
   select count(*) into m from jc_cron_nonces where job = 'push_send';
   execute s;
@@ -377,7 +440,7 @@ begin
                   where q.url = 'https://qrpxfssdeeuzmsmlbtbu.supabase.co/functions/v1/jc-push-send'
                     and q.method = 'POST' and c.job = 'push_send' and c.used_at is null) then
     raise exception 'FAIL W99 request: %', (select jsonb_agg(jsonb_build_object('url', url, 'method', method)) from net.http_request_queue); end if;
-  k := k + 10;
+  k := k + 11;
 
   -- ================= row 2 (cap): at most 100 people per claim =================
   delete from jc_push_queue where community_id like 'testville59%';

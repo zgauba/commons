@@ -19,10 +19,13 @@
 --    (a run that died) is claimable again: at-least-once, the phone de-dupes by tag.
 -- 7. jc_push_done(p_results) (service_role): applies per-device results (ok / gone / fail / transient / too_large)
 --    and per-row outcomes (sent / failed / too_large / retry / release), logs push_send (people reached + first
---    error). last_error = a status text only ('http 403', 'redirect 302'), never a response body.
+--    error). last_error = a status text only ('http 403', 'redirect 302', 'bad_key', 'bad_endpoint'), never a body.
+--    A redirect / 4xx strikes the device only in a run that delivered somewhere (a run where nothing got through is
+--    our fault: a bad VAPID pair must not wipe every device); bad_device always strikes; 5 strikes delete.
 -- 8. jc_push_test() (members): queues a 'test' row for the caller only, due now (no quiet hours), expires in 1 hour;
 --    NO_DEVICE without a registered device; rate limit 5 / hour.
--- 9. jc_push_due() (cron only) + cron jc-push-send every minute: posts to the function only when a row is due.
+-- 9. jc_push_due() (cron only) + cron jc-push-send every minute: posts to the function only when a row is due and
+--    the VAPID private key exists. 9b. jc_private.push_enqueue(...): WP-d's one way in (upsert that un-claims).
 -- 10. jc_push_retention() + cron jc-push-purge 03:30 UTC: queue rows > 7 days, devices unseen 90 days, gone log
 --    > 7 days, push_send log rows > 30 days; logs push_purge (listed in jc_maintenance_status).
 -- 11. App Health: jc_push_report(community) (internal) → jc_admin_report().push; jc_health gains push_ok (false when
@@ -35,12 +38,15 @@
 --   20261106090000_t5_2_hardening.sql (jc_admin_report) and 20261214200000_mk_a_marketplace.sql (status);
 --   drop function public.jc_push_test(), public.jc_push_claim(int), public.jc_push_done(jsonb), public.jc_push_vapid(),
 --   public.jc_push_due(), public.jc_push_retention(), public.jc_push_report(text),
---   jc_private.push_vapid_private(), jc_private.push_is_events_admin(uuid, text);
+--   jc_private.push_vapid_private(), jc_private.push_is_events_admin(uuid, text),
+--   jc_private.push_enqueue(uuid, text, text, text, timestamptz, timestamptz);
 --   drop table public.jc_push_gone, public.jc_push_queue;
 --   delete from jc_rate where bucket = 'push_test'; delete from jc_cron_nonces where job = 'push_send';
 --   delete from jc_maintenance_log where job in ('push_send', 'push_purge'); restore the three checks without the
 --   new values; delete from supabase_migrations.schema_migrations where version = '20261216120000';
 --   delete the Edge Function jc-push-send.
+
+set local lock_timeout = '5s';   -- three small tables get constraint swaps: never queue behind traffic (DB review L7)
 
 -- ---------- 1–2. tables ----------
 create table public.jc_push_queue (
@@ -65,6 +71,8 @@ create unique index jc_push_queue_unsent on public.jc_push_queue (user_id, kind,
 create index jc_push_queue_due on public.jc_push_queue (not_before) where sent_at is null;
 create index jc_push_queue_sent on public.jc_push_queue (community_id, sent_at) where sent_at is not null;
 create index jc_push_queue_created on public.jc_push_queue (created_at);
+create index jc_push_queue_user on public.jc_push_queue (user_id);            -- cascades (DB review L4)
+create index jc_push_queue_comm on public.jc_push_queue (community_id);
 alter table public.jc_push_queue enable row level security;
 revoke all on table public.jc_push_queue from anon, authenticated;
 
@@ -122,7 +130,9 @@ as $$
 declare v_lim int := least(greatest(coalesce(p_limit, 100), 1), 100); v_users uuid[]; v jsonb;
 begin
   -- never sent late
-  update jc_push_queue set sent_at = now(), error = 'expired' where sent_at is null and expires_at <= now();
+  update jc_push_queue set sent_at = now(), error = 'expired'
+   where sent_at is null and expires_at <= now()
+     and (claimed_at is null or claimed_at < now() - interval '10 minutes');   -- in flight: done decides (DB review L3)
 
   -- every recipient rule, re-checked now (WP-d enqueues freely; a stale row is closed, never sent)
   update jc_push_queue q set sent_at = now(), error = r.reason
@@ -135,16 +145,16 @@ begin
                    when q2.kind = 'event_todo' and not jc_private.push_is_events_admin(q2.user_id, q2.community_id)
                      then 'not_admin'
                    when q2.kind in ('event_open', 'event_changed', 'event_starting')
-                        and not exists (select 1 from jc_events e where e.id::text = q2.ref
+                        and not exists (select 1 from jc_events e where e.id = nullif(q2.ref, '')::uuid
                                            and e.community_id = q2.community_id and e.status = 'live'
                                            and e.archived_at is null) then 'event_gone'
                    when q2.kind = 'event_open'
-                        and not exists (select 1 from jc_events e where e.id::text = q2.ref and e.signups_open)
+                        and not exists (select 1 from jc_events e where e.id = nullif(q2.ref, '')::uuid and e.signups_open)
                      then 'signups_closed'
                    when q2.kind in ('event_changed', 'event_starting')
                         and not exists (select 1 from jc_event_entries en
                                           join jc_home_members m on m.home_id = en.home_id
-                                         where en.event_id::text = q2.ref and m.user_id = q2.user_id
+                                         where en.event_id = nullif(q2.ref, '')::uuid and m.user_id = q2.user_id
                                            and en.status = 'in' and en.archived_at is null) then 'not_signed_up'
                    when not exists (select 1 from jc_push_subs s where s.user_id = q2.user_id) then 'no_device'
                  end as reason
@@ -182,7 +192,7 @@ begin
                                                                       'lang', s.lang) order by s.created_at), '[]')
                            from jc_push_subs s where s.user_id = c.user_id)) as person
       from c left join jc_events e on c.kind in ('event_open', 'event_changed', 'event_starting')
-                                    and e.id::text = c.ref
+                                    and e.id = nullif(c.ref, '')::uuid
      group by c.user_id) z;
   return v;
 end;
@@ -193,34 +203,42 @@ create function public.jc_push_done(p_results jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 declare v_rows jsonb := coalesce(p_results -> 'rows', '[]'); v_devs jsonb := coalesce(p_results -> 'devices', '[]');
-        v_err text := p_results ->> 'error'; v_people int; v_gone int := 0; v_struck int; k int;
+        v_err text := p_results ->> 'error'; v_people int; v_gone int := 0; v_struck int; k int; v_any_ok boolean;
 begin
   if p_results is null or jsonb_typeof(p_results) <> 'object'
      or jsonb_typeof(v_rows) <> 'array' or jsonb_typeof(v_devs) <> 'array'
      or exists (select 1 from jsonb_array_elements(v_rows) r
-                 where jsonb_typeof(r -> 'id') <> 'number'
+                 where coalesce(jsonb_typeof(r -> 'id'), '') <> 'number' or (r ->> 'id') !~ '^[0-9]{1,18}$'
                     or coalesce(r ->> 'outcome', '') not in ('sent', 'failed', 'too_large', 'retry', 'release'))
      or exists (select 1 from jsonb_array_elements(v_devs) d
                  where coalesce(d ->> 'id', '') !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                    or coalesce(d ->> 'result', '') not in ('ok', 'gone', 'fail', 'transient', 'too_large')
-                    or (d ->> 'result' = 'fail' and coalesce(d ->> 'status', '') !~ '^[1-5][0-9]{2}$')) then
+                    or coalesce(d ->> 'result', '') not in ('ok', 'gone', 'fail', 'transient', 'too_large', 'bad_device')
+                    or (d ->> 'result' = 'fail' and coalesce(d ->> 'status', '') !~ '^[1-5][0-9]{2}$')
+                    or (d ->> 'result' = 'bad_device' and coalesce(d ->> 'reason', '') not in ('bad_key', 'bad_endpoint'))) then
     raise exception 'BAD_RESULTS';
   end if;
 
-  -- devices
-  update jc_push_subs s set fail_count = 0, last_error = null
+  -- devices. A delivered push proves the device alive: last seen moves too, so retention keeps it (security L3).
+  update jc_push_subs s set fail_count = 0, last_error = null, last_seen_at = now()
     from jsonb_array_elements(v_devs) d where d ->> 'result' = 'ok' and s.id = (d ->> 'id')::uuid;
   with g as (delete from jc_push_subs s using jsonb_array_elements(v_devs) d
               where d ->> 'result' = 'gone' and s.id = (d ->> 'id')::uuid returning s.community_id),
        c as (select community_id, count(*)::int n from g group by community_id),
        i as (insert into jc_push_gone (community_id, n) select community_id, n from c returning n)
   select coalesce(sum(n), 0) into v_gone from i;
-  update jc_push_subs s set fail_count = s.fail_count + 1,
-         last_error = case when (d ->> 'status')::int between 300 and 399 then 'redirect ' else 'http ' end
-                      || (d ->> 'status')
-    from jsonb_array_elements(v_devs) d where d ->> 'result' = 'fail' and s.id = (d ->> 'id')::uuid;
+  -- A 'fail' (redirect / other 4xx) counts against the device only when this run delivered to some device: if
+  -- nothing got through, the cause is ours (a wrong VAPID pair or subject answers 401 / 403 everywhere) and five
+  -- such runs must not wipe every subscription (DB review M2, security M2). The status is still recorded.
+  -- 'bad_device' (a key that isn't a real P-256 point, a host off the allow-list) is the device's own and always counts.
+  v_any_ok := exists (select 1 from jsonb_array_elements(v_devs) d where d ->> 'result' = 'ok');
+  update jc_push_subs s set
+         fail_count = s.fail_count + case when d ->> 'result' = 'bad_device' or v_any_ok then 1 else 0 end,
+         last_error = case when d ->> 'result' = 'bad_device' then d ->> 'reason'
+                           when (d ->> 'status')::int between 300 and 399 then 'redirect ' || (d ->> 'status')
+                           else 'http ' || (d ->> 'status') end
+    from jsonb_array_elements(v_devs) d where d ->> 'result' in ('fail', 'bad_device') and s.id = (d ->> 'id')::uuid;
   delete from jc_push_subs s using jsonb_array_elements(v_devs) d
-   where d ->> 'result' = 'fail' and s.id = (d ->> 'id')::uuid and s.fail_count >= 5;
+   where d ->> 'result' in ('fail', 'bad_device') and s.id = (d ->> 'id')::uuid and s.fail_count >= 5;
   get diagnostics v_struck = row_count;
 
   -- rows: only those this run holds (claimed, not finished)
@@ -265,19 +283,39 @@ begin
   insert into jc_push_queue (user_id, community_id, kind, ref, expires_at)
   values (v_user, v_comm, 'test', '', now() + interval '1 hour')
   on conflict (user_id, kind, ref) where sent_at is null
-  do update set community_id = excluded.community_id, expires_at = excluded.expires_at;
+  do update set community_id = excluded.community_id, expires_at = excluded.expires_at, claimed_at = null;
   return jsonb_build_object('queued', true, 'devices', v_devices);
 end;
 $$;
 
 -- ---------- 9. is anything due? (the minute cron's guard) ----------
+-- Also false while the VAPID private key is missing (WP-b's ops step): no point waking the function every minute.
+-- Due rows then wait, so jc_health.push_ok turns false after 30 minutes (DB review L8).
 create function public.jc_push_due() returns boolean
 language sql stable security definer set search_path = public, pg_temp
 as $$
-  select exists (select 1 from jc_push_queue
+  select jc_private.push_vapid_private() is not null and exists (select 1 from jc_push_queue
                   where sent_at is null and not_before <= now() and expires_at > now()
                     and (claimed_at is null or claimed_at < now() - interval '10 minutes'));
 $$;
+
+-- ---------- 9b. the one way in for WP-d (DB review H1, M1) ----------
+-- A row being sent still holds the (user, kind, ref) unsent slot. Enqueueing again while it is out must not be lost:
+-- the upsert clears claimed_at, so jc_push_done (which only finishes rows still claimed) leaves it for the next run,
+-- which sends the latest state (the phone replaces by tag). n stops at 999 so a burst can't fail an organizer's save.
+create function jc_private.push_enqueue(p_user uuid, p_comm text, p_kind text, p_ref text,
+                                        p_not_before timestamptz, p_expires timestamptz) returns void
+language sql security definer set search_path = public, pg_temp
+as $$
+  insert into jc_push_queue as q (user_id, community_id, kind, ref, not_before, expires_at)
+  values (p_user, p_comm, p_kind, coalesce(p_ref, ''), coalesce(p_not_before, now()), p_expires)
+  on conflict (user_id, kind, ref) where sent_at is null
+  do update set n = least(q.n + 1, 999), claimed_at = null, community_id = excluded.community_id,
+                not_before = least(q.not_before, excluded.not_before),
+                expires_at = greatest(q.expires_at, excluded.expires_at);
+$$;
+revoke execute on function jc_private.push_enqueue(uuid, text, text, text, timestamptz, timestamptz)
+  from public, anon, authenticated, service_role;
 
 -- ---------- 10. retention ----------
 create function public.jc_push_retention() returns int

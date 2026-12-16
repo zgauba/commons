@@ -73,6 +73,9 @@ test("payload: every kind, both languages, same-origin path, only title + fixed 
     { title: "Commons", body: "4 updates on Commons", url: "/home/", tag: "updates" });
   assert.equal(push.buildPayload([{ ...ev, id: 7, kind: "event_open", title_ar: null }], "ar").title, "Haq al Laila", "AR falls back to EN title");
   assert.equal(push.buildPayload([{ ...ev, id: 8, kind: "event_open", title_en: "x".repeat(200) }], "en").title.length, 80);
+  assert.equal(push.buildPayload([{ ...ev, id: 8, kind: "event_open", title_en: "🎃".repeat(100) }], "en").title, "🎃".repeat(80), "no split emoji");
+  assert.deepEqual(push.buildPayload([{ id: 10, kind: "some_future_kind", ref: "", n: 1 }], "en"),
+    { title: "Commons", body: "There's an update on Commons.", url: "/home/", tag: "updates" }, "unknown kind is not the test text");
   // a bad ref never becomes a URL
   assert.equal(push.buildPayload([{ ...ev, id: 9, kind: "event_open", ref: "//evil.com" }], "en").url, "/home/");
   for (const lang of ["en", "ar"]) for (const it of [...cases.map((c) => c[0]), { id: 4, kind: "event_todo", ref: "", n: 2 }]) {
@@ -90,6 +93,7 @@ test("classify: each push-service answer", () => {
                  503: "transient", 302: "fail", 301: "fail", 400: "fail", 401: "fail", 403: "fail" };
   for (const [s, r] of Object.entries(want)) assert.equal(push.classify(Number(s)), r, `status ${s}`);
   assert.equal(push.classify(null), "transient");
+  for (const odd of [0, 99, 600, 1.5, NaN]) assert.equal(push.classify(odd), "transient", `status ${odd}`);   // never a 'fail' done would refuse
   assert.equal(push.personOutcome(["gone", "ok"]), "sent");
   assert.equal(push.personOutcome(["fail", "transient"]), "retry");
   assert.equal(push.personOutcome(["too_large", "gone"]), "too_large");
@@ -115,10 +119,11 @@ function fakeService() {
     });
   });
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve({
-    // the library only signs for https:// endpoints, so devices point at https://push.test/… and svc.fetch maps that
+    // the library only signs for https:// endpoints and the sender only sends to the allowed push hosts, so devices point
+    // at https://fcm.googleapis.com/fake/… and svc.fetch maps that
     // to this local server (the redirect's Location stays a plain local URL: following it would show up as a hit)
-    url: (r) => `https://push.test/${r}`, seen, redirects: () => redirectHits,
-    fetch: (u, init) => fetch(u.replace("https://push.test", `http://127.0.0.1:${server.address().port}`), init),
+    url: (r) => `https://fcm.googleapis.com/fake/${r}`, seen, redirects: () => redirectHits,
+    fetch: (u, init) => fetch(u.replace("https://fcm.googleapis.com/fake", `http://127.0.0.1:${server.address().port}`), init),
     close: () => { server.closeAllConnections(); server.close(); },
   })));
 }
@@ -205,7 +210,7 @@ test("early failures still end in jc_push_done with the first error", async () =
   await push.handle(cronReq(), { db, lib, fetch });
   assert.equal(db.calls.at(-1).fn, "jc_push_done");
   assert.equal(db.calls.at(-1).args.p_results.error, "claim: deadlock");
-  // the library throws: the device is not held against, the row is retried, the error is logged
+  // the key isn't a real P-256 point: the device's own problem (bad_device, struck by done), not a run error
   const person = { items: [{ id: 7, kind: "test", ref: "", n: 1 }],
                    devices: [{ id: "00000000-0000-4000-8000-000000000001", endpoint: "https://fcm.googleapis.com/x", p256dh: "x", auth: "y", lang: "en" }] };
   db = fakeDb({ ...base, ...keys, jc_push_claim: { data: [person], error: null } });
@@ -214,9 +219,23 @@ test("early failures still end in jc_push_done with the first error", async () =
   await push.handle(cronReq(), { db, lib: broken, fetch: async () => { fetched++; return new Response(null, { status: 201 }); } });
   const r = db.calls.at(-1).args.p_results;
   assert.equal(fetched, 0);
-  assert.equal(r.error, "build: bad point");
-  assert.deepEqual(r.rows, [{ id: 7, outcome: "retry" }]);
-  assert.deepEqual(r.devices, [{ id: "00000000-0000-4000-8000-000000000001", result: "transient", status: null }]);
+  assert.equal(r.error, null);
+  assert.deepEqual(r.rows, [{ id: 7, outcome: "failed" }]);
+  assert.deepEqual(r.devices, [{ id: "00000000-0000-4000-8000-000000000001", result: "bad_device", status: null, reason: "bad_key" }]);
+  // the real library on a garbage key (the kind WP-a's regex lets through) takes the same path
+  db = fakeDb({ ...base, ...keys, jc_push_claim: { data: [{ ...person, devices: [{ ...person.devices[0], p256dh: "Bx_-".repeat(21) + "Bx1", auth: "Ab-_".repeat(5) + "Zz" }] }], error: null } });
+  await push.handle(cronReq(), { db, lib, fetch: async () => { fetched++; return new Response(null, { status: 201 }); } });
+  assert.equal(db.calls.at(-1).args.p_results.devices[0].reason, "bad_key");
+  assert.equal(fetched, 0);
+  // an endpoint off the push-service allow-list is never fetched (security L2)
+  db = fakeDb({ ...base, ...keys, jc_push_claim: { data: [{ ...person, devices: [{ ...person.devices[0], endpoint: "https://169.254.169.254/latest" }] }], error: null } });
+  await push.handle(cronReq(), { db, lib, fetch: async () => { fetched++; return new Response(null, { status: 201 }); } });
+  assert.deepEqual(db.calls.at(-1).args.p_results.devices[0], { id: "00000000-0000-4000-8000-000000000001", result: "bad_device", status: null, reason: "bad_endpoint" });
+  assert.equal(fetched, 0);
+  for (const e of ["http://fcm.googleapis.com/x", "https://fcm.googleapis.com:8443/x", "https://u@fcm.googleapis.com/x",
+                   "https://fcm.googleapis.com.evil.com/x", "https://notify.windows.com/x", "not a url"]) assert.equal(push.allowedEndpoint(e), false, e);
+  for (const e of ["https://fcm.googleapis.com/fcm/send/x", "https://web.push.apple.com/x", "https://wns2-par02p.notify.windows.com/w/?token=1",
+                   "https://updates.push.services.mozilla.com/wpush/v2/x"]) assert.equal(push.allowedEndpoint(e), true, e);
   // signing fails for an origin (a bad key): every device of that origin is handled, no unhandled rejection escapes
   const two = { items: [{ id: 8, kind: "test", ref: "", n: 1 }], devices: [
     { id: "00000000-0000-4000-8000-000000000002", endpoint: "https://fcm.googleapis.com/a", p256dh: "x", auth: "y", lang: "en" },
@@ -224,18 +243,31 @@ test("early failures still end in jc_push_done with the first error", async () =
   db = fakeDb({ ...base, ...keys, jc_push_claim: { data: [two], error: null } });
   const badSign = { ...lib, vapidHeaders: async () => { throw new Error("bad key"); } };
   await push.handle(cronReq(), { db, lib: badSign, fetch: async () => new Response(null, { status: 201 }) });
-  assert.equal(db.calls.at(-1).args.p_results.error, "build: bad key");
+  assert.equal(db.calls.at(-1).args.p_results.error, "sign: Error");   // a class name only, never the message
   assert.deepEqual(db.calls.at(-1).args.p_results.devices.map((d) => d.result), ["transient", "transient"]);
   // past the time budget: people are released, not sent
   db = fakeDb({ ...base, ...keys, jc_push_claim: { data: [person], error: null } });
   let t = 0;
   await push.handle(cronReq(), { db, lib, fetch, now: () => (t += 100000), budgetMs: 90000 });
   assert.deepEqual(db.calls.at(-1).args.p_results.rows, [{ id: 7, outcome: "release" }]);
-  // done itself fails → 500 naming it
+  // done fails twice → 500 naming it; fails once → retried and the run succeeds
   db = fakeDb({ ...base, ...keys, jc_push_claim: { data: [], error: null }, jc_push_done: { data: null, error: { message: "x" } } });
-  res = await push.handle(cronReq(), { db, lib, fetch });
+  res = await push.handle(cronReq(), { db, lib, fetch, doneRetryMs: 1 });
   assert.equal(res.status, 500);
   assert.equal((await res.json()).error, "done: x");
+  assert.equal(db.calls.filter((c) => c.fn === "jc_push_done").length, 2);
+  let n = 0;
+  db = fakeDb({ ...base, ...keys, jc_push_claim: { data: [], error: null },
+                jc_push_done: () => (++n === 1 ? { data: null, error: { message: "blip" } } : { data: {}, error: null }) });
+  assert.equal((await push.handle(cronReq(), { db, lib, fetch, doneRetryMs: 1 })).status, 200);
+  // a malformed person (devices null) can't stop the run: everyone unreported is released (code review M1)
+  db = fakeDb({ ...base, ...keys, jc_push_claim: { data: [{ items: [{ id: 21, kind: "test", ref: "", n: 1 }], devices: null },
+                                                         { items: [{ id: 22, kind: "test", ref: "", n: 1 }], devices: [] }], error: null } });
+  await push.handle(cronReq(), { db, lib, fetch, concurrency: 1 });
+  const rel = db.calls.at(-1).args.p_results;
+  assert.deepEqual(rel.rows.map((x) => x.id).sort(), [21, 22]);
+  assert.equal(rel.rows.find((x) => x.id === 21).outcome, "release");
+  assert.match(rel.error, /^run: TypeError$/);
 });
 
 // ---------- row 5: RFC 8291 vector, round trip, VAPID ----------
@@ -303,4 +335,23 @@ test("the library tested is the version the function imports", () => {
   assert.equal(pinned, "2.0.0");
   assert.equal(installed, pinned);
   assert.equal(declared, pinned);
+});
+
+test("handler: 25 people, never more than 10 sends at once, everyone reported once", async () => {
+  const vapid = await vapidPair();
+  const d = await devicePair();
+  const people = Array.from({ length: 25 }, (_, i) => ({ items: [{ id: i + 1, kind: "test", ref: "", n: 1 }],
+    devices: [{ id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, endpoint: `https://fcm.googleapis.com/x/${i}`, p256dh: d.p256dh, auth: d.auth, lang: "en" }] }));
+  const db = fakeDb({ jc_cron_nonce_use: { data: true, error: null },
+                      jc_push_vapid: { data: { public_key: vapid.publicKey, private_key: vapid.privateKey }, error: null },
+                      jc_push_claim: { data: people, error: null }, jc_push_done: { data: {}, error: null } });
+  let live = 0, peak = 0;
+  const slowFetch = async () => { live++; peak = Math.max(peak, live); await new Promise((r) => setTimeout(r, 5)); live--; return new Response(null, { status: 201 }); };
+  const res = await push.handle(cronReq(), { db, lib, fetch: slowFetch });
+  assert.equal(res.status, 200);
+  assert.equal(peak, 10);
+  const r = db.calls.at(-1).args.p_results;
+  assert.equal(r.rows.length, 25);
+  assert.ok(r.rows.every((x) => x.outcome === "sent"));
+  assert.equal(new Set(r.rows.map((x) => x.id)).size, 25);
 });

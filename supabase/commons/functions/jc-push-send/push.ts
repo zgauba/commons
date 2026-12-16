@@ -3,7 +3,7 @@
 // Contract docs/plans/WP-c-contract.md. Plain erasable TypeScript only (Node strips the types).
 
 export type Lang = "en" | "ar";
-export type DeviceResult = "ok" | "gone" | "fail" | "transient" | "too_large";
+export type DeviceResult = "ok" | "gone" | "fail" | "transient" | "too_large" | "bad_device";
 export type RowOutcome = "sent" | "failed" | "too_large" | "retry" | "release";
 
 export interface Item { id: number; kind: string; ref: string; n: number; title_en?: string | null; title_ar?: string | null }
@@ -23,8 +23,9 @@ export interface Db { rpc(fn: string, args?: Record<string, unknown>): PromiseLi
 export type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 export interface Deps {
   db: Db; lib: WebPushLib; fetch: FetchLike;
-  now?: () => number; budgetMs?: number; timeoutMs?: number; concurrency?: number;
+  now?: () => number; budgetMs?: number; timeoutMs?: number; concurrency?: number; doneRetryMs?: number;
 }
+export interface DeviceReport { id: string; result: DeviceResult; status: number | null; reason?: "bad_key" | "bad_endpoint" }
 
 export const BATCH = 100;               // people per run (plan: ≤ 100)
 export const TTL_SECONDS = 43200;       // 12 h: a push the phone can't take by then is dropped by the push service
@@ -37,6 +38,15 @@ export const BUDGET_MS = 90000;         // stop starting new people after 90 s (
 const NONCE = /^[0-9a-f]{48}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EVENT_KINDS = ["event_open", "event_changed", "event_starting"];
+// The same push services jc_push_subscribe allows (WP-a): re-checked here so no other write path can aim the sender
+// at an arbitrary URL (security review L2).
+const PUSH_HOSTS = ["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"];
+export function allowedEndpoint(endpoint: string): boolean {
+  let u: URL;
+  try { u = new URL(endpoint); } catch { return false; }
+  if (u.protocol !== "https:" || u.port || u.username || u.password || u.hash) return false;
+  return PUSH_HOSTS.includes(u.hostname) || /^([a-z0-9-]+\.)+notify\.windows\.com$/.test(u.hostname);
+}
 
 const TEXT = {
   en: {
@@ -48,6 +58,7 @@ const TEXT = {
     todo_one: "1 new organizer to-do",
     todo_many: "{n} new organizer to-dos",
     updates: "{n} updates on Commons",
+    update: "There's an update on Commons.",
   },
   ar: {
     brand: "كومنز",
@@ -58,6 +69,7 @@ const TEXT = {
     todo_one: "مهمة جديدة واحدة للمنظمين",
     todo_many: "مهام جديدة للمنظمين: {n}",
     updates: "تحديثات جديدة على كومنز: {n}",
+    update: "هناك تحديث على كومنز.",
   },
 };
 
@@ -77,16 +89,17 @@ export function buildPayload(items: Item[], lang: string): Payload {
   }
   if (EVENT_KINDS.includes(it.kind) && UUID.test(it.ref)) {
     const raw = (lang === "ar" && it.title_ar ? it.title_ar : it.title_en) || "";
-    const title = raw.replace(/\s+/g, " ").trim().slice(0, 80) || t.brand;
+    const title = Array.from(raw.replace(/\s+/g, " ").trim()).slice(0, 80).join("") || t.brand;   // by code point: no split emoji
     return { title, body: t[it.kind as "event_open" | "event_changed" | "event_starting"],
              url: "/events/?id=" + it.ref, tag: it.kind + ":" + it.ref };
   }
-  return { title: t.brand, body: t.test, url: "/home/", tag: "test" };
+  if (it.kind === "test") return { title: t.brand, body: t.test, url: "/home/", tag: "test" };
+  return { title: t.brand, body: t.update, url: "/home/", tag: "updates" };   // a kind this file doesn't know yet
 }
 
 // null = no answer (timeout / network). 429 and 5xx are the push service's problem, never the device's.
 export function classify(status: number | null): DeviceResult {
-  if (status === null) return "transient";
+  if (status === null || !Number.isInteger(status) || status < 100 || status > 599) return "transient";
   if (status >= 200 && status < 300) return "ok";
   if (status === 404 || status === 410) return "gone";
   if (status === 413) return "too_large";
@@ -97,7 +110,7 @@ export function classify(status: number | null): DeviceResult {
 export function personOutcome(results: DeviceResult[]): RowOutcome {
   if (results.includes("ok")) return "sent";
   if (results.includes("transient")) return "retry";
-  if (results.includes("too_large")) return "too_large";
+  if (results.includes("too_large")) return "too_large";   // bad_device, fail, gone: nothing more to try
   return "failed";
 }
 
@@ -110,15 +123,16 @@ export async function buildRequest(lib: WebPushLib, device: Device, payload: Pay
   const authorization = await auth.get(origin)!;
   const body = await lib.encryptNotification({ keys: { p256dh: device.p256dh, auth: device.auth } },
                                              new TextEncoder().encode(JSON.stringify(payload)));
+  return { headers: pushHeaders(authorization), body };
+}
+
+export function pushHeaders(authorization: string): Record<string, string> {
   return {
-    headers: {
-      authorization,
-      ttl: String(TTL_SECONDS),
-      urgency: URGENCY,
-      "content-encoding": "aes128gcm",
-      "content-type": "application/octet-stream",
-    },
-    body,
+    authorization,
+    ttl: String(TTL_SECONDS),
+    urgency: URGENCY,
+    "content-encoding": "aes128gcm",
+    "content-type": "application/octet-stream",
   };
 }
 
@@ -134,6 +148,37 @@ export async function deliver(fetchImpl: FetchLike, endpoint: string, req: PushR
     const name = (e as { name?: string })?.name;
     return { status: null, error: name === "TimeoutError" || name === "AbortError" ? "timeout" : "network" };
   }
+}
+
+// Error text that reaches the log is a class name only: a message can quote its input (an endpoint, key material).
+function errName(e: unknown): string {
+  const n = (e as { name?: unknown })?.name;
+  return typeof n === "string" && /^[A-Za-z]{1,40}$/.test(n) ? n : "Error";
+}
+
+// One device. Device-specific problems (host off the allow-list, a key that isn't a real P-256 point) are the
+// device's own: 'bad_device', struck every time, not a run error. Signing problems are ours: 'transient' + noted.
+export async function sendOne(deps: Deps, d: Device, payload: Payload, vapid: Vapid, auth: Map<string, Promise<string>>,
+                              timeoutMs: number, note: (m: string) => void): Promise<DeviceReport> {
+  if (!allowedEndpoint(d.endpoint)) return { id: d.id, result: "bad_device", status: null, reason: "bad_endpoint" };
+  const origin = new URL(d.endpoint).origin;
+  if (!auth.has(origin)) auth.set(origin, deps.lib.vapidHeaders({ endpoint: d.endpoint }, vapid).then((h) => h.headers.authorization));
+  let authorization: string;
+  try { authorization = await auth.get(origin)!; }
+  catch (e) { note("sign: " + errName(e)); return { id: d.id, result: "transient", status: null }; }
+  let body: Uint8Array;
+  try {
+    body = await deps.lib.encryptNotification({ keys: { p256dh: d.p256dh, auth: d.auth } },
+                                               new TextEncoder().encode(JSON.stringify(payload)));
+  } catch {
+    return { id: d.id, result: "bad_device", status: null, reason: "bad_key" };
+  }
+  const sent = await deliver(deps.fetch, d.endpoint, { headers: pushHeaders(authorization), body }, timeoutMs);
+  const result = classify(sent.status);
+  if (result !== "ok" && result !== "gone") {
+    note(sent.error ?? (sent.status! >= 300 && sent.status! < 400 ? "redirect " : "http ") + sent.status);
+  }
+  return { id: d.id, result, status: sent.status };
 }
 
 function json(status: number, body: unknown): Response {
@@ -156,17 +201,17 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
   let firstError: string | null = null;
   const note = (msg: string) => { if (firstError === null) firstError = msg.slice(0, 500); };
   const rows: { id: number; outcome: RowOutcome }[] = [];
-  const devices: { id: string; result: DeviceResult; status: number | null }[] = [];
+  const devices: DeviceReport[] = [];
+  let people: Person[] = [];
 
   try {
     let vapid: Vapid | null = null;
     const { data: keys, error: keyErr } = await deps.db.rpc("jc_push_vapid");
     const k = keys as { public_key?: string | null; private_key?: string | null } | null;
-    if (keyErr) note("vapid: " + keyErr.message);
+    if (keyErr) note("vapid: " + keyErr.message.slice(0, 200));
     else if (!k?.public_key || !k?.private_key) note("VAPID_KEY_MISSING");
     else vapid = { subject: SUBJECT, publicKey: k.public_key, privateKey: k.private_key };
 
-    let people: Person[] = [];
     if (vapid) {
       const { data, error } = await deps.db.rpc("jc_push_claim", { p_limit: BATCH });
       if (error) note("claim: " + error.message);
@@ -181,34 +226,35 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         if (now() - start > budget) { for (const it of p.items) rows.push({ id: it.id, outcome: "release" }); continue; }
         const results: DeviceResult[] = [];
         for (const d of p.devices) {
-          let result: DeviceResult; let status: number | null = null;
-          try {
-            const r = await buildRequest(deps.lib, d, buildPayload(p.items, d.lang), vapid!, auth);
-            const sent = await deliver(deps.fetch, d.endpoint, r, timeoutMs);
-            status = sent.status; result = classify(status);
-            if (result !== "ok" && result !== "gone") note(sent.error ?? (status! >= 300 && status! < 400 ? "redirect " : "http ") + status);
-          } catch (e) {
-            result = "transient";   // our side (library / key): retried until the row expires, never held against the device
-            note("build: " + String((e as Error)?.message ?? e));
-          }
-          results.push(result);
-          devices.push({ id: d.id, result, status });
+          const out = await sendOne(deps, d, buildPayload(p.items, d.lang), vapid!, auth, timeoutMs, note);
+          results.push(out.result);
+          devices.push(out);
         }
         const outcome = personOutcome(results);
         for (const it of p.items) rows.push({ id: it.id, outcome });
       }
     };
-    await Promise.all(Array.from({ length: Math.min(deps.concurrency ?? CONCURRENCY, Math.max(people.length, 1)) }, worker));
-    // anything claimed but not reached (a crash mid-run) goes back for the next minute
-    const done = new Set(rows.map((r) => r.id));
-    for (const p of people) for (const it of p.items) if (!done.has(it.id)) rows.push({ id: it.id, outcome: "release" });
+    // allSettled: one worker failing must not stop the others mid-send, and every send is over before done is called
+    const settled = await Promise.allSettled(
+      Array.from({ length: Math.min(deps.concurrency ?? CONCURRENCY, Math.max(people.length, 1)) }, worker));
+    for (const r of settled) if (r.status === "rejected") note("run: " + errName(r.reason));
   } catch (e) {
-    note("run: " + String((e as Error)?.message ?? e));
+    note("run: " + errName(e));
+  }
+  // anything claimed but not reported (a malformed person, a crash) goes back for the next minute
+  const reported = new Set(rows.map((r) => r.id));
+  for (const p of people) for (const it of (Array.isArray(p?.items) ? p.items : [])) {
+    if (typeof it?.id === "number" && !reported.has(it.id)) rows.push({ id: it.id, outcome: "release" });
   }
 
-  const { data: summary, error: doneErr } = await deps.db.rpc("jc_push_done", {
-    p_results: { rows, devices, error: firstError },
-  });
+  // The sent state lives only in this call: one retry after a short pause, so a blip doesn't re-send the batch
+  // 10 minutes later (code review M2).
+  const report = { p_results: { rows, devices, error: firstError } };
+  let { data: summary, error: doneErr } = await deps.db.rpc("jc_push_done", report);
+  if (doneErr) {
+    await new Promise((r) => setTimeout(r, deps.doneRetryMs ?? 1000));
+    ({ data: summary, error: doneErr } = await deps.db.rpc("jc_push_done", report));
+  }
   if (doneErr) return json(500, { error: "done: " + doneErr.message, first_error: firstError });
   return json(firstError ? 500 : 200, { summary, error: firstError });
 }

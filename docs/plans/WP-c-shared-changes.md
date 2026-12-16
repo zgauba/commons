@@ -43,16 +43,16 @@ EN, add after `    adm_h_job_ok: "Last ran {t} · {n} removed.",`:
     adm_h_push: "Notifications",
     adm_h_push_ok: "{n} sent in the last 24 hours · {g} phones removed (app deleted).",
     adm_h_push_failed: "Last send had a problem {t} · {n} sent in 24 hours · {g} phones removed.",
-    adm_h_push_backlog: "Stuck: a notification has waited {m} minutes. The platform owner has been emailed.",
+    adm_h_push_backlog: "Stuck: a notification has waited {m} minutes. The platform owner will be emailed.",
 ```
 AR, add after `    adm_h_job_ok: "آخر تشغيل {t} · حُذف {n}.",`:
 ```js
     adm_h_push: "الإشعارات",
     adm_h_push_ok: "أُرسل {n} خلال آخر 24 ساعة · أُزيل {g} هاتف (حُذف التطبيق).",
     adm_h_push_failed: "واجه آخر إرسال مشكلة {t} · أُرسل {n} خلال 24 ساعة · أُزيل {g} هاتف.",
-    adm_h_push_backlog: "متوقف: إشعار ينتظر منذ {m} دقيقة. تم إبلاغ مالك المنصة بالبريد.",
+    adm_h_push_backlog: "متوقف: إشعار ينتظر منذ {m} دقيقة. سيُبلَّغ مالك المنصة بالبريد.",
 ```
-Why: the line's labels, EN + AR (protected module pack). "The platform owner has been emailed" is true once the
+Why: the line's labels, EN + AR (protected module pack). "The platform owner will be emailed" holds once the
 canary's next 6-hourly run sees `jc_health.ok = false` (push_ok false).
 Proving test: contract row 11 (Post-merge): App Health screenshots EN + AR after apply; plus an e2e stub of
 `jc_admin_report` with a `push` object in `tests/e2e/specs/stub.js` (protected: add the `push` key to the stubbed
