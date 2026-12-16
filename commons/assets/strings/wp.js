@@ -27,7 +27,11 @@ Object.assign(JC_STRINGS.en, {
     wp_dismissed: "Notifications weren't turned on. Tap Turn On Notifications to try again.",
     wp_rate: "Too many tries. Try again in a little while.",
     wp_on_fail: "Couldn't turn on notifications on this device. Try again.",
-    wp_off_fail: "Couldn't turn off notifications on this device. Try again."
+    wp_off_fail: "Couldn't turn off notifications on this device. Try again.",
+    wp_test: "Send Me a Test",
+    wp_test_ok: "Test sent. It should arrive on your devices within a minute or two.",
+    wp_test_no_device: "Turn on notifications on this device first.",
+    wp_test_fail: "Couldn't send a test. Try again."
 });
 Object.assign(JC_STRINGS.ar, {
     wp_title: "الإشعارات",
@@ -56,5 +60,9 @@ Object.assign(JC_STRINGS.ar, {
     wp_dismissed: "لم تُفعَّل الإشعارات. اضغط «فعّل الإشعارات» للمحاولة مجدداً.",
     wp_rate: "محاولات كثيرة. حاول مرة أخرى بعد قليل.",
     wp_on_fail: "تعذّر تفعيل الإشعارات على هذا الجهاز. حاول مرة أخرى.",
-    wp_off_fail: "تعذّر إيقاف الإشعارات على هذا الجهاز. حاول مرة أخرى."
+    wp_off_fail: "تعذّر إيقاف الإشعارات على هذا الجهاز. حاول مرة أخرى.",
+    wp_test: "أرسل لي إشعاراً تجريبياً",
+    wp_test_ok: "أُرسل الإشعار التجريبي. سيصل إلى أجهزتك خلال دقيقة أو دقيقتين.",
+    wp_test_no_device: "فعّل الإشعارات على هذا الجهاز أولاً.",
+    wp_test_fail: "تعذّر إرسال الإشعار التجريبي. حاول مرة أخرى."
 });

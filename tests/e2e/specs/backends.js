@@ -244,6 +244,8 @@ function healthReport(over = {}) {
       orphan_users: { last_at: ago(600), affected: 0, error: null, stale: false, never_run: false },
       photo_purge: { last_at: ago(580), affected: 2, error: null, stale: false, never_run: false },
     },
+    push: { sent_24h: { test: 2, event_open: 3 }, gone_24h: 1, oldest_due_minutes: null, backlog: false,   // WP-c
+            last_run_at: ago(5), last_run_failed: false, last_error: null },
   }, over);
 }
 const NOTICES = [

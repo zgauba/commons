@@ -491,7 +491,9 @@ function pushHtml(){
         '" aria-checked="' + yes + '" aria-label="' + esc(name) + '"' + (pushBusy ? ' disabled' : '') + '>' +
         esc(jcT(yes ? "wp_sw_on" : "wp_sw_off")) + '</button></li>';
     }).join("") + '</ol>';
-  if (here) body += '<button class="btn ghost" type="button" id="pushOff"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_off")) + '</button>';
+  /* WP-c: Send Me a Test (jc_push_test queues a test for this person's devices; the sender runs every minute) */
+  if (here) body += '<div class="row"><button class="btn ghost" type="button" id="pushTest"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_test")) + '</button>' +
+    '<button class="btn ghost" type="button" id="pushOff"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_off")) + '</button></div>';
   if (dev === "ok" && s && !s.error && s.public_key) body += '<p class="help" id="pushDisclosure">' + esc(jcT("wp_disclosure")) + '</p>';
   return '<div class="section" id="pushSec"><h2>' + esc(jcT("wp_title")) + '</h2><div class="panel">' + body +
     '<p class="msg" id="pushMsg" role="alert"></p></div></div>';
@@ -522,6 +524,15 @@ function wirePush(){
     var go = jcPushTurnOn(pushSt.public_key);   /* asks for permission now, inside the tap */
     pushBusy = true; busy("pushOn", true);
     go.then(function(st){ pushBusy = false; pushSt = st; pushPaint(true, jcT("wp_on_ok"), "#pushKinds button"); }, pushFail("wp_on_fail"));
+  });
+  on("pushTest", function(){
+    if (pushBusy) return;
+    pushBusy = true; busy("pushTest", true);
+    rpc("jc_push_test", {}).then(function(){ pushBusy = false; pushPaint(true, jcT("wp_test_ok"), "#pushTest"); }, function(e){
+      pushBusy = false;
+      var c = e && e.code;
+      pushPaint(false, c === "RATE_LIMITED" ? jcT("wp_rate") : c === "NO_DEVICE" ? jcT("wp_test_no_device") : jcT("wp_test_fail"), "#pushTest");
+    });
   });
   on("pushOff", function(){
     if (pushBusy) return;

@@ -29,7 +29,9 @@ test("all healthy: one ✅ summary, every check in words, notices listed by home
   await expect(row(page, "Locked out right now")).toContainText("Nobody.");
   await expect(row(page, "Wrong codes (whole platform)")).toContainText("3 wrong admin codes · 7 wrong join codes since");
   await expect(row(page, "Activity")).toContainText("14 switch flips · 3 neighbor reports · 2 sign-up changes");
-  await expect(page.locator(".hrow")).toHaveCount(9);
+  await expect(row(page, "Notifications")).toContainText("5 sent in the last 24 hours · phones removed (app deleted): 1.");   // WP-c
+  await expect(row(page, "Notifications")).toHaveClass(/\bok\b/);
+  await expect(page.locator(".hrow")).toHaveCount(10);
   // notices: the home's label + village, never the account stored in `detail`
   await expect(page.locator("h2", { hasText: "Notices" })).toHaveText("Notices (2)");
   await expect(page.locator(".fblist li").nth(0)).toContainText("Villa 7 · Ain Al Maha");
@@ -107,10 +109,10 @@ test("a flag the server always sends, missing, is 'couldn't check' — not ✅ (
   await expect(row(page, "unused accounts")).toHaveClass(/\bunknown\b/);
 });
 
-test("an empty report: nine 'couldn't check', no ✅ anywhere", async ({ page }) => {
+test("an empty report: ten 'couldn't check' (WP-c added Notifications), no ✅ anywhere", async ({ page }) => {
   await openHealth(page, { report: {} });
-  await expect(page.locator(".hrow.unknown")).toHaveCount(9);
-  await expect(page.locator(".hsum")).toHaveText("⚠️ 9 things need a look.");
+  await expect(page.locator(".hrow.unknown")).toHaveCount(10);
+  await expect(page.locator(".hsum")).toHaveText("⚠️ 10 things need a look.");
   await expect(page.locator(".hrow.ok")).toHaveCount(0);
 });
 
@@ -185,7 +187,7 @@ test("a community admin who isn't the platform owner: no whole-platform rows; lo
   await expect(row(page, "unused accounts")).toHaveClass(/\bok\b/);
   await expect(row(page, "unused accounts")).toContainText("Last ran 10 h ago.");
   await expect(row(page, "expired photos")).toHaveClass(/\bbad\b/);
-  await expect(page.locator(".hrow")).toHaveCount(7);
+  await expect(page.locator(".hrow")).toHaveCount(8);
   await expect(row(page, "Storage")).toHaveCount(0);
   await expect(row(page, "Wrong codes")).toHaveCount(0);
   await expect(row(page, "Locked out")).toContainText("1 after wrong admin codes.");
@@ -199,4 +201,58 @@ test("soft archive: a moderation_spike notice reads as Pets moderation with its 
   await expect(page.locator(".fblist li .fbkind")).toHaveText("Pets moderation");
   await expect(page.locator(".fblist li .fbbody")).toHaveText("A lot of moderation in the last 24 hours: 9 animals archived, 2 restored, 3 sightings hidden, 0 shown again. Check the admin log and talk to the Pets organizers if it looks wrong.");
   await expect(page.locator(".fblist li [data-nhome]")).toHaveCount(0);
+});
+
+// ---------- WP-c: the Notifications line (jc_admin_report().push) ----------
+const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+const pushReport = (p) => healthReport({ push: Object.assign({ sent_24h: {}, gone_24h: 0, oldest_due_minutes: null, backlog: false,
+                                                               last_run_at: null, last_run_failed: false, last_error: null }, p) });
+
+test("WP-c Notifications: stuck queue is red with the minutes; the owner sees the error text", async ({ page }) => {
+  await openHealth(page, { report: pushReport({ backlog: true, oldest_due_minutes: 42, last_run_at: ago(41), last_run_failed: true,
+                                                last_error: "VAPID_KEY_MISSING" }) });
+  await expect(row(page, "Notifications")).toHaveClass(/\bbad\b/);
+  await expect(row(page, "Notifications")).toContainText("Stuck: a notification has waited 42 minutes. The platform owner will be emailed.");
+  await expect(row(page, "Notifications")).toContainText("VAPID_KEY_MISSING");
+  await expect(page.locator(".hsum")).not.toHaveText("✅ All good.");
+});
+
+test("WP-c Notifications: a failed last send is amber with counts; a non-owner never sees error text", async ({ page }) => {
+  const r = pushReport({ sent_24h: { test: 1 }, gone_24h: 2, last_run_at: ago(3), last_run_failed: true });   // server strips last_error
+  delete r.storage; delete r.failures_since_baseline;
+  await openHealth(page, { owner: false, report: r });
+  await expect(row(page, "Notifications")).toHaveClass(/\bwarn\b/);
+  await expect(row(page, "Notifications")).toContainText("Last send had a problem 3 min ago · 1 sent in 24 hours · phones removed: 2.");
+});
+
+test("WP-c Notifications: nothing sent yet is green; an odd shape is 'couldn't check', never green; Arabic", async ({ page }) => {
+  await openHealth(page, { report: pushReport({}) });
+  await expect(row(page, "Notifications")).toHaveClass(/\bok\b/);
+  await expect(row(page, "Notifications")).toContainText("0 sent in the last 24 hours · phones removed (app deleted): 0.");
+  await page.locator("#langBtn").click();
+  await expect(row(page, "الإشعارات")).toContainText("أُرسل 0 خلال آخر 24 ساعة");
+});
+
+for (const [name, push] of [
+  ["no push block", undefined],
+  ["sent_24h not an object", { sent_24h: "x" }],
+  ["a non-number count inside sent_24h", { sent_24h: { test: "x" } }],
+  ["gone_24h missing", { gone_24h: undefined }],
+  ["backlog not a boolean", { backlog: "false" }],
+  ["last_run_failed missing", { last_run_failed: undefined }],
+]) {
+  test("WP-c Notifications: " + name + " is 'couldn't check', never green", async ({ page }) => {
+    const r = push === undefined ? healthReport() : pushReport(push);
+    if (push === undefined) delete r.push;
+    await openHealth(page, { report: r });
+    await expect(row(page, "Notifications")).toHaveClass(/\bunknown\b/);
+  });
+}
+
+test("WP-c Notifications: a non-owner never sees error text, even if a report carried it", async ({ page }) => {
+  const r = pushReport({ last_run_at: ago(3), last_run_failed: true, last_error: "SECRET_DETAIL" });
+  delete r.storage; delete r.failures_since_baseline;
+  await openHealth(page, { owner: false, report: r });
+  await expect(row(page, "Notifications")).toHaveClass(/\bwarn\b/);
+  await expect(page.locator("#view")).not.toContainText("SECRET_DETAIL");
 });

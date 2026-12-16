@@ -418,6 +418,19 @@ function healthChecks(r){
     else unknown(label);
   });
 
+  /* WP-c: web push for this community (jc_admin_report().push); last_error is the owner's only (server strips it) */
+  var pu = hObj(r.push);
+  /* every field the server always sends, checked: an odd one is "couldn't check", never green (review M1, L1) */
+  if (!pu || !hObj(pu.sent_24h) || !hNum(pu.gone_24h) || typeof pu.backlog !== "boolean" || typeof pu.last_run_failed !== "boolean" ||
+      Object.keys(pu.sent_24h).some(function(k){ return !hNum(pu.sent_24h[k]); })) unknown("adm_h_push");
+  else {
+    var sent = Object.keys(pu.sent_24h).reduce(function(s, k){ return s + pu.sent_24h[k]; }, 0);
+    var pnote = owner && pu.last_error ? String(pu.last_error) : "";
+    if (pu.backlog) row("adm_h_push", "bad", jcFmt("adm_h_push_backlog", { m: hNum(pu.oldest_due_minutes) ? pu.oldest_due_minutes : "?" }), pnote);
+    else if (pu.last_run_failed === true) row("adm_h_push", "warn", jcFmt("adm_h_push_failed", { t: hAgo(pu.last_run_at) || "?", n: sent, g: pu.gone_24h }), pnote);
+    else row("adm_h_push", "ok", jcFmt("adm_h_push_ok", { n: sent, g: pu.gone_24h }));
+  }
+
   /* whole-platform numbers (storage, wrong codes, join lockouts): the platform owner only (Zee, 2026-11-06);
      the server still sends them to any community admin until the per-community split */
   var st = owner ? hObj(r.storage) : "skip";
