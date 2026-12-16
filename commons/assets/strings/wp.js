@@ -13,7 +13,7 @@ Object.assign(JC_STRINGS.en, {
     wp_on_here: "On for this device.",
     wp_turn_on: "Turn On Notifications",
     wp_turn_off: "Turn Off on This Device",
-    wp_disclosure: "Your phone's maker (Apple, Google or your browser) delivers these; they can't read them. Commons keeps this device's push address, its two keys and your language, and the kinds you choose. They're deleted when you turn notifications off, sign out or delete your account. Turn them off here any time.",
+    wp_disclosure: "Your phone's maker (Apple, Google or your browser) delivers these; they can't read them. For this device Commons keeps its push address, its two keys, your language and when it was last seen; they're deleted when you turn notifications off here, sign out or delete your account. The kinds you choose stay on your account until you change them or delete your account. Turn them off here any time.",
     wp_starts_soon: "Notifications start soon. Choose the ones you want; each stays off until you turn it on. \"Your event\" means one your home signed up for.",
     wp_kind_event_open: "Sign-ups open for an event",
     wp_kind_event_changed: "Your event's date or time changes",
@@ -26,7 +26,8 @@ Object.assign(JC_STRINGS.en, {
     wp_off_ok: "Turned off on this device.",
     wp_dismissed: "Notifications weren't turned on. Tap Turn On Notifications to try again.",
     wp_rate: "Too many tries. Try again in a little while.",
-    wp_on_fail: "Couldn't turn on notifications on this device. Try again."
+    wp_on_fail: "Couldn't turn on notifications on this device. Try again.",
+    wp_off_fail: "Couldn't turn off notifications on this device. Try again."
 });
 Object.assign(JC_STRINGS.ar, {
     wp_title: "الإشعارات",
@@ -41,7 +42,7 @@ Object.assign(JC_STRINGS.ar, {
     wp_on_here: "مفعّلة على هذا الجهاز.",
     wp_turn_on: "فعّل الإشعارات",
     wp_turn_off: "أوقفها على هذا الجهاز",
-    wp_disclosure: "تُوصل هذه الإشعارات الشركة المصنّعة لهاتفك (Apple أو Google أو متصفحك)، ولا يمكنها قراءتها. يحتفظ Commons بعنوان الإشعارات لهذا الجهاز ومفتاحيه ولغتك، وبالأنواع التي تختارها. تُحذف عند إيقاف الإشعارات أو تسجيل الخروج أو حذف حسابك. يمكنك إيقافها من هنا في أي وقت.",
+    wp_disclosure: "تُوصل هذه الإشعارات الشركة المصنّعة لهاتفك (Apple أو Google أو متصفحك)، ولا يمكنها قراءتها. يحتفظ Commons لهذا الجهاز بعنوان الإشعارات ومفتاحيه ولغتك وآخر وقت ظهر فيه، وتُحذف عند إيقاف الإشعارات من هنا أو تسجيل الخروج أو حذف حسابك. أما الأنواع التي تختارها فتبقى في حسابك حتى تغيّرها أو تحذف حسابك. يمكنك إيقافها من هنا في أي وقت.",
     wp_starts_soon: "تبدأ الإشعارات قريباً. اختر ما تريده؛ يبقى كل نوع متوقفاً حتى تفعّله. «فعاليتك» تعني فعالية سجّل فيها منزلك.",
     wp_kind_event_open: "فتح التسجيل في فعالية",
     wp_kind_event_changed: "تغيّر تاريخ فعاليتك أو وقتها",
@@ -54,5 +55,6 @@ Object.assign(JC_STRINGS.ar, {
     wp_off_ok: "تم الإيقاف على هذا الجهاز.",
     wp_dismissed: "لم تُفعَّل الإشعارات. اضغط «فعّل الإشعارات» للمحاولة مجدداً.",
     wp_rate: "محاولات كثيرة. حاول مرة أخرى بعد قليل.",
-    wp_on_fail: "تعذّر تفعيل الإشعارات على هذا الجهاز. حاول مرة أخرى."
+    wp_on_fail: "تعذّر تفعيل الإشعارات على هذا الجهاز. حاول مرة أخرى.",
+    wp_off_fail: "تعذّر إيقاف الإشعارات على هذا الجهاز. حاول مرة أخرى."
 });

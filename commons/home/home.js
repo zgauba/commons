@@ -195,7 +195,8 @@ var VIEWS = {
     /* WP-b: this device stops getting this person's pushes first (never blocks: 3 s at most) */
     on("signOut", function(){
       busy("signOut", true);
-      jcPushForget().then(function(){ return jcDb.auth.signOut(); }).then(function(){ location.href = "../"; });
+      jcPushForget().then(function(){ return jcDb.auth.signOut(); })
+        .then(function(){ location.href = "../"; }, function(){ busy("signOut", false); showErr("NETWORK"); });
     });
     on("leave", function(){
       if (!window.confirm(jcFmt("mh_leave_confirm", { h: homeTitle() }))) return;
@@ -207,6 +208,7 @@ var VIEWS = {
       if (el("delConfirm").value.trim() !== "DELETE") return showErr("CONFIRM_REQUIRED");
       busy("delete", true);
       rpc("jc_account_delete", { p_confirm: "DELETE" })
+        .then(function(){ return jcPushForget(); })   /* WP-b: the server rows went with the account; drop the browser's too */
         .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
         .then(function(){ location.href = "../"; },
               function(e){ busy("delete", false); showErr(e.code); });
@@ -500,27 +502,32 @@ function pushPaint(ok, text, focusSel){
   sec.outerHTML = pushHtml();
   wirePush();
   if (text) { var m = el("pushMsg"); m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; }
-  var f = focusSel && document.querySelector(focusSel);
-  if (f) f.focus();
+  var f = focusSel && (document.querySelector(focusSel) || el("pushState"));
+  if (f) { if (f.id === "pushState") f.tabIndex = -1; f.focus(); }
 }
-function pushFail(e){
-  pushBusy = false;
-  var c = e && e.code;
-  pushPaint(false, c === "RATE_LIMITED" ? jcT("wp_rate") : c === "PUSH_DISMISSED" ? jcT("wp_dismissed")
-    : c === "PUSH_DENIED" ? "" : c && c !== "UNKNOWN" && c !== "NETWORK" ? jcErrText(e) : jcT("wp_on_fail"));
+/* a failed Turn On / Turn Off: say why (fallback = that action's own sentence); focus goes back to the button,
+   else to the state line (review: focus was dropped to the page) */
+function pushFail(fallback){
+  return function(e){
+    pushBusy = false;
+    var c = e && e.code;
+    pushPaint(false, c === "RATE_LIMITED" ? jcT("wp_rate") : c === "PUSH_DISMISSED" ? jcT("wp_dismissed")
+      : c === "PUSH_DENIED" ? "" : c && c !== "UNKNOWN" && c !== "NETWORK" ? jcErrText(e) : jcT(fallback),
+      el("pushOn") || el("pushOff") ? "#pushOn, #pushOff" : "#pushState");
+  };
 }
 function wirePush(){
   on("pushOn", function(){
     if (pushBusy) return;
     var go = jcPushTurnOn(pushSt.public_key);   /* asks for permission now, inside the tap */
     pushBusy = true; busy("pushOn", true);
-    go.then(function(st){ pushBusy = false; pushSt = st; pushPaint(true, jcT("wp_on_ok"), "#pushKinds button"); }, pushFail);
+    go.then(function(st){ pushBusy = false; pushSt = st; pushPaint(true, jcT("wp_on_ok"), "#pushKinds button"); }, pushFail("wp_on_fail"));
   });
   on("pushOff", function(){
     if (pushBusy) return;
     pushBusy = true; busy("pushOff", true);
     jcPushTurnOff().then(function(st){ return st || rpc("jc_push_status", { p_endpoint: null }); })
-      .then(function(st){ pushBusy = false; pushSt = st; pushPaint(true, jcT("wp_off_ok"), "#pushOn"); }, pushFail);
+      .then(function(st){ pushBusy = false; pushSt = st; pushPaint(true, jcT("wp_off_ok"), "#pushOn"); }, pushFail("wp_off_fail"));
   });
   var list = el("pushKinds");
   if (list) list.addEventListener("click", function(e){

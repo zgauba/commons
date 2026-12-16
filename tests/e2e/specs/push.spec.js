@@ -6,7 +6,7 @@ const { stubBackend, MEMBER } = require("./stub");
 const { signIn } = require("./backends");
 const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2 } = require("./push-backend");
 
-const DISCLOSURE = "Your phone's maker (Apple, Google or your browser) delivers these; they can't read them. Commons keeps this device's push address, its two keys and your language, and the kinds you choose. They're deleted when you turn notifications off, sign out or delete your account. Turn them off here any time.";
+const DISCLOSURE = "Your phone's maker (Apple, Google or your browser) delivers these; they can't read them. For this device Commons keeps its push address, its two keys, your language and when it was last seen; they're deleted when you turn notifications off here, sign out or delete your account. The kinds you choose stay on your account until you change them or delete your account. Turn them off here any time.";
 const keyBytes = (b64) => Array.from(Buffer.from(b64, "base64url"));
 
 async function setup(page, back = {}, dev = {}) {
@@ -243,6 +243,25 @@ test("Turn Off on This Device: server row, then the browser's subscription and t
   const log = await pushLog(page);
   expect([log.unsub, log.unreg]).toEqual([1, 1]);
   await expect(page.locator("#pushKinds")).toHaveCount(0);           // no device left on the account
+});
+
+test("a failed Turn Off says so (not 'turn on'), keeps it on and puts focus back on the button", async ({ page }) => {
+  await setup(page, { endpoints: [EP1], unsubFail: true }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+  await openAccount(page);
+  await page.locator("#pushOff").click();
+  await expect(page.locator("#pushMsg")).toHaveText("Couldn't turn off notifications on this device. Try again.");
+  await expect(page.locator("#pushState")).toHaveText("On for this device.");
+  await expect(page.locator("#pushOff")).toBeFocused();
+  const log = await pushLog(page);
+  expect([log.unsub, log.unreg]).toEqual([0, 0]);                  // nothing torn down when the server refused
+});
+
+test("RATE_LIMITED on Turn On puts focus back on Turn On", async ({ page }) => {
+  await setup(page, { rate: true }, { standalone: true });
+  await openAccount(page);
+  await page.locator("#pushOn").click();
+  await expect(page.locator("#pushMsg")).toHaveText("Too many tries. Try again in a little while.");
+  await expect(page.locator("#pushOn")).toBeFocused();
 });
 
 // ---------- row 5: Sign Out ----------

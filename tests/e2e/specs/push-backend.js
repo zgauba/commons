@@ -34,6 +34,7 @@ function pushBackend(opts = {}) {
     },
     jc_push_unsubscribe: (a) => {
       if (opts.hangUnsub) return new Promise(() => {});        // never answers
+      if (opts.unsubFail) return { status: 503, body: { message: "upstream unavailable" } };   // → UNKNOWN in the app
       st.endpoints = st.endpoints.filter((e) => e !== a.p_endpoint);
       return ok(status(a.p_endpoint));
     },
