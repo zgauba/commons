@@ -38,7 +38,8 @@ a.go.ghost, button.go.ghost{background:transparent; color:var(--jc-ink); border:
 
 /* ---- HV2c hub, from the HV2 mockup (feat/hv2-mockup): For You · Explore · What You Can Do Here ---- */
 main{max-width:560px}
-#hub h2.group, /* For You: one link per card */
+#hub h2.group, #picker h2.group{margin:6px 0 0}
+/* For You: one link per card */
 .foryou{list-style:none; margin:0; padding:0; display:grid; gap:8px}
 a.fy, a.fy:visited{display:flex; gap:12px; align-items:flex-start; min-height:44px; text-decoration:none; color:var(--jc-ink);
   background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px; font-size:15px}
@@ -89,7 +90,6 @@ a.tile:active{background:var(--jc-surface-2)}
 .explain .foot a{font-weight:700}
 
 /* ---- LV2: the signed-out page (docs/plans/LV2-contract.md) ---- */
-#picker h2.group{margin:6px 0 0}
 /* Sign Up (primary) + Sign In (outlined), side by side */
 .duo{display:grid; grid-template-columns:1fr 1fr; gap:10px}
 .duo .btn{text-align:center; text-decoration:none}
