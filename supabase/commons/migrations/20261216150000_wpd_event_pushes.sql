@@ -20,8 +20,10 @@
 -- 5. jc_private.push_notices_trg() AFTER INSERT on jc_admin_notices (trigger jc_admin_notices_push): over_cap,
 --    event_ended, autoclose_failed → event_todo (ref '') for that community's Events organizers
 --    (jc_private.push_is_events_admin) with the kind on and a device. Due +10 min; expires +24 h. Other kinds: nothing.
+--    over_cap (resident-caused, no one-open limit): only when no other over_cap notice in that community in 6 hours.
+--    A time change also lowers (never raises) the expiry of the event's unsent event_open / event_starting rows.
 -- 6. jc_private.push_starting_scan() + cron jc-push-starting '0 * * * *': event_starting for 'in' homes' members of
---    live dated events starting in [now + 90 min, now + 150 min); expires at the start; skipped for anyone already
+--    live dated events starting in [now + 90 min, now + 160 min); expires at the start; skipped for anyone already
 --    queued for that event in the last 3 hours (a rerun, or a second pass after the first was sent, is a no-op).
 -- Every enqueue: due time through push_due_at; a row whose expiry is not after its due time is not queued.
 -- Grants: no new API-callable function (all in jc_private, callable by no API role); anon 4 / authenticated 176.
@@ -29,7 +31,6 @@
 --   drop trigger jc_events_push on public.jc_events; drop trigger jc_admin_notices_push on public.jc_admin_notices;
 --   drop function jc_private.push_events_trg(), jc_private.push_notices_trg(), jc_private.push_starting_scan(),
 --     jc_private.push_fail(text, text, uuid, text, text), jc_private.push_due_at(text, timestamptz);
---   update public.jc_admin_notices set resolved_at = now() where kind = 'push_failed' and resolved_at is null;
 --   delete from public.jc_admin_notices where kind = 'push_failed';
 --   restore jc_admin_notices_kind_check without 'push_failed' (the list in 20261117090000_soft_archive.sql);
 --   delete from public.jc_push_queue where kind in ('event_open', 'event_changed', 'event_starting', 'event_todo')
@@ -102,7 +103,8 @@ begin
             and exists (select 1 from jc_push_subs s where s.user_id = a.user_id)
             and not exists (select 1 from jc_push_queue q
                              where q.user_id = a.user_id and q.kind = 'event_open' and q.ref = new.id::text
-                               and q.sent_at is not null and q.error is null);          -- once per event per person
+                               and q.sent_at is not null and q.error is null)            -- once per event per person
+          order by a.user_id;                                       -- one lock order for every fan-out (DB L2)
       end if;
     exception when others then
       perform jc_private.push_fail(new.community_id, 'event_open', new.id, new.title_en, sqlstate);
@@ -117,6 +119,9 @@ begin
       -- the latest start decides: push_enqueue keeps the later expiry, so set it on the unsent rows first
       update jc_push_queue set expires_at = v_exp
        where kind = 'event_changed' and ref = new.id::text and sent_at is null;
+      -- an earlier start also caps the other unsent rows of this event (never raises them; DB review M3)
+      update jc_push_queue set expires_at = least(expires_at, coalesce(new.starts_at, expires_at))
+       where kind in ('event_open', 'event_starting') and ref = new.id::text and sent_at is null;
       if v_exp > v_due then
         perform jc_private.push_enqueue(m.user_id, new.community_id, 'event_changed', new.id::text, v_due, v_exp)
            from jc_event_entries en
@@ -125,7 +130,8 @@ begin
            join jc_push_prefs p on p.user_id = m.user_id
           where en.event_id = new.id and en.status = 'in' and en.archived_at is null
             and 'event_changed' = any (p.kinds)
-            and exists (select 1 from jc_push_subs s where s.user_id = m.user_id);
+            and exists (select 1 from jc_push_subs s where s.user_id = m.user_id)
+          order by m.user_id;
       end if;
     exception when others then
       perform jc_private.push_fail(new.community_id, 'event_changed', new.id, new.title_en, sqlstate);
@@ -153,6 +159,14 @@ begin
                        where c.id = new.community_id), false) then
     return null;
   end if;
+  -- over_cap comes from residents (an invite accepted into a full home) and has no one-open limit: at most one
+  -- over_cap-driven push round per community per 6 hours, so two residents can't page the organizers all day
+  -- (security review M1). The notice itself is still written and listed.
+  if new.kind = 'over_cap' and exists (select 1 from jc_admin_notices o
+                                        where o.community_id = new.community_id and o.kind = 'over_cap'
+                                          and o.id <> new.id and o.created_at > now() - interval '6 hours') then
+    return null;
+  end if;
   begin
     v_due := jc_private.push_due_at(new.community_id, now() + interval '10 minutes');
     if v_exp > v_due then
@@ -160,11 +174,12 @@ begin
          from jc_accounts a join jc_push_prefs p on p.user_id = a.user_id
         where a.community_id = new.community_id and 'event_todo' = any (p.kinds)
           and exists (select 1 from jc_push_subs s where s.user_id = a.user_id)
-          and jc_private.push_is_events_admin(a.user_id, new.community_id);
+          and jc_private.push_is_events_admin(a.user_id, new.community_id)
+        order by a.user_id;
     end if;
   exception when others then
     perform jc_private.push_fail(new.community_id, 'event_todo',
-                                 case when new.detail ->> 'event_id' ~ '^[0-9a-f-]{36}$'
+                                 case when new.detail ->> 'event_id' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
                                       then (new.detail ->> 'event_id')::uuid end,
                                  new.detail ->> 'title', sqlstate);
   end;
@@ -188,7 +203,8 @@ begin
   for r in select ev.id, ev.community_id, ev.starts_at, ev.title_en from jc_events ev
              join jc_communities c on c.id = ev.community_id
             where ev.status = 'live' and ev.archived_at is null
-              and ev.starts_at >= now() + interval '90 minutes' and ev.starts_at < now() + interval '150 minutes'
+              -- 70 minutes wide for an hourly job: a late run leaves no gap; the 3-hour guard makes overlap a no-op
+              and ev.starts_at >= now() + interval '90 minutes' and ev.starts_at < now() + interval '160 minutes'
               and coalesce((c.modules -> 'events' ->> 'enabled')::boolean, false) loop
     begin
       v_due := jc_private.push_due_at(r.community_id, now());
@@ -203,13 +219,20 @@ begin
             and exists (select 1 from jc_push_subs s where s.user_id = m.user_id)
             and not exists (select 1 from jc_push_queue q
                              where q.user_id = m.user_id and q.kind = 'event_starting' and q.ref = r.id::text
-                               and q.created_at > now() - interval '3 hours');
+                               and q.created_at > now() - interval '3 hours')
+          order by m.user_id;
         get diagnostics k = row_count; n := n + k;
       end if;
     exception when others then
       perform jc_private.push_fail(r.community_id, 'event_starting', r.id, r.title_en, sqlstate);
     end;
   end loop;
+  return n;
+exception when others then
+  -- the scan itself broke (not one event): tell every community that has Events on, so App Health shows that
+  -- "starting soon" stopped (DB review M4); push_fail never raises
+  perform jc_private.push_fail(c.id, 'event_starting', null, null, sqlstate)
+     from jc_communities c where coalesce((c.modules -> 'events' ->> 'enabled')::boolean, false);
   return n;
 end;
 $$;

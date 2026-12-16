@@ -1,5 +1,5 @@
 -- WP-d — the v1 Events push kinds start queuing. Contract docs/plans/WP-d-contract.md:
---   row 1 E01–E10 · row 2 E20–E26 · row 3 E30–E35 · row 4 E40–E44 · row 5 E50–E56 · row 6 E60–E69 · row 6b E70 + E81
+--   row 1 E01–E10 · row 2 E20–E27 · row 3 E30–E35 · row 4 E40–E45 · row 5 E50–E58 · row 6 E60–E69 · row 6b E70 + E81
 --   · row 7 E80–E82 · row 12 E90–E92b.
 -- Each fails on the code live before WP-d (no trigger queues anything; no push_due_at / push_starting_scan).
 -- Own communities (testville60, testville60b, testville60d, testville60q) — never a real community.
@@ -20,11 +20,13 @@ declare
   q1 uuid := '00000000-0000-4000-8000-000000006009';  -- testville60q (quiet hours now), event_open on
   d1 uuid := '00000000-0000-4000-8000-000000006010';  -- testville60d (Events off), home in; every event kind on
   oo uuid := '00000000-0000-4000-8000-000000006011';  -- Events organizer of testville60 with every kind OFF
+  ar uuid := '00000000-0000-4000-8000-000000006012';  -- home H4 whose entries are archived; every event kind on
+  q2 uuid := '00000000-0000-4000-8000-000000006013';  -- testville60q: community admin + home HQ in; every kind on
   pk  text := repeat('Bx_-', 21) || 'Bx1';
   au  text := repeat('Ab-_', 5) || 'Zz';
   allk text[] := array['event_open', 'event_changed', 'event_starting'];
   h integer; o int; tz_day text; tz_q text;
-  h1 uuid; h2 uuid; h3 uuid; hb uuid; hd uuid;
+  h1 uuid; h2 uuid; h3 uuid; hb uuid; hd uuid; h4 uuid; hq uuid; evS90 uuid; evQ3 uuid; evQ4 uuid; evQ5 uuid; evF2 uuid;
   evA uuid; evCS uuid; evD uuid; evOff uuid; evB uuid; evBb uuid; evS uuid; evS80 uuid; evS160 uuid; evSd uuid;
   evSb uuid; evSoff uuid; evQ uuid; evQ2 uuid; evF uuid; evAn uuid; nf bigint;
   v jsonb; k int := 0; cnt int; tot int; s text; who uuid[]; x timestamptz; msg text;
@@ -47,7 +49,7 @@ begin
   -- ---------- fixtures (as postgres) ----------
   insert into auth.users (id, email) values (oa, 'oa@s60.test'), (ca, 'ca@s60.test'), (r1, 'r1@s60.test'),
     (rk, 'rk@s60.test'), (r2, 'r2@s60.test'), (r3, 'r3@s60.test'), (nd, 'nd@s60.test'), (b1, 'b1@s60.test'),
-    (q1, 'q1@s60.test'), (d1, 'd1@s60.test'), (oo, 'oo@s60.test');
+    (q1, 'q1@s60.test'), (d1, 'd1@s60.test'), (oo, 'oo@s60.test'), (ar, 'ar@s60.test'), (q2, 'q2@s60.test');
   insert into jc_communities (id, name_en, map_lat, map_lng, tz, modules) values
     ('testville60',  'Testville 60',  24.53, 54.43, tz_day, '{"events": {"enabled": true}}'),
     ('testville60b', 'Testville 60b', 24.53, 54.43, tz_day, '{"events": {"enabled": true}}'),
@@ -57,10 +59,10 @@ begin
     ('testville60b', 'north', 'North'), ('testville60q', 'north', 'North'), ('testville60d', 'north', 'North');
   insert into jc_accounts (user_id, community_id) values (oa, 'testville60'), (ca, 'testville60'), (r1, 'testville60'),
     (rk, 'testville60'), (r2, 'testville60'), (r3, 'testville60'), (nd, 'testville60'), (oo, 'testville60'),
-    (b1, 'testville60b'), (q1, 'testville60q'), (d1, 'testville60d');
+    (b1, 'testville60b'), (q1, 'testville60q'), (d1, 'testville60d'), (ar, 'testville60'), (q2, 'testville60q');
   insert into jc_module_admins (user_id, community_id, scope) values
     (oa, 'testville60', 'events'), (oo, 'testville60', 'events'), (ca, 'testville60', 'community'),
-    (b1, 'testville60b', 'community');
+    (b1, 'testville60b', 'community'), (q2, 'testville60q', 'community');
   insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville60', 'north', 'villa', 'S60-1')
     returning id into h1;
   insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville60', 'north', 'villa', 'S60-2')
@@ -71,18 +73,24 @@ begin
     returning id into hb;
   insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville60d', 'north', 'villa', 'S60-D')
     returning id into hd;
+  insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville60', 'north', 'villa', 'S60-4')
+    returning id into h4;
+  insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville60q', 'north', 'villa', 'S60-Q')
+    returning id into hq;
   insert into jc_home_members (user_id, community_id, home_id, via) values
     (r1, 'testville60', h1, 'claim'), (rk, 'testville60', h1, 'invite'), (r2, 'testville60', h2, 'claim'),
-    (nd, 'testville60', h3, 'claim'), (b1, 'testville60b', hb, 'claim'), (d1, 'testville60d', hd, 'claim');
+    (nd, 'testville60', h3, 'claim'), (b1, 'testville60b', hb, 'claim'), (d1, 'testville60d', hd, 'claim'),
+    (ar, 'testville60', h4, 'claim'), (q2, 'testville60q', hq, 'claim');
   insert into jc_push_subs (user_id, community_id, endpoint, p256dh, auth, lang)
   select u, c, 'https://fcm.googleapis.com/fcm/send/s60-' || substr(u::text, 33), pk, au, 'en'
     from (values (oa, 'testville60'), (ca, 'testville60'), (r1, 'testville60'), (rk, 'testville60'),
                  (r2, 'testville60'), (r3, 'testville60'), (oo, 'testville60'), (b1, 'testville60b'),
-                 (q1, 'testville60q'), (d1, 'testville60d')) d(u, c);
+                 (q1, 'testville60q'), (d1, 'testville60d'), (ar, 'testville60'), (q2, 'testville60q')) d(u, c);
   insert into jc_push_prefs (user_id, kinds) values
     (oa, array['event_todo']), (ca, array['event_todo']), (r1, allk), (rk, '{}'), (r2, allk),
     (r3, array['event_open', 'event_changed', 'event_todo']), (nd, allk), (b1, allk || array['event_todo']),
-    (q1, array['event_open']), (d1, allk), (oo, '{}');
+    (q1, array['event_open']), (d1, allk), (oo, '{}'), (ar, array['event_changed', 'event_starting']),
+    (q2, allk || array['event_todo']);
 
   -- ================= row 7 (part): privileges, triggers, job =================
   foreach s in array array['jc_private.push_due_at(text, timestamptz)', 'jc_private.push_fail(text, text, uuid, text, text)',
@@ -189,12 +197,14 @@ begin
   insert into jc_event_entries (event_id, community_id, home_id, status) values
     (evB, 'testville60', h1, 'in'), (evB, 'testville60', h2, 'withdrawn'), (evB, 'testville60', h3, 'in'),
     (evBb, 'testville60b', hb, 'in');
+  insert into jc_event_entries (event_id, community_id, home_id, status, archived_at) values
+    (evB, 'testville60', h4, 'in', now());                                          -- archived: ar gets nothing
 
   execute 'set local role authenticated';
   perform jc_admin_event_save(evB, jsonb_build_object('starts_at', now() + interval '20 hours'));
   execute 'reset role';
   if pg_temp.s60_who('event_changed', evB::text) is distinct from array[r1] then
-    raise exception 'FAIL E20 time change → r1 only (not withdrawn r2, kind-off rk, no-device nd, homeless r3, other community b1): %',
+    raise exception 'FAIL E20 time change → r1 only (not archived ar, withdrawn r2, kind-off rk, no-device nd, homeless r3, other community b1): %',
       pg_temp.s60_who('event_changed', evB::text); end if;
   if (select not_before from jc_push_queue where kind = 'event_changed' and ref = evB::text) <> now() + interval '10 minutes'
      or (select expires_at from jc_push_queue where kind = 'event_changed' and ref = evB::text) <> now() + interval '20 hours' then
@@ -223,7 +233,15 @@ begin
     raise exception 'FAIL E25 second community: b1 only'; end if;
   if exists (select 1 from jc_push_queue where kind = 'event_changed' and ref = evD::text) then
     raise exception 'FAIL E26 a draft time change queued'; end if;
-  k := k + 7;
+  -- an earlier start caps the event's unsent event_open rows (r2's row for evA expired at +24 h)
+  execute 'set local role authenticated';
+  perform pg_temp.s60_as(oa);
+  perform jc_admin_event_save(evA, jsonb_build_object('starts_at', now() + interval '2 hours'));
+  execute 'reset role';
+  if (select expires_at from jc_push_queue where kind = 'event_open' and ref = evA::text and user_id = r2 and sent_at is null)
+     <> now() + interval '2 hours' then
+    raise exception 'FAIL E27 an earlier start did not cap the unsent event_open row'; end if;
+  k := k + 8;
 
   -- ================= row 3: event_starting =================
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
@@ -231,7 +249,9 @@ begin
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
     ('testville60', 's60-s80', 'Too close', 'live', true, '{"fields": {}}', now() + interval '80 minutes') returning id into evS80;
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
-    ('testville60', 's60-s160', 'Too far', 'live', true, '{"fields": {}}', now() + interval '160 minutes') returning id into evS160;
+    ('testville60', 's60-s160', 'Too far', 'live', true, '{"fields": {}}', now() + interval '170 minutes') returning id into evS160;
+  insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
+    ('testville60', 's60-s90', 'Edge', 'live', true, '{"fields": {}}', now() + interval '90 minutes') returning id into evS90;
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
     ('testville60', 's60-sd', 'Draft soon', 'draft', false, '{"fields": {}}', now() + interval '2 hours') returning id into evSd;
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
@@ -241,21 +261,24 @@ begin
   insert into jc_event_entries (event_id, community_id, home_id, status) values
     (evS, 'testville60', h1, 'in'), (evS, 'testville60', h2, 'withdrawn'), (evS, 'testville60', h3, 'in'),
     (evS80, 'testville60', h1, 'in'), (evS160, 'testville60', h1, 'in'), (evSd, 'testville60', h1, 'in'),
-    (evSb, 'testville60b', hb, 'in'), (evSoff, 'testville60d', hd, 'in');
+    (evSb, 'testville60b', hb, 'in'), (evSoff, 'testville60d', hd, 'in'), (evS90, 'testville60', h1, 'in');
+  insert into jc_event_entries (event_id, community_id, home_id, status, archived_at) values
+    (evS, 'testville60', h4, 'in', now());
   cnt := jc_private.push_starting_scan();
   if pg_temp.s60_who('event_starting', evS::text) is distinct from array[r1]
-     or pg_temp.s60_who('event_starting', evSb::text) is distinct from array[b1] then
-    raise exception 'FAIL E30 starting: r1 for evS, b1 for evSb'; end if;
+     or pg_temp.s60_who('event_starting', evSb::text) is distinct from array[b1]
+     or pg_temp.s60_who('event_starting', evS90::text) is distinct from array[r1] then
+    raise exception 'FAIL E30 starting: r1 for evS and the 90-minute edge, b1 for evSb (not archived ar)'; end if;
   if exists (select 1 from jc_push_queue where kind = 'event_starting'
                and ref in (evS80::text, evS160::text, evSd::text, evSoff::text)) then
-    raise exception 'FAIL E31 80 / 160 minutes, a draft or an Events-off community queued'; end if;
-  if (select count(*) from jc_push_queue where kind = 'event_starting' and community_id like 'testville60%') <> 2 or cnt <> 2 then
-    raise exception 'FAIL E32 exactly two starting rows (scan said %)', cnt; end if;
+    raise exception 'FAIL E31 80 / 170 minutes, a draft or an Events-off community queued'; end if;
+  if (select count(*) from jc_push_queue where kind = 'event_starting' and community_id like 'testville60%') <> 3 or cnt <> 3 then
+    raise exception 'FAIL E32 exactly three starting rows (scan said %)', cnt; end if;
   if (select expires_at from jc_push_queue where kind = 'event_starting' and ref = evS::text) <> now() + interval '2 hours'
      or (select not_before from jc_push_queue where kind = 'event_starting' and ref = evS::text) <> now() then
     raise exception 'FAIL E33 starting due now, expires at the start'; end if;
   cnt := jc_private.push_starting_scan();
-  if cnt <> 0 or (select sum(q.n) from jc_push_queue q where kind = 'event_starting' and community_id like 'testville60%') <> 2 then
+  if cnt <> 0 or (select sum(q.n) from jc_push_queue q where kind = 'event_starting' and community_id like 'testville60%') <> 3 then
     raise exception 'FAIL E34 a rerun changed something (% rows)', cnt; end if;
   update jc_push_queue set claimed_at = now(), sent_at = now(), error = null where kind = 'event_starting' and ref = evS::text;
   cnt := jc_private.push_starting_scan();
@@ -285,7 +308,11 @@ begin
      or (select community_id from jc_push_queue where user_id = b1 and kind = 'event_todo') <> 'testville60b'
      or (select n from jc_push_queue where user_id = b1 and kind = 'event_todo') <> 1 then
     raise exception 'FAIL E44 second community autoclose_failed → b1 only, n = 1'; end if;
-  k := k + 5;
+  perform jc_notice('testville60', 'over_cap', h1, '{"invite_id": "00000000-0000-4000-8000-000000006098"}');
+  if exists (select 1 from jc_push_queue where kind = 'event_todo' and community_id = 'testville60' and n <> 2)
+     or (select count(*) from jc_admin_notices where community_id = 'testville60' and kind = 'over_cap') <> 2 then
+    raise exception 'FAIL E45 a second over_cap within 6 hours pushed again (or the notice was lost)'; end if;
+  k := k + 6;
 
   -- ================= row 5 (trigger level): quiet hours in testville60q =================
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
@@ -299,7 +326,24 @@ begin
       (select not_before from jc_push_queue where user_id = q1 and ref = evQ::text), x; end if;
   if exists (select 1 from jc_push_queue where ref = evQ2::text) then
     raise exception 'FAIL E56 an event starting before 07:00 queued a push it could never send'; end if;
-  k := k + 2;
+  insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
+    ('testville60q', 's60-q3', 'Night change', 'live', true, '{"fields": {}}', now() + interval '3 days') returning id into evQ3;
+  insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
+    ('testville60q', 's60-q4', 'Night soon', 'live', true, '{"fields": {}}', now() + interval '3 hours') returning id into evQ4;
+  insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
+    ('testville60q', 's60-q5', 'Night start', 'live', true, '{"fields": {}}', now() + interval '2 hours') returning id into evQ5;
+  insert into jc_event_entries (event_id, community_id, home_id, status) values
+    (evQ3, 'testville60q', hq, 'in'), (evQ4, 'testville60q', hq, 'in'), (evQ5, 'testville60q', hq, 'in');
+  update jc_events set starts_at = now() + interval '2 days' where id = evQ3;
+  update jc_events set starts_at = now() + interval '50 minutes' where id = evQ4;     -- "01:00 event changed at 23:00"
+  insert into jc_admin_notices (community_id, kind, detail) values ('testville60q', 'event_ended', '{"slug": "s60-q3"}');
+  perform jc_private.push_starting_scan();
+  if (select not_before from jc_push_queue where user_id = q2 and kind = 'event_changed' and ref = evQ3::text) is distinct from x
+     or (select not_before from jc_push_queue where user_id = q2 and kind = 'event_todo') is distinct from x then
+    raise exception 'FAIL E57 event_changed / event_todo at night → 07:00 next morning'; end if;
+  if exists (select 1 from jc_push_queue where ref in (evQ4::text, evQ5::text)) then
+    raise exception 'FAIL E58 a change or a starting push due after the event starts was queued'; end if;
+  k := k + 4;
 
   -- ================= row 6b: community-wide news never pushed =================
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
@@ -372,12 +416,27 @@ begin
   if (select count(*) from jc_admin_notices where community_id = 'testville60' and kind = 'push_failed') <> 2
      or (select count(*) from jc_admin_notices where community_id = 'testville60' and kind = 'push_failed' and resolved_at is null) <> 1 then
     raise exception 'FAIL E68 after resolve, the next failure is a new notice'; end if;
+  -- even the notice can't be written: the save still goes through, nothing written, nothing raised
+  alter table jc_admin_notices add constraint s60_nonotice check (kind <> 'push_failed') not valid;
+  insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
+    ('testville60', 's60-f2', 'Fails twice', 'draft', false, '{"fields": {}}', now() + interval '3 days') returning id into evF2;
+  select count(*) into cnt from jc_admin_notices where community_id = 'testville60' and kind = 'push_failed';
+  execute 'set local role authenticated';
+  perform pg_temp.s60_as(oa);
+  perform jc_admin_event_publish(evF2);
+  perform jc_admin_event_save(evF2, jsonb_build_object('starts_at', now() + interval '4 days'));
+  execute 'reset role';
+  if (select status from jc_events where id = evF2) <> 'live'
+     or (select starts_at from jc_events where id = evF2) <> now() + interval '4 days'
+     or (select count(*) from jc_admin_notices where community_id = 'testville60' and kind = 'push_failed') <> cnt then
+    raise exception 'FAIL E68b with the notice refused too, the organizer was blocked or a notice slipped in'; end if;
+  alter table jc_admin_notices drop constraint s60_nonotice;
   alter table jc_push_queue drop constraint s60_refuse;
   insert into jc_admin_notices (community_id, kind, detail) values ('testville60', 'push_failed', '{"kind": "event_open"}');
   if exists (select 1 from jc_push_queue where community_id like 'testville60%') then
     raise exception 'FAIL E69 a push_failed notice queued a push'; end if;
   delete from jc_admin_notices where community_id like 'testville60%' and kind = 'push_failed';
-  k := k + 10;
+  k := k + 11;
 
   -- ================= row 12: rollback statements run cleanly and stop the queuing =================
   begin
