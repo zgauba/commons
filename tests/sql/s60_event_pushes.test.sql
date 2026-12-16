@@ -1,7 +1,9 @@
 -- WP-d — the v1 Events push kinds start queuing. Contract docs/plans/WP-d-contract.md:
---   row 1 E01–E10 · row 2 E20–E27 · row 3 E30–E35 · row 4 E40–E45 · row 5 E50–E58 · row 6 E60–E69 · row 6b E70 + E81
+--   row 1 E01–E10 · row 2 E20–E27 · row 3 E30–E35 · row 4 E40–E45 + E42b · row 5 E50–E58 · row 6 E60–E69 · row 6b E70 + E81
 --   · row 7 E80–E82 · row 12 E90–E92b.
 -- Each fails on the code live before WP-d (no trigger queues anything; no push_due_at / push_starting_scan).
+-- Migrations: 20261216150000_wpd_event_pushes.sql + 20261216160000_wpd_drop_over_cap.sql (over_cap no longer pushes:
+-- E42 fails on 20261216150000 alone).
 -- Own communities (testville60, testville60b, testville60d, testville60q) — never a real community.
 -- Inside one transaction now() never moves. testville60 / 60b get a whole-hour UTC offset that puts now() near
 -- local noon (holds never meet quiet hours); testville60q one that puts it at 23:xx (inside quiet hours);
@@ -297,9 +299,15 @@ begin
   if exists (select 1 from jc_push_queue where kind = 'event_todo' and community_id like 'testville60%'
                and (not_before <> now() + interval '10 minutes' or expires_at <> now() + interval '24 hours' or n <> 1)) then
     raise exception 'FAIL E41 event_todo due +10 min, expires +24 h'; end if;
+  -- over_cap (household invite over the member limit) is not an Events to-do (Zeeshan 2026-12-16, "drop over_cap")
   perform jc_notice('testville60', 'over_cap', h1, '{"invite_id": "00000000-0000-4000-8000-000000006099"}');
-  if exists (select 1 from jc_push_queue where kind = 'event_todo' and community_id = 'testville60' and n <> 2) then
-    raise exception 'FAIL E42 a second notice → n = 2'; end if;
+  if exists (select 1 from jc_push_queue where kind = 'event_todo' and community_id = 'testville60' and n <> 1)
+     or (select count(*) from jc_admin_notices where community_id = 'testville60' and kind = 'over_cap') <> 1 then
+    raise exception 'FAIL E42 an over_cap notice counted as an organizer to-do (or the notice was lost)'; end if;
+  insert into jc_admin_notices (community_id, kind, detail) values ('testville60', 'autoclose_failed', '{"slug": "s60-b"}');
+  if exists (select 1 from jc_push_queue where kind = 'event_todo' and community_id = 'testville60' and n <> 2)
+     or (select count(*) from jc_push_queue where kind = 'event_todo' and community_id = 'testville60') <> 2 then
+    raise exception 'FAIL E42b a second Events notice (autoclose_failed) → n = 2 for oa and ca'; end if;
   perform jc_notice('testville60', 'departure', h2, '{}');
   perform jc_notice('testville60', 'pin_flag', h3, '{}');
   insert into jc_admin_notices (community_id, kind, detail) values ('testville60', 'moderation_spike', '{}');
@@ -311,10 +319,9 @@ begin
      or (select n from jc_push_queue where user_id = b1 and kind = 'event_todo') <> 1 then
     raise exception 'FAIL E44 second community autoclose_failed → b1 only, n = 1'; end if;
   perform jc_notice('testville60', 'over_cap', h1, '{"invite_id": "00000000-0000-4000-8000-000000006098"}');
-  if exists (select 1 from jc_push_queue where kind = 'event_todo' and community_id = 'testville60' and n <> 2)
-     or (select count(*) from jc_admin_notices where community_id = 'testville60' and kind = 'over_cap') <> 2 then
-    raise exception 'FAIL E45 a second over_cap within 6 hours pushed again (or the notice was lost)'; end if;
-  k := k + 6;
+  if exists (select 1 from jc_push_queue where kind = 'event_todo' and community_id = 'testville60' and n <> 2) then
+    raise exception 'FAIL E45 a later over_cap pushed'; end if;
+  k := k + 7;
 
   -- ================= row 5 (trigger level): quiet hours in testville60q =================
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values

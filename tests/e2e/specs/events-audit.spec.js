@@ -179,6 +179,31 @@ test("App Health: 'ended — closes automatically' and 'couldn't close' notices 
   await expect(li.nth(1)).toContainText("It couldn't close automatically. Close it from Organizer Tools → Events.");
 });
 
+test("App Health: a push that couldn't be queued (push_failed) names the event in EN and AR, never a home (WP-d)", async ({ page }) => {
+  const notices = [
+    { id: 31, kind: "push_failed", created_at: "2026-12-16T07:25:00Z", home: null,
+      detail: { kind: "event_open", event_id: "e-3", title: "Haq <i>al</i> Laila", error: "23514" } },
+    { id: 32, kind: "push_failed", created_at: "2026-12-16T06:25:00Z", home: null,
+      detail: { kind: "event_starting", error: "42P01" } },                 // the scan failed: no event
+  ];
+  const ab = adminBackend({ scopes: ["community"], owner: true, notices });
+  await stubBackend(page, { rpc: ab.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await page.locator("#healthOpen").click();
+  const li = page.locator(".fblist li");
+  await expect(li.nth(0).locator(".fbkind")).toHaveText("Haq <i>al</i> Laila");   // text, never markup
+  await expect(li.nth(0)).toContainText("A notification couldn't be queued. Nothing is broken for neighbours; tell the platform owner.");
+  await expect(li.nth(0).locator("[data-nhome]")).toHaveCount(0);
+  await expect(li.nth(1).locator(".fbkind")).toHaveText("An event");
+  await expect(page.locator(".fblist")).not.toContainText("Home no longer listed");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/wpd-push-failed-en.png", fullPage: true });
+  await page.locator("#langBtn").click();
+  await expect(li.nth(0)).toContainText("تعذّر إرسال إشعار إلى قائمة الانتظار. لم يتعطل شيء لدى الجيران؛ أبلغ مالك المنصة.");
+  await expect(li.nth(1).locator(".fbkind")).toHaveText("فعالية");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/wpd-push-failed-ar.png", fullPage: true });
+});
+
 test("banner: an organizer ties it to a live event (one call with the event), or posts it untied", async ({ page }) => {
   const ab = adminBackend({ scopes: ["events"] });
   const { calls } = await stubBackend(page, { rpc: ab.rpc });
