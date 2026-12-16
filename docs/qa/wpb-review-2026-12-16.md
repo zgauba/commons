@@ -118,6 +118,10 @@ Code re-reviews: b9b191a APPROVE 0/0 (merge resolution keeps #82's removal and `
 APPROVE 0/0.
 Local after the merge: 11 affected specs 208 passed (Chromium); push.spec 27 passed after 06ff39c.
 
+CI on 7a814be: `e2e-webkit shard 3` failed once: "Sign Out on My Home" read sessionStorage (`page.evaluate`) while
+Sign Out was navigating ("Execution context was destroyed"). **Fixed at the root** (1948712): the test waits for the
+landing URL and load, then reads once (no sleep / retry); 5 × repeat locally green; code re-review APPROVE 0/0.
+
 ## Evaluator disputes
 
 None.
@@ -132,4 +136,4 @@ None.
 ## Merge evidence
 TIER: 2
 EVALUATOR: NOT READY head=b9b191ab5c52fd8f594104f71828ea61f3b65e8a contract=c30e4fcd
-CODE-REVIEW: critical=0 high=0 head=06ff39cec6cd1ad807bdd37f9174ba08ebcf5c99
+CODE-REVIEW: critical=0 high=0 head=194871293d2314abfb60faec197be7880992dc5d
