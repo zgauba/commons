@@ -25,5 +25,27 @@ list before The Community's switch-on.
 - Homes EN + AR (full page): line under the last card, next to that card's Directions link.
 - Help sheet EN + AR: the sentence closes the Homes paragraph; bold labels intact.
 
-## Reviewer
-No code-reviewer: the product diff is six string values; the rest is tests and docs. Contract Decided line 3.
+## Code review (code-reviewer, head 9c994f5)
+0 critical · 0 high · 0 medium · 2 low. APPROVE. `node --check r6.js` passes; strings render escaped (`esc()` in
+community.js and nav.js); tests use auto-waiting, no sleeps; privacy lines kept; Arabic reads naturally.
+| Finding | Disposition |
+|---|---|
+| LOW 1: Map note says "Find it here"; the number search is on Homes | accepted: the map shows the homes and their Directions; the Homes line names the search |
+| LOW 2: help says "take it over", others "get directions" | accepted: same intent, help sentence explains the whole errand |
+
+## Evaluator
+### Round 1 (final), 2026-12-16, HEAD 9c994f5
+| # | Verdict |
+|---|---|
+| 1 Map note EN + AR | PASS |
+| 2 Homes foot EN + AR | PASS |
+| 3 Help sentence EN + AR | PASS |
+| 4 Nothing else changes; CI green | PASS |
+| 5 ROADMAP records PN (a)–(d) and its build-order slot | PASS |
+
+PASS 5 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY. Re-agreed rows: none. Disputes: none.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=9c994f556b686853c0cc9c75c665fb98fa55a296 contract=54698767
+CODE-REVIEW: critical=0 high=0 head=9c994f556b686853c0cc9c75c665fb98fa55a296
