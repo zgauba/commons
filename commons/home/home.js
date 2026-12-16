@@ -121,6 +121,7 @@ var VIEWS = {
           '<button class="btn ghost" type="button" id="saveName">' + esc(jcT("mh_save")) + '</button>' +
         '</div>' +
         shellHtml() +
+        pushHtml() +
         /* T5.3 feedback: goes to the person who runs Commons, with this home (said up front) */
         '<div class="section" id="feedback"><h2>' + esc(jcT("fb_title")) + '</h2><form class="panel" id="fbForm" novalidate>' +
           '<div class="opts" role="group" aria-label="' + esc(jcT("fb_kind")) + '">' + ["idea", "problem", "other"].map(function(k){
@@ -189,7 +190,13 @@ var VIEWS = {
     });
     wireFeedback();
     wireShell();
-    on("signOut", function(){ jcDb.auth.signOut().then(function(){ location.href = "../"; }); });
+    wirePush();
+    pushLoad();
+    /* WP-b: this device stops getting this person's pushes first (never blocks: 3 s at most) */
+    on("signOut", function(){
+      busy("signOut", true);
+      jcPushForget().then(function(){ return jcDb.auth.signOut(); }).then(function(){ location.href = "../"; });
+    });
     on("leave", function(){
       if (!window.confirm(jcFmt("mh_leave_confirm", { h: homeTitle() }))) return;
       busy("leave", true);
@@ -337,7 +344,6 @@ function shellHtml(){
   if (!shellDraft) shellDraft = shellFromSaved();
   var d = shellDraft, starts = shellOffered(me()).concat("home");
   var checked = jcDestOk(d.start, me(), cfg) ? d.start : "commons";
-  var bold = function(k){ return esc(jcT(k)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); };
   return '<div class="section" id="shellSec"' + (shellDirty() ? ' data-no-autoreload' : '') + '><h2>' + esc(jcT("set_title")) + '</h2>' +
     '<div class="panel"><p class="help">' + esc(jcFmt("set_help", { n: jcBarMax(me()) })) + '</p>' +
       '<ol class="shellrows">' + d.order.map(function(k, i){ return shellLi(k, i, d); }).join("") +
@@ -358,6 +364,7 @@ function shellHtml(){
       '</ul></details>' +
     '</div></div>';
 }
+function bold(k){ return esc(jcT(k)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
 function shellMsg(ok, text){ var m = el("shellMsg"); if (m) { m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; } }
 function wireShell(){
   var sec = el("shellSec");
@@ -434,6 +441,103 @@ function saveShell(){
     shellMsg(true, jcT("set_saved"));
     el("saveShell").focus();
   }, function(e){ busy("saveShell", false); shellMsg(false, jcErrText(e)); });
+}
+
+/* ---------- WP-b: Notifications (Account tab, below the bottom bar) ----------
+   pushSt = jc_push_status for this device ({ public_key, this_device, devices, kinds }), read once per page load
+   (pushLoad), which also re-syncs an existing subscription. The section redraws on its own (pushPaint), so a
+   half-edited bottom bar or typed name elsewhere is untouched. Same panel and switch rows as #shellSec. */
+var PUSH_KINDS = ["event_open", "event_changed", "event_starting", "event_todo"];
+var pushSt = null, pushLoading = null, pushBusy = false;
+function pushLoad(){
+  if (pushLoading) return pushLoading;
+  pushLoading = jcPushSub().then(function(sub){
+    return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null });
+  }).then(function(st){
+    pushSt = st || {};
+    /* a re-sync that fails (RATE_LIMITED, offline) is silent: the next visit tries again */
+    return jcPushResync(pushSt.public_key).then(function(st2){ if (st2) pushSt = st2; }, function(){});
+  }, function(){ pushSt = { error: true }; }).then(pushPaint);
+  return pushLoading;
+}
+/* the kinds this person may choose: Events kinds while Events is on; organizer to-dos for Events / community admins */
+function pushKinds(){
+  if (!jcModuleOn(cfg, "events")) return [];
+  var sc = me().admin_scopes || [], org = sc.indexOf("events") >= 0 || sc.indexOf("community") >= 0;
+  return PUSH_KINDS.filter(function(k){ return k !== "event_todo" || org; });
+}
+function pushHtml(){
+  var dev = jcPushState(), s = pushSt, here = !!(s && s.this_device && dev === "ok"), body = "";
+  var say = function(cls, k){ return '<p class="' + cls + '" id="pushState">' + esc(jcT(k)) + '</p>'; };
+  if (dev === "ios") {
+    body = say("help", "wp_ios") + '<ul class="helplist">' +
+      ["inst_iphone", "inst_android"].map(function(k){ return '<li>' + bold(k) + '</li>'; }).join("") + '</ul>';
+  } else if (dev === "unsupported") body = say("help", "wp_unsupported");
+  else if (dev === "denied") body = say("status warn", jcPushIos() ? "wp_denied_ios" : "wp_denied");
+  else if (!s) body = say("help", "wp_checking");
+  else if (s.error) body = say("status warn", "wp_load_err");
+  else if (!s.public_key) body = say("help", "wp_soon");
+  else if (here) body = say("status ok", "wp_on_here");
+  else body = say("help", "wp_off_here") +
+    '<button class="btn" type="button" id="pushOn"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_on")) + '</button>';
+  var kinds = s && !s.error && s.devices > 0 ? pushKinds() : [], on = (s && s.kinds) || [];
+  if (kinds.length) body += '<p class="help">' + esc(jcT("wp_starts_soon")) + '</p><ol class="shellrows" id="pushKinds">' +
+    kinds.map(function(k){
+      var yes = on.indexOf(k) >= 0, name = jcT("wp_kind_" + k);
+      return '<li data-kind="' + k + '"><span class="nm">' + jcIcon(k === "event_todo" ? "tools" : "events", 20) +
+        '<span>' + esc(name) + '</span></span><button type="button" class="sw" role="switch" data-kind="' + k +
+        '" aria-checked="' + yes + '" aria-label="' + esc(name) + '"' + (pushBusy ? ' disabled' : '') + '>' +
+        esc(jcT(yes ? "wp_sw_on" : "wp_sw_off")) + '</button></li>';
+    }).join("") + '</ol>';
+  if (here) body += '<button class="btn ghost" type="button" id="pushOff"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_off")) + '</button>';
+  if (dev === "ok" && s && !s.error && s.public_key) body += '<p class="help" id="pushDisclosure">' + esc(jcT("wp_disclosure")) + '</p>';
+  return '<div class="section" id="pushSec"><h2>' + esc(jcT("wp_title")) + '</h2><div class="panel">' + body +
+    '<p class="msg" id="pushMsg" role="alert"></p></div></div>';
+}
+function pushPaint(ok, text, focusSel){
+  var sec = el("pushSec");
+  if (!sec) return;
+  sec.outerHTML = pushHtml();
+  wirePush();
+  if (text) { var m = el("pushMsg"); m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; }
+  var f = focusSel && document.querySelector(focusSel);
+  if (f) f.focus();
+}
+function pushFail(e){
+  pushBusy = false;
+  var c = e && e.code;
+  pushPaint(false, c === "RATE_LIMITED" ? jcT("wp_rate") : c === "PUSH_DISMISSED" ? jcT("wp_dismissed")
+    : c === "PUSH_DENIED" ? "" : c && c !== "UNKNOWN" && c !== "NETWORK" ? jcErrText(e) : jcT("wp_on_fail"));
+}
+function wirePush(){
+  on("pushOn", function(){
+    if (pushBusy) return;
+    var go = jcPushTurnOn(pushSt.public_key);   /* asks for permission now, inside the tap */
+    pushBusy = true; busy("pushOn", true);
+    go.then(function(st){ pushBusy = false; pushSt = st; pushPaint(true, jcT("wp_on_ok"), "#pushKinds button"); }, pushFail);
+  });
+  on("pushOff", function(){
+    if (pushBusy) return;
+    pushBusy = true; busy("pushOff", true);
+    jcPushTurnOff().then(function(st){ return st || rpc("jc_push_status", { p_endpoint: null }); })
+      .then(function(st){ pushBusy = false; pushSt = st; pushPaint(true, jcT("wp_off_ok"), "#pushOn"); }, pushFail);
+  });
+  var list = el("pushKinds");
+  if (list) list.addEventListener("click", function(e){
+    var b = e.target.closest ? e.target.closest("button[data-kind]") : null;
+    if (!b || b.disabled || pushBusy) return;
+    var k = b.dataset.kind, cur = (pushSt.kinds || []).slice(), i = cur.indexOf(k);
+    if (i >= 0) cur.splice(i, 1); else cur.push(k);
+    var next = PUSH_KINDS.filter(function(x){ return cur.indexOf(x) >= 0; });
+    pushBusy = true;
+    Array.prototype.forEach.call(list.querySelectorAll("button"), function(x){ x.disabled = true; });
+    var sel = '#pushKinds button[data-kind="' + k + '"]';
+    rpc("jc_push_prefs_set", { p_kinds: next }).then(function(r){
+      pushBusy = false;
+      pushSt.kinds = r.kinds || next; pushSt.devices = r.devices;
+      pushPaint(true, jcT("wp_saved"), sel);
+    }, function(err){ pushBusy = false; pushPaint(false, jcErrText(err), sel); });
+  });
 }
 
 /* ---------- feedback (T5.3) ---------- */

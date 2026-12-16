@@ -304,7 +304,8 @@ function doRecover(){
 
 function doSignOut(){
   joinName = ""; joinCode = ""; handedEmail = "";   /* a shared phone: never carry one person's typed name or code into the next account */
-  jcDb.auth.signOut().then(function(){ state = { status: "signed_out" }; show("signin"); });
+  /* WP-b: this device stops getting this person's pushes first (assets/push.js; never blocks: 3 s at most) */
+  jcPushForget().then(function(){ return jcDb.auth.signOut(); }).then(function(){ state = { status: "signed_out" }; show("signin"); });
 }
 
 /* ---------- boot ---------- */
