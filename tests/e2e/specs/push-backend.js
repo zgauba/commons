@@ -12,7 +12,7 @@ const EP2 = "https://fcm.googleapis.com/fcm/send/new-device";
 const ORDER = ["event_open", "event_changed", "event_starting", "event_todo"];
 
 // opts: key (null = no Vault key yet), endpoints (this account's devices on the server), kinds, me, events,
-//       rate (subscribe → RATE_LIMITED), prefsFail, hangUnsub, holdPrefs (a Promise the prefs save waits for)
+//       rate (subscribe → RATE_LIMITED), testRate (jc_push_test → RATE_LIMITED), prefsFail, hangUnsub, holdPrefs (a Promise the prefs save waits for)
 function pushBackend(opts = {}) {
   const st = {
     key: opts.key === undefined ? KEY1 : opts.key,
@@ -37,6 +37,11 @@ function pushBackend(opts = {}) {
       if (opts.unsubFail) return { status: 503, body: { message: "upstream unavailable" } };   // → UNKNOWN in the app
       st.endpoints = st.endpoints.filter((e) => e !== a.p_endpoint);
       return ok(status(a.p_endpoint));
+    },
+    jc_push_test: () => {                                       // WP-c: queues a test; 5 / hour; needs a device
+      if (opts.testRate) return raise("RATE_LIMITED");
+      if (!st.endpoints.length) return raise("NO_DEVICE");
+      return ok({ queued: true, devices: st.endpoints.length });
     },
     jc_push_prefs_set: async (a) => {
       if (opts.holdPrefs) await opts.holdPrefs;

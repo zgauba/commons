@@ -1,5 +1,7 @@
 # WP-c — shared changes (protected files, applied at integration)
 
+**Status:** approved by Zeeshan 2026-12-16 and applied in `feat/wp-c-followup` (items 1–3; item 2's count wording adjusted, see the contract's Re-agreed line). The report fixture is `tests/e2e/specs/backends.js` `healthReport` (not `stub.js`).
+
 Lane C does not edit protected files. Each entry: file, location, exact before → after, why, proving test.
 Apply after the WP-c migration is live (the `push` key only exists from `20261216120000`).
 

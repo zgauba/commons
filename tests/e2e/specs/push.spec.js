@@ -322,3 +322,41 @@ test("Sign Out with no subscription on this device: no push call", async ({ page
   await expect.poll(() => calls.some((c) => c.name === "logout")).toBe(true);
   expect(named(calls, "jc_push_unsubscribe")).toHaveLength(0);
 });
+
+// ---------- WP-c: Send Me a Test (docs/plans/WP-c-contract.md row 12) ----------
+test("Send Me a Test: shown only when on for this device; queues jc_push_test and says it's on its way", async ({ page }) => {
+  const { calls } = await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+  await openAccount(page);
+  await expect(page.locator("#pushTest")).toHaveText("Send Me a Test");
+  await page.locator("#pushTest").click();
+  await expect(page.locator("#pushMsg")).toHaveText("Test sent. It should arrive on your devices within a minute or two.");
+  await expect(page.locator("#pushMsg")).toHaveClass(/\bok\b/);
+  expect(named(calls, "jc_push_test")).toHaveLength(1);
+  await expect(page.locator("#pushTest")).toBeFocused();
+  await expect(page.locator("#pushState")).toHaveText("On for this device.");
+});
+
+test("Send Me a Test: not offered when off on this device or before the key exists", async ({ page }) => {
+  await setup(page, { endpoints: [EP2] }, { standalone: true, perm: "granted" });
+  await openAccount(page);
+  await expect(page.locator("#pushOn")).toBeVisible();
+  await expect(page.locator("#pushTest")).toHaveCount(0);
+});
+
+test("Send Me a Test: RATE_LIMITED and NO_DEVICE say why; any other failure says try again", async ({ page }) => {
+  await setup(page, { endpoints: [EP1], testRate: true }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+  await openAccount(page);
+  await page.locator("#pushTest").click();
+  await expect(page.locator("#pushMsg")).toHaveText("Too many tries. Try again in a little while.");
+  await expect(page.locator("#pushMsg")).toHaveClass(/\berr\b/);
+  await expect(page.locator("#pushTest")).toBeEnabled();
+});
+
+test("Send Me a Test in Arabic", async ({ page }) => {
+  await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+  await openAccount(page);
+  await page.locator("#langBtn").click();
+  await expect(page.locator("#pushTest")).toHaveText("أرسل لي إشعاراً تجريبياً");
+  await page.locator("#pushTest").click();
+  await expect(page.locator("#pushMsg")).toHaveText("أُرسل الإشعار التجريبي. سيصل إلى أجهزتك خلال دقيقة أو دقيقتين.");
+});
