@@ -117,3 +117,24 @@ Reviewer: `database-reviewer` agent, static read. Verdict: **0 Critical, 0 High,
 | (Noted) service_role revoke not checked by the reviewer | Checked live after apply: `has_function_privilege` false for anon, authenticated and service_role on `jc_private.push_notices_trg()` |
 
 Evidence for the follow-up: whole-suite dry run with both migrations 1,427 + 1,937 (rolled back); fail-before against live without the follow-up: E42 FAIL; persistence check clean (max live version 20261216150000, 0 fixtures); applied live with history row 20261216160000 (73 migrations); live function body has no `over_cap`; trigger `jc_admin_notices_push` present; live suite after apply 1,427 + 1,937.
+
+## Code review round 2 — head c86dfa2
+
+Reviewer: `code-reviewer` agent, static read of `git diff origin/main...HEAD` focused on changes since `28da7ea` (follow-up migration, s60 row 4, shared changes 1–5 applied, new events-audit test, manifest/ROADMAP closeout). Verdict: **APPROVE. 0 Critical, 0 High, 0 Medium, 3 Low.**
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| L1 | Low | E45 (a later over_cap keeps n = 2) would also pass under the old throttle | Accepted: E42 is the proof (fails on 20261216150000 alone); E45 guards regression |
+| L2 | Low | s60's rollback CHECK list omits `push_failed` | Intended: it is the pre-WP-d list; the rollback note deletes `push_failed` rows first |
+| L3 | Low | The follow-up's rollback re-runs section 5 of 20261216150000, so it depends on that file staying unchanged | Accepted: applied migrations are never edited |
+
+Checked sound (reviewer): title rendered through `esc(...)` (e2e asserts `<i>` shows as text); `push_failed` never shows a home; `adm_h_n_push_failed` in EN and AR; `wp_starts_soon` gone from `commons/` and `tests/`; no code still pushes on over_cap; docs closeout consistent with the migrations; no keys, codes or resident data.
+
+## Intent check
+
+Contract `a0c5d9b0` (HEAD c86dfa2), session 3fc63b5c: **PASS**. Zeeshan's words: "Approve, drop over_cap" and "Apply all 5". Earlier FIX records were on `927f8094`, the version that still had over_cap.
+
+## Merge evidence
+
+TIER: 3
+CODE-REVIEW: critical=0 high=0 head=c86dfa220e0f3cb61b06aa6c403caec32af48b0b
