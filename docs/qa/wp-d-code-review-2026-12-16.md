@@ -15,3 +15,17 @@ Checked sound (reviewer): `admin.js` renders the organizer-written title through
 `push_failed` falls back to `adm_h_n_event` (EN + AR exist); every before-anchor in entries 1–5 matches the current file;
 no bug in the migration beyond the two saved reviews; s60 assertions are specific (none tautological); no keys, codes or
 resident data in the diff.
+
+## Evaluator
+
+Round 1 (final), HEAD `713fc4b`, contract `b0910bf7`: **NOT READY**. PASS 0 · FAIL 3 · DEFERRED 3 · HUMAN 9.
+- Rows 1, 2, 4–8, 6b and 12 are HUMAN. Every s60 / suite proof runs against the live JubailCommons database, which the evaluator may not touch. The builder ran them: dry run with the migration 1427 + 1936, then live after apply 1427 + 1936 twice.
+- Row 3 FAILED because its Check names an event "160 minutes later" as excluded, but the slice tested 170. **Fixed:** an exact-160-minute event was added to E31, and the live suite passes again (1427 + 1936).
+- Row 11 FAILED: not READY, and no merge-check verdict.
+- The intent check FAILED with `no intent check`. Three intent rounds all came back FIX; the last asked for rows 12 and 13, which were added. The 3-round cap was reached, so the contract goes to Zeeshan.
+- Rows 9, 10 and 13 are DEFERRED (post-merge).
+
+The merge stays on hold for Zeeshan (coordinating session). No further evaluator round was run: the HUMAN rows and the intent check can only be cleared by Zeeshan.
+
+## Evaluator disputes
+None.

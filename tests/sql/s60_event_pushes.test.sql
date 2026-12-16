@@ -26,7 +26,7 @@ declare
   au  text := repeat('Ab-_', 5) || 'Zz';
   allk text[] := array['event_open', 'event_changed', 'event_starting'];
   h integer; o int; tz_day text; tz_q text;
-  h1 uuid; h2 uuid; h3 uuid; hb uuid; hd uuid; h4 uuid; hq uuid; evS90 uuid; evQ3 uuid; evQ4 uuid; evQ5 uuid; evF2 uuid;
+  h1 uuid; h2 uuid; h3 uuid; hb uuid; hd uuid; h4 uuid; hq uuid; evS90 uuid; evS160x uuid; evQ3 uuid; evQ4 uuid; evQ5 uuid; evF2 uuid;
   evA uuid; evCS uuid; evD uuid; evOff uuid; evB uuid; evBb uuid; evS uuid; evS80 uuid; evS160 uuid; evSd uuid;
   evSb uuid; evSoff uuid; evQ uuid; evQ2 uuid; evF uuid; evAn uuid; nf bigint;
   v jsonb; k int := 0; cnt int; tot int; s text; who uuid[]; x timestamptz; msg text;
@@ -253,6 +253,8 @@ begin
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
     ('testville60', 's60-s90', 'Edge', 'live', true, '{"fields": {}}', now() + interval '90 minutes') returning id into evS90;
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
+    ('testville60', 's60-s160x', 'Edge out', 'live', true, '{"fields": {}}', now() + interval '160 minutes') returning id into evS160x;
+  insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
     ('testville60', 's60-sd', 'Draft soon', 'draft', false, '{"fields": {}}', now() + interval '2 hours') returning id into evSd;
   insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
     ('testville60b', 's60-sb', 'B soon', 'live', true, '{"fields": {}}', now() + interval '100 minutes') returning id into evSb;
@@ -261,7 +263,7 @@ begin
   insert into jc_event_entries (event_id, community_id, home_id, status) values
     (evS, 'testville60', h1, 'in'), (evS, 'testville60', h2, 'withdrawn'), (evS, 'testville60', h3, 'in'),
     (evS80, 'testville60', h1, 'in'), (evS160, 'testville60', h1, 'in'), (evSd, 'testville60', h1, 'in'),
-    (evSb, 'testville60b', hb, 'in'), (evSoff, 'testville60d', hd, 'in'), (evS90, 'testville60', h1, 'in');
+    (evSb, 'testville60b', hb, 'in'), (evSoff, 'testville60d', hd, 'in'), (evS90, 'testville60', h1, 'in'), (evS160x, 'testville60', h1, 'in');
   insert into jc_event_entries (event_id, community_id, home_id, status, archived_at) values
     (evS, 'testville60', h4, 'in', now());
   cnt := jc_private.push_starting_scan();
@@ -270,8 +272,8 @@ begin
      or pg_temp.s60_who('event_starting', evS90::text) is distinct from array[r1] then
     raise exception 'FAIL E30 starting: r1 for evS and the 90-minute edge, b1 for evSb (not archived ar)'; end if;
   if exists (select 1 from jc_push_queue where kind = 'event_starting'
-               and ref in (evS80::text, evS160::text, evSd::text, evSoff::text)) then
-    raise exception 'FAIL E31 80 / 170 minutes, a draft or an Events-off community queued'; end if;
+               and ref in (evS80::text, evS160::text, evS160x::text, evSd::text, evSoff::text)) then
+    raise exception 'FAIL E31 80 / exactly 160 / 170 minutes, a draft or an Events-off community queued'; end if;
   if (select count(*) from jc_push_queue where kind = 'event_starting' and community_id like 'testville60%') <> 3 or cnt <> 3 then
     raise exception 'FAIL E32 exactly three starting rows (scan said %)', cnt; end if;
   if (select expires_at from jc_push_queue where kind = 'event_starting' and ref = evS::text) <> now() + interval '2 hours'
