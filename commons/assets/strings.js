@@ -4,8 +4,8 @@
    Arabic: native-speaker review approved 2026-11-03 (sheet "Jubail Commons —
    Arabic review"). Style: singular address (احجز، سجّل), Western digits —
    both match jubailisland.ae. Any new or changed AR string needs review again;
-   The landing's old zero-PII privacy_line was removed 2026-11-03 (Zee): the
-   join screen's join_privacy states what we keep, where the email is collected.
+   No privacy promise in the app's copy (Zeeshan 2026-12-16): what we keep and who processes it
+   belongs in the Privacy Policy page (R8), linked from the join screen once it exists.
    Gotcha (learned Oct 2026): never place "·" directly after Arabic-Indic
    digits — it reads like ٠ (zero). Use "،" or parentheses in AR strings. */
 
@@ -72,8 +72,6 @@ var JC_STRINGS = {
     acct_sign_out: "Sign Out",
     acct_sign_out_link: "Sign out",              /* the text link on the join code step (C4); buttons keep acct_sign_out */
     recover_new_link: "Send me a new link",
-    join_privacy_short: "We keep your email, your name (required) and what you choose to share. No ads, no trackers.",
-    join_privacy_more: "What we keep",
     acct_no_home: "Next step: claim your home. That screen arrives with the next update.",
     acct_back: "Back",
     join_title: "Join Your Community",
@@ -83,7 +81,6 @@ var JC_STRINGS = {
     join_community: "Community:",
     join_account_title: "Create Your Account",
     join_create_btn: "Create Account",
-    join_privacy: "What we keep: your email (for sign-in and password reset), your name (required: your household, the community's organizers and the people in a programme you join see it; never shown on bookings) and what you choose to share. First-party only — no ads, no trackers, no third parties. You can delete your account at any time. Bookings show your home (village and number) to neighbors unless you mark the booking Private.",
     forgot_title: "Reset Your Password",
     forgot_btn: "Send Reset Link",
     forgot_sent: "If that email has an account, a reset link is on its way. Check your inbox and spam folder, and open the link in this browser.",
@@ -263,7 +260,7 @@ var JC_STRINGS = {
     help_join_title: "Joining",
     help_join_1: "First the **community code**: residents get it in the community WhatsApp group.",
     help_join_2: "Then your email, a password (8+ characters) and your name. Your name is required so admins and neighbours know who you are: your household, organizers and the people in a programme you join see it.",
-    help_join_3: "We keep your email and what you choose to share — no ads, no trackers, no third parties. You can delete your account any time in My Home.",
+    help_join_3: "You can delete your account any time in My Home.",
     help_join_4: "Already have an account? Sign in instead of creating a new one.",
     help_reset_title: "Password Reset",
     help_reset_1: "Enter your email and we'll send a reset link. You'll see the same message whether or not the email has an account.",
@@ -439,8 +436,6 @@ var JC_STRINGS = {
     acct_sign_out: "سجّل الخروج",
     acct_sign_out_link: "سجّل الخروج",
     recover_new_link: "أرسل لي رابطاً جديداً",
-    join_privacy_short: "نحتفظ ببريدك الإلكتروني واسمك (مطلوب) وما تختار مشاركته. لا إعلانات ولا أدوات تتبّع.",
-    join_privacy_more: "ما نحتفظ به",
     acct_no_home: "الخطوة التالية: سجّل منزلك. تصل هذه الشاشة مع التحديث القادم.",
     acct_back: "رجوع",
     join_title: "انضم إلى مجتمعك",
@@ -450,7 +445,6 @@ var JC_STRINGS = {
     join_community: "المجتمع:",
     join_account_title: "أنشئ حسابك",
     join_create_btn: "أنشئ الحساب",
-    join_privacy: "ما نحتفظ به: بريدك الإلكتروني (لتسجيل الدخول واستعادة كلمة المرور)، واسمك (مطلوب: يراه أهل منزلك ومنظمو المجتمع والمشاركون في برنامج تنضم إليه، ولا يظهر أبداً في الحجوزات)، وما تختار مشاركته. بياناتك لدينا وحدنا — لا إعلانات ولا أدوات تتبّع ولا أطراف ثالثة. يمكنك حذف حسابك في أي وقت. تُظهر حجوزات الملاعب منزلك (القرية والرقم) للجيران إلا إذا جعلت الحجز خاصاً.",
     forgot_title: "استعادة كلمة المرور",
     forgot_btn: "أرسل رابط الاستعادة",
     forgot_sent: "إذا كان لهذا البريد حساب، فرابط الاستعادة في طريقه إليك. تحقّق من صندوق الوارد ومجلد الرسائل غير المرغوب فيها، وافتح الرابط في هذا المتصفح.",
@@ -628,7 +622,7 @@ var JC_STRINGS = {
     help_join_title: "الانضمام",
     help_join_1: "أولاً **رمز المجتمع**: يحصل عليه السكان في مجموعة واتساب الخاصة بالمجتمع.",
     help_join_2: "ثم بريدك الإلكتروني وكلمة مرور (8 أحرف على الأقل) واسمك. الاسم مطلوب ليعرف المشرفون والجيران من أنت: يراه أهل منزلك والمنظمون والمشاركون في برنامج تنضم إليه.",
-    help_join_3: "نحتفظ ببريدك الإلكتروني وما تختار مشاركته — لا إعلانات ولا أدوات تتبّع ولا أطراف ثالثة. يمكنك حذف حسابك في أي وقت من منزلي.",
+    help_join_3: "يمكنك حذف حسابك في أي وقت من منزلي.",
     help_join_4: "لديك حساب بالفعل؟ سجّل الدخول بدلاً من إنشاء حساب جديد.",
     help_reset_title: "استعادة كلمة المرور",
     help_reset_1: "أدخل بريدك الإلكتروني وسنرسل رابط استعادة. ستظهر لك الرسالة نفسها سواء كان للبريد حساب أم لا.",

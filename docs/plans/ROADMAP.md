@@ -767,6 +767,16 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - Until then: send testers the join link with `?community=e2e`, opened in the tab they sign up in.
 - **Help site: knowledge base / user guide**  ·  app (static pages)  ·  **pre-launch** (Zeeshan 2026-12-15)  ·  needs
   `/plan-change`. One place with the **entire user guide**, replacing the separate organizer guide item:
+  - **First page: "Save Commons as an app + turn on notifications"** (Zeeshan 2026-12-16: "a button or alert on
+    homescreen … make it clear that in order to have notifications, this is the step … a landing page that describes in
+    detail what they need to do"). Page `/help/install/` (EN + AR) shows only the visitor's phone's steps. Step 1 is
+    "open this in Safari (iPhone) / Chrome (Android)": WhatsApp invite links open in WhatsApp's own browser, where
+    neither installing nor push works. iPhone: Share → Add to Home Screen → open from the icon → **sign in again** (the
+    installed app keeps its own sign-in, R3) → My Home → Account → Turn On Notifications. Android: one-tap Install where
+    Chrome offers it (`beforeinstallprompt`; check Chrome's install rules with a push-only worker at the plan), else
+    the ⋮ menu steps. Plus a **dismissible card on the Commons home** linking to it, hidden in the installed app and
+    after Not Now; the WP-b Notifications section links to the same page. Built as its own lane after WP-b
+    (Mac memory: one browser-test lane beside WP-b).
   - **Residents:** getting started (join, account, home, household invites, Add to Home Screen + turning on
     notifications), then a page per module (Events, Courts / Bookings, Pets, Cats, The Community, Marketplace / Borrow),
     plus Settings, privacy and "who sees what".
@@ -780,6 +790,13 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     the final app once. Pages for modules switched on later are checked when each one switches on.
 - ✓ **Retired 2026-12-14** (RE-1 #45 app; RE-2 migration `20261214100000` applied live). Organizer guide note (RE-2 security review L2): event-admin links made by a community admin who holds only the community code stop working when that code is changed or their unlock goes 60 days unused.
   **Retire the shared `events` organizer code** (Zee 2026-12-14: "Shared code only": the AG-1 `events` role and community admins replace it; the role stays). RE-1 app half (`docs/plans/RE-1-contract.md`), RE-2 migration (`docs/plans/RE-2-contract.md`). ~~Left for the help-copy review: the lock field label `adm_code` and the Health strings `adm_h_locked_here` / `adm_h_locked_text` / `adm_h_wrong_text`~~ ✓ 2026-12-14 (#48: "Community admin code" / "admin codes", EN + AR).
+- **Halloween 2026 as a past event in Jubail** (Zeeshan 2026-12-16: "I want them to [show] in the Jubail community in
+  Commons"). Today the season numbers live only in SignalPost (`jh_stats`, 58 hourly rows) and in
+  `zgauba.github.io/docs/halloween-2026-final.md` (124 homes, 355 visitors, 4,947 map loads); Commons never read them.
+  Add Halloween 2026 to `jubail` as an archived event (look `halloween`) whose numbers screen (Events → Past → the card)
+  shows the season totals. Needs a short `/plan-change`: map each total onto the numbers screen, check it renders for an
+  event with no Commons sign-ups, one migration via `/db-rehearse`; no resident data (totals only). **Order:** import
+  before the `jh_` deletion below, and keep its totals table (zgauba.github.io#240) until the import is verified.
 - **Retire the Halloween site** (Zee 2026-12-11: zgauba.github.io went private, so the Halloween site, `/jubail/` and
   old `zgauba.github.io/commons/` links 404; **accepted**, no pointer page; commons.ae is the address). Leftovers in
   this repo removed by HCL (`canonical.js`, the `halloween_archive` link, the admin.js comment). **Left:** delete the
@@ -821,6 +838,13 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     again. Today only the resident can change their own name; an admin's only lever is removing the member.
   - Show the masked email beside the name in organizer rows (lookalike names: "Zee G.").
 - Teardown of `e2e` test data when Zee says testing is done.
+  - **Tester accounts (decide before teardown; Zeeshan asked 2026-12-16):** one account = one community
+    (`jc_accounts.user_id` is the primary key; `jc_join` refuses a second community with `ALREADY_MEMBER_ELSEWHERE`), so an
+    `e2e` tester can't join Jubail with the same email today, and the name is stored per membership. Recommended: delete
+    the `e2e` memberships but keep the sign-ins; testers sign in, enter Jubail's code, are asked for their name (a new
+    membership starts `name_needed = true`) and claim a real home. Check at the plan: the code step shows for a signed-in
+    non-member, and the never-joined purge (T4c, 30 days) does or doesn't count a left-`e2e` account. Zeeshan's own
+    account is in `e2e` too.
 - ~~**Commons into its own repo**~~ ✓ **Done 2026-11-26** as a **public** repo, `zgauba/commons` (contract `docs/plans/SPLIT-commons-repo-contract.md`): full history, commons.ae moved to Cloudflare project `commons-app`, zgauba.github.io keeps the personal page + Halloween site and forwards `/commons/` links. Going private moved to R8 (below). Leftovers:
   - ~~Old Cloudflare Pages project `commons` (was on zgauba.github.io): disconnect it from Git so it stops posting a failing "Cloudflare Pages" check on zgauba.github.io PRs.~~ ✓ Done 2026-11-27/28 by Zeeshan (Wrangler listed it with no Git provider on 2026-11-28). ✓ **Deleted 2026-11-28** as well: 553 deployments removed with Wrangler, then the project; `commons-7ii.pages.dev` no longer serves (HTTP 523), `commons-app` is the only Pages project left.
   - ~~Remove the `https://zgauba.github.io/commons/**` entry from Supabase Auth Redirect URLs (nothing is served there any more; the 404 page forwards before any auth step).~~ ✓ Done 2026-11-27 by Zeeshan (dashboard; not machine-verified).
@@ -836,7 +860,37 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 ### R8 — Launch gate (last)
 From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - **Make Commons private** (Zee 2026-11-26: public first, private at launch). Decide first: Actions minutes (measured ~4,900/month vs 2,000 free on private Free: move WebKit off per-PR runs, accept overage, or GitHub Pro) and the server-side merge lock / push protection that private-on-Free loses. Then flip visibility; Cloudflare keeps deploying (it has access to all repos). Re-run `/gate-probe` after.
-- Privacy policy + the promise rewritten everywhere it appears (never silent).
+- **Privacy Policy page** (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
+  processes it). The promise was removed from the join screen and join help on 2026-12-16 (`copy/privacy-no-promise`);
+  once the page exists, the join screen gets one line "By joining, you agree to the Privacy Policy" linking to it.
+  Zeeshan is researching what UAE law requires (PDPL, cross-border transfer to Supabase in India and Resend in the US,
+  Terms of Use). Processors to name: Supabase, Cloudflare, Resend, OpenStreetMap, Esri, Apple / Google / Mozilla /
+  Microsoft (push).
+- **Legal pack (Zeeshan 2026-12-16)**, before launch, from UAE legal research kept in Zeeshan's **private** Claude
+  project docs (never in this repo: it discusses commercialization). Decided: **operator = Zeeshan personally** for now;
+  **no lawyer now** (the research's open questions stay open as accepted risks: whether the "personal purposes"
+  exclusion covers a volunteer, contract necessity for hosting in India / US, household data as "family", Child
+  Digital Safety and the under-15 social-media resolution, Arabic + consumer-law duties, licensing, use of the "Jubail
+  Island" name, user-photo liability, the PDPL Executive Regulations still not issued). Items:
+  - **Privacy Policy page** (item above) following the research's outline; EN + AR; names every processor and country;
+    "no promises" wording that keeps ads / partners / a later company open (notice + consent where the law requires).
+  - **Terms of Use page** (EN + AR): operator, **18+ only**, one account per person, content rules (no photos of
+    people without consent, **no children's names or faces**, no house numbers or plates in reports), licence to posted
+    content, moderation and removal, marketplace "not a party", cat reports not an emergency service, change of operator
+    told in advance, UAE law.
+  - **Join screen:** one required tick box "I have read the Privacy Policy (what we keep, who processes it, including
+    outside the UAE) and agree to the Terms of Use" (Zeeshan 2026-12-16: refer to the policy, don't name providers on
+    the screen). Logged per account with time + policy/terms version (new columns or table, `/db-rehearse`).
+  - **Home pin stays required** (Zeeshan 2026-12-16) + a required acknowledgement on the home-claim step: "I understand
+    neighbours see my home's location on the community map", logged the same way. Basis = needed to run the service
+    (Terms), not consent (consent must be refusable).
+  - **Photo screens** (pets, cats, marketplace) say: no children's names or faces, no people without their consent.
+    EXIF / GPS already stripped on upload (`commons/assets/pet-photo.js`).
+  - **Operator documents** (private, not in the repo): record of processing (PDPL Art. 7(4)), retention periods per
+    data kind, breach-response plan; accept Supabase's and Resend's data processing agreements.
+  - **Rights:** account deletion exists; data export by email request at launch (self-service later).
+  - Re-check uaelegislation.gov.ae for the PDPL Executive Regulations and the Child Digital Safety resolutions before
+    launch.
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).
 - Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).
 - Password-reset email tested end to end.
@@ -853,11 +907,12 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     Account email only; every other email kind is opt-in (address confirmed at opt-in). Name each processor and where
     it is (cross-border: check the UAE data protection law). No "last seen" (rule 4 dropped for v1).
 - Free-tier auto-pause resolved.
-- **"No third parties" vs map tiles** (R4c security L5, moved from `backlog.md` 2026-12-09): `join_privacy` and
-  `help_join_3` still say "no third parties", but every map loads tiles from OpenStreetMap / Esri (IP + tile
-  coordinates). Fix the wording in the privacy policy pass, or self-host tiles (decide with the tile provider).
-- **Map tile provider** chosen for event-night load (OSM's volunteer tiles have no SLA; Esri imagery date
-  over Jubail unverified).
+- ~~**"No third parties" vs map tiles**~~ ✓ 2026-12-16: the "no third parties" promise is gone from the app copy;
+  the Privacy Policy names OpenStreetMap and Esri.
+- ✓ **Map tile provider: keep today's setup** (Zeeshan 2026-12-16: "we have to be able to use this map as that is the
+  best option"): Esri keyless satellite + OpenStreetMap street, no key (research `docs/plans/MT-map-tiles-research.md`).
+  Left: the ~10-line `tileerror` swap to the other layer so the map is never blank; fix the "Maxar" credit (Esri now
+  says Vantor). Revisit an Esri key only if the keyless endpoint is ever blocked.
 - **Upgrade JubailCommons to Supabase Pro** (backups; KG 8) before any resident data, spend cap on.
 - Supabase dashboard: ~~email confirmation OFF~~ ✓ off (public Auth settings, re-read 2026-12-10), **leaked-password protection ON** (Pro-only —
   after the upgrade),

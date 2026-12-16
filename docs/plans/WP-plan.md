@@ -125,6 +125,11 @@ Decided (Claude): both VAPID keys live in Vault (`jc_push_vapid_public`, `jc_pus
   getting the previous person's pushes.
 - Strings: own pack `commons/assets/strings/wp.js` (EN + AR), loaded like the other packs.
 - Until WP-c is live the section says pushes start soon; the line is removed by WP-c.
+- **Push payload (agreed between WP-b and WP-c, 2026-12-16):** the decrypted push data is JSON
+  `{"title": string, "body": string, "url": string, "tag": string}`. `url` is a same-origin path (e.g. `/events/?id=…`);
+  `sw.js` refuses any URL that isn't same-origin (opens `/` instead). `sw.js` shows `title` / `body` with `tag` (a
+  repeat replaces, never stacks) and icon `/assets/app-icons/icon-192.png`; a tap focuses an open Commons window or opens
+  `url`. A missing or unparsable payload shows a generic "Commons" notification (every push must show one).
 
 Prior art and screens to match (WP-b):
 
