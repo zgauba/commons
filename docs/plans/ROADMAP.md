@@ -767,6 +767,16 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - Until then: send testers the join link with `?community=e2e`, opened in the tab they sign up in.
 - **Help site: knowledge base / user guide**  ·  app (static pages)  ·  **pre-launch** (Zeeshan 2026-12-15)  ·  needs
   `/plan-change`. One place with the **entire user guide**, replacing the separate organizer guide item:
+  - **First page: "Save Commons as an app + turn on notifications"** (Zeeshan 2026-12-16: "a button or alert on
+    homescreen … make it clear that in order to have notifications, this is the step … a landing page that describes in
+    detail what they need to do"). Page `/help/install/` (EN + AR) shows only the visitor's phone's steps. Step 1 is
+    "open this in Safari (iPhone) / Chrome (Android)": WhatsApp invite links open in WhatsApp's own browser, where
+    neither installing nor push works. iPhone: Share → Add to Home Screen → open from the icon → **sign in again** (the
+    installed app keeps its own sign-in, R3) → My Home → Account → Turn On Notifications. Android: one-tap Install where
+    Chrome offers it (`beforeinstallprompt`; check Chrome's install rules with a push-only worker at the plan), else
+    the ⋮ menu steps. Plus a **dismissible card on the Commons home** linking to it, hidden in the installed app and
+    after Not Now; the WP-b Notifications section links to the same page. Built as its own lane after WP-b
+    (Mac memory: one browser-test lane beside WP-b).
   - **Residents:** getting started (join, account, home, household invites, Add to Home Screen + turning on
     notifications), then a page per module (Events, Courts / Bookings, Pets, Cats, The Community, Marketplace / Borrow),
     plus Settings, privacy and "who sees what".
@@ -821,6 +831,13 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     again. Today only the resident can change their own name; an admin's only lever is removing the member.
   - Show the masked email beside the name in organizer rows (lookalike names: "Zee G.").
 - Teardown of `e2e` test data when Zee says testing is done.
+  - **Tester accounts (decide before teardown; Zeeshan asked 2026-12-16):** one account = one community
+    (`jc_accounts.user_id` is the primary key; `jc_join` refuses a second community with `ALREADY_MEMBER_ELSEWHERE`), so an
+    `e2e` tester can't join Jubail with the same email today, and the name is stored per membership. Recommended: delete
+    the `e2e` memberships but keep the sign-ins; testers sign in, enter Jubail's code, are asked for their name (a new
+    membership starts `name_needed = true`) and claim a real home. Check at the plan: the code step shows for a signed-in
+    non-member, and the never-joined purge (T4c, 30 days) does or doesn't count a left-`e2e` account. Zeeshan's own
+    account is in `e2e` too.
 - ~~**Commons into its own repo**~~ ✓ **Done 2026-11-26** as a **public** repo, `zgauba/commons` (contract `docs/plans/SPLIT-commons-repo-contract.md`): full history, commons.ae moved to Cloudflare project `commons-app`, zgauba.github.io keeps the personal page + Halloween site and forwards `/commons/` links. Going private moved to R8 (below). Leftovers:
   - ~~Old Cloudflare Pages project `commons` (was on zgauba.github.io): disconnect it from Git so it stops posting a failing "Cloudflare Pages" check on zgauba.github.io PRs.~~ ✓ Done 2026-11-27/28 by Zeeshan (Wrangler listed it with no Git provider on 2026-11-28). ✓ **Deleted 2026-11-28** as well: 553 deployments removed with Wrangler, then the project; `commons-7ii.pages.dev` no longer serves (HTTP 523), `commons-app` is the only Pages project left.
   - ~~Remove the `https://zgauba.github.io/commons/**` entry from Supabase Auth Redirect URLs (nothing is served there any more; the 404 page forwards before any auth step).~~ ✓ Done 2026-11-27 by Zeeshan (dashboard; not machine-verified).
