@@ -300,12 +300,19 @@ begin
   if not exists (select 1 from jc_push_subs where id = d6 and fail_count = 4 and last_error = 'http 403') then
     raise exception 'FAIL W104 a nothing-delivered run struck (or deleted) a device'; end if;
   execute 'set local role service_role';
+  -- a bad key alone (nothing delivered: could be our library) records but doesn't strike; a host off the list strikes
   perform jc_push_done(jsonb_build_object('rows', '[]'::jsonb, 'devices', jsonb_build_array(
-    jsonb_build_object('id', d7, 'result', 'bad_device', 'reason', 'bad_key'))));
+    jsonb_build_object('id', d7, 'result', 'bad_device', 'reason', 'bad_key'),
+    jsonb_build_object('id', d4, 'result', 'bad_device', 'reason', 'bad_endpoint'))));
+  if not exists (select 1 from jc_push_subs where id = d7 and fail_count = 0 and last_error = 'bad_key')
+     or not exists (select 1 from jc_push_subs where id = d4 and fail_count = 2 and last_error = 'bad_endpoint') then
+    raise exception 'FAIL W105 bad_device without a delivery'; end if;
   perform jc_push_done(jsonb_build_object('rows', '[]'::jsonb, 'devices', jsonb_build_array(
+    jsonb_build_object('id', d7, 'result', 'bad_device', 'reason', 'bad_key'),
     jsonb_build_object('id', d1, 'result', 'ok', 'status', 201))));
   execute 'reset role';
-  if not exists (select 1 from jc_push_subs where id = d7 and fail_count = 1 and last_error = 'bad_key') then raise exception 'FAIL W105 bad_device'; end if;
+  if not exists (select 1 from jc_push_subs where id = d7 and fail_count = 1 and last_error = 'bad_key') then raise exception 'FAIL W105b bad_key in a delivering run'; end if;
+  update jc_push_subs set fail_count = 1, last_error = null where id = d4;
   if not exists (select 1 from jc_push_subs where id = d1 and last_seen_at = now()) then raise exception 'FAIL W106 delivery did not refresh last seen'; end if;
   -- W107 (DB L1): a row with no id, a fractional id, a bad_device without a known reason → BAD_RESULTS
   execute 'set local role service_role';

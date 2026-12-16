@@ -20,8 +20,9 @@
 -- 7. jc_push_done(p_results) (service_role): applies per-device results (ok / gone / fail / transient / too_large)
 --    and per-row outcomes (sent / failed / too_large / retry / release), logs push_send (people reached + first
 --    error). last_error = a status text only ('http 403', 'redirect 302', 'bad_key', 'bad_endpoint'), never a body.
---    A redirect / 4xx strikes the device only in a run that delivered somewhere (a run where nothing got through is
---    our fault: a bad VAPID pair must not wipe every device); bad_device always strikes; 5 strikes delete.
+--    A redirect / 4xx or an unusable key strikes the device only in a run that delivered somewhere (a run where
+--    nothing got through is our fault: a bad VAPID pair or a broken library must not wipe every device); a host off
+--    the allow-list always strikes; 5 strikes delete.
 -- 8. jc_push_test() (members): queues a 'test' row for the caller only, due now (no quiet hours), expires in 1 hour;
 --    NO_DEVICE without a registered device; rate limit 5 / hour.
 -- 9. jc_push_due() (cron only) + cron jc-push-send every minute: posts to the function only when a row is due and
@@ -229,10 +230,12 @@ begin
   -- A 'fail' (redirect / other 4xx) counts against the device only when this run delivered to some device: if
   -- nothing got through, the cause is ours (a wrong VAPID pair or subject answers 401 / 403 everywhere) and five
   -- such runs must not wipe every subscription (DB review M2, security M2). The status is still recorded.
-  -- 'bad_device' (a key that isn't a real P-256 point, a host off the allow-list) is the device's own and always counts.
+  -- 'bad_device' / bad_endpoint (a host off the allow-list) is the device's own and always counts; bad_device /
+  -- bad_key counts like 'fail' (only in a run that delivered), since a library or runtime fault on our side would
+  -- make every key look bad (DB re-check N1).
   v_any_ok := exists (select 1 from jsonb_array_elements(v_devs) d where d ->> 'result' = 'ok');
   update jc_push_subs s set
-         fail_count = s.fail_count + case when d ->> 'result' = 'bad_device' or v_any_ok then 1 else 0 end,
+         fail_count = s.fail_count + case when d ->> 'reason' = 'bad_endpoint' or v_any_ok then 1 else 0 end,
          last_error = case when d ->> 'result' = 'bad_device' then d ->> 'reason'
                            when (d ->> 'status')::int between 300 and 399 then 'redirect ' || (d ->> 'status')
                            else 'http ' || (d ->> 'status') end
