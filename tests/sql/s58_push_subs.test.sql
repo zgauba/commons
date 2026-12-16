@@ -237,8 +237,8 @@ begin
   if (select array_agg(pr.proname::text order by pr.proname) from pg_proc pr
        where pr.pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace) and pr.proname like '%push%'
          and has_function_privilege('authenticated', pr.oid, 'execute'))
-     is distinct from array['jc_push_prefs_set', 'jc_push_status', 'jc_push_subscribe', 'jc_push_unsubscribe'] then
-    raise exception 'FAIL P63 authenticated push functions are not exactly the four'; end if;
+     is distinct from array['jc_push_prefs_set', 'jc_push_status', 'jc_push_subscribe', 'jc_push_test', 'jc_push_unsubscribe'] then   -- WP-c: + jc_push_test
+    raise exception 'FAIL P63 authenticated push functions are not exactly WP-a''s four + WP-c''s jc_push_test'; end if;
   if has_function_privilege('authenticated', 'jc_private.push_vapid_public()', 'execute') then
     raise exception 'FAIL P64 members can read Vault through jc_private'; end if;
   -- both tables: RLS on, no policies, no grants to the API roles
