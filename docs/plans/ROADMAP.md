@@ -765,6 +765,22 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - Remember the chosen community beyond one tab (localStorage), so new tabs and the saved app keep it.
   - While Jubail has no join code (until R8), its Join button says the community opens soon.
   - Until then: send testers the join link with `?community=e2e`, opened in the tab they sign up in.
+- **Notifications, grouped by module, with an "all" switch per module**  ·  app  ·  **pre-launch** (Zeeshan 2026-12-16:
+  "make sure the notifications by section are clearly categorized where you can also turn on a module's notification
+  all together")  ·  small follow-up to WP-b, before WP-d. My Home → Account → Notifications lists kinds under a
+  heading per module (Events now; Parcels, Households, Pets / Cats as their kinds arrive). Each heading has its own
+  switch: On when every kind under it is on; tapping it turns them all on or all off (one `jc_push_prefs_set`); a mix
+  shows the heading switch Off with "Some on". Organizer kinds sit under their module, shown to organizers only.
+- **"Add to Home Screen first" as step 1 of notifications**  ·  app  ·  with the Help site install page (Zeeshan
+  2026-12-16: "the flow probably needs to be for us to prompt them to save on homescreen first … to turn on
+  notifications you must do this first"). Detection exists (`jcPushState`: iPhone/iPad not opened from the Home Screen
+  → "ios"; standalone = `display-mode: standalone` / `navigator.standalone`). Flow: the Notifications section and the
+  For You card show **Step 1 Add to Home Screen** (steps for this phone, link to `/help/install/`) → **Step 2 open
+  Commons from the icon and sign in** → **Step 3 Turn On Notifications**; Turn On only appears at step 3. In
+  WhatsApp's own browser: "Open in Safari / Chrome first". Android and desktop: push works in the browser, so install
+  is offered (one-tap Install where Chrome allows) but not required. Gap to accept: a browser can't tell whether the
+  app is already installed on this phone, so a person who installed it but is reading in Safari still sees step 1
+  (it says "already added? open Commons from your Home Screen").
 - **Platform landing page (signed out) in the Commons home v2 style**  ·  app  ·  **pre-launch** (Zeeshan 2026-12-16: "we also
   need to revamp this landing page to be in line with homepage v2")  ·  needs `/plan-change`. The signed-out page (Commons
   mark, four module cards, "Choose your community") still has the pre-v2 look; the signed-in hub was redone in HV2c.
