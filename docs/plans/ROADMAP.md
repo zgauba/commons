@@ -765,6 +765,12 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - Remember the chosen community beyond one tab (localStorage), so new tabs and the saved app keep it.
   - While Jubail has no join code (until R8), its Join button says the community opens soon.
   - Until then: send testers the join link with `?community=e2e`, opened in the tab they sign up in.
+- **Platform landing page (signed out) in the Commons home v2 style**  ·  app  ·  **pre-launch** (Zeeshan 2026-12-16: "we also
+  need to revamp this landing page to be in line with homepage v2")  ·  needs `/plan-change`. The signed-out page (Commons
+  mark, four module cards, "Choose your community") still has the pre-v2 look; the signed-in hub was redone in HV2c.
+  `landing.js` is a protected file, so this lane runs on its own. Include: the Home Screen app opens here signed out
+  (the installed app keeps its own sign-in), so **Sign in** must be obvious; any account signs in from any community card
+  and lands in its own community (membership comes from the account, `jc_me_get`).
 - **Help site: knowledge base / user guide**  ·  app (static pages)  ·  **pre-launch** (Zeeshan 2026-12-15)  ·  needs
   `/plan-change`. One place with the **entire user guide**, replacing the separate organizer guide item:
   - **First page: "Save Commons as an app + turn on notifications"** (Zeeshan 2026-12-16: "a button or alert on
