@@ -144,8 +144,8 @@ test("module tiles are equal height; community rows sit in one list", async ({ p
   const hs = await page.locator("#feats .tile").evaluateAll((ns) => ns.map((n) => Math.round(n.getBoundingClientRect().height)));
   expect(new Set(hs).size).toBe(1);
   await expect(page.locator("#communities > li.community")).toHaveCount(2);      // LV2: one compact list, a row each
-  const [a, b] = await page.locator(".community").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect()));
-  expect(b.top).toBeGreaterThanOrEqual(a.bottom);                                 // stacked, never overlapping
+  const [a, b] = await page.locator(".community .who").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect()));
+  expect(b.top - a.bottom).toBeGreaterThanOrEqual(10);                            // rows share a divider; their contents stay 10px+ apart
 });
 
 // LV2 (docs/plans/LV2-contract.md): one Sign Up + Sign In row for the whole page; communities offer only Join.

@@ -737,6 +737,47 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
+// LV2 #4: the server's own ALREADY_MEMBER_ELSEWHERE from jc_join opens the same "already in <A>" screen, never the bare error
+for (const lang of ["en", "ar"]) {
+  test(`LV2: jc_join ALREADY_MEMBER_ELSEWHERE shows the "already in" screen (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const st = { refused: false };
+    const { calls } = await stubBackend(page, { rpc: {
+      jc_config_get: configByCommunity,
+      jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : st.refused ? ok(IN_E2E) : raise("NOT_MEMBER")),
+      jc_join: () => { st.refused = true; return raise("ALREADY_MEMBER_ELSEWHERE"); },
+    } });
+    await page.goto("account/?community=jubail&view=join");
+    await page.locator("#code").fill("ABCD-EFGH-JK");
+    await page.locator("#go").click();
+    await page.locator("#dname").fill("Sam");
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#go").click();
+    const msg = lang === "ar" ? "هذا البريد الإلكتروني مسجّل بالفعل في كومنز الاختبار." : "This email is already in E2E Test Commons.";
+    await expect(page.locator("#elsewhereMsg")).toHaveText(msg);
+    await expect(page).toHaveURL(/\/account\//);
+    await expect(page.locator(".elsewhere")).toBeVisible();                   // the screen, not the bare error
+    expect(calls.some((c) => c.name === "jc_join")).toBe(true);
+  });
+}
+
+test("LV2: ALREADY_MEMBER_ELSEWHERE with no community to name still says it in plain words", async ({ page }) => {
+  await stubBackend(page, { rpc: {
+    jc_config_get: configByCommunity,
+    jc_me_get: (a, ctx) => raise(ctx.signedIn ? "NOT_MEMBER" : "NOT_SIGNED_IN"),
+    jc_join: () => raise("ALREADY_MEMBER_ELSEWHERE"),
+  } });
+  await page.goto("account/?community=jubail&view=join");
+  await page.locator("#code").fill("ABCD-EFGH-JK");
+  await page.locator("#go").click();
+  await page.locator("#dname").fill("Sam");
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveText("This email is already in another community. Leave it in My Home first, or use another email.");
+});
+
 test("LV2: a member of another community who opens a Join link sees the same message", async ({ page }) => {
   await stubBackend(page, { rpc: {
     jc_config_get: configByCommunity,
