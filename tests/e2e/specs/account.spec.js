@@ -728,6 +728,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page).toHaveURL(/\/account\//);                         // never dropped silently into e2e's hub
     await expect(page.getByRole("link", { name: t.go })).toHaveAttribute("href", "../");
     await expect(page.getByRole("link", { name: t.del })).toHaveAttribute("href", "../home/?tab=account");
+    await expect(page.getByRole("link", { name: t.del })).toHaveClass(/\bdanger\b/);   // red: it leads to deleting an account
     expect(calls.some((c) => c.name === "jc_join")).toBe(false);         // nothing was joined
     await page.getByRole("button", { name: t.other }).click();
     await expect(page.locator("h1")).toHaveText(t.signin);

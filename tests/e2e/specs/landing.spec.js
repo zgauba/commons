@@ -27,7 +27,7 @@ test("signed out: platform entry with Sign Up + Sign In and a Join per community
   await expect(page.locator("#feats li svg.ico")).toHaveCount(4);
   await expect(page.locator("#feats li").nth(3)).toContainText("The Community");
   await expect(page.locator("#feats li").nth(2).locator("b")).toHaveText("Pets");  // not "Pets of Jubail" — signed-out page is community-agnostic
-  await expect(page.locator("#feats a")).toHaveCount(0);                           // LV2: signed out, the tiles open nothing
+  await expect(page.locator("#feats a.tile[href='#chooseTitle']")).toHaveCount(4);  // LV2: signed out, each tile leads to Join
   await expect(page.locator(".community svg.ico")).toHaveCount(1);
   await expect(page.getByText(/Zero-PII/)).toHaveCount(0);  // removed 2026-11-03
   await expect(page.locator("#yours")).toHaveText("Commons is starting small: for now it's just Jubail Island. More neighborhoods may follow one day.");
@@ -166,11 +166,20 @@ for (const lang of ["en", "ar"]) {
     expect(Math.abs(up.y - inn.y)).toBeLessThan(2);
     expect(up.y).toBeLessThan((await page.locator("#feats").boundingBox()).y);
     // Sign Up only moves down to the communities (stays on this page)
-    await page.setViewportSize({ width: 390, height: 500 });
+    await page.setViewportSize({ width: 390, height: 400 });                        // short enough that the list starts off-screen
+    await expect(page.locator("#communities")).not.toBeInViewport();
     await page.locator("#signUp").click();
     await expect(page.locator("#communities")).toBeInViewport();
     await expect(page).toHaveURL(/\/commons\/$/);
     await expect(page.locator("#communities").getByRole("link", { name: t.join })).toHaveCount(1);
+    // a module tile does the same (Zeeshan 2026-12-16: tiles scroll to Join)
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(page.locator("#communities")).not.toBeInViewport();
+    await page.locator("#feats a.tile").first().click();
+    await expect(page.locator("#communities")).toBeInViewport();
+    await expect(page).toHaveURL(/\/commons\/$/);
+    // Join is a full touch target (design.md: 44px)
+    expect((await page.locator("#communities a.go").first().boundingBox()).height).toBeGreaterThanOrEqual(44);
   });
 }
 

@@ -175,7 +175,7 @@ var VIEWS = {
         '<p class="emsg" id="elsewhereMsg" dir="auto">' + esc(jcFmt("elsewhere_msg", { c: c })) + '</p>' +
         '<p class="help">' + esc(jcT("elsewhere_sub")) + '</p>' +
         '<a class="btn" id="goHome" href="../">' + esc(jcFmt("elsewhere_go", { c: c })) + '</a>' +
-        '<a class="btn ghost" id="toDelete" href="../home/?tab=account">' + esc(jcFmt("elsewhere_delete", { c: c })) + '</a>' +
+        '<a class="btn ghost danger" id="toDelete" href="../home/?tab=account">' + esc(jcFmt("elsewhere_delete", { c: c })) + '</a>' +
         '<button class="btn ghost" type="button" id="otherEmail">' + esc(jcT("elsewhere_other")) + '</button>' +
       '</div>';
     /* leaving for A: this phone now remembers A, so new tabs and the saved app open A */

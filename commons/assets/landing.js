@@ -98,11 +98,11 @@ function renderPicker(){
   el("signUp").textContent = jcT("landing_signup");
   el("signIn").textContent = jcT("community_signin");
   el("featsTitle").textContent = jcT("hv2_explain");
-  /* the four things a resident gets, as the hub's Explore tiles (not links: signed out, nothing opens yet) */
+  /* the four things a resident gets, as the hub's Explore tiles; signed out, each one leads to Join Your Community */
   el("feats").innerHTML = ["events", "bookings", "pets", "community"].map(function(k){
     var title = JC_STRINGS.en["feat_" + k] ? jcT("feat_" + k) : jcT("module_" + k);
-    return '<li data-tile="' + k + '"><div class="tile info"><span class="row1">' + jcIcon(k, 24) + '</span>' +
-      '<b dir="auto">' + esc(title) + '</b><small>' + esc(jcT("hv2_tile_" + k)) + '</small></div></li>';
+    return '<li data-tile="' + k + '"><a class="tile" href="#chooseTitle"><span class="row1">' + jcIcon(k, 24) + '</span>' +
+      '<b dir="auto">' + esc(title) + '</b><small>' + esc(jcT("hv2_tile_" + k)) + '</small></a></li>';
   }).join("");
   el("chooseTitle").textContent = jcT("choose_community");
   el("communities").innerHTML = LISTED.map(communityRow).join("");
@@ -112,10 +112,13 @@ function renderPicker(){
   if (configFailed && c !== "jubail" && !cfgs[c] && !new URLSearchParams(location.search).get("community")) jcCommunityForget();
   if (!jwcAsked) jwcReadOpen();
 }
-el("signUp").addEventListener("click", function(ev){
+/* Sign Up and the module tiles move down to Join Your Community (no #hash left in the address) */
+function toJoin(ev){
   ev.preventDefault();
   el("chooseTitle").scrollIntoView({ behavior: "smooth", block: "start" });
-});
+}
+el("signUp").addEventListener("click", toJoin);
+el("feats").addEventListener("click", function(ev){ if (ev.target.closest("a.tile")) toJoin(ev); });
 
 var hubHome = null;      /* the member's home (jc_me_get) — for the home line */
 var hubMe = null;        /* the member (jc_me_get): roles decide the For You read and its wording */
