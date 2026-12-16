@@ -153,6 +153,12 @@ Prior art and screens to match (WP-b):
   library that runs on Supabase's Deno runtime (candidates to verify at build, none chosen here: `npm:web-push` under
   Node compatibility, or a Web Crypto-based Deno module), POSTs with `TTL` ≤ 12 h and `Urgency: normal`, and always
   ends in `jc_push_done`, first error included (handler observability invariant).
+- **Push payload (agreed with WP-b's service worker, 2026-12-16; don't change one side alone):** the plaintext before
+  encryption is JSON `{"title": string, "body": string, "url": string, "tag": string}`; `url` is a same-origin path;
+  the text is built at send time from live rows (event title + a fixed sentence), never resident data (no home
+  numbers, names or counts of neighbours), EN or AR by the device's `lang`. A `test` row: title "Commons", body
+  "Test notification: it works." (AR twin), url `/home/`, tag `test`. Built in
+  `supabase/commons/functions/jc-push-send/push.ts` (`buildPayload`).
 - Cron `jc-push-send` every minute: the SQL command calls the function **only if** a due row exists (no invocation
   when idle).
 - Retention (daily, with the other purge jobs): queue rows older than 7 days; devices not seen for 90 days.
