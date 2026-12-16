@@ -288,7 +288,9 @@ test("Sign Out on My Home: this device is unsubscribed first, then signed out", 
   await expect.poll(() => calls.some((c) => c.name === "logout")).toBe(true);
   expect(beforeLogout(calls)).toBe(true);
   expect(named(calls, "jc_push_unsubscribe").map((c) => c.args)).toEqual([{ p_endpoint: EP1 }]);
-  await expect.poll(() => unsubCount(page)).toBe(1);
+  await expect(page).toHaveURL(/\/commons\/$/);                     // read the count after Sign Out's navigation, not during it
+  await page.waitForLoadState("load");
+  expect(await unsubCount(page)).toBe(1);
 });
 
 test("Sign Out on the account page: unsubscribed first, then signed out", async ({ page }) => {
