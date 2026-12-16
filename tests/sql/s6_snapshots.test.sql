@@ -139,7 +139,7 @@ begin
   if (v ->> 'ok')::boolean is not true or (v ->> 'cron_active')::boolean is not true then
     raise exception 'FAIL N09b fresh not ok: %', v; end if;
   if exists (select 1 from jsonb_object_keys(v) x
-              where x not in ('ok', 'cron_active', 'snapshot_age_minutes', 'maintenance_ok')) then
+              where x not in ('ok', 'cron_active', 'snapshot_age_minutes', 'maintenance_ok', 'push_ok')) then   -- WP-c: + push_ok
     raise exception 'FAIL N09c probe leaks more than flags/age: %', v; end if;
   v_err := null; begin perform jc_health('no-such-place'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'NOT_FOUND' then raise exception 'FAIL N09d: %', v_err; end if;
