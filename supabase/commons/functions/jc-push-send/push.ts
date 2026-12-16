@@ -114,15 +114,28 @@ export function personOutcome(results: DeviceResult[]): RowOutcome {
   return "failed";
 }
 
-// VAPID tokens are per push-service origin: one signature per origin per run, not per device.
+// VAPID tokens are per push-service origin: one signature per origin per run, not per device. The one place a
+// request is built (sendOne, the tests and the benchmark all use it). A failure says which stage failed:
+// 'sign' (ours: key / library) or 'encrypt' (usually the device's key).
+export class BuildError extends Error {
+  stage: "sign" | "encrypt"; cause_name: string;
+  constructor(stage: "sign" | "encrypt", cause: unknown) {
+    super(stage + " failed");
+    this.stage = stage; this.cause_name = errName(cause);
+  }
+}
 export async function buildRequest(lib: WebPushLib, device: Device, payload: Payload, vapid: Vapid,
                                    auth: Map<string, Promise<string>> = new Map()): Promise<PushRequest> {
   const origin = new URL(device.endpoint).origin;
   if (!auth.has(origin)) auth.set(origin, lib.vapidHeaders({ endpoint: device.endpoint }, vapid).then((h) => h.headers.authorization));
+  let authorization: string;
   // awaited at once: a rejected promise left waiting would be an unhandled rejection (fatal in Deno)
-  const authorization = await auth.get(origin)!;
-  const body = await lib.encryptNotification({ keys: { p256dh: device.p256dh, auth: device.auth } },
-                                             new TextEncoder().encode(JSON.stringify(payload)));
+  try { authorization = await auth.get(origin)!; } catch (e) { throw new BuildError("sign", e); }
+  let body: Uint8Array;
+  try {
+    body = await lib.encryptNotification({ keys: { p256dh: device.p256dh, auth: device.auth } },
+                                         new TextEncoder().encode(JSON.stringify(payload)));
+  } catch (e) { throw new BuildError("encrypt", e); }
   return { headers: pushHeaders(authorization), body };
 }
 
@@ -161,19 +174,14 @@ function errName(e: unknown): string {
 export async function sendOne(deps: Deps, d: Device, payload: Payload, vapid: Vapid, auth: Map<string, Promise<string>>,
                               timeoutMs: number, note: (m: string) => void): Promise<DeviceReport> {
   if (!allowedEndpoint(d.endpoint)) return { id: d.id, result: "bad_device", status: null, reason: "bad_endpoint" };
-  const origin = new URL(d.endpoint).origin;
-  if (!auth.has(origin)) auth.set(origin, deps.lib.vapidHeaders({ endpoint: d.endpoint }, vapid).then((h) => h.headers.authorization));
-  let authorization: string;
-  try { authorization = await auth.get(origin)!; }
-  catch (e) { note("sign: " + errName(e)); return { id: d.id, result: "transient", status: null }; }
-  let body: Uint8Array;
-  try {
-    body = await deps.lib.encryptNotification({ keys: { p256dh: d.p256dh, auth: d.auth } },
-                                               new TextEncoder().encode(JSON.stringify(payload)));
-  } catch {
-    return { id: d.id, result: "bad_device", status: null, reason: "bad_key" };
+  let req: PushRequest;
+  try { req = await buildRequest(deps.lib, d, payload, vapid, auth); }
+  catch (e) {
+    if (e instanceof BuildError && e.stage === "encrypt") return { id: d.id, result: "bad_device", status: null, reason: "bad_key" };
+    note("sign: " + (e instanceof BuildError ? e.cause_name : errName(e)));
+    return { id: d.id, result: "transient", status: null };
   }
-  const sent = await deliver(deps.fetch, d.endpoint, { headers: pushHeaders(authorization), body }, timeoutMs);
+  const sent = await deliver(deps.fetch, d.endpoint, req, timeoutMs);
   const result = classify(sent.status);
   if (result !== "ok" && result !== "gone") {
     note(sent.error ?? (sent.status! >= 300 && sent.status! < 400 ? "redirect " : "http ") + sent.status);
