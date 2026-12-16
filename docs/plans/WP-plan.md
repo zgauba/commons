@@ -27,7 +27,9 @@ Each part gets its own contract (`docs/plans/WP-<x>-contract.md`) when it starts
 ## Decided (Claude): the v1 Events push kinds
 
 ROADMAP hint: "sign-up opens for an event, a change to an event you signed up for, organizer to-dos". Four kinds,
-every one opt-in per kind, **default OFF**, and every one repeats something the app already shows (in-app first):
+every one switchable per kind, **default ON at the first Turn On** (Zeeshan 2026-12-16, replaces "default OFF": "once I
+click turn on notifications, all of the other notifications should default to on"), and every one repeats something the
+app already shows (in-app first):
 
 | Kind key | Who can turn it on | Fires when | In-app twin it repeats | Coalescing / expiry |
 |---|---|---|---|---|
@@ -36,7 +38,7 @@ every one opt-in per kind, **default OFF**, and every one repeats something the 
 | `event_starting` | any member | about 2 hours before a dated live event your home is signed up for starts (hourly scan) | the event page's event-day view | once per event per person; expires at the start time |
 | `event_todo` | community admins and Events admins (`jc_assert_admin('events')` scope) only | a new organizer notice for Events lands in `jc_admin_notices` (`over_cap`, `event_ended`, `autoclose_failed`) | Organizer Tools → App Health & Notices, For You organizer to-dos | per organizer: "3 new organizer to-dos" instead of three pushes |
 
-Decided (Claude): `event_open` is allowed although it reaches many homes, because it is opt-in per kind (default OFF), so it is not "community-wide news pushed to everyone" (Email rule 8); organizer banners and announcements are still never pushed.
+Decided (Claude): `event_open` is allowed although it reaches many homes: it only reaches people who tapped Turn On Notifications themselves and can switch it off (default ON since 2026-12-16), so it is not "community-wide news pushed to everyone" (Email rule 8); organizer banners and announcements are still never pushed. If residents find it noisy, it is the first kind to default off again.
 Decided (Claude): `event_changed` covers date / time only, not title, description or looks: those don't change what a household has to do, and every extra field is another way to spam people during an organizer's editing session.
 Decided (Claude): `event_starting` is in v1 because Haq al Laila depends on households switching themselves "out" on the night, and it is the one push that arrives when it matters most; it is the first kind to cut if WP-d runs late.
 Decided (Claude): "your home was marked out by an organizer" is not a v1 kind: it is rare, already shown on My Sign-Up, and an unwanted push about it reads as a reprimand.
@@ -48,7 +50,8 @@ Decided (Claude): payloads carry the event title and a one-line generic sentence
 | Rule | Where | How |
 |---|---|---|
 | In-app first | WP-d | every kind's twin is listed above; no kind exists without one |
-| Opt-in per kind, default OFF | WP-a | `jc_push_prefs.kinds` starts empty; turning on notifications on a device turns on no kind by itself; WP-b shows the switches right after Turn On |
+| Switchable per kind, default ON (Zeeshan 2026-12-16) | WP-a + app | `jc_push_prefs.kinds` starts empty; the first Turn On of an account that never chose kinds (no other device on) saves every kind the person may have; later Turn Ons keep the person's choice; switches shown right after Turn On. Known limit: someone who switched every kind off and then turned off their last device gets every kind back On at the next Turn On (looks the same as "never chose") |
+| New kinds added later | each kind's own plan | a new kind starts ON for everyone who has notifications on: its migration adds it to every `jc_push_prefs` row of an account with a device, unless that plan says why not (Claude 2026-12-16, follows Zeeshan's default-on) |
 | Community-wide news never pushed | WP-d | no trigger on banners / announcements; `event_open` justified above |
 | Coalesce repeats | WP-d + WP-c | queue unique on (user, kind, ref) while unsent → an update, not a new row; the sender folds several due rows for one person into one push ("3 updates on Commons") and sets the notification `tag` so the phone replaces rather than stacks |
 | Quiet hours | WP-d | fixed **22:00–07:00 community time (Asia/Dubai for Jubail)**: rows created then get `not_before` = 07:00; expired rows are dropped, not sent late |

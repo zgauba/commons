@@ -494,7 +494,6 @@ function pushHtml(){
   /* WP-c: Send Me a Test (jc_push_test queues a test for this person's devices; the sender runs every minute) */
   if (here) body += '<div class="row"><button class="btn ghost" type="button" id="pushTest"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_test")) + '</button>' +
     '<button class="btn ghost" type="button" id="pushOff"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_off")) + '</button></div>';
-  if (dev === "ok" && s && !s.error && s.public_key) body += '<p class="help" id="pushDisclosure">' + esc(jcT("wp_disclosure")) + '</p>';
   return '<div class="section" id="pushSec"><h2>' + esc(jcT("wp_title")) + '</h2><div class="panel">' + body +
     '<p class="msg" id="pushMsg" role="alert"></p></div></div>';
 }
@@ -521,9 +520,23 @@ function pushFail(fallback){
 function wirePush(){
   on("pushOn", function(){
     if (pushBusy) return;
+    /* the first device of an account that never chose kinds gets every kind it may have, On (Zeeshan 2026-12-16:
+       "once I click turn on notifications, all of the other notifications should default to on"); a person who chose
+       before, or whose other device is already on, keeps their choice. Decided on the server's answer to this
+       subscribe (this device is then the only one), never on the page-load state: another phone may have chosen since
+       (review M1) */
+    var all = pushKinds();
     var go = jcPushTurnOn(pushSt.public_key);   /* asks for permission now, inside the tap */
     pushBusy = true; busy("pushOn", true);
-    go.then(function(st){ pushBusy = false; pushSt = st; pushPaint(true, jcT("wp_on_ok"), "#pushKinds button"); }, pushFail("wp_on_fail"));
+    go.then(function(st){
+      pushSt = st;
+      var first = st && st.devices === 1 && !(st.kinds || []).length;
+      if (!first || !all.length) { pushBusy = false; pushPaint(true, jcT("wp_on_ok"), "#pushKinds button"); return; }
+      return rpc("jc_push_prefs_set", { p_kinds: all }).then(function(r){
+        pushBusy = false; pushSt.kinds = r.kinds || all; pushSt.devices = r.devices;
+        pushPaint(true, jcT("wp_on_ok"), "#pushKinds button");
+      }, function(){ pushBusy = false; pushPaint(false, jcT("wp_on_kinds_fail"), "#pushKinds button"); });
+    }, pushFail("wp_on_fail"));
   });
   on("pushTest", function(){
     if (pushBusy) return;

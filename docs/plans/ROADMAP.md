@@ -807,6 +807,11 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     the ⋮ menu steps. Plus a **dismissible card on the Commons home** linking to it, hidden in the installed app and
     after Not Now; the WP-b Notifications section links to the same page. Built as its own lane after WP-b
     (Mac memory: one browser-test lane beside WP-b).
+  - **For You card: "Turn on notifications"** (Zeeshan 2026-12-16: "if someone does not have them turned on, will we
+    have a card in the For You section of the homepage?"). One card that adapts: in a browser that can't install,
+    "Add Commons to your Home Screen" → `/help/install/`; in the installed app (or Android / desktop) with
+    notifications off on this device, "Turn on notifications" → My Home → Account → Notifications. Hidden once on, when
+    blocked in Settings (says where to fix it instead), and for a while after Not Now. Built with the install page lane.
   - **Residents:** getting started (join, account, home, household invites, Add to Home Screen + turning on
     notifications), then a page per module (Events, Courts / Bookings, Pets, Cats, The Community, Marketplace / Borrow),
     plus Settings, privacy and "who sees what".

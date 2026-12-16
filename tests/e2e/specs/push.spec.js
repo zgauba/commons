@@ -6,8 +6,6 @@ const { stubBackend, MEMBER } = require("./stub");
 const { signIn } = require("./backends");
 const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2 } = require("./push-backend");
 
-const DISCLOSURE = "Your phone's maker (Apple, Google or your browser) delivers these; they can't read them. For this device Commons keeps its push address, its two keys, your language and when it was last seen; they're deleted when you turn notifications off here, sign out or delete your account. The kinds you choose stay on your account until you change them or delete your account. Turn them off here any time.";
-const DISCLOSURE_AR = "تُوصل هذه الإشعارات الشركة المصنّعة لهاتفك (Apple أو Google أو متصفحك)، ولا يمكنها قراءتها. يحتفظ Commons لهذا الجهاز بعنوان الإشعارات ومفتاحيه ولغتك وآخر وقت ظهر فيه، وتُحذف عند إيقاف الإشعارات من هنا أو تسجيل الخروج أو حذف حسابك. أما الأنواع التي تختارها فتبقى في حسابك حتى تغيّرها أو تحذف حسابك. يمكنك إيقافها من هنا في أي وقت.";
 const keyBytes = (b64) => Array.from(Buffer.from(b64, "base64url"));
 
 async function setup(page, back = {}, dev = {}) {
@@ -63,15 +61,16 @@ test("(c) permission denied on Android / desktop: blocked + this browser's site 
   expect([log.perm, log.reg.length]).toEqual([0, 0]);
 });
 
-test("(d) Turn On with the disclosure before any tap (EN + AR); no prompt, no worker on load", async ({ page }) => {
+test("(d) Turn On with no paragraph under it (EN + AR; Zeeshan 2026-12-16); no prompt, no worker on load", async ({ page }) => {
   const { calls } = await setup(page, {}, { standalone: true });
   await openAccount(page);
   await expect(page.locator("#pushState")).toHaveText("Off on this device.");
   await expect(page.locator("#pushOn")).toHaveText("Turn On Notifications");
-  await expect(page.locator("#pushDisclosure")).toHaveText(DISCLOSURE);
+  await expect(page.locator("#pushDisclosure")).toHaveCount(0);
+  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);
   await page.locator("#langBtn").click();
   await expect(page.locator("#pushOn")).toHaveText("فعّل الإشعارات");
-  await expect(page.locator("#pushDisclosure")).toHaveText(DISCLOSURE_AR);
+  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);
   const log = await pushLog(page);
   expect([log.perm, log.reg.length]).toEqual([0, 0]);
   expect(named(calls, "jc_push_subscribe")).toHaveLength(0);         // no subscription here: re-sync sends nothing
@@ -88,7 +87,7 @@ test("no public key yet: notifications are coming soon, no Turn On, no disclosur
 });
 
 // ---------- row 2: Turn On ----------
-test("Turn On: permission → worker (updateViaCache none) → subscribe (visible, the key) → jc_push_subscribe; switches all off", async ({ page }) => {
+test("Turn On: permission → worker (updateViaCache none) → subscribe (visible, the key) → jc_push_subscribe; first device: every kind On", async ({ page }) => {
   const { calls } = await setup(page, {}, { standalone: true });
   await openAccount(page);
   await page.locator("#pushOn").click();
@@ -100,12 +99,70 @@ test("Turn On: permission → worker (updateViaCache none) → subscribe (visibl
   expect(log.reg[0].opts).toEqual({ updateViaCache: "none" });
   expect(log.sub).toEqual([{ userVisibleOnly: true, key: keyBytes(KEY1) }]);
   expect(named(calls, "jc_push_subscribe").map((c) => c.args)).toEqual([{ p_endpoint: EP2, p_p256dh: P256, p_auth: AUTH, p_lang: "en" }]);
-  await expect(page.locator("#pushMsg")).toHaveText("Turned on. Now choose the notifications you want.");
+  await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
   await expect(page.locator("#pushOff")).toHaveText("Turn Off on This Device");
   expect(await kindRows(page)).toEqual(["event_open", "event_changed", "event_starting"]);
+  // first device, nothing chosen before → every kind this person may have is saved On (Zeeshan 2026-12-16)
+  expect(named(calls, "jc_push_prefs_set").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting"] }]);
+  await expect(page.locator('#pushKinds button[aria-checked="true"]')).toHaveCount(3);
+  await expect(page.locator('#pushKinds button[aria-checked="false"]')).toHaveCount(0);
+  await expect(page.locator("#pushSec .help")).toHaveText("Event notifications start soon.");
+  await expect(page.locator("#pushDisclosure")).toHaveCount(0);
+});
+
+test("Turn On, first device, an Events organizer: organizer to-dos On too", async ({ page }) => {
+  const { calls } = await setup(page, { me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) }, { standalone: true });
+  await openAccount(page);
+  await page.locator("#pushOn").click();
+  await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
+  expect(named(calls, "jc_push_prefs_set").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting", "event_todo"] }]);
+  await expect(page.locator('#pushKinds button[aria-checked="true"]')).toHaveCount(4);
+});
+
+for (const [name, back] of [
+  ["kinds chosen before (none on another device)", { kinds: ["event_open"] }],
+  ["another device already on (its kinds all off)", { endpoints: [EP1], kinds: [] }],
+]) {
+  test("Turn On keeps the person's choice when " + name + ": nothing switched on for them", async ({ page }) => {
+    const { calls } = await setup(page, back, { standalone: true });
+    await openAccount(page);
+    await page.locator("#pushOn").click();
+    await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
+    expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
+    await expect(page.locator('#pushKinds button[aria-checked="true"]')).toHaveCount((back.kinds || []).length);
+  });
+}
+
+test("Turn On keeps a choice made on another phone after this page loaded (review M1)", async ({ page }) => {
+  const { b, calls } = await setup(page, {}, { standalone: true });
+  await openAccount(page);
+  // the page loaded with no devices; meanwhile another phone turned on and chose one kind
+  b.st.endpoints.push(EP1); b.st.kinds = ["event_open"];
+  await page.locator("#pushOn").click();
+  await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
+  expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
+  expect(b.st.kinds).toEqual(["event_open"]);
+});
+
+test("Turn On with Events off: nothing to switch on, no save, no switches", async ({ page }) => {
+  const { calls } = await setup(page, { events: false }, { standalone: true });
+  await openAccount(page);
+  await page.locator("#pushOn").click();
+  await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
+  expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
+  await expect(page.locator("#pushKinds")).toHaveCount(0);
+});
+
+test("Turn On, first device, saving the kinds fails: on for this device, says so, the switches stay off and usable", async ({ page }) => {
+  await setup(page, { prefsFail: true }, { standalone: true });
+  await openAccount(page);
+  await page.locator("#pushOn").click();
+  await expect(page.locator("#pushState")).toHaveText("On for this device.");
+  await expect(page.locator("#pushMsg")).toHaveText("Turned on, but couldn't switch these on. Turn on the ones you want.");
+  await expect(page.locator("#pushMsg")).toHaveClass(/\berr\b/);
   await expect(page.locator('#pushKinds button[aria-checked="true"]')).toHaveCount(0);
-  await expect(page.locator("#pushSec")).toContainText("Notifications start soon.");
-  await expect(page.locator("#pushDisclosure")).toHaveText(DISCLOSURE);
+  await expect(page.locator("#pushKinds button").first()).toBeEnabled();
+  await expect(page.locator("#pushKinds button").first()).toBeFocused();
 });
 
 test("Turn On in Arabic: p_lang ar and the Arabic texts", async ({ page }) => {
@@ -116,7 +173,9 @@ test("Turn On in Arabic: p_lang ar and the Arabic texts", async ({ page }) => {
   await expect(page.locator("#pushState")).toHaveText("مفعّلة على هذا الجهاز.");
   expect(named(calls, "jc_push_subscribe")[0].args.p_lang).toBe("ar");
   await expect(page.locator("#pushOff")).toHaveText("أوقفها على هذا الجهاز");
-  await expect(page.locator("#pushKinds button").first()).toHaveText("متوقف");
+  await expect(page.locator("#pushKinds button").first()).toHaveText("مفعّل");
+  await expect(page.locator("#pushMsg")).toHaveText("تم التفعيل.");
+  await expect(page.locator("#pushSec .help")).toHaveText("تبدأ إشعارات الفعاليات قريباً.");
 });
 
 test("permission refused at the prompt: the blocked message, no worker, no RPC", async ({ page }) => {
