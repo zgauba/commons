@@ -72,3 +72,43 @@ prefixes = contract row 10 (device check).
 ## Push payload (agreed with Lane C)
 Unchanged: `{"title","body","url","tag"}`, same-origin `url`, generic "Commons" fallback; written in the contract and
 WP-plan.md.
+
+## Evaluator
+
+### Evaluator — WP-b, round 1 (final), 2026-12-16, HEAD c5e1f29, contract b6445f0b
+
+| # | Check (short) | Verdict | Evidence (abridged from the evaluator's report) |
+|---|---|---|---|
+| 1 | Section below the bar; states (a)–(d) + no key; disclosure before any tap; nothing asked or registered on load | HUMAN | Re-agreed (self) judged **weaker**: the kinds no longer "deleted on Turn Off / Sign Out" (they stay on the account; the old wording promised a deletion the server doesn't do). New proof PASS: (a)–(d) + no-key ✓, counts [0,0], full EN disclosure; AR then asserted by 2 substrings only (since tightened to the full AR text, see below) |
+| 2 | Turn On order, options, RPC args; on-state; refused; RATE_LIMITED | HUMAN | Same weaker re-agreement. New proof PASS (seq, updateViaCache, key bytes, p_lang en / ar, refused, RATE_LIMITED) |
+| 3 | Kinds | PASS | push.spec.js kinds, admin scopes, Events off, failed save, bar draft ✓ |
+| 4 | Re-sync, key rotation, silent RATE_LIMITED, Turn Off | PASS | push.spec.js ✓ |
+| 5 | Sign Out (both pages), 3 s cap, no subscription | PASS | push.spec.js ✓ (cap test 3.6 s) |
+| 6 | sw.js | PASS | sw.spec.js 13/13; fail-before in its own worktree: 13 failed (ENOENT) |
+| 7 | No regressions; update.js unchanged; CI | PASS | 169 passed locally; CI run 49746388658 success on c5e1f29 (Chromium + WebKit shards). Note: the Check names `commons/update.js`; the real file is `commons/assets/update.js`, also unchanged |
+| 8 | Looks like the bar section, EN + AR | PASS | its own screenshots (not the builder's) |
+| 9 | VAPID keys in Vault | HUMAN | Zeeshan's click-by-click steps |
+| 10 | Real devices | HUMAN | post-merge, after row 9 |
+| 11 | Post-merge: sw.js served | DEFERRED | production URL |
+
+PASS 6 · FAIL 0 · DEFERRED 1 · HUMAN 4 · CI-LATER 0 → NOT READY
+`EVALUATOR: NOT READY head=c5e1f292584ec72af33f8b41a6de4c3541ca16d0 contract=b6445f0b`
+
+After round 1 (builder): the (d) test now asserts the full Arabic disclosure (`DISCLOSURE_AR`), closing the gap the
+evaluator noted on row 1's Proof. No Check cell changed.
+
+## Evaluator disputes
+
+None.
+
+## For Zeeshan
+
+- Rows 1–2: accept the corrected disclosure wording (device data deleted on Turn Off / Sign Out / account deletion;
+  chosen kinds stay on the account until changed or account deletion). The alternative is a server change (delete the
+  kinds when the last device goes), which belongs to WP-c.
+- Row 9: store the VAPID keys (steps in the contract). Row 10: device checks after merge. Row 11: `curl -sI` after deploy.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=c5e1f292584ec72af33f8b41a6de4c3541ca16d0 contract=b6445f0b
+CODE-REVIEW: critical=0 high=0 head=93ee5837a783fc26a545183a03a513b3fd3fd89c

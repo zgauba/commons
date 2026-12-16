@@ -7,6 +7,7 @@ const { signIn } = require("./backends");
 const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2 } = require("./push-backend");
 
 const DISCLOSURE = "Your phone's maker (Apple, Google or your browser) delivers these; they can't read them. For this device Commons keeps its push address, its two keys, your language and when it was last seen; they're deleted when you turn notifications off here, sign out or delete your account. The kinds you choose stay on your account until you change them or delete your account. Turn them off here any time.";
+const DISCLOSURE_AR = "تُوصل هذه الإشعارات الشركة المصنّعة لهاتفك (Apple أو Google أو متصفحك)، ولا يمكنها قراءتها. يحتفظ Commons لهذا الجهاز بعنوان الإشعارات ومفتاحيه ولغتك وآخر وقت ظهر فيه، وتُحذف عند إيقاف الإشعارات من هنا أو تسجيل الخروج أو حذف حسابك. أما الأنواع التي تختارها فتبقى في حسابك حتى تغيّرها أو تحذف حسابك. يمكنك إيقافها من هنا في أي وقت.";
 const keyBytes = (b64) => Array.from(Buffer.from(b64, "base64url"));
 
 async function setup(page, back = {}, dev = {}) {
@@ -61,8 +62,7 @@ test("(d) Turn On with the disclosure before any tap (EN + AR); no prompt, no wo
   await expect(page.locator("#pushDisclosure")).toHaveText(DISCLOSURE);
   await page.locator("#langBtn").click();
   await expect(page.locator("#pushOn")).toHaveText("فعّل الإشعارات");
-  await expect(page.locator("#pushDisclosure")).toContainText("ولا يمكنها قراءتها");
-  await expect(page.locator("#pushDisclosure")).toContainText("في أي وقت");
+  await expect(page.locator("#pushDisclosure")).toHaveText(DISCLOSURE_AR);
   const log = await pushLog(page);
   expect([log.perm, log.reg.length]).toEqual([0, 0]);
   expect(named(calls, "jc_push_subscribe")).toHaveLength(0);         // no subscription here: re-sync sends nothing
