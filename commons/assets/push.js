@@ -1,0 +1,115 @@
+/* Web push on this device (WP-b, docs/plans/WP-b-contract.md). Loaded by My Home (the Notifications section) and the
+   account page (its Sign Out). Needs api.js (rpc, jcErr, jcStandalone, jcLang).
+   Rules: permission is asked and the worker registered ONLY inside jcPushTurnOn, which runs from the Turn On tap
+   (Safari refuses a prompt that isn't a tap); nothing else here ever registers a worker. */
+var JC_PUSH_SW = "../sw.js";       /* both pages sit one folder below the site root; scope = the root */
+function jcPushNoop(){}
+
+/* iPhone / iPad (iPadOS reports a Mac browser; a Mac with a touch screen is an iPad) */
+function jcPushIos(){
+  var ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+function jcPushApis(){ return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+/* this device, in the order the screen explains it: "ios" (Safari, not from the Home Screen) · "unsupported" ·
+   "denied" · "ok" */
+function jcPushState(){
+  if (jcPushIos() && !jcStandalone()) return "ios";
+  if (!jcPushApis()) return "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  return "ok";
+}
+
+function jcPushKeyBytes(b64){
+  var s = String(b64).replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  var bin = atob(s), out = new Uint8Array(bin.length);
+  for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+/* was this subscription made with this public key? (unknown → yes: never churn a working subscription) */
+function jcPushSameKey(sub, key){
+  var k = sub.options && sub.options.applicationServerKey;
+  if (!k) return true;
+  var a = new Uint8Array(k), b = jcPushKeyBytes(key);
+  if (a.length !== b.length) return false;
+  for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+function jcPushArgs(sub){
+  var j = sub.toJSON(), k = j.keys || {}, strip = function(s){ return String(s || "").replace(/=+$/, ""); };
+  return { p_endpoint: j.endpoint, p_p256dh: strip(k.p256dh), p_auth: strip(k.auth), p_lang: jcLang() === "ar" ? "ar" : "en" };
+}
+
+/* the registration already on this device, or null (looks only; never registers) */
+function jcPushReg(){
+  if (!jcPushApis()) return Promise.resolve(null);
+  return Promise.resolve(navigator.serviceWorker.getRegistration("../"))
+    .then(function(r){ return r && r.pushManager ? r : null; }, function(){ return null; });
+}
+/* this device's subscription, or null */
+function jcPushSub(){
+  return jcPushReg().then(function(r){ return r ? r.pushManager.getSubscription() : null; }).catch(function(){ return null; });
+}
+/* the subscription for this key: the existing one, or a new one (an old key's is dropped first) */
+function jcPushEnsure(reg, key){
+  return reg.pushManager.getSubscription().then(function(sub){
+    if (sub && jcPushSameKey(sub, key)) return sub;
+    return (sub ? sub.unsubscribe().catch(jcPushNoop) : Promise.resolve()).then(function(){
+      return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: jcPushKeyBytes(key) });
+    });
+  });
+}
+
+/* Turn On (call straight from the tap): permission → worker → subscription → jc_push_subscribe → status.
+   Refusal at the prompt → PUSH_DENIED / PUSH_DISMISSED, nothing sent. */
+function jcPushTurnOn(key){
+  var asked = Notification.requestPermission();        /* first thing in the tap */
+  return Promise.resolve(asked).then(function(p){
+    if (p !== "granted") throw jcErr(p === "denied" ? "PUSH_DENIED" : "PUSH_DISMISSED");
+    return navigator.serviceWorker.register(JC_PUSH_SW, { updateViaCache: "none" });
+  }).then(function(){ return navigator.serviceWorker.ready; })
+    .then(function(reg){ return jcPushEnsure(reg, key); })
+    .then(function(sub){ return rpc("jc_push_subscribe", jcPushArgs(sub)); });
+}
+
+/* Re-sync (once per My Home load): a device that already has a subscription sends it again, re-made first if the
+   key changed. A device without one is left alone: no worker, no prompt. Resolves to the new status or null. */
+function jcPushResync(key){
+  if (!key || jcPushState() !== "ok" || Notification.permission !== "granted") return Promise.resolve(null);
+  return jcPushReg().then(function(reg){
+    if (!reg) return null;
+    return reg.pushManager.getSubscription().then(function(sub){
+      if (!sub) return null;
+      return jcPushEnsure(reg, key).then(function(s){ return rpc("jc_push_subscribe", jcPushArgs(s)); });
+    });
+  });
+}
+
+/* Turn Off on This Device: the server row first (an error leaves everything as it was), then the browser's
+   subscription and the worker. Resolves to the status, or null when this device had no subscription. */
+function jcPushTurnOff(){
+  return jcPushReg().then(function(reg){
+    if (!reg) return null;
+    return reg.pushManager.getSubscription().then(function(sub){
+      return (sub ? rpc("jc_push_unsubscribe", { p_endpoint: sub.endpoint }) : Promise.resolve(null)).then(function(st){
+        return (sub ? sub.unsubscribe().catch(jcPushNoop) : Promise.resolve())
+          .then(function(){ return reg.unregister().catch(jcPushNoop); })
+          .then(function(){ return st; });
+      });
+    });
+  });
+}
+
+/* Before Sign Out: this device stops getting this person's pushes (server row + browser subscription, side by
+   side). Never blocks sign-out: always resolves, at the latest after 3 seconds. */
+function jcPushForget(){
+  var work = jcPushSub().then(function(sub){
+    if (!sub) return;
+    return Promise.all([
+      rpc("jc_push_unsubscribe", { p_endpoint: sub.endpoint }).catch(jcPushNoop),
+      Promise.resolve().then(function(){ return sub.unsubscribe(); }).catch(jcPushNoop)
+    ]);
+  }).catch(jcPushNoop);
+  return Promise.race([work, new Promise(function(r){ setTimeout(r, 3000); })]);
+}
