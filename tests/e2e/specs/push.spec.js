@@ -133,6 +133,26 @@ for (const [name, back] of [
   });
 }
 
+test("Turn On keeps a choice made on another phone after this page loaded (review M1)", async ({ page }) => {
+  const { b, calls } = await setup(page, {}, { standalone: true });
+  await openAccount(page);
+  // the page loaded with no devices; meanwhile another phone turned on and chose one kind
+  b.st.endpoints.push(EP1); b.st.kinds = ["event_open"];
+  await page.locator("#pushOn").click();
+  await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
+  expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
+  expect(b.st.kinds).toEqual(["event_open"]);
+});
+
+test("Turn On with Events off: nothing to switch on, no save, no switches", async ({ page }) => {
+  const { calls } = await setup(page, { events: false }, { standalone: true });
+  await openAccount(page);
+  await page.locator("#pushOn").click();
+  await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
+  expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
+  await expect(page.locator("#pushKinds")).toHaveCount(0);
+});
+
 test("Turn On, first device, saving the kinds fails: on for this device, says so, the switches stay off and usable", async ({ page }) => {
   await setup(page, { prefsFail: true }, { standalone: true });
   await openAccount(page);

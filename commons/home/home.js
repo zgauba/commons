@@ -522,12 +522,15 @@ function wirePush(){
     if (pushBusy) return;
     /* the first device of an account that never chose kinds gets every kind it may have, On (Zeeshan 2026-12-16:
        "once I click turn on notifications, all of the other notifications should default to on"); a person who chose
-       before, or whose other device is already on, keeps their choice */
-    var first = pushSt.devices === 0 && !(pushSt.kinds || []).length, all = pushKinds();
+       before, or whose other device is already on, keeps their choice. Decided on the server's answer to this
+       subscribe (this device is then the only one), never on the page-load state: another phone may have chosen since
+       (review M1) */
+    var all = pushKinds();
     var go = jcPushTurnOn(pushSt.public_key);   /* asks for permission now, inside the tap */
     pushBusy = true; busy("pushOn", true);
     go.then(function(st){
       pushSt = st;
+      var first = st && st.devices === 1 && !(st.kinds || []).length;
       if (!first || !all.length) { pushBusy = false; pushPaint(true, jcT("wp_on_ok"), "#pushKinds button"); return; }
       return rpc("jc_push_prefs_set", { p_kinds: all }).then(function(r){
         pushBusy = false; pushSt.kinds = r.kinds || all; pushSt.devices = r.devices;

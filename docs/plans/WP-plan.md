@@ -50,7 +50,7 @@ Decided (Claude): payloads carry the event title and a one-line generic sentence
 | Rule | Where | How |
 |---|---|---|
 | In-app first | WP-d | every kind's twin is listed above; no kind exists without one |
-| Switchable per kind, default ON (Zeeshan 2026-12-16) | WP-a + app | `jc_push_prefs.kinds` starts empty; the first Turn On of an account that never chose kinds (no other device on) saves every kind the person may have; later Turn Ons keep the person's choice; switches shown right after Turn On |
+| Switchable per kind, default ON (Zeeshan 2026-12-16) | WP-a + app | `jc_push_prefs.kinds` starts empty; the first Turn On of an account that never chose kinds (no other device on) saves every kind the person may have; later Turn Ons keep the person's choice; switches shown right after Turn On. Known limit: someone who switched every kind off and then turned off their last device gets every kind back On at the next Turn On (looks the same as "never chose") |
 | New kinds added later | each kind's own plan | a new kind starts ON for everyone who has notifications on: its migration adds it to every `jc_push_prefs` row of an account with a device, unless that plan says why not (Claude 2026-12-16, follows Zeeshan's default-on) |
 | Community-wide news never pushed | WP-d | no trigger on banners / announcements; `event_open` justified above |
 | Coalesce repeats | WP-d + WP-c | queue unique on (user, kind, ref) while unsent → an update, not a new row; the sender folds several due rows for one person into one push ("3 updates on Commons") and sets the notification `tag` so the phone replaces rather than stacks |
