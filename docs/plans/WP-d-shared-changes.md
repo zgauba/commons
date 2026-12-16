@@ -55,16 +55,22 @@ After:
 ```
 `commons/assets/strings/wp.js`: delete `    wp_starts_soon: "Event notifications start soon.",` (EN, line 16) and
 `    wp_starts_soon: "تبدأ إشعارات الفعاليات قريباً.",` (AR, line 52).
-Proving check: contract row 13: `grep -rn wp_starts_soon commons` returns nothing; an e2e spec or screenshot of My Home →
-Account → Notifications shows the kinds without the line (any spec asserting the line's text must be updated in the same PR).
+`tests/e2e/specs/push.spec.js` (same PR, or CI goes red; code review M1):
+- line 109, before `  await expect(page.locator("#pushSec .help")).toHaveText("Event notifications start soon.");`
+  → after `  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);`
+- line 178, before `  await expect(page.locator("#pushSec .help")).toHaveText("تبدأ إشعارات الفعاليات قريباً.");`
+  → after `  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);`
+  (the selector lines 70 and 73 already use for the states without the line).
+Proving check: contract row 13: `grep -rn wp_starts_soon commons` and `grep -rn "start soon" tests/e2e` return nothing;
+`push.spec.js` passes; a screenshot of My Home → Account → Notifications shows the kinds without the line.
 
 ## 4. Manifest closeout — `docs/architecture.md` (protected)
 
 a. Line 7, `LAST VERIFIED`: before `LAST VERIFIED: 2026-12-16 (**WP-c apply** (2026-12-16, after WP-b #80 merged):` →
 after `LAST VERIFIED: 2026-12-16 (**WP-d apply** (2026-12-16): `20261216150000 wpd_event_pushes` applied with its history row (72 = 72 files): triggers `jc_events_push` (AFTER UPDATE on `jc_events`: `event_open`, `event_changed`) and `jc_admin_notices_push` (AFTER INSERT on `jc_admin_notices`: `event_todo` for `over_cap` / `event_ended` / `autoclose_failed`, over_cap at most once per 6 h per community) — the first user triggers in `public`; cron jobs 11 → 12 (`jc-push-starting` `0 * * * *` → `jc_private.push_starting_scan()`, events starting in 90–160 min); quiet hours 22:00–07:00 in `jc_communities.tz` (`jc_private.push_due_at`); notices kind + `push_failed`; `jc_private` push functions 4 → 9 (`push_due_at`, `push_fail`, `push_events_trg`, `push_notices_trg`, `push_starting_scan`, callable by no API role); callable SECURITY DEFINER `jc_` functions unchanged (anon 4, authenticated 176); live suite 1,427 + 1,936; advisors same 5 security categories. **WP-c apply** (2026-12-16, after WP-b #80 merged):`
-b. Line 48: before `- [live] **70 migrations applied, 70 files** (2026-12-15:` → after
+b. Line 48 (70 → 72 is intentional: WP-c's closeout updated line 7 but not this line): before `- [live] **70 migrations applied, 70 files** (2026-12-15:` → after
 `- [live] **72 migrations applied, 72 files** (2026-12-16: + `20261216120000 wpc_push_send` (WP-c) and `20261216150000 wpd_event_pushes` (WP-d: Events push triggers, `jc-push-starting`, `push_failed` notice kind). 2026-12-15:`
-c. Line 107, jobs list: before `` `jc-push-purge` `30 3 * * *` → `jc_push_retention()` (logged `push_purge`).`` → after
+c. Line 107, jobs list (replace only this fragment; the text after it, ` **Re-read 2026-11-28: …`, stays as it is): before `` `jc-push-purge` `30 3 * * *` → `jc_push_retention()` (logged `push_purge`).`` → after
 `` `jc-push-purge` `30 3 * * *` → `jc_push_retention()` (logged `push_purge`); `jc-push-starting` `0 * * * *` → `jc_private.push_starting_scan()` (WP-d: `event_starting` for events starting in 90–160 min; a scan failure writes a `push_failed` notice to every Events-on community).``
 d. After line 106 (the `pg_cron` line), add: `- [live] **Triggers (WP-d, 2026-12-16):** `jc_events_push` on `jc_events` (AFTER UPDATE OF status, signups_open, coming_soon, starts_at, ends_at, archived_at) and `jc_admin_notices_push` on `jc_admin_notices` (AFTER INSERT). Both exception-safe: a failure writes a `push_failed` notice, never blocks the save. Nothing on `jc_event_entries`. Rollback in the migration header.`
 
