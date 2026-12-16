@@ -43,7 +43,7 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 
 **After the Events launch, in order** (each switched on for Jubail through AM-1 when ready): Cats pre-launch work
 (CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
-**PN parcel alert** (Zeeshan 2026-12-16; built once WP-c is live, switched on together with The Community; detail under
+**PN parcel alert** (Zeeshan 2026-12-16: push + Commons home card + digest email; built once WP-c is live, switched on together with The Community; detail under
 "Parcel notice") → switch on The Community, Pets v2, Marketplace and Commons home v2 (built in step 6) → help-copy review
 for each module as it switches on. Then the "After launch" list at the end of this file.
 
@@ -895,7 +895,9 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
   resident holding another home's parcel to find it there (CM-PARCEL, 2026-12-16). **Decided (Zeeshan 2026-12-16): the only
   parcel feature is the alert** — from The Community, a resident tells a home its parcel was delivered to them, sent as
   a web push notification ("…that would be the extent of it... no need for posting about packages or anything like
-  that"). No "My parcel is missing" ask, no "share my home's location", no found-parcels board. Its own change, **PN**, built after WP-c (the
+  that"). **Where the alert shows (Zeeshan 2026-12-16):** as a web push notification, as a card on the Commons home
+  (home v2, built), and in the daily digest email (the digest is on this "After launch" list and not built yet: PN's digest
+  part ships when the digest does; push and home card don't wait for it). No "My parcel is missing" ask, no "share my home's location", no found-parcels board. Its own change, **PN**, built after WP-c (the
   sender) as a new notification kind; ships after the Events launch, when The Community switches on for Jubail (its slot:
   the build order's "After the Events launch" list, before "switch on The Community", not this open-ended list). Needs its own `/plan-change`
   (who can alert whom, rate limit, what the alert says, a home that hasn't turned on notifications).
