@@ -749,3 +749,20 @@ test("LV2: a member of another community who opens a Join link sees the same mes
   await page.goto("account/?community=jubail&view=join");
   await expect(page.locator("#elsewhereMsg")).toHaveText("This email is already in E2E Test Commons.");
 });
+
+test("LV2 code review M1: a join code typed then abandoned for Sign In never turns sign-in into the 'already in' screen", async ({ page }) => {
+  await stubBackend(page, { rpc: {
+    jc_config_get: configByCommunity,
+    jc_me_get: (args, ctx) => (ctx.signedIn ? ok(IN_E2E) : raise("NOT_SIGNED_IN")),
+  } });
+  await page.goto("account/?community=jubail&view=join");
+  await page.locator("#code").fill("ABCD-EFGH-JK");
+  await page.locator("#go").click();                                   // the code is held…
+  await page.locator("#back").click();
+  await page.locator("#toSignin").click();                             // …then they choose plain Sign In
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("correct-horse");
+  await page.locator("#go").click();
+  await expect(page).toHaveURL(/\/commons\/$/);                         // their own hub, no message
+  await expect(page.locator("#brand")).toHaveText("E2E Test Commons");
+});

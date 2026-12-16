@@ -76,7 +76,8 @@ a.tile:active{background:var(--jc-surface-2)}
 .tile.off b, .tile.off .ico{opacity:.7}
 .tile .row1{display:flex; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
 .tile b{font-size:15px; line-height:1.25}
-.tile small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
+/* a tile's fixed line; a community row's other-language name (LV2) */
+.tile small, .clist .names small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
 /* What You Can Do Here (H4) */
 .explain{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:4px 14px}
 .explain ul{list-style:none; margin:0; padding:0}
@@ -101,7 +102,6 @@ a.tile:active{background:var(--jc-surface-2)}
 .clist .community + .community{border-top:1px solid var(--jc-line)}
 .clist .who{display:flex; align-items:center; gap:10px; min-width:0; font-size:inherit; color:inherit; line-height:inherit}   /* app.css .who is My Home's line */
 .clist .names b{display:block; font-size:15px; color:var(--jc-ink)}
-.clist .names span{display:block; color:var(--jc-muted); font-size:12.5px}
 .clist a.go{min-height:40px; display:inline-flex; align-items:center; padding:0 18px}
 /* JWC: a community not open for joining yet: the "Opens Soon" chip sits where Join was; the line below spans the row */
 .clist .jwcsoon{align-self:center}

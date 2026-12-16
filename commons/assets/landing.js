@@ -85,7 +85,7 @@ function communityRow(id){
   var closed = jwcOpen[id] === false;
   return '<li class="community" data-community="' + esc(id) + '">' +
     '<div class="who">' + jcIcon("mark", 22) +
-      '<div class="names"><b dir="auto">' + esc(nameOf(cfg)) + '</b>' + (other ? '<span dir="auto">' + esc(other) + '</span>' : '') + '</div></div>' +
+      '<div class="names"><b dir="auto">' + esc(nameOf(cfg)) + '</b>' + (other ? '<small dir="auto">' + esc(other) + '</small>' : '') + '</div></div>' +
     (closed ? '<span class="chip jwcsoon">' + esc(jcT("jwc_opens_soon")) + '</span>'
             : '<a class="go" href="account/' + q + '&amp;view=join">' + esc(jcT("community_join")) + '</a>') +
     (closed ? '<p class="help jwcnote">' + esc(jcT("jwc_opens_soon_note")) + '</p>' : '') +

@@ -83,7 +83,7 @@ var VIEWS = {
         (signedIn ? linkBtn("signOut", "acct_sign_out_link") : linkBtn("toSignin", "acct_have_account")) +
       '</div>';
     el("code").value = joinCode;
-    on("toSignin", function(){ show("signin"); });
+    on("toSignin", function(){ joinCode = ""; show("signin"); });   /* plain Sign In: the join is dropped (LV2 code review M1) */
     on("signOut", doSignOut);
     onSubmit(function(){
       joinCode = el("code").value.trim();
@@ -300,7 +300,7 @@ function elsewhereName(){
   if (otherCfg && otherCfg.id === id) return jcLang() === "ar" && otherCfg.name_ar ? otherCfg.name_ar : (otherCfg.name_en || id);
   jcAnon("jc_config_get", { p_community: id }).then(function(cfg){
     if (!cfg || current !== "elsewhere") return;
-    otherCfg = Object.assign({ id: id }, cfg);
+    otherCfg = Object.assign({}, cfg, { id: id });   /* our id wins: a differing cfg.id must never re-read forever */
     show("elsewhere");
   }, function(){});
   return id;                                         /* until A's config answers: its id, never a blank */
@@ -311,7 +311,7 @@ function doSaveName(){
   if (!n) return showErr("NAME_MISSING");
   busy("go", true);
   rpc("jc_display_name_set", { p_name: n })
-    .then(function(){ location.href = NEXT; })
+    .then(function(){ jcCommunityRemember(state && state.me && state.me.community); location.href = NEXT; })
     .catch(function(e){ busy("go", false); showErr(e.code || "UNKNOWN"); });
 }
 
@@ -341,7 +341,7 @@ function doRecover(){
 }
 
 function doSignOut(){
-  joinName = ""; joinCode = ""; handedEmail = "";   /* a shared phone: never carry one person's typed name or code into the next account */
+  joinName = ""; joinCode = ""; handedEmail = ""; signinEmail = ""; otherCfg = null;   /* a shared phone: never carry one person's typed name or code into the next account */
   /* WP-b: this device stops getting this person's pushes first (assets/push.js; never blocks: 3 s at most) */
   jcPushForget().then(function(){ return jcDb.auth.signOut(); }).then(function(){ state = { status: "signed_out" }; show("signin"); });
 }
@@ -382,7 +382,7 @@ jcDb.auth.onAuthStateChange(function(event){
 function routeNormally(){
   return jcState().then(function(s){
     state = s;
-    if (s.status === "member" && params.get("view") === "join" && elsewhere(s) && !needsName(s)) return show("elsewhere");
+    if (s.status === "member" && params.get("view") === "join" && elsewhere(s)) return show("elsewhere");   /* same as afterAuth: said before the name screen */
     if (s.status === "member") return show(needsName(s) ? "name" : "member");
     if (s.status === "not_member") return show("code");
     show(params.get("view") === "join" ? "code" : "signin");
