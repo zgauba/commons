@@ -233,7 +233,26 @@ test("WP-c Notifications: nothing sent yet is green; an odd shape is 'couldn't c
   await expect(row(page, "الإشعارات")).toContainText("أُرسل 0 خلال آخر 24 ساعة");
 });
 
-test("WP-c Notifications: a report without push (or a bad one) is not a green tick", async ({ page }) => {
-  await openHealth(page, { report: healthReport({ push: { sent_24h: "x" } }) });
-  await expect(row(page, "Notifications")).not.toHaveClass(/\bok\b/);
+for (const [name, push] of [
+  ["no push block", undefined],
+  ["sent_24h not an object", { sent_24h: "x" }],
+  ["a non-number count inside sent_24h", { sent_24h: { test: "x" } }],
+  ["gone_24h missing", { gone_24h: undefined }],
+  ["backlog not a boolean", { backlog: "false" }],
+  ["last_run_failed missing", { last_run_failed: undefined }],
+]) {
+  test("WP-c Notifications: " + name + " is 'couldn't check', never green", async ({ page }) => {
+    const r = push === undefined ? healthReport() : pushReport(push);
+    if (push === undefined) delete r.push;
+    await openHealth(page, { report: r });
+    await expect(row(page, "Notifications")).toHaveClass(/\bunknown\b/);
+  });
+}
+
+test("WP-c Notifications: a non-owner never sees error text, even if a report carried it", async ({ page }) => {
+  const r = pushReport({ last_run_at: ago(3), last_run_failed: true, last_error: "SECRET_DETAIL" });
+  delete r.storage; delete r.failures_since_baseline;
+  await openHealth(page, { owner: false, report: r });
+  await expect(row(page, "Notifications")).toHaveClass(/\bwarn\b/);
+  await expect(page.locator("#view")).not.toContainText("SECRET_DETAIL");
 });

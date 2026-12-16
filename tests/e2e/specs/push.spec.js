@@ -343,14 +343,21 @@ test("Send Me a Test: not offered when off on this device or before the key exis
   await expect(page.locator("#pushTest")).toHaveCount(0);
 });
 
-test("Send Me a Test: RATE_LIMITED and NO_DEVICE say why; any other failure says try again", async ({ page }) => {
-  await setup(page, { endpoints: [EP1], testRate: true }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
-  await page.locator("#pushTest").click();
-  await expect(page.locator("#pushMsg")).toHaveText("Too many tries. Try again in a little while.");
-  await expect(page.locator("#pushMsg")).toHaveClass(/\berr\b/);
-  await expect(page.locator("#pushTest")).toBeEnabled();
-});
+for (const [name, back, msg] of [
+  ["RATE_LIMITED", { testRate: true }, "Too many tries. Try again in a little while."],
+  ["NO_DEVICE", { testNoDevice: true }, "Turn on notifications on this device first."],
+  ["any other failure", { testFail: true }, "Couldn't send a test. Try again."],
+]) {
+  test("Send Me a Test: " + name + " says so; the button is back and focused", async ({ page }) => {
+    await setup(page, Object.assign({ endpoints: [EP1] }, back), { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+    await openAccount(page);
+    await page.locator("#pushTest").click();
+    await expect(page.locator("#pushMsg")).toHaveText(msg);
+    await expect(page.locator("#pushMsg")).toHaveClass(/\berr\b/);
+    await expect(page.locator("#pushTest")).toBeEnabled();
+    await expect(page.locator("#pushTest")).toBeFocused();
+  });
+}
 
 test("Send Me a Test in Arabic", async ({ page }) => {
   await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
