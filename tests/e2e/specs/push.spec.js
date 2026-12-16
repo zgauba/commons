@@ -20,7 +20,7 @@ async function openAccount(page) {
   await expect(page.locator("#pushSec")).toBeVisible();
 }
 const named = (calls, n) => calls.filter((c) => c.name === n);
-const kindRows = (page) => page.locator("#pushKinds li").evaluateAll((ls) => ls.map((l) => l.dataset.kind));
+const kindRows = (page) => page.locator("#pushKinds li[data-kind]").evaluateAll((ls) => ls.map((l) => l.dataset.kind));
 
 // ---------- row 1: the four states, in order; nothing asked or registered on load ----------
 test("(a) iPhone Safari not from the Home Screen: add to Home Screen first + the install steps; no Turn On", async ({ page }) => {
@@ -104,8 +104,8 @@ test("Turn On: permission → worker (updateViaCache none) → subscribe (visibl
   expect(await kindRows(page)).toEqual(["event_open", "event_changed", "event_starting"]);
   // first device, nothing chosen before → every kind this person may have is saved On (Zeeshan 2026-12-16)
   expect(named(calls, "jc_push_prefs_set").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting"] }]);
-  await expect(page.locator('#pushKinds button[aria-checked="true"]')).toHaveCount(3);
-  await expect(page.locator('#pushKinds button[aria-checked="false"]')).toHaveCount(0);
+  await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(3);
+  await expect(page.locator('#pushKinds button[data-kind][aria-checked="false"]')).toHaveCount(0);
   await expect(page.locator("#pushSec .help")).toHaveText("Event notifications start soon.");
   await expect(page.locator("#pushDisclosure")).toHaveCount(0);
 });
@@ -116,7 +116,7 @@ test("Turn On, first device, an Events organizer: organizer to-dos On too", asyn
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
   expect(named(calls, "jc_push_prefs_set").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting", "event_todo"] }]);
-  await expect(page.locator('#pushKinds button[aria-checked="true"]')).toHaveCount(4);
+  await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(4);
 });
 
 for (const [name, back] of [
@@ -129,7 +129,7 @@ for (const [name, back] of [
     await page.locator("#pushOn").click();
     await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
     expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
-    await expect(page.locator('#pushKinds button[aria-checked="true"]')).toHaveCount((back.kinds || []).length);
+    await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount((back.kinds || []).length);
   });
 }
 
@@ -160,7 +160,7 @@ test("Turn On, first device, saving the kinds fails: on for this device, says so
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
   await expect(page.locator("#pushMsg")).toHaveText("Turned on, but couldn't switch these on. Turn on the ones you want.");
   await expect(page.locator("#pushMsg")).toHaveClass(/\berr\b/);
-  await expect(page.locator('#pushKinds button[aria-checked="true"]')).toHaveCount(0);
+  await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(0);
   await expect(page.locator("#pushKinds button").first()).toBeEnabled();
   await expect(page.locator("#pushKinds button").first()).toBeFocused();
 });

@@ -449,7 +449,11 @@ function saveShell(){
    pushSt = jc_push_status for this device ({ public_key, this_device, devices, kinds }), read once per page load
    (pushLoad), which also re-syncs an existing subscription. The section redraws on its own (pushPaint), so a
    half-edited bottom bar or typed name elsewhere is untouched. Same panel and switch rows as #shellSec. */
-var PUSH_KINDS = ["event_open", "event_changed", "event_starting", "event_todo"];
+/* One row per module, kinds in the order the server stores them. A new module's kinds slot in here and nothing else:
+   `org` = organizer kind (shown to community admins and that module's admins only). */
+var PUSH_MODULES = [
+  { key: "events", icon: "events", kinds: [{ k: "event_open" }, { k: "event_changed" }, { k: "event_starting" }, { k: "event_todo", org: true }] }
+];
 var pushSt = null, pushLoading = null, pushBusy = false;
 function pushLoad(){
   if (pushLoading) return pushLoading;
@@ -462,12 +466,16 @@ function pushLoad(){
   }, function(){ pushSt = { error: true }; }).then(pushPaint);
   return pushLoading;
 }
-/* the kinds this person may choose: Events kinds while Events is on; organizer to-dos for Events / community admins */
-function pushKinds(){
-  if (!jcModuleOn(cfg, "events")) return [];
-  var sc = me().admin_scopes || [], org = sc.indexOf("events") >= 0 || sc.indexOf("community") >= 0;
-  return PUSH_KINDS.filter(function(k){ return k !== "event_todo" || org; });
+/* the groups this person may see: a module that is on for the community, with the kinds they may choose */
+function pushGroups(){
+  var sc = me().admin_scopes || [];
+  return PUSH_MODULES.filter(function(m){ return jcModuleOn(cfg, m.key); }).map(function(m){
+    var org = sc.indexOf(m.key) >= 0 || sc.indexOf("community") >= 0;
+    return { key: m.key, icon: m.icon, kinds: m.kinds.filter(function(x){ return !x.org || org; }).map(function(x){ return x.k; }) };
+  }).filter(function(g){ return g.kinds.length; });
 }
+function pushKindList(){ return [].concat.apply([], pushGroups().map(function(g){ return g.kinds; })); }
+function pushAllKinds(){ return [].concat.apply([], PUSH_MODULES.map(function(m){ return m.kinds.map(function(x){ return x.k; }); })); }
 function pushHtml(){
   var dev = jcPushState(), s = pushSt, here = !!(s && s.this_device && dev === "ok"), body = "";
   var say = function(cls, k){ return '<p class="' + cls + '" id="pushState">' + esc(jcT(k)) + '</p>'; };
@@ -482,15 +490,22 @@ function pushHtml(){
   else if (here) body = say("status ok", "wp_on_here");
   else body = say("help", "wp_off_here") +
     '<button class="btn" type="button" id="pushOn"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_on")) + '</button>';
-  var kinds = s && !s.error && s.devices > 0 ? pushKinds() : [], on = (s && s.kinds) || [];
-  if (kinds.length) body += '<p class="help">' + esc(jcT("wp_starts_soon")) + '</p><ol class="shellrows" id="pushKinds">' +
-    kinds.map(function(k){
-      var yes = on.indexOf(k) >= 0, name = jcT("wp_kind_" + k);
-      return '<li data-kind="' + k + '"><span class="nm">' + jcIcon(k === "event_todo" ? "tools" : "events", 20) +
-        '<span>' + esc(name) + '</span></span><button type="button" class="sw" role="switch" data-kind="' + k +
-        '" aria-checked="' + yes + '" aria-label="' + esc(name) + '"' + (pushBusy ? ' disabled' : '') + '>' +
-        esc(jcT(yes ? "wp_sw_on" : "wp_sw_off")) + '</button></li>';
-    }).join("") + '</ol>';
+  var groups = s && !s.error && s.devices > 0 ? pushGroups() : [], on = (s && s.kinds) || [];
+  if (groups.length) body += '<p class="help">' + esc(jcT("wp_starts_soon")) + '</p><div id="pushKinds">' + groups.map(function(g){
+    var have = g.kinds.filter(function(k){ return on.indexOf(k) >= 0; }).length, all = have === g.kinds.length;
+    var title = jcT("wp_mod_" + g.key), dis = pushBusy ? ' disabled' : '';
+    return '<ol class="shellrows pushgroup" data-mod="' + g.key + '"><li class="modhead"><span class="nm">' + jcIcon(g.icon, 20) +
+      '<span><h3 class="pushmod">' + esc(title) + '</h3>' +
+      (have && !all ? '<span class="help pushsome">' + esc(jcT("wp_some_on")) + '</span>' : '') + '</span></span>' +
+      '<button type="button" class="sw" role="switch" data-mod="' + g.key + '" aria-checked="' + all + '" aria-label="' +
+      esc(jcT("wp_mod_all").replace("{m}", title)) + '"' + dis + '>' + esc(jcT(all ? "wp_sw_on" : "wp_sw_off")) + '</button></li>' +
+      g.kinds.map(function(k){
+        var yes = on.indexOf(k) >= 0, name = jcT("wp_kind_" + k);
+        return '<li class="pushkind" data-kind="' + k + '"><span class="nm"><span>' + esc(name) + '</span></span>' +
+          '<button type="button" class="sw" role="switch" data-kind="' + k + '" aria-checked="' + yes + '" aria-label="' + esc(name) + '"' + dis + '>' +
+          esc(jcT(yes ? "wp_sw_on" : "wp_sw_off")) + '</button></li>';
+      }).join("") + '</ol>';
+  }).join("") + '</div>';
   /* WP-c: Send Me a Test (jc_push_test queues a test for this person's devices; the sender runs every minute) */
   if (here) body += '<div class="row"><button class="btn ghost" type="button" id="pushTest"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_test")) + '</button>' +
     '<button class="btn ghost" type="button" id="pushOff"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_off")) + '</button></div>';
@@ -525,7 +540,7 @@ function wirePush(){
        before, or whose other device is already on, keeps their choice. Decided on the server's answer to this
        subscribe (this device is then the only one), never on the page-load state: another phone may have chosen since
        (review M1) */
-    var all = pushKinds();
+    var all = pushKindList();
     var go = jcPushTurnOn(pushSt.public_key);   /* asks for permission now, inside the tap */
     pushBusy = true; busy("pushOn", true);
     go.then(function(st){
@@ -555,14 +570,24 @@ function wirePush(){
   });
   var list = el("pushKinds");
   if (list) list.addEventListener("click", function(e){
-    var b = e.target.closest ? e.target.closest("button[data-kind]") : null;
+    var b = e.target.closest ? e.target.closest("button[data-kind], button[data-mod]") : null;
     if (!b || b.disabled || pushBusy) return;
-    var k = b.dataset.kind, cur = (pushSt.kinds || []).slice(), i = cur.indexOf(k);
-    if (i >= 0) cur.splice(i, 1); else cur.push(k);
-    var next = PUSH_KINDS.filter(function(x){ return cur.indexOf(x) >= 0; });
+    var cur = (pushSt.kinds || []).slice(), sel;
+    if (b.dataset.mod) {                 /* a module's heading: all of its kinds on, or (when all are on) all off */
+      var g = pushGroups().filter(function(x){ return x.key === b.dataset.mod; })[0];
+      if (!g) return;
+      var allOn = g.kinds.every(function(k){ return cur.indexOf(k) >= 0; });
+      cur = cur.filter(function(k){ return g.kinds.indexOf(k) < 0; });
+      if (!allOn) cur = cur.concat(g.kinds);
+      sel = '#pushKinds button[data-mod="' + g.key + '"]';
+    } else {
+      var k = b.dataset.kind, i = cur.indexOf(k);
+      if (i >= 0) cur.splice(i, 1); else cur.push(k);
+      sel = '#pushKinds button[data-kind="' + k + '"]';
+    }
+    var next = pushAllKinds().filter(function(x){ return cur.indexOf(x) >= 0; });
     pushBusy = true;
     Array.prototype.forEach.call(list.querySelectorAll("button"), function(x){ x.disabled = true; });
-    var sel = '#pushKinds button[data-kind="' + k + '"]';
     rpc("jc_push_prefs_set", { p_kinds: next }).then(function(r){
       pushBusy = false;
       pushSt.kinds = r.kinds || next; pushSt.devices = r.devices;
