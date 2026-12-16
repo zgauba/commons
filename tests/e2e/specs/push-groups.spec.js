@@ -90,6 +90,14 @@ test("an Events organizer: four kinds under Events; heading On means all four; i
   expect(saves(calls)).toEqual([ALL_KINDS]);
 });
 
+test("a demoted organizer's stored organizer kind is not sent back: a toggle still saves", async ({ page }) => {
+  const { calls } = await setup(page, { kinds: ["event_open", "event_todo"] });
+  await head(page).click();
+  await expect(head(page)).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("#pushMsg")).toHaveText("Saved.");
+  expect(saves(calls)).toEqual([MEMBER_KINDS]);
+});
+
 test("Events off for the community: no heading, no kinds", async ({ page }) => {
   await setup(page, { events: false });
   await expect(page.locator("#pushKinds")).toHaveCount(0);

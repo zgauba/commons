@@ -495,9 +495,9 @@ function pushHtml(){
     var have = g.kinds.filter(function(k){ return on.indexOf(k) >= 0; }).length, all = have === g.kinds.length;
     var title = jcT("wp_mod_" + g.key), dis = pushBusy ? ' disabled' : '';
     return '<ol class="shellrows pushgroup" data-mod="' + g.key + '"><li class="modhead"><span class="nm">' + jcIcon(g.icon, 20) +
-      '<span><h3 class="pushmod">' + esc(title) + '</h3>' +
-      (have && !all ? '<span class="help pushsome">' + esc(jcT("wp_some_on")) + '</span>' : '') + '</span></span>' +
-      '<button type="button" class="sw" role="switch" data-mod="' + g.key + '" aria-checked="' + all + '" aria-label="' +
+      '<div><h3 class="pushmod">' + esc(title) + '</h3>' +
+      (have && !all ? '<span class="help pushsome" id="pushSome-' + g.key + '">' + esc(jcT("wp_some_on")) + '</span>' : '') + '</div></span>' +
+      '<button type="button" class="sw" role="switch" data-mod="' + g.key + '" aria-checked="' + all + '"' + (have && !all ? ' aria-describedby="pushSome-' + g.key + '"' : '') + ' aria-label="' +
       esc(jcT("wp_mod_all").replace("{m}", title)) + '"' + dis + '>' + esc(jcT(all ? "wp_sw_on" : "wp_sw_off")) + '</button></li>' +
       g.kinds.map(function(k){
         var yes = on.indexOf(k) >= 0, name = jcT("wp_kind_" + k);
@@ -572,7 +572,11 @@ function wirePush(){
   if (list) list.addEventListener("click", function(e){
     var b = e.target.closest ? e.target.closest("button[data-kind], button[data-mod]") : null;
     if (!b || b.disabled || pushBusy) return;
-    var cur = (pushSt.kinds || []).slice(), sel;
+    /* an organizer kind this person can no longer choose (demoted since) is dropped: the server refuses the whole save with it */
+    var shown = pushKindList(), cur = (pushSt.kinds || []).filter(function(k){
+      var m = PUSH_MODULES.filter(function(x){ return x.kinds.some(function(y){ return y.k === k && y.org; }); })[0];
+      return !m || shown.indexOf(k) >= 0;
+    }), sel;
     if (b.dataset.mod) {                 /* a module's heading: all of its kinds on, or (when all are on) all off */
       var g = pushGroups().filter(function(x){ return x.key === b.dataset.mod; })[0];
       if (!g) return;
