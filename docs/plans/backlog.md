@@ -146,7 +146,7 @@ Last groomed: 2026-11-02
       finding 11 was nearly missed). Fix the races, then make the lane blocking.
 - [ ] 2026-11-10 "**What's On in Abu Dhabi**" off-island events calendar — blocked on who keeps it updated.
 - [ ] 2026-11-10 **Resident submissions for events** (separate from Neighbourhood Edit recommendations).
-- [ ] 2026-11-09 (R4c security L5) **"No third parties" vs map tiles**: map pages fetch tiles from OpenStreetMap / Esri (IP + tile coordinates). Soften `join_privacy` ("map tiles load from OpenStreetMap / Esri") or self-host tiles. Pre-launch.
+- [x] 2026-11-09 (R4c security L5, closed 2026-12-16: promise removed from app copy; Privacy Policy names the map providers) **"No third parties" vs map tiles**: map pages fetch tiles from OpenStreetMap / Esri (IP + tile coordinates). Soften `join_privacy` ("map tiles load from OpenStreetMap / Esri") or self-host tiles. Pre-launch.
 
 ## Done
 

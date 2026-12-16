@@ -24,7 +24,7 @@ Backend: dedicated Supabase project **JubailCommons** (`qrpxfssdeeuzmsmlbtbu`, a
 - **Branches + PRs, even solo**: standing exception: live-event-day hotfixes go straight to `main` (commons.ae deploys in ~1 min).
 - **Live infra wins over docs.** Update the doc when they disagree.
 - **This repo is PUBLIC** (until the R8 launch-gate step makes it private). Never commit: organizer/admin codes, sign-up passcodes, service-role keys, resident data. Supabase publishable (anon) keys in HTML are public by design.
-- **PII only when necessary** (Zee, 2026-11-16; replaces the old zero-PII promise): collect personal data only when a feature genuinely needs it, never "just in case". Opt-in where possible, minimal, disclosed on the screen that collects it, deleted once it's no longer needed. First-party only: no third parties, no ad-tech. Never a silent schema change.
+- **PII only when necessary** (Zeeshan 2026-12-16; replaces the 2026-11-16 rule): collect personal data only when a feature needs it, never "just in case"; minimal, deleted once no longer needed. The **Privacy Policy** (R8) says what is kept and who processes it; app copy makes **no privacy promises** ("no third parties", "first-party only", "no ads") so commercialization stays open. Screens may still say what *neighbours* see (e.g. "Neighbors see your house number on the map"). Never a silent schema change.
 - **Never change a `jc_` signup-class RPC's signature once live** (cached pages + PostgREST overload ambiguity). Follow-up RPCs instead.
 - **GitHub Pages stays OFF in this repo**: a project site named `commons` would claim `zgauba.github.io/commons/`.
 
