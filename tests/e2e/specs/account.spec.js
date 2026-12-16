@@ -44,7 +44,6 @@ test("join: code first → account → jc_join with community + code → in", as
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ABCD-EFGH-JK");
   await page.locator("#go").click();
-  await expect(page.locator("#privacyMore")).toContainText("no third parties");
   await page.locator("#email").fill("a@example.com");
   await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
@@ -249,19 +248,15 @@ test("sign-up without a session (confirmation drifted ON) is said out loud", asy
   expect(calls.some((c) => c.name === "jc_join")).toBe(false);
 });
 
-test("Create Your Account: one privacy line, the full text a tap away; Create Account on the first screen", async ({ page }) => {
+test("Create Your Account: no privacy promise on the join screen (Zeeshan 2026-12-16); Create Account on the first screen", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
-  await expect(page.locator("#privacy")).toHaveText("We keep your email, your name (required) and what you choose to share. No ads, no trackers.");
-  await expect(page.locator("#privacyMore summary")).toHaveText("What we keep");
-  await expect(page.locator("#privacyMore")).not.toHaveAttribute("open", "");
-  await expect(page.locator("#privacyMore p")).toBeHidden();
-  await page.locator("#privacyMore summary").click();
-  await expect(page.locator("#privacyMore p")).toBeVisible();
-  await expect(page.locator("#privacyMore p")).toContainText("First-party only — no ads, no trackers, no third parties.");
-  await page.locator("#privacyMore summary").click();
+  await expect(page.locator("#dname")).toBeVisible();
+  await expect(page.locator("#privacy, #privacyMore")).toHaveCount(0);
+  await expect(page.locator("body")).not.toContainText("third parties");
+  await expect(page.locator("body")).not.toContainText("First-party");
   const vh = page.viewportSize().height;
   await expect.poll(async () => { const b = await page.locator("#go").boundingBox(); return b && b.y + b.height; }).toBeLessThanOrEqual(vh);
 });
@@ -525,16 +520,13 @@ test("SN-2 name errors on the name screen: empty, reserved, too long — in word
   await expect(page.locator("h1")).toHaveText("Your Name");               // still asked
 });
 
-test("SN-2 copy says required (EN + AR): account step, privacy promise, Joining help", async ({ page }) => {
+test("SN-2 copy says required (EN + AR): account step, Joining help", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await expect(page.locator("label:has(#dname)")).toHaveText("Your name");
   await expect(page.locator("#dnameHelp")).toContainText("Required, so admins and neighbours know who you are");
-  await expect(page.locator("#privacy")).toContainText("your name (required)");
-  await page.locator("#privacyMore summary").click();
-  await expect(page.locator("#privacyMore p")).toContainText("your name (required: your household, the community's organizers and the people in a programme you join see it; never shown on bookings)");
   await page.locator("#jcHelpBtn").click();
   await expect(page.locator("#jcHelp")).toContainText("Your name is required so admins and neighbours know who you are");
   await expect(page.locator("#jcHelp")).not.toContainText("optional");
@@ -542,9 +534,6 @@ test("SN-2 copy says required (EN + AR): account step, privacy promise, Joining 
   await page.locator("#langBtn").click();                               // redraws this same step in Arabic
   await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
   await expect(page.locator("#dnameHelp")).toContainText("مطلوب، ليعرف المشرفون والجيران من أنت");
-  await expect(page.locator("#privacy")).toContainText("واسمك (مطلوب)");
-  await page.locator("#privacyMore summary").click();
-  await expect(page.locator("#privacyMore p")).toContainText("واسمك (مطلوب: يراه أهل منزلك");
   await page.locator("#jcHelpBtn").click();
   await expect(page.locator("#jcHelp")).toContainText("الاسم مطلوب ليعرف المشرفون والجيران من أنت");
   await expect(page.locator("#jcHelp")).not.toContainText("اختياري");

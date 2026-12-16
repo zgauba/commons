@@ -860,7 +860,12 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 ### R8 — Launch gate (last)
 From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - **Make Commons private** (Zee 2026-11-26: public first, private at launch). Decide first: Actions minutes (measured ~4,900/month vs 2,000 free on private Free: move WebKit off per-PR runs, accept overage, or GitHub Pro) and the server-side merge lock / push protection that private-on-Free loses. Then flip visibility; Cloudflare keeps deploying (it has access to all repos). Re-run `/gate-probe` after.
-- Privacy policy + the promise rewritten everywhere it appears (never silent).
+- **Privacy Policy page** (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
+  processes it). The promise was removed from the join screen and join help on 2026-12-16 (`copy/privacy-no-promise`);
+  once the page exists, the join screen gets one line "By joining, you agree to the Privacy Policy" linking to it.
+  Zeeshan is researching what UAE law requires (PDPL, cross-border transfer to Supabase in India and Resend in the US,
+  Terms of Use). Processors to name: Supabase, Cloudflare, Resend, OpenStreetMap, Esri, Apple / Google / Mozilla /
+  Microsoft (push).
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).
 - Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).
 - Password-reset email tested end to end.
@@ -877,11 +882,12 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     Account email only; every other email kind is opt-in (address confirmed at opt-in). Name each processor and where
     it is (cross-border: check the UAE data protection law). No "last seen" (rule 4 dropped for v1).
 - Free-tier auto-pause resolved.
-- **"No third parties" vs map tiles** (R4c security L5, moved from `backlog.md` 2026-12-09): `join_privacy` and
-  `help_join_3` still say "no third parties", but every map loads tiles from OpenStreetMap / Esri (IP + tile
-  coordinates). Fix the wording in the privacy policy pass, or self-host tiles (decide with the tile provider).
-- **Map tile provider** chosen for event-night load (OSM's volunteer tiles have no SLA; Esri imagery date
-  over Jubail unverified).
+- ~~**"No third parties" vs map tiles**~~ ✓ 2026-12-16: the "no third parties" promise is gone from the app copy;
+  the Privacy Policy names OpenStreetMap and Esri.
+- ✓ **Map tile provider: keep today's setup** (Zeeshan 2026-12-16: "we have to be able to use this map as that is the
+  best option"): Esri keyless satellite + OpenStreetMap street, no key (research `docs/plans/MT-map-tiles-research.md`).
+  Left: the ~10-line `tileerror` swap to the other layer so the map is never blank; fix the "Maxar" credit (Esri now
+  says Vantor). Revisit an Esri key only if the keyless endpoint is ever blocked.
 - **Upgrade JubailCommons to Supabase Pro** (backups; KG 8) before any resident data, spend cap on.
 - Supabase dashboard: ~~email confirmation OFF~~ ✓ off (public Auth settings, re-read 2026-12-10), **leaked-password protection ON** (Pro-only —
   after the upgrade),

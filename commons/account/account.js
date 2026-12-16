@@ -104,10 +104,6 @@ var VIEWS = {
         '<label>' + esc(jcT("mh_name")) +
           '<input id="dname" type="text" maxlength="40" autocomplete="nickname" dir="auto" required></label>' +
         '<p class="help" id="dnameHelp">' + esc(jcT("join_name_help")) + '</p>' +
-        /* the disclosure stays on the screen that collects the email: one line + the full text a tap away (C2) */
-        '<p class="help" id="privacy">' + esc(jcT("join_privacy_short")) + '</p>' +
-        '<details class="more" id="privacyMore"><summary>' + esc(jcT("join_privacy_more")) + '</summary>' +
-          '<p class="help">' + esc(jcT("join_privacy")) + '</p></details>' +
         msgBox() +
         /* EMAIL_TAKEN: the way to Sign In, right under the message that says to (C1) */
         '<div class="row" id="takenRow" hidden><button class="btn ghost" type="button" id="toSigninTaken">' +
