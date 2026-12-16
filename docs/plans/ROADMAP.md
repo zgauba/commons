@@ -769,8 +769,16 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   need to revamp this landing page to be in line with homepage v2")  ·  needs `/plan-change`. The signed-out page (Commons
   mark, four module cards, "Choose your community") still has the pre-v2 look; the signed-in hub was redone in HV2c.
   `landing.js` is a protected file, so this lane runs on its own. Include: the Home Screen app opens here signed out
-  (the installed app keeps its own sign-in), so **Sign in** must be obvious; any account signs in from any community card
-  and lands in its own community (membership comes from the account, `jc_me_get`).
+  (the installed app keeps its own sign-in), so **Sign in** must be obvious. Agreed (Zeeshan 2026-12-16):
+  - **One Sign In for the whole page**, not one per community card: an account belongs to one community, so sign-in
+    identifies the person and opens their own community (`jc_me_get`); today's per-card Sign In lands a tester who taps
+    the Jubail card in e2e, which looks wrong and will confuse people once there are several communities.
+  - **Community cards offer only Join** (joining really is per community); the picker becomes a dropdown / search once
+    the list is long (Zee 2026-11-04 item, R7 list below).
+  - **Already in another community:** say it plainly at join ("This email is already in <Community>. Leave it in My
+    Home first, or use another email.") instead of a bare `ALREADY_MEMBER_ELSEWHERE` error.
+  - Later, only if needed: check the join code before the account is created, so a wrong code doesn't leave a
+    half-joined account (needs a guess-proof "is this code valid" check).
 - **Help site: knowledge base / user guide**  ·  app (static pages)  ·  **pre-launch** (Zeeshan 2026-12-15)  ·  needs
   `/plan-change`. One place with the **entire user guide**, replacing the separate organizer guide item:
   - **First page: "Save Commons as an app + turn on notifications"** (Zeeshan 2026-12-16: "a button or alert on
