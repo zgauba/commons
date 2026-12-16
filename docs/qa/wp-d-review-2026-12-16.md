@@ -134,6 +134,13 @@ Checked sound (reviewer): title rendered through `esc(...)` (e2e asserts `<i>` s
 
 Contract `a0c5d9b0` (HEAD c86dfa2), session 3fc63b5c: **PASS**. Zeeshan's words: "Approve, drop over_cap" and "Apply all 5". Earlier FIX records were on `927f8094`, the version that still had over_cap.
 
+## Evaluator round 3 (final) — head c12adea, contract a0c5d9b0
+
+**NOT READY.** PASS 4 (rows 10, 13, 14, 15: events-audit + push specs 65 passed, greps empty, manifest/ROADMAP diffs) · FAIL 1 · DEFERRED 1 (row 9, device check post-merge) · HUMAN 11.
+- HUMAN rows 1–8, 6b, 12: the s60 slice and live checks run only against live JubailCommons, which the evaluator may not touch. Builder evidence: dry run and live 1,427 + 1,937; fail-before E42 FAIL; triggers, job, history rows, grants and advisors queried live.
+- HUMAN rows 4 and 11: re-agreed rows the evaluator judges weaker (over_cap moved to "queues nothing"; the hold replaced by merge on evidence). Both name Zeeshan's answers ("Approve, drop over_cap"; "Apply all 5").
+- FAIL (intent): the evaluator looks up an intent PASS for the contract as first added (`927f8094`). That version still had over_cap, so its record is FIX. The PASS on record is for the current contract `a0c5d9b0`. This can only be cleared by Zeeshan accepting the PASS on `a0c5d9b0`.
+
 ## Merge evidence
 
 TIER: 3
