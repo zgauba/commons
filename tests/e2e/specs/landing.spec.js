@@ -17,7 +17,7 @@ async function signIn(page) {
   await expect(page).toHaveURL(/\/commons\/$/);
 }
 
-test("signed out: platform entry with Sign in + Join, no hub, visit counted, no CSP violations", async ({ page }) => {
+test("signed out: platform entry with Sign Up + Sign In and a Join per community, no hub, visit counted, no CSP violations", async ({ page }) => {
   const csp = cspViolations(page);
   const { calls, escaped } = await stubBackend(page);
   await page.goto("./");
@@ -27,6 +27,7 @@ test("signed out: platform entry with Sign in + Join, no hub, visit counted, no 
   await expect(page.locator("#feats li svg.ico")).toHaveCount(4);
   await expect(page.locator("#feats li").nth(3)).toContainText("The Community");
   await expect(page.locator("#feats li").nth(2).locator("b")).toHaveText("Pets");  // not "Pets of Jubail" — signed-out page is community-agnostic
+  await expect(page.locator("#feats a")).toHaveCount(0);                           // LV2: signed out, the tiles open nothing
   await expect(page.locator(".community svg.ico")).toHaveCount(1);
   await expect(page.getByText(/Zero-PII/)).toHaveCount(0);  // removed 2026-11-03
   await expect(page.locator("#yours")).toHaveText("Commons is starting small: for now it's just Jubail Island. More neighborhoods may follow one day.");
@@ -40,7 +41,7 @@ test("signed out: platform entry with Sign in + Join, no hub, visit counted, no 
   await expect(page.locator("#credit a")).toHaveAttribute("href", "https://zeeshangauba.com/");
   const card = page.locator(".community[data-community=jubail]");
   await expect(card.locator(".names b")).toHaveText("Jubail Commons");
-  await expect(card.getByRole("link", { name: "Sign In" })).toHaveAttribute("href", "account/?community=jubail");
+  await expect(card.getByRole("link", { name: "Sign In" })).toHaveCount(0);       // LV2: sign-in is the page's, not a card's
   await expect(card.getByRole("link", { name: "Join" })).toHaveAttribute("href", "account/?community=jubail&view=join");
   await expect(page.locator("#hub")).toBeHidden();
   await expect(page.locator("#authLink")).toBeHidden();
@@ -135,15 +136,53 @@ test("without ?community=, only Jubail is listed (e2e never public)", async ({ p
   await expect(page.locator('.community[data-community="e2e"]')).toHaveCount(0);
 });
 
-test("module boxes are equal height; community cards are spaced apart", async ({ page }) => {
+test("module tiles are equal height; community rows sit in one list", async ({ page }) => {
   await stubBackend(page, { rpc: { jc_config_get: (a) => ok(a.p_community === "e2e"
     ? { id: "e2e", name_en: "E2E Test Commons", modules: {} } : CONFIG) } });
   await page.goto("./?community=e2e");
   await expect(page.locator(".community")).toHaveCount(2);
-  const hs = await page.locator("#feats li").evaluateAll((ns) => ns.map((n) => Math.round(n.getBoundingClientRect().height)));
+  const hs = await page.locator("#feats .tile").evaluateAll((ns) => ns.map((n) => Math.round(n.getBoundingClientRect().height)));
   expect(new Set(hs).size).toBe(1);
+  await expect(page.locator("#communities > li.community")).toHaveCount(2);      // LV2: one compact list, a row each
   const [a, b] = await page.locator(".community").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect()));
-  expect(b.top - a.bottom).toBeGreaterThanOrEqual(10);
+  expect(b.top).toBeGreaterThanOrEqual(a.bottom);                                 // stacked, never overlapping
+});
+
+// LV2 (docs/plans/LV2-contract.md): one Sign Up + Sign In row for the whole page; communities offer only Join.
+for (const lang of ["en", "ar"]) {
+  test(`LV2: Sign Up + Sign In row (${lang})`, async ({ page }) => {
+    await stubBackend(page);
+    await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
+    await page.goto("./");
+    const t = lang === "ar" ? { up: "إنشاء حساب", in: "تسجيل الدخول", join: "انضم" } : { up: "Sign Up", in: "Sign In", join: "Join" };
+    await expect(page.locator("#signUp")).toHaveText(t.up);
+    await expect(page.getByRole("link", { name: t.in, exact: true })).toHaveCount(1);
+    await expect(page.getByRole("link", { name: t.up, exact: true })).toHaveCount(1);
+    await expect(page.locator("#communities").getByRole("link", { name: t.in })).toHaveCount(0);
+    const href = await page.locator("#signIn").getAttribute("href");
+    expect(href).toBe("account/");                                                  // no ?community=: sign-in is per account
+    // the row sits above the module tiles, side by side
+    const [up, inn] = await Promise.all([page.locator("#signUp").boundingBox(), page.locator("#signIn").boundingBox()]);
+    expect(Math.abs(up.y - inn.y)).toBeLessThan(2);
+    expect(up.y).toBeLessThan((await page.locator("#feats").boundingBox()).y);
+    // Sign Up only moves down to the communities (stays on this page)
+    await page.setViewportSize({ width: 390, height: 500 });
+    await page.locator("#signUp").click();
+    await expect(page.locator("#communities")).toBeInViewport();
+    await expect(page).toHaveURL(/\/commons\/$/);
+    await expect(page.locator("#communities").getByRole("link", { name: t.join })).toHaveCount(1);
+  });
+}
+
+test("LV2: cards offer only Join", async ({ page }) => {
+  await stubBackend(page, { rpc: { jc_config_get: (a) => ok(a.p_community === "e2e"
+    ? { id: "e2e", name_en: "E2E Test Commons", modules: {} } : CONFIG) } });
+  await page.goto("./?community=e2e");
+  for (const id of ["jubail", "e2e"]) {
+    const row = page.locator(`.community[data-community="${id}"]`);
+    await expect(row.locator("a")).toHaveCount(1);
+    await expect(row.getByRole("link", { name: "Join" })).toHaveAttribute("href", `account/?community=${id}&view=join`);
+  }
 });
 
 // Link previews (WhatsApp, iMessage) read the raw HTML and never run scripts: commons.ae
@@ -254,7 +293,7 @@ for (const [lang, chip, note, dir] of [
     await expect(closed.locator('a[href*="view=join"]')).toHaveCount(0);
     await expect(closed.getByRole("button")).toHaveCount(0);
     await expect(closed.locator(".jwcnote")).toHaveText(note);
-    await expect(closed.locator('a[href="account/?community=jubail"]')).toBeVisible();          // Sign In stays
+    await expect(page.locator("#signIn")).toBeVisible();                                         // Sign In stays (LV2: the page's own)
     const open = page.locator('.community[data-community="e2e"]');
     await expect(open.locator('a[href="account/?community=e2e&view=join"]')).toBeVisible();      // Join stays
     await expect(open.locator(".chip")).toHaveCount(0);

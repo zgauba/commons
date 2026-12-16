@@ -70,6 +70,8 @@ summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible{outline:2px
 a.btn, a.btn:visited{color:var(--jc-accent-ink)}
 a.btn.ghost, a.btn.ghost:visited{color:var(--jc-ink)}
 .links{display:flex; flex-direction:column; gap:8px; margin-top:16px; font-size:14px}
+/* LV2: the one-line answer on an account screen ("This email is already in …") */
+.panel .emsg{margin:0; color:var(--jc-ink); font-weight:700; font-size:15px}
 .links button{font:inherit; background:none; border:0; padding:0; color:var(--jc-accent); cursor:pointer;
   text-align:start; text-decoration:underline}
 .help{color:var(--jc-faint); font-size:12.5px; margin:0}
