@@ -18,6 +18,8 @@ Plan: docs/plans/WP-plan.md ("WP-b", "iPhone (biggest risk)", "Service worker ru
 | 11 | Post-merge — `https://commons.ae/sw.js` is served (200, a JavaScript content type) and its cache headers are written down | `curl -sI https://commons.ae/sw.js` after the deploy | |
 
 Re-agreed 2026-12-16 (self): #1, #2: the disclosure's "what Commons keeps" now says the chosen kinds stay on the account until changed or the account is deleted (only the device row is deleted on Turn Off / Sign Out: `jc_push_unsubscribe` never touches `jc_push_prefs`), and adds "when it was last seen" (`last_seen_at`). The old wording claimed a deletion the server doesn't do (security review Medium); same proofs.
+Re-agreed 2026-12-16: #1, #2 — the corrected disclosure wording above (kinds stay on the account until changed or the account is deleted; only this device's row is removed on Turn Off / Sign Out) accepted by Zeeshan: "accept both WP-b items" (relayed by the lead session).
+Re-agreed 2026-12-16: #9, #10, #11 — post-merge rows: #9 (VAPID keys in Vault) and #10 (real-device checks) are post-merge HUMAN rows, #11 post-merge, accepted by Zeeshan: "accept both WP-b items" (relayed by the lead session).
 
 ## Push payload (agreed with Lane C / WP-c, 2026-12-16)
 The decrypted push data is JSON `{"title": string, "body": string, "url": string, "tag": string}`. `url` is a
