@@ -1,0 +1,8 @@
+{
+  "name": "commons-push-tests",
+  "private": true,
+  "description": "Node tests for the jc-push-send Edge Function's logic (supabase/commons/functions/jc-push-send/push.ts). The library version must equal the one index.ts imports.",
+  "type": "module",
+  "scripts": { "test": "node --test", "bench": "node bench.mjs" },
+  "dependencies": { "@block65/webcrypto-web-push": "2.0.0" }
+}
