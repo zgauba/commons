@@ -77,10 +77,45 @@ Re-check of the fixes (same reviewer): H1, M1, L1, L3, L4, L5, L7, L8 fixed; L2,
 | L2 | Low | Test gaps (pool, budget, mixed results) | **Fixed**: 25-person pool test (peak 10), budget release, malformed person |
 | L3 | Low | `slice(0, 80)` can split an emoji; error text in logs | **Fixed**: code-point truncation (node test); class names only |
 
+### Code re-review at `cee3f78` and `5a4d48e` (`code-reviewer`)
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| R-M1 | Medium | `sendOne` duplicated `buildRequest`, so tests and the bench exercised a second request path, not production's | **Fixed** in `5a4d48e`: `sendOne` builds through `buildRequest` (`BuildError` stage `sign` → transient + note, `encrypt` → `bad_device` / `bad_key`). Re-check at `5a4d48e`: closed, no new findings, 11/11 node tests |
+| R-L1..L3 | Low | At-least-once resend after a throw; a failed `jc_push_done`; 500 body text | Accepted (notes, no action) |
+
 ## Evaluator
 
-(filled by `/ship-pr` step 2b)
+| Round | Head | Contract | Result |
+|---|---|---|---|
+| 1 (final) | `cee3f78` | `9030e8f2` | NOT READY: rows 4-6 FAIL (`node --test tests/push/` runs no tests on Node 26 with a directory argument) → Proof spelling re-agreed to `cd tests/push && npm ci && node --test` |
+| 2 (final) | `5a4d48e` | `2dda96a4` | NOT READY: PASS 2 (rows 4, 5) · FAIL 0 · DEFERRED 2 (11, 12) · HUMAN 9 |
+
+Round 2 HUMAN rows and why:
+- Rows 1, 2, 6 (SQL part), 7, 8, 9: the proof is a dry run against the linked live database (always rolls back), which the evaluator may not reach. This lane ran them: part 1 `ALL_TESTS_PASSED (1355)`, part 2 `ALL_TESTS_PASSED (1951)`; persistence check clean (see Test runs).
+- Row 3: **weaker re-agreement (self)**: a redirect / other 4xx / `bad_key` strikes a device only in a run that delivered to at least one device (guards against a misconfigured VAPID key wiping every device). Needs Zeeshan's accept.
+- Row 2 re-agreement labelled tighter; rows 4-6 equivalent.
+- Row 10: bench PASS (62.9-82.9 ms CPU for 100 people x 2 devices, about 4% of 2 s); the live figure needs the deploy.
+- Row 13: live devices after deploy.
 
 ## Plan conformance
 
-(filled by `/ship-pr` step 3b)
+| Plan item (`docs/plans/WP-plan.md`, WP-c) | Result |
+|---|---|
+| `jc_push_queue` outbox, claim / done service_role only | FOLLOWED |
+| Vault reader `jc_push_vapid` service_role only | FOLLOWED |
+| `jc_push_test` 5 / hour, caller only, no quiet hours | FOLLOWED |
+| Retention, App Health line (shared-changes), `jc_health` 30-min backlog flag | FOLLOWED (App Health UI line in `WP-c-shared-changes.md`, applied at integration) |
+| Cron every minute, calls only when due | FOLLOWED |
+| Edge Function: nonce gate, RFC 8291 / 8292, explicit status handling, TTL ≤ 12 h, Urgency normal, ends in `jc_push_done` with first error, ≤ 100 people | FOLLOWED |
+| WP-a deferrals: organizer re-check, endpoint de-dupe, manual redirects + timeout + size cap, status-only `last_error` | FOLLOWED |
+| Premortem rows | FOLLOWED (code re-review) |
+| Send Me a Test button | DEFERRED (contract row 12, after WP-b zgauba/commons#80 merges) |
+
+## Merge evidence
+
+TIER: 3 (data / auth: migration, Vault reader, service_role RPCs, Edge Function)
+EVALUATOR: NOT READY head=5a4d48e954902a461d480816a23477c3707891e3 contract=2dda96a4
+CODE-REVIEW: critical=0 high=0 head=5a4d48e954902a461d480816a23477c3707891e3
+
+Not merge-eligible: touches `supabase/`, needs the live apply at integration, and has HUMAN rows for Zeeshan.
