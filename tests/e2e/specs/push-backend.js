@@ -56,6 +56,7 @@ async function fakePush(page, o = {}) {
   await page.addInitScript(({ o, P256, AUTH, EP2 }) => {
     const log = (window.__push = { seq: [], reg: [], sub: [], unsub: 0, unreg: 0, perm: 0 });
     if (o.standalone) Object.defineProperty(navigator, "standalone", { value: true, configurable: true });
+    if (o.ua) Object.defineProperty(Navigator.prototype, "userAgent", { get: () => o.ua, configurable: true });
     if (o.noApis) {
       delete Navigator.prototype.serviceWorker;
       delete window.PushManager;

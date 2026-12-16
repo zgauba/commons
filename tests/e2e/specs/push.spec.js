@@ -54,6 +54,15 @@ test("(c) permission denied: blocked + where to turn them on; no Turn On, nothin
   expect([log.perm, log.reg.length]).toEqual([0, 0]);
 });
 
+test("(c) permission denied on Android / desktop: blocked + this browser's site settings; no Turn On, nothing asked", async ({ page }) => {
+  await setup(page, {}, { perm: "denied", ua: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36" });
+  await openAccount(page);
+  await expect(page.locator("#pushState")).toHaveText("Notifications are blocked for Commons. Turn them on in this browser's site settings for commons.ae.");
+  await expect(page.locator("#pushOn")).toHaveCount(0);
+  const log = await pushLog(page);
+  expect([log.perm, log.reg.length]).toEqual([0, 0]);
+});
+
 test("(d) Turn On with the disclosure before any tap (EN + AR); no prompt, no worker on load", async ({ page }) => {
   const { calls } = await setup(page, {}, { standalone: true });
   await openAccount(page);
