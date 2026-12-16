@@ -29,12 +29,12 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 4 | Popup-tap fix + per-event admin link `#eventadmin=` | "Moved from `backlog.md`" | popup-tap ✓ 2026-12-11 (#34); `#eventadmin=` ✓ 2026-12-11 (#39, EAL) |
 | 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | ✓ done 2026-12-11 (#40, WSH, `docs/plans/WSH-contract.md`) |
 | 6 | **Feature batch before launch prep** (Zeeshan 2026-12-14: "I do not want to get into R7 or R8 before we have [these] done … as quickly as possible", in parallel where possible): **R6 The Community**, **Pets profile v2**, **MK Marketplace** (Zeeshan 2026-12-14: in this batch too), then **Commons home v2** last (its tiles and "For you" draw on the other three) | "R6", "Pets profile v2", "MK", "Commons home v2" | ✓ done 2026-12-15: PV2 (#53, #56, #58), R6 (#54, #57, #63), MK (#55, #59, #60, #61, #62), HV2 (#66, #67, #68); lane integration PR closes it (shared changes applied, lane markers removed) |
-| 7 | **Web push notifications** (Zeeshan 2026-12-15: before launch) | "Web push notifications" | not started; needs `/plan-change` |
+| 7 | **Web push notifications** (Zeeshan 2026-12-15: before launch) | "Web push notifications" | plan written 2026-12-15 (`docs/plans/WP-plan.md`: WP-a DB → WP-b service worker + Notifications → WP-c sender → WP-d Events kinds); **WP-a ✓ applied live 2026-12-15** (`20261216090000 wpa_push_subs`, `docs/plans/WP-a-contract.md`); WP-b next |
 | 8 | R7, Events-launch slice (list below), incl. the **Help site** (Zeeshan 2026-12-15: before launch) | "R7", "Help site" | after step 7 |
 | 9 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
 
 **R7 items on the launch path:** ~~SQL suite fixtures off `jubail` + drop the `00_grants` guard~~ ✓ SQLFIX
-2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · join wrong-community help · ~~retire the shared `events`
+2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · ~~join wrong-community help~~ ✓ JWC 2026-12-15 (#73) · ~~retire the shared `events`
 organizer code~~ ✓ RE-1/RE-2 2026-12-14 · ~~structural
 audit of the grant model~~ ✓ audited 2026-12-12 (`docs/qa/grant-model-audit-2026-12-12.md`: 0 critical / 0 high, 5
 medium; fixes go in the retire-code migration, G5 with the account-deletion fixes) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · **Help site**
@@ -589,7 +589,7 @@ expiry, so they need their own module flag (kill switch) and admin role (AG-1). 
   - D8: PR order MK-a → b → c → d.
   - Moderation stays on the Marketplace page (A6 not applied).
 - Reuse: Pets card grid + photo upload + Photo viewer; the opt-in number pattern is the one Find a Game was to use.
-- **MK-WA: share a listing to the community's WhatsApp classifieds group**  ·  DB + app  ·  asked (Zeeshan 2026-12-15)  ·  needs `/plan-change`
+- **MK-WA: share a listing to the community's WhatsApp classifieds group**  ·  DB + app  ·  asked (Zeeshan 2026-12-15)  ·  ✅ **DONE 2026-12-15** (Zeeshan moved it up: "Build it next"; For Sale + Free, not Borrow): MK-WA-a DB #71 (`20261215200000_mkwa_a_market_group`, applied live), MK-WA-b app #72 (link set under Marketplace → Reports → Classifieds Group; "Tell the Classifieds Group" on your own open For Sale / Free listing). Shared-file follow-ups wait in `docs/plans/MK-WA-shared-changes.md`. Same day, #70: Marketplace tab "Mine" → "My Listings", Type / Category labels on the Buy & Sell filters, My Home → Account link opens on the Bottom Bar section.
   Zeeshan: "For every listing for sale that goes on, we should allow the user to post it on the classifieds sub-group of
   the community … in admin, we should have an area for the admin to add that whatsapp group … similar to how we have for
   pets … so it looks like it works hand in hand." Shape (reuse, not new): an Organizer Tools → Marketplace field for the
@@ -752,9 +752,10 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 - **Ask for permission only after a tap** (browsers block prompts on page load). Delete dead subscriptions when a send
   fails with "gone"; delivery is best-effort, so nothing important lives only in a push.
 - **Free-tier check at the plan:** Edge Function invocations are well within Free for ~124 homes (re-check limits then).
+- **Plan (2026-12-15):** `docs/plans/WP-plan.md`: split WP-a (DB, contract `docs/plans/WP-a-contract.md`) → WP-b (service worker + Notifications on My Home → Account) → WP-c (sender + Send Me a Test) → WP-d (v1 Events kinds); free tier checked (500,000 invocations, worst case 43,200 / month).
 
 ### R7 — Launch prep (not features)
-- **Join: wrong-community help**  ·  app (+ maybe one RPC)  ·  incident-driven 2026-11-17; **pre-launch item, not
+- ✅ **Join: wrong-community help: DONE 2026-12-15** (#73, `docs/plans/JWC-contract.md`; migration `20261215210000_jwc_join_wrong_community` applied live; shared-file follow-ups in `docs/plans/JWC-shared-changes.md`). R8 note: Jubail's join code must be long and random, since WRONG_COMMUNITY confirms a code is valid somewhere. Original entry:  ·  app (+ maybe one RPC)  ·  incident-driven 2026-11-17; **pre-launch item, not
   now** (Zee 2026-11-17). From `docs/incidents/2026-11-17-join-code-wrong-community.md`: a tester entered the test
   community's code on Jubail (the only community listed) and got "That code didn't work". Needs a short `/plan-change`:
   - BAD_CODE that is a valid join code elsewhere → "This code is for a different community — open the exact link you
@@ -835,7 +836,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - **Make Commons private** (Zee 2026-11-26: public first, private at launch). Decide first: Actions minutes (measured ~4,900/month vs 2,000 free on private Free: move WebKit off per-PR runs, accept overage, or GitHub Pro) and the server-side merge lock / push protection that private-on-Free loses. Then flip visibility; Cloudflare keeps deploying (it has access to all repos). Re-run `/gate-probe` after.
 - Privacy policy + the promise rewritten everywhere it appears (never silent).
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).
-- Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time.
+- Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).
 - Password-reset email tested end to end.
 - **Email (decision 2026-11-17, see "Email" above):**
   - Verify **commons.ae in Resend** (SPF + DKIM records at the registrar). Replace the test sender
