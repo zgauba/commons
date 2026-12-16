@@ -100,7 +100,9 @@ declare
     -- HV2a Commons home v2
     'jc_home_for_me',
     -- MK-WA-a: the Marketplace classifieds group link
-    'jc_market_group_get', 'jc_admin_market_group_set'];
+    'jc_market_group_get', 'jc_admin_market_group_set',
+    -- WP-a web push devices + kinds
+    'jc_push_subscribe', 'jc_push_unsubscribe', 'jc_push_status', 'jc_push_prefs_set'];
 begin
   /* JWC lane start */
   v_anon_expected := v_anon_expected || array['jc_join_open'];   -- JWC: is a community taking joins (signed out)
