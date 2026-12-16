@@ -866,6 +866,31 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   Zeeshan is researching what UAE law requires (PDPL, cross-border transfer to Supabase in India and Resend in the US,
   Terms of Use). Processors to name: Supabase, Cloudflare, Resend, OpenStreetMap, Esri, Apple / Google / Mozilla /
   Microsoft (push).
+- **Legal pack (Zeeshan 2026-12-16)**, before launch, from UAE legal research kept in Zeeshan's **private** Claude
+  project docs (never in this repo: it discusses commercialization). Decided: **operator = Zeeshan personally** for now;
+  **no lawyer now** (the research's open questions stay open as accepted risks: whether the "personal purposes"
+  exclusion covers a volunteer, contract necessity for hosting in India / US, household data as "family", Child
+  Digital Safety and the under-15 social-media resolution, Arabic + consumer-law duties, licensing, use of the "Jubail
+  Island" name, user-photo liability, the PDPL Executive Regulations still not issued). Items:
+  - **Privacy Policy page** (item above) following the research's outline; EN + AR; names every processor and country;
+    "no promises" wording that keeps ads / partners / a later company open (notice + consent where the law requires).
+  - **Terms of Use page** (EN + AR): operator, **18+ only**, one account per person, content rules (no photos of
+    people without consent, **no children's names or faces**, no house numbers or plates in reports), licence to posted
+    content, moderation and removal, marketplace "not a party", cat reports not an emergency service, change of operator
+    told in advance, UAE law.
+  - **Join screen:** one required tick box "I have read the Privacy Policy (what we keep, who processes it, including
+    outside the UAE) and agree to the Terms of Use" (Zeeshan 2026-12-16: refer to the policy, don't name providers on
+    the screen). Logged per account with time + policy/terms version (new columns or table, `/db-rehearse`).
+  - **Home pin stays required** (Zeeshan 2026-12-16) + a required acknowledgement on the home-claim step: "I understand
+    neighbours see my home's location on the community map", logged the same way. Basis = needed to run the service
+    (Terms), not consent (consent must be refusable).
+  - **Photo screens** (pets, cats, marketplace) say: no children's names or faces, no people without their consent.
+    EXIF / GPS already stripped on upload (`commons/assets/pet-photo.js`).
+  - **Operator documents** (private, not in the repo): record of processing (PDPL Art. 7(4)), retention periods per
+    data kind, breach-response plan; accept Supabase's and Resend's data processing agreements.
+  - **Rights:** account deletion exists; data export by email request at launch (self-service later).
+  - Re-check uaelegislation.gov.ae for the PDPL Executive Regulations and the Child Digital Safety resolutions before
+    launch.
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).
 - Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).
 - Password-reset email tested end to end.
