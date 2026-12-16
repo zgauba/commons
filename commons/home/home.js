@@ -491,7 +491,7 @@ function pushHtml(){
   else body = say("help", "wp_off_here") +
     '<button class="btn" type="button" id="pushOn"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_on")) + '</button>';
   var groups = s && !s.error && s.devices > 0 ? pushGroups() : [], on = (s && s.kinds) || [];
-  if (groups.length) body += '<p class="help">' + esc(jcT("wp_starts_soon")) + '</p><div id="pushKinds">' + groups.map(function(g){
+  if (groups.length) body += '<div id="pushKinds">' + groups.map(function(g){
     var have = g.kinds.filter(function(k){ return on.indexOf(k) >= 0; }).length, all = have === g.kinds.length;
     var title = jcT("wp_mod_" + g.key), dis = pushBusy ? ' disabled' : '';
     return '<ol class="shellrows pushgroup" data-mod="' + g.key + '"><li class="modhead"><span class="nm">' + jcIcon(g.icon, 20) +

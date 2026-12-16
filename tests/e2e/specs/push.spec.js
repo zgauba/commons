@@ -106,7 +106,7 @@ test("Turn On: permission → worker (updateViaCache none) → subscribe (visibl
   expect(named(calls, "jc_push_prefs_set").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting"] }]);
   await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(3);
   await expect(page.locator('#pushKinds button[data-kind][aria-checked="false"]')).toHaveCount(0);
-  await expect(page.locator("#pushSec .help")).toHaveText("Event notifications start soon.");
+  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);
   await expect(page.locator("#pushDisclosure")).toHaveCount(0);
 });
 
@@ -175,7 +175,7 @@ test("Turn On in Arabic: p_lang ar and the Arabic texts", async ({ page }) => {
   await expect(page.locator("#pushOff")).toHaveText("أوقفها على هذا الجهاز");
   await expect(page.locator("#pushKinds button").first()).toHaveText("مفعّل");
   await expect(page.locator("#pushMsg")).toHaveText("تم التفعيل.");
-  await expect(page.locator("#pushSec .help")).toHaveText("تبدأ إشعارات الفعاليات قريباً.");
+  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);
 });
 
 test("permission refused at the prompt: the blocked message, no worker, no RPC", async ({ page }) => {

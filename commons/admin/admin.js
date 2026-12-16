@@ -322,9 +322,9 @@ function show(name){
 /* ---------- App health (T5.2 PR 6) ---------- */
 var HEALTH_ICON = { ok: "✅", warn: "⚠️", bad: "❌", unknown: "❔", info: "📊" };
 /* known keys → string key (jcOwn: own string values only) */
-var NOTICE_KINDS = { departure: "y", pin_flag: "y", over_cap: "y", event_ended: "y", autoclose_failed: "y", moderation_spike: "y" };
+var NOTICE_KINDS = { departure: "y", pin_flag: "y", over_cap: "y", event_ended: "y", autoclose_failed: "y", moderation_spike: "y", push_failed: "y" };
 /* R2a (D2): event notices name the event, not a home */
-var EVENT_NOTICES = { event_ended: "y", autoclose_failed: "y" };
+var EVENT_NOTICES = { event_ended: "y", autoclose_failed: "y", push_failed: "y" };
 function noticeHead(n){
   if (n.kind === "moderation_spike") return jcT("adm_h_n_mod_head");       /* soft archive: community-wide, no home */
   if (!jcOwn(EVENT_NOTICES, n.kind)) return noticeHome(n.home);
