@@ -97,6 +97,27 @@ PASS 6 · FAIL 0 · DEFERRED 1 · HUMAN 4 · CI-LATER 0 → NOT READY
 After round 1 (builder): the (d) test now asserts the full Arabic disclosure (`DISCLOSURE_AR`), closing the gap the
 evaluator noted on row 1's Proof. No Check cell changed.
 
+### Evaluator — WP-b, round 2 (final), 2026-12-16, HEAD b9b191a, contract c30e4fcd
+
+After Zeeshan's "accept both WP-b items" (relayed) and the merge of origin/main (#82; branch merged, not rebased: force
+push is blocked).
+
+| # | Verdict | Evidence (abridged) |
+|---|---|---|
+| 1 | HUMAN | weaker re-agreement (disclosure); new proof FAIL: no test for the non-iPhone "blocked" text → **added** in 06ff39c ("(c) permission denied on Android / desktop"), 27/27 push.spec pass |
+| 2 | HUMAN | weaker re-agreement (same); new proof PASS |
+| 3–8 | PASS | push.spec / sw.spec (13, fail-before 13 ENOENT) / 169 regression specs / CI run 49750832905 on b9b191a green / its own screenshots EN + AR |
+| 9 | HUMAN | VAPID keys (Check cell has no `Post-merge:` prefix) |
+| 10 | HUMAN | real devices |
+| 11 | DEFERRED | post-merge curl |
+
+PASS 6 · FAIL 0 · DEFERRED 1 · HUMAN 4 → NOT READY
+`EVALUATOR: NOT READY head=b9b191ab5c52fd8f594104f71828ea61f3b65e8a contract=c30e4fcd`
+
+Code re-reviews: b9b191a APPROVE 0/0 (merge resolution keeps #82's removal and `jcPushForget`); 06ff39c (test only)
+APPROVE 0/0.
+Local after the merge: 11 affected specs 208 passed (Chromium); push.spec 27 passed after 06ff39c.
+
 ## Evaluator disputes
 
 None.
@@ -110,5 +131,5 @@ None.
 
 ## Merge evidence
 TIER: 2
-EVALUATOR: NOT READY head=c5e1f292584ec72af33f8b41a6de4c3541ca16d0 contract=b6445f0b
-CODE-REVIEW: critical=0 high=0 head=93ee5837a783fc26a545183a03a513b3fd3fd89c
+EVALUATOR: NOT READY head=b9b191ab5c52fd8f594104f71828ea61f3b65e8a contract=c30e4fcd
+CODE-REVIEW: critical=0 high=0 head=06ff39cec6cd1ad807bdd37f9174ba08ebcf5c99
