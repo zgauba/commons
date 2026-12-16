@@ -66,8 +66,8 @@ test("shot", async ({ page }) => {
   await page.screenshot({ path: out, fullPage: process.env.SHOT_FULL === "1" });
   console.log("SHOT " + out);
 
-  // stub.js answers these by default (jc_home_for_me: the Commons home's For You read, empty, HV2c)
-  const missing = calls.filter((c) => !rpc[c.name] && c.kind === "rpc" && !["jc_hit", "jc_me_get", "jc_home_for_me"].includes(c.name));
+  // stub.js answers these by default (jc_home_for_me: the Commons home's For You read, empty, HV2c; jc_join_open: JWC)
+  const missing = calls.filter((c) => !rpc[c.name] && c.kind === "rpc" && !["jc_hit", "jc_me_get", "jc_home_for_me", "jc_join_open"].includes(c.name));
   expect(missing.map((c) => c.name), "RPCs with no stub — the picture may show an error state").toEqual([]);
   expect(escaped, "requests that left for a real host").toEqual([]);
 });

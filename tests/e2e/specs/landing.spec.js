@@ -146,6 +146,8 @@ test("module tiles are equal height; community rows sit in one list", async ({ p
   await expect(page.locator("#communities > li.community")).toHaveCount(2);      // LV2: one compact list, a row each
   const [a, b] = await page.locator(".community .who").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect()));
   expect(b.top - a.bottom).toBeGreaterThanOrEqual(10);                            // rows share a divider; their contents stay 10px+ apart
+  const rule = await page.locator(".community").nth(1).evaluate((n) => parseFloat(getComputedStyle(n).borderTopWidth));
+  expect(rule).toBeGreaterThanOrEqual(1);                                           // …and a visible divider separates the rows
 });
 
 // LV2 (docs/plans/LV2-contract.md): one Sign Up + Sign In row for the whole page; communities offer only Join.
@@ -161,6 +163,8 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#communities").getByRole("link", { name: t.in })).toHaveCount(0);
     const href = await page.locator("#signIn").getAttribute("href");
     expect(href).toBe("account/");                                                  // no ?community=: sign-in is per account
+    await expect(page.locator("#signUp")).toHaveClass(/^btn$/);                     // Sign Up: the primary (filled) button
+    await expect(page.locator("#signIn")).toHaveClass(/\bghost\b/);                 // Sign In: the outlined one
     // the row sits above the module tiles, side by side
     const [up, inn] = await Promise.all([page.locator("#signUp").boundingBox(), page.locator("#signIn").boundingBox()]);
     expect(Math.abs(up.y - inn.y)).toBeLessThan(2);
