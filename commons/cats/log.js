@@ -115,7 +115,8 @@ function logItem(it, mini){
   if (acts.length) h.push('<div class="acts">' + acts.join("") + '</div>');
   return { liAttrs: 'class="caLog" data-log="' + esc(it.id) + '" data-kind="' + esc(it.kind) + '"' + (it.hidden === true ? ' data-hidden' : ''),
     meta: [jcT(it.kind === "visit" ? "ca_l_visit" : it.kind === "vet" ? "ca_l_vet" : it.kind === "incident" ? "ca_l_incident" : "ca_l_sighting"), logWhen(it), logPlace(it),
-           typeof it.by === "string" && it.by ? jcFmt("ca_l_by", { n: it.by }) : ""].filter(Boolean).join(" · "),
+           typeof it.by === "string" && it.by ? jcFmt("ca_l_by", { n: it.by })
+             : it.former === true ? jcFmt("ca_l_by", { n: jcT("ret_former_volunteer") }) : ""].filter(Boolean).join(" · "),   /* RET */
     bodyHtml: h.join("") };
 }
 /* a station's list has a heading; the Activity tabs don't (it would repeat the tab name, D1) */
