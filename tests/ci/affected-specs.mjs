@@ -5,6 +5,10 @@
 //   - a spec with a goto it can't read (goto(path)) or no goto at all → runs on every app change
 //   - commons/assets/, other commons/ root files, unknown commons/ folders, tests/e2e/ helpers or config → ALL specs
 //   - a changed spec file → that spec
+//   - commons/admin/<section>.js (the planned admin.js split, ROADMAP "Split commons/admin/admin.js"): the admin-*
+//     specs of that section only (ADMIN_SECTIONS); every spec that isn't admin-* but opens admin/, and admin.spec.js,
+//     still run. Any other admin/ file (admin.js start-up, index.html, admin.css), a section not in the map or one
+//     with no spec of its own → the whole admin folder, as before.
 //   - files outside commons/ and tests/e2e/ → no browser tests (repo-rules / design-guard still run)
 // CI still runs the full suite on every PR (commons-e2e.yml); this is only the fast local pre-check.
 // Usage: <changed paths, one per line> | node tests/ci/affected-specs.mjs [--root <repo dir>]
@@ -13,11 +17,29 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// admin/<section>.js → the admin-*.spec.js files that test that section. A new admin-* spec must be added here
+// (the unit test fails until it is), so the map can't silently miss one.
+export const ADMIN_SECTIONS = {
+  admins: ['admin-admins.spec.js'],
+  cats: [],
+  codes: [],
+  courts: ['admin-courts.spec.js', 'admin-courtday.spec.js'],
+  events: ['admin-events-chips.spec.js', 'admin-signups.spec.js'],
+  health: ['admin-health.spec.js'],
+  households: ['admin-households.spec.js'],
+  info: ['admin-info.spec.js'],
+  modules: [],
+  pets: ['admin-pets.spec.js', 'admin-pet-reports.spec.js'],
+};
+const ADMIN_SPEC = /^admin-.+\.spec\.js$/;
+
 /* spec text → { modules: Set, any: bool } */
 export function specTargets(text) {
   const modules = new Set();
   let any = false, n = 0;
-  for (const m of text.matchAll(/\bgoto\(\s*(["'`])?([^"'`)]*)/g)) {
+  // goto(baseURL + "admin/…") is read like goto("admin/…"); goto("about:blank") only clears the page.
+  for (const m of text.matchAll(/\bgoto\(\s*(?:baseURL\s*\+\s*)?(["'`])?([^"'`)]*)/g)) {
+    if (m[1] && m[2] === 'about:blank') continue;
     n++;
     if (!m[1]) { any = true; continue; }                       // goto(path), goto(url || …)
     const seg = m[2].replace(/^\.\//, '').split(/[/?#]/)[0];
@@ -31,6 +53,7 @@ export function specTargets(text) {
 /* changed paths + specs ({ name, text }) + module folders → 'NONE' | 'ALL' | [spec names] */
 export function select(changed, specs, modules) {
   const hit = new Set(), pick = new Set();
+  let adminSections = new Set(), adminWhole = false;   // which admin sections changed; true = an admin file outside the map
   for (const f of changed) {
     if (f.startsWith('tests/e2e/specs/') && f.endsWith('.spec.js')) { pick.add(path.posix.basename(f)); continue; }
     if (f.startsWith('tests/e2e/')) return 'ALL';
@@ -38,13 +61,23 @@ export function select(changed, specs, modules) {
     const rest = f.slice('commons/'.length);
     if (rest === 'index.html') { hit.add('.'); continue; }
     const dir = rest.split('/')[0];
+    if (dir === 'admin' && modules.has(dir)) {
+      const sec = /^admin\/([a-z-]+)\.js$/.exec(rest)?.[1];
+      if (sec && ADMIN_SECTIONS[sec]?.length) adminSections.add(sec); else adminWhole = true;
+      hit.add(dir);
+      continue;
+    }
     if (rest.includes('/') && dir !== 'assets' && modules.has(dir)) hit.add(dir);
     else return 'ALL';                                            // assets, root files, a new or unknown folder
   }
   for (const n of [...pick]) if (!specs.some((s) => s.name === n)) pick.delete(n);   // a deleted spec has nothing to run
+  // only admin sections changed: an admin-* spec runs only for its own section (unless another module it opens changed)
+  const adminOnly = adminSections.size && !adminWhole ? new Set([...adminSections].flatMap((sec) => ADMIN_SECTIONS[sec])) : null;
   if (hit.size) for (const s of specs) {
     const t = specTargets(s.text);
-    if (t.any || [...t.modules].some((m) => hit.has(m))) pick.add(s.name);
+    const hits = [...t.modules].filter((m) => hit.has(m));
+    if (adminOnly && ADMIN_SPEC.test(s.name) && !t.any && hits.every((m) => m === 'admin') && !adminOnly.has(s.name)) continue;
+    if (t.any || hits.length) pick.add(s.name);
   }
   return pick.size ? [...pick].sort() : 'NONE';
 }

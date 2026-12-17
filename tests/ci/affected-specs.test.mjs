@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { specTargets, select } from './affected-specs.mjs';
+import { specTargets, select, ADMIN_SECTIONS } from './affected-specs.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./affected-specs.mjs', import.meta.url));
 const MODULES = new Set(['admin', 'cats', 'events', 'pets']);
@@ -59,4 +59,47 @@ test('CLI: refuses to answer when it read no specs (zero-output guard) and works
   assert.equal(real.status, 0, real.stderr);
   assert.match(real.stdout, /^cats\.spec\.js$/m);
   assert.doesNotMatch(real.stdout, /^admin\.spec\.js$/m);
+});
+
+test('goto("about:blank") is ignored and goto(baseURL + "<module>/…") reads the module (admin.spec.js, 2026-12-11)', () => {
+  const t = specTargets('await page.goto("admin/"); await page.goto("about:blank"); await page.goto(baseURL + "admin/#eventadmin=" + G);');
+  assert.deepEqual([...t.modules], ['admin']);
+  assert.equal(t.any, false);
+  assert.equal(specTargets('await page.goto("about:blank");').any, true);           // only a blank page: no module read → any
+  assert.equal(specTargets('await page.goto(baseURL);').any, true);                 // no module after baseURL → any
+});
+
+const ADMIN_SPECS = [
+  { name: 'admin.spec.js', text: 'goto("admin/")' },
+  { name: 'admin-pets.spec.js', text: 'goto("admin/?tab=pets")' },
+  { name: 'admin-pet-reports.spec.js', text: 'goto("admin/?tab=pets&open=reports")' },
+  { name: 'admin-courts.spec.js', text: 'goto("admin/?tab=courts")' },
+  { name: 'admin-info.spec.js', text: 'goto("admin/?tab=community"); goto("cats/")' },
+  { name: 'admin-signups.spec.js', text: 'goto(path)' },
+  { name: 'modules.spec.js', text: 'goto("admin/?tab=community")' },
+  { name: 'cats.spec.js', text: 'goto("cats/")' },
+];
+
+test('admin/<section>.js runs that section\'s admin-* specs, never fewer than the rule allows', () => {
+  // the section's own specs + admin.spec.js + non-admin specs that open admin/ + unreadable ones
+  assert.deepEqual(select(['commons/admin/pets.js'], ADMIN_SPECS, MODULES),
+    ['admin-pet-reports.spec.js', 'admin-pets.spec.js', 'admin-signups.spec.js', 'admin.spec.js', 'modules.spec.js']);
+  assert.deepEqual(select(['commons/admin/pets.js', 'commons/admin/courts.js'], ADMIN_SPECS, MODULES),
+    ['admin-courts.spec.js', 'admin-pet-reports.spec.js', 'admin-pets.spec.js', 'admin-signups.spec.js', 'admin.spec.js', 'modules.spec.js']);
+  // an admin-* spec that also opens a changed module still runs
+  assert.ok(select(['commons/admin/pets.js', 'commons/cats/cats.js'], ADMIN_SPECS, MODULES).includes('admin-info.spec.js'));
+  const whole = ['admin-courts.spec.js', 'admin-info.spec.js', 'admin-pet-reports.spec.js', 'admin-pets.spec.js', 'admin-signups.spec.js', 'admin.spec.js', 'modules.spec.js'];
+  for (const f of ['commons/admin/admin.js', 'commons/admin/index.html', 'commons/admin/admin.css', 'commons/admin/newsection.js',
+    'commons/admin/cats.js', 'commons/admin/sub/x.js']) {                     // start-up, shell, unmapped, no spec of its own, nested
+    assert.deepEqual(select([f], ADMIN_SPECS, MODULES), whole, f);
+    assert.deepEqual(select(['commons/admin/pets.js', f], ADMIN_SPECS, MODULES), whole, `pets.js + ${f}`);
+  }
+});
+
+test('ADMIN_SECTIONS names every admin-*.spec.js on disk, and only specs that exist', () => {
+  const dir = fileURLToPath(new URL('../e2e/specs/', import.meta.url));
+  const onDisk = fs.readdirSync(dir).filter((f) => /^admin-.+\.spec\.js$/.test(f)).sort();
+  const mapped = Object.values(ADMIN_SECTIONS).flat();
+  assert.deepEqual([...new Set(mapped)].sort(), onDisk);
+  assert.equal(mapped.length, new Set(mapped).size, 'a spec is mapped to two sections');
 });
