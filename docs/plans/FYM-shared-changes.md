@@ -12,7 +12,7 @@ the tests can run; **the PR does not merge until Zeeshan approves L1–L4 and R1
 | L4 | `landing.js`, `renderForYou` | keeps focus on `#fyMore` across any redraw (it had focus before → it gets it after); adds the button handler before the Try Again handler: flip `fy.more`, redraw | keyboard / screen-reader focus stays on the control after the redraw | `fym.spec.js` row 1 (`toBeFocused`) |
 | R1 | `docs/plans/ROADMAP.md`, entry "For You: nothing dropped, a More button (FYM)" | mark `✅ … DONE <date> (#<PR>)` at integration | ROADMAP is the plan of record | grep after merge |
 
-Not protected, edited directly: `commons/assets/strings/fym.js` (new), `commons/index.html` (one script tag after
-`strings/ahs.js`), `commons/assets/home.css` (`.fymore{margin-top:8px}`), `tests/e2e/specs/fym.spec.js` (new),
+Not protected, edited directly: `commons/assets/strings/fym.js` (new), every page HTML (one script tag after
+`strings/ahs.js`; strings-parity.spec.js), `commons/assets/home.css` (`.fymore{margin-top:8px}`), `tests/e2e/specs/fym.spec.js` (new),
 `tests/e2e/specs/home-v2.spec.js` (its `cards()` helper counts visible cards; the "cut to 4" test now asserts 4 shown,
 more than 4 on the page and the button).

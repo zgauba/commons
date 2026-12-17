@@ -22,8 +22,8 @@ cards").
   **Show Less**. `aria-expanded` + `aria-controls` on the button; focus stays on the button.
 - The expanded / collapsed choice is kept in `fy` state across re-renders (retry, bfcache re-read, language switch) for
   the life of the page; a fresh page load starts collapsed.
-- New strings only in a new pack `commons/assets/strings/fym.js` (EN + AR), loaded by `commons/index.html` only (the
-  one page that loads `landing.js`, so the only page that renders For You).
+- New strings only in a new pack `commons/assets/strings/fym.js` (EN + AR), loaded by every page after `strings/ahs.js`
+  (strings-parity.spec.js requires every pack on every page; only the home uses these strings).
 - Nothing about which cards exist, their wording or their links changes.
 
 ## Out of scope (stays with the For You inbox lane)
@@ -41,7 +41,7 @@ merge, as AHS did. The branch carries them so the tests can run; the PR does not
 `docs/plans/ROADMAP.md` (protected): the FYM entry was added (addition only); marking it DONE is a shared change too.
 
 Overlap with RET (running now, branch `feat/ret-retention-jobs`): RET does not touch `landing.js` but may add a script
-tag for its own strings pack to page HTML files. FYM adds one tag to `commons/index.html` only. Whichever lane merges
+tag for its own strings pack to page HTML files. FYM adds one tag per page, after `strings/ahs.js`. Whichever lane merges
 second merges main in and keeps both tags (additions only, no rewrite). Expected order: FYM first (app only, no live
 migration); RET after its live apply.
 
