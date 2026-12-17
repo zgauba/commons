@@ -179,3 +179,8 @@ Screens to match:
 Additions only inside the INB blocks of `landing.js`, `stub.js`, `backends.js` (and `api.js` / `app.css` only if
 needed; the CSS goes in the unprotected `home.css`). Every change to an existing line of a protected file is listed in
 `docs/plans/INB-shared-changes.md` for Zeeshan's review and applied at integration.
+
+## Intent check
+INTENT: PASS, round 1, 2026-12-17, contract 47e5e990 (as first committed), session cdbb2242-f3a2-4a46-ae48-8e42684ed294,
+agent `aef10a57fea62b53a`. Follow-ups it named: Q1 / Q2 are built on recommendation (A); a (B) answer is a contract
+edit with a fresh intent check. INB-b waits on Zeeshan's review of `INB-shared-changes.md`.
