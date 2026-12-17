@@ -73,6 +73,7 @@ test("no push in this browser: open Commons in Chrome or Safari → the install 
 test("absent: on for this device", async ({ page }) => {
   const { calls } = await hub(page, { dev: { ua: UA.android, existing: { endpoint: EP1, key: KEY1 } }, push: { endpoints: [EP1] } });
   await expect.poll(() => named(calls, "jc_push_status").length).toBe(1);
+  await expect(page.locator("#foryou[data-ahs-read]")).toHaveCount(1);        // the read has settled: absence is real
   await expect(page.locator("#fyEmpty")).toBeVisible();
   await expect(card(page)).toHaveCount(0);
 });
@@ -80,6 +81,7 @@ test("absent: on for this device", async ({ page }) => {
 test("absent: no push key on the server", async ({ page }) => {
   const { calls } = await hub(page, { push: { key: null } });
   await expect.poll(() => named(calls, "jc_push_status").length).toBe(1);
+  await expect(page.locator("#foryou[data-ahs-read]")).toHaveCount(1);        // the read has settled: absence is real
   await expect(page.locator("#fyEmpty")).toBeVisible();
   await expect(card(page)).toHaveCount(0);
 });
@@ -87,6 +89,7 @@ test("absent: no push key on the server", async ({ page }) => {
 test("absent when the status read fails", async ({ page }) => {
   const { calls } = await hub(page, { fail: true });
   await expect.poll(() => named(calls, "jc_push_status").length).toBe(1);
+  await expect(page.locator("#foryou[data-ahs-read]")).toHaveCount(1);        // the read has settled: absence is real
   await expect(page.locator("#fyEmpty")).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   await expect(page.locator(".fyfail")).toHaveCount(0);
@@ -112,6 +115,7 @@ test("Back after turning them on (bfcache): read again, the card leaves", async 
   p.st.endpoints.push(null);              // turned on meanwhile: the fake device has no subscription, so its read sends p_endpoint null
   await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   await expect.poll(() => named(calls, "jc_push_status").length).toBe(2);
+  await expect(page.locator("#foryou[data-ahs-read]")).toHaveCount(1);
   await expect(card(page)).toHaveCount(0);
 });
 

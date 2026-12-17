@@ -345,7 +345,6 @@ ol.ahssteps{list-style:none; padding-inline-start:0}
 .ahsrec{display:flex; flex-direction:column; gap:8px; margin-top:12px}
 .ahsok{color:var(--jc-good)}
 .ahswarn{color:var(--jc-warn)}
-.ahsfor{margin:0 0 12px}
 /* the For You card's steps, one per line */
 .fy.ahs .meta{white-space:pre-line}
 /* === end AHS === */

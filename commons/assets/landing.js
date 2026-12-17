@@ -414,7 +414,11 @@ function ahsRead(){
   ahs.asked = true;
   jcPushSub().then(function(sub){ return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null }); })
     .then(function(st){ ahs.st = st && typeof st === "object" && !Array.isArray(st) ? st : "fail"; }, function(){ ahs.st = "fail"; })
-    .then(function(){ if (mode === "hub") renderForYou(); });
+    .then(function(){
+      var box = el("foryou");
+      if (box) box.setAttribute("data-ahs-read", ahs.st === "fail" ? "fail" : "ok");   /* the read has settled (tests wait on it) */
+      if (mode === "hub") renderForYou();
+    });
 }
 function ahsCard(card){
   ahsRead();
@@ -449,6 +453,8 @@ forYouCards = function(d, failed){
 window.addEventListener("pageshow", function(e){
   if (!e.persisted || mode !== "hub") return;
   ahs.asked = false; ahs.st = null;
+  var box = el("foryou");
+  if (box) box.removeAttribute("data-ahs-read");
   ahsRead();
 });
 /* === end AHS === */

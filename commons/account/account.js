@@ -215,6 +215,7 @@ var VIEWS = {
       '</div>';
     jcInstallWire();
     on("loopOn", doLoopOn);
+    if (!loop.watch) { loop.watch = true; jcInstallOnChange(function(){ if (current === "loop" && !loop.busy) show("loop"); }); }
   },
 
   member: function(){
@@ -314,6 +315,7 @@ function doJoin(btnId){
     .then(function(){ joinCode = ""; justJoined = true; return saveJoinName(); })
     .then(function(){ return afterAuth(); })
     .catch(function(e){
+      justJoined = false;                               /* a later sign-in in this page is not a new sign-up (code review L2) */
       return jcState().catch(function(){ return state; }).then(function(s){
         state = s || state;
         if (e.code === "ALREADY_MEMBER_ELSEWHERE" && elsewhere(state)) { joinCode = ""; busy(btnId, false); show("elsewhere"); return; }
@@ -364,10 +366,11 @@ function loopOrNext(){
   var st = jcPushSub().then(function(sub){ return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null }); });
   return Promise.all([st, cfg]).then(function(r){
     var s = r[0];
-    if (!s || typeof s !== "object" || !s.public_key || (s.this_device && jcPushState() === "ok")) { location.href = NEXT; return; }
+    /* no config = no kinds to switch on: Turn On here would look done with every kind off (code review M2) */
+    if (!r[1] || !s || typeof s !== "object" || !s.public_key || (s.this_device && jcPushState() === "ok")) { location.href = NEXT; return; }
     loop.st = s; loop.on = false;
     show("loop");
-  }, function(){ location.href = NEXT; });
+  }).catch(function(){ location.href = NEXT; });
 }
 /* Turn On from the step: the same first-device rule as My Home (jcPushTurnOnFirst: every kind this person may have) */
 function doLoopOn(){
