@@ -1,0 +1,72 @@
+# AHS review — 2026-12-17
+Scope: "Add to Home Screen first" as step 1 of notifications. The branch adds:
+- the install page `/help/install/` (EN + AR);
+- the shared `assets/install.js`;
+- an EXTRACT of the first Turn On and the module → kinds table into `assets/push.js`, plus `jcPushStatus()`;
+- iPhone steps and recommended install steps in My Home → Account → Notifications;
+- the optional "Stay in the loop" step at sign-up;
+- the For You "Turn on notifications" card (inside the AHS block of `landing.js`);
+- strings in `strings/ahs.js`.
+
+Tier 2 (screen logic: no schema, RPC, auth or PII change). Contract: `docs/plans/AHS-contract.md` (intent check PASS 2eaf4003). Shared changes for integration: `docs/plans/AHS-shared-changes.md` (L1 `landing.js` fold-in, R1 ROADMAP status).
+
+## code-reviewer (three rounds)
+| Round / head | Finding | Severity | Disposition |
+|---|---|---|---|
+| 1 / 4da15e7 | Critical / High | none | — |
+| 1 | M1: the For You tests could assert "card absent" before the status read settled | Medium | Fixed in b2c783f: `#foryou[data-ahs-read]` is set once the read settles; the specs and HV2c wait on it |
+| 1 | M2: no community config → the sign-up step could draw with no kinds | Medium | Fixed: `loopOrNext` skips straight to the home claim |
+| 1 | M3: `loopOrNext` had no `.catch` (a failed read would strand the person) | Medium | Fixed: `.catch` → the home claim |
+| 1 | L1: HV2c dropped `jc_push_status` from the read set without counting it | Low | Fixed: exactly one `jc_push_status` asserted |
+| 1 | L2: `justJoined` stayed set after a failed join | Low | Fixed: reset in the `doJoin` catch |
+| 1 | L3: the loop step did not redraw when Chrome's install offer arrived | Low | Fixed: `jcInstallOnChange` registered once |
+| 1 | L4: a comment on why the wrapper slices to 4 | Low | Fixed (comment) |
+| 1 | L5: `beforeinstallprompt` is suppressed on pages that load `install.js` | Low | Accepted: suppressing it is what lets the in-page Install button exist; the ⋮ / ☰ menu steps always show beside it |
+| 2 / b2c783f | Plan conformance: 3 duplicate rows (the status read ×3, `jcInstallBold` vs home.js `bold`, `.ahsok`/`.ahswarn` vs `.status.ok`/`.warn`) | Low ×3 | Fixed in 90b81b9: `jcPushStatus()` in `push.js` used by all three callers; `var bold = jcInstallBold`; `.status` line moved from `home/home.css` into the AHS block of `app.css` (rule recorded in `docs/design.md`) |
+| 3 / 90b81b9 | All three resolved. The shared `.status` now applies on pages without their own copy (`where.js` users) | Low | Accepted: same look as My Home, recorded in `design.md`; Events and Pets keep their own copies |
+
+## Plan conformance
+Every row is FOLLOWED after round 3: Prior Art (13 rows), Screens to match (4 rows), Done when (8 rows). The reviewer's full table is in its round-2 report. The one DEPART is in the plan: install steps live in a new `strings/ahs.js` and `install.js`, and the R3 details are untouched. The contract check found Check cells byte-identical to 6368d26. Only Pass/Fail cells and an "Agreed:" line changed.
+
+| Plan row | Plan said | FOLLOWED / NOT FOLLOWED | Evidence |
+|---|---|---|---|
+| Device / push state | REUSE | FOLLOWED | `install.js` uses `jcPushIos`, `jcStandalone`; loop + card use `jcPushState` |
+| This device's status read | REUSE | FOLLOWED (after 90b81b9) | `push.js` `jcPushStatus()`; `home.js` `pushLoad`, `landing.js` `ahsRead`, `account.js` `loopOrNext` |
+| First Turn On + kinds table | EXTRACT to `push.js` | FOLLOWED | `jcPushTurnOnFirst`, `JC_PUSH_MODULES`, `jcPushGroups`, `jcPushKindList`; `home.js` aliases |
+| Install steps text | DEPART (agreed in plan) | FOLLOWED | `strings/ahs.js`, `install.js`; `inst_*` untouched |
+| For You card | REUSE `fyCardHtml` / `.fy.todo` | FOLLOWED | `landing.js` AHS block |
+| Page frame, phone pills, step list, sign-up view, `#hash` scroll | REUSE | FOLLOWED | `help/install/index.html`, `page.js`, `ol.helplist`, `VIEWS.loop`, `home.js` `#notifications` |
+| `beforeinstallprompt` | NEW | FOLLOWED | `install.js` |
+| Screens to match (4) | MATCH | FOLLOWED | `docs/qa/ahs/*.png` |
+| Done when 1–8 | as written | FOLLOWED | specs + diff below |
+
+## Tests
+- Local, Chromium mobile, own runs:
+  - AHS specs + the 12 row-7 specs + section-names: 326 passed (on 90b81b9).
+  - AHS specs after the evaluator's round-1 fixes: 38 passed (on c1e6308).
+  - Evaluator's own run: 304 passed.
+- Static: design-guard OK, repo-rules OK (R1–R9), `node --check` on every changed file, strings parity 42 EN / 42 AR.
+- `tests/ci/affected-specs.test.mjs` 4/5. It fails the same way on `origin/main`, so this branch did not cause it.
+- Lane-rule diff: 0 removed lines in protected files, after merging `origin/main` (#95).
+- Screenshots looked at (`docs/qa/ahs/`):
+  - install page vs Account sign-in (EN, AR);
+  - loop vs Account (EN, AR);
+  - card vs Marketplace to-do (EN, AR);
+  - Notifications iPhone vs main;
+  - Android Notifications + sign-up.
+
+  The install page first showed an unstyled footer and a Back button touching the panel. Fixed by loading `tabbar.css` and `main.jcpage`.
+
+## Evaluator
+Round 1 (interim), HEAD 90b81b9, contract 1b8d4f9c: PASS 3 · FAIL 3 · CI-LATER 2 → NOT READY.
+
+| # | Verdict | Fix |
+|---|---|---|
+| 1 | PASS | |
+| 2 | FAIL: the spec did not check every named tap word in EN and AR | effbc5d: `NAMED` table, every phone, EN and AR |
+| 3 | PASS | |
+| 4 | FAIL: no-push case never checked Later; no reload right after sign-up | effbc5d: `#loopLater` asserted; new "a reload right after sign-up never shows the step again" |
+| 5 | PASS | |
+| 6 | CI-LATER | |
+| 7 | CI-LATER | |
+| 8 | FAIL: the proof diff showed ROADMAP lines that main #95 added after the branch point | e793276: merged `origin/main`; the diff now shows 0 removed lines. R1 in shared-changes no longer re-adds the illustrations follow-up |
