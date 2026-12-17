@@ -25,3 +25,7 @@ Tier: screen logic (suite for the affected screens + CI + code-reviewer). Contra
 - `a11y.spec.js` HV2c axe EN/AR: asserted exactly 4 `a.fy` in the DOM. Fixed: counts visible cards (4), and now also
   checks the Show N More button is a ≥44px touch target. Axe itself found nothing.
 - Local after the fix: a11y + strings-parity + fym on mobile: 42 passed.
+
+## Integration
+- Zeeshan approved L1–L4 and R1 ("approve both", 2026-12-17). L1–L4 were already on the branch; R1 applied (ROADMAP entry marked DONE).
+- CI on f45335e: 13/13 green (Chromium + WebKit shards).
