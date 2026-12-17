@@ -81,3 +81,12 @@ row 1's Proof cell still names `s6x_met_activity` (covered by a Re-agreed line: 
 
 Merge evidence: not written yet. This PR is not merged before integration (live apply + shared change A7 + a final
 evaluator round, one lane at a time).
+
+## Integration (main session, 2026-12-17)
+- Zeeshan: "I approve A6–A8 for MET-a, and want it applied live and merged". A6 (lanes table row), A7 (ROADMAP: Option A decided, R8 privacy item, `?s=wa` launch line, parked `jc_snapshots` purge), A8 (manifest) applied.
+- Pre-apply: history 74, cron 12, no MET table / functions / `jc_hits.mode`.
+- Live apply: migration + history row in one transaction.
+- Post-apply: history 75 = 75 files (`20261217140000` present); cron 13 with `jc-metrics-nightly` `20 20 * * *` active; `jc_activity_days` exists, 0 rows, no SELECT for anon / authenticated; 4 MET functions; `jc_hits.mode` present; `metrics_exclude` e2e true, jubail false.
+- Live suite (live schema, no migration argument): ALL_TESTS_PASSED 1494 + 1937 (= 3,431, the rehearsal count).
+- Advisors: same 5 categories; anon callable 4 → 5 (`jc_hit_v2`), authenticated 176 → 180, RLS-no-policy 57 → 62 (the 5 new deny-all tables), as planned.
+- Row 13 (first nightly run logged) is checked the next Dubai morning.
