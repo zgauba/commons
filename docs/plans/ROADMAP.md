@@ -825,6 +825,10 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     Home first, or use another email.") instead of a bare `ALREADY_MEMBER_ELSEWHERE` error.
   - Later, only if needed: check the join code before the account is created, so a wrong code doesn't leave a
     half-joined account (needs a guess-proof "is this code valid" check).
+- **Install page step illustrations** (Zeeshan 2026-12-17: "later I would ask you to research latest browser screens
+  and create the screenshots as I do not have any android devices")  ·  app  ·  follow-up after AHS. AHS ships
+  `/help/install/` with text steps only. Later: research the current iPhone Safari, Android Chrome and Samsung Internet
+  screens and make the step illustrations (EN + AR alt text), one small PR.
 - **Help site: knowledge base / user guide**  ·  app (static pages)  ·  **pre-launch** (Zeeshan 2026-12-15)  ·  needs
   `/plan-change`. One place with the **entire user guide**, replacing the separate organizer guide item:
   - **First page: "Save Commons as an app + turn on notifications"** (Zeeshan 2026-12-16: "a button or alert on
@@ -871,6 +875,22 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   every module (Events, Courts, Pets incl. stray reports, The Community, My Home, Organizer Tools), EN + AR, against
   what the screens actually do at launch. Help was written feature by feature, so expect stale steps and drift.
   After the last feature (Commons home v2) so it's reviewed once, against the final app.
+- **Platform metrics (investor-grade, first-party)**  ·  DB + app  ·  **recommended pre-launch** (Zeeshan 2026-12-17:
+  "make sure I have enough analytics being captured that would be important for an investor to know if we ever want
+  to commercialize this")  ·  needs `/plan-change` + `/db-rehearse`. Today: hourly `jc_snapshots` (homes, accounts,
+  Events, Bookings, Pets, Cats, traffic) and the anonymous `jc_hits` page × hour counter. Missing:
+  - **Active users + retention cohorts** (weekly / monthly active, month-1 / 3 / 6 retention by join month): needs a
+    per-account activity record; **cannot be rebuilt later**, so launch week is cohort 1. Recommended shape: one row per
+    account per active day (no pages, no actions), raw rows deleted after 13 months, aggregates kept. This is personal
+    data, so it is a decision against the PII-only-when-necessary rule: **Zeeshan to decide** (alternative: counts
+    only, no cohorts). Named in the Privacy Policy either way.
+  - **Snapshots for every module:** Marketplace, Borrow, The Community, push subscriptions, household invites (the
+    snapshot job was last extended for Cats, 2026-11-20).
+  - **Funnel:** landing → sign-up → home claimed → first action in 7 days → notifications on / installed (installed vs
+    browser is not recorded today; an anonymous flag on `jc_hits` is enough).
+  - **Growth source:** household invite vs WhatsApp link vs direct (no referral capture today).
+  - Owner-only **Platform metrics** view (penetration per community, active users, cohorts, per-module use).
+  First-party only: Cloudflare Web Analytics stays off, no third-party tracker.
 - **Split `commons/admin/admin.js` into one file per section** (Zeeshan asked 2026-12-17: "we had split the strings but not
   the admin")  ·  app only, no behaviour change. 4,188 lines and 221 functions in one file (Events organizer tools,
   Households, Codes, Modules, Pets, Courts, Admins, Cats, Info), changed 20 times since 2026-12-01. It is a protected
@@ -937,6 +957,11 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 ### R8 — Launch gate (last)
 From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - **Make Commons private** (Zee 2026-11-26: public first, private at launch). Decide first: Actions minutes (measured ~4,900/month vs 2,000 free on private Free: move WebKit off per-PR runs, accept overage, or GitHub Pro) and the server-side merge lock / push protection that private-on-Free loses. Then flip visibility; Cloudflare keeps deploying (it has access to all repos). Re-run `/gate-probe` after.
+  **Option added (Zeeshan 2026-12-17: "not opposed to running some of the CI work on this machine"):** a self-hosted
+  runner on the laptop, **only once the repo is private** (never on a public repo). Likely hybrid: light checks stay on
+  GitHub; WebKit (Chromium too if needed) on the laptop. Watch: laptop asleep → checks wait; memory with two
+  browser-test lanes; macOS vs Ubuntu differences. Streamlining (WebKit off per-PR, affected specs on PRs, full suite
+  nightly, browser caching) is a harness-session task; measure real minutes first.
 - **Privacy Policy page** (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
   processes it). The promise was removed from the join screen and join help on 2026-12-16 (`copy/privacy-no-promise`);
   once the page exists, the join screen gets one line "By joining, you agree to the Privacy Policy" linking to it.
