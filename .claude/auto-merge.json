@@ -181,8 +181,10 @@
     "review-saved",
     "plan-followed",
     "design-guard",
-    "repo-rules",
-    "e2e shard 1",
-    "e2e shard 2"
-  ]
+    "repo-rules"
+  ],
+  "required_checks_when": {
+    "e2e shard 1": ".github/workflows/commons-e2e.yml",
+    "e2e shard 2": ".github/workflows/commons-e2e.yml"
+  }
 }

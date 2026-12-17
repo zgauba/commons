@@ -57,5 +57,7 @@ Status: all four lanes merged; shared changes applied and every marker block rem
   "no live community has X on". HV2a's fix in `tests/sql/build_dryrun.sh`: a temp table `jc_test_modules_before`
   snapshots every community's switches before the migrations under test, and a slice asserts that the migration
   switched nothing on compared with it (s53 MK123, s54 BR55), not that nothing is on.
-- **Merge approval needs a typed word.** The question tool's "Accept + merge" choice doesn't pass merge-guard; only a
-  typed `merge` does. Ask for merges as a typed line.
+- **One PR per merge question.** A question-box "Accept + merge" choice passes merge-guard when its question names
+  exactly one PR (#57, 2026-12-15); a question naming two PRs binds neither (#59). For several PRs ask one question
+  each, or use the typed offer phrase and "merge all". (Corrected 2026-12-17: this line first said only a typed
+  `merge` passes.)
