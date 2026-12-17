@@ -924,4 +924,57 @@ module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP
 /* === end AHS === */
 
 /* === H26 (Halloween 2026 past event) additions: Object.assign(module.exports, { … }) here === */
+// The live Jubail row after migration 20261217120000 (shape and numbers as queried 2026-12-17; labels as admin.js
+// HALLOWEEN), with no Commons sign-ups: jc_events_list / jc_event_get answer as the server does for it.
+const H26_ID = "26262626-2626-4262-8262-262626262626";
+const H26_SCHEMA = { fields: {
+  treats: { type: "enum", values: ["candy", "non_food", "both"], required: true, pin: "glyph",
+    label_en: "What will you hand out?", label_ar: "ماذا ستوزّع؟",
+    labels_en: { candy: "Candy only", non_food: "Non-food treats only (allergy-friendly)", both: "Both — candy and non-food" },
+    labels_ar: { candy: "حلوى فقط", non_food: "هدايا غير غذائية فقط (مناسبة لمن لديهم حساسية)", both: "الاثنان — حلوى وهدايا غير غذائية" },
+    glyphs: { candy: "🍬", non_food: "🎃", both: "🍬🎃" }, allergy_friendly: ["non_food"] },
+  handout: { type: "enum", values: ["door", "self_serve"], required: true,
+    label_en: "On the night, treats are…", label_ar: "في تلك الليلة، توزَّع الحلوى…",
+    labels_en: { door: "Handed out in person", self_serve: "Self-serve — left out for visitors" },
+    labels_ar: { door: "باليد", self_serve: "خدمة ذاتية — تُترك للزوار" } },
+  entrance: { type: "enum", values: ["front", "garden", "both"], required: true, pin: "ring",
+    label_en: "Kids should come to…", label_ar: "على الأطفال القدوم إلى…",
+    labels_en: { front: "Front gate", garden: "Garden gate (park side)", both: "Both gates" },
+    labels_ar: { front: "البوابة الأمامية", garden: "بوابة الحديقة (جهة المنتزه)", both: "البوابتان" },
+    ring_split: ["both"] },
+} };
+const H26_EVENT = { id: H26_ID, slug: "halloween-2026", title_en: "Halloween 2026", title_ar: "الهالوين 2026",
+  description_en: null, description_ar: null, starts_at: "2026-10-30T20:00:00Z", ends_at: "2026-10-31T19:59:00Z",
+  status: "archived", signups_open: false, coming_soon: false, ended: true, ends_effective: "2026-10-31T19:59:00Z",
+  features: { giant_switch: true }, theme: {}, safety: {}, kind: "homes", look: "halloween", venue_name_en: null,
+  venue_name_ar: null, venue_lat: null, venue_lng: null, capacity: null, spots: false, households_in: 0,
+  places_left: null, payload_schema: H26_SCHEMA };
+const H26_STATS = { homes: 124, done: 33, supply: {},
+  by_village: { "souk-al-jubail": 44, "nad-al-dhabi": 31, "seef-al-jubail": 26, "ain-al-maha": 21, "marfaa-al-jubail": 2,
+                "bada-al-jubail": 0 },
+  by_type: { villa: 96, townhouse: 28, apartment: 0 },
+  payload: { treats: { candy: 102, both: 19, non_food: 3 }, handout: { door: 86, self_serve: 38 },
+             entrance: { front: 111, garden: 8, both: 5 } },
+  legacy: { entries_total: 127, removed: 3, peak_snapshot_homes: 128, signup_window: ["2026-10-04", "2026-10-31"],
+            non_food_offered: 22, source: "SignalPost jh_ tables, recorded in docs/halloween-2026-final.md",
+            traffic: { unique_visitors: 355, map_loads: 4947, peak_hour: "17:00", peak_visitors: 175 } } };
+// Jubail's villages as live (names from jc_villages, 2026-12-17), with Events on as at launch (live: off until then)
+const H26_CONFIG = Object.assign({}, CONFIG, { modules: Object.assign({}, CONFIG.modules, { events: { enabled: true } }), villages: [
+  { key: "ain-al-maha", en: "Ain Al Maha", ar: "عين المها", status: "delivered", delivery: null, parent: null },
+  { key: "bada-al-jubail", en: "Bada Al Jubail", ar: "بدع الجبيل", status: "upcoming", delivery: "Late 2027", parent: null },
+  { key: "marfaa-al-jubail", en: "Marfaa Al Jubail", ar: "مرفأ الجبيل", status: "delivered", delivery: null, parent: null },
+  { key: "marsa-al-jubail", en: "Marsa Al Jubail", ar: "مرسى الجبيل", status: "delivered", delivery: null, parent: "marfaa-al-jubail" },
+  { key: "nad-al-dhabi", en: "Nad Al Dhabi", ar: "ند الظبي", status: "delivered", delivery: null, parent: null },
+  { key: "seef-al-jubail", en: "Seef Al Jubail", ar: "سيف الجبيل", status: "delivered", delivery: null, parent: null },
+  { key: "souk-al-jubail", en: "Souk Al Jubail", ar: "سوق الجبيل", status: "delivered", delivery: null, parent: null },
+] });
+function h26Backend() {
+  return { rpc: {
+    jc_config_get: () => ok(H26_CONFIG),
+    jc_events_list: () => ok([Object.assign({}, H26_EVENT, { homes_in: 124, households_in: null, full: false, my_status: null })]),
+    jc_event_get: (a) => (a.p_event === H26_ID ? ok({ event: H26_EVENT, mine: null, stats: H26_STATS, entries: null })
+                                               : raise("NOT_FOUND")),
+  } };
+}
+Object.assign(module.exports, { h26Backend, H26_ID, H26_EVENT, H26_STATS, H26_CONFIG });
 /* === end H26 === */
