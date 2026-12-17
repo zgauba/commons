@@ -22,7 +22,10 @@ const ONLY = (k) => Object.assign({}, OFF, { [k]: { enabled: true } });
 test("HV2c: a hub visit makes 3 reads + the hit: config, me, jc_home_for_me; never the old hub reads", async ({ page }) => {
   const { calls } = await hub(page, { forMe: HUB_FULL });
   await expect(cards(page)).toHaveCount(4);
-  const rpcs = calls.filter((c) => c.kind === "rpc" && c.signedIn !== undefined).map((c) => c.name);
+  // AHS: plus exactly one device read for the notifications card (ahs-foryou.spec.js)
+  await expect(page.locator("#foryou[data-ahs-read]")).toHaveCount(1);
+  expect(named(calls, "jc_push_status")).toHaveLength(1);
+  const rpcs = calls.filter((c) => c.kind === "rpc" && c.signedIn !== undefined && c.name !== "jc_push_status").map((c) => c.name);
   expect(named(calls, "jc_home_for_me")).toHaveLength(1);
   for (const n of ["jc_pets_alerts", "jc_market_for_me", "jc_events_list", "jc_my_bookings", "jc_cat_reports_list"]) expect(rpcs, n).not.toContain(n);
   expect([...new Set(rpcs)].sort()).toEqual(["jc_config_get", "jc_hit", "jc_home_for_me", "jc_me_get"]);

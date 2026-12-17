@@ -79,6 +79,7 @@ async function stubBackend(page, opts = {}) {
     jc_me_get: (args, ctx) => (ctx.signedIn ? ok(MEMBER) : raise("NOT_SIGNED_IN")),
     // HV2c: the hub's one For You read; an empty answer unless a spec gives its own
     jc_home_for_me: (args, ctx) => (ctx.signedIn ? ok({ v: 1, failed: [] }) : raise("NOT_SIGNED_IN")),
+    jc_push_status: () => ok({ public_key: null, this_device: false, devices: 0, kinds: [] }),   // AHS: no push key, so no For You card or sign-up step
     /* JWC lane start */
     // JWC: the landing card's "is this community taking joins" read; open unless a spec says otherwise
     jc_join_open: () => ok(true),
