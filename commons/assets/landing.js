@@ -260,6 +260,7 @@ function forYouCards(d, failed){
     if (still.length) card({ cls: "todo", ic: "borrow", k: "hv2_k_todo", href: "marketplace/?tab=mine", m: jcT("hv2_mk_still_m"),
                              t: still.length === 1 ? jcFmt("hv2_mk_still_1", { t: fyStr(still[0].title) }) : jcFmt("hv2_mk_still_n", { n: still.length }) });
   }
+  ahsCard(card);   /* AHS: install / turn on notifications, after the to-dos, before deadlines */
   /* deadline tier: overdue returns, returns due tomorrow (H6: 1 day before + overdue), then an event open for sign-up */
   if (mk) {
     var loans = fyList(mk.borrow && mk.borrow.borrowed).filter(function(x){ return x.overdue === true || (jcIsDate(x.return_by) && x.return_by <= tomorrow); });
@@ -437,18 +438,6 @@ function ahsCard(card){
   } else return;
   card(c);
 }
-/* Branch stand-in for AHS-shared-changes.md L1: the card goes after the to-do tier (missing, seen out, to-dos) and
-   before deadlines and bookings, then the same cut to 4. At integration this wrapper is deleted and one line,
-   `ahsCard(card);`, goes into forYouCards between the Marketplace to-dos and the deadline tier. */
-var ahsBaseCards = forYouCards;
-forYouCards = function(d, failed){
-  var cards = ahsBaseCards(d, failed), mine = [];
-  ahsCard(function(c){ mine.push(c); });
-  if (!mine.length) return cards;
-  var at = 0;
-  cards.forEach(function(c, i){ if (c.k === "hv2_k_missing" || c.k === "hv2_k_seen" || c.k === "hv2_k_todo") at = i + 1; });
-  return cards.slice(0, at).concat(mine, cards.slice(at)).slice(0, 4);
-};
 /* Back from My Home after turning them on (bfcache): read again, so a done card leaves */
 window.addEventListener("pageshow", function(e){
   if (!e.persisted || mode !== "hub") return;

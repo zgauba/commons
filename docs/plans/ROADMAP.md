@@ -771,7 +771,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   heading per module (Events now; Parcels, Households, Pets / Cats as their kinds arrive). Each heading has its own
   switch: On when every kind under it is on; tapping it turns them all on or all off (one `jc_push_prefs_set`); a mix
   shows the heading switch Off with "Some on". Organizer kinds sit under their module, shown to organizers only.
-- **"Add to Home Screen first" as step 1 of notifications**  ·  app  ·  with the Help site install page (Zeeshan
+- ✅ **"Add to Home Screen first" as step 1 of notifications: DONE 2026-12-17** (#98, docs/plans/AHS-contract.md). Original entry: **"Add to Home Screen first" as step 1 of notifications**  ·  app  ·  with the Help site install page (Zeeshan
   2026-12-16: "the flow probably needs to be for us to prompt them to save on homescreen first … to turn on
   notifications you must do this first"). Detection exists (`jcPushState`: iPhone/iPad not opened from the Home Screen
   → "ios"; standalone = `display-mode: standalone` / `navigator.standalone`). Flow: the Notifications section and the

@@ -79,6 +79,7 @@ async function stubBackend(page, opts = {}) {
     jc_me_get: (args, ctx) => (ctx.signedIn ? ok(MEMBER) : raise("NOT_SIGNED_IN")),
     // HV2c: the hub's one For You read; an empty answer unless a spec gives its own
     jc_home_for_me: (args, ctx) => (ctx.signedIn ? ok({ v: 1, failed: [] }) : raise("NOT_SIGNED_IN")),
+    jc_push_status: () => ok({ public_key: null, this_device: false, devices: 0, kinds: [] }),   // AHS: no push key, so no For You card or sign-up step
     /* JWC lane start */
     // JWC: the landing card's "is this community taking joins" read; open unless a spec says otherwise
     jc_join_open: () => ok(true),
@@ -175,14 +176,6 @@ async function stubBackend(page, opts = {}) {
 }
 
 /* === AHS (Add to Home Screen first) additions === */
-// AHS: the signed-in hub's For You reads this device's push status once (and the sign-up step reads it too).
-// Default answer: no push key yet, so no card and no step; a spec that needs push gives its own (push-backend.js).
-// Without it the read 404s (NO_STUB) and WebKit logs a console error in specs that pass through the hub.
-const ahsBaseStub = stubBackend;
-stubBackend = function (page, opts = {}) {
-  const rpc = Object.assign({ jc_push_status: () => ok({ public_key: null, this_device: false, devices: 0, kinds: [] }) }, opts.rpc || {});
-  return ahsBaseStub(page, Object.assign({}, opts, { rpc }));
-};
 /* === end AHS === */
 
 module.exports = { stubBackend, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };

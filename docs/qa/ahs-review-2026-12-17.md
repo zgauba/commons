@@ -137,3 +137,10 @@ Disputes: none. Re-agreed rows: none.
 TIER: 2
 EVALUATOR: READY head=8c711ba2985b556f5aebf2854f3c65fe0711e530 contract=5c8979fa
 CODE-REVIEW: critical=0 high=0 head=8c711ba2985b556f5aebf2854f3c65fe0711e530
+
+## Integration (2026-12-17)
+- Zeeshan approved shared changes L1, L2, R1 ("approve L1 L2 R1").
+- L1: `ahsCard(card);` placed in `forYouCards` between the Marketplace to-dos and the deadline tier; branch wrapper deleted.
+- L2: `jc_push_status` default added to the shared stub defaults; branch wrapper deleted.
+- R1: ROADMAP entry marked DONE (#98).
+- main (MET-a #99, H26 #97, R8F #96) merged in first. Affected specs (ahs-*, landing, push, push-groups, hv2) on mobile: 112 passed.
