@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   repo-rules:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim  # 1 CPU, a third of the per-minute rate; this job runs for seconds (proved on throwaway #100, 2026-12-17)
     timeout-minutes: 5
     steps:
       # the rule script, from the base branch
