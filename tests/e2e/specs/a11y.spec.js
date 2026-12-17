@@ -179,10 +179,11 @@ for (const lang of ["en", "ar"]) {
     await stubBackend(page, { rpc: hubBackend({ scopes: ["cats"], forMe: HUB_FULL }).rpc });
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     await signIn(page);
-    await expect(page.locator("#fyList a.fy")).toHaveCount(4);
-    for (const a of await page.locator("#fyList a.fy, #tiles a.tile").all()) expect((await a.innerText()).trim().length).toBeGreaterThan(0);
+    await expect(page.locator("#fyList a.fy:visible")).toHaveCount(4);                    // FYM: the rest sit behind Show N More
+    for (const a of await page.locator("#fyList a.fy:visible, #tiles a.tile").all()) expect((await a.innerText()).trim().length).toBeGreaterThan(0);
     await expect(page.locator("#hub h2.group")).toHaveCount(3);
-    const hs = await page.locator("#fyList a.fy, #tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().height));
+    expect((await page.locator("#fyMore").boundingBox()).height).toBeGreaterThanOrEqual(44);   // FYM button: a touch target too
+    const hs = await page.locator("#fyList a.fy:visible, #tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().height));
     expect(hs.length).toBe(11);                                                    // 4 cards + 7 tiles
     for (const h of hs) expect(h).toBeGreaterThanOrEqual(44);                     // touch targets
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

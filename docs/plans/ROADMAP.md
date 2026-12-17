@@ -804,6 +804,11 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     email that can't arrive yet. When the digest ships, the step adds "Also send me a daily email (only on days with
     news)", opt-in, default off, with the address confirmed at that moment (2026-11-17 answers). Daily stays the only
     choice at first; weekly later as a per-person option.
+- ✅ **For You: nothing dropped, a More button (FYM): DONE 2026-12-17** (#104, docs/plans/FYM-contract.md). Original entry: **For You: nothing dropped, a More button (FYM)**  ·  app  ·  **pre-launch**, right after AHS (Zeeshan 2026-12-17: "we
+  shouldnt be dropping anything... we should have a more button the shows the rest"). Replaces the HV2 H5 cut "at most 4
+  cards" (2026-12-14), which silently drops everything past the 4th. The home still shows the first 4 in the same order
+  (missing → to-do → deadline → booking); a **Show N More** button reveals the rest in place (then Show Less), state kept
+  across re-reads. The inbox entry below builds on it (its To do / News split and Seen ✕ apply to the full list).
 - **For You as the notification inbox, with dismiss**  ·  DB + app  ·  **pre-launch** (Zeeshan 2026-12-17: "an area
   for Notifications so someone can see the notifications within the app and dismiss them … Like the Lost pet, I want
   to be able to dismiss it because I have seen it")  ·  needs `/plan-change` + `/db-rehearse`; its own lane after the
