@@ -19,7 +19,7 @@ var signinEmail = "";   /* sign-up → Sign In hand-off (email taken / confirm f
 var handedEmail = "";   /* the email that hand-off was for: a different one signing in drops the typed name (shared phone) */
 var state = null;       /* last jcState() */
 var justJoined = false; /* AHS: this page's own jc_join just worked → "Stay in the loop" once, then on; memory only */
-var loop = { st: null, on: false, busy: false };   /* AHS: this device's jc_push_status; Turned on here */
+var loop = { st: null, on: false, busy: false, unknown: false };   /* AHS: this device's jc_push_status; Turned on here */
 
 /* Supabase Auth errors → our codes (err_* strings). Codes first, messages as a
    fallback for servers that predate error codes. */
@@ -205,6 +205,8 @@ var VIEWS = {
         body = '<p class="help" id="loopState">' + esc(jcT("ahs_loop_unsupported")) + '</p>' + jcInstallWaHtml(p) + jcInstallLinkHtml("../");
       else if (dev === "denied")
         body = '<p class="status warn" id="loopState">' + esc(jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied")) + '</p>' + recommended();
+      /* the status or config read failed: still the step, minus Turn On (no key known to turn on with) */
+      else if (loop.unknown) body = recommended();
       else body = '<button class="btn" type="button" id="loopOn">' + esc(jcT("wp_turn_on")) + '</button>' + recommended();
     }
     el("view").innerHTML =
@@ -357,20 +359,22 @@ function doSaveName(){
 }
 
 /* AHS: after a new join, "Stay in the loop" unless there's nothing to offer: this device already on, or the server has
-   no push key yet. A failed read goes straight on (the For You card reminds later). Shown once: the flag is spent here. */
+   no push key yet (contract row 4: only those two). A failed status or config read still shows the step, without
+   Turn On (loop.unknown). Never strands the person: every path ends on the step or the home claim. Shown once. */
 function loopOrNext(){
   justJoined = false;
   el("view").innerHTML = '<p class="sub">' + esc(jcT("working")) + '</p>';
   var cfg = communityCfg ? Promise.resolve(communityCfg)
     : jcAnon("jc_config_get", { p_community: jcCommunity() }).then(function(c){ if (c) communityCfg = c; return c; }, function(){ return null; });
-  var st = jcPushStatus();
+  var st = jcPushStatus().then(function(s){ return s && typeof s === "object" && !Array.isArray(s) ? s : null; }, function(){ return null; });
   return Promise.all([st, cfg]).then(function(r){
     var s = r[0];
-    /* no config = no kinds to switch on: Turn On here would look done with every kind off (code review M2) */
-    if (!r[1] || !s || typeof s !== "object" || !s.public_key || (s.this_device && jcPushState() === "ok")) { location.href = NEXT; return; }
-    loop.st = s; loop.on = false;
+    if (s && (!s.public_key || (s.this_device && jcPushState() === "ok"))) { location.href = NEXT; return; }
+    /* no status, or no config (no kinds to switch on: Turn On would look done with every kind off, code review M2) */
+    loop.unknown = !s || !r[1];
+    loop.st = loop.unknown ? null : s; loop.on = false;
     show("loop");
-  }).catch(function(){ location.href = NEXT; });
+  }).catch(function(){ location.href = NEXT; });   /* a draw error: never stranded on "Working…" (code review M3) */
 }
 /* Turn On from the step: the same first-device rule as My Home (jcPushTurnOnFirst: every kind this person may have) */
 function doLoopOn(){

@@ -106,6 +106,13 @@ Builder's recommendation: (a). Code-review M2/M3 asked for "never strand the per
 
 Not a row: the evaluator noted that `tests/e2e/shots/shot.spec.js` has its own RPC allow-list without `jc_push_status`, so `/shot` or app-check "hub / member" may report a missing stub on this branch. Inferred, not run.
 
+## Row 4 fix (option a, coordinator 2026-12-17; evaluator round 4 authorised for this fix only)
+- `account.js` `loopOrNext()` now skips the step only in the contract's two cases: a status read with no `public_key`, or this device already on.
+- A failed status or config read sets `loop.unknown`. The step still shows the why line, this browser's install steps, the link and Later, with no Turn On (no key to turn on with). M2 is kept: no config means no Turn On. M3 is kept: a draw error still goes to the home claim, never "Working…".
+- New specs in `ahs-signup.spec.js`: "the status read fails (500)" and "the config read fails (500)" (step shows, no `#loopOn`, Later → home claim). Both fail on the previous `account.js` (checked by swapping the file back) and pass on the fix.
+- `/shot` allow-list: `jc_push_status` added to `tests/e2e/shots/shot.spec.js` (the stub's AHS default answers it). `/shot` hub and `home/?tab=account` as member both pass.
+- Local: Chromium AHS + affected specs, 329 passed.
+
 ## Code review heads
 - CODE-REVIEW: critical=0 high=0 at b2c783f, 90b81b9, 2f29406, ef68bc9 and 601557e.
 - No Merge evidence section yet: the evaluator is not READY.

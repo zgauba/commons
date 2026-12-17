@@ -18,6 +18,7 @@ async function signUp(page, back = {}, dev = {}, lang) {
   b.rpc.jc_me_get = (a, c) => (!c.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER"));
   b.rpc.jc_join = () => { st.member = true; return ok(MEMBER_NO_HOME); };
   b.rpc.jc_display_name_set = () => ok(MEMBER_NO_HOME);
+  Object.assign(b.rpc, back.over || {});                                     // a spec's own answers (e.g. a failing read)
   await fakePush(page, dev);
   if (lang) await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
   const stub = await stubBackend(page, { rpc: b.rpc });
@@ -117,6 +118,23 @@ test("blocked here: why + where to fix it + Later; no Turn On", async ({ page })
   await expect(page.locator("#loopOn")).toHaveCount(0);
   await expect(page.locator("#loopLater")).toBeVisible();
 });
+
+// contract row 4: the step is skipped only when already on or with no key; a failed read still shows it (no Turn On)
+for (const [what, over] of [
+  ["the status read fails (500)", { jc_push_status: () => ({ status: 500, body: { message: "boom" } }) }],
+  ["the config read fails (500)", { jc_config_get: () => ({ status: 500, body: { message: "boom" } }) }],
+]) {
+  test(`${what}: the step still shows (why, Android install steps, link, Later), no Turn On; Later → home claim`, async ({ page }) => {
+    await signUp(page, { over }, { ua: UA.android });
+    await expect(page.locator("h1")).toHaveText("Stay in the loop");
+    await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
+    await expect(loop(page)).toContainText("⋮");
+    await expect(loop(page).locator('a[href="../help/install/"]')).toBeVisible();
+    await expect(page.locator("#loopOn")).toHaveCount(0);
+    await page.locator("#loopLater").click();
+    await expect(page).toHaveURL(/\/commons\/home\/$/);
+  });
+}
 
 test("no push key on the server yet: straight to the home claim", async ({ page }) => {
   await signUp(page, { key: null }, { ua: UA.android });
