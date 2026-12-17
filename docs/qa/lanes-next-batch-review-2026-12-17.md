@@ -31,6 +31,14 @@ Round 2 (final), head 109742a, contract 249119f7:
 
 PASS 3 · FAIL 0 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → READY. Re-agreed rows: none. Disputes: none.
 
+## Post-merge proof (e2e-required-when row 4, docs-only half; LNB row 4)
+First merge-check run on this PR, 2026-12-17, head cd91449, after every check finished green (no e2e shard ran: none was needed, none started by hand). ELIGIBLE, and no "e2e shard 1" / "e2e shard 2" "never ran" reason:
+
+    merge-check zgauba/commons#93 · head cd91449 · tier 1 · auto-merge enforce
+    MERGE-CHECK: ELIGIBLE tier=1 head=cd91449d364657bf7e817bf2cdd62cd71209ccf7 zgauba/commons#93
+
+The run that clears the merge (after this file is pushed) is quoted in zgauba/claude-config `docs/plans/e2e-required-paths-contract.md`, decision log.
+
 ## Merge evidence
 TIER: 1
 EVALUATOR: READY head=109742a3bf14799075a583cba9fd84be31a385b0 contract=249119f7
