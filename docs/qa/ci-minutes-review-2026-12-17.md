@@ -83,7 +83,7 @@ Live runs on #102:
 | Push | Expected | Result |
 |---|---|---|
 | 4d33db5 (changes the workflow file) | Tests; records the main commit | Run 50039418309: "Testing: this push changes app or test files"; artifact `e2e-base-e6dbc47…`; WebKit 3 of 3 shards green; Chromium shard 2 green; shard 1 red on one test (below) |
-| This file (docs only, after a run that was not green) | Tests: no green run on the commit before | See the pull request's Done-when table |
+| 6dc56ce (this file: docs only, after a run that was not green) | Tests: no green run on the commit before | Run 50041261173: "Testing: no green run of this workflow on 4d33db5…"; all 8 e2e jobs green (the flaky test passed, untouched) |
 | Next docs-only push after a green run | Inherits: every job green in seconds, nothing installed or run | See the pull request's Done-when table |
 
 Not provable while the repo is public: the repository-variable path (the expressions parse and take the default
