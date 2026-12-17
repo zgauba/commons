@@ -10,13 +10,15 @@
 # ci-minutes (2026-12-17), before the repo goes private (Free includes $12 of Actions a month):
 #  - `changes` decides whether this push may INHERIT the last result instead of testing again. It may only when the
 #    push added commits that touch no app or test file (commons/, tests/e2e/, this file), the run on the commit before
-#    it was green, and main has had no app or test change since that run. 66 of 151 runs (2026-11-26 → 12-17) re-tested
+#    it was green, and main shows no app or test change since the commit that run tested against. 66 of 151 runs (2026-11-26 → 12-17) re-tested
 #    unchanged code after a docs-only push (the saved review and contract). Anything it can't confirm → test.
 #    An inheriting run keeps every job name (merge-check and the summary jobs read them) and costs seconds on ubuntu-slim.
 #  - The runner of each lane comes from a repository variable, used only while the repo is PRIVATE (a self-hosted
 #    runner must never run a public repo's pull requests). Unset = GitHub's runner, as before.
 #      E2E_CHROMIUM_RUNNER / E2E_WEBKIT_RUNNER   runner label, e.g. commons-mini
 #      E2E_CHROMIUM_SHARDS / E2E_WEBKIT_SHARDS   JSON list, e.g. [1] for one job on a single machine
+#        (merge-check asks for "e2e shard 1" and "e2e shard 2": change the Chromium list only together with
+#        required_checks_when in .claude/auto-merge.json)
 #      E2E_CHROMIUM_WORKERS / E2E_WEBKIT_WORKERS Playwright workers, e.g. 2
 #    Back to GitHub's runners in one command: gh variable delete E2E_WEBKIT_RUNNER -R zgauba/commons
 name: Commons e2e
@@ -62,11 +64,16 @@ jobs:
         run: |
           # Every doubt ends in "test": inherit stays false unless each fact below is read and holds.
           echo "inherit=false" >> "$GITHUB_OUTPUT"
+          # Keep in step with `on: pull_request: paths:` above: every file the suite reads must match here too.
           APP='^(commons/|tests/e2e/|\.github/workflows/commons-e2e\.yml$)'
           say() { echo "$1"; echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
-          # The main commit this run tests against: first parent of the pull request's merge commit.
-          base=$(gh api "repos/$REPO/commits/$GITHUB_SHA" --jq '.parents[0].sha' 2>/dev/null || true)
-          if [[ "$EVENT" == pull_request && "$base" =~ ^[0-9a-f]{40}$ ]]; then echo "base=$base" >> "$GITHUB_OUTPUT"; fi
+          # The main commit this run tests against: first parent of the pull request's merge commit. The second parent
+          # must be the head this decision is about (two quick pushes can leave a newer merge commit on the ref): if it
+          # isn't, nothing is recorded and nothing is inherited (review 2026-12-17, M1).
+          parents=$(gh api "repos/$REPO/commits/$GITHUB_SHA" --jq '[.parents[].sha] | join(" ")' 2>/dev/null || true)
+          read -r base head extra <<<"$parents" || true
+          if [[ "$EVENT" != pull_request || -n "${extra:-}" || "${head:-}" != "$AFTER" ]]; then base=""; fi
+          if [[ "$base" =~ ^[0-9a-f]{40}$ ]]; then echo "base=$base" >> "$GITHUB_OUTPUT"; fi
           # true when <from>...<to> is a plain fast-forward whose files are all read and none is an app or test file
           docs_only() {
             local j; j=$(gh api "repos/$REPO/compare/$1...$2" 2>/dev/null) || return 1
