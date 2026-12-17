@@ -11,10 +11,11 @@ in a file it owns (its migration `20261217150000_ret_retention.sql`, SQL slice `
   status changes 12 months, "Former volunteer" on account deletion) | `feat/ret-*` | `20261217150000` |`
 - **Why:** the version is reserved for this lane; the table is the record of reservations.
 
-## 2. Pack file `commons/assets/strings/ret.js`, loaded by every page
+## 2. Pack file `commons/assets/strings/ret.js`, loaded by every page (DONE in this branch)
 - **Location:** every page's script list, after the other lane packs, in the order `commons/index.html` lists them
   (the markers-PR step of "Before any lane of a batch starts").
 - **Add:** `<script src="assets/strings/ret.js"></script>` (relative path, as `strings/h26.js` in `commons/index.html` line 97).
+- **Done:** the 10 pages that load `strings/h26.js` load `strings/ret.js` right after it (pages are not protected files). Conflict risk only with another lane adding its pack line at the same spot.
 - **Why:** the "Former volunteer" key (EN "Former volunteer", AR "متطوع سابق": Arabic draft) must not go into the
   protected Cats pack.
 - **Proof:** `RET-contract.md` row 6 screenshot (EN + AR).
@@ -28,17 +29,18 @@ in a file it owns (its migration `20261217150000_ret_retention.sql`, SQL slice `
 
 ## 4. `docs/architecture.md` (at the live apply)
 - **LAST VERIFIED (line 7):** prepend the RET apply: migration `20261217150000`, history count = file count; cron
-  jobs 12 → 13 (`jc-records-purge` `20 3 * * *` → `jc_private.records_retention()`, job `records_purge`);
-  `jc_private` functions +2 (`records_retention`, `cats_forget_names`); bodies replaced: `event_close_core`,
-  `jc_pets_retention`, `jc_account_delete`, `jc_purge_orphan_users`, `jc_cat_log_json`, `jc_maintenance_status`
+  jobs 13 → 14 (`jc-records-purge` `20 3 * * *` → `jc_private.records_retention()`, job `records_purge`);
+  `jc_private` functions +2 (`records_retention`, `account_forget`); bodies replaced: `event_close_core`,
+  `jc_pets_retention`, `jc_account_delete`, `jc_purge_orphan_users`, `jc_admin_member_remove`, `jc_cat_log_json`, `jc_maintenance_status`;
+  `jc_maintenance_log` job CHECK + `records_purge`
   (signatures unchanged; callable counts unchanged).
 - **Jobs line (line ~108):** add `jc-records-purge` to the list, and the pets job's new step (archived pet rows deleted
   30 days after archive once their photos are purged).
-- **Known gap to record:** an account deleted by hand in the Supabase dashboard skips `cats_forget_names`
-  (its Cats name stays); use `jc_account_delete` or the orphan purge.
+- **Known gap to record:** an account deleted by hand in the Supabase dashboard skips `account_forget`
+  (its Cats name and organizer-log target id stay); use `jc_account_delete` or the orphan purge.
 
 ## 5. Overlap with MET on `jc_maintenance_status` (integration order)
-- MET-a (`20261217140000`) is **applied live** but its PR is not merged; its body of `jc_maintenance_status` lists
+- MET-a (`20261217140000`) is applied live and merged (#99); its body of `jc_maintenance_status` lists
   `metrics`. RET's migration rebuilds the function from the **live** body (read with `pg_get_functiondef` at build
   time) and adds `records_purge`, so it keeps `metrics`. RET takes no MET object as input.
 - **At integration:** if MET's PR changes `jc_maintenance_status` again, or MET is rolled back, re-read the live body

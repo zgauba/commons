@@ -18,14 +18,15 @@
 --  5. jc_private.account_forget(uuid[]): for the given users, blanks logged_name on Cats visits, sightings and vet
 --     visits, and removes their id from the organizer log where it is the TARGET of an action (target.user_id; the
 --     row's action, time and community stay; the actor link already goes by ON DELETE SET NULL). Called by
---     jc_account_delete and jc_purge_orphan_users before the auth user goes. jc_cat_log_json gains 'former' (author
+--     jc_account_delete, jc_purge_orphan_users and jc_admin_member_remove (an admin deleting a member's account; its
+--     own log row then leaves user_id out) before the auth user goes. jc_cat_log_json gains 'former' (author
 --     gone and no name) for every kind; the app words it ("Former volunteer").
 -- Signatures, volatility, SECURITY DEFINER, search_path and grants of the replaced functions are unchanged.
 --
 -- Rollback, as ONE transaction, in this order:
 --   select cron.unschedule('jc-records-purge');
 --   drop function jc_private.records_retention();
---   restore jc_private.event_close_core, jc_pets_retention, jc_account_delete, jc_purge_orphan_users and
+--   restore jc_private.event_close_core, jc_pets_retention, jc_account_delete, jc_purge_orphan_users, jc_admin_member_remove and
 --     jc_cat_log_json from their bodies before this file (pg_get_functiondef before apply, as recorded in the PR), and
 --     jc_maintenance_status from 20261217140000_met_a_metrics.sql;
 --   drop function jc_private.account_forget(uuid[]);
@@ -81,30 +82,30 @@ begin
      where ev.id = en.event_id and ev.status = 'archived' and ev.archived_at <= now() - interval '30 days'
        and (en.payload <> '{}' or en.note is not null or en.org_note is not null or en.event_lat is not null);
     get diagnostics m = row_count; n := n + m;
-  exception when others then v_err := coalesce(v_err, 'answers: ' || sqlerrm);
+  exception when others then v_err := concat_ws('; ', v_err, 'answers: ' || sqlerrm);
   end;
   -- b. "out of treats" reports left on a closed event
   begin
     delete from jc_entry_reports r using jc_event_entries en, jc_events ev
      where en.id = r.entry_id and ev.id = en.event_id and ev.status = 'archived';
     get diagnostics m = row_count; n := n + m;
-  exception when others then v_err := coalesce(v_err, 'reports: ' || sqlerrm);
+  exception when others then v_err := concat_ws('; ', v_err, 'reports: ' || sqlerrm);
   end;
   -- c. organizer log 24 months; resolved notices 12 months; status changes 12 months
   begin
     delete from jc_admin_log where at < now() - interval '24 months';
     get diagnostics m = row_count; n := n + m;
-  exception when others then v_err := coalesce(v_err, 'admin_log: ' || sqlerrm);
+  exception when others then v_err := concat_ws('; ', v_err, 'admin_log: ' || sqlerrm);
   end;
   begin
     delete from jc_admin_notices where resolved_at < now() - interval '12 months';
     get diagnostics m = row_count; n := n + m;
-  exception when others then v_err := coalesce(v_err, 'notices: ' || sqlerrm);
+  exception when others then v_err := concat_ws('; ', v_err, 'notices: ' || sqlerrm);
   end;
   begin
     delete from jc_state_log where at < now() - interval '12 months';
     get diagnostics m = row_count; n := n + m;
-  exception when others then v_err := coalesce(v_err, 'state_log: ' || sqlerrm);
+  exception when others then v_err := concat_ws('; ', v_err, 'state_log: ' || sqlerrm);
   end;
   insert into jc_maintenance_log (job, affected, error) values ('records_purge', n, left(v_err, 500));
   return n;
@@ -149,7 +150,7 @@ CREATE OR REPLACE FUNCTION public.jc_pets_retention()
  SECURITY DEFINER
  SET search_path TO 'public', 'pg_temp'
 AS $function$
-declare n int; m int; v_log bigint;
+declare n int; m int; v_log bigint; v_perr text;   -- RET: v_perr
 begin
   update jc_pet_sightings set reporter = null
    where reporter is not null and seen_at < now() - interval '24 hours';
@@ -199,28 +200,31 @@ begin
   -- RET: a removed pet's record goes 30 days after removal, once every photo row of it is purged (its photo went
   -- first: retired above at day 30, its file deleted by the next photo purge). Children first (FKs are NO ACTION);
   -- a stray report pointing at the pet keeps the report (pet_id ON DELETE SET NULL).
-  delete from jc_pet_photos ph using jc_pets p
-   where ph.pet_id = p.id and p.status = 'archived' and p.archived_at <= now() - interval '30 days'
-     and not exists (select 1 from jc_pet_photos x where x.pet_id = p.id and x.purged_at is null);
-  delete from jc_pet_sightings s using jc_pets p
-   where s.pet_id = p.id and p.status = 'archived' and p.archived_at <= now() - interval '30 days'
-     and not exists (select 1 from jc_pet_photos x where x.pet_id = p.id);
-  delete from jc_pet_care_log c using jc_pets p
-   where c.pet_id = p.id and p.status = 'archived' and p.archived_at <= now() - interval '30 days'
-     and not exists (select 1 from jc_pet_photos x where x.pet_id = p.id);
-  with gone as (delete from jc_pets p
-                 where p.status = 'archived' and p.archived_at <= now() - interval '30 days'
-                   and not exists (select 1 from jc_pet_photos x where x.pet_id = p.id)
-                returning 1)
-  select count(*) into m from gone;
-  n := n + m;
-  insert into jc_maintenance_log (job, affected) values ('pets_purge', n) returning id into v_log;
+  begin
+    delete from jc_pet_photos ph using jc_pets p
+     where ph.pet_id = p.id and p.status = 'archived' and p.archived_at <= now() - interval '30 days'
+       and not exists (select 1 from jc_pet_photos x where x.pet_id = p.id and x.purged_at is null);
+    delete from jc_pet_sightings s using jc_pets p
+     where s.pet_id = p.id and p.status = 'archived' and p.archived_at <= now() - interval '30 days'
+       and not exists (select 1 from jc_pet_photos x where x.pet_id = p.id);
+    delete from jc_pet_care_log c using jc_pets p
+     where c.pet_id = p.id and p.status = 'archived' and p.archived_at <= now() - interval '30 days'
+       and not exists (select 1 from jc_pet_photos x where x.pet_id = p.id);
+    with gone as (delete from jc_pets p
+                   where p.status = 'archived' and p.archived_at <= now() - interval '30 days'
+                     and not exists (select 1 from jc_pet_photos x where x.pet_id = p.id)
+                  returning 1)
+    select count(*) into m from gone;
+    n := n + m;
+  exception when others then v_perr := 'pet_delete: ' || sqlerrm;   -- RET: never undoes the purges above
+  end;
+  insert into jc_maintenance_log (job, affected, error) values ('pets_purge', n, left(v_perr, 500)) returning id into v_log;   -- RET: + error
   -- SOFT ARCHIVE: the alert runs last, in its own block, so a failure never undoes the purge above. A failure is
   -- written on this run's pets_purge row, which App Health already shows (no new job name).
   begin
     perform jc_moderation_alert();
   exception when others then
-    update jc_maintenance_log set error = left('moderation_alert: ' || sqlerrm, 500) where id = v_log;
+    update jc_maintenance_log set error = left(concat_ws('; ', error, 'moderation_alert: ' || sqlerrm), 500) where id = v_log;   -- RET: keeps a pet_delete error
   end;
   return n;
 end;
@@ -389,6 +393,48 @@ AS $function$
                  ('records_purge')) j(job)                                                       -- RET
     left join lateral (select at, affected, error from jc_maintenance_log m
                         where m.job = j.job order by at desc, id desc limit 1) l on true;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.jc_admin_member_remove(p_user uuid, p_delete_account boolean)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_comm text; v_home uuid; v_scopes text[]; v_codes text[]; v_events int;  -- R4a-2, R4a-3
+        v_me uuid; v_links int;                                                   -- R4a-3
+begin
+  -- R4a-3: advisory lock before the gate (see jc_module_admin_revoke: lock order, no deadlock)
+  select o_user, o_community into v_me, v_comm from jc_me();
+  perform pg_advisory_xact_lock(hashtext('jc_community_admins'), hashtext(v_comm));
+  v_comm := jc_assert_admin('community');
+  if p_user = auth.uid() then raise exception 'USE_ACCOUNT_DELETE'; end if;
+  if not exists (select 1 from jc_accounts where user_id = p_user and community_id = v_comm) then
+    raise exception 'NOT_FOUND';
+  end if;
+  v_home := jc_home_detach(p_user, false);
+  -- R4a-2
+  with gone as (delete from jc_module_admins where user_id = p_user and community_id = v_comm returning scope)
+  select array_agg(scope order by scope) into v_scopes from gone;
+  -- R4a-3: code unlocks and per-event grants end too
+  with gone as (delete from jc_admin_grants where user_id = p_user and community_id = v_comm returning scope)
+  select array_agg(scope order by scope) into v_codes from gone;
+  with gone as (delete from jc_event_admins where user_id = p_user and community_id = v_comm returning 1)
+  select count(*) into v_events from gone;
+  if jc_community_admin_count(v_comm) = 0 then raise exception 'LAST_ADMIN'; end if;   -- R4a-3
+  v_links := jc_admin_links_cancel_by(p_user, v_comm);                            -- R4a-3
+  if coalesce(p_delete_account, false) then
+    perform jc_private.account_forget(array[p_user]);   -- RET: Cats names, organizer-log targets
+    delete from auth.users where id = p_user;
+  end if;
+  perform jc_admin_log_add(v_comm, 'member_remove', jsonb_build_object(
+    'user_id', p_user, 'home_id', v_home, 'account_deleted', coalesce(p_delete_account, false),
+    'module_admin_removed', to_jsonb(coalesce(v_scopes, '{}')),                  -- R4a-2
+    'code_unlocks_removed', to_jsonb(coalesce(v_codes, '{}')),                   -- R4a-3
+    'event_admin_removed', v_events, 'links_cancelled', v_links)
+    - case when coalesce(p_delete_account, false) then 'user_id' else '' end);   -- RET: a deleted account's id is never logged
+  return jc_admin_homes_list();
+end;
 $function$;
 
 -- ---------- grants: neither new function is an API function ----------
