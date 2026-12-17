@@ -68,6 +68,7 @@ inside its block, never by editing the shared `module.exports` line.
 | H26 | Halloween 2026 as a past event in Jubail, season totals only (ROADMAP R7) | `feat/h26-*` | `20261217120000` |
 | R8F | Small R8 fixes: map tile fallback + Vantor credit, `rich.js` toolbar label + U+061C, Pets chip wrap (ROADMAP R8) | `fix/r8f-*` | `20261217130000` (expected unused); needs no protected file |
 | MET | Platform metrics (investor-grade, first-party): daily activity record (Option A), cohorts, funnel, sources, module snapshots, owner Platform metrics page (ROADMAP "Platform metrics") | `feat/met-*` | `20261217140000` |
+| RET | Retention jobs: the five build rows of the Privacy Policy's retention table (event answers 30 days after close, "out of treats" reports at close, archived pets at 30 days, organizer log 24 months / notices and status changes 12 months, "Former volunteer" on account deletion; plus a deleted account's id removed from organizer-log targets) | `feat/ret-*` | `20261217150000` |
 
 Marker blocks (this PR): AHS in `landing.js`, `app.css`, `tests/e2e/specs/stub.js`, `tests/e2e/specs/backends.js`;
 H26 in `backends.js`. Packs `strings/ahs.js`, `strings/h26.js`, loaded by every page. Browser-test lanes at once: AHS

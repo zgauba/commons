@@ -2324,3 +2324,25 @@ test("stations map (programme): the popup History button still works after Leafl
   await page.locator(".leaflet-popup [data-popopen]").click();
   await expect(page.locator("h1")).toContainText("S-00");                                   // a station history
 });
+
+// ---------- RET: an entry whose author deleted their account reads "by Former volunteer" (contract RET row 6) ----------
+for (const lang of ["en", "ar"]) test(`RET: a deleted account's entry reads "by Former volunteer", like a named one (${lang})`, async ({ page }) => {
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  const rpc = logBackend(["cats"], { activity: [] });
+  const gone = Object.assign({}, ITEMS[1], { id: SI2, by: null, former: true });          // the server blanked the name
+  const noName = Object.assign({}, ITEMS[1], { id: "ffffffff-0000-4000-8000-0000000000f1", by: null, former: false });
+  rpc.jc_cat_activity = () => ok({ items: [ITEMS[0], gone, noName], more: false, can_edit: true });
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  const named = page.locator(`.caLog[data-log="${V1}"] > .meta`), former = page.locator(`.caLog[data-log="${SI2}"] > .meta`);
+  await expect(named).toContainText(lang === "ar" ? "بواسطة Vera" : "by Vera");
+  await expect(former).toContainText(lang === "ar" ? "بواسطة متطوع سابق" : "by Former volunteer");
+  // an entry with no name and no former flag says nothing about who logged it (unchanged)
+  await expect(page.locator(`.caLog[data-log="${noName.id}"] > .meta`)).not.toContainText(lang === "ar" ? "بواسطة" : "by ");
+  // same place and style as the named line: the same meta element, same font size and colour
+  for (const prop of ["font-size", "color"]) expect(await former.evaluate((el, p) => getComputedStyle(el)[p], prop))
+    .toBe(await named.evaluate((el, p) => getComputedStyle(el)[p], prop));
+  if (process.env.SHOT_DIR) await page.locator("#caLogList").screenshot({ path: process.env.SHOT_DIR + "/ret-former-volunteer-" + lang + ".png" });
+});
