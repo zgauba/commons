@@ -58,6 +58,7 @@ Status: all four lanes merged; shared changes applied and every marker block rem
   snapshots every community's switches before the migrations under test, and a slice asserts that the migration
   switched nothing on compared with it (s53 MK123, s54 BR55), not that nothing is on.
 - **One PR per merge question.** A question-box "Accept + merge" choice passes merge-guard when its question names
-  exactly one PR (#57, 2026-12-15); a question naming two PRs binds neither (#59). For several PRs ask one question
+  exactly one PR, in `owner/repo#N` form, with merge/land/ship in the question or the option (#57, 2026-12-15); a
+  question naming two PRs binds neither (#59). For several PRs ask one question
   each, or use the typed offer phrase and "merge all". (Corrected 2026-12-17: this line first said only a typed
   `merge` passes.)

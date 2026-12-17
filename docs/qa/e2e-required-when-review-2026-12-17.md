@@ -54,3 +54,39 @@ docs + app     => ["e2e shard 1","e2e shard 2"]
 e2e workflow   => ["e2e shard 1","e2e shard 2"]
 workflow unreadable => ["e2e shard 1","e2e shard 2"]
 ```
+
+## Code review (code-reviewer, head 1d332c9)
+
+Verdict: APPROVE. Critical 0 · High 0 · Medium 0 · Low 1.
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 1 | Low | The corrected lesson in `PARALLEL-lanes.md` left out two conditions from `merge-word.js`: the PR must be named in `owner/repo#N` form, and the question or option must say merge, land or ship | **Fixed** (docs/plans only, after READY): the line now names both conditions. Row 3's greps still hold (1 match, no match) |
+
+Reviewer's notes, not findings:
+- No new race: an app PR both triggers the workflow and makes the shards required, and a required check that hasn't reported keeps the PR from ELIGIBLE, as before.
+- The policy's `allow` app paths (`commons/**`, `tests/e2e/**`) equal the workflow's paths; `tier1` sits inside `commons/**`.
+- If a third Chromium shard were added it would not be required. That was already true and is not a regression.
+- The JSON diff is a single hunk; nothing else changed. Nothing in the diff a public repo must not carry.
+
+## Evaluator
+
+Round 1 (final), HEAD 1d332c9, contract aa156bd3:
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | e2e shards only under `required_checks_when`, out of `required_checks`, rest unchanged; validatePolicy null | PASS | Diff changes only the shard lines and adds the map; script printed `validatePolicy: null`, `e2e in required_checks: []`; script byte-identical to the source above; `~/.claude` at ee27998 |
+| 2 | No e2e for docs, database and policy PRs; both shards for app, spec, docs+app, workflow PRs and an unreadable workflow | PASS | Same run: `[]` for the first three, both shards for the rest |
+| 3 | Lesson says one PR per merge question | PASS | grep found line 60; "doesn't pass merge-guard" no match |
+| 4 | Post-merge: next docs-only and next database-only PR ELIGIBLE with no e2e "never ran" | DEFERRED | Needs PRs opened after merge |
+
+PASS 3 · FAIL 0 · DEFERRED 1 · HUMAN 0 → READY. Disputes: none. Re-agreed rows: none.
+
+## Open after merge
+
+- Contract row 4: record merge-check output on the next docs-only and the next database-only Commons PR, in each PR's review file.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=1d332c9f6a44ea1f3e3b7aea8a0383fb30f7c990 contract=aa156bd3
+CODE-REVIEW: critical=0 high=0 head=1d332c9f6a44ea1f3e3b7aea8a0383fb30f7c990
