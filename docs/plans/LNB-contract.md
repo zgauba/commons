@@ -1,0 +1,14 @@
+# LNB (lanes: next batch) — contract
+Status: agreed 2026-12-17 (Claude; intent check)
+Plan: open item from the harness session wrapped 2026-12-17 (`~/.claude/session-logs/2026-12-17-0906-parallel-lanes-rule-e2e-required-paths.md`): "Tell the Commons session: all lanes on the laptop; queue lane B after WP-b (shared strings.js); markers PR and one reserved migration version per lane first." Zeeshan 2026-12-17: "do both to completion with auto-merging". No Commons session is running, so the note goes where the next one reads it: `docs/plans/PARALLEL-lanes.md`.
+
+| # | Check | Proof | Pass/Fail |
+|---|---|---|---|
+| 1 | `docs/plans/PARALLEL-lanes.md` has a section for the next batch that says: every lane runs on the laptop (no Mac mini lane, Zeeshan 2026-12-16); lane B (Help site install page + For You "Turn on notifications" card) starts only once WP-b is on `main` and adds its strings only in its own pack file, never in the protected core `strings.js`; and before any lane of a batch starts, a markers PR lands on `main` and each lane has one reserved migration version written in that file | `git diff origin/main -- docs/plans/PARALLEL-lanes.md` shows the section with all four points | |
+| 2 | The WP-b claim is true: WP-b is merged on `main` | `gh pr view 80 --json state,mergedAt,title` shows MERGED, title starting "WP-b" | |
+| 3 | The PR changes only `docs/plans/**` and `docs/qa/**` files, and nothing else in `PARALLEL-lanes.md` changes (added lines only) | `git diff --stat origin/main` and `git diff origin/main -- docs/plans/PARALLEL-lanes.md` show no removed lines | |
+| 4 | Post-merge: this PR is the next docs-only Commons PR after the e2e policy change (#90), so its merge-check run gives the docs-only half of row 4 in `docs/plans/e2e-required-when-contract.md` (zgauba/claude-config `docs/plans/e2e-required-paths-contract.md` row 7): that run's last line is `MERGE-CHECK: ELIGIBLE`, it lists no "e2e shard 1" / "e2e shard 2" "never ran" reason, and no e2e run was started by hand | The merge-check output of the run that cleared this PR's merge, quoted in this PR's review file (`docs/qa/lanes-next-batch-review-2026-12-17.md`) and in the decision log of zgauba/claude-config `docs/plans/e2e-required-paths-contract.md` | |
+
+Decided (Claude): the note goes into `PARALLEL-lanes.md` (where lane rules already live) rather than a handoff file: a handoff file is deleted once read, this rule should outlast one batch.
+Decided (Claude): tier 1 (docs only); a code-reviewer still reads it because merge-check needs a recorded code review at every tier.
+Decided (Claude): the database-only half of that proof (e2e-required-when row 4, claude-config row 7) is not delivered here and stays open: it needs the next real database-only Commons PR (`supabase/**`, `tests/sql/**`), and no migration is made up just to prove it. It stays listed as open in both contracts and in the harness session close until that PR merges.
