@@ -337,3 +337,6 @@ html[dir="rtl"] .jcpage .desc, html[dir="rtl"] .bklist li > [dir="auto"]{text-al
   .jcsplit{display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:16px; align-items:start}
   .jcsplit > .jcsplit-map{position:sticky; top:16px}
 }
+
+/* === AHS (Add to Home Screen first) additions === */
+/* === end AHS === */

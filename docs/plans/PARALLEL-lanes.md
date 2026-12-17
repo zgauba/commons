@@ -61,6 +61,18 @@ inside its block, never by editing the shared `module.exports` line.
      the next free version after every reserved one and is added to the table. This settles the "pick at live-apply
      time, or reserve" choice in the first batch's lessons: from this batch on, reserve.
 
+## Lanes (batch 2, set 2026-12-17)
+| ID | Feature | Worktree branch | Migration version |
+|---|---|---|---|
+| AHS | Lane B above, ID picked here: "Add to Home Screen first": `/help/install/` (EN + AR), the optional Stay in the loop step after sign-up, the For You "Turn on notifications" card (ROADMAP R7) | `feat/ahs-*` | `20261217110000` (expected unused: app only) |
+| H26 | Halloween 2026 as a past event in Jubail, season totals only (ROADMAP R7) | `feat/h26-*` | `20261217120000` |
+| R8F | Small R8 fixes: map tile fallback + Vantor credit, `rich.js` toolbar label + U+061C, Pets chip wrap (ROADMAP R8) | `fix/r8f-*` | `20261217130000` (expected unused); needs no protected file |
+
+Marker blocks (this PR): AHS in `landing.js`, `app.css`, `tests/e2e/specs/stub.js`, `tests/e2e/specs/backends.js`;
+H26 in `backends.js`. Packs `strings/ahs.js`, `strings/h26.js`, loaded by every page. Browser-test lanes at once: AHS
+and R8F; H26 runs its SQL work alongside and its browser specs once R8F is done (laptop limit: two). The For You
+inbox lane (DB + app) starts after AHS merges: both change the For You card in `landing.js`.
+
 ## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
 Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
 
