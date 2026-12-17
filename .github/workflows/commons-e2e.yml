@@ -6,6 +6,21 @@
 # ~5 min instead of ~13. One summary job per lane keeps the check names `e2e` and `e2e-webkit`
 # (merge-check looks for them by name) and is green only when every shard of its lane passed.
 # WebKit is no longer continue-on-error: a WebKit failure shows red (Zeeshan, 2026-11-25).
+#
+# ci-minutes (2026-12-17), before the repo goes private (Free includes $12 of Actions a month):
+#  - `changes` decides whether this push may INHERIT the last result instead of testing again. It may only when the
+#    push added commits that touch no app or test file (commons/, tests/e2e/, this file), the run on the commit before
+#    it was green, and main shows no app or test change since the commit that run tested against. 66 of 151 runs (2026-11-26 → 12-17) re-tested
+#    unchanged code after a docs-only push (the saved review and contract). Anything it can't confirm → test.
+#    An inheriting run keeps every job name (merge-check and the summary jobs read them) and costs seconds on ubuntu-slim.
+#  - The runner of each lane comes from a repository variable, used only while the repo is PRIVATE (a self-hosted
+#    runner must never run a public repo's pull requests). Unset = GitHub's runner, as before.
+#      E2E_CHROMIUM_RUNNER / E2E_WEBKIT_RUNNER   runner label, e.g. commons-mini
+#      E2E_CHROMIUM_SHARDS / E2E_WEBKIT_SHARDS   JSON list, e.g. [1] for one job on a single machine
+#        (merge-check asks for "e2e shard 1" and "e2e shard 2": change the Chromium list only together with
+#        required_checks_when in .claude/auto-merge.json)
+#      E2E_CHROMIUM_WORKERS / E2E_WEBKIT_WORKERS Playwright workers, e.g. 2
+#    Back to GitHub's runners in one command: gh variable delete E2E_WEBKIT_RUNNER -R zgauba/commons
 name: Commons e2e
 
 on:
@@ -25,32 +40,114 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: e2e changes
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read   # reads the earlier run of this workflow and its artifact names
+    outputs:
+      inherit: ${{ steps.decide.outputs.inherit }}
+      base: ${{ steps.decide.outputs.base }}
+    steps:
+      - name: Test again, or inherit the last green result?
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          # Every doubt ends in "test": inherit stays false unless each fact below is read and holds.
+          echo "inherit=false" >> "$GITHUB_OUTPUT"
+          # Keep in step with `on: pull_request: paths:` above: every file the suite reads must match here too.
+          APP='^(commons/|tests/e2e/|\.github/workflows/commons-e2e\.yml$)'
+          say() { echo "$1"; echo "$1" >> "$GITHUB_STEP_SUMMARY"; }
+          # The main commit this run tests against: first parent of the pull request's merge commit. The second parent
+          # must be the head this decision is about (two quick pushes can leave a newer merge commit on the ref): if it
+          # isn't, nothing is recorded and nothing is inherited (review 2026-12-17, M1).
+          parents=$(gh api "repos/$REPO/commits/$GITHUB_SHA" --jq '[.parents[].sha] | join(" ")' 2>/dev/null || true)
+          read -r base head extra <<<"$parents" || true
+          if [[ "$EVENT" != pull_request || -n "${extra:-}" || "${head:-}" != "$AFTER" ]]; then base=""; fi
+          if [[ "$base" =~ ^[0-9a-f]{40}$ ]]; then echo "base=$base" >> "$GITHUB_OUTPUT"; fi
+          # true when <from>...<to> is a plain fast-forward whose files are all read and none is an app or test file
+          docs_only() {
+            local j; j=$(gh api "repos/$REPO/compare/$1...$2" 2>/dev/null) || return 1
+            [[ "$(jq -r '.status' <<<"$j")" == ahead ]] || return 1
+            [[ "$(jq -r '.files | length' <<<"$j")" -lt 300 ]] || return 1      # the API lists at most 300 files
+            [[ "$(jq -r '.files | length' <<<"$j")" -gt 0 ]] || return 1
+            ! jq -r '.files[] | .filename, (.previous_filename // empty)' <<<"$j" | grep -Eq "$APP"
+          }
+          [[ "$EVENT" == pull_request && "$ACTION" == synchronize ]] || { say "Testing: not a push to an open pull request."; exit 0; }
+          [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$AFTER" =~ ^[0-9a-f]{40}$ && "$base" =~ ^[0-9a-f]{40}$ ]] || { say "Testing: could not read the commits."; exit 0; }
+          docs_only "$BEFORE" "$AFTER" || { say "Testing: this push changes app or test files (or is not a plain fast-forward)."; exit 0; }
+          prior=$(gh api "repos/$REPO/actions/workflows/commons-e2e.yml/runs?head_sha=$BEFORE&event=pull_request&status=success&per_page=20" \
+            --jq "[.workflow_runs[] | select(.id != $RUN_ID and .conclusion == \"success\")][0].id // empty" 2>/dev/null || true)
+          [[ "$prior" =~ ^[0-9]+$ ]] || { say "Testing: no green run of this workflow on $BEFORE."; exit 0; }
+          prior_base=$(gh api "repos/$REPO/actions/runs/$prior/artifacts" --jq '[.artifacts[] | select(.name | startswith("e2e-base-")) | .name][0] // empty' 2>/dev/null | sed 's/^e2e-base-//' || true)
+          [[ "$prior_base" =~ ^[0-9a-f]{40}$ ]] || { say "Testing: run $prior did not record the main commit it tested against."; exit 0; }
+          if [[ "$prior_base" != "$base" ]]; then
+            docs_only "$prior_base" "$base" || { say "Testing: main has app or test changes since run $prior."; exit 0; }
+          fi
+          echo "inherit=true" >> "$GITHUB_OUTPUT"
+          say "Inheriting run $prior (green on $BEFORE): no app or test file changed since, in this pull request or on main."
+      # The next run reads this name to learn which main commit this one tested against. Not recorded → it tests.
+      - name: Record the main commit tested against
+        if: steps.decide.outputs.base != ''
+        continue-on-error: true
+        env:
+          BASE: ${{ steps.decide.outputs.base }}
+        run: echo "$BASE" > e2e-base.txt
+      - if: steps.decide.outputs.base != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: e2e-base-${{ steps.decide.outputs.base }}
+          path: e2e-base.txt
+          retention-days: 14
+
   e2e-shard:
     name: e2e shard ${{ matrix.shard }}
-    runs-on: ubuntu-latest
+    needs: changes
+    # inheriting → seconds on the cheap runner; else the lane's runner (a variable, only while the repo is private)
+    runs-on: ${{ needs.changes.outputs.inherit == 'true' && 'ubuntu-slim' || (github.event.repository.private && vars.E2E_CHROMIUM_RUNNER) || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false  # let every shard finish, so a red run shows all its failures
       matrix:
-        shard: [1, 2]
+        shard: ${{ fromJSON((github.event.repository.private && vars.E2E_CHROMIUM_SHARDS) || '[1, 2]') }}
     defaults:
       run:
         working-directory: tests/e2e
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Inherited from the last green run (see the "e2e changes" job)
+        if: needs.changes.outputs.inherit == 'true'
+        working-directory: ${{ github.workspace }}   # nothing is checked out, so tests/e2e does not exist
+        run: echo "No app or test file changed since the last green run - not tested again."
+      - if: needs.changes.outputs.inherit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false  # runs PR code and never pushes: keep the token out of the runner
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      - if: needs.changes.outputs.inherit != 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: 24
       - name: Install Playwright (pinned in package-lock.json)
+        if: needs.changes.outputs.inherit != 'true'
         run: npm ci
       - name: Install Chromium
+        if: needs.changes.outputs.inherit != 'true'
         run: npx playwright install --with-deps chromium
       - name: Run this shard (Chromium project)
+        if: needs.changes.outputs.inherit != 'true'
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}  # total comes from the matrix: no count to drift
-        run: npx playwright test --project=mobile --shard="$SHARD"
+          WORKERS: ${{ github.event.repository.private && vars.E2E_CHROMIUM_WORKERS || '' }}
+        run: npx playwright test --project=mobile --shard="$SHARD" ${WORKERS:+--workers="$WORKERS"}
       - name: Keep the failure report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -63,7 +160,7 @@ jobs:
     name: e2e
     needs: e2e-shard
     if: always()  # must run (and fail) when a shard failed, was cancelled or was skipped
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim  # only reads the shards' result: the cheap 1-CPU runner is enough
     timeout-minutes: 5
     steps:
       - name: Every Chromium shard passed
@@ -77,31 +174,43 @@ jobs:
   # contents: read, no secrets.
   e2e-webkit-shard:
     name: e2e-webkit shard ${{ matrix.shard }}
-    runs-on: ubuntu-latest
+    needs: changes
+    # inheriting → seconds on the cheap runner; else the lane's runner (a variable, only while the repo is private)
+    runs-on: ${{ needs.changes.outputs.inherit == 'true' && 'ubuntu-slim' || (github.event.repository.private && vars.E2E_WEBKIT_RUNNER) || 'ubuntu-latest' }}
     # a shard's tests take ~4 min; the margin covers a slow WebKit install (one took 15 min on 2026-11-24)
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: ${{ fromJSON((github.event.repository.private && vars.E2E_WEBKIT_SHARDS) || '[1, 2, 3]') }}
     defaults:
       run:
         working-directory: tests/e2e
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Inherited from the last green run (see the "e2e changes" job)
+        if: needs.changes.outputs.inherit == 'true'
+        working-directory: ${{ github.workspace }}   # nothing is checked out, so tests/e2e does not exist
+        run: echo "No app or test file changed since the last green run - not tested again."
+      - if: needs.changes.outputs.inherit != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false  # runs PR code and never pushes: keep the token out of the runner
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      - if: needs.changes.outputs.inherit != 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with:
           node-version: 24
       - name: Install Playwright (pinned in package-lock.json)
+        if: needs.changes.outputs.inherit != 'true'
         run: npm ci
       - name: Install WebKit
+        if: needs.changes.outputs.inherit != 'true'
         run: npx playwright install --with-deps webkit
       - name: Run this shard (WebKit project)
+        if: needs.changes.outputs.inherit != 'true'
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: npx playwright test --project=webkit --shard="$SHARD"
+          WORKERS: ${{ github.event.repository.private && vars.E2E_WEBKIT_WORKERS || '' }}
+        run: npx playwright test --project=webkit --shard="$SHARD" ${WORKERS:+--workers="$WORKERS"}
       - name: Keep the failure report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -114,7 +223,7 @@ jobs:
     name: e2e-webkit
     needs: e2e-webkit-shard
     if: always()
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim  # only reads the shards' result: the cheap 1-CPU runner is enough
     timeout-minutes: 5
     steps:
       - name: Every WebKit shard passed
