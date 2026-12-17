@@ -184,6 +184,19 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Use / Don't | The Commons home only. **A new module adds its tile (`hv2_tile_<key>`), its explainer row (`hv2_x_<key>`) and, if it has something for the person, a `jc_home_for_me` key and a card kind, in its own plan** (HV2 premortem 2b) |
 | Reference | `docs/qa/hv2c/` (beside the HV2 mockup, `feat/hv2-mockup`) |
 
+### Install steps (Add to Home Screen)
+| | |
+|---|---|
+| Status | **Shared** (`assets/install.js`, AHS 2026-12-17) |
+| Native basis | `ol` (iPhone: numbered "Step 1 / 2 / 3") · `ul` (other phones) · `button` (Install, only when Chrome offers it) |
+| Markup | `jcInstallPlatform()` (app · iphone · android · samsung · android_other · desktop), `jcInstallStepsHtml(p, { turnOn, ghost })` → `ol.helplist.ahssteps` / `ul.helplist.ahssteps`, `jcInstallWaHtml(p)` ("Opened from WhatsApp?" line), `jcInstallLinkHtml(root)` (link to `/help/install/`) |
+| Variants / states | iPhone: Step 1 Add to Home Screen → Step 2 open from the icon and sign in → Step 3 Turn On (never a Turn On button in Safari). Android / desktop: install is recommended, never required; the ⋮ / ☰ menu steps always show, the Install button only beside them |
+| Wiring | `jcInstallWire()` after `innerHTML`; `jcInstallOnChange(fn)` redraws when Chrome's install offer arrives or is used |
+| Use / Don't | The install page, the sign-up "Stay in the loop" step, My Home → Account → Notifications. Don't write install steps anywhere else; the R3 "Save Commons as an app" details on My Home predate this piece |
+| Reference | `docs/qa/ahs/` |
+
+Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` since AHS (2026-12-17; it was My Home's own). Use it for a one-line state under a control; Events and Pets still carry their own copies.
+
 ### Card actions
 | | |
 |---|---|

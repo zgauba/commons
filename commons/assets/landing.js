@@ -260,6 +260,7 @@ function forYouCards(d, failed){
     if (still.length) card({ cls: "todo", ic: "borrow", k: "hv2_k_todo", href: "marketplace/?tab=mine", m: jcT("hv2_mk_still_m"),
                              t: still.length === 1 ? jcFmt("hv2_mk_still_1", { t: fyStr(still[0].title) }) : jcFmt("hv2_mk_still_n", { n: still.length }) });
   }
+  ahsCard(card);   /* AHS: install / turn on notifications, after the to-dos, before deadlines */
   /* deadline tier: overdue returns, returns due tomorrow (H6: 1 day before + overdue), then an event open for sign-up */
   if (mk) {
     var loans = fyList(mk.borrow && mk.borrow.borrowed).filter(function(x){ return x.overdue === true || (jcIsDate(x.return_by) && x.return_by <= tomorrow); });
@@ -402,6 +403,49 @@ function setMode(m){
 }
 
 /* === AHS (Add to Home Screen first) additions === */
+/* AHS (docs/plans/AHS-contract.md row 5): the For You "turn on notifications" card. One card that adapts to this
+   device: iPhone in Safari → Add Commons to your Home Screen (the three steps) → the install page; push off here →
+   Turn on notifications → My Home → Account; blocked → where to fix it; no push in this browser → open in Chrome /
+   Safari. No Not Now (Zeeshan 2026-12-17): it leaves when done. Absent when on here, when the server has no push key,
+   and when the status read fails (the card is advice; the Notifications section says its own error). Reads only:
+   nothing here asks for permission or registers a worker. */
+var ahs = { st: null, asked: false };          /* st: null (not read yet) | jc_push_status | "fail" */
+function ahsRead(){
+  if (ahs.asked) return;
+  ahs.asked = true;
+  jcPushStatus()
+    .then(function(st){ ahs.st = st && typeof st === "object" && !Array.isArray(st) ? st : "fail"; }, function(){ ahs.st = "fail"; })
+    .then(function(){
+      var box = el("foryou");
+      if (box) box.setAttribute("data-ahs-read", ahs.st === "fail" ? "fail" : "ok");   /* the read has settled (tests wait on it) */
+      if (mode === "hub") renderForYou();
+    });
+}
+function ahsCard(card){
+  ahsRead();
+  var st = ahs.st;
+  if (!st || st === "fail" || !st.public_key) return;
+  var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
+  if (dev === "ios") {
+    c.t = jcT("ahs_fy_install_t"); c.href = "help/install/";
+    c.m = [jcT("ahs_fy_s1"), jcT("ahs_fy_s2"), jcT("ahs_fy_s3"), jcT("ahs_already"), jcT("ahs_wa_ios")].join("\n");
+  } else if (dev === "unsupported") {
+    c.t = jcT("ahs_fy_open_t"); c.m = jcT("ahs_fy_open_m"); c.href = "help/install/";
+  } else if (dev === "denied") {
+    c.t = jcT("ahs_fy_blocked_t"); c.m = jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied"); c.href = "home/?tab=account#notifications";
+  } else if (!st.this_device) {
+    c.t = jcT("ahs_fy_on_t"); c.m = jcT("ahs_fy_on_m"); c.href = "home/?tab=account#notifications";
+  } else return;
+  card(c);
+}
+/* Back from My Home after turning them on (bfcache): read again, so a done card leaves */
+window.addEventListener("pageshow", function(e){
+  if (!e.persisted || mode !== "hub") return;
+  ahs.asked = false; ahs.st = null;
+  var box = el("foryou");
+  if (box) box.removeAttribute("data-ahs-read");
+  ahsRead();
+});
 /* === end AHS === */
 
 el("langBtn").addEventListener("click", function(){
