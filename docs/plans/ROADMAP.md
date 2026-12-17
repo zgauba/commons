@@ -871,6 +871,16 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   every module (Events, Courts, Pets incl. stray reports, The Community, My Home, Organizer Tools), EN + AR, against
   what the screens actually do at launch. Help was written feature by feature, so expect stale steps and drift.
   After the last feature (Commons home v2) so it's reviewed once, against the final app.
+- **Split `commons/admin/admin.js` into one file per section** (Zeeshan asked 2026-12-17: "we had split the strings but not
+  the admin")  ·  app only, no behaviour change. 4,188 lines and 221 functions in one file (Events organizer tools,
+  Households, Codes, Modules, Pets, Courts, Admins, Cats, Info), changed 20 times since 2026-12-01. It is a protected
+  file, so every lane that touches it needs marker blocks and a shared-changes review, and every agent reads all of it.
+  Not needed for launch: the launch-path lanes (AHS, H26, R8 fixes, For You inbox, legal, Help site) barely touch it;
+  every module switch-on after launch, the Cats work and the Codes item above do. **Recommended: before launch, as a
+  short lane, while nothing else changes admin.js** (same pattern as the strings split #51: plain scripts loaded in
+  order by `admin/index.html`; proof = the new files joined in load order equal the old file apart from the headers,
+  plus the full suite). Watch for: a function declaration is only hoisted within its own file, so start-up code
+  must stay in the last file. Zeeshan to confirm the timing.
 - Per-community split of App Health's platform numbers (needed before a second community admin exists).
 - **Moved from `backlog.md` 2026-12-09 (each checked against code / live DB that day):**
   - ~~**SQL suite fixtures off `jubail`** + drop the `00_grants` ABORT guard~~ ✓ **Done 2026-12-11 (SQLFIX,
@@ -892,6 +902,8 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - **Codes section after code retirement**: once codes are retired (needs ≥ 2 invite-made community admins in
     different homes), hide the admin / organizer code rows and "Enter Another Code", and make `jc_admin_code_rotate`
     refuse retired scopes. Still open (live `jc_admin_code_rotate` has no retired check). The join code stays.
+    **Timing (Zeeshan 2026-12-17: a second community admin is invited as soon as Commons launches):** the "≥ 2 admins"
+    condition is met in launch week, so this is the **first item after launch**, not "someday".
 - ✓ **Display names, before any real resident joins** (Zee 2026-11-17: not now, while testing). **Done in SN-2
   (2026-12-10)**, except the masked email on organizer rows other than Households (own entry above, folded into AG-1). One small migration
   (`/db-rehearse`) + Households screen:

@@ -172,4 +172,7 @@ async function stubBackend(page, opts = {}) {
   return { calls, escaped };
 }
 
+/* === AHS (Add to Home Screen first) additions === */
+/* === end AHS === */
+
 module.exports = { stubBackend, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };

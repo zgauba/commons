@@ -401,6 +401,9 @@ function setMode(m){
   render();
 }
 
+/* === AHS (Add to Home Screen first) additions === */
+/* === end AHS === */
+
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");
   render();
