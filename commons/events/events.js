@@ -350,15 +350,44 @@ var VIEWS = {
         ? '<div class="big"><div><b>' + esc(st.homes || 0) + '</b><span>' + esc(jcT("st_households")) + '</span></div></div>' +
           (placeName(ev) ? '<p class="help">' + esc(jcFmt("ev_at", { v: placeName(ev) })) + '</p>' : '')
         : '<div class="big"><div><b>' + esc(st.homes || 0) + '</b><span>' + esc(jcT("st_homes")) + '</span></div>' +
-            '<div><b>' + esc(Object.keys(byVillage).length) + '</b><span>' + esc(jcT("st_villages")) + '</span></div>' +
+            /* H26: a village listed at 0 (not delivered yet) is shown as a bar, never counted as taking part */
+            '<div><b>' + esc(Object.keys(byVillage).filter(function(k){ return byVillage[k] > 0; }).length) + '</b><span>' + esc(jcT("st_villages")) + '</span></div>' +
             '<div><b>' + esc(st.done || 0) + '</b><span>' + esc(jcT(treatKey(ev, "st_done"))) + '</span></div></div>' +   /* E6 */
           '<h2 class="group">' + esc(jcT("st_by_village")) + '</h2>' + bars(byVillage, function(k){ return jcVillageName(cfg, k); })) +
       (Object.keys(byType).length ? '<h2 class="group">' + esc(jcT("st_by_type")) + '</h2>' +
         bars(byType, function(k){ return jcT("type_" + k); }) : '');
+    var legacy = st.legacy || {};
+    function num(n){ return n == null || isNaN(n) ? "–" : Number(n).toLocaleString(ar() ? "ar-AE-u-nu-latn" : "en-GB"); }
+    function bigRow(cells){
+      return '<div class="big">' + cells.map(function(c){
+        return '<div><b>' + esc(c[0]) + '</b><span>' + esc(c[1]) + '</span></div>';
+      }).join("") + '</div>';
+    }
     Object.keys(st.payload || {}).forEach(function(k){
       html += '<h2 class="group">' + esc(fieldLabel(k, fields[k])) + '</h2>' +
         bars(st.payload[k], function(v){ return valueLabel(fields[k], v); });
+      /* H26: a hand-recorded season may carry the teal-pumpkin count under its allergy-friendly question */
+      if (legacy.non_food_offered != null && fields[k] && Array.isArray(fields[k].allergy_friendly)) {
+        html += '<p class="help">' + esc(jcFmt("h26_teal", { n: num(legacy.non_food_offered) })) + '</p>';
+      }
     });
+    /* H26: hand-recorded season totals (the original site's traffic and sign-up counts), when the snapshot has them */
+    var tr = legacy.traffic;
+    if (tr) {
+      html += '<h2 class="group">' + esc(jcT("h26_night")) + '</h2>' + bigRow([
+        [num(tr.unique_visitors), jcT("h26_visitors")],
+        [num(tr.map_loads), jcT("h26_map_loads")],
+        [num(tr.peak_visitors), jcFmt("h26_peak", { h: tr.peak_hour || "–" })]]);
+    }
+    if (legacy.entries_total != null) {
+      html += '<h2 class="group">' + esc(jcT("h26_signups")) + '</h2>' + bigRow([
+        [num(legacy.entries_total), jcT("h26_entries")],
+        [num(legacy.removed || 0), jcT("h26_removed")],
+        [num(legacy.peak_snapshot_homes || 0), jcT("h26_peak_homes")]]);
+    }
+    if (Array.isArray(legacy.signup_window) && legacy.signup_window.length === 2) {
+      html += '<p class="help">' + esc(jcFmt("h26_window", { a: fmtDate(legacy.signup_window[0]), b: fmtDate(legacy.signup_window[1]) })) + '</p>';
+    }
     if (st.legacy) html += '<p class="help">' + esc(jcT("st_baseline")) + '</p>';
     el("view").innerHTML = html;
   }
