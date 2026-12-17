@@ -111,6 +111,10 @@ begin
   /* WP-c lane start */
   v_auth_expected := v_auth_expected || array['jc_push_test'];   -- WP-c: Send Me a Test (members)
   /* WP-c lane end */
+  /* MET lane start */
+  v_anon_expected := v_anon_expected || array['jc_hit_v2'];      -- MET: page visit with installed / browser
+  v_auth_expected := v_auth_expected || array['jc_hit_v2', 'jc_active_mark', 'jc_join_source_note', 'jc_platform_metrics'];
+  /* MET lane end */
   -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
   -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)
 
