@@ -99,6 +99,15 @@ test("a browser with no push: why + open in Chrome / Safari first + Later", asyn
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(loop(page).locator("#loopState")).toContainText("first to turn on notifications");
   await expect(page.locator("#loopOn")).toHaveCount(0);
+  await expect(page.locator("#loopLater")).toBeVisible();
+});
+
+test("a reload right after sign-up never shows the step again", async ({ page }) => {
+  await signUp(page, {}, { ua: UA.android });
+  await expect(loop(page)).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#signOut")).toBeVisible();                       // the signed-in view, settled
+  await expect(page.locator("#loop")).toHaveCount(0);
 });
 
 test("blocked here: why + where to fix it + Later; no Turn On", async ({ page }) => {

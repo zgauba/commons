@@ -120,6 +120,19 @@ test("install page in Arabic: right-to-left, Arabic steps and WhatsApp line", as
 });
 
 // ---------- row 2: text only, nothing that shows broken ----------
+// every tap each phone's steps name, in words (contract row 2)
+const NAMED = {
+  en: {
+    iphone: ["Share", "Add to Home Screen"],
+    android: ["⋮", "Add to Home screen", "Install app"],
+    samsung: ["☰", "Add page to", "Home screen"],
+  },
+  ar: {
+    iphone: ["مشاركة", "إضافة إلى الشاشة الرئيسية"],
+    android: ["⋮", "إضافة إلى الشاشة الرئيسية", "تثبيت التطبيق"],
+    samsung: ["☰", "إضافة الصفحة إلى", "الشاشة الرئيسية"],
+  },
+};
 test("install page: text-only steps, no image or empty slot, in every phone (EN + AR)", async ({ page }) => {
   await openInstall(page);
   for (const lang of ["en", "ar"]) {
@@ -127,12 +140,13 @@ test("install page: text-only steps, no image or empty slot, in every phone (EN 
       await page.locator(`#phones button[data-phone="${p}"]`).click();
       await expect(page.locator("#steps img, #steps [src='']")).toHaveCount(0);
       await expect(page.locator("#view img")).toHaveCount(0);
+      for (const w of NAMED[lang][p]) await expect(steps(page)).toContainText(w);
     }
-    if (lang === "en") await page.locator("#langBtn").click();
+    if (lang === "en") {
+      await page.locator("#langBtn").click();
+      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    }
   }
-  await page.locator('#phones button[data-phone="android"]').click();
-  await expect(steps(page)).toContainText("⋮");
-  await expect(steps(page)).toContainText("تثبيت التطبيق");
 });
 
 // ---------- row 3: the Notifications section on My Home → Account ----------
