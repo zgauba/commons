@@ -458,10 +458,8 @@ for (const lang of ["en", "ar"]) {
     await page.goto("admin/?tab=community");
     await page.locator("#ciOpen").click();
     await expect(titles(page)).toHaveCount(3);
-    // label-content-name-mismatch is off for the editor only: the shared text toolbar (rich.js, also on the Events
-    // editor) shows "1." on its Numbered List button; recorded as a follow-up in docs/qa/r6c-review-2026-12-15.md
-    const check = async (where, off = []) => {
-      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).disableRules(off).analyze();
+    const check = async (where) => {
+      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
         .map((v) => `${where} ${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
     };
@@ -469,7 +467,7 @@ for (const lang of ["en", "ar"]) {
     await item(page, CI_P2).locator("[data-ciedit]").click();
     await page.locator('[data-rowedit="0"]').click();
     await expect(page.locator("#ciRn_en")).toBeVisible();
-    await check("editor", ["label-content-name-mismatch"]);
+    await check("editor");                       // no rule turned off (R8F: the "1." button's name holds "1.")
     await page.locator('[data-cipin="0"]').click();
     await expect(page.locator("#ciPinUse")).toBeVisible();
     await check("pin");
@@ -489,4 +487,47 @@ test("direct open of the editor without the community role is sent back to Organ
     await expect(page.locator("#ciList, #ciForm, #ciPinUse")).toHaveCount(0);
   }
   expect(callsTo(calls, "jc_admin_info_list")).toHaveLength(0);
+});
+
+// R8F: the text toolbar's "1." button says what it shows, in both languages; the other four keep their names
+for (const [lang, names] of [["en", ["Heading", "Bold", "Underline", "Bulleted list", "1. Numbered list"]],
+                             ["ar", ["عنوان", "عريض", "تسطير", "قائمة نقطية", "1. قائمة مرقّمة"]]]) {
+  test(`R8F toolbar names (${lang}): the numbered-list button's name starts with the "1." it shows`, async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await stubBackend(page, { rpc: infoAdminBackend().rpc });
+    await signIn(page);
+    await page.goto("admin/?tab=community");
+    await page.locator("#ciOpen").click();
+    await expect(titles(page)).toHaveCount(3);
+    await page.locator("#ciAdd").click();
+    const bar = page.locator(".richbar").first();
+    expect(await bar.locator("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label")))).toEqual(names);
+    await expect(bar.getByRole("button", { name: names[4], exact: true })).toHaveText("1.");
+  });
+}
+
+// R8F (Zeeshan 2026-12-17: "strip those other rejected characters"): the Info body boxes drop exactly what the
+// server's jc_info_text refuses, one sample per refused range; tab and line breaks stay
+const REFUSED = ["\u0001", "\u0008", "\u000B", "\u000C", "\u000E", "\u001F", "\u007F", "\u0085", "\u009F", "\u061C",
+  "\u200B", "\u200C", "\u200D", "\u200E", "\u200F", "\u2028", "\u2029", "\u202A", "\u202E", "\u2060", "\u2066", "\u2069", "\uFEFF"];
+const SERVER_REFUSES = /[\x01-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/;
+test("R8F Info body: every character the server refuses is dropped as it is pasted, the cursor stays after the paste, the page saves", async ({ page }) => {
+  const b = infoAdminBackend();
+  const { calls } = await openInfo(page, b);
+  await page.locator("#ciAdd").click();
+  await page.locator("#ci_title_en").fill("Marks");
+  for (const id of ["#ci_body_en", "#ci_body_ar"]) {
+    const box = page.locator(id);
+    await box.fill("startend");
+    await box.evaluate((n) => n.setSelectionRange(5, 5));                     // between "start" and "end"
+    await page.keyboard.insertText("[" + REFUSED.join("x") + "]\tمرحبا\u061Cبكم\n");
+    const want = "start[" + "x".repeat(REFUSED.length - 1) + "]\tمرحبابكم\nend";
+    await expect(box).toHaveValue(want);
+    expect(await box.evaluate((n) => [n.selectionStart, n.selectionEnd])).toEqual([want.length - 3, want.length - 3]);
+  }
+  await page.locator("#ciSave").click();
+  await expect(page.locator("#msg")).toHaveText("Saved.");
+  const sent = callsTo(calls, "jc_admin_info_save")[0].args.p_page;
+  expect(SERVER_REFUSES.test(sent.body_en + sent.body_ar)).toBe(false);
+  expect(sent.body_ar).toContain("\t");                                       // allowed: kept
 });

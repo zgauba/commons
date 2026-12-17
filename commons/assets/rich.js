@@ -37,6 +37,9 @@ function jcRich(src){
   return out.join("");
 }
 
+/* every character jc_info_text refuses in Info text (the same class as the server's) */
+var JC_INFO_REFUSED = /[\x01-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
+
 /* The five buttons over a description box. They only add / remove the markers, so the stored
    text stays plain; the preview under the box shows what residents will see. */
 function jcRichToolbar(textarea, preview){
@@ -47,7 +50,9 @@ function jcRichToolbar(textarea, preview){
   [["h", "H"], ["b", "B"], ["u", "U"], ["ul", "•"], ["ol", "1."]].forEach(function(b){
     var btn = document.createElement("button");
     btn.type = "button"; btn.className = "mini rich-" + b[0]; btn.textContent = b[1];
-    btn.setAttribute("aria-label", jcT("rich_" + b[0]));
+    /* the spoken name holds what the button shows ("1. Numbered list"), so voice control can say it (R8F);
+       H / B / U / • are single symbols, which the name-match rule doesn't apply to */
+    btn.setAttribute("aria-label", (b[0] === "ol" ? b[1] + " " : "") + jcT("rich_" + b[0]));
     btn.addEventListener("mousedown", function(e){ e.preventDefault(); });   /* keep the selection */
     btn.addEventListener("click", function(){ apply(b[0]); });
     bar.appendChild(btn);
@@ -110,6 +115,21 @@ function jcRichToolbar(textarea, preview){
     if (kind === "ul") return lines(function(l){ return UL.test(l) ? l.replace(UL, "") : "- " + l.replace(OL, ""); });
     if (kind === "ol") return lines(function(l){ return OL.test(l) ? l.replace(OL, "") : (++n) + ". " + l.replace(UL, ""); });
   }
-  textarea.addEventListener("input", draw);
+  /* Info page bodies (R8F, Zeeshan 2026-12-17): drop, as they arrive, exactly the characters the server refuses in
+     Info text (jc_info_text, migration 20261215130000): control characters except tab / line breaks, U+061C, the
+     zero-width and direction marks U+200B–200F (ZWJ included: the server refuses it, so a joined emoji splits),
+     U+2028–202E, U+2060–2069 and U+FEFF. Event descriptions allow some of these (jc_clean_text), so they're left
+     alone. The selection is kept in place. */
+  var refused = /^ci_body_/.test(textarea.id) ? JC_INFO_REFUSED : null;
+  function dropRefused(){
+    var v = textarea.value;
+    if (!refused || v.search(refused) < 0) return;
+    var s = textarea.selectionStart, e = textarea.selectionEnd;
+    function at(i){ return v.slice(0, i).replace(refused, "").length; }
+    textarea.value = v.replace(refused, "");
+    textarea.setSelectionRange(at(s), at(e));
+  }
+  textarea.addEventListener("input", function(){ dropRefused(); draw(); });
+  dropRefused();
   draw();
 }

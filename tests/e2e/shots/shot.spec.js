@@ -52,6 +52,8 @@ test("shot", async ({ page }) => {
   if ((process.env.SHOT_PATH || "").startsWith("community")) {
     Object.assign(rpc, communityBackend({ me: persona === "member-no-home" ? MEMBER_NO_HOME : persona === "member-no-pin" ? MEMBER_NO_PIN : undefined }).rpc);
   }
+  // H26: events/?id=<H26_ID> — Halloween 2026 as Jubail has it (backends.js h26Backend: every season total)
+  if ((process.env.SHOT_PATH || "").includes(require("../specs/backends").H26_ID)) Object.assign(rpc, require("../specs/backends").h26Backend().rpc);
   const { calls, escaped } = await stubBackend(page, { rpc, storage });
   await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
   if (persona !== "anon") await signIn(page);

@@ -1247,3 +1247,29 @@ test("G2: Organizer Tools tab row fades where more tabs are, and keeps the selec
   await expect.poll(() => row.evaluate((n) => getComputedStyle(n).getPropertyValue("--tab-end").trim())).toBe("left");
   await expect.poll(() => inView("#atab-events")).toBe(true);
 });
+
+// R8F: the shared text toolbar on the Events editor — the "1." button's name holds "1.", the full axe check passes
+// with no rule turned off, and an event description keeps what its server allows (U+200D in a joined emoji, U+061C)
+test("R8F Events editor: toolbar names, full axe check, description keeps the joiner and the Arabic letter mark", async ({ page }) => {
+  const AxeBuilder = require("@axe-core/playwright").default;
+  const ab = adminBackend({ scopes: ["community"] });
+  const { calls } = await stubBackend(page, { rpc: ab.rpc });
+  await signIn(page);
+  await page.goto("admin/");
+  await page.locator("#newEv").click();
+  await page.locator('[data-tpl="blank"]').click();
+  const bar = page.locator(".richbar").first();
+  expect(await bar.locator("button").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-label"))))
+    .toEqual(["Heading", "Bold", "Underline", "Bulleted list", "1. Numbered list"]);
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  await page.locator("#title_en").fill("Family day");
+  const t = page.locator("#description_en");
+  await t.focus();
+  const text = "Families 👨‍👩‍👧 welcome مرحبا؜بكم";
+  await page.keyboard.insertText(text);
+  await expect(t).toHaveValue(text);
+  await page.locator("#save").click();
+  await expect(page.locator("#msg")).toHaveText("Saved as a draft. Residents can't see it until you publish it.");
+  expect(calls.filter((c) => c.name === "jc_admin_event_save").pop().args.p_fields.description_en).toBe(text);
+});
