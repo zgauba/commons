@@ -781,6 +781,36 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   is offered (one-tap Install where Chrome allows) but not required. Gap to accept: a browser can't tell whether the
   app is already installed on this phone, so a person who installed it but is reading in Safari still sees step 1
   (it says "already added? open Commons from your Home Screen").
+  - **Optional "Stay in the loop" step at sign-up** (Zeeshan 2026-12-17: "an optional step during sign up … after
+    email and name has been given and the account has been set up … to save on home screen and we explain why that is
+    important and then provide them steps if they want to do it … and then we ask them for email as well"). Shown once,
+    right after the account is made (after the name screen, before the home claim / hub). Explains why: on iPhone,
+    notifications only work from the Home Screen app. Then by phone: iPhone in Safari → Add to Home Screen steps +
+    "open Commons from the icon and sign in" (no Turn On: it can't work there; the Home Screen app has its own
+    sign-in); iPhone from the icon, Android, desktop → **Turn On Notifications** (the tap gives the permission
+    prompt). Always a **Later** button; For You keeps the reminder until it's done.
+  - **Android steps too** (Zeeshan 2026-12-17: "Make sure we have instructions for Android as well"). On Android,
+    notifications work in the browser, so **Turn On Notifications** is offered straight away and installing is
+    recommended, not required (an icon on the Home Screen, opens like an app). Steps by browser: **Chrome** → one-tap
+    **Install** button where Chrome offers it (`beforeinstallprompt`), otherwise menu **⋮ → Add to Home screen /
+    Install app**; **Samsung Internet** → menu **☰ → Add page to → Home screen**; other browsers / WhatsApp's own
+    browser → "Open in Chrome first". Same steps on the Help site install page (`/help/install/`), EN + AR, with
+    screenshots for iPhone Safari, Android Chrome and Samsung Internet.
+  - **Email in the same step only once the daily digest exists** (decided with Zeeshan 2026-12-17): no checkbox for an
+    email that can't arrive yet. When the digest ships, the step adds "Also send me a daily email (only on days with
+    news)", opt-in, default off, with the address confirmed at that moment (2026-11-17 answers). Daily stays the only
+    choice at first; weekly later as a per-person option.
+- **For You as the notification inbox, with dismiss**  ·  DB + app  ·  **pre-launch** (Zeeshan 2026-12-17: "an area
+  for Notifications so someone can see the notifications within the app and dismiss them … Like the Lost pet, I want
+  to be able to dismiss it because I have seen it")  ·  needs `/plan-change` + `/db-rehearse`; its own lane after the
+  "Add to Home Screen first" lane (both edit the For You card). One place, not a separate bell list: For You holds
+  **To do** cards (claim your home, organizer to-dos, turn on notifications: no dismiss, they leave when done) and
+  **News** cards (lost pet, sign-ups open, event time changed: **Seen ✕** dismisses; they also leave when the thing
+  ends: pet found, event over). Tapping a push opens the item, which stays in For You until dismissed, so For You is
+  also the notification history. Something that changes after a dismiss (pet found, event moved again) comes back
+  once with the update. Dismissals are **stored on the server** (person, item, time; deleted when the item ends),
+  not on the phone: the Home Screen app and Safari keep separate storage, so a phone-only dismiss would reappear in
+  the other. PII: needed by the feature, minimal, deleted with the item.
 - ✅ **Platform landing page in the home v2 style: DONE 2026-12-17** (#89, `docs/plans/LV2-contract.md`): Sign Up + Sign In row, 2x2 module tiles, compact community list with Join only, "already in <A>" screen with Delete My <A> Account. Still open from this entry: the Find box / search once a second community is listed (needs a public community-list RPC with a "listed" flag). Original entry: **Platform landing page (signed out) in the Commons home v2 style**  ·  app  ·  **pre-launch** (Zeeshan 2026-12-16: "we also
   need to revamp this landing page to be in line with homepage v2")  ·  needs `/plan-change`. The signed-out page (Commons
   mark, four module cards, "Choose your community") still has the pre-v2 look; the signed-in hub was redone in HV2c.
