@@ -310,6 +310,7 @@ function forYouHtml(){
     '<button class="btn ghost" type="button" id="fyRetry">' + esc(jcT("hv2_fy_retry")) + '</button></div>' : '';
   if (cards.length) {
     var extra = cards.length - FY_SHOWN;
+    if (extra <= 0) fy.more = false;   /* a later, longer list starts folded again */
     var list = cards.map(function(c, i){
       var h = fyCardHtml(c);
       return i < FY_SHOWN || fy.more ? h : h.replace("<li>", "<li hidden>");
@@ -326,15 +327,14 @@ function forYouHtml(){
 function renderForYou(){
   var box = el("foryou");
   if (!box) return;
+  var keep = document.activeElement && document.activeElement.id === "fyMore";   /* any redraw keeps focus on the button */
   box.innerHTML = forYouHtml();
   box.setAttribute("aria-busy", String(fy.state === "loading"));
   var moreBtn = el("fyMore");
-  if (moreBtn) moreBtn.addEventListener("click", function(){
-    fy.more = !fy.more;
-    renderForYou();
-    var b = el("fyMore");
-    if (b) b.focus();
-  });
+  if (moreBtn) {
+    moreBtn.addEventListener("click", function(){ fy.more = !fy.more; moreBtn.focus(); renderForYou(); });
+    if (keep) moreBtn.focus();
+  }
   var again = el("fyRetry");
   if (again) again.addEventListener("click", function(){
     again.disabled = true;
