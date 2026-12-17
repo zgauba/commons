@@ -4140,6 +4140,9 @@ function paint(){
   if (state && state.status === "member") jcTabBar("../", "admin", cfg);
 }
 
+/* === MET (Platform metrics, app part (MET-b)) additions === */
+/* === end MET === */
+
 el("langBtn").addEventListener("click", function(){
   jcSetLang(ar() ? "en" : "ar");
   paint();

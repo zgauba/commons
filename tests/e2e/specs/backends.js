@@ -920,8 +920,8 @@ module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP
   communityBackend, CM_CONFIG, CM_HOMES, CM_HERE, CM_PAGES, CM_PAGE_BUS, CM_PAGE_CONTACTS, infoAdminBackend, CI_SAMPLE, CI_P1, CI_P2, CI_P3,   // R6
   hubBackend, hubDay, hubAgo, hubMarket, HUB_FULL, HUB_ALL_ON, HUB_PET, HUB_PET2, HUB_EVENT, HUB_HOME40 };                      // HV2
 
-/* === AHS (Add to Home Screen first) additions: Object.assign(module.exports, { … }) here, after the shared exports line === */
-/* === end AHS === */
+/* === INB (For You as the notification inbox) additions: Object.assign(module.exports, { … }) here, after the shared exports line === */
+/* === end INB === */
 
 /* === H26 (Halloween 2026 past event) additions: Object.assign(module.exports, { … }) here === */
 // The live Jubail row after migration 20261217120000 (shape and numbers as queried 2026-12-17; labels as admin.js

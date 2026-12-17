@@ -465,6 +465,9 @@ window.addEventListener("pageshow", function(e){
 });
 /* === end AHS === */
 
+/* === INB (For You as the notification inbox) additions === */
+/* === end INB === */
+
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");
   render();
