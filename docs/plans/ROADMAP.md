@@ -454,6 +454,10 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
 - Testers were told (tester guide, "Coming next") that these are being designed, with no date.
 
 ### Account deletion leaves names on Cats entries  ·  DB  ·  found 2026-12-08 (IM plan inventory)
+**Done (RET, #105, 2026-12-17):** deleting an account blanks the stored name on that person's visits, sightings and vet
+visits; the app shows "Former volunteer". Leavers who keep an account keep their name. The account's id also leaves
+organizer-log targets. All three deletion paths (Delete Account, the nightly orphan purge, an admin's "remove and
+delete account"); a delete by hand in the Supabase dashboard skips it (Stack Manifest).
 - `jc_account_delete` (unchanged since S1) deletes the user; `logged_by` goes null, but `logged_name` stays on Cats
   visits, sightings and vet visits (and the CC-4 test asserts names are *kept* after someone leaves the programme).
   Decide: blank `logged_name` on account deletion (PII only when necessary), keep it for leavers who still have an
