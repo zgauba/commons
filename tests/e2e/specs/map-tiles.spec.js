@@ -77,7 +77,8 @@ test("Events map: both hosts refused (offline) → one switch, then it stays; th
   await expect.poll(() => n.esri).toBeGreaterThan(esriAfter);
 });
 
-test("organizer venue pin: satellite refused → Street tiles, the button names Satellite", async ({ page }) => {
+for (const [lang, sat] of [["en", "Satellite"], ["ar", "قمر صناعي"]]) test(`organizer venue pin (${lang}): satellite refused → Street tiles, the button names Satellite`, async ({ page }) => {
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
   await stubBackend(page, { rpc: adminBackend({ scopes: ["community"] }).rpc });
   await fail(page, ESRI);
   await signIn(page);
@@ -86,7 +87,7 @@ test("organizer venue pin: satellite refused → Street tiles, the button names 
   await page.locator('[data-tpl="market"]').click();
   await expect(page.locator("#venueBox")).toBeVisible();
   await expect(loaded(page, "#vmap", "tile.openstreetmap.org").first()).toBeAttached();
-  await expect(page.locator("#layerBtn")).toHaveText("Satellite");
+  await expect(page.locator("#layerBtn")).toHaveText(sat);
 });
 
 test("Pets sighting's small still map: satellite refused → Street tiles", async ({ page }) => {
