@@ -41,7 +41,7 @@ shared `api.js`, an owner-only screen). Split into two PRs (see Decided lines): 
 | 16 | **(a+b) First-party only.** MET adds no third-party script, beacon, cookie or origin: no `<script src>` or CSP `connect-src` / `script-src` origin in any `commons/**/index.html` other than those on `main` before MET, and no Cloudflare Web Analytics snippet (`static.cloudflareinsights.com` / `beacon.min.js`) anywhere under `commons/`; every MET request goes to the Supabase project already in the CSP | `git diff origin/main -- 'commons/**/index.html'` shows only the `strings/met.js` line and the new metrics page (same CSP as `admin/index.html`); `grep -rn "cloudflareinsights\|beacon.min.js" commons` returns nothing | |
 | 13 | **Post-merge: the first live nightly run.** The morning after MET-a's live apply, `jc_maintenance_log` has a `metrics` row with no error, `jc_metrics_daily` has a row for yesterday (Dubai) for `jubail`, and `cron.job` lists `jc-metrics-nightly` `20 20 * * *` active (13 jobs) | Live SELECTs, pasted into the decision log | |
 
-Agreed 2026-12-17 (Claude; intent check PASS on contract d01ad357, first committed as 7129bef).
+Agreed 2026-12-17 (Claude; intent check PASS on contract d01ad357, first committed as 7129bef, now f70317b after rebasing on `main`; content unchanged).
 Re-agreed 2026-12-17 (self): #1–#8, #14: the SQL proofs live in `tests/sql/s62_met_activity.test.sql` (rows 1–4, 14)
 and `tests/sql/s63_met_platform.test.sql` (rows 5–8), not one `s6x_met_activity` file; case ids unchanged. Equivalent.
 Re-agreed 2026-12-17 (self): #3, #4, #8, #14 gained cases from the database review (MA10b freeze boundary, MA16d one

@@ -106,6 +106,8 @@ Browser-test lane: runs its specs only when fewer than two other browser lanes a
 - The R8 Privacy Policy item gets: "add the three MET paragraphs (activity record, visit counts, how you found
   Commons) from `docs/plans/MET-contract.md`".
 - Launch checklist: "launch messages link to `commons.ae/?s=wa`".
+- Parked (MET-a database review L6): `jc_snapshots` grows 12 rows per community per hour and is never purged; add a
+  retention rule (for example, keep hourly rows 90 days, then one row per day) before it matters.
 
 ### A8 — `docs/architecture.md` (at integration, after the live apply)
 Jobs 12 → 13 (`jc-metrics-nightly` `20 20 * * *`), tables + `jc_activity_days`, `jc_metrics_daily`,
