@@ -41,6 +41,7 @@ main{max-width:560px}
 #hub h2.group, #picker h2.group{margin:6px 0 0}
 /* For You: one link per card */
 .foryou{list-style:none; margin:0; padding:0; display:grid; gap:8px}
+.fymore{margin-top:8px}   /* FYM: Show N More under the cards, never touching them */
 a.fy, a.fy:visited{display:flex; gap:12px; align-items:flex-start; min-height:44px; text-decoration:none; color:var(--jc-ink);
   background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px; font-size:15px}
 a.fy:active{background:var(--jc-surface-2)}

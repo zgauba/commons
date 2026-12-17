@@ -14,7 +14,7 @@ async function hub(page, opts = {}) {
   return stub;
 }
 const named = (calls, n) => calls.filter((c) => c.name === n);
-const cards = (page) => page.locator("#fyList a.fy");
+const cards = (page) => page.locator("#fyList a.fy:visible");   // FYM: cards past 4 sit hidden behind Show N More
 const OFF = { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: false } };
 const ONLY = (k) => Object.assign({}, OFF, { [k]: { enabled: true } });
 
@@ -61,9 +61,11 @@ test("HV2c: one card per tier → exactly 4, missing → to-do → deadline → 
   await expect(page).toHaveURL(/cats\/\?tab=reports$/);
 });
 
-test("HV2c: every kind present → cut to 4, in tier order (missing, seen out, then the to-dos)", async ({ page }) => {
+test("HV2c: every kind present → 4 shown in tier order (missing, seen out, then the to-dos), none dropped (FYM)", async ({ page }) => {
   await hub(page, { scopes: ["cats"], forMe: HUB_FULL });
   await expect(cards(page)).toHaveCount(4);
+  expect(await page.locator("#fyList a.fy").count()).toBeGreaterThan(4);
+  await expect(page.locator("#fyMore")).toBeVisible();
   await expect(cards(page).locator("b")).toHaveText(["Biscuit", "Mochi was seen out", "3 stray reports waiting", "A neighbour asked to borrow your Tent"]);
 });
 

@@ -1,6 +1,6 @@
 # FYM — For You: nothing dropped, a More button (contract)
 
-Status: proposed 2026-12-17; intent check round 1 FIX (967a9d0b), fixed for round 2. Builds on AHS (zgauba/commons#98), which must merge first: both
+Status: intent check PASS round 2 (683520b7, 2026-12-17); built on feat/fym-for-you-more. Builds on AHS (zgauba/commons#98), which must merge first: both
 change `forYouCards` in `commons/assets/landing.js`.
 
 ## Zeeshan's words

@@ -187,7 +187,7 @@ function explainHtml(keys){
 }
 
 /* ---- For You (H5, H6, Q2): one jc_home_for_me read per hub draw from the network ---- */
-var fy = { state: "idle", d: null, asked: false, seq: 0 };    /* state: idle | loading | ok | failed; seq: the newest read */
+var fy = { state: "idle", d: null, asked: false, seq: 0, more: false };    /* state: idle | loading | ok | failed; seq: the newest read; more: the rest shown (FYM) */
 function fyOn(k){ var m = (cfgFor(hubCommunity).modules || {})[k]; return !!(m && m.enabled === true); }
 function fyCatsRole(){
   var s = hubMe && Array.isArray(hubMe.admin_scopes) ? hubMe.admin_scopes : [];
@@ -290,7 +290,7 @@ function forYouCards(d, failed){
            t: jcFmt("hv2_booking_t", { f: fac, d: jcDayText(jcDateOf(bk.starts_at, cfg)) }),
            m: bk.ends_at ? jcFmt("hv2_booking_m", { a: jcClock(bk.starts_at, cfg), b: jcClock(bk.ends_at, cfg) }) : jcClock(bk.starts_at, cfg) });
   }
-  return cards.slice(0, 4);
+  return cards;   /* FYM: nothing dropped; forYouHtml shows 4 and a More button */
 }
 var FY_CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var FY_CHECK = '<svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -301,13 +301,23 @@ function fyCardHtml(c){
     (c.m ? '<span class="meta" dir="auto">' + esc(c.m) + '</span>' : '') + (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
     FY_CHEV + '</a></li>';
 }
+var FY_SHOWN = 4;   /* the home shows this many For You cards; the rest sit behind Show N More (FYM) */
 function forYouHtml(){
   if (fy.state === "idle" || fy.state === "loading") return '<p class="help" id="fyLoading">' + esc(jcT("hv2_fy_loading")) + '</p>';
   var failed = fy.state === "failed" ? ["read"] : (Array.isArray(fy.d.failed) ? fy.d.failed.slice() : []);
   var cards = fy.d ? forYouCards(fy.d, failed) : [];
   var fail = failed.length ? '<div class="fyfail" role="alert"><p>' + esc(jcT("hv2_fy_fail")) + '</p>' +
     '<button class="btn ghost" type="button" id="fyRetry">' + esc(jcT("hv2_fy_retry")) + '</button></div>' : '';
-  if (cards.length) return '<ul class="foryou" id="fyList">' + cards.map(fyCardHtml).join("") + '</ul>' + fail;
+  if (cards.length) {
+    var extra = cards.length - FY_SHOWN;
+    var list = cards.map(function(c, i){
+      var h = fyCardHtml(c);
+      return i < FY_SHOWN || fy.more ? h : h.replace("<li>", "<li hidden>");
+    }).join("");
+    var btn = extra > 0 ? '<button class="btn ghost fymore" type="button" id="fyMore" aria-controls="fyList" aria-expanded="' + fy.more + '">' +
+      esc(fy.more ? jcT("fym_less") : jcFmt("fym_more", { n: extra })) + '</button>' : '';
+    return '<ul class="foryou" id="fyList">' + list + '</ul>' + btn + fail;
+  }
   if (fail) return fail;
   var todo = !!(fy.d && fy.d.cat_reports && typeof fy.d.cat_reports === "object"), mk = fyOn("marketplace") || fyOn("borrow");
   return '<div class="fyempty" id="fyEmpty">' + FY_CHECK + '<div><b>' + esc(jcT("hv2_fy_empty_t")) + '</b><p>' +
@@ -318,6 +328,13 @@ function renderForYou(){
   if (!box) return;
   box.innerHTML = forYouHtml();
   box.setAttribute("aria-busy", String(fy.state === "loading"));
+  var moreBtn = el("fyMore");
+  if (moreBtn) moreBtn.addEventListener("click", function(){
+    fy.more = !fy.more;
+    renderForYou();
+    var b = el("fyMore");
+    if (b) b.focus();
+  });
   var again = el("fyRetry");
   if (again) again.addEventListener("click", function(){
     again.disabled = true;
