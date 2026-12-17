@@ -765,7 +765,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - Remember the chosen community beyond one tab (localStorage), so new tabs and the saved app keep it.
   - While Jubail has no join code (until R8), its Join button says the community opens soon.
   - Until then: send testers the join link with `?community=e2e`, opened in the tab they sign up in.
-- **Notifications, grouped by module, with an "all" switch per module**  ·  app  ·  **pre-launch** (Zeeshan 2026-12-16:
+- ✅ **Notifications grouped by module: DONE 2026-12-16** (#87, `docs/plans/WPG-contract.md`). Original entry: **Notifications, grouped by module, with an "all" switch per module**  ·  app  ·  **pre-launch** (Zeeshan 2026-12-16:
   "make sure the notifications by section are clearly categorized where you can also turn on a module's notification
   all together")  ·  small follow-up to WP-b, before WP-d. My Home → Account → Notifications lists kinds under a
   heading per module (Events now; Parcels, Households, Pets / Cats as their kinds arrive). Each heading has its own
@@ -781,7 +781,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   is offered (one-tap Install where Chrome allows) but not required. Gap to accept: a browser can't tell whether the
   app is already installed on this phone, so a person who installed it but is reading in Safari still sees step 1
   (it says "already added? open Commons from your Home Screen").
-- **Platform landing page (signed out) in the Commons home v2 style**  ·  app  ·  **pre-launch** (Zeeshan 2026-12-16: "we also
+- ✅ **Platform landing page in the home v2 style: DONE 2026-12-17** (#89, `docs/plans/LV2-contract.md`): Sign Up + Sign In row, 2x2 module tiles, compact community list with Join only, "already in <A>" screen with Delete My <A> Account. Still open from this entry: the Find box / search once a second community is listed (needs a public community-list RPC with a "listed" flag). Original entry: **Platform landing page (signed out) in the Commons home v2 style**  ·  app  ·  **pre-launch** (Zeeshan 2026-12-16: "we also
   need to revamp this landing page to be in line with homepage v2")  ·  needs `/plan-change`. The signed-out page (Commons
   mark, four module cards, "Choose your community") still has the pre-v2 look; the signed-in hub was redone in HV2c.
   `landing.js` is a protected file, so this lane runs on its own. Include: the Home Screen app opens here signed out
