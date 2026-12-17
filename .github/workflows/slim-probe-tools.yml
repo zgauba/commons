@@ -1,0 +1,12 @@
+# Throwaway (gate-probe): the tools the canary needs, on ubuntu-slim.
+name: Slim probe tools
+on:
+  pull_request:
+permissions: {}
+jobs:
+  slim-tools:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - run: |
+          nproc; free -m | head -2; curl --version | head -1; jq --version; git --version; gh --version | head -1; bash --version | head -1
