@@ -115,4 +115,25 @@ Not a row: the evaluator noted that `tests/e2e/shots/shot.spec.js` has its own R
 
 ## Code review heads
 - CODE-REVIEW: critical=0 high=0 at b2c783f, 90b81b9, 2f29406, ef68bc9 and 601557e.
-- No Merge evidence section yet: the evaluator is not READY.
+- At 8c711ba: CODE-REVIEW: critical=0 high=0. Merge evidence is at the end of this file.
+
+## Evaluator round 4 (final)
+Run on HEAD 8c711ba, contract 5c8979fa. The main session authorised this round for the row-4 fix only. Result: PASS 8 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0, so READY.
+
+| # | Verdict | Evidence (short) |
+|---|---|---|
+| 1 | PASS | All 8 install-page tests passed; no Supabase request; RTL |
+| 2 | PASS | Text-only test passed (no img, no empty src; named words EN + AR) |
+| 3 | PASS | 6 Notifications tests passed; push.spec 39/39 |
+| 4 | PASS | ahs-signup 14/14, including status 500 and config 500 (the step still shows, no Turn On, Later goes to the claim). The evaluator's own probe of the blocked Android step shows the install steps |
+| 5 | PASS | ahs-foryou 11/11 |
+| 6 | PASS | Evaluator's own EN/AR shots compared; button-case passed; CI design-guard passed at 8c711ba |
+| 7 | PASS | The 12 specs passed; CI e2e and e2e-webkit (all shards) passed at 8c711ba |
+| 8 | PASS | 0 removed lines; 3 hunks, each inside the AHS markers; L1/L2/R1 recorded |
+
+Disputes: none. Re-agreed rows: none.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=8c711ba2985b556f5aebf2854f3c65fe0711e530 contract=5c8979fa
+CODE-REVIEW: critical=0 high=0 head=8c711ba2985b556f5aebf2854f3c65fe0711e530
