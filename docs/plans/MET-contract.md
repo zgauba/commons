@@ -49,6 +49,10 @@ failing community doesn't stop the others, MA48 owner-output values, MA49 funnel
 edge exactly. Tighter.
 Re-agreed 2026-12-17 (self): #4: the 13-month purge now runs before the aggregation, in its own block per community
 (database + security review M1), so an aggregation error can no longer keep raw rows past 13 months. Tighter.
+Note for Zeeshan 2026-12-17: the Privacy Policy wording below was edited after the intent check for accuracy (security
+review M2, L1, L2): "totals that do not identify anyone" → "totals, which are not tied to any account or name" (a cohort
+of one is visible to the owner); "no IP addresses" → "we do not store IP addresses with them" (hosting providers see
+IPs); a sentence on backups added. No Done-when row changed.
 
 ## Privacy Policy wording (for the R8 legal pack)
 

@@ -54,7 +54,30 @@ the cron command has no secret; no codes, keys or resident data in the repo.
 
 ## Evidence
 
-- Dry run (rolled back, `supabase db query --linked`, two parts): see the PR body for the final counts after rebasing on
-  `main`.
+- Dry run (rolled back, `supabase db query --linked`, two parts) on `main` 2fd37f4 (H26 applied) + this migration:
+  part 1 `ALL_TESTS_PASSED (1494 checks)`, part 2 `ALL_TESTS_PASSED (1937 checks)` = 3,431 (live suite before: 3,364 +
+  H26's s61).
+- Same suite WITHOUT the migration (the live schema): part 1 fails `FAIL G01 anon-executable functions` (no
+  `jc_hit_v2`), part 2 fails in s62 (`jc_private.metrics_day … does not exist`): the new checks fail on today's code.
+- Mutation: freezing a cohort month one day early (`>` → `>=`) fails MA10b.
 - Nothing persisted: live SELECT after the runs found no MET function, table, column, index or cron job; 12 cron jobs; 2
   communities; no `s62` / `s63` test users; no `metrics` log rows.
+
+## Evaluator
+
+### Round 1 (interim), HEAD 9600d50, contract f427c145 — NOT READY
+
+| # | Verdict | Why |
+|---|---|---|
+| 1–8, 14 | HUMAN | The proof is the SQL dry run on the linked live project (rolled back); the evaluator's rule 6 does not run anything against the live database, so Zeeshan accepts these from the counts above (or re-runs `build_dryrun.sh --part 1/2` with the migration) |
+| 9–11 | not judged | MET-b PR |
+| 12 | HUMAN (SQL part) / CI (e2e part) | as above; CI e2e on the PR |
+| 15 | FAIL | ROADMAP A7 is applied at integration (lane rule), not yet on this branch |
+| 16 | PASS | no `commons/` file changed; no Cloudflare Web Analytics anywhere |
+| 13 | DEFERRED | Post-merge |
+
+Also flagged for Zeeshan: the Privacy Policy wording edit after the intent check (note added in the contract), and
+row 1's Proof cell still names `s6x_met_activity` (covered by a Re-agreed line: the file is `s62_met_activity`).
+
+Merge evidence: not written yet. This PR is not merged before integration (live apply + shared change A7 + a final
+evaluator round, one lane at a time).
