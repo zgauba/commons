@@ -9,6 +9,8 @@ const CORS = {
   "access-control-allow-methods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
   "access-control-expose-headers": "*",
 };
+// a 1×1 transparent PNG for map tiles (R8F: an empty answer is a failed image, which makes the map switch layers)
+const TILE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGNgAAIAAAUAAXpeqz8AAAAASUVORK5CYII=", "base64");
 
 function b64url(obj) {
   return Buffer.from(JSON.stringify(obj)).toString("base64url");
@@ -95,9 +97,9 @@ async function stubBackend(page, opts = {}) {
   let signs = 0;                                    // each signing hands out a new token (like the real thing)
   await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, async (route) => {
     const req = route.request();
-    // map tiles (Esri / OSM): answered empty, never fetched, not counted as escapes
+    // map tiles (Esri / OSM): a 1×1 transparent PNG, never fetched, not counted as escapes
     if (/^https:\/\/(server\.arcgisonline\.com|tile\.openstreetmap\.org)\//.test(req.url())) {
-      return route.fulfill({ status: 204, body: "" });
+      return route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG });
     }
     if (!req.url().startsWith(SB)) {
       escaped.push(req.url());
