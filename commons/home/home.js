@@ -449,11 +449,8 @@ function saveShell(){
    pushSt = jc_push_status for this device ({ public_key, this_device, devices, kinds }), read once per page load
    (pushLoad), which also re-syncs an existing subscription. The section redraws on its own (pushPaint), so a
    half-edited bottom bar or typed name elsewhere is untouched. Same panel and switch rows as #shellSec. */
-/* One row per module, kinds in the order the server stores them. A new module's kinds slot in here and nothing else:
-   `org` = organizer kind (shown to community admins and that module's admins only). */
-var PUSH_MODULES = [
-  { key: "events", icon: "events", kinds: [{ k: "event_open" }, { k: "event_changed" }, { k: "event_starting" }, { k: "event_todo", org: true }] }
-];
+/* the module → kinds table and the first-Turn-On rule live in assets/push.js (shared with the sign-up step, AHS) */
+var PUSH_MODULES = JC_PUSH_MODULES;
 var pushSt = null, pushLoading = null, pushBusy = false;
 function pushLoad(){
   if (pushLoading) return pushLoading;
@@ -466,22 +463,25 @@ function pushLoad(){
   }, function(){ pushSt = { error: true }; }).then(pushPaint);
   return pushLoading;
 }
-/* the groups this person may see: a module that is on for the community, with the kinds they may choose */
-function pushGroups(){
-  var sc = me().admin_scopes || [];
-  return PUSH_MODULES.filter(function(m){ return jcModuleOn(cfg, m.key); }).map(function(m){
-    var org = sc.indexOf(m.key) >= 0 || sc.indexOf("community") >= 0;
-    return { key: m.key, icon: m.icon, kinds: m.kinds.filter(function(x){ return !x.org || org; }).map(function(x){ return x.k; }) };
-  }).filter(function(g){ return g.kinds.length; });
-}
-function pushKindList(){ return [].concat.apply([], pushGroups().map(function(g){ return g.kinds; })); }
+function pushGroups(){ return jcPushGroups(cfg, me()); }
+function pushKindList(){ return jcPushKindList(cfg, me()); }
 function pushAllKinds(){ return [].concat.apply([], PUSH_MODULES.map(function(m){ return m.kinds.map(function(x){ return x.k; }); })); }
+/* AHS: beside Turn On, this browser's install steps (recommended, not required); nothing inside the Home Screen app */
+function pushInstallHtml(){
+  var p = jcInstallPlatform();
+  if (p === "app" || p === "iphone") return "";
+  return '<div class="ahsrec" id="pushInstall">' + (p === "android_other" ? "" : '<p class="help">' + esc(jcT("ahs_recommended")) + '</p>') +
+    jcInstallStepsHtml(p, { ghost: true }) + jcInstallWaHtml(p) + jcInstallLinkHtml("../") + '</div>';
+}
+var pushInstallWatch = false;
 function pushHtml(){
   var dev = jcPushState(), s = pushSt, here = !!(s && s.this_device && dev === "ok"), body = "";
   var say = function(cls, k){ return '<p class="' + cls + '" id="pushState">' + esc(jcT(k)) + '</p>'; };
+  /* AHS: iPhone in Safari → Step 1 Add to Home Screen → Step 2 open from the icon and sign in → Step 3 Turn On (no
+     button here: it can't work in Safari); Android / desktop → Turn On now, installing recommended beside it */
   if (dev === "ios") {
-    body = say("help", "wp_ios") + '<ul class="helplist">' +
-      ["inst_iphone", "inst_android"].map(function(k){ return '<li>' + bold(k) + '</li>'; }).join("") + '</ul>';
+    body = say("help", "wp_ios") + jcInstallStepsHtml("iphone") + '<p class="help">' + esc(jcT("ahs_already")) + '</p>' +
+      jcInstallWaHtml("iphone") + jcInstallLinkHtml("../");
   } else if (dev === "unsupported") body = say("help", "wp_unsupported");
   else if (dev === "denied") body = say("status warn", jcPushIos() ? "wp_denied_ios" : "wp_denied");
   else if (!s) body = say("help", "wp_checking");
@@ -489,7 +489,7 @@ function pushHtml(){
   else if (!s.public_key) body = say("help", "wp_soon");
   else if (here) body = say("status ok", "wp_on_here");
   else body = say("help", "wp_off_here") +
-    '<button class="btn" type="button" id="pushOn"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_on")) + '</button>';
+    '<button class="btn" type="button" id="pushOn"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_on")) + '</button>' + pushInstallHtml();
   var groups = s && !s.error && s.devices > 0 ? pushGroups() : [], on = (s && s.kinds) || [];
   if (groups.length) body += '<div id="pushKinds">' + groups.map(function(g){
     var have = g.kinds.filter(function(k){ return on.indexOf(k) >= 0; }).length, all = have === g.kinds.length;
@@ -533,24 +533,22 @@ function pushFail(fallback){
   };
 }
 function wirePush(){
+  jcInstallWire();
+  if (!pushInstallWatch) { pushInstallWatch = true; jcInstallOnChange(function(){ if (!pushBusy) pushPaint(); }); }
+  /* the For You card's link (AHS) lands on this section, not the top */
+  if (location.hash === "#notifications" && el("pushSec")) {
+    el("pushSec").scrollIntoView();
+    jcSetUrl(location.search.slice(1) || null);
+  }
   on("pushOn", function(){
     if (pushBusy) return;
-    /* the first device of an account that never chose kinds gets every kind it may have, On (Zeeshan 2026-12-16:
-       "once I click turn on notifications, all of the other notifications should default to on"); a person who chose
-       before, or whose other device is already on, keeps their choice. Decided on the server's answer to this
-       subscribe (this device is then the only one), never on the page-load state: another phone may have chosen since
-       (review M1) */
-    var all = pushKindList();
-    var go = jcPushTurnOn(pushSt.public_key);   /* asks for permission now, inside the tap */
+    /* first device of an account that never chose kinds → every kind it may have, On (jcPushTurnOnFirst, push.js) */
+    var go = jcPushTurnOnFirst(pushSt.public_key, pushKindList());   /* asks for permission now, inside the tap */
     pushBusy = true; busy("pushOn", true);
-    go.then(function(st){
-      pushSt = st;
-      var first = st && st.devices === 1 && !(st.kinds || []).length;
-      if (!first || !all.length) { pushBusy = false; pushPaint(true, jcT("wp_on_ok"), "#pushKinds button"); return; }
-      return rpc("jc_push_prefs_set", { p_kinds: all }).then(function(r){
-        pushBusy = false; pushSt.kinds = r.kinds || all; pushSt.devices = r.devices;
-        pushPaint(true, jcT("wp_on_ok"), "#pushKinds button");
-      }, function(){ pushBusy = false; pushPaint(false, jcT("wp_on_kinds_fail"), "#pushKinds button"); });
+    go.then(function(r){
+      pushBusy = false; pushSt = r.st;
+      if (r.kindsFailed) pushPaint(false, jcT("wp_on_kinds_fail"), "#pushKinds button");
+      else pushPaint(true, jcT("wp_on_ok"), "#pushKinds button");
     }, pushFail("wp_on_fail"));
   });
   on("pushTest", function(){

@@ -402,6 +402,55 @@ function setMode(m){
 }
 
 /* === AHS (Add to Home Screen first) additions === */
+/* AHS (docs/plans/AHS-contract.md row 5): the For You "turn on notifications" card. One card that adapts to this
+   device: iPhone in Safari → Add Commons to your Home Screen (the three steps) → the install page; push off here →
+   Turn on notifications → My Home → Account; blocked → where to fix it; no push in this browser → open in Chrome /
+   Safari. No Not Now (Zeeshan 2026-12-17): it leaves when done. Absent when on here, when the server has no push key,
+   and when the status read fails (the card is advice; the Notifications section says its own error). Reads only:
+   nothing here asks for permission or registers a worker. */
+var ahs = { st: null, asked: false };          /* st: null (not read yet) | jc_push_status | "fail" */
+function ahsRead(){
+  if (ahs.asked) return;
+  ahs.asked = true;
+  jcPushSub().then(function(sub){ return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null }); })
+    .then(function(st){ ahs.st = st && typeof st === "object" && !Array.isArray(st) ? st : "fail"; }, function(){ ahs.st = "fail"; })
+    .then(function(){ if (mode === "hub") renderForYou(); });
+}
+function ahsCard(card){
+  ahsRead();
+  var st = ahs.st;
+  if (!st || st === "fail" || !st.public_key) return;
+  var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
+  if (dev === "ios") {
+    c.t = jcT("ahs_fy_install_t"); c.href = "help/install/";
+    c.m = [jcT("ahs_fy_s1"), jcT("ahs_fy_s2"), jcT("ahs_fy_s3"), jcT("ahs_already"), jcT("ahs_wa_ios")].join("\n");
+  } else if (dev === "unsupported") {
+    c.t = jcT("ahs_fy_open_t"); c.m = jcT("ahs_fy_open_m"); c.href = "help/install/";
+  } else if (dev === "denied") {
+    c.t = jcT("ahs_fy_blocked_t"); c.m = jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied"); c.href = "home/?tab=account#notifications";
+  } else if (!st.this_device) {
+    c.t = jcT("ahs_fy_on_t"); c.m = jcT("ahs_fy_on_m"); c.href = "home/?tab=account#notifications";
+  } else return;
+  card(c);
+}
+/* Branch stand-in for AHS-shared-changes.md L1: the card goes after the to-do tier (missing, seen out, to-dos) and
+   before deadlines and bookings, then the same cut to 4. At integration this wrapper is deleted and one line,
+   `ahsCard(card);`, goes into forYouCards between the Marketplace to-dos and the deadline tier. */
+var ahsBaseCards = forYouCards;
+forYouCards = function(d, failed){
+  var cards = ahsBaseCards(d, failed), mine = [];
+  ahsCard(function(c){ mine.push(c); });
+  if (!mine.length) return cards;
+  var at = 0;
+  cards.forEach(function(c, i){ if (c.k === "hv2_k_missing" || c.k === "hv2_k_seen" || c.k === "hv2_k_todo") at = i + 1; });
+  return cards.slice(0, at).concat(mine, cards.slice(at)).slice(0, 4);
+};
+/* Back from My Home after turning them on (bfcache): read again, so a done card leaves */
+window.addEventListener("pageshow", function(e){
+  if (!e.persisted || mode !== "hub") return;
+  ahs.asked = false; ahs.st = null;
+  ahsRead();
+});
 /* === end AHS === */
 
 el("langBtn").addEventListener("click", function(){

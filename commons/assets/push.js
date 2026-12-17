@@ -1,5 +1,6 @@
-/* Web push on this device (WP-b, docs/plans/WP-b-contract.md). Loaded by My Home (the Notifications section) and the
-   account page (its Sign Out). Needs api.js (rpc, jcErr, jcStandalone, jcLang).
+/* Web push on this device (WP-b, docs/plans/WP-b-contract.md). Loaded by My Home (the Notifications section), the
+   account page (its Sign Out and the AHS "Stay in the loop" step), the Commons home (the AHS For You card: reads only)
+   and the install page (device checks only). Needs api.js (rpc, jcErr, jcStandalone, jcLang).
    Rules: permission is asked and the worker registered ONLY inside jcPushTurnOn, which runs from the Turn On tap
    (Safari refuses a prompt that isn't a tap); nothing else here ever registers a worker. */
 var JC_PUSH_SW = "../sw.js";       /* both pages sit one folder below the site root; scope = the root */
@@ -71,6 +72,38 @@ function jcPushTurnOn(key){
   }).then(function(){ return navigator.serviceWorker.ready; })
     .then(function(reg){ return jcPushEnsure(reg, key); })
     .then(function(sub){ return rpc("jc_push_subscribe", jcPushArgs(sub)); });
+}
+
+/* WPG: one row per module, kinds in the order the server stores them. A new module's kinds slot in here and nothing
+   else: `org` = organizer kind (shown to community admins and that module's admins only). Shared by My Home and the
+   sign-up step (AHS). */
+var JC_PUSH_MODULES = [
+  { key: "events", icon: "events", kinds: [{ k: "event_open" }, { k: "event_changed" }, { k: "event_starting" }, { k: "event_todo", org: true }] }
+];
+/* the groups this person may see: a module that is on for the community, with the kinds they may choose */
+function jcPushGroups(cfg, me){
+  var sc = (me && me.admin_scopes) || [];
+  return JC_PUSH_MODULES.filter(function(m){ return jcModuleOn(cfg, m.key); }).map(function(m){
+    var org = sc.indexOf(m.key) >= 0 || sc.indexOf("community") >= 0;
+    return { key: m.key, icon: m.icon, kinds: m.kinds.filter(function(x){ return !x.org || org; }).map(function(x){ return x.k; }) };
+  }).filter(function(g){ return g.kinds.length; });
+}
+function jcPushKindList(cfg, me){ return [].concat.apply([], jcPushGroups(cfg, me).map(function(g){ return g.kinds; })); }
+
+/* Turn On from a tap, then the first device of an account that never chose kinds gets every kind it may have, On
+   (Zeeshan 2026-12-16: "once I click turn on notifications, all of the other notifications should default to on"); a
+   person who chose before, or whose other device is already on, keeps their choice. Decided on the server's answer to
+   this subscribe (this device is then the only one), never on a page-load state: another phone may have chosen since
+   (WP-b review M1). Resolves { st, kindsFailed }; a refused prompt or failed subscribe rejects as jcPushTurnOn does. */
+function jcPushTurnOnFirst(key, kinds){
+  return jcPushTurnOn(key).then(function(st){
+    var first = st && st.devices === 1 && !(st.kinds || []).length;
+    if (!first || !kinds.length) return { st: st, kindsFailed: false };
+    return rpc("jc_push_prefs_set", { p_kinds: kinds }).then(function(r){
+      st.kinds = (r && r.kinds) || kinds; st.devices = r && r.devices;
+      return { st: st, kindsFailed: false };
+    }, function(){ return { st: st, kindsFailed: true }; });
+  });
 }
 
 /* Re-sync (once per My Home load): a device that already has a subscription sends it again, re-made first if the

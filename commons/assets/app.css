@@ -339,4 +339,13 @@ html[dir="rtl"] .jcpage .desc, html[dir="rtl"] .bklist li > [dir="auto"]{text-al
 }
 
 /* === AHS (Add to Home Screen first) additions === */
+/* install steps (assets/install.js): numbered by their own "Step n" label, so no list numbers; spaced like .helplist */
+ol.ahssteps{list-style:none; padding-inline-start:0}
+.ahssteps .ahsn{font-weight:700; color:var(--jc-accent)}
+.ahsrec{display:flex; flex-direction:column; gap:8px; margin-top:12px}
+.ahsok{color:var(--jc-good)}
+.ahswarn{color:var(--jc-warn)}
+.ahsfor{margin:0 0 12px}
+/* the For You card's steps, one per line */
+.fy.ahs .meta{white-space:pre-line}
 /* === end AHS === */
