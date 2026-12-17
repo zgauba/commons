@@ -57,6 +57,16 @@ Every row is FOLLOWED after round 3: Prior Art (13 rows), Screens to match (4 ro
 
   The install page first showed an unstyled footer and a Back button touching the panel. Fixed by loading `tabbar.css` and `main.jcpage`.
 
+## CI round 1 (head 2f29406)
+- e2e (Chromium) green.
+- e2e-webkit shard 2 failed: `cats.spec.js:1965` "IM-4 Activity…", `expect(errors).toEqual([])` got "Failed to load resource: 404".
+- Root cause, from a response listener: the signed-in hub's new For You status read (`jc_push_status`) had no default stub, so it answered 404 NO_STUB, and WebKit logs that as a console error. Reproduced 8/8 on WebKit on this branch; 3/3 green on `origin/main`.
+- Fix: a default `jc_push_status` answer (no push key → no card) in the AHS block of `stub.js`, as a wrapper. The fold-in is recorded as L2 in `AHS-shared-changes.md`.
+- After the fix:
+  - that test 3/3 on WebKit;
+  - WebKit `cats.spec` + AHS + home-v2: 176 passed;
+  - Chromium AHS + affected specs: 327 passed.
+
 ## Evaluator
 Round 1 (interim), HEAD 90b81b9, contract 1b8d4f9c: PASS 3 · FAIL 3 · CI-LATER 2 → NOT READY.
 

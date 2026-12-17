@@ -17,6 +17,16 @@ a wrapper can only add it before or after the whole list.
 Proof: `tests/e2e/specs/ahs-foryou.spec.js` "order: after the Marketplace to-do, before the event card" passes both
 before the fold (wrapper) and after it (one line); `home-v2.spec.js` unchanged and green.
 
+## L2 — `tests/e2e/specs/stub.js`: the default `jc_push_status` answer
+At integration, fold the AHS block's wrapper into the defaults object of `stubBackend`:
+
+| Where (by text) | Before | After |
+|---|---|---|
+| `stubBackend`'s `rpcHandlers` defaults, after `jc_home_for_me: …` | (nothing) | `    // AHS: the signed-in hub's For You reads this device's push status; no push key unless a spec gives its own` / `    jc_push_status: () => ok({ public_key: null, this_device: false, devices: 0, kinds: [] }),` |
+| The AHS block | the `ahsBaseStub` wrapper | (deleted) |
+
+Why: without a default, the hub's For You status read 404s (NO_STUB) in every spec that signs in through the hub, and WebKit logs that as a console error (CI caught it in `cats.spec.js` "IM-4 Activity…", which asserts no console errors). Proof: that test green in WebKit before (wrapper) and after (one line).
+
 ## R1 — `docs/plans/ROADMAP.md`: the AHS status
 At integration, in R7, under the entry "**\"Add to Home Screen first\" as step 1 of notifications**":
 
