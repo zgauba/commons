@@ -80,3 +80,32 @@ Round 1 (interim), HEAD 90b81b9, contract 1b8d4f9c: PASS 3 · FAIL 3 · CI-LATER
 | 6 | CI-LATER | |
 | 7 | CI-LATER | |
 | 8 | FAIL: the proof diff showed ROADMAP lines that main #95 added after the branch point | e793276: merged `origin/main`; the diff now shows 0 removed lines. R1 in shared-changes no longer re-adds the illustrations follow-up |
+
+Round 2 (final), HEAD ef68bc9, contract 55b44fb2: PASS 7 · FAIL 1 → NOT READY.
+- Row 8 FAIL: main moved (#96 R8F, #97 H26), so the two-dot proof diff showed their lines as removals.
+- Fix: 601557e merged `origin/main`. Locally, Chromium AHS + affected 327 passed and WebKit cats + AHS + home-v2 176 passed. CI on 601557e all green.
+
+Round 3 (final), HEAD 601557e, contract 55b44fb2: PASS 7 · FAIL 1 → NOT READY. This is the 3-round cap, so it goes back to Zeeshan.
+
+| # | Verdict | Evidence (short) |
+|---|---|---|
+| 1 | PASS | install-page tests 1–8 green; no Supabase request |
+| 2 | PASS | `NAMED` words per phone, EN + AR; no img / empty src |
+| 3 | PASS | 6 Notifications tests; push.spec 39/39 |
+| 4 | FAIL | `account.js` `loopOrNext()` also skips the step when the `jc_push_status` or `jc_config_get` read fails (the `.catch` / missing-cfg skips added for review M2/M3). The Check allows only "already on" and "no push key". A probe with status 500 → home claim, no `#loop` |
+| 5 | PASS | ahs-foryou 11/11 |
+| 6 | PASS | evaluator's own EN/AR pictures; button-case; CI design-guard on 601557e |
+| 7 | PASS | 12 specs green; CI e2e + e2e-webkit all shards on 601557e |
+| 8 | PASS | 0 removed lines; three hunks inside the AHS markers |
+
+Open for Zeeshan (row 4), two options:
+- (a) Fix the code: on a failed status or config read, the step still shows (why line, this browser's install steps, Later), then one more evaluator round.
+- (b) Re-agree row 4 to allow the skip on a failed read. That is a weaker row, so it is his call.
+
+Builder's recommendation: (a). Code-review M2/M3 asked for "never strand the person"; showing the step with Later meets that too.
+
+Not a row: the evaluator noted that `tests/e2e/shots/shot.spec.js` has its own RPC allow-list without `jc_push_status`, so `/shot` or app-check "hub / member" may report a missing stub on this branch. Inferred, not run.
+
+## Code review heads
+- CODE-REVIEW: critical=0 high=0 at b2c783f, 90b81b9, 2f29406, ef68bc9 and 601557e.
+- No Merge evidence section yet: the evaluator is not READY.
