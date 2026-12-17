@@ -31,6 +31,9 @@ Re-agreed 2026-12-17 (self): #8: U+061C is stripped in the Info body boxes only,
 event server (`jc_clean_text`) allows it, and Zeeshan's amendment (row 12) is to strip what the server refuses, no
 more. Row 12 widens the stripped set for Info bodies to the server's full class. Tighter for Info, narrower for
 events only where the server allows the character.
+Re-agreed 2026-12-17: #8 — Zeeshan accepted the narrower row 8 (his choice, verbatim: "Accept narrower
+(Recommended)"): event text keeps the characters the events server allows (U+061C, U+200D); Info page bodies strip
+exactly what their server refuses (row 12).
 Re-agreed 2026-12-17: S1 (stub tiles as a 1×1 PNG) approved by Zeeshan, his words quoted in row 12's header.
 
 Decided (Claude): **fallback trigger = a finished batch with zero tiles loaded**, not the first `tileerror`. Leaflet
