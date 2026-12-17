@@ -17,15 +17,16 @@ a wrapper can only add it before or after the whole list.
 Proof: `tests/e2e/specs/ahs-foryou.spec.js` "order: after the Marketplace to-do, before the event card" passes both
 before the fold (wrapper) and after it (one line); `home-v2.spec.js` unchanged and green.
 
-## R1 — `docs/plans/ROADMAP.md`: the illustrations follow-up and the AHS status
+## R1 — `docs/plans/ROADMAP.md`: the AHS status
 At integration, in R7, under the entry "**\"Add to Home Screen first\" as step 1 of notifications**":
 
 | Where (by text) | Before | After |
 |---|---|---|
 | The entry's first line | `- **"Add to Home Screen first" as step 1 of notifications**  ·  app  ·  with …` | `- ✅ **"Add to Home Screen first" as step 1 of notifications: DONE <date>** (#<PR>, docs/plans/AHS-contract.md). Original entry: **"Add to Home Screen first" …` (rest unchanged) |
-| After the entry's last sub-bullet ("Email in the same step only once the daily digest exists …") | (nothing) | `  - **Install page illustrations** (Zeeshan 2026-12-17: "None for now, later I would ask you to research latest browser screens and create the screenshots as I do not have any android devices..."): Claude researches the current iPhone Safari, Android Chrome and Samsung Internet screens and makes the step illustrations for /help/install/, in a later PR.` |
 
-Why: ROADMAP is the plan of record and is protected (no AHS block there). Proof: `grep -n "Install page illustrations" docs/plans/ROADMAP.md` after integration.
+The illustrations follow-up is already in ROADMAP (main #95, "**Install page step illustrations**"), so it is not added again.
+
+Why: ROADMAP is the plan of record and is protected (no AHS block there). Proof: `grep -n "Add to Home Screen first\" as step 1 of notifications: DONE" docs/plans/ROADMAP.md` after integration.
 
 No other protected file needs a changed or deleted line. `commons/index.html` (adds `assets/push.js`),
 `commons/home/home.js`, `commons/account/account.js`, `commons/assets/push.js`, the new `commons/assets/install.js` and
