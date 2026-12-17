@@ -1,14 +1,16 @@
 # FYM — For You: nothing dropped, a More button (contract)
 
-Status: proposed 2026-12-17 (intent check pending). Builds on AHS (zgauba/commons#98), which must merge first: both
+Status: proposed 2026-12-17; intent check round 1 FIX (967a9d0b), fixed for round 2. Builds on AHS (zgauba/commons#98), which must merge first: both
 change `forYouCards` in `commons/assets/landing.js`.
 
 ## Zeeshan's words
 - 2026-12-17: "Do we need a 4 card limit? why have a limit?"
 - 2026-12-17: "we shouldnt be dropping anything... we should have a more button the shows the rest... so i agree with
   your reco... so go ahead and do that"
-- The recommendation he agreed to: "keep the short home, drop the silent cut: the home shows the top 4, in the same
-  priority order; when there are more, a line opens the full list."
+- The recommendation he agreed to (assistant, 2026-12-17, word for word): "keep the short home, drop the silent cut.
+  The home still shows the top 4, in the same priority order. When there are more, a "See all (7)" line opens the full
+  For You list. Your To-do / News split and the "Seen ✕" dismiss live on that full list. This belongs in the For You
+  inbox lane"
 
 Replaces HV2 plan decision H5 ("For you: at most 4 cards", Zeeshan 2026-12-14) and its test row HV2c #8 ("exactly 4
 cards").
@@ -20,8 +22,28 @@ cards").
   **Show Less**. `aria-expanded` + `aria-controls` on the button; focus stays on the button.
 - The expanded / collapsed choice is kept in `fy` state across re-renders (retry, bfcache re-read, language switch) for
   the life of the page; a fresh page load starts collapsed.
-- New strings only in a new pack `commons/assets/strings/fym.js` (EN + AR), loaded by every page.
+- New strings only in a new pack `commons/assets/strings/fym.js` (EN + AR), loaded by `commons/index.html` only (the
+  one page that loads `landing.js`, so the only page that renders For You).
 - Nothing about which cards exist, their wording or their links changes.
+
+## Out of scope (stays with the For You inbox lane)
+The To-do / News split and the "Seen ✕" dismiss from the agreed recommendation are not built here. They stay with the
+ROADMAP entry "For You as the notification inbox, with dismiss", which applies them to the full list this lane makes
+reachable. Building the More button now, ahead of that lane, delivers the "nothing dropped" part sooner; it does not
+replace the rest.
+
+## Lane basis (protected files)
+`commons/assets/landing.js` is protected (docs/plans/PARALLEL-lanes.md). FYM changes and deletes existing lines in it
+(the `.slice(0, 4)` in `forYouCards`, the body of `forYouHtml`, a new field in `fy`), so under the lane rule those
+changes are written up in `docs/plans/FYM-shared-changes.md` (before → after, why, proof) for Zeeshan's review before
+merge, as AHS did. The branch carries them so the tests can run; the PR does not merge until he approves them.
+`tests/e2e/specs/stub.js` and `backends.js` are not changed; spec fixtures stay inside the new `fym.spec.js`.
+`docs/plans/ROADMAP.md` (protected): the FYM entry was added (addition only); marking it DONE is a shared change too.
+
+Overlap with RET (running now, branch `feat/ret-retention-jobs`): RET does not touch `landing.js` but may add a script
+tag for its own strings pack to page HTML files. FYM adds one tag to `commons/index.html` only. Whichever lane merges
+second merges main in and keeps both tags (additions only, no rewrite). Expected order: FYM first (app only, no live
+migration); RET after its live apply.
 
 ## Done when
 | # | Check | Proof | Pass/Fail |
