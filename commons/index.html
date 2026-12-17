@@ -58,11 +58,13 @@
     </div>
   </header>
   <p class="errbar" id="errbar"></p>
-  <!-- signed out: what Commons is + choose your community (sign in / join) -->
-  <section id="picker" hidden>
-    <ul class="feats" id="feats"></ul>
-    <h2 class="choose" id="chooseTitle"></h2>
-    <div id="communities" class="jcstack"></div>
+  <!-- signed out (LV2): Sign Up + Sign In, what Commons is, then join your community -->
+  <section id="picker" class="jcstack" hidden>
+    <div class="duo"><a class="btn" id="signUp" href="#chooseTitle"></a><a class="btn ghost" id="signIn" href="account/"></a></div>
+    <h2 class="group" id="featsTitle"></h2>
+    <ul class="tiles" id="feats" aria-labelledby="featsTitle"></ul>
+    <h2 class="group" id="chooseTitle"></h2>
+    <ul class="clist" id="communities" aria-labelledby="chooseTitle"></ul>
     <p class="pnotice" id="yours"></p>
   </section>
   <!-- signed in: the community hub (HV2c, Commons home v2): For You · Explore · What You Can Do Here -->

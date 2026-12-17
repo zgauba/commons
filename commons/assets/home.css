@@ -22,35 +22,11 @@ a.go, button.go{align-self:flex-start; background:var(--jc-accent); color:var(--
 .pnotice a{color:var(--jc-muted)}
 .errbar{display:none; background:var(--jc-surface-2); border:1px solid var(--jc-line);
   color:var(--jc-warn); border-radius:var(--jc-radius); padding:9px 13px; font-size:13px; margin:0 0 16px}
-/* signed-out platform entry (wireframe v4.1 band 01) */
-.lede{font-size:17px; color:var(--jc-ink); margin:0 0 6px; max-width:56ch}
-/* grid-auto-rows:1fr — every box as tall as the tallest, so the set reads as one row/column of equals */
-.feats{list-style:none; padding:0; margin:14px 0 30px; display:grid; gap:10px;
-  grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); grid-auto-rows:1fr}
-.feats li{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius);
-  padding:14px; font-size:13.5px; color:var(--jc-muted); display:flex; gap:12px; align-items:flex-start}
-.feats b{display:block; color:var(--jc-ink); font-size:15px; margin-bottom:2px}
 .ico{color:var(--jc-accent); flex:0 0 auto}
-.feats .ico{margin-top:3px}
-h2.choose{font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--jc-muted); margin:0 0 10px; text-align:center}
-/* hub: the community name fits on one line beside the language button */
-body:not(.mode-picker) h1{font-size:22px}
-body:not(.mode-picker) .brandrow svg{width:30px; height:30px}
-body:not(.mode-picker) .tagline{margin:2px 0 14px; font-size:13px}
-/* signed-out hero: the mark large and centered above the wordmark (wireframe band 01); the mark sits beside the
-   language button (not under it): the button is narrow and pinned to the end edge (Zee, T5.2 polish) */
-body.mode-picker main{padding-top:18px}
-body.mode-picker header{flex-direction:column; align-items:center; text-align:center; position:relative; padding-top:4px}
-body.mode-picker .hdr-actions{position:absolute; top:0; inset-inline-end:0}
-body.mode-picker .brandrow{flex-direction:column; gap:6px}
-body.mode-picker .brandrow svg{width:76px; height:76px}
-body.mode-picker h1{font-size:34px; line-height:1.1}
-body.mode-picker .tagline{margin:6px auto 22px; font-size:17px; color:var(--jc-ink)}
-.community .who{display:flex; align-items:center; gap:12px; min-width:0; font-size:inherit; color:inherit; line-height:inherit}   /* app.css .who is My Home's line */
-.community{background:var(--jc-surface); border:1px solid var(--jc-accent); border-radius:var(--jc-radius);
-  padding:18px 16px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px}
-.community .names b{display:block; font-size:18px}
-.community .names span{color:var(--jc-muted); font-size:14px}
+/* the community name (hub) or "Commons" (signed out) fits on one line beside the language button */
+h1{font-size:22px}
+.brandrow svg{width:30px; height:30px}
+.tagline{margin:2px 0 14px; font-size:13px}
 /* AG-1: "You're now one of the Pets admins." — one card per role given by email, above For You */
 #roleNotes{display:grid; gap:14px}
 #roleNotes:empty{display:none}
@@ -61,8 +37,8 @@ button.go:disabled{opacity:.6; cursor:default}
 a.go.ghost, button.go.ghost{background:transparent; color:var(--jc-ink); border:1px solid var(--jc-line); padding:8px 15px}
 
 /* ---- HV2c hub, from the HV2 mockup (feat/hv2-mockup): For You · Explore · What You Can Do Here ---- */
-body:not(.mode-picker) main{max-width:560px}
-#hub h2.group{margin:6px 0 0}
+main{max-width:560px}
+#hub h2.group, #picker h2.group{margin:6px 0 0}
 /* For You: one link per card */
 .foryou{list-style:none; margin:0; padding:0; display:grid; gap:8px}
 a.fy, a.fy:visited{display:flex; gap:12px; align-items:flex-start; min-height:44px; text-decoration:none; color:var(--jc-ink);
@@ -100,7 +76,8 @@ a.tile:active{background:var(--jc-surface-2)}
 .tile.off b, .tile.off .ico{opacity:.7}
 .tile .row1{display:flex; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
 .tile b{font-size:15px; line-height:1.25}
-.tile small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
+/* a tile's fixed line; a community row's other-language name (LV2) */
+.tile small, .clist .names small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
 /* What You Can Do Here (H4) */
 .explain{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:4px 14px}
 .explain ul{list-style:none; margin:0; padding:0}
@@ -112,6 +89,17 @@ a.tile:active{background:var(--jc-surface-2)}
 .explain .foot{margin:0; padding:10px 0 12px; border-top:1px solid var(--jc-line); font-size:13px; color:var(--jc-muted)}
 .explain .foot a{font-weight:700}
 
-/* JWC: a community not open for joining yet: the "Opens Soon" chip sits where Join was; the line below spans the card */
-.community .acts .jwcsoon{align-self:center}
-.community .jwcnote{flex-basis:100%}
+/* ---- LV2: the signed-out page (docs/plans/LV2-contract.md) ---- */
+/* Sign Up (primary) + Sign In (outlined), side by side */
+.duo{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.duo .btn{text-align:center; text-decoration:none}
+/* communities: one compact list, a row each (mark, names, Join) */
+.clist{list-style:none; margin:0; padding:0 14px; background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius)}
+.clist .community{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:10px 0; min-height:44px}
+.clist .community + .community{border-top:1px solid var(--jc-line)}
+.clist .who{display:flex; align-items:center; gap:10px; min-width:0; font-size:inherit; color:inherit; line-height:inherit}   /* app.css .who is My Home's line */
+.clist .names b{display:block; font-size:15px; color:var(--jc-ink)}
+.clist a.go{min-height:44px; display:inline-flex; align-items:center; padding:0 18px}
+/* JWC: a community not open for joining yet: the "Opens Soon" chip sits where Join was; the line below spans the row */
+.clist .jwcsoon{align-self:center}
+.clist .jwcnote{flex-basis:100%}

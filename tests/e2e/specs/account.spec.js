@@ -1,6 +1,6 @@
 // Account page: sign in, join (code-first), T3 error contract, reset/recover.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, fakeJwt, MEMBER_NO_HOME } = require("./stub");
+const { stubBackend, ok, raise, fakeJwt, MEMBER_NO_HOME, MEMBER, CONFIG } = require("./stub");
 
 const joined = { member: false };
 // jc_me_get answers NOT_MEMBER until jc_join succeeds — the real server's behaviour.
@@ -617,8 +617,10 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await expect(page.locator(".who")).toContainText("e2e");
 
   const app = await context.newPage();                                      // (b) the saved app opens start_url "./"
-  const appStub = await stubBackend(app, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)),
-    { jc_display_name_set: () => ok(MEMBER_NO_HOME), jc_config_get: cfg }) });
+  const IN_E2E_NO_HOME = Object.assign({}, MEMBER_NO_HOME, { community: "e2e" });   // the real server answers the joined community
+  const appStub = await stubBackend(app, { rpc: Object.assign(joinFlowRpc(() => ok(IN_E2E_NO_HOME)),
+    { jc_display_name_set: () => ok(IN_E2E_NO_HOME), jc_config_get: cfg,
+      jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : joined.member ? ok(IN_E2E_NO_HOME) : raise("NOT_MEMBER")) }) });
   await app.goto("./");
   const card = app.locator('.community[data-community="e2e"]');
   await expect(card).toBeVisible();
@@ -661,4 +663,148 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await tab.locator("#go").click();
   await expect.poll(() => calls.filter((c) => c.name === "jc_join").length).toBe(1);
   expect(calls.find((c) => c.name === "jc_join").args.p_community).toBe("e2e");
+});
+
+// ---- LV2 (docs/plans/LV2-contract.md): sign-in is per account; joining with an email already in another community ----
+const E2E_CFG = { id: "e2e", name_en: "E2E Test Commons", name_ar: "كومنز الاختبار", modules: {} };
+const IN_E2E = Object.assign({}, MEMBER, { community: "e2e" });
+const configByCommunity = (a) => ok(a.p_community === "e2e" ? E2E_CFG : CONFIG);
+
+test("LV2: platform Sign In lands in the member's own community", async ({ page }) => {
+  await stubBackend(page, { rpc: {
+    jc_config_get: configByCommunity,
+    jc_me_get: (args, ctx) => (ctx.signedIn ? ok(IN_E2E) : raise("NOT_SIGNED_IN")),
+  } });
+  await page.goto("./?community=jubail");                               // this phone remembers Jubail
+  await page.locator("#signIn").click();
+  await expect(page).toHaveURL(/\/commons\/account\/$/);
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("correct-horse");
+  await page.locator("#go").click();
+  await expect(page).toHaveURL(/\/commons\/$/);
+  await expect(page.locator("#brand")).toHaveText("E2E Test Commons");  // their own hub, never Jubail's
+  expect(await page.evaluate(() => localStorage.getItem("jc_community"))).toBe("e2e");
+});
+
+test("LV2: Sign In headed Commons, join headed with the community", async ({ page }) => {
+  await stubBackend(page);
+  await page.goto("account/?community=jubail");
+  await expect(page.locator("h1")).toHaveText("Sign In");
+  await expect(page.locator("#homeLink")).toHaveText("Commons");
+  await page.locator("#toJoin").click();
+  await expect(page.locator("#code")).toBeVisible();
+  await expect(page.locator("#homeLink")).toHaveText("Jubail Commons");
+  await page.locator("#toSignin").click();
+  await expect(page.locator("#homeLink")).toHaveText("Commons");
+});
+
+for (const lang of ["en", "ar"]) {
+  test(`LV2: already in another community (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const { calls } = await stubBackend(page, {
+      rpc: {
+        jc_config_get: configByCommunity,
+        jc_me_get: (args, ctx) => (ctx.signedIn ? ok(IN_E2E) : raise("NOT_SIGNED_IN")),
+      },
+      auth: { signup: () => ({ status: 422, body: { code: "user_already_exists", error_code: "user_already_exists", msg: "User already registered" } }) },
+    });
+    await page.goto("account/?community=jubail&view=join");             // joining Jubail…
+    await page.locator("#code").fill("ABCD-EFGH-JK");
+    await page.locator("#go").click();
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#dname").fill("Sam");
+    await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#go").click();
+    await page.locator("#toSigninTaken").click();
+    await page.locator("#password").fill("correct-horse");
+    await page.locator("#go").click();                                  // …with an email that is already in e2e
+    const t = lang === "ar"
+      ? { msg: "هذا البريد الإلكتروني مسجّل بالفعل في كومنز الاختبار.", sub: "اخرج منه أولاً من «منزلي»، أو استخدم بريداً إلكترونياً آخر.",
+          go: "اذهب إلى كومنز الاختبار", del: "احذف حسابي في كومنز الاختبار", other: "استخدم بريداً آخر", signin: "تسجيل الدخول" }
+      : { msg: "This email is already in E2E Test Commons.", sub: "Leave it in My Home first, or use another email.",
+          go: "Go to E2E Test Commons", del: "Delete My E2E Test Commons Account", other: "Use Another Email", signin: "Sign In" };
+    await expect(page.locator("#elsewhereMsg")).toHaveText(t.msg);
+    await expect(page.locator(".elsewhere")).toContainText(t.sub);
+    await expect(page).toHaveURL(/\/account\//);                         // never dropped silently into e2e's hub
+    await expect(page.getByRole("link", { name: t.go })).toHaveAttribute("href", "../");
+    await expect(page.getByRole("link", { name: t.del })).toHaveAttribute("href", "../home/?tab=account");
+    await expect(page.getByRole("link", { name: t.del })).toHaveClass(/\bdanger\b/);   // red: it leads to deleting an account
+    expect(calls.some((c) => c.name === "jc_join")).toBe(false);         // nothing was joined
+    await page.getByRole("button", { name: t.other }).click();
+    await expect(page.locator("h1")).toHaveText(t.signin);
+    await expect(page.locator("#email")).toBeVisible();
+    await expect.poll(() => calls.some((c) => c.kind === "auth" && c.name === "logout")).toBe(true);
+  });
+}
+
+// LV2 #4: the server's own ALREADY_MEMBER_ELSEWHERE from jc_join opens the same "already in <A>" screen, never the bare error
+for (const lang of ["en", "ar"]) {
+  test(`LV2: jc_join ALREADY_MEMBER_ELSEWHERE shows the "already in" screen (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const st = { refused: false };
+    const { calls } = await stubBackend(page, { rpc: {
+      jc_config_get: configByCommunity,
+      jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : st.refused ? ok(IN_E2E) : raise("NOT_MEMBER")),
+      jc_join: () => { st.refused = true; return raise("ALREADY_MEMBER_ELSEWHERE"); },
+    } });
+    await page.goto("account/?community=jubail&view=join");
+    await page.locator("#code").fill("ABCD-EFGH-JK");
+    await page.locator("#go").click();
+    await page.locator("#dname").fill("Sam");
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#go").click();
+    const msg = lang === "ar" ? "هذا البريد الإلكتروني مسجّل بالفعل في كومنز الاختبار." : "This email is already in E2E Test Commons.";
+    await expect(page.locator("#elsewhereMsg")).toHaveText(msg);
+    await expect(page).toHaveURL(/\/account\//);
+    await expect(page.locator(".elsewhere")).toBeVisible();                   // the screen, not the bare error
+    expect(calls.some((c) => c.name === "jc_join")).toBe(true);
+  });
+}
+
+test("LV2: ALREADY_MEMBER_ELSEWHERE with no community to name still says it in plain words", async ({ page }) => {
+  await stubBackend(page, { rpc: {
+    jc_config_get: configByCommunity,
+    jc_me_get: (a, ctx) => raise(ctx.signedIn ? "NOT_MEMBER" : "NOT_SIGNED_IN"),
+    jc_join: () => raise("ALREADY_MEMBER_ELSEWHERE"),
+  } });
+  await page.goto("account/?community=jubail&view=join");
+  await page.locator("#code").fill("ABCD-EFGH-JK");
+  await page.locator("#go").click();
+  await page.locator("#dname").fill("Sam");
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveText("This email is already in another community. Leave it in My Home first, or use another email.");
+});
+
+test("LV2: a member of another community who opens a Join link sees the same message", async ({ page }) => {
+  await stubBackend(page, { rpc: {
+    jc_config_get: configByCommunity,
+    jc_me_get: (args, ctx) => (ctx.signedIn ? ok(IN_E2E) : raise("NOT_SIGNED_IN")),
+  } });
+  await page.goto("account/");
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("correct-horse");
+  await page.locator("#go").click();
+  await expect(page).toHaveURL(/\/commons\/$/);
+  await page.goto("account/?community=jubail&view=join");
+  await expect(page.locator("#elsewhereMsg")).toHaveText("This email is already in E2E Test Commons.");
+});
+
+test("LV2 code review M1: a join code typed then abandoned for Sign In never turns sign-in into the 'already in' screen", async ({ page }) => {
+  await stubBackend(page, { rpc: {
+    jc_config_get: configByCommunity,
+    jc_me_get: (args, ctx) => (ctx.signedIn ? ok(IN_E2E) : raise("NOT_SIGNED_IN")),
+  } });
+  await page.goto("account/?community=jubail&view=join");
+  await page.locator("#code").fill("ABCD-EFGH-JK");
+  await page.locator("#go").click();                                   // the code is held…
+  await page.locator("#back").click();
+  await page.locator("#toSignin").click();                             // …then they choose plain Sign In
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("correct-horse");
+  await page.locator("#go").click();
+  await expect(page).toHaveURL(/\/commons\/$/);                         // their own hub, no message
+  await expect(page.locator("#brand")).toHaveText("E2E Test Commons");
 });

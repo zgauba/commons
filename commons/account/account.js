@@ -83,7 +83,7 @@ var VIEWS = {
         (signedIn ? linkBtn("signOut", "acct_sign_out_link") : linkBtn("toSignin", "acct_have_account")) +
       '</div>';
     el("code").value = joinCode;
-    on("toSignin", function(){ show("signin"); });
+    on("toSignin", function(){ joinCode = ""; show("signin"); });   /* plain Sign In: the join is dropped (LV2 code review M1) */
     on("signOut", doSignOut);
     onSubmit(function(){
       joinCode = el("code").value.trim();
@@ -164,6 +164,25 @@ var VIEWS = {
     onSubmit(doRecover);
   },
 
+  /* LV2: signed in as a member of another community while joining this one (an email already in A, used to join B).
+     Said plainly, with A's name, instead of a silent jump into A's hub or a bare ALREADY_MEMBER_ELSEWHERE. */
+  elsewhere: function(){
+    var c = elsewhereName();
+    el("view").innerHTML =
+      '<h1>' + esc(jcT("join_title")) + '</h1>' +
+      '<div class="panel elsewhere">' +
+        '<p class="who">' + esc(jcT("acct_signed_in_as")) + ' <b>' + esc(state.email) + '</b></p>' +
+        '<p class="emsg" id="elsewhereMsg" dir="auto">' + esc(jcFmt("elsewhere_msg", { c: c })) + '</p>' +
+        '<p class="help">' + esc(jcT("elsewhere_sub")) + '</p>' +
+        '<a class="btn" id="goHome" href="../">' + esc(jcFmt("elsewhere_go", { c: c })) + '</a>' +
+        '<a class="btn ghost danger" id="toDelete" href="../home/?tab=account">' + esc(jcFmt("elsewhere_delete", { c: c })) + '</a>' +
+        '<button class="btn ghost" type="button" id="otherEmail">' + esc(jcT("elsewhere_other")) + '</button>' +
+      '</div>';
+    /* leaving for A: this phone now remembers A, so new tabs and the saved app open A */
+    ["goHome", "toDelete"].forEach(function(id){ on(id, function(){ jcCommunityRemember(state.me.community); }); });
+    on("otherEmail", doSignOut);
+  },
+
   member: function(){
     var home = state.me && state.me.home;
     el("view").innerHTML =
@@ -182,6 +201,7 @@ var current = "signin";
 var HELP = { signin: "signin", code: "join", account: "join", name: "join", forgot: "reset", recover: "reset" };
 function show(name){
   current = name; VIEWS[name]();
+  paint();
   jcHelp(HELP[name] || null);
   /* the first empty field (Sign In with the email handed over → the password) */
   var f = Array.prototype.filter.call(document.querySelectorAll("#view input"), function(i){ return !i.value; })[0] ||
@@ -195,7 +215,14 @@ function val(id){ return el(id).value.trim(); }
 function afterAuth(){
   return jcState().then(function(s){
     state = s;
-    if (s.status === "member") { if (needsName(s)) show("name"); else location.href = NEXT; return; }
+    if (s.status === "member" && joinCode && elsewhere(s)) { joinCode = ""; show("elsewhere"); return; }
+    if (s.status === "member") {
+      joinCode = "";
+      if (needsName(s)) { show("name"); return; }
+      jcCommunityRemember(s.me && s.me.community);   /* LV2: signed in = their own community, on this phone from now on */
+      location.href = NEXT;
+      return;
+    }
     if (s.status === "not_member") { show("code"); return; }
     show("signin");
   });
@@ -254,6 +281,7 @@ function doJoin(btnId){
     .catch(function(e){
       return jcState().catch(function(){ return state; }).then(function(s){
         state = s || state;
+        if (e.code === "ALREADY_MEMBER_ELSEWHERE" && elsewhere(state)) { joinCode = ""; busy(btnId, false); show("elsewhere"); return; }
         if (current !== "code") show("code");
         busy(btnId, false);
         showErr(e.code || "UNKNOWN");
@@ -264,12 +292,26 @@ function doJoin(btnId){
 /* SN-2: the server's mark, read from jc_me_get */
 function needsName(s){ return !!(s && s.me && s.me.account && s.me.account.name_needed === true); }
 
+/* LV2: a member of another community than the one this page is joining (jc_me_get names theirs) */
+function elsewhere(s){ return !!(s && s.status === "member" && s.me && s.me.community && s.me.community !== jcCommunity()); }
+var otherCfg = null;                                  /* A's config, for its name; read once per screen */
+function elsewhereName(){
+  var id = state.me.community;
+  if (otherCfg && otherCfg.id === id) return jcLang() === "ar" && otherCfg.name_ar ? otherCfg.name_ar : (otherCfg.name_en || id);
+  jcAnon("jc_config_get", { p_community: id }).then(function(cfg){
+    if (!cfg || current !== "elsewhere") return;
+    otherCfg = Object.assign({}, cfg, { id: id });   /* our id wins: a differing cfg.id must never re-read forever */
+    show("elsewhere");
+  }, function(){});
+  return id;                                         /* until A's config answers: its id, never a blank */
+}
+
 function doSaveName(){
   var n = val("dname");
   if (!n) return showErr("NAME_MISSING");
   busy("go", true);
   rpc("jc_display_name_set", { p_name: n })
-    .then(function(){ location.href = NEXT; })
+    .then(function(){ jcCommunityRemember(state && state.me && state.me.community); location.href = NEXT; })
     .catch(function(e){ busy("go", false); showErr(e.code || "UNKNOWN"); });
 }
 
@@ -299,7 +341,7 @@ function doRecover(){
 }
 
 function doSignOut(){
-  joinName = ""; joinCode = ""; handedEmail = "";   /* a shared phone: never carry one person's typed name or code into the next account */
+  joinName = ""; joinCode = ""; handedEmail = ""; signinEmail = ""; otherCfg = null;   /* a shared phone: never carry one person's typed name or code into the next account */
   /* WP-b: this device stops getting this person's pushes first (assets/push.js; never blocks: 3 s at most) */
   jcPushForget().then(function(){ return jcDb.auth.signOut(); }).then(function(){ state = { status: "signed_out" }; show("signin"); });
 }
@@ -308,9 +350,11 @@ function doSignOut(){
 /* Header = the chosen community's name from its config (jcCommunityName: last seen, else "Commons"
    until it loads); the link goes back to the platform entry. */
 var communityCfg = null;
+/* LV2: sign-in is per account, so the Sign In and password screens are headed "Commons"; joining keeps the community */
+var PLATFORM_VIEWS = { signin: 1, forgot: 1, recover: 1 };
 function paint(){
   jcFooter("../");
-  var name = jcCommunityName(communityCfg, jcCommunity());
+  var name = PLATFORM_VIEWS[current] ? jcT("platform_brand") : jcCommunityName(communityCfg, jcCommunity());
   el("homeLink").textContent = name;
   el("langBtn").textContent = jcT("toggle_label");
   document.title = name;
@@ -338,6 +382,7 @@ jcDb.auth.onAuthStateChange(function(event){
 function routeNormally(){
   return jcState().then(function(s){
     state = s;
+    if (s.status === "member" && params.get("view") === "join" && elsewhere(s)) return show("elsewhere");   /* same as afterAuth: said before the name screen */
     if (s.status === "member") return show(needsName(s) ? "name" : "member");
     if (s.status === "not_member") return show("code");
     show(params.get("view") === "join" ? "code" : "signin");

@@ -1,6 +1,6 @@
-/* Landing — two modes (wireframe v4.1 band 01):
-   - signed out (or not yet a member): PLATFORM ENTRY — what Commons is, then
-     "choose your community" with Sign in / Join per community.
+/* Landing — two modes:
+   - signed out (or not yet a member): PLATFORM ENTRY (LV2) — Sign Up + Sign In, what Commons is, then
+     "Join your community" with Join per community.
    - signed-in member: the community HUB (HV2c, Commons home v2: For You, Explore
      tiles, What You Can Do Here; the tab bar below).
    Config comes from each community's row (DB is the only source of truth); the
@@ -56,37 +56,69 @@ function applyBrandTokens(tokens){
   });
 }
 
-/* Only "Finish joining" (not_member) shows here. Signed out: the community card's
-   Sign in / Join say it; member: the My Home tab is the account page. No duplicates. */
+/* Only "Finish joining" (not_member) shows here. Signed out: the page's own Sign Up + Sign In row
+   says it; member: the My Home tab is the account page. No duplicates. */
 function renderAuth(){
   var label = authStatus === "not_member" ? "nav_finish_join" : null;
   el("authLink").hidden = !label;
   if (label) el("authLink").textContent = jcT(label);
 }
 
+/* LV2 (docs/plans/LV2-contract.md): the signed-out page in the Commons home v2 look. One Sign Up + Sign In row (sign-in
+   is per account, never per community, so it carries no ?community=); Sign Up only moves down to the community list,
+   where each row offers Join. JWC: a community with no join code yet shows "Opens Soon" instead of Join. */
+var jwcOpen = {}, jwcAsked = false;
+function jwcReadOpen(){
+  jwcAsked = true;
+  LISTED.forEach(function(id){
+    jcAnon("jc_join_open", { p_community: id }).then(function(open){
+      if (typeof open !== "boolean") return;
+      jwcOpen[id] = open;
+      if (!open && mode === "picker") renderPicker();
+    }, function(){});
+  });
+}
+function communityRow(id){
+  var cfg = cfgFor(id), q = "?community=" + encodeURIComponent(id);
+  var other = jcLang() === "ar" ? cfg.name_en : cfg.name_ar;
+  /* unknown (not read yet, or the read failed) = Join stays: never a false "opens soon" (the server still checks the code) */
+  var closed = jwcOpen[id] === false;
+  return '<li class="community" data-community="' + esc(id) + '">' +
+    '<div class="who">' + jcIcon("mark", 22) +
+      '<div class="names"><b dir="auto">' + esc(nameOf(cfg)) + '</b>' + (other ? '<small dir="auto">' + esc(other) + '</small>' : '') + '</div></div>' +
+    (closed ? '<span class="chip jwcsoon">' + esc(jcT("jwc_opens_soon")) + '</span>'
+            : '<a class="go" href="account/' + q + '&amp;view=join">' + esc(jcT("community_join")) + '</a>') +
+    (closed ? '<p class="help jwcnote">' + esc(jcT("jwc_opens_soon_note")) + '</p>' : '') +
+    '</li>';
+}
 function renderPicker(){
   document.title = jcT("platform_brand");
   el("brand").textContent = jcT("platform_brand");
   el("tagline").textContent = jcT("platform_lede");
-  /* the four things a resident gets — The Community is a switchable module since R6 */
+  el("signUp").textContent = jcT("landing_signup");
+  el("signIn").textContent = jcT("community_signin");
+  el("featsTitle").textContent = jcT("hv2_explain");
+  /* the four things a resident gets, as the hub's Explore tiles; signed out, each one leads to Join Your Community */
   el("feats").innerHTML = ["events", "bookings", "pets", "community"].map(function(k){
     var title = JC_STRINGS.en["feat_" + k] ? jcT("feat_" + k) : jcT("module_" + k);
-    return '<li>' + jcIcon(k, 24) + '<div><b>' + esc(title) + '</b>' + esc(jcT("module_" + k + "_desc")) + '</div></li>';
+    return '<li data-tile="' + k + '"><a class="tile" href="#chooseTitle"><span class="row1">' + jcIcon(k, 24) + '</span>' +
+      '<b dir="auto">' + esc(title) + '</b><small>' + esc(jcT("hv2_tile_" + k)) + '</small></a></li>';
   }).join("");
   el("chooseTitle").textContent = jcT("choose_community");
-  el("communities").innerHTML = LISTED.map(function(id){
-    var cfg = cfgFor(id), q = "?community=" + encodeURIComponent(id);
-    var other = jcLang() === "ar" ? cfg.name_en : cfg.name_ar;
-    return '<div class="community" data-community="' + esc(id) + '">' +
-      '<div class="who">' + jcIcon("mark", 34) +
-        '<div class="names"><b>' + esc(nameOf(cfg)) + '</b>' + (other ? '<span>' + esc(other) + '</span>' : '') + '</div></div>' +
-      '<div class="acts row">' +
-        '<a class="go" href="account/' + q + '">' + esc(jcT("community_signin")) + '</a>' +
-        '<a class="go ghost" href="account/' + q + '&amp;view=join">' + esc(jcT("community_join")) + '</a>' +
-      '</div></div>';
-  }).join("");
+  el("communities").innerHTML = LISTED.map(communityRow).join("");
   el("yours").textContent = jcT("your_community");
+  /* a remembered (not linked) community whose config couldn't be read: forget it for next time (JWC code review M1) */
+  var c = jcCommunity();
+  if (configFailed && c !== "jubail" && !cfgs[c] && !new URLSearchParams(location.search).get("community")) jcCommunityForget();
+  if (!jwcAsked) jwcReadOpen();
 }
+/* Sign Up and the module tiles move down to Join Your Community (no #hash left in the address) */
+function toJoin(ev){
+  ev.preventDefault();
+  el("chooseTitle").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+el("signUp").addEventListener("click", toJoin);
+el("feats").addEventListener("click", function(ev){ if (ev.target.closest("a.tile")) toJoin(ev); });
 
 var hubHome = null;      /* the member's home (jc_me_get) — for the home line */
 var hubMe = null;        /* the member (jc_me_get): roles decide the For You read and its wording */
@@ -402,45 +434,3 @@ jcState().then(function(s){
   listedLoaded.then(function(){ setMode("picker"); });
 });
 
-/* JWC lane start */
-/* JWC: a community with no join code yet (Jubail until launch) shows "Opens Soon" where its Join button was, plus a line
-   for testers sent a link. jc_join_open answers true / false only, read once, the first time the picker draws (a member
-   on the hub never sees the picker, so never reads it). Unknown (not read yet, or the read failed) = Join stays: never
-   a false "opens soon" (the server still checks the code). Wraps renderPicker; integration folds this into
-   renderPicker itself (docs/plans/JWC-shared-changes.md L1). */
-var jwcOpen = {}, jwcAsked = false;
-var jwcPickerBase = renderPicker;
-function jwcReadOpen(){
-  jwcAsked = true;
-  LISTED.forEach(function(id){
-    jcAnon("jc_join_open", { p_community: id }).then(function(open){
-      if (typeof open !== "boolean") return;
-      jwcOpen[id] = open;
-      if (!open && mode === "picker") renderPicker();
-    }, function(){});
-  });
-}
-renderPicker = function(){
-  jwcPickerBase();
-  /* a remembered (not linked) community whose config couldn't be read: forget it for next time (code review M1) */
-  var jwcC = jcCommunity();
-  if (configFailed && jwcC !== "jubail" && !cfgs[jwcC] && !new URLSearchParams(location.search).get("community")) jcCommunityForget();
-  if (!jwcAsked) jwcReadOpen();
-  Array.prototype.forEach.call(document.querySelectorAll("#communities .community"), function(card){
-    if (jwcOpen[card.dataset.community] !== false) return;
-    var join = card.querySelector('a.go.ghost[href*="view=join"]');
-    if (!join) return;
-    var soon = document.createElement("span");
-    soon.className = "chip jwcsoon";
-    soon.textContent = jcT("jwc_opens_soon");
-    join.replaceWith(soon);
-    var note = document.createElement("p");
-    note.className = "help jwcnote";
-    note.textContent = jcT("jwc_opens_soon_note");
-    card.appendChild(note);
-  });
-};
-/* code review M1: the signed-out picker's first paint ran before this block; ask now so "Opens Soon" follows within one
-   read. A stored session (likely a member: the hub) still asks only if the picker draws. */
-if (mode === "picker") jwcReadOpen();
-/* JWC lane end */
