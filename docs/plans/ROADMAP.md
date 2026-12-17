@@ -859,9 +859,9 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     the final app once. Pages for modules switched on later are checked when each one switches on.
 - ✓ **Retired 2026-12-14** (RE-1 #45 app; RE-2 migration `20261214100000` applied live). Organizer guide note (RE-2 security review L2): event-admin links made by a community admin who holds only the community code stop working when that code is changed or their unlock goes 60 days unused.
   **Retire the shared `events` organizer code** (Zee 2026-12-14: "Shared code only": the AG-1 `events` role and community admins replace it; the role stays). RE-1 app half (`docs/plans/RE-1-contract.md`), RE-2 migration (`docs/plans/RE-2-contract.md`). ~~Left for the help-copy review: the lock field label `adm_code` and the Health strings `adm_h_locked_here` / `adm_h_locked_text` / `adm_h_wrong_text`~~ ✓ 2026-12-14 (#48: "Community admin code" / "admin codes", EN + AR).
-- **Halloween 2026 as a past event in Jubail** (Zeeshan 2026-12-16: "I want them to [show] in the Jubail community in
+- ✅ **Halloween 2026 as a past event in Jubail: DONE 2026-12-17** (H26, #97, `docs/plans/H26-contract.md`; migration `20261217120000_h26_halloween_past` applied live). S2 (2026-11-03) had already seeded the event and its totals; H26 gave it the Halloween look, Arabic title and labels, added Bada 0 / apartment 0 / teal pumpkin 22, and shows the traffic and sign-up totals on the numbers screen. Live check passed, so the `jh_` deletion below may go ahead when Zeeshan chooses. Original entry: (Zeeshan 2026-12-16: "I want them to [show] in the Jubail community in
   Commons"). Today the season numbers live only in SignalPost (`jh_stats`, 58 hourly rows) and in
-  `zgauba.github.io/docs/halloween-2026-final.md` (124 homes, 355 visitors, 4,947 map loads); Commons never read them.
+  `zgauba.github.io/docs/halloween-2026-final.md` (124 homes, 355 visitors, 4,947 map loads); ~~Commons never read them~~ (wrong: S2 seeded them).
   Add Halloween 2026 to `jubail` as an archived event (look `halloween`) whose numbers screen (Events → Past → the card)
   shows the season totals. Needs a short `/plan-change`: map each total onto the numbers screen, check it renders for an
   event with no Commons sign-ups, one migration via `/db-rehearse`; no resident data (totals only). **Order:** import
