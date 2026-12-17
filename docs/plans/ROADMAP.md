@@ -771,7 +771,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   heading per module (Events now; Parcels, Households, Pets / Cats as their kinds arrive). Each heading has its own
   switch: On when every kind under it is on; tapping it turns them all on or all off (one `jc_push_prefs_set`); a mix
   shows the heading switch Off with "Some on". Organizer kinds sit under their module, shown to organizers only.
-- **"Add to Home Screen first" as step 1 of notifications**  ·  app  ·  with the Help site install page (Zeeshan
+- ✅ **"Add to Home Screen first" as step 1 of notifications: DONE 2026-12-17** (#98, docs/plans/AHS-contract.md). Original entry: **"Add to Home Screen first" as step 1 of notifications**  ·  app  ·  with the Help site install page (Zeeshan
   2026-12-16: "the flow probably needs to be for us to prompt them to save on homescreen first … to turn on
   notifications you must do this first"). Detection exists (`jcPushState`: iPhone/iPad not opened from the Home Screen
   → "ios"; standalone = `display-mode: standalone` / `navigator.standalone`). Flow: the Notifications section and the
@@ -880,15 +880,15 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   every module (Events, Courts, Pets incl. stray reports, The Community, My Home, Organizer Tools), EN + AR, against
   what the screens actually do at launch. Help was written feature by feature, so expect stale steps and drift.
   After the last feature (Commons home v2) so it's reviewed once, against the final app.
-- **Platform metrics (investor-grade, first-party)**  ·  DB + app  ·  **recommended pre-launch** (Zeeshan 2026-12-17:
+- **Platform metrics (investor-grade, first-party)**  ·  DB + app  ·  **pre-launch; Option A chosen by Zeeshan 2026-12-17; plan `docs/plans/MET-contract.md` (MET-a database ✓ applied live 2026-12-17 #99, MET-b app next)** (Zeeshan 2026-12-17:
   "make sure I have enough analytics being captured that would be important for an investor to know if we ever want
   to commercialize this")  ·  needs `/plan-change` + `/db-rehearse`. Today: hourly `jc_snapshots` (homes, accounts,
   Events, Bookings, Pets, Cats, traffic) and the anonymous `jc_hits` page × hour counter. Missing:
   - **Active users + retention cohorts** (weekly / monthly active, month-1 / 3 / 6 retention by join month): needs a
     per-account activity record; **cannot be rebuilt later**, so launch week is cohort 1. Recommended shape: one row per
     account per active day (no pages, no actions), raw rows deleted after 13 months, aggregates kept. This is personal
-    data, so it is a decision against the PII-only-when-necessary rule: **Zeeshan to decide** (alternative: counts
-    only, no cohorts). Named in the Privacy Policy either way.
+    data, so it was a decision against the PII-only-when-necessary rule: **Zeeshan chose Option A (this record),
+    2026-12-17**. Named in the Privacy Policy.
   - **Snapshots for every module:** Marketplace, Borrow, The Community, push subscriptions, household invites (the
     snapshot job was last extended for Cats, 2026-11-20).
   - **Funnel:** landing → sign-up → home claimed → first action in 7 days → notifications on / installed (installed vs
@@ -896,6 +896,8 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - **Growth source:** household invite vs WhatsApp link vs direct (no referral capture today).
   - Owner-only **Platform metrics** view (penetration per community, active users, cohorts, per-module use).
   First-party only: Cloudflare Web Analytics stays off, no third-party tracker.
+  - **Parked (MET-a database review L6):** `jc_snapshots` grows 12 rows per community per hour and is never purged; add
+    a retention rule (e.g. keep hourly rows 90 days, then one row per day) before it matters.
 - **Split `commons/admin/admin.js` into one file per section** (Zeeshan asked 2026-12-17: "we had split the strings but not
   the admin")  ·  app only, no behaviour change. 4,188 lines and 221 functions in one file (Events organizer tools,
   Households, Codes, Modules, Pets, Courts, Admins, Cats, Info), changed 20 times since 2026-12-01. It is a protected
@@ -967,7 +969,8 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   GitHub; WebKit (Chromium too if needed) on the laptop. Watch: laptop asleep → checks wait; memory with two
   browser-test lanes; macOS vs Ubuntu differences. Streamlining (WebKit off per-PR, affected specs on PRs, full suite
   nightly, browser caching) is a harness-session task; measure real minutes first.
-- **Privacy Policy page** (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
+- **Privacy Policy page** (MET 2026-12-17: add the three MET paragraphs (activity record, visit counts, how you found
+  Commons) from `docs/plans/MET-contract.md`; they must be in force before or with MET-b, which starts recording) (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
   processes it). The promise was removed from the join screen and join help on 2026-12-16 (`copy/privacy-no-promise`);
   once the page exists, the join screen gets one line "By joining, you agree to the Privacy Policy" linking to it.
   Zeeshan is researching what UAE law requires (PDPL, cross-border transfer to Supabase in India and Resend in the US,
@@ -999,6 +1002,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   - Re-check uaelegislation.gov.ae for the PDPL Executive Regulations and the Child Digital Safety resolutions before
     launch.
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).
+- **Launch messages link to `commons.ae/?s=wa`** (MET: counts members who arrived from WhatsApp; a plain link counts as "direct").
 - Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).
 - Password-reset email tested end to end.
 - **Email (decision 2026-11-17, see "Email" above):**

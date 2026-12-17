@@ -18,6 +18,8 @@ var joinName = "";      /* the name typed on the account step (required, SN-2) �
 var signinEmail = "";   /* sign-up → Sign In hand-off (email taken / confirm first); memory only, used once */
 var handedEmail = "";   /* the email that hand-off was for: a different one signing in drops the typed name (shared phone) */
 var state = null;       /* last jcState() */
+var justJoined = false; /* AHS: this page's own jc_join just worked → "Stay in the loop" once, then on; memory only */
+var loop = { st: null, on: false, busy: false, unknown: false };   /* AHS: this device's jc_push_status; Turned on here */
 
 /* Supabase Auth errors → our codes (err_* strings). Codes first, messages as a
    fallback for servers that predate error codes. */
@@ -183,6 +185,41 @@ var VIEWS = {
     on("otherEmail", doSignOut);
   },
 
+  /* AHS (docs/plans/AHS-contract.md row 4): optional, once, right after the account is made and joined, before the
+     home claim. Why first; then by phone: iPhone in Safari → the Add to Home Screen steps (no Turn On: it can't work
+     there); iPhone app, Android, desktop → Turn On (+ install steps, recommended); another Android browser or no push →
+     open in Chrome / Safari first; blocked → where to fix it. Always Later. No email yet (waits for the daily digest). */
+  loop: function(){
+    var dev = jcPushState(), p = jcInstallPlatform(), body, foot;
+    var recommended = function(){
+      return (p === "app" ? "" : '<p class="help">' + esc(jcT("ahs_recommended")) + '</p>' + jcInstallStepsHtml(p, { ghost: true })) +
+        jcInstallWaHtml(p) + (p === "app" ? "" : jcInstallLinkHtml("../"));
+    };
+    if (loop.on) {
+      body = '<p class="status ok" id="loopState">' + esc(jcT("ahs_loop_on_ok")) + '</p>';
+      foot = '<a class="btn" id="loopNext" href="' + esc(NEXT) + '">' + esc(jcT("ahs_loop_continue")) + '</a>';
+    } else {
+      foot = '<a class="btn ghost" id="loopLater" href="' + esc(NEXT) + '">' + esc(jcT("ahs_loop_later")) + '</a>';
+      if (dev === "ios") body = jcInstallStepsHtml("iphone") + jcInstallWaHtml("iphone") + jcInstallLinkHtml("../");
+      else if (dev === "unsupported" || p === "android_other")
+        body = '<p class="help" id="loopState">' + esc(jcT("ahs_loop_unsupported")) + '</p>' + jcInstallWaHtml(p) + jcInstallLinkHtml("../");
+      else if (dev === "denied")
+        body = '<p class="status warn" id="loopState">' + esc(jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied")) + '</p>' + recommended();
+      /* the status or config read failed: still the step, minus Turn On (no key known to turn on with) */
+      else if (loop.unknown) body = recommended();
+      else body = '<button class="btn" type="button" id="loopOn">' + esc(jcT("wp_turn_on")) + '</button>' + recommended();
+    }
+    el("view").innerHTML =
+      '<h1>' + esc(jcT("ahs_loop_title")) + '</h1>' +
+      '<p class="sub">' + esc(jcT("ahs_loop_lede")) + '</p>' +
+      '<div class="panel jcstack" id="loop">' +
+        '<p class="help" id="loopWhy">' + esc(jcT("ahs_why")) + '</p>' + body + msgBox() + foot +
+      '</div>';
+    jcInstallWire();
+    on("loopOn", doLoopOn);
+    if (!loop.watch) { loop.watch = true; jcInstallOnChange(function(){ if (current === "loop" && !loop.busy) show("loop"); }); }
+  },
+
   member: function(){
     var home = state.me && state.me.home;
     el("view").innerHTML =
@@ -220,6 +257,7 @@ function afterAuth(){
       joinCode = "";
       if (needsName(s)) { show("name"); return; }
       jcCommunityRemember(s.me && s.me.community);   /* LV2: signed in = their own community, on this phone from now on */
+      if (justJoined) return loopOrNext();
       location.href = NEXT;
       return;
     }
@@ -276,9 +314,10 @@ function saveJoinName(){
 function doJoin(btnId){
   busy(btnId, true);
   return rpc("jc_join", { p_community: jcCommunity(), p_code: joinCode })
-    .then(function(){ joinCode = ""; return saveJoinName(); })
+    .then(function(){ joinCode = ""; justJoined = true; return saveJoinName(); })
     .then(function(){ return afterAuth(); })
     .catch(function(e){
+      justJoined = false;                               /* a later sign-in in this page is not a new sign-up (code review L2) */
       return jcState().catch(function(){ return state; }).then(function(s){
         state = s || state;
         if (e.code === "ALREADY_MEMBER_ELSEWHERE" && elsewhere(state)) { joinCode = ""; busy(btnId, false); show("elsewhere"); return; }
@@ -311,8 +350,48 @@ function doSaveName(){
   if (!n) return showErr("NAME_MISSING");
   busy("go", true);
   rpc("jc_display_name_set", { p_name: n })
-    .then(function(){ jcCommunityRemember(state && state.me && state.me.community); location.href = NEXT; })
+    .then(function(){
+      jcCommunityRemember(state && state.me && state.me.community);
+      if (justJoined) return loopOrNext();
+      location.href = NEXT;
+    })
     .catch(function(e){ busy("go", false); showErr(e.code || "UNKNOWN"); });
+}
+
+/* AHS: after a new join, "Stay in the loop" unless there's nothing to offer: this device already on, or the server has
+   no push key yet (contract row 4: only those two). A failed status or config read still shows the step, without
+   Turn On (loop.unknown). Never strands the person: every path ends on the step or the home claim. Shown once. */
+function loopOrNext(){
+  justJoined = false;
+  el("view").innerHTML = '<p class="sub">' + esc(jcT("working")) + '</p>';
+  var cfg = communityCfg ? Promise.resolve(communityCfg)
+    : jcAnon("jc_config_get", { p_community: jcCommunity() }).then(function(c){ if (c) communityCfg = c; return c; }, function(){ return null; });
+  var st = jcPushStatus().then(function(s){ return s && typeof s === "object" && !Array.isArray(s) ? s : null; }, function(){ return null; });
+  return Promise.all([st, cfg]).then(function(r){
+    var s = r[0];
+    if (s && (!s.public_key || (s.this_device && jcPushState() === "ok"))) { location.href = NEXT; return; }
+    /* no status, or no config (no kinds to switch on: Turn On would look done with every kind off, code review M2) */
+    loop.unknown = !s || !r[1];
+    loop.st = loop.unknown ? null : s; loop.on = false;
+    show("loop");
+  }).catch(function(){ location.href = NEXT; });   /* a draw error: never stranded on "Working…" (code review M3) */
+}
+/* Turn On from the step: the same first-device rule as My Home (jcPushTurnOnFirst: every kind this person may have) */
+function doLoopOn(){
+  if (loop.busy || !loop.st) return;
+  var go = jcPushTurnOnFirst(loop.st.public_key, jcPushKindList(communityCfg, state && state.me));   /* the prompt, inside the tap */
+  loop.busy = true; busy("loopOn", true);
+  go.then(function(r){
+    loop.busy = false; loop.on = true; loop.st = r.st;
+    show("loop");
+    if (r.kindsFailed) jcSay("err", jcT("wp_on_kinds_fail"));
+  }, function(e){
+    loop.busy = false;
+    var c = e && e.code;
+    if (c === "PUSH_DENIED") return show("loop");            /* now blocked: the step says where to fix it */
+    busy("loopOn", false);
+    jcSay("err", jcT(c === "PUSH_DISMISSED" ? "wp_dismissed" : c === "RATE_LIMITED" ? "wp_rate" : "wp_on_fail"));
+  });
 }
 
 function doForgot(){
