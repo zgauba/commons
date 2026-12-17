@@ -44,6 +44,23 @@ inside its block, never by editing the shared `module.exports` line.
 | R6 | The Community | `feat/r6-*` |
 | HV2 | Commons home v2 | after the three above (its main file `landing.js` is protected); mockup only until then |
 
+## Next batch (set 2026-12-17)
+- **Every lane runs on the laptop.** No Mac mini lane (Zeeshan, 2026-12-16: "not enough benefit … due to smaller memory"): the bottleneck is review and integration,
+  not the number of lanes. The laptop (16 GB) runs at most two browser-test lanes at a time; other lanes run unit or
+  SQL tests only.
+- **Lane B (Help site install page + For You "Turn on notifications" card, ROADMAP)** starts only once WP-b is on
+  `main` (met: #80, merged 2026-12-16). WP-b and lane B both change Notifications strings: lane B adds its keys only
+  in its own pack file (`commons/assets/strings/<ID>.js`), never in the protected core `commons/assets/strings.js`.
+  Lane B has no ID yet: its `/plan-change` picks one, used for the pack file, the marker blocks and its row below.
+- **Before any lane of a batch starts:**
+  1. One markers PR lands on `main`: each lane's empty marked block in every protected file it needs, and its own
+     pack file, loaded by every page.
+  2. Each lane gets one reserved migration version. The markers PR adds this batch's lanes table to this file
+     (`ID | Feature | Worktree branch | Migration version`; the "Lanes (2026-12-14)" table is the first batch, all
+     merged) with one version per lane. A lane renames nothing at integration; a second migration in a lane takes
+     the next free version after every reserved one and is added to the table. This settles the "pick at live-apply
+     time, or reserve" choice in the first batch's lessons: from this batch on, reserve.
+
 ## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
 Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
 
