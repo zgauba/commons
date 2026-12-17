@@ -1,4 +1,4 @@
--- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost (hrdmhifeynnokzjqtlsa).
+-- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost.
 -- MET-a — platform metrics, database half. Contract docs/plans/MET-contract.md (rows 1–8, 13–15).
 -- Zeeshan 2026-12-17: analytics an investor would want; "yes Option A for the metrics" = one row per account per
 -- active day (no pages, no actions), raw rows deleted after 13 months, aggregates kept, named in the Privacy Policy.
