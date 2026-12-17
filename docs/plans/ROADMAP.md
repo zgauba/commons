@@ -789,6 +789,13 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     "open Commons from the icon and sign in" (no Turn On: it can't work there; the Home Screen app has its own
     sign-in); iPhone from the icon, Android, desktop → **Turn On Notifications** (the tap gives the permission
     prompt). Always a **Later** button; For You keeps the reminder until it's done.
+  - **Android steps too** (Zeeshan 2026-12-17: "Make sure we have instructions for Android as well"). On Android,
+    notifications work in the browser, so **Turn On Notifications** is offered straight away and installing is
+    recommended, not required (an icon on the Home Screen, opens like an app). Steps by browser: **Chrome** → one-tap
+    **Install** button where Chrome offers it (`beforeinstallprompt`), otherwise menu **⋮ → Add to Home screen /
+    Install app**; **Samsung Internet** → menu **☰ → Add page to → Home screen**; other browsers / WhatsApp's own
+    browser → "Open in Chrome first". Same steps on the Help site install page (`/help/install/`), EN + AR, with
+    screenshots for iPhone Safari, Android Chrome and Samsung Internet.
   - **Email in the same step only once the daily digest exists** (decided with Zeeshan 2026-12-17): no checkbox for an
     email that can't arrive yet. When the digest ships, the step adds "Also send me a daily email (only on days with
     news)", opt-in, default off, with the address confirmed at that moment (2026-11-17 answers). Daily stays the only
