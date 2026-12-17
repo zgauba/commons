@@ -29,3 +29,7 @@
 #ptFind{margin-top:10px}
 #ptFind .head{margin-top:6px}
 #ptFindDesc{margin:6px 0 0}
+/* R8F — a list card is narrower than "🚫 Please don't feed me" (≈157px; the card text is 146px wide at 390px, 131px
+   at 360px). The full label stays (PV2c row 4): a chip that has to wrap becomes a rounded box, the wrapped words line
+   up after the emoji. A one-line chip (~19px tall) still has fully round ends at 10px. */
+.ptcard .chip{display:inline-flex; align-items:baseline; gap:4px; border-radius:10px}

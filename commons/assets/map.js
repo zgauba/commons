@@ -3,7 +3,7 @@
 
 var jcTiles = {
   sat: { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-         opts: { maxNativeZoom: 19, maxZoom: 20, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" } },
+         opts: { maxNativeZoom: 19, maxZoom: 20, attribution: "Imagery &copy; Esri, Vantor, Earthstar Geographics" } },
   street: { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
             /* OSM blocks tile requests with no Referer (403 "Access blocked"). The page is
                no-referrer (tokens in URLs), so this layer alone sends the bare origin. */
@@ -34,19 +34,46 @@ function jcDirectionsUrl(lat, lng){
   return "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(lat + "," + lng) + "&travelmode=walking";
 }
 
-/* Street / Satellite: put the tiles on map m and wire the toggle button (it names the OTHER layer).
-   onChange(layer) lets a page remember the choice across redraws. */
-function jcMapLayers(m, btnId, start, onChange){
-  var layer = start === "street" ? "street" : "sat";
-  var tiles = L.tileLayer(jcTiles[layer].url, jcTiles[layer].opts).addTo(m);
-  var b = document.getElementById(btnId);
-  if (b) b.addEventListener("click", function(){
-    layer = layer === "sat" ? "street" : "sat";
-    m.removeLayer(tiles);
-    tiles = L.tileLayer(jcTiles[layer].url, jcTiles[layer].opts).addTo(m);
-    b.textContent = jcT(layer === "sat" ? "pin_street" : "pin_sat");
-    if (onChange) onChange(layer);
+/* One tile layer on map m that tells onFail() (once) when it has never shown a tile: its first finished batch
+   had errors and no tile loaded — the host is blocked or down (R8F). A layer that has loaded tiles never reports,
+   so going offline mid-visit keeps the tiles already on screen. Leaflet fires "load" once a batch is done, errors
+   included. */
+function jcTileLayer(m, layer, onFail){
+  var t = L.tileLayer(jcTiles[layer].url, jcTiles[layer].opts), loaded = 0, failed = 0, told = false;
+  t.on("tileload", function(){ loaded++; });
+  t.on("tileerror", function(){ failed++; });
+  t.on("load", function(){
+    if (told || loaded || !failed || !onFail || !m.hasLayer(t)) return;
+    told = true;
+    /* after Leaflet finishes its own "load" step: removing the layer inside it leaves Leaflet reading a null map */
+    setTimeout(function(){ if (m.hasLayer(t)) onFail(); }, 0);
   });
+  return t.addTo(m);
+}
+
+/* Street / Satellite: put the tiles on map m and wire the toggle button (it names the OTHER layer).
+   onChange(layer) lets a page remember the choice across redraws. If the shown layer can't load at all, the map
+   switches to the other one by itself so it is never blank — once per map, never back (both down = offline: one
+   switch, then it stays). */
+function jcMapLayers(m, btnId, start, onChange){
+  var layer = start === "street" ? "street" : "sat", tiles = null, switched = false;
+  var b = document.getElementById(btnId);
+  function show(l){
+    if (tiles) m.removeLayer(tiles);
+    layer = l;
+    tiles = jcTileLayer(m, l, function(){
+      if (switched) return;
+      switched = true;
+      flip();
+    });
+  }
+  function flip(){
+    show(layer === "sat" ? "street" : "sat");
+    if (b) b.textContent = jcT(layer === "sat" ? "pin_street" : "pin_sat");
+    if (onChange) onChange(layer);
+  }
+  show(layer);
+  if (b) b.addEventListener("click", flip);
 }
 
 /* The phone's position, for "Find Me". It only moves the map / sorts on the phone — never sent or stored.
@@ -337,7 +364,7 @@ function jcMiniMap(node, latlng){
   var m = L.map(node, { zoomControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false,
                         boxZoom: false, keyboard: false, tap: false }).setView(latlng, 17);
   m.attributionControl.setPrefix(false);
-  L.tileLayer(jcTiles.sat.url, jcTiles.sat.opts).addTo(m);
+  var sat = jcTileLayer(m, "sat", function(){ m.removeLayer(sat); jcTileLayer(m, "street"); });   /* never blank (R8F) */
   var c = jcMapColors();
   L.circleMarker(latlng, { radius: 8, weight: 3, color: c.ink, fillColor: c.accent, fillOpacity: .95, interactive: false }).addTo(m);
   return m;

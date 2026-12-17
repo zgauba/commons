@@ -515,3 +515,28 @@ for (const [lang, said] of [["en", "Something in the form isn't valid. Check the
     expect(calls.filter((c) => c.name === "jc_pet_save")).toHaveLength(1);
   });
 }
+
+// R8F: "🚫 Please don't feed me" is wider than a two-column card on a phone; it keeps every word, any wrap stays
+// inside the chip's padding (a rounded box, the wrapped words lined up after the emoji), one-line chips unchanged
+for (const w of [360, 390]) for (const lang of ["en", "ar"]) {
+  test(`R8F list card chip (${w}px, ${lang}): the full label, nothing past the card or onto the chip's curve`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: 844 });
+    const b = petsV2Backend({ extra: [Object.assign({}, BISCUIT, { wanderer: true }),
+      { id: ID(32), kind: "owned", species: "dog", name: "Duke", home: V40, good_to_know: ["no_feed"] }] });
+    await open(page, b, { lang });
+    const chip = page.locator(`[data-pet="${ID(32)}"] .chip.warn`);
+    await expect(chip).toHaveText(lang === "en" ? "🚫 Please don't feed me" : "🚫 من فضلك لا تطعمني");
+    const m = await chip.evaluate((c) => {
+      const card = c.closest(".ptcard").getBoundingClientRect(), box = c.getBoundingClientRect(), cs = getComputedStyle(c);
+      const range = document.createRange(); range.selectNodeContents(c);
+      const pad = parseFloat(cs.paddingLeft);
+      const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+      return { fits: c.scrollWidth <= c.clientWidth, inCard: box.left >= card.left && box.right <= card.right,
+        radius: cs.borderTopLeftRadius, insideCurve: lines.every((r) => r.left >= box.left + pad - 0.5 && r.right <= box.right - pad + 0.5) };
+    });
+    expect(m).toEqual({ fits: true, inCard: true, radius: "10px", insideCurve: true });
+    const one = page.locator(`[data-pet="${ID(20)}"] .chip`).first();                // "Wanderer": one line, as today
+    expect((await one.boundingBox()).height).toBeLessThan(20);
+    if (process.env.SHOT_DIR) await page.locator(".ptgrid").last().screenshot({ path: `${process.env.SHOT_DIR}/pets-list-${lang}-${w}.png` });
+  });
+}

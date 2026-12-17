@@ -4,7 +4,9 @@ Status: proposed 2026-12-17, for Zeeshan to review; applied at integration. Line
 
 R8F's app changes need no protected file. Its tests need one change to the shared e2e stub.
 
-## S1 — `tests/e2e/specs/stub.js`: answer map tiles with a real image
+## S1 — `tests/e2e/specs/stub.js`: answer map tiles with a real image — approved 2026-12-17
+Approved by Zeeshan 2026-12-17 ("Yes to approve changing the test setup so map tiles return an invisible 1×1 image"); applied with the lane in its own commit.
+
 
 | Where (by text) | Before | After | Why | Proof |
 |---|---|---|---|---|
