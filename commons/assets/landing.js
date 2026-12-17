@@ -412,7 +412,7 @@ var ahs = { st: null, asked: false };          /* st: null (not read yet) | jc_p
 function ahsRead(){
   if (ahs.asked) return;
   ahs.asked = true;
-  jcPushSub().then(function(sub){ return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null }); })
+  jcPushStatus()
     .then(function(st){ ahs.st = st && typeof st === "object" && !Array.isArray(st) ? st : "fail"; }, function(){ ahs.st = "fail"; })
     .then(function(){
       var box = el("foryou");

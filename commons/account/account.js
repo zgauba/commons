@@ -196,7 +196,7 @@ var VIEWS = {
         jcInstallWaHtml(p) + (p === "app" ? "" : jcInstallLinkHtml("../"));
     };
     if (loop.on) {
-      body = '<p class="help ahsok" id="loopState">' + esc(jcT("ahs_loop_on_ok")) + '</p>';
+      body = '<p class="status ok" id="loopState">' + esc(jcT("ahs_loop_on_ok")) + '</p>';
       foot = '<a class="btn" id="loopNext" href="' + esc(NEXT) + '">' + esc(jcT("ahs_loop_continue")) + '</a>';
     } else {
       foot = '<a class="btn ghost" id="loopLater" href="' + esc(NEXT) + '">' + esc(jcT("ahs_loop_later")) + '</a>';
@@ -204,7 +204,7 @@ var VIEWS = {
       else if (dev === "unsupported" || p === "android_other")
         body = '<p class="help" id="loopState">' + esc(jcT("ahs_loop_unsupported")) + '</p>' + jcInstallWaHtml(p) + jcInstallLinkHtml("../");
       else if (dev === "denied")
-        body = '<p class="help ahswarn" id="loopState">' + esc(jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied")) + '</p>' + recommended();
+        body = '<p class="status warn" id="loopState">' + esc(jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied")) + '</p>' + recommended();
       else body = '<button class="btn" type="button" id="loopOn">' + esc(jcT("wp_turn_on")) + '</button>' + recommended();
     }
     el("view").innerHTML =
@@ -363,7 +363,7 @@ function loopOrNext(){
   el("view").innerHTML = '<p class="sub">' + esc(jcT("working")) + '</p>';
   var cfg = communityCfg ? Promise.resolve(communityCfg)
     : jcAnon("jc_config_get", { p_community: jcCommunity() }).then(function(c){ if (c) communityCfg = c; return c; }, function(){ return null; });
-  var st = jcPushSub().then(function(sub){ return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null }); });
+  var st = jcPushStatus();
   return Promise.all([st, cfg]).then(function(r){
     var s = r[0];
     /* no config = no kinds to switch on: Turn On here would look done with every kind off (code review M2) */

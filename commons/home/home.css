@@ -15,9 +15,6 @@
 .homehead{display:flex; align-items:center; gap:12px}
 .homehead b{font-size:20px; display:block}
 .homehead span{color:var(--jc-muted); font-size:14px}
-.status{font-size:13.5px; margin:0}
-.status.ok{color:var(--jc-good)}
-.status.warn{color:var(--jc-warn)}
 .invitebox{word-break:break-all; font-size:13px; background:var(--jc-surface-2); border:1px dashed var(--jc-line);
   border-radius:10px; padding:10px 12px; color:var(--jc-ink)}
 .danger{color:var(--jc-danger); border-color:var(--jc-danger)}

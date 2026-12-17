@@ -195,6 +195,8 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Use / Don't | The install page, the sign-up "Stay in the loop" step, My Home → Account → Notifications. Don't write install steps anywhere else; the R3 "Save Commons as an app" details on My Home predate this piece |
 | Reference | `docs/qa/ahs/` |
 
+Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` since AHS (2026-12-17; it was My Home's own). Use it for a one-line state under a control; Events and Pets still carry their own copies.
+
 ### Card actions
 | | |
 |---|---|

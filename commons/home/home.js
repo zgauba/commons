@@ -366,7 +366,7 @@ function shellHtml(){
       '</ul></details>' +
     '</div></div>';
 }
-function bold(k){ return esc(jcT(k)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+var bold = jcInstallBold;   /* **x** → <b>x</b>, shared with the install steps (assets/install.js) */
 function shellMsg(ok, text){ var m = el("shellMsg"); if (m) { m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; } }
 function wireShell(){
   var sec = el("shellSec");
@@ -454,9 +454,7 @@ var PUSH_MODULES = JC_PUSH_MODULES;
 var pushSt = null, pushLoading = null, pushBusy = false;
 function pushLoad(){
   if (pushLoading) return pushLoading;
-  pushLoading = jcPushSub().then(function(sub){
-    return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null });
-  }).then(function(st){
+  pushLoading = jcPushStatus().then(function(st){
     pushSt = st || {};
     /* a re-sync that fails (RATE_LIMITED, offline) is silent: the next visit tries again */
     return jcPushResync(pushSt.public_key).then(function(st2){ if (st2) pushSt = st2; }, function(){});

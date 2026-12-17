@@ -52,6 +52,10 @@ function jcPushReg(){
 function jcPushSub(){
   return jcPushReg().then(function(r){ return r ? r.pushManager.getSubscription() : null; }).catch(function(){ return null; });
 }
+/* jc_push_status for this device (its endpoint, or none): read only, never asks or registers */
+function jcPushStatus(){
+  return jcPushSub().then(function(sub){ return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null }); });
+}
 /* the subscription for this key: the existing one, or a new one (an old key's is dropped first) */
 function jcPushEnsure(reg, key){
   return reg.pushManager.getSubscription().then(function(sub){
