@@ -153,6 +153,14 @@ test.describe("row 10: how someone found Commons", () => {
     expect(named(calls, "jc_join_source_note").map((c) => c.args)).toEqual([{ p_source: "direct" }]);
   });
 
+  test("a stalled note holds the join for at most 3 seconds", async ({ page }) => {
+    const slow = () => new Promise((done) => setTimeout(() => done(ok(null)), 20000));   // the network hangs
+    const { calls } = await stubBackend(page, { rpc: Object.assign(joinRpc(), { jc_join_source_note: slow }) });
+    await joinFlow(page, "account/?view=join");
+    await expect(page).toHaveURL(/\/commons\/home\/$/, { timeout: 8000 });
+    expect(named(calls, "jc_join_source_note")).toHaveLength(1);
+  });
+
   test("a failed note never stops the join", async ({ page }) => {
     const { calls } = await stubBackend(page, { rpc: Object.assign(joinRpc(), { jc_join_source_note: () => raise("TOO_LATE") }) });
     await joinFlow(page, "account/?view=join");

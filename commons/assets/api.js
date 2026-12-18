@@ -386,7 +386,7 @@ function jcHomeNumCmp(a, b){
   return String(a.number).localeCompare(String(b.number), "en", { numeric: true, sensitivity: "base" });
 }
 
-/* Anon-only RPCs (jc_config_get, jc_hit) skip the auth client on purpose: a broken
+/* Anon-only RPCs (jc_config_get, jc_hit_v2) skip the auth client on purpose: a broken
    stored session must never take down the public landing or silence the counter. */
 function jcAnon(name, args, keepalive){
   return fetch(JC_URL + "/rest/v1/rpc/" + name, {
@@ -430,7 +430,12 @@ function jcJoinSourceNote(next){
     if (src === "direct" && localStorage.getItem("jc_src") === "whatsapp") src = "whatsapp";
     localStorage.removeItem("jc_src");
   } catch(e){}
-  return rpc("jc_join_source_note", { p_source: src }).then(function(){}, function(){});
+  /* Waited for so the note is sent before the page moves on, but never more than 3 s: a stalled network must not
+     keep the join button busy (code review M1). A throw or a failure resolves too. */
+  var note;
+  try { note = rpc("jc_join_source_note", { p_source: src }).then(function(){}, function(){}); }
+  catch(e){ return Promise.resolve(); }
+  return Promise.race([note, new Promise(function(done){ setTimeout(done, 3000); })]);
 }
 
 /* The footer, the same on every Commons page (Zee 2026-11-14; was on the Commons home only): Ideas & Feedback for
