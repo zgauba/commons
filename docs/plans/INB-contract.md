@@ -166,7 +166,9 @@ Screens to match:
 - Decided (Claude): no Edge Function or `sw.js` change: pushes already open the item (`/events/?id=…`,
   `/admin/?tab=events`).
 
-## Questions for Zeeshan
+## Questions for Zeeshan (answered 2026-12-18)
+Answered by Zeeshan 2026-12-18 (question box): Q1 "One list (Recommended)" = (A); Q2 "Card just leaves (Recommended)" = (A). Both match the contract as written; no contract row changes.
+
 - **Q1. How To do and News sit in the list.** Recommendation **(A)**: one list in today's order (missing → to-do →
   deadline → booking); News cards are told apart by their Seen ✕ button and kicker. (B): two headed groups, "To Do"
   first, then "News" (missing pets would move below the to-dos). The contract is written for (A); (B) changes rows 6–8
