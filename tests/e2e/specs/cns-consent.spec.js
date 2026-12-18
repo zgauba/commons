@@ -169,7 +169,9 @@ test("row 3: invite: box required; a failed record → no accept; then record be
 
 test("row 3: editing an existing home does not ask again", async ({ page }) => {
   const st = { me: Object.assign({}, MEMBER_NO_HOME, { home: HOME_V12 }) };
-  await stubBackend(page, { rpc: { jc_me_get: (a, ctx) => (ctx.signedIn ? ok(st.me) : raise("NOT_SIGNED_IN")) } });
+  const { calls } = await stubBackend(page, { rpc: {
+    jc_me_get: (a, ctx) => (ctx.signedIn ? ok(st.me) : raise("NOT_SIGNED_IN")),
+    jc_home_edit: (a) => { st.me = Object.assign({}, st.me, { home: Object.assign({}, st.me.home, { number: a.p_number }) }); return ok(st.me); } } });
   await page.goto("account/");
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("correct-horse");
@@ -179,6 +181,11 @@ test("row 3: editing an existing home does not ask again", async ({ page }) => {
   await page.locator("#toEdit").click();
   await expect(page.locator("h1")).toHaveText("Fix Your House Details");
   await expect(page.locator("#cnsHome")).toHaveCount(0);
+  await page.locator("#number").fill("14");
+  await page.locator("#go").click();                                   // save the edit: no acknowledgement asked or recorded
+  await expect(page.locator(".homehead b")).toHaveText("Villa 14");
+  expect(calls.some((c) => c.name === "jc_consent_record")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_home_edit")).toBe(true);
 });
 
 test("row 3: Arabic, right-to-left: the claim box and its error", async ({ page }) => {
