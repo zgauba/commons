@@ -36,6 +36,7 @@ en: [
 ["Your name (required)", "So your household, organizers and programme members know who they are dealing with"],
 ["Your community and the date you joined", "To show you the right community and nothing from another"],
 ["Your settings (tab bar, start page, language, notification choices)", "To keep the app the way you set it"],
+["What you agreed to when you joined and when you claimed or joined a home: the version of this policy and the Terms you were shown, and the time", "To show what you agreed to and when"],
 ["Sign-in records: time, IP address and browser type", "Kept by our sign-in provider to keep you signed in and to spot misuse"],
 ["Counts of attempts (for example wrong codes, reports sent per day)", "To limit abuse. Counted per account, not per device"]
 ]],
@@ -148,7 +149,7 @@ en: [
 
 ["h2", "7. Sending data outside the UAE"],
 ["p", "Because of section 6, your data leaves the UAE: it is stored in India and handled by companies in the United States and on worldwide networks. The data protection laws of those countries differ from the UAE's."],
-["p", "We do this because Commons cannot work without a database, a host and email, so the transfer is necessary to provide the service you asked for when you joined. By joining, you agree to this policy, including this section."],
+["p", "We do this because Commons cannot work without a database, a host and email, so the transfer is necessary to provide the service you asked for when you joined. When you join, you are asked to confirm that you have read this policy, including this section."],
 ["p", "How it is protected: data travels encrypted; the database is closed to the public internet except through Commons' own checked functions; and we use each company under its data processing terms, which bind it to protect the data and use it only on our instructions."],
 
 ["h2", "8. How long we keep it"],
@@ -174,6 +175,7 @@ en: [
 ["Organizer log, notices and the record of status changes", "Organizer log: 24 months. Notices, once resolved, and status changes: 12 months. Booking status changes: 90 days. The log's link to an account, as the organizer who acted or the member acted on, is removed when that account is deleted"],
 ["Cats programme record (feeding visits, sightings, vet visits, incidents)", "Kept as the programme's lasting record. When a volunteer's or coordinator's account is deleted, their name on what they logged is removed and the entry shows \"Former volunteer\""],
 ["For You Seen marks", "The item ends, or your account is deleted"],
+["The record of what you agreed to (version and time)", "Your account is deleted"],
 ["Activity record (date only)", "13 months after its date, then only totals not tied to any account or name; deleted with your account"]
 ]],
 
@@ -250,6 +252,7 @@ ar: [
 ["اسمك (مطلوب)", "ليعرف أفراد أسرتك والمنظّمون وأعضاء البرنامج من يتعاملون معه"],
 ["مجتمعك وتاريخ انضمامك", "لنعرض لك المجتمع الصحيح ولا شيء من مجتمع آخر"],
 ["إعداداتك (شريط التبويب، صفحة البدء، اللغة، خيارات الإشعارات)", "لنُبقي التطبيق كما ضبطته"],
+["ما وافقت عليه عند انضمامك وعند تسجيل منزلك أو انضمامك إلى منزل: نسخة هذه السياسة والشروط التي عُرضت عليك، والوقت", "لنبيّن ما وافقت عليه ومتى"],
 ["سجلات الدخول: الوقت وعنوان IP ونوع المتصفح", "يحتفظ بها مزوّد تسجيل الدخول لإبقائك مسجّلاً ولاكتشاف إساءة الاستخدام"],
 ["أعداد المحاولات (مثل الرموز الخاطئة، والبلاغات المرسلة يومياً)", "للحد من إساءة الاستخدام. تُحسب لكل حساب لا لكل جهاز"]
 ]],
@@ -362,7 +365,7 @@ ar: [
 
 ["h2", "7. نقل البيانات خارج الإمارات"],
 ["p", "بسبب ما ورد في القسم 6 تغادر بياناتك الإمارات: فهي مخزّنة في الهند وتعالجها شركات في الولايات المتحدة وعلى شبكات حول العالم. وقوانين حماية البيانات في تلك البلدان تختلف عن قانون الإمارات."],
-["p", "نفعل ذلك لأن كومنز لا يعمل دون قاعدة بيانات ومضيف وبريد إلكتروني، فالنقل ضروري لتقديم الخدمة التي طلبتها عند انضمامك. وبانضمامك فإنك توافق على هذه السياسة، بما فيها هذا القسم."],
+["p", "نفعل ذلك لأن كومنز لا يعمل دون قاعدة بيانات ومضيف وبريد إلكتروني، فالنقل ضروري لتقديم الخدمة التي طلبتها عند انضمامك. وعند انضمامك يُطلب منك أن تؤكد أنك قرأت هذه السياسة، بما فيها هذا القسم."],
 ["p", "كيف تُحمى البيانات: تنتقل مشفّرة؛ وقاعدة البيانات مغلقة أمام الإنترنت العام إلا عبر دوال كومنز الخاصة التي تتحقق من الطلبات؛ ونستخدم كل شركة بموجب شروط معالجة البيانات الخاصة بها، وهي تلزمها بحماية البيانات واستخدامها بناءً على تعليماتنا فقط."],
 
 ["h2", "8. مدة الاحتفاظ بها"],
@@ -388,6 +391,7 @@ ar: [
 ["سجل المنظّمين والإشعارات وسجل تغييرات الحالة", "سجل المنظّمين: 24 شهراً. الإشعارات بعد حلّها وتغييرات الحالة: 12 شهراً. تغييرات حالة الحجوزات: 90 يوماً. ويُزال ارتباط السجل بحساب، سواء كمنظّم قام بالإجراء أو كعضو وقع عليه الإجراء، عند حذف ذلك الحساب"],
 ["سجل برنامج القطط (زيارات الإطعام والمشاهدات وزيارات الطبيب البيطري والحوادث)", "يُحتفظ به كسجل دائم للبرنامج. وعند حذف حساب متطوع أو منسّق يُزال اسمه عمّا سجّله ويظهر في الإدخال \"متطوع سابق\""],
 ["علامات \"تمت المشاهدة\" في \"لك\"", "ينتهي العنصر، أو يُحذف حسابك"],
+["سجل ما وافقت عليه (النسخة والوقت)", "يُحذف حسابك"],
 ["سجل النشاط (التاريخ فقط)", "13 شهراً بعد تاريخه، ثم لا تبقى إلا إجماليات غير مرتبطة بأي حساب أو اسم؛ ويُحذف مع حسابك"]
 ]],
 

@@ -21,6 +21,7 @@ var cfg = null;         /* the member's community config (villages, map) */
 var current = null;
 var map = null;         /* live Leaflet map while the pin view is open */
 var claimSel = { village: null, type: null };
+var homeAgreed = false; /* CNS: the home-location box ticked on this page visit (survives a language re-render) */
 
 /* ---------- small UI helpers ---------- */
 /* page helpers: the shared copies in assets/api.js (structural audit SA-1) */
@@ -252,6 +253,8 @@ function claimForm(editing){
         '<input id="building" type="text" maxlength="20" autocomplete="off"></label>' +
       '<label><span id="numLabel">' + esc(jcT(claimSel.type === "apartment" ? "claim_number_apt" : "claim_number")) + '</span>' +
         '<input id="number" type="text" inputmode="text" maxlength="12" autocomplete="off" required></label>' +
+      /* CNS (ROADMAP R8 Legal pack): claiming puts the home on the map, so the acknowledgement is required; not on edit */
+      (editing ? '' : jcConsentBoxHtml("home_location", "../", homeAgreed)) +
       msgBox() +
       /* editing: Save + Cancel side by side, like Pin Your Home (H4) */
       (editing ? '<div class="row">' : '') +
@@ -265,6 +268,7 @@ function claimForm(editing){
   /* no villages = the community config didn't load: say so, never an empty form */
   if (!villages.length) showErr("NETWORK");
   on("back", function(){ show("myhome"); });
+  if (!editing) el("cnsHome").addEventListener("change", function(){ homeAgreed = this.checked; });
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-village]"), function(b){
     b.addEventListener("click", function(){
@@ -289,11 +293,15 @@ function claimForm(editing){
     ev.preventDefault();
     if (!claimSel.village) return showErr("BAD_VILLAGE");
     if (!claimSel.type) return showErr("BAD_HOME_TYPE");
+    if (!editing && !homeAgreed) return showErr("CNS_HOME_REQUIRED");
     busy("go", true);
-    rpc(editing ? "jc_home_edit" : "jc_home_claim", {
-      p_village: claimSel.village, p_type: claimSel.type,
-      p_building: claimSel.type === "apartment" ? el("building").value : null,
-      p_number: el("number").value
+    /* CNS: the acknowledgement is recorded first; if that fails, no claim */
+    (editing ? Promise.resolve() : jcConsentRecord("home_location")).then(function(){
+      return rpc(editing ? "jc_home_edit" : "jc_home_claim", {
+        p_village: claimSel.village, p_type: claimSel.type,
+        p_building: claimSel.type === "apartment" ? el("building").value : null,
+        p_number: el("number").value
+      });
     }).then(function(m){
       state.me = m;
       show(editing ? "myhome" : "pin");
@@ -666,11 +674,19 @@ function acceptInvite(){
   current = "invite";
   el("view").innerHTML =
     '<h1>' + esc(jcT("invite_title")) + '</h1>' +
-    '<div class="panel"><p class="sub">' + esc(jcT("invite_ask")) + '</p>' + msgBox() +
+    '<div class="panel"><p class="sub">' + esc(jcT("invite_ask")) + '</p>' +
+      jcConsentBoxHtml("home_location", "../", homeAgreed) + msgBox() +
       '<button class="btn" type="button" id="inviteYes">' + esc(jcT("invite_yes")) + '</button>' +
       '<button class="btn ghost" type="button" id="inviteNo">' + esc(jcT("invite_no")) + '</button></div>';
   on("inviteNo", function(){ home() ? show("myhome") : show("claim"); });
-  on("inviteYes", function(){ busy("inviteYes", true); doAccept(token); });
+  el("cnsHome").addEventListener("change", function(){ homeAgreed = this.checked; });
+  /* CNS: joining a home puts you on the map too: the same required acknowledgement, recorded before the accept */
+  on("inviteYes", function(){
+    if (!homeAgreed) return showErr("CNS_HOME_REQUIRED");
+    busy("inviteYes", true);
+    jcConsentRecord("home_location").then(function(){ return doAccept(token); },
+                                          function(e){ busy("inviteYes", false); showErr(e.code); });
+  });
 }
 
 function doAccept(token){

@@ -183,6 +183,16 @@ async function stubBackend(page, opts = {}) {
 /* === end INB === */
 
 /* === CNS (Consent tick box + home-pin acknowledgement) additions === */
+// CNS: every stubbed backend answers jc_consent_record (the join and home-claim steps record before their own call)
+// unless a spec gives its own. A wrapper, because the default handlers sit outside this block; integration folds the
+// handler into stubBackend's defaults (docs/plans/CNS-shared-changes.md C1) and drops the wrapper.
+const cnsStubBackend = stubBackend;
+// eslint-disable-next-line no-func-assign
+stubBackend = function (page, opts = {}) {
+  return cnsStubBackend(page, Object.assign({}, opts, {
+    rpc: Object.assign({ jc_consent_record: () => ({ status: 204, body: null }) }, opts.rpc || {}),
+  }));
+};
 /* === end CNS === */
 
 module.exports = { stubBackend, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };

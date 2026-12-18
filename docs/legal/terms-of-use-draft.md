@@ -11,8 +11,8 @@ Personal Data Protection Law (No. 45 of 2021), Cybercrimes Law (No. 34 of 2021),
 
 These Terms apply from the date it is published.
 
-These are the rules for using Commons. By joining, you agree to them. If you do not agree
-with them, do not join.
+These are the rules for using Commons. You accept them when you tick the box on the join screen. If you do not
+agree with them, do not join.
 
 How your personal data is handled is set out separately, in the [Privacy Policy](privacy-policy-draft.md).
 
