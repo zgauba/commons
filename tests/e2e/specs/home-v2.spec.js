@@ -28,7 +28,7 @@ test("HV2c: a hub visit makes 3 reads + the hit: config, me, jc_home_for_me; nev
   const rpcs = calls.filter((c) => c.kind === "rpc" && c.signedIn !== undefined && c.name !== "jc_push_status").map((c) => c.name);
   expect(named(calls, "jc_home_for_me")).toHaveLength(1);
   for (const n of ["jc_pets_alerts", "jc_market_for_me", "jc_events_list", "jc_my_bookings", "jc_cat_reports_list"]) expect(rpcs, n).not.toContain(n);
-  expect([...new Set(rpcs)].sort()).toEqual(["jc_config_get", "jc_hit", "jc_home_for_me", "jc_me_get"]);
+  expect([...new Set(rpcs)].sort()).toEqual(["jc_active_mark", "jc_config_get", "jc_hit_v2", "jc_home_for_me", "jc_me_get"]);
 });
 
 test("HV2c: every module the read covers is off (Cats on, but no Cats role) → no jc_home_for_me call, the friendly card", async ({ page }) => {

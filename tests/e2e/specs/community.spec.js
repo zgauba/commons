@@ -249,7 +249,7 @@ test("module off: message, no RPC", async ({ page }) => {
     signedIn = true;
     await expect(page.locator("#cmOff")).toHaveText("The Community isn't switched on here yet.");
     expect(calls.filter((c) => c.name === "jc_directory_list" || c.name === "jc_info_pages")).toEqual([]);
-    expect(calls.some((c) => c.name === "jc_hit" && c.args.p_page === "community")).toBe(false);
+    expect(calls.some((c) => c.name === "jc_hit_v2" && c.args.p_page === "community")).toBe(false);
     await page.unrouteAll({ behavior: "ignoreErrors" });
   }
 });

@@ -76,6 +76,9 @@ async function stubBackend(page, opts = {}) {
   const rpcHandlers = Object.assign({
     jc_config_get: () => ok(CONFIG),
     jc_hit: () => ({ status: 204, body: null }),
+    jc_hit_v2: () => ({ status: 204, body: null }),
+    jc_active_mark: () => ({ status: 204, body: null }),
+    jc_join_source_note: () => ({ status: 204, body: null }),
     jc_me_get: (args, ctx) => (ctx.signedIn ? ok(MEMBER) : raise("NOT_SIGNED_IN")),
     // HV2c: the hub's one For You read; an empty answer unless a spec gives its own
     jc_home_for_me: (args, ctx) => (ctx.signedIn ? ok({ v: 1, failed: [] }) : raise("NOT_SIGNED_IN")),
@@ -175,8 +178,6 @@ async function stubBackend(page, opts = {}) {
   return { calls, escaped };
 }
 
-/* === MET (Platform metrics, app part (MET-b)) additions === */
-/* === end MET === */
 
 /* === INB (For You as the notification inbox) additions === */
 /* === end INB === */

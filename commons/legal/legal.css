@@ -1,0 +1,14 @@
+/* LEG: Privacy Policy and Terms of Use pages. Scoped to .legal; frame, .panel and .btn come from app.css. */
+.legal{display:flex; flex-direction:column; gap:14px}
+.legal h1{margin:0}
+.legal .legh2{font-size:17px; font-weight:800; margin:14px 0 0}
+.legal .legh3{font-weight:700; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--jc-muted); margin:8px 0 0}
+.legal .legp, .legal .legul{margin:0; font-size:15px; line-height:1.55; overflow-wrap:anywhere}
+.legal .legul{padding-inline-start:20px; display:flex; flex-direction:column; gap:6px}
+.legal a{color:var(--jc-accent)}
+.legtable{display:flex; flex-direction:column; gap:7px}
+.legrow.panel{display:flex; flex-direction:column; gap:4px; padding:12px 14px}
+.legrow .legkey, .legrow .legcell{margin:0; font-size:14.5px; line-height:1.5; overflow-wrap:anywhere}
+.legrow .legkey{font-weight:700}
+.legrow .leglabel{color:var(--jc-muted)}
+.legnav{display:flex; flex-direction:column; gap:12px; margin-top:12px}

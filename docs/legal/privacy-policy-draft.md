@@ -3,14 +3,17 @@ DRAFT 3, 2026-12-18 (Zeeshan's decisions of 2026-12-17 applied; retention rules 
 Written against the live JubailCommons database and the app as of 2026-12-18, and the official English text of
 UAE Federal Decree-Law No. 45 of 2021 (uaelegislation.gov.ae, read 2026-12-17).
 [[GATE: …]]  = include only once the named feature is live.
-Plan-dependent values (Supabase Free plan today): sign-in event log 24 hours, request logs 1 day, no backups.
-On Supabase Pro these become 7 days, 7 days, and daily backups kept 7 days (add a Backups row then).
+Plan-dependent values (Supabase Free plan today): sign-in event log 24 hours, request logs 1 day, no provider backups.
+On Supabase Pro these become 7 days, 7 days, and provider backups kept 7 days (add a row for them then).
+Backups today are our own (BKP-a/b, live 2026-12-18): nightly, on the operator's Mac in the UAE, 14 kept, photos not included.
 Rule kept: present-tense facts, no promises about the future (CLAUDE.md, "PII only when necessary").
 -->
 
 # Privacy Policy
 
-**Commons** (commons.ae) · Version 1.0 · In force from [[FILL: date, to be decided]]
+**Commons** (commons.ae) · Version 1.0 · Last updated: 18 December 2026
+
+This policy applies from the date it is published.
 
 This policy says what Commons keeps about you, why, who can see it, which companies handle it, where it goes and how
 long it stays. It applies to commons.ae and every community on it, including Jubail Commons.
@@ -124,6 +127,12 @@ in your community keeps nothing.
 |---|---|
 | For each phone or browser you turn them on for: its push address, two encryption keys, the language and when it was last seen | To send you the notifications you chose. Up to 5 devices per account |
 
+### For You (Seen marks)
+
+| What | Why |
+|---|---|
+| For each item on your For You list that you mark Seen: which item, and when | So an item you dismissed stays hidden, and shows again once if it changes |
+
 ### Organizers
 
 | What | Why |
@@ -150,9 +159,8 @@ before or with the change that starts recording (MET-b). Wording from docs/plans
 date only, not the time, the pages you opened or what you did. We use these records to count how many residents use
 Commons each day, week and month, and how many keep using it in the months after they join. Each record is deleted
 13 months after its date; after that we keep only totals, which are not tied to any account or name. If you delete
-your account, its activity records are deleted with it. [[GATE: backups (Supabase Pro). There are no backups on the
-Free plan, so this next sentence is only true once backups exist.]] Deleted records leave our backups as those
-backups expire on their normal schedule.
+your account, its activity records are deleted with it. Deleted records leave our backups as those backups expire:
+within 14 days (section 8).
 
 **Visit counts.** We count visits to each page per hour, and whether Commons was opened from your Home Screen or in
 a browser, as totals only. These counts use no cookies, we do not store IP addresses with them, and they are not
@@ -212,7 +220,8 @@ your device, as the table says. Most are outside the UAE.
 |---|---|---|---|
 | **Supabase** (Supabase, Inc.) | The database, sign-in and its emails, photo storage and scheduled jobs | Everything in section 3 | Stored in **India** (Mumbai). The company is in the **United States** |
 | **Cloudflare** (Cloudflare, Inc.) | Serves the app's pages | Your IP address and the pages your browser asks for | Its worldwide network. The company is in the **United States** |
-| **Resend** (Resend, Inc.) | Sends email from a commons.ae address | The alert to the person who runs Commons that feedback arrived (home labels only, never the text). Where an account email, such as a password reset, is sent from a commons.ae address: your email address and that email | **United States** |
+| **Resend** (Resend, Inc.) | Sends email from a commons.ae address | The alert to the person who runs Commons that feedback arrived (home labels only, never the text). Where an account email, such as a password reset, is sent from a commons.ae address: your email address and that email. A short alert to the person who runs Commons when a nightly backup fails: it names the step that failed and holds no resident data | **United States** |
+| **Healthchecks.io** (SIA Monkey See Monkey Do) | Notices when the nightly backup does not report in | A signal that a backup ran, with its time. No resident data | **Latvia** (European Union) |
 | **OpenStreetMap Foundation** | Street map images | Your IP address and which part of the map you look at. Your device asks for these directly | United Kingdom and its worldwide servers |
 | **Esri** | Satellite map images | The same | **United States** and its worldwide servers |
 | **Apple, Google, Mozilla, Microsoft** | Deliver notifications to your phone or browser, whichever makes it | That a message was sent to your device, when, and its size. The message is encrypted; they cannot read it | Worldwide |
@@ -228,8 +237,7 @@ Because of section 6, your data leaves the UAE: it is stored in India and handle
 and on worldwide networks. The data protection laws of those countries differ from the UAE's.
 
 We do this because Commons cannot work without a database, a host and email, so the transfer is necessary to provide
-the service you asked for when you joined. When you join, you are asked to confirm that you have read this policy,
-including this section.
+the service you asked for when you joined. By joining, you agree to this policy, including this section.
 
 How it is protected: data travels encrypted; the database is closed to the public internet except through Commons'
 own checked functions; and we use each company under its data processing terms, which bind it to protect the data
@@ -242,6 +250,7 @@ and use it only on our instructions.
 | Account (email, password, name, settings) | You delete your account, or a community admin removes it. A sign-in that never joined a community is deleted after 30 days without use |
 | Sign-in sessions (with the IP address and browser type) | You sign out, or your account is deleted |
 | Our database provider's own logs (time, IP address, the request) | Sign-in events: 24 hours. Other requests: 1 day |
+| Backups of the database | The 14 newest nightly backups are kept; older ones are deleted. A record deleted from Commons can therefore stay in a backup for up to 14 days. Backups do not include photos. They stay on the operator's Mac mini in the UAE and are not copied anywhere else |
 | Household membership | You leave the home or delete your account |
 | Court bookings | 90 days after the slot. After that only hourly totals remain, with no home |
 | Pet sightings | Who sent it: erased within 48 hours. The sighting: 30 days |
@@ -258,6 +267,7 @@ and use it only on our instructions.
 | Your home's entry (address and pin) | Kept while the community uses Commons, including after you leave: it records where the house is on the community map, not who lives there |
 | Organizer log, notices and the record of status changes | Organizer log: 24 months. Notices, once resolved, and status changes: 12 months. Booking status changes: 90 days. The log's link to an account, as the organizer who acted or the member acted on, is removed when that account is deleted |
 | Cats programme record (feeding visits, sightings, vet visits, incidents) | Kept as the programme's lasting record. When a volunteer's or coordinator's account is deleted, their name on what they logged is removed and the entry shows "Former volunteer" |
+| For You Seen marks | The item ends, or your account is deleted. |
 | Activity record (date only) | 13 months after its date, then only totals not tied to any account or name; deleted with your account. [[GATE: metrics (MET)]] |
 
 ## 9. If you leave
@@ -298,6 +308,10 @@ Office** (or the federal authority that takes over its role). We would like the 
 The database accepts no direct reads or writes from the internet: every request goes through a function that checks
 who you are and which community you belong to. Photos are in private storage and are shown through links that expire.
 Passwords and access codes are stored only in scrambled form. All traffic is encrypted.
+
+Backups: each night a copy of the database is saved on a Mac mini run by the person who runs Commons, in the UAE, in an
+account only that purpose uses. It holds the data in section 3, and sign-in accounts with passwords only in scrambled
+(bcrypt) form. It does not hold photos. The 14 newest copies are kept. The copies stay on that Mac mini in the UAE: they are not copied to any cloud, Time Machine or other backup service.
 
 No system is perfectly secure. If a breach puts your data's privacy at risk, we will tell you and the regulator, as
 the law requires, and say what we have done about it.

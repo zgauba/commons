@@ -884,7 +884,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   every module (Events, Courts, Pets incl. stray reports, The Community, My Home, Organizer Tools), EN + AR, against
   what the screens actually do at launch. Help was written feature by feature, so expect stale steps and drift.
   After the last feature (Commons home v2) so it's reviewed once, against the final app.
-- **Platform metrics (investor-grade, first-party)**  ·  DB + app  ·  **pre-launch; Option A chosen by Zeeshan 2026-12-17; plan `docs/plans/MET-contract.md` (MET-a database ✓ applied live 2026-12-17 #99, MET-b app next)** (Zeeshan 2026-12-17:
+- **Platform metrics (investor-grade, first-party)**  ·  DB + app  ·  **pre-launch; Option A chosen by Zeeshan 2026-12-17; plan `docs/plans/MET-contract.md` (MET-a database ✓ applied live 2026-12-17 #99, MET-b app ✓ integrated 2026-12-18, PR pending merge)** (Zeeshan 2026-12-17:
   "make sure I have enough analytics being captured that would be important for an investor to know if we ever want
   to commercialize this")  ·  needs `/plan-change` + `/db-rehearse`. Today: hourly `jc_snapshots` (homes, accounts,
   Events, Bookings, Pets, Cats, traffic) and the anonymous `jc_hits` page × hour counter. Missing:
@@ -977,6 +977,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   Commons) from `docs/plans/MET-contract.md`; they must be in force before or with MET-b, which starts recording) (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
   processes it). The promise was removed from the join screen and join help on 2026-12-16 (`copy/privacy-no-promise`);
   once the page exists, the join screen gets one line "By joining, you agree to the Privacy Policy" linking to it.
+  **Built in #115 (2026-12-18):** `/legal/privacy/` and `/legal/terms/` (EN + AR), the join-screen line "By joining, you agree to the Privacy Policy and the Terms of Use", and footer links on every page. The required tick box + its log stay open (legal-pack DB lane); the Terms intro and Privacy section 7 go back to the tick-box wording when it ships.
   Zeeshan is researching what UAE law requires (PDPL, cross-border transfer to Supabase in India and Resend in the US,
   Terms of Use). Processors to name: Supabase, Cloudflare, Resend, OpenStreetMap, Esri, Apple / Google / Mozilla /
   Microsoft (push).
@@ -1005,6 +1006,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   - **Rights:** account deletion exists; data export by email request at launch (self-service later).
   - Re-check uaelegislation.gov.ae for the PDPL Executive Regulations and the Child Digital Safety resolutions before
     launch.
+  - **Re-check the Privacy Policy and Terms before launch; if the text changes, update Last updated** (the pages carry "Last updated: 18 December 2026" and apply from publication; no fixed in-force date, Zeeshan 2026-12-18).
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).
 - **Launch messages link to `commons.ae/?s=wa`** (MET: counts members who arrived from WhatsApp; a plain link counts as "direct").
 - Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).
@@ -1028,9 +1030,10 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   best option"): Esri keyless satellite + OpenStreetMap street, no key (research `docs/plans/MT-map-tiles-research.md`).
   Left: the ~10-line `tileerror` swap to the other layer so the map is never blank; fix the "Maxar" credit (Esri now
   says Vantor). Revisit an Esri key only if the keyless endpoint is ever blocked.
-- **Upgrade JubailCommons to Supabase Pro** (backups; KG 8) before any resident data, spend cap on.
+- ~~**Upgrade JubailCommons to Supabase Pro** (backups; KG 8) before any resident data, spend cap on.~~ **Superseded 2026-12-18:** launch on
+  Supabase **Free** with our own nightly backups (BKP, see "Decisions (2026-12-18)"). Revisit Pro only if the Free limits bite.
 - Supabase dashboard: ~~email confirmation OFF~~ ✓ off (public Auth settings, re-read 2026-12-10), **leaked-password protection ON** (Pro-only —
-  after the upgrade),
+  not available on Free: risk accepted 2026-12-18, see BKP decisions),
   Auth rate limits raised for the invite burst, Site URL + redirect allowlist for commons.ae.
 - **Manual verification run** (synthesis S6, KG 11 + KG 15) — two-tab concurrency (rate-limit lock, event-admin
   link cap + accept vs close, capacity at the last place — **this one before the first capacity event**),
@@ -1173,6 +1176,19 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
   first. Full rules: "Email" above; launch setup in R8.
 - **Display names:** clean + reserved-name block + admin "clear name" before any real resident joins (R7), not during
   testing.
+
+## Decisions (2026-12-18)  ·  BKP: nightly backup (Zeeshan)
+
+Supabase Free keeps no backups, so BKP builds our own. Contracts: `docs/plans/BKP-contract.md` (a), `docs/plans/BKP-b-contract.md` (b).
+
+- **Launch on Supabase Free** (not Pro). **Leaked-password protection (Pro-only) is off: risk accepted.**
+- **Backups run on the operator's Mac mini**, nightly 08:00 Dubai, in their own standard account, separate from any future CI runner account. The 14 newest are kept.
+- **Photos are not backed up in phase 1** (the database dump holds only the `storage.objects` index).
+- **Failure email** (Resend, send-only key) plus **healthchecks.io** for "no backup in 2 days".
+- Sign-in accounts come through an export function (`jc_private.backup_auth_export()`), because `postgres` cannot share the `auth` tables. Supabase's PUBLIC grants on schema `net` (outbound HTTP reach for the backup login) are accepted (`docs/qa/bkp-a-db-security-review-2026-12-18.md`, R1).
+- The push (VAPID) key pair, the one secret the backup cannot recover, is stored in the operator's password manager.
+- Status: ✅ **BKP-a DONE 2026-12-18** (#111: read-only role `jc_backup_reader`, migration `20261218100000`). ✅ **BKP-b DONE 2026-12-18** (#112: nightly job, failure email, keep-alive, restore rehearsal `docs/qa/bkp-b-restore-rehearsal-2026-12-18.md`). ✅ **BKP-c** (this closeout): Privacy Policy draft, MET wording, manifest.
+- **Open (not done):** the BKP-b review's fixes R1–R4 (lock race, `/usr/local` umask, silent missing certificate, Resend error body in the status log) are in the parallel PR `fix/bkp-c-scripts`; treat them as open until it merges.
 
 ## Decisions (2026-12-09)
 

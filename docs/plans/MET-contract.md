@@ -53,6 +53,7 @@ Note for Zeeshan 2026-12-17: the Privacy Policy wording below was edited after t
 review M2, L1, L2): "totals that do not identify anyone" → "totals, which are not tied to any account or name" (a cohort
 of one is visible to the owner); "no IP addresses" → "we do not store IP addresses with them" (hosting providers see
 IPs); a sentence on backups added. No Done-when row changed.
+Updated 2026-12-18 (BKP-c): the backups sentence now says "within 14 days", matching the nightly backup on the operator's Mac (14 kept; BKP-b #112), replacing "on their normal schedule", which assumed Supabase Pro backups.
 
 ## Privacy Policy wording (for the R8 legal pack)
 
@@ -60,8 +61,7 @@ IPs); a sentence on backups added. No Done-when row changed.
 > date only, not the time, the pages you opened or what you did. We use these records to count how many residents use
 > Commons each day, week and month, and how many keep using it in the months after they join. Each record is deleted
 > 13 months after its date; after that we keep only totals, which are not tied to any account or name. If you delete your account,
-> its activity records are deleted with it. Deleted records leave our backups as those backups expire on their normal
-> schedule.
+> its activity records are deleted with it. Deleted records leave our backups as those backups expire: within 14 days.
 >
 > **Visit counts.** We count visits to each page per hour, and whether Commons was opened from your Home Screen or in
 > a browser, as totals only. These counts use no cookies, we do not store IP addresses with them, and they are not linked to you or your

@@ -1,5 +1,10 @@
 # MET — shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
 Status: proposed 2026-12-17 (planning half). For Zeeshan to review at integration; applied one lane at a time.
+**A1–A5 applied in the MET-b integration PR (`feat/met-b-integrate`, 2026-12-18), in the real lines; the MET marker-block replacements are deleted.** **Approved by Zeeshan 2026-12-18:** A1–A5. At integration, put them into the real lines as written below (edit `jcHit`,
+`jcState`, the Organizer Tools row list and the `stub.js` defaults in place), then delete the end-of-file replacements in the
+MET marker blocks (`jcHit = …`, `jcStateBeforeMet`, `admCommunityHtmlBeforeMet` + its markup-string `replace`, the
+document click handler). Why: the A4 search for the Access button's markup fails silently if that markup changes.
+A6–A8 are already on `main` (no action).
 Line numbers are from `main` at `cf52bdd`; re-find each by its text at integration. MET has **no marker block in any
 protected file** (the batch-2 markers PR #94 predates MET), so every protected-file change is listed here.
 
@@ -18,6 +23,7 @@ protected file** (the batch-2 markers PR #94 predates MET), so every protected-f
 ## A. Changes to protected files
 
 ### A1 — `commons/assets/api.js` ~line 400, `jcHit`: send the installed flag (MET-b)
+**Status 2026-12-18 (MET-b): A1: done in the MET block of `api.js`, no shared change needed. `jcHit` is reassigned there (a later assignment of the same name, nothing above it edited) to call `jc_hit_v2` with `p_installed: jcStandalone()`. The before → after text below is kept for the record; if Zeeshan prefers the edit in place, apply it and delete the reassignment.**
 Before:
 ```js
 function jcHit(page){
@@ -34,6 +40,7 @@ Why: installed vs browser for the funnel, anonymous (row 9). `jc_hit` stays live
 Proof: `metrics.spec.js` (standalone emulation → `p_installed: true`); every module spec that checks its hit.
 
 ### A2 — `commons/assets/api.js`, `jcState` member branch (~line 250): mark the day (MET-b)
+**Status 2026-12-18 (MET-b): A2: done in the MET block of `api.js`, no shared change needed. `jcState` is wrapped there (the original is kept and called; a member result triggers `jcActiveMark()`); the one-call-a-day guard is `localStorage` `jc_active_day` plus a per-page flag. The in-place edit below is the alternative.**
 Before:
 ```js
     return rpc("jc_me_get").then(function(me){
@@ -60,6 +67,7 @@ function jcActiveMark(){
 Why: row 9 (one call a day, a 500 never breaks the page). Proof: `metrics.spec.js`.
 
 ### A3 — `commons/assets/api.js`, top level after `JC_FIRST_PAGE` (~line 129): remember a WhatsApp link (MET-b)
+**Status 2026-12-18 (MET-b): A3: done in the MET block of `api.js`, no shared change needed (the `?s=wa` line is an addition; it runs when `api.js` loads, which is as early as the original position for every page).**
 Added lines (outside any block, so listed here):
 ```js
 /* MET growth source: a link shared on WhatsApp carries ?s=wa; first touch only, read once at join (account.js). */
@@ -68,6 +76,7 @@ Added lines (outside any block, so listed here):
 Why: row 10. Proof: `metrics.spec.js` (`/?s=wa` → join → `whatsapp`).
 
 ### A4 — `commons/admin/admin.js` ~line 582, Organizer Tools home rows: owner-only entry (MET-b)
+**Status 2026-12-18 (MET-b): A4: done in the MET block of `admin.js`, no shared change needed. `admCommunityHtml` is wrapped there (the owner gets one extra `setRow("metOpen", …)` before Your Access), the Organizer Tools tab table entry is pointed at the wrapper, and one delegated click handler on `#metOpen` opens `metrics/`. The in-place edit below is the alternative.**
 Before:
 ```js
   if (owner) rows.push(setRow("fbOpen", jcT("adm_fb_title"),
@@ -85,6 +94,7 @@ After (one row added after it, and its tap handler beside the `fbOpen` handler):
 Why: row 11 (owner sees the row, a community admin doesn't). Proof: `metrics.spec.js`, `admin.spec.js` unchanged.
 
 ### A5 — `tests/e2e/specs/stub.js` ~line 76, default anon/authenticated handlers (MET-b)
+**Status 2026-12-18 (MET-b): A5: done in the MET block of `stub.js`, no shared change needed. `stubBackend` is wrapped there so every spec gets quiet defaults for `jc_hit_v2`, `jc_active_mark` and `jc_join_source_note` (a spec's own handler still wins). Existing specs that named `jc_hit` now name `jc_hit_v2` (not protected files).**
 Add beside `jc_hit`:
 ```js
     jc_hit_v2: () => ({ status: 204, body: null }),
