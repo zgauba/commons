@@ -32,7 +32,7 @@ declare
   v jsonb; w jsonb; x jsonb; t_q1 timestamptz; k int := 0; s text; e text; v_def text; v_today date;
   all_on jsonb := '{"pets": {"enabled": true}, "cats": {"enabled": true}, "events": {"enabled": true},
                     "bookings": {"enabled": true}, "marketplace": {"enabled": true}, "borrow": {"enabled": true}}';
-  keys text[] := array['booking', 'cat_reports', 'event', 'failed', 'market', 'missing', 'seen_out', 'v'];
+  keys text[] := array['booking', 'cat_reports', 'event', 'failed', 'market', 'missing', 'news', 'org_todo', 'seen_out', 'v'];   -- INB: + news, org_todo
 begin
   execute $f$create function pg_temp.s55_as(u uuid) returns void language sql as
     $b$ select set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true) $b$$f$;
@@ -162,7 +162,7 @@ begin
   -- HF01 the shape; a clean answer has failed = []
   perform pg_temp.s55_as(r1);
   v := jc_home_for_me();
-  if (select array_agg(kx order by kx) from jsonb_object_keys(v) kx) <> keys or (v ->> 'v')::int <> 1
+  if (select array_agg(kx order by kx) from jsonb_object_keys(v) kx) <> keys or (v ->> 'v')::int <> 2   -- INB: v 2
      or v -> 'failed' <> '[]'::jsonb then raise exception 'FAIL HF01 shape: %', v; end if;
   k := k + 1;
   -- HF02 missing: the community's active owned missing pets, newest first, with species, since, note
@@ -236,11 +236,12 @@ begin
   execute 'set local role authenticated';
   perform pg_temp.s55_as(c1);
   v := jc_home_for_me();
-  if v <> '{"v": 1, "missing": null, "seen_out": null, "cat_reports": null, "event": null, "booking": null, "market": null, "failed": []}'::jsonb then
+  if v <> '{"v": 2, "missing": null, "seen_out": null, "cat_reports": null, "event": null, "booking": null, "market": null, "failed": [],
+            "news": null, "org_todo": null}'::jsonb then   -- INB: v 2, news / org_todo null too
     raise exception 'FAIL HF10 all off: %', v; end if;
   k := k + 1;
   -- HF11 one module at a time: only its own section(s)
-  foreach s in array array['pets:missing,seen_out', 'cats:cat_reports', 'events:event', 'bookings:booking',
+  foreach s in array array['pets:missing,news,seen_out', 'cats:cat_reports', 'events:event,news,org_todo', 'bookings:booking',   -- INB: news / org_todo follow their modules
                            'marketplace:market', 'borrow:market'] loop
     execute 'reset role';
     update jc_communities set modules = jsonb_build_object(split_part(s, ':', 1), '{"enabled": true}'::jsonb) where id = 'testville55';
