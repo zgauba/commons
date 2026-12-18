@@ -1,5 +1,7 @@
 # INB: changes to protected files (for Zeeshan's review)
 
+Approved by Zeeshan 2026-12-18: L1–L6, A1, R1, R2. Applied at integration.
+
 Lane rule (docs/plans/PARALLEL-lanes.md): a lane does not change or delete existing lines in a protected file, or add
 outside its own marked block, without this review. The INB branch carries these edits so the tests can run; **INB-b
 does not merge until Zeeshan approves L1–L6, A1 and R1–R2.** Everything else INB adds goes inside its own
@@ -18,6 +20,7 @@ does not merge until Zeeshan approves L1–L6, A1 and R1–R2.** Everything else
 | A1 | `docs/architecture.md`, Supabase section + LAST VERIFIED | add at the live apply: table `jc_inbox_seen`; columns `jc_pets.found_at`, `jc_events.time_changed_at` (+ BEFORE UPDATE triggers); `jc_home_for_me` v2 (`news`, `org_todo`); `jc_inbox_dismiss`; `records_retention` step d; authenticated 180 → 181 | the manifest must match live (live infra wins over docs) | live queries at apply (`/db-rehearse` step 6) |
 | R1 | `docs/plans/ROADMAP.md`, entry "For You as the notification inbox, with dismiss" | prefix `✅ … DONE <date> (#<PR a>, #<PR b>, docs/plans/INB-contract.md)` at integration | ROADMAP is the plan of record | grep after merge |
 | R2 | `docs/plans/ROADMAP.md`, entry "Privacy Policy page" (the "(MET 2026-12-17: add the three MET paragraphs …)" sentence) | add after it: "(INB 2026-12-17: For You "seen" marks: person, item, time; deleted when the item ends or the account goes.)" | a new kind of personal data must be named in the policy's retention table (PII rule 2026-12-16) | grep after merge |
+| R3 | `docs/plans/ROADMAP.md`, post-launch cleanup | add the entry: "Remove the v1 For You path in `landing.js` (the `inbOn(d) ? … : old-card` branches from L1/L3) once `jc_home_for_me` v2 has been live for a release." | after the live apply every answer is v2, so the v1 branch is dead code | grep for `inbOn` in `landing.js` after the cleanup |
 
 Not protected, edited directly: `commons/assets/home.css` (Seen ✕ placement on the card, RTL), `commons/assets/strings/inb.js`
 (lane pack), `tests/e2e/specs/inb.spec.js` (new), `docs/design.md` (For You entry: News / To do, Seen ✕; the stale
