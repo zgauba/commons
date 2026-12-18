@@ -315,6 +315,7 @@ function doJoin(btnId){
   busy(btnId, true);
   return rpc("jc_join", { p_community: jcCommunity(), p_code: joinCode })
     .then(function(){ joinCode = ""; justJoined = true; return saveJoinName(); })
+    .then(function(){ return jcJoinSourceNote(NEXT); })   /* MET: how they found Commons, once, totals only; never fails the join */
     .then(function(){ return afterAuth(); })
     .catch(function(e){
       justJoined = false;                               /* a later sign-in in this page is not a new sign-up (code review L2) */

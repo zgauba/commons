@@ -24,7 +24,7 @@ test("lock: a wrong code says so; the community admin code opens the list (draft
   await expect(page.locator('li[data-event="test-event"] small')).toContainText("Live · sign-ups open");
   await expect(page.locator('li[data-event="halloween-2026"] small')).toContainText("Closed");
   await expect(page.locator("[data-rotate]")).toHaveCount(0);                 // codes live on their own screen
-  expect(calls.filter((c) => c.name === "jc_hit").map((c) => c.args.p_page)).toContain("admin");
+  expect(calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("admin");
 });
 
 test("a Pets admin opens Organizer Tools on Pets only — never the event tools (R5d-1; AG-1 role since RE-1)", async ({ page }) => {
@@ -1095,7 +1095,7 @@ test("Organizer Tools sub-menu: Events · Courts · Pets · Community · Banner 
   await expect(page).toHaveURL(/tab=community/);
   await expect(page.locator("#healthOpen")).toBeVisible();
   await expect(page.locator(".setrow b")).toHaveText(["Admins", "Households", "App Health & Notices", "Section Names", "Modules", "Info Pages", "Codes",
-    "Feedback Inbox", "Your Access"]);   // AM-1b: Modules after Section Names; R6c (S4): Info Pages after Modules
+    "Feedback Inbox", "Platform Metrics", "Your Access"]);   // MET-b: the owner's row after Feedback Inbox; AM-1b: Modules after Section Names; R6c (S4): Info Pages after Modules
   await page.reload();
   await expect(page.locator("#atab-community")).toHaveAttribute("aria-selected", "true");
 });

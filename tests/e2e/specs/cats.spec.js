@@ -79,7 +79,7 @@ test("Cats off: the page says so, asks nothing of the server, and isn't in the b
   await page.goto("cats/");
   await expect(page.locator("#caOff")).toBeVisible();
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveCount(0);
-  expect(calls.some((c) => c.name === "jc_hit" && c.args.p_page === "cats")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_hit_v2" && c.args.p_page === "cats")).toBe(false);
 });
 
 test("Cats on, a resident: the page, the bar button, the page hit; no role line; help", async ({ page }) => {
@@ -95,7 +95,7 @@ test("Cats on, a resident: the page, the bar button, the page hit; no role line;
   await expect(page.locator("#caRole")).toHaveCount(0);
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveAttribute("aria-current", "page");
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveText("Cats");
-  expect(calls.filter((c) => c.name === "jc_hit").map((c) => c.args.p_page)).toContain("cats");
+  expect(calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("cats");
   await page.locator("#jcHelpBtn").click();
   await expect(page.locator("#jcHelp h2")).toHaveText("Cats");
 });
