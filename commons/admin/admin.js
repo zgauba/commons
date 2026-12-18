@@ -581,6 +581,7 @@ function admCommunityHtml(){
     setRow("codesOpen", jcT("adm_codes"), jcT("adm_row_codes_d")));
   if (owner) rows.push(setRow("fbOpen", jcT("adm_fb_title"),
     fb && fb.unread ? jcFmt("adm_fb_unread", { n: fb.unread }) : jcT("adm_row_fb_d"), !!(fb && fb.unread)));
+  if (owner) rows.push(setRow("metOpen", jcT("met_open"), jcT("met_row_d")));              /* MET */
   rows.push(setRow("accessOpen", jcT("adm_access"), jcT(scopes.length ? "adm_row_access_d" : "adm_row_access_d_add")));
   return '<ul class="setrows">' + rows.join("") + '</ul>';
 }
@@ -755,6 +756,7 @@ var VIEWS = {
 
     on("newEv", function(){ openEditor(null); });
     on("fbOpen", function(){ show("feedback"); });
+    on("metOpen", function(){ location.href = "metrics/"; });                                 /* MET */
     on("healthOpen", function(){ health = null; show("health"); });
     on("hhOpen", function(){ hh = null; show("households"); });
     on("mnOpen", function(){ mnDraft = null; mnSec = null; show("names"); });
@@ -4140,21 +4142,6 @@ function paint(){
   if (state && state.status === "member") jcTabBar("../", "admin", cfg);
 }
 
-/* === MET (Platform metrics, app part (MET-b)) additions === */
-/* A4: the platform owner's row in Organizer Tools (community tab), after Feedback Inbox. It opens metrics/, a page of
-   its own (contract row 11). A community admin who is not the owner never gets the row; the page checks again. */
-var admCommunityHtmlBeforeMet = admCommunityHtml;
-admCommunityHtml = function(){
-  var html = admCommunityHtmlBeforeMet();
-  if (!owner) return html;
-  var last = '<li><button class="setrow" type="button" id="accessOpen"';
-  return html.replace(last, setRow("metOpen", jcT("met_open"), jcT("met_row_d")) + last);
-};
-ADM_TABS.forEach(function(t){ if (t.key === "community") t.html = admCommunityHtml; });   /* the table kept the old function */
-document.addEventListener("click", function(e){
-  if (e.target && e.target.closest && e.target.closest("#metOpen")) location.href = "metrics/";
-});
-/* === end MET === */
 
 el("langBtn").addEventListener("click", function(){
   jcSetLang(ar() ? "en" : "ar");

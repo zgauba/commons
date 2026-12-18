@@ -1,6 +1,6 @@
 # MET — shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
 Status: proposed 2026-12-17 (planning half). For Zeeshan to review at integration; applied one lane at a time.
-**Approved by Zeeshan 2026-12-18:** A1–A5. At integration, put them into the real lines as written below (edit `jcHit`,
+**A1–A5 applied in the MET-b integration PR (`feat/met-b-integrate`, 2026-12-18), in the real lines; the MET marker-block replacements are deleted.** **Approved by Zeeshan 2026-12-18:** A1–A5. At integration, put them into the real lines as written below (edit `jcHit`,
 `jcState`, the Organizer Tools row list and the `stub.js` defaults in place), then delete the end-of-file replacements in the
 MET marker blocks (`jcHit = …`, `jcStateBeforeMet`, `admCommunityHtmlBeforeMet` + its markup-string `replace`, the
 document click handler). Why: the A4 search for the Access button's markup fails silently if that markup changes.

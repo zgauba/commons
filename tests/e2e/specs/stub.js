@@ -76,6 +76,9 @@ async function stubBackend(page, opts = {}) {
   const rpcHandlers = Object.assign({
     jc_config_get: () => ok(CONFIG),
     jc_hit: () => ({ status: 204, body: null }),
+    jc_hit_v2: () => ({ status: 204, body: null }),
+    jc_active_mark: () => ({ status: 204, body: null }),
+    jc_join_source_note: () => ({ status: 204, body: null }),
     jc_me_get: (args, ctx) => (ctx.signedIn ? ok(MEMBER) : raise("NOT_SIGNED_IN")),
     // HV2c: the hub's one For You read; an empty answer unless a spec gives its own
     jc_home_for_me: (args, ctx) => (ctx.signedIn ? ok({ v: 1, failed: [] }) : raise("NOT_SIGNED_IN")),
@@ -175,16 +178,6 @@ async function stubBackend(page, opts = {}) {
   return { calls, escaped };
 }
 
-/* === MET (Platform metrics, app part (MET-b)) additions === */
-// A5: every page now sends these three; a quiet default for each, so a spec that doesn't care gets no NO_STUB 404.
-// Wraps stubBackend (reassigned before module.exports reads it); a spec's own handler still wins.
-const stubBackendBeforeMet = stubBackend;
-stubBackend = function (page, opts = {}) {
-  const quiet = () => ({ status: 204, body: null });
-  const rpc = Object.assign({ jc_hit_v2: quiet, jc_active_mark: quiet, jc_join_source_note: quiet }, opts.rpc || {});
-  return stubBackendBeforeMet(page, Object.assign({}, opts, { rpc }));
-};
-/* === end MET === */
 
 /* === INB (For You as the notification inbox) additions === */
 /* === end INB === */

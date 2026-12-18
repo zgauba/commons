@@ -884,7 +884,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   every module (Events, Courts, Pets incl. stray reports, The Community, My Home, Organizer Tools), EN + AR, against
   what the screens actually do at launch. Help was written feature by feature, so expect stale steps and drift.
   After the last feature (Commons home v2) so it's reviewed once, against the final app.
-- **Platform metrics (investor-grade, first-party)**  ·  DB + app  ·  **pre-launch; Option A chosen by Zeeshan 2026-12-17; plan `docs/plans/MET-contract.md` (MET-a database ✓ applied live 2026-12-17 #99, MET-b app next)** (Zeeshan 2026-12-17:
+- **Platform metrics (investor-grade, first-party)**  ·  DB + app  ·  **pre-launch; Option A chosen by Zeeshan 2026-12-17; plan `docs/plans/MET-contract.md` (MET-a database ✓ applied live 2026-12-17 #99, MET-b app ✓ integrated 2026-12-18, PR pending merge)** (Zeeshan 2026-12-17:
   "make sure I have enough analytics being captured that would be important for an investor to know if we ever want
   to commercialize this")  ·  needs `/plan-change` + `/db-rehearse`. Today: hourly `jc_snapshots` (homes, accounts,
   Events, Bookings, Pets, Cats, traffic) and the anonymous `jc_hits` page × hour counter. Missing:
