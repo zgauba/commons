@@ -8,7 +8,8 @@
 #                        -> extra.dump     (storage.buckets, storage.objects index, migration history, by name)
 #   3. checks the files, then moves them into backups/<UTC stamp>/ and keeps the 14 newest
 #   4. one ordinary public API request (jc_health) so Supabase Free sees activity
-# Any failure emails the operator (Resend) naming the step; never data, never a password.
+# Any failure emails the operator (Resend) naming the step; never data, never a password. Each success pings
+# healthchecks.io, which emails the operator when a day passes without one (a run that never starts sends nothing).
 # Signs in as jc_backup_reader (read-only, BKP-a) with the password in ~/.pgpass (600). Nothing secret is in this file.
 set -uo pipefail
 umask 077
@@ -16,7 +17,8 @@ umask 077
 HOME_DIR=/Users/commonsbackup
 BACKUPS=$HOME_DIR/backups
 LOG=$HOME_DIR/backup.log
-CONF=$HOME_DIR/.commons-backup.env        # ALERT_TO=..., RESEND_KEY=... (600, written by setup-mini.sh)
+CONF=$HOME_DIR/.commons-backup.env        # ALERT_TO, RESEND_KEY, HC_URL (600, written by setup-mini.sh)
+STATUS=/Users/Shared/commons-backup/status.log   # status lines only (no data, no errors), readable by the operator
 PGBIN=/opt/homebrew/opt/libpq/bin
 KEEP=14
 
@@ -30,12 +32,20 @@ ANON_KEY=sb_publishable_cQKcp9tzYzeyrIO0Hzz6ZQ_jaxoq7QU    # public by design (s
 MIN_PUBLIC_TABLES=62
 
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)
-log() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$LOG"; }
+log() {
+  local line; line="$(date -u +%Y-%m-%dT%H:%M:%SZ) $*"
+  printf '%s\n' "$line" >> "$LOG"; printf '%s\n' "$line" >> "$STATUS" 2>/dev/null
+}
+conf() { [ -r "$CONF" ] && sed -n "s/^$1=//p" "$CONF"; }
+hc() {   # healthchecks.io dead-man's switch: success ping, or /fail; carries no data
+  local url; url=$(conf HC_URL)
+  [ -n "$url" ] && curl -fsS -m 15 --retry 3 -o /dev/null "$url$1" || log "healthchecks ping$1 not sent"
+}
 
 alert() {   # $1 = what failed (no data, no secrets)
   local to="" key=""
   if [ -r "$CONF" ]; then
-    to=$(sed -n 's/^ALERT_TO=//p' "$CONF"); key=$(sed -n 's/^RESEND_KEY=//p' "$CONF")
+    to=$(conf ALERT_TO); key=$(conf RESEND_KEY)
   fi
   if [ -z "$to" ] || [ -z "$key" ]; then log "alert not sent: $CONF incomplete"; return; fi
   local body id
@@ -46,7 +56,7 @@ alert() {   # $1 = what failed (no data, no secrets)
   log "alert sent: $id"
 }
 
-fail() { log "FAIL $1"; alert "$1"; exit 1; }
+fail() { log "FAIL $1"; alert "$1"; hc /fail; exit 1; }
 
 # One run at a time: a second start while one is running skips (mkdir is atomic).
 LOCK=$HOME_DIR/.backup.lock
@@ -86,4 +96,5 @@ log "keepalive $code"
 [ "$code" = "200" ] || fail "keep-alive request (HTTP $code)"
 
 date -u +%Y-%m-%dT%H:%M:%SZ > "$HOME_DIR/last-success"
+hc ""
 log "OK $STAMP"

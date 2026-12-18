@@ -67,6 +67,20 @@ else
   echo "   saved (readable by $U only)"
 fi
 
+echo "== 3b. healthchecks.io (warns when no backup arrives)"
+if grep -q '^HC_URL=' "$H/.commons-backup.env" 2>/dev/null; then
+  echo "   already set"
+else
+  read -r -p "   healthchecks.io ping URL (https://hc-ping.com/...): " hc
+  case "$hc" in https://hc-ping.com/*) printf 'HC_URL=%s\n' "$hc" >> "$H/.commons-backup.env"; echo "   saved" ;;
+    *) echo "   not a hc-ping.com URL; skipped (re-run to add)";; esac
+fi
+mkdir -p /Users/Shared/commons-backup
+touch /Users/Shared/commons-backup/status.log
+chown -R "$U":staff /Users/Shared/commons-backup; chmod 755 /Users/Shared/commons-backup
+chmod 644 /Users/Shared/commons-backup/status.log
+dscl . -read /Groups/expressvpn >/dev/null 2>&1 && dscl . -delete /Groups/expressvpn && echo "   removed leftover expressvpn group"
+
 echo "== 4. database password"
 if [ -s "$H/.pgpass" ] && [ "$NEWPW" = 0 ]; then
   echo "   already set (re-run with --new-password to replace it)"
@@ -91,4 +105,10 @@ PY
 fi
 
 echo
-echo "Done. Tell Claude 'setup done' once the SQL line has run."
+if [ -s "$H/.pgpass" ] && [ "$NEWPW" = 0 ]; then
+  echo "== 5. first backup: starting now (takes under a minute)"
+  launchctl kickstart system/ae.commons.backup
+  sleep 2
+  echo "   status: /Users/Shared/commons-backup/status.log"
+fi
+echo "Done. Tell Claude 'setup done' (after running the SQL line, if one was printed above)."
