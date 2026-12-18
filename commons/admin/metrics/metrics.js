@@ -146,8 +146,11 @@ function draw(){
     jcOn("metRefresh", load);
     return;
   }
-  var gen = isFinite(Date.parse(data.generated_at)) ? new Date(data.generated_at).toLocaleString(jcLocale(),
-    { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: (cfg && cfg.tz) || "Asia/Dubai" }) : "?";
+  var gen = "?";
+  try {
+    if (isFinite(Date.parse(data.generated_at))) gen = new Date(data.generated_at).toLocaleString(jcLocale(),
+      { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: (cfg && cfg.tz) || "Asia/Dubai" });
+  } catch(e){}   /* an odd time zone from the config must not blank the screen */
   html += '<p class="sub">' + esc(jcFmt("met_updated", { t: gen })) + '</p>' +
     '<div class="row"><button class="btn ghost" type="button" id="metRefresh">' + esc(jcT("met_refresh")) + '</button></div>' +
     penetration(data) + activeUsers(data) + retention(data) + funnel(data) + sources(data) + modules(data);
