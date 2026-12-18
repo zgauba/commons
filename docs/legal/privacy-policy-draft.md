@@ -3,8 +3,9 @@ DRAFT 3, 2026-12-18 (Zeeshan's decisions of 2026-12-17 applied; retention rules 
 Written against the live JubailCommons database and the app as of 2026-12-18, and the official English text of
 UAE Federal Decree-Law No. 45 of 2021 (uaelegislation.gov.ae, read 2026-12-17).
 [[GATE: …]]  = include only once the named feature is live.
-Plan-dependent values (Supabase Free plan today): sign-in event log 24 hours, request logs 1 day, no backups.
-On Supabase Pro these become 7 days, 7 days, and daily backups kept 7 days (add a Backups row then).
+Plan-dependent values (Supabase Free plan today): sign-in event log 24 hours, request logs 1 day, no provider backups.
+On Supabase Pro these become 7 days, 7 days, and provider backups kept 7 days (add a row for them then).
+Backups today are our own (BKP-a/b, live 2026-12-18): nightly, on the operator's Mac in the UAE, 14 kept, photos not included.
 Rule kept: present-tense facts, no promises about the future (CLAUDE.md, "PII only when necessary").
 -->
 
@@ -150,9 +151,8 @@ before or with the change that starts recording (MET-b). Wording from docs/plans
 date only, not the time, the pages you opened or what you did. We use these records to count how many residents use
 Commons each day, week and month, and how many keep using it in the months after they join. Each record is deleted
 13 months after its date; after that we keep only totals, which are not tied to any account or name. If you delete
-your account, its activity records are deleted with it. [[GATE: backups (Supabase Pro). There are no backups on the
-Free plan, so this next sentence is only true once backups exist.]] Deleted records leave our backups as those
-backups expire on their normal schedule.
+your account, its activity records are deleted with it. Deleted records leave our backups as those backups expire:
+within 14 days (section 8).
 
 **Visit counts.** We count visits to each page per hour, and whether Commons was opened from your Home Screen or in
 a browser, as totals only. These counts use no cookies, we do not store IP addresses with them, and they are not
@@ -212,7 +212,8 @@ your device, as the table says. Most are outside the UAE.
 |---|---|---|---|
 | **Supabase** (Supabase, Inc.) | The database, sign-in and its emails, photo storage and scheduled jobs | Everything in section 3 | Stored in **India** (Mumbai). The company is in the **United States** |
 | **Cloudflare** (Cloudflare, Inc.) | Serves the app's pages | Your IP address and the pages your browser asks for | Its worldwide network. The company is in the **United States** |
-| **Resend** (Resend, Inc.) | Sends email from a commons.ae address | The alert to the person who runs Commons that feedback arrived (home labels only, never the text). Where an account email, such as a password reset, is sent from a commons.ae address: your email address and that email | **United States** |
+| **Resend** (Resend, Inc.) | Sends email from a commons.ae address | The alert to the person who runs Commons that feedback arrived (home labels only, never the text). Where an account email, such as a password reset, is sent from a commons.ae address: your email address and that email. A short alert to the person who runs Commons when a nightly backup fails: it names the step that failed and holds no resident data | **United States** |
+| **Healthchecks.io** [[CONFIRM: company name and country, from its terms]] | Notices when the nightly backup does not report in | A signal that a backup ran, with its time. No resident data | [[CONFIRM]] |
 | **OpenStreetMap Foundation** | Street map images | Your IP address and which part of the map you look at. Your device asks for these directly | United Kingdom and its worldwide servers |
 | **Esri** | Satellite map images | The same | **United States** and its worldwide servers |
 | **Apple, Google, Mozilla, Microsoft** | Deliver notifications to your phone or browser, whichever makes it | That a message was sent to your device, when, and its size. The message is encrypted; they cannot read it | Worldwide |
@@ -242,6 +243,7 @@ and use it only on our instructions.
 | Account (email, password, name, settings) | You delete your account, or a community admin removes it. A sign-in that never joined a community is deleted after 30 days without use |
 | Sign-in sessions (with the IP address and browser type) | You sign out, or your account is deleted |
 | Our database provider's own logs (time, IP address, the request) | Sign-in events: 24 hours. Other requests: 1 day |
+| Backups of the database | The 14 newest nightly backups are kept; older ones are deleted. A record deleted from Commons can therefore stay in a backup for up to 14 days. Backups do not include photos |
 | Household membership | You leave the home or delete your account |
 | Court bookings | 90 days after the slot. After that only hourly totals remain, with no home |
 | Pet sightings | Who sent it: erased within 48 hours. The sighting: 30 days |
@@ -298,6 +300,10 @@ Office** (or the federal authority that takes over its role). We would like the 
 The database accepts no direct reads or writes from the internet: every request goes through a function that checks
 who you are and which community you belong to. Photos are in private storage and are shown through links that expire.
 Passwords and access codes are stored only in scrambled form. All traffic is encrypted.
+
+Backups: each night a copy of the database is saved on a computer run by the person who runs Commons, in the UAE, in an
+account only that purpose uses. It holds the data in section 3, and sign-in accounts with passwords only in scrambled
+(bcrypt) form. It does not hold photos. The 14 newest copies are kept.
 
 No system is perfectly secure. If a breach puts your data's privacy at risk, we will tell you and the regulator, as
 the law requires, and say what we have done about it.

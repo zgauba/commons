@@ -1028,9 +1028,10 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   best option"): Esri keyless satellite + OpenStreetMap street, no key (research `docs/plans/MT-map-tiles-research.md`).
   Left: the ~10-line `tileerror` swap to the other layer so the map is never blank; fix the "Maxar" credit (Esri now
   says Vantor). Revisit an Esri key only if the keyless endpoint is ever blocked.
-- **Upgrade JubailCommons to Supabase Pro** (backups; KG 8) before any resident data, spend cap on.
+- ~~**Upgrade JubailCommons to Supabase Pro** (backups; KG 8) before any resident data, spend cap on.~~ **Superseded 2026-12-18:** launch on
+  Supabase **Free** with our own nightly backups (BKP, see "Decisions (2026-12-18)"). Revisit Pro only if the Free limits bite.
 - Supabase dashboard: ~~email confirmation OFF~~ ✓ off (public Auth settings, re-read 2026-12-10), **leaked-password protection ON** (Pro-only —
-  after the upgrade),
+  not available on Free: risk accepted 2026-12-18, see BKP decisions),
   Auth rate limits raised for the invite burst, Site URL + redirect allowlist for commons.ae.
 - **Manual verification run** (synthesis S6, KG 11 + KG 15) — two-tab concurrency (rate-limit lock, event-admin
   link cap + accept vs close, capacity at the last place — **this one before the first capacity event**),
@@ -1173,6 +1174,19 @@ of its wording + design (R8) and the event itself need to be ready by early Janu
   first. Full rules: "Email" above; launch setup in R8.
 - **Display names:** clean + reserved-name block + admin "clear name" before any real resident joins (R7), not during
   testing.
+
+## Decisions (2026-12-18)  ·  BKP: nightly backup (Zeeshan)
+
+Supabase Free keeps no backups, so BKP builds our own. Contracts: `docs/plans/BKP-contract.md` (a), `docs/plans/BKP-b-contract.md` (b).
+
+- **Launch on Supabase Free** (not Pro). **Leaked-password protection (Pro-only) is off: risk accepted.**
+- **Backups run on the operator's Mac mini**, nightly 08:00 Dubai, in their own standard account, separate from any future CI runner account. The 14 newest are kept.
+- **Photos are not backed up in phase 1** (the database dump holds only the `storage.objects` index).
+- **Failure email** (Resend, send-only key) plus **healthchecks.io** for "no backup in 2 days".
+- Sign-in accounts come through an export function (`jc_private.backup_auth_export()`), because `postgres` cannot share the `auth` tables. Supabase's PUBLIC grants on schema `net` (outbound HTTP reach for the backup login) are accepted (`docs/qa/bkp-a-db-security-review-2026-12-18.md`, R1).
+- The push (VAPID) key pair, the one secret the backup cannot recover, is stored in the operator's password manager.
+- Status: ✅ **BKP-a DONE 2026-12-18** (#111: read-only role `jc_backup_reader`, migration `20261218100000`). ✅ **BKP-b DONE 2026-12-18** (#112: nightly job, failure email, keep-alive, restore rehearsal `docs/qa/bkp-b-restore-rehearsal-2026-12-18.md`). ✅ **BKP-c** (this closeout): Privacy Policy draft, MET wording, manifest.
+- **Open (not done):** the BKP-b review's fixes R1–R4 (lock race, `/usr/local` umask, silent missing certificate, Resend error body in the status log) are in the parallel PR `fix/bkp-c-scripts`; treat them as open until it merges.
 
 ## Decisions (2026-12-09)
 
