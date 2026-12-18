@@ -47,7 +47,9 @@ if dscl . -read /Groups/admin GroupMembership | tr ' ' '\n' | grep -qx "$U"; the
   echo "   ERROR: $U is an admin; remove it from admin first"; exit 1
 fi
 mkdir -p "$H/backups"
-chown -R "$U":staff "$H"; chmod 700 "$H" "$H/backups"
+# Not chown -R on the whole home: macOS protects parts of ~/Library (Mail, Containers) even from root, and once the
+# account has been used a recursive chown fails there and set -e stops the script.
+chown "$U":staff "$H"; chown -R "$U":staff "$H/backups"; chmod 700 "$H" "$H/backups"
 
 echo "== 2. job"
 mkdir_pub "$(dirname "$SCRIPT")" "$(dirname "$CA")"
