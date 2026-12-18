@@ -186,3 +186,13 @@ needed; the CSS goes in the unprotected `home.css`). Every change to an existing
 INTENT: PASS, round 1, 2026-12-17, contract 47e5e990 (as first committed), session cdbb2242-f3a2-4a46-ae48-8e42684ed294,
 agent `aef10a57fea62b53a`. Follow-ups it named: Q1 / Q2 are built on recommendation (A); a (B) answer is a contract
 edit with a fresh intent check. INB-b waits on Zeeshan's review of `INB-shared-changes.md`.
+
+## Build notes — INB-a (2026-12-18; no Check cell changed)
+- Review fixes (docs/qa/inb-review-2026-12-18.md), all tighter than the plan: `jc_inbox_seen` references
+  `jc_accounts (user_id, community_id)` on delete cascade (leaving the community deletes the marks at once, not
+  nightly); `jc_inbox_dismiss` accepts only showable items (active pet, owned for missing / found; live event) else
+  `NOT_FOUND`, runs in `kind, ref` order, and is revoked from service_role; stamps are kept and compared in
+  milliseconds (a JS `Date` round trip keeps ms).
+- Existing slices edited for the new shape: s55 HF01 / HF10 / HF11 (v 2, `news` / `org_todo` keys, null with their
+  modules off) and s60 E81 (the two new BEFORE UPDATE triggers in the public trigger list). 00_grants + `jc_inbox_dismiss`.
+- Dry run (migration, rolled back), twice: part 1 1520, part 2 2043 checks, ALL_TESTS_PASSED; s65 78 checks.

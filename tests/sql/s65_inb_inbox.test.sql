@@ -1,5 +1,7 @@
 -- INB-a — For You as the notification inbox (DB). Contract docs/plans/INB-contract.md:
---   row 1 IN01–IN09 · row 2 IN10–IN16 · row 3 IN17–IN26 · row 4 IN27–IN34 · row 5 IN35–IN37.
+--   row 1 IN01–IN09 + IN38 · row 2 IN10–IN16 · row 3 IN17–IN26 · row 4 IN27–IN34 · row 5 IN35–IN37.
+-- Review fixes (docs/qa/inb-review-2026-12-18.md): IN06d / IN34b (security M1), IN36 service_role (security L1),
+-- IN38 (DB M1 ms stamps), IN22 / IN22b (DB M2 FK to jc_accounts).
 -- Each fails on the code live before INB (no jc_inbox_dismiss, no jc_inbox_seen, no news / org_todo, no found_at /
 -- time_changed_at). Own communities testville65 / testville65b: never a real one. now() is frozen inside the dry-run
 -- transaction, so "before" and "after" are made by writing timestamps in the past as postgres.
@@ -16,6 +18,7 @@ declare
   x  uuid := '00000000-0000-4000-8000-000000006508';  -- testville65b member
   na uuid := '00000000-0000-4000-8000-000000006509';  -- signed in, no account
   gone uuid := '00000000-0000-4000-8000-00000000650a'; -- member who deletes their account
+  lv uuid := '00000000-0000-4000-8000-00000000650b';   -- member who leaves the community
   h1 uuid; h2 uuid; h3 uuid; h4 uuid; hx uuid;
   pm uuid; pseen uuid; px uuid; pold uuid; pstill uuid;
   eo uuid; ec uuid; es uuid; eend uuid; ex uuid; eu uuid;
@@ -38,7 +41,7 @@ begin
 
   -- ---------- fixtures (as postgres) ----------
   insert into auth.users (id, email) values (a, 'a@s65.test'), (b, 'b@s65.test'), (o, 'o@s65.test'), (lt, 'lt@s65.test'),
-    (wd, 'wd@s65.test'), (ad, 'ad@s65.test'), (er, 'er@s65.test'), (x, 'x@s65.test'), (na, 'na@s65.test'), (gone, 'gone@s65.test');
+    (wd, 'wd@s65.test'), (ad, 'ad@s65.test'), (er, 'er@s65.test'), (x, 'x@s65.test'), (na, 'na@s65.test'), (gone, 'gone@s65.test'), (lv, 'lv@s65.test');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
     ('testville65', 'Testville 65', 24.53, 54.43, all_on), ('testville65b', 'Testville 65b', 24.53, 54.43, all_on);
   insert into jc_villages (community_id, key, name_en) values ('testville65', 'north', 'North'), ('testville65b', 'north', 'North');
@@ -59,6 +62,7 @@ begin
   perform jc_home_claim('north', 'villa', null, '5');
   perform pg_temp.s65_as(er); perform jc_join('testville65', 'S65-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '6');
   perform pg_temp.s65_as(gone); perform jc_join('testville65', 'S65-JOIN-CODE-01'); perform jc_home_claim('north', 'villa', null, '7');
+  perform pg_temp.s65_as(lv); perform jc_join('testville65', 'S65-JOIN-CODE-01');
   perform pg_temp.s65_as(b); perform jc_join('testville65', 'S65-JOIN-CODE-01');
   perform pg_temp.s65_as(x); perform jc_join('testville65b', 'S65-JOIN-CODE-02');
   hx := (jc_home_claim('north', 'villa', null, '1') -> 'home' ->> 'id')::uuid;
@@ -118,7 +122,7 @@ begin
      or pg_temp.s65_item('event_starting', es) is null then raise exception 'FAIL IN01 news: %', v -> 'news'; end if;
   it := pg_temp.s65_item('pet_missing', pm);
   if it ->> 'name' <> 'Rex' or it ->> 'species' <> 'dog' or it ->> 'note' <> 'By the pool' or (it ->> 'back')::boolean
-     or (it ->> 'stamp')::timestamptz <> now() - interval '2 hours' then raise exception 'FAIL IN01b pet item: %', it; end if;
+     or (it ->> 'stamp')::timestamptz <> date_trunc('milliseconds', now() - interval '2 hours') then raise exception 'FAIL IN01b pet item: %', it; end if;
   it := pg_temp.s65_item('event_open', eo);
   if it ->> 'title_ar' <> 'مفتوح' or (it ->> 'stamp')::timestamptz <> 'epoch'::timestamptz then raise exception 'FAIL IN01c event item: %', it; end if;
   if (select count(*) from jsonb_array_elements(v -> 'news') y where y ->> 'ref' in (px::text, ex::text)) <> 0
@@ -143,7 +147,7 @@ begin
   -- IN04 one row per item, holding only person, community, kind, item, stamp and time
   if (select count(*) from jc_inbox_seen where user_id = a) <> 2
      or not exists (select 1 from jc_inbox_seen where user_id = a and kind = 'pet_missing' and pet_id = pm and event_id is null
-                       and community_id = 'testville65' and stamp = now() - interval '2 hours' and seen_at = now())
+                       and community_id = 'testville65' and stamp = date_trunc('milliseconds', now() - interval '2 hours') and seen_at = now())
      or (select array_agg(column_name::text order by column_name::text) from information_schema.columns
           where table_schema = 'public' and table_name = 'jc_inbox_seen')
         <> array['community_id', 'event_id', 'id', 'kind', 'pet_id', 'seen_at', 'stamp', 'user_id'] then
@@ -165,6 +169,8 @@ begin
   if e is distinct from 'NOT_FOUND' then raise exception 'FAIL IN06b other event: %', e; end if;
   e := pg_temp.s65_err(format('select pg_temp.s65_dis(%L, %L, %L)', 'event_open', pm, 'epoch'));   -- a pet id as an event
   if e is distinct from 'NOT_FOUND' then raise exception 'FAIL IN06c wrong table: %', e; end if;
+  e := pg_temp.s65_err(format('select pg_temp.s65_dis(%L, %L, %L)', 'event_open', eu, 'epoch'));   -- a draft (review security M1)
+  if e is distinct from 'NOT_FOUND' then raise exception 'FAIL IN06d draft event: %', e; end if;
   -- IN07 unknown kind
   e := pg_temp.s65_err(format('select pg_temp.s65_dis(%L, %L, %L)', 'pet_lost', pm, now()::text));
   if e is distinct from 'BAD_KIND' then raise exception 'FAIL IN07 kind: %', e; end if;
@@ -186,11 +192,20 @@ begin
   end loop;
   e := pg_temp.s65_err('select jc_inbox_dismiss(null)');
   if e is distinct from 'BAD_FIELDS' then raise exception 'FAIL IN08c null: %', e; end if;
+  -- IN38 stamps are kept in milliseconds: the item's stamp sent with its microseconds (or a Date's ms) hides it
+  perform pg_temp.s65_as(b);
+  if (select extract(microseconds from (pg_temp.s65_item('pet_seen', pseen) ->> 'stamp')::timestamptz)::bigint % 1000) <> 0 then
+    raise exception 'FAIL IN38a stamp not in ms'; end if;
+  w := pg_temp.s65_dis('pet_seen', pseen, (now() - interval '1 hour')::text);
+  if pg_temp.s65_item('pet_seen', pseen) is not null then raise exception 'FAIL IN38 micro stamp did not hide it'; end if;
+  execute 'reset role';
+  delete from jc_inbox_seen where user_id = b and pet_id = pseen;
+  execute 'set local role authenticated';
   -- IN09 signed in without an account
   perform pg_temp.s65_as(na);
   e := pg_temp.s65_err(format('select pg_temp.s65_dis(%L, %L, %L)', 'pet_seen', pseen, now()::text));
   if e is distinct from 'NOT_MEMBER' then raise exception 'FAIL IN09 non-member: %', e; end if;
-  k := k + 7;
+  k := k + 8;
 
   -- ================= row 2: comes back once with the update =================
   perform pg_temp.s65_as(a);
@@ -199,7 +214,7 @@ begin
   update jc_events set starts_at = starts_at + interval '2 hours' where id = eo;
   execute 'set local role authenticated';
   it := pg_temp.s65_item('event_open', eo);
-  if it is null or not (it ->> 'back')::boolean or (it ->> 'stamp')::timestamptz <> now() then raise exception 'FAIL IN10 back: %', it; end if;
+  if it is null or not (it ->> 'back')::boolean or (it ->> 'stamp')::timestamptz <> date_trunc('milliseconds', now()) then raise exception 'FAIL IN10 back: %', it; end if;
   -- IN11 dismissed again → gone; the same stamp again changes nothing (one row, same stamp)
   w := pg_temp.s65_dis('event_open', eo, it ->> 'stamp');
   if pg_temp.s65_item('event_open', eo) is not null then raise exception 'FAIL IN11 still shown'; end if;
@@ -207,7 +222,7 @@ begin
   if pg_temp.s65_item('event_open', eo) is not null then raise exception 'FAIL IN11b older stamp brought it back'; end if;
   execute 'reset role';
   if (select count(*) from jc_inbox_seen where user_id = a and event_id = eo) <> 1
-     or (select stamp from jc_inbox_seen where user_id = a and event_id = eo) <> now() then raise exception 'FAIL IN11c rows'; end if;
+     or (select stamp from jc_inbox_seen where user_id = a and event_id = eo) <> date_trunc('milliseconds', now()) then raise exception 'FAIL IN11c rows'; end if;
   -- and moved yet again (later) → back once more
   update jc_events set time_changed_at = now() + interval '1 minute' where id = eo;
   execute 'set local role authenticated';
@@ -273,22 +288,27 @@ begin
     (a, 'testville65', 'event_changed', null, eend, now() - interval '3 days'),
     (a, 'testville65', 'event_changed', null, ec, now()),
     (b, 'testville65', 'event_open', null, eo, 'epoch'),
-    (x, 'testville65', 'event_open', null, eo, 'epoch');          -- x belongs to testville65b
+    (lv, 'testville65', 'event_open', null, eo, 'epoch');
   perform jc_private.records_retention();
   -- IN20 ended event's and archived event's marks deleted
   if exists (select 1 from jc_inbox_seen where event_id in (eend, ec)) then raise exception 'FAIL IN20 event marks kept'; end if;
   -- IN21 found > 7 days ago deleted; seen out > 24 h deleted, within 24 h kept
   if exists (select 1 from jc_inbox_seen where pet_id = pold) or exists (select 1 from jc_inbox_seen where pet_id = pseen and user_id = a)
      or not exists (select 1 from jc_inbox_seen where pet_id = pseen and user_id = b) then raise exception 'FAIL IN21 pet marks'; end if;
-  -- IN22 a mark of someone not in that community deleted
-  if exists (select 1 from jc_inbox_seen where user_id = x) then raise exception 'FAIL IN22 non-member mark kept'; end if;
+  -- IN22 a mark of someone who leaves the community goes at once (FK to jc_accounts; review DB M2); none can be made for
+  --      a community the person is not in
+  delete from jc_accounts where user_id = lv;
+  if exists (select 1 from jc_inbox_seen where user_id = lv) then raise exception 'FAIL IN22 left member mark kept'; end if;
+  e := pg_temp.s65_err(format('insert into jc_inbox_seen (user_id, community_id, kind, event_id, stamp) values (%L, %L, %L, %L, now())',
+                              x, 'testville65', 'event_open', eo));
+  if e is null or e not like '%foreign key%' then raise exception 'FAIL IN22b cross-community mark: %', e; end if;
   -- IN23 kept: still missing (pstill, pm), live future event (eo), a's found-pet dismissal of pm while missing again
   if not exists (select 1 from jc_inbox_seen where user_id = a and pet_id = pstill)
      or not exists (select 1 from jc_inbox_seen where user_id = a and pet_id = pm and kind = 'pet_missing')
      or (select count(*) from jc_inbox_seen where event_id = eo) <> 2 then raise exception 'FAIL IN23 live marks deleted'; end if;
   if (select error from jc_maintenance_log where job = 'records_purge' order by at desc, id desc limit 1) is not null then
     raise exception 'FAIL IN23b run error'; end if;
-  k := k + 5;
+  k := k + 6;
   -- IN24 deleting the pet, the event or the account deletes its marks at once
   delete from jc_pets where id = pstill;
   if exists (select 1 from jc_inbox_seen where pet_id = pstill) then raise exception 'FAIL IN24 pet cascade'; end if;
@@ -343,7 +363,7 @@ begin
   -- IN29 starting soon: from 160 min before the start, for homes in; it replaces that event's new-time item
   perform pg_temp.s65_as(a);
   it := pg_temp.s65_item('event_starting', es);
-  if it is null or (it ->> 'stamp')::timestamptz <> now() + interval '1 hour' or pg_temp.s65_item('event_changed', es) is not null then
+  if it is null or (it ->> 'stamp')::timestamptz <> date_trunc('milliseconds', now() + interval '1 hour') or pg_temp.s65_item('event_changed', es) is not null then
     raise exception 'FAIL IN29 starting: %', it; end if;
   perform pg_temp.s65_as(o);
   if pg_temp.s65_item('event_starting', es) is not null then raise exception 'FAIL IN29b not in'; end if;
@@ -380,7 +400,13 @@ begin
   update jc_pets set status = 'archived', missing = false, missing_since = null, last_seen_note = null,
                      archived_at = now(), archived_how = 'household' where id = pm;
   if (select found_at from jc_pets where id = pm) is not null then raise exception 'FAIL IN34 archived pet found'; end if;
-  k := k + 4;
+  -- IN34b an archived pet cannot be marked (review security M1)
+  execute 'set local role authenticated';
+  perform pg_temp.s65_as(a);
+  e := pg_temp.s65_err(format('select pg_temp.s65_dis(%L, %L, %L)', 'pet_missing', pm, 'epoch'));
+  if e is distinct from 'NOT_FOUND' then raise exception 'FAIL IN34b archived pet: %', e; end if;
+  execute 'reset role';
+  k := k + 7;
 
   -- ================= row 5: cached pages, grants =================
   -- IN35 jc_home_for_me: same signature, STABLE, definer; v 2; the v1 keys are all there (s55 checks their values)
@@ -395,6 +421,7 @@ begin
   -- IN36 grants: members call jc_inbox_dismiss, anon does not; the trigger functions are callable by no API role
   if not has_function_privilege('authenticated', 'public.jc_inbox_dismiss(jsonb)', 'execute')
      or has_function_privilege('anon', 'public.jc_inbox_dismiss(jsonb)', 'execute')
+     or has_function_privilege('service_role', 'public.jc_inbox_dismiss(jsonb)', 'execute')   -- review security L1
      or has_function_privilege('authenticated', 'jc_private.inb_pet_found_trg()', 'execute')
      or has_function_privilege('authenticated', 'jc_private.inb_event_time_trg()', 'execute') then
     raise exception 'FAIL IN36 grants'; end if;

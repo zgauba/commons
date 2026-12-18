@@ -5,8 +5,8 @@
 -- the INB lines marked. Apply as ONE transaction.
 --
 --  1. jc_inbox_seen: one row per person per dismissed For You item: user, community, kind, the pet or event, the item
---     version the person saw (stamp) and when. RLS on, no grants (RPC-only). Cascades from the account, the pet, the
---     event and the community.
+--     version the person saw (stamp, in milliseconds) and when. RLS on, no grants (RPC-only). Cascades from the
+--     account (jc_accounts (user, community): leaving the community deletes them at once), the pet and the event.
 --  2. Item versions, kept by BEFORE UPDATE triggers (no RPC body or signature changes):
 --       jc_pets.found_at          set when an active pet goes from missing to not missing; cleared when it goes
 --                                 missing again (jc_private.inb_pet_found_trg, trigger jc_pets_inb_found)
@@ -28,7 +28,7 @@
 --                 admin (jc_private.push_is_events_admin, the event_todo push's rule); null otherwise or Events off.
 --     Each in its own exception block (failed gains 'news_pets' / 'news_events' / 'org_todo').
 --  4. jc_inbox_dismiss(p_items jsonb) (members): 1–50 {kind, ref, stamp}; the pet / event must be in the caller's
---     community (NOT_FOUND); unknown kind BAD_KIND; bad ref / stamp, or a stamp later than the item's current version
+--     community and showable (pet active, owned for missing / found; event live), else NOT_FOUND; unknown kind BAD_KIND; bad ref / stamp, or a stamp later than the item's current version
 --     BAD_FIELDS (no hiding future updates); > 50 TOO_MANY; not an array / empty BAD_FIELDS. Upsert keeps the later
 --     stamp. Returns {ok: true, n}.
 --  5. jc_private.records_retention() + step d (its own block, like a–c): dismissals of events ended / no longer
@@ -51,14 +51,16 @@ set local lock_timeout = '5s';   -- two columns + two triggers on busy tables: n
 -- ---------- 1. the table ----------
 create table public.jc_inbox_seen (
   id            bigint generated always as identity primary key,
-  user_id       uuid not null references auth.users(id) on delete cascade,
-  community_id  text not null references public.jc_communities(id) on delete cascade,
+  user_id       uuid not null,
+  community_id  text not null,
   kind          text not null check (kind in ('pet_missing', 'pet_found', 'pet_seen',
                                               'event_open', 'event_changed', 'event_starting')),
   pet_id        uuid references public.jc_pets(id) on delete cascade,
   event_id      uuid references public.jc_events(id) on delete cascade,
   stamp         timestamptz not null,
   seen_at       timestamptz not null default now(),
+  -- review DB M2: the marks go the moment the account leaves the community (or is deleted: jc_accounts cascades)
+  foreign key (user_id, community_id) references public.jc_accounts(user_id, community_id) on delete cascade,
   check ((kind in ('pet_missing', 'pet_found', 'pet_seen') and pet_id is not null and event_id is null)
       or (kind in ('event_open', 'event_changed', 'event_starting') and event_id is not null and pet_id is null))
 );
@@ -66,7 +68,7 @@ create unique index jc_inbox_seen_pet on public.jc_inbox_seen (user_id, kind, pe
 create unique index jc_inbox_seen_event on public.jc_inbox_seen (user_id, kind, event_id) where event_id is not null;
 create index jc_inbox_seen_pet_id on public.jc_inbox_seen (pet_id) where pet_id is not null;        -- cascades
 create index jc_inbox_seen_event_id on public.jc_inbox_seen (event_id) where event_id is not null;  -- cascades
-create index jc_inbox_seen_comm on public.jc_inbox_seen (community_id);                             -- cascades
+create index jc_inbox_seen_account on public.jc_inbox_seen (user_id, community_id);                  -- cascades
 alter table public.jc_inbox_seen enable row level security;
 revoke all on table public.jc_inbox_seen from anon, authenticated;
 
@@ -210,14 +212,14 @@ begin
                  select 1 from jc_inbox_seen s where s.user_id = v_user and s.kind = x.k and s.pet_id = x.pid
                     and s.stamp < x.st)) order by x.o, x.st desc, x.pid), '[]'::jsonb)
         into v_news_p
-        from (select 'pet_missing'::text k, p.id pid, p.missing_since st, 1 o,
-                     jsonb_build_object('kind', 'pet_missing', 'ref', p.id, 'stamp', p.missing_since, 'name', p.name,
+        from (select 'pet_missing'::text k, p.id pid, date_trunc('milliseconds', p.missing_since) st, 1 o,
+                     jsonb_build_object('kind', 'pet_missing', 'ref', p.id, 'stamp', date_trunc('milliseconds', p.missing_since), 'name', p.name,
                                         'species', p.species, 'since', p.missing_since, 'note', p.last_seen_note) j
                 from jc_pets p
                where p.community_id = v_comm and p.status = 'active' and p.kind = 'owned' and p.missing
               union all
-              select 'pet_found', p.id, p.found_at, 2,
-                     jsonb_build_object('kind', 'pet_found', 'ref', p.id, 'stamp', p.found_at, 'name', p.name,
+              select 'pet_found', p.id, date_trunc('milliseconds', p.found_at), 2,
+                     jsonb_build_object('kind', 'pet_found', 'ref', p.id, 'stamp', date_trunc('milliseconds', p.found_at), 'name', p.name,
                                         'species', p.species)
                 from jc_pets p
                where p.community_id = v_comm and p.status = 'active' and p.kind = 'owned' and not p.missing
@@ -225,8 +227,8 @@ begin
                  and exists (select 1 from jc_inbox_seen s where s.user_id = v_user and s.kind = 'pet_missing'
                                 and s.pet_id = p.id and s.stamp < p.found_at)
               union all
-              select 'pet_seen', p.id, s.at, 3,
-                     jsonb_build_object('kind', 'pet_seen', 'ref', p.id, 'stamp', s.at, 'name', p.name, 'at', s.at)
+              select 'pet_seen', p.id, date_trunc('milliseconds', s.at), 3,
+                     jsonb_build_object('kind', 'pet_seen', 'ref', p.id, 'stamp', date_trunc('milliseconds', s.at), 'name', p.name, 'at', s.at)
                 from jc_pets p
                 cross join lateral (select max(si.seen_at) as at from jc_pet_sightings si
                                      where si.pet_id = p.id and not si.hidden
@@ -252,7 +254,7 @@ begin
                                           'title_ar', ev.title_ar, 'starts_at', ev.starts_at, 'ends_at', ev.ends_at) j
                   from (
                     -- sign-ups open: the `event` section's rule, per event
-                    select 'event_open'::text k, ev.id eid, coalesce(ev.time_changed_at, 'epoch'::timestamptz) st, ev.starts_at sa
+                    select 'event_open'::text k, ev.id eid, date_trunc('milliseconds', coalesce(ev.time_changed_at, 'epoch'::timestamptz)) st, ev.starts_at sa
                       from jc_events ev
                      where ev.community_id = v_comm and ev.status = 'live' and ev.signups_open and not ev.coming_soon
                        and coalesce(jc_private.event_ends(ev.starts_at, ev.ends_at) >= now(), true)
@@ -261,7 +263,7 @@ begin
                        and not exists (select 1 from jc_event_entries en where en.event_id = ev.id and en.home_id = v_home)
                     union all
                     -- starting soon: the push scan's window, until the event ends
-                    select 'event_starting', ev.id, ev.starts_at, ev.starts_at
+                    select 'event_starting', ev.id, date_trunc('milliseconds', ev.starts_at), ev.starts_at
                       from jc_events ev
                      where ev.community_id = v_comm and ev.status = 'live' and ev.starts_at is not null
                        and ev.starts_at - interval '160 minutes' <= now()
@@ -270,7 +272,7 @@ begin
                                       and en.status = 'in' and en.archived_at is null)
                     union all
                     -- new time: for homes signed in before the change; folded into "starting soon" once that shows
-                    select 'event_changed', ev.id, ev.time_changed_at, ev.starts_at
+                    select 'event_changed', ev.id, date_trunc('milliseconds', ev.time_changed_at), ev.starts_at
                       from jc_events ev
                      where ev.community_id = v_comm and ev.status = 'live' and ev.time_changed_at is not null
                        and coalesce(jc_private.event_ends(ev.starts_at, ev.ends_at) >= now(), true)
@@ -319,33 +321,37 @@ begin
   if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then
     raise exception 'BAD_FIELDS'; end if;
   if jsonb_array_length(p_items) > 50 then raise exception 'TOO_MANY'; end if;
-  for v_it in select x from jsonb_array_elements(p_items) x loop
+  if exists (select 1 from jsonb_array_elements(p_items) x where jsonb_typeof(x) <> 'object') then raise exception 'BAD_FIELDS'; end if;
+  -- a fixed order, so two devices of one person upserting the same items never deadlock (review DB L6)
+  for v_it in select x from jsonb_array_elements(p_items) x order by x ->> 'kind', x ->> 'ref' loop
     if jsonb_typeof(v_it) <> 'object' then raise exception 'BAD_FIELDS'; end if;
     v_kind := v_it ->> 'kind';
     if v_kind is null or v_kind not in ('pet_missing', 'pet_found', 'pet_seen', 'event_open', 'event_changed', 'event_starting') then
       raise exception 'BAD_KIND'; end if;
     begin
       v_ref := (v_it ->> 'ref')::uuid;
-      v_stamp := (v_it ->> 'stamp')::timestamptz;
+      v_stamp := date_trunc('milliseconds', (v_it ->> 'stamp')::timestamptz);   -- stamps are kept in ms (review DB M1)
     exception when others then raise exception 'BAD_FIELDS';
     end;
     if v_ref is null or v_stamp is null or not isfinite(v_stamp) then raise exception 'BAD_FIELDS'; end if;
     if v_kind like 'pet\_%' then
-      select * into v_pet from jc_pets where id = v_ref and community_id = v_comm;
+      -- only an item For You can show (review security M1): active pets; owned ones for missing / found
+      select * into v_pet from jc_pets where id = v_ref and community_id = v_comm and status = 'active'
+         and (kind = 'owned' or v_kind = 'pet_seen');
       if not found then raise exception 'NOT_FOUND'; end if;
       -- a stamp may not run ahead of the item's current version (that would hide its next update)
-      v_cap := case v_kind when 'pet_missing' then coalesce(v_pet.missing_since, now())
-                           when 'pet_found' then coalesce(v_pet.found_at, now()) else now() end;
+      v_cap := date_trunc('milliseconds', case v_kind when 'pet_missing' then coalesce(v_pet.missing_since, now())
+                           when 'pet_found' then coalesce(v_pet.found_at, now()) else now() end);
       if v_stamp > v_cap then raise exception 'BAD_FIELDS'; end if;
       insert into jc_inbox_seen (user_id, community_id, kind, pet_id, stamp) values (v_user, v_comm, v_kind, v_ref, v_stamp)
       on conflict (user_id, kind, pet_id) where pet_id is not null
       do update set stamp = greatest(jc_inbox_seen.stamp, excluded.stamp), seen_at = now();
     else
-      select * into v_ev from jc_events where id = v_ref and community_id = v_comm;
+      select * into v_ev from jc_events where id = v_ref and community_id = v_comm and status = 'live';   -- security M1
       if not found then raise exception 'NOT_FOUND'; end if;
-      v_cap := case v_kind when 'event_open' then coalesce(v_ev.time_changed_at, 'epoch'::timestamptz)
+      v_cap := date_trunc('milliseconds', case v_kind when 'event_open' then coalesce(v_ev.time_changed_at, 'epoch'::timestamptz)
                            when 'event_changed' then coalesce(v_ev.time_changed_at, now())
-                           else coalesce(v_ev.starts_at, now()) end;
+                           else coalesce(v_ev.starts_at, now()) end);
       if v_stamp > v_cap then raise exception 'BAD_FIELDS'; end if;
       insert into jc_inbox_seen (user_id, community_id, kind, event_id, stamp) values (v_user, v_comm, v_kind, v_ref, v_stamp)
       on conflict (user_id, kind, event_id) where event_id is not null
@@ -356,7 +362,7 @@ begin
   return jsonb_build_object('ok', true, 'n', v_n);
 end;
 $$;
-revoke all on function public.jc_inbox_dismiss(jsonb) from public, anon;
+revoke all on function public.jc_inbox_dismiss(jsonb) from public, anon, service_role;   -- review security L1
 grant execute on function public.jc_inbox_dismiss(jsonb) to authenticated;
 
 -- ---------- 5. jc_private.records_retention: + step d (live body 2026-12-18 + the INB lines) ----------
