@@ -4141,6 +4141,19 @@ function paint(){
 }
 
 /* === MET (Platform metrics, app part (MET-b)) additions === */
+/* A4: the platform owner's row in Organizer Tools (community tab), after Feedback Inbox. It opens metrics/, a page of
+   its own (contract row 11). A community admin who is not the owner never gets the row; the page checks again. */
+var admCommunityHtmlBeforeMet = admCommunityHtml;
+admCommunityHtml = function(){
+  var html = admCommunityHtmlBeforeMet();
+  if (!owner) return html;
+  var last = '<li><button class="setrow" type="button" id="accessOpen"';
+  return html.replace(last, setRow("metOpen", jcT("met_open"), jcT("met_row_d")) + last);
+};
+ADM_TABS.forEach(function(t){ if (t.key === "community") t.html = admCommunityHtml; });   /* the table kept the old function */
+document.addEventListener("click", function(e){
+  if (e.target && e.target.closest && e.target.closest("#metOpen")) location.href = "metrics/";
+});
 /* === end MET === */
 
 el("langBtn").addEventListener("click", function(){

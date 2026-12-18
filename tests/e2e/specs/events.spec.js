@@ -43,7 +43,7 @@ test("list: live events open from the whole card + Sign up (no status pill), the
     [getComputedStyle(n).color, getComputedStyle(document.documentElement).getPropertyValue("--jc-accent").trim()]);
   expect(more).toBe("rgb(" + accent.match(/\w\w/g).map((h) => parseInt(h, 16)).join(", ") + ")");
   await expect(page.locator('[data-event="halloween-2026"] .evacts')).toHaveCount(0);
-  expect(calls.filter((c) => c.name === "jc_hit").map((c) => c.args.p_page)).toContain("events");
+  expect(calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("events");
 });
 
 test("list: upcoming soonest first (undated last); no Sign up when closed or already in", async ({ page }) => {
@@ -217,7 +217,7 @@ test("archived event → the numbers: totals, villages by name, answers labelled
   await expect(page.locator(".bar span", { hasText: "Ain Al Maha" })).toHaveCount(1);
   await expect(page.locator(".bar span", { hasText: "Non food" })).toHaveCount(1);
   await expect(page.locator(".help")).toContainText("Hand-recorded");
-  expect(calls.filter((c) => c.name === "jc_hit").map((c) => c.args.p_page)).toContain("stats");
+  expect(calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("stats");
 });
 
 test("hostile note / house number rendered as text (list + map tooltip)", async ({ page }) => {

@@ -1,0 +1,260 @@
+// MET-b — contract docs/plans/MET-contract.md rows 9–11 (recording from the app; Platform Metrics screen).
+// Row 9: one jc_active_mark a day, never a broken page, installed vs browser on the visit counter.
+// Row 10: how a person found Commons reaches the counter once, right after joining.
+// Row 11: the owner's screen (and nobody else's).
+const { test, expect } = require("@playwright/test");
+const { stubBackend, ok, raise, MEMBER_NO_HOME } = require("./stub");
+const { adminBackend, signIn } = require("./backends");
+const { metricsRpc } = require("./metrics-backend");
+
+const named = (calls, name) => calls.filter((c) => c.name === name);
+// a percentage is wrapped in direction marks (so Arabic doesn't flip it): match with or without them
+const pc = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/(\d+(?:\.\d+)?%)/g, "\u2066?$1\u2069?"));
+const dubaiToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
+
+// the page has drawn its member view (the bar appears after jcState resolved) and has gone quiet
+async function settled(page) {
+  await expect(page.locator("#tabbar")).toBeVisible();
+  await page.waitForLoadState("networkidle");
+}
+
+test.describe("row 9: the activity mark", () => {
+  test("once a day however many pages are opened; once more when the stored day changes", async ({ page }) => {
+    const { calls } = await stubBackend(page);
+    await signIn(page);
+    await page.goto("");               // Commons home
+    await settled(page);
+    // the day is stored once the answer arrived. (A page left before the answer comes back asks again on the next
+    // page: harmless, the server keeps one row a day. So count from here, once the day is stored.)
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("jc_active_day"))).toBe(dubaiToday());
+    const first = named(calls, "jc_active_mark");
+    expect(first.length).toBeGreaterThanOrEqual(1);
+    expect(first.every((c) => c.signedIn)).toBe(true);
+    await page.goto("events/");
+    await settled(page);
+    await page.goto("");
+    await settled(page);
+    expect(named(calls, "jc_active_mark")).toHaveLength(first.length);
+
+    await page.evaluate(() => localStorage.setItem("jc_active_day", "2001-01-01"));   // a later day than the stored one
+    await page.goto("events/");
+    await settled(page);
+    expect(named(calls, "jc_active_mark")).toHaveLength(first.length + 1);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("jc_active_day"))).toBe(dubaiToday());
+  });
+
+  test("signed-out and not-member visits send none", async ({ page }) => {
+    const { calls } = await stubBackend(page);
+    await page.goto("");                                   // landing, signed out
+    await expect.poll(() => named(calls, "jc_hit_v2").length).toBe(1);
+    await page.goto("events/");                            // a module page signed out: sends the visitor to sign in
+    await expect(page).toHaveURL(/account\//);
+    expect(named(calls, "jc_active_mark")).toHaveLength(0);
+
+    const nm = await stubBackend(page, { rpc: { jc_me_get: (a, ctx) => (ctx.signedIn ? raise("NOT_MEMBER") : raise("NOT_SIGNED_IN")) } });
+    await page.goto("account/");
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#password").fill("correct-horse");
+    await page.locator("#go").click();
+    await expect(page.locator("#code")).toBeVisible();     // signed in, but not in a community: the join-code step
+    await page.waitForLoadState("networkidle");
+    expect(named(nm.calls, "jc_me_get").length).toBeGreaterThan(0);
+    expect(named(nm.calls, "jc_active_mark")).toHaveLength(0);
+  });
+
+  test("a 500 from jc_active_mark never touches the page, and the day is tried again next load", async ({ page }) => {
+    const { calls } = await stubBackend(page, { rpc: { jc_active_mark: () => ({ status: 500, body: { message: "down" } }) } });
+    await signIn(page);                // the sign-in pages already tried, and failed: the day is never stored
+    const before = named(calls, "jc_active_mark").length;
+    await page.goto("");
+    await settled(page);
+    await expect(page.locator("#hub")).toBeVisible();
+    await expect(page.locator("#msg")).toBeHidden();
+    await expect(page.locator('[role="alert"]:visible')).toHaveCount(0);
+    expect(named(calls, "jc_active_mark")).toHaveLength(before + 1);       // one try per page load, not one per tap
+    expect(await page.evaluate(() => localStorage.getItem("jc_active_day"))).toBeNull();   // not marked as done
+    await page.reload();
+    await settled(page);
+    expect(named(calls, "jc_active_mark")).toHaveLength(before + 2);
+  });
+});
+
+test.describe("row 9: installed or browser", () => {
+  test("a browser tab sends p_installed false", async ({ page }) => {
+    const { calls } = await stubBackend(page);
+    await page.goto("");
+    await expect.poll(() => named(calls, "jc_hit_v2").length).toBe(1);
+    expect(named(calls, "jc_hit_v2")[0].args).toEqual({ p_community: "jubail", p_page: "landing", p_installed: false });
+    expect(named(calls, "jc_hit")).toHaveLength(0);          // the old call is for cached pages only
+  });
+
+  test("the Home Screen app (standalone display mode) sends p_installed true", async ({ page }) => {
+    await page.addInitScript(() => {
+      const real = window.matchMedia.bind(window);
+      window.matchMedia = (q) => /display-mode:\s*standalone/.test(q)
+        ? { matches: true, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null }
+        : real(q);
+    });
+    const { calls } = await stubBackend(page);
+    await page.goto("");
+    await expect.poll(() => named(calls, "jc_hit_v2").length).toBe(1);
+    expect(named(calls, "jc_hit_v2")[0].args.p_installed).toBe(true);
+  });
+});
+
+// the join flow of account.spec.js: jc_me_get answers NOT_MEMBER until jc_join succeeds
+function joinRpc() {
+  const joined = { member: false };
+  return {
+    jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : joined.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER")),
+    jc_join: () => { joined.member = true; return ok(MEMBER_NO_HOME); },
+    jc_display_name_set: () => ok(MEMBER_NO_HOME),
+  };
+}
+async function joinFlow(page, path) {
+  await page.goto(path);
+  await page.locator("#code").fill("ABCD-EFGH-JK");
+  await page.locator("#go").click();
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#dname").fill("Sam");
+  await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#go").click();
+}
+const INVITE = "abcdefghijklmnop1234";
+
+test.describe("row 10: how someone found Commons", () => {
+  test("a ?s=wa link, then sign-up and join, sends whatsapp once; a later page load sends nothing more", async ({ page }) => {
+    const { calls } = await stubBackend(page, { rpc: joinRpc() });
+    await page.goto("?s=wa");                              // the shared link lands on Commons
+    await expect.poll(() => named(calls, "jc_hit_v2").length).toBe(1);
+    await joinFlow(page, "account/?view=join");
+    await expect(page).toHaveURL(/\/commons\/home\/$/);
+    expect(named(calls, "jc_join_source_note").map((c) => c.args)).toEqual([{ p_source: "whatsapp" }]);
+    expect(named(calls, "jc_join_source_note")[0].signedIn).toBe(true);
+    await page.goto("");
+    await settled(page);
+    expect(named(calls, "jc_join_source_note")).toHaveLength(1);
+    expect(await page.evaluate(() => localStorage.getItem("jc_src"))).toBeNull();
+  });
+
+  test("joining with a household invite waiting sends invite, even after a ?s=wa visit", async ({ page }) => {
+    const { calls } = await stubBackend(page, { rpc: joinRpc() });
+    await page.goto("?s=wa");
+    await joinFlow(page, "account/?view=join&next=" + encodeURIComponent("../home/?invite=" + INVITE));
+    await expect.poll(() => named(calls, "jc_join_source_note").length).toBe(1);
+    expect(named(calls, "jc_join_source_note")[0].args).toEqual({ p_source: "invite" });
+  });
+
+  test("a plain join sends direct", async ({ page }) => {
+    const { calls } = await stubBackend(page, { rpc: joinRpc() });
+    await joinFlow(page, "account/?view=join");
+    await expect(page).toHaveURL(/\/commons\/home\/$/);
+    expect(named(calls, "jc_join_source_note").map((c) => c.args)).toEqual([{ p_source: "direct" }]);
+  });
+
+  test("a failed note never stops the join", async ({ page }) => {
+    const { calls } = await stubBackend(page, { rpc: Object.assign(joinRpc(), { jc_join_source_note: () => raise("TOO_LATE") }) });
+    await joinFlow(page, "account/?view=join");
+    await expect(page).toHaveURL(/\/commons\/home\/$/);
+    expect(named(calls, "jc_join_source_note")).toHaveLength(1);
+  });
+
+  test("a ?s=wa visit by an existing member records nothing", async ({ page }) => {
+    const { calls } = await stubBackend(page);
+    await signIn(page);
+    await page.goto("?s=wa");
+    await settled(page);
+    expect(named(calls, "jc_join_source_note")).toHaveLength(0);
+  });
+});
+
+async function openMetrics(page, opts = {}) {
+  const m = metricsRpc(opts);
+  const ab = adminBackend({ scopes: ["community"], owner: opts.owner !== false });
+  const sb = await stubBackend(page, { rpc: Object.assign({}, ab.rpc, m.rpc) });
+  await signIn(page);
+  return { m, calls: sb.calls };
+}
+
+test.describe("row 11: the owner's Platform Metrics screen", () => {
+  test("the owner sees the row in Organizer Tools and it opens the screen with every section and the numbers", async ({ page }) => {
+    const { calls } = await openMetrics(page);
+    await page.goto("admin/?tab=community");
+    await expect(page.locator("#metOpen")).toContainText("Platform Metrics");
+    await page.locator("#metOpen").click();
+    await expect(page).toHaveURL(/\/commons\/admin\/metrics\/$/);
+    await expect(page.locator("h1")).toHaveText("Platform Metrics");
+    await expect(page.locator("h2.group")).toHaveText(["Penetration", "Active Users", "Last 12 weeks", "Retention", "Funnel", "Sources", "Modules"]);
+    expect(named(calls, "jc_platform_metrics")).toHaveLength(1);
+
+    // Penetration: the platform total, then each community; the test community is labelled
+    await expect(page.locator("#metPen")).toContainText("31 / 124");
+    await expect(page.locator("#metPen")).toContainText("25%");
+    await expect(page.locator("#metPen")).toContainText("52");
+    await expect(page.locator(".care li", { hasText: "End-to-End Test" }).first()).toContainText("test community");
+    await expect(page.locator(".care li", { hasText: "Jubail Commons" }).first()).toContainText(pc("31 of 124 homes · 25%"));
+    // Active users: the latest day, as the server counted it
+    await expect(page.locator("#metActive")).toContainText("20");
+    await expect(page.locator("#metActive")).toContainText("35");
+    await expect(page.locator("#metActive")).toContainText("44");
+    // Retention: 14 of 20 and 6 of 12; months not reached are dashes
+    const oct = page.locator(".care li", { hasText: "Oct 2026 · 20 joined" });
+    await expect(oct).toContainText(pc("Month 1: 70%"));
+    await expect(oct).toContainText("Month 3: –");
+    await expect(page.locator(".care li", { hasText: "Nov 2026 · 12 joined" })).toContainText(pc("Month 1: 50%"));
+    // Funnel: November
+    const nov = page.locator(".care li", { hasText: "Landing page views: 480" });
+    await expect(nov).toContainText("Sign-ups: 12");
+    await expect(nov).toContainText("Homes claimed: 10");
+    await expect(nov).toContainText("First action within 7 days: 6");
+    await expect(nov).toContainText("Notifications on: 5");
+    await expect(nov).toContainText(pc("Installed share of visits: 25%"));
+    // Sources: totals, and the WhatsApp caveat
+    await expect(page.locator("#metSources")).toContainText("Household invite");
+    await expect(page.locator("#metSources dd")).toHaveText(["4", "6", "2"]);
+    await expect(page.locator("#view")).toContainText("?s=wa");
+    // Modules: the latest snapshot lines
+    await expect(page.locator("#view")).toContainText("Marketplace: 7 for sale · 3 free · 2 to borrow · 4 new in 24 h");
+    await expect(page.locator("#view")).toContainText("Cats: Off");
+    // counts only: no person anywhere on the screen
+    await expect(page.locator("#view")).not.toContainText("@");
+    await expect(page.locator("#view ul:not(.care)")).toHaveCount(0);       // no bulleted lists
+  });
+
+  test("Refresh reads the numbers again; a failed read says so and offers Refresh", async ({ page }) => {
+    const { m } = await openMetrics(page);
+    await page.goto("admin/metrics/");
+    await expect(page.locator("#metPen")).toBeVisible();
+    await page.locator("#metRefresh").click();
+    await expect.poll(() => m.calls.n).toBe(2);
+    await expect(page.locator("#metPen")).toBeVisible();
+  });
+
+  test("a failed read: says it could not load, no numbers", async ({ page }) => {
+    await openMetrics(page, { fail: true });
+    await page.goto("admin/metrics/");
+    await expect(page.locator("#metFailed")).toContainText("Couldn't load the numbers.");
+    await expect(page.locator("#metPen")).toHaveCount(0);
+  });
+
+  test("a community admin who is not the owner sees no row, and the page itself says no", async ({ page }) => {
+    const { m } = await openMetrics(page, { owner: false });
+    await page.goto("admin/?tab=community");
+    await expect(page.locator("#healthOpen")).toBeVisible();
+    await expect(page.locator("#metOpen")).toHaveCount(0);
+    await page.goto("admin/metrics/");
+    await expect(page.locator("#metDenied")).toHaveText("Only the person who runs Commons can see platform metrics.");
+    await expect(page.locator("#metPen")).toHaveCount(0);
+    expect(m.calls.n).toBe(0);                                              // not even asked
+  });
+
+  test("Arabic: the screen is right-to-left and every section label is Arabic", async ({ page }) => {
+    await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
+    await openMetrics(page);
+    await page.goto("admin/metrics/");
+    await expect(page.locator("h1")).toHaveText("مؤشرات المنصة");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("h2.group").first()).toHaveText("نسبة الانتشار");
+    await expect(page.locator("#view")).not.toContainText("met_");
+  });
+});

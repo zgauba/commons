@@ -269,7 +269,7 @@ test("start page: first page of a visit only; never on a second Commons tap, a d
   const v = await newVisit(context, b.rpc);
   await v.p.goto("./");
   await expect(v.p).toHaveURL(/\/commons\/events\/$/);
-  expect(v.calls.filter((c) => c.name === "jc_hit").map((c) => c.args.p_page)).toContain("landing");   // the app open still counts
+  expect(v.calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("landing");   // the app open still counts
   await v.p.locator('#tabbar a[data-tab="commons"]').click();
   await expect(v.p).toHaveURL(/\/commons\/$/);
   await expect(v.p.locator("#hub")).toBeVisible();                           // Commons always shows the hub

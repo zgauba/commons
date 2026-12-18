@@ -176,6 +176,14 @@ async function stubBackend(page, opts = {}) {
 }
 
 /* === MET (Platform metrics, app part (MET-b)) additions === */
+// A5: every page now sends these three; a quiet default for each, so a spec that doesn't care gets no NO_STUB 404.
+// Wraps stubBackend (reassigned before module.exports reads it); a spec's own handler still wins.
+const stubBackendBeforeMet = stubBackend;
+stubBackend = function (page, opts = {}) {
+  const quiet = () => ({ status: 204, body: null });
+  const rpc = Object.assign({ jc_hit_v2: quiet, jc_active_mark: quiet, jc_join_source_note: quiet }, opts.rpc || {});
+  return stubBackendBeforeMet(page, Object.assign({}, opts, { rpc }));
+};
 /* === end MET === */
 
 /* === INB (For You as the notification inbox) additions === */

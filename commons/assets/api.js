@@ -469,6 +469,51 @@ function jcMatches(q, fields){
 }
 
 /* === MET (Platform metrics, app part (MET-b)) additions === */
+/* Everything here is first-party and fire-and-forget: no new origin, no cookie, never awaited by a page, and a
+   failure is swallowed (contract rows 9, 10, 16). Replaces three calls without touching their lines above. */
+
+/* A1: the visit counter now says installed or browser (jc_hit_v2, anonymous: a total, never a person). jc_hit stays
+   live on the server for pages cached before this change. */
+jcHit = function(page){
+  try { jcAnon("jc_hit_v2", { p_community: jcCommunity(), p_page: page, p_installed: jcStandalone() }, true).catch(function(){}); } catch(e){}
+};
+
+/* A2: "this account was active today" (Option A, Zeeshan 2026-12-17): the date only, once per device per Asia/Dubai
+   day, never awaited. A failed call leaves the day unstored, so the next page load tries once more. */
+var jcActiveAsked = false;                 /* a page that reads its state twice still asks once */
+function jcActiveMark(){
+  try {
+    if (jcActiveAsked) return;
+    var day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
+    if (localStorage.getItem("jc_active_day") === day) return;
+    jcActiveAsked = true;
+    rpc("jc_active_mark").then(function(){ try { localStorage.setItem("jc_active_day", day); } catch(e){} }, function(){});
+  } catch(e){}
+}
+var jcStateBeforeMet = jcState;
+jcState = function(){
+  return jcStateBeforeMet().then(function(s){
+    if (s && s.status === "member") jcActiveMark();
+    return s;
+  });
+};
+
+/* A3: a link shared on WhatsApp carries ?s=wa; the first touch is kept until this browser joins (account.js). */
+(function(){
+  try { if (/[?&]s=wa(&|$)/.test(location.search) && !localStorage.getItem("jc_src")) localStorage.setItem("jc_src", "whatsapp"); } catch(e){}
+})();
+
+/* How this person found Commons, sent once right after a successful join: "invite" when a household invite is waiting
+   in the way back (next), "whatsapp" when this browser first arrived by a ?s=wa link, else "direct". Totals only.
+   Resolves either way: it must never hold up or fail the join. */
+function jcJoinSourceNote(next){
+  var src = /[?&]invite=/.test(next || "") ? "invite" : "direct";
+  try {
+    if (src === "direct" && localStorage.getItem("jc_src") === "whatsapp") src = "whatsapp";
+    localStorage.removeItem("jc_src");
+  } catch(e){}
+  return rpc("jc_join_source_note", { p_source: src }).then(function(){}, function(){});
+}
 /* === end MET === */
 
 /* === INB (For You as the notification inbox) additions === */
