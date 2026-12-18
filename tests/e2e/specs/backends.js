@@ -923,6 +923,9 @@ module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP
 /* === INB (For You as the notification inbox) additions: Object.assign(module.exports, { … }) here, after the shared exports line === */
 /* === end INB === */
 
+/* === CNS (Consent tick box + home-pin acknowledgement) additions: Object.assign(module.exports, { … }) here, after the shared exports line === */
+/* === end CNS === */
+
 /* === H26 (Halloween 2026 past event) additions: Object.assign(module.exports, { … }) here === */
 // The live Jubail row after migration 20261217120000 (shape and numbers as queried 2026-12-17; labels as admin.js
 // HALLOWEEN), with no Commons sign-ups: jc_events_list / jc_event_get answer as the server does for it.
