@@ -5,8 +5,8 @@ Change: migration `20261218100000_bkp_a_backup_reader` (role `jc_backup_reader`,
 `docs/plans/BKP-contract.md`. Reviewers: `database-reviewer` and `security-reviewer` (read-only, 2026-12-18), on
 the version before the fixes below; findings found by the widened tests are listed after theirs.
 
-Result: **0 Critical, 1 High (fixed by design), all Mediums fixed or carried into BKP-b**, one residual risk that
-needs Zeeshan's acceptance (R1).
+Result: **0 Critical, 1 High (fixed by design), all Mediums fixed or carried into BKP-b**, one residual risk
+accepted by Zeeshan (R1).
 
 ## Database review
 
@@ -42,7 +42,7 @@ needs Zeeshan's acceptance (R1).
 |---|---|---|
 | T1 | `has_sequence_privilege` was evaluated on non-sequences (planner order). | Fixed (CASE guard). |
 | T2 | Supabase grants PUBLIC CREATE on session temp schemas (TEMP tables, gone at session end). | Excluded from B21 by name pattern; harmless. |
-| **R1** | **Supabase grants PUBLIC (every role) USAGE on schema `net` and all rights on `net.http_request_queue` / `net._http_response`; `postgres` has no grant option, so it cannot be revoked for this role.** With a leaked backup password an attacker could also queue outbound HTTP requests from the database and, for the seconds a feedback email is queued, read the Resend key's Authorization header (Known Gap 14 for the API roles). `pg_settings` UPDATE (own session only) is standard Postgres. | **Needs Zeeshan's acceptance** (contract #4 narrower). B10 / B11 pin exactly these three tables and one sequence; anything new fails. |
+| **R1** | **Supabase grants PUBLIC (every role) USAGE on schema `net` and all rights on `net.http_request_queue` / `net._http_response`; `postgres` has no grant option, so it cannot be revoked for this role.** With a leaked backup password an attacker could also queue outbound HTTP requests from the database and, for the seconds a feedback email is queued, read the Resend key's Authorization header (Known Gap 14 for the API roles). `pg_settings` UPDATE (own session only) is standard Postgres. | **Accepted by Zeeshan** 2026-12-18 ("Accept and apply"; contract #4 re-agreed). B10 / B11 pin exactly these three tables and one sequence; anything new fails. Follow-up suggested: replace the Vault Resend key with a send-only key limited to commons.ae. |
 | D1 | The dry run's part 2 deadlocked 4 times in s64 (RET's test, `create trigger` on `jc_event_entries`) when autovacuum cleaned that table mid-run: each rolled-back rehearsal leaves dead rows, and this migration's GRANTs hold `pg_class` rows for the whole run. Rehearsal-only (the apply takes seconds and takes no table lock). | Run started right after the table's autovacuum: passed. |
 
 ## Proofs

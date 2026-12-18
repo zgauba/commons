@@ -66,3 +66,8 @@ and `statement_timeout = 15min` (db review L1, security M3). Tighter. Proof: sli
 Re-agreed 2026-12-18 (self): #2 — the accounts export also leaves out the six one-time token columns of auth.users
 (recovery, confirmation, email change ×2, phone change, reauthentication): a pending reset link must never sit in a
 backup (security M2). Tighter on exposure; the accounts still restore (the columns take their defaults). Proof: B24.
+Re-agreed 2026-12-18: #4 — "changes nothing" excepts what Supabase grants every role (PUBLIC) and `postgres` cannot
+revoke: USAGE on schema `net` with all rights on `net.http_request_queue` / `net._http_response` and their sequence
+(a leaked backup password could also queue outbound HTTP requests and briefly read a queued Authorization header);
+plus Postgres's standard UPDATE on `pg_settings` (own session only). B10 / B11 pin exactly these and fail on anything
+new. Zeeshan picked "Accept and apply" in the question tool, 2026-12-18, after being told the risk.
