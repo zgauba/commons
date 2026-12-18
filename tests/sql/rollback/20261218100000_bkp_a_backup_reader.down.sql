@@ -9,4 +9,6 @@ revoke all on all sequences in schema public from jc_backup_reader;
 revoke all on storage.buckets, storage.objects from jc_backup_reader;
 revoke all on supabase_migrations.schema_migrations from jc_backup_reader;
 revoke usage on schema public, storage, supabase_migrations, jc_private from jc_backup_reader;
+grant jc_backup_reader to postgres;   -- drop owned needs the role's privileges (PG16+); dropping the role ends it
+drop owned by jc_backup_reader;       -- anything a later migration granted it (db review L4)
 drop role jc_backup_reader;

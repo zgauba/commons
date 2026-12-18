@@ -61,3 +61,8 @@ counts only together with USAGE on its schema, and the role must have no USAGE o
 Why: Supabase grants PUBLIC (every role, anon included) DELETE on `cron.job_run_details`; no role without USAGE on
 `cron` can use it, and this role has none. The bar on anything the role can actually touch is unchanged, and B10a
 adds a check the first version did not have.
+Re-agreed 2026-12-18 (self): #1 — the role also carries `connection limit 2`, `default_transaction_read_only = on`
+and `statement_timeout = 15min` (db review L1, security M3). Tighter. Proof: slice B25.
+Re-agreed 2026-12-18 (self): #2 — the accounts export also leaves out the six one-time token columns of auth.users
+(recovery, confirmation, email change ×2, phone change, reauthentication): a pending reset link must never sit in a
+backup (security M2). Tighter on exposure; the accounts still restore (the columns take their defaults). Proof: B24.

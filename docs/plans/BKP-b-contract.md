@@ -22,3 +22,14 @@ Decided (Claude): 04:00 UTC so the copy is taken after the nightly purges (the l
 03:55 UTC): a backup then never holds data the purges just removed.
 Decided (Claude): plain `pg_dump` (Homebrew libpq, version 19) instead of `supabase db dump`, which needs Docker; the
 restore rehearsal (row 4) is what proves the output is usable with Postgres 17.
+
+From the BKP-a reviews (docs/qa/bkp-a-db-security-review-2026-12-18.md), binding on how BKP-b is built:
+- Dump `--schema=public` plus `-t storage.buckets -t storage.objects -t supabase_migrations.schema_migrations` by name;
+  never `--schema=storage` (8 Supabase-internal storage tables are unreadable to the role; DB H1).
+- Accounts: `\copy (select * from jc_private.backup_auth_export()) to … with (format csv)`, taken BEFORE the dump;
+  restore auth first, dropping generated columns (`confirmed_at`) before insert (DB M3, M4).
+- Restore runbook (row 4): create role `jc_backup_reader` first, or list and explain the "role does not exist"
+  errors (DB M2).
+- Password: generated on the mini straight into the 600 password file; only a SCRAM-SHA-256 verifier is shown, for
+  Zeeshan to paste as `alter role jc_backup_reader with login password 'SCRAM-SHA-256$…'`; never on a command line,
+  in a URL, in this chat or in the repo (security M3).
