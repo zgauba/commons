@@ -6,10 +6,12 @@ declare
   r text := 'jc_backup_reader';
   k int := 0; n int; v_list text;
 begin
-  -- #1 the role: no sign-in until the operator sets one, bypasses RLS, no other power, member of nothing
+  -- #1 the role: bypasses RLS, no other power, at most 2 connections, member of nothing. Sign-in is not checked:
+  -- the migration creates it nologin and the operator turns sign-in on with the backup password (BKP-b), so live
+  -- has login and a fresh rehearsal does not; both are correct.
   select count(*) into n from pg_roles
-  where rolname = r and not rolcanlogin and rolbypassrls and not rolsuper and not rolcreaterole
-    and not rolcreatedb and not rolreplication;
+  where rolname = r and rolbypassrls and not rolsuper and not rolcreaterole
+    and not rolcreatedb and not rolreplication and rolconnlimit = 2;
   if n <> 1 then raise exception 's66 B01: role % missing or has the wrong attributes', r; end if;
   k := k + 1;
   select count(*) into n from pg_auth_members m join pg_roles x on x.oid = m.member where x.rolname = r;
