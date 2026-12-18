@@ -495,6 +495,9 @@ jcState = function(){
   });
 };
 
+/* A signed-out device forgets the day, so the next account to sign in on it is counted (security review L1). */
+try { jcDb.auth.onAuthStateChange(function(ev){ if (ev === "SIGNED_OUT") { try { localStorage.removeItem("jc_active_day"); } catch(e){} } }); } catch(e){}
+
 /* A3: a link shared on WhatsApp carries ?s=wa; the first touch is kept until this browser joins (account.js). */
 (function(){
   try { if (/[?&]s=wa(&|$)/.test(location.search) && !localStorage.getItem("jc_src")) localStorage.setItem("jc_src", "whatsapp"); } catch(e){}

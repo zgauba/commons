@@ -65,6 +65,7 @@ test.describe("row 9: the activity mark", () => {
   test("a 500 from jc_active_mark never touches the page, and the day is tried again next load", async ({ page }) => {
     const { calls } = await stubBackend(page, { rpc: { jc_active_mark: () => ({ status: 500, body: { message: "down" } }) } });
     await signIn(page);                // the sign-in pages already tried, and failed: the day is never stored
+    await page.waitForLoadState("networkidle");      // the sign-in pages' own tries have all been sent
     const before = named(calls, "jc_active_mark").length;
     await page.goto("");
     await settled(page);
