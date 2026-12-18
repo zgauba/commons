@@ -22,7 +22,8 @@ STATUS=/Users/Shared/commons-backup/status.log   # status lines only (no data, n
 PGBIN=/opt/homebrew/opt/libpq/bin
 KEEP=14
 
-export PGPASSFILE=$HOME_DIR/.pgpass PGSSLMODE=require PGCONNECT_TIMEOUT=30
+# COMMONS_BACKUP_PGPASSFILE is only for test-mini.sh's forced failure (an empty file → a real sign-in failure).
+export PGPASSFILE=${COMMONS_BACKUP_PGPASSFILE:-$HOME_DIR/.pgpass} PGSSLMODE=require PGCONNECT_TIMEOUT=30
 PGHOST=aws-0-ap-south-1.pooler.supabase.com
 PGPORT=5432
 PGDB=postgres
@@ -68,14 +69,14 @@ log "START $STAMP"
 mkdir -p "$BACKUPS" "$WORK" || fail "create folders"
 
 # 1. Accounts first: a sign-up between the two steps then appears in the accounts file only (restore auth first).
-"$PGBIN/psql" -X -q -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDB" \
+"$PGBIN/psql" -X -q -w -v ON_ERROR_STOP=1 -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDB" \
   -c "\\copy (select tbl, rec from jc_private.backup_auth_export()) to '$WORK/accounts.csv' with (format csv, header)" \
-  >> "$LOG" 2>&1 || fail "accounts export"
+  < /dev/null >> "$LOG" 2>&1 || fail "accounts export"
 
 # 2. Database. -t ignores -n, so the three named tables are their own dump.
-"$PGBIN/pg_dump" -Fc -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDB" \
+"$PGBIN/pg_dump" -Fc -w -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDB" \
   --schema=public --schema=jc_private -f "$WORK/public.dump" >> "$LOG" 2>&1 || fail "database dump"
-"$PGBIN/pg_dump" -Fc -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDB" \
+"$PGBIN/pg_dump" -Fc -w -h "$PGHOST" -p "$PGPORT" -U "$PGUSER" -d "$PGDB" \
   -t storage.buckets -t storage.objects -t supabase_migrations.schema_migrations \
   -f "$WORK/extra.dump" >> "$LOG" 2>&1 || fail "storage index and history dump"
 
