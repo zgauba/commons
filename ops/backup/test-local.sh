@@ -25,11 +25,16 @@ sleep 2
 EOS
 wins() { grep -c ' WON' "$1/events" 2>/dev/null || true; }
 
-# R1a: eight starters at the same instant, all seeing one stale lock (dead pid) -> exactly one wins
-H1=$T/h1; mkdir -p "$H1/.backup.lock"; echo 99999 > "$H1/.backup.lock/pid"; : > "$H1/events"
-for i in 1 2 3 4 5 6 7 8; do bash "$T/contender.sh" "$H1" "$T/lock-block.sh" & done; wait
-n=$(wins "$H1"); [ "$n" = 1 ] && r=ok || r="$n starters won"
-check "R1a eight starters on one stale lock: exactly one proceeds" "$r"
+# R1a: eight starters at the same instant, all seeing one stale lock (dead pid) -> exactly one wins.
+# Five rounds, because the old code only lost this race some of the time.
+bad=""
+for round in 1 2 3 4 5 6; do
+  H1=$T/h1-$round; mkdir -p "$H1/.backup.lock"; echo 99999 > "$H1/.backup.lock/pid"; : > "$H1/events"
+  for i in 1 2 3 4 5 6 7 8; do bash "$T/contender.sh" "$H1" "$T/lock-block.sh" & done; wait
+  n=$(wins "$H1"); [ "$n" = 1 ] || bad="$bad round$round:$n"
+done
+[ -z "$bad" ] && r=ok || r="more or fewer than one winner in:$bad"
+check "R1a eight starters on one stale lock, 6 rounds: exactly one proceeds each time" "$r"
 
 # R1b: eight starters, no lock at all -> exactly one wins
 H2=$T/h2; mkdir -p "$H2"; : > "$H2/events"
