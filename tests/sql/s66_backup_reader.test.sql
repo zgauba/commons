@@ -16,7 +16,7 @@ begin
   if n <> 0 then raise exception 's66 B02: % is a member of % role(s)', r, n; end if;
   k := k + 1;
 
-  -- #2 reads every table in public, the photo index, the migration history, and auth minus the 11 unshared
+  -- #2 reads every table in public, the photo index and the migration history (sign-in accounts: export function, B15+)
   select string_agg(c.oid::regclass::text, ', '), count(*) into v_list, n
   from pg_class c join pg_namespace s on s.oid = c.relnamespace
   where c.relkind in ('r', 'p', 'v', 'm', 'S') and s.nspname = 'public'
