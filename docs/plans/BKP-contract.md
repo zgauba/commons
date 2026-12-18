@@ -45,3 +45,19 @@ index (`storage.objects`) only, not the files.
 
 Decided (Claude): this migration applies before INB-a, which is waiting on Zeeshan's shared-changes review; the two
 touch no common object. The version is timestamped before INB-a's so the history stays in order.
+
+Re-agreed 2026-12-18: #2 — sign-in accounts come through an export function, not table rights. The dry run found that
+Supabase lets `postgres` use schema `auth` but not share it (USAGE without grant option), so SELECT on auth tables
+gives the role nothing. Now: `jc_private.backup_auth_export()` (SECURITY DEFINER, STABLE) returns every row of
+`auth.users` (password hashes included, so accounts restore with their passwords) and `auth.identities`; the role has
+no direct access to schema `auth`. Live session and refresh tokens are no longer in scope (after a restore everyone
+signs in again). Zeeshan picked "Export function" ("hands over a copy of the sign-in accounts and can change
+nothing") in the question tool, 2026-12-18. Proof: slice `s66` B06 and B15–B20.
+Re-agreed 2026-12-18: #4 — "no EXECUTE on any function in `jc_private`" now excepts exactly that one export function,
+which reads and returns only; no other `jc_` or `jc_private` function is callable by the role, and anon,
+authenticated and service_role cannot call the export. Same pick by Zeeshan. Proof: slice `s66` B12, B19, B20.
+Re-agreed 2026-12-18 (self): #4 — "no write right" is judged on what the role can reach: a table or sequence right
+counts only together with USAGE on its schema, and the role must have no USAGE on cron, vault or auth (slice B10a).
+Why: Supabase grants PUBLIC (every role, anon included) DELETE on `cron.job_run_details`; no role without USAGE on
+`cron` can use it, and this role has none. The bar on anything the role can actually touch is unchanged, and B10a
+adds a check the first version did not have.
