@@ -1,0 +1,10 @@
+# LEG — shared changes (protected files; not applied by this lane)
+Lane LEG has no marker blocks. Zeeshan reviews these; they are applied at integration.
+
+| # | File | Location | Before → after | Why | Proving test |
+|---|---|---|---|---|---|
+| L1 | `commons/assets/api.js` | `jcFooter(root)`, the `innerHTML` assignment | Footer shows Ideas & Feedback (members) + credit → add a line `<div class="legal-links"><a href="{root}legal/privacy/">Privacy Policy</a> · <a href="{root}legal/terms/">Terms of Use</a></div>` before the credit (strings `leg_privacy_title`, `leg_terms_title` already in `strings/leg.js`, EN + AR). `jcFooter` is the footer on every page, so this is the one slot that makes both pages reachable from everywhere (the join screen line is added by this PR in unprotected `account.js`) | A policy and terms must be reachable from every page, signed in or not | `leg-pages.spec.js`: footer links on one page per module (add at integration); `design-guard.yml` |
+| L2 | `commons/assets/tabbar.css` (footer rules at lines 24–26) | after `footer.jcfoot .fb{…}` | add `footer.jcfoot .legal-links{margin-bottom:6px}` | spacing for L1 (nothing touches, 12 px rule) | screenshot of the footer EN + AR |
+| L3 | `docs/plans/ROADMAP.md` | launch checklist (R8) | add the row: "Re-check the Privacy Policy and Terms before launch; if the text changes, update Last updated." | Zeeshan 2026-12-18: the launch date is not known, so the pages carry "Last updated: [date]" instead of a fixed in-force date | none (docs) |
+| L4 | `docs/plans/ROADMAP.md` | "Privacy Policy page" entry | mark the page built (`/legal/privacy/`, `/legal/terms/`, PR number) and the join-screen line done; the required tick box + its log stay open (separate DB lane) | keep the plan of record in step | none (docs) |
+| L5 | `docs/architecture.md` | pages / manifest section | add `/legal/privacy/` and `/legal/terms/` (static, no Supabase call, strings pack `strings/leg.js`, text in `commons/legal/content-*.js`) | Stack Manifest lists every page | none (docs) |
