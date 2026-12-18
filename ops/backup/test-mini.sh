@@ -22,9 +22,10 @@ run() { sudo -u "$U" env "$@" /bin/bash "$SCRIPT"; }
 
 echo "== 1. reinstall the backup script"
 install -m 755 -o root -g wheel "$HERE/commons-backup.sh" "$SCRIPT" && shasum -a 256 "$SCRIPT" | cut -c1-16
+[ -r "$HERE/supabase-prod-ca-2021.crt" ] || { echo "   ERROR: supabase-prod-ca-2021.crt is missing from $HERE"; exit 1; }
 fp=$(/usr/bin/openssl x509 -in "$HERE/supabase-prod-ca-2021.crt" -noout -fingerprint -sha256 2>/dev/null | sed 's/.*=//; s/://g' | tr 'a-f' 'A-F')
 [ "$fp" = 807025AD50D4ED219D2C9C7D299C004F824EB00CF7F65AFEF607D07B72E6CAFA ] || { echo "   ERROR: wrong root certificate ($fp)"; exit 1; }
-mkdir -p -m 755 /usr/local/share/commons-backup
+(umask 022; mkdir -p /usr/local/share/commons-backup)
 install -m 644 -o root -g wheel "$HERE/supabase-prod-ca-2021.crt" /usr/local/share/commons-backup/ && echo "   Supabase root certificate installed"
 
 echo "== 2. row 1: account and permissions"

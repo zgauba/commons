@@ -48,32 +48,47 @@ hc() {   # healthchecks.io dead-man's switch: success ping, or /fail; carries no
 }
 
 alert() {   # $1 = what failed (no data, no secrets). Key via stdin, not argv; JSON built by python, not printf.
-  local to key body resp
+  local to key body code
   to=$(conf ALERT_TO); key=$(conf RESEND_KEY)
   if [ -z "$to" ] || [ -z "$key" ]; then log "ALERT FAILED: $CONF incomplete"; return; fi
   body=$(/usr/bin/python3 -I -c 'import json,sys; t,step,host,stamp,log=sys.argv[1:]
 print(json.dumps({"from":"Commons <onboarding@resend.dev>","to":[t],"subject":"Commons backup FAILED: "+step,
  "text":"The nightly Commons backup on %s failed at %s (UTC).\n\nStep: %s\n\nDetails are in %s on the Mac mini." % (host,stamp,step,log)}))' \
     "$to" "$1" "$(hostname -s)" "$STAMP" "$LOG")
-  resp=$(printf 'header = "Authorization: Bearer %s"\n' "$key" | curl -sS --max-time 30 -K - -X POST https://api.resend.com/emails \
-           -H 'Content-Type: application/json' --data-binary "$body" 2>&1 | tr -d '\n' | cut -c1-200)
-  case "$resp" in *'"id"'*) log "alert sent: $resp" ;; *) log "ALERT FAILED: $resp" ;; esac
+  # Only the HTTP status is logged: Resend's error body can echo the alert address, and the status log is world-readable.
+  code=$(printf 'header = "Authorization: Bearer %s"\n' "$key" | curl -s --max-time 30 -K - -X POST https://api.resend.com/emails \
+           -H 'Content-Type: application/json' --data-binary "$body" -o /dev/null -w '%{http_code}' 2>/dev/null)
+  case "$code" in 2??) log "alert sent (HTTP $code)" ;; *) log "ALERT FAILED (HTTP ${code:-none})" ;; esac
 }
 
 fail() { log "FAIL $1"; alert "$1"; hc /fail; exit 1; }
 
 # One run at a time (mkdir is atomic). A lock whose run is gone, or older than STALE_MIN, is taken over.
+# Taking over is serialised by a second mkdir lock ($LOCK.takeover), so two starters that both see the same stale
+# lock cannot both delete it and both proceed; the winner re-checks the lock under that mutex before taking it.
+# A lock with no pid yet is a starter between its mkdir and its pid write: held, unless it is over a minute old.
+# LOCK-BEGIN (test-local.sh runs this block on its own)
 LOCK=$HOME_DIR/.backup.lock
+lock_held() {   # 0 = a live, recent run (or a starter about to write its pid) owns $LOCK
+  local pid; pid=$(cat "$LOCK/pid" 2>/dev/null)
+  if [ -z "$pid" ]; then [ -n "$(find "$LOCK" -maxdepth 0 -mmin -1 2>/dev/null)" ]; return; fi
+  kill -0 "$pid" 2>/dev/null && [ -z "$(find "$LOCK" -maxdepth 0 -mmin +$STALE_MIN)" ]
+}
 if ! mkdir "$LOCK" 2>/dev/null; then
+  if lock_held; then log "SKIP another run (pid $(cat "$LOCK/pid" 2>/dev/null)) holds $LOCK"; exit 0; fi
+  # a takeover mutex abandoned by a killed starter must not block every later run
+  [ -z "$(find "$LOCK.takeover" -maxdepth 0 -mmin +5 2>/dev/null)" ] || rm -rf "$LOCK.takeover"
+  if ! mkdir "$LOCK.takeover" 2>/dev/null; then log "SKIP lock takeover in progress"; exit 0; fi
+  if lock_held; then rmdir "$LOCK.takeover"; log "SKIP lock was just retaken"; exit 0; fi
   old=$(cat "$LOCK/pid" 2>/dev/null)
-  if [ -n "$old" ] && kill -0 "$old" 2>/dev/null && [ -z "$(find "$LOCK" -maxdepth 0 -mmin +$STALE_MIN)" ]; then
-    log "SKIP another run (pid $old) holds $LOCK"; exit 0
-  fi
   [ -n "$old" ] && kill "$old" 2>/dev/null
   log "STALE lock taken over (pid ${old:-none})"
-  rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || { log "SKIP lock race"; exit 0; }
+  rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null; got=$?
+  rmdir "$LOCK.takeover" 2>/dev/null
+  [ "$got" = 0 ] || { log "SKIP lock race"; exit 0; }
 fi
 echo $$ > "$LOCK/pid"
+# LOCK-END
 WORK=$BACKUPS/.tmp-$STAMP
 # Remove the lock only while it is still ours: a run stopped by a takeover must not delete the new run's lock.
 trap 'rm -rf "$WORK"; [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && rm -rf "$LOCK"' EXIT

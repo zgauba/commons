@@ -14,6 +14,10 @@ set -euo pipefail
 umask 077                                  # files holding secrets are private from the moment they exist
 [ "$(id -u)" = 0 ] || { echo "Run with sudo: sudo bash $0"; exit 1; }
 HERE=$(cd "$(dirname "$0")" && pwd)
+CRT="$HERE/supabase-prod-ca-2021.crt"
+[ -r "$CRT" ] || { echo "ERROR: $CRT is missing. Copy the whole commons-backup-setup folder (it holds the Supabase root certificate) and re-run."; exit 1; }
+# Folders for root-owned files must be world-readable whatever the umask (077 above would leave a new /usr/local at 700).
+mkdir_pub() { ( umask 022; mkdir -p "$@" ); }
 U=commonsbackup
 H=/Users/$U
 SCRIPT=/usr/local/libexec/commons-backup.sh
@@ -46,11 +50,11 @@ mkdir -p "$H/backups"
 chown -R "$U":staff "$H"; chmod 700 "$H" "$H/backups"
 
 echo "== 2. job"
-mkdir -p -m 755 "$(dirname "$SCRIPT")" "$(dirname "$CA")"
+mkdir_pub "$(dirname "$SCRIPT")" "$(dirname "$CA")"
 install -m 755 -o root -g wheel "$HERE/commons-backup.sh" "$SCRIPT"
-got=$(/usr/bin/openssl x509 -in "$HERE/supabase-prod-ca-2021.crt" -noout -fingerprint -sha256 2>/dev/null | sed 's/.*=//; s/://g' | tr 'a-f' 'A-F')
+got=$(/usr/bin/openssl x509 -in "$CRT" -noout -fingerprint -sha256 2>/dev/null | sed 's/.*=//; s/://g' | tr 'a-f' 'A-F')
 [ "$got" = "$CA_SHA256" ] || { echo "   ERROR: supabase-prod-ca-2021.crt is not Supabase's root (fingerprint $got)"; exit 1; }
-install -m 644 -o root -g wheel "$HERE/supabase-prod-ca-2021.crt" "$CA"
+install -m 644 -o root -g wheel "$CRT" "$CA"
 echo "   script and Supabase root certificate installed"
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
