@@ -74,3 +74,21 @@ set -e interplay, lock + trap pid guard, sweep under the lock). 0 Critical, 0 Hi
 Contract check (evaluator) round 1 (interim): NOT READY: FAIL #3 (reworded without a re-agreed line), FAIL #9
 (proof named a BKP-c row that does not exist); 7 HUMAN rows (proofs live on the mini). Fixed by `Re-agreed` lines
 for #3 (Zeeshan's export-function pick), #6 (who agreed) and #9 (Privacy Policy half moves to BKP-c).
+
+## Evaluator
+
+Round 2 (final), head 37268379be6a2cfdac926853964ab95940e1ecc7, contract 4ee18d73: PASS 0 · FAIL 0 · DEFERRED 0 ·
+HUMAN 9 → NOT READY. Every proof runs on the Mac mini or is Zeeshan's own confirmation, which the evaluator does not
+run. Re-agreed rows: #3 weaker (Zeeshan's export-function pick), #4 tighter (self), #5 weaker (self: `jc_health` is
+the canary's call, not commons.ae's), #6 weaker (alert to his Resend address; healthchecks.io added), #9 weaker (self:
+the Privacy Policy half moves to BKP-c). Open after merge: the first scheduled 04:00 UTC run (2026-12-19) — the
+"real night" proof for #3, #5, #7 (the live runs so far were started by hand, one through launchd's kickstart).
+
+## Evaluator disputes
+
+None.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=37268379be6a2cfdac926853964ab95940e1ecc7 contract=4ee18d73
+CODE-REVIEW: critical=0 high=0 head=a20f69d7667bd54a6c588d941ae8f9d002b587ca
