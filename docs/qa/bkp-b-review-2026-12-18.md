@@ -57,3 +57,20 @@ from the same files (checksums matched the repo).
   pid 99999 taken over → OK; all with `verify-full`.
 - Zeeshan confirmed the first round's three emails (Resend failure, healthchecks down, healthchecks up); the second
   round's alert is proved by Resend's message id.
+
+## Re-review of the fixes (code-reviewer, head a20f69d7667bd54a6c588d941ae8f9d002b587ca)
+
+Every fix checked correct (curl `-K -` config parsing, python JSON, fingerprint pipeline on LibreSSL, PWMADE,
+set -e interplay, lock + trap pid guard, sweep under the lock). 0 Critical, 0 High.
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| R1 | Medium | Two starts in the same microseconds (before the winner writes its pid), or two starts both taking over a stale lock, can both proceed | **Accepted, deferred to BKP-c**: one scheduled run a day; overlap needs a manual run at the same instant; worst case one failed run and a false alert, never a lost or mixed backup (each run has its own stamp folder; the next night repairs it). Fix then: atomic rename of the lock on takeover |
+| R2 | Low | `mkdir -p -m 755` under umask 077 leaves a missing `/usr/local` at 700 | **Deferred to BKP-c**: `/usr/local` exists on the mini (runs green); matters only on a fresh Mac |
+| R3 | Low | Setup exits silently if the certificate file is missing | **Deferred to BKP-c**: fails safe (nothing wrong installed) |
+| R4 | Low | A Resend error body (could contain the alert address) lands in the 644 status log | **Deferred to BKP-c**: no key, no data; the log is on the operator's own Mac |
+| R5 | Low | Stale-by-age `kill` could hit a reused pid of the same user | **Accepted**: only `commonsbackup` processes can be hit; none other exist |
+
+Contract check (evaluator) round 1 (interim): NOT READY: FAIL #3 (reworded without a re-agreed line), FAIL #9
+(proof named a BKP-c row that does not exist); 7 HUMAN rows (proofs live on the mini). Fixed by `Re-agreed` lines
+for #3 (Zeeshan's export-function pick), #6 (who agreed) and #9 (Privacy Policy half moves to BKP-c).
