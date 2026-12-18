@@ -34,8 +34,12 @@ From the BKP-a reviews (docs/qa/bkp-a-db-security-review-2026-12-18.md), binding
   Zeeshan to paste as `alter role jc_backup_reader with login password 'SCRAM-SHA-256$…'`; never on a command line,
   in a URL, in this chat or in the repo (security M3).
 
+Re-agreed 2026-12-18: #3 — the sign-in accounts are not inside the dump file: they come from
+`jc_private.backup_auth_export()` into `accounts.csv`, kept with `public.dump` and `extra.dump` in one dated folder per
+night (Zeeshan picked "Export function" on 2026-12-18 when the backup login could not be given the auth tables).
 Re-agreed 2026-12-18: #6 — the alert goes to the address of Zeeshan's Resend account, not hello@commons.ae: the
-sender `onboarding@resend.dev` only delivers to the account owner (Zeeshan entered that address in setup). Also,
+sender `onboarding@resend.dev` only delivers to the account owner (agreed by Zeeshan: he entered his Resend address at
+the setup prompt, 2026-12-18). Also,
 Zeeshan picked healthchecks.io (2026-12-18) for the promised "no backup in 2 days" warning: each success pings it,
 each failure pings /fail, and it emails him when a day passes with no ping (period 1 day, grace 1 day); proved by
 the forced failure (down email) and the next run (up email).
@@ -43,3 +47,5 @@ Re-agreed 2026-12-18 (self): #5 — `jc_health` is the call the canary makes (co
 same anon key, same public API, so Supabase sees the same kind of activity.
 Re-agreed 2026-12-18 (self): #4 — the restore rehearsal also counts auth.identities, storage.buckets,
 storage.objects and the migration history, and compares function and policy counts.
+Re-agreed 2026-12-18 (self): #9 — this PR proves the first half only (no photo files in either dump); the Privacy
+Policy wording that says so moves to BKP-c, whose contract is not written yet, so it is open, not proved here.
