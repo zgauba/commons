@@ -1,5 +1,5 @@
-# LEG — shared changes (protected files; not applied by this lane)
-Lane LEG has no marker blocks. Zeeshan reviews these; they are applied at integration.
+# LEG — shared changes (protected files)
+**Approved by Zeeshan 2026-12-18, applied in #115** (L1 `api.js` footer, L2 `tabbar.css`, L3 and L4 `ROADMAP.md`, L5 `architecture.md`). Lane LEG has no marker blocks.
 
 | # | File | Location | Before → after | Why | Proving test |
 |---|---|---|---|---|---|

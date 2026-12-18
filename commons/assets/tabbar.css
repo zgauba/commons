@@ -24,6 +24,7 @@ body.has-tabbar{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
 footer.jcfoot{color:var(--jc-faint); font-size:12px; text-align:center; padding:10px 16px 24px}
 footer.jcfoot a{color:var(--jc-muted)}
 footer.jcfoot .fb{margin-bottom:6px}
+footer.jcfoot .legal-links{margin-bottom:6px}
 /* a full map (Events, Courts, Pets: assets/map.js jcMapHtml) fills the screen above the tab bar: no footer under it */
 body:has(.evmapwrap) footer.jcfoot{display:none}
 /* desktop (DL-1): the tabs sit together in the middle instead of spreading edge to edge */

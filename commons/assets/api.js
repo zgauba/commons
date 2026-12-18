@@ -413,6 +413,9 @@ function jcFooter(root){
     if (m && m.parentNode) m.parentNode.insertBefore(f, m.nextSibling); else document.body.appendChild(f);
   }
   f.innerHTML = (JC_ME ? '<div class="fb"><a id="fbLink" href="' + root + 'home/?tab=account#feedback">' + esc(jcT("fb_link")) + '</a></div>' : '') +
+    /* LEG (docs/plans/LEG-shared-changes.md L1): the Privacy Policy and Terms of Use, one tap from every page */
+    '<div class="legal-links"><a id="ftPrivacy" href="' + root + 'legal/privacy/">' + esc(jcT("leg_privacy_title")) + '</a> · ' +
+      '<a id="ftTerms" href="' + root + 'legal/terms/">' + esc(jcT("leg_terms_title")) + '</a></div>' +
     '<div id="credit">' + esc(jcT("credit_before")) +
     /* own tab: Commons stays open (Zee) */
     '<a href="https://zeeshangauba.com/" target="_blank" rel="noopener">' + esc(jcT("credit_name")) + '</a>' + esc(jcT("credit_after")) + '</div>';

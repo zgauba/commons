@@ -18,3 +18,10 @@ Tier: screen logic plus legal text (static pages, no data, no auth). Reviewer: `
 
 ## Tests
 `leg-pages.spec.js` 8/8; with `account`, `strings-parity`, `a11y`, `button-case` 96/96 (Chromium mobile); reviewer also ran leg-pages + strings-parity on WebKit (25 passed, 5 skipped). `design-guard.mjs` OK. Protected files untouched.
+
+## Addendum: Zeeshan's approved fixes (2026-12-18)
+- **Tick box:** Terms intro and Privacy section 7 now say "By joining, you agree to…" (EN, AR, both drafts); no "tick" or "asked to confirm" left. The contract records that the wording goes back to the tick-box version when that lane ships.
+- **INB gate removed:** `[[GATE: INB]]` markers gone from the privacy draft; the Seen marks are named before INB ships (accepted); the policy merges first.
+- **Shared changes L1–L5 applied** (marked approved in `LEG-shared-changes.md`): footer links in `jcFooter` (`api.js`), spacing in `tabbar.css`, ROADMAP launch-checklist row + "built" mark, `architecture.md` pages entry. Footer links proven in `leg-pages.spec.js` on `account/` (EN) and `pets/` (AR).
+- **Date:** "Last updated: 18 December 2026" (AR: "آخر تحديث: 18 ديسمبر 2026", Western digits like the rest of the AR text) in both pages and both drafts.
+- **Tests (Chromium mobile):** `leg-pages`, `account`, `strings-parity`, `a11y`, `button-case` 99/99; footer specs `feedback`, `landing`, `shell`, `home-v2` 85/85; `design-guard.mjs` OK.

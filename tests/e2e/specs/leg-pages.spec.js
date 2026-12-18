@@ -24,7 +24,7 @@ for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["term
     expect(await h2s(page)).toEqual(draftH2(file));
     expect((await h2s(page)).length).toBe(n);
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-    await expect(page.locator("article.legal")).toContainText("Last updated: [date]");
+    await expect(page.locator("article.legal")).toContainText("Last updated: 18 December 2026");
     expect(sb).toEqual([]);
   });
 
@@ -35,7 +35,7 @@ for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["term
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     expect((await h2s(page)).length).toBe(n);
     expect(await page.locator("article.legal h1").innerText()).toBe(doc === "privacy" ? "سياسة الخصوصية" : "شروط الاستخدام");
-    await expect(page.locator("article.legal")).toContainText("آخر تحديث: [التاريخ]");
+    await expect(page.locator("article.legal")).toContainText("آخر تحديث: 18 ديسمبر 2026");
     await page.locator("#langBtn").click();
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(page.locator("article.legal h1")).toHaveText(doc === "privacy" ? "Privacy Policy" : "Terms of Use");
@@ -52,6 +52,8 @@ test("privacy: names every processor and country, the MET paragraphs and the For
     "Activity record.", "Visit counts.", "How you found Commons.", "For You Seen marks", "Mac mini in the UAE"]) await expect(t).toContainText(s);
   await expect(t).not.toContainText("[[");
   await expect(t).not.toContainText("CONFIRM");
+  await expect(t).not.toContainText("tick");
+  await expect(t).not.toContainText("asked to confirm");
   await page.locator("#langBtn").click();
   for (const s of ["Supabase", "الهند", "Cloudflare", "Resend", "الولايات المتحدة", "OpenStreetMap", "Esri", "Healthchecks.io", "لاتفيا", "سجل النشاط.", "أعداد الزيارات.", "كيف وجدت كومنز.", "تمت المشاهدة", "Mac mini"]) await expect(t).toContainText(s);
 });
@@ -97,4 +99,23 @@ test("privacy section 5: the rows under 'Members of your community' share one ca
   const card = page.locator(".legrow", { hasText: "Members of your community" });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText("Your listings, with your home and your WhatsApp number");
+});
+
+// ---------- footer (shared change L1): the links are on every page, EN and AR ----------
+for (const [lang, page_, priv, terms] of [["en", "account/", "Privacy Policy", "Terms of Use"], ["ar", "pets/", "سياسة الخصوصية", "شروط الاستخدام"]]) {
+  test(`footer on ${page_} (${lang}): Privacy and Terms links reach the pages`, async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await stubBackend(page, { rpc: {} });
+    await page.goto(page_);
+    await expect(page.locator("#ftPrivacy")).toHaveText(priv);
+    await expect(page.locator("#ftTerms")).toHaveText(terms);
+    await page.locator("#ftTerms").click();
+    await expect(page).toHaveURL(/legal\/terms\/$/);
+    await expect(page.locator("article.legal h1")).toHaveText(terms);
+  });
+}
+test("tick-box wording is gone: Terms and Privacy say 'By joining, you agree'", async ({ page }) => {
+  await open(page, "terms");
+  await expect(page.locator("article.legal")).toContainText("By joining, you agree to them.");
+  await expect(page.locator("article.legal")).not.toContainText("tick");
 });

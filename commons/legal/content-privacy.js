@@ -6,7 +6,7 @@ window.JC_LEGAL = window.JC_LEGAL || {};
 JC_LEGAL.privacy = {
 en: [
 ["h1", "Privacy Policy"],
-["p", "**Commons** (commons.ae) · Version 1.0 · Last updated: [date]"],
+["p", "**Commons** (commons.ae) · Version 1.0 · Last updated: 18 December 2026"],
 ["p", "This policy applies from the date it is published."],
 ["p", "This policy says what Commons keeps about you, why, who can see it, which companies handle it, where it goes and how long it stays. It applies to commons.ae and every community on it, including Jubail Commons."],
 ["p", "It is written to meet the UAE's personal data protection law (Federal Decree-Law No. 45 of 2021)."],
@@ -148,7 +148,7 @@ en: [
 
 ["h2", "7. Sending data outside the UAE"],
 ["p", "Because of section 6, your data leaves the UAE: it is stored in India and handled by companies in the United States and on worldwide networks. The data protection laws of those countries differ from the UAE's."],
-["p", "We do this because Commons cannot work without a database, a host and email, so the transfer is necessary to provide the service you asked for when you joined. When you join, you are asked to confirm that you have read this policy, including this section."],
+["p", "We do this because Commons cannot work without a database, a host and email, so the transfer is necessary to provide the service you asked for when you joined. By joining, you agree to this policy, including this section."],
 ["p", "How it is protected: data travels encrypted; the database is closed to the public internet except through Commons' own checked functions; and we use each company under its data processing terms, which bind it to protect the data and use it only on our instructions."],
 
 ["h2", "8. How long we keep it"],
@@ -220,7 +220,7 @@ en: [
 
 ar: [
 ["h1", "سياسة الخصوصية"],
-["p", "**كومنز** (commons.ae) · الإصدار 1.0 · آخر تحديث: [التاريخ]"],
+["p", "**كومنز** (commons.ae) · الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
 ["p", "تسري هذه السياسة اعتباراً من تاريخ نشرها."],
 ["p", "توضح هذه السياسة ما الذي يحتفظ به كومنز عنك، ولماذا، ومن يستطيع رؤيته، وأي الشركات تعالجه، وأين يُنقل، ومدة بقائه. وهي تسري على commons.ae وعلى كل مجتمع فيه، ومنها جبيل كومنز."],
 ["p", "كُتبت هذه السياسة بما يتوافق مع قانون حماية البيانات الشخصية في دولة الإمارات (المرسوم بقانون اتحادي رقم 45 لسنة 2021)."],
@@ -362,7 +362,7 @@ ar: [
 
 ["h2", "7. نقل البيانات خارج الإمارات"],
 ["p", "بسبب ما ورد في القسم 6 تغادر بياناتك الإمارات: فهي مخزّنة في الهند وتعالجها شركات في الولايات المتحدة وعلى شبكات حول العالم. وقوانين حماية البيانات في تلك البلدان تختلف عن قانون الإمارات."],
-["p", "نفعل ذلك لأن كومنز لا يعمل دون قاعدة بيانات ومضيف وبريد إلكتروني، فالنقل ضروري لتقديم الخدمة التي طلبتها عند انضمامك. وعند انضمامك يُطلب منك تأكيد أنك قرأت هذه السياسة، بما فيها هذا القسم."],
+["p", "نفعل ذلك لأن كومنز لا يعمل دون قاعدة بيانات ومضيف وبريد إلكتروني، فالنقل ضروري لتقديم الخدمة التي طلبتها عند انضمامك. وبانضمامك فإنك توافق على هذه السياسة، بما فيها هذا القسم."],
 ["p", "كيف تُحمى البيانات: تنتقل مشفّرة؛ وقاعدة البيانات مغلقة أمام الإنترنت العام إلا عبر دوال كومنز الخاصة التي تتحقق من الطلبات؛ ونستخدم كل شركة بموجب شروط معالجة البيانات الخاصة بها، وهي تلزمها بحماية البيانات واستخدامها بناءً على تعليماتنا فقط."],
 
 ["h2", "8. مدة الاحتفاظ بها"],
