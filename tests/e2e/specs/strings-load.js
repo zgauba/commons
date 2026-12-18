@@ -9,7 +9,7 @@ const ROOT = path.join(__dirname, "../../../commons");
 /* the strings scripts a page loads, in order, as paths under commons/ */
 function stringsScripts(page = "index.html") {
   const html = fs.readFileSync(path.join(ROOT, page), "utf8");
-  return [...html.matchAll(/<script src="(?:\.\.\/)?(assets\/strings(?:\.js|\/[a-z0-9-]+\.js))"><\/script>/g)].map((m) => m[1]);
+  return [...html.matchAll(/<script src="(?:\.\.\/)*(assets\/strings(?:\.js|\/[a-z0-9-]+\.js))"><\/script>/g)].map((m) => m[1]);
 }
 
 function loadStrings() {

@@ -77,6 +77,17 @@ inbox lane (DB + app) starts after AHS merges: both change the For You card in `
 MET has no marker blocks: its protected-file changes are all in `MET-shared-changes.md`. Browser-test lane: runs its
 specs only when fewer than two other browser lanes are running.
 
+## Lanes (batch 3, set 2026-12-17)
+| ID | Feature | Worktree branch | Migration version |
+|---|---|---|---|
+| MET | MET-b, the app part of Platform metrics: the daily activity mark, the installed flag on page hits, `?s=wa` join source, the owner-only Platform metrics page (`docs/plans/MET-contract.md` rows 9–11; shared changes A1–A5 in `docs/plans/MET-shared-changes.md`). Merges with or after the Privacy Policy page (its metrics paragraphs must be live before recording starts) | `feat/met-b-*` | `20261218110000` (expected unused: app only) |
+| INB | For You as the notification inbox: To do / News, Seen ✕ dismiss stored on the server, items return once when they change (ROADMAP R7, Zeeshan 2026-12-17); builds on FYM's full list | `feat/inb-*` | `20261218120000` |
+
+Marker blocks (batch-3 markers PR): MET in `api.js` (end), `admin/admin.js` (before the start-up code), `stub.js`;
+INB in `api.js` (end), `landing.js` (after the AHS block), `app.css` (end), `stub.js`, `backends.js` (after the
+exports line). Packs `strings/met.js`, `strings/inb.js`, loaded by every page after `strings/ret.js`. Both lanes run
+browser tests (the laptop's limit of two). The `admin.js` split waits until MET merges (MET adds an Organizer Tools row).
+
 ## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
 Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
 

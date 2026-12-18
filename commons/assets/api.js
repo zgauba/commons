@@ -464,3 +464,9 @@ function jcMatches(q, fields){
   var hay = fields.map(jcNorm).join(" \u0001 ");
   return words.every(function(w){ return hay.indexOf(w) >= 0; });
 }
+
+/* === MET (Platform metrics, app part (MET-b)) additions === */
+/* === end MET === */
+
+/* === INB (For You as the notification inbox) additions === */
+/* === end INB === */
