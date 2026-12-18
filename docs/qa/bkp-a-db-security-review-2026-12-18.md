@@ -52,3 +52,50 @@ accepted by Zeeshan (R1).
 - Rollback rehearsal: `role=0 default_acl=0 export_fn=0 orphan_settings=0`.
 - Persistence check after all runs: role 0, function 0, default ACL 0, probe user 0, probe table 0, test communities
   0, migrations 76.
+
+## Code review (code-reviewer, HEAD 133578c)
+
+0 Critical, 0 High, 0 Medium, 4 Low. Slice `k` recounted = 31. No secrets, IPs, hostnames or resident data in the
+repo. Verdict: APPROVE.
+
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | Low | s66:19 comment still says "auth minus the 11 unshared". | Deferred to the BKP-b PR (a comment edit now would move the head past the reviewed commit). |
+| 2 | Low | Contract row 2's Check text reads contradictory next to its Re-agreed line. | Accepted: Check cells are never rewritten; the Re-agreed line supersedes it. |
+| 3 | Low | Migration header "executes nothing else" overstates (PUBLIC-executable pg_catalog and `net.http_*`). | Accepted: the file is applied and stays as run; R1 above records the `net` reach; corrected wording goes in BKP-c's manifest edit. |
+| 4 | Low | `reset role` before each raise in B27b–d is rolled back with the subtransaction. | Accepted: harmless. |
+
+## Evaluator
+
+Round 1 (final), HEAD 133578c, contract 71b77f85: PASS 0 · FAIL 1 · DEFERRED 0 · HUMAN 7 → NOT READY. FAIL = no
+intent check recorded for `docs/plans/BKP-b-contract.md` (hash as added 0e826dd4). Fixed: intent check run on the
+file as first committed → `INTENT: PASS contract=0e826dd4`.
+
+Round 2 (final), HEAD 133578c, contract 71b77f85:
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Role attributes, member of no role | HUMAN | Re-agreed (self) tighter; live `pg_roles` / `pg_auth_members` query needed (evaluator may not reach live). |
+| 2 | SELECT coverage incl. accounts | HUMAN | Weaker re-agreement (accounts via export; token columns dropped); s66 needs live. |
+| 3 | Future public tables readable | HUMAN | s66 B08–B09 live only. |
+| 4 | Changes nothing | HUMAN | Weaker re-agreement (export EXECUTE; reach = schema USAGE; `net` + `pg_settings` PUBLIC grants); s66 live only. |
+| 5 | Nothing else changes | HUMAN | 00_grants unchanged (local); suite + advisors live only. |
+| 6 | History row, 77 = 77 | HUMAN | Repo 77 (local); live count needed. |
+| 7 | Rollback clean | HUMAN | Rehearsal needs a database. |
+
+PASS 0 · FAIL 0 · DEFERRED 0 · HUMAN 7 · CI-LATER 0 → NOT READY. Both added contracts have recorded intent PASS
+(9440f65b, 0e826dd4). No test weakened.
+
+What Claude ran live for these rows (2026-12-18, after the apply): row 1 query (nologin, bypassrls, no other powers,
+connlimit 2, the two settings, member of 0, held by postgres only); rows 2–5 live suite 1,520 + 1,996
+`ALL_TESTS_PASSED`; advisors same 5 categories (anon 5, authenticated 180); row 6 live 77 migrations with the
+`bkp_a_backup_reader` row; row 7 rehearsal `role=0 default_acl=0 export_fn=0 orphan_settings=0`.
+
+## Evaluator disputes
+
+None.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=133578c2931eaaf82beab092809f82ded54247a2 contract=71b77f85
+CODE-REVIEW: critical=0 high=0 head=133578c2931eaaf82beab092809f82ded54247a2
