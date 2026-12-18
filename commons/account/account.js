@@ -110,6 +110,10 @@ var VIEWS = {
         /* EMAIL_TAKEN: the way to Sign In, right under the message that says to (C1) */
         '<div class="row" id="takenRow" hidden><button class="btn ghost" type="button" id="toSigninTaken">' +
           esc(jcT("acct_signin_btn")) + '</button></div>' +
+        /* LEG: the policy and terms the join agrees to (the required tick box + its log come in the legal-pack DB lane) */
+        '<p class="help" id="legAgree">' + esc(jcT("leg_join_before")) +
+          '<a href="../legal/privacy/" target="_blank" rel="noopener">' + esc(jcT("leg_privacy_title")) + '</a>' + esc(jcT("leg_join_and")) +
+          '<a href="../legal/terms/" target="_blank" rel="noopener">' + esc(jcT("leg_terms_title")) + '</a>' + esc(jcT("leg_join_after")) + '</p>' +
         '<button class="btn" id="go" type="submit">' + esc(jcT("join_create_btn")) + '</button>' +
       '</form>' +
       '<div class="links">' + linkBtn("back", "acct_back") + '</div>';

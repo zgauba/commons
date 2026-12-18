@@ -7,9 +7,11 @@ Personal Data Protection Law (No. 45 of 2021), Cybercrimes Law (No. 34 of 2021),
 
 # Terms of Use
 
-**Commons** (commons.ae) · Version 1.0 · In force from [[FILL: date, to be decided]]
+**Commons** (commons.ae) · Version 1.0 · Last updated: 18 December 2026
 
-These are the rules for using Commons. You accept them when you tick the box on the join screen. If you do not agree
+These Terms apply from the date it is published.
+
+These are the rules for using Commons. By joining, you agree to them. If you do not agree
 with them, do not join.
 
 How your personal data is handled is set out separately, in the [Privacy Policy](privacy-policy-draft.md).

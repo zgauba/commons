@@ -1,0 +1,23 @@
+# LEG — contract (Privacy Policy and Terms of Use pages)
+Status: proposed 2026-12-18 (Lane G, PARALLEL-lanes batch 3). Plan: ROADMAP "Privacy Policy page" + "Legal pack" (Zeeshan 2026-12-16, MET paragraphs 2026-12-17).
+
+Zeeshan's words this contract answers (from ROADMAP):
+- 2026-12-16: "the app makes no privacy promises; the policy says what is kept and who processes it".
+- 2026-12-16: Privacy Policy page "EN + AR; names every processor and country"; Terms of Use page "EN + AR".
+- 2026-12-16: "once the page exists, the join screen gets one line 'By joining, you agree to the Privacy Policy' linking to it".
+- 2026-12-17 (MET): the three MET paragraphs "must be in force before or with MET-b".
+
+Scope: **app only** (no schema, no migration). Pages `/legal/privacy/` and `/legal/terms/`, built from `docs/legal/privacy-policy-draft.md` and `docs/legal/terms-of-use-draft.md` (#109). Not in scope: the required tick box + its logging (separate DB lane), footer links (protected `api.js`, written up in `LEG-shared-changes.md`), a backups paragraph (waits for `docs/bkp-c-docs`).
+Decided (Claude): no fixed in-force date (launch date unknown, Zeeshan 2026-12-18): both pages say "Last updated: 18 December 2026" and that they apply from publication (Zeeshan updates it if the PR merges later); the Arabic text is written here from the English drafts; the English version applies where the two differ (as both drafts say).
+
+| # | Check | Proof | Pass/Fail |
+|---|---|---|---|
+| 1 | **Both pages render in English**, no sign-in and no network call to Supabase, with every section heading of the draft in order (Privacy 1–15, Terms 1–20). | Playwright `tests/e2e/specs/leg-pages.spec.js`: headings read from the two `docs/legal/*-draft.md` files equal the page's `h2` list (drift guard); a request listener asserts no Supabase call | PASS: `leg-pages.spec.js` EN tests (privacy 15, terms 20 headings vs drafts), no Supabase call, 2026-12-18 |
+| 2 | **Both pages render in Arabic and right-to-left**: `html[dir=rtl]`, Arabic headings, the same number of sections as English, the language button switches both ways. | `leg-pages.spec.js`: AR run asserts `dir=rtl`, `lang=ar`, h2 count equals EN, an Arabic heading text, button switch back | PASS: `leg-pages.spec.js` AR tests (dir=rtl, lang=ar, same section counts, button both ways) |
+| 3 | **The Privacy Policy names every processor and country**: Supabase (India, United States), Cloudflare, Resend (United States), OpenStreetMap, Esri, Apple / Google / Mozilla / Microsoft; includes the three MET paragraphs (activity record, visit counts, how you found Commons); "Last updated: 18 December 2026"; also the Healthchecks.io row, the Mac mini backups wording and the For You Seen marks (INB, `jc_inbox_seen`). | `leg-pages.spec.js`: text assertions in EN and AR on section 6 and the MET paragraphs; the placeholder text present | PASS: `leg-pages.spec.js` processors / MET / Seen marks / backups test, EN + AR |
+| 4 | **Links reach the pages.** The join screen's create-account step shows "By joining, you agree to the Privacy Policy and the Terms of Use" with both links, EN + AR; each page links to the other and back to Commons. | `leg-pages.spec.js`: sign-up flow on the stub to the create step, link hrefs and a click through; cross links | PASS: `leg-pages.spec.js` cross-links, join-screen line EN + AR, popup click-through |
+| 5 | **Looks like the screens it sits beside**, phone size, EN and AR (reuses the install page frame: top bar, `h1`, panel, ghost button; no restyled bare elements). | Screenshots (iPhone 13, EN + AR) in `docs/qa/leg/`; CI `design-guard.yml` green | PASS: 8 screenshots in `docs/qa/leg/` looked at; `design-guard.mjs` OK; CI `design-guard.yml` on the PR |
+| 6 | **Nothing else breaks.** Strings parity (every EN key has an AR twin), the account page, accessibility and button-case specs still pass; no protected file touched. | `strings-parity.spec.js`, `account.spec.js`, `a11y.spec.js`, `button-case.spec.js` pass; `git diff origin/main -- <protected files>` is empty | PASS: `strings-parity`, `account`, `a11y`, `button-case` (96/96 with leg-pages, Chromium mobile); no protected file in the diff |
+
+
+Decided (Zeeshan 2026-12-18): **no tick box yet.** The Terms intro and Privacy section 7 say "By joining, you agree to…", matching today's join screen. When the tick-box lane ships, the wording goes back to the tick-box version ("You accept them when you tick the box on the join screen"; "When you join, you are asked to confirm that you have read this policy, including this section"). The For You Seen marks are named before INB ships (accepted over-disclosure); the policy merges first.
