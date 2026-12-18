@@ -47,8 +47,8 @@ test("signed out: platform entry with Sign Up + Sign In and a Join per community
   await expect(page.locator("#authLink")).toBeHidden();
   await expect(page.getByRole("link", { name: "Sign In" })).toHaveCount(1);
   await expect(page.locator("#errbar")).toBeHidden();
-  await expect.poll(() => calls.filter((c) => c.name === "jc_hit").length).toBe(1);
-  expect(calls.find((c) => c.name === "jc_hit").args).toEqual({ p_community: "jubail", p_page: "landing" });
+  await expect.poll(() => calls.filter((c) => c.name === "jc_hit_v2").length).toBe(1);
+  expect(calls.find((c) => c.name === "jc_hit_v2").args).toEqual({ p_community: "jubail", p_page: "landing", p_installed: false });
   expect(csp).toEqual([]);
   expect(escaped).toEqual([]);
 });
@@ -89,7 +89,7 @@ test("config failure shows the error bar and the default community — never a b
 });
 
 test("a failing visit counter never affects the page", async ({ page }) => {
-  await stubBackend(page, { rpc: { jc_hit: () => ({ status: 500, body: { message: "down" } }) } });
+  await stubBackend(page, { rpc: { jc_hit_v2: () => ({ status: 500, body: { message: "down" } }) } });
   await page.goto("./");
   await expect(page.locator("#brand")).toHaveText("Commons");
   await expect(page.locator("#errbar")).toBeHidden();

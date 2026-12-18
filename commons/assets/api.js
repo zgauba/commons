@@ -127,6 +127,10 @@ var JC_FIRST_PAGE = (function(){
   try { var f = !sessionStorage.getItem("jc_seen"); sessionStorage.setItem("jc_seen", "1"); return f; }
   catch(e){ return false; }
 })();
+/* MET growth source: a link shared on WhatsApp carries ?s=wa; first touch only, read once at join (account.js). */
+(function(){
+  try { if (/[?&]s=wa(&|$)/.test(location.search) && !localStorage.getItem("jc_src")) localStorage.setItem("jc_src", "whatsapp"); } catch(e){}
+})();
 /* The last jc_me_get this page saw (jcState, or a write that returns it). The bar reads its
    saved choices from here, so its callers never pass them in. */
 var JC_ME = null;
@@ -248,6 +252,7 @@ function jcState(){
     var email = session.user && session.user.email;
     return rpc("jc_me_get").then(function(me){
       JC_ME = me;
+      jcActiveMark();                                   /* MET: once per device per Dubai day, fire-and-forget */
       /* SN-2: a member who still owes a name (new sign-up, a failed save, or an admin cleared it) gives one before
          using any page; the account page hosts that screen and handles the flag itself. Old accounts are never marked. */
       if (me && me.account && me.account.name_needed === true && !jcOnAccountPage() && jcGoNameScreen()) {
@@ -381,7 +386,7 @@ function jcHomeNumCmp(a, b){
   return String(a.number).localeCompare(String(b.number), "en", { numeric: true, sensitivity: "base" });
 }
 
-/* Anon-only RPCs (jc_config_get, jc_hit) skip the auth client on purpose: a broken
+/* Anon-only RPCs (jc_config_get, jc_hit_v2) skip the auth client on purpose: a broken
    stored session must never take down the public landing or silence the counter. */
 function jcAnon(name, args, keepalive){
   return fetch(JC_URL + "/rest/v1/rpc/" + name, {
@@ -398,7 +403,39 @@ function jcAnon(name, args, keepalive){
    Fire-and-forget: a failed count must never affect the page. A counter that
    stops is caught by the admin report (accounts > 0 but no hits in 24 h). */
 function jcHit(page){
-  try { jcAnon("jc_hit", { p_community: jcCommunity(), p_page: page }, true).catch(function(){}); } catch(e){}
+  try { jcAnon("jc_hit_v2", { p_community: jcCommunity(), p_page: page, p_installed: jcStandalone() }, true).catch(function(){}); } catch(e){}
+}
+
+/* MET (Option A, Zeeshan 2026-12-17): "this account was active today": the date only, once per device per
+   Asia/Dubai day, never awaited. A failed call leaves the day unstored, so the next page load tries once more. */
+var jcActiveAsked = false;                 /* a page that reads its state twice still asks once */
+function jcActiveMark(){
+  try {
+    if (jcActiveAsked) return;
+    var day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
+    if (localStorage.getItem("jc_active_day") === day) return;
+    jcActiveAsked = true;
+    rpc("jc_active_mark").then(function(){ try { localStorage.setItem("jc_active_day", day); } catch(e){} }, function(){});
+  } catch(e){}
+}
+/* A signed-out device forgets the day, so the next account to sign in on it is counted (security review L1). */
+try { jcDb.auth.onAuthStateChange(function(ev){ if (ev === "SIGNED_OUT") { try { localStorage.removeItem("jc_active_day"); } catch(e){} } }); } catch(e){}
+
+/* MET: how this person found Commons, sent once right after a successful join: "invite" when a household invite is
+   waiting in the way back (next), "whatsapp" when this browser first arrived by a ?s=wa link, else "direct". Totals
+   only. Resolves either way: it must never hold up or fail the join. */
+function jcJoinSourceNote(next){
+  var src = /[?&]invite=/.test(next || "") ? "invite" : "direct";
+  try {
+    if (src === "direct" && localStorage.getItem("jc_src") === "whatsapp") src = "whatsapp";
+    localStorage.removeItem("jc_src");
+  } catch(e){}
+  /* Waited for so the note is sent before the page moves on, but never more than 3 s: a stalled network must not
+     keep the join button busy (code review M1). A throw or a failure resolves too. */
+  var note;
+  try { note = rpc("jc_join_source_note", { p_source: src }).then(function(){}, function(){}); }
+  catch(e){ return Promise.resolve(); }
+  return Promise.race([note, new Promise(function(done){ setTimeout(done, 3000); })]);
 }
 
 /* The footer, the same on every Commons page (Zee 2026-11-14; was on the Commons home only): Ideas & Feedback for
@@ -468,8 +505,6 @@ function jcMatches(q, fields){
   return words.every(function(w){ return hay.indexOf(w) >= 0; });
 }
 
-/* === MET (Platform metrics, app part (MET-b)) additions === */
-/* === end MET === */
 
 /* === INB (For You as the notification inbox) additions === */
 /* === end INB === */
