@@ -418,11 +418,10 @@ function shellHtml(){
       '<p class="msg" id="shellMsg" role="alert"></p>' +
       '<button class="btn" type="button" id="saveShell">' + esc(jcT("set_save")) + '</button>' +
       '<details class="install" id="install"><summary>' + esc(jcT("inst_title")) + '</summary><ul class="helplist">' +
-        ["inst_iphone", "inst_android", "inst_signin", "inst_reset"].map(function(k){ return '<li>' + bold(k) + '</li>'; }).join("") +
+        ["inst_iphone", "inst_android", "inst_signin", "inst_reset"].map(function(k){ return '<li>' + jcInstallItem(k) + '</li>'; }).join("") +
       '</ul></details>' +
     '</div></div>';
 }
-var bold = jcInstallBold;   /* **x** → <b>x</b>, shared with the install steps (assets/install.js) */
 function shellMsg(ok, text){ var m = el("shellMsg"); if (m) { m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; } }
 function wireShell(){
   var sec = el("shellSec");
