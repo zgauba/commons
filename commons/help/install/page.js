@@ -8,7 +8,8 @@ var PILL = { iphone: "ahs_p_iphone", android: "ahs_p_android", samsung: "ahs_p_s
 /* the choice is the app's own tab row (nav.js jcTabsHtml / jcTabsWire; HLB UI review 2026-12-19: buttons never look
    like chips). The detected phone is selected; on anything else (the Home Screen app, a computer, another Android
    browser) a "This device" tab comes first and is selected, so a tab is always selected and all three phones stay
-   choosable. nav.js isn't in this page's index.html, so it is loaded here, once, before the first draw. */
+   choosable. nav.js is loaded by this page's index.html (code review M1: a script tag, not a loader, so the page never
+   draws blank). */
 function tabKeys(){ return PHONES.indexOf(here) >= 0 ? PHONES : ["here"].concat(PHONES); }
 function render(){
   var U = JC_HELP.ui[jcLang() === "ar" ? "ar" : "en"];
@@ -17,7 +18,7 @@ function render(){
   el("homeLink").textContent = jcT("platform_brand");
   el("langBtn").textContent = jcT("toggle_label");
   jcFooter("../../");
-  jcHelpBack("../");
+  jcBack("../");
   el("view").innerHTML =
     jcHelpCrumbs([[U.title, "../"], [U.install_crumb, ""]]) +
     '<h1>' + esc(jcT("ahs_page_title")) + '</h1>' +
@@ -36,14 +37,8 @@ function render(){
 
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");
-  if (window.jcTabsHtml) render();
+  render();
 });
-jcInstallOnChange(function(){ if (window.jcTabsHtml) render(); });
+jcInstallOnChange(render);
 jcSetLang(jcLang());
-(function(){
-  var sc = document.createElement("script");
-  sc.src = "../../assets/nav.js";
-  sc.onload = render;
-  sc.onerror = function(){ el("view").textContent = jcT("ahs_page_lede"); };
-  document.head.appendChild(sc);
-})();
+render();

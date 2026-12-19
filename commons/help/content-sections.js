@@ -303,7 +303,7 @@ Object.assign(JC_HELP.text, {
           ["note", "Your name is never shown."] ] },
         { id: "stray-cats", h: "Stray cats", b: [
           ["ul", [
-            "Stray cats are looked after by the Cats coordinators.",
+            "The Cats coordinators look after them.",
             "While the Cats section is on, {{ca_rp_cta}} at the bottom of Pets takes you there.",
             "See also: [[cats]]." ]] ] },
         { id: "organizers", h: "For organizers", b: [
@@ -499,7 +499,7 @@ Object.assign(JC_HELP.text, {
             "تُعرض المنازل فقط، ولا يُعرض من يسكن فيها أبداً." ]] ] },
         { id: "homes", h: "{{cm_tab_homes}}", b: [
           ["ul", [
-            "المنازل نفسها في قائمة.",
+            "تظهر هنا كقائمة البيوت نفسها التي على الخريطة.",
             "ابحث برقم، واختر قرية، ورتّب حسب {{ev_sort_number}} أو {{sort_home}} أو {{sort_here}}.",
             "المنزل الذي لم ينضم إلى كومنز غير مدرج." ]] ] },
         { id: "parcels", h: "طرد لمنزل آخر", b: [

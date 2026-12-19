@@ -309,6 +309,25 @@ test("HLB: no Help page has a long paragraph with bold names in it; search still
   await expect(page.locator("#helpResults a.setrow").first()).toHaveAttribute("href", /getting-started\/#account$/);
 });
 
+test("HLB review 10: no section's first line repeats its own heading (every guide page, EN + AR)", async ({ page }) => {
+  // the first bullet or paragraph under a heading must not open with that heading's words ("Admins" → "**Admins** lists…")
+  const all = [];
+  const norm = (t) => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+  for (const slug of GUIDES) for (const lang of ["en", "ar"]) {
+    await open(page, `help/${slug}/`, { lang });
+    const pairs = await page.locator("article.legal h2[id], article.legal h3[id]").evaluateAll((hs) => hs.map((h) => {
+      let n = h.nextElementSibling;
+      while (n && !/^(P|UL|OL|DIV)$/.test(n.tagName)) n = n.nextElementSibling;
+      if (!n) return [h.innerText, ""];
+      const first = n.matches("ul, ol") ? n.querySelector("li") : (n.querySelector("li, p") || n);
+      return [h.innerText, first ? first.innerText.split("\n")[0] : ""];
+    }));
+    const rep = pairs.filter(([h, t]) => norm(h).length > 2 && norm(t).startsWith(norm(h))).map(([h, t]) => h + " → " + t.slice(0, 60));
+    rep.forEach((r) => all.push(`${slug} ${lang}: ${r}`));
+  }
+  expect(all).toEqual([]);
+});
+
 for (const lang of ["en", "ar"]) {
   test(`HLB: breadcrumb + top-bar back on a guide page and an organizer sub-page (${lang})`, async ({ page }) => {
     await open(page, "help/getting-started/", { lang });

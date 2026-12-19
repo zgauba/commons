@@ -68,6 +68,7 @@ function jcHelpBack(href){
     bar.insertBefore(b, bar.firstChild);
   }
   b.href = href;
+  b.dataset.key = "back";              /* as nav.js jcBack sets it (review L2), so jcNav can relabel it */
   b.setAttribute("aria-label", jcT("back"));
 }
 function jcHelpCrumbs(parts){
