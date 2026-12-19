@@ -468,6 +468,9 @@ window.addEventListener("pageshow", function(e){
 /* === INB (For You as the notification inbox) additions === */
 /* === end INB === */
 
+/* === CNS (Consent tick box + home-pin acknowledgement) additions === */
+/* === end CNS === */
+
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");
   render();
