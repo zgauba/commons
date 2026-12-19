@@ -52,5 +52,6 @@ echo "-- Success looks like: ERROR: ALL_TESTS_PASSED (n checks)"
 # migration switched nothing on in a real community (s53 MK123, s54 BR55) without naming one.
 echo; echo "create temp table jc_test_modules_before as select id, modules from public.jc_communities;"
 for m in "$@"; do echo; echo "-- ===== migration: $m"; cat "$m"; done
-for t in $residents $grants $fixtures $slices; do echo; echo "-- ===== test: $(basename "$t")"; cat "$t"; done
+shim="$dir/00_cgt_shim.sql"   # CGT: old signup-class names → the gated _v2 RPCs, test-only (see the file)
+for t in $shim $residents $grants $fixtures $slices; do echo; echo "-- ===== test: $(basename "$t")"; cat "$t"; done
 echo; cat "$dir/zz_finish.sql"

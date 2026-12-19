@@ -62,6 +62,14 @@
 
   function apply(){ if (!ready) return; if (busy()) banner(); else location.reload(); }
 
+  /* CGT: the server says this page is out of date (an old RPC answered APP_OUTDATED, or the page's consent version is
+     no longer the current one: CONSENT_REQUIRED). Same banner as a deploy; never a generic error. true = handled. */
+  window.jcAppOutdated = function(e){
+    if (!e || (e.code !== "APP_OUTDATED" && e.code !== "CONSENT_REQUIRED")) return false;
+    banner();
+    return true;
+  };
+
   function check(){
     if (checking || document.hidden || ready) { if (ready) apply(); return; }
     checking = true;

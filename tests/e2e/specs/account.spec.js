@@ -3,13 +3,13 @@ const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, fakeJwt, MEMBER_NO_HOME, MEMBER, CONFIG } = require("./stub");
 
 const joined = { member: false };
-// jc_me_get answers NOT_MEMBER until jc_join succeeds — the real server's behaviour.
+// jc_me_get answers NOT_MEMBER until jc_join_v2 succeeds — the real server's behaviour.
 function joinFlowRpc(joinHandler) {
   joined.member = false;
   return {
     jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN")
       : joined.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER")),
-    jc_join: (a, ctx) => {
+    jc_join_v2: (a, ctx) => {
       const r = joinHandler(a, ctx);
       if (r.status === 200 && !(r.body && r.body.error)) joined.member = true;
       return r;
@@ -39,7 +39,7 @@ test("wrong password shows a friendly error, stays on sign-in", async ({ page })
   await expect(page.locator("#go")).toBeEnabled();
 });
 
-test("join: code first → account → jc_join with community + code → in", async ({ page }) => {
+test("join: code first → account → jc_join_v2 with community + code → in", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: joinFlowRpc(() => ok(MEMBER_NO_HOME)) });
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ABCD-EFGH-JK");
@@ -50,13 +50,13 @@ test("join: code first → account → jc_join with community + code → in", as
   await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/home\/$/)  // new member → claim your home;
-  const join = calls.find((c) => c.name === "jc_join");
+  const join = calls.find((c) => c.name === "jc_join_v2");
   expect(join.args).toEqual({ p_community: "jubail", p_code: "ABCD-EFGH-JK" });
   expect(join.signedIn).toBe(true);
 });
 
 // SN-2 (Zee 2026-12-09): the name is REQUIRED at sign-up (was optional, 2026-11-17), with why and who sees it said under
-// it. Saved after jc_join (the RPC needs a member).
+// it. Saved after jc_join_v2 (the RPC needs a member).
 test("SN-2 name required on the account step: says why + who sees it, saves it after joining", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)),
     { jc_display_name_set: () => ok(MEMBER_NO_HOME) }) });
@@ -78,8 +78,8 @@ test("SN-2 name required on the account step: says why + who sees it, saves it a
   await expect(page).toHaveURL(/\/commons\/home\/$/);
   const names = calls.filter((c) => c.name === "jc_display_name_set");
   expect(names.map((c) => c.args)).toEqual([{ p_name: "Sam" }]);
-  const order = calls.map((c) => c.name).filter((n) => n === "jc_join" || n === "jc_display_name_set");
-  expect(order).toEqual(["jc_join", "jc_display_name_set"]);             // after joining, never before
+  const order = calls.map((c) => c.name).filter((n) => n === "jc_join_v2" || n === "jc_display_name_set");
+  expect(order).toEqual(["jc_join_v2", "jc_display_name_set"]);             // after joining, never before
 });
 
 test("SN-2 name required on the account step: empty (or only spaces) → 'Please enter your name', no account made", async ({ page }) => {
@@ -95,7 +95,7 @@ test("SN-2 name required on the account step: empty (or only spaces) → 'Please
   await expect(page.locator("#msg")).toHaveText("Please enter your name.");
   await expect(page).toHaveURL(/account\//);
   expect(calls.some((c) => c.name === "signup")).toBe(false);
-  expect(calls.some((c) => c.name === "jc_join")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_join_v2")).toBe(false);
 });
 
 // SN-2: a failed save still joins; the server's mark stays, so the name screen asks again straight away
@@ -114,7 +114,7 @@ test("a failed name save never blocks joining: the name screen asks again", asyn
   await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Your Name");
-  expect(calls.some((c) => c.name === "jc_join")).toBe(true);
+  expect(calls.some((c) => c.name === "jc_join_v2")).toBe(true);
   expect(calls.some((c) => c.name === "jc_display_name_set")).toBe(true);
 });
 
@@ -139,7 +139,7 @@ test("BAD_CODE (200 + error body) is a failure; retry with the same account work
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/home\/$/)  // new member → claim your home;
   expect(calls.filter((c) => c.name === "signup").length).toBe(1);
-  expect(calls.filter((c) => c.name === "jc_join").length).toBe(2);
+  expect(calls.filter((c) => c.name === "jc_join_v2").length).toBe(2);
   // the name typed before the wrong code is saved once, after the retry joins — never on the failed attempt
   expect(calls.filter((c) => c.name === "jc_display_name_set").map((c) => c.args)).toEqual([{ p_name: "Sam" }]);
 });
@@ -256,7 +256,7 @@ test("sign-up without a session (confirmation drifted ON) is said out loud", asy
   await expect(page.locator("#msg")).toHaveClass(/\bok\b/);
   await expect(page.locator("#email")).toHaveValue("a@example.com");
   await expect(page.getByRole("button", { name: "Create Account" })).toHaveCount(0);
-  expect(calls.some((c) => c.name === "jc_join")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_join_v2")).toBe(false);
 });
 
 test("Create Your Account: no privacy promise on the join screen (Zeeshan 2026-12-16); Create Account on the first screen", async ({ page }) => {
@@ -449,7 +449,7 @@ function nameBackend(opts = {}) {
     account: { email: "a@example.com", display_name: st.name, name_needed: st.needed } });
   return { st, rpc: {
     jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(me()) : raise("NOT_MEMBER")),
-    jc_join: () => { st.member = true; return ok(me()); },
+    jc_join_v2: () => { st.member = true; return ok(me()); },
     jc_display_name_set: (a) => {
       if (opts.refuse && opts.refuse[a.p_name]) return raise(opts.refuse[a.p_name]);
       st.name = a.p_name.trim(); st.needed = false; return ok(me());
@@ -574,7 +574,7 @@ test("SN-2 Arabic name screen: same panel as the account step, RTL", async ({ pa
   await expect(page.locator("#go")).toHaveText("احفظ وتابع");
 });
 
-// JWC (incident 2026-11-17): right code, wrong community. jc_join answers 200 + {"error":"WRONG_COMMUNITY"}; the join
+// JWC (incident 2026-11-17): right code, wrong community. jc_join_v2 answers 200 + {"error":"WRONG_COMMUNITY"}; the join
 // step says so in the reader's language and never names the other community.
 for (const [lang, text, dir] of [
   ["en", "This code is for a different community. Open the exact link you were sent.", "ltr"],
@@ -596,7 +596,7 @@ for (const [lang, text, dir] of [
     await expect(page.locator("html")).toHaveAttribute("dir", dir);
     await expect(page.locator("#view")).not.toContainText("e2e");
     await expect(page.locator("#code")).toBeVisible();                     // back on the code step, ready for the right link
-    expect(calls.filter((c) => c.name === "jc_join").length).toBe(1);
+    expect(calls.filter((c) => c.name === "jc_join_v2").length).toBe(1);
     expect(calls.some((c) => c.name === "jc_display_name_set")).toBe(false);
   });
 }
@@ -647,8 +647,8 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await app.locator("#password").fill("long-enough-pw");
   await app.locator("#cnsJoin").check();   // CNS: the required join box
   await app.locator("#go").click();
-  await expect.poll(() => appStub.calls.filter((c) => c.name === "jc_join").length).toBe(1);
-  expect(appStub.calls.find((c) => c.name === "jc_join").args.p_community).toBe("e2e");
+  await expect.poll(() => appStub.calls.filter((c) => c.name === "jc_join_v2").length).toBe(1);
+  expect(appStub.calls.find((c) => c.name === "jc_join_v2").args.p_community).toBe("e2e");
   await app.close();                                                        // (the page navigates on after sign-up: nothing more read here)
 
   const other = await context.newPage();                                    // a later ?community=jubail link wins…
@@ -677,8 +677,8 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await tab.locator("#password").fill("long-enough-pw");
   await tab.locator("#cnsJoin").check();   // CNS: the required join box
   await tab.locator("#go").click();
-  await expect.poll(() => calls.filter((c) => c.name === "jc_join").length).toBe(1);
-  expect(calls.find((c) => c.name === "jc_join").args.p_community).toBe("e2e");
+  await expect.poll(() => calls.filter((c) => c.name === "jc_join_v2").length).toBe(1);
+  expect(calls.find((c) => c.name === "jc_join_v2").args.p_community).toBe("e2e");
 });
 
 // ---- LV2 (docs/plans/LV2-contract.md): sign-in is per account; joining with an email already in another community ----
@@ -746,7 +746,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.getByRole("link", { name: t.go })).toHaveAttribute("href", "../");
     await expect(page.getByRole("link", { name: t.del })).toHaveAttribute("href", "../home/?tab=account");
     await expect(page.getByRole("link", { name: t.del })).toHaveClass(/\bdanger\b/);   // red: it leads to deleting an account
-    expect(calls.some((c) => c.name === "jc_join")).toBe(false);         // nothing was joined
+    expect(calls.some((c) => c.name === "jc_join_v2")).toBe(false);         // nothing was joined
     await page.getByRole("button", { name: t.other }).click();
     await expect(page.locator("h1")).toHaveText(t.signin);
     await expect(page.locator("#email")).toBeVisible();
@@ -754,15 +754,15 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
-// LV2 #4: the server's own ALREADY_MEMBER_ELSEWHERE from jc_join opens the same "already in <A>" screen, never the bare error
+// LV2 #4: the server's own ALREADY_MEMBER_ELSEWHERE from jc_join_v2 opens the same "already in <A>" screen, never the bare error
 for (const lang of ["en", "ar"]) {
-  test(`LV2: jc_join ALREADY_MEMBER_ELSEWHERE shows the "already in" screen (${lang})`, async ({ page }) => {
+  test(`LV2: jc_join_v2 ALREADY_MEMBER_ELSEWHERE shows the "already in" screen (${lang})`, async ({ page }) => {
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     const st = { refused: false };
     const { calls } = await stubBackend(page, { rpc: {
       jc_config_get: configByCommunity,
       jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : st.refused ? ok(IN_E2E) : raise("NOT_MEMBER")),
-      jc_join: () => { st.refused = true; return raise("ALREADY_MEMBER_ELSEWHERE"); },
+      jc_join_v2: () => { st.refused = true; return raise("ALREADY_MEMBER_ELSEWHERE"); },
     } });
     await page.goto("account/?community=jubail&view=join");
     await page.locator("#code").fill("ABCD-EFGH-JK");
@@ -776,7 +776,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#elsewhereMsg")).toHaveText(msg);
     await expect(page).toHaveURL(/\/account\//);
     await expect(page.locator(".elsewhere")).toBeVisible();                   // the screen, not the bare error
-    expect(calls.some((c) => c.name === "jc_join")).toBe(true);
+    expect(calls.some((c) => c.name === "jc_join_v2")).toBe(true);
   });
 }
 
@@ -784,7 +784,7 @@ test("LV2: ALREADY_MEMBER_ELSEWHERE with no community to name still says it in p
   await stubBackend(page, { rpc: {
     jc_config_get: configByCommunity,
     jc_me_get: (a, ctx) => raise(ctx.signedIn ? "NOT_MEMBER" : "NOT_SIGNED_IN"),
-    jc_join: () => raise("ALREADY_MEMBER_ELSEWHERE"),
+    jc_join_v2: () => raise("ALREADY_MEMBER_ELSEWHERE"),
   } });
   await page.goto("account/?community=jubail&view=join");
   await page.locator("#code").fill("ABCD-EFGH-JK");

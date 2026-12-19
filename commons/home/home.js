@@ -297,7 +297,7 @@ function claimForm(editing){
     busy("go", true);
     /* CNS: the acknowledgement is recorded first; if that fails, no claim */
     (editing ? Promise.resolve() : jcConsentRecord("home_location")).then(function(){
-      return rpc(editing ? "jc_home_edit" : "jc_home_claim", {
+      return rpc(editing ? "jc_home_edit" : "jc_home_claim_v2", {   /* CGT: the gated claim */
         p_village: claimSel.village, p_type: claimSel.type,
         p_building: claimSel.type === "apartment" ? el("building").value : null,
         p_number: el("number").value
@@ -305,7 +305,7 @@ function claimForm(editing){
     }).then(function(m){
       state.me = m;
       show(editing ? "myhome" : "pin");
-    }, function(e){ busy("go", false); showErr(e.code); });
+    }, function(e){ busy("go", false); if (window.jcAppOutdated && window.jcAppOutdated(e)) return; showErr(e.code); });
   });
 }
 
@@ -690,7 +690,7 @@ function acceptInvite(){
 }
 
 function doAccept(token){
-  return rpc("jc_invite_accept", { p_token: token }).then(function(r){
+  return rpc("jc_invite_accept_v2", { p_token: token }).then(function(r){   /* CGT: the gated accept */
     if (r && r.status === "joined") {
       state.me = r.me;
       mhTab = "household";
@@ -700,7 +700,12 @@ function doAccept(token){
     } else {
       show("notice", { text: jcT("invite_pending") });
     }
-  }, function(e){ show("notice", { code: e.code }); });
+  }, function(e){
+    /* CGT: out of date → stay on the invite with the banner on top, and put the token back on the URL so the reload
+       the banner does comes back to this same question (it is single use only once answered) */
+    if (window.jcAppOutdated && window.jcAppOutdated(e)) { busy("inviteYes", false); jcSetUrl("invite=" + encodeURIComponent(token)); return; }
+    show("notice", { code: e.code });
+  });
 }
 
 /* ---------- boot ---------- */
