@@ -2,6 +2,8 @@
 Lane CNS (`feat/cns-consent`). Everything else this lane adds to a protected file sits inside its own `/* === CNS … === */`
 block (`api.js`, `stub.js`). None of the rows below is applied on the branch.
 
+**Approved by Zeeshan 2026-12-19** ("agree with CNS shared changes"): C1–C4, applied at integration. The optional follow-ups C3 adds to the ROADMAP (server-side gate, catch-up screen) are recorded, not approved for building.
+
 | # | File | Location | Before → after | Why | Proving test |
 |---|---|---|---|---|---|
 | C1 | `tests/e2e/specs/stub.js` | `stubBackend`'s default handlers (`rpcHandlers = Object.assign({ … }`), after `jc_join_source_note` | add `jc_consent_record: () => ({ status: 204, body: null }),`; then delete the CNS block's wrapper (`const cnsStubBackend = stubBackend; stubBackend = function …`) | The wrapper exists only because a lane may not touch the defaults; the default belongs with the others | full e2e suite (every join / claim / invite spec calls `jc_consent_record`) |
