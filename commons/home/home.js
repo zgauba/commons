@@ -212,7 +212,7 @@ var VIEWS = {
     on("leave", function(){
       if (!window.confirm(jcFmt("mh_leave_confirm", { h: homeTitle() }))) return;
       busy("leave", true);
-      rpc("jc_home_leave").then(function(m2){ state.me = m2; return obPlan(null).then(function(){ show("claim"); }); },
+      rpc("jc_home_leave").then(function(m2){ state.me = m2; onboard.planned = false; return obPlan(null).then(function(){ show("claim"); }); },
                                 function(e){ busy("leave", false); showErr(e.code); });
     });
     on("delete", function(){
@@ -768,7 +768,9 @@ function obStep(key, n){ return '<p class="sub" id="sgnStep">' + esc(jcFmt(key, 
    use cfg). Never fails: an unreadable status still shows step 4, without Turn On (AHS row 4). */
 function obPlan(cfgRead){
   if (onboard.planned) return Promise.resolve();
-  var st = jcPushStatus().then(function(s){ return s && typeof s === "object" && !Array.isArray(s) ? s : null; }, function(){ return null; });
+  var read = jcPushStatus().then(function(s){ return s && typeof s === "object" && !Array.isArray(s) ? s : null; }, function(){ return null; });
+  /* a read that hangs never holds the first screen: after 4 s it counts as unreadable (code review M1) */
+  var st = Promise.race([read, new Promise(function(r){ setTimeout(function(){ r(null); }, 4000); })]);
   return Promise.all([st, cfgRead || cfg]).then(function(r){
     var s = r[0];
     onboard.planned = true;

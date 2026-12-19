@@ -103,6 +103,17 @@ test("row 3: a failed status read still counts 4 and shows step 4 without Turn O
   await expect(page.locator("#loopOn")).toHaveCount(0);
 });
 
+test("row 3: a status read that never answers does not hold Your Home: 2 of 4, step 4 without Turn On", async ({ page }) => {
+  await sgnBackend(page, { over: { jc_push_status: () => new Promise(() => {}) } }, { ua: ANDROID });
+  await createAccount(page);
+  // the page gives up on the read after 4 s (code review M1); waited for, never slept
+  await expect(step(page)).toHaveText("Step 2 of 4 — village, type, number", { timeout: 10000 });
+  await claimHome(page);
+  await savePin(page);
+  await expect(step(page)).toHaveText("Step 4 of 4");
+  await expect(page.locator("#loopOn")).toHaveCount(0);
+});
+
 // ---------- row 4: every entry follows the same order ----------
 test("row 4a: join retry (signed in, not a member) → Your Home 2 of 4 → Pin → step 4", async ({ page }) => {
   await sgnBackend(page, {}, { ua: ANDROID });
