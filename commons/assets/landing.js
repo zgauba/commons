@@ -423,7 +423,6 @@ function setMode(m){
   render();
 }
 
-/* === AHS (Add to Home Screen first) additions === */
 /* AHS (docs/plans/AHS-contract.md row 5): the For You "turn on notifications" card. One card that adapts to this
    device: iPhone in Safari → Add Commons to your Home Screen (the three steps) → the install page; push off here →
    Turn on notifications → My Home → Account; blocked → where to fix it; no push in this browser → open in Chrome /
@@ -467,7 +466,6 @@ window.addEventListener("pageshow", function(e){
   if (box) box.removeAttribute("data-ahs-read");
   ahsRead();
 });
-/* === end AHS === */
 
 /* INB (docs/plans/INB-contract.md rows 6–8): with a v2 jc_home_for_me answer, the News items come one card each from
    `news` (missing / found / seen out in the missing tier; sign-ups open / new time / starting soon in the deadline tier),
