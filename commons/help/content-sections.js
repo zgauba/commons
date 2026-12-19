@@ -3,7 +3,7 @@ Object.assign(JC_HELP.text, {
   "events": {
     en: {
       title: "Events",
-      lede: "See who is taking part and sign your home up.",
+      lede: "See who's taking part and sign up.",
       sections: [
         { id: "list", h: "The events list", b: [
           ["ul", [
@@ -72,7 +72,7 @@ Object.assign(JC_HELP.text, {
     },
     ar: {
       title: "الفعاليات",
-      lede: "اعرف من يشارك وسجّل منزلك.",
+      lede: "اعرف من يشارك وسجّل.",
       sections: [
         { id: "list", h: "قائمة الفعاليات", b: [
           ["ul", [
@@ -461,7 +461,7 @@ Object.assign(JC_HELP.text, {
   "community": {
     en: {
       title: "The Community",
-      lede: "Find a home, get directions, read the Info pages.",
+      lede: "Find homes and read the Info pages.",
       sections: [
         { id: "map", h: "{{cm_tab_map}}", b: [
           ["ul", [
@@ -490,7 +490,7 @@ Object.assign(JC_HELP.text, {
     },
     ar: {
       title: "المجتمع",
-      lede: "اعثر على منزل، واحصل على الاتجاهات، واقرأ صفحات المعلومات.",
+      lede: "اعثر على المنازل واقرأ صفحات المعلومات.",
       sections: [
         { id: "map", h: "{{cm_tab_map}}", b: [
           ["ul", [

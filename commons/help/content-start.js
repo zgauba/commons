@@ -8,7 +8,7 @@ Object.assign(JC_HELP.text, {
   "getting-started": {
     en: {
       title: "Getting started",
-      lede: "Join, make your account and claim your home.",
+      lede: "Join and claim your home.",
       sections: [
         { id: "code", h: "Join with the community code", b: [
           "Residents get the community code in the community WhatsApp group.",
@@ -77,7 +77,7 @@ Object.assign(JC_HELP.text, {
     },
     ar: {
       title: "البدء",
-      lede: "انضم وأنشئ حسابك وسجّل منزلك.",
+      lede: "انضم وسجّل منزلك.",
       sections: [
         { id: "code", h: "الانضمام برمز المجتمع", b: [
           "يحصل السكان على رمز المجتمع في مجموعة واتساب الخاصة بالمجتمع.",
