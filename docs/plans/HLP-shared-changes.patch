@@ -1,0 +1,441 @@
+diff --git a/commons/account/index.html b/commons/account/index.html
+index 10855b9..29d0633 100644
+--- a/commons/account/index.html
++++ b/commons/account/index.html
+@@ -68,6 +68,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/push.js"></script>
+ <script src="../assets/install.js"></script>   <!-- AHS: install steps for the Stay in the loop step -->
+diff --git a/commons/admin/index.html b/commons/admin/index.html
+index b63aba0..e56bfcd 100644
+--- a/commons/admin/index.html
++++ b/commons/admin/index.html
+@@ -72,6 +72,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/icons.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/rich.js"></script>
+diff --git a/commons/admin/metrics/index.html b/commons/admin/metrics/index.html
+index 6ea7d28..2d8d3a0 100644
+--- a/commons/admin/metrics/index.html
++++ b/commons/admin/metrics/index.html
+@@ -69,6 +69,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/icons.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+diff --git a/commons/assets/api.js b/commons/assets/api.js
+index 2c4ecb8..a67febf 100644
+--- a/commons/assets/api.js
++++ b/commons/assets/api.js
+@@ -450,7 +450,9 @@ function jcFooter(root){
+   f.innerHTML = (JC_ME ? '<div class="fb"><a id="fbLink" href="' + root + 'home/?tab=account#feedback">' + esc(jcT("fb_link")) + '</a></div>' : '') +
+     /* LEG (docs/plans/LEG-shared-changes.md L1): the Privacy Policy and Terms of Use, one tap from every page */
+     '<div class="legal-links"><a id="ftPrivacy" href="' + root + 'legal/privacy/">' + esc(jcT("leg_privacy_title")) + '</a> · ' +
+-      '<a id="ftTerms" href="' + root + 'legal/terms/">' + esc(jcT("leg_terms_title")) + '</a></div>' +
++      '<a id="ftTerms" href="' + root + 'legal/terms/">' + esc(jcT("leg_terms_title")) + '</a> · ' +
++      /* HLP (docs/plans/HLP-shared-changes.md S1): the Help site, one tap from every page */
++      '<a id="ftHelp" href="' + root + 'help/">' + esc(jcT("hlp_help")) + '</a></div>' +
+     '<div id="credit">' + esc(jcT("credit_before")) +
+     /* own tab: Commons stays open (Zee) */
+     '<a href="https://zeeshangauba.com/" target="_blank" rel="noopener">' + esc(jcT("credit_name")) + '</a>' + esc(jcT("credit_after")) + '</div>';
+diff --git a/commons/assets/nav.js b/commons/assets/nav.js
+index 6be8434..c7eab6a 100644
+--- a/commons/assets/nav.js
++++ b/commons/assets/nav.js
+@@ -311,6 +311,10 @@ function jcHelp(key){
+   b.dataset.key = key;
+   b.setAttribute("aria-label", jcT("help"));
+ }
++/* HLP (docs/plans/HLP-shared-changes.md S2): each "?" panel's matching Help page (path from a page one folder deep) */
++var JC_HELP_PAGE = { events: "events/", event: "events/#map", home: "home/#my-home", signin: "getting-started/#sign-in", join: "getting-started/#code",
++  reset: "getting-started/#forgot-password", courts: "bookings/", court: "bookings/#book", pets: "pets/", pet: "pets/#report-seeing",
++  cats: "cats/", community: "community/", admin: "organizers/" };
+ function jcHelpOpen(key){
+   var d = el("jcHelp");
+   if (!d) {
+@@ -334,7 +338,8 @@ function jcHelpOpen(key){
+   d.setAttribute("aria-label", head);
+   d.innerHTML = '<div class="sheethead"><h2 dir="auto">' + esc(head) + '</h2>' +
+     '<button type="button" class="lang" id="jcHelpClose">' + esc(jcT("close")) + '</button></div>' +
+-    '<ul class="helplist">' + items.join("") + '</ul>';
++    '<ul class="helplist">' + items.join("") + '</ul>' +
++    (JC_HELP_PAGE[key] ? '<p><a class="btn ghost" id="jcHelpMore" href="../help/' + JC_HELP_PAGE[key] + '">' + esc(jcT("hlp_more")) + '</a></p>' : '');
+   el("jcHelpClose").addEventListener("click", function(){ jcHelpClose(d); });
+   if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+ }
+diff --git a/commons/assets/strings/hlp.js b/commons/assets/strings/hlp.js
+new file mode 100644
+index 0000000..3044375
+--- /dev/null
++++ b/commons/assets/strings/hlp.js
+@@ -0,0 +1,9 @@
++/* Strings pack: HLP (Help site: the footer link and the "More help" link in the "?" panels). EN in the first object, the AR twin in the second. */
++Object.assign(JC_STRINGS.en, {
++    hlp_help: "Help",
++    hlp_more: "More Help"
++});
++Object.assign(JC_STRINGS.ar, {
++    hlp_help: "المساعدة",
++    hlp_more: "مزيد من المساعدة"
++});
+diff --git a/commons/bookings/index.html b/commons/bookings/index.html
+index 0cd1bd3..c3aa4c9 100644
+--- a/commons/bookings/index.html
++++ b/commons/bookings/index.html
+@@ -74,6 +74,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/icons.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/nav.js"></script>
+diff --git a/commons/cats/index.html b/commons/cats/index.html
+index a4529ed..24efa2e 100644
+--- a/commons/cats/index.html
++++ b/commons/cats/index.html
+@@ -73,6 +73,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/icons.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/nav.js"></script>
+diff --git a/commons/community/index.html b/commons/community/index.html
+index c30e47d..162b389 100644
+--- a/commons/community/index.html
++++ b/commons/community/index.html
+@@ -72,6 +72,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/icons.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/nav.js"></script>
+diff --git a/commons/events/index.html b/commons/events/index.html
+index 4cede21..8f41bda 100644
+--- a/commons/events/index.html
++++ b/commons/events/index.html
+@@ -73,6 +73,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/icons.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/rich.js"></script>
+diff --git a/commons/help/bookings/index.html b/commons/help/bookings/index.html
+index a82d538..39107e9 100644
+--- a/commons/help/bookings/index.html
++++ b/commons/help/bookings/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/cats/index.html b/commons/help/cats/index.html
+index a7efa61..9273e9a 100644
+--- a/commons/help/cats/index.html
++++ b/commons/help/cats/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/community/index.html b/commons/help/community/index.html
+index 337481a..b01e69f 100644
+--- a/commons/help/community/index.html
++++ b/commons/help/community/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/events/index.html b/commons/help/events/index.html
+index ce647b0..cfb3832 100644
+--- a/commons/help/events/index.html
++++ b/commons/help/events/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/getting-started/index.html b/commons/help/getting-started/index.html
+index 03112a1..5ac7202 100644
+--- a/commons/help/getting-started/index.html
++++ b/commons/help/getting-started/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/home/index.html b/commons/help/home/index.html
+index 290f1ab..2f6af32 100644
+--- a/commons/help/home/index.html
++++ b/commons/help/home/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/index.html b/commons/help/index.html
+index 5cb4b7f..b3b0a85 100644
+--- a/commons/help/index.html
++++ b/commons/help/index.html
+@@ -64,6 +64,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/blocks.js"></script>
+ <script src="content.js"></script>
+diff --git a/commons/help/install/index.html b/commons/help/install/index.html
+index 7e8908a..12a3bd2 100644
+--- a/commons/help/install/index.html
++++ b/commons/help/install/index.html
+@@ -65,6 +65,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/push.js"></script>
+ <script src="../../assets/install.js"></script>
+diff --git a/commons/help/marketplace/index.html b/commons/help/marketplace/index.html
+index e6af8a4..4902db2 100644
+--- a/commons/help/marketplace/index.html
++++ b/commons/help/marketplace/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/notifications/index.html b/commons/help/notifications/index.html
+index 29ed38f..8e928f6 100644
+--- a/commons/help/notifications/index.html
++++ b/commons/help/notifications/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/organizers/community/index.html b/commons/help/organizers/community/index.html
+index 3c01b85..090a052 100644
+--- a/commons/help/organizers/community/index.html
++++ b/commons/help/organizers/community/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../../assets/strings/inb.js"></script>
+ <script src="../../../assets/strings/leg.js"></script>
+ <script src="../../../assets/strings/cns.js"></script>
++<script src="../../../assets/strings/hlp.js"></script>
+ <script src="../../../assets/api.js"></script>
+ <script src="../../../assets/blocks.js"></script>
+ <script src="../../content.js"></script>
+diff --git a/commons/help/organizers/events/index.html b/commons/help/organizers/events/index.html
+index 73d034a..7f9d424 100644
+--- a/commons/help/organizers/events/index.html
++++ b/commons/help/organizers/events/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../../assets/strings/inb.js"></script>
+ <script src="../../../assets/strings/leg.js"></script>
+ <script src="../../../assets/strings/cns.js"></script>
++<script src="../../../assets/strings/hlp.js"></script>
+ <script src="../../../assets/api.js"></script>
+ <script src="../../../assets/blocks.js"></script>
+ <script src="../../content.js"></script>
+diff --git a/commons/help/organizers/index.html b/commons/help/organizers/index.html
+index e2ab66c..d99785e 100644
+--- a/commons/help/organizers/index.html
++++ b/commons/help/organizers/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/pets/index.html b/commons/help/pets/index.html
+index 5a91c12..9c8978f 100644
+--- a/commons/help/pets/index.html
++++ b/commons/help/pets/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/help/privacy/index.html b/commons/help/privacy/index.html
+index e80ce33..f9efe91 100644
+--- a/commons/help/privacy/index.html
++++ b/commons/help/privacy/index.html
+@@ -64,6 +64,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../../assets/blocks.js"></script>
+ <script src="../content.js"></script>
+diff --git a/commons/home/index.html b/commons/home/index.html
+index b80744a..96bbbc2 100644
+--- a/commons/home/index.html
++++ b/commons/home/index.html
+@@ -72,6 +72,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/icons.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/push.js"></script>
+diff --git a/commons/index.html b/commons/index.html
+index 3c044f0..fe58e3c 100644
+--- a/commons/index.html
++++ b/commons/index.html
+@@ -101,6 +101,7 @@
+ <script src="assets/strings/inb.js"></script>
+ <script src="assets/strings/leg.js"></script>
+ <script src="assets/strings/cns.js"></script>
++<script src="assets/strings/hlp.js"></script>
+ <script src="assets/icons.js"></script>
+ <script src="assets/nav.js"></script>
+ <script src="assets/api.js"></script>
+diff --git a/commons/legal/privacy/index.html b/commons/legal/privacy/index.html
+index 14e8f25..5fe7603 100644
+--- a/commons/legal/privacy/index.html
++++ b/commons/legal/privacy/index.html
+@@ -63,6 +63,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../content-privacy.js"></script>
+ <script src="../content-terms.js"></script>
+diff --git a/commons/legal/terms/index.html b/commons/legal/terms/index.html
+index ef7b152..a27e5d9 100644
+--- a/commons/legal/terms/index.html
++++ b/commons/legal/terms/index.html
+@@ -63,6 +63,7 @@
+ <script src="../../assets/strings/inb.js"></script>
+ <script src="../../assets/strings/leg.js"></script>
+ <script src="../../assets/strings/cns.js"></script>
++<script src="../../assets/strings/hlp.js"></script>
+ <script src="../../assets/api.js"></script>
+ <script src="../content-privacy.js"></script>
+ <script src="../content-terms.js"></script>
+diff --git a/commons/marketplace/index.html b/commons/marketplace/index.html
+index f1ef342..296e831 100644
+--- a/commons/marketplace/index.html
++++ b/commons/marketplace/index.html
+@@ -69,6 +69,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/icons.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/nav.js"></script>
+diff --git a/commons/pets/index.html b/commons/pets/index.html
+index 1b41aa0..244cfd6 100644
+--- a/commons/pets/index.html
++++ b/commons/pets/index.html
+@@ -73,6 +73,7 @@
+ <script src="../assets/strings/inb.js"></script>
+ <script src="../assets/strings/leg.js"></script>
+ <script src="../assets/strings/cns.js"></script>
++<script src="../assets/strings/hlp.js"></script>
+ <script src="../assets/icons.js"></script>
+ <script src="../assets/api.js"></script>
+ <script src="../assets/nav.js"></script>
+diff --git a/tests/e2e/specs/hlp-links.spec.js b/tests/e2e/specs/hlp-links.spec.js
+new file mode 100644
+index 0000000..0e5c01b
+--- /dev/null
++++ b/tests/e2e/specs/hlp-links.spec.js
+@@ -0,0 +1,44 @@
++// HLP row 12 — the footer and the "?" panels reach the Help site (docs/plans/HLP-shared-changes.md S1–S3).
++// Applied at integration with the shared changes; runs in the normal suite after that.
++const { test, expect } = require("@playwright/test");
++const fs = require("fs");
++const path = require("path");
++const { stubBackend } = require("./stub");
++const { ROOT } = require("./strings-load");
++
++const KEYS = ["events", "event", "home", "signin", "join", "reset", "courts", "court", "pets", "pet", "cats", "community", "admin"];
++
++test("footer: a Help link on a module page and on a Help page, EN and AR, reaching /help/", async ({ page }) => {
++  for (const [lang, url, label] of [["en", "events/", "Help"], ["ar", "pets/", "المساعدة"], ["en", "help/getting-started/", "Help"]]) {
++    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
++    await stubBackend(page, { rpc: {} });
++    await page.goto(url);
++    await expect(page.locator("#ftHelp")).toHaveText(label);
++    await page.locator("#ftHelp").click();
++    await expect(page).toHaveURL(/help\/$/);
++    await expect(page.locator("h1")).toBeVisible();
++  }
++});
++
++test("each of the 13 \"?\" panels has a More Help link that reaches its Help page and section", async ({ page, request }) => {
++  await stubBackend(page, { rpc: {} });
++  await page.goto("events/");
++  for (const lang of ["en", "ar"]) {
++    await page.evaluate((l) => jcSetLang(l), lang);
++    for (const key of KEYS) {
++      await page.evaluate((k) => jcHelpOpen(k), key);
++      const a = page.locator("#jcHelpMore");
++      await expect(a, key).toHaveText(lang === "ar" ? "مزيد من المساعدة" : "More Help");
++      const href = await a.evaluate((x) => x.href);
++      const u = new URL(href);
++      expect((await request.get(u.origin + u.pathname)).status(), key).toBe(200);
++      if (u.hash) {
++        const html = fs.readFileSync(path.join(ROOT, "help", u.pathname.replace(/.*\/help\//, ""), "index.html"), "utf8");
++        expect(html, key).toContain("data-help");
++        const src = fs.readFileSync(path.join(ROOT, "help", "content-start.js"), "utf8") + fs.readFileSync(path.join(ROOT, "help", "content-sections.js"), "utf8") + fs.readFileSync(path.join(ROOT, "help", "content-organizers.js"), "utf8");
++        expect(src, key + " " + u.hash).toContain('id: "' + u.hash.slice(1) + '"');
++      }
++      await page.evaluate(() => document.getElementById("jcHelp").close());
++    }
++  }
++});
