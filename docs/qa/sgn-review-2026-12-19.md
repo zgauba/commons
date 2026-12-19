@@ -34,3 +34,12 @@ Full suite before the rebase: 1448 passed. One run of the affected set after the
 (`toBeDisabled`, test name lost to an output filter); the next full run, with the whole log kept: **1451 passed, 0
 failed**. The JWC timeout is not in an SGN-written test; which spec the `toBeDisabled` failure came from is unknown
 (no SGN test asserts `toBeDisabled`). Neither reproduced.
+
+## Integration (main session, 2026-12-20)
+- Merged main after #132 (Help bullets); one selector fixed (`ol.ahssteps > li`: steps now carry sub-bullets); step 4 screens retaken. Full mobile suite 1466/1466.
+- Code review at 8f91317: 0 / 0; M1 (row 9 Check changed without a Re-agreed line) **fixed** (Re-agreed #9 added); L (step-4 code partly mirrors My Home) **accepted**, both use the shared push/install helpers.
+- Evaluator round 1 (final) on 5d81222: NOT READY (PASS 6 · FAIL 2 · HUMAN 1).
+  - Row 2 FAIL: no-link not asserted in 3 contexts; no Later → next test. **Fixed** in 8f3f373.
+  - Row 8 FAIL: the evaluator could not re-take the screens itself. **Fixed**: `sgn-screens.spec.js` re-takes all five, EN + AR, and fails on sideways scroll (Re-agreed #8).
+  - Row 9 HUMAN: dropping `ahs_see_steps` from the keys to remove is a weaker re-agreement (it is still used by `install.js:85`). **Waits for Zeeshan.**
+- Code review at 8f3f373: 0 / 0 (two LOWs: a one-line style nit, accepted; a "12 vs 10 screenshots" note that is wrong, `docs/qa/sgn/` holds 12). CI 14/14.
