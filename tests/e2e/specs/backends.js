@@ -920,8 +920,61 @@ module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP
   communityBackend, CM_CONFIG, CM_HOMES, CM_HERE, CM_PAGES, CM_PAGE_BUS, CM_PAGE_CONTACTS, infoAdminBackend, CI_SAMPLE, CI_P1, CI_P2, CI_P3,   // R6
   hubBackend, hubDay, hubAgo, hubMarket, HUB_FULL, HUB_ALL_ON, HUB_PET, HUB_PET2, HUB_EVENT, HUB_HOME40 };                      // HV2
 
-/* === INB (For You as the notification inbox) additions: Object.assign(module.exports, { … }) here, after the shared exports line === */
-/* === end INB === */
+// inbBackend({ ...hubBackend opts, news, orgTodo, st, dismiss }) answers jc_home_for_me as v 2 (INB-a, live 2026-12-18): the v1
+// keys from hubBackend unchanged, plus `news` (items not dismissed at or after their stamp; back = an older dismissal exists)
+// and `org_todo`. jc_inbox_dismiss keeps the server's state in `st` (pass one st to two browser contexts: one person, two
+// devices). news: an array or a function (call number) → array; dismiss(args, n): an answer to return instead, or a Promise
+// that holds the call (resolving to nothing lets it go on); holdRead(n): a Promise that holds read n's (already built) answer.
+const INB_EV2 = "99999999-cccc-4ccc-8ccc-000000000002", INB_EV3 = "99999999-cccc-4ccc-8ccc-000000000003";
+const inbStamp = (iso) => iso.replace("Z", "+00:00");                       // as Postgres renders a timestamptz in jsonb
+let inbFixed = null;                                                        // built once per run: stamps must not move between reads
+function inbNews() {
+  if (inbFixed) return inbFixed.map((x) => Object.assign({}, x));
+  const missingSince = inbStamp(hubAgo(2)), seenAt = inbStamp(hubAgo(1));
+  const soon = inbStamp(new Date(Math.ceil(Date.now() / 36e5) * 36e5 + 36e5).toISOString().replace(".000", ""));   // the next hour + 1
+
+  inbFixed = [
+    { kind: "pet_missing", ref: HUB_PET, stamp: missingSince, name: "Biscuit", species: "cat", since: missingSince, note: "Near the souk" },
+    { kind: "pet_seen", ref: HUB_PET2, stamp: seenAt, name: "Mochi", at: seenAt },
+    { kind: "event_starting", ref: INB_EV3, stamp: soon, title_en: "Movie Night", title_ar: "ليلة السينما", starts_at: soon, ends_at: null },
+    { kind: "event_open", ref: HUB_EVENT, stamp: "1970-01-01T00:00:00+00:00", title_en: "Haq al Laila", title_ar: "حق الليلة",
+      starts_at: hubDay(5) + "T15:00:00+00:00", ends_at: null },
+    { kind: "event_changed", ref: INB_EV2, stamp: inbStamp(hubAgo(5)), title_en: "Beach Clean-up", title_ar: "تنظيف الشاطئ",
+      starts_at: hubDay(8) + "T05:00:00+00:00", ends_at: null },
+  ];
+  return inbNews();
+}
+function inbBackend(opts = {}) {
+  const st = opts.st || { seen: {} };
+  const key = (x) => x.kind + ":" + x.ref;
+  const base = hubBackend(Object.assign({ forMe: HUB_FULL }, opts));
+  let reads = 0, dismisses = 0;
+  const rpc = Object.assign({}, base.rpc, {
+    jc_home_for_me: async (a, c) => {
+      const r = base.rpc.jc_home_for_me(a, c);
+      if (r.status !== 200) return r;
+      const n = ++reads;
+      const items = (typeof opts.news === "function" ? opts.news(n) : opts.news) || inbNews();
+      const news = items.filter((x) => !(st.seen[key(x)] >= Date.parse(x.stamp)))
+        .map((x) => Object.assign({ back: st.seen[key(x)] != null }, x));
+      const res = ok(Object.assign({}, r.body, { v: 2, news, org_todo: opts.orgTodo === undefined ? null : opts.orgTodo }));
+      if (opts.holdRead) await opts.holdRead(n);                       // answered as of now, delivered when the test says
+      return res;
+    },
+    jc_inbox_dismiss: async (a, c) => {
+      if (!c.signedIn) return raise("NOT_SIGNED_IN");
+      dismisses += 1;
+      if (opts.dismiss) { const r = await opts.dismiss(a, dismisses); if (r) return r; }   // may hold the call (a Promise)
+      const items = a.p_items;
+      if (!Array.isArray(items) || !items.length) return raise("BAD_FIELDS");
+      if (items.length > 50) return raise("TOO_MANY");
+      items.forEach((x) => { const k = key(x); st.seen[k] = Math.max(st.seen[k] || 0, Date.parse(x.stamp)); });
+      return ok({ ok: true, n: items.length });
+    },
+  });
+  return { st, rpc };
+}
+Object.assign(module.exports, { inbBackend, inbNews, inbStamp, INB_EV2, INB_EV3 });
 
 
 /* === H26 (Halloween 2026 past event) additions: Object.assign(module.exports, { … }) here === */

@@ -180,8 +180,5 @@ async function stubBackend(page, opts = {}) {
 }
 
 
-/* === INB (For You as the notification inbox) additions === */
-/* === end INB === */
-
 
 module.exports = { stubBackend, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };
