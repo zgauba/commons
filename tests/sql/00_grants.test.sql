@@ -115,6 +115,9 @@ begin
   v_anon_expected := v_anon_expected || array['jc_hit_v2'];      -- MET: page visit with installed / browser
   v_auth_expected := v_auth_expected || array['jc_hit_v2', 'jc_active_mark', 'jc_join_source_note', 'jc_platform_metrics'];
   /* MET lane end */
+  /* INB lane start */
+  v_auth_expected := v_auth_expected || array['jc_inbox_dismiss'];   -- INB: For You Seen ✕ (members)
+  /* INB lane end */
   /* CNS lane start */
   v_auth_expected := v_auth_expected || array['jc_consent_record'];   -- CNS: join tick box + home-location acknowledgement
   /* CNS lane end */
