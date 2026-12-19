@@ -38,7 +38,7 @@ var JC_HELP = {
       pic_android: "Drawing of the Chrome steps on Android: the ⋮ menu button, then the Add to Home screen row, highlighted.",
       pic_samsung: "Drawing of the Samsung Internet steps: the ☰ menu button, then Add page to, then Home screen, highlighted.",
       pic_note: "A drawing of the steps, not a screenshot: your browser may look a little different.",
-      pic_share: "Share", pic_a2hs_ios: "Add to Home Screen", pic_a2hs_android: "Add to Home screen / Install app", pic_add_to: "Add page to", pic_home: "Home screen"
+      pic_share: "Share", pic_a2hs_ios: "Add to Home Screen", pic_a2hs_android: "Add to Home screen", pic_install_app: "Install app", pic_add_to: "Add page to", pic_home: "Home screen"
     },
     ar: {
       title: "المساعدة", lede: "كيف تستخدم كومنز، للسكان وللمنظّمين.",
@@ -52,7 +52,7 @@ var JC_HELP = {
       pic_android: "رسم لخطوات كروم على أندرويد: زر القائمة ⋮ ثم صف إضافة إلى الشاشة الرئيسية، مميّزان.",
       pic_samsung: "رسم لخطوات متصفح سامسونج: زر القائمة ☰ ثم إضافة الصفحة إلى ثم الشاشة الرئيسية، مميّزة.",
       pic_note: "رسم توضيحي للخطوات وليس لقطة شاشة: قد يبدو متصفحك مختلفاً قليلاً.",
-      pic_share: "مشاركة", pic_a2hs_ios: "إضافة إلى الشاشة الرئيسية", pic_a2hs_android: "إضافة إلى الشاشة الرئيسية / تثبيت التطبيق", pic_add_to: "إضافة الصفحة إلى", pic_home: "الشاشة الرئيسية"
+      pic_share: "مشاركة", pic_a2hs_ios: "إضافة إلى الشاشة الرئيسية", pic_a2hs_android: "إضافة إلى الشاشة الرئيسية", pic_install_app: "تثبيت التطبيق", pic_add_to: "إضافة الصفحة إلى", pic_home: "الشاشة الرئيسية"
     }
   }
 };

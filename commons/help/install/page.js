@@ -10,7 +10,7 @@ var PILL = { iphone: "ahs_p_iphone", android: "ahs_p_android", samsung: "ahs_p_s
    Where each control sits is in docs/qa/hlp/install-pictures-research.md (data-source names the line). */
 function pictureHtml(p){
   var U = JC_HELP.ui[jcLang() === "ar" ? "ar" : "en"], ar = jcLang() === "ar";
-  var x = ar ? 276 : 24, anchor = ar ? "end" : "start";
+  var x = ar ? 276 : 24, anchor = "start";             /* in a right-to-left page "start" is the right edge */
   function t(y, key, bold){ return '<text x="' + x + '" y="' + y + '" text-anchor="' + anchor + '" class="hlpfigt' + (bold ? ' hot' : '') + '">' + esc(U[key]) + '</text>'; }
   function bar(y, w){ return '<rect x="' + (ar ? 276 - w : 24) + '" y="' + y + '" width="' + w + '" height="8" rx="4" class="hlpfigbar"/>'; }
   var btn = ar ? 30 : 270;
@@ -24,7 +24,7 @@ function pictureHtml(p){
     src = "chrome-more-menu-add-to-home-screen";
     body = '<circle cx="' + btn + '" cy="20" r="13" class="hlpfighot"/><circle cx="' + btn + '" cy="13" r="2" class="hlpfigdot"/><circle cx="' + btn + '" cy="20" r="2" class="hlpfigdot"/><circle cx="' + btn + '" cy="27" r="2" class="hlpfigdot"/>' +
       bar(48, 100) + bar(70, 70) +
-      '<rect x="12" y="86" width="276" height="30" rx="8" class="hlpfighot"/>' + t(106, "pic_a2hs_android", true) + bar(130, 90);
+      '<rect x="12" y="84" width="276" height="44" rx="8" class="hlpfighot"/>' + t(103, "pic_a2hs_android", true) + t(120, "pic_install_app", true) + bar(138, 90);
   } else {
     src = "samsung-hamburger-bottom-right-add-page-to-home-screen";
     body = bar(18, 110) + '<rect x="12" y="34" width="276" height="26" rx="8" class="hlpfighot"/>' + t(51, "pic_add_to", true) +
