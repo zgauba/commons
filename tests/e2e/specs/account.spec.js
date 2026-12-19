@@ -55,18 +55,18 @@ test("join: code first → account → jc_join_v2 with community + code → in",
   expect(join.signedIn).toBe(true);
 });
 
-// SN-2 (Zee 2026-12-09): the name is REQUIRED at sign-up (was optional, 2026-11-17), with why and who sees it said under
-// it. Saved after jc_join_v2 (the RPC needs a member).
-test("SN-2 name required on the account step: says why + who sees it, saves it after joining", async ({ page }) => {
+// SN-2 (Zee 2026-12-09): the name is REQUIRED at sign-up (was optional, 2026-11-17). SGN (2026-12-19): marked * with
+// no explanation under it. Saved after jc_join_v2 (the RPC needs a member).
+test("SN-2 name required on the account step: marked *, no explanation, saves it after joining", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)),
     { jc_display_name_set: () => ok(MEMBER_NO_HOME) }) });
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ABCD-EFGH-JK");
   await page.locator("#go").click();
-  await expect(page.locator("label:has(#dname)")).toHaveText("Your name");
+  await expect(page.locator("label:has(#dname)")).toHaveText("Your name*");
   await expect(page.locator("label:has(#dname)")).not.toContainText("optional");
   await expect(page.locator("#dname")).toHaveAttribute("required", "");
-  await expect(page.locator("#dnameHelp")).toHaveText("Required, so admins and neighbours know who you are. Seen by your household, organizers and people in a programme you join; never on bookings.");
+  await expect(page.locator("#dnameHelp")).toHaveCount(0);                 // SGN: no explanation
   await page.locator("#dname").fill("  Sam  ");
   await page.locator("#back").click();                                   // Back keeps what was typed
   await page.locator("#go").click();
@@ -470,7 +470,9 @@ test("SN-2 signed-in join asks for the name: no page opens until it is saved, th
   await page.goto("home/");                                               // trying to skip it
   await expect(page).toHaveURL(/\/account\/\?view=name&next=\.\.%2Fhome%2F$/);
   await expect(page.locator("h1")).toHaveText("Your Name");
-  await expect(page.locator("#dnameHelp")).toContainText("so admins and neighbours know who you are");
+  await expect(page.locator("label:has(#dname)")).toHaveText("Your name*");   // SGN: marked, no explanation
+  await expect(page.locator("#dnameHelp")).toHaveCount(0);
+  await expect(page.locator("#reqNote")).toHaveText("*Required");
   await page.locator("#dname").fill("Sam");
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/home\/$/);
@@ -532,20 +534,22 @@ test("SN-2 name errors on the name screen: empty, reserved, too long — in word
   await expect(page.locator("h1")).toHaveText("Your Name");               // still asked
 });
 
-test("SN-2 copy says required (EN + AR): account step, Joining help", async ({ page }) => {
+test("SN-2 copy says required (EN + AR): account step (* and *Required, SGN), Joining help", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
-  await expect(page.locator("label:has(#dname)")).toHaveText("Your name");
-  await expect(page.locator("#dnameHelp")).toContainText("Required, so admins and neighbours know who you are");
+  await expect(page.locator("label:has(#dname)")).toHaveText("Your name*");
+  await expect(page.locator("#reqNote")).toHaveText("*Required");
+  await expect(page.locator("#view")).not.toContainText("Required, so admins");
   await page.locator("#jcHelpBtn").click();
   await expect(page.locator("#jcHelp")).toContainText("Your name is required so admins and neighbours know who you are");
   await expect(page.locator("#jcHelp")).not.toContainText("optional");
   await page.locator("#jcHelpClose").click();
   await page.locator("#langBtn").click();                               // redraws this same step in Arabic
-  await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
-  await expect(page.locator("#dnameHelp")).toContainText("مطلوب، ليعرف المشرفون والجيران من أنت");
+  await expect(page.locator("label:has(#dname)")).toHaveText("اسمك*");
+  await expect(page.locator("#reqNote")).toHaveText("*مطلوب");
+  await expect(page.locator("#view")).not.toContainText("مطلوب، ليعرف المشرفون");
   await page.locator("#jcHelpBtn").click();
   await expect(page.locator("#jcHelp")).toContainText("الاسم مطلوب ليعرف المشرفون والجيران من أنت");
   await expect(page.locator("#jcHelp")).not.toContainText("اختياري");
@@ -558,7 +562,7 @@ test("SN-2 Arabic account step: the name is required, RTL", async ({ page }) => 
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
+  await expect(page.locator("label:has(#dname)")).toHaveText("اسمك*");
   await expect(page.locator("#dname")).toHaveAttribute("required", "");
 });
 
@@ -570,7 +574,7 @@ test("SN-2 Arabic name screen: same panel as the account step, RTL", async ({ pa
   await signIn(page, "correct-horse");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("h1")).toHaveText("اسمك");
-  await expect(page.locator("form.panel label:has(#dname)")).toHaveText("اسمك");
+  await expect(page.locator("form.panel label:has(#dname)")).toHaveText("اسمك*");
   await expect(page.locator("#go")).toHaveText("احفظ وتابع");
 });
 

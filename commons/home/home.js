@@ -22,6 +22,12 @@ var current = null;
 var map = null;         /* live Leaflet map while the pin view is open */
 var claimSel = { village: null, type: null };
 var homeAgreed = false; /* CNS: the home-location box ticked on this page visit (survives a language re-render) */
+/* SGN (docs/plans/SGN-contract.md): sign-up is Create Your Account (1, account page) → Your Home (2) → Pin (3) →
+   Stay in the loop (4, last). An invitee's home step is the invite question (3 steps). Step 4 is skipped only when
+   this device already gets this account's notifications or the server has no push key; that is read once, BEFORE the
+   first of these screens is drawn, so the counter never promises a step that won't come. Page memory only. */
+var onboard = { planned: false, invite: false, skip: false };
+var loop = { st: null, on: false, busy: false, unknown: false, after: null, watch: false };   /* step 4's state */
 
 /* ---------- small UI helpers ---------- */
 /* page helpers: the shared copies in assets/api.js (structural audit SA-1) */
@@ -58,7 +64,7 @@ var VIEWS = {
     var h = home() || {};
     el("view").innerHTML =
       '<h1>' + esc(jcT("pin_title")) + '</h1>' +
-      (h.pin_set_at ? '' : '<p class="sub">' + esc(jcT("pin_step")) + '</p>') +
+      (h.pin_set_at ? '' : obStep("sgn_step_pin", 3)) +
       '<p class="sub">' + esc(jcT("pin_help")) + '</p>' +
       jcPinPickerHtml("map", "", " data-no-autoreload") +
       '<p class="help" style="margin-top:8px">' + esc(jcT("pin_privacy")) + '</p>' +
@@ -80,8 +86,12 @@ var VIEWS = {
       busy("savePin", true);
       rpc("jc_home_pin_set", { p_lat: p.lat, p_lng: p.lng }).then(function(m){
         state.me = m;
-        if (NEXT) { location.href = NEXT; return; }   /* back to the event's sign-up */
-        show("myhome");   /* its status line already says "Pinned on the map" — no second flash (H3) */
+        var after = function(){
+          if (NEXT) { location.href = NEXT; return; }   /* back to the event's sign-up */
+          show("myhome");   /* its status line already says "Pinned on the map" — no second flash (H3) */
+        };
+        if (!h.pin_set_at) return obFinish(after);    /* SGN: a first pin ends the claim → step 4, then on */
+        after();
       }, function(e){ busy("savePin", false); showErr(e.code); });
     });
   },
@@ -202,7 +212,7 @@ var VIEWS = {
     on("leave", function(){
       if (!window.confirm(jcFmt("mh_leave_confirm", { h: homeTitle() }))) return;
       busy("leave", true);
-      rpc("jc_home_leave").then(function(m2){ state.me = m2; show("claim"); },
+      rpc("jc_home_leave").then(function(m2){ state.me = m2; return obPlan(null).then(function(){ show("claim"); }); },
                                 function(e){ busy("leave", false); showErr(e.code); });
     });
     on("delete", function(){
@@ -214,6 +224,44 @@ var VIEWS = {
         .then(function(){ location.href = "../"; },
               function(e){ busy("delete", false); showErr(e.code); });
     });
+  },
+
+  /* SGN step 4 (moved here from the account page; AHS contract row 4 content): optional, once, after the first pin.
+     Why first; then by phone: iPhone in Safari → the Add to Home Screen steps (no Turn On: it can't work there);
+     iPhone app, Android, desktop → Turn On (+ install steps, recommended); another Android browser or no push → open
+     in Chrome / Safari first; blocked → where to fix it. Always Later. No "See the steps" link: the steps are here. */
+  loop: function(){
+    var dev = jcPushState(), p = jcInstallPlatform(), body, foot;
+    var recommended = function(){
+      return (p === "app" ? "" : '<p class="help">' + esc(jcT("ahs_recommended")) + '</p>' + jcInstallStepsHtml(p, { ghost: true })) +
+        jcInstallWaHtml(p);
+    };
+    if (loop.on) {
+      body = '<p class="status ok" id="loopState">' + esc(jcT("ahs_loop_on_ok")) + '</p>';
+      foot = '<button class="btn" type="button" id="loopNext">' + esc(jcT("ahs_loop_continue")) + '</button>';
+    } else {
+      foot = '<button class="btn ghost" type="button" id="loopLater">' + esc(jcT("ahs_loop_later")) + '</button>';
+      if (dev === "ios") body = jcInstallStepsHtml("iphone") + jcInstallWaHtml("iphone");
+      else if (dev === "unsupported" || p === "android_other")
+        body = '<p class="help" id="loopState">' + esc(jcT("ahs_loop_unsupported")) + '</p>' + jcInstallWaHtml(p);
+      else if (dev === "denied")
+        body = '<p class="status warn" id="loopState">' + esc(jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied")) + '</p>' + recommended();
+      /* the status or config read failed: still the step, minus Turn On (no key known to turn on with) */
+      else if (loop.unknown) body = recommended();
+      else body = '<button class="btn" type="button" id="loopOn">' + esc(jcT("wp_turn_on")) + '</button>' + recommended();
+    }
+    el("view").innerHTML =
+      '<h1>' + esc(jcT("ahs_loop_title")) + '</h1>' +
+      obStep("sgn_step", obTotal()) +
+      '<p class="sub">' + esc(jcT("ahs_loop_lede")) + '</p>' +
+      '<div class="panel jcstack" id="loop">' +
+        '<p class="help" id="loopWhy">' + esc(jcT("ahs_why")) + '</p>' + body + msgBox() + foot +
+      '</div>';
+    jcInstallWire();
+    on("loopOn", doLoopOn);
+    on("loopLater", obDone);
+    on("loopNext", obDone);
+    if (!loop.watch) { loop.watch = true; jcInstallOnChange(function(){ if (current === "loop" && !loop.busy) show("loop"); }); }
   },
 
   /* one-off outcome screens (invite pending / invite error) */
@@ -231,7 +279,7 @@ function claimForm(editing){
   var villages = (cfg && cfg.villages) || [];
   el("view").innerHTML =
     '<h1>' + esc(jcT(editing ? "edit_title" : "claim_title")) + '</h1>' +
-    (editing ? '' : '<p class="sub">' + esc(jcT("claim_step")) + '</p>') +
+    (editing ? '' : obStep("sgn_step_claim", 2)) +
     '<form class="panel" id="form" novalidate>' +
       '<fieldset><legend>' + esc(jcT("claim_village")) + '</legend><div class="villages">' +
         villages.map(function(v){
@@ -674,11 +722,12 @@ function acceptInvite(){
   current = "invite";
   el("view").innerHTML =
     '<h1>' + esc(jcT("invite_title")) + '</h1>' +
+    (onboard.invite ? obStep("sgn_step", 2) : '') +       /* SGN: an invitee's "home" step */
     '<div class="panel"><p class="sub">' + esc(jcT("invite_ask")) + '</p>' +
       jcConsentBoxHtml("home_location", "../", homeAgreed) + msgBox() +
       '<button class="btn" type="button" id="inviteYes">' + esc(jcT("invite_yes")) + '</button>' +
       '<button class="btn ghost" type="button" id="inviteNo">' + esc(jcT("invite_no")) + '</button></div>';
-  on("inviteNo", function(){ home() ? show("myhome") : show("claim"); });
+  on("inviteNo", function(){ onboard.invite = false; home() ? show("myhome") : show("claim"); });   /* SGN: now the 4-step path */
   el("cnsHome").addEventListener("change", function(){ homeAgreed = this.checked; });
   /* CNS: joining a home puts you on the map too: the same required acknowledgement, recorded before the accept */
   on("inviteYes", function(){
@@ -693,10 +742,14 @@ function doAccept(token){
   return rpc("jc_invite_accept_v2", { p_token: token }).then(function(r){   /* CGT: the gated accept */
     if (r && r.status === "joined") {
       state.me = r.me;
-      mhTab = "household";
-      jcSetUrl("tab=household");
-      show("myhome");
-      showOk(jcFmt("invite_joined", { h: homeTitle() }));
+      var after = function(){
+        mhTab = "household";
+        jcSetUrl("tab=household");
+        show("myhome");
+        showOk(jcFmt("invite_joined", { h: homeTitle() }));
+      };
+      if (onboard.invite) return obFinish(after);   /* SGN: had no home before → step 4 last, then the household */
+      after();
     } else {
       show("notice", { text: jcT("invite_pending") });
     }
@@ -705,6 +758,48 @@ function doAccept(token){
        the banner does comes back to this same question (it is single use only once answered) */
     if (window.jcAppOutdated && window.jcAppOutdated(e)) { busy("inviteYes", false); jcSetUrl("invite=" + encodeURIComponent(token)); return; }
     show("notice", { code: e.code });
+  });
+}
+
+/* ---------- SGN: the sign-up steps on this page ---------- */
+function obTotal(){ return (onboard.invite ? 3 : 4) - (onboard.skip ? 1 : 0); }
+function obStep(key, n){ return '<p class="sub" id="sgnStep">' + esc(jcFmt(key, { n: n, t: obTotal() })) + '</p>'; }
+/* this device's push status, once, before the first onboarding screen (cfgRead: the config read in flight, or null =
+   use cfg). Never fails: an unreadable status still shows step 4, without Turn On (AHS row 4). */
+function obPlan(cfgRead){
+  if (onboard.planned) return Promise.resolve();
+  var st = jcPushStatus().then(function(s){ return s && typeof s === "object" && !Array.isArray(s) ? s : null; }, function(){ return null; });
+  return Promise.all([st, cfgRead || cfg]).then(function(r){
+    var s = r[0];
+    onboard.planned = true;
+    onboard.skip = !!(s && (!s.public_key || (s.this_device && jcPushState() === "ok")));
+    /* no config = no kinds to switch on: Turn On would look done with every kind off (AHS code review M2) */
+    loop.unknown = !s || !r[1];
+    loop.st = loop.unknown ? null : s;
+  }).catch(function(){ onboard.planned = false; });
+}
+/* the end of the home step: step 4 unless it is skipped (or the plan never read), then `after` */
+function obFinish(after){
+  if (!onboard.planned || onboard.skip) return after();
+  loop.after = after; loop.on = false;
+  show("loop");
+}
+function obDone(){ var f = loop.after; loop.after = null; if (f) f(); else show("myhome"); }
+/* Turn On from step 4: the same first-device rule as the Notifications section (jcPushTurnOnFirst) */
+function doLoopOn(){
+  if (loop.busy || !loop.st) return;
+  var go = jcPushTurnOnFirst(loop.st.public_key, jcPushKindList(cfg, me()));   /* the prompt, inside the tap */
+  loop.busy = true; busy("loopOn", true);
+  go.then(function(r){
+    loop.busy = false; loop.on = true; loop.st = r.st;
+    show("loop");
+    if (r.kindsFailed) jcSay("err", jcT("wp_on_kinds_fail"));
+  }, function(e){
+    loop.busy = false;
+    var c = e && e.code;
+    if (c === "PUSH_DENIED") return show("loop");            /* now blocked: the step says where to fix it */
+    busy("loopOn", false);
+    jcSay("err", jcT(c === "PUSH_DISMISSED" ? "wp_dismissed" : c === "RATE_LIMITED" ? "wp_rate" : "wp_on_fail"));
   });
 }
 
@@ -740,8 +835,11 @@ jcState().then(function(s){
     location.replace("../account/?view=join&next=" + backTo(back));
     return;
   }
-  return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
-    cfg = c;
+  onboard.invite = !!INVITE && !home();
+  var onboarding = !home() || !home().pin_set_at;   /* claim, first pin, or an invitee's first home: counter + step 4 */
+  var cfgRead = jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; });
+  return Promise.all([cfgRead, onboarding ? obPlan(cfgRead) : null]).then(function(r){
+    cfg = r[0];
     paint();
     if (INVITE) return acceptInvite();
     if (!home()) return show("claim");

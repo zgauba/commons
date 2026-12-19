@@ -3,12 +3,13 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, MEMBER_NO_HOME, HOME_V12 } = require("./stub");
 
-const JOIN_TEXT = "I have read the Privacy Policy (what we keep, who processes it, including outside the UAE) and agree to the Terms of Use";
-const JOIN_TEXT_AR = "قرأت سياسة الخصوصية (ما نحتفظ به ومن يعالجه، بما في ذلك خارج الإمارات) وأوافق على شروط الاستخدام";
-const HOME_TEXT = "I understand neighbours see my home's location on the community map";
-const HOME_TEXT_AR = "أفهم أن الجيران يرون موقع منزلي على خريطة المجتمع";
-const JOIN_ERR = "Tick the box to say you have read the Privacy Policy and agree to the Terms of Use.";
-const HOME_ERR = "Tick the box to confirm you understand neighbours see your home's location.";
+// SGN (2026-12-19): Zeeshan's simpler wording and one short error for both boxes
+const JOIN_TEXT = "I have read the Privacy Policy and agree to the Terms of Use";
+const JOIN_TEXT_AR = "قرأت سياسة الخصوصية وأوافق على شروط الاستخدام";
+const HOME_TEXT = "My home will show on the community map";
+const HOME_TEXT_AR = "سيظهر منزلي على خريطة المجتمع";
+const JOIN_ERR = "Please tick the box to continue.";
+const HOME_ERR = "Please tick the box to continue.";
 
 const ar = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
 const names = (calls, keep) => calls.map((c) => c.name).filter((n) => keep.includes(n));
@@ -70,7 +71,7 @@ test("row 1: Arabic, right-to-left: the same box and error", async ({ page }) =>
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("label.check:has(#cnsJoin)")).toHaveText(JOIN_TEXT_AR);
   await page.locator("#go").click();
-  await expect(page.locator("#msg")).toHaveText("ضع علامة في المربع لتؤكد أنك قرأت سياسة الخصوصية وتوافق على شروط الاستخدام.");
+  await expect(page.locator("#msg")).toHaveText("يرجى وضع علامة في المربع للمتابعة.");
   expect(calls.some((c) => c.name === "signup")).toBe(false);
 });
 
@@ -196,6 +197,6 @@ test("row 3: Arabic, right-to-left: the claim box and its error", async ({ page 
   await expect(page.locator("label.check:has(#cnsHome)")).toHaveText(HOME_TEXT_AR);
   await fillClaim(page);
   await page.locator("#go").click();
-  await expect(page.locator("#msg")).toHaveText("ضع علامة في المربع لتؤكد أنك تفهم أن الجيران يرون موقع منزلك.");
+  await expect(page.locator("#msg")).toHaveText("يرجى وضع علامة في المربع للمتابعة.");
   expect(calls.some((c) => c.name === "jc_home_claim_v2")).toBe(false);
 });

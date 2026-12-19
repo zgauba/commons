@@ -382,6 +382,12 @@ var JC_STRINGS = {
     err_SAME_PASSWORD: "That's your current password. Choose a different one.",
     err_NETWORK: "Couldn't reach Commons. Check your connection and try again.",
     err_UNKNOWN: "Something went wrong. Try again in a moment.",
+    /* SGN lane */
+    sgn_step: "Step {n} of {t}",
+    sgn_step_claim: "Step {n} of {t} — village, type, number",
+    sgn_step_pin: "Step {n} of {t} — so neighbors can find you",
+    sgn_required: "*Required",
+    /* /SGN lane */
   },
   ar: {
     dir: "rtl",
@@ -750,6 +756,12 @@ var JC_STRINGS = {
     err_SAME_PASSWORD: "هذه كلمة مرورك الحالية. اختر كلمة مرور مختلفة.",
     err_NETWORK: "تعذّر الوصول إلى كومنز. تحقّق من اتصالك وحاول مرة أخرى.",
     err_UNKNOWN: "حدث خطأ ما. حاول مرة أخرى بعد قليل.",
+    /* SGN lane */
+    sgn_step: "الخطوة {n} من {t}",
+    sgn_step_claim: "الخطوة {n} من {t} — القرية والنوع والرقم",
+    sgn_step_pin: "الخطوة {n} من {t} — ليجدك جيرانك",
+    sgn_required: "*مطلوب",
+    /* /SGN lane */
   }
 };
 
