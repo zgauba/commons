@@ -10,6 +10,8 @@ async function hub(page, opts = {}) {
   if (opts.lang) await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, opts.lang);
   await signIn(page);
   await expect(page.locator("#hub")).toBeVisible();
+  // For You is drawn after its read, then once more when the push-status read settles: wait for that last draw
+  await expect(page.locator("#foryou")).toHaveAttribute("data-ahs-read", /^(ok|fail)$/);
   return stub;
 }
 const all = (page) => page.locator("#fyList a.fy");
