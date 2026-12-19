@@ -3,7 +3,7 @@ Object.assign(JC_HELP.text, {
   "organizers": {
     en: {
       title: "Organizers: what each level can do", crumb: "Organizers",
-      lede: "Who can do what in Commons, how someone gets access, and what to do in common situations.",
+      lede: "Who can do what, and how to get access.",
       sections: [
         { id: "levels", h: "The levels", b: [
           "Commons has four kinds of organizer, from widest to narrowest:",
@@ -109,7 +109,7 @@ Object.assign(JC_HELP.text, {
     },
     ar: {
       title: "المنظّمون: ما يستطيع كل مستوى فعله", crumb: "المنظّمون",
-      lede: "من يفعل ماذا في كومنز، وكيف يحصل شخص على الصلاحية، وماذا تفعل في المواقف الشائعة.",
+      lede: "من يفعل ماذا، وكيف تحصل على الصلاحية.",
       sections: [
         { id: "levels", h: "المستويات", b: [
           "في كومنز أربعة أنواع من المنظّمين، من الأوسع إلى الأضيق:",
@@ -218,7 +218,7 @@ Object.assign(JC_HELP.text, {
   "organizers/events": {
     en: {
       title: "Organizers: run an event", crumb: "Run an event",
-      lede: "From a new event to closing it. Event organizers and community admins do this in Organizer Tools → Events.",
+      lede: "From a new event to closing it.",
       sections: [
         { id: "new-event", h: "Start an event", b: [
           ["ul", [
@@ -262,9 +262,9 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["{{adm_csv}} downloads the unit numbers, answers and notes.", [
               "Share the file only with the people running the event." ]] ]] ] },
-        { id: "announcement", h: "Announcement", b: [
+        { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
-            ["{{adm_tab_banner}} puts one line at the top of every page for every member.", [
+            ["One line at the top of every page, for every member.", [
               "Road works, event news, reminders (up to 280 characters)." ]],
             "Tap {{adm_banner_post}}.",
             "Take it down when the event closes, or remove it any time with {{adm_banner_clear}}." ]] ] },
@@ -289,7 +289,7 @@ Object.assign(JC_HELP.text, {
     },
     ar: {
       title: "المنظّمون: إدارة فعالية", crumb: "إدارة فعالية",
-      lede: "من فعالية جديدة إلى إغلاقها. يقوم بذلك منظّمو الفعاليات ومشرفو المجتمع في أدوات المنظّم ← الفعاليات.",
+      lede: "من فعالية جديدة إلى إغلاقها.",
       sections: [
         { id: "new-event", h: "ابدأ فعالية", b: [
           ["ul", [
@@ -333,9 +333,9 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["{{adm_csv}} ينزّل أرقام الوحدات والإجابات والملاحظات.", [
               "لا تشارك الملف إلا مع من ينظّمون الفعالية." ]] ]] ] },
-        { id: "announcement", h: "الإعلان", b: [
+        { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
-            ["يضع {{adm_tab_banner}} سطراً واحداً في أعلى كل صفحة لكل عضو.", [
+            ["سطر واحد في أعلى كل صفحة، لكل عضو.", [
               "أعمال طرق أو أخبار فعالية أو تذكيرات (حتى 280 حرفاً)." ]],
             "اضغط {{adm_banner_post}}.",
             "أنزله عند إغلاق الفعالية، أو أزله في أي وقت بـ{{adm_banner_clear}}." ]] ] },
@@ -363,17 +363,17 @@ Object.assign(JC_HELP.text, {
   "organizers/community": {
     en: {
       title: "Organizers: the Community tab", crumb: "The Community tab",
-      lede: "What community admins can do in Organizer Tools → Community.",
+      lede: "What community admins can do there.",
       sections: [
-        { id: "admins", h: "Admins", b: [
+        { id: "admins", h: "{{adm_ad_open}}", b: [
           ["ul", [
-            "{{adm_ad_open}} lists everyone who helps run the community, by name, for each level.",
+            "See everyone who helps run the community, by name, for each level.",
             "Add a member by email, or send a one-time invite link.",
             "Remove anyone with one tap.",
             "See [[organizers#get-access]]." ]] ] },
-        { id: "households", h: "Households", b: [
+        { id: "households", h: "{{adm_hh_open}}", b: [
           ["ul", [
-            "{{adm_hh_open}} lists every home by village, with its members and map pin.",
+            "See every home by village, with its members and map pin.",
             "Search by number, village or name.",
             ["When someone asks to join a home that is already at its member limit, you see them under {{adm_hh_pending}}.", [
               "{{adm_hh_approve}} or {{adm_hh_decline}}." ]],
@@ -382,19 +382,19 @@ Object.assign(JC_HELP.text, {
               "Fix a home's pin ({{adm_hh_pin_fix}}); it changes on every map.",
               "Clear a member's name ({{adm_hh_clearname}}).",
               "Remove a member." ]] ]] ] },
-        { id: "codes", h: "Codes", b: [
+        { id: "codes", h: "{{adm_codes}}", b: [
           ["ul", [
-            "{{adm_codes}} holds the {{adm_code_join}} and the {{adm_code_community}}.",
+            "Two codes live here: the {{adm_code_join}} and the {{adm_code_community}}.",
             "Change a code if someone who knew it leaves.",
             "Changing a code stops the old one at once." ]],
           ["note", "The new code is shown only once, so copy it before you leave the page."] ] },
-        { id: "announcement", h: "Announcement", b: [
+        { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
-            "The {{adm_tab_banner}} tab puts one line at the top of every page for every member.",
+            "One line at the top of every page, for every member.",
             "Post it with {{adm_banner_post}}.",
             "Take it down with {{adm_banner_clear}}." ]] ] },
-        { id: "health", h: "App Health and Notices", b: [
-          "{{adm_h_open}} shows:",
+        { id: "health", h: "{{adm_h_open}}", b: [
+          "What it shows:",
           ["ul", [
             "Whether backups and cleanups are running.",
             "Whether notifications went out.",
@@ -403,19 +403,19 @@ Object.assign(JC_HELP.text, {
               "A pin looks far from its village.",
               "An event has ended." ]],
             "Tap {{adm_h_again}} to check again." ]] ] },
-        { id: "section-names", h: "Section Names", b: [
+        { id: "section-names", h: "{{adm_mn_open}}", b: [
           ["ul", [
-            "{{adm_mn_open}}: {{adm_row_names_d}}.",
+            ["say", "adm_row_names_d"],
             "A community that renames a section keeps its own name everywhere, including in help pages that mention it by its usual name." ]] ] },
-        { id: "modules", h: "Modules", b: [
+        { id: "modules", h: "{{adm_md_open}}", b: [
           ["ul", [
-            "{{adm_md_open}}: {{adm_row_modules_d}}.",
+            ["say", "adm_row_modules_d"],
             "Residents see only the sections that are on.",
             ["Switching one off deletes nothing.", [
               "Switch it back on and everything is still there." ]],
             "The Help pages for a section that is off are hidden too." ]] ] },
-        { id: "info-pages", h: "Info Pages", b: [
-          "{{adm_ci_title}} are the pages residents read under The Community → {{cm_tab_info}}, in the order you set.",
+        { id: "info-pages", h: "{{adm_ci_title}}", b: [
+          "The pages residents read under The Community → {{cm_tab_info}}, in the order you set.",
           ["ul", [
             ["{{adm_ci_add}}, then give it:", [
               "A name in English (and Arabic).",
@@ -425,30 +425,30 @@ Object.assign(JC_HELP.text, {
             "Use {{adm_ci_hidden}} to hide one.",
             "Residents won't see these pages until The Community is switched on in {{adm_md_title}}." ]],
           ["note", "No personal phone numbers or names of residents: organisations only."] ] },
-        { id: "feedback", h: "Feedback Inbox", b: [
+        { id: "feedback", h: "{{adm_fb_title}}", b: [
           ["ul", [
-            "{{adm_fb_title}} shows the ideas and problems residents send.",
+            "The ideas and problems residents send.",
             "Each comes with the home it came from, so you can follow up." ]] ] },
-        { id: "admin-log", h: "Admin Log", b: [
+        { id: "admin-log", h: "{{adm_log_title}}", b: [
           ["ul", [
-            "{{adm_log_title}} lists the last 100 organizer actions, newest first.",
+            "The last 100 organizer actions, newest first.",
             "Who changed what, such as fixing an address, moving a pin, changing a code or publishing an event." ]] ] }
       ],
       related: ["organizers", "organizers/events", "community"]
     },
     ar: {
       title: "المنظّمون: تبويب المجتمع", crumb: "تبويب المجتمع",
-      lede: "ما يمكن لمشرفي المجتمع فعله في أدوات المنظّم ← المجتمع.",
+      lede: "ما يمكن لمشرفي المجتمع فعله هناك.",
       sections: [
-        { id: "admins", h: "المشرفون", b: [
+        { id: "admins", h: "{{adm_ad_open}}", b: [
           ["ul", [
-            "يعرض {{adm_ad_open}} كل من يساعد في إدارة المجتمع بالاسم لكل مستوى.",
+            "اطّلع على كل من يساعد في إدارة المجتمع بالاسم لكل مستوى.",
             "أضف عضواً بالبريد أو أرسل رابط دعوة يعمل مرة واحدة.",
             "أزل أي شخص بلمسة.",
             "انظر [[organizers#get-access]]." ]] ] },
-        { id: "households", h: "المنازل", b: [
+        { id: "households", h: "{{adm_hh_open}}", b: [
           ["ul", [
-            "يعرض {{adm_hh_open}} كل منزل حسب القرية مع أعضائه ودبوسه.",
+            "اطّلع على كل منزل حسب القرية مع أعضائه ودبوسه.",
             "ابحث برقم أو قرية أو اسم.",
             ["عندما يطلب أحد الانضمام إلى منزل بلغ حدّ الأعضاء فسترى طلبه تحت {{adm_hh_pending}}.", [
               "{{adm_hh_approve}} أو {{adm_hh_decline}}." ]],
@@ -457,19 +457,19 @@ Object.assign(JC_HELP.text, {
               "تصحيح دبوس منزل ({{adm_hh_pin_fix}})؛ يتغير على كل الخرائط.",
               "مسح اسم عضو ({{adm_hh_clearname}}).",
               "إزالة عضو." ]] ]] ] },
-        { id: "codes", h: "الرموز", b: [
+        { id: "codes", h: "{{adm_codes}}", b: [
           ["ul", [
-            "يضم {{adm_codes}} {{adm_code_join}} و{{adm_code_community}}.",
+            "هنا رمزان: {{adm_code_join}} و{{adm_code_community}}.",
             "غيّر الرمز إذا غادر من كان يعرفه.",
             "تغيير الرمز يوقف القديم فوراً." ]],
           ["note", "يظهر الرمز الجديد مرة واحدة فقط، فانسخه قبل مغادرة الصفحة."] ] },
-        { id: "announcement", h: "الإعلان", b: [
+        { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
-            "يضع تبويب {{adm_tab_banner}} سطراً واحداً في أعلى كل صفحة لكل عضو.",
+            "سطر واحد في أعلى كل صفحة، لكل عضو.",
             "انشره بـ{{adm_banner_post}}.",
             "أنزله بـ{{adm_banner_clear}}." ]] ] },
-        { id: "health", h: "صحة التطبيق والتنبيهات", b: [
-          "يعرض {{adm_h_open}}:",
+        { id: "health", h: "{{adm_h_open}}", b: [
+          "ما يعرضه:",
           ["ul", [
             "هل تعمل النسخ الاحتياطية وعمليات التنظيف.",
             "هل خرجت الإشعارات.",
@@ -478,19 +478,19 @@ Object.assign(JC_HELP.text, {
               "دبوس يبدو بعيداً عن قريته.",
               "فعالية انتهت." ]],
             "اضغط {{adm_h_again}} للفحص من جديد." ]] ] },
-        { id: "section-names", h: "أسماء الأقسام", b: [
+        { id: "section-names", h: "{{adm_mn_open}}", b: [
           ["ul", [
-            "{{adm_mn_open}}: {{adm_row_names_d}}.",
+            ["say", "adm_row_names_d"],
             "المجتمع الذي يغيّر اسم قسم يحتفظ باسمه الخاص في كل مكان، ومنه صفحات المساعدة التي تذكره باسمه المعتاد." ]] ] },
-        { id: "modules", h: "الأقسام", b: [
+        { id: "modules", h: "{{adm_md_open}}", b: [
           ["ul", [
-            "{{adm_md_open}}: {{adm_row_modules_d}}.",
+            ["say", "adm_row_modules_d"],
             "يرى السكان الأقسام المفعّلة فقط.",
             ["إيقاف قسم لا يحذف شيئاً.", [
               "أعد تفعيله وسيبقى كل شيء." ]],
             "تُخفى أيضاً صفحات المساعدة الخاصة بقسم متوقف." ]] ] },
-        { id: "info-pages", h: "صفحات المعلومات", b: [
-          "{{adm_ci_title}} هي الصفحات التي يقرؤها السكان تحت المجتمع ← {{cm_tab_info}} بالترتيب الذي تحدده.",
+        { id: "info-pages", h: "{{adm_ci_title}}", b: [
+          "الصفحات التي يقرؤها السكان تحت المجتمع ← {{cm_tab_info}} بالترتيب الذي تحدده.",
           ["ul", [
             ["{{adm_ci_add}} ثم أعطها:", [
               "اسماً بالإنجليزية (والعربية).",
@@ -500,13 +500,13 @@ Object.assign(JC_HELP.text, {
             "استخدم {{adm_ci_hidden}} للإخفاء.",
             "لن يرى السكان هذه الصفحات حتى يُفعَّل المجتمع في {{adm_md_title}}." ]],
           ["note", "لا أرقام هواتف شخصية ولا أسماء سكان: جهات رسمية فقط."] ] },
-        { id: "feedback", h: "صندوق الملاحظات", b: [
+        { id: "feedback", h: "{{adm_fb_title}}", b: [
           ["ul", [
-            "يعرض {{adm_fb_title}} الأفكار والمشكلات التي يرسلها السكان.",
+            "الأفكار والمشكلات التي يرسلها السكان.",
             "يأتي كل منها مع المنزل الذي أرسله لتتمكن من المتابعة." ]] ] },
-        { id: "admin-log", h: "سجل المشرفين", b: [
+        { id: "admin-log", h: "{{adm_log_title}}", b: [
           ["ul", [
-            "يعرض {{adm_log_title}} آخر 100 إجراء للمنظّمين، الأحدث أولاً.",
+            "آخر 100 إجراء للمنظّمين، الأحدث أولاً.",
             "من غيّر ماذا، مثل تصحيح عنوان أو نقل دبوس أو تغيير رمز أو نشر فعالية." ]] ] }
       ],
       related: ["organizers", "organizers/events", "community"]

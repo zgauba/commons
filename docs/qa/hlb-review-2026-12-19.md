@@ -21,6 +21,26 @@ Tier: **cosmetic / copy + layout** (no data, auth or schema). No reviewer agent;
 | Install steps (`assets/install.js`, `strings/ahs.js`) | Each step is a head + sub-bullets ("Head\n- sub" in the string, `jcInstallItem`). Used by the install page, the sign-up "Stay in the loop" step and **My Home → Account → Notifications**. CSS in the `/* HLB lane */` block of `app.css`. |
 | My Home "Save Commons as an app" (`home.js`, `home.css`) | Renders `inst_*` with `jcInstallItem`; the string rewrite is in `docs/plans/HLB-shared-changes.patch` (strings.js is protected). |
 
+## Round 2: Help-site UI review fixes (approved by Zeeshan 2026-12-19, every module on)
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | Key-info notes were the smallest, faintest text | `.hlpnote`: body size, `--jc-ink`, shared panel. Info icon: none exists (below) |
+| 3 | Index descriptions ran 3–4 lines; long titles | Every lede cut to one line (spec measures one line at phone width, EN + AR); install row "Install and notifications" / "التثبيت والإشعارات"; "Home and My Home". The install page's own h1 unchanged |
+| 4 | Two equal bottom buttons | "All help topics" dropped on guide and install pages (breadcrumb does that); "Back to Commons" kept |
+| 5 | Phone picker looked like chips, nothing selected off-phone | The app's tab row (nav.js `jcTabsHtml`); detected phone selected; elsewhere a first "This Device" tab is selected and all three phones stay choosable |
+| 6 | Links in brackets mid-sentence | Each moved to its own "See also: …" bullet (spec: no `(` before a link) |
+| 7 | Long pages | "On this page" jump list on pages with 5+ top-level sections (spec checks the links = the section ids) |
+| 8 | Search clear (×) | Needs `jcSearchHtml` (api.js, protected) → `docs/plans/HLB-shared-changes.md` §4 |
+| 9 | "This section applies when…" box | Removed; the "isn't switched on" page and its tests kept |
+| 10 | Heading repeated as bold first word | Bullets start with the content ("See every home…", "Your listings are listed here.") |
+| 11 | Heading vs app label mismatch | Headings may use `{{key}}` (plain): `{{adm_h_open}}` = "App Health & Notices", `{{adm_hh_open}}`, `{{ev_tab_mine}}`, `{{mk_tab_mine}}`… so heading and text use the app's exact label |
+
+Round 2 screenshots (all modules on): `after-help-index-{en,ar}`, `after-install-{iphone,android,desktop}-{en,ar}`,
+`after-help-organizers-community-{en,ar}`, `after-help-{home,notifications,privacy}-{en,ar}` plus the module pages.
+Looked at: index rows one line each; install tabs with the selected underline, "This Device" first on desktop, RTL
+tab order mirrored; sub-bullets use a hollow bullet under a filled one.
+
 **Info icon: not done.** No info icon exists in the repo (`JC_ICONS` has events, bookings, pets, cats, marketplace,
 borrow, mark, house, tools, community; no other "i" drawing anywhere). Per the instruction, not invented. Notes still
 render in the existing `.panel` style.
@@ -43,7 +63,7 @@ stay as their own tests (`hlp-help.spec.js` "modules off: their rows and search 
 
 ## Tests (Chromium `mobile` project, local)
 
-`hlp-help strings-parity button-case a11y ahs-install ahs-signup ahs-foryou push home home-v2 shell`: **266 passed, 0 failed**.
+`hlp-help strings-parity button-case a11y ahs-install ahs-signup ahs-foryou push home home-v2 shell`: **268 passed, 0 failed** (after round 2). The one-line-lede test was checked to fail on the previous ledes.
 With the shared-changes patch applied: `home shell strings-parity` 62 passed. `design-guard`: OK. `repo-rules`: OK.
 
 Specs changed, and why:

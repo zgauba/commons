@@ -16,7 +16,6 @@ function visible(p){
   if (!p.module || !CFG) return true;
   return p.module.some(function(m){ return jcModuleOn(CFG, m); });
 }
-function moduleNames(p){ return p.module ? p.module.map(function(m){ return jcT("module_" + m); }).join(" / ") : ""; }
 
 /* the app's own name for a button / screen; "Report Seeing {n}" and "Waiting for you ({n})" lose their trailing count / name */
 function nm(k){ return jcT(k).replace(/\s*\(?\{[a-z]\}\)?$/, ""); }
@@ -37,7 +36,7 @@ function plain(t){
     .replace(/\[\[([a-z/-]+)(?:#([a-z-]+))?\]\]/g, function(m, s){ var tx = pageText(s); return tx ? tx.title : s; });
 }
 /* a list item is a string or [text, [sub-bullets]] (content.js) */
-function itemText(x){ return Array.isArray(x) ? plain(x[0]) + " " + x[1].map(plain).join(" ") : plain(x); }
+function itemText(x){ return !Array.isArray(x) ? plain(x) : x[0] === "say" ? jcT(x[1]) : plain(x[0]) + " " + x[1].map(plain).join(" "); }
 function blockText(b){
   if (typeof b === "string") return plain(b);
   if (b[0] === "say") return jcT(b[1]);
@@ -46,20 +45,29 @@ function blockText(b){
 
 function item(x){
   if (!Array.isArray(x)) return "<li>" + rich(x) + "</li>";
+  if (x[0] === "say") return "<li>" + esc(jcT(x[1])) + "</li>";
   return "<li>" + rich(x[0]) + '<ul class="legul legsub">' + x[1].map(function(y){ return "<li>" + rich(y) + "</li>"; }).join("") + "</ul></li>";
 }
 function block(b){
   if (typeof b === "string") return '<p class="legp">' + rich(b) + "</p>";
   if (b[0] === "say") return '<p class="legp">' + esc(jcT(b[1])) + "</p>";
-  if (b[0] === "note") return '<div class="panel"><p class="help">' + rich(b[1]) + "</p></div>";
+  /* key information: body size and ink, in the app's panel (HLB UI review: it was the smallest, faintest line) */
+  if (b[0] === "note") return '<div class="panel hlpnote"><p class="legp">' + rich(b[1]) + "</p></div>";
   var tag = b[0] === "ol" ? "ol" : "ul";
   return "<" + tag + ' class="legul">' + b[1].map(item).join("") + "</" + tag + ">";
 }
 function section(s){
   var h = /^s-/.test(s.id) ? "h3" : "h2";
-  return "<" + h + ' class="leg' + h + '" id="' + esc(s.id) + '">' + esc(s.h) + "</" + h + ">" + s.b.map(block).join("");
+  return "<" + h + ' class="leg' + h + '" id="' + esc(s.id) + '">' + esc(plain(s.h)) + "</" + h + ">" + s.b.map(block).join("");
 }
 
+/* a page with 5 or more sections opens with a jump list to them (top-level sections only; ids unchanged) */
+function onPage(tx){
+  var top = tx.sections.filter(function(s){ return !/^s-/.test(s.id); });
+  if (top.length < 5) return "";
+  return '<nav class="hlpjump" id="onPage" aria-label="' + esc(ui("on_page")) + '"><p class="group-h" aria-hidden="true">' + esc(ui("on_page")) + "</p><ul>" +
+    top.map(function(s){ return '<li><a href="#' + esc(s.id) + '">' + esc(plain(s.h)) + "</a></li>"; }).join("") + "</ul></nav>";
+}
 function rows(slugs){
   return '<ul class="setrows helprows">' + slugs.map(function(s){
     var tx = pageText(s);
@@ -84,7 +92,7 @@ function search(q){
       return;
     }
     tx.sections.forEach(function(s){
-      if (jcMatches(q, [s.h, s.b.map(blockText).join(" ")])) out.push({ slug: p.slug, id: s.id, title: s.h, sub: tx.title });
+      if (jcMatches(q, [plain(s.h), s.b.map(blockText).join(" ")])) out.push({ slug: p.slug, id: s.id, title: plain(s.h), sub: tx.title });
     });
   });
   return out;
@@ -121,8 +129,7 @@ function guide(){
   if (!visible(p)) {
     body = '<div class="panel"><h2 class="legh2" id="off">' + esc(ui("off_title")) + '</h2><p class="legp">' + esc(ui("off_text")) + "</p></div>";
   } else {
-    body = (p.module ? '<div class="panel"><p class="help" id="applies">' + esc(ui("applies").replace("{m}", moduleNames(p))) + "</p></div>" : "") +
-      tx.sections.map(section).join("");
+    body = onPage(tx) + tx.sections.map(section).join("");
   }
   var rel = (tx.related || []).filter(function(s){ return pageDef(s) && visible(pageDef(s)); });
   /* the way back: Help › (Organizers ›) this page, and the top-bar arrow to the page one level up */
@@ -135,8 +142,7 @@ function guide(){
     '<article class="legal"><h1>' + esc(tx.title) + "</h1>" +
     (visible(p) ? '<p class="sub">' + esc(tx.lede) + "</p>" : "") + body + "</article>" +
     (visible(p) && rel.length ? '<h2 class="group">' + esc(ui("related")) + "</h2>" + rows(rel) : "") +
-    '<div class="legnav"><a class="btn ghost" id="helpAll" href="' + ROOT + 'help/">' + esc(ui("all_help")) + "</a>" +
-    '<a class="btn ghost" id="toHome" href="' + ROOT + '">' + esc(ui("back_home")) + "</a></div>";
+    '<div class="legnav"><a class="btn ghost" id="toHome" href="' + ROOT + '">' + esc(ui("back_home")) + "</a></div>";
 }
 
 function render(){

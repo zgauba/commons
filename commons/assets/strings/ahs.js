@@ -29,6 +29,7 @@ Object.assign(JC_STRINGS.en, {
     ahs_p_iphone: "iPhone",
     ahs_p_android: "Android (Chrome)",
     ahs_p_samsung: "Samsung Internet",
+    ahs_p_here: "This Device",
     ahs_back_home: "Back to Commons",
     /* the sign-up step */
     ahs_loop_title: "Stay in the loop",
@@ -75,6 +76,7 @@ Object.assign(JC_STRINGS.ar, {
     ahs_p_iphone: "آيفون",
     ahs_p_android: "أندرويد (كروم)",
     ahs_p_samsung: "متصفح سامسونج",
+    ahs_p_here: "هذا الجهاز",
     ahs_back_home: "العودة إلى كومنز",
     ahs_loop_title: "ابقَ على اطلاع",
     ahs_loop_lede: "احصل على إشعار عندما يحتاجك أمر ما: فتح التسجيل، أو تغيير في فعالياتك.",

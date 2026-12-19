@@ -1,14 +1,14 @@
 /* Help site text: Start here (HLP). Format: see content.js. EN first, then the AR draft. */
 Object.assign(JC_HELP.text, {
   "install": {
-    en: { title: "Save Commons as an app and turn on notifications", lede: "Steps for your phone: iPhone, Android Chrome and Samsung Internet. On iPhone, notifications need Commons on your Home Screen first." },
-    ar: { title: "احفظ كومنز كتطبيق وفعّل الإشعارات", lede: "خطوات لهاتفك: آيفون، وأندرويد كروم، ومتصفح سامسونج. على الآيفون تحتاج الإشعارات أولاً إلى إضافة كومنز إلى الشاشة الرئيسية." }
+    en: { title: "Install and notifications", lede: "Add to Home Screen, turn on notifications." },
+    ar: { title: "التثبيت والإشعارات", lede: "أضفه إلى الشاشة الرئيسية وفعّل الإشعارات." }
   },
 
   "getting-started": {
     en: {
       title: "Getting started",
-      lede: "How to join your community, make your account and claim your home.",
+      lede: "Join, make your account and claim your home.",
       sections: [
         { id: "code", h: "Join with the community code", b: [
           "Residents get the community code in the community WhatsApp group.",
@@ -22,13 +22,15 @@ Object.assign(JC_HELP.text, {
             ["Under {{join_account_title}}, enter:", [
               "Your email.",
               "A password (8 or more characters).",
-              "Your name. It is required so organizers and neighbours know who you are: your household, the organizers and the people in a programme you join can see it (see [[privacy]])." ]],
+              "Your name. It is required so organizers and neighbours know who you are." ]],
+            ["Your household, the organizers and the people in a programme you join can see your name.", [
+              "See also: [[privacy]]." ]],
             "Tick the box to say you have read the {{leg_privacy_title}} and agree to the {{leg_terms_title}}.",
             "Tap {{join_create_btn}}.",
             ["Next comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen and notifications.", [
               "Tap {{ahs_loop_later}} to skip it.",
-              "You can do it any time ([[install]])." ]] ]],
-          ["note", "One email belongs to one community at a time. If it is already in another community, Commons says so and offers {{elsewhere_other}}."] ] },
+              "You can do it any time: [[install]]." ]] ]],
+          ["note", "One email belongs to one community at a time. If yours is in another one, Commons offers {{elsewhere_other}}."] ] },
         { id: "claim-home", h: "Claim your home", b: [
           ["ul", [
             ["On {{claim_title}}, choose:", [
@@ -36,7 +38,8 @@ Object.assign(JC_HELP.text, {
               "The type of home: Villa, Townhouse or Apartment.",
               "Your house number (for an apartment, the building and the apartment number)." ]],
             "Tap {{claim_continue}}." ]],
-          ["note", "If your home already has residents, you can't claim it again. Ask someone who lives there for an invite ([[home#household]])."] ] },
+          ["note", "If your home already has residents, you can't claim it again. Ask someone who lives there for an invite."],
+          ["ul", [ "See also: [[home#household]]." ]] ] },
         { id: "pin-home", h: "Pin your home on the map", b: [
           ["ul", [
             ["Move the map until the ring sits on your roof.", [
@@ -74,7 +77,7 @@ Object.assign(JC_HELP.text, {
     },
     ar: {
       title: "البدء",
-      lede: "كيف تنضم إلى مجتمعك وتنشئ حسابك وتسجّل منزلك.",
+      lede: "انضم وأنشئ حسابك وسجّل منزلك.",
       sections: [
         { id: "code", h: "الانضمام برمز المجتمع", b: [
           "يحصل السكان على رمز المجتمع في مجموعة واتساب الخاصة بالمجتمع.",
@@ -88,13 +91,15 @@ Object.assign(JC_HELP.text, {
             ["تحت {{join_account_title}} أدخل:", [
               "بريدك الإلكتروني.",
               "كلمة مرور (8 أحرف أو أكثر).",
-              "اسمك. الاسم مطلوب ليعرف المنظّمون والجيران من أنت: يراه أهل منزلك والمنظّمون والمشاركون في أي برنامج تنضم إليه (انظر [[privacy]])." ]],
+              "اسمك. الاسم مطلوب ليعرف المنظّمون والجيران من أنت." ]],
+            ["يرى اسمك أهل منزلك والمنظّمون والمشاركون في أي برنامج تنضم إليه.", [
+              "انظر أيضاً: [[privacy]]." ]],
             "ضع علامة في المربع لتؤكد أنك قرأت {{leg_privacy_title}} وتوافق على {{leg_terms_title}}.",
             "اضغط {{join_create_btn}}.",
             ["بعدها تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات.", [
               "اضغط {{ahs_loop_later}} لتخطّيها.",
-              "يمكنك فعل ذلك في أي وقت ([[install]])." ]] ]],
-          ["note", "البريد الواحد ينتمي إلى مجتمع واحد في كل مرة. إن كان مسجلاً في مجتمع آخر فسيخبرك كومنز بذلك ويعرض {{elsewhere_other}}."] ] },
+              "يمكنك فعل ذلك في أي وقت: [[install]]." ]] ]],
+          ["note", "البريد الواحد ينتمي إلى مجتمع واحد في كل مرة. إن كان بريدك في مجتمع آخر فسيعرض كومنز {{elsewhere_other}}."] ] },
         { id: "claim-home", h: "تسجيل منزلك", b: [
           ["ul", [
             ["في {{claim_title}} اختر:", [
@@ -102,7 +107,8 @@ Object.assign(JC_HELP.text, {
               "نوع المنزل: فيلا أو تاون هاوس أو شقة.",
               "رقم المنزل (وللشقة المبنى ورقم الشقة)." ]],
             "اضغط {{claim_continue}}." ]],
-          ["note", "إن كان في منزلك سكان بالفعل فلا يمكنك تسجيله مرة أخرى. اطلب دعوة ممن يسكن فيه ([[home#household]])."] ] },
+          ["note", "إن كان في منزلك سكان بالفعل فلا يمكنك تسجيله مرة أخرى. اطلب دعوة ممن يسكن فيه."],
+          ["ul", [ "انظر أيضاً: [[home#household]]." ]] ] },
         { id: "pin-home", h: "تثبيت منزلك على الخريطة", b: [
           ["ul", [
             ["حرّك الخريطة حتى تستقر الحلقة على سطح منزلك.", [
@@ -142,8 +148,8 @@ Object.assign(JC_HELP.text, {
 
   "home": {
     en: {
-      title: "Commons home and My Home",
-      lede: "What you see when you open Commons, and where to manage your home, your household and your account.",
+      title: "Home and My Home",
+      lede: "Your home, household and account.",
       sections: [
         { id: "commons-home", h: "The Commons home", b: [
           ["ul", [
@@ -154,8 +160,8 @@ Object.assign(JC_HELP.text, {
             ["{{hv2_explore}} has a tile for each section your community has switched on.", [
               "Tap a tile to open the section." ]],
             "The bar at the bottom of the screen takes you between sections and {{tab_my_home}}." ]] ] },
-        { id: "my-home", h: "My Home", b: [
-          "{{tab_my_home}} has three tabs:",
+        { id: "my-home", h: "{{tab_my_home}}", b: [
+          "Three tabs:",
           ["ul", [
             "{{mh_tab_home}}: your home, its pin and details.",
             "{{mh_tab_household}}: the people in your home.",
@@ -185,8 +191,9 @@ Object.assign(JC_HELP.text, {
           "In {{mh_tab_account}} you can:",
           ["ul", [
             ["Change your name ({{mh_name}}).", [
-              "Your name is required, so organizers and neighbours know who you are. See [[privacy]] for who sees it." ]],
-            "Turn on notifications ({{wp_title}}, see [[notifications]]).",
+              "Your name is required, so organizers and neighbours know who you are.",
+              "See also: [[privacy]]." ]],
+            ["Turn on notifications ({{wp_title}}).", [ "See also: [[notifications]]." ]],
             "Choose your bottom bar.",
             "Send {{fb_title}} to the person who runs Commons.",
             "Delete your account." ]] ] },
@@ -217,8 +224,8 @@ Object.assign(JC_HELP.text, {
       related: ["getting-started", "notifications", "privacy"]
     },
     ar: {
-      title: "الصفحة الرئيسية ومنزلي",
-      lede: "ما تراه عند فتح كومنز، وأين تدير منزلك وأسرتك وحسابك.",
+      title: "الرئيسية ومنزلي",
+      lede: "منزلك وأسرتك وحسابك.",
       sections: [
         { id: "commons-home", h: "الصفحة الرئيسية لكومنز", b: [
           ["ul", [
@@ -229,8 +236,8 @@ Object.assign(JC_HELP.text, {
             ["في {{hv2_explore}} بطاقة لكل قسم فعّله مجتمعك.", [
               "اضغط البطاقة لفتح القسم." ]],
             "الشريط أسفل الشاشة ينقلك بين الأقسام و{{tab_my_home}}." ]] ] },
-        { id: "my-home", h: "منزلي", b: [
-          "في {{tab_my_home}} ثلاث تبويبات:",
+        { id: "my-home", h: "{{tab_my_home}}", b: [
+          "ثلاث تبويبات:",
           ["ul", [
             "{{mh_tab_home}}: منزلك ودبوسه وتفاصيله.",
             "{{mh_tab_household}}: من يعيش في منزلك.",
@@ -260,8 +267,9 @@ Object.assign(JC_HELP.text, {
           "في {{mh_tab_account}} يمكنك:",
           ["ul", [
             ["تغيير اسمك ({{mh_name}}).", [
-              "اسمك مطلوب ليعرف المنظّمون والجيران من أنت. انظر [[privacy]] لمعرفة من يراه." ]],
-            "تفعيل الإشعارات ({{wp_title}}، انظر [[notifications]]).",
+              "اسمك مطلوب ليعرف المنظّمون والجيران من أنت.",
+              "انظر أيضاً: [[privacy]]." ]],
+            ["تفعيل الإشعارات ({{wp_title}}).", [ "انظر أيضاً: [[notifications]]." ]],
             "اختيار شريطك السفلي.",
             "إرسال {{fb_title}} إلى من يدير كومنز.",
             "حذف حسابك." ]] ] },
@@ -296,7 +304,7 @@ Object.assign(JC_HELP.text, {
   "notifications": {
     en: {
       title: "Notifications",
-      lede: "What Commons tells you about, and how to turn it on or off.",
+      lede: "What you get, and how to turn it on or off.",
       sections: [
         { id: "kinds", h: "What you are notified about", b: [
           "Today, Events sends these notifications:",
@@ -346,7 +354,7 @@ Object.assign(JC_HELP.text, {
     },
     ar: {
       title: "الإشعارات",
-      lede: "ما الذي يخبرك به كومنز، وكيف تشغّل الإشعارات أو توقفها.",
+      lede: "ما يصلك، وكيف تشغّله أو توقفه.",
       sections: [
         { id: "kinds", h: "ما الذي تُشعَر به", b: [
           "اليوم يرسل قسم الفعاليات هذه الإشعارات:",
@@ -399,7 +407,7 @@ Object.assign(JC_HELP.text, {
   "privacy": {
     en: {
       title: "Who sees what",
-      lede: "What neighbours, your household, organizers and admins can see, in plain words. The Privacy Policy is the full and binding text.",
+      lede: "What others can see about you.",
       sections: [
         { id: "neighbours", h: "What neighbours see", b: [
           ["ul", [
@@ -450,7 +458,7 @@ Object.assign(JC_HELP.text, {
     },
     ar: {
       title: "من يرى ماذا",
-      lede: "ما الذي يراه الجيران وأسرتك والمنظّمون والمشرفون، بكلمات بسيطة. سياسة الخصوصية هي النص الكامل والملزم.",
+      lede: "ما يراه الآخرون عنك.",
       sections: [
         { id: "neighbours", h: "ما يراه الجيران", b: [
           ["ul", [

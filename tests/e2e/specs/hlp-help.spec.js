@@ -135,9 +135,10 @@ for (const slug of GUIDES) {
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(/\{\{|\}\}|\[\[|\*\*|TODO|CONFIRM/);
     await expect(page.locator("#toHome")).toHaveAttribute("href", /\/$/);
-    await expect(page.locator("#helpAll")).toHaveAttribute("href", /help\/$/);
+    await expect(page.locator("#helpAll")).toHaveCount(0);                      // HLB: the breadcrumb is the way to the index
+    await expect(page.locator("#crumbs a").first()).toHaveAttribute("href", /help\/$/);
     const shared = !H.pages.find((p) => p.slug === slug).module;
-    if (!shared) await expect(page.locator("#applies")).toBeVisible();
+    await expect(page.locator("#applies")).toHaveCount(0);                     // HLB: the "applies when on" box is gone
     const names = st.calls.map((c) => c.name);
     expect(names.every((n) => n === "jc_config_get"), names.join()).toBe(true);
     if (shared) expect(names).toEqual([]);
@@ -229,10 +230,12 @@ for (const [phone, ua] of [["iphone", null], ["android", UA.android], ["samsung"
     await expect(page.locator("#steps")).toBeVisible();
     await expect(page.locator("main svg[role=img], figure, .hlpfig")).toHaveCount(0);
     expect(await page.locator("#steps .ahssteps > li .ahssub > li").count()).toBeGreaterThanOrEqual(2);
-    await expect(page.locator("#helpAll")).toHaveAttribute("href", "../");
+    // the phone choice is the app's tab row, the detected phone selected (HLB UI review)
+    await expect(page.locator(`.subtabs[role=tablist] #ph-${phone}`)).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#steps")).toHaveAttribute("role", "tabpanel");
     await expect(page.locator("#steps")).toContainText(lang === "ar" ? "الشاشة الرئيسية" : "Home");
     await expect(page.locator("#crumbs a")).toHaveAttribute("href", "../");
-    await expect(page.locator("#crumbs [aria-current=page]")).toHaveText(S[lang].ahs_page_title);
+    await expect(page.locator("#crumbs [aria-current=page]")).toHaveText(H.ui[lang].install_crumb);
     await expect(page.locator("#jcBackBtn")).toHaveAttribute("href", "../");
     await expect(page.locator("#jcBackBtn")).toHaveAttribute("aria-label", S[lang].back);
   });
@@ -255,10 +258,10 @@ test("modules off: their rows and search results are hidden, their page says so;
   await open(page, "help/bookings/", { config: partial });
   await expect(page.locator("#off")).toHaveText("This section isn't switched on in your community");
   await expect(page.locator("#places")).toHaveCount(0);
-  await expect(page.locator("#helpAll")).toBeVisible();
+  await expect(page.locator("#crumbs a").first()).toBeVisible();
   await open(page, "help/events/", { config: partial });
   await expect(page.locator("#sign-up")).toBeVisible();
-  await expect(page.locator("#applies")).toContainText("Events");
+  await expect(page.locator("#off")).toHaveCount(0);
   await open(page, "help/organizers/", { config: cfg([]) });
   await expect(page.locator("#levels")).toBeVisible();
 
@@ -268,7 +271,7 @@ test("modules off: their rows and search results are hidden, their page says so;
   await expect(page.locator("#helpTopics a.setrow")).toHaveCount(14);
   await open(page, "help/bookings/", { status: 500 });
   await expect(page.locator("#places")).toBeVisible();
-  await expect(page.locator("#applies")).toBeVisible();
+  await expect(page.locator("#off")).toHaveCount(0);
 });
 
 test("modules off, Arabic: the page says so in Arabic and the row is hidden", async ({ page }) => {
@@ -332,3 +335,38 @@ for (const lang of ["en", "ar"]) {
     await expect(page).toHaveURL(/help\/organizers\/$/);
   });
 }
+
+// ---------- HLB UI review (Zeeshan 2026-12-19, every module on) ----------
+test("HLB review: notes at body size in ink; On this page on 5+ section pages; no See-also link in brackets; headings use the app's labels; one bottom button", async ({ page }) => {
+  await open(page, "help/getting-started/");
+  const note = page.locator(".hlpnote .legp").first();
+  const [fs, col] = await note.evaluate((p) => [getComputedStyle(p).fontSize, getComputedStyle(p).color]);
+  const ink = await page.evaluate(() => { const d = document.createElement("p"); d.style.color = "var(--jc-ink)"; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+  expect(fs).toBe("15px");
+  expect(col).toBe(ink);
+  await expect(page.locator(".legnav a")).toHaveCount(1);
+  await expect(page.locator("#toHome")).toBeVisible();
+  for (const slug of GUIDES) {
+    const top = H.text[slug].en.sections.filter((s) => !/^s-/.test(s.id));
+    await open(page, `help/${slug}/`);
+    if (top.length >= 5) {
+      const links = await page.locator("#onPage a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+      expect(links, slug).toEqual(top.map((s) => "#" + s.id));
+    } else await expect(page.locator("#onPage"), slug).toHaveCount(0);
+    const html = await page.locator("article.legal").innerHTML();
+    expect(html, slug).not.toMatch(/\(\s*(see |انظر )?<a /);                 // links never sit in brackets mid-sentence
+  }
+  await open(page, "help/organizers/community/");
+  await expect(page.locator("#health")).toHaveText(S.en.adm_h_open);           // "App Health & Notices", as the app says it
+  await expect(page.locator("#admins")).toHaveText(S.en.adm_ad_open);
+});
+
+test("HLB review: index rows are one short line; the install row is short", async ({ page }) => {
+  for (const lang of ["en", "ar"]) {
+    await open(page, "help/", { lang });
+    // each description fits on one line at phone width
+    const multi = await page.locator("#helpTopics a.setrow small").evaluateAll((ss) => ss.filter((s) => { const r = document.createRange(); r.selectNodeContents(s); return new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))).size > 1; }).map((s) => s.innerText));
+    expect(multi, lang).toEqual([]);
+    await expect(page.locator('a.setrow[data-page="install"] b')).toHaveText(H.ui[lang].install_crumb);
+  }
+});

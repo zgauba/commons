@@ -46,3 +46,27 @@ becomes a short head + sub-bullets, EN and AR together; `help_*` specs that asse
 `adm_ad_can_*` (strings/admin.js) are single sentences listing what a role can do. On the Help organizers page they
 now render as plain text (`["say", key]`, not bold). Splitting them into bullets would change the Admins screen too;
 left as is.
+
+## 4. Not in the patch: a clear (×) button on the search field (UI review item 8)
+
+`jcSearchHtml` (`commons/assets/api.js`, protected) draws only the input; it has no clear control, and every module
+search uses it. Proposed: `jcSearchHtml` adds a `button.jcsearch-x` (aria-label from a new `search_clear` string,
+hidden while empty) plus one shared wire function that clears the field and fires `input`; CSS in `app.css` next to
+`.jcsearch`. Not done in this lane because it changes an existing function body in a protected file and every
+module's search with it.
+
+## 5. Not done: info icon on key-information notes (UI review item 1, Zeeshan's "use the info icon")
+
+No info icon exists anywhere in the repo: `JC_ICONS` (`assets/icons.js`) has events, bookings, pets, cats,
+marketplace, borrow, mark, house, tools and community; the only other inline SVGs are chevrons and a check. Per the
+instruction, not invented. Notes now render at body size in ink inside the shared panel. Adding one means a new
+`info` entry in `JC_ICONS` (protected? `icons.js` is not on the list, but it is the shared icon set) plus loading
+`icons.js` on the Help pages, which needs a `<script>` line in every `commons/help/**/index.html` (off-limits to this
+lane while the other PR edits them).
+
+## 6. Not a protected-file change, noted for the reviewer: nav.js on the install page
+
+The install page's phone choice now uses the shared tab row (`jcTabsHtml` / `jcTabPanel` / `jcTabsWire` from
+`nav.js`). `nav.js` isn't in `help/install/index.html` and that file is off-limits, so `install/page.js` loads it
+once at start-up (same origin, allowed by the page's CSP). When the index.html PR lands, a plain `<script>` line can
+replace the loader.

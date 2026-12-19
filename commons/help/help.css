@@ -15,3 +15,10 @@ a.setrow, a.setrow:visited{text-decoration:none; color:var(--jc-ink)}
 [dir=rtl] .hlpcrumbs li + li::before{content:"\2039"}
 .hlpcrumbs a{color:var(--jc-accent); text-decoration:underline; padding-block:10px}
 .hlpcrumbs [aria-current]{color:var(--jc-muted)}
+/* key information (["note", …]; HLB UI review): body size, ink colour, inside the shared panel */
+.legal .hlpnote .legp{color:var(--jc-ink)}
+/* "On this page" jump list on pages with 5+ sections */
+.hlpjump{display:flex; flex-direction:column; gap:2px}
+.hlpjump .group-h{margin:0}
+.hlpjump ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
+.hlpjump a{display:block; padding-block:8px; color:var(--jc-accent)}

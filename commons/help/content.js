@@ -4,11 +4,12 @@
    `module`: the community module(s) the page is about (null = always shown). A page whose modules are all switched
    off in the community is hidden (help.js reads the anonymous jc_config_get once; if that fails everything shows).
    Text: **bold** is never typed by hand. {{key}} puts a button / screen name from the app's own dictionary in bold,
-   in the reader's language, so the guide can't name a button the app doesn't have. Optional `crumb`: a shorter page
+   in the reader's language, so the guide can't name a button the app doesn't have. A section heading `h` may use
+   {{key}} too (plain, not bold), so a heading names the app's screen exactly as the app does. Optional `crumb`: a shorter page
    name for the breadcrumb (organizer pages). [[slug]] / [[slug#id]] link to a
    page by its title. A block is a string (paragraph), ["ul", [..]], ["ol", [..]], ["note", text] (key information, in a
    panel) or ["say", key] (a whole sentence from the app's dictionary, e.g. what a role can do, as plain text, not bold).
-   A list item is a string, or [text, [sub, sub, ..]] for a bullet with sub-bullets (one level; help.js renders them as
+   A list item is a string, ["say", key], or [text, [sub, sub, ..]] for a bullet with sub-bullets (one level; help.js renders them as
    a nested .legul.legsub). Instructions are written as bullets (Zeeshan 2026-12-19): one action per bullet, details and
    conditions as sub-bullets, at most one short plain line before the list; never a paragraph with bold names in it. */
 var JC_HELP = {
@@ -35,19 +36,17 @@ var JC_HELP = {
       title: "Help", lede: "How to use Commons, for residents and for organizers.",
       search: "Search the help", none: "Nothing matches.", results: "Results",
       g_start: "Start here", g_sections: "Sections of Commons", g_organizers: "Organizers",
-      related: "Related", all_help: "All help topics", back_home: "Back to Commons",
-      applies: "This section applies when your community has {m} switched on.",
+      related: "Related", back_home: "Back to Commons",
       off_title: "This section isn't switched on in your community", off_text: "Your community hasn't switched it on, so there is nothing to use yet. The other help topics are still here.",
-      install_link: "Save Commons as an app", on_page: "On this page", crumbs: "You are here"
+      install_link: "Save Commons as an app", on_page: "On this page", crumbs: "You are here", install_crumb: "Install and notifications"
     },
     ar: {
       title: "المساعدة", lede: "كيف تستخدم كومنز، للسكان وللمنظّمين.",
       search: "ابحث في المساعدة", none: "لا توجد نتائج.", results: "النتائج",
       g_start: "ابدأ من هنا", g_sections: "أقسام كومنز", g_organizers: "المنظّمون",
-      related: "مواضيع ذات صلة", all_help: "كل مواضيع المساعدة", back_home: "العودة إلى كومنز",
-      applies: "ينطبق هذا القسم عندما يكون {m} مفعّلاً في مجتمعك.",
+      related: "مواضيع ذات صلة", back_home: "العودة إلى كومنز",
       off_title: "هذا القسم غير مفعّل في مجتمعك", off_text: "لم يفعّله مجتمعك بعد، فلا يوجد ما يمكن استخدامه الآن. مواضيع المساعدة الأخرى متاحة هنا.",
-      install_link: "احفظ كومنز كتطبيق", on_page: "في هذه الصفحة", crumbs: "أنت هنا"
+      install_link: "احفظ كومنز كتطبيق", on_page: "في هذه الصفحة", crumbs: "أنت هنا", install_crumb: "التثبيت والإشعارات"
     }
   }
 };

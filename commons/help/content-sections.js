@@ -3,7 +3,7 @@ Object.assign(JC_HELP.text, {
   "events": {
     en: {
       title: "Events",
-      lede: "Community events, mapped: see who is taking part, sign your home up, and follow the night itself.",
+      lede: "See who is taking part and sign your home up.",
       sections: [
         { id: "list", h: "The events list", b: [
           ["ul", [
@@ -12,9 +12,10 @@ Object.assign(JC_HELP.text, {
             "An event marked coming soon is still being planned: sign-ups open later.",
             "Past events move to the bottom, where you can see how many homes took part." ]] ] },
         { id: "sign-up", h: "Sign your home up", b: [
-          ["note", "You need your home claimed and pinned on the map first. If it isn't pinned, Commons asks you to pin it ({{ev_pin_it}}) and brings you straight back."],
+          ["note", "Your home must be claimed and pinned on the map first."],
           ["ul", [
-            "Open the event and tap {{ev_tab_signup}}.",
+            ["Open the event and tap {{ev_tab_signup}}.", [
+              "Not pinned yet? Commons asks you to pin it ({{ev_pin_it}}) and brings you straight back." ]],
             ["Answer the organizers' questions.", [
               "The required ones are marked." ]],
             ["Add an optional note for neighbours.", [
@@ -25,22 +26,22 @@ Object.assign(JC_HELP.text, {
             "To change your answers, open {{ev_tab_mine}} and update your entry.",
             ["To take your home out, use the Withdraw button there.", [
               "You can sign up again before the event ends." ]] ]] ] },
-        { id: "map", h: "The map", b: [
+        { id: "map", h: "{{ev_tab_map}}", b: [
           ["ul", [
-            "{{ev_tab_map}} shows every signed-up home.",
+            "Every signed-up home is on the map.",
             "Tap a pin to see its details and {{ev_directions}}.",
             "{{ev_labels}} explains the icons and colours.",
             "{{ev_map_full}} makes the map bigger." ]] ] },
-        { id: "homes-list", h: "The list of homes", b: [
+        { id: "homes-list", h: "{{ev_tab_list}}", b: [
           ["ul", [
-            "{{ev_tab_list}} shows the same homes by village, your village first.",
+            "The same homes by village, your village first.",
             ["Sort them by:", [
               "{{ev_sort_number}}.",
               "{{sort_home}}: nearest your home first.",
               "{{sort_here}}: uses where you are right now; your location stays on your phone." ]],
             "You can search a house number." ]] ] },
-        { id: "my-sign-up", h: "My Sign-Up", b: [
-          "{{ev_tab_mine}} is your own entry:",
+        { id: "my-sign-up", h: "{{ev_tab_mine}}", b: [
+          "Your own entry:",
           ["ul", [
             "Your answers and your note.",
             "A message from the organizers, if they left one ({{ev_org_note}}).",
@@ -71,7 +72,7 @@ Object.assign(JC_HELP.text, {
     },
     ar: {
       title: "الفعاليات",
-      lede: "فعاليات المجتمع على الخريطة: اعرف من يشارك، وسجّل منزلك، وتابع الليلة نفسها.",
+      lede: "اعرف من يشارك وسجّل منزلك.",
       sections: [
         { id: "list", h: "قائمة الفعاليات", b: [
           ["ul", [
@@ -80,9 +81,10 @@ Object.assign(JC_HELP.text, {
             "الفعالية المكتوب عليها قريباً ما زالت قيد التخطيط: سيُفتح التسجيل لاحقاً.",
             "تنتقل الفعاليات الماضية إلى الأسفل حيث ترى عدد المنازل التي شاركت." ]] ] },
         { id: "sign-up", h: "سجّل منزلك", b: [
-          ["note", "يجب أن يكون منزلك مسجلاً ومثبتاً على الخريطة أولاً. وإن لم يكن مثبتاً فسيطلب منك كومنز تثبيته ({{ev_pin_it}}) ثم يعيدك مباشرة."],
+          ["note", "يجب أن يكون منزلك مسجلاً ومثبتاً على الخريطة أولاً."],
           ["ul", [
-            "افتح الفعالية واضغط {{ev_tab_signup}}.",
+            ["افتح الفعالية واضغط {{ev_tab_signup}}.", [
+              "لم تثبّته بعد؟ سيطلب منك كومنز تثبيته ({{ev_pin_it}}) ثم يعيدك مباشرة." ]],
             ["أجب عن أسئلة المنظّمين.", [
               "الإلزامية منها معلّمة." ]],
             ["أضف ملاحظة اختيارية للجيران.", [
@@ -93,22 +95,22 @@ Object.assign(JC_HELP.text, {
             "لتغيير إجاباتك افتح {{ev_tab_mine}} وحدّث تسجيلك.",
             ["لإخراج منزلك استخدم زر الانسحاب هناك.", [
               "يمكنك التسجيل مجدداً قبل انتهاء الفعالية." ]] ]] ] },
-        { id: "map", h: "الخريطة", b: [
+        { id: "map", h: "{{ev_tab_map}}", b: [
           ["ul", [
-            "يعرض {{ev_tab_map}} كل منزل مسجّل.",
+            "كل منزل مسجّل على الخريطة.",
             "اضغط دبوساً لترى تفاصيله و{{ev_directions}}.",
             "يشرح {{ev_labels}} الأيقونات والألوان.",
             "يكبّر {{ev_map_full}} الخريطة." ]] ] },
-        { id: "homes-list", h: "قائمة المنازل", b: [
+        { id: "homes-list", h: "{{ev_tab_list}}", b: [
           ["ul", [
-            "يعرض {{ev_tab_list}} المنازل نفسها حسب القرية، وقريتك أولاً.",
+            "المنازل نفسها حسب القرية، وقريتك أولاً.",
             ["رتّبها حسب:", [
               "{{ev_sort_number}}.",
               "{{sort_home}}: الأقرب إلى منزلك أولاً.",
               "{{sort_here}}: يستخدم مكانك الحالي؛ وموقعك يبقى على هاتفك." ]],
             "يمكنك البحث عن رقم منزل." ]] ] },
-        { id: "my-sign-up", h: "تسجيلي", b: [
-          "{{ev_tab_mine}} هو تسجيلك أنت:",
+        { id: "my-sign-up", h: "{{ev_tab_mine}}", b: [
+          "تسجيلك أنت:",
           ["ul", [
             "إجاباتك وملاحظتك.",
             "رسالة من المنظّمين إن تركوا واحدة ({{ev_org_note}}).",
@@ -142,7 +144,7 @@ Object.assign(JC_HELP.text, {
   "bookings": {
     en: {
       title: "Bookings",
-      lede: "Book community courts and pitches in a few taps.",
+      lede: "Book community courts and pitches.",
       sections: [
         { id: "places", h: "The places", b: [
           ["ul", [
@@ -163,9 +165,9 @@ Object.assign(JC_HELP.text, {
               "{{bk_st_booked}}: a neighbour's.",
               "{{bk_st_blocked}}: times you can't book." ]],
             "All times are community time." ]] ] },
-        { id: "my-bookings", h: "My Bookings", b: [
+        { id: "my-bookings", h: "{{bk_tab_mine}}", b: [
           ["ul", [
-            "{{bk_tab_mine}} lists your upcoming bookings.",
+            "Your upcoming bookings are listed here.",
             "Until a booking starts, you can tap {{bk_cancel}}.",
             "{{bk_past}} shows the last 90 days." ]] ] },
         { id: "private", h: "Private bookings", b: [
@@ -194,11 +196,11 @@ Object.assign(JC_HELP.text, {
             "Tap {{ct_save_publish}}." ]],
           "They can also see which homes booked, cancel bookings and block times. See [[organizers]]." ] }
       ],
-      applies: true, related: ["home", "organizers"]
+      related: ["home", "organizers"]
     },
     ar: {
       title: "الحجوزات",
-      lede: "احجز ملاعب المجتمع في بضع لمسات.",
+      lede: "احجز ملاعب المجتمع.",
       sections: [
         { id: "places", h: "الأماكن", b: [
           ["ul", [
@@ -219,9 +221,9 @@ Object.assign(JC_HELP.text, {
               "{{bk_st_booked}}: حجز جار.",
               "{{bk_st_blocked}}: أوقات لا يمكنك حجزها." ]],
             "كل الأوقات بتوقيت المجتمع." ]] ] },
-        { id: "my-bookings", h: "حجوزاتي", b: [
+        { id: "my-bookings", h: "{{bk_tab_mine}}", b: [
           ["ul", [
-            "يعرض {{bk_tab_mine}} حجوزاتك القادمة.",
+            "حجوزاتك القادمة هنا.",
             "حتى يبدأ الحجز يمكنك الضغط على {{bk_cancel}}.",
             "يعرض {{bk_past}} آخر 90 يوماً." ]] ] },
         { id: "private", h: "الحجوزات الخاصة", b: [
@@ -250,23 +252,23 @@ Object.assign(JC_HELP.text, {
             "اضغط {{ct_save_publish}}." ]],
           "ويمكنهم أيضاً رؤية المنازل التي حجزت وإلغاء الحجوزات وحجب الأوقات. انظر [[organizers]]." ] }
       ],
-      applies: true, related: ["home", "organizers"]
+      related: ["home", "organizers"]
     }
   },
 
   "pets": {
     en: {
       title: "Pets",
-      lede: "The neighbourhood pet directory: your pets, missing pets and sightings.",
+      lede: "Your pets, missing pets and sightings.",
       sections: [
         { id: "directory", h: "The directory", b: [
           ["ul", [
             "{{pt_tab_pets}} lists the community's pets, nearest your home first.",
             "Missing pets are always at the top.",
             "Filter by {{pt_f_dogs}}, {{pt_f_cats}}, {{pt_f_other}} or {{pt_f_wanderers}}, or search by name." ]] ] },
-        { id: "my-pets", h: "My Pets", b: [
+        { id: "my-pets", h: "{{pt_tab_mine}}", b: [
           ["ul", [
-            "{{pt_tab_mine}} lists your home's pets.",
+            "Your home's pets are listed here.",
             "You can edit them or remove one.",
             "Neighbours see your pet with your home." ]] ] },
         { id: "add-pet", h: "Add a pet", b: [
@@ -302,7 +304,8 @@ Object.assign(JC_HELP.text, {
         { id: "stray-cats", h: "Stray cats", b: [
           ["ul", [
             "Stray cats are looked after by the Cats coordinators.",
-            "While the Cats section is on, {{ca_rp_cta}} at the bottom of Pets takes you there ([[cats]])." ]] ] },
+            "While the Cats section is on, {{ca_rp_cta}} at the bottom of Pets takes you there.",
+            "See also: [[cats]]." ]] ] },
         { id: "organizers", h: "For organizers", b: [
           "Pets admins look after the homes' pets:",
           ["ul", [
@@ -311,20 +314,20 @@ Object.assign(JC_HELP.text, {
             "The pets WhatsApp group link ({{pa_group}})." ]],
           "See [[organizers]]." ] }
       ],
-      applies: true, related: ["cats", "home"]
+      related: ["cats", "home"]
     },
     ar: {
       title: "الحيوانات الأليفة",
-      lede: "دليل الحيوانات الأليفة في الحي: حيواناتك والمفقودة والمشاهدات.",
+      lede: "حيواناتك والمفقودة والمشاهدات.",
       sections: [
         { id: "directory", h: "الدليل", b: [
           ["ul", [
             "يعرض {{pt_tab_pets}} حيوانات المجتمع الأقرب إلى منزلك أولاً.",
             "المفقودة دائماً في الأعلى.",
             "صفِّ حسب {{pt_f_dogs}} أو {{pt_f_cats}} أو {{pt_f_other}} أو {{pt_f_wanderers}}، أو ابحث بالاسم." ]] ] },
-        { id: "my-pets", h: "حيواناتي", b: [
+        { id: "my-pets", h: "{{pt_tab_mine}}", b: [
           ["ul", [
-            "يعرض {{pt_tab_mine}} حيوانات منزلك.",
+            "حيوانات منزلك هنا.",
             "يمكنك تعديلها أو إزالة أحدها.",
             "يرى الجيران حيوانك مع منزلك." ]] ] },
         { id: "add-pet", h: "إضافة حيوان", b: [
@@ -360,7 +363,8 @@ Object.assign(JC_HELP.text, {
         { id: "stray-cats", h: "القطط الضالة", b: [
           ["ul", [
             "ينظر منسّقو القطط في أمر القطط الضالة.",
-            "ما دام قسم القطط مفعّلاً، فإن {{ca_rp_cta}} في أسفل الحيوانات الأليفة يأخذك إليه ([[cats]])." ]] ] },
+            "ما دام قسم القطط مفعّلاً، فإن {{ca_rp_cta}} في أسفل الحيوانات الأليفة يأخذك إليه.",
+            "انظر أيضاً: [[cats]]." ]] ] },
         { id: "organizers", h: "للمنظّمين", b: [
           "يعتني مشرفو الحيوانات بحيوانات المنازل:",
           ["ul", [
@@ -369,14 +373,14 @@ Object.assign(JC_HELP.text, {
             "رابط مجموعة واتساب للحيوانات ({{pa_group}})." ]],
           "انظر [[organizers]]." ] }
       ],
-      applies: true, related: ["cats", "home"]
+      related: ["cats", "home"]
     }
   },
 
   "cats": {
     en: {
       title: "Community Cats",
-      lede: "The neighbourhood cat programme: who feeds where, each cat's record and care.",
+      lede: "The community cat programme.",
       sections: [
         { id: "what", h: "What it is", b: [
           ["ul", [
@@ -411,11 +415,11 @@ Object.assign(JC_HELP.text, {
             "Residents' reports ({{ca_tab_reports}})." ]],
           "Coordinators have no Organizer Tools. See [[organizers#programmes]]." ] }
       ],
-      applies: true, related: ["pets", "organizers"]
+      related: ["pets", "organizers"]
     },
     ar: {
       title: "قطط المجتمع",
-      lede: "برنامج قطط الحي: من يطعم أين، وسجل كل قطة ورعايتها.",
+      lede: "برنامج قطط المجتمع.",
       sections: [
         { id: "what", h: "ما هو", b: [
           ["ul", [
@@ -450,75 +454,75 @@ Object.assign(JC_HELP.text, {
             "بلاغات السكان ({{ca_tab_reports}})." ]],
           "ليس للمنسّقين أدوات منظّم. انظر [[organizers#programmes]]." ] }
       ],
-      applies: true, related: ["pets", "organizers"]
+      related: ["pets", "organizers"]
     }
   },
 
   "community": {
     en: {
       title: "The Community",
-      lede: "Find a neighbour's home, get directions and read the community's practical pages.",
+      lede: "Find a home, get directions, read the Info pages.",
       sections: [
-        { id: "map", h: "Map", b: [
+        { id: "map", h: "{{cm_tab_map}}", b: [
           ["ul", [
-            "{{cm_tab_map}} shows every home that has joined Commons and set its pin.",
+            "Every home that has joined Commons and set its pin.",
             "Tap a pin for its number, its village and directions (walking, in Google Maps).",
             "Only homes are shown, never who lives there." ]] ] },
-        { id: "homes", h: "Homes", b: [
+        { id: "homes", h: "{{cm_tab_homes}}", b: [
           ["ul", [
-            "{{cm_tab_homes}} is the same homes as a list.",
+            "The same homes as a list.",
             "Search a number, pick a village and sort by {{ev_sort_number}}, {{sort_home}} or {{sort_here}}.",
             "A home that hasn't joined Commons isn't listed." ]] ] },
         { id: "parcels", h: "A parcel for another home", b: [
           ["ul", [
             "Got a parcel meant for another home? Search its number in {{cm_tab_homes}}.",
             "Find it and take it over." ]] ] },
-        { id: "info", h: "Info", b: [
+        { id: "info", h: "{{cm_tab_info}}", b: [
           ["ul", [
-            "{{cm_tab_info}} has practical pages the community team keeps up to date.",
+            "Practical pages the community team keeps up to date.",
             "For example buses, waste and useful contacts." ]] ] },
         { id: "organizers", h: "For organizers", b: [
           ["ul", [
             "Community admins write the Info pages in Organizer Tools → Community → {{adm_ci_title}}.",
             "See [[organizers/community#info-pages]]." ]] ] }
       ],
-      applies: true, related: ["home", "organizers/community"]
+      related: ["home", "organizers/community"]
     },
     ar: {
       title: "المجتمع",
-      lede: "اعثر على منزل جار، واحصل على الاتجاهات، واقرأ صفحات المجتمع العملية.",
+      lede: "اعثر على منزل، واحصل على الاتجاهات، واقرأ صفحات المعلومات.",
       sections: [
-        { id: "map", h: "الخريطة", b: [
+        { id: "map", h: "{{cm_tab_map}}", b: [
           ["ul", [
-            "يعرض {{cm_tab_map}} كل منزل انضم إلى كومنز وحدّد دبوسه.",
+            "كل منزل انضم إلى كومنز وحدّد دبوسه.",
             "اضغط دبوساً لترى رقمه وقريته والاتجاهات (مشياً، في خرائط جوجل).",
             "تُعرض المنازل فقط، ولا يُعرض من يسكن فيها أبداً." ]] ] },
-        { id: "homes", h: "المنازل", b: [
+        { id: "homes", h: "{{cm_tab_homes}}", b: [
           ["ul", [
-            "{{cm_tab_homes}} هو المنازل نفسها في قائمة.",
+            "المنازل نفسها في قائمة.",
             "ابحث برقم، واختر قرية، ورتّب حسب {{ev_sort_number}} أو {{sort_home}} أو {{sort_here}}.",
             "المنزل الذي لم ينضم إلى كومنز غير مدرج." ]] ] },
         { id: "parcels", h: "طرد لمنزل آخر", b: [
           ["ul", [
             "وصلك طرد لمنزل آخر؟ ابحث عن رقمه في {{cm_tab_homes}}.",
             "اعثر عليه وأوصله إليه." ]] ] },
-        { id: "info", h: "المعلومات", b: [
+        { id: "info", h: "{{cm_tab_info}}", b: [
           ["ul", [
-            "يضم {{cm_tab_info}} صفحات عملية يحدّثها فريق المجتمع.",
+            "صفحات عملية يحدّثها فريق المجتمع.",
             "مثل الحافلات والنفايات وجهات الاتصال المفيدة." ]] ] },
         { id: "organizers", h: "للمنظّمين", b: [
           ["ul", [
             "يكتب مشرفو المجتمع صفحات المعلومات في أدوات المنظّم ← المجتمع ← {{adm_ci_title}}.",
             "انظر [[organizers/community#info-pages]]." ]] ] }
       ],
-      applies: true, related: ["home", "organizers/community"]
+      related: ["home", "organizers/community"]
     }
   },
 
   "marketplace": {
     en: {
       title: "Marketplace and Borrow",
-      lede: "Buy, sell and give away things to neighbours, and lend or borrow among them.",
+      lede: "Buy, sell, give away, lend and borrow.",
       sections: [
         { id: "buy-sell", h: "Buy and sell", b: [
           ["ul", [
@@ -546,9 +550,9 @@ Object.assign(JC_HELP.text, {
             ["A listing stays up for 90 days.", [
               "Every 15 days Commons asks whether it is still available." ]] ]],
           ["note", "Not allowed: weapons, medicines, alcohol, tobacco, live animals, counterfeit or stolen goods, anything illegal in the UAE, and business services."] ] },
-        { id: "my-listings", h: "My Listings", b: [
+        { id: "my-listings", h: "{{mk_tab_mine}}", b: [
           ["ul", [
-            "{{mk_tab_mine}} shows your listings.",
+            "Your listings are listed here.",
             ["Answer {{mk_still}} when asked.", [
               "If you don't answer, the listing is hidden until you do." ]],
             ["Close a listing with {{mk_mark_sold}}, {{mk_mark_given}} or {{mk_mark_closed}}.", [
@@ -586,11 +590,11 @@ Object.assign(JC_HELP.text, {
             "The poster sees that it was hidden or removed, never who reported it.",
             "Marketplace admins have no Organizer Tools. See [[organizers]]." ]] ] }
       ],
-      applies: true, related: ["home", "privacy"]
+      related: ["home", "privacy"]
     },
     ar: {
       title: "السوق والاستعارة",
-      lede: "بيع واشترِ وأعطِ للجيران، وأعِر واستعر بينهم.",
+      lede: "بِع واشترِ وأعطِ وأعِر واستعر.",
       sections: [
         { id: "buy-sell", h: "البيع والشراء", b: [
           ["ul", [
@@ -618,9 +622,9 @@ Object.assign(JC_HELP.text, {
             ["يبقى الإعلان 90 يوماً.", [
               "كل 15 يوماً يسألك كومنز هل ما زال متاحاً." ]] ]],
           ["note", "غير مسموح: الأسلحة والأدوية والكحول والتبغ والحيوانات الحية والبضائع المقلّدة أو المسروقة وكل ما هو غير قانوني في الإمارات والخدمات التجارية."] ] },
-        { id: "my-listings", h: "إعلاناتي", b: [
+        { id: "my-listings", h: "{{mk_tab_mine}}", b: [
           ["ul", [
-            "يعرض {{mk_tab_mine}} إعلاناتك.",
+            "إعلاناتك هنا.",
             ["أجب {{mk_still}} عند السؤال.", [
               "إن لم تجب فسيُخفى الإعلان حتى تجيب." ]],
             ["أغلق الإعلان بـ{{mk_mark_sold}} أو {{mk_mark_given}} أو {{mk_mark_closed}}.", [
@@ -658,7 +662,7 @@ Object.assign(JC_HELP.text, {
             "يرى صاحب الإعلان أنه أُخفي أو أُزيل، ولا يرى من أبلغ.",
             "ليس لمشرفي السوق أدوات منظّم. انظر [[organizers]]." ]] ] }
       ],
-      applies: true, related: ["home", "privacy"]
+      related: ["home", "privacy"]
     }
   }
 });

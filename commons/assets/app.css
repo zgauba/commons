@@ -353,5 +353,5 @@ ol.ahssteps{list-style:none; padding-inline-start:0}
 /* HLB lane */
 /* install steps as bullets with sub-bullets (assets/install.js jcInstallItem; Zeeshan 2026-12-19): each step's actions
    under it, indented from the start edge (right in Arabic), spaced so nothing touches */
-.ahssteps .ahssub{margin:6px 0 0; padding-inline-start:20px; display:flex; flex-direction:column; gap:4px; list-style-type:disc}
+.ahssteps .ahssub, .install .ahssub{margin:6px 0 0; padding-inline-start:20px; display:flex; flex-direction:column; gap:4px; list-style-type:circle}
 /* /HLB lane */

@@ -46,7 +46,7 @@ test("install page, iPhone Safari: WhatsApp line, Share → Add to Home Screen �
   await expect(li.nth(2)).toContainText("My Home → Account → Notifications");
   await expect(steps(page)).not.toContainText("⋮");
   await expect(steps(page)).not.toContainText("☰");
-  await expect(page.locator('#phones button[data-phone="iphone"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#ph-iphone")).toHaveAttribute("aria-selected", "true");
   expect(sb).toEqual([]);
 });
 
@@ -80,7 +80,7 @@ test("install page, Samsung Internet: ☰ → Add page to → Home screen", asyn
   await expect(steps(page)).toContainText("☰");
   await expect(steps(page)).toContainText("Add page to");
   await expect(steps(page)).not.toContainText("⋮");
-  await expect(page.locator('#phones button[data-phone="samsung"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#ph-samsung")).toHaveAttribute("aria-selected", "true");
 });
 
 test("install page, another Android browser: open this page in Chrome first, no menu steps", async ({ page }) => {
@@ -95,17 +95,18 @@ test("install page, desktop: install optional, Turn On in this browser", async (
   await expect(steps(page)).toContainText("address bar");
   await expect(steps(page)).toContainText("My Home → Account → Notifications");
   await expect(steps(page)).not.toContainText("WhatsApp");
-  await expect(page.locator("#phones button[aria-pressed=true]")).toHaveCount(0);
+  await expect(page.locator("#ph-here")).toHaveAttribute("aria-selected", "true");   // HLB: "This Device" tab first and selected
+  await expect(page.locator(".subtabs [role=tab][aria-selected=true]")).toHaveCount(1);
 });
 
 test("install page: the phone choice shows another phone's steps", async ({ page }) => {
   await openInstall(page, { ua: UA.android });
-  await page.locator('#phones button[data-phone="iphone"]').click();
+  await page.locator("#ph-iphone").click();
   await expect(steps(page).locator("ol.ahssteps > li")).toHaveCount(3);
   await expect(steps(page)).toContainText(WA_IOS);
   await expect(steps(page)).not.toContainText("⋮");
-  await expect(page.locator('#phones button[data-phone="iphone"]')).toBeFocused();
-  await page.locator('#phones button[data-phone="samsung"]').click();
+  await expect(page.locator("#ph-iphone")).toBeFocused();
+  await page.locator("#ph-samsung").click();
   await expect(steps(page)).toContainText("☰");
 });
 
@@ -137,7 +138,7 @@ test("install page: text-only steps, no image or empty slot, in every phone (EN 
   await openInstall(page);
   for (const lang of ["en", "ar"]) {
     for (const p of ["iphone", "android", "samsung"]) {
-      await page.locator(`#phones button[data-phone="${p}"]`).click();
+      await page.locator(`#ph-${p}`).click();
       await expect(page.locator("#steps img, #steps [src='']")).toHaveCount(0);
       await expect(page.locator("#view img")).toHaveCount(0);
       for (const w of NAMED[lang][p]) await expect(steps(page)).toContainText(w);
