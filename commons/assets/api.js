@@ -22,7 +22,6 @@ function jcCommunity(){
     return sessionStorage.getItem("jc_community") || "jubail";
   } catch(e){ return (q && /^[a-z][a-z0-9-]{1,30}$/.test(q)) ? q : "jubail"; }
 }
-/* JWC lane start */
 /* JWC (incident 2026-11-17): the chosen community outlives the tab, so a new tab or the saved app keeps a tester's
    ?community=e2e instead of falling back to Jubail. A link's ?community= always wins and replaces it. This later
    declaration replaces the one above (both are hoisted; the last wins); integration folds it in place
@@ -44,7 +43,6 @@ function jcCommunityForget(){ try { localStorage.removeItem("jc_community"); } c
 /* LV2: after sign-in the account's own community is this phone's community (a member of e2e who signed in from a
    Jubail link must not keep landing on Jubail's pages) */
 function jcCommunityRemember(id){ try { if (id && /^[a-z][a-z0-9-]{1,30}$/.test(id)) localStorage.setItem("jc_community", id); } catch(e){} }
-/* JWC lane end */
 
 /* Header name. The real one comes from the community's config; until it loads, the last name this
    browser saw (pages used to flash "Jubail Commons" before e.g. "E2E Test Commons" — Zee 2026-11-05),

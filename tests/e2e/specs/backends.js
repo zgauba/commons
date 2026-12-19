@@ -977,7 +977,6 @@ function inbBackend(opts = {}) {
 Object.assign(module.exports, { inbBackend, inbNews, inbStamp, INB_EV2, INB_EV3 });
 
 
-/* === H26 (Halloween 2026 past event) additions: Object.assign(module.exports, { … }) here === */
 // The live Jubail row after migration 20261217120000 (shape and numbers as queried 2026-12-17; labels as admin.js
 // HALLOWEEN), with no Commons sign-ups: jc_events_list / jc_event_get answer as the server does for it.
 const H26_ID = "26262626-2626-4262-8262-262626262626";
@@ -1031,4 +1030,3 @@ function h26Backend() {
   } };
 }
 Object.assign(module.exports, { h26Backend, H26_ID, H26_EVENT, H26_STATS, H26_CONFIG });
-/* === end H26 === */
