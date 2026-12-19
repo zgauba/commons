@@ -37,7 +37,7 @@ test("install page, iPhone Safari: WhatsApp line, Share → Add to Home Screen �
   await expect(page.locator("h1")).toHaveText("Save Commons as an app and turn on notifications");
   await expect(steps(page)).toContainText(WA_IOS);
   await expect(steps(page)).toContainText("Using another browser? Open commons.ae in Safari first.");
-  const li = steps(page).locator("ol.ahssteps li");
+  const li = steps(page).locator("ol.ahssteps > li");
   await expect(li).toHaveCount(3);
   await expect(li.nth(0)).toContainText("Step 1");
   await expect(li.nth(0)).toContainText("Share");
@@ -101,7 +101,7 @@ test("install page, desktop: install optional, Turn On in this browser", async (
 test("install page: the phone choice shows another phone's steps", async ({ page }) => {
   await openInstall(page, { ua: UA.android });
   await page.locator('#phones button[data-phone="iphone"]').click();
-  await expect(steps(page).locator("ol.ahssteps li")).toHaveCount(3);
+  await expect(steps(page).locator("ol.ahssteps > li")).toHaveCount(3);
   await expect(steps(page)).toContainText(WA_IOS);
   await expect(steps(page)).not.toContainText("⋮");
   await expect(page.locator('#phones button[data-phone="iphone"]')).toBeFocused();
@@ -114,7 +114,7 @@ test("install page in Arabic: right-to-left, Arabic steps and WhatsApp line", as
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("h1")).toHaveText("احفظ كومنز كتطبيق وفعّل الإشعارات");
   await expect(steps(page)).toContainText("فتحت هذه الصفحة من واتساب؟ افتحها في سفاري أولاً.");
-  await expect(steps(page).locator("ol.ahssteps li").nth(0)).toContainText("إضافة إلى الشاشة الرئيسية");
+  await expect(steps(page).locator("ol.ahssteps > li").nth(0)).toContainText("إضافة إلى الشاشة الرئيسية");
   await page.locator("#langBtn").click();
   await expect(page.locator("h1")).toHaveText("Save Commons as an app and turn on notifications");
 });
@@ -162,7 +162,7 @@ const LINK = '#pushSec a[href="../help/install/"]';
 
 test("Notifications, iPhone Safari: Step 1 → 2 → 3, already added?, WhatsApp line, link; no Turn On", async ({ page }) => {
   const sec = await account(page);
-  const li = sec.locator("ol.ahssteps li");
+  const li = sec.locator("ol.ahssteps > li");
   await expect(li).toHaveCount(3);
   await expect(li.nth(0)).toContainText("Step 1");
   await expect(li.nth(1)).toContainText("Step 2");

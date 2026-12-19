@@ -4,8 +4,13 @@
    `module`: the community module(s) the page is about (null = always shown). A page whose modules are all switched
    off in the community is hidden (help.js reads the anonymous jc_config_get once; if that fails everything shows).
    Text: **bold** is never typed by hand. {{key}} puts a button / screen name from the app's own dictionary in bold,
-   in the reader's language, so the guide can't name a button the app doesn't have. [[slug]] / [[slug#id]] link to a
-   page by its title. A block is a string (paragraph), ["ul", [..]], ["ol", [..]] or ["note", text]. */
+   in the reader's language, so the guide can't name a button the app doesn't have. Optional `crumb`: a shorter page
+   name for the breadcrumb (organizer pages). [[slug]] / [[slug#id]] link to a
+   page by its title. A block is a string (paragraph), ["ul", [..]], ["ol", [..]], ["note", text] (key information, in a
+   panel) or ["say", key] (a whole sentence from the app's dictionary, e.g. what a role can do, as plain text, not bold).
+   A list item is a string, or [text, [sub, sub, ..]] for a bullet with sub-bullets (one level; help.js renders them as
+   a nested .legul.legsub). Instructions are written as bullets (Zeeshan 2026-12-19): one action per bullet, details and
+   conditions as sub-bullets, at most one short plain line before the list; never a paragraph with bold names in it. */
 var JC_HELP = {
   pages: [
     /* group: start | sections | organizers */
@@ -33,12 +38,7 @@ var JC_HELP = {
       related: "Related", all_help: "All help topics", back_home: "Back to Commons",
       applies: "This section applies when your community has {m} switched on.",
       off_title: "This section isn't switched on in your community", off_text: "Your community hasn't switched it on, so there is nothing to use yet. The other help topics are still here.",
-      install_link: "Save Commons as an app", on_page: "On this page",
-      pic_iphone: "Drawing of the iPhone Safari steps: the Share button, then the Add to Home Screen row, highlighted.",
-      pic_android: "Drawing of the Chrome steps on Android: the ⋮ menu button, then the Add to Home screen row, highlighted.",
-      pic_samsung: "Drawing of the Samsung Internet steps: the ☰ menu button, then Add page to, then Home screen, highlighted.",
-      pic_note: "A drawing of the steps, not a screenshot: your browser may look a little different.",
-      pic_share: "Share", pic_a2hs_ios: "Add to Home Screen", pic_a2hs_android: "Add to Home screen", pic_install_app: "Install app", pic_add_to: "Add page to", pic_home: "Home screen"
+      install_link: "Save Commons as an app", on_page: "On this page", crumbs: "You are here"
     },
     ar: {
       title: "المساعدة", lede: "كيف تستخدم كومنز، للسكان وللمنظّمين.",
@@ -47,12 +47,34 @@ var JC_HELP = {
       related: "مواضيع ذات صلة", all_help: "كل مواضيع المساعدة", back_home: "العودة إلى كومنز",
       applies: "ينطبق هذا القسم عندما يكون {m} مفعّلاً في مجتمعك.",
       off_title: "هذا القسم غير مفعّل في مجتمعك", off_text: "لم يفعّله مجتمعك بعد، فلا يوجد ما يمكن استخدامه الآن. مواضيع المساعدة الأخرى متاحة هنا.",
-      install_link: "احفظ كومنز كتطبيق", on_page: "في هذه الصفحة",
-      pic_iphone: "رسم لخطوات سفاري على الآيفون: زر المشاركة ثم صف إضافة إلى الشاشة الرئيسية، مميّزان.",
-      pic_android: "رسم لخطوات كروم على أندرويد: زر القائمة ⋮ ثم صف إضافة إلى الشاشة الرئيسية، مميّزان.",
-      pic_samsung: "رسم لخطوات متصفح سامسونج: زر القائمة ☰ ثم إضافة الصفحة إلى ثم الشاشة الرئيسية، مميّزة.",
-      pic_note: "رسم توضيحي للخطوات وليس لقطة شاشة: قد يبدو متصفحك مختلفاً قليلاً.",
-      pic_share: "مشاركة", pic_a2hs_ios: "إضافة إلى الشاشة الرئيسية", pic_a2hs_android: "إضافة إلى الشاشة الرئيسية", pic_install_app: "تثبيت التطبيق", pic_add_to: "إضافة الصفحة إلى", pic_home: "الشاشة الرئيسية"
+      install_link: "احفظ كومنز كتطبيق", on_page: "في هذه الصفحة", crumbs: "أنت هنا"
     }
   }
 };
+
+/* The way back on every Help page but the index (Zeeshan 2026-12-19: "help site needs a back button or breadcrumbs").
+   Shared by help.js and install/page.js (both load this file; nav.js isn't loaded on Help pages).
+   jcHelpBack: the app's own top-bar back arrow (same markup and .back class as nav.js jcBack, mirrored in Arabic by
+   app.css). jcHelpCrumbs: "Help › Organizers › Run an event"; parts = [[label, href], …], the last one is this page. */
+function jcHelpBack(href){
+  var bar = document.querySelector(".topbar");
+  if (!bar) return;
+  var b = document.getElementById("jcBackBtn");
+  if (!b) {
+    b = document.createElement("a");
+    b.id = "jcBackBtn";
+    b.className = "back";
+    b.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+      '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    bar.insertBefore(b, bar.firstChild);
+  }
+  b.href = href;
+  b.setAttribute("aria-label", jcT("back"));
+}
+function jcHelpCrumbs(parts){
+  var U = JC_HELP.ui[jcLang() === "ar" ? "ar" : "en"];
+  return '<nav class="hlpcrumbs" id="crumbs" aria-label="' + esc(U.crumbs) + '"><ol>' + parts.map(function(p, i){
+    var last = i === parts.length - 1;
+    return "<li>" + (last ? '<span aria-current="page">' + esc(p[0]) + "</span>" : '<a href="' + esc(p[1]) + '">' + esc(p[0]) + "</a>") + "</li>";
+  }).join("") + "</ol></nav>";
+}

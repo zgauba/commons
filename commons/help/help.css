@@ -3,11 +3,15 @@
 a.setrow, a.setrow:visited{text-decoration:none; color:var(--jc-ink)}
 .legal a{text-decoration:underline}
 #helpTopics[hidden]{display:none}
-/* the install page's step pictures: schematic drawings (install/page.js); colours from the tokens */
-.hlpfig{margin:12px 0 0; display:flex; flex-direction:column; gap:6px}
-.hlpfig svg{width:100%; max-width:360px; height:auto; align-self:center; background:var(--jc-surface-2); border-radius:var(--jc-radius)}
-.hlpfigbar{fill:var(--jc-line)}
-.hlpfighot{fill:none; stroke:var(--jc-accent); stroke-width:2}
-.hlpfigt{fill:var(--jc-ink); font-size:13px; font-weight:700}
-.hlpfigico{fill:none; stroke:var(--jc-ink); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
-.hlpfigdot{fill:var(--jc-ink)}
+/* sub-bullets inside a guide list (help.js item(); HLB): a smaller hollow bullet, indented from the start edge so
+   Arabic indents from the right */
+.legal .legul .legsub{margin-top:6px; gap:4px; padding-inline-start:18px; list-style-type:circle}
+.legal .legul > li::marker{color:var(--jc-accent)}
+/* the breadcrumb above the title (content.js jcHelpCrumbs; Zeeshan 2026-12-19): small muted links, "›" between,
+   "‹" in Arabic (a lone generated character isn't mirrored by the browser, so it is set explicitly) */
+.hlpcrumbs ol{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:13px; color:var(--jc-muted)}
+.hlpcrumbs li{display:flex; align-items:center; gap:6px; min-width:0}
+.hlpcrumbs li + li::before{content:"\203A"; color:var(--jc-faint)}
+[dir=rtl] .hlpcrumbs li + li::before{content:"\2039"}
+.hlpcrumbs a{color:var(--jc-accent); text-decoration:underline; padding-block:10px}
+.hlpcrumbs [aria-current]{color:var(--jc-muted)}

@@ -36,16 +36,24 @@ function plain(t){
     .replace(/\{\{([a-z0-9_]+)\}\}/g, function(m, k){ return nm(k); })
     .replace(/\[\[([a-z/-]+)(?:#([a-z-]+))?\]\]/g, function(m, s){ var tx = pageText(s); return tx ? tx.title : s; });
 }
+/* a list item is a string or [text, [sub-bullets]] (content.js) */
+function itemText(x){ return Array.isArray(x) ? plain(x[0]) + " " + x[1].map(plain).join(" ") : plain(x); }
 function blockText(b){
   if (typeof b === "string") return plain(b);
-  return b[0] === "note" ? plain(b[1]) : b[1].map(plain).join(" ");
+  if (b[0] === "say") return jcT(b[1]);
+  return b[0] === "note" ? plain(b[1]) : b[1].map(itemText).join(" ");
 }
 
+function item(x){
+  if (!Array.isArray(x)) return "<li>" + rich(x) + "</li>";
+  return "<li>" + rich(x[0]) + '<ul class="legul legsub">' + x[1].map(function(y){ return "<li>" + rich(y) + "</li>"; }).join("") + "</ul></li>";
+}
 function block(b){
   if (typeof b === "string") return '<p class="legp">' + rich(b) + "</p>";
+  if (b[0] === "say") return '<p class="legp">' + esc(jcT(b[1])) + "</p>";
   if (b[0] === "note") return '<div class="panel"><p class="help">' + rich(b[1]) + "</p></div>";
   var tag = b[0] === "ol" ? "ol" : "ul";
-  return "<" + tag + ' class="legul">' + b[1].map(function(x){ return "<li>" + rich(x) + "</li>"; }).join("") + "</" + tag + ">";
+  return "<" + tag + ' class="legul">' + b[1].map(item).join("") + "</" + tag + ">";
 }
 function section(s){
   var h = /^s-/.test(s.id) ? "h3" : "h2";
@@ -117,7 +125,13 @@ function guide(){
       tx.sections.map(section).join("");
   }
   var rel = (tx.related || []).filter(function(s){ return pageDef(s) && visible(pageDef(s)); });
-  el("view").innerHTML =
+  /* the way back: Help › (Organizers ›) this page, and the top-bar arrow to the page one level up */
+  var parts = [[ui("title"), ROOT + "help/"]], up = ROOT + "help/";
+  var parent = SLUG.indexOf("/") > 0 ? SLUG.split("/")[0] : null;
+  if (parent && pageText(parent)) { parts.push([pageText(parent).crumb || pageText(parent).title, href(parent)]); up = href(parent); }
+  parts.push([tx.crumb || tx.title, ""]);
+  jcHelpBack(up);
+  el("view").innerHTML = jcHelpCrumbs(parts) +
     '<article class="legal"><h1>' + esc(tx.title) + "</h1>" +
     (visible(p) ? '<p class="sub">' + esc(tx.lede) + "</p>" : "") + body + "</article>" +
     (visible(p) && rel.length ? '<h2 class="group">' + esc(ui("related")) + "</h2>" + rows(rel) : "") +

@@ -1,0 +1,32 @@
+diff --git a/commons/assets/strings.js b/commons/assets/strings.js
+index 6817c34..2a2f82d 100644
+--- a/commons/assets/strings.js
++++ b/commons/assets/strings.js
+@@ -191,10 +191,10 @@ var JC_STRINGS = {
+     set_saved: "Saved. Your bar is updated.",
+     err_BAD_PREFS: "Your settings couldn't be saved. Reload the page and try again.",
+     inst_title: "Save Commons as an app",
+-    inst_iphone: "**iPhone:** open commons.ae in Safari, tap **Share**, then **Add to Home Screen**.",
+-    inst_android: "**Android:** open commons.ae in Chrome, tap the **⋮** menu, then **Install app** or **Add to Home screen**.",
++    inst_iphone: "**iPhone**\n- Open commons.ae in Safari.\n- Tap **Share**.\n- Tap **Add to Home Screen**.",
++    inst_android: "**Android**\n- Open commons.ae in Chrome.\n- Tap the **⋮** menu.\n- Tap **Install app** or **Add to Home screen**.",
+     inst_signin: "The app keeps its own sign-in, so you sign in once more inside it.",
+-    inst_reset: "Forgot your password? On iPhone, reset links open in Safari, not the app. Ask for the reset in Safari, set the new password there, then sign in inside the app.",
++    inst_reset: "**Forgot your password?** On iPhone, reset links open in Safari, not the app.\n- Ask for the reset in Safari.\n- Set the new password there.\n- Then sign in inside the app.",
+     forgot_standalone: "You're using Commons as an app. Reset links open in your browser (Safari on iPhone), not here, so ask for the reset from your browser at commons.ae, set the new password there, then come back and sign in.",
+     err_HOME_TAKEN: "This home already has residents. Ask one of them for an invite.",
+     err_VILLAGE_NOT_DELIVERED: "That village isn't open yet.",
+@@ -560,10 +560,10 @@ var JC_STRINGS = {
+     set_saved: "تم الحفظ. تم تحديث الشريط.",
+     err_BAD_PREFS: "تعذّر حفظ إعداداتك. أعد تحميل الصفحة وحاول مرة أخرى.",
+     inst_title: "احفظ كومنز كتطبيق",
+-    inst_iphone: "**آيفون:** افتح commons.ae في سفاري، واضغط **مشاركة**، ثم **إضافة إلى الشاشة الرئيسية**.",
+-    inst_android: "**أندرويد:** افتح commons.ae في كروم، واضغط القائمة **⋮**، ثم **تثبيت التطبيق** أو **إضافة إلى الشاشة الرئيسية**.",
++    inst_iphone: "**آيفون**\n- افتح commons.ae في سفاري.\n- اضغط **مشاركة**.\n- اضغط **إضافة إلى الشاشة الرئيسية**.",
++    inst_android: "**أندرويد**\n- افتح commons.ae في كروم.\n- اضغط القائمة **⋮**.\n- اضغط **تثبيت التطبيق** أو **إضافة إلى الشاشة الرئيسية**.",
+     inst_signin: "للتطبيق تسجيل دخول خاص به، لذا ستسجّل الدخول مرة أخرى داخله.",
+-    inst_reset: "نسيت كلمة المرور؟ على الآيفون تُفتح روابط الاستعادة في سفاري لا في التطبيق. اطلب الاستعادة من سفاري، وعيّن كلمة المرور الجديدة هناك، ثم سجّل الدخول داخل التطبيق.",
++    inst_reset: "**نسيت كلمة المرور؟** على الآيفون تُفتح روابط الاستعادة في سفاري لا في التطبيق.\n- اطلب الاستعادة من سفاري.\n- عيّن كلمة المرور الجديدة هناك.\n- ثم سجّل الدخول داخل التطبيق.",
+     forgot_standalone: "أنت تستخدم كومنز كتطبيق. تُفتح روابط الاستعادة في متصفحك (سفاري على الآيفون) لا هنا، لذا اطلب الاستعادة من متصفحك على commons.ae، وعيّن كلمة المرور الجديدة هناك، ثم عد وسجّل الدخول.",
+     err_HOME_TAKEN: "لهذا المنزل سكان بالفعل. اطلب دعوة من أحدهم.",
+     err_VILLAGE_NOT_DELIVERED: "هذه القرية لم تُفتتح بعد.",
