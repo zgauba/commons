@@ -413,6 +413,31 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
 - At the plan: how a resident asks to adopt (contact the programme: whose number, opt-in, PII-only-when-necessary);
   coordinators only set it; it clears itself when the status becomes Adopted / Transferred / Deceased; EN / AR wording.
 
+### Cats: a feeding station with no location shown  ·  DB + app  ·  asked (programme coordinator via Zeeshan, 2026-12-19)  ·  **→ Cats switch-on**  ·  needs `/plan-change`
+- Ask: a station at a volunteer's own home should not show where it is: the neighbours on both sides may complain.
+  Zeeshan 2026-12-19: "we will need to be able to have certain feeding stations not have a location … need to figure
+  out how to handle that". The programme's station list (Word document, v6) is the source for which stations.
+- **What exists today:** every station has a required pin and a **Private** choice (CC-2). Private already hides the
+  station completely from residents (`jc_cat_places` leaves it out, number included); coordinators, volunteers and
+  community admins (`jc_cat_programme`) still see its pin on the map.
+- **Gap:** "no location" is wider than Private: the pin is also shown to every programme member, and the schema
+  requires one (`jc_cat_stations.lat / lng not null`, same in `jc_cat_station_moves`).
+- Options for the plan: (a) Private is enough (volunteers are trusted); (b) **no pin**: lat / lng optional, the
+  station is listed by area + landmark only and never drawn on any map (map, incident and sighting code must handle a
+  station with no point); (c) pin kept but shown to coordinators only, area only for volunteers. Ask the coordinator
+  which, before the plan.
+
+### Cats: Protocols section ("what to do when …")  ·  app (+ DB)  ·  asked (programme coordinator via Zeeshan, 2026-12-19)  ·  **→ Cats switch-on**  ·  needs `/plan-change`
+- Ask: "a section for some sort of protocols like 'what to do when an injured cat is spotted', 'what to do when a cat
+  dies'".
+- **Prior art: Info pages** (R6c, The Community: rich text pages an admin writes, EN + AR, `admin/info.js`,
+  `assets/rich.js`, `20261215130000_r6c_info_text_alm`). Recommended: reuse that page model inside Cats as a
+  **Protocols** tab, written by Cats coordinators, not a new editor.
+- At the plan: who sees each page (residents need "injured cat spotted": call / WhatsApp the coordinator, matching
+  the road-incident decision Q2; volunteers need "a cat dies": steps + log it as Deceased / incident), so a page-level
+  "everyone / programme only" choice; who can edit (Cats coordinators); a link from the incident and sighting screens.
+- Content is the programme's to write; Claude can draft from their existing guidance for review.
+
 ### Cats: road incidents, new colonies, one map with layers  ·  idea (programme coordinator, 2026-11-20)
 **The asks (her words, paraphrased):** (1) pin where cats are found **hit or dead on community roads**: many are run
 over, alive, and need expensive vet care; it is a traffic-safety issue too. She wants it as a programme metric so
