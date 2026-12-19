@@ -59,6 +59,11 @@ html[dir="rtl"] .fy [dir="auto"], html[dir="rtl"] .tile [dir="auto"]{text-align:
 .fy .meta{font-size:13px; color:var(--jc-muted); line-height:1.4}
 .fy .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:3px}
 .chev{flex:0 0 auto; align-self:center; color:var(--jc-muted)}
+/* INB: a News card's Seen ✕ sits beside its link (its own button, never inside the link); flex mirrors it in Arabic */
+.foryou li.fynews{display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px}
+.fynews a.fy{flex:1 1 0; min-width:0}
+.fynews .fyseen{flex:0 0 auto; min-height:44px; padding:8px 12px; font-size:14px}
+.fynews .fyseenerr{flex-basis:100%; margin:0; color:var(--jc-danger); font-size:13px; font-weight:700}
 html[dir="rtl"] .chev{transform:scaleX(-1)}
 .fyempty{background:var(--jc-surface); border:1px dashed var(--jc-line); border-radius:var(--jc-radius);
   padding:16px 14px; display:flex; gap:12px; align-items:flex-start}

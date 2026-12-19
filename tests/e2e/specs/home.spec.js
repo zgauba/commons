@@ -44,6 +44,7 @@ test("new member: landing sends them to claim; claim → pin (no skip) → My Ho
   await page.locator('[data-type="villa"]').click();
   await expect(page.locator("#bldWrap")).toBeHidden();
   await page.locator("#number").fill("12");
+  await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Pin Your Home");
   expect(calls.find((c) => c.name === "jc_home_claim").args).toEqual(
@@ -65,6 +66,7 @@ test("apartment: building field appears and is sent; label adapts", async ({ pag
   await expect(page.locator("#numLabel")).toHaveText("Apartment number");
   await page.locator("#building").fill("B2");
   await page.locator("#number").fill("304");
+  await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#go").click();
   await page.locator("#savePin").click();
   await expect(page.locator(".homehead b")).toHaveText("Apt 304, B2");
@@ -77,6 +79,7 @@ test("claim errors: no village chosen (client), HOME_TAKEN (server) → invite a
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
   await signIn(page, /\/commons\/home\/$/);
   await page.locator("#number").fill("12");
+  await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("Choose your village.");
   expect(calls.some((c) => c.name === "jc_home_claim")).toBe(false);
@@ -210,6 +213,7 @@ test("invite: member without a home accepts → joined; token removed from the U
   // asks first — nothing is accepted on page load (security review PR #21)
   await expect(page.locator("#inviteYes")).toBeVisible();
   expect(calls.some((c) => c.name === "jc_invite_accept")).toBe(false);
+  await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toHaveText("You've joined Villa 12.");
   await expect(page.locator(".members li")).toHaveCount(2);
@@ -225,9 +229,11 @@ test("invite outcomes: over the cap → pending; dead link → explained", async
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page, /\/commons\/home\/$/);
   await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
+  await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toContainText("a community admin has to approve you");
   await page.goto("home/?invite=TOKEN_zzzzzzzzzzzzzzzz");
+  await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toHaveText("This invite link isn't valid anymore. Ask for a new one.");
 });
@@ -388,6 +394,7 @@ test("invite: already in a home → explained", async ({ page }) => {
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
   await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
+  await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toHaveText("You already belong to a home. Leave it first in My Home.");
 });

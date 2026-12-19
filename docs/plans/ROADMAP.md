@@ -413,6 +413,33 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
 - At the plan: how a resident asks to adopt (contact the programme: whose number, opt-in, PII-only-when-necessary);
   coordinators only set it; it clears itself when the status becomes Adopted / Transferred / Deceased; EN / AR wording.
 
+### Cats: a feeding station with no location shown  ·  DB + app  ·  asked (programme coordinator via Zeeshan, 2026-12-19)  ·  **→ Cats switch-on**  ·  needs `/plan-change`
+- Ask: a station at a volunteer's own home should not show where it is: the neighbours on both sides may complain.
+  Zeeshan 2026-12-19: "we will need to be able to have certain feeding stations not have a location … need to figure
+  out how to handle that". The programme's station list (Word document, v6) is the source for which stations.
+- **What exists today:** every station has a required pin and a **Private** choice (CC-2). Private already hides the
+  station completely from residents (`jc_cat_places` leaves it out, number included); coordinators, volunteers and
+  community admins (`jc_cat_programme`) still see its pin on the map.
+- **Gap:** "no location" is wider than Private: the pin is also shown to every programme member, and the schema
+  requires one (`jc_cat_stations.lat / lng not null`, same in `jc_cat_station_moves`).
+- **Decided (Zeeshan 2026-12-19: "private is a good solution"): (a) Private.** The coordinator is told her station will be set Private at the station import (CC-6); nothing to build unless she later asks to hide it from volunteers too (then option c).
+- Options for the plan: (a) Private is enough (volunteers are trusted); (b) **no pin**: lat / lng optional, the
+  station is listed by area + landmark only and never drawn on any map (map, incident and sighting code must handle a
+  station with no point); (c) pin kept but shown to coordinators only, area only for volunteers. Ask the coordinator
+  which, before the plan.
+
+### Cats: Protocols section ("what to do when …")  ·  app (+ DB)  ·  asked (programme coordinator via Zeeshan, 2026-12-19)  ·  **→ Cats switch-on**  ·  needs `/plan-change`
+- **Shape approved (Zeeshan 2026-12-19: "yes i like that solution for protocols"):** a Protocols tab in Cats on the Info-page model, pages written by Cats coordinators (Claude can help draft), each page shown to everyone or programme only.
+- Ask: "a section for some sort of protocols like 'what to do when an injured cat is spotted', 'what to do when a cat
+  dies'".
+- **Prior art: Info pages** (R6c, The Community: rich text pages an admin writes, EN + AR, `admin/info.js`,
+  `assets/rich.js`, `20261215130000_r6c_info_text_alm`). Recommended: reuse that page model inside Cats as a
+  **Protocols** tab, written by Cats coordinators, not a new editor.
+- At the plan: who sees each page (residents need "injured cat spotted": call / WhatsApp the coordinator, matching
+  the road-incident decision Q2; volunteers need "a cat dies": steps + log it as Deceased / incident), so a page-level
+  "everyone / programme only" choice; who can edit (Cats coordinators); a link from the incident and sighting screens.
+- Content is the programme's to write; Claude can draft from their existing guidance for review.
+
 ### Cats: road incidents, new colonies, one map with layers  ·  idea (programme coordinator, 2026-11-20)
 **The asks (her words, paraphrased):** (1) pin where cats are found **hit or dead on community roads**: many are run
 over, alive, and need expensive vet care; it is a traffic-safety issue too. She wants it as a programme metric so
@@ -809,7 +836,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   cards" (2026-12-14), which silently drops everything past the 4th. The home still shows the first 4 in the same order
   (missing → to-do → deadline → booking); a **Show N More** button reveals the rest in place (then Show Less), state kept
   across re-reads. The inbox entry below builds on it (its To do / News split and Seen ✕ apply to the full list).
-- **For You as the notification inbox, with dismiss**  ·  DB + app  ·  **pre-launch** (Zeeshan 2026-12-17: "an area
+- ✅ **For You as the notification inbox, with dismiss**  ·  DONE 2026-12-19 (#117, #122, docs/plans/INB-contract.md)  ·  DB + app  ·  **pre-launch** (Zeeshan 2026-12-17: "an area
   for Notifications so someone can see the notifications within the app and dismiss them … Like the Lost pet, I want
   to be able to dismiss it because I have seen it")  ·  needs `/plan-change` + `/db-rehearse`; its own lane after the
   "Add to Home Screen first" lane (both edit the For You card). One place, not a separate bell list: For You holds
@@ -975,10 +1002,10 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   browser-test lanes; macOS vs Ubuntu differences. Streamlining (WebKit off per-PR, affected specs on PRs, full suite
   nightly, browser caching) is a harness-session task; measure real minutes first.
 - **Privacy Policy page** (MET 2026-12-17: add the three MET paragraphs (activity record, visit counts, how you found
-  Commons) from `docs/plans/MET-contract.md`; they must be in force before or with MET-b, which starts recording) (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
+  Commons) from `docs/plans/MET-contract.md`; they must be in force before or with MET-b, which starts recording) (INB 2026-12-17: For You "seen" marks: person, item, time; deleted when the item ends or the account goes.) (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
   processes it). The promise was removed from the join screen and join help on 2026-12-16 (`copy/privacy-no-promise`);
   once the page exists, the join screen gets one line "By joining, you agree to the Privacy Policy" linking to it.
-  **Built in #115 (2026-12-18):** `/legal/privacy/` and `/legal/terms/` (EN + AR), the join-screen line "By joining, you agree to the Privacy Policy and the Terms of Use", and footer links on every page. The required tick box + its log stay open (legal-pack DB lane); the Terms intro and Privacy section 7 go back to the tick-box wording when it ships.
+  **Built in #115 (2026-12-18):** `/legal/privacy/` and `/legal/terms/` (EN + AR), the join-screen line "By joining, you agree to the Privacy Policy and the Terms of Use", and footer links on every page. The required tick box + its log: built in #121.
   Zeeshan is researching what UAE law requires (PDPL, cross-border transfer to Supabase in India and Resend in the US,
   Terms of Use). Processors to name: Supabase, Cloudflare, Resend, OpenStreetMap, Esri, Apple / Google / Mozilla /
   Microsoft (push).
@@ -994,12 +1021,13 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     people without consent, **no children's names or faces**, no house numbers or plates in reports), licence to posted
     content, moderation and removal, marketplace "not a party", cat reports not an emergency service, change of operator
     told in advance, UAE law.
-  - **Join screen:** one required tick box "I have read the Privacy Policy (what we keep, who processes it, including
+  - **Built in #121 (2026-12-19):** required tick box on the create-account and signed-in join-code steps; required acknowledgement on the claim and invite-accept steps; each logged in `jc_consents` (account, kind, version `2026-12-18`, time) via `jc_consent_record`; Terms intro + Privacy §7 back to tick-box wording; the Privacy Policy names the record. **Join screen:** one required tick box "I have read the Privacy Policy (what we keep, who processes it, including
     outside the UAE) and agree to the Terms of Use" (Zeeshan 2026-12-16: refer to the policy, don't name providers on
     the screen). Logged per account with time + policy/terms version (new columns or table, `/db-rehearse`).
-  - **Home pin stays required** (Zeeshan 2026-12-16) + a required acknowledgement on the home-claim step: "I understand
+  - **Built in #121 (2026-12-19).** **Home pin stays required** (Zeeshan 2026-12-16) + a required acknowledgement on the home-claim step: "I understand
     neighbours see my home's location on the community map", logged the same way. Basis = needed to run the service
     (Terms), not consent (consent must be refusable).
+  - **Follow-ups (CNS, optional; recorded, not approved for building):** a server-side gate (follow-up join / claim RPCs that check `jc_consents`); a one-time catch-up screen for members with no record.
   - **Photo screens** (pets, cats, marketplace) say: no children's names or faces, no people without their consent.
     EXIF / GPS already stripped on upload (`commons/assets/pet-photo.js`).
   - **Operator documents** (private, not in the repo): record of processing (PDPL Art. 7(4)), retention periods per

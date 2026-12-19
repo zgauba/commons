@@ -119,6 +119,7 @@ async function joinFlow(page, path) {
   await page.locator("#email").fill("a@example.com");
   await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
 }
 const INVITE = "abcdefghijklmnop1234";

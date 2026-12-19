@@ -222,8 +222,9 @@ function fyStr(x){ return typeof x === "string" ? x : ""; }
 function forYouCards(d, failed){
   var cards = [], cfg = cfgFor(hubCommunity), today = jcTzToday(cfg), tomorrow = jcDateAdd(today, 1);
   var card = function(c){ cards.push(c); };
+  if (inbOn(d)) inbCards(d, "pets", card, failed);
   /* missing tier: the community's missing pets, then the home's own pets seen out (today's Pets-card line) */
-  var mi = d.missing;
+  var mi = inbOn(d) ? null : d.missing;
   if (mi && typeof mi === "object" && mi.n > 0 && !(mi.first && typeof mi.first === "object")) failed.push("missing_shape");
   if (mi && typeof mi === "object" && mi.n > 0 && mi.first && typeof mi.first === "object") {
     var f = mi.first, sp = JC_STRINGS.en["pt_sp_" + f.species] ? jcT("pt_sp_" + f.species) : "";
@@ -234,7 +235,7 @@ function forYouCards(d, failed){
       : { cls: "missing", ic: "pets", k: "hv2_k_missing", t: jcFmt("hv2_missing_n", { n: mi.n }), href: "pets/",
           m: jcFmt("hv2_missing_n_m", { x: fyStr(f.name) }), chip: '<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>' });
   }
-  var out = fyList(d.seen_out).filter(function(x){ return typeof x.name === "string" && jcAgo(x.at); });
+  var out = inbOn(d) ? [] : fyList(d.seen_out).filter(function(x){ return typeof x.name === "string" && jcAgo(x.at); });
   if (out.length === 1) card({ cls: "seen", ic: "pets", k: "hv2_k_seen", t: jcFmt("hv2_seen_1", { n: out[0].name }), m: jcAgo(out[0].at),
                                href: "pets/?pet=" + encodeURIComponent(fyStr(out[0].id)) });
   else if (out.length > 1) card({ cls: "seen", ic: "pets", k: "hv2_k_seen", t: jcFmt("hv2_seen_n", { n: out.length }), href: "pets/",
@@ -245,6 +246,7 @@ function forYouCards(d, failed){
     card({ cls: "todo", ic: "cats", k: "hv2_k_todo", t: cr.n === 1 ? jcT("hv2_reports_1") : jcFmt("hv2_reports_n", { n: cr.n }), href: "cats/?tab=reports",
            m: jcModTitle("cats") + (jcAgo(cr.oldest_at) ? " · " + jcFmt("hv2_reports_oldest", { t: jcAgo(cr.oldest_at) }) : "") });
   }
+  inbTodo(d, card);
   var mk = d.market && typeof d.market === "object" ? d.market : null;
   if (mk) {
     var sell = mk.sell && typeof mk.sell === "object" ? mk.sell : {}, bo = mk.borrow && typeof mk.borrow === "object" ? mk.borrow : {};
@@ -273,7 +275,8 @@ function forYouCards(d, failed){
              m: g.length === 1 && jcIsDate(g[0].return_by) ? jcFmt(over ? "hv2_was_due" : "hv2_due", { d: jcDayText(g[0].return_by) }) : "" });
     });
   }
-  var ev = d.event;
+  if (inbOn(d)) inbCards(d, "events", card, failed);
+  var ev = inbOn(d) ? null : d.event;
   if (ev && typeof ev === "object" && ev.n > 0 && !(ev.first && typeof ev.first === "object")) failed.push("event_shape");
   if (ev && typeof ev === "object" && ev.n > 0 && ev.first && typeof ev.first === "object") {
     var e = ev.first, title = fyStr(jcLang() === "ar" && e.title_ar ? e.title_ar : e.title_en), day = e.starts_at ? jcDayText(jcDateOf(e.starts_at, cfg)) : "";
@@ -295,11 +298,11 @@ function forYouCards(d, failed){
 var FY_CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var FY_CHECK = '<svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function fyCardHtml(c){
-  return '<li><a class="fy' + (c.cls ? " " + c.cls : "") + '" href="' + esc(c.href) + '">' +
+  return '<li' + (c.inb ? ' class="fynews"' : '') + '><a class="fy' + (c.cls ? " " + c.cls : "") + '" href="' + esc(c.href) + '">' +
     '<span class="fybadge">' + jcIcon(c.ic, 22) + '</span>' +
     '<span class="txt"><span class="kicker">' + esc(jcT(c.k)) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
     (c.m ? '<span class="meta" dir="auto">' + esc(c.m) + '</span>' : '') + (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
-    FY_CHEV + '</a></li>';
+    FY_CHEV + '</a>' + (c.inb ? inbSeenHtml(c) : '') + '</li>';
 }
 var FY_SHOWN = 4;   /* the home shows this many For You cards; the rest sit behind Show N More (FYM) */
 function forYouHtml(){
@@ -313,7 +316,7 @@ function forYouHtml(){
     if (extra <= 0) fy.more = false;   /* a later, longer list starts folded again */
     var list = cards.map(function(c, i){
       var h = fyCardHtml(c);
-      return i < FY_SHOWN || fy.more ? h : h.replace("<li>", "<li hidden>");
+      return i < FY_SHOWN || fy.more ? h : h.replace("<li", "<li hidden");
     }).join("");
     var btn = extra > 0 ? '<button class="btn ghost fymore" type="button" id="fyMore" aria-controls="fyList" aria-expanded="' + fy.more + '">' +
       esc(fy.more ? jcT("fym_less") : jcFmt("fym_more", { n: extra })) + '</button>' : '';
@@ -335,6 +338,7 @@ function renderForYou(){
     moreBtn.addEventListener("click", function(){ fy.more = !fy.more; moreBtn.focus(); renderForYou(); });
     if (keep) moreBtn.focus();
   }
+  inbWire(box);
   var again = el("fyRetry");
   if (again) again.addEventListener("click", function(){
     again.disabled = true;
@@ -465,8 +469,108 @@ window.addEventListener("pageshow", function(e){
 });
 /* === end AHS === */
 
-/* === INB (For You as the notification inbox) additions === */
-/* === end INB === */
+/* INB (docs/plans/INB-contract.md rows 6–8): with a v2 jc_home_for_me answer, the News items come one card each from
+   `news` (missing / found / seen out in the missing tier; sign-ups open / new time / starting soon in the deadline tier),
+   each with a Seen ✕ button beside its link. Seen ✕ stores {kind, ref, stamp} on the server (jc_inbox_dismiss), so the
+   card is gone on every device; it comes back, marked "Updated", only when its stamp moves on. To do cards never get one.
+   A v1 answer (no `news`) draws today's cards with no button. */
+var INB_PETS = ["pet_missing", "pet_found", "pet_seen"], INB_EVENTS = ["event_open", "event_changed", "event_starting"];
+var inb = { gone: {}, busy: {}, err: {} };   /* by item key: the stamp dismissed here · a call on its way · the stamp a call failed for */
+function inbOn(d){ return !!(d && typeof d === "object" && d.v >= 2 && Array.isArray(d.news)); }
+function inbKey(x){ return x.kind + ":" + x.ref; }
+function inbMs(t){ var n = Date.parse(t); return isNaN(n) ? null : n; }
+/* dismissed on this page at or after this stamp (a re-read that left before the dismiss landed must not bring it back) */
+function inbGone(x){ var g = inb.gone[inbKey(x)]; return g != null && inbMs(x.stamp) <= g; }
+function inbCards(d, group, card, failed){
+  var kinds = group === "pets" ? INB_PETS : INB_EVENTS, cfg = cfgFor(hubCommunity), bad = false;
+  d.news.forEach(function(x){
+    if (!x || typeof x !== "object" || kinds.indexOf(x.kind) < 0) return;
+    if (typeof x.ref !== "string" || inbMs(x.stamp) === null) { bad = true; return; }   /* premortem #2: never a silent "nothing" */
+    if (inbGone(x)) return;
+    var c = { inb: { kind: x.kind, ref: x.ref, stamp: x.stamp }, cls: "" }, name = fyStr(x.name);
+    if (group === "pets") {
+      c.ic = "pets"; c.href = "pets/?pet=" + encodeURIComponent(x.ref);
+      var sp = JC_STRINGS.en["pt_sp_" + x.species] ? jcT("pt_sp_" + x.species) : "";
+      if (x.kind === "pet_missing") {
+        c.cls = "missing"; c.k = "hv2_k_missing"; c.t = name;
+        c.m = [sp, fyStr(x.note) ? jcFmt("hv2_missing_note", { x: fyStr(x.note) }) : "", jcAgo(x.since)].filter(Boolean).join(" · ");
+        c.chip = '<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>';
+      } else if (x.kind === "pet_found") {
+        c.k = "inb_k_found"; c.t = jcFmt("inb_found_t", { n: name }); c.m = sp;
+      } else {
+        c.cls = "seen"; c.k = "hv2_k_seen"; c.t = jcFmt("hv2_seen_1", { n: name }); c.m = jcAgo(x.at);
+      }
+    } else {
+      var title = fyStr(jcLang() === "ar" && x.title_ar ? x.title_ar : x.title_en);
+      var day = x.starts_at ? jcDayText(jcDateOf(x.starts_at, cfg)) : "", at = x.starts_at ? jcClock(x.starts_at, cfg) : "";
+      c.ic = "events"; c.href = "events/?id=" + encodeURIComponent(x.ref);
+      c.t = day ? jcFmt("hv2_event_t", { t: title, d: day }) : title;
+      if (x.kind === "event_open") { c.k = "hv2_k_event"; c.m = jcFmt("hv2_event_m", { h: jcHomeLabel(hubHome) }); }
+      else if (x.kind === "event_changed") { c.k = "inb_k_changed"; c.m = at ? jcFmt("inb_changed_m", { d: day, a: at }) : ""; }
+      else {
+        c.k = "inb_k_starting"; c.t = title;
+        c.m = at ? jcFmt(inbMs(x.starts_at) > Date.now() ? "inb_starting_m" : "inb_started_m", { a: at }) : "";
+      }
+    }
+    if (x.back === true) c.k = "inb_k_updated";   /* it came back after a Seen ✕: the change is the news */
+    c.title = c.t;
+    card(c);
+  });
+  if (bad) failed.push("news_shape");
+}
+/* Events organizer to-dos (the event_todo push's twin): a To do card, no Seen ✕; it leaves when the notices are resolved */
+function inbTodo(d, card){
+  var o = d.org_todo;
+  if (!o || typeof o !== "object" || !(o.n > 0)) return;
+  card({ cls: "todo", ic: "events", k: "hv2_k_todo", href: "admin/?tab=events", m: jcT("inb_org_m"),
+         t: o.n === 1 ? jcT("inb_org_1") : jcFmt("inb_org_n", { n: o.n }) });
+}
+function inbSeenHtml(c){
+  var x = c.inb, key = inbKey(x);
+  return '<button class="btn ghost fyseen" type="button" data-inb="' + esc(key) + '"' + (inb.busy[key] ? ' disabled' : '') +
+    ' aria-label="' + esc(jcFmt("inb_seen_aria", { t: c.title })) + '">' + esc(jcT("inb_seen")) + ' <span aria-hidden="true">✕</span></button>' +
+    (inb.err[key] === x.stamp ? '<p class="fyseenerr" role="alert">' + esc(jcT("inb_seen_err")) + '</p>' : '');
+}
+function inbItem(key){
+  var n = fy.d && Array.isArray(fy.d.news) ? fy.d.news : [];
+  for (var i = 0; i < n.length; i++) if (n[i] && typeof n[i] === "object" && inbKey(n[i]) === key) return n[i];
+  return null;
+}
+/* after the call settles: the next card's link (the list has reflowed), else the For You heading; on failure, the button.
+   Only while focus is still in the list (or dropped to the page): a person who has moved on keeps their place. */
+function inbFocus(next, key){
+  var at = document.activeElement, list = el("fyList");
+  if (at && at !== document.body && !(list && list.contains(at))) return;
+  var b = key && Array.prototype.filter.call(document.querySelectorAll("#fyList button[data-inb]"), function(x){ return x.getAttribute("data-inb") === key; })[0];
+  if (b) { b.focus(); return; }
+  var a = next && Array.prototype.filter.call(document.querySelectorAll("#fyList > li:not([hidden]) > a.fy"), function(x){
+    return x.getAttribute("href") === next; })[0];
+  if (a) { a.focus(); return; }
+  var h = el("fyTitle");
+  if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
+}
+function inbWire(box){
+  Array.prototype.forEach.call(box.querySelectorAll("button[data-inb]"), function(b){
+    b.addEventListener("click", function(){
+      var key = b.getAttribute("data-inb"), x = inbItem(key);
+      if (!x || inb.busy[key]) return;
+      var sib = b.closest("li").nextElementSibling, nx = sib && sib.querySelector("a.fy");
+      var next = nx ? nx.getAttribute("href") : null;   /* by its link, not its place: another dismiss may land first */
+      inb.busy[key] = true; delete inb.err[key];
+      b.disabled = true;
+      rpc("jc_inbox_dismiss", { p_items: [{ kind: x.kind, ref: x.ref, stamp: x.stamp }] }).then(function(){
+        delete inb.busy[key];
+        inb.gone[key] = Math.max(inbMs(x.stamp), inb.gone[key] || 0);
+        if (mode === "hub") { renderForYou(); inbFocus(next, null); }
+      }, function(){
+        delete inb.busy[key];
+        inb.err[key] = x.stamp;                               /* the card stays, with the error in it (this version only) */
+        if (mode === "hub") { renderForYou(); inbFocus(next, key); }
+      });
+    });
+  });
+}
+
 
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");

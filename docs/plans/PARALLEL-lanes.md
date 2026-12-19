@@ -88,6 +88,18 @@ INB in `api.js` (end), `landing.js` (after the AHS block), `app.css` (end), `stu
 exports line). Packs `strings/met.js`, `strings/inb.js`, loaded by every page after `strings/ret.js`. Both lanes run
 browser tests (the laptop's limit of two). The `admin.js` split waits until MET merges (MET adds an Organizer Tools row).
 
+## Lanes (batch 4, set 2026-12-18)
+| ID | Feature | Worktree branch | Migration version |
+|---|---|---|---|
+| CNS | Legal pack consent: required tick box on the join screen (Privacy Policy + Terms of Use) and required "neighbours see my home's location" acknowledgement on the home-claim step, each logged per account with time + policy/terms version; Terms intro + Privacy §7 back to tick-box wording (ROADMAP R8 "Legal pack", `docs/plans/LEG-contract.md`) | `feat/cns-*` | `20261219100000` |
+| ADS | Split `commons/admin/admin.js` into one file per section, no behaviour change (ROADMAP "Split admin.js"; Zeeshan said go 2026-12-18) | `chore/ads-*` | none (app only) |
+
+Marker blocks (this PR): CNS in `landing.js`, `api.js`, `app.css`, `stub.js`, `backends.js` (each after the INB
+block). Pack `strings/cns.js`, loaded by every page after `strings/leg.js`. ADS has no marker blocks: it rewrites
+`admin.js` itself, so no other lane may touch `admin.js` (or `admin/index.html`) until ADS merges; INB-b and CNS don't.
+Main session runs INB (live apply of #117, then INB-b). Browser-test lanes at once: at most two of INB-b, CNS, ADS;
+ADS's proof is mostly the joined-files diff, so it runs its full suite last.
+
 ## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
 Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
 
