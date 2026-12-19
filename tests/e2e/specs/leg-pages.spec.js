@@ -53,7 +53,6 @@ test("privacy: names every processor and country, the MET paragraphs and the For
   await expect(t).not.toContainText("[[");
   await expect(t).not.toContainText("CONFIRM");
   await expect(t).not.toContainText("tick");
-  await expect(t).not.toContainText("asked to confirm");
   await page.locator("#langBtn").click();
   for (const s of ["Supabase", "الهند", "Cloudflare", "Resend", "الولايات المتحدة", "OpenStreetMap", "Esri", "Healthchecks.io", "لاتفيا", "سجل النشاط.", "أعداد الزيارات.", "كيف وجدت كومنز.", "تمت المشاهدة", "Mac mini"]) await expect(t).toContainText(s);
 });
@@ -70,28 +69,18 @@ test("each page links to the other, back to Commons, and the policy links to the
   await expect(page.locator("#toHome")).toHaveAttribute("href", "../../");
 });
 
-test("join screen, create-account step: 'By joining, you agree to…' links to both pages, EN and AR", async ({ page }) => {
-  for (const lang of ["en", "ar"]) {
-    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-    await stubBackend(page, { rpc: {} });
-    await page.goto("account/?view=join");
-    await page.locator("#code").fill("ABCD-EFGH-JK");
-    await page.locator("#go").click();
-    const line = page.locator("#legAgree");
-    await expect(line).toBeVisible();
-    await expect(line.locator("a")).toHaveCount(2);
-    await expect(line.locator("a").nth(0)).toHaveAttribute("href", "../legal/privacy/");
-    await expect(line.locator("a").nth(1)).toHaveAttribute("href", "../legal/terms/");
-    await expect(line.locator("a").nth(0)).toHaveAttribute("target", "_blank");
-    if (lang === "en") {
-      await expect(line).toHaveText("By joining, you agree to the Privacy Policy and the Terms of Use.");
-      const [pop] = await Promise.all([page.waitForEvent("popup"), line.locator("a").nth(0).click()]);
-      await expect(pop.locator("article.legal h1")).toHaveText("Privacy Policy");
-    } else {
-      await expect(line).toContainText("سياسة الخصوصية");
-    }
-    await page.goto("about:blank");
-  }
+// CNS replaced the 'By joining, you agree' line with the required tick box (its tests: cns-consent.spec.js)
+test("join screen, create-account step: the tick box links to both pages; the old 'By joining' line is gone", async ({ page }) => {
+  await stubBackend(page, { rpc: {} });
+  await page.goto("account/?view=join");
+  await page.locator("#code").fill("ABCD-EFGH-JK");
+  await page.locator("#go").click();
+  await expect(page.locator("#legAgree")).toHaveCount(0);
+  await expect(page.locator("#view")).not.toContainText("By joining");
+  const box = page.locator("label.check:has(#cnsJoin)");
+  const [pop] = await Promise.all([page.waitForEvent("popup"), box.locator("a").nth(0).click()]);
+  await expect(pop.locator("article.legal h1")).toHaveText("Privacy Policy");
+  await expect(page.locator("#cnsJoin")).not.toBeChecked();                 // following the link doesn't tick the box
 });
 
 test("privacy section 5: the rows under 'Members of your community' share one card", async ({ page }) => {
@@ -114,8 +103,20 @@ for (const [lang, page_, priv, terms] of [["en", "account/", "Privacy Policy", "
     await expect(page.locator("article.legal h1")).toHaveText(terms);
   });
 }
-test("tick-box wording is gone: Terms and Privacy say 'By joining, you agree'", async ({ page }) => {
+// LEG-contract (Zeeshan 2026-12-18): back to the tick-box wording once the box ships (CNS-contract row 5)
+test("tick-box wording is back: Terms intro and Privacy section 7, EN and AR; 'By joining, you agree' gone", async ({ page }) => {
   await open(page, "terms");
-  await expect(page.locator("article.legal")).toContainText("By joining, you agree to them.");
-  await expect(page.locator("article.legal")).not.toContainText("tick");
+  await expect(page.locator("article.legal")).toContainText("These are the rules for using Commons. You accept them when you tick the box on the join screen. If you do not agree with them, do not join.");
+  await expect(page.locator("article.legal")).not.toContainText("By joining, you agree");
+  await open(page, "privacy");
+  await expect(page.locator("article.legal")).toContainText("When you join, you are asked to confirm that you have read this policy, including this section.");
+  await expect(page.locator("article.legal")).not.toContainText("By joining, you agree");
+  await expect(page.locator("article.legal")).toContainText("The record of what you agreed to (version and time)");
+  await expect(page.locator("article.legal")).toContainText("the version of this policy and the Terms you were shown, and the time");
+  await open(page, "terms", "ar");
+  await expect(page.locator("article.legal")).toContainText("تقبلها عندما تضع علامة في المربع على شاشة الانضمام.");
+  await expect(page.locator("article.legal")).not.toContainText("بانضمامك فإنك توافق");
+  await open(page, "privacy", "ar");
+  await expect(page.locator("article.legal")).toContainText("وعند انضمامك يُطلب منك أن تؤكد أنك قرأت هذه السياسة، بما فيها هذا القسم.");
+  await expect(page.locator("article.legal")).toContainText("سجل ما وافقت عليه (النسخة والوقت)");
 });

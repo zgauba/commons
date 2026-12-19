@@ -118,6 +118,7 @@ begin
   /* INB lane start */
   v_auth_expected := v_auth_expected || array['jc_inbox_dismiss'];   -- INB: For You Seen ✕ (members)
   /* INB lane end */
+  v_auth_expected := v_auth_expected || array['jc_consent_record'];   -- CNS: join tick box + home-location acknowledgement
   -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
   -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)
 

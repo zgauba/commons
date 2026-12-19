@@ -47,6 +47,7 @@ test("join: code first → account → jc_join with community + code → in", as
   await page.locator("#email").fill("a@example.com");
   await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/home\/$/)  // new member → claim your home;
   const join = calls.find((c) => c.name === "jc_join");
@@ -72,6 +73,7 @@ test("SN-2 name required on the account step: says why + who sees it, saves it a
   await expect(page.locator("#dname")).toHaveValue("  Sam  ");
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/home\/$/);
   const names = calls.filter((c) => c.name === "jc_display_name_set");
@@ -87,6 +89,7 @@ test("SN-2 name required on the account step: empty (or only spaces) → 'Please
   await page.locator("#go").click();
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#dname").fill("   ");
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("Please enter your name.");
@@ -108,6 +111,7 @@ test("a failed name save never blocks joining: the name screen asks again", asyn
   await page.locator("#dname").fill("Sam");
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Your Name");
   expect(calls.some((c) => c.name === "jc_join")).toBe(true);
@@ -126,6 +130,7 @@ test("BAD_CODE (200 + error body) is a failure; retry with the same account work
   await page.locator("#dname").fill("Sam");
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText(/That code didn't work/);
   await expect(page).toHaveURL(/account\//);
@@ -147,6 +152,7 @@ test("RATE_LIMITED (raised) shows try-later copy", async ({ page }) => {
   await page.locator("#email").fill("a@example.com");
   await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("Too many attempts. Try again later.");
 });
@@ -160,6 +166,7 @@ test("email already registered → offer sign-in", async ({ page }) => {
   await page.locator("#email").fill("a@example.com");
   await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("That email already has an account. Sign in instead.");
   // C1: the way to Sign In is right there, the email handed over, the password next
@@ -180,6 +187,7 @@ test("email taken, then a too-short password: the Sign In offer goes away (only 
   await page.locator("#email").fill("a@example.com");
   await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page.locator("#toSigninTaken")).toBeVisible();
   await page.locator("#password").fill("short");
@@ -198,6 +206,7 @@ test("shared phone: a display name typed for one email is never saved to a diffe
   await page.locator("#go").click();
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#dname").fill("Sam");
   await page.locator("#go").click();
   await page.locator("#toSigninTaken").click();
@@ -222,6 +231,7 @@ test("email taken → Sign In → the code typed before is kept (straight back t
   await page.locator("#email").fill("a@example.com");
   await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await page.locator("#toSigninTaken").click();
   await page.locator("#password").fill("correct-horse");
@@ -238,6 +248,7 @@ test("sign-up without a session (confirmation drifted ON) is said out loud", asy
   await page.locator("#email").fill("a@example.com");
   await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   // C3: not an error — Sign In with the email filled in, the next step said in green, no second Create Account
   await expect(page.locator("h1")).toHaveText("Sign In");
@@ -453,6 +464,7 @@ test("SN-2 signed-in join asks for the name: no page opens until it is saved, th
   await signIn(page, "correct-horse");
   await expect(page.locator("#code")).toBeVisible();                      // signed in, not a member: the old bypass
   await page.locator("#code").fill("ABCD-EFGH-JK");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Your Name");
   await page.goto("home/");                                               // trying to skip it
@@ -578,6 +590,7 @@ for (const [lang, text, dir] of [
     await page.locator("#dname").fill("Sam");
     await page.locator("#email").fill("a@example.com");
     await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#cnsJoin").check();   // CNS: the required join box
     await page.locator("#go").click();
     await expect(page.locator("#msg")).toHaveText(text);
     await expect(page.locator("html")).toHaveAttribute("dir", dir);
@@ -602,6 +615,7 @@ for (const [lang, text] of [
     await page.locator("#dname").fill("Sam");
     await page.locator("#email").fill("a@example.com");
     await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#cnsJoin").check();   // CNS: the required join box
     await page.locator("#go").click();
     await expect(page.locator("#msg")).toHaveText(text);
     await expect(page.locator("#code")).toBeVisible();
@@ -631,6 +645,7 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await app.locator("#dname").fill("Sam");
   await app.locator("#email").fill("b@example.com");
   await app.locator("#password").fill("long-enough-pw");
+  await app.locator("#cnsJoin").check();   // CNS: the required join box
   await app.locator("#go").click();
   await expect.poll(() => appStub.calls.filter((c) => c.name === "jc_join").length).toBe(1);
   expect(appStub.calls.find((c) => c.name === "jc_join").args.p_community).toBe("e2e");
@@ -660,6 +675,7 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await tab.locator("#dname").fill("Sam");
   await tab.locator("#email").fill("a@example.com");
   await tab.locator("#password").fill("long-enough-pw");
+  await tab.locator("#cnsJoin").check();   // CNS: the required join box
   await tab.locator("#go").click();
   await expect.poll(() => calls.filter((c) => c.name === "jc_join").length).toBe(1);
   expect(calls.find((c) => c.name === "jc_join").args.p_community).toBe("e2e");
@@ -714,6 +730,7 @@ for (const lang of ["en", "ar"]) {
     await page.locator("#email").fill("a@example.com");
     await page.locator("#dname").fill("Sam");
     await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#cnsJoin").check();   // CNS: the required join box
     await page.locator("#go").click();
     await page.locator("#toSigninTaken").click();
     await page.locator("#password").fill("correct-horse");
@@ -753,6 +770,7 @@ for (const lang of ["en", "ar"]) {
     await page.locator("#dname").fill("Sam");
     await page.locator("#email").fill("a@example.com");
     await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#cnsJoin").check();   // CNS: the required join box
     await page.locator("#go").click();
     const msg = lang === "ar" ? "هذا البريد الإلكتروني مسجّل بالفعل في كومنز الاختبار." : "This email is already in E2E Test Commons.";
     await expect(page.locator("#elsewhereMsg")).toHaveText(msg);
@@ -774,6 +792,7 @@ test("LV2: ALREADY_MEMBER_ELSEWHERE with no community to name still says it in p
   await page.locator("#dname").fill("Sam");
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("This email is already in another community. Leave it in My Home first, or use another email.");
 });
