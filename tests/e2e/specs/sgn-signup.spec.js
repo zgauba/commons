@@ -64,7 +64,7 @@ test("row 2: step 4 has no See the steps link (iPhone Safari), and changing a pi
   await claimHome(page);
   await savePin(page);
   await expect(h1(page)).toHaveText("Stay in the loop");
-  await expect(page.locator("#loop ol.ahssteps li")).toHaveCount(3);       // the steps are right there
+  await expect(page.locator("#loop ol.ahssteps > li")).toHaveCount(3);       // the steps are right there
   await expect(page.locator('#loop a[href$="help/install/"]')).toHaveCount(0);
   await expect(page.locator("#loop")).not.toContainText("See the steps");
   await page.locator("#loopLater").click();
