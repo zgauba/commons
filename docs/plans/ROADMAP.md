@@ -38,7 +38,7 @@ step before residents. The `e2e` test community stays the place to try everythin
 organizer code~~ ✓ RE-1/RE-2 2026-12-14 · ~~structural
 audit of the grant model~~ ✓ audited 2026-12-12 (`docs/qa/grant-model-audit-2026-12-12.md`: 0 critical / 0 high, 5
 medium; fixes go in the retire-code migration, G5 with the account-deletion fixes) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · **Help site**
-(resident user guide + organizer guide; replaces the separate organizer guide item) · Halloween site retirement · free-tier decision (Pro before resident data) · **CNS server-side consent gate** (Zeeshan 2026-12-19; R8 "Legal pack").
+(resident user guide + organizer guide; replaces the separate organizer guide item) · ~~Halloween site retirement~~ (site gone: zgauba.github.io private, Zeeshan 2026-12-19; only the SignalPost `jh_` data deletion is left, his call when) · ~~free-tier decision~~ stay on Free (Zeeshan 2026-12-19) · **CNS server-side consent gate** (Zeeshan 2026-12-19; R8 "Legal pack").
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
 **After the Events launch, in order** (each switched on for Jubail through AM-1 when ready): Cats pre-launch work
@@ -746,6 +746,8 @@ No switch.
    Over budget → digests roll to the next day; password resets and invites are never held.
 10. **Measure it:** App Health shows emails sent per day by kind, plus any roll-over.
 
+**Sender addresses (Zeeshan 2026-12-19, agreed):** digest from `Jubail Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Jubail Commons <account@commons.ae>`; never a `noreply@` address. Needs `commons.ae` verified in Resend (SPF, DKIM, DMARC records in Cloudflare DNS) before R8; today only `onboarding@resend.dev` works (BKP-b). Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
+
 **Built from these rules (each its own `/plan-change`):**
 - **Daily digest email** **(→ after launch, tagged 2026-12-09: needs R8 custom SMTP; Cats vet reminders wait on it)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
   `/db-rehearse` (digest queue, budget counter, per-person email preferences + confirmed address).
@@ -902,7 +904,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   shows the season totals. Needs a short `/plan-change`: map each total onto the numbers screen, check it renders for an
   event with no Commons sign-ups, one migration via `/db-rehearse`; no resident data (totals only). **Order:** import
   before the `jh_` deletion below, and keep its totals table (zgauba.github.io#240) until the import is verified.
-- **Retire the Halloween site** (Zee 2026-12-11: zgauba.github.io went private, so the Halloween site, `/jubail/` and
+- **Retire the Halloween site** (Zeeshan 2026-12-19: retired, the repo is private; the `jh_` deletion below is the only thing left) (Zee 2026-12-11: zgauba.github.io went private, so the Halloween site, `/jubail/` and
   old `zgauba.github.io/commons/` links 404; **accepted**, no pointer page; commons.ae is the address). Leftovers in
   this repo removed by HCL (`canonical.js`, the `halloween_archive` link, the admin.js comment). **Left:** delete the
   `jh_` rows and RPCs in SignalPost, keeping totals only (the site promised "Data deleted after the season";
@@ -987,7 +989,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - ~~**Flaky e2e test:** `admin-admins.spec.js:348`~~ ✓ **Fixed 2026-11-27** (contract `docs/plans/flaky-admin-admins-contract.md`): `openAdmins` now waits for the lists to load before a test changes the backend; the test holds one list read back so the race runs every time.
 - **Structural audit of the grant model** (synthesis S4, KG 14) — `/structural-audit` over `supabase/commons/`
   after the last migration (R6), then one hardening migration via `/db-rehearse`.
-- **Free-tier decision** (synthesis S5, KG 8) — pricing checked 2026-11-06: egress is fine on Free (5 GB vs
+- ✅ **Free-tier decision: STAY ON FREE** (Zeeshan 2026-12-19: "we will remain on free tier as we implemented backup on mac mini"). Backups = BKP nightly dump on the Mac mini; the 1-week auto-pause is covered by its keep-alive call; Pro-only leaked-password protection is accepted as not available. Still open from the old plan: tile provider, Resend key + verified `commons.ae` sending domain (R8 Email), the canary's 60-day auto-disable. Original entry: **Free-tier decision** (synthesis S5, KG 8) — pricing checked 2026-11-06: egress is fine on Free (5 GB vs
   ≈ 0.5 GB per event night); the reasons to upgrade are **no automatic backups on Free**, Pro-only leaked-password
   protection, and the 1-week auto-pause. Plan: **Pro at R8** ($25/month, spend cap on) — retire or move SignalPost
   out of the org first, or it adds $10/month. Same sitting: choose the tile provider, set the Resend key, plan for
@@ -1054,7 +1056,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     no third parties" wording is amended per the PII-only-when-necessary rule: per purpose, minimal, never silent.
     Account email only; every other email kind is opt-in (address confirmed at opt-in). Name each processor and where
     it is (cross-border: check the UAE data protection law). No "last seen" (rule 4 dropped for v1).
-- Free-tier auto-pause resolved.
+- ~~Free-tier auto-pause resolved.~~ Covered by the BKP keep-alive on the Mac mini (Zeeshan 2026-12-19: staying on Free).
 - ~~**"No third parties" vs map tiles**~~ ✓ 2026-12-16: the "no third parties" promise is gone from the app copy;
   the Privacy Policy names OpenStreetMap and Esri.
 - ✓ **Map tile provider: keep today's setup** (Zeeshan 2026-12-16: "we have to be able to use this map as that is the
