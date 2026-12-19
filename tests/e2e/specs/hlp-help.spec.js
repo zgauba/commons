@@ -1,0 +1,283 @@
+// HLP — the Help site (docs/plans/HLP-contract.md rows 1–11): index + search, every page EN and AR, the guide names only
+// real buttons, links resolve, axe, the install page's step pictures, the hide rule for modules that are off.
+const { test, expect } = require("@playwright/test");
+const AxeBuilder = require("@axe-core/playwright").default;
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+const { stubBackend, ok, CONFIG } = require("./stub");
+const { fakePush } = require("./push-backend");
+const { loadStrings, ROOT } = require("./strings-load");
+
+// ---------- the page text, read the way the browser reads it ----------
+function loadHelp() {
+  const ctx = {};
+  vm.createContext(ctx);
+  const src = ["content.js", "content-start.js", "content-sections.js", "content-organizers.js"]
+    .map((f) => fs.readFileSync(path.join(ROOT, "help", f), "utf8")).join("\n;\n");
+  vm.runInContext(src + ";this.H = JC_HELP;", ctx);
+  return ctx.H;
+}
+const H = loadHelp();
+const S = loadStrings();
+const SLUGS = H.pages.map((p) => p.slug);
+const GUIDES = SLUGS.filter((s) => !H.pages.find((p) => p.slug === s).external);
+
+// contract row 2: the topics each page must have, as section ids
+const IDS = {
+  "getting-started": "code account claim-home pin-home sign-in forgot-password app",
+  home: "commons-home my-home household account bottom-bar start-page language leave-delete",
+  events: "list sign-up map homes-list my-sign-up event-night reports",
+  notifications: "kinds turn-on sections blocked for-you turn-off",
+  privacy: "neighbours household organizers admins your-data policy",
+  bookings: "places list-map book my-bookings private limits official organizers",
+  pets: "directory my-pets add-pet missing report-seeing out-alone stray-cats organizers",
+  cats: "what report-stray my-reports volunteers coordinators",
+  community: "map homes parcels info organizers",
+  marketplace: "buy-sell post-listing my-listings borrow report organizers",
+  organizers: "levels community-admin event-organizers event-admins module-admins programmes get-access scenarios s-member-left s-helper s-wrong-pin s-out-of-treats s-locked s-remove-signup s-link-stops",
+  "organizers/events": "new-event questions publish sign-ups announcement event-night close",
+  "organizers/community": "admins households codes announcement health section-names modules info-pages feedback admin-log",
+};
+const MODS = ["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"];
+const cfg = (on) => Object.assign({}, CONFIG, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: on.includes(m) }])) });
+const ALL_ON = cfg(MODS);
+
+async function open(page, url, { lang, config = ALL_ON, status } = {}) {
+  if (lang) await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  const rpc = { jc_config_get: () => (status ? { status, body: { message: "x" } } : ok(config)) };
+  const st = await stubBackend(page, { rpc });
+  await page.goto(url);
+  await expect(page.locator("h1")).toBeVisible();
+  return st;
+}
+const dictText = (l, k) => S[l][k].replace(/\s*\(?\{[a-z]\}\)?$/, "");
+const sectionIds = (page) => page.locator("article.legal h2[id], article.legal h3[id]").evaluateAll((els) => els.map((e) => e.id));
+const blockCounts = (page) => page.locator("article.legal").evaluate((a) => {
+  const out = {}; let cur = "";
+  for (const e of a.children) { if (/^H[23]$/.test(e.tagName)) { cur = e.id; out[cur] = 0; } else if (cur) out[cur] += e.tagName === "P" ? 1 : e.querySelectorAll("li").length || 1; }
+  return out;
+});
+
+// ---------- row 9: the structure takes a page with one entry ----------
+test("every page in the list has a folder, an index.html and text in both languages", () => {
+  for (const p of H.pages) {
+    expect(fs.existsSync(path.join(ROOT, "help", p.slug, "index.html")), p.slug).toBe(true);
+    for (const l of ["en", "ar"]) expect(H.text[p.slug] && H.text[p.slug][l] && H.text[p.slug][l].title, p.slug + " " + l).toBeTruthy();
+  }
+  expect(fs.existsSync(path.join(ROOT, "help", "index.html"))).toBe(true);
+  expect(SLUGS.length).toBe(14);
+});
+
+// ---------- row 4: the guide names only real buttons ----------
+test("every {{key}} in the guide is a real app string in EN and AR; no hand-typed bold; no stray markup", () => {
+  for (const [slug, t] of Object.entries(H.text)) for (const l of ["en", "ar"]) {
+    const strs = [];
+    for (const s of t[l].sections || []) { strs.push(s.h); for (const b of s.b) typeof b === "string" ? strs.push(b) : strs.push(...(b[0] === "note" ? [b[1]] : b[1])); }
+    for (const s of strs) {
+      for (const m of s.matchAll(/\{\{([a-z0-9_]+)\}\}/g)) {
+        const v = S[l][m[1]];
+        expect(v, `${slug} ${l} {{${m[1]}}}`).toBeTruthy();
+        expect(v.replace(/\s*\(?\{[a-z]\}\)?$/, ""), `${slug} ${l} {{${m[1]}}} has a placeholder in the middle`).not.toMatch(/\{[a-z]\}/);
+      }
+      expect(s, `${slug} ${l}`).not.toMatch(/\*\*|\[\[(?![a-z/-]+(#[a-z-]+)?\]\])|TODO|CONFIRM/);
+      for (const m of s.matchAll(/\[\[([a-z/-]+)(?:#([a-z-]+))?\]\]/g)) {
+        expect(H.text[m[1]], `${slug} links to ${m[1]}`).toBeTruthy();
+        if (m[2]) expect((H.text[m[1]][l].sections || []).map((x) => x.id), `${slug} → ${m[1]}#${m[2]}`).toContain(m[2]);
+      }
+    }
+  }
+});
+
+// ---------- row 1: the index ----------
+test("index, EN: the fourteen topics in three groups, only jc_config_get asked, search works", async ({ page }) => {
+  const st = await open(page, "help/");
+  await expect(page.locator("h1")).toHaveText("Help");
+  await expect(page.locator("#helpTopics a.setrow")).toHaveCount(14);
+  await expect(page.locator("h2.group")).toHaveText(["Start here", "Sections of Commons", "Organizers"]);
+  await expect(page.locator('a.setrow[data-page="install"]')).toHaveAttribute("href", /help\/install\/$/);
+  const asked = st.calls.map((c) => c.name);
+  expect(asked.every((n) => n === "jc_config_get"), asked.join()).toBe(true);
+  expect(st.escaped).toEqual([]);
+
+  await page.locator("#helpQ").fill("sign up");
+  const res = page.locator("#helpResults a.setrow");
+  expect(await res.count()).toBeGreaterThan(0);
+  await expect(page.locator("#helpTopics")).toBeHidden();
+  const first = await res.first().getAttribute("href");
+  expect(first).toMatch(/help\/[a-z/-]+\/#[a-z-]+$/);
+  await page.locator("#helpQ").fill("zzzzqq");
+  await expect(page.locator("#helpNone")).toHaveText("Nothing matches.");
+  await page.locator("#helpQ").fill("");
+  await expect(page.locator("#helpTopics")).toBeVisible();
+});
+
+test("index, AR: topics, search finds an Arabic section with or without short vowels", async ({ page }) => {
+  await open(page, "help/", { lang: "ar" });
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("h1")).toHaveText("المساعدة");
+  await expect(page.locator("#helpTopics a.setrow")).toHaveCount(14);
+  await page.locator("#helpQ").fill("نسيت كلمة المرور");
+  await expect(page.locator("#helpResults a.setrow").first()).toHaveAttribute("href", /getting-started\/#forgot-password$/);
+  await page.locator("#helpQ").fill("نَسِيتَ كلمة المرور");
+  await expect(page.locator("#helpResults a.setrow").first()).toHaveAttribute("href", /getting-started\/#forgot-password$/);
+});
+
+// ---------- rows 2 + 3: every page, EN and AR ----------
+for (const slug of GUIDES) {
+  test(`${slug}: EN has its topics, no stray markup, links home and to the index; AR is right-to-left with the same sections and blocks`, async ({ page }) => {
+    const st = await open(page, `help/${slug}/`);
+    const ids = IDS[slug].split(" ");
+    const en = await sectionIds(page);
+    for (const id of ids) expect(en, slug).toContain(id);
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await expect(page.locator("h1")).toHaveText(H.text[slug].en.title);
+    const text = await page.locator("main").innerText();
+    expect(text).not.toMatch(/\{\{|\}\}|\[\[|\*\*|TODO|CONFIRM/);
+    await expect(page.locator("#toHome")).toHaveAttribute("href", /\/$/);
+    await expect(page.locator("#helpAll")).toHaveAttribute("href", /help\/$/);
+    const shared = !H.pages.find((p) => p.slug === slug).module;
+    if (!shared) await expect(page.locator("#applies")).toBeVisible();
+    const names = st.calls.map((c) => c.name);
+    expect(names.every((n) => n === "jc_config_get"), names.join()).toBe(true);
+    if (shared) expect(names).toEqual([]);
+    const enCounts = await blockCounts(page);
+
+    await page.locator("#langBtn").click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.locator("h1")).toHaveText(H.text[slug].ar.title);
+    expect(await sectionIds(page)).toEqual(en);
+    expect(await blockCounts(page)).toEqual(enCounts);
+    expect(await page.locator("main").innerText()).not.toMatch(/\{\{|\}\}|\[\[|\*\*/);
+    await page.locator("#langBtn").click();
+    await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
+    await expect(page.locator("h1")).toHaveText(H.text[slug].en.title);
+  });
+}
+
+test("household invite section names Invite Someone to This Home, once, the expiry and the 4-member limit; organizers has all seven scenarios with two sentences each", async ({ page }) => {
+  await open(page, "help/home/");
+  const t = await page.locator("#household").evaluate((h) => { let s = ""; for (let e = h.nextElementSibling; e && !/^H[23]$/.test(e.tagName); e = e.nextElementSibling) s += e.innerText + " "; return s; });
+  expect(t).toContain(dictText("en", "mh_invite"));
+  expect(t).toMatch(/works once/);
+  expect(t).toMatch(/expires/);
+  expect(t).toMatch(/4 members/);
+  await open(page, "help/organizers/");
+  for (const id of ["s-member-left", "s-helper", "s-wrong-pin", "s-out-of-treats", "s-locked", "s-remove-signup", "s-link-stops"]) {
+    const body = await page.locator("#" + id).evaluate((h) => { let s = ""; for (let e = h.nextElementSibling; e && !/^H[23]$/.test(e.tagName); e = e.nextElementSibling) s += e.innerText + " "; return s; });
+    expect((body.match(/[.!?](\s|$)/g) || []).length, id).toBeGreaterThanOrEqual(2);
+  }
+  await expect(page.locator("#s-link-stops + p")).toContainText("60 days");
+});
+
+// ---------- row 5: links ----------
+test("every link on every Help page resolves to a page and, for #id, to a section that exists; the app's own link target works", async ({ page, request, baseURL }) => {
+  const seen = new Set();
+  for (const slug of ["index", ...SLUGS]) {
+    await open(page, slug === "index" ? "help/" : `help/${slug}/`);
+    const hrefs = await page.locator("main a[href], footer a[href]").evaluateAll((as) => as.map((a) => a.href));
+    for (const h of hrefs) {
+      const u = new URL(h);
+      if (u.origin !== new URL(baseURL).origin || seen.has(h)) continue;
+      seen.add(h);
+      const r = await request.get(u.origin + u.pathname);
+      expect(r.status(), h).toBe(200);
+      const m = u.pathname.match(/\/help\/(.+?)\/$/);
+      if (u.hash && m) {
+        expect((((H.text[m[1]] || {}).en || {}).sections || []).map((s) => s.id), h).toContain(u.hash.slice(1));
+      }
+    }
+  }
+  expect((await request.get("help/install/")).status()).toBe(200);
+  const landing = fs.readFileSync(path.join(ROOT, "assets/landing.js"), "utf8");
+  expect(landing).toContain('"help/install/"');
+});
+
+// ---------- row 6: axe ----------
+for (const slug of ["index", ...SLUGS]) for (const lang of ["en", "ar"]) {
+  test(`axe: ${slug} (${lang}) has no serious or critical issue; one h1; the search box has a label`, async ({ page }) => {
+    await open(page, slug === "index" ? "help/" : `help/${slug}/`, { lang });
+    await expect(page.locator("h1")).toHaveCount(1);
+    if (slug === "index") await expect(page.locator("#helpQ")).toHaveAttribute("aria-label", /.+/);
+    const r = await new AxeBuilder({ page }).analyze();
+    const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(bad.map((v) => v.id + ": " + v.nodes.map((n) => n.target.join(" ")).join(" | ")), `${slug} ${lang}`).toEqual([]);
+  });
+}
+
+// ---------- row 7 (overflow part): nothing wider than the phone ----------
+test("no page scrolls sideways at phone width, EN and AR", async ({ page }) => {
+  for (const lang of ["en", "ar"]) for (const slug of ["index", ...SLUGS]) {
+    await open(page, slug === "index" ? "help/" : `help/${slug}/`, { lang });
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(over, `${slug} ${lang}`).toBeLessThanOrEqual(0);
+  }
+});
+
+// ---------- row 9: install page pictures ----------
+const UA = {
+  android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  samsung: "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36",
+};
+for (const [phone, ua] of [["iphone", null], ["android", UA.android], ["samsung", UA.samsung]]) for (const lang of ["en", "ar"]) {
+  test(`install page, ${phone} (${lang}): a picture with alt text and drawn words in the page language, inside the phone width, plus a Help link`, async ({ page }) => {
+    await fakePush(page, ua ? { ua } : {});
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await stubBackend(page, { rpc: {} });
+    await page.goto("help/install/");
+    const svg = page.locator("figure.hlpfig svg");
+    await expect(svg).toBeVisible();
+    expect(await svg.getAttribute("aria-label")).toBe(H.ui[lang]["pic_" + phone]);
+    expect(await svg.getAttribute("data-source")).toMatch(/^[a-z-]+$/);
+    const words = await svg.locator("text").evaluateAll((ts) => ts.map((t) => t.textContent));
+    expect(words.length).toBeGreaterThan(0);
+    for (const w of words) lang === "ar" ? (expect(w).toMatch(/[\u0600-\u06ff]/), expect(w).not.toMatch(/[A-Za-z]/)) : expect(w).toMatch(/[A-Za-z]/);
+    const box = await svg.boundingBox();
+    expect(box.width).toBeGreaterThan(100);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+    await expect(page.locator("#helpAll")).toHaveAttribute("href", "../");
+    await expect(page.locator("#steps")).toContainText(lang === "ar" ? "الشاشة الرئيسية" : "Home");
+  });
+}
+test("install page research file names a source and a version for each phone", () => {
+  const f = fs.readFileSync(path.join(__dirname, "../../../docs/qa/hlp/install-pictures-research.md"), "utf8");
+  for (const k of ["iphone-share-bottom-toolbar", "chrome-more-menu-add-to-home-screen", "samsung-hamburger-bottom-right-add-page-to-home-screen", "support.apple.com", "developer.chrome.com", "ushl.samsung.com", "iOS 27", "Chrome 68"]) expect(f).toContain(k);
+});
+
+// ---------- row 11: the hide rule ----------
+test("modules off: their rows and search results are hidden, their page says so; shared pages always show; all on / config failing: everything shows", async ({ page }) => {
+  const partial = cfg(["events", "pets"]);
+  await open(page, "help/", { config: partial });
+  await expect(page.locator("#helpTopics a.setrow")).toHaveCount(14 - 4);       // bookings, cats, community, marketplace hidden
+  for (const s of ["bookings", "cats", "community", "marketplace"]) await expect(page.locator(`a.setrow[data-page="${s}"]`)).toHaveCount(0);
+  for (const s of ["events", "pets", "install", "organizers"]) await expect(page.locator(`a.setrow[data-page="${s}"]`)).toHaveCount(1);
+  await page.locator("#helpQ").fill("tennis");                                  // a word only the Bookings page has
+  await expect(page.locator("#helpNone")).toBeVisible();
+
+  await open(page, "help/bookings/", { config: partial });
+  await expect(page.locator("#off")).toHaveText("This section isn't switched on in your community");
+  await expect(page.locator("#places")).toHaveCount(0);
+  await expect(page.locator("#helpAll")).toBeVisible();
+  await open(page, "help/events/", { config: partial });
+  await expect(page.locator("#sign-up")).toBeVisible();
+  await expect(page.locator("#applies")).toContainText("Events");
+  await open(page, "help/organizers/", { config: cfg([]) });
+  await expect(page.locator("#levels")).toBeVisible();
+
+  await open(page, "help/", { config: ALL_ON });
+  await expect(page.locator("#helpTopics a.setrow")).toHaveCount(14);
+  await open(page, "help/", { status: 500 });                                    // the read fails: fail open
+  await expect(page.locator("#helpTopics a.setrow")).toHaveCount(14);
+  await open(page, "help/bookings/", { status: 500 });
+  await expect(page.locator("#places")).toBeVisible();
+  await expect(page.locator("#applies")).toBeVisible();
+});
+
+test("modules off, Arabic: the page says so in Arabic and the row is hidden", async ({ page }) => {
+  await open(page, "help/cats/", { lang: "ar", config: cfg(["events"]) });
+  await expect(page.locator("#off")).toHaveText("هذا القسم غير مفعّل في مجتمعك");
+  await open(page, "help/", { lang: "ar", config: cfg(["events"]) });
+  await expect(page.locator('a.setrow[data-page="cats"]')).toHaveCount(0);
+});

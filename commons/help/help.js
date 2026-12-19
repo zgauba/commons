@@ -1,0 +1,163 @@
+/* The Help site (HLP, docs/plans/HLP-contract.md): renders /help/ (the index with search) and every guide page from
+   the text in content*.js, in the reader's language. Static: no sign-in. The only network request is the anonymous
+   jc_config_get, once, to hide the pages of a module the community has switched off; if it fails or takes more than
+   3 seconds every page shows. <body data-help="index|<slug>" data-root="<path back to commons/>">. */
+var SLUG = document.body.getAttribute("data-help");
+var ROOT = document.body.getAttribute("data-root");
+var CFG = null;                       /* the community's settings, or null (not read / failed): then everything shows */
+var HASH = location.hash.replace("#", "");
+
+function ui(k){ return JC_HELP.ui[jcLang() === "ar" ? "ar" : "en"][k]; }
+function lang(){ return jcLang() === "ar" ? "ar" : "en"; }
+function pageDef(slug){ return JC_HELP.pages.filter(function(p){ return p.slug === slug; })[0]; }
+function pageText(slug){ var t = JC_HELP.text[slug]; return t ? t[lang()] : null; }
+function href(slug, id){ return ROOT + "help/" + slug + "/" + (id ? "#" + id : ""); }
+function visible(p){
+  if (!p.module || !CFG) return true;
+  return p.module.some(function(m){ return jcModuleOn(CFG, m); });
+}
+function moduleNames(p){ return p.module ? p.module.map(function(m){ return jcT("module_" + m); }).join(" / ") : ""; }
+
+/* the app's own name for a button / screen; "Report Seeing {n}" and "Waiting for you ({n})" lose their trailing count / name */
+function nm(k){ return jcT(k).replace(/\s*\(?\{[a-z]\}\)?$/, ""); }
+
+/* {{key}} → the app's own name for it, bold; [[slug]] / [[slug#id]] → a link to that page. Escaped first. */
+function rich(t){
+  return esc(t)
+    .replace(/\{\{([a-z0-9_]+)\}\}/g, function(m, k){ return "<b>" + esc(nm(k)) + "</b>"; })
+    .replace(/\[\[([a-z/-]+)(?:#([a-z-]+))?\]\]/g, function(m, s, id){
+      var tx = pageText(s);
+      return '<a href="' + esc(href(s, id)) + '">' + esc(tx ? tx.title : s) + "</a>";
+    });
+}
+/* the same text without markup, for searching */
+function plain(t){
+  return String(t)
+    .replace(/\{\{([a-z0-9_]+)\}\}/g, function(m, k){ return nm(k); })
+    .replace(/\[\[([a-z/-]+)(?:#([a-z-]+))?\]\]/g, function(m, s){ var tx = pageText(s); return tx ? tx.title : s; });
+}
+function blockText(b){
+  if (typeof b === "string") return plain(b);
+  return b[0] === "note" ? plain(b[1]) : b[1].map(plain).join(" ");
+}
+
+function block(b){
+  if (typeof b === "string") return '<p class="legp">' + rich(b) + "</p>";
+  if (b[0] === "note") return '<div class="panel"><p class="help">' + rich(b[1]) + "</p></div>";
+  var tag = b[0] === "ol" ? "ol" : "ul";
+  return "<" + tag + ' class="legul">' + b[1].map(function(x){ return "<li>" + rich(x) + "</li>"; }).join("") + "</" + tag + ">";
+}
+function section(s){
+  var h = /^s-/.test(s.id) ? "h3" : "h2";
+  return "<" + h + ' class="leg' + h + '" id="' + esc(s.id) + '">' + esc(s.h) + "</" + h + ">" + s.b.map(block).join("");
+}
+
+function rows(slugs){
+  return '<ul class="setrows helprows">' + slugs.map(function(s){
+    var tx = pageText(s);
+    return "<li>" + '<a class="setrow" data-page="' + esc(s) + '" href="' + esc(href(s)) + '"><span><b>' + esc(tx.title) + "</b>" +
+      "<small>" + esc(tx.lede) + "</small></span>" + JC_CHEVRON + "</a></li>";
+  }).join("") + "</ul>";
+}
+function group(g, p){
+  var list = JC_HELP.pages.filter(function(x){ return x.group === g && visible(x); }).map(function(x){ return x.slug; });
+  return list.length ? '<h2 class="group">' + esc(ui("g_" + g)) + "</h2>" + rows(list) : "";
+}
+
+/* search over the text on the phone: every section of every page that is shown, plus the install page's title */
+function search(q){
+  var out = [];
+  JC_HELP.pages.forEach(function(p){
+    if (!visible(p)) return;
+    var tx = pageText(p.slug);
+    if (!tx) return;
+    if (!tx.sections) {
+      if (jcMatches(q, [tx.title, tx.lede])) out.push({ slug: p.slug, id: "", title: tx.title, sub: tx.lede });
+      return;
+    }
+    tx.sections.forEach(function(s){
+      if (jcMatches(q, [s.h, s.b.map(blockText).join(" ")])) out.push({ slug: p.slug, id: s.id, title: s.h, sub: tx.title });
+    });
+  });
+  return out;
+}
+function resultsHtml(q){
+  if (!q.trim()) return "";
+  var r = search(q);
+  if (!r.length) return '<p class="help" role="status" id="helpNone">' + esc(ui("none")) + "</p>";
+  return '<h2 class="group">' + esc(ui("results")) + "</h2>" +
+    '<ul class="setrows helprows" id="helpResults">' + r.map(function(x){
+      return "<li>" + '<a class="setrow" href="' + esc(href(x.slug, x.id)) + '"><span><b>' + esc(x.title) + "</b><small>" + esc(x.sub) + "</small></span>" + JC_CHEVRON + "</a></li>";
+    }).join("") + "</ul>";
+}
+
+function index(){
+  var q = (el("helpQ") || {}).value || "";
+  el("view").innerHTML =
+    "<h1>" + esc(ui("title")) + "</h1>" +
+    '<p class="sub">' + esc(ui("lede")) + "</p>" +
+    jcSearchHtml({ id: "helpQ", placeholder: ui("search"), value: q }) +
+    '<div id="helpFound">' + resultsHtml(q) + "</div>" +
+    '<div id="helpTopics"' + (q.trim() ? " hidden" : "") + ">" + group("start") + group("sections") + group("organizers") + "</div>" +
+    '<div class="legnav"><a class="btn ghost" id="toHome" href="' + ROOT + '">' + esc(ui("back_home")) + "</a></div>";
+  el("helpQ").addEventListener("input", function(){
+    var v = el("helpQ").value;
+    el("helpFound").innerHTML = resultsHtml(v);
+    el("helpTopics").hidden = !!v.trim();
+  });
+}
+
+function guide(){
+  var p = pageDef(SLUG), tx = pageText(SLUG);
+  var body;
+  if (!visible(p)) {
+    body = '<div class="panel"><h2 class="legh2" id="off">' + esc(ui("off_title")) + '</h2><p class="legp">' + esc(ui("off_text")) + "</p></div>";
+  } else {
+    body = (p.module ? '<div class="panel"><p class="help" id="applies">' + esc(ui("applies").replace("{m}", moduleNames(p))) + "</p></div>" : "") +
+      tx.sections.map(section).join("");
+  }
+  var rel = (tx.related || []).filter(function(s){ return pageDef(s) && visible(pageDef(s)); });
+  el("view").innerHTML =
+    '<article class="legal"><h1>' + esc(tx.title) + "</h1>" +
+    (visible(p) ? '<p class="sub">' + esc(tx.lede) + "</p>" : "") + body + "</article>" +
+    (visible(p) && rel.length ? '<h2 class="group">' + esc(ui("related")) + "</h2>" + rows(rel) : "") +
+    '<div class="legnav"><a class="btn ghost" id="helpAll" href="' + ROOT + 'help/">' + esc(ui("all_help")) + "</a>" +
+    '<a class="btn ghost" id="toHome" href="' + ROOT + '">' + esc(ui("back_home")) + "</a></div>";
+}
+
+function render(){
+  var tx = SLUG === "index" ? { title: ui("title") } : pageText(SLUG);
+  document.title = tx.title + " — " + jcT("platform_brand");
+  el("homeLink").textContent = jcT("platform_brand");
+  el("langBtn").textContent = jcT("toggle_label");
+  jcFooter(ROOT);
+  if (SLUG === "index") index(); else guide();
+}
+
+el("langBtn").addEventListener("click", function(){
+  jcSetLang(jcLang() === "ar" ? "en" : "ar");
+  render();
+});
+
+/* the shared pages never ask; the index and the module pages ask once, and show everything if that fails */
+function needsConfig(){
+  if (SLUG === "index") return true;
+  var p = pageDef(SLUG);
+  return !!(p && p.module);
+}
+function start(){
+  jcSetLang(jcLang());
+  var done = false;
+  function go(){
+    if (done) return;
+    done = true;
+    render();
+    if (HASH && el(HASH)) el(HASH).scrollIntoView();
+  }
+  if (!needsConfig()) return go();
+  el("view").setAttribute("aria-busy", "true");
+  var timer = setTimeout(go, 3000);                 /* slow network: show everything */
+  jcAnon("jc_config_get", { p_community: jcCommunity() }).then(function(c){ if (!done && jcObj(c)) CFG = c; }, function(){})
+    .then(function(){ clearTimeout(timer); go(); el("view").removeAttribute("aria-busy"); });
+}
+start();
