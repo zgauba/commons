@@ -103,6 +103,11 @@ gets `target="_blank" rel="noopener"` for that tap; otherwise neither attribute 
 | 11. Rules: every new EN string has its AR twin; Title Case buttons; module CSS restyles no bare element; tokens only | `strings-parity.spec.js`, `button-case.spec.js`, design-guard (CI) | |
 | 12. Full mobile suite green once at the end; no sleeps, retries or skips added | local `npx playwright test --project=mobile` count in `docs/qa/hlf-review-2026-12-20.md`; CI | |
 
+Re-agreed 2026-12-20 (self): #1: same tests, now in the spec that already sets each screen up (`hlf-help`, `cats`, `home` specs, shared helper `helpLands`); Check unchanged.
+Re-agreed 2026-12-20 (self): #7: same four forms plus the search-only case, split across `hlf-help.spec.js` and `home.spec.js` (claim home); the typed-input rule also recognises a form by its `data-form` / `data-area` when it has no id (code review M1), so more forms are covered, none fewer; Check unchanged.
+Re-agreed 2026-12-20 (self): #8: same one-test-per-box for all 8 boxes, placed in each screen's own spec (shared helper `searchX`) instead of a new `hlf-search.spec.js`; Check unchanged.
+Re-agreed 2026-12-20 (self): #10: two more screenshots added (`help-landed-section-{en,ar}.png`); the original eight are unchanged.
+
 ## Screens to match
 - The ? in the top bar: today's `#jcHelpBtn` on Events (30px circle, `.lang` look), unchanged.
 - Search box with ×: the shared field look (`docs/design.md` §5, Filters · search · sort choice); × in the muted ink,
