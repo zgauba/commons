@@ -809,7 +809,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   cards" (2026-12-14), which silently drops everything past the 4th. The home still shows the first 4 in the same order
   (missing → to-do → deadline → booking); a **Show N More** button reveals the rest in place (then Show Less), state kept
   across re-reads. The inbox entry below builds on it (its To do / News split and Seen ✕ apply to the full list).
-- **For You as the notification inbox, with dismiss**  ·  DB + app  ·  **pre-launch** (Zeeshan 2026-12-17: "an area
+- ✅ **For You as the notification inbox, with dismiss**  ·  DONE 2026-12-19 (#117, #122, docs/plans/INB-contract.md)  ·  DB + app  ·  **pre-launch** (Zeeshan 2026-12-17: "an area
   for Notifications so someone can see the notifications within the app and dismiss them … Like the Lost pet, I want
   to be able to dismiss it because I have seen it")  ·  needs `/plan-change` + `/db-rehearse`; its own lane after the
   "Add to Home Screen first" lane (both edit the For You card). One place, not a separate bell list: For You holds
