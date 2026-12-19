@@ -61,6 +61,7 @@ in your community keeps nothing.
 | Your name (required) | So your household, organizers and programme members know who they are dealing with |
 | Your community and the date you joined | To show you the right community and nothing from another |
 | Your settings (tab bar, start page, language, notification choices) | To keep the app the way you set it |
+| What you agreed to when you joined and when you claimed or joined a home: the version of this policy and the Terms you were shown, and the time | To show what you agreed to and when |
 | Sign-in records: time, IP address and browser type | Kept by our sign-in provider to keep you signed in and to spot misuse |
 | Counts of attempts (for example wrong codes, reports sent per day) | To limit abuse. Counted per account, not per device |
 
@@ -237,7 +238,8 @@ Because of section 6, your data leaves the UAE: it is stored in India and handle
 and on worldwide networks. The data protection laws of those countries differ from the UAE's.
 
 We do this because Commons cannot work without a database, a host and email, so the transfer is necessary to provide
-the service you asked for when you joined. By joining, you agree to this policy, including this section.
+the service you asked for when you joined. When you join, you are asked to confirm that you have read this policy,
+including this section.
 
 How it is protected: data travels encrypted; the database is closed to the public internet except through Commons'
 own checked functions; and we use each company under its data processing terms, which bind it to protect the data
@@ -268,6 +270,7 @@ and use it only on our instructions.
 | Organizer log, notices and the record of status changes | Organizer log: 24 months. Notices, once resolved, and status changes: 12 months. Booking status changes: 90 days. The log's link to an account, as the organizer who acted or the member acted on, is removed when that account is deleted |
 | Cats programme record (feeding visits, sightings, vet visits, incidents) | Kept as the programme's lasting record. When a volunteer's or coordinator's account is deleted, their name on what they logged is removed and the entry shows "Former volunteer" |
 | For You Seen marks | The item ends, or your account is deleted. |
+| The record of what you agreed to (version and time) | Your account is deleted. |
 | Activity record (date only) | 13 months after its date, then only totals not tied to any account or name; deleted with your account. [[GATE: metrics (MET)]] |
 
 ## 9. If you leave

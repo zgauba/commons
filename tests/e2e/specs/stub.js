@@ -79,6 +79,7 @@ async function stubBackend(page, opts = {}) {
     jc_hit_v2: () => ({ status: 204, body: null }),
     jc_active_mark: () => ({ status: 204, body: null }),
     jc_join_source_note: () => ({ status: 204, body: null }),
+    jc_consent_record: () => ({ status: 204, body: null }),   // CNS: join tick box + home acknowledgement record first
     jc_me_get: (args, ctx) => (ctx.signedIn ? ok(MEMBER) : raise("NOT_SIGNED_IN")),
     // HV2c: the hub's one For You read; an empty answer unless a spec gives its own
     jc_home_for_me: (args, ctx) => (ctx.signedIn ? ok({ v: 1, failed: [] }) : raise("NOT_SIGNED_IN")),
@@ -179,7 +180,5 @@ async function stubBackend(page, opts = {}) {
 }
 
 
-/* === CNS (Consent tick box + home-pin acknowledgement) additions === */
-/* === end CNS === */
 
 module.exports = { stubBackend, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };

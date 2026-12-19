@@ -571,8 +571,6 @@ function inbWire(box){
   });
 }
 
-/* === CNS (Consent tick box + home-pin acknowledgement) additions === */
-/* === end CNS === */
 
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");

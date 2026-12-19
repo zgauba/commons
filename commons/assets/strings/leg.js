@@ -4,15 +4,9 @@ Object.assign(JC_STRINGS.en, {
   leg_privacy_title: "Privacy Policy",
   leg_terms_title: "Terms of Use",
   leg_back: "Back to Commons",
-  leg_join_before: "By joining, you agree to the ",
-  leg_join_and: " and the ",
-  leg_join_after: ".",
 });
 Object.assign(JC_STRINGS.ar, {
   leg_privacy_title: "سياسة الخصوصية",
   leg_terms_title: "شروط الاستخدام",
   leg_back: "العودة إلى كومنز",
-  leg_join_before: "بانضمامك فإنك توافق على ",
-  leg_join_and: " و",
-  leg_join_after: ".",
 });

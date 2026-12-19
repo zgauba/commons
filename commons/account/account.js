@@ -18,6 +18,7 @@ var joinName = "";      /* the name typed on the account step (required, SN-2) �
 var signinEmail = "";   /* sign-up → Sign In hand-off (email taken / confirm first); memory only, used once */
 var handedEmail = "";   /* the email that hand-off was for: a different one signing in drops the typed name (shared phone) */
 var state = null;       /* last jcState() */
+var joinAgreed = false; /* CNS: the join box was ticked on this page visit (memory only); the record is made before jc_join */
 var justJoined = false; /* AHS: this page's own jc_join just worked → "Stay in the loop" once, then on; memory only */
 var loop = { st: null, on: false, busy: false, unknown: false };   /* AHS: this device's jc_push_status; Turned on here */
 
@@ -78,6 +79,8 @@ var VIEWS = {
         '<label>' + esc(jcT("join_code_label")) +
           '<input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>' +
         '<p class="help">' + esc(jcT("join_code_help")) + '</p>' +
+        /* CNS: signed in but not a member yet joins from here, so the required box is here too */
+        (signedIn ? jcConsentBoxHtml("join", "../", joinAgreed) : '') +
         msgBox() +
         '<button class="btn" id="go" type="submit">' + esc(jcT("join_continue")) + '</button>' +
       '</form>' +
@@ -87,9 +90,11 @@ var VIEWS = {
     el("code").value = joinCode;
     on("toSignin", function(){ joinCode = ""; show("signin"); });   /* plain Sign In: the join is dropped (LV2 code review M1) */
     on("signOut", doSignOut);
+    if (signedIn) el("cnsJoin").addEventListener("change", function(){ joinAgreed = this.checked; });
     onSubmit(function(){
       joinCode = el("code").value.trim();
       if (!joinCode) return showErr("CODE_MISSING");
+      if (signedIn && !joinAgreed) return showErr("CNS_JOIN_REQUIRED");
       if (signedIn) return doJoin("go");
       show("account");
     });
@@ -110,14 +115,13 @@ var VIEWS = {
         /* EMAIL_TAKEN: the way to Sign In, right under the message that says to (C1) */
         '<div class="row" id="takenRow" hidden><button class="btn ghost" type="button" id="toSigninTaken">' +
           esc(jcT("acct_signin_btn")) + '</button></div>' +
-        /* LEG: the policy and terms the join agrees to (the required tick box + its log come in the legal-pack DB lane) */
-        '<p class="help" id="legAgree">' + esc(jcT("leg_join_before")) +
-          '<a href="../legal/privacy/" target="_blank" rel="noopener">' + esc(jcT("leg_privacy_title")) + '</a>' + esc(jcT("leg_join_and")) +
-          '<a href="../legal/terms/" target="_blank" rel="noopener">' + esc(jcT("leg_terms_title")) + '</a>' + esc(jcT("leg_join_after")) + '</p>' +
+        /* CNS (ROADMAP R8 Legal pack): the required box; recorded with its version right before jc_join (doJoin) */
+        jcConsentBoxHtml("join", "../", joinAgreed) +
         '<button class="btn" id="go" type="submit">' + esc(jcT("join_create_btn")) + '</button>' +
       '</form>' +
       '<div class="links">' + linkBtn("back", "acct_back") + '</div>';
     el("dname").value = joinName;
+    el("cnsJoin").addEventListener("change", function(){ joinAgreed = this.checked; });
     on("back", function(){ joinName = el("dname").value; show("code"); });
     on("toSigninTaken", function(){ joinName = el("dname").value; signinEmail = val("email"); show("signin"); });
     onSubmit(doSignUp);
@@ -289,6 +293,7 @@ function doSignUp(){
   joinName = el("dname").value.trim();
   if (!joinName) return showErr("NAME_MISSING");          /* SN-2: required; no account is made without it */
   if (pw.length < 8) return showErr("WEAK_PASSWORD");
+  if (!joinAgreed) return showErr("CNS_JOIN_REQUIRED");   /* CNS: no account is made without the box ticked */
   busy("go", true);
   jcDb.auth.signUp({ email: email, password: pw })
     .then(function(r){
@@ -317,7 +322,9 @@ function saveJoinName(){
 /* jc_join: BAD_CODE comes back as HTTP 200 + {"error"} — rpc() rejects it. */
 function doJoin(btnId){
   busy(btnId, true);
-  return rpc("jc_join", { p_community: jcCommunity(), p_code: joinCode })
+  /* CNS: the consent record first; if it fails, no jc_join (a member is never made without one) */
+  return jcConsentRecord("join")
+    .then(function(){ return rpc("jc_join", { p_community: jcCommunity(), p_code: joinCode }); })
     .then(function(){ joinCode = ""; justJoined = true; return saveJoinName(); })
     .then(function(){ return jcJoinSourceNote(NEXT); })   /* MET: how they found Commons, once, totals only; never fails the join */
     .then(function(){ return afterAuth(); })
@@ -425,7 +432,7 @@ function doRecover(){
 }
 
 function doSignOut(){
-  joinName = ""; joinCode = ""; handedEmail = ""; signinEmail = ""; otherCfg = null;   /* a shared phone: never carry one person's typed name or code into the next account */
+  joinName = ""; joinCode = ""; handedEmail = ""; signinEmail = ""; otherCfg = null; joinAgreed = false;   /* a shared phone: never carry one person's typed name or code into the next account */
   /* WP-b: this device stops getting this person's pushes first (assets/push.js; never blocks: 3 s at most) */
   jcPushForget().then(function(){ return jcDb.auth.signOut(); }).then(function(){ state = { status: "signed_out" }; show("signin"); });
 }

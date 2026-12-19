@@ -506,5 +506,19 @@ function jcMatches(q, fields){
 }
 
 
-/* === CNS (Consent tick box + home-pin acknowledgement) additions === */
-/* === end CNS === */
+/* The version of the documents the boxes stand for (the Privacy Policy and Terms "Last updated" date). A bump: a new
+   jc_legal_versions row (migration) first, then this constant (docs/plans/CNS-contract.md). */
+var JC_CNS_VERSION = "2026-12-18";
+/* kind "join" | "home_location": recorded right before the step's own call; the step stops if this rejects */
+function jcConsentRecord(kind){ return rpc("jc_consent_record", { p_kind: kind, p_version: JC_CNS_VERSION }); }
+/* the required box (shared label.check); root = path back to the site root, for the join box's two links */
+function jcConsentBoxHtml(kind, root, checked){
+  var text = kind === "join"
+    ? esc(jcT("cns_join_before")) +
+      '<a href="' + root + 'legal/privacy/" target="_blank" rel="noopener">' + esc(jcT("leg_privacy_title")) + '</a>' +
+      esc(jcT("cns_join_mid")) +
+      '<a href="' + root + 'legal/terms/" target="_blank" rel="noopener">' + esc(jcT("leg_terms_title")) + '</a>'
+    : esc(jcT("cns_home_ack"));
+  var id = kind === "join" ? "cnsJoin" : "cnsHome";
+  return '<label class="check cns"><input type="checkbox" id="' + id + '" required' + (checked ? ' checked' : '') + '> <span>' + text + '</span></label>';
+}

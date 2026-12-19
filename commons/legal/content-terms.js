@@ -6,7 +6,7 @@ en: [
 ["h1", "Terms of Use"],
 ["p", "**Commons** (commons.ae) · Version 1.0 · Last updated: 18 December 2026"],
 ["p", "These Terms apply from the date they are published."],
-["p", "These are the rules for using Commons. By joining, you agree to them. If you do not agree with them, do not join."],
+["p", "These are the rules for using Commons. You accept them when you tick the box on the join screen. If you do not agree with them, do not join."],
 ["p", "How your personal data is handled is set out separately, in the {{privacy}}."],
 
 ["h2", "1. Who runs Commons"],
@@ -142,7 +142,7 @@ ar: [
 ["h1", "شروط الاستخدام"],
 ["p", "**كومنز** (commons.ae) · الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
 ["p", "تسري هذه الشروط اعتباراً من تاريخ نشرها."],
-["p", "هذه قواعد استخدام كومنز. بانضمامك فإنك توافق عليها. وإذا لم توافق عليها فلا تنضم."],
+["p", "هذه قواعد استخدام كومنز. تقبلها عندما تضع علامة في المربع على شاشة الانضمام. وإذا لم توافق عليها فلا تنضم."],
 ["p", "أما كيفية التعامل مع بياناتك الشخصية فمبيّنة بصورة منفصلة في {{privacy}}."],
 
 ["h2", "1. من يدير كومنز"],

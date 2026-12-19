@@ -28,6 +28,7 @@ async function signUp(page, back = {}, dev = {}, lang) {
   await page.locator("#email").fill("new@example.com");
   await page.locator("#dname").fill("Sam");
   await page.locator("#password").fill("long-enough-pw");
+  await page.locator("#cnsJoin").check();   // CNS: the required join box
   await page.locator("#go").click();
   return { b, calls: stub.calls };
 }
