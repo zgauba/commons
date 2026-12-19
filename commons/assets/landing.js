@@ -475,7 +475,7 @@ window.addEventListener("pageshow", function(e){
    card is gone on every device; it comes back, marked "Updated", only when its stamp moves on. To do cards never get one.
    A v1 answer (no `news`) draws today's cards with no button. */
 var INB_PETS = ["pet_missing", "pet_found", "pet_seen"], INB_EVENTS = ["event_open", "event_changed", "event_starting"];
-var inb = { gone: {}, busy: {}, err: {} };   /* by item key: the stamp dismissed here · a call on its way · the last call failed */
+var inb = { gone: {}, busy: {}, err: {} };   /* by item key: the stamp dismissed here · a call on its way · the stamp a call failed for */
 function inbOn(d){ return !!(d && typeof d === "object" && d.v >= 2 && Array.isArray(d.news)); }
 function inbKey(x){ return x.kind + ":" + x.ref; }
 function inbMs(t){ var n = Date.parse(t); return isNaN(n) ? null : n; }
@@ -493,7 +493,7 @@ function inbCards(d, group, card, failed){
       var sp = JC_STRINGS.en["pt_sp_" + x.species] ? jcT("pt_sp_" + x.species) : "";
       if (x.kind === "pet_missing") {
         c.cls = "missing"; c.k = "hv2_k_missing"; c.t = name;
-        c.m = [sp, x.note ? jcFmt("hv2_missing_note", { x: x.note }) : "", jcAgo(x.since)].filter(Boolean).join(" · ");
+        c.m = [sp, fyStr(x.note) ? jcFmt("hv2_missing_note", { x: fyStr(x.note) }) : "", jcAgo(x.since)].filter(Boolean).join(" · ");
         c.chip = '<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>';
       } else if (x.kind === "pet_found") {
         c.k = "inb_k_found"; c.t = jcFmt("inb_found_t", { n: name }); c.m = sp;
@@ -529,18 +529,22 @@ function inbSeenHtml(c){
   var x = c.inb, key = inbKey(x);
   return '<button class="btn ghost fyseen" type="button" data-inb="' + esc(key) + '"' + (inb.busy[key] ? ' disabled' : '') +
     ' aria-label="' + esc(jcFmt("inb_seen_aria", { t: c.title })) + '">' + esc(jcT("inb_seen")) + ' <span aria-hidden="true">✕</span></button>' +
-    (inb.err[key] ? '<p class="fyseenerr" role="alert">' + esc(jcT("inb_seen_err")) + '</p>' : '');
+    (inb.err[key] === x.stamp ? '<p class="fyseenerr" role="alert">' + esc(jcT("inb_seen_err")) + '</p>' : '');
 }
 function inbItem(key){
   var n = fy.d && Array.isArray(fy.d.news) ? fy.d.news : [];
   for (var i = 0; i < n.length; i++) if (n[i] && typeof n[i] === "object" && inbKey(n[i]) === key) return n[i];
   return null;
 }
-/* after the call settles: the next card's link (the list has reflowed), else the For You heading; on failure, the button */
-function inbFocus(i, key){
+/* after the call settles: the next card's link (the list has reflowed), else the For You heading; on failure, the button.
+   Only while focus is still in the list (or dropped to the page): a person who has moved on keeps their place. */
+function inbFocus(next, key){
+  var at = document.activeElement, list = el("fyList");
+  if (at && at !== document.body && !(list && list.contains(at))) return;
   var b = key && Array.prototype.filter.call(document.querySelectorAll("#fyList button[data-inb]"), function(x){ return x.getAttribute("data-inb") === key; })[0];
   if (b) { b.focus(); return; }
-  var li = document.querySelectorAll("#fyList > li")[i], a = li && !li.hidden && li.querySelector("a.fy");
+  var a = next && Array.prototype.filter.call(document.querySelectorAll("#fyList > li:not([hidden]) > a.fy"), function(x){
+    return x.getAttribute("href") === next; })[0];
   if (a) { a.focus(); return; }
   var h = el("fyTitle");
   if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
@@ -550,17 +554,18 @@ function inbWire(box){
     b.addEventListener("click", function(){
       var key = b.getAttribute("data-inb"), x = inbItem(key);
       if (!x || inb.busy[key]) return;
-      var li = b.closest("li"), i = Array.prototype.indexOf.call(li.parentNode.children, li);
+      var sib = b.closest("li").nextElementSibling, nx = sib && sib.querySelector("a.fy");
+      var next = nx ? nx.getAttribute("href") : null;   /* by its link, not its place: another dismiss may land first */
       inb.busy[key] = true; delete inb.err[key];
       b.disabled = true;
       rpc("jc_inbox_dismiss", { p_items: [{ kind: x.kind, ref: x.ref, stamp: x.stamp }] }).then(function(){
         delete inb.busy[key];
         inb.gone[key] = Math.max(inbMs(x.stamp), inb.gone[key] || 0);
-        if (mode === "hub") { renderForYou(); inbFocus(i, null); }
+        if (mode === "hub") { renderForYou(); inbFocus(next, null); }
       }, function(){
         delete inb.busy[key];
-        inb.err[key] = true;                                  /* the card stays, with the error in it */
-        if (mode === "hub") { renderForYou(); inbFocus(i, key); }
+        inb.err[key] = x.stamp;                               /* the card stays, with the error in it (this version only) */
+        if (mode === "hub") { renderForYou(); inbFocus(next, key); }
       });
     });
   });

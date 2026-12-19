@@ -8,7 +8,7 @@ Object.assign(JC_STRINGS.en, {
     inb_org_1: "1 organizer to-do", inb_org_n: "{n} organizer to-dos", inb_org_m: "Events · Admin",
 });
 Object.assign(JC_STRINGS.ar, {
-    inb_seen: "اطّلعت", inb_seen_aria: "تحديد كمُطّلَع عليه: {t}", inb_seen_err: "تعذّر تحديده كمُطّلَع عليه.",
+    inb_seen: "اطّلعت", inb_seen_aria: "اطّلعت: {t}", inb_seen_err: "تعذّر تحديده كمُطّلَع عليه.",
     inb_k_updated: "تحديث", inb_k_found: "عاد إلى البيت", inb_found_t: "عاد {n} إلى البيت",
     inb_k_changed: "موعد جديد", inb_changed_m: "أصبح {d} الساعة {a}",
     inb_k_starting: "يبدأ قريباً", inb_starting_m: "يبدأ الساعة {a}", inb_started_m: "بدأ الساعة {a}",

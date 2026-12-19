@@ -923,7 +923,8 @@ module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP
 // inbBackend({ ...hubBackend opts, news, orgTodo, st, dismiss }) answers jc_home_for_me as v 2 (INB-a, live 2026-12-18): the v1
 // keys from hubBackend unchanged, plus `news` (items not dismissed at or after their stamp; back = an older dismissal exists)
 // and `org_todo`. jc_inbox_dismiss keeps the server's state in `st` (pass one st to two browser contexts: one person, two
-// devices). news: an array or a function (call number) → array; dismiss(args, n): an answer to return instead.
+// devices). news: an array or a function (call number) → array; dismiss(args, n): an answer to return instead, or a Promise
+// that holds the call (resolving to nothing lets it go on); holdRead(n): a Promise that holds read n's (already built) answer.
 const INB_EV2 = "99999999-cccc-4ccc-8ccc-000000000002", INB_EV3 = "99999999-cccc-4ccc-8ccc-000000000003";
 const inbStamp = (iso) => iso.replace("Z", "+00:00");                       // as Postgres renders a timestamptz in jsonb
 let inbFixed = null;                                                        // built once per run: stamps must not move between reads
@@ -949,19 +950,21 @@ function inbBackend(opts = {}) {
   const base = hubBackend(Object.assign({ forMe: HUB_FULL }, opts));
   let reads = 0, dismisses = 0;
   const rpc = Object.assign({}, base.rpc, {
-    jc_home_for_me: (a, c) => {
+    jc_home_for_me: async (a, c) => {
       const r = base.rpc.jc_home_for_me(a, c);
       if (r.status !== 200) return r;
-      reads += 1;
-      const items = (typeof opts.news === "function" ? opts.news(reads) : opts.news) || inbNews();
+      const n = ++reads;
+      const items = (typeof opts.news === "function" ? opts.news(n) : opts.news) || inbNews();
       const news = items.filter((x) => !(st.seen[key(x)] >= Date.parse(x.stamp)))
         .map((x) => Object.assign({ back: st.seen[key(x)] != null }, x));
-      return ok(Object.assign({}, r.body, { v: 2, news, org_todo: opts.orgTodo === undefined ? null : opts.orgTodo }));
+      const res = ok(Object.assign({}, r.body, { v: 2, news, org_todo: opts.orgTodo === undefined ? null : opts.orgTodo }));
+      if (opts.holdRead) await opts.holdRead(n);                       // answered as of now, delivered when the test says
+      return res;
     },
-    jc_inbox_dismiss: (a, c) => {
+    jc_inbox_dismiss: async (a, c) => {
       if (!c.signedIn) return raise("NOT_SIGNED_IN");
       dismisses += 1;
-      if (opts.dismiss) { const r = opts.dismiss(a, dismisses); if (r) return r; }
+      if (opts.dismiss) { const r = await opts.dismiss(a, dismisses); if (r) return r; }   // may hold the call (a Promise)
       const items = a.p_items;
       if (!Array.isArray(items) || !items.length) return raise("BAD_FIELDS");
       if (items.length > 50) return raise("TOO_MANY");
