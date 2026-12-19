@@ -1,6 +1,7 @@
 # HLF — Help entry points (? goes to the section) + HLB follow-ups — contract
 
-Written 2026-12-20 by the HLF build lane (worktree `commons-hlf`, branch `feat/hlf-help-entry`, from `origin/main`
+Written 2026-12-20 by the HLF build lane; revised round 2 after the intent check (FIX on rows 1, 5, 7, 8 and the
+Marketplace ?, contract 694ecc53) (worktree `commons-hlf`, branch `feat/hlf-help-entry`, from `origin/main`
 8d19dbb) before any code. ROADMAP R7 "HLF". Tier 2 (screen logic): shared files `nav.js`, `api.js`, `strings.js`,
 `app.css` change, approved by Zeeshan as a shared-files PR. No database, auth or PII change.
 
@@ -64,8 +65,11 @@ Written 2026-12-20 by the HLF build lane (worktree `commons-hlf`, branch `feat/h
 | Commons home, signed out (footer only) (new) | `start` | `help/getting-started/` |
 | Anything else (no key: Help pages, legal pages, screens without a ? today) | none | `help/` (footer only) |
 
-Screens that show no ? today keep showing none, except the Marketplace screens above (a module page with the shared top
-bar; the ? sits where it does on every other module).
+**The ? stays exactly where it is today and nowhere new** (intent check round 1: "Keep the ? at the top" is read as
+keep, not add; no header change). Screens without a ? today (Marketplace, a pet's add / edit form, the Commons home)
+still have none: their keys (`marketplace`, `borrow`, `mkmine`, `mkpost`, `petedit`, `hub`, `start`) drive the
+**footer** Help link only. `jcHelp(key)` draws the ? and sets the footer target; a new `jcHelpFooter(key)` sets the
+footer target only. The ? and footer always agree wherever there is a ?.
 
 ## "Typed input" (when Help opens in a new tab), defined
 Checked at the moment of the tap, on the ? and on the footer Help link alike. The page has typed input when any
@@ -83,14 +87,16 @@ gets `target="_blank" rel="noopener"` for that tap; otherwise neither attribute 
 
 | Check | Proof | Pass/Fail |
 |---|---|---|
-| 1. The ? opens the Help page itself, no pop-up: `#jcHelpBtn` is a link whose href is its screen's target (table above), clicking it navigates there and the section (its id) is visible, EN and AR | `hlf-help.spec.js` "HLF: the ? on each module screen lands on its Help section (EN + AR)" (events list + an event, bookings list + a place, pets list, cats, community, marketplace Buy & Sell + Borrow, My Home, account sign-in/join/reset, Organizer Tools) | |
+| 1. The ? opens the Help page itself, no pop-up: `#jcHelpBtn` is a link whose href is its screen's target (table above); clicking it navigates there and the section (its id) is visible, EN and AR — on **every screen key that has a ?**: `events`, `event`, `courts`, `court`, `pets`, `pet`, `cats`, `community`, `home`, `claim`, `pin`, `signin`, `join`, `reset`, `admin` | `hlf-help.spec.js` "HLF: the ? on <screen> lands on its Help section (EN + AR)", one test per key listed | |
+| 1b. Screens with no ? today still have none (Marketplace lists / listing / new listing, a pet's add / edit form, the Commons home) | `hlf-help.spec.js` "HLF: footer-only screens (no ?) …" asserts `#jcHelpBtn` count 0 on each | |
 | 2. Every key in `JC_HELP_PAGE` resolves to a Help page that loads (200) and, where it names a section, that section exists on that page, EN and AR | `hlf-help.spec.js` "HLF: every map entry reaches a real page and section (EN + AR)" (replaces `hlp-links.spec.js` "each of the 13 \"?\" panels") | |
 | 3. Existing per-screen ? checks now assert the target, not pop-up text | `help.spec.js`, `account.spec.js`, `courts.spec.js`, `pets.spec.js`, `cats.spec.js`, `home.spec.js`, `section-names.spec.js` updated: each asserts `#jcHelpBtn` href, none opens `#jcHelp` | |
 | 4. No pop-up remains: tapping ? opens no dialog; `jcHelpOpen` / `jcHelpClose` are gone; no `help_<key>_*` string and no `hlp_more` is left in any strings file (EN or AR); nothing else used them (grep before removal) | `hlf-help.spec.js` "HLF: no help pop-up and none of its strings remain" + every removed key listed in the PR body | |
-| 5. Footer Help goes to the same target as the ? on that screen (incl. after moving between screens), to `help/home/#commons-home` on the signed-in Commons home, `help/getting-started/` signed out, and to `help/` where there is no key (Help pages, legal pages) | `hlf-help.spec.js` "HLF: the footer Help link follows the screen" (events → event, bookings, hub signed in + out, a Help page, a legal page) + `hlp-links.spec.js` footer test kept | |
+| 5. Footer Help href equals the ? href on **every** screen in row 1 (same tests as row 1 also assert `#ftHelp` href = `#jcHelpBtn` href), incl. after moving between screens; on footer-only screens it is that screen's target (Marketplace Buy & Sell, Borrow, My Listings, new listing; a pet's add form; Commons home signed in → `help/home/#commons-home`, signed out → `help/getting-started/`); `help/` where there is no key (a Help page, a legal page) | row 1 tests + `hlf-help.spec.js` "HLF: footer-only screens (no ?) …" + "HLF: footer Help is help/ where there is no key" + `hlp-links.spec.js` footer test kept | |
+| 5b. Module off (separate scenario): with Marketplace off, the Marketplace page shows its off screen and the footer Help goes to `help/` | `hlf-help.spec.js` "HLF: module off → footer Help is help/" | |
 | 6. Same tab when nothing is typed: no `target` on ? or footer Help; the page navigates in place and Back returns | `hlf-help.spec.js` "HLF: same tab when nothing is typed; Back returns" | |
-| 7. New tab when a form has typed input: on Join (account step), claim home, new listing (Marketplace) and an Organizer Tools new event, after typing, tapping ? opens a new tab (popup event) at the target with `rel=noopener`, and the typed text is still in the original tab; after a redraw that writes the text back (language switch) it still counts; typing only in a search box does not | `hlf-help.spec.js` "HLF: typed input in a form → Help opens in a new tab, nothing lost" (4 forms) + "…search typing stays same tab" | |
-| 8. Search ×: inside every `jcSearchHtml` box; hidden while the box is empty; shown with text; tap clears the box, puts focus back in it and re-runs that list's filter; `aria-label` "Clear search" / "مسح البحث"; target ≥ 44×44 px; sits at the end side (left in Arabic) | `hlf-search.spec.js` "HLF: search × clears, refocuses, re-filters (Help index EN + AR)" + "…on a module list (Pets)" + "…on Organizer Tools (households)" | |
+| 7. New tab when a form has typed input: on Join (account step), claim home, new listing (Marketplace, footer link: no ? there) and an Organizer Tools new event, after typing, tapping Help opens a new tab (popup event) at the target with `rel=noopener`, and the typed text is still in the original tab; on Join both the ? and the **footer** link are tapped; after a redraw that writes the text back (language switch) it still counts; typing only in a search box does not | `hlf-help.spec.js` "HLF: typed input in a form → Help opens in a new tab, nothing lost" (4 forms) + "…search typing stays same tab" | |
+| 8. Search ×, in **all 8** `jcSearchHtml` boxes (`helpQ`, `caQ`, `ptSearch`, `mkSearch`, `cmQ`, `evSearch`, `hhSearch`, `paSearch`): hidden while empty; shown with text; tap clears the box, puts focus back in it and the list re-filters (the count of shown items goes back to the unfiltered count); `aria-label` "Clear search" / "مسح البحث" (EN + AR on at least the Help index); target ≥ 44×44 px; at the end side (left in Arabic) | `hlf-search.spec.js` "HLF: search × on <box>" one test per box + "…Arabic" | |
 | 9. My Home → Account → "Save Commons as an app": iPhone, Android and the password note are a short head with sub-bullets, EN and AR (HLB §1 patch) | `hlf-help.spec.js` "HLF: My Home install steps are bullets with sub-bullets (EN + AR)" (3 sub-lists, 3 items each) | |
 | 10. Look unchanged / new pieces checked by eye at phone size, EN + AR | `docs/qa/hlf/`: `topbar-help-{en,ar}.png` (screen header with ?), `search-x-{en,ar}.png`, `myhome-install-{en,ar}.png`, `help-landed-{en,ar}.png` (Help section reached from ?) | |
 | 11. Rules: every new EN string has its AR twin; Title Case buttons; module CSS restyles no bare element; tokens only | `strings-parity.spec.js`, `button-case.spec.js`, design-guard (CI) | |
