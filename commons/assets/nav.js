@@ -311,6 +311,10 @@ function jcHelp(key){
   b.dataset.key = key;
   b.setAttribute("aria-label", jcT("help"));
 }
+/* HLP (docs/plans/HLP-shared-changes.md S2): each "?" panel's matching Help page (path from a page one folder deep) */
+var JC_HELP_PAGE = { events: "events/", event: "events/#map", home: "home/#my-home", signin: "getting-started/#sign-in", join: "getting-started/#code",
+  reset: "getting-started/#forgot-password", courts: "bookings/", court: "bookings/#book", pets: "pets/", pet: "pets/#report-seeing",
+  cats: "cats/", community: "community/", admin: "organizers/" };
 function jcHelpOpen(key){
   var d = el("jcHelp");
   if (!d) {
@@ -334,7 +338,8 @@ function jcHelpOpen(key){
   d.setAttribute("aria-label", head);
   d.innerHTML = '<div class="sheethead"><h2 dir="auto">' + esc(head) + '</h2>' +
     '<button type="button" class="lang" id="jcHelpClose">' + esc(jcT("close")) + '</button></div>' +
-    '<ul class="helplist">' + items.join("") + '</ul>';
+    '<ul class="helplist">' + items.join("") + '</ul>' +
+    (JC_HELP_PAGE[key] ? '<p><a class="btn ghost" id="jcHelpMore" href="../help/' + JC_HELP_PAGE[key] + '">' + esc(jcT("hlp_more")) + '</a></p>' : '');
   el("jcHelpClose").addEventListener("click", function(){ jcHelpClose(d); });
   if (d.showModal) d.showModal(); else d.setAttribute("open", "");
 }
