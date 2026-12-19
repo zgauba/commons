@@ -111,6 +111,11 @@ begin
   v_auth_expected := v_auth_expected || array['jc_hit_v2', 'jc_active_mark', 'jc_join_source_note', 'jc_platform_metrics'];
   v_auth_expected := v_auth_expected || array['jc_inbox_dismiss'];   -- INB: For You Seen ✕ (members)
   v_auth_expected := v_auth_expected || array['jc_consent_record'];   -- CNS: join tick box + home-location acknowledgement
+  /* === CGT (server-side consent gate) additions === */
+  if to_regprocedure('public.jc_join_v2(text, text)') is not null then   -- CGT: the gated join / claim / invite accept
+    v_auth_expected := v_auth_expected || array['jc_join_v2', 'jc_home_claim_v2', 'jc_invite_accept_v2'];
+  end if;
+  /* === end CGT === */
   -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
   -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)
 

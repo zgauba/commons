@@ -18,7 +18,7 @@ function homeBackend(start) {
     st,
     rpc: {
       jc_me_get: (a, ctx) => (ctx.signedIn ? ok(st.me) : raise("NOT_SIGNED_IN")),
-      jc_home_claim: (a) => withHome({ id: "h9", village: a.p_village, type: a.p_type, building: a.p_building,
+      jc_home_claim_v2: (a) => withHome({ id: "h9", village: a.p_village, type: a.p_type, building: a.p_building,
         number: a.p_number, lat: null, lng: null, pin_set_at: null,
         members: [{ you: true, name: "a***@example.com", joined_at: "2026-11-03T00:00:00Z" }] }),
       jc_home_edit: (a) => withHome(Object.assign({}, st.me.home, { village: a.p_village, type: a.p_type,
@@ -47,7 +47,7 @@ test("new member: landing sends them to claim; claim → pin (no skip) → My Ho
   await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Pin Your Home");
-  expect(calls.find((c) => c.name === "jc_home_claim").args).toEqual(
+  expect(calls.find((c) => c.name === "jc_home_claim_v2").args).toEqual(
     { p_village: "ain-al-maha", p_type: "villa", p_building: null, p_number: "12" });
   // the pin is required: no skip, no cancel on a first pin
   await expect(page.locator("#skipPin, #cancelPin")).toHaveCount(0);
@@ -70,19 +70,19 @@ test("apartment: building field appears and is sent; label adapts", async ({ pag
   await page.locator("#go").click();
   await page.locator("#savePin").click();
   await expect(page.locator(".homehead b")).toHaveText("Apt 304, B2");
-  expect(calls.find((c) => c.name === "jc_home_claim").args.p_building).toBe("B2");
+  expect(calls.find((c) => c.name === "jc_home_claim_v2").args.p_building).toBe("B2");
 });
 
 test("claim errors: no village chosen (client), HOME_TAKEN (server) → invite advice", async ({ page }) => {
   const hb = homeBackend(MEMBER_NO_HOME);
-  hb.rpc.jc_home_claim = () => raise("HOME_TAKEN");
+  hb.rpc.jc_home_claim_v2 = () => raise("HOME_TAKEN");
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
   await signIn(page, /\/commons\/home\/$/);
   await page.locator("#number").fill("12");
   await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("Choose your village.");
-  expect(calls.some((c) => c.name === "jc_home_claim")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_home_claim_v2")).toBe(false);
   await page.locator('[data-village="ain-al-maha"]').click();
   await page.locator('[data-type="villa"]').click();
   await page.locator("#go").click();
@@ -202,7 +202,7 @@ test("invite: signed-out invitee is sent to Join and comes back to the invite", 
 
 test("invite: member without a home accepts → joined; token removed from the URL", async ({ page }) => {
   const hb = homeBackend(MEMBER_NO_HOME);
-  hb.rpc.jc_invite_accept = (a) => {
+  hb.rpc.jc_invite_accept_v2 = (a) => {
     hb.st.me = Object.assign({}, hb.st.me, { home: Object.assign({}, HOME_V12, {
       members: [{ you: false, name: "Sara", joined_at: "x" }, { you: true, name: "a***@example.com", joined_at: "y" }] }) });
     return a.p_token === "TOKEN_abcdefghijklmnop" ? ok({ status: "joined", me: hb.st.me }) : raise("BAD_INVITE");
@@ -212,20 +212,20 @@ test("invite: member without a home accepts → joined; token removed from the U
   await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
   // asks first — nothing is accepted on page load (security review PR #21)
   await expect(page.locator("#inviteYes")).toBeVisible();
-  expect(calls.some((c) => c.name === "jc_invite_accept")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_invite_accept_v2")).toBe(false);
   await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toHaveText("You've joined Villa 12.");
   await expect(page.locator(".members li")).toHaveCount(2);
   await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");   // lands on Household
   expect(new URL(page.url()).search).toBe("?tab=household");                                // token gone, tab kept
-  expect(calls.filter((c) => c.name === "jc_invite_accept").length).toBe(1);
+  expect(calls.filter((c) => c.name === "jc_invite_accept_v2").length).toBe(1);
 });
 
 test("invite outcomes: over the cap → pending; dead link → explained", async ({ page }) => {
   const hb = homeBackend(MEMBER_NO_HOME);
   let n = 0;
-  hb.rpc.jc_invite_accept = () => (++n === 1 ? ok({ status: "pending_approval" }) : raise("BAD_INVITE"));
+  hb.rpc.jc_invite_accept_v2 = () => (++n === 1 ? ok({ status: "pending_approval" }) : raise("BAD_INVITE"));
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page, /\/commons\/home\/$/);
   await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
@@ -379,18 +379,18 @@ test("My Home header: the mark + community name, like the hub", async ({ page })
 
 test("invite: 'Not Now' declines without calling the server", async ({ page }) => {
   const hb = homeBackend(MEMBER_NO_HOME);
-  hb.rpc.jc_invite_accept = () => ok({ status: "joined", me: MEMBER });
+  hb.rpc.jc_invite_accept_v2 = () => ok({ status: "joined", me: MEMBER });
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
   await signIn(page, /\/commons\/home\/$/);
   await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
   await page.locator("#inviteNo").click();
   await expect(page.locator("h1")).toHaveText("Your Home");
-  expect(calls.some((c) => c.name === "jc_invite_accept")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_invite_accept_v2")).toBe(false);
 });
 
 test("invite: already in a home → explained", async ({ page }) => {
   const hb = homeBackend(MEMBER);
-  hb.rpc.jc_invite_accept = () => raise("ALREADY_HAS_HOME");
+  hb.rpc.jc_invite_accept_v2 = () => raise("ALREADY_HAS_HOME");
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
   await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
@@ -407,7 +407,7 @@ test("malformed invite tokens are ignored (no server call, normal My Home)", asy
     await page.goto("home/?invite=" + bad);
     await expect(page.locator(".homehead b")).toHaveText("Villa 12");
   }
-  expect(calls.some((c) => c.name === "jc_invite_accept")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_invite_accept_v2")).toBe(false);
 });
 
 test("jcSafeNext rejects every off-site or extra-param form", async ({ page }) => {

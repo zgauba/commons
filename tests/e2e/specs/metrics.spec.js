@@ -103,12 +103,12 @@ test.describe("row 9: installed or browser", () => {
   });
 });
 
-// the join flow of account.spec.js: jc_me_get answers NOT_MEMBER until jc_join succeeds
+// the join flow of account.spec.js: jc_me_get answers NOT_MEMBER until jc_join_v2 succeeds
 function joinRpc() {
   const joined = { member: false };
   return {
     jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : joined.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER")),
-    jc_join: () => { joined.member = true; return ok(MEMBER_NO_HOME); },
+    jc_join_v2: () => { joined.member = true; return ok(MEMBER_NO_HOME); },
     jc_display_name_set: () => ok(MEMBER_NO_HOME),
   };
 }
