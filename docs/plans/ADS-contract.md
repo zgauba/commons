@@ -11,12 +11,15 @@ and function declarations at top level, no `"use strict"`), so cutting it into c
 keeps scope and order identical: a classic script's top-level `var` / `function` / `let` land on the same global scope
 whichever file they are in. The one trap (a function declaration is hoisted only within its own file) is why `admin.js`
 keeps the start-up code (`paint`, the language-button handler, `jcState().then(...)`) and loads **last**; a piece
-that ran code at load time using a function declared in a later piece would fail, and the suite would show it.
+that ran code at load time using a function declared in a later piece would fail. It did once: `ADM_TABS` (core) holds
+references to the panel builders (`admEventsHtml` ...), so the state, App health and home-panel code are one file, `core.js`. The courts and pets builders still sit in later
+files, so the two `ADM_TABS` entries for them become `html: function(){ return admCourtsHtml(); }` (and pets): the only
+code change, two lines, applied to the old text by the proof script before it compares. Everything else is moved bytes.
 
 Files are `admin/<section>.js`, the names `tests/ci/affected-specs.mjs` already expects (`ADMIN_SECTIONS`), so a change
 to one section runs only that section's specs. Pieces are contiguous (the proof needs the original order); where a
 section's functions are interleaved with another's the piece is named for the bulk and noted in its header, or left
-off the map (`names`, `rows`, `eventadmins`, `home`, `core`, `views`), which makes a change there run all admin specs.
+off the map (`names`, `rows`, `eventadmins`, `core`, `views`, `modules`), which makes a change there run all admin specs.
 
 Each new file starts with one header comment line (`/* admin/<name>.js: ... */`); the proof strips exactly that line.
 
@@ -24,7 +27,7 @@ Each new file starts with one header comment line (`/* admin/<name>.js: ... */`)
 
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | The new files joined in load order, minus their one header line each, equal the old `admin.js` byte for byte | `node tests/ci/admin-split-proof.mjs --against origin/main` prints `IDENTICAL` and the sha256 of the old file | |
+| 1 | The new files joined in load order, minus their one header line each, equal the old `admin.js` byte for byte (apart from the two `ADM_TABS` lines above) | `node tests/ci/admin-split-proof.mjs --against origin/main` prints `IDENTICAL` and the sha256 of the old file | |
 | 2 | `admin/index.html` loads every new file once, in that order, `admin.js` (start-up) last | the same script reads the order from `index.html`; `grep -c` of script tags | |
 | 3 | No behaviour change: the full mobile suite passes as on main | `cd tests/e2e && npx playwright test --project=mobile`: counts recorded; the affected admin specs first | |
 | 4 | Gates know the new files: affected-specs picks the section's specs; repo-rules and design-guard stay green | `node --test tests/ci/*.test.mjs`; `bash .claude/verify.sh` or the CI checks | |
