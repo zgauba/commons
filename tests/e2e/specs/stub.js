@@ -179,9 +179,6 @@ async function stubBackend(page, opts = {}) {
 }
 
 
-/* === INB (For You as the notification inbox) additions === */
-/* === end INB === */
-
 /* === CNS (Consent tick box + home-pin acknowledgement) additions === */
 /* === end CNS === */
 

@@ -974,7 +974,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   browser-test lanes; macOS vs Ubuntu differences. Streamlining (WebKit off per-PR, affected specs on PRs, full suite
   nightly, browser caching) is a harness-session task; measure real minutes first.
 - **Privacy Policy page** (MET 2026-12-17: add the three MET paragraphs (activity record, visit counts, how you found
-  Commons) from `docs/plans/MET-contract.md`; they must be in force before or with MET-b, which starts recording) (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
+  Commons) from `docs/plans/MET-contract.md`; they must be in force before or with MET-b, which starts recording) (INB 2026-12-17: For You "seen" marks: person, item, time; deleted when the item ends or the account goes.) (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
   processes it). The promise was removed from the join screen and join help on 2026-12-16 (`copy/privacy-no-promise`);
   once the page exists, the join screen gets one line "By joining, you agree to the Privacy Policy" linking to it.
   **Built in #115 (2026-12-18):** `/legal/privacy/` and `/legal/terms/` (EN + AR), the join-screen line "By joining, you agree to the Privacy Policy and the Terms of Use", and footer links on every page. The required tick box + its log stay open (legal-pack DB lane); the Terms intro and Privacy section 7 go back to the tick-box wording when it ships.
