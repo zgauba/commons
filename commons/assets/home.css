@@ -59,15 +59,15 @@ html[dir="rtl"] .fy [dir="auto"], html[dir="rtl"] .tile [dir="auto"]{text-align:
 .fy .meta{font-size:13px; color:var(--jc-muted); line-height:1.4}
 .fy .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:3px}
 .chev{flex:0 0 auto; align-self:center; color:var(--jc-muted)}
+.fy .chev{align-self:flex-end}   /* every For You card: the arrow at the bottom end (Zeeshan 2026-12-19) */
 /* INB: a News card's Seen ✕ is its own button (never inside the link), laid over the card's top end corner (top right,
-   top left in Arabic via inset-inline-end); the kicker and title keep clear of it, and the arrow drops to the bottom end */
+   top left in Arabic via inset-inline-end); the kicker and title keep clear of it */
 .foryou li.fynews{position:relative}
 .fynews .fyseen{position:absolute; top:2px; inset-inline-end:2px; min-height:44px; min-width:44px; padding:6px 12px;
   font-size:13px; font-weight:700; background:transparent; border-color:transparent; color:var(--jc-muted)}
 .fynews .fyseen:active{background:var(--jc-surface-2)}
 .fynews .kicker, .fynews .txt > b{padding-right:84px}   /* by page direction: a Latin name in Arabic is dir="ltr" itself */
 html[dir="rtl"] .fynews .kicker, html[dir="rtl"] .fynews .txt > b{padding-right:0; padding-left:84px}
-.fynews .chev{align-self:flex-end}
 .fynews .fyseenerr{margin:6px 0 0; color:var(--jc-danger); font-size:13px; font-weight:700}
 html[dir="rtl"] .chev{transform:scaleX(-1)}
 .fyempty{background:var(--jc-surface); border:1px dashed var(--jc-line); border-radius:var(--jc-radius);

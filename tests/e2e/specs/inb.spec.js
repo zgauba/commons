@@ -245,6 +245,12 @@ test("INB row 7: English look — folded home, the button in the card's top righ
   for (let i = 0; i < n; i++) {
     await expectSeenInCorner(news1.nth(i), false);
   }
+  const cards = page.locator("#fyList > li:visible a.fy");                        // every card, News or To do:
+  for (let i = 0; i < await cards.count(); i++) {                                // the arrow at the bottom right
+    const a = await cards.nth(i).boundingBox(), c = await cards.nth(i).locator(".chev").boundingBox();
+    expect(a.y + a.height - (c.y + c.height)).toBeLessThanOrEqual(20);
+    expect(a.x + a.width - (c.x + c.width)).toBeLessThanOrEqual(24);
+  }
 });
 
 test("INB: a dismiss error is Arabic with Arabic on", async ({ page }) => {
