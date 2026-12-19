@@ -422,12 +422,14 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
   community admins (`jc_cat_programme`) still see its pin on the map.
 - **Gap:** "no location" is wider than Private: the pin is also shown to every programme member, and the schema
   requires one (`jc_cat_stations.lat / lng not null`, same in `jc_cat_station_moves`).
+- **Decided (Zeeshan 2026-12-19: "private is a good solution"): (a) Private.** The coordinator is told her station will be set Private at the station import (CC-6); nothing to build unless she later asks to hide it from volunteers too (then option c).
 - Options for the plan: (a) Private is enough (volunteers are trusted); (b) **no pin**: lat / lng optional, the
   station is listed by area + landmark only and never drawn on any map (map, incident and sighting code must handle a
   station with no point); (c) pin kept but shown to coordinators only, area only for volunteers. Ask the coordinator
   which, before the plan.
 
 ### Cats: Protocols section ("what to do when …")  ·  app (+ DB)  ·  asked (programme coordinator via Zeeshan, 2026-12-19)  ·  **→ Cats switch-on**  ·  needs `/plan-change`
+- **Shape approved (Zeeshan 2026-12-19: "yes i like that solution for protocols"):** a Protocols tab in Cats on the Info-page model, pages written by Cats coordinators (Claude can help draft), each page shown to everyone or programme only.
 - Ask: "a section for some sort of protocols like 'what to do when an injured cat is spotted', 'what to do when a cat
   dies'".
 - **Prior art: Info pages** (R6c, The Community: rich text pages an admin writes, EN + AR, `admin/info.js`,
