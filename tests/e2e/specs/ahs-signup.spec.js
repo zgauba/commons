@@ -46,6 +46,7 @@ test("iPhone from the Home Screen: why + Turn On, no Add to Home Screen steps", 
   await expect(page.locator("#loopOn")).toHaveText("Turn On Notifications");
   await expect(loop(page).locator(".ahssteps")).toHaveCount(0);
   await expect(loop(page)).not.toContainText("Add to Home Screen");
+  await noLink(page);
 });
 
 test("Android Chrome: why + Turn On + ⋮ install steps (recommended), no link; Turn On asks, subscribes and switches every member kind On", async ({ page }) => {
@@ -87,7 +88,7 @@ test("a browser with no push: why + open in Chrome / Safari first + Later", asyn
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(loop(page).locator("#loopState")).toContainText("first to turn on notifications");
   await expect(page.locator("#loopOn")).toHaveCount(0);
-  await expect(page.locator("#loopLater")).toBeVisible();
+  await expect(page.locator("#loopLater")).toBeVisible();  await noLink(page);
 });
 
 test("a reload on the step never shows it again (My Home instead)", async ({ page }) => {
@@ -103,7 +104,7 @@ test("blocked here: why + where to fix it + Later; no Turn On", async ({ page })
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(loop(page).locator("#loopState")).toHaveText("Notifications are blocked for Commons. Turn them on in this browser's site settings for commons.ae.");
   await expect(page.locator("#loopOn")).toHaveCount(0);
-  await expect(page.locator("#loopLater")).toBeVisible();
+  await expect(page.locator("#loopLater")).toBeVisible();  await noLink(page);
 });
 
 // contract row 4: the step is skipped only when already on or with no key; a failed read still shows it (no Turn On).

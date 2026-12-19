@@ -2,7 +2,7 @@
 // Create Your Account (Step 1) → Your Home (2) → Pin (3) → Stay in the loop (4, last), with the counter on each
 // screen; step 4 skipped only when this device is already on or the server has no key, and then the counter says 3.
 const { test, expect } = require("@playwright/test");
-const { HOME_V12 } = require("./stub");
+const { HOME_V12, HOME_V12_NO_PIN } = require("./stub");
 const { EP1, KEY1 } = require("./push-backend");
 const { sgnBackend, toAccountStep, createAccount, claimHome, savePin } = require("./sgn-flow");
 
@@ -218,3 +218,16 @@ for (const [lang, text] of [["en", "Please tick the box to continue."], ["ar", "
     expect(calls.some((c) => c.name === "signup")).toBe(false);
   });
 }
+
+// row 2: a first pin opened from an event's sign-up (?next=) shows step 4, then Later goes back to that page
+test("row 2: first pin opened with next → step 4 → Later returns to next (not My Home)", async ({ page }) => {
+  await sgnBackend(page, { member: true, home: HOME_V12_NO_PIN }, { ua: ANDROID });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/commons\/$/);                             // signed in, on the Commons home
+  await page.goto("home/?view=pin&next=" + encodeURIComponent("../events/?id=11111111-1111-4111-8111-111111111111&tab=mine"));
+  await savePin(page);
+  await expect(h1(page)).toHaveText("Stay in the loop");
+  await expect(page.locator('#loop a[href$="help/install/"]')).toHaveCount(0);
+  await page.locator("#loopLater").click();
+  await expect(page).toHaveURL(/\/commons\/events\/\?id=11111111-1111-4111-8111-111111111111&tab=mine$/);
+});
