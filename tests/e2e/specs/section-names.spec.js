@@ -78,13 +78,12 @@ test("renamed: bar, hub card, page heading, browser title — EN and AR, title f
   await expect(page.locator("h1")).toHaveText("الرياضة");
 });
 
-test("Help sheet and Settings use the section name", async ({ page }) => {
+test("Help link and Settings use the section name", async ({ page }) => {
   const b = residentBackend({ labels: SPORTS });
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await page.goto("bookings/");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("Sports");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/bookings\/$/);   // HLF: no sheet; a link to the section
   await page.goto("home/?tab=account");
   await expect(page.locator('#shellSec li[data-dest="bookings"] .nm')).toHaveText("Sports");
   await expect(page.locator('label[for="start-bookings"], #shellSec .starts label').filter({ hasText: "Sports" })).toHaveCount(1);

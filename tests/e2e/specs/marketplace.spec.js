@@ -433,3 +433,11 @@ test("Arabic: the page, tabs, categories and the contact line in Arabic, right t
   await expect(page.locator('[role="tab"]')).toHaveText(["بيع وشراء", "إعلاناتي"]);
   await expect(page.locator("h1")).toHaveText("السوق");
 });
+
+// HLF row 8: the search × (tests/e2e/specs/hlf-x.js)
+test("HLF: search × on mkSearch (Marketplace)", async ({ page }) => {
+  const { searchX } = require("./hlf-x");
+  await open(page, backend());
+  await expect(page.locator("#mkList b").first()).toBeVisible();
+  await searchX(page, "mkSearch", "oak", page.locator("#mkList b"));
+});

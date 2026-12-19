@@ -460,18 +460,12 @@ test("a tab switch in the middle of a map zoom throws nothing", async ({ page })
 // Zee 2026-11-09 (consistency between modules): the ? Help button and, for courts admins, Admin — as on Events.
 test("Help on the list and on a court; Admin (to Organizer Tools) only for courts admins", async ({ page }) => {
   await open(page, backend());
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("Bookings");
-  await expect(page.locator("#jcHelp li")).toHaveCount(6);
-  await expect(page.locator("#jcHelp")).toContainText("your location stays on your phone");   // NF-2
-  await page.locator("#jcHelpClose").click();
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/bookings\/$/);   // HLF: a link, no sheet
   await expect(page.locator("#view .badge")).toHaveCount(0);                         // a resident: no Admin
   await page.locator(`[data-open="${C1}"]`).click();
   await expect(page.locator("#bkSlots")).toBeVisible();
   await expect(page.locator("#bkAdmin")).toHaveCount(0);
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("This place");
-  await expect(page.locator("#jcHelp")).toContainText("Green is free, blue is yours");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/bookings\/#book$/);
 });
 
 for (const scope of ["community", "bookings", "events"]) {

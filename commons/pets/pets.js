@@ -501,6 +501,7 @@ function show(name){
   if (name === "edit") back = function(){ if (ptBusy) return; var id = form && form.id; form = null; if (id && pet) { show("pet"); } else show("list"); };
   jcBack(back, "back");
   jcHelp(name === "pet" ? "pet" : name === "list" ? "pets" : null);
+  if (name === "edit") jcHelpFooter("petedit");   /* HLF: no "?" on the form; the footer Help goes to Add a pet */
   var refocus = jcFocusKeep();
   VIEWS[name]();
   refocus();

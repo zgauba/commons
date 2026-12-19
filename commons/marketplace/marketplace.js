@@ -195,7 +195,14 @@ function backToList(code, okText){
   if (tab === "mine") loadMine(then); else loadList(tab, then);  /* first: show() then sees a load in flight (review L1) */
   show("list");
 }
-function draw(){ var r = jcFocusKeep(); VIEWS[current](); r(); jcPetPhotoFill(); }
+function draw(){ var r = jcFocusKeep(); jcHelpFooter(helpKey()); VIEWS[current](); r(); jcPetPhotoFill(); }
+/* HLF: this screen's Help section, for the footer Help link (a listing's kind is known once it has loaded) */
+function helpKey(){
+  if (current === "edit") return "mkpost";
+  if (current === "listing") return (listing ? listing.kind === "borrow" : tab === "borrow") ? "borrow" : "marketplace";
+  if (current === "list") return ({ sell: "marketplace", borrow: "borrow", mine: "mkmine" })[tab] || null;
+  return null;
+}
 function show(name){
   current = name;
   var back = null;
@@ -203,7 +210,8 @@ function show(name){
   if (name === "group") back = function(){ if (!mkBusy) show("list"); };
   if (name === "edit") back = function(){ if (mkBusy) return; var id = form && !form.isNew && form.id; form = null; if (id && listing) show("listing"); else show("list"); };
   jcBack(back, "back");
-  jcHelp(null);
+  jcHelp(null);                            /* no "?" here (HLF: it stays where it was); the footer Help still goes to the section */
+  jcHelpFooter(helpKey());
   var refocus = jcFocusKeep();
   VIEWS[name]();
   refocus();

@@ -1,50 +1,34 @@
-// Page help (2026-11-06): a "?" in the top bar opens a window explaining the page, in the current language.
+// Page help (2026-11-06): a "?" in the top bar. HLF (2026-12-20): it is a link straight to the page's Help section
+// (docs/plans/HLF-contract.md), no pop-up; hlf-help.spec.js lands on each section in EN + AR.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok } = require("./stub");
 const { eventsBackend, adminBackend, signIn, LIVE_ID } = require("./backends");
 
-async function openHelp(page) {
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toBeVisible();
-  return page.locator("#jcHelp");
-}
+const helpHref = (page) => page.locator("#jcHelpBtn").getAttribute("href");
 
-test("events list and an event page each explain themselves; bold names render as bold, not asterisks", async ({ page }) => {
+test("events list and an event page each link to their own Help section", async ({ page }) => {
   const eb = eventsBackend();
   await stubBackend(page, { rpc: eb.rpc });
   await signIn(page);
   await page.goto("events/");
-  let h = await openHelp(page);
-  await expect(h.locator("h2")).toHaveText("Events");
-  await expect(h.locator("li")).toHaveCount(3);
-  await expect(h.locator("li b").first()).toHaveText("Sign Up");
-  await expect(h).not.toContainText("**");
-  await h.locator("#jcHelpClose").click();
-  await expect(h).toBeHidden();
+  expect(await helpHref(page)).toMatch(/\/help\/events\/$/);
   await page.goto("events/?id=" + LIVE_ID);
-  h = await openHelp(page);
-  await expect(h.locator("h2")).toHaveText("This event");
-  await expect(h).toContainText("tap its pin and click They're Out of Treats");
-  await page.mouse.click(5, 5);                                            // tap outside closes
-  await expect(h).toBeHidden();
+  await expect(page.locator("#jcBackBtn")).toBeVisible();
+  expect(await helpHref(page)).toMatch(/\/help\/events\/#map$/);
 });
 
-test("My Home help covers the account too (no sign-out line); Arabic when the page is Arabic", async ({ page }) => {
+test("My Home links to the My Home Help section, in Arabic too", async ({ page }) => {
   const eb = eventsBackend();
   await stubBackend(page, { rpc: eb.rpc });
   await signIn(page);
   await page.goto("home/");
-  let h = await openHelp(page);
-  await expect(h.locator("h2")).toHaveText("My Home");
-  await expect(h).toContainText("your home number and your name (required) — never your phone");   // SN-2: required
-  await expect(h).not.toContainText("Signing out");
-  await h.locator("#jcHelpClose").click();
+  expect(await helpHref(page)).toMatch(/\/help\/home\/#my-home$/);
   await page.locator("#langBtn").click();
-  h = await openHelp(page);
-  await expect(h.locator("h2")).toHaveText("منزلي");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("aria-label", "مساعدة");
+  expect(await helpHref(page)).toMatch(/\/help\/home\/#my-home$/);
 });
 
-test("Organizer Tools help mentions who sees the platform numbers; none on the lock screen", async ({ page }) => {
+test("Organizer Tools links to the Organizers Help page; none on the lock screen", async ({ page }) => {
   const ab = adminBackend();
   await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
@@ -53,9 +37,8 @@ test("Organizer Tools help mentions who sees the platform numbers; none on the l
   await expect(page.locator("#jcHelpBtn")).toHaveCount(0);
   await page.locator("#code").fill("COMMUNITY-1");
   await page.locator("#go").click();
-  const h = await openHelp(page);
-  await expect(h.locator("h2")).toHaveText("Organizer Tools");
-  await expect(h).toContainText("Platform-wide numbers show only to the person who runs Commons.");
+  await expect(page.locator("#jcHelpBtn")).toBeVisible();
+  expect(await helpHref(page)).toMatch(/\/help\/organizers\/$/);
 });
 
 test("one '?' only, after a language switch and moving between pages of the app; label follows the language", async ({ page }) => {

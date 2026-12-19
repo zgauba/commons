@@ -639,3 +639,14 @@ test("soft archive: Show again on one someone else already showed → read again
   await expect(page.locator("#msg")).toHaveText("Sighting shown again.");
   await expect(page.locator("#pmHiddenToggle")).toHaveCount(0);
 });
+
+// HLF row 8: the search × (tests/e2e/specs/hlf-x.js)
+test("HLF: search × on paSearch (Organizer Tools, pets)", async ({ page }) => {
+  const { searchX } = require("./hlf-x");
+  const b = backend();
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=pets");
+  await expect(page.locator("#paChips")).toBeVisible();
+  await searchX(page, "paSearch", "ginger", page.locator("#paListBox [data-pet]"));
+});

@@ -96,8 +96,7 @@ test("Cats on, a resident: the page, the bar button, the page hit; no role line;
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveAttribute("aria-current", "page");
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveText("Cats");
   expect(calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("cats");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("Cats");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/cats\/$/);   // HLF: a link, no sheet
 });
 
 for (const [scope, line] of [["cats_vol", "You're a volunteer for this programme."], ["cats", "You're a coordinator for this programme."]]) {
@@ -1339,15 +1338,13 @@ test("UI review #4: the cat page's label columns line up across About, Health an
   expect(new Set(xs).size).toBe(1);
 });
 
-test("UI review #9: the Activity help names residents' invoice view only to coordinators; #2: the help sheet is current", async ({ page }) => {
+test("UI review #9: the Activity help names residents' invoice view only to coordinators; #2: the ? links to the Cats Help page", async ({ page }) => {
   await stubBackend(page, { rpc: logBackend(["cats_vol"], { activity: [] }) });
   await signIn(page);
   await page.goto("cats/");
   await page.locator("#caTab_log").click();
   await expect(page.locator("#caLogHelp")).toHaveText("Feeding visits, sightings and vet visits, newest first. Kept as the programme's history.");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).not.toContainText("come next");
-  await expect(page.locator("#jcHelp")).toContainText("seen a missing one");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/cats\/$/);   // HLF: the help sheet is gone; the ? links to Help
 });
 
 test("UI review #9: a coordinator's Activity help adds what residents see", async ({ page }) => {
@@ -2345,4 +2342,23 @@ for (const lang of ["en", "ar"]) test(`RET: a deleted account's entry reads "by 
   for (const prop of ["font-size", "color"]) expect(await former.evaluate((el, p) => getComputedStyle(el)[p], prop))
     .toBe(await named.evaluate((el, p) => getComputedStyle(el)[p], prop));
   if (process.env.SHOT_DIR) await page.locator("#caLogList").screenshot({ path: process.env.SHOT_DIR + "/ret-former-volunteer-" + lang + ".png" });
+});
+
+// HLF row 8: the search × (tests/e2e/specs/hlf-x.js)
+test("HLF: search × on caQ (Cats)", async ({ page }) => {
+  const { searchX } = require("./hlf-x");
+  await stubBackend(page, { rpc: member([]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await expect(page.locator(".ptcard")).toHaveCount(2);
+  await searchX(page, "caQ", "socks", page.locator(".ptcard"));
+});
+
+// HLF (docs/plans/HLF-contract.md rows 1, 5): the ? on Cats
+test("HLF: the ? on Cats lands on its Help page (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  const all = Object.assign({}, CONFIG, { modules: Object.fromEntries(["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"].map((m) => [m, { enabled: true }])) });
+  await stubBackend(page, { rpc: member([], all) });
+  await signIn(page);
+  await helpLands(page, async (p) => { await p.goto("cats/"); await expect(p.locator("#rpOpen")).toBeVisible(); }, "cats/");
 });

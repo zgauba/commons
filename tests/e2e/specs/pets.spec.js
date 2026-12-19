@@ -646,8 +646,7 @@ test("Arabic + a renamed section: title and help follow the community's name; a 
   await page.locator("#jcBackBtn").click();
   await expect(page.locator("#view h1")).toHaveText("حيوانات الجبيل الأليفة");
   await expect(page).toHaveTitle(/^حيوانات الجبيل الأليفة — /);
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("مخالب");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/pets\/$/);   // HLF: a link, no sheet
 });
 
 test("axe: list, a pet's page and the edit form have no violations", async ({ page }) => {
@@ -1083,10 +1082,7 @@ test("NF-2 Pets tab: the owned pets' line is the shared one, with no button (the
   await expect(page.locator("#ptSorted")).toHaveText("Sorted by: nearest your home");
   await expect(page.locator(".sortopts")).toHaveCount(0);                     // nothing to choose: the status line only
   await expect(page.locator("#ptSorted")).toBeVisible();
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp li")).toHaveCount(4);
-  await expect(page.locator("#jcHelp")).not.toContainText("Strays");                 // CC-7c: help says where stray cats go now
-  await expect(page.locator("#jcHelp")).toContainText("Report a Stray Cat");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/pets\/$/);   // HLF: the help sheet is gone
 });
 
 // ── R5d-1: the way into Organizer Tools → Pets, as on a court's page ──
@@ -1197,4 +1193,12 @@ test("Pets team: an admin's own pet keeps the household's panel and the househol
   await expect(page.locator("#ptAlarm")).toBeVisible();
   await expect(page.locator("#ptByTeam")).toHaveCount(0);
   expect(b.st.adminMissing).toBeUndefined();                                      // jc_pet_missing_set, not the admin RPC
+});
+
+// HLF row 8: the search × (tests/e2e/specs/hlf-x.js)
+test("HLF: search × on ptSearch (Pets)", async ({ page }) => {
+  const { searchX } = require("./hlf-x");
+  await open(page, backend({ serverOrder: true }));
+  await expect(page.locator("#ptList b").first()).toBeVisible();
+  await searchX(page, "ptSearch", "mo", page.locator("#ptList b"));
 });

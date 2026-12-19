@@ -62,16 +62,14 @@ test("parcel hint: Map note + Homes foot, EN / AR", async ({ page }) => {
   await expect(page.locator("#cmMapNote")).toHaveText(/^وصلك طرد لمنزل آخر؟ ابحث عنه هنا واحصل على الاتجاهات\./);
 });
 
-// CM-PARCEL row 3: the help opened on The Community carries the parcel sentence, EN and AR
-test("help: parcel sentence in the Homes paragraph, EN / AR", async ({ page }) => {
+// CM-PARCEL row 3 (HLF 2026-12-20: the help sheet is gone): the ? on The Community links to its Help page, EN and AR;
+// the parcel help lives in that page's "parcels" section (hlp-help.spec.js checks the section ids)
+test("help: the ? links to The Community Help page, EN / AR", async ({ page }) => {
   await open(page);
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("Got a parcel meant for another home? Search its number here to find it and take it over.");
-  await page.locator("#jcHelpClose").click();
-  await expect(page.locator("#jcHelp")).toBeHidden();
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/community\/$/);
   await page.locator("#langBtn").click();
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("وصلك طرد لمنزل آخر؟ ابحث برقمه هنا لتجده وتوصله إليه.");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("aria-label", "مساعدة");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/community\/$/);
 });
 
 test("homes: search, Arabic digits, match count, village, sub-village, sort, no pin", async ({ page }) => {
@@ -369,4 +367,12 @@ test("escaping: a hostile home number or village never becomes markup (map, popu
   await page.locator("#cmTab_info").click();
   await page.locator("#cmInfo .setrow").first().click();
   await expect(page.locator("#cmRows a")).toHaveCount(0);
+});
+
+// HLF row 8: the search × (tests/e2e/specs/hlf-x.js)
+test("HLF: search × on cmQ (The Community, homes)", async ({ page }) => {
+  const { searchX } = require("./hlf-x");
+  await open(page, {}, "homes");
+  await expect(page.locator("#cmList li[data-home]")).toHaveCount(12);
+  await searchX(page, "cmQ", "16", page.locator("#cmList li[data-home]"));
 });

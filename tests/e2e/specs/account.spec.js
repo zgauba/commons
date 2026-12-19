@@ -340,29 +340,23 @@ test("Choose a New Password: the link says what it does (Send me a new link) and
   await expect(page.locator("h1")).toHaveText("Reset Your Password");
 });
 
-test("help: a ? on Sign In, Join (both steps) and Reset, each with its own sheet", async ({ page }) => {
+test("help: a ? on Sign In, Join (both steps) and Reset, each linking to its own Help section", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/");
-  const sheet = async (title, n) => {
-    await page.locator("#jcHelpBtn").click();
-    await expect(page.locator("#jcHelp h2")).toHaveText(title);
-    await expect(page.locator("#jcHelp li")).toHaveCount(n);
-    await page.locator("#jcHelpClose").click();
-    await expect(page.locator("#jcHelp")).toBeHidden();
-  };
-  await sheet("Signing In", 3);
+  const target = (re) => expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", re);
+  await target(/\/help\/getting-started\/#sign-in$/);
   await page.locator("#toJoin").click();
-  await sheet("Joining", 4);
+  await target(/\/help\/getting-started\/#code$/);
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Create Your Account");
-  await sheet("Joining", 4);
+  await target(/\/help\/getting-started\/#code$/);
   await page.goto("account/");
   await page.locator("#toForgot").click();
-  await sheet("Password Reset", 3);
+  await target(/\/help\/getting-started\/#forgot-password$/);
   await page.locator("#langBtn").click();
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("استعادة كلمة المرور");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("aria-label", "مساعدة");
+  await target(/\/help\/getting-started\/#forgot-password$/);
 });
 
 test("reset code opened in a browser that didn't request it → refused, explained", async ({ page }) => {
@@ -532,23 +526,16 @@ test("SN-2 name errors on the name screen: empty, reserved, too long — in word
   await expect(page.locator("h1")).toHaveText("Your Name");               // still asked
 });
 
-test("SN-2 copy says required (EN + AR): account step, Joining help", async ({ page }) => {
+test("SN-2 copy says required (EN + AR): account step", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await expect(page.locator("label:has(#dname)")).toHaveText("Your name");
   await expect(page.locator("#dnameHelp")).toContainText("Required, so admins and neighbours know who you are");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("Your name is required so admins and neighbours know who you are");
-  await expect(page.locator("#jcHelp")).not.toContainText("optional");
-  await page.locator("#jcHelpClose").click();
   await page.locator("#langBtn").click();                               // redraws this same step in Arabic
   await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
   await expect(page.locator("#dnameHelp")).toContainText("مطلوب، ليعرف المشرفون والجيران من أنت");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("الاسم مطلوب ليعرف المشرفون والجيران من أنت");
-  await expect(page.locator("#jcHelp")).not.toContainText("اختياري");
 });
 
 test("SN-2 Arabic account step: the name is required, RTL", async ({ page }) => {

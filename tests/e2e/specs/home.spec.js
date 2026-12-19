@@ -563,13 +563,32 @@ test("SN-2 name errors in My Home: empty, reserved, too long — in words; copy 
   await page.locator("#dname").fill("LongLongName");
   await page.locator("#saveName").click();
   await expect(page.locator("#msg")).toHaveText("Names can be up to 40 characters.");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("we store your email, your home number and your name (required)");
-  await expect(page.locator("#jcHelp")).not.toContainText("only if you add one");
-  await page.locator("#jcHelpClose").click();
   await page.locator("#langBtn").click();
   await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
   await expect(page.locator(".panel:has(#dname) .help")).toContainText("مطلوب، ليعرف المشرفون والجيران من أنت");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("نحفظ بريدك الإلكتروني ورقم منزلك واسمك (مطلوب)");
+});
+
+const HLF_ALL_ON = Object.assign({}, CONFIG, { modules: Object.fromEntries(["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"].map((m) => [m, { enabled: true }])) });
+// ── HLF (docs/plans/HLF-contract.md rows 1, 5, 7): the ? on claiming and pinning the home ──
+test("HLF: the ? on Claim Your Home and on Pin Your Home lands on its Help section (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  const hb = homeBackend(MEMBER_NO_HOME);
+  await stubBackend(page, { rpc: Object.assign({}, hb.rpc, { jc_config_get: () => ok(HLF_ALL_ON) }) });
+  await signIn(page, /\/commons\/home\/$/);
+  await helpLands(page, async (p) => { await p.goto("home/"); await expect(p.locator("#number")).toBeVisible(); }, "getting-started/#claim-home");
+  hb.st.me = JSON.parse(JSON.stringify(MEMBER_NO_PIN));
+  await helpLands(page, async (p) => { await p.goto("home/"); await expect(p.locator("#savePin")).toBeVisible(); }, "getting-started/#pin-home");
+});
+
+test("HLF: typed input in a form → Help opens in a new tab, nothing lost: claim home", async ({ page }) => {
+  const hb = homeBackend(MEMBER_NO_HOME);
+  await stubBackend(page, { rpc: Object.assign({}, hb.rpc, { jc_config_get: () => ok(HLF_ALL_ON) }) });
+  await signIn(page, /\/commons\/home\/$/);
+  await page.locator("#number").fill("12");
+  const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator("#jcHelpBtn").click()]);
+  await tab.waitForLoadState();
+  expect(tab.url()).toMatch(/\/help\/getting-started\/#claim-home$/);
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("rel", "noopener");
+  await expect(page.locator("#number")).toHaveValue("12");
+  await tab.close();
 });

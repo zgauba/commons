@@ -127,3 +127,11 @@ test("Arabic: the chips and search read in Arabic", async ({ page }) => {
   await expect(chips(page)).toHaveText(["الكل 6", "الآن 1", "القادمة 3", "السابقة 2"]);
   await expect(page.locator("#evSearch")).toHaveAttribute("placeholder", "ابحث في الفعاليات");
 });
+
+// HLF row 8: the search × (tests/e2e/specs/hlf-x.js)
+test("HLF: search × on evSearch (Organizer Tools, events)", async ({ page }) => {
+  const { searchX } = require("./hlf-x");
+  await open(page, "?show=all");
+  await expect(page.locator(".aevents li")).toHaveCount(6);
+  await searchX(page, "evSearch", "cafe", page.locator(".aevents li"));
+});
