@@ -95,3 +95,35 @@ Specs changed, and why:
   breadcrumb + back (EN + AR, separator direction, back click).
 - `ahs-install.spec.js`, `ahs-signup.spec.js`, `push.spec.js`: `li` counts use direct children (`> li`) because steps
   now contain nested `li`; one assertion of the old Step 2 sentence updated to the new wording.
+
+## Code review (code-reviewer, tier 2)
+
+| Round | Head | Result |
+|---|---|---|
+| 1 | 4c25e7f (local, never pushed) | critical 0 / high 0 |
+| 2 | 9aa77e8 | 0 / 0 / 0 / 0 |
+| 3 | 8683e37 | critical 0 / high 0 |
+
+| Finding | Disposition |
+|---|---|
+| M1: install page loaded nav.js dynamically, tabs could render before it arrived | **Fixed** in 9aa77e8: static `<script src="../../assets/nav.js">` after api.js; dynamic loader and guards removed |
+| L2: Help back button had no `data-key`, so a language switch left it in the old language | **Fixed** in 9aa77e8 (`b.dataset.key = "back"`) |
+| L3: two small renderers (guide pages vs install page) do similar list markup | **Accepted**: different inputs; merging them is a refactor outside this PR |
+| L4: sub-bullet syntax undocumented | **Accepted as doc note**: described in content.js header comment |
+| L5: one assertion matches exact wording | **Accepted**: wording is the thing under test |
+
+## Intent check
+- Round 1 on contract 7c99a628: FIX (row 14 proof weaker than Zeeshan's ask: repeated headings needed a real test).
+- Contract revised (new test "HLB review 10"), round 2 on 903b638b: **PASS**.
+
+## Evaluator
+- Round 1 (final) on 9aa77e8: NOT READY. 13 FAIL rows, all from the `/shot` tool exiting 1 on any page loading api.js (unlisted `jc_active_mark` call, a main bug since MET-b); content itself fine. Fixed in 8683e37 (allow-list).
+- Round 2 (final) on 8683e37: **READY**, 19/19 PASS.
+
+## Evaluator disputes
+None.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=8683e3707f28df12f6d2e727f7b606af841b9e89 contract=903b638b
+CODE-REVIEW: critical=0 high=0 head=8683e3707f28df12f6d2e727f7b606af841b9e89
