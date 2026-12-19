@@ -939,6 +939,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   order by `admin/index.html`; proof = the new files joined in load order equal the old file apart from the headers,
   plus the full suite). Watch for: a function declaration is only hoisted within its own file, so start-up code
   must stay in the last file. Zeeshan to confirm the timing.
+- **`affected-specs.mjs` after the admin split** (ADS review medium, Zeeshan 2026-12-19: on the list): a change to `admin/events.js` can select too few specs locally, because `info.js` and `admins.js` use its pin-map helpers and `loadHome`. Local fast check only (CI runs the full suite). The obvious fix (a spec mapped to two sections) is refused by the script's own unit test, so it needs a small design choice (e.g. move the shared helpers into `core.js`, or allow a section to list the sections it depends on).
 - Per-community split of App Health's platform numbers (needed before a second community admin exists).
 - **Moved from `backlog.md` 2026-12-09 (each checked against code / live DB that day):**
   - ~~**SQL suite fixtures off `jubail`** + drop the `00_grants` ABORT guard~~ ✓ **Done 2026-12-11 (SQLFIX,

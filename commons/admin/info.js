@@ -1,0 +1,344 @@
+/* admin/info.js: R6c Info pages. Part of the admin.js split (ADS, 2026-12-18); plain script, loaded in order by index.html. */
+/* ---------- R6c — The Community: Info pages (Organizer Tools → Community → Info) ----------
+   Server (R6a): jc_admin_info_list / _save (the whole page every save; STALE when another admin saved since this one
+   opened it) / _hide / _move. Pages are what residents see on The Community → Info: organisations only, never a
+   resident's number or name (said on the screen). ci = { list | null, err, busy, ed } — ed is the open draft,
+   kept as it is typed (a language switch or a row opening redraws the form from it, nothing typed is lost). */
+var ci = null;
+var CI_MAX_PAGES = 30, CI_MAX_ROWS = 40, CI_KINDS = ["call", "email", "dir", "link"];
+var CI_FIELDS = ["title_en", "title_ar", "line_en", "line_ar", "body_en", "body_ar"];
+LOG_KEYS.info_save = "y"; LOG_KEYS.info_hide = "y";   /* the admin log names them (R6a actions) */
+
+function ciText(p, k){
+  var a = p[k + "_ar"], e = p[k + "_en"];
+  return ar() && typeof a === "string" && a.trim() ? a : (typeof e === "string" ? e : "");
+}
+function ciIsPage(p){ return hObj(p) && typeof p.id === "string" && typeof p.title_en === "string"; }
+function ciLoad(){
+  ci = ci || {};
+  ci.err = null;
+  return rpc("jc_admin_info_list").then(function(d){
+    if (!ci) return;                                   /* left Info Pages meanwhile */
+    ci.list = (Array.isArray(d) ? d : []).filter(ciIsPage);
+    if (current === "infolist") VIEWS.infolist();
+  }, function(e){
+    if (e.code === "NOT_ADMIN") { ci = null; return fail(e); }
+    if (!ci) return;
+    ci.err = e.code || "UNKNOWN";
+    if (current === "infolist") VIEWS.infolist();
+  });
+}
+/* BAD_FIELDS carries the field's name in the Postgres error's detail (PostgREST: error.details) */
+function ciErr(e){
+  var f = e.code === "BAD_FIELDS" && hObj(e.detail) && typeof e.detail.details === "string" ? e.detail.details : null;
+  if (f) {
+    var k = /^(title|line|body)_(en|ar)$/.test(f) ? "adm_ci_" + f : f === "rows" ? "adm_ci_f_rows" : null;
+    if (k) return jcSay("err", jcFmt("adm_ci_bad_field", { f: jcT(k) }));
+  }
+  jcShowErrFor("adm_ci_err_", e.code);
+}
+
+/* the list: every page, hidden ones too, in residents' order; one call per action */
+function ciListView(){
+  if (!has("community")) return show("home");
+  jcBack(function(){ ci = null; show("home"); });
+  ci = ci || {};
+  var html = '<h1>' + esc(jcT("adm_ci_title")) + '</h1><p class="sub">' + esc(jcT("adm_ci_sub")) + '</p>' +
+    (cfg && !jcModuleOn(cfg, "community") ? '<p class="notice" id="ciOff">' + esc(jcT("adm_ci_off")) + '</p>' : '') + msgBox();
+  if (!ci.list) {
+    el("view").innerHTML = html + (ci.err ? '<div class="row"><button class="btn ghost" type="button" id="ciRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>'
+                                          : '<p class="help">' + esc(jcT("working")) + '</p>');
+    on("ciRetry", function(){ ci.err = null; VIEWS.infolist(); });
+    if (ci.err) showErr(ci.err); else ciLoad();
+    return;
+  }
+  var full = ci.list.length >= CI_MAX_PAGES, n = ci.list.length;
+  el("view").innerHTML = html +
+    '<div class="row"><button class="btn" type="button" id="ciAdd"' + (full || ci.busy ? ' disabled' : '') + '>' + esc(jcT("adm_ci_add")) + '</button></div>' +
+    (full ? '<p class="help" id="ciFull">' + esc(jcFmt("adm_ci_full", { n: CI_MAX_PAGES })) + '</p>' : '') +
+    (n ? '<ul class="bklist ci-pages" id="ciList">' + ci.list.map(function(p, i){
+      var off = ci.busy ? ' disabled' : '';
+      return '<li data-ci="' + esc(p.id) + '"><div class="head"><b dir="auto">' + esc(ciText(p, "title")) + '</b>' +
+          (p.hidden ? ' <span class="chip" data-hidden>' + esc(jcT("adm_ci_hidden")) + '</span>' : '') +
+          (p.recent === true ? ' <span class="chip" data-recent>' + esc(jcT("cm_updated")) + '</span>' : '') + '</div>' +
+        (ciText(p, "line") ? '<div class="meta" dir="auto">' + esc(ciText(p, "line")) + '</div>' : '') +
+        '<div class="meta">' + esc(jcFmt("adm_ci_saved", { d: hDate(p.updated_at) })) + '</div>' +
+        '<div class="acts"><button class="mini" type="button" data-ciedit="' + esc(p.id) + '"' + off + '>' + esc(jcT("adm_ci_edit")) + '</button>' +
+          (i > 0 ? '<button class="mini" type="button" data-ciup="' + esc(p.id) + '"' + off + '>' + esc(jcT("adm_ci_up")) + '</button>' : '') +
+          (i < n - 1 ? '<button class="mini" type="button" data-cidown="' + esc(p.id) + '"' + off + '>' + esc(jcT("adm_ci_down")) + '</button>' : '') +
+          '<button class="mini" type="button" data-cihide="' + esc(p.id) + '"' + off + '>' + esc(jcT(p.hidden ? "adm_ci_show" : "adm_ci_hide")) + '</button></div></li>';
+    }).join("") + '</ul>' : '<p class="notice" id="ciNone">' + esc(jcT("adm_ci_none")) + '</p>');
+  on("ciAdd", function(){ ciOpen(null); });
+  function each(sel, fn){ Array.prototype.forEach.call(document.querySelectorAll(sel), function(b){ b.addEventListener("click", function(){ fn(b); }); }); }
+  each("[data-ciedit]", function(b){ ciOpen(b.dataset.ciedit); });
+  each("[data-ciup]", function(b){ ciMove(b.dataset.ciup, true); });
+  each("[data-cidown]", function(b){ ciMove(b.dataset.cidown, false); });
+  each("[data-cihide]", function(b){ ciHide(b.dataset.cihide, false); });
+}
+function ciFind(id){ return (ci && ci.list || []).filter(function(p){ return p.id === id; })[0] || null; }
+function ciAct(name, args, done){
+  if (ci.busy) return;
+  var mine = ci;                                       /* Back clears ci: a late answer then changes nothing */
+  ci.busy = true; VIEWS.infolist();
+  rpc(name, args).then(function(d){
+    if (ci !== mine) return;
+    ci.busy = false;
+    var say = done(d);                                 /* the list first, then its line (a redraw clears the line) */
+    if (current !== "infolist") return;
+    VIEWS.infolist();
+    if (say) showOk(say);
+  }, function(e){
+    if (ci !== mine) return;
+    ci.busy = false;
+    if (e.code === "NOT_ADMIN") { ci = null; return fail(e); }
+    if (current !== "infolist") return;
+    VIEWS.infolist(); ciErr(e);
+  });
+}
+function ciMove(id, up){
+  ciAct("jc_admin_info_move", { p_id: id, p_up: up }, function(d){ ci.list = (Array.isArray(d) ? d : []).filter(ciIsPage); });
+}
+function ciHide(id, fromEditor){
+  var p = ciFind(id);
+  if (!p || ci.busy) return;
+  var hide = !p.hidden;
+  if (hide && !window.confirm(jcFmt("adm_ci_hide_q", { t: ciText(p, "title") }))) return;
+  if (fromEditor) { ci.ed = null; show("infolist"); }   /* the danger zone: back to the list, which shows the call's result */
+  ciAct("jc_admin_info_hide", { p_id: id, p_hidden: hide }, function(d){
+    if (ciIsPage(d)) ci.list = ci.list.map(function(x){ return x.id === d.id ? d : x; });
+    return jcT(hide ? "adm_ci_now_hidden" : "adm_ci_now_shown");
+  });
+}
+
+/* ---------- the editor ---------- */
+/* a stored row → the draft's shape: { name_en, name_ar, line_en, line_ar, btns: [slot 1, slot 2] }, each slot {k, v}
+   (v: text, or {lat, lng}) or null. Slots stay where they are on screen; only the payload drops the empty ones. */
+function ciRowDraft(r){
+  var d = { name_en: "", name_ar: "", line_en: "", line_ar: "", btns: [null, null] };
+  if (!hObj(r)) return d;
+  ["name_en", "name_ar", "line_en", "line_ar"].forEach(function(k){ if (typeof r[k] === "string") d[k] = r[k]; });
+  var n = 0;
+  (Array.isArray(r.btns) ? r.btns : []).slice(0, 2).forEach(function(b){
+    if (!hObj(b) || CI_KINDS.indexOf(b.k) < 0) return;
+    d.btns[n++] = ({ k: b.k, v: b.k === "dir" ? (hObj(b.v) && jcHasPos(b.v) ? { lat: b.v.lat, lng: b.v.lng } : null) : (typeof b.v === "string" ? b.v : "") });
+  });
+  return d;
+}
+function ciOpen(id){
+  var p = id ? ciFind(id) : null;
+  if (id && !p) return;
+  var f = {};
+  CI_FIELDS.forEach(function(k){ f[k] = p && typeof p[k] === "string" ? p[k] : ""; });
+  ci.ed = { id: p ? p.id : null, seen: p ? p.updated_at : null, f: f,
+            rows: p && Array.isArray(p.rows) ? p.rows.map(ciRowDraft) : [], open: null, mark: false, busy: false, stale: false,
+            hidden: !!(p && p.hidden) };
+  show("infoedit");
+  try { window.scrollTo(0, 0); } catch(e){}
+}
+function ciInput(id, label, val, max, dir, req){
+  return '<label>' + (req ? '<span>' + esc(label) + REQ + '</span>' : esc(label)) +
+    '<input type="text" id="' + id + '" maxlength="' + max + '" dir="' + dir + '" autocomplete="off"' + (req ? ' aria-required="true"' : '') +
+    ' value="' + esc(val) + '"></label>';
+}
+function ciBtnSummary(b){
+  var what = jcT("adm_ci_k_" + b.k);
+  if (b.k === "dir") return what + " · " + jcT(b.v ? "adm_ci_pin_set" : "adm_ci_pin_none");
+  return what + (b.v ? " · " + b.v : "");
+}
+function ciRowHtml(r, i){
+  var ed = ci.ed, open = ed.open === i, n = ed.rows.length;
+  var head = '<div class="head"><b dir="auto">' + esc(r.name_en || jcT("adm_ci_row_new")) + '</b></div>' +
+    (r.line_en ? '<div class="meta" dir="auto">' + esc(r.line_en) + '</div>' : '') +
+    r.btns.filter(Boolean).map(function(b){ return '<div class="meta" dir="auto">' + esc(jcFmt("adm_ci_btn_line", { b: ciBtnSummary(b) })) + '</div>'; }).join("");
+  if (!open) return '<li data-cirow="' + i + '">' + head + '<div class="acts">' +
+    '<button class="mini" type="button" data-rowedit="' + i + '">' + esc(jcT("adm_ci_edit")) + '</button>' +
+    (i > 0 ? '<button class="mini" type="button" data-rowup="' + i + '">' + esc(jcT("adm_ci_up")) + '</button>' : '') +
+    '<button class="mini danger" type="button" data-rowdel="' + i + '">' + esc(jcT("adm_ci_remove")) + '</button></div></li>';
+  var slots = [0, 1].map(function(j){
+    var b = r.btns[j] || { k: "", v: "" };
+    return '<fieldset class="cibtn" data-slot="' + j + '"><legend id="ciBtnL' + j + '">' + esc(jcFmt("adm_ci_btn_n", { n: j + 1 })) + '</legend>' +
+      '<select id="ciK' + j + '" aria-labelledby="ciBtnL' + j + '"><option value="">' + esc(jcT("adm_ci_k_none")) + '</option>' +
+        CI_KINDS.map(function(k){ return '<option value="' + k + '"' + (b.k === k ? ' selected' : '') + '>' + esc(jcT("adm_ci_k_" + k)) + '</option>'; }).join("") + '</select>' +
+      '<div data-for="text"' + (b.k && b.k !== "dir" ? '' : ' hidden') + '>' +
+        ciInput("ciV" + j, jcT(b.k === "call" ? "adm_ci_v_call" : b.k === "email" ? "adm_ci_v_email" : "adm_ci_v_link"), b.k !== "dir" && typeof b.v === "string" ? b.v : "", b.k === "link" ? 300 : b.k === "email" ? 120 : 40, "ltr", true) + '</div>' +
+      '<div data-for="dir"' + (b.k === "dir" ? '' : ' hidden') + '><p class="help" id="ciPinState' + j + '">' + esc(jcT(b.k === "dir" && b.v ? "adm_ci_pin_set" : "adm_ci_pin_none")) + '</p>' +
+        '<button class="btn ghost small" type="button" data-cipin="' + j + '">' + esc(jcT("adm_ci_pin_open")) + '</button></div>' +
+    '</fieldset>';
+  }).join("");
+  return '<li data-cirow="' + i + '" class="open">' +
+    ciInput("ciRn_en", jcT("adm_ci_name_en"), r.name_en, 60, "ltr", true) +
+    ciInput("ciRn_ar", jcT("adm_ci_name_ar"), r.name_ar, 60, "rtl") +
+    ciInput("ciRl_en", jcT("adm_ci_rline_en"), r.line_en, 100, "ltr") +
+    ciInput("ciRl_ar", jcT("adm_ci_rline_ar"), r.line_ar, 100, "rtl") + slots +
+    '<div class="acts"><button class="btn ghost small" type="button" id="ciRowDone">' + esc(jcT("adm_ci_row_done")) + '</button>' +
+      (i > 0 ? '<button class="mini" type="button" data-rowup="' + i + '">' + esc(jcT("adm_ci_up")) + '</button>' : '') +
+      '<button class="mini danger" type="button" data-rowdel="' + i + '">' + esc(jcT("adm_ci_remove")) + '</button></div></li>';
+}
+/* what is on screen → the draft (every input event: a redraw never loses typing) */
+function ciRead(){
+  var ed = ci && ci.ed;
+  if (!ed) return;
+  CI_FIELDS.forEach(function(k){ var n = el("ci_" + k); if (n) ed.f[k] = n.value; });
+  if (el("ciMark")) ed.mark = el("ciMark").checked;
+  var r = ed.open !== null ? ed.rows[ed.open] : null;
+  if (!r || !el("ciRn_en")) return;
+  r.name_en = el("ciRn_en").value; r.name_ar = el("ciRn_ar").value; r.line_en = el("ciRl_en").value; r.line_ar = el("ciRl_ar").value;
+  r.btns = [0, 1].map(function(j){
+    var k = el("ciK" + j).value, old = r.btns[j] || {};
+    if (!k) return null;
+    return { k: k, v: k === "dir" ? (old.k === "dir" ? old.v : null) : (old.k === "dir" ? "" : el("ciV" + j).value) };
+  });
+}
+function ciEditView(){
+  var ed = ci && ci.ed;
+  if (!ed || !has("community")) return show(ci ? "infolist" : "home");
+  jcBack(function(){ if (ed.busy) return; ci.ed = null; show("infolist"); });
+  var full = ed.rows.length >= CI_MAX_ROWS, f = ed.f;
+  el("view").innerHTML =
+    '<h1 dir="auto">' + esc(ed.id ? jcFmt("adm_ci_edit_t", { t: f.title_en || jcT("adm_ci_new") }) : jcT("adm_ci_new")) + '</h1>' +
+    (ed.id ? '<p class="sub" id="ciLast">' + esc(jcFmt(ed.hidden ? "adm_ci_last_hidden" : "adm_ci_last", { d: hDate(ed.seen) })) + '</p>' : '') +
+    '<form class="panel" id="ciForm" novalidate>' +
+      '<p class="notice" id="ciPrivacy">' + esc(jcT("adm_ci_privacy")) + '</p>' +
+      ciInput("ci_title_en", jcT("adm_ci_title_en"), f.title_en, 60, "ltr", true) +
+      ciInput("ci_title_ar", jcT("adm_ci_title_ar"), f.title_ar, 60, "rtl") +
+      ciInput("ci_line_en", jcT("adm_ci_line_en"), f.line_en, 100, "ltr") +
+      ciInput("ci_line_ar", jcT("adm_ci_line_ar"), f.line_ar, 100, "rtl") +
+      '<label>' + esc(jcT("adm_ci_body_en")) + '<textarea id="ci_body_en" maxlength="4000" dir="ltr"></textarea></label>' +
+      '<div class="richpreview" id="ciPrevEn" dir="ltr" hidden></div>' +
+      '<label>' + esc(jcT("adm_ci_body_ar")) + '<textarea id="ci_body_ar" maxlength="4000" dir="rtl"></textarea></label>' +
+      '<div class="richpreview" id="ciPrevAr" dir="rtl" hidden></div>' +
+      '<p class="help">' + esc(jcT("rich_help")) + '</p>' +
+      '<fieldset><legend>' + esc(jcT("adm_ci_rows")) + '</legend><p class="help">' + esc(jcT("adm_ci_rows_help")) + '</p>' +
+        (ed.rows.length ? '<ul class="bklist" id="ciRows">' + ed.rows.map(ciRowHtml).join("") + '</ul>' : '') +
+        '<button class="btn ghost" type="button" id="ciRowAdd"' + (full ? ' disabled' : '') + '>' + esc(jcT("adm_ci_row_add")) + '</button>' +
+        (full ? '<p class="help">' + esc(jcFmt("adm_ci_rows_full", { n: CI_MAX_ROWS })) + '</p>' : '') +
+      '</fieldset>' +
+      '<label class="check"><input type="checkbox" id="ciMark"' + (ed.mark ? ' checked' : '') + '> <span>' + esc(jcT("adm_ci_mark")) + '</span></label>' +
+      msgBox() +
+      (ed.stale ? '<div class="row"><button class="btn ghost" type="button" id="ciReload">' + esc(jcT("adm_ci_reload")) + '</button></div>' : '') +
+      '<button class="btn" id="ciSave" type="submit"' + (ed.busy ? ' disabled' : '') + '>' + esc(jcT("adm_ci_save")) + '</button>' +
+      '<button class="btn ghost" id="ciCancel" type="button">' + esc(jcT("ev_cancel")) + '</button>' +
+    '</form>' +
+    (ed.id ? '<div class="panel danger-zone" id="ciDanger"><p class="help">' + esc(jcT(ed.hidden ? "adm_ci_dz_hidden" : "adm_ci_dz")) + '</p>' +
+      '<button class="btn ghost' + (ed.hidden ? '' : ' danger') + '" type="button" id="ciHidePage"' + (ed.busy ? ' disabled' : '') + '>' +
+      esc(jcT(ed.hidden ? "adm_ci_show_page" : "adm_ci_hide_page")) + '</button></div>' : '');
+  /* bodies through .value (and defaultValue: update.js's "mid-form" check sees real edits only) */
+  ["body_en", "body_ar"].forEach(function(k){ el("ci_" + k).value = f[k]; el("ci_" + k).defaultValue = f[k]; });
+  jcRichToolbar(el("ci_body_en"), el("ciPrevEn"));
+  jcRichToolbar(el("ci_body_ar"), el("ciPrevAr"));
+  var form = el("ciForm");
+  form.addEventListener("input", ciRead);
+  form.addEventListener("change", function(e){
+    ciRead();
+    var t = e.target;
+    if (t && /^ciK[01]$/.test(t.id)) {                 /* the button's kind: only its own part changes (design.md D9) */
+      var box = t.closest("fieldset");
+      box.querySelector('[data-for="text"]').hidden = !t.value || t.value === "dir";
+      box.querySelector('[data-for="dir"]').hidden = t.value !== "dir";
+      var lab = box.querySelector('[data-for="text"] label > span');
+      if (lab) lab.firstChild.textContent = jcT(t.value === "call" ? "adm_ci_v_call" : t.value === "email" ? "adm_ci_v_email" : "adm_ci_v_link");
+      var inp = box.querySelector('[data-for="text"] input');
+      if (inp) inp.maxLength = t.value === "link" ? 300 : t.value === "email" ? 120 : 40;
+    }
+  });
+  form.addEventListener("submit", function(e){ e.preventDefault(); ciSave(); });
+  on("ciCancel", function(){ if (ed.busy) return; ci.ed = null; show("infolist"); });
+  on("ciHidePage", function(){ if (ed.busy) return; ciRead(); ciHide(ed.id, true); });
+  on("ciReload", function(){ ci.ed = null; ci.list = null; show("infolist"); });
+  on("ciRowAdd", function(){ ciRead(); if (ed.rows.length >= CI_MAX_ROWS) return; ed.rows.push(ciRowDraft(null)); ed.open = ed.rows.length - 1; VIEWS.infoedit(); if (el("ciRn_en")) el("ciRn_en").focus(); });
+  on("ciRowDone", function(){ ciRead(); ed.open = null; VIEWS.infoedit(); });
+  function each(sel, fn){ Array.prototype.forEach.call(document.querySelectorAll(sel), function(b){ b.addEventListener("click", function(){ ciRead(); fn(Number(b.dataset[Object.keys(b.dataset)[0]])); }); }); }
+  each("[data-rowedit]", function(i){ ed.open = i; VIEWS.infoedit(); if (el("ciRn_en")) el("ciRn_en").focus(); });
+  each("[data-rowup]", function(i){
+    var r = ed.rows.splice(i, 1)[0]; ed.rows.splice(i - 1, 0, r);
+    if (ed.open === i) ed.open = i - 1; else if (ed.open === i - 1) ed.open = i;
+    VIEWS.infoedit();
+  });
+  each("[data-rowdel]", function(i){
+    if (!window.confirm(jcFmt("adm_ci_remove_q", { t: ed.rows[i].name_en || jcT("adm_ci_row_new") }))) return;
+    ed.rows.splice(i, 1);
+    ed.open = ed.open === i ? null : ed.open !== null && ed.open > i ? ed.open - 1 : ed.open;
+    VIEWS.infoedit();
+  });
+  each("[data-cipin]", function(j){ ed.pin = { row: ed.open, slot: j }; show("infopin"); });
+}
+/* Directions: set the spot on the shared pin map (as a court's or an event's place) */
+function ciPinView(){
+  var ed = ci && ci.ed;
+  if (!ed || !ed.pin) return show(ed ? "infoedit" : "infolist");
+  var r = ed.rows[ed.pin.row], b = r && r.btns[ed.pin.slot];
+  jcBack(function(){ ed.pin = null; show("infoedit"); });
+  el("view").innerHTML = '<h1 dir="auto">' + esc(jcFmt("adm_ci_pin_t", { t: (r && r.name_en) || jcT("adm_ci_row_new") })) + '</h1>' +
+    '<div class="panel"><p class="help">' + esc(jcT("adm_ci_pin_help")) + '</p>' + pinMapHtml() + msgBox() +
+    '<button class="btn" type="button" id="ciPinUse">' + esc(jcT("adm_ci_pin_use")) + '</button>' +
+    '<button class="btn ghost" type="button" id="ciPinCancel">' + esc(jcT("ev_cancel")) + '</button></div>';
+  vmap = initPinMap(b && b.k === "dir" && b.v ? [b.v.lat, b.v.lng] : null);
+  on("ciPinCancel", function(){ ed.pin = null; show("infoedit"); });
+  on("ciPinUse", function(){
+    if (!vmap || !r) return;
+    var c = centerOf(vmap);
+    r.btns[ed.pin.slot] = { k: "dir", v: { lat: c.lat, lng: c.lng } };
+    ed.pin = null; show("infoedit");
+  });
+}
+/* the whole page, every save (the server clears what isn't sent) */
+function ciPayload(ed){
+  var page = {};
+  CI_FIELDS.forEach(function(k){ page[k] = ed.f[k].trim(); });
+  page.rows = ed.rows.map(function(r){
+    var o = { name_en: r.name_en.trim() };
+    ["name_ar", "line_en", "line_ar"].forEach(function(k){ if (r[k].trim()) o[k] = r[k].trim(); });
+    var btns = r.btns.filter(function(b){ return !b ? false : b.k === "dir" ? !!b.v : typeof b.v === "string" && b.v.trim(); })
+      .map(function(b){ return { k: b.k, v: b.k === "dir" ? { lat: b.v.lat, lng: b.v.lng } : b.v.trim() }; });
+    if (btns.length) o.btns = btns;
+    return o;
+  });
+  return page;
+}
+/* what the server would refuse anyway, said before the call, naming the box */
+function ciCheck(ed){
+  if (!ed.f.title_en.trim()) return { f: "ci_title_en", k: "adm_ci_need_title" };
+  for (var i = 0; i < ed.rows.length; i++) {
+    var r = ed.rows[i];
+    if (!r.name_en.trim()) return { row: i, f: "ciRn_en", k: "adm_ci_need_name" };
+    for (var j = 0; j < r.btns.length; j++) {
+      var b = r.btns[j];
+      if (!b) continue;
+      if (b.k === "dir" ? !b.v : !(typeof b.v === "string" && b.v.trim())) return { row: i, f: b.k === "dir" ? null : "ciV" + j, k: b.k === "dir" ? "adm_ci_need_pin" : "adm_ci_need_value" };
+    }
+  }
+  return null;
+}
+function ciSave(){
+  var ed = ci && ci.ed;
+  if (!ed || ed.busy) return;
+  ciRead();
+  var bad = ciCheck(ed);
+  if (bad) {
+    if (bad.row !== undefined) ed.open = bad.row;
+    VIEWS.infoedit();
+    jcSay("err", jcT(bad.k));
+    if (bad.f && el(bad.f)) el(bad.f).focus();
+    return;
+  }
+  ed.busy = true; ed.stale = false; VIEWS.infoedit();
+  rpc("jc_admin_info_save", { p_id: ed.id, p_page: ciPayload(ed), p_seen: ed.seen, p_mark: !!ed.mark }).then(function(p){
+    if (!ci || ci.ed !== ed) return;
+    ci.ed = null;
+    if (ciIsPage(p) && ci.list) ci.list = ci.list.some(function(x){ return x.id === p.id; })
+      ? ci.list.map(function(x){ return x.id === p.id ? p : x; }) : ci.list.concat([p]);
+    else ci.list = null;
+    if (current !== "infoedit") return;
+    show("infolist");
+    showOk(jcT("adm_ci_saved_ok"));
+  }, function(e){
+    if (!ci || ci.ed !== ed) return;
+    ed.busy = false;
+    if (e.code === "NOT_ADMIN") { ci = null; return fail(e); }
+    ed.stale = e.code === "STALE";
+    if (current !== "infoedit") return;
+    VIEWS.infoedit();
+    ciErr(e);
+  });
+}
+
