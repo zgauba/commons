@@ -867,7 +867,8 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   and create the screenshots as I do not have any android devices")  ·  app  ·  follow-up after AHS. AHS ships
   `/help/install/` with text steps only. Later: research the current iPhone Safari, Android Chrome and Samsung Internet
   screens and make the step illustrations (EN + AR alt text), one small PR.
-- **Help site: knowledge base / user guide**  ·  app (static pages)  ·  **pre-launch** (Zeeshan 2026-12-15)  ·  needs
+- ✅ **Help site: DONE 2026-12-19** (zgauba/commons#130 pages, #131 app links; docs/plans/HLP-contract.md). 14 pages, EN + AR at `/help/`: index (search), install, getting-started, home, notifications, privacy ("who sees what"), events, bookings, pets, cats, community, marketplace, organizers, organizers/events, organizers/community. Pages of modules that are off are hidden (anonymous `jc_config_get`, fails open). Footer "Help" link on every page; each "?" panel has "More Help". Install pictures are drawings (real screenshots optional later). Original entry:
+  **Help site: knowledge base / user guide**  ·  app (static pages)  ·  **pre-launch** (Zeeshan 2026-12-15)  ·  needs
   `/plan-change`. One place with the **entire user guide**, replacing the separate organizer guide item:
   - **First page: "Save Commons as an app + turn on notifications"** (Zeeshan 2026-12-16: "a button or alert on
     homescreen … make it clear that in order to have notifications, this is the step … a landing page that describes in
