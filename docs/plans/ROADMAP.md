@@ -746,6 +746,8 @@ No switch.
    Over budget → digests roll to the next day; password resets and invites are never held.
 10. **Measure it:** App Health shows emails sent per day by kind, plus any roll-over.
 
+**Sender addresses (Zeeshan 2026-12-19, agreed):** digest from `Jubail Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Jubail Commons <account@commons.ae>`; never a `noreply@` address. Needs `commons.ae` verified in Resend (SPF, DKIM, DMARC records in Cloudflare DNS) before R8; today only `onboarding@resend.dev` works (BKP-b). Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
+
 **Built from these rules (each its own `/plan-change`):**
 - **Daily digest email** **(→ after launch, tagged 2026-12-09: needs R8 custom SMTP; Cats vet reminders wait on it)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
   `/db-rehearse` (digest queue, budget counter, per-person email preferences + confirmed address).
