@@ -38,7 +38,7 @@ step before residents. The `e2e` test community stays the place to try everythin
 organizer code~~ ✓ RE-1/RE-2 2026-12-14 · ~~structural
 audit of the grant model~~ ✓ audited 2026-12-12 (`docs/qa/grant-model-audit-2026-12-12.md`: 0 critical / 0 high, 5
 medium; fixes go in the retire-code migration, G5 with the account-deletion fixes) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · **Help site**
-(resident user guide + organizer guide; replaces the separate organizer guide item) · Halloween site retirement · free-tier decision (Pro before resident data).
+(resident user guide + organizer guide; replaces the separate organizer guide item) · Halloween site retirement · free-tier decision (Pro before resident data) · **CNS server-side consent gate** (Zeeshan 2026-12-19; R8 "Legal pack").
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
 **After the Events launch, in order** (each switched on for Jubail through AM-1 when ready): Cats pre-launch work
@@ -1027,7 +1027,9 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   - **Built in #121 (2026-12-19).** **Home pin stays required** (Zeeshan 2026-12-16) + a required acknowledgement on the home-claim step: "I understand
     neighbours see my home's location on the community map", logged the same way. Basis = needed to run the service
     (Terms), not consent (consent must be refusable).
-  - **Follow-ups (CNS, optional; recorded, not approved for building):** a server-side gate (follow-up join / claim RPCs that check `jc_consents`); a one-time catch-up screen for members with no record.
+  - **CNS follow-ups, decided (Zeeshan 2026-12-19: "skip the catch-up screen, add the server-side consent gate"):**
+    - **Server-side consent gate: pre-launch, approved.** Follow-up join / claim / invite-accept RPCs that refuse without a current `jc_consents` row (never change the live signatures; new RPCs, the client switches to them). Needs `/plan-change` + `/db-rehearse`.
+    - ~~One-time catch-up screen for members with no record~~: **not built** (pre-launch, testers only).
   - **Photo screens** (pets, cats, marketplace) say: no children's names or faces, no people without their consent.
     EXIF / GPS already stripped on upload (`commons/assets/pet-photo.js`).
   - **Operator documents** (private, not in the repo): record of processing (PDPL Art. 7(4)), retention periods per
