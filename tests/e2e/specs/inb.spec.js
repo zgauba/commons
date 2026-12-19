@@ -183,7 +183,33 @@ test("INB row 6: a news item of the wrong shape shows the failure box, never a s
   await expect(page.locator(".fyfail")).toBeVisible();
 });
 
-test("INB row 7: Arabic + RTL — Arabic button, label, kickers; the button on the mirrored side; nothing overflows", async ({ page }) => {
+/* the Seen ✕ sits inside the card's top end corner (right in English, left in Arabic), over no text; the arrow sits
+   below it at the bottom end */
+async function expectSeenInCorner(li, rtl) {
+  const a = await li.locator("a.fy").boundingBox(), b = await li.locator("button.fyseen").boundingBox();
+  const textBox = (loc) => loc.evaluate((el) => {                               // the text itself, not its padded box
+    const r = document.createRange(); r.selectNodeContents(el); const q = r.getBoundingClientRect();
+    return { x: q.left, y: q.top, width: q.width, height: q.height };
+  });
+  const k = await textBox(li.locator(".kicker")), t = await textBox(li.locator(".txt > b"));
+  const c = await li.locator(".chev").boundingBox();
+  const hit = (p, q) => p.x < q.x + q.width && q.x < p.x + p.width && p.y < q.y + q.height && q.y < p.y + p.height;
+  expect(b.x).toBeGreaterThanOrEqual(a.x);                                       // inside the card
+  expect(b.x + b.width).toBeLessThanOrEqual(a.x + a.width);
+  expect(b.y).toBeGreaterThanOrEqual(a.y);
+  expect(b.y - a.y).toBeLessThanOrEqual(12);                                     // at the top
+  if (rtl) expect(b.x - a.x).toBeLessThanOrEqual(12);                            // top left in Arabic
+  else expect(a.x + a.width - (b.x + b.width)).toBeLessThanOrEqual(12);          // top right in English
+  expect(hit(b, k)).toBe(false);                                                 // covers neither kicker nor title
+  expect(hit(b, t)).toBe(false);
+  if (rtl) expect(Math.abs(t.x + t.width - (k.x + k.width))).toBeLessThanOrEqual(2);   // title starts where the kicker does,
+  else expect(Math.abs(t.x - k.x)).toBeLessThanOrEqual(2);                              // even a Latin name in Arabic
+  expect(c.y).toBeGreaterThanOrEqual(b.y + b.height);                            // the arrow below the button
+  expect(a.y + a.height - (c.y + c.height)).toBeLessThanOrEqual(20);             // at the bottom
+  if (rtl) expect(c.x - a.x).toBeLessThanOrEqual(24); else expect(a.x + a.width - (c.x + c.width)).toBeLessThanOrEqual(24);
+}
+
+test("INB row 7: Arabic + RTL — Arabic button, label, kickers; the button in the top left corner; nothing overflows", async ({ page }) => {
   const moved = "2026-12-18T09:00:00.250+00:00";
   const news = () => inbNews().map((x) => (x.kind === "event_open" ? Object.assign({}, x, { stamp: moved }) : x));
   const st = { seen: { ["event_open:" + HUB_EVENT]: 0 } };
@@ -200,8 +226,7 @@ test("INB row 7: Arabic + RTL — Arabic button, label, kickers; the button on t
   await expect(page.locator("#fyList a.fy b", { hasText: "مهام للمنظّمين: 2" })).toHaveCount(1);
   const n = await news1.count();
   for (let i = 0; i < n; i++) {
-    const a = await news1.nth(i).locator("a.fy").boundingBox(), b = await news1.nth(i).locator("button.fyseen").boundingBox();
-    expect(b.x + b.width).toBeLessThanOrEqual(a.x);                              // left of the card in Arabic, not touching
+    await expectSeenInCorner(news1.nth(i), true);
   }
   const vw = page.viewportSize().width;
   const over = await page.locator("#fyList > li").evaluateAll((lis, w) =>
@@ -211,15 +236,14 @@ test("INB row 7: Arabic + RTL — Arabic button, label, kickers; the button on t
   await expect(news1.first().locator("button.fyseen")).toHaveText(/^Seen\s*✕$/);
 });
 
-test("INB row 7: English look — folded home, the button beside the card, nothing touches", async ({ page }) => {
+test("INB row 7: English look — folded home, the button in the card's top right corner, the arrow bottom right", async ({ page }) => {
   await hub(page);
   await shot(page, "en-folded");
   const news1 = page.locator("#fyList > li.fynews:visible");
   const n = await news1.count();
   expect(n).toBe(2);                                                             // Biscuit and Mochi in the top 4
   for (let i = 0; i < n; i++) {
-    const a = await news1.nth(i).locator("a.fy").boundingBox(), b = await news1.nth(i).locator("button.fyseen").boundingBox();
-    expect(b.x).toBeGreaterThanOrEqual(a.x + a.width);                           // right of the card, not touching
+    await expectSeenInCorner(news1.nth(i), false);
   }
 });
 
