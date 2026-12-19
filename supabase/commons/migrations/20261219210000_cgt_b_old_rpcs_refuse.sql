@@ -1,4 +1,4 @@
--- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost (hrdmhifeynnokzjqtlsa).
+-- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost.
 -- CGT-b — server-side consent gate, step 2 of 2: the old RPCs stop being a bypass. Contract
 -- docs/plans/CGT-contract.md rows 3, 5, 9.
 --
@@ -13,6 +13,11 @@
 --      the SAME signature, result type and grant (never change a live signup-class RPC's signature), and every call
 --      raises APP_OUTDATED: a page still calling them is out of date. The page maps APP_OUTDATED to its update banner.
 --      They do not check consent themselves (one gated path).
+--
+-- Run as ONE transaction (the apply file wraps it in begin; … commit;): run in pieces, public.jc_join could be missing.
+-- FROM NOW ON: never `create or replace` public.jc_join / jc_home_claim / jc_invite_accept with a working body (that
+-- reopens the bypass; s68 CG10 fails it). Change the body in jc_private.*_core. The old rollback file
+-- tests/sql/rollback/20261209120000_sn2a_name_required.down.sql predates this and must not be run after it.
 --
 -- Rollback, as ONE transaction (puts the originals back exactly; CGT-a stays):
 --   drop function public.jc_join(text, text), public.jc_home_claim(text, text, text, text), public.jc_invite_accept(text);

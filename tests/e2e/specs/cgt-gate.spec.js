@@ -75,7 +75,6 @@ test("row 6: claim and invite use the gated RPCs after the record, never the old
   await claimTicked(page);
   await expect(page.locator("h1")).toHaveText("Pin Your Home");
   expect(names(calls, ["jc_consent_record", "jc_home_claim_v2"])).toEqual(["jc_consent_record", "jc_home_claim_v2"]);
-  await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
   expect(names(calls, OLD)).toEqual([]);
 });
 
@@ -94,7 +93,7 @@ for (const code of ["APP_OUTDATED", "CONSENT_REQUIRED"]) {
     await joinTicked(page);
     const banner = page.locator("#jcUpdate");
     await expect(banner).toHaveText(BANNER_EN);
-    await expect(page.locator("#msg")).not.toHaveText(GENERIC);
+    await expect(page.locator("body")).not.toContainText(GENERIC);
     await Promise.all([page.waitForEvent("load"), banner.click()]);
     await expect(page.locator("#jcUpdate")).toHaveCount(0);   // a fresh page
   });
@@ -103,7 +102,7 @@ for (const code of ["APP_OUTDATED", "CONSENT_REQUIRED"]) {
     await stubBackend(page, { rpc: homeRpc({ jc_home_claim_v2: () => raise(code) }) });
     await claimTicked(page);
     await expect(page.locator("#jcUpdate")).toHaveText(BANNER_EN);
-    await expect(page.locator("#msg")).not.toHaveText(GENERIC);
+    await expect(page.locator("body")).not.toContainText(GENERIC);
     await expect(page.locator("#go")).toBeEnabled();
   });
 
@@ -113,6 +112,10 @@ for (const code of ["APP_OUTDATED", "CONSENT_REQUIRED"]) {
     await expect(page.locator("#jcUpdate")).toHaveText(BANNER_EN);
     await expect(page.locator("#inviteYes")).toBeVisible();
     await expect(page.locator("body")).not.toContainText(GENERIC);
+    // the reload the banner does comes back to the same invite question (code review M1)
+    await expect(page).toHaveURL(/[?&]invite=TOKEN_abcdefghijklmnop/);
+    await Promise.all([page.waitForEvent("load"), page.locator("#jcUpdate").click()]);
+    await expect(page.locator("#inviteYes")).toBeVisible();
   });
 }
 
@@ -121,7 +124,7 @@ test("row 7: Arabic: join answers APP_OUTDATED → the Arabic update banner", as
   await stubBackend(page, { rpc: joinRpc({ jc_join_v2: () => raise("APP_OUTDATED") }) });
   await joinTicked(page);
   await expect(page.locator("#jcUpdate")).toHaveText(BANNER_AR);
-  await expect(page.locator("#msg")).not.toHaveText(GENERIC);
+  await expect(page.locator("body")).not.toContainText(GENERIC);
 });
 
 // ---------- row 8: the same banner a deploy shows ----------

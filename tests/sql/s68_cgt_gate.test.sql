@@ -13,6 +13,7 @@ declare
   ud uuid := '00000000-0000-4000-8000-000000006804';  -- holds every consent, calls the old RPCs
   ue uuid := '00000000-0000-4000-8000-000000006805';  -- holds only an older join version
   k int := 0; v jsonb; msg text; v_tok text; v_home uuid; stage_b boolean;
+  v_join text; v_loc text;   -- the current versions (never hard-coded: a later bump must not break this slice)
 begin
   -- CG00 the gate exists
   if to_regprocedure('public.jc_join_v2(text, text)') is null
@@ -20,6 +21,10 @@ begin
      or to_regprocedure('public.jc_invite_accept_v2(text)') is null then
     raise exception 'FAIL CG00 the gated RPCs do not exist'; end if;
   stage_b := to_regprocedure('jc_private.jc_join_core(text, text)') is not null;
+  select version into v_join from jc_legal_versions where kind = 'join' and published <= current_date
+   order by published desc, version desc limit 1;
+  select version into v_loc from jc_legal_versions where kind = 'home_location' and published <= current_date
+   order by published desc, version desc limit 1;
   k := k + 1;
 
   execute $f$create function pg_temp.s68_as(u uuid) returns void language sql as
@@ -48,11 +53,11 @@ begin
   execute 'set local role authenticated';
   perform pg_temp.s68_as(ua);
   -- CG02 a home_location row is not a join consent
-  perform public.jc_consent_record('home_location', '2026-12-18');
+  perform public.jc_consent_record('home_location', v_loc);
   msg := pg_temp.s68_err($q$select public.jc_join_v2('testville68', 'S68-JOIN-CODE-01')$q$);
   if msg is distinct from 'CONSENT_REQUIRED' then raise exception 'FAIL CG02 home_location satisfied join: %', msg; end if;
   -- CG03 with the join consent: a wrong code is still BAD_CODE (200 + error), the right code joins
-  perform public.jc_consent_record('join', '2026-12-18');
+  perform public.jc_consent_record('join', v_join);
   v := public.jc_join_v2('testville68', 'wrong-code-68');
   if v ->> 'error' is distinct from 'BAD_CODE' then raise exception 'FAIL CG03a wrong code: %', v; end if;
   v := public.jc_join_v2('testville68', 'S68-JOIN-CODE-01');
@@ -69,7 +74,7 @@ begin
 
   -- ---------- row 2: home claim + invite accept ----------
   perform pg_temp.s68_as(ub);
-  perform public.jc_consent_record('join', '2026-12-18');
+  perform public.jc_consent_record('join', v_join);
   perform public.jc_join_v2('testville68', 'S68-JOIN-CODE-01');
   -- CG05 a member with only `join` cannot claim
   msg := pg_temp.s68_err($q$select public.jc_home_claim_v2('north', 'villa', null, '1')$q$);
@@ -79,14 +84,14 @@ begin
   execute 'set local role authenticated';
   perform pg_temp.s68_as(ub);
   -- CG06 with home_location: the claim works
-  perform public.jc_consent_record('home_location', '2026-12-18');
+  perform public.jc_consent_record('home_location', v_loc);
   v := public.jc_home_claim_v2('north', 'villa', null, '1');
   v_home := (v -> 'home' ->> 'id')::uuid;
   if v_home is null then raise exception 'FAIL CG06 claim with consent: %', v; end if;
   v_tok := public.jc_invite_create() ->> 'token';
   -- CG07 invite accept without home_location → refused, not in the household
   perform pg_temp.s68_as(uc);
-  perform public.jc_consent_record('join', '2026-12-18');
+  perform public.jc_consent_record('join', v_join);
   perform public.jc_join_v2('testville68', 'S68-JOIN-CODE-01');
   msg := pg_temp.s68_err(format('select public.jc_invite_accept_v2(%L)', v_tok));
   if msg is distinct from 'CONSENT_REQUIRED' then raise exception 'FAIL CG07 accept without home_location: %', msg; end if;
@@ -95,7 +100,7 @@ begin
   execute 'set local role authenticated';
   -- CG08 with it: joined the inviter's home
   perform pg_temp.s68_as(uc);
-  perform public.jc_consent_record('home_location', '2026-12-18');
+  perform public.jc_consent_record('home_location', v_loc);
   v := public.jc_invite_accept_v2(v_tok);
   if v ->> 'status' is distinct from 'joined' then raise exception 'FAIL CG08 accept with consent: %', v; end if;
   execute 'reset role';
@@ -119,8 +124,8 @@ begin
   perform pg_temp.s68_as(ub);
   v_tok := public.jc_invite_create() ->> 'token';
   perform pg_temp.s68_as(ud);
-  perform public.jc_consent_record('join', '2026-12-18');
-  perform public.jc_consent_record('home_location', '2026-12-18');
+  perform public.jc_consent_record('join', v_join);
+  perform public.jc_consent_record('home_location', v_loc);
   if stage_b then
     -- CG10 every old call refuses with APP_OUTDATED, even with consents
     msg := pg_temp.s68_err($q$select public.jc_join('testville68', 'S68-JOIN-CODE-01')$q$);
@@ -162,21 +167,29 @@ begin
   perform public.jc_home_pin_set(24.5301, 54.4301);
   if (public.jc_invite_create() ->> 'token') is null then raise exception 'FAIL CG12d invite_create'; end if;
   execute 'reset role';
-  -- CG12e "current" = newest listed: once a newer join version is listed, an older record no longer joins
-  insert into jc_consents (user_id, kind, version) values (ue, 'join', '2026-12-18');
-  insert into jc_legal_versions (kind, version, published) values ('join', '2099-01-01', '2099-01-01');
+  -- CG12e "current" = newest listed AND already published: list a newer version of each kind (published today) and a
+  -- future-dated join row; an account holding only the older versions is refused, the newer ones pass, the future row
+  -- is ignored (else the 2099-01-01 join below would be refused)
+  insert into jc_consents (user_id, kind, version) values (ue, 'join', v_join), (ue, 'home_location', v_loc);
+  insert into jc_legal_versions (kind, version, published) values
+    ('join', '2099-01-01', current_date), ('home_location', '2099-01-01', current_date), ('join', '2099-12-31', '2099-12-31');
   execute 'set local role authenticated';
   perform pg_temp.s68_as(ue);
   msg := pg_temp.s68_err($q$select public.jc_join_v2('testville68', 'S68-JOIN-CODE-01')$q$);
-  if msg is distinct from 'CONSENT_REQUIRED' then raise exception 'FAIL CG12e older version accepted: %', msg; end if;
+  if msg is distinct from 'CONSENT_REQUIRED' then raise exception 'FAIL CG12e older join version accepted: %', msg; end if;
   perform public.jc_consent_record('join', '2099-01-01');
   v := public.jc_join_v2('testville68', 'S68-JOIN-CODE-01');
-  if v ? 'error' then raise exception 'FAIL CG12f newest version refused: %', v; end if;
+  if v ? 'error' then raise exception 'FAIL CG12f newest join version refused (or the future row counted): %', v; end if;
+  msg := pg_temp.s68_err($q$select public.jc_home_claim_v2('north', 'villa', null, '7')$q$);
+  if msg is distinct from 'CONSENT_REQUIRED' then raise exception 'FAIL CG12g older home_location version accepted: %', msg; end if;
+  perform public.jc_consent_record('home_location', '2099-01-01');
+  v := public.jc_home_claim_v2('north', 'villa', null, '7');
+  if v -> 'home' ->> 'id' is null then raise exception 'FAIL CG12h newest home_location version refused: %', v; end if;
   execute 'reset role';
   -- put the version list back, so later slices see only the real versions
-  delete from jc_consents where version = '2099-01-01';
-  delete from jc_legal_versions where kind = 'join' and version = '2099-01-01';
-  k := k + 6;
+  delete from jc_consents where version like '2099-%';
+  delete from jc_legal_versions where version like '2099-%';
+  k := k + 8;
 
   -- ---------- row 5: who can execute what ----------
   if has_function_privilege('anon', 'public.jc_join_v2(text, text)', 'execute')

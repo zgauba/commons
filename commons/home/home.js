@@ -701,7 +701,9 @@ function doAccept(token){
       show("notice", { text: jcT("invite_pending") });
     }
   }, function(e){
-    if (window.jcAppOutdated && window.jcAppOutdated(e)) { busy("inviteYes", false); return; }   /* CGT: stay on the invite, banner on top */
+    /* CGT: out of date → stay on the invite with the banner on top, and put the token back on the URL so the reload
+       the banner does comes back to this same question (it is single use only once answered) */
+    if (window.jcAppOutdated && window.jcAppOutdated(e)) { busy("inviteYes", false); jcSetUrl("invite=" + encodeURIComponent(token)); return; }
     show("notice", { code: e.code });
   });
 }

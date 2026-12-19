@@ -19,7 +19,7 @@ begin
   begin
     insert into jc_consents (user_id, kind, version)
     select auth.uid(), v.kind, v.version from jc_legal_versions v
-     where v.kind = p_kind and exists (select 1 from auth.users u where u.id = auth.uid())
+     where v.kind = p_kind and v.published <= current_date and exists (select 1 from auth.users u where u.id = auth.uid())
      order by v.published desc, v.version desc limit 1
     on conflict do nothing;
   end $f$;
