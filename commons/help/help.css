@@ -1,0 +1,13 @@
+/* Help site (HLP): the Help index rows and links inside guide text. The article itself reuses the legal pages' look
+   (legal/legal.css: .legal, .legh2, .legp, .legul, .legnav); .setrows and .setrow come from app.css. */
+a.setrow, a.setrow:visited{text-decoration:none; color:var(--jc-ink)}
+.legal a{text-decoration:underline}
+#helpTopics[hidden]{display:none}
+/* the install page's step pictures: schematic drawings (install/page.js); colours from the tokens */
+.hlpfig{margin:12px 0 0; display:flex; flex-direction:column; gap:6px}
+.hlpfig svg{width:100%; max-width:360px; height:auto; align-self:center; background:var(--jc-surface-2); border-radius:var(--jc-radius)}
+.hlpfigbar{fill:var(--jc-line)}
+.hlpfighot{fill:none; stroke:var(--jc-accent); stroke-width:2}
+.hlpfigt{fill:var(--jc-ink); font-size:13px; font-weight:700}
+.hlpfigico{fill:none; stroke:var(--jc-ink); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+.hlpfigdot{fill:var(--jc-ink)}
