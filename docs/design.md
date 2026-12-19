@@ -438,8 +438,8 @@ and each mini map has a text link next to it.
 |---|---|
 | Status | **Shared** |
 | Native basis | `dialog` (`showModal`) |
-| Markup | `dialog.sheet > .sheethead (h2 + close)` · help: `jcHelpOpen(key)` → `.helplist` · photo viewer: `dialog.photoview` |
-| Accessibility | Tapping outside closes (help sheet); Esc closes (native `dialog`). Photo viewer returns focus to the photo (`jcPvBack`); other sheets: not verified — check when building one |
+| Markup | `dialog.sheet > .sheethead (h2 + close)` · photo viewer: `dialog.photoview` |
+| Accessibility | Esc closes (native `dialog`). Photo viewer returns focus to the photo (`jcPvBack`); other sheets: not verified — check when building one |
 | Use / Don't | Never a custom overlay `div` |
 
 ---

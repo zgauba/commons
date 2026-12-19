@@ -79,7 +79,7 @@ Checked at the moment of the tap, on the ? and on the footer Help link alike. Th
 1. its current state differs from its default: `value ≠ defaultValue` (text-like and file inputs, textareas),
    `checked ≠ defaultChecked` (checkboxes, radios), or any option's `selected ≠ defaultSelected` (selects); **or**
 2. the person typed into that form during this visit (an `input` event on one of its controls, remembered by the
-   form's id) and one of its text fields or textareas still holds text. This covers pages that redraw a half-filled
+   form's id, else its `data-form` / `data-area`) and one of its text fields or textareas still holds text. This covers pages that redraw a half-filled
    form with the typed text written back as the default (language switch, a chip tap).
 The shared search box is never typed input (it isn't in a form; excluded by `.jcsearch` too). Typed input → the link
 gets `target="_blank" rel="noopener"` for that tap; otherwise neither attribute (same tab, Back returns).

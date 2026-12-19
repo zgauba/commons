@@ -254,7 +254,8 @@ test("HLF: typed input in a form → Help opens in a new tab, nothing lost: new 
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("#mkTitle")).toHaveValue("Garden chairs");
   await opensNewTab(page, "#ftHelp", "marketplace/#post-listing");
-  // rule 2: a redraw that writes the typed text back as the field's default still counts as typed
+  // rule 2 at node level (this form keeps its defaults on a redraw; some id-less / data-form forms don't): a typed field
+  // whose text has become its default still counts as typed
   await page.locator("#mkTitle").evaluate((i) => { i.defaultValue = i.value; });
   await opensNewTab(page, "#ftHelp", "marketplace/#post-listing");
   await expect(page.locator("#mkTitle")).toHaveValue("Garden chairs");
@@ -265,6 +266,23 @@ test("HLF: typed input in a form → Help opens in a new tab, nothing lost: new 
   await page.locator("#title_en").fill("Beach Clean");
   await opensNewTab(page, "#jcHelpBtn", "organizers/");
   await expect(page.locator("#title_en")).toHaveValue("Beach Clean");
+});
+
+test("HLF: typed input in an id-less form (data-form) still counts after a redraw writes it back (code review M1)", async ({ page }) => {
+  await stubBackend(page, { rpc: on(eventsBackend().rpc) });
+  await signIn(page);
+  await page.goto("events/");
+  await expect(page.locator("#jcHelpBtn")).toBeVisible();
+  await page.evaluate(() => {                               // the shape of Cats' area forms: no id, a data-form name
+    const f = document.createElement("form");
+    f.setAttribute("data-form", "area-1");
+    f.innerHTML = '<input type="text" id="hlfIdless">';
+    document.querySelector("main").appendChild(f);         // outside #view: the list's own redraw must not take it away
+  });
+  await page.locator("#hlfIdless").fill("North gate");
+  await page.locator("#hlfIdless").evaluate((i) => { i.defaultValue = i.value; });
+  await opensNewTab(page, "#jcHelpBtn", "events/");
+  await expect(page.locator("#hlfIdless")).toHaveValue("North gate");
 });
 
 test("HLF: typing only in a search box keeps Help in the same tab", async ({ page, context }) => {
@@ -286,7 +304,7 @@ for (const [lang, label] of [["en", "Clear search"], ["ar", "مسح البحث"]
     await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
     await page.goto("help/");
     await expect(page.locator("#helpTopics a.setrow")).toHaveCount(14);
-    await searchX(page, "helpQ", lang === "ar" ? "zzzzqq" : "zzzzqq", page.locator("#helpTopics:not([hidden]) a.setrow"), label);
+    await searchX(page, "helpQ", "zzzzqq", page.locator("#helpTopics:not([hidden]) a.setrow"), label);
     await expect(page.locator("#helpFound")).toBeEmpty();
   });
 }

@@ -482,15 +482,19 @@ function jcHelpFooter(key){
 }
 /* "Typed input": a <form> on the page holds something the person entered (contract, "Typed input"):
    1. a control differs from its default, or 2. the person typed into that form during this visit (by form id) and a
-   text field in it still holds text (a redraw can write typed text back as the default). The search box never counts. */
+   text field in it still holds text (a redraw can write typed text back as the default). The search box never counts.
+   A form the page prefilled by setting .value (an edit form, the email handed over from Join) also counts: Help then
+   opens in a new tab with nothing typed — harmless, nothing is lost. */
 var jcTypedForms = {};
+/* a form's name for that memory: its id, else its data-form / data-area (code review M1: id-less forms redraw too) */
+function jcFormKey(f){ return f.id || f.getAttribute("data-form") || f.getAttribute("data-area") || ""; }
 document.addEventListener("input", function(e){
   var f = e.target && e.target.form;
-  if (f && f.id && e.isTrusted) jcTypedForms[f.id] = true;
+  if (f && e.isTrusted && jcFormKey(f)) jcTypedForms[jcFormKey(f)] = true;
 }, true);
 function jcTypedInput(){
   return Array.prototype.some.call(document.querySelectorAll("form"), function(f){
-    var typedHere = !!(f.id && jcTypedForms[f.id]);
+    var typedHere = !!(jcFormKey(f) && jcTypedForms[jcFormKey(f)]);
     return Array.prototype.some.call(f.querySelectorAll("input, textarea, select"), function(c){
       if (c.closest(".jcsearch") || c.disabled) return false;
       if (c.tagName === "SELECT") return jcSelectChanged(c);
