@@ -43,6 +43,12 @@ function blockText(b){
   return b[0] === "note" ? plain(b[1]) : b[1].map(itemText).join(" ");
 }
 
+/* key information starts with a plain circled "i" (Zeeshan 2026-12-19: "plain circled 'i'"), stroked in the accent;
+   symmetric, so nothing to mirror in Arabic. Decorative: the words carry the meaning. */
+var INFO_ICON = '<svg class="hlpinfo" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+  '<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+  '<path d="M12 10.5v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+  '<circle cx="12" cy="7.3" r="1.25" fill="currentColor"/></svg>';
 function item(x){
   if (!Array.isArray(x)) return "<li>" + rich(x) + "</li>";
   if (x[0] === "say") return "<li>" + esc(jcT(x[1])) + "</li>";
@@ -52,7 +58,7 @@ function block(b){
   if (typeof b === "string") return '<p class="legp">' + rich(b) + "</p>";
   if (b[0] === "say") return '<p class="legp">' + esc(jcT(b[1])) + "</p>";
   /* key information: body size and ink, in the app's panel (HLB UI review: it was the smallest, faintest line) */
-  if (b[0] === "note") return '<div class="panel hlpnote"><p class="legp">' + rich(b[1]) + "</p></div>";
+  if (b[0] === "note") return '<div class="panel hlpnote">' + INFO_ICON + '<p class="legp">' + rich(b[1]) + "</p></div>";
   var tag = b[0] === "ol" ? "ol" : "ul";
   return "<" + tag + ' class="legul">' + b[1].map(item).join("") + "</" + tag + ">";
 }

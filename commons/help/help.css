@@ -22,3 +22,17 @@ a.setrow, a.setrow:visited{text-decoration:none; color:var(--jc-ink)}
 .hlpjump .group-h{margin:0}
 .hlpjump ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
 .hlpjump a{display:block; padding-block:8px; color:var(--jc-accent)}
+/* Round 2 (Zeeshan 2026-12-19). Key information: the circled "i" at the start of the line (the start edge, so on the
+   right in Arabic), the text beside it. */
+.legal .hlpnote{display:flex; flex-direction:row; align-items:start; gap:10px}
+.hlpinfo{flex:0 0 auto; color:var(--jc-accent); margin-top:2px}
+/* each top-level bullet and its sub-bullets read as one block, with space between blocks; sub-bullets stay tight */
+.legal .legul:not(.legsub){gap:14px}
+/* section headings stay findable on a long page: larger, a thin rule above each one but the first, more space above
+   than below */
+body[data-help] .legal .legh2{font-size:19px; margin:18px 0 0; padding-top:20px; border-top:1px solid var(--jc-line)}
+body[data-help] .legal .legh2:first-of-type{border-top:0; padding-top:0; margin-top:8px}
+/* the Help index's group headings ("Start here", "Sections of Commons", "Organizers"): ink, a step larger, clearly
+   apart from the group above and close to their own list */
+#helpTopics h2.group, #helpFound h2.group{font-size:14px; color:var(--jc-ink); margin:28px 0 10px}
+#helpTopics h2.group:first-child, #helpFound h2.group:first-child{margin-top:8px}

@@ -370,3 +370,66 @@ test("HLB review: index rows are one short line; the install row is short", asyn
     await expect(page.locator('a.setrow[data-page="install"] b')).toHaveText(H.ui[lang].install_crumb);
   }
 });
+
+// ---------- HLB round 2 (Zeeshan 2026-12-19): stronger group headings, space between bullets, findable headings, info icon ----------
+for (const lang of ["en", "ar"]) {
+  test(`round 2 (${lang}): index group headings in ink, apart from the group above, close to their list`, async ({ page }) => {
+    await open(page, "help/", { lang });
+    const ink = await page.evaluate(() => { const d = document.createElement("p"); d.style.color = "var(--jc-ink)"; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    const hs = page.locator("#helpTopics h2.group");
+    await expect(hs).toHaveCount(3);
+    for (let i = 0; i < 3; i++) {
+      const m = await hs.nth(i).evaluate((h) => {
+        const cs = getComputedStyle(h), r = h.getBoundingClientRect(), list = h.nextElementSibling.getBoundingClientRect();
+        const prev = h.previousElementSibling ? h.previousElementSibling.getBoundingClientRect().bottom : null;
+        return { color: cs.color, size: parseFloat(cs.fontSize), below: list.top - r.bottom, above: prev === null ? null : r.top - prev };
+      });
+      expect(m.color).toBe(ink);
+      expect(m.size).toBeGreaterThanOrEqual(14);
+      expect(m.below).toBeGreaterThanOrEqual(8);
+      if (m.above !== null) expect(m.above).toBeGreaterThan(m.below * 2);
+    }
+  });
+
+  test(`round 2 (${lang}): each top-level bullet + its sub-bullets is a block with space between blocks; sub-bullets tight`, async ({ page }) => {
+    await open(page, "help/getting-started/", { lang });
+    const gaps = await page.locator("#account ~ ul.legul:not(.legsub)").first().evaluate((u) => {
+      const top = Array.from(u.children), sub = u.querySelector(".legsub");
+      const between = top[1].getBoundingClientRect().top - top[0].getBoundingClientRect().bottom;
+      const subs = Array.from(sub.children);
+      return { between, sub: subs[1].getBoundingClientRect().top - subs[0].getBoundingClientRect().bottom };
+    });
+    expect(gaps.between).toBeGreaterThanOrEqual(12);
+    expect(gaps.sub).toBeLessThanOrEqual(6);
+    // the install steps too
+    await page.goto("help/install/");
+    await expect(page.locator("#steps")).toBeVisible();
+    const step = await page.locator("#steps .ahssteps").evaluate((o) => { const l = o.children; return l[1].getBoundingClientRect().top - l[0].getBoundingClientRect().bottom; });
+    expect(step).toBeGreaterThanOrEqual(12);
+  });
+
+  test(`round 2 (${lang}): section headings stand out (larger, a rule above all but the first, more space above than below)`, async ({ page }) => {
+    await open(page, "help/getting-started/", { lang });
+    const hs = await page.locator("article.legal h2.legh2").evaluateAll((els) => els.map((h) => {
+      const cs = getComputedStyle(h);
+      return { size: parseFloat(cs.fontSize), rule: cs.borderTopWidth, above: parseFloat(cs.marginTop) + parseFloat(cs.paddingTop), below: parseFloat(cs.marginBottom) };
+    }));
+    expect(hs.length).toBeGreaterThan(5);
+    hs.forEach((h, i) => {
+      expect(h.size).toBeGreaterThanOrEqual(19);
+      if (i > 0) { expect(h.rule).toBe("1px"); expect(h.above).toBeGreaterThan(h.below + 20); }
+    });
+  });
+
+  test(`round 2 (${lang}): every key-information note starts with the circled i, in the accent, hidden from screen readers, on the start edge`, async ({ page }) => {
+    await open(page, "help/getting-started/", { lang });
+    const notes = page.locator(".hlpnote");
+    expect(await notes.count()).toBeGreaterThan(1);
+    expect(await page.locator(".hlpnote > svg.hlpinfo:first-child[aria-hidden=true]").count()).toBe(await notes.count());
+    const accent = await page.evaluate(() => { const d = document.createElement("p"); d.style.color = "var(--jc-accent)"; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    const r = await notes.first().evaluate((n) => { const i = n.querySelector("svg").getBoundingClientRect(), t = n.querySelector("p").getBoundingClientRect(); return { color: getComputedStyle(n.querySelector("svg")).color, iconLeft: i.left, textLeft: t.left, w: i.width }; });
+    expect(r.color).toBe(accent);
+    expect(r.w).toBe(18);
+    lang === "ar" ? expect(r.iconLeft).toBeGreaterThan(r.textLeft) : expect(r.iconLeft).toBeLessThan(r.textLeft);
+  });
+}

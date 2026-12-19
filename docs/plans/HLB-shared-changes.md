@@ -55,7 +55,12 @@ hidden while empty) plus one shared wire function that clears the field and fire
 `.jcsearch`. Not done in this lane because it changes an existing function body in a protected file and every
 module's search with it.
 
-## 5. Not done: info icon on key-information notes (UI review item 1, Zeeshan's "use the info icon")
+## 5. Superseded (round 2b): info icon
+
+Done without a shared change: the circled "i" is drawn in `commons/help/help.js` (Help pages only), so
+nothing goes into `icons.js` or any `index.html`. The original note is kept below for history.
+
+### Original note: info icon on key-information notes (UI review item 1)
 
 No info icon exists anywhere in the repo: `JC_ICONS` (`assets/icons.js`) has events, bookings, pets, cats,
 marketplace, borrow, mark, house, tools and community; the only other inline SVGs are chevrons and a check. Per the

@@ -41,9 +41,31 @@ Round 2 screenshots (all modules on): `after-help-index-{en,ar}`, `after-install
 Looked at: index rows one line each; install tabs with the selected underline, "This Device" first on desktop, RTL
 tab order mirrored; sub-bullets use a hollow bullet under a filled one.
 
-**Info icon: not done.** No info icon exists in the repo (`JC_ICONS` has events, bookings, pets, cats, marketplace,
-borrow, mark, house, tools, community; no other "i" drawing anywhere). Per the instruction, not invented. Notes still
-render in the existing `.panel` style.
+**Info icon:** done in round 2b below (Zeeshan chose a plain circled "i").
+
+## Round 2b: readability fixes (Zeeshan 2026-12-19, every module on)
+
+What changed (`help.css`, `help.js`, and `app.css` inside the `/* HLB lane */` block only):
+1. **Index group headings** ("Start here", "Sections of Commons", "Organizers"): 14px, ink colour, 28px above and
+   10px below (first group 8px above), so each heading belongs to the list under it.
+2. **Bullet spacing:** 14px between top-level bullets; sub-bullets stay tight (4px). Same 14px between steps on the
+   install page and in My Home → Notifications / Stay in the loop (`.helplist.ahssteps`, `.install .helplist`).
+3. **Section headings on long pages:** h2 is 19px with a thin `--jc-line` rule above every h2 except the first;
+   20px padding above the heading text and less below, so a new section is easy to find mid-scroll.
+4. **Info icon:** a plain circled "i" (18px, stroked in `--jc-accent`, `aria-hidden`), drawn in `help.js` and placed
+   at the start of every note panel. Flex row, so it sits on the left in EN and on the right in AR. Help pages only;
+   nothing added to `icons.js` and no `index.html` change.
+
+Screenshots looked at (`docs/qa/hlb/round2-{before,after}-*-{en,ar}.png`; before = 79ec3d0, after = this commit):
+`help-index`, `help-getting-started-midscroll`, `help-organizers-community-midscroll`, `help-marketplace-midscroll`,
+`install-iphone`, `myhome-notifications`. Checked: group headings stand out with more space above than below; visible
+space between top-level bullets while sub-bullets stay grouped; the rule above each h2 shows mid-scroll; the info
+icon sits at the start edge in EN and AR with its text aligned beside it; nothing touches.
+
+Tests: 4 new tests × EN/AR in `hlp-help.spec.js` (index headings, bullet/step spacing, h2 treatment, info icon
+position). All 8 pass; with `help.css`, `help.js` and `app.css` stashed back to 79ec3d0 all 8 fail, so they catch
+the old version. Full affected suite (`hlp-help ahs-install ahs-signup ahs-foryou push strings-parity button-case a11y
+home home-v2 shell`, mobile): **276 passed, 0 failed**. `design-guard`: OK.
 
 ## Screenshots looked at (`docs/qa/hlb/`, iPhone 13, stubbed backend)
 
