@@ -13,12 +13,12 @@ const HOME_ERR = "Tick the box to confirm you understand neighbours see your hom
 const ar = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
 const names = (calls, keep) => calls.map((c) => c.name).filter((n) => keep.includes(n));
 
-// jc_me_get: NOT_MEMBER until jc_join works (the real server's behaviour)
+// jc_me_get: NOT_MEMBER until jc_join_v2 works (the real server's behaviour)
 function joinRpc(extra) {
   const st = { member: false };
   return Object.assign({
     jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER")),
-    jc_join: () => { st.member = true; return ok(MEMBER_NO_HOME); },
+    jc_join_v2: () => { st.member = true; return ok(MEMBER_NO_HOME); },
     jc_display_name_set: () => ok(MEMBER_NO_HOME),
   }, extra || {});
 }
@@ -32,7 +32,7 @@ async function toAccountStep(page) {
 }
 
 // ---------- row 1: the create-account step ----------
-test("row 1: join box text + links; unticked → error and no sign-up; ticked → signup, record, jc_join in order", async ({ page }) => {
+test("row 1: join box text + links; unticked → error and no sign-up; ticked → signup, record, jc_join_v2 in order", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: joinRpc() });
   await toAccountStep(page);
   const box = page.locator("label.check:has(#cnsJoin)");
@@ -47,18 +47,18 @@ test("row 1: join box text + links; unticked → error and no sign-up; ticked �
   await page.locator("#cnsJoin").check();
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/home\/$/);
-  expect(names(calls, ["signup", "jc_consent_record", "jc_join"])).toEqual(["signup", "jc_consent_record", "jc_join"]);
+  expect(names(calls, ["signup", "jc_consent_record", "jc_join_v2"])).toEqual(["signup", "jc_consent_record", "jc_join_v2"]);
   expect(calls.find((c) => c.name === "jc_consent_record").args).toEqual({ p_kind: "join", p_version: "2026-12-18" });
 });
 
-test("row 1: the record fails after a successful sign-up → no jc_join, error shown, box still ticked on the code step", async ({ page }) => {
+test("row 1: the record fails after a successful sign-up → no jc_join_v2, error shown, box still ticked on the code step", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: joinRpc({ jc_consent_record: () => raise("BAD_VERSION") }) });
   await toAccountStep(page);
   await page.locator("#cnsJoin").check();
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("This page is out of date. Reload it and try again.");
   expect(calls.some((c) => c.name === "signup")).toBe(true);
-  expect(calls.some((c) => c.name === "jc_join")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_join_v2")).toBe(false);
   await expect(page.locator("#cnsJoin")).toBeChecked();       // signed in, not a member: the code step, box as ticked
   await expect(page).toHaveURL(/account\//);
 });
@@ -75,7 +75,7 @@ test("row 1: Arabic, right-to-left: the same box and error", async ({ page }) =>
 });
 
 // ---------- row 2: signed in, not a member yet (the join-code step) ----------
-test("row 2: signed-in not-member: box required on the code step; record before jc_join; a failed record → no jc_join", async ({ page }) => {
+test("row 2: signed-in not-member: box required on the code step; record before jc_join_v2; a failed record → no jc_join_v2", async ({ page }) => {
   let fail = true;
   const { calls } = await stubBackend(page, { rpc: joinRpc({
     jc_consent_record: () => (fail ? raise("NETWORK_GLITCH") : ({ status: 204, body: null })) }) });
@@ -88,15 +88,15 @@ test("row 2: signed-in not-member: box required on the code step; record before 
   await page.locator("#code").fill("ABCD-EFGH-JK");
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText(JOIN_ERR);
-  expect(calls.some((c) => c.name === "jc_consent_record" || c.name === "jc_join")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_consent_record" || c.name === "jc_join_v2")).toBe(false);
   await page.locator("#cnsJoin").check();
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("Something went wrong. Try again in a moment.");
-  expect(calls.some((c) => c.name === "jc_join")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_join_v2")).toBe(false);
   fail = false;
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/home\/$/);
-  expect(names(calls, ["jc_consent_record", "jc_join"])).toEqual(["jc_consent_record", "jc_consent_record", "jc_join"]);
+  expect(names(calls, ["jc_consent_record", "jc_join_v2"])).toEqual(["jc_consent_record", "jc_consent_record", "jc_join_v2"]);
 });
 
 // ---------- row 3: the home-claim step and the invite ----------
@@ -104,8 +104,8 @@ function homeRpc(extra) {
   const st = { me: JSON.parse(JSON.stringify(MEMBER_NO_HOME)) };
   return Object.assign({
     jc_me_get: (a, ctx) => (ctx.signedIn ? ok(st.me) : raise("NOT_SIGNED_IN")),
-    jc_home_claim: (a) => { st.me = Object.assign({}, st.me, { home: Object.assign({}, HOME_V12, { lat: null, lng: null, pin_set_at: null, number: a.p_number }) }); return ok(st.me); },
-    jc_invite_accept: () => { st.me = Object.assign({}, st.me, { home: HOME_V12 }); return ok({ status: "joined", me: st.me }); },
+    jc_home_claim_v2: (a) => { st.me = Object.assign({}, st.me, { home: Object.assign({}, HOME_V12, { lat: null, lng: null, pin_set_at: null, number: a.p_number }) }); return ok(st.me); },
+    jc_invite_accept_v2: () => { st.me = Object.assign({}, st.me, { home: HOME_V12 }); return ok({ status: "joined", me: st.me }); },
   }, extra || {});
 }
 async function signIn(page) {
@@ -121,7 +121,7 @@ async function fillClaim(page) {
   await page.locator("#number").fill("12");
 }
 
-test("row 3: claim: box required above Continue; unticked → error, no claim; ticked → record, then jc_home_claim", async ({ page }) => {
+test("row 3: claim: box required above Continue; unticked → error, no claim; ticked → record, then jc_home_claim_v2", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: homeRpc() });
   await signIn(page);
   await fillClaim(page);
@@ -129,15 +129,15 @@ test("row 3: claim: box required above Continue; unticked → error, no claim; t
   await expect(page.locator("#cnsHome")).not.toBeChecked();
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText(HOME_ERR);
-  expect(calls.some((c) => c.name === "jc_home_claim" || c.name === "jc_consent_record")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_home_claim_v2" || c.name === "jc_consent_record")).toBe(false);
   await page.locator("#cnsHome").check();
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Pin Your Home");
-  expect(names(calls, ["jc_consent_record", "jc_home_claim"])).toEqual(["jc_consent_record", "jc_home_claim"]);
+  expect(names(calls, ["jc_consent_record", "jc_home_claim_v2"])).toEqual(["jc_consent_record", "jc_home_claim_v2"]);
   expect(calls.find((c) => c.name === "jc_consent_record").args).toEqual({ p_kind: "home_location", p_version: "2026-12-18" });
 });
 
-test("row 3: claim: a failed record → no jc_home_claim, error shown", async ({ page }) => {
+test("row 3: claim: a failed record → no jc_home_claim_v2, error shown", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: homeRpc({ jc_consent_record: () => raise("NETWORK_GLITCH") }) });
   await signIn(page);
   await fillClaim(page);
@@ -145,10 +145,10 @@ test("row 3: claim: a failed record → no jc_home_claim, error shown", async ({
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("Something went wrong. Try again in a moment.");
   await expect(page.locator("#go")).toBeEnabled();
-  expect(calls.some((c) => c.name === "jc_home_claim")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_home_claim_v2")).toBe(false);
 });
 
-test("row 3: invite: box required; a failed record → no accept; then record before jc_invite_accept", async ({ page }) => {
+test("row 3: invite: box required; a failed record → no accept; then record before jc_invite_accept_v2", async ({ page }) => {
   let fail = true;
   const { calls } = await stubBackend(page, { rpc: homeRpc({
     jc_consent_record: () => (fail ? raise("NETWORK_GLITCH") : ({ status: 204, body: null })) }) });
@@ -160,11 +160,11 @@ test("row 3: invite: box required; a failed record → no accept; then record be
   await page.locator("#cnsHome").check();
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toHaveText("Something went wrong. Try again in a moment.");
-  expect(calls.some((c) => c.name === "jc_invite_accept")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_invite_accept_v2")).toBe(false);
   fail = false;
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toHaveText("You've joined Villa 12.");
-  expect(names(calls, ["jc_consent_record", "jc_invite_accept"])).toEqual(["jc_consent_record", "jc_consent_record", "jc_invite_accept"]);
+  expect(names(calls, ["jc_consent_record", "jc_invite_accept_v2"])).toEqual(["jc_consent_record", "jc_consent_record", "jc_invite_accept_v2"]);
 });
 
 test("row 3: editing an existing home does not ask again", async ({ page }) => {
@@ -197,5 +197,5 @@ test("row 3: Arabic, right-to-left: the claim box and its error", async ({ page 
   await fillClaim(page);
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("ضع علامة في المربع لتؤكد أنك تفهم أن الجيران يرون موقع منزلك.");
-  expect(calls.some((c) => c.name === "jc_home_claim")).toBe(false);
+  expect(calls.some((c) => c.name === "jc_home_claim_v2")).toBe(false);
 });

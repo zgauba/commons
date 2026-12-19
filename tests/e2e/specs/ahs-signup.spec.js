@@ -11,12 +11,12 @@ const UA = {
 };
 const WHY = "On iPhone, notifications only work from the Commons app on your Home Screen.";
 
-/* a new person: join code → account (name, email, password) → jc_join; jc_me_get says NOT_MEMBER until then */
+/* a new person: join code → account (name, email, password) → jc_join_v2; jc_me_get says NOT_MEMBER until then */
 async function signUp(page, back = {}, dev = {}, lang) {
   const b = pushBackend(back);
   const st = { member: false };
   b.rpc.jc_me_get = (a, c) => (!c.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER"));
-  b.rpc.jc_join = () => { st.member = true; return ok(MEMBER_NO_HOME); };
+  b.rpc.jc_join_v2 = () => { st.member = true; return ok(MEMBER_NO_HOME); };
   b.rpc.jc_display_name_set = () => ok(MEMBER_NO_HOME);
   Object.assign(b.rpc, back.over || {});                                     // a spec's own answers (e.g. a failing read)
   await fakePush(page, dev);

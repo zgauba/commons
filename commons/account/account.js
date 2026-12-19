@@ -324,7 +324,7 @@ function doJoin(btnId){
   busy(btnId, true);
   /* CNS: the consent record first; if it fails, no jc_join (a member is never made without one) */
   return jcConsentRecord("join")
-    .then(function(){ return rpc("jc_join", { p_community: jcCommunity(), p_code: joinCode }); })
+    .then(function(){ return rpc("jc_join_v2", { p_community: jcCommunity(), p_code: joinCode }); })   /* CGT: the gated join */
     .then(function(){ joinCode = ""; justJoined = true; return saveJoinName(); })
     .then(function(){ return jcJoinSourceNote(NEXT); })   /* MET: how they found Commons, once, totals only; never fails the join */
     .then(function(){ return afterAuth(); })
@@ -335,6 +335,7 @@ function doJoin(btnId){
         if (e.code === "ALREADY_MEMBER_ELSEWHERE" && elsewhere(state)) { joinCode = ""; busy(btnId, false); show("elsewhere"); return; }
         if (current !== "code") show("code");
         busy(btnId, false);
+        if (window.jcAppOutdated && window.jcAppOutdated(e)) return;   /* CGT: out of date → the update banner */
         showErr(e.code || "UNKNOWN");
       });
     });
