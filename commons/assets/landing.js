@@ -98,8 +98,9 @@ function renderPicker(){
   el("signUp").textContent = jcT("landing_signup");
   el("signIn").textContent = jcT("community_signin");
   el("featsTitle").textContent = jcT("hv2_explain");
-  /* the four things a resident gets, as the hub's Explore tiles; signed out, each one leads to Join Your Community */
-  el("feats").innerHTML = ["events", "bookings", "pets", "community"].map(function(k){
+  /* every module Commons has, as the hub's Explore tiles (pre-launch rule: show everything that is built); signed out,
+     each one leads to Join Your Community */
+  el("feats").innerHTML = ["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"].map(function(k){
     var title = JC_STRINGS.en["feat_" + k] ? jcT("feat_" + k) : jcT("module_" + k);
     return '<li data-tile="' + k + '"><a class="tile" href="#chooseTitle"><span class="row1">' + jcIcon(k, 24) + '</span>' +
       '<b dir="auto">' + esc(title) + '</b><small>' + esc(jcT("hv2_tile_" + k)) + '</small></a></li>';
