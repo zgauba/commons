@@ -509,7 +509,6 @@ function jcMatches(q, fields){
 /* === INB (For You as the notification inbox) additions === */
 /* === end INB === */
 
-/* === CNS (Consent tick box + home-pin acknowledgement) additions === */
 /* The version of the documents the boxes stand for (the Privacy Policy and Terms "Last updated" date). A bump: a new
    jc_legal_versions row (migration) first, then this constant (docs/plans/CNS-contract.md). */
 var JC_CNS_VERSION = "2026-12-18";
@@ -526,4 +525,3 @@ function jcConsentBoxHtml(kind, root, checked){
   var id = kind === "join" ? "cnsJoin" : "cnsHome";
   return '<label class="check cns"><input type="checkbox" id="' + id + '" required' + (checked ? ' checked' : '') + '> <span>' + text + '</span></label>';
 }
-/* === end CNS === */

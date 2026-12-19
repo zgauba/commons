@@ -977,7 +977,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   Commons) from `docs/plans/MET-contract.md`; they must be in force before or with MET-b, which starts recording) (Zeeshan 2026-12-16: the app makes no privacy promises; the policy says what is kept and who
   processes it). The promise was removed from the join screen and join help on 2026-12-16 (`copy/privacy-no-promise`);
   once the page exists, the join screen gets one line "By joining, you agree to the Privacy Policy" linking to it.
-  **Built in #115 (2026-12-18):** `/legal/privacy/` and `/legal/terms/` (EN + AR), the join-screen line "By joining, you agree to the Privacy Policy and the Terms of Use", and footer links on every page. The required tick box + its log stay open (legal-pack DB lane); the Terms intro and Privacy section 7 go back to the tick-box wording when it ships.
+  **Built in #115 (2026-12-18):** `/legal/privacy/` and `/legal/terms/` (EN + AR), the join-screen line "By joining, you agree to the Privacy Policy and the Terms of Use", and footer links on every page. The required tick box + its log: built in #121.
   Zeeshan is researching what UAE law requires (PDPL, cross-border transfer to Supabase in India and Resend in the US,
   Terms of Use). Processors to name: Supabase, Cloudflare, Resend, OpenStreetMap, Esri, Apple / Google / Mozilla /
   Microsoft (push).
@@ -993,12 +993,13 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     people without consent, **no children's names or faces**, no house numbers or plates in reports), licence to posted
     content, moderation and removal, marketplace "not a party", cat reports not an emergency service, change of operator
     told in advance, UAE law.
-  - **Join screen:** one required tick box "I have read the Privacy Policy (what we keep, who processes it, including
+  - **Built in #121 (2026-12-19):** required tick box on the create-account and signed-in join-code steps; required acknowledgement on the claim and invite-accept steps; each logged in `jc_consents` (account, kind, version `2026-12-18`, time) via `jc_consent_record`; Terms intro + Privacy §7 back to tick-box wording; the Privacy Policy names the record. **Join screen:** one required tick box "I have read the Privacy Policy (what we keep, who processes it, including
     outside the UAE) and agree to the Terms of Use" (Zeeshan 2026-12-16: refer to the policy, don't name providers on
     the screen). Logged per account with time + policy/terms version (new columns or table, `/db-rehearse`).
-  - **Home pin stays required** (Zeeshan 2026-12-16) + a required acknowledgement on the home-claim step: "I understand
+  - **Built in #121 (2026-12-19).** **Home pin stays required** (Zeeshan 2026-12-16) + a required acknowledgement on the home-claim step: "I understand
     neighbours see my home's location on the community map", logged the same way. Basis = needed to run the service
     (Terms), not consent (consent must be refusable).
+  - **Follow-ups (CNS, optional; recorded, not approved for building):** a server-side gate (follow-up join / claim RPCs that check `jc_consents`); a one-time catch-up screen for members with no record.
   - **Photo screens** (pets, cats, marketplace) say: no children's names or faces, no people without their consent.
     EXIF / GPS already stripped on upload (`commons/assets/pet-photo.js`).
   - **Operator documents** (private, not in the repo): record of processing (PDPL Art. 7(4)), retention periods per
