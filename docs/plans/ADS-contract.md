@@ -15,6 +15,7 @@ that ran code at load time using a function declared in a later piece would fail
 references to the panel builders (`admEventsHtml` ...), so the state, App health and home-panel code are one file, `core.js`. The courts and pets builders still sit in later
 files, so the two `ADM_TABS` entries for them become `html: function(){ return admCourtsHtml(); }` (and pets): the only
 code change, two lines, applied to the old text by the proof script before it compares. Everything else is moved bytes.
+**Accepted by Zeeshan 2026-12-19** ("accept the two line tab list change").
 
 Files are `admin/<section>.js`, the names `tests/ci/affected-specs.mjs` already expects (`ADMIN_SECTIONS`), so a change
 to one section runs only that section's specs. Pieces are contiguous (the proof needs the original order); where a
