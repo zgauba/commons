@@ -1,0 +1,110 @@
+# HLF — Help entry points (? goes to the section) + HLB follow-ups — contract
+
+Written 2026-12-20 by the HLF build lane (worktree `commons-hlf`, branch `feat/hlf-help-entry`, from `origin/main`
+8d19dbb) before any code. ROADMAP R7 "HLF". Tier 2 (screen logic): shared files `nav.js`, `api.js`, `strings.js`,
+`app.css` change, approved by Zeeshan as a shared-files PR. No database, auth or PII change.
+
+## Zeeshan's recorded words (2026-12-19)
+- Asked: "If we have the help link in the footer, we do not need a help icon right? If someone clicks it, shouldnt it
+  take them to the appropriate section of the help site?"
+- Picked "**? goes to the section (Recommended)**": "Keep the ? at the top, drop the pop-up: it opens the matching Help
+  section directly. The footer Help link also goes to that section. One set of help text to maintain; the '?-pop-ups as
+  bullets' follow-up is dropped."
+- Picked "**Same tab, forms excepted (Recommended)**": "Same tab (Back returns), except on screens with a form being
+  filled (sign-up, claim home, new event, new listing), where it opens in a new tab so nothing typed is lost."
+- Approved from `docs/plans/HLB-shared-changes.md`: **§1** (My Home "Save Commons as an app" steps as bullets, ready
+  patch `docs/plans/HLB-shared-changes.patch`) and **§4** (a clear (×) button inside the shared search box, every
+  search box in the app). **§2 is dropped.**
+- Standing rules: instructions are bullets + sub-bullets, never bold-studded paragraphs; pre-launch, develop and test
+  with every module on (`?community=e2e` / all modules stubbed on); module-off is a separate scenario.
+
+## Out of scope
+- SGN S2 (sign-up step 4 numbering: waits for PR #135); the notifications-off bell (NTB, its own lane); any header
+  layout change (the ? keeps its place, size and look; no ? is added to the Commons home's header, which has no `.topbar`).
+
+## Prior art (reused, not rebuilt)
+- `JC_HELP_PAGE` in `commons/assets/nav.js` (HLP, #131): 13 keys → Help page + section. Becomes the one map both the
+  ? and the footer use; extended with the keys below.
+- `jcHelp(key)` in `nav.js`: draws the ? (`#jcHelpBtn`, `.lang.help-btn`) left of the language button and keeps its
+  label in the current language. Keeps its name, signature, place and look; the element becomes a link (`<a>`), the
+  pop-up (`jcHelpOpen`, `jcHelpClose`, `dialog#jcHelp`) is deleted.
+- `jcFooter(root)` in `commons/assets/api.js`: `#ftHelp` today always `help/`. Becomes context-aware.
+- `jcSearchHtml(o)` in `api.js`: the one search box used by Cats, Pets, Marketplace, Community, Organizer Tools
+  (events, households, pets) and the Help index. The × is added there once; each module keeps its own `input`
+  listener, which the × re-triggers.
+- Help site anchors: section ids in `commons/help/content-*.js`; `help.js` scrolls to `location.hash` after rendering.
+- `jcInstallItem(k)` in `commons/assets/install.js` already renders `"Head\n- sub"` as a bullet with sub-bullets;
+  My Home → Account already calls it, so §1 is strings only (the HLB patch; `git apply --check` passes on 8d19dbb).
+
+## The map (? and footer share it)
+
+| Screen | Key | Help target |
+|---|---|---|
+| Events list | `events` | `help/events/` |
+| An event | `event` | `help/events/#map` |
+| Bookings list | `courts` | `help/bookings/` |
+| A place | `court` | `help/bookings/#book` |
+| Pets list | `pets` | `help/pets/` |
+| A pet | `pet` | `help/pets/#report-seeing` |
+| Add / edit a pet (new) | `petedit` | `help/pets/#add-pet` |
+| Cats | `cats` | `help/cats/` |
+| The Community | `community` | `help/community/` |
+| Marketplace, Buy & Sell list or a sale listing (new) | `marketplace` | `help/marketplace/#buy-sell` |
+| Marketplace, Borrow list or a borrow listing (new) | `borrow` | `help/marketplace/#borrow` |
+| Marketplace, My Listings (new) | `mkmine` | `help/marketplace/#my-listings` |
+| Marketplace, new / edit listing (new) | `mkpost` | `help/marketplace/#post-listing` |
+| My Home (incl. Account tab) | `home` | `help/home/#my-home` |
+| Claim / edit your home (new) | `claim` | `help/getting-started/#claim-home` |
+| Pin your home (new) | `pin` | `help/getting-started/#pin-home` |
+| Sign In | `signin` | `help/getting-started/#sign-in` |
+| Join (code, account, name steps) | `join` | `help/getting-started/#code` |
+| Password reset (forgot, new password) | `reset` | `help/getting-started/#forgot-password` |
+| Organizer Tools (not the lock screen) | `admin` | `help/organizers/` |
+| Commons home, signed in (footer only: no ?) (new) | `hub` | `help/home/#commons-home` |
+| Commons home, signed out (footer only) (new) | `start` | `help/getting-started/` |
+| Anything else (no key: Help pages, legal pages, screens without a ? today) | none | `help/` (footer only) |
+
+Screens that show no ? today keep showing none, except the Marketplace screens above (a module page with the shared top
+bar; the ? sits where it does on every other module).
+
+## "Typed input" (when Help opens in a new tab), defined
+Checked at the moment of the tap, on the ? and on the footer Help link alike. The page has typed input when any
+`<form>` on it contains a control (an `input` other than hidden / button / submit / reset / image, a `textarea`, a
+`select`) where:
+1. its current state differs from its default: `value ≠ defaultValue` (text-like and file inputs, textareas),
+   `checked ≠ defaultChecked` (checkboxes, radios), or any option's `selected ≠ defaultSelected` (selects); **or**
+2. the person typed into that form during this visit (an `input` event on one of its controls, remembered by the
+   form's id) and one of its text fields or textareas still holds text. This covers pages that redraw a half-filled
+   form with the typed text written back as the default (language switch, a chip tap).
+The shared search box is never typed input (it isn't in a form; excluded by `.jcsearch` too). Typed input → the link
+gets `target="_blank" rel="noopener"` for that tap; otherwise neither attribute (same tab, Back returns).
+
+## Done when
+
+| Check | Proof | Pass/Fail |
+|---|---|---|
+| 1. The ? opens the Help page itself, no pop-up: `#jcHelpBtn` is a link whose href is its screen's target (table above), clicking it navigates there and the section (its id) is visible, EN and AR | `hlf-help.spec.js` "HLF: the ? on each module screen lands on its Help section (EN + AR)" (events list + an event, bookings list + a place, pets list, cats, community, marketplace Buy & Sell + Borrow, My Home, account sign-in/join/reset, Organizer Tools) | |
+| 2. Every key in `JC_HELP_PAGE` resolves to a Help page that loads (200) and, where it names a section, that section exists on that page, EN and AR | `hlf-help.spec.js` "HLF: every map entry reaches a real page and section (EN + AR)" (replaces `hlp-links.spec.js` "each of the 13 \"?\" panels") | |
+| 3. Existing per-screen ? checks now assert the target, not pop-up text | `help.spec.js`, `account.spec.js`, `courts.spec.js`, `pets.spec.js`, `cats.spec.js`, `home.spec.js`, `section-names.spec.js` updated: each asserts `#jcHelpBtn` href, none opens `#jcHelp` | |
+| 4. No pop-up remains: tapping ? opens no dialog; `jcHelpOpen` / `jcHelpClose` are gone; no `help_<key>_*` string and no `hlp_more` is left in any strings file (EN or AR); nothing else used them (grep before removal) | `hlf-help.spec.js` "HLF: no help pop-up and none of its strings remain" + every removed key listed in the PR body | |
+| 5. Footer Help goes to the same target as the ? on that screen (incl. after moving between screens), to `help/home/#commons-home` on the signed-in Commons home, `help/getting-started/` signed out, and to `help/` where there is no key (Help pages, legal pages) | `hlf-help.spec.js` "HLF: the footer Help link follows the screen" (events → event, bookings, hub signed in + out, a Help page, a legal page) + `hlp-links.spec.js` footer test kept | |
+| 6. Same tab when nothing is typed: no `target` on ? or footer Help; the page navigates in place and Back returns | `hlf-help.spec.js` "HLF: same tab when nothing is typed; Back returns" | |
+| 7. New tab when a form has typed input: on Join (account step), claim home, new listing (Marketplace) and an Organizer Tools new event, after typing, tapping ? opens a new tab (popup event) at the target with `rel=noopener`, and the typed text is still in the original tab; after a redraw that writes the text back (language switch) it still counts; typing only in a search box does not | `hlf-help.spec.js` "HLF: typed input in a form → Help opens in a new tab, nothing lost" (4 forms) + "…search typing stays same tab" | |
+| 8. Search ×: inside every `jcSearchHtml` box; hidden while the box is empty; shown with text; tap clears the box, puts focus back in it and re-runs that list's filter; `aria-label` "Clear search" / "مسح البحث"; target ≥ 44×44 px; sits at the end side (left in Arabic) | `hlf-search.spec.js` "HLF: search × clears, refocuses, re-filters (Help index EN + AR)" + "…on a module list (Pets)" + "…on Organizer Tools (households)" | |
+| 9. My Home → Account → "Save Commons as an app": iPhone, Android and the password note are a short head with sub-bullets, EN and AR (HLB §1 patch) | `hlf-help.spec.js` "HLF: My Home install steps are bullets with sub-bullets (EN + AR)" (3 sub-lists, 3 items each) | |
+| 10. Look unchanged / new pieces checked by eye at phone size, EN + AR | `docs/qa/hlf/`: `topbar-help-{en,ar}.png` (screen header with ?), `search-x-{en,ar}.png`, `myhome-install-{en,ar}.png`, `help-landed-{en,ar}.png` (Help section reached from ?) | |
+| 11. Rules: every new EN string has its AR twin; Title Case buttons; module CSS restyles no bare element; tokens only | `strings-parity.spec.js`, `button-case.spec.js`, design-guard (CI) | |
+| 12. Full mobile suite green once at the end; no sleeps, retries or skips added | local `npx playwright test --project=mobile` count in `docs/qa/hlf-review-2026-12-20.md`; CI | |
+
+## Screens to match
+- The ? in the top bar: today's `#jcHelpBtn` on Events (30px circle, `.lang` look), unchanged.
+- Search box with ×: the shared field look (`docs/design.md` §5, Filters · search · sort choice); × in the muted ink,
+  like the field's own chevron on selects.
+- My Home install steps: My Home → Notifications steps (`.helplist` with `.ahssub` sub-bullets, HLB).
+- Help section reached from ?: the Help guide pages as HLB left them.
+
+## Risks
+- A redraw that resets a form *and* keeps the id could leave rule 2 seeing an old "typed" mark: guarded by "still holds
+  text"; worst case a new tab where none was needed (nothing lost).
+- Removing the pop-up removes the only in-app copy of some copy checks (e.g. NF-2 "your location stays on your phone",
+  SN-2 "required"); the same facts live on the Help pages, which the Help site specs already cover.
