@@ -60,6 +60,23 @@ Decided (Claude): the Help pages keep `noindex` like every other Commons page (t
 | 11 | **Pages hide for a module that is off.** With a stubbed config where events and pets are on and bookings, cats, community and marketplace are off: the index lists the Events and Pets rows and not the other four; the search for a word that is only on the Bookings page finds nothing; opening `/help/bookings/` shows "This section isn't switched on in your community" (no guide text) and a link to the index; with all modules on, every row and page shows; with `jc_config_get` failing (HTTP 500), every row and page shows, with the "applies when your community has" line; EN and AR. The shared pages (install, getting started, home, notifications, privacy, organizers) show in every case. | `hlp-help.spec.js` hide-rule cases (config on / off / failing, EN + AR). | |
 | 12 | **"?" panels and the footer can reach Help (checkable before merge) and do after integration.** Before merge: `docs/plans/HLP-shared-changes.md` lists every edit (the footer Help link in `jcFooter`, and each of the 13 "?" panels: Events, This event, My Home, Signing In, Joining, Password Reset, Bookings, This place, Pets, This animal, Cats, The Community, Organizer Tools) as file, before → after, why, EN + AR, with the matching Help page, and the same edits exist as `docs/plans/HLP-shared-changes.patch` that `git apply --check` accepts on this branch, with a spec `tests/e2e/specs/hlp-links.spec.js` that is run against a throwaway copy with the patch applied and passes (footer link on a module page and on a help page, each "?" panel's Help link resolves, EN + AR). Why the patch is not applied in this PR: those lines are in protected files outside this lane's marked blocks, so lane rules route them to Zeeshan's review and integration. Post-merge: after integration, `hlp-links.spec.js` runs in the normal suite and its result is recorded in the PR or a follow-up commit. | `git apply --check`; the throwaway-copy run of `hlp-links.spec.js` (output pasted in the PR); post-merge run. | |
 
+
+## Results (2026-12-19, filled after build; local mobile/Chromium, CI runs WebKit + full suite)
+| # | Pass/Fail | Evidence |
+|---|---|---|
+| 1 | Pass | `hlp-help.spec.js` index EN + AR, request log, search |
+| 2 | Pass | `hlp-help.spec.js` per-page loop, household-invite + scenario content |
+| 3 | Pass | AR/RTL loop, id + block parity, toggle both ways |
+| 4 | Pass | `{{key}}` content test against EN + AR dictionary (0 bad) |
+| 5 | Pass | link crawl; `ahs-install`, `ahs-foryou` unchanged and green |
+| 6 | Pass | axe on index + every page, EN + AR |
+| 7 | Pass | `docs/qa/hlp/side-*.png`, `install-*.png`; overflow test |
+| 8 | Pass locally | 148 tests green (hlp-help, ahs-*, leg-pages, strings-parity, button-case, a11y); design-guard + repo-rules OK; full suite in CI |
+| 9 | Pass | 3 phones x EN/AR picture cases; `docs/qa/hlp/install-pictures-research.md` (Apple and Chrome help bodies could not be fetched; positions flagged there) |
+| 10 | Pass | no protected file in `git diff main`; only one anonymous `jc_config_get` |
+| 11 | Pass | hide-rule cases: config on / off / 500, EN + AR |
+| 12 | Pre-merge part Pass; post-merge pending | `git apply --check` OK; throwaway copy with patch: `hlp-links`, `hlp-help`, `strings-parity`, `button-case`, `leg-pages` 81 tests green. Post-merge run: after integration |
+
 ## Premortem (main risks)
 - **Guide drifts from the app / names a button that isn't there** (catalog: stale copy). Mitigation: row 4 test against the live dictionary; text taken from the app's own help strings and screens; the help-copy review (ROADMAP) re-reads these pages against the final app.
 - **Invented features** (the module-off rule, searching, notifications kinds). Mitigation: every feature sentence maps to an existing string or screen; limits quoted from the app (4 household members, invite works once and expires, 280-character note); anything unsure is left out and listed in the PR as a question.

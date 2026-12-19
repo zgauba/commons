@@ -151,6 +151,7 @@ function start(){
   function go(){
     if (done) return;
     done = true;
+    el("view").removeAttribute("aria-busy");
     render();
     if (HASH && el(HASH)) el(HASH).scrollIntoView();
   }
@@ -158,6 +159,6 @@ function start(){
   el("view").setAttribute("aria-busy", "true");
   var timer = setTimeout(go, 3000);                 /* slow network: show everything */
   jcAnon("jc_config_get", { p_community: jcCommunity() }).then(function(c){ if (!done && jcObj(c)) CFG = c; }, function(){})
-    .then(function(){ clearTimeout(timer); go(); el("view").removeAttribute("aria-busy"); });
+    .then(function(){ clearTimeout(timer); go(); });
 }
 start();
