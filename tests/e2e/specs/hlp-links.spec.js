@@ -9,7 +9,7 @@ const ALL_ON = Object.assign({}, CONFIG, { modules: Object.fromEntries(MODS.map(
 // HLF (2026-12-20): on a module page the link goes to that screen's Help section (signed out here: the sign-in screen's;
 // hlf-help.spec.js checks each); on a Help page, /help/
 test("footer: a Help link on a module page and on a Help page, EN and AR, reaching the Help site", async ({ page }) => {
-  for (const [lang, url, label, to] of [["en", "events/", "Help", /\/help\//], ["ar", "pets/", "المساعدة", /\/help\//], ["en", "help/getting-started/", "Help", /help\/$/]]) {
+  for (const [lang, url, label, to] of [["en", "events/", "Help", /\/help\/getting-started\/#sign-in$/], ["ar", "pets/", "المساعدة", /\/help\/getting-started\/#sign-in$/], ["en", "help/getting-started/", "Help", /help\/$/]]) {
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
     await page.goto(url);

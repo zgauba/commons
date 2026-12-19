@@ -135,6 +135,7 @@ test("HLF: footer-only screens (no ?) send the footer Help to their section: Mar
   await stubBackend(page, { rpc: on(Object.assign({}, petsBackend().rpc, mb.rpc)) });
   await signIn(page);
   await expect(page.locator("#hub")).toBeVisible();
+  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);                  // the Commons home (signed in): footer only
   await expect(page.locator("#ftHelp")).toHaveAttribute("href", re("home/#commons-home"));
   const footerOnly = async (target) => {
     await expect(page.locator("#jcHelpBtn")).toHaveCount(0);
@@ -143,6 +144,11 @@ test("HLF: footer-only screens (no ?) send the footer Help to their section: Mar
   await page.goto("marketplace/");
   await expect(page.locator("#mkList")).toBeVisible();
   await footerOnly("marketplace/#buy-sell");
+  await page.locator("#mkList [data-open]").first().click();                // a listing's own page: no ? either
+  await expect(page).toHaveURL(/listing=/);
+  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);
+  await page.goto("marketplace/");
+  await expect(page.locator("#mkList")).toBeVisible();
   await page.locator("#mktab-borrow").click();
   await footerOnly("marketplace/#borrow");
   await page.locator("#mktab-mine").click();
@@ -158,6 +164,11 @@ test("HLF: footer-only screens (no ?) send the footer Help to their section: Mar
   await page.locator("#ftHelp").click();                                    // and it lands there
   await expect(page).toHaveURL(re("pets/#add-pet"));
   await expect(page.locator("article.legal #add-pet")).toBeVisible();
+  await page.goto("pets/?tab=mine");                                        // editing a pet: footer only, same section
+  await page.locator("#ptMine [data-pet]").first().click();
+  await page.locator("#ptEdit").click();
+  await expect(page.locator("#ptName")).toBeVisible();
+  await footerOnly("pets/#add-pet");
 });
 
 test("HLF: the footer Help follows the screen as you move (events list → an event → back)", async ({ page }) => {
@@ -177,6 +188,7 @@ test("HLF: footer Help on the signed-out Commons home goes to Getting Started; h
   await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
   await page.goto("");
   await expect(page.locator("#picker")).toBeVisible();
+  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);                  // the Commons home (signed out): footer only
   await expect(page.locator("#ftHelp")).toHaveAttribute("href", re("getting-started/"));
   for (const url of ["help/getting-started/", "legal/privacy/"]) {
     await page.goto(url);
@@ -191,7 +203,7 @@ test("HLF: module off → the Marketplace off screen, footer Help is help/", asy
   await signIn(page);
   await page.goto("marketplace/");
   await expect(page.locator("#mkList")).toHaveCount(0);
-  await expect(page.locator("#view")).not.toBeEmpty();
+  await expect(page.locator("#view")).toContainText("This section isn't open yet in your community.");   // the off screen itself
   await expect(page.locator("#jcHelpBtn")).toHaveCount(0);
   await expect(page.locator("#ftHelp")).toHaveAttribute("href", re(""));
 });
