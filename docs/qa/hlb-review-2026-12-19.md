@@ -27,6 +27,12 @@ render in the existing `.panel` style.
 
 ## Screenshots looked at (`docs/qa/hlb/`, iPhone 13, stubbed backend)
 
+All taken with **every module on** (`jc_config_get` stubbed like `hlp-help.spec.js` ALL_ON: events, bookings, pets,
+cats, community, marketplace, borrow), per Zeeshan's pre-launch rule (2026-12-19). "before-" shots are origin/main
+(bbdc163) under the same config; "after-" shots are this branch. Module pages included:
+`{before,after}-help-{index,events,bookings,pets,cats,community,marketplace}-{en,ar}.png`. The module-off scenarios
+stay as their own tests (`hlp-help.spec.js` "modules off: their rows and search results are hidden, their page says so…").
+
 - `before-/after-help-getting-started-{en,ar}.png`: bullets + sub-bullets render, sub-bullets indent from the left in
   EN and from the right in AR, notes in panels, breadcrumb + back arrow at top. Nothing touches.
 - `before-/after-install-iphone-{en,ar}.png`, `after-install-android-{en,ar}.png`: drawing gone, Step n heads with
