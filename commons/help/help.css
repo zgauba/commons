@@ -3,11 +3,36 @@
 a.setrow, a.setrow:visited{text-decoration:none; color:var(--jc-ink)}
 .legal a{text-decoration:underline}
 #helpTopics[hidden]{display:none}
-/* the install page's step pictures: schematic drawings (install/page.js); colours from the tokens */
-.hlpfig{margin:12px 0 0; display:flex; flex-direction:column; gap:6px}
-.hlpfig svg{width:100%; max-width:360px; height:auto; align-self:center; background:var(--jc-surface-2); border-radius:var(--jc-radius)}
-.hlpfigbar{fill:var(--jc-line)}
-.hlpfighot{fill:none; stroke:var(--jc-accent); stroke-width:2}
-.hlpfigt{fill:var(--jc-ink); font-size:13px; font-weight:700}
-.hlpfigico{fill:none; stroke:var(--jc-ink); stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
-.hlpfigdot{fill:var(--jc-ink)}
+/* sub-bullets inside a guide list (help.js item(); HLB): a smaller hollow bullet, indented from the start edge so
+   Arabic indents from the right */
+.legal .legul .legsub{margin-top:6px; gap:4px; padding-inline-start:18px; list-style-type:circle}
+.legal .legul > li::marker{color:var(--jc-accent)}
+/* the breadcrumb above the title (content.js jcHelpCrumbs; Zeeshan 2026-12-19): small muted links, "›" between,
+   "‹" in Arabic (a lone generated character isn't mirrored by the browser, so it is set explicitly) */
+.hlpcrumbs ol{list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; align-items:center; gap:4px 6px; font-size:13px; color:var(--jc-muted)}
+.hlpcrumbs li{display:flex; align-items:center; gap:6px; min-width:0}
+.hlpcrumbs li + li::before{content:"\203A"; color:var(--jc-faint)}
+[dir=rtl] .hlpcrumbs li + li::before{content:"\2039"}
+.hlpcrumbs a{color:var(--jc-accent); text-decoration:underline; padding-block:10px}
+.hlpcrumbs [aria-current]{color:var(--jc-muted)}
+/* key information (["note", …]; HLB UI review): body size, ink colour, inside the shared panel */
+.legal .hlpnote .legp{color:var(--jc-ink)}
+/* "On this page" jump list on pages with 5+ sections */
+.hlpjump{display:flex; flex-direction:column; gap:2px}
+.hlpjump .group-h{margin:0}
+.hlpjump ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column}
+.hlpjump a{display:block; padding-block:8px; color:var(--jc-accent)}
+/* Round 2 (Zeeshan 2026-12-19). Key information: the circled "i" at the start of the line (the start edge, so on the
+   right in Arabic), the text beside it. */
+.legal .hlpnote{display:flex; flex-direction:row; align-items:start; gap:10px}
+.hlpinfo{flex:0 0 auto; color:var(--jc-accent); margin-top:2px}
+/* each top-level bullet and its sub-bullets read as one block, with space between blocks; sub-bullets stay tight */
+.legal .legul:not(.legsub){gap:14px}
+/* section headings stay findable on a long page: larger, a thin rule above each one but the first, more space above
+   than below */
+body[data-help] .legal .legh2{font-size:19px; margin:18px 0 0; padding-top:20px; border-top:1px solid var(--jc-line)}
+body[data-help] .legal .legh2:first-of-type{border-top:0; padding-top:0; margin-top:8px}
+/* the Help index's group headings ("Start here", "Sections of Commons", "Organizers"): ink, a step larger, clearly
+   apart from the group above and close to their own list */
+#helpTopics h2.group, #helpFound h2.group{font-size:14px; color:var(--jc-ink); margin:28px 0 10px}
+#helpTopics h2.group:first-child, #helpFound h2.group:first-child{margin-top:8px}

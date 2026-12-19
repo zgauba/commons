@@ -37,7 +37,7 @@ test("install page, iPhone Safari: WhatsApp line, Share → Add to Home Screen �
   await expect(page.locator("h1")).toHaveText("Save Commons as an app and turn on notifications");
   await expect(steps(page)).toContainText(WA_IOS);
   await expect(steps(page)).toContainText("Using another browser? Open commons.ae in Safari first.");
-  const li = steps(page).locator("ol.ahssteps li");
+  const li = steps(page).locator("ol.ahssteps > li");
   await expect(li).toHaveCount(3);
   await expect(li.nth(0)).toContainText("Step 1");
   await expect(li.nth(0)).toContainText("Share");
@@ -46,7 +46,7 @@ test("install page, iPhone Safari: WhatsApp line, Share → Add to Home Screen �
   await expect(li.nth(2)).toContainText("My Home → Account → Notifications");
   await expect(steps(page)).not.toContainText("⋮");
   await expect(steps(page)).not.toContainText("☰");
-  await expect(page.locator('#phones button[data-phone="iphone"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#ph-iphone")).toHaveAttribute("aria-selected", "true");
   expect(sb).toEqual([]);
 });
 
@@ -80,7 +80,7 @@ test("install page, Samsung Internet: ☰ → Add page to → Home screen", asyn
   await expect(steps(page)).toContainText("☰");
   await expect(steps(page)).toContainText("Add page to");
   await expect(steps(page)).not.toContainText("⋮");
-  await expect(page.locator('#phones button[data-phone="samsung"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#ph-samsung")).toHaveAttribute("aria-selected", "true");
 });
 
 test("install page, another Android browser: open this page in Chrome first, no menu steps", async ({ page }) => {
@@ -95,17 +95,18 @@ test("install page, desktop: install optional, Turn On in this browser", async (
   await expect(steps(page)).toContainText("address bar");
   await expect(steps(page)).toContainText("My Home → Account → Notifications");
   await expect(steps(page)).not.toContainText("WhatsApp");
-  await expect(page.locator("#phones button[aria-pressed=true]")).toHaveCount(0);
+  await expect(page.locator("#ph-here")).toHaveAttribute("aria-selected", "true");   // HLB: "This Device" tab first and selected
+  await expect(page.locator(".subtabs [role=tab][aria-selected=true]")).toHaveCount(1);
 });
 
 test("install page: the phone choice shows another phone's steps", async ({ page }) => {
   await openInstall(page, { ua: UA.android });
-  await page.locator('#phones button[data-phone="iphone"]').click();
-  await expect(steps(page).locator("ol.ahssteps li")).toHaveCount(3);
+  await page.locator("#ph-iphone").click();
+  await expect(steps(page).locator("ol.ahssteps > li")).toHaveCount(3);
   await expect(steps(page)).toContainText(WA_IOS);
   await expect(steps(page)).not.toContainText("⋮");
-  await expect(page.locator('#phones button[data-phone="iphone"]')).toBeFocused();
-  await page.locator('#phones button[data-phone="samsung"]').click();
+  await expect(page.locator("#ph-iphone")).toBeFocused();
+  await page.locator("#ph-samsung").click();
   await expect(steps(page)).toContainText("☰");
 });
 
@@ -114,7 +115,7 @@ test("install page in Arabic: right-to-left, Arabic steps and WhatsApp line", as
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("h1")).toHaveText("احفظ كومنز كتطبيق وفعّل الإشعارات");
   await expect(steps(page)).toContainText("فتحت هذه الصفحة من واتساب؟ افتحها في سفاري أولاً.");
-  await expect(steps(page).locator("ol.ahssteps li").nth(0)).toContainText("إضافة إلى الشاشة الرئيسية");
+  await expect(steps(page).locator("ol.ahssteps > li").nth(0)).toContainText("إضافة إلى الشاشة الرئيسية");
   await page.locator("#langBtn").click();
   await expect(page.locator("h1")).toHaveText("Save Commons as an app and turn on notifications");
 });
@@ -137,7 +138,7 @@ test("install page: text-only steps, no image or empty slot, in every phone (EN 
   await openInstall(page);
   for (const lang of ["en", "ar"]) {
     for (const p of ["iphone", "android", "samsung"]) {
-      await page.locator(`#phones button[data-phone="${p}"]`).click();
+      await page.locator(`#ph-${p}`).click();
       await expect(page.locator("#steps img, #steps [src='']")).toHaveCount(0);
       await expect(page.locator("#view img")).toHaveCount(0);
       for (const w of NAMED[lang][p]) await expect(steps(page)).toContainText(w);
@@ -162,7 +163,7 @@ const LINK = '#pushSec a[href="../help/install/"]';
 
 test("Notifications, iPhone Safari: Step 1 → 2 → 3, already added?, WhatsApp line, link; no Turn On", async ({ page }) => {
   const sec = await account(page);
-  const li = sec.locator("ol.ahssteps li");
+  const li = sec.locator("ol.ahssteps > li");
   await expect(li).toHaveCount(3);
   await expect(li.nth(0)).toContainText("Step 1");
   await expect(li.nth(1)).toContainText("Step 2");

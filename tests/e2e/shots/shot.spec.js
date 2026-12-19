@@ -70,7 +70,7 @@ test("shot", async ({ page }) => {
 
   // stub.js answers these by default (jc_home_for_me: the Commons home's For You read, empty, HV2c; jc_join_open: JWC;
   // jc_push_status: no push key, AHS)
-  const missing = calls.filter((c) => !rpc[c.name] && c.kind === "rpc" && !["jc_hit_v2", "jc_me_get", "jc_home_for_me", "jc_join_open", "jc_push_status"].includes(c.name));
+  const missing = calls.filter((c) => !rpc[c.name] && c.kind === "rpc" && !["jc_hit_v2", "jc_me_get", "jc_home_for_me", "jc_join_open", "jc_push_status", "jc_active_mark"].includes(c.name));
   expect(missing.map((c) => c.name), "RPCs with no stub — the picture may show an error state").toEqual([]);
   expect(escaped, "requests that left for a real host").toEqual([]);
 });

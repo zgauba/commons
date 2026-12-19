@@ -73,7 +73,7 @@ test("every page in the list has a folder, an index.html and text in both langua
 test("every {{key}} in the guide is a real app string in EN and AR; no hand-typed bold; no stray markup", () => {
   for (const [slug, t] of Object.entries(H.text)) for (const l of ["en", "ar"]) {
     const strs = [];
-    for (const s of t[l].sections || []) { strs.push(s.h); for (const b of s.b) typeof b === "string" ? strs.push(b) : strs.push(...(b[0] === "note" ? [b[1]] : b[1])); }
+    for (const s of t[l].sections || []) { strs.push(s.h); for (const b of s.b) typeof b === "string" ? strs.push(b) : strs.push(...(b[0] === "note" ? [b[1]] : b[0] === "say" ? ["{{" + b[1] + "}}"] : b[1].flat(2))); }
     for (const s of strs) {
       for (const m of s.matchAll(/\{\{([a-z0-9_]+)\}\}/g)) {
         const v = S[l][m[1]];
@@ -135,9 +135,10 @@ for (const slug of GUIDES) {
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(/\{\{|\}\}|\[\[|\*\*|TODO|CONFIRM/);
     await expect(page.locator("#toHome")).toHaveAttribute("href", /\/$/);
-    await expect(page.locator("#helpAll")).toHaveAttribute("href", /help\/$/);
+    await expect(page.locator("#helpAll")).toHaveCount(0);                      // HLB: the breadcrumb is the way to the index
+    await expect(page.locator("#crumbs a").first()).toHaveAttribute("href", /help\/$/);
     const shared = !H.pages.find((p) => p.slug === slug).module;
-    if (!shared) await expect(page.locator("#applies")).toBeVisible();
+    await expect(page.locator("#applies")).toHaveCount(0);                     // HLB: the "applies when on" box is gone
     const names = st.calls.map((c) => c.name);
     expect(names.every((n) => n === "jc_config_get"), names.join()).toBe(true);
     if (shared) expect(names).toEqual([]);
@@ -168,7 +169,7 @@ test("household invite section names Invite Someone to This Home, once, the expi
     const body = await page.locator("#" + id).evaluate((h) => { let s = ""; for (let e = h.nextElementSibling; e && !/^H[23]$/.test(e.tagName); e = e.nextElementSibling) s += e.innerText + " "; return s; });
     expect((body.match(/[.!?](\s|$)/g) || []).length, id).toBeGreaterThanOrEqual(2);
   }
-  await expect(page.locator("#s-link-stops + p")).toContainText("60 days");
+  await expect(page.locator("#s-link-stops + .legul")).toContainText("60 days");   // HLB: bullets now, not a paragraph
 });
 
 // ---------- row 5: links ----------
@@ -215,30 +216,28 @@ test("no page scrolls sideways at phone width, EN and AR", async ({ page }) => {
   }
 });
 
-// ---------- row 9: install page pictures ----------
+// ---------- row 9: install page pictures: removed (HLB, Zeeshan 2026-12-19 "remove the drawings within help") ----------
 const UA = {
   android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
   samsung: "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36",
 };
 for (const [phone, ua] of [["iphone", null], ["android", UA.android], ["samsung", UA.samsung]]) for (const lang of ["en", "ar"]) {
-  test(`install page, ${phone} (${lang}): a picture with alt text and drawn words in the page language, inside the phone width, plus a Help link`, async ({ page }) => {
+  test(`install page, ${phone} (${lang}): no drawing; the steps are bullets with sub-bullets; crumbs + back to Help`, async ({ page }) => {
     await fakePush(page, ua ? { ua } : {});
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     await stubBackend(page, { rpc: {} });
     await page.goto("help/install/");
-    const svg = page.locator("figure.hlpfig svg");
-    await expect(svg).toBeVisible();
-    expect(await svg.getAttribute("aria-label")).toBe(H.ui[lang]["pic_" + phone]);
-    expect(await svg.getAttribute("data-source")).toMatch(/^[a-z-]+$/);
-    const words = await svg.locator("text").evaluateAll((ts) => ts.map((t) => t.textContent));
-    expect(words.length).toBeGreaterThan(0);
-    for (const w of words) lang === "ar" ? (expect(w).toMatch(/[\u0600-\u06ff]/), expect(w).not.toMatch(/[A-Za-z]/)) : expect(w).toMatch(/[A-Za-z]/);
-    const box = await svg.boundingBox();
-    expect(box.width).toBeGreaterThan(100);
-    expect(box.x).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
-    await expect(page.locator("#helpAll")).toHaveAttribute("href", "../");
+    await expect(page.locator("#steps")).toBeVisible();
+    await expect(page.locator("main svg[role=img], figure, .hlpfig")).toHaveCount(0);
+    expect(await page.locator("#steps .ahssteps > li .ahssub > li").count()).toBeGreaterThanOrEqual(2);
+    // the phone choice is the app's tab row, the detected phone selected (HLB UI review)
+    await expect(page.locator(`.subtabs[role=tablist] #ph-${phone}`)).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#steps")).toHaveAttribute("role", "tabpanel");
     await expect(page.locator("#steps")).toContainText(lang === "ar" ? "الشاشة الرئيسية" : "Home");
+    await expect(page.locator("#crumbs a")).toHaveAttribute("href", "../");
+    await expect(page.locator("#crumbs [aria-current=page]")).toHaveText(H.ui[lang].install_crumb);
+    await expect(page.locator("#jcBackBtn")).toHaveAttribute("href", "../");
+    await expect(page.locator("#jcBackBtn")).toHaveAttribute("aria-label", S[lang].back);
   });
 }
 test("install page research file names a source and a version for each phone", () => {
@@ -259,10 +258,10 @@ test("modules off: their rows and search results are hidden, their page says so;
   await open(page, "help/bookings/", { config: partial });
   await expect(page.locator("#off")).toHaveText("This section isn't switched on in your community");
   await expect(page.locator("#places")).toHaveCount(0);
-  await expect(page.locator("#helpAll")).toBeVisible();
+  await expect(page.locator("#crumbs a").first()).toBeVisible();
   await open(page, "help/events/", { config: partial });
   await expect(page.locator("#sign-up")).toBeVisible();
-  await expect(page.locator("#applies")).toContainText("Events");
+  await expect(page.locator("#off")).toHaveCount(0);
   await open(page, "help/organizers/", { config: cfg([]) });
   await expect(page.locator("#levels")).toBeVisible();
 
@@ -272,7 +271,7 @@ test("modules off: their rows and search results are hidden, their page says so;
   await expect(page.locator("#helpTopics a.setrow")).toHaveCount(14);
   await open(page, "help/bookings/", { status: 500 });
   await expect(page.locator("#places")).toBeVisible();
-  await expect(page.locator("#applies")).toBeVisible();
+  await expect(page.locator("#off")).toHaveCount(0);
 });
 
 test("modules off, Arabic: the page says so in Arabic and the row is hidden", async ({ page }) => {
@@ -281,3 +280,175 @@ test("modules off, Arabic: the page says so in Arabic and the row is hidden", as
   await open(page, "help/", { lang: "ar", config: cfg(["events"]) });
   await expect(page.locator('a.setrow[data-page="cats"]')).toHaveCount(0);
 });
+
+// ---------- HLB (Zeeshan 2026-12-19): instructions as bullets + sub-bullets; a way back on every page ----------
+test("HLB: instructions are bullets with sub-bullets, EN and AR, sub-bullets indented from the start edge (right in Arabic)", async ({ page }) => {
+  await open(page, "help/getting-started/");
+  const sub = page.locator("#account ~ ul.legul > li > ul.legsub").first();
+  await expect(sub).toBeVisible();
+  await expect(sub.locator("li")).toHaveCount(3);
+  const ltr = await sub.evaluate((u) => { const p = u.parentElement.getBoundingClientRect(), r = u.firstElementChild.getBoundingClientRect(); return [r.left - p.left, p.right - r.right]; });
+  expect(ltr[0]).toBeGreaterThan(8);                                    // indented on the left in English
+  await page.locator("#langBtn").click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  const subAr = page.locator("#account ~ ul.legul > li > ul.legsub").first();
+  await expect(subAr.locator("li")).toHaveCount(3);
+  const rtl = await subAr.evaluate((u) => { const p = u.parentElement.getBoundingClientRect(), r = u.firstElementChild.getBoundingClientRect(); return [r.left - p.left, p.right - r.right]; });
+  expect(rtl[1]).toBeGreaterThan(8);                                    // indented on the right in Arabic
+});
+
+test("HLB: no Help page has a long paragraph with bold names in it; search still finds text inside sub-bullets", async ({ page }) => {
+  // a paragraph may still name a screen in bold, but only as a short lead-in line (≤ 110 characters) before a list
+  for (const slug of GUIDES) for (const lang of ["en", "ar"]) {
+    await open(page, `help/${slug}/`, { lang });
+    const long = await page.locator("article.legal p.legp").evaluateAll((ps) => ps.filter((p) => p.querySelector("b") && p.innerText.length > 110).map((p) => p.innerText));
+    expect(long, `${slug} ${lang}`).toEqual([]);
+  }
+  await open(page, "help/", { lang: "en" });
+  await page.locator("#helpQ").fill("8 or more characters");             // a sub-bullet of getting-started#account
+  await expect(page.locator("#helpResults a.setrow").first()).toHaveAttribute("href", /getting-started\/#account$/);
+});
+
+test("HLB review 10: no section's first line repeats its own heading (every guide page, EN + AR)", async ({ page }) => {
+  // the first bullet or paragraph under a heading must not open with that heading's words ("Admins" → "**Admins** lists…")
+  const all = [];
+  const norm = (t) => t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim();
+  for (const slug of GUIDES) for (const lang of ["en", "ar"]) {
+    await open(page, `help/${slug}/`, { lang });
+    const pairs = await page.locator("article.legal h2[id], article.legal h3[id]").evaluateAll((hs) => hs.map((h) => {
+      let n = h.nextElementSibling;
+      while (n && !/^(P|UL|OL|DIV)$/.test(n.tagName)) n = n.nextElementSibling;
+      if (!n) return [h.innerText, ""];
+      const first = n.matches("ul, ol") ? n.querySelector("li") : (n.querySelector("li, p") || n);
+      return [h.innerText, first ? first.innerText.split("\n")[0] : ""];
+    }));
+    const rep = pairs.filter(([h, t]) => norm(h).length > 2 && norm(t).startsWith(norm(h))).map(([h, t]) => h + " → " + t.slice(0, 60));
+    rep.forEach((r) => all.push(`${slug} ${lang}: ${r}`));
+  }
+  expect(all).toEqual([]);
+});
+
+for (const lang of ["en", "ar"]) {
+  test(`HLB: breadcrumb + top-bar back on a guide page and an organizer sub-page (${lang})`, async ({ page }) => {
+    await open(page, "help/getting-started/", { lang });
+    const c = page.locator("#crumbs");
+    await expect(c.locator("a")).toHaveCount(1);
+    await expect(c.locator("a")).toHaveText(H.ui[lang].title);
+    await expect(c.locator("a")).toHaveAttribute("href", "../../help/");
+    await expect(c.locator("[aria-current=page]")).toHaveText(H.text["getting-started"][lang].title);
+    await expect(page.locator(".topbar a#jcBackBtn.back")).toHaveAttribute("href", "../../help/");
+    await expect(page.locator("#jcBackBtn")).toHaveAttribute("aria-label", S[lang].back);
+
+    await open(page, "help/organizers/events/", { lang });
+    await expect(c.locator("a")).toHaveCount(2);
+    await expect(c.locator("a").nth(1)).toHaveText(H.text.organizers[lang].crumb);
+    await expect(c.locator("[aria-current=page]")).toHaveText(H.text["organizers/events"][lang].crumb);
+    // the separator points along the reading direction: › in English, ‹ in Arabic
+    const sep = await c.locator("li").nth(1).evaluate((li) => getComputedStyle(li, "::before").content);
+    expect(sep).toBe(lang === "ar" ? '"‹"' : '"›"');
+    await expect(page.locator("#jcBackBtn")).toHaveAttribute("href", "../../../help/organizers/");
+    // the arrow points back: left in English, mirrored in Arabic (app.css)
+    const t = await page.locator("#jcBackBtn svg").evaluate((s) => getComputedStyle(s).transform);
+    lang === "ar" ? expect(t).not.toBe("none") : expect(t).toBe("none");
+    await page.locator("#jcBackBtn").click();
+    await expect(page).toHaveURL(/help\/organizers\/$/);
+  });
+}
+
+// ---------- HLB UI review (Zeeshan 2026-12-19, every module on) ----------
+test("HLB review: notes at body size in ink; On this page on 5+ section pages; no See-also link in brackets; headings use the app's labels; one bottom button", async ({ page }) => {
+  await open(page, "help/getting-started/");
+  const note = page.locator(".hlpnote .legp").first();
+  const [fs, col] = await note.evaluate((p) => [getComputedStyle(p).fontSize, getComputedStyle(p).color]);
+  const ink = await page.evaluate(() => { const d = document.createElement("p"); d.style.color = "var(--jc-ink)"; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+  expect(fs).toBe("15px");
+  expect(col).toBe(ink);
+  await expect(page.locator(".legnav a")).toHaveCount(1);
+  await expect(page.locator("#toHome")).toBeVisible();
+  for (const slug of GUIDES) {
+    const top = H.text[slug].en.sections.filter((s) => !/^s-/.test(s.id));
+    await open(page, `help/${slug}/`);
+    if (top.length >= 5) {
+      const links = await page.locator("#onPage a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+      expect(links, slug).toEqual(top.map((s) => "#" + s.id));
+    } else await expect(page.locator("#onPage"), slug).toHaveCount(0);
+    const html = await page.locator("article.legal").innerHTML();
+    expect(html, slug).not.toMatch(/\(\s*(see |انظر )?<a /);                 // links never sit in brackets mid-sentence
+  }
+  await open(page, "help/organizers/community/");
+  await expect(page.locator("#health")).toHaveText(S.en.adm_h_open);           // "App Health & Notices", as the app says it
+  await expect(page.locator("#admins")).toHaveText(S.en.adm_ad_open);
+});
+
+test("HLB review: index rows are one short line; the install row is short", async ({ page }) => {
+  for (const lang of ["en", "ar"]) {
+    await open(page, "help/", { lang });
+    // each description fits on one line at phone width
+    const multi = await page.locator("#helpTopics a.setrow small").evaluateAll((ss) => ss.filter((s) => { const r = document.createRange(); r.selectNodeContents(s); return new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top))).size > 1; }).map((s) => s.innerText));
+    expect(multi, lang).toEqual([]);
+    await expect(page.locator('a.setrow[data-page="install"] b')).toHaveText(H.ui[lang].install_crumb);
+  }
+});
+
+// ---------- HLB round 2 (Zeeshan 2026-12-19): stronger group headings, space between bullets, findable headings, info icon ----------
+for (const lang of ["en", "ar"]) {
+  test(`round 2 (${lang}): index group headings in ink, apart from the group above, close to their list`, async ({ page }) => {
+    await open(page, "help/", { lang });
+    const ink = await page.evaluate(() => { const d = document.createElement("p"); d.style.color = "var(--jc-ink)"; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    const hs = page.locator("#helpTopics h2.group");
+    await expect(hs).toHaveCount(3);
+    for (let i = 0; i < 3; i++) {
+      const m = await hs.nth(i).evaluate((h) => {
+        const cs = getComputedStyle(h), r = h.getBoundingClientRect(), list = h.nextElementSibling.getBoundingClientRect();
+        const prev = h.previousElementSibling ? h.previousElementSibling.getBoundingClientRect().bottom : null;
+        return { color: cs.color, size: parseFloat(cs.fontSize), below: list.top - r.bottom, above: prev === null ? null : r.top - prev };
+      });
+      expect(m.color).toBe(ink);
+      expect(m.size).toBeGreaterThanOrEqual(14);
+      expect(m.below).toBeGreaterThanOrEqual(8);
+      if (m.above !== null) expect(m.above).toBeGreaterThan(m.below * 2);
+    }
+  });
+
+  test(`round 2 (${lang}): each top-level bullet + its sub-bullets is a block with space between blocks; sub-bullets tight`, async ({ page }) => {
+    await open(page, "help/getting-started/", { lang });
+    const gaps = await page.locator("#account ~ ul.legul:not(.legsub)").first().evaluate((u) => {
+      const top = Array.from(u.children), sub = u.querySelector(".legsub");
+      const between = top[1].getBoundingClientRect().top - top[0].getBoundingClientRect().bottom;
+      const subs = Array.from(sub.children);
+      return { between, sub: subs[1].getBoundingClientRect().top - subs[0].getBoundingClientRect().bottom };
+    });
+    expect(gaps.between).toBeGreaterThanOrEqual(12);
+    expect(gaps.sub).toBeLessThanOrEqual(6);
+    // the install steps too
+    await page.goto("help/install/");
+    await expect(page.locator("#steps")).toBeVisible();
+    const step = await page.locator("#steps .ahssteps").evaluate((o) => { const l = o.children; return l[1].getBoundingClientRect().top - l[0].getBoundingClientRect().bottom; });
+    expect(step).toBeGreaterThanOrEqual(12);
+  });
+
+  test(`round 2 (${lang}): section headings stand out (larger, a rule above all but the first, more space above than below)`, async ({ page }) => {
+    await open(page, "help/getting-started/", { lang });
+    const hs = await page.locator("article.legal h2.legh2").evaluateAll((els) => els.map((h) => {
+      const cs = getComputedStyle(h);
+      return { size: parseFloat(cs.fontSize), rule: cs.borderTopWidth, above: parseFloat(cs.marginTop) + parseFloat(cs.paddingTop), below: parseFloat(cs.marginBottom) };
+    }));
+    expect(hs.length).toBeGreaterThan(5);
+    hs.forEach((h, i) => {
+      expect(h.size).toBeGreaterThanOrEqual(19);
+      if (i > 0) { expect(h.rule).toBe("1px"); expect(h.above).toBeGreaterThan(h.below + 20); }
+    });
+  });
+
+  test(`round 2 (${lang}): every key-information note starts with the circled i, in the accent, hidden from screen readers, on the start edge`, async ({ page }) => {
+    await open(page, "help/getting-started/", { lang });
+    const notes = page.locator(".hlpnote");
+    expect(await notes.count()).toBeGreaterThan(1);
+    expect(await page.locator(".hlpnote > svg.hlpinfo:first-child[aria-hidden=true]").count()).toBe(await notes.count());
+    const accent = await page.evaluate(() => { const d = document.createElement("p"); d.style.color = "var(--jc-accent)"; document.body.appendChild(d); const c = getComputedStyle(d).color; d.remove(); return c; });
+    const r = await notes.first().evaluate((n) => { const i = n.querySelector("svg").getBoundingClientRect(), t = n.querySelector("p").getBoundingClientRect(); return { color: getComputedStyle(n.querySelector("svg")).color, iconLeft: i.left, textLeft: t.left, w: i.width }; });
+    expect(r.color).toBe(accent);
+    expect(r.w).toBe(18);
+    lang === "ar" ? expect(r.iconLeft).toBeGreaterThan(r.textLeft) : expect(r.iconLeft).toBeLessThan(r.textLeft);
+  });
+}

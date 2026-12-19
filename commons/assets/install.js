@@ -30,7 +30,14 @@ function jcInstallPlatform(){
   }
   return "desktop";
 }
-function jcInstallBold(k){ return esc(jcT(k)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+function jcInstallBoldText(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+/* one step as a bullet with sub-bullets (HLB, Zeeshan 2026-12-19): the string is "Head\n- sub\n- sub"; the head is the
+   step, each "- " line one action or detail under it */
+function jcInstallItem(k){
+  var parts = jcT(k).split("\n- ");
+  return jcInstallBoldText(parts[0]) + (parts.length > 1
+    ? '<ul class="ahssub">' + parts.slice(1).map(function(x){ return '<li>' + jcInstallBoldText(x) + '</li>'; }).join("") + '</ul>' : '');
+}
 /* "Opened from WhatsApp? …" for this phone ("" where WhatsApp's browser can't be the one reading) */
 function jcInstallWa(p){
   if (p === "iphone") return jcT("ahs_wa_ios");
@@ -45,16 +52,16 @@ function jcInstallStepsHtml(p, o){
   o = o || {};
   if (p === "iphone") {
     return '<ol class="helplist ahssteps" data-p="iphone">' + [1, 2, 3].map(function(n){
-      return '<li data-step="' + n + '"><span class="ahsn">' + esc(jcT("ahs_step" + n)) + '</span> ' + jcInstallBold("ahs_ios_" + n) + '</li>';
+      return '<li data-step="' + n + '"><span class="ahsn">' + esc(jcT("ahs_step" + n)) + '</span> ' + jcInstallItem("ahs_ios_" + n) + '</li>';
     }).join("") + '</ol>';
   }
   var lines = [];
   if (p === "app") lines.push(esc(jcT("ahs_app")));
-  if (p === "android") lines.push(jcInstallBold("ahs_chrome"));
-  if (p === "samsung") lines.push(jcInstallBold("ahs_samsung"));
-  if (p === "android_other") lines.push(jcInstallBold("ahs_android_other"));
-  if (p === "desktop") lines.push(jcInstallBold("ahs_desktop"));
-  if (o.turnOn && p !== "android_other") lines.push(jcInstallBold(p === "app" ? "ahs_ios_3" : "ahs_turn_on_here"));
+  if (p === "android") lines.push(jcInstallItem("ahs_chrome"));
+  if (p === "samsung") lines.push(jcInstallItem("ahs_samsung"));
+  if (p === "android_other") lines.push(jcInstallItem("ahs_android_other"));
+  if (p === "desktop") lines.push(jcInstallItem("ahs_desktop"));
+  if (o.turnOn && p !== "android_other") lines.push(jcInstallItem(p === "app" ? "ahs_ios_3" : "ahs_turn_on_here"));
   var btn = (p === "android" || p === "desktop") && jcInstallEvt
     ? '<div class="row"><button class="btn' + (o.ghost ? ' ghost' : '') + '" type="button" id="ahsInstall">' + esc(jcT("ahs_install_btn")) + '</button></div>' : '';
   return btn + '<ul class="helplist ahssteps" data-p="' + esc(p) + '">' + lines.map(function(l){ return '<li>' + l + '</li>'; }).join("") + '</ul>';

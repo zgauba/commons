@@ -39,8 +39,8 @@ test("iPhone Safari: Stay in the loop before the home claim; why, the three step
   await signUp(page);
   await expect(page.locator("h1")).toHaveText("Stay in the loop");
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
-  await expect(loop(page).locator("ol.ahssteps li")).toHaveCount(3);
-  await expect(loop(page)).toContainText("Open Commons from the new icon and sign in again.");
+  await expect(loop(page).locator("ol.ahssteps > li")).toHaveCount(3);
+  await expect(loop(page)).toContainText("Open Commons from the new iconThen sign in again")   // HLB: step + sub-bullet;
   await expect(loop(page)).toContainText("Opened from WhatsApp? Open this page in Safari first.");
   await expect(loop(page).locator('a[href="../help/install/"]')).toBeVisible();
   await expect(page.locator("#loopOn")).toHaveCount(0);
