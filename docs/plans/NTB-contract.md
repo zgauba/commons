@@ -1,0 +1,184 @@
+# NTB — "Notifications are off" bell + dismissable Home Screen card — contract
+
+Status: proposed 2026-12-20 (planning lane, worktree `commons-ntb`, branch `feat/ntb-notif-off-bell` from `origin/main` 8d19dbb).
+Plan: ROADMAP R7 "NTB" (`docs/plans/ROADMAP.md`). **Build waits for HLF** (lane changing `nav.js`'s **?** button and the
+footer right now): NTB rebases on `main` after HLF merges, then builds. Tier 2 (screen logic: shared header, For You card,
+device state). App only: no schema, no RPC change, no migration, no new server data.
+
+## Zeeshan's recorded words (2026-12-19), verbatim
+
+1. "Even the notification to add to home screen should have bullets and key info that notifications will not work until
+   they add to home screen... and this particular card should be dismissable but pop a warming that notifications will
+   not work ... once it is dismissed, it should show a red bell icon with a slash through it on the left of the language
+   button indicating that notifications are not on... if someone clicks it, it should pop up a modal explaining
+   notifications are not on due to not being added to homescreen and a link to the instructions..."
+2. Question box:
+   - When the bell shows → **"Every 'off' case (Recommended)"**: "One rule: notifications off on this phone and the card
+     dismissed → bell. The modal names the reason: not on Home Screen (iPhone), switched off, blocked in Settings, or
+     browser can't do them, each with its link."
+   - Where → **"Every signed-in page (Recommended)"**: "Same header spot on Events, Bookings, Pets, My Home, etc., so the
+     warning follows them around. Not on Help, legal or sign-in pages."
+   - Card returns → **"Never; bell is the reminder (Recommended)"**: "Dismissed on this phone stays dismissed (kept on the
+     phone only, no server data). The bell and its modal are the standing reminder; the card returns only if they sign in
+     on another phone."
+3. "wont the notifications off icon clash with the help icon? space issues?" (measured: ~28pt free on common phones, the
+   bell needs ~40). His pick: **"A. Compact language button (Recommended)"**: "Language button becomes a round 44pt button
+   ('ع' / 'EN') like the ?; bell sits left of it; the community name gets '…' only if still too long on small phones."
+4. Standing rules: instructions as bullets + sub-bullets, never bold-studded paragraphs; key info uses the circled "i"
+   info icon (#132, `commons/help/help.js` `INFO_ICON`); pre-launch, test with every module on (e2e), module-off is a
+   separate scenario.
+
+This **replaces** the AHS decision "For You card: no Not Now" (`docs/plans/AHS-contract.md`, 2026-12-17).
+
+## Done when
+
+Proof specs are new unless marked: `tests/e2e/specs/ntb-card.spec.js`, `ntb-bell.spec.js`, `ntb-header.spec.js`
+(stubbed backend, Chromium mobile, `?community=e2e` with every module on unless the row says otherwise). Screenshots go in
+`docs/qa/ntb/` and are looked at, not only saved.
+
+| # | Check | Proof | Pass/Fail |
+|---|---|---|---|
+| 1 | **Card as bullets with the key line in an info note.** The For You notifications card (the AHS card, every variant) shows its steps as a bulleted list (`ul`, one step per `li`, sub-bullets where a step has parts), never one run-on line or a paragraph with bold names in it. It opens with an info note: the circled "i" icon (the same glyph as Help's `INFO_ICON`, accent, `aria-hidden`) + the key line for its reason. iPhone in Safari: "Notifications won't work until you add Commons to your Home Screen." then bullets Share → Add to Home Screen · Open Commons from the new icon and sign in · Turn On Notifications (My Home → Account), then "Already added? Open Commons from your Home Screen." and the WhatsApp line. Switched off / blocked / browser can't: the same shape with that reason's key line ("…until you turn them on", "…until you allow them in Settings", "…in this browser: open Commons in Chrome or Safari") and its steps. EN and AR (AR right-to-left, icon at the start edge = right). | `ntb-card.spec.js` "card: bullets + info note" per variant (iPhone Safari UA; Chromium no subscription; `Notification.permission` denied; no `PushManager`), EN + AR: `.fy.ahs ul > li` count ≥ 3 on iPhone, `.ntbnote svg.hlpinfo` (or the shared icon's class) visible, key-line text exact, no `\n`-joined `.meta`; fails on `main` (today's card is `.meta` text). Screenshots `docs/qa/ntb/card-{ios,off,blocked,unsupported}-{en,ar}.png` | |
+| 2 | **The card has a Dismiss control.** A separate button (never inside the card's link, the INB "Seen ✕" placement: `li > a.fy + button`), label **"Dismiss"** (Title Case; AR twin), ≥ 44×44 px target, kicker and title keep clear of it. Present on every variant of the notifications card; no other For You card gains one. | `ntb-card.spec.js` "dismiss button": `#ntbDismiss` is a `button` not inside `a.fy`, bounding box ≥ 44×44, text "Dismiss" / AR; `button-case.spec.js` (existing) passes | |
+| 3 | **Dismiss first warns that notifications won't work.** Tapping Dismiss opens a `dialog.sheet` (the app's window, never `window.confirm` or an overlay `div`) titled "Notifications won't work", body as bullets: the reason line for this phone (as row 1) + "A red bell at the top will remind you; tap it for the steps." Buttons **"Dismiss Anyway"** and **"Keep Card"** (Title Case, nothing touching). Keep Card, Esc, or a tap outside → window closes, card still there, nothing stored; focus back on Dismiss. EN and AR. | `ntb-card.spec.js` "dismiss warns": dialog `open`, title + reason text, both buttons; Keep Card / Esc / outside tap → card visible and `localStorage.getItem("jc_ntb_card_off")` null. Screenshots `docs/qa/ntb/dismiss-warning-{en,ar}.png` | |
+| 4 | **Confirmed → the card is gone on this phone for good, no server call.** Dismiss Anyway → card removed at once, `localStorage["jc_ntb_card_off"] = "1"`, the bell appears in the header without a reload (when notifications are off), and **no network request** is made by the dismissal. After a reload, a visit to Events and back, sign-out + sign-in, and turning notifications on then off again, the card stays gone. A fresh browser context (another phone) shows the card again. | `ntb-card.spec.js` "dismissed stays dismissed": request listener counts 0 requests between the tap and the card's removal; reload → no `.fy.ahs`; navigate `events/` → hub → none; sign out/in (stubs) → none; new context → `.fy.ahs` visible | |
+| 5 | **Bell: when it shows.** One rule: the card was dismissed on this phone (`jc_ntb_card_off`) **and** notifications are off on this phone → the bell shows. "Off" = iPhone not from the Home Screen (`jcPushState()` "ios"), browser can't (`"unsupported"`), blocked (`"denied"`), or switched off (`"ok"` with no subscription on this device, or `jc_push_status.this_device` false). Hidden when: card not dismissed (any state); notifications on (subscription + `this_device` true); the status read fails (advice only, as the AHS card). It appears after Turn Off and disappears after Turn On on My Home without a reload. | `ntb-bell.spec.js` "bell shows only when dismissed + off": the four off states (UA / permission / no `PushManager` / stubbed `jc_push_status`) × dismissed → `#ntbBell` visible; not dismissed → count 0; on (`this_device` true) → 0; failing `jc_push_status` → 0; My Home Turn On (permission granted) → bell gone, Turn Off → bell back, no reload | |
+| 6 | **Bell: where and how it looks.** On **every signed-in page** (every page that draws the tab bar: Commons home, Events, Bookings, Pets, Cats, The Community, Marketplace, My Home, Organizer Tools, Metrics), in the same header spot: immediately before the language button (left of it in English; mirrored, right of it, in Arabic). **Not** on Help (incl. `/help/install/`), legal, or account (sign-in / sign-up / join) pages. A bell with a slash through it, stroked in `--jc-danger` (a new glyph: the icon set has no bell); a `button`, ≥ 44×44 px target, accessible name "Notifications are off" / AR "الإشعارات متوقفة", `aria-haspopup="dialog"`; the slash + name mean colour is never the only signal. | `ntb-bell.spec.js` "bell on every signed-in page": loops the 10 pages (organizer persona for admin/metrics), asserts `#ntbBell` is the language button's previous element sibling, computed `color` = the `--jc-danger` value, box ≥ 44×44, `aria-label` EN + AR; loops `help/`, `help/install/`, `help/notifications/`, `legal/privacy/`, `legal/terms/`, `account/` → count 0. `a11y.spec.js` (existing) passes. Screenshots `docs/qa/ntb/bell-{hub,events,home}-{en,ar}.png` | |
+| 7 | **Bell's modal names the reason and links to its steps.** Tapping the bell opens a `dialog.sheet` (`.sheethead` h2 "Notifications are off" + Close), body as bullets with the info note. One reason per state, each with its link: **iPhone, not on Home Screen** → "Commons isn't on your Home Screen yet; on iPhone, notifications only work from there" + steps → **See the Steps** → `help/install/`; **switched off** → "Notifications are switched off on this phone" → **Turn On Notifications** → `home/?tab=account#notifications`; **blocked in Settings** → "Notifications are blocked in this phone's / browser's settings" (the existing `wp_denied_ios` / `wp_denied` wording) → **How to Unblock** → `help/notifications/#blocked`; **browser can't** → "This browser can't show notifications; open Commons in Chrome (Android) or Safari (iPhone)" → **See the Steps** → `help/install/`. Close, Esc and a tap outside close it; focus returns to the bell. EN and AR (AR right-to-left). | `ntb-bell.spec.js` "modal per reason": each of the 4 states, EN + AR: dialog `open`, reason text exact, link `href` ends with the path above (resolved from a module page and from the hub), `ul > li` present, info icon present; Close / Esc / outside → closed + `document.activeElement` is `#ntbBell`. Screenshots `docs/qa/ntb/bell-modal-{ios,off,blocked,unsupported}-{en,ar}.png` | |
+| 8 | **Compact language button.** The language button (`#langBtn`) on every page is round, ≥ 44×44 px, showing **"ع"** in English and **"EN"** in Arabic, with an accessible name naming the language it switches to ("العربية" / "English"); same round look as the **?** (border, surface, `--jc-radius-pill`). Other `.lang`-classed buttons (sheet Close, the ?) are unchanged. Tapping it still switches language everywhere it does today. | `ntb-header.spec.js` "compact language button": on the hub, Events, My Home, Help, legal, account pages: box ≥ 44×44, width = height ±1, text "ع" / "EN", `aria-label` set; `#jcHelpClose` / `.help-btn` computed size unchanged vs `main`; existing language-switch specs (`landing.spec.js`, `shell.spec.js`, `help.spec.js`) pass | |
+| 9 | **Header never wraps.** At 320, 375 and 393 px wide, EN and AR, with a long community name (stubbed config name ≥ 40 characters, EN and AR) and back + ? + bell + language all present: the header is one row (its height equals the single-row height, the tallest of its controls, ±1 px), nothing overflows the viewport, every control is fully on screen; the name ends in "…" only when it doesn't fit and shows in full with a short name ("Jubail"). Same on the Commons home header (brand + bell + language). | `ntb-header.spec.js` "header stays one row" (3 widths × EN/AR × {events page with back, hub} × {long, short name}): `.topbar` / hub `header` height ≤ single-row height + 1, `scrollWidth ≤ clientWidth`, each button's rect inside the viewport, name `scrollWidth > clientWidth` ⇔ long name; fails on `main` at 320 px with the bell present. Screenshots `docs/qa/ntb/header-{320,375,393}-{en,ar}-{events,hub}.png` | |
+| 10 | **Module-off scenario.** With Events, Bookings and Pets switched off for the community, the bell still shows (dismissed + off) on the Commons home, My Home and every page still on, the header still fits (row 9 at 320 px), and the card still dismisses. | `ntb-bell.spec.js` "modules off": stubbed config with those modules off → bell on hub + `home/` + the remaining module pages; row 9's 320 px check on `home/` | |
+| 11 | **Nothing else breaks.** The AHS card's other behaviour (which variant shows, its link, absent when on / no push key / read fails, to-do tier order, 4-card cut, leaves after Turn On via Back), the Seen ✕ News cards, Turn On / Turn Off / Send Me a Test, the sign-up "Stay in the loop" step, the install page, the **?** button, the bottom bar and its padding all behave as before. Every new string has an AR twin. | Specs once locally in Chromium: `ahs-foryou.spec.js` (its "no dismiss" assertion replaced by NTB's, as decided below), `ahs-install.spec.js`, `ahs-signup.spec.js`, `push.spec.js`, `push-groups.spec.js`, `home-v2.spec.js`, `inb.spec.js`, `fym.spec.js`, `landing.spec.js`, `shell.spec.js`, `help.spec.js`, `hlp-help.spec.js`, `button-case.spec.js`, `strings-parity.spec.js`, `a11y.spec.js`, `desktop.spec.js`, `section-names.spec.js`; **full mobile suite in CI green**; CI `design-guard.yml` green | |
+| 12 | **Shared-file rules kept.** Changes to **existing lines** of protected files are limited to the ones approved below (Decided: "Approved changes to existing lines"); everything else in protected files is added lines inside the `NTB` marked blocks; new strings live in `commons/assets/strings/ntb.js` (EN + AR) apart from the one approved `toggle_label` edit. | `git diff origin/main -- <protected files>` reviewed against the approved list (each `-` line maps to an item there); `strings-parity.spec.js` passes | |
+
+## Decided
+
+Decided (Zeeshan, 2026-12-19): **the card is dismissable, with a warning first.** "this particular card should be
+dismissable but pop a warming that notifications will not work". Replaces AHS "For You card: no Not Now" (2026-12-17).
+
+Decided (Zeeshan, 2026-12-19): **bell in every "off" case once the card is dismissed.** His answer: "Every 'off' case
+(Recommended)": "One rule: notifications off on this phone and the card dismissed → bell. The modal names the reason: not
+on Home Screen (iPhone), switched off, blocked in Settings, or browser can't do them, each with its link."
+
+Decided (Zeeshan, 2026-12-19): **bell on every signed-in page.** His answer: "Every signed-in page (Recommended)": "Same
+header spot on Events, Bookings, Pets, My Home, etc., so the warning follows them around. Not on Help, legal or sign-in
+pages."
+
+Decided (Zeeshan, 2026-12-19): **a dismissed card never comes back on this phone.** His answer: "Never; bell is the
+reminder (Recommended)": "Dismissed on this phone stays dismissed (kept on the phone only, no server data). The bell and
+its modal are the standing reminder; the card returns only if they sign in on another phone."
+
+Decided (Zeeshan, 2026-12-19): **compact language button.** His answer: "A. Compact language button (Recommended)":
+"Language button becomes a round 44pt button ('ع' / 'EN') like the ?; bell sits left of it; the community name gets '…'
+only if still too long on small phones."
+
+Decided (Zeeshan, standing): instructions as bullets + sub-bullets; key info with the circled "i"; build and test with
+every module on, module-off as its own scenario (row 10).
+
+**Approved changes to existing lines of protected files** (Zeeshan's picks above are the approval; no separate
+`NTB-shared-changes.md` review is needed for these, applied after HLF merges, one lane at a time):
+- `commons/assets/app.css`: the language button's look (round, 44 px) and the top bar's name truncation, scoped to
+  `#langBtn` / the top bar so other `.lang` buttons are unchanged (row 8, 9). The hub's own `#langBtn` rule in
+  `commons/assets/home.css` (not protected) changes the same way.
+- `commons/assets/nav.js`: the top bar gains the bell (called from `jcTabBar`, which only signed-in pages draw, beside
+  `jcBanner`); `jcHelp` inserts the **?** before the bell when the bell is there, so the order is ? · bell · language.
+- `commons/assets/landing.js`: the AHS card (`ahsCard`, `fyCardHtml`) becomes bullets + info note + Dismiss (rows 1–4);
+  the AHS comment "No Not Now (Zeeshan 2026-12-17)" is replaced.
+- `commons/assets/strings.js`: `toggle_label` becomes "ع" (EN) / "EN" (AR) so every page's language button changes from
+  one line; the full language names for its accessible name are new keys in `strings/ntb.js`. If the accessible name
+  needs a shared setter, it goes in `jcSetLang` (`strings.js`) as one approved changed line, else in the
+  NTB block.
+Any other change to an existing protected line found during the build goes in `docs/plans/NTB-shared-changes.md` for
+Zeeshan's review (lane rule), not into the branch.
+
+Decided (Claude): **the Dismiss applies to the one notifications card in all its variants** (iPhone install, switched
+off, blocked, browser can't). It is one card that adapts to the phone (AHS), and Zeeshan's "One rule: … the card
+dismissed → bell" covers all four reasons, so a card that couldn't be dismissed in three of them would leave no way to
+reach the bell there.
+
+Decided (Claude): **the warning is the app's `dialog.sheet`, not `window.confirm`.** Design §7 ("never a custom overlay
+`div`") and the bullets rule: a browser confirm box can't show bullets or Arabic right-to-left reliably.
+
+Decided (Claude): **"on this phone" = this browser's storage** (`localStorage["jc_ntb_card_off"]`, no account field, no
+server call). On iPhone, Safari and the Home Screen app keep separate storage, so a card dismissed in Safari **shows
+again the first time Commons is opened from the Home Screen icon** while notifications are still off there. That is the
+place the person must act (Turn On), and it is a separate app on the phone; read as consistent with "the card returns
+only if they sign in on another phone" in spirit. Cleared site data also brings it back. Neither is a server-side return.
+
+Decided (Claude): **how "off" is read, with no new server load.** Nothing runs unless the card was dismissed on this
+phone. Then: iPhone not from the Home Screen, browser can't, blocked, or no subscription on this device → off, decided
+on the phone with no call. Only a phone that has a subscription asks `jc_push_status` (the same read the AHS card uses)
+to confirm `this_device`; a failed read shows no bell (advice, never the only path; the Notifications section says its
+own error).
+
+Decided (Claude): **"left of the language button" mirrors in Arabic** (the bell sits on the language button's start
+side: left in English, right in Arabic), as every other top-bar control does (design §1, RTL rules).
+
+Decided (Claude): **the compact language button is on every page**, not only signed-in ones: one shared look for one
+control (design §8 rule 2); Help, legal and account pages get the round button but no bell.
+
+Decided (Claude): **"signed-in page" = a page that draws the bottom tab bar (`jcTabBar`)**: the Commons home (signed
+in), Events, Bookings, Pets, Cats, The Community, Marketplace, My Home, Organizer Tools, Metrics. The account page
+(sign-in / sign-up / join, incl. "Stay in the loop"), Help and legal pages don't draw it.
+
+Decided (Claude): **the info icon is promoted, not copied**: Help's `INFO_ICON` and its note style become one shared
+piece used by Help, the card and both windows (design §8 rule 2; design-guard blocks copied rule bodies).
+
+Decided (Claude): **bell glyph** = a new inline SVG (bell outline + diagonal slash, `currentColor`, coloured by
+`--jc-danger`), like the back arrow and info icon; the dots-only icon family (`icons.js`) has no bell and stroked UI
+glyphs already live beside it.
+
+## Prior Art (Step 1b)
+
+| Building block | Existing version | Decision |
+|---|---|---|
+| Device push state | `jcPushState()`, `jcPushIos()`, `jcPushApis()`, `jcPushSub()`, `jcPushStatus()` (`assets/push.js`) | REUSE (push.js is loaded on every signed-in page that doesn't load it yet: script tag added) |
+| The card | AHS `ahsCard()` / `ahsRead()` + `fyCardHtml()` (`assets/landing.js`), `.fy.todo` (`home.css`) | EXTEND (bullets, info note, Dismiss) |
+| A button beside a For You card | INB "Seen ✕": `li.fynews > a.fy + button.btn.ghost.fyseen`, 44 px, over the top end corner (`landing.js` `inbSeenHtml`, `home.css`) | REUSE the placement and look |
+| Install steps text | `strings/ahs.js` (`ahs_ios_*`, `ahs_fy_s*`, `ahs_already`, `ahs_wa_ios`), `install.js` | REUSE wording; card bullets from these where they fit |
+| Blocked / unsupported wording | `wp_denied_ios`, `wp_denied`, `wp_unsupported` (`strings/wp.js`), `ahs_fy_open_m` | REUSE |
+| Info icon + note | `INFO_ICON` + `.hlpnote` / `.hlpinfo` (`help/help.js`, `help/help.css`, #132) | PROMOTE to shared (one copy) |
+| Window | `dialog.sheet > .sheethead (h2 + Close)` + `.acts` row (`jcHelpOpen` in `nav.js`, `jcKeySheet` in `map.js`; design §7) | REUSE |
+| Round top-bar button | `.topbar .help-btn` (round, border, surface; `app.css`) | REUSE the look for `#langBtn` and the bell |
+| Header slot | `.topbar` (`jcBack`, `jcHelp` in `nav.js`); hub `header .hdr-actions` (`commons/index.html`, `home.css`) | EXTEND |
+| Signed-in page hook | `jcTabBar()` → `jcBanner(cfg)` (`nav.js`): runs on exactly the signed-in pages | REUSE (bell drawn from the same call) |
+| Name truncation | `.topbar a.home span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}` (`app.css`) | REUSE (keep it, prove it with row 9) |
+| Bell glyph | none: no bell in `icons.js` or anywhere in `commons/` | NEW |
+| Phone-only flag | `localStorage` already used for language / chosen community (JWC) | REUSE the pattern (new key `jc_ntb_card_off`) |
+
+## Screens to match
+
+| New / changed screen | Existing screen it must look like | MATCH / DEPART |
+|---|---|---|
+| For You notifications card with bullets + Dismiss | INB News card with Seen ✕ (`docs/qa/inb/`) and the AHS card today (`docs/qa/ahs/`) | MATCH (placement); DEPART only for the bulleted body |
+| Dismiss warning window | Help "?" sheet (`jcHelpOpen`) and WSH Share window (`dialog.sheet .acts`) | MATCH |
+| Bell modal | Help "?" sheet | MATCH |
+| Info note in card / windows | Help key-info note (`docs/qa/hlb/` getting-started screenshots) | MATCH |
+| Top bar with bell + round language button | Top bar today with the round **?** | MATCH (round controls); DEPART: language pill → round |
+| Hub header | Commons home header today | MATCH |
+
+## Premortem
+
+| # | Mode | Exposed? | Mitigation |
+|---|---|---|---|
+| 1 | Lane collision | Yes: HLF is editing `nav.js` (? button) and the footer now | Build starts after HLF merges, rebased on `main`; row 12 |
+| 2 | Header squeeze on small phones / Arabic | Yes: back + name + ? + bell + language at 320 px | Row 9 measures one row at 3 widths × EN/AR × long name |
+| 3 | Bell lies (says off when on, or on when off) | Medium: local subscription vs server row can disagree | Subscribed phones confirm with `jc_push_status`; failed read → no bell (row 5) |
+| 4 | Silent failure | The bell hides on a failed read | Deliberate (advice only); My Home's Notifications section still shows the error |
+| 5 | Users notice it behaves differently | iPhone: card returns once in the Home Screen app (separate storage) | Decided above; it's where they can act |
+| 6 | Data / PII | None: one `localStorage` flag, no server field | Row 4 asserts no request |
+| 7 | Global CSS blast radius | `.lang` class is shared by Close and ? | Row 8 scopes the change to `#langBtn` and checks the others unchanged |
+| 8 | Scale / cost | At most one `jc_push_status` per page draw, and only on dismissed + subscribed phones | None needed (free tier) |
+| 9 | Colour-only signal / contrast | Red bell on dark bar | Slash + accessible name; `--jc-danger` on `--jc-bg` well above 3:1 (dark theme is the app's only theme on these pages) |
+
+**Riskiest:** row 9 on Arabic at 320 px with a long community name: four 44 px controls leave little room, so the name
+may end in "…" on most small phones. That is what the pick allows; screenshots show how much is left.
+
+## Out of scope
+
+- The **?** button's behaviour, the footer Help link (HLF).
+- Any server-side dismissal, per-account memory, or a dismissed-card return after a time.
+- A dismiss on any other For You card; Not Now anywhere else.
+- Bell on Help, legal, or account pages (Zeeshan: "Not on Help, legal or sign-in pages").
+- Step illustrations for the install page (AHS follow-up).
+- Light theme contrast for the bell (no signed-in page uses it).
