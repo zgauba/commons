@@ -142,3 +142,10 @@ CI WebKit (Linux, wider fallback font) failed row 13: with the ? on the signed-i
 - `app.css`: `#langBtn` round 44×44 (ع at 18px); `home.css`: the home's `#langBtn` keeps its colours, drops its pill padding; the home name (`#brand`) is one line with "…" when it can't fit (320 px English: "Jubail Com…").
 - Screenshots looked at (WebKit, macOS): Commons home 320 EN / 375 AR, Events 375 AR: one row, no overlap. The ? stays 30 px beside the 44 px language circle.
 - New test (row 16) passes in Chromium and WebKit; a11y.spec 29/29; row 13 header test passes in WebKit locally.
+
+## Code review (code-reviewer) on b5f6d9e: critical=0 high=1, fixed
+| Finding | Severity | Disposition |
+|---|---|---|
+| `#brand` ellipsis rule in home.css copied the body of `.topbar a.home span` (app.css:22); `design-guard` exit 1 | HIGH | Fixed: `#brand` joins the existing app.css rule's selector; home.css rule removed; `node tests/ci/design-guard.mjs` → OK |
+| Commons home `#langBtn` "EN" at 13.5px vs 13px elsewhere | LOW | Fixed: 13px |
+Re-run: hlf-help + a11y + landing + home-v2 (Chromium) 123 passed; row 13 + row 16 tests in WebKit 2 passed.

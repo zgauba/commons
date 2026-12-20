@@ -19,7 +19,7 @@ main{max-width:480px; margin:0 auto; padding:24px 18px 40px}
 .topbar a.back:active{background:var(--jc-surface)}
 [dir=rtl] .topbar a.back svg{transform:scaleX(-1)}
 .topbar a.home svg{flex:0 0 auto}
-.topbar a.home span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.topbar a.home span, #brand{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}   /* #brand: the Commons home name (HLF row 16) */
 .lang{border:1px solid var(--jc-line); background:var(--jc-surface); color:var(--jc-ink);
   border-radius:var(--jc-radius-pill); padding:6px 14px; font-size:13px; font-weight:700; cursor:pointer}
 h1{font-size:22px; font-weight:800; margin:0 0 6px}
