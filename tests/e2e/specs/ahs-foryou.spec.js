@@ -31,12 +31,11 @@ test("iPhone Safari: Add Commons to your Home Screen with the steps as bullets, 
   await expect(card(page)).toHaveCount(1);
   await expect(card(page)).toHaveClass(/todo/);
   await expect(card(page).locator("b")).toHaveText("Add Commons to your Home Screen");
-  const m = card(page).locator(".meta");
-  await expect(m).toContainText("Add Commons to your Home Screen");
-  await expect(m).toContainText("Open Commons from the new icon and sign in");
-  await expect(m).toContainText("Turn On Notifications");
-  await expect(m).toContainText("Already added? Open Commons from your Home Screen.");
-  await expect(m).toContainText("Opened from WhatsApp? Open this page in Safari first.");
+  await expect(card(page).locator(".ntbnote")).toHaveText("Notifications won't work until you add Commons to your Home Screen.");
+  await expect(card(page).locator("ul.ntbsteps > li").evaluateAll((ns) => ns.map((n) => n.firstChild.textContent.trim()))).resolves.toEqual([
+    "Add Commons to your Home Screen", "Open Commons from the new icon and sign in", "Turn On Notifications",
+    "Already added? Open Commons from your Home Screen.", "Opened from WhatsApp? Open this page in Safari first."]);
+  await expect(card(page).locator("ul.ntbsteps > li").first().locator("ul > li")).toHaveText(["In Safari, tap Share (the square with an arrow).", "Tap Add to Home Screen, then Add."]);
   await expect(card(page)).toHaveAttribute("href", "help/install/");
   await expect(card(page).locator("button")).toHaveCount(0);                  // the Dismiss button sits beside the link, never inside it
   await expect(page.locator("#foryou #ntbDismiss")).toHaveCount(1);
@@ -61,7 +60,8 @@ test("Android Chrome, off here: Turn on notifications; the link opens My Home â†
 test("blocked here: the card says where to turn them back on", async ({ page }) => {
   await hub(page, { dev: { ua: UA.android, perm: "denied" } });
   await expect(card(page).locator("b")).toHaveText("Notifications are blocked");
-  await expect(card(page).locator(".meta")).toContainText("Open this browser's site settings for commons.ae");   // NTB: bullets under the key line
+  await expect(card(page).locator(".ntbnote")).toHaveText("Notifications won't work until you allow them in Settings.");   // NTB: key line + bullets
+  await expect(card(page).locator("ul.ntbsteps > li")).toHaveText(["Open this browser's site settings for commons.ae", "Allow notifications", "Come back and tap Turn On Notifications"]);
   await expect(card(page)).toHaveAttribute("href", "home/?tab=account#notifications");
 });
 

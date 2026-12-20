@@ -80,7 +80,7 @@ for (const lang of ["en", "ar"]) {
       await expect(d.locator(".sheethead h2")).toHaveText(lang === "ar" ? "لن تعمل الإشعارات" : "Notifications won't work");
       await expect(d.locator(".ntbnote")).toHaveText((lang === "ar" ? KEY_AR : KEY_EN).ios);
       await expect(d.locator(".ntbnote .ntbinfo")).toBeVisible();
-      await expect(d.locator("ul > li")).toHaveText(lang === "ar" ? "سيذكّرك جرس أحمر في الأعلى. اضغط عليه لمعرفة الخطوات." : "A red bell at the top will remind you. Tap it for the steps.");
+      await expect(d.locator("ul > li")).toHaveText(lang === "ar" ? "سيذكّرك جرس أحمر في الأعلى؛ اضغط عليه لمعرفة الخطوات." : "A red bell at the top will remind you; tap it for the steps.");
       await expect(d.locator("#ntbKeep")).toHaveText(lang === "ar" ? "إبقاء البطاقة" : "Keep Card");
       await expect(d.locator("#ntbGo")).toHaveText(lang === "ar" ? "تجاهل على أي حال" : "Dismiss Anyway");
       expect(await d.evaluate((n) => n.tagName), "the app's window, not window.confirm").toBe("DIALOG");

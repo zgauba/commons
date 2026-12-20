@@ -102,10 +102,10 @@ test("row 6 bell on every signed-in page: just before the language button, dange
 });
 
 const WHY = {
-  ios: ["Commons isn't on your Home Screen yet. On iPhone, notifications only work from there.", "help/install/", "See the Steps"],
+  ios: ["Commons isn't on your Home Screen yet; on iPhone, notifications only work from there", "help/install/", "See the Steps"],
   off: ["Notifications are switched off on this phone.", "home/?tab=account#notifications", "Turn On Notifications"],
   denied: ["Notifications are blocked in this browser's settings.", "help/notifications/#blocked", "How to Unblock"],
-  unsupported: ["This browser can't show notifications. Open Commons in Chrome (Android) or Safari (iPhone).", "help/install/", "See the Steps"],
+  unsupported: ["This browser can't show notifications; open Commons in Chrome (Android) or Safari (iPhone)", "help/install/", "See the Steps"],
 };
 const WHY_AR = {
   ios: "كومنز ليس على شاشتك الرئيسية بعد. على الآيفون لا تعمل الإشعارات إلا من هناك.",
@@ -125,7 +125,7 @@ for (const r of REASONS) {
         await expect(d).toHaveAttribute("open", "");
         await expect(d.locator(".sheethead h2")).toHaveText(lang === "ar" ? "الإشعارات متوقفة" : "Notifications are off");
         await expect(d.locator(".ntbnote .ntbinfo")).toBeVisible();
-        await expect(d.locator(".ntbnote")).toContainText(lang === "ar" ? WHY_AR[r] : WHY[r][0]);
+        await expect(d.locator(".ntbnote")).toHaveText(lang === "ar" ? WHY_AR[r] : WHY[r][0]);   // exact
         expect(await d.locator("ul > li").count()).toBeGreaterThanOrEqual(2);
         const href = await d.locator(".acts a").getAttribute("href");
         expect(href.endsWith(WHY[r][1]), start + ": " + href).toBe(true);
