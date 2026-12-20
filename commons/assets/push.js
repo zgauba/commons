@@ -1,6 +1,6 @@
-/* Web push on this device (WP-b, docs/plans/WP-b-contract.md). Loaded by My Home (the Notifications section), the
-   account page (its Sign Out and the AHS "Stay in the loop" step), the Commons home (the AHS For You card: reads only)
-   and the install page (device checks only). Needs api.js (rpc, jcErr, jcStandalone, jcLang).
+/* Web push on this device (WP-b, docs/plans/WP-b-contract.md). Loaded by My Home (the Notifications section and the
+   sign-up's last step, "Stay in the loop": SGN), the account page (its Sign Out), the Commons home (the AHS For You
+   card: reads only) and the install page (device checks only). Needs api.js (rpc, jcErr, jcStandalone, jcLang).
    Rules: permission is asked and the worker registered ONLY inside jcPushTurnOn, which runs from the Turn On tap
    (Safari refuses a prompt that isn't a tap); nothing else here ever registers a worker. */
 var JC_PUSH_SW = "../sw.js";       /* both pages sit one folder below the site root; scope = the root */

@@ -39,7 +39,8 @@ test("install page, iPhone Safari: WhatsApp line, Share → Add to Home Screen �
   await expect(steps(page)).toContainText("Using another browser? Open commons.ae in Safari first.");
   const li = steps(page).locator("ol.ahssteps > li");
   await expect(li).toHaveCount(3);
-  await expect(li.nth(0)).toContainText("Step 1");
+  await expect(li.nth(0).locator(".ahsn")).toHaveText("1.");   // S2: number only, never "Step 1"
+  await expect(steps(page)).not.toContainText("Step ");
   await expect(li.nth(0)).toContainText("Share");
   await expect(li.nth(0)).toContainText("Add to Home Screen");
   await expect(li.nth(1)).toContainText("sign in again");
@@ -116,6 +117,8 @@ test("install page in Arabic: right-to-left, Arabic steps and WhatsApp line", as
   await expect(page.locator("h1")).toHaveText("احفظ كومنز كتطبيق وفعّل الإشعارات");
   await expect(steps(page)).toContainText("فتحت هذه الصفحة من واتساب؟ افتحها في سفاري أولاً.");
   await expect(steps(page).locator("ol.ahssteps > li").nth(0)).toContainText("إضافة إلى الشاشة الرئيسية");
+  await expect(steps(page).locator("ol.ahssteps > li .ahsn")).toHaveText(["1.", "2.", "3."]);   // S2
+  await expect(steps(page)).not.toContainText("الخطوة");
   await page.locator("#langBtn").click();
   await expect(page.locator("h1")).toHaveText("Save Commons as an app and turn on notifications");
 });
@@ -161,13 +164,12 @@ async function account(page, dev = {}) {
 }
 const LINK = '#pushSec a[href="../help/install/"]';
 
-test("Notifications, iPhone Safari: Step 1 → 2 → 3, already added?, WhatsApp line, link; no Turn On", async ({ page }) => {
+test("Notifications, iPhone Safari: 1 → 2 → 3, already added?, WhatsApp line, link; no Turn On", async ({ page }) => {
   const sec = await account(page);
   const li = sec.locator("ol.ahssteps > li");
   await expect(li).toHaveCount(3);
-  await expect(li.nth(0)).toContainText("Step 1");
-  await expect(li.nth(1)).toContainText("Step 2");
-  await expect(li.nth(2)).toContainText("Step 3");
+  await expect(li.locator(".ahsn")).toHaveText(["1.", "2.", "3."]);   // S2: number only
+  await expect(sec.locator("ol.ahssteps")).not.toContainText("Step ");
   await expect(sec).toContainText("Already added? Open Commons from your Home Screen.");
   await expect(sec).toContainText(WA_IOS);
   await expect(page.locator(LINK)).toBeVisible();
