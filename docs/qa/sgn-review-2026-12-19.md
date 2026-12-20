@@ -54,3 +54,9 @@ failed**. The JWC timeout is not in an SGN-written test; which spec the `toBeDis
 - Full mobile suite 1533 passed; sign-up specs in Chromium + WebKit pass; design-guard clean.
 - Open for Zeeshan: S2 (step 4 shows "Step 4 of 4" above install steps labelled "Step 1 / 2 / 3").
 - Code review on a1f492b: APPROVE, 0 critical / 0 high / 0 medium. Its note "row 9 says commons/help untouched" → row 9 re-agreed for integration with Zeeshan's words (S1 approval, Help rule); install.js / ahs.js still untouched by diff.
+
+### Evaluator round 2 (final) on afc269c: NOT READY (PASS 8 · FAIL 2 · HUMAN 1), fixed
+- Row 7: the Arabic invite box was unproven. Added "SGN row 7: Arabic invite question: the map box text" (`cns-consent.spec.js`).
+- Row 10: Help listed "To move the pin later" after Stay in the loop. Reordered EN + AR so Stay in the loop is the last item of Pin your home; the test now asserts it is the last top-level item and called optional (fails on the old order, checked).
+- Row 9: HUMAN, the integration re-agreement (S1 removals + Help edits replacing the lane's additions-only rule) is weaker than the lane rule: for Zeeshan. Stale "only + lines inside SGN markers" clause removed from its proof.
+- Full mobile suite 1534 passed.

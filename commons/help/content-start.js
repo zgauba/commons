@@ -45,10 +45,10 @@ Object.assign(JC_HELP.text, {
             ["Tick \u201cMy home will show on the community map\u201d.", [
               "Neighbours see your house number, nothing else." ]],
             "Tap {{pin_save}}.",
+            "To move the pin later: {{tab_my_home}} → {{mh_tab_home}} → {{mh_pin_btn}}.",
             ["Last comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen and notifications.", [
               "Tap {{ahs_loop_later}} to skip it.",
-              "You can do it any time: [[install]]." ]],
-            "To move the pin later: {{tab_my_home}} → {{mh_tab_home}} → {{mh_pin_btn}}." ]] ] },
+              "You can do it any time: [[install]]." ]] ]] ] },
         { id: "sign-in", h: "Signing in", b: [
           ["ul", [
             "Tap {{nav_sign_in}}.",
@@ -115,10 +115,10 @@ Object.assign(JC_HELP.text, {
             ["ضع علامة على «سيظهر منزلي على خريطة المجتمع».", [
               "يرى الجيران رقم منزلك فقط ولا شيء غيره." ]],
             "اضغط {{pin_save}}.",
+            "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_home}} ← {{mh_pin_btn}}.",
             ["في النهاية تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات.", [
               "اضغط {{ahs_loop_later}} لتخطّيها.",
-              "يمكنك فعل ذلك في أي وقت: [[install]]." ]],
-            "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_home}} ← {{mh_pin_btn}}." ]] ] },
+              "يمكنك فعل ذلك في أي وقت: [[install]]." ]] ]] ] },
         { id: "sign-in", h: "تسجيل الدخول", b: [
           ["ul", [
             "اضغط {{nav_sign_in}}.",

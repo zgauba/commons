@@ -251,6 +251,15 @@ for (const [lang, loopT, box] of [["en", "Stay in the loop", "My home will show 
     expect(acct).not.toContain(t);                                   // not right after the account any more
     expect(pin).toContain(t);                                        // last, after the pin
     expect(pin).toContain(box);
+    // Stay in the loop is the LAST step of Pin your home, and called optional
+    const last = await page.evaluate(() => {
+      let n = document.getElementById("pin-home").nextElementSibling;
+      while (n && n.tagName !== "UL") n = n.nextElementSibling;
+      const items = n ? n.querySelectorAll(":scope > li") : [];
+      return items.length ? items[items.length - 1].textContent : "";
+    });
+    expect(last).toContain(t);
+    expect(last).toMatch(lang === "ar" ? /اختيارية/ : /optional/);
     expect(acct + pin).not.toMatch(/see your home's location|يرون موقع منزلك/);
   });
 }

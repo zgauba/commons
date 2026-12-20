@@ -189,6 +189,17 @@ test("row 3: editing an existing home does not ask again", async ({ page }) => {
   expect(calls.some((c) => c.name === "jc_home_edit")).toBe(true);
 });
 
+// SGN row 7: the invite question shows the same short box, in Arabic too
+test("SGN row 7: Arabic invite question: the map box text", async ({ page }) => {
+  await ar(page);
+  await stubBackend(page, { rpc: homeRpc() });
+  await signIn(page);
+  await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
+  await expect(page.locator("#inviteYes")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("label.check:has(#cnsHome)")).toHaveText(HOME_TEXT_AR);
+});
+
 test("row 3: Arabic, right-to-left: the claim box and its error", async ({ page }) => {
   await ar(page);
   const { calls } = await stubBackend(page, { rpc: homeRpc() });
