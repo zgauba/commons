@@ -110,7 +110,7 @@ test("tabs List · Map · My Bookings (List first); the precedence line; courts 
   const b = backend({ mine: [{ id: "m1", starts: at("2026-11-11", 18) }],
     others: [], blocks: [] });
   await open(page, b);
-  await expect(page.locator("#bkPrecedence")).toHaveText("Official community-management bookings take precedence.");
+  await expect(page.locator("#bkPrecedence")).toHaveText("Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first.");
   await expect(page.locator("#bkPrecedence")).toHaveClass("help");                     // a quiet line on the tabs, not a box (UI review #8)
   await expect(page.locator('[role="tab"]')).toHaveText(["List", "Map", "My Bookings"]);
   await expect(page.locator("#bktab-list")).toHaveAttribute("aria-selected", "true");
@@ -253,7 +253,7 @@ test("UI review #2: a free slot is one row (time, Free, Book); the court page ke
   await expect(r.locator(".slotchip")).toHaveText("Free");                          // the word stays: colour is never the only signal
   expect(Math.abs((bk.y + bk.height / 2) - (t.y + t.height / 2))).toBeLessThan(4);  // Book on the time's line
   expect((await r.boundingBox()).height).toBeLessThanOrEqual(64);
-  await expect(page.locator("#view .notice")).toHaveText("Official community-management bookings take precedence.");
+  await expect(page.locator("#view .notice")).toHaveText("Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first.");
 });
 
 test("a free slot that starts while the page is open turns Over on the next redraw (no Book on it)", async ({ page }) => {
