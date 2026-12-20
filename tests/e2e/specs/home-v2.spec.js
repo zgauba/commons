@@ -204,7 +204,7 @@ test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here b
   await expect(page.locator("#tiles a.tile b")).toHaveText(["Events", "Bookings", "Pets", "Community Cats", "Marketplace", "Borrow", "The Community"]);
   await expect(page.locator("#tiles a.tile small")).toHaveText(["Community events, mapped", "Book courts and pitches",
     "The neighborhood pet directory", "Feeding, care and the cat register", "Buy, sell and give away",
-    "Borrow and lend among neighbours", "Find a neighbour's home, get directions"]);
+    "Borrow and lend among neighbours", "Find a home in the community, get directions"]);
   expect(await page.locator("#tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(
     ["events/", "bookings/", "pets/", "cats/", "marketplace/", "marketplace/?tab=borrow", "community/"]);
   const [a, b, c] = await tiles.evaluateAll((ns) => ns.slice(0, 3).map((n) => n.getBoundingClientRect()));
@@ -213,7 +213,7 @@ test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here b
   expect(Math.round(a.height)).toBe(Math.round(b.height));
   for (const box of await page.locator("#tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect().height))) expect(box).toBeGreaterThanOrEqual(44);
   await expect(page.locator("#explain li")).toHaveCount(7);
-  await expect(page.locator('#explain li[data-x="community"]')).toHaveText("Find a neighbour's home and get directions, helpful contacts, and other community info.");
+  await expect(page.locator('#explain li[data-x="community"]')).toHaveText("Find a home in the community and get directions, helpful contacts, and other community info.");
   await expect(page.locator('#explain li[data-x="marketplace"]')).toHaveText("Sell or give away things to neighbours, and agree the price and pickup directly with each other.");
   await expect(page.locator('#explain li[data-x="borrow"]')).toHaveText("Lend things you don't use every day, or borrow a neighbour's: ask, collect, and return by the date you agree.");
   await expect(page.locator("#hub")).not.toContainText("part of the deal");
@@ -251,7 +251,7 @@ test("HV2c: Arabic: headings, cards and tiles in Arabic, the chevrons mirror", a
   await expect(cards(page).locator(".kicker")).toHaveText(["مفقود بالقرب منك", "التسجيل مفتوح"]);
   await expect(cards(page).nth(1).locator("b")).toContainText("حق الليلة");
   await expect(page.locator('#explain li[data-x="borrow"] b')).toHaveText("أعِر ما لا تستخدمه كل يوم، أو استعِر من جارك:");
-  await expect(page.locator('#explain li[data-x="community"]')).toHaveText("اعثر على منزل جارك واحصل على الاتجاهات والأرقام المفيدة ومعلومات أخرى عن المجتمع.");
+  await expect(page.locator('#explain li[data-x="community"]')).toHaveText("اعثر على منزل في المجتمع واحصل على الاتجاهات والأرقام المفيدة ومعلومات أخرى عن المجتمع.");
   expect(await cards(page).first().locator(".chev").evaluate((n) => getComputedStyle(n).transform)).toBe("matrix(-1, 0, 0, 1, 0, 0)");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/hv2c-hub-ar.png", fullPage: true });
 });

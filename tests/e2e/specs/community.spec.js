@@ -159,7 +159,7 @@ test("show on map opens the popup", async ({ page }) => {
 });
 
 test("empty directory", async ({ page }) => {
-  const EMPTY = "No homes have joined yet. When neighbours join Commons and set their pin, their homes appear here.";
+  const EMPTY = "No homes have joined yet. When a home joins Commons and sets its pin, it appears here.";
   await open(page, { homes: [] });
   await expect(page.locator("#cmEmpty")).toHaveText(EMPTY);
   await expect(page.locator("#cmMap")).toHaveCount(0);
@@ -318,12 +318,12 @@ test("signed out / not a member redirect", async ({ page }) => {
 test("hub card wording EN / AR", async ({ page }) => {
   await stubBackend(page, { rpc: communityBackend().rpc });
   await signIn(page);
-  // HV2c: the hub's tile carries a fixed line (H2), in the approved "Find a neighbour's home…" wording (#57)
+  // HV2c: the hub's tile carries a fixed line (H2), in the approved "Find a home in the community…" wording (#57; Zeeshan 2026-12-20)
   const card = page.locator('#tiles [data-tile="community"]');
-  await expect(card.locator("small")).toHaveText("Find a neighbour's home, get directions");
+  await expect(card.locator("small")).toHaveText("Find a home in the community, get directions");
   await expect(page.locator("#hub")).not.toContainText("Find any home");
   await page.locator("#langBtn").click();
-  await expect(card.locator("small")).toHaveText("اعثر على منزل جارك واحصل على الاتجاهات");
+  await expect(card.locator("small")).toHaveText("اعثر على منزل في المجتمع واحصل على الاتجاهات");
 });
 
 // axe on each tab and an Info page, EN and AR (the a11y spec's rule: no serious or critical issue)
