@@ -69,11 +69,13 @@ Marketplace ?, contract 694ecc53) (worktree `commons-hlf`, branch `feat/hlf-help
 | Sign In | `signin` | `help/getting-started/#sign-in` |
 | Join (code, account, name steps) | `join` | `help/getting-started/#code` |
 | Password reset (forgot, new password) | `reset` | `help/getting-started/#forgot-password` |
-| Organizer Tools | `admin` | `help/organizers/` |
+| Organizer Tools (incl. its metrics page) | `admin` | `help/organizers/` |
+| Marketplace: moderators' WhatsApp group screen (new ?) | `mkgroup` | `help/marketplace/#organizers` |
 | Organizer Tools lock screen (new ?) | `adminlock` | `help/organizers/#get-access` |
 | Cats: report a stray, report sent (new ?) | `catreport` | `help/cats/#report-stray` |
-| Cats: volunteer screens (a cat, visit, sighting, vet, incident, station, station log) (new ?) | `catvol` | `help/cats/#volunteers` |
-| Cats: coordinator screens (add / edit a cat) (new ?) | `catcoord` | `help/cats/#coordinators` |
+| Cats: volunteer screens (a cat seen by the programme, visit, sighting, incident, station log) (new ?) | `catvol` | `help/cats/#volunteers` |
+| Cats: a cat seen by a resident (new ?) | `catpub` | `help/cats/#what` |
+| Cats: coordinator screens (add / edit a cat, vet log, station editor) (new ?) | `catcoord` | `help/cats/#coordinators` |
 | The Community: an info page (new ?) | `cminfo` | `help/community/#info` |
 | Account: "Stay in the loop" (new ?) | `loop` | `help/notifications/#turn-on` |
 | Account: other steps (already a member, signed in elsewhere) (new ?) | `signin` | `help/getting-started/#sign-in` |
@@ -102,7 +104,7 @@ gets `target="_blank" rel="noopener"` for that tap; otherwise neither attribute 
 
 | Check | Proof | Pass/Fail |
 |---|---|---|
-| 1. The ? opens the Help page itself, no pop-up: `#jcHelpBtn` is a link whose href is its screen's target (table above); clicking it navigates there and the section (its id) is visible, EN and AR — on **every key in the map**: `events`, `event`, `courts`, `court`, `pets`, `pet`, `petedit`, `cats`, `catreport`, `catvol`, `catcoord`, `community`, `cminfo`, `marketplace`, `borrow`, `mkmine`, `mkpost`, `home`, `claim`, `pin`, `hub`, `start`, `signin`, `join`, `reset`, `loop`, `admin`, `adminlock` | "HLF: the ? on <screen> lands on its Help section (EN + AR)" tests, one per key, in `hlf-help.spec.js` or the spec that already sets that screen up (`cats`, `home`, `marketplace` …); shared helper `helpLands` in `hlf-x.js` | |
+| 1. The ? opens the Help page itself, no pop-up: `#jcHelpBtn` is a link whose href is its screen's target (table above); clicking it navigates there and the section (its id) is visible, EN and AR — on **every key in the map**: `events`, `event`, `courts`, `court`, `pets`, `pet`, `petedit`, `cats`, `catreport`, `catvol`, `catpub`, `catcoord`, `community`, `cminfo`, `marketplace`, `borrow`, `mkmine`, `mkpost`, `mkgroup`, `home`, `claim`, `pin`, `hub`, `start`, `signin`, `join`, `reset`, `loop`, `admin`, `adminlock` | "HLF: the ? on <screen> lands on its Help section (EN + AR)" tests, one per key, in `hlf-help.spec.js` or the spec that already sets that screen up (`cats`, `home`, `marketplace` …); shared helper `helpLands` in `hlf-x.js` | |
 | 1b. Every app screen has exactly one ?, in the same header spot (immediately before the language button), with every module on (e2e stubs), EN and AR: every view of Events, Bookings, Pets, Cats, The Community, Marketplace, My Home, Account and Organizer Tools, plus both Commons homes; the only screens with none are Help pages, legal pages and a module's off screen | `hlf-help.spec.js` "HLF: every app screen has the ? (EN + AR)" (walks each view listed in the map, asserts `#jcHelpBtn` count 1 and that its next sibling is `#langBtn`) + "HLF: no ? on Help, legal and module-off screens" | |
 | 2. Every key in `JC_HELP_PAGE` resolves to a Help page that loads (200) and, where it names a section, that section exists on that page, EN and AR | `hlf-help.spec.js` "HLF: every map entry reaches a real page and section (EN + AR)" (replaces `hlp-links.spec.js` "each of the 13 \"?\" panels") | |
 | 3. Existing per-screen ? checks now assert the target, not pop-up text | `help.spec.js`, `account.spec.js`, `courts.spec.js`, `pets.spec.js`, `cats.spec.js`, `home.spec.js`, `section-names.spec.js` updated: each asserts `#jcHelpBtn` href, none opens `#jcHelp` | |
@@ -142,3 +144,4 @@ Re-agreed 2026-12-20 (self): #10: six more screenshots for the new ? places. Tig
 - Removing the pop-up removes the only in-app copy of some copy checks (e.g. NF-2 "your location stays on your phone",
   SN-2 "required"); the same facts live on the Help pages, which the Help site specs already cover.
 Re-agreed 2026-12-20: #14: new row, Zeeshan, 2026-12-20: "The help page should have an arrow to go back... right now it does not show any arrow or anything..." (the live Help home has none; topic pages' arrow only goes up to the Help home). #15: new row, Zeeshan, 2026-12-20: "any changes edits i'm asking for, you have to make it a rule to check the help files and see what needs to be edited -- ALWAYS".
+Re-agreed 2026-12-20 (self): map: the builder found that a cat page is also seen by residents, and that the vet log and station editor are coordinator-only; they now go to `cats/#what` (new key `catpub`) and `cats/#coordinators`. The Marketplace moderators' group screen (`mkgroup` → `marketplace/#organizers`) and Organizer Tools metrics (`admin`) were missing from the map and are added. More screens with a ?, none fewer. Tighter.
