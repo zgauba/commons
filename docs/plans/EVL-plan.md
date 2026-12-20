@@ -14,11 +14,11 @@ https://claude.ai/artifact/H2mMJBUvaaiQy5MobmWB3S.
 | Layer | Touched? | Check that ran |
 |---|---|---|
 | Frontend: Events list | **Yes**: `commons/events/events.js` `VIEWS.list` (lines ~214–276) builds live + "Past" (`h2.group` + `ul.evlist`) | read `events.js` 186–300 |
-| Frontend: shared request form | **Consumed** (FBR builds it); EVL adds the event fields | today's form: `commons/home/home.js` `wireFeedback` (640–690), `jc_feedback_send(p_kind, p_body, p_page)` |
-| Frontend: Organizer Tools | **Yes, two lines** on FBR's request card (kind, "Wants to organize") | `commons/admin/views.js` 355–380 (`VIEWS.feedback`, owner inbox today), `admin/core.js` `TEMPLATES` 189–234 |
+| Frontend: shared request form | **Consumed, not built**: FBR-b's `assets/feedback.js` `jcFeedbackOpen` (window, reason, kinds, volunteer question, contact) | `git show origin/plan/fbr:docs/plans/FBR-contract.md` ("The shared request interface") |
+| Frontend: Organizer Tools | **Not touched by EVL**: FBR-b's Organizer Tools → Requests shows kind, organize answer, contact | FBR contract row 4 |
 | Frontend: strings | **Yes**: new pack `commons/assets/strings/evl.js`; reuses `tpl_<id>` names from `strings/events.js` | `grep tpl_ commons/assets/strings/events.js` |
 | Frontend: Help | **Yes**: `commons/help/content-sections.js` "events" → "list"; `content-organizers.js` events | read `content-sections.js` 1–75 |
-| Database / API | **Not by EVL** (FBR's DB part carries kind + volunteer) | `supabase/commons/migrations/20261105090000_t5_3_feedback.sql` (kind check `idea/problem/other`, no detail columns) |
+| Database / API | **Not by EVL** (FBR-a's `jc_feedback_send_v2` stores `p_topic` + `p_volunteer`); EVL adds a test-only SQL check `s70_evl_requests` | FBR contract rows 2–3, draft migration `20261221100000_fbr_feedback_requests.sql` on `plan/fbr` |
 | Auth & sessions | Not touched: Events already redirects signed-out / non-members (`events.js` boot, `jcState`) | read `events.js` 1055–1072 |
 | Storage | Not touched: no files or photos | grep `storage` in `events.js`: none |
 | Scheduled jobs / Edge Functions | Not touched: FBR decides whether event requests notify anyone | `grep -n feedback_notify supabase/commons/migrations/*.sql`: only T5.3's owner email |
@@ -36,12 +36,12 @@ Design doc read: `docs/design.md` (Group label, Settings rows, Tap-to-open line,
 | Kind one-liners for residents | `tpl_<id>_help` is organizer wording ("Homes on a map: …") | NEW keys in `strings/evl.js` (mockup B wording) |
 | Kind list / order | `admin/core.js` `TEMPLATES` (not loaded on Events); `events.js` `LOOK_MARKS` keys = the same six | REUSE `LOOK_MARKS` key order on the page; test pins it equal to `TEMPLATES` minus `blank` |
 | Request an Event button | `.btn.ghost` (shared button) | REUSE |
-| Request form, reasons, contact choice, storage | FBR lane (shared feedback form) | REUSE (consume, see interface below) |
+| Request form, reasons, contact choice, volunteer question, storage | FBR's `jcFeedbackOpen` (FBR-b) | REUSE (consume, see interface below) |
 | Kind question in the form | Choice pills (design.md "Choosing a control for a choice": 7 options → dropdown or pills per its rule) | REUSE whichever control design.md's rule picks for 7 options |
 | Volunteer yes/no | Choice pills with `aria-pressed` (today's feedback kind buttons, `home.js` `[data-fbkind]`) | REUSE |
 | Past Events fold | `details.more` › `summary` (design.md "Tap-to-open line", `app.css` line 58) | REUSE |
 | Past cards | `events.js` `row(e)` archived branch | REUSE unchanged |
-| Organizer request card lines | FBR's request card in Organizer Tools | REUSE, add two lines |
+| Organizer request view | FBR's Organizer Tools → Requests | REUSE as-is (EVL adds nothing) |
 | Error / sent message | `showErr` / `showOk` message line (design.md "Message line") | REUSE |
 
 **Screens to match**
@@ -49,16 +49,16 @@ Design doc read: `docs/design.md` (Group label, Settings rows, Tap-to-open line,
 |---|---|---|
 | Events list with Kinds of Events + button + Past Events line | Mockup B (`B-en.png`, `B-ar.png`, `B-ar-past-open.png`) | MATCH (only difference: the button Zeeshan asked for in place of B's link) |
 | Commons home "What You Can Do Here" (now via the shared piece) | itself on `main` | MATCH (before / after screenshots) |
-| Request form, event variant | FBR's shared form (not built yet); today's My Home → Ideas & Feedback | MATCH |
-| Organizer request card | FBR's request card | MATCH |
+| Request form, event variant | FBR's window (matches Events "Share to WhatsApp" window, FBR row 8) | MATCH (FBR's) |
+| Organizer Tools → Requests | FBR's (matches the Ideas & Feedback inbox) | MATCH (FBR's) |
 
 ## Step 2 — impact map
 | Change | Behaviour | Other consumers | What could break | Assumption → how verified |
 |---|---|---|---|---|
 | Kinds box + button in `VIEWS.list` | new section after upcoming | none: list view only | layout under "Nothing planned"; focus keep on redraw (`jcFocusKeep`) | redraw on language switch keeps the page usable → `evl.spec.js` |
 | Past → `details` | past cards hidden until opened | `events.spec.js`, `events-audit.spec.js` assert `h2.group` "Past" | those specs (updated in the PR); a just-ended event on event night is one tap further | ended-first order kept → row 5 |
-| Kind / volunteer fields in FBR's form | event-request variant only | every other FBR entry point (Bookings, Community, Cats, Help, My Home) | fields leaking into other reasons | `evl.spec.js` opens My Home's form: no kind / volunteer fields |
-| Two lines on the organizer card | organizers see kind + volunteer | owner inbox (FBR) | owner view gets them too (fine) | stub with both personas |
+| Events list calls `jcFeedbackOpen` with topics | event-request window with kinds | every other FBR entry point | none from EVL (topics passed only from Events) | FBR row 5 covers the other entry points |
+| (none: organizer view is FBR's) | — | — | — | — |
 | `ev_past` unused | — | none (grep: only `events.js:270`) | none | shared change S2 |
 
 ## Step 3 — regression surface
@@ -69,38 +69,43 @@ Design doc read: `docs/design.md` (Group label, Settings rows, Tap-to-open line,
 - Events **?** opens Help → Events; footer Ideas & Feedback link unchanged.
 - Events module off → the off screen.
 
-## FBR interface EVL assumes (dependency: EVL builds after FBR's DB part merges)
-Names are placeholders until FBR's contract lands; EVL maps them at build, the contract rows don't change.
-1. **Reason** `event_request` in FBR's one reason list (label "Request an event" / AR twin).
-2. **Send**: FBR's send RPC (a new or follow-up RPC: `jc_feedback_send(text, text, text)` keeps its live signature)
-   accepts, for `event_request` only, `event_kind` ∈ {`halloween`, `haq_al_laila`, `gathering`, `market`, `yard_sale`,
-   `holiday_lights`, `other`} and `volunteer` boolean, both required for that reason and rejected (null) for others;
-   plus FBR's contact choice (email = account email, nothing stored; WhatsApp = typed number on that row only).
-   Stored on the request row, deleted with it (same retention as feedback).
-3. **Who reads**: `event_request` rows readable by members of the same community with admin scope `events` or
-   `community`, and by the platform owner; FBR's list RPC returns `event_kind`, `volunteer` and the contact way (the account email when email was chosen, the typed WhatsApp number when WhatsApp was chosen) per item, to those readers only. Security
-   definer, pinned `search_path`, RLS on with zero policies, as every `jc_` table.
-4. **Opener**: one client function callable from any module page, e.g. `jcFeedbackOpen({ reason: "event_request",
-   event_kind: "<id>|other" | null, page: "events" })`, that opens the one form with the reason (and kind) preset and
-   keeps typed text across a language switch. If FBR ships a URL instead (e.g. `home/?tab=account&fb=event_request&kind=market#feedback`),
-   EVL links to it.
-5. **Volunteer → contact**: FBR's form lets a reason require a contact way (EVL turns it on when volunteer = yes).
-6. **No access by itself**: reading or sending a request creates no admin role, code or grant.
+## FBR interface EVL consumes (dependency: EVL builds after FBR-b merges)
+Source: `docs/plans/FBR-contract.md` (PR #153, "The shared request interface"); coordinator decision 2026-12-20.
+1. **Front end** (FBR-b, `commons/assets/feedback.js`, loaded on `events/index.html` by FBR in an FBR block):
+   `jcFeedbackOpen({ reason: "event_request", page: "events", topics: [{ key, label }, …], topic })`. EVL passes the six
+   kinds as `topics` (keys `halloween`, `haq_al_laila`, `gathering`, `market`, `yard_sale`, `holiday_lights`; labels =
+   `tpl_<key>` in the viewer's language) and `topic` = the tapped kind or nothing. FBR adds "Something Else" (`other`).
+   Topic keys match `^[a-z0-9_]{1,40}$` (else `BAD_TOPIC`).
+2. **The window and its rules are FBR's**: reason preset, kinds, "would you like to organize it?" Yes / No with no
+   default and required, contact required on Yes ("Choose how the organizers can reach you."), typed text kept across
+   close / reopen on the same page.
+3. **Server** (FBR-a): `jc_feedback_send_v2(p_kind, p_body, p_page, p_contact, p_whatsapp, p_topic, p_volunteer)` →
+   `{ok, area}`; refuses `VOLUNTEER_REQUIRED`, `CONTACT_REQUIRED`, `BAD_TOPIC`, `MODULE_OFF`. The area is fixed by the
+   reason on the server (event_request → events; gate `jc_admin_has('events')`, so community admins too).
+4. **Who reads**: Organizer Tools → Requests (`jc_feedback_area_list`, FBR-b) shows reason, home, text, page, kind,
+   "Wants to organize it", contact as mailto / WhatsApp link; the platform owner's inbox shows the same.
+5. **No access by itself**: a Yes creates no admin role or code (FBR Decided; EVL's `s70_evl_requests` pins it).
 
-If 2 or 3 is missing from FBR's final design: FBR adds it (preferred, same table), or EVL writes a follow-up RPC + columns
-in its own migration (rehearsed only; reserved version in `PARALLEL-lanes.md`).
+**Still to confirm with FBR (coordinator):** FBR's agreed contract (#153) doesn't yet state these EVL rows rely on:
+- the kind is required when `topics` are given (error, nothing sent);
+- the exact texts: "Would you like to run this event yourself (be the organizer)?", "Yes, I'd like to organize it",
+  "No, just suggesting it", "The organizers will contact you to follow up.", "Choose how the organizers can reach you.",
+  "Wants to organize it: Yes / No", "No contact given" (EN + AR twins);
+- the form clears after a send (reopening shows it empty);
+- server refusals `VOLUNTEER_REQUIRED`, `CONTACT_REQUIRED` with s69 cases.
+Contract row 3 settles it either way: anything FBR's merged pieces lack when EVL builds, EVL adds before it ships (form
+rules in EVL's block; a server refusal by a rehearsed EVL follow-up migration + `s70_evl_requests` cases).
 
 ## Step 4 — proposal
 - On the Events list, after upcoming events: `h2.group` "Kinds of Events" + the shared explainer box (tappable variant) of
   the six kinds (events dot icon, name from `tpl_<id>`, line from `evl_kind_<id>`, end arrow), then `.btn.ghost` "Request an Event". A row tap → the opener with that kind;
   the button → the opener with no kind.
 - Past events: `details.more` › `summary` "Past Events (n)" › the existing `ul.evlist` of past cards.
-- In FBR's form, the `event_request` variant: "Which kind?" (six + Something else) and the volunteer question; Yes →
-  contact required + "The organizers will contact you to follow up."
-- Organizer request card: kind name + "Wants to organize: Yes / No".
-- Help: Events → "The events list" bullets; For Organizers → Events requests bullet (EN + AR).
+- FBR's window does the rest: kinds + Something Else, the volunteer question, contact required on Yes.
+- Organizer Tools → Requests: FBR's, unchanged by EVL.
+- Help: Events → "The events list" bullets (EVL's); the Organizers line about event requests on FBR's Requests help, added by EVL only if FBR-b's text lacks it (EN + AR).
 - **Cost:** none (no paid layer; one extra RPC call only when someone sends a request).
-- **Diff budget:** app ~170 lines (events.js ~70, evl.js ~60 EN+AR, form fields ~25, organizer card ~10, help ~20) +
+- **Diff budget:** app ~150 lines (events.js ~70, evl.js ~60 EN+AR, help ~20) + shared explainer move +
   tests ~220. Over 200 with tests; not split: every part is one screen's flow and its proof.
 - **Migration / re-seed / cache:** none from EVL. Pages are no-cache via `_headers`; `sw.js` caches no pages.
 - **Markers needed (markers PR before the build):** EVL block in `tests/e2e/specs/stub.js` (default stubs for FBR's
@@ -114,7 +119,7 @@ in its own migration (rehearsed only; reserved version in `PARALLEL-lanes.md`).
 | 2 | Silent zero-output | Yes: a request "sent" but no organizer ever sees it (routed only to the owner) | Row 4: organizer persona sees it in the UI + FBR's SQL slice proves organizer read access |
 | 2b | Out-of-band drift | Yes: kinds list is a copy of the organizer templates (`admin/core.js`) | Row 1's "kinds = templates" test fails when a template is added without its kind row |
 | 3 | Cost | No | — |
-| 4 | Contract drift | Yes: FBR's names differ from the assumed interface | Build starts after FBR's DB part merges; first build step maps names from FBR's contract; contract rows are name-free |
+| 4 | Contract drift | Yes: FBR's names differ from the assumed interface | Names now taken from FBR's contract (#153); build starts after FBR-b merges and re-reads FBR's merged contract; contract rows are name-free |
 | 5 | Race / ordering | Low: double-tap Send | Send button busy while sending (today's `busy()` pattern); row 3 counts exactly 1 call |
 | 6 | Auth / RLS | Yes: event requests readable by more than organizers, or a "Yes" granting access | Row 4 (server slice: member and other-community organizer refused; no admin-role row on send) |
 | 7 | Rollback | Git revert of the EVL PR restores today's list; requests already sent stay in FBR's table with their kind / volunteer | — |
@@ -122,17 +127,16 @@ in its own migration (rehearsed only; reserved version in `PARALLEL-lanes.md`).
 | + | Users notice it behaves differently | Past events now one tap away; on event night a just-ended event is inside the fold | Count in the label; ended-first order kept; Help says where past events are |
 | + | Volunteer unreachable | "Yes" with no contact way → organizers can't follow up | Yes requires a contact way (row 3) |
 
-**Top 3 risks:** (1) FBR's interface lands without kind / volunteer storage or organizer read access, leaving EVL's
-rows 3–4 unprovable; (2) the kinds list drifts from the organizer templates; (3) past events (incl. a just-ended event on
+**Top 3 risks:** (1) FBR-b's merged form differs from its contract (e.g. a kind not required, or the volunteer rules
+loosened), leaving EVL's rows 2–4 unprovable on FBR's pieces; (2) the kinds list drifts from the organizer templates; (3) past events (incl. a just-ended event on
 event night) become harder to find.
 
 ## Files the build touches (and other lanes that may too)
 | File | EVL change | Also touched by |
 |---|---|---|
-| `commons/events/events.js`, `events/events.css` | kinds box, button, Past fold | — (FBR must not add the button here) |
+| `commons/events/events.js`, `events/events.css` | kinds box, button, Past fold | — (FBR does not edit `events.js`) |
+| `commons/events/index.html` | `strings/evl.js` line | **FBR** (FBR block: `feedback.js`, `strings/fbr.js`, `blocks.js`) |
 | `commons/assets/strings/evl.js` (new) + every page's `index.html` (one `<script>` line) | new keys | NTB, FBR, CMP each add their own pack line to every `index.html` |
-| FBR's form file (today `commons/home/home.js` `wireFeedback`; FBR may move it to a shared `assets/*.js`) | event fields | **FBR** (owns it); APP moves Ideas & Feedback within My Home |
-| Organizer Tools request card (`commons/admin/views.js` or FBR's new view) | two lines | **FBR**; CMP (places admin in Organizer Tools) |
 | `commons/assets/home.css` | delete the `.explain` rules (moved to `app.css`) | **NTB** (edits `home.css`) |
 | `commons/assets/app.css` (protected) | EVL marker block: explainer CSS + tappable variant | NTB, FBR, CMP blocks |
 | `commons/assets/blocks.js` | new `jcExplainHtml` | — |
