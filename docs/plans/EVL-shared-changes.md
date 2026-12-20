@@ -1,0 +1,9 @@
+# EVL — shared changes (protected files), for Zeeshan's review
+Lane EVL (planning: `plan/evl`). None of the rows below is applied on the branch.
+
+| # | File | Location | Before → after | Why | Proving test |
+|---|---|---|---|---|---|
+| S1 | `docs/plans/ROADMAP.md` | R7 "EVL" entry, first line and "Proposed" bullet | "· pre-launch (proposed), with FBR's "Suggest an Event" · needs `/plan-change`" → "· pre-launch · planned (`docs/plans/EVL-contract.md`), builds after FBR's DB part"; "Suggest an Event" → "Request an Event" in the Proposed bullet; add under "Decided 2026-12-20": "Past Events opens closed on every visit; kind rows are mockup B's rows via the promoted "What You Can Do Here" box; Yes to organizing needs a contact way (EVL contract, Decided (Claude))" | Plan of record in step with the contract | none (docs) |
+| S2 | `commons/assets/strings/events.js` | EN `ev_past: "Past",` (line 7) and AR `ev_past: "السابقة",` (line 259) | delete both lines | Unused once the list uses `evl_past` ("Past Events ({n})"); only caller was `events.js:270` | `strings-parity.spec.js` (also checks every key the app asks for exists) |
+| S3 | `docs/architecture.md` | FRONTEND layer, "Events (T5.1; tabs T5.2)" line | "list (live + Past)" → "list (live · Kinds of Events + Request an Event (EVL) · Past Events fold)" | Manifest describes the screen | none (docs) |
+| S4 | `commons/assets/landing.js` | `explainHtml(keys)` (lines 183–188) | body → `return jcExplainHtml(keys.map(function(k){ return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), attr: { "data-x": k } }; }), { foot: … same foot line … });` (exact form fixed at build, output HTML identical) | The explainer is promoted to a shared piece (2nd use, EVL); the home page must call the shared one, not keep a copy | `home-v2.spec.js`; before / after screenshot (EVL row 7) |
