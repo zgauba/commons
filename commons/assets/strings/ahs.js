@@ -21,6 +21,7 @@ Object.assign(JC_STRINGS.en, {
     ahs_app: "You're in the Commons app.",
     ahs_install_btn: "Install Commons",
     ahs_see_steps: "See the steps",
+    ahs_other_phones: "Steps for other phones",
     ahs_recommended: "Adding Commons to your Home Screen is recommended, not required: it gets its own icon and opens like an app.",
     /* the install page (/help/install/) */
     ahs_page_title: "Save Commons as an app and turn on notifications",
@@ -69,6 +70,7 @@ Object.assign(JC_STRINGS.ar, {
     ahs_app: "أنت داخل تطبيق كومنز.",
     ahs_install_btn: "ثبّت كومنز",
     ahs_see_steps: "اعرض الخطوات",
+    ahs_other_phones: "خطوات الهواتف الأخرى",
     ahs_recommended: "إضافة كومنز إلى الشاشة الرئيسية يُنصح بها وليست شرطاً: تحصل على أيقونة خاصة ويفتح كتطبيق.",
     ahs_page_title: "احفظ كومنز كتطبيق وفعّل الإشعارات",
     ahs_page_lede: "هذه خطوات هذا الهاتف. على الآيفون، تحتاج الإشعارات أولاً إلى إضافة كومنز إلى الشاشة الرئيسية.",

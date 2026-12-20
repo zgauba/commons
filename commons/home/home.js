@@ -528,7 +528,7 @@ function pushInstallHtml(){
   var p = jcInstallPlatform();
   if (p === "app" || p === "iphone") return "";
   return '<div class="ahsrec" id="pushInstall">' + (p === "android_other" ? "" : '<p class="help">' + esc(jcT("ahs_recommended")) + '</p>') +
-    jcInstallStepsHtml(p, { ghost: true }) + jcInstallWaHtml(p) + jcInstallLinkHtml("../") + '</div>';
+    jcInstallStepsHtml(p, { ghost: true }) + jcInstallWaHtml(p) + jcInstallLinkHtml("../", p !== "android_other") + '</div>';
 }
 var pushInstallWatch = false;
 function pushHtml(){
@@ -538,7 +538,7 @@ function pushHtml(){
      button here: it can't work in Safari); Android / desktop → Turn On now, installing recommended beside it */
   if (dev === "ios") {
     body = say("help", "wp_ios") + jcInstallStepsHtml("iphone") + '<p class="help">' + esc(jcT("ahs_already")) + '</p>' +
-      jcInstallWaHtml("iphone") + jcInstallLinkHtml("../");
+      jcInstallWaHtml("iphone") + jcInstallLinkHtml("../", true);
   } else if (dev === "unsupported") body = say("help", "wp_unsupported");
   else if (dev === "denied") body = say("status warn", jcPushIos() ? "wp_denied_ios" : "wp_denied");
   else if (!s) body = say("help", "wp_checking");

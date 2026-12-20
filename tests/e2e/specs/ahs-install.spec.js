@@ -170,10 +170,13 @@ test("Notifications, iPhone Safari: 1 → 2 → 3, already added?, WhatsApp line
   await expect(li).toHaveCount(3);
   await expect(li.locator(".ahsn")).toHaveText(["1.", "2.", "3."]);   // S2: number only
   await expect(sec.locator("ol.ahssteps")).not.toContainText("Step ");
+  await expect(page.locator(LINK)).toHaveText("Steps for other phones");   // steps shown above: the link is for other phones
   await expect(sec).toContainText("Already added? Open Commons from your Home Screen.");
   await expect(sec).toContainText(WA_IOS);
   await expect(page.locator(LINK)).toBeVisible();
   await expect(page.locator("#pushOn")).toHaveCount(0);
+  await page.locator("#langBtn").click();
+  await expect(page.locator(LINK)).toHaveText("خطوات الهواتف الأخرى");
 });
 
 test("Notifications, Android Chrome: Turn On now + ⋮ steps (recommended) + Install once offered + WhatsApp line + link", async ({ page }) => {
@@ -200,7 +203,7 @@ test("Notifications, another Android browser: open this page in Chrome first, no
   await expect(sec).toContainText("Open this page in Chrome first.");
   await expect(sec).not.toContainText("⋮");
   await expect(sec).not.toContainText("☰");
-  await expect(page.locator(LINK)).toBeVisible();
+  await expect(page.locator(LINK)).toHaveText("See the steps");   // no steps shown here: the link is the way to them
 });
 
 test("Notifications, desktop Chrome: Turn On + the address-bar install line + link", async ({ page }) => {
