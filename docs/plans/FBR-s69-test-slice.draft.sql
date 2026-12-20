@@ -78,7 +78,19 @@ begin
   if v_err is distinct from 'BAD_TOPIC' then raise exception 'FAIL FB02f topic off an event request: %', v_err; end if;
   v_err := null; begin perform jc_feedback_send_v2('event_request', 'x', null, null, null, 'Market!'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BAD_TOPIC' then raise exception 'FAIL FB02g topic shape: %', v_err; end if;
-  k := k + 7;
+  v_err := null; begin perform jc_feedback_send_v2('event_request', 'A quiz night', 'events', null, null, 'other'); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'VOLUNTEER_REQUIRED' then raise exception 'FAIL FB02h no volunteer answer: %', v_err; end if;
+  v_err := null; begin perform jc_feedback_send_v2('event_request', 'A quiz night', 'events', 'none', null, 'other', true); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'CONTACT_REQUIRED' then raise exception 'FAIL FB02i volunteer without contact (none): %', v_err; end if;
+  v_err := null; begin perform jc_feedback_send_v2('event_request', 'A quiz night', 'events', null, null, 'other', true); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'CONTACT_REQUIRED' then raise exception 'FAIL FB02j volunteer without contact (null): %', v_err; end if;
+  perform jc_feedback_send_v2('event_request', 'A quiz night', 'events', 'none', null, 'other', false);   -- No needs no contact
+  execute 'reset role';
+  if (select count(*) from jc_feedback where community_id = 'testville69' and body = 'A quiz night'
+        and volunteer = false and contact_via is null) <> 1 then raise exception 'FAIL FB02k answered No, no contact'; end if;
+  delete from jc_feedback where community_id = 'testville69' and body = 'A quiz night';   -- keeps FB03's counts
+  execute 'set local role authenticated';
+  k := k + 11;
 
   -- ---------- FB03 who sees what (row #3) ----------
   perform set_config('request.jwt.claims', json_build_object('sub', bk, 'role', 'authenticated')::text, true);

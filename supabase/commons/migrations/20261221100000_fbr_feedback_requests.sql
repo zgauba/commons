@@ -112,7 +112,8 @@ begin
   if p_kind = 'event_request' then
     v_topic := nullif(lower(btrim(p_topic)), '');
     if v_topic is not null and v_topic !~ '^[a-z0-9_]{1,40}$' then raise exception 'BAD_TOPIC'; end if;
-    v_vol := coalesce(p_volunteer, false);
+    if p_volunteer is null then raise exception 'VOLUNTEER_REQUIRED'; end if;   -- re-agreed 2026-12-20: no default answer
+    v_vol := p_volunteer;
   elsif p_topic is not null or p_volunteer is not null then
     raise exception 'BAD_TOPIC';                                       -- only an event request carries them
   end if;
@@ -126,6 +127,9 @@ begin
     if v_wa !~ '^\+[1-9][0-9]{7,14}$' then raise exception 'BAD_PHONE'; end if;   -- with its country code
   elsif p_whatsapp is not null and btrim(p_whatsapp) <> '' then
     raise exception 'BAD_CONTACT';                                     -- a number is kept only when asked for
+  end if;
+  if p_kind = 'event_request' and v_vol and v_via is null then
+    raise exception 'CONTACT_REQUIRED';                                -- a volunteer must be reachable by the organizers
   end if;
 
   perform jc_rate_take(v_user, 'feedback', 5, interval '1 day');

@@ -19,6 +19,8 @@ Scope tier: **cross-layer** (table change + new RPCs + PII + shared files). Veri
 | 10 | **Privacy Policy says what is kept and who sees it.** "What we keep → Feedback" adds: the contact you chose (your account email, read from your account, or the WhatsApp number you typed) and, for an event request, the kind and whether you'd organize it. "Who sees what" adds: Bookings admins, events organizers, community admins and Cats coordinators see the requests for their area, with your home and the contact you chose. "How long" adds: contact details 90 days after the request is handled, or when you delete your account. EN and AR. | Screenshot of `/legal/privacy/` EN + AR; grep of `commons/legal/content-privacy.js` for the three lines | |
 | 11 | Post-merge: **Live.** After apply: the migration's history row exists; the full SQL suite on the live schema ends `ALL_TESTS_PASSED` with s69 included; Supabase advisors show no new category. | `supabase db query --linked -f` live dry run (parts 1 + 2), `schema_migrations` row query, `get_advisors` | |
 
+Re-agreed 2026-12-20 (self; coordinator decision while Zeeshan is away, following this lane's recommendation, to match EVL's contract): #1, #2, #3, #5 tightened, nothing lowered. For **Request an Event**, "Would you like to organize it?" starts with **neither Yes nor No picked**; **Send is blocked until one is picked**; a **Yes requires a contact way** (Email or WhatsApp), and choosing Yes with "No" contact shows "Choose how the organizers can reach you." and sends nothing. #1 and #5 add these to their Playwright proofs (`fbr.spec.js` "event request": no answer → no RPC call; Yes + No contact → the message and no RPC call; No + No contact → sent). #2 adds: the server refuses an event request with no answer (`VOLUNTEER_REQUIRED`) and a Yes with no contact (`CONTACT_REQUIRED`, whether `p_contact` is `none` or absent); a No with no contact is stored with `volunteer` false and no contact (s69 FB02h–FB02k). #3: an event request with a Yes therefore always reaches the events organizers with a contact way.
+
 ## The shared request interface (for EVL and any later entry point)
 
 Front end, `commons/assets/feedback.js` (new, FBR), loaded on every page with an entry point (Events included):
@@ -32,7 +34,8 @@ jcFeedbackOpen({
   topic:  "market"           // optional: the kind picked when the window opens
 });
 ```
-- Opens the one feedback form in a window (`jcKeySheet`) on the current page; the reason drop-down, the contact choice and, for `event_request`, "Would you like to organize it?" Yes / No are FBR's. EVL does not build its own form, question or admin list.
+- Opens the one feedback form in a window (`jcKeySheet`) on the current page; the reason drop-down, the contact choice and, for `event_request`, "Would you like to organize it?" Yes / No are FBR's.
+- **EVL builds no question of its own.** It passes only `topics` / `topic` (and `reason`, `page`) to `jcFeedbackOpen`. FBR renders the volunteer question and enforces its rules for every `event_request`: no answer picked at first, Send blocked until one is picked, Yes requires a contact way ("Choose how the organizers can reach you."). The server enforces the same (`VOLUNTEER_REQUIRED`, `CONTACT_REQUIRED`). EVL builds no form, question, contact rule or admin list.
 - Topic keys must match `^[a-z0-9_]{1,40}$` (the server refuses anything else with `BAD_TOPIC`).
 - Server: `jc_feedback_send_v2(p_kind, p_body, p_page, p_contact, p_whatsapp, p_topic, p_volunteer)` → `{ok, area}`; events organizers read event requests in Organizer Tools → Requests (`jc_feedback_area_list`).
 - Strings: `commons/assets/strings/fbr.js` (`fbr_reason_<reason>`; `fbr_reason_event_request` = "Request an Event").
@@ -56,4 +59,4 @@ jcFeedbackOpen({
 - Decided (Claude): **no email or push to area admins in FBR**: they see the open count on their Organizer Tools row; the owner's hourly email still covers every feedback. A For You to-do card for area admins is a follow-up (proposed ROADMAP line), not built here.
 - Decided (Claude): **the old `jc_feedback_send` keeps its signature, grant and three reasons** and becomes a thin wrapper over `jc_feedback_send_v2`, so cached pages keep working and the send rules live in one place.
 - Decided (Claude): **WhatsApp numbers need the country code** (same rule as Cats "Report a stray" and Marketplace, `jcWaPhone`), so the admins' WhatsApp link always works.
-- Decided (Claude): **the volunteer answer is a plain yes/no on the request**; a yes gives no access by itself (EVL: organizers follow up and grant access the usual way).
+- Decided (Claude): **the volunteer answer is a plain yes/no on the request**; a yes gives no access by itself (EVL: organizers follow up and grant access the usual way). Rules for it: see the Re-agreed line under the table.
