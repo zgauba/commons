@@ -1,0 +1,274 @@
+-- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost.
+-- FBR — Feedback: contact permission, requests, and who sees them (contract docs/plans/FBR-contract.md;
+-- ROADMAP "FBR", Zeeshan 2026-12-20). DRAFT: rehearsed only (rolled back), never applied by the planning lane.
+--
+-- 1. jc_feedback gains: 5 more reasons (kind), the topic + volunteer answer of an event request, the contact
+--    permission (email = a link to the sender's account, so the address is read live and nothing new is stored;
+--    WhatsApp = the number they typed, on this message only), and the area admins' "done" mark.
+-- 2. Contact details go when no longer needed: with the account (FK set null + trigger clears the number), and
+--    90 days after the request is handled (nightly purge). The message itself keeps today's retention, with
+--    "handled" = read by the platform owner (owner-only reasons) or marked done by the area's admins (area reasons).
+-- 3. jc_feedback_send_v2 (new). jc_feedback_send keeps its signature, grant and 3 reasons (cached pages keep working)
+--    and becomes a thin wrapper over v2, so the send rules live in one place.
+-- 4. Area admins read their area's requests: jc_feedback_area_list / jc_feedback_area_done (new). Area = fixed by
+--    the reason on the server, never chosen by the client:
+--      place_request → bookings · event_request → events · info_suggest → community · cats_volunteer → cats.
+--    Gate = jc_admin_has(area) in the caller's own community (community admins pass every area, as everywhere).
+--    idea / problem / other / help_question stay platform-owner only.
+-- 5. jc_feedback_list (owner, all communities): + area, topic, volunteer, contact, done. Same signature.
+-- 6. jc_purge_feedback: + the contact clearing; "handled" as above. Same signature.
+-- Not changed: jc_feedback_mark_read, jc_private.feedback_notify (the owner's email still says
+-- counts and home labels only: never the text, never contact details), jc_me_get, the cron jobs, the rate buckets.
+--
+-- Rollback, in this order: drop function public.jc_feedback_send_v2(text, text, text, text, text, text, boolean),
+--   public.jc_feedback_area_list(), public.jc_feedback_area_done(uuid, boolean), jc_private.feedback_area(text),
+--   jc_private.feedback_item(jc_feedback),
+--   jc_private.feedback_handled_at(text, timestamptz, timestamptz); drop trigger jc_feedback_contact_gone on
+--   jc_feedback; drop function jc_private.feedback_contact_gone_trg(); restore jc_feedback_send, jc_feedback_list and
+--   jc_purge_feedback from 20261105090000_t5_3_feedback.sql; delete from jc_feedback where kind not in
+--   ('idea','problem','other'); drop the new columns and constraints; restore jc_feedback_kind_check.
+
+set local lock_timeout = '3s';            -- one small table gets constraint swaps: never queue behind traffic
+
+-- ---------- 1. the columns ----------
+alter table public.jc_feedback drop constraint jc_feedback_kind_check;
+alter table public.jc_feedback add constraint jc_feedback_kind_check check (kind in (
+  'idea', 'problem', 'other',                                              -- T5.3
+  'place_request', 'event_request', 'info_suggest', 'cats_volunteer', 'help_question'));   -- FBR
+
+alter table public.jc_feedback
+  add column topic            text check (topic is null or topic ~ '^[a-z0-9_]{1,40}$'),
+  add column volunteer        boolean,
+  add column contact_via      text check (contact_via is null or contact_via in ('email', 'whatsapp')),
+  add column contact_user     uuid references auth.users(id) on delete set null,
+  add column contact_whatsapp text check (contact_whatsapp is null or contact_whatsapp ~ '^\+[1-9][0-9]{7,14}$'),
+  add column area_done_at     timestamptz;
+
+-- an event request's topic / volunteer answer only; contact fields all-or-nothing
+alter table public.jc_feedback add constraint jc_feedback_event_fields_check
+  check (kind = 'event_request' or (topic is null and volunteer is null));
+alter table public.jc_feedback add constraint jc_feedback_contact_check check (
+     (contact_via is null and contact_user is null and contact_whatsapp is null)
+  or (contact_via = 'email' and contact_user is not null and contact_whatsapp is null)
+  or (contact_via = 'whatsapp' and contact_user is not null and contact_whatsapp is not null));
+
+create index jc_feedback_area_idx on public.jc_feedback (community_id, kind, created_at desc);
+create index jc_feedback_contact_user_idx on public.jc_feedback (contact_user) where contact_user is not null;  -- FK
+
+-- ---------- 2. contact goes with the account ----------
+-- auth.users delete → ON DELETE SET NULL updates contact_user → this clears the rest before the CHECK runs
+create function jc_private.feedback_contact_gone_trg() returns trigger
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+begin
+  if new.contact_user is null then
+    new.contact_via := null;
+    new.contact_whatsapp := null;
+  end if;
+  return new;
+end;
+$$;
+create trigger jc_feedback_contact_gone before update of contact_user on public.jc_feedback
+  for each row execute function jc_private.feedback_contact_gone_trg();
+
+-- ---------- 3. which admins see a reason; when it counts as handled ----------
+create function jc_private.feedback_area(p_kind text) returns text
+language sql immutable security definer set search_path = ''   -- G13: every jc_private function is a definer
+as $$
+  select case p_kind when 'place_request' then 'bookings' when 'event_request' then 'events'
+                     when 'info_suggest' then 'community' when 'cats_volunteer' then 'cats' end
+$$;
+
+create function jc_private.feedback_handled_at(p_kind text, p_read_at timestamptz, p_done_at timestamptz)
+returns timestamptz language sql immutable security definer set search_path = ''
+as $$ select case when jc_private.feedback_area(p_kind) is null then p_read_at else p_done_at end $$;
+
+revoke execute on function jc_private.feedback_contact_gone_trg(), jc_private.feedback_area(text),
+  jc_private.feedback_handled_at(text, timestamptz, timestamptz) from public, anon, authenticated, service_role;
+
+-- ---------- 4. send (any member; same limits as jc_feedback_send, same bucket) ----------
+create function public.jc_feedback_send_v2(p_kind text, p_body text, p_page text default null,
+                                           p_contact text default null, p_whatsapp text default null,
+                                           p_topic text default null, p_volunteer boolean default null)
+returns jsonb
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare v_user uuid; v_comm text; v_home uuid; v_body text; v_page text; v_label text; v_area text;
+        v_topic text; v_vol boolean; v_via text; v_wa text;
+begin
+  select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
+  if p_kind is null or p_kind not in ('idea', 'problem', 'other', 'place_request', 'event_request',
+                                      'info_suggest', 'cats_volunteer', 'help_question') then
+    raise exception 'BAD_KIND';
+  end if;
+  v_area := jc_private.feedback_area(p_kind);
+  if v_area is not null then perform jc_module_on(v_comm, v_area); end if;   -- never to admins of a hidden module
+  if length(p_body) > 4000 then raise exception 'TOO_LONG'; end if;
+  v_body := jc_clean_text(p_body);
+  if v_body is null then raise exception 'EMPTY'; end if;
+  if char_length(v_body) > 1000 then raise exception 'TOO_LONG'; end if;
+  v_page := left(jc_clean_text(left(p_page, 200)), 60);
+
+  if p_kind = 'event_request' then
+    v_topic := nullif(lower(btrim(p_topic)), '');
+    if v_topic is not null and v_topic !~ '^[a-z0-9_]{1,40}$' then raise exception 'BAD_TOPIC'; end if;
+    v_vol := coalesce(p_volunteer, false);
+  elsif p_topic is not null or p_volunteer is not null then
+    raise exception 'BAD_TOPIC';                                       -- only an event request carries them
+  end if;
+
+  v_via := nullif(coalesce(p_contact, 'none'), 'none');
+  if v_via is not null and v_via not in ('email', 'whatsapp') then raise exception 'BAD_CONTACT'; end if;
+  if v_via = 'whatsapp' then
+    if length(p_whatsapp) > 40 then raise exception 'BAD_PHONE'; end if;
+    v_wa := regexp_replace(coalesce(p_whatsapp, ''), '[[:space:]().-]', '', 'g');
+    if v_wa like '00%' then v_wa := '+' || substr(v_wa, 3); end if;
+    if v_wa !~ '^\+[1-9][0-9]{7,14}$' then raise exception 'BAD_PHONE'; end if;   -- with its country code
+  elsif p_whatsapp is not null and btrim(p_whatsapp) <> '' then
+    raise exception 'BAD_CONTACT';                                     -- a number is kept only when asked for
+  end if;
+
+  perform jc_rate_take(v_user, 'feedback', 5, interval '1 day');
+  if v_home is not null and (select count(*) from jc_feedback
+                              where home_id = v_home and created_at > now() - interval '1 day') >= 10 then
+    raise exception 'RATE_LIMITED';
+  end if;
+  if (select count(*) from jc_feedback where community_id = v_comm and created_at > now() - interval '1 day') >= 100 then
+    raise exception 'RATE_LIMITED';
+  end if;
+  if v_home is not null then
+    select left(regexp_replace(
+             initcap(coalesce(h.home_type, 'home')) || ' ' || coalesce(h.number_raw, '?') || coalesce(', ' || h.building, '')
+             || ' · ' || coalesce(vl.name_en, h.village_key, ''), '[[:cntrl:]]+', ' ', 'g'), 120)
+      into v_label
+      from jc_homes h
+      left join jc_villages vl on vl.community_id = h.community_id and vl.key = h.village_key
+     where h.id = v_home;
+  end if;
+  insert into jc_feedback (community_id, home_id, home_label, kind, body, page, topic, volunteer,
+                           contact_via, contact_user, contact_whatsapp)
+  values (v_comm, v_home, v_label, p_kind, v_body, v_page, v_topic, v_vol,
+          v_via, case when v_via is not null then v_user end, v_wa);
+  return jsonb_build_object('ok', true, 'area', v_area);
+end;
+$$;
+
+-- ---------- 4b. jc_feedback_send: live signature + grant, the T5.3 reasons only, through v2 ----------
+CREATE OR REPLACE FUNCTION public.jc_feedback_send(p_kind text, p_body text, p_page text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+  perform jc_me();                                                       -- NOT_SIGNED_IN / NOT_MEMBER first, as before
+  if p_kind is null or p_kind not in ('idea', 'problem', 'other') then raise exception 'BAD_KIND'; end if;
+  perform jc_feedback_send_v2(p_kind, p_body, p_page);                   -- FBR: one set of send rules
+  return jsonb_build_object('ok', true);
+end;
+$function$;
+
+-- ---------- 5. one item as a reader sees it (owner and area admins alike) ----------
+create function jc_private.feedback_item(f public.jc_feedback) returns jsonb
+language sql stable security definer set search_path = public, pg_temp
+as $$
+  select jsonb_build_object(
+    'id', f.id, 'community', f.community_id, 'home', f.home_label, 'kind', f.kind,
+    'area', jc_private.feedback_area(f.kind), 'body', f.body, 'page', f.page,
+    'topic', f.topic, 'volunteer', f.volunteer, 'created_at', f.created_at,
+    'read', f.read_at is not null, 'done', f.area_done_at is not null,
+    'contact', case f.contact_via
+                 when 'email' then jsonb_build_object('via', 'email',
+                                   'email', (select u.email from auth.users u where u.id = f.contact_user))
+                 when 'whatsapp' then jsonb_build_object('via', 'whatsapp', 'whatsapp', f.contact_whatsapp)
+               end)
+$$;
+revoke execute on function jc_private.feedback_item(public.jc_feedback) from public, anon, authenticated, service_role;
+
+-- ---------- 6. area admins: their areas, own community ----------
+create function public.jc_feedback_area_list() returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp
+as $$
+declare v_comm text; v_areas text[];
+begin
+  select o_community into v_comm from jc_me();
+  select coalesce(array_agg(a order by a), '{}') into v_areas
+    from unnest(array['bookings', 'cats', 'community', 'events']) a where jc_admin_has(a);
+  if cardinality(v_areas) = 0 then raise exception 'NOT_ADMIN'; end if;
+  return jsonb_build_object(
+    'areas', to_jsonb(v_areas),
+    'open', (select count(*) from jc_feedback f where f.community_id = v_comm and f.area_done_at is null
+               and jc_private.feedback_area(f.kind) = any (v_areas)),
+    'items', coalesce((
+      select jsonb_agg(jc_private.feedback_item(f) order by f.area_done_at is not null, f.created_at desc)
+        from jc_feedback f
+       where f.id in (select g.id from jc_feedback g
+                       where g.community_id = v_comm and jc_private.feedback_area(g.kind) = any (v_areas)
+                       order by g.area_done_at is not null, g.created_at desc limit 200)), '[]'::jsonb));
+end;
+$$;
+
+create function public.jc_feedback_area_done(p_id uuid, p_done boolean default true) returns jsonb
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare v_comm text; v_area text;
+begin
+  select o_community into v_comm from jc_me();
+  select jc_private.feedback_area(f.kind) into v_area from jc_feedback f where f.id = p_id and f.community_id = v_comm;
+  -- someone else's community, an owner-only reason, or an area the caller doesn't hold: all look the same
+  if v_area is null or not jc_admin_has(v_area) then raise exception 'NOT_FOUND'; end if;
+  update jc_feedback set area_done_at = case when coalesce(p_done, true) then coalesce(area_done_at, now()) end
+   where id = p_id;
+  return jc_feedback_area_list();
+end;
+$$;
+
+revoke all on function public.jc_feedback_send_v2(text, text, text, text, text, text, boolean),
+  public.jc_feedback_area_list(), public.jc_feedback_area_done(uuid, boolean) from public, anon;
+grant execute on function public.jc_feedback_send_v2(text, text, text, text, text, text, boolean),
+  public.jc_feedback_area_list(), public.jc_feedback_area_done(uuid, boolean) to authenticated;
+
+-- ---------- 7. jc_feedback_list (owner): live body 2026-12-20 + FBR fields ----------
+CREATE OR REPLACE FUNCTION public.jc_feedback_list()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+  perform jc_me();                                                       -- signed in + a member
+  if not jc_is_owner() then raise exception 'NOT_OWNER'; end if;
+  return jsonb_build_object(
+    'unread', (select count(*) from jc_feedback where read_at is null),
+    'items', coalesce((
+      select jsonb_agg(jc_private.feedback_item(f) || jsonb_build_object('community_name', c.name_en)   -- FBR
+             order by f.read_at is not null, f.created_at desc)
+        -- unread first, so nothing unread is ever pushed out of the 200 (review)
+        from jc_feedback f
+        join jc_communities c on c.id = f.community_id
+       where f.id in (select g.id from jc_feedback g order by g.read_at is not null, g.created_at desc limit 200)),  -- FBR
+      '[]'::jsonb));
+end;
+$function$;
+
+-- ---------- 8. jc_purge_feedback: live body 2026-12-20 + FBR ----------
+CREATE OR REPLACE FUNCTION public.jc_purge_feedback()
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare n int;
+begin
+  -- FBR: contact details 90 days after the request was handled (the message stays until the rule below)
+  update jc_feedback set contact_via = null, contact_user = null, contact_whatsapp = null
+   where contact_via is not null
+     and jc_private.feedback_handled_at(kind, read_at, area_done_at) < now() - interval '90 days';
+  with gone as (delete from jc_feedback
+                 where jc_private.feedback_handled_at(kind, read_at, area_done_at) < now() - interval '365 days'  -- FBR
+                    or created_at < now() - interval '730 days' returning 1)
+  select count(*) into n from gone;
+  insert into jc_maintenance_log (job, affected) values ('feedback_purge', n);
+  return n;
+end;
+$function$;
