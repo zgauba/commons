@@ -53,3 +53,4 @@ failed**. The JWC timeout is not in an SGN-written test; which spec the `toBeDis
 - Screenshots re-taken with `sgn-screens.spec.js` (10) and looked at: counters, asterisks, *Required, short box copy, compact header, step 4 in AR.
 - Full mobile suite 1533 passed; sign-up specs in Chromium + WebKit pass; design-guard clean.
 - Open for Zeeshan: S2 (step 4 shows "Step 4 of 4" above install steps labelled "Step 1 / 2 / 3").
+- Code review on a1f492b: APPROVE, 0 critical / 0 high / 0 medium. Its note "row 9 says commons/help untouched" → row 9 re-agreed for integration with Zeeshan's words (S1 approval, Help rule); install.js / ahs.js still untouched by diff.
