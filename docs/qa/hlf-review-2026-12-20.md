@@ -126,3 +126,12 @@ put it there". Contract rows 1, 1b, 5, 7, 8, 10, 13, plus the new rows 14 (Help 
 
 ### Main session, 2026-12-20: Marketplace Reports tab
 The builder flagged the Reports tab (admins' queue) as the one screen left without a ?. It now shares `mkgroup` → `help/marketplace/#organizers` (contract map + Re-agreed line). New test in `marketplace-group.spec.js`: "HLF: the ? on the Marketplace Reports tab lands on its Help section (EN + AR)". marketplace-group + marketplace + hlf-help specs: 81 passed.
+
+## Code review (code-reviewer) on a95b127, 2026-12-20: APPROVE, 0 critical / 0 high
+Checked: no open redirect (the stored marker is only compared with the Help page's own URL, never navigated to); no app URL or token stored; every new map anchor exists; AR twins; no copied CSS rule bodies or bare-element rules; no sleeps/retries/skips.
+| Finding | Severity | Disposition |
+|---|---|---|
+| Back arrow may step to another Help page, not the app, after Help→Help cross-links or a reload (`JC_HELP_DEPTH` read once per load), `commons/help/content.js:74-84` | LOW | Accepted: the result is a valid page one step back, never a lost screen or a wrong site; contract row 14 tests the main paths |
+| `jc_help_from_app` is never cleared; a later direct open of the same Help URL in that tab may step back instead of up, `commons/assets/api.js:~523` | LOW | Accepted: same tab, same session only, lands on a page the person was just on; recorded for the NTB lane's next pass over `api.js` |
+
+CODE-REVIEW: critical=0 high=0 head=a95b1276200a240b2cd8fc39b70cc0e6f4c7f676
