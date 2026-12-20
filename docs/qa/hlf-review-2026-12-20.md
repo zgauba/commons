@@ -149,3 +149,6 @@ CI WebKit (Linux, wider fallback font) failed row 13: with the ? on the signed-i
 | `#brand` ellipsis rule in home.css copied the body of `.topbar a.home span` (app.css:22); `design-guard` exit 1 | HIGH | Fixed: `#brand` joins the existing app.css rule's selector; home.css rule removed; `node tests/ci/design-guard.mjs` → OK |
 | Commons home `#langBtn` "EN" at 13.5px vs 13px elsewhere | LOW | Fixed: 13px |
 Re-run: hlf-help + a11y + landing + home-v2 (Chromium) 123 passed; row 13 + row 16 tests in WebKit 2 passed.
+
+## Code review (code-reviewer) on 3e6a8a5: HIGH resolved, nothing new
+CODE-REVIEW: critical=0 high=0 head=3e6a8a56a4d3745d6410d62c9926a87d1cb42f76
