@@ -27,7 +27,7 @@ test("(a) iPhone Safari not from the Home Screen: add to Home Screen first + the
   await setup(page);
   await openAccount(page);
   await expect(page.locator("#pushState")).toHaveText("On iPhone, add Commons to your Home Screen first, then open it from there and come back here.");
-  await expect(page.locator("#pushSec .helplist > li")).toHaveCount(3);            // AHS: Step 1 / 2 / 3 (ahs-install.spec.js)
+  await expect(page.locator("#pushSec .helplist > li")).toHaveCount(3);            // AHS: 1. / 2. / 3. (ahs-install.spec.js)
   await expect(page.locator("#pushSec .helplist > li").first()).toContainText("Add to Home Screen");
   await expect(page.locator("#pushOn")).toHaveCount(0);
   // the section sits right below the bottom-bar settings
