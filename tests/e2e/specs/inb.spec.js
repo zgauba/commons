@@ -13,6 +13,8 @@ async function hub(page, opts = {}) {
   await signIn(page);
   await expect(page.locator("#hub")).toBeVisible();
   if (opts.list !== false) await expect(page.locator("#fyList")).toBeVisible();
+  // the push-status read redraws For You once more when it settles: wait for it, or a tap can land on the old list
+  await expect(page.locator("#foryou")).toHaveAttribute("data-ahs-read", /^(ok|fail)$/);
   return Object.assign(stub, { st: b.st });
 }
 const cards = (page) => page.locator("#fyList > li");

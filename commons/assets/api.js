@@ -451,12 +451,82 @@ function jcFooter(root){
     /* LEG (docs/plans/LEG-shared-changes.md L1): the Privacy Policy and Terms of Use, one tap from every page */
     '<div class="legal-links"><a id="ftPrivacy" href="' + root + 'legal/privacy/">' + esc(jcT("leg_privacy_title")) + '</a> · ' +
       '<a id="ftTerms" href="' + root + 'legal/terms/">' + esc(jcT("leg_terms_title")) + '</a> · ' +
-      /* HLP (docs/plans/HLP-shared-changes.md S1): the Help site, one tap from every page */
-      '<a id="ftHelp" href="' + root + 'help/">' + esc(jcT("hlp_help")) + '</a></div>' +
+      /* HLP S1: the Help site, one tap from every page; HLF: the section for this screen (jcHelpFooter) */
+      '<a id="ftHelp" data-help-link href="' + esc(jcHelpUrl(JC_HELP_KEY)) + '">' + esc(jcT("hlp_help")) + '</a></div>' +
     '<div id="credit">' + esc(jcT("credit_before")) +
     /* own tab: Commons stays open (Zee) */
     '<a href="https://zeeshangauba.com/" target="_blank" rel="noopener">' + esc(jcT("credit_name")) + '</a>' + esc(jcT("credit_after")) + '</div>';
 }
+
+/* ---------- HLF (docs/plans/HLF-contract.md): Help entry points ----------
+   One map for the "?" (nav.js jcHelp) and the footer Help link: screen key → Help page and section (paths under help/).
+   Every app screen has a "?" (Zeeshan 2026-12-20); the footer Help link goes to the same place. */
+var JC_HELP_PAGE = { events: "events/", event: "events/#map", courts: "bookings/", court: "bookings/#book",
+  pets: "pets/", pet: "pets/#report-seeing", petedit: "pets/#add-pet", cats: "cats/", community: "community/",
+  marketplace: "marketplace/#buy-sell", borrow: "marketplace/#borrow", mkmine: "marketplace/#my-listings", mkpost: "marketplace/#post-listing",
+  home: "home/#my-home", claim: "getting-started/#claim-home", pin: "getting-started/#pin-home", hub: "home/#commons-home", start: "getting-started/",
+  signin: "getting-started/#sign-in", join: "getting-started/#code", reset: "getting-started/#forgot-password", admin: "organizers/",
+  adminlock: "organizers/#get-access", catreport: "cats/#report-stray", catvol: "cats/#volunteers", catcoord: "cats/#coordinators",
+  cminfo: "community/#info", loop: "notifications/#turn-on", catpub: "cats/#what", mkgroup: "marketplace/#organizers" };
+var JC_HELP_KEY = null;                    /* this screen's key; null = the Help index */
+function jcHelpPath(key){ return key && Object.prototype.hasOwnProperty.call(JC_HELP_PAGE, key) ? JC_HELP_PAGE[key] : ""; }
+/* the Help URL for a key, from wherever this page sits (found from this script's own address) */
+function jcHelpUrl(key){
+  var s = document.querySelector('script[src*="assets/api.js"]');
+  var base = s ? s.src.replace(/assets\/api\.js.*$/, "") : new URL("../", location.href).href;
+  return base + "help/" + jcHelpPath(key);
+}
+/* the footer Help link follows the screen (the "?" sets it too) */
+function jcHelpFooter(key){
+  JC_HELP_KEY = key || null;
+  var f = el("ftHelp");
+  if (f) f.href = jcHelpUrl(JC_HELP_KEY);
+}
+/* "Typed input": a <form> on the page holds something the person entered (contract, "Typed input"):
+   1. a control differs from its default, or 2. the person typed into that form during this visit (by form id) and a
+   text field in it still holds text (a redraw can write typed text back as the default). The search box never counts.
+   A form the page prefilled by setting .value (an edit form, the email handed over from Join) also counts: Help then
+   opens in a new tab with nothing typed — harmless, nothing is lost. */
+var jcTypedForms = {};
+/* a form's name for that memory: its id, else its data-form / data-area (code review M1: id-less forms redraw too) */
+function jcFormKey(f){ return f.id || f.getAttribute("data-form") || f.getAttribute("data-area") || ""; }
+document.addEventListener("input", function(e){
+  var f = e.target && e.target.form;
+  if (f && e.isTrusted && jcFormKey(f)) jcTypedForms[jcFormKey(f)] = true;
+}, true);
+function jcTypedInput(){
+  return Array.prototype.some.call(document.querySelectorAll("form"), function(f){
+    var typedHere = !!(jcFormKey(f) && jcTypedForms[jcFormKey(f)]);
+    return Array.prototype.some.call(f.querySelectorAll("input, textarea, select"), function(c){
+      if (c.closest(".jcsearch") || c.disabled) return false;
+      if (c.tagName === "SELECT") return jcSelectChanged(c);
+      var t = (c.type || "").toLowerCase();
+      if (/^(hidden|button|submit|reset|image)$/.test(t)) return false;
+      if (t === "checkbox" || t === "radio") return c.checked !== c.defaultChecked;
+      return c.value !== c.defaultValue || (typedHere && c.value.trim() !== "");
+    });
+  });
+}
+/* a dropdown with no option marked selected starts on its first one (defaultSelected is false for every option then) */
+function jcSelectChanged(c){
+  var o = c.options;
+  if (c.multiple) return Array.prototype.some.call(o, function(x){ return x.selected !== x.defaultSelected; });
+  var def = 0;
+  for (var i = 0; i < o.length; i++) if (o[i].defaultSelected) def = i;   /* the last marked one wins, as in the browser */
+  return o.length > 0 && c.selectedIndex !== def;
+}
+/* at the tap: same tab, or a new tab when the page has typed input (Zeeshan 2026-12-19: "so nothing typed is lost") */
+document.addEventListener("click", function(e){
+  var a = e.target && e.target.closest && e.target.closest("a[data-help-link]");
+  if (!a) return;
+  if (jcTypedInput()) { a.target = "_blank"; a.rel = "noopener"; }
+  else {
+    a.removeAttribute("target"); a.removeAttribute("rel");
+    /* HLF row 14: tell that Help page it was opened in this tab from an app screen, so its back arrow can go back here.
+       Only the Help page's address is kept (never this screen's: its URL can carry tokens; pages send no referrer). */
+    if (location.pathname.indexOf("/help/") < 0) try { sessionStorage.setItem("jc_help_from_app", a.href.split("#")[0]); } catch(err){}
+  }
+}, true);
 
 /* ---------- OT-1: filter chips + search, one copy for Pets and Organizer Tools (docs/plans/OT-organizer-tools-ia.md) ---------- */
 /* One choice at a time, with an optional count. o: { id (the row), prefix (each button's id = prefix + key), label (the
@@ -486,11 +556,27 @@ function jcChipsWire(id, prefix, onPick){
     });
   });
 }
-/* the search box over a list (searches the list already on the phone; nothing is sent). o: { id, placeholder, value } */
+/* the search box over a list (searches the list already on the phone; nothing is sent). o: { id, placeholder, value }
+   HLF (HLB §4): a clear (×) at the end side, hidden while the box is empty (app.css, :placeholder-shown) */
 function jcSearchHtml(o){
   return '<label class="field jcsearch"><input type="text" inputmode="search" enterkeyhint="search" id="' + esc(o.id) + '" placeholder="' +
-    esc(o.placeholder) + '" aria-label="' + esc(o.placeholder) + '" autocomplete="off" dir="auto" value="' + esc(o.value || "") + '"></label>';
+    esc(o.placeholder) + '" aria-label="' + esc(o.placeholder) + '" autocomplete="off" dir="auto" value="' + esc(o.value || "") + '">' +
+    '<button type="button" class="jcsearch-x" data-clear="' + esc(o.id) + '" aria-label="' + esc(jcT("search_clear")) + '">' +
+    '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></label>';
 }
+/* one wire for every box: clear, let the page's own input listener re-filter, focus back in the box */
+document.addEventListener("click", function(e){
+  var b = e.target && e.target.closest && e.target.closest(".jcsearch-x");
+  if (!b) return;
+  e.preventDefault();
+  var id = b.dataset.clear, q = el(id);
+  if (!q) return;
+  q.value = "";
+  q.dispatchEvent(new Event("input", { bubbles: true }));
+  q = el(id);                              /* a page may have redrawn the box */
+  if (q) q.focus();
+});
 /* lower case, no Latin accents, no Arabic short vowels / tatweel: "Café" finds "cafe", "مُحمد" finds "محمد" */
 function jcNorm(s){
   s = String(s == null ? "" : s).toLowerCase();

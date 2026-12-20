@@ -115,6 +115,7 @@ function resultsHtml(q){
 
 function index(){
   var q = (el("helpQ") || {}).value || "";
+  jcHelpBack(ROOT);                       /* the Help home: back to the app screen, else up to the Commons home */
   el("view").innerHTML =
     "<h1>" + esc(ui("title")) + "</h1>" +
     '<p class="sub">' + esc(ui("lede")) + "</p>" +

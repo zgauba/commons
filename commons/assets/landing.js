@@ -397,6 +397,7 @@ function startPage(me){
 function render(){
   el("langBtn").textContent = jcT("toggle_label");
   /* the shared footer (api.js): Ideas & Feedback for members (T5.3), the credit; the Halloween 2026 link is gone (Zee 2026-11-14) */
+  jcHelp(mode === "hub" ? "hub" : "start");   /* HLF: the ? (before the language button) and the footer Help go to this page's section */
   jcFooter("");
   el("errbar").textContent = jcT("error_config");
   el("errbar").style.display = configFailed ? "block" : "none";

@@ -227,3 +227,24 @@ test("an admin whose role was taken away meanwhile: Save is refused and the page
   await expect(page.locator("#mktab-sell")).toHaveAttribute("aria-selected", "true");
   expect(b.st.group).toBe(null);
 });
+
+// HLF (Zeeshan 2026-12-20: every app screen has the ?): the group screen → Marketplace Help, For organizers
+test("HLF: the ? on the classifieds group screen lands on its Help section (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  const b = marketBackend({ me: asAdmin(["marketplace"]), queue: [] });
+  await open(page, b, { q: "?tab=reports" });
+  await helpLands(page, async (p) => {
+    await p.goto("marketplace/?tab=reports"); await p.locator("#wgOpen").click();
+    await expect(p.locator("h1")).toHaveText(/./);
+    await expect(p.locator("#wgHow")).toBeVisible();
+  }, "marketplace/#organizers");
+});
+
+test("HLF: the ? on the Marketplace Reports tab lands on its Help section (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  const b = marketBackend({ me: asAdmin(["marketplace"]), queue: [] });
+  await open(page, b, { q: "?tab=reports" });
+  await helpLands(page, async (p) => {
+    await p.goto("marketplace/?tab=reports"); await expect(p.locator("#wgOpen")).toBeVisible();
+  }, "marketplace/#organizers");
+});

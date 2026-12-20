@@ -565,3 +565,14 @@ test("SN-2 Arabic: Clear Name beside Remove, masked email LTR inside the RTL row
   await expect(alice.locator(".hhEmail")).toHaveAttribute("dir", "ltr");
   await alice.evaluate((e) => e.scrollIntoView({ block: "center" }));
 });
+
+// HLF row 8: the search × (tests/e2e/specs/hlf-x.js)
+test("HLF: search × on hhSearch (Organizer Tools, households)", async ({ page }) => {
+  const { searchX } = require("./hlf-x");
+  await openHouseholds(page);
+  await expect(page.locator("[data-home]").first()).toBeVisible();
+  await searchX(page, "hhSearch", "carol", page.locator("[data-home]"));
+  await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await searchX(page, "hhSearch", "carol", page.locator("[data-home]"), "مسح البحث");
+});

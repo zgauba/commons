@@ -19,7 +19,7 @@ main{max-width:480px; margin:0 auto; padding:24px 18px 40px}
 .topbar a.back:active{background:var(--jc-surface)}
 [dir=rtl] .topbar a.back svg{transform:scaleX(-1)}
 .topbar a.home svg{flex:0 0 auto}
-.topbar a.home span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.topbar a.home span, #brand{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}   /* #brand: the Commons home name (HLF row 16) */
 .lang{border:1px solid var(--jc-line); background:var(--jc-surface); color:var(--jc-ink);
   border-radius:var(--jc-radius-pill); padding:6px 14px; font-size:13px; font-weight:700; cursor:pointer}
 h1{font-size:22px; font-weight:800; margin:0 0 6px}
@@ -137,7 +137,12 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.6)}
 /* a window's button row (WSH Share window): the .jcpage .acts row below, with room around it */
 dialog.sheet .acts{margin:10px 0 6px}
 /* the "?" help button in the top bar (2026-11-06) */
-.topbar .help-btn{width:30px; height:30px; min-width:30px; padding:0; border-radius:50%; font-weight:800; font-size:14px; flex:0 0 auto; margin-inline-end:-4px}
+/* HLF: the compact language button (round, like the ?, 44px target; Zeeshan 2026-12-20) */
+#langBtn{width:44px; height:44px; min-width:44px; padding:0; border-radius:50%; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; line-height:1}
+html[lang="en"] #langBtn{font-size:18px}
+.topbar .help-btn, .hdr-actions .help-btn{width:30px; height:30px; min-width:30px; padding:0; border-radius:50%; font-weight:800; font-size:14px; flex:0 0 auto; margin-inline-end:-4px}
+/* HLF: the ? is a link now (straight to the Help section): same look as the button it was */
+.topbar a.help-btn, .hdr-actions a.help-btn{display:inline-flex; align-items:center; justify-content:center; text-decoration:none; line-height:1}
 .helplist{margin:4px 0 0; padding-inline-start:18px; display:flex; flex-direction:column; gap:8px; font-size:15px; line-height:1.45}
 /* My Home → account: organizers' own button above the box; others a quiet link at the bottom */
 a#toAdmin.btn{display:block; text-align:center; margin-bottom:12px}
@@ -189,7 +194,12 @@ h2.group, .group-h{font-weight:700; font-size:12.5px; letter-spacing:.08em; text
 .filters .n{color:var(--jc-muted); font-size:12.5px; margin-inline-start:3px; font-variant-numeric:tabular-nums}
 .filters button[aria-pressed="true"] .n{color:var(--jc-ink)}
 /* the search box over a list (api.js jcSearchHtml) */
-.jcsearch{margin:0}
+.jcsearch{margin:0; position:relative}
+/* HLF (HLB §4): the clear (×), a 44px target over the box's end side; hidden while the box is empty */
+.jcsearch input{padding-inline-end:44px}
+.jcsearch-x{position:absolute; inset-inline-end:1px; bottom:1px; width:44px; height:44px; display:flex; align-items:center; justify-content:center;
+  padding:0; border:0; background:none; color:var(--jc-muted); cursor:pointer; border-radius:var(--jc-radius-pill)}
+.jcsearch input:placeholder-shown ~ .jcsearch-x{display:none}
 
 /* settings-style rows (OT-2; Organizer Tools → Community, later Pets → Settings): a name, one line of what it's for, a
    chevron (mirrored in Arabic). Each row opens its own screen. */

@@ -160,3 +160,30 @@ test("an existing member signing in never sees the step; nor does a reload of th
   await expect(page.locator("#signOut")).toBeVisible();                       // the signed-in "member" view
   await expect(page.locator("#loop")).toHaveCount(0);
 });
+
+// HLF (Zeeshan 2026-12-20: every app screen has the ?): Stay in the loop → Help, Notifications, Turn them on
+test("HLF: the ? on Stay in the loop lands on its Help section (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  const b = pushBackend({});
+  const st = { member: false };
+  b.rpc.jc_me_get = (a, c) => (!c.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER"));
+  b.rpc.jc_join_v2 = () => { st.member = true; return ok(MEMBER_NO_HOME); };
+  b.rpc.jc_display_name_set = () => ok(MEMBER_NO_HOME);
+  await fakePush(page, {});
+  await stubBackend(page, { rpc: b.rpc });
+  await page.goto("account/");
+  await helpLands(page, async (p) => {
+    // a new person each time: signed out, not yet a member
+    st.member = false;
+    await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)));
+    await p.goto("account/?view=join");
+    await p.locator("#code").fill("ABCD-EFGH-JK");
+    await p.locator("#go").click();
+    await p.locator("#email").fill("new@example.com");
+    await p.locator("#dname").fill("Sam");
+    await p.locator("#password").fill("long-enough-pw");
+    await p.locator("#cnsJoin").check();
+    await p.locator("#go").click();
+    await expect(loop(p)).toBeVisible();
+  }, "notifications/#turn-on");
+});

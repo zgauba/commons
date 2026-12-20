@@ -1,5 +1,7 @@
 # HLB — shared-file changes for review (instructions as bullets, 2026-12-19)
 
+> **Status (2026-12-20):** §1 and §4 applied by HLF (`docs/plans/HLF-contract.md`); §2 dropped (Zeeshan 2026-12-19: "?" goes straight to the Help section, no pop-up).
+
 Lane rule (CLAUDE.md §11): this lane only **added** lines in protected files (one `/* HLB lane */` block at the end of
 `commons/assets/app.css`). Changes to **existing** lines in protected files are listed here for Zeeshan's review and
 applied at integration. The patch is `docs/plans/HLB-shared-changes.patch` (`git apply --check` passes on this branch).

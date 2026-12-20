@@ -36,11 +36,6 @@ Object.assign(JC_STRINGS.en, {
     cm_back_info: "Back to Info",
     cm_borrow_title: "Borrow from Neighbours",
     cm_borrow_line: "Lend and borrow things with the homes around you.",
-    help_community_title: "The Community",
-    help_community_1: "**Map**: every home that has joined Commons and set its pin. Tap a pin for its number, its village and **Directions** (walking, in Google Maps).",
-    help_community_2: "**Homes**: the same homes as a list. Search a number, pick a village, and sort **By Number**, **Nearest Home** or **Nearest Me**. **Show on Map** opens that home on the map. Got a parcel meant for another home? Search its number here to find it and take it over.",
-    help_community_3: "Only homes are shown, never who lives there. A home that hasn't joined Commons isn't listed.",
-    help_community_4: "**Info**: practical pages the community team keeps up to date, such as buses, waste and useful contacts.",
     /* R6c — Organizer Tools → Community → Info (the editor) */
     adm_ci_open: "Info Pages",
     adm_row_info_d: "The pages on The Community → Info: bus times, the management office, emergency numbers",
@@ -156,11 +151,6 @@ Object.assign(JC_STRINGS.ar, {
     cm_back_info: "العودة إلى المعلومات",
     cm_borrow_title: "استعر من جيرانك",
     cm_borrow_line: "أعِر واستعر الأغراض مع المنازل من حولك.",
-    help_community_title: "المجتمع",
-    help_community_1: "**الخريطة**: كل منزل انضم إلى كومنز وحدد موقعه. اضغط على الدبوس لترى رقمه وقريته و**الاتجاهات** (سيراً على الأقدام، في خرائط Google).",
-    help_community_2: "**المنازل**: المنازل نفسها في قائمة. ابحث برقم، واختر قرية، ورتّب **حسب الرقم** أو **الأقرب لمنزلي** أو **الأقرب لي**. **عرض على الخريطة** يفتح المنزل على الخريطة. وصلك طرد لمنزل آخر؟ ابحث برقمه هنا لتجده وتوصله إليه.",
-    help_community_3: "تظهر المنازل فقط، ولا يظهر من يسكنها أبداً. المنزل الذي لم ينضم إلى كومنز لا يظهر.",
-    help_community_4: "**معلومات**: صفحات عملية يحدّثها فريق المجتمع، مثل الحافلات والنفايات وأرقام التواصل المفيدة.",
     /* R6c — أدوات المنظِّم ← المجتمع ← معلومات */
     adm_ci_open: "صفحات المعلومات",
     adm_row_info_d: "صفحات المجتمع ← معلومات: مواعيد الحافلات، مكتب الإدارة، أرقام الطوارئ",

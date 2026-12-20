@@ -159,7 +159,10 @@ Object.assign(JC_HELP.text, {
               "A news card has {{inb_seen}}: tap it once you've seen it and it is gone. It comes back only if the thing changes." ]],
             ["{{hv2_explore}} has a tile for each section your community has switched on.", [
               "Tap a tile to open the section." ]],
-            "The bar at the bottom of the screen takes you between sections and {{tab_my_home}}." ]] ] },
+            "The bar at the bottom of the screen takes you between sections and {{tab_my_home}}.",
+            ["The ? at the top of every screen opens Help at the part about that screen.", [
+              "The Help link at the foot of the page goes to the same place.",
+              "In Help, the back arrow takes you back to the screen you were on." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
           "Three tabs:",
           ["ul", [
@@ -235,7 +238,10 @@ Object.assign(JC_HELP.text, {
               "في بطاقة الأخبار زر {{inb_seen}}: اضغطه بعد أن ترى الخبر فيختفي. ولا يعود إلا إذا تغيّر الأمر." ]],
             ["في {{hv2_explore}} بطاقة لكل قسم فعّله مجتمعك.", [
               "اضغط البطاقة لفتح القسم." ]],
-            "الشريط أسفل الشاشة ينقلك بين الأقسام و{{tab_my_home}}." ]] ] },
+            "الشريط أسفل الشاشة ينقلك بين الأقسام و{{tab_my_home}}.",
+            ["علامة ? أعلى كل شاشة تفتح المساعدة عند الجزء الخاص بتلك الشاشة.", [
+              "رابط المساعدة أسفل الصفحة يأخذك إلى المكان نفسه.",
+              "في المساعدة، سهم الرجوع يعيدك إلى الشاشة التي كنت فيها." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
           "ثلاث تبويبات:",
           ["ul", [

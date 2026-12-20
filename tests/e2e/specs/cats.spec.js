@@ -96,8 +96,7 @@ test("Cats on, a resident: the page, the bar button, the page hit; no role line;
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveAttribute("aria-current", "page");
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveText("Cats");
   expect(calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("cats");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("Cats");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/cats\/$/);   // HLF: a link, no sheet
 });
 
 for (const [scope, line] of [["cats_vol", "You're a volunteer for this programme."], ["cats", "You're a coordinator for this programme."]]) {
@@ -1339,15 +1338,13 @@ test("UI review #4: the cat page's label columns line up across About, Health an
   expect(new Set(xs).size).toBe(1);
 });
 
-test("UI review #9: the Activity help names residents' invoice view only to coordinators; #2: the help sheet is current", async ({ page }) => {
+test("UI review #9: the Activity help names residents' invoice view only to coordinators; #2: the ? links to the Cats Help page", async ({ page }) => {
   await stubBackend(page, { rpc: logBackend(["cats_vol"], { activity: [] }) });
   await signIn(page);
   await page.goto("cats/");
   await page.locator("#caTab_log").click();
   await expect(page.locator("#caLogHelp")).toHaveText("Feeding visits, sightings and vet visits, newest first. Kept as the programme's history.");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).not.toContainText("come next");
-  await expect(page.locator("#jcHelp")).toContainText("seen a missing one");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/cats\/$/);   // HLF: the help sheet is gone; the ? links to Help
 });
 
 test("UI review #9: a coordinator's Activity help adds what residents see", async ({ page }) => {
@@ -2345,4 +2342,119 @@ for (const lang of ["en", "ar"]) test(`RET: a deleted account's entry reads "by 
   for (const prop of ["font-size", "color"]) expect(await former.evaluate((el, p) => getComputedStyle(el)[p], prop))
     .toBe(await named.evaluate((el, p) => getComputedStyle(el)[p], prop));
   if (process.env.SHOT_DIR) await page.locator("#caLogList").screenshot({ path: process.env.SHOT_DIR + "/ret-former-volunteer-" + lang + ".png" });
+});
+
+// HLF row 8: the search × (tests/e2e/specs/hlf-x.js)
+test("HLF: search × on caQ (Cats)", async ({ page }) => {
+  const { searchX } = require("./hlf-x");
+  await stubBackend(page, { rpc: member([]) });
+  await signIn(page);
+  await page.goto("cats/");
+  await expect(page.locator(".ptcard")).toHaveCount(2);
+  await searchX(page, "caQ", "socks", page.locator(".ptcard"));
+  await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await searchX(page, "caQ", "socks", page.locator(".ptcard"), "مسح البحث");
+});
+
+// HLF (docs/plans/HLF-contract.md rows 1, 5): the ? on Cats
+test("HLF: the ? on Cats lands on its Help page (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  const all = Object.assign({}, CONFIG, { modules: Object.fromEntries(["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"].map((m) => [m, { enabled: true }])) });
+  await stubBackend(page, { rpc: member([], all) });
+  await signIn(page);
+  await helpLands(page, async (p) => { await p.goto("cats/"); await expect(p.locator("#rpOpen")).toBeVisible(); }, "cats/");
+});
+
+// HLF (Zeeshan 2026-12-20: every app screen has the ?): report a stray, the volunteer screens, the coordinators' cat editor
+const ALL_MODS = Object.assign({}, CONFIG, { modules: Object.fromEntries(["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"].map((m) => [m, { enabled: true }])) });
+const allOnCats = (rpc) => Object.assign(rpc, { jc_config_get: () => ok(ALL_MODS) });
+
+test("HLF: the ? on Report a Stray Cat lands on its Help section (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  await stubBackend(page, { rpc: allOnCats(member([])) });
+  await signIn(page);
+  await helpLands(page, async (p) => { await p.goto("cats/?report=1"); await expect(p.locator("#rpSend")).toBeVisible(); }, "cats/#report-stray");
+});
+
+test("HLF: the ? on the Cats volunteer screens lands on its Help section (EN + AR)", async ({ page }) => {
+  const { helpLands, oneQ } = require("./hlf-x");
+  await stubBackend(page, { rpc: allOnCats(logBackend(["cats_vol"], { activity: [] })) });
+  await signIn(page);
+  const stations = async (p) => { await p.goto("cats/"); await p.locator("#caTab_stations").click(); await expect(p.locator(`[data-visit="${S1}"]`)).toBeVisible(); };
+  await helpLands(page, async (p) => { await stations(p); await p.locator(`[data-visit="${S1}"]`).click(); await expect(p.locator("#caVSave")).toBeVisible(); }, "cats/#volunteers");
+  // the other volunteer screens: the same ? and footer target, in the same spot
+  await page.evaluate(() => { try { localStorage.setItem("jc_lang", "en"); } catch (e) {} });
+  const vol = /\/help\/cats\/#volunteers$/;
+  await stations(page);
+  await page.locator(`[data-stlog="${S1}"]`).click();                                   // a station's log
+  await expect(page.locator("#caStVisit")).toBeVisible();
+  await oneQ(page, "station log");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", vol);
+  await page.locator("#caStVisit").click();
+  await page.locator("#caKind_sighting").click();                                       // a sighting
+  await expect(page.locator("#caKind_sighting")).toHaveAttribute("aria-pressed", "true");
+  await oneQ(page, "sighting");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", vol);
+  await page.goto("cats/");
+  await page.locator(`[data-cat="${K1}"]`).click();                                     // a cat, seen by a volunteer
+  await expect(page.locator("h1")).toContainText("Caramel");
+  await oneQ(page, "a cat (volunteer)");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", vol);
+});
+
+test("HLF: the ? on the Cats coordinator screens lands on its Help section (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  await stubBackend(page, { rpc: allOnCats(member(["cats"])) });
+  await signIn(page);
+  await helpLands(page, async (p) => {
+    await p.goto("cats/"); await p.locator(`[data-cat="${K1}"]`).click(); await p.locator("#caEditCat").click();
+    await expect(p.locator("#caCatSave")).toBeVisible();
+  }, "cats/#coordinators", { newTab: true });                                            // the editor is prefilled: a new tab
+});
+
+test("HLF: the ? on a cat seen by a resident lands on its Help section (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  await stubBackend(page, { rpc: allOnCats(member([])) });
+  await signIn(page);
+  await helpLands(page, async (p) => {
+    await p.goto("cats/"); await p.locator(`[data-cat="${K1}"]`).click(); await expect(p.locator("h1")).toContainText("Caramel");
+  }, "cats/#what");
+});
+
+// row 1b for Cats (its fixtures live here): every Cats screen, EN + AR, one ? before the language button, footer = ?
+test("HLF: every app screen has the ? (EN + AR): Cats", async ({ page }) => {
+  const { oneQ } = require("./hlf-x");
+  const rpc = allOnCats(vetBackend(["cats"], { activity: [] }));
+  rpc.jc_stray_report_add = () => ok({});                                                // "report sent" (repdone)
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  const at = async (what, target, go) => {
+    await go();
+    await expect(page.locator("#jcHelpBtn"), what).toHaveAttribute("href", new RegExp("/help/cats/" + target.replace("#", "#") + "$"));
+    await oneQ(page, what);
+  };
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await at("Cats " + lang, "", async () => { await page.goto("cats/"); await expect(page.locator(`[data-cat="${K1}"]`)).toBeVisible(); });
+    await at("a cat (coordinator) " + lang, "#volunteers", async () => { await page.locator(`[data-cat="${K1}"]`).click(); await expect(page.locator("#caEditCat")).toBeVisible(); });
+    await at("cat editor " + lang, "#coordinators", async () => { await page.locator("#caEditCat").click(); await expect(page.locator("#caCatSave")).toBeVisible(); });
+    await at("report a stray " + lang, "#report-stray", async () => { await page.goto("cats/?report=1"); await expect(page.locator("#rpSend")).toBeVisible(); });
+    await at("station log " + lang, "#volunteers", async () => {
+      await page.goto("cats/"); await page.locator("#caTab_stations").click(); await page.locator(`[data-stlog="${S1}"]`).click();
+      await expect(page.locator("#caStVisit")).toBeVisible();
+    });
+    await at("visit " + lang, "#volunteers", async () => { await page.locator("#caStVisit").click(); await expect(page.locator("#caVSave")).toBeVisible(); });
+    await at("sighting " + lang, "#volunteers", async () => { await page.locator("#caKind_sighting").click(); await expect(page.locator("#caKind_sighting")).toHaveAttribute("aria-pressed", "true"); });
+    await at("vet log " + lang, "#coordinators", async () => { await page.locator("#caKind_vet").click(); await expect(page.locator("#caVtSave")).toBeVisible(); });
+    await at("road incident " + lang, "#volunteers", async () => { await page.locator("#caKind_incident").click(); await expect(page.locator("#caIWAdd")).toBeVisible(); });
+    await at("report sent " + lang, "#report-stray", async () => {
+      await page.goto("cats/?report=1"); await page.locator("#rpPlace").fill("Behind the souk"); await page.locator("#rpSend").click();
+      await expect(page.locator("#rpWaText")).toBeVisible();
+    });
+    await at("station editor " + lang, "#coordinators", async () => {
+      await page.goto("cats/"); await page.locator("#caTab_stations").click(); await page.locator("#caAdd").click();
+      await expect(page.locator("#caWho")).toBeVisible();
+    });
+  }
 });
