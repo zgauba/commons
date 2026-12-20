@@ -52,6 +52,10 @@ Proof specs are new unless marked: `tests/e2e/specs/ntb-card.spec.js`, `ntb-bell
 | 12 | **Shared-file rules kept.** In protected files the branch only adds lines inside the `NTB` marked blocks. Every change to an **existing** line of a protected file (the expected ones are listed under "Changes to existing lines" below) is written in `docs/plans/NTB-shared-changes.md` for Zeeshan's review and applied only at integration, after his OK. New strings live in `commons/assets/strings/ntb.js` (EN + AR). | `git diff origin/main -- <protected files>` on the lane branch shows only `+` lines inside the NTB markers; `NTB-shared-changes.md` lists each existing-line change with its diff; `strings-parity.spec.js` passes | PASS: protected files (app.css, nav.js, landing.js) only gain lines inside NTB blocks; changes listed in docs/plans/NTB-shared-changes.md; strings-parity green |
 | 13 | **Help pages.** The Help site says what changed: Notifications → "For You and notifications" (EN + AR) describes the bulleted card, Dismiss + its warning, the red bell and the iPhone Safari / Home Screen app difference. | `git diff origin/main -- commons/help/content-start.js`; `hlp-help.spec.js`, `hlp-links.spec.js`, `help.spec.js` green in the full suite | PASS: section updated EN + AR; full suite green |
 
+Re-agreed 2026-12-20 (self): #3: Check wording tightened to what is built (the reason line sits in the shared info note, then the bullets); same behaviour, same proof.
+Re-agreed 2026-12-20 (self): #8: the proof's `#jcHelpClose` no longer exists (HLF #143 made the ? a link); the unchanged-size check is now the ? (30 px) and a window's Close (still a pill), asserted in `ntb-header.spec.js`.
+Re-agreed 2026-12-20 (self): #12: Check wording follows the lane rule given for this build (the branch only adds lines inside the NTB blocks; every existing-line change is listed in `NTB-shared-changes.md`); tighter than "the approved ones", same proof.
+
 ## Decided
 
 Decided (Zeeshan, 2026-12-19): **the card is dismissable, with a warning first.** "this particular card should be

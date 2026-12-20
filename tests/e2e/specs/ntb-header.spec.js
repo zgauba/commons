@@ -19,7 +19,17 @@ test("row 8 compact language button: round, 44px, ع / EN, named for the languag
     expect(await b.evaluate((n) => getComputedStyle(n).borderRadius), p).toMatch(/50%|\d{3,}px/);
     await expect(b, p).toHaveAttribute("aria-label", "العربية");
   }
+  // the other round / .lang controls are unchanged: the ? stays 30px, and a window's Close stays a pill (not a round 44px button)
   await page.goto("events/");
+  await expect(page.locator("#jcHelpBtn")).toBeVisible();
+  const q = await page.locator("#jcHelpBtn").boundingBox();
+  expect([Math.round(q.width), Math.round(q.height)]).toEqual([30, 30]);
+  await setFlag(page);
+  await page.goto("events/");
+  await bell(page).click();
+  const c = await page.locator("#ntbBellSheetClose").boundingBox();
+  expect(c.width, "Close stays a pill").toBeGreaterThan(c.height + 8);
+  await page.keyboard.press("Escape");
   await page.locator("#langBtn").click();                                          // still switches the language
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("#langBtn")).toHaveText("EN");
