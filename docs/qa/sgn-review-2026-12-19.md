@@ -43,3 +43,13 @@ failed**. The JWC timeout is not in an SGN-written test; which spec the `toBeDis
   - Row 8 FAIL: the evaluator could not re-take the screens itself. **Fixed**: `sgn-screens.spec.js` re-takes all five, EN + AR, and fails on sideways scroll (Re-agreed #8).
   - Row 9 HUMAN: dropping `ahs_see_steps` from the keys to remove is a weaker re-agreement (it is still used by `install.js:85`). **Waits for Zeeshan.**
 - Code review at 8f3f373: 0 / 0 (two LOWs: a one-line style nit, accepted; a "12 vs 10 screenshots" note that is wrong, `docs/qa/sgn/` holds 12). CI 14/14.
+
+## Integration (2026-12-20, after HLF #136 merged)
+- Brought up to date with main (HLF #136, NBR #138) as a merge commit. One conflict in `account.spec.js`: SGN's account-step test also checked the old ? pop-up, which HLF removed; the pop-up checks are dropped, the * / *Required checks kept.
+- **Found by the full suite:** Stay in the loop now lives on My Home, whose ? still went to the My Home section. Fixed in `home.js` helpKey (`loop` → `notifications/#turn-on`); the HLF test now walks the new path (account → home → pin → step 4) and fails without the fix (checked). Contract row 11.
+- **Help files (standing rule):** Getting started said Stay in the loop comes after the account and quoted the old map box. Fixed EN + AR; new test "SGN: Help → Getting started follows the new order" fails on main's Help text (checked). Contract row 10.
+- **Neighbour wording (Zeeshan 2026-12-20):** the pin counter "— so neighbors can find you" → "— your home on the map" (AR «منزلك على الخريطة»); rows 1 and 8 re-agreed with his words.
+- **S1 applied** (approved by Zeeshan 2026-12-20): `claim_step`, `pin_step`, `join_name_help` removed, EN + AR; no reader left. SGN lane markers dropped.
+- Screenshots re-taken with `sgn-screens.spec.js` (10) and looked at: counters, asterisks, *Required, short box copy, compact header, step 4 in AR.
+- Full mobile suite 1533 passed; sign-up specs in Chromium + WebKit pass; design-guard clean.
+- Open for Zeeshan: S2 (step 4 shows "Step 4 of 4" above install steps labelled "Step 1 / 2 / 3").

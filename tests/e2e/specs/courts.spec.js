@@ -110,7 +110,7 @@ test("tabs List · Map · My Bookings (List first); the precedence line; courts 
   const b = backend({ mine: [{ id: "m1", starts: at("2026-11-11", 18) }],
     others: [], blocks: [] });
   await open(page, b);
-  await expect(page.locator("#bkPrecedence")).toHaveText("Official community-management bookings take precedence.");
+  await expect(page.locator("#bkPrecedence")).toHaveText("Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first.");
   await expect(page.locator("#bkPrecedence")).toHaveClass("help");                     // a quiet line on the tabs, not a box (UI review #8)
   await expect(page.locator('[role="tab"]')).toHaveText(["List", "Map", "My Bookings"]);
   await expect(page.locator("#bktab-list")).toHaveAttribute("aria-selected", "true");
@@ -253,7 +253,7 @@ test("UI review #2: a free slot is one row (time, Free, Book); the court page ke
   await expect(r.locator(".slotchip")).toHaveText("Free");                          // the word stays: colour is never the only signal
   expect(Math.abs((bk.y + bk.height / 2) - (t.y + t.height / 2))).toBeLessThan(4);  // Book on the time's line
   expect((await r.boundingBox()).height).toBeLessThanOrEqual(64);
-  await expect(page.locator("#view .notice")).toHaveText("Official community-management bookings take precedence.");
+  await expect(page.locator("#view .notice")).toHaveText("Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first.");
 });
 
 test("a free slot that starts while the page is open turns Over on the next redraw (no Book on it)", async ({ page }) => {
@@ -460,18 +460,12 @@ test("a tab switch in the middle of a map zoom throws nothing", async ({ page })
 // Zee 2026-11-09 (consistency between modules): the ? Help button and, for courts admins, Admin — as on Events.
 test("Help on the list and on a court; Admin (to Organizer Tools) only for courts admins", async ({ page }) => {
   await open(page, backend());
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("Bookings");
-  await expect(page.locator("#jcHelp li")).toHaveCount(6);
-  await expect(page.locator("#jcHelp")).toContainText("your location stays on your phone");   // NF-2
-  await page.locator("#jcHelpClose").click();
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/bookings\/$/);   // HLF: a link, no sheet
   await expect(page.locator("#view .badge")).toHaveCount(0);                         // a resident: no Admin
   await page.locator(`[data-open="${C1}"]`).click();
   await expect(page.locator("#bkSlots")).toBeVisible();
   await expect(page.locator("#bkAdmin")).toHaveCount(0);
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("This place");
-  await expect(page.locator("#jcHelp")).toContainText("Green is free, blue is yours");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/bookings\/#book$/);
 });
 
 for (const scope of ["community", "bookings", "events"]) {

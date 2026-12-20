@@ -268,3 +268,15 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     await expect(page.locator("#view")).not.toContainText("met_");
   });
 });
+
+test("HLF: every app screen has the ? (EN + AR): Organizer Tools metrics", async ({ page }) => {
+  const { oneQ } = require("./hlf-x");
+  await openMetrics(page);
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("admin/metrics/");
+    await expect(page.locator("#metPen")).toBeVisible();
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/organizers\/$/);
+    await oneQ(page, "metrics " + lang);
+  }
+});

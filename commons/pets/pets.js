@@ -500,7 +500,7 @@ function show(name){
   if (name === "pet") back = function(){ if (!ptBusy) backToList(); };
   if (name === "edit") back = function(){ if (ptBusy) return; var id = form && form.id; form = null; if (id && pet) { show("pet"); } else show("list"); };
   jcBack(back, "back");
-  jcHelp(name === "pet" ? "pet" : name === "list" ? "pets" : null);
+  jcHelp(name === "pet" ? "pet" : name === "list" ? "pets" : name === "edit" ? "petedit" : null);   /* off: no ? */
   var refocus = jcFocusKeep();
   VIEWS[name]();
   refocus();

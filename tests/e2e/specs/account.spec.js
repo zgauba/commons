@@ -1,5 +1,6 @@
 // Account page: sign in, join (code-first), T3 error contract, reset/recover.
 const { test, expect } = require("@playwright/test");
+const { oneQ } = require("./hlf-x");
 const { stubBackend, ok, raise, fakeJwt, MEMBER_NO_HOME, MEMBER, CONFIG } = require("./stub");
 
 const joined = { member: false };
@@ -340,29 +341,23 @@ test("Choose a New Password: the link says what it does (Send me a new link) and
   await expect(page.locator("h1")).toHaveText("Reset Your Password");
 });
 
-test("help: a ? on Sign In, Join (both steps) and Reset, each with its own sheet", async ({ page }) => {
+test("help: a ? on Sign In, Join (both steps) and Reset, each linking to its own Help section", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/");
-  const sheet = async (title, n) => {
-    await page.locator("#jcHelpBtn").click();
-    await expect(page.locator("#jcHelp h2")).toHaveText(title);
-    await expect(page.locator("#jcHelp li")).toHaveCount(n);
-    await page.locator("#jcHelpClose").click();
-    await expect(page.locator("#jcHelp")).toBeHidden();
-  };
-  await sheet("Signing In", 3);
+  const target = (re) => expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", re);
+  await target(/\/help\/getting-started\/#sign-in$/);
   await page.locator("#toJoin").click();
-  await sheet("Joining", 4);
+  await target(/\/help\/getting-started\/#code$/);
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Create Your Account");
-  await sheet("Joining", 4);
+  await target(/\/help\/getting-started\/#code$/);
   await page.goto("account/");
   await page.locator("#toForgot").click();
-  await sheet("Password Reset", 3);
+  await target(/\/help\/getting-started\/#forgot-password$/);
   await page.locator("#langBtn").click();
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp h2")).toHaveText("استعادة كلمة المرور");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("aria-label", "مساعدة");
+  await target(/\/help\/getting-started\/#forgot-password$/);
 });
 
 test("reset code opened in a browser that didn't request it → refused, explained", async ({ page }) => {
@@ -426,10 +421,10 @@ test("sign out returns to sign-in", async ({ page }) => {
   await expect(page).toHaveURL(/\/commons\/$/);  // let the post-sign-in redirect land first
   await page.goto("account/");
   await expect(page.locator("#signOut")).toBeVisible();
-  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);           // signed in: nothing to explain here (D)
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#sign-in$/);   // signed in: the ? too (HLF 2026-12-20)
   await page.locator("#signOut").click();
   await expect(page.locator("h1")).toHaveText("Sign In");
-  await expect(page.locator("#jcHelpBtn")).toBeVisible();            // back on Sign In: its help returns
+  await expect(page.locator("#jcHelpBtn")).toHaveCount(1);           // back on Sign In: still one ?
   expect(calls.some((c) => c.name === "logout")).toBe(true);
 });
 
@@ -534,7 +529,7 @@ test("SN-2 name errors on the name screen: empty, reserved, too long — in word
   await expect(page.locator("h1")).toHaveText("Your Name");               // still asked
 });
 
-test("SN-2 copy says required (EN + AR): account step (* and *Required, SGN), Joining help", async ({ page }) => {
+test("SN-2 copy says required (EN + AR): account step (* and *Required, SGN)", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ANY");
@@ -542,17 +537,10 @@ test("SN-2 copy says required (EN + AR): account step (* and *Required, SGN), Jo
   await expect(page.locator("label:has(#dname)")).toHaveText("Your name*");
   await expect(page.locator("#reqNote")).toHaveText("*Required");
   await expect(page.locator("#view")).not.toContainText("Required, so admins");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("Your name is required so admins and neighbours know who you are");
-  await expect(page.locator("#jcHelp")).not.toContainText("optional");
-  await page.locator("#jcHelpClose").click();
   await page.locator("#langBtn").click();                               // redraws this same step in Arabic
   await expect(page.locator("label:has(#dname)")).toHaveText("اسمك*");
   await expect(page.locator("#reqNote")).toHaveText("*مطلوب");
   await expect(page.locator("#view")).not.toContainText("مطلوب، ليعرف المشرفون");
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("الاسم مطلوب ليعرف المشرفون والجيران من أنت");
-  await expect(page.locator("#jcHelp")).not.toContainText("اختياري");
 });
 
 test("SN-2 Arabic account step: the name is required, RTL", async ({ page }) => {
@@ -747,6 +735,8 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#elsewhereMsg")).toHaveText(t.msg);
     await expect(page.locator(".elsewhere")).toContainText(t.sub);
     await expect(page).toHaveURL(/\/account\//);                         // never dropped silently into e2e's hub
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#sign-in$/);   // HLF 1b/5
+    await oneQ(page, "signed in elsewhere (" + lang + ")");
     await expect(page.getByRole("link", { name: t.go })).toHaveAttribute("href", "../");
     await expect(page.getByRole("link", { name: t.del })).toHaveAttribute("href", "../home/?tab=account");
     await expect(page.getByRole("link", { name: t.del })).toHaveClass(/\bdanger\b/);   // red: it leads to deleting an account
@@ -831,3 +821,35 @@ test("LV2 code review M1: a join code typed then abandoned for Sign In never tur
   await expect(page).toHaveURL(/\/commons\/$/);                         // their own hub, no message
   await expect(page.locator("#brand")).toHaveText("E2E Test Commons");
 });
+
+// HLF rows 1b + 5 (Zeeshan 2026-12-20: "if its not someplace where it should be then put it there"): the Join name step
+// and Choose a New Password have the ?, just before the language button, and the footer Help goes to the same section.
+for (const lang of ["en", "ar"]) {
+  test(`HLF: the name step and Choose a New Password have the ? (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const nb = nameBackend({ member: false });
+    await stubBackend(page, { rpc: nb.rpc });
+    await page.goto("account/");
+    await signIn(page, "correct-horse");
+    await page.locator("#code").fill("ABCD-EFGH-JK");
+    await page.locator("#cnsJoin").check();
+    await page.locator("#go").click();
+    await expect(page.locator("#dname")).toBeVisible();                     // the Join name step
+    await expect(page.locator("#email")).toHaveCount(0);                    // not the Join account step (that one asks for email)
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#code$/);
+    await oneQ(page, "name step (" + lang + ")");
+
+    await page.context().clearCookies();
+    await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} });
+    await page.goto("account/");                                            // ask for a reset link (any language)
+    await page.locator("#toForgot").click();
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#go").click();
+    await expect(page.locator("#msg")).not.toBeEmpty();
+    await page.goto("account/?code=reset-code-1");
+    await expect(page.locator("#password")).toBeVisible();                  // Choose a New Password
+    await expect(page.locator("#email")).toHaveCount(0);                    // not Sign In
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#forgot-password$/);
+    await oneQ(page, "choose a new password (" + lang + ")");
+  });
+}

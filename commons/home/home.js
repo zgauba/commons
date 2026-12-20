@@ -42,10 +42,14 @@ function show(name, arg){
   if (map) { keepCenter = name === "pin" ? map.getCenter() : null; jcMapRemove(map); map = null; }
   else keepCenter = null;
   current = name;
+  jcHelp(helpKey());
   var refocus = jcFocusKeep();
   VIEWS[name](arg);
   refocus();
 }
+
+/* HLF: the "?" (and footer Help) per screen: claiming / editing the home and the pin have their own Help sections */
+function helpKey(){ return current === "claim" || current === "edit" ? "claim" : current === "pin" ? "pin" : current === "loop" ? "loop" : "home"; }   /* SGN: Stay in the loop (step 4) lives here now */
 
 /* Re-render the current view in the other language without losing typed input. */
 function rerender(){
@@ -812,7 +816,7 @@ function paint(){
   el("langBtn").textContent = jcT("toggle_label");
   document.title = jcT("mh_title") + " — " + name;
   if (state && state.status === "member") jcTabBar("../", "home", cfg);
-  jcHelp("home");                          /* also while claiming a home — that's what it explains (R3) */
+  jcHelp(helpKey());
 }
 
 el("langBtn").addEventListener("click", function(){

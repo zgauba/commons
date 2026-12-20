@@ -32,7 +32,7 @@ test("row 1: account (1 of 4) → Your Home (2 of 4) → Pin (3 of 4) → Stay i
   await expect(step(page)).toHaveText("Step 2 of 4 — village, type, number");
   await claimHome(page);
   await expect(h1(page)).toHaveText("Pin Your Home");
-  await expect(step(page)).toHaveText("Step 3 of 4 — so neighbors can find you");
+  await expect(step(page)).toHaveText("Step 3 of 4 — your home on the map");
   await savePin(page);
   await expect(h1(page)).toHaveText("Stay in the loop");
   await expect(step(page)).toHaveText("Step 4 of 4");
@@ -51,7 +51,7 @@ test("row 1: Arabic counters on all four screens, right-to-left", async ({ page 
   await page.locator("#go").click();
   await expect(step(page)).toHaveText("الخطوة 2 من 4 — القرية والنوع والرقم");
   await claimHome(page);
-  await expect(step(page)).toHaveText("الخطوة 3 من 4 — ليجدك جيرانك");
+  await expect(step(page)).toHaveText("الخطوة 3 من 4 — منزلك على الخريطة");
   await savePin(page);
   await expect(h1(page)).toHaveText("ابقَ على اطلاع");
   await expect(step(page)).toHaveText("الخطوة 4 من 4");
@@ -86,7 +86,7 @@ for (const [what, back, dev] of [
     await createAccount(page);
     await expect(step(page)).toHaveText("Step 2 of 3 — village, type, number");
     await claimHome(page);
-    await expect(step(page)).toHaveText("Step 3 of 3 — so neighbors can find you");
+    await expect(step(page)).toHaveText("Step 3 of 3 — your home on the map");
     await savePin(page);
     await expect(page.locator(".homehead")).toBeVisible();
     await expect(page.locator("#loop")).toHaveCount(0);
@@ -135,7 +135,7 @@ test("row 4b: an existing member with no home signs in → Your Home 2 of 4 → 
   await expect(page).toHaveURL(/\/commons\/home\/$/);
   await expect(step(page)).toHaveText("Step 2 of 4 — village, type, number");
   await claimHome(page);
-  await expect(step(page)).toHaveText("Step 3 of 4 — so neighbors can find you");
+  await expect(step(page)).toHaveText("Step 3 of 4 — your home on the map");
   await savePin(page);
   await expect(h1(page)).toHaveText("Stay in the loop");
   await expect(step(page)).toHaveText("Step 4 of 4");
@@ -231,3 +231,26 @@ test("row 2: first pin opened with next → step 4 → Later returns to next (no
   await page.locator("#loopLater").click();
   await expect(page).toHaveURL(/\/commons\/events\/\?id=11111111-1111-4111-8111-111111111111&tab=mine$/);
 });
+
+// Help files follow the change (Zeeshan 2026-12-20: "check the help files … ALWAYS"): Getting started puts Stay in
+// the loop after the pin, quotes the new map box, and never says "neighbours see your home's location".
+const sectionText = (page, id) => page.evaluate((i) => {
+  const h = document.getElementById(i); let t = "", n = h && h.nextElementSibling;
+  while (n && !/^H[23]$/.test(n.tagName)) { t += " " + n.textContent; n = n.nextElementSibling; }
+  return t;
+}, id);
+for (const [lang, loopT, box] of [["en", "Stay in the loop", "My home will show on the community map"], ["ar", null, "سيظهر منزلي على خريطة المجتمع"]]) {
+  test(`SGN: Help → Getting started follows the new order (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await require("./stub").stubBackend(page);
+    await page.goto("help/getting-started/");
+    await expect(page.locator("#pin-home")).toBeVisible();
+    const acct = await sectionText(page, "account"), pin = await sectionText(page, "pin-home");
+    const t = loopT || (await page.evaluate(() => window.jcT ? window.jcT("ahs_loop_title") : ""));
+    expect(t).toBeTruthy();
+    expect(acct).not.toContain(t);                                   // not right after the account any more
+    expect(pin).toContain(t);                                        // last, after the pin
+    expect(pin).toContain(box);
+    expect(acct + pin).not.toMatch(/see your home's location|يرون موقع منزلك/);
+  });
+}

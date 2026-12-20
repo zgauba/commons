@@ -291,56 +291,26 @@ function jcBack(target, labelKey){
   } else { b.href = target; b.onclick = null; }
 }
 
-/* "?" help in the top bar, next to the language button (Zee, 2026-11-06). key → strings
-   help_<key>_title + help_<key>_1…n, built when opened so it follows the language. **x** = bold. */
+/* "?" help in the top bar, next to the language button (Zee, 2026-11-06). HLF (Zeeshan 2026-12-19, "? goes to the
+   section"): a link straight to this screen's Help section (api.js JC_HELP_PAGE), no pop-up; the footer Help link goes to
+   the same place. Same tab, or a new tab when a form has typed input (api.js, decided at the tap). key = null: no "?".
+   Every app screen has one (Zeeshan 2026-12-20), always just before the language button, in whichever header holds it
+   (a screen's .topbar, or the Commons home's .hdr-actions). */
 function jcHelp(key){
-  var bar = document.querySelector(".topbar");
+  jcHelpFooter(key);
+  var lb0 = el("langBtn"), bar = lb0 ? lb0.parentNode : document.querySelector(".topbar");
   if (!bar) return;
   var b = el("jcHelpBtn");
   if (!key) { if (b) b.remove(); return; }
   if (!b) {
-    b = document.createElement("button");
-    b.type = "button"; b.id = "jcHelpBtn"; b.className = "lang help-btn"; b.textContent = "?";
-    b.setAttribute("aria-haspopup", "dialog");
+    b = document.createElement("a");
+    b.id = "jcHelpBtn"; b.className = "lang help-btn"; b.textContent = "?";
+    b.setAttribute("data-help-link", "");
     bar.insertBefore(b, el("langBtn"));
-    b.addEventListener("click", function(){ jcHelpOpen(b.dataset.key); });
     /* pages can switch language without re-rendering (a half-filled form): keep the label current (R4) */
     var lb = el("langBtn");
     if (lb) lb.addEventListener("click", function(){ setTimeout(function(){ b.setAttribute("aria-label", jcT("help")); }, 0); });
   }
-  b.dataset.key = key;
+  b.href = jcHelpUrl(key);
   b.setAttribute("aria-label", jcT("help"));
 }
-/* HLP (docs/plans/HLP-shared-changes.md S2): each "?" panel's matching Help page (path from a page one folder deep) */
-var JC_HELP_PAGE = { events: "events/", event: "events/#map", home: "home/#my-home", signin: "getting-started/#sign-in", join: "getting-started/#code",
-  reset: "getting-started/#forgot-password", courts: "bookings/", court: "bookings/#book", pets: "pets/", pet: "pets/#report-seeing",
-  cats: "cats/", community: "community/", admin: "organizers/" };
-function jcHelpOpen(key){
-  var d = el("jcHelp");
-  if (!d) {
-    d = document.createElement("dialog");
-    d.id = "jcHelp"; d.className = "sheet";
-    document.body.appendChild(d);
-    d.addEventListener("click", function(e){        /* a tap outside the window closes it */
-      if (e.target !== d) return;
-      var r = d.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) jcHelpClose(d);
-    });
-  }
-  var items = [];
-  for (var i = 1; i <= 12; i++) {
-    var k = "help_" + key + "_" + i, t = jcT(k);
-    if (t === k) break;
-    items.push("<li>" + esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>") + "</li>");
-  }
-  /* RM: the Events / Courts / Pets sheets are titled with the section's own name */
-  var head = key === "events" ? jcModName("events") : key === "courts" ? jcModName("bookings") : key === "pets" ? jcModName("pets") : key === "cats" ? jcModName("cats") : jcT("help_" + key + "_title");   /* RM-ok */
-  d.setAttribute("aria-label", head);
-  d.innerHTML = '<div class="sheethead"><h2 dir="auto">' + esc(head) + '</h2>' +
-    '<button type="button" class="lang" id="jcHelpClose">' + esc(jcT("close")) + '</button></div>' +
-    '<ul class="helplist">' + items.join("") + '</ul>' +
-    (JC_HELP_PAGE[key] ? '<p><a class="btn ghost" id="jcHelpMore" href="../help/' + JC_HELP_PAGE[key] + '">' + esc(jcT("hlp_more")) + '</a></p>' : '');
-  el("jcHelpClose").addEventListener("click", function(){ jcHelpClose(d); });
-  if (d.showModal) d.showModal(); else d.setAttribute("open", "");
-}
-function jcHelpClose(d){ if (d.close) d.close(); else d.removeAttribute("open"); }

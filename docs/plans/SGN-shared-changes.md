@@ -6,6 +6,8 @@ touch existing lines or other lanes' files, so they are written here instead of 
 
 ## S1 — drop three strings the app no longer reads (`commons/assets/strings.js`, protected)
 
+**Approved by Zeeshan 2026-12-20:** "yes you may remove claim_step, pin_step and join_name_help". Apply at integration.
+
 | Key (EN + AR) | Why it is unused now |
 |---|---|
 | `claim_step` ("Step 2 of 3 — village, type, number") | Your Home now shows `sgn_step_claim` ("Step 2 of 4 — …", total from the skip rule) |

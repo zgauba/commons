@@ -62,16 +62,14 @@ test("parcel hint: Map note + Homes foot, EN / AR", async ({ page }) => {
   await expect(page.locator("#cmMapNote")).toHaveText(/^وصلك طرد لمنزل آخر؟ ابحث عنه هنا واحصل على الاتجاهات\./);
 });
 
-// CM-PARCEL row 3: the help opened on The Community carries the parcel sentence, EN and AR
-test("help: parcel sentence in the Homes paragraph, EN / AR", async ({ page }) => {
+// CM-PARCEL row 3 (HLF 2026-12-20: the help sheet is gone): the ? on The Community links to its Help page, EN and AR;
+// the parcel help lives in that page's "parcels" section (hlp-help.spec.js checks the section ids)
+test("help: the ? links to The Community Help page, EN / AR", async ({ page }) => {
   await open(page);
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("Got a parcel meant for another home? Search its number here to find it and take it over.");
-  await page.locator("#jcHelpClose").click();
-  await expect(page.locator("#jcHelp")).toBeHidden();
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/community\/$/);
   await page.locator("#langBtn").click();
-  await page.locator("#jcHelpBtn").click();
-  await expect(page.locator("#jcHelp")).toContainText("وصلك طرد لمنزل آخر؟ ابحث برقمه هنا لتجده وتوصله إليه.");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("aria-label", "مساعدة");
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/community\/$/);
 });
 
 test("homes: search, Arabic digits, match count, village, sub-village, sort, no pin", async ({ page }) => {
@@ -159,7 +157,7 @@ test("show on map opens the popup", async ({ page }) => {
 });
 
 test("empty directory", async ({ page }) => {
-  const EMPTY = "No homes have joined yet. When neighbours join Commons and set their pin, their homes appear here.";
+  const EMPTY = "No homes have joined yet. When a home joins Commons and sets its pin, it appears here.";
   await open(page, { homes: [] });
   await expect(page.locator("#cmEmpty")).toHaveText(EMPTY);
   await expect(page.locator("#cmMap")).toHaveCount(0);
@@ -318,12 +316,12 @@ test("signed out / not a member redirect", async ({ page }) => {
 test("hub card wording EN / AR", async ({ page }) => {
   await stubBackend(page, { rpc: communityBackend().rpc });
   await signIn(page);
-  // HV2c: the hub's tile carries a fixed line (H2), in the approved "Find a neighbour's home…" wording (#57)
+  // HV2c: the hub's tile carries a fixed line (H2), in the approved "Find a home in the community…" wording (#57; Zeeshan 2026-12-20)
   const card = page.locator('#tiles [data-tile="community"]');
-  await expect(card.locator("small")).toHaveText("Find a neighbour's home, get directions");
+  await expect(card.locator("small")).toHaveText("Find a home in the community, get directions");
   await expect(page.locator("#hub")).not.toContainText("Find any home");
   await page.locator("#langBtn").click();
-  await expect(card.locator("small")).toHaveText("اعثر على منزل جارك واحصل على الاتجاهات");
+  await expect(card.locator("small")).toHaveText("اعثر على منزل في المجتمع واحصل على الاتجاهات");
 });
 
 // axe on each tab and an Info page, EN and AR (the a11y spec's rule: no serious or critical issue)
@@ -369,4 +367,15 @@ test("escaping: a hostile home number or village never becomes markup (map, popu
   await page.locator("#cmTab_info").click();
   await page.locator("#cmInfo .setrow").first().click();
   await expect(page.locator("#cmRows a")).toHaveCount(0);
+});
+
+// HLF row 8: the search × (tests/e2e/specs/hlf-x.js)
+test("HLF: search × on cmQ (The Community, homes)", async ({ page }) => {
+  const { searchX } = require("./hlf-x");
+  await open(page, {}, "homes");
+  await expect(page.locator("#cmList li[data-home]")).toHaveCount(12);
+  await searchX(page, "cmQ", "16", page.locator("#cmList li[data-home]"));
+  await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await searchX(page, "cmQ", "16", page.locator("#cmList li[data-home]"), "مسح البحث");
 });

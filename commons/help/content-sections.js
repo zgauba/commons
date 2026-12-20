@@ -180,7 +180,7 @@ Object.assign(JC_HELP.text, {
             "Each home has a limit on bookings a day and on upcoming bookings.",
             "You see them when you book." ]] ] },
         { id: "official", h: "Official bookings come first", b: [
-          ["note", "Official community-management bookings take precedence."],
+          ["note", "Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first."],
           ["ul", [
             "If organizers block your time, {{bk_tab_mine}} says why." ]] ] },
         { id: "organizers", h: "For organizers", b: [
@@ -236,7 +236,7 @@ Object.assign(JC_HELP.text, {
             "لكل منزل حدّ للحجوزات في اليوم وللحجوزات القادمة.",
             "تراها عند الحجز." ]] ] },
         { id: "official", h: "الحجوزات الرسمية أولاً", b: [
-          ["note", "تتقدم حجوزات إدارة المجتمع الرسمية."],
+          ["note", "يدير كومنز حجوزات الجيران إلى أن تطلق إدارة المجتمع تطبيقها الخاص. وهو منفصل عن الحجز هاتفيًا مع إدارة المجتمع، وحجوزاتها تأتي دائمًا أولًا."],
           ["ul", [
             "إذا حجب المنظّمون وقتك فسيذكر {{bk_tab_mine}} السبب." ]] ] },
         { id: "organizers", h: "للمنظّمين", b: [

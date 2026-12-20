@@ -159,6 +159,7 @@ function draw(){
 }
 
 function paint(){
+  jcHelp("admin");                          /* HLF: Organizer Tools' ? and footer Help (Zeeshan 2026-12-20: every screen) */
   jcFooter("../../");
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
   el("homeLink").textContent = name;

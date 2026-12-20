@@ -251,8 +251,8 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | Native basis | `button` group · `input` · `button` group (+ `p`) |
 | Markup | `jcChipsHtml({id, prefix, label, items, current, multi, legend})` → `.filters` (`multi`: `current` is an array, each pill toggles; `legend: true`: the label shows above the row as a `fieldset > legend`, like choice pills — **use it whenever a screen has two filter rows**, so two pressed "All"s read as two filters, e.g. Marketplace Type + Category, 2026-12-15) · `jcSearchHtml({id, placeholder, value})` · `jcSortChoiceHtml(o)` (`map.js`) → `.sortbox` › `.opts.sortopts` + the reason line · `jcSortedHtml(o)`: a status line only (Pets' owned pets, where there's nothing to choose) |
 | Variants / states | Filter pill with a count `.n`; pressed = accent ring. **Several at once** (IM-1, 2026-12-08: map layers): `jcChipsHtml({ …, multi: true, current: [keys] })`, each tap toggles one pill; same look, a help line says "Tap to show or hide" — use only where choices genuinely combine (layers), never for a pick-one filter. Sort choice (Events UI review E3, option B, 2026-11-25): **By Number · Nearest Home · Nearest Me** on Events, **Nearest Home · Nearest Me** on Courts and Cats stations, one line, equal widths. No home pin → Nearest Home disabled and one line says why (never colour alone) |
-| Accessibility | Filters and sort `role=group` + label (with `legend: true` the `fieldset > legend` names the group instead), `aria-pressed`; search has `aria-label`, `inputmode=search`, `dir=auto`, matches without accents / Arabic short vowels |
-| Wiring | `jcChipsWire(id, prefix, onPick)` (focus returns to the pill) · page filters on `input` · `jcSortChoiceWire({ onHouse, onNear, onError, alive, late })` (Nearest Me asks for location once per visit) |
+| Accessibility | Filters and sort `role=group` + label (with `legend: true` the `fieldset > legend` names the group instead), `aria-pressed`; search has `aria-label`, `inputmode=search`, `dir=auto`, matches without accents / Arabic short vowels; its clear (×) `.jcsearch-x` (HLF, 2026-12-20) is a 44px button at the end side, labelled "Clear search" / "مسح البحث", hidden while the box is empty |
+| Wiring | `jcChipsWire(id, prefix, onPick)` (focus returns to the pill) · page filters on `input` (the × clears the box, fires `input` and puts focus back: nothing to wire) · `jcSortChoiceWire({ onHouse, onNear, onError, alive, late })` (Nearest Me asks for location once per visit) |
 | Use / Don't | Order on a list page: urgent group → filters → search → sort choice → cards. Never a "Sorted by" line plus a button for the same choice |
 | Reference | `design/pets-list.jpg` |
 
@@ -438,8 +438,8 @@ and each mini map has a text link next to it.
 |---|---|
 | Status | **Shared** |
 | Native basis | `dialog` (`showModal`) |
-| Markup | `dialog.sheet > .sheethead (h2 + close)` · help: `jcHelpOpen(key)` → `.helplist` · photo viewer: `dialog.photoview` |
-| Accessibility | Tapping outside closes (help sheet); Esc closes (native `dialog`). Photo viewer returns focus to the photo (`jcPvBack`); other sheets: not verified — check when building one |
+| Markup | `dialog.sheet > .sheethead (h2 + close)` · photo viewer: `dialog.photoview` |
+| Accessibility | Esc closes (native `dialog`). Photo viewer returns focus to the photo (`jcPvBack`); other sheets: not verified — check when building one |
 | Use / Don't | Never a custom overlay `div` |
 
 ---

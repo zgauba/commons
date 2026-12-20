@@ -120,7 +120,7 @@ for (const [what, over, start] of [
       await page.locator("#email").fill("a@example.com");
       await page.locator("#password").fill("correct-horse");
       await page.locator("#go").click();
-      await expect(page.locator("#sgnStep")).toHaveText("Step 3 of 4 — so neighbors can find you");
+      await expect(page.locator("#sgnStep")).toHaveText("Step 3 of 4 — your home on the map");
       await savePin(page);
     } else await signUp(page, { over }, { ua: UA.android });
     await expect(page.locator("h1")).toHaveText("Stay in the loop");
@@ -157,4 +157,18 @@ test("an existing member signing in never sees the step; nor does a reload of th
   await page.goto("account/");
   await expect(page.locator("#signOut")).toBeVisible();                       // the signed-in "member" view
   await expect(page.locator("#loop")).toHaveCount(0);
+});
+
+// HLF (Zeeshan 2026-12-20: every app screen has the ?): Stay in the loop → Help, Notifications, Turn them on.
+// Since SGN it is step 4, on the My Home page, after the account, the home and the pin.
+test("HLF: the ? on Stay in the loop lands on its Help section (EN + AR)", async ({ page }) => {
+  const { helpLands } = require("./hlf-x");
+  const { st } = await signUpToPin(page);
+  await expect(loop(page)).toBeVisible();
+  await helpLands(page, async (p) => {
+    st.home = Object.assign({}, st.home, { lat: null, lng: null, pin_set_at: null });   // a first pin again → step 4
+    await p.goto("home/?view=pin");
+    await savePin(p);
+    await expect(loop(p)).toBeVisible();
+  }, "notifications/#turn-on");
 });

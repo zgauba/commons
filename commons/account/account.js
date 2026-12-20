@@ -216,8 +216,10 @@ var VIEWS = {
 };
 
 var current = "signin";
-/* "?" help per step (D): sign-in, joining (code + account), password reset (forgot + new password) */
-var HELP = { signin: "signin", code: "join", account: "join", name: "join", forgot: "reset", recover: "reset" };
+/* "?" help per step (D): sign-in, joining (code + account), password reset (forgot + new password), Stay in the loop,
+   and the other steps (already a member, signed in elsewhere) → sign-in */
+var HELP = { signin: "signin", code: "join", account: "join", name: "join", forgot: "reset", recover: "reset",
+  loop: "loop", elsewhere: "signin", member: "signin" };   /* every step has the ? (Zeeshan 2026-12-20) */
 function show(name){
   current = name; VIEWS[name]();
   paint();
