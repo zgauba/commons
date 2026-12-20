@@ -1,6 +1,6 @@
 # CMP-a — database + security review (2026-12-20)
 
-Scope: `supabase/commons/migrations/20261221130000_cmp_a_places.sql`, `tests/sql/s69_cmp_places.test.sql`, the CMP
+Scope: `supabase/commons/migrations/20261221130000_cmp_a_places.sql`, `tests/sql/s71_cmp_places.test.sql`, the CMP
 block of `tests/sql/00_grants.test.sql`. Contract `docs/plans/CMP-contract.md` rows 1–4 and 12. Reviewers:
 `database-reviewer` and `security-reviewer` (read-only, fresh context). **Not applied live**: the migration replaces two
 live bodies (`jc_directory_list`, `jc_private.records_retention`) and is applied only at integration.
@@ -16,10 +16,11 @@ live bodies (`jc_directory_list`, `jc_private.records_retention`) and is applied
 Each part ended in `ERROR: ALL_TESTS_PASSED (n checks)` (rolled back). Round 2 took three runs of part 2: the first
 failed on CP41b (an import row without `group` was validated before being merged with the stored place; fixed in the
 import loop), the second on CP44 (the test still expected 6 import log rows; CP41b adds a 7th; test count fixed).
-Part 1 (migration + 00_grants + first half) passed on the final migration. s69 alone: 82 checks.
+Part 1 (migration + 00_grants + first half) passed on the final migration. s71 alone: 82 checks.
+The slice was then renamed s69 → s71 with its fixtures (`testville71`, `@s71.test`, user ids `…71NN`) to avoid FBR-a's s69; part 2 re-run: 2 113 again, nothing persisted.
 
 Persistence check after the runs (live, read-only): `jc_places` / `jc_place_reports` 0 tables, 0 new `jc_place*` /
-`jc_admin_place*` / `jc_admin_community_homes_set` functions, 0 `testville69*` communities, 0 `@s69.test` users,
+`jc_admin_place*` / `jc_admin_community_homes_set` functions, 0 `testville71*` communities, 0 `@s71.test` users,
 `jc_directory_list` and `records_retention` bodies without the CMP lines, 0 communities with `modules.community.homes`,
 no history row `20261221130000`, no `jc_test_cgt` schema. Nothing persisted.
 
@@ -61,7 +62,7 @@ Stop A 3 (sample), Beach B (sample) / Beach B 2 (sample), Nursery C (sample) / N
 Bad (sample), Far (sample), Twin (sample), Huge (sample), Park <n> (sample), Bench <n> (sample), Old Gym (sample),
 Side Court (sample), Pocket Park (sample), Kiosk (sample), Pharmacy (sample), Loop Track (sample), Car Park (sample),
 Boat Dock (sample), Prayer Room (sample), School (sample). Name (AR): منطقة لعب (عينة) ("play area (sample)").
-Notes / evidence: Shaded (sample), Visited (sample), Opening hours changed (sample). Refs: S69-1, S69-DEV, S69-I1–I3,
-S69-Z, S69-D1–D21. Pins: 24.531–24.536 / 54.431–54.436 around the suite's made-up test centre 24.53 / 54.43, and
+Notes / evidence: Shaded (sample), Visited (sample), Opening hours changed (sample). Refs: S71-1, S71-DEV, S71-I1–I3,
+S71-Z, S71-D1–D21. Pins: 24.531–24.536 / 54.431–54.436 around the suite's made-up test centre 24.53 / 54.43, and
 deliberately bad ones (54.43 / 24.53 swapped, 1e400, 1e999). The migration itself holds no place data. Grep:
-`grep -n -E 'name_(en|ar)|note_|evidence' tests/sql/s69_cmp_places.test.sql`. No place from the private research brief.
+`grep -n -E 'name_(en|ar)|note_|evidence' tests/sql/s71_cmp_places.test.sql`. No place from the private research brief.

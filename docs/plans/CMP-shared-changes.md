@@ -2,7 +2,7 @@
 
 Lane CMP (places on the Community map). This file covers **CMP-a** (database). Everything else CMP-a needs is in a
 file it owns: the migration `supabase/commons/migrations/20261221130000_cmp_a_places.sql`, the SQL slice
-`tests/sql/s69_cmp_places.test.sql` and the review note `docs/qa/cmp-a-db-security-review-2026-12-20.md`. The later
+`tests/sql/s71_cmp_places.test.sql` and the review note `docs/qa/cmp-a-db-security-review-2026-12-20.md`. The later
 parts (CMP-b map / Places, CMP-c Report Status, CMP-d Organizer Tools) add their own entries below.
 
 ## 1. `tests/sql/00_grants.test.sql`: the CMP marker block (added by this lane)
@@ -25,7 +25,7 @@ parts (CMP-b map / Places, CMP-c Report Status, CMP-d Organizer Tools) add their
   - `records_retention`: new step **e** (place reports older than 180 days) in its own `begin … exception … end` block, before the log insert.
 - **At integration:** FBR (or any lane applied first) may change `records_retention` (e.g. a WhatsApp-number purge).
   Re-read both live bodies just before the CMP-a apply and, if they differ from the migration's copies, re-apply only
-  the `CMP`-marked lines onto the new live bodies. Proof: the dry run's `s64`, `s65` and `s69` CP70 pass, and
+  the `CMP`-marked lines onto the new live bodies. Proof: the dry run's `s64`, `s65` and `s71` CP70 pass, and
   `s52` CI54–CI56 / `s1` directory checks pass.
 
 ## 4. `docs/architecture.md` (protected; at the live apply)
@@ -41,3 +41,9 @@ parts (CMP-b map / Places, CMP-c Report Status, CMP-d Organizer Tools) add their
 
 ## 5. `docs/plans/ROADMAP.md` (protected)
 - Nothing from CMP-a. The plan's §11 edits stay with the coordinator.
+
+## 6. `docs/plans/CMP-contract.md`: slice name in the proof column (rename only)
+- **Location:** rows 1, 2, 3 and 7, Proof column: `s69_cmp_places` / `s69`.
+- **Change:** read as `s71_cmp_places` / `s71`. The slice was renamed (and its fixtures moved to `testville71`, `@s71.test`,
+  user ids `…71NN`) because FBR-a (#154) also uses `s69` and EVL reserves `s70`. The contract is left as it was at the
+  intent PASS; fix the four names at integration.
