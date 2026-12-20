@@ -60,3 +60,8 @@ failed**. The JWC timeout is not in an SGN-written test; which spec the `toBeDis
 - Row 10: Help listed "To move the pin later" after Stay in the loop. Reordered EN + AR so Stay in the loop is the last item of Pin your home; the test now asserts it is the last top-level item and called optional (fails on the old order, checked).
 - Row 9: HUMAN, the integration re-agreement (S1 removals + Help edits replacing the lane's additions-only rule) is weaker than the lane rule: for Zeeshan. Stale "only + lines inside SGN markers" clause removed from its proof.
 - Full mobile suite 1534 passed.
+
+### Evaluator round 3 (final) on 5120dbe: PASS 10 · FAIL 0 · HUMAN 1
+- Rows 7 and 10 now PASS (labelled tighter). Row 9 HUMAN only: the integration re-agreement (S1 removals, Help edits, `ahs_see_steps` kept) is weaker than the lane's additions-only rule; nothing in the code needs to change. Merging needs Zeeshan's typed "merge", which accepts row 9.
+- Step 4 full-page screenshots draw the fixed tab bar over "Later"; the evaluator's viewport capture shows Later clear of the tab bar (capture artifact, not layout).
+- Code review on a1f492b: 0 critical / 0 high; commits since are tests, Help copy order and docs.
