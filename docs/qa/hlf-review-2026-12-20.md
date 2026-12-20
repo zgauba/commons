@@ -152,3 +152,10 @@ Re-run: hlf-help + a11y + landing + home-v2 (Chromium) 123 passed; row 13 + row 
 
 ## Code review (code-reviewer) on 3e6a8a5: HIGH resolved, nothing new
 CODE-REVIEW: critical=0 high=0 head=3e6a8a56a4d3745d6410d62c9926a87d1cb42f76
+
+### Evaluator round 2 (final) on f998c0e: NOT READY (PASS 15 · FAIL 4), fixed
+- Rows 1b / 5: the walks did not reach the Cats road incident and report-sent screens, Organizer Tools metrics or an ended event's numbers. Added to the Cats walk (`cats.spec.js`) and as walks in `metrics.spec.js` and `events.spec.js`; each asserts one ? before the language button and footer = ?.
+- Row 10: the 16 pictures predated the compact language button; all re-taken by two named `SHOT_DIR` tests in `hlf-help.spec.js` and looked at (top bar AR, Help index search ×, Help reached from ?).
+- Intent check: the contract as first added (694ecc53) was re-checked against Zeeshan's later words: FIX again (it predates his 2026-12-20 rulings; it cannot pass). Needs Zeeshan.
+- Intent check on the current contract (c97d4a90): FIX on two proofs: row 16 "every page" proven on 3 pages; row 15 bullets not checked. Both tests added: "HLF: the compact language button on every page (EN + AR)" (18 pages, Chromium + WebKit) and "HLF: the Help text about the ? is bullets with sub-bullets (EN + AR)".
+- Full mobile suite: 1510 passed.

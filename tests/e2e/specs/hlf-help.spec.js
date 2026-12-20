@@ -677,3 +677,49 @@ test("HLF: the compact language button: round 44px, 'ع' / 'EN', named for scree
   expect(Math.round(h[0] / h[1]), "home name: one line").toBe(1);
   expect(h[2]).toBe("ellipsis");
 });
+
+// row 16 on every page that carries the language button (intent check 2026-12-20: "on every page")
+test("HLF: the compact language button on every page (EN + AR)", async ({ page }) => {
+  await stubBackend(page, { rpc: on(adminBackend({ scopes: ["community"], owner: true }).rpc) });
+  await signIn(page);
+  const check = async (where) => {
+    for (const [lang, label, name] of [["en", "ع", "العربية"], ["ar", "EN", "EN, English"]]) {
+      await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+      await page.goto(where);
+      const b = page.locator("#langBtn");
+      await expect(b, `${where || "home"} ${lang}`).toHaveText(label);
+      await expect(b, `${where || "home"} ${lang}`).toHaveAttribute("aria-label", name);
+      const r = await b.evaluate((e) => { const x = e.getBoundingClientRect(); return [Math.round(x.width), Math.round(x.height), getComputedStyle(e).borderTopLeftRadius]; });
+      expect(r, `${where || "home"} ${lang}: round 44px`).toEqual([44, 44, "50%"]);
+    }
+  };
+  for (const where of ["", "events/", "bookings/", "pets/", "cats/", "community/", "marketplace/", "home/", "admin/", "admin/metrics/",
+    "help/", "help/getting-started/", "help/organizers/community/", "help/install/", "legal/privacy/", "legal/terms/"]) await check(where);
+  // signed out: the start page and Account (sign in / join)
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)));
+  for (const where of ["", "account/"]) await check(where);
+});
+
+// row 15: the Help text edited here is bullets + sub-bullets, EN + AR (Zeeshan: "use bullets and sub bullets")
+test("HLF: the Help text about the ? is bullets with sub-bullets (EN + AR)", async ({ page }) => {
+  await stubBackend(page, {});
+  for (const [lang, head] of [["en", "The ? at the top of every screen"], ["ar", null]]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("help/home/");
+    await expect(page.locator("#commons-home")).toBeVisible();
+    // the section = the heading's following siblings up to the next heading
+    const r = await page.evaluate(() => {
+      const out = []; let n = document.getElementById("commons-home").nextElementSibling;
+      while (n && !/^H[23]$/.test(n.tagName)) { out.push(n); n = n.nextElementSibling; }
+      const withSub = out.flatMap((e) => Array.from(e.querySelectorAll("ul > li"))).filter((li) => li.querySelector(":scope > ul"));
+      const q = withSub.find((li) => li.textContent.includes("?"));
+      return { found: !!q, text: q ? q.firstChild.textContent : "", subs: q ? q.querySelectorAll(":scope > ul > li").length : 0,
+        boldInP: out.filter((e) => e.tagName === "P").reduce((k, p) => k + p.querySelectorAll("b, strong").length, 0) };
+    });
+    expect(r.found, lang + ": the ? line is a bullet with sub-bullets").toBe(true);
+    if (head) expect(r.text).toContain(head);
+    expect(r.subs, lang + ": two sub-bullets").toBe(2);
+    expect(r.boldInP, lang + ": no bold inside paragraphs").toBe(0);
+  }
+});
+
