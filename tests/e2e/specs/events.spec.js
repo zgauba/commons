@@ -1211,3 +1211,18 @@ test("UI review #5 / #6: the event editor has the top-bar back; Close Event wear
   await page.locator("#jcBackBtn").click();                                                // the template picker too
   await expect(page.locator("#newEv")).toBeVisible();
 });
+
+test("HLF: every app screen has the ? (EN + AR): an ended event's numbers", async ({ page }) => {
+  const { oneQ } = require("./hlf-x");
+  const eb = eventsBackend();
+  await stubBackend(page, { rpc: eb.rpc });
+  await signIn(page);
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("events/");
+    await page.locator('[data-event="halloween-2026"] a').click();
+    await expect(page.locator("#view")).toContainText("124");
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/events\/$/);
+    await oneQ(page, "event numbers " + lang);
+  }
+});

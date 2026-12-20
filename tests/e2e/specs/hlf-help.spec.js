@@ -551,6 +551,39 @@ test("HLF: the new ? places on screen (Commons homes, Marketplace), EN + AR", as
   }
 });
 
+test("HLF: the ? and its pieces on screen (top bar, search ×, My Home steps, Help reached from ?), EN + AR", async ({ page }) => {
+  const dir = process.env.SHOT_DIR;
+  const shot = (name, full) => (dir ? page.screenshot({ path: path.join(dir, name), fullPage: !!full }) : null);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await stubBackend(page, { rpc: on(eventsBackend().rpc) });
+  await signIn(page);
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("events/");
+    await expect(page.locator("#jcHelpBtn")).toBeVisible();
+    await oneQ(page, "events " + lang);
+    await shot(`topbar-help-${lang}.png`);
+    await page.goto("help/");
+    await page.locator("#helpQ").fill(lang === "en" ? "pin" : "دبوس");
+    await expect(page.locator(".jcsearch-x")).toBeVisible();
+    await shot(`search-x-${lang}.png`);
+    await page.goto("home/?tab=account");
+    await page.locator("#install summary").click();
+    await page.locator("#install").scrollIntoViewIfNeeded();
+    await shot(`myhome-install-${lang}.png`);
+    await page.goto("pets/");
+    await page.locator("#jcHelpBtn").click();
+    await expect(page).toHaveURL(/\/help\/pets\/$/);
+    await expect(page.locator("#jcBackBtn")).toBeVisible();
+    await shot(`help-landed-${lang}.png`);
+    await page.goto("home/");
+    await page.locator("#jcHelpBtn").click();
+    await expect(page).toHaveURL(/\/help\/home\/#my-home$/);
+    await expect(page.locator("#my-home")).toBeInViewport();
+    await shot(`help-landed-section-${lang}.png`);
+  }
+});
+
 // ---------- row 14: the Help back arrow ----------
 test("HLF: Help back arrow returns to the app screen", async ({ page }) => {
   // every module on but Marketplace, whose off screen has no key: its footer Help opens the Help home

@@ -2425,7 +2425,9 @@ test("HLF: the ? on a cat seen by a resident lands on its Help section (EN + AR)
 // row 1b for Cats (its fixtures live here): every Cats screen, EN + AR, one ? before the language button, footer = ?
 test("HLF: every app screen has the ? (EN + AR): Cats", async ({ page }) => {
   const { oneQ } = require("./hlf-x");
-  await stubBackend(page, { rpc: allOnCats(vetBackend(["cats"], { activity: [] })) });
+  const rpc = allOnCats(vetBackend(["cats"], { activity: [] }));
+  rpc.jc_stray_report_add = () => ok({});                                                // "report sent" (repdone)
+  await stubBackend(page, { rpc });
   await signIn(page);
   const at = async (what, target, go) => {
     await go();
@@ -2445,6 +2447,11 @@ test("HLF: every app screen has the ? (EN + AR): Cats", async ({ page }) => {
     await at("visit " + lang, "#volunteers", async () => { await page.locator("#caStVisit").click(); await expect(page.locator("#caVSave")).toBeVisible(); });
     await at("sighting " + lang, "#volunteers", async () => { await page.locator("#caKind_sighting").click(); await expect(page.locator("#caKind_sighting")).toHaveAttribute("aria-pressed", "true"); });
     await at("vet log " + lang, "#coordinators", async () => { await page.locator("#caKind_vet").click(); await expect(page.locator("#caVtSave")).toBeVisible(); });
+    await at("road incident " + lang, "#volunteers", async () => { await page.locator("#caKind_incident").click(); await expect(page.locator("#caIWAdd")).toBeVisible(); });
+    await at("report sent " + lang, "#report-stray", async () => {
+      await page.goto("cats/?report=1"); await page.locator("#rpPlace").fill("Behind the souk"); await page.locator("#rpSend").click();
+      await expect(page.locator("#rpWaText")).toBeVisible();
+    });
     await at("station editor " + lang, "#coordinators", async () => {
       await page.goto("cats/"); await page.locator("#caTab_stations").click(); await page.locator("#caAdd").click();
       await expect(page.locator("#caWho")).toBeVisible();
