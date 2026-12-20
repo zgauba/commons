@@ -823,13 +823,14 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     - **Four statuses residents see:** Open (solid pin) · Not confirmed (outlined pin with "?") · Coming soon (planned or being built: grey dashed pin, hidden unless "Show coming soon" is on) · Closed for now (pin with a slash, still shown).
     - **"Report Status" on every place card** (Zeeshan 2026-12-20: "I think we need a Report Status or something like that where residents can report a place closed, temporarily closed, never opened, wrong place, or wrong pin.... maybe we handle it that way"). One button, six choices; one report per home per place every 30 days; the card shows counts and dates ("Reported closed by 1 neighbour · 12 Mar"), never who:
       - **It's open:** two homes → Open (added so Not confirmed places can be confirmed by residents, not only by an admin).
-      - **Temporarily closed:** two homes → Closed for now at once, and into Places to Check (an admin can undo); back to Open when two homes say It's open or an admin reopens it.
+      - **Temporarily closed:** two homes → Closed for now at once, and into Places to Check (an admin can undo); back to Open when two homes say It's open or an admin reopens it. **Decided (Zeeshan 2026-12-20: "Yes").**
       - **Closed for good** and **Never opened / isn't here:** into Places to Check; an admin decides.
       - **Wrong details** (name or kind): into Places to Check, with an optional short note.
       - **Pin in the wrong spot:** "Drop the right pin" → a suggestion in Places to Check; never moves the pin on its own.
     - **Places with no pin yet** appear in the list (not the map) with "Know where it is? Drop a Pin"; a resident's pin is a suggestion an admin approves, never applied on its own (pins are easy to misplace or misuse).
     - **Admin-only fields:** source type (operator / developer listing / press / resident / site visit), evidence note, checked-on date. Developer "Now Open" listings start as Not confirmed.
     - **Bulk start:** an admin CSV/GeoJSON import in Organizer Tools (file stays on the admin's device and goes straight to the database), so a researched list is not typed in one place at a time. Real place data never goes in the repo: fixtures use placeholders.
+    - **The pin key lives in the map's existing "Map Labels" window** (the Events / Pets pattern, `jcKeySheet`), never under the map (Zeeshan, earlier: a key under the map "looks very messy").
     - **Colours by group, an icon per kind** (eight colours stay tellable apart; one colour per kind would not): Shops & Services · Food & Drink · Sport & Fitness · Parks & Play · Faith & Community · Schools & Nurseries · Marina & Water · Getting Around. Bookable courts and pitches stay the Bookings facility (no duplicate place).
     - A Places tab beside Homes (for unpinned places and for scanning by status).
     - **Decided (Zeeshan 2026-12-20):** "Coming soon" places are hidden unless "Show coming soon" is on ("Yes").
