@@ -1,15 +1,18 @@
 -- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost.
--- FBR — Feedback: contact permission, requests, and who sees them (contract docs/plans/FBR-contract.md;
--- ROADMAP "FBR", Zeeshan 2026-12-20). DRAFT: rehearsed only (rolled back), never applied by the planning lane.
+-- FBR-a — Feedback: contact permission, requests, and who sees them (contract docs/plans/FBR-contract.md;
+-- ROADMAP "FBR", Zeeshan 2026-12-20). Rehearsed in a rolled-back transaction (FBR-a, 2026-12-20); applied only at
+-- integration, after Zeeshan's review of the replaced live bodies.
 --
 -- 1. jc_feedback gains: 5 more reasons (kind), the topic + volunteer answer of an event request, the contact
 --    permission (email = a link to the sender's account, so the address is read live and nothing new is stored;
 --    WhatsApp = the number they typed, on this message only), and the area admins' "done" mark.
 -- 2. Contact details go when no longer needed: with the account (FK set null + trigger clears the number), and
---    90 days after the request is handled (nightly purge). The message itself keeps today's retention, with
+--    90 days after the request is handled, or 180 days after it was sent if nobody handled it (nightly purge;
+--    review FBR-a). The message itself keeps today's retention, with
 --    "handled" = read by the platform owner (owner-only reasons) or marked done by the area's admins (area reasons).
 -- 3. jc_feedback_send_v2 (new). jc_feedback_send keeps its signature, grant and 3 reasons (cached pages keep working)
---    and becomes a thin wrapper over v2, so the send rules live in one place.
+--    and becomes a thin wrapper over v2, so the send rules live in one place. An event request needs a kind
+--    (TOPIC_REQUIRED) and a Yes/No organizer answer (VOLUNTEER_REQUIRED); a Yes needs a contact (CONTACT_REQUIRED).
 -- 4. Area admins read their area's requests: jc_feedback_area_list / jc_feedback_area_done (new). Area = fixed by
 --    the reason on the server, never chosen by the client:
 --      place_request → bookings · event_request → events · info_suggest → community · cats_volunteer → cats.
@@ -20,13 +23,35 @@
 -- Not changed: jc_feedback_mark_read, jc_private.feedback_notify (the owner's email still says
 -- counts and home labels only: never the text, never contact details), jc_me_get, the cron jobs, the rate buckets.
 --
--- Rollback, in this order: drop function public.jc_feedback_send_v2(text, text, text, text, text, text, boolean),
---   public.jc_feedback_area_list(), public.jc_feedback_area_done(uuid, boolean), jc_private.feedback_area(text),
---   jc_private.feedback_item(jc_feedback),
---   jc_private.feedback_handled_at(text, timestamptz, timestamptz); drop trigger jc_feedback_contact_gone on
---   jc_feedback; drop function jc_private.feedback_contact_gone_trg(); restore jc_feedback_send, jc_feedback_list and
---   jc_purge_feedback from 20261105090000_t5_3_feedback.sql; delete from jc_feedback where kind not in
---   ('idea','problem','other'); drop the new columns and constraints; restore jc_feedback_kind_check.
+-- Replaced bodies start from the LIVE definitions (pg_get_functiondef, read 2026-12-20). md5(prosrc) before apply:
+--   jc_feedback_send 56a25306dff2d0dae2028430d521b386 · jc_feedback_list 6e01fb942158c9923017d9f8ed81cab1 ·
+--   jc_purge_feedback ab69515f0695c5dc2368b10d55483440; unchanged: jc_feedback_mark_read 1e252c4adbae132498517c334704f48e,
+--   jc_private.feedback_notify 973c5be88c356beb2146472d186e5b4d. jc_feedback had 0 rows on 2026-12-20.
+--
+-- ROLLBACK (one transaction, in this order):
+--   begin;
+--   drop function public.jc_feedback_area_done(uuid, boolean);
+--   drop function public.jc_feedback_area_list();
+--   -- restore jc_feedback_send, jc_feedback_list, jc_purge_feedback: re-run their CREATE OR REPLACE bodies from
+--   -- 20261105090000_t5_3_feedback.sql (= the live bodies above); md5(prosrc) after must equal the three values above
+--   drop function public.jc_feedback_send_v2(text, text, text, text, text, text, boolean);
+--   drop function jc_private.feedback_item(public.jc_feedback);
+--   drop trigger jc_feedback_contact_gone on public.jc_feedback;
+--   drop function jc_private.feedback_contact_gone_trg();
+--   drop function jc_private.feedback_handled_at(text, timestamptz, timestamptz);
+--   drop function jc_private.feedback_area(text);
+--   delete from public.jc_feedback where kind not in ('idea', 'problem', 'other');
+--   alter table public.jc_feedback drop constraint jc_feedback_contact_check,
+--     drop constraint jc_feedback_event_fields_check, drop constraint jc_feedback_kind_check,
+--     drop column topic, drop column volunteer, drop column contact_via, drop column contact_user,
+--     drop column contact_whatsapp, drop column area_done_at;   -- jc_feedback_contact_user_idx goes with its column
+--   alter table public.jc_feedback add constraint jc_feedback_kind_check check (kind in ('idea', 'problem', 'other'));
+--   delete from supabase_migrations.schema_migrations where version = '20261221100000';   -- live only
+--   commit;
+--   Then in the repo: remove the FBR blocks from tests/sql/00_grants.test.sql and s60_event_pushes.test.sql (E81),
+--   and tests/sql/s69_fbr_feedback.test.sql. Lossy: new-reason rows and every contact detail are gone.
+-- Apply as one transaction (begin; file; history row; commit;) so `set local lock_timeout` holds: the FK takes
+-- SHARE ROW EXCLUSIVE on auth.users until commit, so apply at a quiet hour; a lock timeout rolls back cleanly.
 
 set local lock_timeout = '3s';            -- one small table gets constraint swaps: never queue behind traffic
 
@@ -44,15 +69,15 @@ alter table public.jc_feedback
   add column contact_whatsapp text check (contact_whatsapp is null or contact_whatsapp ~ '^\+[1-9][0-9]{7,14}$'),
   add column area_done_at     timestamptz;
 
--- an event request's topic / volunteer answer only; contact fields all-or-nothing
-alter table public.jc_feedback add constraint jc_feedback_event_fields_check
-  check (kind = 'event_request' or (topic is null and volunteer is null));
+-- an event request always carries its kind + organizer answer, nothing else does; contact fields all-or-nothing
+alter table public.jc_feedback add constraint jc_feedback_event_fields_check check (
+     (kind = 'event_request' and topic is not null and volunteer is not null)
+  or (kind <> 'event_request' and topic is null and volunteer is null));
 alter table public.jc_feedback add constraint jc_feedback_contact_check check (
      (contact_via is null and contact_user is null and contact_whatsapp is null)
   or (contact_via = 'email' and contact_user is not null and contact_whatsapp is null)
   or (contact_via = 'whatsapp' and contact_user is not null and contact_whatsapp is not null));
 
-create index jc_feedback_area_idx on public.jc_feedback (community_id, kind, created_at desc);
 create index jc_feedback_contact_user_idx on public.jc_feedback (contact_user) where contact_user is not null;  -- FK
 
 -- ---------- 2. contact goes with the account ----------
@@ -111,7 +136,8 @@ begin
 
   if p_kind = 'event_request' then
     v_topic := nullif(lower(btrim(p_topic)), '');
-    if v_topic is not null and v_topic !~ '^[a-z0-9_]{1,40}$' then raise exception 'BAD_TOPIC'; end if;
+    if v_topic is null then raise exception 'TOPIC_REQUIRED'; end if;    -- re-agreed with EVL: "Something Else" = other
+    if v_topic !~ '^[a-z0-9_]{1,40}$' then raise exception 'BAD_TOPIC'; end if;
     if p_volunteer is null then raise exception 'VOLUNTEER_REQUIRED'; end if;   -- re-agreed 2026-12-20: no default answer
     v_vol := p_volunteer;
   elsif p_topic is not null or p_volunteer is not null then
@@ -181,11 +207,13 @@ as $$
     'area', jc_private.feedback_area(f.kind), 'body', f.body, 'page', f.page,
     'topic', f.topic, 'volunteer', f.volunteer, 'created_at', f.created_at,
     'read', f.read_at is not null, 'done', f.area_done_at is not null,
-    'contact', case f.contact_via
+    'contact', case when not exists (select 1 from jc_accounts a          -- sender left: no contact (sec review L1)
+                                      where a.user_id = f.contact_user and a.community_id = f.community_id) then null
+               else case f.contact_via
                  when 'email' then jsonb_build_object('via', 'email',
                                    'email', (select u.email from auth.users u where u.id = f.contact_user))
                  when 'whatsapp' then jsonb_build_object('via', 'whatsapp', 'whatsapp', f.contact_whatsapp)
-               end)
+               end end)
 $$;
 revoke execute on function jc_private.feedback_item(public.jc_feedback) from public, anon, authenticated, service_role;
 
@@ -264,10 +292,12 @@ CREATE OR REPLACE FUNCTION public.jc_purge_feedback()
 AS $function$
 declare n int;
 begin
-  -- FBR: contact details 90 days after the request was handled (the message stays until the rule below)
+  -- FBR: contact details 90 days after the request was handled, or 180 days after it was sent if nobody handled it
+  -- (security review M1); the message stays until the rule below
   update jc_feedback set contact_via = null, contact_user = null, contact_whatsapp = null
    where contact_via is not null
-     and jc_private.feedback_handled_at(kind, read_at, area_done_at) < now() - interval '90 days';
+     and (jc_private.feedback_handled_at(kind, read_at, area_done_at) < now() - interval '90 days'
+          or created_at < now() - interval '180 days');
   with gone as (delete from jc_feedback
                  where jc_private.feedback_handled_at(kind, read_at, area_done_at) < now() - interval '365 days'  -- FBR
                     or created_at < now() - interval '730 days' returning 1)

@@ -1,8 +1,7 @@
--- DRAFT (FBR planning lane): moves to tests/sql/s69_fbr_feedback.test.sql in the build, and 00_grants.test.sql gains
--- 'jc_feedback_send_v2', 'jc_feedback_area_list', 'jc_feedback_area_done' (authenticated list).
--- FBR behaviour tests: reasons, contact permission, routing to area admins, contact clearing. Own community testville69.
--- Contract rows: #2 (contact stored / not stored), #3 (area admins see only their area), #5 (contact goes with the
--- account and 90 days after handled), #7 (old jc_feedback_send unchanged).
+-- FBR-a: feedback requests. Reasons, contact permission, routing to area admins, contact clearing, old RPC kept.
+-- Migration: 20261221100000_fbr_feedback_requests.sql. Own communities testville69 / testville69b, never a real one.
+-- Contract rows (docs/plans/FBR-contract.md): #2 FB01–FB02 (what is stored, refusals) · #3 FB03 (who sees what) ·
+-- #6 FB04 (contact goes with the account and 90 days after handled; message retention) · #7 FB05 (old jc_feedback_send).
 
 do $t$
 declare
@@ -13,10 +12,11 @@ declare
   ca uuid := '00000000-0000-4000-8000-000000006905';  -- community admin
   cv uuid := '00000000-0000-4000-8000-000000006906';  -- cats volunteer (not a coordinator)
   x  uuid := '00000000-0000-4000-8000-000000006907';  -- bookings admin of ANOTHER community
-  v jsonb; v_err text; k int := 0; n int; v_id uuid;
+  cc uuid := '00000000-0000-4000-8000-000000006908';  -- Cats coordinator
+  v jsonb; v_err text; k int := 0; n int; v_id uuid; s text;
 begin
   insert into auth.users (id, email) values (o, 'o@s69.test'), (r, 'r@s69.test'), (bk, 'bk@s69.test'),
-    (ev, 'ev@s69.test'), (ca, 'ca@s69.test'), (cv, 'cv@s69.test'), (x, 'x@s69.test');
+    (ev, 'ev@s69.test'), (ca, 'ca@s69.test'), (cv, 'cv@s69.test'), (x, 'x@s69.test'), (cc, 'cc@s69.test');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
     ('testville69', 'Testville 69', 24.53, 54.43,
      '{"events": {"enabled": true}, "bookings": {"enabled": true}, "community": {"enabled": true}, "cats": {"enabled": false}}'),
@@ -27,7 +27,7 @@ begin
   insert into jc_platform_owners (user_id) values (o);
 
   execute 'set local role authenticated';
-  foreach v_id in array array[o, r, bk, ev, ca, cv] loop
+  foreach v_id in array array[o, r, bk, ev, ca, cv, cc] loop
     perform set_config('request.jwt.claims', json_build_object('sub', v_id, 'role', 'authenticated')::text, true);
     perform jc_join('testville69', 'S69-JOIN-CODE-01');
   end loop;
@@ -38,7 +38,7 @@ begin
   execute 'reset role';
   insert into jc_module_admins (user_id, community_id, scope) values
     (bk, 'testville69', 'bookings'), (ev, 'testville69', 'events'), (ca, 'testville69', 'community'),
-    (cv, 'testville69', 'cats_vol'), (x, 'testville69b', 'bookings');
+    (cv, 'testville69', 'cats_vol'), (x, 'testville69b', 'bookings'), (cc, 'testville69', 'cats');
 
   -- ---------- FB01 send: reasons, contact off by default (row #2) ----------
   execute 'set local role authenticated';
@@ -84,13 +84,23 @@ begin
   if v_err is distinct from 'CONTACT_REQUIRED' then raise exception 'FAIL FB02i volunteer without contact (none): %', v_err; end if;
   v_err := null; begin perform jc_feedback_send_v2('event_request', 'A quiz night', 'events', null, null, 'other', true); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'CONTACT_REQUIRED' then raise exception 'FAIL FB02j volunteer without contact (null): %', v_err; end if;
+  v_err := null; begin perform jc_feedback_send_v2('event_request', 'A quiz night', 'events', 'none', null, null, false); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'TOPIC_REQUIRED' then raise exception 'FAIL FB02l event request with no kind: %', v_err; end if;
+  v_err := null; begin perform jc_feedback_send_v2('idea', 'x', null, null, null, null, true); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'BAD_TOPIC' then raise exception 'FAIL FB02m organizer answer off an event request: %', v_err; end if;
+  v_err := null; begin perform jc_feedback_send_v2('idea', 'x', null, 'whatsapp', '+971' || repeat(' ', 40) || '501234567'); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'BAD_PHONE' then raise exception 'FAIL FB02n number over 40 characters: %', v_err; end if;
+  perform set_config('request.jwt.claims', '{"role": "authenticated"}', true);
+  v_err := null; begin perform jc_feedback_send_v2('idea', 'x'); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'NOT_SIGNED_IN' then raise exception 'FAIL FB02o signed out: %', v_err; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', r, 'role', 'authenticated')::text, true);
   perform jc_feedback_send_v2('event_request', 'A quiz night', 'events', 'none', null, 'other', false);   -- No needs no contact
   execute 'reset role';
   if (select count(*) from jc_feedback where community_id = 'testville69' and body = 'A quiz night'
         and volunteer = false and contact_via is null) <> 1 then raise exception 'FAIL FB02k answered No, no contact'; end if;
   delete from jc_feedback where community_id = 'testville69' and body = 'A quiz night';   -- keeps FB03's counts
   execute 'set local role authenticated';
-  k := k + 11;
+  k := k + 15;
 
   -- ---------- FB03 who sees what (row #3) ----------
   perform set_config('request.jwt.claims', json_build_object('sub', bk, 'role', 'authenticated')::text, true);
@@ -128,6 +138,17 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', bk, 'role', 'authenticated')::text, true);
   v := jc_feedback_area_done(v_id);
   if (v ->> 'open')::int <> 0 or (v -> 'items' -> 0 ->> 'done')::boolean is not true then raise exception 'FAIL FB03i done: %', v; end if;
+  execute 'reset role';
+  update jc_feedback set area_done_at = now() - interval '5 days' where id = v_id;
+  execute 'set local role authenticated';
+  perform jc_feedback_area_done(v_id);                                  -- done again keeps the first mark (90-day clock)
+  execute 'reset role';
+  if (select area_done_at from jc_feedback where id = v_id) <> now() - interval '5 days' then
+    raise exception 'FAIL FB03n done twice moved the mark'; end if;
+  execute 'set local role authenticated';
+  v := jc_feedback_area_done(v_id, false);
+  if (v ->> 'open')::int <> 1 or (v -> 'items' -> 0 ->> 'done')::boolean is not false then raise exception 'FAIL FB03o not done: %', v; end if;
+  perform jc_feedback_area_done(v_id);
   perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
   v := jc_feedback_list();
   if (select count(*) from jsonb_array_elements(v -> 'items') i where i ->> 'community' = 'testville69') <> 4
@@ -135,9 +156,28 @@ begin
                      where i ->> 'kind' = 'help_question' and i -> 'contact' ->> 'whatsapp' = '+971501234567'
                        and i ->> 'community_name' = 'Testville 69') then
     raise exception 'FAIL FB03j owner sees all 4 with contact: %', v; end if;
-  k := k + 10;
+  k := k + 12;
 
-  -- ---------- FB04 contact goes (row #5) ----------
+  -- Cats coordinators get Volunteer for Cats once Cats is on; a cats volunteer still sees nothing (row #3)
+  execute 'reset role';
+  update jc_communities set modules = modules || '{"cats": {"enabled": true}}'::jsonb where id = 'testville69';
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', cv, 'role', 'authenticated')::text, true);
+  v := jc_feedback_send_v2('cats_volunteer', 'Weekends, north side', 'cats', 'email');
+  if v ->> 'area' is distinct from 'cats' then raise exception 'FAIL FB03k area: %', v; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', cc, 'role', 'authenticated')::text, true);
+  v := jc_feedback_area_list();
+  if v -> 'areas' <> '["cats"]'::jsonb or jsonb_array_length(v -> 'items') <> 1
+     or v -> 'items' -> 0 ->> 'kind' <> 'cats_volunteer' or v -> 'items' -> 0 -> 'contact' ->> 'email' <> 'cv@s69.test' then
+    raise exception 'FAIL FB03l cats coordinator sees the offer with its contact: %', v; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', cv, 'role', 'authenticated')::text, true);
+  v_err := null; begin perform jc_feedback_area_list(); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'NOT_ADMIN' then raise exception 'FAIL FB03m cats volunteer reads offers: %', v_err; end if;
+  execute 'reset role';
+  delete from jc_feedback where community_id = 'testville69' and kind = 'cats_volunteer';   -- keeps FB04's counts
+  k := k + 3;
+
+  -- ---------- FB04 contact goes (row #6) ----------
   execute 'reset role';
   update jc_feedback set area_done_at = now() - interval '91 days' where community_id = 'testville69' and kind = 'info_suggest';
   update jc_feedback set read_at = now() - interval '91 days' where community_id = 'testville69' and kind = 'help_question';
@@ -159,12 +199,57 @@ begin
   if (select count(*) from jc_feedback where community_id = 'testville69') <> 3 then raise exception 'FAIL FB04f 12 months after done'; end if;
   k := k + 6;
 
-  -- ---------- FB05 the old RPC is unchanged (row #7) ----------
+  -- boundaries, never handled, and the real account-deletion path with a WhatsApp contact (FBR-a reviews)
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', bk, 'role', 'authenticated')::text, true);
+  perform jc_feedback_send_v2('place_request', 'Boundary 89', 'bookings', 'whatsapp', '+971501112233');
+  perform set_config('request.jwt.claims', json_build_object('sub', ev, 'role', 'authenticated')::text, true);
+  perform jc_feedback_send_v2('idea', 'Never handled', 'home', 'email');
+  perform set_config('request.jwt.claims', json_build_object('sub', ca, 'role', 'authenticated')::text, true);
+  perform jc_feedback_send_v2('info_suggest', 'Gone with account', 'community', 'whatsapp', '+971509998877');
+  execute 'reset role';
+  update jc_feedback set area_done_at = now() - interval '89 days' where community_id = 'testville69' and body = 'Boundary 89';
+  update jc_feedback set created_at = now() - interval '181 days' where community_id = 'testville69' and body = 'Never handled';
+  update jc_feedback set read_at = now() - interval '366 days' where community_id = 'testville69' and kind = 'event_request';
+  update jc_feedback set read_at = now() - interval '366 days' where community_id = 'testville69' and kind = 'help_question';
+  perform jc_purge_feedback();
+  if not exists (select 1 from jc_feedback where community_id = 'testville69' and body = 'Boundary 89'
+                  and contact_whatsapp = '+971501112233') then raise exception 'FAIL FB04g contact cleared before 90 days'; end if;
+  if not exists (select 1 from jc_feedback where community_id = 'testville69' and body = 'Never handled' and contact_via is null
+                  and contact_user is null) then raise exception 'FAIL FB04h never-handled contact kept past 180 days'; end if;
+  if not exists (select 1 from jc_feedback where community_id = 'testville69' and kind = 'event_request') then
+    raise exception 'FAIL FB04i owner''s read deleted an area request'; end if;
+  if exists (select 1 from jc_feedback where community_id = 'testville69' and kind = 'help_question') then
+    raise exception 'FAIL FB04j owner-only message kept 12 months after read'; end if;
+  update jc_feedback set created_at = now() - interval '731 days' where community_id = 'testville69' and body = 'Never handled';
+  perform jc_purge_feedback();
+  if exists (select 1 from jc_feedback where community_id = 'testville69' and body = 'Never handled') then
+    raise exception 'FAIL FB04k message kept past 24 months'; end if;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', ca, 'role', 'authenticated')::text, true);
+  perform jc_account_delete('DELETE');                                  -- the app's own path (FK set null + trigger)
+  execute 'reset role';
+  if (select count(*) from jc_feedback where community_id = 'testville69' and body = 'Gone with account'
+        and contact_via is null and contact_user is null and contact_whatsapp is null) <> 1 then
+    raise exception 'FAIL FB04l WhatsApp contact survived jc_account_delete (or the message went)'; end if;
+  delete from jc_accounts where user_id = bk and community_id = 'testville69';   -- left the community, user remains
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  v := jc_feedback_list();
+  if not exists (select 1 from jsonb_array_elements(v -> 'items') i where i ->> 'body' = 'Boundary 89' and i -> 'contact' = 'null'::jsonb) then
+    raise exception 'FAIL FB04m contact shown for a sender no longer in the community: %', v; end if;
+  execute 'reset role';
+  delete from jc_feedback where community_id = 'testville69' and body in ('Boundary 89', 'Gone with account');
+  k := k + 7;
+
+  -- ---------- FB05 the old RPC is unchanged (row #7) ----------
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', ev, 'role', 'authenticated')::text, true);
   v := jc_feedback_send('idea', 'old page still works');
-  v_err := null; begin perform jc_feedback_send('place_request', 'x'); exception when others then v_err := sqlerrm; end;
-  if v_err is distinct from 'BAD_KIND' then raise exception 'FAIL FB05a old RPC widened: %', v_err; end if;
+  foreach s in array array['place_request', 'event_request', 'info_suggest', 'cats_volunteer', 'help_question'] loop
+    v_err := null; begin perform jc_feedback_send(s, 'x'); exception when others then v_err := sqlerrm; end;
+    if v_err is distinct from 'BAD_KIND' then raise exception 'FAIL FB05a old RPC widened to %: %', s, v_err; end if;
+  end loop;
   execute 'reset role';
   if (select count(*) from jc_feedback where community_id = 'testville69' and body = 'old page still works' and kind = 'idea' and contact_via is null) <> 1 then
     raise exception 'FAIL FB05b old send'; end if;
