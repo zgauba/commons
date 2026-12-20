@@ -99,12 +99,12 @@ reach the bell there.
 Decided (Claude): **the warning is the app's `dialog.sheet`, not `window.confirm`.** Design §7 ("never a custom overlay
 `div`") and the bullets rule: a browser confirm box can't show bullets or Arabic right-to-left reliably.
 
-**Open (ASK Zeeshan): iPhone Safari vs the Home Screen app.** "On this phone" is stored in this browser's storage
+**Decided (Zeeshan 2026-12-20, "ok with your reco on bell dismissed"): reading A. iPhone Safari vs the Home Screen app.** "On this phone" is stored in this browser's storage
 (`localStorage["jc_ntb_card_off"]`, no account field, no server call, as his pick says). On iPhone, Safari and the Home
 Screen app keep separate storage, so a card dismissed in Safari would **show again the first time Commons is opened from
 the Home Screen icon** (while notifications are still off there). Keeping it gone there too needs data beyond the
 phone's browser storage (an account flag), which his pick excluded ("no server data"). Row 4's proof follows his answer;
-until then the plan assumes reading A (browser storage; the card shows once more in the Home Screen app).
+he picked A: browser storage; the card shows once more in the Home Screen app.
 
 Decided (Claude): **how "off" is read, with no new server load.** Nothing runs unless the card was dismissed on this
 phone. Then: iPhone not from the Home Screen, browser can't, blocked, or no subscription on this device → off, decided
