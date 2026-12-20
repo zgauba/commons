@@ -79,7 +79,7 @@ Object.assign(JC_STRINGS.en, {
     ct_err_BAD_STATE: "That place changed in the meantime. The list is up to date.",
     ct_err_NOT_FOUND: "That place is no longer listed.",
     /* R4c — Bookings (residents) */
-    bk_precedence: "Official community-management bookings take precedence.",
+    bk_precedence: "Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first.",
     bk_off: "This section isn't open yet in your community.",
     bk_no_home: "Claim your home first to book.",
     bk_mine: "My bookings",
@@ -249,7 +249,7 @@ Object.assign(JC_STRINGS.ar, {
     ct_err_BAD_STATE: "تغيّر هذا الملعب في هذه الأثناء. القائمة محدّثة.",
     ct_err_NOT_FOUND: "هذا الملعب لم يعد مدرجاً.",
     /* R4c — DRAFT, pending Arabic review */
-    bk_precedence: "حجوزات إدارة المجتمع الرسمية لها الأولوية.",
+    bk_precedence: "يدير كومنز حجوزات الجيران إلى أن تطلق إدارة المجتمع تطبيقها الخاص. وهو منفصل عن الحجز هاتفيًا مع إدارة المجتمع، وحجوزاتها تأتي دائمًا أولًا.",
     bk_off: "هذا القسم غير متاح بعد في مجتمعك.",
     bk_no_home: "سجّل منزلك أولاً لتحجز ملعباً.",
     bk_mine: "حجوزاتي",

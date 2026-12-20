@@ -26,3 +26,8 @@ Checked: no Help page uses the changed wording; the hub tiles' text reaches Help
 
 ## Tests
 `community`, `home-v2`, `home`, `strings-parity`, `landing` specs (mobile): 119 passed. The two specs that asserted the old wording now assert the new text, EN and AR.
+
+## Added: Bookings notice (Zeeshan 2026-12-20 picked option A)
+- `bk_precedence` (EN + AR), shown under the Bookings title and on each place: "Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first."
+- Help → Bookings → "Official bookings come first": the note now says the same (EN + AR); written out in full, not as a `{{key}}` (that would render as one bold paragraph).
+- `courts.spec.js` asserts the new text in both places. courts + hlp-help + help + strings-parity specs: 141 passed.
