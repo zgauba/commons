@@ -1,6 +1,6 @@
 -- CMP-a — The Community map shows places: tables, resident list, Report Status rules, admin writes, import, Places to
 -- Check, the "Show homes" switch, retention. Migration 20261221130000_cmp_a_places.
--- Done-when (docs/plans/CMP-contract.md): row 1 CP01–CP07 · row 2 CP10–CP28 · row 3 CP30–CP64 · row 4 is the whole
+-- Done-when (docs/plans/CMP-contract.md): row 1 CP01–CP07 · row 2 CP10–CP29 · row 3 CP30–CP64 · row 4 is the whole
 -- rolled-back run + 00_grants (CMP block) + CP70 (retention step). Each fails on the code live before CMP (no
 -- jc_places, no jc_place_* functions, the directory ignores modules.community.homes, retention keeps place reports).
 -- Own communities testville69 / testville69b, never a real one. Every place name is a placeholder marked "(sample)".
@@ -105,6 +105,8 @@ begin
       '{"group": "parks", "kind": "park", "name_en": "' || repeat('x', 61) || '"}|BAD_FIELDS/name_en',
       '{"group": "parks", "kind": "park", "name_en": "X (sample)", "lat": 54.43, "lng": 24.53}|BAD_FIELDS/pin',
       '{"group": "parks", "kind": "park", "name_en": "X (sample)", "lat": 24.53}|BAD_FIELDS/pin',
+      '{"group": "parks", "kind": "park", "name_en": "X (sample)", "lng": 54.43}|BAD_FIELDS/pin',
+      '{"group": "parks", "kind": "park", "name_en": "X (sample)", "lat": 1e400, "lng": 54.43}|BAD_FIELDS/pin',
       '{"group": "parks", "kind": "park", "name_en": "X (sample)", "owner": "x"}|BAD_FIELDS/place',
       '{"group": "parks", "kind": "park", "name_en": "X (sample)", "status": "gone"}|BAD_FIELDS/status',
       '{"group": "parks", "kind": "park", "name_en": "X (sample)", "source": "rumour"}|BAD_FIELDS/source',
@@ -208,7 +210,13 @@ begin
      or (select x ->> 'name_en' from jsonb_array_elements(w) x where x ->> 'ref' = 'S69-I1') <> 'Stop A 2 (sample)'
      or (select x ->> 'status' from jsonb_array_elements(w) x where x ->> 'ref' = 'S69-I2') <> 'unconfirmed' then
     raise exception 'FAIL CP41 re-import: % / %', v, w; end if;
-  k := k + 1;
+  -- CP41b a re-import row without status / pin columns keeps the place's status and pin (only its keys change)
+  v := jc_admin_places_import('[{"ref": "S69-I1", "name_en": "Stop A 3 (sample)"}]');
+  w := (select x from jsonb_array_elements(jc_admin_places_list() -> 'places') x where x ->> 'ref' = 'S69-I1');
+  if v is distinct from '{"added": 0, "updated": 1}'::jsonb or w ->> 'name_en' <> 'Stop A 3 (sample)' or w ->> 'status' <> 'open'
+     or (w ->> 'lat')::float <> 24.532 or w ->> 'kind' <> 'bus_stop' or w ->> 'source' <> 'operator' then
+    raise exception 'FAIL CP41b partial re-import: %', w; end if;
+  k := k + 2;
   -- CP42 501 rows → TOO_MANY, nothing written
   e := pg_temp.s69_err(format('select jc_admin_places_import(%L::jsonb)',
          (select jsonb_agg(jsonb_build_object('group', 'parks', 'kind', 'park', 'name_en', 'Park ' || x || ' (sample)'))
@@ -222,15 +230,16 @@ begin
       '[{"group": "parks", "kind": "park", "name_en": "Ok (sample)"}, {"group": "parks", "kind": "park", "name_en": "Ok (sample)"}, {"group": "parks", "kind": "park", "name_en": "' || repeat('x', 61) || '"}]|BAD_FIELDS/3:name_en',
       '[{"group": "parks", "kind": "park", "name_en": "Ok (sample)"}, {"group": "parks", "kind": "park", "name_en": "Far (sample)", "lat": 54.43, "lng": 24.53}]|BAD_FIELDS/2:pin',
       '[{"ref": "S69-Z", "group": "parks", "kind": "park", "name_en": "Ok (sample)"}, {"ref": "S69-Z", "group": "parks", "kind": "park", "name_en": "Twin (sample)"}]|BAD_FIELDS/2:ref',
-      '[{"group": "nope", "kind": "park", "name_en": "Ok (sample)"}]|BAD_FIELDS/1:group'] loop
+      '[{"group": "nope", "kind": "park", "name_en": "Ok (sample)"}]|BAD_FIELDS/1:group',
+      '[{"group": "parks", "kind": "park", "name_en": "Ok (sample)"}, {"group": "parks", "kind": "park", "name_en": "Huge (sample)", "lat": 1e999, "lng": 1}]|BAD_FIELDS/2:pin'] loop
     e := pg_temp.s69_err(format('select jc_admin_places_import(%L::jsonb)', split_part(s, '|', 1)));
     if e is distinct from split_part(s, '|', 2) then raise exception 'FAIL CP43 % → %', split_part(s, '|', 2), e; end if;
   end loop;
   if jsonb_array_length(jc_admin_places_list() -> 'places') <> n + 3 then raise exception 'FAIL CP43b something was written'; end if;
   k := k + 2;
-  -- CP44 each imported place logged once per import, naming the place only
+  -- CP44 each imported place logged once per import (3 + 3 + 1), naming the place only
   execute 'reset role';
-  if (select count(*) from jc_admin_log where community_id = 'testville69' and action = 'place_import') <> 6
+  if (select count(*) from jc_admin_log where community_id = 'testville69' and action = 'place_import') <> 7
      or exists (select 1 from jc_admin_log where community_id = 'testville69' and action = 'place_import'
                   and (select array_agg(kk) from jsonb_object_keys(target) kk) is distinct from array['place']) then
     raise exception 'FAIL CP44 import log'; end if;
@@ -338,23 +347,39 @@ begin
   if e is distinct from 'RATE_LIMITED/' || today_plus30 or pg_temp.s69_row(pu) ->> 'again_on' <> today_plus30 then
     raise exception 'FAIL CP11 again → % (%)', e, pg_temp.s69_row(pu); end if;
   k := k + 2;
-  -- CP12 a second home's "open" makes it Open; counts with the latest date; another home's again_on is null
+  -- CP12 a second home's "open" makes it Open; counts with the latest date; another home's again_on is null.
+  -- The first report is made an hour old first: the flip's status_at is that report's time, so both still count.
+  perform pg_temp.s69_pg(format($q$update jc_places set status_at = now() - interval '2 hours' where id = %L$q$, pu));
+  perform pg_temp.s69_pg(format($q$update jc_place_reports set created_at = now() - interval '1 hour' where place_id = %L$q$, pu));
+  perform pg_temp.s69_as(a1);
+  seen := (select (x ->> 'updated_at')::timestamptz from jsonb_array_elements(jc_admin_places_list() -> 'places') x
+            where (x ->> 'id')::uuid = pu);
   perform pg_temp.s69_as(r2);
   if pg_temp.s69_rep(pu, 'open') <> 'opened' then raise exception 'FAIL CP12 second home'; end if;
+  perform pg_temp.s69_as(a1);
+  -- CP29 a flip by residents makes an admin's open edit form STALE (it can't save the old status back)
+  if pg_temp.s69_err(format('select jc_admin_place_save(%L, ''{"group": "parks", "kind": "park", "name_en": "Pocket Park (sample)"}'', %L)', pu, seen))
+     is distinct from 'STALE' then raise exception 'FAIL CP29 flip → stale'; end if;
+  if (select (x ->> 'status_at')::timestamptz from jsonb_array_elements(jc_admin_places_list() -> 'places') x
+       where (x ->> 'id')::uuid = pu) <> now() - interval '1 hour' then
+    raise exception 'FAIL CP12c status_at = the earliest counted report'; end if;
   perform pg_temp.s69_as(r3);
   v := pg_temp.s69_row(pu);
   if v ->> 'status' <> 'open' or (v ->> 'open_count')::int <> 2
      or v ->> 'open_last' <> to_char((now() at time zone 'Asia/Dubai')::date, 'YYYY-MM-DD')
      or v ->> 'again_on' is not null or v ->> 'checked' is null then
     raise exception 'FAIL CP12b open: %', v; end if;
-  k := k + 2;
-  -- CP13 two homes' "Temporarily closed" on an Open place → Closed for now at once, and into Places to Check
+  k := k + 4;
+  -- CP13 two homes' "Temporarily closed" on an Open place → Closed for now at once, and into Places to Check.
+  -- The first is made 30 minutes old: after the flip both closed reports count, and the hour-old "open" no longer does
   if pg_temp.s69_rep(pu, 'temp_closed') <> 'counted' or pg_temp.s69_row(pu) ->> 'status' <> 'open' then
     raise exception 'FAIL CP13 first closed report'; end if;
+  perform pg_temp.s69_pg(format($q$update jc_place_reports set created_at = now() - interval '30 minutes' where place_id = %L and home_id = %L$q$, pu, h3));
   perform pg_temp.s69_as(r4);
   if pg_temp.s69_rep(pu, 'temp_closed') <> 'closed' then raise exception 'FAIL CP13b second'; end if;
   v := pg_temp.s69_row(pu);
-  if v ->> 'status' <> 'closed_now' or (v ->> 'closed_count')::int <> 2 then raise exception 'FAIL CP13c: %', v; end if;
+  if v ->> 'status' <> 'closed_now' or (v ->> 'closed_count')::int <> 2 or (v ->> 'open_count')::int <> 1 then
+    raise exception 'FAIL CP13c: %', v; end if;
   perform pg_temp.s69_as(a1);
   if not exists (select 1 from jsonb_array_elements(jc_admin_places_list() -> 'checks') x
                   where (x ->> 'place')::uuid = pu and x ->> 'kind' = 'temp_closed' and (x ->> 'homes')::int = 2) then
@@ -423,7 +448,7 @@ begin
   -- CP28 the report row holds the home, the choice, the date and the note
   execute 'reset role';
   if not exists (select 1 from jc_place_reports where place_id = px and home_id = h3 and kind = 'details'
-                   and note = 'Opening hours changed (sample)' and created_at = now() and lat is null) then
+                   and note = 'Opening hours changed (sample)' and created_at between now() and clock_timestamp() and lat is null) then
     raise exception 'FAIL CP28 report row'; end if;
   execute 'set local role authenticated';
   k := k + 1;
@@ -456,6 +481,8 @@ begin
   perform pg_temp.s69_as(r2);
   if pg_temp.s69_rep(pr, 'open') <> 'counted' then raise exception 'FAIL CP22 181 days counted'; end if;
   perform pg_temp.s69_pg(format($q$update jc_place_reports set created_at = now() - interval '179 days' where place_id = %L and home_id = %L$q$, pr, h1));
+  -- r2's report leaves the window too, so r3's makes exactly two homes only if the 179-day one counts (review 3)
+  perform pg_temp.s69_pg(format($q$update jc_place_reports set created_at = now() - interval '181 days' where place_id = %L and home_id = %L$q$, pr, h2));
   perform pg_temp.s69_as(r3);
   if pg_temp.s69_rep(pr, 'open') <> 'opened' then raise exception 'FAIL CP22b 179 days'; end if;
   k := k + 2;
@@ -492,6 +519,9 @@ begin
   perform pg_temp.s69_as(a1);
   perform jc_admin_places_import((select jsonb_agg(jsonb_build_object('group', 'parks', 'kind', 'other',
                                     'name_en', 'Bench ' || x || ' (sample)', 'ref', 'S69-D' || x)) from generate_series(1, 21) x));
+  execute 'reset role';
+  select count(*) into m0 from jc_place_reports where home_id = h4 and created_at > now() - interval '24 hours';
+  execute 'set local role authenticated';
   perform pg_temp.s69_as(r4);
   i := 0; e := null;
   for u in select (x ->> 'id')::uuid from jsonb_array_elements(jc_places_list()) x where x ->> 'name_en' like 'Bench %' loop
@@ -502,7 +532,7 @@ begin
   execute 'reset role';
   select count(*) into n from jc_place_reports where home_id = h4 and created_at > now() - interval '24 hours';
   execute 'set local role authenticated';
-  if e is null or e not like 'RATE_LIMITED/%' or n <> 20 or i < 10 then
+  if e is null or e not like 'RATE_LIMITED/%' or n <> 20 or i <> 20 - m0 then
     raise exception 'FAIL CP26 daily cap: % after % (% today)', e, i, n; end if;
   k := k + 1;
 
@@ -548,10 +578,20 @@ begin
   if exists (select 1 from jsonb_array_elements(jc_admin_places_list() -> 'checks') x where (x ->> 'place')::uuid = px) then
     raise exception 'FAIL CP53c items left'; end if;
   k := k + 2;
+  -- CP56 acting on an item deletes only the reports the admin saw: a newer one comes back as a new item
+  select (x ->> 'report')::uuid into rep from jsonb_array_elements(jc_admin_places_list() -> 'checks') x
+   where (x ->> 'place')::uuid = pc and x ->> 'kind' = 'temp_closed';
+  perform pg_temp.s69_pg(format($q$insert into jc_place_reports (place_id, community_id, home_id, kind, to_check, created_at)
+                                   values (%L, 'testville69', %L, 'temp_closed', true, clock_timestamp() + interval '1 minute')$q$, pc, h3));
+  perform jc_admin_place_check(pc, 'dismiss', rep);
+  if (select (x ->> 'homes')::int from jsonb_array_elements(jc_admin_places_list() -> 'checks') x
+       where (x ->> 'place')::uuid = pc and x ->> 'kind' = 'temp_closed') is distinct from 1 then
+    raise exception 'FAIL CP56 newer report kept: %', jc_admin_places_list() -> 'checks'; end if;
+  k := k + 1;
   -- CP54 every action logged one row naming the place only (use_pin in CP20 came before m0)
   execute 'reset role';
   select count(*) into m1 from jc_admin_log where community_id = 'testville69' and action = 'place_check';
-  if m1 - m0 <> 6 or exists (select 1 from jc_admin_log where community_id = 'testville69' and action = 'place_check'
+  if m1 - m0 <> 7 or exists (select 1 from jc_admin_log where community_id = 'testville69' and action = 'place_check'
                                  and target <> jsonb_build_object('place', target ->> 'place')) then
     raise exception 'FAIL CP54 check log: %', m1 - m0; end if;
   execute 'set local role authenticated';

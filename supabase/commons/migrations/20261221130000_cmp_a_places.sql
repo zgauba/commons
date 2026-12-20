@@ -29,6 +29,9 @@
 --    jc_admin_places_still_open(p_ids)                     Mark All Still Open
 --    jc_admin_community_homes_set(p_on)                    modules.community.homes (missing = on)
 --    A NEW place whose source is `developer` is stored unconfirmed when Open is sent (form and import); `coming` stays.
+--    The form sends the whole place every save (an omitted optional key, ref included, is cleared, as Info pages do);
+--    an import UPDATE changes only the keys its row has.
+--    Retention: every place report goes 180 days after it was made, also one still in Places to Check.
 -- 5. Replaced bodies (LIVE definitions read 2026-12-20 with pg_get_functiondef + the lines marked CMP; signatures,
 --    volatility, SECURITY DEFINER, search_path and grants unchanged). At integration, re-read the live bodies and
 --    rebuild these two if another lane changed them first (FBR may add a step to records_retention):
@@ -126,6 +129,7 @@ as $$
   select coalesce(jc_place_kinds() -> p_grp ? p_kind, false);
 $$;
 
+-- Only ever WIDEN the kind list: narrowing it would leave stored rows failing this check on a dump / restore.
 alter table public.jc_places add constraint jc_places_kind_ok check (jc_place_kind_ok(grp, kind));
 
 -- Great-circle distance in km (haversine).
@@ -172,14 +176,18 @@ begin
   -- the pin: both numbers or both absent / null
   if (jsonb_typeof(p -> 'lat') is distinct from 'number' and coalesce(jsonb_typeof(p -> 'lat'), 'null') <> 'null')
      or (jsonb_typeof(p -> 'lng') is distinct from 'number' and coalesce(jsonb_typeof(p -> 'lng'), 'null') <> 'null')
-     or ((jsonb_typeof(p -> 'lat') = 'number') <> (jsonb_typeof(p -> 'lng') = 'number')) then
+     or ((coalesce(jsonb_typeof(p -> 'lat'), 'null') = 'number')
+         <> (coalesce(jsonb_typeof(p -> 'lng'), 'null') = 'number')) then   -- review M1: an absent key is NULL, not false
     raise exception 'BAD_FIELDS' using detail = 'pin';
   end if;
   if jsonb_typeof(p -> 'lat') = 'number' then
+    -- range-checked as numeric first: 1e400 would otherwise raise a raw cast error (review L1 / database 8)
+    if abs((p ->> 'lat')::numeric) > 90 or abs((p ->> 'lng')::numeric) > 180 then
+      raise exception 'BAD_FIELDS' using detail = 'pin';
+    end if;
     v_lat := (p ->> 'lat')::double precision; v_lng := (p ->> 'lng')::double precision;
     select map_lat, map_lng into c from jc_communities where id = p_comm;
-    if v_lat not between -90 and 90 or v_lng not between -180 and 180
-       or jc_place_km(c.map_lat, c.map_lng, v_lat, v_lng) > 15 then
+    if coalesce(jc_place_km(c.map_lat, c.map_lng, v_lat, v_lng) > 15, true) then
       raise exception 'BAD_FIELDS' using detail = 'pin';
     end if;
     v_lat := round(v_lat::numeric, 6); v_lng := round(v_lng::numeric, 6);
@@ -213,13 +221,13 @@ language plpgsql set search_path = public, pg_temp
 as $$
 declare pl public.jc_places; v_status text := f ->> 'status'; v_checked timestamptz;
 begin
-  v_checked := (f ->> 'checked_on')::date::timestamptz;
+  v_checked := ((f ->> 'checked_on')::date)::timestamp at time zone 'UTC';   -- not the session TimeZone (review 6)
   if p_id is null then
     if f ->> 'source' = 'developer' and v_status = 'open' then v_status := 'unconfirmed'; end if;
     insert into jc_places (community_id, grp, kind, name_en, name_ar, note_en, note_ar, lat, lng, status, status_at,
                            checked_at, source, evidence, ref, updated_at, updated_by)
     values (p_comm, f ->> 'grp', f ->> 'kind', f ->> 'name_en', f ->> 'name_ar', f ->> 'note_en', f ->> 'note_ar',
-            (f ->> 'lat')::double precision, (f ->> 'lng')::double precision, v_status, now(),
+            (f ->> 'lat')::double precision, (f ->> 'lng')::double precision, v_status, clock_timestamp(),
             coalesce(v_checked, case when v_status = 'open' then now() end),
             f ->> 'source', f ->> 'evidence', f ->> 'ref', clock_timestamp(), auth.uid())
     returning * into pl;
@@ -232,7 +240,7 @@ begin
          note_en = f ->> 'note_en', note_ar = f ->> 'note_ar',
          lat = (f ->> 'lat')::double precision, lng = (f ->> 'lng')::double precision,
          status = v_status,
-         status_at = case when status is distinct from v_status then now() else status_at end,
+         status_at = case when status is distinct from v_status then clock_timestamp() else status_at end,
          checked_at = coalesce(v_checked,
                                case when v_status = 'open' and status is distinct from 'open' then now() end, checked_at),
          source = f ->> 'source', evidence = f ->> 'evidence', ref = f ->> 'ref',
@@ -336,10 +344,11 @@ begin
     raise exception 'RATE_LIMITED' using detail = to_char(((v_first + interval '24 hours') at time zone c.tz)::date, 'YYYY-MM-DD');
   end if;
 
-  insert into jc_place_reports (place_id, community_id, home_id, kind, note, lat, lng, to_check)
+  -- clock_timestamp: a report that waited on the place lock behind an admin's status change counts after it (review 5)
+  insert into jc_place_reports (place_id, community_id, home_id, kind, note, lat, lng, to_check, created_at)
   values (p_place, v_comm, v_home, p_kind, v_note,
           case when p_kind = 'pin' then round(p_lat::numeric, 6) end, case when p_kind = 'pin' then round(p_lng::numeric, 6) end,
-          p_kind in ('closed_good', 'never', 'details', 'pin'));
+          p_kind in ('closed_good', 'never', 'details', 'pin'), clock_timestamp());
 
   if p_kind in ('open', 'temp_closed') then
     -- the earliest report of each home that counts (at or after status_at, within 180 days); two homes = the rule
@@ -352,7 +361,9 @@ begin
         update jc_places set checked_at = now() where id = p_place;
         v_outcome := 'checked';
       elsif n >= 2 then
-        update jc_places set status = 'open', status_at = v_first, checked_at = now() where id = p_place;
+        -- updated_at moves so an admin's open edit form gets STALE instead of overwriting the flip (review 1)
+        update jc_places set status = 'open', status_at = v_first, checked_at = now(), updated_at = clock_timestamp()
+         where id = p_place;
         v_outcome := 'opened';
       end if;
     elsif n >= 2 and pl.status in ('open', 'unconfirmed', 'coming') then
@@ -362,7 +373,7 @@ begin
       if pl.status = 'coming' then
         v_outcome := 'to_check';
       else
-        update jc_places set status = 'closed_now', status_at = v_first where id = p_place;
+        update jc_places set status = 'closed_now', status_at = v_first, updated_at = clock_timestamp() where id = p_place;
         v_outcome := 'closed';
       end if;
     end if;
@@ -446,7 +457,7 @@ create function public.jc_admin_places_import(p_rows jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 declare v_comm text; r jsonb; i int := 0; f jsonb; v_id uuid; v_added int := 0; v_updated int := 0; d text; n int;
-        v_ids uuid[] := '{}'; v_refs text[] := '{}'; pl public.jc_places;
+        v_ids uuid[] := '{}'; v_refs text[] := '{}'; pl public.jc_places; v_ref text;
 begin
   v_comm := jc_assert_admin('community');
   if p_rows is null or jsonb_typeof(p_rows) <> 'array' or jsonb_array_length(p_rows) = 0 then
@@ -456,20 +467,28 @@ begin
   perform 1 from jc_communities where id = v_comm for no key update;
   for r in select x from jsonb_array_elements(p_rows) x loop
     i := i + 1;
+    v_id := null; v_ref := null;
     begin
+      if jsonb_typeof(r) <> 'object' then raise exception 'BAD_FIELDS' using detail = 'place'; end if;
+      v_ref := jc_info_text(r, 'ref', 60, false);
+      if v_ref is not null then
+        if v_ref = any(v_refs) then raise exception 'BAD_FIELDS' using detail = 'ref'; end if;
+        v_refs := v_refs || v_ref;
+        select id into v_id from jc_places where community_id = v_comm and ref = v_ref for no key update;
+      end if;
+      if v_id is not null then
+        -- an update changes only the keys the row has: a file without a status / pin / note column keeps what the
+        -- place has (residents' Open, a used suggested pin, the form's notes) (review 2)
+        select jsonb_strip_nulls(jsonb_build_object('group', grp, 'kind', kind, 'name_en', name_en, 'name_ar', name_ar,
+                 'note_en', note_en, 'note_ar', note_ar, 'lat', lat, 'lng', lng, 'status', status, 'source', source,
+                 'evidence', evidence)) || r
+          into r from jc_places where id = v_id;
+      end if;
       f := jc_place_fields(r, v_comm);
     exception when raise_exception then
       get stacked diagnostics d = pg_exception_detail;
       raise exception 'BAD_FIELDS' using detail = i || ':' || coalesce(nullif(d, ''), 'place');
     end;
-    if f ->> 'ref' is not null then
-      if f ->> 'ref' = any(v_refs) then raise exception 'BAD_FIELDS' using detail = i || ':ref'; end if;
-      v_refs := v_refs || (f ->> 'ref');
-    end if;
-    v_id := null;
-    if f ->> 'ref' is not null then
-      select id into v_id from jc_places where community_id = v_comm and ref = f ->> 'ref' for no key update;
-    end if;
     pl := jc_place_write(v_comm, v_id, f, true);
     if v_id is null then v_added := v_added + 1; else v_updated := v_updated + 1; end if;
     v_ids := v_ids || pl.id;
@@ -518,7 +537,7 @@ begin
     raise exception 'BAD_FIELDS' using detail = 'action';
   end if;
   if p_action = 'reopen' then
-    update jc_places set status = 'open', status_at = now(), checked_at = now(), updated_at = clock_timestamp(),
+    update jc_places set status = 'open', status_at = clock_timestamp(), checked_at = now(), updated_at = clock_timestamp(),
                          updated_by = auth.uid()
      where id = p_place;
   elsif p_action = 'use_pin' then
@@ -528,7 +547,8 @@ begin
   if rp.kind in ('details', 'pin') then
     delete from jc_place_reports where id = rp.id;
   else
-    delete from jc_place_reports where place_id = p_place and kind = rp.kind and to_check;
+    -- only what the admin saw: `report` is the item's latest report at list time; newer ones come back as a new item
+    delete from jc_place_reports where place_id = p_place and kind = rp.kind and to_check and created_at <= rp.created_at;
   end if;
   perform jc_admin_log_add(v_comm, 'place_check', jsonb_build_object('place', p_place));
   select * into pl from jc_places where id = p_place;
