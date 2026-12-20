@@ -19,8 +19,6 @@ var signinEmail = "";   /* sign-up → Sign In hand-off (email taken / confirm f
 var handedEmail = "";   /* the email that hand-off was for: a different one signing in drops the typed name (shared phone) */
 var state = null;       /* last jcState() */
 var joinAgreed = false; /* CNS: the join box was ticked on this page visit (memory only); the record is made before jc_join */
-var justJoined = false; /* AHS: this page's own jc_join just worked → "Stay in the loop" once, then on; memory only */
-var loop = { st: null, on: false, busy: false, unknown: false };   /* AHS: this device's jc_push_status; Turned on here */
 
 /* Supabase Auth errors → our codes (err_* strings). Codes first, messages as a
    fallback for servers that predate error codes. */
@@ -41,10 +39,21 @@ function authCode(err){
   return "UNKNOWN";
 }
 
-function field(id, labelKey, type, autocomplete){
-  return '<label>' + esc(jcT(labelKey)) +
+function field(id, labelKey, type, autocomplete, req){
+  return '<label>' + (req ? reqText(labelKey) : esc(jcT(labelKey))) +
     '<input id="' + id + '" type="' + type + '" autocomplete="' + autocomplete + '" required></label>';
 }
+/* SGN (docs/plans/SGN-contract.md row 5): sign-up fields carry a * and the form one "*Required" line at its foot; the
+   input's own `required` is what a screen reader announces, so the star is hidden from it */
+/* one span: label is a flex column, so a bare star would sit on a line of its own */
+function reqText(key){ return '<span>' + esc(jcT(key)) + '<span class="req" aria-hidden="true">*</span></span>'; }
+function reqNote(){ return '<p class="help" id="reqNote">' + esc(jcT("sgn_required")) + '</p>'; }
+function nameField(){
+  return '<label>' + reqText("mh_name") +
+    '<input id="dname" type="text" maxlength="40" autocomplete="nickname" dir="auto" required></label>';
+}
+/* SGN row 1: "Step 1 of 4" (an invitee's "home" step is the invite question, so 3) */
+function stepTotal(){ return /\?invite=/.test(NEXT) ? 3 : 4; }
 /* page helpers: the shared copies in assets/api.js (structural audit SA-1) */
 var msgBox = jcMsgBox, showErr = jcShowErr, showOk = jcShowOk, busy = jcBusy, on = jcOn;
 function linkBtn(id, key){ return '<button type="button" id="' + id + '">' + esc(jcT(key)) + '</button>'; }
@@ -104,20 +113,21 @@ var VIEWS = {
     if (!joinCode) return show("code");
     el("view").innerHTML =
       '<h1>' + esc(jcT("join_account_title")) + '</h1>' +
+      '<p class="sub" id="sgnStep">' + esc(jcFmt("sgn_step", { n: 1, t: stepTotal() })) + '</p>' +
       '<form class="panel" id="form" novalidate>' +
-        field("email", "acct_email", "email", "email") +
-        field("password", "acct_password_new", "password", "new-password") +
-        /* SN-2 (Zee 2026-12-09): the name is required, asked here; why and who sees it is said right under it */
-        '<label>' + esc(jcT("mh_name")) +
-          '<input id="dname" type="text" maxlength="40" autocomplete="nickname" dir="auto" required></label>' +
-        '<p class="help" id="dnameHelp">' + esc(jcT("join_name_help")) + '</p>' +
+        field("email", "acct_email", "email", "email", true) +
+        field("password", "acct_password_new", "password", "new-password", true) +
+        /* SN-2 (Zee 2026-12-09): the name is required, asked here (SGN: marked *, no explanation under it) */
+        nameField() +
+        /* CNS (ROADMAP R8 Legal pack): the required box; recorded with its version right before jc_join (doJoin).
+           SGN: before the message line, so "tick the box" shows under the box */
+        jcConsentBoxHtml("join", "../", joinAgreed) +
         msgBox() +
         /* EMAIL_TAKEN: the way to Sign In, right under the message that says to (C1) */
         '<div class="row" id="takenRow" hidden><button class="btn ghost" type="button" id="toSigninTaken">' +
           esc(jcT("acct_signin_btn")) + '</button></div>' +
-        /* CNS (ROADMAP R8 Legal pack): the required box; recorded with its version right before jc_join (doJoin) */
-        jcConsentBoxHtml("join", "../", joinAgreed) +
         '<button class="btn" id="go" type="submit">' + esc(jcT("join_create_btn")) + '</button>' +
+        reqNote() +
       '</form>' +
       '<div class="links">' + linkBtn("back", "acct_back") + '</div>';
     el("dname").value = joinName;
@@ -134,11 +144,10 @@ var VIEWS = {
       '<h1>' + esc(jcT("name_title")) + '</h1>' +
       '<p class="who">' + esc(jcT("acct_signed_in_as")) + ' <b>' + esc(state.email) + '</b></p>' +
       '<form class="panel" id="form" novalidate>' +
-        '<label>' + esc(jcT("mh_name")) +
-          '<input id="dname" type="text" maxlength="40" autocomplete="nickname" dir="auto" required></label>' +
-        '<p class="help" id="dnameHelp">' + esc(jcT("join_name_help")) + '</p>' +
+        nameField() +
         msgBox() +
         '<button class="btn" id="go" type="submit">' + esc(jcT("name_save")) + '</button>' +
+        reqNote() +
       '</form>' +
       '<div class="links">' + linkBtn("signOut", "acct_sign_out_link") + '</div>';
     on("signOut", doSignOut);
@@ -193,41 +202,6 @@ var VIEWS = {
     on("otherEmail", doSignOut);
   },
 
-  /* AHS (docs/plans/AHS-contract.md row 4): optional, once, right after the account is made and joined, before the
-     home claim. Why first; then by phone: iPhone in Safari → the Add to Home Screen steps (no Turn On: it can't work
-     there); iPhone app, Android, desktop → Turn On (+ install steps, recommended); another Android browser or no push →
-     open in Chrome / Safari first; blocked → where to fix it. Always Later. No email yet (waits for the daily digest). */
-  loop: function(){
-    var dev = jcPushState(), p = jcInstallPlatform(), body, foot;
-    var recommended = function(){
-      return (p === "app" ? "" : '<p class="help">' + esc(jcT("ahs_recommended")) + '</p>' + jcInstallStepsHtml(p, { ghost: true })) +
-        jcInstallWaHtml(p) + (p === "app" ? "" : jcInstallLinkHtml("../"));
-    };
-    if (loop.on) {
-      body = '<p class="status ok" id="loopState">' + esc(jcT("ahs_loop_on_ok")) + '</p>';
-      foot = '<a class="btn" id="loopNext" href="' + esc(NEXT) + '">' + esc(jcT("ahs_loop_continue")) + '</a>';
-    } else {
-      foot = '<a class="btn ghost" id="loopLater" href="' + esc(NEXT) + '">' + esc(jcT("ahs_loop_later")) + '</a>';
-      if (dev === "ios") body = jcInstallStepsHtml("iphone") + jcInstallWaHtml("iphone") + jcInstallLinkHtml("../");
-      else if (dev === "unsupported" || p === "android_other")
-        body = '<p class="help" id="loopState">' + esc(jcT("ahs_loop_unsupported")) + '</p>' + jcInstallWaHtml(p) + jcInstallLinkHtml("../");
-      else if (dev === "denied")
-        body = '<p class="status warn" id="loopState">' + esc(jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied")) + '</p>' + recommended();
-      /* the status or config read failed: still the step, minus Turn On (no key known to turn on with) */
-      else if (loop.unknown) body = recommended();
-      else body = '<button class="btn" type="button" id="loopOn">' + esc(jcT("wp_turn_on")) + '</button>' + recommended();
-    }
-    el("view").innerHTML =
-      '<h1>' + esc(jcT("ahs_loop_title")) + '</h1>' +
-      '<p class="sub">' + esc(jcT("ahs_loop_lede")) + '</p>' +
-      '<div class="panel jcstack" id="loop">' +
-        '<p class="help" id="loopWhy">' + esc(jcT("ahs_why")) + '</p>' + body + msgBox() + foot +
-      '</div>';
-    jcInstallWire();
-    on("loopOn", doLoopOn);
-    if (!loop.watch) { loop.watch = true; jcInstallOnChange(function(){ if (current === "loop" && !loop.busy) show("loop"); }); }
-  },
-
   member: function(){
     var home = state.me && state.me.home;
     el("view").innerHTML =
@@ -267,8 +241,7 @@ function afterAuth(){
       joinCode = "";
       if (needsName(s)) { show("name"); return; }
       jcCommunityRemember(s.me && s.me.community);   /* LV2: signed in = their own community, on this phone from now on */
-      if (justJoined) return loopOrNext();
-      location.href = NEXT;
+      location.href = NEXT;   /* SGN: a new sign-up goes on to Your Home (step 2); Stay in the loop is step 4, on My Home */
       return;
     }
     if (s.status === "not_member") { show("code"); return; }
@@ -327,11 +300,10 @@ function doJoin(btnId){
   /* CNS: the consent record first; if it fails, no jc_join (a member is never made without one) */
   return jcConsentRecord("join")
     .then(function(){ return rpc("jc_join_v2", { p_community: jcCommunity(), p_code: joinCode }); })   /* CGT: the gated join */
-    .then(function(){ joinCode = ""; justJoined = true; return saveJoinName(); })
+    .then(function(){ joinCode = ""; return saveJoinName(); })
     .then(function(){ return jcJoinSourceNote(NEXT); })   /* MET: how they found Commons, once, totals only; never fails the join */
     .then(function(){ return afterAuth(); })
     .catch(function(e){
-      justJoined = false;                               /* a later sign-in in this page is not a new sign-up (code review L2) */
       return jcState().catch(function(){ return state; }).then(function(s){
         state = s || state;
         if (e.code === "ALREADY_MEMBER_ELSEWHERE" && elsewhere(state)) { joinCode = ""; busy(btnId, false); show("elsewhere"); return; }
@@ -367,46 +339,9 @@ function doSaveName(){
   rpc("jc_display_name_set", { p_name: n })
     .then(function(){
       jcCommunityRemember(state && state.me && state.me.community);
-      if (justJoined) return loopOrNext();
       location.href = NEXT;
     })
     .catch(function(e){ busy("go", false); showErr(e.code || "UNKNOWN"); });
-}
-
-/* AHS: after a new join, "Stay in the loop" unless there's nothing to offer: this device already on, or the server has
-   no push key yet (contract row 4: only those two). A failed status or config read still shows the step, without
-   Turn On (loop.unknown). Never strands the person: every path ends on the step or the home claim. Shown once. */
-function loopOrNext(){
-  justJoined = false;
-  el("view").innerHTML = '<p class="sub">' + esc(jcT("working")) + '</p>';
-  var cfg = communityCfg ? Promise.resolve(communityCfg)
-    : jcAnon("jc_config_get", { p_community: jcCommunity() }).then(function(c){ if (c) communityCfg = c; return c; }, function(){ return null; });
-  var st = jcPushStatus().then(function(s){ return s && typeof s === "object" && !Array.isArray(s) ? s : null; }, function(){ return null; });
-  return Promise.all([st, cfg]).then(function(r){
-    var s = r[0];
-    if (s && (!s.public_key || (s.this_device && jcPushState() === "ok"))) { location.href = NEXT; return; }
-    /* no status, or no config (no kinds to switch on: Turn On would look done with every kind off, code review M2) */
-    loop.unknown = !s || !r[1];
-    loop.st = loop.unknown ? null : s; loop.on = false;
-    show("loop");
-  }).catch(function(){ location.href = NEXT; });   /* a draw error: never stranded on "Working…" (code review M3) */
-}
-/* Turn On from the step: the same first-device rule as My Home (jcPushTurnOnFirst: every kind this person may have) */
-function doLoopOn(){
-  if (loop.busy || !loop.st) return;
-  var go = jcPushTurnOnFirst(loop.st.public_key, jcPushKindList(communityCfg, state && state.me));   /* the prompt, inside the tap */
-  loop.busy = true; busy("loopOn", true);
-  go.then(function(r){
-    loop.busy = false; loop.on = true; loop.st = r.st;
-    show("loop");
-    if (r.kindsFailed) jcSay("err", jcT("wp_on_kinds_fail"));
-  }, function(e){
-    loop.busy = false;
-    var c = e && e.code;
-    if (c === "PUSH_DENIED") return show("loop");            /* now blocked: the step says where to fix it */
-    busy("loopOn", false);
-    jcSay("err", jcT(c === "PUSH_DISMISSED" ? "wp_dismissed" : c === "RATE_LIMITED" ? "wp_rate" : "wp_on_fail"));
-  });
 }
 
 function doForgot(){

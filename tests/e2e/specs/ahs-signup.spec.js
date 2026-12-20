@@ -1,8 +1,10 @@
-// AHS — the optional "Stay in the loop" step right after sign-up (docs/plans/AHS-contract.md row 4).
-// The push APIs are faked (push-backend.js fakePush); the server is push-backend.js + a join flow.
+// AHS — the optional "Stay in the loop" step (docs/plans/AHS-contract.md row 4), since SGN (docs/plans/SGN-contract.md)
+// the LAST sign-up step: Create Your Account → Your Home → Pin → Stay in the loop, on the My Home page. No "See the
+// steps" link any more (SGN row 2). The push APIs are faked (push-backend.js fakePush); the flow is sgn-flow.js.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, MEMBER_NO_HOME } = require("./stub");
+const { stubBackend, HOME_V12_NO_PIN } = require("./stub");
 const { pushBackend, fakePush, EP1, KEY1 } = require("./push-backend");
+const { signUpToPin, sgnBackend, savePin } = require("./sgn-flow");
 
 const UA = {
   android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
@@ -11,43 +13,25 @@ const UA = {
 };
 const WHY = "On iPhone, notifications only work from the Commons app on your Home Screen.";
 
-/* a new person: join code → account (name, email, password) → jc_join_v2; jc_me_get says NOT_MEMBER until then */
-async function signUp(page, back = {}, dev = {}, lang) {
-  const b = pushBackend(back);
-  const st = { member: false };
-  b.rpc.jc_me_get = (a, c) => (!c.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER"));
-  b.rpc.jc_join_v2 = () => { st.member = true; return ok(MEMBER_NO_HOME); };
-  b.rpc.jc_display_name_set = () => ok(MEMBER_NO_HOME);
-  Object.assign(b.rpc, back.over || {});                                     // a spec's own answers (e.g. a failing read)
-  await fakePush(page, dev);
-  if (lang) await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-  const stub = await stubBackend(page, { rpc: b.rpc });
-  await page.goto("account/?view=join");
-  await page.locator("#code").fill("ABCD-EFGH-JK");
-  await page.locator("#go").click();
-  await page.locator("#email").fill("new@example.com");
-  await page.locator("#dname").fill("Sam");
-  await page.locator("#password").fill("long-enough-pw");
-  await page.locator("#cnsJoin").check();   // CNS: the required join box
-  await page.locator("#go").click();
-  return { b, calls: stub.calls };
-}
+/* a new person through account → home → pin; the step (or My Home) comes next */
+const signUp = (page, back, dev, lang) => signUpToPin(page, back, dev, lang);
+const noLink = (page) => expect(page.locator('#loop a[href$="help/install/"]')).toHaveCount(0);
+const atMyHome = (page) => expect(page.locator(".homehead")).toBeVisible();
 const loop = (page) => page.locator("#loop");
 const named = (calls, n) => calls.filter((c) => c.name === n);
 
-test("iPhone Safari: Stay in the loop before the home claim; why, the three steps, WhatsApp line, link; no Turn On, no email box; Later → claim", async ({ page }) => {
+test("iPhone Safari: Stay in the loop after the pin; why, the three steps, WhatsApp line, no link; no Turn On, no email box; Later → My Home", async ({ page }) => {
   await signUp(page);
   await expect(page.locator("h1")).toHaveText("Stay in the loop");
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(loop(page).locator("ol.ahssteps > li")).toHaveCount(3);
   await expect(loop(page)).toContainText("Open Commons from the new iconThen sign in again")   // HLB: step + sub-bullet;
   await expect(loop(page)).toContainText("Opened from WhatsApp? Open this page in Safari first.");
-  await expect(loop(page).locator('a[href="../help/install/"]')).toBeVisible();
+  await noLink(page);
   await expect(page.locator("#loopOn")).toHaveCount(0);
   await expect(loop(page).locator("input[type=checkbox], input[type=email]")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/account\/\?view=join$/);                     // still here: not yet the claim
   await page.locator("#loopLater").click();
-  await expect(page).toHaveURL(/\/commons\/home\/$/);
+  await atMyHome(page);
 });
 
 test("iPhone Safari in Arabic: the why line in Arabic", async ({ page }) => {
@@ -62,15 +46,16 @@ test("iPhone from the Home Screen: why + Turn On, no Add to Home Screen steps", 
   await expect(page.locator("#loopOn")).toHaveText("Turn On Notifications");
   await expect(loop(page).locator(".ahssteps")).toHaveCount(0);
   await expect(loop(page)).not.toContainText("Add to Home Screen");
+  await noLink(page);
 });
 
-test("Android Chrome: why + Turn On + ⋮ install steps (recommended) + link; Turn On asks, subscribes and switches every member kind On", async ({ page }) => {
+test("Android Chrome: why + Turn On + ⋮ install steps (recommended), no link; Turn On asks, subscribes and switches every member kind On", async ({ page }) => {
   const { calls } = await signUp(page, {}, { ua: UA.android });
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(loop(page)).toContainText("⋮");
   await expect(loop(page)).toContainText("recommended, not required");
   await expect(loop(page)).toContainText("Opened from WhatsApp? Open this page in Chrome first.");
-  await expect(loop(page).locator('a[href="../help/install/"]')).toBeVisible();
+  await noLink(page);
   await page.locator("#loopOn").click();
   await expect(loop(page).locator("#loopState")).toHaveText("Notifications are on for this device.");
   expect(named(calls, "jc_push_subscribe")).toHaveLength(1);
@@ -78,7 +63,7 @@ test("Android Chrome: why + Turn On + ⋮ install steps (recommended) + link; Tu
   expect(prefs).toHaveLength(1);
   expect(prefs[0].args.p_kinds).toEqual(["event_open", "event_changed", "event_starting"]);
   await page.locator("#loopNext").click();
-  await expect(page).toHaveURL(/\/commons\/home\/$/);
+  await atMyHome(page);
 });
 
 test("desktop: why + Turn On + the address-bar install line", async ({ page }) => {
@@ -86,6 +71,7 @@ test("desktop: why + Turn On + the address-bar install line", async ({ page }) =
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(page.locator("#loopOn")).toBeVisible();
   await expect(loop(page)).toContainText("address bar");
+  await noLink(page);
 });
 
 test("another Android browser: why + open in Chrome / Safari first + Later; no Turn On", async ({ page }) => {
@@ -94,6 +80,7 @@ test("another Android browser: why + open in Chrome / Safari first + Later; no T
   await expect(loop(page).locator("#loopState")).toHaveText("Open Commons in Chrome (Android) or Safari (iPhone) first to turn on notifications.");
   await expect(page.locator("#loopOn")).toHaveCount(0);
   await expect(page.locator("#loopLater")).toBeVisible();
+  await noLink(page);
 });
 
 test("a browser with no push: why + open in Chrome / Safari first + Later", async ({ page }) => {
@@ -101,14 +88,14 @@ test("a browser with no push: why + open in Chrome / Safari first + Later", asyn
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(loop(page).locator("#loopState")).toContainText("first to turn on notifications");
   await expect(page.locator("#loopOn")).toHaveCount(0);
-  await expect(page.locator("#loopLater")).toBeVisible();
+  await expect(page.locator("#loopLater")).toBeVisible();  await noLink(page);
 });
 
-test("a reload right after sign-up never shows the step again", async ({ page }) => {
+test("a reload on the step never shows it again (My Home instead)", async ({ page }) => {
   await signUp(page, {}, { ua: UA.android });
   await expect(loop(page)).toBeVisible();
   await page.reload();
-  await expect(page.locator("#signOut")).toBeVisible();                       // the signed-in view, settled
+  await atMyHome(page);                                                       // the signed-in My Home, settled
   await expect(page.locator("#loop")).toHaveCount(0);
 });
 
@@ -117,34 +104,45 @@ test("blocked here: why + where to fix it + Later; no Turn On", async ({ page })
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(loop(page).locator("#loopState")).toHaveText("Notifications are blocked for Commons. Turn them on in this browser's site settings for commons.ae.");
   await expect(page.locator("#loopOn")).toHaveCount(0);
-  await expect(page.locator("#loopLater")).toBeVisible();
+  await expect(page.locator("#loopLater")).toBeVisible();  await noLink(page);
 });
 
-// contract row 4: the step is skipped only when already on or with no key; a failed read still shows it (no Turn On)
-for (const [what, over] of [
-  ["the status read fails (500)", { jc_push_status: () => ({ status: 500, body: { message: "boom" } }) }],
-  ["the config read fails (500)", { jc_config_get: () => ({ status: 500, body: { message: "boom" } }) }],
+// contract row 4: the step is skipped only when already on or with no key; a failed read still shows it (no Turn On).
+// A failed config read leaves no villages to claim, so that case starts from a claimed home that still needs its pin.
+for (const [what, over, start] of [
+  ["the status read fails (500)", { jc_push_status: () => ({ status: 500, body: { message: "boom" } }) }, null],
+  ["the config read fails (500)", { jc_config_get: () => ({ status: 500, body: { message: "boom" } }) }, "pin"],
 ]) {
-  test(`${what}: the step still shows (why, Android install steps, link, Later), no Turn On; Later → home claim`, async ({ page }) => {
-    await signUp(page, { over }, { ua: UA.android });
+  test(`${what}: the step still shows (why, Android install steps, Later, no link), no Turn On; Later → My Home`, async ({ page }) => {
+    if (start === "pin") {
+      await sgnBackend(page, { over, member: true, home: HOME_V12_NO_PIN }, { ua: UA.android });
+      await page.goto("account/?next=" + encodeURIComponent("../home/"));
+      await page.locator("#email").fill("a@example.com");
+      await page.locator("#password").fill("correct-horse");
+      await page.locator("#go").click();
+      await expect(page.locator("#sgnStep")).toHaveText("Step 3 of 4 — your home on the map");
+      await savePin(page);
+    } else await signUp(page, { over }, { ua: UA.android });
     await expect(page.locator("h1")).toHaveText("Stay in the loop");
     await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
     await expect(loop(page)).toContainText("⋮");
-    await expect(loop(page).locator('a[href="../help/install/"]')).toBeVisible();
+    await noLink(page);
     await expect(page.locator("#loopOn")).toHaveCount(0);
     await page.locator("#loopLater").click();
-    await expect(page).toHaveURL(/\/commons\/home\/$/);
+    await atMyHome(page);
   });
 }
 
-test("no push key on the server yet: straight to the home claim", async ({ page }) => {
+test("no push key on the server yet: the pin goes straight to My Home", async ({ page }) => {
   await signUp(page, { key: null }, { ua: UA.android });
-  await expect(page).toHaveURL(/\/commons\/home\/$/);
+  await atMyHome(page);
+  await expect(page.locator("#loop")).toHaveCount(0);
 });
 
-test("this device already on: straight to the home claim", async ({ page }) => {
+test("this device already on: the pin goes straight to My Home", async ({ page }) => {
   await signUp(page, { endpoints: [EP1] }, { ua: UA.android, existing: { endpoint: EP1, key: KEY1 } });
-  await expect(page).toHaveURL(/\/commons\/home\/$/);
+  await atMyHome(page);
+  await expect(page.locator("#loop")).toHaveCount(0);
 });
 
 test("an existing member signing in never sees the step; nor does a reload of the account page", async ({ page }) => {
@@ -161,29 +159,16 @@ test("an existing member signing in never sees the step; nor does a reload of th
   await expect(page.locator("#loop")).toHaveCount(0);
 });
 
-// HLF (Zeeshan 2026-12-20: every app screen has the ?): Stay in the loop → Help, Notifications, Turn them on
+// HLF (Zeeshan 2026-12-20: every app screen has the ?): Stay in the loop → Help, Notifications, Turn them on.
+// Since SGN it is step 4, on the My Home page, after the account, the home and the pin.
 test("HLF: the ? on Stay in the loop lands on its Help section (EN + AR)", async ({ page }) => {
   const { helpLands } = require("./hlf-x");
-  const b = pushBackend({});
-  const st = { member: false };
-  b.rpc.jc_me_get = (a, c) => (!c.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER"));
-  b.rpc.jc_join_v2 = () => { st.member = true; return ok(MEMBER_NO_HOME); };
-  b.rpc.jc_display_name_set = () => ok(MEMBER_NO_HOME);
-  await fakePush(page, {});
-  await stubBackend(page, { rpc: b.rpc });
-  await page.goto("account/");
+  const { st } = await signUpToPin(page);
+  await expect(loop(page)).toBeVisible();
   await helpLands(page, async (p) => {
-    // a new person each time: signed out, not yet a member
-    st.member = false;
-    await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)));
-    await p.goto("account/?view=join");
-    await p.locator("#code").fill("ABCD-EFGH-JK");
-    await p.locator("#go").click();
-    await p.locator("#email").fill("new@example.com");
-    await p.locator("#dname").fill("Sam");
-    await p.locator("#password").fill("long-enough-pw");
-    await p.locator("#cnsJoin").check();
-    await p.locator("#go").click();
+    st.home = Object.assign({}, st.home, { lat: null, lng: null, pin_set_at: null });   // a first pin again → step 4
+    await p.goto("home/?view=pin");
+    await savePin(p);
     await expect(loop(p)).toBeVisible();
   }, "notifications/#turn-on");
 });

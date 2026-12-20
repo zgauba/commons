@@ -27,9 +27,7 @@ Object.assign(JC_HELP.text, {
               "See also: [[privacy]]." ]],
             "Tick the box to say you have read the {{leg_privacy_title}} and agree to the {{leg_terms_title}}.",
             "Tap {{join_create_btn}}.",
-            ["Next comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen and notifications.", [
-              "Tap {{ahs_loop_later}} to skip it.",
-              "You can do it any time: [[install]]." ]] ]],
+            "Next: claim your home, then pin it on the map." ]],
           ["note", "One email belongs to one community at a time. If yours is in another one, Commons offers {{elsewhere_other}}."] ] },
         { id: "claim-home", h: "Claim your home", b: [
           ["ul", [
@@ -44,10 +42,13 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["Move the map until the ring sits on your roof.", [
               "{{pin_locate}} centres the map on where you are." ]],
-            ["Tick the box to confirm you understand that neighbours see your home's location on the community map.", [
-              "They see your house number, nothing else." ]],
+            ["Tick \u201cMy home will show on the community map\u201d.", [
+              "Neighbours see your house number, nothing else." ]],
             "Tap {{pin_save}}.",
-            "To move the pin later: {{tab_my_home}} → {{mh_tab_home}} → {{mh_pin_btn}}." ]] ] },
+            "To move the pin later: {{tab_my_home}} → {{mh_tab_home}} → {{mh_pin_btn}}.",
+            ["Last comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen and notifications.", [
+              "Tap {{ahs_loop_later}} to skip it.",
+              "You can do it any time: [[install]]." ]] ]] ] },
         { id: "sign-in", h: "Signing in", b: [
           ["ul", [
             "Tap {{nav_sign_in}}.",
@@ -96,9 +97,7 @@ Object.assign(JC_HELP.text, {
               "انظر أيضاً: [[privacy]]." ]],
             "ضع علامة في المربع لتؤكد أنك قرأت {{leg_privacy_title}} وتوافق على {{leg_terms_title}}.",
             "اضغط {{join_create_btn}}.",
-            ["بعدها تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات.", [
-              "اضغط {{ahs_loop_later}} لتخطّيها.",
-              "يمكنك فعل ذلك في أي وقت: [[install]]." ]] ]],
+            "بعدها: سجّل منزلك، ثم ثبّته على الخريطة." ]],
           ["note", "البريد الواحد ينتمي إلى مجتمع واحد في كل مرة. إن كان بريدك في مجتمع آخر فسيعرض كومنز {{elsewhere_other}}."] ] },
         { id: "claim-home", h: "تسجيل منزلك", b: [
           ["ul", [
@@ -113,10 +112,13 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["حرّك الخريطة حتى تستقر الحلقة على سطح منزلك.", [
               "يضع {{pin_locate}} الخريطة على مكانك الحالي." ]],
-            ["ضع علامة في المربع لتؤكد أنك تفهم أن الجيران يرون موقع منزلك على خريطة المجتمع.", [
-              "يرون رقم منزلك فقط ولا شيء غيره." ]],
+            ["ضع علامة على «سيظهر منزلي على خريطة المجتمع».", [
+              "يرى الجيران رقم منزلك فقط ولا شيء غيره." ]],
             "اضغط {{pin_save}}.",
-            "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_home}} ← {{mh_pin_btn}}." ]] ] },
+            "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_home}} ← {{mh_pin_btn}}.",
+            ["في النهاية تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات.", [
+              "اضغط {{ahs_loop_later}} لتخطّيها.",
+              "يمكنك فعل ذلك في أي وقت: [[install]]." ]] ]] ] },
         { id: "sign-in", h: "تسجيل الدخول", b: [
           ["ul", [
             "اضغط {{nav_sign_in}}.",
