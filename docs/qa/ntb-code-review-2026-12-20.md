@@ -34,3 +34,13 @@ Three rounds (cap). Round 1 (5cbbe94): NOT READY (rows 3, 8, 11, 12 + intent). R
 | intent check | FAIL | no recorded intent PASS for the contract as first committed (5dd5dd07; recorded FIX, then ASK on round 2). Not fixable by the builder: Zeeshan's call |
 
 EVALUATOR: NOT READY head=0929aa0f6a3e279db36cc00950787b3b7f023a33 contract=e88d7439
+
+## After round 3 (no further evaluator round: the 3-round cap is spent; for Zeeshan to accept)
+
+| Item | What changed |
+|---|---|
+| Intent check | Run in session d66c4df4 (where his NTB words and his "ok with your reco on bell dismissed" are recorded). Round 1 on contract e88d7439: **FIX**, one gap: his 19:23Z rule "a space after each major bullet and its sub-bullets" had no row. Applied (tightening only): rows 1 and 7 proofs now measure the gap between main bullets vs a bullet's own sub-bullets (card and bell window, iPhone variant, EN + AR; `ntb-card.spec.js`, `ntb-bell.spec.js` `bulletGaps`), `.ntbsteps` gap 8→14 px, a Re-agreed line for #1, #7, stale status line and premortem row 5 updated. Round 2 on the file as committed: **INTENT: PASS contract=4680d39f** (the verdict is recorded here, not in the contract, so the hash stays what it judged). Known cosmetic leftover: the contract's "Plan:" status line reads garbled; fixing it would change the hash. |
+| Row 10 (was FAIL) | The modules-off test now runs row 9's full check at 320 px on the hub, My Home, Cats, The Community and Marketplace, in EN and AR, with a long and a short name: one row, every control inside the viewport, no overflow, the name cut only when long. 8/8 on Chromium and WebKit locally. |
+| Row 3 (HUMAN) | Unchanged. Re-agreed (self): the reason line is in the info note instead of a body bullet; the bell line is now worded exactly as the Check quotes it ("…remind you; tap it for the steps."). Zeeshan to accept. |
+| Row 8 (HUMAN) | Unchanged. Re-agreed (self): `#jcHelpClose` no longer exists; the proof is the ? at 30×30 and a window's Close staying a pill. Zeeshan to accept. |
+| Screenshots | The "denied" screenshots are renamed `blocked` as the contract says (`card-blocked-*`, `bell-modal-blocked-*`). |

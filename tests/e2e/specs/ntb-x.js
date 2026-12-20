@@ -48,7 +48,19 @@ const SHOTS = path.join(__dirname, "../../../docs/qa/ntb");
 async function shot(page, name, locator) {
   if (!process.env.NTB_SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
-  await (locator || page).screenshot({ path: path.join(SHOTS, name + ".png") });
+  await (locator || page).screenshot({ path: path.join(SHOTS, name.replace("-denied-", "-blocked-") + ".png") });   // the contract calls this reason "blocked"
 }
 
-module.exports = { ntbHub, setFlag, flag, bell, card, DEV, REASONS, UA, SIGNED_IN, NO_BELL, LONG_EN, LONG_AR, shot };
+/* Zeeshan 2026-12-19: space after each main bullet and its sub-bullets. The gap between two main bullets must be clearly
+   bigger than the gap between a main bullet's own line and its sub-bullets. `list` = the ul.ntbsteps locator. */
+async function bulletGaps(list) {
+  return list.evaluate((ul) => {
+    const lis = [...ul.children];
+    const first = lis[0], sub = first.querySelector("ul");
+    const textBottom = (li) => { const r = document.createRange(); r.setStart(li, 0); r.setEndAfter(li.firstChild); return r.getBoundingClientRect().bottom; };
+    return { between: lis[1].getBoundingClientRect().top - first.getBoundingClientRect().bottom,
+             within: sub.getBoundingClientRect().top - textBottom(first) };
+  });
+}
+
+module.exports = { bulletGaps, ntbHub, setFlag, flag, bell, card, DEV, REASONS, UA, SIGNED_IN, NO_BELL, LONG_EN, LONG_AR, shot };

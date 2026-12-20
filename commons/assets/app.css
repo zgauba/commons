@@ -374,7 +374,7 @@ ol.ahssteps{list-style:none; padding-inline-start:0}
 /* key information: the circled "i" at the start edge (right in Arabic), then the line */
 .ntbnote{display:flex; align-items:flex-start; gap:10px; margin:8px 0; font-size:14px; line-height:1.45; color:var(--jc-ink); text-align:start}
 .ntbinfo{flex:0 0 18px; align-self:flex-start; color:var(--jc-accent); margin-top:3px}
-.ntbsteps{margin:6px 0 0; padding-inline-start:20px; list-style-type:disc; display:flex; flex-direction:column; gap:8px; font-size:14px; line-height:1.45; text-align:start}
+.ntbsteps{margin:6px 0 0; padding-inline-start:20px; list-style-type:disc; display:flex; flex-direction:column; gap:14px; font-size:14px; line-height:1.45; text-align:start}
 .ntbsteps ul{margin:4px 0 0; padding-inline-start:18px; display:flex; flex-direction:column; gap:3px; list-style-type:circle}
 /* with the bell the bar is tight at 320px: close the gaps a little so a short name still fits in full */
 .topbar:has(.ntbbell){gap:6px}

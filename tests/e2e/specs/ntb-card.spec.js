@@ -2,7 +2,7 @@
 // button, the warning before it, and "dismissed" kept on this phone only. Every module on. Screenshots: NTB_SHOTS=1.
 const { test, expect, devices } = require("@playwright/test");
 const { hubMarket } = require("./backends");
-const { ntbHub, setFlag, flag, bell, card, DEV, REASONS, shot } = require("./ntb-x");
+const { ntbHub, setFlag, flag, bell, card, DEV, REASONS, bulletGaps, shot } = require("./ntb-x");
 
 const KEY_EN = {
   ios: "Notifications won't work until you add Commons to your Home Screen.",
@@ -32,6 +32,11 @@ for (const r of REASONS) {
       if (lang === "ar") {                                                                 // the icon at the start edge = right
         const i = await note.locator(".ntbinfo").boundingBox(), t = await note.locator("span").boundingBox();
         expect(i.x).toBeGreaterThan(t.x);
+      }
+      if (r === "ios") {                                                                    // space after each main bullet and its sub-bullets
+        const g = await bulletGaps(card(page).locator("ul.ntbsteps"));
+        expect(g.between, "between main bullets").toBeGreaterThanOrEqual(12);
+        expect(g.between, "more than a bullet's own sub-bullets").toBeGreaterThan(g.within + 6);
       }
       await shot(page, `card-${r}-${lang}`, page.locator("#foryou"));
     });

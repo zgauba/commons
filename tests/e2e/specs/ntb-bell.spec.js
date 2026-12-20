@@ -3,7 +3,7 @@
 const { test, expect } = require("@playwright/test");
 const { HUB_ALL_ON } = require("./backends");
 const { EP1, KEY1 } = require("./push-backend");
-const { ntbHub, setFlag, bell, card, DEV, REASONS, UA, SIGNED_IN, NO_BELL, shot } = require("./ntb-x");
+const { ntbHub, setFlag, bell, card, DEV, REASONS, UA, SIGNED_IN, NO_BELL, LONG_EN, LONG_AR, bulletGaps, shot } = require("./ntb-x");
 
 const named = (calls, n) => calls.filter((c) => c.name === n);
 const DANGER = async (page) => page.evaluate(() => { const p = document.createElement("i"); p.style.color = "var(--jc-danger)"; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; });
@@ -127,6 +127,11 @@ for (const r of REASONS) {
         await expect(d.locator(".ntbnote .ntbinfo")).toBeVisible();
         await expect(d.locator(".ntbnote")).toHaveText(lang === "ar" ? WHY_AR[r] : WHY[r][0]);   // exact
         expect(await d.locator("ul > li").count()).toBeGreaterThanOrEqual(2);
+        if (r === "ios") {
+          const g = await bulletGaps(d.locator("ul.ntbsteps"));
+          expect(g.between, "space between main bullets").toBeGreaterThanOrEqual(12);
+          expect(g.between, "more than a bullet's own sub-bullets").toBeGreaterThan(g.within + 6);
+        }
         const href = await d.locator(".acts a").getAttribute("href");
         expect(href.endsWith(WHY[r][1]), start + ": " + href).toBe(true);
         if (lang === "en") await expect(d.locator(".acts a")).toHaveText(WHY[r][2]);
@@ -158,22 +163,30 @@ test("row 5 bell window: the iPhone link resolves to the install page and the un
   await expect(page).toHaveURL(/\/help\/notifications\/#blocked$/);
 });
 
-test("row 10 modules off (Events, Bookings, Pets): the card dismisses, the bell shows on the hub, My Home and the pages still on, and the header fits at 320px", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 800 });
-  const modules = Object.assign({}, HUB_ALL_ON, { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: false } });
-  await ntbHub(page, { modules });
-  await expect(card(page)).toHaveCount(1);
-  await page.locator("#ntbDismiss").click();
-  await page.locator("#ntbGo").click();
-  await expect(card(page)).toHaveCount(0);
-  expect(await page.evaluate(() => localStorage.getItem("jc_ntb_card_off"))).toBe("1");
-  await expect(bell(page)).toBeVisible();
-  for (const p of ["./", "home/", "cats/", "community/", "marketplace/"]) {
-    await page.goto(p);
-    await expect(bell(page), p).toBeVisible();
-    const w = await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
-    expect(w, p + ": nothing overflows").toBe(true);
-    const bar = await page.locator(".topbar, .hdr-actions").first().boundingBox();
-    expect(bar.height, p + ": one row").toBeLessThanOrEqual(45);
+for (const lang of ["en", "ar"]) {
+  for (const long of [true, false]) {
+    test(`row 10 modules off (Events, Bookings, Pets): card dismisses, bell shows on the hub, My Home and the pages still on, and row 9's full check holds at 320px — ${lang} ${long ? "long" : "short"} name`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 800 });
+      const modules = Object.assign({}, HUB_ALL_ON, { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: false } });
+      const name = long ? { en: LONG_EN, ar: LONG_AR } : { en: "Jubail", ar: "الجبيل" };
+      await ntbHub(page, { modules, lang, name });
+      await expect(card(page)).toHaveCount(1);
+      await page.locator("#ntbDismiss").click();
+      await page.locator("#ntbGo").click();
+      await expect(card(page)).toHaveCount(0);
+      expect(await page.evaluate(() => localStorage.getItem("jc_ntb_card_off"))).toBe("1");
+      await expect(bell(page)).toBeVisible();
+      for (const p of ["./", "home/", "cats/", "community/", "marketplace/"]) {
+        await page.goto(p);
+        await expect(bell(page), p).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), p + ": nothing overflows").toBe(true);
+        const bar = p === "./" ? ".hdr-actions" : ".topbar";
+        const m = await page.locator(bar).evaluate((n) => ({ h: n.getBoundingClientRect().height, kids: [...n.children].map((c) => { const q = c.getBoundingClientRect(); return { id: c.id || c.className, l: q.left, r: q.right }; }) }));
+        expect(m.h, p + ": one row").toBeLessThanOrEqual(45);
+        for (const k of m.kids) { expect(k.l, p + " " + k.id + " left").toBeGreaterThanOrEqual(-0.5); expect(k.r, p + " " + k.id + " right").toBeLessThanOrEqual(320.5); }
+        const cut = await page.locator(p === "./" ? "#brand" : ".topbar a.home span").evaluate((n) => n.scrollWidth > n.clientWidth);
+        expect(cut, p + ": the name ends in … only when it doesn't fit").toBe(long);
+      }
+    });
   }
-});
+}
