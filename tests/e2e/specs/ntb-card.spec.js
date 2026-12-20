@@ -104,6 +104,7 @@ test("row 4 Dismiss Anyway: the card is gone at once, the flag is set, the bell 
   await page.locator("#ntbGo").click();
   await expect(card(page)).toHaveCount(0);
   await expect(bell(page)).toBeVisible();
+  await expect(bell(page)).toBeFocused();                                                  // focus moves to the bell, not the page top
   expect(await flag(page)).toBe("1");
   expect(reqs, "no network request from the dismissal").toEqual([]);
 });

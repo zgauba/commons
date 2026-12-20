@@ -652,6 +652,8 @@ document.addEventListener("click", function(e){
     NTB.token++; NTB.reason = reason; ntbDraw();    /* the reason is already known: no new read, no request */
     if (d.close) d.close(); else d.removeAttribute("open");
     if (mode === "hub") renderForYou();
+    var next = document.getElementById("ntbBell") || document.getElementById("foryou");   /* the Dismiss button is gone: focus moves on, never to the page top */
+    if (next) { if (!/^(A|BUTTON)$/.test(next.tagName)) next.setAttribute("tabindex", "-1"); next.focus(); }
   });
 });
 /* === end NTB === */

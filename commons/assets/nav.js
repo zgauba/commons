@@ -418,7 +418,10 @@ function ntbDraw(){
     b.setAttribute("aria-haspopup", "dialog");
     b.innerHTML = NTB_BELL;
     b.addEventListener("click", ntbOpenBell);
-    lb.addEventListener("click", function(){ setTimeout(function(){ var x = document.getElementById("ntbBell"); if (x) x.setAttribute("aria-label", jcT("ntb_bell_name")); }, 0); });
+    if (!lb.ntbLang) {                                           /* once per page, however often the bell is redrawn */
+      lb.ntbLang = true;
+      lb.addEventListener("click", function(){ setTimeout(function(){ var x = document.getElementById("ntbBell"); if (x) x.setAttribute("aria-label", jcT("ntb_bell_name")); }, 0); });
+    }
   }
   b.setAttribute("aria-label", jcT("ntb_bell_name"));
   ntbSeat();
