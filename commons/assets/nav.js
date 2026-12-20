@@ -293,10 +293,12 @@ function jcBack(target, labelKey){
 
 /* "?" help in the top bar, next to the language button (Zee, 2026-11-06). HLF (Zeeshan 2026-12-19, "? goes to the
    section"): a link straight to this screen's Help section (api.js JC_HELP_PAGE), no pop-up; the footer Help link goes to
-   the same place. Same tab, or a new tab when a form has typed input (api.js, decided at the tap). key = null: no "?". */
+   the same place. Same tab, or a new tab when a form has typed input (api.js, decided at the tap). key = null: no "?".
+   Every app screen has one (Zeeshan 2026-12-20), always just before the language button, in whichever header holds it
+   (a screen's .topbar, or the Commons home's .hdr-actions). */
 function jcHelp(key){
   jcHelpFooter(key);
-  var bar = document.querySelector(".topbar");
+  var lb0 = el("langBtn"), bar = lb0 ? lb0.parentNode : document.querySelector(".topbar");
   if (!bar) return;
   var b = el("jcHelpBtn");
   if (!key) { if (b) b.remove(); return; }

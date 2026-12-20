@@ -28,17 +28,16 @@ test("My Home links to the My Home Help section, in Arabic too", async ({ page }
   expect(await helpHref(page)).toMatch(/\/help\/home\/#my-home$/);
 });
 
-test("Organizer Tools links to the Organizers Help page; none on the lock screen", async ({ page }) => {
+test("Organizer Tools links to the Organizers Help page; the lock screen to how someone gets access", async ({ page }) => {
   const ab = adminBackend();
   await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
   await page.goto("admin/");
   await expect(page.locator("#code")).toBeVisible();
-  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);
+  expect(await helpHref(page)).toMatch(/\/help\/organizers\/#get-access$/);
   await page.locator("#code").fill("COMMUNITY-1");
   await page.locator("#go").click();
-  await expect(page.locator("#jcHelpBtn")).toBeVisible();
-  expect(await helpHref(page)).toMatch(/\/help\/organizers\/$/);
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/organizers\/$/);   // the ? is already there: wait for its new target
 });
 
 test("one '?' only, after a language switch and moving between pages of the app; label follows the language", async ({ page }) => {

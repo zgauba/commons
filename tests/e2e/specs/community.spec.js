@@ -375,4 +375,7 @@ test("HLF: search × on cmQ (The Community, homes)", async ({ page }) => {
   await open(page, {}, "homes");
   await expect(page.locator("#cmList li[data-home]")).toHaveCount(12);
   await searchX(page, "cmQ", "16", page.locator("#cmList li[data-home]"));
+  await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await searchX(page, "cmQ", "16", page.locator("#cmList li[data-home]"), "مسح البحث");
 });

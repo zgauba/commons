@@ -29,20 +29,37 @@ async function searchX(page, id, query, rows, label = "Clear search") {
   await expect(rows).toHaveCount(full);                                      // the list's own filter ran again
 }
 
+// HLF rows 1b + 5: exactly one "?" on this screen, immediately before the language button (whichever header holds it),
+// and the footer Help goes where the ? goes.
+async function oneQ(page, what = "") {
+  const q = page.locator("#jcHelpBtn");
+  await expect(q, what + ": one ?").toHaveCount(1);
+  expect(await q.evaluate((a) => a.nextElementSibling && a.nextElementSibling.id), what + ": the ? sits just before the language button").toBe("langBtn");
+  await expect(page.locator("#ftHelp"), what + ": footer Help = ?").toHaveAttribute("href", await q.getAttribute("href"));
+}
+
 // HLF rows 1 + 5: on a screen reached by reach(page), the "?" is a link to help/<target> (no pop-up), the footer Help
 // goes to the same place, and a tap lands on that Help page with the section on screen — in English, then Arabic.
+// { newTab: true } for a form the page prefills (an edit form): that counts as typed input, so Help opens in a new tab.
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-async function helpLands(page, reach, target) {
+async function helpLands(page, reach, target, opts = {}) {
   const id = target.includes("#") ? target.slice(target.indexOf("#") + 1) : null;
   for (const lang of ["en", "ar"]) {
     await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     await reach(page);
     const q = page.locator("#jcHelpBtn");
     await expect(q).toHaveAttribute("href", new RegExp("/help/" + reEsc(target) + "$"));
+    await oneQ(page, target + " " + lang);
     await expect(q).toHaveAttribute("aria-label", lang === "ar" ? "مساعدة" : "Help");
     await expect(page.locator("#ftHelp")).toHaveAttribute("href", await q.getAttribute("href"));
     expect(await q.evaluate((a) => a.tagName)).toBe("A");
-    await q.click();
+    if (opts.newTab) {
+      // the new tab carries no stubbed backend: check where it opened, then read the section in this (stubbed) tab
+      const [tab] = await Promise.all([page.context().waitForEvent("page"), q.click()]);
+      await expect(tab).toHaveURL(new RegExp("/help/" + reEsc(target) + "$"));
+      await tab.close();
+      await page.goto(await q.getAttribute("href"));
+    } else await q.click();
     await expect(page).toHaveURL(new RegExp("/help/" + reEsc(target) + "$"));
     await expect(page.locator("dialog")).toHaveCount(0);
     await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
@@ -50,4 +67,4 @@ async function helpLands(page, reach, target) {
   }
 }
 
-module.exports = { searchX, helpLands };
+module.exports = { searchX, helpLands, oneQ };

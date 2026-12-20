@@ -1201,4 +1201,7 @@ test("HLF: search × on ptSearch (Pets)", async ({ page }) => {
   await open(page, backend({ serverOrder: true }));
   await expect(page.locator("#ptList b").first()).toBeVisible();
   await searchX(page, "ptSearch", "mo", page.locator("#ptList b"));
+  await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await searchX(page, "ptSearch", "mo", page.locator("#ptList b"), "مسح البحث");
 });

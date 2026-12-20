@@ -18,7 +18,7 @@ function render(){
   el("homeLink").textContent = jcT("platform_brand");
   el("langBtn").textContent = jcT("toggle_label");
   jcFooter("../../");
-  jcBack("../");
+  jcHelpBack("../");                       /* as every Help page: back to the app screen, else up to the Help home */
   el("view").innerHTML =
     jcHelpCrumbs([[U.title, "../"], [U.install_crumb, ""]]) +
     '<h1>' + esc(jcT("ahs_page_title")) + '</h1>' +

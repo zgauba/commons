@@ -137,9 +137,9 @@ dialog.sheet::backdrop{background:rgba(0,0,0,.6)}
 /* a window's button row (WSH Share window): the .jcpage .acts row below, with room around it */
 dialog.sheet .acts{margin:10px 0 6px}
 /* the "?" help button in the top bar (2026-11-06) */
-.topbar .help-btn{width:30px; height:30px; min-width:30px; padding:0; border-radius:50%; font-weight:800; font-size:14px; flex:0 0 auto; margin-inline-end:-4px}
+.topbar .help-btn, .hdr-actions .help-btn{width:30px; height:30px; min-width:30px; padding:0; border-radius:50%; font-weight:800; font-size:14px; flex:0 0 auto; margin-inline-end:-4px}
 /* HLF: the ? is a link now (straight to the Help section): same look as the button it was */
-.topbar a.help-btn{display:inline-flex; align-items:center; justify-content:center; text-decoration:none; line-height:1}
+.topbar a.help-btn, .hdr-actions a.help-btn{display:inline-flex; align-items:center; justify-content:center; text-decoration:none; line-height:1}
 .helplist{margin:4px 0 0; padding-inline-start:18px; display:flex; flex-direction:column; gap:8px; font-size:15px; line-height:1.45}
 /* My Home → account: organizers' own button above the box; others a quiet link at the bottom */
 a#toAdmin.btn{display:block; text-align:center; margin-bottom:12px}

@@ -72,3 +72,57 @@ Added: `search_clear` "Clear search" / "مسح البحث".
   round-1 FIX), not on the contract as first added (7b827d9). Rows 1, 7 and 8 read "weaker" than that first draft
   because the round-2 revision applied the intent check's own FIX (the ? stays only where it is today, so no ? on
   Marketplace; "tapping Help" covers ? or footer; AR label proven on the Help index box).
+
+## ? on every screen (2026-12-20)
+Zeeshan 2026-12-20: "we need to be consistent where the "?" shows up... so if its not someplace where it should be then
+put it there". Contract rows 1, 1b, 5, 7, 8, 10, 13, plus the new rows 14 (Help back arrow) and 15 (Help text).
+
+### What changed
+- `nav.js` `jcHelp`: draws the ? just before `#langBtn` in whichever header holds it (a `.topbar`, or the Commons
+  home's `.hdr-actions`); `app.css` extends the existing `.help-btn` selectors to `.hdr-actions` (no copied rule body).
+- Callers: Marketplace (`jcHelp(helpKey())`), Pets add / edit (`petedit`), The Community info page (`cminfo`), Cats
+  (per screen, below), Account (`loop`; `elsewhere` and `member` → `signin`), Organizer Tools lock (`adminlock`),
+  Organizer Tools metrics page (`admin`; it had no ? and no footer key), Commons home (`hub` / `start`). Module off
+  screens keep no ?.
+- New keys in `JC_HELP_PAGE`: `adminlock` → `organizers/#get-access`, `catreport` → `cats/#report-stray`, `catvol` →
+  `cats/#volunteers`, `catcoord` → `cats/#coordinators`, `cminfo` → `community/#info`, `loop` →
+  `notifications/#turn-on`.
+- Cats screens: home → `cats`; report, report sent → `catreport`; visit, sighting, incident, station log, a cat seen by a
+  volunteer / coordinator → `catvol`; cat editor, station editor, vet log → `catcoord`; a cat seen by a resident →
+  `catpub` (`cats/#what`). Marketplace → Reports → the classifieds group screen → `mkgroup` (`marketplace/#organizers`).
+  (Map decisions by the main session, 2026-12-20, after the lane reported the first three as wrongly filed.)
+- Marketplace `draw()` (a tab tap, a listing's kind arriving) now redraws the ? too, not only the footer: before, a tab
+  tap left the ? on the old tab's section while the footer moved.
+- **Still no ?:** Marketplace → Reports tab (admins' queue): `helpKey` has no key for it and the map names none.
+- Row 14: `jcHelpBack` (help/content.js) now runs on every Help page (the index via `help.js`, the install page instead
+  of `jcBack`). Opened in this tab by an app screen's ? or footer Help (api.js marks the Help page's own address in
+  sessionStorage at the tap; Commons pages send no referrer), the arrow goes back through history (over same-page
+  section links too); otherwise it goes up a level (topic → Help home, Organizers sub-page → Organizers, Help home →
+  Commons home).
+- Row 15, Help text: grep of `commons/help/content*.js` found no pop-up / panel wording and no page describing the ?.
+  Added to Home and My Home → "The Commons home" (EN + AR): "The ? at the top of every screen opens Help at the part
+  about that screen." with sub-bullets for the footer Help link and Help's back arrow.
+
+### Tests
+- New: row 1 for `marketplace`, `borrow`, `mkmine`, `mkpost`, `petedit`, `hub`, `start`, `cminfo`, `adminlock`
+  (`hlf-help.spec.js`), `catreport`, `catvol`, `catcoord`, `catpub` (`cats.spec.js`), `mkgroup`
+  (`marketplace-group.spec.js`), `loop` (`ahs-signup.spec.js`); row 1b "every app screen has the ? (EN + AR): Cats"
+  (`cats.spec.js`: every Cats screen incl. station editor and vet log, as a coordinator); row 1b "every
+  app screen has the ?" + "every account step has the ?" + "no ? on Help, legal and module-off screens" (replaces the
+  old footer-only test); row 13 header fit; rows 14 and 15. `helpLands` now also asserts one ?, just before `#langBtn`,
+  footer = ? (`oneQ`). Row 7 new listing taps the ?. Row 8: all 7 module search × tests also check "مسح البحث" after the
+  language switch. `account.spec`, `help.spec` updated (they asserted no ? on the signed-in account step and the lock).
+- Row 13 note: at 320 px "Jubail Commons" already wraps to two lines on the signed-in home without the ?; the test
+  checks the ? adds no line, no row and no sideways overflow, and leaves the language button / sign-in link unchanged.
+- Full mobile suite: run 1 1499 passed, 1 failed (`help.spec` read the ? href before it updated after unlocking; now a
+  web-first assertion, 25/25 on repeat); run 2 **1500 passed, 0 failed** (3.5 min). After the map decisions
+  (catpub, mkgroup, station / vet → catcoord, Marketplace redraw): affected specs (hlf-help, marketplace,
+  marketplace-group, marketplace-borrow, cats) 220 passed; full suite run 3 **1503 passed, 0 failed** (3.8 min).
+
+### Screens looked at (390 px, `SHOT_DIR=docs/qa/hlf`)
+- `hub-help-{en,ar}.png`, `start-help-{en,ar}.png`: ? beside the language button in the home header, same circle as
+  elsewhere, aligned with it; Arabic mirrored (EN pill then ? on the left). Nothing cramped.
+- `marketplace-help-{en,ar}.png`: the same top bar as Events.
+
+### Main session, 2026-12-20: Marketplace Reports tab
+The builder flagged the Reports tab (admins' queue) as the one screen left without a ?. It now shares `mkgroup` → `help/marketplace/#organizers` (contract map + Re-agreed line). New test in `marketplace-group.spec.js`: "HLF: the ? on the Marketplace Reports tab lands on its Help section (EN + AR)". marketplace-group + marketplace + hlf-help specs: 81 passed.

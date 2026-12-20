@@ -420,10 +420,10 @@ test("sign out returns to sign-in", async ({ page }) => {
   await expect(page).toHaveURL(/\/commons\/$/);  // let the post-sign-in redirect land first
   await page.goto("account/");
   await expect(page.locator("#signOut")).toBeVisible();
-  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);           // signed in: nothing to explain here (D)
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#sign-in$/);   // signed in: the ? too (HLF 2026-12-20)
   await page.locator("#signOut").click();
   await expect(page.locator("h1")).toHaveText("Sign In");
-  await expect(page.locator("#jcHelpBtn")).toBeVisible();            // back on Sign In: its help returns
+  await expect(page.locator("#jcHelpBtn")).toHaveCount(1);           // back on Sign In: still one ?
   expect(calls.some((c) => c.name === "logout")).toBe(true);
 });
 

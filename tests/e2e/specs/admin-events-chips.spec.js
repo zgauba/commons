@@ -134,4 +134,7 @@ test("HLF: search × on evSearch (Organizer Tools, events)", async ({ page }) =>
   await open(page, "?show=all");
   await expect(page.locator(".aevents li")).toHaveCount(6);
   await searchX(page, "evSearch", "cafe", page.locator(".aevents li"));
+  await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await searchX(page, "evSearch", "cafe", page.locator(".aevents li"), "مسح البحث");
 });

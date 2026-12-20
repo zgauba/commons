@@ -314,7 +314,7 @@ function show(name){
        /* UI review #5: the event editor and its template picker get the top-bar back, same as Cancel */
        : name === "editor" ? function(){ if (el("save") && el("save").disabled) return; ed = null; show("home"); }   /* never mid-save */
        : name === "templates" ? function(){ show("home"); } : null, "back");
-  jcHelp(name === "lock" ? null : "admin");
+  jcHelp(name === "lock" ? "adminlock" : "admin");
   var refocus = jcFocusKeep();
   VIEWS[name]();
   refocus();

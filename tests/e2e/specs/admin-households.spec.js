@@ -572,4 +572,7 @@ test("HLF: search × on hhSearch (Organizer Tools, households)", async ({ page }
   await openHouseholds(page);
   await expect(page.locator("[data-home]").first()).toBeVisible();
   await searchX(page, "hhSearch", "carol", page.locator("[data-home]"));
+  await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await searchX(page, "hhSearch", "carol", page.locator("[data-home]"), "مسح البحث");
 });

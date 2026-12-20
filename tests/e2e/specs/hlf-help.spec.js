@@ -6,8 +6,8 @@ const fs = require("fs");
 const path = require("path");
 const { stubBackend, ok, CONFIG, MEMBER } = require("./stub");
 const { eventsBackend, adminBackend, courtsBackend, petsBackend, communityBackend, signIn, LIVE_ID, COURT_ID } = require("./backends");
-const { marketBackend } = require("./market-backend");
-const { helpLands, searchX } = require("./hlf-x");
+const { marketBackend, mkId, mkIso, MK_V40, MK_MY_HOME } = require("./market-backend");
+const { helpLands, searchX, oneQ } = require("./hlf-x");
 const { ROOT } = require("./strings-load");
 
 const MODS = ["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"];
@@ -56,6 +56,15 @@ test("HLF: the ? on The Community lands on its Help page (EN + AR)", async ({ pa
   await helpLands(page, async (p) => { await p.goto("community/"); await expect(p.locator("#cmTab_homes")).toBeVisible(); }, "community/");
 });
 
+test("HLF: the ? on a Community info page lands on its Help section (EN + AR)", async ({ page }) => {
+  await stubBackend(page, { rpc: on(communityBackend().rpc) });
+  await signIn(page);
+  await helpLands(page, async (p) => {
+    await p.goto("community/"); await p.locator("#cmTab_info").click();
+    await p.locator("#cmInfo .setrow[data-page]").first().click(); await expect(p.locator("#jcBackBtn")).toBeVisible();
+  }, "community/#info");
+});
+
 test("HLF: the ? on My Home lands on its Help section (EN + AR)", async ({ page }) => {
   await stubBackend(page, { rpc: on(eventsBackend().rpc) });
   await signIn(page);
@@ -74,13 +83,17 @@ test("HLF: the ? on Sign In, Join and Reset lands on its Help section (EN + AR)"
   await helpLands(page, async (p) => { await p.goto("account/"); await p.locator("#toForgot").click(); await expect(p.locator("#view h1")).toBeVisible(); }, "getting-started/#forgot-password");
 });
 
-test("HLF: the ? on Organizer Tools lands on the Organizers Help page (EN + AR); none on the lock screen", async ({ page }) => {
+test("HLF: the ? on the Organizer Tools lock screen lands on its Help section (EN + AR)", async ({ page }) => {
+  await stubBackend(page, { rpc: on(adminBackend().rpc) });
+  await signIn(page);
+  await helpLands(page, async (p) => { await p.goto("admin/"); await expect(p.locator("#code")).toBeVisible(); }, "organizers/#get-access");
+});
+
+test("HLF: the ? on Organizer Tools lands on the Organizers Help page (EN + AR)", async ({ page }) => {
   await stubBackend(page, { rpc: on(adminBackend().rpc) });
   await signIn(page);
   await page.goto("admin/");
   await expect(page.locator("#code")).toBeVisible();
-  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);
-  await expect(page.locator("#ftHelp")).toHaveAttribute("href", re(""));
   await page.locator("#code").fill("COMMUNITY-1");
   await page.locator("#go").click();
   await expect(page.locator("#jcHelpBtn")).toBeVisible();
@@ -96,7 +109,8 @@ test("HLF: every map entry reaches a real page and section (EN + AR)", async ({ 
   await page.goto("events/");
   const map = await page.evaluate(() => JC_HELP_PAGE);
   expect(Object.keys(map).sort()).toEqual(["admin", "borrow", "claim", "community", "court", "courts", "event", "events", "home", "hub",
-    "join", "marketplace", "mkmine", "mkpost", "pet", "petedit", "pets", "pin", "reset", "signin", "start", "cats"].sort());
+    "join", "marketplace", "mkmine", "mkpost", "pet", "petedit", "pets", "pin", "reset", "signin", "start", "cats",
+    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup"].sort());
   for (const [key, target] of Object.entries(map)) {
     const url = await page.evaluate((k) => jcHelpUrl(k), key);
     expect(url, key).toMatch(re(target));
@@ -128,47 +142,158 @@ test("HLF: no help pop-up and none of its strings remain", async ({ page }) => {
   for (const f of files) expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/\bhelp_[a-z]+_(\d+|title)\s*:|\bhlp_more\b/);
 });
 
-// ---------- rows 1b + 5: footer-only screens, footer elsewhere ----------
-test("HLF: footer-only screens (no ?) send the footer Help to their section: Marketplace, adding a pet, the Commons home", async ({ page }) => {
-  const mb = marketBackend({ borrow: true });
-  await page.clock.install({ time: Date.parse("2026-12-14T06:30:00Z") });
-  await stubBackend(page, { rpc: on(Object.assign({}, petsBackend().rpc, mb.rpc)) });
+// ---------- row 1 (+ 5): Marketplace, adding a pet, both Commons homes ----------
+const MK_TIME = Date.parse("2026-12-14T06:30:00Z");
+// Buy & Sell and Borrow both on, a listing in each and one of mine
+const mkBackend = () => marketBackend({ borrow: true, listings: [
+  { id: mkId(1), kind: "sale", category: "furniture_home", title: "Oak dining table", price: 450, village: "seef-al-jubail",
+    created_at: mkIso(3), home: MK_V40, contact: "+971501234567" },
+  { id: mkId(3), kind: "sale", category: "electronics", title: "Old TV", price: 300, village: "ain-al-maha",
+    created_at: mkIso(1), home: MK_MY_HOME, contact: "+971551112222", mine: true },
+  { id: mkId(11), kind: "borrow", category: "tools_garden", title: "Hedge trimmer", price: null, village: "seef-al-jubail",
+    created_at: mkIso(2), home: MK_V40, contact: "+971501234567" },
+] });
+async function market(page) {
+  await page.clock.install({ time: MK_TIME });
+  await stubBackend(page, { rpc: on(Object.assign({}, petsBackend().rpc, mkBackend().rpc)) });
   await signIn(page);
-  await expect(page.locator("#hub")).toBeVisible();
-  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);                  // the Commons home (signed in): footer only
-  await expect(page.locator("#ftHelp")).toHaveAttribute("href", re("home/#commons-home"));
-  const footerOnly = async (target) => {
-    await expect(page.locator("#jcHelpBtn")).toHaveCount(0);
-    await expect(page.locator("#ftHelp")).toHaveAttribute("href", re(target));
+}
+const mkList = async (p, t) => {
+  await p.goto("marketplace/" + (t ? "?tab=" + t : ""));
+  await expect(p.locator(t === "mine" ? "#view" : "#mkList")).toBeVisible();
+  if (t) await expect(p.locator("#mktab-" + t)).toHaveAttribute("aria-selected", "true");
+};
+
+test("HLF: the ? on Marketplace (Buy & Sell list and a sale listing) lands on its Help section (EN + AR)", async ({ page }) => {
+  await market(page);
+  await helpLands(page, (p) => mkList(p), "marketplace/#buy-sell");
+  await helpLands(page, async (p) => { await mkList(p); await p.locator("#mkList [data-open]").first().click(); await expect(p).toHaveURL(/listing=/); }, "marketplace/#buy-sell");
+});
+
+test("HLF: the ? on Marketplace Borrow (list and a borrow listing) lands on its Help section (EN + AR)", async ({ page }) => {
+  await market(page);
+  await helpLands(page, (p) => mkList(p, "borrow"), "marketplace/#borrow");
+  await helpLands(page, async (p) => { await mkList(p, "borrow"); await p.locator("#mkList [data-open]").first().click(); await expect(p).toHaveURL(/listing=/); }, "marketplace/#borrow");
+});
+
+test("HLF: the ? on Marketplace My Listings lands on its Help section (EN + AR)", async ({ page }) => {
+  await market(page);
+  await helpLands(page, (p) => mkList(p, "mine"), "marketplace/#my-listings");
+});
+
+test("HLF: the ? on a new Marketplace listing lands on its Help section (EN + AR)", async ({ page }) => {
+  await market(page);
+  await helpLands(page, async (p) => { await mkList(p); await p.locator("#mkPost").click(); await expect(p.locator("#mkTitle")).toBeVisible(); }, "marketplace/#post-listing");
+});
+
+test("HLF: the ? on adding a pet lands on its Help section (EN + AR)", async ({ page }) => {
+  await stubBackend(page, { rpc: on(petsBackend().rpc) });
+  await signIn(page);
+  await helpLands(page, async (p) => { await p.goto("pets/?tab=mine"); await p.locator("#ptAdd").click(); await expect(p.locator("#ptName")).toBeVisible(); }, "pets/#add-pet");
+});
+
+test("HLF: the ? on the signed-in Commons home lands on its Help section (EN + AR)", async ({ page }) => {
+  await stubBackend(page, { rpc: on(eventsBackend().rpc) });
+  await signIn(page);
+  await helpLands(page, async (p) => { await p.goto(""); await expect(p.locator("#hub")).toBeVisible(); }, "home/#commons-home");
+});
+
+test("HLF: the ? on the signed-out Commons home lands on its Help page (EN + AR)", async ({ page }) => {
+  await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
+  await helpLands(page, async (p) => { await p.goto(""); await expect(p.locator("#picker")).toBeVisible(); }, "getting-started/");
+});
+
+// ---------- row 1b (+ 5): one ? on every app screen, before the language button; none on Help, legal, module-off ----------
+test("HLF: every app screen has the ? (EN + AR)", async ({ page }) => {
+  await page.clock.install({ time: MK_TIME });
+  await stubBackend(page, { rpc: on(Object.assign({}, eventsBackend().rpc, courtsBackend().rpc, petsBackend().rpc,
+    communityBackend().rpc, mkBackend().rpc, adminBackend().rpc)) });
+  await signIn(page);
+  const at = async (what, href, go) => {
+    await go();
+    await expect(page.locator("#jcHelpBtn"), what).toHaveAttribute("href", re(href));
+    await oneQ(page, what);
   };
-  await page.goto("marketplace/");
-  await expect(page.locator("#mkList")).toBeVisible();
-  await footerOnly("marketplace/#buy-sell");
-  await page.locator("#mkList [data-open]").first().click();                // a listing's own page: no ? either
-  await expect(page).toHaveURL(/listing=/);
-  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);
-  await page.goto("marketplace/");
-  await expect(page.locator("#mkList")).toBeVisible();
-  await page.locator("#mktab-borrow").click();
-  await footerOnly("marketplace/#borrow");
-  await page.locator("#mktab-mine").click();
-  await footerOnly("marketplace/#my-listings");
-  await page.locator("#mktab-sell").click();
-  await page.locator("#mkPost").click();
-  await expect(page.locator("#mkTitle")).toBeVisible();
-  await footerOnly("marketplace/#post-listing");
-  await page.goto("pets/?tab=mine");
-  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", re("pets/"));
-  await page.locator("#ptAdd").click();
-  await footerOnly("pets/#add-pet");
-  await page.locator("#ftHelp").click();                                    // and it lands there
-  await expect(page).toHaveURL(re("pets/#add-pet"));
-  await expect(page.locator("article.legal #add-pet")).toBeVisible();
-  await page.goto("pets/?tab=mine");                                        // editing a pet: footer only, same section
-  await page.locator("#ptMine [data-pet]").first().click();
-  await page.locator("#ptEdit").click();
-  await expect(page.locator("#ptName")).toBeVisible();
-  await footerOnly("pets/#add-pet");
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const L = (w) => w + " (" + lang + ")";
+    await at(L("Commons home"), "home/#commons-home", async () => { await page.goto(""); await expect(page.locator("#hub")).toBeVisible(); });
+    await at(L("Events list"), "events/", async () => { await page.goto("events/"); await expect(page.locator(`#view a[href*="${LIVE_ID}"]`).first()).toBeVisible(); });
+    await at(L("an event"), "events/#map", async () => { await page.locator(`#view a[href*="${LIVE_ID}"]`).first().click(); await expect(page.locator("#jcBackBtn")).toBeVisible(); });
+    await at(L("back on Events"), "events/", async () => { await page.locator("#jcBackBtn").click(); await expect(page.locator("#jcBackBtn")).toHaveCount(0); });
+    await at(L("Bookings list"), "bookings/", async () => { await page.goto("bookings/"); await expect(page.locator(`[data-open="${COURT_ID}"]`)).toBeVisible(); });
+    await at(L("a place"), "bookings/#book", async () => { await page.locator(`[data-open="${COURT_ID}"]`).click(); await expect(page.locator("#bkSlots")).toBeVisible(); });
+    await at(L("Pets list"), "pets/", async () => { await page.goto("pets/"); await expect(page.locator("#ptList [data-open]").first()).toBeVisible(); });
+    await at(L("a pet"), "pets/#report-seeing", async () => { await page.locator("#ptList [data-open]").first().click(); await expect(page.locator("#ptFacts")).toBeVisible(); });
+    await at(L("adding a pet"), "pets/#add-pet", async () => { await page.goto("pets/?tab=mine"); await page.locator("#ptAdd").click(); await expect(page.locator("#ptName")).toBeVisible(); });
+    await at(L("editing a pet"), "pets/#add-pet", async () => {
+      await page.goto("pets/?tab=mine"); await page.locator("#ptMine [data-pet]").first().click();
+      await page.locator("#ptEdit").click(); await expect(page.locator("#ptName")).toBeVisible();
+    });
+    await at(L("The Community"), "community/", async () => { await page.goto("community/"); await expect(page.locator("#cmTab_homes")).toBeVisible(); });
+    await at(L("a Community info page"), "community/#info", async () => {
+      await page.locator("#cmTab_info").click(); await page.locator("#cmInfo .setrow[data-page]").first().click(); await expect(page.locator("#jcBackBtn")).toBeVisible();
+    });
+    await at(L("Marketplace"), "marketplace/#buy-sell", () => mkList(page));
+    await at(L("a sale listing"), "marketplace/#buy-sell", async () => { await page.locator("#mkList [data-open]").first().click(); await expect(page).toHaveURL(/listing=/); });
+    await at(L("Borrow"), "marketplace/#borrow", () => mkList(page, "borrow"));
+    await at(L("My Listings"), "marketplace/#my-listings", () => mkList(page, "mine"));
+    await at(L("Buy & Sell, by its tab"), "marketplace/#buy-sell", () => page.locator("#mktab-sell").click());   // a tab redraws in place
+    await at(L("Borrow, by its tab"), "marketplace/#borrow", () => page.locator("#mktab-borrow").click());
+    await at(L("a borrow listing"), "marketplace/#borrow", async () => { await page.locator("#mkList [data-open]").first().click(); await expect(page).toHaveURL(/listing=/); });
+    await at(L("a new listing"), "marketplace/#post-listing", async () => { await mkList(page); await page.locator("#mkPost").click(); await expect(page.locator("#mkTitle")).toBeVisible(); });
+    await at(L("My Home"), "home/#my-home", async () => { await page.goto("home/"); await expect(page.locator("#view h1")).toBeVisible(); });
+    await at(L("My Home → Account"), "home/#my-home", async () => { await page.goto("home/?tab=account"); await expect(page.locator("#install")).toBeVisible(); });
+    if (lang === "en") {          // unlocked for the rest of this visit (the lock screen in Arabic: its own row-1 test)
+      await at(L("Organizer Tools lock screen"), "organizers/#get-access", async () => { await page.goto("admin/"); await expect(page.locator("#code")).toBeVisible(); });
+      await at(L("Organizer Tools"), "organizers/", async () => {
+        await page.locator("#code").fill("COMMUNITY-1"); await page.locator("#go").click(); await expect(page.locator("#code")).toHaveCount(0);
+      });
+    } else await at(L("Organizer Tools"), "organizers/", async () => { await page.goto("admin/"); await expect(page.locator("#newEv")).toBeVisible(); });
+    await at(L("Account (signed in)"), "getting-started/#sign-in", async () => { await page.goto("account/"); await expect(page.locator("#signOut")).toBeVisible(); });
+  }
+});
+
+test("HLF: every account step has the ? (EN + AR)", async ({ page }) => {
+  await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
+  await page.goto("account/");
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const steps = [
+      ["Sign In", "getting-started/#sign-in", async () => { await page.goto("account/"); await expect(page.locator("#email")).toBeVisible(); }],
+      ["Forgot password", "getting-started/#forgot-password", async () => { await page.locator("#toForgot").click(); await expect(page.locator("#email")).toBeVisible(); }],
+      ["Join: code", "getting-started/#code", async () => { await page.goto("account/?view=join"); await expect(page.locator("#code")).toBeVisible(); }],
+      ["Join: account", "getting-started/#code", async () => { await page.locator("#code").fill("ANY"); await page.locator("#go").click(); await expect(page.locator("#dname")).toBeVisible(); }],
+    ];
+    for (const [what, href, go] of steps) {
+      await go();
+      await expect(page.locator("#jcHelpBtn"), what).toHaveAttribute("href", re(href));
+      await oneQ(page, what + " (" + lang + ")");
+    }
+  }
+});
+
+test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
+  const off = Object.assign({}, ALL_ON, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: false }])) });
+  const mb = marketBackend({ enabled: false });
+  await stubBackend(page, { rpc: Object.assign({}, petsBackend().rpc, courtsBackend().rpc, communityBackend({ config: off }).rpc, mb.rpc,
+    { jc_config_get: () => ok(off) }) });
+  await signIn(page);
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    for (const url of ["help/", "help/getting-started/", "help/marketplace/", "legal/privacy/", "legal/terms/"]) {
+      await page.goto(url);
+      await expect(page.locator("#langBtn")).toBeVisible();
+      await expect(page.locator("#jcHelpBtn"), url).toHaveCount(0);
+      await expect(page.locator("#ftHelp"), url).toHaveAttribute("href", re(""));
+    }
+    for (const [url, offSel] of [["marketplace/", "#mkOff"], ["pets/", "#ptOff"], ["bookings/", "#bkOff"], ["community/", "#cmOff"], ["cats/", "#caOff"]]) {
+      await page.goto(url);
+      await expect(page.locator(offSel)).toBeVisible();                     // the module's off screen
+      await expect(page.locator("#jcHelpBtn"), url + " off").toHaveCount(0);
+      await expect(page.locator("#ftHelp"), url + " off").toHaveAttribute("href", re(""));
+    }
+  }
 });
 
 test("HLF: the footer Help follows the screen as you move (events list → an event → back)", async ({ page }) => {
@@ -184,12 +309,12 @@ test("HLF: the footer Help follows the screen as you move (events list → an ev
   await expect(page.locator("#ftHelp")).toHaveAttribute("href", re("events/"));
 });
 
-test("HLF: footer Help on the signed-out Commons home goes to Getting Started; help/ where there is no key", async ({ page }) => {
+test("HLF: footer Help is help/ where there is no key", async ({ page }) => {
   await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
   await page.goto("");
   await expect(page.locator("#picker")).toBeVisible();
-  await expect(page.locator("#jcHelpBtn")).toHaveCount(0);                  // the Commons home (signed out): footer only
-  await expect(page.locator("#ftHelp")).toHaveAttribute("href", re("getting-started/"));
+  await expect(page.locator("#ftHelp")).toHaveAttribute("href", re("getting-started/"));   // the signed-out home: as its ?
+  await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", re("getting-started/"));
   for (const url of ["help/getting-started/", "legal/privacy/"]) {
     await page.goto(url);
     await expect(page.locator("#ftHelp")).toHaveAttribute("href", re(""));
@@ -252,7 +377,7 @@ test("HLF: typed input in a form → Help opens in a new tab, nothing lost: Join
   await expect(page.locator("#dname")).toHaveValue("Sara");
 });
 
-test("HLF: typed input in a form → Help opens in a new tab, nothing lost: new listing (footer, after a redraw too) and a new event (?)", async ({ page }) => {
+test("HLF: typed input in a form → Help opens in a new tab, nothing lost: new listing (after a redraw too) and a new event", async ({ page }) => {
   const mb = marketBackend();
   await page.clock.install({ time: Date.parse("2026-12-14T06:30:00Z") });
   await stubBackend(page, { rpc: on(Object.assign({}, mb.rpc, adminBackend({ scopes: ["events"] }).rpc)) });
@@ -260,16 +385,16 @@ test("HLF: typed input in a form → Help opens in a new tab, nothing lost: new 
   await page.goto("marketplace/");
   await page.locator("#mkPost").click();
   await page.locator("#mkTitle").fill("Garden chairs");
-  await opensNewTab(page, "#ftHelp", "marketplace/#post-listing");
+  await opensNewTab(page, "#jcHelpBtn", "marketplace/#post-listing");
   await expect(page.locator("#mkTitle")).toHaveValue("Garden chairs");
   await page.locator("#langBtn").click();                                   // the language switch redraws the form
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("#mkTitle")).toHaveValue("Garden chairs");
-  await opensNewTab(page, "#ftHelp", "marketplace/#post-listing");
+  await opensNewTab(page, "#jcHelpBtn", "marketplace/#post-listing");
   // rule 2 at node level (this form keeps its defaults on a redraw; some id-less / data-form forms don't): a typed field
   // whose text has become its default still counts as typed
   await page.locator("#mkTitle").evaluate((i) => { i.defaultValue = i.value; });
-  await opensNewTab(page, "#ftHelp", "marketplace/#post-listing");
+  await opensNewTab(page, "#jcHelpBtn", "marketplace/#post-listing");
   await expect(page.locator("#mkTitle")).toHaveValue("Garden chairs");
   await page.locator("#langBtn").click();
   await page.goto("admin/");
@@ -333,5 +458,163 @@ test("HLF: My Home install steps are bullets with sub-bullets (EN + AR)", async 
     await expect(subs).toHaveCount(3);
     for (let i = 0; i < 3; i++) await expect(subs.nth(i).locator("> li")).toHaveCount(3);
     await expect(page.locator("#install .helplist > li > b")).toHaveText(head);
+  }
+});
+
+// ---------- row 13: headers with the new ? still fit on one line ----------
+// one row: every item in the header overlaps the others vertically and the header is no taller than its tallest item;
+// the brand name takes no more lines with the ? than without it (at 320 px "Jubail Commons" already takes two on the
+// signed-in home, before the ?: header layout is out of HLF's scope); nothing overflows sideways; the ?, language button and sign-in / My Home link are the
+// same size with the ? as without it (the ? itself is the 30px circle it is on every screen header)
+async function fitsOneRow(page, header, what) {
+  const r = await page.locator(header).evaluate((h) => {
+    const box = (e) => e.getBoundingClientRect();
+    const kids = Array.from(h.children).filter((k) => k.offsetParent !== null);
+    const tall = Math.max(...kids.map((k) => box(k).height));
+    const rows = kids.every((a) => kids.every((b) => box(a).top < box(b).bottom && box(b).top < box(a).bottom));
+    const cs = getComputedStyle(h);
+    const inner = h.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const name = h.querySelector("h1, a.home span");
+    const lh = name ? parseFloat(getComputedStyle(name).lineHeight) || parseFloat(getComputedStyle(name).fontSize) * 1.3 : 1;
+    const sizes = () => ["#jcHelpBtn", "#langBtn", "#authLink"].map((s) => { const e = document.querySelector(s); return e && !e.hidden ? [box(e).width, box(e).height] : null; });
+    const withQ = sizes(), nameH = name ? box(name).height : 0;
+    const q = document.querySelector("#jcHelpBtn");
+    q.style.display = "none";
+    const without = sizes(), nameH0 = name ? box(name).height : 0;
+    q.style.display = "";
+    return { tall, inner, rows, nameH, nameH0, lh, sw: h.scrollWidth, cw: h.clientWidth,
+      docSw: document.documentElement.scrollWidth, docCw: document.documentElement.clientWidth, withQ, without };
+  });
+  expect(r.rows, what + ": one row").toBe(true);
+  expect(r.inner, what + ": header height = its single row").toBeLessThanOrEqual(r.tall + 1);
+  expect(Math.round(r.nameH / r.lh), what + ": the name's lines, with the ? = without").toBe(Math.round(r.nameH0 / r.lh));
+  expect(r.sw, what + ": header scrollWidth <= clientWidth").toBeLessThanOrEqual(r.cw);
+  expect(r.docSw, what + ": page scrollWidth <= clientWidth").toBeLessThanOrEqual(r.docCw);
+  expect(r.withQ[0], what + ": the ? is the 30px circle").toEqual([30, 30]);
+  expect(r.withQ.slice(1), what + ": language button and sign-in / My Home link unchanged by the ?").toEqual(r.without.slice(1));
+}
+
+test("HLF: headers with the ? fit on one line (320/375/393, EN + AR)", async ({ page }) => {
+  await market(page);
+  const listing = async () => { await mkList(page); await page.locator("#mkList [data-open]").first().click(); await expect(page).toHaveURL(/listing=/); };
+  for (const width of [320, 375, 393]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const lang of ["en", "ar"]) {
+      await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+      await page.goto("");
+      await expect(page.locator("#hub")).toBeVisible();
+      await fitsOneRow(page, "main > header", `signed-in Commons home ${width} ${lang}`);
+      await listing();
+      await fitsOneRow(page, ".topbar", `a Marketplace listing ${width} ${lang}`);
+    }
+  }
+  await page.context().clearCookies();
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)));
+  for (const width of [320, 375, 393]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const lang of ["en", "ar"]) {
+      await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+      await page.goto("");
+      await expect(page.locator("#picker")).toBeVisible();
+      await fitsOneRow(page, "main > header", `signed-out Commons home ${width} ${lang}`);
+    }
+  }
+});
+
+// ---------- row 10: the new ? places, by eye ----------
+// pictures only when asked (SHOT_DIR=…/docs/qa/hlf, as the other specs' shots), so a suite run leaves the tree clean
+test("HLF: the new ? places on screen (Commons homes, Marketplace), EN + AR", async ({ page }) => {
+  const dir = process.env.SHOT_DIR;
+  const shot = (name) => (dir ? page.screenshot({ path: path.join(dir, name) }) : null);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await market(page);
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("");
+    await expect(page.locator("#hub")).toBeVisible();
+    await expect(page.locator("#jcHelpBtn")).toBeVisible();
+    await oneQ(page, "hub " + lang);
+    await shot(`hub-help-${lang}.png`);
+    await mkList(page);
+    await expect(page.locator("#jcHelpBtn")).toBeVisible();
+    await oneQ(page, "marketplace " + lang);
+    await shot(`marketplace-help-${lang}.png`);
+  }
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)));
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("");
+    await expect(page.locator("#picker")).toBeVisible();
+    await expect(page.locator("#jcHelpBtn")).toBeVisible();
+    await oneQ(page, "start " + lang);
+    await shot(`start-help-${lang}.png`);
+  }
+});
+
+// ---------- row 14: the Help back arrow ----------
+test("HLF: Help back arrow returns to the app screen", async ({ page }) => {
+  // every module on but Marketplace, whose off screen has no key: its footer Help opens the Help home
+  const mkOff = Object.assign({}, ALL_ON, { modules: Object.assign({}, ALL_ON.modules, { marketplace: { enabled: false }, borrow: { enabled: false } }) });
+  await stubBackend(page, { rpc: Object.assign({}, eventsBackend().rpc, marketBackend({ enabled: false }).rpc, { jc_config_get: () => ok(mkOff) }) });
+  await signIn(page);
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    for (const link of ["#jcHelpBtn", "#ftHelp"]) {
+      await page.goto("events/");
+      await expect(page.locator("#jcHelpBtn")).toBeVisible();
+      await page.locator(link).click();
+      await expect(page).toHaveURL(re("events/"));
+      await expect(page.locator("article.legal h1")).toBeVisible();
+      await page.locator(".legal a[href^='#']").first().click();             // a same-page section link adds a history entry
+      await page.locator("#jcBackBtn").click();
+      await expect(page).toHaveURL(/\/commons\/events\/$/);
+      await expect(page.locator("#jcHelpBtn")).toBeVisible();
+    }
+    await page.goto("marketplace/");                                         // the Help home, from a screen with no key
+    await expect(page.locator("#mkOff")).toBeVisible();
+    await page.locator("#ftHelp").click();
+    await expect(page.locator("#helpQ")).toBeVisible();
+    await page.locator("#jcBackBtn").click();
+    await expect(page).toHaveURL(/\/commons\/marketplace\/$/);
+  }
+});
+
+test("HLF: Help back arrow goes up a level when opened directly", async ({ page }) => {
+  await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
+  for (const lang of ["en", "ar"]) {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("help/");                                               // opened directly: no app screen behind it
+    const back = page.locator(".topbar a#jcBackBtn.back");
+    await expect(back).toHaveAttribute("href", "../");
+    await expect(back).toHaveAttribute("aria-label", lang === "ar" ? "رجوع" : "Back");
+    const t = await page.locator("#jcBackBtn svg").evaluate((s) => getComputedStyle(s).transform);
+    if (lang === "ar") expect(t, "mirrored in Arabic").toMatch(/^matrix\(-1/); else expect(t).toBe("none");
+    await back.click();
+    await expect(page).toHaveURL(/\/commons\/$/);                            // the Help home → the Commons home
+    await page.goto("help/events/");
+    await page.locator("#jcBackBtn").click();
+    await expect(page).toHaveURL(/\/commons\/help\/$/);                      // a topic → the Help home
+    await page.goto("help/organizers/events/");
+    await page.locator("#jcBackBtn").click();
+    await expect(page).toHaveURL(/\/commons\/help\/organizers\/$/);          // an Organizers sub-page → Organizers
+  }
+});
+
+// ---------- row 15: the Help text ----------
+test("HLF: no Help page mentions a help pop-up", async ({ page }) => {
+  const dir = path.join(ROOT, "help");
+  const files = fs.readdirSync(dir).filter((f) => /^content.*\.js$/.test(f));
+  for (const f of files) {
+    const text = fs.readFileSync(path.join(dir, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");   // the Help text, not code comments
+    expect(text, f).not.toMatch(/pop-?up|help panel|help sheet|نافذة منبثقة|لوحة المساعدة/i);
+  }
+  // and the pages that describe the ? say it opens the matching section and is on every screen (EN + AR)
+  await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
+  for (const [lang, says] of [["en", "The ? at the top of every screen opens Help at the part about that screen."],
+                              ["ar", "علامة ? أعلى كل شاشة تفتح المساعدة عند الجزء الخاص بتلك الشاشة."]]) {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await page.goto("help/home/");
+    await expect(page.locator("article.legal #commons-home")).toBeVisible();
+    await expect(page.locator("article.legal")).toContainText(says);
   }
 });

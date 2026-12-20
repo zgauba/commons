@@ -649,4 +649,7 @@ test("HLF: search × on paSearch (Organizer Tools, pets)", async ({ page }) => {
   await page.goto("admin/?tab=pets");
   await expect(page.locator("#paChips")).toBeVisible();
   await searchX(page, "paSearch", "ginger", page.locator("#paListBox [data-pet]"));
+  await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await searchX(page, "paSearch", "ginger", page.locator("#paListBox [data-pet]"), "مسح البحث");
 });

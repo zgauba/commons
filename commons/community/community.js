@@ -296,7 +296,7 @@ var VIEWS = {
 };
 function show(name){
   current = name;
-  jcHelp(name === "home" ? "community" : null);
+  jcHelp(name === "home" ? "community" : name === "page" ? "cminfo" : null);   /* off: no ? */
   VIEWS[name]();
 }
 

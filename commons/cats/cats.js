@@ -418,8 +418,18 @@ function show(name){
   jcMinisClear(caMinis);                      /* DS-4b: the activity lists' small maps (log.js) */
   if (name !== "catedit") { ced = null; rqFrom = null; }     /* CC-7b: "Add as new cat" ends with the editor */
   if (name !== "home") renaming = null;      /* review L6: a rename box never outlives the Areas screen */
-  jcHelp(name === "home" ? "cats" : null);
+  jcHelp(helpKey(name));
   VIEWS[name]();
+}
+/* HLF: each Cats screen's Help section (contract map). Off: no ?. A cat is a volunteer screen for the programme and
+   "What it is" for a resident; the station editor and the vet log are coordinators' only. */
+function helpKey(name){
+  if (name === "home") return "cats";
+  if (name === "report" || name === "repdone") return "catreport";
+  if (name === "catedit" || name === "station" || name === "vet") return "catcoord";
+  if (name === "visit" || name === "sighting" || name === "incident" || name === "stlog") return "catvol";
+  if (name === "cat") return reg ? "catvol" : "catpub";
+  return null;
 }
 
 /* ---------- CC-3: the cat register ---------- */

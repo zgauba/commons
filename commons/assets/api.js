@@ -460,12 +460,14 @@ function jcFooter(root){
 
 /* ---------- HLF (docs/plans/HLF-contract.md): Help entry points ----------
    One map for the "?" (nav.js jcHelp) and the footer Help link: screen key → Help page and section (paths under help/).
-   Keys without a "?" today (marketplace…, petedit, hub, start) drive the footer only (jcHelpFooter). */
+   Every app screen has a "?" (Zeeshan 2026-12-20); the footer Help link goes to the same place. */
 var JC_HELP_PAGE = { events: "events/", event: "events/#map", courts: "bookings/", court: "bookings/#book",
   pets: "pets/", pet: "pets/#report-seeing", petedit: "pets/#add-pet", cats: "cats/", community: "community/",
   marketplace: "marketplace/#buy-sell", borrow: "marketplace/#borrow", mkmine: "marketplace/#my-listings", mkpost: "marketplace/#post-listing",
   home: "home/#my-home", claim: "getting-started/#claim-home", pin: "getting-started/#pin-home", hub: "home/#commons-home", start: "getting-started/",
-  signin: "getting-started/#sign-in", join: "getting-started/#code", reset: "getting-started/#forgot-password", admin: "organizers/" };
+  signin: "getting-started/#sign-in", join: "getting-started/#code", reset: "getting-started/#forgot-password", admin: "organizers/",
+  adminlock: "organizers/#get-access", catreport: "cats/#report-stray", catvol: "cats/#volunteers", catcoord: "cats/#coordinators",
+  cminfo: "community/#info", loop: "notifications/#turn-on", catpub: "cats/#what", mkgroup: "marketplace/#organizers" };
 var JC_HELP_KEY = null;                    /* this screen's key; null = the Help index */
 function jcHelpPath(key){ return key && Object.prototype.hasOwnProperty.call(JC_HELP_PAGE, key) ? JC_HELP_PAGE[key] : ""; }
 /* the Help URL for a key, from wherever this page sits (found from this script's own address) */
@@ -518,7 +520,12 @@ document.addEventListener("click", function(e){
   var a = e.target && e.target.closest && e.target.closest("a[data-help-link]");
   if (!a) return;
   if (jcTypedInput()) { a.target = "_blank"; a.rel = "noopener"; }
-  else { a.removeAttribute("target"); a.removeAttribute("rel"); }
+  else {
+    a.removeAttribute("target"); a.removeAttribute("rel");
+    /* HLF row 14: tell that Help page it was opened in this tab from an app screen, so its back arrow can go back here.
+       Only the Help page's address is kept (never this screen's: its URL can carry tokens; pages send no referrer). */
+    if (location.pathname.indexOf("/help/") < 0) try { sessionStorage.setItem("jc_help_from_app", a.href.split("#")[0]); } catch(err){}
+  }
 }, true);
 
 /* ---------- OT-1: filter chips + search, one copy for Pets and Organizer Tools (docs/plans/OT-organizer-tools-ia.md) ---------- */

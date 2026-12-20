@@ -70,7 +70,7 @@ Marketplace ?, contract 694ecc53) (worktree `commons-hlf`, branch `feat/hlf-help
 | Join (code, account, name steps) | `join` | `help/getting-started/#code` |
 | Password reset (forgot, new password) | `reset` | `help/getting-started/#forgot-password` |
 | Organizer Tools (incl. its metrics page) | `admin` | `help/organizers/` |
-| Marketplace: moderators' WhatsApp group screen (new ?) | `mkgroup` | `help/marketplace/#organizers` |
+| Marketplace: Reports tab and the moderators' WhatsApp group screen (new ?) | `mkgroup` | `help/marketplace/#organizers` |
 | Organizer Tools lock screen (new ?) | `adminlock` | `help/organizers/#get-access` |
 | Cats: report a stray, report sent (new ?) | `catreport` | `help/cats/#report-stray` |
 | Cats: volunteer screens (a cat seen by the programme, visit, sighting, incident, station log) (new ?) | `catvol` | `help/cats/#volunteers` |
@@ -145,3 +145,4 @@ Re-agreed 2026-12-20 (self): #10: six more screenshots for the new ? places. Tig
   SN-2 "required"); the same facts live on the Help pages, which the Help site specs already cover.
 Re-agreed 2026-12-20: #14: new row, Zeeshan, 2026-12-20: "The help page should have an arrow to go back... right now it does not show any arrow or anything..." (the live Help home has none; topic pages' arrow only goes up to the Help home). #15: new row, Zeeshan, 2026-12-20: "any changes edits i'm asking for, you have to make it a rule to check the help files and see what needs to be edited -- ALWAYS".
 Re-agreed 2026-12-20 (self): map: the builder found that a cat page is also seen by residents, and that the vet log and station editor are coordinator-only; they now go to `cats/#what` (new key `catpub`) and `cats/#coordinators`. The Marketplace moderators' group screen (`mkgroup` → `marketplace/#organizers`) and Organizer Tools metrics (`admin`) were missing from the map and are added. More screens with a ?, none fewer. Tighter.
+Re-agreed 2026-12-20 (self): map: the Marketplace Reports tab (admins' queue) was missing from the map; it shares `mkgroup` → `marketplace/#organizers`. One more screen with a ?. Tighter.

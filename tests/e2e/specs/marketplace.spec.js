@@ -440,4 +440,7 @@ test("HLF: search × on mkSearch (Marketplace)", async ({ page }) => {
   await open(page, backend());
   await expect(page.locator("#mkList b").first()).toBeVisible();
   await searchX(page, "mkSearch", "oak", page.locator("#mkList b"));
+  await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await searchX(page, "mkSearch", "oak", page.locator("#mkList b"), "مسح البحث");
 });
