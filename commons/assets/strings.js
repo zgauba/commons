@@ -15,7 +15,7 @@ var JC_STRINGS = {
     lang: "en",
     brand: "Jubail Commons",
     tagline: "Community celebrations, bookings and more — by neighbors, for neighbors.",
-    toggle_label: "عربي",
+    toggle_label: "ع", lang_switch_name: "العربية",   /* HLF: the compact language button (Zeeshan 2026-12-20, his NTB pick A) */
     module_events: "Events",
     module_events_desc: "Community celebrations, mapped. Sign your home up and manage your own listing.",
     module_bookings: "Bookings",
@@ -331,7 +331,7 @@ var JC_STRINGS = {
        translated; word order follows the village names (مرفأ الجبيل). */
     brand: "كومنز الجبيل",
     tagline: "فعاليات المجتمع والحجوزات والمزيد — من الجيران، للجيران.",
-    toggle_label: "EN",
+    toggle_label: "EN", lang_switch_name: "EN, English",   /* starts with the visible "EN" (axe label-content-name-mismatch) */
     module_events: "الفعاليات",
     module_events_desc: "احتفالات المجتمع على الخريطة — سجّل منزلك وأدِر مشاركتك بنفسك.",
     module_bookings: "الحجوزات",
@@ -650,7 +650,7 @@ function jcSetLang(lang){
   document.documentElement.setAttribute("lang", pack.lang);
   /* the language button is labelled in the OTHER language: say so, or screen readers mispronounce it (P6) */
   var b = document.getElementById("langBtn");
-  if (b) b.setAttribute("lang", pack.lang === "ar" ? "en" : "ar");
+  if (b) { b.setAttribute("lang", pack.lang === "ar" ? "en" : "ar"); b.setAttribute("aria-label", pack.lang_switch_name); }
 }
 
 /* jcFmt("home_villa", {n: "12"}) → "Villa 12". Values are inserted as-is: callers

@@ -618,3 +618,29 @@ test("HLF: no Help page mentions a help pop-up", async ({ page }) => {
     await expect(page.locator("article.legal")).toContainText(says);
   }
 });
+
+test("HLF: the compact language button: round 44px, 'ع' / 'EN', named for screen readers (EN + AR)", async ({ page }) => {
+  await stubBackend(page, {});
+  await signIn(page);
+  for (const path of ["", "events/", "help/"]) {
+    for (const [lang, label, name] of [["en", "ع", "العربية"], ["ar", "EN", "EN, English"]]) {
+      await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+      await page.goto(path);
+      const b = page.locator("#langBtn");
+      await expect(b, `${path || "home"} ${lang}`).toHaveText(label);
+      await expect(b).toHaveAttribute("aria-label", name);
+      const r = await b.evaluate((e) => { const x = e.getBoundingClientRect(), cs = getComputedStyle(e); return [Math.round(x.width), Math.round(x.height), cs.borderTopLeftRadius]; });
+      expect(r[0], `${path || "home"} ${lang}: width`).toBe(44);
+      expect(r[1], `${path || "home"} ${lang}: height`).toBe(44);
+      expect(r[2], `${path || "home"} ${lang}: round`).toBe("50%");
+    }
+  }
+  // the signed-in home name never takes a 2nd line: "…" when it can't fit (320 px)
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.evaluate(() => { try { localStorage.setItem("jc_lang", "en"); } catch (e) {} });
+  await page.goto("");
+  await expect(page.locator("#jcHelpBtn")).toBeVisible();
+  const h = await page.locator("#brand").evaluate((e) => [e.getBoundingClientRect().height, parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.3, getComputedStyle(e).textOverflow]);
+  expect(Math.round(h[0] / h[1]), "home name: one line").toBe(1);
+  expect(h[2]).toBe("ellipsis");
+});

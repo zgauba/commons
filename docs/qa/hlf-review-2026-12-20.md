@@ -135,3 +135,10 @@ Checked: no open redirect (the stored marker is only compared with the Help page
 | `jc_help_from_app` is never cleared; a later direct open of the same Help URL in that tab may step back instead of up, `commons/assets/api.js:~523` | LOW | Accepted: same tab, same session only, lands on a page the person was just on; recorded for the NTB lane's next pass over `api.js` |
 
 CODE-REVIEW: critical=0 high=0 head=a95b1276200a240b2cd8fc39b70cc0e6f4c7f676
+
+### Main session, 2026-12-20: compact language button (row 16)
+CI WebKit (Linux, wider fallback font) failed row 13: with the ? on the signed-in Commons home, "Jubail Commons" took 2 lines at 375 px (macOS WebKit with the real iPhone font passed). Zeeshan picked "Compact language button now" (his NTB pick A, brought forward):
+- `strings.js`: `toggle_label` "ع" / "EN"; new `lang_switch_name` "العربية" / "EN, English", set as the button's `aria-label` in `jcSetLang` (one place for every page). "EN, English" starts with the visible text: axe `label-content-name-mismatch` flagged "English" alone (seen and fixed).
+- `app.css`: `#langBtn` round 44×44 (ع at 18px); `home.css`: the home's `#langBtn` keeps its colours, drops its pill padding; the home name (`#brand`) is one line with "…" when it can't fit (320 px English: "Jubail Com…").
+- Screenshots looked at (WebKit, macOS): Commons home 320 EN / 375 AR, Events 375 AR: one row, no overlap. The ? stays 30 px beside the 44 px language circle.
+- New test (row 16) passes in Chromium and WebKit; a11y.spec 29/29; row 13 header test passes in WebKit locally.
