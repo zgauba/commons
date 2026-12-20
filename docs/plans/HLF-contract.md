@@ -20,9 +20,17 @@ Marketplace ?, contract 694ecc53) (worktree `commons-hlf`, branch `feat/hlf-help
 - Standing rules: instructions are bullets + sub-bullets, never bold-studded paragraphs; pre-launch, develop and test
   with every module on (`?community=e2e` / all modules stubbed on); module-off is a separate scenario.
 
+## Zeeshan's recorded words (2026-12-20)
+- On "no ? on Marketplace; the ? stays only where it is today": "Well we need to be consistent where the \"?\" shows
+  up... so if its not someplace where it should be then put it there..."
+- Read as: **every app screen has the ?**, in the same header spot (just before the language button), going to its
+  Help section. Replaces the round-1 reading "keep, not add".
+
 ## Out of scope
-- SGN S2 (sign-up step 4 numbering: waits for PR #135); the notifications-off bell (NTB, its own lane); any header
-  layout change (the ? keeps its place, size and look; no ? is added to the Commons home's header, which has no `.topbar`).
+- SGN S2 (sign-up step 4 numbering: waits for PR #135); the notifications-off bell (NTB, its own lane); any other header
+  layout change (the ? keeps its place, size and look everywhere; on the Commons home it joins `.hdr-actions`, before
+  the language button). Not on the Help site or legal pages (they are the help), and not on a module's "isn't switched
+  on" screen (nothing there to explain; footer Help goes to `help/`).
 
 ## Prior art (reused, not rebuilt)
 - `JC_HELP_PAGE` in `commons/assets/nav.js` (HLP, #131): 13 keys → Help page + section. Becomes the one map both the
@@ -61,15 +69,21 @@ Marketplace ?, contract 694ecc53) (worktree `commons-hlf`, branch `feat/hlf-help
 | Sign In | `signin` | `help/getting-started/#sign-in` |
 | Join (code, account, name steps) | `join` | `help/getting-started/#code` |
 | Password reset (forgot, new password) | `reset` | `help/getting-started/#forgot-password` |
-| Organizer Tools (not the lock screen) | `admin` | `help/organizers/` |
-| Commons home, signed in (footer only: no ?) (new) | `hub` | `help/home/#commons-home` |
-| Commons home, signed out (footer only) (new) | `start` | `help/getting-started/` |
-| Anything else (no key: Help pages, legal pages, screens without a ? today) | none | `help/` (footer only) |
+| Organizer Tools | `admin` | `help/organizers/` |
+| Organizer Tools lock screen (new ?) | `adminlock` | `help/organizers/#get-access` |
+| Cats: report a stray, report sent (new ?) | `catreport` | `help/cats/#report-stray` |
+| Cats: volunteer screens (a cat, visit, sighting, vet, incident, station, station log) (new ?) | `catvol` | `help/cats/#volunteers` |
+| Cats: coordinator screens (add / edit a cat) (new ?) | `catcoord` | `help/cats/#coordinators` |
+| The Community: an info page (new ?) | `cminfo` | `help/community/#info` |
+| Account: "Stay in the loop" (new ?) | `loop` | `help/notifications/#turn-on` |
+| Account: other steps (already a member, signed in elsewhere) (new ?) | `signin` | `help/getting-started/#sign-in` |
+| Commons home, signed in (new ?) | `hub` | `help/home/#commons-home` |
+| Commons home, signed out (new ?) | `start` | `help/getting-started/` |
+| No key: Help pages, legal pages, a module's off screen | none | `help/` (footer only) |
 
-**The ? stays exactly where it is today and nowhere new** (intent check round 1: "Keep the ? at the top" is read as
-keep, not add; no header change). Screens without a ? today (Marketplace, a pet's add / edit form, the Commons home)
-still have none: their keys (`marketplace`, `borrow`, `mkmine`, `mkpost`, `petedit`, `hub`, `start`) drive the
-**footer** Help link only. `jcHelp(key)` draws the ? and sets the footer target; a new `jcHelpFooter(key)` sets the
+**Every app screen has the ?** (Zeeshan 2026-12-20, replacing "stays exactly where it is today"): every key above
+draws the ?, including Marketplace, a pet's add / edit form, both Commons homes, every Cats screen, every account step
+and the Organizer Tools lock screen. Every new key's section exists today (checked 2026-12-20). `jcHelp(key)` draws the ? and sets the footer target; a new `jcHelpFooter(key)` sets the
 footer target only. The ? and footer always agree wherever there is a ?.
 
 ## "Typed input" (when Help opens in a new tab), defined
@@ -88,26 +102,30 @@ gets `target="_blank" rel="noopener"` for that tap; otherwise neither attribute 
 
 | Check | Proof | Pass/Fail |
 |---|---|---|
-| 1. The ? opens the Help page itself, no pop-up: `#jcHelpBtn` is a link whose href is its screen's target (table above); clicking it navigates there and the section (its id) is visible, EN and AR — on **every screen key that has a ?**: `events`, `event`, `courts`, `court`, `pets`, `pet`, `cats`, `community`, `home`, `claim`, `pin`, `signin`, `join`, `reset`, `admin` | "HLF: the ? on <screen> lands on its Help section (EN + AR)" tests: `hlf-help.spec.js` (events, event, courts, court, pets, pet, community, home, signin, join, reset, admin), `cats.spec.js` (cats), `home.spec.js` (claim, pin); shared helper `helpLands` in `hlf-x.js` | |
-| 1b. Screens with no ? today still have none (Marketplace lists / listing / new listing, a pet's add / edit form, the Commons home) | `hlf-help.spec.js` "HLF: footer-only screens (no ?) …" asserts `#jcHelpBtn` count 0 on each | |
+| 1. The ? opens the Help page itself, no pop-up: `#jcHelpBtn` is a link whose href is its screen's target (table above); clicking it navigates there and the section (its id) is visible, EN and AR — on **every key in the map**: `events`, `event`, `courts`, `court`, `pets`, `pet`, `petedit`, `cats`, `catreport`, `catvol`, `catcoord`, `community`, `cminfo`, `marketplace`, `borrow`, `mkmine`, `mkpost`, `home`, `claim`, `pin`, `hub`, `start`, `signin`, `join`, `reset`, `loop`, `admin`, `adminlock` | "HLF: the ? on <screen> lands on its Help section (EN + AR)" tests, one per key, in `hlf-help.spec.js` or the spec that already sets that screen up (`cats`, `home`, `marketplace` …); shared helper `helpLands` in `hlf-x.js` | |
+| 1b. Every app screen has exactly one ?, in the same header spot (immediately before the language button), with every module on (e2e stubs), EN and AR: every view of Events, Bookings, Pets, Cats, The Community, Marketplace, My Home, Account and Organizer Tools, plus both Commons homes; the only screens with none are Help pages, legal pages and a module's off screen | `hlf-help.spec.js` "HLF: every app screen has the ? (EN + AR)" (walks each view listed in the map, asserts `#jcHelpBtn` count 1 and that its next sibling is `#langBtn`) + "HLF: no ? on Help, legal and module-off screens" | |
 | 2. Every key in `JC_HELP_PAGE` resolves to a Help page that loads (200) and, where it names a section, that section exists on that page, EN and AR | `hlf-help.spec.js` "HLF: every map entry reaches a real page and section (EN + AR)" (replaces `hlp-links.spec.js` "each of the 13 \"?\" panels") | |
 | 3. Existing per-screen ? checks now assert the target, not pop-up text | `help.spec.js`, `account.spec.js`, `courts.spec.js`, `pets.spec.js`, `cats.spec.js`, `home.spec.js`, `section-names.spec.js` updated: each asserts `#jcHelpBtn` href, none opens `#jcHelp` | |
 | 4. No pop-up remains: tapping ? opens no dialog; `jcHelpOpen` / `jcHelpClose` are gone; no `help_<key>_*` string and no `hlp_more` is left in any strings file (EN or AR); nothing else used them (grep before removal) | `hlf-help.spec.js` "HLF: no help pop-up and none of its strings remain" + every removed key listed in the PR body | |
-| 5. Footer Help href equals the ? href on **every** screen in row 1 (same tests as row 1 also assert `#ftHelp` href = `#jcHelpBtn` href), incl. after moving between screens; on footer-only screens it is that screen's target (Marketplace Buy & Sell, Borrow, My Listings, new listing; a pet's add form; Commons home signed in → `help/home/#commons-home`, signed out → `help/getting-started/`); `help/` where there is no key (a Help page, a legal page) | row 1 tests + `hlf-help.spec.js` "HLF: footer-only screens (no ?) …" + "HLF: footer Help is help/ where there is no key" + `hlp-links.spec.js` footer test kept | |
+| 5. Footer Help href equals the ? href on **every** screen in rows 1 and 1b, incl. after moving between screens; `help/` where there is no key (a Help page, a legal page, a module's off screen) | the row 1 and 1b tests also assert `#ftHelp` href = `#jcHelpBtn` href + `hlf-help.spec.js` "HLF: footer Help is help/ where there is no key" + `hlp-links.spec.js` footer test kept | |
 | 5b. Module off (separate scenario): with Marketplace off, the Marketplace page shows its off screen and the footer Help goes to `help/` | `hlf-help.spec.js` "HLF: module off → footer Help is help/" | |
 | 6. Same tab when nothing is typed: no `target` on ? or footer Help; the page navigates in place and Back returns | `hlf-help.spec.js` "HLF: same tab when nothing is typed; Back returns" | |
-| 7. New tab when a form has typed input: on Join (account step), claim home, new listing (Marketplace, footer link: no ? there) and an Organizer Tools new event, after typing, tapping Help opens a new tab (popup event) at the target with `rel=noopener`, and the typed text is still in the original tab; on Join both the ? and the **footer** link are tapped; after a redraw that writes the text back (language switch) it still counts; typing only in a search box does not | `hlf-help.spec.js` "HLF: typed input in a form → Help opens in a new tab, nothing lost: Join …" and "…: new listing … and a new event …" (incl. a redraw), `home.spec.js` "…: claim home", + `hlf-help.spec.js` "HLF: typing only in a search box keeps Help in the same tab" | |
-| 8. Search ×, in **all 8** `jcSearchHtml` boxes (`helpQ`, `caQ`, `ptSearch`, `mkSearch`, `cmQ`, `evSearch`, `hhSearch`, `paSearch`): hidden while empty; shown with text; tap clears the box, puts focus back in it and the list re-filters (the count of shown items goes back to the unfiltered count); `aria-label` "Clear search" / "مسح البحث" (EN + AR on at least the Help index); target ≥ 44×44 px; at the end side (left in Arabic) | "HLF: search × on <box>" tests, one per box, in the spec that already sets that screen up (shared helper `searchX` in `hlf-x.js`): `hlf-help.spec.js` (helpQ, EN + AR), `cats.spec.js`, `pets.spec.js`, `marketplace.spec.js`, `community.spec.js`, `admin-events-chips.spec.js`, `admin-households.spec.js`, `admin-pets.spec.js` | |
+| 7. New tab when a form has typed input: on Join (account step), claim home, new listing (Marketplace) and an Organizer Tools new event, after typing, tapping the **?** opens a new tab (popup event) at the target with `rel=noopener`, and the typed text is still in the original tab; on Join the **footer** link is tapped too; after a redraw that writes the text back (language switch) it still counts; typing only in a search box does not | `hlf-help.spec.js` "HLF: typed input in a form → Help opens in a new tab, nothing lost: Join …" and "…: new listing … and a new event …" (incl. a redraw), `home.spec.js` "…: claim home", + `hlf-help.spec.js` "HLF: typing only in a search box keeps Help in the same tab" | |
+| 8. Search ×, in **all 8** `jcSearchHtml` boxes (`helpQ`, `caQ`, `ptSearch`, `mkSearch`, `cmQ`, `evSearch`, `hhSearch`, `paSearch`): hidden while empty; shown with text; tap clears the box, puts focus back in it and the list re-filters (the count of shown items goes back to the unfiltered count); `aria-label` "Clear search" / "مسح البحث" (EN and AR on **every** box); target ≥ 44×44 px; at the end side (left in Arabic) | "HLF: search × on <box>" tests, one per box, in the spec that already sets that screen up (shared helper `searchX` in `hlf-x.js`): `hlf-help.spec.js` (helpQ, EN + AR), `cats.spec.js`, `pets.spec.js`, `marketplace.spec.js`, `community.spec.js`, `admin-events-chips.spec.js`, `admin-households.spec.js`, `admin-pets.spec.js` | |
 | 9. My Home → Account → "Save Commons as an app": iPhone, Android and the password note are a short head with sub-bullets, EN and AR (HLB §1 patch) | `hlf-help.spec.js` "HLF: My Home install steps are bullets with sub-bullets (EN + AR)" (3 sub-lists, 3 items each) | |
-| 10. Look unchanged / new pieces checked by eye at phone size, EN + AR | `docs/qa/hlf/`: `topbar-help-{en,ar}.png` (screen header with ?), `search-x-{en,ar}.png`, `myhome-install-{en,ar}.png`, `help-landed-{en,ar}.png` + `help-landed-section-{en,ar}.png` (Help page / section reached from ?) | |
+| 10. Look unchanged / new pieces checked by eye at phone size, EN + AR | `docs/qa/hlf/`: `topbar-help-{en,ar}.png` (screen header with ?), `search-x-{en,ar}.png`, `myhome-install-{en,ar}.png`, `help-landed-{en,ar}.png` + `help-landed-section-{en,ar}.png` (Help page / section reached from ?), `hub-help-{en,ar}.png` (Commons home header with ?), `start-help-{en,ar}.png`, `marketplace-help-{en,ar}.png` | |
 | 11. Rules: every new EN string has its AR twin; Title Case buttons; module CSS restyles no bare element; tokens only | `strings-parity.spec.js`, `button-case.spec.js`, design-guard (CI) | |
 | 12. Full mobile suite green once at the end; no sleeps, retries or skips added | local `npx playwright test --project=mobile` count in `docs/qa/hlf-review-2026-12-20.md`; CI | |
+| 13. Headers still fit with the new ?: on both Commons homes and a Marketplace listing, at 320, 375 and 393 px wide, EN and AR, the header stays on one line, nothing overflows sideways, and the ?, language button and sign-in / My Home link are each ≥ 44×44 px tap targets or unchanged from today | `hlf-help.spec.js` "HLF: headers with the ? fit on one line (320/375/393, EN + AR)" (header height equals its single-row height; `scrollWidth <= clientWidth`) | |
 
 Re-agreed 2026-12-20 (self): #1: same tests, now in the spec that already sets each screen up (`hlf-help`, `cats`, `home` specs, shared helper `helpLands`); Check unchanged.
 Re-agreed 2026-12-20 (self): #5: made in the round-2 revision (19ae283, before any code, intent check PASS on that version): the footer must equal the ? on **every** row-1 screen rather than in general, and each footer-only screen's target is named; the signed-in / signed-out Commons home and `help/` cases are unchanged. Tighter, nothing dropped.
 Re-agreed 2026-12-20 (self): #7: same four forms plus the search-only case, split across `hlf-help.spec.js` and `home.spec.js` (claim home); the typed-input rule also recognises a form by its `data-form` / `data-area` when it has no id (code review M1), so more forms are covered, none fewer; Check unchanged.
 Re-agreed 2026-12-20 (self): #8: same one-test-per-box for all 8 boxes, placed in each screen's own spec (shared helper `searchX`) instead of a new `hlf-search.spec.js`; Check unchanged.
 Re-agreed 2026-12-20 (self): #10: two more screenshots added (`help-landed-section-{en,ar}.png`); the original eight are unchanged.
+Re-agreed 2026-12-20: #1, #1b, #5, #7: Zeeshan, 2026-12-20: "we need to be consistent where the "?" shows up... so if its not someplace where it should be then put it there": every app screen has the ? (map above). Row 1 covers every key; 1b now asserts one ? on every app screen instead of none on some; row 5 follows; row 7 taps the ? on all four forms again (new listing now has one), plus the footer on Join.
+Re-agreed 2026-12-20 (self): #8: the Arabic label is asserted on every box, not only the Help index. Tighter.
+Re-agreed 2026-12-20 (self): #10: six more screenshots for the new ? places. Tighter. #13 is new (header fit), added with Zeeshan's 2026-12-20 ruling.
 
 ## Screens to match
 - The ? in the top bar: today's `#jcHelpBtn` on Events (30px circle, `.lang` look), unchanged.
