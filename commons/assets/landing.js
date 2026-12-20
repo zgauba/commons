@@ -605,3 +605,53 @@ jcState().then(function(s){
   listedLoaded.then(function(){ setMode("picker"); });
 });
 
+
+/* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md rows 1–4
+   The For You notifications card becomes bullets under a key line, with a Dismiss button of its own (beside the link,
+   as the News cards' Seen ✕). Dismiss → a warning window first → "Dismiss Anyway" keeps it gone on this phone
+   (nav.js ntbSetDismissed: this browser's storage only, no call) and the bell takes over. These two functions
+   replace the same-named ones above (the later declaration wins); the clean edit is in NTB-shared-changes.md. */
+function ahsCard(card){
+  if (ntbDismissed()) return;                        /* dismissed on this phone: no card, no read */
+  ahsRead();
+  var st = ahs.st;
+  if (!st || st === "fail" || !st.public_key) return;
+  var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
+  if (dev === "ios") { c.ntb = "ios"; c.t = jcT("ahs_fy_install_t"); c.href = "help/install/"; }
+  else if (dev === "unsupported") { c.ntb = "unsupported"; c.t = jcT("ahs_fy_open_t"); c.href = "help/install/"; }
+  else if (dev === "denied") { c.ntb = "denied"; c.t = jcT("ahs_fy_blocked_t"); c.href = "home/?tab=account#notifications"; }
+  else if (!st.this_device) { c.ntb = "off"; c.t = jcT("ahs_fy_on_t"); c.href = "home/?tab=account#notifications"; }
+  else return;
+  card(c);
+}
+function fyCardHtml(c){
+  return '<li' + (c.inb || c.ntb ? ' class="fynews"' : '') + '><a class="fy' + (c.cls ? " " + c.cls : "") + '" href="' + esc(c.href) + '">' +
+    '<span class="fybadge">' + jcIcon(c.ic, 22) + '</span>' +
+    '<span class="txt"><span class="kicker">' + esc(jcT(c.k)) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
+    (c.ntb ? '<div class="meta ntbbody">' + ntbNote(jcT("ntb_info_" + c.ntb)) + ntbSteps(c.ntb) + '</div>'
+           : c.m ? '<span class="meta" dir="auto">' + esc(c.m) + '</span>' : '') +
+    (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
+    FY_CHEV + '</a>' + (c.inb ? inbSeenHtml(c) : c.ntb ? ntbDismissHtml(c.ntb) : '') + '</li>';
+}
+function ntbDismissHtml(reason){
+  return '<button class="btn ghost fyseen" type="button" id="ntbDismiss" data-reason="' + esc(reason) + '" aria-label="' +
+    esc(jcT("ntb_dismiss_aria")) + '">' + esc(jcT("ntb_dismiss")) + '</button>';
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest && e.target.closest("#ntbDismiss");
+  if (!b) return;
+  var reason = b.getAttribute("data-reason");
+  var d = ntbSheet("ntbWarnSheet", jcT("ntb_warn_title"), "ntb_bell_close",
+    ntbNote(jcT("ntb_info_" + reason)) +
+    '<ul class="ntbsteps"><li dir="auto">' + esc(jcT("ntb_warn_bell")) + '</li></ul>' +
+    '<div class="acts"><button type="button" class="btn" id="ntbKeep">' + esc(jcT("ntb_warn_keep")) + '</button>' +
+    '<button type="button" class="btn ghost" id="ntbGo">' + esc(jcT("ntb_warn_go")) + '</button></div>', b);
+  document.getElementById("ntbKeep").addEventListener("click", function(){ d.close ? d.close() : d.removeAttribute("open"); });
+  document.getElementById("ntbGo").addEventListener("click", function(){
+    ntbSetDismissed();
+    NTB.token++; NTB.reason = reason; ntbDraw();    /* the reason is already known: no new read, no request */
+    if (d.close) d.close(); else d.removeAttribute("open");
+    if (mode === "hub") renderForYou();
+  });
+});
+/* === end NTB === */

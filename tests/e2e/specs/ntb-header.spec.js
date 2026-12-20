@@ -1,0 +1,67 @@
+// NTB (docs/plans/NTB-contract.md rows 8 + 9): the compact language button on every page, and the header that never wraps
+// with the back button, ?, the bell and the language button all present. Every module on; screenshots: NTB_SHOTS=1.
+const { test, expect } = require("@playwright/test");
+const { eventsBackend, LIVE_ID } = require("./backends");
+const { ntbHub, setFlag, bell, LONG_EN, LONG_AR, NO_BELL, shot } = require("./ntb-x");
+
+const evRpc = () => Object.fromEntries(Object.entries(eventsBackend().rpc).filter(([k]) => k !== "jc_config_get" && k !== "jc_me_get"));
+
+test("row 8 compact language button: round, 44px, ع / EN, named for the language it switches to — on app, Help, legal and account pages", async ({ page }) => {
+  await ntbHub(page);
+  for (const p of ["./", "events/", "home/", "help/", "legal/privacy/", "account/"]) {
+    await page.goto(p);
+    const b = page.locator("#langBtn");
+    await expect(b, p).toHaveText("ع");
+    const r = await b.boundingBox();
+    expect(r.width, p + " width").toBeGreaterThanOrEqual(44);
+    expect(r.height, p + " height").toBeGreaterThanOrEqual(44);
+    expect(Math.abs(r.width - r.height), p + " round").toBeLessThanOrEqual(1);
+    expect(await b.evaluate((n) => getComputedStyle(n).borderRadius), p).toMatch(/50%|\d{3,}px/);
+    await expect(b, p).toHaveAttribute("aria-label", "العربية");
+  }
+  await page.goto("events/");
+  await page.locator("#langBtn").click();                                          // still switches the language
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("#langBtn")).toHaveText("EN");
+  await expect(page.locator("#langBtn")).toHaveAttribute("aria-label", /English/);
+});
+
+for (const w of [320, 375, 393]) {
+  for (const lang of ["en", "ar"]) {
+    for (const long of [true, false]) {
+      test(`row 9 header stays one row: ${w}px ${lang} ${long ? "long" : "short"} name — an event (back + ? + bell + language) and the Commons home`, async ({ page }) => {
+        await page.setViewportSize({ width: w, height: 800 });
+        const name = long ? { en: LONG_EN, ar: LONG_AR } : { en: "Jubail", ar: "الجبيل" };
+        await ntbHub(page, { lang, name, rpc: evRpc() });
+        await setFlag(page);
+
+        // the event page: a back button, the name, ?, the bell, the language button
+        await page.goto("events/?id=" + LIVE_ID);
+        await expect(page.locator("#jcBackBtn")).toBeVisible();
+        await expect(bell(page)).toBeVisible();
+        const bar = page.locator(".topbar");
+        const kids = await bar.locator("> *").evaluateAll((ns) => ns.map((n) => { const r = n.getBoundingClientRect(); return { id: n.id || n.className, l: r.left, r: r.right, t: r.top, b: r.bottom }; }));
+        const h = (await bar.boundingBox()).height;
+        expect(h, "one row: the bar is as tall as its tallest control").toBeLessThanOrEqual(45);
+        for (const k of kids) { expect(k.l, k.id + " left").toBeGreaterThanOrEqual(-0.5); expect(k.r, k.id + " right").toBeLessThanOrEqual(w + 0.5); }
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        const nm = page.locator(".topbar a.home span");
+        const cut = await nm.evaluate((n) => n.scrollWidth > n.clientWidth);
+        expect(cut, "the name ends in … only when it doesn't fit").toBe(long);
+        await shot(page, `header-${w}-${lang}-events${long ? "" : "-short"}`, bar);
+
+        // the Commons home header: brand + ? + bell + language
+        await page.goto("./");
+        await expect(bell(page)).toBeVisible();
+        const acts = await page.locator(".hdr-actions").evaluate((n) => { const r = n.getBoundingClientRect(); return { h: r.height, kids: [...n.children].map((c) => { const q = c.getBoundingClientRect(); return { id: c.id, l: q.left, r: q.right }; }) }; });
+        expect(acts.h, "hub actions: one row").toBeLessThanOrEqual(45);
+        for (const k of acts.kids) { expect(k.l, k.id + " left").toBeGreaterThanOrEqual(-0.5); expect(k.r, k.id + " right").toBeLessThanOrEqual(w + 0.5); }
+        const brand = await page.locator("#brand").evaluate((n) => ({ h: n.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(n).lineHeight) || parseFloat(getComputedStyle(n).fontSize) * 1.3, cut: n.scrollWidth > n.clientWidth }));
+        expect(brand.h, "the name is one line").toBeLessThanOrEqual(brand.lh * 1.5);
+        expect(brand.cut, "… only when it doesn't fit").toBe(long);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+        await shot(page, `header-${w}-${lang}-hub${long ? "" : "-short"}`, page.locator("header"));
+      });
+    }
+  }
+}

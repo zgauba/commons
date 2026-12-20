@@ -348,7 +348,13 @@ Object.assign(JC_HELP.text, {
             "Then come back and tap {{wp_turn_on}}." ]] ] },
         { id: "for-you", h: "For You and notifications", b: [
           ["ul", [
-            "If notifications are off on your phone, {{hv2_fy}} on the Commons home shows a to-do card that takes you to the steps.",
+            ["If notifications are off on your phone, {{hv2_fy}} on the Commons home shows a to-do card that takes you to the steps.", [
+              "The card opens with a note on why notifications won't work yet, then the steps as a list.",
+              "Tap {{ntb_dismiss}} to close it. A window warns that notifications won't work, and {{ntb_warn_go}} hides the card for good on this phone.",
+              "On iPhone, Safari and the Home Screen app keep their own settings, so a card dismissed in Safari shows once more in the Home Screen app." ]],
+            ["Once the card is dismissed and notifications are still off, a red bell with a slash shows at the top of every screen, next to the language button.", [
+              "Tap it to see why notifications are off and where the steps are.",
+              "The bell goes away when you turn notifications on." ]],
             ["When something new arrives, it also appears in {{hv2_fy}} as a news card.", [
               "Tapping a notification opens the item.",
               "The card stays there until you tap {{inb_seen}}." ]] ]] ] },
@@ -398,7 +404,13 @@ Object.assign(JC_HELP.text, {
             "ثم عد واضغط {{wp_turn_on}}." ]] ] },
         { id: "for-you", h: "لك والإشعارات", b: [
           ["ul", [
-            "إذا كانت الإشعارات متوقفة على هاتفك فستعرض {{hv2_fy}} في الصفحة الرئيسية بطاقة مهمة تأخذك إلى الخطوات.",
+            ["إذا كانت الإشعارات متوقفة على هاتفك فستعرض {{hv2_fy}} في الصفحة الرئيسية بطاقة مهمة تأخذك إلى الخطوات.", [
+              "تبدأ البطاقة بملاحظة عن سبب عدم عمل الإشعارات، ثم الخطوات في قائمة.",
+              "اضغط {{ntb_dismiss}} لإغلاقها. تظهر نافذة تحذّر من أن الإشعارات لن تعمل، ثم يخفي {{ntb_warn_go}} البطاقة نهائياً على هذا الهاتف.",
+              "على الآيفون، لكل من سفاري وتطبيق الشاشة الرئيسية إعداداته الخاصة، لذا تظهر البطاقة التي تجاهلتها في سفاري مرة أخرى في تطبيق الشاشة الرئيسية." ]],
+            ["بعد تجاهل البطاقة وبقاء الإشعارات متوقفة، يظهر في أعلى كل شاشة جرس أحمر عليه خط مائل بجانب زر اللغة.", [
+              "اضغط عليه لتعرف سبب توقف الإشعارات وأين الخطوات.",
+              "يختفي الجرس عندما تفعّل الإشعارات." ]],
             ["عند وصول جديد يظهر أيضاً في {{hv2_fy}} كبطاقة خبر.", [
               "الضغط على الإشعار يفتح العنصر.",
               "تبقى البطاقة هناك حتى تضغط {{inb_seen}}." ]] ]] ] },
