@@ -80,7 +80,8 @@ function jcInstallWire(){
     });
   });
 }
-/* the link to the install page, from any page (root = the path to commons/) */
-function jcInstallLinkHtml(root){
-  return '<p class="help ahslink"><a href="' + esc(root) + 'help/install/">' + esc(jcT("ahs_see_steps")) + '</a></p>';
+/* the link to the install page, from any page (root = the path to commons/). stepsAbove: this phone's steps are shown
+   right above it, so the link is for other phones (Zeeshan 2026-12-20); otherwise it is the way to the steps */
+function jcInstallLinkHtml(root, stepsAbove){
+  return '<p class="help ahslink"><a href="' + esc(root) + 'help/install/">' + esc(jcT(stepsAbove ? "ahs_other_phones" : "ahs_see_steps")) + '</a></p>';
 }
