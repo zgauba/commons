@@ -836,6 +836,8 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     - **Bulk start:** an admin CSV/GeoJSON import in Organizer Tools (file stays on the admin's device and goes straight to the database), so a researched list is not typed in one place at a time. Real place data never goes in the repo: fixtures use placeholders.
     - **Colours by group, an icon per kind** (eight colours stay tellable apart; one colour per kind would not): Shops & Services · Food & Drink · Sport & Fitness · Parks & Play · Faith & Community · Schools & Nurseries · Marina & Water · Getting Around. Bookable courts and pitches stay the Bookings facility (no duplicate place).
     - Needs a list tab beside Homes (for unpinned places and for scanning by status).
+    - **Decided (Zeeshan 2026-12-20):** "Coming soon" places are hidden unless "Show coming soon" is on ("Yes").
+    - **Recommended, awaiting his OK:** two homes' "open" marks a place Open (one is a single source; three or more leaves most places unconfirmed while few homes are on Commons; admins can set Open after a site visit). **No automatic downgrade over time:** after 6 months with no check the card shows "Last checked: <month>" and asks "Still open?", and the place joins Places to Check, where an admin can mark several still open at once. Status changes only through residents' answers or an admin.
     - PII: a confirmation stores the home (needed for one-per-home), nothing else; Privacy Policy "what we keep" gets the line.
   - **Jubail Info pages:** a researched content brief exists (held privately, not in this repo); an admin types the pages in Organizer Tools → Community → Info Pages. No code change.
   - Help → The Community gets the places and the legend (standing rule).
