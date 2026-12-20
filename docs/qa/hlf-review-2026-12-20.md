@@ -159,3 +159,9 @@ CODE-REVIEW: critical=0 high=0 head=3e6a8a56a4d3745d6410d62c9926a87d1cb42f76
 - Intent check: the contract as first added (694ecc53) was re-checked against Zeeshan's later words: FIX again (it predates his 2026-12-20 rulings; it cannot pass). Needs Zeeshan.
 - Intent check on the current contract (c97d4a90): FIX on two proofs: row 16 "every page" proven on 3 pages; row 15 bullets not checked. Both tests added: "HLF: the compact language button on every page (EN + AR)" (18 pages, Chromium + WebKit) and "HLF: the Help text about the ? is bullets with sub-bullets (EN + AR)".
 - Full mobile suite: 1510 passed.
+
+### Evaluator round 3 (final, the last allowed) on 48bfa97: NOT READY (PASS 16 · FAIL 3)
+- Rows 1b and 5: three account screens in the map were never reached by a test: the Join name step, Choose a New Password, and signed in elsewhere. **Fixed after the round** in `account.spec.js`: the existing EN + AR "LV2: already in another community" test now asserts the ? (`#sign-in`) and footer = ? on the elsewhere screen; a new "HLF: the name step and Choose a New Password have the ?" test (EN + AR) does the same for `#code` and `#forgot-password`. 8/8 in Chromium + WebKit; account spec 52/52.
+- Intent check: no PASS for the contract as first added (694ecc53): two FIX records; it predates Zeeshan's 2026-12-20 rulings. The current contract (f6a0c6af) has intent PASS.
+- The round cap is spent, so the evaluator cannot run again: merging needs Zeeshan's typed "merge", which accepts (a) the first-draft intent check and (b) the rows 1b/5 fix made after the last round.
+- Code review on 48bfa97: 0 critical / 0 high, 3 LOW accepted (trailing blank line; AR branch skips one heading-text check but keeps the structure check; screenshot test also keeps real assertions).

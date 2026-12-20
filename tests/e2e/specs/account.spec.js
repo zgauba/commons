@@ -1,5 +1,6 @@
 // Account page: sign in, join (code-first), T3 error contract, reset/recover.
 const { test, expect } = require("@playwright/test");
+const { oneQ } = require("./hlf-x");
 const { stubBackend, ok, raise, fakeJwt, MEMBER_NO_HOME, MEMBER, CONFIG } = require("./stub");
 
 const joined = { member: false };
@@ -730,6 +731,8 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#elsewhereMsg")).toHaveText(t.msg);
     await expect(page.locator(".elsewhere")).toContainText(t.sub);
     await expect(page).toHaveURL(/\/account\//);                         // never dropped silently into e2e's hub
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#sign-in$/);   // HLF 1b/5
+    await oneQ(page, "signed in elsewhere (" + lang + ")");
     await expect(page.getByRole("link", { name: t.go })).toHaveAttribute("href", "../");
     await expect(page.getByRole("link", { name: t.del })).toHaveAttribute("href", "../home/?tab=account");
     await expect(page.getByRole("link", { name: t.del })).toHaveClass(/\bdanger\b/);   // red: it leads to deleting an account
@@ -814,3 +817,35 @@ test("LV2 code review M1: a join code typed then abandoned for Sign In never tur
   await expect(page).toHaveURL(/\/commons\/$/);                         // their own hub, no message
   await expect(page.locator("#brand")).toHaveText("E2E Test Commons");
 });
+
+// HLF rows 1b + 5 (Zeeshan 2026-12-20: "if its not someplace where it should be then put it there"): the Join name step
+// and Choose a New Password have the ?, just before the language button, and the footer Help goes to the same section.
+for (const lang of ["en", "ar"]) {
+  test(`HLF: the name step and Choose a New Password have the ? (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const nb = nameBackend({ member: false });
+    await stubBackend(page, { rpc: nb.rpc });
+    await page.goto("account/");
+    await signIn(page, "correct-horse");
+    await page.locator("#code").fill("ABCD-EFGH-JK");
+    await page.locator("#cnsJoin").check();
+    await page.locator("#go").click();
+    await expect(page.locator("#dname")).toBeVisible();                     // the Join name step
+    await expect(page.locator("#email")).toHaveCount(0);                    // not the Join account step (that one asks for email)
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#code$/);
+    await oneQ(page, "name step (" + lang + ")");
+
+    await page.context().clearCookies();
+    await page.evaluate(() => { try { localStorage.clear(); sessionStorage.clear(); } catch (e) {} });
+    await page.goto("account/");                                            // ask for a reset link (any language)
+    await page.locator("#toForgot").click();
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#go").click();
+    await expect(page.locator("#msg")).not.toBeEmpty();
+    await page.goto("account/?code=reset-code-1");
+    await expect(page.locator("#password")).toBeVisible();                  // Choose a New Password
+    await expect(page.locator("#email")).toHaveCount(0);                    // not Sign In
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#forgot-password$/);
+    await oneQ(page, "choose a new password (" + lang + ")");
+  });
+}
