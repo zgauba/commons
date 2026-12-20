@@ -1,4 +1,4 @@
--- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost (hrdmhifeynnokzjqtlsa).
+-- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost.
 -- CMP-a — The Community map shows places, not just homes: the database part (contract docs/plans/CMP-contract.md
 -- rows 1–4; plan docs/plans/CMP-plan.md §4). Rehearsed in the lane; applied live only at integration. Apply as ONE
 -- transaction.
