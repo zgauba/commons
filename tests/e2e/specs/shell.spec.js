@@ -404,3 +404,76 @@ test("the footer steps aside under a full map (the event map), and is back on th
   await page.locator("#tab-list").click();
   await expect(page.locator("#jcFooter")).toBeVisible();
 });
+
+// ── HDR-c row 8: Organizer is a choosable bottom-bar button (docs/plans/HDR-contract.md) ──
+const ORG = { admin_scopes: ["bookings"] };
+test("HDR-c row 8: an organizer with no saved bar sees today's bar: 3 destinations, Organizer, My Home", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: { is_owner: true } });
+  await allPagesExist(page); await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["commons", "events", "bookings", "admin", "home"]);
+});
+
+test("HDR-c row 8: a bar saved BEFORE HDR (no marker, Organizer already in `known`) still shows Organizer before My Home", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { shell: { v: 1, tabs: ["events", "commons"], start: "commons", known: ["commons", "events", "bookings", "pets", "community", "admin"] } } });
+  await allPagesExist(page); await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "commons", "admin", "home"]);
+});
+
+test("HDR-c row 8: a full pre-HDR bar (3 chosen) keeps Organizer as the 4th", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { shell: { v: 1, tabs: ["events", "commons", "bookings"], start: "commons", known: ["commons", "events", "bookings", "pets", "community", "admin"] } } });
+  await allPagesExist(page); await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "commons", "bookings", "admin", "home"]);
+});
+
+test("HDR-c row 8: hide Organizer + save → gone from the bar, marker written, other prefs kept; show + save → back", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { x: 1 } });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["commons", "bookings", "events", "admin", "home"]);   // a Courts organizer: Courts first
+  await openSettings(page);
+  await expect(page.locator('#shellSec li[data-fixed="admin"]')).toHaveCount(0);        // no "always shown" line
+  await expect(page.locator('#shellSec li[data-dest="admin"]')).toBeVisible();
+  await page.locator('#shellSec li[data-dest="admin"] [data-act="toggle"]').click();
+  await page.locator("#saveShell").click();
+  await expect(page.locator("#shellMsg")).toHaveText("Saved. Your bar is updated.");
+  const saved = calls.filter((c) => c.name === "jc_prefs_set").pop().args.p_prefs;
+  expect(saved.x).toBe(1);                                                              // another key survives
+  expect(saved.shell.hdr).toBe(1);
+  expect(saved.shell.tabs).not.toContain("admin");
+  await expect.poll(() => bar(page)).toEqual(["commons", "bookings", "events", "home"]);
+  await page.reload();
+  await expect.poll(() => bar(page)).toEqual(["commons", "bookings", "events", "home"]);   // hidden stays hidden (known names admin)
+  await page.locator('#shellSec li[data-dest="admin"] [data-act="toggle"]').click();
+  await page.locator("#saveShell").click();
+  await expect(page.locator("#shellMsg")).toHaveText("Saved. Your bar is updated.");
+  await expect.poll(() => bar(page)).toEqual(["commons", "bookings", "events", "admin", "home"]);
+});
+
+test("HDR-c row 8: a resident is never offered Organizer, and a hand-written 'admin' in their bar is ignored", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, prefs: { shell: { v: 1, tabs: ["admin", "events"], start: "commons", known: ["commons", "events"], hdr: 1 } } });
+  await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "bookings", "pets", "community", "home"]);   // "admin" is dropped; the rest joined as newly available
+  await openSettings(page);
+  await expect(page.locator('#shellSec li[data-dest="admin"]')).toHaveCount(0);
+});
+
+test("HDR-c row 8: a resident who saved a bar and later becomes an organizer gets Organizer (not in `known` yet)", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { shell: { v: 1, tabs: ["events"], start: "commons", known: ["commons", "events", "bookings", "pets", "community"], hdr: 1 } } });
+  await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "admin", "home"]);
+});
+
+test("HDR-c row 8: a pre-HDR resident bar (no marker, `known` lacks Organizer) who becomes an organizer gets ONE Organizer button", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { shell: { v: 1, tabs: ["events"], start: "commons", known: ["commons", "events", "bookings", "pets", "community"] } } });
+  await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "admin", "home"]);
+  await openSettings(page);
+  await expect(page.locator('#shellSec li[data-dest="admin"]')).toHaveCount(1);
+});
+
+test("HDR-c row 8: at most 4 chosen + My Home, Organizer counts as one of the 4", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: { is_owner: true }, prefs: { shell: { v: 1, tabs: ["commons", "events", "bookings", "pets", "admin"], start: "commons", known: ["commons", "events", "bookings", "pets", "community", "admin"], hdr: 1 } } });
+  await allPagesExist(page); await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["commons", "events", "bookings", "pets", "home"]);
+});
+

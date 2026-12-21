@@ -11,5 +11,14 @@ Tier: screen logic (suite once + CI + code-reviewer). Reviewer: `code-reviewer` 
 | 5 | LOW | Signed-out picker draws its own module list (landing.js ~L103) | Not the Explore tiles; out of row 7 |
 | 6 | LOW | `renderHub` wrapper redraws tiles once more | Listed in `docs/plans/HDR-shared-changes.md` for integration |
 
-Tests: `hdr-c.spec.js` (new), `shell.spec.js`, `home-v2.spec.js` updated; row 9 specs (ntb-header, ntb-bell, home-v2, landing, shell, section-names, role-notice, help, hlp-links, hlp-help, strings-parity, a11y, button-case, home, admin) 384 passed on Chromium mobile before the review fixes; hdr-c + shell (35) re-run after.
-Screenshots (EN + AR, `/shot`): `docs/qa/hdr-c/` (hub organizer, hub resident, Settings bottom bar). Full-page shots show the fixed bottom bar overlapping mid-page.
+Tests: the new cases live in the files the contract names: `home-v2.spec.js` (row 7), `shell.spec.js` (row 8), `hlp-help.spec.js` (row 11); `hdr-c.spec.js` was removed (nothing was left that no named file covers); row 9 specs (ntb-header, ntb-bell, home-v2, landing, shell, section-names, role-notice, help, hlp-links, hlp-help, strings-parity, a11y, button-case, home, admin) 384 passed on Chromium mobile before the review fixes; hdr-c + shell (35) re-run after.
+
+
+## Row 10 (tiles + bar part): side by side, 375 and 320 px, EN + AR (`docs/qa/hdr/`)
+`new-*` = this branch, `today-*` = origin/main, same stubs, same viewport. Files: `{new,today}-{hub-resident,hub-organizer,settings-bar}-{en,ar}-{375,320}.png` (24 pictures). Looked at the 375 EN/AR and 320 AR ones.
+| Pair | Today | New | Matches? |
+|---|---|---|---|
+| Hub, resident, every module on | 7 tiles: Events, Bookings, Pets, Cats, Marketplace, Borrow, Community; last tile alone at the start edge | Events, Bookings, Marketplace, Borrow, Pets, Cats, Community; the last tile centred, same width, in EN and AR (also at 320) | Yes: same tile, new order, odd-count centring |
+| Hub, organizer, scrolled to the last tile | no Organizer tile | 8 tiles, Organizer last, pairs up with The Community (no centring); the Organizer tile sits above the fixed bar | Yes |
+| Settings → bottom bar, organizer | Organizer as a fixed "Always shown, before My Home" line, "up to 3" | Organizer an ordinary row with switch and arrows, "up to 4", only My Home fixed; the bar shows Commons · Bookings · Events · Organizer · My Home (AR mirrored, label «التنظيم») | Yes |
+Design-guard CI: green, baseline unchanged. Header/lockup pairs of row 10 belong to HDR-b.
