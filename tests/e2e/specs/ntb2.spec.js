@@ -113,3 +113,21 @@ test("row 4 notifications on for this device: neither card nor bell", async ({ p
   await expect(page.locator("#jcHelpBtn")).toBeVisible();
   await expect(bell(page)).toHaveCount(0);
 });
+
+// Zeeshan 2026-12-21: "even out the gaps"
+for (const lang of ["en", "ar"]) {
+  test(`row 8 bell · ? · language evenly spaced — ${lang}`, async ({ page }) => {
+    await ntbHub(page, { lang });
+    for (const p of ["./", "events/"]) {
+      await page.goto(p);
+      await expect(bell(page)).toBeVisible();
+      const [a, b] = await page.evaluate(() => {
+        const r = ["ntbBell", "jcHelpBtn", "langBtn"].map((id) => document.getElementById(id).getBoundingClientRect())
+          .sort((x, y) => x.left - y.left);
+        return [r[1].left - r[0].right, r[2].left - r[1].right];
+      });
+      expect(Math.abs(a - b), `${p}: gaps ${a} vs ${b}`).toBeLessThanOrEqual(1);
+    }
+    await shot(page, `header-${lang}`, page.locator(".topbar"));
+  });
+}

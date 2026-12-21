@@ -395,7 +395,7 @@ function ntbPushReady(root){
    before landing.js's and the bell's own, so the next read is fresh. A failed read is not kept. */
 var ntbSt = null;
 function jcPushStatusShared(){
-  if (!ntbSt) { ntbSt = jcPushStatus(); ntbSt.catch(function(){ ntbSt = null; }); }
+  if (!ntbSt) { var p = ntbSt = jcPushStatus(); p.catch(function(){ if (ntbSt === p) ntbSt = null; }); }   /* an old failed read never wipes a newer one */
   return ntbSt;
 }
 window.addEventListener("jc-push-changed", function(){ ntbSt = null; });
