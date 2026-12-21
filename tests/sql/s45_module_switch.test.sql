@@ -40,10 +40,12 @@ begin
 
   execute 'set local role authenticated';
   perform pg_temp.s45_as(c1); perform jc_join('testville45', 'S45-JOIN-CODE-01'); perform jc_admin_unlock('S45-COMMUNITY-01');
+  perform pg_temp.jc_test_role(c1, 'community');   -- FBR M2: only a named community admin adds admins
   foreach s in array array[r1::text, ea::text, pa::text, cc::text] loop
     perform pg_temp.s45_as(s::uuid); perform jc_join('testville45', 'S45-JOIN-CODE-01');
   end loop;
   perform pg_temp.s45_as(c2); perform jc_join('testville45b', 'S45-JOIN-CODE-02'); perform jc_admin_unlock('S45-COMMUNITY-02');
+  perform pg_temp.jc_test_role(c2, 'community');   -- FBR M2: only a named community admin adds admins
   perform pg_temp.s45_as(r1); perform jc_home_claim('north', 'villa', null, '45');
   perform jc_pet_save(null, '{"species": "dog", "name": "Rolo"}');
   perform pg_temp.s45_as(c1); perform jc_admin_facility_save(null, '{"kind": "tennis", "name_en": "Court 45"}');

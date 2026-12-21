@@ -42,6 +42,7 @@ begin
 
   execute 'set local role authenticated';
   perform pg_temp.s18_as(c1); perform jc_join('testville18', 'S18-JOIN-CODE-01'); perform jc_admin_unlock('S18-COMMUNITY-01');
+  perform pg_temp.jc_test_role(c1, 'community');   -- FBR M2: only a named community admin adds admins
   perform pg_temp.s18_as(bk); perform jc_join('testville18', 'S18-JOIN-CODE-01');
   perform jc_home_claim('north', 'villa', null, '82');
   perform pg_temp.s18_as(pt); perform jc_join('testville18', 'S18-JOIN-CODE-01');
@@ -52,6 +53,7 @@ begin
   perform pg_temp.s18_as(lg); perform jc_join('testville18', 'S18-JOIN-CODE-01'); perform pg_temp.jc_test_role(lg, 'bookings');
   perform pg_temp.s18_as(b2); perform jc_join('testville18', 'S18-JOIN-CODE-01');
   perform pg_temp.s18_as(oc); perform jc_join('testville18b', 'S18B-JOIN-CODE-01'); perform jc_admin_unlock('S18B-COMMUNITY-01');
+  perform pg_temp.jc_test_role(oc, 'community');   -- FBR M2: only a named community admin adds admins
   perform pg_temp.s18_as(o1); perform jc_join('testville18b', 'S18B-JOIN-CODE-01');
   execute 'reset role';
   if h1 is null then raise exception 'FAIL setup: no home'; end if;

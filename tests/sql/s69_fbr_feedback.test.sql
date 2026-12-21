@@ -130,11 +130,43 @@ begin
   v := jc_feedback_area_list();
   if jsonb_array_length(v -> 'items') <> 3 then
     raise exception 'FAIL FB03q code holder still sees the 3 area requests: %', v; end if;
-  if exists (select 1 from jsonb_array_elements(v -> 'items') i where i -> 'contact' <> 'null'::jsonb)
-     or not exists (select 1 from jsonb_array_elements(v -> 'items') i where i ->> 'kind' = 'event_request'
-                     and (i ->> 'contact_hidden')::boolean is true)
-     or v::text like '%r@s69.test%' then
+  execute 'reset role';                                                -- FB03r joins jc_feedback (no grant to authenticated)
+  if exists (select 1 from jsonb_array_elements(v -> 'items') i
+              where jsonb_typeof(i -> 'contact') is distinct from 'null')      -- a missing key fails too
+     or exists (select 1 from jsonb_array_elements(v -> 'items') i join jc_feedback f on f.id = (i ->> 'id')::uuid
+                 where (i ->> 'contact_hidden')::boolean is distinct from (f.contact_via is not null))
+     or v::text like '%r@s69.test%' or v::text like '%971501234567%' then
     raise exception 'FAIL FB03r code holder gets no contact, only contact_hidden: %', v; end if;
+  -- named for ONE area + code holder: contact only for the named area (sec review 2026-12-21, Low 6a)
+  insert into jc_module_admins (user_id, community_id, scope) values (kc, 'testville69', 'events');
+  execute 'set local role authenticated';
+  v := jc_feedback_area_list();
+  if not exists (select 1 from jsonb_array_elements(v -> 'items') i where i ->> 'kind' = 'event_request'
+                   and i -> 'contact' ->> 'email' = 'r@s69.test')
+     or exists (select 1 from jsonb_array_elements(v -> 'items') i where i ->> 'kind' <> 'event_request'
+                   and jsonb_typeof(i -> 'contact') is distinct from 'null') then
+    raise exception 'FAIL FB03s named events admin + code: contact for events only: %', v; end if;
+  execute 'reset role';
+  delete from jc_module_admins where user_id = kc;
+  -- a code-only holder can't name anyone, themselves included (sec re-review S2-H1, Zeeshan 2026-12-21: option A)
+  execute 'set local role authenticated';
+  v_err := null; begin perform jc_admin_roles_give(kc, array['community']); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'NAMED_ADMIN_REQUIRED' then raise exception 'FAIL FB03t code holder names self: %', v_err; end if;
+  v_err := null; begin perform jc_module_admin_link_create('bookings'); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'NAMED_ADMIN_REQUIRED' then raise exception 'FAIL FB03u code holder makes admin link: %', v_err; end if;
+  v := jc_feedback_area_list();
+  if exists (select 1 from jsonb_array_elements(v -> 'items') i where jsonb_typeof(i -> 'contact') is distinct from 'null') then
+    raise exception 'FAIL FB03v code holder got contact after trying to name self: %', v; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', ca, 'role', 'authenticated')::text, true);
+  v := jc_admin_roles_give(kc, array['events']);                        -- a named community admin still can
+  v := jc_module_admin_link_create('bookings');
+  if v ->> 'token' is null then raise exception 'FAIL FB03w named community admin makes a link: %', v; end if;
+  execute 'reset role';
+  if not exists (select 1 from jc_module_admins where user_id = kc and scope = 'events' and granted_by = ca) then
+    raise exception 'FAIL FB03w named community admin gives roles'; end if;
+  delete from jc_module_admins where user_id = kc;
+  perform set_config('request.jwt.claims', json_build_object('sub', kc, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', cv, 'role', 'authenticated')::text, true);
   v_err := null; begin perform jc_feedback_area_list(); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'NOT_ADMIN' then raise exception 'FAIL FB03d cats volunteer: %', v_err; end if;
@@ -173,7 +205,7 @@ begin
                      where i ->> 'kind' = 'help_question' and i -> 'contact' ->> 'whatsapp' = '+971501234567'
                        and i ->> 'community_name' = 'Testville 69') then
     raise exception 'FAIL FB03j owner sees all 4 with contact: %', v; end if;
-  k := k + 15;
+  k := k + 20;
 
   -- Cats coordinators get Volunteer for Cats once Cats is on; a cats volunteer still sees nothing (row #3)
   execute 'reset role';
