@@ -34,6 +34,16 @@ begin
       execute 'reset role'; delete from jc_module_admins where user_id = u and scope = 'community';
       execute 'set local role authenticated'; return t; end $b$$f$;
   execute 'grant execute on function pg_temp.s19_link_by_code_holder(uuid, text) to authenticated';
+  -- a link works only while its maker is still named (FBR S2-1), so an invite from a CODE-ONLY actor is: name them,
+  -- make the link, the invitee accepts, take the name back. Ends acting as the invitee.
+  execute $f$create function pg_temp.s19_invite_by_code_holder(u uuid, p_to uuid, p_scope text) returns void language plpgsql as
+    $b$ declare t text; begin
+      perform pg_temp.jc_test_role(u, 'community');
+      perform pg_temp.s19_as(u); t := jc_module_admin_link_create(p_scope) ->> 'token';
+      perform pg_temp.s19_as(p_to); perform jc_module_admin_accept(t);
+      execute 'reset role'; delete from jc_module_admins where user_id = u and scope = 'community';
+      execute 'set local role authenticated'; end $b$$f$;
+  execute 'grant execute on function pg_temp.s19_invite_by_code_holder(uuid, uuid, text) to authenticated';
 
   -- ---------- fixtures (as postgres) ----------
   insert into auth.users (id, email) values (c1, 'c1@s19.test'), (ca, 'ca@s19.test'), (ev, 'ev@s19.test'),
@@ -180,6 +190,7 @@ begin
   execute 'reset role';                                                 -- FBR M2: c1 back to code-only for this step
   delete from jc_module_admins where user_id = c1 and scope = 'community';
   execute 'set local role authenticated';
+  perform pg_temp.s19_as(ca); tok := jc_module_admin_link_create('community') ->> 'token';   -- FBR S2-1: a named maker
   perform pg_temp.s19_as(c1); perform jc_module_admin_accept(tok);
   perform pg_temp.s19_as(ca);
   select x into v from jsonb_array_elements(jc_module_admins_list('community') -> 'admins') x where (x ->> 'user_id')::uuid = c1;
@@ -238,8 +249,7 @@ begin
 
   -- ---------- UA09 last-admin guard (testville19b) ----------
   -- oc (code), o2 (code, will go stale); o1 joins by invite
-  tok := pg_temp.s19_link_by_code_holder(oc, 'community');            -- FBR M2
-  perform pg_temp.s19_as(o1); perform jc_module_admin_accept(tok);
+  perform pg_temp.s19_invite_by_code_holder(oc, o1, 'community');     -- FBR M2
   -- self-removal is fine while another remains, and returns the list (o1 no longer passes its gate)
   v := jc_module_admin_revoke('community', o1, null);
   if v ->> 'scope' is distinct from 'community'
@@ -247,8 +257,7 @@ begin
     raise exception 'FAIL UA09a self-removal: %', v; end if;
   if pg_temp.s19_err('select jc_admin_homes_list()') is distinct from 'NOT_ADMIN' then raise exception 'FAIL UA09b o1 kept community'; end if;
   -- back in by invite; then the code holders are removed one by one
-  tok := pg_temp.s19_link_by_code_holder(oc, 'community');            -- FBR M2
-  perform pg_temp.s19_as(o1); perform jc_module_admin_accept(tok);
+  perform pg_temp.s19_invite_by_code_holder(oc, o1, 'community');     -- FBR M2
   perform jc_module_admin_revoke('community', o2, null);
   perform jc_module_admin_revoke('community', oc, null);
   -- o1 is now the only community admin: can't remove themselves
@@ -274,8 +283,7 @@ begin
   if pg_temp.s19_err(format('select jc_module_admin_revoke(''community'', %L, null)', o2)) is distinct from 'LAST_ADMIN' then
     raise exception 'FAIL UA09h the last code holder removed their own unlock'; end if;
   -- removing a non-community scope is never guarded
-  tok := pg_temp.s19_link_by_code_holder(o2, 'events');                -- FBR M2
-  perform pg_temp.s19_as(o1); perform jc_module_admin_accept(tok);
+  perform pg_temp.s19_invite_by_code_holder(o2, o1, 'events');        -- FBR M2
   perform pg_temp.s19_as(o2);
   if jc_module_admin_revoke('events', o1, null) ->> 'scope' is distinct from 'events' then raise exception 'FAIL UA09i events revoke'; end if;
   k := k + 9;

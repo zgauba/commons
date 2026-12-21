@@ -23,7 +23,8 @@
 --    'community'; shared-code holders get contact null + contact_hidden true (Zeeshan 2026-12-21, sec review M2).
 -- 6. jc_purge_feedback: + the contact clearing; "handled" as above. Same signature.
 -- 9. Adding named admins (jc_admin_roles_give, jc_module_admin_link_create) needs the platform owner or a named
---    community admin (NAMED_ADMIN_REQUIRED); open admin links made by code-only holders are revoked. Same signatures.
+--    community admin (NAMED_ADMIN_REQUIRED); a link works only while its maker is still named (jc_module_admin_accept,
+--    BAD_LINK); open admin links made by code-only holders are revoked. Same signatures.
 -- Not changed: jc_feedback_mark_read, jc_private.feedback_notify (the owner's email still says
 -- counts and home labels only: never the text, never contact details), jc_me_get, the cron jobs, the rate buckets.
 --
@@ -32,12 +33,14 @@
 --   jc_purge_feedback ab69515f0695c5dc2368b10d55483440; unchanged: jc_feedback_mark_read 1e252c4adbae132498517c334704f48e,
 --   jc_private.feedback_notify 973c5be88c356beb2146472d186e5b4d. jc_feedback had 0 rows on 2026-12-20.
 --   Section 9 (read 2026-12-21): jc_admin_roles_give d093d7e7a331016de5db373d1b2cf4a8 ·
---   jc_module_admin_link_create 3e40aad231393a83d8065f78deca4cfe (both = 20261210120000_ag1a_admin_roles_by_email.sql).
+--   jc_module_admin_link_create 3e40aad231393a83d8065f78deca4cfe (both = 20261210120000_ag1a_admin_roles_by_email.sql) ·
+--   jc_module_admin_accept 7ea514c00035be387ee7fe1287a5cc94 (= 20261108200000_r4a3_unified_admins.sql).
 --
 -- ROLLBACK (one transaction, in this order):
 --   begin;
 --   -- section 9: re-run jc_admin_roles_give + jc_module_admin_link_create from 20261210120000_ag1a_admin_roles_by_email.sql
---   -- (md5 after = the two values above); drop function jc_private.admin_named_community(text);
+--   -- and jc_module_admin_accept from 20261108200000_r4a3_unified_admins.sql (md5 after = the three values above);
+--   -- drop function jc_private.admin_named_community(text); drop function jc_private.admin_named(uuid, text);
 --   -- links revoked by section 9 stay revoked (a named admin makes new ones)
 --   drop function public.jc_feedback_area_done(uuid, boolean);
 --   drop function public.jc_feedback_area_list();
@@ -328,16 +331,22 @@ $function$;
 
 -- ---------- 9. only accountable people add named admins (Zeeshan 2026-12-21, security re-review S2-H1) ----------
 -- Contact goes to named admins (section 5), so a shared-code holder must not be able to name anyone, themselves
--- included. Adding named admins (give roles, admin links) needs the platform owner or a NAMED community admin.
+-- included. Adding named admins (give roles, admin links) needs a NAMED community admin; the platform owner counts
+-- too, but like everyone else must first be an admin of that community (jc_assert_admin runs first).
 -- Code holders keep every other admin power. Bodies = live AG-1a bodies (md5 above) + one check each, placed after
 -- the existing input checks so BAD_SCOPE / NOT_FOUND come first as before.
-create function jc_private.admin_named_community(p_comm text) returns boolean
+create function jc_private.admin_named(p_user uuid, p_comm text) returns boolean
 language sql stable security definer set search_path = public, pg_temp
 as $$
-  select jc_is_owner() or exists (select 1 from jc_module_admins m
-                                   where m.user_id = auth.uid() and m.community_id = p_comm and m.scope = 'community')
+  select exists (select 1 from jc_platform_owners o where o.user_id = p_user)
+      or exists (select 1 from jc_module_admins m
+                  where m.user_id = p_user and m.community_id = p_comm and m.scope = 'community')
 $$;
-revoke execute on function jc_private.admin_named_community(text) from public, anon, authenticated, service_role;
+create function jc_private.admin_named_community(p_comm text) returns boolean
+language sql stable security definer set search_path = public, pg_temp
+as $$ select jc_private.admin_named(auth.uid(), p_comm) $$;
+revoke execute on function jc_private.admin_named(uuid, text), jc_private.admin_named_community(text)
+  from public, anon, authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.jc_admin_roles_give(p_user uuid, p_scopes text[])
  RETURNS jsonb
@@ -399,6 +408,39 @@ begin
   perform jc_admin_log_add(v_comm, 'module_admin_link', jsonb_build_object(
     'scope', p_scope, 'link_id', v_id, 'expires_at', v_exp));                    -- R4a-3: + link_id, expires_at
   return jsonb_build_object('token', v_token, 'scope', p_scope, 'expires_at', v_exp);
+end;
+$function$;
+
+
+-- a link stays usable only while its maker is still named (sec re-review S2-1): a named admin who is removed but
+-- keeps the code can't hand out the links they made before
+CREATE OR REPLACE FUNCTION public.jc_module_admin_accept(p_token text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare v_user uuid; v_comm text; v_home uuid; l public.jc_module_admin_links%rowtype;
+begin
+  select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
+  select * into l from jc_module_admin_links
+   where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex')
+   for update;
+  if l.id is null or l.community_id <> v_comm
+     or l.used_at is not null or l.revoked_at is not null or l.expires_at <= now()
+     or not jc_community_admin_is(l.created_by, l.community_id)                  -- R4a-3 (security H1)
+     or not jc_private.admin_named(l.created_by, l.community_id) then             -- FBR M2: maker still named
+    raise exception 'BAD_LINK';
+  end if;
+  -- already holds this scope: the link stays unused (it can go to someone else) and nothing is logged
+  if exists (select 1 from jc_module_admins where user_id = v_user and scope = l.scope) then
+    raise exception 'ALREADY_ADMIN';
+  end if;
+  insert into jc_module_admins (user_id, community_id, scope, granted_by)
+  values (v_user, v_comm, l.scope, l.created_by);
+  update jc_module_admin_links set used_by = v_user, used_at = now() where id = l.id;
+  perform jc_admin_log_add(v_comm, 'module_admin_accept', jsonb_build_object('scope', l.scope, 'link_id', l.id));
+  return jsonb_build_object('scope', l.scope);
 end;
 $function$;
 

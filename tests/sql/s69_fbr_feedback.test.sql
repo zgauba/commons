@@ -164,7 +164,19 @@ begin
   execute 'reset role';
   if not exists (select 1 from jc_module_admins where user_id = kc and scope = 'events' and granted_by = ca) then
     raise exception 'FAIL FB03w named community admin gives roles'; end if;
+  -- a link made while named stops working once its maker is no longer named, even with the code (S2-1)
+  insert into jc_module_admins (user_id, community_id, scope) values (kc, 'testville69', 'community');
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', kc, 'role', 'authenticated')::text, true);
+  s := jc_module_admin_link_create('events') ->> 'token';
+  execute 'reset role';
   delete from jc_module_admins where user_id = kc;
+  execute 'set local role authenticated';
+  perform set_config('request.jwt.claims', json_build_object('sub', r, 'role', 'authenticated')::text, true);
+  v_err := null; begin perform jc_module_admin_accept(s); exception when others then v_err := sqlerrm; end;
+  if v_err is distinct from 'BAD_LINK' then raise exception 'FAIL FB03x link of an un-named maker: %', v_err; end if;
+  execute 'reset role';
+  if exists (select 1 from jc_module_admins where user_id = r) then raise exception 'FAIL FB03x resident got a role'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', kc, 'role', 'authenticated')::text, true);
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', cv, 'role', 'authenticated')::text, true);
@@ -205,7 +217,7 @@ begin
                      where i ->> 'kind' = 'help_question' and i -> 'contact' ->> 'whatsapp' = '+971501234567'
                        and i ->> 'community_name' = 'Testville 69') then
     raise exception 'FAIL FB03j owner sees all 4 with contact: %', v; end if;
-  k := k + 20;
+  k := k + 21;
 
   -- Cats coordinators get Volunteer for Cats once Cats is on; a cats volunteer still sees nothing (row #3)
   execute 'reset role';

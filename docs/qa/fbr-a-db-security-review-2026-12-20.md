@@ -66,3 +66,14 @@ Reviewers: `database-reviewer` and `security-reviewer`, on commit fd7cd30 (stati
 
 Rehearsal round 4 (2026-12-21): **1609 + 2089 = 3698** checks (s69 = 59), rolled back. Persistence check after: nothing persisted; `jc_admin_roles_give`, `jc_module_admin_link_create`, `jc_module_admin_accept` live md5 unchanged.
 
+## Second re-review (security, commit 7a951d1, 2026-12-21): 0 Critical, 0 High
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| S3-1 | Medium | A link made while its maker was named stays usable after the maker loses the named role but keeps the code (up to 24 h / 72 h); `jc_module_admin_accept` only asked `jc_community_admin_is`, which a code grant passes | **Fixed** (inside Zeeshan's option A, no new policy): `jc_module_admin_accept` also needs the maker to still be named (`jc_private.admin_named`), else `BAD_LINK`. Live body read first (md5 7ea514c0… = R4a-3), + that one condition. Test FB03x. s19: code-only invites go through `pg_temp.s19_invite_by_code_holder` (named only until the invitee accepts); UA06d's link is now made by the named admin `ca`; UA13e's "maker stopped being an admin" link fails as before (now for two reasons). |
+| S3-4 | Info | "the platform owner or a named community admin" overstates: the owner must also be an admin of that community (`jc_assert_admin` runs first) | **Fixed**: migration comment and contract wording. |
+| S3-6 | Low | In the 14 cat / admin slices the setup actor is now named + code, so code-only coverage there is narrower | Accepted: those slices test cats / modules, not the admin model; s19 and s44 keep the code-only cases (helpers above). |
+| S3-7 | Low | `jc_admin_roles_give` takes the rate bucket before the new check | Accepted: per-caller bucket; keeps the AG-1a error order. |
+| — | Info | Section 9 = AG-1a + one line each (diffed); link revoke correct; no other route to `jc_module_admins` (`jc_event_admin_accept` writes the separate per-event table); FB03s–w sound | None. |
+
+Rehearsal round 5 (2026-12-21): **1609 + 2090 = 3699** checks (s69 = 60), rolled back. Persistence check after: nothing persisted; live md5 of `jc_admin_roles_give`, `jc_module_admin_accept`, `jc_module_admin_link_create` unchanged.
+
