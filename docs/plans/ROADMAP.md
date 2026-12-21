@@ -1135,6 +1135,17 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   link cap + accept vs close, capacity at the last place — **this one before the first capacity event**),
   Storage smoke test with a real sign-in, real-iPhone pass (editor dates, Save as an app), `curl -sI` framing
   headers on commons.ae, every Arabic string still marked DRAFT reviewed. Each line ticked with date + who.
+- **First-run screen messages** (Zeeshan 2026-12-21: "I think we should do both -- first run screen messages and tips")  ·  app only  ·  pre-launch  ·  needs `/plan-change`.
+  What a person sees the first time they reach a part of the app, before using it: (1) **empty states** say what the
+  screen is for and offer the first step (e.g. Pets with no pets: why add one + **Add a Pet**), (2) a **one-time intro**
+  line on a module's first visit, (3) the **sign-up hand-off** points to 2–3 first things (pin your home, this week's
+  events) after "Stay in the loop". No targeting needed (an empty screen already says the feature is unused); "seen"
+  for the intro is stored on the phone only. EN + AR, bullets rule, Help pages checked. Inventory every module's
+  empty state first (cross-module consistency: one shared empty-state piece).
+- **Help: the breadcrumb stays pinned under the top bar** (Zeeshan 2026-12-21: "When the help opens to the anchored
+  part of the page... we should make the breadcrumb be a floating element"; confirmed: pinned on every Help page)  ·
+  app only  ·  pre-launch  ·  small PR after NTB. "Help › Pets › Report seeing a pet" stays visible while scrolling, so
+  Help opened at a section still shows where you are and lets you go up a level. EN + AR (RTL), 320–393 px.
 - **Lane batch follow-ups (lane integration, 2026-12-15):**
   - **Shared text toolbar a11y:** `commons/assets/rich.js` fails axe `label-content-name-mismatch` (the "1." button is
     named "Numbered list"); the R6c a11y test disables that one rule. Fix the name, then drop the exemption.
@@ -1153,6 +1164,15 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
 "See it as a resident" · Daily digest email · Add to calendar (.ics) · Light mode · Bookings rooms / BBQ / halls.
 (Web push notifications moved to pre-launch, build order step 7, Zeeshan 2026-12-15.)
 
+- **"Did you know…" tips** (Zeeshan 2026-12-21, idea; "do both" with first-run messages)  ·  app (+ reads existing
+  data)  ·  **after launch** (Claude's recommendation, not contradicted: pick tips from MET's discovery gaps)  ·  needs
+  `/plan-change`. A dismissable tip on module pages about a feature this person hasn't used. Decided by Zeeshan:
+  every tip can be dismissed **and** there is a **"Turn off tips"** switch (fatigue is the risk; natural home: My Home →
+  App tab); **"not used" comes only from data the app already holds** (no booking yet, no pet, notifications off), never
+  new tracking and never MET's activity record (collected for metrics). "Seen / dismissed" stored on the phone only.
+  At most one tip per screen, using the For You card look; hidden when its module is off; each links to its Help
+  section; 10–15 tips EN + AR, kept true on every change (like Help pages). If a tip ever uses server data, the
+  Privacy Policy says data is used for in-app suggestions.
 - **Marketplace "Wanted" posts** (Zeeshan asked 2026-12-14; not in v1): residents post what they want to buy or borrow.
   Same listings table, a new type, no photo; 30-day expiry. Add if residents ask (the community WhatsApp group covers it today).
 - **The Community: estimate an unjoined villa's place from its neighbours** (Zeeshan 2026-12-14: "derive villa numbers based on what the numbers are next it"): 12 and 16 joined and pinned on the same street → show 14 as an approximate area labelled as an estimate, never a confident pin, only between two joined neighbours on one street. Risks: odd / even sides, cul-de-sacs, corner plots, plot vs villa numbers. Needs a street column + its data source (none today). Plan: `docs/plans/R6-plan.md` §11. Needs `/plan-change`.
