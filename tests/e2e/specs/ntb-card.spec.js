@@ -85,7 +85,7 @@ for (const lang of ["en", "ar"]) {
       await expect(d.locator(".sheethead h2")).toHaveText(lang === "ar" ? "لن تعمل الإشعارات" : "Notifications won't work");
       await expect(d.locator(".ntbnote")).toHaveText((lang === "ar" ? KEY_AR : KEY_EN).ios);
       await expect(d.locator(".ntbnote .ntbinfo")).toBeVisible();
-      await expect(d.locator("ul > li")).toHaveText(lang === "ar" ? "سيذكّرك جرس أحمر في الأعلى؛ اضغط عليه لمعرفة الخطوات." : "A red bell at the top will remind you; tap it for the steps.");
+      await expect(d.locator("ul > li")).toHaveText(lang === "ar" ? "يبقى الجرس الأحمر في الأعلى؛ اضغط عليه لمعرفة الخطوات." : "The red bell at the top stays; tap it for the steps.");
       await expect(d.locator("#ntbKeep")).toHaveText(lang === "ar" ? "إبقاء البطاقة" : "Keep Card");
       await expect(d.locator("#ntbGo")).toHaveText(lang === "ar" ? "تجاهل على أي حال" : "Dismiss Anyway");
       expect(await d.evaluate((n) => n.tagName), "the app's window, not window.confirm").toBe("DIALOG");
@@ -95,7 +95,7 @@ for (const lang of ["en", "ar"]) {
       await expect(page.locator("dialog#ntbWarnSheet")).toHaveCount(0);
       await expect(card(page)).toHaveCount(1);
       expect(await flag(page)).toBeNull();
-      await expect(bell(page)).toHaveCount(0);
+      await expect(bell(page), "NTB2: the bell shows with the card").toBeVisible();
       await expect(btn).toBeFocused();
     }
   });
@@ -143,6 +143,6 @@ test("row 4 dismissed stays dismissed: reload, another page and back, sign out +
   const p2 = await other.newPage();
   await ntbHub(p2);
   await expect(card(p2)).toHaveCount(1);
-  await expect(bell(p2)).toHaveCount(0);
+  await expect(bell(p2), "NTB2: the bell shows with the card").toBeVisible();
   await other.close();
 });

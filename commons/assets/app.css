@@ -140,7 +140,7 @@ dialog.sheet .acts{margin:10px 0 6px}
 /* HLF: the compact language button (round, like the ?, 44px target; Zeeshan 2026-12-20) */
 #langBtn{width:44px; height:44px; min-width:44px; padding:0; border-radius:50%; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; line-height:1}
 html[lang="en"] #langBtn{font-size:18px}
-.topbar .help-btn, .hdr-actions .help-btn{width:30px; height:30px; min-width:30px; padding:0; border-radius:50%; font-weight:800; font-size:14px; flex:0 0 auto; margin-inline-end:-4px}
+.topbar .help-btn, .hdr-actions .help-btn{width:30px; height:30px; min-width:30px; padding:0; border-radius:50%; font-weight:800; font-size:14px; flex:0 0 auto; margin-inline-end:-4px; color:var(--jc-ink)}   /* NTB2: white like the language button, not green */
 /* HLF: the ? is a link now (straight to the Help section): same look as the button it was */
 .topbar a.help-btn, .hdr-actions a.help-btn{display:inline-flex; align-items:center; justify-content:center; text-decoration:none; line-height:1}
 .helplist{margin:4px 0 0; padding-inline-start:18px; display:flex; flex-direction:column; gap:8px; font-size:15px; line-height:1.45}
@@ -373,7 +373,7 @@ ol.ahssteps{list-style:none; padding-inline-start:0}
 .ntbbell:active{background:var(--jc-surface-2)}
 /* the same 30px circle as the ? and the language button (Zeeshan 2026-12-21: "The bell icon circle shouldnt be bigger than
    the other two icons"); the tap area stays 44px tall, as on the language button */
-.ntbbell{width:30px; height:30px; min-width:30px; position:relative}
+.ntbbell{width:30px; height:30px; min-width:30px; position:relative; margin-inline-end:-4px}   /* the same pull as the ?: bell · ? · language evenly spaced, ? and language where they were (Zeeshan 2026-12-21, "even out the gaps") */
 .ntbbell svg{width:17px; height:17px}
 .ntbbell::after{content:""; position:absolute; inset:-7px 0}
 /* key information: the circled "i" at the start edge (right in Arabic), then the line */

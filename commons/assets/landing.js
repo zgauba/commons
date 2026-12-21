@@ -435,7 +435,7 @@ var ahs = { st: null, asked: false };          /* st: null (not read yet) | jc_p
 function ahsRead(){
   if (ahs.asked) return;
   ahs.asked = true;
-  jcPushStatus()
+  (typeof jcPushStatusShared === "function" ? jcPushStatusShared : jcPushStatus)()   /* NTB2: the bell's read, shared */
     .then(function(st){ ahs.st = st && typeof st === "object" && !Array.isArray(st) ? st : "fail"; }, function(){ ahs.st = "fail"; })
     .then(function(){
       var box = el("foryou");
@@ -609,7 +609,7 @@ jcState().then(function(s){
 /* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md rows 1–4
    The For You notifications card becomes bullets under a key line, with a Dismiss button of its own (beside the link,
    as the News cards' Seen ✕). Dismiss → a warning window first → "Dismiss Anyway" keeps it gone on this phone
-   (nav.js ntbSetDismissed: this browser's storage only, no call) and the bell takes over. These two functions
+   (nav.js ntbSetDismissed: this browser's storage only, no call); the bell stays (NTB2: it shows with the card too). These two functions
    replace the same-named ones above (the later declaration wins); the clean edit is in NTB-shared-changes.md. */
 function ahsCard(card){
   if (ntbDismissed()) return;                        /* dismissed on this phone: no card, no read */
@@ -617,7 +617,7 @@ function ahsCard(card){
   var st = ahs.st;
   if (!st || st === "fail" || !st.public_key) return;
   var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
-  if (dev === "ios") { c.ntb = "ios"; c.t = jcT("ahs_fy_install_t"); c.href = "help/install/"; }
+  if (dev === "ios") { c.ntb = st.devices > 0 ? "iosw" : "ios"; c.t = jcT(c.ntb === "iosw" ? "ntb_iosw_t" : "ahs_fy_install_t"); c.href = "help/install/"; }
   else if (dev === "unsupported") { c.ntb = "unsupported"; c.t = jcT("ahs_fy_open_t"); c.href = "help/install/"; }
   else if (dev === "denied") { c.ntb = "denied"; c.t = jcT("ahs_fy_blocked_t"); c.href = "home/?tab=account#notifications"; }
   else if (!st.this_device) { c.ntb = "off"; c.t = jcT("ahs_fy_on_t"); c.href = "home/?tab=account#notifications"; }

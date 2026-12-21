@@ -6,6 +6,9 @@ Object.assign(JC_STRINGS.en, {
     ntb_info_off: "Notifications won't work until you turn them on.",
     ntb_info_denied: "Notifications won't work until you allow them in Settings.",
     ntb_info_unsupported: "Notifications won't work in this browser. Open Commons in Chrome or Safari.",
+    /* NTB2: iPhone Safari, while the account gets notifications on another device (or this one's Home Screen app) */
+    ntb_iosw_t: "Your notifications go to the Commons app",
+    ntb_info_iosw: "You've added Commons to the Home Screen on one of your devices, and notifications arrive there. To get them on this device too, add Commons to its Home Screen.",
     /* the steps, as bullets (a step with parts has sub-bullets) */
     ntb_ios_1: "Add Commons to your Home Screen",
     ntb_ios_1a: "In Safari, tap Share (the square with an arrow).",
@@ -25,7 +28,7 @@ Object.assign(JC_STRINGS.en, {
     ntb_dismiss: "Dismiss",
     ntb_dismiss_aria: "Dismiss the notifications card",
     ntb_warn_title: "Notifications won't work",
-    ntb_warn_bell: "A red bell at the top will remind you; tap it for the steps.",
+    ntb_warn_bell: "The red bell at the top stays; tap it for the steps.",
     ntb_warn_go: "Dismiss Anyway",
     ntb_warn_keep: "Keep Card",
     /* the bell + its window */
@@ -45,6 +48,8 @@ Object.assign(JC_STRINGS.ar, {
     ntb_info_off: "لن تعمل الإشعارات حتى تفعّلها.",
     ntb_info_denied: "لن تعمل الإشعارات حتى تسمح بها من الإعدادات.",
     ntb_info_unsupported: "لن تعمل الإشعارات في هذا المتصفح. افتح كومنز في كروم أو سفاري.",
+    ntb_iosw_t: "تصلك الإشعارات في تطبيق كومنز",
+    ntb_info_iosw: "أضفت كومنز إلى الشاشة الرئيسية في أحد أجهزتك، والإشعارات تصل إليه. لتصلك على هذا الجهاز أيضًا، أضف كومنز إلى شاشته الرئيسية.",
     ntb_ios_1: "أضِف كومنز إلى الشاشة الرئيسية",
     ntb_ios_1a: "في سفاري، اضغط مشاركة (المربع الذي يخرج منه سهم).",
     ntb_ios_1b: "اضغط إضافة إلى الشاشة الرئيسية، ثم إضافة.",
@@ -62,7 +67,7 @@ Object.assign(JC_STRINGS.ar, {
     ntb_dismiss: "تجاهل",
     ntb_dismiss_aria: "تجاهل بطاقة الإشعارات",
     ntb_warn_title: "لن تعمل الإشعارات",
-    ntb_warn_bell: "سيذكّرك جرس أحمر في الأعلى؛ اضغط عليه لمعرفة الخطوات.",
+    ntb_warn_bell: "يبقى الجرس الأحمر في الأعلى؛ اضغط عليه لمعرفة الخطوات.",
     ntb_warn_go: "تجاهل على أي حال",
     ntb_warn_keep: "إبقاء البطاقة",
     ntb_bell_name: "الإشعارات متوقفة",

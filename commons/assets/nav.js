@@ -316,10 +316,10 @@ function jcHelp(key){
 }
 
 /* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md
-   The bell: a card dismissed on this phone (jc_ntb_card_off, this browser's storage only, no server data) AND
-   notifications off on this phone → a red crossed bell in the top bar just before the language button, on every
-   page that draws the tab bar. It opens a window that names the reason and links to its steps. Nothing here runs
-   (no push.js, no call) unless the card was dismissed. Reads only: never asks for permission, never registers. */
+   The bell: notifications off on this phone → a red crossed bell in the top bar before the ? and language buttons,
+   on every page that draws the tab bar, with the Commons home's card or without it (NTB2, docs/plans/NTB2-contract.md).
+   It opens a window that names the reason and links to its steps. Cost: one shared status read per page view
+   (jcPushStatusShared). Reads only: never asks for permission, never registers. */
 var NTB = { root: "", reason: null, started: false, mem: false, token: 0 };
 var NTB_FLAG = "jc_ntb_card_off";
 function ntbDismissed(){
@@ -342,7 +342,7 @@ var NTB_BELL = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="tru
 function ntbNote(text){ return '<p class="ntbnote">' + NTB_INFO + '<span dir="auto">' + esc(text) + '</span></p>'; }
 function ntbSteps(reason){
   var ios = typeof jcPushIos === "function" && jcPushIos();
-  var list = reason === "ios" ? [["ntb_ios_1", ["ntb_ios_1a", "ntb_ios_1b"]], "ntb_ios_2", ["ntb_ios_3", ["ntb_ios_3a"]], "ahs_already", "ahs_wa_ios"]
+  var list = reason === "ios" || reason === "iosw" ? [["ntb_ios_1", ["ntb_ios_1a", "ntb_ios_1b"]], "ntb_ios_2", ["ntb_ios_3", ["ntb_ios_3a"]], "ahs_already", "ahs_wa_ios"]
     : reason === "denied" ? [ios ? "ntb_denied_1_ios" : "ntb_denied_1", "ntb_denied_2", "ntb_denied_3"]
     : reason === "unsupported" ? ["ntb_unsup_1", "ntb_unsup_2"]
     : ["ntb_off_1", "ntb_off_2"];
@@ -390,14 +390,27 @@ function ntbPushReady(root){
   });
   return ntbPushLoad;
 }
+/* NTB2 (code review H1): one jc_push_status read per page view, shared by the bell and the Commons home's card.
+   Forgotten when the state can have changed (Turn On / Turn Off, back from bfcache); these listeners are registered
+   before landing.js's and the bell's own, so the next read is fresh. A failed read is not kept. */
+var ntbSt = null;
+function jcPushStatusShared(){
+  if (!ntbSt) { var p = ntbSt = jcPushStatus(); p.catch(function(){ if (ntbSt === p) ntbSt = null; }); }   /* an old failed read never wipes a newer one */
+  return ntbSt;
+}
+window.addEventListener("jc-push-changed", function(){ ntbSt = null; });
+window.addEventListener("pageshow", function(e){ if (e.persisted) ntbSt = null; });
 function ntbReason(root){
   return ntbPushReady(root).then(function(){
     if (typeof jcPushState !== "function") return null;
     var s = jcPushState();
+    if (s === "ios") return jcPushStatusShared().then(function(st){   /* NTB2: the account already gets notifications somewhere */
+      return st && typeof st === "object" && st.devices > 0 ? "iosw" : "ios";
+    }, function(){ return "ios"; });
     if (s !== "ok") return s;
     return jcPushSub().then(function(sub){
       if (!sub) return "off";
-      return jcPushStatus().then(function(st){
+      return jcPushStatusShared().then(function(st){
         if (!st || typeof st !== "object" || Array.isArray(st)) return null;   /* a failed read shows nothing: advice only */
         return st.this_device ? null : "off";
       }, function(){ return null; });
@@ -414,7 +427,7 @@ function ntbSeat(){
 }
 function ntbDraw(){
   var lb = document.getElementById("langBtn"), b = document.getElementById("ntbBell");
-  if (!lb || !NTB.reason || !ntbDismissed()) { if (b) b.remove(); return; }
+  if (!lb || !NTB.reason) { if (b) b.remove(); return; }          /* NTB2: shown with the card too, not only after Dismiss */
   if (!b) {
     b = document.createElement("button");
     b.type = "button"; b.id = "ntbBell"; b.className = "ntbbell";
@@ -436,13 +449,13 @@ function ntbDraw(){
 }
 function ntbRefresh(){
   var mine = ++NTB.token;
-  if (!ntbDismissed()) { NTB.reason = null; ntbDraw(); return Promise.resolve(); }
   return ntbReason(NTB.root).then(function(r){
     if (mine !== NTB.token) return;                              /* a newer read took over */
     NTB.reason = r; ntbDraw();
   });
 }
 function ntbWhy(reason){
+  if (reason === "iosw") return jcT("ntb_info_iosw");
   return jcT(reason === "denied" ? (typeof jcPushIos === "function" && jcPushIos() ? "ntb_why_denied_ios" : "ntb_why_denied") : "ntb_why_" + reason);
 }
 function ntbOpenBell(){
