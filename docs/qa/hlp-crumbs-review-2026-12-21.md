@@ -20,6 +20,9 @@ y≈0, heading below it, still pinned after scrolling, the breadcrumb is what si
 Fails on `main` (no sticky: the breadcrumb scrolls off). Help specs (`hlp-help`, `help`, `hlf-help`, `hlp-links`):
 125/125 mobile. Design guard: OK.
 
+## Round 1 (superseded): breadcrumb only, pinned at y=0 (d9058b4, d44e562)
+Zeeshan then said "keep top bar pinned with the breadcrumb" (2026-12-21): the top bar stays pinned too and the breadcrumb sits directly under it. The design below was reworked (see "Round 2"); the contract is `docs/plans/HLPC3-contract.md`.
+
 ## Code review (`code-reviewer`, d9058b4): 0 Critical / 0 High
 
 | # | Severity | Finding | Disposition |
@@ -30,3 +33,17 @@ Fails on `main` (no sticky: the breadcrumb scrolls off). Help specs (`hlp-help`,
 | 4 | LOW | Only one page tested; the language-switch case untested | Partly fixed: language-switch test added. The rule is shared CSS on every Help page, so one long page stands for all |
 
 After fixes: Help specs 129/129 mobile; design guard OK. The new language-switch test is a guard: whether it fails on the measure-once code depends on the title wrapping at that width.
+
+
+## Round 2: top bar + breadcrumb both pinned (Zeeshan 2026-12-21: "keep top bar pinned with the breadcrumb")
+
+What changed: `.topbar` is `position:sticky` on every Help page (help.css); the breadcrumb sticks directly under it (`--hlp-bar-h`); `scroll-padding-top` = bar + breadcrumb heights. The measuring moved to `content.js` `jcHelpPin()` (called by `help.js` and `install/page.js`: the install page draws its own breadcrumb and does not load `help.js`), re-measured on every draw, resize and `fonts.ready`. Tests: pinned test now checks the bar at y≈0 and the breadcrumb directly under it; new "tapping a pinned link goes up a level" ×4; new all-15-pages test ×2 languages (30). Screenshots `docs/qa/hlp-crumbs/` retaken (bar + breadcrumb). Help text: none describes the bar (grep).
+Negative control: with the bar `position:static`, the pinned test fails ×4.
+Intent check on HLPC3 (first committed): PASS (an earlier FIX on the y=0 reading, then a FIX for "every page" proved on one page, both resolved).
+Tests: `hlp-help`, `help`, `hlf-help`, `hlp-links`: 166/166 mobile (Chromium); design guard OK.
+
+## Code review round 2 (`code-reviewer`, d27fd0f): 0 Critical / 0 High
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 1 | LOW | `.topbar` keeps app.css `margin-bottom:16px`, so on the Help home (no breadcrumb) text could show through a 16px gap under the bar | Not an issue: the help.css rule is `margin:0 -18px` (shorthand), which sets margin-bottom to 0 and loads after app.css; the all-pages test asserts the breadcrumb offset equals the bar height within 1.5px |
