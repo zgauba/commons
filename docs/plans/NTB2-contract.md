@@ -1,0 +1,17 @@
+# NTB2 — contract
+Status: agreed 2026-12-21 (Claude; intent check)
+Plan: /plan-change in session, 2026-12-21 (follow-up to NTB, `docs/plans/NTB-contract.md`)
+
+| # | Check | Proof | Pass/Fail |
+|---|---|---|---|
+| 1 | iPhone Safari (not the Home Screen app), signed in to an account that has notifications on for at least one device: the For You card's title is "Your notifications go to the Commons app" (AR «تصلك الإشعارات في تطبيق كومنز»), its key line is "You've added Commons to the Home Screen on one of your devices, and notifications arrive there. To get them on this device too, add Commons to its Home Screen." (AR twin), followed by today's install steps unchanged, including "Already added? Open Commons from your Home Screen." and the WhatsApp line | `ntb2.spec.js` row 1 (EN + AR) + screenshots `docs/qa/ntb2/card-elsewhere-{en,ar}.png` | |
+| 2 | Same case: the red bell's window shows the same key line and today's steps unchanged (including "Already added? Open Commons from your Home Screen." and the WhatsApp line), EN + AR | `ntb2.spec.js` row 2 + screenshots `docs/qa/ntb2/bell-elsewhere-{en,ar}.png` | |
+| 3 | iPhone Safari, account with no device getting notifications: card and bell window are today's ("Add Commons to your Home Screen", "Notifications won't work until you add Commons to your Home Screen.", the "Already added?" line still there) | `ntb2.spec.js` row 3 | |
+| 4 | The bell shows whenever notifications can't reach this device, also while the For You card is showing (every reason: iPhone Safari, off, blocked, unsupported browser); Dismiss Anyway removes only the card, the bell stays; the bell goes away once notifications work on this device | `ntb2.spec.js` row 4 (all four reasons, card + bell both visible; after Dismiss Anyway the bell is still there; with notifications on for this device neither shows) | |
+| 5 | The **?** Help button is drawn in the normal text colour (white on the dark theme, ink on the light one), not green, on app pages in EN and AR; size and place unchanged | `ntb2.spec.js` row 5 (computed colour equals the page's text colour; still a 30px circle) + screenshots `docs/qa/ntb2/header-{en,ar}.png` beside `docs/qa/ntb/header-375-en-hub.png` | |
+| 6 | Regression: on a device where notifications are on, no notifications card and no bell; the bell order bell · ? · language and the ? and language spots are unchanged; every NTB test still passes | full `.claude/verify.sh` green | |
+| 7 | Help pages: the Getting Started notifications section says the bell shows whenever notifications are off on this device (with or without the card) and that in Safari on iPhone, when Commons is already on the Home Screen of one of your devices, the card says so; EN + AR | `hlf-help.spec.js` / grep of `commons/help/content-start.js` EN + AR lines | |
+
+Decided (Claude): the "notifications go to the app" wording keys off the account's device count that the card already reads (`devices` from the notifications status read), so no new data is read or kept; we can't tell which device has the app (iOS gives a web page no way to check), which is why the wording says "one of your devices".
+Decided (Claude): the bell window keeps its title "Notifications are off" in this case; only its key line and steps change.
+Decided (Claude): the warning window after Dismiss says the red bell at the top stays (it is already showing), instead of "will remind you".
