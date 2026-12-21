@@ -404,6 +404,7 @@ test("a resident sees the cats (resident view only), searches, opens a cat; neve
   await page.locator("#caQ").fill("");
   await page.locator(`[data-cat="${K1}"]`).click();
   await expect(page.locator("h1")).toHaveText("Caramel");
+  expect(await page.locator("#view h1 svg.hdico").count(), "HDR-b: a cat's own page keeps a plain heading").toBe(0);
   await expect(page.locator("#caStory")).toHaveText("Very gentle, loves cuddles.");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cats-resident-cat.png", fullPage: true });
   await expect(page.locator("#caPage")).toContainText("Ear-Tipped");

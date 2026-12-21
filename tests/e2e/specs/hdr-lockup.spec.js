@@ -5,7 +5,7 @@ const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
-const { signIn, eventsBackend, LIVE_ID } = require("./backends");
+const { signIn, eventsBackend, petsBackend, petId, LIVE_ID } = require("./backends");
 const { ntbHub, setFlag, bell } = require("./ntb-x");
 
 const APP = ["./", "account/", "admin/", "admin/metrics/", "bookings/", "cats/", "community/", "events/", "home/",
@@ -98,13 +98,10 @@ for (const w of [320, 375, 393]) {
         expect(m.brand.size, where + " Commons 21px").toBe("21px");
         expect(m.brand.color, where + " accent green").toBe(ACCENT);
         expect(m.brand.cut, where + " Commons is never cut").toBe(false);
-        // account/ signed in is the one page that may show the platform name alone; every other page names the place
-        if (p !== "account/") {
-          expect(m.place.text, where).toBe(PLACE[lang]);
-          expect(m.place.size, where + " place 13px").toBe("13px");
-          expect(m.place.color, where + " place in ink").toBe(m.ink);
-          expect(m.place.cut, where + " the place fits: no “Jubail Commo…”").toBe(false);
-        }
+        expect(m.place.text, where).toBe(PLACE[lang]);                              // account/ too: a signed-in member's community is known
+        expect(m.place.size, where + " place 13px").toBe("13px");
+        expect(m.place.color, where + " place in ink").toBe(m.ink);
+        expect(m.place.cut, where + " the place fits: no “Jubail Commo…”").toBe(false);
         expect(m.nameH, where + " name block no taller than the ring").toBeLessThanOrEqual(m.ringH);
         noOverlap(m.pieces, where);
         expect(m.scrolls, where + " nothing overflows sideways").toBe(false);
@@ -357,3 +354,14 @@ test("row 5 detail pages keep their headings as today: one event has no module i
   await expect(page.locator("#view h1").first()).toBeVisible();
   expect(await page.locator("#view h1 svg.hdico").count()).toBe(0);
 });
+
+test("row 5 detail pages keep their headings as today: one pet has no module icon", async ({ page }) => {
+  const b = petsBackend();
+  await stubBackend(page, { rpc: b.rpc, storage: b.storage });
+  await signIn(page);
+  await page.goto("pets/?pet=" + petId(1));
+  await expect(page.locator("#view h1").first()).toBeVisible();
+  await expect(page.locator("#view h1").first()).not.toHaveText("Pets");
+  expect(await page.locator("#view h1 svg.hdico").count()).toBe(0);
+});
+// (one cat's detail page: cats.spec.js "a resident sees the cats …", which owns the cats fixtures)

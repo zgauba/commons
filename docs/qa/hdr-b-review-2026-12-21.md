@@ -11,6 +11,12 @@ Pairs: `event-topbar`, `home-header`, `pets-heading` (module heading vs today's)
 - Hub tiles / Settings bottom bar pairs in row 10 belong to HDR-c.
 - Deviations from the mockup: Neighbours' back dots are r 6.56 (mockup 7.5) so the small dot stays the 8% the icon test enforces; Borrow's box is 100 × 100 (mockup 104 wide) so the glyph fills it.
 
+## Comparison with the mockup (re-shot at the final head, EN + AR, 375 + 320)
+- `hdr-b-compare-header-mockup-vs-built.png`: the saved mockup board "Final: 36 px, home line under the icons" (Commons home header EN and AR, event page) beside the built screens. Same ring, green "Commons" over the place, home line under the icons on the end edge (left in AR). Differences: the board puts the bell between ? and language, the contract (and the app) order is bell · ? · language; the board's place is bold, so the built place is now bold (700) too.
+- `hdr-b-after-{home-header,event-topbar,pets-heading}-{375,320}-{en,ar}.png`: the final-head shots; "Commons" is uncut at 320 in both languages (also asserted by `hdr-lockup.spec.js`). The stale earlier `after` shots were replaced. `before` shots are today's (origin/main) counterparts.
+- `hdr-b-icons-vs-mockup.png`: Neighbours and Borrow at 96 / 24 / 20 px, mockup SVG (left) beside the built icon (right), nothing clipped. Known differences: Neighbours' back dots are r 6.56 not 7.5, Borrow's box is 100 × 100 not 104 wide (both so the icons keep filling their box and the dot-size rule).
+- The mockup has no Arabic event-page board, so the Arabic event top bar is compared against the Arabic home-header board for the lockup.
+
 ## UI review (own pass)
 No overlap or touching at 320/375/393 in EN/AR (measured). Place is one line; "…" at the 11 px floor. The home line wraps to two lines for a 30-character village without touching the lockup.
 
