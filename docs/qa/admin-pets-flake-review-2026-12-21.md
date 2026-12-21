@@ -35,9 +35,18 @@ APPROVE, 0 critical / 0 high.
 - Accepted trade-off: a single stray `jc_push_status` caused by a search would pass; several fail.
 
 ## Repeat evidence (2026-12-21, load rule: no local Playwright)
-- CI run 50854305715, head 5eb0c5c, full-run attempts 1, 2, 3: all 8 jobs (e2e and e2e-webkit shards) green each time.
-  These are repeats of one head that all had to pass, not retries until one passed.
-- Mac mini, WebKit, the four touched specs: 110 passed once; `--repeat-each=3` 329 of 330 passed. The one failure,
-  `community.spec.js:243` "module off: message, no RPC" (repeat 2, second loop pass: `h1` never drew), is in code this
-  PR does not touch and does not use `askedSince`. Not caused by this change; noted as a separate low-rate flake
-  (mini load); not fixed here.
+- CI run 50854305715, head 5eb0c5c (test code identical to the final head; the later commits are docs only): full-run
+  attempts 1, 2, 3, 5 all green on all 8 jobs (e2e and e2e-webkit shards). Attempt 4 was cancelled by GitHub's
+  concurrency group when the docs-commit run started, not a failure. The 5th full green run is on the final head
+  (see Merge evidence). These are repeats of one head that all had to pass, not retries until one passed.
+- Mac mini, WebKit, the four specs: 110 passed once. `--repeat-each=3`: 329 of 330 passed; the one failure,
+  `community.spec.js:243` (an untouched test), shows three script loads dying with "The network connection was
+  lost". `--repeat-each=5`: a mass failure with `ECONNREFUSED ::1:4319` / `ECONNRESET 127.0.0.1:4319`, i.e. the test
+  web server on port 4319 went away mid-run. The mini is shared and port 4319 is a single fixed port that other
+  sessions also free with `lsof | kill`, the cause was not confirmed (most likely a collision with another session), so these two runs are not
+  evidence about the change. They are not counted either way.
+- Unrelated flake found, not fixed here: e2e run 50861750444 on 593f73b (docs-only commit over 5eb0c5c), `e2e-webkit shard 1`:
+  `account.spec.js:455` "SN-2 signed-in join asks for the name" failed at line 474 (`expect(h1).not.toHaveText("Your Name")`
+  on the home page: "element(s) not found" for 5 s, server log shows BrokenPipeError just before). Same family as the
+  community:243 mini failure: a WebKit page load that never draws its `h1`. Not in a file this PR touches and no
+  `askedSince` involved. Tracked as a follow-up for Zeeshan; the next full run on the final head decides whether it repeats.
