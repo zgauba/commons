@@ -199,21 +199,31 @@ end;
 $function$;
 
 -- ---------- 5. one item as a reader sees it (owner and area admins alike) ----------
+-- Contact goes only to the platform owner and to NAMED admins (jc_module_admins) of the item's area or the whole
+-- community. Holders of the shared community code see the request with contact null and contact_hidden true
+-- (Zeeshan 2026-12-21, security review M2 option 1: a shared code is not an accountable person).
 create function jc_private.feedback_item(f public.jc_feedback) returns jsonb
 language sql stable security definer set search_path = public, pg_temp
 as $$
+  with c as (
+    select exists (select 1 from jc_accounts a          -- sender left: no contact (sec review L1)
+                    where a.user_id = f.contact_user and a.community_id = f.community_id) as sender_here,
+           jc_is_owner() or exists (select 1 from jc_module_admins m
+                                     where m.user_id = auth.uid() and m.community_id = f.community_id
+                                       and m.scope in (jc_private.feedback_area(f.kind), 'community')) as named)
   select jsonb_build_object(
     'id', f.id, 'community', f.community_id, 'home', f.home_label, 'kind', f.kind,
     'area', jc_private.feedback_area(f.kind), 'body', f.body, 'page', f.page,
     'topic', f.topic, 'volunteer', f.volunteer, 'created_at', f.created_at,
     'read', f.read_at is not null, 'done', f.area_done_at is not null,
-    'contact', case when not exists (select 1 from jc_accounts a          -- sender left: no contact (sec review L1)
-                                      where a.user_id = f.contact_user and a.community_id = f.community_id) then null
+    'contact_hidden', f.contact_via is not null and c.sender_here and not c.named,
+    'contact', case when not (c.sender_here and c.named) then null
                else case f.contact_via
                  when 'email' then jsonb_build_object('via', 'email',
                                    'email', (select u.email from auth.users u where u.id = f.contact_user))
                  when 'whatsapp' then jsonb_build_object('via', 'whatsapp', 'whatsapp', f.contact_whatsapp)
                end end)
+  from c
 $$;
 revoke execute on function jc_private.feedback_item(public.jc_feedback) from public, anon, authenticated, service_role;
 

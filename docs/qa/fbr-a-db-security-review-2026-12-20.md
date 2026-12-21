@@ -6,7 +6,7 @@ Scope: `supabase/commons/migrations/20261221100000_fbr_feedback_requests.sql`, `
 
 ## Result
 - **0 Critical, 0 High** from either reviewer.
-- Mediums: 3 fixed, 1 deferred to Zeeshan (security M2). Lows: fixed where cheap, the rest accepted or moved to FBR-b.
+- Mediums: all 4 fixed (security M2 by Zeeshan's decision 2026-12-21, below). Lows: fixed where cheap, the rest accepted or moved to FBR-b.
 
 ## Live bodies replaced (read-only `pg_get_functiondef`, 2026-12-20)
 | Function | md5(prosrc) live | Signature |
@@ -33,7 +33,7 @@ Scope: `supabase/commons/migrations/20261221100000_fbr_feedback_requests.sql`, `
 | # | Sev | Finding | Disposition |
 |---|---|---|---|
 | S-M1 | Medium | `feedback_handled_at` is NULL until someone acts, so contact on an ignored request (or an owner-only reason never opened) stays readable up to 24 months; breaks "deleted once no longer needed" | **Fixed**: purge also clears contact **180 days after sending** if nobody handled it. Tightens contract row 6 (nothing lowered). Test FB04h. **FBR-b's Privacy Policy line must say it** ("…90 days after the request is handled, or 180 days after you sent it if nobody did, or when you delete your account"). |
-| S-M2 | Medium | Anyone holding the shared community code (`jc_admin_grants`, 60-day window) passes `jc_admin_has` for every area and reads unmasked emails / numbers; no audit of who read contact | **Deferred to Zeeshan** (a policy call, not a bug): it is the existing admin model (code holders already have community-admin powers) and the contract's gate (`jc_admin_has`). Options for him: (1) contact only for per-person admins (`jc_module_admins`), code holders see "contact hidden"; (2) a separate "Show contact" RPC that writes a log row. Either is a small follow-up migration; neither changes this one's signatures. |
+| S-M2 | Medium | Anyone holding the shared community code (`jc_admin_grants`, 60-day window) passes `jc_admin_has` for every area and reads unmasked emails / numbers; no audit of who read contact | **Deferred to Zeeshan** (a policy call, not a bug): it is the existing admin model (code holders already have community-admin powers) and the contract's gate (`jc_admin_has`). Options for him: (1) contact only for per-person admins (`jc_module_admins`), code holders see "contact hidden"; (2) a separate "Show contact" RPC that writes a log row. Either is a small follow-up migration; neither changes this one's signatures. | | **Fixed 2026-12-21 (Zeeshan chose option 1)**: `jc_private.feedback_item` returns contact only to the platform owner or a named admin (`jc_module_admins`) of the item's area or `community`; shared-code holders get `contact: null` + `contact_hidden: true`. Tests FB03p (named community admin sees it), FB03q–FB03r (code holder: requests yes, contact no, no email anywhere in the reply). Negative control: the new tests on the 2026-12-20 body fail at FB03p, and with FB03p muted at FB03r (the leak). No signature change. Contract re-agreed line 2026-12-21. |
 | S-L1 | Low | Contact survives a sender who left the community (`jc_accounts` gone, `auth.users` still there for up to 30 days) | **Fixed**: `jc_private.feedback_item` returns no contact unless the sender still has an account in that community. Test FB04m. `jc_home_leave` keeps the account, so contact stays (correct: still a member); `jc_admin_member_remove` not re-read here. |
 | S-L2 | Low | Email read live, so an address change after sending shows the new address | Accepted: contract decision ("nothing new stored"); only ever the sender's own address (`contact_user` is always `jc_me().o_user`). |
 | S-L3 | Low | A typed WhatsApp number isn't proof of ownership | Accepted: same as Cats "Report a stray"; capped by the 5/day bucket. FBR-b: say "number as typed" in Requests. |
@@ -47,6 +47,9 @@ Checked and holding (both reviewers): cross-community and cross-area reads (comm
 |---|---|---|---|
 | Baseline: `origin/main` tests on the live schema | 1609 | 2031 | 3640 |
 | Round 1: migration + s69 as received (+ TOPIC_REQUIRED) | 1609 | 2069 | 3678 |
-| Round 2: after review fixes | 1609 | **2081** | **3690** (s69 = 50 checks) |
+| Round 2: after review fixes | 1609 | 2081 | 3690 (s69 = 50 checks) |
+| Round 3 (2026-12-21): M2 named-admins-only contact | 1609 | **2084** | **3693** (s69 = 53 checks) |
 
 Persistence check after round 2: **nothing persisted**. Live re-queried read-only: 0 of the 7 new functions, 0 of the 6 new columns, no `jc_feedback_contact_gone` trigger, neither new constraint, `jc_feedback_kind_check` still idea / problem / other, the three replaced bodies still at their live md5s above, 0 `testville69*` communities, 0 `@s69.test` users, `jc_feedback` 0 rows, no `20261221100000` history row.
+
+Persistence check after round 3 (2026-12-21, read-only): 0 of the new functions, 0 new `jc_feedback` columns, 0 `testville69*` communities, 0 `@s69.test` users, `jc_feedback` 0 rows, no `20261221100000` history row.

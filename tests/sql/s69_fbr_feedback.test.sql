@@ -13,10 +13,12 @@ declare
   cv uuid := '00000000-0000-4000-8000-000000006906';  -- cats volunteer (not a coordinator)
   x  uuid := '00000000-0000-4000-8000-000000006907';  -- bookings admin of ANOTHER community
   cc uuid := '00000000-0000-4000-8000-000000006908';  -- Cats coordinator
+  kc uuid := '00000000-0000-4000-8000-000000006909';  -- holds the shared community admin code, not a named admin
   v jsonb; v_err text; k int := 0; n int; v_id uuid; s text;
 begin
   insert into auth.users (id, email) values (o, 'o@s69.test'), (r, 'r@s69.test'), (bk, 'bk@s69.test'),
-    (ev, 'ev@s69.test'), (ca, 'ca@s69.test'), (cv, 'cv@s69.test'), (x, 'x@s69.test'), (cc, 'cc@s69.test');
+    (ev, 'ev@s69.test'), (ca, 'ca@s69.test'), (cv, 'cv@s69.test'), (x, 'x@s69.test'), (cc, 'cc@s69.test'),
+    (kc, 'kc@s69.test');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
     ('testville69', 'Testville 69', 24.53, 54.43,
      '{"events": {"enabled": true}, "bookings": {"enabled": true}, "community": {"enabled": true}, "cats": {"enabled": false}}'),
@@ -24,13 +26,15 @@ begin
   insert into jc_villages (community_id, key, name_en) values ('testville69', 'north', 'North'), ('testville69b', 'north', 'North');
   perform jc_code_set('testville69', 'join', 'S69-JOIN-CODE-01');
   perform jc_code_set('testville69b', 'join', 'S69-JOIN-CODE-02');
+  perform jc_code_set('testville69', 'community', 'S69-COMMUNITY-01');
   insert into jc_platform_owners (user_id) values (o);
 
   execute 'set local role authenticated';
-  foreach v_id in array array[o, r, bk, ev, ca, cv, cc] loop
+  foreach v_id in array array[o, r, bk, ev, ca, cv, cc, kc] loop
     perform set_config('request.jwt.claims', json_build_object('sub', v_id, 'role', 'authenticated')::text, true);
     perform jc_join('testville69', 'S69-JOIN-CODE-01');
   end loop;
+  perform jc_admin_unlock('S69-COMMUNITY-01');                          -- kc (last in the loop) becomes a code holder
   perform set_config('request.jwt.claims', json_build_object('sub', r, 'role', 'authenticated')::text, true);
   perform jc_home_claim('north', 'villa', null, '9');
   perform set_config('request.jwt.claims', json_build_object('sub', x, 'role', 'authenticated')::text, true);
@@ -118,6 +122,19 @@ begin
   if (select count(*) from jsonb_array_elements(v -> 'items') i where i ->> 'kind' = 'help_question') <> 0
      or jsonb_array_length(v -> 'items') <> 3 then
     raise exception 'FAIL FB03c community admin: 3 area requests, never an owner-only one: %', v; end if;
+  -- M2 (Zeeshan 2026-12-21): contact only for named admins; a shared-code holder sees the request, not the contact
+  if not exists (select 1 from jsonb_array_elements(v -> 'items') i where i ->> 'kind' = 'event_request'
+                   and i -> 'contact' ->> 'email' = 'r@s69.test' and (i ->> 'contact_hidden')::boolean is false) then
+    raise exception 'FAIL FB03p named community admin sees contact: %', v; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', kc, 'role', 'authenticated')::text, true);
+  v := jc_feedback_area_list();
+  if jsonb_array_length(v -> 'items') <> 3 then
+    raise exception 'FAIL FB03q code holder still sees the 3 area requests: %', v; end if;
+  if exists (select 1 from jsonb_array_elements(v -> 'items') i where i -> 'contact' <> 'null'::jsonb)
+     or not exists (select 1 from jsonb_array_elements(v -> 'items') i where i ->> 'kind' = 'event_request'
+                     and (i ->> 'contact_hidden')::boolean is true)
+     or v::text like '%r@s69.test%' then
+    raise exception 'FAIL FB03r code holder gets no contact, only contact_hidden: %', v; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', cv, 'role', 'authenticated')::text, true);
   v_err := null; begin perform jc_feedback_area_list(); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'NOT_ADMIN' then raise exception 'FAIL FB03d cats volunteer: %', v_err; end if;
@@ -156,7 +173,7 @@ begin
                      where i ->> 'kind' = 'help_question' and i -> 'contact' ->> 'whatsapp' = '+971501234567'
                        and i ->> 'community_name' = 'Testville 69') then
     raise exception 'FAIL FB03j owner sees all 4 with contact: %', v; end if;
-  k := k + 12;
+  k := k + 15;
 
   -- Cats coordinators get Volunteer for Cats once Cats is on; a cats volunteer still sees nothing (row #3)
   execute 'reset role';
