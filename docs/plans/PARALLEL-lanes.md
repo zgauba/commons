@@ -100,6 +100,21 @@ block). Pack `strings/cns.js`, loaded by every page after `strings/leg.js`. ADS 
 Main session runs INB (live apply of #117, then INB-b). Browser-test lanes at once: at most two of INB-b, CNS, ADS;
 ADS's proof is mostly the joined-files diff, so it runs its full suite last.
 
+## Lanes (batch 5, set 2026-12-20)
+| ID | Feature | Worktree branch | Migration version |
+|---|---|---|---|
+| NTB | "Notifications are off" bell + dismissable Home Screen card (`docs/plans/NTB-contract.md`, option A: no server data) | `feat/ntb-*` | none (app only) |
+| CMP | The Community map shows places: CMP-a DB → CMP-b map + Places → CMP-c Report Status → CMP-d Organizer Tools (`docs/plans/CMP-contract.md`) | `feat/cmp-*` | `20261221130000` (CMP-a, #155; SQL slice s71) |
+| FBR | Feedback: contact permission, reasons, area admins see their requests: FBR-a DB → FBR-b app (`docs/plans/FBR-contract.md`) | `feat/fbr-*` | `20261221100000` (FBR-a, #154; SQL slice s69) |
+| EVL | Events list: kinds, Request an Event (uses FBR's form), Past fold (`docs/plans/EVL-contract.md`); builds after FBR-b | `feat/evl-*` | none expected (SQL slice s70) |
+| APP | My Home "App" tab (`docs/plans/APP-contract.md`); builds after NTB merges, before FBR-b's form | `feat/app-*` | none (app only) |
+
+Apply order for live migrations, one at a time: FBR-a, then CMP-a (both replace live bodies: re-read them just
+before each apply; CMP-a's `records_retention` edit goes on top of whatever FBR-a left). Build order for the app
+parts: NTB → APP → FBR-b → EVL; CMP-b/c/d after CMP-a, in parallel with APP/FBR-b where files allow.
+Marker-block lesson (batch 5): no markers PR ran first, so CMP-a created its own `00_grants` block; FBR-a and CMP-a
+both picked SQL slice `s69` and the test fixtures `testville69` — CMP moved to s71. Reserve slice numbers here too.
+
 ## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
 Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
 
