@@ -180,6 +180,8 @@ function start(){
     done = true;
     el("view").removeAttribute("aria-busy");
     render();
+    var crumbs = el("crumbs");                      /* headings stop below the pinned breadcrumb, even when it wraps */
+    if (crumbs) document.documentElement.style.setProperty("--hlp-crumbs-h", crumbs.offsetHeight + 8 + "px");
     if (HASH && el(HASH)) el(HASH).scrollIntoView();
   }
   if (!needsConfig()) return go();

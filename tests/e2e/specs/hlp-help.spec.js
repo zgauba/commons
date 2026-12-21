@@ -452,3 +452,30 @@ for (const lang of ["en", "ar"]) {
     lang === "ar" ? expect(r.iconLeft).toBeGreaterThan(r.textLeft) : expect(r.iconLeft).toBeLessThan(r.textLeft);
   });
 }
+
+// Pinned breadcrumb (Zeeshan 2026-12-21: "When the help opens to the anchored part of the page... we should make the
+// breadcrumb be a floating element"; confirmed: pinned at the top on every Help page)
+for (const lang of ["en", "ar"]) {
+  for (const width of [320, 390]) {
+    test(`Help breadcrumb stays pinned at the top, and an anchored section lands below it (${lang}, ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, "help/organizers/events/#event-night", { lang });
+      const c = page.locator("#crumbs");
+      const h = page.locator("#event-night");
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);   // opened at the section
+      const cb = await c.boundingBox();
+      const hb = await h.boundingBox();
+      expect(Math.abs(cb.y)).toBeLessThan(1);                    // pinned at the top of the screen
+      expect(hb.y).toBeGreaterThanOrEqual(cb.y + cb.height);     // the section heading is not under it
+      // still pinned after scrolling further, and its links still work
+      await page.evaluate(() => window.scrollBy(0, 400));       // instant, so the picture below isn't caught mid-scroll
+      await expect.poll(async () => Math.abs((await c.boundingBox()).y)).toBeLessThan(1);
+      await expect(c.locator("a").first()).toBeVisible();
+      // it covers the page: whatever sits at its middle is the breadcrumb itself, not text scrolled underneath
+      const hit = await page.evaluate(() => { const r = document.getElementById("crumbs").getBoundingClientRect();
+        const e = document.elementFromPoint(r.left + r.width - 4, r.top + r.height / 2); return !!e && !!e.closest("#crumbs"); });
+      expect(hit).toBe(true);
+      if (process.env.CRUMBS_SHOTS) await page.screenshot({ path: `../../docs/qa/hlp-crumbs/${lang}-${width}.png` });
+    });
+  }
+}

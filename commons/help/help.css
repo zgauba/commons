@@ -15,6 +15,12 @@ a.setrow, a.setrow:visited{text-decoration:none; color:var(--jc-ink)}
 [dir=rtl] .hlpcrumbs li + li::before{content:"\2039"}
 .hlpcrumbs a{color:var(--jc-accent); text-decoration:underline; padding-block:10px}
 .hlpcrumbs [aria-current]{color:var(--jc-muted)}
+/* pinned at the top of the screen while the page scrolls (Zeeshan 2026-12-21: "make the breadcrumb a floating element"),
+   on every Help page: page-coloured and full width (out over main's 18px side padding) so text scrolls under it, with a
+   thin line below. Section headings and the jump list's targets stop below it, never under it. */
+.hlpcrumbs{position:sticky; top:0; z-index:5; background:var(--jc-bg); margin-inline:-18px; padding-inline:18px;
+  border-bottom:1px solid var(--jc-line)}
+body[data-help] .legal [id]{scroll-margin-top:var(--hlp-crumbs-h, 64px)}
 /* key information (["note", …]; HLB UI review): body size, ink colour, inside the shared panel */
 .legal .hlpnote .legp{color:var(--jc-ink)}
 /* "On this page" jump list on pages with 5+ sections */
