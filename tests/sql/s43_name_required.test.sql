@@ -37,6 +37,7 @@ begin
 
   execute 'set local role authenticated';
   perform pg_temp.s43_as(c1); perform jc_join('testville43', 'S43-JOIN-CODE-01'); perform jc_admin_unlock('S43-COMMUNITY-01');
+  perform pg_temp.jc_test_role(c1, 'community');   -- FBR M2: only a named community admin adds admins
   perform jc_display_name_set('Cee');
 
   -- NR02 a new member is marked (jc_me_get says so) until a valid name is saved
