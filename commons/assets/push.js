@@ -5,6 +5,8 @@
    (Safari refuses a prompt that isn't a tap); nothing else here ever registers a worker. */
 var JC_PUSH_SW = "../sw.js";       /* both pages sit one folder below the site root; scope = the root */
 function jcPushNoop(){}
+/* NTB: the "notifications are off" bell (nav.js) re-reads after Turn On / Turn Off, with no reload */
+function jcPushChanged(st){ try { window.dispatchEvent(new Event("jc-push-changed")); } catch(e){} return st; }
 
 /* iPhone / iPad (iPadOS reports a Mac browser; a Mac with a touch screen is an iPad) */
 function jcPushIos(){
@@ -75,7 +77,8 @@ function jcPushTurnOn(key){
     return navigator.serviceWorker.register(JC_PUSH_SW, { updateViaCache: "none" });
   }).then(function(){ return navigator.serviceWorker.ready; })
     .then(function(reg){ return jcPushEnsure(reg, key); })
-    .then(function(sub){ return rpc("jc_push_subscribe", jcPushArgs(sub)); });
+    .then(function(sub){ return rpc("jc_push_subscribe", jcPushArgs(sub)); })
+    .then(jcPushChanged);
 }
 
 /* WPG: one row per module, kinds in the order the server stores them. A new module's kinds slot in here and nothing
@@ -132,7 +135,7 @@ function jcPushTurnOff(){
       return (sub ? rpc("jc_push_unsubscribe", { p_endpoint: sub.endpoint }) : Promise.resolve(null)).then(function(st){
         return (sub ? sub.unsubscribe().catch(jcPushNoop) : Promise.resolve())
           .then(function(){ return reg.unregister().catch(jcPushNoop); })
-          .then(function(){ return st; });
+          .then(function(){ return jcPushChanged(st); });
       });
     });
   });

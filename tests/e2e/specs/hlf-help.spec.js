@@ -1,5 +1,5 @@
 // HLF (docs/plans/HLF-contract.md): the "?" goes straight to its Help section (no pop-up), the footer Help link follows
-// the screen, Help opens in the same tab unless a form has typed input, and My Home's install steps are bullets.
+// the screen, Help opens in its own tab (the app screen stays put), and My Home's install steps are bullets.
 // Every module on (pre-launch rule); module off is its own test. The search × is in hlf-x.js + each module's spec.
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
@@ -333,27 +333,20 @@ test("HLF: module off → the Marketplace off screen, footer Help is help/", asy
   await expect(page.locator("#ftHelp")).toHaveAttribute("href", re(""));
 });
 
-// ---------- row 6: same tab ----------
-test("HLF: same tab when nothing is typed; Back returns", async ({ page, context }) => {
+// ---------- row 6: Help opens in its own tab (Zeeshan 2026-12-21: "The help button and footer link should open in a
+// different window/tab"; replaces 2026-12-19's same-tab-unless-typed) ----------
+test("HLF: the ? and footer Help open Help in a new tab; the app screen stays as it was", async ({ page }) => {
   await stubBackend(page, { rpc: on(eventsBackend().rpc) });
   await signIn(page);
   await page.goto("events/");
-  let popups = 0;
-  context.on("page", () => popups++);
-  await page.locator("#jcHelpBtn").click();
-  await expect(page).toHaveURL(re("events/"));
-  await page.goBack();
+  await opensNewTab(page, "#jcHelpBtn", "events/");
+  await expect(page).toHaveURL(/\/commons\/events\/$/);
+  await opensNewTab(page, "#ftHelp", "events/");
   await expect(page).toHaveURL(/\/commons\/events\/$/);
   await expect(page.locator("#jcHelpBtn")).toBeVisible();
-  await page.locator("#ftHelp").click();
-  await expect(page).toHaveURL(re("events/"));
-  await page.goBack();
-  await expect(page).toHaveURL(/\/commons\/events\/$/);
-  expect(popups).toBe(0);
-  await expect(page.locator("#jcHelpBtn")).not.toHaveAttribute("target", /./);
 });
 
-// ---------- row 7: typed input → new tab ----------
+// ---------- row 7: typed input → new tab (Help always opens a new tab now; these keep the 'nothing lost' check) ----------
 async function opensNewTab(page, link, target) {
   const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator(link).click()]);
   await tab.waitForLoadState();
@@ -364,7 +357,7 @@ async function opensNewTab(page, link, target) {
   await tab.close();
 }
 
-test("HLF: typed input in a form → Help opens in a new tab, nothing lost: Join (? and footer)", async ({ page }) => {
+test("HLF: Help opens in a new tab, typed input not lost: Join (? and footer)", async ({ page }) => {
   await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ANY");
@@ -377,7 +370,7 @@ test("HLF: typed input in a form → Help opens in a new tab, nothing lost: Join
   await expect(page.locator("#dname")).toHaveValue("Sara");
 });
 
-test("HLF: typed input in a form → Help opens in a new tab, nothing lost: new listing (after a redraw too) and a new event", async ({ page }) => {
+test("HLF: Help opens in a new tab, typed input not lost: new listing (after a redraw too) and a new event", async ({ page }) => {
   const mb = marketBackend();
   await page.clock.install({ time: Date.parse("2026-12-14T06:30:00Z") });
   await stubBackend(page, { rpc: on(Object.assign({}, mb.rpc, adminBackend({ scopes: ["events"] }).rpc)) });
@@ -405,7 +398,7 @@ test("HLF: typed input in a form → Help opens in a new tab, nothing lost: new 
   await expect(page.locator("#title_en")).toHaveValue("Beach Clean");
 });
 
-test("HLF: typed input in an id-less form (data-form) still counts after a redraw writes it back (code review M1)", async ({ page }) => {
+test("HLF: Help opens in a new tab, typed input in an id-less form (data-form) not lost after a redraw", async ({ page }) => {
   await stubBackend(page, { rpc: on(eventsBackend().rpc) });
   await signIn(page);
   await page.goto("events/");
@@ -422,16 +415,56 @@ test("HLF: typed input in an id-less form (data-form) still counts after a redra
   await expect(page.locator("#hlfIdless")).toHaveValue("North gate");
 });
 
-test("HLF: typing only in a search box keeps Help in the same tab", async ({ page, context }) => {
-  await stubBackend(page, { rpc: on(petsBackend().rpc) });
+// iPhone app saved to the Home Screen: Help goes to Safari (x-safari-https://, Zeeshan 2026-12-21, Activity Playbook method)
+for (const [os, safari] of [["17_2", true], ["16_6", false]]) {
+  test(`HLF: iPhone Home Screen app on iOS ${os.replace("_", ".")} → Help ${safari ? "opens in Safari (x-safari-https)" : "opens in a new tab"}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: test.info().project.use.baseURL,
+      userAgent: `Mozilla/5.0 (iPhone; CPU iPhone OS ${os} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148` });
+    await ctx.addInitScript(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); });
+    const page = await ctx.newPage();
+    await stubBackend(page, { rpc: on(eventsBackend().rpc) });
+    await signIn(page);
+    await page.goto("events/");
+    await page.evaluate(() => { window.jcOpenInSafari = (u) => { window.__safari = u; }; });
+    let tabs = 0;
+    ctx.on("page", () => tabs++);
+    for (const link of ["#jcHelpBtn", "#ftHelp"]) {
+      await page.evaluate(() => { window.__safari = null; });
+      await page.locator(link).click();
+      const href = await page.locator(link).getAttribute("href");
+      if (safari) {
+        await expect.poll(() => page.evaluate(() => window.__safari)).toBe("x-safari-" + href);
+        expect(href).toMatch(/^https?:\/\/.*\/help\/events\/$/);
+      } else await expect.poll(() => tabs).toBeGreaterThan(0);
+      await expect(page).toHaveURL(/\/commons\/events\/$/);           // the app screen stays as it was
+    }
+    if (safari) expect(tabs, "no second copy in the app").toBe(0);
+    await ctx.close();
+  });
+}
+test("HLF: iPhone Safari (not the Home Screen app) → Help opens in a new tab, no Safari hand-off", async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: test.info().project.use.baseURL,
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1" });
+  const page = await ctx.newPage();
+  await stubBackend(page, { rpc: on(eventsBackend().rpc) });
   await signIn(page);
-  await page.goto("pets/");
-  await page.locator("#ptSearch").fill("mo");
+  await page.goto("events/");
+  await page.evaluate(() => { window.__safari = null; window.jcOpenInSafari = (u) => { window.__safari = u; }; });
+  const [tab] = await Promise.all([ctx.waitForEvent("page"), page.locator("#jcHelpBtn").click()]);
+  await expect(tab).toHaveURL(/\/help\/events\/$/);
+  expect(await page.evaluate(() => window.__safari)).toBeNull();
+  await ctx.close();
+});
+
+test("HLF: inside Help, the footer Help link stays in Help's tab", async ({ page, context }) => {
+  await stubBackend(page, { rpc: on(petsBackend().rpc) });
+  await page.goto("help/pets/");
   let popups = 0;
   context.on("page", () => popups++);
-  await page.locator("#jcHelpBtn").click();
-  await expect(page).toHaveURL(re("pets/"));
+  await page.locator("#ftHelp").click();
+  await expect(page).toHaveURL(/\/help\//);
   expect(popups).toBe(0);
+  await expect(page.locator("#ftHelp")).not.toHaveAttribute("target", /./);
 });
 
 // ---------- row 8 (Help index; the module boxes are in their own specs) ----------
@@ -572,12 +605,12 @@ test("HLF: the ? and its pieces on screen (top bar, search ×, My Home steps, He
     await page.locator("#install").scrollIntoViewIfNeeded();
     await shot(`myhome-install-${lang}.png`);
     await page.goto("pets/");
-    await page.locator("#jcHelpBtn").click();
+    await page.goto(await page.locator("#jcHelpBtn").getAttribute("href"));   // Help opens in its own tab: read it here
     await expect(page).toHaveURL(/\/help\/pets\/$/);
     await expect(page.locator("#jcBackBtn")).toBeVisible();
     await shot(`help-landed-${lang}.png`);
     await page.goto("home/");
-    await page.locator("#jcHelpBtn").click();
+    await page.goto(await page.locator("#jcHelpBtn").getAttribute("href"));   // Help opens in its own tab: read it here
     await expect(page).toHaveURL(/\/help\/home\/#my-home$/);
     await expect(page.locator("#my-home")).toBeInViewport();
     await shot(`help-landed-section-${lang}.png`);
@@ -585,31 +618,18 @@ test("HLF: the ? and its pieces on screen (top bar, search ×, My Home steps, He
 });
 
 // ---------- row 14: the Help back arrow ----------
-test("HLF: Help back arrow returns to the app screen", async ({ page }) => {
-  // every module on but Marketplace, whose off screen has no key: its footer Help opens the Help home
-  const mkOff = Object.assign({}, ALL_ON, { modules: Object.assign({}, ALL_ON.modules, { marketplace: { enabled: false }, borrow: { enabled: false } }) });
-  await stubBackend(page, { rpc: Object.assign({}, eventsBackend().rpc, marketBackend({ enabled: false }).rpc, { jc_config_get: () => ok(mkOff) }) });
+test("HLF: Help opened from the app (its own tab): its back arrow goes up a level, the app tab is untouched", async ({ page }) => {
+  await stubBackend(page, { rpc: on(eventsBackend().rpc) });
   await signIn(page);
-  for (const lang of ["en", "ar"]) {
-    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-    for (const link of ["#jcHelpBtn", "#ftHelp"]) {
-      await page.goto("events/");
-      await expect(page.locator("#jcHelpBtn")).toBeVisible();
-      await page.locator(link).click();
-      await expect(page).toHaveURL(re("events/"));
-      await expect(page.locator("article.legal h1")).toBeVisible();
-      await page.locator(".legal a[href^='#']").first().click();             // a same-page section link adds a history entry
-      await page.locator("#jcBackBtn").click();
-      await expect(page).toHaveURL(/\/commons\/events\/$/);
-      await expect(page.locator("#jcHelpBtn")).toBeVisible();
-    }
-    await page.goto("marketplace/");                                         // the Help home, from a screen with no key
-    await expect(page.locator("#mkOff")).toBeVisible();
-    await page.locator("#ftHelp").click();
-    await expect(page.locator("#helpQ")).toBeVisible();
-    await page.locator("#jcBackBtn").click();
-    await expect(page).toHaveURL(/\/commons\/marketplace\/$/);
-  }
+  await page.goto("events/");
+  const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator("#jcHelpBtn").click()]);
+  await tab.waitForLoadState();
+  await expect(tab.locator("#jcBackBtn")).toHaveAttribute("href", "../../help/");     // up one level: the Help home
+  await tab.locator("#jcBackBtn").click();
+  await expect(tab).toHaveURL(/\/commons\/help\/$/);
+  await expect(page).toHaveURL(/\/commons\/events\/$/);
+  await expect(page.locator("#jcHelpBtn")).toBeVisible();
+  await tab.close();
 });
 
 test("HLF: Help back arrow goes up a level when opened directly", async ({ page }) => {
@@ -652,7 +672,7 @@ test("HLF: no Help page mentions a help pop-up", async ({ page }) => {
   }
 });
 
-test("HLF: the compact language button: round 44px, 'ع' / 'EN', named for screen readers (EN + AR)", async ({ page }) => {
+test("HLF: the compact language button: a 30px circle like the ?, 'ع' / 'EN', named for screen readers (EN + AR)", async ({ page }) => {
   await stubBackend(page, {});
   await signIn(page);
   for (const path of ["", "events/", "help/"]) {
@@ -663,8 +683,8 @@ test("HLF: the compact language button: round 44px, 'ع' / 'EN', named for scree
       await expect(b, `${path || "home"} ${lang}`).toHaveText(label);
       await expect(b).toHaveAttribute("aria-label", name);
       const r = await b.evaluate((e) => { const x = e.getBoundingClientRect(), cs = getComputedStyle(e); return [Math.round(x.width), Math.round(x.height), cs.borderTopLeftRadius]; });
-      expect(r[0], `${path || "home"} ${lang}: width`).toBe(44);
-      expect(r[1], `${path || "home"} ${lang}: height`).toBe(44);
+      expect(r[0], `${path || "home"} ${lang}: width`).toBe(30);     // Zeeshan 2026-12-21: "the language button circle is too big"
+      expect(r[1], `${path || "home"} ${lang}: height`).toBe(30);
       expect(r[2], `${path || "home"} ${lang}: round`).toBe("50%");
     }
   }
@@ -690,7 +710,7 @@ test("HLF: the compact language button on every page (EN + AR)", async ({ page }
       await expect(b, `${where || "home"} ${lang}`).toHaveText(label);
       await expect(b, `${where || "home"} ${lang}`).toHaveAttribute("aria-label", name);
       const r = await b.evaluate((e) => { const x = e.getBoundingClientRect(); return [Math.round(x.width), Math.round(x.height), getComputedStyle(e).borderTopLeftRadius]; });
-      expect(r, `${where || "home"} ${lang}: round 44px`).toEqual([44, 44, "50%"]);
+      expect(r, `${where || "home"} ${lang}: round 30px`).toEqual([30, 30, "50%"]);
     }
   };
   for (const where of ["", "events/", "bookings/", "pets/", "cats/", "community/", "marketplace/", "home/", "admin/", "admin/metrics/",
@@ -718,7 +738,8 @@ test("HLF: the Help text about the ? is bullets with sub-bullets (EN + AR)", asy
     });
     expect(r.found, lang + ": the ? line is a bullet with sub-bullets").toBe(true);
     if (head) expect(r.text).toContain(head);
-    expect(r.subs, lang + ": two sub-bullets").toBe(2);
+    // footer Help · its own tab · Safari from the iPhone Home Screen app (Zeeshan 2026-12-21)
+    expect(r.subs, lang + ": three sub-bullets").toBe(3);
     expect(r.boldInP, lang + ": no bold inside paragraphs").toBe(0);
   }
 });

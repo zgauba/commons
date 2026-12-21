@@ -482,51 +482,26 @@ function jcHelpFooter(key){
   var f = el("ftHelp");
   if (f) f.href = jcHelpUrl(JC_HELP_KEY);
 }
-/* "Typed input": a <form> on the page holds something the person entered (contract, "Typed input"):
-   1. a control differs from its default, or 2. the person typed into that form during this visit (by form id) and a
-   text field in it still holds text (a redraw can write typed text back as the default). The search box never counts.
-   A form the page prefilled by setting .value (an edit form, the email handed over from Join) also counts: Help then
-   opens in a new tab with nothing typed — harmless, nothing is lost. */
-var jcTypedForms = {};
-/* a form's name for that memory: its id, else its data-form / data-area (code review M1: id-less forms redraw too) */
-function jcFormKey(f){ return f.id || f.getAttribute("data-form") || f.getAttribute("data-area") || ""; }
-document.addEventListener("input", function(e){
-  var f = e.target && e.target.form;
-  if (f && e.isTrusted && jcFormKey(f)) jcTypedForms[jcFormKey(f)] = true;
-}, true);
-function jcTypedInput(){
-  return Array.prototype.some.call(document.querySelectorAll("form"), function(f){
-    var typedHere = !!(jcFormKey(f) && jcTypedForms[jcFormKey(f)]);
-    return Array.prototype.some.call(f.querySelectorAll("input, textarea, select"), function(c){
-      if (c.closest(".jcsearch") || c.disabled) return false;
-      if (c.tagName === "SELECT") return jcSelectChanged(c);
-      var t = (c.type || "").toLowerCase();
-      if (/^(hidden|button|submit|reset|image)$/.test(t)) return false;
-      if (t === "checkbox" || t === "radio") return c.checked !== c.defaultChecked;
-      return c.value !== c.defaultValue || (typedHere && c.value.trim() !== "");
-    });
-  });
-}
-/* a dropdown with no option marked selected starts on its first one (defaultSelected is false for every option then) */
-function jcSelectChanged(c){
-  var o = c.options;
-  if (c.multiple) return Array.prototype.some.call(o, function(x){ return x.selected !== x.defaultSelected; });
-  var def = 0;
-  for (var i = 0; i < o.length; i++) if (o[i].defaultSelected) def = i;   /* the last marked one wins, as in the browser */
-  return o.length > 0 && c.selectedIndex !== def;
-}
-/* at the tap: same tab, or a new tab when the page has typed input (Zeeshan 2026-12-19: "so nothing typed is lost") */
+/* at the tap: Help always opens in its own tab, so the app screen stays as it was (Zeeshan 2026-12-21: "The help button
+   and footer link should open in a different window/tab"; replaces 2026-12-19's same-tab-unless-typed). Inside Help
+   itself a link stays in Help's tab. In the app saved to the Home Screen, a new tab is the most a page can ask for:
+   Android hands it to the browser (or a browser view); iPhone keeps commons.ae pages inside the app (no documented way out). */
 document.addEventListener("click", function(e){
   var a = e.target && e.target.closest && e.target.closest("a[data-help-link]");
   if (!a) return;
-  if (jcTypedInput()) { a.target = "_blank"; a.rel = "noopener"; }
-  else {
-    a.removeAttribute("target"); a.removeAttribute("rel");
-    /* HLF row 14: tell that Help page it was opened in this tab from an app screen, so its back arrow can go back here.
-       Only the Help page's address is kept (never this screen's: its URL can carry tokens; pages send no referrer). */
-    if (location.pathname.indexOf("/help/") < 0) try { sessionStorage.setItem("jc_help_from_app", a.href.split("#")[0]); } catch(err){}
-  }
+  if (location.pathname.indexOf("/help/") >= 0) { a.removeAttribute("target"); a.removeAttribute("rel"); return; }
+  /* the app saved to an iPhone / iPad Home Screen keeps commons.ae pages inside the app: hand Help to Safari instead
+     (Zeeshan 2026-12-21, the Activity Playbook method). x-safari-https:// is undocumented (works since iOS 17); no
+     fallback timer (iOS doesn't reliably report going to the background, so a fallback opened a second copy). If an
+     iOS update breaks it, the tap does nothing: delete this branch and Help opens inside the app again. */
+  if (jcIosSafariHandoff() && /^https?:/.test(a.href)) { e.preventDefault(); jcOpenInSafari("x-safari-" + a.href); return; }
+  a.target = "_blank"; a.rel = "noopener";
 }, true);
+function jcOpenInSafari(url){ location.href = url; }          /* its own function so a test can see the address */
+function jcIosSafariHandoff(){
+  var m = /(?:iPhone|iPad|iPod).*? OS (\d+)_/.exec(navigator.userAgent || "");
+  return !!m && parseInt(m[1], 10) >= 17 && jcStandalone();
+}
 
 /* ---------- OT-1: filter chips + search, one copy for Pets and Organizer Tools (docs/plans/OT-organizer-tools-ia.md) ---------- */
 /* One choice at a time, with an optional count. o: { id (the row), prefix (each button's id = prefix + key), label (the
