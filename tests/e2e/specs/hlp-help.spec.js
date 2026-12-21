@@ -477,5 +477,17 @@ for (const lang of ["en", "ar"]) {
       expect(hit).toBe(true);
       if (process.env.CRUMBS_SHOTS) await page.screenshot({ path: `../../docs/qa/hlp-crumbs/${lang}-${width}.png` });
     });
+    test(`Help breadcrumb: after switching language, a jump from "On this page" still lands below it (${lang}, ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, "help/organizers/events/", { lang });
+      await page.locator("#langBtn").click();                       // redraws in the other language (code review M1)
+      await page.locator("#onPage a[href='#event-night']").click();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+      const cb = await page.locator("#crumbs").boundingBox();
+      const hb = await page.locator("#event-night").boundingBox();
+      expect(Math.abs(cb.y)).toBeLessThan(1);
+      expect(hb.y).toBeGreaterThanOrEqual(cb.y + cb.height);
+      expect(hb.y).toBeLessThan(cb.y + cb.height + 40);            // and just below it, not far down the screen
+    });
   }
 }

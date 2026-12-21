@@ -159,7 +159,16 @@ function render(){
   el("langBtn").textContent = jcT("toggle_label");
   jcFooter(ROOT);
   if (SLUG === "index") index(); else guide();
+  pinCrumbs();
 }
+
+/* the pinned breadcrumb's height, so in-page jumps and keyboard focus stop below it (help.css), re-measured on every
+   draw (a language switch can wrap it to two lines) and on resize */
+function pinCrumbs(){
+  var crumbs = el("crumbs");
+  if (crumbs) document.documentElement.style.setProperty("--hlp-crumbs-h", crumbs.offsetHeight + 8 + "px");
+}
+window.addEventListener("resize", pinCrumbs);
 
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");
@@ -180,8 +189,6 @@ function start(){
     done = true;
     el("view").removeAttribute("aria-busy");
     render();
-    var crumbs = el("crumbs");                      /* headings stop below the pinned breadcrumb, even when it wraps */
-    if (crumbs) document.documentElement.style.setProperty("--hlp-crumbs-h", crumbs.offsetHeight + 8 + "px");
     if (HASH && el(HASH)) el(HASH).scrollIntoView();
   }
   if (!needsConfig()) return go();
