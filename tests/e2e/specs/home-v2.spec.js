@@ -200,13 +200,13 @@ test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here b
   await hub(page);
   const tiles = page.locator("#tiles > li");
   await expect(tiles).toHaveCount(7);
-  expect(await tiles.evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"]);
-  await expect(page.locator("#tiles a.tile b")).toHaveText(["Events", "Bookings", "Pets", "Community Cats", "Marketplace", "Borrow", "The Community"]);
+  expect(await tiles.evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "marketplace", "borrow", "pets", "cats", "community"]);   // HDR-c order
+  await expect(page.locator("#tiles a.tile b")).toHaveText(["Events", "Bookings", "Marketplace", "Borrow", "Pets", "Community Cats", "The Community"]);
   await expect(page.locator("#tiles a.tile small")).toHaveText(["Community events, mapped", "Book courts and pitches",
-    "The neighborhood pet directory", "Feeding, care and the cat register", "Buy, sell and give away",
-    "Borrow and lend among neighbours", "Find a home in the community, get directions"]);
+    "Buy, sell and give away", "Borrow and lend among neighbours",
+    "The neighborhood pet directory", "Feeding, care and the cat register", "Find a home in the community, get directions"]);
   expect(await page.locator("#tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(
-    ["events/", "bookings/", "pets/", "cats/", "marketplace/", "marketplace/?tab=borrow", "community/"]);
+    ["events/", "bookings/", "marketplace/", "marketplace/?tab=borrow", "pets/", "cats/", "community/"]);
   const [a, b, c] = await tiles.evaluateAll((ns) => ns.slice(0, 3).map((n) => n.getBoundingClientRect()));
   expect(Math.round(a.top)).toBe(Math.round(b.top));                    // 2 columns: the 1st and 2nd share a row …
   expect(c.top).toBeGreaterThan(a.bottom - 1);                          // … the 3rd starts the next
@@ -292,7 +292,7 @@ test("HV2c: names and titles are text, never markup", async ({ page }) => {
 for (const [k, href] of [["marketplace", "marketplace/"], ["borrow", "marketplace/?tab=borrow"]]) {
   test(`HV2c: only ${k} switched on → its tile alone of the two (each follows its own switch)`, async ({ page }) => {
     await hub(page, { modules: Object.assign({}, OFF, { [k]: { enabled: true } }) });
-    expect(await page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "pets", k, "community"]);
+    expect(await page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", k, "pets", "community"]);
     await expect(page.locator(`#tiles [data-tile="${k}"] a.tile`)).toHaveAttribute("href", href);
   });
 }

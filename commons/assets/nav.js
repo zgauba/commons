@@ -315,6 +315,79 @@ function jcHelp(key){
   b.setAttribute("aria-label", jcT("help"));
 }
 
+/* === HDR-c start === docs/plans/HDR-contract.md rows 7–8 (Zeeshan 2026-12-21)
+   Organizer is a choosable bottom-bar button. These definitions REPLACE the ones above (the same names, assigned
+   again): the originals are to be deleted at integration (docs/plans/HDR-shared-changes.md). They sit before the NTB
+   block so its jcTabBar wrapper wraps this version.
+   - Everyone chooses up to 4 buttons; only My Home is always in the bar.
+   - No saved bar: an organizer's default bar is the first 3 destinations + Organizer, as before.
+   - A bar saved by HDR-c's Settings carries `hdr: 1` in prefs.shell. One without it was saved when Organizer
+     was forced in and never stored, so an organizer still gets Organizer (last, before My Home).
+   - A saved bar written with the marker obeys the choice: Organizer hidden stays hidden. Organizer, like a module,
+     joins a saved bar by itself only if it wasn't available at the save (not in `known`). */
+jcBarMax = function(){ return JC_BAR_MAX; };
+var hdrcSavedCore = jcShellSaved;
+jcShellSaved = function(me){
+  var s = hdrcSavedCore(me);
+  if (s) s.hdr = me.account.prefs.shell.hdr === 1;
+  return s;
+};
+jcShell = function(me, cfg){
+  var saved = jcShellSaved(me), cap = jcBarMax(me), org = jcIsAdmin(me);
+  var ok = function(k){ return jcDestOk(k, me, cfg); };
+  var tabs;
+  if (!saved) {
+    tabs = JC_DEST.filter(function(d){ return d.auto && ok(d.key); }).map(function(d){ return d.key; });
+    var sc = (me && Array.isArray(me.admin_scopes)) ? me.admin_scopes : [];
+    if (org && !(me && me.is_owner === true) && sc.indexOf("community") < 0) {
+      var rank = function(k){ return k === "commons" ? 0 : jcRuns(me, k) ? 1 : 2; };
+      tabs = tabs.map(function(k, i){ return { k: k, i: i }; })
+        .sort(function(a, b){ return rank(a.k) - rank(b.k) || a.i - b.i; }).map(function(x){ return x.k; });
+    }
+    if (org) tabs = tabs.slice(0, cap - 1).concat("admin");
+  } else {
+    var legacy = org && !saved.hdr;
+    tabs = saved.tabs.filter(function(k){ return !(legacy && k === "admin") && ok(k); });
+    JC_DEST.forEach(function(d){
+      if ((d.auto || d.admin) && ok(d.key) && saved.known.indexOf(d.key) < 0 && tabs.indexOf(d.key) < 0) tabs.push(d.key);
+    });
+    if (legacy) tabs = tabs.filter(function(k){ return k !== "admin"; }).slice(0, cap - 1).concat("admin");   /* the known rule may have added it already */
+  }
+  return { tabs: tabs.slice(0, cap), start: saved && ok(saved.start) ? saved.start : "commons", saved: saved };
+};
+jcTabBar = function(root, active, cfg){
+  var items = jcShell(JC_ME, cfg).tabs.map(jcDest);
+  items.push(JC_HOME_DEST);
+  var nav = el("tabbar");
+  if (!nav) {
+    nav = document.createElement("nav");
+    nav.id = "tabbar";
+    nav.className = "tabbar";
+    document.body.appendChild(nav);
+    document.body.classList.add("has-tabbar");
+  }
+  nav.setAttribute("aria-label", jcT("tab_bar_label"));
+  nav.innerHTML = items.map(function(it){
+    return '<a href="' + esc((root + it.path) || "./") + '" data-tab="' + esc(it.key) + '"' +
+      (it.key === active ? ' aria-current="page"' : '') + '>' +
+      jcIcon(it.icon, 20) + '<span dir="auto">' + esc(jcDestLabel(it)) + '</span></a>';
+  }).join("");
+  var fit = function(){
+    Array.prototype.forEach.call(nav.querySelectorAll("a span"), function(s){
+      s.classList.remove("tight");
+      if (s.scrollHeight > s.clientHeight + 1) s.classList.add("tight");
+    });
+    document.body.style.paddingBottom = Math.max(nav.offsetHeight, 60) + "px";
+  };
+  fit();
+  if (!nav.jcFit && window.ResizeObserver) { nav.jcFit = new ResizeObserver(fit); nav.jcFit.observe(nav); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  jcBanner(cfg);
+  var back = el("jcBackBtn");
+  if (back) back.setAttribute("aria-label", jcT(back.dataset.key));
+};
+/* === HDR-c end === */
+
 /* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md
    The bell: notifications off on this phone → a red crossed bell in the top bar before the ? and language buttons,
    on every page that draws the tab bar, with the Commons home's card or without it (NTB2, docs/plans/NTB2-contract.md).
