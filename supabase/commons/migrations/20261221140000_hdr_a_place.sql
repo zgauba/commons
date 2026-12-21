@@ -1,4 +1,4 @@
--- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost (hrdmhifeynnokzjqtlsa).
+-- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — the Commons project only.
 -- HDR-a — the place name as a per-community setting (contract docs/plans/HDR-contract.md rows 1–2).
 -- jc_communities.brand (public by definition, returned whole by jc_config_get) gains `place: {en, ar}`:
 -- the line under "Commons" in every page's header. Set by migration only, like the community name; a future
