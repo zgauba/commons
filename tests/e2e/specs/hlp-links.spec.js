@@ -14,7 +14,13 @@ test("footer: a Help link on a module page and on a Help page, EN and AR, reachi
     await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
     await page.goto(url);
     await expect(page.locator("#ftHelp")).toHaveText(label);
-    await page.locator("#ftHelp").click();
+    if (url.startsWith("help/")) await page.locator("#ftHelp").click();   // inside Help: same tab
+    else {                                                                  // from the app: its own tab (Zeeshan 2026-12-21)
+      const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator("#ftHelp").click()]);
+      await expect(tab).toHaveURL(to);
+      await tab.close();
+      await page.goto(await page.locator("#ftHelp").getAttribute("href"));
+    }
     await expect(page).toHaveURL(to);
     await expect(page.locator("h1")).toBeVisible();
   }

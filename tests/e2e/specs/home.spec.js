@@ -580,7 +580,7 @@ test("HLF: the ? on Claim Your Home and on Pin Your Home lands on its Help secti
   await helpLands(page, async (p) => { await p.goto("home/"); await expect(p.locator("#savePin")).toBeVisible(); }, "getting-started/#pin-home");
 });
 
-test("HLF: typed input in a form → Help opens in a new tab, nothing lost: claim home", async ({ page }) => {
+test("HLF: Help opens in a new tab, typed input not lost: claim home", async ({ page }) => {
   const hb = homeBackend(MEMBER_NO_HOME);
   await stubBackend(page, { rpc: Object.assign({}, hb.rpc, { jc_config_get: () => ok(HLF_ALL_ON) }) });
   await signIn(page, /\/commons\/home\/$/);

@@ -39,8 +39,8 @@ async function oneQ(page, what = "") {
 }
 
 // HLF rows 1 + 5: on a screen reached by reach(page), the "?" is a link to help/<target> (no pop-up), the footer Help
-// goes to the same place, and a tap lands on that Help page with the section on screen — in English, then Arabic.
-// { newTab: true } for a form the page prefills (an edit form): that counts as typed input, so Help opens in a new tab.
+// goes to the same place, and a tap opens that Help page in a new tab with the section on screen — in English, then Arabic.
+// (opts.newTab is no longer needed: every tap opens a new tab.)
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 async function helpLands(page, reach, target, opts = {}) {
   const id = target.includes("#") ? target.slice(target.indexOf("#") + 1) : null;
@@ -53,13 +53,15 @@ async function helpLands(page, reach, target, opts = {}) {
     await expect(q).toHaveAttribute("aria-label", lang === "ar" ? "مساعدة" : "Help");
     await expect(page.locator("#ftHelp")).toHaveAttribute("href", await q.getAttribute("href"));
     expect(await q.evaluate((a) => a.tagName)).toBe("A");
-    if (opts.newTab) {
-      // the new tab carries no stubbed backend: check where it opened, then read the section in this (stubbed) tab
-      const [tab] = await Promise.all([page.context().waitForEvent("page"), q.click()]);
-      await expect(tab).toHaveURL(new RegExp("/help/" + reEsc(target) + "$"));
-      await tab.close();
-      await page.goto(await q.getAttribute("href"));
-    } else await q.click();
+    // Help always opens in its own tab (Zeeshan 2026-12-21); the app screen stays where it was. The new tab carries no
+    // stubbed backend: check where it opened, then read the section in this (stubbed) tab.
+    const appUrl = page.url();
+    const [tab] = await Promise.all([page.context().waitForEvent("page"), q.click()]);
+    await expect(tab).toHaveURL(new RegExp("/help/" + reEsc(target) + "$"));
+    expect(await tab.evaluate(() => window.opener), "Help tab has no opener").toBeNull();
+    await tab.close();
+    expect(page.url(), "the app screen stays put").toBe(appUrl);
+    await page.goto(await q.getAttribute("href"));
     await expect(page).toHaveURL(new RegExp("/help/" + reEsc(target) + "$"));
     await expect(page.locator("dialog")).toHaveCount(0);
     await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");

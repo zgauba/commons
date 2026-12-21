@@ -52,9 +52,8 @@ var JC_HELP = {
 };
 
 /* The way back on every Help page, the index included (Zeeshan 2026-12-19: "help site needs a back button or breadcrumbs";
-   2026-12-20: "The help page should have an arrow to go back"). Opened in this tab from an app screen (the ? or the footer
-   Help link), the arrow goes back to that screen as it was (browser history); opened any other way (a shared link, a new
-   tab, moving around Help), it goes up one level (href).
+   2026-12-20: "The help page should have an arrow to go back"). It goes up one level (href). Help opens in its own tab
+   from the app (Zeeshan 2026-12-21), so the app screen stays as it was in its own tab.
    Shared by help.js and install/page.js (both load this file; nav.js isn't loaded on Help pages).
    jcHelpBack: the app's own top-bar back arrow (same markup and .back class as nav.js jcBack, mirrored in Arabic by
    app.css). jcHelpCrumbs: "Help › Organizers › Run an event"; parts = [[label, href], …], the last one is this page. */
@@ -71,16 +70,8 @@ function jcHelpBack(href){
     bar.insertBefore(b, bar.firstChild);
   }
   b.href = href;
-  b.onclick = function(e){ if (jcHelpFromApp()) { e.preventDefault(); history.go(-(Math.max(history.length - JC_HELP_DEPTH, 0) + 1)); } };
   b.dataset.key = "back";              /* as nav.js jcBack sets it (review L2), so jcNav can relabel it */
   b.setAttribute("aria-label", jcT("back"));
-}
-/* this tab came to this Help page from an app screen: its ? or footer Help link marked this page's address on the tap
-   (api.js; Commons pages send no referrer). Same-page section links add history entries: step back over those too. */
-var JC_HELP_DEPTH = typeof history !== "undefined" ? history.length : 1;   /* (specs also read this file outside a browser) */
-function jcHelpFromApp(){
-  try { return history.length > 1 && sessionStorage.getItem("jc_help_from_app") === location.href.split("#")[0]; }
-  catch(e){ return false; }
 }
 function jcHelpCrumbs(parts){
   var U = JC_HELP.ui[jcLang() === "ar" ? "ar" : "en"];

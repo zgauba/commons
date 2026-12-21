@@ -123,6 +123,9 @@ begin
       'jc_admin_places_still_open', 'jc_admin_community_homes_set'];
   end if;
   /* === end CMP === */
+  /* === FBR (feedback requests) additions === */
+  v_auth_expected := v_auth_expected || array['jc_feedback_send_v2', 'jc_feedback_area_list', 'jc_feedback_area_done'];
+  /* === end FBR === */
   -- (No real-community guard here any more: every slice uses its own test community, and build_dryrun.sh
   -- refuses to build a paste whose test files name the real one. See 01_fixtures.sql.)
 
