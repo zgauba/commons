@@ -27,3 +27,15 @@ NULL semantics, merge keeping other keys, constraint-before-update order and loc
 - Low (accepted, guidance for HDR-b): the constraint limits type and length, not characters; the header must set the text
   with `textContent`, never `innerHTML`. If `place` ever becomes writable through an RPC, add a character rule and re-review.
 - Unconfirmed by the reviewer: live table grants on `jc_communities` (checked live below).
+
+## Evaluator and code review (2026-12-21, head a7aab6a)
+- code-reviewer: APPROVE, 0 Critical / 0 High / 0 Medium; 2 Low (both already accepted above).
+- evaluator: rows 1–2 HUMAN, not PASS. It verified live (read-only) the place on both communities, the constraint
+  definition, the history row and the file list, but was told not to run DB transactions, so it could not re-run the
+  suite proofs. Those were run by the builder and are recorded above: dry run 1651 + 2150 = 3801 `ALL_TESTS_PASSED`,
+  persistence query clean, live re-run after apply 1651 + 2150 `ALL_TESTS_PASSED`. Left for Zeeshan to accept.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=a7aab6a54c60c0746aa23522d948024a0d887c6c contract=2df6fb5f
+CODE-REVIEW: critical=0 high=0 head=a7aab6a54c60c0746aa23522d948024a0d887c6c
