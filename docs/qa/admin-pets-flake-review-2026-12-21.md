@@ -33,3 +33,11 @@ APPROVE, 0 critical / 0 high.
   storage calls and unstubbed requests. Added `other`, which both admin search tests assert is `[]`.
 - Low (no action): community and shell were RPC-only before as well.
 - Accepted trade-off: a single stray `jc_push_status` caused by a search would pass; several fail.
+
+## Repeat evidence (2026-12-21, load rule: no local Playwright)
+- CI run 50854305715, head 5eb0c5c, full-run attempts 1, 2, 3: all 8 jobs (e2e and e2e-webkit shards) green each time.
+  These are repeats of one head that all had to pass, not retries until one passed.
+- Mac mini, WebKit, the four touched specs: 110 passed once; `--repeat-each=3` 329 of 330 passed. The one failure,
+  `community.spec.js:243` "module off: message, no RPC" (repeat 2, second loop pass: `h1` never drew), is in code this
+  PR does not touch and does not use `askedSince`. Not caused by this change; noted as a separate low-rate flake
+  (mini load); not fixed here.
