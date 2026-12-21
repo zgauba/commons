@@ -77,3 +77,7 @@ Rehearsal round 4 (2026-12-21): **1609 + 2089 = 3698** checks (s69 = 59), rolled
 
 Rehearsal round 5 (2026-12-21): **1609 + 2090 = 3699** checks (s69 = 60), rolled back. Persistence check after: nothing persisted; live md5 of `jc_admin_roles_give`, `jc_module_admin_accept`, `jc_module_admin_link_create` unchanged.
 
+
+## Pre-apply review of 1f71e4e (2026-12-21): database 0 Critical / 0 High, security 0 Critical / 0 High
+Accept body = R4a-3 + one condition (both diffed); helpers created before use, revoked from every API role; NULL `created_by` fails closed twice; PK-backed lookups; rollback header complete. Low (both): FB03x lacked a positive control → **fixed** (asserts the maker still passes the old `jc_community_admin_is` gate, so only the new term refuses). Low: s19 helpers delete the actor's named row unconditionally → accepted (callers are code-only). Info: UA13e now fails for two reasons; demotion race is milliseconds; links of a demoted maker stay listed until expiry (they fail on accept) → parked.
+Part 2 re-run after the control: 2090 ✓ (part 1 unchanged since round 5: 1609 ✓).

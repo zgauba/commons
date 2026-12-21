@@ -173,6 +173,10 @@ begin
   delete from jc_module_admins where user_id = kc;
   execute 'set local role authenticated';
   perform set_config('request.jwt.claims', json_build_object('sub', r, 'role', 'authenticated')::text, true);
+  -- positive control: the maker still passes the OLD gate (fresh code), so only the new "still named" term refuses
+  execute 'reset role';
+  if not jc_community_admin_is(kc, 'testville69') then raise exception 'FAIL FB03x control: kc lost the code too'; end if;
+  execute 'set local role authenticated';
   v_err := null; begin perform jc_module_admin_accept(s); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'BAD_LINK' then raise exception 'FAIL FB03x link of an un-named maker: %', v_err; end if;
   execute 'reset role';
