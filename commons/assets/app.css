@@ -388,6 +388,6 @@ ol.ahssteps{list-style:none; padding-inline-start:0}
    the tap area stays 44px tall (an invisible strip above and below; not sideways, so it never pokes past the header
    edge or into the button beside it) */
 #langBtn{width:30px; height:30px; min-width:30px; position:relative; font-size:13px; font-weight:800}
-html[lang="en"] #langBtn{font-size:16px}
+html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hangs below the line: lift it ~2px to the circle's middle (Zeeshan 2026-12-21) */
 #langBtn::after{content:""; position:absolute; inset:-7px 0}
 /* === end NTB === */

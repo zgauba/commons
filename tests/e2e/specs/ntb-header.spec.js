@@ -21,6 +21,16 @@ test("row 8 compact language button: a 30px circle like the ?, 44px tap area, ع
     });
     expect(hits, p + " 44px tap area (20px above and below the centre still hit it)").toEqual([true, true]);
     expect(await b.evaluate((n) => getComputedStyle(n).borderRadius), p).toMatch(/50%|\d{3,}px/);
+    // the letter's ink sits in the middle of the circle (Zeeshan 2026-12-21: ع "should float in the middle of the circle")
+    const inkOff = await b.evaluate((n) => {
+      const c = getComputedStyle(n), ctx = document.createElement("canvas").getContext("2d");
+      ctx.font = c.fontWeight + " " + c.fontSize + " " + c.fontFamily;
+      const m = ctx.measureText(n.textContent.trim()), L = parseFloat(c.lineHeight);
+      const base = (L - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent)) / 2 + m.fontBoundingBoxAscent;
+      const ink = base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2;
+      return ink - L / 2 + (parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)) / 2;   // below the circle's centre, px
+    });
+    expect(Math.abs(inkOff), p + " ع centred in the circle (px off)").toBeLessThanOrEqual(1);
     await expect(b, p).toHaveAttribute("aria-label", "العربية");
   }
   // the other round / .lang controls are unchanged: the ? stays 30px, and a window's Close stays a pill (not a round 44px button)
