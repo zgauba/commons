@@ -12,4 +12,4 @@ Docs-only. Read-only queries on Supabase project `qrpxfssdeeuzmsmlbtbu` (list_mi
 | Security advisors | same 5 categories, no new ones |
 | SQL check count 3781 | taken from `docs/plans/FBR-contract.md`, not re-run live |
 
-Not re-verified: all non-Supabase layers keep their 2026-12-20 dates. The split of function/trigger deltas between FBR-a, CMP-a and HDR-a was not isolated.
+Not re-verified: all non-Supabase layers keep their 2026-12-20 dates. Delta attribution (inference from the FBR-a and CMP-a migration files, not isolated live): jc_private +6 and trigger +1 = FBR-a; tables +2 and ~14 new public functions = CMP-a; 3 new public functions = FBR-a; HDR-a ≈ 0 to 1 function, no tables or triggers. HDR-a's migration is applied live by another lane; its PR (file) is not merged, which is the whole 84 vs 83 gap.
