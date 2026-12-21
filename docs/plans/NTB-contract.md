@@ -1,8 +1,8 @@
 # NTB — "Notifications are off" bell + dismissable Home Screen card — contract
 
 Status: built 2026-12-20, PR #152 (planning lane, worktree `commons-ntb`, branch `feat/ntb-notif-off-bell` from `origin/main` 8d19dbb).
-Plan: ROADMAP R7 "NTB" (`docs/plans/ROADMAP.md`). HLF merged before the build; NTB rebased on `main`.js`'s **?** button and the
-footer right now): NTB rebases on `main` after HLF merges, then builds. Tier 2 (screen logic: shared header, For You card,
+Plan: ROADMAP R7 "NTB" (`docs/plans/ROADMAP.md`). Built after HLF merged (HLF changed `nav.js`'s **?** button and the
+footer); NTB is rebased on `main`. Tier 2 (screen logic: shared header, For You card,
 device state). App only: no schema, no RPC change, no migration, no new server data.
 
 ## Zeeshan's recorded words (2026-12-19), verbatim
@@ -57,6 +57,7 @@ Re-agreed 2026-12-20 (self): #8: the proof's `#jcHelpClose` no longer exists (HL
 Re-agreed 2026-12-20 (self): #11: names the `ahs-foryou.spec.js` card-text assertions, rewritten for the bulleted card and pinned exactly (no looser than before).
 Re-agreed 2026-12-20 (self): #1, #7: Proof tightened with the bullet-spacing check (intent-check FIX, Zeeshan 2026-12-19 19:23Z).
 Re-agreed 2026-12-20 (self): #12: Check wording follows the lane rule given for this build (the branch only adds lines inside the NTB blocks; every existing-line change is listed in `NTB-shared-changes.md`); tighter than "the approved ones", same proof.
+Accepted 2026-12-21 (**Zeeshan**, in session: "Yes, accept NTB rows 3 and 8"): the self re-agreed wording of #3 (the reason line inside the shared info note) and #8 (the ? button and a window's Close as the unchanged-size check, since `#jcHelpClose` no longer exists).
 
 Intent check (session d66c4df4): round 1 on e88d7439 = FIX (no row covered the space after each main bullet and its sub-bullets). Tightened as above; re-run recorded below.
 
