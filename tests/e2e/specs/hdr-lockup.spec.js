@@ -90,6 +90,7 @@ for (const w of [320, 375, 393]) {
         await page.goto(p);
         await expect(page.locator(".lockup .lk-name"), p).toBeVisible();
         await expect(page.locator("#langBtn"), p).toBeVisible();
+        await expect(page.locator(".lockup .lk-place"), p + " the place arrives").toHaveText(PLACE[lang]);   // the page's own config read may still be in flight
         const m = await measure(page);
         const where = `${p} ${w}px ${lang}`;
         expect([m.ring.w, m.ring.h], where + " ring 36 × 36").toEqual([36, 36]);
