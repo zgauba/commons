@@ -64,7 +64,7 @@ test("row 5 bell follows Turn On / Turn Off on My Home without a reload; the car
   await expect(card(page)).toHaveCount(0);                      // dismissed for good, even after on → off
 });
 
-test("row 6 bell on every signed-in page: just before the language button, danger red, 44px, named EN + AR; nothing on Help, legal or account", async ({ page }) => {
+test("row 6 bell on every signed-in page: just before the language button, danger red, a 30px circle like the ? and language button with a 44px tap area, named EN + AR; nothing on Help, legal or account", async ({ page }) => {
   await ntbHub(page, { scopes: ["community"] });
   await setFlag(page);
   const red = await DANGER(page);
@@ -77,8 +77,15 @@ test("row 6 bell on every signed-in page: just before the language button, dange
       expect(await b.evaluate((n) => n.nextElementSibling && n.nextElementSibling.id), p + ": right before the language button").toBe("langBtn");
       expect(await b.evaluate((n) => getComputedStyle(n).color), p + ": danger red").toBe(red);
       const r = await b.boundingBox();
-      expect(r.width, p).toBeGreaterThanOrEqual(44);
-      expect(r.height, p).toBeGreaterThanOrEqual(44);
+      // Zeeshan 2026-12-21: "The bell icon circle shouldnt be bigger than the other two icons" → the same 30px circle
+      expect([Math.round(r.width), Math.round(r.height)], p + " 30px circle").toEqual([30, 30]);
+      const q = await page.locator("#jcHelpBtn").boundingBox();
+      expect([Math.round(q.width), Math.round(q.height)], p + " same size as the ?").toEqual([30, 30]);
+      const hits = await b.evaluate((n) => {
+        const k = n.getBoundingClientRect(), cx = k.left + k.width / 2, cy = k.top + k.height / 2;
+        return [[cx, cy - 20], [cx, cy + 20]].map(([x, y]) => n.contains(document.elementFromPoint(x, y)));
+      });
+      expect(hits, p + " 44px tap area (20px above and below the centre still hit it)").toEqual([true, true]);
       await expect(b).toHaveAttribute("aria-label", lang === "ar" ? "الإشعارات متوقفة" : "Notifications are off");
       await expect(b).toHaveAttribute("aria-haspopup", "dialog");
       expect(await b.evaluate((n) => n.tagName)).toBe("BUTTON");
