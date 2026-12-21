@@ -1,7 +1,7 @@
 # FBR — contract
 Status: agreed 2026-12-20 (Claude; intent check)
 Plan: /plan-change in session, 2026-12-20 (planning lane `plan/fbr`). Source: `docs/plans/ROADMAP.md` → R7 "FBR — Feedback: contact permission, requests, and who sees them" (Zeeshan 2026-12-20), including the sweep approved in #146 (Cats volunteer, Help "Ask Us", village not listed) and the EVL decision that "Request an Event" replaces "Suggest an Event".
-Draft migration: `supabase/commons/migrations/20261221100000_fbr_feedback_requests.sql` (rehearsed, rolled back, never applied). Draft test slice: `docs/plans/FBR-s69-test-slice.draft.sql` (→ `tests/sql/s69_fbr_feedback.test.sql` in the build).
+Draft migration: `supabase/commons/migrations/20261221100000_fbr_feedback_requests.sql` (rehearsed, rolled back, then applied live 2026-12-21 and verified: 3781 checks). Draft test slice: `docs/plans/FBR-s69-test-slice.draft.sql` (→ `tests/sql/s69_fbr_feedback.test.sql` in the build).
 
 Scope tier: **cross-layer** (table change + new RPCs + PII + shared files). Verification tier: **data / auth / PII** (rehearse, suite twice, database + security + code review).
 
