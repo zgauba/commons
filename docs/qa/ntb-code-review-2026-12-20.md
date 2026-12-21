@@ -57,3 +57,8 @@ Reviewer: `code-reviewer`, read adce94b (diff + surrounding code). Result: **0 C
 | 4 | LOW | Help line didn't say the Safari route needs iOS 17+ | Fixed: EN and AR now say "(iOS 17 or later)" |
 
 Reviewer notes kept: the "inside Help stays in the same tab", iOS 16 and Safari-not-standalone tests are guards (they pass on the old code too); the new-tab, iOS 17 hand-off and 30 px / 44 px tap tests fail on the old code. The language button's `::after` tap strip is vertical only, checked at 320 px.
+
+## CI fixes, 2026-12-21 (test timing only, no app change)
+
+- `ntb-card.spec.js` row 4: counted the Commons home's own on-load push-status read as the dismissal's request on a slow runner. Now waits for `#foryou[data-ahs-read]` first; the "no request from the dismissal" assertion is unchanged. 15/15 repeated.
+- `update.spec.js` (pre-existing, failed once on WebKit CI): fixed 800 ms sleeps assumed the updater's baseline check had run; on a slow runner the deploy could land first and become the baseline. Now waits for the checks by count (`fakeDeploy().polls`), no sleeps left in the file. 40/40 (Chromium + WebKit, ×5).
