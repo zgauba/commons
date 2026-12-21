@@ -64,7 +64,7 @@ test("row 5 bell follows Turn On / Turn Off on My Home without a reload; the car
   await expect(card(page)).toHaveCount(0);                      // dismissed for good, even after on → off
 });
 
-test("row 6 bell on every signed-in page: just before the language button, danger red, a 30px circle like the ? and language button with a 44px tap area, named EN + AR; nothing on Help, legal or account", async ({ page }) => {
+test("row 6 bell on every signed-in page: first of bell · ? · language, danger red, a 30px circle like the ? and language button with a 44px tap area, named EN + AR; nothing on Help, legal or account", async ({ page }) => {
   await ntbHub(page, { scopes: ["community"] });
   await setFlag(page);
   const red = await DANGER(page);
@@ -74,7 +74,8 @@ test("row 6 bell on every signed-in page: just before the language button, dange
       await page.goto(p);
       const b = bell(page);
       await expect(b, p + " " + lang).toBeVisible();
-      expect(await b.evaluate((n) => n.nextElementSibling && n.nextElementSibling.id), p + ": right before the language button").toBe("langBtn");
+      // Zeeshan 2026-12-21: order bell · ? · language, so the ? and language keep their spots when the bell goes away
+      expect(await b.evaluate((n) => n.nextElementSibling && n.nextElementSibling.id), p + ": right before the ?").toBe("jcHelpBtn");
       expect(await b.evaluate((n) => getComputedStyle(n).color), p + ": danger red").toBe(red);
       const r = await b.boundingBox();
       // Zeeshan 2026-12-21: "The bell icon circle shouldnt be bigger than the other two icons" → the same 30px circle
@@ -89,7 +90,7 @@ test("row 6 bell on every signed-in page: just before the language button, dange
       await expect(b).toHaveAttribute("aria-label", lang === "ar" ? "الإشعارات متوقفة" : "Notifications are off");
       await expect(b).toHaveAttribute("aria-haspopup", "dialog");
       expect(await b.evaluate((n) => n.tagName)).toBe("BUTTON");
-      expect(await page.locator("#jcHelpBtn").evaluate((n) => n.nextElementSibling.id), p + ": ? · bell · language").toBe("ntbBell");
+      expect(await page.locator("#jcHelpBtn").evaluate((n) => n.nextElementSibling.id), p + ": bell · ? · language").toBe("langBtn");
     }
     if (lang === "ar") {                                        // mirrored: the bell sits right of the language button
       await page.goto("events/");
@@ -196,4 +197,24 @@ for (const lang of ["en", "ar"]) {
       }
     });
   }
+}
+
+// Zeeshan 2026-12-21: "the order of icons should be notifications off, help, and language... so when notifications are
+// on then the red bell icon will disappear and the help and language will still be in their own spots"
+for (const lang of ["en", "ar"]) {
+  test(`row 6 the ? and language keep their spots whether the bell shows or not (${lang})`, async ({ page }) => {
+    await ntbHub(page, { lang });
+    const spots = () => page.evaluate(() => ["jcHelpBtn", "langBtn"].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
+    for (const p of ["./", "events/"]) {
+      await page.evaluate(() => localStorage.removeItem("jc_ntb_card_off"));
+      await page.goto(p);
+      await expect(page.locator("#langBtn")).toBeVisible();
+      await expect(bell(page)).toHaveCount(0);
+      const without = await spots();
+      await setFlag(page);
+      await page.goto(p);
+      await expect(bell(page)).toBeVisible();
+      expect(await spots(), p + ": ? and language unmoved by the bell").toEqual(without);
+    }
+  });
 }

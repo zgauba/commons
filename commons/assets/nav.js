@@ -405,9 +405,12 @@ function ntbReason(root){
   }).catch(function(){ return null; });
 }
 
+/* order: bell · ? · language (Zeeshan 2026-12-21), so when the bell goes away the ? and language stay where they were */
 function ntbSeat(){
   var b = document.getElementById("ntbBell"), lb = document.getElementById("langBtn");
-  if (b && lb && lb.parentNode && lb.previousElementSibling !== b) lb.parentNode.insertBefore(b, lb);
+  if (!b || !lb || !lb.parentNode) return;
+  var q = document.getElementById("jcHelpBtn"), at = q && q.parentNode === lb.parentNode ? q : lb;
+  if (at.previousElementSibling !== b) lb.parentNode.insertBefore(b, at);
 }
 function ntbDraw(){
   var lb = document.getElementById("langBtn"), b = document.getElementById("ntbBell");
@@ -424,9 +427,9 @@ function ntbDraw(){
     }
   }
   b.setAttribute("aria-label", jcT("ntb_bell_name"));
-  ntbSeat();
   if (!b.parentNode) lb.parentNode.insertBefore(b, lb);
-  if (!lb.parentNode.ntbWatch && window.MutationObserver) {      /* the ? is drawn by another call: keep the bell right before the language button */
+  ntbSeat();                                                     /* now in the page: move it before the ? */
+  if (!lb.parentNode.ntbWatch && window.MutationObserver) {      /* the ? is drawn by another call: keep the bell right before it */
     lb.parentNode.ntbWatch = new MutationObserver(ntbSeat);
     lb.parentNode.ntbWatch.observe(lb.parentNode, { childList: true });
   }
