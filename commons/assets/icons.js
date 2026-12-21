@@ -40,12 +40,14 @@ var JC_ICONS = {
     '<circle cx="18.5" cy="27" r="8"/><circle cx="39.5" cy="27" r="8"/><circle cx="60.5" cy="27" r="8"/><circle cx="81.5" cy="27" r="8"/>' +
     '<circle cx="22" cy="50" r="8"/><circle cx="78" cy="50" r="8"/><circle cx="22" cy="71" r="8"/><circle cx="78" cy="71" r="8"/>' +
     '<circle cx="22" cy="92" r="8"/><circle cx="78" cy="92" r="8"/><circle cx="50" cy="80" r="12"/>' },
-  /* MK-d: Borrow — lend and give back: two dotted arrows, one each way */
+  /* MK-d: Borrow — lend and give back: two dotted arrows, one each way. HDR-b (Zeeshan 2026-12-21): pointed heads
+     (tip + two dots close behind it, like the cat's ears) on shafts of smaller, even dots. The second stated exception
+     to the 8% dot rule (after the paw): the shaft dots are 5 of 100, the heads 8, so the arrows read as arrows. */
   borrow: { vb: "0 0 100 100", body:
-    '<circle cx="8" cy="30" r="8"/><circle cx="30" cy="30" r="8"/><circle cx="52" cy="30" r="8"/><circle cx="74" cy="30" r="8"/>' +
-    '<circle cx="74" cy="12" r="8"/><circle cx="92" cy="30" r="8"/><circle cx="74" cy="48" r="8"/>' +
-    '<circle cx="26" cy="70" r="8"/><circle cx="48" cy="70" r="8"/><circle cx="70" cy="70" r="8"/><circle cx="92" cy="70" r="8"/>' +
-    '<circle cx="26" cy="52" r="8"/><circle cx="8" cy="70" r="8"/><circle cx="26" cy="88" r="8"/>' },
+    '<circle cx="92" cy="30" r="8"/><circle cx="77" cy="20" r="8"/><circle cx="77" cy="40" r="8"/>' +
+    '<circle cx="10" cy="30" r="5"/><circle cx="26" cy="30" r="5"/><circle cx="42" cy="30" r="5"/><circle cx="58" cy="30" r="5"/>' +
+    '<circle cx="8" cy="70" r="8"/><circle cx="23" cy="60" r="8"/><circle cx="23" cy="80" r="8"/>' +
+    '<circle cx="42" cy="70" r="5"/><circle cx="58" cy="70" r="5"/><circle cx="74" cy="70" r="5"/><circle cx="90" cy="70" r="5"/>' },
   /* the reduced cut of the Commons mark (brand.md: <24px / small UI) — stands for
      "a community" on the platform picker */
   mark: { vb: "3.95 3.95 88.1 88.1", body:
@@ -65,10 +67,12 @@ var JC_ICONS = {
     '<circle cx="14" cy="18" r="7.6"/><circle cx="38" cy="18" r="7.6"/><circle cx="62" cy="18" r="11.5"/><circle cx="86" cy="18" r="7.6"/>' +
     '<circle cx="14" cy="48" r="11.5"/><circle cx="38" cy="48" r="7.6"/><circle cx="62" cy="48" r="7.6"/><circle cx="86" cy="48" r="7.6"/>' +
     '<circle cx="14" cy="78" r="7.6"/><circle cx="38" cy="78" r="7.6"/><circle cx="62" cy="78" r="7.6"/><circle cx="86" cy="78" r="11.5"/>' },
-  community: { vb: "7.52 7.52 80.95 80.95", body:
-    '<circle cx="48" cy="48" r="11.87"/><g opacity=".55"><circle cx="48" cy="14" r="6.48"/><circle cx="78" cy="31" r="6.48"/>' +
-    '<circle cx="78" cy="65" r="6.48"/><circle cx="48" cy="82" r="6.48"/><circle cx="18" cy="65" r="6.48"/>' +
-    '<circle cx="18" cy="31" r="6.48"/></g>' }
+  /* HDR-b (Zeeshan 2026-12-21, mockup option A "Neighbours"): three people, the middle one in front; the two behind
+     are fainter. Replaces a centre dot in a ring of six, which was a near-copy of the Commons mark. */
+  community: { vb: "7 9.5 82 82", body:
+    '<g opacity=".6"><circle cx="18" cy="40" r="6.56"/><circle cx="18" cy="66" r="11"/>' +
+    '<circle cx="78" cy="40" r="6.56"/><circle cx="78" cy="66" r="11"/></g>' +
+    '<circle cx="48" cy="30" r="9"/><circle cx="48" cy="62" r="14"/>' }
 };
 
 function jcIcon(name, size){

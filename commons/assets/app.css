@@ -389,3 +389,20 @@ ol.ahssteps{list-style:none; padding-inline-start:0}
 html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hangs below the line: lift it ~2px to the circle's middle (Zeeshan 2026-12-21) */
 #langBtn::after{content:""; position:absolute; inset:-7px 0}
 /* === end NTB === */
+
+/* HDR-b (docs/plans/HDR-contract.md rows 3, 5): the header lockup (nav.js jcLockup) and the module heading's icon.
+   Ring 36 px; "Commons" green 21 px over the place 13 px (nav.js shrinks it to 11, then "…"); the name block is never
+   taller than the ring (21 + 15 = 36). */
+.lockup{display:flex; align-items:center; gap:8px; min-width:0}
+.lockup .lk-ring{flex:0 0 36px; width:36px; height:36px}
+.lockup .lk-name{display:flex; flex-direction:column; min-width:0; text-align:start}
+.lockup .lk-brand{margin:0; font-size:21px; line-height:21px; font-weight:800; letter-spacing:-.01em; color:var(--jc-accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lockup .lk-place{display:block; font-size:13px; line-height:15px; font-weight:500; letter-spacing:0; color:var(--jc-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lockup .lk-place[hidden]{display:none}
+.modh .hdico{display:inline-block; vertical-align:-3px; margin-inline-end:8px; color:var(--jc-accent)}
+/* 320px phones with a back button: the lockup (ring 36 + "Commons" ≈ 101) plus back, bell, ? and language needs the back
+   button's empty tap margin pulled in (its chevron stays inside the screen and clear of the ring) */
+@media (max-width:359px){
+  .topbar a.back{margin-inline:-16px -10px}
+  .lockup{gap:7px}
+}

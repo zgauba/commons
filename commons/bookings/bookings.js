@@ -294,11 +294,11 @@ function drawMap(list){
 
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = '<h1 dir="auto">' + esc(jcModTitle("bookings")) + '</h1><p class="notice" id="bkOff">' + esc(jcT("bk_off")) + '</p>';
+    el("view").innerHTML = jcModHead("bookings", jcModTitle("bookings")) + '<p class="notice" id="bkOff">' + esc(jcT("bk_off")) + '</p>';
   },
 
   list: function(){
-    var html = '<h1 dir="auto">' + esc(jcModTitle("bookings")) + '</h1>' +
+    var html = jcModHead("bookings", jcModTitle("bookings")) +
       '<p class="help" id="bkPrecedence">' + esc(jcT("bk_precedence")) + '</p>' +
       jcTabsHtml("bktab-", TABS, tab, function(t){ return jcT("bk_tab_" + t); }, jcModName("bookings"), "bkBody") + msgBox();
     function wireTabs(){
@@ -492,7 +492,7 @@ function wireCourt(){
 function paint(){
   jcFooter("../");
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
-  el("homeLink").textContent = name;
+  jcLockup(cfg, state && state.me && state.me.community);
   el("langBtn").textContent = jcT("toggle_label");
   document.title = jcModTitle("bookings") + " — " + name;
   if (state && state.status === "member") jcTabBar("../", "bookings", cfg);

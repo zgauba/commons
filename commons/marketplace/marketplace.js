@@ -240,11 +240,11 @@ function typeOk(c){ return tab === "borrow" || typeF === "all" || c.kind === typ
 
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = '<h1 dir="auto">' + esc(jcModTitle(cfg && !mkOn() && bOn() ? "borrow" : "marketplace")) + '</h1><p class="notice" id="mkOff">' + esc(jcT("bk_off")) + '</p>';
+    el("view").innerHTML = jcModHead(cfg && !mkOn() && bOn() ? "borrow" : "marketplace", jcModTitle(cfg && !mkOn() && bOn() ? "borrow" : "marketplace")) + '<p class="notice" id="mkOff">' + esc(jcT("bk_off")) + '</p>';
   },
 
   list: function(){
-    var html = '<h1 dir="auto">' + esc(jcModTitle(areaKey())) + '</h1>' +
+    var html = jcModHead(areaKey(), jcModTitle(areaKey())) +
       jcTabsHtml("mktab-", tabs(), tab, function(t){ return jcT("mk_tab_" + t); }, jcModName(areaKey()), "mkBody") + msgBox();
     function wireTabs(){
       jcTabsWire("mktab-", tabs(), function(t){
@@ -674,7 +674,7 @@ VIEWS.edit = function(){
 function paint(){
   jcFooter("../");
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
-  el("homeLink").textContent = name;
+  jcLockup(cfg, state && state.me && state.me.community);
   el("langBtn").textContent = jcT("toggle_label");
   document.title = jcModTitle(cfg ? areaKey() : "marketplace") + " — " + name;
   if (state && state.status === "member") jcTabBar("../", cfg ? areaKey() : "marketplace", cfg);

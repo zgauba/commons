@@ -481,3 +481,83 @@ jcTabBar = function(root, active, cfg){
 window.addEventListener("jc-push-changed", function(){ if (NTB.started) ntbRefresh(); });   /* push.js: after Turn On / Turn Off */
 window.addEventListener("pageshow", function(e){ if (e.persisted && NTB.started) ntbRefresh(); });
 /* === end NTB === */
+// HDR-b start — header lockup (docs/plans/HDR-contract.md rows 3–5). Everything HDR-b adds to this file is in this block.
+/* The Commons mark, cropped to its dots (viewBox 8.5 8.5 79 79): the one copy of the ring that every page's top bar and the
+   Commons home draw. Pages hold an empty `.lockup` element; jcLockup fills it. */
+var JC_RING = '<svg class="lk-ring" width="36" height="36" viewBox="8.5 8.5 79 79" aria-hidden="true" focusable="false">' +
+  '<circle cx="48" cy="48" r="9" fill="#6FCF8F"></circle><g fill="#3E9B76">' +
+  '<circle cx="82" cy="48" r="5.5"></circle><circle cx="72.04" cy="23.96" r="5.5"></circle>' +
+  '<circle cx="48" cy="14" r="5.5"></circle><circle cx="23.96" cy="23.96" r="5.5"></circle>' +
+  '<circle cx="14" cy="48" r="5.5"></circle><circle cx="23.96" cy="72.04" r="5.5"></circle>' +
+  '<circle cx="48" cy="82" r="5.5"></circle><circle cx="72.04" cy="72.04" r="5.5"></circle></g></svg>';
+var JC_PLACE_KEY = "jc_place";
+
+/* The place line under "Commons". A config that loaded is the truth (and is remembered, per community); with none
+   (still loading, the read failed, Help reads no config) the last place this browser saw for this community; none
+   known = "". `id` null = the community this phone is on. */
+function jcLockupPlace(cfg, id){
+  id = id || (typeof jcCommunity === "function" ? jcCommunity() : "");
+  var lang = typeof jcLang === "function" && jcLang() === "ar" ? "ar" : "en", p = null;
+  try {
+    if (cfg) {
+      var pl = cfg.brand && cfg.brand.place;
+      if (pl && typeof pl.en === "string" && pl.en) {
+        p = { id: id, en: pl.en, ar: typeof pl.ar === "string" ? pl.ar : "" };
+        localStorage.setItem(JC_PLACE_KEY, JSON.stringify(p));
+      } else {
+        var old = JSON.parse(localStorage.getItem(JC_PLACE_KEY) || "null");
+        if (old && old.id === id) localStorage.removeItem(JC_PLACE_KEY);
+      }
+    } else {
+      var c = JSON.parse(localStorage.getItem(JC_PLACE_KEY) || "null");
+      if (c && typeof c.en === "string" && c.en && c.id === id) p = c;
+    }
+  } catch (e) {}
+  return p ? (lang === "ar" && p.ar ? p.ar : p.en) : "";
+}
+
+/* The place starts at 13 px and shrinks to an 11 px floor; past that CSS ends it in "…" (never a second line) */
+function jcLockupFit(host){
+  var pl = host && host.querySelector(".lk-place");
+  if (!pl || !pl.textContent) return;
+  var px = 13;
+  pl.style.fontSize = px + "px";
+  while (px > 11 && pl.scrollWidth > pl.clientWidth) { px--; pl.style.fontSize = px + "px"; }
+}
+
+/* Draw the lockup. cfg = this page's community config (or null), id = its community, opts.platform = "Commons" alone
+   (the sign-in screens). The place is written with textContent: it comes from the database, never markup. */
+function jcLockup(cfg, id, opts){
+  var host = document.querySelector(".lockup");
+  if (!host) return;
+  var home = host.getAttribute("data-lockup") === "h1";
+  if (!host.querySelector(".lk-name")) {
+    host.innerHTML = JC_RING + '<span class="lk-name"><' + (home ? 'h1 id="brand"' : 'span') + ' class="lk-brand"></' + (home ? 'h1' : 'span') +
+      '><span class="lk-place"></span></span>';
+    if (typeof ResizeObserver === "function") new ResizeObserver(function(){ jcLockupFit(host); }).observe(host.querySelector(".lk-name"));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ jcLockupFit(host); });
+  }
+  host.querySelector(".lk-brand").textContent = typeof jcT === "function" ? jcT("platform_brand") : "Commons";
+  var place = opts && opts.platform ? "" : jcLockupPlace(cfg, id), pl = host.querySelector(".lk-place");
+  pl.textContent = place;
+  pl.hidden = !place;
+  host.removeAttribute("data-first");
+  jcLockupFit(host);
+}
+/* Built as soon as this file loads, so a page's own script finds the Commons home's h1 (#brand); redrawn once the page is
+   ready if the page has not drawn it itself (Help, legal, a read still pending): then the remembered place shows */
+(function(){
+  var host = document.querySelector(".lockup");
+  if (!host) return;
+  jcLockup(null, null);
+  host.setAttribute("data-first", "");
+  document.addEventListener("DOMContentLoaded", function(){
+    if (host.hasAttribute("data-first")) jcLockup(null, null);
+  });
+})();
+
+/* A module page's main heading: the module's icon (20 px, accent green, hidden from screen readers) before its title */
+function jcModHead(key, title){
+  return '<h1 class="modh" dir="auto">' + jcIcon(key, 20).replace('class="ico"', 'class="ico hdico"') + esc(title) + '</h1>';
+}
+// HDR-b end

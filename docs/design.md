@@ -89,11 +89,30 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 |---|---|
 | Status | **Shared** |
 | Native basis | `a` (back, home), `button` (help, language) |
-| Markup | `jcShell(me, cfg)`, `jcBack(target, labelKey)`, `jcHelp(key)` (`assets/nav.js`); `.topbar`, `.lang`, `.help-btn` |
+| Markup | `jcShell(me, cfg)`, `jcBack(target, labelKey)`, `jcHelp(key)` (`assets/nav.js`); `.topbar`, `.lang`, `.help-btn`. The lockup is `a.home > .lockup`, drawn by `jcLockup(cfg, id)` (HDR-b); see "Header lockup" below |
 | Variants / states | Back present on any page below a module's list |
 | Accessibility | Back has a label from `labelKey`; mirrored in Arabic. Help: `aria-haspopup="dialog"`, opens `dialog.sheet` |
 | Wiring | Called once per page by the shell |
 | Use / Don't | Back left of the logo. Never a "‹ Events" text line |
+
+### Header lockup (ring · Commons · place)
+| | |
+|---|---|
+| Status | **Shared** (HDR-b, 2026-12-21; mockup board "Final: 36 px, home line under the icons") |
+| Native basis | `a.home`; on the Commons home `.brandrow` with the `h1#brand` as the "Commons" line |
+| Markup | An empty `.lockup` element in the page (`<span id="homeLink" class="lockup">` in `.topbar a.home`, or `.brandrow.lockup[data-lockup="h1"]` on the Commons home). `jcLockup(cfg, id, opts)` in `assets/nav.js` fills it: the 36 px ring (`JC_RING`, viewBox `8.5 8.5 79 79`, the one copy of the mark in the app), then `.lk-name > .lk-brand + .lk-place`. A page calls `jcLockup(cfg, id)` where it used to write the name; Help and legal call `jcLockup(null, null)` |
+| Variants / states | "Commons" (Arabic «كومنز») in the accent, 21 px, over the place in ink, 13 px. The place comes from the community's `brand.place.{en,ar}` (set by migration, like the name; **a new community's setup migration must set it**); Arabic falls back to English. It shrinks to an 11 px floor, then "…", never a second line. No place, or no community known: "Commons" alone. A failed config read shows the last place this browser saw for that community (`localStorage jc_place`). The name block is never taller than the ring |
+| Accessibility | The ring is decorative (`aria-hidden`); the link's name is its text. The place is written with `textContent`, never `innerHTML` (it is database text) |
+| Wiring | `nav.js` builds it as the file loads and redraws it on `DOMContentLoaded` if the page has not; `ResizeObserver` refits the place when the bar's width changes (the bell appearing) |
+| Use / Don't | Never copy the mark SVG into a page; never put the place in the h1. On the Commons home the home line ("Villa 12 · Ain Al Maha") sits under the bell · ? · language row on its end edge (`.hdr-side`), not under the name. Reference: `docs/qa/hdr/` |
+
+### Module heading icon
+| | |
+|---|---|
+| Status | **Shared** (HDR-b) |
+| Native basis | `h1` |
+| Markup | `jcModHead(key, title)` (`assets/nav.js`): `h1.modh` holding `jcIcon(key, 20)` (`.hdico`, accent green, `aria-hidden`) before the title |
+| Use / Don't | The main heading of a module's own page only (Events, Bookings, Pets, Community Cats, The Community, Marketplace incl. Borrow). Detail pages, forms, Organizer Tools and My Home keep a plain `h1`. The h1's text is unchanged |
 
 ### Page title
 | | |

@@ -812,7 +812,7 @@ function doLoopOn(){
 function paint(){
   jcFooter("../");
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
-  el("homeLink").textContent = name;
+  jcLockup(cfg, state && state.me && state.me.community);
   el("langBtn").textContent = jcT("toggle_label");
   document.title = jcT("mh_title") + " — " + name;
   if (state && state.status === "member") jcTabBar("../", "home", cfg);

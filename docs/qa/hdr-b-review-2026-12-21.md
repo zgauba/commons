@@ -1,0 +1,25 @@
+# HDR-b review — 2026-12-21
+
+Tier: screen logic (header on 28 pages). Reviewers: `code-reviewer` (0 Critical / 0 High; 3 Low, below), own ui-design-review pass on the screenshots.
+Suite: whole Chromium project once, 1628 passed (no WebKit by decision). New spec `hdr-lockup.spec.js` (23 tests).
+
+## Screenshots (`docs/qa/hdr/`, prefix `hdr-b-`; `before` = origin/main, `after` = this branch; EN + AR, 375 + 320)
+Pairs: `event-topbar`, `home-header`, `pets-heading` (module heading vs today's), and `icons-neighbours-borrow` (96 / 24 / 20 px).
+- Home header: ring 36, "Commons" green over "Jubail Island", home line under bell · ? · language on the end edge (left in AR).
+- Event top bar at 320 with back + bell + ? + language: "Commons" fits only because, below 360 px, the back button's empty tap margin is pulled in and the lockup gap is 7 px (the spec found "Commons" cut by 9 px before that).
+- Pets heading: icon 20 px accent green before the title, on the right in Arabic.
+- Hub tiles / Settings bottom bar pairs in row 10 belong to HDR-c.
+- Deviations from the mockup: Neighbours' back dots are r 6.56 (mockup 7.5) so the small dot stays the 8% the icon test enforces; Borrow's box is 100 × 100 (mockup 104 wide) so the glyph fills it.
+
+## UI review (own pass)
+No overlap or touching at 320/375/393 in EN/AR (measured). Place is one line; "…" at the 11 px floor. The home line wraps to two lines for a 30-character village without touching the lockup.
+
+## code-reviewer findings and disposition
+| # | Sev | Finding | Disposition |
+|---|---|---|---|
+| 1 | Low | A returning visitor may see the cached place for an instant on the signed-out picker before it redraws as "Commons" alone | Accepted: cosmetic, sub-second |
+| 2 | Low | Arabic header shows the English place when a community has no `place.ar` | By decision (contract: fall back to English) |
+| 3 | Low | One cached place per phone, not per community | Accepted: id-checked, never the wrong community |
+
+## Existing test assertions edited
+Header-name assertions that read "Jubail Commons" / "E2E Test Commons" in `#homeLink` / `#brand` now read "Commons" + the place (`account`, `events`, `home`, `landing`); `ntb-header` / `ntb-bell` long-name cases stretch the place line (`ntb-x.js` gains a `place` option); `landing.spec` dot-share test names Borrow as the second exception; `stub.js` CONFIG gains `brand.place` (as HDR-a made it live).

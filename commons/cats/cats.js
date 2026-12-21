@@ -210,12 +210,12 @@ function drawStations(){
 /* ---------- views ---------- */
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = '<h1 dir="auto">' + esc(jcModTitle("cats")) + '</h1><p class="notice" id="caOff">' + esc(jcT("bk_off")) + '</p>';
+    el("view").innerHTML = jcModHead("cats", jcModTitle("cats")) + '<p class="notice" id="caOff">' + esc(jcT("bk_off")) + '</p>';
   },
   home: function(){
     jcBack(null);
     var rk = roleKey();
-    var head = '<h1 dir="auto">' + esc(jcModTitle("cats")) + '</h1>' + msgBox() +
+    var head = jcModHead("cats", jcModTitle("cats")) + msgBox() +
       (rk ? '<p class="notice" id="caRole">' + esc(jcT(rk)) + '</p>' : '');
     if (loadErr) { el("view").innerHTML = head + '<p class="notice" id="caErr">' + esc(jcErrTextFor("ca_err_", loadErr)) + '</p>'; return; }
     if (!prog && !places) { el("view").innerHTML = head + '<p class="help">' + esc(jcT("working")) + '</p>'; return; }
@@ -757,7 +757,7 @@ function catEditView(){
 function paint(){
   jcFooter("../");
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
-  el("homeLink").textContent = name;
+  jcLockup(cfg, state && state.me && state.me.community);
   el("langBtn").textContent = jcT("toggle_label");
   document.title = jcModTitle("cats") + " — " + name;
   if (state && state.status === "member") jcTabBar("../", "cats", cfg);

@@ -43,7 +43,7 @@ function block(b){
 function render(){
   var lang = jcLang();
   document.title = jcT("leg_" + DOC + "_title") + " — " + jcT("platform_brand");
-  el("homeLink").textContent = jcT("platform_brand");
+  jcLockup(null, null);
   el("langBtn").textContent = jcT("toggle_label");
   jcFooter("../../");
   el("view").innerHTML =

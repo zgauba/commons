@@ -55,6 +55,7 @@ const MEMBER_NO_PIN = Object.assign({}, MEMBER_NO_HOME, { home: HOME_V12_NO_PIN 
 
 const CONFIG = {
   id: "jubail", name_en: "Jubail Commons", name_ar: "كومنز الجبيل",
+  brand: { place: { en: "Jubail Island", ar: "جزيرة الجبيل" } },   // HDR-a (live): the header's place line
   modules: { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: false } },
   links: {}, broadcast: "",
   map: { lat: 24.53, lng: 54.43, zoom: 15 },
