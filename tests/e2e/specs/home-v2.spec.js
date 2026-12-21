@@ -200,13 +200,13 @@ test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here b
   await hub(page);
   const tiles = page.locator("#tiles > li");
   await expect(tiles).toHaveCount(7);
-  expect(await tiles.evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"]);
-  await expect(page.locator("#tiles a.tile b")).toHaveText(["Events", "Bookings", "Pets", "Community Cats", "Marketplace", "Borrow", "The Community"]);
+  expect(await tiles.evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "marketplace", "borrow", "pets", "cats", "community"]);   // HDR-c order
+  await expect(page.locator("#tiles a.tile b")).toHaveText(["Events", "Bookings", "Marketplace", "Borrow", "Pets", "Community Cats", "The Community"]);
   await expect(page.locator("#tiles a.tile small")).toHaveText(["Community events, mapped", "Book courts and pitches",
-    "The neighborhood pet directory", "Feeding, care and the cat register", "Buy, sell and give away",
-    "Borrow and lend among neighbours", "Find a home in the community, get directions"]);
+    "Buy, sell and give away", "Borrow and lend among neighbours",
+    "The neighborhood pet directory", "Feeding, care and the cat register", "Find a home in the community, get directions"]);
   expect(await page.locator("#tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(
-    ["events/", "bookings/", "pets/", "cats/", "marketplace/", "marketplace/?tab=borrow", "community/"]);
+    ["events/", "bookings/", "marketplace/", "marketplace/?tab=borrow", "pets/", "cats/", "community/"]);
   const [a, b, c] = await tiles.evaluateAll((ns) => ns.slice(0, 3).map((n) => n.getBoundingClientRect()));
   expect(Math.round(a.top)).toBe(Math.round(b.top));                    // 2 columns: the 1st and 2nd share a row …
   expect(c.top).toBeGreaterThan(a.bottom - 1);                          // … the 3rd starts the next
@@ -292,7 +292,59 @@ test("HV2c: names and titles are text, never markup", async ({ page }) => {
 for (const [k, href] of [["marketplace", "marketplace/"], ["borrow", "marketplace/?tab=borrow"]]) {
   test(`HV2c: only ${k} switched on → its tile alone of the two (each follows its own switch)`, async ({ page }) => {
     await hub(page, { modules: Object.assign({}, OFF, { [k]: { enabled: true } }) });
-    expect(await page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "pets", k, "community"]);
+    expect(await page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", k, "pets", "community"]);
     await expect(page.locator(`#tiles [data-tile="${k}"] a.tile`)).toHaveAttribute("href", href);
   });
 }
+
+// ── HDR-c row 7: tile order + the Organizer tile (docs/plans/HDR-contract.md) ──
+const tilesOf = (page) => page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => n.dataset.tile));
+const tileBoxes = (page) => page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => { const r = n.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, w: r.width }; }));
+const HDR_ALL = Object.assign({}, HUB_ALL_ON, { community: { enabled: true } });
+test("HDR-c row 7: a resident sees 7 tiles in the new order, the last (odd) one centred, no Organizer tile", async ({ page }) => {
+  await hub(page, { modules: HDR_ALL });
+  expect(await tilesOf(page)).toEqual(["events", "bookings", "marketplace", "borrow", "pets", "cats", "community"]);
+  await expect(page.locator('#tiles [data-tile="admin"]')).toHaveCount(0);
+  await expect(page.locator("#explain li")).toHaveCount(7);
+  expect(await page.locator("#explain li").evaluateAll((ns) => ns.map((n) => n.dataset.x))).toEqual(["events", "bookings", "marketplace", "borrow", "pets", "cats", "community"]);
+  const b = await tileBoxes(page), vw = await page.evaluate(() => document.documentElement.clientWidth);
+  const last = b[6], first = b[0], second = b[1];
+  expect(Math.abs((last.l + last.r) / 2 - (first.l + second.r) / 2)).toBeLessThan(2);   // centred on the grid
+  expect(last.t).toBeGreaterThan(b[4].t);                                                // alone on its row
+  expect(Math.abs(last.w - first.w)).toBeLessThan(2);                                    // keeps its size
+  expect(last.r).toBeLessThanOrEqual(vw);
+});
+
+test("HDR-c row 7: an organizer gets an Organizer tile last (8 tiles, none centred) that opens Organizer Tools, with no explainer row", async ({ page }) => {
+  await hub(page, { modules: HDR_ALL, scopes: ["bookings"] });
+  expect(await tilesOf(page)).toEqual(["events", "bookings", "marketplace", "borrow", "pets", "cats", "community", "admin"]);
+  await expect(page.locator('#tiles [data-tile="admin"] b')).toHaveText("Organizer");
+  await expect(page.locator('#tiles [data-tile="admin"] a.tile')).toHaveAttribute("href", "admin/");
+  const b = await tileBoxes(page);
+  expect(Math.abs(b[6].l - b[0].l)).toBeLessThan(2);
+  expect(Math.abs(b[7].l - b[1].l)).toBeLessThan(2);                                     // even count: no centring
+  expect(await page.locator("#explain li").count()).toBe(7);
+  await expect(page.locator('#explain li[data-x="admin"]')).toHaveCount(0);
+});
+
+for (const scopes of [["cats"], ["cats_vol"], ["marketplace"]]) {
+  test(`row 7: a ${scopes[0]}-only role gets no Organizer tile`, async ({ page }) => {
+    await hub(page, { modules: HDR_ALL, scopes });
+    await expect(page.locator('#tiles [data-tile="admin"]')).toHaveCount(0);
+  });
+}
+
+test("HDR-c row 7: a module that is off drops out and the rest keep the order; five tiles (odd): the last is centred", async ({ page }) => {
+  await hub(page, { modules: { events: { enabled: true }, bookings: { enabled: true }, pets: { enabled: true }, marketplace: { enabled: true } } });
+  expect(await tilesOf(page)).toEqual(["events", "bookings", "marketplace", "pets", "community"]);   // Coming Soon tiles stay for the core ones
+  const b = await tileBoxes(page);
+  expect(b[4].t).toBeGreaterThan(b[2].t);
+  await expect(page.locator("#tiles > li").nth(0)).toBeVisible();
+});
+
+test("HDR-c row 7: Arabic — the Organizer tile reads «التنظيم»", async ({ page }) => {
+  await hub(page, { modules: HDR_ALL, scopes: ["bookings"], lang: "ar" });
+  await expect(page.locator('#tiles [data-tile="admin"] b')).toHaveText("التنظيم");
+  await expect(page.locator('#tiles [data-tile="admin"] small')).toHaveText("أدِر ما يخص دورك");
+});
+

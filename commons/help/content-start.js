@@ -160,7 +160,8 @@ Object.assign(JC_HELP.text, {
               "A booking coming up, a missing pet nearby, sign-ups that opened.",
               "A news card has {{inb_seen}}: tap it once you've seen it and it is gone. It comes back only if the thing changes." ]],
             ["{{hv2_explore}} has a tile for each section your community has switched on.", [
-              "Tap a tile to open the section." ]],
+              "Tap a tile to open the section.",
+              "Organizers also get an {{tab_admin}} tile, last, that opens Organizer Tools." ]],
             "The bar at the bottom of the screen takes you between sections and {{tab_my_home}}.",
             ["The ? at the top of every screen opens Help at the part about that screen.", [
               "The Help link at the foot of the page goes to the same place.",
@@ -206,7 +207,8 @@ Object.assign(JC_HELP.text, {
         { id: "bottom-bar", h: "Your bottom bar", b: [
           ["ul", [
             "Under {{set_title}}, choose which buttons appear in the bar at the bottom, and their order.",
-            "{{tab_my_home}} is always there, last.",
+            "{{tab_my_home}} is the only button that is always there, last.",
+            "Organizers can hide or move {{tab_admin}} like any other button. It is on by default, and the {{tab_admin}} tile on the Commons home always opens Organizer Tools.",
             "Tap {{set_save}} to keep your choice." ]] ] },
         { id: "start-page", h: "Your start page", b: [
           ["ul", [
@@ -240,7 +242,8 @@ Object.assign(JC_HELP.text, {
               "حجزاً قادماً وحيواناً مفقوداً قريباً وفتح التسجيل.",
               "في بطاقة الأخبار زر {{inb_seen}}: اضغطه بعد أن ترى الخبر فيختفي. ولا يعود إلا إذا تغيّر الأمر." ]],
             ["في {{hv2_explore}} بطاقة لكل قسم فعّله مجتمعك.", [
-              "اضغط البطاقة لفتح القسم." ]],
+              "اضغط البطاقة لفتح القسم.",
+              "ويجد المنظّمون أيضاً بطاقة {{tab_admin}} في آخرها تفتح أدوات المنظّم." ]],
             "الشريط أسفل الشاشة ينقلك بين الأقسام و{{tab_my_home}}.",
             ["علامة ? أعلى كل شاشة تفتح المساعدة عند الجزء الخاص بتلك الشاشة.", [
               "رابط المساعدة أسفل الصفحة يأخذك إلى المكان نفسه.",
@@ -286,7 +289,8 @@ Object.assign(JC_HELP.text, {
         { id: "bottom-bar", h: "شريطك السفلي", b: [
           ["ul", [
             "تحت {{set_title}} اختر الأزرار التي تظهر في الشريط أسفل الشاشة وترتيبها.",
-            "يبقى {{tab_my_home}} دائماً في آخرها.",
+            "{{tab_my_home}} هو الزر الوحيد الذي يظهر دائماً، في آخرها.",
+            "يستطيع المنظّمون إخفاء {{tab_admin}} أو نقله كأي زر آخر. وهو ظاهر افتراضياً، وبطاقة {{tab_admin}} في الصفحة الرئيسية لكومنز تفتح أدوات المنظّم دائماً.",
             "اضغط {{set_save}} لحفظ اختيارك." ]] ] },
         { id: "start-page", h: "صفحة البداية", b: [
           ["ul", [

@@ -14,7 +14,8 @@ Object.assign(JC_HELP.text, {
             "Programme roles in Cats." ]],
           ["ul", [
             "Everyone is a resident first; a role adds tools.",
-            ["Organizer Tools is the {{tab_admin}} button in the bottom bar.", [
+            ["Organizer Tools is the {{tab_admin}} button in the bottom bar and the {{tab_admin}} tile on the Commons home.", [
+              "You can hide the bottom-bar button in Settings; the tile stays.",
               "It shows only what your role allows." ]] ]] ] },
         { id: "community-admin", h: "Community admins", b: [
           ["say", "adm_ad_can_community"] ] },
@@ -120,7 +121,8 @@ Object.assign(JC_HELP.text, {
             "أدوار البرنامج في القطط." ]],
           ["ul", [
             "الكل ساكن أولاً؛ والدور يضيف أدوات.",
-            ["أدوات المنظّم هي زر {{tab_admin}} في الشريط السفلي.", [
+            ["أدوات المنظّم هي زر {{tab_admin}} في الشريط السفلي وبطاقة {{tab_admin}} في الصفحة الرئيسية لكومنز.", [
+              "يمكنك إخفاء زر الشريط السفلي من الإعدادات؛ وتبقى البطاقة.",
               "تعرض ما يسمح به دورك فقط." ]] ]] ] },
         { id: "community-admin", h: "مشرفو المجتمع", b: [
           ["say", "adm_ad_can_community"] ] },
