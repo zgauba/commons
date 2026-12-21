@@ -4,7 +4,7 @@ Docs-only. Read-only queries on Supabase project `qrpxfssdeeuzmsmlbtbu` (list_mi
 
 | Re-queried | Result |
 |---|---|
-| Migrations live vs files | 84 live vs 83 files. Live-only: `20261221140000 hdr_a_place` (HDR-a applied before its PR merged) |
+| Migrations live vs files | 84 live = 84 files once HDR-a (#163) merged; `20261221140000 hdr_a_place` was live-only until then |
 | `jc_` tables / RLS / policies | 67 / 67 / 0 (was 65) |
 | `jc_` functions `public` / `jc_private` | 294 / 31 (was 276 / 25) |
 | anon / authenticated callable `jc_` | 5 / 197 (was 5 / 185); SECURITY DEFINER 268 |
