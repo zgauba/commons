@@ -44,3 +44,16 @@ EVALUATOR: NOT READY head=0929aa0f6a3e279db36cc00950787b3b7f023a33 contract=e88d
 | Row 3 (HUMAN) | Unchanged. Re-agreed (self): the reason line is in the info note instead of a body bullet; the bell line is now worded exactly as the Check quotes it ("…remind you; tap it for the steps."). Zeeshan to accept. |
 | Row 8 (HUMAN) | Unchanged. Re-agreed (self): `#jcHelpClose` no longer exists; the proof is the ? at 30×30 and a window's Close staying a pill. Zeeshan to accept. |
 | Screenshots | The "denied" screenshots are renamed `blocked` as the contract says (`card-blocked-*`, `bell-modal-blocked-*`). |
+
+## Round 2, 2026-12-21: Help in its own tab, iPhone Home Screen → Safari, 30 px language button (adce94b)
+
+Reviewer: `code-reviewer`, read adce94b (diff + surrounding code). Result: **0 Critical / 0 High**.
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 1 | MEDIUM | iPad Home Screen apps don't take the Safari route: iPadOS 13+ Safari reports a Mac user agent with no iOS version, so they fall through to a new tab (likely in-app) | Accepted: Zeeshan's ask and the Help copy are about iPhone; a Mac-UA + touch check can't tell iPadOS 16 (where `x-safari-` does nothing) from 17, and a dead tap is worse than an in-app tab |
+| 2 | LOW | `nav.js` comment still described "new tab when a form has typed input" | Fixed: says always its own tab, Safari from the iPhone Home Screen app on iOS 17+ |
+| 3 | LOW | Five test titles still named the removed typed-input detection | Fixed: renamed to "Help opens in a new tab, typed input not lost" |
+| 4 | LOW | Help line didn't say the Safari route needs iOS 17+ | Fixed: EN and AR now say "(iOS 17 or later)" |
+
+Reviewer notes kept: the "inside Help stays in the same tab", iOS 16 and Safari-not-standalone tests are guards (they pass on the old code too); the new-tab, iOS 17 hand-off and 30 px / 44 px tap tests fail on the old code. The language button's `::after` tap strip is vertical only, checked at 320 px.

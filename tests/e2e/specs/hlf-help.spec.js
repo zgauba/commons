@@ -346,7 +346,7 @@ test("HLF: the ? and footer Help open Help in a new tab; the app screen stays as
   await expect(page.locator("#jcHelpBtn")).toBeVisible();
 });
 
-// ---------- row 7: typed input → new tab ----------
+// ---------- row 7: typed input → new tab (Help always opens a new tab now; these keep the 'nothing lost' check) ----------
 async function opensNewTab(page, link, target) {
   const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator(link).click()]);
   await tab.waitForLoadState();
@@ -357,7 +357,7 @@ async function opensNewTab(page, link, target) {
   await tab.close();
 }
 
-test("HLF: typed input in a form → Help opens in a new tab, nothing lost: Join (? and footer)", async ({ page }) => {
+test("HLF: Help opens in a new tab, typed input not lost: Join (? and footer)", async ({ page }) => {
   await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
   await page.goto("account/?view=join");
   await page.locator("#code").fill("ANY");
@@ -370,7 +370,7 @@ test("HLF: typed input in a form → Help opens in a new tab, nothing lost: Join
   await expect(page.locator("#dname")).toHaveValue("Sara");
 });
 
-test("HLF: typed input in a form → Help opens in a new tab, nothing lost: new listing (after a redraw too) and a new event", async ({ page }) => {
+test("HLF: Help opens in a new tab, typed input not lost: new listing (after a redraw too) and a new event", async ({ page }) => {
   const mb = marketBackend();
   await page.clock.install({ time: Date.parse("2026-12-14T06:30:00Z") });
   await stubBackend(page, { rpc: on(Object.assign({}, mb.rpc, adminBackend({ scopes: ["events"] }).rpc)) });
@@ -398,7 +398,7 @@ test("HLF: typed input in a form → Help opens in a new tab, nothing lost: new 
   await expect(page.locator("#title_en")).toHaveValue("Beach Clean");
 });
 
-test("HLF: typed input in an id-less form (data-form) still counts after a redraw writes it back (code review M1)", async ({ page }) => {
+test("HLF: Help opens in a new tab, typed input in an id-less form (data-form) not lost after a redraw", async ({ page }) => {
   await stubBackend(page, { rpc: on(eventsBackend().rpc) });
   await signIn(page);
   await page.goto("events/");

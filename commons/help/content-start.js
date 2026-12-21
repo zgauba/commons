@@ -165,7 +165,7 @@ Object.assign(JC_HELP.text, {
             ["The ? at the top of every screen opens Help at the part about that screen.", [
               "The Help link at the foot of the page goes to the same place.",
               "Help opens in its own tab, so the screen you were on stays as it was.",
-              "In the app saved to your iPhone Home Screen, Help opens in Safari." ]] ]] ] },
+              "In the app saved to your iPhone Home Screen (iOS 17 or later), Help opens in Safari." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
           "Three tabs:",
           ["ul", [
@@ -245,7 +245,7 @@ Object.assign(JC_HELP.text, {
             ["علامة ? أعلى كل شاشة تفتح المساعدة عند الجزء الخاص بتلك الشاشة.", [
               "رابط المساعدة أسفل الصفحة يأخذك إلى المكان نفسه.",
               "تُفتح المساعدة في علامة تبويب خاصة بها، فتبقى الشاشة التي كنت فيها كما هي.",
-              "في التطبيق المحفوظ على الشاشة الرئيسية لجهاز iPhone، تُفتح المساعدة في Safari." ]] ]] ] },
+              "في التطبيق المحفوظ على الشاشة الرئيسية لجهاز iPhone (iOS 17 أو أحدث)، تُفتح المساعدة في Safari." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
           "ثلاث تبويبات:",
           ["ul", [
