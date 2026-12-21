@@ -30,7 +30,7 @@ a.go, button.go{align-self:flex-start; background:var(--jc-accent); color:var(--
 h1{font-size:22px}
 .tagline{margin:2px 0 14px; font-size:13px}
 /* HDR-b: the home line sits under the bell · ? · language row, on its end edge (right in English, left in Arabic) */
-.hdr-side{display:flex; flex-direction:column; align-items:flex-end; flex:0 1 auto; min-width:0; max-width:calc(100% - 157px)}   /* the lockup keeps ring 36 + 8 + "Commons" (≈ 101) = 145, plus the 12px gap */
+.hdr-side{display:flex; flex-direction:column; align-items:flex-end; flex:0 1 auto; min-width:0; max-width:calc(100% - 167px)}   /* the lockup keeps ring 36 + 8 + "Commons" (≈ 101) = 145, plus the 12px gap */
 header > div:first-child{flex:1 1 0}
 .hdr-side .tagline{margin:6px 0 0; font-size:13px; text-align:end; max-width:none}
 /* AG-1: "You're now one of the Pets admins." — one card per role given by email, above For You */
@@ -120,3 +120,5 @@ a.tile:active{background:var(--jc-surface-2)}
 /* JWC: a community not open for joining yet: the "Opens Soon" chip sits where Join was; the line below spans the row */
 .clist .jwcsoon{align-self:center}
 .clist .jwcnote{flex-basis:100%}
+
+@media (max-width:359px){ .hdr-actions{gap:6px} }   /* HDR-b: room for the lockup at 320 px */
