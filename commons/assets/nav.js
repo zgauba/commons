@@ -316,10 +316,10 @@ function jcHelp(key){
 }
 
 /* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md
-   The bell: a card dismissed on this phone (jc_ntb_card_off, this browser's storage only, no server data) AND
-   notifications off on this phone → a red crossed bell in the top bar just before the language button, on every
-   page that draws the tab bar. It opens a window that names the reason and links to its steps. Nothing here runs
-   (no push.js, no call) unless the card was dismissed. Reads only: never asks for permission, never registers. */
+   The bell: notifications off on this phone → a red crossed bell in the top bar before the ? and language buttons,
+   on every page that draws the tab bar, with the Commons home's card or without it (NTB2, docs/plans/NTB2-contract.md).
+   It opens a window that names the reason and links to its steps. Cost: one shared status read per page view
+   (jcPushStatusShared). Reads only: never asks for permission, never registers. */
 var NTB = { root: "", reason: null, started: false, mem: false, token: 0 };
 var NTB_FLAG = "jc_ntb_card_off";
 function ntbDismissed(){
@@ -390,17 +390,27 @@ function ntbPushReady(root){
   });
   return ntbPushLoad;
 }
+/* NTB2 (code review H1): one jc_push_status read per page view, shared by the bell and the Commons home's card.
+   Forgotten when the state can have changed (Turn On / Turn Off, back from bfcache); these listeners are registered
+   before landing.js's and the bell's own, so the next read is fresh. A failed read is not kept. */
+var ntbSt = null;
+function jcPushStatusShared(){
+  if (!ntbSt) { ntbSt = jcPushStatus(); ntbSt.catch(function(){ ntbSt = null; }); }
+  return ntbSt;
+}
+window.addEventListener("jc-push-changed", function(){ ntbSt = null; });
+window.addEventListener("pageshow", function(e){ if (e.persisted) ntbSt = null; });
 function ntbReason(root){
   return ntbPushReady(root).then(function(){
     if (typeof jcPushState !== "function") return null;
     var s = jcPushState();
-    if (s === "ios") return jcPushStatus().then(function(st){   /* NTB2: the account already gets notifications somewhere */
+    if (s === "ios") return jcPushStatusShared().then(function(st){   /* NTB2: the account already gets notifications somewhere */
       return st && typeof st === "object" && st.devices > 0 ? "iosw" : "ios";
     }, function(){ return "ios"; });
     if (s !== "ok") return s;
     return jcPushSub().then(function(sub){
       if (!sub) return "off";
-      return jcPushStatus().then(function(st){
+      return jcPushStatusShared().then(function(st){
         if (!st || typeof st !== "object" || Array.isArray(st)) return null;   /* a failed read shows nothing: advice only */
         return st.this_device ? null : "off";
       }, function(){ return null; });

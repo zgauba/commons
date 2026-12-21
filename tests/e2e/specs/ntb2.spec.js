@@ -34,9 +34,11 @@ for (const lang of ["en", "ar"]) {
   const t = T[lang];
 
   test(`row 1 iPhone Safari, the account gets notifications on another device: the card says so, then today's steps — ${lang}`, async ({ page }) => {
-    await ntbHub(page, { lang, dev: DEV.ios, push: { endpoints: [EP1] } });
+    const { calls } = await ntbHub(page, { lang, dev: DEV.ios, push: { endpoints: [EP1] } });
     const c = card(page);
     await expect(c.locator("b")).toHaveText(t.title);
+    await expect(bell(page)).toBeVisible();
+    expect(calls.filter((x) => x.name === "jc_push_status").length, "card and bell share one status read").toBe(1);
     await expect(c.locator(".ntbnote")).toHaveText(t.key);
     await expect(steps(c)).toHaveCount(5);
     await expect(steps(c).nth(0)).toContainText(t.install);

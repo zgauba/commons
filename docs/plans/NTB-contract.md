@@ -200,3 +200,4 @@ may end in "…" on most small phones. That is what the pick allows; screenshots
 - Bell on Help, legal, or account pages (Zeeshan: "Not on Help, legal or sign-in pages").
 - Step illustrations for the install page (AHS follow-up).
 - Light theme contrast for the bell (no signed-in page uses it).
+Superseded 2026-12-21 by NTB2 (`docs/plans/NTB2-contract.md`, Zeeshan: "we should show both"): row 5's "bell only once the card is dismissed" and risk 8's "a read only on dismissed + subscribed phones" no longer hold; the bell shows with the card, at one shared status read per page view. Row 3's warning line now reads "The red bell at the top stays; tap it for the steps."
