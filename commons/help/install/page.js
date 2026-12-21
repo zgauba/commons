@@ -31,6 +31,7 @@ function render(){
       (p === "iphone" ? '<p class="help">' + esc(jcT("ahs_already")) + '</p>' : '') +
     '</div>' +
     '<a class="btn ghost" id="toHome" href="../../">' + esc(jcT("ahs_back_home")) + '</a>';
+  jcHelpPin();
   jcInstallWire();
   jcTabsWire("ph-", keys, function(k){ shown = k === "here" ? here : k; render(); });
 }

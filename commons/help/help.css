@@ -15,13 +15,15 @@ a.setrow, a.setrow:visited{text-decoration:none; color:var(--jc-ink)}
 [dir=rtl] .hlpcrumbs li + li::before{content:"\2039"}
 .hlpcrumbs a{color:var(--jc-accent); text-decoration:underline; padding-block:10px}
 .hlpcrumbs [aria-current]{color:var(--jc-muted)}
-/* pinned at the top of the screen while the page scrolls (Zeeshan 2026-12-21: "make the breadcrumb a floating element"),
-   on every Help page: page-coloured and full width (out over main's 18px side padding) so text scrolls under it, with a
-   thin line below. Jumps to a section (a #link, the "On this page" list) and keyboard focus stop below it, never under it
-   (help.js pinCrumbs sets the height). */
-.hlpcrumbs{position:sticky; top:0; z-index:5; background:var(--jc-bg); margin-inline:-18px; padding-inline:18px;
+/* the top bar and the breadcrumb under it stay pinned while the page scrolls (Zeeshan 2026-12-21: "make the breadcrumb be a
+   floating element", then "keep top bar pinned with the breadcrumb"), on every Help page: page-coloured and full width
+   (out over main's 18px side padding) so text scrolls under them, a thin line below the breadcrumb. Jumps to a section
+   (a #link, the "On this page" list) and keyboard focus stop below both, never under them (content.js jcHelpPin sets the
+   heights). */
+.topbar{position:sticky; top:0; z-index:6; background:var(--jc-bg); margin:0 -18px; padding:6px 18px}
+.hlpcrumbs{position:sticky; top:var(--hlp-bar-h, 56px); z-index:5; background:var(--jc-bg); margin-inline:-18px; padding-inline:18px;
   border-bottom:1px solid var(--jc-line)}
-html{scroll-padding-top:var(--hlp-crumbs-h, 64px)}
+html{scroll-padding-top:calc(var(--hlp-bar-h, 56px) + var(--hlp-crumbs-h, 64px))}
 /* key information (["note", …]; HLB UI review): body size, ink colour, inside the shared panel */
 .legal .hlpnote .legp{color:var(--jc-ink)}
 /* "On this page" jump list on pages with 5+ sections */
