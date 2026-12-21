@@ -38,7 +38,9 @@ begin
 
   execute 'set local role authenticated';
   perform pg_temp.s40_as(c1); perform jc_join('testville40', 'S40-JOIN-CODE-01'); perform jc_admin_unlock('S40-COMMUNITY-01');
+  perform pg_temp.jc_test_role(c1, 'community');   -- FBR M2: only a named community admin adds admins
   perform pg_temp.s40_as(ob); perform jc_join('testville40b', 'S40-JOIN-CODE-02'); perform jc_admin_unlock('S40-COMMUNITY-02');
+  perform pg_temp.jc_test_role(ob, 'community');   -- FBR M2: only a named community admin adds admins
   foreach s in array array[co::text, vo::text, r2::text] loop
     perform pg_temp.s40_as(s::uuid); perform jc_join('testville40', 'S40-JOIN-CODE-01');
   end loop;
