@@ -293,7 +293,7 @@ function jcBack(target, labelKey){
 
 /* "?" help in the top bar, next to the language button (Zee, 2026-11-06). HLF (Zeeshan 2026-12-19, "? goes to the
    section"): a link straight to this screen's Help section (api.js JC_HELP_PAGE), no pop-up; the footer Help link goes to
-   the same place. Same tab, or a new tab when a form has typed input (api.js, decided at the tap). key = null: no "?".
+   the same place. Always opens in its own tab; from the iPhone Home Screen app on iOS 17+, in Safari (api.js). key = null: no "?".
    Every app screen has one (Zeeshan 2026-12-20), always just before the language button, in whichever header holds it
    (a screen's .topbar, or the Commons home's .hdr-actions). */
 function jcHelp(key){
@@ -314,3 +314,170 @@ function jcHelp(key){
   b.href = jcHelpUrl(key);
   b.setAttribute("aria-label", jcT("help"));
 }
+
+/* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md
+   The bell: notifications off on this phone → a red crossed bell in the top bar before the ? and language buttons,
+   on every page that draws the tab bar, with the Commons home's card or without it (NTB2, docs/plans/NTB2-contract.md).
+   It opens a window that names the reason and links to its steps. Cost: one shared status read per page view
+   (jcPushStatusShared). Reads only: never asks for permission, never registers. */
+var NTB = { root: "", reason: null, started: false, mem: false, token: 0 };
+var NTB_FLAG = "jc_ntb_card_off";
+function ntbDismissed(){
+  if (NTB.mem) return true;
+  try { return localStorage.getItem(NTB_FLAG) === "1"; } catch (e) { return false; }
+}
+function ntbSetDismissed(){
+  NTB.mem = true;                                   /* a browser that refuses storage still honours it until the page closes */
+  try { localStorage.setItem(NTB_FLAG, "1"); } catch (e) {}
+}
+/* the plain circled "i" (same glyph as Help's INFO_ICON), decorative */
+var NTB_INFO = '<svg class="ntbinfo" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+  '<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.8"/>' +
+  '<path d="M12 10.5v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
+  '<circle cx="12" cy="7.3" r="1.25" fill="currentColor"/></svg>';
+var NTB_BELL = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+  '<path d="M6.5 16.5h11l-1.4-1.9V10.4a4.1 4.1 0 0 0-8.2 0v4.2z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>' +
+  '<path d="M10.2 19.2a2 2 0 0 0 3.6 0" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>' +
+  '<path d="M4.2 4.2l15.6 15.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+function ntbNote(text){ return '<p class="ntbnote">' + NTB_INFO + '<span dir="auto">' + esc(text) + '</span></p>'; }
+function ntbSteps(reason){
+  var ios = typeof jcPushIos === "function" && jcPushIos();
+  var list = reason === "ios" || reason === "iosw" ? [["ntb_ios_1", ["ntb_ios_1a", "ntb_ios_1b"]], "ntb_ios_2", ["ntb_ios_3", ["ntb_ios_3a"]], "ahs_already", "ahs_wa_ios"]
+    : reason === "denied" ? [ios ? "ntb_denied_1_ios" : "ntb_denied_1", "ntb_denied_2", "ntb_denied_3"]
+    : reason === "unsupported" ? ["ntb_unsup_1", "ntb_unsup_2"]
+    : ["ntb_off_1", "ntb_off_2"];
+  return '<ul class="ntbsteps">' + list.map(function(x){
+    if (!Array.isArray(x)) return '<li dir="auto">' + esc(jcT(x)) + '</li>';
+    return '<li dir="auto">' + esc(jcT(x[0])) + '<ul>' + x[1].map(function(y){ return '<li dir="auto">' + esc(jcT(y)) + '</li>'; }).join("") + '</ul></li>';
+  }).join("") + '</ul>';
+}
+
+/* A window (design §7): dialog.sheet with a head (title + Close) and a body; Close, Esc and a tap outside close it,
+   and focus goes back to the control that opened it. */
+function ntbSheet(id, title, closeKey, html, opener){
+  var old = document.getElementById(id);
+  if (old) old.remove();
+  var d = document.createElement("dialog");
+  d.className = "sheet"; d.id = id;
+  d.setAttribute("aria-label", title);
+  d.innerHTML = '<div class="sheethead"><h2>' + esc(title) + '</h2><button type="button" class="lang" id="' + id + 'Close">' +
+    esc(jcT(closeKey)) + '</button></div>' + html;
+  document.body.appendChild(d);
+  var shut = function(){ if (d.close) d.close(); else d.removeAttribute("open"); };
+  document.getElementById(id + "Close").addEventListener("click", shut);
+  d.addEventListener("click", function(e){
+    if (e.target !== d) return;
+    var r = d.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) shut();
+  });
+  d.addEventListener("close", function(){
+    d.remove();
+    if (opener && opener.isConnected) opener.focus();
+  });
+  if (d.showModal) d.showModal(); else d.setAttribute("open", "");
+  return d;
+}
+
+/* why notifications are off on this phone: "ios" | "unsupported" | "denied" | "off", or null (on, or can't tell) */
+var ntbPushLoad = null;
+function ntbPushReady(root){
+  if (typeof jcPushState === "function") return Promise.resolve();
+  if (!ntbPushLoad) ntbPushLoad = new Promise(function(done){
+    var s = document.createElement("script");
+    s.src = root + "assets/push.js";
+    s.onload = s.onerror = function(){ done(); };
+    document.head.appendChild(s);
+  });
+  return ntbPushLoad;
+}
+/* NTB2 (code review H1): one jc_push_status read per page view, shared by the bell and the Commons home's card.
+   Forgotten when the state can have changed (Turn On / Turn Off, back from bfcache); these listeners are registered
+   before landing.js's and the bell's own, so the next read is fresh. A failed read is not kept. */
+var ntbSt = null;
+function jcPushStatusShared(){
+  if (!ntbSt) { var p = ntbSt = jcPushStatus(); p.catch(function(){ if (ntbSt === p) ntbSt = null; }); }   /* an old failed read never wipes a newer one */
+  return ntbSt;
+}
+window.addEventListener("jc-push-changed", function(){ ntbSt = null; });
+window.addEventListener("pageshow", function(e){ if (e.persisted) ntbSt = null; });
+function ntbReason(root){
+  return ntbPushReady(root).then(function(){
+    if (typeof jcPushState !== "function") return null;
+    var s = jcPushState();
+    if (s === "ios") return jcPushStatusShared().then(function(st){   /* NTB2: the account already gets notifications somewhere */
+      return st && typeof st === "object" && st.devices > 0 ? "iosw" : "ios";
+    }, function(){ return "ios"; });
+    if (s !== "ok") return s;
+    return jcPushSub().then(function(sub){
+      if (!sub) return "off";
+      return jcPushStatusShared().then(function(st){
+        if (!st || typeof st !== "object" || Array.isArray(st)) return null;   /* a failed read shows nothing: advice only */
+        return st.this_device ? null : "off";
+      }, function(){ return null; });
+    });
+  }).catch(function(){ return null; });
+}
+
+/* order: bell · ? · language (Zeeshan 2026-12-21), so when the bell goes away the ? and language stay where they were */
+function ntbSeat(){
+  var b = document.getElementById("ntbBell"), lb = document.getElementById("langBtn");
+  if (!b || !lb || !lb.parentNode) return;
+  var q = document.getElementById("jcHelpBtn"), at = q && q.parentNode === lb.parentNode ? q : lb;
+  if (at.previousElementSibling !== b) lb.parentNode.insertBefore(b, at);
+}
+function ntbDraw(){
+  var lb = document.getElementById("langBtn"), b = document.getElementById("ntbBell");
+  if (!lb || !NTB.reason) { if (b) b.remove(); return; }          /* NTB2: shown with the card too, not only after Dismiss */
+  if (!b) {
+    b = document.createElement("button");
+    b.type = "button"; b.id = "ntbBell"; b.className = "ntbbell";
+    b.setAttribute("aria-haspopup", "dialog");
+    b.innerHTML = NTB_BELL;
+    b.addEventListener("click", ntbOpenBell);
+    if (!lb.ntbLang) {                                           /* once per page, however often the bell is redrawn */
+      lb.ntbLang = true;
+      lb.addEventListener("click", function(){ setTimeout(function(){ var x = document.getElementById("ntbBell"); if (x) x.setAttribute("aria-label", jcT("ntb_bell_name")); }, 0); });
+    }
+  }
+  b.setAttribute("aria-label", jcT("ntb_bell_name"));
+  if (!b.parentNode) lb.parentNode.insertBefore(b, lb);
+  ntbSeat();                                                     /* now in the page: move it before the ? */
+  if (!lb.parentNode.ntbWatch && window.MutationObserver) {      /* the ? is drawn by another call: keep the bell right before it */
+    lb.parentNode.ntbWatch = new MutationObserver(ntbSeat);
+    lb.parentNode.ntbWatch.observe(lb.parentNode, { childList: true });
+  }
+}
+function ntbRefresh(){
+  var mine = ++NTB.token;
+  return ntbReason(NTB.root).then(function(r){
+    if (mine !== NTB.token) return;                              /* a newer read took over */
+    NTB.reason = r; ntbDraw();
+  });
+}
+function ntbWhy(reason){
+  if (reason === "iosw") return jcT("ntb_info_iosw");
+  return jcT(reason === "denied" ? (typeof jcPushIos === "function" && jcPushIos() ? "ntb_why_denied_ios" : "ntb_why_denied") : "ntb_why_" + reason);
+}
+function ntbOpenBell(){
+  var reason = NTB.reason;
+  if (!reason) return;
+  var link = reason === "off" ? { href: "home/?tab=account#notifications", k: "wp_turn_on" }
+    : reason === "denied" ? { href: "help/notifications/#blocked", k: "ntb_link_unblock" }
+    : { href: "help/install/", k: "ntb_link_steps" };
+  ntbSheet("ntbBellSheet", jcT("ntb_bell_title"), "ntb_bell_close",
+    ntbNote(ntbWhy(reason)) + ntbSteps(reason) +
+    '<div class="acts"><a class="btn" href="' + esc(NTB.root + link.href) + '">' + esc(jcT(link.k)) + '</a></div>',
+    document.getElementById("ntbBell"));
+}
+
+/* the tab bar is drawn exactly on the signed-in pages: start (or redraw) the bell from there */
+var ntbTabBarCore = jcTabBar;
+jcTabBar = function(root, active, cfg){
+  var out = ntbTabBarCore(root, active, cfg);
+  NTB.root = root || "";
+  if (!NTB.started) { NTB.started = true; ntbRefresh(); } else ntbDraw();
+  return out;
+};
+window.addEventListener("jc-push-changed", function(){ if (NTB.started) ntbRefresh(); });   /* push.js: after Turn On / Turn Off */
+window.addEventListener("pageshow", function(e){ if (e.persisted && NTB.started) ntbRefresh(); });
+/* === end NTB === */
