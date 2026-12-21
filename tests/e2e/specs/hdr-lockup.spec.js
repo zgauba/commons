@@ -133,24 +133,26 @@ test("row 3 a 40-character place shrinks to 11px, then ends in …, on one line 
       noOverlap(m.pieces, where);
     }
   }
-  // a place that fits keeps 13px (the shrink only starts when it has to)
-  await page.evaluate(() => localStorage.setItem("jc_lang", "en"));
+});
+
+test("row 3 a place that fits keeps 13px (the shrink only starts when it has to)", async ({ page }) => {
   await page.setViewportSize({ width: 393, height: 800 });
+  await ntbHub(page, { rpc: evRpc() });
   await page.goto("events/");
-  const fit = await measure(page);
-  expect(fit.place.size).toBe("13px");
+  expect((await measure(page)).place.size).toBe("13px");
 });
 
 test("row 3 a place in between shrinks by whole pixels to fit, never below 11px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await ntbHub(page, { place: { en: "Jubail Island Grand Estate" } });
+  await ntbHub(page, { place: { en: "Jubail Island Estate" } });
   await setFlag(page);
   await page.goto("events/");
   const m = await measure(page);
   const px = parseFloat(m.place.size);
   expect(px).toBeGreaterThanOrEqual(11);
   expect(px).toBeLessThanOrEqual(13);
-  expect(m.place.cut, "if it still doesn't fit it is at the floor").toBe(px === 11 ? m.place.cut : false);
+  const over = await page.locator(".lockup .lk-place").evaluate((n) => n.scrollWidth - n.clientWidth);
+  expect(px === 11 || over <= 1, "above the floor it fits (to a pixel of rounding)").toBe(true);
 });
 
 test("row 3 no place set, or no community known: “Commons” shows alone", async ({ page, browser }) => {
