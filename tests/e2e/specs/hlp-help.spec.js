@@ -471,6 +471,7 @@ for (const lang of ["en", "ar"]) {
       expect(Math.abs(bb.y)).toBeLessThan(1);                    // the top bar is pinned at the top of the screen
       expect(Math.abs(cb.y - (bb.y + bb.height))).toBeLessThan(1.5);   // the breadcrumb sits directly under it
       expect(hb.y).toBeGreaterThanOrEqual(cb.y + cb.height);     // the section heading is not under either
+      expect(hb.y).toBeLessThan(cb.y + cb.height + 40);          // and just below them, not far down the screen
       // still pinned after scrolling further, and its links still work
       await page.evaluate(() => window.scrollBy(0, 400));       // instant, so the picture below isn't caught mid-scroll
       await expect.poll(async () => Math.abs((await bar.boundingBox()).y)).toBeLessThan(1);
@@ -491,6 +492,38 @@ for (const lang of ["en", "ar"]) {
       const hb = await page.locator("#event-night").boundingBox();
       expect(hb.y).toBeGreaterThanOrEqual(cb.y + cb.height);
       expect(hb.y).toBeLessThan(cb.y + cb.height + 40);            // and just below it, not far down the screen
+    });
+    test(`Help breadcrumb: keyboard focus stepping back up stops below the bar and breadcrumb (${lang}, ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, "help/organizers/events/#event-night", { lang });
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+      // the first link just below the pinned bars, with the link before it hidden above them: Shift+Tab goes back up to it
+      const found = await page.evaluate(() => {
+        const edge = document.getElementById("crumbs").getBoundingClientRect().bottom;
+        const all = [...document.querySelectorAll("#view a[href], #view button")].filter(e => !e.closest("#crumbs") && e.getClientRects().length);
+        const i = all.findIndex((e, k) => k > 0 && e.getBoundingClientRect().top >= edge && all[k - 1].getBoundingClientRect().bottom <= edge);
+        if (i < 0) return false;
+        all[i].focus({ preventScroll: true });
+        window.__prev = all[i - 1];
+        return true;
+      });
+      expect(found).toBe(true);
+      await page.keyboard.press("Shift+Tab");
+      const r = await page.evaluate(() => ({ same: document.activeElement === window.__prev,
+        top: window.__prev.getBoundingClientRect().top, edge: document.getElementById("crumbs").getBoundingClientRect().bottom }));
+      expect(r.same).toBe(true);
+      expect(r.top).toBeGreaterThanOrEqual(r.edge - 0.5);        // not under the bar and breadcrumb
+      // Chrome centres a focused element, so also check the nudge case: the smallest scroll that reveals a hidden element
+      // (what focus does in other browsers, and what an #link does) must stop below both
+      const nudge = await page.evaluate(() => {
+        const edge = document.getElementById("crumbs").getBoundingClientRect().bottom;
+        const all = [...document.querySelectorAll("#view a[href], #view button")].filter(e => !e.closest("#crumbs") && e.getClientRects().length);
+        window.scrollBy(0, 1000);                                          // push the link above the bars again
+        const hidden = all.filter(e => e.getBoundingClientRect().bottom <= edge).pop();
+        hidden.scrollIntoView({ block: "nearest" });
+        return { top: hidden.getBoundingClientRect().top, edge };
+      });
+      expect(nudge.top).toBeGreaterThanOrEqual(nudge.edge - 0.5);
     });
     test(`Help breadcrumb: tapping a pinned link goes up a level (${lang}, ${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 700 });

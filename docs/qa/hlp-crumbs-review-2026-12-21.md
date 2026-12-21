@@ -47,3 +47,6 @@ Tests: `hlp-help`, `help`, `hlf-help`, `hlp-links`: 166/166 mobile (Chromium); d
 | # | Severity | Finding | Disposition |
 |---|---|---|---|
 | 1 | LOW | `.topbar` keeps app.css `margin-bottom:16px`, so on the Help home (no breadcrumb) text could show through a 16px gap under the bar | Not an issue: the help.css rule is `margin:0 -18px` (shorthand), which sets margin-bottom to 0 and loads after app.css; the all-pages test asserts the breadcrumb offset equals the bar height within 1.5px |
+
+## Evaluator round 2 (final, head 0f6d5f4): NOT READY, fixed
+Row 2 FAIL: "keyboard focus" was not exercised and "just below" had no upper bound for opening at a section. Fixed in the tests: a keyboard-focus test ×4 (Shift+Tab back to a hidden link, plus the smallest-scroll nudge; negative control: without `scroll-padding-top` it fails ×4) and a 40px bound in the pinned test; contract row 2 proof extended (`Re-agreed … (self)`, tighter). "no intent check" FAIL: the earlier PASS runs named session cecccbbe, which the recorder does not take; re-run in this session, PASS recorded for contract 68cb3b90. Help specs after the fix: 170/170 mobile.
