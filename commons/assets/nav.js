@@ -342,7 +342,7 @@ var NTB_BELL = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="tru
 function ntbNote(text){ return '<p class="ntbnote">' + NTB_INFO + '<span dir="auto">' + esc(text) + '</span></p>'; }
 function ntbSteps(reason){
   var ios = typeof jcPushIos === "function" && jcPushIos();
-  var list = reason === "ios" ? [["ntb_ios_1", ["ntb_ios_1a", "ntb_ios_1b"]], "ntb_ios_2", ["ntb_ios_3", ["ntb_ios_3a"]], "ahs_already", "ahs_wa_ios"]
+  var list = reason === "ios" || reason === "iosw" ? [["ntb_ios_1", ["ntb_ios_1a", "ntb_ios_1b"]], "ntb_ios_2", ["ntb_ios_3", ["ntb_ios_3a"]], "ahs_already", "ahs_wa_ios"]
     : reason === "denied" ? [ios ? "ntb_denied_1_ios" : "ntb_denied_1", "ntb_denied_2", "ntb_denied_3"]
     : reason === "unsupported" ? ["ntb_unsup_1", "ntb_unsup_2"]
     : ["ntb_off_1", "ntb_off_2"];
@@ -394,6 +394,9 @@ function ntbReason(root){
   return ntbPushReady(root).then(function(){
     if (typeof jcPushState !== "function") return null;
     var s = jcPushState();
+    if (s === "ios") return jcPushStatus().then(function(st){   /* NTB2: the account already gets notifications somewhere */
+      return st && typeof st === "object" && st.devices > 0 ? "iosw" : "ios";
+    }, function(){ return "ios"; });
     if (s !== "ok") return s;
     return jcPushSub().then(function(sub){
       if (!sub) return "off";
@@ -414,7 +417,7 @@ function ntbSeat(){
 }
 function ntbDraw(){
   var lb = document.getElementById("langBtn"), b = document.getElementById("ntbBell");
-  if (!lb || !NTB.reason || !ntbDismissed()) { if (b) b.remove(); return; }
+  if (!lb || !NTB.reason) { if (b) b.remove(); return; }          /* NTB2: shown with the card too, not only after Dismiss */
   if (!b) {
     b = document.createElement("button");
     b.type = "button"; b.id = "ntbBell"; b.className = "ntbbell";
@@ -436,13 +439,13 @@ function ntbDraw(){
 }
 function ntbRefresh(){
   var mine = ++NTB.token;
-  if (!ntbDismissed()) { NTB.reason = null; ntbDraw(); return Promise.resolve(); }
   return ntbReason(NTB.root).then(function(r){
     if (mine !== NTB.token) return;                              /* a newer read took over */
     NTB.reason = r; ntbDraw();
   });
 }
 function ntbWhy(reason){
+  if (reason === "iosw") return jcT("ntb_info_iosw");
   return jcT(reason === "denied" ? (typeof jcPushIos === "function" && jcPushIos() ? "ntb_why_denied_ios" : "ntb_why_denied") : "ntb_why_" + reason);
 }
 function ntbOpenBell(){

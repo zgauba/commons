@@ -617,7 +617,7 @@ function ahsCard(card){
   var st = ahs.st;
   if (!st || st === "fail" || !st.public_key) return;
   var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
-  if (dev === "ios") { c.ntb = "ios"; c.t = jcT("ahs_fy_install_t"); c.href = "help/install/"; }
+  if (dev === "ios") { c.ntb = st.devices > 0 ? "iosw" : "ios"; c.t = jcT(c.ntb === "iosw" ? "ntb_iosw_t" : "ahs_fy_install_t"); c.href = "help/install/"; }
   else if (dev === "unsupported") { c.ntb = "unsupported"; c.t = jcT("ahs_fy_open_t"); c.href = "help/install/"; }
   else if (dev === "denied") { c.ntb = "denied"; c.t = jcT("ahs_fy_blocked_t"); c.href = "home/?tab=account#notifications"; }
   else if (!st.this_device) { c.ntb = "off"; c.t = jcT("ahs_fy_on_t"); c.href = "home/?tab=account#notifications"; }

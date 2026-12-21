@@ -140,7 +140,7 @@ dialog.sheet .acts{margin:10px 0 6px}
 /* HLF: the compact language button (round, like the ?, 44px target; Zeeshan 2026-12-20) */
 #langBtn{width:44px; height:44px; min-width:44px; padding:0; border-radius:50%; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; line-height:1}
 html[lang="en"] #langBtn{font-size:18px}
-.topbar .help-btn, .hdr-actions .help-btn{width:30px; height:30px; min-width:30px; padding:0; border-radius:50%; font-weight:800; font-size:14px; flex:0 0 auto; margin-inline-end:-4px}
+.topbar .help-btn, .hdr-actions .help-btn{width:30px; height:30px; min-width:30px; padding:0; border-radius:50%; font-weight:800; font-size:14px; flex:0 0 auto; margin-inline-end:-4px; color:var(--jc-ink)}   /* NTB2: white like the language button, not green */
 /* HLF: the ? is a link now (straight to the Help section): same look as the button it was */
 .topbar a.help-btn, .hdr-actions a.help-btn{display:inline-flex; align-items:center; justify-content:center; text-decoration:none; line-height:1}
 .helplist{margin:4px 0 0; padding-inline-start:18px; display:flex; flex-direction:column; gap:8px; font-size:15px; line-height:1.45}

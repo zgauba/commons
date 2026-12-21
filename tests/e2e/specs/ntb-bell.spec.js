@@ -9,11 +9,12 @@ const named = (calls, n) => calls.filter((c) => c.name === n);
 const DANGER = async (page) => page.evaluate(() => { const p = document.createElement("i"); p.style.color = "var(--jc-danger)"; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; });
 
 for (const r of REASONS) {
-  test(`row 5 bell shows only when the card is dismissed AND notifications are off here: ${r}`, async ({ page }) => {
+  // NTB2 (Zeeshan 2026-12-21: "we should show both"): the bell no longer waits for the card to be dismissed
+  test(`row 5 bell shows whenever notifications are off here, card dismissed or not: ${r}`, async ({ page }) => {
     await ntbHub(page, { dev: DEV[r] });
     await page.goto("events/");
     await expect(page.locator("#jcHelpBtn")).toBeVisible();
-    await expect(bell(page), "not dismissed → no bell").toHaveCount(0);
+    await expect(bell(page), "card not dismissed → bell anyway").toBeVisible();
     await setFlag(page);
     await page.goto("events/");
     await expect(bell(page), "dismissed + off → bell").toBeVisible();
@@ -203,15 +204,16 @@ for (const lang of ["en", "ar"]) {
 // on then the red bell icon will disappear and the help and language will still be in their own spots"
 for (const lang of ["en", "ar"]) {
   test(`row 6 the ? and language keep their spots whether the bell shows or not (${lang})`, async ({ page }) => {
-    await ntbHub(page, { lang });
+    const { push } = await ntbHub(page, { lang, dev: { ua: UA.android, existing: { endpoint: EP1, key: KEY1 } }, push: { endpoints: [EP1] } });
     const spots = () => page.evaluate(() => ["jcHelpBtn", "langBtn"].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }));
     for (const p of ["./", "events/"]) {
-      await page.evaluate(() => localStorage.removeItem("jc_ntb_card_off"));
+      push.st.endpoints = [EP1];                                  // on for this device: no bell
       await page.goto(p);
       await expect(page.locator("#langBtn")).toBeVisible();
+      await expect.poll(() => page.evaluate(() => typeof jcPushStatus)).toBe("function");
       await expect(bell(page)).toHaveCount(0);
       const without = await spots();
-      await setFlag(page);
+      push.st.endpoints = [];                                     // switched off here: bell
       await page.goto(p);
       await expect(bell(page)).toBeVisible();
       expect(await spots(), p + ": ? and language unmoved by the bell").toEqual(without);
