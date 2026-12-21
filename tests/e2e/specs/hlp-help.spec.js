@@ -452,3 +452,18 @@ for (const lang of ["en", "ar"]) {
     lang === "ar" ? expect(r.iconLeft).toBeGreaterThan(r.textLeft) : expect(r.iconLeft).toBeLessThan(r.textLeft);
   });
 }
+
+// ── HDR-c row 11: the Organizer tile and bar button in Help (docs/plans/HDR-contract.md) ──
+function sectionText(slug, lang, id) {
+  const sec = H.text[slug][lang].sections.find((s) => s.id === id);
+  return JSON.stringify(sec.b).replace(/\{\{(\w+)\}\}/g, (m, k) => S[lang][k] || m);
+}
+test("HDR-c row 11: Help says the Organizer tile exists, only My Home is always in the bar, Organizer can be hidden (EN + AR)", () => {
+  for (const [lang, tile, only, hide] of [["en", "Organizer tile", "only button that is always there", "hide or move Organizer"], ["ar", "بطاقة التنظيم", "الزر الوحيد الذي يظهر دائماً", "إخفاء التنظيم"]]) {
+    expect(sectionText("home", lang, "commons-home")).toContain(tile);
+    expect(sectionText("home", lang, "bottom-bar")).toContain(only);
+    expect(sectionText("home", lang, "bottom-bar")).toContain(hide);
+    expect(sectionText("organizers", lang, "levels")).toContain(tile);
+    expect(sectionText("organizers", lang, "levels")).not.toMatch(/always/);
+  }
+});
