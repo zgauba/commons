@@ -6,16 +6,20 @@ const { ntbHub, setFlag, bell, LONG_EN, LONG_AR, NO_BELL, shot } = require("./nt
 
 const evRpc = () => Object.fromEntries(Object.entries(eventsBackend().rpc).filter(([k]) => k !== "jc_config_get" && k !== "jc_me_get"));
 
-test("row 8 compact language button: round, 44px, ع / EN, named for the language it switches to — on app, Help, legal and account pages", async ({ page }) => {
+test("row 8 compact language button: a 30px circle like the ?, 44px tap area, ع / EN, named for the language it switches to — on app, Help, legal and account pages", async ({ page }) => {
   await ntbHub(page);
   for (const p of ["./", "events/", "home/", "help/", "legal/privacy/", "account/"]) {
     await page.goto(p);
     const b = page.locator("#langBtn");
     await expect(b, p).toHaveText("ع");
     const r = await b.boundingBox();
-    expect(r.width, p + " width").toBeGreaterThanOrEqual(44);
-    expect(r.height, p + " height").toBeGreaterThanOrEqual(44);
-    expect(Math.abs(r.width - r.height), p + " round").toBeLessThanOrEqual(1);
+    // Zeeshan 2026-12-21: "the language button circle is too big" → the ?'s 30px circle; the tap area stays 44px
+    expect([Math.round(r.width), Math.round(r.height)], p + " 30px circle").toEqual([30, 30]);
+    const hits = await b.evaluate((n) => {
+      const q = n.getBoundingClientRect(), cx = q.left + q.width / 2, cy = q.top + q.height / 2;
+      return [[cx, cy - 20], [cx, cy + 20]].map(([x, y]) => n.contains(document.elementFromPoint(x, y)));
+    });
+    expect(hits, p + " 44px tap area (20px above and below the centre still hit it)").toEqual([true, true]);
     expect(await b.evaluate((n) => getComputedStyle(n).borderRadius), p).toMatch(/50%|\d{3,}px/);
     await expect(b, p).toHaveAttribute("aria-label", "العربية");
   }

@@ -379,4 +379,10 @@ ol.ahssteps{list-style:none; padding-inline-start:0}
 /* with the bell the bar is tight at 320px: close the gaps a little so a short name still fits in full */
 .topbar:has(.ntbbell){gap:6px}
 .topbar:has(.ntbbell) a.home{gap:6px}
+/* the language button: the same 30px circle as the ? (Zeeshan 2026-12-21: "the language button circle is too big");
+   the tap area stays 44px tall (an invisible strip above and below; not sideways, so it never pokes past the header
+   edge or into the button beside it) */
+#langBtn{width:30px; height:30px; min-width:30px; position:relative; font-size:13px; font-weight:800}
+html[lang="en"] #langBtn{font-size:16px}
+#langBtn::after{content:""; position:absolute; inset:-7px 0}
 /* === end NTB === */

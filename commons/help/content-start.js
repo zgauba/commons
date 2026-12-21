@@ -164,7 +164,8 @@ Object.assign(JC_HELP.text, {
             "The bar at the bottom of the screen takes you between sections and {{tab_my_home}}.",
             ["The ? at the top of every screen opens Help at the part about that screen.", [
               "The Help link at the foot of the page goes to the same place.",
-              "In Help, the back arrow takes you back to the screen you were on." ]] ]] ] },
+              "Help opens in its own tab, so the screen you were on stays as it was.",
+              "In the app saved to your iPhone Home Screen, Help opens in Safari." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
           "Three tabs:",
           ["ul", [
@@ -243,7 +244,8 @@ Object.assign(JC_HELP.text, {
             "الشريط أسفل الشاشة ينقلك بين الأقسام و{{tab_my_home}}.",
             ["علامة ? أعلى كل شاشة تفتح المساعدة عند الجزء الخاص بتلك الشاشة.", [
               "رابط المساعدة أسفل الصفحة يأخذك إلى المكان نفسه.",
-              "في المساعدة، سهم الرجوع يعيدك إلى الشاشة التي كنت فيها." ]] ]] ] },
+              "تُفتح المساعدة في علامة تبويب خاصة بها، فتبقى الشاشة التي كنت فيها كما هي.",
+              "في التطبيق المحفوظ على الشاشة الرئيسية لجهاز iPhone، تُفتح المساعدة في Safari." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
           "ثلاث تبويبات:",
           ["ul", [

@@ -39,6 +39,13 @@ Design-guard passes today because the two rule bodies differ (`.ntbinfo` is not 
 At integration: the NTB entry (≈ lines 796–797) status → shipped with the PR number; the AHS decision "For You card: no Not Now"
 (`docs/plans/AHS-contract.md`) is replaced by NTB's dismissable card (this lane's contract already says so; the AHS file is not edited).
 
+## S6. `commons/assets/api.js` (protected): Help opens in its own tab (Zeeshan 2026-12-21, applied in this branch)
+Zeeshan asked for it directly in session ("The help button and footer link should open in a different window/tab ... if the app is saved on the homescreen, it should open in the default browser"), so it is made here, not proposed:
+- The `a[data-help-link]` click handler: always `target="_blank"` + `rel="noopener"` (inside Help: same tab); in the iOS 17+ Home Screen app, `location.href = "x-safari-" + href` instead (his Activity Playbook method). Replaces the same-tab-unless-typed rule and its `jc_help_from_app` marker.
+- Deleted as dead: `jcTypedForms`, `jcFormKey`, the `input` listener, `jcTypedInput`, `jcSelectChanged` (only that rule used them).
+- `commons/help/content.js` (not protected): the back arrow's history step and `jcHelpFromApp` / `JC_HELP_DEPTH` removed (nothing sets the marker now).
+- `commons/assets/app.css` (protected): the 30px language button is **added inside the NTB block** (overrides HLF's 44px rule; fold into that rule at integration).
+
 ## Not a shared-file change, listed so nothing is missed
 
 - Every page that loads the strings gained one line `<script src="…assets/strings/ntb.js"></script>` after `hlp.js` (28 HTML pages; required by `strings-parity.spec.js`, "every pack file is loaded"). Additions only.
