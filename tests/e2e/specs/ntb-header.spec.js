@@ -30,7 +30,8 @@ test("row 8 compact language button: a 30px circle like the ?, 44px tap area, ع
       const ink = base + (m.actualBoundingBoxDescent - m.actualBoundingBoxAscent) / 2;
       return ink - L / 2 + (parseFloat(c.paddingTop) - parseFloat(c.paddingBottom)) / 2;   // below the circle's centre, px
     });
-    expect(Math.abs(inkOff), p + " ع centred in the circle (px off)").toBeLessThanOrEqual(1);
+    // Apple fonts (what iPhones draw): within 1px. CI's Linux fonts draw ع a little differently: within 2px (it was 2.4–2.9px low before the fix).
+    expect(Math.abs(inkOff), p + " ع centred in the circle (px off)").toBeLessThanOrEqual(process.platform === "darwin" ? 1 : 2);
     await expect(b, p).toHaveAttribute("aria-label", "العربية");
   }
   // the other round / .lang controls are unchanged: the ? stays 30px, and a window's Close stays a pill (not a round 44px button)
