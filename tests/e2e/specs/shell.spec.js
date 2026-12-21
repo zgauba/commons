@@ -2,7 +2,7 @@
 // The bar reads jc_me_get.account.prefs.shell; Settings writes it with jc_prefs_set (whole object
 // replaced server-side, so the client merges into a FRESH copy). Module flags are re-read live.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
+const { stubBackend, askedSince, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
 const { signIn } = require("./backends");
 
 const EVENTS_ON = { events: { enabled: true }, bookings: { enabled: false }, pets: { enabled: false } };
@@ -83,8 +83,9 @@ test("Settings: hide, reorder, start page → exact merged jc_prefs_set → bar 
   const before = calls.length;
   await page.locator("#saveShell").click();
   await expect(page.locator("#shellMsg")).toHaveText("Saved. Your bar is updated.");
-  const sent = calls.slice(before).filter((c) => c.kind === "rpc").map((c) => c.name);
-  expect(sent).toEqual(["jc_me_get", "jc_prefs_set"]);                       // read fresh, then write
+  const sent = askedSince(calls, before);
+  expect(sent.names).toEqual(["jc_me_get", "jc_prefs_set"]);                 // read fresh, then write
+  expect(sent.bell).toBeLessThanOrEqual(1);                                  // the bell's one read may land late
   expect(calls.find((c) => c.name === "jc_prefs_set").args).toEqual({ p_prefs: {
     x: 1, shell: { v: 1, tabs: ["events"], start: "events", known: ["commons", "events", "admin"] } } });   // never "admin"
   await expect.poll(() => bar(page)).toEqual(["events", "admin", "home"]);              // at once, no reload

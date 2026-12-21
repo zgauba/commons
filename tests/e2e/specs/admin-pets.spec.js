@@ -5,7 +5,7 @@
 // Strays / Needs help chips or Reported strays here any more. The server still sends strays until CC-7d archives
 // them: the fixture keeps two (Archie active, Zed archived) and the page must never show them.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, CONFIG } = require("./stub");
+const { stubBackend, askedSince, ok, raise, CONFIG } = require("./stub");
 const { adminBackend, signIn } = require("./backends");
 
 const ID = (n) => "44444444-dddd-4ddd-8ddd-00000000000" + n;
@@ -329,7 +329,10 @@ test("search: name, home or village narrows every count; the box keeps focus; as
   await expect(page.locator("#paSearch")).toHaveValue("tom");                       // kept across the chip
   await page.locator("#paSearch").fill("zzz");
   await expect(page.locator("#paNone")).toHaveText("No pets here match \u201czzz\u201d.");
-  expect(calls.length).toBe(n);
+  const asked = askedSince(calls, n);
+  expect(asked.names).toEqual([]);                                                  // searching never asks the server
+  expect(asked.other).toEqual([]);                                                  // no sign-in, image or other request either
+  expect(asked.bell).toBeLessThanOrEqual(1);                                        // the bell's one read may land late
 });
 
 test("an animal's Admin button wins over a chip or a search: Back always finds it", async ({ page }) => {

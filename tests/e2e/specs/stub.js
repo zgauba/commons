@@ -179,4 +179,21 @@ async function stubBackend(page, opts = {}) {
 
 
 
-module.exports = { stubBackend, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };
+/**
+ * askedSince(calls, from) — the RPC names the page sent after calls[from], without the bell's status read.
+ * The notifications bell (nav.js NTB) reads jc_push_status once per page view, after push.js has loaded on its own,
+ * so it can land after any "the page is ready" check (CI run 50819247774: it was the 16th of 15).
+ * bell = how many of those reads fell in the window: a page view makes at most one, so a window that must ask the
+ * server nothing expects names [] and bell <= 1 — a search that asked jc_push_status per keystroke still fails.
+ * other = everything else the page sent (auth, storage, unstubbed paths) as "kind:name"; the bell sends none of it.
+ */
+function askedSince(calls, from) {
+  const rpcs = calls.slice(from).filter((c) => c.kind === "rpc");
+  return {
+    names: rpcs.filter((c) => c.name !== "jc_push_status").map((c) => c.name),
+    bell: rpcs.filter((c) => c.name === "jc_push_status").length,
+    other: calls.slice(from).filter((c) => c.kind !== "rpc").map((c) => c.kind + ":" + c.name),
+  };
+}
+
+module.exports = { stubBackend, askedSince, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };
