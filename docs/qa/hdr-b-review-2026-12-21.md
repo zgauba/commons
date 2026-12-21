@@ -30,3 +30,11 @@ No overlap or touching at 320/375/393 in EN/AR (measured). Place is one line; "â
 
 ## Existing test assertions edited
 Header-name assertions that read "Jubail Commons" / "E2E Test Commons" in `#homeLink` / `#brand` now read "Commons" + the place (`account`, `events`, `home`, `landing`); `ntb-header` / `ntb-bell` long-name cases stretch the place line (`ntb-x.js` gains a `place` option); `landing.spec` dot-share test names Borrow as the second exception; `stub.js` CONFIG gains `brand.place` (as HDR-a made it live).
+
+## Merge evidence
+
+TIER: 2
+CODE-REVIEW: critical=0 high=0 head=f6ea82a2c7aea736bf3876b42ec563fd37311bb3
+EVALUATOR: READY head=e6580a3ee6e9fe54f30ce95cccce5e49a9f797be contract=2df6fb5f
+
+Commits after the code review (4a797fc, 6f76e47, e6580a3) change tests, docs and images only; no app code.
