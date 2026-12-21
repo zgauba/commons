@@ -34,7 +34,7 @@ Object.assign(JC_STRINGS.en, {
     hv2_tile_events: "Community events, mapped", hv2_tile_bookings: "Book courts and pitches",
     hv2_tile_pets: "The neighborhood pet directory", hv2_tile_cats: "Feeding, care and the cat register",
     hv2_tile_community: "Find a home in the community, get directions", hv2_tile_marketplace: "Buy, sell and give away",
-    hv2_tile_borrow: "Borrow and lend among neighbours",
+    hv2_tile_borrow: "Borrow and lend among neighbours", hv2_tile_admin: "Run what your role looks after",
     /* What You Can Do Here: a bold lead, then the rest (H4; Marketplace and Borrow in the positive copy, H7) */
     hv2_x_events_b: "Sign your home up", hv2_x_events: "for community events, and see every home taking part on the map.",
     hv2_x_bookings_b: "Book a court or pitch", hv2_x_bookings: "in a few taps; your bookings stay in My Bookings.",
@@ -75,7 +75,7 @@ Object.assign(JC_STRINGS.ar, {
     hv2_tile_events: "فعاليات المجتمع على الخريطة", hv2_tile_bookings: "احجز الملاعب",
     hv2_tile_pets: "دليل حيوانات الحي الأليفة", hv2_tile_cats: "الإطعام والرعاية وسجل القطط",
     hv2_tile_community: "اعثر على منزل في المجتمع واحصل على الاتجاهات", hv2_tile_marketplace: "بيع وشراء وإهداء",
-    hv2_tile_borrow: "الإعارة والاستعارة بين الجيران",
+    hv2_tile_borrow: "الإعارة والاستعارة بين الجيران", hv2_tile_admin: "أدِر ما يخص دورك",
     hv2_x_events_b: "سجّل منزلك", hv2_x_events: "في فعاليات المجتمع، وشاهد كل المنازل المشاركة على الخريطة.",
     hv2_x_bookings_b: "احجز ملعباً", hv2_x_bookings: "بضغطات قليلة؛ تبقى حجوزاتك في «حجوزاتي».",
     hv2_x_pets_b: "أضف حيوانك الأليف،", hv2_x_pets: "أو أبلغ عن حيوان مفقود، أو أخبر جارك أنك رأيت حيوانه.",
