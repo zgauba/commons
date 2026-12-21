@@ -103,6 +103,8 @@ for (const lang of ["en", "ar"]) {
 
 test("row 4 Dismiss Anyway: the card is gone at once, the flag is set, the bell appears, and no request is made", async ({ page }) => {
   await ntbHub(page);
+  // the Commons home's own push-status read on load must have settled first, or a slow run counts it as the dismissal's
+  await expect(page.locator("#foryou")).toHaveAttribute("data-ahs-read", /^(ok|fail)$/);
   const reqs = [];
   page.on("request", (r) => { if (!r.url().startsWith("data:")) reqs.push(r.url()); });
   await page.locator("#ntbDismiss").click();
