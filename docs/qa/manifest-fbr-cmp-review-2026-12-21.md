@@ -15,7 +15,7 @@ Docs-only. Read-only queries on Supabase project `qrpxfssdeeuzmsmlbtbu` (list_mi
 Not re-verified: all non-Supabase layers keep their 2026-12-20 dates. Delta attribution (inference from the FBR-a and CMP-a migration files, not isolated live): jc_private +6 and trigger +1 = FBR-a; tables +2 and 15 new public functions = CMP-a; 3 new public functions = FBR-a; HDR-a 0 functions (public 3+15=18, authenticated 3+9=12, both exact), no tables or triggers. HDR-a's migration is applied live by another lane; its PR (file, zgauba/commons#163: constraint `jc_communities_brand_place_check`, no function/grant/policy changes) is not merged, which is the whole 84 vs 83 gap.
 
 ## Merge evidence
-TIER: 1
+TIER: 2
 EVALUATOR: NOT READY head=03adcf8e914ba8810602cd298008e222a1b48e65 contract=none
 CODE-REVIEW: critical=0 high=0 head=03adcf8e914ba8810602cd298008e222a1b48e65
 
