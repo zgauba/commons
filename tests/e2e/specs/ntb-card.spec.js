@@ -1,0 +1,148 @@
+// NTB (docs/plans/NTB-contract.md rows 1–4): the For You notifications card as bullets under a key line, its Dismiss
+// button, the warning before it, and "dismissed" kept on this phone only. Every module on. Screenshots: NTB_SHOTS=1.
+const { test, expect, devices } = require("@playwright/test");
+const { hubMarket } = require("./backends");
+const { ntbHub, setFlag, flag, bell, card, DEV, REASONS, bulletGaps, shot } = require("./ntb-x");
+
+const KEY_EN = {
+  ios: "Notifications won't work until you add Commons to your Home Screen.",
+  off: "Notifications won't work until you turn them on.",
+  denied: "Notifications won't work until you allow them in Settings.",
+  unsupported: "Notifications won't work in this browser. Open Commons in Chrome or Safari.",
+};
+const KEY_AR = {
+  ios: "لن تعمل الإشعارات حتى تضيف كومنز إلى الشاشة الرئيسية.",
+  off: "لن تعمل الإشعارات حتى تفعّلها.",
+  denied: "لن تعمل الإشعارات حتى تسمح بها من الإعدادات.",
+  unsupported: "لن تعمل الإشعارات في هذا المتصفح. افتح كومنز في كروم أو سفاري.",
+};
+
+for (const r of REASONS) {
+  for (const lang of ["en", "ar"]) {
+    test(`row 1 card: bullets + info note, ${r} ${lang}`, async ({ page }) => {
+      await ntbHub(page, { dev: DEV[r], lang });
+      await expect(card(page)).toHaveCount(1);
+      const note = card(page).locator(".ntbnote");
+      await expect(note.locator(".ntbinfo")).toBeVisible();
+      await expect(note.locator(".ntbinfo")).toHaveAttribute("aria-hidden", "true");
+      await expect(note).toHaveText((lang === "ar" ? KEY_AR : KEY_EN)[r]);
+      expect(await card(page).locator("ul > li").count()).toBeGreaterThanOrEqual(r === "ios" ? 3 : 2);
+      await expect(card(page).locator("b")).not.toHaveText("");                            // the title stays
+      expect(await card(page).locator(".meta").evaluate((n) => n.tagName + (n.innerText.includes("\\n1 ") ? "-joined" : ""))).toBe("DIV");
+      if (lang === "ar") {                                                                 // the icon at the start edge = right
+        const i = await note.locator(".ntbinfo").boundingBox(), t = await note.locator("span").boundingBox();
+        expect(i.x).toBeGreaterThan(t.x);
+      }
+      if (r === "ios") {                                                                    // space after each main bullet and its sub-bullets
+        const g = await bulletGaps(card(page).locator("ul.ntbsteps"));
+        expect(g.between, "between main bullets").toBeGreaterThanOrEqual(12);
+        expect(g.between, "more than a bullet's own sub-bullets").toBeGreaterThan(g.within + 6);
+      }
+      await shot(page, `card-${r}-${lang}`, page.locator("#foryou"));
+    });
+  }
+}
+
+test("row 1 card bullets: iPhone steps in order, with sub-bullets, already added? and the WhatsApp line", async ({ page }) => {
+  await ntbHub(page);
+  const items = await card(page).locator("ul.ntbsteps > li").evaluateAll((ns) => ns.map((n) => n.firstChild.textContent.trim()));
+  expect(items).toEqual(["Add Commons to your Home Screen", "Open Commons from the new icon and sign in", "Turn On Notifications",
+    "Already added? Open Commons from your Home Screen.", "Opened from WhatsApp? Open this page in Safari first."]);
+  expect(await card(page).locator("ul.ntbsteps > li > ul > li").count()).toBe(3);
+});
+
+test("row 2 Dismiss: its own button beside the card's link, ≥ 44px, Title Case, EN + AR; no other For You card has one", async ({ page }) => {
+  const forMe = { market: hubMarket({ borrow: { to_answer: [{ id: "r1", title: "Drill" }] } }) };
+  await ntbHub(page, { forMe });
+  await expect(page.locator("#fyList > li")).toHaveCount(2);                               // a Marketplace to-do + the notifications card
+  const d = page.locator("#ntbDismiss");
+  await expect(d).toHaveCount(1);
+  expect(await d.evaluate((n) => n.tagName + ":" + !!n.closest("a.fy"))).toBe("BUTTON:false");
+  expect(await d.evaluate((n) => n.previousElementSibling.matches("a.fy.ahs"))).toBe(true);
+  await expect(d).toHaveText("Dismiss");
+  const r = await d.boundingBox();
+  expect(r.width).toBeGreaterThanOrEqual(44);
+  expect(r.height).toBeGreaterThanOrEqual(44);
+  const room = (sel) => card(page).locator(sel).evaluate((n) => n.getBoundingClientRect().right - parseFloat(getComputedStyle(n).paddingRight));   // where the text may reach
+  expect(await room(".kicker"), "the kicker keeps clear of it").toBeLessThanOrEqual(r.x + 1);
+  expect(await room("b"), "the title keeps clear of it").toBeLessThanOrEqual(r.x + 1);
+  await expect(page.locator("#fyList button.fyseen")).toHaveCount(1);                      // only the notifications card gains one
+  await page.evaluate(() => localStorage.setItem("jc_lang", "ar"));
+  await page.reload();
+  await expect(page.locator("#ntbDismiss")).toHaveText("تجاهل");
+  const ra = await page.locator("#ntbDismiss").boundingBox(), ca = await card(page).boundingBox();
+  expect(ra.x, "Arabic: the button is on the left (the end side)").toBeLessThan(ca.x + ca.width / 2);
+});
+
+for (const lang of ["en", "ar"]) {
+  test(`row 3 Dismiss warns first: a window with the reason, bullets and two buttons; Keep Card / Esc / outside tap leave everything as it was — ${lang}`, async ({ page }) => {
+    await ntbHub(page, { lang });
+    const btn = page.locator("#ntbDismiss");
+    for (const how of ["keep", "esc", "outside"]) {
+      await btn.click();
+      const d = page.locator("dialog#ntbWarnSheet");
+      await expect(d).toHaveAttribute("open", "");
+      await expect(d.locator(".sheethead h2")).toHaveText(lang === "ar" ? "لن تعمل الإشعارات" : "Notifications won't work");
+      await expect(d.locator(".ntbnote")).toHaveText((lang === "ar" ? KEY_AR : KEY_EN).ios);
+      await expect(d.locator(".ntbnote .ntbinfo")).toBeVisible();
+      await expect(d.locator("ul > li")).toHaveText(lang === "ar" ? "سيذكّرك جرس أحمر في الأعلى؛ اضغط عليه لمعرفة الخطوات." : "A red bell at the top will remind you; tap it for the steps.");
+      await expect(d.locator("#ntbKeep")).toHaveText(lang === "ar" ? "إبقاء البطاقة" : "Keep Card");
+      await expect(d.locator("#ntbGo")).toHaveText(lang === "ar" ? "تجاهل على أي حال" : "Dismiss Anyway");
+      expect(await d.evaluate((n) => n.tagName), "the app's window, not window.confirm").toBe("DIALOG");
+      if (how === "keep") { await shot(page, `dismiss-warning-${lang}`); await d.locator("#ntbKeep").click(); }
+      else if (how === "esc") await page.keyboard.press("Escape");
+      else await page.mouse.click(4, 4);
+      await expect(page.locator("dialog#ntbWarnSheet")).toHaveCount(0);
+      await expect(card(page)).toHaveCount(1);
+      expect(await flag(page)).toBeNull();
+      await expect(bell(page)).toHaveCount(0);
+      await expect(btn).toBeFocused();
+    }
+  });
+}
+
+test("row 4 Dismiss Anyway: the card is gone at once, the flag is set, the bell appears, and no request is made", async ({ page }) => {
+  await ntbHub(page);
+  // the Commons home's own push-status read on load must have settled first, or a slow run counts it as the dismissal's
+  await expect(page.locator("#foryou")).toHaveAttribute("data-ahs-read", /^(ok|fail)$/);
+  const reqs = [];
+  page.on("request", (r) => { if (!r.url().startsWith("data:")) reqs.push(r.url()); });
+  await page.locator("#ntbDismiss").click();
+  await page.locator("#ntbGo").click();
+  await expect(card(page)).toHaveCount(0);
+  await expect(bell(page)).toBeVisible();
+  await expect(bell(page)).toBeFocused();                                                  // focus moves to the bell, not the page top
+  expect(await flag(page)).toBe("1");
+  expect(reqs, "no network request from the dismissal").toEqual([]);
+});
+
+test("row 4 dismissed stays dismissed: reload, another page and back, sign out + in; another phone shows the card again", async ({ page, browser, baseURL }) => {
+  await ntbHub(page);
+  await page.locator("#ntbDismiss").click();
+  await page.locator("#ntbGo").click();
+  await expect(card(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator("#fyEmpty")).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  await page.goto("events/");
+  await page.goto("./");
+  await expect(page.locator("#fyEmpty")).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  await page.goto("home/?tab=account");                                                    // sign out + sign in again
+  await page.locator("#signOut").click();
+  await expect(page).toHaveURL(/\/commons\/(account\/)?$/);
+  await page.goto("account/");
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("correct-horse");
+  await page.locator("#go").click();
+  await expect(page.locator("#hub")).toBeVisible();
+  await expect(page.locator("#fyEmpty")).toBeVisible();
+  await expect(card(page)).toHaveCount(0);
+  // another phone = a fresh browser context: nothing stored there
+  const other = await browser.newContext({ ...devices["iPhone 13"], baseURL, serviceWorkers: "block" });
+  const p2 = await other.newPage();
+  await ntbHub(p2);
+  await expect(card(p2)).toHaveCount(1);
+  await expect(bell(p2)).toHaveCount(0);
+  await other.close();
+});

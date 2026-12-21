@@ -367,3 +367,25 @@ ol.ahssteps{list-style:none; padding-inline-start:0}
 /* round 2: space between steps, so each step and its actions read as one block */
 .helplist.ahssteps, .install .helplist{gap:14px}
 /* /HLB lane */
+/* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md */
+.ntbbell{width:44px; height:44px; min-width:44px; padding:0; border-radius:50%; flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center;
+  border:1px solid var(--jc-line); background:var(--jc-surface); color:var(--jc-danger); cursor:pointer; line-height:1}
+.ntbbell:active{background:var(--jc-surface-2)}
+/* the same 30px circle as the ? and the language button (Zeeshan 2026-12-21: "The bell icon circle shouldnt be bigger than
+   the other two icons"); the tap area stays 44px tall, as on the language button */
+.ntbbell{width:30px; height:30px; min-width:30px; position:relative}
+.ntbbell svg{width:17px; height:17px}
+.ntbbell::after{content:""; position:absolute; inset:-7px 0}
+/* key information: the circled "i" at the start edge (right in Arabic), then the line */
+.ntbnote{display:flex; align-items:flex-start; gap:10px; margin:8px 0; font-size:14px; line-height:1.45; color:var(--jc-ink); text-align:start}
+.ntbinfo{flex:0 0 18px; align-self:flex-start; color:var(--jc-accent); margin-top:3px}
+.ntbsteps{margin:6px 0 0; padding-inline-start:20px; list-style-type:disc; display:flex; flex-direction:column; gap:14px; font-size:14px; line-height:1.45; text-align:start}
+.ntbsteps ul{margin:4px 0 0; padding-inline-start:18px; display:flex; flex-direction:column; gap:3px; list-style-type:circle}
+/* no gap change with the bell: the ? and language keep their spots whether it shows or not (Zeeshan 2026-12-21) */
+/* the language button: the same 30px circle as the ? (Zeeshan 2026-12-21: "the language button circle is too big");
+   the tap area stays 44px tall (an invisible strip above and below; not sideways, so it never pokes past the header
+   edge or into the button beside it) */
+#langBtn{width:30px; height:30px; min-width:30px; position:relative; font-size:13px; font-weight:800}
+html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hangs below the line: lift it ~2px to the circle's middle (Zeeshan 2026-12-21) */
+#langBtn::after{content:""; position:absolute; inset:-7px 0}
+/* === end NTB === */

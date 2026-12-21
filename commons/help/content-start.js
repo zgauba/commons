@@ -164,7 +164,8 @@ Object.assign(JC_HELP.text, {
             "The bar at the bottom of the screen takes you between sections and {{tab_my_home}}.",
             ["The ? at the top of every screen opens Help at the part about that screen.", [
               "The Help link at the foot of the page goes to the same place.",
-              "In Help, the back arrow takes you back to the screen you were on." ]] ]] ] },
+              "Help opens in its own tab, so the screen you were on stays as it was.",
+              "In the app saved to your iPhone Home Screen (iOS 17 or later), Help opens in Safari." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
           "Three tabs:",
           ["ul", [
@@ -243,7 +244,8 @@ Object.assign(JC_HELP.text, {
             "الشريط أسفل الشاشة ينقلك بين الأقسام و{{tab_my_home}}.",
             ["علامة ? أعلى كل شاشة تفتح المساعدة عند الجزء الخاص بتلك الشاشة.", [
               "رابط المساعدة أسفل الصفحة يأخذك إلى المكان نفسه.",
-              "في المساعدة، سهم الرجوع يعيدك إلى الشاشة التي كنت فيها." ]] ]] ] },
+              "تُفتح المساعدة في علامة تبويب خاصة بها، فتبقى الشاشة التي كنت فيها كما هي.",
+              "في التطبيق المحفوظ على الشاشة الرئيسية لجهاز iPhone (iOS 17 أو أحدث)، تُفتح المساعدة في Safari." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
           "ثلاث تبويبات:",
           ["ul", [
@@ -348,7 +350,13 @@ Object.assign(JC_HELP.text, {
             "Then come back and tap {{wp_turn_on}}." ]] ] },
         { id: "for-you", h: "For You and notifications", b: [
           ["ul", [
-            "If notifications are off on your phone, {{hv2_fy}} on the Commons home shows a to-do card that takes you to the steps.",
+            ["If notifications are off on your phone, {{hv2_fy}} on the Commons home shows a to-do card that takes you to the steps.", [
+              "The card opens with a note on why notifications won't work yet, then the steps as a list.",
+              "Tap {{ntb_dismiss}} to close it. A window warns that notifications won't work, and {{ntb_warn_go}} hides the card for good on this phone.",
+              "On iPhone, Safari and the Home Screen app keep their own settings, so a card dismissed in Safari shows once more in the Home Screen app." ]],
+            ["Once the card is dismissed and notifications are still off, a red bell with a slash shows at the top of every screen, just before the ? and language buttons.", [
+              "Tap it to see why notifications are off and where the steps are.",
+              "The bell goes away when you turn notifications on." ]],
             ["When something new arrives, it also appears in {{hv2_fy}} as a news card.", [
               "Tapping a notification opens the item.",
               "The card stays there until you tap {{inb_seen}}." ]] ]] ] },
@@ -398,7 +406,13 @@ Object.assign(JC_HELP.text, {
             "ثم عد واضغط {{wp_turn_on}}." ]] ] },
         { id: "for-you", h: "لك والإشعارات", b: [
           ["ul", [
-            "إذا كانت الإشعارات متوقفة على هاتفك فستعرض {{hv2_fy}} في الصفحة الرئيسية بطاقة مهمة تأخذك إلى الخطوات.",
+            ["إذا كانت الإشعارات متوقفة على هاتفك فستعرض {{hv2_fy}} في الصفحة الرئيسية بطاقة مهمة تأخذك إلى الخطوات.", [
+              "تبدأ البطاقة بملاحظة عن سبب عدم عمل الإشعارات، ثم الخطوات في قائمة.",
+              "اضغط {{ntb_dismiss}} لإغلاقها. تظهر نافذة تحذّر من أن الإشعارات لن تعمل، ثم يخفي {{ntb_warn_go}} البطاقة نهائياً على هذا الهاتف.",
+              "على الآيفون، لكل من سفاري وتطبيق الشاشة الرئيسية إعداداته الخاصة، لذا تظهر البطاقة التي تجاهلتها في سفاري مرة أخرى في تطبيق الشاشة الرئيسية." ]],
+            ["بعد تجاهل البطاقة وبقاء الإشعارات متوقفة، يظهر في أعلى كل شاشة جرس أحمر عليه خط مائل قبل زرّي ? واللغة.", [
+              "اضغط عليه لتعرف سبب توقف الإشعارات وأين الخطوات.",
+              "يختفي الجرس عندما تفعّل الإشعارات." ]],
             ["عند وصول جديد يظهر أيضاً في {{hv2_fy}} كبطاقة خبر.", [
               "الضغط على الإشعار يفتح العنصر.",
               "تبقى البطاقة هناك حتى تضغط {{inb_seen}}." ]] ]] ] },
