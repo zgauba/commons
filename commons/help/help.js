@@ -106,7 +106,7 @@ function search(q){
 function resultsHtml(q){
   if (!q.trim()) return "";
   var r = search(q);
-  if (!r.length) return '<p class="help" role="status" id="helpNone">' + esc(ui("none")) + "</p>";
+  if (!r.length) return '<p class="help" role="status" id="helpNone">' + esc(ui("none")) + "</p>" + jcFeedbackAskHtml("helpAskNone");   /* FBR */
   return '<h2 class="group">' + esc(ui("results")) + "</h2>" +
     '<ul class="setrows helprows" id="helpResults">' + r.map(function(x){
       return "<li>" + '<a class="setrow" href="' + esc(href(x.slug, x.id)) + '"><span><b>' + esc(x.title) + "</b><small>" + esc(x.sub) + "</small></span>" + JC_CHEVRON + "</a></li>";
@@ -122,12 +122,16 @@ function index(){
     jcSearchHtml({ id: "helpQ", placeholder: ui("search"), value: q }) +
     '<div id="helpFound">' + resultsHtml(q) + "</div>" +
     '<div id="helpTopics"' + (q.trim() ? " hidden" : "") + ">" + group("start") + group("sections") + group("organizers") + "</div>" +
+    jcFeedbackAskHtml("helpAsk") +                                  /* FBR: every Help page ends with Ask Us */
     '<div class="legnav"><a class="btn ghost" id="toHome" href="' + ROOT + '">' + esc(ui("back_home")) + "</a></div>";
   el("helpQ").addEventListener("input", function(){
     var v = el("helpQ").value;
     el("helpFound").innerHTML = resultsHtml(v);
     el("helpTopics").hidden = !!v.trim();
+    jcFeedbackAskWire("helpAskNone", "help");                   /* FBR */
   });
+  jcFeedbackAskWire("helpAskNone", "help");
+  jcFeedbackAskWire("helpAsk", "help");
 }
 
 function guide(){
@@ -149,7 +153,9 @@ function guide(){
     '<article class="legal"><h1>' + esc(tx.title) + "</h1>" +
     (visible(p) ? '<p class="sub">' + esc(tx.lede) + "</p>" : "") + body + "</article>" +
     (visible(p) && rel.length ? '<h2 class="group">' + esc(ui("related")) + "</h2>" + rows(rel) : "") +
+    jcFeedbackAskHtml("helpAsk") +                                  /* FBR: the question goes with this Help section */
     '<div class="legnav"><a class="btn ghost" id="toHome" href="' + ROOT + '">' + esc(ui("back_home")) + "</a></div>";
+  jcFeedbackAskWire("helpAsk", "help/" + SLUG);
 }
 
 function render(){

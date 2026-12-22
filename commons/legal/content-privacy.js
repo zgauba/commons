@@ -81,7 +81,8 @@ en: [
 ]],
 ["h3", "Feedback"],
 ["t", ["What", "Why"], [
-["Your message, your home (not your account) and the page you sent it from", "So the person who runs Commons can read it and follow up"]
+["Your message, your home (not your account) and the page you sent it from", "So the person who runs Commons, and for a request the admins of that section, can read it and follow up"],
+["Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), or the WhatsApp number you typed. For an event request: the kind of event and whether you would like to organize it", "So the admins of that section can reach you and plan the event"]
 ]],
 ["h3", "Notifications (optional)"],
 ["t", ["What", "Why"], [
@@ -126,8 +127,9 @@ en: [
 ["", "A cat photo you sent, if a coordinator makes it that cat's photo. Never with your name or home"],
 ["**Your household**", "Your name, your household's sign-ups, bookings, pets and reports about your pets"],
 ["**Organizers in your community** (volunteer neighbours with a role)", "Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see who reported a listing. Community admins see the list of homes and who holds roles"],
+["", "Requests you send (a place, an event, an Info suggestion, an offer to help with Cats): Bookings admins, events organizers, community admins and Cats coordinators see the requests for their section, with your home. Only admins added by name see the contact you chose; someone who holds only the community code does not"],
 ["**Other volunteers in a programme you join**", "Your name. Never your contact details"],
-["**The person who runs Commons**", "Feedback, with the home it came from. As administrator of the database he can reach any data in it, and does so only to run, fix or protect the service"],
+["**The person who runs Commons**", "Feedback, with the home it came from and the contact you chose. As administrator of the database he can reach any data in it, and does so only to run, fix or protect the service"],
 ["**People outside your community**", "Nothing about you or any household. A visitor who is not signed in sees only the community's name, its villages, its sections and any banner an organizer has posted"]
 ]],
 ["p", "A lender sees which home asked to borrow their item. The poster of a listing never sees who reported it."],
@@ -138,7 +140,7 @@ en: [
 ["t", ["Company", "What it does for Commons", "What it handles", "Where"], [
 ["**Supabase** (Supabase, Inc.)", "The database, sign-in and its emails, photo storage and scheduled jobs", "Everything in section 3", "Stored in **India** (Mumbai). The company is in the **United States**"],
 ["**Cloudflare** (Cloudflare, Inc.)", "Serves the app's pages", "Your IP address and the pages your browser asks for", "Its worldwide network. The company is in the **United States**"],
-["**Resend** (Resend, Inc.)", "Sends email from a commons.ae address", "The alert to the person who runs Commons that feedback arrived (home labels only, never the text). Where an account email, such as a password reset, is sent from a commons.ae address: your email address and that email. A short alert to the person who runs Commons when a nightly backup fails: it names the step that failed and holds no resident data", "**United States**"],
+["**Resend** (Resend, Inc.)", "Sends email from a commons.ae address", "The alert to the person who runs Commons that feedback arrived (home labels only, never the text or contact details). Where an account email, such as a password reset, is sent from a commons.ae address: your email address and that email. A short alert to the person who runs Commons when a nightly backup fails: it names the step that failed and holds no resident data", "**United States**"],
 ["**Healthchecks.io** (SIA Monkey See Monkey Do)", "Notices when the nightly backup does not report in", "A signal that a backup ran, with its time. No resident data", "**Latvia** (European Union)"],
 ["**OpenStreetMap Foundation**", "Street map images", "Your IP address and which part of the map you look at. Your device asks for these directly", "United Kingdom and its worldwide servers"],
 ["**Esri**", "Satellite map images", "The same", "**United States** and its worldwide servers"],
@@ -166,7 +168,7 @@ en: [
 ["Borrow requests", "7 days after they are declined, withdrawn or lapse; 30 days after an item is returned"],
 ["Reports on a listing", "Deleted with the listing"],
 ["Photos you remove or replace", "Deleted from storage within a day. The photo of a pet you remove is kept 30 days so you can restore it"],
-["Feedback", "12 months after it is read, and never more than 24 months"],
+["Feedback", "The message: 12 months after it is handled (read by the person who runs Commons; for a request, marked done by that section\'s admins), and never more than 24 months. Contact details: 90 days after it is handled, or at once when you delete your account"],
 ["Notification devices", "Until you turn notifications off, sign out or delete your account; or 90 days after the device was last seen. Queued notifications: 7 days"],
 ["Your pet's profile", "You remove it or your household leaves. A removed pet's record is then deleted after about 30 days, with its photo, its sightings and its care notes"],
 ["Event sign-ups", "That your home took part is kept as the community's history. Your answers, notes and any pin set for that event are cleared 30 days after the event closes, or sooner if the last member of your household leaves"],
@@ -297,7 +299,8 @@ ar: [
 ]],
 ["h3", "الملاحظات والاقتراحات"],
 ["t", ["ماذا", "لماذا"], [
-["رسالتك ومنزلك (لا حسابك) والصفحة التي أرسلتها منها", "ليقرأها من يدير كومنز ويتابعها"]
+["رسالتك ومنزلك (لا حسابك) والصفحة التي أرسلتها منها", "ليقرأها من يدير كومنز، ومشرفو القسم المعني إن كانت طلباً، ويتابعوها"],
+["فقط إذا اخترت أن يُتواصل معك بشأنها: رابط إلى حسابك يُقرأ منه بريد حسابك الحالي (دون الاحتفاظ بنسخة منه)، أو رقم واتساب الذي كتبته. ولطلب فعالية: نوع الفعالية وهل تودّ تنظيمها", "ليتمكن مشرفو ذلك القسم من التواصل معك والتخطيط للفعالية"]
 ]],
 ["h3", "الإشعارات (اختيارية)"],
 ["t", ["ماذا", "لماذا"], [
@@ -342,8 +345,9 @@ ar: [
 ["", "صورة قطة أرسلتها، إذا جعلها المنسّق صورة تلك القطة. ولا تظهر أبداً مع اسمك أو منزلك"],
 ["**أسرتك**", "اسمك، وتسجيلات أسرتك وحجوزاتها وحيواناتها الأليفة والبلاغات عن حيواناتك"],
 ["**المنظّمون في مجتمعك** (جيران متطوعون لديهم دور)", "اسمك، أو بريدك مع إخفاء معظمه، ومنزلك، حيث يحتاج دورهم إلى ذلك. يرى منظّمو الفعاليات التسجيلات والإجابات والدبابيس لفعالياتهم ويمكنهم تنزيل تلك القائمة. ويرى مديرو الملاعب أي منزل حجز، خاصاً كان أم لا. ويرى منسّقو الحيوانات الأليفة والقطط البلاغات المرسلة إليهم ومنزل المُبلِّغ ورقم واتساب إن وُجد. ويرى متطوعو القطط البلاغات المفتوحة دون المنزل أو الرقم. ويرى مديرو السوق من أبلغ عن إعلان. ويرى مديرو المجتمع قائمة المنازل ومن يحمل الأدوار"],
+["", "الطلبات التي ترسلها (مكان، فعالية، اقتراح معلومة، عرض المساعدة في القطط): يرى مشرفو الحجوزات ومنظّمو الفعاليات ومشرفو المجتمع ومنسّقو القطط طلبات قسمهم مع منزلك. ولا يرى طريقة التواصل التي اخترتها إلا المشرفون المضافون بالاسم، لا من يحمل رمز المجتمع فقط"],
 ["**المتطوعون الآخرون في برنامج تنضم إليه**", "اسمك. ولا يرون تفاصيل الاتصال بك أبداً"],
-["**من يدير كومنز**", "الملاحظات والاقتراحات مع المنزل الذي جاءت منه. وبصفته مدير قاعدة البيانات يستطيع الوصول إلى أي بيانات فيها، ولا يفعل ذلك إلا لتشغيل الخدمة أو إصلاحها أو حمايتها"],
+["**من يدير كومنز**", "الملاحظات والاقتراحات مع المنزل الذي جاءت منه وطريقة التواصل التي اخترتها. وبصفته مدير قاعدة البيانات يستطيع الوصول إلى أي بيانات فيها، ولا يفعل ذلك إلا لتشغيل الخدمة أو إصلاحها أو حمايتها"],
 ["**من هم خارج مجتمعك**", "لا شيء عنك ولا عن أي أسرة. والزائر غير المسجّل لا يرى إلا اسم المجتمع وقراه وأقسامه وأي لافتة نشرها منظّم"]
 ]],
 ["p", "يرى المُعير أي منزل طلب استعارة غرضه. ولا يرى صاحب الإعلان أبداً من أبلغ عنه."],
@@ -354,7 +358,7 @@ ar: [
 ["t", ["الشركة", "ما تفعله لكومنز", "ما تعالجه", "الموقع"], [
 ["**Supabase** (Supabase, Inc.)", "قاعدة البيانات وتسجيل الدخول ورسائله وتخزين الصور والمهام المجدولة", "كل ما في القسم 3", "تُخزَّن في **الهند** (مومباي). والشركة في **الولايات المتحدة**"],
 ["**Cloudflare** (Cloudflare, Inc.)", "تقدّم صفحات التطبيق", "عنوان IP الخاص بك والصفحات التي يطلبها متصفحك", "شبكتها العالمية. والشركة في **الولايات المتحدة**"],
-["**Resend** (Resend, Inc.)", "ترسل بريداً إلكترونياً من عنوان commons.ae", "تنبيه لمن يدير كومنز بوصول ملاحظات واقتراحات (تسميات المنازل فقط، لا النص أبداً). وحيث يُرسَل بريد حساب، مثل إعادة تعيين كلمة المرور، من عنوان commons.ae: عنوان بريدك ونص تلك الرسالة. وتنبيه قصير لمن يدير كومنز عند فشل نسخة احتياطية ليلية: يذكر الخطوة التي فشلت ولا يحوي بيانات سكان", "**الولايات المتحدة**"],
+["**Resend** (Resend, Inc.)", "ترسل بريداً إلكترونياً من عنوان commons.ae", "تنبيه لمن يدير كومنز بوصول ملاحظات واقتراحات (تسميات المنازل فقط، لا النص ولا بيانات التواصل أبداً). وحيث يُرسَل بريد حساب، مثل إعادة تعيين كلمة المرور، من عنوان commons.ae: عنوان بريدك ونص تلك الرسالة. وتنبيه قصير لمن يدير كومنز عند فشل نسخة احتياطية ليلية: يذكر الخطوة التي فشلت ولا يحوي بيانات سكان", "**الولايات المتحدة**"],
 ["**Healthchecks.io** (SIA Monkey See Monkey Do)", "ينبّه عندما لا تُبلِّغ النسخة الاحتياطية الليلية عن نفسها", "إشارة بأن نسخة احتياطية جرت، مع وقتها. لا بيانات سكان", "**لاتفيا** (الاتحاد الأوروبي)"],
 ["**مؤسسة OpenStreetMap**", "صور خرائط الشوارع", "عنوان IP الخاص بك وأي جزء من الخريطة تنظر إليه. يطلب جهازك هذه الصور مباشرة", "المملكة المتحدة وخوادمها حول العالم"],
 ["**Esri**", "صور الخرائط بالأقمار الصناعية", "الأمر نفسه", "**الولايات المتحدة** وخوادمها حول العالم"],
@@ -382,7 +386,7 @@ ar: [
 ["طلبات الاستعارة", "7 أيام بعد رفضها أو سحبها أو انقضائها؛ و30 يوماً بعد إرجاع الغرض"],
 ["البلاغات عن إعلان", "تُحذف مع الإعلان"],
 ["الصور التي تزيلها أو تستبدلها", "تُحذف من التخزين خلال يوم. وصورة حيوان أليف تزيله تُحفظ 30 يوماً لتتمكن من استعادته"],
-["الملاحظات والاقتراحات", "12 شهراً بعد قراءتها، ولا تتجاوز 24 شهراً أبداً"],
+["الملاحظات والاقتراحات", "الرسالة: 12 شهراً بعد إنجازها (قراءة من يدير كومنز لها؛ وللطلب، تمييز مشرفي القسم له كمنجز)، ولا تتجاوز 24 شهراً أبداً. بيانات التواصل: 90 يوماً بعد إنجازها، أو فوراً عند حذف حسابك"],
 ["أجهزة الإشعارات", "حتى توقف الإشعارات أو تسجّل الخروج أو تحذف حسابك؛ أو بعد 90 يوماً من آخر ظهور للجهاز. الإشعارات المنتظرة: 7 أيام"],
 ["ملف حيوانك الأليف", "تزيله أنت أو تغادر أسرتك. ثم يُحذف سجل الحيوان المُزال بعد نحو 30 يوماً مع صورته ومشاهداته وملاحظات رعايته"],
 ["تسجيلات الفعاليات", "يُحتفظ بأن منزلك شارك كجزء من تاريخ المجتمع. أما إجاباتك وملاحظاتك وأي دبوس حُدد لتلك الفعالية فتُمسح بعد 30 يوماً من إغلاق الفعالية، أو أبكر إذا غادر آخر فرد من أسرتك"],

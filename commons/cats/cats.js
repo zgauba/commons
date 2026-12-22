@@ -208,6 +208,14 @@ function drawStations(){
 }
 
 /* ---------- views ---------- */
+/* FBR: a resident not in the programme can offer to help (Volunteer for Cats reaches the coordinators); coordinators
+   read those offers in Organizer Tools → Requests */
+function volHtml(){
+  return '<h2 class="group" id="caVolH">' + esc(jcT("fbr_reason_cats_volunteer")) + '</h2><p class="help">' + esc(jcT("fbr_ca_volunteer_help")) + '</p>' +
+    '<div class="row"><button class="btn ghost" type="button" id="caVolunteer"' + (busy ? ' disabled' : '') + '>' + esc(jcT("fbr_ca_volunteer")) + '</button></div>';
+}
+function reqLinkHtml(){ return '<p class="help" id="caRequests"><a href="../admin/?open=requests">' + esc(jcT("fbr_ca_requests")) + '</a></p>'; }
+
 var VIEWS = {
   off: function(){
     el("view").innerHTML = jcModHead("cats", jcModTitle("cats")) + '<p class="notice" id="caOff">' + esc(jcT("bk_off")) + '</p>';
@@ -225,11 +233,11 @@ var VIEWS = {
     var body;
     if (!prog) {
       var pub = stationsOf(places);
-      body = tab === "cats" ? catsHtml(pubCats, false) + repCtaHtml()
+      body = tab === "cats" ? catsHtml(pubCats, false) + repCtaHtml() + volHtml()
         : '<p class="help">' + esc(jcT("ca_public_help")) + '</p>' +
           (pub.length && typeof L !== "undefined" ? mapCtlHtml() : '') +                  /* IM-4: Stations · Incidents */
           stationsBlock(places, pub, [], false, "ca_none_public");
-    } else body = tab === "areas" ? areasHtml() : tab === "cats" ? catsHtml(reg, true) + repCtaHtml() : tab === "log" ? logTabHtml()
+    } else body = tab === "areas" ? reqLinkHtml() + areasHtml() : tab === "cats" ? catsHtml(reg, true) + repCtaHtml() : tab === "log" ? logTabHtml()
       : tab === "reports" ? reportsTabHtml() : stationsHtml();
     el("view").innerHTML = head + jcTabsHtml("caTab_", keys, tab, function(k){
         return k === "reports" && rqOpenN() ? jcFmt("ca_tab_reports_n", { n: rqOpenN() }) : jcT("ca_tab_" + k);
@@ -237,7 +245,7 @@ var VIEWS = {
       '<div ' + jcTabPanel("caTab_", tab, "caPanel") + '>' + body + '</div>';
     jcTabsWire("caTab_", keys, function(k){ tab = k; renaming = null; draw(); });
     if (!prog) {
-      if (tab === "cats") { wireCats(pubCats); wireRepCta(); }
+      if (tab === "cats") { wireCats(pubCats); wireRepCta(); on("caVolunteer", function(){ jcFeedbackOpen({ reason: "cats_volunteer", page: "cats", cfg: cfg }); }); }
       else { wireStSort(); if (mapLayerOn("incidents") && (!mi || mi.period !== mapPeriod)) incFetch(); drawStations(); }   /* IM-4 */
       return;
     }

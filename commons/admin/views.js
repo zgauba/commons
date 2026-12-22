@@ -157,6 +157,7 @@ var VIEWS = {
 
     on("newEv", function(){ openEditor(null); });
     on("fbOpen", function(){ show("feedback"); });
+    on("rqOpen", function(){ rq = null; show("requests"); });                    /* FBR */
     on("metOpen", function(){ location.href = "metrics/"; });                                 /* MET */
     on("healthOpen", function(){ health = null; show("health"); });
     on("hhOpen", function(){ hh = null; show("households"); });
@@ -352,6 +353,38 @@ var VIEWS = {
     wireEntries();
   },
 
+  /* FBR — Requests: what residents asked this person's sections for (Bookings, Events, The Community, Cats), open first.
+     Contact only for named admins: the server leaves it out and sets contact_hidden for a shared-code admin (M2). */
+  requests: function(){
+    var html = '<h1>' + esc(jcT("fbr_rq_title")) + '</h1>' + msgBox();
+    if (!isAreaAdmin()) return show("home");
+    if (!rq) {
+      el("view").innerHTML = html + '<p class="help">' + esc(jcT("working")) + '</p>';
+      return rpc("jc_feedback_area_list").then(function(d){ rq = d; if (current === "requests") VIEWS.requests(); }, fail);
+    }
+    var items = Array.isArray(rq.items) ? rq.items : [];
+    html += '<p class="sub">' + esc(jcFmt("fbr_rq_open", { n: rq.open || 0 })) + '</p>' +
+      (items.length ? '<ul class="fblist" id="rqList">' + items.map(function(f){
+        return '<li class="' + (f.done ? 'read' : '') + '" data-rqitem="' + esc(f.id) + '"><div class="fbhead"><span class="fbkind">' + esc(fbReasonName(f.kind)) + '</span>' +
+          (f.done ? '<span class="chip">' + esc(jcT("fbr_rq_done_tag")) + '</span>' : '') +
+          '<small>' + esc([f.home || jcT("adm_fb_no_home"), fmtDate(f.created_at)].filter(Boolean).join(" · ")) + '</small></div>' +
+          '<p class="fbbody" dir="auto">' + esc(f.body) + '</p>' +
+          (f.page ? '<small class="fbpage" dir="ltr">' + esc(f.page) + '</small>' : '') +
+          fbExtrasHtml(f, true) +
+          '<button class="mini" type="button" data-rq="' + esc(f.id) + '" data-done="' + (f.done ? '0' : '1') + '">' +
+            esc(jcT(f.done ? "fbr_rq_undone" : "fbr_rq_done")) + '</button></li>';
+      }).join("") + '</ul>' : '<p class="help" id="rqNone">' + esc(jcT("fbr_rq_none")) + '</p>');
+    el("view").innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-rq]"), function(b){
+      b.addEventListener("click", function(){
+        b.disabled = true;
+        rpc("jc_feedback_area_done", { p_id: b.dataset.rq, p_done: b.dataset.done === "1" }).then(function(d){
+          rq = d; if (current === "requests") VIEWS.requests();
+        }, function(err){ b.disabled = false; fail(err); });
+      });
+    });
+  },
+
   /* T5.3 — feedback inbox (platform owner only; the server refuses anyone else) */
   feedback: function(){
     var html = '<h1>' + esc(jcT("adm_fb_title")) + '</h1>' + msgBox();
@@ -361,10 +394,11 @@ var VIEWS = {
     }
     html += '<p class="sub">' + esc(jcFmt("adm_fb_unread", { n: fb.unread })) + '</p>' +
       (fb.items.length ? '<ul class="fblist">' + fb.items.map(function(f){
-        return '<li class="' + (f.read ? 'read' : '') + '"><div class="fbhead"><span class="fbkind">' + esc(jcT("fb_kind_" + f.kind)) + '</span>' +
+        return '<li class="' + (f.read ? 'read' : '') + '"><div class="fbhead"><span class="fbkind">' + esc(fbReasonName(f.kind)) + '</span>' +
           '<small>' + esc([f.home || jcT("adm_fb_no_home"), f.community_name, fmtDate(f.created_at)].filter(Boolean).join(" · ")) + '</small></div>' +
           '<p class="fbbody" dir="auto">' + esc(f.body) + '</p>' +
           (f.page ? '<small class="fbpage" dir="ltr">' + esc(f.page) + '</small>' : '') +
+          fbExtrasHtml(f, false) +                                               /* FBR: kind, organizer answer, contact */
           '<button class="mini" type="button" data-fb="' + esc(f.id) + '" data-read="' + (f.read ? '0' : '1') + '">' +
             esc(jcT(f.read ? "adm_fb_mark_unread" : "adm_fb_mark_read")) + '</button></li>';
       }).join("") + '</ul>' : '<p class="help">' + esc(jcT("adm_fb_none")) + '</p>');
@@ -755,3 +789,32 @@ var VIEWS = {
   infopin: function(){ ciPinView(); },
 };
 
+
+/* ---------- FBR: one feedback item's extra lines (Requests and the owner's inbox) ---------- */
+function fbReasonName(kind){
+  var k = "fbr_reason_" + kind, t = jcT(k);
+  return t === k ? jcT("fb_kind_" + kind) : t;
+}
+/* an event request's kind: the organizer template's own name ("Market"), Something Else, else the key as sent */
+function fbTopicName(topic){
+  if (topic === "other") return jcT("fbr_topic_other");
+  var k = "tpl_" + topic, t = jcT(k);
+  return t === k ? topic : t;
+}
+/* the kind, the organizer answer and the contact the sender chose. requests: a request (no contact → say so) */
+function fbExtrasHtml(f, requests){
+  var out = "";
+  if (typeof f.topic === "string" && f.topic) out += '<small class="fbpage">' + esc(jcFmt("fbr_rq_kind", { k: fbTopicName(f.topic) })) + '</small>';
+  if (f.volunteer === true || f.volunteer === false) out += '<small class="fbpage">' + esc(jcT(f.volunteer ? "fbr_rq_vol_yes" : "fbr_rq_vol_no")) + '</small>';
+  var c = jcObj(f.contact), a = null;
+  if (c && c.via === "email" && typeof c.email === "string" && /^[^\s@?&#]+@[^\s@?&#]+$/.test(c.email)) {
+    a = '<a class="mini fbcontact" dir="ltr" href="' + esc("mailto:" + c.email) + '">' + esc(jcFmt("fbr_rq_email", { e: c.email })) + '</a>';
+  } else if (c && c.via === "whatsapp" && jcWaChatHref(c.whatsapp)) {
+    a = '<a class="mini fbcontact" dir="ltr" target="_blank" rel="noopener noreferrer" href="' + esc(jcWaChatHref(c.whatsapp)) + '">' +
+      esc(jcFmt("fbr_rq_wa", { n: c.whatsapp })) + '</a>';
+  }
+  if (a) out += a;
+  else if (f.contact_hidden === true) out += '<small class="fbpage fbcontact">' + esc(jcT("fbr_rq_hidden")) + '</small>';
+  else if (requests) out += '<small class="fbpage fbcontact">' + esc(jcT("fbr_rq_no_contact")) + '</small>';
+  return out;
+}

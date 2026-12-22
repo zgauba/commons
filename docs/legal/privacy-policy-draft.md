@@ -120,7 +120,8 @@ in your community keeps nothing.
 
 | What | Why |
 |---|---|
-| Your message, your home (not your account) and the page you sent it from | So the person who runs Commons can read it and follow up |
+| Your message, your home (not your account) and the page you sent it from | So the person who runs Commons, and for a request the admins of that section, can read it and follow up |
+| Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), or the WhatsApp number you typed. For an event request: the kind of event and whether you would like to organize it | So the admins of that section can reach you and plan the event |
 
 ### Notifications (optional)
 
@@ -203,8 +204,9 @@ marketing.
 | | A cat photo you sent, if a coordinator makes it that cat's photo. Never with your name or home |
 | **Your household** | Your name, your household's sign-ups, bookings, pets and reports about your pets |
 | **Organizers in your community** (volunteer neighbours with a role) | Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see who reported a listing. Community admins see the list of homes and who holds roles |
+| | Requests you send (a place, an event, an Info suggestion, an offer to help with Cats): Bookings admins, events organizers, community admins and Cats coordinators see the requests for their section, with your home. Only admins added by name see the contact you chose; someone who holds only the community code does not |
 | **Other volunteers in a programme you join** | Your name. Never your contact details |
-| **The person who runs Commons** | Feedback, with the home it came from. As administrator of the database he can reach any data in it, and does so only to run, fix or protect the service |
+| **The person who runs Commons** | Feedback, with the home it came from and the contact you chose. As administrator of the database he can reach any data in it, and does so only to run, fix or protect the service |
 | **People outside your community** | Nothing about you or any household. A visitor who is not signed in sees only the community's name, its villages, its sections and any banner an organizer has posted |
 
 A lender sees which home asked to borrow their item. The poster of a listing never sees who reported it.
@@ -221,7 +223,7 @@ your device, as the table says. Most are outside the UAE.
 |---|---|---|---|
 | **Supabase** (Supabase, Inc.) | The database, sign-in and its emails, photo storage and scheduled jobs | Everything in section 3 | Stored in **India** (Mumbai). The company is in the **United States** |
 | **Cloudflare** (Cloudflare, Inc.) | Serves the app's pages | Your IP address and the pages your browser asks for | Its worldwide network. The company is in the **United States** |
-| **Resend** (Resend, Inc.) | Sends email from a commons.ae address | The alert to the person who runs Commons that feedback arrived (home labels only, never the text). Where an account email, such as a password reset, is sent from a commons.ae address: your email address and that email. A short alert to the person who runs Commons when a nightly backup fails: it names the step that failed and holds no resident data | **United States** |
+| **Resend** (Resend, Inc.) | Sends email from a commons.ae address | The alert to the person who runs Commons that feedback arrived (home labels only, never the text or contact details). Where an account email, such as a password reset, is sent from a commons.ae address: your email address and that email. A short alert to the person who runs Commons when a nightly backup fails: it names the step that failed and holds no resident data | **United States** |
 | **Healthchecks.io** (SIA Monkey See Monkey Do) | Notices when the nightly backup does not report in | A signal that a backup ran, with its time. No resident data | **Latvia** (European Union) |
 | **OpenStreetMap Foundation** | Street map images | Your IP address and which part of the map you look at. Your device asks for these directly | United Kingdom and its worldwide servers |
 | **Esri** | Satellite map images | The same | **United States** and its worldwide servers |
@@ -261,7 +263,7 @@ and use it only on our instructions.
 | Borrow requests | 7 days after they are declined, withdrawn or lapse; 30 days after an item is returned |
 | Reports on a listing | Deleted with the listing |
 | Photos you remove or replace | Deleted from storage within a day. The photo of a pet you remove is kept 30 days so you can restore it |
-| Feedback | 12 months after it is read, and never more than 24 months |
+| Feedback | The message: 12 months after it is handled (read by the person who runs Commons; for a request, marked done by that section's admins), and never more than 24 months. Contact details: 90 days after it is handled, or at once when you delete your account |
 | Notification devices | Until you turn notifications off, sign out or delete your account; or 90 days after the device was last seen. Queued notifications: 7 days |
 | Your pet's profile | You remove it or your household leaves. A removed pet's record is then deleted after about 30 days, with its photo, its sightings and its care notes |
 | Event sign-ups | That your home took part is kept as the community's history. Your answers, notes and any pin set for that event are cleared 30 days after the event closes, or sooner if the last member of your household leaves |

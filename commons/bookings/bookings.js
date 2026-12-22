@@ -325,13 +325,16 @@ var VIEWS = {
     else body = (hasHome() ? '' : jcNoHomeHtml("bkNoHome", "bk_no_home")) +
                 (courts.length ? jcSortChoiceHtml({ id: "bkSorted", fallback: "sort_name" }) +
                                  '<ul class="bklist" id="bkCourts">' + sortedCourts().map(courtCard).join("") + '</ul>'
-                               : '<p class="help" id="bkCourts">' + esc(jcT("bk_none")) + '</p>');
+                               : '<p class="help" id="bkCourts">' + esc(jcT("bk_none")) + '</p>') +
+                /* FBR: a place that isn't listed goes to this community's Bookings admins */
+                '<div class="row"><button class="btn ghost" type="button" id="bkRequest">' + esc(jcT("fbr_bk_request")) + '</button></div>';
     el("view").innerHTML = html + '<div ' + jcTabPanel("bktab-", tab, "bkBody") + '>' + body + '</div>';
     wireTabs();
     if (tab === "map") drawMap(pinned);
     if (tab === "list") jcSortChoiceWire({ onNear: function(){ show("list"); }, onError: showErr,
                                        alive: function(){ return current === "list" && tab === "list"; } });
     each("[data-open]", function(b){ var f = courtById(b.dataset.open); if (f) openCourt(f); });
+    on("bkRequest", function(){ jcFeedbackOpen({ reason: "place_request", page: "bookings", cfg: cfg }); });   /* FBR */
     if (tab === "mine") { wireMine(); if (hasHome() && !past && !pastLoading && !pastErr) loadPast(); else drawPast(); }
   },
 

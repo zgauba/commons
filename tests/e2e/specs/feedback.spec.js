@@ -1,5 +1,5 @@
 // T5.3 — feedback: residents send (My Home → App, linked to the home, said up front);
-// only the platform owner reads it (Organizer tools → Feedback inbox).
+// the platform owner reads all of it (Organizer tools → Feedback inbox); FBR's area requests: fbr.spec.js.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise } = require("./stub");
 const { adminBackend, signIn } = require("./backends");
@@ -11,27 +11,29 @@ const FB = [
     body: "Map is slow", page: "/", created_at: "2026-11-04T12:00:00Z", read: true },
 ];
 
+// FBR (re-agreed 2026-12-22, contract row 7): the My Home form is the shared FBR form, so this test drives its reason
+// drop-down and jc_feedback_send_v2; the old jc_feedback_send stays for cached pages (SQL s11 + s69 FB05).
 test("resident: the form says it goes with the home; sends kind + text + page; clears; errors shown", async ({ page }) => {
   let fails = 1;
   const { calls } = await stubBackend(page, { rpc: { jc_my_history: () => ok([]),
-    jc_feedback_send: (a) => (a.p_body === "spam" && fails-- > 0 ? raise("RATE_LIMITED") : ok({ ok: true })) } });
+    jc_feedback_send_v2: (a) => (a.p_body === "spam" && fails-- > 0 ? raise("RATE_LIMITED") : ok({ ok: true, area: null })) } });
   await signIn(page);
   await page.goto("home/?tab=account#feedback");
   await expect(page.locator("#feedback h2")).toHaveText("Ideas & Feedback");
-  await expect(page.locator("#feedback .help")).toContainText("Sent with your home (Villa 12) so we can follow up. Only the person who runs Commons reads it.");
+  await expect(page.locator("#fbDisc")).toHaveText("Sent with your home (Villa 12) so it can be followed up. The person who runs Commons reads it.");
   await page.locator("#fbSend").click();
-  await expect(page.locator("#msg")).toHaveText("Write something first.");
-  expect(calls.filter((c) => c.name === "jc_feedback_send")).toHaveLength(0);
-  await page.locator('[data-fbkind="problem"]').click();
+  await expect(page.locator("#fbMsg")).toHaveText("Write something first.");
+  expect(calls.filter((c) => c.name.startsWith("jc_feedback_send"))).toHaveLength(0);
+  await page.locator("#fbReason").selectOption("problem");
   await page.locator("#fbBody").fill("  The map is slow on my phone  ");
   await page.locator("#fbSend").click();
-  await expect(page.locator("#msg")).toHaveText("Thank you — sent.");
-  const a = calls.filter((c) => c.name === "jc_feedback_send").pop().args;
-  expect(a).toEqual({ p_kind: "problem", p_body: "The map is slow on my phone", p_page: null });
+  await expect(page.locator("#fbMsg")).toHaveText("Thank you — sent.");
+  const a = calls.filter((c) => c.name === "jc_feedback_send_v2").pop().args;
+  expect(a).toEqual({ p_kind: "problem", p_body: "The map is slow on my phone", p_page: "home", p_contact: null });
   await expect(page.locator("#fbBody")).toHaveValue("");
   await page.locator("#fbBody").fill("spam");
   await page.locator("#fbSend").click();
-  await expect(page.locator("#msg")).toHaveText("Too many attempts. Try again later.");
+  await expect(page.locator("#fbMsg")).toHaveText("Too many attempts. Try again later.");
   await expect(page.locator("#fbSend")).toBeEnabled();
 });
 

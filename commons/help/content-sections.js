@@ -149,7 +149,10 @@ Object.assign(JC_HELP.text, {
         { id: "places", h: "The places", b: [
           ["ul", [
             "Open Bookings to see every place with its hours and where it is.",
-            "The list shows the places nearest your home first." ]] ] },
+            "The list shows the places nearest your home first.",
+            ["A court or pitch missing? Tap {{fbr_bk_request}} under the list.", [
+              "It goes to this community's Bookings admins and to the person who runs Commons.",
+              "Choose whether they may contact you: by your account email or on WhatsApp. No is picked unless you change it." ]] ]] ] },
         { id: "list-map", h: "List and Map", b: [
           ["ul", [
             ["{{bk_tab_list}} shows each place.", [
@@ -205,7 +208,10 @@ Object.assign(JC_HELP.text, {
         { id: "places", h: "الأماكن", b: [
           ["ul", [
             "افتح الحجوزات لترى كل مكان مع ساعات عمله وموقعه.",
-            "تعرض القائمة الأماكن الأقرب إلى منزلك أولاً." ]] ] },
+            "تعرض القائمة الأماكن الأقرب إلى منزلك أولاً.",
+            ["ملعب أو ساحة غير موجودة؟ اضغط {{fbr_bk_request}} تحت القائمة.", [
+              "يصل الطلب إلى مشرفي الحجوزات في مجتمعك وإلى من يدير كومنز.",
+              "اختر هل يمكنهم التواصل معك: ببريد حسابك أو عبر واتساب. يبقى الاختيار «لا» ما لم تغيّره." ]] ]] ] },
         { id: "list-map", h: "القائمة والخريطة", b: [
           ["ul", [
             ["يعرض {{bk_tab_list}} كل مكان.", [
@@ -404,7 +410,10 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Volunteers log feeding visits ({{ca_l_add_visit}}) and sightings on the Cats page.",
             "Volunteers see other volunteers' names only.",
-            "Volunteers have no Organizer Tools." ]] ] },
+            "Volunteers have no Organizer Tools.",
+            ["Want to help? On the {{ca_tab_cats}} tab, tap {{fbr_ca_volunteer}}.", [
+              "Say when you're free and which area.",
+              "It goes to the Cats coordinators, who add you to the programme if it fits." ]] ]] ] },
         { id: "coordinators", h: "For coordinators", b: [
           "Coordinators run the programme on the Cats page:",
           ["ul", [
@@ -413,7 +422,9 @@ Object.assign(JC_HELP.text, {
             "The cat register ({{ca_tab_cats}}).",
             "Visits and the vet log.",
             "Residents' reports ({{ca_tab_reports}})." ]],
-          "Coordinators have no Organizer Tools. See [[organizers#programmes]]." ] }
+          ["ul", [
+            "Offers to volunteer: Organizer Tools → {{fbr_rq_title}}, linked at the top of {{ca_tab_areas}}.",
+            "That is the only part of Organizer Tools coordinators see. See [[organizers#programmes]]." ]] ] }
       ],
       related: ["pets", "organizers"]
     },
@@ -443,7 +454,10 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "يسجّل المتطوعون زيارات الإطعام ({{ca_l_add_visit}}) والمشاهدات في صفحة القطط.",
             "لا يرى المتطوع إلا أسماء المتطوعين الآخرين.",
-            "ليس للمتطوعين أدوات منظّم." ]] ] },
+            "ليس للمتطوعين أدوات منظّم.",
+            ["تودّ المساعدة؟ في تبويب {{ca_tab_cats}} اضغط {{fbr_ca_volunteer}}.", [
+              "قل متى تكون متاحاً وفي أي منطقة.",
+              "يصل طلبك إلى منسّقي القطط، فيضيفونك إلى البرنامج إن كان مناسباً." ]] ]] ] },
         { id: "coordinators", h: "للمنسّقين", b: [
           "يدير المنسّقون البرنامج في صفحة القطط:",
           ["ul", [
@@ -452,7 +466,9 @@ Object.assign(JC_HELP.text, {
             "سجل القطط ({{ca_tab_cats}}).",
             "الزيارات والسجل البيطري.",
             "بلاغات السكان ({{ca_tab_reports}})." ]],
-          "ليس للمنسّقين أدوات منظّم. انظر [[organizers#programmes]]." ] }
+          ["ul", [
+            "عروض التطوع: أدوات المنظّم ← {{fbr_rq_title}}، ورابطها في أعلى {{ca_tab_areas}}.",
+            "وهذا الجزء الوحيد الذي يراه المنسّقون من أدوات المنظّم. انظر [[organizers#programmes]]." ]] ] }
       ],
       related: ["pets", "organizers"]
     }
@@ -480,7 +496,9 @@ Object.assign(JC_HELP.text, {
         { id: "info", h: "{{cm_tab_info}}", b: [
           ["ul", [
             "Practical pages the community team keeps up to date.",
-            "For example buses, waste and useful contacts." ]] ] },
+            "For example buses, waste and useful contacts.",
+            ["Something missing or out of date? Tap {{fbr_cm_suggest}}.", [
+              "It goes to this community's admins and to the person who runs Commons." ]] ]] ] },
         { id: "organizers", h: "For organizers", b: [
           ["ul", [
             "Community admins write the Info pages in Organizer Tools → Community → {{adm_ci_title}}.",
@@ -509,7 +527,9 @@ Object.assign(JC_HELP.text, {
         { id: "info", h: "{{cm_tab_info}}", b: [
           ["ul", [
             "صفحات عملية يحدّثها فريق المجتمع.",
-            "مثل الحافلات والنفايات وجهات الاتصال المفيدة." ]] ] },
+            "مثل الحافلات والنفايات وجهات الاتصال المفيدة.",
+            ["معلومة ناقصة أو قديمة؟ اضغط {{fbr_cm_suggest}}.", [
+              "تصل إلى مشرفي مجتمعك وإلى من يدير كومنز." ]] ]] ] },
         { id: "organizers", h: "للمنظّمين", b: [
           ["ul", [
             "يكتب مشرفو المجتمع صفحات المعلومات في أدوات المنظّم ← المجتمع ← {{adm_ci_title}}.",

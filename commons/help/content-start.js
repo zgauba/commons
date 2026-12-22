@@ -211,7 +211,10 @@ Object.assign(JC_HELP.text, {
             ["{{set_title}}: choose the buttons in your bottom bar and the page Commons opens on.", [
               "{{inst_title}} is inside it." ]],
             ["{{wp_title}}: turn notifications on or off on this phone, and choose which ones.", [ "See also: [[notifications]]." ]],
-            "{{fb_title}}: send an idea or a problem to the person who runs Commons." ]] ] },
+            ["{{fb_title}}: send an idea, a problem, a request or a question.", [
+              "Pick what it is about in {{fbr_reason}}.",
+              "A request (a place, an event, Info, helping with Cats) also reaches the admins of that section.",
+              "Choose whether you may be contacted ({{fbr_ask_contact}}): No, your account email, or a WhatsApp number with the country code." ]] ]] ] },
         { id: "bottom-bar", h: "Your bottom bar", b: [
           ["ul", [
             "Under {{set_title}}, choose which buttons appear in the bar at the bottom, and their order.",
@@ -301,7 +304,10 @@ Object.assign(JC_HELP.text, {
             ["{{set_title}}: اختر أزرار شريطك السفلي والصفحة التي يفتح عليها كومنز.", [
               "{{inst_title}} موجود بداخله." ]],
             ["{{wp_title}}: شغّل الإشعارات أو أوقفها على هذا الهاتف واختر أنواعها.", [ "انظر أيضاً: [[notifications]]." ]],
-            "{{fb_title}}: أرسل فكرة أو مشكلة إلى من يدير كومنز." ]] ] },
+            ["{{fb_title}}: أرسل فكرة أو مشكلة أو طلباً أو سؤالاً.", [
+              "اختر موضوعها في {{fbr_reason}}.",
+              "الطلب (مكان، فعالية، معلومة، المساعدة في القطط) يصل أيضاً إلى مشرفي ذلك القسم.",
+              "اختر هل يمكن التواصل معك ({{fbr_ask_contact}}): لا، أو بريد حسابك، أو رقم واتساب مع رمز الدولة." ]] ]] ] },
         { id: "bottom-bar", h: "شريطك السفلي", b: [
           ["ul", [
             "تحت {{set_title}} اختر الأزرار التي تظهر في الشريط أسفل الشاشة وترتيبها.",
@@ -490,13 +496,19 @@ Object.assign(JC_HELP.text, {
             "Community admins see the list of homes and their members, with names or masked emails.",
             "They can fix an address or a pin.",
             "What organizers do is recorded in the {{adm_log_title}}.",
-            "{{fb_title}} you send is read only by the person who runs Commons, together with your home so they can follow up." ]] ] },
+            ["{{fb_title}} you send goes with your home, so it can be followed up.", [
+              "The person who runs Commons reads all of it.",
+              "A request also reaches that section's admins: Bookings admins (a place), events organizers (an event), community admins (Info) and Cats coordinators (helping with Cats). Community admins see all four.",
+              "The contact you chose goes only to admins added by name, never to someone who only holds the community code." ]] ]] ] },
         { id: "your-data", h: "Your choices", b: [
           ["ul", [
             ["You can delete your account at any time with {{mh_delete_btn}}.", [
               "Your home and its history stay with the house." ]],
             "Closing a Marketplace listing deletes the number you gave.",
-            "{{sort_here}} uses your location only on your phone; it is never saved." ]] ] },
+            "{{sort_here}} uses your location only on your phone; it is never saved.",
+            ["Being contacted about {{fb_title}} is your choice, each time you send.", [
+              "No is picked unless you change it.",
+              "Your contact details are removed 90 days after the request is handled, and at once if you delete your account." ]] ]] ] },
         { id: "policy", h: "The full policy", b: [
           "This page only summarises.",
           ["ul", [
@@ -541,13 +553,19 @@ Object.assign(JC_HELP.text, {
             "يرى مشرفو المجتمع قائمة المنازل وأعضاءها بالأسماء أو بالبريد المخفي جزئياً.",
             "يمكنهم تصحيح عنوان أو دبوس.",
             "يُسجَّل ما يفعله المنظّمون في {{adm_log_title}}.",
-            "{{fb_title}} الذي ترسله لا يقرؤه إلا من يدير كومنز، مع منزلك ليتمكن من المتابعة." ]] ] },
+            ["{{fb_title}} الذي ترسله يذهب مع منزلك لتمكن متابعته.", [
+              "يقرأ من يدير كومنز كل ما يُرسل.",
+              "الطلب يصل أيضاً إلى مشرفي القسم: مشرفو الحجوزات (مكان)، منظّمو الفعاليات (فعالية)، مشرفو المجتمع (معلومة)، منسّقو القطط (المساعدة في القطط). ويرى مشرفو المجتمع الأربعة كلها.",
+              "طريقة التواصل التي اخترتها تذهب فقط إلى المشرفين المضافين بالاسم، ولا تذهب أبداً إلى من يحمل رمز المجتمع فقط." ]] ]] ] },
         { id: "your-data", h: "خياراتك", b: [
           ["ul", [
             ["يمكنك حذف حسابك في أي وقت بـ{{mh_delete_btn}}.", [
               "يبقى منزلك وسجله مع البيت." ]],
             "إغلاق إعلان في السوق يحذف الرقم الذي أعطيته.",
-            "{{sort_here}} يستخدم موقعك على هاتفك فقط ولا يُحفظ أبداً." ]] ] },
+            "{{sort_here}} يستخدم موقعك على هاتفك فقط ولا يُحفظ أبداً.",
+            ["التواصل معك بشأن {{fb_title}} خيارك، في كل مرة ترسل فيها.", [
+              "يبقى الاختيار «لا» ما لم تغيّره.",
+              "تُحذف بيانات التواصل بعد 90 يوماً من إنجاز الطلب، وفوراً إذا حذفت حسابك." ]] ]] ] },
         { id: "policy", h: "السياسة الكاملة", b: [
           "هذه الصفحة تلخّص فقط.",
           ["ul", [

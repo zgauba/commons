@@ -212,13 +212,20 @@ function infoHtml(){
       (loc(p, "line") ? '<small dir="auto">' + esc(loc(p, "line")) + '</small>' : '') + '</span>' + CHEVRON + '</button></li>';
   }).join("");
   return (borrow || rows ? '<ul class="setrows" id="cmInfo">' + borrow + rows + '</ul>' : '') +
-    (pages.length ? '' : '<p class="notice" id="cmInfoEmpty">' + esc(jcT("cm_info_empty")) + '</p>') + foot;
+    (pages.length ? '' : '<p class="notice" id="cmInfoEmpty">' + esc(jcT("cm_info_empty")) + '</p>') +
+    suggestHtml() + foot;
 }
+/* FBR: "Suggest Info" (under the pages, and under "Nothing here yet") and the "Tell us" line open the feedback window
+   with Suggest Info picked; it reaches this community's admins. The link's href stays as the way in without scripts. */
+function suggestHtml(){ return '<div class="row"><button class="btn ghost" type="button" id="cmSuggest">' + esc(jcT("fbr_cm_suggest")) + '</button></div>'; }
+function suggestOpen(e){ if (e) e.preventDefault(); jcFeedbackOpen({ reason: "info_suggest", page: "community/info", cfg: cfg }); }
 function wireInfo(){
   Array.prototype.forEach.call(document.querySelectorAll("[data-page]"), function(b){
     b.addEventListener("click", function(){ pageId = b.dataset.page; show("page"); try { window.scrollTo(0, 0); } catch(e){} });
   });
   on("cmInfoErrRetry", function(){ pages = null; pagesErr = null; draw(); loadPages().then(redrawIf("info")); });
+  on("cmSuggest", suggestOpen);
+  on("cmTellUs", suggestOpen);
 }
 /* a row's buttons: each href is set through the DOM from a checked value, never from typed HTML */
 function rowButton(b){
