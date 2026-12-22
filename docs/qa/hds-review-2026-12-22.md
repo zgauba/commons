@@ -76,3 +76,36 @@ with file:line evidence; rows 5, 7, 8 needed this note (recorded above). No CSS 
   load-timing flakes in the join / sign-up flows (`account.spec.js:619`, `ahs-signup.spec.js:164`); worth a look if
   they come back.
 - Not merged by instruction: Zeeshan sees the screenshots first.
+
+## Evaluator
+Round 1 (final, head f168819, contract 196dd724): PASS 6 · FAIL 4 · HUMAN 1 → NOT READY. FAIL rows 5, 7, 8, 10: the
+review note they name did not exist yet, and the old-layout failures came only from "buttons above the ring" (hard
+asserts stopped before the size and centring checks). HUMAN row 2: the 40 → 44 px re-agreement was labelled weaker.
+Fixed: soft measurement asserts (25ee2ff), this note, docs say 44/17.
+
+Round 2 (final), 2026-12-22, HEAD a5ddb32, contract c5378819:
+
+| # | Check (short) | Verdict |
+|---|---|---|
+| 1 | ? and language in one row at the top, end edge, above the logo | PASS |
+| 2 | Ring 88×88 shared mark, "Commons" 44 px, centred, never cut (re-agreed) | PASS (dispute accepted; tighter) |
+| 3 | Tagline centred, 17 px, ≤ 300 px (re-agreed) | PASS (tighter) |
+| 4 | Sign Up on the first screen at 375×667 and 320×568 | PASS |
+| 5 | New spec fails on the old layout | PASS (13 failed / 5 passed, size and centring checks fail at all 6 sizes) |
+| 6 | Finish joining + fallback get the hero; hub and other bars unchanged | PASS (CI run 50984976830 at 25ee2ff all green) |
+| 7 | Screenshots EN + AR looked at; no bare-element restyle; baseline unchanged | PASS |
+| 8 | Help checked | PASS |
+| 9 | ROADMAP + design.md | PASS |
+| 10 | Signed-out tiles in the hub's order, no Organizer tile (added row) | PASS (tighter) |
+
+PASS 10 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY
+
+## Evaluator disputes
+| Row | Your claim | Evaluator's second verdict | Outcome |
+|---|---|---|---|
+| 2 | 44 px is the size in the mockup Zeeshan approved in his own words ("yes mockup is great…"); a larger wordmark on a "large logo" check lowers no bar | PASS, re-agreement labelled tighter | Accepted |
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=a5ddb32312612e3795eb3c637c6ac2d4253db17b contract=c5378819
+CODE-REVIEW: critical=0 high=0 head=25ee2ffd70ab54893fa815e60219e47e62684b6f
