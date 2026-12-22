@@ -14,7 +14,7 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-test("manifest: 200, valid JSON, installed name Commons, start_url/scope inside /commons/, no shortcuts", async ({ request, baseURL }) => {
+test("manifest: 200, valid JSON, installed name Commons, start_url/scope inside /commons/, no shortcuts", { tag: "@nobrowser" }, async ({ request, baseURL }) => {
   const res = await request.get("manifest.webmanifest");
   expect(res.status()).toBe(200);
   const m = JSON.parse(await res.text());
@@ -33,7 +33,7 @@ test("manifest: 200, valid JSON, installed name Commons, start_url/scope inside 
   }
 });
 
-test("manifest icons: each is a 200 PNG at its declared size; maskable 512 + any 192/512 present", async ({ request }) => {
+test("manifest icons: each is a 200 PNG at its declared size; maskable 512 + any 192/512 present", { tag: "@nobrowser" }, async ({ request }) => {
   const m = JSON.parse(await (await request.get("manifest.webmanifest")).text());
   expect(m.icons.map((i) => `${i.sizes} ${i.purpose}`).sort()).toEqual(["192x192 any", "512x512 any", "512x512 maskable"]);
   for (const icon of m.icons) {

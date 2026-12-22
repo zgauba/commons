@@ -60,20 +60,20 @@ function keysIn(arg) {
 test.describe("strings dictionary (EN/AR)", () => {
   test.skip(({ browserName }) => browserName !== "chromium", "pure Node checks: run once, not per browser");
 
-  test("every EN key has an AR key, and the reverse", () => {
+  test("every EN key has an AR key, and the reverse", { tag: "@nobrowser" }, () => {
     const en = Object.keys(S.en), ar = Object.keys(S.ar);
     expect(en.filter((k) => !(k in S.ar)), "EN keys missing in AR").toEqual([]);
     expect(ar.filter((k) => !(k in S.en)), "AR keys missing in EN").toEqual([]);
   });
 
-  test("no empty strings", () => {
+  test("no empty strings", { tag: "@nobrowser" }, () => {
     const empty = [];
     for (const lang of ["en", "ar"]) for (const [k, v] of Object.entries(S[lang]))
       if (typeof v === "string" && !v.trim()) empty.push(lang + "." + k);
     expect(empty).toEqual([]);
   });
 
-  test("each EN/AR pair has the same {placeholders}", () => {
+  test("each EN/AR pair has the same {placeholders}", { tag: "@nobrowser" }, () => {
     const bad = [];
     for (const k of Object.keys(S.en)) {
       if (!(k in S.ar)) continue;
@@ -83,7 +83,7 @@ test.describe("strings dictionary (EN/AR)", () => {
     expect(bad).toEqual([]);
   });
 
-  test("every key the app asks for exists (literal keys and both sides of a ternary)", () => {
+  test("every key the app asks for exists (literal keys and both sides of a ternary)", { tag: "@nobrowser" }, () => {
     const missing = [];
     let checked = 0;
     for (const f of appFiles(ROOT)) {
@@ -98,7 +98,7 @@ test.describe("strings dictionary (EN/AR)", () => {
     expect(checked, "the scan found the app's keys at all").toBeGreaterThan(1000);
   });
 
-  test("the checks bite: a broken dictionary and the call-site scan", () => {
+  test("the checks bite: a broken dictionary and the call-site scan", { tag: "@nobrowser" }, () => {
     const broken = loadStrings("var JC_STRINGS = { en: { a: 'x {n}', b: 'y' }, ar: { a: 'س' } };");
     expect(Object.keys(broken.en).filter((k) => !(k in broken.ar))).toEqual(["b"]);
     expect(placeholders(broken.en.a)).not.toEqual(placeholders(broken.ar.a));
@@ -128,7 +128,7 @@ test.describe("strings packs", () => {
     for (const p of loaders) expect(stringsScripts(p), p).toEqual(want);
   });
 
-  test("no key is defined in two strings files (a later pack would silently win)", () => {
+  test("no key is defined in two strings files (a later pack would silently win)", { tag: "@nobrowser" }, () => {
     const owner = {}, clashes = [];
     for (const f of stringsScripts()) {
       const ctx = { JC_STRINGS: { en: {}, ar: {} } };
@@ -142,7 +142,7 @@ test.describe("strings packs", () => {
     expect(clashes).toEqual([]);
   });
 
-  test("every pack file in assets/strings/ is loaded (none forgotten)", () => {
+  test("every pack file in assets/strings/ is loaded (none forgotten)", { tag: "@nobrowser" }, () => {
     const files = fs.readdirSync(path.join(ROOT, "assets/strings")).filter((f) => f.endsWith(".js")).map((f) => "assets/strings/" + f).sort();
     expect(stringsScripts().slice(1).sort()).toEqual(files);
   });
