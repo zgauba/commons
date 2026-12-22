@@ -10,14 +10,15 @@ var params = new URLSearchParams(location.search);
 var INVITE = params.get("invite");
 if (INVITE && !/^[A-Za-z0-9_-]{16,64}$/.test(INVITE)) INVITE = null;
 var VIEW = params.get("view");
-var MH_TABS = ["home", "household", "account", "app"];
+var MH_TABS = ["household", "app", "account"];   /* MH3: the old Home tab is part of Household; ?tab=home falls back to it */
 /* APP: the bar, notifications and feedback live on the App tab. Their #fragments open App whatever ?tab= says, so
    links made before the move (the Account tab's old #fragments, home/#feedback) still land there; the address then reads ?tab=app. */
 if (/^#(bar|notifications|feedback)$/.test(location.hash)) {
   params.set("tab", "app");
   try { history.replaceState(null, "", "?" + params.toString() + location.hash); } catch(e){}
 }
-var mhTab = MH_TABS.indexOf(params.get("tab")) >= 0 ? params.get("tab") : "home";
+var mhTab = MH_TABS.indexOf(params.get("tab")) >= 0 ? params.get("tab") : "household";
+if (params.get("tab") === "home") { params.delete("tab"); try { history.replaceState(null, "", (params.toString() ? "?" + params.toString() : location.pathname) + location.hash); } catch(e){} }   /* MH3: drop the retired key from the address */
 var draftName = null;   /* display name typed but not saved, kept while switching tabs */
 var NEXT = params.get("next");
 if (NEXT && jcSafeNext(NEXT) !== NEXT) NEXT = null;   /* only our own pages, never off-site */
@@ -116,12 +117,27 @@ var VIEWS = {
     if (mhTab === "household") {
       body =
         '<div class="panel">' +
+          '<div class="homehead">' + jcIcon("house", 34) +
+            '<div><b>' + esc(homeTitle()) + '</b><span>' + esc(jcVillageName(cfg, h.village)) + '</span></div></div>' +
+          (h.pin_set_at
+            ? '<p class="status ok">' + esc(jcT("mh_pin_set")) + '</p>'
+            : '<p class="status warn">' + esc(jcT("mh_pin_missing")) + '</p>') +
+          '<div class="row">' +
+            '<button class="btn ghost" type="button" id="toPin">' + esc(jcT(h.pin_set_at ? "mh_pin_btn" : "mh_pin_add")) + '</button>' +
+            (members.length <= 1 ? '<button class="btn ghost" type="button" id="toEdit">' + esc(jcT("mh_fix")) + '</button>' : '') +
+          '</div>' +
+          /* R5b-1 (Zee Q7): the home's pets, one tap from My Home — only while Pets is open here */
+          (jcDestOk("pets", m, cfg) ? '<div class="row"><a class="btn ghost" id="toPets" href="../pets/?tab=mine">' +
+            jcIcon("pets", 18) + '<span dir="auto">' + esc(jcT("mh_my_pets")) + '</span>'  + '</a></div>' : '') +
+        '</div>' +
+        '<div class="panel section">' +
           '<ul class="members">' + members.map(function(x){
             return '<li><span>' + esc(x.name) + '</span>' + (x.you ? '<span class="tag">' + esc(jcT("mh_you")) + '</span>' : '') + '</li>';
           }).join("") + '</ul>' +
           '<div id="inviteOut"></div>' +
           '<button class="btn" type="button" id="invite">' + esc(jcT("mh_invite")) + '</button>' +
-        '</div>';
+        '</div>' +
+        '<div class="section" id="historySec" hidden><h2>' + esc(jcT("mh_history")) + '</h2><div class="panel" id="history"></div></div>';
     } else if (mhTab === "app") {
       /* APP (Zeeshan 2026-12-20): Organizer Tools, the bottom bar, notifications, Ideas & Feedback, in that order.
          Organizers: their own button first; anyone else: a quiet link at the bottom, so a newly given code still has
@@ -166,23 +182,6 @@ var VIEWS = {
             '<button class="btn ghost danger" type="button" id="delete">' + esc(jcT("mh_delete_btn")) + '</button>' +
           '</div>' +
         '</div>';
-    } else {
-      body =
-        '<div class="panel">' +
-          '<div class="homehead">' + jcIcon("house", 34) +
-            '<div><b>' + esc(homeTitle()) + '</b><span>' + esc(jcVillageName(cfg, h.village)) + '</span></div></div>' +
-          (h.pin_set_at
-            ? '<p class="status ok">' + esc(jcT("mh_pin_set")) + '</p>'
-            : '<p class="status warn">' + esc(jcT("mh_pin_missing")) + '</p>') +
-          '<div class="row">' +
-            '<button class="btn ghost" type="button" id="toPin">' + esc(jcT(h.pin_set_at ? "mh_pin_btn" : "mh_pin_add")) + '</button>' +
-            (members.length <= 1 ? '<button class="btn ghost" type="button" id="toEdit">' + esc(jcT("mh_fix")) + '</button>' : '') +
-          '</div>' +
-          /* R5b-1 (Zee Q7): the home's pets, one tap from My Home — only while Pets is open here */
-          (jcDestOk("pets", m, cfg) ? '<div class="row"><a class="btn ghost" id="toPets" href="../pets/?tab=mine">' +
-            jcIcon("pets", 18) + '<span dir="auto">' + esc(jcT("mh_my_pets")) + '</span>'  + '</a></div>' : '') +
-        '</div>' +
-        '<div class="section" id="historySec" hidden><h2>' + esc(jcT("mh_history")) + '</h2><div class="panel" id="history"></div></div>';
     }
     el("view").innerHTML =
       '<h1 class="sr-only">' + esc(jcT("mh_title")) + '</h1>' +     /* the screen's name for screen readers */
@@ -191,7 +190,7 @@ var VIEWS = {
     jcTabsWire("mh-", MH_TABS, function(t){
       if (el("dname")) draftName = el("dname").value;   /* an unsaved name survives a tab switch */
       mhTab = t;
-      jcSetUrl(t === "home" ? null : "tab=" + t);
+      jcSetUrl(t === "household" ? null : "tab=" + t);
       show("myhome");
     });
 

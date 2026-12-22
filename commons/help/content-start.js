@@ -45,7 +45,7 @@ Object.assign(JC_HELP.text, {
             ["Tick \u201cMy home will show on the community map\u201d.", [
               "Neighbours see your house number, nothing else." ]],
             "Tap {{pin_save}}.",
-            "To move the pin later: {{tab_my_home}} → {{mh_tab_home}} → {{mh_pin_btn}}.",
+            "To move the pin later: {{tab_my_home}} → {{mh_tab_household}} → {{mh_pin_btn}}.",
             ["Last comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen and notifications.", [
               "Tap {{ahs_loop_later}} to skip it.",
               "You can do it any time: [[install]]." ]] ]] ] },
@@ -115,7 +115,7 @@ Object.assign(JC_HELP.text, {
             ["ضع علامة على «سيظهر منزلي على خريطة المجتمع».", [
               "يرى الجيران رقم منزلك فقط ولا شيء غيره." ]],
             "اضغط {{pin_save}}.",
-            "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_home}} ← {{mh_pin_btn}}.",
+            "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_household}} ← {{mh_pin_btn}}.",
             ["في النهاية تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات.", [
               "اضغط {{ahs_loop_later}} لتخطّيها.",
               "يمكنك فعل ذلك في أي وقت: [[install]]." ]] ]] ] },
@@ -168,13 +168,12 @@ Object.assign(JC_HELP.text, {
               "Help opens in its own tab, so the screen you were on stays as it was.",
               "In the app saved to your iPhone Home Screen (iOS 17 or later), Help opens in Safari." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
-          "Four tabs:",
+          "Three tabs:",
           ["ul", [
-            "{{mh_tab_home}}: your home, its pin and details.",
-            "{{mh_tab_household}}: the people in your home.",
-            "{{mh_tab_account}}: you.",
-            "{{mh_tab_app}}: the app: {{mh_organizer}}, your bottom bar and start page, notifications, {{fb_title}}." ]],
-          "In {{mh_tab_home}}:",
+            "{{mh_tab_household}}: your home, its pin and details, the people in it, and {{mh_invite}}.",
+            "{{mh_tab_app}}: the app: {{mh_organizer}}, your bottom bar and start page, notifications, {{fb_title}}.",
+            "{{mh_tab_account}}: you." ]],
+          "In {{mh_tab_household}}, at the top:",
           ["ul", [
             ["{{mh_pin_btn}} moves your pin.", [
               "Your pin is where visitors are sent, so put it at your door." ]],
@@ -261,11 +260,10 @@ Object.assign(JC_HELP.text, {
         { id: "my-home", h: "{{tab_my_home}}", b: [
           "ثلاث تبويبات:",
           ["ul", [
-            "{{mh_tab_home}}: منزلك ودبوسه وتفاصيله.",
-            "{{mh_tab_household}}: من يعيش في منزلك.",
-            "{{mh_tab_account}}: أنت.",
-            "{{mh_tab_app}}: {{mh_organizer}} وشريطك السفلي وصفحة البداية والإشعارات و{{fb_title}}." ]],
-          "في {{mh_tab_home}}:",
+            "{{mh_tab_household}}: منزلك ودبوسه وتفاصيله، ومن يعيش فيه، و{{mh_invite}}.",
+            "{{mh_tab_app}}: {{mh_organizer}} وشريطك السفلي وصفحة البداية والإشعارات و{{fb_title}}.",
+            "{{mh_tab_account}}: أنت." ]],
+          "في {{mh_tab_household}}، في الأعلى:",
           ["ul", [
             ["يحرّك {{mh_pin_btn}} الدبوس.", [
               "الدبوس هو المكان الذي يُرسَل إليه الزوار، فضعه عند بابك." ]],

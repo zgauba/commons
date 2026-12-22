@@ -40,6 +40,7 @@ test("row 1: account (1 of 4) → Your Home (2 of 4) → Pin (3 of 4) → Stay i
   await page.locator("#loopLater").click();
   await expect(page.locator(".homehead")).toBeVisible();
   await expect(step(page)).toHaveCount(0);
+  await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");   // MH3: My Home opens on Household
 });
 
 test("row 1: Arabic counters on all four screens, right-to-left", async ({ page }) => {
@@ -90,6 +91,7 @@ for (const [what, back, dev] of [
     await savePin(page);
     await expect(page.locator(".homehead")).toBeVisible();
     await expect(page.locator("#loop")).toHaveCount(0);
+    await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
   });
 }
 

@@ -63,8 +63,8 @@ for (const lang of ["en", "ar"]) {
 const ROWS = [
   { name: "event", persona: "member", path: "events/?id=" + LIVE_ID + "&tab=map", prefix: "tab-", keys: ["map", "list", "mine"],
     url: (k) => new RegExp("\\?id=" + LIVE_ID + "&tab=" + k + "$") },
-  { name: "My Home", persona: "member", path: "home/", prefix: "mh-", keys: ["home", "household", "account", "app"],
-    url: (k) => (k === "home" ? /\/home\/$/ : new RegExp("\\?tab=" + k + "$")) },
+  { name: "My Home", persona: "member", path: "home/", prefix: "mh-", keys: ["household", "app", "account"],
+    url: (k) => (k === "household" ? /\/home\/$/ : new RegExp("\\?tab=" + k + "$")) },
   { name: "Organizer Tools", persona: "community-admin", path: "admin/?tab=events", prefix: "atab-", keys: ["events", "courts", "pets", "community", "banner"],
     url: (k) => new RegExp("\\?tab=" + k + "$") },
 ];
@@ -105,13 +105,13 @@ test("Arabic: the arrows follow the reading direction (→ goes back, ← goes o
   await setup(page, { lang: "ar" });
   await page.goto("home/");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await page.locator("#mh-home").focus();
+  await page.locator("#mh-household").focus();
   await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#mh-app")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#mh-app")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
   await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#mh-household")).toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  await expect(page.locator("#mh-home")).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#mh-home")).toBeFocused();
 });
 
 test("a one-place event (two tabs) still wires every key; Organizer Tools tab focus kept (was the only row that did)", async ({ page }) => {
