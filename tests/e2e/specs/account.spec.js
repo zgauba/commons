@@ -642,10 +642,8 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await app.locator("#go").click();
   await expect.poll(() => appStub.calls.filter((c) => c.name === "jc_join_v2").length).toBe(1);
   expect(appStub.calls.find((c) => c.name === "jc_join_v2").args.p_community).toBe("e2e");
-  // The page remembers the community and then navigates on (afterAuth). Wait for that navigation to finish: closing a
-  // page mid-navigation sometimes took the whole browser context down (newPage below: "context has been closed").
-  await app.waitForURL((u) => !u.pathname.includes("/account/"));
-  await app.close();
+  // The page navigates on after sign-up and is left open: closing it right before the next context.newPage() hung
+  // Chromium's Target.createTarget now and then (the context then reports "closed" at the 30 s timeout).
 
   const other = await context.newPage();                                    // a later ?community=jubail link wins…
   // signed out again for these steps: the sign-up above left a session; drop it before any page script runs
@@ -659,7 +657,6 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await expect(other.locator(".community")).toHaveCount(1);
   await expect(other.locator('.community[data-community="e2e"]')).toHaveCount(0);
   await other.goto("account/?view=join&community=e2e");                     // the tester's link again
-  await other.close();
 
   const tab = await context.newPage();                                      // (a) a new tab, plain join link → joins e2e
   const { calls } = await stubBackend(tab, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)),
