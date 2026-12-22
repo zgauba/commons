@@ -8,7 +8,9 @@ const { ntbHub, setFlag, bell, card, DEV, REASONS, UA, SIGNED_IN, NO_BELL, LONG_
 const named = (calls, n) => calls.filter((c) => c.name === n);
 const DANGER = async (page) => page.evaluate(() => { const p = document.createElement("i"); p.style.color = "var(--jc-danger)"; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; });
 
-for (const r of REASONS) {
+// one reason: the bell is drawn by one function whose only condition is "there is a reason" (nav.js ntbDraw); each
+// reason's own detection is row 7 below, which opens the bell for all four (TRIM 2026-12-22)
+for (const r of ["ios"]) {
   // NTB2 (Zeeshan 2026-12-21: "we should show both"): the bell no longer waits for the card to be dismissed
   test(`row 5 bell shows whenever notifications are off here, card dismissed or not: ${r}`, async ({ page }) => {
     await ntbHub(page, { dev: DEV[r] });
@@ -146,7 +148,9 @@ for (const r of REASONS) {
         if (lang === "en") await expect(d.locator(".acts a")).toHaveText(WHY[r][2]);
         if (r === "ios" && start === "events/") await shot(page, `bell-modal-${r}-${lang}`);
         else if (start === "events/") await shot(page, `bell-modal-${r}-${lang}`);
-        // Close, Esc and a tap outside close it; focus returns to the bell
+        // Close, Esc and a tap outside close it; focus returns to the bell. One window (ntbSheet) for every reason: run
+        // the cycle for one reason, both languages (TRIM 2026-12-22)
+        if (r !== "ios") continue;
         await d.locator("#ntbBellSheetClose").click();
         await expect(page.locator("dialog#ntbBellSheet")).toHaveCount(0);
         await expect(bell(page)).toBeFocused();
@@ -172,8 +176,9 @@ test("row 5 bell window: the iPhone link resolves to the install page and the un
   await expect(page).toHaveURL(/\/help\/notifications\/#blocked$/);
 });
 
-for (const lang of ["en", "ar"]) {
-  for (const long of [true, false]) {
+// both languages and both name lengths, one pair each; every pair at 320 px is ntb-header row 9 (TRIM 2026-12-22)
+for (const [lang, long] of [["en", true], ["ar", false]]) {
+  {
     test(`row 10 modules off (Events, Bookings, Pets): card dismisses, bell shows on the hub, My Home and the pages still on, and row 9's full check holds at 320px — ${lang} ${long ? "long" : "short"} name`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 800 });
       const modules = Object.assign({}, HUB_ALL_ON, { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: false } });

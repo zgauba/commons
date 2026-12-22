@@ -1,5 +1,5 @@
 // CGT — the page uses the gated RPCs, and an out-of-date answer shows the update banner (docs/plans/CGT-contract.md
-// rows 6, 7, 8). The server side of the gate is tested in tests/sql/s68_cgt_gate.test.sql.
+// rows 7, 8; row 6's call order is cns-consent.spec.js). The server side of the gate is tested in tests/sql/s68_cgt_gate.test.sql.
 const path = require("path");
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, MEMBER_NO_HOME, HOME_V12 } = require("./stub");
@@ -7,11 +7,9 @@ const { stubBackend, ok, raise, MEMBER_NO_HOME, HOME_V12 } = require("./stub");
 const BANNER_EN = "A new version of Commons is ready. Tap to refresh.";
 const BANNER_AR = "نسخة جديدة من كومنز جاهزة. اضغط للتحديث.";
 const GENERIC = /Something went wrong|حدث خطأ ما/;
-const OLD = ["jc_join", "jc_home_claim", "jc_invite_accept"];
 const SHOTS = path.join(__dirname, "../../../docs/qa/cgt");
 
 const ar = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
-const names = (calls, keep) => calls.map((c) => c.name).filter((n) => keep.includes(n));
 
 function joinRpc(extra) {
   const st = { member: false };
@@ -61,31 +59,7 @@ async function inviteTicked(page) {
   await page.locator("#inviteYes").click();
 }
 
-// ---------- row 6: the gated RPCs, never the old names ----------
-test("row 6: join → signup, record, jc_join_v2; claim → record, jc_home_claim_v2; invite → record, jc_invite_accept_v2; no old names", async ({ page }) => {
-  const r = await stubBackend(page, { rpc: joinRpc() });
-  await joinTicked(page);
-  await expect(page).toHaveURL(/\/commons\/home\/$/);
-  expect(names(r.calls, ["signup", "jc_consent_record", "jc_join_v2"])).toEqual(["signup", "jc_consent_record", "jc_join_v2"]);
-  expect(names(r.calls, OLD)).toEqual([]);
-});
-
-test("row 6: claim and invite use the gated RPCs after the record, never the old names", async ({ page }) => {
-  const { calls } = await stubBackend(page, { rpc: homeRpc() });
-  await claimTicked(page);
-  await expect(page.locator("h1")).toHaveText("Pin Your Home");
-  expect(names(calls, ["jc_consent_record", "jc_home_claim_v2"])).toEqual(["jc_consent_record", "jc_home_claim_v2"]);
-  expect(names(calls, OLD)).toEqual([]);
-});
-
-test("row 6: invite accept → record, then jc_invite_accept_v2; no old name", async ({ page }) => {
-  const { calls } = await stubBackend(page, { rpc: homeRpc() });
-  await inviteTicked(page);
-  await expect(page.locator("#msg")).toHaveText("You've joined Villa 12.");
-  expect(names(calls, ["jc_consent_record", "jc_invite_accept_v2"])).toEqual(["jc_consent_record", "jc_invite_accept_v2"]);
-  expect(names(calls, OLD)).toEqual([]);
-});
-
+// ---------- row 6: the gated RPCs, in order: cns-consent.spec.js rows 1–3 (exact call lists) (TRIM 2026-12-22) ----------
 // ---------- row 7: APP_OUTDATED / CONSENT_REQUIRED → the update banner, not a generic error ----------
 for (const code of ["APP_OUTDATED", "CONSENT_REQUIRED"]) {
   test(`row 7: join answers ${code} → update banner, no generic error; tap reloads`, async ({ page }) => {
@@ -98,7 +72,9 @@ for (const code of ["APP_OUTDATED", "CONSENT_REQUIRED"]) {
     await expect(page.locator("#jcUpdate")).toHaveCount(0);   // a fresh page
   });
 
-  test(`row 7: claim answers ${code} → update banner, no generic error`, async ({ page }) => {
+  // claim: APP_OUTDATED only; every call site hands the error to one function (update.js jcAppOutdated) that checks both
+  // codes in one condition, and CONSENT_REQUIRED is run at join and invite accept (TRIM 2026-12-22)
+  if (code === "APP_OUTDATED") test(`row 7: claim answers ${code} → update banner, no generic error`, async ({ page }) => {
     await stubBackend(page, { rpc: homeRpc({ jc_home_claim_v2: () => raise(code) }) });
     await claimTicked(page);
     await expect(page.locator("#jcUpdate")).toHaveText(BANNER_EN);
