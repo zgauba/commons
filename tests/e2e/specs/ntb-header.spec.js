@@ -56,8 +56,8 @@ for (const w of [320, 375, 393]) {
     for (const long of [true, false]) {
       test(`row 9 header stays one row: ${w}px ${lang} ${long ? "long" : "short"} name — an event (back + ? + bell + language) and the Commons home`, async ({ page }) => {
         await page.setViewportSize({ width: w, height: 800 });
-        const name = long ? { en: LONG_EN, ar: LONG_AR } : { en: "Jubail", ar: "الجبيل" };
-        await ntbHub(page, { lang, name, rpc: evRpc() });
+        const place = long ? { en: LONG_EN, ar: LONG_AR } : { en: "Jubail", ar: "الجبيل" };   // HDR-b: the place line is what grows long
+        await ntbHub(page, { lang, place, rpc: evRpc() });
         await setFlag(page);
 
         // the event page: a back button, the name, ?, the bell, the language button
@@ -70,9 +70,9 @@ for (const w of [320, 375, 393]) {
         expect(h, "one row: the bar is as tall as its tallest control").toBeLessThanOrEqual(45);
         for (const k of kids) { expect(k.l, k.id + " left").toBeGreaterThanOrEqual(-0.5); expect(k.r, k.id + " right").toBeLessThanOrEqual(w + 0.5); }
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-        const nm = page.locator(".topbar a.home span");
-        const cut = await nm.evaluate((n) => n.scrollWidth > n.clientWidth);
-        expect(cut, "the name ends in … only when it doesn't fit").toBe(long);
+        const cut = await page.locator(".topbar .lk-place").evaluate((n) => n.scrollWidth > n.clientWidth);
+        expect(cut, "the place ends in … only when it doesn't fit").toBe(long);
+        expect(await page.locator(".topbar .lk-brand").evaluate((n) => n.scrollWidth > n.clientWidth), "Commons is never cut").toBe(false);
         await shot(page, `header-${w}-${lang}-events${long ? "" : "-short"}`, bar);
 
         // the Commons home header: brand + ? + bell + language
@@ -82,8 +82,9 @@ for (const w of [320, 375, 393]) {
         expect(acts.h, "hub actions: one row").toBeLessThanOrEqual(45);
         for (const k of acts.kids) { expect(k.l, k.id + " left").toBeGreaterThanOrEqual(-0.5); expect(k.r, k.id + " right").toBeLessThanOrEqual(w + 0.5); }
         const brand = await page.locator("#brand").evaluate((n) => ({ h: n.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(n).lineHeight) || parseFloat(getComputedStyle(n).fontSize) * 1.3, cut: n.scrollWidth > n.clientWidth }));
-        expect(brand.h, "the name is one line").toBeLessThanOrEqual(brand.lh * 1.5);
-        expect(brand.cut, "… only when it doesn't fit").toBe(long);
+        expect(brand.h, "Commons is one line").toBeLessThanOrEqual(brand.lh * 1.5);
+        expect(brand.cut, "Commons is never cut").toBe(false);
+        expect(await page.locator("header .lk-place").evaluate((n) => n.scrollWidth > n.clientWidth), "the place ends in … only when it doesn't fit").toBe(long);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
         await shot(page, `header-${w}-${lang}-hub${long ? "" : "-short"}`, page.locator("header"));
       });

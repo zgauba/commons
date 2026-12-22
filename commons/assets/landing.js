@@ -676,3 +676,17 @@ renderHub = function(){
   el("explain").innerHTML = explainHtml(keys);
 };
 /* === HDR-c end === */
+
+// HDR-b start — the Commons home's header lockup (docs/plans/HDR-contract.md row 3). Added after the originals so none
+// of their lines change: each wraps a render, then draws the shared lockup over the h1 the original just filled.
+var hdrRenderPicker = renderPicker;
+renderPicker = function(){
+  hdrRenderPicker();
+  jcLockup(null, null, { platform: true });                      /* signed out: "Commons" alone */
+};
+var hdrRenderHub = renderHub;
+renderHub = function(){
+  hdrRenderHub();
+  jcLockup(cfgs[hubCommunity], hubCommunity);
+};
+// HDR-b end

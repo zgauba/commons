@@ -997,23 +997,23 @@ test("link-buttons keep their label color after the link is visited", async ({ p
 // ("E2E Test Commons") — a flash of the wrong community. Now: last name seen, else neutral "Commons".
 test("header never flashes another community's name while the config loads", async ({ page }) => {
   const eb = eventsBackend();
-  const E2E = Object.assign({}, CONFIG, { id: "e2e", name_en: "E2E Test Commons", name_ar: "كومنز التجربة" });
+  const E2E = Object.assign({}, CONFIG, { id: "e2e", name_en: "E2E Test Commons", name_ar: "كومنز التجربة", brand: { place: { en: "E2E Test" } } });
   let release, gate;
   const hold = () => { gate = new Promise((r) => { release = r; }); };
   hold();
   await stubBackend(page, { rpc: Object.assign({}, eb.rpc, { jc_config_get: () => gate.then(() => ok(E2E)) }) });
   await signIn(page, { settle: false });                                          // the config is held: the hub can't settle
-  await page.evaluate(() => localStorage.removeItem("jc_name"));
+  await page.evaluate(() => { localStorage.removeItem("jc_name"); localStorage.removeItem("jc_place"); });
   hold();
   await page.goto("events/");
   await expect(page.locator("#homeLink")).toHaveText("Commons");                 // nothing saved yet: neutral
   await page.waitForTimeout(300);
   await expect(page.locator("#homeLink")).toHaveText("Commons");                 // …and stays so while loading
   release();
-  await expect(page.locator("#homeLink")).toHaveText("E2E Test Commons");
+  await expect(page.locator("#homeLink .lk-place")).toHaveText("E2E Test");
   hold();
   await page.goto("events/?id=" + LIVE_ID);
-  await expect(page.locator("#homeLink")).toHaveText("E2E Test Commons");        // next page: right name at once
+  await expect(page.locator("#homeLink .lk-place")).toHaveText("E2E Test");      // next page: right place at once
   release();
 });
 

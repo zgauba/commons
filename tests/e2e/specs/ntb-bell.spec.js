@@ -177,8 +177,8 @@ for (const lang of ["en", "ar"]) {
     test(`row 10 modules off (Events, Bookings, Pets): card dismisses, bell shows on the hub, My Home and the pages still on, and row 9's full check holds at 320px — ${lang} ${long ? "long" : "short"} name`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 800 });
       const modules = Object.assign({}, HUB_ALL_ON, { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: false } });
-      const name = long ? { en: LONG_EN, ar: LONG_AR } : { en: "Jubail", ar: "الجبيل" };
-      await ntbHub(page, { modules, lang, name });
+      const place = long ? { en: LONG_EN, ar: LONG_AR } : { en: "Jubail", ar: "الجبيل" };   // HDR-b: the place line is what grows long
+      await ntbHub(page, { modules, lang, place });
       await expect(card(page)).toHaveCount(1);
       await page.locator("#ntbDismiss").click();
       await page.locator("#ntbGo").click();
@@ -193,8 +193,8 @@ for (const lang of ["en", "ar"]) {
         const m = await page.locator(bar).evaluate((n) => ({ h: n.getBoundingClientRect().height, kids: [...n.children].map((c) => { const q = c.getBoundingClientRect(); return { id: c.id || c.className, l: q.left, r: q.right }; }) }));
         expect(m.h, p + ": one row").toBeLessThanOrEqual(45);
         for (const k of m.kids) { expect(k.l, p + " " + k.id + " left").toBeGreaterThanOrEqual(-0.5); expect(k.r, p + " " + k.id + " right").toBeLessThanOrEqual(320.5); }
-        const cut = await page.locator(p === "./" ? "#brand" : ".topbar a.home span").evaluate((n) => n.scrollWidth > n.clientWidth);
-        expect(cut, p + ": the name ends in … only when it doesn't fit").toBe(long);
+        const cut = await page.locator(p === "./" ? "header .lk-place" : ".topbar .lk-place").evaluate((n) => n.scrollWidth > n.clientWidth);
+        expect(cut, p + ": the place ends in … only when it doesn't fit").toBe(long);
       }
     });
   }

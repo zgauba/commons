@@ -2,7 +2,7 @@
    Loaded after app.css, so this page's main width, header and h1 win. Was the page's inline <style> until HV2c. */
 main{max-width:860px; margin:0 auto; padding:28px 18px 40px}
 header{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:6px}
-.brandrow{display:flex; align-items:center; gap:11px}
+.brandrow{display:flex; align-items:center}   /* HDR-b: the gap is the lockup's own (app.css .lockup) */
 /* HLF (Zeeshan 2026-12-20, compact language button pick A): the name gets "…" only when it can't fit, never a 2nd line */
 header > div:first-child, .brandrow{min-width:0}
 .hdr-actions{flex:0 0 auto}
@@ -28,8 +28,11 @@ a.go, button.go{align-self:flex-start; background:var(--jc-accent); color:var(--
 .ico{color:var(--jc-accent); flex:0 0 auto}
 /* the community name (hub) or "Commons" (signed out) fits on one line beside the language button */
 h1{font-size:22px}
-.brandrow svg{width:30px; height:30px}
 .tagline{margin:2px 0 14px; font-size:13px}
+/* HDR-b: the home line sits under the bell · ? · language row, on its end edge (right in English, left in Arabic) */
+.hdr-side{display:flex; flex-direction:column; align-items:flex-end; flex:0 1 auto; min-width:0; max-width:calc(100% - 167px)}   /* the lockup keeps ring 36 + 8 + "Commons" (≈ 101) = 145, plus the 12px gap */
+header > div:first-child{flex:1 1 0}
+.hdr-side .tagline{margin:6px 0 0; font-size:13px; text-align:end; max-width:none}
 /* AG-1: "You're now one of the Pets admins." — one card per role given by email, above For You */
 #roleNotes{display:grid; gap:14px}
 #roleNotes:empty{display:none}
@@ -119,3 +122,5 @@ a.tile:active{background:var(--jc-surface-2)}
 /* JWC: a community not open for joining yet: the "Opens Soon" chip sits where Join was; the line below spans the row */
 .clist .jwcsoon{align-self:center}
 .clist .jwcnote{flex-basis:100%}
+
+@media (max-width:359px){ .hdr-actions{gap:6px} }   /* HDR-b: room for the lockup at 320 px */
