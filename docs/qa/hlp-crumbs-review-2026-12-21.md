@@ -50,3 +50,13 @@ Tests: `hlp-help`, `help`, `hlf-help`, `hlp-links`: 166/166 mobile (Chromium); d
 
 ## Evaluator round 2 (final, head 0f6d5f4): NOT READY, fixed
 Row 2 FAIL: "keyboard focus" was not exercised and "just below" had no upper bound for opening at a section. Fixed in the tests: a keyboard-focus test ×4 (Shift+Tab back to a hidden link, plus the smallest-scroll nudge; negative control: without `scroll-padding-top` it fails ×4) and a 40px bound in the pinned test; contract row 2 proof extended (`Re-agreed … (self)`, tighter). "no intent check" FAIL: the earlier PASS runs named session cecccbbe, which the recorder does not take; re-run in this session, PASS recorded for contract 68cb3b90. Help specs after the fix: 170/170 mobile.
+
+## Round 3: merged with main (HDR-b header), evaluator final (head dbc9a07)
+`origin/main` merged in (20a9bba): HDR-b's lockup header now on every Help page. One conflict, in `hlp-help.spec.js` (HDR-c row-11 test vs the HLPC3 tests): both kept. The pinned offset is the bar's measured height (`jcHelpPin`), and Help draws the lockup synchronously before measuring, so the new header needs no change. Screenshots `docs/qa/hlp-crumbs/` re-shot with the lockup (dbc9a07) and looked at: bar on top, breadcrumb directly under it, EN and AR. `hlp-help.spec.js` 121/121 mobile after the merge.
+Code review: the PR's own `commons/` diff against main is content-identical to the one reviewed at d27fd0f (0 Critical / 0 High); no new code-reviewer run.
+Evaluator round 3 (final, head dbc9a07, contract 0eb98896): READY, 5 PASS / 0 FAIL / 0 HUMAN. Help specs 171/171 mobile; design guard OK.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=dbc9a070a7b7b27d8907fb26f843a7ac810bbb88 contract=0eb98896
+CODE-REVIEW: critical=0 high=0 head=dbc9a070a7b7b27d8907fb26f843a7ac810bbb88
