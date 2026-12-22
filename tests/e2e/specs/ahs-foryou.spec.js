@@ -120,5 +120,6 @@ test("Back after turning them on (bfcache): read again, the card leaves", async 
 test("Arabic: the card in Arabic", async ({ page }) => {
   await hub(page, { lang: "ar" });
   await expect(card(page).locator("b")).toHaveText("أضِف كومنز إلى الشاشة الرئيسية");
-  await expect(card(page).locator(".meta")).toContainText("فتحت هذه الصفحة من واتساب؟ افتحها في سفاري أولاً.");
+  await expect(card(page).locator(".ntbnote")).toHaveText("لن تعمل الإشعارات حتى تضيف كومنز إلى الشاشة الرئيسية.");   // NTB3: the key line only
+  await expect(card(page)).not.toContainText("واتساب");
 });
