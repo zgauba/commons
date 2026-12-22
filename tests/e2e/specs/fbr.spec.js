@@ -169,7 +169,8 @@ const ENTRY = [
   { name: "Help → Bookings: Didn't Find Your Answer? Ask Us", url: "help/bookings/", tap: "#helpAsk", label: "Didn't Find Your Answer? Ask Us",
     kind: "help_question", pg: "help/bookings" },
   { name: "Help search with no results: Ask Us", url: "help/", tap: "#helpAskNone", label: "Didn't Find Your Answer? Ask Us", kind: "help_question", pg: "help",
-    go: async (page) => { await page.locator("#helpQ").fill("zzqqxx"); await expect(page.locator("#helpNone")).toBeVisible(); } },
+    go: async (page) => { await page.locator("#helpQ").fill("zzqqxx"); await expect(page.locator("#helpNone")).toBeVisible();
+                                await expect(page.locator("#helpAsk")).toBeHidden(); } },   // one Ask Us, not two
   { name: "Sign-up, Your Home: My Village Isn't Listed", url: "home/", me: MEMBER_NO_HOME, tap: "#villageMissing", label: "My Village Isn't Listed",
     kind: "problem", pg: "signup/village", text: "My village isn't in the list: Marsa" },
 ];

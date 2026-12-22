@@ -129,8 +129,10 @@ function index(){
     el("helpFound").innerHTML = resultsHtml(v);
     el("helpTopics").hidden = !!v.trim();
     jcFeedbackAskWire("helpAskNone", "help");                   /* FBR */
+    el("helpAsk").parentNode.hidden = !!el("helpAskNone");                 /* FBR: one Ask Us, next to "no results" */
   });
   jcFeedbackAskWire("helpAskNone", "help");
+  el("helpAsk").parentNode.hidden = !!el("helpAskNone");
   jcFeedbackAskWire("helpAsk", "help");
 }
 

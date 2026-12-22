@@ -807,7 +807,7 @@ function fbExtrasHtml(f, requests){
   if (typeof f.topic === "string" && f.topic) out += '<small class="fbpage">' + esc(jcFmt("fbr_rq_kind", { k: fbTopicName(f.topic) })) + '</small>';
   if (f.volunteer === true || f.volunteer === false) out += '<small class="fbpage">' + esc(jcT(f.volunteer ? "fbr_rq_vol_yes" : "fbr_rq_vol_no")) + '</small>';
   var c = jcObj(f.contact), a = null;
-  if (c && c.via === "email" && typeof c.email === "string" && /^[^\s@?&#]+@[^\s@?&#]+$/.test(c.email)) {
+  if (c && c.via === "email" && typeof c.email === "string" && /^[^\s@?&#,;<>"]+@[^\s@?&#,;<>"]+$/.test(c.email)) {
     a = '<a class="mini fbcontact" dir="ltr" href="' + esc("mailto:" + c.email) + '">' + esc(jcFmt("fbr_rq_email", { e: c.email })) + '</a>';
   } else if (c && c.via === "whatsapp" && jcWaChatHref(c.whatsapp)) {
     a = '<a class="mini fbcontact" dir="ltr" target="_blank" rel="noopener noreferrer" href="' + esc(jcWaChatHref(c.whatsapp)) + '">' +
