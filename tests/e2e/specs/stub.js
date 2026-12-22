@@ -2,6 +2,7 @@
 // Every request to the project host is intercepted; an RPC without a handler
 // fails loudly (404 NO_STUB) so a test can never pass by silently hitting nothing.
 // A request that escapes to any other host fails the test (see `escaped`).
+const { NET_TRACKER } = require("./settle.js");
 const SB = "https://qrpxfssdeeuzmsmlbtbu.supabase.co";
 const CORS = {
   "access-control-allow-origin": "*",
@@ -72,6 +73,7 @@ const CONFIG = {
  * Returns { calls } — every intercepted request as { kind, name, args, signedIn }.
  */
 async function stubBackend(page, opts = {}) {
+  await page.addInitScript(NET_TRACKER);           // settle.js: lets a test wait for the page's requests to finish
   const calls = [];
   const escaped = [];
   const rpcHandlers = Object.assign({
@@ -121,6 +123,7 @@ async function stubBackend(page, opts = {}) {
     let res;
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const name = url.pathname.split("/").pop();
+      if (name === "__settle") return route.fulfill({ status: 204, headers: CORS });   // settle.js's sentinel: never recorded
       calls.push({ kind: "rpc", name, args, signedIn });
       const h = rpcHandlers[name];
       res = h ? await h(args, { signedIn }) : { status: 404, body: { message: "NO_STUB " + name } };   // a handler may answer late (a Promise)

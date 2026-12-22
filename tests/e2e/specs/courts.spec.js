@@ -4,6 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
+const { settle } = require("./settle");
 const { signIn, tapWhenStill } = require("./backends");
 
 test.use({ timezoneId: "Europe/London" });
@@ -298,7 +299,7 @@ test("a slow day that lands after a newer one is dropped", async ({ page }) => {
   await page.locator('[data-day="2026-11-12"]').click();
   await expect(page.locator("#bkSlots")).toBeVisible();
   release();
-  await page.waitForTimeout(300);
+  await settle(page);
   await expect(page.locator('[data-day="2026-11-12"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#bkSlots li.s-booked")).toHaveCount(0);
 });
@@ -345,7 +346,7 @@ test("code review M: a late My Bookings re-read never rebuilds the Map under the
   await expect(page.locator(".evmapwrap")).toHaveClass(/full/);
   await page.evaluate(() => { document.getElementById("bkmap").dataset.mark = "same"; });
   release();
-  await page.waitForTimeout(300);
+  await settle(page);
   await expect(page.locator(".evmapwrap")).toHaveClass(/full/);
   await expect(page.locator("#bkmap")).toHaveAttribute("data-mark", "same");
 });
@@ -453,7 +454,7 @@ test("a tab switch in the middle of a map zoom throws nothing", async ({ page })
   await page.evaluate(() => { map.setZoom(map.getZoom() - 1); document.getElementById("bktab-list").click(); });
   await expect(page.locator("#bktab-list")).toHaveAttribute("aria-selected", "true");
   await page.clock.runFor(500);
-  await page.waitForTimeout(100);
+  await settle(page);
   expect(errors).toEqual([]);
 });
 

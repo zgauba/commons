@@ -6,6 +6,7 @@
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
+const { settle } = require("./settle");
 const PNG_1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const { signIn, tapWhenStill, petsBackend: backend, PET_GROUP: GROUP, petId: ID, PET_MY_HOME: MY_HOME, PET_V40: V40, PET_MINE_HOME: MINE_HOME } = require("./backends");
 
@@ -527,7 +528,7 @@ test("a late list answer after Remove never puts its message on the pet opened m
   await page.goto("pets/?pet=" + ID(3));                                  // a different pet, opened before the list lands
   await expect(page.locator("h1")).toHaveText("Ginger");
   g.open();
-  await page.waitForTimeout(300);
+  await settle(page);
   await expect(page.locator("#msg")).toHaveText("");
 });
 
@@ -546,7 +547,7 @@ test("in-page: list still loading, a pet opened → the late list answer stays o
   await page.evaluate((id) => openPet(id), ID(3));                        // a pet opened in-page before the list lands
   await expect(page.locator("h1")).toHaveText("Ginger");
   g.open();
-  await page.waitForTimeout(400);
+  await settle(page);
   await expect(page.locator("h1")).toHaveText("Ginger");
   await expect(page.locator("#msg")).not.toHaveText("Mochi was removed from the directory.");
 });
@@ -583,7 +584,7 @@ for (const late of ["the pet", "NOT_FOUND"]) {
     await expect(page.locator("#ptName")).toHaveValue("Mochi");
     if (late === "NOT_FOUND") o.getError = "NOT_FOUND";
     g.open();
-    await page.waitForTimeout(400);
+    await settle(page);
     await expect(page.locator("#ptName")).toHaveValue("Mochi");          // still on the form
     await expect(page.locator("#ptSave")).toBeVisible();
     await expect(page.locator("#msg")).toHaveText("");                    // and no pet-page message on it
@@ -883,10 +884,10 @@ test("R5c: the list signs every photo in one call; a photo that won't load leave
   await expect.poll(() => calls.filter((c) => c.name === "sign").length).toBe(2);
   expect(calls.filter((c) => c.name === "sign")[1].args.paths).toEqual(["jubail/x/luna.jpg"]);
   await expect.poll(() => calls.filter((c) => c.name === "image" && c.args.path === "jubail/x/luna.jpg").length).toBe(2);
-  await page.waitForTimeout(300);
-  expect(calls.filter((c) => c.name === "sign")).toHaveLength(2);
   await expect(luna.locator("img")).toHaveCount(0);
-  await expect(luna.locator("svg")).toBeVisible();
+  await expect(luna.locator("svg")).toBeVisible();                                 // the second failure is handled…
+  await settle(page);
+  expect(calls.filter((c) => c.name === "sign")).toHaveLength(2);                 // …and signed nothing more
   await expect(page.locator(`li[data-pet="${ID(4)}"] .ptph[data-photo]`)).toHaveCount(0);           // no photo: the plain paw
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pets-list-photos.png" });
   await page.locator(`[data-open="${ID(1)}"]`).click();                                  // the pet page reuses the signed URL
@@ -973,6 +974,8 @@ test("R5c review: Save waits while a photo is still being prepared — never sav
   // hold the phone-side shrink until the test lets it go
   await page.evaluate(() => {
     const real = FileReader.prototype.readAsDataURL;
+    const shrink = window.jcPetPhotoShrink;                                      // each shrink's promise, to wait on
+    window.__shrinks = []; window.jcPetPhotoShrink = (f) => { const p = shrink(f); window.__shrinks.push(p); return p; };
     window.__shrinkGate = []; FileReader.prototype.readAsDataURL = function(f){ window.__shrinkGate.push(() => real.call(this, f)); };
   });
   await page.locator("#ptEdit").click();
@@ -983,7 +986,7 @@ test("R5c review: Save waits while a photo is still being prepared — never sav
   await page.evaluate(() => window.__shrinkGate[1]());                        // the second (refused) one finishes first…
   await expect(page.locator("#msg")).toHaveText("That photo couldn't be read. Try another one.");
   await page.evaluate(() => window.__shrinkGate[0]());                        // …the first, now stale, is ignored
-  await page.waitForTimeout(300);
+  await page.evaluate(() => window.__shrinks[0].catch(() => {}).then(() => new Promise((r) => setTimeout(r, 0))));   // the stale shrink has finished
   await expect(page.locator("#ptPhotoNew")).toHaveCount(0);
   await expect(page.locator("#ptSave")).toBeEnabled();
   await page.locator("#ptSave").click();

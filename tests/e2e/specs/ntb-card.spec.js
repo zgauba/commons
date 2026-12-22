@@ -1,5 +1,5 @@
 // NTB (docs/plans/NTB-contract.md rows 1–4): the For You notifications card as bullets under a key line, its Dismiss
-// button, the warning before it, and "dismissed" kept on this phone only. Every module on. Screenshots: NTB_SHOTS=1.
+// button, the warning before it, and "dismissed" kept on this phone only. Every module on. Screenshots: SHOT_DIR=<folder>.
 const { test, expect, devices } = require("@playwright/test");
 const { hubMarket } = require("./backends");
 const { ntbHub, setFlag, flag, bell, card, DEV, REASONS, bulletGaps, shot } = require("./ntb-x");

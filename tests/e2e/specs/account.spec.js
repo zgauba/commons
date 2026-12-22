@@ -2,6 +2,7 @@
 const { test, expect } = require("@playwright/test");
 const { oneQ } = require("./hlf-x");
 const { stubBackend, ok, raise, fakeJwt, MEMBER_NO_HOME, MEMBER, CONFIG } = require("./stub");
+const { settle } = require("./settle");
 
 const joined = { member: false };
 // jc_me_get answers NOT_MEMBER until jc_join_v2 succeeds — the real server's behaviour.
@@ -376,7 +377,7 @@ test("a crafted link with someone else's session is NOT adopted", async ({ page 
   await page.goto("./#access_token=" + fakeJwt("attacker@example.com") +
     "&expires_in=3600&expires_at=" + (now + 3600) + "&refresh_token=rt&token_type=bearer");
   await expect(page.locator("#brand")).toHaveText("Commons");  // signed-out platform entry
-  await page.waitForTimeout(300);
+  await settle(page);
   await expect(page.locator("#authLink")).toBeHidden();  // still signed out — an adopted session would show Account/Finish joining
   expect(calls.some((c) => c.name === "getUser")).toBe(false);
   const stored = await page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token$/.test(k)));

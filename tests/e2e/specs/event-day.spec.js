@@ -3,9 +3,11 @@
 // 2-minute refresh (here shortened) — all only from 2 h before the start until the end.
 const { test, expect } = require("@playwright/test");
 const { stubBackend } = require("./stub");
+const { settle, mapIdle } = require("./settle");
 const { dayBackend, signIn, DAY_ID } = require("./backends");
 
 async function openDay(page, opts = {}, tab = "mine") {
+  if (opts.clock) await page.clock.install();                                    // real time flows; runFor() jumps ahead
   if (opts.refreshMs) await page.addInitScript((ms) => { window.JC_REFRESH_MS = ms; }, opts.refreshMs);
   const db = dayBackend(opts);
   const sb = await stubBackend(page, { rpc: db.rpc });
@@ -38,7 +40,7 @@ test("Out of Treats: one call with the state only, the pressed side moves, suppl
     .toEqual([{ p_event: DAY_ID, p_state: "done", p_supply: null }]);
   // tapping the side that's already on sends nothing
   await page.locator("#live [data-live=done]").click();
-  await page.waitForTimeout(200);
+  await settle(page);
   expect(rpcCalls(calls, "jc_entry_live_set")).toHaveLength(1);
   // and back
   await page.locator("#live [data-live=active]").click();
@@ -82,11 +84,12 @@ test("supply on, switch off → only the levels; everything off → no controls 
 });
 
 test("outside the event-day window: no controls, no stamp, no refreshing", async ({ page }) => {
-  const { calls } = await openDay(page, { startsIn: 5 * 3600e3, refreshMs: 300 });   // starts in 5 h (> 2 h lead)
+  const { calls } = await openDay(page, { startsIn: 5 * 3600e3, refreshMs: 300, clock: true });   // starts in 5 h (> 2 h lead)
   await expect(page.locator(".cta .status.ok")).toBeVisible();
   await expect(page.locator("#live")).toHaveCount(0);
   await expect(page.locator("#upd")).toBeHidden();
-  await page.waitForTimeout(1200);
+  await page.clock.runFor(1200);
+  await settle(page);
   expect(rpcCalls(calls, "jc_event_get")).toHaveLength(1);
 });
 
@@ -102,7 +105,7 @@ test("report a neighbor: asks first, one call, the button becomes a thank-you; n
   page.once("dialog", (d) => d.dismiss());
   await pins.nth(0).dispatchEvent("click");
   await page.locator(".leaflet-popup .rep").click();
-  await page.waitForTimeout(200);
+  await settle(page);
   expect(rpcCalls(calls, "jc_entry_report")).toHaveLength(0);
   page.once("dialog", (d) => { expect(d.message()).toContain("Villa 1"); d.accept(); });
   await page.locator(".leaflet-popup .rep").click();
@@ -179,11 +182,12 @@ test("reported household: Yes, We're Out sets done and the banner goes", async (
 });
 
 test("refresh: a neighbor going out shows up without moving the map you zoomed", async ({ page }) => {
-  const { db } = await openDay(page, { refreshMs: 400 }, "map");
+  const { db } = await openDay(page, { refreshMs: 400, clock: true }, "map");
   const pin0 = page.locator("#map .leaflet-marker-icon .pin").nth(0);
   await expect(pin0).not.toHaveClass(/\bdone\b/);
   const zoom = () => page.evaluate(() => map.getZoom() + "@" + map.getCenter().toString());
-  await page.waitForTimeout(500);                                                // the first fit has settled
+  await page.clock.runFor(200);                                                   // the delayed fit (jcMapFit, 120 ms) has run
+  await mapIdle(page);
   const fitted = await zoom();
   await page.evaluate(() => map.setView([24.53, 54.44], map.getZoom() + 1, { animate: false }));   // the user moves the map
   await expect.poll(zoom).not.toBe(fitted);
@@ -218,8 +222,10 @@ test("a refresh that left before your tap never undoes it", async ({ page }) => 
   await page.locator("#live [data-live=done]").click();
   await expect(page.locator("#live [data-live=done]")).toHaveAttribute("aria-pressed", "true");
   db.st.hold = new Promise(() => {});                                            // later refreshes hang: nothing corrects it
+  const landed = page.waitForResponse((r) => r.url().endsWith("/rpc/jc_event_get"));
   release();                                                                     // the old "active" reply lands
-  await page.waitForTimeout(400);
+  await (await landed).finished();
+  await settle(page, { network: false });                                        // later refreshes hang on purpose
   await expect(page.locator("#live [data-live=done]")).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -269,11 +275,13 @@ test("tapping a level keeps keyboard focus on it", async ({ page }) => {
 });
 
 test("refresh never touches an open sign-up form, and a failed refresh says how old the screen is", async ({ page }) => {
-  const { db, calls } = await openDay(page, { refreshMs: 300 }, "mine");
+  const { db, calls } = await openDay(page, { refreshMs: 300, clock: true }, "mine");
   await page.locator("#toSignup").click();
   await expect(page.locator("#form")).toBeVisible();
+  await settle(page);
   const n = rpcCalls(calls, "jc_event_get").length;
-  await page.waitForTimeout(1000);
+  await page.clock.runFor(1000);                                                 // three refresh periods
+  await settle(page);
   expect(rpcCalls(calls, "jc_event_get")).toHaveLength(n);
   await page.locator("#cancel").click();
   db.st.getFails = true;

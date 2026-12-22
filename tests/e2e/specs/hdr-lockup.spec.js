@@ -20,7 +20,7 @@ const PLACE = { en: "Jubail Island", ar: "جزيرة الجبيل" }, BRAND = { 
 const LONG40 = "Jubail Island Grand Estate Villa Zone 12";   // 40 characters, the most the database allows
 const ACCENT = "rgb(62, 155, 118)";                          // --jc-accent #3e9b76
 
-test("the page list is every page that has a top bar: 13 app + 15 Help = 28", async () => {
+test("the page list is every page that has a top bar: 13 app + 15 Help = 28", { tag: "@nobrowser" }, async () => {
   const root = path.join(__dirname, "../../../commons");
   const found = [];
   (function walk(d) {
@@ -34,7 +34,7 @@ test("the page list is every page that has a top bar: 13 app + 15 Help = 28", as
   expect(PAGES.length).toBe(28);
 });
 
-test("the ring is drawn from one shared piece: no page holds its own copy of the mark", async () => {
+test("the ring is drawn from one shared piece: no page holds its own copy of the mark", { tag: "@nobrowser" }, async () => {
   const root = path.join(__dirname, "../../../commons");
   const own = [];
   (function walk(d) {

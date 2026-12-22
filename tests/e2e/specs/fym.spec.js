@@ -19,7 +19,7 @@ const shown = (page) => page.locator("#fyList a.fy:visible");
 const more = (page) => page.locator("#fyMore");
 const shot = async (page, name) => {   // the viewport with the button in view (the fixed tab bar covers an element shot)
   await page.locator("#fyMore").evaluate((b) => b.scrollIntoView({ block: "center" }));
-  await page.screenshot({ path: require("path").resolve(__dirname, "../../../docs/qa/fym/" + name + ".png") });
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/" + name + ".png" });   // pictures only when asked (SHOT_DIR=…/docs/qa/fym)
 };
 // HUB_FULL with Cats scope: every kind present. Order (HV2 H5): missing, seen out, to-dos, deadlines, booking.
 const FULL = { scopes: ["cats"], forMe: HUB_FULL };

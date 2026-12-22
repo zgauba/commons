@@ -3,6 +3,7 @@
 // organizer's "allergy-friendly" tick.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok } = require("./stub");
+const { mapIdle } = require("./settle");
 const { eventsBackend, adminBackend, signIn, LIVE_ID, LIVE, home, pinEvent } = require("./backends");
 
 async function openEvent(page, ev) {
@@ -352,7 +353,7 @@ test("a pin's popup: nothing covers it or its close button; the map buttons come
   await expect(page.locator("#layerBtn")).toBeHidden();
   await expect(page.locator("#labelsBtn")).toBeHidden();
   await expect(page.locator(".leaflet-control-zoom")).toBeHidden();
-  await page.waitForTimeout(400);                                          // the map's pan to fit the popup
+  await mapIdle(page);                                                     // the map's pan to fit the popup
   const x = page.locator(".leaflet-popup-close-button");
   const onTop = await x.evaluate((n) => { const r = n.getBoundingClientRect();
     return n.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });   // the button or its own ×

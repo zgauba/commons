@@ -24,7 +24,7 @@ const seenBtn = (page, title) => page.locator("#fyList > li", { has: page.locato
 const dismissCalls = (calls) => calls.filter((c) => c.kind === "rpc" && c.name === "jc_inbox_dismiss");
 const shot = async (page, name) => {
   await page.locator("#fyTitle").evaluate((h) => h.scrollIntoView({ block: "start" }));
-  await page.screenshot({ path: path.resolve(__dirname, "../../../docs/qa/inb/" + name + ".png") });
+  if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, name + ".png") });   // pictures only when asked (SHOT_DIR=…/docs/qa/inb)
 };
 
 const NEWS_TITLES = ["Biscuit", "Mochi was seen out", "Movie Night"];   // + the two events with a day in the title

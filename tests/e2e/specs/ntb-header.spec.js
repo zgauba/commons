@@ -1,5 +1,5 @@
 // NTB (docs/plans/NTB-contract.md rows 8 + 9): the compact language button on every page, and the header that never wraps
-// with the back button, ?, the bell and the language button all present. Every module on; screenshots: NTB_SHOTS=1.
+// with the back button, ?, the bell and the language button all present. Every module on; screenshots: SHOT_DIR=<folder>.
 const { test, expect } = require("@playwright/test");
 const { eventsBackend, LIVE_ID } = require("./backends");
 const { ntbHub, setFlag, bell, LONG_EN, LONG_AR, NO_BELL, shot } = require("./ntb-x");
