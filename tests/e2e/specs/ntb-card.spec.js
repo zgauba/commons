@@ -1,7 +1,7 @@
 // NTB (docs/plans/NTB-contract.md rows 1–4), NTB3 (short card): the For You notifications card, a key line, its Dismiss
 // button, the warning before it, and "dismissed" kept on this phone only. Every module on. Screenshots: SHOT_DIR=<folder>.
 const { test, expect, devices } = require("@playwright/test");
-const { hubMarket } = require("./backends");
+const { hubMarket, inbBackend, HUB_ALL_ON } = require("./backends");
 const { ntbHub, setFlag, flag, bell, card, DEV, REASONS, shot } = require("./ntb-x");
 const { EP1 } = require("./push-backend");
 
@@ -26,9 +26,10 @@ KEY_AR.iosw = "أضفت كومنز إلى الشاشة الرئيسية في أ�
 const HREF = { ios: "help/install/", iosw: "help/install/", unsupported: "help/install/",
                denied: "help/notifications/#blocked", off: "home/?tab=app#notifications" };
 const KICKER = { en: "Waiting for you", ar: null };   // AR: read from the page's dictionary below
-// iPhone also carries a Marketplace To do card, so its screenshot shows the short card beside another To do card (row 5)
-const TODO = { market: hubMarket({ borrow: { to_answer: [{ id: "r1", title: "Drill" }] } }) };
-const setup = (r) => r === "iosw" ? { dev: DEV.ios, push: { endpoints: [EP1] } } : r === "ios" ? { dev: DEV.ios, forMe: TODO } : { dev: DEV[r] };
+// iPhone also carries an organizer To do card ("2 organizer to-dos"), so its screenshot shows the short card beside
+// another To do card (row 5); the two cards' body lines are compared below
+const ORG = { jc_home_for_me: inbBackend({ modules: HUB_ALL_ON, forMe: {}, news: [], orgTodo: { n: 2 } }).rpc.jc_home_for_me };
+const setup = (r) => r === "iosw" ? { dev: DEV.ios, push: { endpoints: [EP1] } } : r === "ios" ? { dev: DEV.ios, rpc: ORG } : { dev: DEV[r] };
 
 for (const r of REASONS.concat("iosw")) {
   for (const lang of ["en", "ar"]) {
@@ -48,6 +49,14 @@ for (const r of REASONS.concat("iosw")) {
       await expect(card(page)).not.toContainText(lang === "ar" ? "واتساب" : "WhatsApp");
       await expect(card(page)).toHaveAttribute("href", HREF[r]);
       await expect(page.locator("#foryou #ntbDismiss")).toHaveCount(1);                    // Dismiss stays, beside the link
+      if (r === "ios") {                                                                    // row 5: the key line reads like the organizer card's body line
+        const org = page.locator('#foryou a.fy.todo[href^="admin/"] .meta');
+        await expect(org).toBeVisible();
+        const look = (l) => l.evaluate((n) => { const s = getComputedStyle(n); return [s.fontSize, s.color, s.lineHeight].join(" "); });
+        expect(await look(note)).toBe(await look(org));
+        const nx = await note.locator("span").boundingBox(), tx = await card(page).locator("b").boundingBox();
+        expect(Math.abs((lang === "ar" ? nx.x + nx.width : nx.x) - (lang === "ar" ? tx.x + tx.width : tx.x)), "text close to the title's edge").toBeLessThanOrEqual(24);
+      }
       if (lang === "ar") {                                                                 // the icon at the start edge = right
         const i = await note.locator(".ntbinfo").boundingBox(), t = await note.locator("span").boundingBox();
         expect(i.x).toBeGreaterThan(t.x);

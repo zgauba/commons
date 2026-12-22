@@ -141,3 +141,8 @@ a.tile:active{background:var(--jc-surface-2)}
 :is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-brand{font-size:44px; line-height:48px}
 :is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .tagline{margin:10px 0 0; font-size:17px; line-height:1.35; text-align:center; max-width:min(300px, 100%)}
 /* === HDS end === */
+
+/* NTB3 (docs/plans/NTB3-contract.md row 5): the notifications To do card's key line reads like the other For You cards'
+   body line (13px, muted, no extra gap), with the circled "i" shrunk to the text. */
+.fy.ahs .ntbbody .ntbnote{margin:0; gap:6px; font-size:13px; line-height:1.4; color:var(--jc-muted)}
+.fy.ahs .ntbbody .ntbinfo{width:15px; height:15px; flex:none; margin-top:2px}
