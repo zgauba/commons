@@ -26,16 +26,13 @@ async function hub(page, o = {}) {
 const card = (page) => page.locator("#foryou a.fy.ahs");
 const named = (calls, n) => calls.filter((c) => c.name === n);
 
-test("iPhone Safari: Add Commons to your Home Screen with the steps as bullets, already added?, WhatsApp line → the install page; Dismiss beside it (NTB)", async ({ page }) => {
+test("iPhone Safari: Add Commons to your Home Screen, the key line only (NTB3: no steps on the card) → the install page; Dismiss beside it (NTB)", async ({ page }) => {
   await hub(page);
   await expect(card(page)).toHaveCount(1);
   await expect(card(page)).toHaveClass(/todo/);
   await expect(card(page).locator("b")).toHaveText("Add Commons to your Home Screen");
   await expect(card(page).locator(".ntbnote")).toHaveText("Notifications won't work until you add Commons to your Home Screen.");
-  await expect(card(page).locator("ul.ntbsteps > li").evaluateAll((ns) => ns.map((n) => n.firstChild.textContent.trim()))).resolves.toEqual([
-    "Add Commons to your Home Screen", "Open Commons from the new icon and sign in", "Turn On Notifications",
-    "Already added? Open Commons from your Home Screen.", "Opened from WhatsApp? Open this page in Safari first."]);
-  await expect(card(page).locator("ul.ntbsteps > li").first().locator("ul > li")).toHaveText(["In Safari, tap Share (the square with an arrow).", "Tap Add to Home Screen, then Add."]);
+  await expect(card(page).locator("ul.ntbsteps")).toHaveCount(0);
   await expect(card(page)).toHaveAttribute("href", "help/install/");
   await expect(card(page).locator("button")).toHaveCount(0);                  // the Dismiss button sits beside the link, never inside it
   await expect(page.locator("#foryou #ntbDismiss")).toHaveCount(1);
@@ -57,12 +54,12 @@ test("Android Chrome, off here: Turn on notifications; the link opens My Home �
   await expect(page.locator("#pushSec")).toBeInViewport();
 });
 
-test("blocked here: the card says where to turn them back on", async ({ page }) => {
+test("blocked here: the card says why and opens Help at If notifications are blocked (NTB3)", async ({ page }) => {
   await hub(page, { dev: { ua: UA.android, perm: "denied" } });
   await expect(card(page).locator("b")).toHaveText("Notifications are blocked");
   await expect(card(page).locator(".ntbnote")).toHaveText("Notifications won't work until you allow them in Settings.");   // NTB: key line + bullets
-  await expect(card(page).locator("ul.ntbsteps > li")).toHaveText(["Open this browser's site settings for commons.ae", "Allow notifications", "Come back and tap Turn On Notifications"]);
-  await expect(card(page)).toHaveAttribute("href", "home/?tab=app#notifications");
+  await expect(card(page).locator("ul.ntbsteps")).toHaveCount(0);
+  await expect(card(page)).toHaveAttribute("href", "help/notifications/#blocked");
 });
 
 test("no push in this browser: open Commons in Chrome or Safari → the install page", async ({ page }) => {
@@ -123,5 +120,6 @@ test("Back after turning them on (bfcache): read again, the card leaves", async 
 test("Arabic: the card in Arabic", async ({ page }) => {
   await hub(page, { lang: "ar" });
   await expect(card(page).locator("b")).toHaveText("أضِف كومنز إلى الشاشة الرئيسية");
-  await expect(card(page).locator(".meta")).toContainText("فتحت هذه الصفحة من واتساب؟ افتحها في سفاري أولاً.");
+  await expect(card(page).locator(".ntbnote")).toHaveText("لن تعمل الإشعارات حتى تضيف كومنز إلى الشاشة الرئيسية.");   // NTB3: the key line only
+  await expect(card(page)).not.toContainText("واتساب");
 });

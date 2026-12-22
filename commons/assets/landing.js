@@ -678,3 +678,33 @@ renderHub = function(){
   jcLockup(cfgs[hubCommunity], hubCommunity);
 };
 // HDR-b end
+
+/* === NTB3 (short notifications card) additions === docs/plans/NTB3-contract.md rows 1–2
+   The For You notifications card keeps only its kicker, title, the one key line with the circled "i" and Dismiss; the
+   steps stay in the bell's window and on Help. A tap opens where the steps are: iPhone Safari and a browser that can't
+   do notifications → Save Commons as an app; blocked → Help › Notifications › If notifications are blocked; off →
+   My Home › App › Notifications. These two functions replace the NTB ones above (the later declaration wins); the clean
+   fold-in is in NTB3-shared-changes.md. */
+function ahsCard(card){
+  if (ntbDismissed()) return;                        /* dismissed on this phone: no card, no read */
+  ahsRead();
+  var st = ahs.st;
+  if (!st || st === "fail" || !st.public_key) return;
+  var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
+  if (dev === "ios") { c.ntb = st.devices > 0 ? "iosw" : "ios"; c.t = jcT(c.ntb === "iosw" ? "ntb_iosw_t" : "ahs_fy_install_t"); c.href = "help/install/"; }
+  else if (dev === "unsupported") { c.ntb = "unsupported"; c.t = jcT("ahs_fy_open_t"); c.href = "help/install/"; }
+  else if (dev === "denied") { c.ntb = "denied"; c.t = jcT("ahs_fy_blocked_t"); c.href = "help/notifications/#blocked"; }
+  else if (!st.this_device) { c.ntb = "off"; c.t = jcT("ahs_fy_on_t"); c.href = "home/?tab=app#notifications"; }
+  else return;
+  card(c);
+}
+function fyCardHtml(c){
+  return '<li' + (c.inb || c.ntb ? ' class="fynews"' : '') + '><a class="fy' + (c.cls ? " " + c.cls : "") + '" href="' + esc(c.href) + '">' +
+    '<span class="fybadge">' + jcIcon(c.ic, 22) + '</span>' +
+    '<span class="txt"><span class="kicker">' + esc(jcT(c.k)) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
+    (c.ntb ? '<div class="meta ntbbody">' + ntbNote(jcT("ntb_info_" + c.ntb)) + '</div>'
+           : c.m ? '<span class="meta" dir="auto">' + esc(c.m) + '</span>' : '') +
+    (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
+    FY_CHEV + '</a>' + (c.inb ? inbSeenHtml(c) : c.ntb ? ntbDismissHtml(c.ntb) : '') + '</li>';
+}
+/* === end NTB3 === */
