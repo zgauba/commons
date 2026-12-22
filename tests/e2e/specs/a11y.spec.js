@@ -34,7 +34,7 @@ const SCREENS = [
   ["event with a look (pins)", "events/?id=" + PINS_ID + "&tab=list", "member", '[role="tabpanel"]'],
   ["My Home", "home/", "member", '[role="tabpanel"]'],
   ["My Home · household", "home/?tab=household", "member", '[role="tabpanel"]'],
-  ["My Home · account + Settings", "home/?tab=account", "member", "#shellSec"],
+  ["My Home · App + Settings", "home/?tab=app", "member", "#shellSec"],
   ["Organizer Tools · events", "admin/?tab=events", "community-admin", '[role="tabpanel"]'],
   ["Organizer Tools · banner", "admin/?tab=banner", "community-admin", "#bannerText"],
   ["Organizer Tools · community", "admin/?tab=community", "community-admin", '[role="tabpanel"]'],
@@ -63,7 +63,7 @@ for (const lang of ["en", "ar"]) {
 const ROWS = [
   { name: "event", persona: "member", path: "events/?id=" + LIVE_ID + "&tab=map", prefix: "tab-", keys: ["map", "list", "mine"],
     url: (k) => new RegExp("\\?id=" + LIVE_ID + "&tab=" + k + "$") },
-  { name: "My Home", persona: "member", path: "home/", prefix: "mh-", keys: ["home", "household", "account"],
+  { name: "My Home", persona: "member", path: "home/", prefix: "mh-", keys: ["home", "household", "account", "app"],
     url: (k) => (k === "home" ? /\/home\/$/ : new RegExp("\\?tab=" + k + "$")) },
   { name: "Organizer Tools", persona: "community-admin", path: "admin/?tab=events", prefix: "atab-", keys: ["events", "courts", "pets", "community", "banner"],
     url: (k) => new RegExp("\\?tab=" + k + "$") },

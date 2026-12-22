@@ -43,7 +43,7 @@ Object.assign(JC_STRINGS.en, {
     hv2_x_community_b: "Find a home in the community", hv2_x_community: "and get directions, helpful contacts, and other community info.",
     hv2_x_marketplace_b: "Sell or give away things to neighbours,", hv2_x_marketplace: "and agree the price and pickup directly with each other.",
     hv2_x_borrow_b: "Lend things you don't use every day, or borrow a neighbour's:", hv2_x_borrow: "ask, collect, and return by the date you agree.",
-    hv2_x_foot: "Make the bottom bar yours in", hv2_x_foot_link: "My Home → Account"
+    hv2_x_foot: "Make the bottom bar yours in", hv2_x_foot_link: "My Home → App"
 });
 Object.assign(JC_STRINGS.ar, {
     /* HV2b */
@@ -83,5 +83,5 @@ Object.assign(JC_STRINGS.ar, {
     hv2_x_community_b: "اعثر على منزل في المجتمع", hv2_x_community: "واحصل على الاتجاهات والأرقام المفيدة ومعلومات أخرى عن المجتمع.",
     hv2_x_marketplace_b: "بِع أغراضك أو أهدِها للجيران،", hv2_x_marketplace: "واتفقوا مباشرةً على السعر وموعد الاستلام.",
     hv2_x_borrow_b: "أعِر ما لا تستخدمه كل يوم، أو استعِر من جارك:", hv2_x_borrow: "اطلب، واستلم، وأعِده في الموعد الذي تتفقان عليه.",
-    hv2_x_foot: "خصّص الشريط السفلي من", hv2_x_foot_link: "منزلي ← الحساب"
+    hv2_x_foot: "خصّص الشريط السفلي من", hv2_x_foot_link: "منزلي ← التطبيق"
 });

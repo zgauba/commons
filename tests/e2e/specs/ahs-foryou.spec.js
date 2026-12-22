@@ -41,19 +41,19 @@ test("iPhone Safari: Add Commons to your Home Screen with the steps as bullets, 
   await expect(page.locator("#foryou #ntbDismiss")).toHaveCount(1);
 });
 
-test("iPhone Home Screen app, off here: Turn on notifications → My Home → Account, not the install card", async ({ page }) => {
+test("iPhone Home Screen app, off here: Turn on notifications → My Home → App, not the install card", async ({ page }) => {
   await hub(page, { dev: { standalone: true } });
   await expect(card(page).locator("b")).toHaveText("Turn on notifications");
-  await expect(card(page)).toHaveAttribute("href", "home/?tab=account#notifications");
+  await expect(card(page)).toHaveAttribute("href", "home/?tab=app#notifications");
   await expect(page.locator("#foryou")).not.toContainText("Add Commons to your Home Screen");
 });
 
-test("Android Chrome, off here: Turn on notifications; the link opens My Home → Account scrolled to Notifications", async ({ page }) => {
+test("Android Chrome, off here: Turn on notifications; the link opens My Home → App scrolled to Notifications", async ({ page }) => {
   await hub(page, { dev: { ua: UA.android } });
   await expect(card(page).locator("b")).toHaveText("Turn on notifications");
   await expect(card(page).locator("button")).toHaveCount(0);
   await card(page).click();
-  await expect(page).toHaveURL(/\/home\/\?tab=account$/);                     // the #notifications fragment is used, then dropped
+  await expect(page).toHaveURL(/\/home\/\?tab=app$/);                     // the #notifications fragment is used, then dropped
   await expect(page.locator("#pushSec")).toBeInViewport();
 });
 
@@ -62,7 +62,7 @@ test("blocked here: the card says where to turn them back on", async ({ page }) 
   await expect(card(page).locator("b")).toHaveText("Notifications are blocked");
   await expect(card(page).locator(".ntbnote")).toHaveText("Notifications won't work until you allow them in Settings.");   // NTB: key line + bullets
   await expect(card(page).locator("ul.ntbsteps > li")).toHaveText(["Open this browser's site settings for commons.ae", "Allow notifications", "Come back and tap Turn On Notifications"]);
-  await expect(card(page)).toHaveAttribute("href", "home/?tab=account#notifications");
+  await expect(card(page)).toHaveAttribute("href", "home/?tab=app#notifications");
 });
 
 test("no push in this browser: open Commons in Chrome or Safari → the install page", async ({ page }) => {

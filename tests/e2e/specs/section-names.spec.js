@@ -84,7 +84,7 @@ test("Help link and Settings use the section name", async ({ page }) => {
   await signIn(page);
   await page.goto("bookings/");
   await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/bookings\/$/);   // HLF: no sheet; a link to the section
-  await page.goto("home/?tab=account");
+  await page.goto("home/?tab=app");
   await expect(page.locator('#shellSec li[data-dest="bookings"] .nm')).toHaveText("Sports");
   await expect(page.locator('label[for="start-bookings"], #shellSec .starts label').filter({ hasText: "Sports" })).toHaveCount(1);
 });
@@ -294,7 +294,7 @@ test("a name with & and ' shows literally in the bar, aria-labels and the browse
   await page.goto("bookings/");
   await expect(page).toHaveTitle(/^R&D 'Club' — /);
   await expect(page.locator(".subtabs")).toHaveAttribute("aria-label", "R&D 'Club'");
-  await page.goto("home/?tab=account");
+  await page.goto("home/?tab=app");
   await expect(page.locator('#shellSec li[data-dest="bookings"] [data-act="toggle"]')).toHaveAttribute("aria-label", "Show R&D 'Club' in the bar");
 });
 

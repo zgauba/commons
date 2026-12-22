@@ -134,6 +134,7 @@ var JC_STRINGS = {
     mh_tab_home: "Home",
     mh_tab_household: "Household",
     mh_tab_account: "Account",
+    mh_tab_app: "App",   /* APP: Organizer Tools, bottom bar, notifications, feedback */
     mh_you: "you",
     mh_invite: "Invite Someone to This Home",
     mh_invite_help: "Send this link to someone who lives with you. It works once and expires {d}.",
@@ -170,7 +171,7 @@ var JC_STRINGS = {
     tab_bar_label: "Main",              /* the bottom bar's name for screen readers (R3c P2) */
     update_ready: "A new version of Commons is ready. Tap to refresh.",
     tab_my_home: "My Home",
-    /* R3a: your bar + start page + "Save as an app" (My Home → Account) */
+    /* R3a: your bar + start page + "Save as an app" (My Home → App) */
     tab_admin: "Organizer",
     set_title: "Bottom bar and start page",
     set_help: "Choose up to {n} buttons for the bar at the bottom of the screen, and their order. My Home is always there, last.",
@@ -444,6 +445,7 @@ var JC_STRINGS = {
     mh_tab_home: "المنزل",
     mh_tab_household: "أهل المنزل",
     mh_tab_account: "الحساب",
+    mh_tab_app: "التطبيق",
     mh_you: "أنت",
     mh_invite: "ادعُ شخصاً إلى هذا المنزل",
     mh_invite_help: "أرسل هذا الرابط لمن يسكن معك. يعمل مرة واحدة وتنتهي صلاحيته {d}.",

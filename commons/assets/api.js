@@ -447,7 +447,7 @@ function jcFooter(root){
     var m = document.querySelector("main");
     if (m && m.parentNode) m.parentNode.insertBefore(f, m.nextSibling); else document.body.appendChild(f);
   }
-  f.innerHTML = (JC_ME ? '<div class="fb"><a id="fbLink" href="' + root + 'home/?tab=account#feedback">' + esc(jcT("fb_link")) + '</a></div>' : '') +
+  f.innerHTML = (JC_ME ? '<div class="fb"><a id="fbLink" href="' + root + 'home/?tab=app#feedback">' + esc(jcT("fb_link")) + '</a></div>' : '') +
     /* LEG (docs/plans/LEG-shared-changes.md L1): the Privacy Policy and Terms of Use, one tap from every page */
     '<div class="legal-links"><a id="ftPrivacy" href="' + root + 'legal/privacy/">' + esc(jcT("leg_privacy_title")) + '</a> · ' +
       '<a id="ftTerms" href="' + root + 'legal/terms/">' + esc(jcT("leg_terms_title")) + '</a> · ' +
@@ -464,7 +464,7 @@ function jcFooter(root){
 var JC_HELP_PAGE = { events: "events/", event: "events/#map", courts: "bookings/", court: "bookings/#book",
   pets: "pets/", pet: "pets/#report-seeing", petedit: "pets/#add-pet", cats: "cats/", community: "community/",
   marketplace: "marketplace/#buy-sell", borrow: "marketplace/#borrow", mkmine: "marketplace/#my-listings", mkpost: "marketplace/#post-listing",
-  home: "home/#my-home", claim: "getting-started/#claim-home", pin: "getting-started/#pin-home", hub: "home/#commons-home", start: "getting-started/",
+  home: "home/#my-home", homeapp: "home/#app", claim: "getting-started/#claim-home", pin: "getting-started/#pin-home", hub: "home/#commons-home", start: "getting-started/",
   signin: "getting-started/#sign-in", join: "getting-started/#code", reset: "getting-started/#forgot-password", admin: "organizers/",
   adminlock: "organizers/#get-access", catreport: "cats/#report-stray", catvol: "cats/#volunteers", catcoord: "cats/#coordinators",
   cminfo: "community/#info", loop: "notifications/#turn-on", catpub: "cats/#what", mkgroup: "marketplace/#organizers" };

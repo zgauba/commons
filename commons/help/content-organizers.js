@@ -15,6 +15,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Everyone is a resident first; a role adds tools.",
             ["Organizer Tools is the {{tab_admin}} button in the bottom bar and the {{tab_admin}} tile on the Commons home.", [
+              "It is also the {{mh_organizer}} button in {{tab_my_home}} → {{mh_tab_app}}.",
               "You can hide the bottom-bar button in Settings; the tile stays.",
               "It shows only what your role allows." ]] ]] ] },
         { id: "community-admin", h: "Community admins", b: [
@@ -58,6 +59,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "It unlocks Organizer Tools on your account for 60 days.",
             "Enter it under {{adm_unlock}}.",
+            "To get there with no role yet: {{tab_my_home}} → {{mh_tab_app}} → {{mh_have_code}}",
             "Event organizers and other helpers don't need a code; a community admin adds them by email." ]],
           ["note", "Keep at least two community admins, from different households, so the community is never left without one."] ] },
         { id: "scenarios", h: "What to do when…", b: [] },
@@ -122,6 +124,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "الكل ساكن أولاً؛ والدور يضيف أدوات.",
             ["أدوات المنظّم هي زر {{tab_admin}} في الشريط السفلي وبطاقة {{tab_admin}} في الصفحة الرئيسية لكومنز.", [
+              "وهي أيضاً زر {{mh_organizer}} في {{tab_my_home}} ← {{mh_tab_app}}.",
               "يمكنك إخفاء زر الشريط السفلي من الإعدادات؛ وتبقى البطاقة.",
               "تعرض ما يسمح به دورك فقط." ]] ]] ] },
         { id: "community-admin", h: "مشرفو المجتمع", b: [
@@ -165,6 +168,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "يفتح أدوات المنظّم على حسابك لمدة 60 يوماً.",
             "أدخله تحت {{adm_unlock}}.",
+            "للوصول إليه قبل أن يكون لديك دور: {{tab_my_home}} ← {{mh_tab_app}} ← {{mh_have_code}}",
             "منظّمو الفعاليات وغيرهم من المساعدين لا يحتاجون رمزاً؛ يضيفهم مشرف المجتمع بالبريد." ]],
           ["note", "احرص على وجود مشرفَي مجتمع على الأقل من منزلين مختلفين كي لا يبقى المجتمع بلا مشرف."] ] },
         { id: "scenarios", h: "ماذا تفعل عندما…", b: [] },

@@ -469,7 +469,7 @@ function ntbWhy(reason){
 function ntbOpenBell(){
   var reason = NTB.reason;
   if (!reason) return;
-  var link = reason === "off" ? { href: "home/?tab=account#notifications", k: "wp_turn_on" }
+  var link = reason === "off" ? { href: "home/?tab=app#notifications", k: "wp_turn_on" }
     : reason === "denied" ? { href: "help/notifications/#blocked", k: "ntb_link_unblock" }
     : { href: "help/install/", k: "ntb_link_steps" };
   ntbSheet("ntbBellSheet", jcT("ntb_bell_title"), "ntb_bell_close",

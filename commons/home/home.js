@@ -10,7 +10,13 @@ var params = new URLSearchParams(location.search);
 var INVITE = params.get("invite");
 if (INVITE && !/^[A-Za-z0-9_-]{16,64}$/.test(INVITE)) INVITE = null;
 var VIEW = params.get("view");
-var MH_TABS = ["home", "household", "account"];
+var MH_TABS = ["home", "household", "account", "app"];
+/* APP: the bar, notifications and feedback live on the App tab. Their #fragments open App whatever ?tab= says, so
+   links made before the move (the Account tab's old #fragments, home/#feedback) still land there; the address then reads ?tab=app. */
+if (/^#(bar|notifications|feedback)$/.test(location.hash)) {
+  params.set("tab", "app");
+  try { history.replaceState(null, "", "?" + params.toString() + location.hash); } catch(e){}
+}
 var mhTab = MH_TABS.indexOf(params.get("tab")) >= 0 ? params.get("tab") : "home";
 var draftName = null;   /* display name typed but not saved, kept while switching tabs */
 var NEXT = params.get("next");
@@ -49,7 +55,8 @@ function show(name, arg){
 }
 
 /* HLF: the "?" (and footer Help) per screen: claiming / editing the home and the pin have their own Help sections */
-function helpKey(){ return current === "claim" || current === "edit" ? "claim" : current === "pin" ? "pin" : current === "loop" ? "loop" : "home"; }   /* SGN: Stay in the loop (step 4) lives here now */
+function helpKey(){ return current === "claim" || current === "edit" ? "claim" : current === "pin" ? "pin" : current === "loop" ? "loop"
+  : current === "myhome" && mhTab === "app" ? "homeapp" : "home"; }   /* APP: the App tab has its own Help section */   /* SGN: Stay in the loop (step 4) lives here now */
 
 /* Re-render the current view in the other language without losing typed input. */
 function rerender(){
@@ -100,7 +107,7 @@ var VIEWS = {
     });
   },
 
-  /* Sub-menu (Zee, T5.2 polish): Home · Household · Account instead of one long
+  /* Sub-menu (Zee, T5.2 polish): Home · Household · Account · App (APP, Zeeshan 2026-12-20) instead of one long
      scroll. The tab survives re-renders (save, language) and lives in ?tab=. */
   myhome: function(){
     var h = home(), m = me(), members = h.members || [];
@@ -115,14 +122,27 @@ var VIEWS = {
           '<div id="inviteOut"></div>' +
           '<button class="btn" type="button" id="invite">' + esc(jcT("mh_invite")) + '</button>' +
         '</div>';
-    } else if (mhTab === "account") {
-      /* organizers: their own button above the account box; anyone else: a quiet link at the
-         bottom, so a newly given code still has a way in (Zee, 2026-11-06) */
-      /* the same rule as Organizer Tools' own door (admin.js canEnter): since R5d-1 every level has a tab there
-         (pets now; Courts admins were missing this button before), so any admin role (nav.js jcIsAdmin) */
+    } else if (mhTab === "app") {
+      /* APP (Zeeshan 2026-12-20): Organizer Tools, the bottom bar, notifications, Ideas & Feedback, in that order.
+         Organizers: their own button first; anyone else: a quiet link at the bottom, so a newly given code still has
+         a way in (Zee, 2026-11-06). The same rule as Organizer Tools' own door (admin.js canEnter): any admin role. */
       var organizer = jcIsAdmin(m);
       body =
         (organizer ? '<a class="btn" id="toAdmin" href="../admin/">' + esc(jcT("mh_organizer")) + '</a>' : '') +
+        shellHtml() +
+        pushHtml() +
+        /* T5.3 feedback: goes to the person who runs Commons, with this home (said up front) */
+        '<div class="section" id="feedback"><h2>' + esc(jcT("fb_title")) + '</h2><form class="panel" id="fbForm" novalidate>' +
+          '<div class="opts" role="group" aria-label="' + esc(jcT("fb_kind")) + '">' + ["idea", "problem", "other"].map(function(k){
+            return '<button type="button" data-fbkind="' + k + '" aria-pressed="' + (fbKind === k) + '">' + esc(jcT("fb_kind_" + k)) + '</button>';
+          }).join("") + '</div>' +
+          '<textarea id="fbBody" rows="4" maxlength="1000" dir="auto" aria-label="' + esc(jcT("fb_title")) + '" placeholder="' + esc(jcT("fb_placeholder")) + '"></textarea>' +
+          '<p class="help">' + esc(jcFmt("fb_disclosure", { h: homeTitle() })) + '</p>' +
+          '<button class="btn" type="submit" id="fbSend">' + esc(jcT("fb_send")) + '</button>' +
+        '</form></div>' +
+        (organizer ? '' : '<p class="help orglink"><a id="toAdmin" href="../admin/">' + esc(jcT("mh_have_code")) + '</a></p>');
+    } else if (mhTab === "account") {
+      body =
         /* who you are + Sign Out together, like the Account page; the name form is its own box so
            Sign Out never reads as a step of saving the name (Home UI review H2, 2026-11-25) */
         '<div class="panel">' +
@@ -135,17 +155,6 @@ var VIEWS = {
           '<p class="help">' + esc(jcT("mh_name_help")) + '</p>' +
           '<button class="btn ghost" type="button" id="saveName">' + esc(jcT("mh_save")) + '</button>' +
         '</div>' +
-        shellHtml() +
-        pushHtml() +
-        /* T5.3 feedback: goes to the person who runs Commons, with this home (said up front) */
-        '<div class="section" id="feedback"><h2>' + esc(jcT("fb_title")) + '</h2><form class="panel" id="fbForm" novalidate>' +
-          '<div class="opts" role="group" aria-label="' + esc(jcT("fb_kind")) + '">' + ["idea", "problem", "other"].map(function(k){
-            return '<button type="button" data-fbkind="' + k + '" aria-pressed="' + (fbKind === k) + '">' + esc(jcT("fb_kind_" + k)) + '</button>';
-          }).join("") + '</div>' +
-          '<textarea id="fbBody" rows="4" maxlength="1000" dir="auto" aria-label="' + esc(jcT("fb_title")) + '" placeholder="' + esc(jcT("fb_placeholder")) + '"></textarea>' +
-          '<p class="help">' + esc(jcFmt("fb_disclosure", { h: homeTitle() })) + '</p>' +
-          '<button class="btn" type="submit" id="fbSend">' + esc(jcT("fb_send")) + '</button>' +
-        '</form></div>' +
         /* two danger zones: the delete text + DELETE box belong to Delete only, never read as Leave's (H1) */
         '<div class="section">' +
           '<div class="panel danger-zone">' +
@@ -156,8 +165,7 @@ var VIEWS = {
             '<input id="delConfirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="DELETE">' +
             '<button class="btn ghost danger" type="button" id="delete">' + esc(jcT("mh_delete_btn")) + '</button>' +
           '</div>' +
-        '</div>' +
-        (organizer ? '' : '<p class="help orglink"><a id="toAdmin" href="../admin/">' + esc(jcT("mh_have_code")) + '</a></p>');
+        '</div>';
     } else {
       body =
         '<div class="panel">' +
@@ -377,7 +385,7 @@ function loadHistory(){
   }, function(){ /* module off or offline: nothing to show */ });
 }
 
-/* ---------- R3a: bottom bar + start page (Account tab) ----------
+/* ---------- R3a: bottom bar + start page (App tab) ----------
    The draft lives here, not in the DOM: the switches are buttons, so unsaved choices must survive a
    tab switch and a language toggle by hand (like draftName). While unsaved, the section carries
    data-no-autoreload, so an update shows the banner instead of reloading. */
@@ -428,7 +436,7 @@ function shellMsg(ok, text){ var m = el("shellMsg"); if (m) { m.className = "msg
 function wireShell(){
   var sec = el("shellSec");
   if (!sec) return;
-  /* the Commons home's "My Home → Account" link lands on this section, not the top (Zeeshan 2026-12-15) */
+  /* the Commons home's "My Home → App" link lands on this section, not the top (Zeeshan 2026-12-15) */
   if (location.hash === "#bar") {
     sec.scrollIntoView();
     jcSetUrl(location.search.slice(1) || null);   /* drops the #fragment; once, not on every redraw */
@@ -501,7 +509,7 @@ function saveShell(){
   }, function(e){ busy("saveShell", false); shellMsg(false, jcErrText(e)); });
 }
 
-/* ---------- WP-b: Notifications (Account tab, below the bottom bar) ----------
+/* ---------- WP-b: Notifications (App tab, below the bottom bar) ----------
    pushSt = jc_push_status for this device ({ public_key, this_device, devices, kinds }), read once per page load
    (pushLoad), which also re-syncs an existing subscription. The section redraws on its own (pushPaint), so a
    half-edited bottom bar or typed name elsewhere is untouched. Same panel and switch rows as #shellSec. */

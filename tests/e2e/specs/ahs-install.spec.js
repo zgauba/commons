@@ -44,7 +44,7 @@ test("install page, iPhone Safari: WhatsApp line, Share → Add to Home Screen �
   await expect(li.nth(0)).toContainText("Share");
   await expect(li.nth(0)).toContainText("Add to Home Screen");
   await expect(li.nth(1)).toContainText("sign in again");
-  await expect(li.nth(2)).toContainText("My Home → Account → Notifications");
+  await expect(li.nth(2)).toContainText("My Home → App → Notifications");
   await expect(steps(page)).not.toContainText("⋮");
   await expect(steps(page)).not.toContainText("☰");
   await expect(page.locator("#ph-iphone")).toHaveAttribute("aria-selected", "true");
@@ -54,7 +54,7 @@ test("install page, iPhone Safari: WhatsApp line, Share → Add to Home Screen �
 test("install page, iPhone from the Home Screen: you're in the app + Turn On only", async ({ page }) => {
   await openInstall(page, { standalone: true });
   await expect(steps(page)).toContainText("You're in the Commons app.");
-  await expect(steps(page)).toContainText("My Home → Account → Notifications");
+  await expect(steps(page)).toContainText("My Home → App → Notifications");
   await expect(steps(page)).not.toContainText("Share");
   await expect(steps(page)).not.toContainText("WhatsApp");
 });
@@ -94,7 +94,7 @@ test("install page, another Android browser: open this page in Chrome first, no 
 test("install page, desktop: install optional, Turn On in this browser", async ({ page }) => {
   await openInstall(page, { ua: UA.desktop });
   await expect(steps(page)).toContainText("address bar");
-  await expect(steps(page)).toContainText("My Home → Account → Notifications");
+  await expect(steps(page)).toContainText("My Home → App → Notifications");
   await expect(steps(page)).not.toContainText("WhatsApp");
   await expect(page.locator("#ph-here")).toHaveAttribute("aria-selected", "true");   // HLB: "This Device" tab first and selected
   await expect(page.locator(".subtabs [role=tab][aria-selected=true]")).toHaveCount(1);
@@ -153,12 +153,12 @@ test("install page: text-only steps, no image or empty slot, in every phone (EN 
   }
 });
 
-// ---------- row 3: the Notifications section on My Home → Account ----------
+// ---------- row 3: the Notifications section on My Home → App ----------
 async function account(page, dev = {}) {
   await fakePush(page, dev);
   await stubBackend(page, { rpc: pushBackend().rpc });
   await signIn(page);
-  await page.goto("home/?tab=account");
+  await page.goto("home/?tab=app");
   await expect(page.locator("#pushSec")).toBeVisible();
   return page.locator("#pushSec");
 }

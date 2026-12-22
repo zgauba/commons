@@ -1,4 +1,4 @@
-// WP-b — the Notifications section on My Home → Account, Turn On / Off, kinds, re-sync and Sign Out
+// WP-b — the Notifications section on My Home → App, Turn On / Off, kinds, re-sync and Sign Out
 // (docs/plans/WP-b-contract.md rows 1–5). The browser's push APIs are faked (push-backend.js fakePush); the real
 // worker stays blocked, so nothing here proves delivery (that is the device check, row 10).
 const { test, expect } = require("@playwright/test");
@@ -15,8 +15,8 @@ async function setup(page, back = {}, dev = {}) {
   await signIn(page);
   return { b, calls: stub.calls };
 }
-async function openAccount(page) {
-  await page.goto("home/?tab=account");
+async function openApp(page) {
+  await page.goto("home/?tab=app");
   await expect(page.locator("#pushSec")).toBeVisible();
 }
 const named = (calls, n) => calls.filter((c) => c.name === n);
@@ -25,7 +25,7 @@ const kindRows = (page) => page.locator("#pushKinds li[data-kind]").evaluateAll(
 // ---------- row 1: the four states, in order; nothing asked or registered on load ----------
 test("(a) iPhone Safari not from the Home Screen: add to Home Screen first + the install steps; no Turn On", async ({ page }) => {
   await setup(page);
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("On iPhone, add Commons to your Home Screen first, then open it from there and come back here.");
   await expect(page.locator("#pushSec .helplist > li")).toHaveCount(3);            // AHS: 1. / 2. / 3. (ahs-install.spec.js)
   await expect(page.locator("#pushSec .helplist > li").first()).toContainText("Add to Home Screen");
@@ -38,14 +38,14 @@ test("(a) iPhone Safari not from the Home Screen: add to Home Screen first + the
 
 test("(b) a browser without push: can't show notifications; no Turn On", async ({ page }) => {
   await setup(page, {}, { standalone: true, noApis: true });
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("This browser can't show notifications. Open commons.ae in Safari or Chrome.");
   await expect(page.locator("#pushOn")).toHaveCount(0);
 });
 
 test("(c) permission denied: blocked + where to turn them on; no Turn On, nothing asked", async ({ page }) => {
   await setup(page, {}, { standalone: true, perm: "denied" });
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("Notifications are blocked for Commons. Turn them on in your phone's Settings → Notifications → Commons.");
   await expect(page.locator("#pushOn")).toHaveCount(0);
   const log = await pushLog(page);
@@ -54,7 +54,7 @@ test("(c) permission denied: blocked + where to turn them on; no Turn On, nothin
 
 test("(c) permission denied on Android / desktop: blocked + this browser's site settings; no Turn On, nothing asked", async ({ page }) => {
   await setup(page, {}, { perm: "denied", ua: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36" });
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("Notifications are blocked for Commons. Turn them on in this browser's site settings for commons.ae.");
   await expect(page.locator("#pushOn")).toHaveCount(0);
   const log = await pushLog(page);
@@ -63,7 +63,7 @@ test("(c) permission denied on Android / desktop: blocked + this browser's site 
 
 test("(d) Turn On with no paragraph under it (EN + AR; Zeeshan 2026-12-16); no prompt, no worker on load", async ({ page }) => {
   const { calls } = await setup(page, {}, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("Off on this device.");
   await expect(page.locator("#pushOn")).toHaveText("Turn On Notifications");
   await expect(page.locator("#pushDisclosure")).toHaveCount(0);
@@ -78,7 +78,7 @@ test("(d) Turn On with no paragraph under it (EN + AR; Zeeshan 2026-12-16); no p
 
 test("no public key yet: notifications are coming soon, no Turn On, no disclosure", async ({ page }) => {
   await setup(page, { key: null }, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("Notifications are coming soon.");
   await expect(page.locator("#pushOn")).toHaveCount(0);
   await expect(page.locator("#pushDisclosure")).toHaveCount(0);
@@ -89,7 +89,7 @@ test("no public key yet: notifications are coming soon, no Turn On, no disclosur
 // ---------- row 2: Turn On ----------
 test("Turn On: permission → worker (updateViaCache none) → subscribe (visible, the key) → jc_push_subscribe; first device: every kind On", async ({ page }) => {
   const { calls } = await setup(page, {}, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
   const log = await pushLog(page);
@@ -112,7 +112,7 @@ test("Turn On: permission → worker (updateViaCache none) → subscribe (visibl
 
 test("Turn On, first device, an Events organizer: organizer to-dos On too", async ({ page }) => {
   const { calls } = await setup(page, { me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) }, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
   expect(named(calls, "jc_push_prefs_set").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting", "event_todo"] }]);
@@ -125,7 +125,7 @@ for (const [name, back] of [
 ]) {
   test("Turn On keeps the person's choice when " + name + ": nothing switched on for them", async ({ page }) => {
     const { calls } = await setup(page, back, { standalone: true });
-    await openAccount(page);
+    await openApp(page);
     await page.locator("#pushOn").click();
     await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
     expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
@@ -135,7 +135,7 @@ for (const [name, back] of [
 
 test("Turn On keeps a choice made on another phone after this page loaded (review M1)", async ({ page }) => {
   const { b, calls } = await setup(page, {}, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   // the page loaded with no devices; meanwhile another phone turned on and chose one kind
   b.st.endpoints.push(EP1); b.st.kinds = ["event_open"];
   await page.locator("#pushOn").click();
@@ -146,7 +146,7 @@ test("Turn On keeps a choice made on another phone after this page loaded (revie
 
 test("Turn On with Events off: nothing to switch on, no save, no switches", async ({ page }) => {
   const { calls } = await setup(page, { events: false }, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
   expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
@@ -155,7 +155,7 @@ test("Turn On with Events off: nothing to switch on, no save, no switches", asyn
 
 test("Turn On, first device, saving the kinds fails: on for this device, says so, the switches stay off and usable", async ({ page }) => {
   await setup(page, { prefsFail: true }, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
   await expect(page.locator("#pushMsg")).toHaveText("Turned on, but couldn't switch these on. Turn on the ones you want.");
@@ -167,7 +167,7 @@ test("Turn On, first device, saving the kinds fails: on for this device, says so
 
 test("Turn On in Arabic: p_lang ar and the Arabic texts", async ({ page }) => {
   const { calls } = await setup(page, {}, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#langBtn").click();
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushState")).toHaveText("مفعّلة على هذا الجهاز.");
@@ -180,7 +180,7 @@ test("Turn On in Arabic: p_lang ar and the Arabic texts", async ({ page }) => {
 
 test("permission refused at the prompt: the blocked message, no worker, no RPC", async ({ page }) => {
   const { calls } = await setup(page, {}, { standalone: true, answer: "denied" });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushState")).toContainText("Notifications are blocked for Commons.");
   const log = await pushLog(page);
@@ -190,7 +190,7 @@ test("permission refused at the prompt: the blocked message, no worker, no RPC",
 
 test("RATE_LIMITED on Turn On: try again in a little while; the section doesn't claim it is on", async ({ page }) => {
   await setup(page, { rate: true }, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Too many tries. Try again in a little while.");
   await expect(page.locator("#pushState")).toHaveText("Off on this device.");
@@ -202,7 +202,7 @@ test("kinds save at once with exactly the kinds on, disabled while saving, Saved
   let release;
   const hold = new Promise((r) => { release = r; });
   const { calls } = await setup(page, { endpoints: [EP1], holdPrefs: hold }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
   await page.locator('#pushKinds button[data-kind="event_open"]').click();
   await expect(page.locator("#pushKinds button").first()).toBeDisabled();       // in flight
@@ -219,30 +219,30 @@ test("kinds save at once with exactly the kinds on, disabled while saving, Saved
 
 test("organizer to-dos: shown to an Events admin and a community admin, not to a resident", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo"]);
 });
 test("organizer to-dos: community admin sees it", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["community"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo"]);
 });
 test("organizer to-dos: a Pets admin (not Events) doesn't see it", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["pets"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting"]);
 });
 
 test("Events off: no kind switches", async ({ page }) => {
   await setup(page, { endpoints: [EP1], events: false }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
   await expect(page.locator("#pushKinds")).toHaveCount(0);
 });
 
 test("a failed kind save shows the error and leaves the switch as it was", async ({ page }) => {
   await setup(page, { endpoints: [EP1], prefsFail: true }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await page.locator('#pushKinds button[data-kind="event_changed"]').click();
   await expect(page.locator("#pushMsg")).toHaveClass(/err/);
   await expect(page.locator('#pushKinds button[data-kind="event_changed"]')).toHaveAttribute("aria-checked", "false");
@@ -251,7 +251,7 @@ test("a failed kind save shows the error and leaves the switch as it was", async
 
 test("toggling a kind keeps an unsaved bottom-bar draft", async ({ page }) => {
   await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   const sw = page.locator('#shellSec li[data-dest="events"] [data-act="toggle"]');
   const before = await sw.getAttribute("aria-checked");
   await sw.click();
@@ -268,7 +268,7 @@ test("re-sync on every My Home load (Home tab and Account tab), even when the se
   await page.goto("home/");
   await expect.poll(() => named(calls, "jc_push_subscribe").length).toBe(1);
   expect(named(calls, "jc_push_subscribe")[0].args).toEqual({ p_endpoint: EP1, p_p256dh: P256, p_auth: AUTH, p_lang: "en" });
-  await openAccount(page);
+  await openApp(page);
   await expect.poll(() => named(calls, "jc_push_subscribe").length).toBe(2);
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
   await page.locator("#langBtn").click();
@@ -283,7 +283,7 @@ test("re-sync on every My Home load (Home tab and Account tab), even when the se
 
 test("re-sync with a subscription made under another key: re-made with the current key first", async ({ page }) => {
   const { calls } = await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY2 } });
-  await openAccount(page);
+  await openApp(page);
   await expect.poll(() => named(calls, "jc_push_subscribe").length).toBe(1);
   expect(named(calls, "jc_push_subscribe")[0].args.p_endpoint).toBe(EP2);
   const log = await pushLog(page);
@@ -294,7 +294,7 @@ test("re-sync with a subscription made under another key: re-made with the curre
 
 test("a RATE_LIMITED re-sync is silent", async ({ page }) => {
   const { calls } = await setup(page, { endpoints: [EP1], rate: true }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await expect.poll(() => named(calls, "jc_push_subscribe").length).toBe(1);
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
   await expect(page.locator("#pushMsg")).toHaveText("");
@@ -303,7 +303,7 @@ test("a RATE_LIMITED re-sync is silent", async ({ page }) => {
 
 test("Turn Off on This Device: server row, then the browser's subscription and the worker; Turn On is back", async ({ page }) => {
   const { calls } = await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#pushOff").click();
   await expect(page.locator("#pushOn")).toBeVisible();
   await expect(page.locator("#pushMsg")).toHaveText("Turned off on this device.");
@@ -315,7 +315,7 @@ test("Turn Off on This Device: server row, then the browser's subscription and t
 
 test("a failed Turn Off says so (not 'turn on'), keeps it on and puts focus back on the button", async ({ page }) => {
   await setup(page, { endpoints: [EP1], unsubFail: true }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#pushOff").click();
   await expect(page.locator("#pushMsg")).toHaveText("Couldn't turn off notifications on this device. Try again.");
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
@@ -326,7 +326,7 @@ test("a failed Turn Off says so (not 'turn on'), keeps it on and puts focus back
 
 test("RATE_LIMITED on Turn On puts focus back on Turn On", async ({ page }) => {
   await setup(page, { rate: true }, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Too many tries. Try again in a little while.");
   await expect(page.locator("#pushOn")).toBeFocused();
@@ -341,8 +341,9 @@ function beforeLogout(calls) {
 
 test("Sign Out on My Home: this device is unsubscribed first, then signed out", async ({ page }) => {
   const { calls } = await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await expect.poll(() => named(calls, "jc_push_subscribe").length).toBe(1);   // re-sync done
+  await page.locator("#mh-account").click();                                  // APP: Sign Out stays on Account
   await page.locator("#signOut").click();
   await expect.poll(() => calls.some((c) => c.name === "logout")).toBe(true);
   expect(beforeLogout(calls)).toBe(true);
@@ -376,7 +377,8 @@ test("Sign Out never waits on a server that doesn't answer: signed out within th
 
 test("Sign Out with no subscription on this device: no push call", async ({ page }) => {
   const { calls } = await setup(page, {}, { standalone: true });
-  await openAccount(page);
+  await openApp(page);
+  await page.locator("#mh-account").click();
   await page.locator("#signOut").click();
   await expect.poll(() => calls.some((c) => c.name === "logout")).toBe(true);
   expect(named(calls, "jc_push_unsubscribe")).toHaveLength(0);
@@ -385,7 +387,7 @@ test("Sign Out with no subscription on this device: no push call", async ({ page
 // ---------- WP-c: Send Me a Test (docs/plans/WP-c-contract.md row 12) ----------
 test("Send Me a Test: shown only when on for this device; queues jc_push_test and says it's on its way", async ({ page }) => {
   const { calls } = await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushTest")).toHaveText("Send Me a Test");
   await page.locator("#pushTest").click();
   await expect(page.locator("#pushMsg")).toHaveText("Test sent. It should arrive on your devices within a minute or two.");
@@ -397,7 +399,7 @@ test("Send Me a Test: shown only when on for this device; queues jc_push_test an
 
 test("Send Me a Test: not offered when off on this device or before the key exists", async ({ page }) => {
   await setup(page, { endpoints: [EP2] }, { standalone: true, perm: "granted" });
-  await openAccount(page);
+  await openApp(page);
   await expect(page.locator("#pushOn")).toBeVisible();
   await expect(page.locator("#pushTest")).toHaveCount(0);
 });
@@ -409,7 +411,7 @@ for (const [name, back, msg] of [
 ]) {
   test("Send Me a Test: " + name + " says so; the button is back and focused", async ({ page }) => {
     await setup(page, Object.assign({ endpoints: [EP1] }, back), { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-    await openAccount(page);
+    await openApp(page);
     await page.locator("#pushTest").click();
     await expect(page.locator("#pushMsg")).toHaveText(msg);
     await expect(page.locator("#pushMsg")).toHaveClass(/\berr\b/);
@@ -420,7 +422,7 @@ for (const [name, back, msg] of [
 
 test("Send Me a Test in Arabic", async ({ page }) => {
   await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
-  await openAccount(page);
+  await openApp(page);
   await page.locator("#langBtn").click();
   await expect(page.locator("#pushTest")).toHaveText("أرسل لي إشعاراً تجريبياً");
   await page.locator("#pushTest").click();
