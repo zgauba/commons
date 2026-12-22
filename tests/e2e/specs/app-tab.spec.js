@@ -1,5 +1,5 @@
 // APP — My Home "App" tab (docs/plans/APP-contract.md): Organizer Tools, the bottom bar, Notifications and Ideas &
-// Feedback move from Account to a fourth tab; old links still land there.
+// Feedback move from Account to their own tab; old links still land there. MH3 (docs/plans/MH3-contract.md): three tabs.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, CONFIG, MEMBER } = require("./stub");
 const { signIn, HUB_ALL_ON } = require("./backends");
@@ -33,9 +33,10 @@ const ids = (page) => page.locator("#mhPanel").evaluate((p) =>
 
 // row 1
 for (const lang of ["en", "ar"]) {
-  test(`row 1: four tabs, App last, fit at 320 and 375 px (${lang})`, async ({ page }) => {
+  test(`row 1: three tabs Household · App · Account, Household by default, fit at 320 and 375 px (${lang})`, async ({ page }) => {
     await open(page, { lang, path: "home/" });
-    await expect(tabs(page)).toHaveText(lang === "en" ? ["Home", "Household", "Account", "App"] : ["المنزل", "أهل المنزل", "الحساب", "التطبيق"]);
+    await expect(tabs(page)).toHaveText(lang === "en" ? ["Household", "App", "Account"] : ["أهل المنزل", "التطبيق", "الحساب"]);
+    await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");   // no ?tab= → Household
     for (const width of [320, 375]) {
       await page.setViewportSize({ width, height: 700 });
       const fit = await page.locator(".subtabs").evaluate((s) => {
@@ -47,7 +48,7 @@ for (const lang of ["en", "ar"]) {
     }
   });
 }
-test("row 1: App is selected by a tap, by ?tab=app, by ArrowRight from Account, and survives a reload", async ({ page }) => {
+test("row 1: App is selected by a tap, by ?tab=app, by ArrowLeft from Account, and survives a reload", async ({ page }) => {
   await open(page, { path: "home/" });
   await page.locator("#mh-app").click();
   await expect(page.locator("#mh-app")).toHaveAttribute("aria-selected", "true");
@@ -56,7 +57,7 @@ test("row 1: App is selected by a tap, by ?tab=app, by ArrowRight from Account, 
   await expect(page.locator("#mh-app")).toHaveAttribute("aria-selected", "true");
   await page.goto("home/?tab=account");
   await page.locator("#mh-account").focus();
-  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowLeft");
   await expect(page.locator("#mh-app")).toHaveAttribute("aria-selected", "true");
   await expect(page).toHaveURL(/\/home\/\?tab=app$/);
 });
@@ -115,7 +116,7 @@ test("row 4: an unsaved bar change, a typed feedback message and a typed name su
   expect(calls.filter((c) => ["jc_prefs_set", "jc_display_name_set", "jc_feedback_send"].includes(c.name))).toEqual([]);   // nothing saved
 });
 
-// row 5
+// row 5 (MH3 row 3: the Household links join the loop)
 for (const [link, target] of [["home/?tab=account#notifications", "#pushSec"], ["home/?tab=account#feedback", "#feedback"],
                               ["home/?tab=account#bar", "#shellSec"], ["home/#feedback", "#feedback"]]) {
   test(`row 5: the old link ${link} opens App at its section`, async ({ page }) => {
@@ -130,6 +131,17 @@ for (const [link, target] of [["home/?tab=account#notifications", "#pushSec"], [
     await expect(page.locator("#mh-app")).toHaveAttribute("aria-selected", "true");
   });
 }
+// MH3 row 3: the Home tab is gone; its old address, the household one and the bare address all open Household
+for (const [link, address] of [["home/", /\/home\/$/], ["home/?tab=household", /\/home\/\?tab=household$/], ["home/?tab=home", /\/home\/$/]]) {
+  test(`MH3 row 3: ${link} opens Household${link.includes("tab=home") ? " and drops tab=home from the address" : ""}`, async ({ page }) => {
+    await open(page, { path: link });
+    await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".homehead")).toHaveCount(1);
+    await expect(page.locator("#invite")).toHaveCount(1);
+    await expect(page).toHaveURL(address);
+    expect(page.url()).not.toContain("tab=home");
+  });
+}
 test("row 5: ?tab=account with no fragment still opens Account", async ({ page }) => {
   await open(page, { path: "home/?tab=account" });
   await expect(page.locator("#mh-account")).toHaveAttribute("aria-selected", "true");
@@ -137,11 +149,18 @@ test("row 5: ?tab=account with no fragment still opens Account", async ({ page }
 });
 
 // row 7
-test("row 7: Help: My Home names four tabs, Account only the account, The app lists all four; Notifications and Organizers say App", async ({ page }) => {
+test("row 7: Help: My Home names three tabs (Household, App, Account), Account only the account; Notifications and Organizers say App", async ({ page }) => {
   await stubBackend(page);
   await page.goto("help/home/");
   await expect(page.locator("#app")).toHaveText("The app");
-  expect(await section(page, "my-home")).toContain("App: the app: Organizer Tools, your bottom bar and start page, notifications, Ideas & Feedback.");
+  const myHome = await section(page, "my-home");
+  expect(myHome).toContain("Three tabs:");
+  expect(myHome).toContain("Household: your home, its pin and details, the people in it, and Invite Someone to This Home.");
+  expect(myHome).not.toContain("Home: your home");
+  await page.goto("help/getting-started/");
+  expect(await section(page, "pin-home")).toContain("My Home → Household → Move Pin");
+  await page.goto("help/home/");
+  expect(myHome).toContain("App: the app: Organizer Tools, your bottom bar and start page, notifications, Ideas & Feedback.");
   const account = await section(page, "account");
   for (const gone of ["otification", "bottom bar", "Ideas & Feedback"]) expect(account, gone).not.toContain(gone);
   const app = await section(page, "app");
@@ -166,6 +185,11 @@ test("row 7: Help in Arabic says التطبيق", async ({ page }) => {
   await page.goto("help/notifications/");
   await expect(page.locator("#turn-on")).toBeAttached();
   expect(await section(page, "turn-on")).toContain("منزلي ← التطبيق ← الإشعارات");
+  await page.goto("help/getting-started/");
+  expect(await section(page, "pin-home")).toContain("منزلي ← أهل المنزل ←");
+  await page.goto("help/home/");
+  const myHome = await section(page, "my-home");
+  expect(myHome).toContain("أهل المنزل: منزلك ودبوسه وتفاصيله، ومن يعيش فيه،");
 });
 
 // row 9 (a device on, so the Notifications groups are drawn: with no device there are none to filter)
@@ -174,9 +198,9 @@ test("row 9: all modules on, Notifications shows the Events group (the control f
   await open(page, { push: ONE_DEVICE });
   await expect(page.locator('#pushKinds [data-mod="events"]').first()).toBeVisible();
 });
-test("row 9: with Events, Bookings and Pets off: four tabs, App without their rows or groups, Account as row 3", async ({ page }) => {
+test("row 9: with Events, Bookings and Pets off: three tabs, App without their rows or groups, Account as row 3", async ({ page }) => {
   await open(page, { config: CONFIG, push: ONE_DEVICE });
-  await expect(tabs(page)).toHaveCount(4);
+  await expect(tabs(page)).toHaveCount(3);
   await expect(page.locator("#pushSec")).toHaveCount(1);
   for (const k of ["events", "bookings", "pets"]) {
     await expect(page.locator(`#shellSec li[data-dest="${k}"]`), k).toHaveCount(0);

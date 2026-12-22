@@ -109,18 +109,23 @@ test("pin: saving sends the map center; My Home shows it pinned", async ({ page 
 
 test("My Home: invite link, display name, tab bar (Commons + My Home only while modules are off)", async ({ page, baseURL }) => {
   const hb = homeBackend(MEMBER);
+  hb.rpc.jc_my_history = () => ok([{ event_id: "11111111-1111-4111-8111-111111111111", title_en: "Halloween 2026", title_ar: null, starts_at: "2026-10-30T20:00:00Z" }]);
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
   await page.goto("home/");
-  // sub-menu, not one long scroll: Home first (the house), then Household, Account
-  await expect(page.locator('.subtabs [role="tab"]')).toHaveText(["Home", "Household", "Account", "App"]);
+  // sub-menu, not one long scroll: Household (MH3: the house card, the people, the history), App, Account
+  await expect(page.locator('.subtabs [role="tab"]')).toHaveText(["Household", "App", "Account"]);
+  await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".homehead b")).toHaveText("Villa 12");
   await expect(page.locator(".subtabs")).not.toHaveClass(/\bmore-(start|end)\b/);   // a row that fits: no fade (admin UI review G2)
-  await expect(page.locator("#invite")).toHaveCount(0);
-  await page.locator("#mh-household").click();
-  await expect(page).toHaveURL(/\/home\/\?tab=household$/);
-  await expect(page.locator(".members li")).toHaveCount(1);
-  await expect(page.locator(".members .tag")).toHaveText("you");
+  // MH3 row 2: card, members and Invite, then history, on one tab in that order
+  await expect(page.locator("#historySec")).toBeVisible();
+  const order = await page.locator("#mhPanel").evaluate((p) => ["#toPin", "#view .members", "#invite", "#historySec"].map((s) => p.querySelector(s)).map((n, i, all) =>
+    i === 0 ? true : !!(all[i - 1].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)));
+  expect(order).toEqual([true, true, true, true]);
+  await expect(page.locator("#toPets")).toHaveCount(0);   // Pets is off in this config
+  await expect(page.locator(".members").first().locator("li")).toHaveCount(1);
+  await expect(page.locator(".members .tag").first()).toHaveText("you");
   await page.locator("#invite").click();
   await expect(page.locator("#inviteLink")).toHaveText(baseURL + "home/?invite=TOKEN_abcdefghijklmnop");
   await page.locator("#mh-account").click();
@@ -133,7 +138,7 @@ test("My Home: invite link, display name, tab bar (Commons + My Home only while 
   await expect(page.locator('#mh-account')).toHaveAttribute("aria-selected", "true");   // ?tab= survives a reload
   // an unsaved name survives a tab switch and a language switch (code review, polish PR)
   await page.locator("#dname").fill("Draft");
-  await page.locator("#mh-home").click();
+  await page.locator("#mh-app").click();
   await page.locator("#mh-account").click();
   await expect(page.locator("#dname")).toHaveValue("Draft");
   await page.locator("#langBtn").click();
@@ -152,14 +157,10 @@ test("household invite: Done asks only if the link was not copied, then clears i
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
   await page.goto("home/");
-  // sub-menu, not one long scroll: Home first (the house), then Household, Account
-  await expect(page.locator('.subtabs [role="tab"]')).toHaveText(["Home", "Household", "Account", "App"]);
+  await expect(page.locator('.subtabs [role="tab"]')).toHaveText(["Household", "App", "Account"]);
   await expect(page.locator(".homehead b")).toHaveText("Villa 12");
-  await expect(page.locator("#invite")).toHaveCount(0);
-  await page.locator("#mh-household").click();
-  await expect(page).toHaveURL(/\/home\/\?tab=household$/);
   await expect(page.locator(".members li")).toHaveCount(1);
-  await expect(page.locator(".members .tag")).toHaveText("you");
+  await expect(page.locator(".members .tag").first()).toHaveText("you");
   await page.locator("#invite").click();
   await expect(page.locator("#doneInvite")).toHaveText("Done");
   let asked = false;
@@ -178,6 +179,42 @@ test("household invite: Done asks only if the link was not copied, then clears i
   await expect(page.locator("#inviteLink")).toHaveCount(0);
   await expect(page.locator("#invite")).toBeVisible();
 });
+
+// MH3 rows 2 and 5: everything on the Household tab, Pets on and off, in both languages
+for (const lang of ["en", "ar"]) for (const pets of [true, false]) {
+  test(`Household (MH3): card${pets ? " with My Pets" : " without My Pets"}, members + Invite with Copy and Share, history, Move pin → Cancel back (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => {
+      try { localStorage.setItem("jc_lang", l); } catch (e) {}
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.resolve() } });
+      navigator.share = () => Promise.resolve();
+    }, lang);
+    const hb = homeBackend(MEMBER);
+    hb.rpc.jc_my_history = () => ok([{ event_id: "11111111-1111-4111-8111-111111111111", title_en: "Halloween 2026", title_ar: null, starts_at: "2026-10-30T20:00:00Z" }]);
+    await stubBackend(page, { rpc: Object.assign(hb.rpc, { jc_config_get: () => ok(Object.assign({}, CONFIG, {
+      modules: { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: pets } } })) }) });
+    await signIn(page);
+    await page.goto("home/");
+    await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#historySec")).toBeVisible();
+    const sels = ["#toPin", "#toEdit"].concat(pets ? ["#toPets"] : [], ["#view .members", "#invite", "#historySec"]);
+    expect(await page.locator("#mhPanel").evaluate((p, sels) => sels.map((s) => p.querySelector(s)).map((n, i, all) =>
+      !!n && (i === 0 || !!(all[i - 1].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING))), sels)).toEqual(sels.map(() => true));
+    await expect(page.locator("#toPets")).toHaveCount(pets ? 1 : 0);
+    await page.locator("#invite").click();
+    await expect(page.locator("#copyLink")).toBeVisible();
+    await expect(page.locator("#shareLink")).toBeVisible();
+    await page.locator("#toPin").click();
+    await expect(page.locator(".pinmap")).toBeVisible();
+    await page.locator("#cancelPin").click();
+    await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".homehead")).toBeVisible();
+    if (pets) {
+      await expect(page.locator("#toPets")).toHaveAttribute("href", "../pets/?tab=mine");
+      await page.locator("#toPets").click();
+      await expect(page).toHaveURL(/\/pets\/\?tab=mine$/);
+    }
+  });
+}
 
 test("tab bar shows a module only when its flag is on", async ({ page }) => {
   const hb = homeBackend(MEMBER);
@@ -438,7 +475,6 @@ test("hostile names are shown as text, never run (esc everywhere)", async ({ pag
   await signIn(page);
   await page.goto("home/");
   await expect(page.locator(".homehead span")).toHaveText(evil);
-  await page.locator("#mh-household").click();
   await expect(page.locator(".members li").first()).toContainText("<img");
   expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
   expect(await page.locator("#view img").count()).toBe(0);

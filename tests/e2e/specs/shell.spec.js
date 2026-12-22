@@ -312,7 +312,7 @@ test("unsaved choices survive a tab switch and a language toggle; a deploy shows
   await page.locator("#start-events").check();
   await page.locator("#mh-account").click();                               // APP: the name is on Account, the bar on App
   await page.locator("#dname").fill("Draft");
-  await page.locator("#mh-home").click();
+  await page.locator("#mh-app").click();
   await page.locator("#mh-account").click();
   await page.locator("#langBtn").click();
   await expect(page.locator("#dname")).toHaveValue("Draft");
