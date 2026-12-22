@@ -65,3 +65,6 @@ Account for a moved thing (allowed leftovers only).
 - Row 6: the redirect's comment in `home.js` quoted the old link literally; reworded ("the Account tab's old
   #fragments"). The row 6 grep now shows only the contract's allowed leftovers.
 - Local: home + app-tab on Chromium, 56 passed; the #bar test on WebKit passed.
+- CI on 753136e: webkit shard 2 failed `hds2-flash.spec.js:51` ("page.goto … interrupted by another navigation"), the
+  sign-in redirect race already on main and fixed in TCL (#174, 032d7a0). The same one-line test fix is cherry-picked
+  here so this PR's CI proves the suite; identical lines, so whichever merges second sees no conflict.
