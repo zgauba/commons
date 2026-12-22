@@ -117,6 +117,7 @@ unchanged) + the three kept per-screen tests `:30`, `:86`, `:201` (the full tap 
 
 Re-agreed 2026-12-22 (self): #1, #3: 70 removed → 64 removed per browser (1,714 → 1,650 in each browser; 249 → 185 in the nine files). Row 2's own rule put back R59–R60 and R70–R73: proof W2 (a header rule that applies only above 380 px) left every survivor green while the removed 393 px copies went red. The same reasoning covers the 390 px copies of the breadcrumb tap test. Fewer removals: tighter.
 Re-agreed 2026-12-22 (self): #2: the "collapsed widths" kind was proved (W1 red, W2 green) and, by the row's put-back rule, ended with no width removal left, so no holding proof of that kind exists; every other kind has one and the bar of 8 holding proofs (10) and 3 cross-file proofs (4) is met. Nothing removed rests on an unproved kind: tighter.
+Re-agreed 2026-12-22: #2 — Zeeshan accepted dropping the "collapsed widths" kind (no width removal is left after W2), in reply to the row 2 question: "yes merge".
 
 Row 1 check, run on the branch (`cd tests/e2e && node ../../docs/qa/trim/check-removals.js`): `62 removed-title patterns checked absent (64 tests; …), 111 kept patterns checked present; total listed: 1650` → **PASS**. The same script against untrimmed main: **FAIL: 63 problem(s)** (it can tell the two apart).
 
