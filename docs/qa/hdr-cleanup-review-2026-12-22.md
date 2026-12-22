@@ -37,3 +37,24 @@ asynchronously, so the final DOM is identical.
 | Shared change 3 | `renderHub` new order + Organizer tile; delete wrapper | FOLLOWED | landing.js:363–379; HDR-b wrappers landing.js:673–679 |
 | Shared change 4 | Keep HDR-c code before NTB (NTB wraps `jcTabBar`) | FOLLOWED | nav.js:104–170 before NTB at 331; wrapper nav.js:482 |
 | Duplication | none in shared code | none introduced | diff only removes duplication |
+
+## Evaluator
+
+Round 1 (final), 2026-12-22, HEAD e2e8219, contract bd057b77 — verbatim verdict lines:
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | The four approved shared changes applied, and only they | PASS | declaration grep → 3; leftover-wrapper grep → 0 in every file; `node --check` passes on both; diff read against entries 1–4 (bodies match the deleted HDR-c block line for line apart from comments and `cap = JC_BAR_MAX`; `hdr` folded; comments current; renderHub order + Organizer tile; HDR-b wrappers intact; shell/tab-bar code before NTB, `ntbTabBarCore = jcTabBar` at nav.js:482; shared-changes file marked applied with approval quote; `jcBarMax()` kept for home.js) |
+| 2 | No behaviour change: the 8 named specs pass unedited; no change under tests/ | PASS | Local Chromium `mobile` → 183 passed (27.8s); Mac mini WebKit at d158a36 → 183 passed (1.3m); `git diff --stat origin/main -- tests/` empty; d158a36..HEAD is docs/plans only |
+| 3 | CI green on the PR head, incl. full e2e and design-guard; baseline does not grow | PASS | `gh pr checks 166`: all 14 pass at d158a363; e2e shard log "Running 823 tests … shard 1 of 2"; d158a36 ancestor of HEAD, later diff docs-only; design-guard baseline unchanged |
+
+PASS 3 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY. Re-agreed rows: none. Disputes: none. Possible flakes: none.
+
+## Evaluator disputes
+
+None.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=e2e821956f7986dd9a965e2f5a3f5051189cbeaf contract=bd057b77
+CODE-REVIEW: critical=0 high=0 head=746e60aa54b2997fedb24cd3cbebc486cbb5d6f2
