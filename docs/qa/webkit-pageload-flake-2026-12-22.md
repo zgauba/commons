@@ -42,6 +42,47 @@ reproduction fails on the old harness and passes on the fixed one.
    the error on community:243's three scripts. (No server-side trace of that run was kept, so that link is strong
    inference, not proof.)
 
+## Each failure in the family
+
+| Failure | Where | Its own evidence | Fits the cause? |
+|---|---|---|---|
+| account.spec.js:455 (h1 not found) | CI 50861750444, e2e-webkit shard 1 | Trace: the last `home/` load's 16 scripts never answered; server log batches at 53.015 / 54.038 / 55.062 / 56.086 | yes |
+| ahs-foryou.spec.js:51 (`#notifications` kept) | CI 50972857243, e2e-webkit shard 1 | Trace: one page's scripts answered after 1069, 2092, 3115, 4138, 5162 ms (1.02 s steps); `strings/ret.js` and later never answered | yes |
+| update.spec.js:15 ("load" not fired in 5 s) | CI 50777196155, e2e-webkit shard 3 (found sweeping the last 12 failed runs) | Trace: 27 of 101 local requests took 1059 / 2084 / 3105 / 4128 ms | yes |
+| community.spec.js:243 ("The network connection was lost" ×3) | Mac mini, 2026-12-21 | No server log kept. The old server on the mini resets 36 of 80 burst connects (`ECONNRESET`), the macOS form of the same overflow | inferred |
+| shell.spec.js:118 (no `#email`) | Mac mini, evaluator run for #166 | No log kept | not shown |
+| photo-viewer zoom (ar) | Mac mini | No log kept | not shown |
+
+The other WebKit-only failure in that sweep, ntb-header row 8 (ع off-centre by 1.5 px, run 50783199943), is a layout
+assertion, not a page load: not this family. The remaining failed runs failed in both engines (real bugs on their
+branches). shell:118 and photo-viewer have the family's symptom but no surviving log; if either recurs after this fix,
+it is a different cause and gets its own investigation.
+
+## Gap counter (used for the shard rows)
+Run on a job log from `gh run view <run> --log-failed` or `gh run view --job <id> --log`:
+
+```python
+# Per CI job: find moments the test server went quiet >= 0.9 s and then took a burst of >= 4 requests within 20 ms
+# (the signature of connections dropped at the listen queue and retried by TCP 1 s / 2 s later).
+import sys
+from collections import Counter, defaultdict
+from datetime import datetime
+for f in sys.argv[1:]:
+    jobs = defaultdict(list)
+    for line in open(f, encoding="utf-8-sig"):
+        p = line.split("\t")
+        if len(p) < 3 or "[WebServer]" not in p[2] or '"GET' not in p[2]: continue
+        s = p[2].lstrip("\ufeff")[:26]
+        jobs[p[0]].append(datetime.strptime(s, "%Y-%m-%dT%H:%M:%S.%f").timestamp())
+    for job, ts in jobs.items():
+        gaps = []
+        for i in range(1, len(ts)):
+            g = ts[i] - ts[i - 1]
+            if g >= 0.9 and sum(1 for x in ts[i:i + 40] if x - ts[i] < 0.02) >= 4:
+                gaps.append(round(g, 2))
+        print(f, job, "requests", len(ts), "quiet>=0.9s then burst:", len(gaps), sorted(Counter(gaps).items())[:12])
+```
+
 ## Reproduction (before → after)
 `tests/e2e/specs/test-server.spec.js`: Node only, opens 80 connections at once to the test server (two WebKit page
 loads), each must answer in < 900 ms (a dropped-and-retried connection takes ≥ 1 s).
