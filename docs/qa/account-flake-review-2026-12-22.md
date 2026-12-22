@@ -11,7 +11,7 @@ Seen once in CI (#102, run 50039418309): `context.newPage()` right after `app.cl
 |---|---|
 | main c008b1c | 2/300, 2/600, 1/600, 3/600 failed. Always `browserContext.newPage: Target page, context or browser has been closed` at the `other = await context.newPage()` line after `app.close()`; the test sits there until the 30 s timeout and the context is reported closed |
 | Attempt 1: wait for the post-sign-up navigation (`waitForURL` away from `/account/`) before `app.close()` | **worse**: 17/600, 24/600, 41/600 (same error). Hypothesis (closed mid-navigation) disproved |
-| Fix: leave `app` and `other` open (no `close()` before the next `newPage()`) | 0/600 Chromium; WebKit result in the PR |
+| Fix: leave `app` and `other` open (no `close()` before the next `newPage()`) | 0/600 Chromium (10 workers); 0/100 WebKit (6 workers) |
 
 ## Root cause
 Verified: the failure is `context.newPage()` hanging after a sibling page in the same context was closed, under load.
