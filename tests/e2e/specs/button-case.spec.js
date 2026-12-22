@@ -74,7 +74,7 @@ function notTitleCase(s) {
   });
 }
 
-test("every English button label is Title Case", () => {
+test("every English button label is Title Case", { tag: "@nobrowser" }, () => {
   const EN = enStrings();
   const keys = labelKeys(EN);
   expect(keys.size, "found the button labels at all").toBeGreaterThan(100);

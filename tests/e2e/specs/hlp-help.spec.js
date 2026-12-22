@@ -70,7 +70,7 @@ test("every page in the list has a folder, an index.html and text in both langua
 });
 
 // ---------- row 4: the guide names only real buttons ----------
-test("every {{key}} in the guide is a real app string in EN and AR; no hand-typed bold; no stray markup", () => {
+test("every {{key}} in the guide is a real app string in EN and AR; no hand-typed bold; no stray markup", { tag: "@nobrowser" }, () => {
   for (const [slug, t] of Object.entries(H.text)) for (const l of ["en", "ar"]) {
     const strs = [];
     for (const s of t[l].sections || []) { strs.push(s.h); for (const b of s.b) typeof b === "string" ? strs.push(b) : strs.push(...(b[0] === "note" ? [b[1]] : b[0] === "say" ? ["{{" + b[1] + "}}"] : b[1].flat(2))); }
@@ -584,7 +584,7 @@ function sectionText(slug, lang, id) {
   const sec = H.text[slug][lang].sections.find((s) => s.id === id);
   return JSON.stringify(sec.b).replace(/\{\{(\w+)\}\}/g, (m, k) => S[lang][k] || m);
 }
-test("HDR-c row 11: Help says the Organizer tile exists, only My Home is always in the bar, Organizer can be hidden (EN + AR)", () => {
+test("HDR-c row 11: Help says the Organizer tile exists, only My Home is always in the bar, Organizer can be hidden (EN + AR)", { tag: "@nobrowser" }, () => {
   for (const [lang, tile, only, hide] of [["en", "Organizer tile", "only button that is always there", "hide or move Organizer"], ["ar", "بطاقة التنظيم", "الزر الوحيد الذي يظهر دائماً", "إخفاء التنظيم"]]) {
     expect(sectionText("home", lang, "commons-home")).toContain(tile);
     expect(sectionText("home", lang, "bottom-bar")).toContain(only);
