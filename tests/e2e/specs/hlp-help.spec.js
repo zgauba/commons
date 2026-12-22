@@ -493,7 +493,7 @@ for (const lang of ["en", "ar"]) {
       expect(hb.y).toBeGreaterThanOrEqual(cb.y + cb.height);
       expect(hb.y).toBeLessThan(cb.y + cb.height + 40);            // and just below it, not far down the screen
     });
-    test(`Help breadcrumb: keyboard focus stepping back up stops below the bar and breadcrumb (${lang}, ${width}px)`, async ({ page }) => {
+    test(`Help breadcrumb: keyboard focus stepping back up stops below the bar and breadcrumb (${lang}, ${width}px)`, async ({ page, browserName }) => {
       await page.setViewportSize({ width, height: 700 });
       await open(page, "help/organizers/events/#event-night", { lang });
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
@@ -508,7 +508,12 @@ for (const lang of ["en", "ar"]) {
         return true;
       });
       expect(found).toBe(true);
-      await page.keyboard.press("Shift+Tab");
+      // Safari on a Mac skips links on Tab unless Option is held (its default setting), so that is the keystroke its
+      // users press; WebKit on Linux tabs to links like other browsers (and Option there would turn it off).
+      await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Shift+Tab" : "Shift+Tab");
+      // WebKit scrolls the newly focused link into view at its next rendering update, not inside the key press:
+      // measure after two frames, i.e. what is on screen
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
       const r = await page.evaluate(() => ({ same: document.activeElement === window.__prev,
         top: window.__prev.getBoundingClientRect().top, edge: document.getElementById("crumbs").getBoundingClientRect().bottom }));
       expect(r.same).toBe(true);
