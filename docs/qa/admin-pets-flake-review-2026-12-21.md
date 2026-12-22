@@ -50,3 +50,7 @@ APPROVE, 0 critical / 0 high.
   on the home page: "element(s) not found" for 5 s, server log shows BrokenPipeError just before). Same family as the
   community:243 mini failure: a WebKit page load that never draws its `h1`. Not in a file this PR touches and no
   `askedSince` involved. Tracked as a follow-up for Zeeshan; the next full run on the final head decides whether it repeats.
+
+## Zeeshan's decision (2026-12-22)
+
+Row 4 and the Chromium half of rows 1–2: Zeeshan accepted the CI evidence ("accept the CI evidence") in place of the local `--repeat-each=5` runs, which the one-local-Playwright-run rule (2026-12-21) rules out on the MacBook. Evidence: e2e runs 50854305715 (attempts 1, 2, 3, 5) and 50871479985, 0 failures in the four touched specs.
