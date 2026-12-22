@@ -1184,6 +1184,18 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
   At most one tip per screen, using the For You card look; hidden when its module is off; each links to its Help
   section; 10–15 tips EN + AR, kept true on every change (like Help pages). If a tip ever uses server data, the
   Privacy Policy says data is used for in-app suggestions.
+- **Resolved issues: "I had this problem, here's how it was fixed"** (Zeeshan 2026-12-22, idea)  ·  new module  ·  DB + app  ·
+  **after launch**  ·  needs `/plan-change`. A resident posts an issue they had at home or in the community and how it
+  was resolved, with pictures, so neighbours with the same problem find the fix. Open for its `/plan-change`:
+  - **Posts:** categories, search, and whether others can add "this worked for me too".
+  - **Moderation:** who approves posts, and how a post gets reported and removed.
+  - **What a post may name:** contractors, staff and Jubail management appear in many fixes. Naming one in a complaint
+    is a legal and relationship risk, so decide the rule (e.g. name a company only for a fix that worked).
+  - **Photos:** they can show a neighbour's home, faces or a house number. Reuse the shared photo pipeline (shrink,
+    viewer) and say what a poster must not show.
+  - **Who sees it:** members only, or one community only.
+  - **Overlap with The Neighbourhood Edit:** check it stays separate (that directory is the curator's, not Commons').
+
 - **Marketplace "Wanted" posts** (Zeeshan asked 2026-12-14; not in v1): residents post what they want to buy or borrow.
   Same listings table, a new type, no photo; 30-day expiry. Add if residents ask (the community WhatsApp group covers it today).
 - **The Community: estimate an unjoined villa's place from its neighbours** (Zeeshan 2026-12-14: "derive villa numbers based on what the numbers are next it"): 12 and 16 joined and pinned on the same street → show 14 as an approximate area labelled as an estimate, never a confident pin, only between two joined neighbours on one street. Risks: odd / even sides, cul-de-sacs, corner plots, plot vs villa numbers. Needs a street column + its data source (none today). Plan: `docs/plans/R6-plan.md` §11. Needs `/plan-change`.
