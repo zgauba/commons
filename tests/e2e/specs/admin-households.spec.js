@@ -3,7 +3,7 @@
 // The stub mirrors the live shapes read 2026-11-06 (docs/plans/R1-households.md). Every write
 // asserts its exact arguments: a wrong-argument bug fails here, not on a resident's home.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise } = require("./stub");
+const { stubBackend, askedSince, ok, raise } = require("./stub");
 const { adminBackend, signIn } = require("./backends");
 
 const homes = () => [
@@ -443,7 +443,10 @@ test("search: by member name, building, village or number; the box keeps focus; 
   await expect(page.locator("#hhNone")).toHaveText("No homes match “<b>zzz”.");
   await box.fill("");
   await expect(page.locator("[data-home]")).toHaveCount(3);
-  expect(calls.length).toBe(n);                                       // searching never asks the server
+  const asked = askedSince(calls, n);
+  expect(asked.names).toEqual([]);                                    // searching never asks the server
+  expect(asked.other).toEqual([]);                                    // no sign-in, image or other request either
+  expect(asked.bell).toBeLessThanOrEqual(1);                          // the bell's one read may land late
 });
 
 test("search: a home found by search still opens, edits and cancels; the search stays", async ({ page }) => {

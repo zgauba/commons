@@ -1,7 +1,7 @@
 // R6b — The Community (Map · Homes · Info). Contract: docs/plans/R6b-contract.md (rows 1–8, 11).
 // The server is stubbed as the live R6a functions answer (backends.js, R6 block).
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_PIN } = require("./stub");
+const { stubBackend, askedSince, ok, raise, CONFIG, MEMBER, MEMBER_NO_PIN } = require("./stub");
 const { signIn, tapWhenStill, communityBackend, CM_CONFIG, CM_HERE, CM_PAGE_BUS, CM_PAGE_CONTACTS } = require("./backends");
 
 const withMods = (mods) => Object.assign({}, CM_CONFIG, { modules: Object.assign({}, CM_CONFIG.modules, mods) });
@@ -283,7 +283,9 @@ test("borrow card: on / off / key missing", async ({ page }) => {
   await page.route("**/marketplace/**", (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>market</p>" }));
   await rows.nth(0).click();
   await expect(page).toHaveURL(/\/marketplace\/\?tab=borrow$/);
-  expect(calls.slice(before).filter((c) => c.kind === "rpc")).toEqual([]);
+  const asked = askedSince(calls, before);
+  expect(asked.names).toEqual([]);
+  expect(asked.bell).toBeLessThanOrEqual(1);                               // the bell's one read may land late
   await page.unrouteAll({ behavior: "ignoreErrors" });
   // off, and key missing: no card, the pages unchanged
   for (const config of [withMods({ borrow: { enabled: false } }), CM_CONFIG]) {
