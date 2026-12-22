@@ -61,3 +61,9 @@ Each line was restored with `git checkout` after its run; `git diff -- commons/`
   not `test.skip(browserName)`: CI rule R9 refuses any added `.skip` (first CI run on #174). It was briefly a separate PR
   (#175, closed) and is folded back here so this PR proves all three cleanups. A first tagging pass missed five tests
   whose titles contain the word "page" (hdr-lockup :23, :37; hlp-help :63, :249; app-manifest :92); all are tagged now.
+- Re-agreed 2026-12-22 (self): #4: the Check now names every case from the findings (area 1 #12, area 2 #8) and the
+  Proof counts them (`--list` per project, `--grep @nobrowser` run) instead of "shown skipped". It drops only the
+  "(existing `strings-parity` pattern)" clause, which named how: that pattern is a runtime `.skip`, and CI rule R9
+  refuses an added `.skip`. The outcome is the same: each test runs once, on Chromium, and still runs there.
+- Row 3 fix (round 2): `ntb2.spec.js`, `ntb-x.js` and `hlp-help.spec.js:489` still wrote into `docs/qa` behind their own
+  switches (`NTB_SHOTS`, `CRUMBS_SHOTS`); they now write only under `SHOT_DIR`, like the rest.

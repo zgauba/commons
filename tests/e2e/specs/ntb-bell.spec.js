@@ -1,5 +1,5 @@
 // NTB (docs/plans/NTB-contract.md rows 5, 6, 7, 10): the "Notifications are off" bell — when it shows, where, what its
-// window says, and with modules off. Every module on unless a test says so. Screenshots: NTB_SHOTS=1.
+// window says, and with modules off. Every module on unless a test says so. Screenshots: SHOT_DIR=<folder>.
 const { test, expect } = require("@playwright/test");
 const { HUB_ALL_ON } = require("./backends");
 const { EP1, KEY1 } = require("./push-backend");

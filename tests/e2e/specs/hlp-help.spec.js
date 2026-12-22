@@ -486,7 +486,7 @@ for (const lang of ["en", "ar"]) {
       const hit = await page.evaluate(() => ["#crumbs", ".topbar"].map(sel => { const r = document.querySelector(sel).getBoundingClientRect();
         const e = document.elementFromPoint(r.left + r.width - 4, r.top + r.height / 2); return !!e && !!e.closest(sel); }));
       expect(hit).toEqual([true, true]);
-      if (process.env.CRUMBS_SHOTS) await page.screenshot({ path: `../../docs/qa/hlp-crumbs/${lang}-${width}.png` });
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/hlp-crumbs/${lang}-${width}.png` });
     });
     test(`Help breadcrumb: after switching language, a jump from "On this page" still lands below it (${lang}, ${width}px)`, async ({ page }) => {
       await page.setViewportSize({ width, height: 700 });
