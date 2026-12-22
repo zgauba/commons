@@ -120,7 +120,7 @@ test.describe("strings packs", () => {
     return out;
   };
 
-  test("every page that loads the strings loads every pack, in the same order", () => {
+  test("every page that loads the strings loads every pack, in the same order", { tag: "@nobrowser" }, () => {
     const want = stringsScripts();
     expect(want[0]).toBe("assets/strings.js");
     const loaders = pages(ROOT).filter((p) => stringsScripts(p).length);

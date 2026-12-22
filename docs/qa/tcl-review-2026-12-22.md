@@ -32,3 +32,6 @@ Verdict: 0 critical, 0 high.
   `--repeat-each=5` on WebKit and Chromium, 30 passed.
 - Intent: PASS on the contract as first added (84d9bc76) and on today's text (2cc68dad). Row 4 carries a
   `Re-agreed (self)` line.
+- Evaluator round 3: row 4 HUMAN (weaker): `strings-parity.spec.js:123` (no page) was missed by the tagging and still ran
+  on WebKit. Tagged; row 4's Check again says "every test with no page", now with strings-parity named. WebKit `--list`
+  1,617, mobile 1,650, `--grep @nobrowser` 33 passed.

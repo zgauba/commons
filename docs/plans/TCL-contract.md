@@ -10,7 +10,7 @@ Scope: `tests/e2e/specs/`, `tests/e2e/playwright.config.js` (one line, row 4) an
 | 1 | No spec waits a fixed time: `waitForTimeout` appears nowhere in `tests/e2e/specs/` | `grep -rc waitForTimeout tests/e2e/specs` sums to 0 (was 28 in 12 files) || Pass: 0 (2026-12-22) |
 | 2 | Each replaced wait still catches the bug it guards: for each of the three new kinds of wait (sentinel round trip, all requests answered, fake clock) plus the shrink and held-save cases, break the app line, a named test goes red on Chromium, restore the line | Mutation table below (6 mutations, 6 red) || Pass: 6 of 6 red |
 | 3 | A normal test run leaves the working tree clean: no spec writes into `docs/qa` unless `SHOT_DIR` is set | The 24 changed specs run on Chromium, then `git status --porcelain` shows only this change's own files; `grep` finds no unguarded `screenshot({ path` under `docs/qa` || Pass: 790 passed; only this change's files in `git status`; no unguarded writes |
-| 4 | Tests with no page run once, on Chromium only, and still run there: hdr-lockup:23, :37; section-names:18; button-case; hlp-help:63, :73, :249 (findings :243), :587 (findings :576); sw.spec.js; test-server; app-manifest's three request-only tests (findings area 1 #12, area 2 #8) | `--list --project=webkit` 1,650 → 1,618 (32 fewer); `--list --project=mobile` 1,650; `--grep @nobrowser --project=mobile`: 32 passed; `grep -c @nobrowser` per file | Pass: 1,618 / 1,650; 32 passed |
+| 4 | Every test with no page runs once, on Chromium only, and still runs there, including: strings-parity (all 8); hdr-lockup:23, :37; section-names:18; button-case; hlp-help:63, :73, :249 (findings :243), :587 (findings :576); sw.spec.js; test-server; app-manifest's three request-only tests (findings area 1 #12, area 2 #8) | `--list --project=webkit` 1,650 → 1,617 (33 fewer); `--list --project=mobile` 1,650; `--grep @nobrowser --project=mobile`: 33 passed; `grep -c @nobrowser` per file | Pass: 1,617 / 1,650; 33 passed |
 | 5 | The whole suite is green on Chromium and WebKit in CI, and the 13 specs where sleeps were replaced pass 3 times in a row locally on Chromium | CI run on the PR; local `--repeat-each=3` result || Local Pass: `--repeat-each=3`, 1,758 passed, 0 flaky (4.6 min); CI: see PR |
 | 6 | Help pages | none: tests only, no screen or wording changes | n/a |
 
@@ -61,8 +61,8 @@ Each line was restored with `git checkout` after its run; `git diff -- commons/`
   not `test.skip(browserName)`: CI rule R9 refuses any added `.skip` (first CI run on #174). It was briefly a separate PR
   (#175, closed) and is folded back here so this PR proves all three cleanups. A first tagging pass missed five tests
   whose titles contain the word "page" (hdr-lockup :23, :37; hlp-help :63, :249; app-manifest :92); all are tagged now.
-- Re-agreed 2026-12-22 (self): #4: the Check now names every case from the findings (area 1 #12, area 2 #8) and the
-  Proof counts them (`--list` per project, `--grep @nobrowser` run) instead of "shown skipped". It drops only the
+- Re-agreed 2026-12-22 (self): #4: the Check keeps "every test with no page" and also names every case from the findings
+  (area 1 #12, area 2 #8) plus strings-parity's 8 (one, :123, was missed until evaluator round 3), and the Proof counts them (`--list` per project, `--grep @nobrowser` run) instead of "shown skipped". It drops only the
   "(existing `strings-parity` pattern)" clause, which named how: that pattern is a runtime `.skip`, and CI rule R9
   refuses an added `.skip`. The outcome is the same: each test runs once, on Chromium, and still runs there.
 - Row 3 fix (round 2): `ntb2.spec.js`, `ntb-x.js` and `hlp-help.spec.js:489` still wrote into `docs/qa` behind their own
