@@ -155,7 +155,7 @@ function guide(){
 function render(){
   var tx = SLUG === "index" ? { title: ui("title") } : pageText(SLUG);
   document.title = tx.title + " — " + jcT("platform_brand");
-  el("homeLink").textContent = jcT("platform_brand");
+  jcLockup(null, null);
   el("langBtn").textContent = jcT("toggle_label");
   jcFooter(ROOT);
   if (SLUG === "index") index(); else guide();

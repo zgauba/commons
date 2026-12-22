@@ -315,6 +315,79 @@ function jcHelp(key){
   b.setAttribute("aria-label", jcT("help"));
 }
 
+/* === HDR-c start === docs/plans/HDR-contract.md rows 7–8 (Zeeshan 2026-12-21)
+   Organizer is a choosable bottom-bar button. These definitions REPLACE the ones above (the same names, assigned
+   again): the originals are to be deleted at integration (docs/plans/HDR-shared-changes.md). They sit before the NTB
+   block so its jcTabBar wrapper wraps this version.
+   - Everyone chooses up to 4 buttons; only My Home is always in the bar.
+   - No saved bar: an organizer's default bar is the first 3 destinations + Organizer, as before.
+   - A bar saved by HDR-c's Settings carries `hdr: 1` in prefs.shell. One without it was saved when Organizer
+     was forced in and never stored, so an organizer still gets Organizer (last, before My Home).
+   - A saved bar written with the marker obeys the choice: Organizer hidden stays hidden. Organizer, like a module,
+     joins a saved bar by itself only if it wasn't available at the save (not in `known`). */
+jcBarMax = function(){ return JC_BAR_MAX; };
+var hdrcSavedCore = jcShellSaved;
+jcShellSaved = function(me){
+  var s = hdrcSavedCore(me);
+  if (s) s.hdr = me.account.prefs.shell.hdr === 1;
+  return s;
+};
+jcShell = function(me, cfg){
+  var saved = jcShellSaved(me), cap = jcBarMax(me), org = jcIsAdmin(me);
+  var ok = function(k){ return jcDestOk(k, me, cfg); };
+  var tabs;
+  if (!saved) {
+    tabs = JC_DEST.filter(function(d){ return d.auto && ok(d.key); }).map(function(d){ return d.key; });
+    var sc = (me && Array.isArray(me.admin_scopes)) ? me.admin_scopes : [];
+    if (org && !(me && me.is_owner === true) && sc.indexOf("community") < 0) {
+      var rank = function(k){ return k === "commons" ? 0 : jcRuns(me, k) ? 1 : 2; };
+      tabs = tabs.map(function(k, i){ return { k: k, i: i }; })
+        .sort(function(a, b){ return rank(a.k) - rank(b.k) || a.i - b.i; }).map(function(x){ return x.k; });
+    }
+    if (org) tabs = tabs.slice(0, cap - 1).concat("admin");
+  } else {
+    var legacy = org && !saved.hdr;
+    tabs = saved.tabs.filter(function(k){ return !(legacy && k === "admin") && ok(k); });
+    JC_DEST.forEach(function(d){
+      if ((d.auto || d.admin) && ok(d.key) && saved.known.indexOf(d.key) < 0 && tabs.indexOf(d.key) < 0) tabs.push(d.key);
+    });
+    if (legacy) tabs = tabs.filter(function(k){ return k !== "admin"; }).slice(0, cap - 1).concat("admin");   /* the known rule may have added it already */
+  }
+  return { tabs: tabs.slice(0, cap), start: saved && ok(saved.start) ? saved.start : "commons", saved: saved };
+};
+jcTabBar = function(root, active, cfg){
+  var items = jcShell(JC_ME, cfg).tabs.map(jcDest);
+  items.push(JC_HOME_DEST);
+  var nav = el("tabbar");
+  if (!nav) {
+    nav = document.createElement("nav");
+    nav.id = "tabbar";
+    nav.className = "tabbar";
+    document.body.appendChild(nav);
+    document.body.classList.add("has-tabbar");
+  }
+  nav.setAttribute("aria-label", jcT("tab_bar_label"));
+  nav.innerHTML = items.map(function(it){
+    return '<a href="' + esc((root + it.path) || "./") + '" data-tab="' + esc(it.key) + '"' +
+      (it.key === active ? ' aria-current="page"' : '') + '>' +
+      jcIcon(it.icon, 20) + '<span dir="auto">' + esc(jcDestLabel(it)) + '</span></a>';
+  }).join("");
+  var fit = function(){
+    Array.prototype.forEach.call(nav.querySelectorAll("a span"), function(s){
+      s.classList.remove("tight");
+      if (s.scrollHeight > s.clientHeight + 1) s.classList.add("tight");
+    });
+    document.body.style.paddingBottom = Math.max(nav.offsetHeight, 60) + "px";
+  };
+  fit();
+  if (!nav.jcFit && window.ResizeObserver) { nav.jcFit = new ResizeObserver(fit); nav.jcFit.observe(nav); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  jcBanner(cfg);
+  var back = el("jcBackBtn");
+  if (back) back.setAttribute("aria-label", jcT(back.dataset.key));
+};
+/* === HDR-c end === */
+
 /* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md
    The bell: notifications off on this phone → a red crossed bell in the top bar before the ? and language buttons,
    on every page that draws the tab bar, with the Commons home's card or without it (NTB2, docs/plans/NTB2-contract.md).
@@ -481,3 +554,83 @@ jcTabBar = function(root, active, cfg){
 window.addEventListener("jc-push-changed", function(){ if (NTB.started) ntbRefresh(); });   /* push.js: after Turn On / Turn Off */
 window.addEventListener("pageshow", function(e){ if (e.persisted && NTB.started) ntbRefresh(); });
 /* === end NTB === */
+// HDR-b start — header lockup (docs/plans/HDR-contract.md rows 3–5). Everything HDR-b adds to this file is in this block.
+/* The Commons mark, cropped to its dots (viewBox 8.5 8.5 79 79): the one copy of the ring that every page's top bar and the
+   Commons home draw. Pages hold an empty `.lockup` element; jcLockup fills it. */
+var JC_RING = '<svg class="lk-ring" width="36" height="36" viewBox="8.5 8.5 79 79" aria-hidden="true" focusable="false">' +
+  '<circle cx="48" cy="48" r="9" fill="#6FCF8F"></circle><g fill="#3E9B76">' +
+  '<circle cx="82" cy="48" r="5.5"></circle><circle cx="72.04" cy="23.96" r="5.5"></circle>' +
+  '<circle cx="48" cy="14" r="5.5"></circle><circle cx="23.96" cy="23.96" r="5.5"></circle>' +
+  '<circle cx="14" cy="48" r="5.5"></circle><circle cx="23.96" cy="72.04" r="5.5"></circle>' +
+  '<circle cx="48" cy="82" r="5.5"></circle><circle cx="72.04" cy="72.04" r="5.5"></circle></g></svg>';
+var JC_PLACE_KEY = "jc_place";
+
+/* The place line under "Commons". A config that loaded is the truth (and is remembered, per community); with none
+   (still loading, the read failed, Help reads no config) the last place this browser saw for this community; none
+   known = "". `id` null = the community this phone is on. */
+function jcLockupPlace(cfg, id){
+  id = id || (typeof jcCommunity === "function" ? jcCommunity() : "");
+  var lang = typeof jcLang === "function" && jcLang() === "ar" ? "ar" : "en", p = null;
+  try {
+    if (cfg) {
+      var pl = cfg.brand && cfg.brand.place;
+      if (pl && typeof pl.en === "string" && pl.en) {
+        p = { id: id, en: pl.en, ar: typeof pl.ar === "string" ? pl.ar : "" };
+        localStorage.setItem(JC_PLACE_KEY, JSON.stringify(p));
+      } else {
+        var old = JSON.parse(localStorage.getItem(JC_PLACE_KEY) || "null");
+        if (old && old.id === id) localStorage.removeItem(JC_PLACE_KEY);
+      }
+    } else {
+      var c = JSON.parse(localStorage.getItem(JC_PLACE_KEY) || "null");
+      if (c && typeof c.en === "string" && c.en && c.id === id) p = c;
+    }
+  } catch (e) {}
+  return p ? (lang === "ar" && p.ar ? p.ar : p.en) : "";
+}
+
+/* The place starts at 13 px and shrinks to an 11 px floor; past that CSS ends it in "…" (never a second line) */
+function jcLockupFit(host){
+  var pl = host && host.querySelector(".lk-place");
+  if (!pl || !pl.textContent) return;
+  var px = 13;
+  pl.style.fontSize = px + "px";
+  while (px > 11 && pl.scrollWidth > pl.clientWidth) { px--; pl.style.fontSize = px + "px"; }
+}
+
+/* Draw the lockup. cfg = this page's community config (or null), id = its community, opts.platform = "Commons" alone
+   (the sign-in screens). The place is written with textContent: it comes from the database, never markup. */
+function jcLockup(cfg, id, opts){
+  var host = document.querySelector(".lockup");
+  if (!host) return;
+  var home = host.getAttribute("data-lockup") === "h1";
+  if (!host.querySelector(".lk-name")) {
+    host.innerHTML = JC_RING + '<span class="lk-name"><' + (home ? 'h1 id="brand"' : 'span') + ' class="lk-brand"></' + (home ? 'h1' : 'span') +
+      '><span class="lk-place"></span></span>';
+    if (typeof ResizeObserver === "function") new ResizeObserver(function(){ jcLockupFit(host); }).observe(host.querySelector(".lk-name"));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ jcLockupFit(host); });
+  }
+  host.querySelector(".lk-brand").textContent = typeof jcT === "function" ? jcT("platform_brand") : "Commons";
+  var place = opts && opts.platform ? "" : jcLockupPlace(cfg, id), pl = host.querySelector(".lk-place");
+  pl.textContent = place;
+  pl.hidden = !place;
+  host.removeAttribute("data-first");
+  jcLockupFit(host);
+}
+/* Built as soon as this file loads, so a page's own script finds the Commons home's h1 (#brand); redrawn once the page is
+   ready if the page has not drawn it itself (Help, legal, a read still pending): then the remembered place shows */
+(function(){
+  var host = document.querySelector(".lockup");
+  if (!host) return;
+  jcLockup(null, null);
+  host.setAttribute("data-first", "");
+  document.addEventListener("DOMContentLoaded", function(){
+    if (host.hasAttribute("data-first")) jcLockup(null, null);
+  });
+})();
+
+/* A module page's main heading: the module's icon (20 px, accent green, hidden from screen readers) before its title */
+function jcModHead(key, title){
+  return '<h1 class="modh" dir="auto">' + jcIcon(key, 20).replace('class="ico"', 'class="ico hdico"') + esc(title) + '</h1>';
+}
+// HDR-b end

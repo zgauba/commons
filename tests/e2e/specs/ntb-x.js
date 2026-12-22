@@ -21,9 +21,10 @@ const REASONS = Object.keys(DEV);
 const LONG_EN = "The Very Long Community Name Of Jubail Island Commons";
 const LONG_AR = "اسم مجتمع جزيرة الجبيل الطويل جداً لاختبار عرض الشريط العلوي";
 
-/* opts: modules, scopes, dev (browser fake), push (pushBackend opts), lang, name ({en, ar}), rpc (overrides), forMe */
+/* opts: modules, scopes, dev (browser fake), push (pushBackend opts), lang, name ({en, ar}), place ({en, ar}), rpc (overrides), forMe */
 async function ntbHub(page, o = {}) {
   const config = o.name ? { name_en: o.name.en, name_ar: o.name.ar } : {};
+  if (o.place) config.brand = { place: o.place };                  // HDR-b: the header's place line (jc_config_get brand.place)
   const h = hubBackend({ modules: o.modules || HUB_ALL_ON, scopes: o.scopes || [], forMe: o.forMe || {}, config });
   const p = pushBackend(o.push || {});
   const rpc = Object.assign({}, p.rpc, h.rpc, o.rpc || {});

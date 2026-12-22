@@ -674,7 +674,7 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
 });
 
 // ---- LV2 (docs/plans/LV2-contract.md): sign-in is per account; joining with an email already in another community ----
-const E2E_CFG = { id: "e2e", name_en: "E2E Test Commons", name_ar: "كومنز الاختبار", modules: {} };
+const E2E_CFG = { id: "e2e", name_en: "E2E Test Commons", name_ar: "كومنز الاختبار", brand: { place: { en: "E2E Test" } }, modules: {} };
 const IN_E2E = Object.assign({}, MEMBER, { community: "e2e" });
 const configByCommunity = (a) => ok(a.p_community === "e2e" ? E2E_CFG : CONFIG);
 
@@ -690,7 +690,8 @@ test("LV2: platform Sign In lands in the member's own community", async ({ page 
   await page.locator("#password").fill("correct-horse");
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/$/);
-  await expect(page.locator("#brand")).toHaveText("E2E Test Commons");  // their own hub, never Jubail's
+  await expect(page.locator("#brand")).toHaveText("Commons");
+  await expect(page.locator("header .lk-place")).toHaveText("E2E Test");  // their own hub, never Jubail's
   expect(await page.evaluate(() => localStorage.getItem("jc_community"))).toBe("e2e");
 });
 
@@ -698,10 +699,11 @@ test("LV2: Sign In headed Commons, join headed with the community", async ({ pag
   await stubBackend(page);
   await page.goto("account/?community=jubail");
   await expect(page.locator("h1")).toHaveText("Sign In");
-  await expect(page.locator("#homeLink")).toHaveText("Commons");
+  await expect(page.locator("#homeLink")).toHaveText("Commons");                 // Commons alone: no place line
   await page.locator("#toJoin").click();
   await expect(page.locator("#code")).toBeVisible();
-  await expect(page.locator("#homeLink")).toHaveText("Jubail Commons");
+  await expect(page.locator("#homeLink .lk-brand")).toHaveText("Commons");
+  await expect(page.locator("#homeLink .lk-place")).toHaveText("Jubail Island");  // joining keeps the community
   await page.locator("#toSignin").click();
   await expect(page.locator("#homeLink")).toHaveText("Commons");
 });
@@ -819,7 +821,8 @@ test("LV2 code review M1: a join code typed then abandoned for Sign In never tur
   await page.locator("#password").fill("correct-horse");
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/$/);                         // their own hub, no message
-  await expect(page.locator("#brand")).toHaveText("E2E Test Commons");
+  await expect(page.locator("#brand")).toHaveText("Commons");
+  await expect(page.locator("header .lk-place")).toHaveText("E2E Test");
 });
 
 // HLF rows 1b + 5 (Zeeshan 2026-12-20: "if its not someplace where it should be then put it there"): the Join name step

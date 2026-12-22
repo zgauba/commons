@@ -2,7 +2,7 @@
 // The bar reads jc_me_get.account.prefs.shell; Settings writes it with jc_prefs_set (whole object
 // replaced server-side, so the client merges into a FRESH copy). Module flags are re-read live.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
+const { stubBackend, askedSince, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
 const { signIn } = require("./backends");
 
 const EVENTS_ON = { events: { enabled: true }, bookings: { enabled: false }, pets: { enabled: false } };
@@ -64,32 +64,33 @@ for (const [name, prefs] of [["key missing", undefined], ["{}", {}]]) {
 }
 
 test("Settings: hide, reorder, start page → exact merged jc_prefs_set → bar updates and survives reload", async ({ page }) => {
-  // a Courts-scope organizer: Organizer Tools is a fixed row, not a choice; an unrelated prefs key must survive
+  // a Courts-scope organizer: Organizer is an ordinary row (HDR-c); an unrelated prefs key must survive
   const b = shellBackend({ prefs: { x: 1 }, extra: { admin_scopes: ["bookings"] } });
   const { calls } = await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await openSettings(page);
-  await expect.poll(() => settings(page)).toEqual(["commons", "events"]);     // chosen destinations only
-  await expect(page.locator('#shellSec li[data-fixed="admin"]')).toContainText("Organizer");
-  await expect(page.locator('#shellSec li[data-fixed="admin"]')).toContainText("Always shown, before My Home");
+  await expect.poll(() => settings(page)).toEqual(["commons", "events", "admin"]);     // Organizer last, like a button
   await expect(page.locator("#shellSec li.fixed").last()).toContainText("My Home");
-  await expect(page.locator("#shellSec .panel > p.help").first()).toContainText("Choose up to 3 buttons");
+  await expect(page.locator("#shellSec .panel > p.help").first()).toContainText("Choose up to 4 buttons");
   await page.locator('#shellSec li[data-dest="events"] [data-act="up"]').click();
-  await expect.poll(() => settings(page)).toEqual(["events", "commons"]);
+  await expect.poll(() => settings(page)).toEqual(["events", "commons", "admin"]);
   await expect(page.locator('#shellSec li[data-dest="events"] [data-act="toggle"]')).toBeFocused();  // "up" is now disabled
   await page.locator('#shellSec li[data-dest="commons"] [data-act="toggle"]').click();
   await expect(page.locator('#shellSec li[data-dest="commons"] [data-act="toggle"]')).toBeFocused();  // focus stays on the row
+  await page.locator('#shellSec li[data-dest="admin"] [data-act="up"]').click();                    // Organizer moves like any button
+  await page.locator('#shellSec li[data-dest="admin"] [data-act="up"]').click();
   await page.locator("#start-events").check();
   const before = calls.length;
   await page.locator("#saveShell").click();
   await expect(page.locator("#shellMsg")).toHaveText("Saved. Your bar is updated.");
-  const sent = calls.slice(before).filter((c) => c.kind === "rpc").map((c) => c.name);
-  expect(sent).toEqual(["jc_me_get", "jc_prefs_set"]);                       // read fresh, then write
+  const sent = askedSince(calls, before);
+  expect(sent.names).toEqual(["jc_me_get", "jc_prefs_set"]);                 // read fresh, then write
+  expect(sent.bell).toBeLessThanOrEqual(1);                                  // the bell's one read may land late
   expect(calls.find((c) => c.name === "jc_prefs_set").args).toEqual({ p_prefs: {
-    x: 1, shell: { v: 1, tabs: ["events"], start: "events", known: ["commons", "events", "admin"] } } });   // never "admin"
-  await expect.poll(() => bar(page)).toEqual(["events", "admin", "home"]);              // at once, no reload
+    x: 1, shell: { v: 1, tabs: ["admin", "events"], start: "events", known: ["commons", "events", "admin"], hdr: 1 } } });
+  await expect.poll(() => bar(page)).toEqual(["admin", "events", "home"]);              // at once, no reload
   await page.reload();
-  await expect.poll(() => bar(page)).toEqual(["events", "admin", "home"]);
+  await expect.poll(() => bar(page)).toEqual(["admin", "events", "home"]);
   await expect(page.locator('#tabbar a[aria-current="page"]')).toHaveAttribute("data-tab", "home");
   await expect(page.locator("#start-events")).toBeChecked();
   await page.goto("events/");
@@ -114,14 +115,14 @@ test("a resident chooses up to 4 buttons: a 5th can't be switched on", async ({ 
   await expect(page.locator("#shellFull")).toBeVisible();
 });
 
-test("an organizer chooses up to 3: Organizer Tools is always 4th, My Home 5th", async ({ page }) => {
+test("an organizer chooses up to 4 like everyone: Organizer is one of them, My Home 5th", async ({ page }) => {
   const b = shellBackend({ extra: { is_owner: true }, modules: ALL_ON });
   await allPagesExist(page);
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await expect.poll(() => bar(page)).toEqual(["commons", "events", "bookings", "admin", "home"]);
   await openSettings(page);
-  await expect.poll(() => settings(page)).toEqual(["commons", "events", "bookings", "pets", "community"]);
+  await expect.poll(() => settings(page)).toEqual(["commons", "events", "bookings", "admin", "pets", "community"]);
   await expect(page.locator('#shellSec li[data-dest="pets"] [data-act="toggle"]')).toBeDisabled();
   await expect(page.locator("#shellFull")).toBeVisible();
   await page.locator('#shellSec li[data-dest="bookings"] [data-act="toggle"]').click();
@@ -178,7 +179,7 @@ test("module off drops a saved button and the start page; switched back on, they
   await expect(page.locator("#shellMsg")).toHaveText("Saved. Your bar is updated.");
   // the switched-off module's choice is kept (R4 C3) and the start page too
   expect(calls.find((c) => c.name === "jc_prefs_set").args.p_prefs.shell).toEqual(
-    { v: 1, tabs: ["events", "commons"], start: "events", known: ["commons", "events"] });   // in its old place
+    { v: 1, tabs: ["events", "commons"], start: "events", known: ["commons", "events"], hdr: 1 });   // in its old place
   const v1 = await newVisit(context, b.rpc);
   await v1.p.goto("./");
   await expect(v1.p.locator("#hub")).toBeVisible();                          // start page unavailable → the hub
@@ -207,8 +208,8 @@ test("a full bar keeps a switched-off button in its place; tapping the checked C
   await expect(page.locator("#shellMsg")).toHaveText("Saved. Your bar is updated.");
   await expect(page.locator("#saveShell")).toBeFocused();                   // the reader keeps their place
   expect(calls.find((c) => c.name === "jc_prefs_set").args.p_prefs.shell).toEqual(
-    { v: 1, tabs: ["events", "commons", "bookings", "pets"], start: "commons",
-      known: ["commons", "bookings", "pets", "community", "admin", "events"] });
+    { v: 1, tabs: ["events", "commons", "bookings", "admin", "pets"], start: "commons",
+      known: ["commons", "bookings", "pets", "community", "admin", "events"], hdr: 1 });
   b.st.modules = { events: { enabled: true }, bookings: { enabled: true }, pets: { enabled: true }, community: { enabled: true } };
   const v = await newVisit(context, b.rpc);
   await v.p.goto("./");
@@ -334,9 +335,8 @@ test("Arabic: Settings, install help and the bar in Arabic, right to left", asyn
   await openSettings(page);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("#shellSec h2")).toHaveText("الشريط السفلي وصفحة البداية");
-  await expect(page.locator('#shellSec li[data-fixed="admin"] .nm')).toHaveText("التنظيم");
-  await expect(page.locator('#shellSec li[data-fixed="admin"] .help')).toHaveText("ظاهر دائماً، قبل «منزلي»");
-  await expect(page.locator("#shellSec .panel > p.help").first()).toContainText("حتى 3 أزرار");   // {n} filled in
+  await expect(page.locator('#shellSec li[data-dest="admin"] .nm')).toHaveText("التنظيم");
+  await expect(page.locator("#shellSec .panel > p.help").first()).toContainText("حتى 4 أزرار");   // {n} filled in
   await expect(page.locator('#shellSec li[data-dest="events"] [data-act="toggle"]')).toHaveText("ظاهر");
   await expect(page.locator('#shellSec li[data-dest="events"] [data-act="up"]')).toHaveAttribute("aria-label", "انقل الفعاليات إلى الأعلى");
   await expect(page.locator("#saveShell")).toHaveText("احفظ الشريط وصفحة البداية");
@@ -405,3 +405,76 @@ test("the footer steps aside under a full map (the event map), and is back on th
   await page.locator("#tab-list").click();
   await expect(page.locator("#jcFooter")).toBeVisible();
 });
+
+// ── HDR-c row 8: Organizer is a choosable bottom-bar button (docs/plans/HDR-contract.md) ──
+const ORG = { admin_scopes: ["bookings"] };
+test("HDR-c row 8: an organizer with no saved bar sees today's bar: 3 destinations, Organizer, My Home", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: { is_owner: true } });
+  await allPagesExist(page); await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["commons", "events", "bookings", "admin", "home"]);
+});
+
+test("HDR-c row 8: a bar saved BEFORE HDR (no marker, Organizer already in `known`) still shows Organizer before My Home", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { shell: { v: 1, tabs: ["events", "commons"], start: "commons", known: ["commons", "events", "bookings", "pets", "community", "admin"] } } });
+  await allPagesExist(page); await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "commons", "admin", "home"]);
+});
+
+test("HDR-c row 8: a full pre-HDR bar (3 chosen) keeps Organizer as the 4th", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { shell: { v: 1, tabs: ["events", "commons", "bookings"], start: "commons", known: ["commons", "events", "bookings", "pets", "community", "admin"] } } });
+  await allPagesExist(page); await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "commons", "bookings", "admin", "home"]);
+});
+
+test("HDR-c row 8: hide Organizer + save → gone from the bar, marker written, other prefs kept; show + save → back", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { x: 1 } });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["commons", "bookings", "events", "admin", "home"]);   // a Courts organizer: Courts first
+  await openSettings(page);
+  await expect(page.locator('#shellSec li[data-fixed="admin"]')).toHaveCount(0);        // no "always shown" line
+  await expect(page.locator('#shellSec li[data-dest="admin"]')).toBeVisible();
+  await page.locator('#shellSec li[data-dest="admin"] [data-act="toggle"]').click();
+  await page.locator("#saveShell").click();
+  await expect(page.locator("#shellMsg")).toHaveText("Saved. Your bar is updated.");
+  const saved = calls.filter((c) => c.name === "jc_prefs_set").pop().args.p_prefs;
+  expect(saved.x).toBe(1);                                                              // another key survives
+  expect(saved.shell.hdr).toBe(1);
+  expect(saved.shell.tabs).not.toContain("admin");
+  await expect.poll(() => bar(page)).toEqual(["commons", "bookings", "events", "home"]);
+  await page.reload();
+  await expect.poll(() => bar(page)).toEqual(["commons", "bookings", "events", "home"]);   // hidden stays hidden (known names admin)
+  await page.locator('#shellSec li[data-dest="admin"] [data-act="toggle"]').click();
+  await page.locator("#saveShell").click();
+  await expect(page.locator("#shellMsg")).toHaveText("Saved. Your bar is updated.");
+  await expect.poll(() => bar(page)).toEqual(["commons", "bookings", "events", "admin", "home"]);
+});
+
+test("HDR-c row 8: a resident is never offered Organizer, and a hand-written 'admin' in their bar is ignored", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, prefs: { shell: { v: 1, tabs: ["admin", "events"], start: "commons", known: ["commons", "events"], hdr: 1 } } });
+  await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "bookings", "pets", "community", "home"]);   // "admin" is dropped; the rest joined as newly available
+  await openSettings(page);
+  await expect(page.locator('#shellSec li[data-dest="admin"]')).toHaveCount(0);
+});
+
+test("HDR-c row 8: a resident who saved a bar and later becomes an organizer gets Organizer (not in `known` yet)", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { shell: { v: 1, tabs: ["events"], start: "commons", known: ["commons", "events", "bookings", "pets", "community"], hdr: 1 } } });
+  await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "admin", "home"]);
+});
+
+test("HDR-c row 8: a pre-HDR resident bar (no marker, `known` lacks Organizer) who becomes an organizer gets ONE Organizer button", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: ORG, prefs: { shell: { v: 1, tabs: ["events"], start: "commons", known: ["commons", "events", "bookings", "pets", "community"] } } });
+  await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["events", "admin", "home"]);
+  await openSettings(page);
+  await expect(page.locator('#shellSec li[data-dest="admin"]')).toHaveCount(1);
+});
+
+test("HDR-c row 8: at most 4 chosen + My Home, Organizer counts as one of the 4", async ({ page }) => {
+  const b = shellBackend({ modules: ALL_ON, extra: { is_owner: true }, prefs: { shell: { v: 1, tabs: ["commons", "events", "bookings", "pets", "admin"], start: "commons", known: ["commons", "events", "bookings", "pets", "community", "admin"], hdr: 1 } } });
+  await allPagesExist(page); await stubBackend(page, { rpc: b.rpc }); await signIn(page);
+  await expect.poll(() => bar(page)).toEqual(["commons", "events", "bookings", "pets", "home"]);
+});
+

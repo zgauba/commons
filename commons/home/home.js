@@ -383,8 +383,8 @@ function loadHistory(){
    data-no-autoreload, so an update shows the banner instead of reloading. */
 var shellDraft = null;   /* { order: [keys], on: [keys], start: key } */
 function shellOffered(m){ return JC_DEST.filter(function(d){ return jcDestOk(d.key, m, cfg); }).map(function(d){ return d.key; }); }
-/* the rows you choose from: Organizer Tools is fixed for organizers, not chosen (start page can still be it) */
-function shellChoices(m){ return shellOffered(m).filter(function(k){ return k !== "admin"; }); }
+/* the rows you choose from: every offered button, Organizer included for organizers (HDR-c) */
+function shellChoices(m){ return shellOffered(m); }
 function shellFromSaved(){
   var sh = jcShell(me(), cfg), order = sh.tabs.slice();
   shellChoices(me()).forEach(function(k){ if (order.indexOf(k) < 0) order.push(k); });
@@ -409,8 +409,6 @@ function shellHtml(){
   return '<div class="section" id="shellSec"' + (shellDirty() ? ' data-no-autoreload' : '') + '><h2>' + esc(jcT("set_title")) + '</h2>' +
     '<div class="panel"><p class="help">' + esc(jcFmt("set_help", { n: jcBarMax(me()) })) + '</p>' +
       '<ol class="shellrows">' + d.order.map(function(k, i){ return shellLi(k, i, d); }).join("") +
-        (jcIsAdmin(me()) ? '<li class="fixed" data-fixed="admin"><span class="nm">' + jcIcon("tools", 20) + '<span dir="auto">' + esc(jcDestLabel(jcDest("admin"))) + '</span></span>' +
-          '<span class="help">' + esc(jcT("set_admin_fixed")) + '</span></li>' : '') +
         '<li class="fixed"><span class="nm">' + jcIcon("house", 20) + '<span>' + esc(jcT("tab_my_home")) + '</span></span>' +
           '<span class="help">' + esc(jcT("set_home_fixed")) + '</span></li></ol>' +
       (d.on.length >= jcBarMax(me()) ? '<p class="help" id="shellFull">' + esc(jcT("set_full")) + '</p>' : '') +
@@ -481,15 +479,14 @@ function saveShell(){
     var old = jcShellSaved(fresh), offered = shellOffered(fresh), tabs = shellPicked(d).tabs, known = offered.slice();
     if (old) {
       /* back in its old place, so a full bar doesn't push it off the end when it returns (review) */
-      old.tabs.forEach(function(k, i){ if (offered.indexOf(k) < 0 && tabs.indexOf(k) < 0) tabs.splice(Math.min(i, tabs.length), 0, k); });
+      old.tabs.forEach(function(k, i){ if (k !== "admin" && offered.indexOf(k) < 0 && tabs.indexOf(k) < 0) tabs.splice(Math.min(i, tabs.length), 0, k); });
       old.known.forEach(function(k){ if (known.indexOf(k) < 0) known.push(k); });
     }
-    tabs = tabs.filter(function(k){ return k !== "admin"; });   /* fixed for organizers, never chosen (older saves had it) */
     /* a role that changed while Settings was open: never save more than the bar can show (review LOW-1);
        switched-off buttons kept in place above still count, as before */
     var cap = jcBarMax(fresh) + tabs.filter(function(k){ return offered.indexOf(k) < 0; }).length;
     tabs = tabs.slice(0, cap);
-    next.shell = { v: 1, tabs: tabs, start: d.start, known: known };
+    next.shell = { v: 1, tabs: tabs, start: d.start, known: known, hdr: 1 };   /* hdr: Organizer is a choice in this save (nav.js HDR-c) */
     return rpc("jc_prefs_set", { p_prefs: next });
   }).then(function(m){
     state.me = JC_ME = m;
@@ -812,7 +809,7 @@ function doLoopOn(){
 function paint(){
   jcFooter("../");
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
-  el("homeLink").textContent = name;
+  jcLockup(cfg, state && state.me && state.me.community);
   el("langBtn").textContent = jcT("toggle_label");
   document.title = jcT("mh_title") + " — " + name;
   if (state && state.status === "member") jcTabBar("../", "home", cfg);

@@ -537,12 +537,12 @@ function noHomeHtml(){
 
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = '<h1 dir="auto">' + esc(jcModTitle("pets")) + '</h1><p class="notice" id="ptOff">' + esc(jcT("bk_off")) + '</p>';
+    el("view").innerHTML = jcModHead("pets", jcModTitle("pets")) + '<p class="notice" id="ptOff">' + esc(jcT("bk_off")) + '</p>';
   },
 
   list: function(){
     dropMap();                                         /* a redraw (language, filter) builds a fresh map */
-    var html = '<h1 dir="auto">' + esc(jcModTitle("pets")) + '</h1>' +
+    var html = jcModHead("pets", jcModTitle("pets")) +
       jcTabsHtml("pttab-", TABS, tab, function(t){ return jcT("pt_tab_" + t); }, jcModName("pets"), "ptBody") + msgBox();
     function wireTabs(){
       jcTabsWire("pttab-", TABS, function(t){ tab = t; setUrl(listUrl()); show("list"); });
@@ -1032,7 +1032,7 @@ VIEWS.edit = function(){
 function paint(){
   jcFooter("../");
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
-  el("homeLink").textContent = name;
+  jcLockup(cfg, state && state.me && state.me.community);
   el("langBtn").textContent = jcT("toggle_label");
   document.title = jcModTitle("pets") + " — " + name;
   if (state && state.status === "member") jcTabBar("../", "pets", cfg);

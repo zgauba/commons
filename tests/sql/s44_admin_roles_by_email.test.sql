@@ -39,6 +39,7 @@ begin
 
   execute 'set local role authenticated';
   perform pg_temp.s44_as(c1); perform jc_join('testville44', 'S44-JOIN-CODE-01'); perform jc_admin_unlock('S44-COMMUNITY-01');
+  perform pg_temp.jc_test_role(c1, 'community');   -- FBR M2: only a named community admin adds admins
   perform jc_display_name_set('Cee');
   foreach s in array array[ca::text, r1::text, r2::text, ea::text, mk::text] loop
     perform pg_temp.s44_as(s::uuid); perform jc_join('testville44', 'S44-JOIN-CODE-01');
@@ -223,6 +224,9 @@ begin
   k := k + 2;
   -- AG31 a code unlock is removed too: c1 holds community by code only; with ca (community by email) still there
   perform pg_temp.s44_as(c1); tok := jc_module_admin_link_create('pets') ->> 'token';
+  execute 'reset role';                                                 -- FBR M2: c1 back to code-only (setup named it)
+  delete from jc_module_admins where user_id = c1 and scope = 'community';
+  execute 'set local role authenticated';
   v := jc_admin_step_down('community');
   if v -> 'admin_scopes' <> '[]'::jsonb then raise exception 'FAIL AG31 code unlock kept: %', v -> 'admin_scopes'; end if;
   execute 'reset role';

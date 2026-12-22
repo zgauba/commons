@@ -61,7 +61,8 @@ test("Join → the code step, headed with the community's name", async ({ page }
   await page.goto("./");
   await page.locator(".community").getByRole("link", { name: "Join" }).click();
   await expect(page.locator("#code")).toBeVisible();
-  await expect(page.locator("#homeLink")).toHaveText("Jubail Commons");
+  await expect(page.locator("#homeLink .lk-brand")).toHaveText("Commons");
+  await expect(page.locator("#homeLink .lk-place")).toHaveText("Jubail Island");
 });
 
 test("signed-in member: the hub (broadcast + enabled module), not the picker", async ({ page }) => {
@@ -72,7 +73,8 @@ test("signed-in member: the hub (broadcast + enabled module), not the picker", a
     })) },
   });
   await signIn(page);
-  await expect(page.locator("#brand")).toHaveText("Jubail Commons");
+  await expect(page.locator("#brand")).toHaveText("Commons");
+  await expect(page.locator("header .lk-place")).toHaveText("Jubail Island");
   await expect(page.locator("#tagline")).toHaveText("Villa 12 · Ain Al Maha");          // HV2c: the home line
   // Pets opens the directory, not an add form — residents who already added a pet saw "Add a Pet" (Zee 2026-11-18)
   await expect(page.locator("#tiles a.tile[href='pets/'] b")).toHaveText("Pets");
@@ -243,8 +245,51 @@ test("icons: every glyph's small dot is the same share of the icon", async ({ pa
     host.remove();
     return [k, d / w];
   }));
-  // the paw is the stated exception (icons.js; Zee 2026-11-11): toes 10.5% so they sit together like a paw
-  for (const [k, share] of dots) expect(share, k).toBeCloseTo(k === "pets" ? 0.21 : 0.16, 2);   // diameter = 2 × 8%
+  // the paw is a stated exception (icons.js; Zee 2026-11-11): toes 10.5% so they sit together like a paw
+  // HDR-b: Borrow is the second exception — its shaft dots are 5 of 100 (pointed heads on lighter shafts)
+  for (const [k, share] of dots) expect(share, k).toBeCloseTo(k === "pets" ? 0.21 : k === "borrow" ? 0.1 : 0.16, 2);   // diameter = 2 × 8%
+});
+
+// HDR-b (contract row 6): The Community is "Neighbours" (three people, the middle one in front), no longer a near-copy of
+// the Commons mark; Borrow has pointed heads; both are dots only, filled with the current colour
+test("icons: The Community differs from the mark; every glyph is dots only, filled with the current colour", async ({ page }) => {
+  await page.goto("./");
+  const r = await page.evaluate(() => {
+    const host = document.createElement("div");
+    const draw = (k) => { host.innerHTML = jcIcon(k, 96); return host.firstChild; };
+    const mark = draw("mark").innerHTML, com = draw("community");
+    const out = { same: com.innerHTML === mark, comCircles: com.querySelectorAll("circle").length, markCircles: draw("mark").querySelectorAll("circle").length, kinds: {} };
+    for (const k of Object.keys(JC_ICONS)) {
+      const svg = draw(k);
+      out.kinds[k] = { other: [...svg.querySelectorAll("*")].filter((n) => !/^(circle|g)$/.test(n.tagName)).map((n) => n.tagName),
+        fill: svg.getAttribute("fill"), stroke: svg.querySelectorAll("[stroke]").length, hidden: svg.getAttribute("aria-hidden") };
+    }
+    return out;
+  });
+  expect(r.same, "not the mark").toBe(false);
+  expect(r.comCircles, "three people = six dots (a head and a body each), not the mark's centre + six").toBe(6);
+  expect(r.markCircles).toBe(7);
+  for (const [k, v] of Object.entries(r.kinds)) {
+    expect(v.other, k + " dots only").toEqual([]);
+    expect(v.fill, k).toBe("currentColor");
+    expect(v.stroke, k + " no strokes").toBe(0);
+    expect(v.hidden, k).toBe("true");
+  }
+});
+
+test("icons: Borrow's heads are pointed (tip + two dots close behind it) on lighter shafts", async ({ page }) => {
+  await page.goto("./");
+  const c = await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = jcIcon("borrow", 100);
+    return [...d.querySelectorAll("circle")].map((n) => [+n.getAttribute("cx"), +n.getAttribute("cy"), +n.getAttribute("r")]); });
+  expect(c.length).toBe(14);
+  const big = c.filter((x) => x[2] === 8), small = c.filter((x) => x[2] === 5);
+  expect(big.length, "two heads of three dots").toBe(6);
+  expect(small.length, "shafts in even smaller dots").toBe(8);
+  // each head: the tip and the two dots behind it are within 22 of each other (the old arrows' heads were 36 apart)
+  for (const head of [big.slice(0, 3), big.slice(3)]) {
+    const tip = head.reduce((a, b) => (Math.abs(b[0] - 50) > Math.abs(a[0] - 50) ? b : a));
+    for (const d of head) expect(Math.hypot(d[0] - tip[0], d[1] - tip[1])).toBeLessThanOrEqual(22);
+  }
 });
 
 test("the footer credit opens in its own tab", async ({ page }) => {

@@ -657,3 +657,36 @@ document.addEventListener("click", function(e){
   });
 });
 /* === end NTB === */
+
+/* === HDR-c start === docs/plans/HDR-contract.md row 7 (Zeeshan 2026-12-21)
+   The Explore tiles take a new order and organizers get an Organizer tile. Wraps renderHub: the original draws first
+   (its own order is superseded at integration, docs/plans/HDR-shared-changes.md), then the tiles and What You Can Do Here
+   are redrawn in the new order. Organizer has no What You Can Do Here row (that list explains resident features). */
+var hdrcHubCore = renderHub;
+renderHub = function(){
+  hdrcHubCore();
+  var keys = ["events", "bookings"].concat(fyOn("marketplace") ? ["marketplace"] : []).concat(fyOn("borrow") ? ["borrow"] : [])
+    .concat(["pets"]).concat(fyOn("cats") ? ["cats"] : []).concat(["community"]);
+  var html = keys.map(function(k){ return tileHtml(k, fyOn(k)); }).join("");
+  if (jcIsAdmin(hubMe)) {
+    html += '<li data-tile="admin"><a class="tile" href="admin/"><span class="row1">' + jcIcon("tools", 24) + '</span>' +
+      '<b dir="auto">' + esc(jcT("tab_admin")) + '</b><small>' + esc(jcT("hv2_tile_admin")) + '</small></a></li>';
+  }
+  el("tiles").innerHTML = html;
+  el("explain").innerHTML = explainHtml(keys);
+};
+/* === HDR-c end === */
+
+// HDR-b start — the Commons home's header lockup (docs/plans/HDR-contract.md row 3). Added after the originals so none
+// of their lines change: each wraps a render, then draws the shared lockup over the h1 the original just filled.
+var hdrRenderPicker = renderPicker;
+renderPicker = function(){
+  hdrRenderPicker();
+  jcLockup(null, null, { platform: true });                      /* signed out: "Commons" alone */
+};
+var hdrRenderHub = renderHub;
+renderHub = function(){
+  hdrRenderHub();
+  jcLockup(cfgs[hubCommunity], hubCommunity);
+};
+// HDR-b end

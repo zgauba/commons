@@ -162,7 +162,7 @@ function paint(){
   jcHelp("admin");                          /* HLF: Organizer Tools' ? and footer Help (Zeeshan 2026-12-20: every screen) */
   jcFooter("../../");
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
-  el("homeLink").textContent = name;
+  jcLockup(cfg, state && state.me && state.me.community);
   el("langBtn").textContent = jcT("toggle_label");
   document.title = jcT("met_title") + " — " + name;
   jcBack("../?tab=community", "back");

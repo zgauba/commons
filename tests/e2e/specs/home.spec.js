@@ -367,14 +367,15 @@ test("Find me with location refused → explains, map stays usable", async ({ pa
   await expect(page.locator("#savePin")).toBeEnabled();
 });
 
-test("My Home header: the mark + community name, like the hub", async ({ page }) => {
+test("My Home header: the ring + Commons over the place, like the hub", async ({ page }) => {
   const hb = homeBackend(MEMBER);
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
   await page.goto("home/");
   await expect(page.locator(".topbar a.home svg")).toHaveCount(1);
-  await expect(page.locator("#homeLink")).toHaveText("Jubail Commons");
-  expect(await page.locator(".topbar a.home").evaluate((n) => getComputedStyle(n).fontSize)).toBe("22px");
+  await expect(page.locator("#homeLink .lk-brand")).toHaveText("Commons");
+  await expect(page.locator("#homeLink .lk-place")).toHaveText("Jubail Island");
+  expect(await page.locator("#homeLink .lk-brand").evaluate((n) => getComputedStyle(n).fontSize)).toBe("21px");
 });
 
 test("invite: 'Not Now' declines without calling the server", async ({ page }) => {

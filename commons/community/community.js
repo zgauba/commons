@@ -267,14 +267,14 @@ var TABS = ["map", "homes", "info"];
 var VIEWS = {
   off: function(){
     jcBack(null);
-    el("view").innerHTML = '<h1 dir="auto">' + esc(jcModTitle("community")) + '</h1><p class="notice" id="cmOff">' + esc(jcT("cm_off")) + '</p>';
+    el("view").innerHTML = jcModHead("community", jcModTitle("community")) + '<p class="notice" id="cmOff">' + esc(jcT("cm_off")) + '</p>';
   },
   home: function(){
     jcBack(null);
     dropMap();
     document.body.classList.remove("mapfull");
     var body = tab === "map" ? mapHtml() : tab === "homes" ? homesHtml() : infoHtml();
-    el("view").innerHTML = '<h1 dir="auto">' + esc(jcModTitle("community")) + '</h1>' + jcMsgBox() +
+    el("view").innerHTML = jcModHead("community", jcModTitle("community")) + jcMsgBox() +
       jcTabsHtml("cmTab_", TABS, tab, function(k){ return jcT("cm_tab_" + k); }, jcModTitle("community"), "cmPanel") +
       '<div ' + jcTabPanel("cmTab_", tab, "cmPanel") + '><div class="jcstack">' + body + '</div></div>';
     jcTabsWire("cmTab_", TABS, function(k){ tab = k; draw(); });
@@ -304,7 +304,7 @@ function show(name){
 function paint(){
   jcFooter("../");
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
-  el("homeLink").textContent = name;
+  jcLockup(cfg, state && state.me && state.me.community);
   el("langBtn").textContent = jcT("toggle_label");
   document.title = jcModTitle("community") + " — " + name;
   if (state && state.status === "member") jcTabBar("../", "community", cfg);

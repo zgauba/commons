@@ -15,7 +15,7 @@ function render(){
   var U = JC_HELP.ui[jcLang() === "ar" ? "ar" : "en"];
   var keys = tabKeys(), sel = PHONES.indexOf(shown) >= 0 ? shown : "here", p = sel === "here" ? here : sel;
   document.title = jcT("ahs_page_title");
-  el("homeLink").textContent = jcT("platform_brand");
+  jcLockup(null, null);
   el("langBtn").textContent = jcT("toggle_label");
   jcFooter("../../");
   jcHelpBack("../");                       /* as every Help page: back to the app screen, else up to the Help home */

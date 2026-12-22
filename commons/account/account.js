@@ -384,7 +384,7 @@ var PLATFORM_VIEWS = { signin: 1, forgot: 1, recover: 1 };
 function paint(){
   jcFooter("../");
   var name = PLATFORM_VIEWS[current] ? jcT("platform_brand") : jcCommunityName(communityCfg, jcCommunity());
-  el("homeLink").textContent = name;
+  jcLockup(PLATFORM_VIEWS[current] ? null : communityCfg, jcCommunity(), { platform: !!PLATFORM_VIEWS[current] });
   el("langBtn").textContent = jcT("toggle_label");
   document.title = name;
 }
