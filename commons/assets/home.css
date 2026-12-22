@@ -124,3 +124,18 @@ a.tile:active{background:var(--jc-surface-2)}
 .clist .jwcnote{flex-basis:100%}
 
 @media (max-width:359px){ .hdr-actions{gap:6px} }   /* HDR-b: room for the lockup at 320 px */
+
+/* === HDS start === docs/plans/HDS-contract.md (Zeeshan 2026-12-22: "the large stacked logo with the sub-line underneath
+   it all center justified below the help and language"). Signed out only: keyed on the picker being shown, so the
+   signed-in hub keeps the HDR-b header. The ? · language row stays on the end edge; under it the shared ring at 88 px
+   over "Commons" at 40 px, then the tagline at 15 px, each centred. A browser without :has keeps the HDR-b header. */
+header:has(~ #picker:not([hidden])){display:grid; grid-template-columns:minmax(0, 1fr); justify-items:center; gap:0; margin-bottom:22px}
+header:has(~ #picker:not([hidden])) .hdr-side{display:contents}
+header:has(~ #picker:not([hidden])) .hdr-actions{order:-1; justify-self:end}
+header:has(~ #picker:not([hidden])) > div:first-child{margin-top:10px; max-width:100%}
+header:has(~ #picker:not([hidden])) .lockup{flex-direction:column; gap:10px}
+header:has(~ #picker:not([hidden])) .lockup .lk-ring{flex:0 0 88px; width:88px; height:88px}
+header:has(~ #picker:not([hidden])) .lockup .lk-name{align-items:center; text-align:center; max-width:100%}
+header:has(~ #picker:not([hidden])) .lockup .lk-brand{font-size:40px; line-height:44px}
+header:has(~ #picker:not([hidden])) .tagline{margin:8px 0 0; font-size:15px; text-align:center; max-width:100%}
+/* === HDS end === */
