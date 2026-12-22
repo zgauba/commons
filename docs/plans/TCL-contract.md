@@ -1,5 +1,8 @@
 # TCL: browser test cleanups (contract)
-Status: agreed 2026-12-22 (Zeeshan, in session: "Do the test cleanups"). These are the three items TRIM left out of its scope (session close
+Status: agreed 2026-12-22 (Zeeshan, in session: "Do the test cleanups").
+Re-agreed 2026-12-22 (Claude, needs Zeeshan's "accept"): #4 moved to its own PR, zgauba/commons#175 (TCL-b). CI rule R9
+refuses any added `.skip`, and the tag route edits `playwright.config.js`, a gate file that needs Zeeshan's word. This
+PR no longer proves row 4; #175 does. These are the three items TRIM left out of its scope (session close
 2026-12-22, `docs/plans/test-trim-findings.md`): fixed sleeps, tests that write screenshots into tracked `docs/qa`
 folders, and tests that need no browser but ran on both browsers.
 
