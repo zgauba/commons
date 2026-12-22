@@ -89,7 +89,7 @@ for (const path of PAGES) {
   });
 }
 
-test("404 page stays static: no manifest link", async ({ request }) => {
+test("404 page stays static: no manifest link", { tag: "@nobrowser" }, async ({ request }) => {
   const html = await (await request.get("404.html")).text();
   expect(html).not.toContain('rel="manifest"');
 });

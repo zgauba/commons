@@ -60,7 +60,7 @@ const blockCounts = (page) => page.locator("article.legal").evaluate((a) => {
 });
 
 // ---------- row 9: the structure takes a page with one entry ----------
-test("every page in the list has a folder, an index.html and text in both languages", () => {
+test("every page in the list has a folder, an index.html and text in both languages", { tag: "@nobrowser" }, () => {
   for (const p of H.pages) {
     expect(fs.existsSync(path.join(ROOT, "help", p.slug, "index.html")), p.slug).toBe(true);
     for (const l of ["en", "ar"]) expect(H.text[p.slug] && H.text[p.slug][l] && H.text[p.slug][l].title, p.slug + " " + l).toBeTruthy();
@@ -246,7 +246,7 @@ for (const [phone, ua] of [["iphone", null], ["android", UA.android], ["samsung"
     await expect(page.locator("#jcBackBtn")).toHaveAttribute("aria-label", S[lang].back);
   });
 }
-test("install page research file names a source and a version for each phone", () => {
+test("install page research file names a source and a version for each phone", { tag: "@nobrowser" }, () => {
   const f = fs.readFileSync(path.join(__dirname, "../../../docs/qa/hlp/install-pictures-research.md"), "utf8");
   for (const k of ["iphone-share-bottom-toolbar", "chrome-more-menu-add-to-home-screen", "samsung-hamburger-bottom-right-add-page-to-home-screen", "support.apple.com", "developer.chrome.com", "ushl.samsung.com", "iOS 27", "Chrome 68"]) expect(f).toContain(k);
 });

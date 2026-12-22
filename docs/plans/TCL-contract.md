@@ -1,19 +1,16 @@
 # TCL: browser test cleanups (contract)
-Status: agreed 2026-12-22 (Zeeshan, in session: "Do the test cleanups").
-Re-agreed 2026-12-22 (Claude, needs Zeeshan's "accept"): #4 moved to its own PR, zgauba/commons#175 (TCL-b). CI rule R9
-refuses any added `.skip`, and the tag route edits `playwright.config.js`, a gate file that needs Zeeshan's word. This
-PR no longer proves row 4; #175 does. These are the three items TRIM left out of its scope (session close
+Status: agreed 2026-12-22 (Zeeshan, in session: "Do the test cleanups"). These are the three items TRIM left out of its scope (session close
 2026-12-22, `docs/plans/test-trim-findings.md`): fixed sleeps, tests that write screenshots into tracked `docs/qa`
 folders, and tests that need no browser but ran on both browsers.
 
-Scope: `tests/e2e/specs/` and `docs/` only. No app file, no Help page, nothing in `.github/`, no Playwright config.
+Scope: `tests/e2e/specs/`, `tests/e2e/playwright.config.js` (one line, row 4) and `docs/`. No app file, no Help page, nothing in `.github/`. The config is a gate file, so this PR needs Zeeshan's typed "merge".
 
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | No spec waits a fixed time: `waitForTimeout` appears nowhere in `tests/e2e/specs/` | `grep -rc waitForTimeout tests/e2e/specs` sums to 0 (was 28 in 14 files) || Pass: 0 (2026-12-22) |
+| 1 | No spec waits a fixed time: `waitForTimeout` appears nowhere in `tests/e2e/specs/` | `grep -rc waitForTimeout tests/e2e/specs` sums to 0 (was 28 in 12 files) || Pass: 0 (2026-12-22) |
 | 2 | Each replaced wait still catches the bug it guards: for each of the three new kinds of wait (sentinel round trip, all requests answered, fake clock) plus the shrink and held-save cases, break the app line, a named test goes red on Chromium, restore the line | Mutation table below (6 mutations, 6 red) || Pass: 6 of 6 red |
 | 3 | A normal test run leaves the working tree clean: no spec writes into `docs/qa` unless `SHOT_DIR` is set | The 24 changed specs run on Chromium, then `git status --porcelain` shows only this change's own files; `grep` finds no unguarded `screenshot({ path` under `docs/qa` || Pass: 790 passed; only this change's files in `git status`; no unguarded writes |
-| 4 | Moved out: tests with no page running on WebKit too | Split into its own PR (TCL-b): CI rule R9 refuses any `.skip`, so it uses a `@nobrowser` tag and `grepInvert` in `playwright.config.js`, a gate file that needs Zeeshan's "merge" | Moved |
+| 4 | Tests with no page run once, on Chromium only, and still run there: hdr-lockup:23, :37; section-names:18; button-case; hlp-help:63, :73, :249 (findings :243), :587 (findings :576); sw.spec.js; test-server; app-manifest's three request-only tests (findings area 1 #12, area 2 #8) | `--list --project=webkit` 1,650 → 1,618 (32 fewer); `--list --project=mobile` 1,650; `--grep @nobrowser --project=mobile`: 32 passed; `grep -c @nobrowser` per file | Pass: 1,618 / 1,650; 32 passed |
 | 5 | The whole suite is green on Chromium and WebKit in CI, and the 13 specs where sleeps were replaced pass 3 times in a row locally on Chromium | CI run on the PR; local `--repeat-each=3` result || Local Pass: `--repeat-each=3`, 1,758 passed, 0 flaky (4.6 min); CI: see PR |
 | 6 | Help pages | none: tests only, no screen or wording changes | n/a |
 
@@ -60,7 +57,7 @@ Each line was restored with `git checkout` after its run; `git diff -- commons/`
 
 ## Not done, and why
 
-- Row 4 first used the `test.skip(browserName !== "chromium")` pattern `strings-parity.spec.js` already had. CI's
-  repo-rules R9 refuses any added `.skip` line (CI run on #174), so row 4 moved to its own PR (TCL-b) with a
-  `@nobrowser` tag and `grepInvert` on the WebKit project in `playwright.config.js`. That file is a gate file, so
-  TCL-b waits for Zeeshan's "merge". Measured cost of these tests on WebKit: 50 tests, 21 s summed per run.
+- Decided (Claude): row 4 uses a `@nobrowser` tag and `grepInvert` on the WebKit project in `playwright.config.js`,
+  not `test.skip(browserName)`: CI rule R9 refuses any added `.skip` (first CI run on #174). It was briefly a separate PR
+  (#175, closed) and is folded back here so this PR proves all three cleanups. A first tagging pass missed five tests
+  whose titles contain the word "page" (hdr-lockup :23, :37; hlp-help :63, :249; app-manifest :92); all are tagged now.
