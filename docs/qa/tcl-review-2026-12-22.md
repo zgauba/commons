@@ -20,3 +20,15 @@ Verdict: 0 critical, 0 high.
 - Mutation proofs: 6 of 6 red (table in the contract).
 - Chromium `--repeat-each=3` on the 13 specs where sleeps were replaced: see the contract, row 5.
 - Full suite, Chromium + WebKit: CI on the PR.
+
+## Round 2 follow-ups (2026-12-22)
+
+- Evaluator round 2 row 3: `NTB_SHOTS` (ntb2, ntb-x) and `CRUMBS_SHOTS` (hlp-help:489) still wrote into tracked
+  `docs/qa`; they now write only under `SHOT_DIR` (2d10acf). Without it, 147 passed and the tree stayed clean; with it,
+  the pictures land in the given folder (6 ntb2, 4 hlp-crumbs).
+- CI run 51069700585, webkit shard 2: `hds2-flash.spec.js:51` "page.goto … interrupted by another navigation". A race
+  already on main (not in this diff): signing in sends the page home itself (account.js:342 `location.href = NEXT`) while
+  the test's own `goto("./")` is starting. The test now waits for the URL to leave `/account/` first. Proof:
+  `--repeat-each=5` on WebKit and Chromium, 30 passed.
+- Intent: PASS on the contract as first added (84d9bc76) and on today's text (2cc68dad). Row 4 carries a
+  `Re-agreed (self)` line.
