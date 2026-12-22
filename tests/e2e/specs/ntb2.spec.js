@@ -33,17 +33,15 @@ const steps = (root) => root.locator("ul.ntbsteps > li");
 for (const lang of ["en", "ar"]) {
   const t = T[lang];
 
-  test(`row 1 iPhone Safari, the account gets notifications on another device: the card says so, then today's steps — ${lang}`, async ({ page }) => {
+  test(`row 1 iPhone Safari, the account gets notifications on another device: the card says so (NTB3: no steps on the card) — ${lang}`, async ({ page }) => {
     const { calls } = await ntbHub(page, { lang, dev: DEV.ios, push: { endpoints: [EP1] } });
     const c = card(page);
     await expect(c.locator("b")).toHaveText(t.title);
     await expect(bell(page)).toBeVisible();
     expect(calls.filter((x) => x.name === "jc_push_status").length, "card and bell share one status read").toBe(1);
     await expect(c.locator(".ntbnote")).toHaveText(t.key);
-    await expect(steps(c)).toHaveCount(5);
-    await expect(steps(c).nth(0)).toContainText(t.install);
-    await expect(steps(c).nth(3)).toHaveText(t.already);
-    await expect(steps(c).nth(4)).toHaveText(t.wa);
+    await expect(steps(c)).toHaveCount(0);                                                 // NTB3: the steps are in the bell's window (row 2)
+    await expect(c).toHaveAttribute("href", "help/install/");
     await shot(page, `card-elsewhere-${lang}`, page.locator("#foryou"));
   });
 

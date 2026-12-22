@@ -373,10 +373,13 @@ Object.assign(JC_HELP.text, {
         { id: "for-you", h: "For You and notifications", b: [
           ["ul", [
             ["If notifications are off on your phone, {{hv2_fy}} on the Commons home shows a to-do card that takes you to the steps.", [
-              "The card opens with a note on why notifications won't work yet, then the steps as a list.",
+              "The card says in one line why notifications won't work yet. Tap it to open the steps:",
+              "On iPhone, or in a browser that can't do notifications: [[install]].",
+              "If notifications are blocked: [[notifications#blocked]].",
+              "If they are switched off: {{tab_my_home}} → {{mh_tab_app}} → {{wp_title}}.",
               "Tap {{ntb_dismiss}} to close it. A window warns that notifications won't work, and {{ntb_warn_go}} hides the card for good on this phone.",
               "On iPhone, Safari and the Home Screen app keep their own settings, so a card dismissed in Safari shows once more in the Home Screen app.",
-              "In Safari on iPhone, if Commons is already on the Home Screen of one of your devices, the card says notifications go to the Commons app there, with the steps to add it to this device too." ]],
+              "In Safari on iPhone, if Commons is already on the Home Screen of one of your devices, the card says notifications go to the Commons app there. Tap it for the steps to add it to this device too." ]],
             ["While notifications are off on this device, a red bell with a slash shows at the top of every screen, just before the ? and language buttons, with the card or without it.", [
               "Tap it to see why notifications are off and where the steps are.",
               "The bell goes away when you turn notifications on." ]],
@@ -430,10 +433,13 @@ Object.assign(JC_HELP.text, {
         { id: "for-you", h: "لك والإشعارات", b: [
           ["ul", [
             ["إذا كانت الإشعارات متوقفة على هاتفك فستعرض {{hv2_fy}} في الصفحة الرئيسية بطاقة مهمة تأخذك إلى الخطوات.", [
-              "تبدأ البطاقة بملاحظة عن سبب عدم عمل الإشعارات، ثم الخطوات في قائمة.",
+              "تقول البطاقة في سطر واحد لماذا لا تعمل الإشعارات بعد. اضغط عليها لتفتح الخطوات:",
+              "على الآيفون، أو في متصفح لا يدعم الإشعارات: [[install]].",
+              "إذا كانت الإشعارات محظورة: [[notifications#blocked]].",
+              "إذا كانت متوقفة: {{tab_my_home}} ← {{mh_tab_app}} ← {{wp_title}}.",
               "اضغط {{ntb_dismiss}} لإغلاقها. تظهر نافذة تحذّر من أن الإشعارات لن تعمل، ثم يخفي {{ntb_warn_go}} البطاقة نهائياً على هذا الهاتف.",
               "على الآيفون، لكل من سفاري وتطبيق الشاشة الرئيسية إعداداته الخاصة، لذا تظهر البطاقة التي تجاهلتها في سفاري مرة أخرى في تطبيق الشاشة الرئيسية.",
-              "في سفاري على الآيفون، إذا كان كومنز على الشاشة الرئيسية في أحد أجهزتك، تخبرك البطاقة أن الإشعارات تصل إلى تطبيق كومنز هناك، مع خطوات إضافته إلى هذا الجهاز أيضًا." ]],
+              "في سفاري على الآيفون، إذا كان كومنز على الشاشة الرئيسية في أحد أجهزتك، تخبرك البطاقة أن الإشعارات تصل إلى تطبيق كومنز هناك. اضغط عليها لترى خطوات إضافته إلى هذا الجهاز أيضًا." ]],
             ["ما دامت الإشعارات متوقفة على هذا الجهاز، يظهر في أعلى كل شاشة جرس أحمر عليه خط مائل قبل زرّي ? واللغة، مع البطاقة أو من دونها.", [
               "اضغط عليه لتعرف سبب توقف الإشعارات وأين الخطوات.",
               "يختفي الجرس عندما تفعّل الإشعارات." ]],
