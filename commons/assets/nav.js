@@ -3,11 +3,11 @@
    against the live config the page just loaded (a module flag is the compliance kill switch):
    - a module destination needs its flag on AND its page to exist (page: false = not built yet;
      bookings/ shipped in R4c, pets/ in R5b-1);
-   - Organizer Tools needs some admin role (any admin scope, an event, or owner). Display only:
+   - Organizer (key "admin") needs some admin role (any admin scope, an event, or owner). Display only:
      every admin RPC is still gated by the server.
-   My Home is never stored and never filtered: it is always the last button. Organizer Tools is never
-   chosen either: for an organizer it is always the button before My Home, so they choose 3, not 4
-   (Zee, 2026-11-14). */
+   My Home is never stored and never filtered: it is always the last button. Everyone chooses up to 4 more
+   (JC_BAR_MAX). Organizer is a normal, choosable button: an organizer's default bar includes it, and a bar they
+   save may hide it (Zeeshan, 2026-12-21, docs/plans/HDR-contract.md rows 7–8). */
 var JC_DEST = [
   { key: "commons",   path: "",           icon: "mark",      label: "tab_home",         auto: true },
   { key: "events",    path: "events/",    icon: "events",    label: "module_events",    auto: true, module: "events",   page: true },
@@ -20,8 +20,8 @@ var JC_DEST = [
   { key: "admin",     path: "admin/",     icon: "tools",     label: "tab_admin",        admin: true }
 ];
 var JC_HOME_DEST = { key: "home", path: "home/", icon: "house", label: "tab_my_home" };
-var JC_BAR_MAX = 4;                         /* chosen buttons; + My Home = 5 (44 px targets) */
-function jcBarMax(me){ return jcIsAdmin(me) ? JC_BAR_MAX - 1 : JC_BAR_MAX; }   /* organizers: + Organizer Tools */
+var JC_BAR_MAX = 4;                         /* chosen buttons, Organizer included; + My Home = 5 (44 px targets) */
+function jcBarMax(){ return JC_BAR_MAX; }   /* the same for everyone (HDR-c); home.js Settings still calls it */
 /* Does this organizer run this module? (default bar order only — display, never a permission) */
 function jcRuns(me, key){
   me = me || {};
@@ -69,7 +69,7 @@ function jcDestOk(key, me, cfg){
 
 /* The saved choices, strictly read (prefs is stored JSON: never trusted, never rendered —
    only matched against the registry). Shape: account.prefs.shell =
-   { v: 1, tabs: [key…], start: key, known: [key…] }. Anything unexpected → null (= the default
+   { v: 1, tabs: [key…], start: key, known: [key…], hdr: 1 }. Anything unexpected → null (= the default
    bar). Unknown keys inside tabs/known are dropped one by one (a newer client may know more). */
 function jcShellSaved(me){
   var p = me && me.account && me.account.prefs;
@@ -85,41 +85,49 @@ function jcShellSaved(me){
   var tabs = keys(s.tabs);
   if (!tabs) return null;
   return { tabs: tabs, known: keys(s.known) || [],
-           start: typeof s.start === "string" && jcDest(s.start) ? s.start : "commons" };
+           start: typeof s.start === "string" && jcDest(s.start) ? s.start : "commons",
+           hdr: s.hdr === 1 };   /* saved by HDR-c's Settings: Organizer was a choice in that save */
 }
 
-/* What to draw now: { tabs: the chosen keys in order (≤ jcBarMax), start: a key available now, saved }.
-   Organizer Tools is never among them (jcTabBar adds it for organizers). An organizer's default bar puts
-   the modules they run first, after Commons (Zee, 2026-11-15); a community admin or the owner runs them all.
-   No saved choice = Commons · live modules (today's bar). Saved: the chosen ones still available,
-   plus any destination that became available since the save (not in `known`) while there is room,
-   so a customised bar never hides a module switched on later. A saved Courts while Courts is off
-   stays saved and comes back with the module. */
+/* What to draw now: { tabs: the chosen keys in order (≤ JC_BAR_MAX), start: a key available now, saved }.
+   Organizer ("admin") is one of the choosable buttons (HDR-c, docs/plans/HDR-contract.md rows 7–8).
+   No saved choice = Commons · live modules (today's bar); an organizer's default bar puts the modules they run
+   first, after Commons (Zee, 2026-11-15; a community admin or the owner runs them all), then takes the first 3
+   + Organizer.
+   Saved: the chosen ones still available, plus any destination that became available since the save (not in
+   `known`) while there is room, so a customised bar never hides a module switched on later; Organizer, like a
+   module, joins by itself only if it wasn't available at the save. A saved Courts while Courts is off stays
+   saved and comes back with the module.
+   A bar saved before HDR-c (no `hdr: 1`) was saved when Organizer was forced in and never stored, so an
+   organizer still gets Organizer there (last, before My Home). One saved with the marker obeys the choice:
+   Organizer hidden stays hidden. */
 function jcShell(me, cfg){
-  var saved = jcShellSaved(me);
+  var saved = jcShellSaved(me), cap = JC_BAR_MAX, org = jcIsAdmin(me);
   var ok = function(k){ return jcDestOk(k, me, cfg); };
   var tabs;
   if (!saved) {
     tabs = JC_DEST.filter(function(d){ return d.auto && ok(d.key); }).map(function(d){ return d.key; });
     var sc = (me && Array.isArray(me.admin_scopes)) ? me.admin_scopes : [];
-    if (jcIsAdmin(me) && !(me && me.is_owner === true) && sc.indexOf("community") < 0) {
+    if (org && !(me && me.is_owner === true) && sc.indexOf("community") < 0) {
       var rank = function(k){ return k === "commons" ? 0 : jcRuns(me, k) ? 1 : 2; };
       tabs = tabs.map(function(k, i){ return { k: k, i: i }; })
         .sort(function(a, b){ return rank(a.k) - rank(b.k) || a.i - b.i; }).map(function(x){ return x.k; });
     }
+    if (org) tabs = tabs.slice(0, cap - 1).concat("admin");
   } else {
-    tabs = saved.tabs.filter(function(k){ return k !== "admin" && ok(k); });
+    var legacy = org && !saved.hdr;
+    tabs = saved.tabs.filter(function(k){ return !(legacy && k === "admin") && ok(k); });
     JC_DEST.forEach(function(d){
-      if (d.auto && ok(d.key) && saved.known.indexOf(d.key) < 0 && tabs.indexOf(d.key) < 0) tabs.push(d.key);
+      if ((d.auto || d.admin) && ok(d.key) && saved.known.indexOf(d.key) < 0 && tabs.indexOf(d.key) < 0) tabs.push(d.key);
     });
+    if (legacy) tabs = tabs.filter(function(k){ return k !== "admin"; }).slice(0, cap - 1).concat("admin");   /* the known rule may have added it already */
   }
-  return { tabs: tabs.slice(0, jcBarMax(me)), start: saved && ok(saved.start) ? saved.start : "commons", saved: saved };
+  return { tabs: tabs.slice(0, cap), start: saved && ok(saved.start) ? saved.start : "commons", saved: saved };
 }
 
 /* root = relative path to the Commons root from the current page ("" or "../"). */
 function jcTabBar(root, active, cfg){
-  var items = jcShell(JC_ME, cfg).tabs.map(jcDest);
-  if (jcIsAdmin(JC_ME)) items.push(jcDest("admin"));   /* organizers: always the button before My Home */
+  var items = jcShell(JC_ME, cfg).tabs.map(jcDest);   /* Organizer, when shown, is among the chosen (HDR-c) */
   items.push(JC_HOME_DEST);                  /* outside every filter: the bar is never empty */
 
   var nav = el("tabbar");
@@ -314,79 +322,6 @@ function jcHelp(key){
   b.href = jcHelpUrl(key);
   b.setAttribute("aria-label", jcT("help"));
 }
-
-/* === HDR-c start === docs/plans/HDR-contract.md rows 7–8 (Zeeshan 2026-12-21)
-   Organizer is a choosable bottom-bar button. These definitions REPLACE the ones above (the same names, assigned
-   again): the originals are to be deleted at integration (docs/plans/HDR-shared-changes.md). They sit before the NTB
-   block so its jcTabBar wrapper wraps this version.
-   - Everyone chooses up to 4 buttons; only My Home is always in the bar.
-   - No saved bar: an organizer's default bar is the first 3 destinations + Organizer, as before.
-   - A bar saved by HDR-c's Settings carries `hdr: 1` in prefs.shell. One without it was saved when Organizer
-     was forced in and never stored, so an organizer still gets Organizer (last, before My Home).
-   - A saved bar written with the marker obeys the choice: Organizer hidden stays hidden. Organizer, like a module,
-     joins a saved bar by itself only if it wasn't available at the save (not in `known`). */
-jcBarMax = function(){ return JC_BAR_MAX; };
-var hdrcSavedCore = jcShellSaved;
-jcShellSaved = function(me){
-  var s = hdrcSavedCore(me);
-  if (s) s.hdr = me.account.prefs.shell.hdr === 1;
-  return s;
-};
-jcShell = function(me, cfg){
-  var saved = jcShellSaved(me), cap = jcBarMax(me), org = jcIsAdmin(me);
-  var ok = function(k){ return jcDestOk(k, me, cfg); };
-  var tabs;
-  if (!saved) {
-    tabs = JC_DEST.filter(function(d){ return d.auto && ok(d.key); }).map(function(d){ return d.key; });
-    var sc = (me && Array.isArray(me.admin_scopes)) ? me.admin_scopes : [];
-    if (org && !(me && me.is_owner === true) && sc.indexOf("community") < 0) {
-      var rank = function(k){ return k === "commons" ? 0 : jcRuns(me, k) ? 1 : 2; };
-      tabs = tabs.map(function(k, i){ return { k: k, i: i }; })
-        .sort(function(a, b){ return rank(a.k) - rank(b.k) || a.i - b.i; }).map(function(x){ return x.k; });
-    }
-    if (org) tabs = tabs.slice(0, cap - 1).concat("admin");
-  } else {
-    var legacy = org && !saved.hdr;
-    tabs = saved.tabs.filter(function(k){ return !(legacy && k === "admin") && ok(k); });
-    JC_DEST.forEach(function(d){
-      if ((d.auto || d.admin) && ok(d.key) && saved.known.indexOf(d.key) < 0 && tabs.indexOf(d.key) < 0) tabs.push(d.key);
-    });
-    if (legacy) tabs = tabs.filter(function(k){ return k !== "admin"; }).slice(0, cap - 1).concat("admin");   /* the known rule may have added it already */
-  }
-  return { tabs: tabs.slice(0, cap), start: saved && ok(saved.start) ? saved.start : "commons", saved: saved };
-};
-jcTabBar = function(root, active, cfg){
-  var items = jcShell(JC_ME, cfg).tabs.map(jcDest);
-  items.push(JC_HOME_DEST);
-  var nav = el("tabbar");
-  if (!nav) {
-    nav = document.createElement("nav");
-    nav.id = "tabbar";
-    nav.className = "tabbar";
-    document.body.appendChild(nav);
-    document.body.classList.add("has-tabbar");
-  }
-  nav.setAttribute("aria-label", jcT("tab_bar_label"));
-  nav.innerHTML = items.map(function(it){
-    return '<a href="' + esc((root + it.path) || "./") + '" data-tab="' + esc(it.key) + '"' +
-      (it.key === active ? ' aria-current="page"' : '') + '>' +
-      jcIcon(it.icon, 20) + '<span dir="auto">' + esc(jcDestLabel(it)) + '</span></a>';
-  }).join("");
-  var fit = function(){
-    Array.prototype.forEach.call(nav.querySelectorAll("a span"), function(s){
-      s.classList.remove("tight");
-      if (s.scrollHeight > s.clientHeight + 1) s.classList.add("tight");
-    });
-    document.body.style.paddingBottom = Math.max(nav.offsetHeight, 60) + "px";
-  };
-  fit();
-  if (!nav.jcFit && window.ResizeObserver) { nav.jcFit = new ResizeObserver(fit); nav.jcFit.observe(nav); }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-  jcBanner(cfg);
-  var back = el("jcBackBtn");
-  if (back) back.setAttribute("aria-label", jcT(back.dataset.key));
-};
-/* === HDR-c end === */
 
 /* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md
    The bell: notifications off on this phone → a red crossed bell in the top bar before the ? and language buttons,
