@@ -26,7 +26,9 @@ KEY_AR.iosw = "أضفت كومنز إلى الشاشة الرئيسية في أ�
 const HREF = { ios: "help/install/", iosw: "help/install/", unsupported: "help/install/",
                denied: "help/notifications/#blocked", off: "home/?tab=app#notifications" };
 const KICKER = { en: "Waiting for you", ar: null };   // AR: read from the page's dictionary below
-const setup = (r) => r === "iosw" ? { dev: DEV.ios, push: { endpoints: [EP1] } } : { dev: DEV[r] };
+// iPhone also carries a Marketplace To do card, so its screenshot shows the short card beside another To do card (row 5)
+const TODO = { market: hubMarket({ borrow: { to_answer: [{ id: "r1", title: "Drill" }] } }) };
+const setup = (r) => r === "iosw" ? { dev: DEV.ios, push: { endpoints: [EP1] } } : r === "ios" ? { dev: DEV.ios, forMe: TODO } : { dev: DEV[r] };
 
 for (const r of REASONS.concat("iosw")) {
   for (const lang of ["en", "ar"]) {
