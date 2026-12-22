@@ -50,6 +50,20 @@ Round 1 (final), 2026-12-22, HEAD e2e8219, contract bd057b77 — verbatim verdic
 
 PASS 3 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY. Re-agreed rows: none. Disputes: none. Possible flakes: none.
 
+### Round 2 (final), 2026-12-22, HEAD c4c8c18, contract 6e2fe4be — after merging origin/main (Help pinned breadcrumb)
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | The four approved shared changes are applied, and only those four | PASS | greps 3 / 0; `node --check` both; diff read; only reassignment left is NTB's `jcTabBar = function` after the declarations |
+| 2 | No behaviour change: eight specs pass unedited on Chromium and WebKit; nothing under `tests/` changes | FAIL | Chromium `mobile` 183 passed; Mac mini WebKit at ec931c7: 1 failed, 182 passed — `shell.spec.js:118` timed out in `signIn` (backends.js:458) waiting for `#email` on account/, before any bar step; evaluator: "Possible flake … Zeeshan decides" |
+| 3 | CI green on the final head | PASS | all 14 checks pass at ec931c7 (run 50975223185); ec931c7..HEAD docs-only; design-guard baseline unchanged |
+
+PASS 2 · FAIL 1 → NOT READY. Not re-run (flake rule). Same family as the open follow-up in
+`docs/qa/admin-pets-flake-review-2026-12-21.md` (a WebKit page load that never draws its form/h1). Also seen on this
+PR: CI run 50972857243 at 464ce39 (docs-only over d158a36, which was all green), `e2e-webkit shard 1`,
+`ahs-foryou.spec.js:51` — My Home kept `#notifications` in the URL past 5 s; that spec passed 11/11 on the Mac mini
+WebKit at the same head. Code re-review at c4c8c18: no new findings (nav.js / landing.js identical to 746e60a).
+
 ## Evaluator disputes
 
 None.
@@ -57,4 +71,4 @@ None.
 ## Merge evidence
 TIER: 2
 EVALUATOR: READY head=e2e821956f7986dd9a965e2f5a3f5051189cbeaf contract=bd057b77
-CODE-REVIEW: critical=0 high=0 head=746e60aa54b2997fedb24cd3cbebc486cbb5d6f2
+CODE-REVIEW: critical=0 high=0 head=c4c8c1868bcaf42b905509b7e03e13b4700c7df9
