@@ -26,7 +26,7 @@ function measure(page) {
       header, ring: r(q(".lockup .lk-ring")), brand: r(brand), tag: r(q("#tagline")), help: r(q("#jcHelpBtn")), lang: r(q("#langBtn")),
       signUp: r(q("#signUp")), vb: q(".lockup .lk-ring").getAttribute("viewBox"),
       brandText: brand.textContent, brandSize: getComputedStyle(brand).fontSize, brandColor: getComputedStyle(brand).color,
-      brandCut: brand.scrollWidth > brand.clientWidth, tagAlign: getComputedStyle(q("#tagline")).textAlign,
+      brandCut: brand.scrollWidth > brand.clientWidth, tagAlign: getComputedStyle(q("#tagline")).textAlign, tagSize: getComputedStyle(q("#tagline")).fontSize,
       scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
   });
@@ -47,7 +47,7 @@ for (const w of [320, 375, 430]) {
       expect([m.ring.w, m.ring.h], where + " ring 88 × 88").toEqual([88, 88]);
       expect(m.vb, where + " the shared mark").toBe("8.5 8.5 79 79");
       expect(m.brandText, where).toBe(BRAND[lang]);
-      expect(m.brandSize, where + " Commons 40px").toBe("40px");
+      expect(m.brandSize, where + " Commons 44px").toBe("44px");
       expect(m.brandColor, where + " accent green").toBe(ACCENT);
       expect(m.brandCut, where + " Commons is never cut").toBe(false);
       expect(m.brand.t, where + " Commons under the ring").toBeGreaterThanOrEqual(m.ring.b);
@@ -56,6 +56,8 @@ for (const w of [320, 375, 430]) {
       // row 3: the tagline underneath, centred
       expect(m.tag.t, where + " tagline under Commons").toBeGreaterThanOrEqual(m.brand.b);
       expect(m.tagAlign, where).toBe("center");
+      expect(m.tagSize, where + " tagline 17px").toBe("17px");
+      expect(m.tag.w, where + " tagline at most 300px wide").toBeLessThanOrEqual(300);
       expect(Math.abs(m.tag.c - mid), where + " tagline centred").toBeLessThanOrEqual(1);
       expect(m.signUp.t, where + " Sign Up after the tagline").toBeGreaterThan(m.tag.b);
       expect(m.scrolls, where + " nothing overflows sideways").toBe(false);
