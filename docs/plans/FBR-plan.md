@@ -30,7 +30,7 @@ Searches: `grep -rn "#feedback" commons`, `grep -n jcKeySheet commons/assets/map
 | Window | `jcKeySheet` / `jcKeySheetHtml` `assets/map.js:339` (Events Share window `events/events.js:88`) | **REUSE**; Help page gains `map.js` (no Leaflet needed for the window) |
 | Reason picker | today's `.opts` pills (3 kinds) | **DEPART** → `select` (8 reasons; design §1: drop-down above 5; Zeeshan "drop down of the reason") |
 | Contact choice (No / Email / WhatsApp), volunteer Yes/No | `.opts` pills (`button[aria-pressed]`) | **REUSE** |
-| Volunteer Yes/No (build, 2026-12-22) | `.opts` pills | **DEPART** → radios in `label.check` (design.md "Check and radio rows"): a required yes/no that starts with nothing picked reads as a question, not a toggle; EVL row 3 says "Yes/No", which radios keep. Code review LOW-3 |
+| Volunteer Yes/No (build, 2026-12-22) | `.opts` pills | **DEPART** → radios in `label.check` (design.md checkbox and radio rows, line ~417): a required yes/no that starts with nothing picked reads as a question, not a toggle; EVL row 3 says "Yes/No", which radios keep. Code review LOW-3 |
 | WhatsApp number box + rule | Cats "Report a stray" `cats/report.js:82` (`type=tel`, placeholder "+971 50 123 4567"); `jcWaPhone` `assets/blocks.js:143` | **REUSE** (pages without `blocks.js` add it) |
 | WhatsApp / email link for admins | `jcWaChatHref` `assets/blocks.js:150`; mailto | **REUSE** |
 | Admin list | Ideas & Feedback inbox `admin/views.js:356` (`ul.fblist`) | **REUSE** markup; data from `jc_feedback_area_list` |
