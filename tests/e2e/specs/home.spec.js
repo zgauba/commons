@@ -180,23 +180,26 @@ test("household invite: Done asks only if the link was not copied, then clears i
   await expect(page.locator("#invite")).toBeVisible();
 });
 
-// MH3 rows 2 and 5: everything on the Household tab, with Pets on, in both languages
-for (const lang of ["en", "ar"]) {
-  test(`Household (MH3): card with My Pets, members + Invite with Copy and Share, Move pin → Cancel back (${lang})`, async ({ page }) => {
+// MH3 rows 2 and 5: everything on the Household tab, Pets on and off, in both languages
+for (const lang of ["en", "ar"]) for (const pets of [true, false]) {
+  test(`Household (MH3): card${pets ? " with My Pets" : " without My Pets"}, members + Invite with Copy and Share, history, Move pin → Cancel back (${lang})`, async ({ page }) => {
     await page.addInitScript((l) => {
       try { localStorage.setItem("jc_lang", l); } catch (e) {}
       Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.resolve() } });
       navigator.share = () => Promise.resolve();
     }, lang);
     const hb = homeBackend(MEMBER);
+    hb.rpc.jc_my_history = () => ok([{ event_id: "11111111-1111-4111-8111-111111111111", title_en: "Halloween 2026", title_ar: null, starts_at: "2026-10-30T20:00:00Z" }]);
     await stubBackend(page, { rpc: Object.assign(hb.rpc, { jc_config_get: () => ok(Object.assign({}, CONFIG, {
-      modules: { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: true } } })) }) });
+      modules: { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: pets } } })) }) });
     await signIn(page);
     await page.goto("home/");
     await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
-    expect(await page.locator("#mhPanel").evaluate((p) => ["#toPin", "#toEdit", "#toPets", "#view .members", "#invite"].map((s) => p.querySelector(s)).map((n, i, all) =>
-      !!n && (i === 0 || !!(all[i - 1].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING))))).toEqual([true, true, true, true, true]);
-    await expect(page.locator("#toPets")).toHaveAttribute("href", "../pets/?tab=mine");
+    await expect(page.locator("#historySec")).toBeVisible();
+    const sels = ["#toPin", "#toEdit"].concat(pets ? ["#toPets"] : [], ["#view .members", "#invite", "#historySec"]);
+    expect(await page.locator("#mhPanel").evaluate((p, sels) => sels.map((s) => p.querySelector(s)).map((n, i, all) =>
+      !!n && (i === 0 || !!(all[i - 1].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING))), sels)).toEqual(sels.map(() => true));
+    await expect(page.locator("#toPets")).toHaveCount(pets ? 1 : 0);
     await page.locator("#invite").click();
     await expect(page.locator("#copyLink")).toBeVisible();
     await expect(page.locator("#shareLink")).toBeVisible();
@@ -205,8 +208,11 @@ for (const lang of ["en", "ar"]) {
     await page.locator("#cancelPin").click();
     await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator(".homehead")).toBeVisible();
-    await page.locator("#toPets").click();
-    await expect(page).toHaveURL(/\/pets\/\?tab=mine$/);
+    if (pets) {
+      await expect(page.locator("#toPets")).toHaveAttribute("href", "../pets/?tab=mine");
+      await page.locator("#toPets").click();
+      await expect(page).toHaveURL(/\/pets\/\?tab=mine$/);
+    }
   });
 }
 
