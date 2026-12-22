@@ -58,29 +58,32 @@ assertion, not a page load: not this family. The remaining failed runs failed in
 branches). shell:118 and photo-viewer have the family's symptom but no surviving log; if either recurs after this fix,
 it is a different cause and gets its own investigation.
 
-## Gap counter (used for the shard rows)
+## Gap counter (used for the shard rows; `gaps2.py`)
 Run on a job log from `gh run view <run> --log-failed` or `gh run view --job <id> --log`:
 
 ```python
-# Per CI job: find moments the test server went quiet >= 0.9 s and then took a burst of >= 4 requests within 20 ms
-# (the signature of connections dropped at the listen queue and retried by TCP 1 s / 2 s later).
+# Burst gaps (quiet >= 0.9 s, then >= 4 requests within 20 ms), split by whether a test finished inside the gap
+# (idle between tests) or not (a page's requests resuming mid-test = dropped connections retried).
 import sys
-from collections import Counter, defaultdict
 from datetime import datetime
+from collections import defaultdict
 for f in sys.argv[1:]:
     jobs = defaultdict(list)
     for line in open(f, encoding="utf-8-sig"):
         p = line.split("\t")
-        if len(p) < 3 or "[WebServer]" not in p[2] or '"GET' not in p[2]: continue
-        s = p[2].lstrip("\ufeff")[:26]
-        jobs[p[0]].append(datetime.strptime(s, "%Y-%m-%dT%H:%M:%S.%f").timestamp())
-    for job, ts in jobs.items():
-        gaps = []
-        for i in range(1, len(ts)):
+        if len(p) < 3: continue
+        jobs[p[0]].append(p[2].lstrip("\ufeff"))
+    for job, L in jobs.items():
+        def T(l): return datetime.strptime(l[:26], "%Y-%m-%dT%H:%M:%S.%f").timestamp()
+        idx = [k for k, l in enumerate(L) if "[WebServer]" in l and '"GET' in l]
+        ts = [T(L[k]) for k in idx]
+        mid, idle = [], []
+        for i in range(1, len(idx)):
             g = ts[i] - ts[i - 1]
-            if g >= 0.9 and sum(1 for x in ts[i:i + 40] if x - ts[i] < 0.02) >= 4:
-                gaps.append(round(g, 2))
-        print(f, job, "requests", len(ts), "quiet>=0.9s then burst:", len(gaps), sorted(Counter(gaps).items())[:12])
+            if g < 0.9 or sum(1 for x in ts[i:i + 40] if x - ts[i] < 0.02) < 4: continue
+            boundary = any(("✓" in l or "✘" in l) for l in L[idx[i - 1] + 1:idx[i]])
+            (idle if boundary else mid).append(round(g, 2))
+        if mid or idle: print(f, job, "mid-test:", len(mid), sorted(mid)[:8], "| between tests:", len(idle))
 ```
 
 ## Reproduction (before → after)
@@ -116,3 +119,19 @@ fails it). No waits, retries or skips added; no spec changed except the new one.
 0.85 that the dropped connections at the queue of 5 cause the page-load family on CI (trace + 1.02 s server-log
 signature + Chromium/WebKit contrast + reproduction). The remaining doubt: one cannot prove from a past run that no
 second cause also exists; the post-fix CI runs below are the check.
+
+## After the fix (CI run 50982982020, head f1064c7)
+- Server-log gap count per WebKit shard: 3, 1, 1 quiet gaps ≥ 0.9 s (before: 35–73). Read line by line, each is idle
+  time between two tests (the next test's `account/` load follows a ✓ line), not a retry burst: none is a page's
+  requests resuming after a stall.
+- Mac mini, WebKit, the family's specs + test-server: 118 passed once, then `--repeat-each=3` 354 passed, 0 failed.
+- One WebKit failure on that run, `hlp-help.spec.js:496` "keyboard focus stepping back up … (ar, 390px)": `r.top`
+  −2111 vs edge 97 (focus went back to a link WebKit left scrolled far above). Its trace has no slow or unanswered
+  request (39 local requests, all < 900 ms), so it is **not** this family. On the Mac mini the same test fails every
+  time, on origin/main (b04b779) as well as this branch (`found`/`same` false, 2 of 2 and 5 of 5 repeats), so it is a
+  pre-existing WebKit bug in the HLPC3 test (#158), not caused by this change. Left for its own fix.
+
+## Final head (5cd8b10, CI run 50985152898)
+All checks green; WebKit 565 + 564 + 559 passed, 0 failed. `gaps2.py` mid-test retry bursts per WebKit shard:
+before (runs 50861750444 shard 1, 50972857243 shards 1 and 2) 66, 67, 34 → after 0, 0, 0 (only 1 / 3 / 5 idle gaps
+between tests, which every engine has).
