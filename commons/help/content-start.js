@@ -375,7 +375,7 @@ Object.assign(JC_HELP.text, {
             ["If notifications are off on your phone, {{hv2_fy}} on the Commons home shows a to-do card that takes you to the steps.", [
               "The card says in one line why notifications won't work yet. Tap it to open the steps:",
               "On iPhone, or in a browser that can't do notifications: [[install]].",
-              "If notifications are blocked: [[notifications#blocked]].",
+              "If notifications are blocked: the steps under If notifications are blocked, above.",
               "If they are switched off: {{tab_my_home}} → {{mh_tab_app}} → {{wp_title}}.",
               "Tap {{ntb_dismiss}} to close it. A window warns that notifications won't work, and {{ntb_warn_go}} hides the card for good on this phone.",
               "On iPhone, Safari and the Home Screen app keep their own settings, so a card dismissed in Safari shows once more in the Home Screen app.",
@@ -435,7 +435,7 @@ Object.assign(JC_HELP.text, {
             ["إذا كانت الإشعارات متوقفة على هاتفك فستعرض {{hv2_fy}} في الصفحة الرئيسية بطاقة مهمة تأخذك إلى الخطوات.", [
               "تقول البطاقة في سطر واحد لماذا لا تعمل الإشعارات بعد. اضغط عليها لتفتح الخطوات:",
               "على الآيفون، أو في متصفح لا يدعم الإشعارات: [[install]].",
-              "إذا كانت الإشعارات محظورة: [[notifications#blocked]].",
+              "إذا كانت الإشعارات محظورة: الخطوات في قسم إذا كانت الإشعارات محظورة، أعلاه.",
               "إذا كانت متوقفة: {{tab_my_home}} ← {{mh_tab_app}} ← {{wp_title}}.",
               "اضغط {{ntb_dismiss}} لإغلاقها. تظهر نافذة تحذّر من أن الإشعارات لن تعمل، ثم يخفي {{ntb_warn_go}} البطاقة نهائياً على هذا الهاتف.",
               "على الآيفون، لكل من سفاري وتطبيق الشاشة الرئيسية إعداداته الخاصة، لذا تظهر البطاقة التي تجاهلتها في سفاري مرة أخرى في تطبيق الشاشة الرئيسية.",
