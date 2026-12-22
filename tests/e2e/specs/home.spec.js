@@ -180,6 +180,36 @@ test("household invite: Done asks only if the link was not copied, then clears i
   await expect(page.locator("#invite")).toBeVisible();
 });
 
+// MH3 rows 2 and 5: everything on the Household tab, with Pets on, in both languages
+for (const lang of ["en", "ar"]) {
+  test(`Household (MH3): card with My Pets, members + Invite with Copy and Share, Move pin → Cancel back (${lang})`, async ({ page }) => {
+    await page.addInitScript((l) => {
+      try { localStorage.setItem("jc_lang", l); } catch (e) {}
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: () => Promise.resolve() } });
+      navigator.share = () => Promise.resolve();
+    }, lang);
+    const hb = homeBackend(MEMBER);
+    await stubBackend(page, { rpc: Object.assign(hb.rpc, { jc_config_get: () => ok(Object.assign({}, CONFIG, {
+      modules: { events: { enabled: false }, bookings: { enabled: false }, pets: { enabled: true } } })) }) });
+    await signIn(page);
+    await page.goto("home/");
+    await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
+    expect(await page.locator("#mhPanel").evaluate((p) => ["#toPin", "#toEdit", "#toPets", "#view .members", "#invite"].map((s) => p.querySelector(s)).map((n, i, all) =>
+      !!n && (i === 0 || !!(all[i - 1].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING))))).toEqual([true, true, true, true, true]);
+    await expect(page.locator("#toPets")).toHaveAttribute("href", "../pets/?tab=mine");
+    await page.locator("#invite").click();
+    await expect(page.locator("#copyLink")).toBeVisible();
+    await expect(page.locator("#shareLink")).toBeVisible();
+    await page.locator("#toPin").click();
+    await expect(page.locator(".pinmap")).toBeVisible();
+    await page.locator("#cancelPin").click();
+    await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator(".homehead")).toBeVisible();
+    await page.locator("#toPets").click();
+    await expect(page).toHaveURL(/\/pets\/\?tab=mine$/);
+  });
+}
+
 test("tab bar shows a module only when its flag is on", async ({ page }) => {
   const hb = homeBackend(MEMBER);
   await stubBackend(page, { rpc: Object.assign(hb.rpc, { jc_config_get: () => ok(Object.assign({}, CONFIG, {
