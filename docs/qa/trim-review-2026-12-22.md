@@ -41,6 +41,29 @@ Verdict APPROVE: 0 critical, 0 high, 0 medium, 4 low.
 
 `EVALUATOR: NOT READY head=1a12025b6973ffdc68d5067d37b1d9d986197145 contract=1336b30c`
 
+### Round 2 (final), head 6073e0e, contract 259d3235
+
+| # | Verdict | Evidence (short) |
+|---|---|---|
+| 1 | PASS | re-agreement tighter; `check-removals.js` PASS; base vs HEAD title diff = 64 removed + M1 rename, every one an R-row; 393 px and 390 px copies present |
+| 2 | HUMAN | weaker re-agreement ("collapsed widths" kind dropped); Zeeshan's "yes merge" was bound to #171 by the hook, so it can't count for this row; new proof PASS: all 10 holding proofs re-run red, W2 green |
+| 3 | PASS | tighter; `--list` 1,714 → 1,650 both browsers, 249 → 185; CI 51042562782 on f214b99 (only the contract changed after it): Chromium 1,650 passed, WebKit 1,645 + 5 skipped; base run 1,714 / 1,709 + 5 |
+| 4 | PASS | six specs + `docs/` only; spec diffs match the R / M rows |
+| 5 | PASS | #171 merged as 0762d04 on Zeeshan's typed "merge" |
+
+`EVALUATOR: NOT READY head=6073e0e5ba0524c7ad0280bc6fd4ca548ed42aea contract=259d3235`
+
+HUMAN row for Zeeshan: row 2, accept dropping the "collapsed widths" proof kind (every width removal went back after W2).
+
+## Code review, round 2 (code-reviewer, head 6073e0e)
+
+No spec change since 1a12025; the main merge brought only the #171 CLAUDE.md line; the script fixes are correct. APPROVE, 0 critical / 0 high.
+
 ## Evaluator disputes
 
 None.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=6073e0e5ba0524c7ad0280bc6fd4ca548ed42aea contract=259d3235
+CODE-REVIEW: critical=0 high=0 head=6073e0e5ba0524c7ad0280bc6fd4ca548ed42aea
