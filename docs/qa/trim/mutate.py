@@ -48,8 +48,10 @@ for m in M:
     p=f'{ROOT}/{m["file"]}'; s=open(p).read()
     assert s.count(m["old"])==1,(m["id"],s.count(m["old"]))
     open(p,"w").write(s.replace(m["old"],m["new"]))
-    r=subprocess.run(["npx","playwright","test","--project=mobile",m["spec"],"-g",m["grep"],"--reporter=line","--retries=0"],cwd=f"{ROOT}/tests/e2e",capture_output=True,text=True)
-    subprocess.run(["git","checkout","--",m["file"]],cwd=ROOT)
+    try:
+        r=subprocess.run(["npx","playwright","test","--project=mobile",m["spec"],"-g",m["grep"],"--reporter=line","--retries=0"],cwd=f"{ROOT}/tests/e2e",capture_output=True,text=True)
+    finally:                                       # restore even on Ctrl-C or an error
+        subprocess.run(["git","checkout","--",m["file"]],cwd=ROOT)
     txt=r.stdout+r.stderr
     summ=[l.strip() for l in txt.splitlines() if re.search(r"\d+ (passed|failed|did not run)",l)]
     err=next((l.strip() for l in txt.splitlines() if l.strip().startswith(("Error:","Expected","Received"))),"")

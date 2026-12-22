@@ -56,7 +56,7 @@ unchanged) + the three kept per-screen tests `:30`, `:86`, `:201` (the full tap 
 | R20 | :324 "module off → the Marketplace off screen, footer Help is help/" | `hlf-help:276` (marketplace off: `#mkOff` shown, no ?, footer = help/, EN + AR; also Pets, Bookings, Community, Cats off) + `marketplace.spec.js` (the off screen's text) |
 | M1 | :677 "the compact language button: a 30px circle like the ?, …" — **merged**: its loop over Commons home, Events and Help (EN + AR) is removed; its 320 px check (the signed-in home name stays one line, "…" when it can't fit) stays in it | `hlf-help:704` runs the same text, label, 30 × 30 and round checks on 18 pages that include those three, EN + AR |
 
-### hlp-help.spec.js (121 tests → 90)
+### hlp-help.spec.js (121 tests → 92 after the W2 put-back; 90 as first agreed)
 
 | # | Removed test | Survivor(s) |
 |---|---|---|
@@ -72,7 +72,7 @@ unchanged) + the three kept per-screen tests `:30`, `:86`, `:201` (the full tap 
 | M2 | :127 "row 7 bell window names the reason and links to its steps" — **merged**: the Close / Esc / outside-tap cycle runs for the ios reason only (EN + AR), not all four; every reason keeps its exact text, steps and link checks from both starting pages | `ntb-bell:127` ios EN + AR: the same window (`ntbSheet`) for every reason |
 | R68–R69 | :177 "row 10 modules off (Events, Bookings, Pets): card dismisses, bell shows …" for EN short and AR long (2) | the same test for EN long and AR short + `ntb-header:57` at 320 px for all four language × name-length pairs |
 
-### ntb-header.spec.js (13 tests → 9)
+### ntb-header.spec.js (13 tests → 13 after the W2 put-back; 9 as first agreed)
 
 | # | Removed test | Survivor(s) |
 |---|---|---|

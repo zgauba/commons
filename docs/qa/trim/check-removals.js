@@ -35,7 +35,8 @@ const GONE = [
   "cgt-gate.spec.js:", "row 6: invite accept → record",
   "cgt-gate.spec.js:", "row 7: claim answers CONSENT_REQUIRED",
 ];
-const has = (file, t) => titles.filter((x) => x.includes(file) && x.includes(t));
+const inFile = (x, file) => x.includes("› " + file);       // "› help.spec.js:" never matches hlf-help / hlp-help
+const has = (file, t) => titles.filter((x) => inFile(x, file) && x.includes(t));
 let bad = 0;
 for (let i = 0; i < GONE.length; i += 2) {
   if (GONE[i + 1] === "row 10 modules off") continue;
@@ -87,10 +88,10 @@ const PRESENT = [
   ...["APP_OUTDATED", "CONSENT_REQUIRED"].map((c) => ["cgt-gate.spec.js:", `row 7: join answers ${c}`]),
   ...["APP_OUTDATED", "CONSENT_REQUIRED"].map((c) => ["cgt-gate.spec.js:", `row 7: invite accept answers ${c}`]),
   ["cgt-gate.spec.js:", "row 7: claim answers APP_OUTDATED"],
-  ["marketplace.spec.js:", ""],
+  ["marketplace.spec.js:", "off: the switched-off screen, no Marketplace RPC"],
 ];
 for (const [file, t, also] of PRESENT) {
-  const n = titles.filter((x) => x.includes(file) && x.includes(t) && (!also || x.includes(also))).length;
+  const n = titles.filter((x) => inFile(x, file) && x.includes(t) && (!also || x.includes(also))).length;
   if (!n) { bad++; console.log("MISSING:", file, t, also || ""); }
 }
 console.log(`${GONE.length / 2} removed-title patterns checked absent (64 tests; ntb2 row 3 is one pattern for EN + AR, ntb-bell row 10 is checked as the kept pair), ${PRESENT.length} kept patterns checked present; total listed: ${titles.length}`);
