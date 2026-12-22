@@ -55,3 +55,13 @@ Account for a moved thing (allowed leftovers only).
   (it passes 3/3 alone on both branches). The URL commits before the Join page's scripts run; the test now waits for the
   function before calling it. A one-line test fix; no app change.
 - Local after both: `app-tab` + `home` on WebKit and Chromium, 112 passed.
+
+## Evaluator round 1 fixes (2026-12-22)
+
+- Rows 4 and 10 (`test weakened`): the `home.spec.js` #bar test had lost its scroll assertions when it was re-pointed.
+  Restored for both links (`?tab=app#bar`, old `?tab=account#bar`): the section's top < 40 and `scrollY > 0`, with a
+  control (no `#bar`: `scrollY` 0, top > 100). Mutation A2 (`sec.scrollIntoView()` removed) now turns it red:
+  "Expected: < 40, Received: 141".
+- Row 6: the redirect's comment in `home.js` quoted the old link literally; reworded ("the Account tab's old
+  #fragments"). The row 6 grep now shows only the contract's allowed leftovers.
+- Local: home + app-tab on Chromium, 56 passed; the #bar test on WebKit passed.

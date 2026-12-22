@@ -243,12 +243,18 @@ test("the Commons home's bar link (#bar), old or new, opens App at the Bottom Ba
   const hb = homeBackend(MEMBER);
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
+  const top = async () => (await page.locator("#shellSec").boundingBox()).y;    // the section's top, from the screen's top
+  await page.goto("home/?tab=app");                                              // control: no #bar, no scroll
+  await expect(page.locator("#saveShell")).toBeAttached();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await top()).toBeGreaterThan(100);                                      // below the header and the tab row
   for (const link of ["home/?tab=app#bar", "home/?tab=account#bar"]) {           // APP: the old Account link still lands
     await page.goto("./");                                                       // a fresh load, as from the Commons home
     await page.goto(link);
     await expect(page.locator("#mh-app")).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("#shellSec h2")).toHaveText("Bottom bar and start page");
-    await expect(page.locator("#shellSec h2")).toBeInViewport();
+    await expect.poll(top).toBeLessThan(40);                                     // the section starts at the top of the screen
+    expect(await page.evaluate(() => window.scrollY), link).toBeGreaterThan(0);
     await expect(page).toHaveURL(/\/home\/\?tab=app$/);                        // the fragment is dropped, once
   }
 });

@@ -12,7 +12,7 @@ if (INVITE && !/^[A-Za-z0-9_-]{16,64}$/.test(INVITE)) INVITE = null;
 var VIEW = params.get("view");
 var MH_TABS = ["home", "household", "account", "app"];
 /* APP: the bar, notifications and feedback live on the App tab. Their #fragments open App whatever ?tab= says, so
-   links made before the move (?tab=account#…, home/#feedback) still land there; the address then reads ?tab=app. */
+   links made before the move (the Account tab's old #fragments, home/#feedback) still land there; the address then reads ?tab=app. */
 if (/^#(bar|notifications|feedback)$/.test(location.hash)) {
   params.set("tab", "app");
   try { history.replaceState(null, "", "?" + params.toString() + location.hash); } catch(e){}
