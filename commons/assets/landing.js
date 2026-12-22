@@ -363,13 +363,20 @@ function renderHub(){
   /* the home line: "Villa 12 · Ain Al Maha" */
   el("tagline").textContent = hubHome ? [jcHomeLabel(hubHome), jcVillageName(cfgs[hubCommunity], hubHome.village)].filter(Boolean).join(" · ") : jcT("tagline");
   /* CC-1: Cats is a programme, not every community's: its tile shows only while it is switched on (no "coming soon").
-     MK: Marketplace (Buy & Sell) and Borrow likewise show only while each is on (A6) */
-  var keys = ["events", "bookings", "pets"].concat(fyOn("cats") ? ["cats"] : [])
-    .concat(fyOn("marketplace") ? ["marketplace"] : []).concat(fyOn("borrow") ? ["borrow"] : []).concat(["community"]);
+     MK: Marketplace (Buy & Sell) and Borrow likewise show only while each is on (A6).
+     HDR-c (docs/plans/HDR-contract.md row 7): this order, and organizers get an Organizer tile last. Organizer has no
+     What You Can Do Here row (that list explains resident features). */
+  var keys = ["events", "bookings"].concat(fyOn("marketplace") ? ["marketplace"] : []).concat(fyOn("borrow") ? ["borrow"] : [])
+    .concat(["pets"]).concat(fyOn("cats") ? ["cats"] : []).concat(["community"]);
+  var tiles = keys.map(function(k){ return tileHtml(k, fyOn(k)); }).join("");
+  if (jcIsAdmin(hubMe)) {
+    tiles += '<li data-tile="admin"><a class="tile" href="admin/"><span class="row1">' + jcIcon("tools", 24) + '</span>' +
+      '<b dir="auto">' + esc(jcT("tab_admin")) + '</b><small>' + esc(jcT("hv2_tile_admin")) + '</small></a></li>';
+  }
   el("fyTitle").textContent = jcT("hv2_fy");
   el("exploreTitle").textContent = jcT("hv2_explore");
   el("explainTitle").textContent = jcT("hv2_explain");
-  el("tiles").innerHTML = keys.map(function(k){ return tileHtml(k, fyOn(k)); }).join("");
+  el("tiles").innerHTML = tiles;
   el("explain").innerHTML = explainHtml(keys);
   loadForYou();
   renderForYou();
@@ -657,25 +664,6 @@ document.addEventListener("click", function(e){
   });
 });
 /* === end NTB === */
-
-/* === HDR-c start === docs/plans/HDR-contract.md row 7 (Zeeshan 2026-12-21)
-   The Explore tiles take a new order and organizers get an Organizer tile. Wraps renderHub: the original draws first
-   (its own order is superseded at integration, docs/plans/HDR-shared-changes.md), then the tiles and What You Can Do Here
-   are redrawn in the new order. Organizer has no What You Can Do Here row (that list explains resident features). */
-var hdrcHubCore = renderHub;
-renderHub = function(){
-  hdrcHubCore();
-  var keys = ["events", "bookings"].concat(fyOn("marketplace") ? ["marketplace"] : []).concat(fyOn("borrow") ? ["borrow"] : [])
-    .concat(["pets"]).concat(fyOn("cats") ? ["cats"] : []).concat(["community"]);
-  var html = keys.map(function(k){ return tileHtml(k, fyOn(k)); }).join("");
-  if (jcIsAdmin(hubMe)) {
-    html += '<li data-tile="admin"><a class="tile" href="admin/"><span class="row1">' + jcIcon("tools", 24) + '</span>' +
-      '<b dir="auto">' + esc(jcT("tab_admin")) + '</b><small>' + esc(jcT("hv2_tile_admin")) + '</small></a></li>';
-  }
-  el("tiles").innerHTML = html;
-  el("explain").innerHTML = explainHtml(keys);
-};
-/* === HDR-c end === */
 
 // HDR-b start — the Commons home's header lockup (docs/plans/HDR-contract.md row 3). Added after the originals so none
 // of their lines change: each wraps a render, then draws the shared lockup over the h1 the original just filled.
