@@ -184,7 +184,7 @@ function tileHtml(key, enabled){
 function explainHtml(keys){
   return '<ul>' + keys.map(function(k){
     return '<li data-x="' + esc(k) + '">' + jcIcon(k, 20) + '<div><b>' + esc(jcT("hv2_x_" + k + "_b")) + '</b> <span>' + esc(jcT("hv2_x_" + k)) + '</span></div></li>';
-  }).join("") + '</ul><p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=account#bar">' + esc(jcT("hv2_x_foot_link")) + '</a></p>';
+  }).join("") + '</ul><p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=app#bar">' + esc(jcT("hv2_x_foot_link")) + '</a></p>';
 }
 
 /* ---- For You (H5, H6, Q2): one jc_home_for_me read per hub draw from the network ---- */
@@ -434,7 +434,7 @@ function setMode(m){
 
 /* AHS (docs/plans/AHS-contract.md row 5): the For You "turn on notifications" card. One card that adapts to this
    device: iPhone in Safari → Add Commons to your Home Screen (the three steps) → the install page; push off here →
-   Turn on notifications → My Home → Account; blocked → where to fix it; no push in this browser → open in Chrome /
+   Turn on notifications → My Home → App; blocked → where to fix it; no push in this browser → open in Chrome /
    Safari. No Not Now (Zeeshan 2026-12-17): it leaves when done. Absent when on here, when the server has no push key,
    and when the status read fails (the card is advice; the Notifications section says its own error). Reads only:
    nothing here asks for permission or registers a worker. */
@@ -461,9 +461,9 @@ function ahsCard(card){
   } else if (dev === "unsupported") {
     c.t = jcT("ahs_fy_open_t"); c.m = jcT("ahs_fy_open_m"); c.href = "help/install/";
   } else if (dev === "denied") {
-    c.t = jcT("ahs_fy_blocked_t"); c.m = jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied"); c.href = "home/?tab=account#notifications";
+    c.t = jcT("ahs_fy_blocked_t"); c.m = jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied"); c.href = "home/?tab=app#notifications";
   } else if (!st.this_device) {
-    c.t = jcT("ahs_fy_on_t"); c.m = jcT("ahs_fy_on_m"); c.href = "home/?tab=account#notifications";
+    c.t = jcT("ahs_fy_on_t"); c.m = jcT("ahs_fy_on_m"); c.href = "home/?tab=app#notifications";
   } else return;
   card(c);
 }
@@ -626,8 +626,8 @@ function ahsCard(card){
   var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
   if (dev === "ios") { c.ntb = st.devices > 0 ? "iosw" : "ios"; c.t = jcT(c.ntb === "iosw" ? "ntb_iosw_t" : "ahs_fy_install_t"); c.href = "help/install/"; }
   else if (dev === "unsupported") { c.ntb = "unsupported"; c.t = jcT("ahs_fy_open_t"); c.href = "help/install/"; }
-  else if (dev === "denied") { c.ntb = "denied"; c.t = jcT("ahs_fy_blocked_t"); c.href = "home/?tab=account#notifications"; }
-  else if (!st.this_device) { c.ntb = "off"; c.t = jcT("ahs_fy_on_t"); c.href = "home/?tab=account#notifications"; }
+  else if (dev === "denied") { c.ntb = "denied"; c.t = jcT("ahs_fy_blocked_t"); c.href = "home/?tab=app#notifications"; }
+  else if (!st.this_device) { c.ntb = "off"; c.t = jcT("ahs_fy_on_t"); c.href = "home/?tab=app#notifications"; }
   else return;
   card(c);
 }

@@ -14,7 +14,7 @@ async function setup(page, back = {}, tweak) {
   await fakePush(page, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   const stub = await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
-  await page.goto("home/?tab=account");
+  await page.goto("home/?tab=app");
   await expect(page.locator("#pushSec")).toBeVisible();
   return { b, calls: stub.calls };
 }

@@ -50,7 +50,7 @@ test("HLF: every map entry reaches a real page and section (EN + AR)", async ({ 
   await page.goto("events/");
   const map = await page.evaluate(() => JC_HELP_PAGE);
   expect(Object.keys(map).sort()).toEqual(["admin", "borrow", "claim", "community", "court", "courts", "event", "events", "home", "hub",
-    "join", "marketplace", "mkmine", "mkpost", "pet", "petedit", "pets", "pin", "reset", "signin", "start", "cats",
+    "homeapp", "join", "marketplace", "mkmine", "mkpost", "pet", "petedit", "pets", "pin", "reset", "signin", "start", "cats",
     "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup"].sort());
   for (const [key, target] of Object.entries(map)) {
     const url = await page.evaluate((k) => jcHelpUrl(k), key);
@@ -150,7 +150,8 @@ test("HLF: every app screen has the ? (EN + AR)", async ({ page }) => {
     await at(L("a borrow listing"), "marketplace/#borrow", async () => { await page.locator("#mkList [data-open]").first().click(); await expect(page).toHaveURL(/listing=/); });
     await at(L("a new listing"), "marketplace/#post-listing", async () => { await mkList(page); await page.locator("#mkPost").click(); await expect(page.locator("#mkTitle")).toBeVisible(); });
     await at(L("My Home"), "home/#my-home", async () => { await page.goto("home/"); await expect(page.locator("#view h1")).toBeVisible(); });
-    await at(L("My Home → Account"), "home/#my-home", async () => { await page.goto("home/?tab=account"); await expect(page.locator("#install")).toBeVisible(); });
+    await at(L("My Home → Account"), "home/#my-home", async () => { await page.goto("home/?tab=account"); await expect(page.locator("#dname")).toBeVisible(); });
+    await at(L("My Home → App"), "home/#app", async () => { await page.goto("home/?tab=app"); await expect(page.locator("#install")).toBeVisible(); });
     if (lang === "en") {          // unlocked for the rest of this visit (the lock screen in Arabic: its own row-1 test)
       await at(L("Organizer Tools lock screen"), "organizers/#get-access", async () => { await page.goto("admin/"); await expect(page.locator("#code")).toBeVisible(); });
       await at(L("Organizer Tools"), "organizers/", async () => {
@@ -355,7 +356,7 @@ test("HLF: My Home install steps are bullets with sub-bullets (EN + AR)", async 
   await signIn(page);
   for (const [lang, head] of [["en", ["iPhone", "Android", "Forgot your password?"]], ["ar", ["آيفون", "أندرويد", "نسيت كلمة المرور؟"]]]) {
     await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-    await page.goto("home/?tab=account");
+    await page.goto("home/?tab=app");
     await page.locator("#install summary").click();
     const subs = page.locator("#install .helplist > li > ul.ahssub");
     await expect(subs).toHaveCount(3);
@@ -472,7 +473,7 @@ test("HLF: the ? and its pieces on screen (top bar, search ×, My Home steps, He
     await page.locator("#helpQ").fill(lang === "en" ? "pin" : "دبوس");
     await expect(page.locator(".jcsearch-x")).toBeVisible();
     await shot(`search-x-${lang}.png`);
-    await page.goto("home/?tab=account");
+    await page.goto("home/?tab=app");
     await page.locator("#install summary").click();
     await page.locator("#install").scrollIntoViewIfNeeded();
     await shot(`myhome-install-${lang}.png`);

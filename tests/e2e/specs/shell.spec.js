@@ -33,7 +33,7 @@ function shellBackend(opts = {}) {
 const bar = (page) => page.locator("#tabbar a").evaluateAll((as) => as.map((a) => a.dataset.tab));
 const settings = (page) => page.locator("#shellSec li[data-dest]").evaluateAll((ls) => ls.map((l) => l.dataset.dest));
 async function openSettings(page) {
-  await page.goto("home/?tab=account");
+  await page.goto("home/?tab=app");
   await expect(page.locator("#shellSec")).toBeVisible();
 }
 // Pretend the not-yet-built pages exist (the registry's page:false → true), served from the real nav.js.
@@ -309,16 +309,20 @@ test("unsaved choices survive a tab switch and a language toggle; a deploy shows
   await expect(page.locator("#shellSec")).not.toHaveAttribute("data-no-autoreload", "");
   await page.locator('#shellSec li[data-dest="events"] [data-act="up"]').click();
   await page.locator("#start-events").check();
+  await page.locator("#mh-account").click();                               // APP: the name is on Account, the bar on App
   await page.locator("#dname").fill("Draft");
   await page.locator("#mh-home").click();
   await page.locator("#mh-account").click();
   await page.locator("#langBtn").click();
+  await expect(page.locator("#dname")).toHaveValue("Draft");
+  await page.locator("#mh-app").click();
   await expect.poll(() => settings(page)).toEqual(["events", "commons"]);
   await expect(page.locator("#start-events")).toBeChecked();
-  await expect(page.locator("#dname")).toHaveValue("Draft");
   await page.locator("#langBtn").click();
+  await page.locator("#mh-account").click();
   await page.locator("#dname").fill("");                                    // only the Settings change is unsaved now
   await page.locator("#dname").blur();
+  await page.locator("#mh-app").click();
   await expect(page.locator("#shellSec")).toHaveAttribute("data-no-autoreload", "");
   await page.evaluate(() => { window.__before = true; });
   await page.waitForTimeout(800);
@@ -370,8 +374,8 @@ test("the footer (credit + Ideas & Feedback for members) is on every page; hidde
   const base = Object.assign({}, pb.rpc, ab.rpc, { jc_config_get: pb.rpc.jc_config_get });
   await stubBackend(page, { rpc: base });
   await signIn(page);
-  for (const [path, fb] of [["./", "home/?tab=account#feedback"], ["home/", "../home/?tab=account#feedback"],
-                            ["admin/?tab=community", "../home/?tab=account#feedback"], ["pets/?tab=mine", "../home/?tab=account#feedback"]]) {
+  for (const [path, fb] of [["./", "home/?tab=app#feedback"], ["home/", "../home/?tab=app#feedback"],
+                            ["admin/?tab=community", "../home/?tab=app#feedback"], ["pets/?tab=mine", "../home/?tab=app#feedback"]]) {
     await page.goto(path);
     const f = page.locator("#jcFooter");
     await expect(f).toBeVisible();

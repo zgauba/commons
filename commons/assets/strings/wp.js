@@ -1,4 +1,4 @@
-/* Strings pack: WP-b (web push: the Notifications section on My Home → Account) lane (docs/plans/PARALLEL-lanes.md).
+/* Strings pack: WP-b (web push: the Notifications section on My Home → App) lane (docs/plans/PARALLEL-lanes.md).
    EN in the first object, the AR twin in the second. */
 Object.assign(JC_STRINGS.en, {
     wp_title: "Notifications",

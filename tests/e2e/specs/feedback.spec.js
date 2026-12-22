@@ -1,4 +1,4 @@
-// T5.3 — feedback: residents send (My Home → Account, linked to the home, said up front);
+// T5.3 — feedback: residents send (My Home → App, linked to the home, said up front);
 // only the platform owner reads it (Organizer tools → Feedback inbox).
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise } = require("./stub");
@@ -38,7 +38,7 @@ test("resident: the form says it goes with the home; sends kind + text + page; c
 test("resident: a half-typed message survives switching language", async ({ page }) => {
   await stubBackend(page, { rpc: { jc_my_history: () => ok([]) } });
   await signIn(page);
-  await page.goto("home/?tab=account");
+  await page.goto("home/?tab=app");
   await page.locator("#fbBody").fill("Half an idea");
   await page.locator("#langBtn").click();
   await expect(page.locator("#feedback h2")).toHaveText("أفكار وملاحظات");
@@ -48,7 +48,7 @@ test("resident: a half-typed message survives switching language", async ({ page
 test("hub footer links members to the feedback form", async ({ page }) => {
   await stubBackend(page, {});
   await signIn(page);
-  await expect(page.locator("#fbLink")).toHaveAttribute("href", "home/?tab=account#feedback");
+  await expect(page.locator("#fbLink")).toHaveAttribute("href", "home/?tab=app#feedback");
   await expect(page.locator("#fbLink")).toHaveText("Ideas & Feedback");
 });
 

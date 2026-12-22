@@ -112,7 +112,7 @@ test("My Home: invite link, display name, tab bar (Commons + My Home only while 
   await signIn(page);
   await page.goto("home/");
   // sub-menu, not one long scroll: Home first (the house), then Household, Account
-  await expect(page.locator('.subtabs [role="tab"]')).toHaveText(["Home", "Household", "Account"]);
+  await expect(page.locator('.subtabs [role="tab"]')).toHaveText(["Home", "Household", "Account", "App"]);
   await expect(page.locator(".homehead b")).toHaveText("Villa 12");
   await expect(page.locator(".subtabs")).not.toHaveClass(/\bmore-(start|end)\b/);   // a row that fits: no fade (admin UI review G2)
   await expect(page.locator("#invite")).toHaveCount(0);
@@ -152,7 +152,7 @@ test("household invite: Done asks only if the link was not copied, then clears i
   await signIn(page);
   await page.goto("home/");
   // sub-menu, not one long scroll: Home first (the house), then Household, Account
-  await expect(page.locator('.subtabs [role="tab"]')).toHaveText(["Home", "Household", "Account"]);
+  await expect(page.locator('.subtabs [role="tab"]')).toHaveText(["Home", "Household", "Account", "App"]);
   await expect(page.locator(".homehead b")).toHaveText("Villa 12");
   await expect(page.locator("#invite")).toHaveCount(0);
   await page.locator("#mh-household").click();
@@ -238,22 +238,18 @@ test("invite outcomes: over the cap → pending; dead link → explained", async
   await expect(page.locator("#msg")).toHaveText("This invite link isn't valid anymore. Ask for a new one.");
 });
 
-test("the Commons home's My Home → Account link (#bar) lands on the Bottom Bar section, not the top", async ({ page }) => {
+test("the Commons home's bar link (#bar), old or new, opens App at the Bottom Bar section", async ({ page }) => {
   const hb = homeBackend(MEMBER);
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
-  // without the fragment the tab opens at the top and the section is below the fold (the bug)
-  await page.goto("home/?tab=account");
-  await expect(page.locator("#shellSec h2")).toHaveText("Bottom bar and start page");
-  const top = async () => (await page.locator("#shellSec").boundingBox()).y;   // the section's top, from the screen's top
-  expect(await top()).toBeGreaterThan(400);                                     // at best peeking above the bar; its buttons off screen
-  await expect(page.locator("#saveShell")).not.toBeInViewport();
-  await page.goto("./");                                                         // a fresh load, as from the Commons home
-  await page.goto("home/?tab=account#bar");
-  await expect(page.locator("#saveShell")).toBeAttached();
-  await expect.poll(top).toBeLessThan(40);                                      // the section starts at the top of the screen
-  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await expect(page).toHaveURL(/\/home\/\?tab=account$/);   // the fragment is dropped, once
+  for (const link of ["home/?tab=app#bar", "home/?tab=account#bar"]) {           // APP: the old Account link still lands
+    await page.goto("./");                                                       // a fresh load, as from the Commons home
+    await page.goto(link);
+    await expect(page.locator("#mh-app")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#shellSec h2")).toHaveText("Bottom bar and start page");
+    await expect(page.locator("#shellSec h2")).toBeInViewport();
+    await expect(page).toHaveURL(/\/home\/\?tab=app$/);                        // the fragment is dropped, once
+  }
 });
 
 test("Account tab: Sign Out apart from the name form; Leave and Delete in separate danger boxes", async ({ page }) => {

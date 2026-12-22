@@ -168,11 +168,12 @@ Object.assign(JC_HELP.text, {
               "Help opens in its own tab, so the screen you were on stays as it was.",
               "In the app saved to your iPhone Home Screen (iOS 17 or later), Help opens in Safari." ]] ]] ] },
         { id: "my-home", h: "{{tab_my_home}}", b: [
-          "Three tabs:",
+          "Four tabs:",
           ["ul", [
             "{{mh_tab_home}}: your home, its pin and details.",
             "{{mh_tab_household}}: the people in your home.",
-            "{{mh_tab_account}}: you." ]],
+            "{{mh_tab_account}}: you.",
+            "{{mh_tab_app}}: the app: {{mh_organizer}}, your bottom bar and start page, notifications, {{fb_title}}." ]],
           "In {{mh_tab_home}}:",
           ["ul", [
             ["{{mh_pin_btn}} moves your pin.", [
@@ -200,10 +201,18 @@ Object.assign(JC_HELP.text, {
             ["Change your name ({{mh_name}}).", [
               "Your name is required, so organizers and neighbours know who you are.",
               "See also: [[privacy]]." ]],
-            ["Turn on notifications ({{wp_title}}).", [ "See also: [[notifications]]." ]],
-            "Choose your bottom bar.",
-            "Send {{fb_title}} to the person who runs Commons.",
-            "Delete your account." ]] ] },
+            "{{acct_sign_out}}.",
+            "Leave your home ({{mh_leave}}).",
+            "Delete your account ({{mh_delete_btn}})." ]] ] },
+        { id: "app", h: "The app", b: [
+          "In {{mh_tab_app}}:",
+          ["ul", [
+            ["{{mh_organizer}} (only if you have an organizer role) opens Organizer Tools.", [
+              "Given a community admin code? Tap {{mh_have_code}} at the bottom of {{mh_tab_app}}." ]],
+            ["{{set_title}}: choose the buttons in your bottom bar and the page Commons opens on.", [
+              "{{inst_title}} is inside it." ]],
+            ["{{wp_title}}: turn notifications on or off on this phone, and choose which ones.", [ "See also: [[notifications]]." ]],
+            "{{fb_title}}: send an idea or a problem to the person who runs Commons." ]] ] },
         { id: "bottom-bar", h: "Your bottom bar", b: [
           ["ul", [
             "Under {{set_title}}, choose which buttons appear in the bar at the bottom, and their order.",
@@ -254,7 +263,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "{{mh_tab_home}}: منزلك ودبوسه وتفاصيله.",
             "{{mh_tab_household}}: من يعيش في منزلك.",
-            "{{mh_tab_account}}: أنت." ]],
+            "{{mh_tab_account}}: أنت.",
+            "{{mh_tab_app}}: {{mh_organizer}} وشريطك السفلي وصفحة البداية والإشعارات و{{fb_title}}." ]],
           "في {{mh_tab_home}}:",
           ["ul", [
             ["يحرّك {{mh_pin_btn}} الدبوس.", [
@@ -282,10 +292,18 @@ Object.assign(JC_HELP.text, {
             ["تغيير اسمك ({{mh_name}}).", [
               "اسمك مطلوب ليعرف المنظّمون والجيران من أنت.",
               "انظر أيضاً: [[privacy]]." ]],
-            ["تفعيل الإشعارات ({{wp_title}}).", [ "انظر أيضاً: [[notifications]]." ]],
-            "اختيار شريطك السفلي.",
-            "إرسال {{fb_title}} إلى من يدير كومنز.",
-            "حذف حسابك." ]] ] },
+            "{{acct_sign_out}}.",
+            "مغادرة منزلك ({{mh_leave}}).",
+            "حذف حسابك ({{mh_delete_btn}})." ]] ] },
+        { id: "app", h: "التطبيق", b: [
+          "في {{mh_tab_app}}:",
+          ["ul", [
+            ["{{mh_organizer}} (إن كان لديك دور منظّم) يفتح أدوات المنظّم.", [
+              "لديك رمز مشرف المجتمع؟ اضغط {{mh_have_code}} أسفل {{mh_tab_app}}." ]],
+            ["{{set_title}}: اختر أزرار شريطك السفلي والصفحة التي يفتح عليها كومنز.", [
+              "{{inst_title}} موجود بداخله." ]],
+            ["{{wp_title}}: شغّل الإشعارات أو أوقفها على هذا الهاتف واختر أنواعها.", [ "انظر أيضاً: [[notifications]]." ]],
+            "{{fb_title}}: أرسل فكرة أو مشكلة إلى من يدير كومنز." ]] ] },
         { id: "bottom-bar", h: "شريطك السفلي", b: [
           ["ul", [
             "تحت {{set_title}} اختر الأزرار التي تظهر في الشريط أسفل الشاشة وترتيبها.",
@@ -326,7 +344,7 @@ Object.assign(JC_HELP.text, {
           "Each section lists its own notifications under its name as they arrive." ] },
         { id: "turn-on", h: "Turn them on", b: [
           ["ul", [
-            "Go to {{tab_my_home}} → {{mh_tab_account}} → {{wp_title}}.",
+            "Go to {{tab_my_home}} → {{mh_tab_app}} → {{wp_title}}.",
             "Tap {{wp_turn_on}}.",
             "Your phone asks for permission: tap Allow." ]],
           "On iPhone, notifications only work from the Commons app on your Home Screen:",
@@ -383,7 +401,7 @@ Object.assign(JC_HELP.text, {
           "كل قسم يعرض إشعاراته تحت اسمه عند وصولها." ] },
         { id: "turn-on", h: "تشغيل الإشعارات", b: [
           ["ul", [
-            "اذهب إلى {{tab_my_home}} ← {{mh_tab_account}} ← {{wp_title}}.",
+            "اذهب إلى {{tab_my_home}} ← {{mh_tab_app}} ← {{wp_title}}.",
             "اضغط {{wp_turn_on}}.",
             "سيطلب هاتفك الإذن: اضغط السماح." ]],
           "على الآيفون لا تعمل الإشعارات إلا من تطبيق كومنز على الشاشة الرئيسية:",

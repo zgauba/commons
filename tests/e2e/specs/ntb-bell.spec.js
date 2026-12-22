@@ -53,7 +53,7 @@ test("row 5 bell hides when the status read fails (advice only, as the card)", a
 test("row 5 bell follows Turn On / Turn Off on My Home without a reload; the card stays gone", async ({ page }) => {
   await ntbHub(page, { dev: { standalone: true } });
   await setFlag(page);
-  await page.goto("home/?tab=account");
+  await page.goto("home/?tab=app");
   await expect(page.locator("#pushOn")).toBeVisible();
   await expect(bell(page)).toBeVisible();                       // off here (permission not asked yet)
   await page.locator("#pushOn").click();
@@ -114,7 +114,7 @@ test("row 6 bell on every signed-in page: first of bell · ? · language, danger
 
 const WHY = {
   ios: ["Commons isn't on your Home Screen yet; on iPhone, notifications only work from there", "help/install/", "See the Steps"],
-  off: ["Notifications are switched off on this phone.", "home/?tab=account#notifications", "Turn On Notifications"],
+  off: ["Notifications are switched off on this phone.", "home/?tab=app#notifications", "Turn On Notifications"],
   denied: ["Notifications are blocked in this browser's settings.", "help/notifications/#blocked", "How to Unblock"],
   unsupported: ["This browser can't show notifications; open Commons in Chrome (Android) or Safari (iPhone)", "help/install/", "See the Steps"],
 };
