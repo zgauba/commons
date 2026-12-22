@@ -64,6 +64,17 @@ PR: CI run 50972857243 at 464ce39 (docs-only over d158a36, which was all green),
 `ahs-foryou.spec.js:51` — My Home kept `#notifications` in the URL past 5 s; that spec passed 11/11 on the Mac mini
 WebKit at the same head. Code re-review at c4c8c18: no new findings (nav.js / landing.js identical to 746e60a).
 
+### Round 3 (final), 2026-12-22, HEAD 214cda5, contract 6e2fe4be — with Zeeshan's decision in the brief
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | The four approved shared changes are applied, and nothing else | PASS | greps 3 / 0; `node --check` both; diff (2 files, +41/−118) read against the four entries; `jcTabBar` (line 129) before NTB (326), `ntbTabBarCore = jcTabBar` (482); HDR-b wrappers intact |
+| 2 | No behaviour change: the 8 specs pass with no edits; nothing under `tests/` changes | PASS | `tests/` diff empty; local Chromium `mobile` 183 passed (35.9s); Mac mini WebKit 183 passed (1.3m), own throwaway worktree at 214cda5 on port 4757. "The Proof as written passed, so Zeeshan's CI-evidence acceptance was not needed for this verdict" |
+| 3 | CI green, full e2e suite and design-guard included | PASS | all 14 pass at 214cda5; full-suite evidence run 50975223185 at ec931c7 (ancestor; later diff docs-only); design-guard passed; baseline unchanged |
+
+PASS 3 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY. Possible flakes: none (shell.spec.js:118 did not recur).
+Re-agreed rows: none. Disputes: none.
+
 ## Zeeshan's decision (2026-12-22)
 
 Contract row 2 (WebKit half): Zeeshan accepted the CI evidence ("yes, accept the CI evidence") in place of a clean
@@ -79,5 +90,5 @@ None.
 
 ## Merge evidence
 TIER: 2
-EVALUATOR: READY head=e2e821956f7986dd9a965e2f5a3f5051189cbeaf contract=bd057b77
+EVALUATOR: READY head=214cda5d65fe12f3e7a9eb092fbbf1767f367085 contract=6e2fe4be
 CODE-REVIEW: critical=0 high=0 head=c4c8c1868bcaf42b905509b7e03e13b4700c7df9
