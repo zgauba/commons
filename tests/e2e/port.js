@@ -40,7 +40,8 @@ function baseURL(port) {
 // If Python still can't bind (the port was taken in between), the command names the port.
 function webServer(port) {
   return {
-    command: "python3 -m http.server " + port + " --bind 127.0.0.1 --directory ../.. || { echo \"test server: port " + port +
+    // serve.py, not `python3 -m http.server`: that one's listen queue of 5 drops WebKit's burst of script loads (WKF).
+    command: "python3 serve.py " + port + " ../.. || { echo \"test server: port " + port +
       " is taken (E2E_PORT / SWEEP_PORT pick another)\" >&2; exit 1; }",
     port,
     reuseExistingServer: false,

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, copyFileSync, realpathSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, copyFileSync, realpathSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -91,7 +91,14 @@ test('the server serves the repo root on that port and is never reused', () => {
   assert.equal(w.port, 4567);
   assert.equal(w.url, undefined);
   assert.equal(baseURL(4567), 'http://localhost:4567/commons/');
-  assert.match(w.command, /^python3 -m http\.server 4567 --bind 127\.0\.0\.1 --directory \.\.\/\.\. \|\| /);
+  assert.match(w.command, /^python3 serve\.py 4567 \.\.\/\.\. \|\| /);   // WKF: serve.py, not `-m http.server`
   assert.match(w.command, /port 4567 is taken/);   // a holder that isn't our server still gets the port named
   assert.equal(w.reuseExistingServer, false);
+});
+
+test('serve.py binds 127.0.0.1 with a listen queue that holds a WebKit page load (WKF)', () => {
+  const src = readFileSync(path.join(ROOT, 'tests', 'e2e', 'serve.py'), 'utf8');
+  assert.match(src, /\("127\.0\.0\.1", port\)/);
+  const q = Number((src.match(/request_queue_size = (\d+)/) || [])[1]);
+  assert.ok(q >= 128, 'request_queue_size ' + q + ' (http.server default 5 drops WebKit script bursts)');
 });
