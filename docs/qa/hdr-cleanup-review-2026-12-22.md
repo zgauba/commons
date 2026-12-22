@@ -64,6 +64,15 @@ PR: CI run 50972857243 at 464ce39 (docs-only over d158a36, which was all green),
 `ahs-foryou.spec.js:51` — My Home kept `#notifications` in the URL past 5 s; that spec passed 11/11 on the Mac mini
 WebKit at the same head. Code re-review at c4c8c18: no new findings (nav.js / landing.js identical to 746e60a).
 
+## Zeeshan's decision (2026-12-22)
+
+Contract row 2 (WebKit half): Zeeshan accepted the CI evidence ("yes, accept the CI evidence") in place of a clean
+Mac mini WebKit re-run. Evidence: CI full suite (Chromium + WebKit shards) all green at d158a36 (run 50969982672) and at
+the merged head ec931c7 (run 50975223185); Mac mini WebKit 183/183 on the eight specs at 746e60a (nav.js / landing.js
+byte-identical since). The two one-off failures, `ahs-foryou.spec.js:51` (CI, 464ce39) and `shell.spec.js:118` (mini,
+evaluator round 2), are the WebKit page-load flake family (a page that never draws its form / drops its fragment), now
+under separate investigation; neither touches code this PR changes.
+
 ## Evaluator disputes
 
 None.
