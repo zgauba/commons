@@ -1,0 +1,44 @@
+# APP review: My Home "App" tab (2026-12-22)
+
+Contract: `docs/plans/APP-contract.md`. Tier 2 (screen logic: My Home tabs, deep-link routing, Help). App only, no
+schema or RPC change.
+
+## code-reviewer (read-only, before the fixes below)
+
+Verdict: approve; 0 critical, 0 high, 2 medium, 3 low.
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 1 | medium | `app-tab.spec.js` row 9: the module-off Notifications check could not fail (groups are drawn only with a device; the stub has none) | Fixed: row 9 runs with one device, plus an all-on control test; mutation A1 (module filter ignored) now goes red |
+| 2 | medium | row 5 `#bar`: the section is near the top of App anyway, so "in view" passed without a scroll | Fixed: every old link also asserts the page scrolled (`scrollY > 0`); mutation A2 (no `scrollIntoView`) goes red |
+| 3 | low | row 4 covers drafts only; Saved / banner / Turn On rely on the re-pointed specs | Kept: those specs (`home`, `shell`, `push`, `push-groups`, `feedback`, `update`) are in the local run and CI |
+| 4 | low | two comments in `home.js` still said "Account tab" | Fixed |
+| 5 | low | the fragment match is exact and case-sensitive | Kept: the app makes only these three fragments |
+| — | nit | AR Help bullet read "التطبيق: التطبيق: …" | Fixed: the repeated word removed |
+
+Confirmed by the reviewer: the redirect touches only `tab` (`invite`, `view`, `next`, `community` kept); each section
+drops its fragment once and the URL ends `?tab=app`; `pushPaint` / `wireFeedback` / `wireShell` are safe when their
+section is on the other tab; drafts (`shellDraft`, `fbDraft`, `draftName`) survive tab switches; no link sends people to
+Account for a moved thing (allowed leftovers only).
+
+## Mutations (Chromium, on the committed branch, each restored)
+
+| # | Broken | Test | Result |
+|---|---|---|---|
+| A1 | `pushGroups` ignores the module switches | row 9 "with Events, Bookings and Pets off" | red: 2 Events groups, expected 0 |
+| A2 | `#bar` no longer scrolls to the section | row 5 `?tab=account#bar` | red: scrollY 0 |
+| A3 | no fragment → App redirect | row 5 | red: 4 old links stay off App; plain `?tab=account` still passes |
+
+## Screens looked at (`docs/qa/app/`, 375 px, organizer)
+
+- `app-tab-en.png` vs `ref-account-main-en.png` (today's Account tab on `main`): the same Organizer Tools button,
+  "Bottom bar and start page" panel with Save Commons as an app inside, Notifications, Ideas & Feedback, same panels,
+  headings and spacing; no new heading inside the tab. The tab row reads Home · Household · Account · App, all on screen.
+- `account-tab-en.png`: signed in as + Sign Out, Your name + Save, Leave This Home, Delete My Account; nothing else.
+- `app-tab-ar.png`, `account-tab-ar.png`, `ref-account-main-ar.png`: right to left, four tabs fit, same order mirrored.
+- `help-app-en.png` / `help-app-ar.png`: "The app" section after "Your account", the four things as bullets.
+
+## Tests
+
+- Chromium, the row 10 specs plus every re-pointed spec: 654 passed, 0 failed. `app-tab.spec.js`: 19 passed.
+- Full suite, Chromium + WebKit: CI on the PR.
