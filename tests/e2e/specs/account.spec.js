@@ -642,7 +642,10 @@ test("JWC remembered community: new tab + saved app keep ?community=e2e; a later
   await app.locator("#go").click();
   await expect.poll(() => appStub.calls.filter((c) => c.name === "jc_join_v2").length).toBe(1);
   expect(appStub.calls.find((c) => c.name === "jc_join_v2").args.p_community).toBe("e2e");
-  await app.close();                                                        // (the page navigates on after sign-up: nothing more read here)
+  // The page remembers the community and then navigates on (afterAuth). Wait for that navigation to finish: closing a
+  // page mid-navigation sometimes took the whole browser context down (newPage below: "context has been closed").
+  await app.waitForURL((u) => !u.pathname.includes("/account/"));
+  await app.close();
 
   const other = await context.newPage();                                    // a later ?community=jubail link wins…
   // signed out again for these steps: the sign-up above left a session; drop it before any page script runs
