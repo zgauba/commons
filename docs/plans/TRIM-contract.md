@@ -62,7 +62,7 @@ unchanged) + the three kept per-screen tests `:30`, `:86`, `:201` (the full tap 
 |---|---|---|
 | R21–R29 | :199 "axe: … has no serious or critical issue; one h1 …" in Arabic for home, notifications, privacy, bookings, pets, cats, community, marketplace, organizers/community (9) | the same axe test in English on all 15 pages (each page's own content scanned: Zeeshan 2026-12-22, a per-page fault is only caught where that page is scanned) + in Arabic for index, install, getting-started, events, organizers, organizers/events (every Help template — the index, the install page's own script, a shared guide page, a module guide page, a nested organizer page — and every content block type: `organizers` is the only page with numbered steps and quoted lines) + `hlp-help:127` (each guide page in Arabic: right-to-left, the same sections and block counts as English) + `hlp-help:211` (no page scrolls sideways, EN + AR) |
 | R39–R58 | :555 "Help <url>: top bar and breadcrumb are pinned, breadcrumb directly under the bar" for help/home, notifications, privacy, bookings, pets, cats, marketplace, community, organizers, organizers/community × EN, AR (20) | the same test kept for help/, help/install/, help/getting-started/, help/events/, help/organizers/events/ × EN, AR (10): the index (no breadcrumb), the install page (its own script), a shared and a module guide page, a nested organizer page + `hlp-help:461` (pinned bar and breadcrumb on a long page, at 320 and 390 px, EN + AR) |
-| R59–R60 | :533 "tapping a pinned link goes up a level" — the 390 px copies, EN + AR (2) | the same test at 320 px, EN + AR (the narrower width, where the bar and breadcrumb are tallest) + `hlp-help:461` at 390 px, EN + AR (pinned layout and the section landing below the breadcrumb) |
+| ~~R59–R60~~ **put back (W2)** | :533 "tapping a pinned link goes up a level" — the 390 px copies, EN + AR (2) | the same test at 320 px, EN + AR (the narrower width, where the bar and breadcrumb are tallest) + `hlp-help:461` at 390 px, EN + AR (pinned layout and the section landing below the breadcrumb) |
 
 ### ntb-bell.spec.js (24 tests → 19, 1 merged)
 
@@ -76,7 +76,7 @@ unchanged) + the three kept per-screen tests `:30`, `:86`, `:201` (the full tap 
 
 | # | Removed test | Survivor(s) |
 |---|---|---|
-| R70–R73 | :57 "row 9 header stays one row" at 393 px × EN, AR × long, short (4) | the same test at 375 px and 320 px (all four pairs each). The only header width rule is `max-width:359px`: 375 and 393 get the same CSS and 375 is narrower + `hlf-help:530` (headers fit one row at 320 / 375 / 393, EN + AR) |
+| ~~R70–R73~~ **put back (W2)** | :57 "row 9 header stays one row" at 393 px × EN, AR × long, short (4) | the same test at 375 px and 320 px (all four pairs each). The only header width rule is `max-width:359px`: 375 and 393 get the same CSS and 375 is narrower + `hlf-help:530` (headers fit one row at 320 / 375 / 393, EN + AR) |
 
 ### ntb2.spec.js (15 tests → 9)
 
@@ -115,13 +115,32 @@ unchanged) + the three kept per-screen tests `:30`, `:86`, `:201` (the full tap 
 | `hlp-help:485` and `:496` at 390 px (EN + AR) | `:485` cites "code review M1" (the language redraw); `:496` records the WebKit focus behaviour behind the #170 fix: kept by Zeeshan's rule |
 | `ntb-bell:127` lines 147–148 (two identical branches) | code inside a test, not a test; left as is (no bundled clean-up) |
 
+Re-agreed 2026-12-22 (self): #1, #3: 70 removed → 64 removed per browser (1,714 → 1,650 in each browser; 249 → 185 in the nine files). Row 2's own rule put back R59–R60 and R70–R73: proof W2 (a header rule that applies only above 380 px) left every survivor green while the removed 393 px copies went red. The same reasoning covers the 390 px copies of the breadcrumb tap test. Fewer removals: tighter.
+Re-agreed 2026-12-22 (self): #2: the "collapsed widths" kind was proved (W1 red, W2 green) and, by the row's put-back rule, ended with no width removal left, so no holding proof of that kind exists; every other kind has one and the bar of 8 holding proofs (10) and 3 cross-file proofs (4) is met. Nothing removed rests on an unproved kind: tighter.
+
+Row 1 check, run on the branch (`cd tests/e2e && node ../../docs/qa/trim/check-removals.js`): `62 removed-title patterns checked absent (64 tests; …), 111 kept patterns checked present; total listed: 1650` → **PASS**. The same script against untrimmed main: **FAIL: 63 problem(s)** (it can tell the two apart).
+
 ## Mutation proofs (row 2)
 
-| # | Removed test(s) it stands for | App line broken | Survivor that went red | Result |
-|---|---|---|---|---|
+Full diffs and commands: `docs/qa/trim/mutations.md`; runner: `python3 docs/qa/trim/mutate.py [ID …]` (applies, runs the survivor, restores). Chromium, `--retries=0`, 2026-12-22.
+
+| # | Kind | Removed test(s) it stands for | App line broken | Survivor | Result |
+|---|---|---|---|---|---|
+| P1 | per-screen landing | R5 `hlf-help:37` Bookings | `bookings.js:161` list key `"courts"` → `"court"` | `hlf-help:207` sweep | red: "Bookings list (en)": expected `/help/bookings/`, got `/help/bookings/#book` |
+| P2 | per-screen landing (footer) | R18 `hlf-help:299` footer follows | `nav.js:308` `jcHelpFooter(key);` deleted | `hlf-help:207` sweep | red: "Commons home (en): footer Help = ?": got `/help/` |
+| S1 | sampled loop (axe, Arabic) | R21–R29 axe Arabic on 9 pages | `help.js:48` info icon: `role="img"` without a name in Arabic only | `hlp-help:199` axe getting-started (ar) | red: "getting-started ar" (serious violation) |
+| S2 | sampled loop (pinned bar) | R39–R58 pinned on 10 pages | `help.css:24` `.hlpcrumbs{position:sticky` → `static` | `hlp-help:555` help/getting-started/ (en) | red: expected "sticky", got "static" |
+| C1 | collapsed reasons | R65–R67 bell for off / denied / unsupported | `nav.js:438` `ntbDraw` hides the bell when the reason is "denied" | `ntb-bell:127` denied en | red: the bell can't be tapped (timeout) |
+| K1 | collapsed codes | R83 `cgt-gate:101` claim CONSENT_REQUIRED | `update.js:68` drop `CONSENT_REQUIRED` from the condition | `cgt-gate:91` join CONSENT_REQUIRED | red: banner text expected, not shown |
+| X1 | cross-file: help.spec → ntb-header | R4 `help:56` 320 px | `app.css` 320 px rule: language button pushed 140 px; also the whole `max-width:359px` block deleted | `ntb-header:57` 320 px en long | red both times ("Commons is never cut"); the removed `help:56` stayed green both times |
+| X2 | cross-file: ntb2 → ntb-bell | R79 `ntb2:105` on → neither | `nav.js:423` `st.this_device ? null : "off"` → `"off"` | `ntb-bell:24` | red: bell expected 0, got 1 |
+| X3 | cross-file: ntb2 → ntb-card | R74–R75 `ntb2:62` no device | `landing.js:627` `st.devices > 0` → `>= 0` | `ntb-card:22` ios en | red: got the "on one of your devices" line |
+| X4 | cross-file: cgt-gate → cns-consent; call order | R80 `cgt-gate:65` | `account.js:300` jc_join_v2 called before the consent record | `cns-consent:36` | red: call list out of order |
+| W1 | collapsed widths | R70–R73 (393 px) | `app.css` + `@media (min-width:360px){.topbar{gap:30px}}` | `ntb-header:57` 375 px en long | red: "Commons is never cut" |
+| W2 | collapsed widths | R70–R73 (393 px); R59–R60 by the same reasoning | `app.css` + `@media (min-width:380px){.topbar{gap:30px}}` | `ntb-header` 375 px; `hlf-help:530` | **green**: removed 393 px copies red → **put back** |
 
 Decided (Claude): the 14 per-screen "? lands on its section" tests in `hlf-help.spec.js` were not a deliberate second layer on top of the sweep. They were row 1's first proofs (commit 3b37875, 2026-12-20); the sweep came later for row 1b, after evaluator round 1 and Zeeshan's "be consistent" ask (0cf964f, 5f8d4ca), and the per-screen tests were left in place. No comment or contract line calls them a second layer. What they add over the sweep is the tap itself, and the tap runs shared code (`nav.js` `jcHelp` builds every ?, one click listener in `api.js` opens every Help tab). Three are kept where the sweep can't reach (see "Kept").
-Decided (Claude): 70 of the findings' ~200 for this cluster are removed. The rest stay because each guards a different language, state, page template or one of Zeeshan's visual asks (list above).
+Decided (Claude): 64 (after re-agreement; 70 as first agreed) of the findings' ~200 for this cluster are removed. The rest stay because each guards a different language, state, page template or one of Zeeshan's visual asks (list above).
 Decided (Claude): every removed test's body was searched for a comment citing a past bug or review finding (bug, review, M1, incident, regress, flake, fix, broke, WebKit); the three that cite one (`cgt-gate:109`, `hlp-help:485` and `:496` at 390 px) are kept.
 Decided (Claude): past contracts (`HLF-contract.md`, `NTB-contract.md`, `NTB2-contract.md`, `CGT-contract.md`, `HLP-contract.md`) are records of what was proved at their merge and are not edited; this contract maps each removed proof to its survivor. Comments inside the nine spec files that would become false are corrected.
 Decided (Claude): mutation proofs run locally on Chromium only, one affected spec at a time (load rule); the full two-browser suite runs once in CI.

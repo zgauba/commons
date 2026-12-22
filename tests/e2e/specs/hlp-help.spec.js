@@ -196,7 +196,13 @@ test("every link on every Help page resolves to a page and, for #id, to a sectio
 });
 
 // ---------- row 6: axe ----------
+// Every page in English (each page's own content is scanned: a fault on one page is only caught where that page is
+// scanned); in Arabic a sample with every template and block type: the index, the install page (its own script), a
+// shared and a module guide page, organizers (the only numbered steps and quoted lines) and a nested organizer page.
+// TRIM 2026-12-22 (Zeeshan: "keep all 15 pages in English plus a sample in Arabic that covers each template")
+const AXE_AR = ["index", "install", "getting-started", "events", "organizers", "organizers/events"];
 for (const slug of ["index", ...SLUGS]) for (const lang of ["en", "ar"]) {
+  if (lang === "ar" && !AXE_AR.includes(slug)) continue;
   test(`axe: ${slug} (${lang}) has no serious or critical issue; one h1; the search box has a label`, async ({ page }) => {
     await open(page, slug === "index" ? "help/" : `help/${slug}/`, { lang });
     await expect(page.locator("h1")).toHaveCount(1);
@@ -547,9 +553,9 @@ for (const lang of ["en", "ar"]) {
 
 // The bar and breadcrumb are pinned on every Help page, the index and the install page (drawn by its own script) included.
 // On a page too short to scroll the pinning can't be seen, so the rule is checked as computed style + the offset under the bar.
-const HELP_PAGES = ["help/", "help/install/", "help/getting-started/", "help/home/", "help/notifications/", "help/privacy/",
-  "help/events/", "help/bookings/", "help/pets/", "help/cats/", "help/marketplace/", "help/community/", "help/organizers/",
-  "help/organizers/events/", "help/organizers/community/"];
+// One shared CSS rule (help.css), so a sample of each template (TRIM 2026-12-22): the index (no breadcrumb), the install
+// page (its own script), a shared and a module guide page, a nested organizer page.
+const HELP_PAGES = ["help/", "help/install/", "help/getting-started/", "help/events/", "help/organizers/events/"];
 for (const lang of ["en", "ar"]) {
   for (const url of HELP_PAGES) {
     test(`Help ${url}: top bar and breadcrumb are pinned, breadcrumb directly under the bar (${lang})`, async ({ page }) => {

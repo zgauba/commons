@@ -1,8 +1,8 @@
 // NTB2 (docs/plans/NTB2-contract.md): iPhone Safari while the account already gets notifications on one of its devices;
 // the bell shows together with the card; the ? Help button in the text colour. Screenshots: NTB_SHOTS=1 → docs/qa/ntb2/.
 const { test, expect } = require("@playwright/test");
-const { EP1, KEY1 } = require("./push-backend");
-const { ntbHub, setFlag, bell, card, DEV, REASONS, UA } = require("./ntb-x");
+const { EP1 } = require("./push-backend");
+const { ntbHub, bell, card, DEV } = require("./ntb-x");
 const fs = require("fs");
 const path = require("path");
 
@@ -59,18 +59,6 @@ for (const lang of ["en", "ar"]) {
     await shot(page, `bell-elsewhere-${lang}`);
   });
 
-  test(`row 3 iPhone Safari, no device gets notifications: card and bell window as before — ${lang}`, async ({ page }) => {
-    await ntbHub(page, { lang, dev: DEV.ios, push: { endpoints: [] } });
-    const c = card(page);
-    await expect(c.locator("b")).toHaveText(t.install);
-    await expect(c.locator(".ntbnote")).toHaveText(t.keyIos);
-    await expect(steps(c).nth(3)).toHaveText(t.already);
-    await bell(page).click();
-    const d = page.locator("dialog#ntbBellSheet");
-    await expect(d.locator(".ntbnote")).not.toHaveText(t.key);
-    await expect(steps(d).nth(3)).toHaveText(t.already);
-  });
-
   test(`row 5 the ? Help button is in the text colour, not green; still a 30px circle — ${lang}`, async ({ page }) => {
     await ntbHub(page, { lang });
     for (const p of ["./", "events/"]) {
@@ -90,7 +78,10 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
-for (const r of REASONS) {
+// row 3 (no device gets notifications: the card and bell window as before) is ntb-card row 1 and ntb-bell row 7 for
+// ios; row 4's "on here → neither" is ntb-bell row 5 and ahs-foryou "absent: on for this device" (TRIM 2026-12-22).
+// One reason here: which reason it is doesn't change "card and bell together" (each reason: ntb-card row 1, ntb-bell row 7)
+for (const r of ["off"]) {
   test(`row 4 card and bell show together; Dismiss Anyway removes only the card: ${r}`, async ({ page }) => {
     await ntbHub(page, { dev: DEV[r] });
     await expect(card(page)).toHaveCount(1);
@@ -101,18 +92,6 @@ for (const r of REASONS) {
     await expect(bell(page)).toBeVisible();
   });
 }
-
-test("row 4 notifications on for this device: neither card nor bell", async ({ page }) => {
-  await ntbHub(page, { dev: { ua: UA.android, existing: { endpoint: EP1, key: KEY1 } }, push: { endpoints: [EP1] } });
-  await expect(page.locator("#foryou")).toHaveAttribute("data-ahs-read", /^(ok|fail)$/);
-  await expect.poll(() => page.evaluate(() => typeof jcPushStatus)).toBe("function");
-  await expect(card(page)).toHaveCount(0);
-  await expect(bell(page)).toHaveCount(0);
-  await setFlag(page);
-  await page.goto("events/");
-  await expect(page.locator("#jcHelpBtn")).toBeVisible();
-  await expect(bell(page)).toHaveCount(0);
-});
 
 // Zeeshan 2026-12-21: "even out the gaps"
 for (const lang of ["en", "ar"]) {
