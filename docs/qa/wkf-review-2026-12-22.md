@@ -25,3 +25,22 @@ APPROVE, 0 critical / 0 high / 0 medium.
 - CI: dispatch run 50980605049 (test only, old server): burst spec FAIL on both lanes. PR run 50982982020 (f1064c7):
   all green except `hlp-help.spec.js:496` WebKit (ar, 390px) — not this family, fails on main on the mini too (see the
   investigation). Final CI: see Merge evidence head.
+
+## Evaluator
+Round 1 (final), HEAD 1f681e3, contract 6b2e53d6: PASS 5 · FAIL 1 → NOT READY.
+
+| # | Verdict | Note |
+|---|---|---|
+| 1 | PASS | Re-parsed the three traces and shard logs itself; mini repro on the old server: 39 × ECONNRESET |
+| 2 | PASS | Fails at 6a30a56 locally and on CI (both lanes); passes at HEAD and on CI 50985152898 |
+| 3 | PASS | 9 pass; queue = 5 mutation → 1 fail |
+| 4 | PASS | Mid-test bursts 0 / 0 / 0 after vs 66 / 67 / 34 before; mini 354 passed |
+| 5 | PASS | All 14 checks green on 5cd8b10; only docs changed since |
+| intent | FAIL | No intent PASS recorded for the contract as added (1da93697): that version got FIX; the PASS is for the tightened version (bedbfb84). Not fixable without rewriting the first commit, which the process forbids |
+
+Re-agreed rows: #1 tighter, #4 tighter (evaluator's labels). Disputes: none.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=1f681e3ee73a8ae4a58ebf29a48cae5784fafc32 contract=6b2e53d6
+CODE-REVIEW: critical=0 high=0 head=5cd8b1040c925d28e2c86721859c26235dcac0f6
