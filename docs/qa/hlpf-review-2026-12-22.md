@@ -44,3 +44,7 @@ No plan: test-only fix of a failing WebKit test; contract `docs/plans/HLPF-contr
 
 ## Help pages
 No change (nothing under `commons/`), so no EN/AR 320 px screenshots were needed.
+
+## Zeeshan's decision (2026-12-22)
+
+Zeeshan approved the row 3b proof swap (×10 repeat → CI timing probe) and the as-added intent FIX on contract 8c99597d by typing "merge zgauba/commons#170" after both were put to him. The evaluator's row 1 mini re-run was cut off by the Mac mini dropping off the network; row 1 rests on the builder's mini runs (4 failed before at c949d9a, 121 passed after at 178ff3c) and green CI.
