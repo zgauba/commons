@@ -453,6 +453,121 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
+// Pinned breadcrumb (Zeeshan 2026-12-21: "When the help opens to the anchored part of the page... we should make the
+// breadcrumb be a floating element"; then "keep top bar pinned with the breadcrumb": the top bar stays at the top with
+// the breadcrumb directly under it, on every Help page)
+for (const lang of ["en", "ar"]) {
+  for (const width of [320, 390]) {
+    test(`Help top bar and breadcrumb stay pinned, breadcrumb directly under the bar, and an anchored section lands below both (${lang}, ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, "help/organizers/events/#event-night", { lang });
+      const c = page.locator("#crumbs");
+      const h = page.locator("#event-night");
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);   // opened at the section
+      const bar = page.locator(".topbar");
+      const cb = await c.boundingBox();
+      const bb = await bar.boundingBox();
+      const hb = await h.boundingBox();
+      expect(Math.abs(bb.y)).toBeLessThan(1);                    // the top bar is pinned at the top of the screen
+      expect(Math.abs(cb.y - (bb.y + bb.height))).toBeLessThan(1.5);   // the breadcrumb sits directly under it
+      expect(hb.y).toBeGreaterThanOrEqual(cb.y + cb.height);     // the section heading is not under either
+      expect(hb.y).toBeLessThan(cb.y + cb.height + 40);          // and just below them, not far down the screen
+      // still pinned after scrolling further, and its links still work
+      await page.evaluate(() => window.scrollBy(0, 400));       // instant, so the picture below isn't caught mid-scroll
+      await expect.poll(async () => Math.abs((await bar.boundingBox()).y)).toBeLessThan(1);
+      await expect.poll(async () => { const b = await bar.boundingBox(), k = await c.boundingBox(); return Math.abs(k.y - (b.y + b.height)); }).toBeLessThan(1.5);
+      // they cover the page: whatever sits at the middle of each is that element itself, not text scrolled underneath
+      const hit = await page.evaluate(() => ["#crumbs", ".topbar"].map(sel => { const r = document.querySelector(sel).getBoundingClientRect();
+        const e = document.elementFromPoint(r.left + r.width - 4, r.top + r.height / 2); return !!e && !!e.closest(sel); }));
+      expect(hit).toEqual([true, true]);
+      if (process.env.CRUMBS_SHOTS) await page.screenshot({ path: `../../docs/qa/hlp-crumbs/${lang}-${width}.png` });
+    });
+    test(`Help breadcrumb: after switching language, a jump from "On this page" still lands below it (${lang}, ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, "help/organizers/events/", { lang });
+      await page.locator("#langBtn").click();                       // redraws in the other language (code review M1)
+      await page.locator("#onPage a[href='#event-night']").click();
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+      const cb = await page.locator("#crumbs").boundingBox();
+      const hb = await page.locator("#event-night").boundingBox();
+      expect(hb.y).toBeGreaterThanOrEqual(cb.y + cb.height);
+      expect(hb.y).toBeLessThan(cb.y + cb.height + 40);            // and just below it, not far down the screen
+    });
+    test(`Help breadcrumb: keyboard focus stepping back up stops below the bar and breadcrumb (${lang}, ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, "help/organizers/events/#event-night", { lang });
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+      // the first link just below the pinned bars, with the link before it hidden above them: Shift+Tab goes back up to it
+      const found = await page.evaluate(() => {
+        const edge = document.getElementById("crumbs").getBoundingClientRect().bottom;
+        const all = [...document.querySelectorAll("#view a[href], #view button")].filter(e => !e.closest("#crumbs") && e.getClientRects().length);
+        const i = all.findIndex((e, k) => k > 0 && e.getBoundingClientRect().top >= edge && all[k - 1].getBoundingClientRect().bottom <= edge);
+        if (i < 0) return false;
+        all[i].focus({ preventScroll: true });
+        window.__prev = all[i - 1];
+        return true;
+      });
+      expect(found).toBe(true);
+      await page.keyboard.press("Shift+Tab");
+      const r = await page.evaluate(() => ({ same: document.activeElement === window.__prev,
+        top: window.__prev.getBoundingClientRect().top, edge: document.getElementById("crumbs").getBoundingClientRect().bottom }));
+      expect(r.same).toBe(true);
+      expect(r.top).toBeGreaterThanOrEqual(r.edge - 0.5);        // not under the bar and breadcrumb
+      // Chrome centres a focused element, so also check the nudge case: the smallest scroll that reveals a hidden element
+      // (what focus does in other browsers, and what an #link does) must stop below both
+      const nudge = await page.evaluate(() => {
+        const edge = document.getElementById("crumbs").getBoundingClientRect().bottom;
+        const all = [...document.querySelectorAll("#view a[href], #view button")].filter(e => !e.closest("#crumbs") && e.getClientRects().length);
+        window.scrollBy(0, 1000);                                          // push the link above the bars again
+        const hidden = all.filter(e => e.getBoundingClientRect().bottom <= edge).pop();
+        hidden.scrollIntoView({ block: "nearest" });
+        return { top: hidden.getBoundingClientRect().top, edge };
+      });
+      expect(nudge.top).toBeGreaterThanOrEqual(nudge.edge - 0.5);
+    });
+    test(`Help breadcrumb: tapping a pinned link goes up a level (${lang}, ${width}px)`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await open(page, "help/organizers/events/#event-night", { lang });
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+      await page.evaluate(() => window.scrollBy(0, 400));
+      const up = page.locator("#crumbs a").last();                  // the nearest parent: Organizers
+      await expect.poll(async () => Math.abs((await page.locator("#crumbs").boundingBox()).y - (await page.locator(".topbar").boundingBox()).height)).toBeLessThan(1.5);
+      await up.click();
+      await expect(page).toHaveURL(/\/help\/organizers\/$/);
+      await expect(page.locator("#crumbs [aria-current]")).toBeVisible();
+      await expect(page.locator("#event-night")).toHaveCount(0);   // it is the parent page, not the Events one
+    });
+  }
+}
+
+// The bar and breadcrumb are pinned on every Help page, the index and the install page (drawn by its own script) included.
+// On a page too short to scroll the pinning can't be seen, so the rule is checked as computed style + the offset under the bar.
+const HELP_PAGES = ["help/", "help/install/", "help/getting-started/", "help/home/", "help/notifications/", "help/privacy/",
+  "help/events/", "help/bookings/", "help/pets/", "help/cats/", "help/marketplace/", "help/community/", "help/organizers/",
+  "help/organizers/events/", "help/organizers/community/"];
+for (const lang of ["en", "ar"]) {
+  for (const url of HELP_PAGES) {
+    test(`Help ${url}: top bar and breadcrumb are pinned, breadcrumb directly under the bar (${lang})`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 500 });
+      await open(page, url, { lang });
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      const r = await page.evaluate(() => {
+        const bar = document.querySelector(".topbar"), c = document.getElementById("crumbs");
+        const bs = getComputedStyle(bar), bb = bar.getBoundingClientRect(), cs = c && getComputedStyle(c), cb = c && c.getBoundingClientRect();
+        return { barPos: bs.position, crumbPos: c ? cs.position : "sticky", crumbTop: c ? parseFloat(cs.top) : bb.height, barH: bb.height,
+          barY: bb.top, crumbY: c ? cb.top : bb.height, scrolled: window.scrollY > 50 };   // the Help home has no breadcrumb
+      });
+      expect(r.barPos).toBe("sticky");
+      expect(r.crumbPos).toBe("sticky");
+      expect(Math.abs(r.crumbTop - r.barH)).toBeLessThan(1.5);          // offset = the bar's real height
+      if (r.scrolled) {                                                    // long page: they really are still on screen
+        expect(Math.abs(r.barY)).toBeLessThan(1);
+        expect(Math.abs(r.crumbY - r.barH)).toBeLessThan(1.5);
+      }
+    });
+  }
+}
+
 // ── HDR-c row 11: the Organizer tile and bar button in Help (docs/plans/HDR-contract.md) ──
 function sectionText(slug, lang, id) {
   const sec = H.text[slug][lang].sections.find((s) => s.id === id);

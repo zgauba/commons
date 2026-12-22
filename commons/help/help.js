@@ -159,6 +159,7 @@ function render(){
   el("langBtn").textContent = jcT("toggle_label");
   jcFooter(ROOT);
   if (SLUG === "index") index(); else guide();
+  jcHelpPin();
 }
 
 el("langBtn").addEventListener("click", function(){

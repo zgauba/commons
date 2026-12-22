@@ -80,3 +80,16 @@ function jcHelpCrumbs(parts){
     return "<li>" + (last ? '<span aria-current="page">' + esc(p[0]) + "</span>" : '<a href="' + esc(p[1]) + '">' + esc(p[0]) + "</a>") + "</li>";
   }).join("") + "</ol></nav>";
 }
+
+/* the pinned top bar's and breadcrumb's heights (help.css), so the breadcrumb sits right under the bar and in-page jumps
+   and keyboard focus stop below both. Called after every draw (a language switch can wrap the breadcrumb to two lines)
+   by help.js and install/page.js; also re-measured on resize and when fonts finish loading. */
+function jcHelpPin(){
+  var root = document.documentElement.style, bar = document.querySelector(".topbar"), crumbs = document.getElementById("crumbs");
+  if (bar) root.setProperty("--hlp-bar-h", bar.offsetHeight + "px");
+  if (crumbs) root.setProperty("--hlp-crumbs-h", crumbs.offsetHeight + 8 + "px");
+}
+if (typeof window !== "undefined") {              /* (a spec reads this file in node for the page list) */
+  window.addEventListener("resize", jcHelpPin);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(jcHelpPin);
+}
