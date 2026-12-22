@@ -42,3 +42,16 @@ Account for a moved thing (allowed leftovers only).
 
 - Chromium, the row 10 specs plus every re-pointed spec: 654 passed, 0 failed. `app-tab.spec.js`: 19 passed.
 - Full suite, Chromium + WebKit: CI on the PR.
+
+## CI round 1 fixes (2026-12-22)
+
+- **Row 1 failed on Linux WebKit** (run 51067152327, webkit shard 1): at 320px the four tabs overflowed by 16px (EN) and
+  also in AR. Measured locally: at 320px the tabs fill the row to the pixel in both languages (Chromium and macOS
+  WebKit: 284 of 284), so any wider font (Linux WebKit's fallback, a larger iOS text size) pushes App off the edge.
+  Fix: `commons/home/home.css` (module CSS, not a protected file), below 360px only: tab gap 4→2px and side padding
+  6→2px, which frees 38px. Same reasoning as the existing 320px topbar rule in app.css (Linux WebKit draws bold Latin wider).
+  The row 1 assertion message now carries the tab widths, so a future failure shows the numbers.
+- **home.spec.js:193 failed once on local WebKit under load** (`jcSafeNext` not defined yet): an old race on main too
+  (it passes 3/3 alone on both branches). The URL commits before the Join page's scripts run; the test now waits for the
+  function before calling it. A one-line test fix; no app change.
+- Local after both: `app-tab` + `home` on WebKit and Chromium, 112 passed.

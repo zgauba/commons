@@ -196,6 +196,7 @@ test("invite: signed-out invitee is sent to Join and comes back to the invite", 
   await expect(page).toHaveURL(/account\/\?view=join&next=/);
   const next = new URL(page.url()).searchParams.get("next");
   expect(next).toBe("../home/?invite=TOKEN_abcdefghijklmnop");
+  await page.waitForFunction(() => typeof jcSafeNext === "function");   // the URL commits before the Join page's scripts run
   const safe = await page.evaluate((n) => [jcSafeNext(n), jcSafeNext("../home/?invite=x"), jcSafeNext("../home/?evil=1")], next);
   expect(safe).toEqual(["../home/?invite=TOKEN_abcdefghijklmnop", "../", "../"]);
 });

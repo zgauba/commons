@@ -40,9 +40,10 @@ for (const lang of ["en", "ar"]) {
       await page.setViewportSize({ width, height: 700 });
       const fit = await page.locator(".subtabs").evaluate((s) => {
         const r = Array.from(s.querySelectorAll('[role="tab"]')).map((t) => t.getBoundingClientRect());
-        return { over: s.scrollWidth - s.clientWidth, inside: r.every((x) => x.left >= 0 && x.right <= window.innerWidth) };
+        return { over: s.scrollWidth - s.clientWidth, inside: r.every((x) => x.left >= 0 && x.right <= window.innerWidth),
+          widths: r.map((x) => Math.round(x.width)) };
       });
-      expect(fit, `${width}px`).toEqual({ over: 0, inside: true });
+      expect({ over: fit.over, inside: fit.inside }, `${width}px, tab widths ${fit.widths}`).toEqual({ over: 0, inside: true });
     }
   });
 }
