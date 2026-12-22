@@ -22,7 +22,7 @@ function fetchOnce(port) {
   });
 }
 
-test("the test server answers 80 connections opened at once, each in under a second", async ({ baseURL }) => {
+test("the test server answers 80 connections opened at once, each in under a second", { tag: "@nobrowser" }, async ({ baseURL }) => {
   const port = Number(new URL(baseURL).port);
   const results = await Promise.all(Array.from({ length: BURST }, () => fetchOnce(port)));
   const failed = results.filter((r) => !r.ok);

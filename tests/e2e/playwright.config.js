@@ -16,7 +16,8 @@ module.exports = defineConfig({
     { name: "mobile", use: { ...devices["iPhone 13"], browserName: "chromium" } },
     // Same iPhone viewport/UA on the real iOS engine (WebKit). Three shipped bugs were iPhone-Safari-only
     // and passed the Chromium project (Known Gap 17). Bare `npx playwright test` runs BOTH projects (needs webkit installed); `npm test` = Chromium only. Run on its own: `npx playwright test --project=webkit`.
-    { name: "webkit", use: { ...devices["iPhone 13"], trace: "retain-on-failure" } },
+    // Tests tagged @nobrowser never open a page (source and string checks): same result on every engine, so once, here not (TCL-b).
+    { name: "webkit", grepInvert: /@nobrowser/, use: { ...devices["iPhone 13"], trace: "retain-on-failure" } },
   ],
   webServer: webServer(port),
 });

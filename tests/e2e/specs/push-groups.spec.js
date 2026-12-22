@@ -135,8 +135,8 @@ test("Arabic: heading, 'Some on' and switch words in Arabic; rows mirror; nothin
   const sw = await head(page).boundingBox();
   expect(sw.x).toBeLessThan(box.x + box.width / 2);          // RTL: the switch sits on the left
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.locator("#pushSec").screenshot({ path: require("path").resolve(__dirname, "../../../docs/qa/wpg/notifications-ar.png") });
+  if (process.env.SHOT_DIR) await page.locator("#pushSec").screenshot({ path: process.env.SHOT_DIR + "/notifications-ar.png" });   // SHOT_DIR=…/docs/qa/wpg
   await page.locator("#langBtn").click();
   await expect(page.locator("#pushKinds .pushmod")).toHaveText(["Events"]);
-  await page.locator("#pushSec").screenshot({ path: require("path").resolve(__dirname, "../../../docs/qa/wpg/notifications-en.png") });
+  if (process.env.SHOT_DIR) await page.locator("#pushSec").screenshot({ path: process.env.SHOT_DIR + "/notifications-en.png" });
 });

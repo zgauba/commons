@@ -1,6 +1,7 @@
 // T5.1 — Events: list, detail (map/list), schema-driven signup, withdraw, stats, "Our Year".
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_PIN, HOME_V12 } = require("./stub");
+const { settle } = require("./settle");
 const { eventsBackend, adminBackend, signIn, LIVE_ID, PAST_ID, SCHEMA, LIVE, PAST, ENTRIES, STATS } = require("./backends");
 
 // Find Me pans the map, and a tap by screen position can land where the pin was, or on a button / the tab bar
@@ -310,7 +311,7 @@ test("'Our Year' stays hidden when the module is off", async ({ page }) => {
   await signIn(page);
   await page.goto("home/");
   await expect(page.locator(".homehead b")).toHaveText("Villa 12");
-  await page.waitForTimeout(300);
+  await settle(page);
   await expect(page.locator("#historySec")).toBeHidden();
 });
 
@@ -608,12 +609,14 @@ test("a tab switch in the middle of a map zoom throws nothing", async ({ page })
   await stubBackend(page, { rpc: eb.rpc });
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
+  await page.clock.install();
   await signIn(page);
   await page.goto("events/?id=" + LIVE_ID);
   await expect(page.locator("#map .leaflet-marker-icon")).not.toHaveCount(0);
   await page.evaluate(() => { map.setZoom(map.getZoom() - 1); document.getElementById("tab-list").click(); });
   await expect(page.locator("#tab-list")).toHaveAttribute("aria-selected", "true");
-  await page.waitForTimeout(500);                                                    // past Leaflet's 250 ms timer
+  await page.clock.runFor(500);                                                      // past Leaflet's 250 ms timer
+  await settle(page);
   expect(errors).toEqual([]);
 });
 
@@ -1007,7 +1010,7 @@ test("header never flashes another community's name while the config loads", asy
   hold();
   await page.goto("events/");
   await expect(page.locator("#homeLink")).toHaveText("Commons");                 // nothing saved yet: neutral
-  await page.waitForTimeout(300);
+  await settle(page, { network: false });
   await expect(page.locator("#homeLink")).toHaveText("Commons");                 // …and stays so while loading
   release();
   await expect(page.locator("#homeLink .lk-place")).toHaveText("E2E Test");

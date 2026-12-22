@@ -1,14 +1,14 @@
 // NTB2 (docs/plans/NTB2-contract.md): iPhone Safari while the account already gets notifications on one of its devices;
-// the bell shows together with the card; the ? Help button in the text colour. Screenshots: NTB_SHOTS=1 → docs/qa/ntb2/.
+// the bell shows together with the card; the ? Help button in the text colour. Screenshots: SHOT_DIR=<folder> → <folder>/ntb2/.
 const { test, expect } = require("@playwright/test");
 const { EP1 } = require("./push-backend");
 const { ntbHub, bell, card, DEV } = require("./ntb-x");
 const fs = require("fs");
 const path = require("path");
 
-const SHOTS = path.join(__dirname, "../../../docs/qa/ntb2");
 async function shot(page, name, loc) {
-  if (!process.env.NTB_SHOTS) return;
+  if (!process.env.SHOT_DIR) return;
+  const SHOTS = path.join(process.env.SHOT_DIR, "ntb2");
   fs.mkdirSync(SHOTS, { recursive: true });
   await (loc || page).screenshot({ path: path.join(SHOTS, name + ".png") });
 }

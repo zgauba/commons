@@ -4,6 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const { stubBackend, ok, raise } = require("./stub");
+const { settle } = require("./settle");
 const { adminBackend, signIn } = require("./backends");
 
 const lastCall = (calls, name) => calls.filter((c) => c.name === name).pop();
@@ -510,7 +511,7 @@ test("publish state review L3/L4: leaving mid-save still publishes; a redraw can
   await page.locator("#langBtn").click();                                // redraw: buttons come back enabled
   await expect(page.locator("#ctSavePub")).toHaveText("حفظ ونشر");
   await page.locator("#ctSavePub").click();
-  await page.waitForTimeout(300);                                        // a second save would have been sent by now
+  await settle(page, { network: false });                       // a second save would have been sent by now
   await page.locator("#ctCancel").click();                               // and leave before the save lands
   await expect(page.locator("#ctNew")).toBeVisible();
   b.st.hold = null; release();

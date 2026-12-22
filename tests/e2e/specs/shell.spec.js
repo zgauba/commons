@@ -299,9 +299,10 @@ test("unsaved choices survive a tab switch and a language toggle; a deploy shows
   await page.addInitScript(() => { window.JC_UPDATE_MS = 300; });
   const b = shellBackend();
   await stubBackend(page, { rpc: b.rpc });
-  let deployed = false;
+  let deployed = false, heads = 0;
   await page.route("**/home/home.js", (route) => {
     if (route.request().method() !== "HEAD") return route.continue();
+    if (!deployed) heads++;
     return route.fulfill({ status: 200, headers: { etag: deployed ? '"v2"' : '"v1"' }, body: "" });
   });
   await signIn(page);
@@ -325,7 +326,7 @@ test("unsaved choices survive a tab switch and a language toggle; a deploy shows
   await page.locator("#mh-app").click();
   await expect(page.locator("#shellSec")).toHaveAttribute("data-no-autoreload", "");
   await page.evaluate(() => { window.__before = true; });
-  await page.waitForTimeout(800);
+  await expect.poll(() => heads).toBeGreaterThan(0);                        // the first check saw the old version
   deployed = true;
   await expect(page.locator("#jcUpdate")).toBeVisible({ timeout: 5000 });
   expect(await page.evaluate(() => window.__before)).toBe(true);

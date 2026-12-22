@@ -44,10 +44,10 @@ const card = (page) => page.locator("#foryou a.fy.ahs");
 const SIGNED_IN = ["./", "events/", "bookings/", "pets/", "cats/", "community/", "marketplace/", "home/", "admin/", "admin/metrics/"];
 const NO_BELL = ["help/", "help/install/", "help/notifications/", "legal/privacy/", "legal/terms/", "account/"];
 
-// screenshots: NTB_SHOTS=1 npx playwright test … writes docs/qa/ntb/<name>.png (looked at, not only saved)
-const SHOTS = path.join(__dirname, "../../../docs/qa/ntb");
+// screenshots: SHOT_DIR=<folder> npx playwright test … writes <folder>/ntb/<name>.png (looked at, not only saved)
 async function shot(page, name, locator) {
-  if (!process.env.NTB_SHOTS) return;
+  if (!process.env.SHOT_DIR) return;
+  const SHOTS = path.join(process.env.SHOT_DIR, "ntb");
   fs.mkdirSync(SHOTS, { recursive: true });
   await (locator || page).screenshot({ path: path.join(SHOTS, name.replace("-denied-", "-blocked-") + ".png") });   // the contract calls this reason "blocked"
 }

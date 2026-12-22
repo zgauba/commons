@@ -3,6 +3,7 @@
 // invite pointing at the Cats page. Plan: docs/plans/CC-community-cats.md (CC-1).
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
+const { settle } = require("./settle");
 const { adminBackend, signIn, tapWhenStill } = require("./backends");
 
 const CATS_ON = Object.assign({}, CONFIG, { modules: Object.assign({}, CONFIG.modules, { cats: { enabled: true } }) });
@@ -878,7 +879,7 @@ for (const [name, open, sel, val] of [
     await page.locator(sel).evaluate((e) => { window.__sel = e; e.dataset.mark = "1"; });
     await page.locator(sel).selectOption(val);
     await page.locator("#caSNote, #caVNote, #caCName").first().focus();                  // focus elsewhere, then check nothing pulls it back
-    await page.waitForTimeout(200);
+    await settle(page);
     expect(await page.locator(sel).evaluate((e) => e === window.__sel && e.dataset.mark === "1")).toBe(true);
     expect(await page.evaluate((s) => document.activeElement === document.querySelector(s), sel)).toBe(false);
   });

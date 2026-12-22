@@ -5,6 +5,7 @@
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const { stubBackend, ok, raise } = require("./stub");
+const { settle } = require("./settle");
 const { adminBackend, signIn } = require("./backends");
 
 test.use({ timezoneId: "Europe/London" });
@@ -304,7 +305,7 @@ test("an answer that lands after leaving changes nothing on screen; the list is 
   const days = calls.filter((c) => c.name === "jc_admin_facility_day").length;
   release();
   await expect.poll(() => calls.filter((c) => c.name === "jc_admin_block_create").length).toBe(1);
-  await page.waitForTimeout(300);
+  await settle(page);
   await expect(page.locator("#msg")).not.toContainText("Blocked");                    // the old screen's answer touches nothing
   expect(calls.filter((c) => c.name === "jc_admin_facility_day").length).toBe(days);
   await page.locator("#cdNext").click();
@@ -372,7 +373,7 @@ test("a slow day that lands after a newer one is dropped", async ({ page }) => {
   await expect(page.locator(".cdlist")).toBeVisible();
   await expect(page.locator("#cdDay")).toHaveText("Thu 12 Nov");
   release();
-  await page.waitForTimeout(300);
+  await settle(page);
   await expect(page.locator("#cdDay")).toHaveText("Thu 12 Nov");
   await expect(page.locator("#cdDate")).toHaveValue("2026-11-12");
   await expect(page.locator(".cdlist li.cd-booked")).toHaveCount(0);                 // the 11th's slots never replace the 12th's

@@ -1,6 +1,7 @@
 // T5.0b — claim a home, pin it, My Home (household, invites, account), tab bar, hub.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN, HOME_V12 } = require("./stub");
+const { settle } = require("./settle");
 
 async function signIn(page, landing) {
   await page.goto("account/");
@@ -350,7 +351,8 @@ test("Find me: centers the map on the phone's location; saving pins that spot", 
   await signIn(page);
   await page.goto("home/?view=pin");
   await page.locator("#locateBtn").click();
-  await page.waitForTimeout(300);
+  await expect.poll(() => page.evaluate(() => map.getCenter().lat.toFixed(4))).toBe("24.5555");   // the location has arrived
+  await settle(page);
   // the phone's location only moves the map — nothing is sent until Save
   expect(calls.some((c) => c.name === "jc_home_pin_set")).toBe(false);
   await page.locator("#savePin").click();
