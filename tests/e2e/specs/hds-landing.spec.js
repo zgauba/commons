@@ -38,29 +38,30 @@ for (const w of [320, 375, 430]) {
       await signedOut(page, lang, w, 800);
       const m = await measure(page);
       const mid = m.header.c, where = `${w}px ${lang}`;
+      // soft: every measurement reports, so a run on the old layout shows each one that fails (contract row 5)
       // row 1: the buttons are one row on the end edge, above the logo
-      expect(Math.abs(m.help.t - m.lang.t), where + " ? and language in one row").toBeLessThanOrEqual(1);
+      expect.soft(Math.abs(m.help.t - m.lang.t), where + " ? and language in one row").toBeLessThanOrEqual(1);
       if (lang === "en") expect(m.lang.r, where + " language on the right edge").toBeGreaterThan(mid);
       else expect(m.lang.l, where + " language on the left edge").toBeLessThan(mid);
-      expect(Math.max(m.help.b, m.lang.b), where + " buttons above the ring").toBeLessThanOrEqual(m.ring.t);
+      expect.soft(Math.max(m.help.b, m.lang.b), where + " buttons above the ring").toBeLessThanOrEqual(m.ring.t);
       // row 2: the large stacked logo, centred
-      expect([m.ring.w, m.ring.h], where + " ring 88 × 88").toEqual([88, 88]);
-      expect(m.vb, where + " the shared mark").toBe("8.5 8.5 79 79");
-      expect(m.brandText, where).toBe(BRAND[lang]);
-      expect(m.brandSize, where + " Commons 44px").toBe("44px");
-      expect(m.brandColor, where + " accent green").toBe(ACCENT);
-      expect(m.brandCut, where + " Commons is never cut").toBe(false);
-      expect(m.brand.t, where + " Commons under the ring").toBeGreaterThanOrEqual(m.ring.b);
-      expect(Math.abs(m.ring.c - mid), where + " ring centred").toBeLessThanOrEqual(1);
-      expect(Math.abs(m.brand.c - mid), where + " Commons centred").toBeLessThanOrEqual(1);
+      expect.soft([m.ring.w, m.ring.h], where + " ring 88 × 88").toEqual([88, 88]);
+      expect.soft(m.vb, where + " the shared mark").toBe("8.5 8.5 79 79");
+      expect.soft(m.brandText, where).toBe(BRAND[lang]);
+      expect.soft(m.brandSize, where + " Commons 44px").toBe("44px");
+      expect.soft(m.brandColor, where + " accent green").toBe(ACCENT);
+      expect.soft(m.brandCut, where + " Commons is never cut").toBe(false);
+      expect.soft(m.brand.t, where + " Commons under the ring").toBeGreaterThanOrEqual(m.ring.b);
+      expect.soft(Math.abs(m.ring.c - mid), where + " ring centred").toBeLessThanOrEqual(1);
+      expect.soft(Math.abs(m.brand.c - mid), where + " Commons centred").toBeLessThanOrEqual(1);
       // row 3: the tagline underneath, centred
-      expect(m.tag.t, where + " tagline under Commons").toBeGreaterThanOrEqual(m.brand.b);
-      expect(m.tagAlign, where).toBe("center");
-      expect(m.tagSize, where + " tagline 17px").toBe("17px");
-      expect(m.tag.w, where + " tagline at most 300px wide").toBeLessThanOrEqual(300);
-      expect(Math.abs(m.tag.c - mid), where + " tagline centred").toBeLessThanOrEqual(1);
-      expect(m.signUp.t, where + " Sign Up after the tagline").toBeGreaterThan(m.tag.b);
-      expect(m.scrolls, where + " nothing overflows sideways").toBe(false);
+      expect.soft(m.tag.t, where + " tagline under Commons").toBeGreaterThanOrEqual(m.brand.b);
+      expect.soft(m.tagAlign, where).toBe("center");
+      expect.soft(m.tagSize, where + " tagline 17px").toBe("17px");
+      expect.soft(m.tag.w, where + " tagline at most 300px wide").toBeLessThanOrEqual(300);
+      expect.soft(Math.abs(m.tag.c - mid), where + " tagline centred").toBeLessThanOrEqual(1);
+      expect.soft(m.signUp.t, where + " Sign Up after the tagline").toBeGreaterThan(m.tag.b);
+      expect.soft(m.scrolls, where + " nothing overflows sideways").toBe(false);
     });
   }
 }
