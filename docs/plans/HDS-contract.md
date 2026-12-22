@@ -6,6 +6,10 @@ No separate plan: one screen, one CSS block, one test. Builds on HDR-b (`docs/pl
 Zeeshan's words (2026-12-22, with an iPhone screenshot of the signed-out home):
 > "The homepage before sign in screenshot is attached... Can we go with the large stacked logo with the sub-line underneath it all center justified below the help and language ? I want the first impression to be better."
 
+Zeeshan on the coordinator's mockup (2026-12-22, claude.ai artifact `MzjfUU1Ru3Bgte47RaznKd`: 88 px ring, 44 px
+wordmark, 17 px tagline, all centred):
+> "yes mockup is great -- make sure the tiles are in the new order we had approved recently"
+
 Today (his screenshot): top row = small dot ring + "Commons" (left), then the "?" and "ع" round buttons (right); under
 them the tagline "Neighborhood software, run by neighbors." right-aligned; then Sign Up / Sign In; then "What you can do
 here" tiles.
@@ -21,18 +25,20 @@ here" tiles.
 | 7 | **Looks right, EN and AR.** Screenshots of the signed-out home at 320 / 375 / 430 px, EN + AR, before (origin/main) and after, looked at; no bare-element restyle; design-guard baseline does not grow | `docs/qa/hds/hds-{before,after}-{320,375,430}-{en,ar}.png`, reviewed in `docs/qa/hds-review-2026-12-22.md`; CI `design-guard` | |
 | 8 | **Help pages.** commons/help checked for any description of the signed-out home's header (EN + AR); updated if one describes it | grep of `commons/help` recorded in the review note (finding: "the language button at the top right of every page" stays true; no text describes the logo or tagline) | |
 | 9 | **Decision recorded.** `docs/plans/ROADMAP.md` has an HDS line with Zeeshan's 2026-12-22 words; `docs/design.md` "Header lockup" names the signed-out hero variant | diff | |
+| 10 | **The signed-out tiles take the approved order.** "What you can do here" on the signed-out page lists Events, Bookings, Marketplace, Borrow, Pets, Cats, The Community — the hub's Explore order approved in HDR (`docs/plans/HDR-contract.md` row 7) — with no Organizer tile, EN + AR; Help pages checked for any description of the signed-out tile order (EN + AR) | `hds-landing.spec.js` "row 10" (exact `data-tile` order; fails on the old order `events, bookings, pets, cats, community, marketplace, borrow`, run recorded in the review note); `landing.spec.js` signed-out order assertions updated to the new order; grep of `commons/help` recorded in the review note | |
 
 Decided (Claude): **size** — ring 88 px, "Commons" 44 px, tagline 17 px (re-agreed above; first agreed 40 / 15). At 375 × 667 this puts the logo block at
 ≈ 70–230 px and Sign Up's bottom near 330 px, so it reads as a hero and Sign Up is on the first screen even with Safari's
 bars (≈ 550 px visible). 88 px ≈ 2.4 × the 36 px header ring; "Commons" at 44 px is ≈ 205 px wide, fits 320 px phones.
-Re-agreed 2026-12-22 (self): #2, #3: the sizes follow the coordinator's mockup shown to Zeeshan (claude.ai artifact
+Re-agreed 2026-12-22: #10 added on Zeeshan's word above ("make sure the tiles are in the new order"): the one
+`landing.js` line that draws the signed-out tiles is edited directly (no other lane edits `landing.js` since #166 merged).
+Re-agreed 2026-12-22 (Zeeshan, mockup approved): #2, #3: the sizes follow the coordinator's mockup shown to Zeeshan (claude.ai artifact
 `MzjfUU1Ru3Bgte47RaznKd`): "Commons" **44 px** (was 40 px), the tagline **17 px** and at most **300 px** wide (was
 15 px, full width), 10 px between ring, name and tagline. Row 2's check now reads 44 px; row 3 adds "17 px, at most 300 px
 wide"; row 4's Sign Up bound is unchanged. Proofs unchanged (`hds-landing.spec.js` asserts the new values).
 
 Decided (Claude): **how** — a CSS block in `commons/assets/home.css` keyed on the picker being shown
-(`header:has(~ #picker:not([hidden]))`), restacking the existing lockup markup. No line in the protected `nav.js` /
-`landing.js` changes or is added, so there are no shared-changes entries. Browsers without `:has` (iOS < 15.4) keep
+(`header:has(~ #picker:not([hidden]))`), restacking the existing lockup markup. The layout change touches no line of `nav.js` / `landing.js`; the only `landing.js` edit is row 10's tile order (one line, edited directly: no other lane edits it since #166 merged), so there are no shared-changes entries. Browsers without `:has` (iOS < 15.4) keep
 today's HDR-b header. The key is the picker page, not "signed out": the signed-in not-member state ("Finish joining") and the network-failure fallback show the same picker page (Sign Up / Sign In, tiles, communities), so they get the same hero, by decision — it is the same first-impression page. The hub never shows `#picker`, so it keeps HDR-b.
 Decided (Claude): the signed-out lockup has no place line (HDR-b: "Commons" alone), so the stack is ring + "Commons" +
 tagline.

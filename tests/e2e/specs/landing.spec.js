@@ -25,11 +25,12 @@ test("signed out: platform entry with Sign Up + Sign In and a Join per community
   await expect(page.locator("#tagline")).toHaveText("Neighborhood software, run by neighbors.");
   await expect(page.locator("#feats li")).toHaveCount(7);
   await expect(page.locator("#feats li svg.ico")).toHaveCount(7);
-  await expect(page.locator("#feats li").nth(3).locator("b")).toHaveText("Cats");
-  await expect(page.locator("#feats li").nth(4)).toContainText("The Community");
-  await expect(page.locator("#feats li").nth(5)).toContainText("Marketplace");
-  await expect(page.locator("#feats li").nth(6)).toContainText("Borrow");
-  await expect(page.locator("#feats li").nth(2).locator("b")).toHaveText("Pets");  // not "Pets of Jubail" — signed-out page is community-agnostic
+  // HDS (Zeeshan 2026-12-22): the hub's tile order (HDR) — Events, Bookings, Marketplace, Borrow, Pets, Cats, The Community
+  await expect(page.locator("#feats li").nth(2)).toContainText("Marketplace");
+  await expect(page.locator("#feats li").nth(3)).toContainText("Borrow");
+  await expect(page.locator("#feats li").nth(5).locator("b")).toHaveText("Cats");
+  await expect(page.locator("#feats li").nth(6)).toContainText("The Community");
+  await expect(page.locator("#feats li").nth(4).locator("b")).toHaveText("Pets");  // not "Pets of Jubail" — signed-out page is community-agnostic
   await expect(page.locator("#feats a.tile[href='#chooseTitle']")).toHaveCount(7);  // LV2: signed out, each tile leads to Join
   await expect(page.locator(".community svg.ico")).toHaveCount(1);
   await expect(page.getByText(/Zero-PII/)).toHaveCount(0);  // removed 2026-11-03

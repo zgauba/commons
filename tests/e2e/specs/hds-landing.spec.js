@@ -107,6 +107,16 @@ for (const w of [320, 375, 430]) {
   }
 }
 
+// row 10: the signed-out tiles take the hub's approved order (HDR row 7, without the Organizer tile)
+test("HDS row 10 signed-out tiles in the hub's order: Events, Bookings, Marketplace, Borrow, Pets, Cats, The Community (EN + AR)", async ({ page }) => {
+  for (const lang of ["en", "ar"]) {
+    await signedOut(page, lang, 375, 800);
+    expect(await page.locator("#feats li").evaluateAll((ns) => ns.map((n) => n.getAttribute("data-tile"))), lang)
+      .toEqual(["events", "bookings", "marketplace", "borrow", "pets", "cats", "community"]);
+    await expect(page.locator('#feats li[data-tile="admin"]'), lang + " no Organizer tile signed out").toHaveCount(0);
+  }
+});
+
 // pictures only when asked (SHOT_DIR=…/docs/qa/hds, SHOT_TAG=before|after), so a suite run leaves the tree clean
 test("HDS row 7 the signed-out home on screen, EN + AR, 320 / 375 / 430", async ({ page }) => {
   const dir = process.env.SHOT_DIR;
