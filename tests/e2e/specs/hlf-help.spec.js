@@ -549,7 +549,9 @@ test("HLF: headers with the ? fit on one line (320/375/393, EN + AR)", async ({ 
       await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
       await page.goto("");
       await expect(page.locator("#picker")).toBeVisible();
-      await fitsOneRow(page, "main > header", `signed-out Commons home ${width} ${lang}`);
+      // HDS (Zeeshan 2026-12-22): signed out, the header is no longer one row: the ? · language row is on top and the
+      // stacked logo under it (hds-landing.spec.js). Its icon row itself still fits on one line
+      await fitsOneRow(page, "main .hdr-actions", `signed-out Commons home ${width} ${lang}`);
     }
   }
 });
