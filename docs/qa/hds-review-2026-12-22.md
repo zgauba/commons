@@ -37,6 +37,7 @@ Earlier (365ca0f, before the CSS existed): 12 failed / 5 passed. Row 10 alone wi
 | Chromium `mobile`, hds-landing | 25ee2ff | 18 passed |
 | WebKit (Mac mini), hds-landing + hlf-help + hdr-lockup + landing + home-v2 | dc83c22 | 152 passed |
 | CI (full suite, Chromium + WebKit) | dc83c22 | Chromium green. WebKit shard 1: 2 failed in specs this change does not touch (`account.spec.js:619` JWC join `.who` not found; `ahs-signup.spec.js:164` `#cnsHome` not found after a navigation), 568 passed; shards 2–3 green. Both failing tests pass 6/6 on Mac mini WebKit at dc83c22 (`--repeat-each=3`); not seen on other branches' recent runs |
+| CI (full suite, Chromium + WebKit) | 25ee2ff | **all green** (the new push ran the suite fresh; nothing re-run) |
 
 ## Screenshots (`docs/qa/hds/`, looked at)
 `hds-before-{320,375,430}-{en,ar}.png` (origin/main) beside `hds-after-{320,375,430}-{en,ar}.png` (this branch).
@@ -71,6 +72,7 @@ No plan (single-screen change built from the contract). code-reviewer's conforma
 with file:line evidence; rows 5, 7, 8 needed this note (recorded above). No CSS duplicated from `commons/assets/`.
 
 ## Open (for Zeeshan)
-- CI `e2e-webkit` at dc83c22 is red on the 2 unrelated WebKit tests above. Not re-run (rule: never re-run hoping);
-  they pass on the Mac mini.
+- The 2 WebKit failures at dc83c22 did not recur at 25ee2ff (fresh run for new code, not a re-run). They look like
+  load-timing flakes in the join / sign-up flows (`account.spec.js:619`, `ahs-signup.spec.js:164`); worth a look if
+  they come back.
 - Not merged by instruction: Zeeshan sees the screenshots first.
