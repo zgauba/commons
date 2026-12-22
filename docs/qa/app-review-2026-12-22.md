@@ -68,3 +68,11 @@ Account for a moved thing (allowed leftovers only).
 - CI on 753136e: webkit shard 2 failed `hds2-flash.spec.js:51` ("page.goto … interrupted by another navigation"), the
   sign-in redirect race already on main and fixed in TCL (#174, 032d7a0). The same one-line test fix is cherry-picked
   here so this PR's CI proves the suite; identical lines, so whichever merges second sees no conflict.
+
+## Evaluator round 2 and acceptance (2026-12-22)
+
+- Evaluator round 2: PASS 10, HUMAN 1 (row 11). `EVALUATOR: NOT READY head=e37fedb contract=c3b94066`, with row 11 as
+  the only open item. A2 re-run by the evaluator: home:242 and app-tab row 5 both red.
+- Row 11: Zeeshan accepted S1–S5 on 2026-12-22 ("merge all and accept"), recorded in `APP-shared-changes.md`.
+- origin/main (with #174 TCL) merged into the branch, with no conflicts. The branch has no `waitForTimeout`, and every
+  screenshot is behind `SHOT_DIR`.

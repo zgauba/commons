@@ -15,3 +15,5 @@ merge. Every change is a moved link target or a new key; nothing is restyled, no
 Not protected, changed on the branch: `commons/home/home.js`, `commons/assets/strings/{ahs,ntb,hv2,wp}.js` (lane packs:
 "My Home → Account" → "My Home → App", AR "منزلي ← الحساب" → "منزلي ← التطبيق"), `commons/help/content-start.js`,
 `commons/help/content-organizers.js`.
+
+Accepted: Zeeshan, 2026-12-22, "merge all and accept" (in session, after the S1–S5 list was put to him). Row 11's HUMAN item.
