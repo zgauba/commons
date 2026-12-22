@@ -15,8 +15,7 @@ const SPORTS = {
 
 // Premortem 2 (silent zero-output): a screen that prints a built-in module name directly would never show a
 // rename. Only api.js (the fallback inside jcModName / jcModTitle) may read these keys.
-test("no screen reads a built-in section name except through jcModName / jcModTitle", async ({ browserName }) => {
-  test.skip(browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL
+test("no screen reads a built-in section name except through jcModName / jcModTitle", async () => {
   const fs = require("fs"), path = require("path");
   const root = path.join(__dirname, "../../../commons");
   const files = [];

@@ -10,7 +10,7 @@ Scope: `tests/e2e/specs/` and `docs/` only. No app file, no Help page, nothing i
 | 1 | No spec waits a fixed time: `waitForTimeout` appears nowhere in `tests/e2e/specs/` | `grep -rc waitForTimeout tests/e2e/specs` sums to 0 (was 28 in 14 files) || Pass: 0 (2026-12-22) |
 | 2 | Each replaced wait still catches the bug it guards: for each of the three new kinds of wait (sentinel round trip, all requests answered, fake clock) plus the shrink and held-save cases, break the app line, a named test goes red on Chromium, restore the line | Mutation table below (6 mutations, 6 red) || Pass: 6 of 6 red |
 | 3 | A normal test run leaves the working tree clean: no spec writes into `docs/qa` unless `SHOT_DIR` is set | The 24 changed specs run on Chromium, then `git status --porcelain` shows only this change's own files; `grep` finds no unguarded `screenshot({ path` under `docs/qa` || Pass: 790 passed; only this change's files in `git status`; no unguarded writes |
-| 4 | Tests with no page run once, on Chromium only (existing `strings-parity` pattern), and still run there | `--list --project=webkit` shows them skipped; `--project=mobile` runs them || Pass: the 8 files on WebKit 137 run + 33 skipped (5 skipped before); on Chromium 170 run, 0 skipped |
+| 4 | Moved out: tests with no page running on WebKit too | Split into its own PR (TCL-b): CI rule R9 refuses any `.skip`, so it uses a `@nobrowser` tag and `grepInvert` in `playwright.config.js`, a gate file that needs Zeeshan's "merge" | Moved |
 | 5 | The whole suite is green on Chromium and WebKit in CI, and the 13 specs where sleeps were replaced pass 3 times in a row locally on Chromium | CI run on the PR; local `--repeat-each=3` result || Local Pass: `--repeat-each=3`, 1,758 passed, 0 flaky (4.6 min); CI: see PR |
 | 6 | Help pages | none: tests only, no screen or wording changes | n/a |
 
@@ -57,7 +57,7 @@ Each line was restored with `git checkout` after its run; `git diff -- commons/`
 
 ## Not done, and why
 
-- The tagged-project alternative for row 4 (a `@nobrowser` tag with `grepInvert` in `playwright.config.js`) was
-  dropped for the `test.skip(browserName !== "chromium")` pattern `strings-parity.spec.js` already used: same
-  effect, and the Playwright config (a gate file) stays untouched. Measured cost of these tests on WebKit before the
-  change: 50 tests, 21 s summed per run.
+- Row 4 first used the `test.skip(browserName !== "chromium")` pattern `strings-parity.spec.js` already had. CI's
+  repo-rules R9 refuses any added `.skip` line (CI run on #174), so row 4 moved to its own PR (TCL-b) with a
+  `@nobrowser` tag and `grepInvert` on the WebKit project in `playwright.config.js`. That file is a gate file, so
+  TCL-b waits for Zeeshan's "merge". Measured cost of these tests on WebKit: 50 tests, 21 s summed per run.

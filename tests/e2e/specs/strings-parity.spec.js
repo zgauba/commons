@@ -6,7 +6,6 @@
 //    (jcT(a ? "x" : "y")). An argument built with "+" ("prefix_" + value) can't be checked statically and is skipped.
 //    (jcShowErr takes an error CODE and jcShowOk final text — neither is a key, so neither is scanned.)
 const { test, expect } = require("@playwright/test");
-test.skip(({ browserName }) => browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL: no page, same result on every engine
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
@@ -59,6 +58,7 @@ function keysIn(arg) {
 }
 
 test.describe("strings dictionary (EN/AR)", () => {
+  test.skip(({ browserName }) => browserName !== "chromium", "pure Node checks: run once, not per browser");
 
   test("every EN key has an AR key, and the reverse", () => {
     const en = Object.keys(S.en), ar = Object.keys(S.ar);
