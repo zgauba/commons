@@ -129,14 +129,15 @@ a.tile:active{background:var(--jc-surface-2)}
    it all center justified below the help and language"). Signed out only: keyed on the picker being shown, so the
    signed-in hub keeps the HDR-b header. The ? · language row stays on the end edge; under it the shared ring at 88 px
    over "Commons" at 44 px, then the tagline at 17 px (at most 300 px wide), each centred
-   (sizes from the coordinator's mockup, claude.ai artifact MzjfUU1Ru3Bgte47RaznKd). A browser without :has keeps the HDR-b header. */
-header:has(~ #picker:not([hidden])){display:grid; grid-template-columns:minmax(0, 1fr); justify-items:center; gap:0; margin-bottom:22px}
-header:has(~ #picker:not([hidden])) .hdr-side{display:contents}
-header:has(~ #picker:not([hidden])) .hdr-actions{order:-1; justify-self:end}
-header:has(~ #picker:not([hidden])) > div:first-child{margin-top:10px; max-width:100%}
-header:has(~ #picker:not([hidden])) .lockup{flex-direction:column; gap:10px}
-header:has(~ #picker:not([hidden])) .lockup .lk-ring{flex:0 0 88px; width:88px; height:88px}
-header:has(~ #picker:not([hidden])) .lockup .lk-name{align-items:center; text-align:center; max-width:100%}
-header:has(~ #picker:not([hidden])) .lockup .lk-brand{font-size:44px; line-height:48px}
-header:has(~ #picker:not([hidden])) .tagline{margin:10px 0 0; font-size:17px; line-height:1.35; text-align:center; max-width:min(300px, 100%)}
+   (sizes from the coordinator's mockup, claude.ai artifact MzjfUU1Ru3Bgte47RaznKd). A browser without :has keeps the HDR-b header.
+   HDS2: also while nothing is decided for a visitor with no stored session (html.jc-so, so-early.js), never once the hub shows. */
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])){display:grid; grid-template-columns:minmax(0, 1fr); justify-items:center; gap:0; margin-bottom:22px}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .hdr-side{display:contents}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .hdr-actions{order:-1; justify-self:end}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) > div:first-child{margin-top:10px; max-width:100%}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup{flex-direction:column; gap:10px}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-ring{flex:0 0 88px; width:88px; height:88px}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-name{align-items:center; text-align:center; max-width:100%}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-brand{font-size:44px; line-height:48px}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .tagline{margin:10px 0 0; font-size:17px; line-height:1.35; text-align:center; max-width:min(300px, 100%)}
 /* === HDS end === */
