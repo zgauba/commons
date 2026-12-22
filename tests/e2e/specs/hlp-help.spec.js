@@ -60,7 +60,8 @@ const blockCounts = (page) => page.locator("article.legal").evaluate((a) => {
 });
 
 // ---------- row 9: the structure takes a page with one entry ----------
-test("every page in the list has a folder, an index.html and text in both languages", () => {
+test("every page in the list has a folder, an index.html and text in both languages", ({ browserName }) => {
+  test.skip(browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL
   for (const p of H.pages) {
     expect(fs.existsSync(path.join(ROOT, "help", p.slug, "index.html")), p.slug).toBe(true);
     for (const l of ["en", "ar"]) expect(H.text[p.slug] && H.text[p.slug][l] && H.text[p.slug][l].title, p.slug + " " + l).toBeTruthy();
@@ -70,7 +71,8 @@ test("every page in the list has a folder, an index.html and text in both langua
 });
 
 // ---------- row 4: the guide names only real buttons ----------
-test("every {{key}} in the guide is a real app string in EN and AR; no hand-typed bold; no stray markup", () => {
+test("every {{key}} in the guide is a real app string in EN and AR; no hand-typed bold; no stray markup", ({ browserName }) => {
+  test.skip(browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL
   for (const [slug, t] of Object.entries(H.text)) for (const l of ["en", "ar"]) {
     const strs = [];
     for (const s of t[l].sections || []) { strs.push(s.h); for (const b of s.b) typeof b === "string" ? strs.push(b) : strs.push(...(b[0] === "note" ? [b[1]] : b[0] === "say" ? ["{{" + b[1] + "}}"] : b[1].flat(2))); }
@@ -246,7 +248,8 @@ for (const [phone, ua] of [["iphone", null], ["android", UA.android], ["samsung"
     await expect(page.locator("#jcBackBtn")).toHaveAttribute("aria-label", S[lang].back);
   });
 }
-test("install page research file names a source and a version for each phone", () => {
+test("install page research file names a source and a version for each phone", ({ browserName }) => {
+  test.skip(browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL
   const f = fs.readFileSync(path.join(__dirname, "../../../docs/qa/hlp/install-pictures-research.md"), "utf8");
   for (const k of ["iphone-share-bottom-toolbar", "chrome-more-menu-add-to-home-screen", "samsung-hamburger-bottom-right-add-page-to-home-screen", "support.apple.com", "developer.chrome.com", "ushl.samsung.com", "iOS 27", "Chrome 68"]) expect(f).toContain(k);
 });
@@ -584,7 +587,8 @@ function sectionText(slug, lang, id) {
   const sec = H.text[slug][lang].sections.find((s) => s.id === id);
   return JSON.stringify(sec.b).replace(/\{\{(\w+)\}\}/g, (m, k) => S[lang][k] || m);
 }
-test("HDR-c row 11: Help says the Organizer tile exists, only My Home is always in the bar, Organizer can be hidden (EN + AR)", () => {
+test("HDR-c row 11: Help says the Organizer tile exists, only My Home is always in the bar, Organizer can be hidden (EN + AR)", ({ browserName }) => {
+  test.skip(browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL
   for (const [lang, tile, only, hide] of [["en", "Organizer tile", "only button that is always there", "hide or move Organizer"], ["ar", "بطاقة التنظيم", "الزر الوحيد الذي يظهر دائماً", "إخفاء التنظيم"]]) {
     expect(sectionText("home", lang, "commons-home")).toContain(tile);
     expect(sectionText("home", lang, "bottom-bar")).toContain(only);

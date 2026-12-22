@@ -4,6 +4,7 @@
 // by TCP a second or more later, so pages lost their last scripts for seconds (account:455, ahs-foryou:51, ...).
 // Each fetch here must finish well under TCP's first retry (1 s): a drop-and-retry shows as >= 1 s.
 const { test, expect } = require("@playwright/test");
+test.skip(({ browserName }) => browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL: no page, same result on every engine
 const net = require("net");
 
 const BURST = 80;           // two WebKit page loads at the same moment, with room to spare

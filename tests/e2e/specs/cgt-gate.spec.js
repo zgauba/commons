@@ -7,7 +7,7 @@ const { stubBackend, ok, raise, MEMBER_NO_HOME, HOME_V12 } = require("./stub");
 const BANNER_EN = "A new version of Commons is ready. Tap to refresh.";
 const BANNER_AR = "نسخة جديدة من كومنز جاهزة. اضغط للتحديث.";
 const GENERIC = /Something went wrong|حدث خطأ ما/;
-const SHOTS = path.join(__dirname, "../../../docs/qa/cgt");
+const SHOTS = process.env.SHOT_DIR;   // pictures only when asked (SHOT_DIR=…/docs/qa/cgt), so a suite run leaves the tree clean
 
 const ar = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
 
@@ -128,13 +128,13 @@ for (const lang of ["en", "ar"]) {
     await expect(banner).toBeVisible({ timeout: 5000 });
     const read = (b) => ({ text: b.textContent, style: b.getAttribute("style"), tag: b.tagName, parent: b.parentElement.tagName });
     const deploy = await banner.evaluate(read);
-    await page.screenshot({ path: path.join(SHOTS, `banner-${lang}-deploy.png`) });
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `banner-${lang}-deploy.png`) });
     // out-of-date path: a fresh page (no deploy), the join answers APP_OUTDATED
     deployed = false;
     await joinTicked(page);
     await expect(banner).toBeVisible();
     const outdated = await banner.evaluate(read);
-    await page.screenshot({ path: path.join(SHOTS, `banner-${lang}-outdated.png`) });
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `banner-${lang}-outdated.png`) });
     expect(outdated).toEqual(deploy);
     expect(outdated.text).toBe(lang === "ar" ? BANNER_AR : BANNER_EN);
   });

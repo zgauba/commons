@@ -14,7 +14,8 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
-test("manifest: 200, valid JSON, installed name Commons, start_url/scope inside /commons/, no shortcuts", async ({ request, baseURL }) => {
+test("manifest: 200, valid JSON, installed name Commons, start_url/scope inside /commons/, no shortcuts", async ({ browserName, request, baseURL }) => {
+  test.skip(browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL
   const res = await request.get("manifest.webmanifest");
   expect(res.status()).toBe(200);
   const m = JSON.parse(await res.text());
@@ -33,7 +34,8 @@ test("manifest: 200, valid JSON, installed name Commons, start_url/scope inside 
   }
 });
 
-test("manifest icons: each is a 200 PNG at its declared size; maskable 512 + any 192/512 present", async ({ request }) => {
+test("manifest icons: each is a 200 PNG at its declared size; maskable 512 + any 192/512 present", async ({ browserName, request }) => {
+  test.skip(browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL
   const m = JSON.parse(await (await request.get("manifest.webmanifest")).text());
   expect(m.icons.map((i) => `${i.sizes} ${i.purpose}`).sort()).toEqual(["192x192 any", "512x512 any", "512x512 maskable"]);
   for (const icon of m.icons) {
@@ -89,7 +91,8 @@ for (const path of PAGES) {
   });
 }
 
-test("404 page stays static: no manifest link", async ({ request }) => {
+test("404 page stays static: no manifest link", async ({ browserName, request }) => {
+  test.skip(browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL
   const html = await (await request.get("404.html")).text();
   expect(html).not.toContain('rel="manifest"');
 });

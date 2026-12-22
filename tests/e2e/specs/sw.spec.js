@@ -1,6 +1,7 @@
 // WP-b — commons/sw.js caches nothing and only shows pushes / opens the app (docs/plans/WP-b-contract.md row 6).
 // Node only (no browser page): the worker runs in a vm with a fake `self`, registration and clients.
 const { test, expect } = require("@playwright/test");
+test.skip(({ browserName }) => browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL: no page, same result on every engine
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");

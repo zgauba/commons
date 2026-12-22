@@ -3,6 +3,7 @@
 // A label is any jcT/jcFmt key rendered as the text of a <button>, or of an <a>/<label> with class btn.
 // Attribute text (aria-label, title) is not a label. Small words (a, the, of, …) stay lowercase.
 const { test, expect } = require("@playwright/test");
+test.skip(({ browserName }) => browserName !== "chromium", "pure Node checks: run once, not per browser");   // TCL: no page, same result on every engine
 const fs = require("fs");
 const path = require("path");
 const { loadStrings } = require("./strings-load");

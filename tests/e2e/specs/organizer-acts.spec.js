@@ -4,6 +4,7 @@
 // clear its own supply by tapping the pressed level again.
 const { test, expect } = require("@playwright/test");
 const { stubBackend } = require("./stub");
+const { settle } = require("./settle");
 const { dayBackend, adminBackend, signIn, DAY_ID } = require("./backends");
 
 const rpcCalls = (calls, name) => calls.filter((c) => c.kind === "rpc" && c.name === name);
@@ -151,7 +152,7 @@ test("supply: set a level, then Clear Supply (exact args); the pressed level sen
   await card(page, "12").locator('[data-su="supply"]').click();
   await expect(panel.locator('[data-level="2"]')).toHaveAttribute("aria-pressed", "true");
   await panel.locator('[data-level="2"]').click();
-  await page.waitForTimeout(200);
+  await settle(page);
   expect(rpcCalls(calls, "jc_admin_entry_live_set")).toHaveLength(1);
   await panel.locator("[data-supclear]").click();
   await expect(page.locator("#msg")).toHaveText("Villa 12's supply level is cleared.");
@@ -164,7 +165,7 @@ test("remove a sign-up: the confirm names the home, dismissing sends nothing, no
   let asked = "";
   page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
   await card(page, "12").locator('[data-su="withdraw"]').click();
-  await page.waitForTimeout(200);
+  await settle(page);
   expect(asked).toContain("Villa 12");
   expect(rpcCalls(calls, "jc_admin_entry_withdraw")).toHaveLength(0);
   await expect(card(page, "12")).toHaveCount(1);
@@ -254,7 +255,7 @@ test("organizer: one write at a time across cards — a tap on another home whil
   await card(page, "14").locator('[data-su="done"]').click();   // still in flight
   page.once("dialog", (d) => d.accept());
   await card(page, "7").locator('[data-su="withdraw"]').click();
-  await page.waitForTimeout(300);
+  await settle(page, { network: false });
   expect(rpcCalls(sb.calls, "jc_admin_entry_live_set")).toHaveLength(1);
   expect(rpcCalls(sb.calls, "jc_admin_entry_withdraw")).toHaveLength(0);
   release();
