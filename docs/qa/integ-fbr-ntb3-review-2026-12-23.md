@@ -13,4 +13,13 @@
 Code review: Critical 0, High 0, Medium 1 (fixed), Low 2. Local run (2026-12-23, `--project=mobile`): ntb-card, ntb2, ahs-foryou, home-v2, strings-parity, ntb-bell, ntb-header, ahs-install, ahs-signup, cns-consent, account, admin-admins, cats, help, hlf-help, hlp-help — 433 passed. Full suite: CI.
 
 ## Evaluator
-See the Merge evidence section (recorded after the final round).
+- Round 1 (9d58576, contract 5df705c7): NOT READY. No browser specs run (another lane's run active); rows 9, 10 failed for the missing shared-changes notes (fixed); no intent record for the contract (since recorded).
+- Round 2 (6db562c, contract 041b48b5): NOT READY. PASS 9. Mac mini `--project=mobile` run of 14 spec files: 526 passed; CI green on 6db562c incl. e2e + e2e-webkit shards. Row 4 FAIL (ROADMAP diff had the extra line-36 edit asked for by the coordinator), row 9 grep case, intent row.
+- Round 3 (10213b0, contract d9bcbb40): NOT READY. PASS 9 · HUMAN 2 (rows 4 and 9: the builder's own re-agreements, judged weaker, wording and ROADMAP line 36) · FAIL 1 (intent row: the contract as first added, 5df705c7, has only an intent FIX; PASS records exist for 041b48b5 and d9bcbb40, the re-agreed versions). Code unchanged since round 2 (docs-only commits).
+- Intent check: PASS on d9bcbb40 (B5 moved to its own PR, decided by the coordinator).
+- What clears it: Zeeshan accepts rows 4 and 9 as written and lets the later intent PASS stand.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=10213b07ddafc8b2094f7a45c986c8cfbf0b3a52 contract=d9bcbb40
+CODE-REVIEW: critical=0 high=0 head=9d585767ac86ca4e1027f46acf59aa2c4480931a
