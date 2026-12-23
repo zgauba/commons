@@ -55,6 +55,16 @@ for new buttons, no chips, RTL mirrored in Arabic.
   first #3 line is superseded by the third and can be struck) and **#8** (`ca_cats_none` kept: `cats/reports.js` reads it).
 - Review `docs/plans/FRM-a-shared-changes.md` S1–S8 for integration.
 
+## Zeeshan's acceptance (2026-12-23)
+
+Zeeshan, in session, verbatim: "accept FRM-a rows 3 and 8; merge zgauba/commons#187".
+- Row 3: the Borrow button keeps the existing label "Lend Something" (`mk_b_post`) instead of a new "Post Something to
+  Lend"; The Community gives a member with no home the existing Claim My Home button (`#cmClaim`). The first
+  "Re-agreed … #3" line in the contract (contract line 36, "no new [button] is added") is superseded by the third #3 line
+  and is struck here, not in the contract (editing it would change the contract's hash).
+- Row 8: `ca_cats_none` kept (read by `commons/cats/reports.js:79`), listed as S8 in `FRM-a-shared-changes.md`.
+The evaluator's round-2 NOT READY (PASS 6 / HUMAN 2 / FAIL 0) stands as recorded; the merge is on Zeeshan's typed word.
+
 ## Merge evidence
 TIER: 2
 EVALUATOR: NOT READY head=dcbf17787356bd5ce5eaf44e89091d68c9e0d43e contract=0125534f
