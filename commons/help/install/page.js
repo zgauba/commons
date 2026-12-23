@@ -30,7 +30,9 @@ function render(){
       jcInstallStepsHtml(p, { turnOn: true }) +
       (p === "iphone" ? '<p class="help">' + esc(jcT("ahs_already")) + '</p>' : '') +
     '</div>' +
+    jcFeedbackAskHtml("helpAsk") +                                  /* FBR: every Help page ends with Ask Us */
     '<a class="btn ghost" id="toHome" href="../../">' + esc(jcT("ahs_back_home")) + '</a>';
+  jcFeedbackAskWire("helpAsk", "help/install");
   jcHelpPin();
   jcInstallWire();
   jcTabsWire("ph-", keys, function(k){ shown = k === "here" ? here : k; render(); });

@@ -147,15 +147,9 @@ var VIEWS = {
         (organizer ? '<a class="btn" id="toAdmin" href="../admin/">' + esc(jcT("mh_organizer")) + '</a>' : '') +
         shellHtml() +
         pushHtml() +
-        /* T5.3 feedback: goes to the person who runs Commons, with this home (said up front) */
-        '<div class="section" id="feedback"><h2>' + esc(jcT("fb_title")) + '</h2><form class="panel" id="fbForm" novalidate>' +
-          '<div class="opts" role="group" aria-label="' + esc(jcT("fb_kind")) + '">' + ["idea", "problem", "other"].map(function(k){
-            return '<button type="button" data-fbkind="' + k + '" aria-pressed="' + (fbKind === k) + '">' + esc(jcT("fb_kind_" + k)) + '</button>';
-          }).join("") + '</div>' +
-          '<textarea id="fbBody" rows="4" maxlength="1000" dir="auto" aria-label="' + esc(jcT("fb_title")) + '" placeholder="' + esc(jcT("fb_placeholder")) + '"></textarea>' +
-          '<p class="help">' + esc(jcFmt("fb_disclosure", { h: homeTitle() })) + '</p>' +
-          '<button class="btn" type="submit" id="fbSend">' + esc(jcT("fb_send")) + '</button>' +
-        '</form></div>' +
+        /* T5.3 feedback, FBR: the shared form (assets/feedback.js): the reason, contact permission, who reads it */
+        '<div class="section" id="feedback"><h2>' + esc(jcT("fb_title")) + '</h2>' +
+          jcFeedbackInline({ cfg: cfg, page: "home", email: acct.email || state.email || "" }) + '</div>' +
         (organizer ? '' : '<p class="help orglink"><a id="toAdmin" href="../admin/">' + esc(jcT("mh_have_code")) + '</a></p>');
     } else if (mhTab === "account") {
       body =
@@ -301,7 +295,10 @@ function claimForm(editing){
             (open ? '' : ' disabled') + ' aria-pressed="' + (claimSel.village === v.key) + '">' + esc(name) +
             '<small>' + esc(open ? (other || "") : jcFmt("claim_upcoming", { d: v.delivery || "" })) + '</small></button>';
         }).join("") +
-      '</div></fieldset>' +
+      '</div>' +
+      /* FBR: a village missing from the list goes to the person who runs Commons as Something's Wrong (sign-up only) */
+      (editing ? '' : '<div class="row"><button class="btn ghost" type="button" id="villageMissing">' + esc(jcT("fbr_village_missing")) + '</button></div>') +
+      '</fieldset>' +
       '<fieldset><legend>' + esc(jcT("claim_type")) + '</legend><div class="seg">' +
         ["villa", "townhouse", "apartment"].map(function(t){
           return '<button type="button" class="choice" data-type="' + t + '" aria-pressed="' + (claimSel.type === t) + '">' +
@@ -327,6 +324,7 @@ function claimForm(editing){
   /* no villages = the community config didn't load: say so, never an empty form */
   if (!villages.length) showErr("NETWORK");
   on("back", function(){ show("myhome"); });
+  on("villageMissing", function(){ jcFeedbackOpen({ reason: "problem", page: "signup/village", cfg: cfg, text: jcT("fbr_village_text") }); });   /* FBR */
   if (!editing) el("cnsHome").addEventListener("change", function(){ homeAgreed = this.checked; });
 
   Array.prototype.forEach.call(document.querySelectorAll("[data-village]"), function(b){
@@ -659,37 +657,14 @@ function wirePush(){
   });
 }
 
-/* ---------- feedback (T5.3) ---------- */
-var fbKind = "idea", fbDraft = "";
+/* ---------- feedback (T5.3; FBR: the form and its draft live in assets/feedback.js) ---------- */
 function wireFeedback(){
-  var f = el("fbForm");
-  if (!f) return;
-  var t = el("fbBody");
-  t.value = fbDraft;                       /* survives a language switch / tab change */
-  t.addEventListener("input", function(){ fbDraft = t.value; });
-  Array.prototype.forEach.call(f.querySelectorAll("[data-fbkind]"), function(b){
-    b.addEventListener("click", function(){
-      fbKind = b.dataset.fbkind;
-      Array.prototype.forEach.call(f.querySelectorAll("[data-fbkind]"), function(x){ x.setAttribute("aria-pressed", String(x === b)); });
-    });
-  });
+  if (!el("fbForm")) return;
+  jcFeedbackWire();                        /* the draft survives a language switch / tab change */
   if (location.hash === "#feedback") {
-    el("feedback").scrollIntoView(); t.focus();
+    el("feedback").scrollIntoView(); el("fbBody").focus();
     jcSetUrl(location.search.slice(1) || null);   /* drops the #fragment; once, not on every redraw */
   }
-  f.addEventListener("submit", function(e){
-    e.preventDefault();
-    var body = t.value.trim();
-    if (!body) return showErr("FB_EMPTY");
-    busy("fbSend", true);
-    var sent = t.value;
-    rpc("jc_feedback_send", { p_kind: fbKind, p_body: body, p_page: null })
-      .then(function(){
-        var t2 = el("fbBody");                 /* the form may have been redrawn meanwhile */
-        if (t2 && t2.value === sent) { t2.value = ""; fbDraft = ""; }   /* keep anything typed while sending */
-        busy("fbSend", false); showOk(jcT("fb_sent"));
-      }, function(err){ busy("fbSend", false); showErr(err.code); });
-  });
 }
 
 function doInvite(){

@@ -214,11 +214,13 @@ for (const slug of ["index", ...SLUGS]) for (const lang of ["en", "ar"]) {
 }
 
 // ---------- row 7 (overflow part): nothing wider than the phone ----------
-test("no page scrolls sideways at phone width, EN and AR", async ({ page }) => {
+// FBR row 9: every Help page ends with "Didn't Find Your Answer? Ask Us" (the same sweep: every page, EN and AR)
+test("no page scrolls sideways at phone width, EN and AR; every page ends with Ask Us", async ({ page }) => {
   for (const lang of ["en", "ar"]) for (const slug of ["index", ...SLUGS]) {
     await open(page, slug === "index" ? "help/" : `help/${slug}/`, { lang });
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(over, `${slug} ${lang}`).toBeLessThanOrEqual(0);
+    await expect(page.locator("#helpAsk"), `${slug} ${lang}`).toHaveText(S[lang].fbr_help_ask);
   }
 });
 

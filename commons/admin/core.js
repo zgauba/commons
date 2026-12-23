@@ -24,6 +24,8 @@ var OPEN_COURT = new URLSearchParams(location.search).get("court");   /* from a 
 var OPEN_PET = new URLSearchParams(location.search).get("pet");       /* R5d-1: from an animal's Admin button on Pets */
 /* CC-7c: Reported strays moved to the Cats page's Reports tab (CC-7b) — an old ?open=reports link goes there */
 var TO_CATS = new URLSearchParams(location.search).get("open") === "reports";
+/* FBR: ?open=requests (the Cats page's link for coordinators) opens Organizer Tools → Requests */
+var OPEN_REQUESTS = new URLSearchParams(location.search).get("open") === "requests";
 if (TO_CATS) location.replace("../cats/?tab=reports");
 /* #eventadmin=<token> — a community admin's grant link for one event (T5.2 PR B): asked, never auto-accepted.
    EAL: the token rides in the fragment like #admininvite= below (no access log, no Referer, never in the sign-in
@@ -133,6 +135,7 @@ var su = null;            /* sign-ups view (T5.2 PR 4): { ev, list (jc_admin_ent
 var pm = null;            /* pin move: { x (an entry of su.list) } */
 var owner = false;        /* jc_me_get.is_owner — the platform owner reads feedback (T5.3) */
 var fb = null;            /* jc_feedback_list: { unread, items } */
+var rq = null;            /* FBR jc_feedback_area_list: { areas, open, items } — this person's sections' requests */
 var resolving = false;    /* a Mark Resolved is in flight */
 /* the organizer home's sub-menu (?tab=); which tabs a person sees: adminTabs() */
 var admTab = new URLSearchParams(location.search).get("tab") || "events";
@@ -251,7 +254,9 @@ function isEventAdmin(){ return adminEvents.length > 0; }
 function isCourtsAdmin(){ return has("bookings") || has("community"); }
 function isPetsAdmin(){ return has("pets") || has("community"); }
 /* R4b-1a: a courts (bookings) admin gets in too — Community tab now, the Courts tab in R4b-1b */
-function canEnter(){ return isOrganizer() || isEventAdmin() || owner || has("bookings") || has("pets"); }
+/* FBR: the sections whose admins read requests (Bookings, Events, The Community, Cats); Cats coordinators get in for Requests */
+function isAreaAdmin(){ return ["bookings", "events", "community", "cats"].some(has); }
+function canEnter(){ return isOrganizer() || isEventAdmin() || owner || has("bookings") || has("pets") || has("cats"); }
 function byId(id){ return events.filter(function(e){ return e.id === id; })[0]; }
 function fmtDate(iso){
   if (!iso) return "";
@@ -287,6 +292,7 @@ function fail(e){
   admining = null; adminsData = null; closing = null; su = null; pm = null; ad = null; adBusy = false;
   hh = null; hlog = null; health = null; ct = null; ctEd = null; ctBusy = false; cd = null; cdBusy = false;   /* a right that ended must not leave its data cached (security L5) */
   pa = null; paBusy = false; paSeq++;
+  rq = null;                                                                     /* FBR */
   rpc("jc_me_get").then(function(me){
     scopes = me.admin_scopes || []; adminEvents = me.admin_events || []; owner = !!me.is_owner;
     if (!canEnter()) { show("lock"); return showErr("NOT_ADMIN"); }
@@ -303,7 +309,7 @@ function show(name){
   /* back, in the top bar: sign-ups → the events list; pin move → the sign-ups */
   jcBack(name === "signups" ? leaveSignups
        : name === "pinmove" ? function(){ pm = null; show("signups"); }
-       : name === "feedback" || name === "health" || name === "households" || name === "admins" || name === "codes" || name === "access" || name === "petsgroup" || name === "modules"
+       : name === "feedback" || name === "requests" || name === "health" || name === "households" || name === "admins" || name === "codes" || name === "access" || name === "petsgroup" || name === "modules"
          ? function(){ show("home"); }
        : name === "names" ? mnBack
        : name === "adminlog" ? function(){ show("households"); }
@@ -580,6 +586,8 @@ function admCommunityHtml(){
     setRow("mdOpen", jcT("adm_md_open"), jcT("adm_row_modules_d")),
     setRow("ciOpen", jcT("adm_ci_open"), jcT("adm_row_info_d")),   /* R6 */
     setRow("codesOpen", jcT("adm_codes"), jcT("adm_row_codes_d")));
+  if (isAreaAdmin()) rows.push(setRow("rqOpen", jcT("fbr_rq_title"),            /* FBR: the open count lands later (rqButton) */
+    rq && rq.open ? jcFmt("fbr_rq_open", { n: rq.open }) : jcT("fbr_rq_row_d"), !!(rq && rq.open)));
   if (owner) rows.push(setRow("fbOpen", jcT("adm_fb_title"),
     fb && fb.unread ? jcFmt("adm_fb_unread", { n: fb.unread }) : jcT("adm_row_fb_d"), !!(fb && fb.unread)));
   if (owner) rows.push(setRow("metOpen", jcT("met_open"), jcT("met_row_d")));              /* MET */

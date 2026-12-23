@@ -1,0 +1,375 @@
+// FBR-b (docs/plans/FBR-contract.md rows 1, 4, 5, 7 app half, 8): the one feedback form with its reason drop-down and
+// contact permission; every entry point opens it with its reason picked; event requests (EVL's interface); Organizer
+// Tools → Requests for area admins (contact only for named admins: the server's contact_hidden, M2); the owner's inbox
+// fields; the footer link. Stubbed backend, every module on unless a test says otherwise.
+const { test, expect } = require("@playwright/test");
+const path = require("path");
+const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
+const { signIn, adminBackend, eventsBackend, courtsBackend, communityBackend, hubBackend, HUB_ALL_ON, CM_CONFIG } = require("./backends");
+const { loadStrings } = require("./strings-load");
+
+const S = loadStrings();
+const ALL_ON = Object.assign({}, CONFIG, { tz: "Asia/Dubai", modules: HUB_ALL_ON });
+const SHOTS = path.join(__dirname, "../../../docs/qa/fbr-screens");
+const t = (lang, k) => S[lang][k];
+const sends = (calls) => calls.filter((c) => c.name === "jc_feedback_send_v2");
+const setLang = (page, lang) => page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+
+// the base every resident test runs on: the hub (signIn lands there), all modules on, sends recorded
+function base(extra = {}, opts = {}) {
+  return Object.assign({}, hubBackend({ modules: (opts.config || ALL_ON).modules }).rpc, {
+    jc_config_get: () => ok(opts.config || ALL_ON),
+    jc_me_get: (a, c) => (c.signedIn ? ok(opts.me || MEMBER) : raise("NOT_SIGNED_IN")),
+    jc_my_history: () => ok([]),
+    jc_feedback_send_v2: (a) => ok({ ok: true, area: { place_request: "bookings", event_request: "events", info_suggest: "community", cats_volunteer: "cats" }[a.p_kind] || null }),
+  }, extra);
+}
+
+// ---------- row 1: contact permission (My Home → App), EN + AR ----------
+for (const lang of ["en", "ar"]) {
+  test(`contact permission (${lang}): No by default; Email shows the account email; WhatsApp needs the country code; who reads it`, async ({ page }) => {
+    await setLang(page, lang);
+    const { calls } = await stubBackend(page, { rpc: base() });
+    await signIn(page);
+    await page.goto("home/?tab=app");
+    const q = page.locator("#fbContact legend");
+    await expect(q).toHaveText(t(lang, "fbr_ask_contact"));
+    for (const [c, k] of [["none", "fbr_contact_none"], ["email", "fbr_contact_email"], ["whatsapp", "fbr_contact_whatsapp"]]) {
+      await expect(page.locator(`[data-fbcontact="${c}"]`)).toHaveText(t(lang, k));
+      await expect(page.locator(`[data-fbcontact="${c}"]`)).toHaveAttribute("aria-pressed", String(c === "none"));
+    }
+    // the line under the form: with the home, the owner reads it; never "Only the person who runs Commons"
+    await expect(page.locator("#fbDisc")).toHaveText(t(lang, "fbr_disc_home").replace("{h}", t(lang, "home_villa").replace("{n}", "12")) + " " + t(lang, "fbr_who_owner"));
+    await expect(page.locator("#feedback")).not.toContainText(lang === "ar" ? "لا يقرؤها إلا" : "Only the person who runs Commons");
+    // No → sent with no contact at all
+    await page.locator("#fbBody").fill("Dog park please");
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
+    expect(sends(calls).pop().args).toEqual({ p_kind: "idea", p_body: "Dog park please", p_page: "home", p_contact: null });
+    // Email → the account's own email shown, nothing to type; no number sent
+    await page.locator('[data-fbcontact="email"]').click();
+    await expect(page.locator("#fbEmailLine")).toContainText("a@example.com");
+    await expect(page.locator("#fbWa")).toHaveCount(0);
+    await page.locator("#fbReason").selectOption("place_request");
+    await expect(page.locator("#fbDisc")).toContainText(t(lang, "fbr_who_bookings"));     // a request says which admins see it
+    await page.locator("#fbBody").fill("Padel court by Seef");
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
+    expect(sends(calls).pop().args).toEqual({ p_kind: "place_request", p_body: "Padel court by Seef", p_page: "home", p_contact: "email" });
+    await expect(page.locator('[data-fbcontact="none"]')).toHaveAttribute("aria-pressed", "true");   // asked again per message
+    // WhatsApp → the number box (the Cats "Report a stray" example); no country code → an error and nothing sent
+    await page.locator('[data-fbcontact="whatsapp"]').click();
+    await expect(page.locator("#fbWa")).toHaveAttribute("placeholder", "+971 50 123 4567");
+    await expect(page.locator("#fbWa")).toBeFocused();
+    await page.locator("#fbBody").fill("Call me about the map");
+    await page.locator("#fbWa").fill("0501234567");
+    const before = sends(calls).length;
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_BAD_PHONE"));
+    expect(sends(calls)).toHaveLength(before);
+    await page.locator("#fbWa").fill("+971 50 123-4567");
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
+    expect(sends(calls).pop().args).toEqual({ p_kind: "place_request", p_body: "Call me about the map", p_page: "home",
+      p_contact: "whatsapp", p_whatsapp: "+971501234567" });
+    // the form for the side-by-side (row 8): WhatsApp picked, a request
+    await page.locator('[data-fbcontact="whatsapp"]').click();
+    await page.locator("#fbWa").fill("+971 50 123 4567");
+    await page.locator("#feedback").screenshot({ path: path.join(SHOTS, `form-${lang}.png`) });
+  });
+}
+
+// ---------- rows 1 + 5: event requests (EVL's interface), on the Events page ----------
+const KINDS = [{ key: "halloween", label: "Halloween" }, { key: "market", label: "Market" }, { key: "gathering", label: "Community Gathering" }];
+for (const lang of ["en", "ar"]) {
+  test(`event request (${lang}): kinds with the asked one picked; the organizer question is required; Yes needs a contact way`, async ({ page }) => {
+    await setLang(page, lang);
+    const { calls } = await stubBackend(page, { rpc: base(eventsBackend().rpc) });
+    await signIn(page);
+    await page.goto("events/");
+    await expect(page.locator(".evcard, #view h1").first()).toBeVisible();
+    const open = (o) => page.evaluate((x) => window.jcFeedbackOpen(x), o);
+    await open({ reason: "event_request", page: "events", topics: KINDS, topic: "market" });
+    const win = page.locator("dialog#fbWin");
+    await expect(win).toBeVisible();
+    await expect(win.locator(".sheethead h2")).toHaveText(t(lang, "fbr_window_title"));
+    await expect(page.locator("#fbReason")).toHaveValue("event_request");
+    await expect(page.locator("#fbTopic option")).toHaveText([t(lang, "fbr_topic_pick"), "Halloween", "Market", "Community Gathering", t(lang, "fbr_topic_other")]);
+    await expect(page.locator("#fbTopic")).toHaveValue("market");
+    await expect(page.locator("#fbVol legend")).toHaveText(t(lang, "fbr_vol_q"));
+    await expect(page.locator('input[name="fbVol"]:checked')).toHaveCount(0);           // nothing picked at first
+    await page.locator("#fbBody").fill("A Diwali market");
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_VOLUNTEER_REQUIRED"));
+    await page.locator('input[name="fbVol"][value="yes"]').check();
+    await expect(page.locator("#fbVolFollow")).toHaveText(t(lang, "fbr_vol_follow"));
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_CONTACT_REQUIRED"));
+    expect(sends(calls)).toHaveLength(0);
+    await page.locator("dialog#fbWin").screenshot({ path: path.join(SHOTS, `window-event-${lang}.png`) });
+    // typed text survives closing and reopening the window on the same page
+    await page.locator("#fbWinClose").click();
+    await expect(win).toBeHidden();
+    await open({ reason: "event_request", page: "events", topics: KINDS });
+    await expect(page.locator("#fbBody")).toHaveValue("A Diwali market");
+    await expect(page.locator("#fbTopic")).toHaveValue("");                              // the button, not a kind row: none picked
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_TOPIC_REQUIRED"));
+    await page.locator("#fbTopic").selectOption("market");
+    await page.locator('[data-fbcontact="email"]').click();
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
+    expect(sends(calls)).toHaveLength(1);
+    expect(sends(calls)[0].args).toEqual({ p_kind: "event_request", p_body: "A Diwali market", p_page: "events", p_contact: "email",
+      p_topic: "market", p_volunteer: true });
+    // cleared: no text, kind or answer; Something Else + No + no contact is sent as "other", false, null
+    await expect(page.locator("#fbBody")).toHaveValue("");
+    await expect(page.locator("#fbTopic")).toHaveValue("");
+    await expect(page.locator('input[name="fbVol"]:checked')).toHaveCount(0);
+    await page.locator("#fbTopic").selectOption("other");
+    await page.locator('input[name="fbVol"][value="no"]').check();
+    await page.locator("#fbBody").fill("Something new");
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
+    expect(sends(calls).pop().args).toEqual({ p_kind: "event_request", p_body: "Something new", p_page: "events", p_contact: null,
+      p_topic: "other", p_volunteer: false });
+  });
+}
+
+test("event request from the My Home drop-down (no kinds offered) is sent as Something Else", async ({ page }) => {
+  const { calls } = await stubBackend(page, { rpc: base() });
+  await signIn(page);
+  await page.goto("home/?tab=app");
+  await expect(page.locator("#fbReason option")).toHaveText(["Idea", "Something's Wrong", "Request a Place", "Request an Event",
+    "Suggest Info", "Volunteer for Cats", "Help Question", "Other"]);
+  await page.locator("#fbReason").selectOption("event_request");
+  await expect(page.locator("#fbTopic")).toHaveCount(0);
+  await page.locator('input[name="fbVol"][value="no"]').check();
+  await page.locator("#fbBody").fill("Movie night");
+  await page.locator("#fbSend").click();
+  await expect(page.locator("#fbMsg")).toHaveText("Thank you — sent.");
+  expect(sends(calls).pop().args).toEqual({ p_kind: "event_request", p_body: "Movie night", p_page: "home", p_contact: null,
+    p_topic: "other", p_volunteer: false });
+});
+
+// ---------- row 5: every entry point opens the same form with its reason picked, and sends that reason + page ----------
+const ENTRY = [
+  { name: "Bookings: Missing a Court or Pitch? Request It", url: "bookings/", rpc: () => courtsBackend().rpc, tap: "#bkRequest",
+    label: "Missing a Court or Pitch? Request It", kind: "place_request", pg: "bookings" },
+  { name: "The Community → Info: Suggest Info", url: "community/?tab=info", rpc: () => communityBackend({ config: ALL_ON }).rpc, tap: "#cmSuggest",
+    label: "Suggest Info", kind: "info_suggest", pg: "community/info", go: async (page) => page.locator("#cmTab_info").click() },
+  { name: "The Community → Info, nothing there yet: Suggest Info", url: "community/", rpc: () => communityBackend({ config: ALL_ON, pages: [] }).rpc,
+    tap: "#cmSuggest", label: "Suggest Info", kind: "info_suggest", pg: "community/info",
+    go: async (page) => { await page.locator("#cmTab_info").click(); await expect(page.locator("#cmInfoEmpty")).toBeVisible(); } },
+  { name: "The Community → Info: Something out of date? Tell us", url: "community/", rpc: () => communityBackend({ config: ALL_ON }).rpc, tap: "#cmTellUs",
+    label: "Tell us", kind: "info_suggest", pg: "community/info", go: async (page) => page.locator("#cmTab_info").click() },
+  { name: "Cats (a resident): Want to Help? Volunteer", url: "cats/", tap: "#caVolunteer", label: "Want to Help? Volunteer", kind: "cats_volunteer", pg: "cats",
+    rpc: () => ({ jc_cat_places: () => ok({ areas: [], stations: [] }), jc_cats_public: () => ok({ cats: [] }), jc_stray_reports_mine: () => ok([]),
+                  jc_cat_programme: () => raise("NOT_ADMIN"), jc_cat_register: () => raise("NOT_ADMIN") }) },
+  { name: "Help → Bookings: Didn't Find Your Answer? Ask Us", url: "help/bookings/", tap: "#helpAsk", label: "Didn't Find Your Answer? Ask Us",
+    kind: "help_question", pg: "help/bookings" },
+  { name: "Help search with no results: Ask Us", url: "help/", tap: "#helpAskNone", label: "Didn't Find Your Answer? Ask Us", kind: "help_question", pg: "help",
+    go: async (page) => { await page.locator("#helpQ").fill("zzqqxx"); await expect(page.locator("#helpNone")).toBeVisible();
+                                await expect(page.locator("#helpAsk")).toBeHidden(); } },   // one Ask Us, not two
+  { name: "Sign-up, Your Home: My Village Isn't Listed", url: "home/", me: MEMBER_NO_HOME, tap: "#villageMissing", label: "My Village Isn't Listed",
+    kind: "problem", pg: "signup/village", text: "My village isn't in the list: Marsa" },
+];
+for (const e of ENTRY) {
+  test(`entry point — ${e.name}`, async ({ page }) => {
+    const { calls } = await stubBackend(page, { rpc: base(e.rpc ? e.rpc() : {}, { me: e.me }) });
+    await signIn(page);
+    await page.goto(e.url);
+    if (e.go) await e.go(page);
+    await expect(page.locator(e.tap)).toHaveText(e.label);
+    await page.locator(e.tap).click();
+    await expect(page.locator("dialog#fbWin")).toBeVisible();
+    await expect(page.locator("#fbReason")).toHaveValue(e.kind);
+    await expect(page.locator("#fbBody")).toBeFocused();
+    if (e.text) await page.locator("#fbBody").pressSequentially("Marsa");             // the line starts with the reason
+    else await page.locator("#fbBody").fill("Please add this");
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText("Thank you — sent.");
+    expect(sends(calls).pop().args).toEqual({ p_kind: e.kind, p_body: e.text || "Please add this", p_page: e.pg, p_contact: null });
+  });
+}
+
+test("Help Ask Us, signed out: the window asks to sign in first and comes back to that Help page", async ({ page }) => {
+  const { calls } = await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
+  await page.goto("help/bookings/");
+  await page.locator("#helpAsk").click();
+  await expect(page.locator("dialog#fbWin .sheethead h2")).toHaveText("Sign in to ask");
+  await expect(page.locator("#fbSignIn")).toHaveAttribute("href", /\/account\/\?next=\.\.%2Fhelp%2Fbookings%2F$/);
+  await expect(page.locator("#fbForm")).toHaveCount(0);
+  expect(sends(calls)).toHaveLength(0);
+});
+
+test("module off: no Volunteer button and no Cats / Bookings reason when those sections are off", async ({ page }) => {
+  const OFF = Object.assign({}, ALL_ON, { modules: Object.assign({}, HUB_ALL_ON, { cats: { enabled: false }, bookings: { enabled: false } }) });
+  await stubBackend(page, { rpc: base({ jc_cat_places: () => ok({ areas: [], stations: [] }) }, { config: OFF }) });
+  await signIn(page);
+  await page.goto("home/?tab=app");
+  await expect(page.locator("#fbReason option")).toHaveText(["Idea", "Something's Wrong", "Request an Event", "Suggest Info", "Help Question", "Other"]);
+  await page.goto("cats/");
+  await expect(page.locator("#caOff")).toBeVisible();
+  await expect(page.locator("#caVolunteer")).toHaveCount(0);
+});
+
+test("footer link: Ideas & Feedback from another page opens the form", async ({ page }) => {
+  await stubBackend(page, { rpc: base(courtsBackend().rpc) });
+  await signIn(page);
+  await page.goto("bookings/");
+  await expect(page.locator("#fbLink")).toHaveAttribute("href", "../home/?tab=app#feedback");
+  await page.locator("#fbLink").click();
+  await expect(page.locator("#fbForm")).toBeVisible();
+  await expect(page.locator("#fbBody")).toBeFocused();
+});
+
+// ---------- row 4: Organizer Tools → Requests ----------
+const RQ = [
+  { id: "r1", community: "jubail", kind: "place_request", area: "bookings", home: "Villa 12 · Ain Al Maha", body: "A padel court by Seef?", page: "bookings",
+    topic: null, volunteer: null, created_at: "2026-12-20T10:00:00Z", read: false, done: false, contact_hidden: false,
+    contact: { via: "email", email: "a@example.com" } },
+  { id: "r2", community: "jubail", kind: "event_request", area: "events", home: "Villa 40 · Seef Al Jubail", body: "A Diwali market", page: "events",
+    topic: "market", volunteer: true, created_at: "2026-12-21T10:00:00Z", read: false, done: false, contact_hidden: false,
+    contact: { via: "whatsapp", whatsapp: "+971501234567" } },
+  { id: "r3", community: "jubail", kind: "event_request", area: "events", home: "Villa 41 · Seef Al Jubail", body: "Something new", page: "events",
+    topic: "other", volunteer: false, created_at: "2026-12-19T10:00:00Z", read: false, done: false, contact_hidden: false, contact: null },
+  { id: "r4", community: "jubail", kind: "cats_volunteer", area: "cats", home: "Villa 12 · Ain Al Maha", body: "Weekends, Souk", page: "cats",
+    topic: null, volunteer: null, created_at: "2026-12-18T10:00:00Z", read: false, done: false, contact_hidden: false, contact: null },
+];
+// the server's rules (jc_feedback_area_list / _done): the caller's areas only (community admins: all four), open first, newest
+// first; a code-only holder gets no contact and contact_hidden where one was given (M2)
+function rqBackend(scopes, { codeOnly = false } = {}) {
+  const ab = adminBackend({ scopes });
+  const items = RQ.map((x) => Object.assign({}, x));
+  const areas = ["bookings", "cats", "community", "events"].filter((a) => scopes.includes(a) || scopes.includes("community"));
+  const view = () => {
+    const mine = items.filter((x) => areas.includes(x.area))
+      .sort((a, b) => (a.done - b.done) || b.created_at.localeCompare(a.created_at))
+      .map((x) => (codeOnly ? Object.assign({}, x, { contact: null, contact_hidden: !!x.contact }) : x));
+    return { areas, open: mine.filter((x) => !x.done).length, items: mine };
+  };
+  const rpc = Object.assign({}, ab.rpc, {
+    jc_config_get: () => ok(ALL_ON),
+    jc_feedback_area_list: () => (areas.length ? ok(view()) : raise("NOT_ADMIN")),
+    jc_feedback_area_done: (a) => {
+      const x = items.find((i) => i.id === a.p_id && areas.includes(i.area));
+      if (!x) return raise("NOT_FOUND");
+      x.done = a.p_done !== false;
+      return ok(view());
+    },
+  });
+  return { rpc };
+}
+
+for (const lang of ["en", "ar"]) {
+  test(`area requests (${lang}): a Bookings admin sees only Bookings requests, with a tappable email; Mark Done / Not Done`, async ({ page }) => {
+    await setLang(page, lang);
+    const { calls } = await stubBackend(page, { rpc: rqBackend(["bookings"]).rpc });
+    await signIn(page);
+    await page.goto("admin/?tab=community");
+    await expect(page.locator("#rqOpen b")).toHaveText(t(lang, "fbr_rq_title"));
+    await expect(page.locator("#rqOpen small")).toHaveText(t(lang, "fbr_rq_open").replace("{n}", "1"));
+    await expect(page.locator("#rqOpen")).toHaveClass(/hot/);
+    await page.locator("#rqOpen").click();
+    await expect(page.locator("h1")).toHaveText(t(lang, "fbr_rq_title"));
+    await expect(page.locator("#rqList > li")).toHaveCount(1);
+    const li = page.locator('[data-rqitem="r1"]');
+    await expect(li.locator(".fbkind")).toHaveText(t(lang, "fbr_reason_place_request"));
+    await expect(li.locator(".fbhead small")).toContainText("Villa 12 · Ain Al Maha");
+    await expect(li.locator(".fbbody")).toHaveText("A padel court by Seef?");
+    await expect(li.locator(".fbpage").first()).toHaveText("bookings");
+    await expect(li.locator("a.fbcontact")).toHaveAttribute("href", "mailto:a@example.com");
+    await page.screenshot({ path: path.join(SHOTS, `requests-bookings-${lang}.png`), fullPage: true });
+    await li.locator("[data-rq]").click();
+    await expect(page.locator(".sub")).toHaveText(t(lang, "fbr_rq_open").replace("{n}", "0"));
+    await expect(li.locator("[data-rq]")).toHaveText(t(lang, "fbr_rq_undone"));
+    await expect(li).toHaveClass(/read/);
+    expect(calls.filter((c) => c.name === "jc_feedback_area_done").pop().args).toEqual({ p_id: "r1", p_done: true });
+    await li.locator("[data-rq]").click();
+    await expect(page.locator(".sub")).toHaveText(t(lang, "fbr_rq_open").replace("{n}", "1"));
+    expect(calls.filter((c) => c.name === "jc_feedback_area_done").pop().args).toEqual({ p_id: "r1", p_done: false });
+    await page.locator("#jcBackBtn").click();
+    await expect(page.locator("#rqOpen small")).toHaveText(t(lang, "fbr_rq_open").replace("{n}", "1"));
+  });
+
+  test(`area requests (${lang}): an Events organizer sees the kind, the organizer answer and the contact; done ones go below`, async ({ page }) => {
+    await setLang(page, lang);
+    await stubBackend(page, { rpc: rqBackend(["events"]).rpc });
+    await signIn(page);
+    await page.goto("admin/?tab=community");
+    await page.locator("#rqOpen").click();
+    await expect(page.locator("#rqList > li")).toHaveCount(2);
+    const r2 = page.locator('[data-rqitem="r2"]'), r3 = page.locator('[data-rqitem="r3"]');
+    await expect(r2.locator(".fbkind")).toHaveText(t(lang, "fbr_reason_event_request"));
+    await expect(r2).toContainText(t(lang, "fbr_rq_kind").replace("{k}", t(lang, "tpl_market")));
+    await expect(r2).toContainText(t(lang, "fbr_rq_vol_yes"));
+    await expect(r2.locator("a.fbcontact")).toHaveAttribute("href", "https://wa.me/971501234567");
+    await expect(r3).toContainText(t(lang, "fbr_rq_kind").replace("{k}", t(lang, "fbr_topic_other")));
+    await expect(r3).toContainText(t(lang, "fbr_rq_vol_no"));
+    await expect(r3.locator(".fbcontact")).toHaveText(t(lang, "fbr_rq_no_contact"));
+    await expect(page.locator("#rqList > li").first()).toHaveAttribute("data-rqitem", "r2");   // newest open first
+    await r2.locator("[data-rq]").click();
+    await expect(page.locator("#rqList > li").last()).toHaveAttribute("data-rqitem", "r2");    // done → below the open ones
+    await page.screenshot({ path: path.join(SHOTS, `requests-events-${lang}.png`), fullPage: true });
+  });
+
+  test(`code holder (${lang}): a community admin by the shared code sees every request but no contact`, async ({ page }) => {
+    await setLang(page, lang);
+    await stubBackend(page, { rpc: rqBackend(["community"], { codeOnly: true }).rpc });
+    await signIn(page);
+    await page.goto("admin/?tab=community");
+    await page.locator("#rqOpen").click();
+    await expect(page.locator("#rqList > li")).toHaveCount(4);
+    await expect(page.locator("a.fbcontact")).toHaveCount(0);
+    await expect(page.locator("#rqList")).not.toContainText("a@example.com");
+    await expect(page.locator("#rqList")).not.toContainText("971501234567");
+    for (const id of ["r1", "r2"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_hidden"));
+    for (const id of ["r3", "r4"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_no_contact"));
+    await page.screenshot({ path: path.join(SHOTS, `requests-codeholder-${lang}.png`), fullPage: true });
+  });
+}
+
+test("area requests: a Cats coordinator gets from the Cats page to Organizer Tools → Requests (Volunteer for Cats only)", async ({ page }) => {
+  const r = rqBackend(["cats"]);
+  await stubBackend(page, { rpc: Object.assign({}, r.rpc, {
+    jc_me_get: (a, c) => (c.signedIn ? ok(Object.assign({}, MEMBER, { admin_scopes: ["cats"], admin_events: [] })) : raise("NOT_SIGNED_IN")),
+    jc_cat_places: () => ok({ areas: [], stations: [] }), jc_cats_public: () => ok({ cats: [] }), jc_stray_reports_mine: () => ok([]),
+    jc_cat_programme: () => ok({ can_edit: true, areas: [], stations: [], people: [] }), jc_cat_register: () => ok({ cats: [] }),
+    jc_cat_reports_list: () => ok([]) }) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_areas").click();
+  await page.locator("#caRequests a").click();
+  await expect(page).toHaveURL(/\/admin\/\?open=requests$/);
+  await expect(page.locator("h1")).toHaveText("Requests");
+  await expect(page.locator("#rqList > li")).toHaveCount(1);
+  await expect(page.locator('[data-rqitem="r4"] .fbkind')).toHaveText("Volunteer for Cats");
+  await page.locator("#jcBackBtn").click();
+  await expect(page.locator("#rqOpen small")).toHaveText("1 open");
+});
+
+test("area requests: a resident has no Requests row and asks for none", async ({ page }) => {
+  const { calls } = await stubBackend(page, { rpc: rqBackend([]).rpc });
+  await signIn(page);
+  await page.goto("admin/");
+  await expect(page.locator("#code")).toBeVisible();
+  await expect(page.locator("#rqOpen")).toHaveCount(0);
+  expect(calls.filter((c) => c.name === "jc_feedback_area_list")).toHaveLength(0);
+});
+
+test("owner inbox fields: the owner's Ideas & Feedback also shows the kind, the organizer answer and the contact", async ({ page }) => {
+  const fb = [Object.assign({}, RQ[1], { community_name: "Jubail Commons" }), Object.assign({}, RQ[0], { community_name: "Jubail Commons", read: true })];
+  const ab = adminBackend({ owner: true, feedback: fb });
+  await stubBackend(page, { rpc: Object.assign({}, ab.rpc, { jc_config_get: () => ok(ALL_ON) }) });
+  await signIn(page);
+  await page.goto("admin/");
+  await page.locator("#fbOpen").click();
+  const first = page.locator(".fblist li").first();
+  await expect(first.locator(".fbkind")).toHaveText("Request an Event");
+  await expect(first).toContainText("Kind: Market");
+  await expect(first).toContainText("Wants to organize it: Yes");
+  await expect(first.locator("a.fbcontact")).toHaveAttribute("href", "https://wa.me/971501234567");
+  await expect(page.locator(".fblist li").nth(1).locator("a.fbcontact")).toHaveAttribute("href", "mailto:a@example.com");
+  await page.screenshot({ path: path.join(SHOTS, "owner-inbox-en.png"), fullPage: true });
+});

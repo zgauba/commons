@@ -576,18 +576,22 @@ for (const [code, opts, email, want] of [
   });
 }
 
-test("Add an Admin: giving a role they already hold says so; the found card stays", async ({ page }) => {
-  const b = addBackend({ giveErr: "ALREADY_ADMIN" });
-  await stubBackend(page, { rpc: b.rpc });
-  await signIn(page);
-  await openAdmins(page);
-  await findRana(page);
-  await page.locator('#adFound [data-adpick="bookings"]').check();
-  await page.locator("#adGive").click();
-  await expect(page.locator("#msg")).toHaveText("They already have that role.");
-  await expect(page.locator("#adFound")).toBeVisible();
-  await expect(page.locator("#adGive")).toBeEnabled();
-});
+// FBR (S2-H1): a shared-code admin can't add admins; the server says NAMED_ADMIN_REQUIRED and the screen says why
+for (const [code, want] of [["ALREADY_ADMIN", "They already have that role."],
+                            ["NAMED_ADMIN_REQUIRED", "Only admins added by name can add admins."]]) {
+  test(`Add an Admin: a give answered ${code} says so; the found card stays`, async ({ page }) => {
+    const b = addBackend({ giveErr: code });
+    await stubBackend(page, { rpc: b.rpc });
+    await signIn(page);
+    await openAdmins(page);
+    await findRana(page);
+    await page.locator('#adFound [data-adpick="bookings"]').check();
+    await page.locator("#adGive").click();
+    await expect(page.locator("#msg")).toHaveText(want);
+    await expect(page.locator("#adFound")).toBeVisible();
+    await expect(page.locator("#adGive")).toBeEnabled();
+  });
+}
 
 test("every admin row shows the masked email under the name (two people with one name told apart)", async ({ page }) => {
   const A = Object.assign({}, OMAR, { user_id: "u-31", name: "Ali", email_masked: "a•••@gmail.com" });

@@ -721,18 +721,36 @@ function fbButton(){
   if (d) d.textContent = fb.unread ? jcFmt("adm_fb_unread", { n: fb.unread }) : jcT("adm_row_fb_d");
   b.classList.toggle("hot", !!fb.unread);
 }
+/* FBR: the Requests row's open count, updated in place like the Feedback row */
+function rqButton(){
+  var b = el("rqOpen");
+  if (!b || !rq) return;
+  var d = b.querySelector("small");
+  if (d) d.textContent = rq.open ? jcFmt("fbr_rq_open", { n: rq.open }) : jcT("fbr_rq_row_d");
+  b.classList.toggle("hot", !!rq.open);
+}
+function rqLoad(){
+  if (!isAreaAdmin()) return;
+  rpc("jc_feedback_area_list").then(function(d){ rq = jcObj(d) && Array.isArray(d.items) ? d : null; rqButton(); }, function(){});
+}
+/* the home view, or Requests once when the page was opened for it (?open=requests) */
+function homeView(){
+  if (OPEN_REQUESTS && isAreaAdmin()) { OPEN_REQUESTS = false; return show("requests"); }
+  show("home");
+}
 function loadHome(){
   /* the count arrives after the page: update the button only — a redraw would wipe drafts (review) */
   if (owner) rpc("jc_feedback_list").then(function(d){ fb = d; fbButton(); }, function(){});
+  rqLoad();                                                                      /* FBR */
   return rpc("jc_admin_events_list").then(function(list){
     events = list;
     var ev = OPEN_EVENT && events.filter(function(x){ return x.id === OPEN_EVENT; })[0];
     OPEN_EVENT = null;                      /* once: Cancel / Save return to the list */
-    if (ev) openEditor(ev); else show("home");
+    if (ev) openEditor(ev); else homeView();
   },
     function(e){
       /* owner without an organizer code; a courts-only (R4b-1a) or pets-only (R5d-1) admin — no events list for any */
-      if (e.code === "NOT_ADMIN" && (owner || has("bookings") || has("pets"))) { events = []; return show("home"); }
+      if (e.code === "NOT_ADMIN" && (owner || has("bookings") || has("pets") || has("cats"))) { events = []; return homeView(); }
       if (e.code === "NOT_ADMIN") { scopes = []; adminEvents = []; show("lock"); showErr(e.code); } else { show("lock"); showErr(e.code); } });
 }
 

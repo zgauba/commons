@@ -60,7 +60,8 @@ Object.assign(JC_HELP.text, {
             "It unlocks Organizer Tools on your account for 60 days.",
             "Enter it under {{adm_unlock}}.",
             "To get there with no role yet: {{tab_my_home}} → {{mh_tab_app}} → {{mh_have_code}}",
-            "Event organizers and other helpers don't need a code; a community admin adds them by email." ]],
+            "Event organizers and other helpers don't need a code; a community admin adds them by email.",
+            "Adding admins, by email or by link, needs a community admin added by name. With the code alone, Commons says “Only admins added by name can add admins.”" ]],
           ["note", "Keep at least two community admins, from different households, so the community is never left without one."] ] },
         { id: "scenarios", h: "What to do when…", b: [] },
         { id: "s-member-left", h: "A household member left", b: [
@@ -169,7 +170,8 @@ Object.assign(JC_HELP.text, {
             "يفتح أدوات المنظّم على حسابك لمدة 60 يوماً.",
             "أدخله تحت {{adm_unlock}}.",
             "للوصول إليه قبل أن يكون لديك دور: {{tab_my_home}} ← {{mh_tab_app}} ← {{mh_have_code}}",
-            "منظّمو الفعاليات وغيرهم من المساعدين لا يحتاجون رمزاً؛ يضيفهم مشرف المجتمع بالبريد." ]],
+            "منظّمو الفعاليات وغيرهم من المساعدين لا يحتاجون رمزاً؛ يضيفهم مشرف المجتمع بالبريد.",
+            "إضافة المشرفين، بالبريد أو برابط، تحتاج مشرف مجتمع مضافاً بالاسم. بالرمز وحده يقول كومنز: «لا يضيف المشرفين إلا المشرفون المضافون بالاسم.»" ]],
           ["note", "احرص على وجود مشرفَي مجتمع على الأقل من منزلين مختلفين كي لا يبقى المجتمع بلا مشرف."] ] },
         { id: "scenarios", h: "ماذا تفعل عندما…", b: [] },
         { id: "s-member-left", h: "غادر أحد أفراد أسرة", b: [
@@ -431,6 +433,20 @@ Object.assign(JC_HELP.text, {
             "Use {{adm_ci_hidden}} to hide one.",
             "Residents won't see these pages until The Community is switched on in {{adm_md_title}}." ]],
           ["note", "No personal phone numbers or names of residents: organisations only."] ] },
+        { id: "requests", h: "{{fbr_rq_title}}", b: [
+          "What residents ask your sections for, in Organizer Tools → Community → {{fbr_rq_title}}:",
+          ["ul", [
+            ["Who sees which:", [
+              "Bookings admins: {{fbr_reason_place_request}}.",
+              "Events organizers: {{fbr_reason_event_request}}, with the kind and whether the person wants to organize it.",
+              "Community admins: {{fbr_reason_info_suggest}}, and all of the others.",
+              "Cats coordinators: {{fbr_reason_cats_volunteer}}." ]],
+            "Each shows the home, the text and the page it was sent from. Open ones come first, newest first.",
+            ["The contact the person chose is a link you can tap: their account email, or their WhatsApp number.", [
+              "Only admins added by name see it. With the community code alone you see {{fbr_rq_hidden}}." ]],
+            "Tap {{fbr_rq_done}} when it's handled; {{fbr_rq_undone}} undoes it. The row shows how many are still open.",
+            "Saying yes to organizing gives no access by itself: add them the usual way ({{adm_ad_open}})." ]],
+          ["note", "Contact details are removed 90 days after you mark a request done."] ] },
         { id: "feedback", h: "{{adm_fb_title}}", b: [
           ["ul", [
             "The ideas and problems residents send.",
@@ -506,6 +522,20 @@ Object.assign(JC_HELP.text, {
             "استخدم {{adm_ci_hidden}} للإخفاء.",
             "لن يرى السكان هذه الصفحات حتى يُفعَّل المجتمع في {{adm_md_title}}." ]],
           ["note", "لا أرقام هواتف شخصية ولا أسماء سكان: جهات رسمية فقط."] ] },
+        { id: "requests", h: "{{fbr_rq_title}}", b: [
+          "ما يطلبه السكان من أقسامك، في أدوات المنظّم ← المجتمع ← {{fbr_rq_title}}:",
+          ["ul", [
+            ["من يرى ماذا:", [
+              "مشرفو الحجوزات: {{fbr_reason_place_request}}.",
+              "منظّمو الفعاليات: {{fbr_reason_event_request}}، مع النوع وهل يودّ الشخص تنظيمها.",
+              "مشرفو المجتمع: {{fbr_reason_info_suggest}}، وكل ما سبق.",
+              "منسّقو القطط: {{fbr_reason_cats_volunteer}}." ]],
+            "يظهر لكل طلب المنزل والنص والصفحة التي أُرسل منها. المفتوحة أولاً، والأحدث أولاً.",
+            ["طريقة التواصل التي اختارها الشخص رابط يمكنك الضغط عليه: بريد حسابه أو رقم واتساب.", [
+              "لا يراها إلا المشرفون المضافون بالاسم. برمز المجتمع وحده ترى {{fbr_rq_hidden}}." ]],
+            "اضغط {{fbr_rq_done}} عند الانتهاء منه؛ و{{fbr_rq_undone}} يتراجع عن ذلك. يعرض الصف عدد المفتوحة.",
+            "قول نعم للتنظيم لا يعطي أي صلاحية بحد ذاته: أضفه بالطريقة المعتادة ({{adm_ad_open}})." ]],
+          ["note", "تُحذف بيانات التواصل بعد 90 يوماً من تمييز الطلب كمنجز."] ] },
         { id: "feedback", h: "{{adm_fb_title}}", b: [
           ["ul", [
             "الأفكار والمشكلات التي يرسلها السكان.",
