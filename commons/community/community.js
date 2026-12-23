@@ -68,11 +68,13 @@ function errHtml(id, code){
   return '<p class="notice" id="' + id + '">' + esc(jcErrTextFor("cm_err_", code)) + '</p>' +
     '<div class="acts"><button class="btn" type="button" id="' + id + 'Retry">' + esc(jcT("cm_retry")) + '</button></div>';
 }
-/* FRM-a: no homes yet. A member whose home has no pin gets Pin My Home (My Home's pin screen); anyone else, the line alone */
+/* FRM-a: no homes yet. No home → Claim My Home (today's no-home button, jcNoHomeHtml's); a home with no pin → Pin My
+   Home (My Home's pin screen, then back here); a pinned home → the line alone, its step is telling neighbours */
 function emptyHtml(){
   var h = state && state.me && state.me.home;
-  return h && !h.pin_set_at ? jcEmptyHtml("cmEmpty", "frm_cm_pin", { b: "mh_pin_add", btn: { id: "cmPin", href: "../home/?view=pin&next=" + encodeURIComponent("../community/") } })
-                            : jcEmptyHtml("cmEmpty", "frm_cm");
+  if (!h) return jcEmptyHtml("cmEmpty", "frm_cm_claim", { b: "home_claim", btn: { id: "cmClaim", href: "../home/" } });
+  return !h.pin_set_at ? jcEmptyHtml("cmEmpty", "frm_cm_pin", { b: "mh_pin_add", btn: { id: "cmPin", href: "../home/?view=pin&next=" + encodeURIComponent("../community/") } })
+                       : jcEmptyHtml("cmEmpty", "frm_cm");
 }
 
 /* ---------- Map ---------- */

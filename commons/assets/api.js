@@ -597,8 +597,9 @@ function jcEmptyHtml(id, key, o){
   var b = o.btn;
   if (!b) return html;
   var cls = 'btn' + (b.ghost ? ' ghost' : ''), label = esc(jcT(b.label || o.b));
-  return html + '<div class="row">' + (b.href
+  /* its own .jcstack: the 12px gap of the reference holds even inside a wrapper that isn't a stack (#ptListBox, #bkMineBox) */
+  return '<div class="jcstack">' + html + '<div class="row">' + (b.href
     ? '<a class="' + cls + '" id="' + esc(b.id) + '" href="' + esc(b.href) + '">' + label + '</a>'
-    : '<button class="' + cls + '" type="button" id="' + esc(b.id) + '">' + label + '</button>') + '</div>';
+    : '<button class="' + cls + '" type="button" id="' + esc(b.id) + '">' + label + '</button>') + '</div></div>';
 }
 /* === end FRM additions === */

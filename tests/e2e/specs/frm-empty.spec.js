@@ -39,9 +39,9 @@ const STATES = [
     id: "bkMine", key: "frm_bk_mine", b: "frm_bk_book", btn: "#bkBook",
     tap: async (page) => { await page.locator("#bkBook").click(); await expect(page.locator("#bktab-list")).toHaveAttribute("aria-selected", "true");
                            await expect(page.locator("#bkCourts li")).toHaveCount(2); } },
-  { n: 4, name: "market-sell", url: "marketplace/", rpc: market, id: "mkList", key: "frm_mk_sell", b: "mk_post", named: "#mkPost",
+  { n: 4, name: "market-sell", url: "marketplace/", rpc: market, id: "mkList", key: "frm_mk_sell", b: "mk_post", btn: "#mkPost",
     tap: async (page) => { await page.locator("#mkPost").click(); await expect(page.locator("h1")).toHaveText(t("en", "mk_post")); } },
-  { n: 5, name: "market-borrow", url: "marketplace/?tab=borrow", rpc: market, id: "mkList", key: "frm_mk_borrow", b: "mk_b_post", named: "#mkPost",
+  { n: 5, name: "market-borrow", url: "marketplace/?tab=borrow", rpc: market, id: "mkList", key: "frm_mk_borrow", b: "mk_b_post", btn: "#mkPost",
     tap: async (page) => { await page.locator("#mkPost").click(); await expect(page.locator("h1")).toHaveText(t("en", "mk_b_post")); } },
   { n: 6, name: "market-mine", url: "marketplace/?tab=mine", rpc: market, id: "mkMine", key: "frm_mk_mine", b: "mk_post", named: "#mkPost",
     tap: async (page) => { await page.locator("#mkPost").click(); await expect(page.locator("h1")).toHaveText(t("en", "mk_post")); } },
@@ -84,6 +84,9 @@ for (const lang of ["en", "ar"]) {
         await expect(b).toHaveClass(/\bbtn\b/);
         expect(await line.evaluate((n, sel) => n.nextElementSibling && n.nextElementSibling.matches(".row") &&
           !!n.nextElementSibling.querySelector(sel), s.btn)).toBe(true);
+        await expect(b).toHaveCount(1);                                                   // never a second copy
+        const lb = await line.boundingBox(), bb = await b.boundingBox();                  // row 5: nothing touches (reference: 12px)
+        expect(Math.round(bb.y - (lb.y + lb.height))).toBe(12);
       }
       if (s.named) await expect(page.locator(s.named)).toHaveText(t(lang, s.b));          // row 3: the named button is on the screen
       if (s.named) await expect(page.locator(s.named)).toHaveCount(1);                    // never a second copy
@@ -93,7 +96,7 @@ for (const lang of ["en", "ar"]) {
   }
 }
 
-// row 3: nobody's step fails — no home → the Claim My Home screen, never a new button; a pinned home → no Pin My Home
+// row 3: nobody's step fails — no home → the Claim My Home screen, never a new button; a pinned home → no button (its step is telling neighbours)
 test("no home on the Pets list: the Claim My Home screen, no Add a Pet", async ({ page }) => {
   await stubBackend(page, { rpc: on(petsBackend({ pets: [], me: MEMBER_NO_HOME }).rpc, MEMBER_NO_HOME) });
   await signIn(page);
@@ -103,13 +106,24 @@ test("no home on the Pets list: the Claim My Home screen, no Add a Pet", async (
   await expect(page.locator("#ptAddList")).toHaveCount(0);
 });
 
-test("no home on Marketplace → My Listings: the Claim My Home screen only, no line naming a Post button", async ({ page }) => {
+test("no home on Marketplace → My Listings: the Claim My Home screen only, no line naming a Post button, no See What's to Borrow", async ({ page }) => {
   await stubBackend(page, { rpc: on(marketBackend({ listings: [], borrow: true, me: MEMBER_NO_HOME }).rpc, MEMBER_NO_HOME) });
   await signIn(page);
   await page.goto("marketplace/?tab=mine");
   await expect(page.locator("#mkNoHome")).toHaveText(t("en", "mk_no_home"));
   await expect(page.locator("#mkMine")).toHaveCount(0);
   await expect(page.locator("#mkPost")).toHaveCount(0);
+  await expect(page.locator("#mkBSee")).toHaveCount(0);
+  await expect(page.locator("#mkBMineHead")).toHaveCount(0);
+});
+
+test("no home on The Community: the line names Claim My Home, and its button goes to My Home", async ({ page }) => {
+  await stubBackend(page, { rpc: on(communityBackend({ homes: [], me: MEMBER_NO_HOME }).rpc, MEMBER_NO_HOME) });
+  await signIn(page);
+  await page.goto("community/");
+  await expect(page.locator("#cmEmpty")).toHaveText(fill("en", "frm_cm_claim", "home_claim"));
+  await expect(page.locator("#cmEmpty + .row > a#cmClaim.btn")).toHaveAttribute("href", "../home/");
+  await expect(page.locator("#cmPin")).toHaveCount(0);
 });
 
 test("a member whose home is pinned: The Community's empty line alone, no Pin My Home", async ({ page }) => {
@@ -118,6 +132,7 @@ test("a member whose home is pinned: The Community's empty line alone, no Pin My
   await page.goto("community/");
   await expect(page.locator("#cmEmpty")).toHaveText(t("en", "frm_cm"));
   await expect(page.locator("#cmPin")).toHaveCount(0);
+  await expect(page.locator("#cmClaim")).toHaveCount(0);
 });
 
 // row 5: the reference screen (Pets → My Pets, no home) in both languages, for the side-by-side pictures

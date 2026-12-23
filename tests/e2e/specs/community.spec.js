@@ -157,7 +157,7 @@ test("show on map opens the popup", async ({ page }) => {
 });
 
 test("empty directory", async ({ page }) => {
-  const EMPTY = "Homes show up here once they join Commons and set their pin.";   // FRM-a: the member's home is pinned → no button
+  const EMPTY = "Homes show up here once they join Commons and set their pin. Tell your neighbours about Commons so theirs appear too.";   // FRM-a: the member's home is pinned → no button
   await open(page, { homes: [] });
   await expect(page.locator("#cmEmpty")).toHaveText(EMPTY);
   await expect(page.locator("#cmMap")).toHaveCount(0);
