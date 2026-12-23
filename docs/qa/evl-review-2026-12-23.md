@@ -1,0 +1,55 @@
+# EVL review — 2026-12-23
+
+PR zgauba/commons#183 (`feat/evl`). Contract `docs/plans/EVL-contract.md`. Tier: **screen logic** (Events list, Help →
+Events; the shared explainer box). App only: no migration; one test-only SQL slice (`tests/sql/s70_evl_requests.test.sql`).
+
+## What changed
+- Events list (`commons/events/events.js`): Kinds of Events (`h2.group` + `div.explain.tap`, six rows = the organizer
+  templates minus Blank), a `.btn.ghost` Request an Event under it, past events in `details#evPast` ("Past Events (n)",
+  closed on every visit). Rows and the button call FBR-b's `jcFeedbackOpen({reason:"event_request", page:"events",
+  topics, topic, cfg})`. Drawn only after `jc_events_list` answers, so Events-off shows no kinds or button.
+- Shared explainer box: CSS moved from `assets/home.css` to an EVL block at the end of `assets/app.css` (+ `.xrow`
+  tappable rows); `jcExplainHtml(rows, opts)` in `assets/blocks.js`; `docs/design.md` "Explainer box" entry (Shared).
+  `landing.js` moves onto it at integration (shared change S4).
+- Strings pack `assets/strings/evl.js` (EN + AR), loaded by every page after `fbr.js`.
+- Help → Events → The events list (EN + AR): bullets for the kinds, Request an Event, organizing, Past Events.
+- Tests: `evl.spec.js` (new: kinds = templates, kinds list, request opens the form, past folded, help, ?, module off,
+  EN + AR); `fbr.spec.js` event-request loop now opened from the Events list's own row and button, with reopen-after-send
+  and trim checks; organizer loop gains a gathering / Yes / email request; `events`, `events-audit`, `h26` specs open
+  the Past line first; `events.spec.js` module off asserts no kinds / button.
+
+## Reviews
+
+### Evaluator, round 1 (HEAD 0ab28c3, contract 0a3fc0dc): NOT READY — PASS 2 · FAIL 4 · HUMAN 2
+| Finding | Disposition |
+|---|---|
+| Rows 1, 2, 5, 6: no test titled as the Proof names it ("kinds list", "request opens the form", "past folded", `evl.spec.js` "module off"); substance passed under other titles | **Fixed** (320d0d4): `evl.spec.js` split into those tests; "module off" added there |
+| Row 3 HUMAN: the move to `fbr.spec.js` dropped "reopen → empty" and the trimmed text | **Fixed**: the loop reopens from Request an Event after the send (empty text, kind, answer, contact No) and sends "  A Diwali market  " as "A Diwali market" |
+| Row 3/4: SQL part 2 failed once (s64 RT06) and passed on re-run = retry | **Root-caused, not EVL**: RT06 reads the newest `records_purge` log row; the live 03:20 UTC cron committed one mid-run (live log 2026-12-23 03:20:00.07). Evidence is now one clean run of both parts at 03:36–03:39 UTC (1785 + 2021 checks). Follow-up for Zeeshan: make RT06 read its own run's row |
+| Row 4 HUMAN: the 2026-12-20 re-agreement changed "another community's organizer gets an error" to "sees none" (s69 FB03f: empty list) | **Left for Zeeshan** (pre-existing re-agreement, from the planning lane; the requests stay unreadable either way) |
+| Row 6: CI still running | CI on the final head |
+| Not a row: `review-saved` failed (no review file) | **Fixed**: this file |
+
+### Code review (`code-reviewer`, HEAD 0ab28c3): critical=0 high=0 medium=1 low=2 — APPROVE
+| Finding | Disposition |
+|---|---|
+| MEDIUM: no `docs/qa/*review*.md` in the PR, `review-saved` fails | **Fixed**: this file |
+| LOW: Past Events closes on any redraw (language switch) | Accepted: the contract says closed on every visit |
+| LOW: `if (await win.isVisible())` in the modal-tap step passes either way | **Fixed**: the step now asserts the window stays open with the text (it covers the language button), then closes it |
+
+## Tests run
+- Mac mini (`~/ci-trial/commons`, Chromium `mobile`), 2026-12-23: 17 affected specs at 0ab28c3: 432 passed; after the
+  fixes, `evl`, `fbr`, `events`, `events-audit`, `h26`, `strings-parity`: 152 passed, 0 failed. No sleeps, retries or skips.
+- `node tests/ci/design-guard.mjs`: OK. SQL suite (live schema, rolled back): part 1 1785, part 2 2021 checks.
+- Screens: `docs/qa/evl/` (list EN / AR, Past opened, home before / after, mockup B) and `docs/qa/evl/compare.md`:
+  no row difference from B except the asked-for button; the home is pixel-identical.
+
+## Open for Zeeshan
+- Shared changes S1–S5 (`docs/plans/EVL-shared-changes.md`), applied at integration.
+- Row 4: accept "another community's organizer sees none of them" (s69 FB03f) for "cannot read them".
+- Not EVL: s64 RT06 collides with the live 03:20 UTC records-purge cron.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: PENDING
+CODE-REVIEW: PENDING
