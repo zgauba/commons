@@ -33,3 +33,16 @@ Proposed changes to existing lines (not made; for Zeeshan's review, applied at i
 | B5 | `commons/legal/content-privacy.js` line 9 (+ AR twin) and `docs/legal/privacy-policy-draft.md` header | "Version 1.0 · Last updated: 18 December 2026" | Version 1.1 and the publish date, **your call**; and whether `JC_CNS_VERSION` (`api.js`, protected) moves so members are asked again | FBR-b adds feedback contact, request audiences and contact retention to §3, §5, §6 and §8. Pre-launch, so no member has agreed to 1.0 in production yet |
 | B6 | `docs/architecture.md` (front end) | no `assets/feedback.js` / `strings/fbr.js` | add both (the shared feedback form; FBR pack) at the `/manifest` closeout | manifest drift |
 
+
+## Integration status (2026-12-23, PR zgauba/commons#184, branch `integ/fbr-ntb3`; Zeeshan approved all items 2026-12-23)
+
+| # | Status |
+|---|---|
+| S1 | Applied (#184): E81 failure message reworded. |
+| S2 | Done earlier (the manifest already carries FBR-a); no edit. |
+| B1 | Applied (#184): `fb_kind`, `fb_placeholder`, `fb_disclosure` deleted, EN + AR. Grep: nothing reads them. |
+| B2 | Applied (#184): `adm_ad_can_cats` EN + AR. The AR uses «المنظمين» without a shadda, the file's own spelling (10 uses, 0 with a shadda). Help → Organizers → Programme roles renders the same key (`["say", "adm_ad_can_cats"]`), so it follows. No test asserted the old text. |
+| B3 | Applied (#184): FBR entry marked ✓ done 2026-12-22 (#181); follow-up added. |
+| B4 | **Not applied here.** Moves to the EVL lane's closeout (the EVL ROADMAP entry belongs to that lane). |
+| B5 | **Not applied (stopped).** Moving `JC_CNS_VERSION` needs a database change: `jc_consent_record` rejects any version not in `jc_legal_versions` (`BAD_VERSION`), and the server-side gate (`jc_private.consent_current`, `jc_join_v2` and friends) requires the newest row with `published <= today`. Needed: a migration inserting `('join', '2026-12-23')` and `('home_location', '2026-12-23')`, shipped together with the `api.js` constant (never the constant alone: every sign-up would fail; a row dated today before the app ships locks members out with CONSENT_REQUIRED). Policy 1.1 and its date were left alone too so the pages and the constant stay in step. |
+| B6 | Applied (#184): `feedback.js` + `strings/fbr.js` added to the FRONTEND layer; LAST VERIFIED unchanged. |
