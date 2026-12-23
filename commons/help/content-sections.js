@@ -10,7 +10,11 @@ Object.assign(JC_HELP.text, {
             "Open Events to see what is planned.",
             "Tap an event to see who is taking part.",
             "An event marked coming soon is still being planned: sign-ups open later.",
-            "Past events move to the bottom, where you can see how many homes took part." ]] ] },
+            "{{evl_kinds}} lists the kinds of events that can be run here.",
+            ["Tap a kind, or {{fbr_reason_event_request}}, to ask for one.", [
+              "The form asks whether you'd like to organize it yourself.",
+              "If you say yes, choose how the organizers can reach you: they follow up with you." ]],
+            "Past events are under {{evl_past}}: tap it to open them and see how many homes took part." ]] ] },
         { id: "sign-up", h: "Sign your home up", b: [
           ["note", "Your home must be claimed and pinned on the map first."],
           ["ul", [
@@ -79,7 +83,11 @@ Object.assign(JC_HELP.text, {
             "افتح الفعاليات لترى ما هو مخطّط له.",
             "اضغط فعالية لترى من يشارك فيها.",
             "الفعالية المكتوب عليها قريباً ما زالت قيد التخطيط: سيُفتح التسجيل لاحقاً.",
-            "تنتقل الفعاليات الماضية إلى الأسفل حيث ترى عدد المنازل التي شاركت." ]] ] },
+            "تعرض {{evl_kinds}} أنواع الفعاليات التي يمكن تنظيمها هنا.",
+            ["اضغط نوعاً، أو {{fbr_reason_event_request}}، لتطلب واحدة.", [
+              "يسألك النموذج هل تودّ تنظيمها بنفسك.",
+              "إن قلت نعم، اختر كيف يتواصل معك المنظّمون: سيتابعون معك." ]],
+            "الفعاليات الماضية تحت {{evl_past}}: اضغطه لفتحها ومعرفة عدد المنازل التي شاركت." ]] ] },
         { id: "sign-up", h: "سجّل منزلك", b: [
           ["note", "يجب أن يكون منزلك مسجلاً ومثبتاً على الخريطة أولاً."],
           ["ul", [

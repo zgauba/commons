@@ -408,3 +408,27 @@ html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hang
   .topbar a.back{margin-inline:-18px -12px}
   .lockup{gap:6px}
 }
+/* === EVL (events list: kinds of events) additions === docs/plans/EVL-contract.md */
+/* The explainer box (design.md "Explainer box"; blocks.js jcExplainHtml): the Commons home's "What You Can Do Here" (H4),
+   moved here from home.css on its 2nd use (the Events list's Kinds of Events). .tap: each row is a button with an
+   end-side chevron (mirrored in Arabic), at least 44 px tall. */
+.explain{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:4px 14px}
+.explain ul{list-style:none; margin:0; padding:0}
+.explain li{display:flex; gap:12px; align-items:flex-start; padding:11px 0; font-size:14px; line-height:1.45}
+.explain li + li{border-top:1px solid var(--jc-line)}
+.explain .ico{color:var(--jc-accent); flex:0 0 auto}
+.explain li .ico{margin-top:2px}
+.explain li b{color:var(--jc-ink)}
+.explain li span{color:var(--jc-muted)}
+.explain .foot{margin:0; padding:10px 0 12px; border-top:1px solid var(--jc-line); font-size:13px; color:var(--jc-muted)}
+.explain .foot a{font-weight:700}
+.explain.tap li{display:block; padding:0}
+.explain .xrow{font:inherit; color:inherit; background:none; border:0; width:100%; min-height:44px; cursor:pointer; text-align:start;
+  display:flex; gap:12px; align-items:center; padding:11px 0}
+.explain .xrow > div{flex:1 1 auto; min-width:0}
+.explain .xrow .ico{margin-top:0}
+.explain .xrow .chev{flex:0 0 auto; color:var(--jc-muted)}
+[dir=rtl] .explain .xrow .chev{transform:scaleX(-1)}
+.explain .xrow:active{background:var(--jc-surface-2)}
+.explain .xrow:focus-visible{outline-offset:-2px}
+/* === end EVL === */

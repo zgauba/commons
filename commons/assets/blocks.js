@@ -96,6 +96,20 @@ function jcSetRowHtml(id, title, desc, hot){
     '<small>' + esc(desc) + '</small></span>' + JC_CHEVRON + '</button></li>';
 }
 
+/* The explainer box's rows (design.md "Explainer box": the Commons home's "What You Can Do Here", shared on its 2nd use
+   by the Events list's Kinds of Events, EVL). Goes inside div.explain. rows: [{ icon, b (bold lead), t (the rest),
+   attr: { name: value } }]. opts: { tap — each row is a button.xrow with an end-side chevron (div.explain.tap);
+   foot — markup for the line under the rows, already escaped }. */
+function jcExplainHtml(rows, opts){
+  opts = opts || {};
+  return '<ul>' + rows.map(function(r){
+    var attrs = Object.keys(r.attr || {}).map(function(k){ return ' ' + k + '="' + esc(r.attr[k]) + '"'; }).join("");
+    var inner = jcIcon(r.icon, 20) + '<div><b>' + esc(r.b) + '</b> <span>' + esc(r.t) + '</span></div>';
+    return opts.tap ? '<li><button type="button" class="xrow"' + attrs + '>' + inner + JC_CHEVRON + '</button></li>'
+                    : '<li' + attrs + '>' + inner + '</li>';
+  }).join("") + '</ul>' + (opts.foot || "");
+}
+
 /* A module's WhatsApp group link screen, in plain words (Organizer Tools → Pets OT-3; Marketplace → Reports MK-WA-b,
    extracted on its 2nd use): what it does, how to get the link, who sees it, then the link field with Save / Remove /
    Test It. o: { id — prefix: <id>How / <id>Group / <id>Link / <id>LinkSave / <id>LinkClear / <id>LinkTest;

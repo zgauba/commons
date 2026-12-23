@@ -80,7 +80,8 @@ for (const lang of ["en", "ar"]) {
 }
 
 // ---------- rows 1 + 5: event requests (EVL's interface), on the Events page ----------
-const KINDS = [{ key: "halloween", label: "Halloween" }, { key: "market", label: "Market" }, { key: "gathering", label: "Community Gathering" }];
+// EVL row 3 (docs/plans/EVL-contract.md): opened from the Events list's own entry points, a kind row and Request an Event
+const KINDS = ["halloween", "haq_al_laila", "gathering", "market", "yard_sale", "holiday_lights"];
 for (const lang of ["en", "ar"]) {
   test(`event request (${lang}): kinds with the asked one picked; the organizer question is required; Yes needs a contact way`, async ({ page }) => {
     await setLang(page, lang);
@@ -88,17 +89,18 @@ for (const lang of ["en", "ar"]) {
     await signIn(page);
     await page.goto("events/");
     await expect(page.locator(".evcard, #view h1").first()).toBeVisible();
-    const open = (o) => page.evaluate((x) => window.jcFeedbackOpen(x), o);
-    await open({ reason: "event_request", page: "events", topics: KINDS, topic: "market" });
+    await page.locator('#evKinds [data-kind="market"]').click();                       // EVL: a kind row
     const win = page.locator("dialog#fbWin");
     await expect(win).toBeVisible();
     await expect(win.locator(".sheethead h2")).toHaveText(t(lang, "fbr_window_title"));
     await expect(page.locator("#fbReason")).toHaveValue("event_request");
-    await expect(page.locator("#fbTopic option")).toHaveText([t(lang, "fbr_topic_pick"), "Halloween", "Market", "Community Gathering", t(lang, "fbr_topic_other")]);
+    await expect(page.locator("#fbTopic option")).toHaveText([t(lang, "fbr_topic_pick"), ...KINDS.map((k) => t(lang, "tpl_" + k)), t(lang, "fbr_topic_other")]);
     await expect(page.locator("#fbTopic")).toHaveValue("market");
     await expect(page.locator("#fbVol legend")).toHaveText(t(lang, "fbr_vol_q"));
     await expect(page.locator('input[name="fbVol"]:checked')).toHaveCount(0);           // nothing picked at first
-    await page.locator("#fbBody").fill("A Diwali market");
+    await expect(page.locator("#fbVol label.check")).toHaveText([t(lang, "fbr_vol_yes"), t(lang, "fbr_vol_no")]);
+    await expect(page.locator("#fbVolFollow")).toBeHidden();
+    await page.locator("#fbBody").fill("  A Diwali market  ");                           // sent trimmed (EVL row 3)
     await page.locator("#fbSend").click();
     await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_VOLUNTEER_REQUIRED"));
     await page.locator('input[name="fbVol"][value="yes"]').check();
@@ -110,12 +112,13 @@ for (const lang of ["en", "ar"]) {
     // typed text survives closing and reopening the window on the same page
     await page.locator("#fbWinClose").click();
     await expect(win).toBeHidden();
-    await open({ reason: "event_request", page: "events", topics: KINDS });
-    await expect(page.locator("#fbBody")).toHaveValue("A Diwali market");
+    await page.locator("#evRequest").click();                                            // EVL: Request an Event
+    await expect(page.locator("#fbBody")).toHaveValue("  A Diwali market  ");
     await expect(page.locator("#fbTopic")).toHaveValue("");                              // the button, not a kind row: none picked
     await page.locator("#fbSend").click();
     await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_TOPIC_REQUIRED"));
     await page.locator("#fbTopic").selectOption("market");
+    expect(sends(calls)).toHaveLength(0);
     await page.locator('[data-fbcontact="email"]').click();
     await page.locator("#fbSend").click();
     await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
@@ -126,6 +129,15 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fbBody")).toHaveValue("");
     await expect(page.locator("#fbTopic")).toHaveValue("");
     await expect(page.locator('input[name="fbVol"]:checked')).toHaveCount(0);
+    // EVL row 3: reopened after the send, the form is empty: no text, kind, answer or contact way
+    await page.locator("#fbWinClose").click();
+    await expect(win).toBeHidden();
+    await page.locator("#evRequest").click();
+    await expect(win).toBeVisible();
+    await expect(page.locator("#fbBody")).toHaveValue("");
+    await expect(page.locator("#fbTopic")).toHaveValue("");
+    await expect(page.locator('input[name="fbVol"]:checked')).toHaveCount(0);
+    await expect(page.locator('[data-fbcontact="none"]')).toHaveAttribute("aria-pressed", "true");
     await page.locator("#fbTopic").selectOption("other");
     await page.locator('input[name="fbVol"][value="no"]').check();
     await page.locator("#fbBody").fill("Something new");
@@ -234,6 +246,10 @@ const RQ = [
     contact: { via: "whatsapp", whatsapp: "+971501234567" } },
   { id: "r3", community: "jubail", kind: "event_request", area: "events", home: "Villa 41 · Seef Al Jubail", body: "Something new", page: "events",
     topic: "other", volunteer: false, created_at: "2026-12-19T10:00:00Z", read: false, done: false, contact_hidden: false, contact: null },
+  // EVL row 4: a gathering, Yes, by email
+  { id: "r5", community: "jubail", kind: "event_request", area: "events", home: "Villa 42 · Seef Al Jubail", body: "A neighbours' iftar", page: "events",
+    topic: "gathering", volunteer: true, created_at: "2026-12-20T12:00:00Z", read: false, done: false, contact_hidden: false,
+    contact: { via: "email", email: "b@example.com" } },
   { id: "r4", community: "jubail", kind: "cats_volunteer", area: "cats", home: "Villa 12 · Ain Al Maha", body: "Weekends, Souk", page: "cats",
     topic: null, volunteer: null, created_at: "2026-12-18T10:00:00Z", read: false, done: false, contact_hidden: false, contact: null },
 ];
@@ -299,8 +315,16 @@ for (const lang of ["en", "ar"]) {
     await signIn(page);
     await page.goto("admin/?tab=community");
     await page.locator("#rqOpen").click();
-    await expect(page.locator("#rqList > li")).toHaveCount(2);
-    const r2 = page.locator('[data-rqitem="r2"]'), r3 = page.locator('[data-rqitem="r3"]');
+    await expect(page.locator("#rqList > li")).toHaveCount(3);
+    const r2 = page.locator('[data-rqitem="r2"]'), r3 = page.locator('[data-rqitem="r3"]'), r5 = page.locator('[data-rqitem="r5"]');
+    // EVL row 4: the gathering / Yes / email request: kind, answer, home, text and a tappable email
+    await expect(r5).toContainText(t(lang, "fbr_rq_kind").replace("{k}", t(lang, "tpl_gathering")));
+    await expect(r5).toContainText(t(lang, "fbr_rq_vol_yes"));
+    await expect(r5.locator(".fbhead small")).toContainText("Villa 42 · Seef Al Jubail");
+    await expect(r5.locator(".fbbody")).toHaveText("A neighbours' iftar");
+    await expect(r5.locator("a.fbcontact")).toHaveAttribute("href", "mailto:b@example.com");
+    await expect(r2.locator(".fbhead small")).toContainText("Villa 40 · Seef Al Jubail");
+    await expect(r2.locator(".fbbody")).toHaveText("A Diwali market");
     await expect(r2.locator(".fbkind")).toHaveText(t(lang, "fbr_reason_event_request"));
     await expect(r2).toContainText(t(lang, "fbr_rq_kind").replace("{k}", t(lang, "tpl_market")));
     await expect(r2).toContainText(t(lang, "fbr_rq_vol_yes"));
@@ -320,11 +344,11 @@ for (const lang of ["en", "ar"]) {
     await signIn(page);
     await page.goto("admin/?tab=community");
     await page.locator("#rqOpen").click();
-    await expect(page.locator("#rqList > li")).toHaveCount(4);
+    await expect(page.locator("#rqList > li")).toHaveCount(5);
     await expect(page.locator("a.fbcontact")).toHaveCount(0);
     await expect(page.locator("#rqList")).not.toContainText("a@example.com");
     await expect(page.locator("#rqList")).not.toContainText("971501234567");
-    for (const id of ["r1", "r2"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_hidden"));
+    for (const id of ["r1", "r2", "r5"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_hidden"));
     for (const id of ["r3", "r4"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_no_contact"));
     await page.screenshot({ path: path.join(SHOTS, `requests-codeholder-${lang}.png`), fullPage: true });
   });

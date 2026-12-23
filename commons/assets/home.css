@@ -97,17 +97,6 @@ a.tile:active{background:var(--jc-surface-2)}
 .tile b{font-size:15px; line-height:1.25}
 /* a tile's fixed line; a community row's other-language name (LV2) */
 .tile small, .clist .names small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
-/* What You Can Do Here (H4) */
-.explain{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:4px 14px}
-.explain ul{list-style:none; margin:0; padding:0}
-.explain li{display:flex; gap:12px; align-items:flex-start; padding:11px 0; font-size:14px; line-height:1.45}
-.explain li + li{border-top:1px solid var(--jc-line)}
-.explain li .ico{margin-top:2px}
-.explain li b{color:var(--jc-ink)}
-.explain li span{color:var(--jc-muted)}
-.explain .foot{margin:0; padding:10px 0 12px; border-top:1px solid var(--jc-line); font-size:13px; color:var(--jc-muted)}
-.explain .foot a{font-weight:700}
-
 /* ---- LV2: the signed-out page (docs/plans/LV2-contract.md) ---- */
 /* Sign Up (primary) + Sign In (outlined), side by side */
 .duo{display:grid; grid-template-columns:1fr 1fr; gap:10px}
