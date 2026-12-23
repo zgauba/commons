@@ -1,5 +1,5 @@
 # INTEG evl-frma — contract
-Status: built 2026-12-23; **waiting on Zeeshan's approval of each item** of `docs/plans/EVL-shared-changes.md` (S1, S2, S4, S5) and `docs/plans/FRM-a-shared-changes.md` (S1–S8). EVL S3 (one `docs/architecture.md` line) is applied in the manifest closeout PR zgauba/commons#188 instead, so the two PRs don't both edit that file.
+Status: built 2026-12-23; **approved by Zeeshan 2026-12-23 ("approve all")** of `docs/plans/EVL-shared-changes.md` (S1, S2, S4, S5) and `docs/plans/FRM-a-shared-changes.md` (S1–S8). EVL S3 (one `docs/architecture.md` line) is applied in the manifest closeout PR zgauba/commons#188 instead, so the two PRs don't both edit that file.
 Scope: the listed edits to existing lines of protected files, plus the ROADMAP status lines the 2026-12-23 session close asked for (EVL / B5 / FRM-a done; R8 item "re-consent prompt for existing members + in-app policy change notice", B5 option A). No new behaviour, no database change.
 
 | # | Check | Proof | Pass/Fail |

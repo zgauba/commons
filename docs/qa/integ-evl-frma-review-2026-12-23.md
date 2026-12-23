@@ -15,4 +15,4 @@ Tier: screen logic (shared `jcNoHomeHtml` / `explainHtml` refactors, string dele
 - `node tests/ci/design-guard.mjs`: OK.
 
 ## Zeeshan's acceptance
-Pending: approval of EVL S1, S2, S4, S5 and FRM-a S1–S8 (named exception to go-means-done, CLAUDE.md §11).
+Zeeshan, 2026-12-23: "approve all, merge zgauba/commons#188 zgauba/commons#189" — covers EVL S1, S2, S4, S5 (S3 in #188) and FRM-a S1–S8 (S8 = keep `ca_cats_none`).

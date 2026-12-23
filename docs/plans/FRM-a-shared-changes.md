@@ -23,4 +23,4 @@ change to an existing line is listed here instead. Contract row 8.
 | S9 | `docs/design.md` is not protected | — | FRM-a adds an "Empty screen (first run)" entry next to "No home yet" in the same PR | design system record | — |
 
 ## Integration status (2026-12-23)
-S1–S7 applied in the integration PR (branch `integ/evl-frma-shared`, contract `docs/plans/INTEG-evl-frma-contract.md`); S8 kept as written; S9 was done in FRM-a. All pending Zeeshan's approval before merge.
+S1–S7 applied in the integration PR (branch `integ/evl-frma-shared`, contract `docs/plans/INTEG-evl-frma-contract.md`); S8 kept as written; S9 was done in FRM-a. Approved by Zeeshan 2026-12-23 ("approve all"); zgauba/commons#189.

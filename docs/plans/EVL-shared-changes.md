@@ -14,4 +14,4 @@ live in `evl.spec.js` / `fbr.spec.js`.
 | S5 | `commons/assets/app.css` | the EVL marker lines (`/* === EVL (events list: kinds of events) additions === … */`, `/* === end EVL === */`) | delete the two marker lines once every batch-5 lane has merged (the rules stay) | PARALLEL-lanes integration step 5 | `design-guard.mjs` |
 
 ## Integration status (2026-12-23)
-S1, S2, S4, S5 applied in the integration PR (branch `integ/evl-frma-shared`, contract `docs/plans/INTEG-evl-frma-contract.md`). S3 applied in the manifest closeout PR zgauba/commons#188. All pending Zeeshan's approval before merge.
+S1, S2, S4, S5 applied in the integration PR (branch `integ/evl-frma-shared`, contract `docs/plans/INTEG-evl-frma-contract.md`). S3 applied in the manifest closeout PR zgauba/commons#188. Approved by Zeeshan 2026-12-23 ("approve all"); zgauba/commons#189.
