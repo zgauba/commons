@@ -30,6 +30,19 @@ Events; the shared explainer box). App only: no migration; one test-only SQL sli
 | Row 6: CI still running | CI on the final head |
 | Not a row: `review-saved` failed (no review file) | **Fixed**: this file |
 
+### Evaluator, round 2 (HEAD 89b567f, contract 6d6d3681): NOT READY — PASS 4 · FAIL 3 · HUMAN 2
+| Finding | Disposition |
+|---|---|
+| Rows 1, 5, 7, 8 | PASS |
+| Row 3 FAIL / row 4: Proof cells still named `evl.spec.js` tests that live in `fbr.spec.js` | **Fixed**: Proof cells re-agreed to name the `fbr.spec.js` tests (all their assertions there, plus more) |
+| Row 9 FAIL: one blank `+` line before the EVL marker in `app.css` | **Fixed**: removed |
+| Row 6 FAIL: CI e2e still running | CI on the final head |
+| Row 2 HUMAN: the 2026-12-20 re-agreement replaced "text survives a language switch while the form is open" with "the window is modal, so no switch can happen while it's open" + close / switch / reopen | **For Zeeshan to accept** (planning-lane re-agreement; the build proves the modal part: a tap at the language button leaves the language and the text) |
+| Row 4 HUMAN: 2026-12-20 "another community's organizer gets an error" → "sees none" | **For Zeeshan to accept** |
+| Row 3/4 SQL half: needs the live project | **For Zeeshan**: builder's clean rolled-back run 03:36–03:39 UTC (1785 + 2021 checks); RT06 explanation judged sound |
+
+### Code review, round 2 (HEAD 89b567f): critical=0 high=0 — split tests independent, reopen / trim checks fail on the bug; LOW: the saved draft keeps untrimmed text (intended: trim on send)
+
 ### Code review (`code-reviewer`, HEAD 0ab28c3): critical=0 high=0 medium=1 low=2 — APPROVE
 | Finding | Disposition |
 |---|---|
