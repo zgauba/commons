@@ -624,7 +624,8 @@ function jcConsentExempt(){
   if (jcOnAccountPage()) return true;
   var here = jcRcnHere();
   if (/^(legal|help)(\/|$)/.test(here)) return true;
-  return /^home\/(index\.html)?$/.test(here) && new URLSearchParams(location.search).get("tab") === "account";
+  var q = new URLSearchParams(location.search);       /* never an invite: accepting one while owed is not a way out */
+  return /^home(\/(index\.html)?)?$/.test(here) && q.get("tab") === "account" && !q.has("invite");
 }
 /* the prompt is open: FRM-c reads this to draw no module intro and mark nothing seen (agreed with FRM-c 2026-12-23) */
 function jcRcnPrompt(on){

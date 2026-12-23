@@ -111,7 +111,7 @@ var VIEWS = {
   /* Sub-menu (Zee, T5.2 polish): Home · Household · Account · App (APP, Zeeshan 2026-12-20) instead of one long
      scroll. The tab survives re-renders (save, language) and lives in ?tab=. */
   myhome: function(){
-    var h = home(), m = me(), members = h.members || [];
+    var h = home() || {}, m = me(), members = h.members || [];   /* RCN: no home yet → only the Account tab is drawn */
     var acct = m.account || {};
     var body;
     if (mhTab === "household") {
@@ -828,6 +828,8 @@ jcState().then(function(s){
     cfg = r[0];
     paint();
     if (INVITE) return acceptInvite();
+    /* RCN: owed terms and sent here to delete the account: the Account tab, even before a home is claimed or pinned */
+    if (mhTab === "account" && jcConsentNeeded(s.me)) return show("myhome");
     if (!home()) return show("claim");
     show(VIEW === "pin" || !home().pin_set_at ? "pin" : "myhome");
   });

@@ -3,7 +3,7 @@
 // stub below keeps it like the real server: jc_consent_record makes the member hold that version (needed false,
 // nothing upcoming once the listed version is held).
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, MEMBER } = require("./stub");
+const { stubBackend, ok, raise, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
 const { hubBackend, eventsBackend, petsBackend } = require("./backends");
 const { settle } = require("./settle");
 
@@ -38,7 +38,7 @@ const T = {
 function rcnBackend(opts = {}) {
   const st = { consent: opts.consent, nameNeeded: !!opts.nameNeeded };
   const me = () => {
-    const m = Object.assign({}, MEMBER, { account: Object.assign({}, MEMBER.account, st.nameNeeded ? { name_needed: true } : {}) });
+    const m = Object.assign({}, opts.member || MEMBER, { account: Object.assign({}, MEMBER.account, st.nameNeeded ? { name_needed: true } : {}) });
     if (st.consent !== undefined) m.consent = st.consent;
     return m;
   };
@@ -158,6 +158,35 @@ test("row 8: delete your account opens My Home › Account with Delete Account, 
   await page.locator("#mh-household").click();                          // My Home's other tabs, switched in the page
   await expect(page).toHaveURL(/\/account\/\?view=consent&next=\.\.%2Fhome%2F$/);
   await expect(page.locator("h1")).toHaveText(T.en.title);
+});
+
+for (const [label, member] of [["no home yet", MEMBER_NO_HOME], ["home not pinned", MEMBER_NO_PIN]]) {
+  test(`row 8: delete your account works for a member with ${label} (Account tab, not the claim / pin step)`, async ({ page }) => {
+    await setup(page, { consent: OWED, member });
+    await signIn(page);
+    await page.locator("#rcnDelete").click();
+    await expect(page).toHaveURL(/\/commons\/home\/\?tab=account$/);
+    await expect(page.locator("#delete")).toBeVisible();
+    await settle(page);
+    await expect(page).toHaveURL(/\/commons\/home\/\?tab=account$/);
+  });
+}
+
+test("row 8: an invite link with tab=account is not a way round the screen", async ({ page }) => {
+  const { calls } = await setup(page, { consent: OWED, member: MEMBER_NO_HOME });
+  await signIn(page);
+  await expect(page.locator("h1")).toHaveText(T.en.title);              // signed in (the session is saved)
+  await page.goto("home/?tab=account&invite=TOKEN_abcdefghijklmnop");
+  await expect(page).toHaveURL(/\/account\/\?view=consent&next=/);
+  expect(calls.some((c) => /invite_accept/.test(c.name))).toBe(false);
+});
+
+test("row 11: ?view=consent with nothing to agree to (agreed in another tab) goes on to where they were going", async ({ page }) => {
+  await setup(page, { consent: { needed: false, version: NOW, upcoming: null } });
+  await signIn(page);
+  await expect(page).toHaveURL(/\/commons\/$/);
+  await page.goto("account/?view=consent&next=..%2Fevents%2F");
+  await expect(page).toHaveURL(/\/commons\/events\/$/);
 });
 
 test("row 8: the Privacy Policy, Terms and Help open without a hop; every other app page hops to the screen", async ({ page }) => {
