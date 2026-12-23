@@ -40,3 +40,32 @@ after-launch item). Planned 2026-12-23 with Zeeshan's answers:
 The FRM-a "Not in scope" list misses these keys; none is a resident first-visit empty screen. Start FRM-b's inventory
 from them: `ca_none`, `ca_m_none`, `ca_m_none_col`, `ca_m_none_both`, `ca_rq_none` (programme Reports tab), `ca_tnvr_none`,
 `ca_r_none` (Cats programme view / map labels); `pt_map_none`, `pt_out_none` (one pet's own page, like `pt_sightings_none`).
+
+## FRM-c plan (2026-12-23, contract `FRM-c-contract.md`, shared changes `FRM-c-shared-changes.md`)
+Seven intros (the home's tiles), option B, first under the module heading, "seen" = Got It, one phone flag per module.
+
+### Prior art (FRM-c)
+| Building block | Existing version | Decision |
+|---|---|---|
+| Box + rows | Explainer box `jcExplainHtml` (`commons/assets/blocks.js:103`), `.explain` (`app.css:411`); mockup B used it | REUSE (`div.explain.intro`) |
+| Heading inside the box | none (mockup B used an inline-styled `p.foot b`) | NEW: `h2` in the box, one CSS rule in the FRM-c block |
+| Dismiss + remember on the phone | NTB card: `ntbDismissed` / `ntbSetDismissed`, `jc_ntb_card_off` (`nav.js:331`) | REUSE the pattern (flag + in-memory fallback) in `blocks.js` |
+| Help link | `jcHelpUrl(key)` + `JC_HELP_PAGE` (`api.js:480`) | REUSE, no new Help section |
+| Module name / icon | `jcModTitle`, `jcIcon`, `jcModHead` (`nav.js:568`) | REUSE |
+| Got It button | `.btn.ghost` in `.row` | REUSE |
+| Strings | `strings/frm.js` (FRM pack) | REUSE, FRM-c block |
+
+### Screens to match (FRM-c)
+| Changed screen | Reference | |
+|---|---|---|
+| The 7 main screens with the intro open | Events list → Kinds of Events box (`docs/qa/evl/list-{en,ar}.png`) | MATCH |
+
+### Premortem (FRM-c)
+- #8 visual drift: same explainer box, one new heading rule; side-by-side screenshots of all seven, EN + AR (row 7).
+- Existing tests break because every fresh test phone sees the intro: stub default "seen" (S1, row 10).
+- Event night: a first-time visitor's live event sits below the intro (Zeeshan accepted "pushes the first event's Sign
+  Up below the fold"); one tap on Got It clears it.
+- Cached pages: a page with the new code but an old `frm.js` would show key names; the helper draws nothing (and marks
+  nothing) when its heading string is missing, and both ship in the same deploy.
+- RCN collision: S3 marker; RCN wins (row 5).
+- Rollback: revert the PR; leftover `jc_intro_*` flags on phones are harmless.
