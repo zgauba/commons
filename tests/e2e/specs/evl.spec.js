@@ -165,7 +165,7 @@ for (const lang of ["en", "ar"]) {
     await page.goto("help/events/");
     const list = page.locator("#list + ul");
     const strip = (k) => t(lang, k).replace(/\s*\(?\{[a-z]\}\)?$/, "");
-    await expect(list.locator("> li")).toHaveCount(5);
+    await expect(list.locator("> li")).toHaveCount(6);                                     // 3 kept + kinds, ask, Past
     await expect(list.locator("b")).toContainText([strip("evl_kinds"), strip("fbr_reason_event_request"), strip("evl_past")]);
     const text = await list.innerText();
     expect(text).toContain(lang === "en" ? "whether you'd like to organize it yourself" : "هل تودّ تنظيمها بنفسك");
