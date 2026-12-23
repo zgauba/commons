@@ -1,5 +1,5 @@
 // Which Playwright specs cover a change (harness-autonomy-plan B2, 2026-11-23) — used by .claude/verify.sh, which names
-// them on every stop and runs them locally only on `main` or with VERIFY_E2E=1 (VGL, 2026-12-23).
+// them on every stop and runs them locally only on `main` or with VERIFY_E2E=1, at 2 workers (VGL, 2026-12-23).
 // A spec covers the modules its page.goto("<module>/…") calls open (commons/<module>/ — the modules don't load each
 // other's files). When in doubt it runs more, never less:
 //   - a spec with a goto it can't read (goto(path)) or no goto at all → runs on every app change
