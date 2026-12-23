@@ -107,6 +107,10 @@ PASS 4, 5, 6, 8 (CI run 51247411768 on 4cf24c9: e2e shards 1–2 and e2e-webkit 
 mobile suite 1708 passed) · HUMAN 1, 2, 3, 7 (live database: the evaluator does not query it; the builder's live runs
 and apply are above, for Zeeshan) · FAIL intent (ASK on 2acde28e, his to answer). No flakes, no disputes.
 
+### After merging main (EVL #183, adds slice s70) into the branch, `cc8434f`
+Live SQL suite on the merged tree: part 1 `ALL_TESTS_PASSED (1785 checks)`, part 2 `ALL_TESTS_PASSED (2040 checks)`.
+Main's changes touch no B5 file (EVL: `commons/legal/{privacy,terms}/index.html` one script line each, s70).
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=4cf24c9624ff7a0c5344a22d7d5c847efa28b2a1 contract=871f245a
