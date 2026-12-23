@@ -185,10 +185,26 @@ function jcBusy(id, on){
   else { b.textContent = b.dataset.label || b.textContent; b.disabled = false; }
 }
 function jcOn(id, fn){ var n = el(id); if (n) n.addEventListener("click", fn); }
+/* A first-run empty screen (FRM-a, Zeeshan 2026-12-23): one line saying what the screen is for and the first step,
+   then (where the screen has none already) that step's button, the same look as jcNoHomeHtml (p.help + .row › .btn).
+   key = the frm.js line; its {b} is filled with the button's label (o.b, a string key) so the text names it exactly,
+   and {t} with o.t (a string key). o.btn = { id | href, label (key; default o.b), ghost } draws the button;
+   o.attrs = extra attributes on the line (role="status" where the list it stands in for had one). */
+function jcEmptyHtml(id, key, o){
+  o = o || {};
+  var text = jcFmt(key, { b: o.b ? jcT(o.b) : "", t: o.t ? jcT(o.t) : "" });
+  var html = '<p class="help jcempty" id="' + esc(id) + '"' + (o.attrs || '') + '>' + esc(text) + '</p>';
+  var b = o.btn;
+  if (!b) return html;
+  var cls = 'btn' + (b.ghost ? ' ghost' : ''), label = esc(jcT(b.label || o.b));
+  /* its own .jcstack: the 12px gap of the reference holds even inside a wrapper that isn't a stack (#ptListBox, #bkMineBox) */
+  return '<div class="jcstack">' + html + '<div class="row">' + (b.href
+    ? '<a class="' + cls + '" id="' + esc(b.id) + '" href="' + esc(b.href) + '">' + label + '</a>'
+    : '<button class="' + cls + '" type="button" id="' + esc(b.id) + '">' + label + '</button>') + '</div></div>';
+}
 /* No home yet (UI review E4): the module's sentence + one filled Claim My Home button, the same in Events, Courts, Pets */
 function jcNoHomeHtml(id, key){
-  return '<p class="help" id="' + id + '">' + esc(jcT(key)) + '</p>' +
-    '<div class="row"><a class="btn" href="../home/">' + esc(jcT("home_claim")) + '</a></div>';
+  return jcEmptyHtml(id, key, { b: "home_claim", btn: { id: id + "Claim", href: "../home/" } });
 }
 function jcEach(sel, fn, ev){
   Array.prototype.forEach.call(document.querySelectorAll(sel), function(b){ b.addEventListener(ev || "click", function(){ fn(b); }); });
@@ -586,22 +602,3 @@ function jcConsentBoxHtml(kind, root, checked){
   return '<label class="check cns"><input type="checkbox" id="' + id + '" required' + (checked ? ' checked' : '') + '> <span>' + text + '</span></label>';
 }
 
-/* === FRM (first-run messages) additions === docs/plans/FRM-a-contract.md
-   A first-run empty screen (FRM-a, Zeeshan 2026-12-23): one line saying what the screen is for and the first step,
-   then (where the screen has none already) that step's button, the same look as jcNoHomeHtml (p.help + .row › .btn).
-   key = the frm.js line; its {b} is filled with the button's label (o.b, a string key) so the text names it exactly,
-   and {t} with o.t (a string key). o.btn = { id | href, label (key; default o.b), ghost } draws the button;
-   o.attrs = extra attributes on the line (role="status" where the list it stands in for had one). */
-function jcEmptyHtml(id, key, o){
-  o = o || {};
-  var text = jcFmt(key, { b: o.b ? jcT(o.b) : "", t: o.t ? jcT(o.t) : "" });
-  var html = '<p class="help jcempty" id="' + esc(id) + '"' + (o.attrs || '') + '>' + esc(text) + '</p>';
-  var b = o.btn;
-  if (!b) return html;
-  var cls = 'btn' + (b.ghost ? ' ghost' : ''), label = esc(jcT(b.label || o.b));
-  /* its own .jcstack: the 12px gap of the reference holds even inside a wrapper that isn't a stack (#ptListBox, #bkMineBox) */
-  return '<div class="jcstack">' + html + '<div class="row">' + (b.href
-    ? '<a class="' + cls + '" id="' + esc(b.id) + '" href="' + esc(b.href) + '">' + label + '</a>'
-    : '<button class="' + cls + '" type="button" id="' + esc(b.id) + '">' + label + '</button>') + '</div></div>';
-}
-/* === end FRM additions === */

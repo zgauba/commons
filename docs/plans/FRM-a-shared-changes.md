@@ -21,3 +21,6 @@ change to an existing line is listed here instead. Contract row 8.
 | S7 | `commons/assets/strings/r6.js` (EN 23, 28; AR 138, 143) | `cm_empty`, `cm_info_empty` | delete (EN + AR) | unused (`frm_cm`, `frm_cm_pin`, `frm_cm_info`). `r6.js` is a first-batch lane pack, now treated as shared | as S2 |
 | S8 | `commons/assets/strings/cats.js` (EN 164, AR 497) | `ca_cats_none` | **keep** (not deleted) | still read by `commons/cats/reports.js:79`, the programme's "which cat is it?" picker on a stray report (organizer screen, out of FRM-a; FRM-b's inventory). Contract row 8 listed it for deletion; re-agreed under the contract table | `grep -rw ca_cats_none commons` = `cats/reports.js` only |
 | S9 | `docs/design.md` is not protected | — | FRM-a adds an "Empty screen (first run)" entry next to "No home yet" in the same PR | design system record | — |
+
+## Integration status (2026-12-23)
+S1–S7 applied in the integration PR (branch `integ/evl-frma-shared`, contract `docs/plans/INTEG-evl-frma-contract.md`); S8 kept as written; S9 was done in FRM-a. Approved by Zeeshan 2026-12-23 ("approve all"); zgauba/commons#189.

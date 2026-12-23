@@ -95,7 +95,6 @@ Object.assign(JC_STRINGS.en, {
     ca_err_BAD_LINK: "Paste a link to a Google Drive file or folder, or a Google Doc, Sheet or Slides.",
     ca_err_NO_INVOICE: "Add the invoice number or the link before showing it to residents.",
     ca_public_help: "Where the programme's volunteers feed the community cats. Please don't move bowls or shelters.",
-    ca_none_public: "No public feeding stations yet.",
     ca_none: "No feeding stations yet.",
     ca_station: "Feeding station",
     ca_tab_stations: "Map",   /* the tab holds the layered map + the station list (Zee 2026-12-09); id stays "stations" */
@@ -428,7 +427,6 @@ Object.assign(JC_STRINGS.ar, {
     ca_err_BAD_LINK: "الصق رابط ملف أو مجلد في Google Drive، أو مستند أو جدول أو عرض من Google.",
     ca_err_NO_INVOICE: "أضف رقم الفاتورة أو الرابط قبل عرضها للسكان.",
     ca_public_help: "حيث يُطعم متطوعو البرنامج قطط المجتمع. يُرجى عدم نقل الأوعية أو الملاجئ.",
-    ca_none_public: "لا توجد نقاط إطعام عامة بعد.",
     ca_none: "لا توجد نقاط إطعام بعد.",
     ca_station: "نقطة إطعام",
     ca_tab_stations: "الخريطة",
