@@ -182,9 +182,7 @@ function tileHtml(key, enabled){
 }
 /* What You Can Do Here (H4): one row per tile shown; Marketplace / Borrow in the positive copy (H7) */
 function explainHtml(keys){
-  return '<ul>' + keys.map(function(k){
-    return '<li data-x="' + esc(k) + '">' + jcIcon(k, 20) + '<div><b>' + esc(jcT("hv2_x_" + k + "_b")) + '</b> <span>' + esc(jcT("hv2_x_" + k)) + '</span></div></li>';
-  }).join("") + '</ul><p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=app#bar">' + esc(jcT("hv2_x_foot_link")) + '</a></p>';
+  return jcExplainHtml(keys.map(function(k){ return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), attr: { "data-x": k } }; }), { foot: '<p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=app#bar">' + esc(jcT("hv2_x_foot_link")) + '</a></p>' });
 }
 
 /* ---- For You (H5, H6, Q2): one jc_home_for_me read per hub draw from the network ---- */

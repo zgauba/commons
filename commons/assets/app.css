@@ -408,7 +408,6 @@ html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hang
   .topbar a.back{margin-inline:-18px -12px}
   .lockup{gap:6px}
 }
-/* === EVL (events list: kinds of events) additions === docs/plans/EVL-contract.md */
 /* The explainer box (design.md "Explainer box"; blocks.js jcExplainHtml): the Commons home's "What You Can Do Here" (H4),
    moved here from home.css on its 2nd use (the Events list's Kinds of Events). .tap: each row is a button with an
    end-side chevron (mirrored in Arabic), at least 44 px tall. */
@@ -431,4 +430,3 @@ html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hang
 [dir=rtl] .explain .xrow .chev{transform:scaleX(-1)}
 .explain .xrow:active{background:var(--jc-surface-2)}
 .explain .xrow:focus-visible{outline-offset:-2px}
-/* === end EVL === */
