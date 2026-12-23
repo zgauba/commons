@@ -1,7 +1,7 @@
 # INTEG fbr-ntb3 — contract
 Status: agreed 2026-12-23 (Zeeshan approved every item of `docs/plans/FBR-shared-changes.md` and `docs/plans/NTB3-shared-changes.md`, 2026-12-23: "go with 1.1 and move the consent version but be mindful of the sequencing risk").
 Scope: the approved edits to existing lines of protected files, applied in one integration PR. No new behaviour. No database change, no migration.
-Stopped by rule: B5 (privacy 1.1 + `JC_CNS_VERSION`) — moving the constant needs a `jc_legal_versions` row (a migration), so by the brief none of B5 is applied; the PR reports what is needed.
+B5 (Privacy Policy 1.1, `JC_CNS_VERSION`, `jc_legal_versions` migration) is NOT in this PR. Zeeshan's "move the consent version" stands; it ships in its own follow-up PR, "B5: Privacy Policy 1.1 + consent version 2026-12-23 + jc_legal_versions migration (lane B5)", because it needs a rehearsed migration and the consent-tier review. The stop-on-migration rule was the coordinator's brief, not Zeeshan's words.
 Not here: B4 (EVL ROADMAP entry) moves to the EVL lane's closeout.
 
 | # | Check | Proof | Pass/Fail |
@@ -14,6 +14,8 @@ Not here: B4 (EVL ROADMAP entry) moves to the EVL lane's closeout.
 | 6 | **NTB3 S1**: one `ahsCard` and one `fyCardHtml`; `ntbDismissHtml` and the Dismiss handler kept; NTB3 block gone. | `grep -c "^function ahsCard\|^function fyCardHtml" commons/assets/landing.js` = 2; `grep -n "NTB3 (short" commons/assets/landing.js` empty; `node --check` passes | |
 | 7 | **NTB3 strings**: `ahs_fy_s1/s2/s3`, `ahs_fy_open_m`, `ahs_fy_on_m` deleted (EN + AR); `ahs_already`, `ahs_wa_ios` kept. | `grep -rn "ahs_fy_s[123]\|ahs_fy_open_m\|ahs_fy_on_m" commons tests` returns nothing; `grep -c "ahs_already\|ahs_wa_ios" commons/assets/strings/ahs.js` ≥ 2 | |
 | 8 | **No regressions**: `ntb-card`, `ntb2`, `ahs-foryou`, `home-v2` pass unchanged; the consent / account / admin / help specs and `strings-parity` pass; the full suite passes in CI. | local `playwright test --project=mobile` run of those specs (test files untouched: `git diff origin/main --stat -- tests/e2e` empty); CI green | |
-| 9 | **B5 stop is reported, nothing half-applied**: no change to `JC_CNS_VERSION`, `content-privacy.js` or `privacy-policy-draft.md`; the shared-changes files say why and what is needed. | `git diff origin/main --stat` lists none of the three; `docs/plans/FBR-shared-changes.md` B5 row | |
+| 9 | **B5 is moved, not dropped**: this PR does not touch `JC_CNS_VERSION`, `content-privacy.js` or `privacy-policy-draft.md`; `FBR-shared-changes.md` B5 says "moved to the B5 PR (in progress)" and what that PR needs. | `git diff origin/main --stat` lists none of the three; `grep -n "moved to the B5 PR (in progress)" docs/plans/FBR-shared-changes.md` | |
 | 10 | **Shared-changes files** mark each item and name this PR. | `grep -n "Integration status" docs/plans/FBR-shared-changes.md docs/plans/NTB3-shared-changes.md` | |
 | 11 | **Help pages** (standing rule): the Cats role text reaches Help via the same key (row 3); Help does not quote the privacy version (no B5). | `grep -rn "Version 1\|18 December" commons/help` returns nothing | |
+
+Re-agreed 2026-12-23 (coordinator, after intent check FIX on 5df705c7): B5 moved from "stopped" to a named follow-up PR (lane B5), decided by the coordinator because it needs a migration and the consent-tier review. Row 9 now checks the move is recorded. Nothing else weakened.
