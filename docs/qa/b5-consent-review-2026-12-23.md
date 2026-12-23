@@ -85,3 +85,19 @@ the Terms of Use" and names no version or date. No change.
 ## Plan conformance
 Rows 1–3, 7: s72 + rehearsal above. Row 4: `api.js`. Row 5: `cns-consent.spec.js` B5 loop. Row 6: content-privacy.js,
 draft header, `leg-pages.spec.js` stamps. Row 8: suite runs below. No protected-file line outside the contract.
+
+## Intent check
+- c8805d0b: FIX (existing members not prompted) → turned into the contract's open question.
+- 2acde28e: **ASK**: a fork in meaning, Zeeshan's to answer: (A, built) "asked again" = the gated steps refuse an
+  outdated record; (B) every existing tester is prompted on their next visit (his approved reco: "each tester sees the
+  agreement prompt once more"; needs a read-only consent-status RPC + one shared screen, its own plan). No FIX.
+  Contract wording on ROADMAP R8 corrected after it (R8 skipped prompting members with **no** record).
+
+## Evaluator
+### Round 1 (final), HEAD b924f07, contract 2acde28e: NOT READY
+PASS 5, 6 · FAIL 4 (invite step did not assert the version), 8 (CI WebKit on the previous head was cancelled by a newer
+push; new run pending), intent (no PASS record: see above) · HUMAN 1, 2, 3, 7 (the evaluator does not run SQL against
+the live database by its rules; the live runs above are the builder's evidence for Zeeshan). Its own runs: Mac mini
+`cns-consent` + `leg-pages` + `cgt-gate` 33 passed, full mobile suite 1708 passed, /shot privacy EN + AR looked at.
+Fixed after it: row 4: the invite test now asserts both records carry `p_version: "2026-12-23"` (`a7e9105`;
+`cns-consent.spec.js` 14 passed on the Mac mini).

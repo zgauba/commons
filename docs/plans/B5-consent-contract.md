@@ -62,8 +62,9 @@ so members who already claimed a home are not affected (the gate is only at clai
 **Open question for Zeeshan (intent check 2026-12-23: FIX → kept as a question, not decided by Claude).** The server
 asks again only at the three gated steps (join, home claim, invite accept). A tester who already joined and has a home
 is **not** shown the agreement on their next visit. The B5 recommendation he said yes to reads "each tester sees the
-agreement prompt once more"; his own earlier decision (ROADMAP R8, 2026-12-19) reads "skip the catch-up screen", and a
-prompt for existing members on their next visit is that catch-up screen. The two point different ways, so this
+agreement prompt once more". His earlier decision (ROADMAP R8, 2026-12-19, "skip the catch-up screen") was about members
+with **no** record; B5 is about members holding an **outdated** one, and his 2026-12-23 yes is the later, more specific
+word, so it leans toward prompting them (intent check 2acde28e: ASK). Claude does not choose between the two readings, so this
 contract does not build it. Everything above is needed either way; a next-visit prompt would be an addition on top
 (a read-only "is my consent current" RPC + one shared screen), planned separately if he wants it.
 
