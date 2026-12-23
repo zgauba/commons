@@ -10,7 +10,8 @@ const { loadStrings } = require("./strings-load");
 
 const S = loadStrings();
 const ALL_ON = Object.assign({}, CONFIG, { tz: "Asia/Dubai", modules: HUB_ALL_ON });
-const SHOTS = path.join(__dirname, "../../../docs/qa/fbr-screens");
+// screenshots only on purpose (SHOT_DIR=<folder>), never into tracked files on a plain run
+const SHOTS = process.env.SHOT_DIR;
 const t = (lang, k) => S[lang][k];
 const sends = (calls) => calls.filter((c) => c.name === "jc_feedback_send_v2");
 const setLang = (page, lang) => page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
@@ -75,7 +76,7 @@ for (const lang of ["en", "ar"]) {
     // the form for the side-by-side (row 8): WhatsApp picked, a request
     await page.locator('[data-fbcontact="whatsapp"]').click();
     await page.locator("#fbWa").fill("+971 50 123 4567");
-    await page.locator("#feedback").screenshot({ path: path.join(SHOTS, `form-${lang}.png`) });
+    if (SHOTS) await page.locator("#feedback").screenshot({ path: path.join(SHOTS, `form-${lang}.png`) });
   });
 }
 
@@ -108,7 +109,7 @@ for (const lang of ["en", "ar"]) {
     await page.locator("#fbSend").click();
     await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_CONTACT_REQUIRED"));
     expect(sends(calls)).toHaveLength(0);
-    await page.locator("dialog#fbWin").screenshot({ path: path.join(SHOTS, `window-event-${lang}.png`) });
+    if (SHOTS) await page.locator("dialog#fbWin").screenshot({ path: path.join(SHOTS, `window-event-${lang}.png`) });
     // typed text survives closing and reopening the window on the same page
     await page.locator("#fbWinClose").click();
     await expect(win).toBeHidden();
@@ -296,7 +297,7 @@ for (const lang of ["en", "ar"]) {
     await expect(li.locator(".fbbody")).toHaveText("A padel court by Seef?");
     await expect(li.locator(".fbpage").first()).toHaveText("bookings");
     await expect(li.locator("a.fbcontact")).toHaveAttribute("href", "mailto:a@example.com");
-    await page.screenshot({ path: path.join(SHOTS, `requests-bookings-${lang}.png`), fullPage: true });
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `requests-bookings-${lang}.png`), fullPage: true });
     await li.locator("[data-rq]").click();
     await expect(page.locator(".sub")).toHaveText(t(lang, "fbr_rq_open").replace("{n}", "0"));
     await expect(li.locator("[data-rq]")).toHaveText(t(lang, "fbr_rq_undone"));
@@ -335,7 +336,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#rqList > li").first()).toHaveAttribute("data-rqitem", "r2");   // newest open first
     await r2.locator("[data-rq]").click();
     await expect(page.locator("#rqList > li").last()).toHaveAttribute("data-rqitem", "r2");    // done → below the open ones
-    await page.screenshot({ path: path.join(SHOTS, `requests-events-${lang}.png`), fullPage: true });
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `requests-events-${lang}.png`), fullPage: true });
   });
 
   test(`code holder (${lang}): a community admin by the shared code sees every request but no contact`, async ({ page }) => {
@@ -350,7 +351,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#rqList")).not.toContainText("971501234567");
     for (const id of ["r1", "r2", "r5"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_hidden"));
     for (const id of ["r3", "r4"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_no_contact"));
-    await page.screenshot({ path: path.join(SHOTS, `requests-codeholder-${lang}.png`), fullPage: true });
+    if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `requests-codeholder-${lang}.png`), fullPage: true });
   });
 }
 
@@ -395,5 +396,5 @@ test("owner inbox fields: the owner's Ideas & Feedback also shows the kind, the 
   await expect(first).toContainText("Wants to organize it: Yes");
   await expect(first.locator("a.fbcontact")).toHaveAttribute("href", "https://wa.me/971501234567");
   await expect(page.locator(".fblist li").nth(1).locator("a.fbcontact")).toHaveAttribute("href", "mailto:a@example.com");
-  await page.screenshot({ path: path.join(SHOTS, "owner-inbox-en.png"), fullPage: true });
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "owner-inbox-en.png"), fullPage: true });
 });
