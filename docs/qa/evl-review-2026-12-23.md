@@ -72,6 +72,14 @@ Rows 1, 5, 6 (CI on 8306d54 all green: e2e 859 + 858 passed, WebKit green), 7, 8
 - Row 4: accept "another community's organizer sees none of them" (s69 FB03f) for "cannot read them".
 - Not EVL: s64 RT06 collides with the live 03:20 UTC records-purge cron.
 
+## Zeeshan's acceptance (2026-12-23)
+
+Zeeshan, in session, verbatim: "accept EVL rows 2, 3 and 4; merge zgauba/commons#183".
+- Row 2: the 2026-12-20 re-agreement (modal window instead of text surviving an open-window language switch) accepted.
+- Row 4: the 2026-12-20 change ("sees none" instead of an error for another community's organizer) accepted.
+- Rows 3 and 4, SQL half: the rolled-back live-schema suite runs (part 1 1785 checks, part 2 2021 checks, ALL_TESTS_PASSED) accepted.
+The evaluator's round-3 NOT READY stands as recorded; the merge is on Zeeshan's typed word.
+
 ## Merge evidence
 TIER: 2
 EVALUATOR: NOT READY head=8306d54d0d143c9fed378311431a25dd6be7a570 contract=ff868f32
