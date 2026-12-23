@@ -290,7 +290,7 @@ var VIEWS = {
          every visit). Drawn only once the list came back, so a section that is off shows no kinds or button. */
       el("lists").innerHTML =
         (live.length ? '<ul class="evlist">' + live.map(row).join("") + '</ul>'
-                     : '<p class="sub">' + esc(jcT("ev_none")) + '</p>') +
+                     : jcEmptyHtml("evNone", "frm_ev", { b: "fbr_reason_event_request" })) +   /* FRM-a: its button is Request an Event below */
         kindsHtml() +
         (past.length ? '<details class="more evpast" id="evPast"><summary>' + esc(jcFmt("evl_past", { n: past.length })) + '</summary>' +
                        '<ul class="evlist">' + past.map(row).join("") + '</ul></details>' : '');

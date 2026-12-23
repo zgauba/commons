@@ -377,9 +377,12 @@ function sellListHtml(){
   var items = LS[tab].items;
   var shown = items.filter(function(c){ return typeOk(c) && (catF === "all" || c.category === catF); });
   var found = shown.filter(function(c){ return jcMatches(mkQ, [c.title]); });
-  return found.length ? '<ul class="ptgrid" id="mkList">' + found.map(function(c){ return card(c, false); }).join("") + '</ul>'
-    : '<p class="help" id="mkList" role="status">' + esc(mkQ.trim() && shown.length ? jcFmt("mk_no_match", { q: mkQ.trim() })
-                                                       : jcT(items.length ? "mk_none_filter" : tab === "borrow" ? "mk_b_none" : "mk_none")) + '</p>';
+  if (found.length) return '<ul class="ptgrid" id="mkList">' + found.map(function(c){ return card(c, false); }).join("") + '</ul>';
+  /* FRM-a: nothing listed at all → what the tab is for + its Post button (already at the top of the tab, #mkPost) */
+  if (!items.length) return jcEmptyHtml("mkList", tab === "borrow" ? "frm_mk_borrow" : "frm_mk_sell",
+                                        { b: tab === "borrow" ? "mk_b_post" : "mk_post", attrs: ' role="status"' });
+  return '<p class="help" id="mkList" role="status">' + esc(mkQ.trim() && shown.length ? jcFmt("mk_no_match", { q: mkQ.trim() })
+                                                       : jcT("mk_none_filter")) + '</p>';
 }
 
 /* Mine: the "needs a look" cards (D9, A2) on top, then my listings, then Post */
@@ -391,7 +394,8 @@ function mineHtml(){
   return (cards.length ? '<h2 class="group" id="mkCardsHead">' + esc(jcT("mk_mine_cards")) + '</h2><div class="jcstack" id="mkCards">' + cards.join("") + '</div>' : '') +
     (bOn() ? bMineHtml() : '') +
     (mine.length ? '<h2 class="group">' + esc(jcT("mk_mine_list")) + '</h2><ul class="ptgrid" id="mkMine">' + mine.map(function(c){ return card(c, true); }).join("") + '</ul>'
-                 : '<p class="help" id="mkMine">' + esc(jcT("mk_mine_none")) + '</p>') +
+                 /* FRM-a: names the Post button below; no home → the Claim My Home screen below says the first step */
+                 : hasHome() ? jcEmptyHtml("mkMine", "frm_mk_mine", { b: mkOn() ? "mk_post" : "mk_b_post" }) : '') +
     (hasHome() ? '<div class="row">' + (mkOn() ? '<button class="btn" type="button" id="mkPost">' + esc(jcT("mk_post")) + '</button>' : '') +
                    (bOn() ? '<button class="btn' + (mkOn() ? ' ghost' : '') + '" type="button" id="mkPostB">' + esc(jcT("mk_b_post")) + '</button>' : '') + '</div>'
                : jcNoHomeHtml("mkNoHome", "mk_no_home"));

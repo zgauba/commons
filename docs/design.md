@@ -332,6 +332,14 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | Markup | `p.help#<id>` with the module's sentence ("Claim your home first to …") + `.row` › `a.btn` **Claim My Home** → `../home/` |
 | Use / Don't | Where a module needs a home and the account has none. The filled button is the next step, so it's the one primary action on the screen. Don't use a bordered notice or a ghost "Go to My Home" |
 
+### Empty screen (first run)
+| | |
+|---|---|
+| Status | **Shared** (`jcEmptyHtml(id, key, o)` in `api.js`, FRM-a 2026-12-23; strings in `strings/frm.js`). Residents' 13 first-run empty lists; organizer screens follow in FRM-b |
+| Markup | `p.help.jcempty#<id>`: one line, at most two short sentences: what the screen is for, then the first step naming its button by its exact label (`{b}`, filled from the button's own key) · then, only where the screen has no such button already, `.row` › `.btn` (or `.btn.ghost` when the screen already has a filled primary) |
+| Use / Don't | Only when a list is empty for a first-time reason; a filter, search or day with nothing keeps its own line (`*_none_filter`, `*_no_match`). Never a second copy of a button already on the screen: the line names it instead. No home → the "No home yet" screen, never a button that would fail. Not `p.sub`, not a bordered `p.notice` |
+| Reference | Pets → My Pets with no home ("No home yet" above) |
+
 ### State boxes
 | | |
 |---|---|
