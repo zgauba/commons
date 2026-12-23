@@ -78,6 +78,8 @@ const CONFIG = {
  */
 async function stubBackend(page, opts = {}) {
   await page.addInitScript(NET_TRACKER);           // settle.js: lets a test wait for the page's requests to finish
+  // === FRM-c (module intro) additions ===
+  // === end FRM-c ===
   const calls = [];
   const escaped = [];
   const rpcHandlers = Object.assign({
