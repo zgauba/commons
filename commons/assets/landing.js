@@ -373,6 +373,7 @@ function renderHub(){
   renderForYou();
   jcTabBar("", "commons", cfg);
   renderRoleNotes();
+  renderConsentNote();
   var b = (cfg.broadcast || "").trim();
   el("bcast").textContent = b ? "⚠️ " + b : "";
   el("bcast").style.display = b ? "block" : "none";

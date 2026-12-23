@@ -272,6 +272,7 @@ function jcState(){
       if (me && me.account && me.account.name_needed === true && !jcOnAccountPage() && jcGoNameScreen()) {
         return new Promise(function(){});           /* the page never renders behind the redirect */
       }
+      if (jcConsentNeeded(me) && !jcConsentExempt() && jcGoConsentScreen()) { return new Promise(function(){}); }
       return { status: "member", email: email, me: me };
     }, function(e){
       if (e.code === "NOT_MEMBER") return { status: "not_member", email: email };
