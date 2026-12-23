@@ -40,3 +40,17 @@ after-launch item). Planned 2026-12-23 with Zeeshan's answers:
 The FRM-a "Not in scope" list misses these keys; none is a resident first-visit empty screen. Start FRM-b's inventory
 from them: `ca_none`, `ca_m_none`, `ca_m_none_col`, `ca_m_none_both`, `ca_rq_none` (programme Reports tab), `ca_tnvr_none`,
 `ca_r_none` (Cats programme view / map labels); `pt_map_none`, `pt_out_none` (one pet's own page, like `pt_sightings_none`).
+
+## FRM-b (planned 2026-12-23)
+Contract `FRM-b-contract.md`; shared changes `FRM-b-shared-changes.md`. Inventory: every `*_none` / `*_empty` key and "No … /
+Nothing …" string read by the organizer screens (`commons/admin/`, programme Cats, Marketplace moderation): **16 first-run
+states**, the rest are filter / chip / search results, status lines, pickers or one thing's page (listed in the contract).
+- Eight name a button already on the screen (New Event, New Place, Make Invite Link, Make Admin Link, Add a Page, Add a
+  Station, Add Area, Log Activity); eight are text only (the list fills from residents or the app). No new or moved buttons.
+- Proof: FRM-a's loop `frm-empty.spec.js` gains an organizer table (TRIM rule); old-text tests move to the new keys.
+- Files (none protected): `commons/admin/{core,courts,admins,eventadmins,households,info,pets,views}.js`,
+  `commons/cats/{cats,log,reports}.js`, `commons/marketplace/moderation.js`, `commons/assets/strings/frm.js` (FRM-b blocks),
+  `tests/e2e/specs/frm-empty.spec.js` + the six specs in contract row 5.
+- Parallel lanes: FRM-c (module intro) is likely to touch `commons/cats/cats.js` and `commons/marketplace/*.js` too, and
+  FRM-c / FRM-d add to `frm.js` and possibly `frm-empty.spec.js`: one markers commit first (FRM-b / FRM-c / FRM-d blocks in
+  `frm.js` EN + AR), and integrate one lane at a time.
