@@ -25,6 +25,7 @@ test("H26 row 4: The Numbers (EN) shows every season total", async ({ page }) =>
   await stubBackend(page, { rpc: h26Backend().rpc });
   await signIn(page);
   await page.goto("events/");
+  await page.locator("#evPast summary").click();                          // EVL: past events are folded
   await page.locator('[data-event="halloween-2026"] a.evcard').click();
   await expect(page.locator("h1")).toHaveText("Halloween 2026");
   await expect(page.locator("html")).toHaveAttribute("data-look", "halloween");

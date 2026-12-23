@@ -209,6 +209,28 @@ function headSub(ev, entries){
           ev.coming_soon ? null : count].filter(Boolean).join(" · ");
 }
 
+/* ---------- EVL: the kinds of events, and the request (FBR's form: assets/feedback.js) ---------- */
+/* the organizers' templates minus Blank, in their order (LOOK_MARKS keys; evl.spec.js pins them to admin/core.js) */
+var EVL_KINDS = Object.keys(LOOK_MARKS);
+function kindsHtml(){
+  return '<h2 class="group" id="evKindsHead">' + esc(jcT("evl_kinds")) + '</h2>' +
+    '<div class="explain tap" id="evKinds">' + jcExplainHtml(EVL_KINDS.map(function(k){
+      return { icon: "events", b: jcT("tpl_" + k), t: jcT("evl_kind_" + k), attr: { "data-kind": k } };
+    }), { tap: true }) + '</div>' +
+    '<div class="row evreq"><button class="btn ghost" type="button" id="evRequest" aria-haspopup="dialog">' +
+      esc(jcT("fbr_reason_event_request")) + '</button></div>';
+}
+function requestEvent(topic){
+  jcFeedbackOpen({ reason: "event_request", page: "events", cfg: cfg,
+    topics: EVL_KINDS.map(function(k){ return { key: k, label: jcT("tpl_" + k) }; }), topic: topic });
+}
+function kindsWire(){
+  Array.prototype.forEach.call(document.querySelectorAll("#evKinds [data-kind]"), function(b){
+    b.addEventListener("click", function(){ requestEvent(b.dataset.kind); });
+  });
+  el("evRequest").addEventListener("click", function(){ requestEvent(""); });
+}
+
 /* ---------- views ---------- */
 var VIEWS = {
   list: function(){
@@ -264,10 +286,15 @@ var VIEWS = {
             ? '<div class="evacts"><a class="btn" href="' + url + '&amp;tab=mine">' + esc(jcT("ev_signup_cta")) + '</a></div>' : '') +
           '</li>';
       }
+      /* EVL: upcoming, then the Kinds of Events + Request an Event, then past events folded under one line (closed on
+         every visit). Drawn only once the list came back, so a section that is off shows no kinds or button. */
       el("lists").innerHTML =
         (live.length ? '<ul class="evlist">' + live.map(row).join("") + '</ul>'
                      : '<p class="sub">' + esc(jcT("ev_none")) + '</p>') +
-        (past.length ? '<h2 class="group">' + esc(jcT("ev_past")) + '</h2><ul class="evlist">' + past.map(row).join("") + '</ul>' : '');
+        kindsHtml() +
+        (past.length ? '<details class="more evpast" id="evPast"><summary>' + esc(jcFmt("evl_past", { n: past.length })) + '</summary>' +
+                       '<ul class="evlist">' + past.map(row).join("") + '</ul></details>' : '');
+      kindsWire();
     }, function(e){
       el("lists").innerHTML = "";
       showErr(e.code);

@@ -33,7 +33,7 @@ test("list: live events open from the whole card + Sign up (no status pill), the
   await expect(live.locator("a.evopen")).toHaveAttribute("href", "?id=" + LIVE_ID);      // the whole card opens it
   await expect(live.locator(".evacts a")).toHaveAttribute("href", "?id=" + LIVE_ID + "&tab=mine");
   await expect(live.locator(".badge")).toHaveCount(0);                    // residents: no Admin badge
-  await expect(page.locator("h2.group")).toHaveText("Past");
+  await page.locator("#evPast summary").click();                          // EVL: past events are folded under one line
   // UI review E7: past tense, and where the card goes, in link colour (the whole card is the link)
   const past = page.locator('[data-event="halloween-2026"] a');
   await expect(past.locator("small")).toContainText("you took part");
@@ -88,6 +88,8 @@ test("module off → explained, no blank page", async ({ page }) => {
   await signIn(page);
   await page.goto("events/");
   await expect(page.locator("#msg")).toHaveText("This section isn't open yet in your community.");   // RM Q1: name-free
+  await expect(page.locator("#evKinds [data-kind]")).toHaveCount(0);             // EVL row 6: no kinds box or request button
+  await expect(page.locator("#evRequest")).toHaveCount(0);
 });
 
 test("detail: map pins only pinned homes; list groups by village, search, unpinned flagged", async ({ page }) => {
@@ -1223,6 +1225,7 @@ test("HLF: every app screen has the ? (EN + AR): an ended event's numbers", asyn
   for (const lang of ["en", "ar"]) {
     await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     await page.goto("events/");
+    await page.locator("#evPast summary").click();                        // EVL: past events are folded
     await page.locator('[data-event="halloween-2026"] a').click();
     await expect(page.locator("#view")).toContainText("124");
     await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/events\/$/);

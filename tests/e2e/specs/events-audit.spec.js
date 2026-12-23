@@ -18,7 +18,8 @@ test("list: an ended event leads Past, says 'ended', and offers no Sign Up", asy
   await page.goto("events/");
   await expect(page.locator(".evlist").first().locator("li")).toHaveCount(1);
   await expect(page.locator(".evlist").first()).toContainText("National Day Gathering");
-  await expect(page.locator("h2.group")).toHaveText("Past");
+  await expect(page.locator("#evPast summary")).toHaveText("Past Events (1)");   // EVL: folded under one line
+  await page.locator("#evPast summary").click();
   const card = page.locator('[data-event="fireworks"]');
   await expect(card).toContainText("ended");
   await expect(card.locator(".evacts")).toHaveCount(0);   // no Sign Up after the end

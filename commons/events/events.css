@@ -130,3 +130,7 @@ body.evfit main{padding-bottom:0}
 .subtabs button.cta{background:var(--jc-accent); color:var(--jc-accent-ink); border-radius:10px 10px 0 0}
 /* the past card's "See the numbers" (UI review E7): the whole card is the link; this says where it goes */
 .evcard .evmore{display:block; color:var(--jc-accent); font-size:13px; font-weight:700; margin-top:4px}
+/* EVL: the Request an Event button under the kinds box; past events folded under one line */
+.evreq{margin-top:10px}
+.evpast{margin-top:14px}
+.evpast .evlist{margin-top:6px}
