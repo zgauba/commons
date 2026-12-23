@@ -146,7 +146,10 @@ for (const lang of ["en", "ar"]) {
     const lb = await box(page.locator("#langBtn"));
     await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
-    await expect(win).toBeHidden();                                                    // the tap lands on the backdrop and closes it
+    await expect(win).toBeVisible();                                                   // the window covers it: still open, text kept
+    await expect(page.locator("#fbBody")).toHaveValue("Street food night");
+    await page.locator("#fbWinClose").click();
+    await expect(win).toBeHidden();
     await page.locator("#langBtn").click();
     await expect(page.locator("html")).toHaveAttribute("lang", other);
     await expect(page.locator("#evKindsHead")).toHaveText(t(other, "evl_kinds"));
