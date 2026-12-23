@@ -602,3 +602,5 @@ function jcConsentBoxHtml(kind, root, checked){
   return '<label class="check cns"><input type="checkbox" id="' + id + '" required' + (checked ? ' checked' : '') + '> <span>' + text + '</span></label>';
 }
 
+/* === RCN (re-consent) additions === */
+/* === end RCN === */

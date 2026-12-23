@@ -553,6 +553,12 @@ function inbWire(box){
 }
 
 
+/* === FRM-d (Start Here cards) additions === */
+/* === end FRM-d === */
+
+/* === RCN (re-consent) additions === */
+/* === end RCN === */
+
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");
   render();
