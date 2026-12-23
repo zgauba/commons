@@ -110,6 +110,9 @@ function jcExplainHtml(rows, opts){
   }).join("") + '</ul>' + (opts.foot || "");
 }
 
+/* === FRM-c (module intro) additions === */
+/* === end FRM-c === */
+
 /* A module's WhatsApp group link screen, in plain words (Organizer Tools → Pets OT-3; Marketplace → Reports MK-WA-b,
    extracted on its 2nd use): what it does, how to get the link, who sees it, then the link field with Save / Remove /
    Test It. o: { id — prefix: <id>How / <id>Group / <id>Link / <id>LinkSave / <id>LinkClear / <id>LinkTest;

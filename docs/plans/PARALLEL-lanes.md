@@ -115,6 +115,24 @@ parts: NTB → APP → FBR-b → EVL; CMP-b/c/d after CMP-a, in parallel with AP
 Marker-block lesson (batch 5): no markers PR ran first, so CMP-a created its own `00_grants` block; FBR-a and CMP-a
 both picked SQL slice `s69` and the test fixtures `testville69` — CMP moved to s71. Reserve slice numbers here too.
 
+## Lanes (batch 6, set 2026-12-23)
+| ID | Feature | Worktree branch | Migration version |
+|---|---|---|---|
+| FRM-b | Organizer / admin first-run empty states, 16 screens (`docs/plans/FRM-b-contract.md`) | `worktree-agent-af0900948746d86e0` | none (app only) |
+| FRM-c | One-time module intro, option B, 7 main screens (`docs/plans/FRM-c-contract.md`) | `worktree-agent-aee846e3e7bf190f4` | none (app only) |
+| FRM-d | "Start Here" For You cards + sign-up ends on the Commons home (`docs/plans/FRM-d-contract.md`) | `worktree-agent-ae4758123696fe864` | `20261224110000` reserved, expected unused (SQL slice `s74`) |
+| RCN | Re-consent prompt + in-app notice of policy changes: RCN-a DB → RCN-b app (`docs/plans/RCN-contract.md`) | `worktree-agent-ae4349e08b5101465` | `20261224100000` (RCN-a; SQL slice `s73`) |
+
+Marker blocks (this batch's markers PR): `strings/frm.js` FRM-b / FRM-c / FRM-d at the top of the EN and the AR object
+(a lane writes `key: "…",` with a trailing comma, so no existing line gains one); `landing.js` FRM-d and RCN before the
+language button wiring; `api.js` RCN at the end; `app.css` and `blocks.js` FRM-c after the explainer box;
+`tests/e2e/specs/stub.js` FRM-c right after the `NET_TRACKER` init script. RCN-a adds its own block after FBR's in
+`tests/sql/00_grants.test.sql` as its first commit (a `.sql` file in a markers PR needs the typed merge word).
+Build order: batch 1 = FRM-b, FRM-c, RCN-a (dry run only) and the s64 purge-timing SQL test fix, in parallel; batch 2 =
+FRM-d and RCN-b, after RCN-a is live (both add to `landing.js`: integrated one at a time). FRM-c reads RCN's
+`data-jc-prompt` attribute on `<html>` (set while the re-consent prompt is open). FRM-b, FRM-c and FRM-d each append a
+section to `docs/plans/FRM-plan.md`: merged by hand at integration.
+
 ## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
 Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
 
