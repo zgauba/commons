@@ -19,6 +19,13 @@ Code review: Critical 0, High 0, Medium 1 (fixed), Low 2. Local run (2026-12-23,
 - Intent check: PASS on d9bcbb40 (B5 moved to its own PR, decided by the coordinator).
 - What clears it: Zeeshan accepts rows 4 and 9 as written and lets the later intent PASS stand.
 
+## Zeeshan's acceptance (2026-12-23)
+
+Zeeshan, in session, verbatim: "accept rows 4 and 9 and the later intent PASS; merge zgauba/commons#184".
+- Row 4 (ROADMAP line 36 added to the allowed diff) and row 9 (B5 move recorded) accepted as HUMAN rows.
+- The intent row: the PASS on the re-agreed contract (041b48b5, d9bcbb40) accepted in place of the original 5df705c7 FIX.
+The evaluator's round-3 NOT READY stands as recorded; the merge is on Zeeshan's typed word, not an evaluator READY.
+
 ## Merge evidence
 TIER: 2
 EVALUATOR: NOT READY head=10213b07ddafc8b2094f7a45c986c8cfbf0b3a52 contract=d9bcbb40
