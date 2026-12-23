@@ -192,3 +192,27 @@ for (const lang of ["en", "ar"]) {
     expect(bad).toEqual([]);
   });
 }
+
+// FRM-c (docs/plans/FRM-c-contract.md row 8): the page sweep once more with the module intro showing (Events, Marketplace), EN + AR
+for (const lang of ["en", "ar"]) {
+  for (const [name, path, ready, backend] of [
+    ["events list", "events/", "#jcIntro_events", () => eventsBackend().rpc],
+    ["marketplace", "marketplace/", "#jcIntro_marketplace", () => require("./market-backend").marketBackend({ listings: [], borrow: true }).rpc],
+  ]) {
+    test(`axe ${lang}: ${name} with the intro open has no serious or critical issues`, async ({ page }) => {
+      const rpc = Object.assign({}, backend(), { jc_config_get: () => ok(Object.assign({}, CONFIG, { tz: "Asia/Dubai",
+        modules: { events: { enabled: true }, marketplace: { enabled: true }, borrow: { enabled: true } } })) });
+      await stubBackend(page, { rpc, intro: true });
+      await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+      await signIn(page);
+      await page.goto(path);
+      await expect(page.locator(ready)).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      if (lang === "ar") await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      const bad = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
+        .map((v) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+      expect(bad).toEqual([]);
+    });
+  }
+}

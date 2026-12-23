@@ -20,6 +20,7 @@ files; the two lanes touch different functions.
   shift the screen (row 10). FRM-c's own tests pass `{ intro: true }`.
 - Proof: contract row 10 (existing specs pass unchanged) and row 1 (the loop sees the intro with `intro: true`).
 - This is an addition inside the FRM-c block only if the markers PR placed the block there; otherwise applied here.
+- **Status 2026-12-23: applied inside the FRM-c block** (the markers PR placed it right after the NET_TRACKER init script); nothing for review. S2 (architecture.md) and S3 (RCN marker, read as `data-jc-prompt` presence) remain for integration.
 
 ## S2 — `docs/architecture.md` closeout (protected)
 - Frontend layer: one line — "FRM-c: one-time module intro (`jcIntroHtml` in `blocks.js`), seen flags

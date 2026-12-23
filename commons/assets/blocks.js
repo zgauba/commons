@@ -111,6 +111,48 @@ function jcExplainHtml(rows, opts){
 }
 
 /* === FRM-c (module intro) additions === */
+/* docs/plans/FRM-c-contract.md
+   The one-time intro under a module's heading: heading, three rows, a Help link, Got It. Seen = Got It tapped, kept
+   on this phone as jc_intro_<key> (in memory too when storage is refused). Nothing goes to the server. Draws nothing
+   (and marks nothing) when signed out / no community, while a re-consent prompt is open (<html data-jc-prompt>, RCN),
+   or when its strings are missing. rows: the {b} / {t} of each row's line, string keys. */
+var JC_INTRO = {
+  events:      { help: "events",      rows: [{ t: "ev_tab_signup" }, {}, { b: "fbr_reason_event_request" }] },
+  bookings:    { help: "courts",      rows: [{}, { b: "bk_see_times" }, { t: "bk_tab_mine" }] },
+  marketplace: { help: "marketplace", rows: [{}, { b: "mk_wa" }, { b: "mk_post" }] },
+  borrow:      { help: "borrow",      rows: [{}, { b: "mk_b_ask" }, { b: "mk_b_post" }] },
+  pets:        { help: "pets",        rows: [{}, { t: "pt_tab_mine", b: "pt_add" }, { b: "pt_miss" }] },
+  cats:        { help: "catpub",      rows: [{}, { t: "ca_tab_stations" }, { b: "ca_rp_cta" }] },
+  community:   { help: "community",   rows: [{ t: "cm_tab_map" }, { t: "cm_tab_homes" }, { t: "cm_tab_info" }] }
+};
+var JC_INTRO_MEM = {};
+function jcIntroSeen(k){
+  if (JC_INTRO_MEM[k]) return true;
+  try { return localStorage.getItem("jc_intro_" + k) === "1"; } catch (e) { return false; }
+}
+function jcIntroHtml(k){
+  var c = JC_INTRO[k];
+  if (!c || !JC_ME || !JC_ME.community || document.documentElement.hasAttribute("data-jc-prompt") || jcIntroSeen(k)) return "";
+  if (jcT("frm_in_h") === "frm_in_h" || jcT("frm_in_" + k + "_1b") === "frm_in_" + k + "_1b") return "";
+  var m = jcModTitle(k), id = "jcIntro_" + k;
+  var rows = c.rows.map(function(r, i){
+    var v = { b: r.b ? jcT(r.b) : "", t: r.t ? jcT(r.t) : "" }, n = "frm_in_" + k + "_" + (i + 1);
+    return { icon: k, b: jcT(n + "b"), t: jcFmt(n + "t", v) };
+  });
+  return '<section class="explain intro" id="' + id + '" data-intro="' + esc(k) + '" aria-labelledby="' + id + 'H">' +
+    '<h2 id="' + id + 'H" dir="auto">' + esc(jcFmt("frm_in_h", { m: m })) + '</h2>' + jcExplainHtml(rows, { foot:
+      '<p class="foot"><a data-intro-help href="' + esc(jcHelpUrl(c.help)) + '">' + esc(jcFmt("frm_in_help", { m: m })) + '</a></p>' }) +
+    '<div class="row"><button class="btn ghost" type="button" data-intro-done="' + esc(k) + '">' + esc(jcT("frm_in_ok")) + '</button></div></section>';
+}
+document.addEventListener("click", function(e){
+  var b = e.target && e.target.closest && e.target.closest("[data-intro-done]");
+  if (!b) return;
+  var k = b.getAttribute("data-intro-done"), box = b.closest(".intro"), h = document.querySelector("#view h1.modh");
+  JC_INTRO_MEM[k] = true;
+  try { localStorage.setItem("jc_intro_" + k, "1"); } catch (err) {}
+  if (box) box.parentNode.removeChild(box);
+  if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
+});
 /* === end FRM-c === */
 
 /* A module's WhatsApp group link screen, in plain words (Organizer Tools → Pets OT-3; Marketplace → Reports MK-WA-b,

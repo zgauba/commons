@@ -225,7 +225,7 @@ var VIEWS = {
   home: function(){
     jcBack(null);
     var rk = roleKey();
-    var head = jcModHead("cats", jcModTitle("cats")) + msgBox() +
+    var head = jcModHead("cats", jcModTitle("cats")) + msgBox() + jcIntroHtml("cats") +
       (rk ? '<p class="notice" id="caRole">' + esc(jcT(rk)) + '</p>' : '');
     if (loadErr) { el("view").innerHTML = head + '<p class="notice" id="caErr">' + esc(jcErrTextFor("ca_err_", loadErr)) + '</p>'; return; }
     if (!prog && !places) { el("view").innerHTML = head + '<p class="help">' + esc(jcT("working")) + '</p>'; return; }
