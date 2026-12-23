@@ -1,5 +1,5 @@
-// Which Playwright specs cover a change (harness-autonomy-plan B2, 2026-11-23) — used by .claude/verify.sh so the local
-// verify gate runs seconds of browser tests, not the whole ~100 s suite, when one Commons module changed.
+// Which Playwright specs cover a change (harness-autonomy-plan B2, 2026-11-23) — used by .claude/verify.sh, which names
+// them on every stop and runs them locally only on `main` or with VERIFY_E2E=1 (VGL, 2026-12-23).
 // A spec covers the modules its page.goto("<module>/…") calls open (commons/<module>/ — the modules don't load each
 // other's files). When in doubt it runs more, never less:
 //   - a spec with a goto it can't read (goto(path)) or no goto at all → runs on every app change
@@ -10,7 +10,7 @@
 //     still run. Any other admin/ file (admin.js start-up, index.html, admin.css), a section not in the map or one
 //     with no spec of its own → the whole admin folder, as before.
 //   - files outside commons/ and tests/e2e/ → no browser tests (repo-rules / design-guard still run)
-// CI still runs the full suite on every PR (commons-e2e.yml); this is only the fast local pre-check.
+// CI runs the full suite on every PR (commons-e2e.yml); this only picks what a local run covers.
 // Usage: <changed paths, one per line> | node tests/ci/affected-specs.mjs [--root <repo dir>]
 //   prints NONE, ALL, or the spec file names (one per line); exits 1 if it can't read the specs.
 import fs from 'node:fs';

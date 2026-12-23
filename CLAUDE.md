@@ -37,6 +37,7 @@ Per-community config (villages, map center, branding, WhatsApp links) + per-modu
 
 - No package manager, no build step. Deploy = push to `main` → Cloudflare Pages → commons.ae in ~1 min (other branches get preview URLs).
 - Local verification: Playwright with stubbed RPCs (CORS headers + OPTIONS 204 on stubs; chainable-Proxy `window.L` shim when the Leaflet CDN is unreachable).
+- **Local verify gate (VGL, 2026-12-23):** `.claude/verify.sh` runs the fast checks on every stop (repo-rules, design-guard, the port test) and names the browser specs a change touches, without running them: GitHub's `e2e` / `e2e-webkit` run the full suite on the PR. It still runs them locally on `main` (a direct hotfix push gets no GitHub browser run) and with `VERIFY_E2E=1 bash .claude/verify.sh`. Local Playwright runs use 2 workers; one local run at a time.
 - Supabase changes via migrations; mirror each into `supabase/commons/migrations/` (every migration's header comment names its target project ref).
 
 ## Where docs live

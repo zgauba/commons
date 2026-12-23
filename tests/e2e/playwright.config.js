@@ -7,6 +7,9 @@ const { proxyFor } = require("./tripwire.js");
 module.exports = defineConfig({
   testDir: "specs",
   fullyParallel: true,
+  // Local runs: 2 workers (~1.7 GB; the default 5 took ~3 GB, and parallel sessions' runs locked this 16 GB Mac, VGL
+  // 2026-12-23). CI (GitHub sets CI=true) keeps Playwright's default; the workflow's --workers flag overrides either.
+  workers: process.env.CI ? undefined : 2,
   retries: 0,
   reporter: "list",
   // Anything a test sends beyond localhost goes to the tripwire, which refuses it and lists it when the run ends (tripwire.js).
