@@ -219,6 +219,7 @@ test("static page heads are community-agnostic (what link previews show)", async
 
 // Zee 2026-11-04: icons looked different sizes — each glyph's dots now span its whole box
 test("icons: every glyph fills its square box on the long side", async ({ page }) => {
+  await stubBackend(page);
   await page.goto("./");
   const gaps = await page.evaluate(() => Object.keys(JC_ICONS).map((k) => {
     const host = document.createElement("div");
@@ -236,6 +237,7 @@ test("icons: every glyph fills its square box on the long side", async ({ page }
 
 // Zee 2026-11-05: …and the dots themselves are one size across icons (small dot = 8% of the side)
 test("icons: every glyph's small dot is the same share of the icon", async ({ page }) => {
+  await stubBackend(page);
   await page.goto("./");
   const dots = await page.evaluate(() => Object.keys(JC_ICONS).map((k) => {
     const host = document.createElement("div");
@@ -254,6 +256,7 @@ test("icons: every glyph's small dot is the same share of the icon", async ({ pa
 // HDR-b (contract row 6): The Community is "Neighbours" (three people, the middle one in front), no longer a near-copy of
 // the Commons mark; Borrow has pointed heads; both are dots only, filled with the current colour
 test("icons: The Community differs from the mark; every glyph is dots only, filled with the current colour", async ({ page }) => {
+  await stubBackend(page);
   await page.goto("./");
   const r = await page.evaluate(() => {
     const host = document.createElement("div");
@@ -279,6 +282,7 @@ test("icons: The Community differs from the mark; every glyph is dots only, fill
 });
 
 test("icons: Borrow's heads are pointed (tip + two dots close behind it) on lighter shafts", async ({ page }) => {
+  await stubBackend(page);
   await page.goto("./");
   const c = await page.evaluate(() => { const d = document.createElement("div"); d.innerHTML = jcIcon("borrow", 100);
     return [...d.querySelectorAll("circle")].map((n) => [+n.getAttribute("cx"), +n.getAttribute("cy"), +n.getAttribute("r")]); });
@@ -294,6 +298,7 @@ test("icons: Borrow's heads are pointed (tip + two dots close behind it) on ligh
 });
 
 test("the footer credit opens in its own tab", async ({ page }) => {
+  await stubBackend(page);
   await page.goto("./");
   const a = page.locator("#credit a");
   await expect(a).toHaveAttribute("target", "_blank");
@@ -302,11 +307,20 @@ test("the footer credit opens in its own tab", async ({ page }) => {
 
 // 2026-11-05: a browser's auto-dark / Dark Reader repainted the pages (a green button lost its label)
 test("every Commons page declares itself dark, so browsers don't repaint it", async ({ page }) => {
-  for (const path of ["./", "account/", "home/", "events/", "admin/"]) {
+  await stubBackend(page);
+  const dark = async (path) => {
     await page.goto(path);
     await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "dark");
     await expect(page.locator('meta[name="darkreader-lock"]')).toHaveCount(1);
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
+  };
+  for (const path of ["./", "account/"]) await dark(path);
+  // signed out, the next three send the visitor to sign-in: the check then read whichever page it caught mid-way
+  // (WebKit: "normal" 11 times in 30). Signed in, each stays put and is the page that gets checked.
+  await signIn(page);
+  for (const path of ["home/", "events/", "admin/"]) {
+    await dark(path);
+    await expect(page).toHaveURL(new RegExp("/commons/" + path + "$"));
   }
 });
 

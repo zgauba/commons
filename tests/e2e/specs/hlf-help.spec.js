@@ -207,20 +207,24 @@ test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
 // ---------- row 6: Help opens in its own tab (Zeeshan 2026-12-21: "The help button and footer link should open in a
 // different window/tab"; replaces 2026-12-19's same-tab-unless-typed) ----------
 test("HLF: the ? and footer Help open Help in a new tab; the app screen stays as it was", async ({ page }) => {
-  await stubBackend(page, { rpc: on(eventsBackend().rpc) });
+  const { calls } = await stubBackend(page, { rpc: on(eventsBackend().rpc) });
   await signIn(page);
   await page.goto("events/");
-  await opensNewTab(page, "#jcHelpBtn", "events/");
+  await opensNewTab(page, "#jcHelpBtn", "events/", calls);
   await expect(page).toHaveURL(/\/commons\/events\/$/);
-  await opensNewTab(page, "#ftHelp", "events/");
+  await opensNewTab(page, "#ftHelp", "events/", calls);
   await expect(page).toHaveURL(/\/commons\/events\/$/);
   await expect(page.locator("#jcHelpBtn")).toBeVisible();
 });
 
 // ---------- row 7: typed input → new tab (Help always opens a new tab now; these keep the 'nothing lost' check) ----------
-async function opensNewTab(page, link, target) {
+// calls (the stub's record), when given: the new tab's own config read must land in it. The tab has no stub of its
+// own, so this is the check that it is answered by the page's stub and never the real project (stub.js, tripwire.js).
+async function opensNewTab(page, link, target, calls) {
+  const before = calls ? calls.length : 0;
   const [tab] = await Promise.all([page.context().waitForEvent("page"), page.locator(link).click()]);
   await tab.waitForLoadState();
+  if (calls) await expect.poll(() => calls.slice(before).map((c) => c.name), "the Help tab's config read reached the stub").toContain("jc_config_get");
   expect(tab.url()).toMatch(re(target));
   await expect(page.locator(link)).toHaveAttribute("target", "_blank");
   await expect(page.locator(link)).toHaveAttribute("rel", "noopener");

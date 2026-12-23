@@ -3,6 +3,7 @@
 // it's derived from this checkout's folder (found from this file, never from where the command runs).
 //   E2E_PORT    set → that port; unset → 4300–4999 from the checkout folder   (suite, /shot, smoke, app-check)
 //   SWEEP_PORT  set → that port; unset → 5000–5699 from the checkout folder   (/shot sweep)
+//   tripwire    the test server's port + 10000 (tripwire.js): where a run sends, and refuses, anything not localhost
 // A port that's taken fails the run at once with "http://localhost:<port> is already used" (reuseExistingServer
 // stays false: a server already there could be another checkout's). Nothing ever falls back to another port.
 const crypto = require("crypto");

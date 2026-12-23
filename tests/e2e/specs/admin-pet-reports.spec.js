@@ -30,6 +30,8 @@ test("signed out: an old ?open=reports link keeps the Reports tab through sign-i
   await expect(page).toHaveURL(/\/commons\/account\/\?next=/);
   const next = new URL(page.url()).searchParams.get("next");
   expect(next).toBe("../cats/?tab=reports");
+  // the URL changes before the sign-in page's scripts have run: wait for the function, or WebKit asks too early (1 in 8)
+  await page.waitForFunction(() => typeof jcSafeNext === "function");
   expect(await page.evaluate((n) => jcSafeNext(n), next)).toBe("../cats/?tab=reports");
 });
 

@@ -7,6 +7,7 @@
 // Chromium iPhone only: a review looks at layout, and WebKit doubles the time.
 const base = require("./playwright.config.js");
 const { sweepPort, webServer, baseURL } = require("./port.js");
+const { proxyFor } = require("./tripwire.js");
 
 const out = process.env.SWEEP_OUT;
 if (!out || !out.startsWith("/")) throw new Error("SWEEP_OUT must be an absolute folder (the session scratchpad)");
@@ -17,6 +18,6 @@ module.exports = Object.assign({}, base, {
   outputDir: out + "/raw",
   webServer: server,
   reporter: [["line"], ["json", { outputFile: out + "/report.json" }]],
-  use: Object.assign({}, base.use, { baseURL: url, screenshot: { mode: "on", fullPage: process.env.SWEEP_FULL === "1" } }),
+  use: Object.assign({}, base.use, { baseURL: url, proxy: proxyFor(sweepPort), screenshot: { mode: "on", fullPage: process.env.SWEEP_FULL === "1" } }),
   projects: base.projects.filter((p) => p.name === "mobile"),
 });
