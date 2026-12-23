@@ -38,7 +38,7 @@ Object.assign(JC_STRINGS.en, {
     adm_ad_can_marketplace: "Marketplace and Borrow: hide, show again or remove reported listings, on the Marketplace page. No Organizer Tools.",
     adm_ad_scope_cats: "{m} coordinators",   /* CC-1: {m} = the section's own name */
     adm_ad_scope_cats_vol: "{m} volunteers",
-    adm_ad_can_cats: "Runs the cat programme on the Cats page: areas, feeding stations, the cat register, visits and the vet log. No Organizer Tools.",
+    adm_ad_can_cats: "Runs the cat programme on the Cats page: areas, feeding stations, the cat register, visits and the vet log. In Organizer Tools, only Requests (offers to volunteer).",
     adm_ad_can_cats_vol: "Logs feeding visits and sightings on the Cats page. Sees other volunteers' names only. No Organizer Tools.",
     adm_ad_none: "No one yet.",
     adm_ad_via_invite: "Invited",
@@ -445,7 +445,7 @@ Object.assign(JC_STRINGS.ar, {
     adm_ad_can_marketplace: "السوق والاستعارة: إخفاء الإعلانات المُبلّغ عنها أو إظهارها مجدداً أو حذفها، من صفحة السوق. بلا أدوات المنظمين.",
     adm_ad_scope_cats: "منسّقو {m}",
     adm_ad_scope_cats_vol: "متطوعو {m}",
-    adm_ad_can_cats: "يدير برنامج القطط في صفحة القطط: المناطق ونقاط الإطعام وسجل القطط والزيارات والسجل البيطري. دون أدوات المنظمين.",
+    adm_ad_can_cats: "يدير برنامج القطط في صفحة القطط: المناطق ونقاط الإطعام وسجل القطط والزيارات والسجل البيطري. وفي أدوات المنظمين الطلبات فقط (عروض التطوع).",
     adm_ad_can_cats_vol: "يسجّل زيارات الإطعام والمشاهدات في صفحة القطط. يرى أسماء المتطوعين الآخرين فقط. دون أدوات المنظمين.",
     adm_ad_none: "لا أحد بعد.",
     adm_ad_via_invite: "بدعوة",

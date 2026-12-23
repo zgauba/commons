@@ -41,14 +41,9 @@ Object.assign(JC_STRINGS.en, {
     ahs_loop_on_ok: "Notifications are on for this device.",
     /* the For You card */
     ahs_fy_install_t: "Add Commons to your Home Screen",
-    ahs_fy_s1: "1 Add to Home Screen: Share → Add to Home Screen",
-    ahs_fy_s2: "2 Open Commons from the icon and sign in",
-    ahs_fy_s3: "3 Turn On Notifications",
     ahs_fy_on_t: "Turn on notifications",
-    ahs_fy_on_m: "Off on this device. Turn them on in My Home → App.",
     ahs_fy_blocked_t: "Notifications are blocked",
-    ahs_fy_open_t: "Open Commons in Chrome or Safari",
-    ahs_fy_open_m: "This browser can't show notifications."
+    ahs_fy_open_t: "Open Commons in Chrome or Safari"
 });
 Object.assign(JC_STRINGS.ar, {
     ahs_why: "على الآيفون، لا تعمل الإشعارات إلا من تطبيق كومنز على الشاشة الرئيسية.",
@@ -87,12 +82,7 @@ Object.assign(JC_STRINGS.ar, {
     ahs_loop_unsupported: "افتح كومنز في كروم (أندرويد) أو سفاري (آيفون) أولاً لتفعيل الإشعارات.",
     ahs_loop_on_ok: "الإشعارات مفعّلة على هذا الجهاز.",
     ahs_fy_install_t: "أضِف كومنز إلى الشاشة الرئيسية",
-    ahs_fy_s1: "1 أضِف إلى الشاشة الرئيسية: مشاركة ← إضافة إلى الشاشة الرئيسية",
-    ahs_fy_s2: "2 افتح كومنز من الأيقونة وسجّل الدخول",
-    ahs_fy_s3: "3 فعّل الإشعارات",
     ahs_fy_on_t: "فعّل الإشعارات",
-    ahs_fy_on_m: "متوقفة على هذا الجهاز. فعّلها من منزلي ← التطبيق.",
     ahs_fy_blocked_t: "الإشعارات محظورة",
-    ahs_fy_open_t: "افتح كومنز في كروم أو سفاري",
-    ahs_fy_open_m: "لا يستطيع هذا المتصفح عرض الإشعارات."
+    ahs_fy_open_t: "افتح كومنز في كروم أو سفاري"
 });

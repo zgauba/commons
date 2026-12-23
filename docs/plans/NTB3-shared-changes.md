@@ -19,3 +19,8 @@ replacements and the NTB3 block's replacements. The last one wins, so only NTB3'
   `grep -c "^function ahsCard\|^function fyCardHtml" commons/assets/landing.js` gives 2.
 - Unused after it: the strings `ahs_fy_s1`, `ahs_fy_s2`, `ahs_fy_s3`, `ahs_fy_open_m`, `ahs_fy_on_m` are read only by the
   AHS `ahsCard`; check with grep before removing any (`ahs_already` and `ahs_wa_ios` are still used by the bell's window).
+
+## Integration status (2026-12-23, PR zgauba/commons#184, branch `integ/fbr-ntb3`)
+
+- S1: applied. One `ahsCard` and one `fyCardHtml` remain (`grep -c "^function ahsCard\|^function fyCardHtml" commons/assets/landing.js` = 2), in the NTB block; the NTB3 block is gone; `ntbDismissHtml` and the Dismiss handler stay.
+- Strings: `ahs_fy_s1`, `ahs_fy_s2`, `ahs_fy_s3`, `ahs_fy_open_m`, `ahs_fy_on_m` were read nowhere but the deleted AHS `ahsCard` (grep over `commons/`, `tests/`); deleted, EN + AR. `ahs_already` and `ahs_wa_ios` kept.
