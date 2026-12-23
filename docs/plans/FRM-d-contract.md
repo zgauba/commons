@@ -52,3 +52,9 @@ Open question for Zeeshan (not blocking the plan):
   they tap Commons. Should the last sign-up step go to the Commons home instead? Recommendation: yes (no extra step,
   the cards are seen at once); it changes `home.js` `obDone` and `ahs-signup.spec.js`'s end screen, so it would be a
   re-agreed row, not part of this contract unless approved.
+
+| # | Amendment (Zeeshan 2026-12-23, question box: "Land on Commons home (Recommended)", answering open question Q1) | Proof | Pass/Fail |
+|---|---|---|---|
+| 10 | Sign-up ends on the Commons home: after the pin, every way out of the last sign-up step ("Stay in the loop": Later, after Turn On, no push key on the server, this device already on) lands the new member on the Commons home (`commons/` root, `#hub` showing) instead of My Home, where the Start Here card(s) of rows 1–2 show at once, EN + AR; the steps before it (account → home → pin → Stay in the loop) and their order are unchanged; a reload on the My Home page after sign-up still shows My Home (as today, the step never shows again) | `ahs-signup.spec.js`: the cases that assert "→ My Home" after the last step are changed to assert the Commons home + a Start Here card (same test count in the file, no case deleted), the reload case unchanged; `sgn-signup.spec.js` passes; EN + AR on one route | |
+
+Re-agreed 2026-12-23: #9 — Zeeshan chose in the question box that sign-up should end on the Commons home (open question Q1, "Land on Commons home (Recommended)"). Row 9's "ends on the same screen (My Home)" and "the PR diff touches no sign-up step code" are replaced by row 10: the end destination of the last step (`commons/home/home.js` `obDone`, which today falls back to `show("myhome")`) and the `ahs-signup.spec.js` end-screen assertions change; nothing else in sign-up changes (same steps, same order, no new step). The Decided line "sign-up keeps ending on My Home" and Q1 are superseded by this line.
