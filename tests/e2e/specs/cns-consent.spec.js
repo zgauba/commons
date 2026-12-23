@@ -168,6 +168,8 @@ test("row 3: invite: box required; a failed record → no accept; then record be
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toHaveText("You've joined Villa 12.");
   expect(names(calls, ["jc_consent_record", "jc_invite_accept_v2"])).toEqual(["jc_consent_record", "jc_consent_record", "jc_invite_accept_v2"]);
+  expect(calls.filter((c) => c.name === "jc_consent_record").map((c) => c.args))
+    .toEqual([{ p_kind: "home_location", p_version: VERSION }, { p_kind: "home_location", p_version: VERSION }]);
 });
 
 test("row 3: editing an existing home does not ask again", async ({ page }) => {
