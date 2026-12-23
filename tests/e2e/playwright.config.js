@@ -2,15 +2,19 @@
 // no test ever reaches the real Supabase project (see specs/stub.js).
 const { defineConfig, devices } = require("@playwright/test");
 const { port, webServer, baseURL } = require("./port.js");   // per checkout, see port.js
+const { proxyFor } = require("./tripwire.js");
 
 module.exports = defineConfig({
   testDir: "specs",
   fullyParallel: true,
   retries: 0,
   reporter: "list",
+  // Anything a test sends beyond localhost goes to the tripwire, which refuses it and lists it when the run ends (tripwire.js).
+  globalSetup: require.resolve("./tripwire.js"),
   use: {
     baseURL: baseURL(port),
     serviceWorkers: "block",
+    proxy: proxyFor(port),
   },
   projects: [
     { name: "mobile", use: { ...devices["iPhone 13"], browserName: "chromium" } },

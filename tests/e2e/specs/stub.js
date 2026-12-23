@@ -2,8 +2,12 @@
 // Every request to the project host is intercepted; an RPC without a handler
 // fails loudly (404 NO_STUB) so a test can never pass by silently hitting nothing.
 // A request that escapes to any other host fails the test (see `escaped`).
+// The route is on the browser context, so a tab the page opens (Help, a legal link) is answered here too.
+// What still gets past a stub is refused by tripwire.js: a page nobody stubbed, and a request still waiting for
+// its answer when its tab closes (Chromium lets that one go on to the network).
 const { NET_TRACKER } = require("./settle.js");
 const SB = "https://qrpxfssdeeuzmsmlbtbu.supabase.co";
+const STUBBED = new WeakSet();   // every page stubBackend was called for
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-headers": "*",
@@ -101,8 +105,25 @@ async function stubBackend(page, opts = {}) {
   }, opts.auth || {});
 
   let signs = 0;                                    // each signing hands out a new token (like the real thing)
-  await page.route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, async (route) => {
+  // Whose request is it? Playwright's page.route doesn't cover a tab the page opens, so until 2026-12-22 the Help tab
+  // called the real project. The route is on the context now, and each stub answers its own page plus the tabs opened
+  // from it; another stubbed page in the same context keeps its own stub. A tab opened with rel=noopener has no
+  // opener to follow: the newest stub in the context answers it (the newest route is asked first).
+  STUBBED.add(page);
+  const mine = async (req) => {
+    let p;
+    try { p = req.frame().page(); } catch (e) { return true; }   // no frame to ask: answer it here, never the network
+    if (p === page) return true;
+    if (STUBBED.has(p)) return false;
+    for (let o = await p.opener(); o; o = await o.opener()) {
+      if (o === page) return true;
+      if (STUBBED.has(o)) return false;
+    }
+    return true;
+  };
+  await page.context().route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, async (route) => {
     const req = route.request();
+    if (!(await mine(req))) return route.fallback();
     // map tiles (Esri / OSM): a 1×1 transparent PNG, never fetched, not counted as escapes
     if (/^https:\/\/(server\.arcgisonline\.com|tile\.openstreetmap\.org)\//.test(req.url())) {
       return route.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG });

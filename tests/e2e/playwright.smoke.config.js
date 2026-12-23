@@ -7,4 +7,7 @@ module.exports = Object.assign({}, base, {
   testMatch: /.*\.smoke\.js$/,
   fullyParallel: false,
   workers: 1,
+  // this one is meant to reach the real project: no tripwire, no proxy (tripwire.js)
+  globalSetup: undefined,
+  use: Object.assign({}, base.use, { proxy: undefined }),
 });
