@@ -7,7 +7,7 @@ Community, four new first-step buttons (`#bkBook` Book a Place, `#ptAddList` Add
 Claim My Home, `#mkBSee` See What's to Borrow). **Tier: screen logic** (no SQL, no RPC, no PII). Protected-file changes
 other than the FRM block: `docs/plans/FRM-a-shared-changes.md` S1–S8.
 
-Reviewers: `code-reviewer` (70e49a4), `evaluator` (round 1 at 70e49a4; round 2 below).
+Reviewers: `code-reviewer` (70e49a4; re-review of the round-1 fixes at dcbf177), `evaluator` (round 1 at 70e49a4: NOT READY, 4 FAIL; round 2 at dcbf177: PASS 6, HUMAN 2, FAIL 0).
 
 ## Findings and dispositions
 
@@ -20,6 +20,8 @@ Reviewers: `code-reviewer` (70e49a4), `evaluator` (round 1 at 70e49a4; round 2 b
 | EV1-4 | evaluator r1 | row 5 FAIL | Bookings → My Bookings and the Pets list: button touched the line (0px; reference 12px) | **Fixed** (c4756a8): `jcEmptyHtml` wraps line + row in `.jcstack` (12px gap) so it holds inside non-stack wrappers; the loop asserts a 12px gap for every state with a button |
 | EV1-5 | evaluator r1 | row 5 note | Several states use a ghost button where the reference is filled | **Kept, recorded in `design.md`**: the reused buttons (Request an Event, Ask for a Place, Suggest Info, Report a Stray Cat) keep their existing ghost style; the new See What's to Borrow is ghost because My Listings already has a filled Post a Listing below it (one primary action per screen, design.md "No home yet"). Every new button on a screen with no other primary is filled |
 | EV1-6 | evaluator r1 | rows 3, 8 HUMAN | Re-agreed rows are weaker | **For Zeeshan** (see "Left for Zeeshan") |
+| CR2-L1 | code r2 | Low | No home → My Listings no longer shows the My Borrowed section | **Intended** (row 3: no new button for a member with no home; a member with no home has no loans) |
+| EV2-1 | evaluator r2 | rows 3, 8 HUMAN | #3: the Borrow label stays "Lend Something", and The Community gives a member with no home a Claim My Home button (`#cmClaim`, the app's existing no-home button, to `../home/`); the first #3 re-agreement line is superseded by the third. #8: `ca_cats_none` kept | **For Zeeshan** to accept; nothing else open |
 
 ## Copy: ai-tells-check (EN)
 
@@ -36,6 +38,8 @@ naming its button (labels filled from the button's own key, so EN and AR always 
 | 25 affected specs (evl, courts, community, marketplace ×4, pets, pets-v2, cats, cats-reports, events, events-audit, strings-parity, a11y, hlf-help, help, hlp-help, hlp-links, button-case, home-v2, section-names, fbr, modules, frm-empty) | local Chromium | 70e49a4 | 809 passed |
 | 12 specs after the round-1 fixes | local Chromium | c4756a8 | 368 passed (note: another lane's WebKit run was going at the same time on this laptop; nothing failed) |
 | the same 25 specs | Mac mini Chromium | c4756a8 | 810 passed |
+| 39 specs (evaluator r2) | Mac mini Chromium | dcbf177 | 1182 passed |
+| CI (14 checks: e2e ×2, e2e-webkit ×3, design-guard, repo-rules, plan-followed, review-saved, secret-scan, Pages) | GitHub | dcbf177 | all green |
 | design guard (`tests/ci/design-guard.mjs`) | local | 70e49a4 | OK, no new baseline line |
 | repo rules (`tests/ci/repo-rules.mjs`) | local | 70e49a4 | OK (R1–R9) |
 
@@ -46,10 +50,12 @@ reference Pets → My Pets with no home. Looked at: text style matches (`.help`)
 for new buttons, no chips, RTL mirrored in Arabic.
 
 ## Left for Zeeshan
-- Accept the weaker re-agreements: **#3** (Borrow button keeps the existing label "Lend Something" rather than a new
-  "Post Something to Lend"; no-home screens show Claim My Home) and **#8** (`ca_cats_none` kept: `cats/reports.js` reads it).
+- Accept the weaker re-agreements: **#3** (the Borrow button keeps the existing label "Lend Something" rather than a new
+  "Post Something to Lend"; a member with no home sees Claim My Home, on The Community as a button under the line; the
+  first #3 line is superseded by the third and can be struck) and **#8** (`ca_cats_none` kept: `cats/reports.js` reads it).
 - Review `docs/plans/FRM-a-shared-changes.md` S1–S8 for integration.
 
 ## Merge evidence
 TIER: 2
-CODE-REVIEW: critical=0 high=0 head=70e49a4b64a2bd2b0696fd6b3589cd340c2300b6
+EVALUATOR: NOT READY head=dcbf17787356bd5ce5eaf44e89091d68c9e0d43e contract=0125534f
+CODE-REVIEW: critical=0 high=0 head=dcbf17787356bd5ce5eaf44e89091d68c9e0d43e
