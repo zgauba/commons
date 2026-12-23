@@ -160,13 +160,13 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fbTopic option")).toHaveText(kindOptions(other));                 // labels in the new language
   });
 
-  test(`kinds list (${lang}): no upcoming events → the kinds box comes after "Nothing planned"; no past events → no Past line`, async ({ page }) => {
+  test(`kinds list (${lang}): no upcoming events → the kinds box comes after the empty line; no past events → no Past line`, async ({ page }) => {
     await setLang(page, lang);
     await stubBackend(page, { rpc: backend([]) });
     await signIn(page);
     await page.goto("events/");
-    const none = page.locator("#lists > p.sub");
-    await expect(none).toHaveText(t(lang, "ev_none"));
+    const none = page.locator("#lists > p.help.jcempty");                                       // FRM-a
+    await expect(none).toHaveText(t(lang, "frm_ev").replace("{b}", t(lang, "fbr_reason_event_request")));
     await expect(page.locator("#evKinds li > button.xrow")).toHaveCount(6);
     const nb = await box(none);
     expect(nb.y + nb.height).toBeLessThanOrEqual((await box(page.locator("#evKindsHead"))).y);

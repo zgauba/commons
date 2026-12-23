@@ -246,7 +246,8 @@ function bMineHtml(){
       jcMetaHtml(jcFmt("mk_b_waiting", { h: bHome(x.lender_home) }), "state") ] });
   }));
   return '<h2 class="group" id="mkBMineHead">' + esc(jcT("mk_b_mine_head")) + '</h2>' +
-    (lines.length ? '<ul class="ptgrid" id="mkBMine">' + lines.join("") + '</ul>' : '<p class="help" id="mkBMine">' + esc(jcT("mk_b_mine_none")) + '</p>');
+    (lines.length ? '<ul class="ptgrid" id="mkBMine">' + lines.join("") + '</ul>'
+                  : jcEmptyHtml("mkBMine", "frm_mk_b_mine", { b: "frm_b_see", btn: { id: "mkBSee", ghost: true } }));   /* FRM-a: → the Borrow tab */
 }
 /* a Mine card that is out of date (the item went out, closed, or the request was already cleared): read Mine again,
    then say why — the card never stays to fail again (code review M2) */
@@ -257,6 +258,12 @@ function bMineStale(code){
   return true;
 }
 function wireBorrowMine(){
+  /* FRM-a: borrowing nothing → the Borrow tab, as its tab would (marketplace.js wireTabs) */
+  on("mkBSee", function(){
+    if (mkBusy) return;
+    tab = "borrow"; relist = null; rq.act = null; setUrl(listUrl()); paint(); show("list");
+    if (el("mktab-borrow")) el("mktab-borrow").focus();
+  });
   each("[data-lend]", function(b){
     var id = b.dataset.id, st = b.dataset.lend, t = cardTitle(id);
     if (st !== "still" && st !== "pause") return;

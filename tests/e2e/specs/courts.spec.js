@@ -640,7 +640,7 @@ test("Past survives cancelling an upcoming booking; MODULE_OFF from Past shows t
   const { calls } = await open(page, b, { q: "?tab=mine" });
   await expect(page.locator("#bkPast li")).toHaveCount(2);
   await page.locator('[data-bkcancel="m1"]').click();
-  await expect(page.locator("#bkMine")).toHaveText("No upcoming bookings.");
+  await expect(page.locator("#bkMine")).toHaveText("Your home's upcoming bookings show up here. Tap Book a Place to pick a court or pitch and a time.");   // FRM-a
   await expect(page.locator("#bkPast li")).toHaveCount(2);
   expect(calls.filter((c) => c.name === "jc_my_bookings_past").length).toBe(1);
   b.st.pastError = "MODULE_OFF";

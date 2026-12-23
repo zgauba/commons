@@ -330,7 +330,7 @@ test("Mine: Return-by card, amber Overdue card, a request to answer, Still lendi
 
 test("Mine with nothing borrowed says so, and offers Lend Something", async ({ page }) => {
   await open(page, both(), { q: "?tab=mine" });
-  await expect(page.locator("#mkBMine")).toHaveText("You're not borrowing anything right now.");
+  await expect(page.locator("#mkBMine")).toHaveText("Things you borrow from neighbours show up here, with the date to return them. Tap See What's to Borrow to find something.");   // FRM-a
   await expect(page.locator("#mkPostB")).toHaveText("Lend Something");
 });
 

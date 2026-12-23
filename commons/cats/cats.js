@@ -130,7 +130,9 @@ function stationsBlock(d, live, gone, programme, noneKey){
   return (live.length && typeof L !== "undefined" ? jcMapHtml("caMap", sLayer, { attrs: ' role="region" aria-label="' + esc(jcT("ca_map_label")) + '"', before: mapKeyBtnHtml() }) +
       jcKeySheetHtml("caLabels") +                                                                      /* the map key */
       (programme ? '' : '<div class="jcstack" id="caIncBox">' + incListHtml() + '</div>') : '') +     /* IM-4: residents' list under the map */
-    (live.length ? '<div class="jcstack" id="caStBox">' + stationListHtml(d, live, programme) + '</div>' : '<p class="help" id="caNone">' + esc(jcT(noneKey)) + '</p>') +
+    (live.length ? '<div class="jcstack" id="caStBox">' + stationListHtml(d, live, programme) + '</div>'
+      /* FRM-a: the residents' empty stations (text only: residents can't add one); the programme's own line is FRM-b's */
+      : noneKey === "frm_ca_stations" ? jcEmptyHtml("caNone", noneKey, { t: "ca_tab_cats" }) : '<p class="help" id="caNone">' + esc(jcT(noneKey)) + '</p>') +
     (gone.length ? '<h2 class="group">' + esc(jcT("ca_archived_h")) + '</h2><ul class="bklist" id="caStGone">' + gone.map(function(s){ return stationCard(d, s, true); }).join("") + '</ul>' : '');
 }
 function stationsData(){
@@ -236,7 +238,7 @@ var VIEWS = {
       body = tab === "cats" ? catsHtml(pubCats, false) + repCtaHtml() + volHtml()
         : '<p class="help">' + esc(jcT("ca_public_help")) + '</p>' +
           (pub.length && typeof L !== "undefined" ? mapCtlHtml() : '') +                  /* IM-4: Stations · Incidents */
-          stationsBlock(places, pub, [], false, "ca_none_public");
+          stationsBlock(places, pub, [], false, "frm_ca_stations");
     } else body = tab === "areas" ? reqLinkHtml() + areasHtml() : tab === "cats" ? catsHtml(reg, true) + repCtaHtml() : tab === "log" ? logTabHtml()
       : tab === "reports" ? reportsTabHtml() : stationsHtml();
     el("view").innerHTML = head + jcTabsHtml("caTab_", keys, tab, function(k){
@@ -477,7 +479,7 @@ function live(d){ return catsList(d).filter(function(c){ return !merged(c); }); 
 /* the cards under the search: every cat not missing (missing ones are pinned on top, as on Pets) */
 function catsListHtml(d){
   var rest = live(d).filter(function(c){ return c.status !== "missing"; });
-  if (!live(d).length) return '<p class="help" id="caCatsNone">' + esc(jcT("ca_cats_none")) + '</p>';
+  if (!live(d).length) return jcEmptyHtml("caCatsNone", "frm_ca_cats", { b: "ca_rp_cta" });   /* FRM-a: names Report a Stray Cat below */
   var hit = rest.filter(catMatches);
   return hit.length ? '<ul class="ptgrid">' + hit.map(catCard).join("") + '</ul>'
     : rest.length ? '<p class="help" id="caCatsNone">' + esc(jcT("ca_cats_nomatch")) + '</p>' : '';

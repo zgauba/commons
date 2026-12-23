@@ -157,7 +157,7 @@ test("show on map opens the popup", async ({ page }) => {
 });
 
 test("empty directory", async ({ page }) => {
-  const EMPTY = "No homes have joined yet. When a home joins Commons and sets its pin, it appears here.";
+  const EMPTY = "Homes show up here once they join Commons and set their pin. Tell your neighbours about Commons so theirs appear too.";   // FRM-a: the member's home is pinned → no button
   await open(page, { homes: [] });
   await expect(page.locator("#cmEmpty")).toHaveText(EMPTY);
   await expect(page.locator("#cmMap")).toHaveCount(0);
@@ -235,7 +235,7 @@ test("info list, recent, page, buttons, escaping, AR fallback, empty, tell us", 
 
 test("info: no pages → the empty line", async ({ page }) => {
   await open(page, { pages: [] }, "info");
-  await expect(page.locator("#cmInfoEmpty")).toHaveText("Nothing here yet. The community team adds pages here.");
+  await expect(page.locator("#cmInfoEmpty")).toHaveText("Useful community pages, like bus times and contacts, show up here. Tap Suggest Info to tell the community team what to add.");   // FRM-a
   await expect(page.locator("#cmInfo")).toHaveCount(0);
   await expect(page.locator("#cmInfoFoot a")).toHaveAttribute("href", "../home/#feedback");
 });

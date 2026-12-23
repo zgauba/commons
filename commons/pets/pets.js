@@ -564,7 +564,7 @@ var VIEWS = {
       var mine = pets.filter(function(p){ return p.mine === true; });
       body = !hasHome() ? noHomeHtml() :
         (mine.length ? '<ul class="ptgrid" id="ptMine">' + mine.map(card).join("") + '</ul>'
-                     : '<p class="help" id="ptMine">' + esc(jcT("pt_mine_none")) + '</p>') +
+                     : jcEmptyHtml("ptMine", "frm_pt_mine", { b: "pt_add" })) +   /* FRM-a: names Add a Pet below */
         (mine.length < 10 ? '<div class="row"><button class="btn" type="button" id="ptAdd">' + esc(jcT("pt_add")) + '</button></div>'
                           : '<p class="help" id="ptCap">' + esc(jcT("pt_err_TOO_MANY_PETS")) + '</p>');
     } else {
@@ -574,9 +574,12 @@ var VIEWS = {
       var rest = owned.filter(function(p){ return p.missing !== true && matches(p); });
       var restHtml = function(){
         var found = rest.filter(function(p){ return jcMatches(ptQ, [p.name]); });
-        return found.length ? '<ul class="ptgrid" id="ptList">' + found.map(card).join("") + '</ul>'
-          : '<p class="help" id="ptList" role="status">' + esc(ptQ.trim() && rest.length ? jcFmt("pt_no_match", { q: ptQ.trim() })
-                                                           : jcT(owned.length ? "pt_none_filter" : "pt_none")) + '</p>';
+        if (found.length) return '<ul class="ptgrid" id="ptList">' + found.map(card).join("") + '</ul>';
+        /* FRM-a: no pets at all → what the list is for + Add a Pet (My Pets' add form); no home → the Claim My Home screen */
+        if (!owned.length) return hasHome() ? jcEmptyHtml("ptList", "frm_pt_list", { b: "pt_add", btn: { id: "ptAddList" }, attrs: ' role="status"' })
+                                            : noHomeHtml();
+        return '<p class="help" id="ptList" role="status">' + esc(ptQ.trim() && rest.length ? jcFmt("pt_no_match", { q: ptQ.trim() })
+                                                           : jcT("pt_none_filter")) + '</p>';
       };
       body = (missing.length ? '<h2 class="group" id="ptMissingHead">' + esc(jcT("pt_missing_now")) + '</h2>' +
                                '<ul class="ptgrid wide" id="ptMissing">' + missing.map(card).join("") + '</ul>' : '') +
@@ -600,7 +603,9 @@ var VIEWS = {
       el("ptListBox").innerHTML = restHtml();
       each("#ptListBox [data-open]", function(b){ openPet(b.dataset.open); });
     });
-    on("ptAdd", function(){ form = { id: null, species: "cat", name: "", description: "", wanderer: false, microchipped: false, photo_path: null, photo: null, v2: pv2Form(pv2Of({})) }; show("edit"); });
+    function addPet(){ form = { id: null, species: "cat", name: "", description: "", wanderer: false, microchipped: false, photo_path: null, photo: null, v2: pv2Form(pv2Of({})) }; show("edit"); }
+    on("ptAdd", addPet);
+    on("ptAddList", function(){ tab = "mine"; setUrl(listUrl()); addPet(); });   /* FRM-a: the list's Add a Pet = My Pets' add form */
   },
 
   pet: function(){

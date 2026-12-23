@@ -68,7 +68,14 @@ function errHtml(id, code){
   return '<p class="notice" id="' + id + '">' + esc(jcErrTextFor("cm_err_", code)) + '</p>' +
     '<div class="acts"><button class="btn" type="button" id="' + id + 'Retry">' + esc(jcT("cm_retry")) + '</button></div>';
 }
-function emptyHtml(){ return '<p class="notice" id="cmEmpty">' + esc(jcT("cm_empty")) + '</p>'; }
+/* FRM-a: no homes yet. No home → Claim My Home (today's no-home button, jcNoHomeHtml's); a home with no pin → Pin My
+   Home (My Home's pin screen, then back here); a pinned home → the line alone, its step is telling neighbours */
+function emptyHtml(){
+  var h = state && state.me && state.me.home;
+  if (!h) return jcEmptyHtml("cmEmpty", "frm_cm_claim", { b: "home_claim", btn: { id: "cmClaim", href: "../home/" } });
+  return !h.pin_set_at ? jcEmptyHtml("cmEmpty", "frm_cm_pin", { b: "mh_pin_add", btn: { id: "cmPin", href: "../home/?view=pin&next=" + encodeURIComponent("../community/") } })
+                       : jcEmptyHtml("cmEmpty", "frm_cm");
+}
 
 /* ---------- Map ---------- */
 function mapHtml(){
@@ -212,7 +219,7 @@ function infoHtml(){
       (loc(p, "line") ? '<small dir="auto">' + esc(loc(p, "line")) + '</small>' : '') + '</span>' + CHEVRON + '</button></li>';
   }).join("");
   return (borrow || rows ? '<ul class="setrows" id="cmInfo">' + borrow + rows + '</ul>' : '') +
-    (pages.length ? '' : '<p class="notice" id="cmInfoEmpty">' + esc(jcT("cm_info_empty")) + '</p>') +
+    (pages.length ? '' : jcEmptyHtml("cmInfoEmpty", "frm_cm_info", { b: "fbr_cm_suggest" })) +   /* FRM-a: names Suggest Info below */
     suggestHtml() + foot;
 }
 /* FBR: "Suggest Info" (under the pages, and under "Nothing here yet") and the "Tell us" line open the feedback window

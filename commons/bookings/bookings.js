@@ -187,7 +187,8 @@ function mineHtml(){
         esc(jcT("bk_cancel")) + '</button></div>') + '</li>';
   });
   return '<h2 class="group" id="bkMineHead" tabindex="-1">' + esc(jcT("bk_upcoming")) + '</h2>' +
-    (rows.length ? '<ul class="bklist" id="bkMine">' + rows.join("") + '</ul>' : '<p class="help" id="bkMine">' + esc(jcT("bk_mine_none")) + '</p>');
+    (rows.length ? '<ul class="bklist" id="bkMine">' + rows.join("") + '</ul>'
+                 : jcEmptyHtml("bkMine", "frm_bk_mine", { b: "frm_bk_book", btn: { id: "bkBook" } }));   /* FRM-a: Book a Place → the List tab */
 }
 /* R4d: Past — the home's ended bookings (made since you joined, last 90 days), read each time My Bookings opens.
    Its own request: a failure here never hides Upcoming. Only this block redraws when it lands. */
@@ -325,7 +326,7 @@ var VIEWS = {
     else body = (hasHome() ? '' : jcNoHomeHtml("bkNoHome", "bk_no_home")) +
                 (courts.length ? jcSortChoiceHtml({ id: "bkSorted", fallback: "sort_name" }) +
                                  '<ul class="bklist" id="bkCourts">' + sortedCourts().map(courtCard).join("") + '</ul>'
-                               : '<p class="help" id="bkCourts">' + esc(jcT("bk_none")) + '</p>') +
+                               : jcEmptyHtml("bkCourts", "frm_bk_places", { b: "fbr_bk_request" })) +   /* FRM-a: names the request button below */
                 /* FBR: a place that isn't listed goes to this community's Bookings admins */
                 '<div class="row"><button class="btn ghost" type="button" id="bkRequest">' + esc(jcT("fbr_bk_request")) + '</button></div>';
     el("view").innerHTML = html + '<div ' + jcTabPanel("bktab-", tab, "bkBody") + '>' + body + '</div>';
@@ -423,6 +424,7 @@ function cancelBooking(b){
   });
 }
 function wireMine(){
+  on("bkBook", function(){ tab = "list"; setUrl(null); show("list"); if (el("bktab-list")) el("bktab-list").focus(); });   /* FRM-a: no booking yet → the places to book */
   each("[data-bkcancel]", cancelBooking);
   each("[data-bkpriv]", privacyToggle, "change");
 }
