@@ -40,12 +40,14 @@ function report(hits) {
 }
 
 // Playwright's globalSetup: starts the proxy in the runner's own process; what it returns runs after the last test.
-// `say` is where the list goes when the run is not failed: the console, or a test's own collector (tripwire.spec.js).
-async function setup(config, say = console.log) {
+// Playwright passes only `config`. tripwire.spec.js passes the rest, so it never depends on (or changes) the run's own
+// TRIPWIRE_STRICT: `strict` = a hit fails the run; `say` = where the list goes when it doesn't.
+async function setup(config, { strict = process.env.TRIPWIRE_STRICT === "1", say = console.log } = {}) {
   const use = (config.projects[0] || {}).use || {};
   if (!use.proxy) return undefined;                 // a config that turned the proxy off (smoke: it tests the real site)
   const port = Number(new URL(use.proxy.server).port);
   const hits = [];
+  const tunnels = new Set();                        // refused tunnel sockets: the http server no longer tracks these
   const server = http.createServer((req, res) => {  // plain http://host/path
     let host = req.headers.host || req.url;
     try { host = new URL(req.url).host; } catch (e) { /* not an absolute URL: keep the Host header */ }
@@ -57,6 +59,8 @@ async function setup(config, say = console.log) {
     hits.push({ host: req.url, at: Date.now() });
     // a browser that drops the refused tunnel resets the socket; unheard, that error ends the whole run (Node exits)
     socket.on("error", () => {});
+    tunnels.add(socket);
+    socket.on("close", () => tunnels.delete(socket));
     socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
   });
   server.on("clientError", (e, socket) => socket.destroy());   // same, for a connection that breaks before its request
@@ -65,10 +69,11 @@ async function setup(config, say = console.log) {
     server.listen(port, HOST, resolve);
   });
   return async () => {
-    server.closeAllConnections();                   // a refused tunnel's socket may still be half open: don't wait for it
+    for (const socket of tunnels) socket.destroy(); // a client still holding a refused tunnel open would keep close() waiting
+    server.closeAllConnections();
     await new Promise((resolve) => server.close(resolve));
     if (!hits.length) return;
-    if (process.env.TRIPWIRE_STRICT === "1") throw new Error(report(hits));
+    if (strict) throw new Error(report(hits));
     say("\n" + report(hits));
   };
 }
