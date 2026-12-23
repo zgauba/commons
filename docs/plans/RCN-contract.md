@@ -77,3 +77,5 @@ effect").
 - **A (recommended):** blocked, as built above: one screen with Agree / Sign out / delete your account. The consent record is
   the evidence the PDPL position rests on, and the join / claim / invite steps already refuse without it.
 - **B:** not blocked: the screen shows once per day with "Later", and use continues on the new version.
+
+Answered 2026-12-23 (Zeeshan, question box: "Block (Recommended)"): the open question above is settled as A, blocked once a new version is in force; rows 7 and 8 stand as written.
