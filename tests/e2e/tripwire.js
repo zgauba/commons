@@ -40,7 +40,8 @@ function report(hits) {
 }
 
 // Playwright's globalSetup: starts the proxy in the runner's own process; what it returns runs after the last test.
-async function setup(config) {
+// `say` is where the list goes when the run is not failed: the console, or a test's own collector (tripwire.spec.js).
+async function setup(config, say = console.log) {
   const use = (config.projects[0] || {}).use || {};
   if (!use.proxy) return undefined;                 // a config that turned the proxy off (smoke: it tests the real site)
   const port = Number(new URL(use.proxy.server).port);
@@ -54,8 +55,11 @@ async function setup(config) {
   });
   server.on("connect", (req, socket) => {           // https://host: the browser asks for a tunnel to host:443
     hits.push({ host: req.url, at: Date.now() });
+    // a browser that drops the refused tunnel resets the socket; unheard, that error ends the whole run (Node exits)
+    socket.on("error", () => {});
     socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
   });
+  server.on("clientError", (e, socket) => socket.destroy());   // same, for a connection that breaks before its request
   await new Promise((resolve, reject) => {
     server.once("error", (e) => reject(new Error("tripwire: can't listen on port " + port + " (" + e.code + "): another run of this checkout holds it")));
     server.listen(port, HOST, resolve);
@@ -65,7 +69,7 @@ async function setup(config) {
     await new Promise((resolve) => server.close(resolve));
     if (!hits.length) return;
     if (process.env.TRIPWIRE_STRICT === "1") throw new Error(report(hits));
-    console.log("\n" + report(hits));
+    say("\n" + report(hits));
   };
 }
 

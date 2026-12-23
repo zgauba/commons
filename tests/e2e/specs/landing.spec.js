@@ -308,11 +308,19 @@ test("the footer credit opens in its own tab", async ({ page }) => {
 // 2026-11-05: a browser's auto-dark / Dark Reader repainted the pages (a green button lost its label)
 test("every Commons page declares itself dark, so browsers don't repaint it", async ({ page }) => {
   await stubBackend(page);
-  for (const path of ["./", "account/", "home/", "events/", "admin/"]) {
+  const dark = async (path) => {
     await page.goto(path);
     await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "dark");
     await expect(page.locator('meta[name="darkreader-lock"]')).toHaveCount(1);
     expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe("dark");
+  };
+  for (const path of ["./", "account/"]) await dark(path);
+  // signed out, the next three send the visitor to sign-in: the check then read whichever page it caught mid-way
+  // (WebKit: "normal" 11 times in 30). Signed in, each stays put and is the page that gets checked.
+  await signIn(page);
+  for (const path of ["home/", "events/", "admin/"]) {
+    await dark(path);
+    await expect(page).toHaveURL(new RegExp("/commons/" + path + "$"));
   }
 });
 
