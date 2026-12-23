@@ -111,6 +111,16 @@ and apply are above, for Zeeshan) · FAIL intent (ASK on 2acde28e, his to answer
 Live SQL suite on the merged tree: part 1 `ALL_TESTS_PASSED (1785 checks)`, part 2 `ALL_TESTS_PASSED (2040 checks)`.
 Main's changes touch no B5 file (EVL: `commons/legal/{privacy,terms}/index.html` one script line each, s70).
 
+## Zeeshan's acceptance (2026-12-23)
+
+Zeeshan, in session, verbatim: "accept B5 rows 1, 2, 3 and 7 and option A; merge zgauba/commons#185".
+- Rows 1, 2, 3 and 7 (HUMAN: live-database proofs the evaluator may not run) accepted on the lane's recorded live runs.
+- Option A (the intent ASK on `2acde28e`): ship as built. Members are asked again at join, home claim and invite accept
+  only; testers who already have a home see no prompt on their next visit. A re-consent prompt for existing members and
+  the in-app change notice the Policy's §12 promises go on the R8 list (before the first policy change after launch).
+- The code review predates merging main (EVL #183 files only, none of B5's); merged on Zeeshan's typed word.
+The evaluator's round-2 NOT READY stands as recorded.
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=4cf24c9624ff7a0c5344a22d7d5c847efa28b2a1 contract=871f245a
