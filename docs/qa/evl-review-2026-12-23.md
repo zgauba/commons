@@ -43,6 +43,16 @@ Events; the shared explainer box). App only: no migration; one test-only SQL sli
 
 ### Code review, round 2 (HEAD 89b567f): critical=0 high=0 — split tests independent, reopen / trim checks fail on the bug; LOW: the saved draft keeps untrimmed text (intended: trim on send)
 
+### Evaluator, round 3 (HEAD 8306d54, contract ff868f32): NOT READY — PASS 6 · FAIL 0 · HUMAN 3
+Rows 1, 5, 6 (CI on 8306d54 all green: e2e 859 + 858 passed, WebKit green), 7, 8, 9 PASS. Left for Zeeshan:
+- Row 2 HUMAN: accept the 2026-12-20 re-agreement (the window is modal, so text only has to survive close → switch →
+  reopen; the tap at the language button with the window open is proved).
+- Row 3 HUMAN: confirm the live SQL suite (the builder's one clean rolled-back run: part 1 1785, part 2 2021 checks).
+- Row 4 HUMAN: accept "another community's organizer sees none" (2026-12-20) and the same SQL run. Note: the Proof cell
+  pairs Market with email and gathering with WhatsApp; the test pairs them the other way (both links are checked).
+
+### Code review, round 3 (HEAD 8306d54): critical=0 high=0 medium=0 low=0 — APPROVE
+
 ### Code review (`code-reviewer`, HEAD 0ab28c3): critical=0 high=0 medium=1 low=2 — APPROVE
 | Finding | Disposition |
 |---|---|
@@ -64,5 +74,5 @@ Events; the shared explainer box). App only: no migration; one test-only SQL sli
 
 ## Merge evidence
 TIER: 2
-EVALUATOR: PENDING
-CODE-REVIEW: PENDING
+EVALUATOR: NOT READY head=8306d54d0d143c9fed378311431a25dd6be7a570 contract=ff868f32
+CODE-REVIEW: critical=0 high=0 head=8306d54d0d143c9fed378311431a25dd6be7a570
