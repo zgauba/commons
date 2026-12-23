@@ -105,20 +105,21 @@ async function stubBackend(page, opts = {}) {
   }, opts.auth || {});
 
   let signs = 0;                                    // each signing hands out a new token (like the real thing)
-  // Whose request is it? Playwright's page.route doesn't cover a tab the page opens, so until 2026-12-22 the Help tab
-  // called the real project. The route is on the context now, and each stub answers its own page plus the tabs opened
-  // from it; another stubbed page in the same context keeps its own stub. A tab opened with rel=noopener has no
-  // opener to follow: the newest stub in the context answers it (the newest route is asked first).
+  // Whose request is it? The route is on the context because page.route doesn't cover a tab the page opens. Each stub
+  // answers its own page plus the tabs opened from it; another stubbed page in the same context keeps its own stub.
+  // A page with no stub and no stubbed opener (rel=noopener, or context.newPage() with no stubBackend) is answered by
+  // the newest stub in the context (the newest route is asked first), so its calls land in that stub's `calls`.
   STUBBED.add(page);
   const mine = async (req) => {
-    let p;
-    try { p = req.frame().page(); } catch (e) { return true; }   // no frame to ask: answer it here, never the network
-    if (p === page) return true;
-    if (STUBBED.has(p)) return false;
-    for (let o = await p.opener(); o; o = await o.opener()) {
-      if (o === page) return true;
-      if (STUBBED.has(o)) return false;
-    }
+    try {
+      const p = req.frame().page();
+      if (p === page) return true;
+      if (STUBBED.has(p)) return false;
+      for (let o = await p.opener(); o; o = await o.opener()) {
+        if (o === page) return true;
+        if (STUBBED.has(o)) return false;
+      }
+    } catch (e) { /* no frame or page to ask: answer it here, never the network */ }
     return true;
   };
   await page.context().route(/^https?:\/\/(?!localhost|127\.0\.0\.1)/, async (route) => {

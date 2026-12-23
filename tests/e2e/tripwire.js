@@ -61,6 +61,7 @@ async function setup(config) {
     server.listen(port, HOST, resolve);
   });
   return async () => {
+    server.closeAllConnections();                   // a refused tunnel's socket may still be half open: don't wait for it
     await new Promise((resolve) => server.close(resolve));
     if (!hits.length) return;
     if (process.env.TRIPWIRE_STRICT === "1") throw new Error(report(hits));
