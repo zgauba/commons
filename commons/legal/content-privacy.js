@@ -1,4 +1,4 @@
-/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18); keep in step
+/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18; version 1.1, 2026-12-23); keep in step
    (leg-pages.spec.js compares the section headings). Blocks: ["h2"|"h3"|"p", text], ["ul", [text…]],
    ["t", [column heads], [[cells…]…]]. Inline: **bold**, {{terms}} / {{privacy}} links; email addresses become links.
    The in-force date is a placeholder for Zeeshan to fill (LEG-contract.md). Backups wording from #113. */

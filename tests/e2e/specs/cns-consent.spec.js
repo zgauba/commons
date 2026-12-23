@@ -9,8 +9,9 @@ const JOIN_TEXT_AR = "قرأت سياسة الخصوصية وأوافق على �
 const HOME_TEXT = "My home will show on the community map";
 const HOME_TEXT_AR = "سيظهر منزلي على خريطة المجتمع";
 const JOIN_ERR = "Please tick the box to continue.";
-const VERSION = "2026-12-23";   // B5: Privacy Policy 1.1 (JC_CNS_VERSION)
 const HOME_ERR = "Please tick the box to continue.";
+
+const VERSION = "2026-12-23";   // B5: Privacy Policy 1.1 (JC_CNS_VERSION)
 
 const ar = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
 const names = (calls, keep) => calls.map((c) => c.name).filter((n) => keep.includes(n));
