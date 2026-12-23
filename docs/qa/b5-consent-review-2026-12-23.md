@@ -1,0 +1,62 @@
+# B5 — review (Privacy Policy 1.1 + consent version 2026-12-23), 2026-12-23
+
+PR zgauba/commons#185 · contract `docs/plans/B5-consent-contract.md` · tier: data / auth / PII (consent), full rigor.
+Reviewers: intent-check, database-reviewer, security-reviewer (both foreground, before the live apply), code-reviewer,
+evaluator.
+
+## Findings and dispositions
+
+| # | From | Severity | Finding | Disposition |
+|---|---|---|---|---|
+| I1 | intent-check (contract c8805d0b, session b002f1f6) | FIX | The B5 recommendation Zeeshan approved says "each tester sees the agreement prompt once more"; the server asks again only at join / home claim / invite accept, so a tester who already has a home sees nothing. His earlier decision (ROADMAP R8, 2026-12-19) was "skip the catch-up screen". | **Kept as an open question for Zeeshan** (contract "Open question"); not decided by Claude. The `consent_current` change and the Terms decision were ruled fine. |
+| D1 | database-reviewer | Medium | Rollback deleted `jc_consents` rows at 2026-12-23: permanent loss of consent evidence. | **Fixed**: rollback keeps every record, restores the old body and sets the 2026-12-23 rows' `published` to 9999-12-31. Re-checked by the reviewer: resolved. |
+| D2 / S2 | database + security | Low | `current_date` follows the session TimeZone; the 04:00 Abu Dhabi flip assumes UTC. | **Fixed**: the function pins `set timezone = 'UTC'`; s72 B508f asserts it. |
+| D3 | database-reviewer | Low | B508c did not prove the "newer listed" clause on its own; no test of a holder of 18 + 23. | **Fixed**: B508e (23 in the future: 23-only holder current, 18 + 23 holder current, 18 in force). |
+| D4 | database-reviewer | Low | Test alias `v` shadowed the plpgsql variable `v`. | **Fixed**: `lv`. |
+| D5 | database-reviewer | Low | B501 hard-codes `published = 2026-12-26`; a later deliberate re-date fails s72. | Accepted: that is the point of B501 (the rollout date is part of the contract). |
+| S1 | security-reviewer | Medium (process) | "A newer listed version counts" is permanent: a row listed early makes its holders current at once. | **Fixed (documented)**: migration header "never list a version you do not mean to bring into force". Clients cannot list versions. |
+| S3 | security-reviewer | Low | Confirm the SQL runner rolls back. | Confirmed: every paste starts `begin;` and ends in `zz_finish.sql`, which always raises; persistence check below. |
+| S4 | security-reviewer | — | No bypass: kind confusion blocked (join on kind + version, FK), empty baseline fails closed, version text order = date order (check constraint), privileges unchanged (security definer, pinned search_path, revoke from public/anon/authenticated/service_role). Nothing sensitive committed. | — |
+
+Database-reviewer and security-reviewer: **0 critical / 0 high** (gate for the live apply).
+
+## Tests
+
+### SQL rehearsal (`/db-rehearse`, JubailCommons `qrpxfssdeeuzmsmlbtbu`, linked CLI, rolled back)
+- Baseline, live schema, no migration: part 1 `ALL_TESTS_PASSED (1651 checks)`, part 2 `ALL_TESTS_PASSED (2150 checks)` = 3801.
+- With the migration (final version): part 1 `ALL_TESTS_PASSED (1785 checks)`, part 2 `ALL_TESTS_PASSED (2035 checks)` = 3820 (+19 = s72).
+- Negative, no migration: `FAIL B501 2026-12-23 rows`.
+- Negative, rows only with the old `consent_current`: `FAIL B503b new page join before the published date: CONSENT_REQUIRED`
+  (the broken window the function change removes).
+- Persistence check after the runs: no 2026-12-23 row, versions = the two 2026-12-18 rows, `consent_current` md5
+  unchanged (`08e4171c…`), proconfig `search_path=public, pg_temp` only, no `testville*` community, no `*.test` user,
+  no s72 consent rows, no history row for `20261223100000`.
+- Two rehearsal attempts did not finish and are not counted: (1) the first part 2 run hit `FAIL RT54 pets_purge error:
+  <NULL>`: the live `pets_purge` cron ran at 03:50:00 UTC in the middle of it and RT54 reads the newest `pets_purge` row
+  by `at` (read committed sees the cron's committed row). Not B5; re-run clean. Follow-up for the suite: RT41 / RT54
+  should filter `at = now()` (the transaction's own rows). (2) one pair hit a deadlock / lock timeout on
+  `jc_admin_notices` from concurrent activity; re-run sequentially clean.
+
+### e2e (stubbed)
+- Local, Chromium mobile, before the stamp fix: `cns-consent.spec.js` + `cgt-gate.spec.js` all passed; `leg-pages.spec.js`
+  privacy EN / AR failed on the old "18 December" assertion → the loop now asserts each document's own stamp.
+- Full suite: Mac mini and CI, below.
+
+## Rollout order (contract "What the SQL allows today")
+Applied before the merge. Proof that both pages work until 2026-12-26 and only 23 after: s72 B503 / B504 (old page holding
+18 and new page holding 23 both join and claim with 23 listed in the future), B505–B507 (once 23 is in force, 18-only is
+refused at join and claim; recording 23 passes), B508e (newer listed clause alone). The negative rows-only run shows the
+old rule would have broken the new page.
+
+## Terms decision
+Terms stay **Version 1.0 · Last updated: 18 December 2026**: `git log commons/legal/content-terms.js` shows no change since
+CNS (2026-12-18); FBR-b did not touch them. The recorded version `2026-12-23` labels the pair shown at the box (Privacy
+Policy of 23 Dec + Terms of 18 Dec); `api.js` comment says so.
+
+## Help pages
+Checked `commons/help/` EN + AR: Getting Started says "Tick the box to say you have read the Privacy Policy and agree to
+the Terms of Use" and names no version or date. No change.
+
+## Plan conformance
+Rows 1–3, 7: s72 + rehearsal above. Row 4: `api.js`. Row 5: `cns-consent.spec.js` B5 loop. Row 6: content-privacy.js,
+draft header, `leg-pages.spec.js` stamps. Row 8: suite runs below. No protected-file line outside the contract.
