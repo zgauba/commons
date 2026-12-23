@@ -298,13 +298,6 @@ function forYouCards(d, failed){
 }
 var FY_CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var FY_CHECK = '<svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function fyCardHtml(c){
-  return '<li' + (c.inb ? ' class="fynews"' : '') + '><a class="fy' + (c.cls ? " " + c.cls : "") + '" href="' + esc(c.href) + '">' +
-    '<span class="fybadge">' + jcIcon(c.ic, 22) + '</span>' +
-    '<span class="txt"><span class="kicker">' + esc(jcT(c.k)) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
-    (c.m ? '<span class="meta" dir="auto">' + esc(c.m) + '</span>' : '') + (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
-    FY_CHEV + '</a>' + (c.inb ? inbSeenHtml(c) : '') + '</li>';
-}
 var FY_SHOWN = 4;   /* the home shows this many For You cards; the rest sit behind Show N More (FYM) */
 function forYouHtml(){
   if (fy.state === "idle" || fy.state === "loading") return '<p class="help" id="fyLoading">' + esc(jcT("hv2_fy_loading")) + '</p>';
@@ -449,23 +442,6 @@ function ahsRead(){
       if (box) box.setAttribute("data-ahs-read", ahs.st === "fail" ? "fail" : "ok");   /* the read has settled (tests wait on it) */
       if (mode === "hub") renderForYou();
     });
-}
-function ahsCard(card){
-  ahsRead();
-  var st = ahs.st;
-  if (!st || st === "fail" || !st.public_key) return;
-  var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
-  if (dev === "ios") {
-    c.t = jcT("ahs_fy_install_t"); c.href = "help/install/";
-    c.m = [jcT("ahs_fy_s1"), jcT("ahs_fy_s2"), jcT("ahs_fy_s3"), jcT("ahs_already"), jcT("ahs_wa_ios")].join("\n");
-  } else if (dev === "unsupported") {
-    c.t = jcT("ahs_fy_open_t"); c.m = jcT("ahs_fy_open_m"); c.href = "help/install/";
-  } else if (dev === "denied") {
-    c.t = jcT("ahs_fy_blocked_t"); c.m = jcT(jcPushIos() ? "wp_denied_ios" : "wp_denied"); c.href = "home/?tab=app#notifications";
-  } else if (!st.this_device) {
-    c.t = jcT("ahs_fy_on_t"); c.m = jcT("ahs_fy_on_m"); c.href = "home/?tab=app#notifications";
-  } else return;
-  card(c);
 }
 /* Back from My Home after turning them on (bfcache): read again, so a done card leaves */
 window.addEventListener("pageshow", function(e){
@@ -616,8 +592,8 @@ jcState().then(function(s){
 /* === NTB (notifications-off bell) additions === docs/plans/NTB-contract.md rows 1–4
    The For You notifications card becomes bullets under a key line, with a Dismiss button of its own (beside the link,
    as the News cards' Seen ✕). Dismiss → a warning window first → "Dismiss Anyway" keeps it gone on this phone
-   (nav.js ntbSetDismissed: this browser's storage only, no call); the bell stays (NTB2: it shows with the card too). These two functions
-   replace the same-named ones above (the later declaration wins); the clean edit is in NTB-shared-changes.md. */
+   (nav.js ntbSetDismissed: this browser's storage only, no call); the bell stays (NTB2: it shows with the card too). The short card
+   (NTB3: kicker, title, one key line, Dismiss; the steps stay in the bell's window and on Help) is ahsCard + fyCardHtml below. */
 function ahsCard(card){
   if (ntbDismissed()) return;                        /* dismissed on this phone: no card, no read */
   ahsRead();
@@ -626,7 +602,7 @@ function ahsCard(card){
   var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
   if (dev === "ios") { c.ntb = st.devices > 0 ? "iosw" : "ios"; c.t = jcT(c.ntb === "iosw" ? "ntb_iosw_t" : "ahs_fy_install_t"); c.href = "help/install/"; }
   else if (dev === "unsupported") { c.ntb = "unsupported"; c.t = jcT("ahs_fy_open_t"); c.href = "help/install/"; }
-  else if (dev === "denied") { c.ntb = "denied"; c.t = jcT("ahs_fy_blocked_t"); c.href = "home/?tab=app#notifications"; }
+  else if (dev === "denied") { c.ntb = "denied"; c.t = jcT("ahs_fy_blocked_t"); c.href = "help/notifications/#blocked"; }
   else if (!st.this_device) { c.ntb = "off"; c.t = jcT("ahs_fy_on_t"); c.href = "home/?tab=app#notifications"; }
   else return;
   card(c);
@@ -635,7 +611,7 @@ function fyCardHtml(c){
   return '<li' + (c.inb || c.ntb ? ' class="fynews"' : '') + '><a class="fy' + (c.cls ? " " + c.cls : "") + '" href="' + esc(c.href) + '">' +
     '<span class="fybadge">' + jcIcon(c.ic, 22) + '</span>' +
     '<span class="txt"><span class="kicker">' + esc(jcT(c.k)) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
-    (c.ntb ? '<div class="meta ntbbody">' + ntbNote(jcT("ntb_info_" + c.ntb)) + ntbSteps(c.ntb) + '</div>'
+    (c.ntb ? '<div class="meta ntbbody">' + ntbNote(jcT("ntb_info_" + c.ntb)) + '</div>'
            : c.m ? '<span class="meta" dir="auto">' + esc(c.m) + '</span>' : '') +
     (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
     FY_CHEV + '</a>' + (c.inb ? inbSeenHtml(c) : c.ntb ? ntbDismissHtml(c.ntb) : '') + '</li>';
@@ -678,33 +654,3 @@ renderHub = function(){
   jcLockup(cfgs[hubCommunity], hubCommunity);
 };
 // HDR-b end
-
-/* === NTB3 (short notifications card) additions === docs/plans/NTB3-contract.md rows 1–2
-   The For You notifications card keeps only its kicker, title, the one key line with the circled "i" and Dismiss; the
-   steps stay in the bell's window and on Help. A tap opens where the steps are: iPhone Safari and a browser that can't
-   do notifications → Save Commons as an app; blocked → Help › Notifications › If notifications are blocked; off →
-   My Home › App › Notifications. These two functions replace the NTB ones above (the later declaration wins); the clean
-   fold-in is in NTB3-shared-changes.md. */
-function ahsCard(card){
-  if (ntbDismissed()) return;                        /* dismissed on this phone: no card, no read */
-  ahsRead();
-  var st = ahs.st;
-  if (!st || st === "fail" || !st.public_key) return;
-  var dev = jcPushState(), c = { cls: "todo ahs", ic: "mark", k: "hv2_k_todo" };
-  if (dev === "ios") { c.ntb = st.devices > 0 ? "iosw" : "ios"; c.t = jcT(c.ntb === "iosw" ? "ntb_iosw_t" : "ahs_fy_install_t"); c.href = "help/install/"; }
-  else if (dev === "unsupported") { c.ntb = "unsupported"; c.t = jcT("ahs_fy_open_t"); c.href = "help/install/"; }
-  else if (dev === "denied") { c.ntb = "denied"; c.t = jcT("ahs_fy_blocked_t"); c.href = "help/notifications/#blocked"; }
-  else if (!st.this_device) { c.ntb = "off"; c.t = jcT("ahs_fy_on_t"); c.href = "home/?tab=app#notifications"; }
-  else return;
-  card(c);
-}
-function fyCardHtml(c){
-  return '<li' + (c.inb || c.ntb ? ' class="fynews"' : '') + '><a class="fy' + (c.cls ? " " + c.cls : "") + '" href="' + esc(c.href) + '">' +
-    '<span class="fybadge">' + jcIcon(c.ic, 22) + '</span>' +
-    '<span class="txt"><span class="kicker">' + esc(jcT(c.k)) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
-    (c.ntb ? '<div class="meta ntbbody">' + ntbNote(jcT("ntb_info_" + c.ntb)) + '</div>'
-           : c.m ? '<span class="meta" dir="auto">' + esc(c.m) + '</span>' : '') +
-    (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
-    FY_CHEV + '</a>' + (c.inb ? inbSeenHtml(c) : c.ntb ? ntbDismissHtml(c.ntb) : '') + '</li>';
-}
-/* === end NTB3 === */
