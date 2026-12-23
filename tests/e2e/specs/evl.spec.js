@@ -13,7 +13,7 @@ const S = loadStrings();
 const t = (lang, k) => S[lang][k];
 const ALL_ON = Object.assign({}, CONFIG, { modules: HUB_ALL_ON });
 const setLang = (page, lang) => page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-const shot = (loc, name) => (process.env.SHOT_DIR ? loc.screenshot({ path: path.join(process.env.SHOT_DIR, name) }) : null);
+const shot = (loc, name) => (process.env.SHOT_DIR ? loc.screenshot({ path: path.join(process.env.SHOT_DIR, name), fullPage: true }) : null);
 
 // the organizers' templates (Organizer Tools → New Event), read from the source: a template added there without its kind
 // row on the Events list fails the "kinds = templates" check below (premortem 2b)
