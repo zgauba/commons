@@ -4,6 +4,17 @@ FRM-d adds everything else inside its own blocks: `/* === FRM-d (Start Here card
 `commons/assets/landing.js` (after the NTB block) and an `FRM-d` block in each object of
 `commons/assets/strings/frm.js`. Only the two lines below change existing code.
 
+**Status (build lane, 2026-12-23): S1 and S2 are not needed and are withdrawn.** The build hooks in from inside the
+FRM-d block instead, by wrapping the two functions after their definitions (HDR-b's pattern in the same file), so no
+existing line in `landing.js` changes and the branch works before integration:
+`ahsCard = function(card){ frmdCards(card); frmdAhsCard(card); }` (S1's place: right after the to-dos, before the
+notifications card) and a `fyCardHtml` wrapper that, for a card with `c.frmd` only, adds `class="fynews"` to the `<li>`,
+`data-frmd` to the link and the Dismiss button after it (S2's output). Proof: `fym.spec.js` FRM-d cases (rows 1, 3, 5);
+NTB / INB cards unchanged (`ntb-card.spec.js`, `inb.spec.js`). Optional tidy-up at integration, Zeeshan's call: replace
+the two wrappers with S1 and S2 as written below (same output), then delete the wrappers.
+
+`commons/home/home.js` (row 10) and the spec files are not protected; they are changed in place in the PR.
+
 ## S1 — `commons/assets/landing.js`, `forYouCards`: add the Start Here cards before the notifications card
 Before:
 ```js

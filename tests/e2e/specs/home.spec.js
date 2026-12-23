@@ -53,9 +53,9 @@ test("new member: landing sends them to claim; claim → pin (no skip) → My Ho
   // the pin is required: no skip, no cancel on a first pin
   await expect(page.locator("#skipPin, #cancelPin")).toHaveCount(0);
   await page.locator("#savePin").click();
-  await expect(page.locator(".homehead b")).toHaveText("Villa 12");
-  await expect(page.locator(".homehead span")).toHaveText("Ain Al Maha");
-  await expect(page.locator(".status.ok")).toContainText("Pinned");
+  // FRM-d row 10: a first pin ends sign-up on the Commons home (its Start Here cards), not My Home
+  await expect(page).toHaveURL(/\/commons\/$/);
+  await expect(page.locator("#tagline")).toHaveText("Villa 12 · Ain Al Maha");
 });
 
 test("apartment: building field appears and is sent; label adapts", async ({ page }) => {
@@ -70,7 +70,7 @@ test("apartment: building field appears and is sent; label adapts", async ({ pag
   await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#go").click();
   await page.locator("#savePin").click();
-  await expect(page.locator(".homehead b")).toHaveText("Apt 304, B2");
+  await expect(page.locator("#tagline")).toHaveText("Apt 304, B2 · Seef Al Jubail");   // FRM-d row 10: on the Commons home
   expect(calls.find((c) => c.name === "jc_home_claim_v2").args.p_building).toBe("B2");
 });
 

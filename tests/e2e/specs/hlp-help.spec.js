@@ -89,6 +89,21 @@ test("every {{key}} in the guide is a real app string in EN and AR; no hand-type
   }
 });
 
+// FRM-d row 6: Notifications › For You and notifications names the Start Here cards (what, first two weeks, Dismiss on
+// this phone, the pin card going once pinned), and the sign-up path says it ends on the Commons home; EN and AR alike
+test("FRM-d: the Start Here cards are in For You and notifications and at the end of sign-up, EN and AR", { tag: "@nobrowser" }, () => {
+  const flat = (sec) => sec.b.map((b) => (typeof b === "string" ? b : b[0] === "note" ? b[1] : JSON.stringify(b[1]))).join(" ");
+  for (const l of ["en", "ar"]) {
+    const fy = H.text.notifications[l].sections.find((x) => x.id === "for-you");
+    for (const k of ["frmd_k", "frmd_ev_t", "frmd_pin_t", "frmd_dismiss", "hv2_fy"]) {
+      expect(flat(fy), `${l} for-you {{${k}}}`).toContain("{{" + k + "}}");
+      expect(S[l][k], `${l} ${k}`).toBeTruthy();
+    }
+    const pin = H.text["getting-started"][l].sections.find((x) => x.id === "pin-home");
+    expect(flat(pin), `${l} pin-home`).toContain("{{frmd_k}}");
+  }
+});
+
 // ---------- row 1: the index ----------
 test("index, EN: the fourteen topics in three groups, only jc_config_get asked, search works", async ({ page }) => {
   const st = await open(page, "help/");
