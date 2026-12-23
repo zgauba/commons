@@ -40,7 +40,27 @@ Database-reviewer and security-reviewer: **0 critical / 0 high** (gate for the l
 ### e2e (stubbed)
 - Local, Chromium mobile, before the stamp fix: `cns-consent.spec.js` + `cgt-gate.spec.js` all passed; `leg-pages.spec.js`
   privacy EN / AR failed on the old "18 December" assertion → the loop now asserts each document's own stamp.
-- Full suite: Mac mini and CI, below.
+- Full suite, Chromium mobile, Mac mini (`~/ci-trial/commons`): `a1eb962` → **1708 passed** (5.1 m); final head
+  `c5fb4d3` → **1708 passed** (5.1 m). Mini left clean on `main` (the suite rewrites `docs/qa/fbr-screens/*.png`;
+  restored).
+- CI on `c5fb4d3`: `e2e shard 1` pass, `e2e shard 2` pass, `e2e` pass; `design-guard`, `repo-rules`, `review-saved`,
+  `secret-scan` pass; WebKit shards: see the PR checks.
+- Code review (code-reviewer) on `ba1cbc0`: 0 critical / 0 high / 0 medium, 3 low, all fixed in `c5fb4d3` (api.js
+  comment wording, draft / content header notes for 1.1, `VERSION` const placement). Verified that the B5 e2e tests fail
+  with the constant left at 2026-12-18 (stub refuses CONSENT_REQUIRED → banner; URL / args assertions fail).
+
+### Live apply (2026-12-23 04:06 UTC)
+- One transaction (`begin` + migration + history row + `commit`), linked CLI, ref `qrpxfssdeeuzmsmlbtbu`.
+- Live state: `jc_legal_versions` = join / home_location at 2026-12-18 (published 2026-12-18) and 2026-12-23
+  (published 2026-12-26); history row `20261223100000 b5_consent_1_1`; `consent_current` proconfig
+  `search_path=public, pg_temp`, `TimeZone=UTC`; `authenticated` cannot execute it.
+- Existing records (one account, join + home_location at 2026-12-18): `consent_current` = true for both now (the old
+  page keeps working until 2026-12-26).
+- Live re-run, no migration argument: part 1 `ALL_TESTS_PASSED (1785 checks)`, part 2 `ALL_TESTS_PASSED (2035 checks)`
+  (s72 B501–B509 included).
+- Security advisors: no lint names `consent_current`; the only consent hits are the pre-existing by-design ones
+  (`rls_enabled_no_policy` on `jc_consents` / `jc_legal_versions`, `authenticated_security_definer_function_executable`
+  on `jc_consent_record`).
 
 ## Rollout order (contract "What the SQL allows today")
 Applied before the merge. Proof that both pages work until 2026-12-26 and only 23 after: s72 B503 / B504 (old page holding
@@ -52,6 +72,11 @@ old rule would have broken the new page.
 Terms stay **Version 1.0 · Last updated: 18 December 2026**: `git log commons/legal/content-terms.js` shows no change since
 CNS (2026-12-18); FBR-b did not touch them. The recorded version `2026-12-23` labels the pair shown at the box (Privacy
 Policy of 23 Dec + Terms of 18 Dec); `api.js` comment says so.
+
+## Screens
+`docs/qa/b5/b5-privacy-en.png`, `docs/qa/b5/b5-privacy-ar.png` (375 px, /shot harness on the Mac mini), looked at: the
+version line reads "Version 1.1 · Last updated: 23 December 2026" / «الإصدار 1.1 · آخر تحديث: 23 ديسمبر 2026», same
+element and style as before, AR right to left. No other screen changes.
 
 ## Help pages
 Checked `commons/help/` EN + AR: Getting Started says "Tick the box to say you have read the Privacy Policy and agree to
