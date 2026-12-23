@@ -9,6 +9,7 @@ const JOIN_TEXT_AR = "قرأت سياسة الخصوصية وأوافق على �
 const HOME_TEXT = "My home will show on the community map";
 const HOME_TEXT_AR = "سيظهر منزلي على خريطة المجتمع";
 const JOIN_ERR = "Please tick the box to continue.";
+const VERSION = "2026-12-23";   // B5: Privacy Policy 1.1 (JC_CNS_VERSION)
 const HOME_ERR = "Please tick the box to continue.";
 
 const ar = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
@@ -49,7 +50,7 @@ test("row 1: join box text + links; unticked → error and no sign-up; ticked �
   await page.locator("#go").click();
   await expect(page).toHaveURL(/\/commons\/home\/$/);
   expect(names(calls, ["signup", "jc_consent_record", "jc_join_v2"])).toEqual(["signup", "jc_consent_record", "jc_join_v2"]);
-  expect(calls.find((c) => c.name === "jc_consent_record").args).toEqual({ p_kind: "join", p_version: "2026-12-18" });
+  expect(calls.find((c) => c.name === "jc_consent_record").args).toEqual({ p_kind: "join", p_version: VERSION });
 });
 
 test("row 1: the record fails after a successful sign-up → no jc_join_v2, error shown, box still ticked on the code step", async ({ page }) => {
@@ -135,7 +136,7 @@ test("row 3: claim: box required above Continue; unticked → error, no claim; t
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Pin Your Home");
   expect(names(calls, ["jc_consent_record", "jc_home_claim_v2"])).toEqual(["jc_consent_record", "jc_home_claim_v2"]);
-  expect(calls.find((c) => c.name === "jc_consent_record").args).toEqual({ p_kind: "home_location", p_version: "2026-12-18" });
+  expect(calls.find((c) => c.name === "jc_consent_record").args).toEqual({ p_kind: "home_location", p_version: VERSION });
 });
 
 test("row 3: claim: a failed record → no jc_home_claim_v2, error shown", async ({ page }) => {
@@ -211,3 +212,55 @@ test("row 3: Arabic, right-to-left: the claim box and its error", async ({ page 
   await expect(page.locator("#msg")).toHaveText("يرجى وضع علامة في المربع للمتابعة.");
   expect(calls.some((c) => c.name === "jc_home_claim_v2")).toBe(false);
 });
+
+// ---------- B5 (docs/plans/B5-consent-contract.md row 5): a record at 2026-12-18 is no longer enough ----------
+// The stub holds the account's records and answers like the server once 2026-12-23 is in force: the gated step
+// refuses CONSENT_REQUIRED unless the account holds 2026-12-23 for that kind.
+function bumpedServer(held, extra) {
+  const st = { held: Object.assign({}, held), member: false, me: JSON.parse(JSON.stringify(MEMBER_NO_HOME)) };
+  const gate = (kind, then) => (st.held[kind] === VERSION ? then() : raise("CONSENT_REQUIRED"));
+  return Object.assign({
+    jc_consent_record: (a) => { st.held[a.p_kind] = a.p_version; return { status: 204, body: null }; },
+    jc_join_v2: () => gate("join", () => { st.member = true; return ok(MEMBER_NO_HOME); }),
+    jc_home_claim_v2: (a) => gate("home_location", () => {
+      st.me = Object.assign({}, st.me, { home: Object.assign({}, HOME_V12, { lat: null, lng: null, pin_set_at: null, number: a.p_number }) });
+      return ok(st.me); }),
+  }, extra ? extra(st) : {});
+}
+for (const lang of ["en", "ar"]) {
+  test(`B5 (${lang}): a signed-in not-member recorded at 2026-12-18 is asked again; ticking records ${VERSION} and joins`, async ({ page }) => {
+    if (lang === "ar") await ar(page);
+    const { calls } = await stubBackend(page, { rpc: bumpedServer({ join: "2026-12-18" }, (st) => ({
+      jc_me_get: (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(MEMBER_NO_HOME) : raise("NOT_MEMBER")),
+      jc_display_name_set: () => ok(MEMBER_NO_HOME) })) });
+    await page.goto("account/");
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#password").fill("correct-horse");
+    await page.locator("#go").click();
+    await expect(page.locator("label.check:has(#cnsJoin)")).toHaveText(lang === "ar" ? JOIN_TEXT_AR : JOIN_TEXT);
+    await expect(page.locator("#cnsJoin")).not.toBeChecked();          // asked again: the box is not pre-ticked
+    if (lang === "ar") await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+    await page.locator("#code").fill("ABCD-EFGH-JK");
+    await page.locator("#cnsJoin").check();
+    await page.locator("#go").click();
+    await expect(page).toHaveURL(/\/commons\/home\/$/);               // the gated join passed: 2026-12-23 is held
+    expect(names(calls, ["jc_consent_record", "jc_join_v2"])).toEqual(["jc_consent_record", "jc_join_v2"]);
+    expect(calls.find((c) => c.name === "jc_consent_record").args).toEqual({ p_kind: "join", p_version: VERSION });
+  });
+
+  test(`B5 (${lang}): a member with only a 2026-12-18 map acknowledgement is asked again at the claim; ticking records ${VERSION}`, async ({ page }) => {
+    if (lang === "ar") await ar(page);
+    const { calls } = await stubBackend(page, { rpc: bumpedServer({ join: VERSION, home_location: "2026-12-18" }, (st) => ({
+      jc_me_get: (a, ctx) => (ctx.signedIn ? ok(st.me) : raise("NOT_SIGNED_IN")) })) });
+    await signIn(page);
+    await fillClaim(page);
+    await expect(page.locator("label.check:has(#cnsHome)")).toHaveText(lang === "ar" ? HOME_TEXT_AR : HOME_TEXT);
+    await expect(page.locator("#cnsHome")).not.toBeChecked();
+    await page.locator("#cnsHome").check();
+    await page.locator("#go").click();
+    await expect(page.locator("#cnsHome")).toHaveCount(0);              // on to the pin step: the gated claim passed
+    await expect(page.locator("#jcUpdate")).toHaveCount(0);             // never the out-of-date banner
+    expect(names(calls, ["jc_consent_record", "jc_home_claim_v2"])).toEqual(["jc_consent_record", "jc_home_claim_v2"]);
+    expect(calls.find((c) => c.name === "jc_consent_record").args).toEqual({ p_kind: "home_location", p_version: VERSION });
+  });
+}

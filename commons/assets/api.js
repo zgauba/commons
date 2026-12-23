@@ -567,9 +567,11 @@ function jcMatches(q, fields){
 }
 
 
-/* The version of the documents the boxes stand for (the Privacy Policy and Terms "Last updated" date). A bump: a new
-   jc_legal_versions row (migration) first, then this constant (docs/plans/CNS-contract.md). */
-var JC_CNS_VERSION = "2026-12-18";
+/* The version of the documents the boxes stand for: the newer of the Privacy Policy's and the Terms' "Last updated"
+   dates (B5: Privacy Policy 1.1 of 23 Dec + Terms 1.0 of 18 Dec). A bump: the jc_legal_versions row (migration) is
+   applied first, with a later `published` date, then this constant ships before that date
+   (docs/plans/B5-consent-contract.md). */
+var JC_CNS_VERSION = "2026-12-23";
 /* kind "join" | "home_location": recorded right before the step's own call; the step stops if this rejects */
 function jcConsentRecord(kind){ return rpc("jc_consent_record", { p_kind: kind, p_version: JC_CNS_VERSION }); }
 /* the required box (shared label.check); root = path back to the site root, for the join box's two links */

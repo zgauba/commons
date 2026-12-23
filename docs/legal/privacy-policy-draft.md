@@ -11,7 +11,7 @@ Rule kept: present-tense facts, no promises about the future (CLAUDE.md, "PII on
 
 # Privacy Policy
 
-**Commons** (commons.ae) · Version 1.0 · Last updated: 18 December 2026
+**Commons** (commons.ae) · Version 1.1 · Last updated: 23 December 2026
 
 This policy applies from the date it is published.
 

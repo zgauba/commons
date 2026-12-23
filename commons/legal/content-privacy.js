@@ -6,7 +6,7 @@ window.JC_LEGAL = window.JC_LEGAL || {};
 JC_LEGAL.privacy = {
 en: [
 ["h1", "Privacy Policy"],
-["p", "**Commons** (commons.ae) · Version 1.0 · Last updated: 18 December 2026"],
+["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: 23 December 2026"],
 ["p", "This policy applies from the date it is published."],
 ["p", "This policy says what Commons keeps about you, why, who can see it, which companies handle it, where it goes and how long it stays. It applies to commons.ae and every community on it, including Jubail Commons."],
 ["p", "It is written to meet the UAE's personal data protection law (Federal Decree-Law No. 45 of 2021)."],
@@ -224,7 +224,7 @@ en: [
 
 ar: [
 ["h1", "سياسة الخصوصية"],
-["p", "**كومنز** (commons.ae) · الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
+["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: 23 ديسمبر 2026"],
 ["p", "تسري هذه السياسة اعتباراً من تاريخ نشرها."],
 ["p", "توضح هذه السياسة ما الذي يحتفظ به كومنز عنك، ولماذا، ومن يستطيع رؤيته، وأي الشركات تعالجه، وأين يُنقل، ومدة بقائه. وهي تسري على commons.ae وعلى كل مجتمع فيه، ومنها جبيل كومنز."],
 ["p", "كُتبت هذه السياسة بما يتوافق مع قانون حماية البيانات الشخصية في دولة الإمارات (المرسوم بقانون اتحادي رقم 45 لسنة 2021)."],
