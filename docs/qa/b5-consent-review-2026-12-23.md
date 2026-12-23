@@ -101,3 +101,13 @@ the live database by its rules; the live runs above are the builder's evidence f
 `cns-consent` + `leg-pages` + `cgt-gate` 33 passed, full mobile suite 1708 passed, /shot privacy EN + AR looked at.
 Fixed after it: row 4: the invite test now asserts both records carry `p_version: "2026-12-23"` (`a7e9105`;
 `cns-consent.spec.js` 14 passed on the Mac mini).
+
+### Round 2 (final), HEAD 4cf24c9, contract 871f245a: NOT READY
+PASS 4, 5, 6, 8 (CI run 51247411768 on 4cf24c9: e2e shards 1–2 and e2e-webkit shards 1–3 ran and passed; Mac mini full
+mobile suite 1708 passed) · HUMAN 1, 2, 3, 7 (live database: the evaluator does not query it; the builder's live runs
+and apply are above, for Zeeshan) · FAIL intent (ASK on 2acde28e, his to answer). No flakes, no disputes.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=4cf24c9624ff7a0c5344a22d7d5c847efa28b2a1 contract=871f245a
+CODE-REVIEW: critical=0 high=0 head=4cf24c9624ff7a0c5344a22d7d5c847efa28b2a1
