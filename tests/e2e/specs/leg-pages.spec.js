@@ -18,13 +18,18 @@ async function open(page, doc, lang) {
 const h2s = (page) => page.locator("article.legal h2").allInnerTexts();
 
 // ---------- row 1: English, every draft heading in order, no network ----------
+// B5 (2026-12-23): Privacy Policy 1.1 of 23 December; the Terms' text did not change, so they stay 1.0 of 18 December
+const STAMP = {
+  privacy: ["Version 1.1 · Last updated: 23 December 2026", "الإصدار 1.1 · آخر تحديث: 23 ديسمبر 2026"],
+  terms: ["Version 1.0 · Last updated: 18 December 2026", "الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
+};
 for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["terms", "terms-of-use-draft.md", 20]]) {
   test(`${doc}: English page has every section heading of the draft, in order, and makes no Supabase call`, async ({ page }) => {
     const sb = await open(page, doc);
     expect(await h2s(page)).toEqual(draftH2(file));
     expect((await h2s(page)).length).toBe(n);
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
-    await expect(page.locator("article.legal")).toContainText("Last updated: 18 December 2026");
+    await expect(page.locator("article.legal")).toContainText(STAMP[doc][0]);
     expect(sb).toEqual([]);
   });
 
@@ -35,7 +40,7 @@ for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["term
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     expect((await h2s(page)).length).toBe(n);
     expect(await page.locator("article.legal h1").innerText()).toBe(doc === "privacy" ? "سياسة الخصوصية" : "شروط الاستخدام");
-    await expect(page.locator("article.legal")).toContainText("آخر تحديث: 18 ديسمبر 2026");
+    await expect(page.locator("article.legal")).toContainText(STAMP[doc][1]);
     await page.locator("#langBtn").click();
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(page.locator("article.legal h1")).toHaveText(doc === "privacy" ? "Privacy Policy" : "Terms of Use");

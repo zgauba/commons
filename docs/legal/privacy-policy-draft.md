@@ -1,5 +1,6 @@
 <!--
-DRAFT 3, 2026-12-18 (Zeeshan's decisions of 2026-12-17 applied; retention rules live since zgauba/commons#105). Not legal advice; no lawyer has reviewed it.
+DRAFT 3, 2026-12-18 (Zeeshan's decisions of 2026-12-17 applied; retention rules live since zgauba/commons#105).
+Version 1.1, 2026-12-23: FBR-b's feedback contact, request audiences and contact retention (§3, §5, §6, §8); B5, zgauba/commons#185. Not legal advice; no lawyer has reviewed it.
 Written against the live JubailCommons database and the app as of 2026-12-18, and the official English text of
 UAE Federal Decree-Law No. 45 of 2021 (uaelegislation.gov.ae, read 2026-12-17).
 [[GATE: …]]  = include only once the named feature is live.
@@ -11,7 +12,7 @@ Rule kept: present-tense facts, no promises about the future (CLAUDE.md, "PII on
 
 # Privacy Policy
 
-**Commons** (commons.ae) · Version 1.0 · Last updated: 18 December 2026
+**Commons** (commons.ae) · Version 1.1 · Last updated: 23 December 2026
 
 This policy applies from the date it is published.
 
