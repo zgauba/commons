@@ -1106,7 +1106,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   - Re-check uaelegislation.gov.ae for the PDPL Executive Regulations and the Child Digital Safety resolutions before
     launch.
   - **Re-check the Privacy Policy and Terms before launch; if the text changes, update Last updated** (the pages carry "Last updated: 18 December 2026" and apply from publication; no fixed in-force date, Zeeshan 2026-12-18). Since B5 (#185): Privacy Policy **1.1**, "Last updated: 23 December 2026"; Terms 1.0 (18 December).
-  - **Re-consent prompt for existing members + an in-app notice when the policy changes** (B5 option A, Zeeshan 2026-12-23): today members are asked only at join / home claim / invite accept, so existing testers holding 2026-12-18 are not prompted for 1.1. Needs `/plan-change`.
+  - **Re-consent prompt for existing members + an in-app notice when the policy changes** (B5 option A, Zeeshan 2026-12-23): today members are asked only at join / home claim / invite accept, so existing testers holding 2026-12-18 are not prompted for 1.1. Planned 2026-12-23 (`docs/plans/RCN-plan.md`): RCN-a DB ✓ applied live 2026-12-23 (zgauba/commons#195, `20261224100000`) → RCN-b app.
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).
 - **Launch messages link to `commons.ae/?s=wa`** (MET: counts members who arrived from WhatsApp; a plain link counts as "direct").
 - Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).

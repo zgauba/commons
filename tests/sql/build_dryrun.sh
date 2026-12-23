@@ -51,6 +51,11 @@ echo "-- Success looks like: ERROR: ALL_TESTS_PASSED (n checks)"
 # HV2a: every community's switches as they were BEFORE the migrations under test, so a slice can assert that a
 # migration switched nothing on in a real community (s53 MK123, s54 BR55) without naming one.
 echo; echo "create temp table jc_test_modules_before as select id, modules from public.jc_communities;"
+# RCN-a: jc_me_get as it was BEFORE the migrations under test, so a slice can rebuild it under pg_temp and prove that a
+# body change kept every other key (s73 RC10). With no migration argument it is simply the live body.
+echo "create temp table jc_test_fndefs_before as select p.oid::regprocedure::text sig, pg_get_functiondef(p.oid) def,"
+echo "  p.proacl::text acl, p.proconfig, p.prosecdef, p.provolatile, p.prorettype::regtype::text rettype"
+echo "  from pg_proc p where p.oid = to_regprocedure('public.jc_me_get()');"
 for m in "$@"; do echo; echo "-- ===== migration: $m"; cat "$m"; done
 shim="$dir/00_cgt_shim.sql"   # CGT: old signup-class names → the gated _v2 RPCs, test-only (see the file)
 for t in $shim $residents $grants $fixtures $slices; do echo; echo "-- ===== test: $(basename "$t")"; cat "$t"; done
