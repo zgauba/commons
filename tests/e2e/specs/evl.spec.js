@@ -5,7 +5,7 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
-const { stubBackend, ok, CONFIG } = require("./stub");
+const { stubBackend, ok, raise, CONFIG } = require("./stub");
 const { eventsBackend, signIn, LIVE, PAST, HUB_ALL_ON } = require("./backends");
 const { loadStrings, ROOT } = require("./strings-load");
 
@@ -41,7 +41,7 @@ test("kinds = templates: six kinds, the organizer templates other than Blank, in
 
 for (const lang of ["en", "ar"]) {
   const other = lang === "en" ? "ar" : "en";
-  test(`events list (${lang}): Kinds of Events box, Request an Event opens the request window, past events folded`, async ({ page }) => {
+  test(`kinds list (${lang}): Kinds of Events box after the upcoming events, six rows = the templates, Request an Event under it`, async ({ page }) => {
     await setLang(page, lang);
     await stubBackend(page, { rpc: backend() });
     await signIn(page);
@@ -82,12 +82,19 @@ for (const lang of ["en", "ar"]) {
     expect(rb.height).toBeGreaterThanOrEqual(44);
     expect(rb.y).toBeGreaterThan(kb.y + kb.height);
     expect(rb.y - (kb.y + kb.height)).toBeLessThan(24);
+  });
 
+  test(`past folded (${lang}): past events under one closed Past Events (n) line, ended first`, async ({ page }) => {
+    await setLang(page, lang);
+    await stubBackend(page, { rpc: backend() });
+    await signIn(page);
+    await page.goto("events/");
     // ---- row 5: past events folded under one closed line, after the button ----
     const fold = page.locator("details#evPast");
     expect(await fold.getAttribute("open")).toBeNull();                                        // closed on every visit
     await expect(fold.locator("summary")).toHaveText(t(lang, "evl_past").replace("{n}", "2"));
     expect((await box(fold.locator("summary"))).height).toBeGreaterThanOrEqual(44);
+    const rb = await box(page.locator("#evRequest"));
     expect((await box(fold.locator("summary"))).y).toBeGreaterThan(rb.y + rb.height);
     await expect(page.locator('[data-event="fireworks"]')).toBeHidden();
     await expect(page.locator('[data-event="halloween-2026"]')).toBeHidden();
@@ -100,7 +107,13 @@ for (const lang of ["en", "ar"]) {
     await shot(page, `list-past-open-${lang}.png`);
     await fold.locator("summary").click();
     await expect(page.locator('[data-event="halloween-2026"]')).toBeHidden();
+  });
 
+  test(`request opens the form (${lang}): Request an Event and the kind rows open FBR's window; text survives a language switch; the window is modal`, async ({ page }) => {
+    await setLang(page, lang);
+    await stubBackend(page, { rpc: backend() });
+    await signIn(page);
+    await page.goto("events/");
     // ---- row 2: the button opens FBR's window with the reason set, the six kinds + Something Else, none picked ----
     const spy = () => page.evaluate(() => {
       const real = window.jcFeedbackOpen;
@@ -110,6 +123,7 @@ for (const lang of ["en", "ar"]) {
     await spy();
     const win = page.locator("dialog#fbWin");
     const kindOptions = (l) => [t(l, "fbr_topic_pick"), ...TEMPLATE_IDS.map((k) => t(l, "tpl_" + k)), t(l, "fbr_topic_other")];
+    const req = page.locator("#evRequest");
     await req.click();
     await expect(win).toBeVisible();
     await expect(page.locator("#fbReason")).toHaveValue("event_request");
@@ -132,8 +146,7 @@ for (const lang of ["en", "ar"]) {
     const lb = await box(page.locator("#langBtn"));
     await page.mouse.click(lb.x + lb.width / 2, lb.y + lb.height / 2);
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
-    if (await win.isVisible()) await page.locator("#fbWinClose").click();
-    await expect(win).toBeHidden();
+    await expect(win).toBeHidden();                                                    // the tap lands on the backdrop and closes it
     await page.locator("#langBtn").click();
     await expect(page.locator("html")).toHaveAttribute("lang", other);
     await expect(page.locator("#evKindsHead")).toHaveText(t(other, "evl_kinds"));
@@ -144,7 +157,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fbTopic option")).toHaveText(kindOptions(other));                 // labels in the new language
   });
 
-  test(`events list (${lang}): no upcoming events → the kinds box comes after "Nothing planned"; no past events → no Past line`, async ({ page }) => {
+  test(`kinds list (${lang}): no upcoming events → the kinds box comes after "Nothing planned"; no past events → no Past line`, async ({ page }) => {
     await setLang(page, lang);
     await stubBackend(page, { rpc: backend([]) });
     await signIn(page);
@@ -186,4 +199,14 @@ test("events list: the ? opens Help → Events", async ({ page }) => {
   await page.goto("events/");
   await expect(page.locator("#evKinds")).toBeVisible();
   await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /help\/events\/$/);
+});
+
+test("module off: with Events switched off, the off screen shows and no kinds box or request button", async ({ page }) => {
+  const off = Object.assign({}, ALL_ON, { modules: Object.assign({}, HUB_ALL_ON, { events: { enabled: false } }) });
+  await stubBackend(page, { rpc: Object.assign(backend(), { jc_config_get: () => ok(off), jc_events_list: () => raise("MODULE_OFF") }) });
+  await signIn(page);
+  await page.goto("events/");
+  await expect(page.locator("#msg")).toHaveText(t("en", "err_MODULE_OFF"));
+  await expect(page.locator("#evKinds [data-kind]")).toHaveCount(0);
+  await expect(page.locator("#evRequest")).toHaveCount(0);
 });

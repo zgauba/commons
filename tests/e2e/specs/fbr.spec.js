@@ -100,7 +100,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator('input[name="fbVol"]:checked')).toHaveCount(0);           // nothing picked at first
     await expect(page.locator("#fbVol label.check")).toHaveText([t(lang, "fbr_vol_yes"), t(lang, "fbr_vol_no")]);
     await expect(page.locator("#fbVolFollow")).toBeHidden();
-    await page.locator("#fbBody").fill("A Diwali market");
+    await page.locator("#fbBody").fill("  A Diwali market  ");                           // sent trimmed (EVL row 3)
     await page.locator("#fbSend").click();
     await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_VOLUNTEER_REQUIRED"));
     await page.locator('input[name="fbVol"][value="yes"]').check();
@@ -113,7 +113,7 @@ for (const lang of ["en", "ar"]) {
     await page.locator("#fbWinClose").click();
     await expect(win).toBeHidden();
     await page.locator("#evRequest").click();                                            // EVL: Request an Event
-    await expect(page.locator("#fbBody")).toHaveValue("A Diwali market");
+    await expect(page.locator("#fbBody")).toHaveValue("  A Diwali market  ");
     await expect(page.locator("#fbTopic")).toHaveValue("");                              // the button, not a kind row: none picked
     await page.locator("#fbSend").click();
     await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_TOPIC_REQUIRED"));
@@ -129,6 +129,15 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fbBody")).toHaveValue("");
     await expect(page.locator("#fbTopic")).toHaveValue("");
     await expect(page.locator('input[name="fbVol"]:checked')).toHaveCount(0);
+    // EVL row 3: reopened after the send, the form is empty: no text, kind, answer or contact way
+    await page.locator("#fbWinClose").click();
+    await expect(win).toBeHidden();
+    await page.locator("#evRequest").click();
+    await expect(win).toBeVisible();
+    await expect(page.locator("#fbBody")).toHaveValue("");
+    await expect(page.locator("#fbTopic")).toHaveValue("");
+    await expect(page.locator('input[name="fbVol"]:checked')).toHaveCount(0);
+    await expect(page.locator('[data-fbcontact="none"]')).toHaveAttribute("aria-pressed", "true");
     await page.locator("#fbTopic").selectOption("other");
     await page.locator('input[name="fbVol"][value="no"]').check();
     await page.locator("#fbBody").fill("Something new");
