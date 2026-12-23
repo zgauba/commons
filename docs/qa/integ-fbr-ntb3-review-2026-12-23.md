@@ -22,4 +22,4 @@ Code review: Critical 0, High 0, Medium 1 (fixed), Low 2. Local run (2026-12-23,
 ## Merge evidence
 TIER: 2
 EVALUATOR: NOT READY head=10213b07ddafc8b2094f7a45c986c8cfbf0b3a52 contract=d9bcbb40
-CODE-REVIEW: critical=0 high=0 head=9d585767ac86ca4e1027f46acf59aa2c4480931a
+CODE-REVIEW: critical=0 high=0 head=8011819d3c0e44a8e2cd86032280802a96e0b96d
