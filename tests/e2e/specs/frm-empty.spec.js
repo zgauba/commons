@@ -255,3 +255,15 @@ test("organizer role variant: a Cats volunteer on Stations — text only", async
   await expect(page.locator("#caNone")).not.toContainText(t("en", "ca_add_station"));
   await expect(page.locator("#caAdd")).toHaveCount(0);
 });
+
+// row 4: a chip other than All keeps its own line on the Cats Log (the first-run line is the All chip only)
+test("organizer: Cats Log → Visits chip with nothing logged keeps its own line, not the first-run one", async ({ page }) => {
+  await stubBackend(page, { rpc: catsRpc(true) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await expect(page.locator("#caLogNone")).toHaveCount(1);
+  await page.locator("#caLk_visit").click();
+  await expect(page.locator("#caLogNone")).toHaveCount(0);
+  await expect(page.locator("[data-lognone]")).toHaveText(t("en", "ca_l_none"));
+});
