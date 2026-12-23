@@ -1,0 +1,40 @@
+# FRM-a — contract
+Status: agreed 2026-12-23 (Claude; intent check)
+Plan: /plan-change in session, 2026-12-23 (`docs/plans/FRM-plan.md`: first-run messages split FRM-a → FRM-d)
+
+Scope tier: **screen logic** (app only: copy + one shared piece + six new buttons; no schema, no RPC, no migration, no cost).
+FRM-a = the **resident** empty screens. Organizer / admin empty screens are FRM-b; the module intro (Zeeshan's option B)
+is FRM-c; the "Start here" For You cards are FRM-d.
+
+The 13 resident empty states in scope (each only when the list is empty for a first-time reason, never after a filter
+or search):
+1. Events list, no upcoming events · 2. Bookings → Places, no places · 3. Bookings → My Bookings, no upcoming booking ·
+4. Marketplace → For Sale, nothing listed · 5. Marketplace → Borrow, nothing listed · 6. Marketplace → Mine, no
+listings · 7. Pets list, no pets · 8. Pets → My Pets, no pets · 9. Community Cats (resident view) → Stations, no public
+stations · 10. The Community, no homes joined · 11. Marketplace → Mine → My Borrowed, borrowing nothing ·
+12. The Community → Info, no Info pages · 13. Community Cats → Cats, no cats in the register (`#caCatsNone`; the resident and
+programme views draw it with the same code, so both change).
+
+Not in scope, with the reason (inventory 2026-12-23, `grep` of every `*_none` / `*_empty` key read in `commons/events`, `bookings`,
+`marketplace`, `pets`, `cats`, `community`, `home` and `landing.js`): `mk_b_due_none` (a status line inside a filled Borrow
+section, not an empty screen) · `mh_history_none` (My Home's household history: it fills as the home takes part; there is no
+first step to offer) · `pt_sightings_none` (one pet's page, not a first visit to a module) · `bk_past_none`, `bk_day_none` and
+the For You empty card (row 4) · `ca_none_opt`, `ca_m_none_inc` (a picker option and a map-layer label) · the programme-only
+Cats lists `ca_areas_none`, `ca_l_none` (organizer screens: FRM-b).
+
+| # | Check | Proof | Pass/Fail |
+|---|---|---|---|
+| 1 | **One shared look.** Each of the 13 empty states is drawn by one shared helper (`jcEmptyHtml`) and has the same markup in English and Arabic: a `p.help.jcempty` text line, then (where it has one) its first-step button in a `.row` below. Events' `p.sub` and The Community's two `p.notice` empty lines (`#cmEmpty`, `#cmInfoEmpty`) are gone: no resident empty state in scope keeps `p.sub` or `p.notice`. Each keeps the element id it has today (`#lists` content, `#bkCourts`, `#bkMine`, `#mkList`, `#mkMine`, `#ptList`, `#ptMine`, `#caNone`, `#cmEmpty`, `#mkBMine`, `#cmInfoEmpty`, `#caCatsNone`) | One EN + AR loop over the 13 states (extending an existing module sweep or loop where one covers them, TRIM rule) asserting `.jcempty` text is present at each; `grep` shows the 13 new keys are read only through `jcEmptyHtml` | |
+| 2 | **Says what it is for and the first step.** Each empty text says, in at most two short sentences, what the screen is for and what to do first, naming the button on that screen by its exact label where there is one. No empty text says only "nothing yet" | The same loop asserts each EN + AR text contains its button's label (every state where a button is shown); the strings are read once by the builder and checked with `ai-tells-check` (recorded in the review) | |
+| 3 | **The first step is one tap away and works.** Events → **Request an Event** (existing) opens the feedback form with "Request an event"; Bookings → Places → **Ask for a Place** (existing `#bkRequest`) opens the form; My Bookings → new **Book a Place** button shows the Places tab; For Sale and Borrow → new **Post a Listing** / **Post Something to Lend** buttons open the same post form as Mine's Post buttons (`#mkPost` / `#mkPostB`); Mine → the existing Post buttons; Pets list → new **Add a Pet** button opens My Pets' add form (as `#ptAdd`); My Pets → existing `#ptAdd`; The Community → a member whose home has no pin gets **Pin My Home** going to My Home's pin screen, a member with a pin gets no button; The Community → Info → the existing Suggest Info button opens its form; My Borrowed → new **See What's to Borrow** button shows the Borrow tab; Community Cats → Cats → the existing report-a-stray button on that tab, named in the text. Community Cats → Stations has no button (residents can't add stations). A person with no home sees today's Claim Your Home screen instead of any new button | The loop taps each button (EN) and asserts what opens; one AR pass taps Book a Place and Add a Pet | |
+| 4 | **Nothing that isn't first-run changes.** The filter / search / no-match lines (`mk_none_filter`, `mk_no_match`, `pt_none_filter`, `pt_no_match`), Past bookings (`bk_past_none`), a day with no times (`bk_day_none`), the no-home screens (`jcNoHomeHtml`: Events, Bookings, Marketplace, Pets) and the Commons home's For You empty card keep today's text and markup | Existing specs pass unchanged for these cases (`courts.spec.js`, `market*.spec.js`, `pets*.spec.js`, `home-v2.spec.js`, `evl.spec.js`); grep shows those keys unchanged | |
+| 5 | **Looks like the reference.** Each of the 13 states, EN and AR at 390px, side by side with the reference: the Pets → My Pets no-home screen (`jcNoHomeHtml`: help line + button row), the app's existing "message + first step" screen. Same text style, spacing (nothing touches), button style; buttons never look like chips | `docs/qa/frm-a/` side-by-side screenshots (`/shot`), EN + AR, listed in the review | |
+| 6 | **Help pages say the same.** Every Help page that describes one of these 13 screens when empty, or quotes its old text, is updated in EN and AR; none quotes an old empty line | `grep` of `commons/help/` for each old key / old text returns nothing; `hlp`/`help` specs pass | |
+| 7 | **No regressions, no design-guard drift.** Every spec of the touched modules plus `strings-parity.spec.js` and `a11y.spec.js` pass; `design-guard` passes with no new baseline line; the module stays hidden when it is switched off (no empty state for an off module); CI green on the PR head | Local / Mac mini Chromium run of those specs; CI | |
+| 8 | **Shared-file rule.** No existing line in a protected file changes: new strings live in a new pack `commons/assets/strings/frm.js` (EN + AR, loaded on the pages that need it), `jcEmptyHtml` is added inside an FRM marked block; rebuilding `jcNoHomeHtml` on `jcEmptyHtml` and deleting the now-unused old keys (`ev_none`, `bk_none`, `bk_mine_none`, `mk_none`, `mk_b_none`, `mk_mine_none`, `pt_none`, `pt_mine_none`, `ca_none_public`, `cm_empty`, `mk_b_mine_none`, `cm_info_empty`, `ca_cats_none`) are listed in `docs/plans/FRM-a-shared-changes.md` | `git diff origin/main` on the protected files shows only added lines inside the FRM block; the shared-changes file lists both items | |
+
+Decided (Claude): **split FRM into FRM-a (resident empty states) → FRM-b (organizer / admin empty states) → FRM-c (module intro, option B) → FRM-d ("Start here" For You cards)**, each with its own contract: Zeeshan widened the empty states to organizer screens and chose the longer intro, together well past the 200-line budget and across every module.
+Decided (Claude): **first-step buttons reuse what is already on the screen** (Request an Event, Ask for a Place, Post, Add a Pet); new buttons only where none exists (Book a Place, the For Sale / Borrow post buttons, Add a Pet on the list, Pin My Home, See What's to Borrow): no duplicate button on one screen.
+Decided (Claude): **resident first-run empty states are 13, not 10**, after the intent check (FIX, contract 4b056389) found My Borrowed and The Community → Info missing; the sweep above also added Community Cats → Cats and lists every other empty key with the reason it is out.
+Decided (Claude): **Community Cats stations has text only**: residents can't add stations; the Cats tab's existing "report a stray" stays the resident's step.
+Decided (Claude): **new strings in their own pack, old keys deleted at integration** (FBR-b's pattern), so the B5 lane, which edits `api.js` in parallel, is never touched on an existing line.
