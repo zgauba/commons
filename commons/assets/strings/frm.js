@@ -2,6 +2,12 @@
    AR twin in the second. Each line is read only through jcEmptyHtml (assets/api.js): {b} = the label of the button
    on that screen (filled from its own key, so the text always names it exactly), {t} = a tab's name. */
 Object.assign(JC_STRINGS.en, {
+    /* === FRM-b (organizer empty states) additions === */
+    /* === end FRM-b === */
+    /* === FRM-c (module intro) additions === */
+    /* === end FRM-c === */
+    /* === FRM-d (Start Here cards) additions === */
+    /* === end FRM-d === */
     frm_ev: "Events your home can sign up for show up here. None are planned yet, so tap {b} to suggest one.",
     frm_bk_places: "Courts and pitches you can book show up here. None are listed yet, so tap “{b}” to ask for one.",
     frm_bk_mine: "Your home's upcoming bookings show up here. Tap {b} to pick a court or pitch and a time.",
@@ -22,6 +28,12 @@ Object.assign(JC_STRINGS.en, {
     frm_b_see: "See What's to Borrow"
 });
 Object.assign(JC_STRINGS.ar, {
+    /* === FRM-b (organizer empty states) additions === */
+    /* === end FRM-b === */
+    /* === FRM-c (module intro) additions === */
+    /* === end FRM-c === */
+    /* === FRM-d (Start Here cards) additions === */
+    /* === end FRM-d === */
     frm_ev: "تظهر هنا الفعاليات التي يمكن لمنزلك التسجيل فيها. لا شيء مخطط بعد، فاضغط «{b}» لتقترح فعالية.",
     frm_bk_places: "تظهر هنا الملاعب والساحات التي يمكنك حجزها. لا يوجد أي منها بعد، فاضغط «{b}» لتطلب واحداً.",
     frm_bk_mine: "تظهر هنا حجوزات منزلك القادمة. اضغط «{b}» لتختار ملعباً ووقتاً.",
