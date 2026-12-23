@@ -182,6 +182,8 @@ var VIEWS = {
       jcTabsHtml("mh-", MH_TABS, mhTab, function(t){ return jcT("mh_tab_" + t); }, jcT("mh_title"), "mhPanel") +
       msgBox() + '<div ' + jcTabPanel("mh-", mhTab, "mhPanel") + '>' + body + '</div>';
     jcTabsWire("mh-", MH_TABS, function(t){
+      /* RCN: owed terms leave only Account open here (its Delete Account); another tab is the consent screen */
+      if (t !== "account" && jcConsentNeeded(state && state.me) && jcGoConsentScreen()) return;
       if (el("dname")) draftName = el("dname").value;   /* an unsaved name survives a tab switch */
       mhTab = t;
       jcSetUrl(t === "household" ? null : "tab=" + t);
