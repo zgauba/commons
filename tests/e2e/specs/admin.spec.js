@@ -34,7 +34,7 @@ test("a Pets admin opens Organizer Tools on Pets only — never the event tools 
   await page.goto("admin/");
   await expect(page.locator('[role="tab"]')).toHaveText(["Pets", "Community"]);
   await expect(page.locator("#newEv")).toHaveCount(0);
-  await expect(page.locator("#paNone")).toHaveText("No pets yet.");
+  await expect(page.locator("#paNone")).toHaveText("Pets show up here once residents add them to their homes.");
 });
 
 test("new event from the Halloween template: short name follows the title; questions + pin hints + switch saved", async ({ page }) => {
@@ -551,7 +551,7 @@ test("community admin: Admins panel — make a link (shown once), see holders, r
   expect(lastCall(calls, "jc_event_admin_revoke").args).toEqual({ p_event: LIVE_ID, p_user: "u-7", p_link: null });
   await row.locator('[data-unlink="link-1"]').click();
   await expect(row.locator(".adminlist li")).toHaveCount(0);
-  await expect(row).toContainText("No one yet.");
+  await expect(row.locator("#adminsNone")).toContainText("Admins for this event show up here.");
   expect(lastCall(calls, "jc_event_admin_revoke").args).toEqual({ p_event: LIVE_ID, p_user: null, p_link: "link-1" });
 });
 

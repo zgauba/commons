@@ -25,8 +25,8 @@ function hhListHtml(){
     return '<h2 class="group">' + esc(jcVillageName(cfg, k)) + '</h2>' +
       '<p class="help">' + esc(jcFmt("adm_hh_counts", { h: hhCount("homes", hs.length), p: pinned, m: hhCount("members", people) })) + '</p>' +
       '<ul class="sulist jcgrid">' + hs.map(homeCard).join("") + '</ul>';
-  }).join("") || '<p class="help" id="hhNone" role="status">' +
-    esc(q && d.homes.length ? jcFmt("adm_hh_no_match", { q: q }) : jcT("adm_hh_none")) + '</p>';
+  }).join("") || (q && d.homes.length ? '<p class="help" id="hhNone" role="status">' + esc(jcFmt("adm_hh_no_match", { q: q })) + '</p>'
+    : jcEmptyHtml("hhNone", "frm_hh", { attrs: ' role="status"' }));
 }
 function hhCount(what, n){ return jcFmt(n === 1 ? "adm_hh_n_" + what + "_1" : "adm_hh_n_" + what, { n: n }); }   /* UI review G3: 1 home, 2 homes */
 function hhLabel(h){ return jcHomeLabel(h) + " · " + jcVillageName(cfg, h.village); }

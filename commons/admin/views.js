@@ -348,7 +348,7 @@ var VIEWS = {
       (ins.length ? villages.map(function(v){
         return '<h2 class="group">' + esc(jcVillageName(cfg, v)) + ' · ' + esc(groups[v].length) + '</h2>' +
           '<ul class="sulist jcgrid">' + groups[v].map(function(x){ return entryCard(x, ro); }).join("") + '</ul>';
-      }).join("") : '<p class="help">' + esc(jcT("adm_su_none")) + '</p>');
+      }).join("") : jcEmptyHtml("suNone", "frm_su"));
     on("csv", downloadCsv);
     wireEntries();
   },
@@ -373,7 +373,7 @@ var VIEWS = {
           fbExtrasHtml(f, true) +
           '<button class="mini" type="button" data-rq="' + esc(f.id) + '" data-done="' + (f.done ? '0' : '1') + '">' +
             esc(jcT(f.done ? "fbr_rq_undone" : "fbr_rq_done")) + '</button></li>';
-      }).join("") + '</ul>' : '<p class="help" id="rqNone">' + esc(jcT("fbr_rq_none")) + '</p>');
+      }).join("") + '</ul>' : jcEmptyHtml("rqNone", "frm_rq"));
     el("view").innerHTML = html;
     Array.prototype.forEach.call(document.querySelectorAll("[data-rq]"), function(b){
       b.addEventListener("click", function(){
@@ -401,7 +401,7 @@ var VIEWS = {
           fbExtrasHtml(f, false) +                                               /* FBR: kind, organizer answer, contact */
           '<button class="mini" type="button" data-fb="' + esc(f.id) + '" data-read="' + (f.read ? '0' : '1') + '">' +
             esc(jcT(f.read ? "adm_fb_mark_unread" : "adm_fb_mark_read")) + '</button></li>';
-      }).join("") + '</ul>' : '<p class="help">' + esc(jcT("adm_fb_none")) + '</p>');
+      }).join("") + '</ul>' : jcEmptyHtml("fbNone", "frm_fb"));
     el("view").innerHTML = html;
     Array.prototype.forEach.call(document.querySelectorAll("[data-fb]"), function(b){
       b.addEventListener("click", function(){
@@ -758,7 +758,7 @@ var VIEWS = {
         return '<li class="read"><div class="fbhead"><span class="fbkind">' + esc(what) + '</span>' +
           '<small>' + esc(hDate(l.at)) + '</small></div>' +
           '<p class="fbbody" dir="auto">' + esc([who, h ? hhLabel(h) : ""].filter(Boolean).join(" · ")) + '</p></li>';
-      }).join("") + '</ul>' : '<p class="help">' + esc(jcT("adm_log_none")) + '</p>');
+      }).join("") + '</ul>' : jcEmptyHtml("logNone", "frm_log"));
     el("view").innerHTML = html;
   },
 

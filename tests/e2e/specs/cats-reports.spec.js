@@ -216,7 +216,7 @@ test("a coordinator: the Reports tab with its count; Already known → tap the c
   await expect(page.locator("#caTab_reports")).toHaveText("Reports (1)");
   page.once("dialog", (d) => d.accept());
   await page.locator('[data-rqnot="' + RP2 + '"]').click();
-  await expect(page.locator("#rqNone")).toHaveText("No reports waiting.");
+  await expect(page.locator("#rqNone")).toHaveText("Reports from residents about cats show up here for the programme to follow up.");
   await page.locator("#rqShow-closed").click();
   await expect(page.locator("#rqList > li")).toHaveCount(2);
   await expect(page.locator('[data-report="' + RP1 + '"] [data-rqcat]')).toHaveText("Caramel");

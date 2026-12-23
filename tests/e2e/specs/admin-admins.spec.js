@@ -150,7 +150,7 @@ test("remove asks first (names the role), cancels a link, explains LAST_ADMIN an
   await expect(page.locator("#msg")).toHaveText("Removed.");
   expect(asked).toBe("Remove Omar from Event organizers?");
   expect(lastCall(calls, "jc_module_admin_revoke").args).toEqual({ p_scope: "events", p_user: "u-7", p_link: null });
-  await expect(page.locator('[data-scope="events"]')).toContainText("No one yet.");
+  await expect(page.locator('[data-scope="events"] #adNone_events')).toContainText("Admins for this section show up here.");
 
   page.once("dialog", (d) => { asked = d.message(); d.accept(); });
   await page.locator('[data-adrm="community"][data-user="u-me"]').click();
@@ -160,7 +160,7 @@ test("remove asks first (names the role), cancels a link, explains LAST_ADMIN an
 
   await page.locator('[data-admake="bookings"]').click();
   await page.locator('[data-adcancel="bookings"]').click();
-  await expect(page.locator('[data-scope="bookings"]')).toContainText("No one yet.");   // UI first: the call has landed
+  await expect(page.locator('[data-scope="bookings"] #adNone_bookings')).toContainText("Admins for this section show up here.");   // UI first: the call has landed
   expect(lastCall(calls, "jc_module_admin_revoke").args).toEqual({ p_scope: "bookings", p_user: null, p_link: "link-1" });
 });
 

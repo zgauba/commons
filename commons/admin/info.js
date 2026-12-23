@@ -67,7 +67,7 @@ function ciListView(){
           (i > 0 ? '<button class="mini" type="button" data-ciup="' + esc(p.id) + '"' + off + '>' + esc(jcT("adm_ci_up")) + '</button>' : '') +
           (i < n - 1 ? '<button class="mini" type="button" data-cidown="' + esc(p.id) + '"' + off + '>' + esc(jcT("adm_ci_down")) + '</button>' : '') +
           '<button class="mini" type="button" data-cihide="' + esc(p.id) + '"' + off + '>' + esc(jcT(p.hidden ? "adm_ci_show" : "adm_ci_hide")) + '</button></div></li>';
-    }).join("") + '</ul>' : '<p class="notice" id="ciNone">' + esc(jcT("adm_ci_none")) + '</p>');
+    }).join("") + '</ul>' : jcEmptyHtml("ciNone", "frm_ci", { b: "adm_ci_add" }));
   on("ciAdd", function(){ ciOpen(null); });
   function each(sel, fn){ Array.prototype.forEach.call(document.querySelectorAll(sel), function(b){ b.addEventListener("click", function(){ fn(b); }); }); }
   each("[data-ciedit]", function(b){ ciOpen(b.dataset.ciedit); });
