@@ -140,10 +140,7 @@ Last groomed: 2026-11-02
 - [ ] 2026-11-10 (RM-a security L1) **`jc_assert_admin` cross-community filter**: the code-grant lookup doesn't check
       `g.community_id = v_comm`. Latent while an account belongs to one community; fix in its own migration + test before
       any multi-community account (super-admin track).
-- [ ] 2026-12-17 **Flaky Chromium test**: `account.spec.js:613` "JWC remembered community: new tab + saved app keep
-      ?community=e2e; a later link switches it": `context.newPage()` at line 639 (right after `app.close()`) hung to the
-      30 s timeout with "Protocol error (Target.createTarget): browserContextId" (#102, run 50039418309, shard 1; 650 of
-      651 passed; not re-run). Seen once: find the race around closing the first page before opening the next.
+- [x] 2026-12-17 **Flaky Chromium test** `account.spec.js` "JWC remembered community…" (`newPage` hang after `app.close()`): fixed 2026-12-22, pages left open; see `docs/qa/account-flake-review-2026-12-22.md`.
 - [ ] 2026-11-11 **Flaky WebKit lane**: `courts.spec.js:271` "a failed Private switch puts the tick back and says why" fails (2026-11-11 PR #94: fails 1 in 5 locally on WebKit; same run also failed `courts.spec.js:589` "Past: no home" once — 5/5 locally, CI-only so far. **PR #95 (2026-11-11) failed both again** — `:589` is now 2/2 on CI Linux WebKit: treat as a real CI-only bug, not noise.)
       ~2 in 5 on WebKit (macOS), independent of RM-b; on CI Linux WebKit also `courts.spec.js:475` / `:589` ("navigation
       interrupted by another navigation to /commons/home/"). The lane is non-blocking, so flakes hide real findings (RM-b
