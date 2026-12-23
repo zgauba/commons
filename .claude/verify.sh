@@ -9,11 +9,13 @@
 # against stubs (tests/e2e/specs/stub.js).
 #
 #   1. repo-rules (R1–R9), design-guard and the port.js unit test — about a second, always
-#   2. the mobile (Chromium) Playwright specs that cover the change (tests/ci/affected-specs.mjs):
-#      none for docs-only changes, a few for one module, all for shared files. A green run is remembered
-#      for the same diff, so stopping again without new edits doesn't rerun them.
-#      WebKit runs in CI only (commons-e2e.yml), as does the full suite on every PR.
-# Run it yourself: bash .claude/verify.sh
+#   2. which mobile (Chromium) Playwright specs cover the change (tests/ci/affected-specs.mjs, no browser): printed,
+#      not run. GitHub runs the full Chromium and WebKit suites on the PR (commons-e2e.yml), so stops on a branch
+#      start no browser (VGL, 2026-12-23: parallel sessions' local runs stacked up and locked this 16 GB Mac).
+#      Two cases still run them here: VERIFY_E2E=1 (on purpose, one local run at a time) and the branch `main`
+#      (a direct push — the event-day hotfix route — gets no GitHub browser run). Local runs use 2 workers
+#      (tests/e2e/playwright.config.js).
+# Run it yourself: bash .claude/verify.sh   ·   with the browser specs: VERIFY_E2E=1 bash .claude/verify.sh
 # ─────────────────────────────────────────────────────────────────────────────
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -38,11 +40,15 @@ changed=$( { git -c core.quotepath=false diff --name-only --no-renames "$base" &
 sel=$(printf '%s\n' "$changed" | node tests/ci/affected-specs.mjs) || { echo "verify: red (affected-specs failed)"; exit 1; }
 if [ "$sel" = NONE ]; then echo "verify: green (no app or e2e files changed — no browser tests needed)"; exit 0; fi
 
-# the result is remembered per exact diff of the app + tests (and the spec list), never across different content
-key=$( { printf '%s\n' "$sel"; git diff "$base" -- commons tests/e2e;
-         git ls-files --others --exclude-standard -z -- commons tests/e2e | xargs -0 shasum 2>/dev/null; } | shasum -a 256 | cut -c1-16)
-cache=$(git rev-parse --git-path verify-e2e-pass)
-if [ -f "$cache" ] && [ "$(cat "$cache")" = "$key" ]; then echo "verify: green (browser tests already passed for this exact diff)"; exit 0; fi
+branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")
+if [ "${VERIFY_E2E:-}" != 1 ] && [ "$branch" != main ]; then
+  if [ "$sel" = ALL ]; then specs="all of them (a shared or test file changed)"; else specs="${sel//$'\n'/ }"; fi
+  echo "verify: green (rule checks). Browser specs not run here: GitHub's e2e and e2e-webkit checks run the full suite on the PR."
+  echo "  specs covering this change: $specs"
+  echo "  to run them here on purpose (one local run at a time): VERIFY_E2E=1 bash .claude/verify.sh"
+  exit 0
+fi
+[ "$branch" = main ] && [ "${VERIFY_E2E:-}" != 1 ] && echo "verify: on main — a direct push gets no GitHub browser run, so the specs run here"
 
 if [ ! -d tests/e2e/node_modules/@playwright/test ]; then
   echo "verify: red — Playwright isn't installed. Run: (cd tests/e2e && npm ci && npx playwright install chromium)"; exit 1
@@ -59,10 +65,8 @@ echo "verify: browser tests — ${sel//$'\n'/ }"
   | grep -v -e '^\[WebServer\]' -e '^[[:space:]]*$'
 rc=${PIPESTATUS[0]}
 if [ "$rc" = 0 ]; then
-  printf '%s\n' "$key" > "$cache"
   echo "verify: green"
 else
-  rm -f "$cache"
   port=$(node -p "require('./tests/e2e/port.js').port" 2>/dev/null || echo "?")
   echo "verify: red (browser tests) — test server port $port (this checkout's; E2E_PORT overrides). \"already used\" = another run holds it"
   exit 1
