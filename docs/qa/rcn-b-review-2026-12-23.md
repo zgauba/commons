@@ -43,3 +43,12 @@ for `JC_CNS_VERSION === consent.version`, Sign out clears memory + push before s
   under the prompt. Throwaway worktree removed.
 - `bash .claude/verify.sh`: green (repo-rules, design-guard, port test).
 - WebKit + full suite: CI on the PR.
+
+## Final round (2026-12-24, head bdd6dc7, after origin/main with FRM-b #194 + FRM-c #196)
+- Evaluator round 3: rows 7–14 PASS (row 14's smoke-account step accepted by Zeeshan 2026-12-24, contract line), row 15 DEFERRED (post-merge live check). 280 local passed; CI Chromium 1835 / WebKit 1797 passed, 0 failed.
+- code-reviewer on the merged head: 0 findings at any severity (consent hop vs FRM-c intros, FRM-b empty states, merge integrity of api.js / landing.js / home.js / strings checked).
+
+## Merge evidence
+TIER: 3
+EVALUATOR: READY head=bdd6dc78818a184535e1172c8a97df8a477c10ac contract=56e7799d
+CODE-REVIEW: critical=0 high=0 head=bdd6dc78818a184535e1172c8a97df8a477c10ac
