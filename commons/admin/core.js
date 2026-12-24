@@ -530,7 +530,8 @@ function evParts(){
 /* creating events is the community's step (T5.2 D2) */
 function admEventsHtml(){
   var head = isOrganizer() ? '<div class="row"><button class="btn" type="button" id="newEv">' + esc(jcT("adm_new")) + '</button></div>' : '';
-  if (!events.length) return head + (isOrganizer() ? jcEmptyHtml("admEvNone", "frm_adm_ev", { b: "adm_new" }) : jcEmptyHtml("admEvNone", "frm_adm_ev_ro"));
+  /* first run: the line keeps the 12px stack gap from New Event (nothing touches) */
+  if (!events.length) return '<div class="jcstack">' + head + (isOrganizer() ? jcEmptyHtml("admEvNone", "frm_adm_ev", { b: "adm_new" }) : jcEmptyHtml("admEvNone", "frm_adm_ev_ro")) + '</div>';
   var p = evParts();
   return head + '<div class="evtools"><div id="evChipsBox">' + p.chips + '</div>' +
     jcSearchHtml({ id: "evSearch", placeholder: jcT("adm_ev_search"), value: evQ }) + '</div>' +

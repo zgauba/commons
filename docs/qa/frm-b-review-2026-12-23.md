@@ -22,3 +22,11 @@ Clean: 0 em dashes, 0 contrast constructions, 0 fragments; "show(s) up here" rep
 
 ## Runs (local, 2 workers, one at a time)
 frm-empty 67/67 · 21-spec affected batch 748/748 (frm-empty, admin*, organizer-acts, cats*, marketplace-moderation, strings-parity, a11y, metrics, fbr, help, hlp-help, hlf-help). `bash .claude/verify.sh` green.
+
+## Integration 2026-12-24: evaluator round 1 finding fixed
+- Row 6 FAIL: in 4 states (Events, Households, Info, Sign-ups) the empty line sat 1–5 px under the button row / CSV panel, EN and AR.
+  Fix: those first-run renders wrap the row/panel and the line in the shared `.jcstack` (12 px), as Courts does; module files only, no CSS.
+- Proof: `frm-empty.spec.js` organizer loop measures the gap above every one of the 16 lines (≥ 12 px under a button row or panel,
+  ≥ 8 px under a heading / help line / label). Without the fix it fails exactly #admEvNone, #ciNone, #hhNone, #suNone (EN + AR);
+  with it 470 passed (frm-empty + admin, admin-households, admin-info, admin-signups, admin-events-chips; Chromium + WebKit).
+- Not changed: `frm_mk_rq` spells "neighbours" (FRM-a's live strings do too); the Marketplace help line says "neighbors". Left for a copy pass.

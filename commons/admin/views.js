@@ -342,13 +342,13 @@ var VIEWS = {
     var villages = Object.keys(groups).sort(jcVillageCmp(cfg));
     el("view").innerHTML = head + '<p class="sub">' + esc(line) + '</p>' +
       (ro ? '<p class="notice">' + esc(jcT("adm_su_readonly")) + '</p>' : '') +
-      msgBox() +
+      msgBox() + (ins.length ? '' : '<div class="jcstack">') +   /* first run: the CSV panel and the empty line share the 12px stack */
       '<div class="panel"><button class="btn ghost" type="button" id="csv"' + (su.list.length ? '' : ' disabled') + '>' +
         esc(jcT("adm_csv")) + '</button><p class="help">' + esc(jcT("adm_csv_help")) + '</p></div>' +
       (ins.length ? villages.map(function(v){
         return '<h2 class="group">' + esc(jcVillageName(cfg, v)) + ' · ' + esc(groups[v].length) + '</h2>' +
           '<ul class="sulist jcgrid">' + groups[v].map(function(x){ return entryCard(x, ro); }).join("") + '</ul>';
-      }).join("") : jcEmptyHtml("suNone", "frm_su"));
+      }).join("") : jcEmptyHtml("suNone", "frm_su") + '</div>');
     on("csv", downloadCsv);
     wireEntries();
   },
@@ -676,7 +676,9 @@ var VIEWS = {
       return loadHouseholds();
     }
     var d = hh.data;
+    var hhFirst = !d.homes.length && !d.pending.length;   /* first run: Admin Log and the empty line share the 12px stack */
     html += '<p class="sub">' + esc(jcFmt("adm_hh_sub", { h: hhCount("homes", d.homes.length), m: hhCount("members", d.homes.reduce(function(n, h){ return n + h.members.length; }, 0)) })) + '</p>' +
+      (hhFirst ? '<div class="jcstack">' : '') +
       '<div class="row"><button class="btn ghost" type="button" id="logOpen">' + esc(jcT("adm_log_open")) + '</button></div>';
     if (d.pending.length) html += '<h2 class="group">' + esc(jcFmt("adm_hh_pending", { n: d.pending.length })) + '</h2>' +
       '<p class="help">' + esc(jcT("adm_hh_pending_help")) + '</p>' +
@@ -689,7 +691,7 @@ var VIEWS = {
           '<button class="mini danger" type="button" data-inv="' + esc(p.invite_id) + '" data-yes="0">' + esc(jcT("adm_hh_decline")) + '</button></div></li>';
       }).join("") + '</ul>';
     if (d.homes.length) html += jcSearchHtml({ id: "hhSearch", placeholder: jcT("adm_hh_search"), value: hh.q || "" });
-    html += '<div id="hhListBox">' + hhListHtml() + '</div>';
+    html += '<div id="hhListBox">' + hhListHtml() + '</div>' + (hhFirst ? '</div>' : '');
     el("view").innerHTML = html;
     on("logOpen", function(){ hlog = null; show("adminlog"); });
     wireHouseholds(document);

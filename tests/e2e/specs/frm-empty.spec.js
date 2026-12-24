@@ -228,6 +228,15 @@ for (const lang of ["en", "ar"]) {
       await expect(line).toHaveClass(/\bhelp\b.*\bjcempty\b|\bjcempty\b.*\bhelp\b/);
       expect(await line.evaluate((n) => n.tagName)).toBe("P");
       await expect(page.locator("#view p.notice.jcempty, #view p.notice#ciNone")).toHaveCount(0);   // row 1: Info's p.notice is gone
+      const gap = await line.evaluate((n) => {                  // row 6: nothing touches what sits above
+        let e = n; while (e && !e.previousElementSibling) e = e.parentElement;
+        if (!e || e.id === "view") return null;
+        const p = e.previousElementSibling;
+        return { px: n.getBoundingClientRect().top - p.getBoundingClientRect().bottom, under: p.tagName + "." + p.className,
+                 block: p.matches(".row, .panel") };
+      });
+      // under a button row or panel: the 12px stack gap; under a heading, help line or label: the box's own 8px
+      if (gap) expect(gap.px, "gap above #" + s.id + " under " + gap.under).toBeGreaterThanOrEqual(gap.block ? 12 : 8);
       expect(t(lang, s.key)).not.toMatch(/^(No|Nothing)\b/);
       if (OLD[s.n] === "ca_l_none") expect(t(lang, s.key)).not.toBe(t(lang, OLD[s.n]));            // ca_l_none stays (other Log chips)
       else expect(Object.prototype.hasOwnProperty.call(S[lang], OLD[s.n])).toBe(false);          // S1–S7: the replaced key is deleted
