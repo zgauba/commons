@@ -147,7 +147,7 @@ test("Show Again and Keep It Up: one call each, redraw, said in words", async ({
   await row(page, 2).locator("[data-rqunhide]").click();
   await expect(page.locator("#msg")).toContainText("Baby stroller is listed again.");
   expect(named(calls, "jc_admin_market_unhide").map((c) => c.args)).toEqual([{ p_id: ID(2) }]);
-  await expect(page.locator("#rqNone")).toHaveText("No reported listings. Nothing to do.");
+  await expect(page.locator("#rqNone")).toHaveText("Listings that neighbours report show up here for you to review.");
 });
 
 test("a refused write (RATE_LIMITED) is said in words and the buttons stay usable", async ({ page }) => {

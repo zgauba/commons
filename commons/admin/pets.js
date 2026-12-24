@@ -95,8 +95,8 @@ function paParts(){
   var q = paQ.trim(), m = {};
   PA_SHOWS.forEach(function(k){ m[k] = all[k].filter(function(p){ return jcMatches(q, paFields(p)); }); });
   var list = m[paShow], html;
-  if (!list.length) html = '<p class="help" id="paNone" role="status">' +
-    esc(q ? jcFmt("pa_no_match", { q: q }) : jcT(paShow === "all" ? "pa_none" : "pa_none_" + paShow)) + '</p>';
+  if (!list.length) html = !q && paShow === "all" ? jcEmptyHtml("paNone", "frm_pa", { attrs: ' role="status"' })
+    : '<p class="help" id="paNone" role="status">' + esc(q ? jcFmt("pa_no_match", { q: q }) : jcT("pa_none_" + paShow)) + '</p>';
   /* archived: names; Restore for 30 days (soft archive), names only after. The reason is in the admin log. */
   else if (paShow === "archived") html = '<ul class="sulist jcgrid" id="paArchived">' + list.slice().sort(function(a, b){
       return petName(a).localeCompare(petName(b), jcLang()); }).map(paArchRow).join("") + '</ul>';

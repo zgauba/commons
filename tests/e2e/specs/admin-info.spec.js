@@ -56,7 +56,7 @@ test("list: order, chips, actions, sample pages", async ({ page }) => {
 test("list: empty", async ({ page }) => {
   const b = infoAdminBackend({ pages: [] });
   await openInfo(page, b);
-  await expect(page.locator("#ciNone")).toHaveText("No Info pages yet. Add the first one: the bus times, the management office, emergency numbers.");
+  await expect(page.locator("#ciNone")).toHaveText("Community pages, like bus times and contacts, show up here for residents. Tap Add a Page to write the first one.");
   await expect(page.locator("#ciAdd")).toBeEnabled();
 });
 

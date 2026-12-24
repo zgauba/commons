@@ -5,8 +5,8 @@
 // Stubbed backend, every module on. Screenshots (390 px, side by side with the reference) only with SHOT_DIR set.
 const { test, expect } = require("@playwright/test");
 const path = require("path");
-const { stubBackend, ok, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
-const { signIn, eventsBackend, courtsBackend, petsBackend, communityBackend, adminBackend, HUB_ALL_ON, LIVE_ID, COURT_ID } = require("./backends");
+const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
+const { signIn, eventsBackend, courtsBackend, petsBackend, communityBackend, adminBackend, ADMIN_LIVE_ID, HUB_ALL_ON, LIVE_ID, COURT_ID } = require("./backends");
 const { marketBackend } = require("./market-backend");
 const { loadStrings, ROOT } = require("./strings-load");
 const { settle } = require("./settle");
@@ -149,6 +149,136 @@ for (const lang of ["en", "ar"]) {
     await shot(page, `frm-00-reference-${lang}.png`);
   });
 }
+
+
+// ---------- FRM-b (docs/plans/FRM-b-contract.md rows 1–3, 6): the 16 organizer / admin first-run empty screens ----------
+// The same loop, an admin who holds every role. A line whose button is already on the screen (not drawn under the line)
+// names it by label (`named`); the other eight say what fills the list. Role variants (Events without New Event, a Cats
+// volunteer on Stations) are text only.
+const ALL_ROLES = ["community", "events", "bookings", "pets", "cats", "marketplace"];
+const cfgOn = (rpc) => Object.assign({}, rpc, { jc_config_get: () => ok(ALL_ON) });     // modules on; the backend's own jc_me_get (admin scopes) stays
+const adm = (over, o) => cfgOn(Object.assign({}, adminBackend(Object.assign({ scopes: ALL_ROLES }, o)).rpc, over || {}));
+const EMPTY_ADMINS = (a) => ok({ scope: a.p_scope, admins: [], links: [] });
+const LINK = (a) => ok({ token: "TOKEN_" + a.p_scope + "abcdefghijklm", scope: a.p_scope, expires_at: "2026-11-11T10:00:00Z" });
+const catsRpc = (canEdit, o) => {
+  o = o || {};
+  const prog = { can_edit: canEdit, areas: o.areas || [], stations: [], people: [] };
+  return cfgOn({
+    jc_me_get: (a, c) => (c.signedIn ? ok(Object.assign({}, MEMBER, { admin_scopes: [canEdit ? "cats" : "cats_vol"] })) : raise("NOT_SIGNED_IN")),
+    jc_cat_places: () => ok({ areas: prog.areas.map((x) => ({ id: x.id, name: x.name })), stations: [] }), jc_cats_public: () => ok({ cats: [] }),
+    jc_cat_programme: () => ok(prog), jc_cat_register: () => ok({ can_edit: canEdit, cats: [] }),
+    jc_cat_activity: () => ok({ items: [], more: false }), jc_cat_reports_list: () => ok([]), jc_stray_reports_mine: () => ok([]),
+    jc_cat_area_save: (a) => { prog.areas.push({ id: "aaaaaaaa-0000-4000-8000-0000000000a1", name: a.p_name, archived: false, stations: 0 }); return ok(prog); },
+  });
+};
+const AREA = { id: "aaaaaaaa-0000-4000-8000-0000000000a1", name: "Souk", archived: false, stations: 0 };
+
+// n: contract numbering · url (+ go: steps to reach the screen) · rpc · id · key / b · btn tap · ro: role variant text only
+// the key each line replaces (row 2: the new text differs from the old one)
+const OLD = { 1: "adm_none", 2: "ct_none", 3: "adm_ad_none", 4: "adm_admins_none", 5: "adm_hh_none", 6: "adm_ci_none", 7: "pa_none", 8: "adm_su_none",
+  9: "fbr_rq_none", 10: "adm_fb_none", 11: "adm_log_none", 12: "mk_rq_none", 13: "ca_none", 14: "ca_areas_none", 15: "ca_l_none", 16: "ca_rq_none" };
+const ORG = [
+  { n: 1, name: "events", url: "admin/", rpc: () => adm({ jc_admin_events_list: () => ok([]) }), id: "admEvNone", key: "frm_adm_ev", b: "adm_new",
+    tap: async (page, lang) => { await page.locator("#newEv").click(); await expect(page.locator('[data-tpl="halloween"]')).toBeVisible(); } },   // New Event opens at its template choice
+  { n: 2, name: "courts", url: "admin/?tab=courts", rpc: () => adm(), id: "ctNone", key: "frm_ct", b: "ct_new",
+    tap: async (page, lang) => { await page.locator("#ctNew").click(); await expect(page.locator("h1")).toHaveText(t(lang, "ct_new")); } },
+  { n: 3, name: "admins", url: "admin/?tab=community", go: async (page) => { await page.locator("#adOpen").click(); },
+    rpc: () => adm({ jc_module_admins_list: EMPTY_ADMINS, jc_module_admin_link_create: LINK }), id: "adNone_events", key: "frm_ad", b: "adm_ad_make",
+    tap: async (page) => { await page.locator('[data-admake="events"]').click(); await expect(page.locator('[data-adurl="events"]')).toBeVisible(); } },
+  { n: 4, name: "event-admins", url: "admin/?show=all", go: async (page) => { await page.locator('li[data-event="test-event"] [data-act="admins"]').click(); },
+    rpc: () => adm(), id: "adminsNone", key: "frm_admins", b: "adm_admins_link",
+    tap: async (page) => { await page.locator("#makeLink").click(); await expect(page.locator("#newLink")).toBeVisible(); } },
+  { n: 5, name: "households", url: "admin/?tab=community", go: async (page) => { await page.locator("#hhOpen").click(); },
+    rpc: () => adm({ jc_admin_homes_list: () => ok({ homes: [], pending: [] }) }), id: "hhNone", key: "frm_hh" },
+  { n: 6, name: "info", url: "admin/?tab=community", go: async (page) => { await page.locator("#ciOpen").click(); },
+    rpc: () => adm({ jc_admin_info_list: () => ok([]) }), id: "ciNone", key: "frm_ci", b: "adm_ci_add",
+    tap: async (page, lang) => { await page.locator("#ciAdd").click(); await expect(page.locator("#ciSave")).toBeVisible(); } },
+  { n: 7, name: "pets", url: "admin/?tab=pets", rpc: () => adm({ jc_admin_pets_list: () => ok([]) }), id: "paNone", key: "frm_pa" },
+  { n: 8, name: "signups", url: "admin/?show=all", go: async (page) => { await page.locator('li[data-event="test-event"] [data-act="signups"]').click(); },
+    rpc: () => adm({ jc_admin_entries_list: () => ok([]) }), id: "suNone", key: "frm_su" },
+  { n: 9, name: "requests", url: "admin/?open=requests", rpc: () => adm({ jc_feedback_area_list: () => ok({ areas: ["community"], open: 0, items: [] }) }), id: "rqNone", key: "frm_rq" },
+  { n: 10, name: "feedback", url: "admin/?tab=community", go: async (page) => { await page.locator("#fbOpen").click(); },
+    rpc: () => adm({ jc_feedback_list: () => ok({ unread: 0, items: [] }) }, { owner: true }), id: "fbNone", key: "frm_fb" },
+  { n: 11, name: "admin-log", url: "admin/?tab=community", go: async (page) => { await page.locator("#hhOpen").click(); await page.locator("#logOpen").click(); },
+    rpc: () => adm({ jc_admin_homes_list: () => ok({ homes: [], pending: [] }), jc_admin_log_list: () => ok([]) }), id: "logNone", key: "frm_log" },
+  { n: 12, name: "market-reports", url: "marketplace/?tab=reports", 
+    rpc: () => marketBackend({ listings: [], queue: [], me: Object.assign({}, MEMBER, { admin_scopes: ["marketplace"] }) }).rpc, id: "rqNone", key: "frm_mk_rq" },
+  { n: 13, name: "cats-stations", url: "cats/", go: async (page) => { await page.locator("#caTab_stations").click(); },
+    rpc: () => catsRpc(true, { areas: [Object.assign({}, AREA)] }), id: "caNone", key: "frm_ca_prog", b: "ca_add_station",
+    tap: async (page, lang) => { await page.locator("#caAdd").click(); await expect(page.locator("h1")).toHaveText(t(lang, "ca_new_station")); } },
+  { n: 14, name: "cats-areas", url: "cats/", go: async (page) => { await page.locator("#caTab_areas").click(); },
+    rpc: () => catsRpc(true), id: "caNoAreas", key: "frm_ca_areas", b: "ca_area_add",
+    tap: async (page, lang) => { await page.locator("#caAreaNew").fill("Maha"); await page.locator("#caAreaAdd").click(); await expect(page.locator(".caArea")).toHaveCount(1); } },
+  { n: 15, name: "cats-log", url: "cats/", go: async (page) => { await page.locator("#caTab_log").click(); },
+    rpc: () => catsRpc(true), id: "caLogNone", key: "frm_ca_log", b: "ca_l_log",
+    tap: async (page) => { await page.locator("#caLogAct").click(); await expect(page.locator("#caVSave")).toBeVisible(); } },
+  { n: 16, name: "cats-reports", url: "cats/", go: async (page) => { await page.locator("#caTab_reports").click(); },
+    rpc: () => catsRpc(true), id: "rqNone", key: "frm_ca_rq" },
+];
+
+for (const lang of ["en", "ar"]) {
+  for (const s of ORG) {
+    test(`${lang} organizer #${s.n} ${s.name}: one shared line says what it's for and the first step; the step works`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await setLang(page, lang);
+      await stubBackend(page, { rpc: cfgOn(s.rpc()) });
+      await signIn(page);
+      await page.goto(s.url);
+      if (s.go) await s.go(page);
+      const line = page.locator("#" + s.id);
+      await expect(line).toHaveText(fill(lang, s.key, s.b));
+      await expect(line).toHaveClass(/\bhelp\b.*\bjcempty\b|\bjcempty\b.*\bhelp\b/);
+      expect(await line.evaluate((n) => n.tagName)).toBe("P");
+      await expect(page.locator("#view p.notice.jcempty, #view p.notice#ciNone")).toHaveCount(0);   // row 1: Info's p.notice is gone
+      const gap = await line.evaluate((n) => {                  // row 6: nothing touches what sits above
+        let e = n; while (e && !e.previousElementSibling) e = e.parentElement;
+        if (!e || e.id === "view") return null;
+        const p = e.previousElementSibling;
+        return { px: n.getBoundingClientRect().top - p.getBoundingClientRect().bottom, under: p.tagName + "." + p.className,
+                 block: p.matches(".row, .panel") };
+      });
+      // under a button row or panel: the 12px stack gap; under a heading, help line or label: the box's own 8px
+      if (gap) expect(gap.px, "gap above #" + s.id + " under " + gap.under).toBeGreaterThanOrEqual(gap.block ? 12 : 8);
+      expect(t(lang, s.key)).not.toMatch(/^(No|Nothing)\b/);
+      if (OLD[s.n] === "ca_l_none") expect(t(lang, s.key)).not.toBe(t(lang, OLD[s.n]));            // ca_l_none stays (other Log chips)
+      else expect(Object.prototype.hasOwnProperty.call(S[lang], OLD[s.n])).toBe(false);          // S1–S7: the replaced key is deleted
+      if (s.b) await expect(line).toContainText(t(lang, s.b));                                      // row 2: the button's exact label
+      await shot(page, `frm-b-${String(s.n).padStart(2, "0")}-${s.name}-${lang}.png`);
+      if (s.tap && (lang === "en" || s.n === 1 || s.n === 6)) await s.tap(page, lang);
+    });
+  }
+}
+
+// row 3 role variants: text only, no button named
+test("organizer role variant: Events without New Event — text only", async ({ page }) => {
+  await stubBackend(page, { rpc: adm({ jc_admin_events_list: () => ok([]) }, { scopes: [], adminEvents: [ADMIN_LIVE_ID] }) });
+  await signIn(page);
+  await page.goto("admin/");
+  await expect(page.locator("#admEvNone")).toHaveText(t("en", "frm_adm_ev_ro"));
+  await expect(page.locator("#admEvNone")).not.toContainText(t("en", "adm_new"));
+  await expect(page.locator("#newEv")).toHaveCount(0);
+});
+test("organizer role variant: a Cats volunteer on Stations — text only", async ({ page }) => {
+  await stubBackend(page, { rpc: catsRpc(false) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_stations").click();
+  await expect(page.locator("#caNone")).toHaveText(t("en", "frm_ca_st_ro"));
+  await expect(page.locator("#caNone")).not.toContainText(t("en", "ca_add_station"));
+  await expect(page.locator("#caAdd")).toHaveCount(0);
+});
+
+// row 4: a chip other than All keeps its own line on the Cats Log (the first-run line is the All chip only)
+test("organizer: Cats Log → Visits chip with nothing logged keeps its own line, not the first-run one", async ({ page }) => {
+  await stubBackend(page, { rpc: catsRpc(true) });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await expect(page.locator("#caLogNone")).toHaveCount(1);
+  await page.locator("#caLk_visit").click();
+  await expect(page.locator("#caLogNone")).toHaveCount(0);
+  await expect(page.locator("[data-lognone]")).toHaveText(t("en", "ca_l_none"));
+});
 
 // ---------- FRM-c (docs/plans/FRM-c-contract.md rows 1–6, 7, 8): the one-time module intro ----------
 // One loop over the 7 main screens × EN + AR with empty phone storage ({ intro: true } turns the stub's "all seen" off).

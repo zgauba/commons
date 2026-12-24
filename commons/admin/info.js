@@ -53,7 +53,7 @@ function ciListView(){
     return;
   }
   var full = ci.list.length >= CI_MAX_PAGES, n = ci.list.length;
-  el("view").innerHTML = html +
+  el("view").innerHTML = html + (n ? '' : '<div class="jcstack">') +   /* first run: Add a Page and the empty line share the 12px stack */
     '<div class="row"><button class="btn" type="button" id="ciAdd"' + (full || ci.busy ? ' disabled' : '') + '>' + esc(jcT("adm_ci_add")) + '</button></div>' +
     (full ? '<p class="help" id="ciFull">' + esc(jcFmt("adm_ci_full", { n: CI_MAX_PAGES })) + '</p>' : '') +
     (n ? '<ul class="bklist ci-pages" id="ciList">' + ci.list.map(function(p, i){
@@ -67,7 +67,7 @@ function ciListView(){
           (i > 0 ? '<button class="mini" type="button" data-ciup="' + esc(p.id) + '"' + off + '>' + esc(jcT("adm_ci_up")) + '</button>' : '') +
           (i < n - 1 ? '<button class="mini" type="button" data-cidown="' + esc(p.id) + '"' + off + '>' + esc(jcT("adm_ci_down")) + '</button>' : '') +
           '<button class="mini" type="button" data-cihide="' + esc(p.id) + '"' + off + '>' + esc(jcT(p.hidden ? "adm_ci_show" : "adm_ci_hide")) + '</button></div></li>';
-    }).join("") + '</ul>' : '<p class="notice" id="ciNone">' + esc(jcT("adm_ci_none")) + '</p>');
+    }).join("") + '</ul>' : jcEmptyHtml("ciNone", "frm_ci", { b: "adm_ci_add" }) + '</div>');
   on("ciAdd", function(){ ciOpen(null); });
   function each(sel, fn){ Array.prototype.forEach.call(document.querySelectorAll(sel), function(b){ b.addEventListener("click", function(){ fn(b); }); }); }
   each("[data-ciedit]", function(b){ ciOpen(b.dataset.ciedit); });

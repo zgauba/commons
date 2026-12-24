@@ -131,8 +131,8 @@ function stationsBlock(d, live, gone, programme, noneKey){
       jcKeySheetHtml("caLabels") +                                                                      /* the map key */
       (programme ? '' : '<div class="jcstack" id="caIncBox">' + incListHtml() + '</div>') : '') +     /* IM-4: residents' list under the map */
     (live.length ? '<div class="jcstack" id="caStBox">' + stationListHtml(d, live, programme) + '</div>'
-      /* FRM-a: the residents' empty stations (text only: residents can't add one); the programme's own line is FRM-b's */
-      : noneKey === "frm_ca_stations" ? jcEmptyHtml("caNone", noneKey, { t: "ca_tab_cats" }) : '<p class="help" id="caNone">' + esc(jcT(noneKey)) + '</p>') +
+      /* FRM-a: the residents' empty stations (text only: residents can't add one); FRM-b: the programme's, naming Add a Station */
+      : jcEmptyHtml("caNone", noneKey, noneKey === "frm_ca_stations" ? { t: "ca_tab_cats" } : { b: "ca_add_station" })) +
     (gone.length ? '<h2 class="group">' + esc(jcT("ca_archived_h")) + '</h2><ul class="bklist" id="caStGone">' + gone.map(function(s){ return stationCard(d, s, true); }).join("") + '</ul>' : '');
 }
 function stationsData(){
@@ -336,7 +336,7 @@ function stationsHtml(){
   return (canEdit() ? '<div class="acts"><button class="btn" type="button" id="caAdd"' + off + '>' + esc(jcT("ca_add_station")) + '</button></div>' +
       (areasOf(prog).filter(function(a){ return a.archived !== true; }).length ? '' : '<p class="help" id="caAreaFirst">' + esc(jcT("ca_area_first")) + '</p>') : '') +
     (x.live.length && typeof L !== "undefined" ? mapCtlHtml() : '') +        /* IM-1: layers + period above the map */
-    stationsBlock(prog, x.live, x.gone, true, "ca_none");
+    stationsBlock(prog, x.live, x.gone, true, canEdit() ? "frm_ca_prog" : "frm_ca_st_ro");
 }
 function wireStations(){
   on("caAdd", function(){
@@ -379,7 +379,7 @@ function areasHtml(){
         '<div class="row"><button class="mini" type="button" data-arename="' + esc(a.id) + '"' + off + '>' + esc(jcT("ca_area_rename")) + '</button>' +
         '<button class="mini" type="button" data-aarch="' + esc(a.id) + '" data-on="' + (a.archived === true ? "0" : "1") + '"' + off + '>' +
           esc(jcT(a.archived === true ? "ca_area_restore" : "ca_area_archive")) + '</button></div></div>';
-    }).join("") : '<p class="help" id="caNoAreas">' + esc(jcT("ca_areas_none")) + '</p>') +
+    }).join("") : jcEmptyHtml("caNoAreas", "frm_ca_areas", { b: "ca_area_add" })) +
     '<form class="panel" id="caAreaForm" novalidate><label>' + esc(jcT("ca_area_new")) +
     '<input type="text" id="caAreaNew" maxlength="40" dir="auto" autocomplete="off"' + off + '></label>' +
     '<button class="btn" type="submit" id="caAreaAdd"' + off + '>' + esc(jcT("ca_area_add")) + '</button></form>';
