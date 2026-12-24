@@ -146,7 +146,7 @@ function jcIntroHtml(k){
 }
 document.addEventListener("click", function(e){
   var b = e.target && e.target.closest && e.target.closest("[data-intro-done]");
-  if (!b) return;
+  if (!b || document.documentElement.hasAttribute("data-jc-prompt")) return;   /* a prompt opened after the draw: nothing is written (code review M1) */
   var k = b.getAttribute("data-intro-done"), box = b.closest(".intro"), h = document.querySelector("#view h1.modh");
   JC_INTRO_MEM[k] = true;
   try { localStorage.setItem("jc_intro_" + k, "1"); } catch (err) {}

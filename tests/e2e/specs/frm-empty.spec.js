@@ -452,6 +452,13 @@ test("a re-consent prompt open (<html data-jc-prompt>): no intro and no flag; th
   await page.evaluate(() => localStorage.removeItem("__rcn"));                       // the prompt is done
   await page.goto("events/");
   await expect(page.locator("#jcIntro_events")).toBeVisible();
+  await page.evaluate(() => document.documentElement.setAttribute("data-jc-prompt", "rcn"));   // a prompt opens after the draw
+  await page.locator("[data-intro-done]").click();
+  expect(await introKeys(page)).toEqual([]);                                         // Got It writes nothing under it
+  await page.evaluate(() => document.documentElement.removeAttribute("data-jc-prompt"));
+  await page.locator("[data-intro-done]").click();
+  await expect(page.locator(".intro")).toHaveCount(0);
+  expect(await introKeys(page)).toEqual(["jc_intro_events"]);
 });
 
 test("language switch with the intro open redraws it in the other language; storage refused: Got It still hides it for this page's life and writes no flag", async ({ page }) => {
