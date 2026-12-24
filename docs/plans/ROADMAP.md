@@ -33,7 +33,7 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 8 | R7, Events-launch slice (list below), incl. the **Help site** (Zeeshan 2026-12-15: before launch) | "R7", "Help site" | in progress; order set 2026-12-22 (below the table) |
 | 9 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
 
-**Order set by Zeeshan, 2026-12-22:** test cleanups (TCL) → **APP** → **FBR-b** → **EVL**, with NTB3 and first-run messages beside them → the R8 work → **CMP-b / CMP-c / CMP-d** (Zeeshan: "CMP needs to be done... but lets do it after R8"). CMP is still pre-launch: it is built after the R8 work and before residents are invited. **Zeeshan sets the launch date** ("I decide when the launch is"); no item is cut or moved to after launch to meet a date. **Status 2026-12-23:** TCL ✓ (#174), APP ✓ (#176), MH3 ✓ (#178, My Home tabs Household · App · Account), NTB3 ✓ (#179); FBR-b ✓ (#181); EVL ✓ (#183); B5 ✓ (#185: Privacy Policy 1.1, consent version 2026-12-23, in force 2026-12-26 00:00 UTC); FRM-a ✓ (#187); next FRM-b, with FRM-c / FRM-d beside it (`docs/plans/FRM-plan.md`).
+**Order set by Zeeshan, 2026-12-22:** test cleanups (TCL) → **APP** → **FBR-b** → **EVL**, with NTB3 and first-run messages beside them → **batch 6 fully merged** (FRM-b, FRM-c, FRM-d, RCN-a, RCN-b) → **RBR stage 1, the rebrand** (Zeeshan 2026-12-23: next after batch 6, before any R8 work; not started, Zeeshan supplies the start prompt) → the R8 work → **CMP-b / CMP-c / CMP-d** (Zeeshan: "CMP needs to be done... but lets do it after R8"). CMP is still pre-launch: it is built after the R8 work and before residents are invited. **Zeeshan sets the launch date** ("I decide when the launch is"); no item is cut or moved to after launch to meet a date. **Status 2026-12-23:** TCL ✓ (#174), APP ✓ (#176), MH3 ✓ (#178, My Home tabs Household · App · Account), NTB3 ✓ (#179); FBR-b ✓ (#181); EVL ✓ (#183); B5 ✓ (#185: Privacy Policy 1.1, consent version 2026-12-23, in force 2026-12-26 00:00 UTC); FRM-a ✓ (#187); next FRM-b, with FRM-c / FRM-d beside it (`docs/plans/FRM-plan.md`). Batch 6 in flight 2026-12-23: PTT #193, FRM-b #194, RCN-a #195, FRM-c #196; FRM-d and RCN-b after RCN-a is live. Then RBR stage 1.
 
 **R7 items on the launch path:** ~~SQL suite fixtures off `jubail` + drop the `00_grants` guard~~ ✓ SQLFIX
 2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · ~~join wrong-community help~~ ✓ JWC 2026-12-15 (#73) · ~~retire the shared `events`
@@ -748,7 +748,7 @@ No switch.
    Over budget → digests roll to the next day; password resets and invites are never held.
 10. **Measure it:** App Health shows emails sent per day by kind, plus any roll-over.
 
-**Sender addresses (Zeeshan 2026-12-19, agreed):** digest from `Jubail Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Jubail Commons <account@commons.ae>`; never a `noreply@` address. Needs `commons.ae` verified in Resend (SPF, DKIM, DMARC records in Cloudflare DNS) before R8; today only `onboarding@resend.dev` works (BKP-b). Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
+**Sender addresses (Zeeshan 2026-12-19, agreed; sender name changed to "Commons" 2026-12-23):** digest from `Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Commons <account@commons.ae>`; never a `noreply@` address. The sender name is "Commons", not "Jubail Commons" (Zeeshan 2026-12-23: commons.ae serves any community, and Supabase's SMTP sender name is project-wide). `commons.ae` verified in Resend and Supabase Auth on Resend SMTP ✓ 2026-12-23 (Zeeshan: reset email received). Still on `onboarding@resend.dev`: the feedback email (`t5_3_feedback`, BKP-b) until it is moved to a `commons.ae` address. Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
 
 **Built from these rules (each its own `/plan-change`):**
 - **Daily digest email** **(→ after launch, tagged 2026-12-09: needs R8 custom SMTP; Cats vet reminders wait on it)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
@@ -1106,15 +1106,15 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   - Re-check uaelegislation.gov.ae for the PDPL Executive Regulations and the Child Digital Safety resolutions before
     launch.
   - **Re-check the Privacy Policy and Terms before launch; if the text changes, update Last updated** (the pages carry "Last updated: 18 December 2026" and apply from publication; no fixed in-force date, Zeeshan 2026-12-18). Since B5 (#185): Privacy Policy **1.1**, "Last updated: 23 December 2026"; Terms 1.0 (18 December).
-  - **Re-consent prompt for existing members + an in-app notice when the policy changes** (B5 option A, Zeeshan 2026-12-23): today members are asked only at join / home claim / invite accept, so existing testers holding 2026-12-18 are not prompted for 1.1. Needs `/plan-change`.
+  - **Re-consent prompt for existing members + an in-app notice when the policy changes** (B5 option A, Zeeshan 2026-12-23): today members are asked only at join / home claim / invite accept, so existing testers holding 2026-12-18 are not prompted for 1.1. Planned 2026-12-23 (`docs/plans/RCN-plan.md`): RCN-a DB ✓ applied live 2026-12-23 (zgauba/commons#195, `20261224100000`) → RCN-b app.
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).
 - **Launch messages link to `commons.ae/?s=wa`** (MET: counts members who arrived from WhatsApp; a plain link counts as "direct").
 - Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).
-- Password-reset email tested end to end.
+- ✓ Password-reset email tested end to end (Zeeshan 2026-12-23, sender `Commons <account@commons.ae>`).
 - **Email (decision 2026-11-17, see "Email" above):**
-  - Verify **commons.ae in Resend** (SPF + DKIM records at the registrar). Replace the test sender
+  - ✓ Verify **commons.ae in Resend** (done 2026-12-23). Still to do: move the feedback email off the test sender
     `onboarding@resend.dev`, which only delivers to the account owner.
-  - **Supabase Auth → custom SMTP pointed at Resend** (the built-in sender is test-only).
+  - ✓ **Supabase Auth → custom SMTP pointed at Resend** (done 2026-12-23: `account@commons.ae`, `smtp.resend.com:465`, sender name "Commons").
   - **Raise Supabase Auth's email rate limit** above the invite-burst peak (custom SMTP defaults to roughly
     30 / hour — confirm in the dashboard and write the chosen number here).
   - **Reconcile with "email confirmation OFF"** (below): if it stays off, joining sends no email and launch-day

@@ -87,9 +87,11 @@ begin
   -- RT05 the frozen totals are byte-identical
   if (select md5(snapshot::text) from jc_event_stats where event_id = e31) is distinct from md5_before then
     raise exception 'FAIL RT05 snapshot changed'; end if;
-  -- RT06 the run is logged without an error, counting at least our 2 rows
-  if not exists (select 1 from (select error, affected from jc_maintenance_log where job = 'records_purge'
-                                  order by at desc, id desc limit 1) l where l.error is null and l.affected >= 2 and l.affected = n) then
+  -- RT06 the run is logged without an error, counting at least our 2 rows. Log rows are read with at = now(): the
+  -- suite's own rows carry this transaction's start time, while a purge cron run committing meanwhile (03:20 UTC
+  -- records_purge, 03:50 UTC pets_purge) carries its own, later one and would win "latest by at" (PTT).
+  if not exists (select 1 from (select error, affected from jc_maintenance_log where job = 'records_purge' and at = now()
+                                  order by id desc limit 1) l where l.error is null and l.affected >= 2 and l.affected = n) then
     raise exception 'FAIL RT06 log row: %', n; end if;
   -- RT07 a second run changes none of ours (idempotent)
   perform jc_private.records_retention();
@@ -359,7 +361,7 @@ begin
   if not exists (select 1 from jc_event_entries where event_id = e31 and home_id = v_h1 and note = 'again') then
     raise exception 'FAIL RT40 failing step cleared'; end if;
   -- RT41 the run's log row carries the error
-  select error into e from jc_maintenance_log where job = 'records_purge' order by at desc, id desc limit 1;
+  select error into e from jc_maintenance_log where job = 'records_purge' and at = now() order by id desc limit 1;
   if e is null or e not like 'answers: %S64 BOOM%' then raise exception 'FAIL RT41 log error: %', e; end if;
   -- RT42 jc_maintenance_status and jc_health show it
   if jc_maintenance_status() -> 'records_purge' ->> 'error' is null or not (jc_maintenance_status() ? 'metrics') then
@@ -379,7 +381,7 @@ begin
   perform jc_pets_retention();
   if not exists (select 1 from jc_pets where id = p_bad) then raise exception 'FAIL RT54 pet deleted despite failure'; end if;
   if exists (select 1 from jc_pet_sightings where pet_id = pact and note = 'old') then raise exception 'FAIL RT54 sightings purge undone'; end if;
-  select error into e from jc_maintenance_log where job = 'pets_purge' order by at desc, id desc limit 1;
+  select error into e from jc_maintenance_log where job = 'pets_purge' and at = now() order by id desc limit 1;
   if e is null or e not like 'pet_delete: %S64 BOOM%' then raise exception 'FAIL RT54 pets_purge error: %', e; end if;
   execute 'drop trigger s64_boom on public.jc_pet_care_log';
   execute 'drop function public.s64_boom()';
