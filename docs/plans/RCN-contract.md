@@ -76,6 +76,7 @@ the member agrees, taps Later, or leaves the view. Proved in `rcn.spec.js`: pres
 Review), absent after Agree / Later and on every page in row 11.
 Decided (Claude): **"What's new" text lives in `strings/cns.js` per version** (`rcn_new_2026_12_23`, EN + AR), not in the
 database. A future version adds its own key with the migration that lists it.
+Re-agreed 2026-12-24 (Zeeshan, after seeing the live prompt: "i dont like the 'what's new' section because it gives too much detail... we should simply have a generic write up and leave it up to the user to read it if they want to by clicking on the links"): #7 and the Decided line above. The consent screen's line is now one general sentence for every version, `rcn_new` in `strings/cns.js` (EN "Our Privacy Policy and Terms of Use have changed. You can read them using the links below before you agree." + AR twin), in place of the per-version `rcn_new_<version>` text; a future version needs no new key. Row 9's stale page shows the same line. Proof: `rcn.spec.js` (rows 7 and 9 assert the general line), screenshots `docs/qa/rcn/consent-generic-{en,ar}.png`.
 
 **Open question for Zeeshan (fork in meaning).** Once a new version is in force, does a member who has not agreed keep using
 Commons? Terms §17 reads both ways ("the old version applies until you [delete your account] or until the new one takes
