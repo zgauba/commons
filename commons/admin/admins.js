@@ -48,7 +48,7 @@ function adScopeHtml(s){
   var url = jcOwn(adLinks, s);
   return '<h2 class="group">' + esc(adScopeName(s)) + '</h2>' +
     '<div class="panel adminsbox" data-scope="' + s + '"><p class="help">' + esc(jcT("adm_ad_can_" + s)) + '</p>' +
-    (rows.length ? '<ul class="adminlist">' + rows.join("") + '</ul>' : '<p class="help">' + esc(jcT("adm_ad_none")) + '</p>') +
+    (rows.length ? '<ul class="adminlist">' + rows.join("") + '</ul>' : jcEmptyHtml("adNone_" + s, "frm_ad", { b: "adm_ad_make" })) +
     (url
       ? '<div class="codebox" role="status"><span>' + esc(jcT(s === "community" ? "adm_ad_link_help_community" : "adm_ad_link_help")) + '</span>' +
         '<b class="linkbox" data-adurl="' + s + '">' + esc(url) + '</b>' +

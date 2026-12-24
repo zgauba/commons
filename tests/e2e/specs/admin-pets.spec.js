@@ -186,7 +186,7 @@ test("CC-7c: an old link to a stray's Manage (?pet=) says it isn't in the list",
 test("Pets on for residents: no switched-off notice; no animals says so", async ({ page }) => {
   await openPets(page, backend({ petsOn: true, list: [] }));
   await expect(page.locator("#paOff")).toHaveCount(0);
-  await expect(page.locator("#paNone")).toHaveText("No pets yet.");
+  await expect(page.locator("#paNone")).toHaveText("Pets show up here once residents add them to their homes.");
 });
 
 test("group link: shown; a non-WhatsApp link is refused before sending; saving sends exactly the link; Remove asks first", async ({ page }) => {

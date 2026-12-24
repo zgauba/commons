@@ -14,7 +14,7 @@ function adminsPanel(e){
       '<button class="mini" type="button" data-unlink="' + esc(l.id) + '">' + esc(jcT("adm_admins_cancel_link")) + '</button></li>';
   }));
   return '<div class="adminsbox"><b>' + esc(jcT("adm_admins_title")) + '</b>' +
-    (rows.length ? '<ul class="adminlist">' + rows.join("") + '</ul>' : '<p class="help">' + esc(jcT("adm_admins_none")) + '</p>') +
+    (rows.length ? '<ul class="adminlist">' + rows.join("") + '</ul>' : jcEmptyHtml("adminsNone", "frm_admins", { b: "adm_admins_link" })) +
     (newLink && newLink.event === e.id
       ? '<div class="codebox" role="status"><span>' + esc(jcT("adm_admins_link_help")) + '</span>' +
         '<b class="linkbox" id="newLink">' + esc(newLink.url) + '</b>' +

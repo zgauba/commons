@@ -70,7 +70,7 @@ function admCourtsHtml(){
     '<p class="help" id="ctRules">' + esc(jcFmt("ct_rules", { d: r.per_home_per_day, a: r.per_home_active, k: r.retention_days || 90 })) + '</p>' +
     '<div class="row"><button class="btn" type="button" id="ctNew">' + esc(jcT("ct_new")) + '</button></div></div>' +
     '<h2 class="group">' + esc(jcT("ct_places")) + '</h2>' +
-    (live.length ? '<ul class="sulist ctlist">' + live.map(courtRow).join("") + '</ul>' : '<p class="help">' + esc(jcT("ct_none")) + '</p>') +
+    (live.length ? '<ul class="sulist ctlist">' + live.map(courtRow).join("") + '</ul>' : jcEmptyHtml("ctNone", "frm_ct", { b: "ct_new" })) +
     (gone.length ? '<h2 class="group">' + esc(jcT("ct_retired")) + '</h2><ul class="sulist ctlist">' + gone.map(courtRow).join("") + '</ul>' : '');
 }
 function courtById(id){ return ((ct && ct.list) || []).filter(function(f){ return f.id === id; })[0]; }
