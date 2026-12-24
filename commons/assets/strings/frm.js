@@ -49,6 +49,13 @@ Object.assign(JC_STRINGS.en, {
     frm_in_community_3b: "Read the Info pages.", frm_in_community_3t: "{t} holds pages your organizers write for residents.",
     /* === end FRM-c === */
     /* === FRM-d (Start Here cards) additions === */
+    frmd_k: "Start Here",
+    frmd_ev_t: "See What's On",
+    frmd_ev_m: "Events coming up, and how your home signs up.",
+    frmd_pin_t: "Put Your Home on the Map",
+    frmd_pin_m: "Event sign-ups and the map need your home's spot.",
+    frmd_dismiss: "Dismiss",
+    frmd_dismiss_aria: "Dismiss: {t}",
     /* === end FRM-d === */
     frm_ev: "Events your home can sign up for show up here. None are planned yet, so tap {b} to suggest one.",
     frm_bk_places: "Courts and pitches you can book show up here. None are listed yet, so tap “{b}” to ask for one.",
@@ -117,6 +124,13 @@ Object.assign(JC_STRINGS.ar, {
     frm_in_community_3b: "اقرأ صفحات المعلومات.", frm_in_community_3t: "يضم «{t}» صفحات يكتبها المنظمون للسكان.",
     /* === end FRM-c === */
     /* === FRM-d (Start Here cards) additions === */
+    frmd_k: "ابدأ من هنا",
+    frmd_ev_t: "اكتشف ما يجري",
+    frmd_ev_m: "الفعاليات القادمة، وكيف يسجّل منزلك فيها.",
+    frmd_pin_t: "ضع منزلك على الخريطة",
+    frmd_pin_m: "يحتاج التسجيل في الفعاليات والخريطة إلى موقع منزلك.",
+    frmd_dismiss: "تجاهل",
+    frmd_dismiss_aria: "تجاهل: {t}",
     /* === end FRM-d === */
     frm_ev: "تظهر هنا الفعاليات التي يمكن لمنزلك التسجيل فيها. لا شيء مخطط بعد، فاضغط «{b}» لتقترح فعالية.",
     frm_bk_places: "تظهر هنا الملاعب والساحات التي يمكنك حجزها. لا يوجد أي منها بعد، فاضغط «{b}» لتطلب واحداً.",

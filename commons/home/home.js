@@ -102,7 +102,9 @@ var VIEWS = {
           if (NEXT) { location.href = NEXT; return; }   /* back to the event's sign-up */
           show("myhome");   /* its status line already says "Pinned on the map" — no second flash (H3) */
         };
-        if (!h.pin_set_at) return obFinish(after);    /* SGN: a first pin ends the claim → step 4, then on */
+        /* SGN: a first pin ends the claim → step 4, then on. FRM-d row 10: sign-up ends on the Commons home (its Start
+           Here cards), not My Home; a ?next= still wins */
+        if (!h.pin_set_at) return obFinish(function(){ location.href = NEXT || "../"; });
         after();
       }, function(e){ busy("savePin", false); showErr(e.code); });
     });

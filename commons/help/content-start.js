@@ -48,7 +48,8 @@ Object.assign(JC_HELP.text, {
             "To move the pin later: {{tab_my_home}} → {{mh_tab_household}} → {{mh_pin_btn}}.",
             ["Last comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen and notifications.", [
               "Tap {{ahs_loop_later}} to skip it.",
-              "You can do it any time: [[install]]." ]] ]] ] },
+              "You can do it any time: [[install]].",
+              "Then the Commons home opens, with {{frmd_k}} cards in {{hv2_fy}} to help you get going." ]] ]] ] },
         { id: "sign-in", h: "Signing in", b: [
           ["ul", [
             "Tap {{nav_sign_in}}.",
@@ -127,7 +128,8 @@ Object.assign(JC_HELP.text, {
             "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_household}} ← {{mh_pin_btn}}.",
             ["في النهاية تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات.", [
               "اضغط {{ahs_loop_later}} لتخطّيها.",
-              "يمكنك فعل ذلك في أي وقت: [[install]]." ]] ]] ] },
+              "يمكنك فعل ذلك في أي وقت: [[install]].",
+              "بعدها تُفتح الصفحة الرئيسية لكومنز، وفي {{hv2_fy}} بطاقات {{frmd_k}} لتساعدك على البدء." ]] ]] ] },
         { id: "sign-in", h: "تسجيل الدخول", b: [
           ["ul", [
             "اضغط {{nav_sign_in}}.",
@@ -176,7 +178,8 @@ Object.assign(JC_HELP.text, {
             ["{{hv2_fy}} shows what needs you or is new:", [
               "Your to-dos, such as claiming your home or turning on notifications. A to-do card goes away when you've done it.",
               "A booking coming up, a missing pet nearby, sign-ups that opened.",
-              "A news card has {{inb_seen}}: tap it once you've seen it and it is gone. It comes back only if the thing changes." ]],
+              "A news card has {{inb_seen}}: tap it once you've seen it and it is gone. It comes back only if the thing changes.",
+              "In your first two weeks, {{frmd_k}} cards help you get going: [[notifications#for-you]]." ]],
             ["{{hv2_explore}} has a tile for each section your community has switched on.", [
               "Tap a tile to open the section.",
               "Organizers also get an {{tab_admin}} tile, last, that opens Organizer Tools." ]],
@@ -269,7 +272,8 @@ Object.assign(JC_HELP.text, {
             ["يعرض {{hv2_fy}} ما يحتاجك أو ما هو جديد:", [
               "مهامك، مثل تسجيل منزلك أو تفعيل الإشعارات. تختفي بطاقة المهمة عندما تنجزها.",
               "حجزاً قادماً وحيواناً مفقوداً قريباً وفتح التسجيل.",
-              "في بطاقة الأخبار زر {{inb_seen}}: اضغطه بعد أن ترى الخبر فيختفي. ولا يعود إلا إذا تغيّر الأمر." ]],
+              "في بطاقة الأخبار زر {{inb_seen}}: اضغطه بعد أن ترى الخبر فيختفي. ولا يعود إلا إذا تغيّر الأمر.",
+              "في أول أسبوعين لك، تساعدك بطاقات {{frmd_k}} على البدء: [[notifications#for-you]]." ]],
             ["في {{hv2_explore}} بطاقة لكل قسم فعّله مجتمعك.", [
               "اضغط البطاقة لفتح القسم.",
               "ويجد المنظّمون أيضاً بطاقة {{tab_admin}} في آخرها تفتح أدوات المنظّم." ]],
@@ -407,7 +411,11 @@ Object.assign(JC_HELP.text, {
               "The bell goes away when you turn notifications on." ]],
             ["When something new arrives, it also appears in {{hv2_fy}} as a news card.", [
               "Tapping a notification opens the item.",
-              "The card stays there until you tap {{inb_seen}}." ]] ]] ] },
+              "The card stays there until you tap {{inb_seen}}." ]],
+            ["In your first two weeks, {{hv2_fy}} also shows {{frmd_k}} cards, right after the to-do cards:", [
+              "{{frmd_ev_t}} opens the events list, when your community has Events. Once you've tapped it, the card goes.",
+              "{{frmd_pin_t}} shows whenever your home has no pin on the map, at any time. It goes once the home is pinned.",
+              "Tap {{frmd_dismiss}} to hide a card on this phone. Your other devices still show it." ]] ]] ] },
         { id: "turn-off", h: "Turn them off", b: [
           ["ul", [
             "Tap {{wp_turn_off}} in the same place.",
@@ -467,7 +475,11 @@ Object.assign(JC_HELP.text, {
               "يختفي الجرس عندما تفعّل الإشعارات." ]],
             ["عند وصول جديد يظهر أيضاً في {{hv2_fy}} كبطاقة خبر.", [
               "الضغط على الإشعار يفتح العنصر.",
-              "تبقى البطاقة هناك حتى تضغط {{inb_seen}}." ]] ]] ] },
+              "تبقى البطاقة هناك حتى تضغط {{inb_seen}}." ]],
+            ["في أول أسبوعين لك، يعرض {{hv2_fy}} أيضاً بطاقات {{frmd_k}}، بعد بطاقات المهام مباشرة:", [
+              "تفتح {{frmd_ev_t}} قائمة الفعاليات، إن كانت الفعاليات مفعّلة في مجتمعك. بعد أن تضغطها تختفي البطاقة.",
+              "تظهر {{frmd_pin_t}} ما دام منزلك بلا دبوس على الخريطة، في أي وقت. وتختفي بعد تثبيت دبوس المنزل.",
+              "اضغط {{frmd_dismiss}} لإخفاء بطاقة على هذا الهاتف. تبقى ظاهرة على أجهزتك الأخرى." ]] ]] ] },
         { id: "turn-off", h: "إيقاف الإشعارات", b: [
           ["ul", [
             "اضغط {{wp_turn_off}} في المكان نفسه.",

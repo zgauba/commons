@@ -10,10 +10,12 @@ const { pushBackend, fakePush } = require("./push-backend");
 // dev: fakePush options · lang: "ar" for Arabic
 async function sgnBackend(page, back = {}, dev = {}, lang) {
   const b = pushBackend(back);
-  const st = { member: !!back.member, home: back.home || null };
-  const me = () => Object.assign({}, MEMBER_NO_HOME, { home: st.home });
+  // joined: the account's joined_at as jc_me_get returns it (set at join; an existing member's is left out)
+  const st = { member: !!back.member, home: back.home || null, joined: null };
+  const me = () => Object.assign({}, MEMBER_NO_HOME, { home: st.home },
+    st.joined ? { account: Object.assign({}, MEMBER_NO_HOME.account, { joined_at: st.joined }) } : {});
   b.rpc.jc_me_get = (a, c) => (!c.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(me()) : raise("NOT_MEMBER"));
-  b.rpc.jc_join_v2 = () => { st.member = true; return ok(me()); };
+  b.rpc.jc_join_v2 = () => { st.member = true; st.joined = new Date().toISOString(); return ok(me()); };
   b.rpc.jc_display_name_set = () => ok(me());
   b.rpc.jc_home_claim_v2 = (a) => { st.home = Object.assign({}, HOME_V12_NO_PIN, { number: a.p_number }); return ok(me()); };
   b.rpc.jc_home_pin_set = (a) => { st.home = Object.assign({}, st.home, { lat: a.p_lat, lng: a.p_lng, pin_set_at: "2026-12-19T10:00:00Z" }); return ok(me()); };
@@ -49,6 +51,12 @@ async function claimHome(page) {
   await page.locator("#cnsHome").check();
   await page.locator("#go").click();
 }
+// FRM-d row 10: the end of sign-up is the Commons home; a new member's See What's On card shows there at once
+async function atCommonsHome(page, card = true) {
+  await expect(page).toHaveURL(/\/commons\/$/);
+  await expect(page.locator("#hub")).toBeVisible();
+  if (card) await expect(page.locator('#fyList a.fy[data-frmd="events"]')).toBeVisible();
+}
 async function savePin(page) {
   await expect(page.locator("#savePin")).toBeVisible();
   await page.locator("#savePin").click();
@@ -62,4 +70,4 @@ async function signUpToPin(page, back, dev, lang) {
   return r;
 }
 
-module.exports = { sgnBackend, toAccountStep, createAccount, claimHome, savePin, signUpToPin };
+module.exports = { sgnBackend, toAccountStep, createAccount, claimHome, savePin, signUpToPin, atCommonsHome };

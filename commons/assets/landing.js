@@ -555,6 +555,60 @@ function inbWire(box){
 
 
 /* === FRM-d (Start Here cards) additions === */
+/* docs/plans/FRM-d-contract.md rows 1–5. Two For You "Start Here" cards, right after the to-dos and before the notifications card: "Put Your Home on the Map"
+   while the home has no pin (any account age; done = the server's pin_set_at), and "See What's On" in the account's
+   first 14 days with Events on (done = tapped). Each has a Dismiss beside its link (the NTB3 / INB place). Done and
+   dismissed are kept on this phone only (one storage key, no call); a browser that refuses storage keeps them in
+   memory until the page closes. Hooked in by wrapping ahsCard and fyCardHtml (HDR-b's pattern), so no existing line
+   changes. */
+var FRMD_KEY = "jc_frmd_gone", FRMD_DAYS = 14, frmdMem = {};
+function frmdRead(){
+  try { var v = JSON.parse(localStorage.getItem(FRMD_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; }
+  catch (e) { return {}; }
+}
+function frmdGone(k){ return frmdMem[k] === true || frmdRead()[k] === true; }
+function frmdSetGone(k){
+  frmdMem[k] = true;
+  try { var v = frmdRead(); v[k] = true; localStorage.setItem(FRMD_KEY, JSON.stringify(v)); } catch (e) {}
+}
+/* joined in the last 14 days, on this phone's clock; a missing or bad date is never "new" (fail closed) */
+function frmdNew(){
+  var a = hubMe && hubMe.account, t = a && typeof a.joined_at === "string" ? Date.parse(a.joined_at) : NaN;
+  if (isNaN(t)) return false;
+  var age = Date.now() - t;
+  return age > -864e5 && age <= FRMD_DAYS * 864e5;
+}
+function frmdCards(card){
+  if (hubHome && typeof hubHome === "object" && !hubHome.pin_set_at && !frmdGone("pin")) {
+    card({ frmd: "pin", cls: "todo", ic: "house", k: "frmd_k", t: jcT("frmd_pin_t"), m: jcT("frmd_pin_m"),
+           href: "home/?view=pin&next=" + encodeURIComponent("../") });
+  }
+  if (fyOn("events") && frmdNew() && !frmdGone("events")) {
+    card({ frmd: "events", cls: "todo", ic: "events", k: "frmd_k", t: jcT("frmd_ev_t"), m: jcT("frmd_ev_m"), href: "events/" });
+  }
+}
+var frmdAhsCard = ahsCard;
+ahsCard = function(card){ frmdCards(card); frmdAhsCard(card); };
+var frmdFyCardHtml = fyCardHtml;
+fyCardHtml = function(c){
+  var h = frmdFyCardHtml(c);
+  if (!c.frmd) return h;
+  var x = '<button class="btn ghost fyseen" type="button" data-frmd-x="' + esc(c.frmd) + '" aria-label="' +
+    esc(jcFmt("frmd_dismiss_aria", { t: c.t })) + '">' + esc(jcT("frmd_dismiss")) + '</button>';
+  return h.replace(/^<li><a /, '<li class="fynews"><a data-frmd="' + esc(c.frmd) + '" ').replace(/<\/li>$/, function(){ return x + '</li>'; });
+};
+document.addEventListener("click", function(e){
+  var t = e.target.closest && e.target.closest("#fyList a[data-frmd], #fyList button[data-frmd-x]");
+  if (!t) return;
+  if (t.tagName === "A") {                            /* followed: See What's On is done; the pin is done only once saved */
+    if (t.getAttribute("data-frmd") === "events") frmdSetGone("events");
+    return;
+  }
+  var sib = t.closest("li").nextElementSibling, nx = sib && sib.querySelector("a.fy");
+  var next = nx ? nx.getAttribute("href") : null;
+  frmdSetGone(t.getAttribute("data-frmd-x"));
+  if (mode === "hub") { renderForYou(); inbFocus(next, null); }   /* no call: the next card's link, else the For You heading */
+});
 /* === end FRM-d === */
 
 /* === RCN (re-consent) additions === */

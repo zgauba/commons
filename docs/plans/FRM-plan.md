@@ -83,3 +83,15 @@ Seven intros (the home's tiles), option B, first under the module heading, "seen
   nothing) when its heading string is missing, and both ship in the same deploy.
 - RCN collision: S3 marker; RCN wins (row 5).
 - Rollback: revert the PR; leftover `jc_intro_*` flags on phones are harmless.
+
+## FRM-d plan (2026-12-23)
+Contract `FRM-d-contract.md`; shared-file hooks `FRM-d-shared-changes.md` (S1, S2 in `landing.js`).
+- Two Start Here cards in For You: "Put Your Home on the Map" (only while the home has no pin) and "See What's On"
+  (account joined ≤ 14 days ago, Events on). Placed after the to-dos, before the notifications card.
+- Done: pin from `home.pin_set_at`; See What's On when tapped. Dismiss on either. Done / dismissed kept on this phone
+  only (no server state, no migration; `jc_prefs_set` rejected: whole-object replace races My Home's bar settings).
+- Prior art: For You card (`fyCardHtml`), NTB3 Dismiss beside the link (`ntbDismissHtml`, `.fyseen`), INB focus after a
+  dismiss (`inbFocus`), NTB phone flag (`ntbDismissed`). Screen to match: the NTB3 notifications card (MATCH).
+- Marker blocks: `landing.js` `/* === FRM-d (Start Here cards) additions === */`; `strings/frm.js` an FRM-d block in the
+  EN and AR objects (beside FRM-b's and FRM-c's). No CSS: reuses `.fy`, `.fynews`, `.fyseen`.
+- Open: Q1 (end sign-up on the Commons home instead of My Home), see the contract.

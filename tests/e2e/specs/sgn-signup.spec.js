@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { HOME_V12, HOME_V12_NO_PIN } = require("./stub");
 const { EP1, KEY1 } = require("./push-backend");
-const { sgnBackend, toAccountStep, createAccount, claimHome, savePin } = require("./sgn-flow");
+const { sgnBackend, toAccountStep, createAccount, claimHome, savePin, atCommonsHome } = require("./sgn-flow");
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
 const step = (page) => page.locator("#sgnStep");
@@ -19,7 +19,7 @@ async function signIn(page, next) {
 }
 
 // ---------- row 1: the order, with the counter on each screen ----------
-test("row 1: account (1 of 4) → Your Home (2 of 4) → Pin (3 of 4) → Stay in the loop (4 of 4) → My Home", async ({ page }) => {
+test("row 1: account (1 of 4) → Your Home (2 of 4) → Pin (3 of 4) → Stay in the loop (4 of 4) → the Commons home", async ({ page }) => {
   await sgnBackend(page, {}, { ua: ANDROID });
   await toAccountStep(page);
   await expect(step(page)).toHaveText("Step 1 of 4");
@@ -38,9 +38,8 @@ test("row 1: account (1 of 4) → Your Home (2 of 4) → Pin (3 of 4) → Stay i
   await expect(step(page)).toHaveText("Step 4 of 4");
   await expect(page.locator("#loopOn")).toBeVisible();
   await page.locator("#loopLater").click();
-  await expect(page.locator(".homehead")).toBeVisible();
+  await atCommonsHome(page);                                                 // FRM-d row 10: sign-up ends on the Commons home
   await expect(step(page)).toHaveCount(0);
-  await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");   // MH3: My Home opens on Household
 });
 
 test("row 1: Arabic counters on all four screens, right-to-left", async ({ page }) => {
@@ -69,7 +68,7 @@ test("row 2: step 4 has no See the steps link (iPhone Safari), and changing a pi
   await expect(page.locator('#loop a[href$="help/install/"]')).toHaveCount(0);
   await expect(page.locator("#loop")).not.toContainText("See the steps");
   await page.locator("#loopLater").click();
-  await expect(page.locator(".homehead")).toBeVisible();
+  await atCommonsHome(page);                                                 // FRM-d row 10
   await page.goto("home/?view=pin");                                         // move an existing pin
   await expect(step(page)).toHaveCount(0);
   await savePin(page);
@@ -82,16 +81,15 @@ for (const [what, back, dev] of [
   ["this device already on", { endpoints: [EP1] }, { ua: ANDROID, existing: { endpoint: EP1, key: KEY1 } }],
   ["no push key on the server", { key: null }, { ua: ANDROID }],
 ]) {
-  test(`row 3: ${what} → Your Home "2 of 3", Pin "3 of 3", then My Home (no step 4)`, async ({ page }) => {
+  test(`row 3: ${what} → Your Home "2 of 3", Pin "3 of 3", then the Commons home (no step 4)`, async ({ page }) => {
     await sgnBackend(page, back, dev);
     await createAccount(page);
     await expect(step(page)).toHaveText("Step 2 of 3 — village, type, number");
     await claimHome(page);
     await expect(step(page)).toHaveText("Step 3 of 3 — your home on the map");
     await savePin(page);
-    await expect(page.locator(".homehead")).toBeVisible();
+    await atCommonsHome(page);                                               // FRM-d row 10
     await expect(page.locator("#loop")).toHaveCount(0);
-    await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
   });
 }
 
