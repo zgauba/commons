@@ -46,3 +46,14 @@ Critical 0, High 0.
 | 3 | LOW | After a bfcache Back, `hubHome` is not re-read, so a pin card could linger if the home was pinned via My Home and the member came back with Back | Accepted: rare; the card's own pin flow ends with a full load of the Commons home (row 2 test) |
 | 4 | LOW | The FRM-d opening marker line had text appended | Fixed: marker line restored, the comment is a new line |
 | 5 | LOW | No test for the exact 14-day boundary, a future `joined_at`, or the legacy Pin My Home path | Accepted: 3 days / 15 days / missing / bad date cover the rule |
+
+## Final round (2026-12-24, head dca89e9, after origin/main with FRM-b, FRM-c, RCN-b)
+- Evaluator round 1: rows 1–7 and 10 PASS; row 8 FAIL only for "CI still running" (CI then 14/14 green on dca89e9); row 9 HUMAN, accepted by Zeeshan 2026-12-24 (contract line). 317 local passed, 0 failed; RCN coexistence: `rcn` + `cns-consent` 33 passed.
+- code-reviewer on the merged head: 0 critical / 0 high / 0 medium / 1 low.
+  - L1 `jc_frmd_gone` is one flag per phone, so a dismiss on a shared phone hides the card for the next member too: **accepted**, the plan keeps done/dismissed "on this phone only" (NTB pattern); a pin card only shows while that member's home has no pin.
+- Merged on Zeeshan's typed "merge" (evaluator verdict NOT READY only for CI timing + the HUMAN row he accepted).
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=dca89e936b760f41ab5f05c20eef1783b0f627a2 contract=955077ac
+CODE-REVIEW: critical=0 high=0 head=dca89e936b760f41ab5f05c20eef1783b0f627a2
