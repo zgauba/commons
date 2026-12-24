@@ -185,7 +185,7 @@ test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
   const off = Object.assign({}, ALL_ON, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: false }])) });
   const mb = marketBackend({ enabled: false });
   await stubBackend(page, { rpc: Object.assign({}, petsBackend().rpc, courtsBackend().rpc, communityBackend({ config: off }).rpc, mb.rpc,
-    { jc_config_get: () => ok(off) }) });
+    { jc_config_get: () => ok(off) }), intro: true });
   await signIn(page);
   for (const lang of ["en", "ar"]) {
     await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
@@ -198,6 +198,8 @@ test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
     for (const [url, offSel] of [["marketplace/", "#mkOff"], ["pets/", "#ptOff"], ["bookings/", "#bkOff"], ["community/", "#cmOff"], ["cats/", "#caOff"]]) {
       await page.goto(url);
       await expect(page.locator(offSel)).toBeVisible();                     // the module's off screen
+      await expect(page.locator(".intro"), url + " off: no intro (FRM-c)").toHaveCount(0);
+      expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("jc_intro_")))).toEqual([]);
       await expect(page.locator("#jcHelpBtn"), url + " off").toHaveCount(0);
       await expect(page.locator("#ftHelp"), url + " off").toHaveAttribute("href", re(""));
     }

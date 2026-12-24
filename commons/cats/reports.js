@@ -99,7 +99,8 @@ function reportsTabHtml(){
   else if (rq.show === "closed" && !closed) body = rq.closed && rq.closed.err
     ? '<div class="row"><button class="btn ghost" type="button" id="rqRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>'
     : '<p class="help">' + esc(jcT("working")) + '</p>';
-  else if (!list.length) body = '<p class="help" id="rqNone" role="status">' + esc(jcT(rq.show === "open" ? "ca_rq_none" : "ca_rq_none_closed")) + '</p>';
+  else if (!list.length) body = rq.show === "open" ? jcEmptyHtml("rqNone", "frm_ca_rq", { attrs: ' role="status"' })
+    : '<p class="help" id="rqNone" role="status">' + esc(jcT("ca_rq_none_closed")) + '</p>';
   else body = jcEntriesHtml({ id: "rqList", items: list.map(rqEntry),
     afterHtml: rq.show === "closed" ? '<p class="help">' + esc(jcT("ca_rq_closed_kept")) + '</p>' : '' });
   if (!canEdit()) return '<p class="help" id="rqVolHelp">' + esc(jcT("hv2_rq_vol_help")) + '</p>' + body;   /* HV2b */

@@ -79,6 +79,12 @@ const CONFIG = {
 async function stubBackend(page, opts = {}) {
   await page.addInitScript(NET_TRACKER);           // settle.js: lets a test wait for the page's requests to finish
   // === FRM-c (module intro) additions ===
+  // every module intro counts as seen, so existing specs see today's screens; { intro: true } turns that off (FRM-c's own tests)
+  if (opts.intro !== true) {
+    await page.addInitScript(() => {
+      try { ["events", "bookings", "marketplace", "borrow", "pets", "cats", "community"].forEach((k) => localStorage.setItem("jc_intro_" + k, "1")); } catch (e) {}
+    });
+  }
   // === end FRM-c ===
   const calls = [];
   const escaped = [];

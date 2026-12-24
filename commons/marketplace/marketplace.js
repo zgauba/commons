@@ -244,7 +244,7 @@ var VIEWS = {
   },
 
   list: function(){
-    var html = jcModHead(areaKey(), jcModTitle(areaKey())) +
+    var html = jcModHead(areaKey(), jcModTitle(areaKey())) + (tab === "sell" || tab === "borrow" ? jcIntroHtml(areaKey()) : "") +
       jcTabsHtml("mktab-", tabs(), tab, function(t){ return jcT("mk_tab_" + t); }, jcModName(areaKey()), "mkBody") + msgBox();
     function wireTabs(){
       jcTabsWire("mktab-", tabs(), function(t){

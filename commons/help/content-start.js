@@ -66,6 +66,10 @@ Object.assign(JC_HELP.text, {
             "Ask for the reset in Safari.",
             "Set the new password there.",
             "Then sign in inside the app." ]] ] },
+        { id: "first-visit", h: "The first time you open a part of the app", b: [
+          ["ul", [
+            "A short box at the top says what you can do there.",
+            "Tap {{frm_in_ok}} to hide it on this phone." ]] ] },
         { id: "app", h: "Save Commons as an app", b: [
           ["ul", [
             "Commons works in your browser, and works better as an app on your Home Screen.",
@@ -141,6 +145,10 @@ Object.assign(JC_HELP.text, {
             "اطلب إعادة التعيين في سفاري.",
             "عيّن كلمة المرور الجديدة هناك.",
             "ثم سجّل الدخول داخل التطبيق." ]] ] },
+        { id: "first-visit", h: "أول مرة تفتح فيها جزءاً من التطبيق", b: [
+          ["ul", [
+            "يظهر في أعلى الصفحة مربع قصير يوضح ما يمكنك فعله فيها.",
+            "اضغط «{{frm_in_ok}}» لإخفائه على هذا الهاتف." ]] ] },
         { id: "app", h: "احفظ كومنز كتطبيق", b: [
           ["ul", [
             "يعمل كومنز في المتصفح، ويعمل بشكل أفضل كتطبيق على شاشتك الرئيسية.",

@@ -129,6 +129,7 @@ function logListBody(key){
   /* code review M1/M2: a failed load says so and offers Retry (first page) or keeps "Show older" (later pages) */
   var err = L.err && !L.loading ? '<p class="notice" data-logerr>' + esc(jcErrTextFor("ca_err_", L.err)) + '</p>' : '';
   if (err && !L.items.length) return h2 + err + '<div class="acts"><button class="btn ghost" type="button" data-lretry="' + esc(key) + '">' + esc(jcT("ca_l_retry")) + '</button></div>';
+  if (key === "all:all" && !L.items.length) return h2 + jcEmptyHtml("caLogNone", "frm_ca_log", { b: "ca_l_log", attrs: ' data-lognone' });   /* FRM-b: the All chip only */
   var left = typeof window.L !== "undefined" ? LOG_MINIS : 0;      /* window.L = Leaflet (L here is the list) */
   return err + jcEntriesHtml({ heading: head, items: L.items.map(function(it){
       var pin = (it.kind === "sighting" || it.kind === "incident") && finite(it.lat) && finite(it.lng);
