@@ -19,3 +19,7 @@ commonly used spelling for neighbors".
 - Local (Chromium mobile, 2 workers): the 14 changed specs + strings-parity, hlp-help, frm-empty, rcn, fym: 671 passed, 0 failed.
 - No screenshots: same words, one letter added; layout untouched.
 - Help pages: already spelled "neighbour"; nothing else to change.
+
+## CI flake fixed (not retried)
+- `e2e-webkit` shard 2 failed once: `frm-empty.spec.js` "ar intro bookings" at the "first thing after the heading" check (received `null`). Not touched by this PR. Cause: a one-shot `evaluate` read (no auto-retry) while the Bookings view redraws once more after the intro first shows. Fix: the read is now `expect.poll`, the same check retried until the page settles; nothing loosened.
+- Local WebKit: the 20 intro tests ×5 (`--repeat-each=5`): 100 passed.

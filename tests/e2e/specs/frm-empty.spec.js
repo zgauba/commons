@@ -320,7 +320,8 @@ for (const lang of ["en", "ar"]) {
       // row 1: first thing under the heading, a labelled region, heading + 3 rows + Help link + Got It
       await expect(page.locator("#view > #jcIntro_" + m.key)).toHaveCount(1);
       // first thing after the heading and its (empty) message box
-      expect(await page.locator("#view > h1.modh").evaluate((h) => { let n = h.nextElementSibling; if (n && n.id === "msg") n = n.nextElementSibling;
+      // polled: the view can redraw once more after the intro first shows (Bookings on WebKit), so one read can land mid-redraw
+      await expect.poll(() => page.locator("#view > h1.modh").evaluate((h) => { let n = h.nextElementSibling; if (n && n.id === "msg") n = n.nextElementSibling;
         return n ? n.id : null; })).toBe("jcIntro_" + m.key);
       await expect(box).toHaveClass(/\bexplain\b.*\bintro\b|\bintro\b.*\bexplain\b/);
       expect(await box.evaluate((n) => n.tagName)).toBe("SECTION");
