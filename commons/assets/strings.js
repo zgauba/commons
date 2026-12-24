@@ -14,14 +14,14 @@ var JC_STRINGS = {
     dir: "ltr",
     lang: "en",
     brand: "Jubail Commons",
-    tagline: "Community celebrations, bookings and more — by neighbors, for neighbors.",
+    tagline: "Community celebrations, bookings and more — by neighbours, for neighbours.",
     toggle_label: "ع", lang_switch_name: "العربية",   /* HLF: the compact language button (Zeeshan 2026-12-20, his NTB pick A) */
     module_events: "Events",
     module_events_desc: "Community celebrations, mapped. Sign your home up and manage your own listing.",
     module_bookings: "Bookings",
     module_bookings_desc: "Book community courts and pitches.",
     module_pets: "Pets",   /* RM: Jubail's "Pets of Jubail" is its own config title now */
-    module_pets_desc: "The neighborhood pet directory.",
+    module_pets_desc: "The neighbourhood pet directory.",
     module_community: "The Community",
     /* platform entry (signed out) is community-agnostic: generic titles where the
        module title names a community ("Pets of Jubail" → "Pets") */
@@ -33,7 +33,7 @@ var JC_STRINGS = {
     cta_pets: "See Pets",
     cta_cats: "See Cats",
     module_cats: "Community Cats",   /* CC-1 */
-    module_cats_desc: "The neighborhood cat programme: feeding, care and the cat register.",
+    module_cats_desc: "The neighbourhood cat programme: feeding, care and the cat register.",
     feat_cats: "Cats",
     coming_soon: "Coming Soon",
     archive_open: "Open the Map",
@@ -41,7 +41,7 @@ var JC_STRINGS = {
     /* credit = before + <linked name → career page> + after (split so AR word order works) */
     credit_before: "Made by ",
     credit_name: "Zeeshan",
-    credit_after: ", your neighbor in Jubail Island",
+    credit_after: ", your neighbour in Jubail Island",
     /* nav (T5) */
     nav_home: "Commons",
     nav_my_home: "My Home",
@@ -49,13 +49,13 @@ var JC_STRINGS = {
     nav_admin: "Admin",
     /* platform entry, signed out (T5.0a, wireframe band 01) */
     platform_brand: "Commons",
-    platform_lede: "Neighborhood software, run by neighbors.",
+    platform_lede: "Neighbourhood software, run by neighbours.",
     choose_community: "Join Your Community",
     landing_signup: "Sign Up",
     community_signin: "Sign In",
     community_join: "Join",
     /* honest scope, no call to action (Zee 2026-11-03: one community; expansion is far off) */
-    your_community: "Commons is starting small: for now it's just Jubail Island. More neighborhoods may follow one day.",
+    your_community: "Commons is starting small: for now it's just Jubail Island. More neighbourhoods may follow one day.",
     /* account + join (T5.0a) */
     nav_sign_in: "Sign In",
     nav_account: "Account",
@@ -122,7 +122,7 @@ var JC_STRINGS = {
     sort_here: "Nearest Me",
     sort_no_pin: "Pin your home on My Home to sort from it.",
     sort_dist: "≈ {d}",
-    pin_privacy: "Neighbors see your house number on the map, nothing else.",
+    pin_privacy: "Neighbours see your house number on the map, nothing else.",
     pin_sat: "Satellite",
     pin_street: "Street",
     mh_title: "My Home",

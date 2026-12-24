@@ -119,7 +119,7 @@ body.evfit main{padding-bottom:0}
 .gauge i.on{background:var(--jc-accent)}
 /* "Map Labels": a button over the map, the key in a popup window (5b.2) */
 /* dialog.sheet: shared, in app.css */
-/* "They're Out of Treats": a text link like Directions / Google Maps (red = it tells a neighbor something) */
+/* "They're Out of Treats": a text link like Directions / Google Maps (red = it tells a neighbour something) */
 .pop .rep{font:inherit; font-weight:700; color:var(--jc-danger); background:none; border:0; padding:4px 0; cursor:pointer; text-decoration:underline}
 .pop .rep:disabled{opacity:.5; cursor:progress}
 

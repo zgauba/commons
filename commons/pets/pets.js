@@ -753,7 +753,7 @@ function waText(p){
   if (sent !== null && outAlone(p)) return jcFmt(sent ? "pt_wa_out_note" : "pt_wa_out", { n: p.name, s: speciesText(p), t: sent, u: petUrl(p) });
   if (sent !== null) return jcFmt(sent ? "pt_wa_seen_note" : "pt_wa_seen", { n: p.name, s: speciesText(p), t: sent, u: petUrl(p) });
   /* otherwise a missing pet (shareOn). The home goes into a message only when the household shares its own pet:
-     neighbors' shares carry the Commons link, where the home is shown under the server's rules (security review M1,
+     neighbours' shares carry the Commons link, where the home is shown under the server's rules (security review M1,
      Zee 2026-11-11) */
   var where = p.mine === true ? homeText(p.home) : "";
   var good = pv2GoodLabels(p);           /* PV2c (Q3): a finder reading only WhatsApp needs "Please don't feed me" */

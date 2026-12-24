@@ -22,7 +22,7 @@ test("signed out: platform entry with Sign Up + Sign In and a Join per community
   const { calls, escaped } = await stubBackend(page);
   await page.goto("./");
   await expect(page.locator("#brand")).toHaveText("Commons");
-  await expect(page.locator("#tagline")).toHaveText("Neighborhood software, run by neighbors.");
+  await expect(page.locator("#tagline")).toHaveText("Neighbourhood software, run by neighbours.");
   await expect(page.locator("#feats li")).toHaveCount(7);
   await expect(page.locator("#feats li svg.ico")).toHaveCount(7);
   // HDS (Zeeshan 2026-12-22): the hub's tile order (HDR) — Events, Bookings, Marketplace, Borrow, Pets, Cats, The Community
@@ -34,13 +34,13 @@ test("signed out: platform entry with Sign Up + Sign In and a Join per community
   await expect(page.locator("#feats a.tile[href='#chooseTitle']")).toHaveCount(7);  // LV2: signed out, each tile leads to Join
   await expect(page.locator(".community svg.ico")).toHaveCount(1);
   await expect(page.getByText(/Zero-PII/)).toHaveCount(0);  // removed 2026-11-03
-  await expect(page.locator("#yours")).toHaveText("Commons is starting small: for now it's just Jubail Island. More neighborhoods may follow one day.");
+  await expect(page.locator("#yours")).toHaveText("Commons is starting small: for now it's just Jubail Island. More neighbourhoods may follow one day.");
   await expect(page.locator("#yours a")).toHaveCount(0);  // no call to action
   for (const id of ["#yours"]) {
     expect(await page.locator(id).evaluate((n) => getComputedStyle(n).textAlign)).toBe("center");
   }
   expect(await page.locator("footer").evaluate((n) => getComputedStyle(n).textAlign)).toBe("center");
-  await expect(page.locator("#credit")).toHaveText("Made by Zeeshan, your neighbor in Jubail Island");
+  await expect(page.locator("#credit")).toHaveText("Made by Zeeshan, your neighbour in Jubail Island");
   await expect(page.locator("#credit a")).toHaveText("Zeeshan");
   await expect(page.locator("#credit a")).toHaveAttribute("href", "https://zeeshangauba.com/");
   const card = page.locator(".community[data-community=jubail]");

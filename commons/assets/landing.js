@@ -554,7 +554,6 @@ function inbWire(box){
 }
 
 
-/* === FRM-d (Start Here cards) additions === */
 /* docs/plans/FRM-d-contract.md rows 1–5. Two For You "Start Here" cards, right after the to-dos and before the notifications card: "Put Your Home on the Map"
    while the home has no pin (any account age; done = the server's pin_set_at), and "See What's On" in the account's
    first 14 days with Events on (done = tapped). Each has a Dismiss beside its link (the NTB3 / INB place). Done and
@@ -609,9 +608,7 @@ document.addEventListener("click", function(e){
   frmdSetGone(t.getAttribute("data-frmd-x"));
   if (mode === "hub") { renderForYou(); inbFocus(next, null); }   /* no call: the next card's link, else the For You heading */
 });
-/* === end FRM-d === */
 
-/* === RCN (re-consent) additions === */
 /* A new version of the Privacy Policy + Terms is listed but not in force yet: one note on the Commons home (the AG-1
    role note's look), until the member agrees or the version takes effect (then the consent screen takes over).
    No dismiss: Terms §17 says they are asked to accept. Never a For You card. */
@@ -624,7 +621,6 @@ function renderConsentNote(){
     '<div class="acts row"><a class="go" id="rcnReview" href="account/?view=consent&amp;next=..%2F">' + esc(jcT("rcn_review")) + '</a></div></div>' : "";
   box.hidden = !u;
 }
-/* === end RCN === */
 
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");

@@ -286,7 +286,7 @@ test("row 4 no claimed home on the hub: the spot holds the tagline shown there t
   await expect(page.locator("#tagline")).toHaveText("Villa 12 · Ain Al Maha");
   // the hub never opens for a member with no home (it goes on to My Home), so draw it the way it draws itself without one
   await page.evaluate(() => { hubHome = null; render(); });
-  await expect(page.locator("#tagline")).toHaveText("Community celebrations, bookings and more — by neighbors, for neighbors.");
+  await expect(page.locator("#tagline")).toHaveText("Community celebrations, bookings and more — by neighbours, for neighbours.");
   const h = await homeLine(page, "en");
   expect(h.line.t, "under the icons").toBeGreaterThanOrEqual(h.actions.b - 0.5);
   expect(Math.abs(h.line.r - h.actions.r), "end edge").toBeLessThanOrEqual(1.5);

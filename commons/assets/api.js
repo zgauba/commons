@@ -603,7 +603,6 @@ function jcConsentBoxHtml(kind, root, checked){
   return '<label class="check cns"><input type="checkbox" id="' + id + '" required' + (checked ? ' checked' : '') + '> <span>' + text + '</span></label>';
 }
 
-/* === RCN (re-consent) additions === */
 /* docs/plans/RCN-contract.md. jc_me_get's consent key (RCN-a): { needed, version, upcoming: { version, published } | null }.
    needed = the member doesn't hold the join documents in force: every page sends them to account/?view=consent until
    they agree (Zeeshan 2026-12-23: blocked), except the pages that are their way out or what they're asked to read. */
@@ -645,4 +644,3 @@ function jcGoConsentScreen(){
 }
 /* the consent screen's "?" and footer Help link */
 JC_HELP_PAGE.terms = "getting-started/#terms-change";
-/* === end RCN === */

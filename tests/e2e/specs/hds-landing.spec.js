@@ -4,7 +4,7 @@ const { test, expect } = require("@playwright/test");
 const { stubBackend, raise } = require("./stub");
 
 const ACCENT = "rgb(62, 155, 118)";                          // --jc-accent #3e9b76
-const LEDE = { en: "Neighborhood software, run by neighbors.", ar: "برمجيات الحي، يديرها الجيران." };
+const LEDE = { en: "Neighbourhood software, run by neighbours.", ar: "برمجيات الحي، يديرها الجيران." };
 const BRAND = { en: "Commons", ar: "كومنز" };
 
 async function signedOut(page, lang, width, height) {

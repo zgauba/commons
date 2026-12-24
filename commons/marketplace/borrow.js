@@ -36,7 +36,7 @@ function bStateLineHtml(c){
   return jcMetaHtml(freshText(c), "fresh");          /* the first line already says Available */
 }
 
-/* ---------- an item's page: a neighbor ---------- */
+/* ---------- an item's page: a neighbour ---------- */
 function bVisitorHtml(l){
   var h = bHome(l.home), r = hObj(l.my_request) ? l.my_request : null, st = r && r.state, b = '';
   if (st === "active") {
@@ -139,7 +139,7 @@ function wireBorrowListing(l){
   var di = el("mkBDate");
   if (di) { di.value = (bAct && bAct.date) || ""; di.addEventListener("input", function(){ if (bAct) bAct.date = di.value; }); }
   on("mkBDateKeep", function(){ bAct = null; draw(); });
-  /* a neighbor */
+  /* a neighbour */
   on("mkBAsk", function(){ bAct = { kind: "ask", loan: newId() }; draw(); var g = el("mkBAskGo"); if (g) g.focus(); });
   on("mkBAskKeep", function(){ bAct = null; draw(); var b = el("mkBAsk"); if (b) b.focus(); });
   on("mkBAskGo", function(){

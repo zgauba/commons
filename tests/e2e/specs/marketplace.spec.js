@@ -106,7 +106,7 @@ test("posting: one-tap category among 12, price for sale only, 2 photos, the num
 
   // no number: the form says it's needed and sends nothing
   await page.locator("#mkSave").click();
-  await expect(page.locator("#msg")).toHaveText("Add your WhatsApp number. That's how neighbors reach you.");
+  await expect(page.locator("#msg")).toHaveText("Add your WhatsApp number. That's how neighbours reach you.");
   await expect(page.locator("#mkNumber")).toBeFocused();
   expect(named(calls, "jc_market_save")).toEqual([]);
   // a wrong one: said, nothing sent
@@ -317,7 +317,7 @@ test("Mine: check-in cards, a lapsed one says it's hidden, an ended one with Rel
   await expect(page.locator("#mkRelistNumber")).toBeFocused();
   await expect(page.locator("#mkRelistWho")).toContainText("Commons deletes it when the listing closes or expires.");
   await page.locator("#mkRelistGo").click();
-  await expect(page.locator("#msg")).toHaveText("Add your WhatsApp number. That's how neighbors reach you.");
+  await expect(page.locator("#msg")).toHaveText("Add your WhatsApp number. That's how neighbours reach you.");
   expect(named(calls, "jc_market_relist")).toEqual([]);
   await page.locator("#mkRelistNumber").fill("+971 55 000 1111");
   await page.locator("#mkRelistGo").click();

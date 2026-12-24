@@ -380,7 +380,7 @@ test("the footer (credit + Ideas & Feedback for members) is on every page; hidde
     await page.goto(path);
     const f = page.locator("#jcFooter");
     await expect(f).toBeVisible();
-    await expect(f.locator("#credit")).toHaveText("Made by Zeeshan, your neighbor in Jubail Island");
+    await expect(f.locator("#credit")).toHaveText("Made by Zeeshan, your neighbour in Jubail Island");
     await expect(f.locator("#credit a")).toHaveAttribute("href", "https://zeeshangauba.com/");
     await expect(f.locator("#fbLink")).toHaveAttribute("href", fb);
     await expect(page.locator("footer")).toHaveCount(1);                         // never two
@@ -396,7 +396,7 @@ test("the footer (credit + Ideas & Feedback for members) is on every page; hidde
 test("the footer on the sign-in page: the credit, no feedback link for someone signed out", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/");
-  await expect(page.locator("#jcFooter #credit")).toHaveText("Made by Zeeshan, your neighbor in Jubail Island");
+  await expect(page.locator("#jcFooter #credit")).toHaveText("Made by Zeeshan, your neighbour in Jubail Island");
   await expect(page.locator("#jcFooter #fbLink")).toHaveCount(0);
 });
 

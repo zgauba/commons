@@ -32,7 +32,7 @@ Object.assign(JC_STRINGS.en, {
     hv2_fy_fail: "Couldn't load your updates.", hv2_fy_retry: "Try Again",
     /* Explore: each tile's fixed line (H2) */
     hv2_tile_events: "Community events, mapped", hv2_tile_bookings: "Book courts and pitches",
-    hv2_tile_pets: "The neighborhood pet directory", hv2_tile_cats: "Feeding, care and the cat register",
+    hv2_tile_pets: "The neighbourhood pet directory", hv2_tile_cats: "Feeding, care and the cat register",
     hv2_tile_community: "Find a home in the community, get directions", hv2_tile_marketplace: "Buy, sell and give away",
     hv2_tile_borrow: "Borrow and lend among neighbours", hv2_tile_admin: "Run what your role looks after",
     /* What You Can Do Here: a bold lead, then the rest (H4; Marketplace and Borrow in the positive copy, H7) */

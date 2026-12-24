@@ -1,5 +1,5 @@
 // T5.2 PR 5b — event day: the household's two-sided switch + supply levels (every choice visible,
-// never a cycling button), neighbors' "they're out" reports + the household's banner, and the
+// never a cycling button), neighbours' "they're out" reports + the household's banner, and the
 // 2-minute refresh (here shortened) — all only from 2 h before the start until the end.
 const { test, expect } = require("@playwright/test");
 const { stubBackend } = require("./stub");
@@ -55,7 +55,7 @@ test("Out of Treats: one call with the state only, the pressed side moves, suppl
   await expect(myPin(page)).toHaveText("✕");
 });
 
-test("supply: one tap sets the level (supply only, never the state) and neighbors see it in the popup", async ({ page }) => {
+test("supply: one tap sets the level (supply only, never the state) and neighbours see it in the popup", async ({ page }) => {
   const { calls } = await openDay(page);
   await page.locator("#live [data-supply='1']").click();
   await expect(page.locator("#live [data-supply='1']")).toHaveAttribute("aria-pressed", "true");
@@ -98,7 +98,7 @@ test("2 h before the start the controls appear (the lead-in)", async ({ page }) 
   await expect(page.locator("#live .tog")).toBeVisible();
 });
 
-test("report a neighbor: asks first, one call, the button becomes a thank-you; never on your own or a done home", async ({ page }) => {
+test("report a neighbour: asks first, one call, the button becomes a thank-you; never on your own or a done home", async ({ page }) => {
   const { calls } = await openDay(page, {}, "map");
   const pins = page.locator("#map .leaflet-marker-icon");
   // dismissing the question sends nothing
@@ -153,7 +153,7 @@ test("a refused report says why and keeps the button", async ({ page }) => {
 test("reported household: banner on every tab; We're Not Out clears it", async ({ page }) => {
   const { calls } = await openDay(page, { reportsOpen: 1 }, "map");
   const banner = page.locator("#banner .alert");
-  await expect(banner).toContainText("A neighbor thinks Villa 12 is out of treats. Still going?");
+  await expect(banner).toContainText("A neighbour thinks Villa 12 is out of treats. Still going?");
   await page.locator("#tab-list").click();
   await expect(banner).toBeVisible();
   await page.locator("#notOut").click();
@@ -181,7 +181,7 @@ test("reported household: Yes, We're Out sets done and the banner goes", async (
     .toEqual([{ p_event: DAY_ID, p_state: "done", p_supply: null }]);
 });
 
-test("refresh: a neighbor going out shows up without moving the map you zoomed", async ({ page }) => {
+test("refresh: a neighbour going out shows up without moving the map you zoomed", async ({ page }) => {
   const { db } = await openDay(page, { refreshMs: 400, clock: true }, "map");
   const pin0 = page.locator("#map .leaflet-marker-icon .pin").nth(0);
   await expect(pin0).not.toHaveClass(/\bdone\b/);
@@ -304,7 +304,7 @@ test("Arabic: the switch, levels and banner are translated", async ({ page }) =>
   await expect(page.locator("#notOut")).toHaveText("لم تنفد بعد");
 });
 
-test("report a neighbor: the button still works after Leaflet re-renders the popup without a new popupopen", async ({ page }) => {
+test("report a neighbour: the button still works after Leaflet re-renders the popup without a new popupopen", async ({ page }) => {
   const { calls } = await openDay(page, {}, "map");
   await page.locator("#map .leaflet-marker-icon").nth(0).dispatchEvent("click");
   await expect(page.locator(".leaflet-popup .rep")).toBeVisible();

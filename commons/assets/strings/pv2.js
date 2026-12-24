@@ -28,7 +28,7 @@ Object.assign(JC_STRINGS.en, {
     pt2_count: "{n} / 80",
     /* the description, relabelled (Q6) */
     pt2_desc: "How to recognise them (optional)",
-    pt2_desc_help: "Color, markings, collar: anything that helps a neighbor spot them. Shown in the box while they're missing. Up to 280 characters.",
+    pt2_desc_help: "Color, markings, collar: anything that helps a neighbour spot them. Shown in the box while they're missing. Up to 280 characters.",
     /* the About tab */
     pt2_f_breed: "Breed", pt2_f_sex: "Sex", pt2_f_age: "Age", pt2_f_size: "Size",
     pt2_sx_male_yes: "Male · Neutered", pt2_sx_female_yes: "Female · Spayed", pt2_sx_unknown_yes: "Neutered or spayed",
@@ -47,7 +47,7 @@ Object.assign(JC_STRINGS.en, {
     /* PV2c: Good to know (amber) and Personality badges. Toggle labels are buttons (Title Case); chip labels are text */
     pt2_gt_h: "Good to know",
     pt2_gt_help: "Shown first, on the page and in the missing box.",
-    pt2_wand_help: "Wanderer: known to roam the neighborhood, no need to worry. Hidden while they're missing.",
+    pt2_wand_help: "Wanderer: known to roam the neighbourhood, no need to worry. Hidden while they're missing.",
     pt2_gtb_wanderer: "Wanderer", pt2_gtb_no_feed: "Please Don't Feed Me", pt2_gtb_ask_first: "Ask Before Petting",
     pt2_gtb_escape: "Escape Artist", pt2_gtb_good_dogs: "Good with Dogs", pt2_gtb_good_cats: "Good with Cats", pt2_gtb_good_kids: "Good with Kids",
     pt2_gtc_wanderer: "Wanderer", pt2_gtc_no_feed: "Please don't feed me", pt2_gtc_ask_first: "Ask before petting",

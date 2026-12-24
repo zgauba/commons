@@ -28,7 +28,7 @@ test("all healthy: one ✅ summary, every check in words, notices listed by home
   await expect(row(page, "Page views")).toContainText("412 page views.");
   await expect(row(page, "Locked out right now")).toContainText("Nobody.");
   await expect(row(page, "Wrong codes (whole platform)")).toContainText("3 wrong admin codes · 7 wrong join codes since");
-  await expect(row(page, "Activity")).toContainText("14 switch flips · 3 neighbor reports · 2 sign-up changes");
+  await expect(row(page, "Activity")).toContainText("14 switch flips · 3 neighbour reports · 2 sign-up changes");
   await expect(row(page, "Notifications")).toContainText("5 sent in the last 24 hours · phones removed (app deleted): 1.");   // WP-c
   await expect(row(page, "Notifications")).toHaveClass(/\bok\b/);
   await expect(page.locator(".hrow")).toHaveCount(10);

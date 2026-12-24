@@ -685,7 +685,7 @@ test("event page: the whole map fits between the tabs and the tab bar — no scr
 });
 
 test("event page: a long description shows two lines and More / Less; the RTL back arrow is mirrored", async ({ page }) => {
-  const long = Array(12).fill("Bring a lantern, meet neighbors, share sweets.").join(" ");
+  const long = Array(12).fill("Bring a lantern, meet neighbours, share sweets.").join(" ");
   const eb = eventsBackend({ rpc: { jc_event_get: () => ok({ event: Object.assign({}, LIVE, { description_en: long }),
     mine: null, stats: null, entries: ENTRIES }) } });
   await stubBackend(page, { rpc: eb.rpc });
