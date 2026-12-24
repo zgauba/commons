@@ -30,3 +30,13 @@ frm-empty 67/67 · 21-spec affected batch 748/748 (frm-empty, admin*, organizer-
   ≥ 8 px under a heading / help line / label). Without the fix it fails exactly #admEvNone, #ciNone, #hhNone, #suNone (EN + AR);
   with it 470 passed (frm-empty + admin, admin-households, admin-info, admin-signups, admin-events-chips; Chromium + WebKit).
 - Not changed: `frm_mk_rq` spells "neighbours" (FRM-a's live strings do too); the Marketplace help line says "neighbors". Left for a copy pass.
+
+## Final review and evaluator (2026-12-24)
+- `code-reviewer` on 95eae60: 0 Critical, 0 High, 0 Medium, 2 Low (gap bar of 8 px under headings is looser than 12; the
+  `^(No|Nothing)` check is EN-only in effect). Both accepted as notes. APPROVE.
+- Evaluator round 1 (0ee59f0): NOT READY (row 6 spacing, row 8 CI running). Round 2 (95eae60): READY, 9/9 PASS.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=95eae602fa9b7c0eb858b33763a2784fa61742e2 contract=00cd5497
+CODE-REVIEW: critical=0 high=0 head=95eae602fa9b7c0eb858b33763a2784fa61742e2
