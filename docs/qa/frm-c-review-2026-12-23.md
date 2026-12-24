@@ -20,3 +20,19 @@ Tier: screen logic. `code-reviewer` run on the uncommitted diff; `ai-tells-check
 | 5 | Low | Focus lost if a later async redraw replaces the heading after Got It | Not fixed; the redraw already happens in other flows (`jcFocusLast` restore in nav.js covers focused controls). Noted. |
 | 6 | Low | Marketplace/Borrow rows 2 name buttons that sit on the listing page | Accurate as written ("on a listing"). Left. |
 | 7 | Low | Help-target check is weak for bare paths | The `href` suffix assertion carries the real check. Left. |
+
+## Integration 2026-12-24
+- Merged main (FRM-b): conflicts in `tests/e2e/specs/frm-empty.spec.js` (rebuilt as main's file + the FRM-c section, imports
+  unioned) and `docs/plans/FRM-plan.md` (both sections kept). Shared changes S2 applied, S3 recorded (accepted by Zeeshan).
+- Code review on 6b9360a: 0/0, MEDIUM M1 (Got It wrote the flag under a prompt opened after the draw) → fixed in 688a0af with
+  a test step that fails without it. Re-reviews: 688a0af 0/0; eac7810 0/0 (event-day test: CI WebKit flake, coordinate tap
+  under a 300 ms redraw → dispatchEvent + wait for the geolocation request); 7f8a930 0/0 (LOW: Community copy said "search
+  by village" → 4b4cce4 "filter by village").
+- Evaluator round 1 (eac7810): NOT READY, rows 5 (never-shows proof gaps, Events-off dropped) and 6 (Community row 2 two
+  sentences). Fixed in 7f8a930 / 4b4cce4. Round 2 (4b4cce4): READY, 11/11 PASS.
+- Known: `docs/qa/frm-c/frmc-community-{en,ar}.png` show the old row-2 wording (style unchanged; row 7 is visual).
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=4b4cce4a9776e70154cdd83e365229082b3ad95b contract=44dfea8c
+CODE-REVIEW: critical=0 high=0 head=7f8a9301ae0e715df1b27c351061f6cbaac03280
