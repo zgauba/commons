@@ -45,7 +45,7 @@ Object.assign(JC_STRINGS.en, {
     frm_in_cats_2b: "Find feeding stations.", frm_in_cats_2t: "Open the {t} tab to see them.",
     frm_in_cats_3b: "Seen a stray?", frm_in_cats_3t: "Tap {b} to tell the coordinators.",
     frm_in_community_1b: "Find homes.", frm_in_community_1t: "The {t} tab shows every home that has joined.",
-    frm_in_community_2b: "Browse the list.", frm_in_community_2t: "Search {t} by house number or village.",
+    frm_in_community_2b: "Browse the list.", frm_in_community_2t: "Search {t} by house number, or filter by village.",
     frm_in_community_3b: "Read the Info pages.", frm_in_community_3t: "{t} holds pages your organizers write for residents.",
     /* === end FRM-c === */
     /* === FRM-d (Start Here cards) additions === */
@@ -113,7 +113,7 @@ Object.assign(JC_STRINGS.ar, {
     frm_in_cats_2b: "اعثر على نقاط الإطعام.", frm_in_cats_2t: "افتح تبويب «{t}» لتراها.",
     frm_in_cats_3b: "رأيت قطة ضالّة؟", frm_in_cats_3t: "اضغط «{b}» لتخبر المنسّقين.",
     frm_in_community_1b: "اعثر على المنازل.", frm_in_community_1t: "يعرض تبويب «{t}» كل منزل انضم.",
-    frm_in_community_2b: "تصفّح القائمة.", frm_in_community_2t: "ابحث في «{t}» برقم المنزل أو القرية.",
+    frm_in_community_2b: "تصفّح القائمة.", frm_in_community_2t: "ابحث في «{t}» برقم المنزل، أو اختر قرية.",
     frm_in_community_3b: "اقرأ صفحات المعلومات.", frm_in_community_3t: "يضم «{t}» صفحات يكتبها المنظمون للسكان.",
     /* === end FRM-c === */
     /* === FRM-d (Start Here cards) additions === */
