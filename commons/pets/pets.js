@@ -542,7 +542,7 @@ var VIEWS = {
 
   list: function(){
     dropMap();                                         /* a redraw (language, filter) builds a fresh map */
-    var html = jcModHead("pets", jcModTitle("pets")) +
+    var html = jcModHead("pets", jcModTitle("pets")) + jcIntroHtml("pets") +
       jcTabsHtml("pttab-", TABS, tab, function(t){ return jcT("pt_tab_" + t); }, jcModName("pets"), "ptBody") + msgBox();
     function wireTabs(){
       jcTabsWire("pttab-", TABS, function(t){ tab = t; setUrl(listUrl()); show("list"); });
