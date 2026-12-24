@@ -229,7 +229,8 @@ for (const lang of ["en", "ar"]) {
       expect(await line.evaluate((n) => n.tagName)).toBe("P");
       await expect(page.locator("#view p.notice.jcempty, #view p.notice#ciNone")).toHaveCount(0);   // row 1: Info's p.notice is gone
       expect(t(lang, s.key)).not.toMatch(/^(No|Nothing)\b/);
-      expect(t(lang, s.key)).not.toBe(t(lang, OLD[s.n]));
+      if (OLD[s.n] === "ca_l_none") expect(t(lang, s.key)).not.toBe(t(lang, OLD[s.n]));            // ca_l_none stays (other Log chips)
+      else expect(Object.prototype.hasOwnProperty.call(S[lang], OLD[s.n])).toBe(false);          // S1–S7: the replaced key is deleted
       if (s.b) await expect(line).toContainText(t(lang, s.b));                                      // row 2: the button's exact label
       await shot(page, `frm-b-${String(s.n).padStart(2, "0")}-${s.name}-${lang}.png`);
       if (s.tap && (lang === "en" || s.n === 1 || s.n === 6)) await s.tap(page, lang);

@@ -12,7 +12,11 @@ change to an existing line is listed here instead. Contract row 9. Line numbers 
   `commons/admin/{core,courts,admins,eventadmins,households,info,pets,views}.js`, `commons/cats/{cats,log,reports}.js` and
   `commons/marketplace/moderation.js`, none of them protected.
 
-## Proposed changes to existing lines (not made)
+## Changes to existing lines: accepted by Zeeshan 2026-12-24, applied at integration
+
+S1–S7 delete 30 lines/entries (15 keys × EN + AR); `frm-empty.spec.js` now asserts each replaced key is gone (it kept
+`ca_l_none`'s text comparison). S8 applied to `docs/design.md`. FRM-b marker comments in `strings/frm.js` stay until the
+whole batch is integrated (removing them now risks conflicts beside the FRM-c / FRM-d blocks).
 
 | # | File | Line today | Proposed | Why | Proof |
 |---|---|---|---|---|---|
