@@ -247,7 +247,10 @@ test("code review M: By Number, tap Nearest Me, a refresh redraws the list, then
   const { db } = await openDay(page, { refreshMs: 300 }, "list");
   await page.locator("#sortNum").click();
   await page.evaluate(() => { navigator.geolocation.getCurrentPosition = (ok) => { window.fix = ok; }; });
-  await page.locator("#sortHere").click();
+  // the row is redrawn every 300 ms here, so a tap at screen coordinates can land beside a button that moved (CI WebKit,
+  // FRM-c #196): the click goes to the element itself, and the answer waits until the phone was actually asked
+  await page.locator("#sortHere").dispatchEvent("click");
+  await expect.poll(() => page.evaluate(() => typeof window.fix)).toBe("function");
   const gets = db.st.gets;
   await expect.poll(() => db.st.gets).toBeGreaterThan(gets + 1);                // the list was redrawn under the request
   await page.evaluate(() => window.fix({ coords: { latitude: 24.5310, longitude: 54.4310 } }));

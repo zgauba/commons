@@ -67,13 +67,22 @@ Object.assign(JC_HELP.text, {
             "Ask for the reset in Safari.",
             "Set the new password there.",
             "Then sign in inside the app." ]] ] },
+        { id: "first-visit", h: "The first time you open a part of the app", b: [
+          ["ul", [
+            "A short box at the top says what you can do there.",
+            "Tap {{frm_in_ok}} to hide it on this phone." ]] ] },
         { id: "app", h: "Save Commons as an app", b: [
           ["ul", [
             "Commons works in your browser, and works better as an app on your Home Screen.",
             ["As an app:", [
               "It gets its own icon and opens like an app.",
               "On iPhone, notifications only work from the app." ]],
-            "The steps for your phone are on [[install]]." ]] ] }
+            "The steps for your phone are on [[install]]." ]] ] },
+        { id: "terms-change", h: "When the terms change", b: [
+          ["ul", [
+            "When the Privacy Policy or Terms of Use change in a way that matters, Commons tells you in the app before the change, and asks you to agree again.",
+            ["If you don't agree, you can delete your account.", [
+              "See also: [[home#leave-delete]]." ]] ]] ] }
       ],
       related: ["home", "notifications", "privacy"]
     },
@@ -138,13 +147,22 @@ Object.assign(JC_HELP.text, {
             "اطلب إعادة التعيين في سفاري.",
             "عيّن كلمة المرور الجديدة هناك.",
             "ثم سجّل الدخول داخل التطبيق." ]] ] },
+        { id: "first-visit", h: "أول مرة تفتح فيها جزءاً من التطبيق", b: [
+          ["ul", [
+            "يظهر في أعلى الصفحة مربع قصير يوضح ما يمكنك فعله فيها.",
+            "اضغط «{{frm_in_ok}}» لإخفائه على هذا الهاتف." ]] ] },
         { id: "app", h: "احفظ كومنز كتطبيق", b: [
           ["ul", [
             "يعمل كومنز في المتصفح، ويعمل بشكل أفضل كتطبيق على شاشتك الرئيسية.",
             ["كتطبيق:", [
               "له أيقونته الخاصة ويُفتح كأي تطبيق.",
               "على الآيفون لا تعمل الإشعارات إلا من التطبيق." ]],
-            "خطوات هاتفك في [[install]]." ]] ] }
+            "خطوات هاتفك في [[install]]." ]] ] },
+        { id: "terms-change", h: "عندما تتغير الشروط", b: [
+          ["ul", [
+            "عندما تتغير سياسة الخصوصية أو شروط الاستخدام تغييرًا مهمًا، يخبرك كومنز في التطبيق قبل التغيير، ويطلب منك الموافقة مجددًا.",
+            ["إذا لم توافق، يمكنك حذف حسابك.", [
+              "انظر أيضاً: [[home#leave-delete]]." ]] ]] ] }
       ],
       related: ["home", "notifications", "privacy"]
     }

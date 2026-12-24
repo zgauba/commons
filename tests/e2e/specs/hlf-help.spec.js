@@ -51,7 +51,7 @@ test("HLF: every map entry reaches a real page and section (EN + AR)", async ({ 
   const map = await page.evaluate(() => JC_HELP_PAGE);
   expect(Object.keys(map).sort()).toEqual(["admin", "borrow", "claim", "community", "court", "courts", "event", "events", "home", "hub",
     "homeapp", "join", "marketplace", "mkmine", "mkpost", "pet", "petedit", "pets", "pin", "reset", "signin", "start", "cats",
-    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup"].sort());
+    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup", "terms"].sort());
   for (const [key, target] of Object.entries(map)) {
     const url = await page.evaluate((k) => jcHelpUrl(k), key);
     expect(url, key).toMatch(re(target));
@@ -185,7 +185,7 @@ test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
   const off = Object.assign({}, ALL_ON, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: false }])) });
   const mb = marketBackend({ enabled: false });
   await stubBackend(page, { rpc: Object.assign({}, petsBackend().rpc, courtsBackend().rpc, communityBackend({ config: off }).rpc, mb.rpc,
-    { jc_config_get: () => ok(off) }) });
+    { jc_config_get: () => ok(off) }), intro: true });
   await signIn(page);
   for (const lang of ["en", "ar"]) {
     await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
@@ -198,6 +198,8 @@ test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
     for (const [url, offSel] of [["marketplace/", "#mkOff"], ["pets/", "#ptOff"], ["bookings/", "#bkOff"], ["community/", "#cmOff"], ["cats/", "#caOff"]]) {
       await page.goto(url);
       await expect(page.locator(offSel)).toBeVisible();                     // the module's off screen
+      await expect(page.locator(".intro"), url + " off: no intro (FRM-c)").toHaveCount(0);
+      expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("jc_intro_")))).toEqual([]);
       await expect(page.locator("#jcHelpBtn"), url + " off").toHaveCount(0);
       await expect(page.locator("#ftHelp"), url + " off").toHaveAttribute("href", re(""));
     }

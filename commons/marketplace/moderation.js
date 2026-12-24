@@ -145,7 +145,8 @@ function reportsHtml(){
   var body;
   if (l === null) body = '<p class="help" role="status">' + esc(jcT("working")) + '</p>';
   else if (!Array.isArray(l)) body = '<div class="row"><button class="btn ghost" type="button" id="rqRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>';
-  else if (!l.length) body = '<p class="help" id="rqNone" role="status">' + esc(jcT(rq.show === "hidden" ? "mk_rq_none_hidden" : "mk_rq_none")) + '</p>';
+  else if (!l.length) body = rq.show === "hidden" ? '<p class="help" id="rqNone" role="status">' + esc(jcT("mk_rq_none_hidden")) + '</p>'
+    : jcEmptyHtml("rqNone", "frm_mk_rq", { attrs: ' role="status"' });
   else body = jcEntriesHtml({ id: "rqList", items: l.map(rqEntry) });
   return wgRowHtml() + '<p class="help" id="rqHelp">' + esc(jcT("mk_rq_help")) + '</p><div class="evtools">' + chips + '</div>' + body;
 }

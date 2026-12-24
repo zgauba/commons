@@ -299,7 +299,7 @@ var VIEWS = {
   },
 
   list: function(){
-    var html = jcModHead("bookings", jcModTitle("bookings")) +
+    var html = jcModHead("bookings", jcModTitle("bookings")) + jcIntroHtml("bookings") +
       '<p class="help" id="bkPrecedence">' + esc(jcT("bk_precedence")) + '</p>' +
       jcTabsHtml("bktab-", TABS, tab, function(t){ return jcT("bk_tab_" + t); }, jcModName("bookings"), "bkBody") + msgBox();
     function wireTabs(){

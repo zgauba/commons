@@ -373,6 +373,7 @@ function renderHub(){
   renderForYou();
   jcTabBar("", "commons", cfg);
   renderRoleNotes();
+  renderConsentNote();
   var b = (cfg.broadcast || "").trim();
   el("bcast").textContent = b ? "⚠️ " + b : "";
   el("bcast").style.display = b ? "block" : "none";
@@ -611,6 +612,18 @@ document.addEventListener("click", function(e){
 /* === end FRM-d === */
 
 /* === RCN (re-consent) additions === */
+/* A new version of the Privacy Policy + Terms is listed but not in force yet: one note on the Commons home (the AG-1
+   role note's look), until the member agrees or the version takes effect (then the consent screen takes over).
+   No dismiss: Terms §17 says they are asked to accept. Never a For You card. */
+function renderConsentNote(){
+  var box = el("rcnNote");
+  if (!box) return;
+  var u = hubMe && !jcConsentNeeded(hubMe) ? jcConsentUpcoming(hubMe) : null;
+  box.innerHTML = u ? '<div class="card rolenote" id="rcnCard">' +
+    '<p class="rnmsg" dir="auto">' + esc(jcFmt("rcn_upcoming", { d: jcDayText(u.published, { weekday: undefined, month: "long", year: "numeric" }) })) + '</p>' +
+    '<div class="acts row"><a class="go" id="rcnReview" href="account/?view=consent&amp;next=..%2F">' + esc(jcT("rcn_review")) + '</a></div></div>' : "";
+  box.hidden = !u;
+}
 /* === end RCN === */
 
 el("langBtn").addEventListener("click", function(){

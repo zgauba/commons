@@ -154,6 +154,29 @@ var VIEWS = {
     onSubmit(doSaveName);
   },
 
+  /* RCN (docs/plans/RCN-contract.md): the documents changed. Owed (in force): Agree, Sign out or delete the account, and
+     every other page sends them here (jcState). Upcoming (Review on the Commons home): Agree or Later. The name
+     screen's layout; the join box is the sign-up's own. */
+  consent: function(){
+    var c = jcConsentOf(state.me) || {}, needed = jcConsentNeeded(state.me);
+    var nk = "rcn_new_" + String(c.version || "").replace(/-/g, "_"), news = jcT(nk);
+    el("view").innerHTML =
+      '<h1>' + esc(jcT("rcn_title")) + '</h1>' +
+      '<p class="who">' + esc(jcT("acct_signed_in_as")) + ' <b>' + esc(state.email) + '</b></p>' +
+      '<form class="panel" id="form" novalidate>' +
+        (news !== nk ? '<p class="help" id="rcnNew">' + esc(news) + '</p>' : '') +
+        jcConsentBoxHtml("join", "../") +
+        msgBox() +
+        '<button class="btn" id="go" type="submit">' + esc(jcT("rcn_agree")) + '</button>' +
+      '</form>' +
+      '<div class="links">' + linkBtn("signOut", "acct_sign_out_link") +
+        (needed ? '<a id="rcnDelete" href="../home/?tab=account">' + esc(jcT("rcn_delete")) + '</a>'
+                : linkBtn("rcnLater", "rcn_later")) + '</div>';
+    on("signOut", function(){ doSignOut("../"); });          /* signed out: the Commons home, as anywhere else */
+    on("rcnLater", function(){ jcRcnPrompt(false); location.href = NEXT; });
+    onSubmit(doAgree);
+  },
+
   forgot: function(){
     el("view").innerHTML =
       '<h1>' + esc(jcT("forgot_title")) + '</h1>' +
@@ -219,8 +242,9 @@ var current = "signin";
 /* "?" help per step (D): sign-in, joining (code + account), password reset (forgot + new password), Stay in the loop,
    and the other steps (already a member, signed in elsewhere) → sign-in */
 var HELP = { signin: "signin", code: "join", account: "join", name: "join", forgot: "reset", recover: "reset",
-  loop: "loop", elsewhere: "signin", member: "signin" };   /* every step has the ? (Zeeshan 2026-12-20) */
+  loop: "loop", elsewhere: "signin", member: "signin", consent: "terms" };   /* every step has the ? (Zeeshan 2026-12-20) */
 function show(name){
+  jcRcnPrompt(name === "consent");   /* RCN: <html data-jc-prompt="rcn"> only while the consent screen shows (FRM-c reads it) */
   current = name; VIEWS[name]();
   paint();
   jcHelp(HELP[name] || null);
@@ -240,6 +264,7 @@ function afterAuth(){
     if (s.status === "member") {
       joinCode = "";
       if (needsName(s)) { show("name"); return; }
+      if (jcConsentNeeded(s.me)) { show("consent"); return; }   /* RCN: after the name (SN-2 first) */
       jcCommunityRemember(s.me && s.me.community);   /* LV2: signed in = their own community, on this phone from now on */
       location.href = NEXT;   /* SGN: a new sign-up goes on to Your Home (step 2); Stay in the loop is step 4, on My Home */
       return;
@@ -339,9 +364,29 @@ function doSaveName(){
   rpc("jc_display_name_set", { p_name: n })
     .then(function(){
       jcCommunityRemember(state && state.me && state.me.community);
+      if (jcConsentNeeded(state && state.me)) return show("consent");   /* RCN: name first, then the terms */
       location.href = NEXT;
     })
     .catch(function(e){ busy("go", false); showErr(e.code || "UNKNOWN"); });
+}
+
+/* RCN: this page records its own version only when it is the one asked for; otherwise it is out of date (the update
+   banner), never a record of the wrong version and never a loop */
+function doAgree(){
+  if (!el("cnsJoin").checked) return showErr("CNS_JOIN_REQUIRED");
+  var c = jcConsentOf(state && state.me);
+  if (!c || c.version !== JC_CNS_VERSION) {
+    if (!(window.jcAppOutdated && window.jcAppOutdated({ code: "CONSENT_REQUIRED" }))) showErr("BAD_VERSION");
+    return;
+  }
+  busy("go", true);
+  jcConsentRecord("join")
+    .then(function(){ jcRcnPrompt(false); location.href = NEXT; })
+    .catch(function(e){
+      busy("go", false);
+      if (window.jcAppOutdated && window.jcAppOutdated(e)) return;
+      showErr(e.code || "UNKNOWN");
+    });
 }
 
 function doForgot(){
@@ -369,10 +414,13 @@ function doRecover(){
     .catch(function(e){ busy("go", false); showErr(e.code || "UNKNOWN"); });
 }
 
-function doSignOut(){
+function doSignOut(to){
   joinName = ""; joinCode = ""; handedEmail = ""; signinEmail = ""; otherCfg = null; joinAgreed = false;   /* a shared phone: never carry one person's typed name or code into the next account */
   /* WP-b: this device stops getting this person's pushes first (assets/push.js; never blocks: 3 s at most) */
-  jcPushForget().then(function(){ return jcDb.auth.signOut(); }).then(function(){ state = { status: "signed_out" }; show("signin"); });
+  jcPushForget().then(function(){ return jcDb.auth.signOut(); }).then(function(){
+    if (typeof to === "string") { location.href = to; return; }   /* RCN: the consent screen's Sign out → the Commons home */
+    state = { status: "signed_out" }; show("signin");
+  });
 }
 
 /* ---------- boot ---------- */
@@ -412,7 +460,14 @@ function routeNormally(){
   return jcState().then(function(s){
     state = s;
     if (s.status === "member" && params.get("view") === "join" && elsewhere(s)) return show("elsewhere");   /* same as afterAuth: said before the name screen */
-    if (s.status === "member") return show(needsName(s) ? "name" : "member");
+    if (s.status === "member") {
+      if (needsName(s)) return show("name");
+      /* RCN: owed → the screen whatever ?view says; ?view=consent with an upcoming version → the screen with Later;
+         nothing to agree to (agreed in another tab) → on to where they were going */
+      if (jcConsentNeeded(s.me) || (params.get("view") === "consent" && jcConsentUpcoming(s.me))) return show("consent");
+      if (params.get("view") === "consent") return location.replace(NEXT);
+      return show("member");
+    }
     if (s.status === "not_member") return show("code");
     show(params.get("view") === "join" ? "code" : "signin");
   }, function(e){
