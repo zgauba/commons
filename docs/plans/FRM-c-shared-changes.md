@@ -31,3 +31,7 @@ files; the two lanes touch different functions.
   (`document.documentElement`) and removes it when the prompt closes.
 - FRM-c: draws no intro and writes no flag while that attribute is present on the page view.
 - If RCN's plan picks a different marker, FRM-c's row 5 proof uses that one (re-agreed line, equivalent).
+
+
+## Integration 2026-12-24
+S2 and S3 accepted by Zeeshan 2026-12-24. S2 applied to `docs/architecture.md` (frontend layer, after the FRM-a line). S3: no edit; `blocks.js` checks `data-jc-prompt` and RCN-b (#200) sets it, proven by `rcn.spec.js`.
