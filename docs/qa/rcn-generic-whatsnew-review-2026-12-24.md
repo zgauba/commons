@@ -16,3 +16,12 @@ detail is replaced by one general sentence; the documents are behind the tick bo
 ## Tests (local, Chromium mobile, 2 workers)
 - `rcn`, `cns-consent`, `strings-parity`, `account`: 93 passed, 0 failed.
 - Help pages: `help/getting-started/#terms-change` never quoted the per-version text; no change needed.
+
+## Final round (head bc180e9)
+- Evaluator: RCN rows 8–13 + PR Done when 2–4 PASS; row 7 / DW1 HUMAN (weaker re-agreement: general line instead of the per-version detail; every new proof green). CI: Chromium 924 + 923, WebKit 603 + 603 + 602 passed, 0 failed.
+- code-reviewer: 0 findings at any severity.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=bc180e98d0bee649db295cb95b2f20d1cd7be9f2 contract=ccd97895
+CODE-REVIEW: critical=0 high=0 head=bc180e98d0bee649db295cb95b2f20d1cd7be9f2
