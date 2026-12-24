@@ -76,7 +76,12 @@ Object.assign(JC_HELP.text, {
             ["As an app:", [
               "It gets its own icon and opens like an app.",
               "On iPhone, notifications only work from the app." ]],
-            "The steps for your phone are on [[install]]." ]] ] }
+            "The steps for your phone are on [[install]]." ]] ] },
+        { id: "terms-change", h: "When the terms change", b: [
+          ["ul", [
+            "When the Privacy Policy or Terms of Use change in a way that matters, Commons tells you in the app before the change, and asks you to agree again.",
+            ["If you don't agree, you can delete your account.", [
+              "See also: [[home#leave-delete]]." ]] ]] ] }
       ],
       related: ["home", "notifications", "privacy"]
     },
@@ -150,7 +155,12 @@ Object.assign(JC_HELP.text, {
             ["كتطبيق:", [
               "له أيقونته الخاصة ويُفتح كأي تطبيق.",
               "على الآيفون لا تعمل الإشعارات إلا من التطبيق." ]],
-            "خطوات هاتفك في [[install]]." ]] ] }
+            "خطوات هاتفك في [[install]]." ]] ] },
+        { id: "terms-change", h: "عندما تتغير الشروط", b: [
+          ["ul", [
+            "عندما تتغير سياسة الخصوصية أو شروط الاستخدام تغييرًا مهمًا، يخبرك كومنز في التطبيق قبل التغيير، ويطلب منك الموافقة مجددًا.",
+            ["إذا لم توافق، يمكنك حذف حسابك.", [
+              "انظر أيضاً: [[home#leave-delete]]." ]] ]] ] }
       ],
       related: ["home", "notifications", "privacy"]
     }

@@ -51,7 +51,7 @@ test("HLF: every map entry reaches a real page and section (EN + AR)", async ({ 
   const map = await page.evaluate(() => JC_HELP_PAGE);
   expect(Object.keys(map).sort()).toEqual(["admin", "borrow", "claim", "community", "court", "courts", "event", "events", "home", "hub",
     "homeapp", "join", "marketplace", "mkmine", "mkpost", "pet", "petedit", "pets", "pin", "reset", "signin", "start", "cats",
-    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup"].sort());
+    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup", "terms"].sort());
   for (const [key, target] of Object.entries(map)) {
     const url = await page.evaluate((k) => jcHelpUrl(k), key);
     expect(url, key).toMatch(re(target));

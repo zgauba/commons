@@ -272,6 +272,7 @@ function jcState(){
       if (me && me.account && me.account.name_needed === true && !jcOnAccountPage() && jcGoNameScreen()) {
         return new Promise(function(){});           /* the page never renders behind the redirect */
       }
+      if (jcConsentNeeded(me) && !jcConsentExempt() && jcGoConsentScreen()) { return new Promise(function(){}); }
       return { status: "member", email: email, me: me };
     }, function(e){
       if (e.code === "NOT_MEMBER") return { status: "not_member", email: email };
@@ -603,4 +604,45 @@ function jcConsentBoxHtml(kind, root, checked){
 }
 
 /* === RCN (re-consent) additions === */
+/* docs/plans/RCN-contract.md. jc_me_get's consent key (RCN-a): { needed, version, upcoming: { version, published } | null }.
+   needed = the member doesn't hold the join documents in force: every page sends them to account/?view=consent until
+   they agree (Zeeshan 2026-12-23: blocked), except the pages that are their way out or what they're asked to read. */
+function jcConsentOf(me){ return jcObj(me && me.consent); }
+function jcConsentNeeded(me){ var c = jcConsentOf(me); return !!c && c.needed === true; }
+/* a listed version not in force yet (announced on the Commons home, never required) */
+function jcConsentUpcoming(me){
+  var c = jcConsentOf(me), u = c && jcObj(c.upcoming);
+  return u && jcIsDate(u.version) && jcIsDate(u.published) ? u : null;
+}
+/* the site-relative path of this page ("events/", "home/", "" = the Commons home) */
+function jcRcnHere(){
+  return JC_ROOT && location.pathname.indexOf(JC_ROOT.pathname) === 0 ? location.pathname.slice(JC_ROOT.pathname.length) : "";
+}
+/* open while it's owed: the account page (it hosts the screen and Sign Out), My Home › Account (Delete Account), the
+   legal pages and Help */
+function jcConsentExempt(){
+  if (jcOnAccountPage()) return true;
+  var here = jcRcnHere();
+  if (/^(legal|help)(\/|$)/.test(here)) return true;
+  var q = new URLSearchParams(location.search);       /* never an invite: accepting one while owed is not a way out */
+  return /^home(\/(index\.html)?)?$/.test(here) && q.get("tab") === "account" && !q.has("invite");
+}
+/* the prompt is open: FRM-c reads this to draw no module intro and mark nothing seen (agreed with FRM-c 2026-12-23) */
+function jcRcnPrompt(on){
+  var h = document.documentElement;
+  if (on) h.setAttribute("data-jc-prompt", "rcn");
+  else if (h.getAttribute("data-jc-prompt") === "rcn") h.removeAttribute("data-jc-prompt");
+}
+/* the hop, with the way back as ?next= (the same allow-list as the name screen's) */
+function jcGoConsentScreen(){
+  if (!JC_ROOT) return false;                         /* no root (api.js loaded async): never stall the page */
+  jcRcnPrompt(true);
+  var here = jcRcnHere();
+  var next = jcSafeNext("../" + here + location.search);
+  if (next === "../" && here) next = jcSafeNext("../" + here);
+  location.replace(new URL("account/?view=consent&next=" + encodeURIComponent(next), JC_ROOT).href);
+  return true;
+}
+/* the consent screen's "?" and footer Help link */
+JC_HELP_PAGE.terms = "getting-started/#terms-change";
 /* === end RCN === */
