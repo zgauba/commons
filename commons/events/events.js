@@ -234,7 +234,7 @@ function kindsWire(){
 /* ---------- views ---------- */
 var VIEWS = {
   list: function(){
-    el("view").innerHTML = jcModHead("events", jcModTitle("events")) + jcIntroHtml("events") + '<p class="sub">' + esc(jcT("ev_sub")) + '</p>' +
+    el("view").innerHTML = jcModHead("events", jcModTitle("events")) + (jcModuleOn(cfg, "events") ? jcIntroHtml("events") : "") +   /* FRM-c row 5: no intro with Events off */ '<p class="sub">' + esc(jcT("ev_sub")) + '</p>' +
       msgBox() + '<div id="lists"><p class="sub">' + esc(jcT("working")) + '</p></div>';
     rpc("jc_events_list").then(function(evs){
       /* upcoming: soonest first (undated last); past: most recent first (server order) */

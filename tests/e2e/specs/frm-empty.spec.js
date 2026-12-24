@@ -6,7 +6,7 @@
 const { test, expect } = require("@playwright/test");
 const path = require("path");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
-const { signIn, eventsBackend, courtsBackend, petsBackend, communityBackend, adminBackend, ADMIN_LIVE_ID, HUB_ALL_ON, LIVE_ID, COURT_ID } = require("./backends");
+const { signIn, eventsBackend, courtsBackend, petsBackend, communityBackend, adminBackend, ADMIN_LIVE_ID, HUB_ALL_ON, LIVE_ID, COURT_ID, petId } = require("./backends");
 const { marketBackend } = require("./market-backend");
 const { loadStrings, ROOT } = require("./strings-load");
 const { settle } = require("./settle");
@@ -431,6 +431,24 @@ test("where the intro never shows: signed out, detail and form screens, Organize
     await expect(page.locator("#view, main").first()).toBeVisible();
     await expect(page.locator(".intro"), url).toHaveCount(0);
   }
+  expect(await introKeys(page)).toEqual([]);
+});
+
+test("where the intro never shows (2): a pet's page, a form, Help, legal pages, a member with no community, Events switched off; no flag written", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const ALL = Object.assign({}, petsBackend().rpc, market());
+  const me = { member: MEMBER }, cfg = { c: ALL_ON };
+  await stubBackend(page, { rpc: Object.assign({}, ALL, { jc_config_get: () => ok(cfg.c), jc_me_get: (a, c) => (c.signedIn ? ok(me.member) : raise("NOT_SIGNED_IN")) }), intro: true });
+  await signIn(page);
+  const none = async (label) => { await settle(page); await expect(page.locator(".intro"), label).toHaveCount(0); };
+  await page.goto("pets/?pet=" + petId(1)); await expect(page.locator("#view h1")).toBeVisible(); await none("a pet's page");
+  await page.goto("marketplace/"); await expect(page.locator("#jcIntro_marketplace")).toBeVisible();   // the list has it …
+  await page.locator("#mkPost").click(); await expect(page.locator("h1")).toHaveText(t("en", "mk_post")); await none("the Post form");   // … its form does not
+  for (const url of ["help/", "help/events/", "legal/privacy/", "legal/terms/"]) { await page.goto(url); await expect(page.locator("#langBtn")).toBeVisible(); await none(url); }
+  me.member = Object.assign({}, MEMBER, { community: null });
+  await page.goto("events/"); await expect(page.locator("main").first()).toBeVisible(); await none("no community");
+  me.member = MEMBER; cfg.c = Object.assign({}, ALL_ON, { modules: Object.assign({}, ALL_ON.modules, { events: { enabled: false } }) });
+  await page.goto("events/"); await expect(page.locator("#view h1.modh")).toBeVisible(); await none("Events off");
   expect(await introKeys(page)).toEqual([]);
 });
 
