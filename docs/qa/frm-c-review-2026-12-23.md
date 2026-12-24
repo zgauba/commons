@@ -35,4 +35,4 @@ Tier: screen logic. `code-reviewer` run on the uncommitted diff; `ai-tells-check
 ## Merge evidence
 TIER: 2
 EVALUATOR: READY head=4b4cce4a9776e70154cdd83e365229082b3ad95b contract=44dfea8c
-CODE-REVIEW: critical=0 high=0 head=7f8a9301ae0e715df1b27c351061f6cbaac03280
+CODE-REVIEW: critical=0 high=0 head=d54f2569442e51241a95e5e0012f28a01c22bf6f
