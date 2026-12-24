@@ -225,7 +225,7 @@ var TEMPLATES = [
       labels_ar: { furniture: "أثاث", clothes: "ملابس", toys: "ألعاب وكتب", mixed: "القليل من كل شيء" },
       glyphs: { furniture: "🛋️", clothes: "👕", toys: "🧸", mixed: "📦" } } } } },
   /* R2b-2 (Zee 2026-11-06: "just another event template"): each decorated home is a stop. The switch lets a
-     home say it's done for the night; nothing runs out, so no supply level or neighbor reports. */
+     home say it's done for the night; nothing runs out, so no supply level or neighbour reports. */
   { id: "holiday_lights", kind: "homes", look: "holiday_lights", features: { giant_switch: true }, schema: { fields: {
     view: { type: "enum", values: ["street", "garden", "both"], required: true, pin: "ring",
       label_en: "Best seen from…", label_ar: "أفضل مشاهدة من…",

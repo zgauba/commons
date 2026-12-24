@@ -93,7 +93,7 @@ function openShare(){
 
 /* ---------- looks + pins (T5.2 PR 5a) ----------
    Look = a preset the app knows (colours in tokens.css, a mark here); anything else is plain.
-   Pins (Halloween parity): FILL = availability (look colour · dark with a red ? = neighbors say
+   Pins (Halloween parity): FILL = availability (look colour · dark with a red ? = neighbours say
    they're out · grey = done), RING = the question marked "ring", ICON = the question marked "glyph";
    a choice listed in allergy_friendly gets the teal icon; a ring choice listed in ring_split ("both
    gates") draws half in each of the first two other choices' colours (Halloween parity, 5a.1).
@@ -582,7 +582,7 @@ function renderForm(){
 
 /* ---------- event day (T5.2 PR 5b) ----------
    From 2 h before the start until the end: the household's two-sided switch + supply levels,
-   neighbors' "they're out" reports, and a refresh every 2 minutes while the page is in view.
+   neighbours' "they're out" reports, and a refresh every 2 minutes while the page is in view.
    Undated events never get an event day; a start with no end runs 6 h. */
 var LEAD_MS = 2 * 3600e3, NO_END_MS = 6 * 3600e3;
 var REFRESH_MS = window.JC_REFRESH_MS || 120000;   /* JC_REFRESH_MS: tests only */
@@ -669,7 +669,7 @@ function wireLive(){
   });
 }
 
-/* The household's private banner after the first neighbor report (3+ put ? on the map).
+/* The household's private banner after the first neighbour report (3+ put ? on the map).
    On every tab — the household is probably looking at the map. Not limited to the event-day
    window: a report can only exist while the event is live with reports on. */
 function bannerHtml(){
@@ -727,7 +727,7 @@ function act(name, args, okText){
   }).finally(function(){ acting = false; });   /* finally: a throw while drawing never leaves it stuck (review R2) */
 }
 
-/* A neighbor's popup: "They're Out of Treats" → one report (asks first). A text link in the same row
+/* A neighbour's popup: "They're Out of Treats" → one report (asks first). A text link in the same row
    as Directions / Google Maps, same weight — a big button there got hit by mistake (Zee, 2026-11-05). */
 function canReport(e){
   var ev = data.event;
@@ -844,7 +844,7 @@ function answers(e){
   });
   return bits;
 }
-/* "Done for the night" / "Neighbors say they're out" — or nothing */
+/* "Done for the night" / "Neighbours say they're out" — or nothing */
 function stateLine(e){
   var st = pinState(e);
   return st ? '<div class="pinstate ' + st + '">' + esc(jcT(st === "done" ? outKey(data.event, "ev_pin_done") : "ev_pin_reported")) + '</div>'
@@ -956,7 +956,7 @@ function renderMap(entries){
     m.on("zoomend", numbers);
     numbers();
   }
-  /* a neighbor's "They're Out" button lives in the popup; a refresh waits for the popup to close */
+  /* a neighbour's "They're Out" button lives in the popup; a refresh waits for the popup to close */
   jcMapPopups(m, null, {
     open: function(pe){ popupOpen = true; openPopup = pe.popup; },
     close: function(){

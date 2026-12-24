@@ -2,7 +2,6 @@
    AR twin in the second. Each line is read only through jcEmptyHtml (assets/api.js): {b} = the label of the button
    on that screen (filled from its own key, so the text always names it exactly), {t} = a tab's name. */
 Object.assign(JC_STRINGS.en, {
-    /* === FRM-b (organizer empty states) additions === */
     frm_adm_ev: "Every event your community runs shows up here, with its sign-ups and admins. Tap {b} to create the first one.",
     frm_adm_ev_ro: "Events you manage show up here. A community admin creates them.",
     frm_ct: "The courts and pitches residents can book are listed here. Tap {b} to add the first one.",
@@ -21,8 +20,6 @@ Object.assign(JC_STRINGS.en, {
     frm_ca_areas: "Areas group your stations, like a village or a street. Type a name below and tap {b} to add the first one.",
     frm_ca_log: "Visits, sightings, vet trips and incidents show up here. Tap {b} to log the first one.",
     frm_ca_rq: "Reports from residents about cats show up here for the programme to follow up.",
-    /* === end FRM-b === */
-    /* === FRM-c (module intro) additions === */
     frm_in_h: "New to {m}?",
     frm_in_help: "More in Help → {m}",
     frm_in_ok: "Got It",
@@ -47,8 +44,6 @@ Object.assign(JC_STRINGS.en, {
     frm_in_community_1b: "Find homes.", frm_in_community_1t: "The {t} tab shows every home that has joined.",
     frm_in_community_2b: "Browse the list.", frm_in_community_2t: "Search {t} by house number, or filter by village.",
     frm_in_community_3b: "Read the Info pages.", frm_in_community_3t: "{t} holds pages your organizers write for residents.",
-    /* === end FRM-c === */
-    /* === FRM-d (Start Here cards) additions === */
     frmd_k: "Start Here",
     frmd_ev_t: "See What's On",
     frmd_ev_m: "Events coming up, and how your home signs up.",
@@ -56,7 +51,6 @@ Object.assign(JC_STRINGS.en, {
     frmd_pin_m: "Event sign-ups and the map need your home's spot.",
     frmd_dismiss: "Dismiss",
     frmd_dismiss_aria: "Dismiss: {t}",
-    /* === end FRM-d === */
     frm_ev: "Events your home can sign up for show up here. None are planned yet, so tap {b} to suggest one.",
     frm_bk_places: "Courts and pitches you can book show up here. None are listed yet, so tap “{b}” to ask for one.",
     frm_bk_mine: "Your home's upcoming bookings show up here. Tap {b} to pick a court or pitch and a time.",
@@ -77,7 +71,6 @@ Object.assign(JC_STRINGS.en, {
     frm_b_see: "See What's to Borrow"
 });
 Object.assign(JC_STRINGS.ar, {
-    /* === FRM-b (organizer empty states) additions === */
     frm_adm_ev: "تظهر هنا كل فعالية يقيمها مجتمعك مع التسجيلات والمشرفين. اضغط «{b}» لتنشئ أول فعالية.",
     frm_adm_ev_ro: "تظهر هنا الفعاليات التي تديرها. ينشئها مشرف المجتمع.",
     frm_ct: "تظهر هنا الملاعب والساحات التي يمكن للسكان حجزها. اضغط «{b}» لتضيف أول ملعب.",
@@ -96,8 +89,6 @@ Object.assign(JC_STRINGS.ar, {
     frm_ca_areas: "تجمع المناطق نقاط الإطعام، مثل قرية أو شارع. اكتب اسماً في الأسفل واضغط «{b}» لتضيف أول منطقة.",
     frm_ca_log: "تظهر هنا الزيارات والمشاهدات وزيارات الطبيب البيطري والحوادث. اضغط «{b}» لتسجّل أول نشاط.",
     frm_ca_rq: "تظهر هنا بلاغات السكان عن القطط ليتابعها البرنامج.",
-    /* === end FRM-b === */
-    /* === FRM-c (module intro) additions === */
     frm_in_h: "جديد على {m}؟",
     frm_in_help: "المزيد في المساعدة ← {m}",
     frm_in_ok: "فهمت",
@@ -122,8 +113,6 @@ Object.assign(JC_STRINGS.ar, {
     frm_in_community_1b: "اعثر على المنازل.", frm_in_community_1t: "يعرض تبويب «{t}» كل منزل انضم.",
     frm_in_community_2b: "تصفّح القائمة.", frm_in_community_2t: "ابحث في «{t}» برقم المنزل، أو اختر قرية.",
     frm_in_community_3b: "اقرأ صفحات المعلومات.", frm_in_community_3t: "يضم «{t}» صفحات يكتبها المنظمون للسكان.",
-    /* === end FRM-c === */
-    /* === FRM-d (Start Here cards) additions === */
     frmd_k: "ابدأ من هنا",
     frmd_ev_t: "اكتشف ما يجري",
     frmd_ev_m: "الفعاليات القادمة، وكيف يسجّل منزلك فيها.",
@@ -131,7 +120,6 @@ Object.assign(JC_STRINGS.ar, {
     frmd_pin_m: "يحتاج التسجيل في الفعاليات والخريطة إلى موقع منزلك.",
     frmd_dismiss: "تجاهل",
     frmd_dismiss_aria: "تجاهل: {t}",
-    /* === end FRM-d === */
     frm_ev: "تظهر هنا الفعاليات التي يمكن لمنزلك التسجيل فيها. لا شيء مخطط بعد، فاضغط «{b}» لتقترح فعالية.",
     frm_bk_places: "تظهر هنا الملاعب والساحات التي يمكنك حجزها. لا يوجد أي منها بعد، فاضغط «{b}» لتطلب واحداً.",
     frm_bk_mine: "تظهر هنا حجوزات منزلك القادمة. اضغط «{b}» لتختار ملعباً ووقتاً.",

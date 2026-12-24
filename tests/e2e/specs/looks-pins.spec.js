@@ -29,7 +29,7 @@ test("pins: icon from the glyph question, ring from the ring question, ✕ done,
   await expect(pin(page, 0).locator(".gl.teal")).toHaveCount(0);          // candy is not
   await expect(pin(page, 2)).toHaveText("✕");                             // done: grey + ✕, not colour alone
   await expect(pin(page, 2)).toHaveClass(/\bdone\b/);
-  await expect(pin(page, 3)).toHaveText("?");                            // 3+ neighbor reports
+  await expect(pin(page, 3)).toHaveText("?");                            // 3+ neighbour reports
   await expect(pin(page, 3)).toHaveClass(/\breported\b/);
   // your own pin looks exactly like the others (Zee, 2026-11-05) — same size, no extra ring — and sits on top
   const box = async (i) => (await pin(page, i).boundingBox()).width;
@@ -65,12 +65,12 @@ test("no pin questions and no switches: plain pins, no key", async ({ page }) =>
   await expect(pin(page, 0)).not.toHaveClass(/\br\d\b/);
 });
 
-test("popup + list say 'Out of treats' (treat night) / 'Neighbors say they're out'", async ({ page }) => {
+test("popup + list say 'Out of treats' (treat night) / 'Neighbours say they're out'", async ({ page }) => {
   await openEvent(page, pinEvent());
   await page.locator("#map .leaflet-marker-icon").nth(2).dispatchEvent("click");   // the pin itself, even mid-zoom
   await expect(page.locator(".leaflet-popup-content")).toContainText("Out of treats");
   await page.locator("#tab-list").click();
-  await expect(page.locator(".entries li").filter({ hasText: "Villa 4" })).toContainText("Neighbors say they're out");
+  await expect(page.locator(".entries li").filter({ hasText: "Villa 4" })).toContainText("Neighbours say they're out");
   await expect(page.locator(".entries li").filter({ hasText: "Villa 2" }).locator(".gl.teal")).toHaveText("🎃");
 });
 

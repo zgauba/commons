@@ -204,7 +204,7 @@ test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here b
   await expect(page.locator("#tiles a.tile b")).toHaveText(["Events", "Bookings", "Marketplace", "Borrow", "Pets", "Community Cats", "The Community"]);
   await expect(page.locator("#tiles a.tile small")).toHaveText(["Community events, mapped", "Book courts and pitches",
     "Buy, sell and give away", "Borrow and lend among neighbours",
-    "The neighborhood pet directory", "Feeding, care and the cat register", "Find a home in the community, get directions"]);
+    "The neighbourhood pet directory", "Feeding, care and the cat register", "Find a home in the community, get directions"]);
   expect(await page.locator("#tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(
     ["events/", "bookings/", "marketplace/", "marketplace/?tab=borrow", "pets/", "cats/", "community/"]);
   const [a, b, c] = await tiles.evaluateAll((ns) => ns.slice(0, 3).map((n) => n.getBoundingClientRect()));

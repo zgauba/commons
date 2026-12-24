@@ -173,7 +173,7 @@ for (const lang of ["en", "ar"]) {
 // R5b-2b-2b: ids past 9 (petId would make a 37-character id)
 const XID = (s) => "22222222-bbbb-4bbb-8bbb-0000000000" + s;
 
-test("a neighbor's wanderer that isn't missing: no sightings, no report button, no owner controls, no share", async ({ page }) => {
+test("a neighbour's wanderer that isn't missing: no sightings, no report button, no owner controls, no share", async ({ page }) => {
   const b = backend({ extra: [{ id: XID("a1"), kind: "owned", species: "cat", name: "Pip", home: V40, wanderer: true }] });
   const { calls } = await open(page, b, { q: "?pet=" + XID("a1") });
   await expect(page.locator("h1")).toHaveText("Pip");
@@ -186,20 +186,20 @@ test("a neighbor's wanderer that isn't missing: no sightings, no report button, 
   expect(new URL(page.url()).search).toBe("");
 });
 
-test("a neighbor's pet at home: 'Seen Rex out on their own?' — household-only said before sending; then 'Is this Rex?' to share", async ({ page }) => {
+test("a neighbour's pet at home: 'Seen Rex out on their own?' — household-only said before sending; then 'Is this Rex?' to share", async ({ page }) => {
   const b = backend();
   const { calls } = await open(page, b, { q: "?pet=" + ID(1) });
   await expect(page.locator('[role="tab"]')).toHaveText(["About", "Sightings"]);    // no Map: not missing, not a stray
   await expect(page.locator("#ptpg-about")).toHaveAttribute("aria-selected", "true");
   for (const id of ["#ptOwner", "#ptMiss", "#ptEdit", "#ptAlarm", "#ptSeenOut"]) await expect(page.locator(id)).toHaveCount(0);
   await page.locator("#ptpg-sightings").click();
-  await expect(page.locator("#ptSightings")).toHaveCount(0);                 // the server sends a neighbor none
+  await expect(page.locator("#ptSightings")).toHaveCount(0);                 // the server sends a neighbour none
   await expect(page.locator("#ptShare")).toHaveCount(0);                     // nothing to share until something was seen
   expect(named(calls, "jc_pets_group_get")).toEqual([]);
   await expect(page.locator("#ptSight")).toHaveText("Seen Rex Out on Their Own?");
   await expect(page.locator("#ptSight")).toHaveClass(/\bghost\b/);            // UI review P2: at home, the outlined one
   await page.locator("#ptSight").click();
-  await expect(page.locator("#ptSightPrivacy")).toHaveText("Only Rex's household and the community's pet admins see this report. If they report Rex missing within a day, neighbors helping to search see it too. It never shows who you are. We delete the record of who sent it within 48 hours, and the report itself after 30 days.");
+  await expect(page.locator("#ptSightPrivacy")).toHaveText("Only Rex's household and the community's pet admins see this report. If they report Rex missing within a day, neighbours helping to search see it too. It never shows who you are. We delete the record of who sent it within 48 hours, and the report itself after 30 days.");
   await page.locator("#ptSightNote").fill("By the canal");
   await page.locator("#ptSightGo").click();
   await expect(page.locator("#msg")).toHaveText("Thanks. Rex's household will see your report.");
@@ -242,7 +242,7 @@ test("my own pet seen out on its own: amber box on every tab, the report on Sigh
   await expect(page.locator("#ptSeenOut")).toHaveCount(0);
   // my other pet, never reported: Sightings says what will land there
   await page.goto("pets/?pet=" + XID("b2") + "&show=sightings");
-  await expect(page.locator("#ptSightings")).toHaveText("If neighbors see Tom out on their own, their reports show here. Only your household sees them.");
+  await expect(page.locator("#ptSightings")).toHaveText("If neighbours see Tom out on their own, their reports show here. Only your household sees them.");
   await expect(page.locator("#ptSeenOut")).toHaveCount(0);
 });
 
@@ -254,7 +254,7 @@ test.describe("a sighting", () => {
     const { calls } = await open(page, b, { q: "?pet=" + ID(2) });
     await expect(page.locator("#ptAlarm")).toContainText("Luna has been missing since Tue 10 Nov · ⁦19:00⁩");
     await expect(page.locator("#ptAlarm")).toContainText("Last seen: Near the beach park");
-    await expect(page.locator("#ptSightings")).toHaveText("No sightings yet.");   // R5b-2b-0: a missing pet's sightings reach neighbors too
+    await expect(page.locator("#ptSightings")).toHaveText("No sightings yet.");   // R5b-2b-0: a missing pet's sightings reach neighbours too
     await expect(page.locator("#ptpg-sightings")).toHaveAttribute("aria-selected", "true");   // a missing pet opens on Sightings
     await expect(page.locator(".pthero .chip.miss")).toHaveCount(0);   // the alarm says it; no second "Missing" badge
     await page.locator("#ptSight").click();
@@ -318,7 +318,7 @@ for (const [label, group] of [["none set", null], ["not a WhatsApp invite", "htt
     const b = backend({ group });
     await open(page, b, { q: "?pet=" + ID(2) });
     await expect(page.locator("#ptWaAny")).toBeVisible();
-    await expect(page.locator("#ptWaText")).toContainText("Missing: Luna (Cat). Seen them?");     // a neighbor's share: no home (security M1)
+    await expect(page.locator("#ptWaText")).toContainText("Missing: Luna (Cat). Seen them?");     // a neighbour's share: no home (security M1)
     await expect(page.locator("#ptWaText")).not.toContainText("Home 40");
     await expect(page.locator("#ptWaGroup")).toHaveCount(0);
   });
@@ -363,7 +363,7 @@ test("My Pets: add (exact fields), then edit, then remove; the pet opens after a
   await expect(page.locator("#ptMine b")).toHaveText(["Mochi"]);
   await page.locator("#ptAdd").click();
   await expect(page.locator("h1")).toHaveText("Add a Pet");
-  await expect(page.locator("#ptForm")).toContainText("Neighbors see your pet with your home (Villa 12 · Ain Al Maha)");
+  await expect(page.locator("#ptForm")).toContainText("Neighbours see your pet with your home (Villa 12 · Ain Al Maha)");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pt-add.png", fullPage: true });
   await page.locator("#ptSave").click();
   await expect(page.locator("#msg")).toHaveText("Give your pet a name.");
@@ -418,11 +418,11 @@ test("Remove is only in Edit (never on Add, never on the pet page); the home's t
   await expect(page.locator("#ptFacts")).toContainText("Apt 304, B2 · Ain Al Maha");
 });
 
-test("the Edit form says neighbors see my home — no hiding option offered (HH)", async ({ page }) => {
+test("the Edit form says neighbours see my home — no hiding option offered (HH)", async ({ page }) => {
   const b = backend();
   await open(page, b, { q: "?pet=" + ID(6) });
   await page.locator("#ptEdit").click();
-  await expect(page.locator("#ptForm")).toContainText("Neighbors see your pet with your home (Villa 12 · Ain Al Maha).");
+  await expect(page.locator("#ptForm")).toContainText("Neighbours see your pet with your home (Villa 12 · Ain Al Maha).");
   await expect(page.locator("#ptForm")).not.toContainText("hidden");
 });
 
@@ -999,7 +999,7 @@ test("R5c review: says who sees the photo; a file over 25 MB is refused before i
   const { calls } = await open(page, b, { q: "?pet=" + ID(6) });
   await page.locator("#ptEdit").click();
   // UI review P5: one line on screen; the rest of the disclosure a tap away, still on this screen
-  await expect(page.locator("#ptPhotoWho")).toHaveText("Neighbors in your community can see this photo. Keep people, faces, house numbers and car plates out of it.");
+  await expect(page.locator("#ptPhotoWho")).toHaveText("Neighbours in your community can see this photo. Keep people, faces, house numbers and car plates out of it.");
   const more = page.locator("#ptPhotoMore");
   await expect(more).not.toHaveAttribute("open", "");
   await expect(more.locator("summary")).toHaveText("What happens to the photo");
@@ -1027,7 +1027,7 @@ test("R5c-2: Remove Photo asks first, then takes it down; Back returns to the pe
   let asked = null;
   page.once("dialog", async (d) => { asked = d.message(); await d.dismiss(); });
   await page.locator("#ptPhotoRemove").click();
-  await expect.poll(() => asked).toBe("Remove Mochi's photo? Neighbors will stop seeing it.");
+  await expect.poll(() => asked).toBe("Remove Mochi's photo? Neighbours will stop seeing it.");
   expect(named(calls, "jc_pet_photo_remove")).toHaveLength(0);                       // said no: nothing sent
   page.once("dialog", (d) => d.accept());
   await page.locator("#ptPhotoRemove").click();

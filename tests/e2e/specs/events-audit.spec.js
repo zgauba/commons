@@ -58,7 +58,7 @@ test("My Sign-Up tells the household its home isn't on the map (an organizer hid
   await stubBackend(page, { rpc: eb.rpc });
   await signIn(page);
   await page.goto("events/?id=" + LIVE_ID + "&tab=mine");
-  await expect(page.locator("#cta .notshown")).toHaveText("Your home isn't shown on the map, so neighbors won't see it.");
+  await expect(page.locator("#cta .notshown")).toHaveText("Your home isn't shown on the map, so neighbours won't see it.");
 });
 
 // HH (Zee 2026-11-11): homes can't be hidden — an old server's home_hidden flag alone no longer says "not shown"

@@ -3,7 +3,7 @@
 Object.assign(JC_STRINGS.en, {
     /* MK-b: the section, its home card and the home notice (A2) */
     module_marketplace: "Marketplace",
-    module_marketplace_desc: "Sell or give away things to your neighbors.",
+    module_marketplace_desc: "Sell or give away things to your neighbours.",
     cta_marketplace: "See Marketplace",
     /* tabs, browsing */
     mk_tab_sell: "Buy & Sell", mk_tab_mine: "My Listings",
@@ -83,7 +83,7 @@ Object.assign(JC_STRINGS.en, {
     mk_photo_failed: "{t} is saved, but a photo didn't upload: {why} Try again from Edit Listing.",
     mk_off_help: "The Marketplace isn't open in your community.",
     /* errors (server codes; jcShowErrFor("mk_err_", code)) */
-    mk_err_NUMBER_REQUIRED: "Add your WhatsApp number. That's how neighbors reach you.",
+    mk_err_NUMBER_REQUIRED: "Add your WhatsApp number. That's how neighbours reach you.",
     mk_err_BAD_NUMBER: "Enter the number with its country code, like +971 50 123 4567.",
     mk_err_BAD_PRICE: "Enter a price from AED 1 to 1,000,000.",
     mk_err_BAD_TITLE: "Give it a title of 3 to 60 characters.",
@@ -107,7 +107,7 @@ Object.assign(JC_STRINGS.en, {
     mk_err_NO_PENDING_PHOTO: "The photo didn't arrive. Try again.",
     /* MK-c: the Reports tab (Marketplace admins + community admins) */
     mk_tab_reports: "Reports",
-    mk_rq_help: "Listings neighbors reported. Hide one while you look into it, remove it if it breaks the rules, or keep it up. The poster never learns who reported it.",
+    mk_rq_help: "Listings neighbours reported. Hide one while you look into it, remove it if it breaks the rules, or keep it up. The poster never learns who reported it.",
     mk_rq_filter: "Show", mk_rq_show_reported: "Reported", mk_rq_show_hidden: "Hidden",
     mk_rq_none_hidden: "No hidden listings.",
     mk_rq_reports_1: "1 report", mk_rq_reports_n: "{n} reports", mk_rq_no_reports: "No open reports",
@@ -130,7 +130,7 @@ Object.assign(JC_STRINGS.en, {
     adm_log_market_remove: "Removed a Marketplace listing", adm_log_market_dismiss: "Kept a reported Marketplace listing up",
     /* MK-d: Borrow — the section, its home card and the home line (A2, A6) */
     module_borrow: "Borrow",
-    module_borrow_desc: "Lend things to your neighbors, or borrow theirs.",
+    module_borrow_desc: "Lend things to your neighbours, or borrow theirs.",
     cta_borrow: "See Borrow",
     mk_tab_borrow: "Borrow",
     mk_b_post: "Lend Something",
@@ -140,7 +140,7 @@ Object.assign(JC_STRINGS.en, {
     mk_b_life: "It stays up until you close it. Every 6 months we'll ask if you're still lending it.",
     mk_close_q_closed_b: "Close {t}? It leaves Borrow and your number is deleted.",
     mk_b_someone: "The lender",
-    /* a Borrow item's page: a neighbor */
+    /* a Borrow item's page: a neighbour */
     mk_b_contact: "Message {h} to arrange when to collect it.",
     mk_b_ask: "I'm Borrowing This",
     mk_b_ask_help: "Arranged it with {h}? Tell them you're borrowing it.",
@@ -204,7 +204,7 @@ Object.assign(JC_STRINGS.en, {
     mk_err_NOT_WAITING: "That request isn't waiting any more.",
     mk_err_DECLINED_RECENTLY: "The lender can't lend it this time. You can ask again in a week.",
     mk_err_TOO_MANY_REQUESTS: "That's the most requests for now (3 waiting, 10 a day). Try again later.",
-    mk_err_ITEM_BUSY: "Lots of neighbors have asked for this already. Try again in a few days.",
+    mk_err_ITEM_BUSY: "Lots of neighbours have asked for this already. Try again in a few days.",
     mk_err_NOT_AVAILABLE: "It's lent right now. Try again when it's back.",
     mk_err_NOT_LENT: "It isn't lent any more.",
     mk_err_LENT: "It's lent right now. Mark it returned first.",

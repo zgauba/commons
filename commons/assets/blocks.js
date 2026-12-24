@@ -110,7 +110,6 @@ function jcExplainHtml(rows, opts){
   }).join("") + '</ul>' + (opts.foot || "");
 }
 
-/* === FRM-c (module intro) additions === */
 /* docs/plans/FRM-c-contract.md
    The one-time intro under a module's heading: heading, three rows, a Help link, Got It. Seen = Got It tapped, kept
    on this phone as jc_intro_<key> (in memory too when storage is refused). Nothing goes to the server. Draws nothing
@@ -153,7 +152,6 @@ document.addEventListener("click", function(e){
   if (box) box.parentNode.removeChild(box);
   if (h) { h.setAttribute("tabindex", "-1"); h.focus(); }
 });
-/* === end FRM-c === */
 
 /* A module's WhatsApp group link screen, in plain words (Organizer Tools → Pets OT-3; Marketplace → Reports MK-WA-b,
    extracted on its 2nd use): what it does, how to get the link, who sees it, then the link field with Save / Remove /

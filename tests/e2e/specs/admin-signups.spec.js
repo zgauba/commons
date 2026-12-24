@@ -27,7 +27,7 @@ test("sign-ups: grouped by village with counts; withdrawn left out; flags, notes
   await expect(page.locator("h1")).toHaveText("Test Event");
   await expect(page.locator(".sub")).toHaveText("3 homes");                       // a4 withdrew
   await expect(page.locator("h2.group")).toHaveText(["Ain Al Maha · 2", "Seef Al Jubail · 1"]);
-  await expect(card(page, "12").locator(".flags")).toContainText("2 neighbor reports");
+  await expect(card(page, "12").locator(".flags")).toContainText("2 neighbour reports");
   // UI review E5: the shared label → value list, as My Sign-Up; the note is a row too, shown as text, never markup
   await expect(card(page, "12").locator("dl.facts dt")).toHaveText(["treats", "Note"]);
   await expect(card(page, "12").locator("dl.facts dd")).toHaveText(["candy", '=HYPERLINK("x")']);

@@ -161,7 +161,7 @@ test("lend something: no price, 10 categories without Vehicles / Building, numbe
   await page.locator("#mkCatPick-tools_garden").click();
   await page.locator("#mkTitle").fill("Pressure washer");
   await page.locator("#mkSave").click();
-  await expect(page.locator("#msg")).toHaveText("Add your WhatsApp number. That's how neighbors reach you.");
+  await expect(page.locator("#msg")).toHaveText("Add your WhatsApp number. That's how neighbours reach you.");
   expect(named(calls, "jc_market_save")).toEqual([]);
   await page.locator("#mkNumber").fill("050 123 4567");
   await page.locator("#mkNumber").fill("+971 50 123 4567");
@@ -173,7 +173,7 @@ test("lend something: no price, 10 categories without Vehicles / Building, numbe
   await expect(page.locator("#mkBLent")).toBeVisible();
 });
 
-// ---------- a neighbor: the handshake (rows 4, 5) ----------
+// ---------- a neighbour: the handshake (rows 4, 5) ----------
 test("I'm Borrowing This: the D6 line, then the home disclosure before anything is sent → Waiting for Villa 40 → Withdraw", async ({ page }) => {
   const b = both();
   const { calls } = await open(page, b, { q: "?listing=" + ID(11) + "&tab=borrow" });
