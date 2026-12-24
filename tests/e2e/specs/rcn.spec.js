@@ -16,7 +16,7 @@ const UPCOMING = { needed: false, version: FUTURE, upcoming: { version: FUTURE, 
 const T = {
   en: {
     title: "We've updated our terms",
-    news: "What's new in this version: if you send feedback or a request, you can let admins contact you about it; who sees requests; how long contact details are kept.",
+    news: "Our Privacy Policy and Terms of Use have changed. You can read them using the links below before you agree.",
     box: "I have read the Privacy Policy and agree to the Terms of Use",
     agree: "Agree and Continue", signOut: "Sign out", del: "Don't agree? You can delete your account", later: "Later",
     tick: "Please tick the box to continue.",
@@ -25,7 +25,7 @@ const T = {
   },
   ar: {
     title: "حدّثنا شروطنا",
-    news: "الجديد في هذه النسخة: إذا أرسلت ملاحظات أو طلبًا، يمكنك السماح للمشرفين بالتواصل معك بشأنه؛ من يرى الطلبات؛ ومدة الاحتفاظ ببيانات التواصل.",
+    news: "تغيّرت سياسة الخصوصية وشروط الاستخدام. يمكنك قراءتها من الروابط أدناه قبل أن توافق.",
     box: "قرأت سياسة الخصوصية وأوافق على شروط الاستخدام",
     agree: "أوافق وأتابع", signOut: "سجّل الخروج", del: "لا توافق؟ يمكنك حذف حسابك", later: "لاحقًا",
     tick: "يرجى وضع علامة في المربع للمتابعة.",
@@ -85,6 +85,7 @@ async function expectScreen(page, t, needed) {
   await expect(page.locator("h1")).toHaveText(t.title);
   await expect(page.locator("#rcnNew")).toHaveText(t.news);
   await expect(page.locator("label.check:has(#cnsJoin)")).toHaveText(t.box);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/consent-" + (t === T.ar ? "ar" : "en") + ".png" });
   await expect(page.locator("#cnsJoin")).not.toBeChecked();
   await expect(page.locator("label.check:has(#cnsJoin) a").nth(0)).toHaveAttribute("href", "../legal/privacy/");
   await expect(page.locator("label.check:has(#cnsJoin) a").nth(1)).toHaveAttribute("href", "../legal/terms/");
@@ -215,7 +216,7 @@ for (const lang of ["en", "ar"]) {
     const { calls } = await setup(page, { consent: STALE, lang });
     await signIn(page);
     await expect(page.locator("h1")).toHaveText(t.title);
-    await expect(page.locator("#rcnNew")).toHaveCount(0);                // no "what's new" text for a version it doesn't know
+    await expect(page.locator("#rcnNew")).toHaveText(t.news);            // the same general line, whatever the version
     await page.locator("#cnsJoin").check();
     await page.locator("#go").click();
     await expect(page.locator("#jcUpdate")).toHaveText(t.update);

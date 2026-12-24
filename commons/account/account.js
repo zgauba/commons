@@ -158,13 +158,12 @@ var VIEWS = {
      every other page sends them here (jcState). Upcoming (Review on the Commons home): Agree or Later. The name
      screen's layout; the join box is the sign-up's own. */
   consent: function(){
-    var c = jcConsentOf(state.me) || {}, needed = jcConsentNeeded(state.me);
-    var nk = "rcn_new_" + String(c.version || "").replace(/-/g, "_"), news = jcT(nk);
+    var needed = jcConsentNeeded(state.me);
     el("view").innerHTML =
       '<h1>' + esc(jcT("rcn_title")) + '</h1>' +
       '<p class="who">' + esc(jcT("acct_signed_in_as")) + ' <b>' + esc(state.email) + '</b></p>' +
       '<form class="panel" id="form" novalidate>' +
-        (news !== nk ? '<p class="help" id="rcnNew">' + esc(news) + '</p>' : '') +
+        '<p class="help" id="rcnNew">' + esc(jcT("rcn_new")) + '</p>' +   /* one general line for every version (Zeeshan 2026-12-24) */
         jcConsentBoxHtml("join", "../") +
         msgBox() +
         '<button class="btn" id="go" type="submit">' + esc(jcT("rcn_agree")) + '</button>' +
