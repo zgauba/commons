@@ -38,3 +38,5 @@ Decided (Claude): the email's words and look reuse the feedback email's template
 
 Accepted 2026-12-25 (reviews, `docs/qa/naa-review-2026-12-25.md`): the check is hourly, so two short windows stay open. Someone who takes the admin role with the current community code before the next run means that loss is never emailed; and an admin who returns and leaves again between two runs is next reported at the weekly repeat, not at once.
 Re-agreed 2026-12-25 (self): #7: tighter. Also: an email that gets no answer within 2 hours is recorded and sent again (NAA13c, NAA13d), a timeout counts as a failure (NAA13b), and a missing key behaves like a missing address (NAA12b).
+Re-agreed 2026-12-25 (self): #1: weaker, for Zeeshan to accept. A loss of the last admin that is repaired before the next hourly run (someone takes the admin role with the current community code) is not emailed.
+Re-agreed 2026-12-25 (self): #3: weaker, for Zeeshan to accept. "Reported again at once" holds when a run saw the admin in between; an admin who returns and leaves again between two hourly runs is next reported at the weekly repeat.

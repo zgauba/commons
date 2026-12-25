@@ -66,16 +66,17 @@ no-answer branch, protected files (lines added only), public-repo content. Plan 
 Decided line FOLLOWED; rows 11, 11b, 12 and 13 were pending evidence at the time. The email HTML is a planned copy of
 the feedback email's template (a Decided line), so a change of look now has two SQL places to edit.
 
-## A flaky older test, found on the way
+## A flaky older test, found on the way (not changed here)
 
 One live run of part 2 stopped at `FAIL R02c refusal is slow` (`tests/sql/s5_rate_limits.test.sql`), a wall-clock check
-unrelated to this change; the next run passed. It demands a rate-limited join be refused within 0.5 s, which a briefly
-busy database can miss. Fixed at the cause: the bar is now 1 s for R02c and its twin R06b. No retry was added.
-Corrected after the second code review (7b120c3, 0 critical, 0 high, 1 low): `jc_join` has no delay, so R02c is only a
-loose "not slow" bound (R02b and R02f carry the proof); R06b is the one that rules out a delay, because
-`jc_admin_unlock` sleeps 1.5 s after its limit check, and 1 s still fails if that order were ever swapped. The first
-version of this note and of the test comment said `jc_join` sleeps 1.5 s; that was wrong. Second review also confirmed
-the three earlier findings resolved.
+unrelated to this change; the next run passed, and so did the one after. It demands a rate-limited join be refused
+within 0.5 s, which a briefly busy database can miss. `jc_join` has no delay, so R02c is only a loose "not slow" bound
+(R02b and R02f carry the proof); its twin R06b is the one that rules out a real delay (`jc_admin_unlock` sleeps 1.5 s
+after its limit check).
+I first raised both bars to 1 s in this branch. The evaluator failed that as `test weakened` (round 1, row 10), and it
+is right that a bar on an existing test is not this change's to lower: the edit is reverted, the file is identical to
+main, and the question goes to Zeeshan on its own. An earlier version of this note also said `jc_join` sleeps 1.5 s;
+that was wrong (second code review, 7b120c3, 0 critical, 0 high, 1 low).
 
 ## Live after the apply
 
@@ -85,7 +86,32 @@ the three earlier findings resolved.
 | `cron.job` | `jc-no-admin-alert`, `10 * * * *`, `select jc_private.no_admin_scan()`, active |
 | Functions | both security definer, `search_path = ''`, no execute for anon or authenticated |
 | Table | RLS on, 0 policies, 0 rows |
-| SQL suite on live | 2034 + 2073 = 4107 |
+| SQL suite on live | 2034 + 2073 = 4107 (run with `s5_rate_limits` as it is on main, and again with the 1 s bars since reverted) |
 | Security advisors | the same five standing notice kinds (4 WARN, 1 INFO); the new table joins the existing "RLS on, no policy" list |
 | Test send (`no_admin_alert_send('e2e', true)`) | request 1444, provider answer 200 |
+
+## Evaluator
+
+### Round 1 (final), HEAD fa28740, contract e3bfe7c6: NOT READY
+
+| # | Check (short) | Verdict | Evidence (short) |
+|---|---|---|---|
+| 1 | One email to the operator when a community has no admin | HUMAN | Proof runs only on the live database. Tests read and match. The accepted hourly window narrows the row with no `Re-agreed` line |
+| 2 | Covers a lapsed unlock and a direct delete | HUMAN | Live database needed; NAA05, NAA05b match |
+| 3 | No nagging; a later loss reported again at once | HUMAN | Live database needed. An admin who returns and leaves between two runs waits for the weekly repeat; no `Re-agreed` line |
+| 4 | Quiet when there is nothing to say | HUMAN | Live run and live read |
+| 5 | The email names no person | HUMAN | Function read clean; NAA11 needs the live database |
+| 6 | Looks like the feedback email | PASS | Rendered itself at 390 px, light and dark; same as the saved pictures and the feedback email's; no button |
+| 7 | Failed send recorded and retried | HUMAN | Live database needed; re-agreement judged tighter |
+| 8 | Hourly; only the database can run it | HUMAN | Revokes and schedule read; NAA14, `00_grants`, `cron.job` need live |
+| 9 | Nothing left from the rehearsal | HUMAN | Live reads only |
+| 10 | Whole SQL suite passes | FAIL | `test weakened`: `s5_rate_limits.test.sql` R02c and R06b loosened from 0.5 s to 1 s |
+| 11 | Applied live; first run sent nothing wrong | HUMAN | Live reads only |
+| 11b | The test email arrives and looks right | HUMAN | Provider answer on live; Zeeshan's word not yet given |
+| 12 | Help pages | FAIL | `CI not run on this code`: the e2e run on 4a13f99 inherited run 51831512603 (on 7b120c3) and ran no tests; 7b120c3 differs from HEAD outside `docs/` |
+| 13 | Checks green | PASS | 14 of 14 on 4a13f99 |
+
+PASS 2 · FAIL 2 · HUMAN 10. Disposition: row 10, the s5 edit is reverted; row 12, that revert is a non-docs change, so
+the next push runs the browser suite and the contract cites that run; rows 1 and 3 get `Re-agreed` lines, labelled
+weaker, for Zeeshan.
 
