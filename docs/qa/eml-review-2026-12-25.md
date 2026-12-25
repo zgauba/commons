@@ -88,6 +88,17 @@ same weakness.
 | 1 | Low | Contract row 4's Pass cell said all three pictures show the wrap; the Info picture's addresses are short, and the tab bar covers the bottom of the Requests card | **Fixed**: the Pass cell and "Screens" above now say what each picture shows |
 | note | none | The long test address uses `communitydomain.com`, which may be a real domain | **Accepted**: the backend is stubbed and nothing is sent |
 
+## Code review, third pass (code-reviewer, at 4352799, after the Help fix): 0 critical, 0 high, 0 medium, 1 low
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 1 | Low | The new Help sub-bullet about `%` sat between the parent bullet and "Only admins added by name see it", so "it" lost its referent | **Fixed** in 8aabb6c: the two sub-bullets swapped, English and Arabic |
+
+## Code review, fourth pass (code-reviewer, at 8aabb6c): 0 critical, 0 high, 0 medium, 0 low
+
+No findings. Its last line: `CODE-REVIEW: critical=0 high=0 head=8aabb6cd27bdbdab71a2fe6eb2d71da72f5ab992` (copied into
+"Merge evidence" below).
+
 ## Intent check
 
 - Round 1 (contract bc7d4742): FIX. No answer to the ROADMAP entry's "Check first whether sign-up accepts such an
@@ -147,3 +158,24 @@ PASS 6 · FAIL 1 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → NOT READY
 
 After round 2: the Help sentence fixed in English and Arabic (see "Help pages"); the three Help specs run; row 6's Pass
 cell rewritten to say what changed; row 7 waits for the checks on the new head.
+
+### Round 3 (final), at 521c6b7, contract 0fef929e
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Feedback Inbox: `%` address has no link and is still shown; ordinary and `+` addresses keep theirs | PASS | `npx playwright test --project=mobile specs/fbr.spec.js specs/community.spec.js` → 49 passed, with "✓ 48 … owner inbox: an email with % gets no mailto link…". It asserts the full odd address as text, 0 `mailto:` links there, and `mailto:a+b@example.com` on the ordinary one. With origin/main's four app files it fails: Expected 0, Received 1 (fbr.spec.js:538) |
+| 2 | Organizer Tools → Requests: the same | PASS | Same run: "✓ 49 … area requests: an email with % gets no mailto link…". It asserts r5 is text with 0 links and r6 keeps `mailto:c@example.com`. It also fails on origin/main's app files (line 552, received 1) |
+| 3 | The Community → Info: `%` address has no link and is still shown | PASS | Same run: "✓ 20 … escaping: a hostile home number or village…". It asserts 0 links in `#cmRows` and the text `a%2Cb@example.com`. On origin/main's app files it fails: Expected 0, Received 1 (community.spec.js:372). The spec diff only adds a row and an assertion; nothing is loosened |
+| 4 | A long plain-text address wraps inside its card | PASS | Both fbr tests pass. With only origin/main's `admin.css` put back, both fail at the width check (expected <= 372, received 459.6875). I opened the three committed pictures; they are byte-identical to the ones my run made. Both inbox pictures show the long address on two lines inside the card; in the Requests picture the tab bar covers the bottom of the card, but the whole address is visible. The committed Info picture has only short addresses, so I ran that test with the long one in a scratch copy: it wraps inside its card, nothing cut off |
+| 5 | Sign-up question answered, with its source | PASS | I read supabase/auth v2.200.0 `internal/api/mail.go:710`: `validateEmail` checks only empty, over 255 characters, and `checkmail.ValidateFormat`. Its `go.mod` pins checkmail d0a759655d62, whose `checkmail.go:34` name-part class includes `%`. `docs/qa/eml-review-2026-12-25.md` repeats the file and release |
+| 6 | Help pages that describe these links are still right | PASS | The review note lists the sections read and the change made. `commons/help/content-organizers.js:471-473` now says each contact "is shown… Tap one to write to them", with a sub-bullet that an address with unusual characters, such as %, is text to copy, not a link. The Arabic (563-565) says the same. This clears the sentence that failed round 2. I searched `commons/help/` for email and contact wording in both languages: line 456 (Info row buttons) and the other mentions do not conflict |
+| 7 | Whole suite green in both browsers | PASS | Read from GitHub, not run here. zgauba/commons#211, run 51820265506, built from 8aabb6c. That commit is an ancestor of HEAD, and only `docs/plans/EML-contract.md` differs since. `e2e`: success, shards 936 + 935 passed. `e2e-webkit`: success, shards 610 + 609 + 609 passed. The shards really ran (not inherited), and the logs show no failed, flaky or skipped tests. All 14 checks pass. The branch changes nothing under `.github/` |
+
+PASS 7 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY
+
+Possible flakes: none. Re-agreed rows: none. Disputes: none (no dispute or challenge was used in any round).
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=521c6b7e6288d93d22728510cb56d9a546edac47 contract=0fef929e
+CODE-REVIEW: critical=0 high=0 head=8aabb6cd27bdbdab71a2fe6eb2d71da72f5ab992
