@@ -45,7 +45,7 @@ begin
 
   execute 'set local role authenticated';
   perform pg_temp.s79_as(a1); perform jc_join('testville79a', 'S79-JOIN-CODE-0a'); perform jc_display_name_set('Aya Seventynine');
-  perform pg_temp.s79_as(m1); perform jc_join('testville79a', 'S79-JOIN-CODE-0a');
+  perform pg_temp.s79_as(m1); perform jc_join('testville79a', 'S79-JOIN-CODE-0a'); perform jc_display_name_set('Mona Stillhere');
   perform pg_temp.s79_as(b1); perform jc_join('testville79b', 'S79-JOIN-CODE-0b');
   perform pg_temp.s79_as(c1); perform jc_join('testville79c', 'S79-JOIN-CODE-0c'); perform jc_admin_unlock('S79-COMMUNITY-0c');
   perform pg_temp.s79_as(d1); perform jc_join('testville79d', 'S79-JOIN-CODE-0d');
@@ -109,8 +109,8 @@ begin
      or position('Give the new code to the person who should run it.' in v ->> 'html') = 0
      or position('testville79a' in s) = 0 or position('1 member,' in s) = 0 then
     raise exception 'FAIL NAA11 words: %', v ->> 'text'; end if;
-  if s ilike '%s79.test%' and position('owner@s79.test' in s) = 0 or s ilike '%a1@s79%' or s ilike '%m1@s79%'
-     or s ilike '%Aya Seventynine%' or position(a1::text in s) > 0 or position(m1::text in s) > 0 then
+  -- m1 is still a member, with a name, when this email is built; the operator's address belongs in "to" only
+  if s ilike '%s79.test%' or s ilike '%Mona Stillhere%' or s ilike '%Aya Seventynine%' or position(a1::text in s) > 0 or position(m1::text in s) > 0 then
     raise exception 'FAIL NAA11 a person is in the email'; end if;
   k := k + 2;
 
@@ -197,7 +197,7 @@ begin
   perform jc_private.no_admin_scan();
   if not exists (select 1 from jc_maintenance_log where job = 'no_admin_alert' and error = 'email ' || rh || ' got no answer')
      or pg_temp.s79_sent('Tom & <Testville> 79h has no community admin') <> 2 then raise exception 'FAIL NAA13d no answer'; end if;
-  k := k + 8;
+  k := k + 7;
 
   -- ---------- row 8: only the database runs it ----------
   -- NAA14

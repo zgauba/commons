@@ -44,7 +44,8 @@ begin
   if (select jc_rate.n from jc_rate where user_id = r1 and bucket = 'join') is distinct from 10 then
     raise exception 'FAIL R02f refusal moved the count off the limit'; end if;
   execute 'set local role authenticated';
-  if clock_timestamp() - v_t > interval '0.5 seconds' then raise exception 'FAIL R02c refusal is slow'; end if;
+  -- a wrong code sleeps 1.5 s (jc_join); under that proves the refusal skipped it. 0.5 s failed once on a busy database (2026-12-25)
+  if clock_timestamp() - v_t > interval '1 second' then raise exception 'FAIL R02c refusal is slow'; end if;
   -- attempts, not failures: the right code is refused too while limited
   v_err := null; begin perform jc_join('testisle5', 'T3-JOIN-CODE-01'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'RATE_LIMITED' then raise exception 'FAIL R02d right code while limited: %', v_err; end if;
@@ -85,7 +86,7 @@ begin
   v_t := clock_timestamp();
   v_err := null; begin perform jc_admin_unlock('T3-COMMUNITY-ADMIN-01'); exception when others then v_err := sqlerrm; end;
   if v_err is distinct from 'RATE_LIMITED' then raise exception 'FAIL R06a 6th attempt: %', v_err; end if;
-  if clock_timestamp() - v_t > interval '0.5 seconds' then raise exception 'FAIL R06b locked refusal is tar-pitted'; end if;
+  if clock_timestamp() - v_t > interval '1 second' then raise exception 'FAIL R06b locked refusal is tar-pitted'; end if;
   execute 'reset role';
   if exists (select 1 from jc_admin_grants where user_id = r1) then raise exception 'FAIL R06c unlocked while limited'; end if;
   k := k + 3;

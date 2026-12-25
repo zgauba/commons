@@ -52,3 +52,36 @@ stops at the first scan.
 
 Checked with nothing found: grants and schema exposure, injection through the community name or id (no RPC writes
 them), personal data in the email, log or table, secrets in the repo, who can trigger the test send.
+
+## Code review: 0 critical, 0 high, 1 medium, 2 low (code-reviewer at baa8c31; verdict approve)
+
+| Sev | Finding | Disposition |
+|---|---|---|
+| Medium | NAA11's "no person's name" check could not fail: the only named account was deleted before the email was built | Fixed: the member who stays has a display name, and the email must not hold it |
+| Low | s79's tally was one high (31 for 30 assertions), so 2074 and 4108 above are each one high | Fixed: s79 counts 30; live totals are 2034 + 2073 = 4107 |
+| Low | NAA11's address check let the operator's address excuse any other test address in the body | Fixed: no `s79.test` address may appear in the body at all |
+
+Checked by the reviewer with nothing found: the per-send exception block (own subtransaction, no stale request id), the
+no-answer branch, protected files (lines added only), public-repo content. Plan conformance: every built row and every
+Decided line FOLLOWED; rows 11, 11b, 12 and 13 were pending evidence at the time. The email HTML is a planned copy of
+the feedback email's template (a Decided line), so a change of look now has two SQL places to edit.
+
+## A flaky older test, found on the way
+
+One live run of part 2 stopped at `FAIL R02c refusal is slow` (`tests/sql/s5_rate_limits.test.sql`), a wall-clock check
+unrelated to this change; the next run passed. It proves a rate-limited join skips the 1.5 s wrong-code delay by
+demanding the refusal finish in 0.5 s, which a briefly busy database can miss. Fixed at the cause: the bar is now 1 s for
+R02c and its twin R06b, still well under the delay it rules out. No retry was added.
+
+## Live after the apply
+
+| Read | Result |
+|---|---|
+| History row `20261226120000 naa_no_admin_alert` | present; 92 migrations |
+| `cron.job` | `jc-no-admin-alert`, `10 * * * *`, `select jc_private.no_admin_scan()`, active |
+| Functions | both security definer, `search_path = ''`, no execute for anon or authenticated |
+| Table | RLS on, 0 policies, 0 rows |
+| SQL suite on live | 2034 + 2073 = 4107 |
+| Security advisors | the same five standing notice kinds (4 WARN, 1 INFO); the new table joins the existing "RLS on, no policy" list |
+| Test send (`no_admin_alert_send('e2e', true)`) | request 1444, provider answer 200 |
+
