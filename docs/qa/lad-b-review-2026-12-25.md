@@ -4,7 +4,8 @@ Scope: the database half of "the last community admin deletes their account" (Ze
 "Warn, then allow"). Data tier, through `/db-rehearse`. Migration
 `supabase/commons/migrations/20261226110000_lad_last_admin_delete.sql`; tests in
 `tests/sql/s44_admin_roles_by_email.test.sql` (second block, LAD01 to LAD18). Contract `docs/plans/LAD-b-contract.md`.
-Reviewers: database-reviewer and security-reviewer, both at 1b8e701.
+Reviewers: database-reviewer and security-reviewer, both at 1b8e701 (before the rebase onto the main that has LAD-a; the
+migration file is identical since). Code review: code-reviewer at 8fdf966.
 
 ## What the migration does
 
@@ -76,3 +77,14 @@ short transaction; `search_path` pinned, no dynamic SQL; no key, code or real pe
 
 "Do you want Commons to tell you when a community is left with no admin?": "Yes" (2026-12-25). Recorded in the roadmap
 as the next change before launch (security review L3).
+
+## Code review (code-reviewer, at 8fdf966): 0 critical, 0 high, 1 medium, 2 low
+
+The migration matches what the app on main expects: the error code `LAST_ADMIN` (through `jcCode`), the second word,
+and the log action and `last_admin` key the organizer log reads.
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| M1 | Medium | The contract and the test header said every new check fails on the old function. Only the first dependent one was seen: the old-function run stops at LAD13, and LAD15 to LAD17 pass before and after | **Fixed**: the contract's Pass cells and the test header now say exactly that |
+| L1 | Low | The "nothing changed" checks after a refused call cannot fail, because the helper rolls the call back first | **Accepted**, noted under the contract table and in the test header: a real refused call rolls back the same way; LAD01 proves the refusal |
+| L2 | Low | The review note named a commit from before the rebase | **Fixed** above |

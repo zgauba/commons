@@ -4,7 +4,9 @@
 -- AG36 a non-community code unlock. Two admins stepping down at once can't run in one DO block: it rests on the shared
 -- advisory lock (same key as jc_module_admin_revoke), traced by both reviews. Each fails on the code live before AG-1a (the functions / keys / role don't exist).
 -- LAD-b (docs/plans/LAD-b-contract.md), second block: row 1 LAD01–LAD03 · row 2 LAD04–LAD07 · row 3 LAD08–LAD10b ·
--- row 4 LAD11–LAD12 · row 4b LAD18 · row 5 LAD13–LAD17 · row 6 LAD06–LAD07. Each fails on the function live before LAD-b.
+-- row 4 LAD11–LAD12 · row 4b LAD18 · row 5 LAD13–LAD17 · row 6 LAD06–LAD07. On the function live before LAD-b the block
+-- stops at LAD13 (the second word was refused); LAD15–LAD17 pass before and after (regression guards). A refused call's
+-- "nothing changed" checks (LAD02–LAD03b, LAD17) run after s44_err rolled its subtransaction back, as an RPC call does.
 -- Own communities (testville44, testville44b, testville44c, testville44d) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
