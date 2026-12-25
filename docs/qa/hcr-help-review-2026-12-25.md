@@ -148,15 +148,15 @@ cross-check claims.
 # Build evidence (2026-12-25)
 
 All 46 findings are closed on this branch. Zeeshan answered D1 to D3 and the shared changes on 2026-12-25 (last section).
-Contract: `docs/plans/HCR-contract.md`. The intent check passed blob `a6fa98df`; row 14's answers and one `Re-agreed` line
-(#11) were added since, and no Check, Proof or Pass/Fail cell changed (now blob `154f6c34`).
+Contract: `docs/plans/HCR-contract.md`. The intent check passed blob `a6fa98df`; row 14's answers, two `Re-agreed`
+notes (#11) and the results in the Pass/Fail column were added since; no Check or Proof changed (now blob `ddea722b`).
 
 The sections below up to "Zeeshan's answers" are the record of the first build and its code review, before those answers.
 
 ## Row 2: the table fails on the old text
 
-`node tests/e2e/specs/hcr-rows.js <commons at 49455d4>`: **148 entries, 148 fail, 0 pass.** Run again after the code review
-changed six entries, with the same result. Every entry that failed, one line per finding, half and place:
+`node tests/e2e/specs/hcr-rows.js <commons at 49455d4>`: **154 entries, 154 fail, 0 pass** (148 in the first build; HCR-08
+and HCR-42 added six). Every entry that failed, one line per finding, half and place:
 
 | ID | Half | Place | Languages |
 |---|---|---|---|
@@ -172,6 +172,7 @@ changed six entries, with the same result. Every entry that failed, one line per
 | HCR-05 | help | events#map | EN, AR |
 | HCR-06 | help | organizers#get-access | EN, AR |
 | HCR-07 | help | home#my-home | EN, AR |
+| HCR-08 | help | home#commons-home | EN, AR |
 | HCR-09 | help | home#commons-home | EN, AR |
 | HCR-09 | pack | hv2_fy_empty_m | EN, AR |
 | HCR-10 | help | home#commons-home | EN, AR |
@@ -239,6 +240,8 @@ changed six entries, with the same result. Every entry that failed, one line per
 | HCR-40 | pack | evl_kind_halloween | EN, AR |
 | HCR-41 | shared | adm_ad_warn_two | EN, AR |
 | HCR-41 | shared | adm_rotate_confirm | EN, AR |
+| HCR-42 | help | privacy#neighbours | EN, AR |
+| HCR-42 | help | organizers/community#related | EN, AR |
 | HCR-43 | help | organizers/community#admins | EN, AR |
 | HCR-43 | shared | adm_ad_sub | EN, AR |
 | HCR-45 | help | home#my-home | EN, AR |
@@ -249,10 +252,124 @@ HCR-08 and HCR-42: **154 entries, 154 pass** on this branch, and all 154 fail at
 
 ## Row 6: the "?" sweeps
 
-The extended `hlf-help.spec.js` sweeps, run against the `49455d4` app with the fixed targets expected, failed on exactly
-these screens, EN and AR, and on no other: Create Your Account, Your Name, Already in Another Community, Household Invite,
-and the invite result (waiting for approval, and an error). "Every map entry reaches a real page" failed too, because the two
-new keys aren't there. The shared changes are in, so the sweeps now require the fixed targets.
+The evaluator found that the first version of these sweeps stopped at the 30-second limit on the old app: each wrong screen was
+polled for 5 seconds, so the last screens were never reached. Now each language and group of screens is its own test, each screen is
+a named step, and once the screen shows its "?" is read once. No time limit was raised. The event tabs, the My Home tabs and
+the language are also checked on screen.
+
+Run against the `49455d4` app files (a scratch copy: that commit's `commons/`, this branch's tests), in Chromium and in WebKit:
+
+`PLAYWRIGHT_LIST_PRINT_STEPS=1 npx playwright test hlf-help -g "every app screen|every account step" --workers=2`
+
+Both browsers gave the same result, below: every screen the run printed, with the target each failure reported. The five wrong
+screens fail in both languages (the invite result in both its forms) and every other screen passes.
+
+```
+✓ every app screen has the ? (en): Commons home, Events, My Home, Organizer Tools
+    pass  Commons home: home/#commons-home
+    pass  Events list: events/
+    pass  an event: Map: events/#map
+    pass  back on Events: events/
+    pass  an event: List: events/#map
+    pass  an event: Sign Up: events/#map
+    pass  My Home: Household: home/#my-home
+    pass  My Home: Account: home/#my-home
+    pass  My Home: App: home/#app
+    pass  Fix House Details: getting-started/#claim-home
+    pass  Organizer Tools: locked: organizers/#get-access
+    pass  Organizer Tools: unlocked: organizers/
+    pass  Account: already signed in: getting-started/#sign-in
+✓ every app screen has the ? (en): Bookings, Pets, The Community, Marketplace
+    pass  Bookings list: bookings/
+    pass  a place: bookings/#book
+    pass  Pets list: pets/
+    pass  a pet: pets/#report-seeing
+    pass  adding a pet: pets/#add-pet
+    pass  editing a pet: pets/#add-pet
+    pass  The Community: community/
+    pass  a Community info page: community/#info
+    pass  Marketplace: marketplace/#buy-sell
+    pass  a sale listing: marketplace/#buy-sell
+    pass  Borrow: marketplace/#borrow
+    pass  My Listings: marketplace/#my-listings
+    pass  Buy & Sell, by its tab: marketplace/#buy-sell
+    pass  Borrow, by its tab: marketplace/#borrow
+    pass  a borrow listing: marketplace/#borrow
+    pass  a new listing: marketplace/#post-listing
+✘ every app screen has the ? (en): claim, household invite, pin, Stay in the Loop
+    pass  Claim Your Home: getting-started/#claim-home
+    FAIL  Household Invite: expected home/#household, opens home/#my-home
+    FAIL  invite result: waiting for approval: expected home/#household, opens home/#my-home
+    FAIL  invite result: an error: expected home/#household, opens home/#my-home
+    pass  Pin Your Home: getting-started/#pin-home
+    pass  Stay in the Loop: notifications/#turn-on
+✘ every account step has the ? (en): signed out
+    pass  Commons, signed out: getting-started/
+    pass  Sign In: getting-started/#sign-in
+    pass  Forgot password: getting-started/#forgot-password
+    pass  Join: community code: getting-started/#code
+    FAIL  Join: Create Your Account: expected getting-started/#account, opens getting-started/#code
+✘ every account step has the ? (en): steps a member is sent back to
+    FAIL  Your Name: expected getting-started/#account, opens getting-started/#code
+    FAIL  Already in Another Community: expected getting-started/#account, opens getting-started/#sign-in
+    pass  the terms changed: getting-started/#terms-change
+✓ every account step has the ? (en): a new password from a reset link
+    pass  new password: getting-started/#forgot-password
+✓ every app screen has the ? (ar): Bookings, Pets, The Community, Marketplace
+    pass  Bookings list: bookings/
+    pass  a place: bookings/#book
+    pass  Pets list: pets/
+    pass  a pet: pets/#report-seeing
+    pass  adding a pet: pets/#add-pet
+    pass  editing a pet: pets/#add-pet
+    pass  The Community: community/
+    pass  a Community info page: community/#info
+    pass  Marketplace: marketplace/#buy-sell
+    pass  a sale listing: marketplace/#buy-sell
+    pass  Borrow: marketplace/#borrow
+    pass  My Listings: marketplace/#my-listings
+    pass  Buy & Sell, by its tab: marketplace/#buy-sell
+    pass  Borrow, by its tab: marketplace/#borrow
+    pass  a borrow listing: marketplace/#borrow
+    pass  a new listing: marketplace/#post-listing
+✓ every app screen has the ? (ar): Commons home, Events, My Home, Organizer Tools
+    pass  Commons home: home/#commons-home
+    pass  Events list: events/
+    pass  an event: Map: events/#map
+    pass  back on Events: events/
+    pass  an event: List: events/#map
+    pass  an event: Sign Up: events/#map
+    pass  My Home: Household: home/#my-home
+    pass  My Home: Account: home/#my-home
+    pass  My Home: App: home/#app
+    pass  Fix House Details: getting-started/#claim-home
+    pass  Organizer Tools: locked: organizers/#get-access
+    pass  Organizer Tools: unlocked: organizers/
+    pass  Account: already signed in: getting-started/#sign-in
+✘ every app screen has the ? (ar): claim, household invite, pin, Stay in the Loop
+    pass  Claim Your Home: getting-started/#claim-home
+    FAIL  Household Invite: expected home/#household, opens home/#my-home
+    FAIL  invite result: waiting for approval: expected home/#household, opens home/#my-home
+    FAIL  invite result: an error: expected home/#household, opens home/#my-home
+    pass  Pin Your Home: getting-started/#pin-home
+    pass  Stay in the Loop: notifications/#turn-on
+✘ every account step has the ? (ar): signed out
+    pass  Commons, signed out: getting-started/
+    pass  Sign In: getting-started/#sign-in
+    pass  Forgot password: getting-started/#forgot-password
+    pass  Join: community code: getting-started/#code
+    FAIL  Join: Create Your Account: expected getting-started/#account, opens getting-started/#code
+✘ every account step has the ? (ar): steps a member is sent back to
+    FAIL  Your Name: expected getting-started/#account, opens getting-started/#code
+    FAIL  Already in Another Community: expected getting-started/#account, opens getting-started/#sign-in
+    pass  the terms changed: getting-started/#terms-change
+✓ every account step has the ? (ar): a new password from a reset link
+    pass  new password: getting-started/#forgot-password
+88 screens reached, 76 pass, 12 fail  ·  Chromium: 6 failed, 6 passed (6.4s)  ·  WebKit: 6 failed, 6 passed (10.7s)
+```
+
+"Every map entry reaches a real page" also fails on the old app, because the two new keys aren't there. On this branch every
+sweep passes.
 
 ## Rows 3, 4, 5 and 8
 
@@ -332,7 +449,16 @@ say so. Shared text 9 is unchanged, with the exact wording noted as a suggestion
   switching Bookings on removes its badge.
 - Pictures looked at beside the Explore tiles: `docs/qa/hcr/badge-home-390-375-320-en.png` and `-ar.png`. Same badge, inline
   after the text, right to left in Arabic, no broken text. `home` and `privacy` pictures retaken.
-- Seen, not changed: at 320 px in English the *tile's* own badge wraps to two lines. That was so before this change.
+
+**The badge's look, asked for the same day.** Asked whether they accept that the badge also changed the shared file that draws the
+box and the one that styles it, Zeeshan answered: "Yes on the badge but it needs to be in line with the latest branding".
+- Both Coming Soon badges on the signed-in home, tiles and rows, now take the rebrand's neutral label from one rule,
+  `.chip.soon` in `home.css`: 12 px, bold, padding 3 px 9 px, the theme's muted text and line colours. The shared `.chip` and the
+  front page's "Opens Soon" are unchanged; the other labels follow in RBR stage 3.
+- The HCR-08 test now checks those values in both places. It failed on the code before this change (`b30079c`: 11.5 px, regular
+  weight, no vertical padding) and passes now, EN and AR.
+- Fit, checked by the test and looked at in the two retaken `badge-home` pictures: one line at 390, 375 and 320 px, nothing clipped or
+  touching, no sideways scroll. At 320 px in English the tile's badge used to break into two lines; it now sits under the icon.
 
 **Row 11, code changes read line by line:** `account/account.js`, `home/home.js` and `assets/api.js` (the "?" targets only);
 `assets/landing.js`, `assets/blocks.js` and `assets/home.css` (the badge only, allowed by the `Re-agreed` line).
@@ -352,6 +478,15 @@ the Mac was overloaded (load 40, 12 GB of swap in use). That run was stopped and
 code (`49455d4`), run alone. The test expects the date "1 يناير 2099" and the page shows "1 يناير، 2099". The mini runs macOS
 27.2 and the MacBook 26.4, so a newer system date format is the likely cause; that is not confirmed. The same failure also reports an
 empty reply for `api.js` in the test's own route; its cause wasn't looked into. Not changed here.
+
+**Row 6 test fix and badge look, final files**
+
+| Run | Where | Result |
+|---|---|---|
+| hlf-help, home-v2, hlp-help and -links, evl, frm, landing, hds, a11y, section-names, Chromium | MacBook, 2 workers | 378 passed |
+| The same specs, WebKit | Mac mini, 2 workers | 369 passed |
+| The "?" sweeps five times over, Chromium | MacBook, 2 workers | 60 passed |
+| `.claude/verify.sh` | MacBook | green (rule checks) |
 
 Full suite on both browsers: GitHub, on the PR.
 

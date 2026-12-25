@@ -400,10 +400,15 @@ for the protected file. Test: `home-v2.spec.js` "HCR-08: What You Can Do Here â€
 + function explainHtml(keys){
 +   return jcExplainHtml(keys.map(function(k){
 +     var on = fyOn(k);
-+     return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), chip: on ? "" : jcT("coming_soon"),
++     return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), chipHtml: on ? "" : soonHtml(),
 +       attr: on ? { "data-x": k } : { "data-x": k, "class": "off" } };
 +   }), {
++ function soonHtml(){ return '<span class="chip soon">' + esc(jcT("coming_soon")) + '</span>'; }
+  function tileHtml(key, enabled){
+-   ... (enabled ? '' : '<span class="chip">' + esc(jcT("coming_soon")) + '</span>') ...
++   ... (enabled ? '' : soonHtml()) ...
 ```
 
-Two unprotected files go with it: `assets/blocks.js` (`jcExplainHtml` draws a row's optional `chip` after its text) and
-`assets/home.css` (the tiles' dimming rule also covers `.explain li.off`).
+Two unprotected files go with it: `assets/blocks.js` (`jcExplainHtml` draws a row's optional `chipHtml` after its text) and
+`assets/home.css` (the tiles' dimming rule also covers `.explain li.off`; `.chip.soon` gives both badges the rebrand's label
+style, asked for by Zeeshan the same day; a tile's top line may wrap, so at 320 px the badge sits under the icon).

@@ -247,17 +247,27 @@ for (const [lang, soon] of [["en", "Coming Soon"], ["ar", "قريباً"]]) {
     await expect(page.locator("#explain li").locator("a, button, [role=button], [tabindex]")).toHaveCount(0);
     // the tiles' badge and dimming, nothing new
     const look = (sel, props) => page.locator(sel).evaluate((n, ps) => ps.map((p) => getComputedStyle(n)[p]), props);
-    const CHIP = ["fontSize", "color", "borderTopColor", "borderTopLeftRadius", "paddingInlineStart", "backgroundColor", "cursor"];
-    expect(await look('#explain li[data-x="bookings"] .chip', CHIP)).toEqual(await look('#tiles [data-tile="bookings"] .chip', CHIP));
+    // the rebrand's neutral label, in both places (Zeeshan 2026-12-25: "in line with the latest branding")
+    const [muted, line] = await page.evaluate(() => ["--jc-muted", "--jc-line"].map((v) => { const i = document.body.appendChild(document.createElement("i")); i.style.color = `var(${v})`; const c = getComputedStyle(i).color; i.remove(); return c; }));
+    const CHIP = { fontSize: "12px", fontWeight: "700", paddingTop: "3px", paddingBottom: "3px", paddingLeft: "9px", paddingRight: "9px", color: muted,
+      borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: line, borderTopLeftRadius: "999px", backgroundColor: "rgba(0, 0, 0, 0)" };
+    for (const at of ['#tiles [data-tile="bookings"]', '#explain li[data-x="bookings"]']) {
+      expect(await look(at + " .chip", Object.keys(CHIP)), at).toEqual(Object.values(CHIP));
+      await expect(page.locator(at + " .chip"), at).not.toHaveCSS("cursor", "pointer");
+    }
     expect(await look('#explain li[data-x="bookings"] b', ["opacity"])).toEqual(await look('#tiles [data-tile="bookings"] b', ["opacity"]));
     await expect(page.locator('#explain li[data-x="events"] b')).toHaveCSS("opacity", "1");
     for (const width of [320, 375, 390]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "sideways at " + width).toBeLessThanOrEqual(0);
-      for (const b of await page.locator("#explain li .chip").evaluateAll((ns) => ns.map((n) => { const r = n.getBoundingClientRect(), d = n.closest("div").getBoundingClientRect(); return { lines: n.getClientRects().length, h: r.height, inside: r.left >= d.left - 1 && r.right <= d.right + 1 }; }))) {
-        expect(b, "badge at " + width).toMatchObject({ lines: 1, inside: true });
-        expect(b.h).toBeLessThan(24);                                     // on one line
-      }
+      const fit = await page.locator("#explain li .chip, #tiles .chip").evaluateAll((ns) => ns.map((n) => {
+        const r = n.getBoundingClientRect(), box = n.closest(".row1") || n.closest("div"), d = box.getBoundingClientRect();
+        const t = document.createRange(); t.selectNodeContents(n);
+        const i = box.querySelector(".ico"), q = i && i.getBoundingClientRect();   // a tile's icon: 6px clear, beside it or under it
+        return { lines: new Set([...t.getClientRects()].map((c) => Math.round(c.top))).size, inside: r.left >= d.left - 1 && r.right <= d.right + 1,
+          clear: !q || r.left >= q.right + 5.5 || r.right <= q.left - 5.5 || r.top >= q.bottom + 5.5 };
+      }));
+      expect(fit, "badges at " + width).toEqual(Array(6).fill({ lines: 1, inside: true, clear: true }));
     }
     // the community switches Bookings on: that badge goes, the others stay
     modules = Object.assign({}, modules, { bookings: { enabled: true } });

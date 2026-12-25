@@ -98,14 +98,14 @@ function jcSetRowHtml(id, title, desc, hot){
 
 /* The explainer box's rows (design.md "Explainer box": the Commons home's "What You Can Do Here", shared on its 2nd use
    by the Events list's Kinds of Events, EVL). Goes inside div.explain. rows: [{ icon, b (bold lead), t (the rest),
-   attr: { name: value }, chip: a label after the text, optional }]. opts: { tap — each row is a button.xrow with an end-side chevron (div.explain.tap);
+   attr: { name: value }, chipHtml: a label after the text, already escaped, optional }]. opts: { tap — each row is a button.xrow with an end-side chevron (div.explain.tap);
    foot — markup for the line under the rows, already escaped }. */
 function jcExplainHtml(rows, opts){
   opts = opts || {};
   return '<ul>' + rows.map(function(r){
     var attrs = Object.keys(r.attr || {}).map(function(k){ return ' ' + k + '="' + esc(r.attr[k]) + '"'; }).join("");
     var inner = jcIcon(r.icon, 20) + '<div><b>' + esc(r.b) + '</b> <span>' + esc(r.t) + '</span>' +
-      (r.chip ? ' <span class="chip">' + esc(r.chip) + '</span>' : '') + '</div>';
+      (r.chipHtml ? ' ' + r.chipHtml : '') + '</div>';
     return opts.tap ? '<li><button type="button" class="xrow"' + attrs + '>' + inner + JC_CHEVRON + '</button></li>'
                     : '<li' + attrs + '>' + inner + '</li>';
   }).join("") + '</ul>' + (opts.foot || "");

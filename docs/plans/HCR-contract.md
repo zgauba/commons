@@ -169,3 +169,4 @@ Re-agreed 2026-12-25: #11: the allowed files also include `assets/landing.js`, `
 HCR-08 only. Zeeshan: "Maybe have a coming soon badge next to those?" The rows are drawn by `jcExplainHtml` in `blocks.js`,
 which gets one optional label; `landing.js` passes it for a section that is off; `home.css` dims those rows with the tiles'
 own rule. So the opening line's "Words only, with one exception, HCR-44" has a second exception, HCR-08.
+Re-agreed 2026-12-25 by Zeeshan: #11. Asked whether they accept that the badge also changed the shared file that draws the box and the one that styles it, they answered: "Yes on the badge but it needs to be in line with the latest branding". So both Coming Soon badges on the signed-in home, tiles and rows, take the rebrand's label style (12 px, bold, roomier), in the same three files.
