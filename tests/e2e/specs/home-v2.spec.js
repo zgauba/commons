@@ -34,7 +34,7 @@ test("HV2c: a hub visit makes 3 reads + the hit: config, me, jc_home_for_me; nev
 test("HV2c: every module the read covers is off (Cats on, but no Cats role) → no jc_home_for_me call, the friendly card", async ({ page }) => {
   const { calls } = await hub(page, { modules: Object.assign({}, OFF, { cats: { enabled: true }, community: { enabled: true } }) });
   await expect(page.locator("#fyEmpty")).toContainText("Nothing needs you right now.");
-  await expect(page.locator("#fyEmpty")).toContainText("Event sign-ups, your next booking and missing pets nearby show up here.");
+  await expect(page.locator("#fyEmpty")).toContainText("Event sign-ups and other news for your home show up here.");
   expect(named(calls, "jc_home_for_me")).toEqual([]);
 });
 
@@ -91,7 +91,7 @@ test("HV2c: your pet seen out in the last 24 h → a missing-tier card after mis
 
 // ── row 3: empty and failure ──
 for (const [name, opts, text] of [
-  ["a resident", { modules: ONLY("events") }, "Event sign-ups, your next booking and missing pets nearby show up here."],
+  ["a resident", { modules: ONLY("events") }, "Event sign-ups and other news for your home show up here."],
   ["a Cats volunteer (Cats on)", { modules: Object.assign({}, OFF, { cats: { enabled: true } }), scopes: ["cats_vol"] },
     "Event sign-ups, your next booking, missing pets nearby and your to-dos show up here."],
   ["Marketplace on", { modules: Object.assign({}, OFF, { marketplace: { enabled: true } }) },

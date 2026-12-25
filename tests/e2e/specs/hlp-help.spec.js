@@ -8,6 +8,7 @@ const vm = require("vm");
 const { stubBackend, ok, CONFIG } = require("./stub");
 const { fakePush } = require("./push-backend");
 const { loadStrings, ROOT } = require("./strings-load");
+const HCR = require("./hcr-rows");
 
 // ---------- the page text, read the way the browser reads it ----------
 function loadHelp() {
@@ -86,6 +87,28 @@ test("every {{key}} in the guide is a real app string in EN and AR; no hand-type
         if (m[2]) expect((H.text[m[1]][l].sections || []).map((x) => x.id), `${slug} → ${m[1]}#${m[2]}`).toContain(m[2]);
       }
     }
+  }
+  // HCR row 7: each section names the same app labels in both languages
+  const keys = (s) => (JSON.stringify([s.h, s.b]).match(/\{\{[a-z0-9_]+\}\}|\["say","[a-z0-9_]+"/g) || []).sort();
+  for (const [slug, t] of Object.entries(H.text)) (t.en.sections || []).forEach((s, i) =>
+    expect(keys(t.ar.sections[i]), `${slug}#${s.id}: the same {{keys}} in Arabic`).toEqual(keys(s)));
+});
+
+// ---------- HCR rows 1, 5, 10: the help-copy fixes (the table and what "shared" means: hcr-rows.js) ----------
+test("HCR row 1: every fix in Help and the string packs is in, EN + AR, and the list matches the contract", { tag: "@nobrowser" }, () => {
+  const contract = fs.readFileSync(path.join(ROOT, "../docs/plans/HCR-contract.md"), "utf8");
+  const marked = contract.split("\n").filter((l) => /^\| HCR-\d\d \| yes/.test(l)).map((l) => l.split("|").map((c) => c.trim()));
+  const ids = (re) => marked.filter((c) => re.test(c[3])).map((c) => c[1]).sort();
+  const inTable = (half) => [...new Set(HCR.ROWS.filter((r) => half(r.half)).map((r) => r.id))].sort();
+  expect(inTable((h) => h !== "shared"), "findings with a Help or pack fix").toEqual(ids(/\bHelp\b|\bpack\b/));
+  expect(inTable((h) => h === "shared"), "findings with a shared fix (HCR-44: hlf-help.spec.js)").toEqual(ids(/\bshared\b/).filter((i) => i !== "HCR-44"));
+  for (const r of HCR.ROWS.filter((x) => x.half !== "shared")) expect.soft(HCR.problems(r, { S, H }), HCR.name(r)).toEqual([]);
+});
+test(`HCR row 10: the shared fixes are ${HCR.SHARED_APPLIED ? "all in" : "not applied yet, none of them (they wait for Zeeshan)"}, EN + AR`, { tag: "@nobrowser" }, () => {
+  for (const r of HCR.ROWS.filter((x) => x.half === "shared")) {
+    const left = HCR.problems(r, { S, H });
+    if (HCR.SHARED_APPLIED) expect.soft(left, HCR.name(r)).toEqual([]);
+    else expect.soft(left.length, HCR.name(r) + " is in: apply the rest of HCR-shared-changes.md and set SHARED_APPLIED").toBeGreaterThan(0);
   }
 });
 

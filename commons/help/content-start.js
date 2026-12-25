@@ -35,6 +35,8 @@ Object.assign(JC_HELP.text, {
               "Your village.",
               "The type of home: Villa, Townhouse or Apartment.",
               "Your house number (for an apartment, the building and the apartment number)." ]],
+            ["Tick “{{cns_home_ack}}”.", [
+              "Neighbours see your house number, nothing else." ]],
             "Tap {{claim_continue}}." ]],
           ["note", "If your home already has residents, you can't claim it again. Ask someone who lives there for an invite."],
           ["ul", [ "See also: [[home#household]]." ]] ] },
@@ -42,8 +44,6 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["Move the map until the ring sits on your roof.", [
               "{{pin_locate}} centres the map on where you are." ]],
-            ["Tick \u201cMy home will show on the community map\u201d.", [
-              "Neighbours see your house number, nothing else." ]],
             "Tap {{pin_save}}.",
             "To move the pin later: {{tab_my_home}} → {{mh_tab_household}} → {{mh_pin_btn}}.",
             ["Last comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen and notifications.", [
@@ -115,6 +115,8 @@ Object.assign(JC_HELP.text, {
               "القرية.",
               "نوع المنزل: فيلا أو تاون هاوس أو شقة.",
               "رقم المنزل (وللشقة المبنى ورقم الشقة)." ]],
+            ["ضع علامة على «{{cns_home_ack}}».", [
+              "يرى الجيران رقم منزلك فقط ولا شيء غيره." ]],
             "اضغط {{claim_continue}}." ]],
           ["note", "إن كان في منزلك سكان بالفعل فلا يمكنك تسجيله مرة أخرى. اطلب دعوة ممن يسكن فيه."],
           ["ul", [ "انظر أيضاً: [[home#household]]." ]] ] },
@@ -122,8 +124,6 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["حرّك الخريطة حتى تستقر الحلقة على سطح منزلك.", [
               "يضع {{pin_locate}} الخريطة على مكانك الحالي." ]],
-            ["ضع علامة على «سيظهر منزلي على خريطة المجتمع».", [
-              "يرى الجيران رقم منزلك فقط ولا شيء غيره." ]],
             "اضغط {{pin_save}}.",
             "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_household}} ← {{mh_pin_btn}}.",
             ["في النهاية تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات.", [
@@ -177,12 +177,13 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["{{hv2_fy}} shows what needs you or is new:", [
               "Your to-dos, such as claiming your home or turning on notifications. A to-do card goes away when you've done it.",
-              "A booking coming up, a missing pet nearby, sign-ups that opened.",
+              "News from the sections your community has switched on, such as sign-ups that opened.",
               "A news card has {{inb_seen}}: tap it once you've seen it and it is gone. It comes back only if the thing changes.",
               "In your first two weeks, {{frmd_k}} cards help you get going: [[notifications#for-you]]." ]],
-            ["{{hv2_explore}} has a tile for each section your community has switched on.", [
+            ["{{hv2_explore}} has a tile for each section.", [
+              "{{coming_soon}} marks one your community hasn't switched on yet.",
               "Tap a tile to open the section.",
-              "Organizers also get an {{tab_admin}} tile, last, that opens Organizer Tools." ]],
+              "Organizers also get an {{tab_admin}} tile, last, that opens {{adm_title}}." ]],
             "The bar at the bottom of the screen takes you between sections and {{tab_my_home}}.",
             ["The ? at the top of every screen opens Help at the part about that screen.", [
               "The Help link at the foot of the page goes to the same place.",
@@ -197,8 +198,13 @@ Object.assign(JC_HELP.text, {
           "In {{mh_tab_household}}, at the top:",
           ["ul", [
             ["{{mh_pin_btn}} moves your pin.", [
-              "Your pin is where visitors are sent, so put it at your door." ]],
-            "{{mh_fix}} corrects your house number or village." ]] ] },
+              "Your pin is where visitors are sent, so keep it on your own roof." ]],
+            ["{{mh_fix}} corrects your house number or village.", [
+              "You see it only while you are the one member of the home. After that, ask a community admin." ]] ]],
+          ["ul", [
+            ["{{mh_history}}, at the end of {{mh_tab_household}}, lists the events your home is signed up for.", [
+              "Newest first, with the year. Tap one to open it.",
+              "It shows only while Events is switched on." ]] ]] ] },
         { id: "household", h: "Your household and invites", b: [
           "Everyone who lives at your address shares one home.",
           ["ul", [
@@ -208,13 +214,14 @@ Object.assign(JC_HELP.text, {
               "The link works once and expires on the date shown." ]],
             ["The person:", [
               "Opens the link.",
-              "Signs in or joins.",
+              "Signs in or joins. A new member also needs the community code, so send it with the link.",
+              "Ticks “{{cns_home_ack}}”.",
               "Taps {{invite_yes}} on {{invite_title}}." ]],
             ["A home holds up to 4 members.", [
               "When it is full, a community admin has to approve the new person. They get in once approved." ]],
-            ["To leave your home, tap {{mh_leave}}.", [
+            ["To leave your home, open {{mh_tab_account}} and tap {{mh_leave}}.", [
               "You leave, not the home.",
-              "To come back you need an invite from someone still living there." ]] ]] ] },
+              "To come back you need an invite from someone still living there. If nobody is, claim it again." ]] ]] ] },
         { id: "account", h: "Your account", b: [
           "In {{mh_tab_account}} you can:",
           ["ul", [
@@ -227,20 +234,20 @@ Object.assign(JC_HELP.text, {
         { id: "app", h: "The app", b: [
           "In {{mh_tab_app}}:",
           ["ul", [
-            ["{{mh_organizer}} (only if you have an organizer role) opens Organizer Tools.", [
+            ["{{mh_organizer}} (only if you have an organizer role) opens {{adm_title}}.", [
               "Given a community admin code? Tap {{mh_have_code}} at the bottom of {{mh_tab_app}}." ]],
             ["{{set_title}}: choose the buttons in your bottom bar and the page Commons opens on.", [
               "{{inst_title}} is inside it." ]],
             ["{{wp_title}}: turn notifications on or off on this phone, and choose which ones.", [ "See also: [[notifications]]." ]],
             ["{{fb_title}}: send an idea, a problem, a request or a question.", [
               "Pick what it is about in {{fbr_reason}}.",
-              "A request (a place, an event, Info, helping with Cats) also reaches the admins of that section.",
+              "A request, such as {{fbr_reason_event_request}}, also reaches the admins of that section. You can ask only about sections that are on.",
               "Choose whether you may be contacted ({{fbr_ask_contact}}): No, your account email, or a WhatsApp number with the country code." ]] ]] ] },
         { id: "bottom-bar", h: "Your bottom bar", b: [
           ["ul", [
-            "Under {{set_title}}, choose which buttons appear in the bar at the bottom, and their order.",
+            "Under {{set_title}}, choose up to 4 buttons for the bar at the bottom, and their order.",
             "{{tab_my_home}} is the only button that is always there, last.",
-            "Organizers can hide or move {{tab_admin}} like any other button. It is on by default, and the {{tab_admin}} tile on the Commons home always opens Organizer Tools.",
+            "Organizers can hide or move {{tab_admin}} like any other button. It is on by default, and the {{tab_admin}} tile on the Commons home always opens {{adm_title}}.",
             "Tap {{set_save}} to keep your choice." ]] ] },
         { id: "start-page", h: "Your start page", b: [
           ["ul", [
@@ -271,12 +278,13 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["يعرض {{hv2_fy}} ما يحتاجك أو ما هو جديد:", [
               "مهامك، مثل تسجيل منزلك أو تفعيل الإشعارات. تختفي بطاقة المهمة عندما تنجزها.",
-              "حجزاً قادماً وحيواناً مفقوداً قريباً وفتح التسجيل.",
+              "جديد الأقسام التي فعّلها مجتمعك، مثل فتح التسجيل في فعالية.",
               "في بطاقة الأخبار زر {{inb_seen}}: اضغطه بعد أن ترى الخبر فيختفي. ولا يعود إلا إذا تغيّر الأمر.",
               "في أول أسبوعين لك، تساعدك بطاقات {{frmd_k}} على البدء: [[notifications#for-you]]." ]],
-            ["في {{hv2_explore}} بطاقة لكل قسم فعّله مجتمعك.", [
+            ["في {{hv2_explore}} بطاقة لكل قسم.", [
+              "تعني {{coming_soon}} أن مجتمعك لم يفعّل القسم بعد.",
               "اضغط البطاقة لفتح القسم.",
-              "ويجد المنظّمون أيضاً بطاقة {{tab_admin}} في آخرها تفتح أدوات المنظّم." ]],
+              "ويجد المنظّمون أيضاً بطاقة {{tab_admin}} في آخرها تفتح {{adm_title}}." ]],
             "الشريط أسفل الشاشة ينقلك بين الأقسام و{{tab_my_home}}.",
             ["علامة ? أعلى كل شاشة تفتح المساعدة عند الجزء الخاص بتلك الشاشة.", [
               "رابط المساعدة أسفل الصفحة يأخذك إلى المكان نفسه.",
@@ -291,8 +299,13 @@ Object.assign(JC_HELP.text, {
           "في {{mh_tab_household}}، في الأعلى:",
           ["ul", [
             ["يحرّك {{mh_pin_btn}} الدبوس.", [
-              "الدبوس هو المكان الذي يُرسَل إليه الزوار، فضعه عند بابك." ]],
-            "يصحّح {{mh_fix}} رقم منزلك أو قريتك." ]] ] },
+              "الدبوس هو المكان الذي يُرسَل إليه الزوار، فأبقِه على سطح منزلك." ]],
+            ["يصحّح {{mh_fix}} رقم منزلك أو قريتك.", [
+              "يظهر فقط ما دمت العضو الوحيد في المنزل. بعد ذلك اطلب من مشرف المجتمع." ]] ]],
+          ["ul", [
+            ["يعرض {{mh_history}} في آخر {{mh_tab_household}} الفعاليات التي سُجّل فيها منزلك.", [
+              "الأحدث أولاً مع السنة. اضغط فعالية لفتحها.",
+              "يظهر فقط عندما يكون قسم الفعاليات مفعّلاً." ]] ]] ] },
         { id: "household", h: "أسرتك والدعوات", b: [
           "كل من يسكن عنوانك يشارك منزلاً واحداً.",
           ["ul", [
@@ -302,13 +315,14 @@ Object.assign(JC_HELP.text, {
               "يعمل الرابط مرة واحدة وتنتهي صلاحيته في التاريخ المعروض." ]],
             ["الشخص:", [
               "يفتح الرابط.",
-              "يسجّل الدخول أو ينضم.",
+              "يسجّل الدخول أو ينضم. يحتاج العضو الجديد أيضاً إلى رمز المجتمع، فأرسله مع الرابط.",
+              "يضع علامة على «{{cns_home_ack}}».",
               "يضغط {{invite_yes}} في {{invite_title}}." ]],
             ["يتسع المنزل لأربعة أعضاء.", [
               "إذا امتلأ فيجب أن يوافق مشرف المجتمع على الشخص الجديد، ويدخل عند الموافقة." ]],
-            ["للخروج من منزلك اضغط {{mh_leave}}.", [
+            ["للخروج من منزلك افتح {{mh_tab_account}} واضغط {{mh_leave}}.", [
               "تخرج أنت لا المنزل.",
-              "للعودة تحتاج دعوة ممن بقي فيه." ]] ]] ] },
+              "للعودة تحتاج دعوة ممن بقي فيه. وإن لم يبقَ أحد فسجّله من جديد." ]] ]] ] },
         { id: "account", h: "حسابك", b: [
           "في {{mh_tab_account}} يمكنك:",
           ["ul", [
@@ -321,20 +335,20 @@ Object.assign(JC_HELP.text, {
         { id: "app", h: "التطبيق", b: [
           "في {{mh_tab_app}}:",
           ["ul", [
-            ["{{mh_organizer}} (إن كان لديك دور منظّم) يفتح أدوات المنظّم.", [
+            ["{{mh_organizer}} (إن كان لديك دور منظّم) يفتح {{adm_title}}.", [
               "لديك رمز مشرف المجتمع؟ اضغط {{mh_have_code}} أسفل {{mh_tab_app}}." ]],
             ["{{set_title}}: اختر أزرار شريطك السفلي والصفحة التي يفتح عليها كومنز.", [
               "{{inst_title}} موجود بداخله." ]],
             ["{{wp_title}}: شغّل الإشعارات أو أوقفها على هذا الهاتف واختر أنواعها.", [ "انظر أيضاً: [[notifications]]." ]],
             ["{{fb_title}}: أرسل فكرة أو مشكلة أو طلباً أو سؤالاً.", [
               "اختر موضوعها في {{fbr_reason}}.",
-              "الطلب (مكان، فعالية، معلومة، المساعدة في القطط) يصل أيضاً إلى مشرفي ذلك القسم.",
+              "الطلب، مثل {{fbr_reason_event_request}}، يصل أيضاً إلى مشرفي ذلك القسم. ولا يمكنك الطلب إلا من الأقسام المفعّلة.",
               "اختر هل يمكن التواصل معك ({{fbr_ask_contact}}): لا، أو بريد حسابك، أو رقم واتساب مع رمز الدولة." ]] ]] ] },
         { id: "bottom-bar", h: "شريطك السفلي", b: [
           ["ul", [
-            "تحت {{set_title}} اختر الأزرار التي تظهر في الشريط أسفل الشاشة وترتيبها.",
+            "تحت {{set_title}} اختر حتى 4 أزرار للشريط أسفل الشاشة، وترتيبها.",
             "{{tab_my_home}} هو الزر الوحيد الذي يظهر دائماً، في آخرها.",
-            "يستطيع المنظّمون إخفاء {{tab_admin}} أو نقله كأي زر آخر. وهو ظاهر افتراضياً، وبطاقة {{tab_admin}} في الصفحة الرئيسية لكومنز تفتح أدوات المنظّم دائماً.",
+            "يستطيع المنظّمون إخفاء {{tab_admin}} أو نقله كأي زر آخر. وهو ظاهر افتراضياً، وبطاقة {{tab_admin}} في الصفحة الرئيسية لكومنز تفتح {{adm_title}} دائماً.",
             "اضغط {{set_save}} لحفظ اختيارك." ]] ] },
         { id: "start-page", h: "صفحة البداية", b: [
           ["ul", [
@@ -384,6 +398,7 @@ Object.assign(JC_HELP.text, {
         { id: "sections", h: "Choose what you get", b: [
           "Under {{wp_title}}, notifications are grouped by section.",
           ["ul", [
+            "Turn notifications on first: the choices appear after that.",
             ["Each section has one switch that turns all of its notifications on or off.", [
               "It shows {{wp_some_on}} when only some are on." ]],
             "You can also switch single notifications.",
@@ -396,7 +411,7 @@ Object.assign(JC_HELP.text, {
               "On iPhone: open Settings → Notifications → Commons and allow them.",
               "In a browser: open the site settings for commons.ae and allow notifications." ]],
             "Then come back and tap {{wp_turn_on}}." ]] ] },
-        { id: "for-you", h: "For You and notifications", b: [
+        { id: "for-you", h: "{{hv2_fy}} and notifications", b: [
           ["ul", [
             ["If notifications are off on your phone, {{hv2_fy}} on the Commons home shows a to-do card that takes you to the steps.", [
               "The card says in one line why notifications won't work yet. Tap it to open the steps:",
@@ -411,7 +426,7 @@ Object.assign(JC_HELP.text, {
               "The bell goes away when you turn notifications on." ]],
             ["When something new arrives, it also appears in {{hv2_fy}} as a news card.", [
               "Tapping a notification opens the item.",
-              "The card stays there until you tap {{inb_seen}}." ]],
+              "The card stays until you tap {{inb_seen}}, or until it no longer applies, for example once your home has signed up." ]],
             ["In your first two weeks, {{hv2_fy}} also shows {{frmd_k}} cards, right after the to-do cards:", [
               "{{frmd_ev_t}} opens the events list, when your community has Events. Once you've tapped it, the card goes.",
               "{{frmd_pin_t}} shows whenever your home has no pin on the map, at any time. It goes once the home is pinned.",
@@ -448,6 +463,7 @@ Object.assign(JC_HELP.text, {
         { id: "sections", h: "اختر ما يصلك", b: [
           "تحت {{wp_title}} تُجمَع الإشعارات حسب القسم.",
           ["ul", [
+            "فعّل الإشعارات أولاً: تظهر الخيارات بعد ذلك.",
             ["لكل قسم مفتاح واحد يشغّل كل إشعاراته أو يوقفها.", [
               "يعرض {{wp_some_on}} عندما يكون بعضها فقط مفعّلاً." ]],
             "ويمكنك تبديل كل إشعار على حدة.",
@@ -460,7 +476,7 @@ Object.assign(JC_HELP.text, {
               "على الآيفون: افتح الإعدادات ← الإشعارات ← Commons وفعّلها.",
               "في المتصفح: افتح إعدادات الموقع لـ commons.ae واسمح بالإشعارات." ]],
             "ثم عد واضغط {{wp_turn_on}}." ]] ] },
-        { id: "for-you", h: "لك والإشعارات", b: [
+        { id: "for-you", h: "{{hv2_fy}} والإشعارات", b: [
           ["ul", [
             ["إذا كانت الإشعارات متوقفة على هاتفك فستعرض {{hv2_fy}} في الصفحة الرئيسية بطاقة مهمة تأخذك إلى الخطوات.", [
               "تقول البطاقة في سطر واحد لماذا لا تعمل الإشعارات بعد. اضغط عليها لتفتح الخطوات:",
@@ -475,7 +491,7 @@ Object.assign(JC_HELP.text, {
               "يختفي الجرس عندما تفعّل الإشعارات." ]],
             ["عند وصول جديد يظهر أيضاً في {{hv2_fy}} كبطاقة خبر.", [
               "الضغط على الإشعار يفتح العنصر.",
-              "تبقى البطاقة هناك حتى تضغط {{inb_seen}}." ]],
+              "تبقى البطاقة حتى تضغط {{inb_seen}}، أو حتى ينتهي سببها، مثلاً بعد تسجيل منزلك." ]],
             ["في أول أسبوعين لك، يعرض {{hv2_fy}} أيضاً بطاقات {{frmd_k}}، بعد بطاقات المهام مباشرة:", [
               "تفتح {{frmd_ev_t}} قائمة الفعاليات، إن كانت الفعاليات مفعّلة في مجتمعك. بعد أن تضغطها تختفي البطاقة.",
               "تظهر {{frmd_pin_t}} ما دام منزلك بلا دبوس على الخريطة، في أي وقت. وتختفي بعد تثبيت دبوس المنزل.",
@@ -500,8 +516,8 @@ Object.assign(JC_HELP.text, {
             ["On the community map: your house number, and nothing else.", [
               "Your name is not shown on the map." ]],
             ["Event sign-ups:", [
-              "Signing your home up shows your home to everyone who looks at that event.",
-              "The optional note you write is visible to everyone signed up." ]],
+              "Signing your home up shows your home, your answers and your optional note to everyone in your community who opens that event.",
+              "For an event in one place, neighbours see only how many households are coming." ]],
             "A pet you add is shown with your home.",
             ["Bookings: your booking shows your home to neighbours.", [
               "Tick {{bk_private}} and they only see {{bk_st_booked}}." ]],
@@ -519,7 +535,7 @@ Object.assign(JC_HELP.text, {
             ["An event organizer sees each signed-up home's:", [
               "House number and map pin.",
               "Answers and notes." ]],
-            ["They can download the sign-ups as a file with unit numbers, answers and notes.", [
+            ["They can download the sign-ups as a file with unit numbers, map locations, answers, notes and sign-up times.", [
               "They are asked to share it only with the people running the event." ]] ]] ] },
         { id: "admins", h: "What community admins see", b: [
           ["ul", [
@@ -538,7 +554,7 @@ Object.assign(JC_HELP.text, {
             "{{sort_here}} uses your location only on your phone; it is never saved.",
             ["Being contacted about {{fb_title}} is your choice, each time you send.", [
               "No is picked unless you change it.",
-              "Your contact details are removed 90 days after the request is handled, and at once if you delete your account." ]] ]] ] },
+              "Your contact details are removed 90 days after the request is handled, or 180 days after you sent it, and at once if you delete your account." ]] ]] ] },
         { id: "policy", h: "The full policy", b: [
           "This page only summarises.",
           ["ul", [
@@ -557,8 +573,8 @@ Object.assign(JC_HELP.text, {
             ["على خريطة المجتمع: رقم منزلك ولا شيء غيره.", [
               "لا يظهر اسمك على الخريطة." ]],
             ["التسجيل في الفعاليات:", [
-              "تسجيل منزلك يُظهر منزلك لكل من يطّلع على الفعالية.",
-              "الملاحظة الاختيارية التي تكتبها يراها كل المسجّلين." ]],
+              "تسجيل منزلك يُظهر منزلك وإجاباتك وملاحظتك الاختيارية لكل من يفتح الفعالية في مجتمعك.",
+              "في فعالية تُقام في مكان واحد، يرى الجيران عدد المنازل الحاضرة فقط." ]],
             "الحيوان الذي تضيفه يُعرض مع منزلك.",
             ["الحجوزات: يُظهر حجزك منزلك للجيران.", [
               "ضع علامة {{bk_private}} وعندها يرون {{bk_st_booked}} فقط." ]],
@@ -576,7 +592,7 @@ Object.assign(JC_HELP.text, {
             ["يرى منظّم الفعالية لكل منزل مسجّل:", [
               "رقمه ودبوسه على الخريطة.",
               "إجاباته وملاحظاته." ]],
-            ["يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات والإجابات والملاحظات.", [
+            ["يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات ومواقعها والإجابات والملاحظات وأوقات التسجيل.", [
               "يُطلب منه ألا يشاركه إلا مع من ينظّمون الفعالية." ]] ]] ] },
         { id: "admins", h: "ما يراه مشرفو المجتمع", b: [
           ["ul", [
@@ -595,7 +611,7 @@ Object.assign(JC_HELP.text, {
             "{{sort_here}} يستخدم موقعك على هاتفك فقط ولا يُحفظ أبداً.",
             ["التواصل معك بشأن {{fb_title}} خيارك، في كل مرة ترسل فيها.", [
               "يبقى الاختيار «لا» ما لم تغيّره.",
-              "تُحذف بيانات التواصل بعد 90 يوماً من إنجاز الطلب، وفوراً إذا حذفت حسابك." ]] ]] ] },
+              "تُحذف بيانات التواصل بعد 90 يوماً من إنجاز الطلب، أو بعد 180 يوماً من إرساله، وفوراً إذا حذفت حسابك." ]] ]] ] },
         { id: "policy", h: "السياسة الكاملة", b: [
           "هذه الصفحة تلخّص فقط.",
           ["ul", [

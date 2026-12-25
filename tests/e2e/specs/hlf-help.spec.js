@@ -4,11 +4,16 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
-const { stubBackend, ok, CONFIG, MEMBER } = require("./stub");
+const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
 const { eventsBackend, adminBackend, courtsBackend, petsBackend, communityBackend, signIn, LIVE_ID, COURT_ID } = require("./backends");
 const { marketBackend, mkId, mkIso, MK_V40, MK_MY_HOME } = require("./market-backend");
 const { helpLands, searchX, oneQ } = require("./hlf-x");
 const { ROOT } = require("./strings-load");
+const { SHARED_APPLIED } = require("./hcr-rows");
+
+// HCR-44: five screens open the wrong section today. The fix needs two entries in api.js, a protected file, so it waits
+// for Zeeshan with the other shared changes: until then the sweeps below hold these five at today's target (hcr-rows.js).
+const hcr44 = (fixed, today) => (SHARED_APPLIED ? fixed : today);
 
 const MODS = ["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"];
 const allOn = (cfg) => Object.assign({ tz: "Asia/Dubai" }, cfg || CONFIG, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: true }])) });
@@ -51,7 +56,7 @@ test("HLF: every map entry reaches a real page and section (EN + AR)", async ({ 
   const map = await page.evaluate(() => JC_HELP_PAGE);
   expect(Object.keys(map).sort()).toEqual(["admin", "borrow", "claim", "community", "court", "courts", "event", "events", "home", "hub",
     "homeapp", "join", "marketplace", "mkmine", "mkpost", "pet", "petedit", "pets", "pin", "reset", "signin", "start", "cats",
-    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup", "terms"].sort());
+    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup", "terms"].concat(SHARED_APPLIED ? ["account", "invite"] : []).sort());
   for (const [key, target] of Object.entries(map)) {
     const url = await page.evaluate((k) => jcHelpUrl(k), key);
     expect(url, key).toMatch(re(target));
@@ -113,12 +118,19 @@ test("HLF: the ? on the signed-out Commons home lands on its Help page (EN + AR)
 // ---------- row 1b (+ 5): one ? on every app screen, before the language button; none on Help, legal, module-off ----------
 test("HLF: every app screen has the ? (EN + AR)", async ({ page }) => {
   await page.clock.install({ time: MK_TIME });
-  await stubBackend(page, { rpc: on(Object.assign({}, eventsBackend().rpc, courtsBackend().rpc, petsBackend().rpc,
-    communityBackend().rpc, mkBackend().rpc, adminBackend().rpc)) });
+  const base = Object.assign({}, eventsBackend().rpc, courtsBackend().rpc, petsBackend().rpc,
+    communityBackend().rpc, mkBackend().rpc, adminBackend().rpc);
+  let me = null, invite = null;                  // HCR row 6: a member at another stage (no home, no pin), an invite's answer
+  await stubBackend(page, { rpc: on(Object.assign({}, base, {
+    jc_me_get: (a, c) => (me && c.signedIn ? ok(me) : base.jc_me_get ? base.jc_me_get(a, c) : c.signedIn ? ok(MEMBER) : raise("NOT_SIGNED_IN")),
+    jc_invite_accept_v2: () => invite(),
+    jc_home_pin_set: () => { me = MEMBER; return ok(me); },
+    jc_push_status: () => ok({ public_key: me === MEMBER_NO_PIN ? "BPkTestKey" : null, this_device: false, devices: 0, kinds: [] }),   // a key: Stay in the Loop shows
+  })) });
   await signIn(page);
   const at = async (what, href, go) => {
     await go();
-    await expect(page.locator("#jcHelpBtn"), what).toHaveAttribute("href", re(href));
+    await expect.soft(page.locator("#jcHelpBtn"), what).toHaveAttribute("href", re(href));   // soft: one wrong screen never hides another
     await oneQ(page, what);
   };
   for (const lang of ["en", "ar"]) {
@@ -159,11 +171,37 @@ test("HLF: every app screen has the ? (EN + AR)", async ({ page }) => {
       });
     } else await at(L("Organizer Tools"), "organizers/", async () => { await page.goto("admin/"); await expect(page.locator("#newEv")).toBeVisible(); });
     await at(L("Account (signed in)"), "getting-started/#sign-in", async () => { await page.goto("account/"); await expect(page.locator("#signOut")).toBeVisible(); });
+    // HCR row 6: the rest of the contract's list
+    const tab = (id) => async () => { await page.goto("events/?id=" + LIVE_ID + "&tab=" + id); await expect(page.locator("#jcBackBtn")).toBeVisible(); };
+    await at(L("an event: List"), "events/#map", tab("list"));
+    await at(L("an event: Sign Up"), "events/#map", tab("mine"));
+    await at(L("Fix House Details"), "getting-started/#claim-home", async () => { await page.goto("home/"); await page.locator("#toEdit").click(); await expect(page.locator("#number")).toBeVisible(); });
+    me = MEMBER_NO_HOME;
+    await at(L("Claim Your Home"), "getting-started/#claim-home", async () => { await page.goto("home/"); await expect(page.locator("#number")).toBeVisible(); });
+    const toInvite = async () => { await page.goto("home/?invite=TOKEN_abcdefghijklmnop"); await expect(page.locator("#inviteYes")).toBeVisible(); };
+    const answer = async (r, says) => {
+      invite = r; await toInvite();
+      await page.locator("#cnsHome").check(); await page.locator("#inviteYes").click();
+      await expect(page.locator("#inviteYes")).toHaveCount(0); await expect(page.locator("#msg")).toHaveClass(says);
+    };
+    await at(L("Household Invite"), hcr44("home/#household", "home/#my-home"), toInvite);
+    await at(L("invite result: waiting for approval"), hcr44("home/#household", "home/#my-home"), () => answer(() => ok({ status: "pending_approval" }), /ok/));
+    await at(L("invite result: an error"), hcr44("home/#household", "home/#my-home"), () => answer(() => raise("BAD_INVITE"), /err/));
+    me = MEMBER_NO_PIN;
+    await at(L("Pin Your Home"), "getting-started/#pin-home", async () => { await page.goto("home/"); await expect(page.locator("#savePin")).toBeVisible(); });
+    await at(L("Stay in the Loop"), "notifications/#turn-on", async () => { await page.locator("#savePin").click(); await expect(page.locator("#loop")).toBeVisible(); });
+    me = null;
   }
 });
 
 test("HLF: every account step has the ? (EN + AR)", async ({ page }) => {
-  await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
+  let me = MEMBER;                               // HCR row 6: a member who owes a name, new terms, or belongs elsewhere
+  await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON), jc_me_get: (a, c) => (c.signedIn ? ok(me) : raise("NOT_SIGNED_IN")) } });
+  const check = async (what, href, go) => {
+    await go();
+    await expect.soft(page.locator("#jcHelpBtn"), what).toHaveAttribute("href", re(href));   // soft: one wrong screen never hides another
+    await oneQ(page, what);
+  };
   await page.goto("account/");
   for (const lang of ["en", "ar"]) {
     await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
@@ -171,13 +209,37 @@ test("HLF: every account step has the ? (EN + AR)", async ({ page }) => {
       ["Sign In", "getting-started/#sign-in", async () => { await page.goto("account/"); await expect(page.locator("#email")).toBeVisible(); }],
       ["Forgot password", "getting-started/#forgot-password", async () => { await page.locator("#toForgot").click(); await expect(page.locator("#email")).toBeVisible(); }],
       ["Join: code", "getting-started/#code", async () => { await page.goto("account/?view=join"); await expect(page.locator("#code")).toBeVisible(); }],
-      ["Join: account", "getting-started/#code", async () => { await page.locator("#code").fill("ANY"); await page.locator("#go").click(); await expect(page.locator("#dname")).toBeVisible(); }],
+      ["Join: account", hcr44("getting-started/#account", "getting-started/#code"), async () => { await page.locator("#code").fill("ANY"); await page.locator("#go").click(); await expect(page.locator("#dname")).toBeVisible(); }],
     ];
-    for (const [what, href, go] of steps) {
-      await go();
-      await expect(page.locator("#jcHelpBtn"), what).toHaveAttribute("href", re(href));
-      await oneQ(page, what + " (" + lang + ")");
-    }
+    for (const [what, href, go] of steps) await check(what + " (" + lang + ")", href, go);
+  }
+  // signed in from here: the steps a member can be sent back to, then a new password from a reset link
+  await signIn(page);
+  for (const lang of ["en", "ar"]) {
+    const L = (w) => w + " (" + lang + ")", h1 = page.locator("#view h1");
+    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    await check(L("Your Name"), hcr44("getting-started/#account", "getting-started/#code"), async () => {
+      me = Object.assign({}, MEMBER, { account: Object.assign({}, MEMBER.account, { name_needed: true }) });
+      await page.goto("account/"); await expect(page.locator("#dname")).toBeVisible();
+    });
+    await check(L("Already in Another Community"), hcr44("getting-started/#account", "getting-started/#sign-in"), async () => {
+      me = Object.assign({}, MEMBER, { community: "e2e" });
+      await page.goto("account/?community=jubail&view=join"); await expect(page.locator("#elsewhereMsg")).toBeVisible();
+    });
+    await check(L("the terms changed"), "getting-started/#terms-change", async () => {
+      me = Object.assign({}, MEMBER, { consent: { needed: true, version: "2026-12-23", upcoming: null } });
+      await page.goto("account/?view=consent"); await expect(page.locator("#jcHelpBtn")).toBeVisible(); await expect(h1).toBeVisible();
+    });
+    me = MEMBER;
+  }
+  for (const lang of ["en", "ar"]) {
+    await page.evaluate((l) => { localStorage.clear(); localStorage.setItem("jc_lang", l); }, lang);
+    await page.goto("account/"); await page.locator("#toForgot").click();
+    await page.locator("#email").fill("a@example.com"); await page.locator("#go").click();
+    await expect(page.locator("#msg")).toHaveClass(/ok/);
+    await check("a new password (" + lang + ")", "getting-started/#forgot-password", async () => {
+      await page.goto("account/?code=reset-code-1"); await expect(page.locator("#password")).toBeVisible(); await expect(page.locator("#email")).toHaveCount(0);
+    });
   }
 });
 
@@ -241,9 +303,10 @@ test("HLF: Help opens in a new tab, typed input not lost: Join (? and footer)", 
   await page.locator("#go").click();
   await expect(page.locator("#dname")).toBeVisible();
   await page.locator("#dname").fill("Sara");
-  await opensNewTab(page, "#jcHelpBtn", "getting-started/#code");
+  const target = hcr44("getting-started/#account", "getting-started/#code");
+  await opensNewTab(page, "#jcHelpBtn", target);
   await expect(page.locator("#dname")).toHaveValue("Sara");
-  await opensNewTab(page, "#ftHelp", "getting-started/#code");
+  await opensNewTab(page, "#ftHelp", target);
   await expect(page.locator("#dname")).toHaveValue("Sara");
 });
 

@@ -25,7 +25,7 @@ Object.assign(JC_STRINGS.en, {
     /* For You: empty, loading, failure */
     hv2_fy_loading: "Loading your updates…",
     hv2_fy_empty_t: "Nothing needs you right now.",
-    hv2_fy_empty_m: "Event sign-ups, your next booking and missing pets nearby show up here.",
+    hv2_fy_empty_m: "Event sign-ups and other news for your home show up here.",
     hv2_fy_empty_m_todo: "Event sign-ups, your next booking, missing pets nearby and your to-dos show up here.",
     hv2_fy_empty_m_mk: "Event sign-ups, your next booking, missing pets nearby and your listings show up here.",
     hv2_fy_empty_m_todo_mk: "Event sign-ups, your next booking, missing pets nearby, your to-dos and your listings show up here.",
@@ -67,7 +67,7 @@ Object.assign(JC_STRINGS.ar, {
     hv2_booking_t: "{f} · {d}", hv2_booking_m: "{a}–{b}",
     hv2_fy_loading: "جارٍ تحميل ما يخصّك…",
     hv2_fy_empty_t: "لا شيء يحتاجك الآن.",
-    hv2_fy_empty_m: "تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم والحيوانات المفقودة بالقرب منك.",
+    hv2_fy_empty_m: "يظهر هنا فتح التسجيل في الفعاليات وكل جديد يخص منزلك.",
     hv2_fy_empty_m_todo: "تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم والحيوانات المفقودة بالقرب منك ومهامك.",
     hv2_fy_empty_m_mk: "تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم والحيوانات المفقودة بالقرب منك وإعلاناتك.",
     hv2_fy_empty_m_todo_mk: "تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم والحيوانات المفقودة بالقرب منك ومهامك وإعلاناتك.",
