@@ -1,6 +1,6 @@
 # OGP, a picture for shared links — review (2026-12-25)
 
-Contract: `docs/plans/OGP-contract.md`. Cosmetic tier: tags in one page's head, one link picture and three email pictures. Self-review by the build lane; no reviewer agent was run.
+Contract: `docs/plans/OGP-contract.md`. Cosmetic tier: tags in one page's head, one link picture and three email pictures. The build lane's own review comes first; the code-reviewer's is at the end.
 
 ## What changed
 - `commons/index.html`: `og:type`, `og:url`, `og:image` with its type, size and description, and `twitter:card` (asks X for the large card).
