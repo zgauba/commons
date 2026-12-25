@@ -71,6 +71,21 @@ The name is a drawing, one per language, each chosen on its own:
   Rubik: © 2015 The Rubik Project Authors (github.com/googlefonts/rubik).
   Baloo Bhaijaan 2: © 2019 The Baloo 2 Project Authors (github.com/EkType/Baloo2).
 
+## Email
+
+Mail apps drop inline SVG and recolour backgrounds but not pictures, so email is the one place the mark is a picture
+(FBM, 2026-12-25; the approved digest look):
+
+- `commons/assets/email/`: `ring.png` (56 px), `wordmark-en.png` (146 × 22), `icon-tools.png` (18), drawn at 2x from
+  `JC_RING`, `JC_WORDMARK.en` and `JC_ICONS.tools`, all in `#3E9B76`, which reads on both sand and dark. Sent emails
+  keep pointing at these addresses: never rename or delete one; a changed drawing gets a new file name.
+- Ring over wordmark, centred; then the date, the heading, white cards on sand. Colours are the light and dark
+  palette below; dark is asked for with `prefers-color-scheme` (some mail apps ignore it).
+- No tagline. System font only. Tables and inline styles. The wordmark's alt text is "Commons"; decorative pictures
+  have empty alt text, so the email reads the same with pictures blocked.
+- Always a plain-text part with the same words. Escape every value that comes from data.
+- Sender "Commons", from an address that says what it is (`feedback@commons.ae`), never `noreply@`.
+
 ## Palette
 
 Deep mangrove green on warm sand neutrals. Dark is the product default.
