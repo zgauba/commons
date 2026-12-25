@@ -38,5 +38,3 @@ Decided (Claude): **the filter is on the server only.** `answers()` in `events.j
 harmless and covers a page talking to an older database.
 Decided (Claude): **the note stays as it is**, visible to the community, as the form says.
 Decided (Claude): **no new e2e test**: no app file changes, and the stubbed browser tests can't see what the database sends.
-
-Out of scope, reported to the main session: the copy of a sign-up's answers in `jc_state_log` (see the review).
