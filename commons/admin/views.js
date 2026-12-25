@@ -755,6 +755,7 @@ var VIEWS = {
         var t = hObj(l.target) || {}, h = typeof t.home_id === "string" ? hhHome(t.home_id) : null;
         var what = l.action === "module_set" && MD_KEYS.indexOf(t.module) >= 0 && typeof t.on === "boolean"
           ? jcFmt(t.on ? "adm_log_module_set_on" : "adm_log_module_set_off", { m: jcModName(t.module) })   /* AM-1b */
+          : l.action === "admin_account_delete" && t.last_admin === true ? jcT("adm_log_admin_account_delete_last")   /* LAD */
           : jcOwn(LOG_KEYS, l.action) ? jcT("adm_log_" + l.action) : jcFmt("adm_log_other", { k: String(l.action) });
         var who = typeof l.actor === "string" && l.actor ? l.actor : jcT("adm_log_auto");
         return '<li class="read"><div class="fbhead"><span class="fbkind">' + esc(what) + '</span>' +

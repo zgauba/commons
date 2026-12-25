@@ -225,14 +225,30 @@ var VIEWS = {
       rpc("jc_home_leave").then(function(m2){ state.me = m2; onboard.planned = false; return obPlan(null).then(function(){ show("claim"); }); },
                                 function(e){ busy("leave", false); showErr(e.code); });
     });
-    on("delete", function(){
-      if (el("delConfirm").value.trim() !== "DELETE") return showErr("CONFIRM_REQUIRED");
-      busy("delete", true);
-      rpc("jc_account_delete", { p_confirm: "DELETE" })
+    var deleteAccount = function(btn, word, fail){
+      busy(btn, true);
+      rpc("jc_account_delete", { p_confirm: word })
         .then(function(){ return jcPushForget(); })   /* WP-b: the server rows went with the account; drop the browser's too */
         .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
         .then(function(){ location.href = "../"; },
-              function(e){ busy("delete", false); showErr(e.code); });
+              function(e){ busy(btn, false); fail(e.code); });
+    };
+    /* LAD: the last community admin is warned in the panel, and may still delete with a second confirm word */
+    var warnLastAdmin = function(){
+      if (!el("delete") || el("delAnyway")) return;
+      el("msg").className = "msg";
+      el("msg").textContent = "";
+      el("delete").parentNode.insertAdjacentHTML("beforeend",
+        '<p class="help" id="delLastAdmin" role="alert">' + esc(jcT("hub_role_err_LAST_ADMIN")) + '</p>' +
+        '<a class="btn ghost" id="delAdmins" href="../admin/?open=admins">' + esc(jcT("mh_delete_admins")) + '</a>' +
+        '<p class="help">' + esc(jcT("mh_delete_no_admin")) + '</p>' +
+        '<button class="btn ghost danger" type="button" id="delAnyway">' + esc(jcT("mh_delete_anyway")) + '</button>');
+      on("delAnyway", function(){ deleteAccount("delAnyway", "DELETE_LAST_ADMIN", showErr); });
+      el("delAnyway").scrollIntoView({ block: "center" });   /* clear of the bottom bar */
+    };
+    on("delete", function(){
+      if (el("delConfirm").value.trim() !== "DELETE") return showErr("CONFIRM_REQUIRED");
+      deleteAccount("delete", "DELETE", function(code){ if (code === "LAST_ADMIN") warnLastAdmin(); else showErr(code); });
     });
   },
 

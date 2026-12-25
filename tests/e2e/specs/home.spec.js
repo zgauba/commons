@@ -2,6 +2,13 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN, HOME_V12 } = require("./stub");
 const { settle } = require("./settle");
+const path = require("path");
+const { adminBackend } = require("./backends");
+const { loadStrings } = require("./strings-load");
+
+const S = loadStrings();
+// screenshots only on purpose (SHOT_DIR=<folder>), never into tracked files on a plain run
+const SHOTS = process.env.SHOT_DIR;
 
 async function signIn(page, landing) {
   await page.goto("account/");
@@ -346,6 +353,7 @@ test("delete account needs DELETE typed; then signs out to the public landing", 
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
   await page.goto("home/?tab=account");
+  await expect(page.getByText("Delete Anyway")).toHaveCount(0);
   await page.locator("#delete").click();
   await expect(page.locator("#msg")).toHaveText("Type DELETE to confirm.");
   expect(calls.some((c) => c.name === "jc_account_delete")).toBe(false);
@@ -355,6 +363,69 @@ test("delete account needs DELETE typed; then signs out to the public landing", 
   await expect(page.locator("#brand")).toHaveText("Commons");
   expect(calls.find((c) => c.name === "jc_account_delete").args).toEqual({ p_confirm: "DELETE" });
   expect(calls.some((c) => c.name === "logout")).toBe(true);
+});
+
+// LAD: the server answers LAST_ADMIN to the ordinary word; only the second word deletes
+function lastAdminBackend() {
+  const hb = homeBackend(MEMBER);
+  hb.rpc.jc_account_delete = (a) => (a.p_confirm === "DELETE_LAST_ADMIN" ? { status: 204, body: null } : raise("LAST_ADMIN"));
+  return hb;
+}
+
+for (const lang of ["en", "ar"]) {
+  test(`last community admin (${lang}): warned in the Delete panel, may still Delete Anyway`, async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const { calls } = await stubBackend(page, { rpc: lastAdminBackend().rpc });
+    await signIn(page);
+    await page.goto("home/?tab=account");
+    await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    const panel = page.locator(".panel.danger-zone", { has: page.locator("#delete") });
+    const section = page.locator(".section", { has: page.locator("#delete") });
+    if (SHOTS) {   // scrolled to the end first: the fixed bottom bar would cover the panel
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await section.screenshot({ path: path.join(SHOTS, `account-delete-before-${lang}.png`) });
+    }
+    await page.locator("#delConfirm").fill("DELETE");
+    await page.locator("#delete").click();
+    await expect(panel.locator("#delLastAdmin")).toHaveText(S[lang].hub_role_err_LAST_ADMIN);
+    await expect(panel.getByRole("link", { name: S[lang].mh_delete_admins })).toHaveAttribute("href", /admin\/\?open=admins$/);
+    await expect(panel.getByText(S[lang].mh_delete_no_admin, { exact: true })).toBeVisible();
+    const anyway = panel.getByRole("button", { name: S[lang].mh_delete_anyway });
+    await expect(anyway).toBeInViewport();
+    await expect(page.locator("#msg")).toBeHidden();
+    await expect(page.locator("#delete")).toBeEnabled();
+    await expect(page).toHaveURL(/home\/\?tab=account$/);
+    await expect(page.locator("#mh-account")).toHaveAttribute("aria-selected", "true");
+    expect(calls.some((c) => c.name === "logout")).toBe(false);
+    if (SHOTS) await section.screenshot({ path: path.join(SHOTS, `account-delete-last-admin-${lang}.png`) });
+    await anyway.click();
+    await expect(page).toHaveURL(/\/commons\/$/);
+    expect(calls.filter((c) => c.name === "jc_account_delete").map((c) => c.args))
+      .toEqual([{ p_confirm: "DELETE" }, { p_confirm: "DELETE_LAST_ADMIN" }]);
+    expect(calls.some((c) => c.name === "logout")).toBe(true);
+  });
+}
+
+test("last community admin: Open Admins lands on the Admins screen; ?open=admins is for community admins only", async ({ page }) => {
+  const ab = adminBackend({ scopes: ["community"] });
+  const rpc = Object.assign({}, ab.rpc, lastAdminBackend().rpc, {
+    jc_me_get: ab.rpc.jc_me_get,
+    jc_module_admins_list: (a) => ok({ scope: a.p_scope, admins: [], links: [] }),
+  });
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("home/?tab=account");
+  await page.locator("#delConfirm").fill("DELETE");
+  await page.locator("#delete").click();
+  await page.getByRole("link", { name: S.en.mh_delete_admins }).click();
+  await expect(page).toHaveURL(/admin\/\?open=admins$/);
+  await expect(page.locator("h1")).toHaveText(S.en.adm_ad_title);
+  await page.locator("#jcBackBtn").click();   // once: back goes to Organizer Tools and stays there
+  await expect(page.locator("h1")).toHaveText(S.en.adm_title);
+  ab.st.scopes = ["events"];
+  await page.goto("admin/?open=admins");
+  await expect(page.locator("h1")).toHaveText(S.en.adm_title);
+  await expect(page.locator("#adOpen")).toHaveCount(0);
 });
 
 test("signed out on My Home → sign-in, with the way back", async ({ page }) => {

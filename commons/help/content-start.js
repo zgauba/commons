@@ -233,7 +233,9 @@ Object.assign(JC_HELP.text, {
               "See also: [[privacy]]." ]],
             "{{acct_sign_out}}.",
             "Leave your home ({{mh_leave}}).",
-            "Delete your account ({{mh_delete_btn}})." ]] ] },
+            ["Delete your account ({{mh_delete_btn}}).", [
+              "The last community admin is asked to add another admin first.",
+              "You can still delete: tap {{mh_delete_anyway}}." ]] ]] ] },
         { id: "app", h: "The app", b: [
           "In {{mh_tab_app}}:",
           ["ul", [
@@ -337,7 +339,9 @@ Object.assign(JC_HELP.text, {
               "انظر أيضاً: [[privacy]]." ]],
             "{{acct_sign_out}}.",
             "مغادرة منزلك ({{mh_leave}}).",
-            "حذف حسابك ({{mh_delete_btn}})." ]] ] },
+            ["حذف حسابك ({{mh_delete_btn}}).", [
+              "يُطلب من آخر مشرف للمجتمع أن يضيف مشرفاً آخر أولاً.",
+              "ويمكنك مع ذلك الحذف: اضغط {{mh_delete_anyway}}." ]] ]] ] },
         { id: "app", h: "التطبيق", b: [
           "في {{mh_tab_app}}:",
           ["ul", [
