@@ -60,3 +60,19 @@ short transaction; `search_path` pinned, no dynamic SQL; no key, code or real pe
 
 - A deletion made from the Supabase dashboard or the Auth admin API, with no log line.
 - The community code unlock lapsing after 60 days unused (by design; the Admins screen warns).
+
+## Applied and verified live, 2026-12-25
+
+- Applied in one transaction with its history row, after zgauba/commons#213 was merged and commons.ae served the app half.
+- Live function: one `jc_account_delete(p_confirm text)`, execute for `authenticated`, security definer, `search_path`
+  pinned; the guard is in the body and the lock comes before the admin count.
+- The whole SQL suite on the live schema, no migration added: `ALL_TESTS_PASSED (2034 checks)` +
+  `ALL_TESTS_PASSED (2043 checks)` = 4077.
+- Supabase security advisors after the apply: the same five standing notices as before (tables with row security and
+  no policy, `pg_net` in public, security-definer functions callable by signed-out and by signed-in people, leaked
+  password protection off). Nothing new; `jc_account_delete` was already in the signed-in list.
+
+## Raised to Zeeshan
+
+"Do you want Commons to tell you when a community is left with no admin?": "Yes" (2026-12-25). Recorded in the roadmap
+as the next change before launch (security review L3).
