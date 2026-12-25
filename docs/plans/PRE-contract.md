@@ -46,7 +46,7 @@ The words, in full:
 
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | Zeeshan has seen the before and after pictures and said yes | His words, with the date, recorded here. Pictures: `docs/qa/pre-password-reset-email/` | open |
+| 1 | Zeeshan has seen the before and after pictures and said yes | His words, with the date, recorded here. Pictures: `docs/qa/pre-password-reset-email/` | **Pass**: Zeeshan, 2026-12-25, after seeing before-390, after-390 and after-390-dark: "Yes approve of the design for password reset" |
 | 2 | The new email has the feedback email's look: ring over drawn wordmark in `#3E9B76`, heading, white card on sand, one green button, footer under a thin rule; a dark version; no tagline, no web font, no inline SVG | `after-390.png`, `after-390-dark.png`, `after-desktop.png`, `after-desktop-dark.png` beside `docs/qa/fbm/email-phone-light.png` | Pass (draft): looked at side by side 2026-12-25 |
 | 3 | It reads at 320, 390 and 700 px with nothing cut or scrolling sideways, a long link wraps inside the card, and it still reads with pictures blocked | `after-320.png`, `after-images-blocked.png`, `after-images-blocked-dark.png`; page width = window width in every picture (table below) | Pass (draft) |
 | 4 | The only template variable is `{{ .ConfirmationURL }}`, spelled as Supabase's docs spell it, in the button, the text link and the link's text | `grep -o "{{[^}]*}}" docs/plans/PRE-password-reset-email.html \| sort \| uniq -c` gives that one variable, three times | Pass (draft) |
