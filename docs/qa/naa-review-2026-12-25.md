@@ -69,9 +69,13 @@ the feedback email's template (a Decided line), so a change of look now has two 
 ## A flaky older test, found on the way
 
 One live run of part 2 stopped at `FAIL R02c refusal is slow` (`tests/sql/s5_rate_limits.test.sql`), a wall-clock check
-unrelated to this change; the next run passed. It proves a rate-limited join skips the 1.5 s wrong-code delay by
-demanding the refusal finish in 0.5 s, which a briefly busy database can miss. Fixed at the cause: the bar is now 1 s for
-R02c and its twin R06b, still well under the delay it rules out. No retry was added.
+unrelated to this change; the next run passed. It demands a rate-limited join be refused within 0.5 s, which a briefly
+busy database can miss. Fixed at the cause: the bar is now 1 s for R02c and its twin R06b. No retry was added.
+Corrected after the second code review (7b120c3, 0 critical, 0 high, 1 low): `jc_join` has no delay, so R02c is only a
+loose "not slow" bound (R02b and R02f carry the proof); R06b is the one that rules out a delay, because
+`jc_admin_unlock` sleeps 1.5 s after its limit check, and 1 s still fails if that order were ever swapped. The first
+version of this note and of the test comment said `jc_join` sleeps 1.5 s; that was wrong. Second review also confirmed
+the three earlier findings resolved.
 
 ## Live after the apply
 

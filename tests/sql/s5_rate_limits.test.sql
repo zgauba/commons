@@ -44,7 +44,8 @@ begin
   if (select jc_rate.n from jc_rate where user_id = r1 and bucket = 'join') is distinct from 10 then
     raise exception 'FAIL R02f refusal moved the count off the limit'; end if;
   execute 'set local role authenticated';
-  -- a wrong code sleeps 1.5 s (jc_join); under that proves the refusal skipped it. 0.5 s failed once on a busy database (2026-12-25)
+  -- a loose "the refusal is not slow" bound only: jc_join has no delay to skip (R02b and R02f are the proof). 0.5 s failed once on
+  -- a busy database (2026-12-25). R06b below is the one that rules out a delay: jc_admin_unlock sleeps 1.5 s after its limit check
   if clock_timestamp() - v_t > interval '1 second' then raise exception 'FAIL R02c refusal is slow'; end if;
   -- attempts, not failures: the right code is refused too while limited
   v_err := null; begin perform jc_join('testisle5', 'T3-JOIN-CODE-01'); exception when others then v_err := sqlerrm; end;
