@@ -20,7 +20,7 @@ Contract: `docs/plans/RBR-contract.md`. Tier 2 (screen logic: no database, RPC, 
 | Nice to have | Some section lines wrap to two lines at 320 px | Accepted: readable, nothing cut |
 | Nice to have | Loose gap above "Commons is starting small" | Accepted: same spacing as before |
 
-Contrast is at least 6:1 for every text on the page; every section row is 44 px tall.
+Contrast is at least 4.5:1 for every text on the page (lowest: the Sign Up label, 4.87:1). Section rows are 44 px tall at 375 and 430 px, and taller at 320 px where a line wraps.
 
 ## Help (contract row 8)
 Searched `commons/help/*.js` for: front door, signed out, sign up, tagline, neighbourhood software, what you can do, home page, start page. One mention of this page: `content-start.js` "On the Commons start page, tap Join on your community" (EN + AR), still true. Nothing to change.
@@ -36,3 +36,71 @@ The PR's file list holds one file from the handoff folder, `commons/assets/commu
 | 3 | Low | Second copy of the place-name fallback | Fixed: shared `jcPlaceName` in `nav.js` |
 | 4 | Low | Leftover wrapper in the community card | Fixed: removed |
 | – | Note | The event-look test set the look by hand | Fixed: opens a Halloween event |
+| 5 | Low (re-review) | This file said contrast was at least 6:1 everywhere | Fixed: 4.87:1 on Sign Up, still above the 4.5:1 minimum |
+
+Re-review at `c6d99e9`: approve; findings 1 to 4 confirmed fixed.
+
+## Plan conformance
+
+| Plan row | Plan said | Result | Evidence |
+|---|---|---|---|
+| Prior Art: header logo, ring, icons, footer | Reuse; only the name's drawing changes | FOLLOWED | `JC_RING`, `jcIcon` and `jcFooter` reused (`jcFooter` gained one argument) |
+| Prior Art: compact section list | New | FOLLOWED | `.fdlist` in `home.css` |
+| Prior Art: card picture strip | New | FOLLOWED | `.cpic` in `home.css`; `FRONT` in `landing.js` |
+| Screens: front door | Match `Main.png` minus the sample card | FOLLOWED | `docs/qa/rbr/front-en.png`, `front-ar.png`, compared with the mockup in my first pass; this commit changes nothing visible by my reading |
+| Screens: every other page | Today's header apart from the lettering | FOLLOWED | `docs/qa/rbr/signed-in-before-after.png` |
+| Done when 1 | Tagline, style and breaks; ring 88; drawn name sizes and colour | FOLLOWED | `strings.js`, `home.css` HDS block, `tokens.css`, `hds-landing.spec.js` |
+| 2 | Retired phrases gone; three descriptions updated | FOLLOWED | `index.html`, `manifest.webmanifest`, `app-manifest.spec.js` "RBR row 2" |
+| 3 | Wordmark on 28 pages, never cut, read once, `h1`, no font file | FOLLOWED | `nav.js` `jcWordmark`; `hdr-lockup.spec.js` row 3 loop |
+| 4 | Seven sections in two columns, go to Join; Sign Up on first screen | FOLLOWED | `landing.js` `renderPicker`; `hds-landing.spec.js` rows 4 and 10 |
+| 5 | 84 px picture, empty alt, reserved space, no strip without one, no sample card | FOLLOWED | `communityRow`; `home.css` `.cpic`; `landing.spec.js` "RBR row 5" and "JWC opens soon" |
+| 6 | Footer line on the signed-out front door only; credit everywhere | FOLLOWED | `api.js` `jcFooter`; `landing.js` `render`; `landing.spec.js` "RBR row 6". As noted before, it also shows to someone who has not finished joining, on the same page |
+| 7 | Screenshots beside the mockup and before/after; findings in the saved review | FOLLOWED | `docs/qa/rbr/`; saved review, "Pictures looked at" and "UI review" (see the Low finding) |
+| 8 | Help checked; result in the saved review | FOLLOWED | Saved review "Help"; `help/content-start.js:16` and `:96` are still accurate |
+| 9 | Member with no home sees the new tagline, small; hub otherwise unchanged; event look colours the name | FOLLOWED | `hdr-lockup.spec.js` "no claimed home" and "RBR row 9"; `tokens.css` `[data-look]` |
+| 10 | `brand.md`, `design.md`, ROADMAP updated | FOLLOWED | All three are in the PR's diff |
+| 11 | Only `jubail-dark.webp` from the handoff; no `og:image`; noted in the review | FOLLOWED | `git diff --name-only origin/main...HEAD` shows that one asset; no `og:image` under `commons/`; saved review "Files" |
+| 12 | Post-merge live screenshot | NOT FOLLOWED (not yet due) | Proof and Pass/Fail are correctly left blank |
+| Duplication: Join button | Reuse shared styles | FOLLOWED | Uses `go ghost` |
+| Duplication: place lookup | One copy | FOLLOWED | `jcPlaceName` |
+
+(Local folder paths in the quoted reports are shortened to `<handoff>` and `<scratch>`.)
+
+## Evaluator — RBR, round 1 (interim), 2026-12-25, HEAD c6d99e9, contract 54e49d3f
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Front-door tagline, drawn name, sizes, colour | PASS | `hds-landing.spec.js` "HDS rows 1–3 …": 6/6 (320 / 375 / 430, EN + AR). It asserts 21px / 800 / ink, max 300 px, the exact EN line break, Sign Up within 40 px, an 88 px ring and `rgb(111,207,143)`. My own measurement of the drawn path: EN 216.7 × 31.6 px, AR 137.0 × 52.0 px at all three widths. |
+| 2 | Retired phrases gone, three descriptions | PASS | `app-manifest.spec.js` "RBR row 2 …" green. It walks `commons/` except `vendor` and image files, and checks both metas and the manifest for the exact line. My own grep of `commons/` found none of the phrases. |
+| 3 | Drawn wordmark on 28 pages | PASS | `hdr-lockup.spec.js` "row 3 the lockup on all 28 pages …" 6/6. My ARIA snapshot of the signed-in home reads `heading "Commons" [level=1]` and `heading "كومنز" [level=1]`, once each. Zoomed 6×, the name and place don't touch. **Note on "never cut":** the test measures boxes, so it can't see clipping. I compared pixels with clipping on and off at 3× on the hub, Events and front door, in Chromium and WebKit. The small header loses at most one physical pixel (⅓ px) at an edge: Chromium hub, right edge, EN + AR; WebKit EN hub and Events, bottom edge. The front door loses nothing. I judge that as rounding, not a cut. |
+| 4 | Seven sections, two columns, Sign Up on first screen | PASS | `hds-landing.spec.js` rows 4 (4/4) and 10, and `landing.spec.js`, green. The suite taps only the first section, so I tapped all seven at 375 px, EN + AR: each brings Join Your Community into view. |
+| 5 | Jubail card picture, no strip, Opens Soon, no sample | PASS | `landing.spec.js` "RBR row 5 …" (84 px, edge to edge, empty alt, same size before and after the picture loads, no `img` on the other card), "JWC opens soon …" 3/3, and "signed out: platform entry …" (no Second community / Sample, note kept) all green. |
+| 6 | Footer line on the front door only | PASS | "RBR row 6 …" EN + AR green. `landing.js:406` is the only `jcFooter` call that passes the line. **Note:** a signed-in person who hasn't joined ("Finish Joining") sees the same front door, and my probe found the line there too. None of the row's named exclusions is breached. |
+| 7 | Looks right beside the mockup, before/after | PASS | I took my own pictures and set them beside `<handoff>/screens/dark/Main.png`. EN matches; differences are a seventh section, no sample card, and the kept note, legal links and longer credit. AR mirrors correctly. At 320 px some section lines, and the AR Pets name, wrap to two lines; nothing is cut. Home and Events against `origin/main`, EN + AR: only the name's lettering and green change. I also opened the three pictures in `docs/qa/rbr/`; they agree. Mine: `<scratch>/m-en.png`, `<scratch>/m-ar.png`, `<scratch>/m-hub.png`, `<scratch>/m-events.png` |
+| 8 | Help checked | PASS | The search and result are in `docs/qa/rbr-review-2026-12-25.md`. My own grep of `commons/help` finds one instruction about this page, "On the Commons start page, tap Join on your community" (EN + AR), and it is still true. |
+| 9 | No-home tagline, signed-in home unchanged, event look | PASS | All three named specs green, including "row 4 no claimed home …" (EN + AR text, 13px), "RBR row 9 …" (a real Halloween event gives `rgb(242, 140, 40)`) and hds2-flash 3/3. The tagline's muted colour rule isn't in the diff. My before/after pictures show tiles, wording and home line unchanged. |
+| 10 | Brand record | PASS | From the diff and a grep of `docs/brand.md`: old tagline, «ساحة الجبيل» and "Never transliterate" are gone. New taglines, both wordmarks with their Open Font License and «كومنز الجبيل» are in. `docs/design.md` "Header lockup" describes the drawing. The ROADMAP has RBR and a separate shared-link picture item. **Note:** the ROADMAP's "Order set" paragraph still says RBR stage 1 is "not started", while its R7 entry says built. |
+| 11 | Only one handoff file, no `og:image` | PASS | I hashed every added file against the handoff folder: only `commons/assets/communities/jubail-dark.webp` matches. `grep -rn "og:image" commons` finds nothing. The review notes both. |
+| 12 | Post-merge: commons.ae shows it | DEFERRED | Needs the live page after merge. |
+
+PASS 11 · FAIL 0 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → NOT READY (interim round; ready for the final round)
+
+Proofs run (each once):
+- `npx --no-install playwright test --project=mobile hds-landing.spec.js landing.spec.js hdr-lockup.spec.js hds2-flash.spec.js app-manifest.spec.js` → "85 passed (21.2s)", 0 failed. Chromium only; I did not run these specs in WebKit.
+- My own stubbed browser probes, run one at a time: screenshots, seven taps, "Finish Joining", clipping, ARIA. The probe that recorded outside requests saw none.
+- Greps, diffs and file hashes.
+
+CI checks read: none (interim; no contract row names a CI proof).
+
+Tests changed by the branch: I read the full test diff and found no weakened test. `landing.spec.js` drops the equal-height check on the old tiles and the divider check between communities. Rows 4 and 5 replace those pieces with a two-column list and cards. At 375 and 430 px all seven sections measure 44 px tall. At 320 px they vary, because lines wrap.
+
+Contract history: added in e8f43b0 as 1177737a. No Check cell changed and no row was removed. Proof cells only gained test and file names, same kind of proof.
+Intent check: a PASS for 1177737a is on record, from this worktree.
+`.github/` changes on the branch: none. The working tree was still clean at the end.
+
+Possible flakes: none
+Re-agreed rows: none
+Disputes: none
+Interim verdict line: EVALUATOR: NOT READY head=c6d99e9b62fd56e8821ece861ff666b9e4a77947 contract=54e49d3f
+
+After round 1: the ROADMAP's "not started" line for RBR was corrected.
