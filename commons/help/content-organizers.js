@@ -468,7 +468,8 @@ Object.assign(JC_HELP.text, {
               "Cats coordinators: {{fbr_reason_cats_volunteer}}." ]],
             "Residents can send a request only for a section that is on.",
             "Each shows the home, the text and the page it was sent from. Open ones come first, newest first.",
-            ["Each contact the person chose is a link you can tap: their account email, their WhatsApp number, or both.", [
+            ["Each contact the person chose is shown: their account email, their WhatsApp number, or both. Tap one to write to them.", [
+              "An email address with unusual characters, such as %, is shown as text to copy, not as a link.",
               "Only admins added by name see it. With the community code alone you see {{fbr_rq_hidden}}." ]],
             "Tap {{fbr_rq_done}} when it's handled; {{fbr_rq_undone}} undoes it. The row shows how many are still open.",
             "Saying yes to organizing gives no access by itself: add them the usual way ({{adm_ad_open}})." ]],
@@ -559,7 +560,8 @@ Object.assign(JC_HELP.text, {
               "منسّقو القطط: {{fbr_reason_cats_volunteer}}." ]],
             "لا يستطيع السكان إرسال طلب إلا لقسم مفعّل.",
             "يظهر لكل طلب المنزل والنص والصفحة التي أُرسل منها. المفتوحة أولاً، والأحدث أولاً.",
-            ["كل طريقة تواصل اختارها الشخص رابط يمكنك الضغط عليه: بريد حسابه أو رقم واتساب أو كلاهما.", [
+            ["كل طريقة تواصل اختارها الشخص تظهر هنا: بريد حسابه أو رقم واتساب أو كلاهما. اضغط على أيٍّ منها لمراسلته.", [
+              "البريد الذي فيه رموز غير معتادة، مثل %، يظهر نصًّا للنسخ وليس رابطًا.",
               "لا يراها إلا المشرفون المضافون بالاسم. برمز المجتمع وحده ترى {{fbr_rq_hidden}}." ]],
             "اضغط {{fbr_rq_done}} عند الانتهاء منه؛ و{{fbr_rq_undone}} يتراجع عن ذلك. يعرض الصف عدد المفتوحة.",
             "قول نعم للتنظيم لا يعطي أي صلاحية بحد ذاته: أضفه بالطريقة المعتادة ({{adm_ad_open}})." ]],
