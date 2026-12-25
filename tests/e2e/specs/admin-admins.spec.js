@@ -85,7 +85,7 @@ test("community admin: Admins lists every level with chips (Pets too, R5d-1); tw
   await expect(page.locator('[data-scope="events"] [data-admin="u-7"]')).toContainText("Villa 7");
   await expect(page.locator('[data-scope="events"] [data-admin="u-7"] .chip')).toHaveText(["Invited"]);
   await expect(page.locator('[data-scope="bookings"] [data-admin="u-9"] .chip')).toHaveText(["Invited", "Code", "Unused 90+ days"]);
-  await expect(page.locator("#adWarn")).toContainText("Fewer than two community admins were added by invite");
+  await expect(page.locator("#adWarn")).toContainText("Fewer than two community admins are added by name");
 });
 
 test("two community admins added by invite: no warning", async ({ page }) => {
@@ -269,7 +269,7 @@ test("changing a code says who loses access and that invited admins keep theirs"
   let asked = "";
   page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
   await page.locator('[data-rotate="community"]').click();
-  await expect.poll(() => asked).toContain("everyone who unlocked with it loses access. Admins added by invite keep theirs.");
+  await expect.poll(() => asked).toContain("everyone who unlocked with it loses access. Admins added by email or invite keep theirs.");
 });
 
 // axe on the two new screens, EN + AR (serious / critical only, as a11y.spec.js)

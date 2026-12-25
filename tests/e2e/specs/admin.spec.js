@@ -514,14 +514,14 @@ test("event admin (no code): straight to their events — no New event, Publish,
   expect(lastCall(calls, "jc_admin_event_signups").args).toEqual({ p_event: LIVE_ID, p_open: false });
 });
 
-test("event admin of a draft sees Edit and 'a community admin publishes it' — no Publish", async ({ page }) => {
+test("event admin of a draft sees Edit and 'an event organizer or a community admin publishes it' — no Publish", async ({ page }) => {
   const ab = adminBackend({ adminEvents: [DRAFT_ID] });
   await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
   await page.goto("admin/");
   const row = page.locator('[data-event="national-day-2026"]');
   await expect(row.locator('[data-act="publish"]')).toHaveCount(0);
-  await expect(row).toContainText("A community admin publishes it.");
+  await expect(row).toContainText("An event organizer or a community admin publishes it.");
   await expect(row.locator('[data-act="edit"]')).toBeVisible();
 });
 

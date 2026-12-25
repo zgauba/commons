@@ -1,7 +1,9 @@
-# HCR: shared changes, waiting for Zeeshan
+# HCR: shared changes, approved by Zeeshan and applied
 
-Status: proposed 2026-12-25. **Nothing below is applied.** These are fixes to files several parts of the app share, so they
-need your yes first. The rest of the help-text fixes are already on this branch.
+Status: **applied 2026-12-25.** Zeeshan on the 15 fixes: "Agree with all". His answers to D1 to D3 are in
+`HCR-contract.md`; D1 also needed a small edit in `landing.js`, the last section below. What follows is what he was shown.
+`HCR-shared-changes.patch` is the record of the 15 as applied; it can't be applied again. The `SHARED_APPLIED` switch below was
+removed once it was on: the tests now simply require every shared fix.
 
 ## For Zeeshan: what changes on screen
 
@@ -29,9 +31,7 @@ If you want different words for one, name its number and only that one changes.
 
 `{h}`, `{m}`, `{s}` and `{slug}` are filled in by the app: a home, a section, a code's name, an event's short name.
 
-**Not in this list:** three questions still open with you, D1 to D3 in `HCR-contract.md`: what the Commons home, the front
-page and the privacy Help page say about sections that are off. Until you answer, they go on the ROADMAP as open work (last
-section below).
+**Not in this list:** D1 to D3, asked separately and answered the same day (`HCR-contract.md`).
 
 **Suggestion for number 9, not applied and not part of the question:** an event in one place has no map locations in its
 file. The Help pages now say so. The wording above is not wrong for the other events, so it can stay; if you'd like the
@@ -366,7 +366,9 @@ Applied alone they would send the "?" to the Help index, so they wait here and g
 + const SHARED_APPLIED = true;
 ```
 
-### ROADMAP: HCR-08 and HCR-42 (contract row 14)
+### ROADMAP: HCR-08 and HCR-42 (contract row 14): not used
+
+Zeeshan answered D1 to D3 before the merge, so this text did **not** go into the ROADMAP. Kept for the record.
 
 Only if D1 to D3 are still open at merge. Under R7, "**Re-review all help copy**", after its last line. Not in the patch. If
 Zeeshan answers one first, its part is applied in this PR instead and its entry is left out.
@@ -383,3 +385,25 @@ Zeeshan answers one first, its part is applied in this PR instead and its entry 
 +   - [ ] **HCR-42**: the shared privacy Help page, the name help and one related link mention pets, bookings, Marketplace,
 +     Cats and The Community while they are off. Waits for Zeeshan's D3 (keep them, with a line saying so?).
 ```
+
+### The Coming Soon badge in "What You Can Do Here" (HCR-08, D1)
+
+Zeeshan: "The coming soon on the boxes is fine. I like that there's explanation in the what you can do section because it
+tells the user what eventually will be available. Maybe have a coming soon badge next to those?" That answer is the approval
+for the protected file. Test: `home-v2.spec.js` "HCR-08: What You Can Do Here …", EN and AR.
+
+**HCR-08** · `commons/assets/landing.js` (protected), and the comment above it
+
+```diff
+- function explainHtml(keys){
+-   return jcExplainHtml(keys.map(function(k){ return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), attr: { "data-x": k } }; }), {
++ function explainHtml(keys){
++   return jcExplainHtml(keys.map(function(k){
++     var on = fyOn(k);
++     return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), chip: on ? "" : jcT("coming_soon"),
++       attr: on ? { "data-x": k } : { "data-x": k, "class": "off" } };
++   }), {
+```
+
+Two unprotected files go with it: `assets/blocks.js` (`jcExplainHtml` draws a row's optional `chip` after its text) and
+`assets/home.css` (the tiles' dimming rule also covers `.explain li.off`).

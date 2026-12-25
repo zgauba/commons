@@ -95,11 +95,8 @@ test("HCR row 1: every fix in Help and the string packs is in, EN + AR, and the 
   expect(inTable((h) => h === "shared"), "findings with a shared fix (HCR-44: hlf-help.spec.js)").toEqual(ids(/\bshared\b/).filter((i) => i !== "HCR-44"));
   for (const r of HCR.ROWS.filter((x) => x.half !== "shared")) expect.soft(HCR.problems(r, { S, H }), HCR.name(r)).toEqual([]);
 });
-test(`HCR row 10: the shared fixes are ${HCR.SHARED_APPLIED ? "all in" : "not applied yet, none of them (they wait for Zeeshan)"}, EN + AR`, { tag: "@nobrowser" }, () => {
-  for (const r of HCR.ROWS.filter((x) => x.half === "shared")) {
-    if (HCR.SHARED_APPLIED) expect.soft(HCR.problems(r, { S, H }), HCR.name(r)).toEqual([]);
-    else expect.soft(S[r.lang][r.place], HCR.name(r) + " changed: apply all of HCR-shared-changes.md and set SHARED_APPLIED").toBe(HCR.WAITING[r.place][r.lang]);
-  }
+test("HCR row 10: the shared fixes are all in, EN + AR", { tag: "@nobrowser" }, () => {
+  for (const r of HCR.ROWS.filter((x) => x.half === "shared")) expect.soft(HCR.problems(r, { S, H }), HCR.name(r)).toEqual([]);
 });
 
 // FRM-d row 6: Notifications › For You and notifications names the Start Here cards (what, first two weeks, Dismiss on

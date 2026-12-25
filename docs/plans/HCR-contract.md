@@ -42,7 +42,7 @@ Source:
 | HCR-05 | yes | Help | every event needs a pin and has a List | one-place events: no pin needed, place and count only, no List |
 | HCR-06 | yes | Help | tap "Add an Admin" | email, Find, roles, Give Access |
 | HCR-07 | yes | Help | Fix House Details for anyone | only while you are the home's one member |
-| HCR-08 | **no: D1, D2** | `landing.js`, `hv2.js`, `strings.js` | | |
+| HCR-08 | yes (D1, D2 answered) | Help (`home` › Commons home) + code: `landing.js`, `blocks.js`, `home.css` | "What You Can Do Here" lists off sections with nothing saying they are off | every row stays; a row whose section is off has the tiles' Coming Soon badge. Front page: no change (D2) |
 | HCR-09 | yes | Help + pack (`hv2_fy_empty_m`) | bookings and missing pets promised in an empty For You | news from the sections that are on |
 | HCR-10 | yes | Help + shared (`adm_md_sub`, `adm_md_off_q`) | off sections are not seen | some off sections show as Coming Soon |
 | HCR-11 | yes | shared (`acct_no_home`) | the claim screen comes with the next update | claim your home |
@@ -76,13 +76,13 @@ Source:
 | HCR-39 | yes | Help | always your village first | only when sorted by Nearest Home |
 | HCR-40 | yes | pack (`evl_kind_halloween`) | "the giant switch" | a switch for when you run out |
 | HCR-41 | yes | shared (`adm_ad_warn_two`, `adm_rotate_confirm`) | admins "added by invite" only | by email too |
-| HCR-42 | **no: D3** | Help, `strings.js` | | |
+| HCR-42 | yes (D3 answered) | Help (`privacy` › What neighbours see; `organizers/community` › Related) | nothing says some of it is about sections that may be off; a related link to The Community's page | the text stays, with a first bullet that says so; the link is gone |
 | HCR-43 | yes | Help (`organizers/community` › Admins) + shared (`adm_ad_sub`) | remove anyone "with one tap" / «بلمسة» | removing someone asks you to confirm first |
 | HCR-44 | yes | code: `account.js`, `home.js` + shared (`api.js`) | the "?" on Create Your Account and Your Name opens `#code`, on Already in Another Community `#sign-in`, on Household Invite and its result `home/#my-home` | the first three open `getting-started/#account`, the last two `home/#household` |
 | HCR-45 | yes | Help (`home` › My Home) | nothing on "Our Year" | what `{{mh_history}}` lists, that a tap opens the event, and that it shows only while Events is on |
 | HCR-46 | yes | pack (`fbr_ca_requests`, the same edit as HCR-19) | Organizer Tools → Requests | Organizer Tools → Community → Requests, EN and AR |
 
-Count: 46 findings, 44 in, 2 out (row 14 closes them). Of the 44: 31 need no protected file; 13 need one (01, 02, 10, 11,
+Count: 46 findings, all in: 44 from the start, and HCR-08 and HCR-42 since Zeeshan's answers (row 14). Of the first 44: 31 need no protected file; 13 need one (01, 02, 10, 11,
 17, 18, 19, 22, 33, 36, 41, 43, 44). Of those 13, ten have a half in each kind of file and three are only in a protected
 file (11, 33, 41).
 
@@ -117,12 +117,16 @@ target covers a whole page with tabs or sub-screens, that is the HLF contract's 
 Household Invite: `home/#household` ("Your household and invites") exists and already has the invited person's steps, which
 HCR-21 completes, so no closest match was needed.
 
-## Not in this PR unless Zeeshan answers first (row 14)
+## Zeeshan's answers, 2026-12-25 (rows 10 and 14)
 
-- **D1, waiting for Zeeshan:** whether "What You Can Do Here" lists only the sections that are on. Holds back HCR-08.
-- **D2, waiting for Zeeshan:** how the signed-out front page shows sections that are off. Holds back HCR-08.
-- **D3, waiting for Zeeshan:** whether shared Help pages keep describing sections that are off. Holds back all of HCR-42,
-  including the related link to The Community's page.
+- **The 15 shared text fixes (row 10):** "Agree with all". All applied, none turned down.
+
+- **D1, answered:** whether "What You Can Do Here" lists only the sections that are on. His words: "The coming soon on the boxes is fine. I like that there's explanation in the what you can do section because it tells the user what eventually will be available. Maybe have a coming soon badge next to those?" So every
+  row stays, and a row whose section is off gets the badge (HCR-08).
+- **D2, answered:** how the signed-out front page shows sections that are off. His words: "No because that page exists for other communities in the future too. So list all without coming soon."
+  So no change there; this part of HCR-08 closes as decided.
+- **D3, answered:** whether shared Help pages keep describing sections that are off. The question recommended keeping the
+  text, adding one line that says so, and dropping the related link to The Community's page. His word: "Agree" (HCR-42).
 
 ## Not in this PR
 
@@ -161,3 +165,7 @@ each screen. Three of the five replace a choice the HLF contract made on purpose
   `#sign-in`.
 The two invite screens were not in HLF's map; they fell back to My Home. `#household` has the invite steps and says that a
 full home needs an admin's approval.
+Re-agreed 2026-12-25: #11: the allowed files also include `assets/landing.js`, `assets/blocks.js` and `assets/home.css`, for
+HCR-08 only. Zeeshan: "Maybe have a coming soon badge next to those?" The rows are drawn by `jcExplainHtml` in `blocks.js`,
+which gets one optional label; `landing.js` passes it for a section that is off; `home.css` dims those rows with the tiles'
+own rule. So the opening line's "Words only, with one exception, HCR-44" has a second exception, HCR-08.

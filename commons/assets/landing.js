@@ -187,9 +187,14 @@ function tileHtml(key, enabled){
   return '<li data-tile="' + esc(key) + '">' + (enabled ? '<a class="tile" href="' + esc(hubPath(key)) + '">' + inner + '</a>'
                                                        : '<div class="tile off">' + inner + '</div>') + '</li>';
 }
-/* What You Can Do Here (H4): one row per tile shown; Marketplace / Borrow in the positive copy (H7) */
+/* What You Can Do Here (H4): one row per tile shown; Marketplace / Borrow in the positive copy (H7). A section that is
+   off keeps its row and carries its tile's Coming Soon badge (HCR-08, Zeeshan 2026-12-25) */
 function explainHtml(keys){
-  return jcExplainHtml(keys.map(function(k){ return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), attr: { "data-x": k } }; }), { foot: '<p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=app#bar">' + esc(jcT("hv2_x_foot_link")) + '</a></p>' });
+  return jcExplainHtml(keys.map(function(k){
+    var on = fyOn(k);
+    return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), chip: on ? "" : jcT("coming_soon"),
+      attr: on ? { "data-x": k } : { "data-x": k, "class": "off" } };
+  }), { foot: '<p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=app#bar">' + esc(jcT("hv2_x_foot_link")) + '</a></p>' });
 }
 
 /* ---- For You (H5, H6, Q2): one jc_home_for_me read per hub draw from the network ---- */

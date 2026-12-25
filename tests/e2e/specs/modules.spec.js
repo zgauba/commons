@@ -63,7 +63,7 @@ test("switch off: confirm says nothing is deleted + hidden until back on; one ca
   page.once("dialog", (d) => { asked = d.message(); d.accept(); });
   await page.locator('[data-mdpick="events"]').click();
   await expect(page.locator("#msg")).toHaveText("Events is now off.");
-  expect(asked).toBe("Switch Events off? Residents won't see it until you switch it back on. Nothing is deleted.");
+  expect(asked).toBe("Switch Events off? Residents can't open it until you switch it back on. Nothing is deleted.");
   expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "events", p_on: false }]);
   await expect(rowState(page, "events")).toHaveText("Off");
   await expect(page.locator('#tabbar a[data-tab="events"]')).toHaveCount(0);   // gone from the bar at once

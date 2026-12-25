@@ -210,7 +210,7 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Status | **Shared** (EVL, 2026-12-23: promoted on its 2nd use; CSS in `app.css`, markup `jcExplainHtml(rows, opts)` in `assets/blocks.js`). The Commons home's "What You Can Do Here" (H4) and the Events list's Kinds of Events. The home still draws its own markup until `landing.js` moves onto `jcExplainHtml` (EVL shared change S4); the output is the same |
 | Native basis | `ul > li`; tappable rows `ul > li > button` |
 | Markup | `div.explain > ul > li` = module icon (`jcIcon`, 20 px, accent) + `div` (`b` bold lead, a space, `span` the rest in muted) · optional `p.foot` under the rows · **tappable** `div.explain.tap > ul > li > button.xrow` = the same icon and text + `.chev` at the end side |
-| Variants / states | Read-only (home) · `.tap` (each row opens something: Events → the request window with that kind picked) |
+| Variants / states | Read-only (home) · `.tap` (each row opens something: Events → the request window with that kind picked) · a row's optional `chip` (a `.chip` label after its text): on the home a section that is off keeps its row, `li.off` with its tile's Coming Soon badge and dimming (HCR-08) |
 | Accessibility | A tappable row is one `button`, ≥ 44 px, its name is its text; the chevron is `aria-hidden` and mirrors in Arabic; the heading above is `h2.group` |
 | Use / Don't | A short list of "what this is" rows, name and one line side by side (mockup B). Not for settings that open their own screen (Settings rows: name above its line) |
 | Reference | `docs/qa/hv2c/` (home), `docs/qa/evl/list-{en,ar}.png` (Events) |

@@ -478,7 +478,7 @@ Object.assign(JC_HELP.text, {
             "The last 100 organizer actions, newest first.",
             "Who changed what, such as fixing an address, moving a pin, changing a code or publishing an event." ]] ] }
       ],
-      related: ["organizers", "organizers/events", "community"]
+      related: ["organizers", "organizers/events"]
     },
     ar: {
       title: "المنظّمون: تبويب المجتمع", crumb: "تبويب المجتمع",
@@ -569,7 +569,7 @@ Object.assign(JC_HELP.text, {
             "آخر 100 إجراء للمنظّمين، الأحدث أولاً.",
             "من غيّر ماذا، مثل تصحيح عنوان أو نقل دبوس أو تغيير رمز أو نشر فعالية." ]] ] }
       ],
-      related: ["organizers", "organizers/events", "community"]
+      related: ["organizers", "organizers/events"]
     }
   }
 });

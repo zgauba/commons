@@ -92,7 +92,7 @@ html[dir="rtl"] .chev{transform:scaleX(-1)}
   text-decoration:none; color:var(--jc-ink); background:var(--jc-surface); border:1px solid var(--jc-line);
   border-radius:var(--jc-radius); padding:12px}
 a.tile:active{background:var(--jc-surface-2)}
-.tile.off b, .tile.off .ico{opacity:.7}
+.tile.off b, .tile.off .ico, .explain li.off b, .explain li.off .ico{opacity:.7}
 .tile .row1{display:flex; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
 .tile b{font-size:15px; line-height:1.25}
 /* a tile's fixed line; a community card's second line; a front-door section's line (RBR) */

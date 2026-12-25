@@ -147,9 +147,11 @@ cross-check claims.
 
 # Build evidence (2026-12-25)
 
-The findings above are fixed on this branch, except the shared changes (`docs/plans/HCR-shared-changes.md`), which wait for
-Zeeshan, and HCR-08 and HCR-42 (D1 to D3). Contract: `docs/plans/HCR-contract.md`, unchanged since the intent check
-(blob `a6fa98df`).
+All 46 findings are closed on this branch. Zeeshan answered D1 to D3 and the shared changes on 2026-12-25 (last section).
+Contract: `docs/plans/HCR-contract.md`. The intent check passed blob `a6fa98df`; row 14's answers and one `Re-agreed` line
+(#11) were added since, and no Check, Proof or Pass/Fail cell changed (now blob `154f6c34`).
+
+The sections below up to "Zeeshan's answers" are the record of the first build and its code review, before those answers.
 
 ## Row 2: the table fails on the old text
 
@@ -242,20 +244,20 @@ changed six entries, with the same result. Every entry that failed, one line per
 | HCR-45 | help | home#my-home | EN, AR |
 | HCR-46 | pack | fbr_ca_requests | EN, AR |
 
-On this branch: 122 pass, 26 fail. The 26 are all "shared" entries, so they are expected until those edits go in. On a
-scratch copy with `HCR-shared-changes.patch` applied: 148 pass.
+Before the shared changes went in: 122 pass, 26 fail, all 26 "shared" entries. Now, with them in and six entries added for
+HCR-08 and HCR-42: **154 entries, 154 pass** on this branch, and all 154 fail at `49455d4`.
 
 ## Row 6: the "?" sweeps
 
 The extended `hlf-help.spec.js` sweeps, run against the `49455d4` app with the fixed targets expected, failed on exactly
 these screens, EN and AR, and on no other: Create Your Account, Your Name, Already in Another Community, Household Invite,
 and the invite result (waiting for approval, and an error). "Every map entry reaches a real page" failed too, because the two
-new keys aren't there. Until the shared changes go in, the sweeps hold those five screens at today's targets.
+new keys aren't there. The shared changes are in, so the sweeps now require the fixed targets.
 
 ## Rows 3, 4, 5 and 8
 
-- **Row 3, search:** "everyone signed up" and «كل المسجّلين» in `commons/`: one hit, `assets/strings/events.js:64`
-  (`ev_note_help`), which is shared change 1. No Help page says it. `jc_event_get`
+- **Row 3, search:** "everyone signed up" and «كل المسجّلين» in `commons/`: no hits, now that
+  shared change 1 is in. `jc_event_get`
   (`20261111160000_hh_remove_home_hiding.sql`) sends answers and notes to every member for a homes event, and no entries at
   all for a one-place event, only the household count.
 - **Row 4, order of steps against the code:**
@@ -311,3 +313,44 @@ say so. Shared text 9 is unchanged, with the exact wording noted as a suggestion
 | Scratch copy, patch applied | account, admin, modules, home, help, sign-up, consent, events and landing specs (Chromium) | 924 passed, 2 failed: the sgn-signup test above. After its fix, sgn-signup: 19 passed |
 
 `bash .claude/verify.sh`: green. Full suite on both browsers: GitHub, on the PR.
+
+---
+
+# Zeeshan's answers applied (2026-12-25)
+
+| Question | Answer | What changed |
+|---|---|---|
+| 15 shared text fixes | "Agree with all" | All applied, as written in `HCR-shared-changes.md` |
+| D1, "What You Can Do Here" | "Maybe have a coming soon badge next to those?" | Every row stays. A row whose section is off has the tiles' Coming Soon badge after its text, and dims like the tile |
+| D2, signed-out front page | "No because that page exists for other communities in the future too. So list all without coming soon." | Nothing. Closed as decided |
+| D3, privacy Help page | "Agree" | Text kept, one bullet added first under "What neighbours see". The related link to The Community is gone from Organizers › Community, because shared Help pages don't read the section switches |
+
+**Badge evidence**
+- The new `home-v2.spec.js` test (EN and AR) failed on the old code (no badge) and passes now. It checks which rows have
+  the badge, that row and tile agree, that a screen reader gets the text and then "Coming Soon", that nothing is tappable, that
+  the badge has the tile badge's computed look, that 320, 375 and 390 px have no overflow and keep the badge on one line, and that
+  switching Bookings on removes its badge.
+- Pictures looked at beside the Explore tiles: `docs/qa/hcr/badge-home-390-375-320-en.png` and `-ar.png`. Same badge, inline
+  after the text, right to left in Arabic, no broken text. `home` and `privacy` pictures retaken.
+- Seen, not changed: at 320 px in English the *tile's* own badge wraps to two lines. That was so before this change.
+
+**Row 11, code changes read line by line:** `account/account.js`, `home/home.js` and `assets/api.js` (the "?" targets only);
+`assets/landing.js`, `assets/blocks.js` and `assets/home.css` (the badge only, allowed by the `Re-agreed` line).
+
+**Tests**
+
+| Run | Where | Result |
+|---|---|---|
+| Affected specs, Chromium | MacBook, 2 workers | 1169 passed, 0 failed |
+| Affected specs, WebKit | Mac mini, 2 workers, same files (checksums compared) | 1149 passed, 1 failed (not from this branch, see below) |
+| `.claude/verify.sh` | MacBook | green (rule checks) |
+
+WebKit was first tried on the MacBook, after Chromium in the same run: 226 passed, then 36 in a row hit the 30-second limit while
+the Mac was overloaded (load 40, 12 GB of swap in use). That run was stopped and all of WebKit was run again on the Mac mini.
+
+**The one WebKit failure** is `rcn.spec.js:231`, row 10 in Arabic. It fails the same way on the Mac mini with untouched `main`
+code (`49455d4`), run alone. The test expects the date "1 يناير 2099" and the page shows "1 يناير، 2099". The mini runs macOS
+27.2 and the MacBook 26.4, so a newer system date format is the likely cause; that is not confirmed. The same failure also reports an
+empty reply for `api.js` in the test's own route; its cause wasn't looked into. Not changed here.
+
+Full suite on both browsers: GitHub, on the PR.

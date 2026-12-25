@@ -185,6 +185,8 @@ Object.assign(JC_HELP.text, {
               "Other sections get a tile only once they are switched on.",
               "Tap any other tile to open its section.",
               "Organizers also get an {{tab_admin}} tile, last, that opens {{adm_title}}." ]],
+            ["{{hv2_explain}} says what each of those sections is for.", [
+              "{{coming_soon}} there also means it isn't switched on yet." ]],
             "The bar at the bottom of the screen takes you between sections and {{tab_my_home}}.",
             ["The ? at the top of every screen opens Help at the part about that screen.", [
               "The Help link at the foot of the page goes to the same place.",
@@ -287,6 +289,8 @@ Object.assign(JC_HELP.text, {
               "أما الأقسام الأخرى فلا تظهر بطاقاتها إلا بعد تفعيلها.",
               "اضغط أي بطاقة أخرى لفتح قسمها.",
               "ويجد المنظّمون أيضاً بطاقة {{tab_admin}} في آخرها تفتح {{adm_title}}." ]],
+            ["يوضح {{hv2_explain}} فائدة كل قسم من هذه الأقسام.", [
+              "وتعني {{coming_soon}} هناك أيضاً أن القسم لم يُفعَّل بعد." ]],
             "الشريط أسفل الشاشة ينقلك بين الأقسام و{{tab_my_home}}.",
             ["علامة ? أعلى كل شاشة تفتح المساعدة عند الجزء الخاص بتلك الشاشة.", [
               "رابط المساعدة أسفل الصفحة يأخذك إلى المكان نفسه.",
@@ -515,6 +519,7 @@ Object.assign(JC_HELP.text, {
       sections: [
         { id: "neighbours", h: "What neighbours see", b: [
           ["ul", [
+            "Some of this is about sections your community may not have switched on yet.",
             ["On the community map: your house number, and nothing else.", [
               "Your name is not shown on the map." ]],
             ["Event sign-ups:", [
@@ -572,6 +577,7 @@ Object.assign(JC_HELP.text, {
       sections: [
         { id: "neighbours", h: "ما يراه الجيران", b: [
           ["ul", [
+            "بعض ما يلي عن أقسام ربما لم يفعّلها مجتمعك بعد.",
             ["على خريطة المجتمع: رقم منزلك ولا شيء غيره.", [
               "لا يظهر اسمك على الخريطة." ]],
             ["التسجيل في الفعاليات:", [

@@ -35,7 +35,7 @@ test("all healthy: one ✅ summary, every check in words, notices listed by home
   // notices: the home's label + village, never the account stored in `detail`
   await expect(page.locator("h2", { hasText: "Notices" })).toHaveText("Notices (2)");
   await expect(page.locator(".fblist li").nth(0)).toContainText("Villa 7 · Ain Al Maha");
-  await expect(page.locator(".fblist li").nth(0)).toContainText("A household left");
+  await expect(page.locator(".fblist li").nth(0)).toContainText("Someone left this home");
   await expect(page.locator(".fblist li").nth(1)).toContainText("Seef Al Jubail");
   await expect(page.locator(".fblist li").nth(1)).toContainText("pin looks far");
   await expect(page.locator("#view")).not.toContainText("u-secret-123");
