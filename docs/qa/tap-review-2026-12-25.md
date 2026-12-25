@@ -1,6 +1,5 @@
 # TAP: what was run, 2026-12-25
-Lane `feat/tap-typed-answers`; contract `docs/plans/TAP-contract.md`. Written by the builder. **No independent database or
-security review has been run yet**; `/db-rehearse` step 4 needs both before the apply. Nothing was applied live.
+Lane `feat/tap-typed-answers`; contract `docs/plans/TAP-contract.md`. Written by the builder before the reviews; those are at the end.
 
 ## Change
 `supabase/commons/migrations/20261225110000_tap_typed_answers_private.sql` replaces the body of `jc_event_get(uuid)`.
@@ -44,3 +43,21 @@ Live counts (no content read): 9 events, none has a "Short answer" question; no 
 
 ## Local checks
 `.claude/verify.sh`: green (repo-rules, design-guard, port test). No browser spec was run: no app file changed.
+
+## Reviews (2026-12-25, at 75417bb)
+| Reviewer | Result |
+|---|---|
+| intent-check | PASS, contract 5a7a350f |
+| database-reviewer | Safe to apply. 0 critical, 0 high, 0 medium, 2 low |
+| security-reviewer | Safe to apply. 0 critical, 0 high; no path by which a typed answer still reaches a neighbour. One older, separate point, handled outside this change |
+| code-reviewer | 0 critical, 0 high, 2 medium, 2 low |
+
+| Severity | Finding | Disposition |
+|---|---|---|
+| Medium | The Privacy Policy's "with your answers and your note" is broader than what neighbours now get | Zeeshan's call: a legal page. It overstates, so nobody is exposed by it |
+| Medium | The contract says the note is visible "as the form says", but the form says "everyone signed up" | The form's wording is corrected in the help-text change (HCR-01), approved by Zeeshan 2026-12-25 |
+| Low | No test for a yes/no answered "No", or for an event with no questions | To add to `s76` before the PR |
+| Low | The apply instruction for Help line H2 is wrong; H3 is two sentences in one bullet | To fix in `TAP-shared-changes.md` before it is applied |
+| Low | The contract's status line is out of date | To fix |
+
+CODE-REVIEW: critical=0 high=0 head=75417bba1fa3fd075c38daf906452fae6e80dacc
