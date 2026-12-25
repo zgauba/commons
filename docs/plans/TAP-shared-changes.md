@@ -23,6 +23,16 @@ the organizers' Help and `adm_csv_help` there. Only the quoted sentence changes;
 | EN | "They can download the sign-ups as a file with unit numbers, map locations (not for an event in one place), answers, notes and sign-up times." | "They can download the sign-ups as a file with unit numbers, map locations (not for an event in one place), answers, notes and sign-up times, including homes that withdrew." |
 | AR | «يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل.» | «يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل، ومنها المنازل المنسحبة.» |
 
+**H1 and H2 as applied (the final text).** The help-text change (HCR) had already put "Everyone in your community who opens the event can
+see your answers" there, so that line was made exact instead of adding a second one beside it. H3 and H4 went in as proposed.
+
+| # | EN | AR |
+|---|---|---|
+| H1 | "Everyone in your community who opens the event can see what you pick from a list and your yes or no answers." then "An answer you type is seen only by your household and the organizers." | «يرى كل من يفتح الفعالية في مجتمعك ما تختاره من قائمة وإجاباتك بنعم أو لا.» then «الإجابة التي تكتبها بنفسك لا يراها إلا أهل منزلك والمنظّمون.» |
+| H2 | "Signing your home up shows your home, what you pick from a list, your yes or no answers and your optional note to everyone in your community who opens that event." then "An answer you type is seen only by your household and the organizers." | «تسجيل منزلك يُظهر منزلك وما تختاره من قائمة وإجاباتك بنعم أو لا وملاحظتك الاختيارية لكل من يفتح الفعالية في مجتمعك.» then «الإجابة التي تكتبها بنفسك لا يراها إلا أهل منزلك والمنظّمون.» |
+
+In both places Help also says, in the same steps, that at an event in one place neighbours see only how many households are coming.
+
 Proof: the Help specs and `strings-parity.spec.js` pass, EN and AR.
 
 ## `docs/architecture.md` (at the closeout, once applied)

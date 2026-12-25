@@ -43,6 +43,8 @@ Re-agreed 2026-12-25 (self): #5, #7, #8, #14: row 12's Help text and a comment i
 empty" can't hold. What those rows need is that the code reading the answers did not change: `git diff origin/main -- commons/events
 commons/admin` is empty, `git diff origin/main -- commons/assets/api.js` shows only comment lines (`JC_CNS_VERSION` stays `2026-12-23`), and
 `git diff origin/main -- supabase/` shows only the TAP migration. The Checks are unchanged.
+Re-agreed 2026-12-25 (self): #12: H1 and H2 were fitted to HCR's newer sentences, which already named who can open the event; the exact
+final text, EN and AR, is in `docs/plans/TAP-shared-changes.md`, "H1 and H2 as applied". Who sees which answers is the same.
 
 Decided (Claude): **allow-list, not "drop text".** The same `enum` / `bool` list `jc_event_snapshot` already uses for the
 numbers of a closed event. A new question type is then private until someone decides otherwise.

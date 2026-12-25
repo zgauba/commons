@@ -72,6 +72,7 @@ CODE-REVIEW: critical=0 high=0 head=75417bba1fa3fd075c38daf906452fae6e80dacc
 - After: md5 `4989ea28a1bc995ce5d982217f3ced70`, as rehearsed; history row `20261225110000 tap_typed_answers_private`; signed-in users can run it, anonymous can't.
 - Suite on live with no migration argument: 1869 + 1999 = **3868** checks, both parts `ALL_TESTS_PASSED` (TA16 and TA17 add 2 to the rehearsed 3866).
 - Security advisors: the same five categories as before.
+- Read again before the merge, 2026-12-25: `md5(pg_get_functiondef(...))` is still `4989ea28a1bc995ce5d982217f3ced70`, the live body is identical to the migration file's, both history rows are there (88 in all). The whole suite, `s76` included, passed on live once more after SLA: 3882 checks (1951 + 1931).
 
 ## Integration (2026-12-25)
 On top of `docs/hcr-help-review` (`b30079c`, which contains `main` with OGP #205 and SLA #207). No file was changed by both sides.
@@ -114,3 +115,9 @@ migration file is unchanged since 75417bb.
 |---|---|---|
 | Low | Help › Events: "Everyone in your community who opens the event can see what you pick ..." is too broad for a one-place event if read alone (`content-sections.js:26`, `:105`) | **Accepted**: the exception is stated four lines below in the same steps, and the line errs on the side of telling people more is seen |
 | Low | The contract's Scope still said "No app file changes" | **Fixed** |
+
+## Intent check of the first committed contract
+`f3a901a` (59a0a6e0) had no record of its own; the PASS was for 5a7a350f, the same text without its closing "Out of scope" line. Checked
+again on 2026-12-25: **FIX**, only because the Privacy Policy line has no row there. Zeeshan approved that line at 13:38 Abu Dhabi, after
+that version was committed at 13:04; against the instructions at that time the check found no gap. Row 14 was added for it. The first
+version is left as it is in the history, so the current version gets its own intent check.
