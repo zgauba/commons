@@ -170,6 +170,18 @@ reach; the narrowed "diff is empty" proofs of rows 5, 7, 8 and 14; and the first
 
 PASS 1 · FAIL 1 · DEFERRED 0 · HUMAN 13 · CI-LATER 0 → NOT READY
 
+## GitHub, at 7c64160, and a flaky test fixed
+Run 51789510573: Chromium 934 + 933 passed; WebKit 608 + 608 + 607 passed, **1 failed**: `photo-viewer.spec.js` "zoom: button and
+double-tap ... (ar)", which this change doesn't touch.
+- **Cause:** after Zoom Out the photo shrinks with a 0.2 s animation (`app.css:251`), and the test double-tapped while it was still
+  moving, so on a slow machine the tap landed elsewhere on the photo.
+- **Fix:** the test first waits for the photo's own animation to finish. No sleep, retry or skip; the assertions are unchanged.
+- **Proof:** with the animation's start delayed by 0.12 s, 3 runs each in EN and AR, Chromium and WebKit: the old test fails 6 of 12
+  (every Arabic run), the fixed one passes 12 of 12.
+- **Left as is:** in the app, a double-tap within 0.2 s of zooming out can zoom slightly off the tapped point. Cosmetic.
+
+The evaluator's round 2 and the code review read the branch before this test fix; nothing under `commons/` or `supabase/` changed since.
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=a4de6fee323a76e311ab5abf98117155d4befe20 contract=4c76351e
