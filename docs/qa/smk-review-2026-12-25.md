@@ -65,3 +65,14 @@ What the clean-up can't cover: a run stopped by hand. The script prints the acco
 | Low | `back.me` meant two things in `sgn-flow.js` | Fixed: renamed `meExtra` |
 
 After these: `sgn-signup.spec.js` 27 passed in Chromium, 27 in WebKit (one run each).
+
+`ahs-signup.spec.js` and `sgn-screens.spec.js` (they share `sgn-flow.js`): 34 passed, Chromium and WebKit. `.claude/verify.sh` green.
+
+## Third code review (code-reviewer, at cbcda24)
+0 critical, 0 high, 0 medium, 1 low. All three findings above confirmed fixed.
+
+| Severity | Finding | Disposition |
+|---|---|---|
+| Low | If typing the join code or password times out in a hand run, Playwright's log probably prints the value in the terminal (not reproduced; the old script did the same) | Accepted: hand runs only, CI uses fake values. Raw failure output of a live run is never pasted or saved |
+
+CODE-REVIEW: critical=0 high=0 head=cbcda24e1b7658dbf4a2da867424964d1c069a57
