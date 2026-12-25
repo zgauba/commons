@@ -105,3 +105,12 @@ These ran on a plain copy of the integrated files, before the commit.
 |---|---|
 | 9 | Pass, 2026-12-25: the link picture and the three email pictures each answer 200 on commons.ae and are byte-identical to the repo |
 | 10 | Picture: Zeeshan pasted the link on a phone, 2026-12-25: "share image look great!" (no screenshot kept). Whether a tapped preview keeps `?s=wa` was not reported: open |
+
+## Code review of the whole pull request (code-reviewer, at 7c64160): 0 critical, 0 high, 0 medium, 2 low
+Every contract row FOLLOWED; rows 1 to 13 have the same Check and Proof as the first committed contract; no unintended duplication. The
+migration file is unchanged since 75417bb.
+
+| Severity | Finding | Disposition |
+|---|---|---|
+| Low | Help › Events: "Everyone in your community who opens the event can see what you pick ..." is too broad for a one-place event if read alone (`content-sections.js:26`, `:105`) | **Accepted**: the exception is stated four lines below in the same steps, and the line errs on the side of telling people more is seen |
+| Low | The contract's Scope still said "No app file changes" | **Fixed** |

@@ -13,7 +13,8 @@ Zeeshan's words this contract answers (2026-12-25):
 - Answered: "2. Yes"
 
 Scope: one migration on JubailCommons (`qrpxfssdeeuzmsmlbtbu`) that replaces the body of `jc_event_get(uuid)`, plus
-`tests/sql/s76_tap_typed_answers.test.sql`. No app file changes. Tier: data / PII, full rigor.
+`tests/sql/s76_tap_typed_answers.test.sql`. No app file changes at first; since then row 12's Help text,
+row 14's policy line and a comment in `assets/api.js`. Tier: data / PII, full rigor.
 
 **The rule:** in `entries[]`, `payload` keeps a key only when the event's own `payload_schema` lists that key with type
 `enum` ("Pick one") or `bool` ("Yes or No"). Everything else is left out: `text` ("Short answer"), a key the schema no
