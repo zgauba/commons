@@ -5,7 +5,7 @@ const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
-const { signIn, eventsBackend, petsBackend, petId, LIVE_ID } = require("./backends");
+const { signIn, eventsBackend, petsBackend, petId, LIVE_ID, PINS_ID } = require("./backends");
 const { ntbHub, setFlag, bell } = require("./ntb-x");
 
 const APP = ["./", "account/", "admin/", "admin/metrics/", "bookings/", "cats/", "community/", "events/", "home/",
@@ -19,6 +19,7 @@ const evRpc = () => Object.fromEntries(Object.entries(eventsBackend().rpc).filte
 const PLACE = { en: "Jubail Island", ar: "جزيرة الجبيل" }, BRAND = { en: "Commons", ar: "كومنز" };
 const LONG40 = "Jubail Island Grand Estate Villa Zone 12";   // 40 characters, the most the database allows
 const ACCENT = "rgb(62, 155, 118)";                          // --jc-accent #3e9b76
+const WORDMARK = "rgb(111, 207, 143)";                       // --jc-wordmark #6fcf8f (RBR)
 
 test("the page list is every page that has a top bar: 13 app + 15 Help = 28", { tag: "@nobrowser" }, async () => {
   const root = path.join(__dirname, "../../../commons");
@@ -63,7 +64,11 @@ function measure(page) {
     }
     return {
       ring: ring && { w: ring.getBoundingClientRect().width, h: ring.getBoundingClientRect().height, vb: ring.getAttribute("viewBox") },
-      brand: { text: brand.textContent, size: getComputedStyle(brand).fontSize, color: getComputedStyle(brand).color, cut: brand.scrollWidth > brand.clientWidth },
+      /* RBR: the name is a drawing: cut = any of its ink outside its line, its block or the screen */
+      brand: (() => { const w = brand.querySelector("svg.lk-word"), ink = r(w.querySelector("path")), box = r(brand), nm = r(name);
+        return { text: brand.textContent, lang: w.classList.contains("lk-word-ar") ? "ar" : "en", hidden: w.getAttribute("aria-hidden"), w: ink.w, h: ink.h,
+          color: getComputedStyle(w.querySelector("path")).fill, h1: brand.tagName === "H1", fonts: document.fonts.size,
+          cut: ink.l < Math.max(box.l, nm.l, 0) - 0.5 || ink.r > Math.min(box.r, nm.r, innerWidth) + 0.5 || ink.t < box.t - 0.5 || ink.b > box.b + 0.5 }; })(),
       place: { text: place.textContent, hidden: place.hidden || !place.getClientRects().length, size: getComputedStyle(place).fontSize, color: getComputedStyle(place).color,
         cut: place.scrollWidth > place.clientWidth, h: place.getBoundingClientRect().height, overflow: getComputedStyle(place).textOverflow },
       nameH: name.getBoundingClientRect().height, ringH: ring.getBoundingClientRect().height, ink: inkRgb, pieces,
@@ -96,8 +101,11 @@ for (const w of [320, 375, 393]) {
         expect([m.ring.w, m.ring.h], where + " ring 36 × 36").toEqual([36, 36]);
         expect(m.ring.vb, where).toBe("8.5 8.5 79 79");
         expect(m.brand.text, where).toBe(BRAND[lang]);
-        expect(m.brand.size, where + " Commons 21px").toBe("21px");
-        expect(m.brand.color, where + " accent green").toBe(ACCENT);
+        expect([m.brand.lang, m.brand.hidden], where + " its language's drawing, hidden from screen readers (the text is read once)").toEqual([lang, "true"]);
+        expect(m.brand.w, where + " drawn name's width").toBeGreaterThan(lang === "ar" ? 50 : 95);
+        expect(m.brand.color, where + " the ring's centre green").toBe(WORDMARK);
+        expect(m.brand.h1, where + " an h1 on the Commons home only").toBe(p === "./");
+        expect(m.brand.fonts, where + " no font file").toBe(0);
         expect(m.brand.cut, where + " Commons is never cut").toBe(false);
         expect(m.place.text, where).toBe(PLACE[lang]);                              // account/ too: a signed-in member's community is known
         expect(m.place.size, where + " place 13px").toBe("13px");
@@ -286,12 +294,27 @@ test("row 4 no claimed home on the hub: the spot holds the tagline shown there t
   await expect(page.locator("#tagline")).toHaveText("Villa 12 · Ain Al Maha");
   // the hub never opens for a member with no home (it goes on to My Home), so draw it the way it draws itself without one
   await page.evaluate(() => { hubHome = null; render(); });
-  await expect(page.locator("#tagline")).toHaveText("Community celebrations, bookings and more — by neighbours, for neighbours.");
+  await expect(page.locator("#tagline")).toHaveText("Everything your community has in common.");
+  expect(await page.locator("#tagline").evaluate((n) => getComputedStyle(n).fontSize), "small, as before").toBe("13px");
   const h = await homeLine(page, "en");
   expect(h.line.t, "under the icons").toBeGreaterThanOrEqual(h.actions.b - 0.5);
   expect(Math.abs(h.line.r - h.actions.r), "end edge").toBeLessThanOrEqual(1.5);
   expect(sep(h.line, h.ring) && sep(h.line, h.name), "clear of the lockup").toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  await page.locator("#langBtn").click();
+  await expect(page.locator("#tagline")).toHaveText("كل ما يجمع مجتمعنا");
+  await expect(page.locator("svg.lk-word-ar"), "the name is redrawn in Arabic").toHaveCount(1);
+});
+
+test("RBR row 9 an event page with its own look colours the drawn name in that look's colour", async ({ page }) => {
+  await ntbHub(page, { rpc: evRpc() });
+  await page.goto("events/?id=" + LIVE_ID);
+  await expect(page.locator("#jcBackBtn")).toBeVisible();
+  const fill = () => page.locator(".lk-word path").evaluate((n) => getComputedStyle(n).fill);
+  expect(await fill()).toBe(WORDMARK);
+  await page.goto("events/?id=" + PINS_ID);                                                      // a Halloween event
+  await expect(page.locator("html")).toHaveAttribute("data-look", "halloween");
+  await expect.poll(fill).toBe("rgb(242, 140, 40)");
 });
 
 // ---------------- row 5: module headings carry their icon ----------------

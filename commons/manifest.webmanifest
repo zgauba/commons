@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Commons",
   "short_name": "Commons",
-  "description": "A neighborhood platform for events, bookings and pets. By neighbors, for neighbors.",
+  "description": "Everything your community has in common. Events, bookings, pets, buying and borrowing.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

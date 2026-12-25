@@ -391,12 +391,16 @@ html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hang
 /* === end NTB === */
 
 /* HDR-b (docs/plans/HDR-contract.md rows 3, 5): the header lockup (nav.js jcLockup) and the module heading's icon.
-   Ring 36 px; "Commons" green 21 px over the place 13 px (nav.js shrinks it to 11, then "…"); the name block is never
+   Ring 36 px; "Commons" (drawn) in a 21 px line over the place 13 px (nav.js shrinks it to 11, then "…"); the name block is never
    taller than the ring (21 + 15 = 36). */
 .lockup{display:flex; align-items:center; gap:8px; min-width:0}
 .lockup .lk-ring{flex:0 0 36px; width:36px; height:36px}
 .lockup .lk-name{display:flex; flex-direction:column; min-width:0; text-align:start}
-.lockup .lk-brand{margin:0; font-size:21px; line-height:21px; font-weight:800; letter-spacing:-.02em; color:var(--jc-accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+/* RBR: the name is a drawing (nav.js jcWordmark), sized in em of this line: 14.5 px tall in English (about 100 px wide, as the
+   lettering before it), 21 px in Arabic (its tails hang below the line) */
+.lockup .lk-brand{position:relative; display:flex; align-items:center; margin:0; height:21px; font-size:21px; line-height:21px; color:var(--jc-wordmark)}
+.lockup .lk-word{display:block; flex:0 0 auto; width:auto; height:.69em}
+.lockup .lk-word-ar{height:1em}
 .lockup .lk-place{display:block; font-size:13px; line-height:15px; font-weight:700; letter-spacing:0; color:var(--jc-ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .lockup .lk-place[hidden]{display:none}
 .modh .hdico{display:inline-block; vertical-align:-3px; margin-inline-end:8px; color:var(--jc-accent)}

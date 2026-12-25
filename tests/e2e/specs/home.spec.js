@@ -414,7 +414,8 @@ test("My Home header: the ring + Commons over the place, like the hub", async ({
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
   await page.goto("home/");
-  await expect(page.locator(".topbar a.home svg")).toHaveCount(1);
+  await expect(page.locator(".topbar a.home svg.lk-ring")).toHaveCount(1);
+  await expect(page.locator(".topbar a.home svg.lk-word-en")).toHaveCount(1);   // RBR: the name is a drawing
   await expect(page.locator("#homeLink .lk-brand")).toHaveText("Commons");
   await expect(page.locator("#homeLink .lk-place")).toHaveText("Jubail Island");
   expect(await page.locator("#homeLink .lk-brand").evaluate((n) => getComputedStyle(n).fontSize)).toBe("21px");

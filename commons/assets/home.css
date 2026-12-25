@@ -95,19 +95,29 @@ a.tile:active{background:var(--jc-surface-2)}
 .tile.off b, .tile.off .ico{opacity:.7}
 .tile .row1{display:flex; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
 .tile b{font-size:15px; line-height:1.25}
-/* a tile's fixed line; a community row's other-language name (LV2) */
-.tile small, .clist .names small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
+/* a tile's fixed line; a community card's second line; a front-door section's line (RBR) */
+.tile small, .clist .names small, .fdlist small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
 /* ---- LV2: the signed-out page (docs/plans/LV2-contract.md) ---- */
 /* Sign Up (primary) + Sign In (outlined), side by side */
 .duo{display:grid; grid-template-columns:1fr 1fr; gap:10px}
 .duo .btn{text-align:center; text-decoration:none}
-/* communities: one compact list, a row each (mark, names, Join) */
-.clist{list-style:none; margin:0; padding:0 14px; background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius)}
-.clist .community{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:10px 0; min-height:44px}
-.clist .community + .community{border-top:1px solid var(--jc-line)}
-.clist .who{display:flex; align-items:center; gap:10px; min-width:0; font-size:inherit; color:inherit; line-height:inherit}   /* app.css .who is My Home's line */
+/* RBR: what Commons is, a compact two-column list (icon, name, one short line) */
+.fdlist{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; gap:8px 12px}
+.fdlist > li:last-child:nth-child(odd){grid-column:1 / -1}   /* an odd last one has the row to itself: its line never wraps */
+.fdlist a, .fdlist a:visited{display:flex; gap:10px; align-items:flex-start; min-height:44px; padding:4px 0; text-decoration:none; color:var(--jc-ink)}
+.fdlist .ico{margin-top:3px}
+.fdlist .txt{min-width:0; display:flex; flex-direction:column}
+.fdlist b{font-size:15px; line-height:1.3}
+/* communities: a card each (RBR): its picture when it has one, then the names and Join */
+.clist{list-style:none; margin:0; padding:0; display:grid; gap:10px}
+.clist .community{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:12px 14px; min-height:44px;
+  background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); overflow:hidden}
+.clist .cpic{display:block; flex:0 0 calc(100% + 28px); width:calc(100% + 28px); max-width:none; height:84px; margin:-12px -14px 4px; object-fit:cover}
+.clist .names{min-width:0}
 .clist .names b{display:block; font-size:15px; color:var(--jc-ink)}
+.clist .names small{display:block}
 .clist a.go{min-height:44px; display:inline-flex; align-items:center; padding:0 18px}
+.clist a.go.ghost{color:var(--jc-wordmark); border-color:var(--jc-accent)}   /* outlined: Sign Up is the one filled button */
 /* JWC: a community not open for joining yet: the "Opens Soon" chip sits where Join was; the line below spans the row */
 .clist .jwcsoon{align-self:center}
 .clist .jwcnote{flex-basis:100%}
@@ -117,7 +127,7 @@ a.tile:active{background:var(--jc-surface-2)}
 /* === HDS start === docs/plans/HDS-contract.md (Zeeshan 2026-12-22: "the large stacked logo with the sub-line underneath
    it all center justified below the help and language"). Signed out only: keyed on the picker being shown, so the
    signed-in hub keeps the HDR-b header. The ? · language row stays on the end edge; under it the shared ring at 88 px
-   over "Commons" at 44 px, then the tagline at 17 px (at most 300 px wide), each centred
+   over the drawn "Commons", then the tagline at 21 px (RBR; at most 300 px wide), each centred
    (sizes from the coordinator's mockup, claude.ai artifact MzjfUU1Ru3Bgte47RaznKd). A browser without :has keeps the HDR-b header.
    HDS2: also while nothing is decided for a visitor with no stored session (html.jc-so, so-early.js), never once the hub shows. */
 :is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])){display:grid; grid-template-columns:minmax(0, 1fr); justify-items:center; gap:0; margin-bottom:22px}
@@ -127,8 +137,12 @@ a.tile:active{background:var(--jc-surface-2)}
 :is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup{flex-direction:column; gap:10px}
 :is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-ring{flex:0 0 88px; width:88px; height:88px}
 :is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-name{align-items:center; text-align:center; max-width:100%}
-:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-brand{font-size:44px; line-height:48px}
-:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .tagline{margin:10px 0 0; font-size:17px; line-height:1.35; text-align:center; max-width:min(300px, 100%)}
+/* RBR: the drawn name, 32 px tall in English (44 px lettering) and 52 px in Arabic */
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-brand{height:auto; font-size:44px; line-height:48px; padding:6px 0 2px}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-word{height:31.6px}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .lockup .lk-word-ar{height:52px}
+:is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .tagline{margin:14px 0 0; font-size:21px; font-weight:800; line-height:1.25; letter-spacing:-.02em; color:var(--jc-ink); text-align:center; max-width:min(300px, 100%)}
+html[dir="rtl"] :is(header:has(~ #picker:not([hidden])), .jc-so header:has(~ #hub[hidden])) .tagline{letter-spacing:0}
 /* === HDS end === */
 
 /* NTB3 (docs/plans/NTB3-contract.md row 5): the notifications To do card's key line reads like the other For You cards'

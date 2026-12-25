@@ -22,7 +22,7 @@ test("signed out: platform entry with Sign Up + Sign In and a Join per community
   const { calls, escaped } = await stubBackend(page);
   await page.goto("./");
   await expect(page.locator("#brand")).toHaveText("Commons");
-  await expect(page.locator("#tagline")).toHaveText("Neighbourhood software, run by neighbours.");
+  await expect(page.locator("#tagline")).toHaveText("Everything your community has in common.");
   await expect(page.locator("#feats li")).toHaveCount(7);
   await expect(page.locator("#feats li svg.ico")).toHaveCount(7);
   // HDS (Zeeshan 2026-12-22): the hub's tile order (HDR) — Events, Bookings, Marketplace, Borrow, Pets, Cats, The Community
@@ -31,8 +31,8 @@ test("signed out: platform entry with Sign Up + Sign In and a Join per community
   await expect(page.locator("#feats li").nth(5).locator("b")).toHaveText("Cats");
   await expect(page.locator("#feats li").nth(6)).toContainText("The Community");
   await expect(page.locator("#feats li").nth(4).locator("b")).toHaveText("Pets");  // not "Pets of Jubail" — signed-out page is community-agnostic
-  await expect(page.locator("#feats a.tile[href='#chooseTitle']")).toHaveCount(7);  // LV2: signed out, each tile leads to Join
-  await expect(page.locator(".community svg.ico")).toHaveCount(1);
+  await expect(page.locator("#feats a[href='#chooseTitle']")).toHaveCount(7);  // LV2: signed out, each tile leads to Join
+  await expect(page.getByText(/Second community|Sample/)).toHaveCount(0);        // RBR row 5: the mockup's sample card never ships
   await expect(page.getByText(/Zero-PII/)).toHaveCount(0);  // removed 2026-11-03
   await expect(page.locator("#yours")).toHaveText("Commons is starting small: for now it's just Jubail Island. More neighbourhoods may follow one day.");
   await expect(page.locator("#yours a")).toHaveCount(0);  // no call to action
@@ -44,7 +44,8 @@ test("signed out: platform entry with Sign Up + Sign In and a Join per community
   await expect(page.locator("#credit a")).toHaveText("Zeeshan");
   await expect(page.locator("#credit a")).toHaveAttribute("href", "https://zeeshangauba.com/");
   const card = page.locator(".community[data-community=jubail]");
-  await expect(card.locator(".names b")).toHaveText("Jubail Commons");
+  await expect(card.locator(".names b")).toHaveText("Jubail Island");             // RBR: the place; the page already says Commons
+  await expect(card.locator(".names small")).toHaveText("Abu Dhabi");
   await expect(card.getByRole("link", { name: "Sign In" })).toHaveCount(0);       // LV2: sign-in is the page's, not a card's
   await expect(card.getByRole("link", { name: "Join" })).toHaveAttribute("href", "account/?community=jubail&view=join");
   await expect(page.locator("#hub")).toBeHidden();
@@ -91,7 +92,7 @@ test("config failure shows the error bar and the default community — never a b
   await stubBackend(page, { rpc: { jc_config_get: () => ({ status: 500, body: { message: "boom" } }) } });
   await page.goto("./");
   await expect(page.locator("#errbar")).toBeVisible();
-  await expect(page.locator(".community .names b")).toHaveText("Jubail Commons");
+  await expect(page.locator(".community .names b")).toHaveText("Jubail Island");
 });
 
 test("a failing visit counter never affects the page", async ({ page }) => {
@@ -104,11 +105,11 @@ test("a failing visit counter never affects the page", async ({ page }) => {
 test("language toggle switches to Arabic + RTL", async ({ page }) => {
   await stubBackend(page);
   await page.goto("./");
-  await expect(page.locator(".community .names b")).toHaveText("Jubail Commons");
+  await expect(page.locator(".community .names b")).toHaveText("Jubail Island");
   await page.locator("#langBtn").click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(page.locator("#brand")).toHaveText("كومنز");
-  await expect(page.locator(".community .names b")).toHaveText("كومنز الجبيل");
+  await expect(page.locator(".community .names b")).toHaveText("جزيرة الجبيل");
   await expect(page.locator("#authLink")).toBeHidden();  // no duplicate Sign in for signed-out visitors
 });
 
@@ -142,18 +143,14 @@ test("without ?community=, only Jubail is listed (e2e never public)", async ({ p
   await expect(page.locator('.community[data-community="e2e"]')).toHaveCount(0);
 });
 
-test("module tiles are equal height; community rows sit in one list", async ({ page }) => {
+test("community cards sit apart in one list", async ({ page }) => {
   await stubBackend(page, { rpc: { jc_config_get: (a) => ok(a.p_community === "e2e"
     ? { id: "e2e", name_en: "E2E Test Commons", modules: {} } : CONFIG) } });
   await page.goto("./?community=e2e");
   await expect(page.locator(".community")).toHaveCount(2);
-  const hs = await page.locator("#feats .tile").evaluateAll((ns) => ns.map((n) => Math.round(n.getBoundingClientRect().height)));
-  expect(new Set(hs).size).toBe(1);
-  await expect(page.locator("#communities > li.community")).toHaveCount(2);      // LV2: one compact list, a row each
-  const [a, b] = await page.locator(".community .who").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect()));
-  expect(b.top - a.bottom).toBeGreaterThanOrEqual(10);                            // rows share a divider; their contents stay 10px+ apart
-  const rule = await page.locator(".community").nth(1).evaluate((n) => parseFloat(getComputedStyle(n).borderTopWidth));
-  expect(rule).toBeGreaterThanOrEqual(1);                                           // …and a visible divider separates the rows
+  await expect(page.locator("#communities > li.community")).toHaveCount(2);      // RBR: one list, a card each
+  const [a, b] = await page.locator(".community").evaluateAll((ns) => ns.map((n) => n.getBoundingClientRect()));
+  expect(b.top - a.bottom).toBeGreaterThanOrEqual(8);
 });
 
 // LV2 (docs/plans/LV2-contract.md): one Sign Up + Sign In row for the whole page; communities offer only Join.
@@ -185,7 +182,7 @@ for (const lang of ["en", "ar"]) {
     // a module tile does the same (Zeeshan 2026-12-16: tiles scroll to Join)
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(page.locator("#communities")).not.toBeInViewport();
-    await page.locator("#feats a.tile").first().click();
+    await page.locator("#feats a").first().click();
     await expect(page.locator("#communities")).toBeInViewport();
     await expect(page).toHaveURL(/\/commons\/$/);
     // Join is a full touch target (design.md: 44px)
@@ -400,3 +397,48 @@ test("JWC: a remembered community that can't be loaded (a mistyped link) is forg
   await expect(page.locator('.community[data-community="typo"]')).toHaveCount(0);
   await expect(page.locator(".community[data-community=jubail]")).toBeVisible();
 });
+
+// RBR (docs/plans/RBR-contract.md rows 5, 6)
+test("RBR row 5 Jubail's card has its picture, 84px tall across the card, its space kept before it loads; a community without one has no strip", async ({ page }) => {
+  await stubBackend(page, { rpc: { jc_config_get: (a) => ok(a.p_community === "e2e"
+    ? { id: "e2e", name_en: "E2E Test Commons", modules: {} } : CONFIG) } });
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  await page.route(/jubail-dark\.webp/, async (route) => { await gate; await route.continue(); });
+  await page.goto("./?community=e2e", { waitUntil: "commit" });
+  const card = page.locator('.community[data-community="jubail"]'), pic = card.locator("img");
+  await expect(pic).toHaveAttribute("alt", "");
+  const size = () => card.evaluate((n) => { const c = n.getBoundingClientRect(), i = n.querySelector("img").getBoundingClientRect();
+    return { card: Math.round(c.height), pic: Math.round(i.height), left: Math.round(i.left - c.left), right: Math.round(c.right - i.right) }; });
+  const before = await size();
+  expect(before.pic).toBe(84);
+  expect([before.left, before.right], "edge to edge inside the 1px border").toEqual([1, 1]);
+  release();
+  await expect.poll(() => pic.evaluate((n) => n.complete && n.naturalWidth)).toBe(1290);
+  expect(await size(), "nothing moves when it arrives").toEqual(before);
+  const other = page.locator('.community[data-community="e2e"]');
+  await expect(other.locator("img")).toHaveCount(0);
+  expect((await other.boundingBox()).height, "no empty strip").toBeLessThan(84);
+});
+
+for (const [lang, line] of [["en", "Run by the people who live here."], ["ar", "يديره أهل المكان"]]) {
+  test(`RBR row 6 the footer line is on the signed-out front door only; the credit is everywhere (${lang})`, async ({ page }) => {
+    await stubBackend(page);
+    await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
+    await page.goto("./");
+    await expect(page.locator("#jcFooter #ftLead")).toHaveText(line);
+    await expect(page.locator("#credit a")).toBeVisible();
+    for (const p of ["help/", "legal/privacy/"]) {
+      await page.goto(p);
+      await expect(page.locator("#credit a"), p).toBeVisible();
+      await expect(page.locator("#ftLead"), p).toHaveCount(0);
+    }
+    await signIn(page);
+    await expect(page.locator("#hub")).toBeVisible();
+    await expect(page.locator("#credit a")).toBeVisible();
+    await expect(page.locator("#ftLead")).toHaveCount(0);
+    await page.goto("events/");
+    await expect(page.locator("#credit a")).toBeVisible();
+    await expect(page.locator("#ftLead")).toHaveCount(0);
+  });
+}

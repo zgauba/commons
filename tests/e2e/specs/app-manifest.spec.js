@@ -2,6 +2,8 @@
 // (plan docs/plans/R3-app-shell.md, Step 8 R3b). The test server is path-prefixed (/commons/),
 // like github.io, so this also proves the relative start_url / scope stay inside the prefix.
 const { test, expect } = require("@playwright/test");
+const fs = require("fs");
+const path = require("path");
 const { stubBackend } = require("./stub");
 
 const PAGES = ["./", "account/", "admin/", "events/", "home/"];
@@ -92,4 +94,23 @@ for (const path of PAGES) {
 test("404 page stays static: no manifest link", { tag: "@nobrowser" }, async ({ request }) => {
   const html = await (await request.get("404.html")).text();
   expect(html).not.toContain('rel="manifest"');
+});
+
+// RBR (docs/plans/RBR-contract.md row 2)
+test("RBR row 2 the retired phrases are gone from every file; link preview and install text carry the new line", { tag: "@nobrowser" }, async () => {
+  const root = path.join(__dirname, "../../../commons"), left = [];
+  const OLD = [/by neighbou?rs, for neighbou?rs/i, /neighbou?rhood software, run by neighbou?rs/i, /من الجيران، للجيران/, /برمجيات الحي، يديرها الجيران/];
+  (function walk(d) {
+    for (const f of fs.readdirSync(d)) {
+      const p = path.join(d, f);
+      if (fs.statSync(p).isDirectory()) { if (f !== "vendor") walk(p); }
+      else if (!/\.(png|webp|ico|jpe?g)$/.test(f)) for (const re of OLD) if (re.test(fs.readFileSync(p, "utf8"))) left.push(path.relative(root, p) + " " + re);
+    }
+  })(root);
+  expect(left).toEqual([]);
+  const LINE = "Everything your community has in common. Events, bookings, pets, buying and borrowing.";
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  expect(html).toContain(`<meta name="description" content="${LINE}">`);
+  expect(html).toContain(`<meta property="og:description" content="${LINE}">`);
+  expect(JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8")).description).toBe(LINE);
 });
