@@ -1,6 +1,6 @@
 # PRE — the password reset email gets the Commons look — contract
 
-Status: draft, 2026-12-25. **Nothing live has changed.** Waiting for Zeeshan's yes on the pictures.
+Status: live, 2026-12-25. Zeeshan approved the pictures; the subject and template were saved live and read back; he ran a reset from his phone and it works. Row 7 (the copied text link) is still open.
 Plan: ROADMAP R8, "Password reset email gets the new email design: after the feedback email is approved, before residents join"
 
 The reset email is sent by Supabase Auth (project JubailCommons) through the custom SMTP sender `Commons <account@commons.ae>`.
@@ -48,12 +48,12 @@ The words, in full:
 |---|---|---|---|
 | 1 | Zeeshan has seen the before and after pictures and said yes | His words, with the date, recorded here. Pictures: `docs/qa/pre-password-reset-email/` | **Pass**: Zeeshan, 2026-12-25, after seeing before-390, after-390 and after-390-dark: "Yes approve of the design for password reset" |
 | 2 | The new email has the feedback email's look: ring over drawn wordmark in `#3E9B76`, heading, white card on sand, one green button, footer under a thin rule; a dark version; no tagline, no web font, no inline SVG | `after-390.png`, `after-390-dark.png`, `after-desktop.png`, `after-desktop-dark.png` beside `docs/qa/fbm/email-phone-light.png` | Pass (draft): looked at side by side 2026-12-25 |
-| 3 | It reads at 320, 390 and 700 px with nothing cut or scrolling sideways, a long link wraps inside the card, and it still reads with pictures blocked | `after-320.png`, `after-images-blocked.png`, `after-images-blocked-dark.png`; page width = window width in every picture (table below) | Pass (draft) |
-| 4 | The only template variable is `{{ .ConfirmationURL }}`, spelled as Supabase's docs spell it, in the button, the text link and the link's text | `grep -o "{{[^}]*}}" docs/plans/PRE-password-reset-email.html \| sort \| uniq -c` gives that one variable, three times | Pass (draft) |
+| 3 | It reads at 320, 390 and 700 px with nothing cut or scrolling sideways, a long link wraps inside the card, and it still reads with pictures blocked | `after-320.png`, `after-images-blocked.png`, `after-images-blocked-dark.png`; page width = window width in every picture (table below) | Pass |
+| 4 | The only template variable is `{{ .ConfirmationURL }}`, spelled as Supabase's docs spell it, in the button, the text link and the link's text | `grep -o "{{[^}]*}}" docs/plans/PRE-password-reset-email.html \| sort \| uniq -c` gives that one variable, three times | Pass |
 | 5 | The subject and template are saved live, and reading them back gives this file's text | The read-back after the save (dashboard, or the `GET` in "Apply") | **Pass**: 2026-12-25, saved through the Management API on Zeeshan's yes ("Yes", to "use the Mac's saved Supabase sign-in to save the new password reset subject and template"). Read back: subject `Reset your Commons password`; template equals this file, 5,446 characters, `{{ .ConfirmationURL }}` 3 times |
-| 6 | A real reset email arrives from `Commons <account@commons.ae>` with the new look and its pictures, and the link works end to end: ask on the sign-in screen, open the link in the same browser, choose a new password, sign in with it | Zeeshan's inbox and his word, in Gmail and Apple Mail, light and dark where the app shows it | open, after row 5 |
-| 7 | The text link works too when copied into the same browser | Same test, second reset, link copied instead of tapped | open, after row 5 |
-| 8 | Help pages: Getting Started → "If you forget your password" still matches | Read on 2026-12-25: it says "Open the reset link we send you, in the same browser" and "Links expire after a while", and names no button in the email. Nothing to change | Pass (draft) |
+| 6 | A real reset email arrives from `Commons <account@commons.ae>` with the new look and its pictures, and the link works end to end: ask on the sign-in screen, open the link in the same browser, choose a new password, sign in with it | Zeeshan's inbox and his word, in Gmail and Apple Mail, light and dark where the app shows it | **Pass** on his word, 2026-12-25, after running the reset from his phone: "password reset email works!". He did not say which mail apps or light and dark he looked at |
+| 7 | The text link works too when copied into the same browser | Same test, second reset, link copied instead of tapped | Not tested as far as recorded: his message covered the reset working, not a second reset with the copied link. Open |
+| 8 | Help pages: Getting Started → "If you forget your password" still matches | Read on 2026-12-25: it says "Open the reset link we send you, in the same browser" and "Links expire after a while", and names no button in the email. Nothing to change | Pass |
 
 Page width against window width, Chromium, 2026-12-25:
 
