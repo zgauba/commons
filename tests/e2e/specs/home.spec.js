@@ -394,6 +394,8 @@ for (const lang of ["en", "ar"]) {
     await expect(anyway).toBeInViewport();
     await expect(page.locator("#msg")).toBeHidden();
     await expect(page.locator("#delete")).toBeEnabled();
+    await expect(page.locator(".panel.danger-zone", { has: page.locator("#leave") }).getByText(S[lang].mh_delete_anyway)).toHaveCount(0);
+    await expect(page.locator("#delLastAdmin")).toHaveCount(1);   // in the Delete panel only
     await expect(page).toHaveURL(/home\/\?tab=account$/);
     await expect(page.locator("#mh-account")).toHaveAttribute("aria-selected", "true");
     expect(calls.some((c) => c.name === "logout")).toBe(false);
