@@ -1,11 +1,16 @@
 # TAP: contract (typed answers go to the household and the organizers, not to neighbours)
-Status: drafted 2026-12-25 (Claude, lane TAP); no intent check run yet
+Status: agreed 2026-12-25 (Claude, lane TAP); intent check PASS on `5a7a350f` (rows 1–13; row 14 was added after it);
+migration applied live 2026-12-25
 Lane: `feat/tap-typed-answers`, migration `20261225110000`, SQL slice `s76`
 
 Zeeshan's words this contract answers (2026-12-25):
 - Asked: "Problem: the typed answer is still sent, hidden, to the phone of every member who opens the event. ... I
   recommend: stop sending it. You still see your own, and organizers still get it in their download."
 - Answered: "2. Agree"
+- Asked: "May I correct one line in the Privacy Policy? ... Today: 'Your home on events you sign up to, with your answers
+  and your note.' Change to: 'Your home on events you sign up to, with your pick-one and yes/no answers and your note.' The
+  Arabic would match. ... I recommend: yes, without asking people to agree again, because it only describes sharing less."
+- Answered: "2. Yes"
 
 Scope: one migration on JubailCommons (`qrpxfssdeeuzmsmlbtbu`) that replaces the body of `jc_event_get(uuid)`, plus
 `tests/sql/s76_tap_typed_answers.test.sql`. No app file changes. Tier: data / PII, full rigor.
@@ -29,6 +34,10 @@ longer has, a key with no type or a type added later.
 | 11 | **The rollback works.** Inside a rolled-back transaction: migration, then the rollback from its header; the md5 of `jc_event_get` is the live one again. | md5s in the review | |
 | 12 | **Help pages.** Help says who sees which answers, EN + AR. Exact text in `docs/plans/TAP-shared-changes.md`, because another lane has `commons/help/*` open. | the Help files after that text is applied at integration | |
 | 13 | Post-apply: **live.** Base md5 re-read just before the apply; applied in one transaction with its history row; live md5 equals the rehearsed one; the suite passes with no migration argument; no new advisor warning. | main session, recorded in the review | |
+| 14 | **The Privacy Policy says it, and nobody is asked to agree again.** Section 5, "Members of your community", reads "Your home on events you sign up to, with your pick-one and yes/no answers and your note." The Arabic matches and names the two kinds of question as the event editor does; `docs/legal/privacy-policy-draft.md` has the same English line. The page is dated 25 December 2026, still Version 1.1. The consent version stays `2026-12-23`. | `leg-pages.spec.js` "privacy section 5" (EN, AR, draft) and its date checks; `cns-consent.spec.js` unchanged and passing (it expects `2026-12-23`); `git diff origin/main -- commons/assets/api.js supabase/` shows only the TAP migration | |
+
+Added 2026-12-25: row 14, from Zeeshan's second answer above. It is the only app change: for rows 5, 7 and 8, "no app file
+change" now means `git diff origin/main -- commons/` lists `commons/legal/content-privacy.js` and nothing else.
 
 Decided (Claude): **allow-list, not "drop text".** The same `enum` / `bool` list `jc_event_snapshot` already uses for the
 numbers of a closed event. A new question type is then private until someone decides otherwise.
@@ -36,5 +45,8 @@ Decided (Claude): **the filter applies to every row of `entries`, your own inclu
 `mine`; one rule without an exception is easier to keep right.
 Decided (Claude): **the filter is on the server only.** `answers()` in `events.js` still skips typed answers, which is
 harmless and covers a page talking to an older database.
-Decided (Claude): **the note stays as it is**, visible to the community, as the form says.
-Decided (Claude): **no new e2e test**: no app file changes, and the stubbed browser tests can't see what the database sends.
+Decided (Claude): **the note stays as it is**, visible to the community. The form says "everyone signed
+up", which is too narrow; that wording is corrected in the help-text change (HCR-01), not here.
+Decided (Claude): **no new e2e test for the migration**: the stubbed browser tests can't see what the database sends.
+Decided (Claude): **the policy's date moves, its consent version doesn't.** `RCN-contract.md`: a wording fix changes "Last
+updated" but gets no `jc_legal_versions` row. Nothing in the app compares the printed date with `JC_CNS_VERSION`.

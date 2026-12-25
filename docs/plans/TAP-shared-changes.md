@@ -2,7 +2,7 @@
 Status: proposed 2026-12-25. Applied at integration, after the lane holding `commons/help/*` merges and **after migration
 `20261225110000` is live**: before that the Help text would be untrue. Find each place by its text, not a line number.
 
-## Help (each new line is an added sub-bullet; nothing is removed)
+## Help (H1–H3 add sub-bullets and remove nothing; H4 changes one sentence)
 
 | # | File, place | Add after | EN | AR |
 |---|---|---|---|---|
@@ -12,6 +12,16 @@ Status: proposed 2026-12-25. Applied at integration, after the lane holding `com
 
 For H1 and H3, the text before the added lines ends its array with ` ]]`: move that bracket to the end of the last added line. For H2,
 insert the lines between the two existing ones; the bracket stays where it is.
+
+**H4 (a changed line, not an added one).** `commons/help/content-start.js`, Privacy › `organizers`: what the sign-up download
+holds leaves out homes that withdrew. "Before" is the text on `docs/hcr-help-review` (`10843a0`); the added words are those of
+the organizers' Help and `adm_csv_help` there. Only the quoted sentence changes; the sub-bullet under it stays.
+
+| | Before | After |
+|---|---|---|
+| EN | "They can download the sign-ups as a file with unit numbers, map locations (not for an event in one place), answers, notes and sign-up times." | "They can download the sign-ups as a file with unit numbers, map locations (not for an event in one place), answers, notes and sign-up times, including homes that withdrew." |
+| AR | «يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل.» | «يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل، ومنها المنازل المنسحبة.» |
+
 Proof: the Help specs and `strings-parity.spec.js` pass, EN and AR.
 
 ## `docs/architecture.md` (at the closeout, once applied)
@@ -25,3 +35,7 @@ Proof: the Help specs and `strings-parity.spec.js` pass, EN and AR.
 ## `docs/plans/ROADMAP.md`
 - Add with the finished pre-launch items: "**TAP, typed answers stay with the household and the organizers**
   (Zeeshan 2026-12-25) · DB · `20261225110000`, `docs/plans/TAP-contract.md`".
+- Add as an open item, to fix **before a second section is switched on**: "**Empty For You lines name sections that may be off**
+  · app only · found 2026-12-25 (code review of the help-text change). `hv2_fy_empty_m_todo`, `hv2_fy_empty_m_mk` and
+  `hv2_fy_empty_m_todo_mk` (`commons/assets/strings/hv2.js`, lines 29–31 EN, 71–73 AR) promise bookings and missing pets
+  whether or not those sections are on. Not reachable while only Events is on."

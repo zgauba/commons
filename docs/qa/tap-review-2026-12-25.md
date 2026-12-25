@@ -44,6 +44,11 @@ Live counts (no content read): 9 events, none has a "Short answer" question; no 
 ## Local checks
 `.claude/verify.sh`: green (repo-rules, design-guard, port test). No browser spec was run: no app file changed.
 
+**Privacy Policy line (contract row 14, added later the same day, after the reviews below):** `leg-pages`, `cns-consent`,
+`rcn` and `strings-parity` specs, mobile Chromium + WebKit, 2 workers: 95 passed, 1 failed. The failure is `rcn.spec.js`
+"row 10 (ar)" on WebKit: this Mac's WebKit writes the Arabic date as "1 يناير، 2099" and the test expects no comma. The same
+test fails the same way on an unchanged copy of `origin/main` here. `.claude/verify.sh`: green.
+
 ## Reviews (2026-12-25, at 75417bb)
 | Reviewer | Result |
 |---|---|
