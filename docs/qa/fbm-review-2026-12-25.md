@@ -112,8 +112,11 @@ rows 13 and 15 wait for that.
 ## Seen in real mail apps (contract row 13)
 | App | Light | Dark | Date, Zeeshan's words |
 |---|---|---|---|
-| Gmail | | | |
-| Apple Mail | | | |
+| Not named | Looks right | Not shown: the sending tool removed the dark styles | 2026-12-25: "Same email and share image look great!" |
+
+The sample had this HTML's look with the logo files embedded, sent from Gmail, so it didn't prove Resend. The dark version and the sending key are
+proved by the first real email (row 17). Zeeshan checked Resend by hand the same day (domain verified, tracking off, the key's domain) and got a test
+mail sent to `hello@commons.ae`: "Yep -- got the hello@commons.ae email... All good, go".
 
 ## Resend (API reference and OpenAPI file, read 2026-12-25)
 `from`, `to`, `subject`, `reply_to`, `html`, `text` are the field names; `html` and `text` can be sent together; at most 50 recipients.
@@ -127,3 +130,13 @@ requests and questions.
 ## Noticed, not changed
 - `jc_pet_get`: `by_me` is null, not false, on a sighting whose reporter's account is gone. Display only.
 - `ops/backup/commons-backup.sh` line 55 still sends from `onboarding@resend.dev`, plain text (ROADMAP, shared changes S2 and S3).
+
+## Live apply (2026-12-25, about 17:50 Abu Dhabi)
+- Just before: the four functions had the four base md5 values; no history row. Rehearsed again on top of TAP and SLA: 1951 + 2074 = **4025**
+  checks, both parts `ALL_TESTS_PASSED`, nothing persisted.
+- Apply: one transaction that stops if a base md5 or the history row is not as expected.
+- After, md5(prosrc), each identical to the migration file's body, same grants: `feedback_notify` `146d3453…`, `jc_cat_log_hide` `efcbc7f8…`,
+  `jc_cat_log_json` `fe913bb2…`, `jc_market_get` `c7b993c6…`. History row `20261225100000 fbm_feedback_email_hide_fix`, 89 in all. Its version is older
+  than TAP's and SLA's, which were applied first; they touch other functions.
+- Suite on live with no migration argument: 1951 + 2074 = **4025** checks.
+- Security advisors: 271 findings before and after, identical.

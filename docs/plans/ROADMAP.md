@@ -493,12 +493,17 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
   account. IM-3's incidents table stores no name (joined at read), so it doesn't add to this. Needs `/plan-change`
   (data / PII tier).
 
-### Hide check on entries whose author deleted their account  ·  DB  ·  found 2026-12-08 (IM-3 code review CR-M1)
+### Hide check on entries whose author deleted their account  ·  DB  ·  found 2026-12-08 (IM-3 code review CR-M1)  ·  ✓ **done 2026-12-25** (FBM, `20261225100000`, `docs/plans/FBM-contract.md`)
 - `jc_cat_log_hide` allows an author to hide their own entry within 24 h with `v_by = auth.uid()`. After the author
   deletes their account, `logged_by` is null, the comparison is NULL, and the NOT_ADMIN check doesn't fire: any
   programme volunteer can hide that entry (visits, sightings and incidents alike; `can_hide` reads JSON null). Fix in
   one migration for all kinds: `coalesce(v_by = auth.uid(), false)` in the check and in `jc_cat_log_json`'s
   `can_hide`; add a test per kind. Small (a hide is reversible by a coordinator). Data tier.
+
+### Feedback email: wait longer after a rejected send  ·  DB  ·  from FBM's review (2026-12-25), older than FBM
+- `jc_private.feedback_notify` sends a failed batch again on its next run, every 10 minutes, for as long as Resend refuses
+  it (a wrong key or sender, say). Accepted as it is: nothing is lost, and each failure is in `jc_maintenance_log`.
+  Later: wait longer after each refusal in a row, and show it in App Health. Data tier, `/db-rehearse`.
 
 ### Residents' road-incident list: revisit its rows  ·  app  ·  found 2026-12-08 (IM-4 PR #19)
 - The plan (IM-incident-map, IM-4 Prior art) named NEW `ul.care` record rows for the residents' dated incident list under
@@ -742,7 +747,7 @@ No switch.
    Over budget → digests roll to the next day; password resets and invites are never held.
 10. **Measure it:** App Health shows emails sent per day by kind, plus any roll-over.
 
-**Sender addresses (Zeeshan 2026-12-19, agreed; sender name changed to "Commons" 2026-12-23):** digest from `Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Commons <account@commons.ae>`; never a `noreply@` address. The sender name is "Commons", not "Jubail Commons" (Zeeshan 2026-12-23: commons.ae serves any community, and Supabase's SMTP sender name is project-wide). `commons.ae` verified in Resend and Supabase Auth on Resend SMTP ✓ 2026-12-23 (Zeeshan: reset email received). Still on `onboarding@resend.dev`: the feedback email (`t5_3_feedback`, BKP-b) until it is moved to a `commons.ae` address. Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
+**Sender addresses (Zeeshan 2026-12-19, agreed; sender name changed to "Commons" 2026-12-23):** digest from `Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Commons <account@commons.ae>`; never a `noreply@` address. The sender name is "Commons", not "Jubail Commons" (Zeeshan 2026-12-23: commons.ae serves any community, and Supabase's SMTP sender name is project-wide). `commons.ae` verified in Resend and Supabase Auth on Resend SMTP ✓ 2026-12-23 (Zeeshan: reset email received). Feedback email from `Commons <feedback@commons.ae>` with Reply-To `hello@commons.ae`, in the digest's look ✓ 2026-12-25 (FBM). Still on `onboarding@resend.dev`: the backup failure email (BKP-b, `ops/backup/commons-backup.sh`). Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
 
 **Built from these rules (each its own `/plan-change`):**
 - **Daily digest email** **(→ after launch, tagged 2026-12-09: needs R8 custom SMTP; Cats vet reminders wait on it)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
@@ -1114,8 +1119,8 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - ✓ Password-reset email tested end to end (Zeeshan 2026-12-23, sender `Commons <account@commons.ae>`).
 - **Password reset email gets the new email design**: after the feedback email is approved, before residents join (Zeeshan 2026-12-25: "Agree").
 - **Email (decision 2026-11-17, see "Email" above):**
-  - ✓ Verify **commons.ae in Resend** (done 2026-12-23). Still to do: move the feedback email off the test sender
-    `onboarding@resend.dev`, which only delivers to the account owner.
+  - ✓ Verify **commons.ae in Resend** (done 2026-12-23). ✓ Feedback email moved off the test sender (FBM, 2026-12-25). Still
+    to do: the backup failure email, on `onboarding@resend.dev`, which only delivers to the account owner.
   - ✓ **Supabase Auth → custom SMTP pointed at Resend** (done 2026-12-23: `account@commons.ae`, `smtp.resend.com:465`, sender name "Commons").
   - **Raise Supabase Auth's email rate limit** above the invite-burst peak (custom SMTP defaults to roughly
     30 / hour — confirm in the dashboard and write the chosen number here).
