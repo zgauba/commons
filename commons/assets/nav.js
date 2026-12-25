@@ -516,12 +516,17 @@ function jcWordmark(host){
 }
 var JC_PLACE_KEY = "jc_place";
 
+/* a community's place name ({en, ar}, its config's brand.place) in this page's language; Arabic falls back to English; none = "" */
+function jcPlaceName(pl){
+  if (!pl || typeof pl.en !== "string" || !pl.en) return "";
+  return typeof jcLang === "function" && jcLang() === "ar" && typeof pl.ar === "string" && pl.ar ? pl.ar : pl.en;
+}
 /* The place line under "Commons". A config that loaded is the truth (and is remembered, per community); with none
    (still loading, the read failed, Help reads no config) the last place this browser saw for this community; none
    known = "". `id` null = the community this phone is on. */
 function jcLockupPlace(cfg, id){
   id = id || (typeof jcCommunity === "function" ? jcCommunity() : "");
-  var lang = typeof jcLang === "function" && jcLang() === "ar" ? "ar" : "en", p = null;
+  var p = null;
   try {
     if (cfg) {
       var pl = cfg.brand && cfg.brand.place;
@@ -537,7 +542,7 @@ function jcLockupPlace(cfg, id){
       if (c && typeof c.en === "string" && c.en && c.id === id) p = c;
     }
   } catch (e) {}
-  return p ? (lang === "ar" && p.ar ? p.ar : p.en) : "";
+  return jcPlaceName(p);
 }
 
 /* The place starts at 13 px and shrinks to an 11 px floor; past that CSS ends it in "…" (never a second line) */

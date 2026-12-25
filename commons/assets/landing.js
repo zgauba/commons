@@ -85,10 +85,7 @@ var FRONT = {
   jubail: { pic: "assets/communities/jubail-dark.webp", city: { en: "Abu Dhabi", ar: "أبوظبي" } }
 };
 /* the card is headed by the place ("Jubail Island"), since the page already says Commons; else by the community's name */
-function placeOf(cfg){
-  var p = cfg.brand && cfg.brand.place;
-  return (p && ((jcLang() === "ar" && p.ar) || p.en)) || nameOf(cfg);
-}
+function placeOf(cfg){ return jcPlaceName(cfg.brand && cfg.brand.place) || nameOf(cfg); }
 function communityRow(id){
   var cfg = cfgFor(id), q = "?community=" + encodeURIComponent(id), front = FRONT[id] || {};
   var sub = front.city ? front.city[jcLang() === "ar" ? "ar" : "en"] : jcLang() === "ar" ? cfg.name_en : cfg.name_ar;
@@ -96,9 +93,9 @@ function communityRow(id){
   var closed = jwcOpen[id] === false;
   return '<li class="community" data-community="' + esc(id) + '">' +
     (front.pic ? '<img class="cpic" src="' + esc(front.pic) + '" width="1290" height="310" alt="">' : '') +
-    '<div class="who"><div class="names"><b dir="auto">' + esc(placeOf(cfg)) + '</b>' + (sub ? '<small dir="auto">' + esc(sub) + '</small>' : '') + '</div></div>' +
+    '<div class="names"><b dir="auto">' + esc(placeOf(cfg)) + '</b>' + (sub ? '<small dir="auto">' + esc(sub) + '</small>' : '') + '</div>' +
     (closed ? '<span class="chip jwcsoon">' + esc(jcT("jwc_opens_soon")) + '</span>'
-            : '<a class="go" href="account/' + q + '&amp;view=join">' + esc(jcT("community_join")) + '</a>') +
+            : '<a class="go ghost" href="account/' + q + '&amp;view=join">' + esc(jcT("community_join")) + '</a>') +
     (closed ? '<p class="help jwcnote">' + esc(jcT("jwc_opens_soon_note")) + '</p>' : '') +
     '</li>';
 }
@@ -718,7 +715,7 @@ document.addEventListener("click", function(e){
 /* === end NTB === */
 
 // HDR-b start — the Commons home's header lockup (docs/plans/HDR-contract.md row 3). Added after the originals so none
-// of their lines change: each wraps a render, then draws the shared lockup over the h1 the original just filled.
+// of their lines change: each wraps a render, then draws the shared lockup (since RBR the only thing that fills the h1).
 var hdrRenderPicker = renderPicker;
 renderPicker = function(){
   hdrRenderPicker();

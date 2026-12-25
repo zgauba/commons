@@ -113,10 +113,11 @@ a.tile:active{background:var(--jc-surface-2)}
 .clist .community{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:12px 14px; min-height:44px;
   background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); overflow:hidden}
 .clist .cpic{display:block; flex:0 0 calc(100% + 28px); width:calc(100% + 28px); max-width:none; height:84px; margin:-12px -14px 4px; object-fit:cover}
-.clist .who{display:flex; align-items:center; gap:10px; min-width:0; font-size:inherit; color:inherit; line-height:inherit}   /* app.css .who is My Home's line */
+.clist .names{min-width:0}
 .clist .names b{display:block; font-size:15px; color:var(--jc-ink)}
 .clist .names small{display:block}
-.clist a.go{min-height:44px; display:inline-flex; align-items:center; padding:0 18px; background:transparent; color:var(--jc-wordmark); border:1px solid var(--jc-accent)}   /* outlined: Sign Up is the one filled button */
+.clist a.go{min-height:44px; display:inline-flex; align-items:center; padding:0 18px}
+.clist a.go.ghost{color:var(--jc-wordmark); border-color:var(--jc-accent)}   /* outlined: Sign Up is the one filled button */
 /* JWC: a community not open for joining yet: the "Opens Soon" chip sits where Join was; the line below spans the row */
 .clist .jwcsoon{align-self:center}
 .clist .jwcnote{flex-basis:100%}

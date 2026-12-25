@@ -5,7 +5,7 @@ const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
-const { signIn, eventsBackend, petsBackend, petId, LIVE_ID } = require("./backends");
+const { signIn, eventsBackend, petsBackend, petId, LIVE_ID, PINS_ID } = require("./backends");
 const { ntbHub, setFlag, bell } = require("./ntb-x");
 
 const APP = ["./", "account/", "admin/", "admin/metrics/", "bookings/", "cats/", "community/", "events/", "home/",
@@ -312,8 +312,9 @@ test("RBR row 9 an event page with its own look colours the drawn name in that l
   await expect(page.locator("#jcBackBtn")).toBeVisible();
   const fill = () => page.locator(".lk-word path").evaluate((n) => getComputedStyle(n).fill);
   expect(await fill()).toBe(WORDMARK);
-  await page.evaluate(() => document.documentElement.setAttribute("data-look", "halloween"));   // what events.js sets from the event's look
-  expect(await fill()).toBe("rgb(242, 140, 40)");
+  await page.goto("events/?id=" + PINS_ID);                                                      // a Halloween event
+  await expect(page.locator("html")).toHaveAttribute("data-look", "halloween");
+  await expect.poll(fill).toBe("rgb(242, 140, 40)");
 });
 
 // ---------------- row 5: module headings carry their icon ----------------
