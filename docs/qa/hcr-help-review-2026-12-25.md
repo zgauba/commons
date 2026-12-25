@@ -354,3 +354,30 @@ code (`49455d4`), run alone. The test expects the date "1 يناير 2099" and t
 empty reply for `api.js` in the test's own route; its cause wasn't looked into. Not changed here.
 
 Full suite on both browsers: GitHub, on the PR.
+
+## Code review (code-reviewer, at 84ed4f4): 0 critical, 0 high, 1 medium, 2 low
+Both highs from the review at 35264ab are confirmed fixed, EN and AR. Static table re-run by the reviewer: 154/154 pass here, 154/154
+fail on `49455d4`.
+
+| Severity | Finding | Disposition |
+|---|---|---|
+| Medium | The sign-up form's note line says everyone in the community can see the note; at a one-place event neighbours never get it (`strings/events.js:64`, `:314`) | **Accepted by Zeeshan**: told that text 1 overstates this for one-place events, he answered "Agree with all". It warns about more than is shared; Help explains the exception |
+| Low | The privacy page's list of what the organizers' download holds leaves out homes that withdrew (`content-start.js:545`, `:603`) | **Deferred** to TAP's PR, which edits the same Help pages right after this one |
+| Low | Other empty "For You" lines still promise sections that may be off (`hv2.js:29-31`, `:71-73`) | **Deferred**: not reachable with only Events on; ROADMAP line in TAP's PR |
+| Merge order | "can see your answers" is broader than the live rule for typed answers | TAP's PR adds the exact lines right after this one |
+
+## Plan conformance
+| Plan row | Plan said | FOLLOWED / NOT FOLLOWED | Evidence |
+|---|---|---|---|
+| Screen → Help table | Five screens fixed, the rest unchanged | FOLLOWED | `account.js:241-244`, `home.js:59-61,710`, `api.js:488` |
+| 1, 2 | Every finding fixed EN + AR; every entry fails on the old text | FOLLOWED | `hcr-rows.js`: 154/154 pass here, 154/154 fail on `49455d4` |
+| 3 | Who sees a sign-up | FOLLOWED | `content-sections.js:26,29,104,107` |
+| 4, 5 | Steps in app order; labels exact | FOLLOWED | Order and label entries in `hcr-rows.js` |
+| 6 | "?" targets | FOLLOWED | `hlf-help.spec.js` sweeps |
+| 7, 8 | EN and AR same shape; house style, no privacy promise | FOLLOWED | `hlp-help.spec.js`, `strings-parity.spec.js` |
+| 9, 10 | Shared changes written up and applied as approved | FOLLOWED | All 15 match `HCR-shared-changes.md` |
+| 11 | Only the listed files | FOLLOWED | File list; badge files under `Re-agreed` |
+| 12, 13 | Phone pictures; full suite | FOLLOWED | `docs/qa/hcr/`; GitHub on the PR |
+| 14 | HCR-08 and HCR-42 closed | FOLLOWED | Answers quoted in the contract |
+
+Duplication: none found. The badge reuses `.chip`, the tiles' dimming rule and the shared `jcExplainHtml`.
