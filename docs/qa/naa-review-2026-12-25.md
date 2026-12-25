@@ -115,3 +115,29 @@ PASS 2 · FAIL 2 · HUMAN 10. Disposition: row 10, the s5 edit is reverted; row 
 the next push runs the browser suite and the contract cites that run; rows 1 and 3 get `Re-agreed` lines, labelled
 weaker, for Zeeshan.
 
+### Round 2 (final), HEAD 4b61465, contract ccdf4933: NOT READY (0 FAIL; 11 rows are Zeeshan's)
+
+| # | Check (short) | Verdict | Evidence (short) |
+|---|---|---|---|
+| 1 | One email to the operator when a community has no admin | HUMAN | Weaker re-agreement (a loss repaired before the next hourly run is never emailed); proof needs the live database. Tests read and match |
+| 2 | Covers a lapsed unlock and a direct delete | HUMAN | Needs the live database; NAA05, NAA05b match |
+| 3 | No nagging; a later loss reported at once | HUMAN | Weaker re-agreement (return and leave between two runs waits for the weekly repeat); proof needs the live database |
+| 4 | Quiet when there is nothing to say | HUMAN | Live run and live read |
+| 5 | The email names no person | HUMAN | Function read clean; NAA11 can now fail; running it needs the live database |
+| 6 | Looks like the feedback email | PASS | Rendered itself at 390 px, light and dark; matches the saved pictures and the feedback email's; no button |
+| 7 | Failed send recorded and retried | HUMAN | Re-agreement tighter; needs the live database |
+| 8 | Hourly; only the database can run it | HUMAN | Source read; NAA14, `00_grants`, `cron.job` need live |
+| 9 | Nothing left from the rehearsal | HUMAN | Live reads only |
+| 10 | Whole SQL suite passes | HUMAN | Round 1's `test weakened` cleared (s5 identical to main); the run needs the live database |
+| 11 | Applied live; first run sent nothing wrong | HUMAN | Live reads only |
+| 11b | The test email arrives and looks right | HUMAN | Provider answer on live; Zeeshan's word not yet given |
+| 12 | Help pages | PASS | Diff read; run 51835282144 on 1078526 really ran: Chromium 937 + 937, WebKit 611 + 610 + 610, 0 failed; the three Help specs in its log |
+| 13 | Checks green | PASS | 14 of 14 on 1078526; only the contract differs from HEAD |
+
+PASS 3 · FAIL 0 · HUMAN 11. Re-agreed rows: #1 weaker, #3 weaker, #7 tighter. Disputes: none.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=4b6146581e91db5ff6bfa90b77e4166e8a3c792a contract=ccdf4933
+CODE-REVIEW: critical=0 high=0 head=7b120c3ec27088ed98302a2c1040ee11810da591
+
