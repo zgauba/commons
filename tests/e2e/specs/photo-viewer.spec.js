@@ -168,6 +168,8 @@ for (const lang of ["en", "ar"]) {
     await expect(zoom).toHaveAttribute("aria-pressed", "false");
     expect(await tf()).toBe("");
     // double-tap on the photo: zooms toward the tapped point (left of centre → the photo shifts right)
+    // first let the zoom-out animation (0.2 s) end: a tap aimed at the moving photo lands somewhere else on a slow machine
+    await img.evaluate((i) => Promise.all(i.getAnimations().map((x) => x.finished)));
     const h = await img.evaluate((i) => i.offsetHeight);
     await img.dblclick({ position: { x: w / 2 - 50, y: h / 2 } });
     await expect(zoom).toHaveAttribute("aria-pressed", "true");

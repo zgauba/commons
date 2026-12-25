@@ -16,32 +16,37 @@ Object.assign(JC_HELP.text, {
               "If you say yes, choose how the organizers can reach you: they follow up with you." ]],
             "Past events are under {{evl_past}}: tap it to open them and see how many homes took part." ]] ] },
         { id: "sign-up", h: "Sign your home up", b: [
-          ["note", "Your home must be claimed and pinned on the map first."],
+          ["note", "Your home must be claimed first. For an event where homes are the stops, it must be pinned on the map too."],
           ["ul", [
             ["Open the event and tap {{ev_tab_signup}}.", [
               "Not pinned yet? Commons asks you to pin it ({{ev_pin_it}}) and brings you straight back." ]],
+            "Tap the button with your home's name.",
             ["Answer the organizers' questions.", [
-              "The required ones are marked." ]],
+              "The required ones are marked.",
+              "Everyone in your community who opens the event can see what you pick from a list and your yes or no answers.",
+              "An answer you type is seen only by your household and the organizers." ]],
             ["Add an optional note for neighbours.", [
-              "Up to 280 characters; everyone signed up can see it." ]],
-            "Tap the button with your home's name to sign up." ]],
+              "Up to 280 characters; everyone in your community can see it.",
+              "In an event in one place, neighbours see neither your answers nor your note, only how many households are coming." ]],
+            "Tap {{ev_save}} to sign up." ]],
           "Later:",
           ["ul", [
             "To change your answers, open {{ev_tab_mine}} and update your entry.",
             ["To take your home out, use the Withdraw button there.", [
-              "You can sign up again before the event ends." ]] ]] ] },
+              "You can sign up again while sign-ups are open." ]] ]] ] },
         { id: "map", h: "{{ev_tab_map}}", b: [
           ["ul", [
-            "Every signed-up home is on the map.",
+            ["Every signed-up home is on the map.", [
+              "An event in one place shows only that place and how many households are coming, and has no {{ev_tab_list}}." ]],
             "Tap a pin to see its details and {{ev_directions}}.",
             "{{ev_labels}} explains the icons and colours.",
             "{{ev_map_full}} makes the map bigger." ]] ] },
         { id: "homes-list", h: "{{ev_tab_list}}", b: [
           ["ul", [
-            "The same homes by village, your village first.",
+            "The same homes, by village.",
             ["Sort them by:", [
               "{{ev_sort_number}}.",
-              "{{sort_home}}: nearest your home first.",
+              "{{sort_home}}: your village first, then the nearest. The list opens this way.",
               "{{sort_here}}: uses where you are right now; your location stays on your phone." ]],
             "You can search a house number." ]] ] },
         { id: "my-sign-up", h: "{{ev_tab_mine}}", b: [
@@ -54,8 +59,8 @@ Object.assign(JC_HELP.text, {
         { id: "event-night", h: "On the night", b: [
           ["ul", [
             "The page refreshes every 2 minutes.",
-            ["If the organizers turned it on for the event, use {{ev_tab_mine}} to say:", [
-              "Whether your home is open ({{ev_live_on}}) or {{ev_live_off}}.",
+            ["From 2 hours before the start, if the organizers turned it on, use {{ev_tab_mine}} to say:", [
+              "Whether your home is {{ev_live_on}} or {{ev_live_off}} ({{ev_live_on_treats}} or {{ev_live_off_treats}} on a treats event).",
               "How much is left: {{ev_supply_3}}, {{ev_supply_2}}, {{ev_supply_1}} or {{ev_supply_0}}.",
               "Tap the chosen level again to clear it." ]],
             "An event can also show a safety box with the community security number and a meeting point for a lost child." ]] ] },
@@ -63,7 +68,8 @@ Object.assign(JC_HELP.text, {
           "If a home looks done for the night:",
           ["ul", [
             "Tap its pin.",
-            "Tap {{ev_report}} (or {{ev_report_treats}} on a treats event).",
+            ["Tap {{ev_report}} (or {{ev_report_treats}} on a treats event).", [
+              "You see it only if the organizers turned it on, from 2 hours before the start until the event ends." ]],
             ["The household is asked first.", [
               "The map changes only after 3 neighbours say so." ]] ]],
           "If you are the household and you are still going:",
@@ -89,32 +95,37 @@ Object.assign(JC_HELP.text, {
               "إن قلت نعم، اختر كيف يتواصل معك المنظّمون: سيتابعون معك." ]],
             "الفعاليات الماضية تحت {{evl_past}}: اضغطه لفتحها ومعرفة عدد المنازل التي شاركت." ]] ] },
         { id: "sign-up", h: "سجّل منزلك", b: [
-          ["note", "يجب أن يكون منزلك مسجلاً ومثبتاً على الخريطة أولاً."],
+          ["note", "يجب أن يكون منزلك مسجلاً أولاً. وفي الفعاليات التي تكون المنازل محطاتها، يجب أن يكون مثبتاً على الخريطة أيضاً."],
           ["ul", [
             ["افتح الفعالية واضغط {{ev_tab_signup}}.", [
               "لم تثبّته بعد؟ سيطلب منك كومنز تثبيته ({{ev_pin_it}}) ثم يعيدك مباشرة." ]],
+            "اضغط الزر الذي يحمل اسم منزلك.",
             ["أجب عن أسئلة المنظّمين.", [
-              "الإلزامية منها معلّمة." ]],
+              "الإلزامية منها معلّمة.",
+              "يرى كل من يفتح الفعالية في مجتمعك ما تختاره من قائمة وإجاباتك بنعم أو لا.",
+              "الإجابة التي تكتبها بنفسك لا يراها إلا أهل منزلك والمنظّمون." ]],
             ["أضف ملاحظة اختيارية للجيران.", [
-              "حتى 280 حرفاً؛ يراها كل المسجّلين." ]],
-            "اضغط الزر الذي يحمل اسم منزلك للتسجيل." ]],
+              "حتى 280 حرفاً؛ يراها كل أعضاء مجتمعك.",
+              "في فعالية تُقام في مكان واحد، لا يرى الجيران إجاباتك ولا ملاحظتك، بل عدد المنازل الحاضرة فقط." ]],
+            "اضغط {{ev_save}} للتسجيل." ]],
           "لاحقاً:",
           ["ul", [
             "لتغيير إجاباتك افتح {{ev_tab_mine}} وحدّث تسجيلك.",
             ["لإخراج منزلك استخدم زر الانسحاب هناك.", [
-              "يمكنك التسجيل مجدداً قبل انتهاء الفعالية." ]] ]] ] },
+              "يمكنك التسجيل مجدداً ما دام التسجيل مفتوحاً." ]] ]] ] },
         { id: "map", h: "{{ev_tab_map}}", b: [
           ["ul", [
-            "كل منزل مسجّل على الخريطة.",
+            ["كل منزل مسجّل على الخريطة.", [
+              "الفعالية في مكان واحد تعرض ذلك المكان وعدد المنازل الحاضرة فقط، وليس فيها {{ev_tab_list}}." ]],
             "اضغط دبوساً لترى تفاصيله و{{ev_directions}}.",
             "يشرح {{ev_labels}} الأيقونات والألوان.",
             "يكبّر {{ev_map_full}} الخريطة." ]] ] },
         { id: "homes-list", h: "{{ev_tab_list}}", b: [
           ["ul", [
-            "المنازل نفسها حسب القرية، وقريتك أولاً.",
+            "المنازل نفسها حسب القرية.",
             ["رتّبها حسب:", [
               "{{ev_sort_number}}.",
-              "{{sort_home}}: الأقرب إلى منزلك أولاً.",
+              "{{sort_home}}: قريتك أولاً ثم الأقرب. هكذا تُفتح القائمة.",
               "{{sort_here}}: يستخدم مكانك الحالي؛ وموقعك يبقى على هاتفك." ]],
             "يمكنك البحث عن رقم منزل." ]] ] },
         { id: "my-sign-up", h: "{{ev_tab_mine}}", b: [
@@ -127,8 +138,8 @@ Object.assign(JC_HELP.text, {
         { id: "event-night", h: "في ليلة الفعالية", b: [
           ["ul", [
             "تتجدد الصفحة كل دقيقتين.",
-            ["إذا فعّل المنظّمون ذلك للفعالية فاستخدم {{ev_tab_mine}} لتحدد:", [
-              "هل منزلك مفتوح ({{ev_live_on}}) أو {{ev_live_off}}.",
+            ["من ساعتين قبل البداية، إذا فعّل المنظّمون ذلك، استخدم {{ev_tab_mine}} لتحدد:", [
+              "هل منزلك {{ev_live_on}} أو {{ev_live_off}} ({{ev_live_on_treats}} أو {{ev_live_off_treats}} في فعالية الحلوى).",
               "كم تبقى لديك: {{ev_supply_3}} أو {{ev_supply_2}} أو {{ev_supply_1}} أو {{ev_supply_0}}.",
               "اضغط المستوى المختار مرة أخرى لمسحه." ]],
             "يمكن أن تعرض الفعالية أيضاً مربع أمان فيه رقم أمن المجتمع ونقطة لقاء لطفل تائه." ]] ] },
@@ -136,7 +147,8 @@ Object.assign(JC_HELP.text, {
           "إذا بدا أن منزلاً انتهى لهذه الليلة:",
           ["ul", [
             "اضغط دبوسه.",
-            "اضغط {{ev_report}} (أو {{ev_report_treats}} في فعالية الحلوى).",
+            ["اضغط {{ev_report}} (أو {{ev_report_treats}} في فعالية الحلوى).", [
+              "يظهر فقط إذا فعّله المنظّمون، من ساعتين قبل البداية حتى نهاية الفعالية." ]],
             ["يُسأل أهل المنزل أولاً.", [
               "لا تتغير الخريطة إلا بعد أن يقول ذلك 3 جيران." ]] ]],
           "إذا كنت من أهل المنزل وما زلتم مستمرين:",

@@ -114,3 +114,48 @@ test("RBR row 2 the retired phrases are gone from every file; link preview and i
   expect(html).toContain(`<meta property="og:description" content="${LINE}">`);
   expect(JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8")).description).toBe(LINE);
 });
+
+// Pixel size from a JPEG's start-of-frame marker (SOF0–SOF15, not the DHT / JPG / DAC markers that share the range).
+function jpegSize(buf) {
+  expect(buf.readUInt16BE(0), "starts like a JPEG").toBe(0xffd8);
+  for (let i = 2; i + 9 < buf.length; i += 2 + buf.readUInt16BE(i + 2)) {
+    const m = buf[i + 1];
+    if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return { w: buf.readUInt16BE(i + 7), h: buf.readUInt16BE(i + 5) };
+  }
+  throw new Error("no size in this JPEG");
+}
+
+// OGP (docs/plans/OGP-contract.md rows 1, 2 and 4): link previews never run scripts and need the picture's full address
+test("OGP the link picture: a full commons.ae address, a file that is in the repo, its real size and type in the tags, under WhatsApp's limit; the email pictures are served as PNGs at their size", { tag: "@nobrowser" }, async ({ request }) => {
+  const root = path.join(__dirname, "../../../commons");
+  const head = fs.readFileSync(path.join(root, "index.html"), "utf8").split("</head>")[0];
+  const tag = (name) => {
+    const all = [...head.matchAll(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`, "g"))];
+    expect(all.length, `${name} is there once`).toBe(1);
+    return all[0][1];
+  };
+  expect(tag("og:url")).toBe("https://commons.ae/");
+  expect(tag("og:type")).toBe("website");
+  expect(tag("twitter:card")).toBe("summary_large_image");
+  expect(tag("og:image:alt")).not.toBe("");
+  const src = tag("og:image");
+  expect(src).toMatch(/^https:\/\/commons\.ae\/[\w./-]+\.jpg$/);
+  const file = path.join(root, new URL(src).pathname);  // Cloudflare serves commons/ as the site's root
+  expect(fs.existsSync(file), `${src} is a file in the repo`).toBe(true);
+  const buf = fs.readFileSync(file), { w, h } = jpegSize(buf);
+  expect(tag("og:image:type")).toBe("image/jpeg");
+  expect({ w: tag("og:image:width"), h: tag("og:image:height") }).toEqual({ w: String(w), h: String(h) });
+  // WhatsApp's documented limits: under 600KB, 300 px or wider, at most 4:1
+  expect(buf.length).toBeLessThan(600 * 1000);
+  expect(w).toBeGreaterThanOrEqual(300);
+  expect(w / h).toBeLessThanOrEqual(4);
+  // the pictures for Commons emails, drawn at twice the size they show at
+  for (const [name, width, height] of [["ring", 112, 112], ["wordmark-en", 292, 44], ["icon-tools", 36, 36]]) {
+    const res = await request.get(`assets/email/${name}.png`);
+    expect(res.status(), name).toBe(200);
+    expect(res.headers()["content-type"], name).toBe("image/png");
+    const png = await res.body();  // not pngSize(): that one refuses see-through pictures, and these are
+    expect(png.subarray(1, 4).toString("latin1"), name).toBe("PNG");
+    expect({ w: png.readUInt32BE(16), h: png.readUInt32BE(20) }, name).toEqual({ w: width, h: height });
+  }
+});

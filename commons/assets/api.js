@@ -485,6 +485,7 @@ var JC_HELP_PAGE = { events: "events/", event: "events/#map", courts: "bookings/
   marketplace: "marketplace/#buy-sell", borrow: "marketplace/#borrow", mkmine: "marketplace/#my-listings", mkpost: "marketplace/#post-listing",
   home: "home/#my-home", homeapp: "home/#app", claim: "getting-started/#claim-home", pin: "getting-started/#pin-home", hub: "home/#commons-home", start: "getting-started/",
   signin: "getting-started/#sign-in", join: "getting-started/#code", reset: "getting-started/#forgot-password", admin: "organizers/",
+  account: "getting-started/#account", invite: "home/#household",
   adminlock: "organizers/#get-access", catreport: "cats/#report-stray", catvol: "cats/#volunteers", catcoord: "cats/#coordinators",
   cminfo: "community/#info", loop: "notifications/#turn-on", catpub: "cats/#what", mkgroup: "marketplace/#organizers" };
 var JC_HELP_KEY = null;                    /* this screen's key; null = the Help index */
@@ -586,8 +587,9 @@ function jcMatches(q, fields){
 }
 
 
-/* The version of the documents the boxes stand for: the newer of the Privacy Policy's and the Terms' "Last updated"
-   dates (B5: Privacy Policy 1.1 of 23 Dec + Terms 1.0 of 18 Dec). A bump: the jc_legal_versions row (migration) is
+/* The version of the documents the boxes stand for: the last change members are asked to agree to (B5: Privacy Policy
+   1.1 of 23 Dec + Terms 1.0 of 18 Dec). A wording correction moves a page's "Last updated" date but not this (TAP,
+   25 Dec 2026; docs/plans/RCN-contract.md). A bump: the jc_legal_versions row (migration) is
    applied first, with a later `published` date; this constant must be live on commons.ae before that `published`
    date (docs/plans/B5-consent-contract.md). */
 var JC_CNS_VERSION = "2026-12-23";

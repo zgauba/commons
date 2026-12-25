@@ -4,20 +4,11 @@ const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const fs = require("fs");
 const path = require("path");
-const vm = require("vm");
 const { stubBackend, ok, CONFIG } = require("./stub");
 const { fakePush } = require("./push-backend");
-const { loadStrings, ROOT } = require("./strings-load");
+const { loadStrings, loadHelp, ROOT } = require("./strings-load");
+const HCR = require("./hcr-rows");
 
-// ---------- the page text, read the way the browser reads it ----------
-function loadHelp() {
-  const ctx = {};
-  vm.createContext(ctx);
-  const src = ["content.js", "content-start.js", "content-sections.js", "content-organizers.js"]
-    .map((f) => fs.readFileSync(path.join(ROOT, "help", f), "utf8")).join("\n;\n");
-  vm.runInContext(src + ";this.H = JC_HELP;", ctx);
-  return ctx.H;
-}
 const H = loadHelp();
 const S = loadStrings();
 const SLUGS = H.pages.map((p) => p.slug);
@@ -87,6 +78,25 @@ test("every {{key}} in the guide is a real app string in EN and AR; no hand-type
       }
     }
   }
+  // HCR row 7: each section names the same app labels in both languages
+  const keys = (s) => (JSON.stringify([s.h, s.b]).match(/\{\{[a-z0-9_]+\}\}|\["say","[a-z0-9_]+"/g) || []).sort();
+  for (const [slug, t] of Object.entries(H.text)) (t.en.sections || []).forEach((s, i) =>
+    expect(keys(t.ar.sections[i]), `${slug}#${s.id}: the same {{keys}} in Arabic`).toEqual(keys(s)));
+});
+
+// ---------- HCR rows 1, 5, 10: the help-copy fixes (the table and what "shared" means: hcr-rows.js) ----------
+test("HCR row 1: every fix in Help and the string packs is in, EN + AR, and the list matches the contract", { tag: "@nobrowser" }, () => {
+  const docs = path.join(ROOT, "../docs");       // found by name: the plan may move to another docs folder
+  const contract = fs.readFileSync(path.join(docs, fs.readdirSync(docs, { recursive: true }).find((f) => path.basename(f) === "HCR-contract.md")), "utf8");
+  const marked = contract.split("\n").filter((l) => /^\| HCR-\d\d \| yes/.test(l)).map((l) => l.split("|").map((c) => c.trim()));
+  const ids = (re) => marked.filter((c) => re.test(c[3])).map((c) => c[1]).sort();
+  const inTable = (half) => [...new Set(HCR.ROWS.filter((r) => half(r.half)).map((r) => r.id))].sort();
+  expect(inTable((h) => h !== "shared"), "findings with a Help or pack fix").toEqual(ids(/\bHelp\b|\bpack\b/));
+  expect(inTable((h) => h === "shared"), "findings with a shared fix (HCR-44: hlf-help.spec.js)").toEqual(ids(/\bshared\b/).filter((i) => i !== "HCR-44"));
+  for (const r of HCR.ROWS.filter((x) => x.half !== "shared")) expect.soft(HCR.problems(r, { S, H }), HCR.name(r)).toEqual([]);
+});
+test("HCR row 10: the shared fixes are all in, EN + AR", { tag: "@nobrowser" }, () => {
+  for (const r of HCR.ROWS.filter((x) => x.half === "shared")) expect.soft(HCR.problems(r, { S, H }), HCR.name(r)).toEqual([]);
 });
 
 // FRM-d row 6: Notifications › For You and notifications names the Start Here cards (what, first two weeks, Dismiss on

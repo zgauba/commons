@@ -18,9 +18,10 @@ async function open(page, doc, lang) {
 const h2s = (page) => page.locator("article.legal h2").allInnerTexts();
 
 // ---------- row 1: English, every draft heading in order, no network ----------
-// B5 (2026-12-23): Privacy Policy 1.1 of 23 December; the Terms' text did not change, so they stay 1.0 of 18 December
+// B5: Privacy Policy 1.1 of 23 December, dated 25 December since TAP's wording correction (nobody is asked to agree again);
+// the Terms' text did not change, so they stay 1.0 of 18 December
 const STAMP = {
-  privacy: ["Version 1.1 · Last updated: 23 December 2026", "الإصدار 1.1 · آخر تحديث: 23 ديسمبر 2026"],
+  privacy: ["Version 1.1 · Last updated: 25 December 2026", "الإصدار 1.1 · آخر تحديث: 25 ديسمبر 2026"],
   terms: ["Version 1.0 · Last updated: 18 December 2026", "الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
 };
 for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["terms", "terms-of-use-draft.md", 20]]) {
@@ -93,6 +94,15 @@ test("privacy section 5: the rows under 'Members of your community' share one ca
   const card = page.locator(".legrow", { hasText: "Members of your community" });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText("Your listings, with your home and your WhatsApp number");
+  // TAP: neighbours get pick-one and yes/no answers, never typed ones; the page and the draft say the same
+  const line = "Your home on events you sign up to, with your pick-one and yes/no answers and your note.";
+  await expect(card).toContainText(line);
+  expect(fs.readFileSync(path.join(DRAFTS, "privacy-policy-draft.md"), "utf8")).toContain(line);
+  // the Arabic names the two kinds of question as the event editor does
+  const [one, yesNo] = await page.evaluate(() => [jcT("ed_q_t_enum", "ar"), jcT("ed_q_t_bool", "ar")]);
+  await open(page, "privacy", "ar");
+  await expect(page.locator(".legrow", { hasText: "أعضاء مجتمعك" }))
+    .toContainText(`مع إجاباتك عن أسئلة "${one}" و"${yesNo}" وملاحظتك.`);
 });
 
 // ---------- footer (shared change L1): the links are on every page, EN and AR ----------
