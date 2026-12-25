@@ -32,7 +32,14 @@ function measure(page) {
       if (b && b.width && (top === null || b.top > top + 5)) { lines.push(""); top = b.top; }
       if (lines.length) lines[lines.length - 1] += node.data[i];
     }
+    // how wide the English first line is in this machine's own font (the app ships none)
+    const probe = tag.cloneNode(false); probe.removeAttribute("id"); probe.textContent = "Everything your community";
+    probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;max-width:none;width:max-content";
+    tag.after(probe);
+    const ps = getComputedStyle(probe), sameType = ps.font === ts.font && ps.letterSpacing === ts.letterSpacing, firstLineW = r(probe).w;
+    probe.remove();
     return {
+      sameType, firstLineW,
       header, ring: r(q(".lockup .lk-ring")), brand: r(word), tag: r(q("#tagline")), help: r(q("#jcHelpBtn")), lang: r(q("#langBtn")),
       signUp: r(q("#signUp")), vb: q(".lockup .lk-ring").getAttribute("viewBox"),
       brandText: brand.textContent, brandColor: getComputedStyle(word.querySelector("path")).fill, lines: lines.map((x) => x.trim()),
@@ -45,7 +52,7 @@ function measure(page) {
 
 for (const w of [320, 375, 430]) {
   for (const lang of ["en", "ar"]) {
-    test(`HDS rows 1–3 signed out: ? and language at the top, large ring over “Commons”, tagline under it, all centred (${w}px, ${lang})`, async ({ page }) => {
+    test(`HDS rows 1–3 signed out: ? and language at the top, large ring over “Commons”, tagline under it, all centred (${w}px, ${lang})`, async ({ page }, info) => {
       await signedOut(page, lang, w, 800);
       const m = await measure(page);
       const mid = m.header.c, where = `${w}px ${lang}`;
@@ -70,7 +77,12 @@ for (const w of [320, 375, 430]) {
       expect.soft(m.tag.t, where + " tagline under Commons").toBeGreaterThanOrEqual(m.brand.b);
       expect.soft(m.tagAlign, where).toBe("center");
       expect.soft([m.tagSize, m.tagWeight, m.tagColor], where + " tagline 21px, 800, ink").toEqual(["21px", "800", m.inkColor]);
-      expect.soft(m.lines, where + " tagline lines").toEqual(lang === "en" ? ["Everything your community", "has in common."] : [LEDE.ar]);
+      // The agreed English break needs its first line to fit the 300px measure. Phone fonts do (278px on an iPhone); the
+      // Linux WebKit runner's fallback font is wider, and three even lines are right there. Chromium must always fit.
+      expect(m.sameType, where + " the width probe has the tagline's type").toBe(true);
+      if (info.project.name === "mobile") expect(m.firstLineW, where + " first line fits").toBeLessThanOrEqual(300);
+      const enLines = m.firstLineW <= 300 ? ["Everything your community", "has in common."] : ["Everything your", "community has in", "common."];
+      expect.soft(m.lines, where + " tagline lines").toEqual(lang === "en" ? enLines : [LEDE.ar]);
       expect.soft(m.tag.w, where + " tagline at most 300px wide").toBeLessThanOrEqual(300);
       expect.soft(Math.abs(m.tag.c - mid), where + " tagline centred").toBeLessThanOrEqual(1);
       expect.soft(m.signUp.t, where + " Sign Up after the tagline").toBeGreaterThan(m.tag.b);

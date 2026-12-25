@@ -104,3 +104,12 @@ Disputes: none
 Interim verdict line: EVALUATOR: NOT READY head=c6d99e9b62fd56e8821ece861ff666b9e4a77947 contract=54e49d3f
 
 After round 1: the ROADMAP's "not started" line for RBR was corrected.
+
+## CI finding, first run on #204
+
+`e2e-webkit` failed on "HDS rows 1–3", English, at 320 / 375 / 430: the tagline broke into three lines, not two. Everything else passed.
+
+- **Cause:** the test, not the page. The app uses each device's own font. The first line is 278 px wide in an iPhone's font and fits the 300 px measure; a wide font (Verdana: 327 px, measured) can't fit it, so three even lines are correct there. The Linux WebKit runner breaks it the same way.
+- **Fix:** the test measures the first line in the font it gets. Two lines, broken as agreed, are required wherever that line fits; the Chromium project must always fit, so the exact break is checked on every PR.
+- **Proof:** `hds-landing` 36 / 36 (Chromium + WebKit, on the Mac). With the measure narrowed to 240 px the test fails; with Verdana it passes on three lines. Both trial edits were undone.
+- **For people:** someone whose phone is set to an unusually wide font sees three centred lines, nothing cut.
