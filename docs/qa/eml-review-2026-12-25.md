@@ -35,11 +35,16 @@ not in this change.
 ## Help pages (contract row 6)
 
 Read: `commons/help/content-organizers.js`, the Requests, Feedback Inbox and Community Info sections, and a search of
-`commons/help/` for wording about email links. Nothing changed.
+`commons/help/` for wording about email links.
 
-- Line 471, "Each contact the person chose is a link you can tap", stays. It is untrue only for a refused address,
-  which an ordinary account will not have, and the address is still there to read and copy. The code reviewer agreed.
-- Line 456 (the Info row buttons) is still right.
+- **Changed, English and Arabic:** Help → Organizers → Requests said "Each contact the person chose is a link you can
+  tap". That is no longer true for a refused address. It now says "Each contact the person chose is shown: their
+  account email, their WhatsApp number, or both. Tap one to write to them.", with a new sub-bullet: "An email address
+  with unusual characters, such as %, is shown as text to copy, not as a link."
+  - First left as it was (a rare case; the code reviewer agreed). The evaluator's round 2 failed row 6 on it: the row
+    says "still right", with no exception for rare cases. Fixed, not argued.
+- The line about the Info row buttons is still right. No other Help page describes these links.
+- The three Help specs pass after the change: `help.spec.js`, `hlf-help.spec.js`, `hlp-help.spec.js`, 134 passed.
 
 ## Screens
 
@@ -69,7 +74,7 @@ an address ordinary accounts do not have.
 | # | Severity | Finding | Disposition |
 |---|---|---|---|
 | 1 | Medium | A long address with nowhere to break overflowed its Feedback Inbox card; the first picture wrapped only because its address had a hyphen | **Fixed**: the style line above; the test address has no break point and both tests measure the width |
-| 2 | Low | Help line 471 is not quite true for a refused address | **Accepted**: see "Help pages" |
+| 2 | Low | Help line 471 is not quite true for a refused address | First accepted; **fixed** after the evaluator's round 2, see "Help pages" |
 | 3 | Low | Nothing checked that `+` still links | **Fixed**: the owner-inbox test uses `a+b@example.com` and expects its link |
 
 The reviewer also confirmed: the refusal set is complete for adding a recipient or a header; `rowButton` and
@@ -125,3 +130,20 @@ PASS 4 · FAIL 2 · DEFERRED 0 · HUMAN 0 · CI-LATER 1 → NOT READY
 
 After round 1: this note committed (rows 5 and 6); the row 4 Pass cell corrected to say what each picture shows; the
 pinned checkmail commit read as well.
+
+### Round 2 (final), at 275b189, contract e1026e17
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Feedback Inbox: `%` address has no link and is still shown; ordinary and `+` addresses keep theirs | PASS | `npx playwright test --project=mobile specs/fbr.spec.js specs/community.spec.js` → 49 passed. My saved output was cut to its last lines, so this test's own tick isn't in it. `--list` confirms it is one of the 49, and the run wrote the picture that is the test's last step. The test asserts `mailto:a+b@example.com` on the ordinary address, the full text of the odd one, and 0 `mailto:` links there. Against origin/main's app files it fails: "Expected: 0, Received: 1" (fbr.spec.js:538) |
+| 2 | Organizer Tools → Requests: the same | PASS | Same run: "✓ 49 … area requests: an email with % gets no mailto link…". It asserts r5 is text with 0 links and r6 keeps `mailto:c@example.com`. It also fails on origin/main's app files (line 552, received 1) |
+| 3 | The Community → Info: `%` address has no link and is still shown | PASS | Same run. "escaping: a hostile home number or village…" is one of the 49 (`--list`), and its last-step picture was written. It asserts 0 links in `#cmRows` and the text `a%2Cb@example.com`. On origin/main's app files it fails: "Expected: 0, Received: 1" (community.spec.js:372). The spec diff only adds a row and an assertion; nothing is loosened |
+| 4 | A long plain-text address wraps inside its card | PASS | Both fbr tests pass. With only the `.fbcontact` style line removed, both fail at the width check (expected <= 372, received 459.6875). I opened the three committed pictures; they are byte-identical to the ones my run produced. Both inbox pictures show the long address on two lines inside the card. The committed Info picture has only short addresses, so I ran that test with the long address in a copy outside the repo. It wraps inside the card with nothing cut off |
+| 5 | Sign-up question answered, with its source | PASS | I read supabase/auth v2.200.0 `internal/api/mail.go:710`: `validateEmail` checks only empty, over 255 characters, and `checkmail.ValidateFormat`. Its `go.mod` pins checkmail d0a759655d62, whose `checkmail.go:34` name-part class includes `%`. `docs/qa/eml-review-2026-12-25.md` repeats the file and release |
+| 6 | Help pages that describe these links are still right | FAIL | The review note now lists the Help sections read and says nothing changed, but its own text contradicts the Check. `commons/help/content-organizers.js:471` still says "Each contact the person chose is a link you can tap: their account email, their WhatsApp number, or both." After this change a `%` address is not a link, and before it was, so this change made the sentence untrue. The note says so ("It is untrue only for a refused address") and accepts it as rare. The Check says "still right", with no exception for rare cases. Line 456 (Info row buttons) and the other email mentions in `commons/help/` don't conflict |
+| 7 | Whole suite green in both browsers | PASS | Read from GitHub, not run here. zgauba/commons#211, run 51818048840, built from ff82ce3. `e2e`: success, shards 936 + 935 passed. `e2e-webkit`: success, shards 610 + 609 + 609 passed. The logs show no failed, flaky, skipped or retried tests |
+
+PASS 6 · FAIL 1 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → NOT READY
+
+After round 2: the Help sentence fixed in English and Arabic (see "Help pages"); the three Help specs run; row 6's Pass
+cell rewritten to say what changed; row 7 waits for the checks on the new head.
