@@ -381,3 +381,7 @@ fail on `49455d4`.
 | 14 | HCR-08 and HCR-42 closed | FOLLOWED | Answers quoted in the contract |
 
 Duplication: none found. The badge reuses `.chip`, the tiles' dimming rule and the shared `jcExplainHtml`.
+
+## GitHub, on the pull request (at 5d49250, with main merged in)
+Run 51776417833: `e2e` (2 shards) and `e2e-webkit` (3 shards) green. The run before it, on 10843a0, had no failed test: shard 2 hit the job's
+15-minute limit on a slow machine after 807 passed.
