@@ -1,8 +1,9 @@
 -- NAA — tell the operator when a community is left with no community admin.
 -- Done-when (docs/plans/NAA-contract.md): row 1 NAA01–NAA04b · row 2 NAA05, NAA05b · row 3 NAA06–NAA08 · row 4 NAA09,
--- NAA10 · row 5 NAA11 · row 7 NAA12, NAA13 · row 8 NAA14 · row 11b's test send NAA15. Before NAA the functions and the
+-- NAA10 · row 5 NAA11, NAA11b · row 7 NAA12–NAA13d · row 8 NAA14 · row 11b's test send NAA15. Database review of
+-- 2026-12-25: NAA01b, NAA01c (each reporting condition on its own), NAA06b (an accepted email), NAA13b–d. Before NAA the functions and the
 -- table do not exist, so the block stops at its first scan.
--- Own communities (testville79a to testville79f) — never a real community. Real communities are in the database
+-- Own communities (testville79a to testville79h) — never a real community. Real communities are in the database
 -- during the run, so every check looks at the test communities only. now() does not move inside one transaction:
 -- "a week later" is made by moving told_at back. Run via tests/sql/build_dryrun.sh (rolls back; nothing is sent).
 
@@ -14,7 +15,8 @@ declare
   c1 uuid := '00000000-0000-4000-8000-000000007904';  -- 79c: admin by the community code alone
   d1 uuid := '00000000-0000-4000-8000-000000007905';  -- 79d: the only member, and its admin; deleted "from the dashboard"
   g1 uuid := '00000000-0000-4000-8000-000000007906';  -- 79e: an admin who stays
-  k int := 0; n int; s text; v jsonb; r1 bigint; r2 bigint; rb bigint;
+  h1 uuid := '00000000-0000-4000-8000-000000007907';  -- 79g: a member; 79g never has an admin
+  k int := 0; n int; s text; v jsonb; r1 bigint; r2 bigint; rb bigint; rg bigint; rh bigint;
 begin
   execute $f$create function pg_temp.s79_as(u uuid) returns void language sql as
     $b$ select set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true) $b$$f$;
@@ -30,10 +32,13 @@ begin
   perform vault.create_secret('re_test_key_s79', 'jc_resend_api_key');
   perform vault.create_secret('owner@s79.test', 'jc_feedback_to');
   insert into auth.users (id, email) values (a1, 'a1@s79.test'), (m1, 'm1@s79.test'), (b1, 'b1@s79.test'),
-    (c1, 'c1@s79.test'), (d1, 'd1@s79.test'), (g1, 'g1@s79.test');
+    (c1, 'c1@s79.test'), (d1, 'd1@s79.test'), (g1, 'g1@s79.test'), (h1, 'h1@s79.test');
   insert into jc_communities (id, name_en, map_lat, map_lng, modules)
-  select 'testville79' || x, 'Testville 79' || x, 24.53, 54.43, '{}' from unnest(array['a', 'b', 'c', 'd', 'e', 'f']) x;
-  foreach s in array array['a', 'b', 'c', 'd', 'e'] loop
+  select 'testville79' || x, 'Testville 79' || x, 24.53, 54.43, '{}' from unnest(array['a', 'b', 'c', 'd', 'e', 'f', 'g']) x;
+  -- 79h: no member and never seen with an admin; only an organizer-log line. Its name needs escaping in the HTML.
+  insert into jc_communities (id, name_en, map_lat, map_lng, modules) values ('testville79h', 'Tom & <Testville> 79h', 24.53, 54.43, '{}');
+  insert into jc_admin_log (community_id, action) values ('testville79h', 'admin_account_delete');
+  foreach s in array array['a', 'b', 'c', 'd', 'e', 'g'] loop
     perform jc_code_set('testville79' || s, 'join', 'S79-JOIN-CODE-0' || s);
   end loop;
   perform jc_code_set('testville79c', 'community', 'S79-COMMUNITY-0c');
@@ -45,6 +50,7 @@ begin
   perform pg_temp.s79_as(c1); perform jc_join('testville79c', 'S79-JOIN-CODE-0c'); perform jc_admin_unlock('S79-COMMUNITY-0c');
   perform pg_temp.s79_as(d1); perform jc_join('testville79d', 'S79-JOIN-CODE-0d');
   perform pg_temp.s79_as(g1); perform jc_join('testville79e', 'S79-JOIN-CODE-0e');
+  perform pg_temp.s79_as(h1); perform jc_join('testville79g', 'S79-JOIN-CODE-0g');
   perform pg_temp.jc_test_role(a1, 'community'); perform pg_temp.jc_test_role(b1, 'community');
   perform pg_temp.jc_test_role(d1, 'community'); perform pg_temp.jc_test_role(g1, 'community');
   execute 'reset role';
@@ -59,7 +65,18 @@ begin
   -- NAA10 never had an admin or a member: no row, no email
   if exists (select 1 from jc_no_admin_alerts where community_id = 'testville79f')
      or pg_temp.s79_sent('Testville 79f has no community admin') <> 0 then raise exception 'FAIL NAA10 empty community reported'; end if;
-  k := k + 2;
+  -- NAA01b members but never an admin (only the "has a member" condition holds): reported by the first run
+  select ref into rg from jc_no_admin_alerts where community_id = 'testville79g' and told_at is not null and had_admin_at is null;
+  if rg is null or pg_temp.s79_sent('Testville 79g has no community admin') <> 1 then raise exception 'FAIL NAA01b'; end if;
+  -- NAA01c no member, never seen with an admin, one organizer-log line (only that condition holds): reported
+  select ref into rh from jc_no_admin_alerts where community_id = 'testville79h' and told_at is not null and had_admin_at is null;
+  if rh is null or pg_temp.s79_sent('Tom & <Testville> 79h has no community admin') <> 1 then raise exception 'FAIL NAA01c'; end if;
+  -- NAA11b the name is escaped in the HTML, and the member count reads right for 0
+  v := pg_temp.s79_mail(rh);
+  if position('Tom &amp; &lt;Testville&gt; 79h has no community admin' in v ->> 'html') = 0
+     or position('<Testville>' in v ->> 'html') > 0 or position('0 members,' in v ->> 'text') = 0 then
+    raise exception 'FAIL NAA11b escaping: %', v ->> 'text'; end if;
+  k := k + 5;
 
   -- ---------- row 1: the last admin deletes their account ----------
   execute 'set local role authenticated';
@@ -130,7 +147,15 @@ begin
   update jc_admin_grants set last_used_at = now() - interval '61 days' where user_id = c1 and scope = 'community';
   perform jc_private.no_admin_scan();
   if pg_temp.s79_sent('Testville 79c has no community admin') <> 2 then raise exception 'FAIL NAA08 not reported again'; end if;
-  k := k + 4;
+  -- NAA06b the provider accepted 79a's second email: the request is ticked off, told stays, no error, nothing new
+  insert into net._http_response (id, status_code, content, created) values (r2, 200, '{"id":"x"}', now());
+  select count(*) into n from jc_maintenance_log where job = 'no_admin_alert' and error is not null;
+  perform jc_private.no_admin_scan();
+  if (select ref from jc_no_admin_alerts where community_id = 'testville79a') is not null
+     or (select told_at from jc_no_admin_alerts where community_id = 'testville79a') is distinct from now()
+     or (select count(*) from jc_maintenance_log where job = 'no_admin_alert' and error is not null) <> n
+     or pg_temp.s79_sent('Testville 79a has no community admin') <> 2 then raise exception 'FAIL NAA06b accepted email'; end if;
+  k := k + 5;
 
   -- ---------- row 7: a send that cannot happen is not lost ----------
   -- NAA12 the address is missing: nothing queued, nothing marked as told
@@ -142,6 +167,13 @@ begin
      or (select told_at from jc_no_admin_alerts where community_id = 'testville79a') <> now() - interval '8 days' then
     raise exception 'FAIL NAA12 sent or marked without an address'; end if;
   perform vault.create_secret('owner@s79.test', 'jc_feedback_to');
+  -- NAA12b the key is missing: the same
+  delete from vault.secrets where name = 'jc_resend_api_key';
+  perform jc_private.no_admin_scan();
+  if (select count(*) from net.http_request_queue) <> n
+     or (select told_at from jc_no_admin_alerts where community_id = 'testville79a') <> now() - interval '8 days' then
+    raise exception 'FAIL NAA12b sent or marked without a key'; end if;
+  perform vault.create_secret('re_test_key_s79', 'jc_resend_api_key');
   update jc_no_admin_alerts set told_at = now() where community_id = 'testville79a';
   -- NAA13 the provider refused 79b's email: an error row, and 79b is sent again
   insert into net._http_response (id, status_code, content, created) values (rb, 403, 'refused', now());
@@ -151,7 +183,21 @@ begin
   if pg_temp.s79_sent('Testville 79b has no community admin') <> 2
      or (select ref from jc_no_admin_alerts where community_id = 'testville79b') is not distinct from rb then
     raise exception 'FAIL NAA13 not sent again'; end if;
-  k := k + 3;
+  -- NAA13b a timeout (an answer with no status): an error row, sent again
+  insert into net._http_response (id, error_msg, timed_out, created) values (rg, 'Timeout was reached', true, now());
+  perform jc_private.no_admin_scan();
+  if not exists (select 1 from jc_maintenance_log where job = 'no_admin_alert' and error like 'email ' || rg || ' failed:%Timeout%')
+     or pg_temp.s79_sent('Testville 79g has no community admin') <> 2 then raise exception 'FAIL NAA13b timeout'; end if;
+  -- NAA13c no answer after an hour: left alone. NAA13d no answer after three hours: recorded, sent again
+  update jc_no_admin_alerts set told_at = now() - interval '1 hour' where community_id = 'testville79h';
+  perform jc_private.no_admin_scan();
+  if (select ref from jc_no_admin_alerts where community_id = 'testville79h') is distinct from rh
+     or pg_temp.s79_sent('Tom & <Testville> 79h has no community admin') <> 1 then raise exception 'FAIL NAA13c too early'; end if;
+  update jc_no_admin_alerts set told_at = now() - interval '3 hours' where community_id = 'testville79h';
+  perform jc_private.no_admin_scan();
+  if not exists (select 1 from jc_maintenance_log where job = 'no_admin_alert' and error = 'email ' || rh || ' got no answer')
+     or pg_temp.s79_sent('Tom & <Testville> 79h has no community admin') <> 2 then raise exception 'FAIL NAA13d no answer'; end if;
+  k := k + 8;
 
   -- ---------- row 8: only the database runs it ----------
   -- NAA14
@@ -160,7 +206,10 @@ begin
      or has_function_privilege('anon', 'jc_private.no_admin_alert_send(text, boolean)', 'execute')
      or has_function_privilege('authenticated', 'jc_private.no_admin_alert_send(text, boolean)', 'execute')
      or has_table_privilege('anon', 'public.jc_no_admin_alerts', 'select')
-     or has_table_privilege('authenticated', 'public.jc_no_admin_alerts', 'select') then raise exception 'FAIL NAA14 grants'; end if;
+     or has_table_privilege('authenticated', 'public.jc_no_admin_alerts', 'select')
+     or has_table_privilege('anon', 'public.jc_no_admin_alerts', 'insert, update, delete, truncate')
+     or has_table_privilege('authenticated', 'public.jc_no_admin_alerts', 'insert, update, delete, truncate') then
+    raise exception 'FAIL NAA14 grants'; end if;
   if (select count(*) from cron.job where jobname = 'jc-no-admin-alert' and schedule = '10 * * * *'
                                        and command = 'select jc_private.no_admin_scan()') <> 1 then raise exception 'FAIL NAA14b job'; end if;
   k := k + 2;

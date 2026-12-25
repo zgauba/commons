@@ -35,3 +35,6 @@ Decided (Claude): only a community that never had an admin or a member is skippe
 Decided (Claude): the test send in row 11b is a real email to the operator's own address, sent once by hand from the database after the apply; the scheduled scan never sends a test.
 Decided (Claude): repeated weekly while it lasts, so a missed email is not the only chance to see it.
 Decided (Claude): the email's words and look reuse the feedback email's template; Zeeshan sees the pictures in the pull request, and only he receives it.
+
+Accepted 2026-12-25 (reviews, `docs/qa/naa-review-2026-12-25.md`): the check is hourly, so two short windows stay open. Someone who takes the admin role with the current community code before the next run means that loss is never emailed; and an admin who returns and leaves again between two runs is next reported at the weekly repeat, not at once.
+Re-agreed 2026-12-25 (self): #7: tighter. Also: an email that gets no answer within 2 hours is recorded and sent again (NAA13c, NAA13d), a timeout counts as a failure (NAA13b), and a missing key behaves like a missing address (NAA12b).

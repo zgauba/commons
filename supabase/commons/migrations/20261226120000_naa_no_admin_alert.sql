@@ -12,7 +12,9 @@
 --   4. jc_maintenance_log takes the job 'no_admin_alert'; cron job jc-no-admin-alert.
 -- Rollback: select cron.unschedule('jc-no-admin-alert'); drop function jc_private.no_admin_scan(),
 --   jc_private.no_admin_alert_send(text, boolean); drop table public.jc_no_admin_alerts; delete from
---   jc_maintenance_log where job = 'no_admin_alert'; then put the job check back without 'no_admin_alert'.
+--   jc_maintenance_log where job = 'no_admin_alert'; then put the job check back without 'no_admin_alert' (the list
+--   as it was: 20261217150000_ret_retention.sql, section 1); delete from supabase_migrations.schema_migrations where
+--   version = '20261226120000'. In the repo: remove tests/sql/s79_naa_no_admin_alert.test.sql and the Help line.
 
 set local lock_timeout = '3s';            -- one tiny table gets a constraint swap: never queue behind traffic
 
@@ -123,7 +125,7 @@ revoke execute on function jc_private.no_admin_alert_send(text, boolean) from pu
 create function jc_private.no_admin_scan() returns int
 language plpgsql security definer set search_path = ''
 as $$
-declare r record; v_found boolean; v_status int; v_err text; v_req bigint; v_sent int := 0;
+declare r record; v_found boolean; v_status int; v_err text; v_req bigint; v_sent int := 0; v_fail text;
 begin
   -- communities that have an admin now: remembered, and no longer "told" (a later loss is reported at once)
   insert into public.jc_no_admin_alerts (community_id, had_admin_at)
@@ -131,7 +133,7 @@ begin
   on conflict (community_id) do update set had_admin_at = excluded.had_admin_at, told_at = null, ref = null;
 
   -- did the last emails go? pg_net only queues: a bad key or a refusal shows up in _http_response later
-  for r in select a.community_id, a.ref from public.jc_no_admin_alerts a where a.ref is not null loop
+  for r in select a.community_id, a.ref, a.told_at from public.jc_no_admin_alerts a where a.ref is not null loop
     v_found := false;
     select true, x.status_code, x.error_msg into v_found, v_status, v_err from net._http_response x where x.id = r.ref;
     if v_found and (v_status is null or v_status not between 200 and 299) then
@@ -140,6 +142,11 @@ begin
       update public.jc_no_admin_alerts set told_at = null, ref = null where community_id = r.community_id;   -- due again
     elsif v_found then
       update public.jc_no_admin_alerts set ref = null where community_id = r.community_id;                   -- checked once
+    elsif r.told_at < now() - interval '2 hours' then
+      -- no answer at all (pg_net's tables do not survive a restart, and answers are kept 6 hours): send it again
+      insert into public.jc_maintenance_log (job, affected, error)
+      values ('no_admin_alert', 0, 'email ' || r.ref || ' got no answer');
+      update public.jc_no_admin_alerts set told_at = null, ref = null where community_id = r.community_id;
     end if;
   end loop;
 
@@ -154,8 +161,17 @@ begin
        and (a.told_at is null or a.told_at < now() - interval '7 days')
      order by c.id
   loop
-    v_req := jc_private.no_admin_alert_send(r.id, false);
-    if v_req is null then continue; end if;                     -- not set up: nothing sent, nothing marked as told
+    -- one community's email failing must not stop the others, or go unrecorded
+    v_fail := null;
+    begin
+      v_req := jc_private.no_admin_alert_send(r.id, false);
+    exception when others then
+      v_req := null; v_fail := left(sqlerrm, 500);
+    end;
+    if v_fail is not null then
+      insert into public.jc_maintenance_log (job, affected, error) values ('no_admin_alert', 0, v_fail);
+    end if;
+    if v_req is null then continue; end if;                     -- not sent: nothing marked as told, due again next run
     insert into public.jc_no_admin_alerts (community_id, told_at, ref) values (r.id, now(), v_req)
     on conflict (community_id) do update set told_at = excluded.told_at, ref = excluded.ref;
     insert into public.jc_maintenance_log (job, affected, ref) values ('no_admin_alert', 1, v_req);
