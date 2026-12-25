@@ -33,7 +33,8 @@ outline button; nothing touches or is cut off; Arabic runs right to left.
 ## Tests (local, phone-size Chromium, 2 workers, one run at a time)
 
 - `home.spec.js`, `admin-households.spec.js`, `strings-parity.spec.js`, `help.spec.js`, `hlf-help.spec.js`,
-  `hlp-help.spec.js`: 223 passed, before and after the review fixes.
+  `hlp-help.spec.js`: 223 passed, before and after the review fixes. After the rebase onto the main that has #211, with
+  `fbr.spec.js` added: 251 passed.
 - Before the change (the build agent's run on a scratch copy with `home.js` and `views.js` from the base): 4 failed.
 - `.claude/verify.sh`: green.
 
@@ -48,6 +49,17 @@ outline button; nothing touches or is cut off; Arabic runs right to left.
 | L3 | Low | A repeat tap on Delete My Account did nothing visible | **Fixed**: it clears the message line and scrolls to "Delete Anyway" |
 | L4 | Low | `role="alert"` covers only the first sentence | **Deferred** to LAD-b's app touch-up: the second sentence sits beside its button and is read in order |
 | L5 | Low | The "no Delete Anyway" assertion ran before any tap | **Fixed**: moved after the "Type DELETE" assertion |
+
+## Code review, second pass (code-reviewer, at 3e65a77, after the fixes): 0 critical, 0 high, 0 medium, 1 low
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 1 | Low | The two interaction fixes (both buttons locking together, the repeat tap) have no test of their own | **Accepted**: neither can lose or change data; the server's second word is what guards the deletion, and LAD-b's tests cover it |
+
+## Code review, third pass (code-reviewer, at 451b3ef, after the rebase onto the main that has #211): no findings
+
+`git range-diff` shows all seven commits unchanged by the rebase; the lines that meet #211's in `views.js` and
+`content-organizers.js` are both present and separate, in both languages. Its last line is copied into "Merge evidence".
 
 ## Plan conformance (code-reviewer, first pass)
 
@@ -65,3 +77,20 @@ outline button; nothing touches or is cut off; Arabic runs right to left.
 | Contract rows 1 to 7 | as stated | FOLLOWED | see the contract's Pass cells |
 
 Duplication with `commons/assets/` or another module: none found.
+
+## Evaluator
+
+### Round 1 (interim), at 3e65a77 (before the rebase), contract 70db5fe4
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | `LAST_ADMIN` answer → warning, "Open Admins", no-admin line, "Delete Anyway"; still signed in, on the Account tab | PASS | My run: "last community admin (en)…" and "…Open Admins lands on the Admins screen…" both ✓. I read both tests: they assert all four pieces inside the Delete panel, no `logout` call, the URL still `home/?tab=account` with the tab selected, then `admin/?open=admins` with h1 "Admins". The strings in `strings.js` match the contract text. |
+| 2 | "Delete Anyway" sends `DELETE_LAST_ADMIN`, then signs out to the front page | PASS | Same test ✓. Recorded calls equal `[{p_confirm:"DELETE"},{p_confirm:"DELETE_LAST_ADMIN"}]`, the URL ends `/commons/`, and a `logout` call is present. |
+| 3 | Nothing changes for anyone else; Leave panel never shows the last-admin text | PASS | "delete account needs DELETE typed…" ✓. Its diff against main is only the one added `Delete Anyway` count 0 line. That assertion runs before the DELETE tap, so I also read `home.js`: the warning is drawn only on code `LAST_ADMIN`, only in the Delete panel, and the Leave handler is untouched. The new test asserts `#delLastAdmin` appears once, inside the Delete panel, and that the Leave panel has no "Delete Anyway". |
+| 4 | Same four pieces in Arabic, right to left | PASS | "last community admin (ar)…" ✓ (asserts `dir="rtl"` and each text from the dictionary). The dictionary values match the contract's Arabic. `strings-parity.spec.js` 8/8 ✓. |
+| 5 | The changed panel looks like the Delete panel it grows from | PASS | I took all four pictures again and opened them; they are byte-identical to the committed ones. Same panel and grey help-text style, and "Delete Anyway" has the same red outline as "Delete My Account". "Open Admins" is a neutral outline. There are clear gaps and nothing is cut off at phone width; Arabic is right-aligned. |
+| 6 | Organizer log tells the two cases apart, never the raw key | PASS | "admin log: actions in words…" ✓. It has two new `admin_account_delete` rows (`last_admin` true and false), with exact labels asserted in English and Arabic. The test diff only adds rows and assertions; the row count goes from 4 to 6 for the two new rows. |
+| 7 | Help pages, English and Arabic | PASS | The diff of `content-start.js` (Your account) and `content-organizers.js` (How someone gets access, right after "Keep at least two community admins") says both things in both languages. `help.spec.js` 1, `hlf-help.spec.js` 38 and `hlp-help.spec.js` 95 tests, all ✓. |
+| 8 | Whole suite green in both browsers | CI-LATER | Waits for the `e2e` and `e2e-webkit` checks on the PR. Not run here. The branch changes nothing under `.github/`. |
+
+PASS 7 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 1 → NOT READY (interim; ready for the final round)
