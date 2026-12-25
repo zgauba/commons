@@ -258,7 +258,9 @@ Object.assign(JC_HELP.text, {
             "Under {{ed_questions}}, tap {{ed_q_add}}.",
             ["Each question is {{ed_q_t_enum}}, {{ed_q_t_bool}} or {{ed_q_t_text}}.", [
               "It can be {{ed_q_req}}.",
-              "It can set the pin's ring colour or icon on the map." ]],
+              "It can set the pin's ring colour or icon on the map.",
+              "At an event held at homes, neighbours can see {{ed_q_t_enum}} and {{ed_q_t_bool}} answers.",
+              "Only the organizers and the home itself see a {{ed_q_t_text}}." ]],
             ["Ask only what the event needs.", [
               "Avoid names, phone numbers or children's ages: Commons already knows the home." ]] ]],
           ["note", "Questions lock once a home signs up, so finish them before you open sign-ups."] ] },
@@ -334,7 +336,9 @@ Object.assign(JC_HELP.text, {
             "تحت {{ed_questions}} اضغط {{ed_q_add}}.",
             ["كل سؤال هو {{ed_q_t_enum}} أو {{ed_q_t_bool}} أو {{ed_q_t_text}}.", [
               "يمكن أن يكون {{ed_q_req}}.",
-              "يمكن أن يحدد لون حلقة الدبوس أو أيقونته على الخريطة." ]],
+              "يمكن أن يحدد لون حلقة الدبوس أو أيقونته على الخريطة.",
+              "في الفعاليات التي تقام في المنازل، يرى الجيران إجابات {{ed_q_t_enum}} و{{ed_q_t_bool}}.",
+              "أما إجابات {{ed_q_t_text}} فلا يراها إلا المنظّمون وأهل المنزل." ]],
             ["اسأل عما تحتاجه الفعالية فقط.", [
               "تجنّب الأسماء وأرقام الهواتف وأعمار الأطفال: كومنز يعرف المنزل أصلاً." ]] ]],
           ["note", "تُقفل الأسئلة عندما يسجّل أول منزل، فأنهِها قبل فتح التسجيل."] ] },

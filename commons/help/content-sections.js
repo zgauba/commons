@@ -23,7 +23,8 @@ Object.assign(JC_HELP.text, {
             "Tap the button with your home's name.",
             ["Answer the organizers' questions.", [
               "The required ones are marked.",
-              "Everyone in your community who opens the event can see your answers." ]],
+              "Everyone in your community who opens the event can see what you pick from a list and your yes or no answers.",
+              "An answer you type is seen only by your household and the organizers." ]],
             ["Add an optional note for neighbours.", [
               "Up to 280 characters; everyone in your community can see it.",
               "In an event in one place, neighbours see neither your answers nor your note, only how many households are coming." ]],
@@ -101,7 +102,8 @@ Object.assign(JC_HELP.text, {
             "اضغط الزر الذي يحمل اسم منزلك.",
             ["أجب عن أسئلة المنظّمين.", [
               "الإلزامية منها معلّمة.",
-              "يرى إجاباتك كل من يفتح الفعالية في مجتمعك." ]],
+              "يرى كل من يفتح الفعالية في مجتمعك ما تختاره من قائمة وإجاباتك بنعم أو لا.",
+              "الإجابة التي تكتبها بنفسك لا يراها إلا أهل منزلك والمنظّمون." ]],
             ["أضف ملاحظة اختيارية للجيران.", [
               "حتى 280 حرفاً؛ يراها كل أعضاء مجتمعك.",
               "في فعالية تُقام في مكان واحد، لا يرى الجيران إجاباتك ولا ملاحظتك، بل عدد المنازل الحاضرة فقط." ]],

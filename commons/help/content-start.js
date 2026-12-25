@@ -523,7 +523,8 @@ Object.assign(JC_HELP.text, {
             ["On the community map: your house number, and nothing else.", [
               "Your name is not shown on the map." ]],
             ["Event sign-ups:", [
-              "Signing your home up shows your home, your answers and your optional note to everyone in your community who opens that event.",
+              "Signing your home up shows your home, what you pick from a list, your yes or no answers and your optional note to everyone in your community who opens that event.",
+              "An answer you type is seen only by your household and the organizers.",
               "For an event in one place, neighbours see only how many households are coming." ]],
             "A pet you add is shown with your home.",
             ["Bookings: your booking shows your home to neighbours.", [
@@ -542,7 +543,7 @@ Object.assign(JC_HELP.text, {
             ["An event organizer sees each signed-up home's:", [
               "House number and map pin.",
               "Answers and notes." ]],
-            ["They can download the sign-ups as a file with unit numbers, map locations (not for an event in one place), answers, notes and sign-up times.", [
+            ["They can download the sign-ups as a file with unit numbers, map locations (not for an event in one place), answers, notes and sign-up times, including homes that withdrew.", [
               "They are asked to share it only with the people running the event." ]] ]] ] },
         { id: "admins", h: "What community admins see", b: [
           ["ul", [
@@ -581,7 +582,8 @@ Object.assign(JC_HELP.text, {
             ["على خريطة المجتمع: رقم منزلك ولا شيء غيره.", [
               "لا يظهر اسمك على الخريطة." ]],
             ["التسجيل في الفعاليات:", [
-              "تسجيل منزلك يُظهر منزلك وإجاباتك وملاحظتك الاختيارية لكل من يفتح الفعالية في مجتمعك.",
+              "تسجيل منزلك يُظهر منزلك وما تختاره من قائمة وإجاباتك بنعم أو لا وملاحظتك الاختيارية لكل من يفتح الفعالية في مجتمعك.",
+              "الإجابة التي تكتبها بنفسك لا يراها إلا أهل منزلك والمنظّمون.",
               "في فعالية تُقام في مكان واحد، يرى الجيران عدد المنازل الحاضرة فقط." ]],
             "الحيوان الذي تضيفه يُعرض مع منزلك.",
             ["الحجوزات: يُظهر حجزك منزلك للجيران.", [
@@ -600,7 +602,7 @@ Object.assign(JC_HELP.text, {
             ["يرى منظّم الفعالية لكل منزل مسجّل:", [
               "رقمه ودبوسه على الخريطة.",
               "إجاباته وملاحظاته." ]],
-            ["يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل.", [
+            ["يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل، ومنها المنازل المنسحبة.", [
               "يُطلب منه ألا يشاركه إلا مع من ينظّمون الفعالية." ]] ]] ] },
         { id: "admins", h: "ما يراه مشرفو المجتمع", b: [
           ["ul", [
