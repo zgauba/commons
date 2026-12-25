@@ -1,0 +1,14 @@
+# FCB: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
+Status: proposed 2026-12-25. Applied at the closeout, **after migration `20261226100000` is live**. Find each place by its text.
+No other protected file changes: the strings are in FBR's own pack, and the test data is in `fbr.spec.js`.
+
+## `docs/architecture.md`
+- Applied migrations: `20261226100000_fcb_contact_both`: `jc_feedback.contact_via` also takes `both` (two CHECKs replaced), new bodies for
+  `jc_feedback_send_v2` and `jc_private.feedback_item`, same signatures and grants. No new table or function.
+- SQL suite: + 20 checks, slice `s78_fcb_contact_both`. Recount on live after the apply.
+- The "Feedback form (FBR-b, #181, 2026-12-22)" line, add at its end: "Contact is No, Email, WhatsApp or both (FCB, 2026-12-25); a `both`
+  item is sent to the inboxes as `via: "email"` with both details, so a page cached before FCB still shows the email link."
+
+## `docs/plans/ROADMAP.md`
+- Add with the finished pre-launch items: "**FCB, feedback form: contact by email, WhatsApp or both** (Zeeshan 2026-12-25) · DB + app ·
+  `20261226100000`, `docs/plans/FCB-contract.md`".
