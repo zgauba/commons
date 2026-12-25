@@ -121,3 +121,56 @@ migration file is unchanged since 75417bb.
 again on 2026-12-25: **FIX**, only because the Privacy Policy line has no row there. Zeeshan approved that line at 13:38 Abu Dhabi, after
 that version was committed at 13:04; against the instructions at that time the check found no gap. Row 14 was added for it. The first
 version is left as it is in the history, so the current version gets its own intent check.
+
+The current contract (4c76351e) has its own intent check: **PASS**, 2026-12-25.
+
+## Evaluator
+Round 1 (final), HEAD 882956b, contract 6e06f80a: **NOT READY**. Row 12 fixed after it: the exact final text is now in `TAP-shared-changes.md`.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | A neighbour never receives a typed answer | HUMAN | `s76` TA01 and TA02 run only on the live JubailCommons database (no Postgres server or Docker here), so I did not run them. **To check:** part 2 of the live suite ends `ALL_TESTS_PASSED`. Read locally: TA01 and TA02 search the whole answer for the typed text, and the migration sends only `enum` / `bool` keys |
+| 2 | Neighbours still get pick-one, yes/no, note, same keys | HUMAN | TA03–TA05, same live run. Read: exact payload, exact note and the exact 14-key list are asserted |
+| 3 | Your own answers stay complete | HUMAN | TA06, TA07, same live run. Read: both compare all three answers; the migration leaves `mine` untouched |
+| 4 | Unmarked questions not sent; `{}`, never null | HUMAN | TA08, TA09, same live run. Read: missing, untyped and unknown-type keys are all covered, plus `{}` |
+| 5 | Organizers unchanged | HUMAN | TA10, TA14, same live run. Local part holds: `git diff origin/main -- commons/events commons/admin` is empty, and the download is built only in `commons/admin/events.js` (lines 313–343) |
+| 6 | Closed events and other member screens carry no typed answer | HUMAN | TA11–TA13, same live run. Read: all four functions named in the Check are searched, and the closed-event counts are exact |
+| 7 | Function otherwise the same | HUMAN | TA15 and the live definition need the live database. Local part holds: against the repo's base body (`20261111160000`), the only difference is the `payload` / `note` line plus two comment lines. **To check:** live md5 of `jc_event_get` is `4989ea28a1bc995ce5d982217f3ced70`, and TA15 passes |
+| 8 | Older cached pages keep working | PASS | I read every `entries` / `payload` use in `commons/events/events.js`. Ring and icon read `enum` questions only (`pinField`); `answers()` skips `text` and unlisted keys; the form and My Sign-Up read `mine.payload`. The migration always returns an object (`coalesce(…, '{}')`). `commons/events` diff is empty. The uses are listed in the review |
+| 9 | New tests catch the old behaviour | HUMAN | Needs dry runs on the live project, without and with the migration. **To check:** without it, part 2 stops at `FAIL TA01`. The base body sends `en.payload` whole, so that is what the code should do |
+| 10 | Rehearsed, nothing persisted | HUMAN | Live runs and queries; only the builder's record exists (1869 + 1997 = 3866). **To check:** accept that record. The "unchanged before the apply" state can't be re-read now |
+| 11 | Rollback works | HUMAN | Needs a rolled-back transaction on live. The header's `sed` command does print the base function from the repo. **To check:** the md5 returns to `8c99c989f22389f17136e6b757833305` |
+| 12 | Help pages, EN + AR, exact text in `TAP-shared-changes.md` | FAIL | The Check says "Exact text in `docs/plans/TAP-shared-changes.md`", and H1 and H2 were not applied as written there. H1 gives "At an event held at homes, neighbours can see what you pick…"; Help has "Everyone in your community who opens the event can see what you pick…" (`content-sections.js`). H2 asks for the same two sentences; Help rewrote the existing sentence instead (`content-start.js`). AR differs the same way. No `Re-agreed` line covers #12. H3 and H4 match exactly. **This is a mismatch with the contract, not wrong Help:** the text does say correctly who sees which answers, EN + AR, with the one-place exception |
+| 13 | Post-apply: live | HUMAN | Live state. **To check:** history row `20261225110000` exists, live md5 is `4989ea28…`, 3868 checks pass with no migration argument, and there is no new advisor warning |
+| 14 | Privacy Policy line; nobody asked to agree again | PASS | `npx playwright test specs/leg-pages.spec.js specs/cns-consent.spec.js` → 50 passed, 0 failed, Chromium + WebKit; `--list` shows "privacy section 5" in both. It asserts the exact EN line on the page and in the draft, and the AR line using the editor's own labels. The date checks (25 December 2026, Version 1.1) were changed to what the Check asks, so not weakened. `cns-consent.spec.js` is unchanged. `api.js` diff is comment lines only; `JC_CNS_VERSION` is still `2026-12-23`. `supabase/` diff is only the TAP migration |
+| — | intent check docs/plans/TAP-contract.md | FAIL | no intent check. The contract as first committed (`f3a901a`) has hash `59a0a6e0`, and no intent record has that hash. The TAP record I found is PASS on `5a7a350f`. The two texts differ only by a closing "Out of scope… `jc_state_log`" paragraph, but only an exact hash counts |
+
+PASS 2 · FAIL 2 · DEFERRED 0 · HUMAN 11 · CI-LATER 0 → NOT READY
+
+Round 2 (final), HEAD a4de6fe, contract 4c76351e: **NOT READY**. Left for Zeeshan: the live database results, which the evaluator can't
+reach; the narrowed "diff is empty" proofs of rows 5, 7, 8 and 14; and the first version's intent record, explained above.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | A neighbour never receives a typed answer | HUMAN | Not run: `s76` TA01, TA02 need the live database. Zeeshan must see part 2 of the suite end in `ALL_TESTS_PASSED`. By reading only: TA01 and TA02 search the whole answer for the typed text, and the migration keeps only `enum` / `bool` keys. |
+| 2 | Neighbours still get pick-one, yes/no, note, same keys | HUMAN | Not run: TA03–TA05, same live run. By reading: they check exact equality and the exact key list. |
+| 3 | Your own answers stay complete | HUMAN | Not run: TA06, TA07, same live run. By reading: `mine.payload` is unchanged in the body diff. |
+| 4 | Unmarked questions not sent; `{}`, never null | HUMAN | Not run: TA08, TA09, same live run. By reading: the filter is wrapped in `coalesce(…, '{}')`. |
+| 5 | Organizers unchanged | HUMAN | `weaker re-agreement: "commons/ diff is empty" lowered to "commons/events and commons/admin diff is empty"; new proof:` git part PASS (`git diff --stat origin/main -- commons/events commons/admin` is empty), TA10 and TA14 not run (live). The rest of the `commons/` diff is 3 Help files, the policy text and one comment in `api.js`. |
+| 6 | Closed events and other member screens carry no typed answer | HUMAN | Not run: TA11–TA13, same live run. |
+| 7 | Function otherwise the same | HUMAN | `weaker re-agreement: the app-diff bar was narrowed as in row 5; new proof:` local part PASS, TA15 and the comparison with the live definition not run (live). I diffed the body in `20261111160000_hh_remove_home_hiding.sql` against the TAP migration: only the `payload` / `note` line and two comment lines differ. The header (signature, STABLE, SECURITY DEFINER, search_path) is identical. |
+| 8 | Older cached pages keep working | HUMAN | `weaker re-agreement: "empty app diff" lowered to "events and admin diff empty"; new proof: PASS`. The `commons/events` diff is empty. I read every `entries` / `payload` use in `commons/events/events.js`: `pinField` takes `enum` only, `answers()` skips `text`, and the List search uses only the home label and number. All reads guard a missing key. |
+| 9 | New tests catch the old behaviour | HUMAN | Not run: needs part 2 on the live database without, then with, the migration. The old body is no longer live, so the "without" run now needs the rollback applied inside the rolled-back transaction. |
+| 10 | Rehearsed, nothing persisted | HUMAN | Not run: live suite counts and live queries. The "live md5 unchanged, no history row" part describes the time before the apply and can't be observed again. |
+| 11 | Rollback works | HUMAN | md5 not checked (live). Local part: the `sed` command in the migration header prints a complete 75-line function from the base migration. |
+| 12 | Help says who sees which answers, EN + AR | PASS | Re-agreement is equivalent. All 8 final H1/H2 sentences (4 EN, 4 AR) are present exactly once in `commons/help/content-sections.js` and `commons/help/content-start.js`. H3 and H4 are in the branch diff in both languages. The one-place-event exception is in the same steps in both H1 and H2 places. |
+| 13 | Post-apply: live | HUMAN | Live md5, history row, suite result and advisors need the live database. The row is not marked `Post-merge:`, so it is not DEFERRED. |
+| 14 | Privacy Policy line; nobody asked to agree again | HUMAN | `weaker re-agreement: "api.js + supabase/ diff shows only the TAP migration" lowered to "the migration plus comment lines in api.js"; new proof: PASS`. `npx playwright test leg-pages.spec.js cns-consent.spec.js` gave "50 passed (11.0s)", Chromium + WebKit, with "privacy section 5" passing in both. That test now asserts the EN line on the page and in the draft, and the Arabic line using the editor's own labels. The `cns-consent.spec.js` diff is empty and it still expects `2026-12-23`. The `api.js` diff is comment-only; `JC_CNS_VERSION` is unchanged. |
+| — | intent check docs/plans/TAP-contract.md | FAIL | `no intent check`. The adding commit is `f3a901a`, hash looked for: `59a0a6e0`. Its only intent record is FIX (2026-12-25T13:09:22Z). The PASS records are for later versions: `5a7a350f` (09:11:33Z) and `4c76351e` (13:10:17Z, the current contract). |
+
+PASS 1 · FAIL 1 · DEFERRED 0 · HUMAN 13 · CI-LATER 0 → NOT READY
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=a4de6fee323a76e311ab5abf98117155d4befe20 contract=4c76351e
+CODE-REVIEW: critical=0 high=0 head=7c64160c6d8279490cd097c186cf64811e8ec909
