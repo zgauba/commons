@@ -245,7 +245,7 @@ Object.assign(JC_HELP.text, {
             ["{{fb_title}}: send an idea, a problem, a request or a question.", [
               "Pick what it is about in {{fbr_reason}}.",
               "A request, such as {{fbr_reason_event_request}}, also reaches the admins of that section. You can ask only about sections that are on.",
-              "Choose whether you may be contacted ({{fbr_ask_contact}}): No, your account email, or a WhatsApp number with the country code." ]] ]] ] },
+              "Choose whether you may be contacted ({{fbr_ask_contact}}): No, your account email, a WhatsApp number with the country code, or both." ]] ]] ] },
         { id: "bottom-bar", h: "Your bottom bar", b: [
           ["ul", [
             "Under {{set_title}}, choose up to 4 buttons for the bar at the bottom, and their order.",
@@ -349,7 +349,7 @@ Object.assign(JC_HELP.text, {
             ["{{fb_title}}: أرسل فكرة أو مشكلة أو طلباً أو سؤالاً.", [
               "اختر موضوعها في {{fbr_reason}}.",
               "الطلب، مثل {{fbr_reason_event_request}}، يصل أيضاً إلى مشرفي ذلك القسم. ولا يمكنك الطلب إلا من الأقسام المفعّلة.",
-              "اختر هل يمكن التواصل معك ({{fbr_ask_contact}}): لا، أو بريد حسابك، أو رقم واتساب مع رمز الدولة." ]] ]] ] },
+              "اختر هل يمكن التواصل معك ({{fbr_ask_contact}}): لا، أو بريد حسابك، أو رقم واتساب مع رمز الدولة، أو كلاهما." ]] ]] ] },
         { id: "bottom-bar", h: "شريطك السفلي", b: [
           ["ul", [
             "تحت {{set_title}} اختر حتى 4 أزرار للشريط أسفل الشاشة، وترتيبها.",

@@ -82,7 +82,7 @@ en: [
 ["h3", "Feedback"],
 ["t", ["What", "Why"], [
 ["Your message, your home (not your account) and the page you sent it from", "So the person who runs Commons, and for a request the admins of that section, can read it and follow up"],
-["Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), or the WhatsApp number you typed. For an event request: the kind of event and whether you would like to organize it", "So the admins of that section can reach you and plan the event"]
+["Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), the WhatsApp number you typed, or both. For an event request: the kind of event and whether you would like to organize it", "So the admins of that section can reach you and plan the event"]
 ]],
 ["h3", "Notifications (optional)"],
 ["t", ["What", "Why"], [
@@ -300,7 +300,7 @@ ar: [
 ["h3", "الملاحظات والاقتراحات"],
 ["t", ["ماذا", "لماذا"], [
 ["رسالتك ومنزلك (لا حسابك) والصفحة التي أرسلتها منها", "ليقرأها من يدير كومنز، ومشرفو القسم المعني إن كانت طلباً، ويتابعوها"],
-["فقط إذا اخترت أن يُتواصل معك بشأنها: رابط إلى حسابك يُقرأ منه بريد حسابك الحالي (دون الاحتفاظ بنسخة منه)، أو رقم واتساب الذي كتبته. ولطلب فعالية: نوع الفعالية وهل تودّ تنظيمها", "ليتمكن مشرفو ذلك القسم من التواصل معك والتخطيط للفعالية"]
+["فقط إذا اخترت أن يُتواصل معك بشأنها: رابط إلى حسابك يُقرأ منه بريد حسابك الحالي (دون الاحتفاظ بنسخة منه)، أو رقم واتساب الذي كتبته، أو كلاهما. ولطلب فعالية: نوع الفعالية وهل تودّ تنظيمها", "ليتمكن مشرفو ذلك القسم من التواصل معك والتخطيط للفعالية"]
 ]],
 ["h3", "الإشعارات (اختيارية)"],
 ["t", ["ماذا", "لماذا"], [

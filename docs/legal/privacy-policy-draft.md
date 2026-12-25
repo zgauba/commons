@@ -123,7 +123,7 @@ in your community keeps nothing.
 | What | Why |
 |---|---|
 | Your message, your home (not your account) and the page you sent it from | So the person who runs Commons, and for a request the admins of that section, can read it and follow up |
-| Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), or the WhatsApp number you typed. For an event request: the kind of event and whether you would like to organize it | So the admins of that section can reach you and plan the event |
+| Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), the WhatsApp number you typed, or both. For an event request: the kind of event and whether you would like to organize it | So the admins of that section can reach you and plan the event |
 
 ### Notifications (optional)
 

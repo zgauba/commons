@@ -172,7 +172,7 @@ Object.assign(JC_HELP.text, {
             "The list shows the places nearest your home first.",
             ["A court or pitch missing? Tap {{fbr_bk_request}} under the list.", [
               "It goes to this community's Bookings admins and to the person who runs Commons.",
-              "Choose whether they may contact you: by your account email or on WhatsApp. No is picked unless you change it." ]] ]] ] },
+              "Choose whether they may contact you: by your account email, on WhatsApp or both. No is picked unless you change it." ]] ]] ] },
         { id: "list-map", h: "List and Map", b: [
           ["ul", [
             ["{{bk_tab_list}} shows each place.", [
@@ -231,7 +231,7 @@ Object.assign(JC_HELP.text, {
             "تعرض القائمة الأماكن الأقرب إلى منزلك أولاً.",
             ["ملعب أو ساحة غير موجودة؟ اضغط {{fbr_bk_request}} تحت القائمة.", [
               "يصل الطلب إلى مشرفي الحجوزات في مجتمعك وإلى من يدير كومنز.",
-              "اختر هل يمكنهم التواصل معك: ببريد حسابك أو عبر واتساب. يبقى الاختيار «لا» ما لم تغيّره." ]] ]] ] },
+              "اختر هل يمكنهم التواصل معك: ببريد حسابك أو عبر واتساب أو بكليهما. يبقى الاختيار «لا» ما لم تغيّره." ]] ]] ] },
         { id: "list-map", h: "القائمة والخريطة", b: [
           ["ul", [
             ["يعرض {{bk_tab_list}} كل مكان.", [
