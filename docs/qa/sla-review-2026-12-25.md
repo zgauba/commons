@@ -1,5 +1,5 @@
 # SLA: what was run, 2026-12-25
-Lane `feat/sla-log-answers`; contract `docs/plans/SLA-contract.md`. Written by the builder. No reviewer agent has run yet.
+Lane `feat/sla-log-answers`; contract `docs/plans/SLA-contract.md`. The builder's record, then the reviews.
 
 ## Change
 `supabase/commons/migrations/20261225120000_sla_no_answers_in_log.sql`:
@@ -49,7 +49,7 @@ Read: every function that writes to `jc_state_log`, `jc_admin_log`, `jc_maintena
 **No other place logs sign-up answers or notes.** Hiding a sign-up logs only whether an organizer note was set. Other `jc_state_log`
 rows hold ids, states and numbers.
 
-Typed text that is logged, a different matter, not changed (all in `jc_admin_log`, typed by organizers, kept 24 months):
+Typed text that is logged, a different matter, not changed. In `jc_admin_log`, typed by organizers, kept 24 months:
 | Action | Text |
 |---|---|
 | `booking_cancel` | the reason for cancelling a booking (3 to 200 characters) |
@@ -59,6 +59,8 @@ Typed text that is logged, a different matter, not changed (all in `jc_admin_log
 | `entry_spot_set`, `entry_withdraw` | the spot label |
 | `home_edit` | the corrected house number |
 
+In `jc_cat_status_log`: `source`, the coordinator's short note on where a cat's status came from (1 to 120 characters). It is the
+cat's own history and no clean-up covers it. `jc_pet_care_log.note` is the care feature's own data, not a copy, so it isn't a log in this sense.
 `jc_maintenance_log.error` holds database error text, not answers.
 
 ## Help and Privacy Policy
@@ -70,6 +72,27 @@ days: that covers the old values in backups made before the apply.
 ## Local checks
 `.claude/verify.sh`: green (repo-rules, design-guard, port test). No browser spec was run: no app file changed.
 
-## Not done
-- Database, security and code reviews, and the intent check.
-- The live apply and contract row 12.
+## Answers aren't lost early (contract rows 13, 14)
+- `s64_ret_retention` RT01, RT03, RT04 run in part 2 of the suite: an event closed 31 days ago has its answers cleared, one closed 29 days
+  ago and a live one keep every answer. This branch changes no clean-up function.
+- Download: `downloadCsv` (`commons/admin/events.js`) builds the file from the list SL09 checks. `git diff origin/main -- commons/` is empty.
+  Its browser test, `admin-signups.spec.js` "CSV: every row incl. withdrawn …", runs on GitHub.
+
+## Intent check
+First version (`aabf656c`): FIX. It asked for proof that real sign-ups are untouched, that answers stay 30 days and that the download still
+has them. Row 4 was extended, rows 13 and 14 added, and the branch's two local commits rebuilt, so the contract on the branch is that version
+(`e4d9c582`): **PASS**. Its status line still says no check has run; the file is left as judged.
+
+## Reviews (at 7fad668)
+Database: safe to apply, 0 critical, 0 high. Security: 0 critical, 0 high, 0 medium. Code: 0 critical, 1 high, 2 medium.
+
+| From | Severity | Finding | Disposition |
+|---|---|---|---|
+| Code | High | `s77` updated and hashed the whole `jc_state_log`, real communities included | **Fixed**: SL05 to SL07 are kept to `testville77` |
+| Code | Medium | The list of typed text in logs missed `jc_cat_status_log.source` | **Fixed**, above |
+| Code, database, security | Medium / low | SL05 to SL07 test a copy of the update, not the migration's own | **Accepted**: a whole-table check would read real communities. The migration itself was run over the live rows and rolled back (above) and is counted after the apply (row 12) |
+| Database | Low | A sign-up in flight at the apply can still log its answers | Recount a few minutes after the apply is a required step (row 12) |
+| Database | Low | Live already has TAP, so this branch's totals leave out `s76` | Noted: 3882 with it |
+| Database | Low | The base md5 is checked by hand | Re-read just before the apply |
+| Security | Low | The header didn't say a rollback brings the leak back | **Fixed** |
+| Security | Low, older than this change | The totals kept after an event include counts of pick-one and yes/no answers; with very few homes a count can point to one | Zeeshan's call, not part of SLA |

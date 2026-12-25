@@ -16,6 +16,7 @@
 -- base one again); grants survive the replace:
 --   sed -n '/^CREATE OR REPLACE FUNCTION public.jc_event_signup(/,/^\$function\$;/p' \
 --     supabase/commons/migrations/20261107090000_r2b_1_organizer_acts.sql
+-- The base body logs answers again: after a rollback, re-apply this file (both parts) as soon as possible.
 -- NOT REVERSIBLE: the blanked answers. They can't be brought back from this database (that is the point); until its event
 -- is cleaned up, each household's current answers are still in jc_event_entries. Nightly backups made before the apply
 -- keep the old log values until they rotate out (14 newest kept).

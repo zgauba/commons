@@ -84,7 +84,8 @@ begin
     raise exception 'FAIL SL09 the organizers'' list: %', e; end if;
   k := k + 2;
 
-  -- ---------- blanking the old copies: the statement of 20261225120000, over rows as the old body wrote them ----------
+  -- ---------- blanking the old copies: the statement of 20261225120000, over rows as the old body wrote them.
+  -- Kept to testville77, so the suite never touches a real community; the migration file itself over all rows: contract row 3
   execute 'reset role';
   insert into jc_state_log (community_id, event_id, entry_id, field, value, actor, at)
     values ('testville77', v_ev, v_entry, 'signup', first_set, u1, now() - interval '3 days') returning id into o1;
@@ -98,14 +99,14 @@ begin
     values ('testville77', v_ev, v_entry, 'supply_level', '40', u1, now() - interval '3 days') returning id into o5;
   -- everything the statement must leave alone: whole rows of the other fields, and all but the value of the sign-ups
   select md5(string_agg(case when field = 'signup' then (to_jsonb(l) - 'value')::text else to_jsonb(l)::text end, '|' order by id))
-    into sig_before from jc_state_log l;
+    into sig_before from jc_state_log l where community_id = 'testville77';
   update public.jc_state_log set value = '"in"'
-   where field = 'signup' and value is distinct from '"in"'::jsonb;
+   where community_id = 'testville77' and field = 'signup' and value is distinct from '"in"'::jsonb;
   get diagnostics n = row_count;
-  if n < 2 or exists (select 1 from jc_state_log where field = 'signup' and value is distinct from '"in"'::jsonb) then
+  if n <> 2 or exists (select 1 from jc_state_log where community_id = 'testville77' and field = 'signup' and value is distinct from '"in"'::jsonb) then
     raise exception 'FAIL SL05 old answers left (changed=%)', n; end if;
   select md5(string_agg(case when field = 'signup' then (to_jsonb(l) - 'value')::text else to_jsonb(l)::text end, '|' order by id))
-    into sig_after from jc_state_log l;
+    into sig_after from jc_state_log l where community_id = 'testville77';
   if sig_after is distinct from sig_before
      or (select value from jc_state_log where id = o3) is distinct from '{"booking_id": "b77"}'::jsonb
      or (select value from jc_state_log where id = o4) is distinct from 'null'::jsonb
@@ -113,7 +114,7 @@ begin
      or not exists (select 1 from jc_state_log where id = o1 and actor = u1 and event_id = v_ev and at = now() - interval '3 days') then
     raise exception 'FAIL SL06 blanking touched something else'; end if;
   update public.jc_state_log set value = '"in"'
-   where field = 'signup' and value is distinct from '"in"'::jsonb;
+   where community_id = 'testville77' and field = 'signup' and value is distinct from '"in"'::jsonb;
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FAIL SL07 a second run changed % rows', n; end if;
   k := k + 3;
