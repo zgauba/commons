@@ -2,7 +2,7 @@
 // (one jc_home_for_me read), Explore tiles and What You Can Do Here. The stub answers as the live HV2a function does
 // (backends.js hubBackend).
 const { test, expect } = require("@playwright/test");
-const { stubBackend } = require("./stub");
+const { stubBackend, ok, CONFIG } = require("./stub");
 const { signIn, hubBackend, hubDay, hubAgo, hubMarket, HUB_FULL, HUB_ALL_ON, HUB_PET, HUB_PET2, HUB_EVENT, HUB_HOME40 } = require("./backends");
 
 async function hub(page, opts = {}) {
@@ -34,7 +34,7 @@ test("HV2c: a hub visit makes 3 reads + the hit: config, me, jc_home_for_me; nev
 test("HV2c: every module the read covers is off (Cats on, but no Cats role) → no jc_home_for_me call, the friendly card", async ({ page }) => {
   const { calls } = await hub(page, { modules: Object.assign({}, OFF, { cats: { enabled: true }, community: { enabled: true } }) });
   await expect(page.locator("#fyEmpty")).toContainText("Nothing needs you right now.");
-  await expect(page.locator("#fyEmpty")).toContainText("Event sign-ups, your next booking and missing pets nearby show up here.");
+  await expect(page.locator("#fyEmpty")).toContainText("Event sign-ups and other news for your home show up here.");
   expect(named(calls, "jc_home_for_me")).toEqual([]);
 });
 
@@ -91,7 +91,7 @@ test("HV2c: your pet seen out in the last 24 h → a missing-tier card after mis
 
 // ── row 3: empty and failure ──
 for (const [name, opts, text] of [
-  ["a resident", { modules: ONLY("events") }, "Event sign-ups, your next booking and missing pets nearby show up here."],
+  ["a resident", { modules: ONLY("events") }, "Event sign-ups and other news for your home show up here."],
   ["a Cats volunteer (Cats on)", { modules: Object.assign({}, OFF, { cats: { enabled: true } }), scopes: ["cats_vol"] },
     "Event sign-ups, your next booking, missing pets nearby and your to-dos show up here."],
   ["Marketplace on", { modules: Object.assign({}, OFF, { marketplace: { enabled: true } }) },
@@ -233,6 +233,49 @@ test("HV2c: off core modules → a Coming Soon tile that isn't a link; Cats, Mar
   await expect(page.locator("#explain li")).toHaveCount(4);
   await expect(page.locator("#explain .foot")).toBeVisible();
 });
+
+// HCR-08 (Zeeshan 2026-12-25): every row stays, and a section that is off carries the tiles' own Coming Soon badge
+for (const [lang, soon] of [["en", "Coming Soon"], ["ar", "قريباً"]]) {
+  test(`HCR-08: What You Can Do Here: a section that is off has the Coming Soon badge, one that is on doesn't (${lang})`, async ({ page }) => {
+    const chips = () => page.locator("#explain li").evaluateAll((ns) => ns.map((n) => [n.dataset.x, [...n.querySelectorAll(".chip")].map((c) => c.textContent).join("|")]));
+    let modules = ONLY("events");
+    await hub(page, { lang, rpc: { jc_config_get: () => ok(Object.assign({}, CONFIG, { modules })) } });
+    expect(await chips()).toEqual([["events", ""], ["bookings", soon], ["pets", soon], ["community", soon]]);
+    expect(await page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => [n.dataset.tile, n.querySelector(".chip") ? n.querySelector(".chip").textContent : ""]))).toEqual(await chips());   // tile and row always agree
+    const off = page.locator('#explain li[data-x="bookings"]');
+    await expect(off).toHaveText(lang === "ar" ? "احجز ملعباً بضغطات قليلة؛ تبقى حجوزاتك في «حجوزاتي». قريباً" : "Book a court or pitch in a few taps; your bookings stay in My Bookings. Coming Soon");   // read as one sentence, then the badge
+    await expect(page.locator("#explain li").locator("a, button, [role=button], [tabindex]")).toHaveCount(0);
+    // the tiles' badge and dimming, nothing new
+    const look = (sel, props) => page.locator(sel).evaluate((n, ps) => ps.map((p) => getComputedStyle(n)[p]), props);
+    // the rebrand's neutral label, in both places (Zeeshan 2026-12-25: "in line with the latest branding")
+    const [muted, line] = await page.evaluate(() => ["--jc-muted", "--jc-line"].map((v) => { const i = document.body.appendChild(document.createElement("i")); i.style.color = `var(${v})`; const c = getComputedStyle(i).color; i.remove(); return c; }));
+    const CHIP = { fontSize: "12px", fontWeight: "700", paddingTop: "3px", paddingBottom: "3px", paddingLeft: "9px", paddingRight: "9px", color: muted,
+      borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: line, borderTopLeftRadius: "999px", backgroundColor: "rgba(0, 0, 0, 0)" };
+    for (const at of ['#tiles [data-tile="bookings"]', '#explain li[data-x="bookings"]']) {
+      expect(await look(at + " .chip", Object.keys(CHIP)), at).toEqual(Object.values(CHIP));
+      await expect(page.locator(at + " .chip"), at).not.toHaveCSS("cursor", "pointer");
+    }
+    expect(await look('#explain li[data-x="bookings"] b', ["opacity"])).toEqual(await look('#tiles [data-tile="bookings"] b', ["opacity"]));
+    await expect(page.locator('#explain li[data-x="events"] b')).toHaveCSS("opacity", "1");
+    for (const width of [320, 375, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "sideways at " + width).toBeLessThanOrEqual(0);
+      const fit = await page.locator("#explain li .chip, #tiles .chip").evaluateAll((ns) => ns.map((n) => {
+        const r = n.getBoundingClientRect(), box = n.closest(".row1") || n.closest("div"), d = box.getBoundingClientRect();
+        const t = document.createRange(); t.selectNodeContents(n);
+        const i = box.querySelector(".ico"), q = i && i.getBoundingClientRect();   // a tile's icon: 6px clear, beside it or under it
+        return { lines: new Set([...t.getClientRects()].map((c) => Math.round(c.top))).size, inside: r.left >= d.left - 1 && r.right <= d.right + 1,
+          clear: !q || r.left >= q.right + 5.5 || r.right <= q.left - 5.5 || r.top >= q.bottom + 5.5 };
+      }));
+      expect(fit, "badges at " + width).toEqual(Array(6).fill({ lines: 1, inside: true, clear: true }));
+    }
+    // the community switches Bookings on: that badge goes, the others stay
+    modules = Object.assign({}, modules, { bookings: { enabled: true } });
+    await page.reload();
+    await expect(page.locator("#hub")).toBeVisible();
+    expect(await chips()).toEqual([["events", ""], ["bookings", ""], ["pets", soon], ["community", soon]]);
+  });
+}
 
 // ── row 9: Back re-reads ──
 test("HV2c: back to the hub from the page cache (pageshow persisted) → For You is read again", async ({ page }) => {

@@ -57,6 +57,7 @@ function show(name, arg){
 
 /* HLF: the "?" (and footer Help) per screen: claiming / editing the home and the pin have their own Help sections */
 function helpKey(){ return current === "claim" || current === "edit" ? "claim" : current === "pin" ? "pin" : current === "loop" ? "loop"
+  : current === "invite" || current === "notice" ? "invite"   /* HCR-44: the invite's question, and its answer */
   : current === "myhome" && mhTab === "app" ? "homeapp" : "home"; }   /* APP: the App tab has its own Help section */   /* SGN: Stay in the loop (step 4) lives here now */
 
 /* Re-render the current view in the other language without losing typed input. */
@@ -706,6 +707,7 @@ function acceptInvite(){
   INVITE = null;
   jcSetUrl(null);  /* single use: drop it from the URL */
   current = "invite";
+  jcHelp(helpKey());
   el("view").innerHTML =
     '<h1>' + esc(jcT("invite_title")) + '</h1>' +
     (onboard.invite ? obStep("sgn_step", 2) : '') +       /* SGN: an invitee's "home" step */

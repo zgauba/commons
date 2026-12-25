@@ -4,10 +4,10 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
-const { stubBackend, ok, CONFIG, MEMBER } = require("./stub");
+const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
 const { eventsBackend, adminBackend, courtsBackend, petsBackend, communityBackend, signIn, LIVE_ID, COURT_ID } = require("./backends");
 const { marketBackend, mkId, mkIso, MK_V40, MK_MY_HOME } = require("./market-backend");
-const { helpLands, searchX, oneQ } = require("./hlf-x");
+const { helpLands, searchX, oneQ, screenHelp } = require("./hlf-x");
 const { ROOT } = require("./strings-load");
 
 const MODS = ["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"];
@@ -28,8 +28,7 @@ const re = (s) => new RegExp("/help/" + s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&"
 
 // ---------- row 1 (+ row 5: the footer matches the ? on each) ----------
 // TRIM (2026-12-22): the full tap → new tab → section check is kept for Events (a list and a section anchor), the lock
-// screen in Arabic and the signed-out home (the sweep below reaches neither). Every other screen's ? target is the
-// sweep "every app screen has the ?"; that each target exists is "every map entry reaches a real page and section";
+// screen and the signed-out home. Every other screen's ? target is the sweep "every app screen has the ?"; that each target exists is "every map entry reaches a real page and section";
 // the tap itself is shared code (nav.js jcHelp + api.js's one click listener), proved by the new-tab tests (row 6/7).
 test("HLF: the ? on the Events list and on an event lands on its Help section (EN + AR)", async ({ page }) => {
   await stubBackend(page, { rpc: on(eventsBackend().rpc) });
@@ -51,7 +50,7 @@ test("HLF: every map entry reaches a real page and section (EN + AR)", async ({ 
   const map = await page.evaluate(() => JC_HELP_PAGE);
   expect(Object.keys(map).sort()).toEqual(["admin", "borrow", "claim", "community", "court", "courts", "event", "events", "home", "hub",
     "homeapp", "join", "marketplace", "mkmine", "mkpost", "pet", "petedit", "pets", "pin", "reset", "signin", "start", "cats",
-    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup", "terms"].sort());
+    "adminlock", "catreport", "catvol", "catcoord", "cminfo", "loop", "catpub", "mkgroup", "terms", "account", "invite"].sort());
   for (const [key, target] of Object.entries(map)) {
     const url = await page.evaluate((k) => jcHelpUrl(k), key);
     expect(url, key).toMatch(re(target));
@@ -111,75 +110,138 @@ test("HLF: the ? on the signed-out Commons home lands on its Help page (EN + AR)
 });
 
 // ---------- row 1b (+ 5): one ? on every app screen, before the language button; none on Help, legal, module-off ----------
-test("HLF: every app screen has the ? (EN + AR)", async ({ page }) => {
-  await page.clock.install({ time: MK_TIME });
-  await stubBackend(page, { rpc: on(Object.assign({}, eventsBackend().rpc, courtsBackend().rpc, petsBackend().rpc,
-    communityBackend().rpc, mkBackend().rpc, adminBackend().rpc)) });
-  await signIn(page);
-  const at = async (what, href, go) => {
-    await go();
-    await expect(page.locator("#jcHelpBtn"), what).toHaveAttribute("href", re(href));
-    await oneQ(page, what);
+// HCR row 6: every screen of its contract's "Screen → Help section" table is a step here or in the account sweep below, in
+// each language. A test per language and group of screens, so a slow or broken screen never costs another group its check.
+const inLang = (page, lang) => page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+for (const lang of ["en", "ar"]) {
+  // every module on, signed in. as: { me, invite }: a member at another stage (no home, no pin), an invite's answer
+  const sweep = async (page, as = {}) => {
+    await inLang(page, lang);
+    await page.clock.install({ time: MK_TIME });
+    const base = Object.assign({}, eventsBackend().rpc, courtsBackend().rpc, petsBackend().rpc,
+      communityBackend().rpc, mkBackend().rpc, adminBackend().rpc);
+    await stubBackend(page, { rpc: on(Object.assign({}, base, {
+      jc_me_get: (a, c) => (as.me && c.signedIn ? ok(as.me) : base.jc_me_get ? base.jc_me_get(a, c) : c.signedIn ? ok(MEMBER) : raise("NOT_SIGNED_IN")),
+      jc_invite_accept_v2: () => as.invite(),
+      jc_home_pin_set: () => { as.me = MEMBER; return ok(MEMBER); },
+      jc_push_status: () => ok({ public_key: as.me === MEMBER_NO_PIN ? "BPkTestKey" : null, this_device: false, devices: 0, kinds: [] }),   // a key: Stay in the Loop shows
+    })) });
+    await signIn(page);
+    return (what, target, go) => screenHelp(page, what, target, lang, go);
   };
-  for (const lang of ["en", "ar"]) {
-    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-    const L = (w) => w + " (" + lang + ")";
-    await at(L("Commons home"), "home/#commons-home", async () => { await page.goto(""); await expect(page.locator("#hub")).toBeVisible(); });
-    await at(L("Events list"), "events/", async () => { await page.goto("events/"); await expect(page.locator(`#view a[href*="${LIVE_ID}"]`).first()).toBeVisible(); });
-    await at(L("an event"), "events/#map", async () => { await page.locator(`#view a[href*="${LIVE_ID}"]`).first().click(); await expect(page.locator("#jcBackBtn")).toBeVisible(); });
-    await at(L("back on Events"), "events/", async () => { await page.locator("#jcBackBtn").click(); await expect(page.locator("#jcBackBtn")).toHaveCount(0); });
-    await at(L("Bookings list"), "bookings/", async () => { await page.goto("bookings/"); await expect(page.locator(`[data-open="${COURT_ID}"]`)).toBeVisible(); });
-    await at(L("a place"), "bookings/#book", async () => { await page.locator(`[data-open="${COURT_ID}"]`).click(); await expect(page.locator("#bkSlots")).toBeVisible(); });
-    await at(L("Pets list"), "pets/", async () => { await page.goto("pets/"); await expect(page.locator("#ptList [data-open]").first()).toBeVisible(); });
-    await at(L("a pet"), "pets/#report-seeing", async () => { await page.locator("#ptList [data-open]").first().click(); await expect(page.locator("#ptFacts")).toBeVisible(); });
-    await at(L("adding a pet"), "pets/#add-pet", async () => { await page.goto("pets/?tab=mine"); await page.locator("#ptAdd").click(); await expect(page.locator("#ptName")).toBeVisible(); });
-    await at(L("editing a pet"), "pets/#add-pet", async () => {
+
+  test(`HLF: every app screen has the ? (${lang}): Commons home, Events, My Home, Organizer Tools`, async ({ page }) => {
+    const at = await sweep(page);
+    const picked = (id) => expect(page.locator("#" + id)).toHaveAttribute("aria-selected", "true");
+    await at("Commons home", "home/#commons-home", async () => { await page.goto(""); await expect(page.locator("#hub")).toBeVisible(); });
+    await at("Events list", "events/", async () => { await page.goto("events/"); await expect(page.locator(`#view a[href*="${LIVE_ID}"]`).first()).toBeVisible(); });
+    await at("an event: Map", "events/#map", async () => { await page.locator(`#view a[href*="${LIVE_ID}"]`).first().click(); await picked("tab-map"); });
+    await at("back on Events", "events/", async () => { await page.locator("#jcBackBtn").click(); await expect(page.locator("#jcBackBtn")).toHaveCount(0); });
+    const tab = (id) => async () => { await page.goto("events/?id=" + LIVE_ID + "&tab=" + id); await picked("tab-" + id); };
+    await at("an event: List", "events/#map", tab("list"));
+    await at("an event: Sign Up", "events/#map", tab("mine"));
+    await at("My Home: Household", "home/#my-home", async () => { await page.goto("home/"); await picked("mh-household"); });
+    await at("My Home: Account", "home/#my-home", async () => { await page.goto("home/?tab=account"); await picked("mh-account"); await expect(page.locator("#dname")).toBeVisible(); });
+    await at("My Home: App", "home/#app", async () => { await page.goto("home/?tab=app"); await picked("mh-app"); await expect(page.locator("#install")).toBeVisible(); });
+    await at("Fix House Details", "getting-started/#claim-home", async () => { await page.goto("home/"); await page.locator("#toEdit").click(); await expect(page.locator("#number")).toBeVisible(); });
+    await at("Organizer Tools: locked", "organizers/#get-access", async () => { await page.goto("admin/"); await expect(page.locator("#code")).toBeVisible(); });
+    await at("Organizer Tools: unlocked", "organizers/", async () => {
+      await page.locator("#code").fill("COMMUNITY-1"); await page.locator("#go").click();
+      await expect(page.locator("#code")).toHaveCount(0); await expect(page.locator("#newEv")).toBeVisible();
+    });
+    await at("Account: already signed in", "getting-started/#sign-in", async () => { await page.goto("account/"); await expect(page.locator("#signOut")).toBeVisible(); });
+  });
+
+  test(`HLF: every app screen has the ? (${lang}): Bookings, Pets, The Community, Marketplace`, async ({ page }) => {
+    const at = await sweep(page);
+    await at("Bookings list", "bookings/", async () => { await page.goto("bookings/"); await expect(page.locator(`[data-open="${COURT_ID}"]`)).toBeVisible(); });
+    await at("a place", "bookings/#book", async () => { await page.locator(`[data-open="${COURT_ID}"]`).click(); await expect(page.locator("#bkSlots")).toBeVisible(); });
+    await at("Pets list", "pets/", async () => { await page.goto("pets/"); await expect(page.locator("#ptList [data-open]").first()).toBeVisible(); });
+    await at("a pet", "pets/#report-seeing", async () => { await page.locator("#ptList [data-open]").first().click(); await expect(page.locator("#ptFacts")).toBeVisible(); });
+    await at("adding a pet", "pets/#add-pet", async () => { await page.goto("pets/?tab=mine"); await page.locator("#ptAdd").click(); await expect(page.locator("#ptName")).toBeVisible(); });
+    await at("editing a pet", "pets/#add-pet", async () => {
       await page.goto("pets/?tab=mine"); await page.locator("#ptMine [data-pet]").first().click();
       await page.locator("#ptEdit").click(); await expect(page.locator("#ptName")).toBeVisible();
     });
-    await at(L("The Community"), "community/", async () => { await page.goto("community/"); await expect(page.locator("#cmTab_homes")).toBeVisible(); });
-    await at(L("a Community info page"), "community/#info", async () => {
+    await at("The Community", "community/", async () => { await page.goto("community/"); await expect(page.locator("#cmTab_homes")).toBeVisible(); });
+    await at("a Community info page", "community/#info", async () => {
       await page.locator("#cmTab_info").click(); await page.locator("#cmInfo .setrow[data-page]").first().click(); await expect(page.locator("#jcBackBtn")).toBeVisible();
     });
-    await at(L("Marketplace"), "marketplace/#buy-sell", () => mkList(page));
-    await at(L("a sale listing"), "marketplace/#buy-sell", async () => { await page.locator("#mkList [data-open]").first().click(); await expect(page).toHaveURL(/listing=/); });
-    await at(L("Borrow"), "marketplace/#borrow", () => mkList(page, "borrow"));
-    await at(L("My Listings"), "marketplace/#my-listings", () => mkList(page, "mine"));
-    await at(L("Buy & Sell, by its tab"), "marketplace/#buy-sell", () => page.locator("#mktab-sell").click());   // a tab redraws in place
-    await at(L("Borrow, by its tab"), "marketplace/#borrow", () => page.locator("#mktab-borrow").click());
-    await at(L("a borrow listing"), "marketplace/#borrow", async () => { await page.locator("#mkList [data-open]").first().click(); await expect(page).toHaveURL(/listing=/); });
-    await at(L("a new listing"), "marketplace/#post-listing", async () => { await mkList(page); await page.locator("#mkPost").click(); await expect(page.locator("#mkTitle")).toBeVisible(); });
-    await at(L("My Home"), "home/#my-home", async () => { await page.goto("home/"); await expect(page.locator("#view h1")).toBeVisible(); });
-    await at(L("My Home → Account"), "home/#my-home", async () => { await page.goto("home/?tab=account"); await expect(page.locator("#dname")).toBeVisible(); });
-    await at(L("My Home → App"), "home/#app", async () => { await page.goto("home/?tab=app"); await expect(page.locator("#install")).toBeVisible(); });
-    if (lang === "en") {          // unlocked for the rest of this visit (the lock screen in Arabic: its own row-1 test)
-      await at(L("Organizer Tools lock screen"), "organizers/#get-access", async () => { await page.goto("admin/"); await expect(page.locator("#code")).toBeVisible(); });
-      await at(L("Organizer Tools"), "organizers/", async () => {
-        await page.locator("#code").fill("COMMUNITY-1"); await page.locator("#go").click(); await expect(page.locator("#code")).toHaveCount(0);
-      });
-    } else await at(L("Organizer Tools"), "organizers/", async () => { await page.goto("admin/"); await expect(page.locator("#newEv")).toBeVisible(); });
-    await at(L("Account (signed in)"), "getting-started/#sign-in", async () => { await page.goto("account/"); await expect(page.locator("#signOut")).toBeVisible(); });
-  }
-});
+    const byTab = (t) => async () => { await page.locator("#mktab-" + t).click(); await expect(page.locator("#mktab-" + t)).toHaveAttribute("aria-selected", "true"); };
+    await at("Marketplace", "marketplace/#buy-sell", () => mkList(page));
+    await at("a sale listing", "marketplace/#buy-sell", async () => { await page.locator("#mkList [data-open]").first().click(); await expect(page).toHaveURL(/listing=/); });
+    await at("Borrow", "marketplace/#borrow", () => mkList(page, "borrow"));
+    await at("My Listings", "marketplace/#my-listings", () => mkList(page, "mine"));
+    await at("Buy & Sell, by its tab", "marketplace/#buy-sell", byTab("sell"));   // a tab redraws in place
+    await at("Borrow, by its tab", "marketplace/#borrow", byTab("borrow"));
+    await at("a borrow listing", "marketplace/#borrow", async () => { await page.locator("#mkList [data-open]").first().click(); await expect(page).toHaveURL(/listing=/); });
+    await at("a new listing", "marketplace/#post-listing", async () => { await mkList(page); await page.locator("#mkPost").click(); await expect(page.locator("#mkTitle")).toBeVisible(); });
+  });
 
-test("HLF: every account step has the ? (EN + AR)", async ({ page }) => {
-  await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON) } });
-  await page.goto("account/");
-  for (const lang of ["en", "ar"]) {
-    await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-    const steps = [
-      ["Sign In", "getting-started/#sign-in", async () => { await page.goto("account/"); await expect(page.locator("#email")).toBeVisible(); }],
-      ["Forgot password", "getting-started/#forgot-password", async () => { await page.locator("#toForgot").click(); await expect(page.locator("#email")).toBeVisible(); }],
-      ["Join: code", "getting-started/#code", async () => { await page.goto("account/?view=join"); await expect(page.locator("#code")).toBeVisible(); }],
-      ["Join: account", "getting-started/#code", async () => { await page.locator("#code").fill("ANY"); await page.locator("#go").click(); await expect(page.locator("#dname")).toBeVisible(); }],
-    ];
-    for (const [what, href, go] of steps) {
-      await go();
-      await expect(page.locator("#jcHelpBtn"), what).toHaveAttribute("href", re(href));
-      await oneQ(page, what + " (" + lang + ")");
-    }
-  }
-});
+  test(`HLF: every app screen has the ? (${lang}): claim, household invite, pin, Stay in the Loop`, async ({ page }) => {
+    const as = {}, at = await sweep(page, as);
+    as.me = MEMBER_NO_HOME;
+    await at("Claim Your Home", "getting-started/#claim-home", async () => { await page.goto("home/"); await expect(page.locator("#number")).toBeVisible(); });
+    const toInvite = async () => { await page.goto("home/?invite=TOKEN_abcdefghijklmnop"); await expect(page.locator("#inviteYes")).toBeVisible(); };
+    const answer = async (r, says) => {
+      as.invite = r; await toInvite();
+      await page.locator("#cnsHome").check(); await page.locator("#inviteYes").click();
+      await expect(page.locator("#inviteYes")).toHaveCount(0); await expect(page.locator("#msg")).toHaveClass(says);
+    };
+    await at("Household Invite", "home/#household", toInvite);
+    await at("invite result: waiting for approval", "home/#household", () => answer(() => ok({ status: "pending_approval" }), /ok/));
+    await at("invite result: an error", "home/#household", () => answer(() => raise("BAD_INVITE"), /err/));
+    as.me = MEMBER_NO_PIN;
+    await at("Pin Your Home", "getting-started/#pin-home", async () => { await page.goto("home/"); await expect(page.locator("#savePin")).toBeVisible(); });
+    await at("Stay in the Loop", "notifications/#turn-on", async () => { await page.locator("#savePin").click(); await expect(page.locator("#loop")).toBeVisible(); });
+  });
+
+  // as.me: a member who owes a name, new terms, or belongs elsewhere
+  const account = async (page, as = {}) => {
+    await inLang(page, lang);
+    await stubBackend(page, { rpc: { jc_config_get: () => ok(ALL_ON), jc_me_get: (a, c) => (c.signedIn ? ok(as.me || MEMBER) : raise("NOT_SIGNED_IN")) } });
+    return (what, target, go) => screenHelp(page, what, target, lang, go);
+  };
+
+  test(`HLF: every account step has the ? (${lang}): signed out`, async ({ page }) => {
+    const at = await account(page);
+    await at("Commons, signed out", "getting-started/", async () => { await page.goto(""); await expect(page.locator("#picker")).toBeVisible(); });
+    await at("Sign In", "getting-started/#sign-in", async () => { await page.goto("account/"); await expect(page.locator("#toForgot")).toBeVisible(); });
+    await at("Forgot password", "getting-started/#forgot-password", async () => {
+      await page.locator("#toForgot").click(); await expect(page.locator("#password")).toHaveCount(0); await expect(page.locator("#email")).toBeVisible();
+    });
+    await at("Join: community code", "getting-started/#code", async () => { await page.goto("account/?view=join"); await expect(page.locator("#code")).toBeVisible(); });
+    await at("Join: Create Your Account", "getting-started/#account", async () => { await page.locator("#code").fill("ANY"); await page.locator("#go").click(); await expect(page.locator("#dname")).toBeVisible(); });
+  });
+
+  test(`HLF: every account step has the ? (${lang}): steps a member is sent back to`, async ({ page }) => {
+    const as = {}, at = await account(page, as);
+    await signIn(page);
+    await at("Your Name", "getting-started/#account", async () => {
+      as.me = Object.assign({}, MEMBER, { account: Object.assign({}, MEMBER.account, { name_needed: true }) });
+      await page.goto("account/"); await expect(page.locator("#dname")).toBeVisible();
+    });
+    await at("Already in Another Community", "getting-started/#account", async () => {
+      as.me = Object.assign({}, MEMBER, { community: "e2e" });
+      await page.goto("account/?community=jubail&view=join"); await expect(page.locator("#elsewhereMsg")).toBeVisible();
+    });
+    await at("the terms changed", "getting-started/#terms-change", async () => {
+      as.me = Object.assign({}, MEMBER, { consent: { needed: true, version: "2026-12-23", upcoming: null } });
+      await page.goto("account/?view=consent"); await expect(page.locator("#rcnNew")).toBeVisible();
+    });
+  });
+
+  test(`HLF: every account step has the ? (${lang}): a new password from a reset link`, async ({ page }) => {
+    const at = await account(page);
+    await page.goto("account/"); await page.locator("#toForgot").click();
+    await expect(page.locator("#password")).toHaveCount(0);
+    await page.locator("#email").fill("a@example.com"); await page.locator("#go").click();
+    await expect(page.locator("#msg")).toHaveClass(/ok/);
+    await at("new password", "getting-started/#forgot-password", async () => {
+      await page.goto("account/?code=reset-code-1"); await expect(page.locator("#password")).toBeVisible(); await expect(page.locator("#email")).toHaveCount(0);
+    });
+  });
+}
 
 test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
   const off = Object.assign({}, ALL_ON, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: false }])) });
@@ -241,9 +303,10 @@ test("HLF: Help opens in a new tab, typed input not lost: Join (? and footer)", 
   await page.locator("#go").click();
   await expect(page.locator("#dname")).toBeVisible();
   await page.locator("#dname").fill("Sara");
-  await opensNewTab(page, "#jcHelpBtn", "getting-started/#code");
+  const target = "getting-started/#account";
+  await opensNewTab(page, "#jcHelpBtn", target);
   await expect(page.locator("#dname")).toHaveValue("Sara");
-  await opensNewTab(page, "#ftHelp", "getting-started/#code");
+  await opensNewTab(page, "#ftHelp", target);
   await expect(page.locator("#dname")).toHaveValue("Sara");
 });
 
