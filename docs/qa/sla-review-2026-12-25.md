@@ -76,7 +76,9 @@ days: that covers the old values in backups made before the apply.
 - `s64_ret_retention` RT01, RT03, RT04 run in part 2 of the suite: an event closed 31 days ago has its answers cleared, one closed 29 days
   ago and a live one keep every answer. This branch changes no clean-up function.
 - Download: `downloadCsv` (`commons/admin/events.js`) builds the file from the list SL09 checks. `git diff origin/main -- commons/` is empty.
-  Its browser test, `admin-signups.spec.js` "CSV: every row incl. withdrawn …", runs on GitHub.
+  Its browser test is `admin-signups.spec.js` "CSV: every row incl. withdrawn …". GitHub doesn't start browser tests for a database-only pull
+  request, so they were started by hand on `dd6d059`: run 51772319951. Green: Chromium 926 + 926, WebKit 604 + 604 + 604; the
+  CSV test passed in both.
 
 ## Intent check
 First version (`aabf656c`): FIX. It asked for proof that real sign-ups are untouched, that answers stay 30 days and that the download still
@@ -96,3 +98,36 @@ Database: safe to apply, 0 critical, 0 high. Security: 0 critical, 0 high, 0 med
 | Database | Low | The base md5 is checked by hand | Re-read just before the apply |
 | Security | Low | The header didn't say a rollback brings the leak back | **Fixed** |
 | Security | Low, older than this change | The totals kept after an event include counts of pick-one and yes/no answers; with very few homes a count can point to one | Zeeshan's call, not part of SLA |
+
+**Second code review, at dd6d059: 0 critical, 0 high, 1 medium.** The high and the list are confirmed fixed. Medium: the download test named
+in row 14 would not start by itself on this pull request. **Fixed**: started by hand, see above. All contract rows FOLLOWED, apart from 4, 12 and
+14, whose live and browser proofs came after it.
+
+## Rehearsal of the final version
+Parts 1 + 2 with the migration at `dd6d059`: `ALL_TESTS_PASSED` 1869 + 1995 = 3864.
+
+## Applied live, 2026-12-25 14:41 (Abu Dhabi)
+One transaction with its history row, with stops that would have cancelled it if the base function, any sign-up or any other log data had differed.
+
+| | Just before | Just after | 14:45 |
+|---|---|---|---|
+| md5 of `jc_event_signup` | `cb80ac50…` | `f8b62269…` (as rehearsed) | same |
+| `signup` rows with a value other than `"in"` | 6 | 0 | 0 |
+| Log rows | 25 | 25 | 25 |
+| Real sign-ups (`jc_event_entries`), count and md5 of whole rows | 6, `d052191d…` | 6, `d052191d…` | 6, `d052191d…` |
+
+(The md5 differs from the rehearsal table's because the rows are joined differently before hashing; compare it within this table only.)
+- Signed-in members can still run the function, signed-out visitors can't. History row `20261225120000` is there.
+- Suite on the live schema, no migration argument, with TAP's `s76`: `ALL_TESTS_PASSED` 1951 + 1931 = **3882**. No test community left.
+- Security advisors: identical to the scan after TAP, apart from the time of the scan.
+
+## Plan conformance
+| Plan row | Plan said | FOLLOWED / NOT FOLLOWED | Evidence |
+|---|---|---|---|
+| 1, 2 | No answers in the log; each sign-up still logged | FOLLOWED | `s77` SL01 to SL04 |
+| 3, 4 | Old copies blanked; real sign-ups untouched | FOLLOWED | The table above; SL05 to SL09 |
+| 5, 6, 7 | Readers work; function otherwise the same; every log read | FOLLOWED | SL10 to SL14; the lists above |
+| 8, 9, 10 | Test fails on the old body; rehearsed; rollback works | FOLLOWED | Rehearsal tables |
+| 11 | No Help or Policy change | FOLLOWED | Texts quoted above |
+| 12 | Live | FOLLOWED | The table above |
+| 13, 14 | 30 days kept; download complete | FOLLOWED | `s64` RT01, RT03, RT04; SL09; run 51772319951 |
