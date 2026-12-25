@@ -92,8 +92,11 @@ html[dir="rtl"] .chev{transform:scaleX(-1)}
   text-decoration:none; color:var(--jc-ink); background:var(--jc-surface); border:1px solid var(--jc-line);
   border-radius:var(--jc-radius); padding:12px}
 a.tile:active{background:var(--jc-surface-2)}
-.tile.off b, .tile.off .ico{opacity:.7}
-.tile .row1{display:flex; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
+.tile.off b, .tile.off .ico, .explain li.off b, .explain li.off .ico{opacity:.7}
+/* Coming Soon, on a tile and in What You Can Do Here: the rebrand's neutral label (HCR-08; RBR stage 3 brings the other chips) */
+.chip.soon{display:inline-flex; align-items:center; padding:3px 9px; font-size:12px; font-weight:700; line-height:1.35; white-space:nowrap}
+.explain .chip.soon{margin-top:4px}   /* clear of the text line above when it wraps */
+.tile .row1{display:flex; flex-wrap:wrap; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
 .tile b{font-size:15px; line-height:1.25}
 /* a tile's fixed line; a community card's second line; a front-door section's line (RBR) */
 .tile small, .clist .names small, .fdlist small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}

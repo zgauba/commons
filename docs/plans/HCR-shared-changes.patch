@@ -1,0 +1,362 @@
+--- a/commons/account/account.js
++++ b/commons/account/account.js
+@@ -238,10 +238,10 @@
+ };
+ 
+ var current = "signin";
+-/* "?" help per step (D): sign-in, joining (code + account), password reset (forgot + new password), Stay in the loop,
+-   and the other steps (already a member, signed in elsewhere) → sign-in */
+-var HELP = { signin: "signin", code: "join", account: "join", name: "join", forgot: "reset", recover: "reset",
+-  loop: "loop", elsewhere: "signin", member: "signin", consent: "terms" };   /* every step has the ? (Zeeshan 2026-12-20) */
++/* "?" help per step (D): sign-in (and already a member), the community code, your account (creating it, your name, already
++   in another community), password reset (forgot + new password), Stay in the loop */
++var HELP = { signin: "signin", code: "join", account: "account", name: "account", forgot: "reset", recover: "reset",
++  loop: "loop", elsewhere: "account", member: "signin", consent: "terms" };   /* every step has the ? (Zeeshan 2026-12-20) */
+ function show(name){
+   jcRcnPrompt(name === "consent");   /* RCN: <html data-jc-prompt="rcn"> only while the consent screen shows (FRM-c reads it) */
+   current = name; VIEWS[name]();
+--- a/commons/assets/api.js
++++ b/commons/assets/api.js
+@@ -485,6 +485,7 @@
+   marketplace: "marketplace/#buy-sell", borrow: "marketplace/#borrow", mkmine: "marketplace/#my-listings", mkpost: "marketplace/#post-listing",
+   home: "home/#my-home", homeapp: "home/#app", claim: "getting-started/#claim-home", pin: "getting-started/#pin-home", hub: "home/#commons-home", start: "getting-started/",
+   signin: "getting-started/#sign-in", join: "getting-started/#code", reset: "getting-started/#forgot-password", admin: "organizers/",
++  account: "getting-started/#account", invite: "home/#household",
+   adminlock: "organizers/#get-access", catreport: "cats/#report-stray", catvol: "cats/#volunteers", catcoord: "cats/#coordinators",
+   cminfo: "community/#info", loop: "notifications/#turn-on", catpub: "cats/#what", mkgroup: "marketplace/#organizers" };
+ var JC_HELP_KEY = null;                    /* this screen's key; null = the Help index */
+--- a/commons/assets/strings/admin.js
++++ b/commons/assets/strings/admin.js
+@@ -9,7 +9,7 @@
+     adm_scopes: "Unlocked: {s}",
+     scope_community: "Community admin",
+     adm_event_admin_sub: "You help run these events.",
+-    adm_publish_note: "A community admin publishes it.",
++    adm_publish_note: "An event organizer or a community admin publishes it.",
+     adm_add_code: "Enter Another Code",
+     adm_admins: "Admins",
+     adm_admins_title: "Event Admins",
+@@ -23,8 +23,8 @@
+     /* R4b-1a — admins at every level (Admins screen + invite landing) */
+     adm_ad_open: "Admins",
+     adm_ad_title: "Admins",
+-    adm_ad_sub: "Everyone who helps run the community, by name. Add a member by their email, or send a one-time invite link; remove anyone with one tap.",
+-    adm_ad_warn_two: "Fewer than two community admins were added by invite. Invite a second one from a different household, so the community is never left without an admin.",
++    adm_ad_sub: "Everyone who helps run the community, by name. Add a member by their email, or send a one-time invite link. Removing someone asks you to confirm first.",
++    adm_ad_warn_two: "Fewer than two community admins are added by name. Add a second one from a different household, so the community is never left without an admin.",
+     adm_ad_scope_community: "Community admins",
+     adm_ad_scope_events: "Event organizers",
+     adm_ad_scope_bookings: "Bookings admins",
+@@ -106,7 +106,7 @@
+     adm_opened: "Sign-ups are open.",
+     adm_paused: "Sign-ups are paused.",
+     adm_close: "Close Event",
+-    adm_close_help: "Closing ends the event: sign-ups stop, the numbers are kept under Past, and nothing is deleted. Type {slug} to confirm.",
++    adm_close_help: "Closing ends the event: sign-ups stop and the numbers are kept under Past. Answers and notes are cleared after 30 days. Type {slug} to confirm.",
+     adm_close_go: "Close It",
+     adm_closed_ok: "Closed. {n} homes took part.",
+     adm_numbers: "See the Numbers",
+@@ -126,7 +126,7 @@
+     adm_code_join: "Join code (residents)",
+     adm_code_community: "Community admin code",
+     adm_rotate: "Change",
+-    adm_rotate_confirm: "Change the {s}? The old code stops working now, and everyone who unlocked with it loses access. Admins added by invite keep theirs.",
++    adm_rotate_confirm: "Change the {s}? The old code stops working now, and everyone who unlocked with it loses access. Admins added by email or invite keep theirs.",
+     adm_new_code: "New {s}:",
+     adm_copy: "Copy",
+     adm_copied: "Copied",
+@@ -204,7 +204,7 @@
+     adm_pm_event_ok: "{h} is pinned here for this event.",
+     adm_pm_reset_ok: "{h} uses the home's own pin again.",
+     adm_csv: "Download Sign-Ups (CSV)",
+-    adm_csv_help: "The file has unit numbers, answers and notes. Share it only with the people running the event.",
++    adm_csv_help: "The file has unit numbers, map locations, answers, notes and sign-up times, including homes that withdrew. Share it only with the people running the event.",
+     adm_banner: "Announcement",
+     adm_fb_title: "Feedback Inbox",
+     adm_owner_sub: "You run Commons: feedback from every community comes here.",
+@@ -273,7 +273,7 @@
+     adm_h_notices: "Notices ({n})",
+     adm_h_notices_none: "No open notices.",
+     adm_h_notices_failed: "Couldn't load the notices.",
+-    adm_h_n_departure: "A household left. If they knew the community code, consider changing it.",
++    adm_h_n_departure: "Someone left this home. If they knew the community code, consider changing it.",
+     adm_h_n_pin_flag: "This home's pin looks far from its village. Check it, or ask the household.",
+     adm_h_n_over_cap: "An invite went over the household's member limit.",
+     adm_h_n_other: "Needs a look.",
+@@ -382,10 +382,10 @@
+     adm_md_open: "Modules",
+     adm_row_modules_d: "Switch each section on or off for residents",
+     adm_md_title: "Modules",
+-    adm_md_sub: "Residents see only the sections that are on. Switching one off deletes nothing; switch it back on and everything is still there.",
++    adm_md_sub: "Residents can open only the sections that are on. Some that are off show as Coming Soon on the Commons home. Switching one off deletes nothing; switch it back on and everything is still there.",
+     adm_md_on: "On",
+     adm_md_off: "Off",
+-    adm_md_off_q: "Switch {m} off? Residents won't see it until you switch it back on. Nothing is deleted.",
++    adm_md_off_q: "Switch {m} off? Residents can't open it until you switch it back on. Nothing is deleted.",
+     adm_md_on_q: "Switch {m} on? Residents will see it straight away.",
+     adm_md_now_off: "{m} is now off.",
+     adm_md_now_on: "{m} is now on.",
+@@ -409,7 +409,7 @@
+     adm_scopes: "مفتوح: {s}",
+     scope_community: "مشرف المجتمع",
+     adm_event_admin_sub: "تساعد في إدارة هذه الفعاليات.",
+-    adm_publish_note: "ينشرها مشرف المجتمع.",
++    adm_publish_note: "ينشرها منظّم فعاليات أو مشرف مجتمع.",
+     adm_add_code: "أدخل رمزاً آخر",
+     adm_admins: "المشرفون",
+     adm_admins_title: "مشرفو الفعالية",
+@@ -423,8 +423,8 @@
+     /* R4b-1a — DRAFT, pending Arabic review */
+     adm_ad_open: "المشرفون",
+     adm_ad_title: "المشرفون",
+-    adm_ad_sub: "كل من يساعد في إدارة المجتمع، بالاسم. أضف عضواً ببريده الإلكتروني، أو أرسل رابط دعوة يُستخدم مرة واحدة، وأزل أي شخص بلمسة واحدة.",
+-    adm_ad_warn_two: "أقل من مشرفَين للمجتمع أُضيفا بدعوة. ادعُ مشرفاً ثانياً من منزل آخر، حتى لا يبقى المجتمع بلا مشرف أبداً.",
++    adm_ad_sub: "كل من يساعد في إدارة المجتمع، بالاسم. أضف عضواً ببريده الإلكتروني، أو أرسل رابط دعوة يُستخدم مرة واحدة. وعند إزالة أي شخص يُطلب منك التأكيد أولاً.",
++    adm_ad_warn_two: "أقل من مشرفَين للمجتمع مضافان بالاسم. أضف مشرفاً ثانياً من منزل آخر، حتى لا يبقى المجتمع بلا مشرف أبداً.",
+     adm_ad_scope_community: "مشرفو المجتمع",
+     adm_ad_scope_events: "منظمو الفعاليات",
+     adm_ad_scope_bookings: "مشرفو الحجوزات",
+@@ -505,7 +505,7 @@
+     adm_opened: "التسجيل مفتوح.",
+     adm_paused: "التسجيل متوقف مؤقتاً.",
+     adm_close: "إغلاق الفعالية",
+-    adm_close_help: "الإغلاق ينهي الفعالية: يتوقف التسجيل، وتُحفظ الأرقام ضمن السابقة، ولا يُحذف شيء. اكتب {slug} للتأكيد.",
++    adm_close_help: "الإغلاق ينهي الفعالية: يتوقف التسجيل وتُحفظ الأرقام ضمن السابقة. تُمسح الإجابات والملاحظات بعد 30 يوماً. اكتب {slug} للتأكيد.",
+     adm_close_go: "أغلقها",
+     adm_closed_ok: "أُغلقت. شارك {n} منزل.",
+     adm_numbers: "عرض الأرقام",
+@@ -525,7 +525,7 @@
+     adm_code_join: "رمز الانضمام (السكان)",
+     adm_code_community: "رمز مشرف المجتمع",
+     adm_rotate: "تغيير",
+-    adm_rotate_confirm: "تغيير {s}؟ سيتوقف الرمز القديم الآن، وسيفقد كل من فتح به صلاحيته. يحتفظ المشرفون المضافون بدعوة بصلاحياتهم.",
++    adm_rotate_confirm: "تغيير {s}؟ سيتوقف الرمز القديم الآن، وسيفقد كل من فتح به صلاحيته. يحتفظ المشرفون المضافون بالبريد أو بدعوة بصلاحياتهم.",
+     adm_new_code: "{s} الجديد:",
+     adm_copy: "نسخ",
+     adm_copied: "تم النسخ",
+@@ -603,7 +603,7 @@
+     adm_pm_event_ok: "ثُبّت {h} هنا لهذه الفعالية.",
+     adm_pm_reset_ok: "يستخدم {h} دبوس المنزل مجددًا.",
+     adm_csv: "نزّل التسجيلات (CSV)",
+-    adm_csv_help: "يحتوي الملف على أرقام الوحدات والإجابات والملاحظات. شاركه فقط مع منظّمي الفعالية.",
++    adm_csv_help: "يحتوي الملف على أرقام الوحدات ومواقعها على الخريطة والإجابات والملاحظات وأوقات التسجيل، ومنها المنازل المنسحبة. شاركه فقط مع منظّمي الفعالية.",
+     adm_banner: "الإعلان",
+     adm_fb_title: "صندوق الملاحظات",
+     adm_owner_sub: "أنت من يدير كومنز: تصل إليك ملاحظات كل المجتمعات هنا.",
+@@ -672,7 +672,7 @@
+     adm_h_notices: "التنبيهات ({n})",
+     adm_h_notices_none: "لا تنبيهات مفتوحة.",
+     adm_h_notices_failed: "تعذّر تحميل التنبيهات.",
+-    adm_h_n_departure: "غادرت أسرة. إن كانت تعرف رمز المجتمع، فكّر في تغييره.",
++    adm_h_n_departure: "غادر أحد الأعضاء هذا المنزل. إن كان يعرف رمز المجتمع، فكّر في تغييره.",
+     adm_h_n_pin_flag: "يبدو دبوس هذا المنزل بعيداً عن قريته. تحقّق منه أو اسأل الأسرة.",
+     adm_h_n_over_cap: "تجاوزت دعوة الحد الأقصى لأفراد الأسرة.",
+     adm_h_n_other: "يحتاج إلى نظرة.",
+@@ -680,7 +680,7 @@
+     adm_h_n_moderation_spike: "إشراف كثير خلال آخر 24 ساعة: أُرشف {a} حيوان، واستُعيد {r}، وأُخفيت {h} مشاهدة، وأُظهرت {u} مجدداً. راجع سجل الإدارة وتحدّث مع منظّمي الحيوانات الأليفة إن بدا الأمر خاطئاً.",
+     adm_h_n_event: "فعالية",
+     adm_h_n_event_ended: "انتهت. تُغلق تلقائيًا {t} وتُحفظ أرقامها. التاريخ خطأ؟ غيّر وقت نهايتها.",
+-    adm_h_n_autoclose_failed: "تعذّر إغلاقها تلقائيًا. أغلقها من أدوات المنظّم ← الفعاليات.",
++    adm_h_n_autoclose_failed: "تعذّر إغلاقها تلقائيًا. أغلقها من أدوات المنظمين ← الفعاليات.",
+     adm_h_n_push_failed: "تعذّر إرسال إشعار إلى قائمة الانتظار. لم يتعطل شيء لدى الجيران؛ أبلغ مالك المنصة.",
+     adm_h_no_home: "المنزل لم يعد مدرجاً",
+     adm_h_resolve: "تمت المعالجة",
+@@ -781,10 +781,10 @@
+     adm_md_open: "تشغيل الأقسام",
+     adm_row_modules_d: "شغّل كل قسم أو أوقفه للسكان",
+     adm_md_title: "تشغيل الأقسام",
+-    adm_md_sub: "يرى السكان الأقسام المشغّلة فقط. إيقاف قسم لا يحذف شيئًا؛ أعد تشغيله وستجد كل شيء كما كان.",
++    adm_md_sub: "لا يفتح السكان إلا الأقسام المشغّلة. وتظهر بعض الأقسام المتوقفة بعلامة «قريباً» في الصفحة الرئيسية. إيقاف قسم لا يحذف شيئًا؛ أعد تشغيله وستجد كل شيء كما كان.",
+     adm_md_on: "يعمل",
+     adm_md_off: "متوقف",
+-    adm_md_off_q: "إيقاف {m}؟ لن يراه السكان حتى تعيد تشغيله. لن يُحذف أي شيء.",
++    adm_md_off_q: "إيقاف {m}؟ لن يتمكن السكان من فتحه حتى تعيد تشغيله. لن يُحذف أي شيء.",
+     adm_md_on_q: "تشغيل {m}؟ سيراه السكان فورًا.",
+     adm_md_now_off: "{m} متوقف الآن.",
+     adm_md_now_on: "{m} يعمل الآن.",
+--- a/commons/assets/strings/events.js
++++ b/commons/assets/strings/events.js
+@@ -61,7 +61,7 @@
+     ev_withdrawn: "{h} has withdrawn.",
+     ev_withdraw_confirm: "Withdraw {h} from this event?",
+     ev_note: "Note for neighbours (optional)", ev_note_h: "Note", ev_saved: "Saved.",
+-    ev_note_help: "Up to 280 characters. Everyone signed up can see it.",
++    ev_note_help: "Up to 280 characters. Everyone in your community can see it.",
+     ev_save: "Save",
+     ev_cancel: "Cancel",
+     ev_required: "required",
+@@ -311,7 +311,7 @@
+     ev_withdrawn: "انسحب {h}.",
+     ev_withdraw_confirm: "سحب {h} من هذه الفعالية؟",
+     ev_note: "ملاحظة للجيران (اختيارية)", ev_note_h: "ملاحظة", ev_saved: "تم الحفظ.",
+-    ev_note_help: "حتى 280 حرفاً. يراها جميع المشاركين.",
++    ev_note_help: "حتى 280 حرفاً. يراها كل أعضاء مجتمعك.",
+     ev_save: "احفظ",
+     ev_cancel: "إلغاء",
+     ev_required: "مطلوب",
+--- a/commons/assets/strings.js
++++ b/commons/assets/strings.js
+@@ -78,7 +78,7 @@
+     acct_sign_out: "Sign Out",
+     acct_sign_out_link: "Sign out",              /* the text link on the join code step (C4); buttons keep acct_sign_out */
+     recover_new_link: "Send me a new link",
+-    acct_no_home: "Next step: claim your home. That screen arrives with the next update.",
++    acct_no_home: "Next step: claim your home.",
+     acct_back: "Back",
+     join_title: "Join Your Community",
+     join_code_label: "Community code",
+@@ -159,7 +159,7 @@
+     err_EMPTY: "Write something first.",
+     err_BAD_KIND: "Pick what kind of feedback it is.",
+     mh_leave: "Leave This Home",
+-    mh_leave_confirm: "Leave {h}? You'll need an invite from someone still living there to rejoin.",
++    mh_leave_confirm: "Leave {h}? If others still live there, you'll need an invite from one of them to rejoin.",
+     mh_delete: "I'm leaving — delete my account",
+     mh_delete_help: "This deletes your account for good. Your home and its history stay with the house. Type DELETE to confirm.",
+     mh_delete_btn: "Delete My Account",
+@@ -392,7 +392,7 @@
+     acct_sign_out: "سجّل الخروج",
+     acct_sign_out_link: "سجّل الخروج",
+     recover_new_link: "أرسل لي رابطاً جديداً",
+-    acct_no_home: "الخطوة التالية: سجّل منزلك. تصل هذه الشاشة مع التحديث القادم.",
++    acct_no_home: "الخطوة التالية: سجّل منزلك.",
+     acct_back: "رجوع",
+     join_title: "انضم إلى مجتمعك",
+     join_code_label: "رمز المجتمع",
+@@ -471,7 +471,7 @@
+     err_EMPTY: "اكتب شيئًا أولًا.",
+     err_BAD_KIND: "اختر نوع الملاحظة.",
+     mh_leave: "غادر هذا المنزل",
+-    mh_leave_confirm: "مغادرة {h}؟ ستحتاج إلى دعوة من أحد سكانه للعودة.",
++    mh_leave_confirm: "مغادرة {h}؟ إن بقي فيه أحد فستحتاج إلى دعوة منه للعودة.",
+     mh_delete: "سأغادر — احذف حسابي",
+     mh_delete_help: "يُحذف حسابك نهائياً. يبقى منزلك وسجله مع المنزل. اكتب DELETE للتأكيد.",
+     mh_delete_btn: "احذف حسابي",
+@@ -480,7 +480,7 @@
+     invite_yes: "انضم",
+     invite_no: "ليس الآن",
+     invite_joined: "انضممت إلى {h}.",
+-    invite_pending: "في هذا المنزل 4 أعضاء بالفعل، لذا يلزم أن يوافق مشرف المجتمع على انضمامك.",
++    invite_pending: "في هذا المنزل 4 أعضاء بالفعل، لذا يلزم أن يوافق مشرف المجتمع على انضمامك. ستدخل فور موافقته.",
+     tab_home: "كومنز",
+     tab_bar_label: "القائمة الرئيسية",   /* R3c — DRAFT Arabic, pending review */
+     update_ready: "نسخة جديدة من كومنز جاهزة. اضغط للتحديث.",
+--- a/commons/home/home.js
++++ b/commons/home/home.js
+@@ -57,6 +57,7 @@
+ 
+ /* HLF: the "?" (and footer Help) per screen: claiming / editing the home and the pin have their own Help sections */
+ function helpKey(){ return current === "claim" || current === "edit" ? "claim" : current === "pin" ? "pin" : current === "loop" ? "loop"
++  : current === "invite" || current === "notice" ? "invite"   /* HCR-44: the invite's question, and its answer */
+   : current === "myhome" && mhTab === "app" ? "homeapp" : "home"; }   /* APP: the App tab has its own Help section */   /* SGN: Stay in the loop (step 4) lives here now */
+ 
+ /* Re-render the current view in the other language without losing typed input. */
+@@ -706,6 +707,7 @@
+   INVITE = null;
+   jcSetUrl(null);  /* single use: drop it from the URL */
+   current = "invite";
++  jcHelp(helpKey());
+   el("view").innerHTML =
+     '<h1>' + esc(jcT("invite_title")) + '</h1>' +
+     (onboard.invite ? obStep("sgn_step", 2) : '') +       /* SGN: an invitee's "home" step */
+--- a/tests/e2e/specs/account.spec.js
++++ b/tests/e2e/specs/account.spec.js
+@@ -352,7 +352,7 @@
+   await page.locator("#code").fill("ANY");
+   await page.locator("#go").click();
+   await expect(page.locator("h1")).toHaveText("Create Your Account");
+-  await target(/\/help\/getting-started\/#code$/);
++  await target(/\/help\/getting-started\/#account$/);
+   await page.goto("account/");
+   await page.locator("#toForgot").click();
+   await target(/\/help\/getting-started\/#forgot-password$/);
+@@ -738,7 +738,7 @@
+     await expect(page.locator("#elsewhereMsg")).toHaveText(t.msg);
+     await expect(page.locator(".elsewhere")).toContainText(t.sub);
+     await expect(page).toHaveURL(/\/account\//);                         // never dropped silently into e2e's hub
+-    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#sign-in$/);   // HLF 1b/5
++    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#account$/);   // HLF 1b/5, HCR-44
+     await oneQ(page, "signed in elsewhere (" + lang + ")");
+     await expect(page.getByRole("link", { name: t.go })).toHaveAttribute("href", "../");
+     await expect(page.getByRole("link", { name: t.del })).toHaveAttribute("href", "../home/?tab=account");
+@@ -840,7 +840,7 @@
+     await page.locator("#go").click();
+     await expect(page.locator("#dname")).toBeVisible();                     // the Join name step
+     await expect(page.locator("#email")).toHaveCount(0);                    // not the Join account step (that one asks for email)
+-    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#code$/);
++    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#account$/);
+     await oneQ(page, "name step (" + lang + ")");
+ 
+     await page.context().clearCookies();
+--- a/tests/e2e/specs/admin-admins.spec.js
++++ b/tests/e2e/specs/admin-admins.spec.js
+@@ -85,7 +85,7 @@
+   await expect(page.locator('[data-scope="events"] [data-admin="u-7"]')).toContainText("Villa 7");
+   await expect(page.locator('[data-scope="events"] [data-admin="u-7"] .chip')).toHaveText(["Invited"]);
+   await expect(page.locator('[data-scope="bookings"] [data-admin="u-9"] .chip')).toHaveText(["Invited", "Code", "Unused 90+ days"]);
+-  await expect(page.locator("#adWarn")).toContainText("Fewer than two community admins were added by invite");
++  await expect(page.locator("#adWarn")).toContainText("Fewer than two community admins are added by name");
+ });
+ 
+ test("two community admins added by invite: no warning", async ({ page }) => {
+@@ -269,7 +269,7 @@
+   let asked = "";
+   page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
+   await page.locator('[data-rotate="community"]').click();
+-  await expect.poll(() => asked).toContain("everyone who unlocked with it loses access. Admins added by invite keep theirs.");
++  await expect.poll(() => asked).toContain("everyone who unlocked with it loses access. Admins added by email or invite keep theirs.");
+ });
+ 
+ // axe on the two new screens, EN + AR (serious / critical only, as a11y.spec.js)
+--- a/tests/e2e/specs/admin-health.spec.js
++++ b/tests/e2e/specs/admin-health.spec.js
+@@ -35,7 +35,7 @@
+   // notices: the home's label + village, never the account stored in `detail`
+   await expect(page.locator("h2", { hasText: "Notices" })).toHaveText("Notices (2)");
+   await expect(page.locator(".fblist li").nth(0)).toContainText("Villa 7 · Ain Al Maha");
+-  await expect(page.locator(".fblist li").nth(0)).toContainText("A household left");
++  await expect(page.locator(".fblist li").nth(0)).toContainText("Someone left this home");
+   await expect(page.locator(".fblist li").nth(1)).toContainText("Seef Al Jubail");
+   await expect(page.locator(".fblist li").nth(1)).toContainText("pin looks far");
+   await expect(page.locator("#view")).not.toContainText("u-secret-123");
+--- a/tests/e2e/specs/admin.spec.js
++++ b/tests/e2e/specs/admin.spec.js
+@@ -514,14 +514,14 @@
+   expect(lastCall(calls, "jc_admin_event_signups").args).toEqual({ p_event: LIVE_ID, p_open: false });
+ });
+ 
+-test("event admin of a draft sees Edit and 'a community admin publishes it' — no Publish", async ({ page }) => {
++test("event admin of a draft sees Edit and 'an event organizer or a community admin publishes it' — no Publish", async ({ page }) => {
+   const ab = adminBackend({ adminEvents: [DRAFT_ID] });
+   await stubBackend(page, { rpc: ab.rpc });
+   await signIn(page);
+   await page.goto("admin/");
+   const row = page.locator('[data-event="national-day-2026"]');
+   await expect(row.locator('[data-act="publish"]')).toHaveCount(0);
+-  await expect(row).toContainText("A community admin publishes it.");
++  await expect(row).toContainText("An event organizer or a community admin publishes it.");
+   await expect(row.locator('[data-act="edit"]')).toBeVisible();
+ });
+ 
+--- a/tests/e2e/specs/hcr-rows.js
++++ b/tests/e2e/specs/hcr-rows.js
+@@ -9,7 +9,7 @@
+ const path = require("path");
+ const { loadStrings, loadHelp } = require("./strings-load");
+ 
+-const SHARED_APPLIED = false;
++const SHARED_APPLIED = true;
+ 
+ const ROWS = [];
+ // place: ["page", "section"] in Help, or "string_key". checks: { en: {...}, ar: {...} } with gone / now / order / labels
+--- a/tests/e2e/specs/modules.spec.js
++++ b/tests/e2e/specs/modules.spec.js
+@@ -63,7 +63,7 @@
+   page.once("dialog", (d) => { asked = d.message(); d.accept(); });
+   await page.locator('[data-mdpick="events"]').click();
+   await expect(page.locator("#msg")).toHaveText("Events is now off.");
+-  expect(asked).toBe("Switch Events off? Residents won't see it until you switch it back on. Nothing is deleted.");
++  expect(asked).toBe("Switch Events off? Residents can't open it until you switch it back on. Nothing is deleted.");
+   expect(callsTo(calls, "jc_admin_module_set").map((c) => c.args)).toEqual([{ p_module: "events", p_on: false }]);
+   await expect(rowState(page, "events")).toHaveText("Off");
+   await expect(page.locator('#tabbar a[data-tab="events"]')).toHaveCount(0);   // gone from the bar at once

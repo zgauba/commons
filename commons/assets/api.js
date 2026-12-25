@@ -485,6 +485,7 @@ var JC_HELP_PAGE = { events: "events/", event: "events/#map", courts: "bookings/
   marketplace: "marketplace/#buy-sell", borrow: "marketplace/#borrow", mkmine: "marketplace/#my-listings", mkpost: "marketplace/#post-listing",
   home: "home/#my-home", homeapp: "home/#app", claim: "getting-started/#claim-home", pin: "getting-started/#pin-home", hub: "home/#commons-home", start: "getting-started/",
   signin: "getting-started/#sign-in", join: "getting-started/#code", reset: "getting-started/#forgot-password", admin: "organizers/",
+  account: "getting-started/#account", invite: "home/#household",
   adminlock: "organizers/#get-access", catreport: "cats/#report-stray", catvol: "cats/#volunteers", catcoord: "cats/#coordinators",
   cminfo: "community/#info", loop: "notifications/#turn-on", catpub: "cats/#what", mkgroup: "marketplace/#organizers" };
 var JC_HELP_KEY = null;                    /* this screen's key; null = the Help index */

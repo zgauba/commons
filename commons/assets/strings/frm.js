@@ -3,7 +3,7 @@
    on that screen (filled from its own key, so the text always names it exactly), {t} = a tab's name. */
 Object.assign(JC_STRINGS.en, {
     frm_adm_ev: "Every event your community runs shows up here, with its sign-ups and admins. Tap {b} to create the first one.",
-    frm_adm_ev_ro: "Events you manage show up here. A community admin creates them.",
+    frm_adm_ev_ro: "Events you manage show up here. An event organizer or a community admin creates them.",
     frm_ct: "The courts and pitches residents can book are listed here. Tap {b} to add the first one.",
     frm_ad: "Admins for this section show up here. Tap {b} to get a link you can send to the person you want to add.",
     frm_admins: "Admins for this event show up here. Tap {b} to get a link you can send to the person you want to add.",
@@ -72,7 +72,7 @@ Object.assign(JC_STRINGS.en, {
 });
 Object.assign(JC_STRINGS.ar, {
     frm_adm_ev: "تظهر هنا كل فعالية يقيمها مجتمعك مع التسجيلات والمشرفين. اضغط «{b}» لتنشئ أول فعالية.",
-    frm_adm_ev_ro: "تظهر هنا الفعاليات التي تديرها. ينشئها مشرف المجتمع.",
+    frm_adm_ev_ro: "تظهر هنا الفعاليات التي تديرها. ينشئها منظّم فعاليات أو مشرف مجتمع.",
     frm_ct: "تظهر هنا الملاعب والساحات التي يمكن للسكان حجزها. اضغط «{b}» لتضيف أول ملعب.",
     frm_ad: "يظهر هنا مشرفو هذا القسم. اضغط «{b}» لتحصل على رابط ترسله لمن تريد إضافته.",
     frm_admins: "يظهر هنا مشرفو هذه الفعالية. اضغط «{b}» لتحصل على رابط ترسله لمن تريد إضافته.",
@@ -82,7 +82,7 @@ Object.assign(JC_STRINGS.ar, {
     frm_su: "تظهر هنا المنازل المسجّلة في هذه الفعالية بمجرد تسجيل أول منزل.",
     frm_rq: "تظهر هنا الطلبات التي يرسلها السكان من التطبيق، مثل فعالية جديدة أو مكان للحجز.",
     frm_fb: "تظهر هنا الملاحظات التي يرسلها السكان من التطبيق بمجرد أن يرسل أحدهم ملاحظة.",
-    frm_log: "تُسجَّل هنا الإجراءات التي ينفذها المشرفون في أدوات المنظّم. يظهر أولها بمجرد أن يُجري مشرف تغييراً.",
+    frm_log: "تُسجَّل هنا الإجراءات التي ينفذها المشرفون في أدوات المنظمين. يظهر أولها بمجرد أن يُجري مشرف تغييراً.",
     frm_mk_rq: "تظهر هنا الإعلانات التي يبلّغ عنها الجيران لتراجعها.",
     frm_ca_prog: "تظهر هنا نقاط إطعام البرنامج. اضغط «{b}» لتضيف أول نقطة.",
     frm_ca_st_ro: "تظهر هنا نقاط إطعام البرنامج. يضيفها المنسّقون.",

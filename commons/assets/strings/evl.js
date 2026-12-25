@@ -4,7 +4,7 @@
 Object.assign(JC_STRINGS.en, {
     evl_kinds: "Kinds of Events",
     /* one line per kind, said to residents (the organizers' tpl_<key>_help says how it is set up) */
-    evl_kind_halloween: "Treats, which gate, the giant switch.",
+    evl_kind_halloween: "Treats, which gate, and a switch for when you run out.",
     evl_kind_haq_al_laila: "Sweets & nuts or nut-free, which gate.",
     evl_kind_gathering: "Who's coming and how many.",
     evl_kind_market: "Stalls with numbered spots.",
@@ -14,7 +14,7 @@ Object.assign(JC_STRINGS.en, {
 });
 Object.assign(JC_STRINGS.ar, {
     evl_kinds: "أنواع الفعاليات",
-    evl_kind_halloween: "الحلوى، البوابة، المفتاح الكبير.",
+    evl_kind_halloween: "الحلوى، والبوابة، ومفتاح لوقت نفاد الحلوى.",
     evl_kind_haq_al_laila: "حلويات ومكسرات أو خالٍ من المكسرات، البوابة.",
     evl_kind_gathering: "من سيحضر وكم عددهم.",
     evl_kind_market: "أكشاك بأرقام.",
