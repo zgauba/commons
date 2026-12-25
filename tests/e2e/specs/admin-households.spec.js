@@ -25,6 +25,8 @@ const LOG = [
   { at: "2026-11-06T07:00:00Z", action: "home_suppress", target: { home_id: "h8", on: true }, actor: "Alice" },
   { at: "2026-11-06T06:00:00Z", action: "member_remove", target: { user_id: "u-secret-zed", home_id: "h10", account_deleted: false }, actor: "Alice" },
   { at: "2026-11-06T05:00:00Z", action: "stray_save", target: { stray_id: "s-1" }, actor: "Alice" },
+  { at: "2026-11-06T04:00:00Z", action: "admin_account_delete", target: { last_admin: true, links_cancelled: 0 }, actor: null },
+  { at: "2026-11-06T03:00:00Z", action: "admin_account_delete", target: { last_admin: false, links_cancelled: 1 }, actor: null },
 ];
 
 function hhBackend(opts = {}) {
@@ -228,13 +230,21 @@ test("admin log: actions in words, a scheduled job shows as Automatic, only home
   await page.locator("#logOpen").click();
   await expect(page.locator("h1")).toHaveText("Admin Log");
   const rows = page.locator(".fblist li");
-  await expect(rows).toHaveCount(4);
+  await expect(rows).toHaveCount(6);
   await expect(rows.nth(0)).toContainText("Closed an event (after it ended)");
   await expect(rows.nth(0).locator(".fbbody")).toHaveText("Automatic");
   await expect(rows.nth(1)).toContainText("Changed directory visibility");
   await expect(rows.nth(1).locator(".fbbody")).toHaveText("Alice · Townhouse 40 · Ain Al Maha");
   await expect(rows.nth(2).locator(".fbbody")).toHaveText("Alice · Apt 304, B2 · Seef Al Jubail");
   await expect(rows.nth(3)).toContainText("Saved a stray");   // in words since R5d-1
+  // LAD: told apart by whether the community was left with no admin
+  await expect(rows.nth(4).locator(".fbkind")).toHaveText("An admin deleted their account. The community has no admin.");
+  await expect(rows.nth(5).locator(".fbkind")).toHaveText("An admin deleted their account");
+  await expect(rows.nth(4).locator(".fbbody")).toHaveText("");   // the account is gone: no name, and never "Automatic"
+  await expect(rows.nth(5).locator(".fbbody")).toHaveText("");
+  await page.locator("#langBtn").click();
+  await expect(rows.nth(4).locator(".fbkind")).toHaveText("حذف مشرف حسابه. المجتمع بلا مشرف الآن.");
+  await expect(rows.nth(5).locator(".fbkind")).toHaveText("حذف مشرف حسابه");
   expect(await page.content()).not.toContain("u-secret");
   expect(await page.content()).not.toContain("ev-1");
 });

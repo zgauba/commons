@@ -398,6 +398,7 @@ Object.assign(JC_STRINGS.en, {
     adm_log_pet_restore: "Restored an animal", adm_log_sighting_unhide: "Showed a hidden sighting again",
     adm_log_cat_area_save: "Changed a Cats area", adm_log_cat_station_save: "Changed a feeding station",
     adm_log_pets_group_set: "Changed the pets WhatsApp group link",
+    adm_log_admin_account_delete: "An admin deleted their account", adm_log_admin_account_delete_last: "An admin deleted their account. The community has no admin.",
     adm_ad_scope_mod: "{m} admins",
 });
 Object.assign(JC_STRINGS.ar, {
@@ -797,5 +798,6 @@ Object.assign(JC_STRINGS.ar, {
     adm_log_pet_restore: "استعاد حيواناً", adm_log_sighting_unhide: "أظهر مشاهدة مخفية مجدداً",
     adm_log_cat_area_save: "غيّر منطقة في القطط", adm_log_cat_station_save: "غيّر نقطة إطعام",
     adm_log_pets_group_set: "غيّر رابط مجموعة واتساب للحيوانات",
+    adm_log_admin_account_delete: "حذف مشرف حسابه", adm_log_admin_account_delete_last: "حذف مشرف حسابه. المجتمع بلا مشرف الآن.",
     adm_ad_scope_mod: "مشرفو {m}",
 });

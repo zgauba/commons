@@ -65,7 +65,10 @@ Object.assign(JC_HELP.text, {
             "To get there with no role yet: {{tab_my_home}} → {{mh_tab_app}} → {{mh_have_code}}",
             "Event organizers and other helpers don't need a code; a community admin adds them by email.",
             "Adding admins, by email or by link, needs a community admin added by name. With the code alone, Commons says “Only admins added by name can add admins.”" ]],
-          ["note", "Keep at least two community admins, from different households, so the community is never left without one."] ] },
+          ["note", "Keep at least two community admins, from different households, so the community is never left without one."],
+          ["ul", [
+            ["The last community admin who tries to delete their account is asked to add another admin first.", [
+              "They can still delete: {{mh_delete_anyway}}." ]] ]] ] },
         { id: "scenarios", h: "What to do when…", b: [] },
         { id: "s-member-left", h: "A household member left", b: [
           ["ul", [
@@ -180,7 +183,10 @@ Object.assign(JC_HELP.text, {
             "للوصول إليه قبل أن يكون لديك دور: {{tab_my_home}} ← {{mh_tab_app}} ← {{mh_have_code}}",
             "منظّمو الفعاليات وغيرهم من المساعدين لا يحتاجون رمزاً؛ يضيفهم مشرف المجتمع بالبريد.",
             "إضافة المشرفين، بالبريد أو برابط، تحتاج مشرف مجتمع مضافاً بالاسم. بالرمز وحده يقول كومنز: «لا يضيف المشرفين إلا المشرفون المضافون بالاسم.»" ]],
-          ["note", "احرص على وجود مشرفَي مجتمع على الأقل من منزلين مختلفين كي لا يبقى المجتمع بلا مشرف."] ] },
+          ["note", "احرص على وجود مشرفَي مجتمع على الأقل من منزلين مختلفين كي لا يبقى المجتمع بلا مشرف."],
+          ["ul", [
+            ["عندما يحاول آخر مشرف للمجتمع حذف حسابه يُطلب منه أن يضيف مشرفاً آخر أولاً.", [
+              "ويمكنه مع ذلك الحذف: {{mh_delete_anyway}}." ]] ]] ] },
         { id: "scenarios", h: "ماذا تفعل عندما…", b: [] },
         { id: "s-member-left", h: "غادر أحد أفراد أسرة", b: [
           ["ul", [
