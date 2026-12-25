@@ -36,7 +36,7 @@ Object.assign(JC_HELP.text, {
               "The type of home: Villa, Townhouse or Apartment.",
               "Your house number (for an apartment, the building and the apartment number)." ]],
             ["Tick “{{cns_home_ack}}”.", [
-              "Neighbours see your house number, nothing else." ]],
+              "On the community map, neighbours see your house number." ]],
             "Tap {{claim_continue}}." ]],
           ["note", "If your home already has residents, you can't claim it again. Ask someone who lives there for an invite."],
           ["ul", [ "See also: [[home#household]]." ]] ] },
@@ -116,7 +116,7 @@ Object.assign(JC_HELP.text, {
               "نوع المنزل: فيلا أو تاون هاوس أو شقة.",
               "رقم المنزل (وللشقة المبنى ورقم الشقة)." ]],
             ["ضع علامة على «{{cns_home_ack}}».", [
-              "يرى الجيران رقم منزلك فقط ولا شيء غيره." ]],
+              "على خريطة المجتمع، يرى الجيران رقم منزلك." ]],
             "اضغط {{claim_continue}}." ]],
           ["note", "إن كان في منزلك سكان بالفعل فلا يمكنك تسجيله مرة أخرى. اطلب دعوة ممن يسكن فيه."],
           ["ul", [ "انظر أيضاً: [[home#household]]." ]] ] },
@@ -180,9 +180,10 @@ Object.assign(JC_HELP.text, {
               "News from the sections your community has switched on, such as sign-ups that opened.",
               "A news card has {{inb_seen}}: tap it once you've seen it and it is gone. It comes back only if the thing changes.",
               "In your first two weeks, {{frmd_k}} cards help you get going: [[notifications#for-you]]." ]],
-            ["{{hv2_explore}} has a tile for each section.", [
-              "{{coming_soon}} marks one your community hasn't switched on yet.",
-              "Tap a tile to open the section.",
+            ["{{hv2_explore}} always has a tile for {{ev_title}}, {{module_bookings}}, {{module_pets}} and {{module_community}}.", [
+              "{{coming_soon}} marks one your community hasn't switched on yet. It doesn't open until then.",
+              "Other sections get a tile only once they are switched on.",
+              "Tap any other tile to open its section.",
               "Organizers also get an {{tab_admin}} tile, last, that opens {{adm_title}}." ]],
             "The bar at the bottom of the screen takes you between sections and {{tab_my_home}}.",
             ["The ? at the top of every screen opens Help at the part about that screen.", [
@@ -281,9 +282,10 @@ Object.assign(JC_HELP.text, {
               "جديد الأقسام التي فعّلها مجتمعك، مثل فتح التسجيل في فعالية.",
               "في بطاقة الأخبار زر {{inb_seen}}: اضغطه بعد أن ترى الخبر فيختفي. ولا يعود إلا إذا تغيّر الأمر.",
               "في أول أسبوعين لك، تساعدك بطاقات {{frmd_k}} على البدء: [[notifications#for-you]]." ]],
-            ["في {{hv2_explore}} بطاقة لكل قسم.", [
-              "تعني {{coming_soon}} أن مجتمعك لم يفعّل القسم بعد.",
-              "اضغط البطاقة لفتح القسم.",
+            ["في {{hv2_explore}} دائماً بطاقات {{ev_title}} و{{module_bookings}} و{{module_pets}} و{{module_community}}.", [
+              "تعني {{coming_soon}} أن مجتمعك لم يفعّل القسم بعد، ولا يُفتح قبل ذلك.",
+              "أما الأقسام الأخرى فلا تظهر بطاقاتها إلا بعد تفعيلها.",
+              "اضغط أي بطاقة أخرى لفتح قسمها.",
               "ويجد المنظّمون أيضاً بطاقة {{tab_admin}} في آخرها تفتح {{adm_title}}." ]],
             "الشريط أسفل الشاشة ينقلك بين الأقسام و{{tab_my_home}}.",
             ["علامة ? أعلى كل شاشة تفتح المساعدة عند الجزء الخاص بتلك الشاشة.", [
@@ -535,7 +537,7 @@ Object.assign(JC_HELP.text, {
             ["An event organizer sees each signed-up home's:", [
               "House number and map pin.",
               "Answers and notes." ]],
-            ["They can download the sign-ups as a file with unit numbers, map locations, answers, notes and sign-up times.", [
+            ["They can download the sign-ups as a file with unit numbers, map locations (not for an event in one place), answers, notes and sign-up times.", [
               "They are asked to share it only with the people running the event." ]] ]] ] },
         { id: "admins", h: "What community admins see", b: [
           ["ul", [
@@ -592,7 +594,7 @@ Object.assign(JC_HELP.text, {
             ["يرى منظّم الفعالية لكل منزل مسجّل:", [
               "رقمه ودبوسه على الخريطة.",
               "إجاباته وملاحظاته." ]],
-            ["يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات ومواقعها والإجابات والملاحظات وأوقات التسجيل.", [
+            ["يمكنه تنزيل التسجيلات في ملف يحوي أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل.", [
               "يُطلب منه ألا يشاركه إلا مع من ينظّمون الفعالية." ]] ]] ] },
         { id: "admins", h: "ما يراه مشرفو المجتمع", b: [
           ["ul", [

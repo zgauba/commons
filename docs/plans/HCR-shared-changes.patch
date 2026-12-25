@@ -261,6 +261,15 @@
      (onboard.invite ? obStep("sgn_step", 2) : '') +       /* SGN: an invitee's "home" step */
 --- a/tests/e2e/specs/account.spec.js
 +++ b/tests/e2e/specs/account.spec.js
+@@ -352,7 +352,7 @@
+   await page.locator("#code").fill("ANY");
+   await page.locator("#go").click();
+   await expect(page.locator("h1")).toHaveText("Create Your Account");
+-  await target(/\/help\/getting-started\/#code$/);
++  await target(/\/help\/getting-started\/#account$/);
+   await page.goto("account/");
+   await page.locator("#toForgot").click();
+   await target(/\/help\/getting-started\/#forgot-password$/);
 @@ -738,7 +738,7 @@
      await expect(page.locator("#elsewhereMsg")).toHaveText(t.msg);
      await expect(page.locator(".elsewhere")).toContainText(t.sub);
@@ -270,6 +279,15 @@
      await oneQ(page, "signed in elsewhere (" + lang + ")");
      await expect(page.getByRole("link", { name: t.go })).toHaveAttribute("href", "../");
      await expect(page.getByRole("link", { name: t.del })).toHaveAttribute("href", "../home/?tab=account");
+@@ -840,7 +840,7 @@
+     await page.locator("#go").click();
+     await expect(page.locator("#dname")).toBeVisible();                     // the Join name step
+     await expect(page.locator("#email")).toHaveCount(0);                    // not the Join account step (that one asks for email)
+-    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#code$/);
++    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#account$/);
+     await oneQ(page, "name step (" + lang + ")");
+ 
+     await page.context().clearCookies();
 --- a/tests/e2e/specs/admin-admins.spec.js
 +++ b/tests/e2e/specs/admin-admins.spec.js
 @@ -85,7 +85,7 @@
@@ -322,9 +340,9 @@
  
 --- a/tests/e2e/specs/hcr-rows.js
 +++ b/tests/e2e/specs/hcr-rows.js
-@@ -10,7 +10,7 @@
+@@ -9,7 +9,7 @@
  const path = require("path");
- const vm = require("vm");
+ const { loadStrings, loadHelp } = require("./strings-load");
  
 -const SHARED_APPLIED = false;
 +const SHARED_APPLIED = true;

@@ -4,11 +4,10 @@
 //   node tests/e2e/specs/hcr-rows.js <path to a commons folder>
 //
 // SHARED_APPLIED: the "shared" entries are edits to protected files (docs/plans/HCR-shared-changes.md) waiting for
-// Zeeshan. While it is false the tests check that none of them has been applied, so applying them turns the suite red
-// until this is switched to true; then every one of them must pass. Nothing is skipped either way.
-const fs = require("fs");
+// Zeeshan. While it is false each of those strings must still be exactly today's text (WAITING, below), so any edit to
+// one turns the suite red until all are applied and this is switched to true; then every one of them must pass. Nothing is skipped either way.
 const path = require("path");
-const vm = require("vm");
+const { loadStrings, loadHelp } = require("./strings-load");
 
 const SHARED_APPLIED = false;
 
@@ -22,8 +21,10 @@ const pack = (id, key, en, ar) => add(id, "pack", key, { en, ar });
 const shared = (id, key, en, ar) => add(id, "shared", key, { en, ar });
 
 // ---------- wrong ----------
-help("HCR-01", "events", "sign-up", { gone: ["everyone signed up"], now: ["everyone in your community can see it"] },
-  { gone: ["كل المسجّلين"], now: ["يراها كل أعضاء مجتمعك"] });
+help("HCR-01", "events", "sign-up", { gone: ["everyone signed up"], now: ["everyone in your community can see it"],
+    order: ["Answer the organizers' questions", "Everyone in your community who opens the event can see your answers", "optional note", "neither your answers nor your note, only how many households"] },
+  { gone: ["كل المسجّلين"], now: ["يراها كل أعضاء مجتمعك"],
+    order: ["أجب عن أسئلة المنظّمين", "يرى إجاباتك كل من يفتح الفعالية في مجتمعك", "ملاحظة اختيارية", "لا يرى الجيران إجاباتك ولا ملاحظتك، بل عدد المنازل الحاضرة فقط"] });
 help("HCR-01", "privacy", "neighbours",
   { gone: ["everyone signed up", "to everyone who looks at that event"], now: ["your answers and your optional note to everyone in your community", "only how many households are coming"] },
   { gone: ["كل المسجّلين", "لكل من يطّلع على الفعالية"], now: ["وإجاباتك وملاحظتك الاختيارية لكل من يفتح الفعالية في مجتمعك", "عدد المنازل الحاضرة فقط"] });
@@ -37,8 +38,8 @@ shared("HCR-02", "adm_close_help", { gone: ["nothing is deleted"], now: ["Answer
 
 help("HCR-03", "getting-started", "pin-home", { gone: ["My home will show on the community map", "{{cns_home_ack}}"] },
   { gone: ["سيظهر منزلي على خريطة المجتمع", "{{cns_home_ack}}"] });
-help("HCR-03", "getting-started", "claim-home", { now: ["{{cns_home_ack}}"], order: ["{{claim_title}}", "{{cns_home_ack}}", "{{claim_continue}}"] },
-  { now: ["{{cns_home_ack}}"], order: ["{{claim_title}}", "{{cns_home_ack}}", "{{claim_continue}}"] });
+help("HCR-03", "getting-started", "claim-home", { gone: ["nothing else"], now: ["{{cns_home_ack}}", "On the community map, neighbours see your house number"], order: ["{{claim_title}}", "{{cns_home_ack}}", "{{claim_continue}}"] },
+  { gone: ["لا شيء غيره"], now: ["{{cns_home_ack}}", "على خريطة المجتمع، يرى الجيران رقم منزلك"], order: ["{{claim_title}}", "{{cns_home_ack}}", "{{claim_continue}}"] });
 
 help("HCR-04", "events", "sign-up",
   { gone: ["home's name to sign up"], order: ["{{ev_tab_signup}}", "Tap the button with your home's name", "Answer the organizers' questions", "optional note", "{{ev_save}}"] },
@@ -59,8 +60,10 @@ help("HCR-09", "home", "commons-home", { gone: ["A booking coming up, a missing 
 pack("HCR-09", "hv2_fy_empty_m", { gone: ["booking", "pets"], now: ["Event sign-ups and other news for your home"] },
   { gone: ["وحجزك", "المفقودة"], now: ["فتح التسجيل في الفعاليات وكل جديد يخص منزلك"] });
 
-help("HCR-10", "home", "commons-home", { gone: ["a tile for each section your community has switched on"], now: ["{{coming_soon}}"] },
-  { gone: ["بطاقة لكل قسم فعّله مجتمعك"], now: ["{{coming_soon}}"] });
+help("HCR-10", "home", "commons-home", { gone: ["a tile for each section"],
+  now: ["always has a tile for {{ev_title}}, {{module_bookings}}, {{module_pets}} and {{module_community}}", "{{coming_soon}}", "Other sections get a tile only once they are switched on"] },
+  { gone: ["بطاقة لكل قسم"],
+    now: ["دائماً بطاقات {{ev_title}} و{{module_bookings}} و{{module_pets}} و{{module_community}}", "{{coming_soon}}", "فلا تظهر بطاقاتها إلا بعد تفعيلها"] });
 help("HCR-10", "organizers/community", "modules", { gone: ["Residents see only the sections that are on"], now: ["Residents can open only the sections that are on", "{{coming_soon}}"] },
   { gone: ["يرى السكان الأقسام المفعّلة فقط"], now: ["لا يفتح السكان إلا الأقسام المشغّلة", "{{coming_soon}}"] });
 shared("HCR-10", "adm_md_sub", { gone: ["Residents see only"], now: ["Residents can open only the sections that are on"], labels: ["coming_soon"] },
@@ -173,15 +176,65 @@ pack("HCR-46", "fbr_ca_requests", { gone: ["Organizer Tools → Requests"], labe
   { gone: [OLD_AR + " ← الطلبات"], labels: ["adm_title", "adm_tab_community", "fbr_rq_title"] });
 
 // ---------- reading a commons folder, and checking one entry against it ----------
-function load(root) {
-  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
-  const packs = [...html.matchAll(/<script src="(assets\/strings(?:\.js|\/[a-z0-9-]+\.js))"><\/script>/g)].map((m) => m[1]);
-  const files = [...packs, ...["content.js", "content-start.js", "content-sections.js", "content-organizers.js"].map((f) => "help/" + f)];
-  const ctx = {};
-  vm.createContext(ctx);
-  vm.runInContext(files.map((f) => fs.readFileSync(path.join(root, f), "utf8")).join("\n;\n") + ";this.S = JC_STRINGS; this.H = JC_HELP;", ctx);
-  return { S: ctx.S, H: ctx.H };
-}
+// today's text of each string that waits, exactly (row 10): a half-made edit or other wording fails the test
+const WAITING = {
+  ev_note_help: {
+    en: "Up to 280 characters. Everyone signed up can see it.",
+    ar: "حتى 280 حرفاً. يراها جميع المشاركين.",
+  },
+  adm_close_help: {
+    en: "Closing ends the event: sign-ups stop, the numbers are kept under Past, and nothing is deleted. Type {slug} to confirm.",
+    ar: "الإغلاق ينهي الفعالية: يتوقف التسجيل، وتُحفظ الأرقام ضمن السابقة، ولا يُحذف شيء. اكتب {slug} للتأكيد.",
+  },
+  adm_md_sub: {
+    en: "Residents see only the sections that are on. Switching one off deletes nothing; switch it back on and everything is still there.",
+    ar: "يرى السكان الأقسام المشغّلة فقط. إيقاف قسم لا يحذف شيئًا؛ أعد تشغيله وستجد كل شيء كما كان.",
+  },
+  adm_md_off_q: {
+    en: "Switch {m} off? Residents won't see it until you switch it back on. Nothing is deleted.",
+    ar: "إيقاف {m}؟ لن يراه السكان حتى تعيد تشغيله. لن يُحذف أي شيء.",
+  },
+  acct_no_home: {
+    en: "Next step: claim your home. That screen arrives with the next update.",
+    ar: "الخطوة التالية: سجّل منزلك. تصل هذه الشاشة مع التحديث القادم.",
+  },
+  adm_h_n_departure: {
+    en: "A household left. If they knew the community code, consider changing it.",
+    ar: "غادرت أسرة. إن كانت تعرف رمز المجتمع، فكّر في تغييره.",
+  },
+  adm_publish_note: {
+    en: "A community admin publishes it.",
+    ar: "ينشرها مشرف المجتمع.",
+  },
+  adm_h_n_autoclose_failed: {
+    ar: "تعذّر إغلاقها تلقائيًا. أغلقها من أدوات المنظّم ← الفعاليات.",
+  },
+  adm_csv_help: {
+    en: "The file has unit numbers, answers and notes. Share it only with the people running the event.",
+    ar: "يحتوي الملف على أرقام الوحدات والإجابات والملاحظات. شاركه فقط مع منظّمي الفعالية.",
+  },
+  invite_pending: {
+    ar: "في هذا المنزل 4 أعضاء بالفعل، لذا يلزم أن يوافق مشرف المجتمع على انضمامك.",
+  },
+  mh_leave_confirm: {
+    en: "Leave {h}? You'll need an invite from someone still living there to rejoin.",
+    ar: "مغادرة {h}؟ ستحتاج إلى دعوة من أحد سكانه للعودة.",
+  },
+  adm_ad_warn_two: {
+    en: "Fewer than two community admins were added by invite. Invite a second one from a different household, so the community is never left without an admin.",
+    ar: "أقل من مشرفَين للمجتمع أُضيفا بدعوة. ادعُ مشرفاً ثانياً من منزل آخر، حتى لا يبقى المجتمع بلا مشرف أبداً.",
+  },
+  adm_rotate_confirm: {
+    en: "Change the {s}? The old code stops working now, and everyone who unlocked with it loses access. Admins added by invite keep theirs.",
+    ar: "تغيير {s}؟ سيتوقف الرمز القديم الآن، وسيفقد كل من فتح به صلاحيته. يحتفظ المشرفون المضافون بدعوة بصلاحياتهم.",
+  },
+  adm_ad_sub: {
+    en: "Everyone who helps run the community, by name. Add a member by their email, or send a one-time invite link; remove anyone with one tap.",
+    ar: "كل من يساعد في إدارة المجتمع، بالاسم. أضف عضواً ببريده الإلكتروني، أو أرسل رابط دعوة يُستخدم مرة واحدة، وأزل أي شخص بلمسة واحدة.",
+  },
+};
+
+const load = (root) => ({ S: loadStrings(root), H: loadHelp(root) });
 /* the text of a Help section as written ({{key}}s kept), or of a string */
 function textOf(row, { S, H }) {
   if (typeof row.place === "string") return S[row.lang][row.place];
@@ -204,7 +257,7 @@ function problems(row, data) {
   return out;
 }
 
-module.exports = { ROWS, SHARED_APPLIED, load, problems, name };
+module.exports = { ROWS, SHARED_APPLIED, WAITING, load, problems, name };
 
 if (require.main === module) {
   const data = load(path.resolve(process.argv[2] || path.join(__dirname, "../../../commons")));

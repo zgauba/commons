@@ -33,6 +33,13 @@ If you want different words for one, name its number and only that one changes.
 page and the privacy Help page say about sections that are off. Until you answer, they go on the ROADMAP as open work (last
 section below).
 
+**Suggestion for number 9, not applied and not part of the question:** an event in one place has no map locations in its
+file. The Help pages now say so. The wording above is not wrong for the other events, so it can stay; if you'd like the
+exact version: "The file has unit numbers, map locations (not for an event in one place), answers, notes and sign-up times,
+including homes that withdrew. Share it only with the people running the event." «يحتوي الملف على أرقام الوحدات ومواقعها على
+الخريطة (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل، ومنها المنازل المنسحبة. شاركه فقط مع منظّمي
+الفعالية.»
+
 ---
 
 ## For the build session: how to apply
@@ -332,6 +339,24 @@ Applied alone they would send the "?" to the Help index, so they wait here and g
 ```diff
 - /\/help\/getting-started\/#sign-in$/);   // HLF 1b/5
 + /\/help\/getting-started\/#account$/);   // HLF 1b/5, HCR-44
+```
+
+**HCR-44** · `tests/e2e/specs/account.spec.js`
+
+```diff
+- toHaveText("Create Your Account");
+-   await target(/\/help\/getting-started\/#code$/);
+-   await page.goto("account/");
++ toHaveText("Create Your Account");
++   await target(/\/help\/getting-started\/#account$/);
++   await page.goto("account/");
+```
+
+**HCR-44** · `tests/e2e/specs/account.spec.js`
+
+```diff
+- toHaveAttribute("href", /\/help\/getting-started\/#code$/);
++ toHaveAttribute("href", /\/help\/getting-started\/#account$/);
 ```
 
 **all** · `tests/e2e/specs/hcr-rows.js`

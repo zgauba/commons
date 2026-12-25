@@ -22,9 +22,11 @@ Object.assign(JC_HELP.text, {
               "Not pinned yet? Commons asks you to pin it ({{ev_pin_it}}) and brings you straight back." ]],
             "Tap the button with your home's name.",
             ["Answer the organizers' questions.", [
-              "The required ones are marked." ]],
+              "The required ones are marked.",
+              "Everyone in your community who opens the event can see your answers." ]],
             ["Add an optional note for neighbours.", [
-              "Up to 280 characters; everyone in your community can see it." ]],
+              "Up to 280 characters; everyone in your community can see it.",
+              "In an event in one place, neighbours see neither your answers nor your note, only how many households are coming." ]],
             "Tap {{ev_save}} to sign up." ]],
           "Later:",
           ["ul", [
@@ -98,9 +100,11 @@ Object.assign(JC_HELP.text, {
               "لم تثبّته بعد؟ سيطلب منك كومنز تثبيته ({{ev_pin_it}}) ثم يعيدك مباشرة." ]],
             "اضغط الزر الذي يحمل اسم منزلك.",
             ["أجب عن أسئلة المنظّمين.", [
-              "الإلزامية منها معلّمة." ]],
+              "الإلزامية منها معلّمة.",
+              "يرى إجاباتك كل من يفتح الفعالية في مجتمعك." ]],
             ["أضف ملاحظة اختيارية للجيران.", [
-              "حتى 280 حرفاً؛ يراها كل أعضاء مجتمعك." ]],
+              "حتى 280 حرفاً؛ يراها كل أعضاء مجتمعك.",
+              "في فعالية تُقام في مكان واحد، لا يرى الجيران إجاباتك ولا ملاحظتك، بل عدد المنازل الحاضرة فقط." ]],
             "اضغط {{ev_save}} للتسجيل." ]],
           "لاحقاً:",
           ["ul", [

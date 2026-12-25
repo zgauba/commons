@@ -245,12 +245,13 @@ for (const [lang, loopT, box] of [["en", "Stay in the loop", "My home will show 
     await require("./stub").stubBackend(page);
     await page.goto("help/getting-started/");
     await expect(page.locator("#pin-home")).toBeVisible();
-    const acct = await sectionText(page, "account"), pin = await sectionText(page, "pin-home");
+    const acct = await sectionText(page, "account"), claim = await sectionText(page, "claim-home"), pin = await sectionText(page, "pin-home");
     const t = loopT || (await page.evaluate(() => window.jcT ? window.jcT("ahs_loop_title") : ""));
     expect(t).toBeTruthy();
     expect(acct).not.toContain(t);                                   // not right after the account any more
     expect(pin).toContain(t);                                        // last, after the pin
-    expect(pin).toContain(box);
+    expect(claim).toContain(box);                                    // the box is on the claim screen, not the pin one (HCR-03)
+    expect(pin).not.toContain(box);
     // Stay in the loop is the LAST step of Pin your home, and called optional
     const last = await page.evaluate(() => {
       let n = document.getElementById("pin-home").nextElementSibling;
@@ -260,6 +261,6 @@ for (const [lang, loopT, box] of [["en", "Stay in the loop", "My home will show 
     });
     expect(last).toContain(t);
     expect(last).toMatch(lang === "ar" ? /اختيارية/ : /optional/);
-    expect(acct + pin).not.toMatch(/see your home's location|يرون موقع منزلك/);
+    expect(acct + claim + pin).not.toMatch(/see your home's location|يرون موقع منزلك/);
   });
 }

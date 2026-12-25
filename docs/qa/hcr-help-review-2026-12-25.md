@@ -141,3 +141,173 @@ now on five screens), HCR-45 (Our Year) and HCR-46 (the path to Requests).
 **Not covered, by scope:** Help pages for Bookings, Pets, Cats, The Community and Marketplace, and the packs bookings,
 pets, cats, mk and pv2 (each is reviewed when its section switches on); Arabic style; the Privacy Policy and Terms, used only to
 cross-check claims.
+
+
+---
+
+# Build evidence (2026-12-25)
+
+The findings above are fixed on this branch, except the shared changes (`docs/plans/HCR-shared-changes.md`), which wait for
+Zeeshan, and HCR-08 and HCR-42 (D1 to D3). Contract: `docs/plans/HCR-contract.md`, unchanged since the intent check
+(blob `a6fa98df`).
+
+## Row 2: the table fails on the old text
+
+`node tests/e2e/specs/hcr-rows.js <commons at 49455d4>`: **148 entries, 148 fail, 0 pass.** Run again after the code review
+changed six entries, with the same result. Every entry that failed, one line per finding, half and place:
+
+| ID | Half | Place | Languages |
+|---|---|---|---|
+| HCR-01 | help | events#sign-up | EN, AR |
+| HCR-01 | help | privacy#neighbours | EN, AR |
+| HCR-01 | shared | ev_note_help | EN, AR |
+| HCR-02 | help | organizers/events#close | EN, AR |
+| HCR-02 | shared | adm_close_help | EN, AR |
+| HCR-03 | help | getting-started#pin-home | EN, AR |
+| HCR-03 | help | getting-started#claim-home | EN, AR |
+| HCR-04 | help | events#sign-up | EN, AR |
+| HCR-05 | help | events#sign-up | EN, AR |
+| HCR-05 | help | events#map | EN, AR |
+| HCR-06 | help | organizers#get-access | EN, AR |
+| HCR-07 | help | home#my-home | EN, AR |
+| HCR-09 | help | home#commons-home | EN, AR |
+| HCR-09 | pack | hv2_fy_empty_m | EN, AR |
+| HCR-10 | help | home#commons-home | EN, AR |
+| HCR-10 | help | organizers/community#modules | EN, AR |
+| HCR-10 | shared | adm_md_sub | EN, AR |
+| HCR-10 | shared | adm_md_off_q | EN, AR |
+| HCR-11 | shared | acct_no_home | EN, AR |
+| HCR-12 | help | organizers/community#feedback | EN, AR |
+| HCR-13 | help | organizers#levels | EN, AR |
+| HCR-14 | help | organizers/community#info-pages | EN, AR |
+| HCR-15 | help | notifications#for-you | EN, AR |
+| HCR-16 | help | events#sign-up | EN, AR |
+| HCR-16 | help | organizers#s-remove-signup | EN, AR |
+| HCR-17 | help | organizers#s-member-left | EN, AR |
+| HCR-17 | help | organizers/community#health | EN, AR |
+| HCR-17 | shared | adm_h_n_departure | EN, AR |
+| HCR-18 | pack | frm_adm_ev_ro | EN, AR |
+| HCR-18 | shared | adm_publish_note | EN, AR |
+| HCR-19 | help | home#commons-home | AR |
+| HCR-19 | help | home#app | AR |
+| HCR-19 | help | home#bottom-bar | AR |
+| HCR-19 | help | organizers#levels | AR |
+| HCR-19 | help | organizers#get-access | AR |
+| HCR-19 | help | organizers#s-member-left | AR |
+| HCR-19 | help | organizers#s-helper | AR |
+| HCR-19 | help | organizers#s-locked | AR |
+| HCR-19 | help | organizers/events#new-event | AR |
+| HCR-19 | help | organizers/community#requests | AR |
+| HCR-19 | pack | fbr_ca_requests | AR |
+| HCR-19 | pack | frm_log | AR |
+| HCR-19 | shared | adm_h_n_autoclose_failed | AR |
+| HCR-20 | help | organizers/events#close | AR |
+| HCR-20 | help | notifications#for-you | AR |
+| HCR-20 | pack | ntb_denied_1_ios | AR |
+| HCR-20 | pack | adm_ci_off | AR |
+| HCR-21 | help | home#household | EN, AR |
+| HCR-22 | help | organizers/events#sign-ups | EN, AR |
+| HCR-22 | help | privacy#organizers | EN, AR |
+| HCR-22 | shared | adm_csv_help | EN, AR |
+| HCR-23 | help | organizers#s-wrong-pin | EN, AR |
+| HCR-23 | help | organizers/events#sign-ups | EN, AR |
+| HCR-24 | help | events#reports | EN, AR |
+| HCR-25 | help | events#event-night | EN, AR |
+| HCR-25 | help | organizers#s-out-of-treats | EN, AR |
+| HCR-25 | help | organizers/events#event-night | EN, AR |
+| HCR-26 | help | organizers/events#new-event | EN, AR |
+| HCR-27 | help | organizers#s-helper | EN, AR |
+| HCR-28 | help | notifications#sections | EN, AR |
+| HCR-29 | help | home#bottom-bar | EN, AR |
+| HCR-30 | help | home#app | EN, AR |
+| HCR-30 | help | organizers/community#requests | EN, AR |
+| HCR-31 | help | organizers#get-access | EN, AR |
+| HCR-32 | help | organizers/community#requests | EN, AR |
+| HCR-32 | help | privacy#your-data | EN, AR |
+| HCR-33 | shared | invite_pending | AR |
+| HCR-34 | help | organizers/events#close | EN, AR |
+| HCR-35 | help | home#my-home | EN, AR |
+| HCR-36 | help | home#household | EN, AR |
+| HCR-36 | shared | mh_leave_confirm | EN, AR |
+| HCR-37 | help | organizers#get-access | EN, AR |
+| HCR-37 | help | organizers#s-locked | EN, AR |
+| HCR-38 | help | organizers/events#announcement | EN, AR |
+| HCR-38 | help | organizers/community#announcement | EN, AR |
+| HCR-39 | help | events#homes-list | EN, AR |
+| HCR-40 | pack | evl_kind_halloween | EN, AR |
+| HCR-41 | shared | adm_ad_warn_two | EN, AR |
+| HCR-41 | shared | adm_rotate_confirm | EN, AR |
+| HCR-43 | help | organizers/community#admins | EN, AR |
+| HCR-43 | shared | adm_ad_sub | EN, AR |
+| HCR-45 | help | home#my-home | EN, AR |
+| HCR-46 | pack | fbr_ca_requests | EN, AR |
+
+On this branch: 122 pass, 26 fail. The 26 are all "shared" entries, so they are expected until those edits go in. On a
+scratch copy with `HCR-shared-changes.patch` applied: 148 pass.
+
+## Row 6: the "?" sweeps
+
+The extended `hlf-help.spec.js` sweeps, run against the `49455d4` app with the fixed targets expected, failed on exactly
+these screens, EN and AR, and on no other: Create Your Account, Your Name, Already in Another Community, Household Invite,
+and the invite result (waiting for approval, and an error). "Every map entry reaches a real page" failed too, because the two
+new keys aren't there. Until the shared changes go in, the sweeps hold those five screens at today's targets.
+
+## Rows 3, 4, 5 and 8
+
+- **Row 3, search:** "everyone signed up" and «كل المسجّلين» in `commons/`: one hit, `assets/strings/events.js:64`
+  (`ev_note_help`), which is shared change 1. No Help page says it. `jc_event_get`
+  (`20261111160000_hh_remove_home_hiding.sql`) sends answers and notes to every member for a homes event, and no entries at
+  all for a one-place event, only the household count.
+- **Row 4, order of steps against the code:**
+
+| Steps | Code |
+|---|---|
+| Sign-up: home button, questions, note, Save | `events/events.js:478` (button), `:510-528` (questions), `:529` (note), `:531` (Save) |
+| Claim: tick box, then Continue; none on the pin step | `home/home.js:317` (box), `:321` (Continue) |
+| Add an admin: email, Find, roles, Give Access | `admin/admins.js:70`, `:72`, `:81`, `:84` |
+| Household invite: tick box, then Join | `home/home.js:713` (box), `:714` (Join); a new member gives the community code first, when joining |
+
+- **Row 5, hand check of changed lines:** every path (→ / ←) in a changed Help line is made of `{{keys}}`, except the
+  iPhone Settings path. "Commons" there equals `short_name` in `manifest.webmanifest`.
+- **Row 8, search for promises in changed lines** ("third part", "no ads", "first-party", «طرف ثالث», «أطراف ثالثة»):
+  no hits.
+
+## Row 12: screenshots looked at (phone width, stubbed backend)
+
+All eight changed pages, EN and AR (16 pictures): nothing clipped, no sideways scroll, sub-bullets indented, Arabic right to
+left. Saved in `docs/qa/hcr/`, each page cut into columns: `events`, `home`, `getting-started`, `privacy`,
+`organizers-events`, each `-en.png` and `-ar.png`. Looked at but not saved: notifications, organizers, organizers/community.
+
+## Code review of the build (35264ab): 0 critical, 2 high, 3 medium, 2 low
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 1 | High | Help › Events didn't say neighbours can see your answers | **Fixed**, EN + AR, with the one-place exception. The table checks both sentences and their order |
+| 2 | High | "A tile for each section" is false: Marketplace, Borrow and Cats have none while off | **Fixed**: names the four that always have a tile (`assets/landing.js:366-368`). No other page or shared text claims it |
+| 3 | Medium | "Neighbours see your house number, nothing else" contradicts event answers and notes | **Fixed**: limited to the community map |
+| 4 | Medium | Tab names typed by hand on changed lines | **Fixed**: four EN and four AR lines use `{{adm_tab_community}}` / `{{adm_tab_events}}` |
+| 5 | Medium | The row 10 test passed on a half-made shared edit | **Fixed**: each waiting string must equal today's text exactly (`WAITING`). Proved by changing one word in a scratch copy: the test fails and names HCR-01 |
+| 6 | Low | A third copy of the string and Help loaders | **Fixed**: `strings-load.js` has `loadStrings(root)` and `loadHelp(root)`; both specs use them |
+| 7 | Low | The table pins wording and reads a plan document | **Accepted**: contract rows 1 and 2 ask for both. The contract is now found by name anywhere under `docs/`, so moving it doesn't break the test |
+
+Also from the review: the sign-ups file has no map locations for a one-place event (`admin/events.js:324`). Both Help pages now
+say so. Shared text 9 is unchanged, with the exact wording noted as a suggestion.
+
+## Found while proving the patch
+
+- **`account.spec.js` had two more lines with the old "?" targets** (the account step and the name step), which failed three
+  tests with the patch applied. Both are now in the shared changes and the patch.
+- **`sgn-signup.spec.js` asserted finding HCR-03 itself**, that the map tick box is on the pin step, so it failed on this branch.
+  It now expects the box in the claim section and not in the pin section.
+
+## Tests (local, 2 workers, one run at a time)
+
+| Where | Run | Result |
+|---|---|---|
+| Branch | hlp-help, hlf-help, strings-parity, home-v2 (Chromium + WebKit) | 325 passed |
+| Branch | the same four plus sgn-signup (Chromium + WebKit) | 363 passed |
+| Branch | every other spec (Chromium) | 1788 passed |
+| Scratch copy, patch applied | hlp-help, hlf-help, strings-parity, home-v2 (Chromium + WebKit) | 325 passed |
+| Scratch copy, patch applied | account, admin, modules, home, help, sign-up, consent, events and landing specs (Chromium) | 924 passed, 2 failed: the sgn-signup test above. After its fix, sgn-signup: 19 passed |
+
+`bash .claude/verify.sh`: green. Full suite on both browsers: GitHub, on the PR.

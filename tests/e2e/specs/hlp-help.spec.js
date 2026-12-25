@@ -4,21 +4,11 @@ const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const fs = require("fs");
 const path = require("path");
-const vm = require("vm");
 const { stubBackend, ok, CONFIG } = require("./stub");
 const { fakePush } = require("./push-backend");
-const { loadStrings, ROOT } = require("./strings-load");
+const { loadStrings, loadHelp, ROOT } = require("./strings-load");
 const HCR = require("./hcr-rows");
 
-// ---------- the page text, read the way the browser reads it ----------
-function loadHelp() {
-  const ctx = {};
-  vm.createContext(ctx);
-  const src = ["content.js", "content-start.js", "content-sections.js", "content-organizers.js"]
-    .map((f) => fs.readFileSync(path.join(ROOT, "help", f), "utf8")).join("\n;\n");
-  vm.runInContext(src + ";this.H = JC_HELP;", ctx);
-  return ctx.H;
-}
 const H = loadHelp();
 const S = loadStrings();
 const SLUGS = H.pages.map((p) => p.slug);
@@ -96,7 +86,8 @@ test("every {{key}} in the guide is a real app string in EN and AR; no hand-type
 
 // ---------- HCR rows 1, 5, 10: the help-copy fixes (the table and what "shared" means: hcr-rows.js) ----------
 test("HCR row 1: every fix in Help and the string packs is in, EN + AR, and the list matches the contract", { tag: "@nobrowser" }, () => {
-  const contract = fs.readFileSync(path.join(ROOT, "../docs/plans/HCR-contract.md"), "utf8");
+  const docs = path.join(ROOT, "../docs");       // found by name: the plan may move to another docs folder
+  const contract = fs.readFileSync(path.join(docs, fs.readdirSync(docs, { recursive: true }).find((f) => path.basename(f) === "HCR-contract.md")), "utf8");
   const marked = contract.split("\n").filter((l) => /^\| HCR-\d\d \| yes/.test(l)).map((l) => l.split("|").map((c) => c.trim()));
   const ids = (re) => marked.filter((c) => re.test(c[3])).map((c) => c[1]).sort();
   const inTable = (half) => [...new Set(HCR.ROWS.filter((r) => half(r.half)).map((r) => r.id))].sort();
@@ -106,9 +97,8 @@ test("HCR row 1: every fix in Help and the string packs is in, EN + AR, and the 
 });
 test(`HCR row 10: the shared fixes are ${HCR.SHARED_APPLIED ? "all in" : "not applied yet, none of them (they wait for Zeeshan)"}, EN + AR`, { tag: "@nobrowser" }, () => {
   for (const r of HCR.ROWS.filter((x) => x.half === "shared")) {
-    const left = HCR.problems(r, { S, H });
-    if (HCR.SHARED_APPLIED) expect.soft(left, HCR.name(r)).toEqual([]);
-    else expect.soft(left.length, HCR.name(r) + " is in: apply the rest of HCR-shared-changes.md and set SHARED_APPLIED").toBeGreaterThan(0);
+    if (HCR.SHARED_APPLIED) expect.soft(HCR.problems(r, { S, H }), HCR.name(r)).toEqual([]);
+    else expect.soft(S[r.lang][r.place], HCR.name(r) + " changed: apply all of HCR-shared-changes.md and set SHARED_APPLIED").toBe(HCR.WAITING[r.place][r.lang]);
   }
 });
 

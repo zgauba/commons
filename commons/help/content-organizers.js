@@ -44,7 +44,7 @@ Object.assign(JC_HELP.text, {
           ["say", "adm_ad_can_cats"],
           ["say", "adm_ad_can_cats_vol"] ] },
         { id: "get-access", h: "How someone gets access", b: [
-          "A community admin opens {{adm_title}} → Community → {{adm_ad_open}}, then:",
+          "A community admin opens {{adm_title}} → {{adm_tab_community}} → {{adm_ad_open}}, then:",
           ["ul", [
             ["To add a member who already has an account:", [
               "Under {{adm_ad_add_title}}, type the email they sign in with.",
@@ -71,7 +71,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "{{adm_h_open}} tells you when someone leaves a home.",
             ["If they knew the join code, consider changing it.", [
-              "Go to {{adm_title}} → Community → {{adm_codes}}.",
+              "Go to {{adm_title}} → {{adm_tab_community}} → {{adm_codes}}.",
               "The old code stops at once.",
               "The new one is shown only once, so copy it before you leave the page." ]] ]] ] },
         { id: "s-helper", h: "Someone wants to help with one event", b: [
@@ -159,7 +159,7 @@ Object.assign(JC_HELP.text, {
           ["say", "adm_ad_can_cats"],
           ["say", "adm_ad_can_cats_vol"] ] },
         { id: "get-access", h: "كيف يحصل شخص على الصلاحية", b: [
-          "يفتح مشرف المجتمع {{adm_title}} ← المجتمع ← {{adm_ad_open}}، ثم:",
+          "يفتح مشرف المجتمع {{adm_title}} ← {{adm_tab_community}} ← {{adm_ad_open}}، ثم:",
           ["ul", [
             ["لإضافة عضو لديه حساب:", [
               "تحت {{adm_ad_add_title}} اكتب البريد الذي يسجّل به الدخول.",
@@ -186,7 +186,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "يخبرك {{adm_h_open}} عندما يغادر أحد منزلاً.",
             ["إن كانوا يعرفون رمز الانضمام ففكّر في تغييره.", [
-              "اذهب إلى {{adm_title}} ← المجتمع ← {{adm_codes}}.",
+              "اذهب إلى {{adm_title}} ← {{adm_tab_community}} ← {{adm_codes}}.",
               "يتوقف الرمز القديم فوراً.",
               "يظهر الجديد مرة واحدة فقط، فانسخه قبل مغادرة الصفحة." ]] ]] ] },
         { id: "s-helper", h: "شخص يريد المساعدة في فعالية واحدة", b: [
@@ -240,7 +240,7 @@ Object.assign(JC_HELP.text, {
       sections: [
         { id: "new-event", h: "Start an event", b: [
           ["ul", [
-            "Open {{adm_title}} → Events and tap {{adm_new}}.",
+            "Open {{adm_title}} → {{adm_tab_events}} and tap {{adm_new}}.",
             ["Start from a template, and change anything after:", [
               "{{tpl_haq_al_laila}}, {{tpl_halloween}}, {{tpl_gathering}}, {{tpl_market}}, {{tpl_yard_sale}}, {{tpl_holiday_lights}} or {{tpl_blank}}." ]],
             "Give it a title in English (and Arabic if you like).",
@@ -282,7 +282,7 @@ Object.assign(JC_HELP.text, {
             "Add a note only that household sees ({{adm_su_note}}).",
             "{{adm_su_withdraw}}." ]],
           ["ul", [
-            ["{{adm_csv}} downloads unit numbers, map locations, answers, notes and sign-up times, including homes that withdrew.", [
+            ["{{adm_csv}} downloads unit numbers, map locations (not for an event in one place), answers, notes and sign-up times, including homes that withdrew.", [
               "Share the file only with the people running the event." ]] ]] ] },
         { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
@@ -316,7 +316,7 @@ Object.assign(JC_HELP.text, {
       sections: [
         { id: "new-event", h: "ابدأ فعالية", b: [
           ["ul", [
-            "افتح {{adm_title}} ← الفعاليات واضغط {{adm_new}}.",
+            "افتح {{adm_title}} ← {{adm_tab_events}} واضغط {{adm_new}}.",
             ["ابدأ من قالب، وغيّر ما تشاء بعدها:", [
               "{{tpl_haq_al_laila}} أو {{tpl_halloween}} أو {{tpl_gathering}} أو {{tpl_market}} أو {{tpl_yard_sale}} أو {{tpl_holiday_lights}} أو {{tpl_blank}}." ]],
             "أعطها عنواناً بالإنجليزية (وبالعربية إن شئت).",
@@ -358,7 +358,7 @@ Object.assign(JC_HELP.text, {
             "إضافة ملاحظة لا يراها إلا أهل ذلك المنزل ({{adm_su_note}}).",
             "{{adm_su_withdraw}}." ]],
           ["ul", [
-            ["{{adm_csv}} ينزّل أرقام الوحدات ومواقعها والإجابات والملاحظات وأوقات التسجيل، ومنها المنازل المنسحبة.", [
+            ["{{adm_csv}} ينزّل أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل، ومنها المنازل المنسحبة.", [
               "لا تشارك الملف إلا مع من ينظّمون الفعالية." ]] ]] ] },
         { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
@@ -455,7 +455,7 @@ Object.assign(JC_HELP.text, {
             "Residents won't see these pages until The Community is switched on in {{adm_md_title}}." ]],
           ["note", "No personal phone numbers or names of residents: organisations only."] ] },
         { id: "requests", h: "{{fbr_rq_title}}", b: [
-          "What residents ask your sections for, in {{adm_title}} → Community → {{fbr_rq_title}}:",
+          "What residents ask your sections for, in {{adm_title}} → {{adm_tab_community}} → {{fbr_rq_title}}:",
           ["ul", [
             ["Who sees which:", [
               "Bookings admins: {{fbr_reason_place_request}}.",
@@ -546,7 +546,7 @@ Object.assign(JC_HELP.text, {
             "لن يرى السكان هذه الصفحات حتى يُفعَّل المجتمع في {{adm_md_title}}." ]],
           ["note", "لا أرقام هواتف شخصية ولا أسماء سكان: جهات رسمية فقط."] ] },
         { id: "requests", h: "{{fbr_rq_title}}", b: [
-          "ما يطلبه السكان من أقسامك، في {{adm_title}} ← المجتمع ← {{fbr_rq_title}}:",
+          "ما يطلبه السكان من أقسامك، في {{adm_title}} ← {{adm_tab_community}} ← {{fbr_rq_title}}:",
           ["ul", [
             ["من يرى ماذا:", [
               "مشرفو الحجوزات: {{fbr_reason_place_request}}.",
