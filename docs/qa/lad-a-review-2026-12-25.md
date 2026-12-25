@@ -112,7 +112,25 @@ PASS 8 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY
 
 Possible flakes: none. Re-agreed rows: none. Disputes: none.
 
+### Round 3 (final), at 76bf9e9 (after main was merged in: only `docs/plans/ROADMAP.md` differs), contract 9cc36a15
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | `LAST_ADMIN` answer → warning, Open Admins link, no-admin line, Delete Anyway; still signed in, on Account | PASS | Six-file run: exit 0, "223 passed (46.4s)". Tests `home.spec.js:376` (en) and `:411` are in the output. They assert the four pieces inside the Delete panel, the `admin/?open=admins` link, no `logout` call, the Account tab still selected, and the "Admins" heading after tapping the link. English strings in `commons/assets/strings.js` match the Check word for word |
+| 2 | Delete Anyway sends `DELETE_LAST_ADMIN`, then signs out to the front page | PASS | Same test (en and ar): recorded calls equal `[{p_confirm:"DELETE"},{p_confirm:"DELETE_LAST_ADMIN"}]`, address ends `/commons/`, a `logout` call was made |
+| 3 | Nothing changes for anyone else; Leave panel never shows the text | PASS | `home.spec.js:351` "delete account needs DELETE typed…" passed. The diff adds only the `Delete Anyway` count 0 assertion to it; nothing was removed or loosened. The new test asserts the warning appears once on the page, in the Delete panel, and that the Leave panel has no Delete Anyway |
+| 4 | Arabic, right to left | PASS | `home.spec.js:376` (ar) passed, including `dir="rtl"`; all 8 `strings-parity.spec.js` tests passed. The four Arabic strings match the Check exactly and show in my own screenshot |
+| 5 | Changed panel matches the Delete panel it grows from | PASS | I took fresh before/after pictures in en and ar and looked at all four. Same panel and help-text style, Delete Anyway has the same red outline as Delete My Account, clear gaps, nothing cut off, Arabic right-aligned. All four are byte-identical to the committed ones in `docs/qa/lad/` |
+| 6 | Organizer log tells the two cases apart, never the raw key | PASS | `admin-households.spec.js:228` passed, extended with two `admin_account_delete` rows (`last_admin` true and false). Exact labels asserted in English and Arabic. The row count went from 4 to 6 because of the two added fixture rows, not a weakened test |
+| 7 | Help pages, English and Arabic | PASS | Diff read: `content-start.js` (Your account) and `content-organizers.js` (right after the "Keep at least two community admins" note) both say it in both languages. `help`, `hlf-help` and `hlp-help` specs were in the 223 passed |
+| 8 | Whole suite green in both browsers | PASS | `e2e` and `e2e-webkit` are `success` on HEAD (run 51824783088), but that run **inherited** its result and ran no tests. The tests ran in 51822828470 at 451b3ef: Chromium 937 + 937 passed, WebKit 611 + 610 + 610 passed, no failed, flaky or skipped lines, `retries: 0`. 451b3ef is an ancestor of HEAD, and the diff from it to HEAD lists only three files under `docs/`. Main's change since that run's base is only `docs/plans/ROADMAP.md`. No `.github/` change on the branch |
+
+PASS 8 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY
+
+Not covered by this verdict (the evaluator's note): every `LAST_ADMIN` answer here is stubbed; this half is not the fix
+until LAD-b is live.
+
 ## Merge evidence
 TIER: 2
-EVALUATOR: READY head=4ecc27e72be317bc0557b746c7d52afaf96ad282 contract=9cc36a15
+EVALUATOR: READY head=76bf9e90e4b9f725d6b7ff0ab6f65b376f98e3f4 contract=9cc36a15
 CODE-REVIEW: critical=0 high=0 head=451b3ef1baaa122fb52d62339ef587d640e616f7
