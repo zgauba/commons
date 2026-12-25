@@ -336,7 +336,9 @@ begin
   insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
     ('testville44c', 'Testville 44c', 24.53, 54.43, '{"events": {"enabled": true}, "pets": {"enabled": true}}'),
     ('testville44d', 'Testville 44d', 24.53, 54.43, '{}');
+  insert into jc_villages (community_id, key, name_en) values ('testville44c', 'north', 'North');
   perform jc_code_set('testville44c', 'join', 'S44-JOIN-CODE-03');
+  perform jc_code_set('testville44c', 'community', 'S44-COMMUNITY-03');
   perform jc_code_set('testville44d', 'join', 'S44-JOIN-CODE-04');
   perform jc_code_set('testville44d', 'community', 'S44-COMMUNITY-04');
 
@@ -403,7 +405,9 @@ begin
   k := k + 5;
 
   -- ---------- row 1: the last community admin, the ordinary word ----------
-  perform pg_temp.s44_as(a1); perform jc_module_admin_link_create('events');
+  -- a1 holds the role both ways (by name and by the code) and has a home: still one admin, counted once (review L1, L2)
+  perform pg_temp.s44_as(a1); perform jc_admin_unlock('S44-COMMUNITY-03'); perform jc_home_claim('north', 'villa', null, '45');
+  perform jc_module_admin_link_create('events');
   -- LAD01 refused with LAST_ADMIN
   e := pg_temp.s44_err('select jc_account_delete(''DELETE'')');
   if e is distinct from 'LAST_ADMIN' then raise exception 'FAIL LAD01 last admin: %', e; end if;
@@ -412,6 +416,10 @@ begin
   execute 'reset role';
   if not exists (select 1 from auth.users where id = a1) or not exists (select 1 from jc_accounts where user_id = a1) then
     raise exception 'FAIL LAD02b account gone'; end if;
+  if not exists (select 1 from jc_home_members where user_id = a1) then raise exception 'FAIL LAD02c home membership gone'; end if;
+  if (select count(*) from jc_module_admins where user_id = a1 and scope = 'community') <> 1
+     or (select count(*) from jc_admin_grants where user_id = a1 and scope = 'community') <> 1 then
+    raise exception 'FAIL LAD02d a role row is gone'; end if;
   -- LAD03 their link is still open and the log has no new row
   select count(*) into n from jc_module_admin_links
    where community_id = 'testville44c' and created_by = a1 and used_at is null and revoked_at is null;
@@ -419,7 +427,7 @@ begin
   select count(*) into n from jc_admin_log where community_id = 'testville44c' and action = 'admin_account_delete';
   if n <> 1 then raise exception 'FAIL LAD03b log rows: %', n; end if;
   execute 'set local role authenticated';
-  k := k + 5;
+  k := k + 7;
 
   -- ---------- rows 2 and 6: the second word ----------
   -- LAD04 deleted; LAD05 the community has no community admin and the link is cancelled
