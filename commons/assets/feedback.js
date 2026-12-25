@@ -62,7 +62,7 @@ function jcFbInner(){
     '<textarea id="fbBody" rows="4" maxlength="1000" dir="auto" aria-label="' + esc(jcT("fb_title")) + '" placeholder="' +
       esc(jcT("fbr_ph_" + f.reason)) + '"' + off + '></textarea>' +
     '<fieldset id="fbContact"><legend>' + esc(jcT("fbr_ask_contact")) + '</legend>' +
-      '<div class="opts" role="group" aria-label="' + esc(jcT("fbr_ask_contact")) + '">' + ["none", "email", "whatsapp"].map(function(c){
+      '<div class="opts" role="group" aria-label="' + esc(jcT("fbr_ask_contact")) + '" aria-describedby="fbContactHelp">' + ["none", "email", "whatsapp"].map(function(c){
         return '<button type="button" data-fbcontact="' + c + '" aria-pressed="' + (c === "none" ? f.contact === c : jcFbHas(c)) + '"' + off + '>' + esc(jcT("fbr_contact_" + c)) + '</button>';
       }).join("") + '</div>' +
       '<p class="help" id="fbContactHelp">' + esc(jcT("fbr_contact_help")) + '</p>' +

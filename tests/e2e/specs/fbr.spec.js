@@ -78,6 +78,7 @@ for (const lang of ["en", "ar"]) {
     // FCB row 1: Email and WhatsApp go on and off on their own; No clears both, and comes back when the last one goes off
     const no = page.locator('[data-fbcontact="none"]'), mail = page.locator('[data-fbcontact="email"]'), wa = page.locator('[data-fbcontact="whatsapp"]');
     await expect(page.locator("#fbContactHelp")).toHaveText(t(lang, "fbr_contact_help"));
+    await expect(page.locator("#fbContact [role=group]")).toHaveAccessibleDescription(t(lang, "fbr_contact_help"));
     expect(await pressed(page)).toEqual([true, false, false]);
     await expect(page.locator("#fbEmailLine, #fbWa")).toHaveCount(0);
     await mail.click();
@@ -87,6 +88,17 @@ for (const lang of ["en", "ar"]) {
     expect(await pressed(page)).toEqual([false, true, true]);
     await expect(page.locator("#fbEmailLine")).toContainText("a@example.com");
     await expect(page.locator("#fbWa")).toHaveValue("");
+    // and the other way round: Email off leaves WhatsApp on; Email off last goes back to No
+    await mail.click();
+    expect(await pressed(page)).toEqual([false, false, true]);
+    await wa.click();
+    expect(await pressed(page)).toEqual([true, false, false]);
+    await mail.click();
+    await mail.click();
+    expect(await pressed(page)).toEqual([true, false, false]);
+    await mail.click();
+    await wa.click();
+    expect(await pressed(page)).toEqual([false, true, true]);
     // row 2: both on, no number or no country code → the message, nothing sent
     await page.locator("#fbBody").fill("Reach me either way");
     const n = sends(calls).length;

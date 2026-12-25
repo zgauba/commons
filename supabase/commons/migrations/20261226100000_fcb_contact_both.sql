@@ -2,7 +2,8 @@
 -- FCB — feedback form: be contacted by email, WhatsApp or both (contract docs/plans/FCB-contract.md; Zeeshan 2026-12-25:
 -- "People should be able to select both by email AND whatsapp on the feedback form").
 --
--- 1. jc_feedback.contact_via also takes 'both' = the account link AND the number, both required.
+-- 1. jc_feedback.contact_via also takes 'both' = the account link AND the number, both required. The CHECK now also
+--    refuses an account link or number with no contact_via (NULL used to slip through, and the purge would miss it).
 -- 2. jc_feedback_send_v2: p_contact 'both', with the number in p_whatsapp (same phone rule, same errors).
 -- 3. jc_private.feedback_item: a 'both' row is sent as {"via": "email", "email": …, "whatsapp": …}.
 -- Signatures, language, volatility, security definer, search_path and grants unchanged. Nothing else changes: who sees
@@ -19,6 +20,7 @@
 -- ROLLBACK (the page goes back first, then this, in one transaction). Lossy: a 'both' row becomes an 'email' row and its
 -- number is gone for good, because the old CHECKs refuse 'both'.
 --   begin;
+--   set local lock_timeout = '3s';
 --   alter table public.jc_feedback drop constraint jc_feedback_contact_check, drop constraint jc_feedback_contact_via_check;
 --   update public.jc_feedback set contact_via = 'email', contact_whatsapp = null where contact_via = 'both';
 --   alter table public.jc_feedback add constraint jc_feedback_contact_via_check
@@ -27,7 +29,7 @@
 --        (contact_via is null and contact_user is null and contact_whatsapp is null)
 --     or (contact_via = 'email' and contact_user is not null and contact_whatsapp is null)
 --     or (contact_via = 'whatsapp' and contact_user is not null and contact_whatsapp is not null));
---   -- the two base bodies; from the repo root this prints them as create or replace (grants survive):
+--   -- REQUIRED before commit: paste the two base bodies here. From the repo root this prints them as create or replace (grants survive):
 --   --   sed -n -e '/^create function public.jc_feedback_send_v2(/,/^\$\$;/p' -e '/^create function jc_private.feedback_item(/,/^\$\$;/p' \
 --   --     supabase/commons/migrations/20261221100000_fbr_feedback_requests.sql | sed 's/^create function/create or replace function/'
 --   delete from supabase_migrations.schema_migrations where version = '20261226100000';   -- live only
@@ -44,8 +46,8 @@ alter table public.jc_feedback add constraint jc_feedback_contact_via_check
 alter table public.jc_feedback drop constraint jc_feedback_contact_check;
 alter table public.jc_feedback add constraint jc_feedback_contact_check check (
      (contact_via is null and contact_user is null and contact_whatsapp is null)
-  or (contact_via = 'email' and contact_user is not null and contact_whatsapp is null)
-  or (contact_via in ('whatsapp', 'both') and contact_user is not null and contact_whatsapp is not null));
+  or (contact_via is not null and contact_via = 'email' and contact_user is not null and contact_whatsapp is null)
+  or (contact_via is not null and contact_via in ('whatsapp', 'both') and contact_user is not null and contact_whatsapp is not null));
 
 -- ---------- 2. send ----------
 create or replace function public.jc_feedback_send_v2(p_kind text, p_body text, p_page text default null,

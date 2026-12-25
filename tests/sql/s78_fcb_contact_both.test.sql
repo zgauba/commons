@@ -1,4 +1,4 @@
--- FCB: be contacted by email, WhatsApp or both (contract docs/plans/FCB-contract.md). FC01–FC20.
+-- FCB: be contacted by email, WhatsApp or both (contract docs/plans/FCB-contract.md). FC01–FC21.
 -- Fails on the jc_feedback_send_v2 before 20261226100000 (FC01: 'both' is refused with BAD_CONTACT).
 -- Email alone, WhatsApp alone, none and the older jc_feedback_send are covered by s69 and s11, unchanged.
 -- Own community testville78: never a real one. Run only inside a paste built by tests/sql/build_dryrun.sh.
@@ -66,7 +66,11 @@ begin
     insert into jc_feedback (community_id, kind, body, contact_via, contact_whatsapp) values ('testville78', 'idea', 'x', 'both', '+971501234567');
   exception when check_violation then v_err := 'refused'; end;
   if v_err is null then raise exception 'FAIL FC08 the table takes both without the account'; end if;
-  k := k + 8;
+  v_err := null; begin
+    insert into jc_feedback (community_id, kind, body, contact_user, contact_whatsapp) values ('testville78', 'idea', 'x', r, '+971501234567');
+  exception when check_violation then v_err := 'refused'; end;
+  if v_err is null then raise exception 'FAIL FC21 the table takes details with no contact_via (the purge would miss them)'; end if;
+  k := k + 9;
 
   -- ---------- who is sent what (rows 5, 6, 8) ----------
   foreach u in array array[ev, ca] loop
