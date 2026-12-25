@@ -56,8 +56,14 @@ Live counts (no content read): 9 events, none has a "Short answer" question; no 
 |---|---|---|
 | Medium | The Privacy Policy's "with your answers and your note" is broader than what neighbours now get | Zeeshan's call: a legal page. It overstates, so nobody is exposed by it |
 | Medium | The contract says the note is visible "as the form says", but the form says "everyone signed up" | The form's wording is corrected in the help-text change (HCR-01), approved by Zeeshan 2026-12-25 |
-| Low | No test for a yes/no answered "No", or for an event with no questions | To add to `s76` before the PR |
-| Low | The apply instruction for Help line H2 is wrong; H3 is two sentences in one bullet | To fix in `TAP-shared-changes.md` before it is applied |
+| Low | No test for a yes/no answered "No", or for an event with no questions | Fixed: TA16 and TA17 |
+| Low | The apply instruction for Help line H2 is wrong; H3 is two sentences in one bullet | Fixed |
 | Low | The contract's status line is out of date | To fix |
 
 CODE-REVIEW: critical=0 high=0 head=75417bba1fa3fd075c38daf906452fae6e80dacc
+
+## Live apply (2026-12-25)
+- Just before: `jc_event_get` md5 `8c99c989f22389f17136e6b757833305`, as rehearsed; no history row. The apply checked the md5 again inside its transaction.
+- After: md5 `4989ea28a1bc995ce5d982217f3ced70`, as rehearsed; history row `20261225110000 tap_typed_answers_private`; signed-in users can run it, anonymous can't.
+- Suite on live with no migration argument: 1869 + 1999 = **3868** checks, both parts `ALL_TESTS_PASSED` (TA16 and TA17 add 2 to the rehearsed 3866).
+- Security advisors: the same five categories as before.

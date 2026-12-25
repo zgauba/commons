@@ -1,4 +1,4 @@
--- TAP: typed answers stay with the household and the organizers (contract docs/plans/TAP-contract.md). TA01–TA15.
+-- TAP: typed answers stay with the household and the organizers (contract docs/plans/TAP-contract.md). TA01–TA17.
 -- Fails on the jc_event_get before 20261225110000 (TA01: the neighbour receives the typed text).
 -- Own community testville76: never a real one. Run only inside a paste built by tests/sql/build_dryrun.sh.
 
@@ -91,8 +91,24 @@ begin
   if e -> 'payload' is distinct from '{}'::jsonb then raise exception 'FAIL TA09 nothing left must be {}: %', e; end if;
   execute 'reset role';
   update jc_event_entries set payload = full_answers where event_id = v_ev and home_id = h1;
+  -- "No" is an answer too
+  update jc_event_entries set payload = '{"gate": "front", "lights": false}' where event_id = v_ev and home_id <> h1;
   execute 'set local role authenticated';
-  k := k + 2;
+  perform pg_temp.s76_as(u1);
+  e := pg_temp.s76_row(jc_event_get(v_ev), '2');
+  if e -> 'payload' is distinct from '{"gate": "front", "lights": false}'::jsonb then raise exception 'FAIL TA16 a No answer: %', e; end if;
+  -- an event with no questions at all still opens
+  execute 'reset role';
+  select payload_schema into v from jc_events where id = v_ev;
+  update jc_events set payload_schema = '{}' where id = v_ev;
+  execute 'set local role authenticated';
+  e := pg_temp.s76_row(jc_event_get(v_ev), '2');
+  if e -> 'payload' is distinct from '{}'::jsonb then raise exception 'FAIL TA17 no questions: %', e; end if;
+  execute 'reset role';
+  update jc_events set payload_schema = v where id = v_ev;
+  update jc_event_entries set payload = '{"gate": "front"}' where event_id = v_ev and home_id <> h1;
+  execute 'set local role authenticated';
+  k := k + 4;
 
   -- ---------- organizers ----------
   perform pg_temp.s76_as(u3);
