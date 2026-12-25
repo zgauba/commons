@@ -1,5 +1,5 @@
 # FCB: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: proposed 2026-12-25. Applied at the closeout, **after migration `20261226100000` is live**. Find each place by its text.
+Status: **applied 2026-12-25**, after migration `20261226100000` went live. ROADMAP: the existing entry for this idea was ticked instead of adding a new one. Find each place by its text.
 No other protected file changes: the strings are in FBR's own pack, and the test data is in `fbr.spec.js`.
 
 ## `docs/architecture.md`

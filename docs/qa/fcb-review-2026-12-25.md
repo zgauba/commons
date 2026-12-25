@@ -1,6 +1,6 @@
 # FCB: what was run, 2026-12-25
-Lane `feat/fcb-feedback-both`; contract `docs/plans/FCB-contract.md`. Written by the builder before any review. The live rehearsal, the
-database, security and code reviews and the GitHub runs are still to come; their results go at the end.
+Lane `feat/fcb-feedback-both`; contract `docs/plans/FCB-contract.md`. Written by the builder before any review; later results are at the
+end. The database and security reviews, rehearsal and live apply are in `docs/qa/fcb-db-security-review-2026-12-25.md`.
 
 ## Browser tests (stubbed backend, 2 workers, no retries)
 Specs: `fbr`, `feedback`, `leg-pages`, `cns-consent`, `hlp-help`, `strings-parity`, `a11y`, plus `evl` and `app-tab`, which open the same form.

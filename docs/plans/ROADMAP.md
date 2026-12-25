@@ -500,7 +500,7 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
   one migration for all kinds: `coalesce(v_by = auth.uid(), false)` in the check and in `jc_cat_log_json`'s
   `can_hide`; add a test per kind. Small (a hide is reversible by a coordinator). Data tier.
 
-### Feedback form: email and WhatsApp together  ·  DB + app  ·  asked by Zeeshan 2026-12-25
+### Feedback form: email and WhatsApp together  ·  DB + app  ·  asked by Zeeshan 2026-12-25  ·  ✓ **done 2026-12-25** (FCB, `20261226100000`, `docs/plans/FCB-contract.md`)
 - "People should be able to select both by email AND whatsapp on the feedback form". Today "Can we contact you about this?" takes one of No,
   Email or WhatsApp (`assets/feedback.js`; `jc_feedback.contact_via` and its CHECK). Same `jc_feedback_send_v2` signature: `p_contact` gains a
   value for both. Also touches both inboxes (Requests, Feedback Inbox), Help, and one Privacy Policy line ("... or the WhatsApp number").
@@ -509,6 +509,10 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
 - `jc_private.feedback_notify` sends a failed batch again on its next run, every 10 minutes, for as long as Resend refuses
   it (a wrong key or sender, say). Accepted as it is: nothing is lost, and each failure is in `jc_maintenance_log`.
   Later: wait longer after each refusal in a row, and show it in App Health. Data tier, `/db-rehearse`.
+
+### Email links in the inboxes: refuse `%` in an address  ·  app  ·  from FCB's security review (2026-12-25), older than FCB
+- An encoded comma in an account email could add a second recipient when an admin taps the link (`fbExtrasHtml`, `admin/views.js`).
+  Check first whether sign-up accepts such an address. Small.
 
 ### Residents' road-incident list: revisit its rows  ·  app  ·  found 2026-12-08 (IM-4 PR #19)
 - The plan (IM-incident-map, IM-4 Prior art) named NEW `ul.care` record rows for the residents' dated incident list under

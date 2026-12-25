@@ -25,3 +25,22 @@ pictures hold sample data only.
 
 Noted, not counted: the Policy's retention line does not mention the extra 180-day limit for messages nobody handled. The app deletes
 sooner than the text suggests, never later.
+
+## Rehearsal on the live database (always rolled back)
+| Run | Result |
+|---|---|
+| Before the review fixes, on `main` + FBM | 2003 + 2042 = 4045, both parts `ALL_TESTS_PASSED` |
+| With the review fixes (FC21 added) | 2003 + 2043 = **4046**, both parts `ALL_TESTS_PASSED` |
+| Migration, a `both` row, then the header's rollback with the two base bodies pasted in | both md5s, both grants and both CHECKs equal the live ones; the row is `email` with no number |
+
+An earlier run without FBM's files failed on `s11` F07f: FBM was live and this branch still had the old test. Not a fault in FCB.
+Nothing persisted: base md5s and CHECKs unchanged, no `20261226100000` history row, no test community.
+
+`s78` was seen to fail without the migration on a local Postgres, by the builder and by the database reviewer, not on live.
+
+## Live apply (2026-12-25 18:49 Abu Dhabi)
+- One transaction that stops if either body, either CHECK or the history row is not as expected.
+- After: `jc_feedback_send_v2` `d6ba151a…`, `feedback_item` `823a051d…`, each identical to the migration file's body, same grants; the six
+  other feedback functions unchanged; both CHECKs validated; history row `fcb_contact_both`, 90 in all.
+- Suite on live with no migration argument: 2003 + 2043 = **4046** checks.
+- Security advisors: identical before and after.
