@@ -94,3 +94,25 @@ Duplication with `commons/assets/` or another module: none found.
 | 8 | Whole suite green in both browsers | CI-LATER | Waits for the `e2e` and `e2e-webkit` checks on the PR. Not run here. The branch changes nothing under `.github/`. |
 
 PASS 7 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 1 → NOT READY (interim; ready for the final round)
+
+### Round 2 (final), at 4ecc27e, contract 9cc36a15
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | `LAST_ADMIN` → warning, "Open Admins", no-admin line, "Delete Anyway"; still signed in on Account | PASS | My run: 223 passed, exit 0. `home.spec.js:376` (en) asserts the texts inside the Delete panel, href `admin/?open=admins`, URL still `home/?tab=account`, Account tab selected, no `logout` call. `home.spec.js:411` taps the link and sees h1 = `adm_ad_title` ("Admins"). |
+| 2 | "Delete Anyway" sends `DELETE_LAST_ADMIN`, then signs out to the front page | PASS | Same test (en and ar): recorded calls equal `[{p_confirm:"DELETE"},{p_confirm:"DELETE_LAST_ADMIN"}]`, URL ends `/commons/`, `logout` called. |
+| 3 | Nothing changes for anyone else; Leave panel never shows the text | PASS | `home.spec.js:351` passed; its diff is one added line (`Delete Anyway` count 0). The new test asserts `#delLastAdmin` appears once, in the Delete panel, and that the Leave panel has no "Delete Anyway". In `home.js` the warning is drawn only on code `LAST_ADMIN`. |
+| 4 | Arabic, right to left | PASS | `home.spec.js:376` (ar) passed with `dir=rtl` and texts from the dictionary. I compared the four Arabic strings with the Check: they match. All 8 `strings-parity.spec.js` tests passed. |
+| 5 | Panel looks like the Delete panel it grows from | PASS | I took all four pictures in my own run (byte-identical to the committed ones) and looked at before and after in en and ar. Same panel and help-text style; "Delete Anyway" has the same red outline as "Delete My Account"; nothing touching or cut off; Arabic mirrored. |
+| 6 | Organizer log tells the two cases apart, en and ar | PASS | `admin-households.spec.js:228` passed. It asserts both exact labels in English and Arabic for `last_admin` true and false. The row count went 4 → 6 because two fixture rows were added; no assertion was loosened. |
+| 7 | Help pages, en and ar | PASS | The diff adds the text in both languages under "Your account" (`content-start.js`) and "How someone gets access" (`content-organizers.js`), right after the "Keep at least two community admins" note. `help`, `hlf-help` and `hlp-help` specs passed (1, 38 and 95 tests). |
+| 8 | Whole suite green in both browsers | PASS | CI run 51822828470, built from 451b3ef: `e2e` success (shards 937 + 937 passed), `e2e-webkit` success (611 + 610 + 610 passed). No failed, flaky or skipped lines in the shard logs. 451b3ef is an ancestor of HEAD; the diff to HEAD is only `docs/plans/LAD-a-contract.md` and `docs/qa/lad-a-review-2026-12-25.md`. |
+
+PASS 8 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY
+
+Possible flakes: none. Re-agreed rows: none. Disputes: none.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=4ecc27e72be317bc0557b746c7d52afaf96ad282 contract=9cc36a15
+CODE-REVIEW: critical=0 high=0 head=451b3ef1baaa122fb52d62339ef587d640e616f7
