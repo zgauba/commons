@@ -510,7 +510,8 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
   it (a wrong key or sender, say). Accepted as it is: nothing is lost, and each failure is in `jc_maintenance_log`.
   Later: wait longer after each refusal in a row, and show it in App Health. Data tier, `/db-rehearse`.
 
-### Email links in the inboxes: refuse `%` in an address  ·  app  ·  from FCB's security review (2026-12-25), older than FCB
+### Email links in the inboxes: refuse `%` in an address  ·  app  ·  from FCB's security review (2026-12-25), older than FCB  ·  ✓ done 2026-12-25 (PR #211)
+- Done: an address that could add a recipient is shown as text to copy, in the Feedback Inbox, Requests and The Community → Info (`jcMailHref`). Sign-up does accept `%` (supabase/auth v2.200.0, read from source).
 - An encoded comma in an account email could add a second recipient when an admin taps the link (`fbExtrasHtml`, `admin/views.js`).
   Check first whether sign-up accepts such an address. Small.
 
