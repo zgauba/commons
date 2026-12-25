@@ -185,6 +185,7 @@
   ],
   "required_checks_when": {
     "e2e shard 1": ".github/workflows/commons-e2e.yml",
-    "e2e shard 2": ".github/workflows/commons-e2e.yml"
+    "e2e shard 2": ".github/workflows/commons-e2e.yml",
+    "push-tests": ".github/workflows/push-tests.yml"
   }
 }
