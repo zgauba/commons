@@ -520,3 +520,39 @@ Duplication: none found. The badge reuses `.chip`, the tiles' dimming rule and t
 ## GitHub, on the pull request (at 5d49250, with main merged in)
 Run 51776417833: `e2e` (2 shards) and `e2e-webkit` (3 shards) green. The run before it, on 10843a0, had no failed test: shard 2 hit the job's
 15-minute limit on a slow machine after 807 passed.
+
+**At b61eaa7 (badge look and split "?" sweeps):** run 51782553300, every check green. `e2e` 934 + 933 passed, `e2e-webkit` 608 + 608 + 608
+passed, no failed or flaky test. WebKit shard 1 needed a second attempt: in the first, "Install WebKit" hung until the job's 20-minute limit
+and no test ran, so only that shard was started again, on the same commit.
+
+## Code review of the badge and "?" sweep round (code-reviewer, at b61eaa7): 0 critical, 0 high, 0 medium, 2 low
+Zeeshan saw the retaken badge pictures and approved the commit. All contract rows FOLLOWED, except row 13, which waited for GitHub.
+No duplication found. `chipHtml` has one caller that passes it, and the label is escaped there.
+
+| Severity | Finding | Disposition |
+|---|---|---|
+| Low | At 320 px in English the badge sits under the icon, so titles in one tile row don't line up (`home.css:99`) | **Accepted**: only on the narrowest phones; it replaces a badge broken over two lines. RBR stage 3 redraws the tiles |
+| Low | A screen that never renders still stops the screens after it in its own group (`hlf-x.js:44-46`) | **Accepted**: the test fails either way. A wrong "?" target, which row 6 is about, no longer hides the next screen |
+
+## Evaluator
+Round 1 (final), HEAD b30079c, contract 63bf86a6: **NOT READY**. Row 6 is fixed in b61eaa7 (see "Row 6: the "?" sweeps"); row 11 was
+answered by Zeeshan and is quoted in the contract.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Every Help / pack finding fixed, EN + AR | PASS | Local Playwright run (Chromium): "172 passed", with "HCR row 1: every fix in Help and the string packs is in, EN + AR, and the list matches the contract" in the output. New test, read: it checks gone / now / order / labels per finding and compares its IDs with the contract's map. `node tests/e2e/specs/hcr-rows.js commons` → "154 entries, 0 fail, 154 pass" |
+| 2 | The table catches each finding on the old text | PASS | I ran the table on `commons/` extracted from `49455d4` → "154 entries, 154 fail, 0 pass", shared halves included. The review note's list has no lines for HCR-08 and HCR-42, which were added later. It only says all 154 fail, which I confirmed |
+| 3 | Who sees a sign-up | PASS | HCR-01 entries pass. A search for "everyone signed up" / «كل المسجّلين» in `commons/` finds nothing. My pictures of Events and Who Sees What show the answers + note wording and the household-count line for one-place events. **Caveat:** see note A |
+| 4 | Steps in app order | PASS | Order entries for HCR-03, 04, 06 and 21 pass. I compared them with the code: `events.js` (home button, then fields, note, Save), `home.js` claim form (box before Continue), `admins.js` (email, Find, roles, Give Access), `home.js` `acceptInvite` (box before Join) |
+| 5 | Labels exact, keys used | PASS | "every {{key}} in the guide is a real app string …" is green and the label entries pass. `manifest.webmanifest` `short_name` is "Commons". My scan of added Help lines found one typed section name, "only while Events is switched on". I read it as a mention of the section, not a quoted button |
+| 6 | "?" opens the right section on every listed screen | **FAIL** | **The Check holds on this branch, but one named proof does not.** On HEAD, "every app screen has the ?", "every account step has the ?" and "every map entry …" are green. No section id changed (102 sections compared). Against the `49455d4` app, both sweeps stop at "Test timeout of 30000ms exceeded", because each wrong screen waits 5 s. Never reached in Arabic: the invite error result, Pin Your Home, Stay in the Loop, the changed terms. Never reached in EN or AR: the new-password step. Two extra "one ?" errors also appear, at the point of the timeout. So the run does not show "pass on every other", and "each screen is checked even when an earlier one fails" is not true of the test as committed. The review note gives a summary, not the output |
+| 7 | EN and AR same shape | PASS | The 13 "`<page>`: EN has its topics …" tests, the strings-parity tests and the new same-{{keys}} comparison are green. My own comparison of 102 sections found no difference in ids or nesting |
+| 8 | House style, no privacy promise | PASS | "HLB: instructions are bullets …", "HLB: no Help page has a long paragraph …" and "HLB review 10 …" are green. No promise wording (EN or AR) in the added lines under `commons/` |
+| 9 | Shared-changes file is exact | PASS | By script: all 43 "before" blocks appear exactly once in the files as they were before the changes went in. All 13 shared IDs are present, plus HCR-08 and HCR-42 in the ROADMAP entry. Reasons, tests and old-word tests are listed |
+| 10 | Approved shared changes applied | PASS | "HCR row 10: the shared fixes are all in, EN + AR" is green. The script finds every string and "?" edit in HEAD. "Agree with all" is quoted in the contract, and I found it in his message in the session log (09:01 UTC). See note B |
+| 11 | Nothing outside the scope changes | **HUMAN** | weaker re-agreement: the allowed files grew by `assets/blocks.js` and `assets/home.css` (`landing.js` was already foreseen); new proof: PASS. The file list has nothing else under `commons/` and no migration. The diffs of `account.js`, `home.js` and `api.js` are exactly the edits described. The three badge files hold only the Coming Soon badge and its dimming |
+| 12 | Changed Help pages read well on a phone | PASS | I took and opened 16 full-page pictures (8 pages, EN + AR): nothing clipped, sub-bullets indented, Arabic right to left. Main has no app-check flow for Help pages, so I used main's app-check command with each page's path and judged only against the Check. "no page scrolls sideways …" and the axe tests are green locally and in CI |
+| 13 | Full browser suite green | PASS | CI run 51776417833, built from `5d49250`. `e2e`: success, 929 + 928 passed. `e2e-webkit`: success, 605 + 605 + 604 passed. No failed or flaky lines. `5d49250` is an ancestor of HEAD, and only two `docs/` files changed since. No `.github/` changes on the branch |
+| 14 | HCR-08 and HCR-42 closed | PASS | Both have passing table entries, and his answers to D1, D2 and D3 are quoted (found in the session log). Neither ID is in the ROADMAP. "HCR-08: What You Can Do Here …" is green, EN + AR. My picture of the Commons home shows the badges on Bookings, Pets and The Community and none on Events |
+
+PASS 12 · FAIL 1 · DEFERRED 0 · HUMAN 1 · CI-LATER 0 → NOT READY
