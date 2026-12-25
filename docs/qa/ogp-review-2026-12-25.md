@@ -44,6 +44,11 @@ Rendered once in headless Chromium from the 1536 × 1024 originals (scaled to 12
 - The OGP test fails, as it should, with the link picture missing, with an email picture missing, with a wrong height in the tag, and with a relative address. Each was put back afterwards.
 - `.claude/verify.sh`: green. The full suite has not been run locally; GitHub (`e2e`, `e2e-webkit`) runs it on the PR.
 
+**One unrelated test fixed on this branch** (`rcn.spec.js` row 11, 1 line). GitHub's first run: 925 passed, 1 failed in e2e shard 2.
+On a slow machine a late `jc_home_for_me` from the page after sign-in was counted for the next page. The test now waits for that
+page's requests to finish before it counts. Proof: with that request held back 500 ms, the old test fails and the fixed one passes,
+in Chromium and WebKit; the whole spec passes in Chromium (19 / 19). No app file changed.
+
 ## Help
 Searched `commons/help/*.js` for "preview", «معاينة», "link picture", "shared link" and "WhatsApp". The WhatsApp mentions are about phone numbers, groups and share messages; none mentions a link's preview or picture. Nothing to change.
 
