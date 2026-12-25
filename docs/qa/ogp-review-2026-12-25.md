@@ -71,3 +71,27 @@ The live page matches what RBR describes. `RBR-contract.md` itself is not edited
 | Low | The test reads PNG sizes itself, because `pngSize()` refuses see-through pictures | Accepted: three lines, and splitting the shared helper isn't worth it here |
 
 Contract rows 1 to 8 FOLLOWED; 9 and 10 are post-merge.
+
+## Evaluator
+**Round 1 (final), 2026-12-25, HEAD 5c6f7a3, contract 416b66a5: PASS 7 · FAIL 0 · DEFERRED 2 · HUMAN 1 · CI-LATER 0 → NOT READY**
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Preview names the light picture by full address; file, address, type and description present | PASS | OGP test run; fails with the file missing and with a relative address |
+| 2 | 1200 × 630 JPG, size matches tags, within WhatsApp's limits | PASS | 121,423 bytes, 1.9:1; fails with a wrong height |
+| 3 | Light illustration, repo's ring and wordmark, brand colours, safe square crop | PASS | Looked at in three sizes; colours sampled; 97.8% overlap with `JC_WORDMARK.en` |
+| 4 | Three email pictures, `image/png`, stated sizes | PASS | Same test; removing any one fails it |
+| 5 | Nothing on the site stops WhatsApp fetching the page or a picture | HUMAN | Needs live requests, which the evaluator may not make; the local part holds |
+| 6 | No Help page needs changing | PASS | Search of `commons/help/` |
+| 7 | Only the light link picture is in the change | PASS | File list |
+| 8 | RBR row 12 proof saved | PASS | `docs/qa/rbr/live-front.png` opened |
+| 9 | Post-merge: four pictures answer 200 | DEFERRED | After merge |
+| 10 | Post-merge: a real WhatsApp preview | DEFERRED | After merge, on a phone |
+
+**Row 5, asked again after that round (2026-12-25, from this Mac):** as `WhatsApp/2.23.20.0` and as `facebookexternalhit/1.1`, `https://commons.ae/`
+and two existing pictures (`/assets/app-icons/apple-touch-icon-180.png`, Leaflet's `marker-shadow.png`) answered 200 each time; the live
+`robots.txt` has no Disallow line; the headers block only framing. Waiting for Zeeshan's word on this row.
+
+## Merge evidence
+TIER: 1
+EVALUATOR: NOT READY head=5c6f7a37085357f532dd0f9d02a4c735417f2d2f contract=416b66a5
