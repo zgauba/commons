@@ -1,10 +1,10 @@
 # FBM — contract
 
-Status: draft 2026-12-25, revised after three reviews and an intent check that said FIX; waiting for the intent check on this version
+Status: agreed 2026-12-25 (intent check PASS on the first committed version, `efcf5d04`); migration applied live 2026-12-25
 Plan: lane brief, 2026-12-25; ROADMAP "Email" (sender addresses) and "Hide check on entries whose author deleted their account"
 
 **The work was drafted before this version of the contract was agreed.** The migration, tests and pictures already existed when
-these checks were written down, so Pass/Fail is blank: each row is judged afresh against its proof.
+these checks were written down, so each row was judged afresh against its proof.
 
 One migration, `20261225100000_fbm_feedback_email_hide_fix`, four function bodies: the owner's feedback email moves to a commons.ae address
 and gets the Commons look; and three places that ask "is this theirs?" now answer no when the account behind it has been deleted.
@@ -30,17 +30,18 @@ Order: (1) the three pictures go live with another PR; (2) row 13, the sample se
 | 10 | Still allowed: a coordinator hides any entry; an author hides and shows their own within 24 hours, not after | `s75` HD03, HD04 | Pass: HD03, HD04 |
 | 11 | Marketplace and Borrow: an ad whose poster deleted their account is treated like any ad that isn't yours and isn't on the board, in every state (open, lending, lent, paused, hidden, sold, given, closed, expired, removed), with or without a home. A poster still sees their own in every state; other members see what they saw before; a Marketplace admin's queue is unchanged | `s75` MG01–MG05; MG01 fails on the old body | Pass: MG01 to MG05; MG01 fails on the old body |
 | 12 | The whole SQL suite passes with the migration and nothing stays behind | `build_dryrun.sh --part 1` and `--part 2`, both `ALL_TESTS_PASSED`, sum 3993 (was 3850); persistence query in the review | Pass: 1951 + 2074 = 4025; nothing stayed (four old md5 values, no history row, no test community) |
-| 13 | **Before the apply:** one sample of this exact HTML, with placeholder homes and the pictures live, has been seen in **Gmail** and in **Apple Mail**, each in light and in dark, and looks right | Zeeshan's word on what he saw, per app, recorded in the review with the date | Zeeshan's yes for the light version; dark is judged on the first real email (see Re-agreed) |
+| 13 | **Before the apply:** one sample of this exact HTML, with placeholder homes and the pictures live, has been seen in **Gmail** and in **Apple Mail**, each in light and in dark, and looks right | Zeeshan's word on what he saw, per app, recorded in the review with the date | Zeeshan's yes on the sample (light), then on the first real email (row 17); he named no app (see Re-agreed) |
 | 14 | Help pages: searched for the feedback email, hiding Cats entries and removed ads; corrected if anything changed | Search noted in the review | Pass: nothing in Help to change; search in the review |
 | 15 | Before row 13: the three pictures return 200 as `image/png` from `https://commons.ae/assets/email/` and are byte-identical to this branch's | `curl` and `cmp` on each | Pass: 200, `image/png`, byte-identical, 2026-12-25 |
 | 16 | After the apply: the full suite with no migration argument passes on live with the same count; the history row exists; no new advisor category | Suite output, query, advisors | Pass: applied 2026-12-25; 1951 + 2074 = 4025 on live; history row there (89 in all); advisors identical |
-| 17 | Post-merge: after the apply, as an extra: the first real feedback email arrives from the new address with its pictures | Its row in `jc_maintenance_log` has a 2xx in `net._http_response`; Zeeshan's inbox | waits for the first real feedback |
+| 17 | Post-merge: after the apply, as an extra: the first real feedback email arrives from the new address with its pictures | Its row in `jc_maintenance_log` has a 2xx in `net._http_response`; Zeeshan's inbox | Pass: sent 2026-12-25 18:10 Abu Dhabi, Resend answered 200, nothing left unsent; Zeeshan: "Feedback email is great" |
 
 Re-agreed 2026-12-25 (self): #12, #16: the expected sum is 4025, not 3993: TAP and SLA went live first and added 32 checks (3882 + the 143 of `s75`).
 Re-agreed 2026-12-25 (self): #17: marked `Post-merge:`; it was already "after the apply, as an extra", and needs a real feedback message.
 Re-agreed 2026-12-25 by Zeeshan: #13: the Gmail tool that sent the sample removed its dark styles, so the sample could show the light version only.
 Told that, and that "the first real one will also show us our dark version", he answered about the sample "Same email and share image look great!"
-and about putting it live "All good, go". He did not name the apps he opened it in.
+and about putting it live "All good, go". He did not name the apps he opened it in. The sample had the logo files embedded
+instead of loaded from commons.ae, so it was not byte for byte this HTML. Gmail and Apple Mail, light and dark, move to the first real email (#17).
 
 Decided (Claude): the address is `feedback@commons.ae`: it says what the email is, as `digest@` and `account@` do. Not in the agreed list of 2026-12-19, which only said the feedback email moves to a commons.ae address.
 Decided (Claude): the digest's "Jubail Island" in the date line is left out: the inbox covers every community, so one community's name would be wrong. The date stays.

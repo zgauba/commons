@@ -500,6 +500,11 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
   one migration for all kinds: `coalesce(v_by = auth.uid(), false)` in the check and in `jc_cat_log_json`'s
   `can_hide`; add a test per kind. Small (a hide is reversible by a coordinator). Data tier.
 
+### Feedback form: email and WhatsApp together  ·  DB + app  ·  asked by Zeeshan 2026-12-25
+- "People should be able to select both by email AND whatsapp on the feedback form". Today "Can we contact you about this?" takes one of No,
+  Email or WhatsApp (`assets/feedback.js`; `jc_feedback.contact_via` and its CHECK). Same `jc_feedback_send_v2` signature: `p_contact` gains a
+  value for both. Also touches both inboxes (Requests, Feedback Inbox), Help, and one Privacy Policy line ("... or the WhatsApp number").
+
 ### Feedback email: wait longer after a rejected send  ·  DB  ·  from FBM's review (2026-12-25), older than FBM
 - `jc_private.feedback_notify` sends a failed batch again on its next run, every 10 minutes, for as long as Resend refuses
   it (a wrong key or sender, say). Accepted as it is: nothing is lost, and each failure is in `jc_maintenance_log`.
