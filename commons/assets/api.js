@@ -161,6 +161,11 @@ jcDb.auth.onAuthStateChange(function(ev){
 
 function el(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+/* EML: a data-built "mailto:" href, or "" when the address could add a recipient or a field (%2C is a comma to the
+   mail app). "" = show the address as text. Set it as an attribute or escape it. */
+function jcMailHref(a){
+  return typeof a === "string" && /^[^\s@%,;?&#<>"]+@[^\s@%,;?&#<>"]+$/.test(a) ? "mailto:" + a : "";
+}
 
 /* ---------- page helpers (structural audit SA-1, 2026-11-13): one copy of what every page script repeated.
    Here, not nav.js, because Account loads api.js but not nav.js. ---------- */
