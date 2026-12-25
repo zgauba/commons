@@ -18,13 +18,19 @@ const pack = (id, key, en, ar) => add(id, "pack", key, { en, ar });
 const shared = (id, key, en, ar) => add(id, "shared", key, { en, ar });
 
 // ---------- wrong ----------
-help("HCR-01", "events", "sign-up", { gone: ["everyone signed up"], now: ["everyone in your community can see it"],
-    order: ["Answer the organizers' questions", "Everyone in your community who opens the event can see your answers", "optional note", "neither your answers nor your note, only how many households"] },
-  { gone: ["كل المسجّلين"], now: ["يراها كل أعضاء مجتمعك"],
-    order: ["أجب عن أسئلة المنظّمين", "يرى إجاباتك كل من يفتح الفعالية في مجتمعك", "ملاحظة اختيارية", "لا يرى الجيران إجاباتك ولا ملاحظتك، بل عدد المنازل الحاضرة فقط"] });
+// TAP (2026-12-25): neighbours get pick-one and yes/no answers; a typed one goes to the household and the organizers only
+help("HCR-01", "events", "sign-up", { gone: ["everyone signed up", "can see your answers"], now: ["everyone in your community can see it"],
+    order: ["Answer the organizers' questions", "Everyone in your community who opens the event can see what you pick from a list and your yes or no answers", "An answer you type is seen only by your household and the organizers.", "optional note", "neither your answers nor your note, only how many households"] },
+  { gone: ["كل المسجّلين", "يرى إجاباتك"], now: ["يراها كل أعضاء مجتمعك"],
+    order: ["أجب عن أسئلة المنظّمين", "يرى كل من يفتح الفعالية في مجتمعك ما تختاره من قائمة وإجاباتك بنعم أو لا", "الإجابة التي تكتبها بنفسك لا يراها إلا أهل منزلك والمنظّمون.", "ملاحظة اختيارية", "لا يرى الجيران إجاباتك ولا ملاحظتك، بل عدد المنازل الحاضرة فقط"] });
 help("HCR-01", "privacy", "neighbours",
-  { gone: ["everyone signed up", "to everyone who looks at that event"], now: ["your answers and your optional note to everyone in your community", "only how many households are coming"] },
-  { gone: ["كل المسجّلين", "لكل من يطّلع على الفعالية"], now: ["وإجاباتك وملاحظتك الاختيارية لكل من يفتح الفعالية في مجتمعك", "عدد المنازل الحاضرة فقط"] });
+  { gone: ["everyone signed up", "to everyone who looks at that event", "your home, your answers"],
+    now: ["your home, what you pick from a list, your yes or no answers and your optional note to everyone in your community", "An answer you type is seen only by your household and the organizers.", "only how many households are coming"] },
+  { gone: ["كل المسجّلين", "لكل من يطّلع على الفعالية", "منزلك وإجاباتك"],
+    now: ["منزلك وما تختاره من قائمة وإجاباتك بنعم أو لا وملاحظتك الاختيارية لكل من يفتح الفعالية في مجتمعك", "الإجابة التي تكتبها بنفسك لا يراها إلا أهل منزلك والمنظّمون.", "عدد المنازل الحاضرة فقط"] });
+help("HCR-01", "organizers/events", "questions",
+  { now: ["neighbours can see {{ed_q_t_enum}} and {{ed_q_t_bool}} answers", "Only the organizers and the home itself see a {{ed_q_t_text}}"] },
+  { now: ["يرى الجيران إجابات {{ed_q_t_enum}} و{{ed_q_t_bool}}", "أما إجابات {{ed_q_t_text}} فلا يراها إلا المنظّمون وأهل المنزل"] });
 shared("HCR-01", "ev_note_help", { gone: ["Everyone signed up"], now: ["Everyone in your community can see it"] },
   { gone: ["جميع المشاركين"], now: ["يراها كل أعضاء مجتمعك"] });
 
@@ -117,8 +123,8 @@ help("HCR-21", "home", "household", { now: ["also needs the community code"], or
   { now: ["أيضاً إلى رمز المجتمع"], order: ["يسجّل الدخول أو ينضم", "رمز المجتمع", "{{cns_home_ack}}", "{{invite_yes}}"] });
 help("HCR-22", "organizers/events", "sign-ups", { gone: ["the unit numbers, answers and notes"], now: ["map locations", "sign-up times", "homes that withdrew"] },
   { gone: ["أرقام الوحدات والإجابات والملاحظات."], now: ["ومواقعها", "وأوقات التسجيل", "المنازل المنسحبة"] });
-help("HCR-22", "privacy", "organizers", { gone: ["unit numbers, answers and notes"], now: ["map locations", "sign-up times"] },
-  { gone: ["أرقام الوحدات والإجابات والملاحظات."], now: ["ومواقعها", "وأوقات التسجيل"] });
+help("HCR-22", "privacy", "organizers", { gone: ["unit numbers, answers and notes"], now: ["map locations", "sign-up times", "homes that withdrew"] },
+  { gone: ["أرقام الوحدات والإجابات والملاحظات."], now: ["ومواقعها", "وأوقات التسجيل", "المنازل المنسحبة"] });
 shared("HCR-22", "adm_csv_help", { gone: ["unit numbers, answers and notes"], now: ["map locations", "sign-up times", "homes that withdrew"] },
   { gone: ["أرقام الوحدات والإجابات والملاحظات."], now: ["ومواقعها على الخريطة", "وأوقات التسجيل", "المنازل المنسحبة"] });
 help("HCR-23", "organizers", "s-wrong-pin", { gone: ["The pin changes for that event only"], now: ["{{adm_pm_event}}", "{{adm_pm_home}}", "{{adm_hh_pin_set}}"] },

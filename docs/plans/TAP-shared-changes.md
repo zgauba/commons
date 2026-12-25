@@ -1,5 +1,6 @@
 # TAP: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: proposed 2026-12-25. Applied at integration, after the lane holding `commons/help/*` merges and **after migration
+Status: **applied 2026-12-25** at integration, on top of the help-text change (HCR). H1 and H2 were fitted to its newer wording;
+the final lines are in `docs/qa/tap-review-2026-12-25.md`, "Integration". As proposed: applied at integration, after the lane holding `commons/help/*` merges and **after migration
 `20261225110000` is live**: before that the Help text would be untrue. Find each place by its text, not a line number.
 
 ## Help (H1–H3 add sub-bullets and remove nothing; H4 changes one sentence)

@@ -63,7 +63,7 @@ test fails the same way on an unchanged copy of `origin/main` here. `.claude/ver
 | Medium | The contract says the note is visible "as the form says", but the form says "everyone signed up" | The form's wording is corrected in the help-text change (HCR-01), approved by Zeeshan 2026-12-25 |
 | Low | No test for a yes/no answered "No", or for an event with no questions | Fixed: TA16 and TA17 |
 | Low | The apply instruction for Help line H2 is wrong; H3 is two sentences in one bullet | Fixed |
-| Low | The contract's status line is out of date | To fix |
+| Low | The contract's status line is out of date | Fixed |
 
 CODE-REVIEW: critical=0 high=0 head=75417bba1fa3fd075c38daf906452fae6e80dacc
 
@@ -72,3 +72,36 @@ CODE-REVIEW: critical=0 high=0 head=75417bba1fa3fd075c38daf906452fae6e80dacc
 - After: md5 `4989ea28a1bc995ce5d982217f3ced70`, as rehearsed; history row `20261225110000 tap_typed_answers_private`; signed-in users can run it, anonymous can't.
 - Suite on live with no migration argument: 1869 + 1999 = **3868** checks, both parts `ALL_TESTS_PASSED` (TA16 and TA17 add 2 to the rehearsed 3866).
 - Security advisors: the same five categories as before.
+
+## Integration (2026-12-25)
+On top of `docs/hcr-help-review` (`b30079c`, which contains `main` with OGP #205 and SLA #207). No file was changed by both sides.
+
+**Help**, EN + AR, same shape in both. HCR said neighbours see "your answers", which is broader than the live rule:
+| Place | Now |
+|---|---|
+| Events, Sign your home up | "Everyone in your community who opens the event can see what you pick from a list and your yes or no answers." + "An answer you type is seen only by your household and the organizers." |
+| Who Sees What, Event sign-ups | "Signing your home up shows your home, what you pick from a list, your yes or no answers and your optional note to everyone in your community who opens that event." + the same second sentence |
+| Organizers, Sign-up questions | H3 as proposed |
+| Who Sees What, organizers | H4 as proposed (homes that withdrew) |
+
+`hcr-rows.js` now refuses the broader words and asks for the exact ones, with a new entry for the organizers' page and "homes that
+withdrew" added to HCR-22: 156 entries pass here, 8 fail on HCR's text. The form's note line (`ev_note_help`) is unchanged.
+`HCR-contract.md` row 3 describes the rule before TAP (everyone sees the answers); it was left as judged.
+
+**Docs:** `architecture.md` (TAP and SLA, 88 migrations, 3882 checks), `ROADMAP.md`, and the comment above `JC_CNS_VERSION`.
+
+**Tests**, 2 workers: `hlp-help`, `hlf-help`, `strings-parity`, `leg-pages`, `cns-consent`, `rcn`.
+| Where | Result |
+|---|---|
+| Chromium, laptop | 175 passed |
+| WebKit, Mac mini | 159 passed, 1 failed: `rcn` "row 10 (ar)", the known date comma on these Macs |
+
+These ran on a plain copy of the integrated files, before the commit.
+
+`main` with HCR (#206) merged was then brought in, and the integrated files committed on top of it.
+
+## Post-merge proofs of the link picture (OGP, zgauba/commons#205)
+| Row | Result |
+|---|---|
+| 9 | Pass, 2026-12-25: the link picture and the three email pictures each answer 200 on commons.ae and are byte-identical to the repo |
+| 10 | Picture: Zeeshan pasted the link on a phone, 2026-12-25: "share image look great!" (no screenshot kept). Whether a tapped preview keeps `?s=wa` was not reported: open |
