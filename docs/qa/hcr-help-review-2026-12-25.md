@@ -556,3 +556,41 @@ answered by Zeeshan and is quoted in the contract.
 | 14 | HCR-08 and HCR-42 closed | PASS | Both have passing table entries, and his answers to D1, D2 and D3 are quoted (found in the session log). Neither ID is in the ROADMAP. "HCR-08: What You Can Do Here …" is green, EN + AR. My picture of the Commons home shows the badges on Bookings, Pets and The Community and none on Events |
 
 PASS 12 · FAIL 1 · DEFERRED 0 · HUMAN 1 · CI-LATER 0 → NOT READY
+
+Round 2 (final), HEAD 71aa15a, contract ddea722b: 13 PASS, row 11 HUMAN (its answer is Zeeshan's to give at the merge).
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Every Help / pack finding fixed, EN + AR | PASS | Local Playwright run (Chromium): "182 passed", 0 failed. "HCR row 1: every fix in Help and the string packs is in, EN + AR, and the list matches the contract" is in the output. The test is new. I read it: it checks gone / now / order / labels per finding and compares its IDs with the contract's map. `node tests/e2e/specs/hcr-rows.js commons` → "154 entries, 0 fail, 154 pass" |
+| 2 | The table catches each finding on the old text | PASS | I ran the table on `commons/` extracted from `49455d4` → "154 entries, 154 fail, 0 pass", shared halves included. The review note now lists every ID, half and place, including HCR-08 and HCR-42 |
+| 3 | Who sees a sign-up | PASS | HCR-01 entries pass. A search for "everyone signed up" / «كل المسجّلين» in `commons/` finds nothing. My pictures of Events and Who Sees What show the answers + note wording and the one-place household count. **Caveat:** note A |
+| 4 | Steps in app order | PASS | Order entries for HCR-03, 04, 06 and 21 pass. Compared with the code: `events.js` (home button, questions, note, Save), `home.js` claim form (box before Continue), `admins.js` (email, Find, roles, Give Access), `home.js` invite (box before Join) |
+| 5 | Labels exact, keys used | PASS | "every {{key}} in the guide is a real app string …" is green and the label entries pass. `manifest.webmanifest` `short_name` is "Commons". I read every added Help line: the only typed section name is "only while Events is switched on", a mention of the section and not a quoted button |
+| 6 | "?" opens the right section on every listed screen | PASS | HEAD: all 12 "every app screen has the ?" / "every account step has the ?" tests, "every map entry …" and "every link on every Help page resolves …" are green. Old app (`49455d4` `commons/`, checked identical, with this branch's tests): 6 failed, 6 passed in 6.2 s, no timeout. The 12 failures are Create Your Account, Your Name, Already in Another Community, Household Invite and both invite results, each in EN and AR. Every other listed screen was reached and passed, including those after a failure (Pin Your Home, Stay in the Loop, terms changed, new password). The note now has the per-screen output. Section ids are the same in old and new (102 sections). `account.spec.js` target changes follow the contract |
+| 7 | EN and AR same shape | PASS | The 13 "`<page>`: EN has its topics …" tests, 8 strings-parity tests and the same-{{keys}} comparison are green. My own comparison of 102 sections: 0 differences in ids or nesting |
+| 8 | House style, no privacy promise | PASS | "HLB: instructions are bullets …", "HLB: no Help page has a long paragraph …" and "HLB review 10 …" are green. No promise wording (EN or AR) in the added lines under `commons/` |
+| 9 | Shared-changes file is exact | PASS | By script: all 41 blocks before the ROADMAP section have a "before" that appears exactly once in the files at `4f6a0ff`, just before they were applied. All 13 shared IDs are present, plus HCR-08 and HCR-42 in the ROADMAP entry. Reasons, tests and old-word tests are listed |
+| 10 | Approved shared changes applied | PASS | "HCR row 10: the shared fixes are all in, EN + AR" is green. The script finds every app-string and "?" edit in HEAD, and HCR-44 passes in row 6. "Agree with all" is quoted in the contract. **Caveat:** note A |
+| 11 | Nothing outside the scope changes | **HUMAN** | weaker re-agreement: the allowed files grew by `assets/blocks.js` and `assets/home.css` (`landing.js` was already foreseen), and the existing tile badge's look changed too; new proof: PASS. The 18 files under `commons/` are all on the agreed or re-agreed list, with no migration. The `account.js`, `home.js` and `api.js` diffs are exactly the edits described. The three badge files hold only the Coming Soon badge, its dimming and a tile top line that may wrap. The second `Re-agreed` line says Zeeshan accepted this. I can't verify who agreed, so the row stays HUMAN |
+| 12 | Changed Help pages read well on a phone | PASS | I took and opened 16 full-page pictures (8 pages, EN + AR) in `/private/tmp/claude-501/s/094358194664/scratchpad/app-check-r2/`. Nothing clipped, sub-bullets indented, Arabic right to left. Main has no app-check flow for Help pages, so I used main's app-check command with each page's path and judged only against the Check. "no page scrolls sideways …" is green locally, and the full suite, axe tests included, is green in CI |
+| 13 | Full browser suite green | PASS | CI run 51782553300, built from `b61eaa7`, merged with current main `d04ffb5`. `e2e`: success, 934 + 933 passed. `e2e-webkit`: success, 608 + 608 + 608 passed. No failed or flaky lines. `b61eaa7` is an ancestor of HEAD and only `docs/qa/hcr-help-review-2026-12-25.md` changed since. No `.github/` changes on the branch. See note B on the second attempt |
+| 14 | HCR-08 and HCR-42 closed | PASS | Both have passing table entries, and the answers to D1, D2 and D3 are quoted in the contract. Neither ID is in the ROADMAP. "HCR-08: What You Can Do Here …" is green, EN + AR. My pictures of the Commons home show the badge on Bookings, Pets and The Community, tile and row, and none on Events |
+
+**For row 11 to be settled:** Zeeshan himself accepts the wider file list. No proof I can run changes that verdict.
+
+**Note A (rows 3 and 10):** the contract's D4 says typed answers have not been sent to neighbours since 2026-12-25. Help on this branch says everyone who opens the event "can see your answers", which is too broad for typed answers if that change is live. I did not check the live database. Row 3 asks for exactly this wording and forbids saying typed answers are hidden, so it passes as written. The correction is promised for TAP's PR. No TAP PR is open yet, and the local TAP branch has no edits under `commons/help/` so far. Until it lands, Help overstates what neighbours see.
+
+**Note B (row 13):** WebKit shard 1 needed a second attempt. In attempt 1 the "Install WebKit" step was cancelled after 20 minutes and the test step was skipped. No test had run, so this is not a retry of a failed test.
+
+**Note C:** HEAD 71aa15a is not pushed. GitHub's PR head is still `b61eaa7`.
+
+**Intent check:** PASS on record for a6fa98df (the contract as added in a48ffee), repo zgauba/commons. No Check or Proof cell has changed since; only the results, the map entries for HCR-08 and HCR-42, the answers and two `Re-agreed` lines.
+
+**Existing tests:** reviewed for weakening. Expected words changed only to the agreed new words. The rewritten "?" sweeps cover more screens than before, and each target is now read once instead of polled.
+
+PASS 13 · FAIL 0 · DEFERRED 0 · HUMAN 1 · CI-LATER 0 → NOT READY
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=71aa15a5815db2efb164b278e0dca49a39fa8828 contract=ddea722b
+CODE-REVIEW: critical=0 high=0 head=b61eaa7f279e8e88ee9c8b4732d9e52a41581a44
