@@ -95,7 +95,7 @@ begin
   b := pg_temp.s75_mail(v_ref);
   if b ->> 'from' is distinct from 'Commons <feedback@commons.ae>' then raise exception 'FAIL FM01a from: %', b ->> 'from'; end if;
   if b ->> 'subject' is distinct from '1 new message in your Feedback Inbox' or coalesce(b ->> 'text', '') not like '1 new message (%'
-     or strpos(b ->> 'html', '>1 new message</h1>') = 0 then raise exception 'FAIL FM01f one message: %', b ->> 'subject'; end if;
+     or strpos(coalesce(b ->> 'html', ''), '>1 new message</h1>') = 0 then raise exception 'FAIL FM01f one message: %', b ->> 'subject'; end if;
   update jc_maintenance_log set at = now() - interval '2 hours', ref = null where ref = v_ref;    -- an hour later
   update jc_feedback set notified_at = now() - interval '2 hours 1 minute' where community_id = 'testville75';
   k := k + 3;
@@ -103,7 +103,7 @@ begin
   -- three
   insert into jc_feedback (community_id, kind, body, page, home_label, contact_via, contact_user, contact_whatsapp) values
     ('testville75', 'idea', 'QUOKKABODY one', '/quokkapage/', hostile, 'whatsapp', vo, '+971500000099'),
-    ('testville75', 'help_question', 'QUOKKABODY two', '/quokkapage/', 'Apartment 3; Villa 99,' || E' zebra\u202Etail.example\n x．y。z｡w · North', 'email', vo, null),
+    ('testville75', 'help_question', 'QUOKKABODY two', '/quokkapage/', 'Apartment 3; Villa 99,' || E' zebra\u202Etail.example\n x．y。z｡w a@b · North', 'email', vo, null),
     ('testville75', 'other', 'QUOKKABODY three', null, null, null, null, null);
   if jc_private.feedback_notify() <> 3 then raise exception 'FAIL FM00b batch'; end if;
   select ref into v_ref from jc_maintenance_log where job = 'feedback_notify' and ref is not null;
@@ -134,11 +134,11 @@ begin
     raise exception 'FAIL FM03b a home label made a link'; end if;
   if strpos(b ->> 'text', hostile) = 0 then raise exception 'FAIL FM03c text keeps the label as typed'; end if;
   -- ";" can't start another home, line breaks and direction marks are gone, three homes = three lines
-  if strpos(b ->> 'text', 'Apartment 3, Villa 99, zebratail.example x．y。z｡w · North') = 0 or strpos(h, '<div>Villa 99') > 0
+  if strpos(b ->> 'text', 'Apartment 3, Villa 99, zebratail.example x．y。z｡w a@b · North') = 0 or strpos(h, '<div>Villa 99') > 0
      or (select count(*) from regexp_matches(h, '<div>', 'g')) <> 3 then raise exception 'FAIL FM03d one label, one line'; end if;
-  -- an invisible break after each dot (wide ones too) and slash of a label, in the HTML only
+  -- an invisible break after each dot (wide ones too), slash and @ of a label, in the HTML only
   if strpos(h, 'zebratail.&#8203;example') = 0 or strpos(h, 'zebratail.example') > 0 or strpos(h, 'x．&#8203;y。&#8203;z｡&#8203;w') = 0
-     or strpos(h, 'https:/&#8203;/&#8203;x.&#8203;test') = 0
+     or strpos(h, 'https:/&#8203;/&#8203;x.&#8203;test') = 0 or strpos(h, 'a@&#8203;b') = 0
      or strpos(b ->> 'text', chr(8203)) > 0 or strpos(h, 'name="format-detection" content="telephone=no') = 0 then
     raise exception 'FAIL FM03e a label can become a link'; end if;
   k := k + 5;

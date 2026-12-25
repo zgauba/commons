@@ -15,9 +15,11 @@ wording, label cleaning and HTML; the author check in `jc_cat_log_hide`; `can_hi
 | 1 | database-reviewer | 0 / 0 / 3 / 6 |
 | 2 | database-reviewer | 0 / 0 / 0 / 3, "safe to apply" |
 | 2 | security-reviewer | 0 / 0 / 0 / 3, "safe to apply" |
+| 3 | code-reviewer, on `61c3c3b` | 0 / 0 / 0 / 3 |
 
 The intent check said FIX on the first contract and PASS on the revised one. The second-round reviewers read the code and did not run the suite.
-The small fixes made after round 2 have been rehearsed, not reviewed again.
+Round 3 covered the small fixes made after round 2. The three made after round 3 touch only `s75`, `docs/brand.md` and this file, not the
+migration; they have been rehearsed, not reviewed again.
 
 ### Round 1
 
@@ -46,7 +48,18 @@ The small fixes made after round 2 have been rehearsed, not reviewed again.
 | Security | Low | Push after the live apply, or as close to it as possible | For the main session: apply first, then push and merge |
 | Security | Low | The test phone number could be someone's | Fixed: `+971500000099` everywhere in `s75` |
 
-Not confirmed by either round: that the Resend key in use may send from commons.ae. A key can be limited to one domain. The real-mail sample
+### Round 3 (final code review)
+| Severity | Finding | What was done |
+|---|---|---|
+| Low | `s75` FM01f let a missing HTML part through | Fixed: null-safe, seen to fail without the HTML part. The rest of `s75` was checked for the same gap: none left, because FM02a and FM02b stop first if either part is missing |
+| Low | No test label held an "@", so losing it from the link break would go unnoticed | Fixed: "a@b" in the second label, FM03d and FM03e extended, seen to fail without "@" in the pattern |
+| Low | `docs/brand.md` kept "Run by the people who live here." for the front door only and didn't mention the email's footer | Fixed: footer added to the Email section, emails named as the exception. The line is in all three digest pictures Zeeshan approved on 2026-12-24 |
+
+The review's last line, as given:
+
+`CODE-REVIEW: critical=0 high=0 head=61c3c3b616ac9920b89b22102702e7da91bc1b09`
+
+Not confirmed by any round: that the Resend key in use may send from commons.ae. A key can be limited to one domain. The real-mail sample
 proves it only if it is sent with that same key.
 
 **Run `s75` only through `tests/sql/build_dryrun.sh`, like `s11`.** Both replace the two email entries in Vault with test ones, which is undone
@@ -55,7 +68,7 @@ only because that run is rolled back. Pasted alone into the SQL editor, either w
 ## Rehearsal (always rolled back)
 | Run | Result |
 |---|---|
-| Full suite with the migration, part 1 / part 2 | `ALL_TESTS_PASSED (1869 checks)` / `ALL_TESTS_PASSED (2124 checks)`, sum 3993 (3850 before; `s75` adds 143); same counts after the round 2 fixes |
+| Full suite with the migration, part 1 / part 2 | `ALL_TESTS_PASSED (1869 checks)` / `ALL_TESTS_PASSED (2124 checks)`, sum 3993 (3850 before; `s75` adds 143); same counts after the round 2 and round 3 fixes |
 | `s75` on the live bodies | `FAIL FM01a from: Commons <onboarding@resend.dev>` |
 | Everything new except the two Cats functions | `FAIL HD01/HD02 …` for visit, sighting and incident: `can_hide` null, hidden and shown by another volunteer |
 | Everything new except the "hide again" line | `FAIL HD05a …` for visit, sighting and incident, hidden again and shown |
@@ -64,6 +77,8 @@ only because that run is rolled back. Pasted alone into the SQL editor, either w
 | After round 2: break for `. / @` only | `FAIL FM03e a label can become a link` |
 | After round 2: `jc_market_get` without its `search_path` | `FAIL MG05 jc_market_get definition / grants` |
 | After round 2: no plain-text part | `FAIL FM01f one message` |
+| After round 3: "@" dropped from the break | `FAIL FM03e a label can become a link` |
+| After round 3: no HTML part | `FAIL FM01f one message` |
 
 Vet entries pass on the old functions too: they were already coordinators only.
 
@@ -77,6 +92,22 @@ Made in Chromium from the HTML the function put in the send queue, beside the th
 public repo). Header, type sizes, card, icon row, button, footer and both palettes match; retaken after the review fixes, same look, one more
 line of text for the longer path. Pictures blocked: "Commons" shows as text in its place.
 Outlook for Windows was not opened: its fixes follow the usual pattern and are unproven there.
+
+Page width against window width (contract row 3), measured in Chromium on 2026-12-25 from the same HTML. A fresh render of each was
+byte-identical to the saved picture:
+
+| Picture | Window | Page |
+|---|---|---|
+| `email-phone-light.png` | 390 | 390 |
+| `email-phone-dark.png` | 390 | 390 |
+| `email-computer-light.png` | 700 | 700 |
+| `email-computer-dark.png` | 700 | 700 |
+| `email-images-blocked.png` | 390 | 390 |
+| `email-images-blocked-dark.png` | 390 | 390 |
+| `email-hostile-label-320.png` | 320 | 320 |
+
+The email's three pictures (`commons/assets/email/`) go live with lane A's PR, which was not open yet when this was written. Contract
+rows 13 and 15 wait for that.
 
 ## Seen in real mail apps (contract row 13)
 | App | Light | Dark | Date, Zeeshan's words |

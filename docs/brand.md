@@ -27,7 +27,8 @@ imitation of the developer's branding, ever.
 - Tagline (Zeeshan, 2026-12-23): **"Everything your community has in common."**
   / **«كل ما يجمع مجتمعنا»**. No second line under it.
 - Front-door footer: **"Run by the people who live here."** (2026-12-23) /
-  **«يديره أهل المكان»** (2026-12-25). Signed-out front door only.
+  **«يديره أهل المكان»** (2026-12-25). In the app, the signed-out front door only. Emails are the
+  exception: see Email.
 - Modules — **nouns in the nav, verbs on the buttons**:
 
   | Nav (noun) | Primary action (verb) | Arabic (ar_draft) |
@@ -81,6 +82,8 @@ Mail apps drop inline SVG and recolour backgrounds but not pictures, so email is
   keep pointing at these addresses: never rename or delete one; a changed drawing gets a new file name.
 - Ring over wordmark, centred; then the date, the heading, white cards on sand. Colours are the light and dark
   palette below; dark is asked for with `prefers-color-scheme` (some mail apps ignore it).
+- Footer, under a thin rule: **"Run by the people who live here."** in bold, then why you get this email and how often.
+  It is in the digest look Zeeshan approved on 2026-12-24. An Arabic email uses the front door's Arabic line (Naming).
 - No tagline. System font only. Tables and inline styles. The wordmark's alt text is "Commons"; decorative pictures
   have empty alt text, so the email reads the same with pictures blocked.
 - Always a plain-text part with the same words. Escape every value that comes from data.
