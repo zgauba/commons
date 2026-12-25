@@ -225,19 +225,22 @@ var VIEWS = {
       rpc("jc_home_leave").then(function(m2){ state.me = m2; onboard.planned = false; return obPlan(null).then(function(){ show("claim"); }); },
                                 function(e){ busy("leave", false); showErr(e.code); });
     });
+    /* both delete buttons wait together: a second word must never race the first */
+    var delLock = function(locked){ ["delete", "delAnyway"].forEach(function(id){ if (el(id)) el(id).disabled = locked; }); };
     var deleteAccount = function(btn, word, fail){
-      busy(btn, true);
+      busy(btn, true); delLock(true);
       rpc("jc_account_delete", { p_confirm: word })
         .then(function(){ return jcPushForget(); })   /* WP-b: the server rows went with the account; drop the browser's too */
         .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
         .then(function(){ location.href = "../"; },
-              function(e){ busy(btn, false); fail(e.code); });
+              function(e){ busy(btn, false); delLock(false); fail(e.code); });
     };
     /* LAD: the last community admin is warned in the panel, and may still delete with a second confirm word */
     var warnLastAdmin = function(){
-      if (!el("delete") || el("delAnyway")) return;
+      if (!el("delete")) return;
       el("msg").className = "msg";
       el("msg").textContent = "";
+      if (el("delAnyway")) return el("delAnyway").scrollIntoView({ block: "center" });
       el("delete").parentNode.insertAdjacentHTML("beforeend",
         '<p class="help" id="delLastAdmin" role="alert">' + esc(jcT("hub_role_err_LAST_ADMIN")) + '</p>' +
         '<a class="btn ghost" id="delAdmins" href="../admin/?open=admins">' + esc(jcT("mh_delete_admins")) + '</a>' +

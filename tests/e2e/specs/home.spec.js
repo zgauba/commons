@@ -353,9 +353,9 @@ test("delete account needs DELETE typed; then signs out to the public landing", 
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
   await page.goto("home/?tab=account");
-  await expect(page.getByText("Delete Anyway")).toHaveCount(0);
   await page.locator("#delete").click();
   await expect(page.locator("#msg")).toHaveText("Type DELETE to confirm.");
+  await expect(page.getByText("Delete Anyway")).toHaveCount(0);
   expect(calls.some((c) => c.name === "jc_account_delete")).toBe(false);
   await page.locator("#delConfirm").fill("DELETE");
   await page.locator("#delete").click();

@@ -240,6 +240,8 @@ test("admin log: actions in words, a scheduled job shows as Automatic, only home
   // LAD: told apart by whether the community was left with no admin
   await expect(rows.nth(4).locator(".fbkind")).toHaveText("An admin deleted their account. The community has no admin.");
   await expect(rows.nth(5).locator(".fbkind")).toHaveText("An admin deleted their account");
+  await expect(rows.nth(4).locator(".fbbody")).toHaveText("");   // the account is gone: no name, and never "Automatic"
+  await expect(rows.nth(5).locator(".fbbody")).toHaveText("");
   await page.locator("#langBtn").click();
   await expect(rows.nth(4).locator(".fbkind")).toHaveText("حذف مشرف حسابه. المجتمع بلا مشرف الآن.");
   await expect(rows.nth(5).locator(".fbkind")).toHaveText("حذف مشرف حسابه");
