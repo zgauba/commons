@@ -27,7 +27,8 @@ imitation of the developer's branding, ever.
 - Tagline (Zeeshan, 2026-12-23): **"Everything your community has in common."**
   / **«كل ما يجمع مجتمعنا»**. No second line under it.
 - Front-door footer: **"Run by the people who live here."** (2026-12-23) /
-  **«يديره أهل المكان»** (2026-12-25). Signed-out front door only.
+  **«يديره أهل المكان»** (2026-12-25). In the app, the signed-out front door only. Emails are the
+  exception: see Email.
 - Modules — **nouns in the nav, verbs on the buttons**:
 
   | Nav (noun) | Primary action (verb) | Arabic (ar_draft) |
@@ -70,6 +71,23 @@ The name is a drawing, one per language, each chosen on its own:
 - Licence: both fonts are SIL Open Font License 1.1, which allows use in a logo.
   Rubik: © 2015 The Rubik Project Authors (github.com/googlefonts/rubik).
   Baloo Bhaijaan 2: © 2019 The Baloo 2 Project Authors (github.com/EkType/Baloo2).
+
+## Email
+
+Mail apps drop inline SVG and recolour backgrounds but not pictures, so email is the one place the mark is a picture
+(FBM, 2026-12-25; the approved digest look):
+
+- `commons/assets/email/`: `ring.png` (56 px), `wordmark-en.png` (146 × 22), `icon-tools.png` (18), drawn at 2x from
+  `JC_RING`, `JC_WORDMARK.en` and `JC_ICONS.tools`, all in `#3E9B76`, which reads on both sand and dark. Sent emails
+  keep pointing at these addresses: never rename or delete one; a changed drawing gets a new file name.
+- Ring over wordmark, centred; then the date, the heading, white cards on sand. Colours are the light and dark
+  palette below; dark is asked for with `prefers-color-scheme` (some mail apps ignore it).
+- Footer, under a thin rule: **"Run by the people who live here."** in bold, then why you get this email and how often.
+  It is in the digest look Zeeshan approved on 2026-12-24. An Arabic email uses the front door's Arabic line (Naming).
+- No tagline. System font only. Tables and inline styles. The wordmark's alt text is "Commons"; decorative pictures
+  have empty alt text, so the email reads the same with pictures blocked.
+- Always a plain-text part with the same words. Escape every value that comes from data.
+- Sender "Commons", from an address that says what it is (`feedback@commons.ae`), never `noreply@`.
 
 ## Palette
 
