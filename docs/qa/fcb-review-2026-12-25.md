@@ -111,3 +111,63 @@ All checks green: Chromium 935 + 934 passed, WebKit 609 + 609 + 608 passed, 3,69
 
 ## Code review of the fix (`code-reviewer`, on `a385baa0`): critical 0, high 0, medium 0, low 0 open
 No use of the old key is left, and no other prefix lookup picks up the new one.
+
+## Evaluator
+Round 1 (final), as handed back (local paths shortened).
+
+### Evaluator — FCB, round 1 (final), 2026-12-25, HEAD b207372, contract d49d5c3a
+Repo: (local worktree)
+
+"Local Chromium run" below is my one run of `fbr`, `leg-pages`, `cns-consent`, `hlp-help`, `strings-parity` and `feedback` specs: "165 passed (28.0s)", 0 failed. "Throwaway Postgres" is my own runner on in-memory PGlite with stand-ins for Supabase's schemas. All 89 base migrations applied there with 0 errors. It is not the live database.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Form takes No, Email, WhatsApp or both | PASS | Local Chromium run: "contact permission (en)" and "(ar)" green. I read the assertions: each toggle on its own, last one off returns to No, number kept, help line. My own form pictures (en, ar) show Email and WhatsApp both on, the email line and the number box |
+| 2 | What is sent | PASS | Same tests: exact arguments asserted for both, email only and null; missing number and "0501234567" give the country-code message and send nothing; the form resets after a send |
+| 3 | Volunteering still needs a contact | PASS | "event request (en)" and "(ar)" green. Throwaway Postgres with the migration: `s78` 21 checks and `s69` 59 checks passed; `s69` is unedited |
+| 4 | What is stored | PASS | `s78` on throwaway Postgres: 21 checks passed, including FC01–FC08 and FC21 |
+| 5 | Admins see both, each tappable | PASS | "area requests" (en, ar) and "owner inbox fields" green, with a gap of at least 6 px asserted. My own run gave `mailto:c@example.com` plus `https://wa.me/971501234567` in Requests (en, ar) and the owner's inbox (en). Items with one contact or none had the same links as on main. `s78` FC09–FC12 passed |
+| 6 | Who sees it is unchanged | PASS | "code holder (en)" and "(ar)" green; `s78` FC09–FC13 and FC17 passed |
+| 7 | When it is deleted is unchanged | PASS | `s78` FC14–FC16 passed; `s69` unedited, 59 checks passed |
+| 8 | A cached inbox still reads | PASS | I served `origin/main`'s `views.js`, `feedback.js` and `fbr.js` with a `both` item. Requests (en, ar) and the owner's inbox showed one link, `mailto:c@example.com`, and not "No contact given" (picture opened: (scratch)/eval-fcb/shots/requests-old-en.png). `s78` FC09–FC11 cover the shapes |
+| 9 | A cached form still sends | PASS | With the migration: `s69` 59 and `s11` 45 checks passed; neither file is in the branch diff |
+| 10 | New form on the old database | PASS | "contact permission: both refused by an older database…" green; text, both choices and number kept, then Email alone sends |
+| 11 | Only what is named changes in the database | PASS | Throwaway Postgres: 326 functions before and after, and only `jc_feedback_send_v2` (`0aa17c2e…` → `d6ba151a…`) and `feedback_item` (`7396d4fb…` → `823a051d…`) differ. Language, volatility, definer, `search_path` and grants are identical. `00_grants` 22 checks passed. The md5s match the review |
+| 12 | Rehearsed, nothing persisted | HUMAN | The proof is a rehearsal on the live database, which I may not reach. **Zeeshan to accept or check:** the recorded 2003 + 2043 = 4046 `ALL_TESTS_PASSED`, that nothing persisted, and the reviews at 0 critical / 0 high (the review file says so). What I could confirm off live: `s78` fails without the migration (`FAIL FC01 both is refused: BAD_CONTACT`) and passes with it; the header's rollback, run with a `both` row present, restores all functions and CHECKs |
+| 13 | Privacy Policy line, no new consent | PASS | `leg-pages.spec.js` (section 3 in en, ar and the draft; date) and `cns-consent.spec.js` (unedited) green. `JC_CNS_VERSION` is still `2026-12-23`; no code or SQL change to it or to `jc_legal_versions`. The page says Version 1.1, 25 December 2026, which is right **only if it merges today** |
+| 14 | Help pages, EN + AR | PASS | The diff has the three places in both languages; `hlp-help` and `strings-parity` green. I searched the other English Help lines about contact and found none now untrue; the review lists the lines read |
+| 15 | Looks like its references | PASS | I opened all 7 pictures in `docs/qa/fcb-screens/`, plus my own old and new form (ar) and new form (en). Same layout, pills and link style; the new parts are the help line and the second link. No CSS file in the diff |
+| 16 | Nothing else breaks | PASS | "entry point" tests green; `feedback.spec.js` unedited and green; `design-guard: OK`, baseline unchanged. CI run 51804418412 on `a385baa0`: `e2e` and `e2e-webkit` both success. Chromium 935 + 934 passed; WebKit 609 + 609 + 608 passed; 0 failed, 0 flaky, retries off. `a385baa0` is an ancestor of HEAD and only two `docs/` files changed since. No `.github/` changes on the branch |
+| 17 | Post-apply: the database live before the page | HUMAN | Needs the live database. **Zeeshan to accept or check:** history row `20261226100000`, live md5s `d6ba151a…` and `823a051d…`, both CHECKs, the 4046 live checks and identical advisors, as recorded in `docs/qa/fcb-db-security-review-2026-12-25.md`. I only confirmed that the migration file produces those two md5s |
+| 18 | Post-merge: the page, live | DEFERRED | commons.ae can only serve this after the merge |
+
+PASS 15 · FAIL 0 · DEFERRED 1 · HUMAN 2 · CI-LATER 0 → NOT READY
+
+The two HUMAN rows are the only thing between this and READY. Neither is a defect I found; both are live-database facts that only the builder has recorded.
+
+Proofs run:
+- The local Chromium run above, once.
+- `node tests/ci/design-guard.mjs` and `node tests/ci/repo-rules.mjs`: both OK.
+- My SQL runner. Its first start stopped on a typing error in my own query, before any slice ran; each slice then ran once with and once without the migration.
+- My old-versus-new page script, kept outside the repo, in two runs. The first took the form pictures but its persona never opened the inbox; the second opened the inboxes. An even earlier start failed on my own server config, before any test.
+
+CI checks read: `e2e` and `e2e-webkit` (run 51804418412, counts in row 16). The PR's other checks are also green.
+
+Possible flakes: none
+Re-agreed rows: none. Only the Pass/Fail cells changed since the contract was added in `12b3ba2`.
+Intent check on record: PASS for contract hash `23d13061`, repo zgauba/commons.
+
+**HEAD is not pushed.** `b207372` exists only in this worktree; PR #210 on GitHub is still at `a385baa0`. The difference is two docs files (`docs/plans/FCB-contract.md`, `docs/qa/fcb-review-2026-12-25.md`). Merging the PR now would leave them out.
+
+The repo is unchanged (`git status` clean).
+
+Disputes: none
+
+Rows 12 and 17 need the live database, which the evaluator may not reach. The main session's live runs are in
+`fcb-db-security-review-2026-12-25.md`; Zeeshan's word on the merge covers them. Row 18 is checked after the merge. The two docs files it
+found unpushed went out with this file.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=b207372d632e4034c99b727f8b941fc708335505 contract=d49d5c3a
+CODE-REVIEW: critical=0 high=0 head=a385baa0af8fe81e3f479fa1ad8ccec016bd3785
