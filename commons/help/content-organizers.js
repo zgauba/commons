@@ -469,8 +469,8 @@ Object.assign(JC_HELP.text, {
             "Residents can send a request only for a section that is on.",
             "Each shows the home, the text and the page it was sent from. Open ones come first, newest first.",
             ["Each contact the person chose is shown: their account email, their WhatsApp number, or both. Tap one to write to them.", [
-              "An email address with unusual characters, such as %, is shown as text to copy, not as a link.",
-              "Only admins added by name see it. With the community code alone you see {{fbr_rq_hidden}}." ]],
+              "Only admins added by name see it. With the community code alone you see {{fbr_rq_hidden}}.",
+              "An email address with unusual characters, such as %, is shown as text to copy, not as a link." ]],
             "Tap {{fbr_rq_done}} when it's handled; {{fbr_rq_undone}} undoes it. The row shows how many are still open.",
             "Saying yes to organizing gives no access by itself: add them the usual way ({{adm_ad_open}})." ]],
           ["note", "Contact details are removed 90 days after you mark a request done, or 180 days after it was sent."] ] },
@@ -561,8 +561,8 @@ Object.assign(JC_HELP.text, {
             "لا يستطيع السكان إرسال طلب إلا لقسم مفعّل.",
             "يظهر لكل طلب المنزل والنص والصفحة التي أُرسل منها. المفتوحة أولاً، والأحدث أولاً.",
             ["كل طريقة تواصل اختارها الشخص تظهر هنا: بريد حسابه أو رقم واتساب أو كلاهما. اضغط على أيٍّ منها لمراسلته.", [
-              "البريد الذي فيه رموز غير معتادة، مثل %، يظهر نصًّا للنسخ وليس رابطًا.",
-              "لا يراها إلا المشرفون المضافون بالاسم. برمز المجتمع وحده ترى {{fbr_rq_hidden}}." ]],
+              "لا يراها إلا المشرفون المضافون بالاسم. برمز المجتمع وحده ترى {{fbr_rq_hidden}}.",
+              "البريد الذي فيه رموز غير معتادة، مثل %، يظهر نصًّا للنسخ وليس رابطًا." ]],
             "اضغط {{fbr_rq_done}} عند الانتهاء منه؛ و{{fbr_rq_undone}} يتراجع عن ذلك. يعرض الصف عدد المفتوحة.",
             "قول نعم للتنظيم لا يعطي أي صلاحية بحد ذاته: أضفه بالطريقة المعتادة ({{adm_ad_open}})." ]],
           ["note", "تُحذف بيانات التواصل بعد 90 يوماً من تمييز الطلب كمنجز، أو بعد 180 يوماً من إرساله."] ] },
