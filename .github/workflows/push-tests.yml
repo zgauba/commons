@@ -1,0 +1,38 @@
+# Push sender tests (push-tests-ci, 2026-12-25): runs tests/push on every PR that touches the jc-push-send function or
+# its tests. Until then nothing ran them, so a broken sender could merge with every check green.
+# No live service: a fake database client and a local HTTP server stand in for Supabase and the push services.
+# Not a required check in branch protection (path-filtered: GitHub would wait forever on PRs that don't start it);
+# merge-check requires it through required_checks_when in .claude/auto-merge.json, which reads the paths list below.
+name: Push tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/commons/functions/jc-push-send/**"
+      - "tests/push/**"
+      - ".github/workflows/push-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  push-tests:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tests/push
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: node --test
