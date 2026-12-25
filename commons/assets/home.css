@@ -95,8 +95,8 @@ a.tile:active{background:var(--jc-surface-2)}
 .tile.off b, .tile.off .ico{opacity:.7}
 .tile .row1{display:flex; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
 .tile b{font-size:15px; line-height:1.25}
-/* a tile's fixed line; a community row's other-language name (LV2) */
-.tile small, .clist .names small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
+/* a tile's fixed line; a community card's second line; a front-door section's line (RBR) */
+.tile small, .clist .names small, .fdlist small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
 /* ---- LV2: the signed-out page (docs/plans/LV2-contract.md) ---- */
 /* Sign Up (primary) + Sign In (outlined), side by side */
 .duo{display:grid; grid-template-columns:1fr 1fr; gap:10px}
@@ -108,7 +108,6 @@ a.tile:active{background:var(--jc-surface-2)}
 .fdlist .ico{margin-top:3px}
 .fdlist .txt{min-width:0; display:flex; flex-direction:column}
 .fdlist b{font-size:15px; line-height:1.3}
-.fdlist small{font-size:12.5px; line-height:1.35; color:var(--jc-muted)}
 /* communities: a card each (RBR): its picture when it has one, then the names and Join */
 .clist{list-style:none; margin:0; padding:0; display:grid; gap:10px}
 .clist .community{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; padding:12px 14px; min-height:44px;
