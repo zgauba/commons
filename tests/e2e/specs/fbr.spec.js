@@ -77,8 +77,8 @@ for (const lang of ["en", "ar"]) {
       p_contact: "whatsapp", p_whatsapp: "+971501234567" });
     // FCB row 1: Email and WhatsApp go on and off on their own; No clears both, and comes back when the last one goes off
     const no = page.locator('[data-fbcontact="none"]'), mail = page.locator('[data-fbcontact="email"]'), wa = page.locator('[data-fbcontact="whatsapp"]');
-    await expect(page.locator("#fbContactHelp")).toHaveText(t(lang, "fbr_contact_help"));
-    await expect(page.locator("#fbContact [role=group]")).toHaveAccessibleDescription(t(lang, "fbr_contact_help"));
+    await expect(page.locator("#fbContactHelp")).toHaveText(t(lang, "fbr_ask_contact_help"));
+    await expect(page.locator("#fbContact [role=group]")).toHaveAccessibleDescription(t(lang, "fbr_ask_contact_help"));
     expect(await pressed(page)).toEqual([true, false, false]);
     await expect(page.locator("#fbEmailLine, #fbWa")).toHaveCount(0);
     await mail.click();

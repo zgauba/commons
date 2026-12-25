@@ -65,7 +65,7 @@ function jcFbInner(){
       '<div class="opts" role="group" aria-label="' + esc(jcT("fbr_ask_contact")) + '" aria-describedby="fbContactHelp">' + ["none", "email", "whatsapp"].map(function(c){
         return '<button type="button" data-fbcontact="' + c + '" aria-pressed="' + (c === "none" ? f.contact === c : jcFbHas(c)) + '"' + off + '>' + esc(jcT("fbr_contact_" + c)) + '</button>';
       }).join("") + '</div>' +
-      '<p class="help" id="fbContactHelp">' + esc(jcT("fbr_contact_help")) + '</p>' +
+      '<p class="help" id="fbContactHelp">' + esc(jcT("fbr_ask_contact_help")) + '</p>' +
       (jcFbHas("email") ? '<p class="help" id="fbEmailLine">' + esc(jcFmt("fbr_contact_email_line", { e: "\u2068" + (f.email || "") + "\u2069" })) + '</p>' : '') +
       (jcFbHas("whatsapp") ? '<label>' + esc(jcT("fbr_wa_label")) +
         '<input type="tel" id="fbWa" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" placeholder="+971 50 123 4567"' + off + '></label>' +

@@ -501,7 +501,7 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
   `can_hide`; add a test per kind. Small (a hide is reversible by a coordinator). Data tier.
 
 ### Feedback form: email and WhatsApp together  ·  DB + app  ·  asked by Zeeshan 2026-12-25  ·  ✓ **done 2026-12-25** (FCB, `20261226100000`, `docs/plans/FCB-contract.md`)
-- "People should be able to select both by email AND whatsapp on the feedback form". Today "Can we contact you about this?" takes one of No,
+- "People should be able to select both by email AND whatsapp on the feedback form". Before FCB, "Can we contact you about this?" took one of No,
   Email or WhatsApp (`assets/feedback.js`; `jc_feedback.contact_via` and its CHECK). Same `jc_feedback_send_v2` signature: `p_contact` gains a
   value for both. Also touches both inboxes (Requests, Feedback Inbox), Help, and one Privacy Policy line ("... or the WhatsApp number").
 

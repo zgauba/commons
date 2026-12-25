@@ -89,3 +89,19 @@ Made-up homes, `example.com` addresses and test numbers only. Left is `main`, ri
 | 3 | The contact CHECK's NULL gap | **Fixed** in `51652dd`, see `fcb-db-security-review-2026-12-25.md` |
 
 After the fixes: `fbr.spec.js` + `feedback.spec.js`, Chromium: 36 passed. `.claude/verify.sh` green.
+
+## Final code review (`code-reviewer`, on `eed7a81e`): critical 0, high 0, medium 0, low 3
+| # | Finding | Disposition |
+|---|---|---|
+| 1 | The recorded WebKit run is older than the newest assertions of row 1 | Closed by GitHub's `e2e-webkit` on this PR, below |
+| 2 | The ticked roadmap entry still said "Today" about the old form | **Fixed** |
+| 3 | The form builds the button markup itself; `jcPillsHtml` (`blocks.js`) draws pick-one only. Older than FCB | **Accepted**: the contract reuses the markup, as before |
+
+It confirmed that the tighter CHECK refuses nothing the send, the purge or account deletion writes, and that no Check or Proof cell changed
+since the contract was agreed.
+
+## GitHub, first run (51802706079, on `eed7a81e`)
+Chromium 934 + 934 passed and **1 failed**; WebKit 609 + 609 + 608 passed. The failure was real and repeatable, not a flake: `button-case.spec.js`
+reads every one-word `fbr_contact_…` string as a button label, and the new help line was called `fbr_contact_help`. The app showed it
+correctly. Fixed by renaming the string to `fbr_ask_contact_help`, not by an exemption. The builder's local selection had left that spec out.
+After the rename, locally: all 43 `@nobrowser` checks and 44 tests in `fbr`, `feedback` and `strings-parity` pass.
