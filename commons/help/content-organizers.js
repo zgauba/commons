@@ -68,7 +68,9 @@ Object.assign(JC_HELP.text, {
           ["note", "Keep at least two community admins, from different households, so the community is never left without one."],
           ["ul", [
             ["The last community admin who tries to delete their account is asked to add another admin first.", [
-              "They can still delete: {{mh_delete_anyway}}." ]] ]] ] },
+              "They can still delete: {{mh_delete_anyway}}." ]],
+            ["If a community is left with no community admin, Commons tells the people who run Commons.", [
+              "They change the community code and give the new one to the person who should run the community." ]] ]] ] },
         { id: "scenarios", h: "What to do when…", b: [] },
         { id: "s-member-left", h: "A household member left", b: [
           ["ul", [
@@ -186,7 +188,9 @@ Object.assign(JC_HELP.text, {
           ["note", "احرص على وجود مشرفَي مجتمع على الأقل من منزلين مختلفين كي لا يبقى المجتمع بلا مشرف."],
           ["ul", [
             ["عندما يحاول آخر مشرف للمجتمع حذف حسابه يُطلب منه أن يضيف مشرفاً آخر أولاً.", [
-              "ويمكنه مع ذلك الحذف: {{mh_delete_anyway}}." ]] ]] ] },
+              "ويمكنه مع ذلك الحذف: {{mh_delete_anyway}}." ]],
+            ["إذا بقي المجتمع بلا مشرف مجتمع، يُبلِّغ كومنز القائمين على تشغيل كومنز.", [
+              "يغيّرون رمز المجتمع ويعطون الرمز الجديد لمن ينبغي أن يدير المجتمع." ]] ]] ] },
         { id: "scenarios", h: "ماذا تفعل عندما…", b: [] },
         { id: "s-member-left", h: "غادر أحد أفراد أسرة", b: [
           ["ul", [
