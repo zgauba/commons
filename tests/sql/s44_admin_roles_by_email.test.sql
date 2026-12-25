@@ -3,7 +3,9 @@
 -- row 5 AG40–AG41 · row 5b AG45–AG48. Reviews 2026-12-10: AG06 per admin, AG18 give limit, AG21b only the roles shown,
 -- AG36 a non-community code unlock. Two admins stepping down at once can't run in one DO block: it rests on the shared
 -- advisory lock (same key as jc_module_admin_revoke), traced by both reviews. Each fails on the code live before AG-1a (the functions / keys / role don't exist).
--- Own communities (testville44, testville44b) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
+-- LAD-b (docs/plans/LAD-b-contract.md), second block: row 1 LAD01–LAD03 · row 2 LAD04–LAD07 · row 3 LAD08–LAD10b ·
+-- row 4 LAD11–LAD12 · row 4b LAD18 · row 5 LAD13–LAD17 · row 6 LAD06–LAD07. Each fails on the function live before LAD-b.
+-- Own communities (testville44, testville44b, testville44c, testville44d) — never a real community. Run via tests/sql/build_dryrun.sh (rolls back).
 
 do $t$
 declare
@@ -315,5 +317,151 @@ begin
 
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);
   raise notice 's44_admin_roles_by_email: % checks passed', k;
+end
+$t$;
+
+-- ---------- LAD-b: the last community admin deletes their account ----------
+do $t$
+declare
+  a1 uuid := '00000000-0000-4000-8000-000000004411';  -- community admin, added by name; the last one in the end
+  a2 uuid := '00000000-0000-4000-8000-000000004412';  -- second community admin, added by name; leaves first
+  rs uuid := '00000000-0000-4000-8000-000000004413';  -- resident, no role
+  r3 uuid := '00000000-0000-4000-8000-000000004414';  -- resident, no role (uses the second word)
+  se uuid := '00000000-0000-4000-8000-000000004415';  -- Events-only admin
+  co uuid := '00000000-0000-4000-8000-000000004416';  -- testville44d: admin by the community code alone
+  k int := 0; n int; e text; s text; d text; v jsonb;
+begin
+  insert into auth.users (id, email) values (a1, 'a1@s44.test'), (a2, 'a2@s44.test'), (rs, 'rs@s44.test'),
+    (r3, 'r3@s44.test'), (se, 'se@s44.test'), (co, 'co@s44.test');
+  insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
+    ('testville44c', 'Testville 44c', 24.53, 54.43, '{"events": {"enabled": true}, "pets": {"enabled": true}}'),
+    ('testville44d', 'Testville 44d', 24.53, 54.43, '{}');
+  perform jc_code_set('testville44c', 'join', 'S44-JOIN-CODE-03');
+  perform jc_code_set('testville44d', 'join', 'S44-JOIN-CODE-04');
+  perform jc_code_set('testville44d', 'community', 'S44-COMMUNITY-04');
+
+  execute 'set local role authenticated';
+  foreach s in array array[a1::text, a2::text, rs::text, r3::text, se::text] loop
+    perform pg_temp.s44_as(s::uuid); perform jc_join('testville44c', 'S44-JOIN-CODE-03');
+  end loop;
+  perform pg_temp.jc_test_role(a1, 'community'); perform pg_temp.jc_test_role(a2, 'community');
+  perform pg_temp.jc_test_role(se, 'events');
+  perform pg_temp.s44_as(co); perform jc_join('testville44d', 'S44-JOIN-CODE-04'); perform jc_admin_unlock('S44-COMMUNITY-04');
+
+  -- ---------- row 5: nothing changes for a person who is not a community admin ----------
+  -- LAD15–LAD17 any other word, an empty word and no word → CONFIRM_REQUIRED, nothing deleted
+  perform pg_temp.s44_as(rs);
+  foreach s in array array['delete', 'DELETE ', 'DELETE_LAST', 'yes', ''] loop
+    e := pg_temp.s44_err(format('select jc_account_delete(%L)', s));
+    if e is distinct from 'CONFIRM_REQUIRED' then raise exception 'FAIL LAD15 % → %', to_json(s), e; end if;
+    k := k + 1;
+  end loop;
+  e := pg_temp.s44_err('select jc_account_delete(null)');
+  if e is distinct from 'CONFIRM_REQUIRED' then raise exception 'FAIL LAD16 null: %', e; end if;
+  execute 'reset role';
+  if not exists (select 1 from auth.users where id = rs) or not exists (select 1 from jc_accounts where user_id = rs) then
+    raise exception 'FAIL LAD17 a refused word deleted the account'; end if;
+  execute 'set local role authenticated';
+  k := k + 2;
+  -- LAD13 a resident: DELETE deletes at once; an Events-only admin too; the second word from a resident also deletes
+  perform pg_temp.s44_as(rs); perform jc_account_delete('DELETE');
+  perform pg_temp.s44_as(se); perform jc_account_delete('DELETE');
+  perform pg_temp.s44_as(r3); perform jc_account_delete('DELETE_LAST_ADMIN');
+  execute 'reset role';
+  if exists (select 1 from auth.users where id in (rs, se, r3)) then raise exception 'FAIL LAD13 not deleted'; end if;
+  -- LAD14 none of them wrote the admin line
+  if exists (select 1 from jc_admin_log where community_id = 'testville44c' and action = 'admin_account_delete') then
+    raise exception 'FAIL LAD14 a non-admin deletion wrote admin_account_delete'; end if;
+  execute 'set local role authenticated';
+  k := k + 2;
+
+  -- ---------- row 3: a community admin who is not the last one ----------
+  perform pg_temp.s44_as(a2);
+  perform jc_module_admin_link_create('events'); perform jc_module_admin_link_create('pets');
+  execute 'reset role';
+  select count(*) into n from jc_module_admin_links
+   where community_id = 'testville44c' and created_by = a2 and used_at is null and revoked_at is null;
+  if n <> 2 then raise exception 'FAIL LAD08 fixture: % open links', n; end if;
+  execute 'set local role authenticated';
+  -- LAD08 deleted at the first call, no LAST_ADMIN
+  perform pg_temp.s44_as(a2);
+  e := pg_temp.s44_err('select jc_account_delete(''DELETE'')');
+  if e is not null then raise exception 'FAIL LAD08 not-last admin refused: %', e; end if;
+  execute 'reset role';
+  if exists (select 1 from auth.users where id = a2) then raise exception 'FAIL LAD08b not deleted'; end if;
+  -- LAD09 the other admin is still an admin
+  if not jc_community_admin_is(a1, 'testville44c') or jc_community_admin_count('testville44c') <> 1 then
+    raise exception 'FAIL LAD09 other admin'; end if;
+  -- LAD10 exactly one log row, details exactly last_admin false + the count; LAD10b both links cancelled
+  select count(*), min(target::text) into n, d from jc_admin_log
+   where community_id = 'testville44c' and action = 'admin_account_delete';
+  if n <> 1 or d::jsonb <> '{"last_admin": false, "links_cancelled": 2}'::jsonb then
+    raise exception 'FAIL LAD10 log: % rows, %', n, d; end if;
+  if exists (select 1 from jc_module_admin_links where community_id = 'testville44c' and used_at is null and revoked_at is null) then
+    raise exception 'FAIL LAD10b a link is still open'; end if;
+  execute 'set local role authenticated';
+  k := k + 5;
+
+  -- ---------- row 1: the last community admin, the ordinary word ----------
+  perform pg_temp.s44_as(a1); perform jc_module_admin_link_create('events');
+  -- LAD01 refused with LAST_ADMIN
+  e := pg_temp.s44_err('select jc_account_delete(''DELETE'')');
+  if e is distinct from 'LAST_ADMIN' then raise exception 'FAIL LAD01 last admin: %', e; end if;
+  -- LAD02 nothing changed: still signed up, still an admin
+  if not (jc_me_get() -> 'admin_scopes' ? 'community') then raise exception 'FAIL LAD02 role removed'; end if;
+  execute 'reset role';
+  if not exists (select 1 from auth.users where id = a1) or not exists (select 1 from jc_accounts where user_id = a1) then
+    raise exception 'FAIL LAD02b account gone'; end if;
+  -- LAD03 their link is still open and the log has no new row
+  select count(*) into n from jc_module_admin_links
+   where community_id = 'testville44c' and created_by = a1 and used_at is null and revoked_at is null;
+  if n <> 1 then raise exception 'FAIL LAD03 link: % open', n; end if;
+  select count(*) into n from jc_admin_log where community_id = 'testville44c' and action = 'admin_account_delete';
+  if n <> 1 then raise exception 'FAIL LAD03b log rows: %', n; end if;
+  execute 'set local role authenticated';
+  k := k + 5;
+
+  -- ---------- rows 2 and 6: the second word ----------
+  -- LAD04 deleted; LAD05 the community has no community admin and the link is cancelled
+  perform pg_temp.s44_as(a1); perform jc_account_delete('DELETE_LAST_ADMIN');
+  execute 'reset role';
+  if exists (select 1 from auth.users where id = a1) then raise exception 'FAIL LAD04 not deleted'; end if;
+  if jc_community_admin_count('testville44c') <> 0 then raise exception 'FAIL LAD05 admins left'; end if;
+  if exists (select 1 from jc_module_admin_links where community_id = 'testville44c' and used_at is null and revoked_at is null) then
+    raise exception 'FAIL LAD05b link still open'; end if;
+  -- LAD06 exactly one new row, details exactly last_admin true + the count (no other key: no person in it)
+  select count(*), min(target::text) into n, d from jc_admin_log
+   where community_id = 'testville44c' and action = 'admin_account_delete' and target ->> 'last_admin' = 'true';
+  if n <> 1 or d::jsonb <> '{"last_admin": true, "links_cancelled": 1}'::jsonb then
+    raise exception 'FAIL LAD06 log: % rows, %', n, d; end if;
+  select count(*) into n from jc_admin_log where community_id = 'testville44c' and action = 'admin_account_delete';
+  if n <> 2 then raise exception 'FAIL LAD06b log rows: %', n; end if;
+  -- LAD07 the rows name no one once the accounts are gone
+  if exists (select 1 from jc_admin_log where community_id = 'testville44c' and action = 'admin_account_delete' and actor is not null) then
+    raise exception 'FAIL LAD07 actor kept'; end if;
+  execute 'set local role authenticated';
+  k := k + 6;
+
+  -- ---------- row 4: an admin by the community code alone, the last one ----------
+  perform pg_temp.s44_as(co);
+  if not (jc_me_get() -> 'admin_scopes' ? 'community') then raise exception 'FAIL LAD11 fixture: no code role'; end if;
+  e := pg_temp.s44_err('select jc_account_delete(''DELETE'')');
+  if e is distinct from 'LAST_ADMIN' then raise exception 'FAIL LAD11 code-only last admin: %', e; end if;
+  perform jc_account_delete('DELETE_LAST_ADMIN');
+  execute 'reset role';
+  if exists (select 1 from auth.users where id = co) then raise exception 'FAIL LAD12 not deleted'; end if;
+  if (select target from jc_admin_log where community_id = 'testville44d' and action = 'admin_account_delete')
+     is distinct from '{"last_admin": true, "links_cancelled": 0}'::jsonb then raise exception 'FAIL LAD12b log'; end if;
+  k := k + 3;
+
+  -- ---------- row 4b: the shared lock, taken before the admins are counted ----------
+  d := pg_get_functiondef('public.jc_account_delete(text)'::regprocedure);
+  if position('pg_advisory_xact_lock(hashtext(''jc_community_admins''), hashtext(v_comm))' in d) = 0
+     or position('pg_advisory_xact_lock(hashtext(''jc_community_admins'')' in d) > position('jc_community_admin_count(' in d) then
+    raise exception 'FAIL LAD18 lock missing or after the count'; end if;
+  k := k + 1;
+
+  perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);
+  raise notice 's44 LAD-b: % checks passed', k;
 end
 $t$;
