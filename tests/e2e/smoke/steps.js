@@ -99,9 +99,9 @@ function within(ms, what, p) {
 //   deleted deleted here, and signing in no longer works
 //   left    never joined, so jc_account_delete refuses it; jc_purge_orphan_users removes it after 30 days
 //   failed: …  look for the account by hand
-async function smokeCleanup(context, who, limits) {
+async function smokeCleanup(context, who) {
   const page = await context.newPage();
-  page.setDefaultTimeout(limits.action);
+  page.setDefaultTimeout(LIMITS.action);
   await page.goto("account/");
   return page.evaluate(async ({ email, password }) => {
     const signIn = () => jcDb.auth.signInWithPassword({ email, password });
@@ -132,13 +132,15 @@ async function smokeRun(page, who, opts = {}) {
   try {
     out = await within(limits.cleanup, "the clean-up", (async () => {
       if (failed) await page.close();          // a walk cut off mid-way must not go on clicking
-      return smokeCleanup(context, who, limits);
+      return smokeCleanup(context, who);
     })());
   } catch (e) { out = "failed: " + e.message; }
   log("CLEANUP " + (SAY[out] || out) + " · " + who.email);
   if (failed) throw failed;
   // the walk ends by deleting the account through My Home, so nothing may be left for the clean-up
-  if (out !== "gone") throw new Error("My Home's Delete did not remove the account; clean-up: " + (SAY[out] || out));
+  if (out === "gone") return;
+  throw new Error((out === "deleted" || out === "left" ? "My Home's Delete did not remove the account" : "could not confirm the account is gone")
+    + "; clean-up: " + (SAY[out] || out));
 }
 
 module.exports = { smokeRun, LIMITS };

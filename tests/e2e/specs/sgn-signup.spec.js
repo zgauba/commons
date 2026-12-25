@@ -275,7 +275,7 @@ async function smokeBackend(page, acct = {}, auth = {}) {
   const gated = (kind, fn) => (a) => (s.agreed.includes(kind) ? fn(a) : raise("CONSENT_REQUIRED"));
   const sg = await sgnBackend(page, {
     member: acct.member,
-    me: () => ({ community: "e2e", account: { email: SMOKE.email, display_name: s.name, name_needed: !s.name },
+    meExtra: () => ({ community: "e2e", account: { email: SMOKE.email, display_name: s.name, name_needed: !s.name },
       consent: { needed: !s.agreed.includes("join"), version: "2026-12-23", upcoming: null } }),
     auth: Object.assign({
       signup: (b) => { s.exists = true; return ok(session(b.email)); },
@@ -328,7 +328,7 @@ test("SMK clean-up: an account that never joined is reported as left, purged aft
 });
 
 for (const [what, walk, limits, error] of [
-  ["a renamed control", async (page) => { await page.goto("account/"); await settle(page); await page.locator("#renamed").click(); }, { action: 1000 }, /Timeout 1000ms exceeded/],
+  ["a renamed control", async (page) => { await page.goto("account/", { timeout: LIMITS.action }); await page.locator("#renamed").click(); }, { action: 1000 }, /Timeout 1000ms exceeded[\s\S]*#renamed/],
   ["a walk that never ends", () => new Promise(() => {}), { walk: 500 }, /the walk took over 500 ms/],
 ]) {
   test(`SMK clean-up: ${what} is cut off in time to delete the account`, async ({ page }) => {
@@ -339,6 +339,17 @@ for (const [what, walk, limits, error] of [
     expect(LIMITS.walk + LIMITS.cleanup).toBeLessThan(LIMITS.total);     // the real run's own limits leave the clean-up its time
   });
 }
+
+test("SMK clean-up: a walk that ends well but leaves the account fails the run, and says whether it is gone now", async ({ page }) => {
+  const s = await smokeBackend(page, { exists: true, member: true });
+  await expect(s.run({ walk: async () => {} })).rejects.toThrow("My Home's Delete did not remove the account; clean-up: account deleted");
+  expect(s.exists).toBe(false);
+});
+
+test("SMK clean-up: when signing in can't be checked, the run fails and doesn't claim the account is gone", async ({ page }) => {
+  const s = await smokeBackend(page, {}, { password: () => ({ status: 429, body: { code: "over_request_rate_limit", error_code: "over_request_rate_limit", msg: "Too many requests" } }) });
+  await expect(s.run({ walk: async () => {} })).rejects.toThrow("could not confirm the account is gone; clean-up: failed: sign-in");
+});
 
 test("SMK clean-up: never deletes an account with another email, and its own failure never hides the walk's", async ({ page }) => {
   const s = await smokeBackend(page, { exists: true, member: true }, { password: () => ok(session("neighbour@example.com")) });

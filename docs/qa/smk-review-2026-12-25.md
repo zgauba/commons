@@ -54,3 +54,14 @@ What the clean-up can't cover: a run stopped by hand. The script prints the acco
 | RBR stage 1 (status line, R7 entry) | Merged and live | #204 merged 2026-12-25; new tagline read on commons.ae |
 | Small leftovers (status line) | Done, live smoke run open | This change |
 | Light mode (after launch) | Status unchanged, points to RBR stage 2 | RBR entry under R7 |
+
+## Second code review (code-reviewer, at 5206a99)
+0 critical, 0 high. It confirmed every earlier finding fixed, and found no path on which the clean-up deletes another account, hides the original failure or runs out of time.
+
+| Severity | Finding | Disposition |
+|---|---|---|
+| Medium | The "renamed control" test gave the clean-up's own page load 1 s: a random failure on a slow runner | Fixed: the clean-up always uses the real 15 s limit, the test's page load too, and the error must name `#renamed` |
+| Low | No test for a walk that ends well but leaves the account; the message could blame My Home's Delete when the check itself failed | Fixed: two tests, two messages |
+| Low | `back.me` meant two things in `sgn-flow.js` | Fixed: renamed `meExtra` |
+
+After these: `sgn-signup.spec.js` 27 passed in Chromium, 27 in WebKit (one run each).
