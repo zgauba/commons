@@ -131,3 +131,27 @@ One transaction with its history row, with stops that would have cancelled it if
 | 11 | No Help or Policy change | FOLLOWED | Texts quoted above |
 | 12 | Live | FOLLOWED | The table above |
 | 13, 14 | 30 days kept; download complete | FOLLOWED | `s64` RT01, RT03, RT04; SL09; run 51772319951 |
+
+## Evaluator
+**Round 1 (final), 2026-12-25, HEAD b3dc43d, contract 843f8116: PASS 1 · FAIL 0 · DEFERRED 0 · HUMAN 13 · CI-LATER 0 → NOT READY**
+
+It may not reach the live database, where the SQL suite runs, so every row that rests on it is HUMAN: Zeeshan accepts the recorded results or
+has them repeated. What it could check in the repo supports each row:
+
+| # | Verdict | Seen in the repo or on GitHub |
+|---|---|---|
+| 1, 2 | HUMAN | The new body logs the constant `"in"`; SL01 to SL04 test for question names, answers and the note |
+| 3, 4 | HUMAN | The one data statement touches only `signup` values; nothing else writes to `jc_event_entries` differently |
+| 5, 7 | HUMAN | Same readers as listed here; of 330 function bodies, none logs sign-up answers or notes |
+| 6, 10 | HUMAN | Both bodies hashed from the repo: `cb80ac50…` and `f8b62269…`; the rollback command prints the base one |
+| 8, 9, 12 | HUMAN | Need live runs; recorded above |
+| 11 | PASS | Help never mentions this log; Privacy Policy lines read |
+| 13 | HUMAN | No clean-up function in the change; `s64` asserts kept at 29 days, cleared at 31 |
+| 14 | HUMAN | No `commons/` change; the CSV test passed in Chromium and WebKit, run 51772319951. Only SL09 needs live |
+
+Contract: only Pass/Fail cells changed since it was added; intent check PASS on record. No flakes, no disputes.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=b3dc43def42eeb1a9c023c24ecc8954463bff35e contract=843f8116
+CODE-REVIEW: critical=0 high=0 head=dd6d059d2820ff8592634803324729dbee0eb52b
