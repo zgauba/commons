@@ -363,9 +363,9 @@ const RQ = [
 ];
 // the server's rules (jc_feedback_area_list / _done): the caller's areas only (community admins: all four), open first, newest
 // first; a code-only holder gets no contact and contact_hidden where one was given (M2)
-function rqBackend(scopes, { codeOnly = false } = {}) {
+function rqBackend(scopes, { codeOnly = false, emails = {} } = {}) {
   const ab = adminBackend({ scopes });
-  const items = RQ.map((x) => Object.assign({}, x));
+  const items = RQ.map((x) => Object.assign({}, x, emails[x.id] ? { contact: { via: "email", email: emails[x.id] } } : null));
   const areas = ["bookings", "cats", "community", "events"].filter((a) => scopes.includes(a) || scopes.includes("community"));
   const view = () => {
     const mine = items.filter((x) => areas.includes(x.area))
@@ -519,4 +519,39 @@ test("owner inbox fields: the owner's Ideas & Feedback also shows the kind, the 
   await expect(both.nth(0)).toHaveAttribute("href", "mailto:c@example.com");
   await expect(both.nth(1)).toHaveAttribute("href", "https://wa.me/971501112233");
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "owner-inbox-en.png"), fullPage: true });
+});
+
+// EML: a %-encoded comma would add a second recipient, so such an address is text, never a mailto: link
+test("owner inbox: an email with % gets no mailto link and stays readable; a normal one keeps its link", async ({ page }) => {
+  const odd = "firstnamemiddlenamelastname%2Cotherperson@communitydomain.com";   // long, with nowhere to break: the picture shows it wraps
+  const fb = [["r1", "a+b@example.com"], ["r5", odd]].map(([id, email]) => Object.assign({}, RQ.find((x) => x.id === id),
+    { community_name: "Jubail Commons", read: true, contact: { via: "email", email } }));
+  const ab = adminBackend({ owner: true, feedback: fb });
+  await stubBackend(page, { rpc: Object.assign({}, ab.rpc, { jc_config_get: () => ok(ALL_ON) }) });
+  await signIn(page);
+  await page.goto("admin/");
+  await page.locator("#fbOpen").click();
+  const items = page.locator(".fblist li");
+  await expect(items.filter({ hasText: "A padel court" }).locator("a.fbcontact")).toHaveAttribute("href", "mailto:a+b@example.com");   // "+" is ordinary: it keeps its link
+  const bad = items.filter({ hasText: "iftar" });
+  await expect(bad.locator(".fbcontact")).toHaveText(t("en", "fbr_rq_email").replace("{e}", odd));
+  await expect(bad.locator('a[href^="mailto:"]')).toHaveCount(0);
+  const card = await bad.boundingBox(), txt = await bad.locator(".fbcontact").boundingBox();
+  expect(txt.x + txt.width).toBeLessThanOrEqual(card.x + card.width);   // the long address wraps inside its card
+  if (SHOTS) await bad.screenshot({ path: path.join(SHOTS, "owner-inbox-odd-email-en.png") });   // the card alone: the tab bar covers part of a full page
+});
+
+test("area requests: an email with % gets no mailto link and stays readable; a normal one keeps its link", async ({ page }) => {
+  const odd = "firstnamemiddlenamelastname%2Cotherperson@communitydomain.com";
+  await stubBackend(page, { rpc: rqBackend(["events"], { emails: { r5: odd } }).rpc });
+  await signIn(page);
+  await page.goto("admin/?tab=community");
+  await page.locator("#rqOpen").click();
+  const bad = page.locator('[data-rqitem="r5"]');
+  await expect(bad.locator(".fbcontact")).toHaveText(t("en", "fbr_rq_email").replace("{e}", odd));
+  await expect(bad.locator('a[href^="mailto:"]')).toHaveCount(0);
+  await expect(page.locator('[data-rqitem="r6"] a.fbcontact').first()).toHaveAttribute("href", "mailto:c@example.com");
+  const card = await bad.boundingBox(), txt = await bad.locator(".fbcontact").boundingBox();
+  expect(txt.x + txt.width).toBeLessThanOrEqual(card.x + card.width);
+  if (SHOTS) await bad.screenshot({ path: path.join(SHOTS, "requests-odd-email-en.png") });   // the card alone: the tab bar covers part of a full page
 });

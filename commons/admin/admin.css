@@ -88,6 +88,7 @@ label.check span b{display:block}
 .fbkind{font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--jc-accent)}
 .fbhead small, .fbpage{color:var(--jc-muted); font-size:12.5px}
 .fbbody{margin:0; white-space:pre-wrap; overflow-wrap:anywhere; font-size:14.5px}
+.fbcontact{overflow-wrap:anywhere; max-width:100%}   /* EML: a long address wraps inside its card */
 
 /* required fields (Zee, 2026-11-05): * = needed before publishing; missing ones highlighted on Save */
 .req{color:var(--jc-accent); font-weight:800; margin-inline-start:3px}
