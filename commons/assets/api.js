@@ -455,8 +455,9 @@ function jcJoinSourceNote(next){
 
 /* The footer, the same on every Commons page (Zee 2026-11-14; was on the Commons home only): Ideas & Feedback for
    members, then the credit. root: the path to commons/ ("" on the home page, "../" elsewhere). Safe to call on every
-   paint (language switch, sign-in): it updates in place. A full map on screen hides it (app.css). */
-function jcFooter(root){
+   paint (language switch, sign-in): it updates in place. A full map on screen hides it (app.css).
+   lead: a line above the credit, only the signed-out front door passes one (RBR). */
+function jcFooter(root, lead){
   var f = el("jcFooter");
   if (!f) {
     f = document.createElement("footer");
@@ -470,6 +471,7 @@ function jcFooter(root){
       '<a id="ftTerms" href="' + root + 'legal/terms/">' + esc(jcT("leg_terms_title")) + '</a> · ' +
       /* HLP S1: the Help site, one tap from every page; HLF: the section for this screen (jcHelpFooter) */
       '<a id="ftHelp" data-help-link href="' + esc(jcHelpUrl(JC_HELP_KEY)) + '">' + esc(jcT("hlp_help")) + '</a></div>' +
+    (lead ? '<div id="ftLead">' + esc(lead) + '</div>' : '') +
     '<div id="credit">' + esc(jcT("credit_before")) +
     /* own tab: Commons stays open (Zee) */
     '<a href="https://zeeshangauba.com/" target="_blank" rel="noopener">' + esc(jcT("credit_name")) + '</a>' + esc(jcT("credit_after")) + '</div>';

@@ -13,7 +13,7 @@ plans, not this file.
 ## Positioning
 
 **Deliberately unofficial.** Commons must never be mistakable for JIIC, LEAD
-or JICM — trust ("by neighbors, for neighbors"), compliance (the Courts
+or JICM — trust (it is run by the people who live here), compliance (the Courts
 module's "official JICM bookings take precedence" disclaimer), and the repo's
 standing rule all depend on it. Warm and handmade beats luxury-gloss. No
 imitation of the developer's branding, ever.
@@ -22,9 +22,12 @@ imitation of the developer's branding, ever.
 
 - Platform: **Commons**. Deployment: **⟨Community⟩ Commons** (Jubail Commons
   today; Yas/Saadiyat Commons unchanged tomorrow).
-- Arabic: **«ساحة الجبيل»** (*Sāḥat Al Jubail*) — a *sāḥa* is the communal
-  square where a neighborhood gathers. Never transliterate "Commons".
-  `ar_draft` until reviewed.
+- Arabic: platform **«كومنز»**, deployment **«كومنز الجبيل»**. Replaces the
+  2026-11-02 *sāḥa* name. `ar_draft` until reviewed.
+- Tagline (Zeeshan, 2026-12-23): **"Everything your community has in common."**
+  / **«كل ما يجمع مجتمعنا»**. No second line under it.
+- Front-door footer: **"Run by the people who live here."** (2026-12-23) /
+  **«يديره أهل المكان»** (2026-12-25). Signed-out front door only.
 - Modules — **nouns in the nav, verbs on the buttons**:
 
   | Nav (noun) | Primary action (verb) | Arabic (ar_draft) |
@@ -50,6 +53,23 @@ strokes). The accented anchor dot appears **only where the form earns it**
 (paw pad, key bow) — never forced; the mark is the only place the center-dot
 motif is required. Each icon needs a chunkier reduced cut below ~20px.
 Water is texture, never color — blue stays out of the palette.
+
+## The wordmark (RBR, Zeeshan 2026-12-25)
+
+The name is a drawing, one per language, each chosen on its own:
+
+| | Typeface | Why |
+|---|---|---|
+| "Commons" | Rubik, weight 800 | Heavy, soft corners that suit the ring |
+| «كومنز» | Baloo Bhaijaan 2, weight 800 | Its round dots repeat the ring's dots; same weight and soft ends as Rubik |
+
+- One copy: `JC_WORDMARK` in `commons/assets/nav.js` (SVG outlines). No font
+  file ships; interface text stays each phone's own font, Arabic included.
+- Colour: `--jc-wordmark` (`#6FCF8F` on dark, the ring's centre dot; `#1C6B52`
+  on light). On an event page with its own look it takes the look's accent.
+- Licence: both fonts are SIL Open Font License 1.1, which allows use in a logo.
+  Rubik: © 2015 The Rubik Project Authors (github.com/googlefonts/rubik).
+  Baloo Bhaijaan 2: © 2019 The Baloo 2 Project Authors (github.com/EkType/Baloo2).
 
 ## Palette
 
@@ -90,7 +110,7 @@ rather than trusting the row (`applyBrandTokens` in `commons/index.html`).
 
 ## Type and voice
 
-- **System stack only** — one stack serves EN and AR
+- **System stack only** (the wordmark is a drawing) — one stack serves EN and AR
   (`-apple-system … "Noto Sans Arabic", "Geeza Pro"`). No webfonts: Manrope
   belongs to the personal pages and has no Arabic coverage. Display weight
   comes from weight and tracking.

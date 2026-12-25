@@ -17,6 +17,7 @@ if (LISTED.indexOf(jcCommunity()) === -1) LISTED.push(jcCommunity());
 
 var DEFAULT_CFG = {
   name_en: "Jubail Commons", name_ar: "كومنز الجبيل",
+  brand: { place: { en: "Jubail Island", ar: "جزيرة الجبيل" } },
   modules: { events:{enabled:false}, bookings:{enabled:false}, pets:{enabled:false} },
   broadcast: ""
 };
@@ -78,14 +79,24 @@ function jwcReadOpen(){
     }, function(){});
   });
 }
+/* RBR: a community's front-door picture and city, by community id. No entry = no picture strip, and the name in the other
+   language where the city would be. */
+var FRONT = {
+  jubail: { pic: "assets/communities/jubail-dark.webp", city: { en: "Abu Dhabi", ar: "أبوظبي" } }
+};
+/* the card is headed by the place ("Jubail Island"), since the page already says Commons; else by the community's name */
+function placeOf(cfg){
+  var p = cfg.brand && cfg.brand.place;
+  return (p && ((jcLang() === "ar" && p.ar) || p.en)) || nameOf(cfg);
+}
 function communityRow(id){
-  var cfg = cfgFor(id), q = "?community=" + encodeURIComponent(id);
-  var other = jcLang() === "ar" ? cfg.name_en : cfg.name_ar;
+  var cfg = cfgFor(id), q = "?community=" + encodeURIComponent(id), front = FRONT[id] || {};
+  var sub = front.city ? front.city[jcLang() === "ar" ? "ar" : "en"] : jcLang() === "ar" ? cfg.name_en : cfg.name_ar;
   /* unknown (not read yet, or the read failed) = Join stays: never a false "opens soon" (the server still checks the code) */
   var closed = jwcOpen[id] === false;
   return '<li class="community" data-community="' + esc(id) + '">' +
-    '<div class="who">' + jcIcon("mark", 22) +
-      '<div class="names"><b dir="auto">' + esc(nameOf(cfg)) + '</b>' + (other ? '<small dir="auto">' + esc(other) + '</small>' : '') + '</div></div>' +
+    (front.pic ? '<img class="cpic" src="' + esc(front.pic) + '" width="1290" height="310" alt="">' : '') +
+    '<div class="who"><div class="names"><b dir="auto">' + esc(placeOf(cfg)) + '</b>' + (sub ? '<small dir="auto">' + esc(sub) + '</small>' : '') + '</div></div>' +
     (closed ? '<span class="chip jwcsoon">' + esc(jcT("jwc_opens_soon")) + '</span>'
             : '<a class="go" href="account/' + q + '&amp;view=join">' + esc(jcT("community_join")) + '</a>') +
     (closed ? '<p class="help jwcnote">' + esc(jcT("jwc_opens_soon_note")) + '</p>' : '') +
@@ -93,17 +104,16 @@ function communityRow(id){
 }
 function renderPicker(){
   document.title = jcT("platform_brand");
-  el("brand").textContent = jcT("platform_brand");
   el("tagline").textContent = jcT("platform_lede");
   el("signUp").textContent = jcT("landing_signup");
   el("signIn").textContent = jcT("community_signin");
-  el("featsTitle").textContent = jcT("hv2_explain");
-  /* every module Commons has, as the hub's Explore tiles (pre-launch rule: show everything that is built); signed out,
+  el("featsTitle").textContent = jcT("fd_what");
+  /* every module Commons has, as a compact list (RBR; pre-launch rule: show everything that is built); signed out,
      each one leads to Join Your Community. Same order as the hub's tiles (HDR, approved for the signed-out page in HDS) */
   el("feats").innerHTML = ["events", "bookings", "marketplace", "borrow", "pets", "cats", "community"].map(function(k){
     var title = JC_STRINGS.en["feat_" + k] ? jcT("feat_" + k) : jcT("module_" + k);
-    return '<li data-tile="' + k + '"><a class="tile" href="#chooseTitle"><span class="row1">' + jcIcon(k, 24) + '</span>' +
-      '<b dir="auto">' + esc(title) + '</b><small>' + esc(jcT("hv2_tile_" + k)) + '</small></a></li>';
+    return '<li data-tile="' + k + '"><a href="#chooseTitle">' + jcIcon(k, 26) +
+      '<span class="txt"><b dir="auto">' + esc(title) + '</b><small>' + esc(jcT("fd_" + k)) + '</small></span></a></li>';
   }).join("");
   el("chooseTitle").textContent = jcT("choose_community");
   el("communities").innerHTML = LISTED.map(communityRow).join("");
@@ -119,7 +129,7 @@ function toJoin(ev){
   el("chooseTitle").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 el("signUp").addEventListener("click", toJoin);
-el("feats").addEventListener("click", function(ev){ if (ev.target.closest("a.tile")) toJoin(ev); });
+el("feats").addEventListener("click", function(ev){ if (ev.target.closest("a")) toJoin(ev); });
 
 var hubHome = null;      /* the member's home (jc_me_get) — for the home line */
 var hubMe = null;        /* the member (jc_me_get): roles decide the For You read and its wording */
@@ -350,7 +360,6 @@ window.addEventListener("pageshow", function(e){
 function renderHub(){
   var cfg = cfgFor(hubCommunity), name = jcCommunityName(cfgs[hubCommunity], hubCommunity);
   document.title = name;
-  el("brand").textContent = name;
   /* the home line: "Villa 12 · Ain Al Maha" */
   el("tagline").textContent = hubHome ? [jcHomeLabel(hubHome), jcVillageName(cfgs[hubCommunity], hubHome.village)].filter(Boolean).join(" · ") : jcT("tagline");
   /* CC-1: Cats is a programme, not every community's: its tile shows only while it is switched on (no "coming soon").
@@ -397,7 +406,7 @@ function render(){
   el("langBtn").textContent = jcT("toggle_label");
   /* the shared footer (api.js): Ideas & Feedback for members (T5.3), the credit; the Halloween 2026 link is gone (Zee 2026-11-14) */
   jcHelp(mode === "hub" ? "hub" : "start");   /* HLF: the ? (before the language button) and the footer Help go to this page's section */
-  jcFooter("");
+  jcFooter("", mode === "picker" ? jcT("fd_run_by") : "");
   el("errbar").textContent = jcT("error_config");
   el("errbar").style.display = configFailed ? "block" : "none";
   renderAuth();

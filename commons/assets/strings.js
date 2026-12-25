@@ -14,7 +14,7 @@ var JC_STRINGS = {
     dir: "ltr",
     lang: "en",
     brand: "Jubail Commons",
-    tagline: "Community celebrations, bookings and more — by neighbours, for neighbours.",
+    tagline: "Everything your community has in common.",
     toggle_label: "ع", lang_switch_name: "العربية",   /* HLF: the compact language button (Zeeshan 2026-12-20, his NTB pick A) */
     module_events: "Events",
     module_events_desc: "Community celebrations, mapped. Sign your home up and manage your own listing.",
@@ -49,7 +49,12 @@ var JC_STRINGS = {
     nav_admin: "Admin",
     /* platform entry, signed out (T5.0a, wireframe band 01) */
     platform_brand: "Commons",
-    platform_lede: "Neighbourhood software, run by neighbours.",
+    platform_lede: "Everything your community has in common.",
+    /* RBR: the signed-out front door: what Commons is, one short line a section, and its footer line */
+    fd_what: "What You Can Do",
+    fd_events: "See what's on, join in", fd_bookings: "Book a court", fd_marketplace: "Buy, sell, give away", fd_borrow: "Lend and borrow",
+    fd_pets: "Find a missing pet", fd_cats: "Help community cats", fd_community: "Find a home on the map",
+    fd_run_by: "Run by the people who live here.",
     choose_community: "Join Your Community",
     landing_signup: "Sign Up",
     community_signin: "Sign In",
@@ -328,7 +333,7 @@ var JC_STRINGS = {
     /* "Commons" is the cross-community product name: transliterated, not
        translated; word order follows the village names (مرفأ الجبيل). */
     brand: "كومنز الجبيل",
-    tagline: "فعاليات المجتمع والحجوزات والمزيد — من الجيران، للجيران.",
+    tagline: "كل ما يجمع مجتمعنا",
     toggle_label: "EN", lang_switch_name: "EN, English",   /* starts with the visible "EN" (axe label-content-name-mismatch) */
     module_events: "الفعاليات",
     module_events_desc: "احتفالات المجتمع على الخريطة — سجّل منزلك وأدِر مشاركتك بنفسك.",
@@ -361,7 +366,11 @@ var JC_STRINGS = {
     /* platform entry + account + join (T5.0a) — DRAFT, not yet native-reviewed:
        batch into the review sheet before T6 */
     platform_brand: "كومنز",
-    platform_lede: "برمجيات الحي، يديرها الجيران.",
+    platform_lede: "كل ما يجمع مجتمعنا",
+    fd_what: "ماذا يمكنك أن تفعل",
+    fd_events: "اطّلع على الفعاليات وشارك", fd_bookings: "احجز ملعباً", fd_marketplace: "بيع وشراء وإهداء", fd_borrow: "أعِر واستعِر",
+    fd_pets: "اعثر على حيوان مفقود", fd_cats: "ساعد قطط المجتمع", fd_community: "اعثر على منزل على الخريطة",
+    fd_run_by: "يديره أهل المكان",
     choose_community: "انضم إلى مجتمعك",
     landing_signup: "إنشاء حساب",
     community_signin: "تسجيل الدخول",

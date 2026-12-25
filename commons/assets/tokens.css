@@ -31,6 +31,7 @@
   --jc-accent:#3e9b76;        /* primary action — mangrove */
   --jc-accent-ink:#06231b;    /* text on accent */
   --jc-brand-deep:#14453a;    /* brand chrome: headers, admin band, the mark */
+  --jc-wordmark:#6fcf8f;      /* the drawn "Commons" name (RBR): the same green as the ring's centre dot */
   --jc-good:#6fcf8f;
   --jc-warn:#f2b33c;
   --jc-danger:#ef7b7b;
@@ -57,6 +58,7 @@
   --jc-muted:#6a6456;
   --jc-faint:#7a6c50;        /* darkened from proposed #8a7a5c — 4.81:1 on sand (was 3.92) */
   --jc-accent:#1c6b52;        /* mangrove deep — mid green lacks contrast on sand */
+  --jc-wordmark:#1c6b52;
   --jc-accent-ink:#fbf7ef;    /* #06231b on deep green is 2.59:1 — light ink required here */
   --jc-warn:#8a5a00;   /* ≥ 4.5:1 on sand and white (PV2c) */
 }
@@ -71,6 +73,7 @@
 /* Event looks (T5.2 PR 5a) — layer 3: the event page sets html[data-look] from the
    event's `look`; an events-list card carries its own data-look. "plain" = no overlay.
    Same guardrail: never the four signals. */
+[data-look]{ --jc-wordmark:var(--jc-accent); }   /* the name wears the event's colour, as before RBR */
 [data-look="halloween"]{
   --jc-bg:#15101c; --jc-surface:#201a2b; --jc-surface-2:#2b2338; --jc-line:#3a3150;
   --jc-accent:#f28c28; --jc-accent-ink:#1a0d00; --jc-brand-deep:#3a1f4d;

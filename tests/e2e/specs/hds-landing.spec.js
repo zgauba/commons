@@ -3,8 +3,9 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, raise } = require("./stub");
 
-const ACCENT = "rgb(62, 155, 118)";                          // --jc-accent #3e9b76
-const LEDE = { en: "Neighbourhood software, run by neighbours.", ar: "برمجيات الحي، يديرها الجيران." };
+const GREEN = "rgb(111, 207, 143)";                          // --jc-wordmark #6fcf8f (RBR)
+const WORD = { en: { w: 217, h: 32 }, ar: { w: 137, h: 52 } };   // RBR row 1: the drawn name, px
+const LEDE = { en: "Everything your community has in common.", ar: "كل ما يجمع مجتمعنا" };
 const BRAND = { en: "Commons", ar: "كومنز" };
 
 async function signedOut(page, lang, width, height) {
@@ -21,11 +22,21 @@ function measure(page) {
   return page.evaluate(() => {
     const q = (s) => document.querySelector(s);
     const r = (n) => { const b = n.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height, c: (b.left + b.right) / 2 }; };
-    const header = r(q("main > header")), brand = q(".lockup .lk-brand");
+    const header = r(q("main > header")), brand = q(".lockup .lk-brand"), word = brand.querySelector("svg.lk-word"), tag = q("#tagline"), ts = getComputedStyle(tag);
+    // the tagline's text, line by line as drawn
+    const lines = [], node = tag.firstChild, range = document.createRange();
+    let top = null;
+    for (let i = 0; i < node.length; i++) {
+      range.setStart(node, i); range.setEnd(node, i + 1);
+      const b = range.getClientRects()[0];
+      if (b && b.width && (top === null || b.top > top + 5)) { lines.push(""); top = b.top; }
+      if (lines.length) lines[lines.length - 1] += node.data[i];
+    }
     return {
-      header, ring: r(q(".lockup .lk-ring")), brand: r(brand), tag: r(q("#tagline")), help: r(q("#jcHelpBtn")), lang: r(q("#langBtn")),
+      header, ring: r(q(".lockup .lk-ring")), brand: r(word), tag: r(q("#tagline")), help: r(q("#jcHelpBtn")), lang: r(q("#langBtn")),
       signUp: r(q("#signUp")), vb: q(".lockup .lk-ring").getAttribute("viewBox"),
-      brandText: brand.textContent, brandSize: getComputedStyle(brand).fontSize, brandColor: getComputedStyle(brand).color,
+      brandText: brand.textContent, brandColor: getComputedStyle(word.querySelector("path")).fill, lines: lines.map((x) => x.trim()),
+      tagWeight: ts.fontWeight, tagColor: ts.color, inkColor: getComputedStyle(document.body).color,
       brandCut: brand.scrollWidth > brand.clientWidth, tagAlign: getComputedStyle(q("#tagline")).textAlign, tagSize: getComputedStyle(q("#tagline")).fontSize,
       scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
     };
@@ -48,8 +59,9 @@ for (const w of [320, 375, 430]) {
       expect.soft([m.ring.w, m.ring.h], where + " ring 88 × 88").toEqual([88, 88]);
       expect.soft(m.vb, where + " the shared mark").toBe("8.5 8.5 79 79");
       expect.soft(m.brandText, where).toBe(BRAND[lang]);
-      expect.soft(m.brandSize, where + " Commons 44px").toBe("44px");
-      expect.soft(m.brandColor, where + " accent green").toBe(ACCENT);
+      expect.soft(Math.abs(m.brand.w - WORD[lang].w), where + ` drawn name ${m.brand.w} px wide`).toBeLessThanOrEqual(2);
+      expect.soft(Math.abs(m.brand.h - WORD[lang].h), where + ` drawn name ${m.brand.h} px tall`).toBeLessThanOrEqual(2);
+      expect.soft(m.brandColor, where + " the ring's centre green").toBe(GREEN);
       expect.soft(m.brandCut, where + " Commons is never cut").toBe(false);
       expect.soft(m.brand.t, where + " Commons under the ring").toBeGreaterThanOrEqual(m.ring.b);
       expect.soft(Math.abs(m.ring.c - mid), where + " ring centred").toBeLessThanOrEqual(1);
@@ -57,10 +69,12 @@ for (const w of [320, 375, 430]) {
       // row 3: the tagline underneath, centred
       expect.soft(m.tag.t, where + " tagline under Commons").toBeGreaterThanOrEqual(m.brand.b);
       expect.soft(m.tagAlign, where).toBe("center");
-      expect.soft(m.tagSize, where + " tagline 17px").toBe("17px");
+      expect.soft([m.tagSize, m.tagWeight, m.tagColor], where + " tagline 21px, 800, ink").toEqual(["21px", "800", m.inkColor]);
+      expect.soft(m.lines, where + " tagline lines").toEqual(lang === "en" ? ["Everything your community", "has in common."] : [LEDE.ar]);
       expect.soft(m.tag.w, where + " tagline at most 300px wide").toBeLessThanOrEqual(300);
       expect.soft(Math.abs(m.tag.c - mid), where + " tagline centred").toBeLessThanOrEqual(1);
       expect.soft(m.signUp.t, where + " Sign Up after the tagline").toBeGreaterThan(m.tag.b);
+      expect.soft(m.signUp.t - m.tag.b, where + " Sign Up directly after it: no second line").toBeLessThanOrEqual(40);
       expect.soft(m.scrolls, where + " nothing overflows sideways").toBe(false);
     });
   }
@@ -114,6 +128,10 @@ test("HDS row 10 signed-out tiles in the hub's order: Events, Bookings, Marketpl
     await signedOut(page, lang, 375, 800);
     expect(await page.locator("#feats li").evaluateAll((ns) => ns.map((n) => n.getAttribute("data-tile"))), lang)
       .toEqual(["events", "bookings", "marketplace", "borrow", "pets", "cats", "community"]);
+    const cells = await page.locator("#feats li").evaluateAll((ns) => ns.map((n) => { const b = n.getBoundingClientRect(); return { x: Math.round(b.left), y: Math.round(b.top),
+      parts: [n.querySelectorAll("svg.ico").length, n.querySelector("b").textContent.length > 0, n.querySelector("small").textContent.length > 0] }; }));
+    for (const c of cells) expect(c.parts, lang + " icon, name, line").toEqual([1, true, true]);
+    for (const i of [0, 2, 4]) expect([cells[i].y, cells[i].x === cells[i + 1].x], lang + " two columns").toEqual([cells[i + 1].y, false]);
     await expect(page.locator('#feats li[data-tile="admin"]'), lang + " no Organizer tile signed out").toHaveCount(0);
   }
 });

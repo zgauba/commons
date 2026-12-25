@@ -16,8 +16,8 @@ function header(page) {
     const q = (s) => document.querySelector(s);
     const r = (n) => { const b = n.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height, c: (b.left + b.right) / 2 }; };
     return {
-      header: r(q("main > header")), ring: r(q(".lockup .lk-ring")), brand: r(q(".lockup .lk-brand")), lang: r(q("#langBtn")),
-      brandSize: getComputedStyle(q(".lockup .lk-brand")).fontSize, tagline: q("#tagline").textContent,
+      header: r(q("main > header")), ring: r(q(".lockup .lk-ring")), brand: r(q(".lockup .lk-word")), lang: r(q("#langBtn")),
+      tagline: q("#tagline").textContent,
       pickerHidden: q("#picker").hidden, hubHidden: q("#hub").hidden,
     };
   });
@@ -37,7 +37,7 @@ for (const lang of ["en", "ar"]) {
     expect(m.tagline, where + " tagline empty until the signed-out line is set").toBe("");
     expect.soft([m.ring.w, m.ring.h], where + " ring 88 × 88").toEqual([88, 88]);
     expect.soft(Math.abs(m.ring.c - m.header.c), where + " ring centred").toBeLessThanOrEqual(1);
-    expect.soft(m.brandSize, where + " Commons 44px").toBe("44px");
+    expect.soft(Math.round(m.brand.h), where + " the large drawn name").toBe(lang === "ar" ? 52 : 32);
     expect.soft(m.brand.t, where + " Commons under the ring").toBeGreaterThanOrEqual(m.ring.b);
     expect.soft(m.lang.b, where + " language button above the ring").toBeLessThanOrEqual(m.ring.t);
     if (process.env.SHOT_DIR && lang === "en") await page.screenshot({ path: `${process.env.SHOT_DIR}/hds2-${process.env.SHOT_TAG || "after"}-375-en.png` });
