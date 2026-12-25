@@ -50,7 +50,7 @@ The words, in full:
 | 2 | The new email has the feedback email's look: ring over drawn wordmark in `#3E9B76`, heading, white card on sand, one green button, footer under a thin rule; a dark version; no tagline, no web font, no inline SVG | `after-390.png`, `after-390-dark.png`, `after-desktop.png`, `after-desktop-dark.png` beside `docs/qa/fbm/email-phone-light.png` | Pass (draft): looked at side by side 2026-12-25 |
 | 3 | It reads at 320, 390 and 700 px with nothing cut or scrolling sideways, a long link wraps inside the card, and it still reads with pictures blocked | `after-320.png`, `after-images-blocked.png`, `after-images-blocked-dark.png`; page width = window width in every picture (table below) | Pass (draft) |
 | 4 | The only template variable is `{{ .ConfirmationURL }}`, spelled as Supabase's docs spell it, in the button, the text link and the link's text | `grep -o "{{[^}]*}}" docs/plans/PRE-password-reset-email.html \| sort \| uniq -c` gives that one variable, three times | Pass (draft) |
-| 5 | The subject and template are saved live, and reading them back gives this file's text | The read-back after the save (dashboard, or the `GET` in "Apply") | open, after row 1 |
+| 5 | The subject and template are saved live, and reading them back gives this file's text | The read-back after the save (dashboard, or the `GET` in "Apply") | **Pass**: 2026-12-25, saved through the Management API on Zeeshan's yes ("Yes", to "use the Mac's saved Supabase sign-in to save the new password reset subject and template"). Read back: subject `Reset your Commons password`; template equals this file, 5,446 characters, `{{ .ConfirmationURL }}` 3 times |
 | 6 | A real reset email arrives from `Commons <account@commons.ae>` with the new look and its pictures, and the link works end to end: ask on the sign-in screen, open the link in the same browser, choose a new password, sign in with it | Zeeshan's inbox and his word, in Gmail and Apple Mail, light and dark where the app shows it | open, after row 5 |
 | 7 | The text link works too when copied into the same browser | Same test, second reset, link copied instead of tapped | open, after row 5 |
 | 8 | Help pages: Getting Started → "If you forget your password" still matches | Read on 2026-12-25: it says "Open the reset link we send you, in the same browser" and "Links expire after a while", and names no button in the email. Nothing to change | Pass (draft) |
@@ -158,5 +158,20 @@ Subject: `Reset your password`
 
 <p>We received a request to reset your password. Follow the link below to choose a new one.</p>
 <p><a href="{{ .ConfirmationURL }}">Reset password</a></p>
+<p>If you didn't request this, you can safely ignore this email.</p>
+```
+
+## Appendix B: what was actually saved before (read 2026-12-25, just before the change; no secret in it)
+
+Not Supabase's default: a short custom template was already there. To go back, save this subject and body.
+
+- Subject: `Reset your password`
+
+```html
+<h2>Reset your password</h2>
+
+<p>We received a request to reset your password. Follow the link below to choose a new one.</p>
+<p><a href="{{ .ConfirmationURL }}">Reset password</a></p>
+
 <p>If you didn't request this, you can safely ignore this email.</p>
 ```
