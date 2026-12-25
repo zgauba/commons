@@ -77,11 +77,13 @@ for (const w of [320, 375, 430]) {
       expect.soft(m.tag.t, where + " tagline under Commons").toBeGreaterThanOrEqual(m.brand.b);
       expect.soft(m.tagAlign, where).toBe("center");
       expect.soft([m.tagSize, m.tagWeight, m.tagColor], where + " tagline 21px, 800, ink").toEqual(["21px", "800", m.inkColor]);
-      // The agreed English break needs its first line to fit the 300px measure. Phone fonts do (278px on an iPhone); the
-      // Linux WebKit runner's fallback font is wider, and three even lines are right there. Chromium must always fit.
+      // The agreed English break needs its first line to fit: 300px, or the header's width if that is less (284px on a
+      // 320px phone). Phone fonts do (278px on an iPhone). The Linux WebKit runner's fallback font is wider and takes three
+      // lines, the last a single word. Chromium must always fit.
       expect(m.sameType, where + " the width probe has the tagline's type").toBe(true);
-      if (info.project.name === "mobile") expect(m.firstLineW, where + " first line fits").toBeLessThanOrEqual(300);
-      const enLines = m.firstLineW <= 300 ? ["Everything your community", "has in common."] : ["Everything your", "community has in", "common."];
+      const room = Math.min(300, m.header.w);
+      if (info.project.name === "mobile") expect(m.firstLineW, where + " first line fits").toBeLessThanOrEqual(room);
+      const enLines = m.firstLineW <= room ? ["Everything your community", "has in common."] : ["Everything your", "community has in", "common."];
       expect.soft(m.lines, where + " tagline lines").toEqual(lang === "en" ? enLines : [LEDE.ar]);
       expect.soft(m.tag.w, where + " tagline at most 300px wide").toBeLessThanOrEqual(300);
       expect.soft(Math.abs(m.tag.c - mid), where + " tagline centred").toBeLessThanOrEqual(1);
