@@ -1,7 +1,7 @@
 // FBR-b (docs/plans/FBR-contract.md rows 1, 4, 5, 7 app half, 8): the one feedback form with its reason drop-down and
 // contact permission; every entry point opens it with its reason picked; event requests (EVL's interface); Organizer
 // Tools → Requests for area admins (contact only for named admins: the server's contact_hidden, M2); the owner's inbox
-// fields; the footer link. Stubbed backend, every module on unless a test says otherwise.
+// fields; the footer link. FCB (docs/plans/FCB-contract.md): Email, WhatsApp or both. Stubbed backend, every module on unless a test says otherwise.
 const { test, expect } = require("@playwright/test");
 const path = require("path");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
@@ -14,6 +14,8 @@ const ALL_ON = Object.assign({}, CONFIG, { tz: "Asia/Dubai", modules: HUB_ALL_ON
 const SHOTS = process.env.SHOT_DIR;
 const t = (lang, k) => S[lang][k];
 const sends = (calls) => calls.filter((c) => c.name === "jc_feedback_send_v2");
+// which contact buttons are on, as [No, Email, WhatsApp] (FCB)
+const pressed = (page) => page.locator("[data-fbcontact]").evaluateAll((bs) => bs.map((b) => b.getAttribute("aria-pressed") === "true"));
 const setLang = (page, lang) => page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
 
 // the base every resident test runs on: the hub (signIn lands there), all modules on, sends recorded
@@ -73,12 +75,89 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
     expect(sends(calls).pop().args).toEqual({ p_kind: "place_request", p_body: "Call me about the map", p_page: "home",
       p_contact: "whatsapp", p_whatsapp: "+971501234567" });
+    // FCB row 1: Email and WhatsApp go on and off on their own; No clears both, and comes back when the last one goes off
+    const no = page.locator('[data-fbcontact="none"]'), mail = page.locator('[data-fbcontact="email"]'), wa = page.locator('[data-fbcontact="whatsapp"]');
+    await expect(page.locator("#fbContactHelp")).toHaveText(t(lang, "fbr_contact_help"));
+    expect(await pressed(page)).toEqual([true, false, false]);
+    await expect(page.locator("#fbEmailLine, #fbWa")).toHaveCount(0);
+    await mail.click();
+    expect(await pressed(page)).toEqual([false, true, false]);
+    await expect(mail).toBeFocused();
+    await wa.click();
+    expect(await pressed(page)).toEqual([false, true, true]);
+    await expect(page.locator("#fbEmailLine")).toContainText("a@example.com");
+    await expect(page.locator("#fbWa")).toHaveValue("");
+    // row 2: both on, no number or no country code → the message, nothing sent
+    await page.locator("#fbBody").fill("Reach me either way");
+    const n = sends(calls).length;
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_BAD_PHONE"));
+    await page.locator("#fbWa").fill("0501234567");
+    await page.locator("#fbMsg").evaluate((m) => { m.textContent = ""; });               // so the same message has to come again
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fbr_err_BAD_PHONE"));
+    expect(sends(calls)).toHaveLength(n);
+    // a number typed before WhatsApp goes off is not sent, and is there again when it comes back on
+    await page.locator("#fbWa").fill("+971 50 123-4567");
+    await wa.click();
+    expect(await pressed(page)).toEqual([false, true, false]);
+    await expect(page.locator("#fbWa")).toHaveCount(0);
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
+    expect(sends(calls).pop().args).toEqual({ p_kind: "place_request", p_body: "Reach me either way", p_page: "home", p_contact: "email" });
+    await wa.click();
+    await page.locator("#fbWa").fill("+971 50 123-4567");
+    await wa.click();
+    expect(await pressed(page)).toEqual([true, false, false]);                            // the last one off → No
+    await wa.click();
+    await expect(page.locator("#fbWa")).toHaveValue("+971 50 123-4567");
+    await mail.click();
+    await no.click();
+    expect(await pressed(page)).toEqual([true, false, false]);
+    await no.click();
+    expect(await pressed(page)).toEqual([true, false, false]);
+    // both, sent
+    await mail.click();
+    await wa.click();
+    await page.locator("#fbWa").fill("+971 50 123-4567");
+    if (SHOTS) await page.locator("#feedback").screenshot({ path: path.join(SHOTS, `form-both-${lang}.png`) });
+    await page.locator("#fbBody").fill("Either way is fine");
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
+    expect(sends(calls).pop().args).toEqual({ p_kind: "place_request", p_body: "Either way is fine", p_page: "home",
+      p_contact: "both", p_whatsapp: "+971501234567" });
+    expect(await pressed(page)).toEqual([true, false, false]);
+    await wa.click();
+    await expect(page.locator("#fbWa")).toHaveValue("");
+    await no.click();
     // the form for the side-by-side (row 8): WhatsApp picked, a request
     await page.locator('[data-fbcontact="whatsapp"]').click();
     await page.locator("#fbWa").fill("+971 50 123 4567");
     if (SHOTS) await page.locator("#feedback").screenshot({ path: path.join(SHOTS, `form-${lang}.png`) });
   });
 }
+
+// FCB row 10: this page on a database that doesn't know "both" yet
+test("contact permission: both refused by an older database keeps the text, both choices and the number; Email alone then sends", async ({ page }) => {
+  const { calls } = await stubBackend(page, { rpc: base({
+    jc_feedback_send_v2: (a) => (["none", "email", "whatsapp", null].includes(a.p_contact) ? ok({ ok: true, area: null }) : raise("BAD_CONTACT")) }) });
+  await signIn(page);
+  await page.goto("home/?tab=app");
+  await page.locator('[data-fbcontact="email"]').click();
+  await page.locator('[data-fbcontact="whatsapp"]').click();
+  await page.locator("#fbWa").fill("+971 50 123 4567");
+  await page.locator("#fbBody").fill("Dog park please");
+  await page.locator("#fbSend").click();
+  await expect(page.locator("#fbMsg")).toHaveText("Choose how we can reach you again.");
+  expect(sends(calls).pop().args.p_contact).toBe("both");
+  await expect(page.locator("#fbBody")).toHaveValue("Dog park please");
+  expect(await pressed(page)).toEqual([false, true, true]);
+  await expect(page.locator("#fbWa")).toHaveValue("+971 50 123 4567");
+  await page.locator('[data-fbcontact="whatsapp"]').click();
+  await page.locator("#fbSend").click();
+  await expect(page.locator("#fbMsg")).toHaveText("Thank you — sent.");
+  expect(sends(calls).pop().args).toEqual({ p_kind: "idea", p_body: "Dog park please", p_page: "home", p_contact: "email" });
+});
 
 // ---------- rows 1 + 5: event requests (EVL's interface), on the Events page ----------
 // EVL row 3 (docs/plans/EVL-contract.md): opened from the Events list's own entry points, a kind row and Request an Event
@@ -146,6 +225,18 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
     expect(sends(calls).pop().args).toEqual({ p_kind: "event_request", p_body: "Something new", p_page: "events", p_contact: null,
       p_topic: "other", p_volunteer: false });
+    // FCB row 3: Yes with both ways
+    await page.locator("#fbTopic").selectOption("market");
+    await page.locator('input[name="fbVol"][value="yes"]').check();
+    await page.locator('[data-fbcontact="email"]').click();
+    await page.locator('[data-fbcontact="whatsapp"]').click();
+    await page.locator("#fbWa").fill("00971501234567");
+    await page.locator("#fbBody").fill("I can run it");
+    if (SHOTS) await page.locator("dialog#fbWin").screenshot({ path: path.join(SHOTS, `window-event-both-${lang}.png`) });
+    await page.locator("#fbSend").click();
+    await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
+    expect(sends(calls).pop().args).toEqual({ p_kind: "event_request", p_body: "I can run it", p_page: "events", p_contact: "both",
+      p_whatsapp: "+971501234567", p_topic: "market", p_volunteer: true });
   });
 }
 
@@ -251,6 +342,10 @@ const RQ = [
   { id: "r5", community: "jubail", kind: "event_request", area: "events", home: "Villa 42 · Seef Al Jubail", body: "A neighbours' iftar", page: "events",
     topic: "gathering", volunteer: true, created_at: "2026-12-20T12:00:00Z", read: false, done: false, contact_hidden: false,
     contact: { via: "email", email: "b@example.com" } },
+  // FCB: both ways; the server says via "email" for pages cached before FCB
+  { id: "r6", community: "jubail", kind: "event_request", area: "events", home: "Villa 43 · Seef Al Jubail", body: "A quiz night", page: "events",
+    topic: "gathering", volunteer: true, created_at: "2026-12-19T12:00:00Z", read: false, done: false, contact_hidden: false,
+    contact: { via: "email", email: "c@example.com", whatsapp: "+971501112233" } },
   { id: "r4", community: "jubail", kind: "cats_volunteer", area: "cats", home: "Villa 12 · Ain Al Maha", body: "Weekends, Souk", page: "cats",
     topic: null, volunteer: null, created_at: "2026-12-18T10:00:00Z", read: false, done: false, contact_hidden: false, contact: null },
 ];
@@ -316,7 +411,15 @@ for (const lang of ["en", "ar"]) {
     await signIn(page);
     await page.goto("admin/?tab=community");
     await page.locator("#rqOpen").click();
-    await expect(page.locator("#rqList > li")).toHaveCount(3);
+    await expect(page.locator("#rqList > li")).toHaveCount(4);
+    // FCB row 5: both → an email link and a WhatsApp link, one under the other with a gap; one contact → one link
+    const links = page.locator('[data-rqitem="r6"] a.fbcontact');
+    await expect(links).toHaveText([t(lang, "fbr_rq_email").replace("{e}", "c@example.com"), t(lang, "fbr_rq_wa").replace("{n}", "+971501112233")]);
+    await expect(links.nth(0)).toHaveAttribute("href", "mailto:c@example.com");
+    await expect(links.nth(1)).toHaveAttribute("href", "https://wa.me/971501112233");
+    const [b0, b1] = [await links.nth(0).boundingBox(), await links.nth(1).boundingBox()];
+    expect(b1.y - (b0.y + b0.height)).toBeGreaterThanOrEqual(6);
+    for (const id of ["r2", "r5"]) await expect(page.locator(`[data-rqitem="${id}"] a.fbcontact`)).toHaveCount(1);
     const r2 = page.locator('[data-rqitem="r2"]'), r3 = page.locator('[data-rqitem="r3"]'), r5 = page.locator('[data-rqitem="r5"]');
     // EVL row 4: the gathering / Yes / email request: kind, answer, home, text and a tappable email
     await expect(r5).toContainText(t(lang, "fbr_rq_kind").replace("{k}", t(lang, "tpl_gathering")));
@@ -345,11 +448,13 @@ for (const lang of ["en", "ar"]) {
     await signIn(page);
     await page.goto("admin/?tab=community");
     await page.locator("#rqOpen").click();
-    await expect(page.locator("#rqList > li")).toHaveCount(5);
+    await expect(page.locator("#rqList > li")).toHaveCount(6);
     await expect(page.locator("a.fbcontact")).toHaveCount(0);
     await expect(page.locator("#rqList")).not.toContainText("a@example.com");
     await expect(page.locator("#rqList")).not.toContainText("971501234567");
-    for (const id of ["r1", "r2", "r5"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_hidden"));
+    await expect(page.locator("#rqList")).not.toContainText("c@example.com");
+    await expect(page.locator("#rqList")).not.toContainText("971501112233");
+    for (const id of ["r1", "r2", "r5", "r6"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_hidden"));
     for (const id of ["r3", "r4"]) await expect(page.locator(`[data-rqitem="${id}"] .fbcontact`)).toHaveText(t(lang, "fbr_rq_no_contact"));
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `requests-codeholder-${lang}.png`), fullPage: true });
   });
@@ -384,7 +489,8 @@ test("area requests: a resident has no Requests row and asks for none", async ({
 });
 
 test("owner inbox fields: the owner's Ideas & Feedback also shows the kind, the organizer answer and the contact", async ({ page }) => {
-  const fb = [Object.assign({}, RQ[1], { community_name: "Jubail Commons" }), Object.assign({}, RQ[0], { community_name: "Jubail Commons", read: true })];
+  const fb = [Object.assign({}, RQ[1], { community_name: "Jubail Commons" }), Object.assign({}, RQ[0], { community_name: "Jubail Commons", read: true }),
+    Object.assign({}, RQ.find((x) => x.id === "r6"), { community_name: "Jubail Commons", read: true })];
   const ab = adminBackend({ owner: true, feedback: fb });
   await stubBackend(page, { rpc: Object.assign({}, ab.rpc, { jc_config_get: () => ok(ALL_ON) }) });
   await signIn(page);
@@ -396,5 +502,9 @@ test("owner inbox fields: the owner's Ideas & Feedback also shows the kind, the 
   await expect(first).toContainText("Wants to organize it: Yes");
   await expect(first.locator("a.fbcontact")).toHaveAttribute("href", "https://wa.me/971501234567");
   await expect(page.locator(".fblist li").nth(1).locator("a.fbcontact")).toHaveAttribute("href", "mailto:a@example.com");
+  const both = page.locator(".fblist li", { hasText: "A quiz night" }).locator("a.fbcontact");                 // FCB row 5
+  await expect(both).toHaveCount(2);
+  await expect(both.nth(0)).toHaveAttribute("href", "mailto:c@example.com");
+  await expect(both.nth(1)).toHaveAttribute("href", "https://wa.me/971501112233");
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, "owner-inbox-en.png"), fullPage: true });
 });

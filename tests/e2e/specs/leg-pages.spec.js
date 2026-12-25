@@ -105,6 +105,15 @@ test("privacy section 5: the rows under 'Members of your community' share one ca
     .toContainText(`مع إجاباتك عن أسئلة "${one}" و"${yesNo}" وملاحظتك.`);
 });
 
+test("privacy section 3: feedback contact is email, WhatsApp or both (FCB); the page and the draft say the same", async ({ page }) => {
+  const line = "a link to your account, from which your current account email is read (no copy is kept), the WhatsApp number you typed, or both.";
+  await open(page, "privacy");
+  await expect(page.locator("article.legal")).toContainText(line);
+  expect(fs.readFileSync(path.join(DRAFTS, "privacy-policy-draft.md"), "utf8")).toContain(line);
+  await open(page, "privacy", "ar");
+  await expect(page.locator("article.legal")).toContainText("(دون الاحتفاظ بنسخة منه)، أو رقم واتساب الذي كتبته، أو كلاهما.");
+});
+
 // ---------- footer (shared change L1): the links are on every page, EN and AR ----------
 for (const [lang, page_, priv, terms] of [["en", "account/", "Privacy Policy", "Terms of Use"], ["ar", "pets/", "سياسة الخصوصية", "شروط الاستخدام"]]) {
   test(`footer on ${page_} (${lang}): Privacy and Terms links reach the pages`, async ({ page }) => {

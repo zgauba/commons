@@ -2,7 +2,8 @@
    - Inline in My Home → App → Ideas & Feedback: jcFeedbackInline(o) returns the markup, jcFeedbackWire() after it is drawn.
    - In a window from every other entry point: jcFeedbackOpen({ reason, page, topics, topic }) (also EVL's way in).
    One draft per page (jcFb): the text, the reason, the kind, the organizer answer and the contact choice survive closing
-   and reopening the window and a language switch; a send clears them. Contact is off by default, per message.
+   and reopening the window and a language switch; a send clears them. Contact is off by default, per message;
+   jcFb.contact is the value sent (FCB): none, email, whatsapp or both.
    Needs api.js; blocks.js (jcWaPhone); map.js for the window (jcKeySheet). Never builds markup from typed text. */
 
 var JC_FB_REASONS = ["idea", "problem", "place_request", "event_request", "info_suggest", "cats_volunteer", "help_question", "other"];
@@ -26,6 +27,15 @@ function jcFbMsg(cls, text){
   if (!m) return;
   m.className = "msg" + (text ? " " + cls : ""); m.textContent = text || "";
   if (text && m.scrollIntoView) m.scrollIntoView({ block: "nearest" });
+}
+/* contact (FCB): Email and WhatsApp each on or off; "none" = neither */
+function jcFbHas(way){ return jcFb.contact === way || jcFb.contact === "both"; }
+function jcFbPick(way){
+  var mail = jcFbHas("email"), wa = jcFbHas("whatsapp");
+  if (way === "none") mail = wa = false;
+  else if (way === "email") mail = !mail;
+  else wa = !wa;
+  jcFb.contact = mail && wa ? "both" : mail ? "email" : wa ? "whatsapp" : "none";
 }
 function jcFbErr(code){ jcFbMsg("err", jcErrTextFor("fbr_err_", code === "EMPTY" ? "FB_EMPTY" : code)); }
 
@@ -53,10 +63,11 @@ function jcFbInner(){
       esc(jcT("fbr_ph_" + f.reason)) + '"' + off + '></textarea>' +
     '<fieldset id="fbContact"><legend>' + esc(jcT("fbr_ask_contact")) + '</legend>' +
       '<div class="opts" role="group" aria-label="' + esc(jcT("fbr_ask_contact")) + '">' + ["none", "email", "whatsapp"].map(function(c){
-        return '<button type="button" data-fbcontact="' + c + '" aria-pressed="' + (f.contact === c) + '"' + off + '>' + esc(jcT("fbr_contact_" + c)) + '</button>';
+        return '<button type="button" data-fbcontact="' + c + '" aria-pressed="' + (c === "none" ? f.contact === c : jcFbHas(c)) + '"' + off + '>' + esc(jcT("fbr_contact_" + c)) + '</button>';
       }).join("") + '</div>' +
-      (f.contact === "email" ? '<p class="help" id="fbEmailLine">' + esc(jcFmt("fbr_contact_email_line", { e: "\u2068" + (f.email || "") + "\u2069" })) + '</p>' : '') +
-      (f.contact === "whatsapp" ? '<label>' + esc(jcT("fbr_wa_label")) +
+      '<p class="help" id="fbContactHelp">' + esc(jcT("fbr_contact_help")) + '</p>' +
+      (jcFbHas("email") ? '<p class="help" id="fbEmailLine">' + esc(jcFmt("fbr_contact_email_line", { e: "\u2068" + (f.email || "") + "\u2069" })) + '</p>' : '') +
+      (jcFbHas("whatsapp") ? '<label>' + esc(jcT("fbr_wa_label")) +
         '<input type="tel" id="fbWa" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" placeholder="+971 50 123 4567"' + off + '></label>' +
         '<p class="help" id="fbWaHelp">' + esc(jcT("fbr_wa_help")) + '</p>' : '') +
     '</fieldset>' +
@@ -97,9 +108,9 @@ function jcFeedbackWire(){
   });
   Array.prototype.forEach.call(form.querySelectorAll("[data-fbcontact]"), function(b){
     b.addEventListener("click", function(){
-      if (jcFb.contact === b.dataset.fbcontact) return;
-      jcFb.contact = b.dataset.fbcontact;
-      jcFbRedraw(jcFb.contact === "whatsapp" ? "#fbWa" : '[data-fbcontact="' + jcFb.contact + '"]');
+      var way = b.dataset.fbcontact;
+      jcFbPick(way);
+      jcFbRedraw(way === "whatsapp" && jcFbHas(way) ? "#fbWa" : '[data-fbcontact="' + way + '"]');
     });
   });
   if (el("fbWa")) { el("fbWa").value = jcFb.wa; el("fbWa").addEventListener("input", function(){ jcFb.wa = el("fbWa").value; }); }
@@ -116,7 +127,7 @@ function jcFbSend(){
   if (!body) return jcFbErr("FB_EMPTY");
   if (ev && f.vol === true && f.contact === "none") return jcFbErr("CONTACT_REQUIRED");
   var wa = null;
-  if (f.contact === "whatsapp" && !(wa = jcWaPhone(f.wa))) return jcFbErr("BAD_PHONE");
+  if (jcFbHas("whatsapp") && !(wa = jcWaPhone(f.wa))) return jcFbErr("BAD_PHONE");
   var args = { p_kind: f.reason, p_body: body, p_page: f.page, p_contact: f.contact === "none" ? null : f.contact };
   if (wa) args.p_whatsapp = wa;
   if (ev) { args.p_topic = f.topics ? f.topic : "other"; args.p_volunteer = f.vol; }   /* no kinds offered: Something Else */
