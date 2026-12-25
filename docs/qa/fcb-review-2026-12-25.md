@@ -80,3 +80,12 @@ Made-up homes, `example.com` addresses and test numbers only. Left is `main`, ri
 - `window-before-after-{en,ar}.png`: same window. The two sides are at different steps of the test.
 - `requests-before-after-{en,ar}.png`: same data; the second link has the same gap as the other buttons.
 - `owner-inbox-before-after-en.png`: same. The right side has one more item, with both contacts.
+
+## Code review (`code-reviewer`, head `d3f86727037dce99d138a125eb2ad38665e034da`): critical 0, high 0, medium 0, low 3
+| # | Finding | Disposition |
+|---|---|---|
+| 1 | No test turned Email off while WhatsApp was on, or reached "No" by turning Email off last | **Fixed** in `51652dd`: both added to "contact permission" (en, ar) |
+| 2 | A screen reader doesn't hear "Tap Email, WhatsApp or both." at the buttons | **Fixed** in `51652dd`: `aria-describedby`, with a test |
+| 3 | The contact CHECK's NULL gap | **Fixed** in `51652dd`, see `fcb-db-security-review-2026-12-25.md` |
+
+After the fixes: `fbr.spec.js` + `feedback.spec.js`, Chromium: 36 passed. `.claude/verify.sh` green.
