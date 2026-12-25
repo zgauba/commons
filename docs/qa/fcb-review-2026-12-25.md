@@ -105,3 +105,9 @@ Chromium 934 + 934 passed and **1 failed**; WebKit 609 + 609 + 608 passed. The f
 reads every one-word `fbr_contact_…` string as a button label, and the new help line was called `fbr_contact_help`. The app showed it
 correctly. Fixed by renaming the string to `fbr_ask_contact_help`, not by an exemption. The builder's local selection had left that spec out.
 After the rename, locally: all 43 `@nobrowser` checks and 44 tests in `fbr`, `feedback` and `strings-parity` pass.
+
+## GitHub, on the fix (run 51804418412, `a385baa0`)
+All checks green: Chromium 935 + 934 passed, WebKit 609 + 609 + 608 passed, 3,695 in all, none failed.
+
+## Code review of the fix (`code-reviewer`, on `a385baa0`): critical 0, high 0, medium 0, low 0 open
+No use of the old key is left, and no other prefix lookup picks up the new one.
