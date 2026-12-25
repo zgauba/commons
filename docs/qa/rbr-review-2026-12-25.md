@@ -114,3 +114,70 @@ After round 1: the ROADMAP's "not started" line for RBR was corrected.
 - **Proof:** `hds-landing` 36 / 36 (Chromium + WebKit, on the Mac). With the measure narrowed to 240 px the test fails; with Verdana it passes on three lines. Both trial edits were undone.
 - **For people:** someone whose phone is set to an unusually wide font sees three centred lines, "common." alone on the last, nothing cut.
 - **Re-review at `b141ce4`:** approve, 0 critical / 0 high / 0 medium / 2 low, both fixed: this section called the three lines "even"; and the test's limit is now the smaller of 300 px and the header's width (284 px at 320).
+- **Re-review at `76ed4b6`:** approve, no findings.
+
+## Evaluator — RBR, round 2 (final), 2026-12-25, HEAD 76ed4b6, contract 32823610
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Front-door tagline, English break, drawn name sizes and colour | FAIL | `test weakened`, details below the table. Everything else in the row holds. |
+| 2 | Retired phrases gone, three descriptions | PASS | `app-manifest.spec.js` "RBR row 2 …" green. It searches every non-image file under `commons/` except `vendor`, and checks both meta tags and the manifest for the exact line. My own grep for the phrase stems found only unrelated sentences. |
+| 3 | Drawn wordmark on 28 pages | PASS | `hdr-lockup.spec.js` "row 3 the lockup on all 28 pages …" 12/12 (6 Chromium, 6 WebKit). It measures the drawn path against its line, block and screen. It also asserts the drawing is `aria-hidden` with the name as text once, `h1` on the Commons home only, and no fonts loaded. |
+| 4 | Seven sections, two columns, Sign Up on first screen | PASS | `hds-landing.spec.js` row 4 (375 × 667 and 320 × 568, EN + AR) and row 10 green in both engines, `landing.spec.js` green. The suite taps only the first section, so I tapped all seven at 320 / 375 / 430, EN + AR, both engines: 7/7 reach Join Your Community every time. |
+| 5 | Jubail card picture, no empty strip, Opens Soon, no sample | PASS | `landing.spec.js` green in both engines: "RBR row 5 …" (84 px, edge to edge, empty alt, size unchanged when the picture arrives, no `img` on the other card), "JWC opens soon …" (3 tests, including a failed read keeping Join), and "signed out: platform entry …" (no Second community / Sample, note kept). |
+| 6 | Footer line on the signed-out front door only | PASS | "RBR row 6 …" EN + AR green in both engines. It checks Help, Privacy, the signed-in home and Events. `landing.js:406` is the only `jcFooter` call that passes the line. |
+| 7 | Looks right beside the mockup; before/after | PASS | I opened the three pictures in `docs/qa/rbr/`, took my own in WebKit, and compared them with the approved `Main.png`. EN matches. Differences: a seventh section, no sample card, and the kept note, legal links and longer credit. AR mirrors correctly. Some section lines wrap (AR Events at 375 px too); nothing is cut. Home and Events against `origin/main`, EN + AR: only the name's lettering and green change. Findings are in the saved review. Mine: `<scratch>/m-front-en.png`, `<scratch>/m-front-ar.png`, `<scratch>/m-hub.png`, `<scratch>/m-events.png` |
+| 8 | Help checked | PASS | The search and result are in `docs/qa/rbr-review-2026-12-25.md`. My grep of `commons/help` finds one mention of this page, `content-start.js:16` "On the Commons start page, tap … on your community", still true. |
+| 9 | No-home tagline, signed-in home unchanged, event look | PASS | All three named specs green in both engines: "row 4 no claimed home …" (EN + AR text, 13px), "RBR row 9 …" (a Halloween event gives `rgb(242, 140, 40)`), and the hds2-flash tests. My before/after pictures show the layout, tiles, wording and home line unchanged. |
+| 10 | Brand record | PASS | From the diff and a grep of `docs/brand.md`: the old tagline, «ساحة الجبيل» and "Never transliterate" are gone. The new taglines, both wordmarks with their Open Font License, and «كومنز الجبيل» are in. `docs/design.md` "Header lockup" describes the drawing. The ROADMAP has RBR and the shared-link picture as its own item. |
+| 11 | Only one handoff file, no `og:image` | PASS | I hashed every changed file against the handoff folder: only `commons/assets/communities/jubail-dark.webp` matches. `grep -rn "og:image" commons` finds nothing. The saved review notes both. |
+| 12 | Post-merge: commons.ae shows it | DEFERRED | Needs the live page after merge. |
+
+**Row 1 in detail**
+
+- **The Check:** it says, with no condition, that the English line breaks as "Everything your community / has in common." at 320, 375 and 430 px.
+- **What happened in CI:** run 51734385803 (`a2e9d7d`) failed exactly that assertion in WebKit at all three widths. It drew "Everything your / community has in / common.".
+- **What changed after that:** nothing under `commons/` (`git diff a2e9d7d HEAD -- commons` is empty). Commits b141ce4 and 76ed4b6 changed the test to accept the failing result:
+  - before: `toEqual(lang === "en" ? ["Everything your community", "has in common."] : [LEDE.ar])`
+  - after: `const enLines = m.firstLineW <= room ? ["Everything your community", "has in common."] : ["Everything your", "community has in", "common."]`
+- **The contract:** a new "Decided (Claude)" line makes the break depend on the device's font and says "The Check is unchanged". That narrows row 1, and there is no `Re-agreed` line.
+- **So:** the green `e2e-webkit` run does not prove this Check.
+
+In fairness to the page, the strict break is still required in the Chromium project, and I measured it independently on this Mac:
+
+- The agreed two lines appear at all three widths in both Chromium and WebKit with the system font, and also with Arial, Helvetica Neue and Tahoma.
+- Roboto Bold's first line measures 247 px, so it fits too. That is an approximation of Android, not a device test.
+- Verdana gives three lines.
+- The rest of the row passes: drawn name 216.7 × 31.6 px (EN) and 137.0 × 52.0 px (AR), centred; tagline 21px / 800 / main text colour, at most 300 px wide. The named test passes 12/12 locally, covering the 88 px ring, `#6FCF8F` and Sign Up directly after.
+
+The practical risk looks small. It is still a change to an agreed bar, made after a red run, and it is Zeeshan's to accept.
+
+**For row 1 to pass:** the break as written holds wherever the named test runs, with the test requiring it unconditionally. Alternatively, row 1 is openly re-agreed with a `Re-agreed` line. That would be a weaker re-agreement, so the row becomes HUMAN for Zeeshan to accept.
+
+PASS 10 · FAIL 1 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → NOT READY
+
+Proofs run (each once):
+- `npx --no-install playwright test hds-landing.spec.js landing.spec.js hdr-lockup.spec.js hds2-flash.spec.js app-manifest.spec.js` (Chromium + WebKit) → "164 passed (47.5s)", 0 failed.
+- My own stubbed browser probe: tagline lines per font, drawing size, seven taps, front-door and before/after screenshots. My first contact sheets had unloaded pictures, so I rebuilt them from the same screenshots.
+- Greps, diffs and file hashes.
+
+CI checks read: no row names a CI proof; read for context, and for row 1. On run 51735998669 (head 76ed4b6), `e2e` shards show 926 + 926 passed and `e2e-webkit` shards 604 + 604 + 604 passed, none failed. All other checks on PR #204 are green. Failed run 51734385803: 3 failed, 601 passed in the failing WebKit shard.
+
+Other test changes: I read the full test diff against `origin/main` and found no other weakening. `landing.spec.js` drops the equal-height tile check and the divider check because rows 4 and 5 replace those pieces.
+
+Contract history: added in e8f43b0 as 1177737a. No Check cell was edited and no row was removed. Proof cells only gained test and file names, same kind of proof. The added "Decided" line is covered under row 1.
+Intent check: a PASS for 1177737a is on record, from this worktree.
+`.github/` changes on the branch: none. The working tree was clean at the end.
+
+Possible flakes: none
+Re-agreed rows: none
+Disputes: none
+
+## Outcome of round 2
+
+Row 1's failure stands: the test had been loosened after a red run, and the exception was first recorded as Claude's decision instead of a re-agreement. Zeeshan was asked on 2026-12-25 and chose "Accept + merge" for zgauba/commons#204. The contract now carries the `Re-agreed` line. No third round was run: a weaker re-agreement is Zeeshan's to accept, and they had.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=76ed4b64e4ee4f71545b69015266a58b3b9df2f3 contract=32823610
+CODE-REVIEW: critical=0 high=0 head=76ed4b64e4ee4f71545b69015266a58b3b9df2f3

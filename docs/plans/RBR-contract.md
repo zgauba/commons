@@ -41,4 +41,4 @@ Decided (Claude): the seven short lines are front-door-only wording taken from t
 Decided (Claude): the footer line is added above today's credit; the credit's own wording is not shortened.
 Decided (Zeeshan 2026-12-25): text keeps each phone's own font; no Noto Sans Arabic, now or on the ROADMAP.
 Decided (Claude): wordmarks ship as SVG outlines, no web font. Rubik and Baloo Bhaijaan 2 are under the SIL Open Font License 1.1; recorded in `docs/brand.md`.
-Decided (Claude): row 1's English line break holds wherever the device's own font lets "Everything your community" fit the line (an iPhone's does); an unusually wide font takes three centred lines, nothing cut. The app ships no font, so it can't force the break there. The Check is unchanged.
+Re-agreed 2026-12-25: #1: the English two-line break holds wherever the device's own font lets "Everything your community" fit the line at 21 px (an iPhone's does); an unusually wide font takes three centred lines, nothing cut. Weaker than first agreed; Zeeshan accepted it ("Accept + merge") after the final contract check failed the row.
