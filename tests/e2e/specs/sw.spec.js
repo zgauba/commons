@@ -4,27 +4,44 @@ const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 const vm = require("vm");
+const { stubBackend } = require("./stub");
 
 const FILE = path.join(__dirname, "../../../commons/sw.js");
 const ORIGIN = "https://commons.ae";
 
-function load(windows = []) {
+// win: how the open window behaves. answers = its page takes the jc-open message (assets/update.js); focus / navigate =
+// "ok", "reject", "throw" or (navigate) "null"; opens: false = a new window is refused.
+function load(windows = [], win = {}) {
   const src = fs.readFileSync(FILE, "utf8");
-  const listeners = {}, shown = [], opened = [], navigated = [], focused = [];
+  const listeners = {}, shown = [], opened = [], navigated = [], focused = [], steps = [], asked = [];
+  const waits = [];                                        // how long the worker is ready to wait
+  let skips = 0;
   const clients = {
     matchAll: (o) => Promise.resolve(o && o.type === "window" ? windows.map((w) => Object.assign({
-      focus() { focused.push(w.url); return Promise.resolve(this); },
-      navigate(u) { navigated.push(u); return Promise.resolve(this); },
+      postMessage(m, ports) { steps.push("message"); asked.push(m); if (win.answers) ports[0].postMessage(true); },
+      focus() {
+        steps.push("focus"); focused.push(w.url);
+        if (win.focus === "throw") throw new Error("no focus()");
+        return win.focus === "reject" ? Promise.reject(new Error("not allowed to focus")) : Promise.resolve(this);
+      },
+      navigate(u) {
+        steps.push("navigate"); navigated.push(u);
+        return win.navigate === "reject" ? Promise.reject(new TypeError("navigate failed")) : Promise.resolve(win.navigate === "null" ? null : this);
+      },
     }, w)) : []),
-    openWindow: (u) => { opened.push(u); return Promise.resolve(null); },
+    openWindow: (u) => { opened.push(u); return win.opens === false ? Promise.reject(new Error("not allowed to open a window")) : Promise.resolve(null); },
   };
   const self = {
     location: new URL(ORIGIN + "/sw.js"),
     registration: { scope: ORIGIN + "/", showNotification: (t, o) => { shown.push({ title: t, options: o }); return Promise.resolve(); } },
     clients,
+    skipWaiting: () => { skips++; return Promise.resolve(); },
     addEventListener: (n, f) => { listeners[n] = f; },
   };
-  const ctx = { self, URL, console };
+  class MessageChannel {
+    constructor() { this.port1 = {}; this.port2 = { postMessage: (d) => queueMicrotask(() => this.port1.onmessage({ data: d })) }; }
+  }
+  const ctx = { self, URL, console, MessageChannel, setTimeout: (f, ms) => { waits.push(ms); setImmediate(f); } };   // no real wait: an answer still comes first
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
   async function fire(name, ev) {
@@ -34,7 +51,7 @@ function load(windows = []) {
   }
   const push = (data) => fire("push", { data });
   const click = (url) => fire("notificationclick", { notification: { data: { url }, close() {} } });
-  return { src, listeners, shown, opened, navigated, focused, push, click };
+  return { src, listeners, shown, opened, navigated, focused, steps, asked, waits, skips: () => skips, push, click };
 }
 const json = (o) => ({ json: () => JSON.parse(typeof o === "string" ? o : JSON.stringify(o)) });
 
@@ -80,7 +97,47 @@ test.describe("sw.js (web push worker)", () => {
     expect(w.navigated).toEqual([]);
   });
 
-  test("tap with a Commons window open: focuses it and takes it to the url", { tag: "@nobrowser" }, async () => {
+  test("a new version of the worker takes over at once", { tag: "@nobrowser" }, () => {
+    expect(load().skips()).toBe(1);
+  });
+
+  test("tap with a Commons window open: asks its page first, then focuses; a page that answers is left to go there itself", { tag: "@nobrowser" }, async () => {
+    const w = load([{ url: ORIGIN + "/home/" }], { answers: true });
+    await w.click("/events/?id=42");
+    expect(w.asked).toEqual([{ type: "jc-open", url: ORIGIN + "/events/?id=42", at: expect.any(Number) }]);
+    expect(Math.abs(Date.now() - w.asked[0].at)).toBeLessThan(10000);   // the time of the tap, for the page's age check
+    expect(w.waits).toEqual([500]);                       // short: openWindow() is allowed only for a moment after a tap
+    expect(w.steps).toEqual(["message", "focus"]);        // no navigate(): one navigation, not two
+    expect(w.opened).toEqual([]);
+  });
+
+  for (const focus of ["reject", "throw"]) {
+    for (const answers of [true, false]) {
+      const url = ORIGIN + "/pets/?pet=1", who = answers ? "answers" : "doesn't answer";
+      test(`focus() fails (${focus}), the page ${who}: it was asked already, and a new window shows the url`, { tag: "@nobrowser" }, async () => {
+        const w = load([{ url: ORIGIN + "/" }], { answers, focus });
+        await w.click("/pets/?pet=1");
+        expect(w.steps).toEqual(["message", "focus"]);
+        expect(w.opened).toEqual([url]);
+      });
+      test(`focus() fails (${focus}) and so does a new window, the page ${who}: the page is still moved, once`, { tag: "@nobrowser" }, async () => {
+        const w = load([{ url: ORIGIN + "/" }], { answers, focus, opens: false });
+        await w.click("/pets/?pet=1");
+        expect(w.navigated).toEqual(answers ? [] : [url]);   // one that answered moves itself
+      });
+    }
+  }
+
+  for (const navigate of ["reject", "null"]) {
+    test(`no answer and navigate() doesn't move the page (${navigate}): opens the url`, { tag: "@nobrowser" }, async () => {
+      const w = load([{ url: ORIGIN + "/" }], { navigate });
+      await w.click("/pets/?pet=1");
+      expect(w.steps).toEqual(["message", "focus", "navigate"]);
+      expect(w.opened).toEqual([ORIGIN + "/pets/?pet=1"]);
+    });
+  }
+
+  test("tap with a Commons window open whose page doesn't answer: focuses it and takes it to the url", { tag: "@nobrowser" }, async () => {
     const w = load([{ url: ORIGIN + "/home/" }]);
     await w.click("/events/?id=42");
     expect(w.focused).toEqual([ORIGIN + "/home/"]);
@@ -95,4 +152,37 @@ test.describe("sw.js (web push worker)", () => {
       expect(w.opened).toEqual([ORIGIN + "/"]);
     });
   }
+});
+
+// The real worker and a real page, in a real browser. Chromium only (Playwright drives no other engine's workers), hence
+// the tag, which keeps it out of the WebKit run. A test can't tap a notification, so it calls the tap's own function;
+// without a tap the browser refuses focus(), which is the iPhone case.
+test.describe("worker and page together", () => {
+  test.use({ serviceWorkers: "allow" });
+  test("the open page goes to the notification's page, once, though focus() is refused", { tag: "@nobrowser" }, async ({ page, context }) => {
+    await stubBackend(page);
+    await page.goto("account/");
+    const started = context.waitForEvent("serviceworker");
+    await page.evaluate(() => navigator.serviceWorker.register("../sw.js").then(() => navigator.serviceWorker.ready).then(() => true));
+    const worker = await started;
+    const before = await page.evaluate(() => history.length);
+    const target = new URL("../help/", page.url()).href;
+    let loads = 0;
+    page.on("load", () => { loads++; });
+    await worker.evaluate(async (url) => {
+      // count navigate() calls, and note when the worker's wait for an answer is over
+      const go = WindowClient.prototype.navigate, later = self.setTimeout;
+      self.seen = { navigate: 0, waited: false };
+      WindowClient.prototype.navigate = function (u) { self.seen.navigate++; return go.call(this, u); };
+      self.setTimeout = (f, ms) => later(() => { f(); self.seen.waited = true; }, ms);
+      const [c] = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      self.done = jcGo(c, url);
+    }, target);
+    await page.waitForURL(target);
+    await expect.poll(() => worker.evaluate(() => self.seen.waited)).toBe(true);
+    await worker.evaluate(() => self.done);
+    expect(await worker.evaluate(() => self.seen.navigate)).toBe(0);
+    expect(await page.evaluate(() => history.length)).toBe(before + 1);
+    expect(loads).toBe(1);
+  });
 });
