@@ -50,7 +50,7 @@ Zeeshan's words, 2026-12-16: "have functionality within The Community to alert s
 | Wireframe `ParcelNotice.dc.html` (2026-11-30) | Three places to choose from, "Thanks, Coming", 3 days | DEPART: "that would be the extent of it" came later. One meaning: it's at my home |
 
 Help pages: The Community, Notifications.
-Privacy Policy: what is kept (both homes, who sent it, when) and for how long. It is a new kind of data, and section 12 promises to tell people in the app first, so this goes in before launch.
+Privacy Policy: what is kept (both homes, who sent it, when) and for how long. It is a new kind of data, and section 12 promises to tell people in the app first, so this goes in before launch. Zeeshan, 2026-12-26: "yes keep the privacy policy version": it stays 1.1 with a new date, so nobody is asked to accept it again.
 Cost: none.
 
 Decided (Claude): the sender's home is shown, because the alert is no use without it; the sender sees that before sending. Homes are already listed in The Community.
