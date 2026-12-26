@@ -21,8 +21,10 @@ const loop = (page) => page.locator("#loop");
 const named = (calls, n) => calls.filter((c) => c.name === n);
 
 test("iPhone Safari: Stay in the loop after the pin; why, the three steps, WhatsApp line, no link; no Turn On, no email box; Later → the Commons home", async ({ page }) => {
-  await signUp(page);
+  await signUp(page, { modules: ["events", "bookings", "pets"] });
   await expect(page.locator("h1")).toHaveText("Stay in the loop");
+  /* NTF-a: Turn On covers every section that is on, so the step names them, not only events */
+  await expect(page.locator("#view > p.sub").last()).toHaveText("Get a notification when something needs you. Turning them on covers: Events, Bookings, Pets. Choose which ones any time in My Home → App → Notifications.");
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(loop(page).locator("ol.ahssteps > li")).toHaveCount(3);
   await expect(loop(page)).toContainText("Open Commons from the new iconThen sign in again")   // HLB: step + sub-bullet;
@@ -36,6 +38,8 @@ test("iPhone Safari: Stay in the loop after the pin; why, the three steps, Whats
 
 test("iPhone Safari in Arabic: the why line in Arabic; Later → the Commons home with its Arabic Start Here card", async ({ page }) => {
   await signUp(page, {}, {}, "ar");
+  /* only Events is on in this community */
+  await expect(page.locator("#view > p.sub").last()).toHaveText("احصل على إشعار عندما يحتاجك أمر ما. تفعيلها يشمل: الفعاليات. اختر ما يصلك في أي وقت من منزلي ← التطبيق ← الإشعارات.");
   await expect(loop(page).locator("#loopWhy")).toHaveText("على الآيفون، لا تعمل الإشعارات إلا من تطبيق كومنز على الشاشة الرئيسية.");
   await expect(page.locator("#loopLater")).toHaveText("لاحقاً");
   await page.locator("#loopLater").click();

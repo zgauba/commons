@@ -335,10 +335,12 @@ var VIEWS = {
       else if (loop.unknown) body = recommended();
       else body = '<button class="btn" type="button" id="loopOn">' + esc(jcT("wp_turn_on")) + '</button>' + recommended();
     }
+    /* what Turn On switches on: the sections that are on here, by their own names (NTF-a) */
+    var covers = jcPushGroups(cfg, me()).map(function(g){ return jcModName(g.key); }).join(jcT("ahs_loop_sep"));
     el("view").innerHTML =
       '<h1>' + esc(jcT("ahs_loop_title")) + '</h1>' +
       obStep("sgn_step", obTotal()) +
-      '<p class="sub">' + esc(jcT("ahs_loop_lede")) + '</p>' +
+      '<p class="sub">' + esc(jcT("ahs_loop_lede") + (covers ? " " + jcT("ahs_loop_covers").replace("{m}", function(){ return covers; }) : "")) + '</p>' +
       '<div class="panel jcstack" id="loop">' +
         '<p class="help" id="loopWhy">' + esc(jcT("ahs_why")) + '</p>' + body + msgBox() + foot +
       '</div>';

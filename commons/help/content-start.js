@@ -398,7 +398,7 @@ Object.assign(JC_HELP.text, {
               "{{wp_kind_event_todo}} (only for organizers): About 10 minutes after something needs an organizer." ]],
             ["{{module_bookings}}:", [
               "{{wp_kind_booking_cancelled}}: Within a few minutes, when an organizer cancels it or closes the court. Not when your household cancels.",
-              "{{wp_kind_booking_soon}}: About 1 hour before. No reminder if you booked less than 90 minutes ahead, or if it starts between 23:00 and 07:00." ]],
+              "{{wp_kind_booking_soon}}: About 1 hour before. No reminder if you booked less than 90 minutes ahead, or if it starts from 23:00 up to and including 07:00." ]],
             ["{{feat_pets}}:", [
               "{{wp_kind_pet_missing}}: About 5 minutes after a neighbour marks their pet missing. At most once a day for each pet, and two pets a day from one home.",
               "{{wp_kind_pet_seen}}: About 5 minutes after a neighbour sends a sighting.",
@@ -481,7 +481,7 @@ Object.assign(JC_HELP.text, {
               "{{wp_kind_event_todo}} (للمنظّمين فقط): بعد نحو 10 دقائق من ظهور أمر يحتاج إلى منظّم." ]],
             ["{{module_bookings}}:", [
               "{{wp_kind_booking_cancelled}}: خلال دقائق قليلة، عندما يلغيه أحد المنظّمين أو يغلق الملعب. ولا يُرسَل عندما يلغي أهل منزلك الحجز.",
-              "{{wp_kind_booking_soon}}: قبل البداية بساعة تقريباً. لا تذكير إذا حجزت قبل الموعد بأقل من 90 دقيقة، أو إذا كان الموعد يبدأ بين 23:00 و07:00." ]],
+              "{{wp_kind_booking_soon}}: قبل البداية بساعة تقريباً. لا تذكير إذا حجزت قبل الموعد بأقل من 90 دقيقة، أو إذا كان الموعد يبدأ من 23:00 حتى 07:00 ضمناً." ]],
             ["{{feat_pets}}:", [
               "{{wp_kind_pet_missing}}: بعد نحو 5 دقائق من إعلان أحد الجيران فقدان حيوانه. مرة واحدة في اليوم على الأكثر لكل حيوان، وحيوانان في اليوم من المنزل الواحد.",
               "{{wp_kind_pet_seen}}: بعد نحو 5 دقائق من إرسال أحد الجيران مشاهدة.",

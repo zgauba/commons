@@ -11,11 +11,12 @@
 --    stored kinds the page doesn't know, so no later kind can be dropped by an older page either.
 -- 3. jc_push_claim: body from live (md5 cf7fb6b5…); section check by kind, the re-checks of the five new kinds, the
 --    pet / court fields the texts need, community-wide missing alerts after everyone else's, and expired rows skipped
---    when another transaction holds them. Never a home, a person, a place, a note or an organizer's reason.
+--    when another transaction holds them. A row that comes due by day but is claimed at night (a slow or stopped
+--    sender) waits for 07:00 too; tests (Send Me a Test) don't. Never a home, a person, a place, a note or an organizer's reason.
 -- 4. Triggers, each in its own exception block (a failure leaves a push_failed notice; the save always goes through):
 --      booking_cancelled  jc_bookings booked → cancelled by an organizer: one booking (their own reason), a block, a court
 --                         retired or unpublished. A household's own cancel has no reason; leaving a home says
---                         'Household left': neither pushes. Members of the home. Due +5 min; expires min(start, +24 h).
+--                         'Household left': neither pushes. Members of the home. Due now (a start may be minutes away); expires min(start, +24 h).
 --      pet_missing        jc_pets marked missing. Everyone in the community with the kind on, except the pet's home and
 --                         anyone who got this pet's alert in the last 24 h or has it waiting. At most two pets a
 --                         day from one home or one person (a pet's name is free text on every phone). Due +5 min; expires +24 h.
@@ -124,6 +125,15 @@ begin
                  where x.sent_at is null and x.expires_at <= now()
                    and (x.claimed_at is null or x.claimed_at < now() - interval '10 minutes')   -- in flight: done decides (DB review L3)
                    for update skip locked);
+
+  -- NTF-a: quiet hours hold at sending too, not only at queuing; out of date by 07:00 = expired then, never sent
+  update jc_push_queue q set not_before = d.due, claimed_at = null
+    from (select c.id, jc_private.push_due_at(c.id, now()) as due from jc_communities c) d
+   where d.due > now() and q.community_id = d.id
+     and q.id in (select x.id from jc_push_queue x
+                   where x.sent_at is null and x.not_before <= now() and x.kind <> 'test'
+                     and (x.claimed_at is null or x.claimed_at < now() - interval '10 minutes')
+                     for update skip locked);
 
   -- every recipient rule, re-checked now (WP-d enqueues freely; a stale row is closed, never sent)
   update jc_push_queue q set sent_at = now(), error = r.reason
@@ -235,7 +245,7 @@ begin
                        where c.id = new.community_id), false) then
     return null;
   end if;
-  v_due := jc_private.push_due_at(new.community_id, now() + interval '5 minutes');
+  v_due := jc_private.push_due_at(new.community_id, now());      -- no 5-minute wait: the booking may be about to start
   v_exp := least(new.starts_at, now() + interval '24 hours');
   if v_exp > v_due then
     perform jc_private.push_enqueue(m.user_id, new.community_id, 'booking_cancelled', new.id::text, v_due, v_exp)

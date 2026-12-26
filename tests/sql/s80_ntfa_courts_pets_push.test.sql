@@ -126,8 +126,8 @@ begin
   execute 'reset role';
   if pg_temp.s80_who('booking_cancelled', bk) is distinct from array[p1, p2] then
     raise exception 'FAIL N01 one booking cancelled by an organizer → its home, with a device: %', pg_temp.s80_who('booking_cancelled', bk); end if;
-  if exists (select 1 from jc_push_queue where ref = bk::text and (not_before <> now() + interval '5 minutes' or expires_at <> now() + interval '24 hours')) then
-    raise exception 'FAIL N02 due +5 min, expires +24 h'; end if;
+  if exists (select 1 from jc_push_queue where ref = bk::text and (not_before <> now() or expires_at <> now() + interval '24 hours')) then
+    raise exception 'FAIL N02 due now, expires +24 h'; end if;
   -- a block: every booking under it, each home its own
   bk := pg_temp.s80_book(fc, h1, now() + interval '4 hours', now() - interval '1 day');
   bk3 := pg_temp.s80_book(fc, h3, now() + interval '5 hours', now() - interval '1 day');       -- r2: kind off
@@ -149,7 +149,10 @@ begin
   perform jc_admin_facility_status(fc2, 'retired');
   execute 'reset role';
   if pg_temp.s80_who('booking_cancelled', bk) is distinct from array[r1] then raise exception 'FAIL N06 retired court'; end if;
-  if pg_temp.s80_who('booking_cancelled', bk3) <> '{}' then raise exception 'FAIL N07 a booking that starts before it could be sent'; end if;
+  if pg_temp.s80_who('booking_cancelled', bk3) is distinct from array[p1, p2] then raise exception 'FAIL N07 a booking 4 minutes away still tells the home'; end if;
+  bk3 := pg_temp.s80_book(fc2, h1, now() - interval '30 seconds', now() - interval '1 day');            -- already started
+  update jc_bookings set status = 'cancelled', cancelled_at = now(), cancel_reason = 'PLACE_RETIRED' where id = bk3;
+  if pg_temp.s80_who('booking_cancelled', bk3) <> '{}' then raise exception 'FAIL N07b a booking that has already started'; end if;
   -- not when the household cancels, leaves, or the section is off
   update jc_facilities set status = 'published' where id = fc;
   bk := pg_temp.s80_book(fc, h1, now() + interval '6 days', now() - interval '1 day');
@@ -464,7 +467,17 @@ begin
   v := jc_push_claim(100);
   if (select count(*) from jc_push_queue where user_id = q2 and error = 'expired' and sent_at = now()) <> 9 then
     raise exception 'FAIL N77 out of date rows: %', (select jsonb_agg(jsonb_build_object('k', kind, 'e', error)) from jc_push_queue where user_id = q2); end if;
-  k := k + 5;
+  -- a row that came due by day but is claimed at night waits for 07:00; Send Me a Test doesn't
+  delete from jc_push_queue where user_id = q2;
+  insert into jc_push_queue (user_id, community_id, kind, ref, not_before, expires_at) values
+    (q2, 'testville80q', 'event_todo', '', now() - interval '1 hour', now() + interval '20 hours'),
+    (q2, 'testville80q', 'test', '', now() - interval '1 minute', now() + interval '1 hour');
+  v := jc_push_claim(100);
+  if not exists (select 1 from jc_push_queue where user_id = q2 and kind = 'event_todo' and not_before = seven and claimed_at is null and sent_at is null) then
+    raise exception 'FAIL N78a due by day, claimed at night: %', (select jsonb_agg(to_jsonb(q)) from jc_push_queue q where user_id = q2); end if;
+  if not exists (select 1 from jc_push_queue where user_id = q2 and kind = 'test' and claimed_at = now()) then
+    raise exception 'FAIL N78b a test is handed out at night'; end if;
+  k := k + 8;
 
   -- ================= row 4: a queue failure never stops a save =================
   delete from jc_push_queue where community_id like 'testville80%';

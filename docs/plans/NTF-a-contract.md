@@ -36,6 +36,8 @@ Re-agreed 2026-12-26 (Zeeshan): #15 added: "we should make each module heading o
 Re-agreed 2026-12-26 (self): #1, #12: "Booking cancelled" also covers an organizer cancelling one booking (Admin → Courts), which the list had missed; its line now says so. Tighter: one more case that must notify.
 Re-agreed 2026-12-26 (self): #1, #3, #12: after the security and database reviews, at most two different pets a day from one home reach the neighbours' phones (a third still shows in Pets), and the missing line says so; an alert on its way is never queued twice; the reminder is an hour before, not up to 75 minutes. Tighter: less flooding.
 Re-agreed 2026-12-26 (self): #8: someone who has switched every notification off keeps everything off. Tighter: keeps an earlier choice the first version would have changed.
+Re-agreed 2026-12-26 (self): #1, #3, #12: after the code review, a cancellation is sent at once instead of after 5 minutes, so a home whose booking starts within minutes is told too; the night rule also holds when the sender runs late, not only when a notification is queued; the reminder line now says 07:00 itself is included. Tighter: more cases told, no late-night leak.
+Re-agreed 2026-12-26 (self): #12: one more screen, the last sign-up step (Stay in the loop): its line named only events, and Turn On there covers every section that is on, so it now lists those sections. Tighter: "what we send" is also true where people first switch it on.
 
 ## What the screen says
 | Notification | Line under its name |
@@ -45,7 +47,7 @@ Re-agreed 2026-12-26 (self): #8: someone who has switched every notification off
 | Your event starts in about 2 hours | About 2 hours before, if your home is signed up. |
 | Organizer to-dos for Events | About 10 minutes after something needs an organizer. |
 | Your booking is cancelled | Within a few minutes, when an organizer cancels it or closes the court. Not when your household cancels. |
-| Your booking starts in about 1 hour | About 1 hour before. No reminder if you booked less than 90 minutes ahead, or if it starts between 23:00 and 07:00. |
+| Your booking starts in about 1 hour | About 1 hour before. No reminder if you booked less than 90 minutes ahead, or if it starts from 23:00 up to and including 07:00. |
 | A pet is missing | About 5 minutes after a neighbour marks their pet missing. At most once a day for each pet, and two pets a day from one home. |
 | Someone saw your pet | About 5 minutes after a neighbour sends a sighting. |
 | A missing pet is found | About 5 minutes after, if you were alerted in the last 7 days. |
@@ -58,7 +60,7 @@ Re-agreed 2026-12-26 (self): #8: someone who has switched every notification off
 | Notification switches | `JC_PUSH_MODULES`, `commons/assets/push.js` | REUSE: two more groups |
 | The same news inside the app | For You pet cards; My Bookings shows cancelled ones with the reason | REUSE: no new cards |
 
-Screens to match: Notifications (My Home → App) matches itself today; the new lines use its existing small help text. No other screen changes.
+Screens to match: Notifications (My Home → App) matches itself today; the new lines use its existing small help text. The last sign-up step keeps its layout; one sentence changes (see the re-agreed line).
 Help pages: Notifications (`content-start.js`), Courts, Pets.
 Cost: none. No new service; the sender already runs every minute.
 
