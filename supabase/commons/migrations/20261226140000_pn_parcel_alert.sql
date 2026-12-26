@@ -4,7 +4,7 @@
 --
 -- 1. jc_parcel_alerts: one row = one home has a parcel for another. Both homes, the sender's account, when it was sent,
 --    when it was closed. closed_at covers Got It and Undo alike: which one it was is not kept. A closed row stays up to a day or so, only so the daily limit counts it. RLS on, no grants.
--- 2. jc_parcel_send(village, type, building, number) → {ok, id}: the home as jc_directory_list shows it.
+-- 2. jc_parcel_send(village, type, building, number, whatsapp = null) → {ok, id}: the home as jc_directory_list shows it.
 --    MODULE_OFF (The Community or its homes off), NO_HOME, NOT_FOUND, OWN_HOME, PARCEL_LIMIT (5 per sending home in
 --    24 h, closed ones included). A second alert while one is open returns the open one and tells nobody again. The
 --    answer is the same whether the home has notifications, or anyone left on Commons (the directory lists empty homes
@@ -13,6 +13,9 @@
 --    count); past that the card still shows, the phone is quiet.
 --    jc_parcel_undo(id): anyone in the sending home. jc_parcel_got(id): anyone in the receiving home. Both → {ok},
 --    both safe to repeat, NOT_FOUND for everybody else.
+--    whatsapp (rows 17-19): the sender's own number, optional, BAD_PHONE if it isn't international. Read only by the
+--    receiving home (jc_home_for_me), never in a push. Gone at Got It / Undo, when that person leaves the sending home
+--    or deletes the account, else with the alert. Sending again while one is open replaces it when a number is given.
 -- 3. Trigger jc_home_members_parcels: when a home's last member goes (jc_homes keeps its row), or its first member
 --    arrives, every alert from or to it is deleted, however they came or went: the next family never sees an old one.
 -- 4. Kind `parcel` (section community). Due a minute after sending so Undo can win, 07:00 at night; expires +24 h.
@@ -34,6 +37,7 @@ create table public.jc_parcel_alerts (
   sender       uuid references auth.users (id) on delete set null,
   created_at   timestamptz not null default now(),
   closed_at    timestamptz,
+  whatsapp     text check (whatsapp is null or (whatsapp ~ '^\+[1-9][0-9]{7,14}$' and closed_at is null and sender is not null)),   -- only if the sender adds it
   check (from_home_id <> to_home_id),
   foreign key (from_home_id, community_id) references public.jc_homes (id, community_id) on delete cascade,
   foreign key (to_home_id, community_id) references public.jc_homes (id, community_id) on delete cascade
@@ -48,10 +52,10 @@ create index jc_parcel_alerts_sender on public.jc_parcel_alerts (sender);
 insert into public.jc_push_kinds (kind, module, scope, sort, has_ref) values ('parcel', 'community', null, 40, true);
 
 -- ---------- 2. send, undo, got it ----------
-create function public.jc_parcel_send(p_village text, p_type text, p_building text, p_number text) returns jsonb
+create function public.jc_parcel_send(p_village text, p_type text, p_building text, p_number text, p_whatsapp text default null) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare v_user uuid; v_comm text; v_home uuid; v_to uuid; v_id uuid;
+declare v_user uuid; v_comm text; v_home uuid; v_to uuid; v_id uuid; v_wa text;
 begin
   select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
   perform jc_module_on(v_comm, 'community');
@@ -64,6 +68,12 @@ begin
      and h.building_norm = coalesce(jc_norm(p_building), '') and h.number_norm = jc_norm(p_number);
   if v_to is null then raise exception 'NOT_FOUND'; end if;
   if v_to = v_home then raise exception 'OWN_HOME'; end if;
+  if btrim(coalesce(p_whatsapp, '')) <> '' then                                       -- as jc_feedback_send
+    if length(p_whatsapp) > 40 then raise exception 'BAD_PHONE'; end if;
+    v_wa := regexp_replace(p_whatsapp, '[[:space:]().-]', '', 'g');
+    if v_wa like '00%' then v_wa := '+' || substr(v_wa, 3); end if;
+    if v_wa !~ '^\+[1-9][0-9]{7,14}$' then raise exception 'BAD_PHONE'; end if;
+  end if;
 
   -- both homes, in one order: members of one home send one at a time (the limit), and neither home can empty meanwhile
   perform 1 from jc_homes where id in (v_home, v_to) order by id for no key update;
@@ -73,13 +83,16 @@ begin
   delete from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null
      and created_at <= now() - interval '7 days';                                  -- over, and the daily job hasn't run yet
   select id into v_id from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null;
-  if found then return jsonb_build_object('ok', true, 'id', v_id); end if;          -- before the limit: Undo stays reachable after the fifth
+  if found then
+    if v_wa is not null then update jc_parcel_alerts set whatsapp = v_wa, sender = v_user where id = v_id; end if;
+    return jsonb_build_object('ok', true, 'id', v_id);
+  end if;          -- before the limit: Undo stays reachable after the fifth
   if (select count(*) from jc_parcel_alerts where from_home_id = v_home and created_at > now() - interval '24 hours') >= 5 then
     raise exception 'PARCEL_LIMIT';
   end if;
 
-  insert into jc_parcel_alerts (community_id, from_home_id, to_home_id, sender)
-  values (v_comm, v_home, v_to, v_user) returning id into v_id;
+  insert into jc_parcel_alerts (community_id, from_home_id, to_home_id, sender, whatsapp)
+  values (v_comm, v_home, v_to, v_user, v_wa) returning id into v_id;
   begin
     perform jc_private.push_enqueue(m.user_id, v_comm, 'parcel', v_id::text,
                                     jc_private.push_due_at(v_comm, now() + interval '1 minute'), now() + interval '24 hours')
@@ -104,7 +117,7 @@ as $$
 declare v_user uuid; v_comm text; v_home uuid;
 begin
   select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
-  update jc_parcel_alerts set closed_at = coalesce(closed_at, now())
+  update jc_parcel_alerts set closed_at = coalesce(closed_at, now()), whatsapp = null
    where id = p_id and community_id = v_comm and from_home_id = v_home;
   if not found then raise exception 'NOT_FOUND'; end if;
   delete from jc_push_queue where kind = 'parcel' and ref = p_id::text and sent_at is null and claimed_at is null;
@@ -118,15 +131,15 @@ as $$
 declare v_user uuid; v_comm text; v_home uuid;
 begin
   select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
-  update jc_parcel_alerts set closed_at = coalesce(closed_at, now())
+  update jc_parcel_alerts set closed_at = coalesce(closed_at, now()), whatsapp = null
    where id = p_id and community_id = v_comm and to_home_id = v_home;
   if not found then raise exception 'NOT_FOUND'; end if;
   return jsonb_build_object('ok', true);
 end;
 $$;
-revoke execute on function public.jc_parcel_send(text, text, text, text), public.jc_parcel_undo(uuid), public.jc_parcel_got(uuid)
+revoke execute on function public.jc_parcel_send(text, text, text, text, text), public.jc_parcel_undo(uuid), public.jc_parcel_got(uuid)
   from public, anon, service_role;
-grant execute on function public.jc_parcel_send(text, text, text, text), public.jc_parcel_undo(uuid), public.jc_parcel_got(uuid)
+grant execute on function public.jc_parcel_send(text, text, text, text, text), public.jc_parcel_undo(uuid), public.jc_parcel_got(uuid)
   to authenticated;
 
 -- ---------- 3. an empty home keeps no alerts, a new family starts with none ----------
@@ -140,6 +153,9 @@ begin
   if v_old is not distinct from v_new then return null; end if;
   -- same order as jc_parcel_send; two last members going (or two first ones coming) at once: the second sees the first
   perform 1 from jc_homes where id in (v_old, v_new) order by id for no key update;
+  if v_old is not null then                                             -- the number goes with the person who added it
+    update jc_parcel_alerts set whatsapp = null where from_home_id = v_old and sender = old.user_id and whatsapp is not null;
+  end if;
   if v_old is not null and not exists (select 1 from jc_home_members where home_id = v_old) then
     delete from jc_parcel_alerts where from_home_id = v_old or to_home_id = v_old;
   end if;
@@ -151,6 +167,18 @@ end;
 $$;
 create trigger jc_home_members_parcels after insert or delete or update of home_id on public.jc_home_members
   for each row execute function jc_private.parcels_home_empty_trg();
+-- account deleted: auth.users → sender set null → the number goes too, before the CHECK runs (as jc_feedback_contact_gone)
+create function jc_private.parcels_sender_gone_trg() returns trigger
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+begin
+  if new.sender is null then new.whatsapp := null; end if;
+  return new;
+end;
+$$;
+create trigger jc_parcel_alerts_sender_gone before update of sender on public.jc_parcel_alerts
+  for each row execute function jc_private.parcels_sender_gone_trg();
+revoke execute on function jc_private.parcels_sender_gone_trg() from public, anon, authenticated, service_role;
 revoke execute on function jc_private.parcels_home_empty_trg() from public, anon, authenticated, service_role;
 
 -- ---------- 4. claim ----------
@@ -486,7 +514,7 @@ begin
   if coalesce((v_mods -> 'community' ->> 'enabled')::boolean, false)
      and v_mods #>> '{community,homes}' is distinct from 'false' then
     begin
-      select coalesce(jsonb_agg(jsonb_build_object('id', pa.id, 'at', pa.created_at, 'village', fh.village_key,
+      select coalesce(jsonb_agg(jsonb_build_object('id', pa.id, 'at', pa.created_at, 'whatsapp', pa.whatsapp, 'village', fh.village_key,
                                                    'type', fh.home_type, 'building', fh.building,
                                                    'number', fh.number_raw,
                                                    'lat', case when fh.flags ? 'pin_far' then null else fh.lat end,      -- a doubtful pin: no Directions

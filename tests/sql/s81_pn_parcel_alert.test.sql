@@ -90,7 +90,7 @@ begin
     from unnest(array[a1, a2, b1, b3, b4, x1, q1, q2, d1, oa]) x;
 
   -- ================= P01: privileges =================
-  foreach s in array array['public.jc_parcel_send(text, text, text, text)', 'public.jc_parcel_undo(uuid)', 'public.jc_parcel_got(uuid)'] loop
+  foreach s in array array['public.jc_parcel_send(text, text, text, text, text)', 'public.jc_parcel_undo(uuid)', 'public.jc_parcel_got(uuid)'] loop
     if has_function_privilege('anon', s, 'execute') or has_function_privilege('service_role', s, 'execute')
        or not has_function_privilege('authenticated', s, 'execute') then raise exception 'FAIL P01 % privileges', s; end if;
   end loop;
@@ -135,7 +135,7 @@ begin
   -- ================= P20: who sees it =================
   execute 'set local role authenticated';
   w := jsonb_build_array(jsonb_build_object('id', al, 'at', now(), 'village', 'north', 'type', 'villa', 'building', null,
-                                            'number', 'A-1', 'lat', 24.111, 'lng', 54.111));
+                                            'number', 'A-1', 'lat', 24.111, 'lng', 54.111, 'whatsapp', null));
   foreach u in array array[b1, b2, b3, b4] loop            -- the whole home, notifications or not; the sender's home and pin, nothing else
     if pg_temp.s81_cards(u) is distinct from w then raise exception 'FAIL P20 card for %: %', u, pg_temp.s81_cards(u); end if;
   end loop;
@@ -226,10 +226,10 @@ begin
   v := pg_temp.s81_send(a1, 'apartment', 'Tower 1', '3');
   if v ->> 'ok' <> 'true' then raise exception 'FAIL P45 again after 24 hours'; end if;
   execute 'reset role';
-  def := pg_get_functiondef('public.jc_parcel_send(text, text, text, text)'::regprocedure);
+  def := pg_get_functiondef('public.jc_parcel_send(text, text, text, text, text)'::regprocedure);
   if position('id in (v_home, v_to) order by id for no key update' in def) = 0
      or position('id in (v_home, v_to) order by id for no key update' in def) > position('select count(*) from jc_parcel_alerts' in def)
-     or (select provolatile from pg_proc where oid = 'public.jc_parcel_send(text, text, text, text)'::regprocedure) <> 'v' then
+     or (select provolatile from pg_proc where oid = 'public.jc_parcel_send(text, text, text, text, text)'::regprocedure) <> 'v' then
     raise exception 'FAIL P46 the sending home is locked before its alerts are counted'; end if;
   k := k + 7;
 
@@ -396,6 +396,61 @@ begin
   if (select jsonb_agg(ref) from jc_push_queue where user_id = q2 and kind = 'parcel' and sent_at is null) is distinct from jsonb_build_array(v ->> 'id') then
     raise exception 'FAIL P8C muted by send and undo'; end if;
   k := k + 3;
+
+  -- ================= P90: the optional WhatsApp number (rows 17-19) =================
+  delete from jc_parcel_alerts where community_id = 'testville81pq';
+  delete from jc_push_queue where user_id = q2;
+  insert into auth.users (id, email) values ('00000000-0000-4000-8000-000000008124', 'u8124@s81p.test');
+  insert into jc_accounts (user_id, community_id) values ('00000000-0000-4000-8000-000000008124', 'testville81pq');
+  insert into jc_home_members (user_id, community_id, home_id, via) values ('00000000-0000-4000-8000-000000008124', 'testville81pq', hqa, 'invite');
+  execute 'set local role authenticated';
+  perform pg_temp.s81_as(q1);
+  foreach s in array array['0501234567', '+0501234567', '+97150', 'call me', '+971 50 123 4567 8901 2345', repeat(' ', 40) || '+971501234567'] loop
+    if pg_temp.s81_err(format($q$select jc_parcel_send('north', 'villa', null, '2', %L)$q$, s)) is distinct from 'BAD_PHONE' then raise exception 'FAIL P90 took %', s; end if;
+  end loop;
+  if pg_temp.s81_cards(q2) is distinct from '[]'::jsonb then raise exception 'FAIL P91 a refused number sent an alert'; end if;
+  perform pg_temp.s81_as(q1);
+  al := (jc_parcel_send('north', 'villa', null, '2', '  ') ->> 'id')::uuid;      -- blank = none
+  if pg_temp.s81_cards(q2) -> 0 -> 'whatsapp' is distinct from 'null'::jsonb then raise exception 'FAIL P92 no number given'; end if;
+  perform pg_temp.s81_as(q1);
+  if (jc_parcel_send('north', 'villa', null, '2', '00971 (50) 123-4567') ->> 'id')::uuid is distinct from al
+     or pg_temp.s81_cards(q2) -> 0 ->> 'whatsapp' is distinct from '+971501234567' then raise exception 'FAIL P93 added on sending again'; end if;
+  perform pg_temp.s81_send(q1, 'villa', null, '2');                                -- again without one: kept
+  if pg_temp.s81_cards(q2) -> 0 ->> 'whatsapp' is distinct from '+971501234567' then raise exception 'FAIL P94 lost on a second tap'; end if;
+  if pg_temp.s81_cards(q1) is distinct from '[]'::jsonb then raise exception 'FAIL P95 only the receiving home reads it'; end if;
+  execute 'reset role';
+  update jc_push_queue set not_before = now() where ref = al::text;
+  if exists (select 1 from jc_push_queue q where q.ref = al::text and to_jsonb(q)::text like '%97150%')
+     or jc_push_claim(100)::text like '%97150%' then raise exception 'FAIL P96 the number reached the notification'; end if;
+  -- the other member adds theirs; then the first leaves (kept), then the one who added it (gone, the alert stays)
+  execute 'set local role authenticated';
+  perform pg_temp.s81_as('00000000-0000-4000-8000-000000008124');
+  perform jc_parcel_send('north', 'villa', null, '2', '+447700900123');
+  execute 'reset role';
+  perform jc_home_detach(q1, true);
+  if (select whatsapp from jc_parcel_alerts where id = al) is distinct from '+447700900123' then raise exception 'FAIL P97 another member leaving'; end if;
+  insert into jc_home_members (user_id, community_id, home_id, via) values (q1, 'testville81pq', hqa, 'invite');
+  perform jc_home_detach('00000000-0000-4000-8000-000000008124', true);
+  if (select (whatsapp, closed_at) from jc_parcel_alerts where id = al) is distinct from (null::text, null::timestamptz)
+     or not exists (select 1 from jc_parcel_alerts where id = al) then raise exception 'FAIL P98 left the home, number stayed'; end if;
+  -- account deleted
+  insert into jc_home_members (user_id, community_id, home_id, via) values ('00000000-0000-4000-8000-000000008124', 'testville81pq', hqa, 'invite');
+  execute 'set local role authenticated';
+  perform pg_temp.s81_as('00000000-0000-4000-8000-000000008124');
+  perform jc_parcel_send('north', 'villa', null, '2', '+447700900123');
+  execute 'reset role';
+  delete from auth.users where id = '00000000-0000-4000-8000-000000008124';
+  if not exists (select 1 from jc_parcel_alerts where id = al and whatsapp is null and sender is null) then raise exception 'FAIL P99 account deleted, number stayed'; end if;
+  -- Got It and Undo
+  for i in 1..2 loop
+    execute 'set local role authenticated';
+    perform pg_temp.s81_as(q1);
+    al := (jc_parcel_send('north', 'villa', null, '2', '+971501234567') ->> 'id')::uuid;
+    if i = 1 then perform pg_temp.s81_as(q2); perform jc_parcel_got(al); else perform jc_parcel_undo(al); end if;
+    execute 'reset role';
+    if not exists (select 1 from jc_parcel_alerts where id = al and closed_at is not null and whatsapp is null) then raise exception 'FAIL P9A closed, number stayed, %', i; end if;
+  end loop;
+  k := k + 12;
 
   -- leave nothing due for later slices (s6 asserts jc_health ok)
   delete from jc_push_queue where community_id like 'testville81p%';

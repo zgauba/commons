@@ -4,7 +4,7 @@
 -- The app calls jc_parcel_send / _undo / _got: put the app back to its version before PN first.
 set local lock_timeout = '5s';
 drop trigger jc_home_members_parcels on public.jc_home_members;
-drop function jc_private.parcels_home_empty_trg(), public.jc_parcel_send(text, text, text, text),
+drop function jc_private.parcels_home_empty_trg(), public.jc_parcel_send(text, text, text, text, text),
   public.jc_parcel_undo(uuid), public.jc_parcel_got(uuid);
 
 CREATE OR REPLACE FUNCTION public.jc_push_claim(p_limit integer)
@@ -407,3 +407,4 @@ update public.jc_push_prefs set kinds = array_remove(kinds, 'parcel'), updated_a
 delete from public.jc_push_queue where kind = 'parcel';
 delete from public.jc_push_kinds where kind = 'parcel';
 drop table public.jc_parcel_alerts;
+drop function jc_private.parcels_sender_gone_trg();
