@@ -999,7 +999,7 @@ test("R5c review: says who sees the photo; a file over 25 MB is refused before i
   const { calls } = await open(page, b, { q: "?pet=" + ID(6) });
   await page.locator("#ptEdit").click();
   // UI review P5: one line on screen; the rest of the disclosure a tap away, still on this screen
-  await expect(page.locator("#ptPhotoWho")).toHaveText("Neighbours in your community can see this photo. Keep people, faces, house numbers and car plates out of it.");
+  await expect(page.locator("#ptPhotoWho")).toHaveText("Neighbours in your community can see this photo.");
   const more = page.locator("#ptPhotoMore");
   await expect(more).not.toHaveAttribute("open", "");
   await expect(more.locator("summary")).toHaveText("What happens to the photo");
