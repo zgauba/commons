@@ -52,7 +52,7 @@ alert() {   # $1 = what failed (no data, no secrets). Key via stdin, not argv; J
   to=$(conf ALERT_TO); key=$(conf RESEND_KEY)
   if [ -z "$to" ] || [ -z "$key" ]; then log "ALERT FAILED: $CONF incomplete"; return; fi
   body=$(/usr/bin/python3 -I -c 'import json,sys; t,step,host,stamp,log=sys.argv[1:]
-print(json.dumps({"from":"Commons <onboarding@resend.dev>","to":[t],"subject":"Commons backup FAILED: "+step,
+print(json.dumps({"from":"Commons <backup@commons.ae>","to":[t],"subject":"Commons backup FAILED: "+step,
  "text":"The nightly Commons backup on %s failed at %s (UTC).\n\nStep: %s\n\nDetails are in %s on the Mac mini." % (host,stamp,step,log)}))' \
     "$to" "$1" "$(hostname -s)" "$STAMP" "$LOG")
   # Only the HTTP status is logged: Resend's error body can echo the alert address, and the status log is world-readable.
