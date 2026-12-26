@@ -760,7 +760,7 @@ No switch.
 **Sender addresses (Zeeshan 2026-12-19, agreed; sender name changed to "Commons" 2026-12-23):** digest from `Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Commons <account@commons.ae>`; never a `noreply@` address. The sender name is "Commons", not "Jubail Commons" (Zeeshan 2026-12-23: commons.ae serves any community, and Supabase's SMTP sender name is project-wide). `commons.ae` verified in Resend and Supabase Auth on Resend SMTP ✓ 2026-12-23 (Zeeshan: reset email received). Feedback email from `Commons <feedback@commons.ae>` with Reply-To `hello@commons.ae`, in the digest's look ✓ 2026-12-25 (FBM). Still on `onboarding@resend.dev`: the backup failure email (BKP-b, `ops/backup/commons-backup.sh`). Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
 
 **Built from these rules (each its own `/plan-change`):**
-- **Daily digest email** **(→ after launch, tagged 2026-12-09: needs R8 custom SMTP; Cats vet reminders wait on it)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
+- **Digest email** **(→ before launch, Zeeshan 2026-12-26, was after launch; weekly and staggered proposed, see NTF)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
   `/db-rehearse` (digest queue, budget counter, per-person email preferences + confirmed address).
 - ✓ **Organizer "Share to WhatsApp"** — **events done 2026-12-11 (WSH)**: Share beside Admin on a live event opens a window with the EN + AR message, Tell the Community Group (when `links.whatsapp` is a group invite) and Send on WhatsApp; the share block is shared now (`jcWaShareHtml`). **News screens:** use the same block when Commons home v2 builds them. Original entry: **(→ pre-launch, tagged 2026-12-09: how launch news reaches residents)** on event and news screens (rule 8). Prior art: Pets' WhatsApp button (copy the
   message + open the group link, `jcWaGroupOk`).
@@ -779,7 +779,7 @@ No switch.
 - **Launch scope:** Events is the only module on at launch, so v1 pushes are Events ones (decide the list at the plan,
   e.g. sign-up opens for an event, a change to an event you signed up for, organizer to-dos). Each module adds its own
   kinds when it switches on (Borrow return-by, stray reports, Parcel notice, Cats vet reminders).
-- **Daily digest email stays after launch** (it needs R8's custom SMTP); push is the launch-day channel.
+- ~~**Daily digest email stays after launch** (it needs R8's custom SMTP)~~ (replaced 2026-12-26: the digest is before launch, see NTF); push is the launch-day channel.
 - **NTF: notifications for every module, before launch** (Zeeshan 2026-12-26: "we need to make sure all modules have all the
   appropriate notifications ... I think notifications is incomplete"). Source list: the 2026-12-19 mockup's catalogue (link above).
   Built: the four Events kinds. Not built, 19 kinds: Courts (booking cancelled, court in 1 hour); Pets (missing nearby, someone saw
@@ -790,8 +790,25 @@ No switch.
     names or home numbers (the mockup shows "Villa 212", "Omar"), and kinds default ON at the first Turn On (the mockup says off).
   - Proposed parts, each its own contract: NTF-a Pets + Courts; NTF-b Marketplace + Borrow; NTF-c Cats + home + admins; PN with
     The Community; then the digest.
-  - **Digest timing is open again:** the line above parked it for custom SMTP, which has been live since 2026-12-23. Claude
-    recommends building it before launch, after the push kinds; waiting for Zeeshan's answer.
+  - **Digest before launch, after the push kinds** (Zeeshan 2026-12-26: "Yes digest before launch but I'm concerned about resend
+    limit so not sure daily will work... maybe weekly digest with people staggering over different days?"). Claude recommends weekly:
+    - At the 80 a day guard (rule 9), daily serves about 80 readers; weekly over seven days serves about 560 (80 x 7).
+    - Each person gets a fixed day, the least full one when they turn it on; over budget rolls to the next day (rule 9 stands).
+    - Replaces "daily only for the first version" and rule 3's daily cap. Settle at `/plan-change`: day assigned or chosen.
+    - Weekly is too slow for urgent items (missing pet, booking cancelled, court in 1 hour): those rely on push and the in-app
+      card. The digest becomes "your week": what is coming up, what still waits for you, what changed; drop anything already over.
+    - The 2026-12-19 mockup's daily wording ("Your Commons day", "since yesterday's email", "One email a day") needs a weekly version.
+    - Check Resend's current free limits (last recorded: 100 a day, 3,000 a month) before building.
+- **MHA: My Home → App becomes a list of rows** (Zeeshan 2026-12-26: "the App section in my home is becoming too big and we may
+  need to treat it the same as organizer tools > community"). Pre-launch; Claude recommends building it **before NTF-a**, because NTF
+  adds 19+ switches to this tab.
+  - Today the tab stacks Organizer Tools, the bottom bar, notifications and the whole Ideas & Feedback form on one page.
+  - Proposed: the Settings rows Organizer Tools → Community uses (`docs/design.md` "Settings rows", `setRow` in
+    `commons/admin/core.js`, shared rather than copied): Organizer Tools · Notifications · Bottom Bar · Ideas & Feedback, each on
+    its own screen; notification switches grouped by module; the digest settings go under Notifications.
+  - Keep working: `?tab=app#notifications`, `?tab=app#feedback`, the For You notifications card, the **?** Help link; update Help
+    in English and Arabic. Needs `/plan-change`.
+  - **Build order:** MHA → NTF-a → NTF-b → NTF-c → digest.
 The free, first-party **real-time** channel; email (above) stays the safety net and the digest. Together they are the
 "notification channel" that Parcel notice, Borrow return reminders, stray-report alerts and Cats vet reminders wait on.
 - **How:** standard Web Push with our own VAPID keys (private key in Vault). A resident taps **Turn On Notifications**
