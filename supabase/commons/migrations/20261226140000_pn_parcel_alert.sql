@@ -83,10 +83,10 @@ begin
   delete from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null
      and created_at <= now() - interval '7 days';                                  -- over, and the daily job hasn't run yet
   select id into v_id from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null;
-  if found then
-    if v_wa is not null then update jc_parcel_alerts set whatsapp = v_wa, sender = v_user where id = v_id; end if;
-    return jsonb_build_object('ok', true, 'id', v_id);
-  end if;          -- before the limit: Undo stays reachable after the fifth
+  if found and v_wa is not null then                                                  -- Got It at this very moment: not found, a new one
+    update jc_parcel_alerts set whatsapp = v_wa, sender = v_user where id = v_id and closed_at is null;
+  end if;
+  if found then return jsonb_build_object('ok', true, 'id', v_id); end if;          -- before the limit: Undo stays reachable after the fifth
   if (select count(*) from jc_parcel_alerts where from_home_id = v_home and created_at > now() - interval '24 hours') >= 5 then
     raise exception 'PARCEL_LIMIT';
   end if;

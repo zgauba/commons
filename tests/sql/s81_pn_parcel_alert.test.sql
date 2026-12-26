@@ -336,7 +336,12 @@ begin
   if (select jsonb_agg(jsonb_build_array(user_id, not_before, expires_at, n)) from jc_push_queue where kind = 'parcel' and ref = al::text)
      is distinct from jsonb_build_array(jsonb_build_array(d1, now() + interval '1 minute', now() + interval '24 hours', 1)) then
     raise exception 'FAIL P80 by day: a minute later, that home only'; end if;
-  -- what the sender gets: no home, no name
+  -- what the sender gets: no home, no name, no number even when there is one
+  execute 'set local role authenticated';
+  perform pg_temp.s81_as(c1);
+  perform jc_parcel_send('north', 'apartment', 'Tower 1', '3', '+971501234567');
+  if pg_temp.s81_cards(d1) -> 0 ->> 'whatsapp' is distinct from '+971501234567' then raise exception 'FAIL P81 control: the number is set'; end if;
+  execute 'reset role';
   update jc_push_queue set not_before = now() - interval '1 minute' where ref = al::text;
   select i into v from jsonb_array_elements(jc_push_claim(100)) p, jsonb_array_elements(p -> 'items') i where i ->> 'ref' = al::text;
   if v - 'id' is distinct from jsonb_build_object('kind', 'parcel', 'ref', al, 'n', 1, 'title_en', null, 'title_ar', null) then
@@ -419,9 +424,6 @@ begin
   if pg_temp.s81_cards(q2) -> 0 ->> 'whatsapp' is distinct from '+971501234567' then raise exception 'FAIL P94 lost on a second tap'; end if;
   if pg_temp.s81_cards(q1) is distinct from '[]'::jsonb then raise exception 'FAIL P95 only the receiving home reads it'; end if;
   execute 'reset role';
-  update jc_push_queue set not_before = now() where ref = al::text;
-  if exists (select 1 from jc_push_queue q where q.ref = al::text and to_jsonb(q)::text like '%97150%')
-     or jc_push_claim(100)::text like '%97150%' then raise exception 'FAIL P96 the number reached the notification'; end if;
   -- the other member adds theirs; then the first leaves (kept), then the one who added it (gone, the alert stays)
   execute 'set local role authenticated';
   perform pg_temp.s81_as('00000000-0000-4000-8000-000000008124');
@@ -450,7 +452,7 @@ begin
     execute 'reset role';
     if not exists (select 1 from jc_parcel_alerts where id = al and closed_at is not null and whatsapp is null) then raise exception 'FAIL P9A closed, number stayed, %', i; end if;
   end loop;
-  k := k + 12;
+  k := k + 11;
 
   -- leave nothing due for later slices (s6 asserts jc_health ok)
   delete from jc_push_queue where community_id like 'testville81p%';
