@@ -8,3 +8,4 @@ Names on Bottom Bar & Start Page no longer run into their buttons. Tier 1 (layou
 - **First try dropped:** without the wrapper a single arrow went to the next line.
 - **Tests:** `app-tab`, `shell`, `push`, `push-groups`: 116 passed (Chromium). Full suite and WebKit in CI.
 - Also in this change: the MHA status lines (S2, S3 of `docs/plans/MHA-shared-changes.md`) and the digest findings in the ROADMAP.
+- **Failed once on GitHub (WebKit, Arabic):** the new test gave the fake push device an incomplete value; its setup crashed and WebKit then skipped the script that sets Arabic. A fault in the test, not the app. Fixed; `app-tab` run again on both engines.

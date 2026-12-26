@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { signIn, HUB_ALL_ON } = require("./backends");
-const { fakePush, KEY1 } = require("./push-backend");
+const { fakePush, KEY1, EP1 } = require("./push-backend");
 
 const ALL_ON = Object.assign({}, CONFIG, { modules: HUB_ALL_ON });
 // BNO: two sections renamed by an organizer: a long word, and several words (40 characters is the limit)
@@ -101,7 +101,7 @@ for (const lang of ["en", "ar"]) {
     });
   }
   test(`MHA row 3: rows at least 56 px high, chevron mirrored in Arabic, nothing cut off at 320 and 375 px, list and screens (${lang})`, async ({ page }) => {
-    await fakePush(page, { existing: true });
+    await fakePush(page, { existing: { endpoint: EP1, key: KEY1 } });
     await open(page, { me: ORGANIZER, lang, config: process.env.SHOT_DIR ? ALL_ON : LONG_NAMES, push: { public_key: KEY1, this_device: true, devices: 1, kinds: ["event_open"] } });
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     for (const width of [320, 375]) {
