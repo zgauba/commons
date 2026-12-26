@@ -788,6 +788,9 @@ No switch.
   - Proposed additions, not in the mockup (Claude, to confirm at `/plan-change`): borrow request declined; a place to check (with CMP).
   - Two mockup points differ from the live push rules and the live rules win unless Zeeshan says otherwise: phone text carries no
     names or home numbers (the mockup shows "Villa 212", "Omar"), and kinds default ON at the first Turn On (the mockup says off).
+  - **Launch day (NTF-a, 2026-12-26):** turning notifications on switches on only the sections that are on at that moment. A
+    section switched on later stays off for people who already have notifications on, so switch every section on before residents
+    are invited; if one comes later, its change also switches its kinds on for them (as NTF-a's migration does).
   - Proposed parts, each its own contract: NTF-a Pets + Courts; NTF-b Marketplace + Borrow; NTF-c Cats + home + admins; PN with
     The Community; then the digest.
   - **Digest before launch, after the push kinds** (Zeeshan 2026-12-26: "Yes digest before launch but I'm concerned about resend

@@ -66,7 +66,7 @@ var APP_ROW = { notifications: "appPush", bar: "appBar", feedback: "appFb" };
 function appGo(screen, linked){
   var from = appScreen;
   if (el("dname")) draftName = el("dname").value;   /* a link tapped on Account: as in the tab switch */
-  mhTab = "app"; appScreen = screen;
+  mhTab = "app"; appScreen = screen; pushOpen = {};
   jcSetUrl("tab=app" + (screen ? "#" + screen : ""));
   show("myhome");
   window.scrollTo(0, 0);
@@ -600,7 +600,6 @@ function pushLoad(){
 }
 function pushGroups(){ return jcPushGroups(cfg, me()); }
 function pushKindList(){ return jcPushKindList(cfg, me()); }
-function pushAllKinds(){ return [].concat.apply([], PUSH_MODULES.map(function(m){ return m.kinds.map(function(x){ return x.k; }); })); }
 /* AHS: beside Turn On, this browser's install steps (recommended, not required); nothing inside the Home Screen app */
 function pushInstallHtml(){
   var p = jcInstallPlatform();
@@ -609,6 +608,34 @@ function pushInstallHtml(){
     jcInstallStepsHtml(p, { ghost: true }) + jcInstallWaHtml(p) + jcInstallLinkHtml("../", p !== "android_other") + '</div>';
 }
 var pushInstallWatch = false;
+/* a module's group is an accordion: the groups the person opened, kept through every redraw and a language switch;
+   a fresh visit to the screen (appGo, or a page load) starts with all closed. Never stored. */
+var pushOpen = {};
+/* "3 notifications": Arabic has its own word for one, two, 3 to 10, and more */
+function pushCountText(n){ return jcFmt(n === 1 ? "wp_n_1" : n === 2 ? "wp_n_2" : n <= 10 ? "wp_n_few" : "wp_n_many", { n: n }); }
+/* one group: the heading (opens and closes it) with the module's switch beside it, then each kind's name with when it is
+   sent. on = the kinds switched on, or null = no switches (only to read) */
+function pushGroupHtml(g, on){
+  var title = jcModName(g.key), open = !!pushOpen[g.key], total = g.kinds.length;
+  var have = on ? g.kinds.filter(function(k){ return on.indexOf(k) >= 0; }).length : 0, all = have === total;
+  var count = !on ? pushCountText(total) : all ? jcT("wp_count_all") : have ? jcFmt("wp_count_some", { n: have, t: total }) : jcT("wp_count_none");
+  function sw(attr, key, yes, label, desc){
+    return !on ? "" : '<button type="button" class="sw" role="switch" data-' + attr + '="' + key + '" aria-checked="' + yes +
+      '" aria-describedby="' + desc + '" aria-label="' + esc(label) + '"' + (pushBusy ? ' disabled' : '') + '>' +
+      esc(jcT(yes ? "wp_sw_on" : "wp_sw_off")) + '</button>';
+  }
+  return '<div class="shellrows pushgroup" data-mod="' + g.key + '"><div class="modhead"><h2 class="nm pushhead">' +
+    '<button type="button" class="pushtog" id="pushTog-' + g.key + '" aria-expanded="' + open + '" aria-controls="pushList-' + g.key + '">' +
+      jcIcon(g.icon, 20) + '<span class="pushtitle"><span class="pushmod">' + esc(title) + '</span> ' +
+      '<span class="help pushcount" id="pushCount-' + g.key + '">' + esc(count) + '</span></span>' + JC_CHEVRON + '</button></h2>' +
+    sw("mod", g.key, all, jcT("wp_mod_all").replace("{m}", title), "pushCount-" + g.key) + '</div>' +
+    '<ol class="shellrows" id="pushList-' + g.key + '"' + (open ? '' : ' hidden') + '>' + g.kinds.map(function(k){
+      var name = jcT("wp_kind_" + k);
+      return '<li class="pushkind" data-kind="' + k + '"><div class="nm"><div><div class="pushname">' + esc(name) + '</div>' +
+        '<p class="help pushwhen" id="pushWhen-' + k + '">' + esc(jcT("wp_when_" + k)) + '</p></div></div>' +
+        sw("kind", k, !!on && on.indexOf(k) >= 0, name, "pushWhen-" + k) + '</li>';
+    }).join("") + '</ol></div>';
+}
 function pushHtml(){
   var dev = jcPushState(), s = pushSt, here = !!(s && s.this_device && dev === "ok"), body = "";
   var say = function(cls, k){ return '<p class="' + cls + '" id="pushState">' + esc(jcT(k)) + '</p>'; };
@@ -625,22 +652,12 @@ function pushHtml(){
   else if (here) body = say("status ok", "wp_on_here");
   else body = say("help", "wp_off_here") +
     '<button class="btn" type="button" id="pushOn"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_on")) + '</button>' + pushInstallHtml();
-  var groups = s && !s.error && s.devices > 0 ? pushGroups() : [], on = (s && s.kinds) || [];
-  if (groups.length) body += '<div id="pushKinds">' + groups.map(function(g){
-    var have = g.kinds.filter(function(k){ return on.indexOf(k) >= 0; }).length, all = have === g.kinds.length;
-    var title = jcT("wp_mod_" + g.key), dis = pushBusy ? ' disabled' : '';
-    return '<ol class="shellrows pushgroup" data-mod="' + g.key + '"><li class="modhead"><span class="nm">' + jcIcon(g.icon, 20) +
-      '<div><h2 class="pushmod">' + esc(title) + '</h2>' +
-      (have && !all ? '<span class="help pushsome" id="pushSome-' + g.key + '">' + esc(jcT("wp_some_on")) + '</span>' : '') + '</div></span>' +
-      '<button type="button" class="sw" role="switch" data-mod="' + g.key + '" aria-checked="' + all + '"' + (have && !all ? ' aria-describedby="pushSome-' + g.key + '"' : '') + ' aria-label="' +
-      esc(jcT("wp_mod_all").replace("{m}", title)) + '"' + dis + '>' + esc(jcT(all ? "wp_sw_on" : "wp_sw_off")) + '</button></li>' +
-      g.kinds.map(function(k){
-        var yes = on.indexOf(k) >= 0, name = jcT("wp_kind_" + k);
-        return '<li class="pushkind" data-kind="' + k + '"><span class="nm"><span>' + esc(name) + '</span></span>' +
-          '<button type="button" class="sw" role="switch" data-kind="' + k + '" aria-checked="' + yes + '" aria-label="' + esc(name) + '"' + dis + '>' +
-          esc(jcT(yes ? "wp_sw_on" : "wp_sw_off")) + '</button></li>';
-      }).join("") + '</ol>';
-  }).join("") + '</div>';
+  /* NTF-a: what is sent and when. With a device on: switches. Before that (also on iPhone Safari, blocked, unsupported):
+     the same list to read, under the way to turn it on. Not while checking (it would flash before the switches) or
+     before the community has a key (nothing is sent yet). */
+  var live = !!(s && !s.error && s.devices > 0), groups = live || (s && (s.error || s.public_key)) ? pushGroups() : [];
+  if (groups.length) body += '<p class="help" id="pushQuiet">' + esc(jcT("wp_quiet")) + '</p>' +
+    '<div id="' + (live ? "pushKinds" : "pushInfo") + '">' + groups.map(function(g){ return pushGroupHtml(g, live ? s.kinds || [] : null); }).join("") + '</div>';
   /* WP-c: Send Me a Test (jc_push_test queues a test for this person's devices; the sender runs every minute) */
   if (here) body += '<div class="row"><button class="btn ghost" type="button" id="pushTest"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_test")) + '</button>' +
     '<button class="btn ghost" type="button" id="pushOff"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_off")) + '</button></div>';
@@ -650,6 +667,9 @@ function pushHtml(){
 function pushPaint(ok, text, focusSel){
   var sec = el("pushSec");
   if (!sec) return;
+  /* a heading pressed meanwhile (they work during a save) keeps the focus */
+  var at = document.activeElement;
+  if (at && at.classList.contains("pushtog") && sec.contains(at)) focusSel = "#" + at.id;
   sec.outerHTML = pushHtml();
   wirePush();
   if (text) { var m = el("pushMsg"); m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; }
@@ -677,8 +697,8 @@ function wirePush(){
     pushBusy = true; busy("pushOn", true);
     go.then(function(r){
       pushBusy = false; pushSt = r.st;
-      if (r.kindsFailed) pushPaint(false, jcT("wp_on_kinds_fail"), "#pushKinds button");
-      else pushPaint(true, jcT("wp_on_ok"), "#pushKinds button");
+      if (r.kindsFailed) pushPaint(false, jcT("wp_on_kinds_fail"), "#pushKinds .pushtog");
+      else pushPaint(true, jcT("wp_on_ok"), "#pushKinds .pushtog");
     }, pushFail("wp_on_fail"));
   });
   on("pushTest", function(){
@@ -695,6 +715,17 @@ function wirePush(){
     pushBusy = true; busy("pushOff", true);
     jcPushTurnOff().then(function(st){ return st || rpc("jc_push_status", { p_endpoint: null }); })
       .then(function(st){ pushBusy = false; pushSt = st; pushPaint(true, jcT("wp_off_ok"), "#pushOn"); }, pushFail("wp_off_fail"));
+  });
+  var groups = el("pushKinds") || el("pushInfo");
+  /* a heading: only shows or hides its own list (changed in place, so a message and the focus stay) */
+  if (groups) groups.addEventListener("click", function(e){
+    var t = e.target.closest ? e.target.closest(".pushtog") : null;
+    if (!t) return;
+    var open = t.getAttribute("aria-expanded") !== "true", mod = t.id.slice("pushTog-".length);
+    pushOpen[mod] = open;
+    t.setAttribute("aria-expanded", String(open));
+    el("pushList-" + mod).hidden = !open;
+    t.focus();                           /* Safari doesn't focus a tapped button: pushPaint reads it */
   });
   var list = el("pushKinds");
   if (list) list.addEventListener("click", function(e){
@@ -717,10 +748,10 @@ function wirePush(){
       if (i >= 0) cur.splice(i, 1); else cur.push(k);
       sel = '#pushKinds button[data-kind="' + k + '"]';
     }
-    var next = pushAllKinds().filter(function(x){ return cur.indexOf(x) >= 0; });
+    var next = jcPushAllKinds().filter(function(x){ return cur.indexOf(x) >= 0; });
     pushBusy = true;
-    Array.prototype.forEach.call(list.querySelectorAll("button"), function(x){ x.disabled = true; });
-    rpc("jc_push_prefs_set", { p_kinds: next }).then(function(r){
+    Array.prototype.forEach.call(list.querySelectorAll(".sw"), function(x){ x.disabled = true; });
+    jcPushPrefsSave(next).then(function(r){
       pushBusy = false;
       pushSt.kinds = r.kinds || next; pushSt.devices = r.devices;
       pushPaint(true, jcT("wp_saved"), sel);

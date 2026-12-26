@@ -134,7 +134,7 @@ export function buildPayload(items: Item[], lang: string): Payload {
     const when = localTime(it.at, t);
     const title = clean(lang === "ar" && it.title_ar ? it.title_ar : it.title_en, 80) || t.court;
     const body = when ? t[it.kind as "booking_cancelled" | "booking_soon"].replace("{day}", when.day).replace("{time}", when.time) : t.update;
-    return { title, body, url: "/bookings/", tag: it.kind + ":" + it.ref };
+    return { title, body, url: "/bookings/?tab=mine", tag: it.kind + ":" + it.ref };
   }
   if (PET_KINDS.includes(it.kind) && UUID.test(it.ref)) {
     const kind = it.kind as "pet_missing" | "pet_seen" | "pet_found";

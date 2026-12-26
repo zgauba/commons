@@ -266,6 +266,16 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | Accessibility | 56px rows; chevron mirrored in Arabic |
 | Use / Don't | A list of things that each open their own screen (Organizer Tools → Community, My Home → App). Reference: `docs/qa/mha/` |
 
+### Collapsible groups (accordion)
+| | |
+|---|---|
+| Status | My Home only (`pushGroupHtml` in `home/home.js`, `.pushgroup` in `home.css`; NTF-a, 2026-12-26). Move it to `app.css` on its 2nd use |
+| Native basis | `h2 > button[aria-expanded][aria-controls]` + a list with `hidden` |
+| Markup | Heading row: icon, name, a count under it ("2 of 3 on"), chevron, then the group's own switch as a separate button beside the heading button |
+| Variants / states | Closed (chevron down) · open (chevron up); the same in Arabic. All start closed; several can be open; stays as left through a save |
+| Accessibility | Heading at least 56px; the switch never opens the group and the heading never switches; a closed list is out of the tab order |
+| Use / Don't | A long list of settings grouped by section. Not for one line of supporting text (Tap-to-open line) or things that open their own screen (Settings rows). Reference: `docs/qa/ntf-a/` |
+
 ### Record rows (care / status history)
 | | |
 |---|---|

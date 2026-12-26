@@ -95,9 +95,9 @@ test("payload: the five Courts and Pets kinds, exact text, address and tag, EN a
   const luna = { ...extra, title_en: "Luna", title_ar: null, species: "cat" };
   const cases = [
     [{ ...court, id: 1, kind: "booking_cancelled" }, "Seef Tennis", "Your booking on Sat 17 Jan, 17:00 was cancelled.",
-      "تنس السيف", "أُلغي حجزك يوم السبت 17 يناير، 17:00.", "/bookings/"],
+      "تنس السيف", "أُلغي حجزك يوم السبت 17 يناير، 17:00.", "/bookings/?tab=mine"],
     [{ ...court, id: 2, kind: "booking_soon", at: "2026-01-17T18:00" }, "Seef Tennis", "Your booking starts at 18:00.",
-      "تنس السيف", "يبدأ حجزك الساعة 18:00.", "/bookings/"],
+      "تنس السيف", "يبدأ حجزك الساعة 18:00.", "/bookings/?tab=mine"],
     [{ ...luna, id: 3, kind: "pet_missing" }, "Luna is missing", "Have you seen this cat? Tap to help.",
       "حيوان أليف مفقود: Luna", "هل رأيت هذه القطة؟ اضغط للمساعدة.", "/pets/?pet=" + UUID],
     [{ ...luna, id: 4, kind: "pet_seen" }, "Luna was seen", "A neighbour sent a sighting. Tap to see it.",
@@ -135,7 +135,7 @@ test("payload: every species has its word, odd values stay safe", () => {
   assert.equal(push.buildPayload([pet({ title_en: "\u2060\u00ad" })], "en").title, "Commons", "a name of only invisible characters");
   assert.equal(push.buildPayload([pet({ title_en: "👩‍🚀" })], "en").title, "👩‍🚀 is missing", "joined emoji stay whole");
   const court = { id: 1, kind: "booking_soon", ref: UUID, n: 1, title_en: "Court 1", title_ar: null, at: "2026-12-31T07:30" };
-  assert.deepEqual(push.buildPayload([court], "ar"), { title: "Court 1", body: "يبدأ حجزك الساعة 07:30.", url: "/bookings/", tag: "booking_soon:" + UUID });
+  assert.deepEqual(push.buildPayload([court], "ar"), { title: "Court 1", body: "يبدأ حجزك الساعة 07:30.", url: "/bookings/?tab=mine", tag: "booking_soon:" + UUID });
   for (const at of [null, "", "2026-02-31T10:00", "2026-01-17T17:00:00+04:00"]) {
     assert.equal(push.buildPayload([{ ...court, at }], "en").body, "There's an update on Commons.", String(at));
   }

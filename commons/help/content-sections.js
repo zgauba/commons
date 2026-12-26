@@ -192,7 +192,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Your upcoming bookings are listed here.",
             "Until a booking starts, you can tap {{bk_cancel}}.",
-            "{{bk_past}} shows the last 90 days." ]] ] },
+            "{{bk_past}} shows the last 90 days.",
+            "Commons can notify you before a booking starts, or if an organizer cancels it or closes the court: [[notifications#kinds]]." ]] ] },
         { id: "private", h: "Private bookings", b: [
           ["ul", [
             ["Neighbours see your home on your booking.", [
@@ -219,7 +220,7 @@ Object.assign(JC_HELP.text, {
             "Tap {{ct_save_publish}}." ]],
           "They can also see which homes booked, cancel bookings and block times. See [[organizers]]." ] }
       ],
-      related: ["home", "organizers"]
+      related: ["home", "notifications", "organizers"]
     },
     ar: {
       title: "الحجوزات",
@@ -251,7 +252,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "حجوزاتك القادمة هنا.",
             "حتى يبدأ الحجز يمكنك الضغط على {{bk_cancel}}.",
-            "يعرض {{bk_past}} آخر 90 يوماً." ]] ] },
+            "يعرض {{bk_past}} آخر 90 يوماً.",
+            "يمكن أن يرسل لك كومنز إشعاراً قبل بدء الحجز، أو إذا ألغاه أحد المنظّمين أو أغلق الملعب: [[notifications#kinds]]." ]] ] },
         { id: "private", h: "الحجوزات الخاصة", b: [
           ["ul", [
             ["يرى الجيران منزلك على حجزك.", [
@@ -278,7 +280,7 @@ Object.assign(JC_HELP.text, {
             "اضغط {{ct_save_publish}}." ]],
           "ويمكنهم أيضاً رؤية المنازل التي حجزت وإلغاء الحجوزات وحجب الأوقات. انظر [[organizers]]." ] }
       ],
-      related: ["home", "organizers"]
+      related: ["home", "notifications", "organizers"]
     }
   },
 
@@ -308,7 +310,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Open your pet and tap {{pt_miss}}.",
             ["An alert appears at the top of Pets for everyone in your community.", [
-              "It stays until you mark your pet found." ]],
+              "It stays until you mark your pet found.",
+              "Neighbours can get a notification too, and so can you when someone sends a sighting: [[notifications#kinds]]." ]],
             ["{{pt_share}} copies a ready message for the pets WhatsApp group.", [
               "Or pick any chat." ]] ]] ] },
         { id: "report-seeing", h: "If you see a missing pet", b: [
@@ -340,7 +343,7 @@ Object.assign(JC_HELP.text, {
             "The pets WhatsApp group link ({{pa_group}})." ]],
           "See [[organizers]]." ] }
       ],
-      related: ["cats", "home"]
+      related: ["cats", "home", "notifications"]
     },
     ar: {
       title: "الحيوانات الأليفة",
@@ -367,7 +370,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "افتح حيوانك واضغط {{pt_miss}}.",
             ["يظهر تنبيه في أعلى الحيوانات الأليفة لكل من في مجتمعك.", [
-              "يبقى حتى تعلّم حيوانك أنه وُجد." ]],
+              "يبقى حتى تعلّم حيوانك أنه وُجد.",
+              "يمكن أن يصل إشعار إلى الجيران أيضاً، وإليك عندما يرسل أحدهم مشاهدة: [[notifications#kinds]]." ]],
             ["يقوم {{pt_share}} بنسخ رسالة جاهزة لمجموعة واتساب للحيوانات.", [
               "أو اختر أي محادثة." ]] ]] ] },
         { id: "report-seeing", h: "إذا رأيت حيواناً مفقوداً", b: [
@@ -399,7 +403,7 @@ Object.assign(JC_HELP.text, {
             "رابط مجموعة واتساب للحيوانات ({{pa_group}})." ]],
           "انظر [[organizers]]." ] }
       ],
-      related: ["cats", "home"]
+      related: ["cats", "home", "notifications"]
     }
   },
 

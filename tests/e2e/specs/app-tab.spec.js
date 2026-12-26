@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { signIn, HUB_ALL_ON } = require("./backends");
-const { fakePush, KEY1, EP1 } = require("./push-backend");
+const { fakePush, openGroups, KEY1, EP1 } = require("./push-backend");
 
 const ALL_ON = Object.assign({}, CONFIG, { modules: HUB_ALL_ON });
 // BNO: two sections renamed by an organizer: a long word, and several words (40 characters is the limit)
@@ -41,12 +41,12 @@ const SCREENS = [["#appPush", "#pushSec", "notifications", "Notifications", "ا�
   ["#appFb", "#fbForm", "feedback", "Ideas & Feedback", "أفكار وملاحظات"]];
 const back = (page) => page.locator("#jcBackBtn");
 // BNO: every switch row whose name comes within 4 px of one of its buttons, or whose buttons are under 44 px or split over two lines
-const rowClashes = (page) => page.locator(".shellrows li").evaluateAll((ls) => ls.flatMap((l) => {
-  const btns = [...l.querySelectorAll("button")].map((b) => b.getBoundingClientRect()), r = document.createRange();
+const rowClashes = (page) => page.locator(".shellrows li, .shellrows .modhead").evaluateAll((ls) => ls.flatMap((l) => {
+  const btns = [...l.querySelectorAll("button:not(.nm button)")].map((b) => b.getBoundingClientRect()), r = document.createRange();   // .nm button: a group's heading holds its name
   r.selectNodeContents(l.querySelector(".nm"));
   const words = [...r.getClientRects()].filter((w) => w.width > 0);
   const near = words.some((w) => btns.some((b) => w.left < b.right + 4 && w.right > b.left - 4 && w.top < b.bottom && w.bottom > b.top));
-  const small = btns.some((b) => b.width < 44 || b.height < 44);
+  const small = [...l.querySelectorAll("button")].map((b) => b.getBoundingClientRect()).some((b) => b.width < 44 || b.height < 44);
   const split = new Set(btns.map((b) => Math.round(b.top))).size > 1;   // a row's buttons stay on one line
   return near || small || split ? [l.querySelector(".nm").textContent + (near ? " touches" : "") + (small ? " small" : "") + (split ? " split" : "")] : [];
 }));
@@ -119,6 +119,7 @@ for (const lang of ["en", "ar"]) {
       for (const [row, sec] of SCREENS) {
         await page.locator(row).click();
         await expect(page.locator(sec)).toBeVisible();
+        if (sec === "#pushSec") await openGroups(page);
         expect(await wide(), `${row} ${width}px`).toBe(0);
         if (sec !== "#fbForm") await expect(page.locator(sec + " .shellrows li button").first()).toBeVisible();
         if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${sec.slice(1)}-${lang}-${width}.png`, fullPage: true, style: "#tabbar{visibility:hidden}" });

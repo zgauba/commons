@@ -3,7 +3,7 @@
 // steps" link any more (SGN row 2). The push APIs are faked (push-backend.js fakePush); the flow is sgn-flow.js.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, HOME_V12_NO_PIN } = require("./stub");
-const { pushBackend, fakePush, EP1, KEY1 } = require("./push-backend");
+const { pushBackend, fakePush, EP1, KEY1, ORDER } = require("./push-backend");
 const { signUpToPin, sgnBackend, savePin, atCommonsHome } = require("./sgn-flow");
 
 const UA = {
@@ -63,9 +63,9 @@ test("Android Chrome: why + Turn On + ⋮ install steps (recommended), no link; 
   await page.locator("#loopOn").click();
   await expect(loop(page).locator("#loopState")).toHaveText("Notifications are on for this device.");
   expect(named(calls, "jc_push_subscribe")).toHaveLength(1);
-  const prefs = named(calls, "jc_push_prefs_set");
+  const prefs = named(calls, "jc_push_prefs_set_v2");
   expect(prefs).toHaveLength(1);
-  expect(prefs[0].args.p_kinds).toEqual(["event_open", "event_changed", "event_starting"]);
+  expect(prefs[0].args).toEqual({ p_kinds: ["event_open", "event_changed", "event_starting"], p_known: ORDER });
   await page.locator("#loopNext").click();
   await atCommonsHome(page);
 });
