@@ -798,7 +798,26 @@ No switch.
     - Weekly is too slow for urgent items (missing pet, booking cancelled, court in 1 hour): those rely on push and the in-app
       card. The digest becomes "your week": what is coming up, what still waits for you, what changed; drop anything already over.
     - The 2026-12-19 mockup's daily wording ("Your Commons day", "since yesterday's email", "One email a day") needs a weekly version.
-    - Check Resend's current free limits (last recorded: 100 a day, 3,000 a month) before building.
+    - Resend free limits checked 2026-12-26: 100 a day, 3,000 a month; over that an email is refused, not queued. The day resets at
+      midnight UTC. At the last read, 5 emails had gone out this month.
+  - **How the digest is built and sent** (Zeeshan's ideas, 2026-12-26; nothing decided until the digest's `/plan-change`):
+    - **One layout with every section, empty sections left out** (Zeeshan: "all sections that pull content from our database but if a
+      section for a user doesn't have info it automatically blanks out the section"). Claude recommends our own database builds each
+      person's finished email, so any sender can send it. All sections empty: no email (rule 3).
+    - **Staggered** (Zeeshan, from an earlier Google Sheets sender: "so they wouldn't all go at the same time"): over the week, and
+      within the day in small batches (e.g. 5 every 10 minutes); a few readers first, more each week.
+    - **A queue that empties itself** (Zeeshan: "once it sends, it would purge the list"): kept in our database, not a Google Sheet,
+      so there is no second copy of residents' data.
+    - **Sender, proposed:** Resend's normal sending at launch, up to 80 a day (about 560 weekly readers); then Amazon SES ($0.10 to
+      $0.16 per 1,000; Amazon approves the account first). Google Workspace dropped: Zeeshan doesn't pay for it.
+    - **Resend Broadcasts, to try first:** separate from the 100 a day, unlimited emails to 1,000 contacts a month, free. Its docs show
+      per-reader values with a fallback, but no if/else, and don't say whether a value may hold HTML or how long it may be. Try
+      it with test contacts. It would store readers' addresses, and any per-person values, at Resend: Privacy Policy, and account deletion.
+    - **Count check instead of a nightly job** (Zeeshan asked for one): Resend returns the running count with each email sent through
+      its API. Proposed: a phone notification to Zeeshan at 80 in a day, and the count in App Health (rule 10).
+    - One-tap unsubscribe in every email; pause sending when bounces or spam reports climb (Resend's limits: 4% and 0.08%).
+    - Consider its own subdomain, so digest complaints don't hurt password resets (Resend's free plan allows 3 domains).
+    - Test with made-up readers: everything on, one section only, nothing to say, Arabic, very long lists.
 - **MHA: My Home → App becomes a list of rows** (Zeeshan 2026-12-26: "the App section in my home is becoming too big and we may
   need to treat it the same as organizer tools > community"). Pre-launch; Claude recommends building it **before NTF-a**, because NTF
   adds 19+ switches to this tab.
