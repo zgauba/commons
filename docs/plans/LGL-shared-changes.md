@@ -62,7 +62,9 @@ New keys `hv2_fy_open_*`, `hv2_fy_then_*`, `hv2_fy_sep`, `hv2_fy_and`, `hv2_fy_e
 no longer used: `hv2_fy_empty_m_todo`, `hv2_fy_empty_m_mk`, `hv2_fy_empty_m_todo_mk`. `hv2_fy_empty_m` is unchanged.
 **Test:** `strings-parity.spec.js`, `home-v2.spec.js`.
 
-## Not applied: status edits at integration
+## Status edits at integration
+
+S4, S5 and S8 applied 2026-12-26 at integration. S6 and S7 wait for rows 6 and 7 (the real backup email, after the merge).
 
 | # | File, location | Before | After |
 |---|---|---|---|

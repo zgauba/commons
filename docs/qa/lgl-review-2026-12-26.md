@@ -33,5 +33,5 @@ Cats road incidents have no photo picker.
 - Full suite and WebKit: in CI.
 
 ## Open
-- Row 6: a real failure email from the Mac mini.
-- Zeeshan's review of the wording and the shared changes.
+- Row 6: a real failure email from the Mac mini, after the merge (re-agreed 2026-12-26), with row 7.
+- Approved by Zeeshan 2026-12-26: the photo wording and the For You lines (S1, S2).
