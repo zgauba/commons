@@ -4,9 +4,12 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { signIn, HUB_ALL_ON } = require("./backends");
-const { fakePush, KEY1 } = require("./push-backend");
+const { fakePush, KEY1, EP1 } = require("./push-backend");
 
 const ALL_ON = Object.assign({}, CONFIG, { modules: HUB_ALL_ON });
+// BNO: two sections renamed by an organizer: a long word, and several words (40 characters is the limit)
+const LONG_NAMES = Object.assign({}, ALL_ON, { labels: { pets: { name: { en: "Neighbourhoodcompanions", ar: "والمستلزماتالمنزلية" } },
+  bookings: { name: { en: "Courts, Halls and Barbecue Places", ar: "الملاعب والقاعات وأماكن الشواء" } } } });
 const ORGANIZER = Object.assign({}, MEMBER, { admin_scopes: ["events"] });
 const ar = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
 
@@ -37,6 +40,16 @@ const SCREENS = [["#appPush", "#pushSec", "notifications", "Notifications", "ا�
   ["#appBar", "#shellSec", "bar", "Bottom Bar & Start Page", "الشريط السفلي وصفحة البداية"],
   ["#appFb", "#fbForm", "feedback", "Ideas & Feedback", "أفكار وملاحظات"]];
 const back = (page) => page.locator("#jcBackBtn");
+// BNO: every switch row whose name comes within 4 px of one of its buttons, or whose buttons are under 44 px or split over two lines
+const rowClashes = (page) => page.locator(".shellrows li").evaluateAll((ls) => ls.flatMap((l) => {
+  const btns = [...l.querySelectorAll("button")].map((b) => b.getBoundingClientRect()), r = document.createRange();
+  r.selectNodeContents(l.querySelector(".nm"));
+  const words = [...r.getClientRects()].filter((w) => w.width > 0);
+  const near = words.some((w) => btns.some((b) => w.left < b.right + 4 && w.right > b.left - 4 && w.top < b.bottom && w.bottom > b.top));
+  const small = btns.some((b) => b.width < 44 || b.height < 44);
+  const split = new Set(btns.map((b) => Math.round(b.top))).size > 1;   // a row's buttons stay on one line
+  return near || small || split ? [l.querySelector(".nm").textContent + (near ? " touches" : "") + (small ? " small" : "") + (split ? " split" : "")] : [];
+}));
 const go = async (page, row) => { await back(page).click(); await page.locator(row).click(); };
 
 // row 1
@@ -88,7 +101,8 @@ for (const lang of ["en", "ar"]) {
     });
   }
   test(`MHA row 3: rows at least 56 px high, chevron mirrored in Arabic, nothing cut off at 320 and 375 px, list and screens (${lang})`, async ({ page }) => {
-    await open(page, { me: ORGANIZER, lang });
+    await fakePush(page, { existing: { endpoint: EP1, key: KEY1 } });
+    await open(page, { me: ORGANIZER, lang, config: process.env.SHOT_DIR ? ALL_ON : LONG_NAMES, push: { public_key: KEY1, this_device: true, devices: 1, kinds: ["event_open"] } });
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     for (const width of [320, 375]) {
       await page.setViewportSize({ width, height: 700 });
@@ -106,6 +120,9 @@ for (const lang of ["en", "ar"]) {
         await page.locator(row).click();
         await expect(page.locator(sec)).toBeVisible();
         expect(await wide(), `${row} ${width}px`).toBe(0);
+        if (sec !== "#fbForm") await expect(page.locator(sec + " .shellrows li button").first()).toBeVisible();
+        if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${sec.slice(1)}-${lang}-${width}.png`, fullPage: true, style: "#tabbar{visibility:hidden}" });
+        else expect(await rowClashes(page), `${row} ${width}px`).toEqual([]);
         await back(page).click();
       }
     }

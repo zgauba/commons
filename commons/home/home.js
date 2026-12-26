@@ -481,11 +481,11 @@ function shellDirty(){ return !!shellDraft && JSON.stringify(shellPicked(shellDr
 function shellLi(k, i, d){
   var dest = jcDest(k), name = jcDestLabel(dest), on = d.on.indexOf(k) >= 0;
   return '<li data-dest="' + esc(k) + '"><span class="nm">' + jcIcon(dest.icon, 20) + '<span dir="auto">' + esc(name) + '</span></span>' +
-    '<button type="button" class="sw" role="switch" data-act="toggle" aria-checked="' + on + '" aria-label="' +
+    '<span class="acts"><button type="button" class="sw" role="switch" data-act="toggle" aria-checked="' + on + '" aria-label="' +
       esc(jcFmt("set_show", { x: name })) + '"' + (!on && d.on.length >= jcBarMax(me()) ? ' disabled' : '') + '>' +
       esc(jcT(on ? "set_on" : "set_off")) + '</button>' +
     '<button type="button" class="mv" data-act="up" aria-label="' + esc(jcFmt("set_up", { x: name })) + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-    '<button type="button" class="mv" data-act="down" aria-label="' + esc(jcFmt("set_down", { x: name })) + '"' + (i === d.order.length - 1 ? ' disabled' : '') + '>↓</button></li>';
+    '<button type="button" class="mv" data-act="down" aria-label="' + esc(jcFmt("set_down", { x: name })) + '"' + (i === d.order.length - 1 ? ' disabled' : '') + '>↓</button></span></li>';
 }
 function shellHtml(){
   if (!shellDraft) shellDraft = shellFromSaved();

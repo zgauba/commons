@@ -43,3 +43,5 @@ The screen and Help now use `mha_bar` ("Bottom Bar & Start Page", `strings/mha.j
   - [repo] **My Home → App is a list of rows (MHA, 2026-12-26):** `commons/home/home.js` draws `ul.setrows` (`jcSetRowHtml`): Organizer Tools (any admin role) · Notifications · Bottom Bar & Start Page · Ideas & Feedback. The last three open their own screen with `jcBack`; `appScreen` is the address's `#notifications` / `#bar` / `#feedback`, kept so a reload stays there. Unsaved bar choices and a half-written message hold off the auto-update from any My Home screen (`holdReload`). Strings pack `commons/assets/strings/mha.js`, loaded by 28 pages.
   ```
 - Why: the manifest describes the App tab nowhere else. Proof: `app-tab.spec.js`.
+
+Applied 2026-12-26 with BNO: S1 (Zeeshan: "Yes"), S2 and S3.

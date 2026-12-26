@@ -176,7 +176,6 @@ var JC_STRINGS = {
     tab_my_home: "My Home",
     /* R3a: your bar + start page + "Save as an app" (My Home → App) */
     tab_admin: "Organizer",
-    set_title: "Bottom bar and start page",
     set_help: "Choose up to {n} buttons for the bar at the bottom of the screen, and their order. My Home is always there, last.",
     set_show: "Show {x} in the bar",
     set_on: "Shown",
@@ -489,7 +488,6 @@ var JC_STRINGS = {
     tab_my_home: "منزلي",
     /* R3a — DRAFT Arabic, pending review */
     tab_admin: "التنظيم",
-    set_title: "الشريط السفلي وصفحة البداية",
     set_help: "اختر حتى {n} أزرار للشريط أسفل الشاشة، وترتيبها. يبقى «منزلي» دائماً في آخره.",
     set_show: "إظهار {x} في الشريط",
     set_on: "ظاهر",
