@@ -812,7 +812,15 @@ No switch.
       $0.16 per 1,000; Amazon approves the account first). Google Workspace dropped: Zeeshan doesn't pay for it.
     - **Resend Broadcasts, to try first:** separate from the 100 a day, unlimited emails to 1,000 contacts a month, free. Its docs show
       per-reader values with a fallback, but no if/else, and don't say whether a value may hold HTML or how long it may be. Try
-      it with test contacts. It would store readers' addresses, and any per-person values, at Resend: Privacy Policy, and account deletion.
+      it with test contacts (below). It would store readers' addresses, and any per-person values, at Resend: Privacy Policy, and account deletion.
+    - **Broadcasts with ready-made sections** (Zeeshan 2026-12-26: "Pre-render the entire HTML block on your backend"): our database
+      writes each section's HTML into a value on the contact, `{{{contact.<name>|}}}` places it, no value means no section.
+      Resend's own guide recommends this for Templates; for Broadcasts it is likely but not documented. Clear a value with `null`,
+      not `""`. 2,000 characters is the documented limit for Template values; none is stated for contact values. Risk: a failed
+      update sends last week's section again, so every update is confirmed before sending.
+    - **First step of the digest plan:** one test Broadcast to three of our own addresses: a formatted section, nothing, and
+      over 2,000 characters in Arabic; change one value after scheduling, to see which version arrives.
+    - Whatever the sender, clean up text residents typed (listing titles, pet names) before it goes into an email.
     - **Count check instead of a nightly job** (Zeeshan asked for one): Resend returns the running count with each email sent through
       its API. Proposed: a phone notification to Zeeshan at 80 in a day, and the count in App Health (rule 10).
     - One-tap unsubscribe in every email; pause sending when bounces or spam reports climb (Resend's limits: 4% and 0.08%).
@@ -826,7 +834,9 @@ No switch.
     `commons/admin/core.js`, shared rather than copied): Organizer Tools · Notifications · Bottom Bar · Ideas & Feedback, each on
     its own screen; notification switches grouped by module; the digest settings go under Notifications.
   - Keep working: `?tab=app#notifications`, `?tab=app#feedback`, the For You notifications card, the **?** Help link; update Help
-    in English and Arabic. Needs `/plan-change`.
+    in English and Arabic.
+  - ✓ **Built and live 2026-12-26** (#221, `docs/plans/MHA-contract.md`): rows, each on its own screen; the address names the
+    screen (`?tab=app#notifications`, `#bar`, `#feedback`) and a reload stays on it. Digest settings come with the digest.
   - **Build order:** MHA → NTF-a → NTF-b → NTF-c → digest.
 - **The Community, plan checked 2026-12-26** (Zeeshan: "check & confirm plans for The Community module"). Live: Map, Homes, Info,
   Suggest Info, and the places database (CMP-a). Not built: CMP-b map + Places, CMP-c Report Status, CMP-d Organizer Tools (order
