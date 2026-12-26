@@ -7,9 +7,9 @@ Zeeshan's words, 2026-12-26: "we need to make sure all modules have all the appr
 ## The five notifications
 | Notification | Goes to | When | On the phone (EN) |
 |---|---|---|---|
-| Booking cancelled | The home that booked | An organizer blocks, retires or unpublishes the court. Not when the household cancels, or leaves its home | "<Court>": "Your booking on <Sat 17 Jan, 17:00> was cancelled." |
-| Court in 1 hour | The home that booked | About an hour before (45 to 75 minutes; at 07:00 for a booking that starts before 08:00). None for a start from 23:00 up to and including 07:00 | "<Court>": "Your booking starts at <18:00>." |
-| Missing pet | Everyone with it on, except the pet's own home | 5 minutes after a pet is marked missing | "<Luna> is missing": "Have you seen this <cat>? Tap to help." |
+| Booking cancelled | The home that booked | An organizer cancels that booking, or blocks, retires or unpublishes the court. Not when the household cancels, or leaves its home | "<Court>": "Your booking on <Sat 17 Jan, 17:00> was cancelled." |
+| Court in 1 hour | The home that booked | About an hour before (60 minutes for a start on the quarter hour, 44 to 74 at most; at 07:00 for a booking that starts before 08:00). None for a start from 23:00 up to and including 07:00 | "<Court>": "Your booking starts at <18:00>." |
+| Missing pet | Everyone with it on, except the pet's own home | 5 minutes after a pet is marked missing. At most two pets a day from one home or one person | "<Luna> is missing": "Have you seen this <cat>? Tap to help." |
 | Someone saw your pet | The pet's home, except whoever sent the sighting | 5 minutes after a sighting; several become one | "<Max> was seen": "A neighbour sent a sighting. Tap to see it." |
 | Found | Those whose phone got the missing alert in the last 7 days | 5 minutes after the pet is marked found | "<Max> has been found": "Thanks for looking." |
 
@@ -30,6 +30,12 @@ Zeeshan's words, 2026-12-26: "we need to make sure all modules have all the appr
 | 12 | The Notifications screen says what is sent and when. Every notification, the four Events ones included, has its name and under it the line from "What the screen says" below, in English and Arabic. The list can be read before notifications are turned on. Above it: "Nothing is sent between 22:00 and 07:00. It waits until 07:00, unless it is out of date by then." Every line and that sentence are true for every kind, and an early or late booking that gets no reminder is named in its line | `push.spec.js`: the exact line for every kind and the exact sentence above (fails if one is missing or the early and late booking exception is not said), before and after Turn On, EN and AR. SQL slice: the times in the lines match the database's; for each of the nine kinds, one queued at night waits until 07:00, and one out of date by then (an event or booking that starts first, a pet found) is never sent | |
 | 13 | The same rule is written down for the digest, whose settings don't exist yet: `docs/plans/ROADMAP.md`'s digest entry says its settings must list what is in the email, which day and about what time it comes, and that no email is sent when there is nothing to say | Read the entry on this branch | |
 | 14 | Post-merge: on Zeeshan's phone, in e2e, a missing pet marked by another account arrives and opens that pet | Zeeshan's check | |
+| 15 | Each section's heading in Notifications opens and closes its list. All start closed, several can be open at once, and a closed heading still says how many are on ("2 of 3 on"). The all-on / all-off switch works without opening the list, and a group stays as it was left when a switch is saved. Works by tap and by keyboard | `push-groups` spec, EN and AR, Chromium and WebKit; pictures closed and open at 320 and 375 px | |
+
+Re-agreed 2026-12-26 (Zeeshan): #15 added: "we should make each module heading of the notifications like an accordion, so it can be expanded and contracted". Rows 7, 11 and 12 keep their bars; row 12's lines are read after opening a section.
+Re-agreed 2026-12-26 (self): #1, #12: "Booking cancelled" also covers an organizer cancelling one booking (Admin → Courts), which the list had missed; its line now says so. Tighter: one more case that must notify.
+Re-agreed 2026-12-26 (self): #1, #3, #12: after the security and database reviews, at most two different pets a day from one home reach the neighbours' phones (a third still shows in Pets), and the missing line says so; an alert on its way is never queued twice; the reminder is an hour before, not up to 75 minutes. Tighter: less flooding.
+Re-agreed 2026-12-26 (self): #8: someone who has switched every notification off keeps everything off. Tighter: keeps an earlier choice the first version would have changed.
 
 ## What the screen says
 | Notification | Line under its name |
@@ -38,9 +44,9 @@ Zeeshan's words, 2026-12-26: "we need to make sure all modules have all the appr
 | Your event's date or time changes | About 10 minutes after the change, if your home is signed up. |
 | Your event starts in about 2 hours | About 2 hours before, if your home is signed up. |
 | Organizer to-dos for Events | About 10 minutes after something needs an organizer. |
-| Your booking is cancelled | Within a few minutes, when an organizer closes the court. Not when your household cancels. |
+| Your booking is cancelled | Within a few minutes, when an organizer cancels it or closes the court. Not when your household cancels. |
 | Your booking starts in about 1 hour | About 1 hour before. No reminder if you booked less than 90 minutes ahead, or if it starts between 23:00 and 07:00. |
-| A pet is missing | About 5 minutes after a neighbour marks their pet missing. At most once a day for each pet. |
+| A pet is missing | About 5 minutes after a neighbour marks their pet missing. At most once a day for each pet, and two pets a day from one home. |
 | Someone saw your pet | About 5 minutes after a neighbour sends a sighting. |
 | A missing pet is found | About 5 minutes after, if you were alerted in the last 7 days. |
 
@@ -71,4 +77,5 @@ Decided (Claude): no reminder when the booking was made less than 90 minutes bef
 | An app page left open from before saves the old list and drops the new kinds | The save keeps any kind the page didn't know about; tested |
 | Rewriting the live sender's claim step breaks Events | Start from the live version; row 9 |
 | The reminder job stops unnoticed | Failures go to App Health, as "starting soon" does |
+| Someone gets round the two-pets limit with a new account | Accepted before launch: a full sign-up each time, and organizers see it |
 | The database goes live before the sender knows the new texts | Sender first, then the migration, then the app |

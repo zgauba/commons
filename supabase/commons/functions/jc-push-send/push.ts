@@ -6,7 +6,8 @@ export type Lang = "en" | "ar";
 export type DeviceResult = "ok" | "gone" | "fail" | "transient" | "too_large" | "bad_device";
 export type RowOutcome = "sent" | "failed" | "too_large" | "retry" | "release";
 
-export interface Item { id: number; kind: string; ref: string; n: number; title_en?: string | null; title_ar?: string | null }
+export interface Item { id: number; kind: string; ref: string; n: number; title_en?: string | null; title_ar?: string | null;
+                        species?: string | null; at?: string | null }   // NTF-a: pets / courts; at = community-local "YYYY-MM-DDTHH:MM"
 export interface Device { id: string; endpoint: string; p256dh: string; auth: string; lang: string }
 export interface Person { items: Item[]; devices: Device[] }
 // The shape agreed with the service worker (WP-b). Never change it without Lane A.
@@ -38,6 +39,8 @@ export const BUDGET_MS = 90000;         // stop starting new people after 90 s (
 const NONCE = /^[0-9a-f]{48}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EVENT_KINDS = ["event_open", "event_changed", "event_starting"];
+const BOOKING_KINDS = ["booking_cancelled", "booking_soon"];
+const PET_KINDS = ["pet_missing", "pet_seen", "pet_found"];
 // The same push services jc_push_subscribe allows (WP-a): re-checked here so no other write path can aim the sender
 // at an arbitrary URL (security review L2).
 const PUSH_HOSTS = ["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"];
@@ -59,6 +62,15 @@ const TEXT = {
     todo_many: "{n} new organizer to-dos",
     updates: "{n} updates on Commons",
     update: "There's an update on Commons.",
+    court: "Your court booking",
+    booking_cancelled: "Your booking on {day}, {time} was cancelled.",
+    booking_soon: "Your booking starts at {time}.",
+    pet_missing_title: "{name} is missing", pet_missing: "Have you seen this {species}? Tap to help.",
+    pet_seen_title: "{name} was seen", pet_seen: "A neighbour sent a sighting. Tap to see it.",
+    pet_found_title: "{name} has been found", pet_found: "Thanks for looking.",
+    species: { cat: "cat", dog: "dog", bird: "bird", rabbit: "rabbit", other: "pet" } as Record<string, string>,
+    days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
   },
   ar: {
     brand: "كومنز",
@@ -70,10 +82,36 @@ const TEXT = {
     todo_many: "مهام جديدة للمنظمين: {n}",
     updates: "تحديثات جديدة على كومنز: {n}",
     update: "هناك تحديث على كومنز.",
+    court: "حجز الملعب",
+    booking_cancelled: "أُلغي حجزك يوم {day}، {time}.",
+    booking_soon: "يبدأ حجزك الساعة {time}.",
+    // the pet's sex often isn't known: the titles need no agreement with the name
+    pet_missing_title: "حيوان أليف مفقود: {name}", pet_missing: "هل رأيت {species}؟ اضغط للمساعدة.",
+    pet_seen_title: "مشاهدة جديدة: {name}", pet_seen: "أرسل أحد الجيران مشاهدة. اضغط لعرضها.",
+    pet_found_title: "تم العثور على {name}", pet_found: "شكراً لمساعدتك في البحث.",
+    species: { cat: "هذه القطة", dog: "هذا الكلب", bird: "هذا الطائر", rabbit: "هذا الأرنب", other: "هذا الحيوان" } as Record<string, string>,
+    days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
+    months: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
   },
 };
 
-// Built from the live rows the claim returns: the event's title and a fixed sentence, nothing about residents.
+// One line, at most `max` characters, by code point: no split emoji. Invisible and direction-changing characters go
+// (security review L3), except the two joiners that emoji and some scripts need.
+const clean = (s: string | null | undefined, max: number) =>
+  Array.from((s ?? "").replace(/\s+/g, " ").replace(/(?![\u200c\u200d])[\p{Cc}\p{Cf}]/gu, "").trim()).slice(0, max).join("").trim();
+
+// "YYYY-MM-DDTHH:MM", already in the community's time zone → { day: "Sat 17 Jan", time: "17:00" }; null if it isn't one.
+// Written out here rather than with Intl, so the phone text never changes with the runtime's language data.
+function localTime(at: string | null | undefined, t: { days: string[]; months: string[] }): { day: string; time: string } | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(at ?? "");
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  if (isNaN(d.getTime()) || d.getUTCDate() !== +m[3]) return null;
+  return { day: `${t.days[d.getUTCDay()]} ${d.getUTCDate()} ${t.months[d.getUTCMonth()]}`, time: m[4] };
+}
+
+// Built from the live rows the claim returns: the event's, court's or pet's name and a fixed sentence,
+// nothing about residents.
 export function buildPayload(items: Item[], lang: string): Payload {
   const t = lang === "ar" ? TEXT.ar : TEXT.en;
   const count = (x: number) => String(Math.max(1, Math.floor(Number(x) || 1)));
@@ -88,10 +126,23 @@ export function buildPayload(items: Item[], lang: string): Payload {
              url: "/admin/?tab=events", tag: "event_todo" };
   }
   if (EVENT_KINDS.includes(it.kind) && UUID.test(it.ref)) {
-    const raw = (lang === "ar" && it.title_ar ? it.title_ar : it.title_en) || "";
-    const title = Array.from(raw.replace(/\s+/g, " ").trim()).slice(0, 80).join("") || t.brand;   // by code point: no split emoji
+    const title = clean(lang === "ar" && it.title_ar ? it.title_ar : it.title_en, 80) || t.brand;
     return { title, body: t[it.kind as "event_open" | "event_changed" | "event_starting"],
              url: "/events/?id=" + it.ref, tag: it.kind + ":" + it.ref };
+  }
+  if (BOOKING_KINDS.includes(it.kind) && UUID.test(it.ref)) {
+    const when = localTime(it.at, t);
+    const title = clean(lang === "ar" && it.title_ar ? it.title_ar : it.title_en, 80) || t.court;
+    const body = when ? t[it.kind as "booking_cancelled" | "booking_soon"].replace("{day}", when.day).replace("{time}", when.time) : t.update;
+    return { title, body, url: "/bookings/", tag: it.kind + ":" + it.ref };
+  }
+  if (PET_KINDS.includes(it.kind) && UUID.test(it.ref)) {
+    const kind = it.kind as "pet_missing" | "pet_seen" | "pet_found";
+    const name = clean(it.title_en, 40);   // jc_pets caps it at 40
+    // a function, not a string: "$&" typed into a pet's name stays as typed
+    const title = name ? t[`${kind}_title`].replace("{name}", () => name) : t.brand;
+    const species = Object.hasOwn(t.species, it.species ?? "") ? t.species[it.species!] : t.species.other;
+    return { title, body: t[kind].replace("{species}", species), url: "/pets/?pet=" + it.ref, tag: kind + ":" + it.ref };
   }
   if (it.kind === "test") return { title: t.brand, body: t.test, url: "/home/", tag: "test" };
   return { title: t.brand, body: t.update, url: "/home/", tag: "updates" };   // a kind this file doesn't know yet
