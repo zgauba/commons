@@ -10,12 +10,12 @@
 
 ## The launch rule
 
-**Events-first launch (Zee 2026-12-09, Decisions below):** Commons launches to Jubail residents for **Haq al Laila
-(≈ Sat 23 Jan 2027) with Events alone**, once the Events launch path below is built and the launch gate (R8) passes.
-Every other module (Courts, Pets, Community Cats, The Community, Marketplace) stays off at launch and is switched on
-later by Jubail's community admins (AM-1), each when it is built and checked. The launch gate is still the **last**
-step before residents. The `e2e` test community stays the place to try everything; Jubail's modules stay OFF until R8.
-(Replaces "no launch until the full app is built", 2026-11-06.)
+**Every module at launch (Zeeshan 2026-12-26: "all need to be there for launch", the parcel alert included):** Commons launches
+to Jubail residents with Events, Courts, Pets, Community Cats, The Community (map with places, parcel alert), Marketplace and
+Borrow switched on, each with its phone notifications, plus the digest email, once all of it is built and the launch gate (R8)
+passes. The launch gate is still the **last** step before residents. The `e2e` test community stays the place to try
+everything; Jubail's modules stay OFF until R8. The launch date is Zeeshan's call.
+(Replaces "Events alone at launch", 2026-12-09. Older lines below that say Events-first or "after the Events launch" are history.)
 
 ## Build order (re-cut 2026-12-10 for the Events-first launch)
 
@@ -31,7 +31,7 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 6 | **Feature batch before launch prep** (Zeeshan 2026-12-14: "I do not want to get into R7 or R8 before we have [these] done … as quickly as possible", in parallel where possible): **R6 The Community**, **Pets profile v2**, **MK Marketplace** (Zeeshan 2026-12-14: in this batch too), then **Commons home v2** last (its tiles and "For you" draw on the other three) | "R6", "Pets profile v2", "MK", "Commons home v2" | ✓ done 2026-12-15: PV2 (#53, #56, #58), R6 (#54, #57, #63), MK (#55, #59, #60, #61, #62), HV2 (#66, #67, #68); lane integration PR closes it (shared changes applied, lane markers removed) |
 | 7 | **Web push notifications** (Zeeshan 2026-12-15: before launch) | "Web push notifications" | plan written 2026-12-15 (`docs/plans/WP-plan.md`: WP-a DB → WP-b service worker + Notifications → WP-c sender → WP-d Events kinds); **WP-a ✓ applied live 2026-12-15** (`20261216090000 wpa_push_subs`, `docs/plans/WP-a-contract.md`); WP-b ✓, WP-c ✓ applied live 2026-12-16; **WP-d ✓ applied live 2026-12-16** (`20261216150000 wpd_event_pushes` + `20261216160000 wpd_drop_over_cap`, `docs/plans/WP-d-contract.md`): Events kinds queue; device check by Zeeshan pending (contract row 9) |
 | 8 | R7, Events-launch slice (list below), incl. the **Help site** (Zeeshan 2026-12-15: before launch) | "R7", "Help site" | in progress; order set 2026-12-22 (below the table). **Checked against code and the live migration list, 2026-12-25.** Done: Help site (#130, #131), Help entry points HLF (#136), server-side consent gate CGT (#129, live), admin.js split ADS (#123), Platform metrics MET-b (#118), first-run messages FRM-a to FRM-d (#187, #194, #196, #199), re-consent RCN (#195, #200), stacked logo HDS (#167), help-copy review for Events (HCR, #206), RBR stage 1 (#204). Still open: RBR stage 2 and stage 3 (each on Zeeshan's go), the R8 work, then CMP-b / CMP-c / CMP-d |
-| 9 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
+| 9 | R8 launch gate, with **every module** switched on for Jubail (Zeeshan 2026-12-26) | "R8" | |
 
 **Order set by Zeeshan, 2026-12-22:** test cleanups (TCL) → **APP** → **FBR-b** → **EVL**, with NTB3 and first-run messages beside them → **batch 6 fully merged** (FRM-b, FRM-c, FRM-d, RCN-a, RCN-b) → **RBR stage 1, the rebrand** (Zeeshan 2026-12-23: next after batch 6, before any R8 work; stage 1 built 2026-12-25, see its entry under R7) → the R8 work → **RBR stage 2, light mode** (Zeeshan agreed this order 2026-12-25; starting it still needs Zeeshan's own go) → **CMP-b / CMP-c / CMP-d** (Zeeshan: "CMP needs to be done... but lets do it after R8"). CMP is still pre-launch: it is built after the R8 work and before residents are invited. **Zeeshan sets the launch date** ("I decide when the launch is"); no item is cut or moved to after launch to meet a date. **Status 2026-12-23:** TCL ✓ (#174), APP ✓ (#176), MH3 ✓ (#178, My Home tabs Household · App · Account), NTB3 ✓ (#179); FBR-b ✓ (#181); EVL ✓ (#183); B5 ✓ (#185: Privacy Policy 1.1, consent version 2026-12-23, in force 2026-12-26 00:00 UTC); FRM-a ✓ (#187); next FRM-b, with FRM-c / FRM-d beside it (`docs/plans/FRM-plan.md`). Batch 6 in flight 2026-12-23: PTT #193, FRM-b #194, RCN-a #195, FRM-c #196; FRM-d and RCN-b after RCN-a is live. Then RBR stage 1. **Status 2026-12-24: batch 6 done** (FRM-b #194, FRM-c #196, RCN-a #195 live, RCN-b #200 live and checked on a live account, FRM-d #199; follow-up #201: the consent screen shows one general line, not per-version detail; lane markers and worktrees removed). Next: RBR stage 1 (started 2026-12-25, "RBR" under R7). Small leftovers: refresh `docs/qa/frm-c` Community intro screenshots (old row wording); `tests/e2e/real-backend.smoke.js` never ticks the join consent box (run by hand only, so it can no longer join).
 
@@ -43,7 +43,7 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 (resident user guide + organizer guide; replaces the separate organizer guide item) · ~~Halloween site retirement~~ (site gone: zgauba.github.io private, Zeeshan 2026-12-19; only the SignalPost `jh_` data deletion is left, his call when) · ~~free-tier decision~~ stay on Free (Zeeshan 2026-12-19) · ~~CNS server-side consent gate~~ ✓ CGT 2026-12-19 (#129, live; R8 "Legal pack").
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
-**After the Events launch, in order** (each switched on for Jubail through AM-1 when ready): Cats pre-launch work
+**Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
 (CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
 **PN parcel alert** (Zeeshan 2026-12-16: push + Commons home card + digest email; built once WP-c is live, switched on together with The Community; detail under
 "Parcel notice") → switch on The Community, Pets v2, Marketplace and Commons home v2 (built in step 6) → help-copy review
@@ -776,7 +776,7 @@ No switch.
 - **Daily only for the first version** (rule 6's weekly option later).
 
 ### Web push notifications (self-hosted)  ·  DB + app  ·  Zeeshan 2026-12-15  ·  **→ pre-launch, build order step 7** (Zeeshan 2026-12-15: "notifications need to be prior to launch")  ·  needs `/plan-change`  ·  ✓ **built, live 2026-12-16** (WP-a `20261216090000`, WP-b #80, WP-c #81 and #84, WP-d #88 with `20261216150000` and `20261216160000`); still open: Zeeshan's check on his own phone (`docs/plans/WP-d-contract.md` row 9)
-- **Launch scope:** Events is the only module on at launch, so v1 pushes are Events ones (decide the list at the plan,
+- **Launch scope (as of 2026-12-15; every module since 2026-12-26, see NTF):** Events is the only module on at launch, so v1 pushes are Events ones (decide the list at the plan,
   e.g. sign-up opens for an event, a change to an event you signed up for, organizer to-dos). Each module adds its own
   kinds when it switches on (Borrow return-by, stray reports, Parcel notice, Cats vet reminders).
 - ~~**Daily digest email stays after launch** (it needs R8's custom SMTP)~~ (replaced 2026-12-26: the digest is before launch, see NTF); push is the launch-day channel.
@@ -812,8 +812,11 @@ No switch.
 - **The Community, plan checked 2026-12-26** (Zeeshan: "check & confirm plans for The Community module"). Live: Map, Homes, Info,
   Suggest Info, and the places database (CMP-a). Not built: CMP-b map + Places, CMP-c Report Status, CMP-d Organizer Tools (order
   unchanged: after light mode, before launch), and PN parcel alert (needs its own `/plan-change`).
-  - **Open for Zeeshan:** the launch rule above says Events alone at launch, with The Community and PN after it. On 2026-12-26
-    Zeeshan said "all will be switched on". If that means at launch, the rule changes and PN moves before launch. Not changed yet.
+  - **Answered (Zeeshan 2026-12-26):** "Yes even parcel alert needs to be launched ... all need to be there for launch". The
+    launch rule at the top is changed; PN is before launch.
+  - **Order proposed (Claude), to confirm:** R8 build work → MHA → NTF-a → NTF-b → NTF-c → light mode → CMP-b → CMP-c → CMP-d →
+    PN → digest → Cats import, help check of every module, launch gate. PN and the digest come late because both use The
+    Community and every notification kind.
 The free, first-party **real-time** channel; email (above) stays the safety net and the digest. Together they are the
 "notification channel" that Parcel notice, Borrow return reminders, stray-report alerts and Cats vet reminders wait on.
 - **How:** standard Web Push with our own VAPID keys (private key in Vault). A resident taps **Turn On Notifications**
@@ -1226,8 +1229,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   - ✓ Pets list: the "Please don't feed me" chip wrapped to two lines inside its pill. Done in R8F (#96, 2026-12-17): it still wraps on a phone, in a tidy rounded box with every word shown.
   - **Remove the `e2e` sample data and the fake "Sample Neighbour" auth user** (`docs/architecture.md`, "e2e sample
     data"): "(sample)" listings, loans, Info pages, the sample event and booking, the stray report, PV2 pet fields.
-- **Events only** switched on for Jubail (Events-first launch); invites go out. Other modules later, one at a time,
-  by Jubail's community admins (AM-1).
+- **Every module** switched on for Jubail (Zeeshan 2026-12-26; was Events only); invites go out.
 
 ## After launch
 
@@ -1271,7 +1273,7 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
   that"). **Where the alert shows (Zeeshan 2026-12-16):** as a web push notification, as a card on the Commons home
   (home v2, built), and in the daily digest email (the digest is on this "After launch" list and not built yet: PN's digest
   part ships when the digest does; push and home card don't wait for it). No "My parcel is missing" ask, no "share my home's location", no found-parcels board. Its own change, **PN**, built after WP-c (the
-  sender) as a new notification kind; ships after the Events launch, when The Community switches on for Jubail (its slot:
+  sender) as a new notification kind; **before launch since 2026-12-26**; was: ships after the Events launch, when The Community switches on for Jubail (its slot:
   the build order's "After the Events launch" list, before "switch on The Community", not this open-ended list). Needs its own `/plan-change`
   (who can alert whom, rate limit, what the alert says, a home that hasn't turned on notifications).
 
@@ -1392,7 +1394,7 @@ Supabase Free keeps no backups, so BKP builds our own. Contracts: `docs/plans/BK
 
 ## Decisions (2026-12-09)
 
-- **Haq al Laila (≈ 23 Jan 2027): launch Commons with Events alone** (Zee 2026-12-09, option a). The other modules
+- **Replaced 2026-12-26 by "every module at launch" (launch rule, top).** Was: Haq al Laila (≈ 23 Jan 2027): launch Commons with Events alone (Zee 2026-12-09, option a). The other modules
   stay off and are switched on after launch by community admins (AM-1). Supersedes "launch only when the full app is
   built" (2026-11-06) for Events; the build order below is to be re-cut so the Events launch path (SN-2, AG-1, AM-1,
   popup-tap fix + `#eventadmin=`, Share to WhatsApp, R7, R8) comes first. **Re-cut 2026-12-10:** see "Build order" at the top.
