@@ -1,0 +1,66 @@
+# PN — contract
+Status: agreed 2026-12-26 (Claude; intent check)
+Plan: /plan-change in session, 2026-12-26. Builds after NTF-a (both change the sender and the list of kinds).
+
+Zeeshan's words, 2026-12-16: "have functionality within The Community to alert someone that their package was delivered to them now that we will have notifications... that would be the extent of it... no need for posting about packages or anything like that". 2026-12-26: "Yes even parcel alert needs to be launched"; "We just need to make sure we are clear in the notifications and digest section what we send out and when". He answered yes to showing the sender's home and to building this right after NTF-a.
+
+## How it works
+1. In The Community, on a home's card or map pin, tap **I Have Their Parcel**.
+2. A window says what they will see: "They'll see that your home, Villa 12 · Ain Al Maha, has a parcel for them. No names or phone numbers are shared." **Send Alert** or **Cancel**.
+3. Everyone in that home with notifications on gets: "Parcel for your home": "A neighbour has a parcel for you. Tap to see where."
+4. Everyone in that home sees a card on their Commons home: "A parcel for you is at Villa 12 · Ain Al Maha", with **Directions** when that home has a pin, and **Got It**.
+5. **Got It** clears it for the whole home. Otherwise it goes after 7 days.
+
+## Done when
+| # | Check | Proof | Pass/Fail |
+|---|---|---|---|
+| 1 | A member with a home can send the alert from a home's card and from its map pin. Their own home has no button. Without a home, they are told to add one first | `community.spec.js`, EN and AR, Chromium and WebKit | |
+| 2 | The window shows exactly what will be shared before anything is sent, and Cancel sends nothing | Same spec | |
+| 3 | Only the members of that home get the notification and the card. Nobody else can read the alert, in the app or through the database | New SQL slice, run in the rehearsal and again on live: member, neighbour, organizer, another community, signed out | |
+| 4 | The phone text holds no home number and no name; the card shows the sender's home and never a person | `tests/push/push.test.mjs` and the SQL slice check the exact content | |
+| 5 | A home with notifications off still gets the card, and the sender sees the same message either way: "Sent. They'll see it when they open Commons." | SQL slice and `community.spec.js` | |
+| 6 | Limits hold: 5 alerts a day per sending home, and one open alert from one home to another | SQL slice, including two members sending at once | |
+| 7 | A mistake can be undone: Undo removes the card, and the notification too if it hasn't gone out yet | SQL slice and `community.spec.js` | |
+| 8 | Got It clears the card for everyone in the home. After 7 days, or when either home empties, the alert is deleted, not hidden | SQL slice | |
+| 9 | With The Community off there is no button, no card and no notification | SQL slice and both specs | |
+| 10 | The rest of The Community and the other For You cards work as before | Full `community` and home specs pass | |
+| 11 | Notifications has a The Community section that opens and closes like the others, with "Parcel for your home" and, under it, when it is sent: "About a minute after a neighbour says they have your parcel." Help and the Privacy Policy describe the alert, in English and Arabic | `push-groups`, help and legal specs; pictures looked at | |
+| 12 | The button, window and card look like the app's own | Side by side, EN and AR, 320 and 375 px, with the screens below | |
+| 13 | Everyone who already has notifications on gets this one switched on and keeps every earlier choice; someone who switched everything off stays off. Between 22:00 and 07:00 the phone waits until 07:00, while the card shows at once | SQL slice, and a check around the real migration like NTF-a's | |
+| 14 | Directions on the parcel card opens the map app at the sender's home's own pin. When that home has no pin, the card still names the home and shows no Directions button | Home spec: the exact link for a home with a pin, and no button for one without, EN and AR, Chromium and WebKit; SQL slice: the card's position is the sender's home's, and nobody else can read it | |
+| 15 | Post-merge: on Zeeshan's phone, in e2e, an alert sent by another account arrives and opens the card | Zeeshan's check | |
+
+## Screens to match
+| New | Must look like | |
+|---|---|---|
+| Button on a home's card and pin | The Directions and Show on Map buttons there today | MATCH |
+| Confirm window | The app's existing confirm window | MATCH |
+| Parcel card | A To do card in For You | MATCH |
+
+## Prior art
+| Piece | Existing version | Decision |
+|---|---|---|
+| Notification | NTF-a's list of kinds and sender | REUSE: one more row |
+| Card | For You (`jc_home_for_me`) | REUSE; it stays until Got It, so it has no Seen ✕ |
+| Limits | `jc_rate_take` | REUSE for the daily limit |
+| Wireframe `ParcelNotice.dc.html` (2026-11-30) | Three places to choose from, "Thanks, Coming", 3 days | DEPART: "that would be the extent of it" came later. One meaning: it's at my home |
+
+Help pages: The Community, Notifications.
+Privacy Policy: what is kept (both homes, who sent it, when) and for how long. It is a new kind of data, and section 12 promises to tell people in the app first, so this goes in before launch.
+Cost: none.
+
+Decided (Claude): the sender's home is shown, because the alert is no use without it; the sender sees that before sending. Homes are already listed in The Community.
+Decided (Claude): no typed message, so nothing rude or private can be sent.
+Decided (Claude): no reply and no "collected" message back to the sender.
+Decided (Claude): 7 days, not the wireframe's 3, so a weekend away doesn't lose it.
+Decided (Claude): it never tells the sender whether a home has notifications on, or whether anyone from it still uses Commons.
+Decided (Claude): it goes on the home's card and pin as they are now; CMP-b's new map keeps both.
+Later: a line in the digest, when the digest is built.
+
+## Main risks
+| Risk | Answer |
+|---|---|
+| Used to pester a neighbour | Limits, the sending home is always shown, no free text, and the kind can be switched off |
+| Sent to the wrong home | The window names the home; Undo |
+| The sender assumes it was seen | The message says "when they open Commons", never "delivered" |
+| The home hasn't joined Commons | It isn't listed, so there's no button; the existing "it may not have joined" line covers it |
