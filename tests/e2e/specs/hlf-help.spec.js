@@ -142,7 +142,10 @@ for (const lang of ["en", "ar"]) {
     await at("an event: Sign Up", "events/#map", tab("mine"));
     await at("My Home: Household", "home/#my-home", async () => { await page.goto("home/"); await picked("mh-household"); });
     await at("My Home: Account", "home/#my-home", async () => { await page.goto("home/?tab=account"); await picked("mh-account"); await expect(page.locator("#dname")).toBeVisible(); });
-    await at("My Home: App", "home/#app", async () => { await page.goto("home/?tab=app"); await picked("mh-app"); await expect(page.locator("#install")).toBeVisible(); });
+    await at("My Home: App", "home/#app", async () => { await page.goto("home/?tab=app"); await picked("mh-app"); await expect(page.locator("#appRows")).toBeVisible(); });
+    for (const [row, shown] of [["#appPush", "#pushSec"], ["#appBar", "#install"], ["#appFb", "#fbForm"]]) {
+      await at("My Home: App, " + row, "home/#app", async () => { await page.goto("home/"); await page.locator("#mh-app").click(); await page.locator(row).click(); await expect(page.locator(shown)).toBeVisible(); });
+    }
     await at("Fix House Details", "getting-started/#claim-home", async () => { await page.goto("home/"); await page.locator("#toEdit").click(); await expect(page.locator("#number")).toBeVisible(); });
     await at("Organizer Tools: locked", "organizers/#get-access", async () => { await page.goto("admin/"); await expect(page.locator("#code")).toBeVisible(); });
     await at("Organizer Tools: unlocked", "organizers/", async () => {
@@ -425,7 +428,8 @@ test("HLF: My Home install steps are bullets with sub-bullets (EN + AR)", async 
   await signIn(page);
   for (const [lang, head] of [["en", ["iPhone", "Android", "Forgot your password?"]], ["ar", ["آيفون", "أندرويد", "نسيت كلمة المرور؟"]]]) {
     await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-    await page.goto("home/?tab=app");
+    await page.goto("home/");                    // a fresh load: the same #address twice would load nothing
+    await page.goto("home/?tab=app#bar");
     await page.locator("#install summary").click();
     const subs = page.locator("#install .helplist > li > ul.ahssub");
     await expect(subs).toHaveCount(3);
@@ -542,7 +546,7 @@ test("HLF: the ? and its pieces on screen (top bar, search ×, My Home steps, He
     await page.locator("#helpQ").fill(lang === "en" ? "pin" : "دبوس");
     await expect(page.locator(".jcsearch-x")).toBeVisible();
     await shot(`search-x-${lang}.png`);
-    await page.goto("home/?tab=app");
+    await page.goto("home/?tab=app#bar");
     await page.locator("#install summary").click();
     await page.locator("#install").scrollIntoViewIfNeeded();
     await shot(`myhome-install-${lang}.png`);

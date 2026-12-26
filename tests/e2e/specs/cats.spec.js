@@ -2024,8 +2024,8 @@ test("IM-4 Show: a hidden incident's Show Again repaints it in place", async ({ 
   await page.locator("#caTab_log").click();
   await expect(page.locator(`.caLog[data-log="${IN1}"]`)).toHaveAttribute("data-hidden", "");
   await page.locator(`[data-lhide="incident:${IN1}"]`).click();
-  expect(sink.hide).toEqual([{ p_kind: "incident", p_id: IN1, p_hidden: false }]);
   await expect(page.locator(`.caLog[data-log="${IN1}"]`)).not.toHaveAttribute("data-hidden", "");
+  expect(sink.hide).toEqual([{ p_kind: "incident", p_id: IN1, p_hidden: false }]);
   await expect(page.locator(`[data-lhide="incident:${IN1}"]`)).toHaveText("Hide");
 });
 

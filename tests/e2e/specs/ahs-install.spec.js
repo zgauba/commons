@@ -158,7 +158,7 @@ async function account(page, dev = {}) {
   await fakePush(page, dev);
   await stubBackend(page, { rpc: pushBackend().rpc });
   await signIn(page);
-  await page.goto("home/?tab=app");
+  await page.goto("home/?tab=app#notifications");
   await expect(page.locator("#pushSec")).toBeVisible();
   return page.locator("#pushSec");
 }

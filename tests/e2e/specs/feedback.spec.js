@@ -19,7 +19,7 @@ test("resident: the form says it goes with the home; sends kind + text + page; c
     jc_feedback_send_v2: (a) => (a.p_body === "spam" && fails-- > 0 ? raise("RATE_LIMITED") : ok({ ok: true, area: null })) } });
   await signIn(page);
   await page.goto("home/?tab=account#feedback");
-  await expect(page.locator("#feedback h2")).toHaveText("Ideas & Feedback");
+  await expect(page.locator("#feedback h1")).toHaveText("Ideas & Feedback");
   await expect(page.locator("#fbDisc")).toHaveText("Sent with your home (Villa 12) so it can be followed up. The person who runs Commons reads it.");
   await page.locator("#fbSend").click();
   await expect(page.locator("#fbMsg")).toHaveText("Write something first.");
@@ -40,10 +40,10 @@ test("resident: the form says it goes with the home; sends kind + text + page; c
 test("resident: a half-typed message survives switching language", async ({ page }) => {
   await stubBackend(page, { rpc: { jc_my_history: () => ok([]) } });
   await signIn(page);
-  await page.goto("home/?tab=app");
+  await page.goto("home/?tab=app#feedback");
   await page.locator("#fbBody").fill("Half an idea");
   await page.locator("#langBtn").click();
-  await expect(page.locator("#feedback h2")).toHaveText("أفكار وملاحظات");
+  await expect(page.locator("#feedback h1")).toHaveText("أفكار وملاحظات");
   await expect(page.locator("#fbBody")).toHaveValue("Half an idea");
 });
 

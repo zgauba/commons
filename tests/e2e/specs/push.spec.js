@@ -16,7 +16,7 @@ async function setup(page, back = {}, dev = {}) {
   return { b, calls: stub.calls };
 }
 async function openApp(page) {
-  await page.goto("home/?tab=app");
+  await page.goto("home/?tab=app#notifications");
   await expect(page.locator("#pushSec")).toBeVisible();
 }
 const named = (calls, n) => calls.filter((c) => c.name === n);
@@ -30,8 +30,9 @@ test("(a) iPhone Safari not from the Home Screen: add to Home Screen first + the
   await expect(page.locator("#pushSec .helplist > li")).toHaveCount(3);            // AHS: 1. / 2. / 3. (ahs-install.spec.js)
   await expect(page.locator("#pushSec .helplist > li").first()).toContainText("Add to Home Screen");
   await expect(page.locator("#pushOn")).toHaveCount(0);
-  // the section sits right below the bottom-bar settings
-  expect(await page.locator("#shellSec + #pushSec").count()).toBe(1);
+  // its own screen, under its name (MHA)
+  expect(await page.locator("#view > h1 ~ #pushSec").count()).toBe(1);
+  await expect(page.locator("#shellSec")).toHaveCount(0);
   const log = await pushLog(page);
   expect([log.perm, log.reg.length]).toEqual([0, 0]);
 });
@@ -252,12 +253,16 @@ test("a failed kind save shows the error and leaves the switch as it was", async
 test("toggling a kind keeps an unsaved bottom-bar draft", async ({ page }) => {
   await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
+  const screen = async (row) => { await page.locator("#jcBackBtn").click(); await page.locator(row).click(); };
+  await screen("#appBar");
   const sw = page.locator('#shellSec li[data-dest="events"] [data-act="toggle"]');
   const before = await sw.getAttribute("aria-checked");
   await sw.click();
   await expect(page.locator("#shellSec")).toHaveAttribute("data-no-autoreload", "");
+  await screen("#appPush");
   await page.locator('#pushKinds button[data-kind="event_open"]').click();
   await expect(page.locator("#pushMsg")).toHaveText("Saved.");
+  await screen("#appBar");
   await expect(page.locator('#shellSec li[data-dest="events"] [data-act="toggle"]')).toHaveAttribute("aria-checked", String(before !== "true"));
   await expect(page.locator("#shellSec")).toHaveAttribute("data-no-autoreload", "");
 });
@@ -343,6 +348,7 @@ test("Sign Out on My Home: this device is unsubscribed first, then signed out", 
   const { calls } = await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
   await expect.poll(() => named(calls, "jc_push_subscribe").length).toBe(1);   // re-sync done
+  await page.locator("#jcBackBtn").click();
   await page.locator("#mh-account").click();                                  // APP: Sign Out stays on Account
   await page.locator("#signOut").click();
   await expect.poll(() => calls.some((c) => c.name === "logout")).toBe(true);
@@ -378,6 +384,7 @@ test("Sign Out never waits on a server that doesn't answer: signed out within th
 test("Sign Out with no subscription on this device: no push call", async ({ page }) => {
   const { calls } = await setup(page, {}, { standalone: true });
   await openApp(page);
+  await page.locator("#jcBackBtn").click();
   await page.locator("#mh-account").click();
   await page.locator("#signOut").click();
   await expect.poll(() => calls.some((c) => c.name === "logout")).toBe(true);

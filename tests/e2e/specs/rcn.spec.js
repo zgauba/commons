@@ -160,6 +160,15 @@ test("row 8: delete your account opens My Home › Account with Delete Account, 
   await expect(page).toHaveURL(/\/account\/\?view=consent&next=\.\.%2Fhome%2F$/);
   await expect(page.locator("h1")).toHaveText(T.en.title);
 });
+test("row 8 (MHA row 7): owed, on My Home's Account tab: an App screen's #address typed there is the consent screen too", async ({ page }) => {
+  await setup(page, { consent: OWED });
+  await signIn(page);
+  await page.locator("#rcnDelete").click();
+  await expect(page.locator("#delete")).toBeVisible();
+  await page.evaluate(() => { location.hash = "#feedback"; });
+  await expect(page).toHaveURL(/\/account\/\?view=consent&next=/);
+  await expect(page.locator("h1")).toHaveText(T.en.title);
+});
 
 for (const [label, member] of [["no home yet", MEMBER_NO_HOME], ["home not pinned", MEMBER_NO_PIN]]) {
   test(`row 8: delete your account works for a member with ${label} (Account tab, not the claim / pin step)`, async ({ page }) => {
@@ -201,7 +210,7 @@ test("row 8: the Privacy Policy, Terms and Help open without a hop; every other 
   }
   for (const [p, next] of [["", "../"], ["events/", "../events/"], ["bookings/", "../bookings/"], ["marketplace/", "../marketplace/"],
     ["pets/", "../pets/"], ["cats/", "../cats/"], ["community/", "../community/"], ["admin/", "../admin/"],
-    ["home/", "../home/"], ["home/?tab=household", "../home/"], ["home/?tab=app", "../home/"]]) {
+    ["home/", "../home/"], ["home/?tab=household", "../home/"], ["home/?tab=app", "../home/"], ["home/?tab=account#feedback", "../home/"]]) {
     await page.goto(p || "./");
     await expect(page, p || "landing").toHaveURL(/\/account\/\?view=consent&next=/);
     expect(new URL(page.url()).searchParams.get("next"), p || "landing").toBe(next);
