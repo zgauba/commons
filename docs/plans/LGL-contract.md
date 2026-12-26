@@ -19,4 +19,7 @@ Zeeshan's words:
 
 Decided (Claude): the sentence follows the Terms of Use, so Pets' stricter "keep people out" becomes "no one else without their consent".
 Decided (Claude): the wording changes to lines in protected files are written up in `docs/plans/LGL-shared-changes.md` for Zeeshan, as the lane rule asks.
+Re-agreed 2026-12-26: #6: the real email from the Mac mini is sent after the merge, by the same command that installs the script (with row 7), not before. Offered to Zeeshan with that recommendation; his answers: "We had already tested healthchecka.io email alerts" and "I thought I told you we already checked the healchecks.io email alert before". Until the email is confirmed, healthchecks.io's own alert, already tested, covers a failed backup.
+Zeeshan 2026-12-26 on rows 1 and 4: "I'm good with photo wording the for you lines".
+
 Not included (the other open launch-gate items need Zeeshan or come last): the sign-in email limit, the private repo switch, fresh codes, removing test data, the manual run-through.
