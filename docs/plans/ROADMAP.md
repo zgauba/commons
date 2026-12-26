@@ -788,6 +788,9 @@ No switch.
   - Proposed additions, not in the mockup (Claude, to confirm at `/plan-change`): borrow request declined; a place to check (with CMP).
   - Two mockup points differ from the live push rules and the live rules win unless Zeeshan says otherwise: phone text carries no
     names or home numbers (the mockup shows "Villa 212", "Omar"), and kinds default ON at the first Turn On (the mockup says off).
+  - **Launch day (NTF-a, 2026-12-26):** turning notifications on switches on only the sections that are on at that moment. A
+    section switched on later stays off for people who already have notifications on, so switch every section on before residents
+    are invited; if one comes later, its change also switches its kinds on for them (as NTF-a's migration does).
   - Proposed parts, each its own contract: NTF-a Pets + Courts; NTF-b Marketplace + Borrow; NTF-c Cats + home + admins; PN with
     The Community; then the digest.
   - **Digest before launch, after the push kinds** (Zeeshan 2026-12-26: "Yes digest before launch but I'm concerned about resend
@@ -825,6 +828,9 @@ No switch.
       its API. Proposed: a phone notification to Zeeshan at 80 in a day, and the count in App Health (rule 10).
     - One-tap unsubscribe in every email; pause sending when bounces or spam reports climb (Resend's limits: 4% and 0.08%).
     - Consider its own subdomain, so digest complaints don't hurt password resets (Resend's free plan allows 3 domains).
+    - **Its settings say what is sent and when** (Zeeshan 2026-12-26: "make sure we are clear in the notifications and digest section
+      what we send out and when"): the settings list what is in the email, which day and about what time it comes, and that no
+      email is sent when there is nothing to say. Same rule for every push kind (NTF-a, `docs/plans/NTF-a-contract.md` row 12).
     - Test with made-up readers: everything on, one section only, nothing to say, Arabic, very long lists.
 - **MHA: My Home → App becomes a list of rows** (Zeeshan 2026-12-26: "the App section in my home is becoming too big and we may
   need to treat it the same as organizer tools > community"). Pre-launch; Claude recommends building it **before NTF-a**, because NTF
@@ -837,15 +843,15 @@ No switch.
     in English and Arabic.
   - ✓ **Built and live 2026-12-26** (#221, `docs/plans/MHA-contract.md`): rows, each on its own screen; the address names the
     screen (`?tab=app#notifications`, `#bar`, `#feedback`) and a reload stays on it. Digest settings come with the digest.
-  - **Build order:** MHA → NTF-a → NTF-b → NTF-c → digest.
+  - **Build order (Zeeshan 2026-12-26):** MHA → NTF-a → PN (parcel alert) → NTF-b → NTF-c → digest.
 - **The Community, plan checked 2026-12-26** (Zeeshan: "check & confirm plans for The Community module"). Live: Map, Homes, Info,
   Suggest Info, and the places database (CMP-a). Not built: CMP-b map + Places, CMP-c Report Status, CMP-d Organizer Tools (order
   unchanged: after light mode, before launch), and PN parcel alert (needs its own `/plan-change`).
   - **Answered (Zeeshan 2026-12-26):** "Yes even parcel alert needs to be launched ... all need to be there for launch". The
     launch rule at the top is changed; PN is before launch.
-  - **Order proposed (Claude), to confirm:** R8 build work → MHA → NTF-a → NTF-b → NTF-c → light mode → CMP-b → CMP-c → CMP-d →
-    PN → digest → Cats import, help check of every module, launch gate. PN and the digest come late because both use The
-    Community and every notification kind.
+  - **Order proposed (Claude), to confirm:** R8 build work → MHA → NTF-a → PN → NTF-b → NTF-c → light mode → CMP-b → CMP-c → CMP-d →
+    digest → Cats import, help check of every module, launch gate. PN moved up to follow NTF-a (Zeeshan 2026-12-26); the
+    digest comes late because it uses every notification kind.
 The free, first-party **real-time** channel; email (above) stays the safety net and the digest. Together they are the
 "notification channel" that Parcel notice, Borrow return reminders, stray-report alerts and Cats vet reminders wait on.
 - **How:** standard Web Push with our own VAPID keys (private key in Vault). A resident taps **Turn On Notifications**

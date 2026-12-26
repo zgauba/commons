@@ -1,6 +1,7 @@
-// WP-b — a stubbed push backend that mirrors WP-a's rules (jc_push_status / _subscribe / _unsubscribe / _prefs_set),
+// WP-b — a stubbed push backend that mirrors WP-a's rules (jc_push_status / _subscribe / _unsubscribe) and NTF-a's jc_push_prefs_set_v2,
 // plus a browser fake for Notification / navigator.serviceWorker / PushManager (the real worker stays blocked by
 // playwright.config.js serviceWorkers: "block"). Lane-owned file (not backends.js, which is protected).
+const { expect } = require("@playwright/test");
 const { ok, raise, CONFIG, MEMBER } = require("./stub");
 
 const KEY1 = Buffer.alloc(65, 4).toString("base64url");   // the community's public key (87 characters)
@@ -9,9 +10,11 @@ const P256 = Buffer.alloc(65, 1).toString("base64url");
 const AUTH = Buffer.alloc(16, 2).toString("base64url");
 const EP1 = "https://fcm.googleapis.com/fcm/send/existing-device";
 const EP2 = "https://fcm.googleapis.com/fcm/send/new-device";
-const ORDER = ["event_open", "event_changed", "event_starting", "event_todo"];
+const EVENT_KINDS = ["event_open", "event_changed", "event_starting"];   // what a resident may choose under Events
+const ORDER = EVENT_KINDS.concat("event_todo", "booking_cancelled", "booking_soon", "pet_missing", "pet_seen", "pet_found");
 
 // opts: key (null = no Vault key yet), endpoints (this account's devices on the server), kinds, me, events,
+//       modules ([names]: exactly these are on; default: Events only),
 //       rate (subscribe → RATE_LIMITED), testRate / testFail / testNoDevice (jc_push_test answers), prefsFail, hangUnsub, holdPrefs (a Promise the prefs save waits for)
 function pushBackend(opts = {}) {
   const st = {
@@ -20,9 +23,10 @@ function pushBackend(opts = {}) {
     kinds: (opts.kinds || []).slice(),
     me: opts.me || MEMBER,
   };
+  const on = opts.modules || (opts.events === false ? [] : ["events"]);
   const status = (ep) => ({ public_key: st.key, this_device: st.endpoints.includes(ep), devices: st.endpoints.length, kinds: st.kinds.slice() });
   const rpc = {
-    jc_config_get: () => ok(Object.assign({}, CONFIG, { modules: { events: { enabled: opts.events !== false }, bookings: { enabled: false }, pets: { enabled: false } } })),
+    jc_config_get: () => ok(Object.assign({}, CONFIG, { modules: Object.fromEntries(["events", "bookings", "pets"].map((m) => [m, { enabled: on.includes(m) }])) })),
     jc_me_get: (a, c) => (c.signedIn ? ok(st.me) : raise("NOT_SIGNED_IN")),
     jc_my_history: () => raise("MODULE_OFF"),
     jc_events_list: () => ok([]),
@@ -44,10 +48,10 @@ function pushBackend(opts = {}) {
       if (opts.testNoDevice || !st.endpoints.length) return raise("NO_DEVICE");
       return ok({ queued: true, devices: st.endpoints.length });
     },
-    jc_push_prefs_set: async (a) => {
+    jc_push_prefs_set_v2: async (a) => {                        // keeps a stored kind the page says it doesn't know
       if (opts.holdPrefs) await opts.holdPrefs;
       if (opts.prefsFail) return raise("NOT_ADMIN");
-      st.kinds = ORDER.filter((k) => a.p_kinds.includes(k));
+      st.kinds = ORDER.filter((k) => a.p_kinds.includes(k)).concat(st.kinds.filter((k) => !a.p_known.includes(k)));
       return ok({ devices: st.endpoints.length, kinds: st.kinds.slice() });
     },
   };
@@ -107,4 +111,10 @@ async function fakePush(page, o = {}) {
 }
 const pushLog = (page) => page.evaluate(() => window.__push);
 
-module.exports = { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2 };
+// NTF-a: every group on the Notifications screen starts closed; open them all, as a person would
+async function openGroups(page) {
+  await expect(page.locator(".pushtog").first()).toBeVisible();
+  for (const t of await page.locator(".pushtog").all()) if ((await t.getAttribute("aria-expanded")) === "false") await t.click();
+}
+
+module.exports = { openGroups, ORDER, EVENT_KINDS, pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2 };

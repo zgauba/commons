@@ -81,11 +81,13 @@ function jcPushTurnOn(key){
     .then(jcPushChanged);
 }
 
-/* WPG: one row per module, kinds in the order the server stores them. A new module's kinds slot in here and nothing
-   else: `org` = organizer kind (shown to community admins and that module's admins only). Shared by My Home and the
-   sign-up step (AHS). */
+/* WPG: one row per module, kinds in the order the server stores them. A new module's kinds slot in here, plus each
+   kind's name and "when" line in strings/wp.js (wp_kind_*, wp_when_*). `org` = organizer kind (shown to community
+   admins and that module's admins only). Shared by My Home and the sign-up step (AHS). */
 var JC_PUSH_MODULES = [
-  { key: "events", icon: "events", kinds: [{ k: "event_open" }, { k: "event_changed" }, { k: "event_starting" }, { k: "event_todo", org: true }] }
+  { key: "events", icon: "events", kinds: [{ k: "event_open" }, { k: "event_changed" }, { k: "event_starting" }, { k: "event_todo", org: true }] },
+  { key: "bookings", icon: "bookings", kinds: [{ k: "booking_cancelled" }, { k: "booking_soon" }] },
+  { key: "pets", icon: "pets", kinds: [{ k: "pet_missing" }, { k: "pet_seen" }, { k: "pet_found" }] }
 ];
 /* the groups this person may see: a module that is on for the community, with the kinds they may choose */
 function jcPushGroups(cfg, me){
@@ -96,6 +98,11 @@ function jcPushGroups(cfg, me){
   }).filter(function(g){ return g.kinds.length; });
 }
 function jcPushKindList(cfg, me){ return [].concat.apply([], jcPushGroups(cfg, me).map(function(g){ return g.kinds; })); }
+/* every kind this page's code knows, organizer kinds and switched-off modules included */
+function jcPushAllKinds(){ return [].concat.apply([], JC_PUSH_MODULES.map(function(m){ return m.kinds.map(function(x){ return x.k; }); })); }
+/* NTF-a: the one way to save the choice. The server keeps a stored kind this page doesn't know (p_known), so a page
+   left open from before a new kind came can't switch it off. Resolves to { devices, kinds } as stored. */
+function jcPushPrefsSave(kinds){ return rpc("jc_push_prefs_set_v2", { p_kinds: kinds, p_known: jcPushAllKinds() }); }
 
 /* Turn On from a tap, then the first device of an account that never chose kinds gets every kind it may have, On
    (Zeeshan 2026-12-16: "once I click turn on notifications, all of the other notifications should default to on"); a
@@ -106,7 +113,7 @@ function jcPushTurnOnFirst(key, kinds){
   return jcPushTurnOn(key).then(function(st){
     var first = st && st.devices === 1 && !(st.kinds || []).length;
     if (!first || !kinds.length) return { st: st, kindsFailed: false };
-    return rpc("jc_push_prefs_set", { p_kinds: kinds }).then(function(r){
+    return jcPushPrefsSave(kinds).then(function(r){
       st.kinds = (r && r.kinds) || kinds; st.devices = r && r.devices;
       return { st: st, kindsFailed: false };
     }, function(){ return { st: st, kindsFailed: true }; });

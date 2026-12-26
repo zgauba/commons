@@ -3,8 +3,8 @@
 // worker stays blocked, so nothing here proves delivery (that is the device check, row 10).
 const { test, expect } = require("@playwright/test");
 const { stubBackend, MEMBER } = require("./stub");
-const { signIn } = require("./backends");
-const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2 } = require("./push-backend");
+const { signIn, courtsBackend, petsBackend, petId } = require("./backends");
+const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2, ORDER, openGroups } = require("./push-backend");
 
 const keyBytes = (b64) => Array.from(Buffer.from(b64, "base64url"));
 
@@ -68,10 +68,10 @@ test("(d) Turn On with no paragraph under it (EN + AR; Zeeshan 2026-12-16); no p
   await expect(page.locator("#pushState")).toHaveText("Off on this device.");
   await expect(page.locator("#pushOn")).toHaveText("Turn On Notifications");
   await expect(page.locator("#pushDisclosure")).toHaveCount(0);
-  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);
+  await expect(page.locator("#pushSec .panel > p.help:not(#pushState):not(#pushQuiet)")).toHaveCount(0);
   await page.locator("#langBtn").click();
   await expect(page.locator("#pushOn")).toHaveText("فعّل الإشعارات");
-  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);
+  await expect(page.locator("#pushSec .panel > p.help:not(#pushState):not(#pushQuiet)")).toHaveCount(0);
   const log = await pushLog(page);
   expect([log.perm, log.reg.length]).toEqual([0, 0]);
   expect(named(calls, "jc_push_subscribe")).toHaveLength(0);         // no subscription here: re-sync sends nothing
@@ -83,6 +83,7 @@ test("no public key yet: notifications are coming soon, no Turn On, no disclosur
   await expect(page.locator("#pushState")).toHaveText("Notifications are coming soon.");
   await expect(page.locator("#pushOn")).toHaveCount(0);
   await expect(page.locator("#pushDisclosure")).toHaveCount(0);
+  await expect(page.locator("#pushInfo, #pushQuiet")).toHaveCount(0);           // nothing is sent yet, so nothing is listed
   const log = await pushLog(page);
   expect([log.perm, log.reg.length]).toEqual([0, 0]);
 });
@@ -104,10 +105,10 @@ test("Turn On: permission → worker (updateViaCache none) → subscribe (visibl
   await expect(page.locator("#pushOff")).toHaveText("Turn Off on This Device");
   expect(await kindRows(page)).toEqual(["event_open", "event_changed", "event_starting"]);
   // first device, nothing chosen before → every kind this person may have is saved On (Zeeshan 2026-12-16)
-  expect(named(calls, "jc_push_prefs_set").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting"] }]);
+  expect(named(calls, "jc_push_prefs_set_v2").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting"], p_known: ORDER }]);
   await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(3);
   await expect(page.locator('#pushKinds button[data-kind][aria-checked="false"]')).toHaveCount(0);
-  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);
+  await expect(page.locator("#pushSec .panel > p.help:not(#pushState):not(#pushQuiet)")).toHaveCount(0);
   await expect(page.locator("#pushDisclosure")).toHaveCount(0);
 });
 
@@ -116,7 +117,7 @@ test("Turn On, first device, an Events organizer: organizer to-dos On too", asyn
   await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
-  expect(named(calls, "jc_push_prefs_set").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting", "event_todo"] }]);
+  expect(named(calls, "jc_push_prefs_set_v2").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting", "event_todo"], p_known: ORDER }]);
   await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(4);
 });
 
@@ -129,7 +130,7 @@ for (const [name, back] of [
     await openApp(page);
     await page.locator("#pushOn").click();
     await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
-    expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
+    expect(named(calls, "jc_push_prefs_set_v2")).toHaveLength(0);
     await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount((back.kinds || []).length);
   });
 }
@@ -141,7 +142,7 @@ test("Turn On keeps a choice made on another phone after this page loaded (revie
   b.st.endpoints.push(EP1); b.st.kinds = ["event_open"];
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
-  expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
+  expect(named(calls, "jc_push_prefs_set_v2")).toHaveLength(0);
   expect(b.st.kinds).toEqual(["event_open"]);
 });
 
@@ -150,7 +151,7 @@ test("Turn On with Events off: nothing to switch on, no save, no switches", asyn
   await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
-  expect(named(calls, "jc_push_prefs_set")).toHaveLength(0);
+  expect(named(calls, "jc_push_prefs_set_v2")).toHaveLength(0);
   await expect(page.locator("#pushKinds")).toHaveCount(0);
 });
 
@@ -162,8 +163,8 @@ test("Turn On, first device, saving the kinds fails: on for this device, says so
   await expect(page.locator("#pushMsg")).toHaveText("Turned on, but couldn't switch these on. Turn on the ones you want.");
   await expect(page.locator("#pushMsg")).toHaveClass(/\berr\b/);
   await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(0);
-  await expect(page.locator("#pushKinds button").first()).toBeEnabled();
-  await expect(page.locator("#pushKinds button").first()).toBeFocused();
+  await expect(page.locator("#pushKinds .sw").first()).toBeEnabled();
+  await expect(page.locator("#pushTog-events")).toBeFocused();
 });
 
 test("Turn On in Arabic: p_lang ar and the Arabic texts", async ({ page }) => {
@@ -174,9 +175,9 @@ test("Turn On in Arabic: p_lang ar and the Arabic texts", async ({ page }) => {
   await expect(page.locator("#pushState")).toHaveText("مفعّلة على هذا الجهاز.");
   expect(named(calls, "jc_push_subscribe")[0].args.p_lang).toBe("ar");
   await expect(page.locator("#pushOff")).toHaveText("أوقفها على هذا الجهاز");
-  await expect(page.locator("#pushKinds button").first()).toHaveText("مفعّل");
+  await expect(page.locator("#pushKinds .sw").first()).toHaveText("مفعّل");
   await expect(page.locator("#pushMsg")).toHaveText("تم التفعيل.");
-  await expect(page.locator("#pushSec p.help:not(#pushState)")).toHaveCount(0);
+  await expect(page.locator("#pushSec .panel > p.help:not(#pushState):not(#pushQuiet)")).toHaveCount(0);
 });
 
 test("permission refused at the prompt: the blocked message, no worker, no RPC", async ({ page }) => {
@@ -205,8 +206,9 @@ test("kinds save at once with exactly the kinds on, disabled while saving, Saved
   const { calls } = await setup(page, { endpoints: [EP1], holdPrefs: hold }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
+  await openGroups(page);
   await page.locator('#pushKinds button[data-kind="event_open"]').click();
-  await expect(page.locator("#pushKinds button").first()).toBeDisabled();       // in flight
+  await expect(page.locator("#pushKinds .sw").first()).toBeDisabled();          // in flight
   release();
   await expect(page.locator("#pushMsg")).toHaveText("Saved.");
   await expect(page.locator('#pushKinds button[data-kind="event_open"]')).toHaveAttribute("aria-checked", "true");
@@ -215,7 +217,7 @@ test("kinds save at once with exactly the kinds on, disabled while saving, Saved
   await expect(page.locator('#pushKinds button[data-kind="event_starting"]')).toHaveAttribute("aria-checked", "true");
   await page.locator('#pushKinds button[data-kind="event_open"]').click();
   await expect(page.locator('#pushKinds button[data-kind="event_open"]')).toHaveAttribute("aria-checked", "false");
-  expect(named(calls, "jc_push_prefs_set").map((c) => c.args.p_kinds)).toEqual([["event_open"], ["event_open", "event_starting"], ["event_starting"]]);
+  expect(named(calls, "jc_push_prefs_set_v2").map((c) => c.args.p_kinds)).toEqual([["event_open"], ["event_open", "event_starting"], ["event_starting"]]);
 });
 
 test("organizer to-dos: shown to an Events admin and a community admin, not to a resident", async ({ page }) => {
@@ -244,6 +246,7 @@ test("Events off: no kind switches", async ({ page }) => {
 test("a failed kind save shows the error and leaves the switch as it was", async ({ page }) => {
   await setup(page, { endpoints: [EP1], prefsFail: true }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
+  await openGroups(page);
   await page.locator('#pushKinds button[data-kind="event_changed"]').click();
   await expect(page.locator("#pushMsg")).toHaveClass(/err/);
   await expect(page.locator('#pushKinds button[data-kind="event_changed"]')).toHaveAttribute("aria-checked", "false");
@@ -260,6 +263,7 @@ test("toggling a kind keeps an unsaved bottom-bar draft", async ({ page }) => {
   await sw.click();
   await expect(page.locator("#shellSec")).toHaveAttribute("data-no-autoreload", "");
   await screen("#appPush");
+  await openGroups(page);
   await page.locator('#pushKinds button[data-kind="event_open"]').click();
   await expect(page.locator("#pushMsg")).toHaveText("Saved.");
   await screen("#appBar");
@@ -434,4 +438,107 @@ test("Send Me a Test in Arabic", async ({ page }) => {
   await expect(page.locator("#pushTest")).toHaveText("أرسل لي إشعاراً تجريبياً");
   await page.locator("#pushTest").click();
   await expect(page.locator("#pushMsg")).toHaveText("أُرسل الإشعار التجريبي. سيصل إلى أجهزتك خلال دقيقة أو دقيقتين.");
+});
+
+// ---------- NTF-a rows 6 and 12 (docs/plans/NTF-a-contract.md): what is sent and when, word for word ----------
+const QUIET = { en: "Nothing is sent between 22:00 and 07:00. It waits until 07:00, unless it is out of date by then.",
+  ar: "لا يُرسَل شيء بين 22:00 و07:00. ينتظر حتى 07:00، إلا إذا فات أوانه حينها." };
+const SAYS = {
+  en: [
+    ["Sign-ups open for an event", "About 5 minutes after sign-ups open."],
+    ["Your event's date or time changes", "About 10 minutes after the change, if your home is signed up."],
+    ["Your event starts in about 2 hours", "About 2 hours before, if your home is signed up."],
+    ["Organizer to-dos for Events", "About 10 minutes after something needs an organizer."],
+    ["Your booking is cancelled", "Within a few minutes, when an organizer cancels it or closes the court. Not when your household cancels."],
+    ["Your booking starts in about 1 hour", "About 1 hour before. No reminder if you booked less than 90 minutes ahead, or if it starts from 23:00 up to and including 07:00."],
+    ["A pet is missing", "About 5 minutes after a neighbour marks their pet missing. At most once a day for each pet, and two pets a day from one home."],
+    ["Someone saw your pet", "About 5 minutes after a neighbour sends a sighting."],
+    ["A missing pet is found", "About 5 minutes after, if you were alerted in the last 7 days."],
+  ],
+  ar: [
+    ["فتح التسجيل في فعالية", "بعد فتح التسجيل بنحو 5 دقائق."],
+    ["تغيّر تاريخ فعاليتك أو وقتها", "بعد التغيير بنحو 10 دقائق، إن كان منزلك مسجّلاً."],
+    ["فعاليتك تبدأ بعد ساعتين تقريباً", "قبل البداية بساعتين تقريباً، إن كان منزلك مسجّلاً."],
+    ["مهام المنظّمين للفعاليات", "بعد نحو 10 دقائق من ظهور أمر يحتاج إلى منظّم."],
+    ["إلغاء حجزك", "خلال دقائق قليلة، عندما يلغيه أحد المنظّمين أو يغلق الملعب. ولا يُرسَل عندما يلغي أهل منزلك الحجز."],
+    ["حجزك يبدأ بعد ساعة تقريباً", "قبل البداية بساعة تقريباً. لا تذكير إذا حجزت قبل الموعد بأقل من 90 دقيقة، أو إذا كان الموعد يبدأ من 23:00 حتى 07:00 ضمناً."],
+    ["حيوان أليف مفقود", "بعد نحو 5 دقائق من إعلان أحد الجيران فقدان حيوانه. مرة واحدة في اليوم على الأكثر لكل حيوان، وحيوانان في اليوم من المنزل الواحد."],
+    ["أحدهم رأى حيوانك", "بعد نحو 5 دقائق من إرسال أحد الجيران مشاهدة."],
+    ["العثور على حيوان مفقود", "بعد العثور عليه بنحو 5 دقائق، إن وصلك تنبيه عنه خلال آخر 7 أيام."],
+  ],
+};
+const ALL_MODULES = { modules: ["events", "bookings", "pets"], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) };
+const listed = (page, box) => page.locator(box + " li[data-kind]:visible").evaluateAll((ls) => ls.map((l) => [l.querySelector(".pushname").textContent, l.querySelector(".pushwhen").textContent]));
+// the order on the screen: each selector is there and starts below the one before it
+async function inOrder(page, sels) {
+  let y = -Infinity;                       // above the screen when scrolled
+  for (const s of sels) {
+    const b = await page.locator(s).first().boundingBox();
+    expect(b && b.y, s).toBeGreaterThan(y);
+    y = b.y;
+  }
+}
+
+for (const lang of ["en", "ar"]) {
+  test(`every kind says when it is sent, under the night rule, before and after Turn On (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await setup(page, ALL_MODULES, { standalone: true });
+    await openApp(page);
+    if (lang === "ar") await page.locator("#langBtn").click();
+    await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
+    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات"]);
+    await openGroups(page);
+    expect(await listed(page, "#pushInfo")).toEqual(SAYS[lang]);
+    await expect(page.locator("#pushInfo .sw, #pushKinds")).toHaveCount(0);              // only to read
+    await inOrder(page, ["#pushOn", "#pushQuiet", "#pushInfo"]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await page.locator("#pushOn").click();
+    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(9);
+    await expect(page.locator("#pushTog-events")).toBeFocused();
+    await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(3);         // still open after Turn On
+    await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(3).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
+    await expect(page.locator("#pushInfo")).toHaveCount(0);
+    await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
+    expect(await listed(page, "#pushKinds")).toEqual(SAYS[lang]);
+    await inOrder(page, ["#pushState", "#pushQuiet", "#pushKinds", "#pushOff"]);
+    // a screen reader hears the name and, as its description, the line
+    for (const [i, [name, line]] of SAYS[lang].entries()) {
+      const sw = page.locator("#pushKinds button[data-kind]").nth(i);
+      await expect(sw).toHaveAccessibleName(name);
+      await expect(sw).toHaveAccessibleDescription(line);
+    }
+  });
+}
+
+for (const [name, dev] of [
+  ["iPhone Safari", {}],
+  ["a browser without push", { standalone: true, noApis: true }],
+  ["blocked", { standalone: true, perm: "denied" }],
+]) {
+  test(`the list can be read, under the way to turn it on: ${name}`, async ({ page }) => {
+    await setup(page, ALL_MODULES, dev);
+    await openApp(page);
+    await expect(page.locator("#pushQuiet")).toHaveText(QUIET.en);
+    await openGroups(page);
+    expect(await listed(page, "#pushInfo")).toEqual(SAYS.en);
+    await expect(page.locator("#pushInfo .sw, #pushKinds, #pushOn")).toHaveCount(0);
+    await inOrder(page, ["#pushState", "#pushQuiet", "#pushInfo"]);
+  });
+}
+
+test("the addresses a booking or pet notification opens: Bookings, My Bookings with the cancelled one, and that pet", async ({ page }) => {
+  const courts = courtsBackend().rpc, pets = petsBackend().rpc;
+  const cancelled = { id: "33333333-cccc-4ccc-8ccc-000000000001", facility_id: "x", facility: "Court 1", facility_ar: null, starts_at: "2099-01-17T13:00:00Z",
+    ends_at: "2099-01-17T14:00:00Z", status: "cancelled", is_private: false, cancel_reason: "PLACE_RETIRED" };
+  await stubBackend(page, { rpc: Object.assign({}, pets, courts, { jc_my_bookings: () => ({ status: 200, body: [cancelled] }),
+    jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
+  await signIn(page);
+  await page.goto("bookings/");
+  await expect(page.locator("#bkCourts")).toContainText("Court 1");
+  await page.goto("bookings/?tab=mine");
+  await expect(page.locator('#bkMine li[data-bk="' + cancelled.id + '"]')).toContainText("Cancelled");
+  await page.goto("pets/?pet=" + petId(2));
+  await expect(page.locator("#view")).toContainText("Luna");
+  await expect(page.locator("#view")).not.toContainText("Ginger");                       // that pet, not the list
+  await expect(page).toHaveURL(new RegExp("pet=" + petId(2)));
 });

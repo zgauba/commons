@@ -408,6 +408,7 @@ test("RBR row 5 Jubail's card has its picture, 84px tall across the card, its sp
   await page.goto("./?community=e2e", { waitUntil: "commit" });
   const card = page.locator('.community[data-community="jubail"]'), pic = card.locator("img");
   await expect(pic).toHaveAttribute("alt", "");
+  await expect(card).toBeVisible();   // drawn while #picker is still hidden; everything in it measures 0 until it shows
   const size = () => card.evaluate((n) => { const c = n.getBoundingClientRect(), i = n.querySelector("img").getBoundingClientRect();
     return { card: Math.round(c.height), pic: Math.round(i.height), left: Math.round(i.left - c.left), right: Math.round(c.right - i.right) }; });
   const before = await size();

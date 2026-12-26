@@ -87,6 +87,61 @@ test("payload: every kind, both languages, same-origin path, only title + fixed 
   }
 });
 
+// ---------- NTF-a rows 5 and 6: courts and pets ----------
+test("payload: the five Courts and Pets kinds, exact text, address and tag, EN and AR", () => {
+  const extra = { ref: UUID, n: 1, home_number: "V-117", display_name: "Sample Neighbour", cancel_reason: "BLOCKED: private party",
+                  note: "near the blue gate", last_seen_note: "by the canal", lat: 24.53, lng: 54.43 };   // must never leak
+  const court = { ...extra, title_en: "Seef Tennis", title_ar: "تنس السيف", at: "2026-01-17T17:00" };
+  const luna = { ...extra, title_en: "Luna", title_ar: null, species: "cat" };
+  const cases = [
+    [{ ...court, id: 1, kind: "booking_cancelled" }, "Seef Tennis", "Your booking on Sat 17 Jan, 17:00 was cancelled.",
+      "تنس السيف", "أُلغي حجزك يوم السبت 17 يناير، 17:00.", "/bookings/?tab=mine"],
+    [{ ...court, id: 2, kind: "booking_soon", at: "2026-01-17T18:00" }, "Seef Tennis", "Your booking starts at 18:00.",
+      "تنس السيف", "يبدأ حجزك الساعة 18:00.", "/bookings/?tab=mine"],
+    [{ ...luna, id: 3, kind: "pet_missing" }, "Luna is missing", "Have you seen this cat? Tap to help.",
+      "حيوان أليف مفقود: Luna", "هل رأيت هذه القطة؟ اضغط للمساعدة.", "/pets/?pet=" + UUID],
+    [{ ...luna, id: 4, kind: "pet_seen" }, "Luna was seen", "A neighbour sent a sighting. Tap to see it.",
+      "مشاهدة جديدة: Luna", "أرسل أحد الجيران مشاهدة. اضغط لعرضها.", "/pets/?pet=" + UUID],
+    [{ ...luna, id: 5, kind: "pet_found" }, "Luna has been found", "Thanks for looking.",
+      "تم العثور على Luna", "شكراً لمساعدتك في البحث.", "/pets/?pet=" + UUID],
+  ];
+  for (const [item, enTitle, en, arTitle, ar, url] of cases) {
+    const tag = item.kind + ":" + UUID;
+    assert.deepEqual(push.buildPayload([item], "en"), { title: enTitle, body: en, url, tag });
+    assert.deepEqual(push.buildPayload([item], "ar"), { title: arTitle, body: ar, url, tag });
+    for (const lang of ["en", "ar"]) {
+      const text = JSON.stringify(push.buildPayload([item], lang));
+      for (const leak of ["V-117", "Sample", "private party", "BLOCKED", "blue gate", "canal", "24.53", "54.43"]) {
+        assert.ok(!text.includes(leak), `${leak} leaked: ${text}`);
+      }
+    }
+    assert.equal(push.buildPayload([{ ...item, ref: "//evil.com" }], "en").url, "/home/", "a bad ref never becomes an address");
+  }
+});
+
+test("payload: every species has its word, odd values stay safe", () => {
+  const pet = (o) => ({ id: 1, kind: "pet_missing", ref: UUID, n: 1, title_en: "Max", species: "dog", ...o });
+  const body = (o, lang) => push.buildPayload([pet(o)], lang).body;
+  const words = { cat: ["cat", "هذه القطة"], dog: ["dog", "هذا الكلب"], bird: ["bird", "هذا الطائر"], rabbit: ["rabbit", "هذا الأرنب"],
+                  other: ["pet", "هذا الحيوان"], constructor: ["pet", "هذا الحيوان"] };
+  for (const [species, [en, ar]] of Object.entries(words)) {
+    assert.equal(body({ species }, "en"), `Have you seen this ${en}? Tap to help.`);
+    assert.equal(body({ species }, "ar"), `هل رأيت ${ar}؟ اضغط للمساعدة.`);
+  }
+  assert.equal(body({ species: undefined }, "en"), "Have you seen this pet? Tap to help.");
+  assert.equal(push.buildPayload([pet({ title_en: "Mr $& $1" })], "en").title, "Mr $& $1 is missing");
+  assert.equal(push.buildPayload([pet({ title_en: "  " })], "en").title, "Commons");
+  assert.equal(push.buildPayload([pet({ title_en: "\u202eM\u00adax\u2060\u{e0041}" })], "en").title, "Max is missing", "no invisible or direction characters");
+  assert.equal(push.buildPayload([pet({ title_en: "\u2060\u00ad" })], "en").title, "Commons", "a name of only invisible characters");
+  assert.equal(push.buildPayload([pet({ title_en: "👩‍🚀" })], "en").title, "👩‍🚀 is missing", "joined emoji stay whole");
+  const court = { id: 1, kind: "booking_soon", ref: UUID, n: 1, title_en: "Court 1", title_ar: null, at: "2026-12-31T07:30" };
+  assert.deepEqual(push.buildPayload([court], "ar"), { title: "Court 1", body: "يبدأ حجزك الساعة 07:30.", url: "/bookings/?tab=mine", tag: "booking_soon:" + UUID });
+  for (const at of [null, "", "2026-02-31T10:00", "2026-01-17T17:00:00+04:00"]) {
+    assert.equal(push.buildPayload([{ ...court, at }], "en").body, "There's an update on Commons.", String(at));
+  }
+  assert.equal(push.buildPayload([pet({}), court], "en").body, "2 updates on Commons");
+});
+
 // ---------- row 3/4: response classes ----------
 test("classify: each push-service answer", () => {
   const want = { 201: "ok", 200: "ok", 404: "gone", 410: "gone", 413: "too_large", 429: "transient", 500: "transient",
