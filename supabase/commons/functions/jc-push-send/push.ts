@@ -32,6 +32,7 @@ export const BATCH = 100;               // people per run (plan: ≤ 100)
 export const TTL_SECONDS = 43200;       // 12 h: a push the phone can't take by then is dropped by the push service
 export const URGENCY = "normal";
 export const SUBJECT = "https://commons.ae";   // VAPID contact: the site, never a personal email
+const SITE = "https://commons.ae";
 export const TIMEOUT_MS = 8000;
 export const CONCURRENCY = 10;
 export const BUDGET_MS = 90000;         // stop starting new people after 90 s (wall clock limit 150 s)
@@ -146,6 +147,20 @@ export function buildPayload(items: Item[], lang: string): Payload {
   }
   if (it.kind === "test") return { title: t.brand, body: t.test, url: "/home/", tag: "test" };
   return { title: t.brand, body: t.update, url: "/home/", tag: "updates" };   // a kind this file doesn't know yet
+}
+
+// NTAP2: iPhone (iOS 18.4 and later) shows a push with "web_push": 8030 by itself and opens `navigate` when it is
+// tapped, without sw.js: with Commons open in the background, iPhone ignored the worker (webkit.org/blog/16535).
+// The four plain fields stay, so an older iPhone still gets it through sw.js.
+export function declarative(p: Payload, lang: string) {
+  return { ...p, web_push: 8030, notification: {
+    title: p.title, body: p.body, navigate: SITE + p.url, tag: p.tag, icon: SITE + "/assets/app-icons/icon-192.png",
+    lang: lang === "ar" ? "ar" : "en", dir: lang === "ar" ? "rtl" : "ltr" } };
+}
+// Send Me a Test only, until it is proven on a real iPhone. Apple's push service only: the others don't read it.
+export function wirePayload(items: Item[], d: Device): Payload {
+  const p = buildPayload(items, d.lang);
+  return p.tag === "test" && d.endpoint.startsWith("https://web.push.apple.com/") ? declarative(p, d.lang) : p;
 }
 
 // null = no answer (timeout / network). 429 and 5xx are the push service's problem, never the device's.
@@ -285,7 +300,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
         if (now() - start > budget) { for (const it of p.items) rows.push({ id: it.id, outcome: "release" }); continue; }
         const results: DeviceResult[] = [];
         for (const d of p.devices) {
-          const out = await sendOne(deps, d, buildPayload(p.items, d.lang), vapid!, auth, timeoutMs, note);
+          const out = await sendOne(deps, d, wirePayload(p.items, d), vapid!, auth, timeoutMs, note);
           results.push(out.result);
           devices.push(out);
         }

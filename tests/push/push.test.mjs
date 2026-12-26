@@ -119,6 +119,21 @@ test("payload: the five Courts and Pets kinds, exact text, address and tag, EN a
   }
 });
 
+// ---------- NTAP2: iPhone opens the link itself ----------
+test("Send Me a Test to an iPhone is declarative and still readable by sw.js; nothing else changes", () => {
+  const dev = (endpoint, lang = "en") => ({ id: "d", endpoint, p256dh: "", auth: "", lang });
+  const apple = "https://web.push.apple.com/abc", item = { id: 1, kind: "test", ref: "", n: 1 };
+  for (const [lang, dir] of [["en", "ltr"], ["ar", "rtl"]]) {
+    const plain = push.buildPayload([item], lang);
+    assert.deepEqual(push.wirePayload([item], dev(apple, lang)), { ...plain, web_push: 8030, notification: {
+      title: plain.title, body: plain.body, navigate: "https://commons.ae/home/", tag: "test",
+      icon: "https://commons.ae/assets/app-icons/icon-192.png", lang, dir } });
+  }
+  assert.deepEqual(push.wirePayload([item], dev("https://fcm.googleapis.com/fcm/send/abc")), push.buildPayload([item], "en"));
+  const pet = { id: 2, kind: "pet_missing", ref: UUID, n: 1, title_en: "Luna", species: "cat" };
+  assert.deepEqual(push.wirePayload([pet], dev(apple)), push.buildPayload([pet], "en"));
+});
+
 test("payload: every species has its word, odd values stay safe", () => {
   const pet = (o) => ({ id: 1, kind: "pet_missing", ref: UUID, n: 1, title_en: "Max", species: "dog", ...o });
   const body = (o, lang) => push.buildPayload([pet(o)], lang).body;
