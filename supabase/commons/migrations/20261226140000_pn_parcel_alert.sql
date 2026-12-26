@@ -82,11 +82,11 @@ begin
   end if;
   delete from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null
      and created_at <= now() - interval '7 days';                                  -- over, and the daily job hasn't run yet
-  select id into v_id from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null;
-  if found and v_wa is not null then                                                  -- Got It at this very moment: not found, a new one
-    update jc_parcel_alerts set whatsapp = v_wa, sender = v_user where id = v_id and closed_at is null;
-  end if;
-  if found then return jsonb_build_object('ok', true, 'id', v_id); end if;          -- before the limit: Undo stays reachable after the fifth
+  select id into v_id from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null for update;   -- closed at this very moment: a new one
+  if found then
+    if v_wa is not null then update jc_parcel_alerts set whatsapp = v_wa, sender = v_user where id = v_id; end if;
+    return jsonb_build_object('ok', true, 'id', v_id);
+  end if;          -- before the limit: Undo stays reachable after the fifth
   if (select count(*) from jc_parcel_alerts where from_home_id = v_home and created_at > now() - interval '24 hours') >= 5 then
     raise exception 'PARCEL_LIMIT';
   end if;
@@ -100,7 +100,8 @@ begin
       where m.home_id = v_to and m.community_id = v_comm and 'parcel' = any (p.kinds)
         and exists (select 1 from jc_push_subs s where s.user_id = m.user_id)
         and (select count(*) from jc_push_queue q where q.user_id = m.user_id and q.kind = 'parcel'
-                and q.error is distinct from 'parcel_gone'                         -- undone or closed before it went out: no push, no count
+                and case when q.sent_at is not null then q.error is null            -- reached the phone, or still will: nothing else counts
+                         else exists (select 1 from jc_parcel_alerts w where w.id::text = q.ref and w.closed_at is null) end
                 and q.created_at > now() - interval '24 hours') < 6                -- leaving and claiming again resets the sender's five, not this
       order by m.user_id;
   exception when others then                                                       -- the card still shows

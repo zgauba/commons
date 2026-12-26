@@ -387,6 +387,7 @@ begin
     if v ->> 'ok' <> 'true' or pg_temp.s81_cards(q2) -> 0 ->> 'id' is distinct from v ->> 'id' then raise exception 'FAIL P8A the card, time %', i; end if;
     execute 'reset role';
     if (select count(*) from jc_push_queue where user_id = q2 and kind = 'parcel') <> least(i, 6) then raise exception 'FAIL P8B pushes after % alerts', i; end if;
+    update jc_push_queue set sent_at = now() where user_id = q2 and sent_at is null;   -- it reached the phone
   end loop;
   -- one closed before it went out, or undone, doesn't use up the six: nobody can mute a phone by sending and undoing
   update jc_push_queue set sent_at = now(), error = 'parcel_gone' where user_id = q2;
@@ -395,12 +396,20 @@ begin
     insert into jc_home_members (user_id, community_id, home_id, via) values (q1, 'testville81pq', hqa, 'claim');
     execute 'set local role authenticated';
     v := pg_temp.s81_send(q1, 'villa', null, '2');
-    if i < 8 then perform jc_parcel_undo((v ->> 'id')::uuid); end if;
+    if i % 2 = 0 and i < 8 then perform jc_parcel_undo((v ->> 'id')::uuid); end if;      -- undone, or only left behind by leaving
     execute 'reset role';
   end loop;
-  if (select jsonb_agg(ref) from jc_push_queue where user_id = q2 and kind = 'parcel' and sent_at is null) is distinct from jsonb_build_array(v ->> 'id') then
-    raise exception 'FAIL P8C muted by send and undo'; end if;
-  k := k + 3;
+  if not exists (select 1 from jc_push_queue where user_id = q2 and kind = 'parcel' and sent_at is null and ref = v ->> 'id') then
+    raise exception 'FAIL P8C muted by alerts that never reached the phone'; end if;
+  delete from jc_parcel_alerts where from_home_id = hqa;
+  for i in 1..7 loop                                           -- at night, only left behind by leaving
+    perform jc_home_detach(q1, true);
+    insert into jc_home_members (user_id, community_id, home_id, via) values (q1, 'testville81pq', hqa, 'claim');
+    execute 'set local role authenticated'; v := pg_temp.s81_send(q1, 'villa', null, '2'); execute 'reset role';
+  end loop;
+  if not exists (select 1 from jc_push_queue where user_id = q2 and kind = 'parcel' and sent_at is null and ref = v ->> 'id') then
+    raise exception 'FAIL P8D muted overnight by leaving and claiming again'; end if;
+  k := k + 4;
 
   -- ================= P90: the optional WhatsApp number (rows 17-19) =================
   delete from jc_parcel_alerts where community_id = 'testville81pq';

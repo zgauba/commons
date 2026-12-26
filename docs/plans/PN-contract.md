@@ -70,6 +70,7 @@ Re-agreed 2026-12-26: #4: the card never names a person, and shows a phone numbe
 Decided (Claude): the number is typed each time and not remembered, so it is never shared by accident.
 Decided (Claude): it is the sender's number only. The other home chooses whether to write, and shares its own number only by doing so.
 Decided (Claude): Commons doesn't record whether the parcel was taken over by hand: the suggestion sends and stores nothing.
+Decided (Claude): the number isn't verified, so a member could type somebody else's. Accepted: it takes a registered account, only one home sees it, and at most five alerts a day carry one (security review).
 Later: a line in the digest, when the digest is built.
 
 ## Main risks
