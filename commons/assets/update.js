@@ -39,28 +39,46 @@
     return Promise.all(parts).then(function(a){ return a.join("|"); });
   }
 
-  function busy(){
+  /* something a page change would throw away */
+  function halfDone(){
     if (document.querySelector("[data-no-autoreload]")) return true;
     var a = document.activeElement;
-    if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+    if (a && a.tagName === "SELECT") return true;
     return Array.prototype.some.call(document.querySelectorAll("input, textarea"), function(i){
       return i.type !== "hidden" && i.type !== "button" && i.value && i.value !== i.defaultValue;
     });
   }
+  /* a reload nobody asked for also waits for a field that is only focused */
+  function busy(){
+    var a = document.activeElement;
+    return halfDone() || !!(a && /^(INPUT|TEXTAREA)$/.test(a.tagName));
+  }
 
   function banner(){
-    if (document.getElementById("jcUpdate")) return;
+    if (document.getElementById("jcUpdate") || document.getElementById("jcOpen")) return;
+    bar("jcUpdate", typeof jcT === "function" ? jcT("update_ready") : "A new version is ready. Tap to refresh.",
+        function(){ location.reload(); });
+  }
+  function bar(id, text, go){
     var b = document.createElement("button");
-    b.id = "jcUpdate";
+    b.id = id;
     b.type = "button";
-    b.textContent = typeof jcT === "function" ? jcT("update_ready") : "A new version is ready. Tap to refresh.";
+    b.textContent = text;
     b.style.cssText = "position:fixed;inset-inline:12px;top:12px;z-index:2000;padding:12px 14px;border-radius:12px;" +
       "border:1px solid var(--jc-accent);background:var(--jc-surface);color:var(--jc-ink);font:inherit;font-weight:700;cursor:pointer";
-    b.addEventListener("click", function(){ location.reload(); });
+    b.addEventListener("click", go);
     document.body.appendChild(b);
   }
 
-  function apply(){ if (!ready) return; if (busy()) banner(); else location.reload(); }
+  var leaving = false;    /* on the way to a tapped notification's page: a reload now would cancel that */
+  function leave(url){ leaving = true; setTimeout(function(){ leaving = false; }, 30000); location.assign(url); }   /* never left (offline): updates resume */
+  window.addEventListener("pageshow", function(e){        /* back here with Back, page kept alive: that notification is done with */
+    if (!e.persisted) return;
+    leaving = false;
+    var o = document.getElementById("jcOpen"); if (o) o.remove();
+  });
+
+  function apply(){ if (!ready || leaving || document.getElementById("jcOpen")) return; if (busy()) banner(); else location.reload(); }
 
   /* CGT: the server says this page is out of date (an old RPC answered APP_OUTDATED, or the page's consent version is
      no longer the current one: CONSENT_REQUIRED). Same banner as a deploy; never a generic error. true = handled. */
@@ -81,6 +99,28 @@
       ready = true; apply();
     }).catch(function(){ /* offline or host hiccup — try again next round */ })
       .then(function(){ checking = false; });
+  }
+
+  /* NTAP: a notification was tapped while this page was open. sw.js asks the page to go there itself, because iPhone can
+     ignore the worker's own navigate(). Answered = the page takes it. Already there → loads again, so it shows what the
+     notification is about. Something half done → a banner to tap instead; the newest tap wins. A page that was frozen may
+     get the message long after the tap: too old = ignored, never moved out of the blue. */
+  var TAP_MAX_MS = 30000;
+  function openTapped(e){
+    var d = e.data, u;
+    if (!d || d.type !== "jc-open" || typeof d.url !== "string") return;
+    if (typeof d.at !== "number" || Date.now() - d.at > TAP_MAX_MS) return;
+    try { u = new URL(d.url, location.href); } catch (x) { return; }
+    if (u.origin !== location.origin) return;
+    if (e.ports && e.ports[0]) e.ports[0].postMessage(true);
+    if (!halfDone()) { leave(u.href); return; }
+    ["jcUpdate", "jcOpen"].forEach(function(id){ var o = document.getElementById(id); if (o) o.remove(); });
+    bar("jcOpen", typeof jcT === "function" ? jcT("open_ready") : "Tap to open your notification. Anything unsaved here will be lost.",
+        function(){ leave(u.href); });
+  }
+  if ("serviceWorker" in navigator && navigator.serviceWorker) {
+    navigator.serviceWorker.addEventListener("message", openTapped);
+    if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();   /* one that came while the page was loading */
   }
 
   setTimeout(check, Math.min(5000, INTERVAL));

@@ -173,6 +173,7 @@ var JC_STRINGS = {
     tab_home: "Commons",
     tab_bar_label: "Main",              /* the bottom bar's name for screen readers (R3c P2) */
     update_ready: "A new version of Commons is ready. Tap to refresh.",
+    open_ready: "Tap to open your notification. Anything unsaved here will be lost.",
     tab_my_home: "My Home",
     /* R3a: your bar + start page + "Save as an app" (My Home → App) */
     tab_admin: "Organizer",
@@ -485,6 +486,7 @@ var JC_STRINGS = {
     tab_home: "كومنز",
     tab_bar_label: "القائمة الرئيسية",   /* R3c — DRAFT Arabic, pending review */
     update_ready: "نسخة جديدة من كومنز جاهزة. اضغط للتحديث.",
+    open_ready: "اضغط لفتح إشعارك. سيضيع أي شيء لم تحفظه هنا.",
     tab_my_home: "منزلي",
     /* R3a — DRAFT Arabic, pending review */
     tab_admin: "التنظيم",

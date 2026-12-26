@@ -454,6 +454,7 @@ Object.assign(JC_HELP.text, {
               "The bell goes away when you turn notifications on." ]],
             ["News about an event or a pet also appears in {{hv2_fy}} as a news card.", [
               "Tapping a notification opens the item.",
+              "If you were in the middle of something in Commons, a bar at the top asks first.",
               "The card stays until you tap {{inb_seen}}, or until it no longer applies, for example once your home has signed up." ]],
             ["In your first two weeks, {{hv2_fy}} also shows {{frmd_k}} cards, right after the to-do cards:", [
               "{{frmd_ev_t}} opens the events list, when your community has Events. Once you've tapped it, the card goes.",
@@ -537,6 +538,7 @@ Object.assign(JC_HELP.text, {
               "يختفي الجرس عندما تفعّل الإشعارات." ]],
             ["تظهر أخبار الفعاليات والحيوانات الأليفة أيضاً في {{hv2_fy}} كبطاقة خبر.", [
               "الضغط على الإشعار يفتح العنصر.",
+              "إذا كنت في منتصف أمر ما في كومنز، يظهر شريط في الأعلى ليسألك أولاً.",
               "تبقى البطاقة حتى تضغط {{inb_seen}}، أو حتى ينتهي سببها، مثلاً بعد تسجيل منزلك." ]],
             ["في أول أسبوعين لك، يعرض {{hv2_fy}} أيضاً بطاقات {{frmd_k}}، بعد بطاقات المهام مباشرة:", [
               "تفتح {{frmd_ev_t}} قائمة الفعاليات، إن كانت الفعاليات مفعّلة في مجتمعك. بعد أن تضغطها تختفي البطاقة.",
