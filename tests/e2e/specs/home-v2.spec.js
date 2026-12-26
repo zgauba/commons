@@ -34,7 +34,7 @@ test("HV2c: a hub visit makes 3 reads + the hit: config, me, jc_home_for_me; nev
 test("HV2c: every module the read covers is off (Cats on, but no Cats role) → no jc_home_for_me call, the friendly card", async ({ page }) => {
   const { calls } = await hub(page, { modules: Object.assign({}, OFF, { cats: { enabled: true }, community: { enabled: true } }) });
   await expect(page.locator("#fyEmpty")).toContainText("Nothing needs you right now.");
-  await expect(page.locator("#fyEmpty")).toContainText("Event sign-ups and other news for your home show up here.");
+  await expect(page.locator("#fyEmpty")).toContainText("News for your home shows up here.");
   expect(named(calls, "jc_home_for_me")).toEqual([]);
 });
 
@@ -90,21 +90,47 @@ test("HV2c: your pet seen out in the last 24 h → a missing-tier card after mis
 });
 
 // ── row 3: empty and failure ──
-for (const [name, opts, text] of [
-  ["a resident", { modules: ONLY("events") }, "Event sign-ups and other news for your home show up here."],
-  ["a Cats volunteer (Cats on)", { modules: Object.assign({}, OFF, { cats: { enabled: true } }), scopes: ["cats_vol"] },
-    "Event sign-ups, your next booking, missing pets nearby and your to-dos show up here."],
-  ["Marketplace on", { modules: Object.assign({}, OFF, { marketplace: { enabled: true } }) },
-    "Event sign-ups, your next booking, missing pets nearby and your listings show up here."],
-  ["a Cats coordinator with Borrow on", { modules: Object.assign({}, OFF, { cats: { enabled: true }, borrow: { enabled: true } }), scopes: ["cats"] },
-    "Event sign-ups, your next booking, missing pets nearby, your to-dos and your listings show up here."],
+// LGL row 4: the line names only sections that are on (English, then Arabic through the language button)
+const BUT = (...ks) => Object.assign({}, HUB_ALL_ON, ...ks.map((k) => ({ [k]: { enabled: false } })));
+for (const [name, modules, scopes, en, ar] of [
+  ["every section on", HUB_ALL_ON, [],
+    "Event sign-ups, your next booking, missing pets nearby and your listings show up here.",
+    "تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم والحيوانات المفقودة بالقرب منك وإعلاناتك."],
+  ["every section on, a Cats volunteer", HUB_ALL_ON, ["cats_vol"],
+    "Event sign-ups, your next booking, missing pets nearby, your to-dos and your listings show up here.",
+    "تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم والحيوانات المفقودة بالقرب منك ومهامك وإعلاناتك."],
+  ["every section off", OFF, [], "News for your home shows up here.", "يظهر هنا كل جديد يخص منزلك."],
+  ["Events only", ONLY("events"), [],
+    "Event sign-ups and other news for your home show up here.", "يظهر هنا فتح التسجيل في الفعاليات وكل جديد يخص منزلك."],
+  ["Events off", BUT("events"), [],
+    "Your next booking, missing pets nearby and your listings show up here.",
+    "يظهر هنا حجزك القادم والحيوانات المفقودة بالقرب منك وإعلاناتك."],
+  ["Bookings off", BUT("bookings"), [],
+    "Event sign-ups, missing pets nearby and your listings show up here.",
+    "تظهر هنا الفعاليات المفتوحة للتسجيل والحيوانات المفقودة بالقرب منك وإعلاناتك."],
+  ["Pets off, a Cats coordinator", BUT("pets"), ["cats"],
+    "Event sign-ups, your next booking, your to-dos and your listings show up here.",
+    "تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم ومهامك وإعلاناتك."],
+  ["Marketplace and Borrow off", BUT("marketplace", "borrow"), [],
+    "Event sign-ups, your next booking and missing pets nearby show up here.",
+    "تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم والحيوانات المفقودة بالقرب منك."],
+  ["Bookings only", ONLY("bookings"), [],
+    "Your next booking and other news for your home show up here.", "يظهر هنا حجزك القادم وكل جديد يخص منزلك."],
+  ["Pets only", ONLY("pets"), [],
+    "Missing pets nearby and other news for your home show up here.", "تظهر هنا الحيوانات المفقودة بالقرب منك وكل جديد يخص منزلك."],
+  ["Cats only, a volunteer", ONLY("cats"), ["cats_vol"],
+    "Your to-dos and other news for your home show up here.", "تظهر هنا مهامك وكل جديد يخص منزلك."],
+  ["Borrow only", ONLY("borrow"), [],
+    "Your listings and other news for your home show up here.", "تظهر هنا إعلاناتك وكل جديد يخص منزلك."],
 ]) {
   test(`HV2c: an empty answer → the friendly card, worded for ${name}`, async ({ page }) => {
-    const { calls } = await hub(page, opts);
+    const { calls } = await hub(page, { modules, scopes });
     await expect(page.locator("#fyEmpty b")).toHaveText("Nothing needs you right now.");
-    await expect(page.locator("#fyEmpty p")).toHaveText(text);
+    await expect(page.locator("#fyEmpty p")).toHaveText(en);
     await expect(page.locator(".fyfail")).toHaveCount(0);
-    expect(named(calls, "jc_home_for_me")).toHaveLength(1);
+    expect(named(calls, "jc_home_for_me")).toHaveLength(name === "every section off" ? 0 : 1);
+    await page.locator("#langBtn").click();
+    await expect(page.locator("#fyEmpty p")).toHaveText(ar);
   });
 }
 

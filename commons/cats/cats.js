@@ -657,7 +657,8 @@ function catEditView(){
         (extra > 0 ? '<p class="help">' + esc(jcFmt("ca_photo_merged", { n: extra })) + '</p>' : '') +
         (own.length < 4 ? '<input type="file" id="caPhotoIn" class="sr-only" accept="image/*"' + off + '>' +
           '<div class="acts"><label class="btn ghost" id="caPhotoPick" for="caPhotoIn">' + esc(jcT("ca_photo_add")) + '</label></div>' : '') +
-        '<p class="help" id="caPhotoHelp" role="status">' + esc(jcT(e.shrinking ? "working" : "ca_photos_help")) + '</p>'
+        '<p class="help" id="caPhotoHelp" role="status">' + esc(jcT(e.shrinking ? "working" : "ca_photos_help")) + '</p>' +
+        '<p class="help" id="caPhotoRule">' + esc(jcT("leg_photo_rule")) + '</p>'
       : '<p class="help" id="caPhotoHelp">' + esc(jcT("ca_photos_after")) + '</p>') + '</fieldset>' +
     txtHtml("caCName", "ca_f_name", f.name, 40, off) + txtHtml("caCCoat", "ca_f_coat", f.coat, 120, off) +
     pillsHtml("caCSex", "ca_f_sex", "sex", "ca_sex_", CA_SEX, f.sex, off) +

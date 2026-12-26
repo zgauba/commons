@@ -76,7 +76,8 @@ function reportView(){
       '<div class="row"><label class="btn ghost" id="rpPhotoPick" for="rpPhotoIn">' + esc(jcT(r.photo ? "pt_photo_change" : "pt_photo_add")) + '</label>' +
       (r.photo ? '<button class="btn ghost" type="button" id="rpPhotoDrop"' + lock + '>' + esc(jcT("pt_photo_drop")) + '</button>' : '') + '</div></div>' +
       '<p class="help" id="rpPhotoHelp" role="status">' + esc(jcT(r.shrinking ? "working" : r.photo ? "pt_photo_ready" : "ca_rp_photo_help")) + '</p>' +
-      '<p class="help" id="rpPhotoWho">' + esc(jcT("ca_rp_photo_who")) + '</p></fieldset>' +
+      '<p class="help" id="rpPhotoWho">' + esc(jcT("ca_rp_photo_who")) + '</p>' +
+      '<p class="help" id="rpPhotoRule">' + esc(jcT("leg_photo_rule")) + '</p></fieldset>' +
     '<fieldset id="rpWaBox"><legend>' + esc(jcT("ca_rp_wa")) + '</legend>' +
       '<label class="check"><input type="checkbox" id="rpWa" aria-controls="rpWaBox"' + (r.wa ? ' checked' : '') + lock + '> <span>' + esc(jcT("ca_rp_wa_q")) + '</span></label>' +
       (r.wa ? '<label>' + esc(jcT("ca_rp_phone")) + '<input type="tel" id="rpPhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" placeholder="+971 50 123 4567"' + lock + '></label>' : '') +

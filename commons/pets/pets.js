@@ -925,6 +925,7 @@ VIEWS.edit = function(){
       '<p class="help" id="ptPhotoHelp" role="status">' + esc(jcT(f.shrinking ? "working" : f.photo ? "pt_photo_ready" : "pt_photo_help")) + '</p>' +
       /* UI review P5: the disclosure stays on this screen — one line, the rest a tap away */
       '<p class="help" id="ptPhotoWho">' + esc(jcT("pt_photo_who")) + '</p>' +
+      '<p class="help" id="ptPhotoRule">' + esc(jcT("leg_photo_rule")) + '</p>' +
       '<details class="more" id="ptPhotoMore"><summary>' + esc(jcT("pt_photo_more")) + '</summary><p class="help">' + esc(jcT("pt_photo_more_body")) + '</p></details></fieldset>' +
     '<fieldset><legend>' + esc(jcT("pt_species")) + '</legend><div class="opts" id="ptSpecies">' + SPECIES.map(function(s){
       return '<button type="button" data-sp="' + s + '" aria-pressed="' + (f.species === s) + '">' + esc(jcT("pt_sp_" + s)) + '</button>';
