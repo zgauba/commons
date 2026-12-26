@@ -216,6 +216,8 @@ begin
     if pg_temp.s81_err($q$select jc_parcel_send('north', 'apartment', 'Tower 1', '3')$q$) is distinct from 'PARCEL_LIMIT' then
       raise exception 'FAIL P43 sixth in a day, Got It and Undo included, for %', u; end if;
   end loop;
+  if (pg_temp.s81_send(a2, 'villa', null, 'B 2') ->> 'id')::uuid is distinct from al then raise exception 'FAIL P47 the open one is still reachable at the limit'; end if;
+  k := k + 1;
   v := pg_temp.s81_send(c1, 'villa', null, 'A-1');            -- another home has its own five
   if v ->> 'ok' <> 'true' then raise exception 'FAIL P44 per home'; end if;
   execute 'reset role';
@@ -240,7 +242,7 @@ begin
   if pg_temp.s81_cards(b1) @> jsonb_build_array(jsonb_build_object('id', al)) then raise exception 'FAIL P52 the card stayed'; end if;
   execute 'reset role';
   s := pg_temp.s81_claim(b1, al);
-  if s is distinct from 'parcel_gone' then raise exception 'FAIL P53 undone before it went out: %', s; end if;
+  if s is distinct from 'no_row' then raise exception 'FAIL P53 undone before it went out: %', s; end if;
   k := k + 4;
 
   -- ================= P60: Got It, 7 days, empty homes (row 8) =================
@@ -252,10 +254,12 @@ begin
   foreach u in array array[b1, b2, b3, b4] loop
     if pg_temp.s81_cards(u) @> jsonb_build_array(jsonb_build_object('id', al)) then raise exception 'FAIL P61 still shown to %', u; end if;
   end loop;
+  execute 'reset role';
+  if pg_temp.s81_claim(b1, al) is distinct from 'parcel_gone' then raise exception 'FAIL P63 no push after Got It'; end if;
+  execute 'set local role authenticated';
   perform pg_temp.s81_as(a1);
   if jc_parcel_undo(al) is distinct from '{"ok": true}'::jsonb then raise exception 'FAIL P62 undo after Got It must not tell'; end if;
   execute 'reset role';
-  if pg_temp.s81_claim(b1, al) is distinct from 'parcel_gone' then raise exception 'FAIL P63 no push after Got It'; end if;
   perform jc_private.records_retention();
   if not exists (select 1 from jc_parcel_alerts where id = al) then raise exception 'FAIL P64 a closed one counts for its day'; end if;
   update jc_parcel_alerts set created_at = now() - interval '24 hours' where id = al;
@@ -379,7 +383,19 @@ begin
     execute 'reset role';
     if (select count(*) from jc_push_queue where user_id = q2 and kind = 'parcel') <> least(i, 6) then raise exception 'FAIL P8B pushes after % alerts', i; end if;
   end loop;
-  k := k + 2;
+  -- one closed before it went out, or undone, doesn't use up the six: nobody can mute a phone by sending and undoing
+  update jc_push_queue set sent_at = now(), error = 'parcel_gone' where user_id = q2;
+  for i in 1..8 loop
+    perform jc_home_detach(q1, true);
+    insert into jc_home_members (user_id, community_id, home_id, via) values (q1, 'testville81pq', hqa, 'claim');
+    execute 'set local role authenticated';
+    v := pg_temp.s81_send(q1, 'villa', null, '2');
+    if i < 8 then perform jc_parcel_undo((v ->> 'id')::uuid); end if;
+    execute 'reset role';
+  end loop;
+  if (select jsonb_agg(ref) from jc_push_queue where user_id = q2 and kind = 'parcel' and sent_at is null) is distinct from jsonb_build_array(v ->> 'id') then
+    raise exception 'FAIL P8C muted by send and undo'; end if;
+  k := k + 3;
 
   -- leave nothing due for later slices (s6 asserts jc_health ok)
   delete from jc_push_queue where community_id like 'testville81p%';

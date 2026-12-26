@@ -19,9 +19,10 @@ const h2s = (page) => page.locator("article.legal h2").allInnerTexts();
 
 // ---------- row 1: English, every draft heading in order, no network ----------
 // B5: Privacy Policy 1.1 of 23 December, dated 25 December since TAP's wording correction (nobody is asked to agree again);
+// 26 December since PN's parcel alerts;
 // the Terms' text did not change, so they stay 1.0 of 18 December
 const STAMP = {
-  privacy: ["Version 1.1 · Last updated: 25 December 2026", "الإصدار 1.1 · آخر تحديث: 25 ديسمبر 2026"],
+  privacy: ["Version 1.1 · Last updated: 26 December 2026", "الإصدار 1.1 · آخر تحديث: 26 ديسمبر 2026"],
   terms: ["Version 1.0 · Last updated: 18 December 2026", "الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
 };
 for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["terms", "terms-of-use-draft.md", 20]]) {
@@ -112,6 +113,18 @@ test("privacy section 3: feedback contact is email, WhatsApp or both (FCB); the 
   expect(fs.readFileSync(path.join(DRAFTS, "privacy-policy-draft.md"), "utf8")).toContain(line);
   await open(page, "privacy", "ar");
   await expect(page.locator("article.legal")).toContainText("(دون الاحتفاظ بنسخة منه)، أو رقم واتساب الذي كتبته، أو كلاهما.");
+});
+
+test("privacy: parcel alerts (PN): what is kept, who sees it and for how long; the page and the draft say the same", async ({ page }) => {
+  const lines = ["A parcel alert you send: your home, the home it is for, which account sent it, and when",
+    "on a parcel alert you send: only the members of the home the parcel is for. Never your name",
+    "its record is deleted in the next daily clean-up, up to a day later", "its record is kept until a day has passed since it was sent",
+    "Backups keep their copies for up to 14 days"];
+  const draft = fs.readFileSync(path.join(DRAFTS, "privacy-policy-draft.md"), "utf8");
+  await open(page, "privacy");
+  for (const l of lines) { await expect(page.locator("article.legal")).toContainText(l); expect(draft).toContain(l); }
+  await open(page, "privacy", "ar");
+  for (const l of ["تنبيه طرد ترسله: منزلك", "يراه أفراد المنزل الموجّه إليه الطرد فقط", "ويُحذف سجله في التنظيف اليومي التالي"]) await expect(page.locator("article.legal")).toContainText(l);
 });
 
 // ---------- footer (shared change L1): the links are on every page, EN and AR ----------

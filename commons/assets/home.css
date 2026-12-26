@@ -48,11 +48,11 @@ main{max-width:560px}
 /* For You: one link per card */
 .foryou{list-style:none; margin:0; padding:0; display:grid; gap:8px}
 .fymore{margin-top:8px}   /* FYM: Show N More under the cards, never touching them */
-a.fy, a.fy:visited{display:flex; gap:12px; align-items:flex-start; min-height:44px; text-decoration:none; color:var(--jc-ink);
+a.fy, a.fy:visited, div.fy{display:flex; gap:12px; align-items:flex-start; min-height:44px; text-decoration:none; color:var(--jc-ink);
   background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px; font-size:15px}
 a.fy:active{background:var(--jc-surface-2)}
 a.fy.missing{border:2px solid var(--jc-danger); padding:11px 13px}
-a.fy.todo{border-color:var(--jc-warn)}
+.fy.todo{border-color:var(--jc-warn)}
 .fy .fybadge{flex:0 0 auto; width:40px; height:40px; border-radius:12px; background:var(--jc-surface-2);
   display:flex; align-items:center; justify-content:center}
 .fy.missing .fybadge .ico, .fy.missing .kicker{color:var(--jc-danger)}
@@ -66,6 +66,7 @@ html[dir="rtl"] .fy [dir="auto"], html[dir="rtl"] .tile [dir="auto"]{text-align:
 .fy .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:3px}
 .chev{flex:0 0 auto; align-self:center; color:var(--jc-muted)}
 .fy .chev{align-self:flex-end}   /* every For You card: the arrow at the bottom end (Zeeshan 2026-12-19) */
+.fy .acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:7px}   /* PN: a parcel card's own buttons */
 /* INB: a News card's Seen ✕ is its own button (never inside the link), laid over the card's top end corner (top right,
    top left in Arabic via inset-inline-end); the kicker and title keep clear of it */
 .foryou li.fynews{position:relative}
@@ -74,7 +75,7 @@ html[dir="rtl"] .fy [dir="auto"], html[dir="rtl"] .tile [dir="auto"]{text-align:
 .fynews .fyseen:active{background:var(--jc-surface-2)}
 .fynews .kicker, .fynews .txt > b{padding-right:84px}   /* by page direction: a Latin name in Arabic is dir="ltr" itself */
 html[dir="rtl"] .fynews .kicker, html[dir="rtl"] .fynews .txt > b{padding-right:0; padding-left:84px}
-.fynews .fyseenerr{margin:6px 0 0; color:var(--jc-danger); font-size:13px; font-weight:700}
+.fynews .fyseenerr, .fy .fyseenerr{margin:6px 0 0; color:var(--jc-danger); font-size:13px; font-weight:700}
 html[dir="rtl"] .chev{transform:scaleX(-1)}
 .fyempty{background:var(--jc-surface); border:1px dashed var(--jc-line); border-radius:var(--jc-radius);
   padding:16px 14px; display:flex; gap:12px; align-items:flex-start}

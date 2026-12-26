@@ -9,7 +9,8 @@
 --    24 h, closed ones included). A second alert while one is open returns the open one and tells nobody again. The
 --    answer is the same whether the home has notifications, or anyone left on Commons (the directory lists empty homes
 --    too): an alert to an empty home is stored like any other, and trigger 3 deletes it when somebody moves in.
---    One person gets at most 6 parcel pushes in 24 h, whoever sends; past that the card still shows, the phone is quiet.
+--    One person gets at most 6 parcel pushes in 24 h, whoever sends (one undone or closed before it went out doesn't
+--    count); past that the card still shows, the phone is quiet.
 --    jc_parcel_undo(id): anyone in the sending home. jc_parcel_got(id): anyone in the receiving home. Both → {ok},
 --    both safe to repeat, NOT_FOUND for everybody else.
 -- 3. Trigger jc_home_members_parcels: when a home's last member goes (jc_homes keeps its row), or its first member
@@ -69,13 +70,13 @@ begin
   if not exists (select 1 from jc_home_members where user_id = v_user and home_id = v_home) then
     raise exception 'NO_HOME';
   end if;
-  if (select count(*) from jc_parcel_alerts where from_home_id = v_home and created_at > now() - interval '24 hours') >= 5 then
-    raise exception 'PARCEL_LIMIT';
-  end if;
   delete from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null
      and created_at <= now() - interval '7 days';                                  -- over, and the daily job hasn't run yet
   select id into v_id from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null;
-  if found then return jsonb_build_object('ok', true, 'id', v_id); end if;
+  if found then return jsonb_build_object('ok', true, 'id', v_id); end if;          -- before the limit: Undo stays reachable after the fifth
+  if (select count(*) from jc_parcel_alerts where from_home_id = v_home and created_at > now() - interval '24 hours') >= 5 then
+    raise exception 'PARCEL_LIMIT';
+  end if;
 
   insert into jc_parcel_alerts (community_id, from_home_id, to_home_id, sender)
   values (v_comm, v_home, v_to, v_user) returning id into v_id;
@@ -86,6 +87,7 @@ begin
       where m.home_id = v_to and m.community_id = v_comm and 'parcel' = any (p.kinds)
         and exists (select 1 from jc_push_subs s where s.user_id = m.user_id)
         and (select count(*) from jc_push_queue q where q.user_id = m.user_id and q.kind = 'parcel'
+                and q.error is distinct from 'parcel_gone'                         -- undone or closed before it went out: no push, no count
                 and q.created_at > now() - interval '24 hours') < 6                -- leaving and claiming again resets the sender's five, not this
       order by m.user_id;
   exception when others then                                                       -- the card still shows
@@ -105,6 +107,7 @@ begin
   update jc_parcel_alerts set closed_at = coalesce(closed_at, now())
    where id = p_id and community_id = v_comm and from_home_id = v_home;
   if not found then raise exception 'NOT_FOUND'; end if;
+  delete from jc_push_queue where kind = 'parcel' and ref = p_id::text and sent_at is null and claimed_at is null;
   return jsonb_build_object('ok', true);          -- the same after Got It: the sender isn't told
 end;
 $$;

@@ -209,7 +209,7 @@ function fyCatsRole(){
    community's loaded config: on the fallback defaults (config failed) the server decides, never a false "nothing" */
 function fyNeeded(){
   if (configFailed || !cfgs[hubCommunity]) return true;
-  return ["pets", "events", "bookings", "marketplace", "borrow"].some(fyOn) || (fyOn("cats") && fyCatsRole());
+  return ["pets", "events", "bookings", "marketplace", "borrow", "community"].some(fyOn) || (fyOn("cats") && fyCatsRole());
 }
 function loadForYou(){
   if (fy.asked) return;
@@ -252,7 +252,8 @@ function forYouCards(d, failed){
                                href: "pets/?pet=" + encodeURIComponent(fyStr(out[0].id)) });
   else if (out.length > 1) card({ cls: "seen", ic: "pets", k: "hv2_k_seen", t: jcFmt("hv2_seen_n", { n: out.length }), href: "pets/",
                                   m: out.map(function(x){ return x.name; }).join(", ") });
-  /* to-do tier: stray reports (H3), then the Marketplace's (H6, Q2) */
+  /* to-do tier: parcels (PN), stray reports (H3), then the Marketplace's (H6, Q2) */
+  pnCards(d, card, failed);
   var cr = d.cat_reports;
   if (cr && typeof cr === "object" && cr.n > 0) {
     card({ cls: "todo", ic: "cats", k: "hv2_k_todo", t: cr.n === 1 ? jcT("hv2_reports_1") : jcFmt("hv2_reports_n", { n: cr.n }), href: "cats/?tab=reports",
@@ -576,6 +577,57 @@ function inbWire(box){
   });
 }
 
+
+/* PN (docs/plans/PN-contract.md): one To do card per open parcel alert for this home, first among the to-dos. The card
+   is not a link: Directions (the sender's home's pin; the server sends none when it is unset or in doubt) and Got It are its own buttons. Got It clears it
+   for the whole home (jc_parcel_got); no Seen ✕. */
+var pn = { gone: {}, busy: {}, err: {} };   /* by alert id: cleared here · a call on its way · a call failed */
+function pnCards(d, card, failed){
+  var ps = d.parcels, cfg = cfgFor(hubCommunity);
+  if (ps == null) return;                    /* section off, an older answer, or listed in failed by the server */
+  if (!Array.isArray(ps)) { failed.push("parcels_shape"); return; }
+  ps.forEach(function(p){
+    if (!p || typeof p !== "object" || typeof p.id !== "string" || p.number == null) { failed.push("parcels_shape"); return; }
+    if (pn.gone[p.id]) return;
+    card({ pn: p, t: jcFmt("cm_fy_parcel_t", { h: jcHomeLabel(p) + " · " + jcVillageName(cfg, p.village) }), m: jcAgo(p.at) });
+  });
+}
+function pnCardHtml(c){
+  var p = c.pn, dir = jcFinite(p.lat) && jcFinite(p.lng);
+  return '<li><div class="fy todo" data-parcel="' + esc(p.id) + '"><span class="fybadge">' + jcIcon("community", 22) + '</span>' +
+    '<div class="txt"><span class="kicker">' + esc(jcT("hv2_k_todo")) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
+    (c.m ? '<span class="meta">' + esc(c.m) + '</span>' : '') +
+    '<div class="acts">' + (dir ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(jcDirectionsUrl(p.lat, p.lng)) + '">' + esc(jcT("ev_directions")) + '</a>' : '') +
+      '<button class="btn ghost" type="button" data-parcel-got="' + esc(p.id) + '" aria-label="' + esc(jcFmt("cm_fy_parcel_got_aria", { t: c.t })) + '"' +
+      (pn.busy[p.id] ? ' disabled' : '') + '>' + esc(jcT("cm_fy_parcel_got")) + '</button></div>' +
+    (pn.err[p.id] ? '<p class="fyseenerr" role="alert">' + esc(jcT("cm_fy_parcel_err")) + '</p>' : '') + '</div></div></li>';
+}
+/* after Got It: the next card's first control, else the For You heading; after a failure, the button again */
+function pnFocus(i, id){
+  var list = el("fyList"), at = document.activeElement;
+  if (at && at !== document.body && !(list && list.contains(at))) return;
+  var li = list && list.children[i], next = id
+    ? Array.prototype.filter.call(document.querySelectorAll("[data-parcel-got]"), function(b){ return b.getAttribute("data-parcel-got") === id; })[0]
+    : li && !li.hidden && li.querySelector("a, button");
+  if (!next) { next = el("fyTitle"); if (next) next.setAttribute("tabindex", "-1"); }
+  if (next) next.focus();
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest && e.target.closest("#fyList [data-parcel-got]");
+  if (!b) return;
+  var id = b.getAttribute("data-parcel-got"), i = Array.prototype.indexOf.call(el("fyList").children, b.closest("li"));
+  if (pn.busy[id]) return;
+  pn.busy[id] = true; delete pn.err[id];
+  b.disabled = true;
+  var gone = function(){ delete pn.busy[id]; pn.gone[id] = true; if (mode === "hub") { renderForYou(); pnFocus(i); } };
+  rpc("jc_parcel_got", { p_id: id }).then(gone, function(x){
+    if (x && x.code === "NOT_FOUND") return gone();      /* deleted meanwhile: there is nothing left to clear */
+    delete pn.busy[id]; pn.err[id] = true;
+    if (mode === "hub") { renderForYou(); pnFocus(i, id); }
+  });
+});
+var pnFyCardHtml = fyCardHtml;
+fyCardHtml = function(c){ return c.pn ? pnCardHtml(c) : pnFyCardHtml(c); };
 
 /* docs/plans/FRM-d-contract.md rows 1–5. Two For You "Start Here" cards, right after the to-dos and before the notifications card: "Put Your Home on the Map"
    while the home has no pin (any account age; done = the server's pin_set_at), and "See What's On" in the account's

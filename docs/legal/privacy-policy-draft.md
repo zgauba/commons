@@ -13,7 +13,7 @@ Rule kept: present-tense facts, no promises about the future (CLAUDE.md, "PII on
 
 # Privacy Policy
 
-**Commons** (commons.ae) · Version 1.1 · Last updated: 25 December 2026
+**Commons** (commons.ae) · Version 1.1 · Last updated: 26 December 2026
 
 This policy applies from the date it is published.
 
@@ -118,6 +118,12 @@ in your community keeps nothing.
 | A borrow request: which account and home asked, and the dates | So the lender can decide and the loan can be tracked |
 | A report on a listing: the reason, an optional note, and which account and home sent it | So Marketplace admins can check it |
 
+### The Community: parcel alerts
+
+| What | Why |
+|---|---|
+| A parcel alert you send: your home, the home it is for, which account sent it, and when | So that home knows where its parcel is, and to limit how many alerts a home can send |
+
 ### Feedback
 
 | What | Why |
@@ -203,6 +209,7 @@ marketing.
 | | Your home on a court booking, unless you mark it private. Then just "Booked" |
 | | Your pets, with your home. Sightings of a missing pet or a stray, never who sent them |
 | | Your listings, with your home and your WhatsApp number. Never your name |
+| | Your home, with directions to its pin where one is set and isn't in doubt, on a parcel alert you send: only the members of the home the parcel is for. Never your name |
 | | A cat photo you sent, if a coordinator makes it that cat's photo. Never with your name or home |
 | **Your household** | Your name, your household's sign-ups, bookings, pets and reports about your pets |
 | **Organizers in your community** (volunteer neighbours with a role) | Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see who reported a listing. Community admins see the list of homes and who holds roles |
@@ -264,6 +271,7 @@ and use it only on our instructions.
 | Marketplace listings | A listing expires after 90 days. Your WhatsApp number is deleted when it closes or expires. The listing and its photos are deleted 30 days after it ends |
 | Borrow requests | 7 days after they are declined, withdrawn or lapse; 30 days after an item is returned |
 | Reports on a listing | Deleted with the listing |
+| Parcel alerts | The alert disappears 7 days after it is sent, and its record is deleted in the next daily clean-up, up to a day later. If someone taps Got It or Undo, it disappears at once; its record is kept until a day has passed since it was sent, for the daily limit, then deleted in the next daily clean-up. The record is deleted at once when either home has no members left. Backups keep their copies for up to 14 days, as above |
 | Photos you remove or replace | Deleted from storage within a day. The photo of a pet you remove is kept 30 days so you can restore it |
 | Feedback | The message: 12 months after it is handled (read by the person who runs Commons; for a request, marked done by that section's admins), and never more than 24 months. Contact details: 90 days after it is handled, or at once when you delete your account |
 | Notification devices | Until you turn notifications off, sign out or delete your account; or 90 days after the device was last seen. Queued notifications: 7 days |

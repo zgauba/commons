@@ -454,6 +454,7 @@ const SAYS = {
     ["A pet is missing", "About 5 minutes after a neighbour marks their pet missing. At most once a day for each pet, and two pets a day from one home."],
     ["Someone saw your pet", "About 5 minutes after a neighbour sends a sighting."],
     ["A missing pet is found", "About 5 minutes after, if you were alerted in the last 7 days."],
+    ["Parcel for your home", "About a minute after a neighbour says they have your parcel."],
   ],
   ar: [
     ["فتح التسجيل في فعالية", "بعد فتح التسجيل بنحو 5 دقائق."],
@@ -465,9 +466,10 @@ const SAYS = {
     ["حيوان أليف مفقود", "بعد نحو 5 دقائق من إعلان أحد الجيران فقدان حيوانه. مرة واحدة في اليوم على الأكثر لكل حيوان، وحيوانان في اليوم من المنزل الواحد."],
     ["أحدهم رأى حيوانك", "بعد نحو 5 دقائق من إرسال أحد الجيران مشاهدة."],
     ["العثور على حيوان مفقود", "بعد العثور عليه بنحو 5 دقائق، إن وصلك تنبيه عنه خلال آخر 7 أيام."],
+    ["طرد لمنزلك", "بعد نحو دقيقة من إبلاغ أحد الجيران أن طردك لديه."],
   ],
 };
-const ALL_MODULES = { modules: ["events", "bookings", "pets"], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) };
+const ALL_MODULES = { modules: ["events", "bookings", "pets", "community"], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) };
 const listed = (page, box) => page.locator(box + " li[data-kind]:visible").evaluateAll((ls) => ls.map((l) => [l.querySelector(".pushname").textContent, l.querySelector(".pushwhen").textContent]));
 // the order on the screen: each selector is there and starts below the one before it
 async function inOrder(page, sels) {
@@ -486,17 +488,17 @@ for (const lang of ["en", "ar"]) {
     await openApp(page);
     if (lang === "ar") await page.locator("#langBtn").click();
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
-    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات"]);
+    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد"]);
     await openGroups(page);
     expect(await listed(page, "#pushInfo")).toEqual(SAYS[lang]);
     await expect(page.locator("#pushInfo .sw, #pushKinds")).toHaveCount(0);              // only to read
     await inOrder(page, ["#pushOn", "#pushQuiet", "#pushInfo"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await page.locator("#pushOn").click();
-    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(9);
+    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(10);
     await expect(page.locator("#pushTog-events")).toBeFocused();
-    await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(3);         // still open after Turn On
-    await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(3).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
+    await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(4);         // still open after Turn On
+    await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(4).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
     await expect(page.locator("#pushInfo")).toHaveCount(0);
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
     expect(await listed(page, "#pushKinds")).toEqual(SAYS[lang]);
