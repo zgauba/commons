@@ -506,7 +506,7 @@ Object.assign(JC_HELP.text, {
         { id: "map", h: "{{cm_tab_map}}", b: [
           ["ul", [
             "Every home that has joined Commons and set its pin.",
-            "Tap a pin for its number, its village and directions (walking, in Google Maps).",
+            "Tap a pin for its number, its village, directions (walking, in Google Maps) and {{cm_parcel}}.",
             "Only homes are shown, never who lives there." ]] ] },
         { id: "homes", h: "{{cm_tab_homes}}", b: [
           ["ul", [
@@ -515,8 +515,24 @@ Object.assign(JC_HELP.text, {
             "A home that hasn't joined Commons isn't listed." ]] ] },
         { id: "parcels", h: "A parcel for another home", b: [
           ["ul", [
-            "Got a parcel meant for another home? Search its number in {{cm_tab_homes}}.",
-            "Find it and take it over." ]] ] },
+            "Got a parcel meant for another home? Search its number in {{cm_tab_homes}}, or tap its pin on the {{cm_tab_map}}.",
+            "Tap {{cm_parcel}}. If you can take it over yourself, tap {{ev_directions}}. That sends nothing.",
+            ["If you can't, tap {{cm_parcel_cant}}, then {{cm_parcel_send}}.", [
+              "Everyone in that home sees a card on their Commons home, and a notification if they have it turned on.",
+              "They see your home and, usually, directions to its pin. They don't see your name.",
+              "You can add your WhatsApp number so they can message you. Only that home sees it, and you type it each time.",
+              "Your number is deleted when they tap {{cm_fy_parcel_got}}, when you tap {{cm_parcel_undo}}, or when you leave your home or delete your account. Otherwise it goes with the alert after 7 days.",
+              "Sent it by mistake? Tap {{cm_parcel_undo}} right away. If you closed the window, send it again: no second alert goes out while the first is still open, and {{cm_parcel_undo}} is back.",
+              "Sending again with a number adds it, or replaces the earlier one. Leaving it empty keeps the earlier one.",
+              "Your home can send 5 alerts in 24 hours." ]] ]],
+          "When a neighbour has a parcel for you:",
+          ["ul", [
+            "A card under {{hv2_fy}} says which home it is at.",
+            "Tap {{ev_directions}} to find it. There is no {{ev_directions}} button when that home's pin isn't set or may be wrong.",
+            "Tap {{cm_fy_parcel_wa}} to agree when to collect it. The button is there only if the neighbour added a number.",
+            "Tap {{cm_fy_parcel_got}} to clear the card for everyone in your home. It goes by itself after 7 days.",
+            "The neighbour isn't told when you tap {{cm_fy_parcel_got}}.",
+            "You get at most 6 parcel notifications in 24 hours. The cards always show." ]] ] },
         { id: "info", h: "{{cm_tab_info}}", b: [
           ["ul", [
             "Practical pages the community team keeps up to date.",
@@ -537,7 +553,7 @@ Object.assign(JC_HELP.text, {
         { id: "map", h: "{{cm_tab_map}}", b: [
           ["ul", [
             "كل منزل انضم إلى كومنز وحدّد دبوسه.",
-            "اضغط دبوساً لترى رقمه وقريته والاتجاهات (مشياً، في خرائط جوجل).",
+            "اضغط دبوساً لترى رقمه وقريته والاتجاهات (مشياً، في خرائط جوجل) وزر {{cm_parcel}}.",
             "تُعرض المنازل فقط، ولا يُعرض من يسكن فيها أبداً." ]] ] },
         { id: "homes", h: "{{cm_tab_homes}}", b: [
           ["ul", [
@@ -546,8 +562,24 @@ Object.assign(JC_HELP.text, {
             "المنزل الذي لم ينضم إلى كومنز غير مدرج." ]] ] },
         { id: "parcels", h: "طرد لمنزل آخر", b: [
           ["ul", [
-            "وصلك طرد لمنزل آخر؟ ابحث عن رقمه في {{cm_tab_homes}}.",
-            "اعثر عليه وأوصله إليه." ]] ] },
+            "وصلك طرد لمنزل آخر؟ ابحث عن رقمه في {{cm_tab_homes}}، أو اضغط دبوسه على {{cm_tab_map}}.",
+            "اضغط {{cm_parcel}}. إذا كان يمكنك إيصاله بنفسك، فاضغط {{ev_directions}}. لا يُرسَل شيء بذلك.",
+            ["وإذا لم يمكنك، فاضغط {{cm_parcel_cant}}، ثم {{cm_parcel_send}}.", [
+              "يرى كل من في ذلك المنزل بطاقة في صفحة كومنز الرئيسية لديه، ويصله إشعار إن كان قد فعّله.",
+              "يرون منزلك، وعادةً الاتجاهات إلى دبوسه. ولا يرون اسمك.",
+              "يمكنك إضافة رقم واتساب الخاص بك ليراسلوك. لا يراه إلا ذلك المنزل، وتكتبه في كل مرة.",
+              "يُحذف رقمك عندما يضغطون {{cm_fy_parcel_got}}، أو تضغط {{cm_parcel_undo}}، أو تغادر منزلك أو تحذف حسابك. وإلا فيُحذف مع التنبيه بعد 7 أيام.",
+              "أرسلته بالخطأ؟ اضغط {{cm_parcel_undo}} فوراً. وإذا أغلقت النافذة، فأرسله مرة أخرى: لن يُرسَل تنبيه ثانٍ ما دام الأول مفتوحاً، وسيظهر زر {{cm_parcel_undo}} من جديد.",
+              "إذا أرسلته مرة أخرى مع رقم، فسيُضاف أو يحل محل الرقم السابق. وإذا تركته فارغاً، يبقى الرقم السابق.",
+              "يمكن لمنزلك إرسال 5 تنبيهات خلال 24 ساعة." ]] ]],
+          "عندما يكون لدى أحد الجيران طرد لك:",
+          ["ul", [
+            "تظهر بطاقة تحت {{hv2_fy}} تذكر المنزل الذي فيه الطرد.",
+            "اضغط {{ev_directions}} للوصول إليه. لا يظهر زر {{ev_directions}} إذا لم يُحدَّد دبوس ذلك المنزل أو كان موقعه مشكوكاً فيه.",
+            "اضغط {{cm_fy_parcel_wa}} للاتفاق على وقت الاستلام. لا يظهر الزر إلا إذا أضاف جارك رقماً.",
+            "اضغط {{cm_fy_parcel_got}} لإخفاء البطاقة لدى كل من في منزلك. وتختفي وحدها بعد 7 أيام.",
+            "لا يُبلَّغ جارك عندما تضغط {{cm_fy_parcel_got}}.",
+            "يصلك 6 إشعارات طرود على الأكثر خلال 24 ساعة. أما البطاقات فتظهر دائماً." ]] ] },
         { id: "info", h: "{{cm_tab_info}}", b: [
           ["ul", [
             "صفحات عملية يحدّثها فريق المجتمع.",

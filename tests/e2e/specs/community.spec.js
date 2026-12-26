@@ -1,7 +1,7 @@
 // R6b — The Community (Map · Homes · Info). Contract: docs/plans/R6b-contract.md (rows 1–8, 11).
 // The server is stubbed as the live R6a functions answer (backends.js, R6 block).
 const { test, expect } = require("@playwright/test");
-const { stubBackend, askedSince, ok, raise, CONFIG, MEMBER, MEMBER_NO_PIN } = require("./stub");
+const { stubBackend, askedSince, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
 const { signIn, tapWhenStill, communityBackend, CM_CONFIG, CM_HERE, CM_PAGE_BUS, CM_PAGE_CONTACTS } = require("./backends");
 
 const withMods = (mods) => Object.assign({}, CM_CONFIG, { modules: Object.assign({}, CM_CONFIG.modules, mods) });
@@ -88,7 +88,7 @@ test("homes: search, Arabic digits, match count, village, sub-village, sort, no 
   // the unpinned home: "No pin yet", no Directions / Show on Map
   const v30 = page.locator("#cmList li[data-home]", { hasText: "Villa 30" });
   await expect(v30.locator("[data-nopin]")).toHaveText("No pin yet");
-  await expect(v30.locator("a, button")).toHaveCount(0);
+  await expect(v30.locator("a, button")).toHaveText(["I Have Their Parcel"]);                // PN: a parcel needs no pin
   const v9 = page.locator("#cmList li[data-home]", { hasText: "Villa 9" });
   await expect(v9.locator("a", { hasText: "Directions" })).toHaveAttribute("href", DIRECTIONS(24.5304, 54.4324));
   await expect(v9.locator("button", { hasText: "Show on Map" })).toBeVisible();
@@ -384,4 +384,209 @@ test("HLF: search × on cmQ (The Community, homes)", async ({ page }) => {
   await page.locator("#langBtn").click();                                    // row 8: the Arabic label too
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await searchX(page, "cmQ", "16", page.locator("#cmList li[data-home]"), "مسح البحث");
+});
+
+// ---------- PN (docs/plans/PN-contract.md rows 1, 2, 5, 7, 9, 16, 17): I Have Their Parcel ----------
+const PN = {
+  en: { btn: "I Have Their Parcel", title: "Parcel for Villa 10 · Ain Al Maha", says: "They'll see that your home, Villa 12 · Ain Al Maha, has a parcel for them. Your name isn't shared. Your WhatsApp number is shared only if you add it.",
+    over: "Could you take it over yourself? Villa 10 is about \u2066420 m\u2069 away.", overNod: "Could you take it over yourself?", dir: "Directions", cant: "I Can't, Alert Them",
+    wa: "Your WhatsApp number (optional)", waHelp: "Only that home sees it, so they can message you. It's deleted when they tap Got It or you tap Undo, otherwise after 7 days.",
+    badWa: "Add the country code to your WhatsApp number, for example +971 50 123 4567.",
+    send: "Send Alert", cancel: "Cancel", sent: "Sent. They'll see it when they open Commons.", undo: "Undo", undone: /^Undone\. The card is gone from their Commons\./,
+    limit: /^Your home has sent 5 parcel alerts in 24 hours/, gone: /^We couldn't find that home\./, own: "That's your own home.", off: "The Community isn't switched on here yet.",
+    nohome: "Add your home first, so they know where their parcel is.", claim: "Claim My Home" },
+  ar: { btn: "لديّ طرد لهم", title: "طرد إلى فيلا 10 · عين المها", says: "سيرون أن في منزلك، فيلا 12 · عين المها، طرداً لهم. لا يُشارَك اسمك، ولا يُشارَك رقم واتساب الخاص بك إلا إذا أضفته.",
+    over: "هل يمكنك إيصاله بنفسك؟ يبعد فيلا 10 نحو \u2066420 m\u2069.", overNod: "هل يمكنك إيصاله بنفسك؟", dir: "الاتجاهات", cant: "لا يمكنني، أرسل تنبيهاً",
+    wa: "رقم واتساب الخاص بك (اختياري)", waHelp: "لا يراه إلا ذلك المنزل، ليتمكنوا من مراسلتك. ويُحذف عندما يضغطون «حسناً» أو تضغط «تراجع»، وإلا فبعد 7 أيام.",
+    badWa: "أضف رمز الدولة إلى رقم واتساب، مثل \u2066+971 50 123 4567\u2069.",
+    send: "إرسال التنبيه", cancel: "إلغاء", sent: "أُرسل. سيرونه عندما يفتحون كومنز.", undo: "تراجع", undone: /^تم التراجع\./,
+    limit: /^أرسل منزلك 5 تنبيهات طرود/, gone: /^تعذّر العثور على هذا المنزل\./, own: "هذا منزلك أنت.", off: "قسم المجتمع غير مفعّل هنا بعد.",
+    nohome: "أضف منزلك أولاً ليعرفوا أين طردهم.", claim: "سجّل منزلي" },
+};
+const PARCEL_ID = "a1a1a1a1-0000-4000-8000-000000000009";
+// the community page with the parcel functions; send / undo: what the server answers (may change between taps)
+async function openParcel(page, lang, me, tab) {
+  const b = communityBackend({ me });
+  const srv = { send: () => ok({ ok: true, id: PARCEL_ID }), undo: () => ok({ ok: true }) };
+  const { calls } = await stubBackend(page, { rpc: Object.assign(b.rpc, { jc_parcel_send: () => srv.send(), jc_parcel_undo: () => srv.undo() }) });
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  await signIn(page);
+  await page.goto("community/");
+  await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+  if (tab) await page.locator("#cmTab_" + tab).click();
+  const named = (n) => calls.filter((c) => c.name === n).map((c) => c.args);
+  return { srv, sent: () => named("jc_parcel_send"), undone: () => named("jc_parcel_undo") };
+}
+const pnCard = (page, i) => page.locator(`#cmList li[data-home="${i}"]`);          // CM_HOMES order: 0 = my home, 1 = Villa 10, 4 = Villa 30 (no pin)
+
+for (const lang of ["en", "ar"]) {
+  const w = PN[lang];
+  test(`parcel: the card's button → the window says what is shared; Cancel sends nothing; Send → Sent + Undo → Undone (${lang})`, async ({ page }) => {
+    const s = await openParcel(page, lang, undefined, "homes");
+    await expect(page.locator("#cmList li[data-home]")).toHaveCount(12);
+    await expect(page.locator("#cmList [data-parcel]")).toHaveCount(11);             // every home but mine, pinned or not
+    await expect(pnCard(page, 0).locator("[data-parcel]")).toHaveCount(0);
+    await expect(pnCard(page, 4).locator("[data-parcel]")).toHaveText(w.btn);
+    const btn = pnCard(page, 1).locator("[data-parcel]"), win = page.locator("#cmParcel");
+    await btn.click();
+    await expect(win.locator("h2")).toHaveText(w.title);
+    await page.locator("#cmParcelCant").click();
+    await expect(page.locator("#cmParcelSays")).toHaveText(w.says);
+    await expect(page.locator("#cmParcelSays")).toBeFocused();
+    await expect(win.locator(".acts button")).toHaveText([w.send, w.cancel]);
+    await page.locator("#cmParcelCancel").click();
+    await expect(win).toHaveCount(0);
+    await expect(btn).toBeFocused();
+    expect(s.sent()).toEqual([]);
+    await btn.click();
+    await page.locator("#cmParcelCant").click();
+    await page.locator("#cmParcelSend").click();
+    await expect(page.locator("#cmParcelMsg")).toHaveText(w.sent);
+    await expect(page.locator("#cmParcelMsg")).toHaveClass(/ok/);
+    expect(s.sent()).toEqual([{ p_village: "ain-al-maha", p_type: "villa", p_building: null, p_number: "10", p_whatsapp: null }]);
+    s.srv.undo = () => ({ status: 503, body: { message: "upstream unavailable" } });   // a failed Undo says so and can be tried again
+    await page.locator("#cmParcelUndo").click();
+    await expect(page.locator("#cmParcelMsg")).toHaveClass(/err/);
+    s.srv.undo = () => ok({ ok: true });
+    await expect(page.locator("#cmParcelUndo")).toHaveText(w.undo);
+    await page.locator("#cmParcelUndo").click();
+    await expect(page.locator("#cmParcelMsg")).toHaveText(w.undone);
+    await expect(page.locator("#cmParcelUndo")).toHaveCount(0);
+    expect(s.undone()).toEqual([{ p_id: PARCEL_ID }, { p_id: PARCEL_ID }]);
+  });
+
+  test(`parcel: each refusal in plain words (${lang})`, async ({ page }) => {
+    const s = await openParcel(page, lang, undefined, "homes");
+    for (const [code, text] of [["PARCEL_LIMIT", w.limit], ["NOT_FOUND", w.gone], ["OWN_HOME", w.own], ["MODULE_OFF", w.off]]) {
+      s.srv.send = () => raise(code);
+      await pnCard(page, 1).locator("[data-parcel]").click();
+      await page.locator("#cmParcelCant").click();
+      await page.locator("#cmParcelSend").click();
+      await expect(page.locator("#cmParcelMsg"), code).toHaveText(text);
+      await expect(page.locator("#cmParcel .acts"), code).toHaveCount(0);
+      await page.locator("#cmParcelClose").click();
+      await expect(page.locator("#cmParcel")).toHaveCount(0);
+    }
+    s.srv.send = () => raise("NO_HOME");                                             // left the home on another phone
+    await pnCard(page, 1).locator("[data-parcel]").click();
+    await page.locator("#cmParcelCant").click();
+    await page.locator("#cmParcelSend").click();
+    await expect(page.locator("#cmParcelNoHome")).toHaveText(w.nohome);
+  });
+
+  test(`parcel: no home → the same suggestion, then add one first, with the way there; nothing is sent (${lang})`, async ({ page }) => {
+    const s = await openParcel(page, lang, MEMBER_NO_HOME, "homes");
+    await expect(page.locator("#cmList [data-parcel]")).toHaveCount(12);
+    await pnCard(page, 1).locator("[data-parcel]").click();
+    await expect(page.locator("#cmParcelOver")).toHaveText(w.overNod);
+    await page.locator("#cmParcelCant").click();
+    await expect(page.locator("#cmParcelNoHome")).toHaveText(w.nohome);
+    await expect(page.locator("#cmParcelClaim")).toHaveText(w.claim);
+    await expect(page.locator("#cmParcelSend")).toHaveCount(0);
+    expect(s.sent()).toEqual([]);
+    await page.locator("#cmParcelClaim").click();
+    await expect(page).toHaveURL(/\/home\/$/);
+  });
+
+  test(`parcel: from a map pin, not on my own; the window fits 320 px (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const s = await openParcel(page, lang, undefined, "homes");
+    const pop = page.locator(".leaflet-popup");
+    await pnCard(page, 0).locator("[data-showmap]").click();
+    await expect(pop.locator(".popacts a")).toBeVisible();
+    await expect(pop.locator("[data-parcel]")).toHaveCount(0);
+    await page.locator("#cmTab_homes").click();
+    await pnCard(page, 1).locator("[data-showmap]").click();
+    await tapWhenStill(page, pop.locator("[data-parcel]"));
+    await expect(page.locator("#cmParcel h2")).toHaveText(w.title);
+    const fits = async () => {
+      const box = await page.locator("#cmParcel").boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(320);
+      expect(await page.locator("#cmParcel").evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
+    };
+    await fits();
+    await page.locator("#cmParcelCant").click();
+    await fits();
+    await page.locator("#cmParcelSend").click();
+    await expect(page.locator("#cmParcelMsg")).toHaveText(w.sent);
+    expect(s.sent()).toHaveLength(1);
+  });
+
+  test(`parcel: first "could you take it over": Directions and the distance when known; nothing is sent (${lang})`, async ({ page }) => {
+    const s = await openParcel(page, lang, undefined, "homes");
+    const acts = page.locator("#cmParcel .acts .btn"), dir = page.locator("#cmParcelDir");
+    await pnCard(page, 1).locator("[data-parcel]").click();
+    await expect(page.locator("#cmParcelOver")).toHaveText(w.over);
+    await expect(acts).toHaveText([w.dir, w.cant]);
+    await expect(dir).not.toHaveClass(/ghost/);
+    await expect(page.locator("#cmParcelCant")).toHaveClass(/ghost/);
+    await expect(dir).toHaveAttribute("target", "_blank");
+    await expect(dir).toHaveAttribute("rel", "noopener noreferrer");
+    const list = await pnCard(page, 1).locator('a[href*="google.com/maps"]').getAttribute("href");
+    await expect(dir).toHaveAttribute("href", list);                                 // the same link as the home's own card
+    await page.locator("#cmParcelClose").click();
+    await expect(page.locator("#cmParcel")).toHaveCount(0);
+    await pnCard(page, 4).locator("[data-parcel]").click();                          // no pin: neither
+    await expect(page.locator("#cmParcelOver")).toHaveText(w.overNod);
+    await expect(acts).toHaveText([w.cant]);
+    expect(s.sent()).toEqual([]);
+  });
+
+  test(`parcel: a pin but no known distance → Directions without a distance (${lang})`, async ({ page }) => {
+    const s = await openParcel(page, lang, MEMBER_NO_PIN, "homes");
+    await pnCard(page, 1).locator("[data-parcel]").click();
+    await expect(page.locator("#cmParcelOver")).toHaveText(w.overNod);
+    await expect(page.locator("#cmParcel .acts .btn")).toHaveText([w.dir, w.cant]);
+    expect(s.sent()).toEqual([]);
+  });
+
+  test(`parcel: the optional WhatsApp number: empty at first, a bad one is refused before sending, a good one goes out (${lang})`, async ({ page }) => {
+    const s = await openParcel(page, lang, undefined, "homes");
+    const wa = page.locator("#cmParcelWa"), msg = page.locator("#cmParcelMsg");
+    const open = async () => { await pnCard(page, 1).locator("[data-parcel]").click(); await page.locator("#cmParcelCant").click(); };
+    await open();
+    await expect(page.getByLabel(w.wa)).toHaveValue("");
+    await expect(page.locator("#cmParcelWaHelp")).toHaveText(w.waHelp);
+    for (const bad of ["050 123 4567", "+971 050 123 4567", "+0501234567", "call me"]) {
+      await wa.fill(bad);
+      await page.locator("#cmParcelSend").click();
+      await expect(msg, bad).toHaveText(w.badWa);
+      await expect(wa, bad).toHaveValue(bad);
+      await expect(wa, bad).toBeFocused();
+    }
+    expect(s.sent()).toEqual([]);
+    s.srv.send = () => ({ status: 503, body: { message: "upstream unavailable" } });   // a failed send keeps the number
+    await wa.fill("+٩٧١ ٥٠ ١٢٣ ٤٥٦٧");
+    await wa.press("Enter");
+    await expect(msg).toBeFocused();
+    await expect(msg).toHaveClass(/err/);
+    await expect(wa).toHaveValue("+٩٧١ ٥٠ ١٢٣ ٤٥٦٧");
+    s.srv.send = () => raise("BAD_PHONE");                                            // the server's own refusal reads the same
+    await page.locator("#cmParcelSend").click();
+    await expect(msg).toHaveText(w.badWa);
+    s.srv.send = () => ok({ ok: true, id: PARCEL_ID });
+    await page.locator("#cmParcelSend").click();
+    await expect(msg).toHaveText(w.sent);
+    expect(s.sent().map((a) => a.p_whatsapp)).toEqual(["+971501234567", "+971501234567", "+971501234567"]);
+    await page.locator("#cmParcelClose").click();
+    await open();
+    await expect(wa).toHaveValue("");                                                // typed each time, never remembered
+  });
+}
+
+test("parcel: the window closed while sending → the answer is said on the page", async ({ page }) => {
+  let release;
+  const hold = new Promise((r) => (release = r));
+  const s = await openParcel(page, "en", undefined, "homes");
+  s.srv.send = async () => { await hold; return raise("PARCEL_LIMIT"); };
+  await pnCard(page, 1).locator("[data-parcel]").click();
+  await page.locator("#cmParcelCant").click();
+  await page.locator("#cmParcelSend").click();
+  await expect(page.locator("#cmParcelSend")).toBeDisabled();
+  await expect(page.locator("#cmParcelCancel")).toBeDisabled();                       // it could no longer cancel anything
+  await page.locator("#cmParcelClose").click();
+  await expect(page.locator("#cmParcel")).toHaveCount(0);
+  release();
+  await expect(page.locator("#msg")).toHaveText(PN.en.limit);
 });

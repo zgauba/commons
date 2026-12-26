@@ -402,7 +402,9 @@ Object.assign(JC_HELP.text, {
             ["{{feat_pets}}:", [
               "{{wp_kind_pet_missing}}: About 5 minutes after a neighbour marks their pet missing. At most once a day for each pet, and two pets a day from one home.",
               "{{wp_kind_pet_seen}}: About 5 minutes after a neighbour sends a sighting.",
-              "{{wp_kind_pet_found}}: About 5 minutes after, if you were alerted in the last 7 days." ]] ]],
+              "{{wp_kind_pet_found}}: About 5 minutes after, if you were alerted in the last 7 days." ]],
+            ["{{module_community}}:", [
+              "{{wp_kind_parcel}}: About a minute after a neighbour says they have your parcel." ]] ]],
           "At night:",
           ["ul", [
             ["say", "wp_quiet"],
@@ -486,7 +488,9 @@ Object.assign(JC_HELP.text, {
             ["{{feat_pets}}:", [
               "{{wp_kind_pet_missing}}: بعد نحو 5 دقائق من إعلان أحد الجيران فقدان حيوانه. مرة واحدة في اليوم على الأكثر لكل حيوان، وحيوانان في اليوم من المنزل الواحد.",
               "{{wp_kind_pet_seen}}: بعد نحو 5 دقائق من إرسال أحد الجيران مشاهدة.",
-              "{{wp_kind_pet_found}}: بعد العثور عليه بنحو 5 دقائق، إن وصلك تنبيه عنه خلال آخر 7 أيام." ]] ]],
+              "{{wp_kind_pet_found}}: بعد العثور عليه بنحو 5 دقائق، إن وصلك تنبيه عنه خلال آخر 7 أيام." ]],
+            ["{{module_community}}:", [
+              "{{wp_kind_parcel}}: بعد نحو دقيقة من إبلاغ أحد الجيران أن طردك لديه." ]] ]],
           "في الليل:",
           ["ul", [
             ["say", "wp_quiet"],

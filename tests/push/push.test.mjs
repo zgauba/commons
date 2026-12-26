@@ -119,6 +119,23 @@ test("payload: the five Courts and Pets kinds, exact text, address and tag, EN a
   }
 });
 
+// ---------- PN row 4: the parcel alert ----------
+test("payload: parcel alert, exact text, opens the Commons home, never says which home", () => {
+  const item = { id: 1, kind: "parcel", ref: UUID, n: 1, title_en: "V-117", title_ar: "V-117", number: "V-117", building: "B9",
+                 village: "north", display_name: "Sample Neighbour", lat: 24.53, lng: 54.43 };   // none of it may show
+  const tag = "parcel:" + UUID;
+  assert.deepEqual(push.buildPayload([item], "en"),
+    { title: "Parcel for your home", body: "A neighbour has a parcel for you. Tap to see where.", url: "/?from=parcel", tag });
+  assert.deepEqual(push.buildPayload([item], "ar"),
+    { title: "طرد لمنزلك", body: "لدى أحد الجيران طرد لك. اضغط لمعرفة مكانه.", url: "/?from=parcel", tag });
+  // a repeated row (n > 1) says the same; with something else waiting, only the count
+  assert.equal(push.buildPayload([{ ...item, n: 3 }], "en").title, "Parcel for your home");
+  assert.deepEqual(push.buildPayload([item, { ...item, id: 2 }], "en"),
+    { title: "Commons", body: "2 updates on Commons", url: "/?from=parcel", tag: "updates" });
+  assert.deepEqual(push.buildPayload([{ ...item, ref: "//evil.com" }], "en"),
+    { title: "Commons", body: "There's an update on Commons.", url: "/home/", tag: "updates" });
+});
+
 test("payload: every species has its word, odd values stay safe", () => {
   const pet = (o) => ({ id: 1, kind: "pet_missing", ref: UUID, n: 1, title_en: "Max", species: "dog", ...o });
   const body = (o, lang) => push.buildPayload([pet(o)], lang).body;

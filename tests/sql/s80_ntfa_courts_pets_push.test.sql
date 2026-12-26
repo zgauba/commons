@@ -458,14 +458,15 @@ begin
   update jc_push_queue set sent_at = now(), error = null where kind = 'pet_missing' and ref = pq::text;
   update jc_pets set missing = false, missing_since = null where id = pq;
   if (select not_before from jc_push_queue where kind = 'pet_found' and ref = pq::text) is distinct from seven then raise exception 'FAIL N76 found at night waits'; end if;
-  -- each of the nine kinds: a row past its time is closed, never handed out
+  -- every kind in the list (PN: + parcel, and any later one): a row past its time is closed, never handed out
   for r in select kind, has_ref from jc_push_kinds where kind <> 'test' order by sort loop
     delete from jc_push_queue where user_id = q2 and kind = r.kind;
     insert into jc_push_queue (user_id, community_id, kind, ref, not_before, expires_at)
     values (q2, 'testville80q', r.kind, case when r.has_ref then ev::text else '' end, now() - interval '8 hours', now() - interval '1 second');
   end loop;
   v := jc_push_claim(100);
-  if (select count(*) from jc_push_queue where user_id = q2 and error = 'expired' and sent_at = now()) <> 9 then
+  if (select count(*) from jc_push_queue where user_id = q2 and error = 'expired' and sent_at = now())
+     <> (select count(*) from jc_push_kinds where kind <> 'test') then
     raise exception 'FAIL N77 out of date rows: %', (select jsonb_agg(jsonb_build_object('k', kind, 'e', error)) from jc_push_queue where user_id = q2); end if;
   -- a row that came due by day but is claimed at night waits for 07:00; Send Me a Test doesn't
   delete from jc_push_queue where user_id = q2;
