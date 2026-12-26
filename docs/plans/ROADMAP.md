@@ -780,6 +780,18 @@ No switch.
   e.g. sign-up opens for an event, a change to an event you signed up for, organizer to-dos). Each module adds its own
   kinds when it switches on (Borrow return-by, stray reports, Parcel notice, Cats vet reminders).
 - **Daily digest email stays after launch** (it needs R8's custom SMTP); push is the launch-day channel.
+- **NTF: notifications for every module, before launch** (Zeeshan 2026-12-26: "we need to make sure all modules have all the
+  appropriate notifications ... I think notifications is incomplete"). Source list: the 2026-12-19 mockup's catalogue (link above).
+  Built: the four Events kinds. Not built, 19 kinds: Courts (booking cancelled, court in 1 hour); Pets (missing nearby, someone saw
+  your pet, found); Your home (parcel = PN, new member); Marketplace (still for sale?, listing ended); Borrow (request, confirmed,
+  return tomorrow, overdue); Cats (new stray report, vet due, road incident); admins (pin flagged, a member left, reports spiking).
+  - Proposed additions, not in the mockup (Claude, to confirm at `/plan-change`): borrow request declined; a place to check (with CMP).
+  - Two mockup points differ from the live push rules and the live rules win unless Zeeshan says otherwise: phone text carries no
+    names or home numbers (the mockup shows "Villa 212", "Omar"), and kinds default ON at the first Turn On (the mockup says off).
+  - Proposed parts, each its own contract: NTF-a Pets + Courts; NTF-b Marketplace + Borrow; NTF-c Cats + home + admins; PN with
+    The Community; then the digest.
+  - **Digest timing is open again:** the line above parked it for custom SMTP, which has been live since 2026-12-23. Claude
+    recommends building it before launch, after the push kinds; waiting for Zeeshan's answer.
 The free, first-party **real-time** channel; email (above) stays the safety net and the digest. Together they are the
 "notification channel" that Parcel notice, Borrow return reminders, stray-report alerts and Cats vet reminders wait on.
 - **How:** standard Web Push with our own VAPID keys (private key in Vault). A resident taps **Turn On Notifications**
