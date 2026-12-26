@@ -1,6 +1,7 @@
 <!--
 DRAFT 3, 2026-12-18 (Zeeshan's decisions of 2026-12-17 applied; retention rules live since zgauba/commons#105).
 Version 1.1, 2026-12-23: FBR-b's feedback contact, request audiences and contact retention (§3, §5, §6, §8); B5, zgauba/commons#185. Not legal advice; no lawyer has reviewed it.
+Wording correction, 2026-12-25: §5, neighbours see pick-one and yes/no answers only (TAP). It describes sharing less, so no new consent version.
 Written against the live JubailCommons database and the app as of 2026-12-18, and the official English text of
 UAE Federal Decree-Law No. 45 of 2021 (uaelegislation.gov.ae, read 2026-12-17).
 [[GATE: …]]  = include only once the named feature is live.
@@ -12,7 +13,7 @@ Rule kept: present-tense facts, no promises about the future (CLAUDE.md, "PII on
 
 # Privacy Policy
 
-**Commons** (commons.ae) · Version 1.1 · Last updated: 23 December 2026
+**Commons** (commons.ae) · Version 1.1 · Last updated: 25 December 2026
 
 This policy applies from the date it is published.
 
@@ -122,7 +123,7 @@ in your community keeps nothing.
 | What | Why |
 |---|---|
 | Your message, your home (not your account) and the page you sent it from | So the person who runs Commons, and for a request the admins of that section, can read it and follow up |
-| Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), or the WhatsApp number you typed. For an event request: the kind of event and whether you would like to organize it | So the admins of that section can reach you and plan the event |
+| Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), the WhatsApp number you typed, or both. For an event request: the kind of event and whether you would like to organize it | So the admins of that section can reach you and plan the event |
 
 ### Notifications (optional)
 
@@ -198,7 +199,7 @@ marketing.
 | Who | What they see |
 |---|---|
 | **Members of your community** (signed in, joined with the community's code) | Your home's village, type, building, number and pin on the community map and homes list. Never your name, email or who lives there |
-| | Your home on events you sign up to, with your answers and your note. For an event held at one place, only how many households are coming |
+| | Your home on events you sign up to, with your pick-one and yes/no answers and your note. For an event held at one place, only how many households are coming |
 | | Your home on a court booking, unless you mark it private. Then just "Booked" |
 | | Your pets, with your home. Sightings of a missing pet or a stray, never who sent them |
 | | Your listings, with your home and your WhatsApp number. Never your name |

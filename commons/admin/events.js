@@ -733,9 +733,10 @@ function rqLoad(){
   if (!isAreaAdmin()) return;
   rpc("jc_feedback_area_list").then(function(d){ rq = jcObj(d) && Array.isArray(d.items) ? d : null; rqButton(); }, function(){});
 }
-/* the home view, or Requests once when the page was opened for it (?open=requests) */
+/* the home view, or Requests / Admins once when the page was opened for it (?open=requests, ?open=admins) */
 function homeView(){
   if (OPEN_REQUESTS && isAreaAdmin()) { OPEN_REQUESTS = false; return show("requests"); }
+  if (OPEN_ADMINS && has("community")) { OPEN_ADMINS = false; ad = null; adFind = { q: "", m: null, pick: {} }; return show("admins"); }
   show("home");
 }
 function loadHome(){

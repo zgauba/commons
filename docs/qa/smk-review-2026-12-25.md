@@ -36,7 +36,7 @@ What the clean-up can't cover: a run stopped by hand. The script prints the acco
 - Join without `community=e2e`: fails, both calls sent `jubail`.
 - First version of the walk test against the old steps: fails at "Please enter your name." Without the terms box: "Please tick the box to continue." Without the name, the map box or Later: fails at that step.
 - `frm-empty.spec.js` "intro community", EN + AR: 2 / 2. `repo-rules.test.mjs` passes; `.claude/verify.sh` green.
-- **Not run: the script against the live backend.** The stub can't show the live village list, name rules or push key. The script expects the village `test-village` (from its migration) and a push key.
+- **Not run on 2026-12-25: the script against the live backend (run 2026-12-26, below).** The stub can't show the live village list, name rules or push key. The script expects the village `test-village` (from its migration) and a push key.
 
 ## Pictures looked at
 `docs/qa/frm-c/frmc-community-en.png`, `frmc-community-ar.png`: row 2 now reads "Search Homes by house number, or filter by village." / «ابحث في «المنازل» برقم المنزل، أو اختر قرية.». Same size and layout. The header also shows the new drawn name (RBR); the other 12 pictures still have the old lettering.
@@ -54,6 +54,12 @@ What the clean-up can't cover: a run stopped by hand. The script prints the acco
 | RBR stage 1 (status line, R7 entry) | Merged and live | #204 merged 2026-12-25; new tagline read on commons.ae |
 | Small leftovers (status line) | Done, live smoke run open | This change |
 | Light mode (after launch) | Status unchanged, points to RBR stage 2 | RBR entry under R7 |
+
+## Live run, 2026-12-26 (contract row 2)
+1. First try: `1 failed` at the right-code step. The app answered "That code didn't work": the code used was an old one (the `e2e` join code was changed 2026-12-19). Clean-up: "auth user left (never joined), purged after 30 days", the case described in finding 1b.
+2. With a new `e2e` join code (made on Zeeshan's word): `1 passed (7.7s)`, clean-up "no account left". Joined, claimed in `test-village`, pinned, signed out and in, deleted.
+
+After merging main the same day: ROADMAP conflicts taken from main, keeping this lane's two statuses in the order line. `sgn-signup.spec.js` 27 passed (Chromium).
 
 ## Second code review (code-reviewer, at 5206a99)
 0 critical, 0 high. It confirmed every earlier finding fixed, and found no path on which the clean-up deletes another account, hides the original failure or runs out of time.

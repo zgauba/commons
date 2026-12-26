@@ -51,6 +51,7 @@ Every component uses the same fields (shape borrowed from shadcn-html's per-comp
 | Look | Class | Tappable? | For |
 |---|---|---|---|
 | **Chip** | `.chip` (`.miss`, `.warn`) | **Never** | A label: status, "Yours", "Wanderer", "Private location" |
+| **Chip, rebrand look** | `.chip.soon` (`home.css`) | **Never** | Coming Soon on the signed-in home, tiles and rows: 12px bold, padding 3px 9px, one line. The other labels follow in RBR stage 3 |
 | **Choice** | `.opts button` / `.filters button` with `aria-pressed` | Yes: pick one | Short fixed choice lists, filters |
 | **Action** | `.btn` / `.btn.ghost` / `.mini` | Yes: does something | Save, Edit, Log, Report |
 
@@ -66,6 +67,7 @@ show options openly when few, use a dropdown to save space when many; Baymard: d
 | **Search** (`jcSearchHtml`) | A data list likely to pass ~15 items |
 | **Checkbox** | Yes/no that is genuinely independent (not one of a set) |
 | **Multi-pick toggles** (`.opts` › `button.pttog[aria-pressed]`) | A set of independent badges picked together, each with an emoji + label (Pets Good to know, Personality — PV2c, 2026-12-14). Each tap toggles one; a cap (Personality: 4) disables the rest and a status line says why. The emoji is `aria-hidden`; labels are Title Case (they are buttons). Shown on a page as `.chip` (Good to know: `.chip.warn`), never tappable |
+| **Pills, "No" or several** (`.opts` › `button[aria-pressed]`) | A plain "No" with 2–4 choices that can combine (feedback form: No · Email · WhatsApp, FCB 2026-12-25). Each choice toggles; "No" clears them, and turning the last one off goes back to "No". A `.help` line under the pills says several can be tapped |
 
 Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills · TNVR stage (6), status (8) → dropdown.
 
@@ -210,7 +212,7 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Status | **Shared** (EVL, 2026-12-23: promoted on its 2nd use; CSS in `app.css`, markup `jcExplainHtml(rows, opts)` in `assets/blocks.js`). The Commons home's "What You Can Do Here" (H4) and the Events list's Kinds of Events. The home still draws its own markup until `landing.js` moves onto `jcExplainHtml` (EVL shared change S4); the output is the same |
 | Native basis | `ul > li`; tappable rows `ul > li > button` |
 | Markup | `div.explain > ul > li` = module icon (`jcIcon`, 20 px, accent) + `div` (`b` bold lead, a space, `span` the rest in muted) · optional `p.foot` under the rows · **tappable** `div.explain.tap > ul > li > button.xrow` = the same icon and text + `.chev` at the end side |
-| Variants / states | Read-only (home) · `.tap` (each row opens something: Events → the request window with that kind picked) |
+| Variants / states | Read-only (home) · `.tap` (each row opens something: Events → the request window with that kind picked) · a row's optional `chipHtml` (a label after its text): on the home a section that is off keeps its row, `li.off` with its tile's Coming Soon badge (`.chip.soon`) and dimming (HCR-08) |
 | Accessibility | A tappable row is one `button`, ≥ 44 px, its name is its text; the chevron is `aria-hidden` and mirrors in Arabic; the heading above is `h2.group` |
 | Use / Don't | A short list of "what this is" rows, name and one line side by side (mockup B). Not for settings that open their own screen (Settings rows: name above its line) |
 | Reference | `docs/qa/hv2c/` (home), `docs/qa/evl/list-{en,ar}.png` (Events) |

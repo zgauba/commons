@@ -144,9 +144,10 @@ begin
                     and convert_from(q.body, 'utf8')::jsonb -> 'to' = '["owner@s11.test"]'
                     -- the whole first line, rebuilt from this run's batch (other communities' unsent rows included)
                     and split_part(convert_from(q.body, 'utf8')::jsonb ->> 'text', E'.\n', 1)
-                        = (6 + b_unsent) || ' new (' || (6 + b_unread) || ' unread) from '
-                          || (select left(string_agg(distinct coalesce(f.home_label, 'no home yet'), '; '), 400)
-                                from jc_feedback f where f.notified_at = now())
+                        = (6 + b_unsent) || ' new messages (' || (6 + b_unread) || ' unread) from '      -- FBM: wording
+                          || (select left(h, 400) || case when length(h) > 400 then '…' else '' end
+                                from (select string_agg(distinct coalesce(replace(jc_clean_line(f.home_label), ';', ','), 'No home yet'), '; ') h
+                                        from jc_feedback f where f.notified_at = now()) l)
                     -- this slice's home is named on every run (the list is sorted and cut at 400 characters: it
                     -- would only drop out behind ~20 other unsent home labels; then this fails loudly)
                     and convert_from(q.body, 'utf8')::jsonb ->> 'text' like '%Villa 7 · North%'

@@ -181,15 +181,21 @@ function renderRoleNotes(){
 /* Explore tiles (H2: a fixed line, no counts; A6: Marketplace and Borrow apart). Core modules that are off show a
    "Coming Soon" chip and aren't links (Q3); Cats, Marketplace and Borrow are hidden while off. */
 function hubPath(key){ return key === "borrow" ? "marketplace/?tab=borrow" : key + "/"; }
+function soonHtml(){ return '<span class="chip soon">' + esc(jcT("coming_soon")) + '</span>'; }   /* a section that is off: its tile and its row */
 function tileHtml(key, enabled){
-  var inner = '<span class="row1">' + jcIcon(key, 24) + (enabled ? '' : '<span class="chip">' + esc(jcT("coming_soon")) + '</span>') + '</span>' +
+  var inner = '<span class="row1">' + jcIcon(key, 24) + (enabled ? '' : soonHtml()) + '</span>' +
     '<b dir="auto">' + esc(jcModTitle(key)) + '</b><small>' + esc(jcT("hv2_tile_" + key)) + '</small>';
   return '<li data-tile="' + esc(key) + '">' + (enabled ? '<a class="tile" href="' + esc(hubPath(key)) + '">' + inner + '</a>'
                                                        : '<div class="tile off">' + inner + '</div>') + '</li>';
 }
-/* What You Can Do Here (H4): one row per tile shown; Marketplace / Borrow in the positive copy (H7) */
+/* What You Can Do Here (H4): one row per tile shown; Marketplace / Borrow in the positive copy (H7). A section that is
+   off keeps its row and carries its tile's Coming Soon badge (HCR-08, Zeeshan 2026-12-25) */
 function explainHtml(keys){
-  return jcExplainHtml(keys.map(function(k){ return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), attr: { "data-x": k } }; }), { foot: '<p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=app#bar">' + esc(jcT("hv2_x_foot_link")) + '</a></p>' });
+  return jcExplainHtml(keys.map(function(k){
+    var on = fyOn(k);
+    return { icon: k, b: jcT("hv2_x_" + k + "_b"), t: jcT("hv2_x_" + k), chipHtml: on ? "" : soonHtml(),
+      attr: on ? { "data-x": k } : { "data-x": k, "class": "off" } };
+  }), { foot: '<p class="foot">' + esc(jcT("hv2_x_foot")) + ' <a href="home/?tab=app#bar">' + esc(jcT("hv2_x_foot_link")) + '</a></p>' });
 }
 
 /* ---- For You (H5, H6, Q2): one jc_home_for_me read per hub draw from the network ---- */

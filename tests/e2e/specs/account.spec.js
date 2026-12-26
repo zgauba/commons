@@ -352,7 +352,7 @@ test("help: a ? on Sign In, Join (both steps) and Reset, each linking to its own
   await page.locator("#code").fill("ANY");
   await page.locator("#go").click();
   await expect(page.locator("h1")).toHaveText("Create Your Account");
-  await target(/\/help\/getting-started\/#code$/);
+  await target(/\/help\/getting-started\/#account$/);
   await page.goto("account/");
   await page.locator("#toForgot").click();
   await target(/\/help\/getting-started\/#forgot-password$/);
@@ -738,7 +738,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#elsewhereMsg")).toHaveText(t.msg);
     await expect(page.locator(".elsewhere")).toContainText(t.sub);
     await expect(page).toHaveURL(/\/account\//);                         // never dropped silently into e2e's hub
-    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#sign-in$/);   // HLF 1b/5
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#account$/);   // HLF 1b/5, HCR-44
     await oneQ(page, "signed in elsewhere (" + lang + ")");
     await expect(page.getByRole("link", { name: t.go })).toHaveAttribute("href", "../");
     await expect(page.getByRole("link", { name: t.del })).toHaveAttribute("href", "../home/?tab=account");
@@ -840,7 +840,7 @@ for (const lang of ["en", "ar"]) {
     await page.locator("#go").click();
     await expect(page.locator("#dname")).toBeVisible();                     // the Join name step
     await expect(page.locator("#email")).toHaveCount(0);                    // not the Join account step (that one asks for email)
-    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#code$/);
+    await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/getting-started\/#account$/);
     await oneQ(page, "name step (" + lang + ")");
 
     await page.context().clearCookies();

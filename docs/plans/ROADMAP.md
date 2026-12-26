@@ -10,12 +10,12 @@
 
 ## The launch rule
 
-**Events-first launch (Zee 2026-12-09, Decisions below):** Commons launches to Jubail residents for **Haq al Laila
-(≈ Sat 23 Jan 2027) with Events alone**, once the Events launch path below is built and the launch gate (R8) passes.
-Every other module (Courts, Pets, Community Cats, The Community, Marketplace) stays off at launch and is switched on
-later by Jubail's community admins (AM-1), each when it is built and checked. The launch gate is still the **last**
-step before residents. The `e2e` test community stays the place to try everything; Jubail's modules stay OFF until R8.
-(Replaces "no launch until the full app is built", 2026-11-06.)
+**Every module at launch (Zeeshan 2026-12-26: "all need to be there for launch", the parcel alert included):** Commons launches
+to Jubail residents with Events, Courts, Pets, Community Cats, The Community (map with places, parcel alert), Marketplace and
+Borrow switched on, each with its phone notifications, plus the digest email, once all of it is built and the launch gate (R8)
+passes. The launch gate is still the **last** step before residents. The `e2e` test community stays the place to try
+everything; Jubail's modules stay OFF until R8. The launch date is Zeeshan's call.
+(Replaces "Events alone at launch", 2026-12-09. Older lines below that say Events-first or "after the Events launch" are history.)
 
 ## Build order (re-cut 2026-12-10 for the Events-first launch)
 
@@ -30,20 +30,20 @@ step before residents. The `e2e` test community stays the place to try everythin
 | 5 | Organizer "Share to WhatsApp" (event screens) | "Email" rule 8 | ✓ done 2026-12-11 (#40, WSH, `docs/plans/WSH-contract.md`) |
 | 6 | **Feature batch before launch prep** (Zeeshan 2026-12-14: "I do not want to get into R7 or R8 before we have [these] done … as quickly as possible", in parallel where possible): **R6 The Community**, **Pets profile v2**, **MK Marketplace** (Zeeshan 2026-12-14: in this batch too), then **Commons home v2** last (its tiles and "For you" draw on the other three) | "R6", "Pets profile v2", "MK", "Commons home v2" | ✓ done 2026-12-15: PV2 (#53, #56, #58), R6 (#54, #57, #63), MK (#55, #59, #60, #61, #62), HV2 (#66, #67, #68); lane integration PR closes it (shared changes applied, lane markers removed) |
 | 7 | **Web push notifications** (Zeeshan 2026-12-15: before launch) | "Web push notifications" | plan written 2026-12-15 (`docs/plans/WP-plan.md`: WP-a DB → WP-b service worker + Notifications → WP-c sender → WP-d Events kinds); **WP-a ✓ applied live 2026-12-15** (`20261216090000 wpa_push_subs`, `docs/plans/WP-a-contract.md`); WP-b ✓, WP-c ✓ applied live 2026-12-16; **WP-d ✓ applied live 2026-12-16** (`20261216150000 wpd_event_pushes` + `20261216160000 wpd_drop_over_cap`, `docs/plans/WP-d-contract.md`): Events kinds queue; device check by Zeeshan pending (contract row 9) |
-| 8 | R7, Events-launch slice (list below), incl. the **Help site** (Zeeshan 2026-12-15: before launch) | "R7", "Help site" | in progress; order set 2026-12-22 (below the table) |
-| 9 | R8 launch gate, with **only Events** switched on for Jubail | "R8" | |
+| 8 | R7, Events-launch slice (list below), incl. the **Help site** (Zeeshan 2026-12-15: before launch) | "R7", "Help site" | in progress; order set 2026-12-22 (below the table). **Checked against code and the live migration list, 2026-12-25.** Done: Help site (#130, #131), Help entry points HLF (#136), server-side consent gate CGT (#129, live), admin.js split ADS (#123), Platform metrics MET-b (#118), first-run messages FRM-a to FRM-d (#187, #194, #196, #199), re-consent RCN (#195, #200), stacked logo HDS (#167), help-copy review for Events (HCR, #206), RBR stage 1 (#204). Still open: RBR stage 2 and stage 3 (each on Zeeshan's go), the R8 work, then CMP-b / CMP-c / CMP-d |
+| 9 | R8 launch gate, with **every module** switched on for Jubail (Zeeshan 2026-12-26) | "R8" | |
 
-**Order set by Zeeshan, 2026-12-22:** test cleanups (TCL) → **APP** → **FBR-b** → **EVL**, with NTB3 and first-run messages beside them → **batch 6 fully merged** (FRM-b, FRM-c, FRM-d, RCN-a, RCN-b) → **RBR stage 1, the rebrand** (Zeeshan 2026-12-23: next after batch 6, before any R8 work; stage 1 merged and live 2026-12-25 (#204), see its entry under R7) → the R8 work → **CMP-b / CMP-c / CMP-d** (Zeeshan: "CMP needs to be done... but lets do it after R8"). CMP is still pre-launch: it is built after the R8 work and before residents are invited. **Zeeshan sets the launch date** ("I decide when the launch is"); no item is cut or moved to after launch to meet a date. **Status 2026-12-23:** TCL ✓ (#174), APP ✓ (#176), MH3 ✓ (#178, My Home tabs Household · App · Account), NTB3 ✓ (#179); FBR-b ✓ (#181); EVL ✓ (#183); B5 ✓ (#185: Privacy Policy 1.1, consent version 2026-12-23, in force 2026-12-26 00:00 UTC); FRM-a ✓ (#187); next FRM-b, with FRM-c / FRM-d beside it (`docs/plans/FRM-plan.md`). Batch 6 in flight 2026-12-23: PTT #193, FRM-b #194, RCN-a #195, FRM-c #196; FRM-d and RCN-b after RCN-a is live. Then RBR stage 1. **Status 2026-12-24: batch 6 done** (FRM-b #194, FRM-c #196, RCN-a #195 live, RCN-b #200 live and checked on a live account, FRM-d #199; follow-up #201: the consent screen shows one general line, not per-version detail; lane markers and worktrees removed). RBR stage 1 ✓ merged 2026-12-25 (#204, "RBR" under R7). Small leftovers, done 2026-12-25 (SMK, `docs/plans/SMK-contract.md`): `docs/qa/frm-c` Community intro screenshots retaken; `tests/e2e/smoke/real-backend.smoke.js` follows today's sign-up (name, both consent boxes, required pin, Stay in the loop), proved on the stubbed backend only. Still to do: one run by hand against the live `e2e` community.
+**Order set by Zeeshan, 2026-12-22:** test cleanups (TCL) → **APP** → **FBR-b** → **EVL**, with NTB3 and first-run messages beside them → **batch 6 fully merged** (FRM-b, FRM-c, FRM-d, RCN-a, RCN-b) → **RBR stage 1, the rebrand** (Zeeshan 2026-12-23: next after batch 6, before any R8 work; stage 1 merged and live 2026-12-25 (#204), see its entry under R7) → the R8 work → **RBR stage 2, light mode** (Zeeshan agreed this order 2026-12-25; starting it still needs Zeeshan's own go) → **CMP-b / CMP-c / CMP-d** (Zeeshan: "CMP needs to be done... but lets do it after R8"). CMP is still pre-launch: it is built after the R8 work and before residents are invited. **Zeeshan sets the launch date** ("I decide when the launch is"); no item is cut or moved to after launch to meet a date. **Status 2026-12-23:** TCL ✓ (#174), APP ✓ (#176), MH3 ✓ (#178, My Home tabs Household · App · Account), NTB3 ✓ (#179); FBR-b ✓ (#181); EVL ✓ (#183); B5 ✓ (#185: Privacy Policy 1.1, consent version 2026-12-23, in force 2026-12-26 00:00 UTC); FRM-a ✓ (#187); next FRM-b, with FRM-c / FRM-d beside it (`docs/plans/FRM-plan.md`). Batch 6 in flight 2026-12-23: PTT #193, FRM-b #194, RCN-a #195, FRM-c #196; FRM-d and RCN-b after RCN-a is live. Then RBR stage 1. **Status 2026-12-24: batch 6 done** (FRM-b #194, FRM-c #196, RCN-a #195 live, RCN-b #200 live and checked on a live account, FRM-d #199; follow-up #201: the consent screen shows one general line, not per-version detail; lane markers and worktrees removed). RBR stage 1 ✓ merged 2026-12-25 (#204, "RBR" under R7). Small leftovers, done 2026-12-26 (SMK, `docs/plans/SMK-contract.md`): `docs/qa/frm-c` Community intro screenshots retaken; `tests/e2e/smoke/real-backend.smoke.js` follows today's sign-up (name, both consent boxes, required pin, Stay in the loop), proved on the stubbed backend in CI and by one live run on `e2e`.
 
 **R7 items on the launch path:** ~~SQL suite fixtures off `jubail` + drop the `00_grants` guard~~ ✓ SQLFIX
 2026-12-11 · ~~`jc_assert_admin` community check~~ ✓ AAC 2026-12-11 (#41) · ~~join wrong-community help~~ ✓ JWC 2026-12-15 (#73) · ~~retire the shared `events`
 organizer code~~ ✓ RE-1/RE-2 2026-12-14 · ~~structural
 audit of the grant model~~ ✓ audited 2026-12-12 (`docs/qa/grant-model-audit-2026-12-12.md`: 0 critical / 0 high, 5
-medium; fixes go in the retire-code migration, G5 with the account-deletion fixes) · help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools) · **Help site**
+medium; fixes go in the retire-code migration, G5 with the account-deletion fixes) · ~~help-copy review for Events + the shared screens (Commons home, My Home, Organizer Tools)~~ ✓ HCR 2026-12-25 · **Help site**
 (resident user guide + organizer guide; replaces the separate organizer guide item) · ~~Halloween site retirement~~ (site gone: zgauba.github.io private, Zeeshan 2026-12-19; only the SignalPost `jh_` data deletion is left, his call when) · ~~free-tier decision~~ stay on Free (Zeeshan 2026-12-19) · ~~CNS server-side consent gate~~ ✓ CGT 2026-12-19 (#129, live; R8 "Legal pack").
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
-**After the Events launch, in order** (each switched on for Jubail through AM-1 when ready): Cats pre-launch work
+**Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
 (CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
 **PN parcel alert** (Zeeshan 2026-12-16: push + Commons home card + digest email; built once WP-c is live, switched on together with The Community; detail under
 "Parcel notice") → switch on The Community, Pets v2, Marketplace and Commons home v2 (built in step 6) → help-copy review
@@ -482,7 +482,7 @@ Needs `/plan-change` (M1 Localized; M2 cross-layer: new table, resident-facing p
 - **Backfill: none (Zee 2026-12-09).** Past road cases won't be loaded; the incident map starts empty and fills from live logging.
 - Testers were told (tester guide, "Coming next") that these are being designed, with no date.
 
-### Account deletion leaves names on Cats entries  ·  DB  ·  found 2026-12-08 (IM plan inventory)
+### Account deletion leaves names on Cats entries  ·  DB  ·  found 2026-12-08 (IM plan inventory)  ·  ✓ **done 2026-12-17** (RET, #105, `20261217150000`)
 **Done (RET, #105, 2026-12-17):** deleting an account blanks the stored name on that person's visits, sightings and vet
 visits; the app shows "Former volunteer". Leavers who keep an account keep their name. The account's id also leaves
 organizer-log targets. All three deletion paths (Delete Account, the nightly orphan purge, an admin's "remove and
@@ -493,12 +493,27 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
   account. IM-3's incidents table stores no name (joined at read), so it doesn't add to this. Needs `/plan-change`
   (data / PII tier).
 
-### Hide check on entries whose author deleted their account  ·  DB  ·  found 2026-12-08 (IM-3 code review CR-M1)
+### Hide check on entries whose author deleted their account  ·  DB  ·  found 2026-12-08 (IM-3 code review CR-M1)  ·  ✓ **done 2026-12-25** (FBM, `20261225100000`, `docs/plans/FBM-contract.md`)
 - `jc_cat_log_hide` allows an author to hide their own entry within 24 h with `v_by = auth.uid()`. After the author
   deletes their account, `logged_by` is null, the comparison is NULL, and the NOT_ADMIN check doesn't fire: any
   programme volunteer can hide that entry (visits, sightings and incidents alike; `can_hide` reads JSON null). Fix in
   one migration for all kinds: `coalesce(v_by = auth.uid(), false)` in the check and in `jc_cat_log_json`'s
   `can_hide`; add a test per kind. Small (a hide is reversible by a coordinator). Data tier.
+
+### Feedback form: email and WhatsApp together  ·  DB + app  ·  asked by Zeeshan 2026-12-25  ·  ✓ **done 2026-12-25** (FCB, `20261226100000`, `docs/plans/FCB-contract.md`)
+- "People should be able to select both by email AND whatsapp on the feedback form". Before FCB, "Can we contact you about this?" took one of No,
+  Email or WhatsApp (`assets/feedback.js`; `jc_feedback.contact_via` and its CHECK). Same `jc_feedback_send_v2` signature: `p_contact` gains a
+  value for both. Also touches both inboxes (Requests, Feedback Inbox), Help, and one Privacy Policy line ("... or the WhatsApp number").
+
+### Feedback email: wait longer after a rejected send  ·  DB  ·  from FBM's review (2026-12-25), older than FBM
+- `jc_private.feedback_notify` sends a failed batch again on its next run, every 10 minutes, for as long as Resend refuses
+  it (a wrong key or sender, say). Accepted as it is: nothing is lost, and each failure is in `jc_maintenance_log`.
+  Later: wait longer after each refusal in a row, and show it in App Health. Data tier, `/db-rehearse`.
+
+### Email links in the inboxes: refuse `%` in an address  ·  app  ·  from FCB's security review (2026-12-25), older than FCB  ·  ✓ done 2026-12-25 (PR #211)
+- Done: an address that could add a recipient is shown as text to copy, in the Feedback Inbox, Requests and The Community → Info (`jcMailHref`). Sign-up does accept `%` (supabase/auth v2.200.0, read from source).
+- An encoded comma in an account email could add a second recipient when an admin taps the link (`fbExtrasHtml`, `admin/views.js`).
+  Check first whether sign-up accepts such an address. Small.
 
 ### Residents' road-incident list: revisit its rows  ·  app  ·  found 2026-12-08 (IM-4 PR #19)
 - The plan (IM-incident-map, IM-4 Prior art) named NEW `ul.care` record rows for the residents' dated incident list under
@@ -507,7 +522,7 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
   accepting it outright: decide the row design (shared entries vs record rows, any grouping by month) before launch.
   Screen-logic tier. Code: `incListHtml` in `commons/cats/maplayers.js`.
 
-### WebKit: "stations map (programme)" popup test fails  ·  tests  ·  found 2026-12-08 (IM-4 PR #19 CI)
+### WebKit: "stations map (programme)" popup test fails  ·  tests  ·  found 2026-12-08 (IM-4 PR #19 CI)  ·  ✓ **fixed 2026-12-08** (below)
 - `cats.spec.js` "stations map (programme): cats per station, red pin …" fails on WebKit at the S-002 popup (no
   popup after a forced click on the second station dot). It fails on local WebKit on `main` too (3/3), passed on #18's
   CI and failed on #19's; IM-4 doesn't change that path. Fix the test's click (as the 2026-11-24 fix did for the
@@ -537,7 +552,7 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
   `docs/plans/EAL-contract.md`: `#eventadmin=`, kept per tab like `#admininvite=`, old links still work). Was: `admin.js:1747`
   builds `?eventadmin=<token>`. Move to `#eventadmin=` like the R4b-1a invites, so the token stays out of logs, Referer
   and the sign-in `next` (`api.js:240` allow-list changes with it). Small own PR; keep old `?eventadmin=` links working.
-- **Watch (found 2026-12-11, WSH):** WebKit `cats.spec.js:1057` ("CC-5: a coordinator logs a vet visit …") fails every local run at line 1079 (`[data-vtdone="vaccination"]` not focused after the tap) — also on `main` (9ecc8bb), so not from WSH. Likely Safari not focusing a tapped button; fix the cause (focus it in code, or assert what the user sees). Check whether CI's WebKit job shows it.
+- ✓ fixed 2026-12-15 (commit 3ce8b5f: the test proves "no redraw" by the same checkbox node, not by focus). **Watch (found 2026-12-11, WSH):** WebKit `cats.spec.js:1057` ("CC-5: a coordinator logs a vet visit …") fails every local run at line 1079 (`[data-vtdone="vaccination"]` not focused after the tap) — also on `main` (9ecc8bb), so not from WSH. Likely Safari not focusing a tapped button; fix the cause (focus it in code, or assert what the user sees). Check whether CI's WebKit job shows it.
 - **Watch:** WebKit `event-day.spec.js:240` ("By Number, tap Nearest Me, a refresh redraws the list…") failed once
   (CI run 48047868127, alongside the since-fixed Cats popup test). Fix the cause if it fails again; no retries.
 
@@ -556,7 +571,7 @@ neighbours know who you are". It also makes the admin grant flow (AG-1) usable: 
 - `jc_display_name_set` is a sign-up-class RPC: **never change its signature** — a follow-up RPC if the shape must change.
 - Privacy copy: the disclosure under the field and the privacy promise say the name is required and who sees it.
 
-### Masked email beside names on the other admin lists  ·  DB + app  ·  pre-launch  ·  from SN-2 (Zee 2026-12-09)
+### Masked email beside names on the other admin lists  ·  DB + app  ·  pre-launch  ·  from SN-2 (Zee 2026-12-09)  ·  ✓ **done 2026-12-12** (AG-1 #31, #32; ME, `20261212100000`)
 **Admins list ✓ done 2026-12-10 in AG-1 (#31, #32).** **✓ Event admins + Cats station picker done 2026-12-12 (ME, `docs/plans/ME-contract.md`; migration `20261212100000` applied live).** Cats coordinator / volunteer rows were already covered by the Admins list (AG-1).
 SN-2 shows the masked email (`z•••@gmail.com`) beside a chosen name on **Households** only (Zee chose "Households
 only"). Still to do, so lookalike names can be told apart everywhere an organizer picks a person: the **Admins**
@@ -661,7 +676,7 @@ vs `jc_cat_register`), hides Organizer Tools and every editor. The server is unc
 so nothing is weakened; per-session (`sessionStorage`), off on a new visit. Needs a short `/plan-change` (touches
 `nav.js` / `api.js` shared state; every module's role checks read through one helper).
 
-### Pets admins mark / un-mark a pet missing  ·  DB + app  ·  asked (Zee 2026-11-19)
+### Pets admins mark / un-mark a pet missing  ·  DB + app  ·  asked (Zee 2026-11-19)  ·  ✓ **built 2026-11-19** (`20261119140000_pets_admin_missing`, live; the pet page calls `jc_admin_pet_missing_set`)
 Today only the owner's household can (`jc_pet_missing_set` → `jc_pet_manage`: an owned pet is the home's only). A
 Pets / community admin needs to do it for an owner who phones or messages instead. Shape: a NEW admin RPC
 (`jc_admin_pet_missing_set`, `jc_assert_admin('pets')`, logged with the admin) — never widen `jc_pet_manage`, which
@@ -676,12 +691,6 @@ neighbour's pet; Organizer Tools links to the pet page). Reviews `docs/qa/pets-a
 Zee: Cats doesn't look like the rest of the site. Findings + fix list in the review file; the cat page is rebuilt on
 the Pets pet-page pattern (photo beside name, About / Sightings tabs, label-value facts), the cat list on the Pets
 card grid, Activity gets one "Log activity" entry point (visit or sighting).
-
-### Light mode  ·  fast follower (Zee 2026-11-11)
-- The light palette already exists in `tokens.css` (`[data-theme="light"]`, contrast-checked); every page pins
-  `color-scheme: dark` today. Follow the phone's setting (`prefers-color-scheme`), every screen checked in both, map
-  tiles and event looks included. After R5b-2.
-- Kept on purpose: the blue "you are here" dot (Zee 2026-11-11 — the convention people recognise), tokenised in R5b-2a.
 
 ### Nearest first — one distance rule for every list  ·  DB + app  (planned 2026-11-14, `docs/plans/nearest-first.md`)
 - Zee 2026-11-14: one unified way of showing distance and one set of buttons. Default origin = **your household pin**;
@@ -748,10 +757,10 @@ No switch.
    Over budget → digests roll to the next day; password resets and invites are never held.
 10. **Measure it:** App Health shows emails sent per day by kind, plus any roll-over.
 
-**Sender addresses (Zeeshan 2026-12-19, agreed; sender name changed to "Commons" 2026-12-23):** digest from `Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Commons <account@commons.ae>`; never a `noreply@` address. The sender name is "Commons", not "Jubail Commons" (Zeeshan 2026-12-23: commons.ae serves any community, and Supabase's SMTP sender name is project-wide). `commons.ae` verified in Resend and Supabase Auth on Resend SMTP ✓ 2026-12-23 (Zeeshan: reset email received). Still on `onboarding@resend.dev`: the feedback email (`t5_3_feedback`, BKP-b) until it is moved to a `commons.ae` address. Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
+**Sender addresses (Zeeshan 2026-12-19, agreed; sender name changed to "Commons" 2026-12-23):** digest from `Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Commons <account@commons.ae>`; never a `noreply@` address. The sender name is "Commons", not "Jubail Commons" (Zeeshan 2026-12-23: commons.ae serves any community, and Supabase's SMTP sender name is project-wide). `commons.ae` verified in Resend and Supabase Auth on Resend SMTP ✓ 2026-12-23 (Zeeshan: reset email received). Feedback email from `Commons <feedback@commons.ae>` with Reply-To `hello@commons.ae`, in the digest's look ✓ 2026-12-25 (FBM). Still on `onboarding@resend.dev`: the backup failure email (BKP-b, `ops/backup/commons-backup.sh`). Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
 
 **Built from these rules (each its own `/plan-change`):**
-- **Daily digest email** **(→ after launch, tagged 2026-12-09: needs R8 custom SMTP; Cats vet reminders wait on it)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
+- **Digest email** **(→ before launch, Zeeshan 2026-12-26, was after launch; weekly and staggered proposed, see NTF)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
   `/db-rehearse` (digest queue, budget counter, per-person email preferences + confirmed address).
 - ✓ **Organizer "Share to WhatsApp"** — **events done 2026-12-11 (WSH)**: Share beside Admin on a live event opens a window with the EN + AR message, Tell the Community Group (when `links.whatsapp` is a group invite) and Send on WhatsApp; the share block is shared now (`jcWaShareHtml`). **News screens:** use the same block when Commons home v2 builds them. Original entry: **(→ pre-launch, tagged 2026-12-09: how launch news reaches residents)** on event and news screens (rule 8). Prior art: Pets' WhatsApp button (copy the
   message + open the group link, `jcWaGroupOk`).
@@ -766,11 +775,48 @@ No switch.
   Revisit only if people complain of repeats. Nothing extra to disclose.
 - **Daily only for the first version** (rule 6's weekly option later).
 
-### Web push notifications (self-hosted)  ·  DB + app  ·  Zeeshan 2026-12-15  ·  **→ pre-launch, build order step 7** (Zeeshan 2026-12-15: "notifications need to be prior to launch")  ·  needs `/plan-change`
-- **Launch scope:** Events is the only module on at launch, so v1 pushes are Events ones (decide the list at the plan,
+### Web push notifications (self-hosted)  ·  DB + app  ·  Zeeshan 2026-12-15  ·  **→ pre-launch, build order step 7** (Zeeshan 2026-12-15: "notifications need to be prior to launch")  ·  needs `/plan-change`  ·  ✓ **built, live 2026-12-16** (WP-a `20261216090000`, WP-b #80, WP-c #81 and #84, WP-d #88 with `20261216150000` and `20261216160000`); still open: Zeeshan's check on his own phone (`docs/plans/WP-d-contract.md` row 9)
+- **Launch scope (as of 2026-12-15; every module since 2026-12-26, see NTF):** Events is the only module on at launch, so v1 pushes are Events ones (decide the list at the plan,
   e.g. sign-up opens for an event, a change to an event you signed up for, organizer to-dos). Each module adds its own
   kinds when it switches on (Borrow return-by, stray reports, Parcel notice, Cats vet reminders).
-- **Daily digest email stays after launch** (it needs R8's custom SMTP); push is the launch-day channel.
+- ~~**Daily digest email stays after launch** (it needs R8's custom SMTP)~~ (replaced 2026-12-26: the digest is before launch, see NTF); push is the launch-day channel.
+- **NTF: notifications for every module, before launch** (Zeeshan 2026-12-26: "we need to make sure all modules have all the
+  appropriate notifications ... I think notifications is incomplete"). Source list: the 2026-12-19 mockup's catalogue (link above).
+  Built: the four Events kinds. Not built, 19 kinds: Courts (booking cancelled, court in 1 hour); Pets (missing nearby, someone saw
+  your pet, found); Your home (parcel = PN, new member); Marketplace (still for sale?, listing ended); Borrow (request, confirmed,
+  return tomorrow, overdue); Cats (new stray report, vet due, road incident); admins (pin flagged, a member left, reports spiking).
+  - Proposed additions, not in the mockup (Claude, to confirm at `/plan-change`): borrow request declined; a place to check (with CMP).
+  - Two mockup points differ from the live push rules and the live rules win unless Zeeshan says otherwise: phone text carries no
+    names or home numbers (the mockup shows "Villa 212", "Omar"), and kinds default ON at the first Turn On (the mockup says off).
+  - Proposed parts, each its own contract: NTF-a Pets + Courts; NTF-b Marketplace + Borrow; NTF-c Cats + home + admins; PN with
+    The Community; then the digest.
+  - **Digest before launch, after the push kinds** (Zeeshan 2026-12-26: "Yes digest before launch but I'm concerned about resend
+    limit so not sure daily will work... maybe weekly digest with people staggering over different days?"). Claude recommends weekly:
+    - At the 80 a day guard (rule 9), daily serves about 80 readers; weekly over seven days serves about 560 (80 x 7).
+    - Each person gets a fixed day, the least full one when they turn it on; over budget rolls to the next day (rule 9 stands).
+    - Replaces "daily only for the first version" and rule 3's daily cap. Settle at `/plan-change`: day assigned or chosen.
+    - Weekly is too slow for urgent items (missing pet, booking cancelled, court in 1 hour): those rely on push and the in-app
+      card. The digest becomes "your week": what is coming up, what still waits for you, what changed; drop anything already over.
+    - The 2026-12-19 mockup's daily wording ("Your Commons day", "since yesterday's email", "One email a day") needs a weekly version.
+    - Check Resend's current free limits (last recorded: 100 a day, 3,000 a month) before building.
+- **MHA: My Home → App becomes a list of rows** (Zeeshan 2026-12-26: "the App section in my home is becoming too big and we may
+  need to treat it the same as organizer tools > community"). Pre-launch; Claude recommends building it **before NTF-a**, because NTF
+  adds 19+ switches to this tab.
+  - Today the tab stacks Organizer Tools, the bottom bar, notifications and the whole Ideas & Feedback form on one page.
+  - Proposed: the Settings rows Organizer Tools → Community uses (`docs/design.md` "Settings rows", `setRow` in
+    `commons/admin/core.js`, shared rather than copied): Organizer Tools · Notifications · Bottom Bar · Ideas & Feedback, each on
+    its own screen; notification switches grouped by module; the digest settings go under Notifications.
+  - Keep working: `?tab=app#notifications`, `?tab=app#feedback`, the For You notifications card, the **?** Help link; update Help
+    in English and Arabic. Needs `/plan-change`.
+  - **Build order:** MHA → NTF-a → NTF-b → NTF-c → digest.
+- **The Community, plan checked 2026-12-26** (Zeeshan: "check & confirm plans for The Community module"). Live: Map, Homes, Info,
+  Suggest Info, and the places database (CMP-a). Not built: CMP-b map + Places, CMP-c Report Status, CMP-d Organizer Tools (order
+  unchanged: after light mode, before launch), and PN parcel alert (needs its own `/plan-change`).
+  - **Answered (Zeeshan 2026-12-26):** "Yes even parcel alert needs to be launched ... all need to be there for launch". The
+    launch rule at the top is changed; PN is before launch.
+  - **Order proposed (Claude), to confirm:** R8 build work → MHA → NTF-a → NTF-b → NTF-c → light mode → CMP-b → CMP-c → CMP-d →
+    PN → digest → Cats import, help check of every module, launch gate. PN and the digest come late because both use The
+    Community and every notification kind.
 The free, first-party **real-time** channel; email (above) stays the safety net and the digest. Together they are the
 "notification channel" that Parcel notice, Borrow return reminders, stray-report alerts and Cats vet reminders wait on.
 - **How:** standard Web Push with our own VAPID keys (private key in Vault). A resident taps **Turn On Notifications**
@@ -796,11 +842,17 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 
 ### R7 — Launch prep (not features)
 - **RBR — the Commons rebrand**  ·  app only  ·  pre-launch  ·  contract `docs/plans/RBR-contract.md`  ·  **stage 1 ✓ merged and live 2026-12-25 (#204)** (new taglines, drawn wordmark in English and Arabic, the signed-out front door). **Stage 2** (light and dark) and **stage 3** (the other screens, one module at a time) each need Zeeshan's own go.
-- **RBR follow-up: a picture for shared links**  ·  app only  ·  its own small PR, right after RBR stage 1  ·  asked by Zeeshan 2026-12-24. Today `commons/index.html` has a link-preview title and description but no `og:image`, and it is the only page with link-preview tags. Use the Jubail Island illustration with the final wordmark, about 1200 × 630, JPG or PNG, with the full `https://commons.ae/…` address; check WhatsApp's current size and format limits first. Ask Zeeshan: the light or the dark picture, and whether a platform link should still show Jubail Island once a second community joins. Done when a real commons.ae link pasted into WhatsApp shows the picture, title and description.
+  - **Stage 2, light mode**: before the Community map (CMP-b / c / d) (order agreed by Zeeshan 2026-12-25; asked for by Zeeshan 2026-11-11). The light palette already exists in `tokens.css` (`[data-theme="light"]`, contrast-checked); every page pins `color-scheme: dark` today. Follow the phone's setting (`prefers-color-scheme`), every screen checked in both, map tiles and event looks included. Kept on purpose: the blue "you are here" dot (Zeeshan 2026-11-11, the convention people recognise).
+  - **Stage 3**: when the signed-in home is redesigned, keep the "What You Can Do Here" box with its Coming Soon badges (Zeeshan 2026-12-25: "I like that there's explanation in the what you can do section"); the mockup leaves the box out.
+- **RBR follow-up: a picture for shared links (OGP)**  ·  app only  ·  built 2026-12-25 (`docs/plans/OGP-contract.md`), light picture (Zeeshan's choice, 2026-12-25); live and seen in WhatsApp by Zeeshan 2026-12-25; open: whether a tapped preview keeps `?s=wa` in the address, and a picture that suits everyone when a second community joins (Zeeshan, 2026-12-25). Other pages, such as events, still have no picture  ·  asked by Zeeshan 2026-12-24. Before this, `commons/index.html` had a link-preview title and description but no `og:image`, and it was the only page with link-preview tags. Use the Jubail Island illustration with the final wordmark, about 1200 × 630, JPG or PNG, with the full `https://commons.ae/…` address; check WhatsApp's current size and format limits first. Ask Zeeshan: the light or the dark picture, and whether a platform link should still show Jubail Island once a second community joins. Done when a real commons.ae link pasted into WhatsApp shows the picture, title and description.
+- **RBR follow-up: the password reset email (PRE)**  ·  Supabase auth email, no app code  ·  ✓ live 2026-12-25: branded subject and template saved and read back; Zeeshan ran a reset from his phone: "password reset email works!"; the reset with the copied text link confirmed 2026-12-26. Contract `docs/plans/PRE-contract.md`, template `docs/plans/PRE-password-reset-email.html`.
+- ✓ **TAP, typed answers stay with the household and the organizers** (Zeeshan 2026-12-25)  ·  DB  ·  applied live 2026-12-25  ·  `20261225110000`, `docs/plans/TAP-contract.md`.
+- ✓ **SLA, no sign-up answers in the activity log** (Zeeshan 2026-12-25)  ·  DB  ·  applied live 2026-12-25 (#207)  ·  `20261225120000`, `docs/plans/SLA-contract.md`.
+- **Empty For You lines name sections that may be off**  ·  app only  ·  open, to fix **before a second section is switched on**  ·  found 2026-12-25 (code review of the help-text change). `hv2_fy_empty_m_todo`, `hv2_fy_empty_m_mk` and `hv2_fy_empty_m_todo_mk` (`commons/assets/strings/hv2.js`, lines 29–31 EN, 71–73 AR) promise bookings and missing pets whether or not those sections are on. Not reachable while only Events is on.
 - **NTB — "Notifications are off" bell + dismissable Home Screen card**  ·  app  ·  **pre-launch**  ·  ✓ done 2026-12-21 (#152, NTB2 #159)  ·  was: needs `/plan-change`, after HLB (#132) merges (shares the install steps)  ·  Zeeshan 2026-12-19: "the notification to add to home screen should have bullets and key info that notifications will not work until they add to home screen... this particular card should be dismissable but pop a warning that notifications will not work ... once it is dismissed, it should show a red bell icon with a slash through it on the left of the language button indicating that notifications are not on... if someone clicks it, it should pop up a modal explaining notifications are not on due to not being added to homescreen and a link to the instructions". **Replaces** the AHS decision "For You card: no Not Now" (2026-12-17). Decided (Zeeshan, question box 2026-12-19): the bell shows in **every** "notifications off on this phone" case once the card is dismissed (not on Home Screen, switched off, blocked in Settings, browser can't do them), the modal names the reason and links to its steps; the bell sits left of the language button on **every signed-in page**; a dismissed card **never comes back** (kept on the phone only; the bell is the reminder). Card text as bullets with the key line ("notifications won't work until…") in an info note. Red = `--jc-danger`; the crossed-out bell is a new UI glyph (no bell exists in the icon set).
-- **HLF — Help entry points + HLB follow-ups**  ·  app (shared files)  ·  **pre-launch**  ·  after #132 merges  ·  Decided (Zeeshan 2026-12-19): the **?** button keeps its place at the top but **drops its pop-up**: it opens the matching Help section directly; the footer **Help** link goes to the same section (context-aware, same `JC_HELP_PAGE` map); help opens in the **same tab**, or a **new tab when a form on the screen has typed input**. Also approved from `docs/plans/HLB-shared-changes.md`: §1 My Home "Save Commons as an app" steps as bullets (ready patch), §4 a clear (×) in the shared search box. §2 ("?" pop-ups as bullets) is dropped by the above.
+- ✓ **HLF — Help entry points + HLB follow-ups**  ·  app (shared files)  ·  **pre-launch**  ·  ✓ done 2026-12-20 (#136, `docs/plans/HLF-contract.md`)  ·  was: after #132 merges  ·  Decided (Zeeshan 2026-12-19): the **?** button keeps its place at the top but **drops its pop-up**: it opens the matching Help section directly; the footer **Help** link goes to the same section (context-aware, same `JC_HELP_PAGE` map); help opens in the **same tab**, or a **new tab when a form on the screen has typed input**. Also approved from `docs/plans/HLB-shared-changes.md`: §1 My Home "Save Commons as an app" steps as bullets (ready patch), §4 a clear (×) in the shared search box. §2 ("?" pop-ups as bullets) is dropped by the above.
 - **SGN — sign-up order + copy**  ·  app  ·  ✓ done 2026-12-20 (#135, `docs/plans/SGN-contract.md`)  ·  Zeeshan 2026-12-19 after a real sign-up on e2e: order Step 1 of 4 Create Your Account → 2 Your Home → 3 Pin → 4 Stay in the loop; "*" on every field + one "*Required" line, name explanation removed; tick box "I have read the Privacy Policy and agree to the Terms of Use" (replaces the 2026-12-16 wording with "including outside the UAE"); unticked error "Please tick the box to continue."; home box "My home will show on the community map"; no "See the steps" link on Stay in the loop. Zeeshan 2026-12-20: accepted keeping `ahs_see_steps`; approved removing `claim_step`, `pin_step`, `join_name_help` (S1).
-- **HLF update (Zeeshan 2026-12-20)**: "we need to be consistent where the "?" shows up... if its not someplace where it should be then put it there": **every app screen has the ?** (both Commons homes, Marketplace, a pet's form, every Cats screen, every account step, Organizer Tools lock), same spot before the language button; none on Help / legal pages or a module's off screen. "The help page should have an arrow to go back": every Help page, the Help home included, gets a back arrow; opened from an app screen it returns there, otherwise up one level. Both in #136.
+- **HLF update (Zeeshan 2026-12-20)**: "we need to be consistent where the "?" shows up... if its not someplace where it should be then put it there": **every app screen has the ?** (both Commons homes, Marketplace, a pet's form, every Cats screen, every account step, Organizer Tools lock), same spot before the language button; none on Help / legal pages or a module's off screen. "The help page should have an arrow to go back": every Help page, the Help home included, gets a back arrow; opened from an app screen it returns there, otherwise up one level. Both in #136 (✓ merged 2026-12-20).
 - **Standing rule (Zeeshan 2026-12-20): every change checks the Help site.** "any changes edits i'm asking for, you have to make it a rule to check the help files and see what needs to be edited -- ALWAYS". Every plan / contract carries a "Help pages" row (sections changed, or "none: why"); `JC_HELP_PAGE` targets must still exist.
 - **NTB**: Zeeshan 2026-12-20 picked reading A (a card dismissed in Safari shows once more in the Home Screen app; no server data).
 - **APP — My Home "App" sub-section**  ·  app  ·  pre-launch  ·  ✓ done 2026-12-22 (#176; `docs/plans/APP-contract.md`); MH3 (#178) then made the My Home tabs Household · App · Account  ·  Zeeshan 2026-12-20: "Create a new sub-section in My Home called "App" and move Organizer Tools button, Bottom Bar & Start Page, Notifications, and Ideas & Feedback to that section". Help pages for My Home / Notifications / Organizers move with it (standing rule).
@@ -934,6 +986,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   and create the screenshots as I do not have any android devices")  ·  app  ·  follow-up after AHS. AHS ships
   `/help/install/` with text steps only. Later: research the current iPhone Safari, Android Chrome and Samsung Internet
   screens and make the step illustrations (EN + AR alt text), one small PR.
+  **Checked 2026-12-25: not built.** The Help site (#130) shipped drawings, then they were taken out on Zeeshan's word, 2026-12-19 ("remove the drawings within help"; `commons/help/install/page.js`), so the install page is text only today. Whether illustrations are still wanted is Zeeshan's call.
 - ✅ **Help site: DONE 2026-12-19** (zgauba/commons#130 pages, #131 app links; docs/plans/HLP-contract.md). 14 pages, EN + AR at `/help/`: index (search), install, getting-started, home, notifications, privacy ("who sees what"), events, bookings, pets, cats, community, marketplace, organizers, organizers/events, organizers/community. Pages of modules that are off are hidden (anonymous `jc_config_get`, fails open). Footer "Help" link on every page; each "?" panel has "More Help". Install pictures are drawings (real screenshots optional later). Original entry:
   **Help site: knowledge base / user guide**  ·  app (static pages)  ·  **pre-launch** (Zeeshan 2026-12-15)  ·  needs
   `/plan-change`. One place with the **entire user guide**, replacing the separate organizer guide item:
@@ -977,11 +1030,11 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   this repo removed by HCL (`canonical.js`, the `halloween_archive` link, the admin.js comment). **Left:** delete the
   `jh_` rows and RPCs in SignalPost, keeping totals only (the site promised "Data deleted after the season";
   `/db-rehearse`, live only on Zee's "apply"; needs Kardl paused while SignalPost is unpaused; Zee: later).
-- **Re-review all help copy** (Zee 2026-11-16) — every page help "?" panel and in-screen help/explainer text across
+- **Re-review all help copy** (Zee 2026-11-16)  ·  **Events + the shared screens reviewed and fixed 2026-12-25** (HCR, `docs/plans/HCR-contract.md`); module pages still to do when each switches on — every page help "?" panel and in-screen help/explainer text across
   every module (Events, Courts, Pets incl. stray reports, The Community, My Home, Organizer Tools), EN + AR, against
   what the screens actually do at launch. Help was written feature by feature, so expect stale steps and drift.
   After the last feature (Commons home v2) so it's reviewed once, against the final app.
-- **Platform metrics (investor-grade, first-party)**  ·  DB + app  ·  **pre-launch; Option A chosen by Zeeshan 2026-12-17; plan `docs/plans/MET-contract.md` (MET-a database ✓ applied live 2026-12-17 #99, MET-b app ✓ integrated 2026-12-18, PR pending merge)** (Zeeshan 2026-12-17:
+- **Platform metrics (investor-grade, first-party)**  ·  DB + app  ·  **pre-launch; Option A chosen by Zeeshan 2026-12-17; plan `docs/plans/MET-contract.md` (MET-a database ✓ applied live 2026-12-17 #99, MET-b app ✓ integrated 2026-12-18, ✓ merged 2026-12-18 (#118; was "PR pending merge"))** (Zeeshan 2026-12-17:
   "make sure I have enough analytics being captured that would be important for an investor to know if we ever want
   to commercialize this")  ·  needs `/plan-change` + `/db-rehearse`. Today: hourly `jc_snapshots` (homes, accounts,
   Events, Bookings, Pets, Cats, traffic) and the anonymous `jc_hits` page × hour counter. Missing:
@@ -999,7 +1052,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   First-party only: Cloudflare Web Analytics stays off, no third-party tracker.
   - **Parked (MET-a database review L6):** `jc_snapshots` grows 12 rows per community per hour and is never purged; add
     a retention rule (e.g. keep hourly rows 90 days, then one row per day) before it matters.
-- **Split `commons/admin/admin.js` into one file per section** (Zeeshan asked 2026-12-17: "we had split the strings but not
+- ✓ **Split `commons/admin/admin.js` into one file per section: done 2026-12-19** (ADS, #123, `docs/plans/ADS-contract.md`; 14 script files under `commons/admin/`). Original entry (Zeeshan asked 2026-12-17: "we had split the strings but not
   the admin")  ·  app only, no behaviour change. 4,188 lines and 221 functions in one file (Events organizer tools,
   Households, Codes, Modules, Pets, Courts, Admins, Cats, Info), changed 20 times since 2026-12-01. It is a protected
   file, so every lane that touches it needs marker blocks and a shared-changes review, and every agent reads all of it.
@@ -1031,6 +1084,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - **Codes section after code retirement**: once codes are retired (needs ≥ 2 invite-made community admins in
     different homes), hide the admin / organizer code rows and "Enter Another Code", and make `jc_admin_code_rotate`
     refuse retired scopes. Still open (live `jc_admin_code_rotate` has no retired check). The join code stays.
+    **Checked 2026-12-25: the retired check is partly done** by RE-2 (`20261214100000`, live): `jc_admin_code_rotate` answers `BAD_SCOPE` for every scope except `join` and `community`, and the `jc_codes` scope CHECK allows only those two. Still open: hiding the code rows and "Enter Another Code", and refusing `community` once that code is retired.
     **Timing (Zeeshan 2026-12-17: a second community admin is invited as soon as Commons launches):** the "≥ 2 admins"
     condition is met in launch week, so this is the **first item after launch**, not "someday".
 - ✓ **Display names, before any real resident joins** (Zee 2026-11-17: not now, while testing). **Done in SN-2
@@ -1055,9 +1109,13 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - ~~Old Cloudflare Pages project `commons` (was on zgauba.github.io): disconnect it from Git so it stops posting a failing "Cloudflare Pages" check on zgauba.github.io PRs.~~ ✓ Done 2026-11-27/28 by Zeeshan (Wrangler listed it with no Git provider on 2026-11-28). ✓ **Deleted 2026-11-28** as well: 553 deployments removed with Wrangler, then the project; `commons-7ii.pages.dev` no longer serves (HTTP 523), `commons-app` is the only Pages project left.
   - ~~Remove the `https://zgauba.github.io/commons/**` entry from Supabase Auth Redirect URLs (nothing is served there any more; the 404 page forwards before any auth step).~~ ✓ Done 2026-11-27 by Zeeshan (dashboard; not machine-verified).
   - ~~**Flaky e2e test:** `admin-admins.spec.js:348`~~ ✓ **Fixed 2026-11-27** (contract `docs/plans/flaky-admin-admins-contract.md`): `openAdmins` now waits for the lists to load before a test changes the backend; the test holds one list read back so the race runs every time.
-- **Structural audit of the grant model** (synthesis S4, KG 14) — `/structural-audit` over `supabase/commons/`
+- ✓ **Structural audit of the grant model: audited 2026-12-12** (`docs/qa/grant-model-audit-2026-12-12.md`); findings G1 to G4 and G6 to G9 fixed in RE-2 (`20261214100000`, live). **Still open: G5** (`jc_account_delete` has no last-admin guard, cancels no links and writes no log line; checked 2026-12-25 against its newest body in `20261217150000`). Original entry (synthesis S4, KG 14) — `/structural-audit` over `supabase/commons/`
+  - **G5 moves before launch** (Zeeshan 2026-12-25: "Yes move the \"last admin can delete their account\" fix move before launch"). It was parked with the Cats account-deletion fixes, after launch; but the only community admin of Jubail could delete their account and leave the community with no admin, which matters for an Events-only launch too. DB, needs `/plan-change` + `/db-rehearse`; `jc_account_delete` keeps its signature (a signup-class RPC already live).
+  - **G5 done 2026-12-25 (LAD):** "Warn, then allow" (Zeeshan's pick). App half PR #213; database half `20261226110000_lad_last_admin_delete` live. The last community admin is warned and may still "Delete Anyway"; their links are cancelled and the organizer log says the community has no admin.
+  - **Next, before launch: tell the operator when a community is left with no admin** (Zeeshan 2026-12-25, to "Do you want Commons to tell you when a community is left with no admin?": "Yes"). Today only a community admin can read that log line, and there is none left. Small, data tier, its own plan. With no admin, recovery is by the community code (any member who has it), so the operator needs to know in time to change it.
+    - ✓ Done 2026-12-25 (NAA, migration `20261226120000`): hourly check, one email to the operator, then weekly while it lasts. Contract `docs/plans/NAA-contract.md`.
   after the last migration (R6), then one hardening migration via `/db-rehearse`.
-- ✅ **Free-tier decision: STAY ON FREE** (Zeeshan 2026-12-19: "we will remain on free tier as we implemented backup on mac mini"). Backups = BKP nightly dump on the Mac mini; the 1-week auto-pause is covered by its keep-alive call; Pro-only leaked-password protection is accepted as not available. Still open from the old plan: tile provider, Resend key + verified `commons.ae` sending domain (R8 Email), the canary's 60-day auto-disable. Original entry: **Free-tier decision** (synthesis S5, KG 8) — pricing checked 2026-11-06: egress is fine on Free (5 GB vs
+- ✅ **Free-tier decision: STAY ON FREE** (Zeeshan 2026-12-19: "we will remain on free tier as we implemented backup on mac mini"). Backups = BKP nightly dump on the Mac mini; the 1-week auto-pause is covered by its keep-alive call; Pro-only leaked-password protection is accepted as not available. Still open from the old plan: tile provider, Resend key + verified `commons.ae` sending domain (R8 Email), the canary's 60-day auto-disable (checked 2026-12-25: tile provider ✓ decided 2026-12-16; Resend key and `commons.ae` ✓ 2026-12-23; only the canary's 60-day auto-disable is left). Original entry: **Free-tier decision** (synthesis S5, KG 8) — pricing checked 2026-11-06: egress is fine on Free (5 GB vs
   ≈ 0.5 GB per event night); the reasons to upgrade are **no automatic backups on Free**, Pro-only leaked-password
   protection, and the 1-week auto-pause. Plan: **Pro at R8** ($25/month, spend cap on) — retire or move SignalPost
   out of the org first, or it adds $10/month. Same sitting: choose the tile provider, set the Resend key, plan for
@@ -1085,9 +1143,9 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   exclusion covers a volunteer, contract necessity for hosting in India / US, household data as "family", Child
   Digital Safety and the under-15 social-media resolution, Arabic + consumer-law duties, licensing, use of the "Jubail
   Island" name, user-photo liability, the PDPL Executive Regulations still not issued). Items:
-  - **Privacy Policy page** (item above) following the research's outline; EN + AR; names every processor and country;
+  - ✓ **Privacy Policy page** (built: #115, 2026-12-18; version 1.1 in B5, #185) (item above) following the research's outline; EN + AR; names every processor and country;
     "no promises" wording that keeps ads / partners / a later company open (notice + consent where the law requires).
-  - **Terms of Use page** (EN + AR): operator, **18+ only**, one account per person, content rules (no photos of
+  - ✓ **Terms of Use page** (built: #115, 2026-12-18) (EN + AR): operator, **18+ only**, one account per person, content rules (no photos of
     people without consent, **no children's names or faces**, no house numbers or plates in reports), licence to posted
     content, moderation and removal, marketplace "not a party", cat reports not an emergency service, change of operator
     told in advance, UAE law.
@@ -1102,20 +1160,22 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     - ~~One-time catch-up screen for members with no record~~: **not built** (pre-launch, testers only).
   - **Photo screens** (pets, cats, marketplace) say: no children's names or faces, no people without their consent.
     EXIF / GPS already stripped on upload (`commons/assets/pet-photo.js`).
+    **Checked 2026-12-25: partly done, still open.** Pets (`pt_photo_who`) and Marketplace (`mk_photo_help`) tell people to keep faces, house numbers and car plates out; neither names children or consent, and the Cats photo screens (`ca_photos_help`, `ca_rp_photo_help`) carry no such line.
   - **Operator documents** (private, not in the repo): record of processing (PDPL Art. 7(4)), retention periods per
     data kind, breach-response plan; accept Supabase's and Resend's data processing agreements.
   - **Rights:** account deletion exists; data export by email request at launch (self-service later).
   - Re-check uaelegislation.gov.ae for the PDPL Executive Regulations and the Child Digital Safety resolutions before
     launch.
-  - **Re-check the Privacy Policy and Terms before launch; if the text changes, update Last updated** (the pages carry "Last updated: 18 December 2026" and apply from publication; no fixed in-force date, Zeeshan 2026-12-18). Since B5 (#185): Privacy Policy **1.1**, "Last updated: 23 December 2026"; Terms 1.0 (18 December).
+  - **Re-check the Privacy Policy and Terms before launch; if the text changes, update Last updated** (the pages carry "Last updated: 18 December 2026" and apply from publication; no fixed in-force date, Zeeshan 2026-12-18). Since B5 (#185): Privacy Policy **1.1**, "Last updated: 23 December 2026" (25 December since TAP's wording correction, no new consent version); Terms 1.0 (18 December).
   - ✓ **Re-consent prompt for existing members + an in-app notice when the policy changes: done 2026-12-24** (B5 option A, Zeeshan 2026-12-23). Before it, members were asked only at join / home claim / invite accept, so existing testers holding 2026-12-18 were not prompted for 1.1. Planned 2026-12-23 (`docs/plans/RCN-plan.md`): RCN-a DB ✓ applied live 2026-12-23 (zgauba/commons#195, `20261224100000`) → RCN-b app ✓ merged 2026-12-24 (#200; follow-up #201).
 - Native Arabic review (strings; **Haq al Laila wording + design by an Emirati speaker**).
 - **Launch messages link to `commons.ae/?s=wa`** (MET: counts members who arrived from WhatsApp; a plain link counts as "direct").
 - Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).
 - ✓ Password-reset email tested end to end (Zeeshan 2026-12-23, sender `Commons <account@commons.ae>`).
+- **Password reset email gets the new email design**: after the feedback email is approved, before residents join (Zeeshan 2026-12-25: "Agree").
 - **Email (decision 2026-11-17, see "Email" above):**
-  - ✓ Verify **commons.ae in Resend** (done 2026-12-23). Still to do: move the feedback email off the test sender
-    `onboarding@resend.dev`, which only delivers to the account owner.
+  - ✓ Verify **commons.ae in Resend** (done 2026-12-23). ✓ Feedback email moved off the test sender (FBM, 2026-12-25). Still
+    to do: the backup failure email, on `onboarding@resend.dev`, which only delivers to the account owner.
   - ✓ **Supabase Auth → custom SMTP pointed at Resend** (done 2026-12-23: `account@commons.ae`, `smtp.resend.com:465`, sender name "Commons").
   - **Raise Supabase Auth's email rate limit** above the invite-burst peak (custom SMTP defaults to roughly
     30 / hour — confirm in the dashboard and write the chosen number here).
@@ -1148,7 +1208,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   - Icons: The Community → new **"Neighbours"** (three people, middle one in front; today's is almost the Commons mark); Borrow → **pointed heads tightened** (tip + two dots close behind it like the cat's ears, shafts in smaller even dots; an exception to the equal-dot rule, as the paw is); Organizer sliders icon kept.
   - Hub tile order: Events · Bookings / Marketplace · Borrow / Pets · Community Cats / The Community · **Organizer** (new tile, admins only). Odd count → the last tile keeps its size and is centred.
   - Bottom bar: only My Home always shows; Organizer is no longer forced in, it becomes a choosable destination, in an organizer's default bar until they customise it, so nobody loses it on the day (Claude's recommendation, **confirmed by Zeeshan 2026-12-21**: "2. yes").
-- **HDS: stacked logo on the signed-out home** (Zeeshan 2026-12-22: "Can we go with the large stacked logo with the sub-line underneath it all center justified below the help and language ? I want the first impression to be better.")  ·  app only (CSS)  ·  pre-launch  ·  contract `docs/plans/HDS-contract.md`. Decided: the picker page (signed out, "Finish joining", network fallback) keeps ? · language on top on the end edge, then the shared ring at **88 px** over "Commons" **44 px**, then the tagline 17 px (max 300 px; sizes from the mockup Zeeshan approved: "yes mockup is great"); the signed-out tiles take the hub's order (Events, Bookings, Marketplace, Borrow, Pets, Cats, The Community), all centred; Sign Up stays on the first screen at 375 × 667. Signed-in hub and every other page keep the HDR-b lockup.
+- ✓ **HDS: stacked logo on the signed-out home: done 2026-12-22** (#167; flash fix HDS2 #169) (Zeeshan 2026-12-22: "Can we go with the large stacked logo with the sub-line underneath it all center justified below the help and language ? I want the first impression to be better.")  ·  app only (CSS)  ·  pre-launch  ·  contract `docs/plans/HDS-contract.md`. Decided: the picker page (signed out, "Finish joining", network fallback) keeps ? · language on top on the end edge, then the shared ring at **88 px** over "Commons" **44 px**, then the tagline 17 px (max 300 px; sizes from the mockup Zeeshan approved: "yes mockup is great"); the signed-out tiles take the hub's order (Events, Bookings, Marketplace, Borrow, Pets, Cats, The Community), all centred; Sign Up stays on the first screen at 375 × 667. Signed-in hub and every other page keep the HDR-b lockup.
 - ✓ done 2026-12-22 (#179) **NTB3: short notifications card on the Commons home** (Zeeshan 2026-12-21: "too long on the homepage… brief to just… the info icon copy and then when they click it, it opens to the appropriate help screen")  ·  app only  ·  after NTB2 (#159). The For You card keeps kicker + title + info line + Dismiss; the steps leave the card (the bell's window keeps them). Tap goes: iPhone Safari (both wordings) and unsupported browser → Help › Add Commons to your Home Screen; blocked → Help › Notifications › Unblock; off → My Home › Account › Notifications. Claude recommended this over a "See more" accordion (a toggle inside a link is two taps on one card); **confirmed by Zeeshan 2026-12-21** ("1. yes").
 - **First-run screen messages** (Zeeshan 2026-12-21: "I think we should do both -- first run screen messages and tips")  ·  app only  ·  pre-launch  ·  ✓ done 2026-12-24 (`docs/plans/FRM-plan.md`): FRM-a ✓ 2026-12-23 (zgauba/commons#187, 13 resident empty screens) → FRM-b organizer empty states ✓ (#194) → FRM-c one-time intro (option B) ✓ (#196) → FRM-d "Start here" For You cards ✓ (#199).
   What a person sees the first time they reach a part of the app, before using it: (1) **empty states** say what the
@@ -1169,14 +1229,13 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
   - ✓ Pets list: the "Please don't feed me" chip wrapped to two lines inside its pill. Done in R8F (#96, 2026-12-17): it still wraps on a phone, in a tidy rounded box with every word shown.
   - **Remove the `e2e` sample data and the fake "Sample Neighbour" auth user** (`docs/architecture.md`, "e2e sample
     data"): "(sample)" listings, loans, Info pages, the sample event and booking, the stray report, PV2 pet fields.
-- **Events only** switched on for Jubail (Events-first launch); invites go out. Other modules later, one at a time,
-  by Jubail's community admins (AM-1).
+- **Every module** switched on for Jubail (Zeeshan 2026-12-26; was Events only); invites go out.
 
 ## After launch
 
 **Tagged "after launch" on 2026-12-09** (described where they sit above): News on the Commons home · Events
 village-only events + sign-up limits (unless Haq al Laila needs it) · Events organizers draft / admin publishes ·
-"See it as a resident" · Daily digest email · Add to calendar (.ics) · Light mode (this is RBR stage 2, "RBR" under R7; timing is Zeeshan's call) · Bookings rooms / BBQ / halls.
+"See it as a resident" · Daily digest email · Add to calendar (.ics) · Bookings rooms / BBQ / halls.
 (Web push notifications moved to pre-launch, build order step 7, Zeeshan 2026-12-15.)
 
 - **"Did you know…" tips** (Zeeshan 2026-12-21, idea; "do both" with first-run messages)  ·  app (+ reads existing
@@ -1214,7 +1273,7 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
   that"). **Where the alert shows (Zeeshan 2026-12-16):** as a web push notification, as a card on the Commons home
   (home v2, built), and in the daily digest email (the digest is on this "After launch" list and not built yet: PN's digest
   part ships when the digest does; push and home card don't wait for it). No "My parcel is missing" ask, no "share my home's location", no found-parcels board. Its own change, **PN**, built after WP-c (the
-  sender) as a new notification kind; ships after the Events launch, when The Community switches on for Jubail (its slot:
+  sender) as a new notification kind; **before launch since 2026-12-26**; was: ships after the Events launch, when The Community switches on for Jubail (its slot:
   the build order's "After the Events launch" list, before "switch on The Community", not this open-ended list). Needs its own `/plan-change`
   (who can alert whom, rate limit, what the alert says, a home that hasn't turned on notifications).
 
@@ -1335,7 +1394,7 @@ Supabase Free keeps no backups, so BKP builds our own. Contracts: `docs/plans/BK
 
 ## Decisions (2026-12-09)
 
-- **Haq al Laila (≈ 23 Jan 2027): launch Commons with Events alone** (Zee 2026-12-09, option a). The other modules
+- **Replaced 2026-12-26 by "every module at launch" (launch rule, top).** Was: Haq al Laila (≈ 23 Jan 2027): launch Commons with Events alone (Zee 2026-12-09, option a). The other modules
   stay off and are switched on after launch by community admins (AM-1). Supersedes "launch only when the full app is
   built" (2026-11-06) for Events; the build order below is to be re-cut so the Events launch path (SN-2, AG-1, AM-1,
   popup-tap fix + `#eventadmin=`, Share to WhatsApp, R7, R8) comes first. **Re-cut 2026-12-10:** see "Build order" at the top.

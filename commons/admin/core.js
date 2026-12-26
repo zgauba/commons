@@ -26,6 +26,8 @@ var OPEN_PET = new URLSearchParams(location.search).get("pet");       /* R5d-1: 
 var TO_CATS = new URLSearchParams(location.search).get("open") === "reports";
 /* FBR: ?open=requests (the Cats page's link for coordinators) opens Organizer Tools → Requests */
 var OPEN_REQUESTS = new URLSearchParams(location.search).get("open") === "requests";
+/* LAD: ?open=admins (My Home's last-admin warning) opens Organizer Tools → Admins, for a community admin */
+var OPEN_ADMINS = new URLSearchParams(location.search).get("open") === "admins";
 if (TO_CATS) location.replace("../cats/?tab=reports");
 /* #eventadmin=<token> — a community admin's grant link for one event (T5.2 PR B): asked, never auto-accepted.
    EAL: the token rides in the fragment like #admininvite= below (no access log, no Referer, never in the sign-in

@@ -1,4 +1,4 @@
-/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18; version 1.1, 2026-12-23); keep in step
+/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18; version 1.1, 2026-12-23; section 5 wording, 2026-12-25); keep in step
    (leg-pages.spec.js compares the section headings). Blocks: ["h2"|"h3"|"p", text], ["ul", [text…]],
    ["t", [column heads], [[cells…]…]]. Inline: **bold**, {{terms}} / {{privacy}} links; email addresses become links.
    The in-force date is a placeholder for Zeeshan to fill (LEG-contract.md). Backups wording from #113. */
@@ -6,7 +6,7 @@ window.JC_LEGAL = window.JC_LEGAL || {};
 JC_LEGAL.privacy = {
 en: [
 ["h1", "Privacy Policy"],
-["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: 23 December 2026"],
+["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: 25 December 2026"],
 ["p", "This policy applies from the date it is published."],
 ["p", "This policy says what Commons keeps about you, why, who can see it, which companies handle it, where it goes and how long it stays. It applies to commons.ae and every community on it, including Jubail Commons."],
 ["p", "It is written to meet the UAE's personal data protection law (Federal Decree-Law No. 45 of 2021)."],
@@ -82,7 +82,7 @@ en: [
 ["h3", "Feedback"],
 ["t", ["What", "Why"], [
 ["Your message, your home (not your account) and the page you sent it from", "So the person who runs Commons, and for a request the admins of that section, can read it and follow up"],
-["Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), or the WhatsApp number you typed. For an event request: the kind of event and whether you would like to organize it", "So the admins of that section can reach you and plan the event"]
+["Only if you choose to be contacted about it: a link to your account, from which your current account email is read (no copy is kept), the WhatsApp number you typed, or both. For an event request: the kind of event and whether you would like to organize it", "So the admins of that section can reach you and plan the event"]
 ]],
 ["h3", "Notifications (optional)"],
 ["t", ["What", "Why"], [
@@ -120,7 +120,7 @@ en: [
 ["h2", "5. Who sees what"],
 ["t", ["Who", "What they see"], [
 ["**Members of your community** (signed in, joined with the community's code)", "Your home's village, type, building, number and pin on the community map and homes list. Never your name, email or who lives there"],
-["", "Your home on events you sign up to, with your answers and your note. For an event held at one place, only how many households are coming"],
+["", "Your home on events you sign up to, with your pick-one and yes/no answers and your note. For an event held at one place, only how many households are coming"],
 ["", "Your home on a court booking, unless you mark it private. Then just \"Booked\""],
 ["", "Your pets, with your home. Sightings of a missing pet or a stray, never who sent them"],
 ["", "Your listings, with your home and your WhatsApp number. Never your name"],
@@ -224,7 +224,7 @@ en: [
 
 ar: [
 ["h1", "سياسة الخصوصية"],
-["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: 23 ديسمبر 2026"],
+["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: 25 ديسمبر 2026"],
 ["p", "تسري هذه السياسة اعتباراً من تاريخ نشرها."],
 ["p", "توضح هذه السياسة ما الذي يحتفظ به كومنز عنك، ولماذا، ومن يستطيع رؤيته، وأي الشركات تعالجه، وأين يُنقل، ومدة بقائه. وهي تسري على commons.ae وعلى كل مجتمع فيه، ومنها جبيل كومنز."],
 ["p", "كُتبت هذه السياسة بما يتوافق مع قانون حماية البيانات الشخصية في دولة الإمارات (المرسوم بقانون اتحادي رقم 45 لسنة 2021)."],
@@ -300,7 +300,7 @@ ar: [
 ["h3", "الملاحظات والاقتراحات"],
 ["t", ["ماذا", "لماذا"], [
 ["رسالتك ومنزلك (لا حسابك) والصفحة التي أرسلتها منها", "ليقرأها من يدير كومنز، ومشرفو القسم المعني إن كانت طلباً، ويتابعوها"],
-["فقط إذا اخترت أن يُتواصل معك بشأنها: رابط إلى حسابك يُقرأ منه بريد حسابك الحالي (دون الاحتفاظ بنسخة منه)، أو رقم واتساب الذي كتبته. ولطلب فعالية: نوع الفعالية وهل تودّ تنظيمها", "ليتمكن مشرفو ذلك القسم من التواصل معك والتخطيط للفعالية"]
+["فقط إذا اخترت أن يُتواصل معك بشأنها: رابط إلى حسابك يُقرأ منه بريد حسابك الحالي (دون الاحتفاظ بنسخة منه)، أو رقم واتساب الذي كتبته، أو كلاهما. ولطلب فعالية: نوع الفعالية وهل تودّ تنظيمها", "ليتمكن مشرفو ذلك القسم من التواصل معك والتخطيط للفعالية"]
 ]],
 ["h3", "الإشعارات (اختيارية)"],
 ["t", ["ماذا", "لماذا"], [
@@ -338,7 +338,7 @@ ar: [
 ["h2", "5. من يرى ماذا"],
 ["t", ["من", "ماذا يرى"], [
 ["**أعضاء مجتمعك** (المسجّلون الذين انضموا برمز المجتمع)", "قرية منزلك ونوعه ومبناه ورقمه ودبوسه على خريطة المجتمع وقائمة المنازل. ولا يرون أبداً اسمك أو بريدك أو من يسكن فيه"],
-["", "منزلك في الفعاليات التي تسجّل فيها، مع إجاباتك وملاحظتك. أما الفعالية التي تُقام في مكان واحد فلا يرون إلا عدد الأسر القادمة"],
+["", "منزلك في الفعاليات التي تسجّل فيها، مع إجاباتك عن أسئلة \"اختيار واحد\" و\"نعم أو لا\" وملاحظتك. أما الفعالية التي تُقام في مكان واحد فلا يرون إلا عدد الأسر القادمة"],
 ["", "منزلك في حجز الملعب، ما لم تجعله خاصاً. عندها يرون \"محجوز\" فقط"],
 ["", "حيواناتك الأليفة مع منزلك. ومشاهدات حيوان مفقود أو ضال، ولا يرون أبداً من أرسلها"],
 ["", "إعلاناتك مع منزلك ورقم واتساب الخاص بك. ولا يرون اسمك أبداً"],

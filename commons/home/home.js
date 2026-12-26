@@ -57,6 +57,7 @@ function show(name, arg){
 
 /* HLF: the "?" (and footer Help) per screen: claiming / editing the home and the pin have their own Help sections */
 function helpKey(){ return current === "claim" || current === "edit" ? "claim" : current === "pin" ? "pin" : current === "loop" ? "loop"
+  : current === "invite" || current === "notice" ? "invite"   /* HCR-44: the invite's question, and its answer */
   : current === "myhome" && mhTab === "app" ? "homeapp" : "home"; }   /* APP: the App tab has its own Help section */   /* SGN: Stay in the loop (step 4) lives here now */
 
 /* Re-render the current view in the other language without losing typed input. */
@@ -224,14 +225,33 @@ var VIEWS = {
       rpc("jc_home_leave").then(function(m2){ state.me = m2; onboard.planned = false; return obPlan(null).then(function(){ show("claim"); }); },
                                 function(e){ busy("leave", false); showErr(e.code); });
     });
-    on("delete", function(){
-      if (el("delConfirm").value.trim() !== "DELETE") return showErr("CONFIRM_REQUIRED");
-      busy("delete", true);
-      rpc("jc_account_delete", { p_confirm: "DELETE" })
+    /* both delete buttons wait together: a second word must never race the first */
+    var delLock = function(locked){ ["delete", "delAnyway"].forEach(function(id){ if (el(id)) el(id).disabled = locked; }); };
+    var deleteAccount = function(btn, word, fail){
+      busy(btn, true); delLock(true);
+      rpc("jc_account_delete", { p_confirm: word })
         .then(function(){ return jcPushForget(); })   /* WP-b: the server rows went with the account; drop the browser's too */
         .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
         .then(function(){ location.href = "../"; },
-              function(e){ busy("delete", false); showErr(e.code); });
+              function(e){ busy(btn, false); delLock(false); fail(e.code); });
+    };
+    /* LAD: the last community admin is warned in the panel, and may still delete with a second confirm word */
+    var warnLastAdmin = function(){
+      if (!el("delete")) return;
+      el("msg").className = "msg";
+      el("msg").textContent = "";
+      if (el("delAnyway")) return el("delAnyway").scrollIntoView({ block: "center" });
+      el("delete").parentNode.insertAdjacentHTML("beforeend",
+        '<p class="help" id="delLastAdmin" role="alert">' + esc(jcT("hub_role_err_LAST_ADMIN")) + '</p>' +
+        '<a class="btn ghost" id="delAdmins" href="../admin/?open=admins">' + esc(jcT("mh_delete_admins")) + '</a>' +
+        '<p class="help">' + esc(jcT("mh_delete_no_admin")) + '</p>' +
+        '<button class="btn ghost danger" type="button" id="delAnyway">' + esc(jcT("mh_delete_anyway")) + '</button>');
+      on("delAnyway", function(){ deleteAccount("delAnyway", "DELETE_LAST_ADMIN", showErr); });
+      el("delAnyway").scrollIntoView({ block: "center" });   /* clear of the bottom bar */
+    };
+    on("delete", function(){
+      if (el("delConfirm").value.trim() !== "DELETE") return showErr("CONFIRM_REQUIRED");
+      deleteAccount("delete", "DELETE", function(code){ if (code === "LAST_ADMIN") warnLastAdmin(); else showErr(code); });
     });
   },
 
@@ -706,6 +726,7 @@ function acceptInvite(){
   INVITE = null;
   jcSetUrl(null);  /* single use: drop it from the URL */
   current = "invite";
+  jcHelp(helpKey());
   el("view").innerHTML =
     '<h1>' + esc(jcT("invite_title")) + '</h1>' +
     (onboard.invite ? obStep("sgn_step", 2) : '') +       /* SGN: an invitee's "home" step */

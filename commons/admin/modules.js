@@ -41,5 +41,7 @@ var LOG_KEYS = { home_edit: "y", home_pin_set: "y", home_suppress: "y" /* old ro
   /* soft archive */
   pet_restore: "y", sighting_unhide: "y",
   /* CC-2: Cats areas + stations (content never logged) */
-  cat_area_save: "y", cat_station_save: "y" };
+  cat_area_save: "y", cat_station_save: "y",
+  /* LAD */
+  admin_account_delete: "y" };
 /* the homes list, well-formed rows only (a null row would throw while drawing) */

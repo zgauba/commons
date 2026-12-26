@@ -238,10 +238,10 @@ var VIEWS = {
 };
 
 var current = "signin";
-/* "?" help per step (D): sign-in, joining (code + account), password reset (forgot + new password), Stay in the loop,
-   and the other steps (already a member, signed in elsewhere) → sign-in */
-var HELP = { signin: "signin", code: "join", account: "join", name: "join", forgot: "reset", recover: "reset",
-  loop: "loop", elsewhere: "signin", member: "signin", consent: "terms" };   /* every step has the ? (Zeeshan 2026-12-20) */
+/* "?" help per step (D): sign-in (and already a member), the community code, your account (creating it, your name, already
+   in another community), password reset (forgot + new password), Stay in the loop */
+var HELP = { signin: "signin", code: "join", account: "account", name: "account", forgot: "reset", recover: "reset",
+  loop: "loop", elsewhere: "account", member: "signin", consent: "terms" };   /* every step has the ? (Zeeshan 2026-12-20) */
 function show(name){
   jcRcnPrompt(name === "consent");   /* RCN: <html data-jc-prompt="rcn"> only while the consent screen shows (FRM-c reads it) */
   current = name; VIEWS[name]();

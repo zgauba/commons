@@ -755,8 +755,10 @@ var VIEWS = {
         var t = hObj(l.target) || {}, h = typeof t.home_id === "string" ? hhHome(t.home_id) : null;
         var what = l.action === "module_set" && MD_KEYS.indexOf(t.module) >= 0 && typeof t.on === "boolean"
           ? jcFmt(t.on ? "adm_log_module_set_on" : "adm_log_module_set_off", { m: jcModName(t.module) })   /* AM-1b */
+          : l.action === "admin_account_delete" && t.last_admin === true ? jcT("adm_log_admin_account_delete_last")   /* LAD */
           : jcOwn(LOG_KEYS, l.action) ? jcT("adm_log_" + l.action) : jcFmt("adm_log_other", { k: String(l.action) });
-        var who = typeof l.actor === "string" && l.actor ? l.actor : jcT("adm_log_auto");
+        /* LAD: a deleted account has no name left, and it was a person, never the scheduled job */
+        var who = typeof l.actor === "string" && l.actor ? l.actor : l.action === "admin_account_delete" ? "" : jcT("adm_log_auto");
         return '<li class="read"><div class="fbhead"><span class="fbkind">' + esc(what) + '</span>' +
           '<small>' + esc(hDate(l.at)) + '</small></div>' +
           '<p class="fbbody" dir="auto">' + esc([who, h ? hhLabel(h) : ""].filter(Boolean).join(" · ")) + '</p></li>';
@@ -803,16 +805,20 @@ function fbTopicName(topic){
   var k = "tpl_" + topic, t = jcT(k);
   return t === k ? topic : t;
 }
-/* the kind, the organizer answer and the contact the sender chose. requests: a request (no contact → say so) */
+/* the kind, the organizer answer and the contact the sender chose: one link per detail given (FCB: email, WhatsApp or
+   both; both arrive as via "email" plus the number, so the details decide, not via). requests: a request (no contact → say so) */
 function fbExtrasHtml(f, requests){
   var out = "";
   if (typeof f.topic === "string" && f.topic) out += '<small class="fbpage">' + esc(jcFmt("fbr_rq_kind", { k: fbTopicName(f.topic) })) + '</small>';
   if (f.volunteer === true || f.volunteer === false) out += '<small class="fbpage">' + esc(jcT(f.volunteer ? "fbr_rq_vol_yes" : "fbr_rq_vol_no")) + '</small>';
-  var c = jcObj(f.contact), a = null;
-  if (c && c.via === "email" && typeof c.email === "string" && /^[^\s@?&#,;<>"]+@[^\s@?&#,;<>"]+$/.test(c.email)) {
-    a = '<a class="mini fbcontact" dir="ltr" href="' + esc("mailto:" + c.email) + '">' + esc(jcFmt("fbr_rq_email", { e: c.email })) + '</a>';
-  } else if (c && c.via === "whatsapp" && jcWaChatHref(c.whatsapp)) {
-    a = '<a class="mini fbcontact" dir="ltr" target="_blank" rel="noopener noreferrer" href="' + esc(jcWaChatHref(c.whatsapp)) + '">' +
+  var c = jcObj(f.contact) || {}, a = "";
+  if (typeof c.email === "string" && c.email) {
+    var mail = jcMailHref(c.email), label = esc(jcFmt("fbr_rq_email", { e: c.email }));
+    a += mail ? '<a class="mini fbcontact" dir="ltr" href="' + esc(mail) + '">' + label + '</a>'
+      : '<small class="fbpage fbcontact" dir="ltr">' + label + '</small>';
+  }
+  if (jcWaChatHref(c.whatsapp)) {
+    a += '<a class="mini fbcontact" dir="ltr" target="_blank" rel="noopener noreferrer" href="' + esc(jcWaChatHref(c.whatsapp)) + '">' +
       esc(jcFmt("fbr_rq_wa", { n: c.whatsapp })) + '</a>';
   }
   if (a) out += a;

@@ -286,6 +286,7 @@ test("row 11: consent absent or { needed: false, upcoming: null }: no hop, no no
   await signIn(page);
   await expect(page).toHaveURL(/\/commons\/$/);
   await expect(page.locator("#hub")).toBeVisible();
+  await settle(page);                                                  // or this page's late requests count for the next one
   const seen = {};
   for (const [label, consent] of [["absent", undefined], ["not needed", { needed: false, version: NOW, upcoming: null }]]) {
     st.consent = consent;

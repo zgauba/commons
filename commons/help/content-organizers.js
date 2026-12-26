@@ -14,9 +14,9 @@ Object.assign(JC_HELP.text, {
             "Programme roles in Cats." ]],
           ["ul", [
             "Everyone is a resident first; a role adds tools.",
-            ["Organizer Tools is the {{tab_admin}} button in the bottom bar and the {{tab_admin}} tile on the Commons home.", [
+            ["{{adm_title}} is the {{tab_admin}} button in the bottom bar and the {{tab_admin}} tile on the Commons home.", [
               "It is also the {{mh_organizer}} button in {{tab_my_home}} → {{mh_tab_app}}.",
-              "You can hide the bottom-bar button in Settings; the tile stays.",
+              "You can hide the bottom-bar button in {{tab_my_home}} → {{mh_tab_app}} → {{set_title}}; the tile stays.",
               "It shows only what your role allows." ]] ]] ] },
         { id: "community-admin", h: "Community admins", b: [
           ["say", "adm_ad_can_community"] ] },
@@ -44,44 +44,53 @@ Object.assign(JC_HELP.text, {
           ["say", "adm_ad_can_cats"],
           ["say", "adm_ad_can_cats_vol"] ] },
         { id: "get-access", h: "How someone gets access", b: [
-          "A community admin opens Organizer Tools → Community → {{adm_ad_open}}, then:",
+          "A community admin opens {{adm_title}} → {{adm_tab_community}} → {{adm_ad_open}}, then:",
           ["ul", [
             ["To add a member who already has an account:", [
-              "Tap {{adm_ad_add_title}}.",
-              "Type the email they sign in with.",
+              "Under {{adm_ad_add_title}}, type the email they sign in with.",
+              "Tap {{adm_ad_add_find}}.",
               "Tick the roles.",
               "Tap {{adm_ad_add_give}}." ]],
+            ["A member you add by email sees a note on the Commons home.", [
+              "{{hub_role_ok}} closes it.",
+              "{{hub_role_leave}} gives the role up." ]],
             ["Or invite one person by link:", [
               "Tap {{adm_ad_make}} and send the link to that person yourself.",
               "It works once, for 3 days (24 hours for a community admin link).",
               "Whoever opens it first gets the role." ]] ]],
           "The community admin code:",
           ["ul", [
-            "It unlocks Organizer Tools on your account for 60 days.",
-            "Enter it under {{adm_unlock}}.",
+            "It unlocks {{adm_title}} on your account until you haven't used them for 60 days, or the code is changed.",
+            "Type it under {{adm_code}} and tap {{adm_unlock}}.",
             "To get there with no role yet: {{tab_my_home}} → {{mh_tab_app}} → {{mh_have_code}}",
             "Event organizers and other helpers don't need a code; a community admin adds them by email.",
             "Adding admins, by email or by link, needs a community admin added by name. With the code alone, Commons says “Only admins added by name can add admins.”" ]],
-          ["note", "Keep at least two community admins, from different households, so the community is never left without one."] ] },
+          ["note", "Keep at least two community admins, from different households, so the community is never left without one."],
+          ["ul", [
+            ["The last community admin who tries to delete their account is asked to add another admin first.", [
+              "They can still delete: {{mh_delete_anyway}}." ]],
+            ["If a community is left with no community admin, Commons tells the people who run Commons.", [
+              "They change the community code and give the new one to the person who should run the community." ]] ]] ] },
         { id: "scenarios", h: "What to do when…", b: [] },
         { id: "s-member-left", h: "A household member left", b: [
           ["ul", [
-            "{{adm_h_open}} may tell you that a household left.",
+            "{{adm_h_open}} tells you when someone leaves a home.",
             ["If they knew the join code, consider changing it.", [
-              "Go to Organizer Tools → Community → {{adm_codes}}.",
+              "Go to {{adm_title}} → {{adm_tab_community}} → {{adm_codes}}.",
               "The old code stops at once.",
               "The new one is shown only once, so copy it before you leave the page." ]] ]] ] },
         { id: "s-helper", h: "Someone wants to help with one event", b: [
           ["ul", [
-            "Open the event in Organizer Tools → Events.",
+            "Only a community admin can do this. Event organizers: ask one.",
+            "Open the event in {{adm_title}} → {{adm_tab_events}}.",
             "Go to {{adm_admins}} and tap {{adm_admins_link}}.",
             ["Send the link to that one person.", [
               "It works once, for 3 days." ]] ]] ] },
         { id: "s-wrong-pin", h: "A pin is in the wrong place", b: [
           ["ul", [
             ["For one event: open its {{adm_signups}} and tap {{adm_su_move_pin}}.", [
-              "The pin changes for that event only." ]],
-            ["On every map: go to Community → {{adm_hh_open}} and tap {{adm_hh_pin_fix}}.", [
+              "Then tap {{adm_pm_event}}. {{adm_pm_home}} moves the home's own pin on every map." ]],
+            ["On every map: go to {{adm_tab_community}} → {{adm_hh_open}} and tap {{adm_hh_pin_fix}} (or {{adm_hh_pin_set}} if it has none).", [
               "This fixes the home's own pin." ]] ]] ] },
         { id: "s-out-of-treats", h: "Neighbours say a home is done", b: [
           "The household is asked first, and the map changes only after 3 neighbours report. If you need to act yourself:",
@@ -89,19 +98,20 @@ Object.assign(JC_HELP.text, {
             "Open {{adm_signups}} and find the home.",
             ["Tap {{adm_su_mark_done}} (or {{adm_su_mark_done_treats}}).", [
               "The household is told an organizer changed it." ]],
-            "{{adm_su_mark_open}} puts it back." ]] ] },
-        { id: "s-locked", h: "Organizer Tools say they are locked", b: [
+            "{{adm_su_mark_open}} (or {{adm_su_mark_open_treats}}) puts it back.",
+            "These buttons show only if the event has the switch on, from 2 hours before the start until you close it." ]] ] },
+        { id: "s-locked", h: "{{adm_title}} say they are locked", b: [
           ["ul", [
-            "Your unlock has ended (it lasts 60 days).",
+            "Your unlock has ended: 60 days without use, or the code was changed.",
             ["Either:", [
-              "Enter the community admin code again under {{adm_unlock}}.",
+              "Enter the community admin code again and tap {{adm_unlock}}.",
               "Or ask a community admin to add you by email, which needs no code." ]] ]] ] },
         { id: "s-remove-signup", h: "A sign-up was made by mistake", b: [
           ["ul", [
             "Open {{adm_signups}} and find the home.",
             ["Tap {{adm_su_withdraw}}.", [
               "Its place is freed and the household is told an organizer removed it." ]],
-            "There is no Undo, but the household can sign up again before the event ends." ]] ] },
+            "There is no Undo, but the household can sign up again while sign-ups are open." ]] ] },
         { id: "s-link-stops", h: "An event admin's link stopped working", b: [
           ["ul", [
             ["An event-admin link made by a community admin who holds only the community code stops working when:", [
@@ -124,9 +134,9 @@ Object.assign(JC_HELP.text, {
             "أدوار البرنامج في القطط." ]],
           ["ul", [
             "الكل ساكن أولاً؛ والدور يضيف أدوات.",
-            ["أدوات المنظّم هي زر {{tab_admin}} في الشريط السفلي وبطاقة {{tab_admin}} في الصفحة الرئيسية لكومنز.", [
+            ["{{adm_title}} هي زر {{tab_admin}} في الشريط السفلي وبطاقة {{tab_admin}} في الصفحة الرئيسية لكومنز.", [
               "وهي أيضاً زر {{mh_organizer}} في {{tab_my_home}} ← {{mh_tab_app}}.",
-              "يمكنك إخفاء زر الشريط السفلي من الإعدادات؛ وتبقى البطاقة.",
+              "يمكنك إخفاء زر الشريط السفلي من {{tab_my_home}} ← {{mh_tab_app}} ← {{set_title}}؛ وتبقى البطاقة.",
               "تعرض ما يسمح به دورك فقط." ]] ]] ] },
         { id: "community-admin", h: "مشرفو المجتمع", b: [
           ["say", "adm_ad_can_community"] ] },
@@ -154,44 +164,53 @@ Object.assign(JC_HELP.text, {
           ["say", "adm_ad_can_cats"],
           ["say", "adm_ad_can_cats_vol"] ] },
         { id: "get-access", h: "كيف يحصل شخص على الصلاحية", b: [
-          "يفتح مشرف المجتمع أدوات المنظّم ← المجتمع ← {{adm_ad_open}}، ثم:",
+          "يفتح مشرف المجتمع {{adm_title}} ← {{adm_tab_community}} ← {{adm_ad_open}}، ثم:",
           ["ul", [
             ["لإضافة عضو لديه حساب:", [
-              "اضغط {{adm_ad_add_title}}.",
-              "اكتب البريد الذي يسجّل به الدخول.",
+              "تحت {{adm_ad_add_title}} اكتب البريد الذي يسجّل به الدخول.",
+              "اضغط {{adm_ad_add_find}}.",
               "ضع علامة على الأدوار.",
               "اضغط {{adm_ad_add_give}}." ]],
+            ["يرى العضو الذي تضيفه بالبريد ملاحظة في الصفحة الرئيسية لكومنز.", [
+              "{{hub_role_ok}} يغلقها.",
+              "{{hub_role_leave}} يتخلى عن الدور." ]],
             ["أو ادعُ شخصاً واحداً برابط:", [
               "اضغط {{adm_ad_make}} وأرسل الرابط بنفسك إلى ذلك الشخص.",
               "يعمل مرة واحدة لمدة 3 أيام (24 ساعة لرابط مشرف المجتمع).",
               "من يفتحه أولاً يحصل على الدور." ]] ]],
           "رمز مشرف المجتمع:",
           ["ul", [
-            "يفتح أدوات المنظّم على حسابك لمدة 60 يوماً.",
-            "أدخله تحت {{adm_unlock}}.",
+            "يفتح {{adm_title}} على حسابك حتى تمرّ 60 يوماً دون استخدامها أو يتغير الرمز.",
+            "اكتبه تحت {{adm_code}} واضغط {{adm_unlock}}.",
             "للوصول إليه قبل أن يكون لديك دور: {{tab_my_home}} ← {{mh_tab_app}} ← {{mh_have_code}}",
             "منظّمو الفعاليات وغيرهم من المساعدين لا يحتاجون رمزاً؛ يضيفهم مشرف المجتمع بالبريد.",
             "إضافة المشرفين، بالبريد أو برابط، تحتاج مشرف مجتمع مضافاً بالاسم. بالرمز وحده يقول كومنز: «لا يضيف المشرفين إلا المشرفون المضافون بالاسم.»" ]],
-          ["note", "احرص على وجود مشرفَي مجتمع على الأقل من منزلين مختلفين كي لا يبقى المجتمع بلا مشرف."] ] },
+          ["note", "احرص على وجود مشرفَي مجتمع على الأقل من منزلين مختلفين كي لا يبقى المجتمع بلا مشرف."],
+          ["ul", [
+            ["عندما يحاول آخر مشرف للمجتمع حذف حسابه يُطلب منه أن يضيف مشرفاً آخر أولاً.", [
+              "ويمكنه مع ذلك الحذف: {{mh_delete_anyway}}." ]],
+            ["إذا بقي المجتمع بلا مشرف مجتمع، يُبلِّغ كومنز القائمين على تشغيل كومنز.", [
+              "يغيّرون رمز المجتمع ويعطون الرمز الجديد لمن ينبغي أن يدير المجتمع." ]] ]] ] },
         { id: "scenarios", h: "ماذا تفعل عندما…", b: [] },
         { id: "s-member-left", h: "غادر أحد أفراد أسرة", b: [
           ["ul", [
-            "قد يخبرك {{adm_h_open}} بأن أسرة غادرت.",
+            "يخبرك {{adm_h_open}} عندما يغادر أحد منزلاً.",
             ["إن كانوا يعرفون رمز الانضمام ففكّر في تغييره.", [
-              "اذهب إلى أدوات المنظّم ← المجتمع ← {{adm_codes}}.",
+              "اذهب إلى {{adm_title}} ← {{adm_tab_community}} ← {{adm_codes}}.",
               "يتوقف الرمز القديم فوراً.",
               "يظهر الجديد مرة واحدة فقط، فانسخه قبل مغادرة الصفحة." ]] ]] ] },
         { id: "s-helper", h: "شخص يريد المساعدة في فعالية واحدة", b: [
           ["ul", [
-            "افتح الفعالية في أدوات المنظّم ← الفعاليات.",
+            "لا يستطيع ذلك إلا مشرف مجتمع. إن كنت منظّم فعاليات فاطلب منه.",
+            "افتح الفعالية في {{adm_title}} ← {{adm_tab_events}}.",
             "اذهب إلى {{adm_admins}} واضغط {{adm_admins_link}}.",
             ["أرسل الرابط إلى ذلك الشخص وحده.", [
               "يعمل مرة واحدة لمدة 3 أيام." ]] ]] ] },
         { id: "s-wrong-pin", h: "دبوس في غير مكانه", b: [
           ["ul", [
             ["لفعالية واحدة: افتح {{adm_signups}} واضغط {{adm_su_move_pin}}.", [
-              "يتغير الدبوس لتلك الفعالية فقط." ]],
-            ["على كل الخرائط: اذهب إلى المجتمع ← {{adm_hh_open}} واضغط {{adm_hh_pin_fix}}.", [
+              "ثم اضغط {{adm_pm_event}}. أما {{adm_pm_home}} فينقل دبوس المنزل نفسه على كل الخرائط." ]],
+            ["على كل الخرائط: اذهب إلى {{adm_tab_community}} ← {{adm_hh_open}} واضغط {{adm_hh_pin_fix}} (أو {{adm_hh_pin_set}} إن لم يكن له دبوس).", [
               "يصحّح هذا دبوس المنزل نفسه." ]] ]] ] },
         { id: "s-out-of-treats", h: "يقول الجيران إن منزلاً انتهى", b: [
           "يُسأل أهل المنزل أولاً، ولا تتغير الخريطة إلا بعد أن يبلّغ 3 جيران. وإذا احتجت إلى التصرف بنفسك:",
@@ -199,19 +218,20 @@ Object.assign(JC_HELP.text, {
             "افتح {{adm_signups}} وابحث عن المنزل.",
             ["اضغط {{adm_su_mark_done}} (أو {{adm_su_mark_done_treats}}).", [
               "يُبلَّغ أهل المنزل بأن منظّماً غيّر ذلك." ]],
-            "يعيده {{adm_su_mark_open}}." ]] ] },
-        { id: "s-locked", h: "تقول أدوات المنظّم إنها مقفلة", b: [
+            "يعيده {{adm_su_mark_open}} (أو {{adm_su_mark_open_treats}}).",
+            "تظهر هذه الأزرار فقط إذا كان المفتاح مفعّلاً في الفعالية، من ساعتين قبل البداية حتى تغلقها." ]] ] },
+        { id: "s-locked", h: "تقول {{adm_title}} إنها مقفلة", b: [
           ["ul", [
-            "انتهى فتحك (يدوم 60 يوماً).",
+            "انتهى فتحك: مرّت 60 يوماً دون استخدام أو تغيّر الرمز.",
             ["إما:", [
-              "أدخل رمز مشرف المجتمع مرة أخرى تحت {{adm_unlock}}.",
+              "أدخل رمز مشرف المجتمع مرة أخرى واضغط {{adm_unlock}}.",
               "أو اطلب من مشرف مجتمع أن يضيفك بالبريد، ولا يحتاج ذلك رمزاً." ]] ]] ] },
         { id: "s-remove-signup", h: "تم تسجيل بالخطأ", b: [
           ["ul", [
             "افتح {{adm_signups}} وابحث عن المنزل.",
             ["اضغط {{adm_su_withdraw}}.", [
               "يتحرر مكانه ويُبلَّغ أهل المنزل بأن منظّماً أزاله." ]],
-            "لا يوجد تراجع، لكن يمكن لأهل المنزل التسجيل مجدداً قبل انتهاء الفعالية." ]] ] },
+            "لا يوجد تراجع، لكن يمكن لأهل المنزل التسجيل مجدداً ما دام التسجيل مفتوحاً." ]] ] },
         { id: "s-link-stops", h: "توقف رابط مشرف فعالية", b: [
           ["ul", [
             ["رابط مشرف الفعالية الذي أنشأه مشرف مجتمع يملك رمز المجتمع فقط يتوقف عن العمل عندما:", [
@@ -230,21 +250,27 @@ Object.assign(JC_HELP.text, {
       sections: [
         { id: "new-event", h: "Start an event", b: [
           ["ul", [
-            "Open Organizer Tools → Events and tap {{adm_new}}.",
+            "Open {{adm_title}} → {{adm_tab_events}} and tap {{adm_new}}.",
             ["Start from a template, and change anything after:", [
               "{{tpl_haq_al_laila}}, {{tpl_halloween}}, {{tpl_gathering}}, {{tpl_market}}, {{tpl_yard_sale}}, {{tpl_holiday_lights}} or {{tpl_blank}}." ]],
             "Give it a title in English (and Arabic if you like).",
             "Set its start and end.",
             ["Decide the kind:", [
               "{{ed_kind_homes}}: each signed-up home is a stop.",
-              "{{ed_kind_venue}}." ]] ]],
+              "{{ed_kind_venue}}." ]],
+            ["Under {{ed_features}}, choose what homes and neighbours can do on the night.", [
+              "The {{tpl_halloween}} and {{tpl_haq_al_laila}} templates switch all three on." ]],
+            "Under {{ed_safety}}, add the security number and a meeting point for a lost child.",
+            "For one place, you can set {{ed_capacity}} and give out numbered spots." ]],
           ["note", "A one-place event needs approval from community management (JICM) first, so get it before you publish."] ] },
         { id: "questions", h: "Sign-up questions", b: [
           ["ul", [
             "Under {{ed_questions}}, tap {{ed_q_add}}.",
             ["Each question is {{ed_q_t_enum}}, {{ed_q_t_bool}} or {{ed_q_t_text}}.", [
               "It can be {{ed_q_req}}.",
-              "It can set the pin's ring colour or icon on the map." ]],
+              "It can set the pin's ring colour or icon on the map.",
+              "At an event held at homes, neighbours can see {{ed_q_t_enum}} and {{ed_q_t_bool}} answers.",
+              "Only the organizers and the home itself see a {{ed_q_t_text}}." ]],
             ["Ask only what the event needs.", [
               "Avoid names, phone numbers or children's ages: Commons already knows the home." ]] ]],
           ["note", "Questions lock once a home signs up, so finish them before you open sign-ups."] ] },
@@ -263,22 +289,23 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["{{adm_su_hide}} it from the map and list.", [
               "It keeps its place." ]],
-            "{{adm_su_move_pin}} for this event.",
+            "{{adm_su_move_pin}}, for this event or everywhere.",
             "{{adm_su_spot_set}}, on events with numbered spots.",
             "Add a note only that household sees ({{adm_su_note}}).",
             "{{adm_su_withdraw}}." ]],
           ["ul", [
-            ["{{adm_csv}} downloads the unit numbers, answers and notes.", [
+            ["{{adm_csv}} downloads unit numbers, map locations (not for an event in one place), answers, notes and sign-up times, including homes that withdrew.", [
               "Share the file only with the people running the event." ]] ]] ] },
         { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
             ["One line at the top of every page, for every member.", [
               "Road works, event news, reminders (up to 280 characters)." ]],
             "Tap {{adm_banner_post}}.",
-            "Take it down when the event closes, or remove it any time with {{adm_banner_clear}}." ]] ] },
+            "To have it go by itself, pick a live event under {{adm_banner_tie}}.",
+            "Or take it down any time with {{adm_banner_clear}}." ]] ] },
         { id: "event-night", h: "On the night", b: [
           ["ul", [
-            ["If the event has the on-the-day switches:", [
+            ["If the event has the on-the-day switches, from 2 hours before the start:", [
               "Homes mark themselves open or done and show how much is left.",
               "Neighbours can report a home that looks done. The household is asked first, and the map changes only after 3 neighbours report." ]],
             "You can also change a home yourself under {{adm_signups}}.",
@@ -289,9 +316,9 @@ Object.assign(JC_HELP.text, {
             "When it is over, tap {{adm_close}}.",
             "Type the event's short name to confirm.",
             "Tap {{adm_close_go}}.",
-            ["Sign-ups stop and the numbers are kept under Past.", [
-              "Nothing is deleted." ]] ]],
-          ["note", "If you forget, an event closes by itself after it ends."] ] }
+            ["Sign-ups stop and the numbers are kept under {{adm_ev_past}}.", [
+              "Answers and notes are cleared 30 days later, so download the sign-ups before then if you need them." ]] ]],
+          ["note", "If you forget, an event closes by itself a day after it ends. One with no start date never does."] ] }
       ],
       related: ["organizers", "events"]
     },
@@ -301,21 +328,27 @@ Object.assign(JC_HELP.text, {
       sections: [
         { id: "new-event", h: "ابدأ فعالية", b: [
           ["ul", [
-            "افتح أدوات المنظّم ← الفعاليات واضغط {{adm_new}}.",
+            "افتح {{adm_title}} ← {{adm_tab_events}} واضغط {{adm_new}}.",
             ["ابدأ من قالب، وغيّر ما تشاء بعدها:", [
               "{{tpl_haq_al_laila}} أو {{tpl_halloween}} أو {{tpl_gathering}} أو {{tpl_market}} أو {{tpl_yard_sale}} أو {{tpl_holiday_lights}} أو {{tpl_blank}}." ]],
             "أعطها عنواناً بالإنجليزية (وبالعربية إن شئت).",
             "حدّد تاريخي البداية والنهاية.",
             ["حدّد النوع:", [
               "{{ed_kind_homes}}: كل منزل مسجّل محطة.",
-              "{{ed_kind_venue}}." ]] ]],
+              "{{ed_kind_venue}}." ]],
+            ["تحت {{ed_features}} اختر ما يمكن للمنازل والجيران فعله في ليلة الفعالية.", [
+              "يشغّل قالبا {{tpl_halloween}} و{{tpl_haq_al_laila}} الثلاثة كلها." ]],
+            "تحت {{ed_safety}} أضف رقم الأمن ونقطة لقاء لطفل تائه.",
+            "للمكان الواحد يمكنك تحديد {{ed_capacity}} وتوزيع أماكن مرقّمة." ]],
           ["note", "الفعالية في مكان واحد تحتاج إلى موافقة إدارة المجتمع (JICM) أولاً، فاحصل عليها قبل النشر."] ] },
         { id: "questions", h: "أسئلة التسجيل", b: [
           ["ul", [
             "تحت {{ed_questions}} اضغط {{ed_q_add}}.",
             ["كل سؤال هو {{ed_q_t_enum}} أو {{ed_q_t_bool}} أو {{ed_q_t_text}}.", [
               "يمكن أن يكون {{ed_q_req}}.",
-              "يمكن أن يحدد لون حلقة الدبوس أو أيقونته على الخريطة." ]],
+              "يمكن أن يحدد لون حلقة الدبوس أو أيقونته على الخريطة.",
+              "في الفعاليات التي تقام في المنازل، يرى الجيران إجابات {{ed_q_t_enum}} و{{ed_q_t_bool}}.",
+              "أما إجابات {{ed_q_t_text}} فلا يراها إلا المنظّمون وأهل المنزل." ]],
             ["اسأل عما تحتاجه الفعالية فقط.", [
               "تجنّب الأسماء وأرقام الهواتف وأعمار الأطفال: كومنز يعرف المنزل أصلاً." ]] ]],
           ["note", "تُقفل الأسئلة عندما يسجّل أول منزل، فأنهِها قبل فتح التسجيل."] ] },
@@ -334,22 +367,23 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             ["{{adm_su_hide}} من الخريطة والقائمة.", [
               "يحتفظ بمكانه." ]],
-            "{{adm_su_move_pin}} لهذه الفعالية.",
+            "{{adm_su_move_pin}}، لهذه الفعالية أو في كل مكان.",
             "{{adm_su_spot_set}}، في الفعاليات ذات الأماكن المرقّمة.",
             "إضافة ملاحظة لا يراها إلا أهل ذلك المنزل ({{adm_su_note}}).",
             "{{adm_su_withdraw}}." ]],
           ["ul", [
-            ["{{adm_csv}} ينزّل أرقام الوحدات والإجابات والملاحظات.", [
+            ["{{adm_csv}} ينزّل أرقام الوحدات ومواقعها (إلا في فعالية تُقام في مكان واحد) والإجابات والملاحظات وأوقات التسجيل، ومنها المنازل المنسحبة.", [
               "لا تشارك الملف إلا مع من ينظّمون الفعالية." ]] ]] ] },
         { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
             ["سطر واحد في أعلى كل صفحة، لكل عضو.", [
               "أعمال طرق أو أخبار فعالية أو تذكيرات (حتى 280 حرفاً)." ]],
             "اضغط {{adm_banner_post}}.",
-            "أنزله عند إغلاق الفعالية، أو أزله في أي وقت بـ{{adm_banner_clear}}." ]] ] },
+            "ليُزال وحده اختر فعالية منشورة تحت {{adm_banner_tie}}.",
+            "أو أزله في أي وقت بـ{{adm_banner_clear}}." ]] ] },
         { id: "event-night", h: "في ليلة الفعالية", b: [
           ["ul", [
-            ["إذا كانت للفعالية مفاتيح يوم الفعالية:", [
+            ["إذا كانت للفعالية مفاتيح يوم الفعالية، من ساعتين قبل البداية:", [
               "تعلّم المنازل نفسها مفتوحة أو منتهية وتبيّن كم تبقى لديها.",
               "يمكن للجيران الإبلاغ عن منزل يبدو أنه انتهى. يُسأل أهل المنزل أولاً، ولا تتغير الخريطة إلا بعد أن يبلّغ 3 جيران." ]],
             "يمكنك أيضاً تغيير حالة منزل بنفسك تحت {{adm_signups}}.",
@@ -360,9 +394,9 @@ Object.assign(JC_HELP.text, {
             "عندما تنتهي اضغط {{adm_close}}.",
             "اكتب الاسم المختصر للفعالية للتأكيد.",
             "اضغط {{adm_close_go}}.",
-            ["يتوقف التسجيل وتبقى الأرقام تحت الماضية.", [
-              "لا يُحذف شيء." ]] ]],
-          ["note", "إن نسيت فإن الفعالية تُغلق تلقائياً بعد انتهائها."] ] }
+            ["يتوقف التسجيل وتبقى الأرقام تحت {{adm_ev_past}}.", [
+              "تُمسح الإجابات والملاحظات بعد 30 يوماً، فنزّل التسجيلات قبل ذلك إن احتجتها." ]] ]],
+          ["note", "إن نسيت فإن الفعالية تُغلق تلقائياً بعد يوم من انتهائها. والفعالية بلا تاريخ بداية لا تُغلق وحدها."] ] }
       ],
       related: ["organizers", "events"]
     }
@@ -377,7 +411,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "See everyone who helps run the community, by name, for each level.",
             "Add a member by email, or send a one-time invite link.",
-            "Remove anyone with one tap.",
+            "Remove anyone; the app asks you to confirm first.",
             "See [[organizers#get-access]]." ]] ] },
         { id: "households", h: "{{adm_hh_open}}", b: [
           ["ul", [
@@ -398,6 +432,7 @@ Object.assign(JC_HELP.text, {
           ["note", "The new code is shown only once, so copy it before you leave the page."] ] },
         { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
+            "It has its own tab in {{adm_title}}: {{adm_tab_banner}}.",
             "One line at the top of every page, for every member.",
             "Post it with {{adm_banner_post}}.",
             "Take it down with {{adm_banner_clear}}." ]] ] },
@@ -407,7 +442,7 @@ Object.assign(JC_HELP.text, {
             "Whether backups and cleanups are running.",
             "Whether notifications went out.",
             ["Notices that need you:", [
-              "A household left.",
+              "Someone left a home.",
               "A pin looks far from its village.",
               "An event has ended." ]],
             "Tap {{adm_h_again}} to check again." ]] ] },
@@ -418,7 +453,7 @@ Object.assign(JC_HELP.text, {
         { id: "modules", h: "{{adm_md_open}}", b: [
           ["ul", [
             ["say", "adm_row_modules_d"],
-            "Residents see only the sections that are on.",
+            "Residents can open only the sections that are on. Some that are off show as {{coming_soon}} on the Commons home.",
             ["Switching one off deletes nothing.", [
               "Switch it back on and everything is still there." ]],
             "The Help pages for a section that is off are hidden too." ]] ] },
@@ -430,33 +465,35 @@ Object.assign(JC_HELP.text, {
               "A short line and text.",
               "Optionally, rows with up to two buttons (Call, Email, Directions or Link)." ]],
             "Use {{adm_ci_up}} and {{adm_ci_down}} to order them.",
-            "Use {{adm_ci_hidden}} to hide one.",
+            "Use {{adm_ci_hide}} to hide one, and {{adm_ci_show}} to bring it back.",
             "Residents won't see these pages until The Community is switched on in {{adm_md_title}}." ]],
           ["note", "No personal phone numbers or names of residents: organisations only."] ] },
         { id: "requests", h: "{{fbr_rq_title}}", b: [
-          "What residents ask your sections for, in Organizer Tools → Community → {{fbr_rq_title}}:",
+          "What residents ask your sections for, in {{adm_title}} → {{adm_tab_community}} → {{fbr_rq_title}}:",
           ["ul", [
             ["Who sees which:", [
               "Bookings admins: {{fbr_reason_place_request}}.",
               "Events organizers: {{fbr_reason_event_request}}, with the kind and whether the person wants to organize it.",
               "Community admins: {{fbr_reason_info_suggest}}, and all of the others.",
               "Cats coordinators: {{fbr_reason_cats_volunteer}}." ]],
+            "Residents can send a request only for a section that is on.",
             "Each shows the home, the text and the page it was sent from. Open ones come first, newest first.",
-            ["The contact the person chose is a link you can tap: their account email, or their WhatsApp number.", [
-              "Only admins added by name see it. With the community code alone you see {{fbr_rq_hidden}}." ]],
+            ["Each contact the person chose is shown: their account email, their WhatsApp number, or both. Tap one to write to them.", [
+              "Only admins added by name see it. With the community code alone you see {{fbr_rq_hidden}}.",
+              "An email address with unusual characters, such as %, is shown as text to copy, not as a link." ]],
             "Tap {{fbr_rq_done}} when it's handled; {{fbr_rq_undone}} undoes it. The row shows how many are still open.",
             "Saying yes to organizing gives no access by itself: add them the usual way ({{adm_ad_open}})." ]],
-          ["note", "Contact details are removed 90 days after you mark a request done."] ] },
+          ["note", "Contact details are removed 90 days after you mark a request done, or 180 days after it was sent."] ] },
         { id: "feedback", h: "{{adm_fb_title}}", b: [
           ["ul", [
-            "The ideas and problems residents send.",
-            "Each comes with the home it came from, so you can follow up." ]] ] },
+            "Only the person who runs Commons sees this.",
+            "Ideas and problems go there. What residents ask your sections for is under {{fbr_rq_title}}, above." ]] ] },
         { id: "admin-log", h: "{{adm_log_title}}", b: [
           ["ul", [
             "The last 100 organizer actions, newest first.",
             "Who changed what, such as fixing an address, moving a pin, changing a code or publishing an event." ]] ] }
       ],
-      related: ["organizers", "organizers/events", "community"]
+      related: ["organizers", "organizers/events"]
     },
     ar: {
       title: "المنظّمون: تبويب المجتمع", crumb: "تبويب المجتمع",
@@ -466,7 +503,7 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "اطّلع على كل من يساعد في إدارة المجتمع بالاسم لكل مستوى.",
             "أضف عضواً بالبريد أو أرسل رابط دعوة يعمل مرة واحدة.",
-            "أزل أي شخص بلمسة.",
+            "أزل أي شخص؛ يطلب منك التطبيق التأكيد أولاً.",
             "انظر [[organizers#get-access]]." ]] ] },
         { id: "households", h: "{{adm_hh_open}}", b: [
           ["ul", [
@@ -487,6 +524,7 @@ Object.assign(JC_HELP.text, {
           ["note", "يظهر الرمز الجديد مرة واحدة فقط، فانسخه قبل مغادرة الصفحة."] ] },
         { id: "announcement", h: "{{adm_tab_banner}}", b: [
           ["ul", [
+            "له تبويب خاص في {{adm_title}}: {{adm_tab_banner}}.",
             "سطر واحد في أعلى كل صفحة، لكل عضو.",
             "انشره بـ{{adm_banner_post}}.",
             "أنزله بـ{{adm_banner_clear}}." ]] ] },
@@ -496,7 +534,7 @@ Object.assign(JC_HELP.text, {
             "هل تعمل النسخ الاحتياطية وعمليات التنظيف.",
             "هل خرجت الإشعارات.",
             ["التنبيهات التي تحتاجك:", [
-              "أسرة غادرت.",
+              "غادر أحد منزلاً.",
               "دبوس يبدو بعيداً عن قريته.",
               "فعالية انتهت." ]],
             "اضغط {{adm_h_again}} للفحص من جديد." ]] ] },
@@ -507,7 +545,7 @@ Object.assign(JC_HELP.text, {
         { id: "modules", h: "{{adm_md_open}}", b: [
           ["ul", [
             ["say", "adm_row_modules_d"],
-            "يرى السكان الأقسام المفعّلة فقط.",
+            "لا يفتح السكان إلا الأقسام المشغّلة. وتظهر بعض الأقسام المتوقفة بعلامة {{coming_soon}} في الصفحة الرئيسية.",
             ["إيقاف قسم لا يحذف شيئاً.", [
               "أعد تفعيله وسيبقى كل شيء." ]],
             "تُخفى أيضاً صفحات المساعدة الخاصة بقسم متوقف." ]] ] },
@@ -519,33 +557,35 @@ Object.assign(JC_HELP.text, {
               "سطراً قصيراً ونصاً.",
               "واختيارياً صفوفاً بزرّين كحد أقصى (اتصال أو بريد أو اتجاهات أو رابط)." ]],
             "استخدم {{adm_ci_up}} و{{adm_ci_down}} للترتيب.",
-            "استخدم {{adm_ci_hidden}} للإخفاء.",
+            "استخدم {{adm_ci_hide}} لإخفاء صفحة، و{{adm_ci_show}} لإعادتها.",
             "لن يرى السكان هذه الصفحات حتى يُفعَّل المجتمع في {{adm_md_title}}." ]],
           ["note", "لا أرقام هواتف شخصية ولا أسماء سكان: جهات رسمية فقط."] ] },
         { id: "requests", h: "{{fbr_rq_title}}", b: [
-          "ما يطلبه السكان من أقسامك، في أدوات المنظّم ← المجتمع ← {{fbr_rq_title}}:",
+          "ما يطلبه السكان من أقسامك، في {{adm_title}} ← {{adm_tab_community}} ← {{fbr_rq_title}}:",
           ["ul", [
             ["من يرى ماذا:", [
               "مشرفو الحجوزات: {{fbr_reason_place_request}}.",
               "منظّمو الفعاليات: {{fbr_reason_event_request}}، مع النوع وهل يودّ الشخص تنظيمها.",
               "مشرفو المجتمع: {{fbr_reason_info_suggest}}، وكل ما سبق.",
               "منسّقو القطط: {{fbr_reason_cats_volunteer}}." ]],
+            "لا يستطيع السكان إرسال طلب إلا لقسم مفعّل.",
             "يظهر لكل طلب المنزل والنص والصفحة التي أُرسل منها. المفتوحة أولاً، والأحدث أولاً.",
-            ["طريقة التواصل التي اختارها الشخص رابط يمكنك الضغط عليه: بريد حسابه أو رقم واتساب.", [
-              "لا يراها إلا المشرفون المضافون بالاسم. برمز المجتمع وحده ترى {{fbr_rq_hidden}}." ]],
+            ["كل طريقة تواصل اختارها الشخص تظهر هنا: بريد حسابه أو رقم واتساب أو كلاهما. اضغط على أيٍّ منها لمراسلته.", [
+              "لا يراها إلا المشرفون المضافون بالاسم. برمز المجتمع وحده ترى {{fbr_rq_hidden}}.",
+              "البريد الذي فيه رموز غير معتادة، مثل %، يظهر نصًّا للنسخ وليس رابطًا." ]],
             "اضغط {{fbr_rq_done}} عند الانتهاء منه؛ و{{fbr_rq_undone}} يتراجع عن ذلك. يعرض الصف عدد المفتوحة.",
             "قول نعم للتنظيم لا يعطي أي صلاحية بحد ذاته: أضفه بالطريقة المعتادة ({{adm_ad_open}})." ]],
-          ["note", "تُحذف بيانات التواصل بعد 90 يوماً من تمييز الطلب كمنجز."] ] },
+          ["note", "تُحذف بيانات التواصل بعد 90 يوماً من تمييز الطلب كمنجز، أو بعد 180 يوماً من إرساله."] ] },
         { id: "feedback", h: "{{adm_fb_title}}", b: [
           ["ul", [
-            "الأفكار والمشكلات التي يرسلها السكان.",
-            "يأتي كل منها مع المنزل الذي أرسله لتتمكن من المتابعة." ]] ] },
+            "لا يرى هذا إلا من يدير كومنز.",
+            "تصل إليه الأفكار والمشكلات. أما ما يطلبه السكان من أقسامك فتجده تحت {{fbr_rq_title}} أعلاه." ]] ] },
         { id: "admin-log", h: "{{adm_log_title}}", b: [
           ["ul", [
             "آخر 100 إجراء للمنظّمين، الأحدث أولاً.",
             "من غيّر ماذا، مثل تصحيح عنوان أو نقل دبوس أو تغيير رمز أو نشر فعالية." ]] ] }
       ],
-      related: ["organizers", "organizers/events", "community"]
+      related: ["organizers", "organizers/events"]
     }
   }
 });
