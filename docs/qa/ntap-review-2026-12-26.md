@@ -40,4 +40,4 @@ The refused-link fix is right; a real link's path is unchanged.
 ## Merge evidence
 TIER: 2
 EVALUATOR: READY head=2c09a6eb02f8028282518c80c2ffca38ad68e69c contract=fbdb5380
-CODE-REVIEW: critical=0 high=0 medium=1 low=2 head=2c09a6eb02f8028282518c80c2ffca38ad68e69c
+CODE-REVIEW: critical=0 high=0 head=2c09a6eb02f8028282518c80c2ffca38ad68e69c
