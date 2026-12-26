@@ -2,7 +2,7 @@
 // Feedback move from Account to their own tab; old links still land there. MH3 (docs/plans/MH3-contract.md): three tabs.
 // MHA (docs/plans/MHA-contract.md): the tab is a list of rows; each row opens its own screen with Back.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, CONFIG, MEMBER } = require("./stub");
+const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { signIn, HUB_ALL_ON } = require("./backends");
 const { fakePush, KEY1 } = require("./push-backend");
 
@@ -10,14 +10,14 @@ const ALL_ON = Object.assign({}, CONFIG, { modules: HUB_ALL_ON });
 const ORGANIZER = Object.assign({}, MEMBER, { admin_scopes: ["events"] });
 const ar = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
 
-async function open(page, { me = MEMBER, config = ALL_ON, lang = "en", path = "home/?tab=app", wait = true, push } = {}) {
+async function open(page, { me = MEMBER, config = ALL_ON, lang = "en", path = "home/?tab=app", wait = true, push, rpc } = {}) {
   if (lang === "ar") await ar(page);
   const stub = await stubBackend(page, { rpc: Object.assign({
     jc_config_get: () => ok(config),
     jc_me_get: (a, ctx) => ok(me),
     jc_my_history: () => ok([]),
     jc_feedback_send: () => ok({ ok: true }),
-  }, push ? { jc_push_status: () => ok(push) } : {}) });
+  }, push ? { jc_push_status: () => ok(push) } : {}, rpc) });
   await signIn(page);
   await page.goto(path);
   if (wait) await expect(page.locator("#mhPanel, #view > h1, #feedback h1").first()).toBeVisible();
@@ -208,6 +208,27 @@ for (const what of ["bar", "message", "nothing"]) {
   });
 }
 
+for (const [how, reply, held] of [["sent", ok({ ok: true, area: null }), false], ["refused", raise("RATE_LIMITED"), true]]) {
+  test(`MHA row 5: Send, then Back before the reply; ${how} → the auto-update is ${held ? "still held off" : "free again"}`, async ({ page }) => {
+    let answer;
+    const replied = new Promise((done) => { answer = done; });
+    await open(page, { path: "home/?tab=app#feedback", rpc: { jc_feedback_send_v2: async () => { await replied; return reply; } } });
+    await page.locator("#fbBody").fill("Half an idea");
+    await page.locator("#fbSend").click();
+    await back(page).click();
+    await expect(page.locator("#view")).toHaveAttribute("data-no-autoreload", "");      // not known to be sent yet
+    const settled = page.waitForResponse((r) => r.url().includes("jc_feedback_send_v2") && r.request().method() === "POST");
+    answer();
+    await settled;
+    if (!held) return expect(page.locator("#view")).not.toHaveAttribute("data-no-autoreload", "");
+    await page.locator("#appFb").click();
+    await expect(page.locator("#fbMsg")).toHaveClass(/err/);                            // the refusal has been handled
+    await expect(page.locator("#fbBody")).toHaveValue("Half an idea");
+    await back(page).click();
+    await expect(page.locator("#view")).toHaveAttribute("data-no-autoreload", "");
+  });
+}
+
 // row 5 (MHA row 4): every #fragment, with ?tab=app, with the old ?tab=account and with no tab
 for (const [, sec, frag, name] of SCREENS) {
   for (const base of ["home/?tab=app", "home/?tab=account", "home/"]) {
@@ -246,6 +267,59 @@ test("MHA row 4: on My Home → App itself, the footer's link and the red bell's
     await expect(page.locator("#view h1")).toBeFocused();
     await expect(page.locator("#pushOn")).toBeVisible();
   }
+});
+for (const tab of ["household", "account"]) {
+  test(`MHA rows 4 and 5: the footer's link and the bell's, tapped on ${tab}, load nothing: unsaved bar, message and name stay`, async ({ page }) => {
+    await fakePush(page, { standalone: true });
+    await open(page, { path: "home/?tab=app#bar", push: { public_key: KEY1, this_device: false, devices: 0, kinds: [] } });
+    const order = () => page.locator("#shellSec li[data-dest]").evaluateAll((ls) => ls.map((l) => l.dataset.dest).join(","));
+    const before = await order();
+    await page.locator("#shellSec li[data-dest] [data-act=\"down\"]").first().click();
+    await expect.poll(order).not.toBe(before);
+    const after = await order();
+    await go(page, "#appFb");
+    await page.locator("#fbBody").fill("Half an idea");
+    await page.evaluate(() => { window.__before = true; });
+    const leave = async () => {
+      await back(page).click();
+      await page.locator("#mh-account").click();
+      return page.locator("#dname");
+    };
+    await (await leave()).fill("Draft name");
+    for (const [tap, name, frag] of [[() => page.locator("#fbLink").click(), "Ideas & Feedback", "feedback"],
+      [async () => { await page.locator("#ntbBell").click(); await page.locator("#ntbBellSheet .acts a").click(); }, "Notifications", "notifications"]]) {
+      if (tab === "household") await page.locator("#mh-household").click();
+      await tap();
+      await expect(page.locator("#view h1")).toHaveText(name);
+      await expect(page).toHaveURL(new RegExp(`/home/\\?tab=app#${frag}$`));
+      expect(await page.evaluate(() => window.__before), name + ": the page was not loaded again").toBe(true);
+      if (frag === "feedback") await expect(page.locator("#fbBody")).toHaveValue("Half an idea");
+      await expect(await leave()).toHaveValue("Draft name");
+    }
+    await page.locator("#mh-app").click();
+    await page.locator("#appBar").click();
+    expect(await order()).toBe(after);
+  });
+}
+test("MHA row 4: a link that also carries ?view= still loads the page", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    window.__before = true;
+    document.querySelector("main").insertAdjacentHTML("beforeend", '<a id="viewLink" href="?view=pin#bar">pin</a>');
+  });
+  await page.locator("#viewLink").click();
+  await expect(page.locator("#savePin")).toBeVisible();
+  expect(await page.evaluate(() => window.__before)).toBeUndefined();
+});
+test("MHA row 4: the #fragment removed from the address of an open screen → the list", async ({ page }) => {
+  await open(page, { path: "home/?tab=app#bar" });
+  await expect(page.locator("#shellSec")).toBeVisible();
+  await page.evaluate(() => { location.hash = ""; });
+  await expect(rows(page)).toHaveCount(3);
+  await expect(page.locator("#shellSec")).toHaveCount(0);
+  await expect(back(page)).toHaveCount(0);
+  await expect(page.locator("#appBar")).toBeFocused();
+  await expect(page).toHaveURL(/\/home\/\?tab=app$/);
 });
 // MH3 row 3: the Home tab is gone; its old address, the household one and the bare address all open Household
 for (const [link, address] of [["home/", /\/home\/$/], ["home/?tab=household", /\/home\/\?tab=household$/], ["home/?tab=home", /\/home\/$/]]) {
@@ -311,14 +385,16 @@ test("row 7: Help in Arabic says التطبيق", async ({ page }) => {
 // row 9 (a device on, so the Notifications groups are drawn: with no device there are none to filter)
 const ONE_DEVICE = { public_key: "k", this_device: false, devices: 1, kinds: [] };
 test("row 9: all modules on, Notifications shows the Events group (the control for the module-off case)", async ({ page }) => {
+  await fakePush(page, { standalone: true });
   await open(page, { push: ONE_DEVICE, path: "home/?tab=app#notifications" });
   await expect(page.locator('#pushKinds [data-mod="events"]').first()).toBeVisible();
 });
 test("row 9: with Events, Bookings and Pets off: three tabs, App without their rows or groups, Account as row 3", async ({ page }) => {
+  await fakePush(page, { standalone: true });
   await open(page, { config: CONFIG, push: ONE_DEVICE });
   await expect(tabs(page)).toHaveCount(3);
   await page.locator("#appPush").click();
-  await expect(page.locator("#pushSec")).toHaveCount(1);
+  await expect(page.locator("#pushOn")).toBeVisible();      // the status has been read (no longer "checking"), so groups would be drawn
   for (const k of ["events", "bookings", "pets"]) await expect(page.locator(`#pushKinds [data-mod="${k}"]`), k).toHaveCount(0);
   await go(page, "#appBar");
   await expect(page.locator("#shellSec")).toHaveCount(1);

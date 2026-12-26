@@ -65,6 +65,7 @@ function show(name, arg){
 var APP_ROW = { notifications: "appPush", bar: "appBar", feedback: "appFb" };
 function appGo(screen, linked){
   var from = appScreen;
+  if (el("dname")) draftName = el("dname").value;   /* a link tapped on Account: as in the tab switch */
   mhTab = "app"; appScreen = screen;
   jcSetUrl("tab=app" + (screen ? "#" + screen : ""));
   show("myhome");
@@ -74,7 +75,8 @@ function appGo(screen, linked){
   if (t.tagName === "H1") t.tabIndex = -1;
   t.focus();
 }
-/* a link to one of the screens from this same page (the footer's Ideas & Feedback, the red bell's window) loads nothing */
+/* a link to one of the screens from any My Home tab (the footer's Ideas & Feedback, the red bell's window) loads nothing,
+   so nothing unsaved is lost; an invite or ?view= link still loads: only the start-up code reads those */
 function appLand(screen){
   if (current !== "myhome" || (jcConsentNeeded(me()) && jcGoConsentScreen())) return;
   if (el("ntbBellSheet")) el("ntbBellSheet").remove();
@@ -83,17 +85,23 @@ function appLand(screen){
 document.addEventListener("click", function(e){
   var a = e.target.closest && e.target.closest("a[href]");
   if (!a || current !== "myhome" || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (a.origin + a.pathname + a.search !== location.origin + location.pathname + location.search || !appHash(a.hash)) return;
+  if (a.origin + a.pathname !== location.origin + location.pathname || !appHash(a.hash)) return;
+  var q = new URLSearchParams(a.search);
+  if (q.has("invite") || q.has("view")) return;
   e.preventDefault();
   appLand(appHash(a.hash));
 });
-window.addEventListener("hashchange", function(){ if (appHash(location.hash)) appLand(appHash(location.hash)); });
+window.addEventListener("hashchange", function(){
+  if (appHash(location.hash)) appLand(appHash(location.hash));
+  else if (!location.hash && current === "myhome" && mhTab === "app" && appScreen) appGo(null);
+});
 /* an unsaved bar or a half-written message whose screen is closed still stops the auto-update's reload (update.js);
    while its own screen is open, #shellSec's mark or the filled text box does */
 function holdReload(){
   var held = (!el("shellSec") && shellDirty()) || (!el("fbForm") && jcFb.text.trim() !== "");
   if (held) el("view").setAttribute("data-no-autoreload", ""); else el("view").removeAttribute("data-no-autoreload");
 }
+window.addEventListener("jc-feedback-settled", holdReload);   /* Send, then Back before the reply */
 
 /* HLF: the "?" (and footer Help) per screen: claiming / editing the home and the pin have their own Help sections */
 function helpKey(){ return current === "claim" || current === "edit" ? "claim" : current === "pin" ? "pin" : current === "loop" ? "loop"

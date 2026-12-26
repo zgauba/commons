@@ -140,10 +140,12 @@ function jcFbSend(){
     f.topic = ""; f.vol = null; f.contact = "none"; f.wa = "";   /* the next message asks again */
     f.msg = { cls: "ok", text: jcT("fb_sent") };
     jcFbRedraw("#fbMsg");
+    window.dispatchEvent(new Event("jc-feedback-settled"));   /* My Home: the draft changed, maybe with the form closed */
   }, function(err){
     f.busy = false;
     f.msg = { cls: "err", text: jcErrTextFor("fbr_err_", err.code === "EMPTY" ? "FB_EMPTY" : err.code) };
     jcFbRedraw("#fbSend");
+    window.dispatchEvent(new Event("jc-feedback-settled"));
   });
 }
 
