@@ -338,6 +338,9 @@ function noticeHead(n){
   if (n.kind === "moderation_spike") return jcT("adm_h_n_mod_head");       /* soft archive: community-wide, no home */
   if (!jcOwn(EVENT_NOTICES, n.kind)) return noticeHome(n.home);
   var d = hObj(n.detail) || {};
+  /* NTF-a: a court or pet notification that couldn't be queued names its section, not "an event" */
+  var mod = n.kind !== "push_failed" ? null : /^booking_/.test(d.kind) ? "bookings" : /^pet_/.test(d.kind) ? "pets" : null;
+  if (mod) return jcModName(mod);
   return typeof d.title === "string" && d.title ? d.title : typeof d.slug === "string" ? d.slug : jcT("adm_h_n_event");
 }
 function noticeBody(n){

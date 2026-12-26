@@ -24,6 +24,8 @@ declare
   d1 uuid; d2 uuid; d3 uuid; d4 uuid; d6 uuid; d7 uuid;
   q_r1t bigint; q_r1c bigint; q_ea bigint; q_cs bigint; q_cr bigint; q_due bigint;
   v jsonb; p jsonb; k int := 0; n int; m int; i int; msg text; s text; nonce text; ok_wo boolean;
+  o int := 12 - extract(hour from now() at time zone 'UTC')::int;
+  tz_day text := case when o > 0 then 'Etc/GMT-' || o when o < 0 then 'Etc/GMT+' || (-o) else 'Etc/GMT' end;
 begin
   execute $f$create function pg_temp.s59_as(u uuid) returns void language sql as
     $b$ select set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true) $b$$f$;
@@ -35,10 +37,10 @@ begin
   insert into auth.users (id, email) values (a1, 'a1@s59.test'), (ea, 'ea@s59.test'), (r1, 'r1@s59.test'),
     (r2, 'r2@s59.test'), (r3, 'r3@s59.test'), (mo, 'mo@s59.test'), (nd, 'nd@s59.test'), (ex, 'ex@s59.test'),
     (cr, 'cr@s59.test'), (cs, 'cs@s59.test'), (b1, 'b1@s59.test');
-  insert into jc_communities (id, name_en, map_lat, map_lng, modules) values
-    ('testville59', 'Testville 59', 24.53, 54.43, '{"events": {"enabled": true}}'),
-    ('testville59b', 'Testville 59b', 24.53, 54.43, '{"events": {"enabled": true}}'),
-    ('testville59c', 'Testville 59c', 24.53, 54.43, '{"events": {"enabled": false}}');
+  insert into jc_communities (id, name_en, map_lat, map_lng, tz, modules) values      -- local noon: claims hold at night (NTF-a)
+    ('testville59', 'Testville 59', 24.53, 54.43, tz_day, '{"events": {"enabled": true}}'),
+    ('testville59b', 'Testville 59b', 24.53, 54.43, tz_day, '{"events": {"enabled": true}}'),
+    ('testville59c', 'Testville 59c', 24.53, 54.43, tz_day, '{"events": {"enabled": false}}');
   insert into jc_villages (community_id, key, name_en) values
     ('testville59', 'north', 'North'), ('testville59b', 'north', 'North'), ('testville59c', 'north', 'North');
   perform jc_code_set('testville59', 'join', 'S59-JOIN-CODE-01');

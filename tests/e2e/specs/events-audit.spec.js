@@ -186,6 +186,8 @@ test("App Health: a push that couldn't be queued (push_failed) names the event i
       detail: { kind: "event_open", event_id: "e-3", title: "Haq <i>al</i> Laila", error: "23514" } },
     { id: 32, kind: "push_failed", created_at: "2026-12-16T06:25:00Z", home: null,
       detail: { kind: "event_starting", error: "42P01" } },                 // the scan failed: no event
+    { id: 33, kind: "push_failed", created_at: "2026-12-16T05:25:00Z", home: null, detail: { kind: "booking_soon", error: "42P01" } },
+    { id: 34, kind: "push_failed", created_at: "2026-12-16T04:25:00Z", home: null, detail: { kind: "pet_missing", error: "42P01" } },   // NTF-a
   ];
   const ab = adminBackend({ scopes: ["community"], owner: true, notices });
   await stubBackend(page, { rpc: ab.rpc });
@@ -197,11 +199,15 @@ test("App Health: a push that couldn't be queued (push_failed) names the event i
   await expect(li.nth(0)).toContainText("A notification couldn't be queued. Nothing is broken for neighbours; tell the platform owner.");
   await expect(li.nth(0).locator("[data-nhome]")).toHaveCount(0);
   await expect(li.nth(1).locator(".fbkind")).toHaveText("An event");
+  await expect(li.nth(2).locator(".fbkind")).toHaveText("Bookings");
+  await expect(li.nth(3).locator(".fbkind")).toHaveText("Pets");
   await expect(page.locator(".fblist")).not.toContainText("Home no longer listed");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/wpd-push-failed-en.png", fullPage: true });
   await page.locator("#langBtn").click();
   await expect(li.nth(0)).toContainText("تعذّر إرسال إشعار إلى قائمة الانتظار. لم يتعطل شيء لدى الجيران؛ أبلغ مالك المنصة.");
   await expect(li.nth(1).locator(".fbkind")).toHaveText("فعالية");
+  await expect(li.nth(2).locator(".fbkind")).toHaveText("الحجوزات");
+  await expect(li.nth(3).locator(".fbkind")).toHaveText("الحيوانات الأليفة");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/wpd-push-failed-ar.png", fullPage: true });
 });
 

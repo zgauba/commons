@@ -1,0 +1,6 @@
+NTF-a: raw output of the SQL suite against the live database, migration applied (2026-12-26 UTC). Each part runs in a transaction that always rolls back;
+a pass ends in ALL_TESTS_PASSED. s80 includes N79. Tests sha256: a2ef25349b4b9eda
+== part 1
+unexpected status 400: {"message":"Failed to run sql query: ERROR:  P0001: ALL_TESTS_PASSED (2035 checks)\nCONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE\n"}
+== part 2
+unexpected status 400: {"message":"Failed to run sql query: ERROR:  P0001: ALL_TESTS_PASSED (2158 checks)\nCONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE\n"}

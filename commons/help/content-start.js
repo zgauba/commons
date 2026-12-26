@@ -389,9 +389,25 @@ Object.assign(JC_HELP.text, {
       lede: "What you get, and how to turn it on or off.",
       sections: [
         { id: "kinds", h: "What you are notified about", b: [
-          "Today, Events sends these notifications:",
-          ["ul", ["{{wp_kind_event_open}}", "{{wp_kind_event_changed}}", "{{wp_kind_event_starting}}", "{{wp_kind_event_todo}} (only for organizers)"]],
-          "Each section lists its own notifications under its name as they arrive." ] },
+          "What each section sends, and when:",
+          ["ul", [
+            ["{{module_events}}:", [
+              "{{wp_kind_event_open}}: About 5 minutes after sign-ups open.",
+              "{{wp_kind_event_changed}}: About 10 minutes after the change, if your home is signed up.",
+              "{{wp_kind_event_starting}}: About 2 hours before, if your home is signed up.",
+              "{{wp_kind_event_todo}} (only for organizers): About 10 minutes after something needs an organizer." ]],
+            ["{{module_bookings}}:", [
+              "{{wp_kind_booking_cancelled}}: Within a few minutes, when an organizer cancels it or closes the court. Not when your household cancels.",
+              "{{wp_kind_booking_soon}}: About 1 hour before. No reminder if you booked less than 90 minutes ahead, or if it starts from 23:00 up to and including 07:00." ]],
+            ["{{feat_pets}}:", [
+              "{{wp_kind_pet_missing}}: About 5 minutes after a neighbour marks their pet missing. At most once a day for each pet, and two pets a day from one home.",
+              "{{wp_kind_pet_seen}}: About 5 minutes after a neighbour sends a sighting.",
+              "{{wp_kind_pet_found}}: About 5 minutes after, if you were alerted in the last 7 days." ]] ]],
+          "At night:",
+          ["ul", [
+            ["say", "wp_quiet"],
+            "A test you send yourself comes right away.",
+            "You only get notifications from sections your community has switched on." ]] ] },
         { id: "turn-on", h: "Turn them on", b: [
           ["ul", [
             "Go to {{tab_my_home}} → {{mh_tab_app}} → {{wp_title}}.",
@@ -408,9 +424,11 @@ Object.assign(JC_HELP.text, {
         { id: "sections", h: "Choose what you get", b: [
           "Under {{wp_title}}, notifications are grouped by section.",
           ["ul", [
-            "Turn notifications on first: the choices appear after that.",
+            "Tap a section to see its notifications.",
+            ["Turn notifications on first: the switches appear after that.", [
+              "You can read the list before." ]],
             ["Each section has one switch that turns all of its notifications on or off.", [
-              "It shows {{wp_some_on}} when only some are on." ]],
+              "The line under the section's name says how many are on." ]],
             "You can also switch single notifications.",
             "Organizer notifications show only to organizers.",
             "{{wp_test}} sends a test to your devices." ]] ] },
@@ -434,7 +452,7 @@ Object.assign(JC_HELP.text, {
             ["While notifications are off on this device, a red bell with a slash shows at the top of every screen, just before the ? and language buttons, with the card or without it.", [
               "Tap it to see why notifications are off and where the steps are.",
               "The bell goes away when you turn notifications on." ]],
-            ["When something new arrives, it also appears in {{hv2_fy}} as a news card.", [
+            ["News about an event or a pet also appears in {{hv2_fy}} as a news card.", [
               "Tapping a notification opens the item.",
               "The card stays until you tap {{inb_seen}}, or until it no longer applies, for example once your home has signed up." ]],
             ["In your first two weeks, {{hv2_fy}} also shows {{frmd_k}} cards, right after the to-do cards:", [
@@ -454,9 +472,25 @@ Object.assign(JC_HELP.text, {
       lede: "ما يصلك، وكيف تشغّله أو توقفه.",
       sections: [
         { id: "kinds", h: "ما الذي تُشعَر به", b: [
-          "اليوم يرسل قسم الفعاليات هذه الإشعارات:",
-          ["ul", ["{{wp_kind_event_open}}", "{{wp_kind_event_changed}}", "{{wp_kind_event_starting}}", "{{wp_kind_event_todo}} (للمنظّمين فقط)"]],
-          "كل قسم يعرض إشعاراته تحت اسمه عند وصولها." ] },
+          "ما يرسله كل قسم، ومتى:",
+          ["ul", [
+            ["{{module_events}}:", [
+              "{{wp_kind_event_open}}: بعد فتح التسجيل بنحو 5 دقائق.",
+              "{{wp_kind_event_changed}}: بعد التغيير بنحو 10 دقائق، إن كان منزلك مسجّلاً.",
+              "{{wp_kind_event_starting}}: قبل البداية بساعتين تقريباً، إن كان منزلك مسجّلاً.",
+              "{{wp_kind_event_todo}} (للمنظّمين فقط): بعد نحو 10 دقائق من ظهور أمر يحتاج إلى منظّم." ]],
+            ["{{module_bookings}}:", [
+              "{{wp_kind_booking_cancelled}}: خلال دقائق قليلة، عندما يلغيه أحد المنظّمين أو يغلق الملعب. ولا يُرسَل عندما يلغي أهل منزلك الحجز.",
+              "{{wp_kind_booking_soon}}: قبل البداية بساعة تقريباً. لا تذكير إذا حجزت قبل الموعد بأقل من 90 دقيقة، أو إذا كان الموعد يبدأ من 23:00 حتى 07:00 ضمناً." ]],
+            ["{{feat_pets}}:", [
+              "{{wp_kind_pet_missing}}: بعد نحو 5 دقائق من إعلان أحد الجيران فقدان حيوانه. مرة واحدة في اليوم على الأكثر لكل حيوان، وحيوانان في اليوم من المنزل الواحد.",
+              "{{wp_kind_pet_seen}}: بعد نحو 5 دقائق من إرسال أحد الجيران مشاهدة.",
+              "{{wp_kind_pet_found}}: بعد العثور عليه بنحو 5 دقائق، إن وصلك تنبيه عنه خلال آخر 7 أيام." ]] ]],
+          "في الليل:",
+          ["ul", [
+            ["say", "wp_quiet"],
+            "الإشعار التجريبي الذي ترسله لنفسك يصل فوراً.",
+            "تصلك إشعارات الأقسام المفعّلة في مجتمعك فقط." ]] ] },
         { id: "turn-on", h: "تشغيل الإشعارات", b: [
           ["ul", [
             "اذهب إلى {{tab_my_home}} ← {{mh_tab_app}} ← {{wp_title}}.",
@@ -473,9 +507,11 @@ Object.assign(JC_HELP.text, {
         { id: "sections", h: "اختر ما يصلك", b: [
           "تحت {{wp_title}} تُجمَع الإشعارات حسب القسم.",
           ["ul", [
-            "فعّل الإشعارات أولاً: تظهر الخيارات بعد ذلك.",
+            "اضغط قسماً لترى إشعاراته.",
+            ["فعّل الإشعارات أولاً: تظهر المفاتيح بعد ذلك.", [
+              "يمكنك قراءة القائمة قبل ذلك." ]],
             ["لكل قسم مفتاح واحد يشغّل كل إشعاراته أو يوقفها.", [
-              "يعرض {{wp_some_on}} عندما يكون بعضها فقط مفعّلاً." ]],
+              "السطر تحت اسم القسم يبيّن كم إشعاراً منها مفعّل." ]],
             "ويمكنك تبديل كل إشعار على حدة.",
             "تظهر إشعارات المنظّمين للمنظّمين فقط.",
             "{{wp_test}} يرسل تجربة إلى أجهزتك." ]] ] },
@@ -499,7 +535,7 @@ Object.assign(JC_HELP.text, {
             ["ما دامت الإشعارات متوقفة على هذا الجهاز، يظهر في أعلى كل شاشة جرس أحمر عليه خط مائل قبل زرّي ? واللغة، مع البطاقة أو من دونها.", [
               "اضغط عليه لتعرف سبب توقف الإشعارات وأين الخطوات.",
               "يختفي الجرس عندما تفعّل الإشعارات." ]],
-            ["عند وصول جديد يظهر أيضاً في {{hv2_fy}} كبطاقة خبر.", [
+            ["تظهر أخبار الفعاليات والحيوانات الأليفة أيضاً في {{hv2_fy}} كبطاقة خبر.", [
               "الضغط على الإشعار يفتح العنصر.",
               "تبقى البطاقة حتى تضغط {{inb_seen}}، أو حتى ينتهي سببها، مثلاً بعد تسجيل منزلك." ]],
             ["في أول أسبوعين لك، يعرض {{hv2_fy}} أيضاً بطاقات {{frmd_k}}، بعد بطاقات المهام مباشرة:", [

@@ -26,7 +26,7 @@
 /* R3a: bottom bar + start page (Account tab). Buttons, not drag: keyboard / screen reader / RTL alike. */
 .shellrows{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
 /* BNO: the name never shrinks below its longest word; when that no longer fits beside the buttons, they go under it together */
-.shellrows li{display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px; background:var(--jc-surface-2); border:1px solid var(--jc-line);
+.shellrows li, .shellrows .modhead{display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:6px; background:var(--jc-surface-2); border:1px solid var(--jc-line);
   border-radius:10px; padding-block:4px; padding-inline:12px 6px; min-height:52px}
 .shellrows .nm{flex:1; display:flex; align-items:center; gap:8px; font-weight:700; min-width:min-content; max-width:100%}
 .shellrows .nm > :last-child{min-width:0; overflow-wrap:break-word}
@@ -40,11 +40,17 @@
 .shellrows button[disabled]{opacity:.4; cursor:not-allowed}
 .starts label.radio{flex-direction:row; align-items:center; gap:10px; font-size:15px; color:var(--jc-ink); min-height:44px}
 .starts input[type=radio]{width:20px; height:20px; accent-color:var(--jc-accent); margin:0}
-/* WPG: notification groups (a module's heading row + its kind rows) */
+/* WPG: notification groups. NTF-a: an accordion; the heading button fills its row up to the module's switch */
 .pushgroup + .pushgroup{margin-top:14px}
-.shellrows li.modhead{background:var(--jc-surface); border-color:var(--jc-accent)}
-.shellrows .pushmod{margin:0; font-size:16px; letter-spacing:normal; text-transform:none; color:inherit}
-.shellrows .pushsome{margin:0; font-size:12.5px; font-weight:400}
+.shellrows .modhead{background:var(--jc-surface); border-color:var(--jc-accent); padding-block:0; padding-inline-start:0}
+.shellrows .pushhead{margin:0; font-size:16px; letter-spacing:normal; text-transform:none; color:inherit}
+.shellrows .pushtog{flex:1; display:flex; align-items:center; gap:8px; min-height:56px; padding:6px 12px; text-align:start; font-size:inherit; background:none; border:0}
+.shellrows .pushtitle{flex:1; min-width:0; display:flex; flex-direction:column; overflow-wrap:break-word}
+.shellrows .pushtog:focus-visible{outline-offset:-2px}
+/* down = closed, up = open; the same in Arabic */
+.shellrows .pushtog .chev{flex:0 0 auto; color:var(--jc-muted); transform:rotate(90deg)}
+.shellrows .pushtog[aria-expanded="true"] .chev{transform:rotate(-90deg)}
+.shellrows .pushcount, .shellrows .pushwhen{margin:0; font-size:12.5px; font-weight:400}
 .shellrows li.pushkind{margin-inline-start:14px}
 .install .helplist{font-size:14px}
 
