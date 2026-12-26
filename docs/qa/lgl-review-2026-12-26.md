@@ -27,6 +27,14 @@ Cats road incidents have no photo picker.
 | Low | The old Marketplace rule, or the old Arabic Pets rule, could come back beside the new one with a green suite | Fixed (7ceecd2): the test checks the full text of both lines, EN and AR |
 | Low | The file-picker source check missed `setAttribute("type", "file")` and unquoted `type=file` | Fixed (7ceecd2): the search covers both |
 
+## Second code review (code-reviewer, at b4009b9, after merging main)
+0 critical, 0 high, 0 medium, 2 low. Both earlier lows confirmed closed; the merge of main lost nothing.
+
+| Severity | Finding | Disposition |
+|---|---|---|
+| Low | Contract row 6 still began "Before merge:" | Fixed: "Post-merge:", as re-agreed |
+| Low | The roadmap line marked done still said the removed strings "promise" | Fixed: past tense |
+
 ## Tests
 - `photo-rule.spec.js` after the fixes: 12 passed (Chromium).
 - `ops/backup/test-local.sh`: 10 of 10, run again by the reviewer.
