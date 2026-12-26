@@ -29,6 +29,10 @@ Zeeshan's words, 2026-12-16: "have functionality within The Community to alert s
 | 13 | Everyone who already has notifications on gets this one switched on and keeps every earlier choice; someone who switched everything off stays off. Between 22:00 and 07:00 the phone waits until 07:00, while the card shows at once | SQL slice, and a check around the real migration like NTF-a's | |
 | 14 | Directions on the parcel card opens the map app at the sender's home's own pin. When that home has no pin, the card still names the home and shows no Directions button | Home spec: the exact link for a home with a pin, and no button for one without, EN and AR, Chromium and WebKit; SQL slice: the card's position is the sender's home's, and nobody else can read it | |
 | 15 | Post-merge: on Zeeshan's phone, in e2e, an alert sent by another account arrives and opens the card | Zeeshan's check | |
+| 16 | Tapping I Have Their Parcel first suggests taking it over: "Could you take it over yourself? {home} is about {distance} away.", with Directions as the main button and "I Can't, Alert Them" beside it. Nothing is sent from this step. A home with no pin, or no known distance, gets the same suggestion without the distance, and without Directions when there is no pin. Alerting is one tap further | `community.spec.js`: with a pin, without a pin, without a distance, nothing sent on step 1, EN and AR, Chromium and WebKit; side-by-side picture | |
+| 17 | Before sending, the person can add their WhatsApp number. The field is optional, starts empty, and says who will see it and when it is deleted. An invalid number is refused before anything is sent. With no number the alert works exactly as before | `community.spec.js`: empty, valid, invalid; SQL slice: the number is stored only when given, in the international form, and a bad one is refused | |
+| 18 | The other home's card then has "Message on WhatsApp", which opens a chat with that number. Without a number there is no such button. Only that home's members can read the number. It is never in the phone notification | Home spec: the exact link, and no button without a number; SQL slice: who can read it, and what the notification carries | |
+| 19 | The number is deleted at once on Got It or Undo, when the person who added it leaves that home or deletes their account, and otherwise with the alert after 7 days | SQL slice, one case each | |
 
 ## Screens to match
 | New | Must look like | |
@@ -50,7 +54,7 @@ Privacy Policy: what is kept (both homes, who sent it, when) and for how long. I
 Cost: none.
 
 Decided (Claude): the sender's home is shown, because the alert is no use without it; the sender sees that before sending. Homes are already listed in The Community.
-Decided (Claude): no typed message, so nothing rude or private can be sent.
+Decided (Claude): no typed message in Commons, so nothing rude can be sent through it.
 Decided (Claude): no reply and no "collected" message back to the sender.
 Decided (Claude): 7 days, not the wireframe's 3, so a weekend away doesn't lose it.
 Decided (Claude): it never tells the sender whether a home has notifications on, or whether anyone from it still uses Commons.
@@ -60,6 +64,12 @@ Decided (Claude): "deleted after 7 days" means the card goes at 7 days and the r
 Re-agreed 2026-12-26 (self): #6: tighter. One person's phone also gets at most 6 parcel notifications in 24 hours, whoever sends them; past that the card still shows. One that was undone or closed before it went out doesn't count, so nobody can mute a phone by sending and undoing. Without it, leaving a home and claiming it again reset the sender's five (security review).
 Re-agreed 2026-12-26 (self): #8: tighter. Alerts to a home are also deleted when its first member arrives, so a new family never sees an old one. An empty home now answers exactly like any other, also when sending twice (both reviews).
 Re-agreed 2026-12-26 (self): #14: tighter. A pin flagged as far from where the home should be counts as no pin: no Directions (security review).
+Re-agreed 2026-12-26: rows 16 to 19 added, asked for by Zeeshan: "we should give option for the house that got the wrong parcel the ability to share their WhatsApp number so they can communicate or coordinate. Also, before giving the option of alerting, maybe we should nudge the neighbor who got the wrong parcel to go ahead and deliver it to the right place themselves rather than notifying... if they can't then they can notify".
+Re-agreed 2026-12-26: #2: the window no longer says no phone numbers are shared. It says the name isn't, and that a WhatsApp number is shared only if the person adds it (follows from row 17).
+Re-agreed 2026-12-26: #4: the card never names a person, and shows a phone number only when the sender chose to add one (follows from rows 17 and 18). The phone notification still carries neither.
+Decided (Claude): the number is typed each time and not remembered, so it is never shared by accident.
+Decided (Claude): it is the sender's number only. The other home chooses whether to write, and shares its own number only by doing so.
+Decided (Claude): Commons doesn't record whether the parcel was taken over by hand: the suggestion sends and stores nothing.
 Later: a line in the digest, when the digest is built.
 
 ## Main risks
