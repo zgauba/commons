@@ -68,6 +68,7 @@ const TEXT = {
     pet_missing_title: "{name} is missing", pet_missing: "Have you seen this {species}? Tap to help.",
     pet_seen_title: "{name} was seen", pet_seen: "A neighbour sent a sighting. Tap to see it.",
     pet_found_title: "{name} has been found", pet_found: "Thanks for looking.",
+    parcel_title: "Parcel for your home", parcel: "A neighbour has a parcel for you. Tap to see where.",
     species: { cat: "cat", dog: "dog", bird: "bird", rabbit: "rabbit", other: "pet" } as Record<string, string>,
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -89,6 +90,7 @@ const TEXT = {
     pet_missing_title: "حيوان أليف مفقود: {name}", pet_missing: "هل رأيت {species}؟ اضغط للمساعدة.",
     pet_seen_title: "مشاهدة جديدة: {name}", pet_seen: "أرسل أحد الجيران مشاهدة. اضغط لعرضها.",
     pet_found_title: "تم العثور على {name}", pet_found: "شكراً لمساعدتك في البحث.",
+    parcel_title: "طرد لمنزلك", parcel: "لدى أحد الجيران طرد لك. اضغط لمعرفة مكانه.",
     species: { cat: "هذه القطة", dog: "هذا الكلب", bird: "هذا الطائر", rabbit: "هذا الأرنب", other: "هذا الحيوان" } as Record<string, string>,
     days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
     months: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
@@ -117,7 +119,9 @@ export function buildPayload(items: Item[], lang: string): Payload {
   const count = (x: number) => String(Math.max(1, Math.floor(Number(x) || 1)));
   if (items.length !== 1) {
     const n = items.reduce((s, i) => s + Math.max(1, Math.floor(Number(i.n) || 1)), 0);
-    return { title: t.brand, body: t.updates.replace("{n}", count(n)), url: "/home/", tag: "updates" };
+    // a parcel's card is only on the Commons home (For You), so a bundle holding one opens there, not My Home
+    const url = items.some((i) => i.kind === "parcel") ? "/" : "/home/";
+    return { title: t.brand, body: t.updates.replace("{n}", count(n)), url, tag: "updates" };
   }
   const it = items[0];
   if (it.kind === "event_todo") {
@@ -143,6 +147,10 @@ export function buildPayload(items: Item[], lang: string): Payload {
     const title = name ? t[`${kind}_title`].replace("{name}", () => name) : t.brand;
     const species = Object.hasOwn(t.species, it.species ?? "") ? t.species[it.species!] : t.species.other;
     return { title, body: t[kind].replace("{species}", species), url: "/pets/?pet=" + it.ref, tag: kind + ":" + it.ref };
+  }
+  // PN: fixed words only; which home has it is on the card on the Commons home, behind sign-in
+  if (it.kind === "parcel" && UUID.test(it.ref)) {
+    return { title: t.parcel_title, body: t.parcel, url: "/", tag: "parcel:" + it.ref };
   }
   if (it.kind === "test") return { title: t.brand, body: t.test, url: "/home/", tag: "test" };
   return { title: t.brand, body: t.update, url: "/home/", tag: "updates" };   // a kind this file doesn't know yet
