@@ -229,8 +229,9 @@ begin
   def := pg_get_functiondef('public.jc_parcel_send(text, text, text, text, text)'::regprocedure);
   if position('id in (v_home, v_to) order by id for no key update' in def) = 0
      or position('id in (v_home, v_to) order by id for no key update' in def) > position('select count(*) from jc_parcel_alerts' in def)
+     or position('to_home_id = v_to and closed_at is null for update' in def) = 0      -- closed during a second send: a new alert
      or (select provolatile from pg_proc where oid = 'public.jc_parcel_send(text, text, text, text, text)'::regprocedure) <> 'v' then
-    raise exception 'FAIL P46 the sending home is locked before its alerts are counted'; end if;
+    raise exception 'FAIL P46 the sending home is locked before its alerts are counted, and the open alert is locked too'; end if;
   k := k + 7;
 
   -- ================= P50: Undo (row 7) =================
