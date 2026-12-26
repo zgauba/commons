@@ -116,7 +116,9 @@ test("privacy section 3: feedback contact is email, WhatsApp or both (FCB); the 
 });
 
 test("privacy: parcel alerts (PN): what is kept, who sees it and for how long; the page and the draft say the same", async ({ page }) => {
-  const lines = ["A parcel alert you send: your home, the home it is for, which account sent it, and when",
+  const lines = ["A parcel alert you send: your home, the home it is for, which account sent it, when, and your WhatsApp number if you add one",
+    "or when the first member of a new household arrives", "A WhatsApp number on it is deleted at once when someone taps Got It or Undo, or when you leave that home or delete your account",
+    "A number on a parcel alert goes straight away",
     "on a parcel alert you send: only the members of the home the parcel is for. Never your name",
     "its record is deleted in the next daily clean-up, up to a day later", "its record is kept until a day has passed since it was sent",
     "Backups keep their copies for up to 14 days"];
@@ -124,7 +126,7 @@ test("privacy: parcel alerts (PN): what is kept, who sees it and for how long; t
   await open(page, "privacy");
   for (const l of lines) { await expect(page.locator("article.legal")).toContainText(l); expect(draft).toContain(l); }
   await open(page, "privacy", "ar");
-  for (const l of ["تنبيه طرد ترسله: منزلك", "يراه أفراد المنزل الموجّه إليه الطرد فقط", "ويُحذف سجله في التنظيف اليومي التالي"]) await expect(page.locator("article.legal")).toContainText(l);
+  for (const l of ["تنبيه طرد ترسله: منزلك", "يراه أفراد المنزل الموجّه إليه الطرد فقط", "ويُحذف سجله في التنظيف اليومي التالي", "ورقم واتساب الخاص بك إن أضفته", "أما الرقم في تنبيه طرد فيُحذف فوراً"]) await expect(page.locator("article.legal")).toContainText(l);
 });
 
 // ---------- footer (shared change L1): the links are on every page, EN and AR ----------

@@ -66,7 +66,8 @@ html[dir="rtl"] .fy [dir="auto"], html[dir="rtl"] .tile [dir="auto"]{text-align:
 .fy .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:3px}
 .chev{flex:0 0 auto; align-self:center; color:var(--jc-muted)}
 .fy .chev{align-self:flex-end}   /* every For You card: the arrow at the bottom end (Zeeshan 2026-12-19) */
-.fy .acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:7px}   /* PN: a parcel card's own buttons */
+.fy .acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:7px}
+.fy .acts .btn{padding-inline:12px}   /* PN: a parcel card's own buttons */
 /* INB: a News card's Seen ✕ is its own button (never inside the link), laid over the card's top end corner (top right,
    top left in Arabic via inset-inline-end); the kicker and title keep clear of it */
 .foryou li.fynews{position:relative}

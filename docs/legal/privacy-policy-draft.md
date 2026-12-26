@@ -39,7 +39,7 @@ Contact for anything in this policy: **privacy@commons.ae**
 - **Neighbours in your community see your home, not your name.** Your house number and pin are on the community map.
   Your name is seen by your household, the community's organizers and the people in a programme you join (for
   example Cats volunteers).
-- Some things are optional and only kept if you add them: a WhatsApp number on a listing or a report, a photo, a
+- Some things are optional and only kept if you add them: a WhatsApp number on a listing, a report or a parcel alert, a photo, a
   location on a sighting, notifications on your phone.
 - Your data is stored in **India** and handled by companies in the **United States** and elsewhere. See section 6.
 - At the date of this policy Commons shows no adverts, uses no advertising trackers and no outside analytics
@@ -122,7 +122,7 @@ in your community keeps nothing.
 
 | What | Why |
 |---|---|
-| A parcel alert you send: your home, the home it is for, which account sent it, and when | So that home knows where its parcel is, and to limit how many alerts a home can send |
+| A parcel alert you send: your home, the home it is for, which account sent it, when, and your WhatsApp number if you add one | So that home knows where its parcel is, and to limit how many alerts a home can send |
 
 ### Feedback
 
@@ -209,7 +209,7 @@ marketing.
 | | Your home on a court booking, unless you mark it private. Then just "Booked" |
 | | Your pets, with your home. Sightings of a missing pet or a stray, never who sent them |
 | | Your listings, with your home and your WhatsApp number. Never your name |
-| | Your home, with directions to its pin where one is set and isn't in doubt, on a parcel alert you send: only the members of the home the parcel is for. Never your name |
+| | Your home, with directions to its pin where one is set and isn't in doubt, and your WhatsApp number if you added it, on a parcel alert you send: only the members of the home the parcel is for. Never your name |
 | | A cat photo you sent, if a coordinator makes it that cat's photo. Never with your name or home |
 | **Your household** | Your name, your household's sign-ups, bookings, pets and reports about your pets |
 | **Organizers in your community** (volunteer neighbours with a role) | Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see who reported a listing. Community admins see the list of homes and who holds roles |
@@ -271,7 +271,7 @@ and use it only on our instructions.
 | Marketplace listings | A listing expires after 90 days. Your WhatsApp number is deleted when it closes or expires. The listing and its photos are deleted 30 days after it ends |
 | Borrow requests | 7 days after they are declined, withdrawn or lapse; 30 days after an item is returned |
 | Reports on a listing | Deleted with the listing |
-| Parcel alerts | The alert disappears 7 days after it is sent, and its record is deleted in the next daily clean-up, up to a day later. If someone taps Got It or Undo, it disappears at once; its record is kept until a day has passed since it was sent, for the daily limit, then deleted in the next daily clean-up. The record is deleted at once when either home has no members left. Backups keep their copies for up to 14 days, as above |
+| Parcel alerts | The alert disappears 7 days after it is sent, and its record is deleted in the next daily clean-up, up to a day later. If someone taps Got It or Undo, it disappears at once; its record is kept until a day has passed since it was sent, for the daily limit, then deleted in the next daily clean-up. The record is deleted at once when either home has no members left, or when the first member of a new household arrives. A WhatsApp number on it is deleted at once when someone taps Got It or Undo, or when you leave that home or delete your account; otherwise it goes with the record. Backups keep their copies for up to 14 days, as above |
 | Photos you remove or replace | Deleted from storage within a day. The photo of a pet you remove is kept 30 days so you can restore it |
 | Feedback | The message: 12 months after it is handled (read by the person who runs Commons; for a request, marked done by that section's admins), and never more than 24 months. Contact details: 90 days after it is handled, or at once when you delete your account |
 | Notification devices | Until you turn notifications off, sign out or delete your account; or 90 days after the device was last seen. Queued notifications: 7 days |
@@ -289,7 +289,7 @@ and use it only on our instructions.
 
 Deleting your account (My Home → Account) removes your sign-in, your name, your settings, your notification devices
 and your place in your household, straight away. Within a day, your listings close and any WhatsApp number you gave
-on a listing or a report is deleted.
+on a listing or a report is deleted. A number on a parcel alert goes straight away.
 
 If you were the last member of your household, then also: your event answers and notes are cleared and your home is
 withdrawn from open events; future court bookings are released; and your pets are removed.

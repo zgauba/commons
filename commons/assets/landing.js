@@ -579,7 +579,8 @@ function inbWire(box){
 
 
 /* PN (docs/plans/PN-contract.md): one To do card per open parcel alert for this home, first among the to-dos. The card
-   is not a link: Directions (the sender's home's pin; the server sends none when it is unset or in doubt) and Got It are its own buttons. Got It clears it
+   is not a link: Directions (the sender's home's pin; the server sends none when it is unset or in doubt), Message on
+   WhatsApp (only when the sender added a number) and Got It are its own buttons. Got It clears it
    for the whole home (jc_parcel_got); no Seen ✕. */
 var pn = { gone: {}, busy: {}, err: {} };   /* by alert id: cleared here · a call on its way · a call failed */
 function pnCards(d, card, failed){
@@ -593,13 +594,14 @@ function pnCards(d, card, failed){
   });
 }
 function pnCardHtml(c){
-  var p = c.pn, dir = jcFinite(p.lat) && jcFinite(p.lng);
+  var p = c.pn, dir = jcFinite(p.lat) && jcFinite(p.lng), wa = jcWaChatHref(p.whatsapp);
   return '<li><div class="fy todo" data-parcel="' + esc(p.id) + '"><span class="fybadge">' + jcIcon("community", 22) + '</span>' +
     '<div class="txt"><span class="kicker">' + esc(jcT("hv2_k_todo")) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
     (c.m ? '<span class="meta">' + esc(c.m) + '</span>' : '') +
     '<div class="acts">' + (dir ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(jcDirectionsUrl(p.lat, p.lng)) + '">' + esc(jcT("ev_directions")) + '</a>' : '') +
       '<button class="btn ghost" type="button" data-parcel-got="' + esc(p.id) + '" aria-label="' + esc(jcFmt("cm_fy_parcel_got_aria", { t: c.t })) + '"' +
-      (pn.busy[p.id] ? ' disabled' : '') + '>' + esc(jcT("cm_fy_parcel_got")) + '</button></div>' +
+      (pn.busy[p.id] ? ' disabled' : '') + '>' + esc(jcT("cm_fy_parcel_got")) + '</button>' +
+      (wa ? '<a class="btn ghost" target="_blank" rel="noopener noreferrer" data-parcel-wa href="' + esc(wa) + '">' + esc(jcT("cm_fy_parcel_wa")) + '</a>' : '') + '</div>' +
     (pn.err[p.id] ? '<p class="fyseenerr" role="alert">' + esc(jcT("cm_fy_parcel_err")) + '</p>' : '') + '</div></div></li>';
 }
 /* after Got It: the next card's first control, else the For You heading; after a failure, the button again */

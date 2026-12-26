@@ -418,31 +418,37 @@ test("HDR-c row 7: Arabic — the Organizer tile reads «التنظيم»", asyn
 });
 
 
-// ---------- PN (docs/plans/PN-contract.md rows 5, 8, 9, 14): the parcel card ----------
+// ---------- PN (docs/plans/PN-contract.md rows 5, 8, 9, 14, 18): the parcel card ----------
 const PARCELS = [
-  { id: "a1a1a1a1-0000-4000-8000-000000000001", at: hubAgo(2), village: "ain-al-maha", type: "villa", building: null, number: "9", lat: 24.5304, lng: 54.4324 },
-  { id: "a1a1a1a1-0000-4000-8000-000000000002", at: hubAgo(5), village: "ain-al-maha", type: "apartment", building: "B2", number: "4", lat: null, lng: null },
+  { id: "a1a1a1a1-0000-4000-8000-000000000001", at: hubAgo(2), village: "ain-al-maha", type: "villa", building: null, number: "9", lat: 24.5304, lng: 54.4324, whatsapp: "+971501234567" },
+  { id: "a1a1a1a1-0000-4000-8000-000000000002", at: hubAgo(5), village: "ain-al-maha", type: "apartment", building: "B2", number: "4", lat: null, lng: null, whatsapp: null },
 ];
 const parcel = (page, i) => page.locator("#fyList [data-parcel]").nth(i);
 const PN_T = {
-  en: { one: "A parcel for you is at Villa 9 · Ain Al Maha", dir: "Directions", got: "Got It", err: "Couldn't clear this card. Try again." },
-  ar: { one: "لك طرد في فيلا 9 · عين المها", dir: "الاتجاهات", got: "حسناً", err: "تعذّر إخفاء هذه البطاقة. حاول مرة أخرى." },
+  en: { one: "A parcel for you is at Villa 9 · Ain Al Maha", dir: "Directions", wa: "Message on WhatsApp", got: "Got It", err: "Couldn't clear this card. Try again." },
+  ar: { one: "لك طرد في فيلا 9 · عين المها", dir: "الاتجاهات", wa: "مراسلة عبر واتساب", got: "حسناً", err: "تعذّر إخفاء هذه البطاقة. حاول مرة أخرى." },
 };
 const VILLAGE = { villages: [{ key: "ain-al-maha", en: "Ain Al Maha", ar: "عين المها", status: "delivered", delivery: null, parent: null }] };
 
 for (const lang of ["en", "ar"]) {
-  test(`PN: each parcel is its own To do card, first of the to-dos; Directions only with a pin; Got It clears it (${lang})`, async ({ page }) => {
+  test(`PN: each parcel is its own To do card, first of the to-dos; Directions only with a pin, WhatsApp only with a number; Got It clears it (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
     let answer = () => ({ status: 503, body: { message: "upstream unavailable" } });
     const { calls } = await hub(page, { lang, modules: ONLY("community"), config: VILLAGE, forMe: { parcels: PARCELS }, rpc: { jc_parcel_got: () => answer() } });
     const w = PN_T[lang];
     await expect(page.locator("#fyList [data-parcel]")).toHaveCount(2);                  // The Community alone is enough to ask
     await expect(parcel(page, 0)).toHaveClass(/todo/);
     await expect(parcel(page, 0).locator("b")).toHaveText(w.one);
-    await expect(parcel(page, 0).locator("a")).toHaveText(w.dir);
-    await expect(parcel(page, 0).locator("a")).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=24.5304%2C54.4324&travelmode=walking");
-    await expect(parcel(page, 0).locator("a")).toHaveAttribute("rel", "noopener noreferrer");
+    const [dir, wa] = [parcel(page, 0).locator("a").nth(0), parcel(page, 0).locator("a").nth(1)];
+    await expect(parcel(page, 0).locator("a")).toHaveText([w.dir, w.wa]);
+    await expect(wa).toHaveAttribute("href", "https://wa.me/971501234567");
+    await expect(wa).toHaveAttribute("target", "_blank");
+    await expect(wa).toHaveAttribute("rel", "noopener noreferrer");
+    expect(await parcel(page, 0).evaluate((c) => { const r = c.getBoundingClientRect(); return [...c.querySelectorAll(".btn")].every((b) => { const x = b.getBoundingClientRect(); return x.left >= r.left && x.right <= r.right; }); })).toBe(true);
+    await expect(dir).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=24.5304%2C54.4324&travelmode=walking");
+    await expect(dir).toHaveAttribute("rel", "noopener noreferrer");
     await expect(parcel(page, 1).locator("b")).toContainText("B2");
-    await expect(parcel(page, 1).locator("a")).toHaveCount(0);                           // no pin: named, no Directions
+    await expect(parcel(page, 1).locator("a")).toHaveCount(0);                           // no pin, no number: named, neither button
     await expect(page.locator("#fyList .fyseen:not(#ntbDismiss):not([data-frmd-x])")).toHaveCount(0);   // no Seen ✕
     const got = parcel(page, 0).locator("button");
     await expect(got).toHaveText(w.got);

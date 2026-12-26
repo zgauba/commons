@@ -216,14 +216,22 @@ function parcelBtn(h){
   return isMine(h) ? '' : '<button class="mini" type="button" data-parcel="' + h.i + '" aria-haspopup="dialog">' + esc(jcT("cm_parcel")) + '</button>';
 }
 function homeLine(h){ return jcHomeLabel(h) + " · " + jcVillageName(cfg, h.village); }
-/* One window (nav.js ntbSheet: it sits above the full-screen map too): what they will see → Sent + Undo → Undone.
+/* a typed WhatsApp number → "+<digits>" as the server keeps it, or null. Arabic digits and the invisible direction marks
+   a copied contact carries are fine; +0… and +971 0… are not numbers a chat can open. */
+function waNumber(v){
+  var p = jcWaPhone(digits(v).replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, ""));
+  return p && !/^\+(0|9710)/.test(p) ? p : null;
+}
+/* One window (nav.js ntbSheet: it sits above the full-screen map too): could you take it over → what they will see, and
+   an optional WhatsApp number → Sent + Undo → Undone. Nothing is sent before Send Alert.
    If it is closed while a call is on its way, the answer is said on the page instead, so none is lost. */
 function parcelOpen(h, opener){
   var mine = state.me.home, d = ntbSheet("cmParcel", jcFmt("cm_parcel_title", { h: homeLine(h) }), "ntb_bell_close", '<div id="cmParcelBody"></div>', opener);
   var body = el("cmParcelBody");
   function shut(){ if (d.close) d.close(); else d.remove(); }
   function noHome(){
-    body.innerHTML = '<p>' + esc(jcT("cm_parcel_nohome")) + '</p><div class="acts"><a class="btn" id="cmParcelClaim" href="../home/">' + esc(jcT("home_claim")) + '</a></div>';
+    body.innerHTML = '<p id="cmParcelNoHome" tabindex="-1">' + esc(jcT("cm_parcel_nohome")) + '</p><div class="acts"><a class="btn" id="cmParcelClaim" href="../home/">' + esc(jcT("home_claim")) + '</a></div>';
+    el("cmParcelNoHome").focus();
   }
   function say(cls, text){
     if (!d.isConnected) { full.set(false); jcSay(cls, text); return false; }
@@ -244,26 +252,57 @@ function parcelOpen(h, opener){
       });
     });
   }
-  function ask(){
-    body.innerHTML = '<p id="cmParcelSays">' + esc(jcFmt("cm_parcel_says", { h: homeLine(mine) })) + '</p>';
-    sendBtns();
-  }
-  function sendBtns(){
-    actions('<button class="btn" type="button" id="cmParcelSend">' + esc(jcT("cm_parcel_send")) + '</button>' +
-      '<button class="btn ghost" type="button" id="cmParcelCancel">' + esc(jcT("cm_parcel_cancel")) + '</button>');
-    on("cmParcelCancel", shut);
-    on("cmParcelSend", function(){
-      jcBusy("cmParcelSend", true);
-      rpc("jc_parcel_send", { p_village: h.village, p_type: h.type, p_building: h.building || null, p_number: h.number }).then(function(r){
-        if (say("ok", jcT("cm_parcel_sent")) && r && typeof r.id === "string") undoBtn(r.id);
-      }, function(e){
-        var code = (e && e.code) || "UNKNOWN";
-        if (code === "NO_HOME" && d.isConnected) return noHome();
-        if (say("err", jcErrTextFor("cm_err_", code)) && ["PARCEL_LIMIT", "NOT_FOUND", "OWN_HOME", "MODULE_OFF"].indexOf(code) < 0) sendBtns();   /* worth another try */
-      });
+  function takeOver(){
+    var o = jcOrigin(), m = o ? jcDistOf(o, h) : null;
+    body.innerHTML = '<p id="cmParcelOver">' + esc(m === null ? jcT("cm_parcel_over_nod")
+      : jcFmt("cm_parcel_over", { h: jcHomeLabel(h), d: "\u2066" + jcFmtDist(m) + "\u2069" })) + '</p>';
+    actions((jcHasPos(h) ? '<a class="btn" id="cmParcelDir" target="_blank" rel="noopener noreferrer" href="' + esc(jcDirectionsUrl(h.lat, h.lng)) + '">' +
+        esc(jcT("ev_directions")) + '</a>' : '') +
+      '<button class="btn ghost" type="button" id="cmParcelCant">' + esc(jcT("cm_parcel_cant")) + '</button>');
+    on("cmParcelCant", function(){
+      if (!mine) return noHome();
+      ask("", "");
+      el("cmParcelSays").focus();                       /* the button that had the focus is gone: read the new text */
     });
   }
-  if (mine) ask(); else noHome();
+  /* wa: what was typed (kept after a failure); err: why the last try failed, "" on the first */
+  function ask(wa, err){
+    body.innerHTML = '<form id="cmParcelForm" novalidate><p id="cmParcelSays" tabindex="-1">' + esc(jcFmt("cm_parcel_says", { h: homeLine(mine) })) + '</p>' +
+      '<label>' + esc(jcT("cm_parcel_wa")) + '<input type="tel" id="cmParcelWa" inputmode="tel" autocomplete="tel" maxlength="40" dir="ltr" ' +
+        'placeholder="+971 50 123 4567" aria-describedby="cmParcelWaHelp"></label>' +
+      '<p class="help" id="cmParcelWaHelp">' + esc(jcT("cm_parcel_wa_help")) + '</p>' +
+      (err ? '<p class="msg err" id="cmParcelMsg" role="alert" tabindex="-1">' + esc(err) + '</p>' : '') +
+      '<div class="acts"><button class="btn" type="submit" id="cmParcelSend">' + esc(jcT("cm_parcel_send")) + '</button>' +
+      '<button class="btn ghost" type="button" id="cmParcelCancel">' + esc(jcT("cm_parcel_cancel")) + '</button></div></form>';
+    el("cmParcelWa").value = wa;
+    on("cmParcelCancel", shut);
+    el("cmParcelForm").addEventListener("submit", function(e){
+      e.preventDefault();
+      send(el("cmParcelWa").value);
+    });
+  }
+  function badPhone(wa){
+    ask(wa, jcT("cm_err_BAD_PHONE"));
+    el("cmParcelWa").setAttribute("aria-invalid", "true");
+    el("cmParcelWa").focus();
+  }
+  function send(typed){
+    var wa = typed.trim() ? waNumber(typed) : null;
+    if (typed.trim() && !wa) return badPhone(typed);
+    jcBusy("cmParcelSend", true);
+    el("cmParcelWa").disabled = true;
+    rpc("jc_parcel_send", { p_village: h.village, p_type: h.type, p_building: h.building || null, p_number: h.number, p_whatsapp: wa }).then(function(r){
+      if (say("ok", jcT("cm_parcel_sent")) && r && typeof r.id === "string") undoBtn(r.id);
+    }, function(e){
+      var code = (e && e.code) || "UNKNOWN", text = jcErrTextFor("cm_err_", code);
+      if (!d.isConnected || ["PARCEL_LIMIT", "NOT_FOUND", "OWN_HOME", "MODULE_OFF"].indexOf(code) >= 0) return say("err", text);
+      if (code === "NO_HOME") return noHome();
+      if (code === "BAD_PHONE") return badPhone(typed);
+      ask(typed, text);                                 /* worth another try, with the number still there */
+      el("cmParcelMsg").focus();
+    });
+  }
+  takeOver();
 }
 /* one listener for the cards and the map's popups (Leaflet can redraw an open popup, as jcMapPopups) */
 document.addEventListener("click", function(e){

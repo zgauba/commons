@@ -4,3 +4,4 @@ a.setrow, a.setrow:visited{color:var(--jc-ink); text-decoration:none}
 .setrow b .chip{margin-inline-start:6px; vertical-align:2px}
 /* PN: the answer in the parcel window keeps clear of the Close button */
 #cmParcel .msg{margin-top:12px}
+#cmParcelWaHelp{margin-top:8px}
