@@ -7,13 +7,14 @@ const { stubBackend, ok, raise, MEMBER_NO_HOME, HOME_V12, HOME_V12_NO_PIN } = re
 const { pushBackend, fakePush } = require("./push-backend");
 
 // back: pushBackend options + over (a spec's own RPC answers) + member (already a member, signed in) + home
+//       + meExtra (() => fields laid over jc_me_get's answer) + auth (stubBackend's auth overrides)
 // dev: fakePush options · lang: "ar" for Arabic
 async function sgnBackend(page, back = {}, dev = {}, lang) {
   const b = pushBackend(back);
   // joined: the account's joined_at as jc_me_get returns it (set at join; an existing member's is left out)
   const st = { member: !!back.member, home: back.home || null, joined: null };
   const me = () => Object.assign({}, MEMBER_NO_HOME, { home: st.home },
-    st.joined ? { account: Object.assign({}, MEMBER_NO_HOME.account, { joined_at: st.joined }) } : {});
+    st.joined ? { account: Object.assign({}, MEMBER_NO_HOME.account, { joined_at: st.joined }) } : {}, back.meExtra ? back.meExtra() : {});
   b.rpc.jc_me_get = (a, c) => (!c.signedIn ? raise("NOT_SIGNED_IN") : st.member ? ok(me()) : raise("NOT_MEMBER"));
   b.rpc.jc_join_v2 = () => { st.member = true; st.joined = new Date().toISOString(); return ok(me()); };
   b.rpc.jc_display_name_set = () => ok(me());
@@ -24,8 +25,8 @@ async function sgnBackend(page, back = {}, dev = {}, lang) {
   Object.assign(b.rpc, back.over || {});
   await fakePush(page, dev);
   if (lang) await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-  const stub = await stubBackend(page, { rpc: b.rpc });
-  return { b, st, calls: stub.calls };
+  const stub = await stubBackend(page, { rpc: b.rpc, auth: back.auth });
+  return { b, st, me, calls: stub.calls };
 }
 
 // the join code, then the Create Your Account form filled (box ticked unless told not to); not submitted

@@ -2,7 +2,9 @@
 // Create Your Account (Step 1) → Your Home (2) → Pin (3) → Stay in the loop (4, last), with the counter on each
 // screen; step 4 skipped only when this device is already on or the server has no key, and then the counter says 3.
 const { test, expect } = require("@playwright/test");
-const { HOME_V12, HOME_V12_NO_PIN } = require("./stub");
+const { ok, raise, session, CONFIG, HOME_V12, HOME_V12_NO_PIN } = require("./stub");
+const { settle } = require("./settle");
+const { smokeRun, LIMITS } = require("../smoke/steps");
 const { EP1, KEY1 } = require("./push-backend");
 const { sgnBackend, toAccountStep, createAccount, claimHome, savePin, atCommonsHome } = require("./sgn-flow");
 
@@ -264,3 +266,95 @@ for (const [lang, loopT, box] of [["en", "Stay in the loop", "My home will show 
     expect(acct + claim + pin).not.toMatch(/see your home's location|يرون موقع منزلك/);
   });
 }
+
+// SMK (docs/plans/SMK-contract.md row 1): the real-backend smoke test's own run (smoke/steps.js), on sgnBackend plus the
+// live rules it meets: a wrong code answers 200 + {"error"}, join / claim need their consent first (CGT), only a member
+// can be deleted, and a deleted account can't sign in. acct: the account as the run finds it ({ exists, member }).
+const SMOKE = { code: "ABCD-EFGH-JK", email: "smoke@example.com", password: "smoke-pw-123", number: "4321", name: "Smoke Test" };
+async function smokeBackend(page, acct = {}, auth = {}) {
+  const s = { exists: !!acct.exists, agreed: [], name: null, log: [] };
+  const gated = (kind, fn) => (a) => (s.agreed.includes(kind) ? fn(a) : raise("CONSENT_REQUIRED"));
+  const sg = await sgnBackend(page, {
+    member: acct.member,
+    meExtra: () => ({ community: "e2e", account: { email: SMOKE.email, display_name: s.name, name_needed: !s.name },
+      consent: { needed: !s.agreed.includes("join"), version: "2026-12-23", upcoming: null } }),
+    auth: Object.assign({
+      signup: (b) => { s.exists = true; return ok(session(b.email)); },
+      password: (b) => (s.exists && b.email === SMOKE.email && b.password === SMOKE.password ? ok(session(b.email))
+        : { status: 400, body: { code: "invalid_credentials", error_code: "invalid_credentials", msg: "Invalid login credentials" } }),
+    }, auth),
+    over: {
+      jc_config_get: () => ok(Object.assign({}, CONFIG, { id: "e2e", name_en: "E2E Test Commons", name_ar: null, brand: { place: { en: "E2E Test" } },
+        villages: [{ key: "test-village", en: "Test Village", ar: null, status: "delivered", delivery: null, parent: null }] })),
+      jc_consent_record: (a) => { s.agreed.push(a.p_kind); return { status: 204, body: null }; },
+      jc_join_v2: gated("join", (a) => { if (a.p_code !== SMOKE.code) return ok({ error: "BAD_CODE" }); sg.st.member = true; return ok(sg.me()); }),
+      jc_display_name_set: (a) => { s.name = a.p_name; return ok(sg.me()); },
+      jc_home_claim_v2: gated("home_location", (a) => { sg.st.home = Object.assign({}, HOME_V12_NO_PIN, { village: a.p_village, number: a.p_number }); return ok(sg.me()); }),
+      jc_account_delete: () => { if (!sg.st.member) return raise("NOT_MEMBER"); sg.st.member = s.exists = false; return { status: 204, body: null }; },
+    },
+  });
+  const sent = (name) => sg.calls.filter((c) => c.name === name);
+  return Object.assign(s, { sent, run: (opts) => smokeRun(page, SMOKE, Object.assign({ log: (l) => s.log.push(l) }, opts)) });
+}
+// walks that fail on the account page: signed out, or signed in with the run's own account
+const stops = async (page) => { await page.goto("account/"); await settle(page); throw new Error("the walk stopped here"); };
+const stopsSignedIn = async (page) => {
+  await page.goto("account/");
+  await page.evaluate((a) => jcDb.auth.signInWithPassword({ email: a.email, password: a.password }), SMOKE);
+  await stops(page);
+};
+
+test("SMK: the real-backend smoke test's steps still walk the app, wrong code to deleted account", async ({ page }) => {
+  const s = await smokeBackend(page);
+  await s.run();
+  expect(s.sent("jc_join_v2").map((c) => c.args)).toEqual([              // the wrong code, then the right one; never jubail
+    { p_community: "e2e", p_code: "WRONGCODE1" }, { p_community: "e2e", p_code: SMOKE.code }]);
+  expect(s.agreed).toEqual(["join", "join", "home_location"]);
+  expect(s.sent("jc_account_delete")).toHaveLength(1);                   // My Home's own Delete; the clean-up found nothing
+  expect(s.log).toEqual(["CLEANUP no account left · " + SMOKE.email]);
+});
+
+test("SMK clean-up: a walk that stops while signed out still gets its account deleted, and its own error is the one shown", async ({ page }) => {
+  const s = await smokeBackend(page, { exists: true, member: true });
+  await expect(s.run({ walk: stops })).rejects.toThrow("the walk stopped here");
+  expect(s.exists).toBe(false);
+  expect(s.log).toEqual(["CLEANUP account deleted · " + SMOKE.email]);
+});
+
+test("SMK clean-up: an account that never joined is reported as left, purged after 30 days", async ({ page }) => {
+  const s = await smokeBackend(page, { exists: true });
+  await expect(s.run({ walk: stopsSignedIn })).rejects.toThrow("the walk stopped here");
+  expect(s.exists).toBe(true);
+  expect(s.log).toEqual(["CLEANUP auth user left (never joined), purged after 30 days · " + SMOKE.email]);
+});
+
+for (const [what, walk, limits, error] of [
+  ["a renamed control", async (page) => { await page.goto("account/", { timeout: LIMITS.action }); await page.locator("#renamed").click(); }, { action: 1000 }, /Timeout 1000ms exceeded[\s\S]*#renamed/],
+  ["a walk that never ends", () => new Promise(() => {}), { walk: 500 }, /the walk took over 500 ms/],
+]) {
+  test(`SMK clean-up: ${what} is cut off in time to delete the account`, async ({ page }) => {
+    const s = await smokeBackend(page, { exists: true, member: true });
+    await expect(s.run({ walk, limits })).rejects.toThrow(error);
+    expect(s.exists).toBe(false);
+    expect(LIMITS.action).toBeLessThan(LIMITS.walk);
+    expect(LIMITS.walk + LIMITS.cleanup).toBeLessThan(LIMITS.total);     // the real run's own limits leave the clean-up its time
+  });
+}
+
+test("SMK clean-up: a walk that ends well but leaves the account fails the run, and says whether it is gone now", async ({ page }) => {
+  const s = await smokeBackend(page, { exists: true, member: true });
+  await expect(s.run({ walk: async () => {} })).rejects.toThrow("My Home's Delete did not remove the account; clean-up: account deleted");
+  expect(s.exists).toBe(false);
+});
+
+test("SMK clean-up: when signing in can't be checked, the run fails and doesn't claim the account is gone", async ({ page }) => {
+  const s = await smokeBackend(page, {}, { password: () => ({ status: 429, body: { code: "over_request_rate_limit", error_code: "over_request_rate_limit", msg: "Too many requests" } }) });
+  await expect(s.run({ walk: async () => {} })).rejects.toThrow("could not confirm the account is gone; clean-up: failed: sign-in");
+});
+
+test("SMK clean-up: never deletes an account with another email, and its own failure never hides the walk's", async ({ page }) => {
+  const s = await smokeBackend(page, { exists: true, member: true }, { password: () => ok(session("neighbour@example.com")) });
+  await expect(s.run({ walk: stops })).rejects.toThrow("the walk stopped here");
+  expect(s.sent("jc_account_delete")).toHaveLength(0);
+  expect(s.log).toEqual(["CLEANUP failed: signed in as another account, nothing deleted · " + SMOKE.email]);
+});
