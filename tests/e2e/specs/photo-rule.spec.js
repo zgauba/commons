@@ -36,10 +36,13 @@ function catsRpc() {
 const market = () => ({ rpc: marketBackend({ borrow: true }).rpc, now: MK_NOW });
 
 // help: the picker's own status line, "One moment…" while the photo shrinks; keeps: words that must stay on the screen;
-// done: what shows once the photo is in
+// done: what shows once the photo is in; whole: a line whose full text is fixed, so an old photo rule can't come back beside the new one
+const MK_HELP = ["#mkPhotoHelp", { en: "Photos are made smaller on your phone and their location data removed before they're sent.",
+  ar: "تُصغَّر الصور على هاتفك وتُزال بيانات موقعها قبل إرسالها." }];
 const SCREENS = [
   { name: "pets", file: "pets/pets.js", url: "pets/?tab=mine", taps: ["#ptAdd"], stub: () => petsBackend(),
     box: "#ptPhotoBox", input: "#ptPhotoIn", help: "#ptPhotoHelp", done: "#ptPhotoNew",
+    whole: ["#ptPhotoWho", { en: "Neighbours in your community can see this photo.", ar: "يمكن لجيرانك في مجتمعك رؤية هذه الصورة." }],
     keeps: { en: ["Neighbours in your community can see this photo."], ar: ["يمكن لجيرانك في مجتمعك رؤية هذه الصورة."] } },
   { name: "cat-editor", file: "cats/cats.js", url: "cats/", taps: [`[data-cat="${CAT}"]`, "#caEditCat"], stub: () => ({ rpc: catsRpc() }),
     box: "#caPhotoBox", input: "#caPhotoIn", help: "#caPhotoHelp", done: ".caPhotoEd",
@@ -48,10 +51,10 @@ const SCREENS = [
     box: "#rpPhotoBox", input: "#rpPhotoIn", help: "#rpPhotoHelp", done: "#rpPhotoNew",
     keeps: { en: ["Only you, the Cats coordinators and"], ar: ["لا يراها إلا أنت ومنسّقو القطط"] } },
   { name: "marketplace", file: "marketplace/marketplace.js", url: "marketplace/", taps: ["#mkPost", "#mkKind-sale"], stub: market,
-    box: "#mkPhotoBox", input: "#mkPhotoIn", help: "#mkPhotoHelp", done: ".mkphoto img",
+    box: "#mkPhotoBox", input: "#mkPhotoIn", help: "#mkPhotoHelp", done: ".mkphoto img", whole: MK_HELP,
     keeps: { en: ["their location data removed before they're sent."], ar: ["وتُزال بيانات موقعها قبل إرسالها."] } },
   { name: "borrow", file: "marketplace/marketplace.js", url: "marketplace/?tab=borrow", taps: ["#mkPost", "#mkKind-borrow"], stub: market,
-    box: "#mkPhotoBox", input: "#mkPhotoIn", help: "#mkPhotoHelp", done: ".mkphoto img",
+    box: "#mkPhotoBox", input: "#mkPhotoIn", help: "#mkPhotoHelp", done: ".mkphoto img", whole: MK_HELP,
     keeps: { en: ["their location data removed before they're sent."], ar: ["وتُزال بيانات موقعها قبل إرسالها."] } },
 ];
 
@@ -93,6 +96,7 @@ for (const s of SCREENS) for (const lang of ["en", "ar"]) {
     };
     await says();
     for (const t of s.keeps[lang]) await expect(box).toContainText(t);
+    if (s.whole) await expect(page.locator(s.whole[0])).toHaveText(s.whole[1][lang]);
 
     const before = await page.locator(s.help).textContent();
     await page.evaluate(() => {                                                 // hold the shrink until the test lets it go
@@ -118,7 +122,7 @@ test("LGL: every photo picker in the app is one of the screens above", { tag: "@
       const p = path.join(dir, f.name);
       if (f.isDirectory()) walk(p);
       else if (/\.(js|html)$/.test(f.name)) {
-        const n = (fs.readFileSync(p, "utf8").match(/type\s*=\s*\\?["']file/g) || []).length;
+        const n = (fs.readFileSync(p, "utf8").match(/\btype\\?["']?\s*[=,:]\s*\\?["']?file\b/g) || []).length;
         for (let i = 0; i < n; i++) found.push(path.relative(ROOT, p));
       }
     }
