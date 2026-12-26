@@ -45,12 +45,12 @@ test("iPhone Home Screen app, off here: Turn on notifications → My Home → Ap
   await expect(page.locator("#foryou")).not.toContainText("Add Commons to your Home Screen");
 });
 
-test("Android Chrome, off here: Turn on notifications; the link opens My Home → App scrolled to Notifications", async ({ page }) => {
+test("Android Chrome, off here: Turn on notifications; the link opens My Home → App → Notifications", async ({ page }) => {
   await hub(page, { dev: { ua: UA.android } });
   await expect(card(page).locator("b")).toHaveText("Turn on notifications");
   await expect(card(page).locator("button")).toHaveCount(0);
   await card(page).click();
-  await expect(page).toHaveURL(/\/home\/\?tab=app$/);                     // the #notifications fragment is used, then dropped
+  await expect(page).toHaveURL(/\/home\/\?tab=app#notifications$/);       // the address names the screen (MHA)
   await expect(page.locator("#pushSec")).toBeInViewport();
 });
 

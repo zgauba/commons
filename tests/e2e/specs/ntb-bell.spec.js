@@ -53,7 +53,7 @@ test("row 5 bell hides when the status read fails (advice only, as the card)", a
 test("row 5 bell follows Turn On / Turn Off on My Home without a reload; the card stays gone", async ({ page }) => {
   await ntbHub(page, { dev: { standalone: true } });
   await setFlag(page);
-  await page.goto("home/?tab=app");
+  await page.goto("home/?tab=app#notifications");
   await expect(page.locator("#pushOn")).toBeVisible();
   await expect(bell(page)).toBeVisible();                       // off here (permission not asked yet)
   await page.locator("#pushOn").click();

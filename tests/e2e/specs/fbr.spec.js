@@ -34,7 +34,7 @@ for (const lang of ["en", "ar"]) {
     await setLang(page, lang);
     const { calls } = await stubBackend(page, { rpc: base() });
     await signIn(page);
-    await page.goto("home/?tab=app");
+    await page.goto("home/?tab=app#feedback");
     const q = page.locator("#fbContact legend");
     await expect(q).toHaveText(t(lang, "fbr_ask_contact"));
     for (const [c, k] of [["none", "fbr_contact_none"], ["email", "fbr_contact_email"], ["whatsapp", "fbr_contact_whatsapp"]]) {
@@ -154,7 +154,7 @@ test("contact permission: both refused by an older database keeps the text, both
   const { calls } = await stubBackend(page, { rpc: base({
     jc_feedback_send_v2: (a) => (["none", "email", "whatsapp", null].includes(a.p_contact) ? ok({ ok: true, area: null }) : raise("BAD_CONTACT")) }) });
   await signIn(page);
-  await page.goto("home/?tab=app");
+  await page.goto("home/?tab=app#feedback");
   await page.locator('[data-fbcontact="email"]').click();
   await page.locator('[data-fbcontact="whatsapp"]').click();
   await page.locator("#fbWa").fill("+971 50 123 4567");
@@ -255,7 +255,7 @@ for (const lang of ["en", "ar"]) {
 test("event request from the My Home drop-down (no kinds offered) is sent as Something Else", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: base() });
   await signIn(page);
-  await page.goto("home/?tab=app");
+  await page.goto("home/?tab=app#feedback");
   await expect(page.locator("#fbReason option")).toHaveText(["Idea", "Something's Wrong", "Request a Place", "Request an Event",
     "Suggest Info", "Volunteer for Cats", "Help Question", "Other"]);
   await page.locator("#fbReason").selectOption("event_request");
@@ -323,7 +323,7 @@ test("module off: no Volunteer button and no Cats / Bookings reason when those s
   const OFF = Object.assign({}, ALL_ON, { modules: Object.assign({}, HUB_ALL_ON, { cats: { enabled: false }, bookings: { enabled: false } }) });
   await stubBackend(page, { rpc: base({ jc_cat_places: () => ok({ areas: [], stations: [] }) }, { config: OFF }) });
   await signIn(page);
-  await page.goto("home/?tab=app");
+  await page.goto("home/?tab=app#feedback");
   await expect(page.locator("#fbReason option")).toHaveText(["Idea", "Something's Wrong", "Request an Event", "Suggest Info", "Help Question", "Other"]);
   await page.goto("cats/");
   await expect(page.locator("#caOff")).toBeVisible();
