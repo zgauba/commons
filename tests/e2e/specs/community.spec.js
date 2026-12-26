@@ -584,6 +584,7 @@ test("parcel: the window closed while sending → the answer is said on the page
   await page.locator("#cmParcelCant").click();
   await page.locator("#cmParcelSend").click();
   await expect(page.locator("#cmParcelSend")).toBeDisabled();
+  await expect(page.locator("#cmParcelCancel")).toBeDisabled();                       // it could no longer cancel anything
   await page.locator("#cmParcelClose").click();
   await expect(page.locator("#cmParcel")).toHaveCount(0);
   release();

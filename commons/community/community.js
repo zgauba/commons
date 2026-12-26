@@ -290,7 +290,7 @@ function parcelOpen(h, opener){
     var wa = typed.trim() ? waNumber(typed) : null;
     if (typed.trim() && !wa) return badPhone(typed);
     jcBusy("cmParcelSend", true);
-    el("cmParcelWa").disabled = true;
+    el("cmParcelWa").disabled = el("cmParcelCancel").disabled = true;   /* too late to cancel; Undo comes next */
     rpc("jc_parcel_send", { p_village: h.village, p_type: h.type, p_building: h.building || null, p_number: h.number, p_whatsapp: wa }).then(function(r){
       if (say("ok", jcT("cm_parcel_sent")) && r && typeof r.id === "string") undoBtn(r.id);
     }, function(e){

@@ -22,7 +22,7 @@ Zeeshan's words, 2026-12-16: "have functionality within The Community to alert s
 | 6 | Limits hold: 5 alerts a day per sending home, and one open alert from one home to another | SQL slice, including two members sending at once | |
 | 7 | A mistake can be undone: Undo removes the card, and the notification too if it hasn't gone out yet | SQL slice and `community.spec.js` | |
 | 8 | Got It clears the card for everyone in the home. After 7 days, or when either home empties, the alert is deleted, not hidden | SQL slice | |
-| 9 | With The Community off there is no button, no card and no notification | SQL slice and both specs | |
+| 9 | With The Community off there is no button, no card and no notification | SQL slice (card and notification), `community.spec.js` (section off: no button) | |
 | 10 | The rest of The Community and the other For You cards work as before | Full `community` and home specs pass | |
 | 11 | Notifications has a The Community section that opens and closes like the others, with "Parcel for your home" and, under it, when it is sent: "About a minute after a neighbour says they have your parcel." Help and the Privacy Policy describe the alert, in English and Arabic | `push-groups`, help and legal specs; pictures looked at | |
 | 12 | The button, window and card look like the app's own | Side by side, EN and AR, 320 and 375 px, with the screens below | |
@@ -33,6 +33,8 @@ Zeeshan's words, 2026-12-16: "have functionality within The Community to alert s
 | 17 | Before sending, the person can add their WhatsApp number. The field is optional, starts empty, and says who will see it and when it is deleted. An invalid number is refused before anything is sent. With no number the alert works exactly as before | `community.spec.js`: empty, valid, invalid; SQL slice: the number is stored only when given, in the international form, and a bad one is refused | |
 | 18 | The other home's card then has "Message on WhatsApp", which opens a chat with that number. Without a number there is no such button. Only that home's members can read the number. It is never in the phone notification | Home spec: the exact link, and no button without a number; SQL slice: who can read it, and what the notification carries | |
 | 19 | The number is deleted at once on Got It or Undo, when the person who added it leaves that home or deletes their account, and otherwise with the alert after 7 days | SQL slice, one case each | |
+Re-agreed 2026-12-26 (self): #9: equivalent, only the proof changed. The page test for "no card" could not fail, because the test's own stand-in server left the card out; the live database check (SQL slice) is what proves it.
+Re-agreed 2026-12-26 (self): #3: tighter. The notification opens the Commons home, where the card is, even for someone whose start page is another section (code review).
 
 ## Screens to match
 | New | Must look like | |

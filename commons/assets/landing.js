@@ -599,9 +599,9 @@ function pnCardHtml(c){
     '<div class="txt"><span class="kicker">' + esc(jcT("hv2_k_todo")) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
     (c.m ? '<span class="meta">' + esc(c.m) + '</span>' : '') +
     '<div class="acts">' + (dir ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(jcDirectionsUrl(p.lat, p.lng)) + '">' + esc(jcT("ev_directions")) + '</a>' : '') +
+      (wa ? '<a class="btn ghost" target="_blank" rel="noopener noreferrer" data-parcel-wa href="' + esc(wa) + '">' + esc(jcT("cm_fy_parcel_wa")) + '</a>' : '') +
       '<button class="btn ghost" type="button" data-parcel-got="' + esc(p.id) + '" aria-label="' + esc(jcFmt("cm_fy_parcel_got_aria", { t: c.t })) + '"' +
-      (pn.busy[p.id] ? ' disabled' : '') + '>' + esc(jcT("cm_fy_parcel_got")) + '</button>' +
-      (wa ? '<a class="btn ghost" target="_blank" rel="noopener noreferrer" data-parcel-wa href="' + esc(wa) + '">' + esc(jcT("cm_fy_parcel_wa")) + '</a>' : '') + '</div>' +
+      (pn.busy[p.id] ? ' disabled' : '') + '>' + esc(jcT("cm_fy_parcel_got")) + '</button></div>' +
     (pn.err[p.id] ? '<p class="fyseenerr" role="alert">' + esc(jcT("cm_fy_parcel_err")) + '</p>' : '') + '</div></div></li>';
 }
 /* after Got It: the next card's first control, else the For You heading; after a failure, the button again */

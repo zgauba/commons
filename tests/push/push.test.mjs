@@ -125,13 +125,13 @@ test("payload: parcel alert, exact text, opens the Commons home, never says whic
                  village: "north", display_name: "Sample Neighbour", lat: 24.53, lng: 54.43 };   // none of it may show
   const tag = "parcel:" + UUID;
   assert.deepEqual(push.buildPayload([item], "en"),
-    { title: "Parcel for your home", body: "A neighbour has a parcel for you. Tap to see where.", url: "/", tag });
+    { title: "Parcel for your home", body: "A neighbour has a parcel for you. Tap to see where.", url: "/?from=parcel", tag });
   assert.deepEqual(push.buildPayload([item], "ar"),
-    { title: "طرد لمنزلك", body: "لدى أحد الجيران طرد لك. اضغط لمعرفة مكانه.", url: "/", tag });
+    { title: "طرد لمنزلك", body: "لدى أحد الجيران طرد لك. اضغط لمعرفة مكانه.", url: "/?from=parcel", tag });
   // a repeated row (n > 1) says the same; with something else waiting, only the count
   assert.equal(push.buildPayload([{ ...item, n: 3 }], "en").title, "Parcel for your home");
   assert.deepEqual(push.buildPayload([item, { ...item, id: 2 }], "en"),
-    { title: "Commons", body: "2 updates on Commons", url: "/", tag: "updates" });
+    { title: "Commons", body: "2 updates on Commons", url: "/?from=parcel", tag: "updates" });
   assert.deepEqual(push.buildPayload([{ ...item, ref: "//evil.com" }], "en"),
     { title: "Commons", body: "There's an update on Commons.", url: "/home/", tag: "updates" });
 });

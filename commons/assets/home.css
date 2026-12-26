@@ -52,7 +52,7 @@ a.fy, a.fy:visited, div.fy{display:flex; gap:12px; align-items:flex-start; min-h
   background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px; font-size:15px}
 a.fy:active{background:var(--jc-surface-2)}
 a.fy.missing{border:2px solid var(--jc-danger); padding:11px 13px}
-.fy.todo{border-color:var(--jc-warn)}
+a.fy.todo, a.fy.todo:visited, div.fy.todo{border-color:var(--jc-warn)}
 .fy .fybadge{flex:0 0 auto; width:40px; height:40px; border-radius:12px; background:var(--jc-surface-2);
   display:flex; align-items:center; justify-content:center}
 .fy.missing .fybadge .ico, .fy.missing .kicker{color:var(--jc-danger)}

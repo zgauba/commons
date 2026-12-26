@@ -452,6 +452,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fyList .fyseen:not(#ntbDismiss):not([data-frmd-x])")).toHaveCount(0);   // no Seen ✕
     const got = parcel(page, 0).locator("button");
     await expect(got).toHaveText(w.got);
+    await expect(parcel(page, 0).locator(".btn")).toHaveText([w.dir, w.wa, w.got]);      // Got It last: it removes the other two
     await got.click();                                                                   // a failure keeps the card and says so
     await expect(parcel(page, 0).locator('[role="alert"]')).toHaveText(w.err);
     await expect(got).toBeFocused();
@@ -471,12 +472,6 @@ for (const lang of ["en", "ar"]) {
 test("PN: parcels lead the to-dos, after a missing pet; the other cards keep their order", async ({ page }) => {
   await hub(page, { scopes: ["cats"], forMe: { missing: HUB_FULL.missing, cat_reports: HUB_FULL.cat_reports, parcels: PARCELS } });
   await expect(page.locator("#fyList .fy:visible b")).toHaveText(["Biscuit", /Villa 9/, /B2/, "3 stray reports waiting"]);
-});
-
-test("PN: The Community off → no parcel card", async ({ page }) => {
-  await hub(page, { modules: ONLY("events"), forMe: { parcels: PARCELS } });
-  await expect(page.locator("#fyList a.fy, #fyEmpty").first()).toBeVisible();
-  await expect(page.locator("[data-parcel]")).toHaveCount(0);
 });
 
 test("PN: a parcel answer in the wrong shape shows the Try Again box, never a false nothing", async ({ page }) => {

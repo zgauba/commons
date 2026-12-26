@@ -112,6 +112,10 @@ function localTime(at: string | null | undefined, t: { days: string[]; months: s
   return { day: `${t.days[d.getUTCDay()]} ${d.getUTCDate()} ${t.months[d.getUTCMonth()]}`, time: m[4] };
 }
 
+// The Commons home, where the parcel card is. The query matters: a bare "/" opens a person's own start page instead
+// (landing.js startPage).
+const PARCEL_URL = "/?from=parcel";
+
 // Built from the live rows the claim returns: the event's, court's or pet's name and a fixed sentence,
 // nothing about residents.
 export function buildPayload(items: Item[], lang: string): Payload {
@@ -120,7 +124,7 @@ export function buildPayload(items: Item[], lang: string): Payload {
   if (items.length !== 1) {
     const n = items.reduce((s, i) => s + Math.max(1, Math.floor(Number(i.n) || 1)), 0);
     // a parcel's card is only on the Commons home (For You), so a bundle holding one opens there, not My Home
-    const url = items.some((i) => i.kind === "parcel") ? "/" : "/home/";
+    const url = items.some((i) => i.kind === "parcel") ? PARCEL_URL : "/home/";
     return { title: t.brand, body: t.updates.replace("{n}", count(n)), url, tag: "updates" };
   }
   const it = items[0];
@@ -150,7 +154,7 @@ export function buildPayload(items: Item[], lang: string): Payload {
   }
   // PN: fixed words only; which home has it is on the card on the Commons home, behind sign-in
   if (it.kind === "parcel" && UUID.test(it.ref)) {
-    return { title: t.parcel_title, body: t.parcel, url: "/", tag: "parcel:" + it.ref };
+    return { title: t.parcel_title, body: t.parcel, url: PARCEL_URL, tag: "parcel:" + it.ref };
   }
   if (it.kind === "test") return { title: t.brand, body: t.test, url: "/home/", tag: "test" };
   return { title: t.brand, body: t.update, url: "/home/", tag: "updates" };   // a kind this file doesn't know yet
