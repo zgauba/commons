@@ -31,3 +31,13 @@ Chromium: sw + update 48 passed. WebKit: update 15 passed. Full suite: GitHub, o
 
 ## iPhone check (contract row 7)
 Zeeshan, 2026-12-26, on the branch's preview: "it works". The preview was built from `2279a39`. The commit after it (`8609907`: findings A, B, C) came later and is not in what was tapped. It changes `update.js` in two places: the used banner is cleared, and updates resume after 30 seconds. The worker (`sw.js`) changed after that only for a refused or missing link; the path of a real link, which is what was tapped, is the same. Row 8 repeats the check on commons.ae with everything in.
+
+## Code review, round 4 (2c09a6e): 0 critical, 0 high, 1 medium (3 above), 2 low, all accepted
+The refused-link fix is right; a real link's path is unchanged.
+
+## Independent check, round 2 (2c09a6e): 7 pass, 1 after the merge (row 8)
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=2c09a6eb02f8028282518c80c2ffca38ad68e69c contract=fbdb5380
+CODE-REVIEW: critical=0 high=0 medium=1 low=2 head=2c09a6eb02f8028282518c80c2ffca38ad68e69c
