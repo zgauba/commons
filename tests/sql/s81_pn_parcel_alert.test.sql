@@ -1,5 +1,5 @@
 -- s81 — PN: parcel alert (contract docs/plans/PN-contract.md rows 3–9, 13, 14).
---   P01–P06 privileges · P10–P19 sending, refusals · P20–P29 who sees it (rows 3, 4, 14) · P30–P35 same answer (row 5)
+--   P01–P06 privileges · P10–P19 sending, refusals · P20–P29 who sees it (rows 3, 4, 14) · P30–P39 same answer, empty homes (row 5)
 --   P40–P46 limits (row 6) · P50–P54 Undo (row 7) · P60–P69 Got It, 7 days, empty homes (row 8) · P70–P75 section off (row 9)
 --   P80–P89 the notification: due, night, expiry, re-check (row 13)
 -- Migration: 20261226140000_pn_parcel_alert.sql. Own communities (testville81p*), never a real community.
@@ -74,6 +74,7 @@ begin
   insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville81p', 'north', 'townhouse', '3') returning id into hc;
   insert into jc_homes (community_id, village_key, home_type, building, number_raw) values ('testville81p', 'north', 'apartment', 'Tower 1', '3') returning id into hd;
   insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville81p', 'north', 'villa', '9') returning id into hv;   -- nobody left
+  insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville81p', 'north', 'villa', '10');                      -- nobody left, and nobody comes
   insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville81px', 'north', 'villa', 'B 2') returning id into hx;
   insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville81pq', 'north', 'villa', '1') returning id into hqa;
   insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville81pq', 'north', 'villa', '2') returning id into hqb;
@@ -158,27 +159,45 @@ begin
     raise exception 'FAIL P26 apartment without a pin: %', v; end if;
   v := pg_temp.s81_send(b1, 'apartment', 'tower-1', '3');
   if jsonb_array_length(pg_temp.s81_cards(d1)) <> 1 then raise exception 'FAIL P27 to an apartment'; end if;
-  k := k + 8;
+  execute 'reset role'; update jc_homes set flags = flags || '{"pin_far": true}' where id = ha; execute 'set local role authenticated';
+  if not pg_temp.s81_cards(b1) @> jsonb_build_array(jsonb_build_object('id', al, 'number', 'A-1', 'lat', null, 'lng', null)) then
+    raise exception 'FAIL P28 a pin flagged as far away gives no Directions: %', pg_temp.s81_cards(b1); end if;
+  execute 'reset role'; update jc_homes set flags = flags - 'pin_far' where id = ha; execute 'set local role authenticated';
+  k := k + 9;
 
   -- ================= P30: the same answer either way (row 5) =================
   v := pg_temp.s81_send(a1, 'townhouse', null, '3');          -- home C: nobody has notifications
   if v is distinct from jsonb_build_object('ok', true, 'id', v ->> 'id') or jsonb_array_length(pg_temp.s81_cards(c1)) <> 1 then
     raise exception 'FAIL P30 a home without notifications: %', v; end if;
-  v := pg_temp.s81_send(a1, 'villa', null, '9');              -- home V: nobody left on Commons
+  v := pg_temp.s81_send(c1, 'villa', null, '9');              -- home V: nobody left on Commons
   al2 := (v ->> 'id')::uuid;
   if v is distinct from jsonb_build_object('ok', true, 'id', al2) or al2 is null then raise exception 'FAIL P31 an empty home answers differently: %', v; end if;
+  if (pg_temp.s81_send(c1, 'villa', null, '9') ->> 'id')::uuid is distinct from al2 then raise exception 'FAIL P32 sending twice tells an empty home apart'; end if;
+  perform pg_temp.s81_as(c1);
+  if jc_parcel_undo(al2) is distinct from '{"ok": true}'::jsonb then raise exception 'FAIL P33 undo answers the same too'; end if;
+  v := pg_temp.s81_send(c1, 'villa', null, '9');
+  if (v ->> 'id')::uuid is not distinct from al2 then raise exception 'FAIL P34 a new one after Undo, as anywhere'; end if;
+  al2 := (v ->> 'id')::uuid;
   execute 'reset role';
-  if (select count(*) from jc_push_queue where kind = 'parcel' and ref = al2::text) <> 0
-     or (select closed_at from jc_parcel_alerts where id = al2) is null then raise exception 'FAIL P32 empty home: stored closed'; end if;
+  if exists (select 1 from jc_push_queue where kind = 'parcel' and ref = al2::text)
+     or not exists (select 1 from jc_parcel_alerts where id = al2 and closed_at is null) then raise exception 'FAIL P35 stored open, nobody to notify'; end if;
   insert into jc_home_members (user_id, community_id, home_id, via) values (hl, 'testville81p', hv, 'claim');
+  if exists (select 1 from jc_parcel_alerts where to_home_id = hv) then raise exception 'FAIL P36 the first member arriving clears old alerts'; end if;
   execute 'set local role authenticated';
-  if pg_temp.s81_cards(hl) is distinct from '[]'::jsonb then raise exception 'FAIL P33 the next family sees the old alert'; end if;
-  perform pg_temp.s81_as(a1);
-  if jc_parcel_undo(al2) is distinct from '{"ok": true}'::jsonb then raise exception 'FAIL P34 undo answers the same too'; end if;
-  k := k + 5;
+  if pg_temp.s81_cards(hl) is distinct from '[]'::jsonb then raise exception 'FAIL P37 the next family sees the old alert'; end if;
+  v := pg_temp.s81_send(c1, 'villa', null, '9');
+  execute 'reset role';                                        -- a second member arriving, or the same home written again, clears nothing
+  insert into jc_home_members (user_id, community_id, home_id, via) values (oa, 'testville81p', hv, 'invite');
+  update jc_home_members set home_id = home_id where home_id = hv;
+  delete from jc_home_members where user_id = oa;
+  if not exists (select 1 from jc_parcel_alerts where id = (v ->> 'id')::uuid) then raise exception 'FAIL P38 a second member cleared it'; end if;
+  execute 'set local role authenticated';
+  v := pg_temp.s81_send(a1, 'villa', null, '10');
+  if v ->> 'ok' <> 'true' then raise exception 'FAIL P39 home 10'; end if;
+  k := k + 10;
 
   -- ================= P40: limits (row 6) =================
-  -- A has sent 3 (B, C, V). Again to B, from the other member: the same alert, not a second one, nobody told again
+  -- A has sent 3 (B, C, 10). Again to B, from the other member: the same alert, not a second one, nobody told again
   v := pg_temp.s81_send(a2, 'villa', null, 'B 2');
   execute 'reset role';
   if (v ->> 'id')::uuid is distinct from al or (select count(*) from jc_parcel_alerts where from_home_id = ha) <> 3
@@ -264,7 +283,17 @@ begin
      or (select error from jc_maintenance_log where job = 'records_purge' order by id desc limit 1) is not null then raise exception 'FAIL P69 the daily run'; end if;
   k := k + 10;
   -- one of two leaves: stays. The last one leaves: deleted, from the receiving side and the sending side
-  al := (v ->> 'id')::uuid;
+  -- one of two people with the push on leaves before it goes out: theirs is closed, the other's still goes
+  delete from jc_push_queue where kind = 'parcel' and user_id = b1;
+  insert into jc_push_subs (user_id, community_id, endpoint, p256dh, auth, lang) values (b3, 'testville81p', 'https://fcm.googleapis.com/fcm/send/s81p-b3', pk, au, 'en');
+  execute 'set local role authenticated';
+  perform pg_temp.s81_as(a1); perform jc_parcel_undo((v ->> 'id')::uuid);
+  al := (pg_temp.s81_send(a1, 'villa', null, 'B 2') ->> 'id')::uuid;
+  execute 'reset role';
+  perform jc_home_detach(b1, true);
+  if pg_temp.s81_claim(b1, al) is distinct from 'parcel_gone' then raise exception 'FAIL P6E the one who left still gets it'; end if;
+  if pg_temp.s81_claim(b3, al) is not null then raise exception 'FAIL P6F the one who stayed lost it'; end if;
+  k := k + 2;
   perform jc_home_detach(a2, true);
   if not exists (select 1 from jc_parcel_alerts where id = al) then raise exception 'FAIL P6A a member leaving is not the home emptying'; end if;
   perform jc_home_detach(a1, true);
@@ -338,6 +367,19 @@ begin
     raise exception 'FAIL P89 no notice'; end if;
   execute 'alter table jc_push_queue drop constraint s81_break';
   k := k + 10;
+
+  -- leaving and claiming the home again resets the sender's five, never the receiver's phone: 6 a day, the card still shows
+  delete from jc_push_queue where user_id = q2;
+  for i in 1..8 loop
+    perform jc_home_detach(q1, true);
+    insert into jc_home_members (user_id, community_id, home_id, via) values (q1, 'testville81pq', hqa, 'claim');
+    execute 'set local role authenticated';
+    v := pg_temp.s81_send(q1, 'villa', null, '2');
+    if v ->> 'ok' <> 'true' or pg_temp.s81_cards(q2) -> 0 ->> 'id' is distinct from v ->> 'id' then raise exception 'FAIL P8A the card, time %', i; end if;
+    execute 'reset role';
+    if (select count(*) from jc_push_queue where user_id = q2 and kind = 'parcel') <> least(i, 6) then raise exception 'FAIL P8B pushes after % alerts', i; end if;
+  end loop;
+  k := k + 2;
 
   -- leave nothing due for later slices (s6 asserts jc_health ok)
   delete from jc_push_queue where community_id like 'testville81p%';

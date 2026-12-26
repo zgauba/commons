@@ -3,17 +3,17 @@
 -- Deploy the Edge Function jc-push-send with the new text BEFORE this file; merge the app after it.
 --
 -- 1. jc_parcel_alerts: one row = one home has a parcel for another. Both homes, the sender's account, when it was sent,
---    when it was closed. closed_at covers Got It, Undo and "nobody lives there on Commons" alike: which one it was is
---    not kept. A closed row stays up to a day or so, only so the daily limit counts it. RLS on, no grants.
+--    when it was closed. closed_at covers Got It and Undo alike: which one it was is not kept. A closed row stays up to a day or so, only so the daily limit counts it. RLS on, no grants.
 -- 2. jc_parcel_send(village, type, building, number) → {ok, id}: the home as jc_directory_list shows it.
 --    MODULE_OFF (The Community or its homes off), NO_HOME, NOT_FOUND, OWN_HOME, PARCEL_LIMIT (5 per sending home in
 --    24 h, closed ones included). A second alert while one is open returns the open one and tells nobody again. The
 --    answer is the same whether the home has notifications, or anyone left on Commons (the directory lists empty homes
---    too): an alert to an empty home is stored closed, so the next family never sees it.
+--    too): an alert to an empty home is stored like any other, and trigger 3 deletes it when somebody moves in.
+--    One person gets at most 6 parcel pushes in 24 h, whoever sends; past that the card still shows, the phone is quiet.
 --    jc_parcel_undo(id): anyone in the sending home. jc_parcel_got(id): anyone in the receiving home. Both → {ok},
 --    both safe to repeat, NOT_FOUND for everybody else.
--- 3. Trigger jc_home_members_parcels: when a home's last member goes (jc_homes keeps its row), every alert from or to
---    it is deleted, however the member went.
+-- 3. Trigger jc_home_members_parcels: when a home's last member goes (jc_homes keeps its row), or its first member
+--    arrives, every alert from or to it is deleted, however they came or went: the next family never sees an old one.
 -- 4. Kind `parcel` (section community). Due a minute after sending so Undo can win, 07:00 at night; expires +24 h.
 -- 5. Bodies from live, changes marked PN:
 --      jc_push_claim(int)               md5 6f9dfee2…  re-check: open, still that person's home, homes shown
@@ -50,7 +50,7 @@ insert into public.jc_push_kinds (kind, module, scope, sort, has_ref) values ('p
 create function public.jc_parcel_send(p_village text, p_type text, p_building text, p_number text) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare v_user uuid; v_comm text; v_home uuid; v_to uuid; v_id uuid; v_lived boolean;
+declare v_user uuid; v_comm text; v_home uuid; v_to uuid; v_id uuid;
 begin
   select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
   perform jc_module_on(v_comm, 'community');
@@ -77,15 +77,16 @@ begin
   select id into v_id from jc_parcel_alerts where from_home_id = v_home and to_home_id = v_to and closed_at is null;
   if found then return jsonb_build_object('ok', true, 'id', v_id); end if;
 
-  v_lived := exists (select 1 from jc_home_members where home_id = v_to);
-  insert into jc_parcel_alerts (community_id, from_home_id, to_home_id, sender, closed_at)
-  values (v_comm, v_home, v_to, v_user, case when not v_lived then now() end) returning id into v_id;
+  insert into jc_parcel_alerts (community_id, from_home_id, to_home_id, sender)
+  values (v_comm, v_home, v_to, v_user) returning id into v_id;
   begin
     perform jc_private.push_enqueue(m.user_id, v_comm, 'parcel', v_id::text,
                                     jc_private.push_due_at(v_comm, now() + interval '1 minute'), now() + interval '24 hours')
        from jc_home_members m join jc_push_prefs p on p.user_id = m.user_id
       where m.home_id = v_to and m.community_id = v_comm and 'parcel' = any (p.kinds)
         and exists (select 1 from jc_push_subs s where s.user_id = m.user_id)
+        and (select count(*) from jc_push_queue q where q.user_id = m.user_id and q.kind = 'parcel'
+                and q.created_at > now() - interval '24 hours') < 6                -- leaving and claiming again resets the sender's five, not this
       order by m.user_id;
   exception when others then                                                       -- the card still shows
     perform jc_private.push_fail(v_comm, 'parcel', null, null, sqlstate);
@@ -125,19 +126,27 @@ revoke execute on function public.jc_parcel_send(text, text, text, text), public
 grant execute on function public.jc_parcel_send(text, text, text, text), public.jc_parcel_undo(uuid), public.jc_parcel_got(uuid)
   to authenticated;
 
--- ---------- 3. an empty home keeps no alerts ----------
+-- ---------- 3. an empty home keeps no alerts, a new family starts with none ----------
 create function jc_private.parcels_home_empty_trg() returns trigger
 language plpgsql security definer set search_path = public, pg_temp
 as $$
+declare v_old uuid; v_new uuid;
 begin
-  perform 1 from jc_homes where id = old.home_id for no key update;   -- two last members going at once: the second sees the first gone
-  if not exists (select 1 from jc_home_members where home_id = old.home_id) then
-    delete from jc_parcel_alerts where from_home_id = old.home_id or to_home_id = old.home_id;
+  if tg_op <> 'INSERT' then v_old := old.home_id; end if;
+  if tg_op <> 'DELETE' then v_new := new.home_id; end if;
+  if v_old is not distinct from v_new then return null; end if;
+  -- same order as jc_parcel_send; two last members going (or two first ones coming) at once: the second sees the first
+  perform 1 from jc_homes where id in (v_old, v_new) order by id for no key update;
+  if v_old is not null and not exists (select 1 from jc_home_members where home_id = v_old) then
+    delete from jc_parcel_alerts where from_home_id = v_old or to_home_id = v_old;
+  end if;
+  if v_new is not null and not exists (select 1 from jc_home_members where home_id = v_new and user_id <> new.user_id) then
+    delete from jc_parcel_alerts where from_home_id = v_new or to_home_id = v_new;
   end if;
   return null;
 end;
 $$;
-create trigger jc_home_members_parcels after delete or update of home_id on public.jc_home_members
+create trigger jc_home_members_parcels after insert or delete or update of home_id on public.jc_home_members
   for each row execute function jc_private.parcels_home_empty_trg();
 revoke execute on function jc_private.parcels_home_empty_trg() from public, anon, authenticated, service_role;
 
@@ -476,7 +485,9 @@ begin
     begin
       select coalesce(jsonb_agg(jsonb_build_object('id', pa.id, 'at', pa.created_at, 'village', fh.village_key,
                                                    'type', fh.home_type, 'building', fh.building,
-                                                   'number', fh.number_raw, 'lat', fh.lat, 'lng', fh.lng)
+                                                   'number', fh.number_raw,
+                                                   'lat', case when fh.flags ? 'pin_far' then null else fh.lat end,      -- a doubtful pin: no Directions
+                                                   'lng', case when fh.flags ? 'pin_far' then null else fh.lng end)
                                 order by pa.created_at desc, pa.id), '[]'::jsonb)
         into v_parcels
         from jc_parcel_alerts pa join jc_homes fh on fh.id = pa.from_home_id
