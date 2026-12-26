@@ -1,6 +1,6 @@
 # NTF-a database and security review, 2026-12-26
 
-Migration `20261226130000_ntfa_courts_pets_push.sql`, the sender's texts (`jc-push-send/push.ts`) and their tests. Contract: `docs/plans/NTF-a-contract.md`. Reviewers: `database-reviewer` and `security-reviewer`, three rounds each, reading only.
+Migration `20261226130000_ntfa_courts_pets_push.sql`, the sender's texts (`jc-push-send/push.ts`) and their tests. Contract: `docs/plans/NTF-a-contract.md`. Reviewers: `database-reviewer` and `security-reviewer`, four rounds each, reading only (the fourth covers the changes made after the code review, `5b37ac5..3a88ea2`).
 
 **Open at the end: 0 critical, 0 high.** Every critical or high finding was fixed, none accepted.
 
@@ -22,8 +22,13 @@ Migration `20261226130000_ntfa_courts_pets_push.sql`, the sender's texts (`jc-pu
 | 13 | LOW | A row left over from an outage blocked a new alert | Fixed: closed first (N39e) |
 | 14 | LOW | Up to 5 "was seen" notifications per pet a day from one neighbour | Accepted: the existing sighting limits hold |
 | 15 | LOW | No index for the reminder scan; no "found" when the alert is mid-send; missing alerts wait behind a large event round | Accepted at this size |
+| 16 | LOW (database, round 4) | If the sender breaks in the evening, its waiting rows move to 07:00, so App Health can look fine overnight until about 07:30 | Accepted: nothing is wrongly sent, and it shows again in the morning |
+| 17 | LOW (database, round 4) | The comment above the night rule says out-of-date rows are closed at 07:00; they may stay unsent in the queue until the next claim or the 7-day clean-up | Accepted: wording only, never sent; the applied file stays as rehearsed |
 
 Also found while building, not by a reviewer: an organizer cancelling **one** booking wasn't covered. Fixed (N01).
 
 ## Rehearsal (rolled back; nothing left on live)
-Migration checksum `899dc5c5…` (sha256). Full suite with the migration: 2,035 + 2,154 = **4,189 checks**, all passed (4,107 before NTF-a). People who chose before the migration: passed. Undo, then `main`'s own push tests: 223 passed. Afterwards live had none of the new objects, no test communities or users, and both replaced functions unchanged.
+Migration checksum `73f63972…` (sha256). Full suite with the migration: 2,035 + 2,157 = **4,192 checks**, all passed (4,107 before NTF-a). People who chose before the migration: passed. Undo, then `main`'s own push tests: 223 passed. Afterwards live had none of the new objects, no test communities or users, and both replaced functions unchanged.
+
+## Live, 2026-12-26
+Sender deployed first (`jc-push-send` version 2, downloaded again and identical to this branch; a call without the nonce gets 403). Then the migration in one transaction with its history row. The full suite again, without the migration file: 2,035 + 2,157 = 4,192 checks, all passed. Three triggers and `jc-push-bookings` on; the one account with notifications kept its four choices and gained the five; nobody signed out can call the new function. Security advisors: the same five categories.
