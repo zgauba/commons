@@ -196,7 +196,7 @@ Object.assign(JC_HELP.text, {
           "Three tabs:",
           ["ul", [
             "{{mh_tab_household}}: your home, its pin and details, the people in it, and {{mh_invite}}.",
-            "{{mh_tab_app}}: the app: {{mh_organizer}}, your bottom bar and start page, notifications, {{fb_title}}.",
+            "{{mh_tab_app}}: the app: {{mh_organizer}}, notifications, your bottom bar and start page, {{fb_title}}.",
             "{{mh_tab_account}}: you." ]],
           "In {{mh_tab_household}}, at the top:",
           ["ul", [
@@ -237,26 +237,26 @@ Object.assign(JC_HELP.text, {
               "The last community admin is asked to add another admin first.",
               "You can still delete: tap {{mh_delete_anyway}}." ]] ]] ] },
         { id: "app", h: "The app", b: [
-          "In {{mh_tab_app}}:",
+          "In {{mh_tab_app}}, each row opens its own screen, and Back returns to the list:",
           ["ul", [
             ["{{mh_organizer}} (only if you have an organizer role) opens {{adm_title}}.", [
               "Given a community admin code? Tap {{mh_have_code}} at the bottom of {{mh_tab_app}}." ]],
-            ["{{set_title}}: choose the buttons in your bottom bar and the page Commons opens on.", [
-              "{{inst_title}} is inside it." ]],
             ["{{wp_title}}: turn notifications on or off on this phone, and choose which ones.", [ "See also: [[notifications]]." ]],
+            ["{{mha_bar}}: choose the buttons in your bottom bar and the page Commons opens on.", [
+              "{{inst_title}} is inside it." ]],
             ["{{fb_title}}: send an idea, a problem, a request or a question.", [
               "Pick what it is about in {{fbr_reason}}.",
               "A request, such as {{fbr_reason_event_request}}, also reaches the admins of that section. You can ask only about sections that are on.",
               "Choose whether you may be contacted ({{fbr_ask_contact}}): No, your account email, a WhatsApp number with the country code, or both." ]] ]] ] },
         { id: "bottom-bar", h: "Your bottom bar", b: [
           ["ul", [
-            "Under {{set_title}}, choose up to 4 buttons for the bar at the bottom, and their order.",
+            "In {{tab_my_home}} → {{mh_tab_app}} → {{mha_bar}}, choose up to 4 buttons for the bar at the bottom, and their order.",
             "{{tab_my_home}} is the only button that is always there, last.",
             "Organizers can hide or move {{tab_admin}} like any other button. It is on by default, and the {{tab_admin}} tile on the Commons home always opens {{adm_title}}.",
             "Tap {{set_save}} to keep your choice." ]] ] },
         { id: "start-page", h: "Your start page", b: [
           ["ul", [
-            "{{set_start}} sets which page Commons opens on.",
+            "{{set_start}}, on the same screen as your bottom bar, sets which page Commons opens on.",
             ["It doesn't change:", [
               "A link to an event still opens that event.",
               "The Commons button always shows the Commons home." ]] ]] ] },
@@ -302,7 +302,7 @@ Object.assign(JC_HELP.text, {
           "ثلاث تبويبات:",
           ["ul", [
             "{{mh_tab_household}}: منزلك ودبوسه وتفاصيله، ومن يعيش فيه، و{{mh_invite}}.",
-            "{{mh_tab_app}}: {{mh_organizer}} وشريطك السفلي وصفحة البداية والإشعارات و{{fb_title}}.",
+            "{{mh_tab_app}}: {{mh_organizer}} والإشعارات وشريطك السفلي وصفحة البداية و{{fb_title}}.",
             "{{mh_tab_account}}: أنت." ]],
           "في {{mh_tab_household}}، في الأعلى:",
           ["ul", [
@@ -343,26 +343,26 @@ Object.assign(JC_HELP.text, {
               "يُطلب من آخر مشرف للمجتمع أن يضيف مشرفاً آخر أولاً.",
               "ويمكنك مع ذلك الحذف: اضغط {{mh_delete_anyway}}." ]] ]] ] },
         { id: "app", h: "التطبيق", b: [
-          "في {{mh_tab_app}}:",
+          "في {{mh_tab_app}}، يفتح كل صف شاشته الخاصة، وزر الرجوع يعيدك إلى القائمة:",
           ["ul", [
             ["{{mh_organizer}} (إن كان لديك دور منظّم) يفتح {{adm_title}}.", [
               "لديك رمز مشرف المجتمع؟ اضغط {{mh_have_code}} أسفل {{mh_tab_app}}." ]],
-            ["{{set_title}}: اختر أزرار شريطك السفلي والصفحة التي يفتح عليها كومنز.", [
-              "{{inst_title}} موجود بداخله." ]],
             ["{{wp_title}}: شغّل الإشعارات أو أوقفها على هذا الهاتف واختر أنواعها.", [ "انظر أيضاً: [[notifications]]." ]],
+            ["{{mha_bar}}: اختر أزرار شريطك السفلي والصفحة التي يفتح عليها كومنز.", [
+              "{{inst_title}} موجود بداخله." ]],
             ["{{fb_title}}: أرسل فكرة أو مشكلة أو طلباً أو سؤالاً.", [
               "اختر موضوعها في {{fbr_reason}}.",
               "الطلب، مثل {{fbr_reason_event_request}}، يصل أيضاً إلى مشرفي ذلك القسم. ولا يمكنك الطلب إلا من الأقسام المفعّلة.",
               "اختر هل يمكن التواصل معك ({{fbr_ask_contact}}): لا، أو بريد حسابك، أو رقم واتساب مع رمز الدولة، أو كلاهما." ]] ]] ] },
         { id: "bottom-bar", h: "شريطك السفلي", b: [
           ["ul", [
-            "تحت {{set_title}} اختر حتى 4 أزرار للشريط أسفل الشاشة، وترتيبها.",
+            "في {{tab_my_home}} ← {{mh_tab_app}} ← {{mha_bar}}، اختر حتى 4 أزرار للشريط أسفل الشاشة، وترتيبها.",
             "{{tab_my_home}} هو الزر الوحيد الذي يظهر دائماً، في آخرها.",
             "يستطيع المنظّمون إخفاء {{tab_admin}} أو نقله كأي زر آخر. وهو ظاهر افتراضياً، وبطاقة {{tab_admin}} في الصفحة الرئيسية لكومنز تفتح {{adm_title}} دائماً.",
             "اضغط {{set_save}} لحفظ اختيارك." ]] ] },
         { id: "start-page", h: "صفحة البداية", b: [
           ["ul", [
-            "{{set_start}} يحدد الصفحة التي يفتح عليها كومنز.",
+            "{{set_start}}، في شاشة شريطك السفلي نفسها، يحدد الصفحة التي يفتح عليها كومنز.",
             ["لا يغيّر:", [
               "الرابط إلى فعالية يفتح الفعالية دائماً.",
               "زر كومنز يعرض دائماً الصفحة الرئيسية." ]] ]] ] },

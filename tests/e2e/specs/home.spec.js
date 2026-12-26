@@ -284,23 +284,20 @@ test("invite outcomes: over the cap → pending; dead link → explained", async
   await expect(page.locator("#msg")).toHaveText("This invite link isn't valid anymore. Ask for a new one.");
 });
 
-test("the Commons home's bar link (#bar), old or new, opens App at the Bottom Bar section", async ({ page }) => {
+test("the Commons home's bar link (#bar), old or new, opens App's Bottom Bar & Start Page screen", async ({ page }) => {
   const hb = homeBackend(MEMBER);
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
-  const top = async () => (await page.locator("#shellSec").boundingBox()).y;    // the section's top, from the screen's top
-  await page.goto("home/?tab=app");                                              // control: no #bar, no scroll
-  await expect(page.locator("#saveShell")).toBeAttached();
-  expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  expect(await top()).toBeGreaterThan(100);                                      // below the header and the tab row
+  await page.goto("home/?tab=app");                                              // control: no #bar, the list
+  await expect(page.locator("#appBar")).toBeVisible();
+  await expect(page.locator("#saveShell")).toHaveCount(0);
   for (const link of ["home/?tab=app#bar", "home/?tab=account#bar"]) {           // APP: the old Account link still lands
     await page.goto("./");                                                       // a fresh load, as from the Commons home
     await page.goto(link);
-    await expect(page.locator("#mh-app")).toHaveAttribute("aria-selected", "true");
-    await expect(page.locator("#shellSec h2")).toHaveText("Bottom bar and start page");
-    await expect.poll(top).toBeLessThan(40);                                     // the section starts at the top of the screen
-    expect(await page.evaluate(() => window.scrollY), link).toBeGreaterThan(0);
-    await expect(page).toHaveURL(/\/home\/\?tab=app$/);                        // the fragment is dropped, once
+    await expect(page.locator("#view h1")).toHaveText("Bottom Bar & Start Page");
+    await expect(page.locator("#view h1")).toBeInViewport();
+    await expect(page.locator("#shellSec")).toBeVisible();
+    await expect(page).toHaveURL(/\/home\/\?tab=app#bar$/);                    // the address names the screen (MHA)
   }
 });
 

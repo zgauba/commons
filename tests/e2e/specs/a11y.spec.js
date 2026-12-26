@@ -34,13 +34,16 @@ const SCREENS = [
   ["event with a look (pins)", "events/?id=" + PINS_ID + "&tab=list", "member", '[role="tabpanel"]'],
   ["My Home", "home/", "member", '[role="tabpanel"]'],
   ["My Home · household", "home/?tab=household", "member", '[role="tabpanel"]'],
-  ["My Home · App + Settings", "home/?tab=app", "member", "#shellSec"],
+  ["My Home · App", "home/?tab=app", "member", "#appRows"],
+  ["My Home · App · Notifications", "home/?tab=app#notifications", "member", "#pushSec"],
+  ["My Home · App · Bottom Bar", "home/?tab=app#bar", "member", "#shellSec"],
+  ["My Home · App · Feedback", "home/?tab=app#feedback", "member", "#fbForm"],
   ["Organizer Tools · events", "admin/?tab=events", "community-admin", '[role="tabpanel"]'],
   ["Organizer Tools · banner", "admin/?tab=banner", "community-admin", "#bannerText"],
   ["Organizer Tools · community", "admin/?tab=community", "community-admin", '[role="tabpanel"]'],
   ["account (signed out)", "account/", "anon", "#email"],
 ];
-const AR = ["hub", "event · list", "My Home · account + Settings", "Organizer Tools · community"];
+const AR = ["hub", "event · list", "My Home · App", "My Home · App · Notifications", "My Home · App · Bottom Bar", "My Home · App · Feedback", "Organizer Tools · community"];
 
 for (const lang of ["en", "ar"]) {
   for (const [name, path, persona, ready] of SCREENS) {

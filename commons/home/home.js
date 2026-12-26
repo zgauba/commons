@@ -11,9 +11,12 @@ var INVITE = params.get("invite");
 if (INVITE && !/^[A-Za-z0-9_-]{16,64}$/.test(INVITE)) INVITE = null;
 var VIEW = params.get("view");
 var MH_TABS = ["household", "app", "account"];   /* MH3: the old Home tab is part of Household; ?tab=home falls back to it */
-/* APP: the bar, notifications and feedback live on the App tab. Their #fragments open App whatever ?tab= says, so
-   links made before the move (the Account tab's old #fragments, home/#feedback) still land there; the address then reads ?tab=app. */
-if (/^#(bar|notifications|feedback)$/.test(location.hash)) {
+/* MHA: the App tab is a list of rows; notifications, the bar and feedback each open their own screen, named by the
+   address's #fragment. A fragment opens its screen whatever ?tab= says, so links made before the move (the Account tab's
+   old #fragments, home/#feedback) still land there; it stays in the address, so a reload keeps the screen. */
+function appHash(h){ var m = /^#(bar|notifications|feedback)$/.exec(h); return m ? m[1] : null; }
+var appScreen = appHash(location.hash);   /* null = the list */
+if (appScreen) {
   params.set("tab", "app");
   try { history.replaceState(null, "", "?" + params.toString() + location.hash); } catch(e){}
 }
@@ -51,9 +54,54 @@ function show(name, arg){
   current = name;
   jcHelp(helpKey());
   var refocus = jcFocusKeep();
+  jcBack(name === "myhome" && mhTab === "app" && appScreen ? function(){ appGo(null); } : null, "back");
   VIEWS[name](arg);
+  holdReload();
   refocus();
 }
+
+/* MHA: open one of the App tab's screens, or its list (null). linked: from a link rather than its row, so the feedback
+   link starts in the message box. replaceState, like the tabs: the phone's own back leaves My Home. */
+var APP_ROW = { notifications: "appPush", bar: "appBar", feedback: "appFb" };
+function appGo(screen, linked){
+  var from = appScreen;
+  if (el("dname")) draftName = el("dname").value;   /* a link tapped on Account: as in the tab switch */
+  mhTab = "app"; appScreen = screen;
+  jcSetUrl("tab=app" + (screen ? "#" + screen : ""));
+  show("myhome");
+  window.scrollTo(0, 0);
+  var t = !screen ? el(APP_ROW[from]) : linked && screen === "feedback" ? el("fbBody") : document.querySelector("#view h1");
+  if (!t) return;
+  if (t.tagName === "H1") t.tabIndex = -1;
+  t.focus();
+}
+/* a link to one of the screens from any My Home tab (the footer's Ideas & Feedback, the red bell's window) loads nothing,
+   so nothing unsaved is lost; an invite or ?view= link still loads: only the start-up code reads those */
+function appLand(screen){
+  if (current !== "myhome" || (jcConsentNeeded(me()) && jcGoConsentScreen())) return;
+  if (el("ntbBellSheet")) el("ntbBellSheet").remove();
+  appGo(screen, true);
+}
+document.addEventListener("click", function(e){
+  var a = e.target.closest && e.target.closest("a[href]");
+  if (!a || current !== "myhome" || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (a.origin + a.pathname !== location.origin + location.pathname || !appHash(a.hash)) return;
+  var q = new URLSearchParams(a.search);
+  if (q.has("invite") || q.has("view")) return;
+  e.preventDefault();
+  appLand(appHash(a.hash));
+});
+window.addEventListener("hashchange", function(){
+  if (appHash(location.hash)) appLand(appHash(location.hash));
+  else if (!location.hash && current === "myhome" && mhTab === "app" && appScreen) appGo(null);
+});
+/* an unsaved bar or a half-written message whose screen is closed still stops the auto-update's reload (update.js);
+   while its own screen is open, #shellSec's mark or the filled text box does */
+function holdReload(){
+  var held = (!el("shellSec") && shellDirty()) || (!el("fbForm") && jcFb.text.trim() !== "");
+  if (held) el("view").setAttribute("data-no-autoreload", ""); else el("view").removeAttribute("data-no-autoreload");
+}
+window.addEventListener("jc-feedback-settled", holdReload);   /* Send, then Back before the reply */
 
 /* HLF: the "?" (and footer Help) per screen: claiming / editing the home and the pin have their own Help sections */
 function helpKey(){ return current === "claim" || current === "edit" ? "claim" : current === "pin" ? "pin" : current === "loop" ? "loop"
@@ -142,17 +190,15 @@ var VIEWS = {
         '</div>' +
         '<div class="section" id="historySec" hidden><h2>' + esc(jcT("mh_history")) + '</h2><div class="panel" id="history"></div></div>';
     } else if (mhTab === "app") {
-      /* APP (Zeeshan 2026-12-20): Organizer Tools, the bottom bar, notifications, Ideas & Feedback, in that order.
-         Organizers: their own button first; anyone else: a quiet link at the bottom, so a newly given code still has
-         a way in (Zee, 2026-11-06). The same rule as Organizer Tools' own door (admin.js canEnter): any admin role. */
+      /* MHA (Zeeshan 2026-12-26): rows, as Organizer Tools → Community. Organizer Tools for organizers only; anyone else
+         gets a quiet link under the list, so a newly given code still has a way in (Zee, 2026-11-06). The same rule as
+         Organizer Tools' own door (admin.js canEnter): any admin role. */
       var organizer = jcIsAdmin(m);
-      body =
-        (organizer ? '<a class="btn" id="toAdmin" href="../admin/">' + esc(jcT("mh_organizer")) + '</a>' : '') +
-        shellHtml() +
-        pushHtml() +
-        /* T5.3 feedback, FBR: the shared form (assets/feedback.js): the reason, contact permission, who reads it */
-        '<div class="section" id="feedback"><h2>' + esc(jcT("fb_title")) + '</h2>' +
-          jcFeedbackInline({ cfg: cfg, page: "home", email: acct.email || state.email || "" }) + '</div>' +
+      body = '<ul class="setrows" id="appRows">' +
+          (organizer ? jcSetRowHtml("toAdmin", jcT("mh_organizer"), jcT("mha_org_d")) : '') +
+          jcSetRowHtml(APP_ROW.notifications, jcT("wp_title"), jcT("mha_push_d")) +
+          jcSetRowHtml(APP_ROW.bar, jcT("mha_bar"), jcT("mha_bar_d")) +
+          jcSetRowHtml(APP_ROW.feedback, jcT("fb_title"), jcT("mha_fb_d")) + '</ul>' +
         (organizer ? '' : '<p class="help orglink"><a id="toAdmin" href="../admin/">' + esc(jcT("mh_have_code")) + '</a></p>');
     } else if (mhTab === "account") {
       body =
@@ -180,15 +226,23 @@ var VIEWS = {
           '</div>' +
         '</div>';
     }
-    el("view").innerHTML =
+    var screen = mhTab === "app" ? appScreen : null;
+    var head = function(k){ return '<h1>' + esc(jcT(k)) + '</h1>' + msgBox(); };
+    if (screen) el("view").innerHTML =
+      screen === "notifications" ? head("wp_title") + pushHtml()
+      : screen === "bar" ? head("mha_bar") + shellHtml()
+      /* T5.3 feedback, FBR: the shared form (assets/feedback.js): the reason, contact permission, who reads it */
+      : '<div id="feedback">' + head("fb_title") + '<div class="section">' +
+          jcFeedbackInline({ cfg: cfg, page: "home", email: acct.email || state.email || "" }) + '</div></div>';
+    else el("view").innerHTML =
       '<h1 class="sr-only">' + esc(jcT("mh_title")) + '</h1>' +     /* the screen's name for screen readers */
       jcTabsHtml("mh-", MH_TABS, mhTab, function(t){ return jcT("mh_tab_" + t); }, jcT("mh_title"), "mhPanel") +
       msgBox() + '<div ' + jcTabPanel("mh-", mhTab, "mhPanel") + '>' + body + '</div>';
-    jcTabsWire("mh-", MH_TABS, function(t){
+    if (!screen) jcTabsWire("mh-", MH_TABS, function(t){
       /* RCN: owed terms leave only Account open here (its Delete Account); another tab is the consent screen */
       if (t !== "account" && jcConsentNeeded(state && state.me) && jcGoConsentScreen()) return;
       if (el("dname")) draftName = el("dname").value;   /* an unsaved name survives a tab switch */
-      mhTab = t;
+      mhTab = t; appScreen = null;
       jcSetUrl(t === "household" ? null : "tab=" + t);
       show("myhome");
     });
@@ -209,7 +263,9 @@ var VIEWS = {
         state.me = m2; show("myhome"); showOk(jcT("mh_saved"));
       }, function(e){ busy("saveName", false); showErr(e.code); });
     });
-    wireFeedback();
+    if (organizer) on("toAdmin", function(){ location.href = "../admin/"; });
+    Object.keys(APP_ROW).forEach(function(k){ on(APP_ROW[k], function(){ appGo(k); }); });
+    jcFeedbackWire();   /* the draft lives in assets/feedback.js: it survives Back, a tab and a language switch */
     wireShell();
     wirePush();
     pushLoad();
@@ -406,7 +462,7 @@ function loadHistory(){
   }, function(){ /* module off or offline: nothing to show */ });
 }
 
-/* ---------- R3a: bottom bar + start page (App tab) ----------
+/* ---------- R3a: bottom bar + start page (App tab, its own screen) ----------
    The draft lives here, not in the DOM: the switches are buttons, so unsaved choices must survive a
    tab switch and a language toggle by hand (like draftName). While unsaved, the section carries
    data-no-autoreload, so an update shows the banner instead of reloading. */
@@ -435,7 +491,7 @@ function shellHtml(){
   if (!shellDraft) shellDraft = shellFromSaved();
   var d = shellDraft, starts = shellOffered(me()).concat("home");
   var checked = jcDestOk(d.start, me(), cfg) ? d.start : "commons";
-  return '<div class="section" id="shellSec"' + (shellDirty() ? ' data-no-autoreload' : '') + '><h2>' + esc(jcT("set_title")) + '</h2>' +
+  return '<div class="section" id="shellSec"' + (shellDirty() ? ' data-no-autoreload' : '') + '>' +
     '<div class="panel"><p class="help">' + esc(jcFmt("set_help", { n: jcBarMax(me()) })) + '</p>' +
       '<ol class="shellrows">' + d.order.map(function(k, i){ return shellLi(k, i, d); }).join("") +
         '<li class="fixed"><span class="nm">' + jcIcon("house", 20) + '<span>' + esc(jcT("tab_my_home")) + '</span></span>' +
@@ -457,11 +513,6 @@ function shellMsg(ok, text){ var m = el("shellMsg"); if (m) { m.className = "msg
 function wireShell(){
   var sec = el("shellSec");
   if (!sec) return;
-  /* the Commons home's "My Home → App" link lands on this section, not the top (Zeeshan 2026-12-15) */
-  if (location.hash === "#bar") {
-    sec.scrollIntoView();
-    jcSetUrl(location.search.slice(1) || null);   /* drops the #fragment; once, not on every redraw */
-  }
   sec.addEventListener("click", function(e){
     var b = e.target.closest ? e.target.closest("button[data-act]") : null;
     if (!b || b.disabled) return;
@@ -521,6 +572,7 @@ function saveShell(){
     state.me = JC_ME = m;
     shellDraft = null;
     paint();                                  /* the bar, redrawn from what was saved */
+    holdReload();
     var sec = el("shellSec");
     if (!sec) return;
     sec.outerHTML = shellHtml();              /* only this section: the reader keeps their place (review) */
@@ -530,7 +582,7 @@ function saveShell(){
   }, function(e){ busy("saveShell", false); shellMsg(false, jcErrText(e)); });
 }
 
-/* ---------- WP-b: Notifications (App tab, below the bottom bar) ----------
+/* ---------- WP-b: Notifications (App tab, its own screen) ----------
    pushSt = jc_push_status for this device ({ public_key, this_device, devices, kinds }), read once per page load
    (pushLoad), which also re-syncs an existing subscription. The section redraws on its own (pushPaint), so a
    half-edited bottom bar or typed name elsewhere is untouched. Same panel and switch rows as #shellSec. */
@@ -578,7 +630,7 @@ function pushHtml(){
     var have = g.kinds.filter(function(k){ return on.indexOf(k) >= 0; }).length, all = have === g.kinds.length;
     var title = jcT("wp_mod_" + g.key), dis = pushBusy ? ' disabled' : '';
     return '<ol class="shellrows pushgroup" data-mod="' + g.key + '"><li class="modhead"><span class="nm">' + jcIcon(g.icon, 20) +
-      '<div><h3 class="pushmod">' + esc(title) + '</h3>' +
+      '<div><h2 class="pushmod">' + esc(title) + '</h2>' +
       (have && !all ? '<span class="help pushsome" id="pushSome-' + g.key + '">' + esc(jcT("wp_some_on")) + '</span>' : '') + '</div></span>' +
       '<button type="button" class="sw" role="switch" data-mod="' + g.key + '" aria-checked="' + all + '"' + (have && !all ? ' aria-describedby="pushSome-' + g.key + '"' : '') + ' aria-label="' +
       esc(jcT("wp_mod_all").replace("{m}", title)) + '"' + dis + '>' + esc(jcT(all ? "wp_sw_on" : "wp_sw_off")) + '</button></li>' +
@@ -592,7 +644,7 @@ function pushHtml(){
   /* WP-c: Send Me a Test (jc_push_test queues a test for this person's devices; the sender runs every minute) */
   if (here) body += '<div class="row"><button class="btn ghost" type="button" id="pushTest"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_test")) + '</button>' +
     '<button class="btn ghost" type="button" id="pushOff"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_off")) + '</button></div>';
-  return '<div class="section" id="pushSec"><h2>' + esc(jcT("wp_title")) + '</h2><div class="panel">' + body +
+  return '<div class="section" id="pushSec"><div class="panel">' + body +
     '<p class="msg" id="pushMsg" role="alert"></p></div></div>';
 }
 function pushPaint(ok, text, focusSel){
@@ -618,11 +670,6 @@ function pushFail(fallback){
 function wirePush(){
   jcInstallWire();
   if (!pushInstallWatch) { pushInstallWatch = true; jcInstallOnChange(function(){ if (!pushBusy) pushPaint(); }); }
-  /* the For You card's link (AHS) lands on this section, not the top */
-  if (location.hash === "#notifications" && el("pushSec")) {
-    el("pushSec").scrollIntoView();
-    jcSetUrl(location.search.slice(1) || null);
-  }
   on("pushOn", function(){
     if (pushBusy) return;
     /* first device of an account that never chose kinds → every kind it may have, On (jcPushTurnOnFirst, push.js) */
@@ -679,16 +726,6 @@ function wirePush(){
       pushPaint(true, jcT("wp_saved"), sel);
     }, function(err){ pushBusy = false; pushPaint(false, jcErrText(err), sel); });
   });
-}
-
-/* ---------- feedback (T5.3; FBR: the form and its draft live in assets/feedback.js) ---------- */
-function wireFeedback(){
-  if (!el("fbForm")) return;
-  jcFeedbackWire();                        /* the draft survives a language switch / tab change */
-  if (location.hash === "#feedback") {
-    el("feedback").scrollIntoView(); el("fbBody").focus();
-    jcSetUrl(location.search.slice(1) || null);   /* drops the #fragment; once, not on every redraw */
-  }
 }
 
 function doInvite(){
@@ -855,6 +892,7 @@ jcState().then(function(s){
     if (mhTab === "account" && jcConsentNeeded(s.me)) return show("myhome");
     if (!home()) return show("claim");
     show(VIEW === "pin" || !home().pin_set_at ? "pin" : "myhome");
+    if (el("fbBody")) el("fbBody").focus();   /* the feedback link lands in the message box */
   });
 }, function(e){
   el("view").innerHTML = '<div class="panel">' + msgBox() + '</div>';

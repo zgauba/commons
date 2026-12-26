@@ -33,7 +33,7 @@ function shellBackend(opts = {}) {
 const bar = (page) => page.locator("#tabbar a").evaluateAll((as) => as.map((a) => a.dataset.tab));
 const settings = (page) => page.locator("#shellSec li[data-dest]").evaluateAll((ls) => ls.map((l) => l.dataset.dest));
 async function openSettings(page) {
-  await page.goto("home/?tab=app");
+  await page.goto("home/?tab=app#bar");
   await expect(page.locator("#shellSec")).toBeVisible();
 }
 // Pretend the not-yet-built pages exist (the registry's page:false → true), served from the real nav.js.
@@ -310,20 +310,22 @@ test("unsaved choices survive a tab switch and a language toggle; a deploy shows
   await expect(page.locator("#shellSec")).not.toHaveAttribute("data-no-autoreload", "");
   await page.locator('#shellSec li[data-dest="events"] [data-act="up"]').click();
   await page.locator("#start-events").check();
-  await page.locator("#mh-account").click();                               // APP: the name is on Account, the bar on App
+  const toAccount = async () => { await page.locator("#jcBackBtn").click(); await page.locator("#mh-account").click(); };
+  const toBar = async () => { await page.locator("#mh-app").click(); await page.locator("#appBar").click(); };
+  await toAccount();                                                       // APP: the name is on Account, the bar on App
   await page.locator("#dname").fill("Draft");
-  await page.locator("#mh-app").click();
-  await page.locator("#mh-account").click();
+  await toBar();
+  await toAccount();
   await page.locator("#langBtn").click();
   await expect(page.locator("#dname")).toHaveValue("Draft");
-  await page.locator("#mh-app").click();
+  await toBar();
   await expect.poll(() => settings(page)).toEqual(["events", "commons"]);
   await expect(page.locator("#start-events")).toBeChecked();
   await page.locator("#langBtn").click();
-  await page.locator("#mh-account").click();
+  await toAccount();
   await page.locator("#dname").fill("");                                    // only the Settings change is unsaved now
   await page.locator("#dname").blur();
-  await page.locator("#mh-app").click();
+  await toBar();
   await expect(page.locator("#shellSec")).toHaveAttribute("data-no-autoreload", "");
   await page.evaluate(() => { window.__before = true; });
   await expect.poll(() => heads).toBeGreaterThan(0);                        // the first check saw the old version
@@ -339,7 +341,7 @@ test("Arabic: Settings, install help and the bar in Arabic, right to left", asyn
   await signIn(page);
   await openSettings(page);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-  await expect(page.locator("#shellSec h2")).toHaveText("الشريط السفلي وصفحة البداية");
+  await expect(page.locator("#view h1")).toHaveText("الشريط السفلي وصفحة البداية");
   await expect(page.locator('#shellSec li[data-dest="admin"] .nm')).toHaveText("التنظيم");
   await expect(page.locator("#shellSec .panel > p.help").first()).toContainText("حتى 4 أزرار");   // {n} filled in
   await expect(page.locator('#shellSec li[data-dest="events"] [data-act="toggle"]')).toHaveText("ظاهر");

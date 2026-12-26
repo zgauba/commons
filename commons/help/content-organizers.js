@@ -15,8 +15,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Everyone is a resident first; a role adds tools.",
             ["{{adm_title}} is the {{tab_admin}} button in the bottom bar and the {{tab_admin}} tile on the Commons home.", [
-              "It is also the {{mh_organizer}} button in {{tab_my_home}} → {{mh_tab_app}}.",
-              "You can hide the bottom-bar button in {{tab_my_home}} → {{mh_tab_app}} → {{set_title}}; the tile stays.",
+              "It is also the {{mh_organizer}} row in {{tab_my_home}} → {{mh_tab_app}}.",
+              "You can hide the bottom-bar button in {{tab_my_home}} → {{mh_tab_app}} → {{mha_bar}}; the tile stays.",
               "It shows only what your role allows." ]] ]] ] },
         { id: "community-admin", h: "Community admins", b: [
           ["say", "adm_ad_can_community"] ] },
@@ -135,8 +135,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "الكل ساكن أولاً؛ والدور يضيف أدوات.",
             ["{{adm_title}} هي زر {{tab_admin}} في الشريط السفلي وبطاقة {{tab_admin}} في الصفحة الرئيسية لكومنز.", [
-              "وهي أيضاً زر {{mh_organizer}} في {{tab_my_home}} ← {{mh_tab_app}}.",
-              "يمكنك إخفاء زر الشريط السفلي من {{tab_my_home}} ← {{mh_tab_app}} ← {{set_title}}؛ وتبقى البطاقة.",
+              "وهي أيضاً صف {{mh_organizer}} في {{tab_my_home}} ← {{mh_tab_app}}.",
+              "يمكنك إخفاء زر الشريط السفلي من {{tab_my_home}} ← {{mh_tab_app}} ← {{mha_bar}}؛ وتبقى البطاقة.",
               "تعرض ما يسمح به دورك فقط." ]] ]] ] },
         { id: "community-admin", h: "مشرفو المجتمع", b: [
           ["say", "adm_ad_can_community"] ] },

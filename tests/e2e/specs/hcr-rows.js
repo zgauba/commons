@@ -81,8 +81,8 @@ shared("HCR-11", "acct_no_home", { gone: ["next update"], now: ["claim your home
 
 help("HCR-12", "organizers/community", "feedback", { gone: ["so you can follow up"], now: ["Only the person who runs Commons sees this", "{{fbr_rq_title}}"] },
   { gone: ["لتتمكن من المتابعة"], now: ["لا يرى هذا إلا من يدير كومنز", "{{fbr_rq_title}}"] });
-help("HCR-13", "organizers", "levels", { gone: ["button in Settings"], now: ["{{mh_tab_app}} → {{set_title}}"] },
-  { gone: ["من الإعدادات"], now: ["{{mh_tab_app}} ← {{set_title}}"] });
+help("HCR-13", "organizers", "levels", { gone: ["button in Settings"], now: ["{{mh_tab_app}} → {{mha_bar}}"] },
+  { gone: ["من الإعدادات"], now: ["{{mh_tab_app}} ← {{mha_bar}}"] });
 help("HCR-14", "organizers/community", "info-pages", { gone: ["{{adm_ci_hidden}}"], now: ["{{adm_ci_hide}}", "{{adm_ci_show}}"] },
   { gone: ["{{adm_ci_hidden}}"], now: ["{{adm_ci_hide}}", "{{adm_ci_show}}"] });
 help("HCR-15", "notifications", "for-you", { gone: ["The card stays there until you tap {{inb_seen}}."], now: ["until it no longer applies"] },
