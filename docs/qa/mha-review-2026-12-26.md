@@ -23,3 +23,9 @@ Seen, not from this change: on Bottom Bar & Start Page at 375 px, "Marketplace" 
 
 ## Tests after the fixes
 `app-tab`, `home`, `feedback`, `fbr`, `shell`, `rcn`: 170 passed (Chromium). `.claude/verify.sh` green.
+
+## Second code review (code-reviewer, at cdc3820)
+0 critical, 0 high, 0 medium, the 1 accepted low. All fixes confirmed; `app-tab`, `feedback`, `fbr`, `ntb-bell`, `rcn`: 118 passed.
+
+## A random failure found on GitHub (not from this change)
+`cats.spec.js` "IM-4 Show" read the server call straight after the tap, before the page had sent it. Fixed: it waits for the repaint first, as "IM-4 Hide" does. A search of the specs found no other test that does this.
