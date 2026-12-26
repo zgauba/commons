@@ -96,6 +96,7 @@ printf 'ALERT_TO=owner@example.com\nRESEND_KEY=re_fake\n' > "$T/conf"
 cat > "$T/bin/curl" <<'EOS'
 #!/bin/bash
 # stub Resend: HTTP 403 with a body that echoes the address
+printf '%s\n' "$@" > "${0%/*}/../curl-args"
 a="$*"; body='{"statusCode":403,"message":"The owner@example.com address is not verified"}'
 case "$a" in *"-o /dev/null"*) ;; *) echo "$body" ;; esac
 case "$a" in *"-w"*) printf '403' ;; esac
@@ -105,5 +106,9 @@ PATH="$T/bin:$PATH" bash "$T/alert-test.sh" "$T/log" "$T/status" "$T/conf" >/dev
 if grep -q 'owner@example.com' "$T/status" "$T/log"; then r="address leaked: $(cat "$T/status")"
 elif grep -q 'ALERT FAILED' "$T/status"; then r=ok; else r="no ALERT FAILED line: $(cat "$T/status")"; fi
 check "R4 Resend error body is not logged (status only)" "$r"
+
+# --- LGL: the alert is sent from the verified commons.ae domain (the Resend test sender reaches only the account owner) ---
+grep -q '"from": "Commons <backup@commons.ae>"' "$T/curl-args" && r=ok || r="sent $(grep -o '"from": "[^"]*"' "$T/curl-args")"
+check "LGL alert is sent from Commons <backup@commons.ae>" "$r"
 
 echo; echo "$PASS passed, $FAILN failed"; [ "$FAILN" = 0 ]

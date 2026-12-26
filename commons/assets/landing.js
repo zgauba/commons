@@ -328,9 +328,20 @@ function forYouHtml(){
     return '<ul class="foryou" id="fyList">' + list + '</ul>' + btn + fail;
   }
   if (fail) return fail;
-  var todo = !!(fy.d && fy.d.cat_reports && typeof fy.d.cat_reports === "object"), mk = fyOn("marketplace") || fyOn("borrow");
   return '<div class="fyempty" id="fyEmpty">' + FY_CHECK + '<div><b>' + esc(jcT("hv2_fy_empty_t")) + '</b><p>' +
-    esc(jcT("hv2_fy_empty_m" + (todo ? "_todo" : "") + (mk ? "_mk" : ""))) + '</p></div></div>';
+    esc(fyEmptyLine()) + '</p></div></div>';
+}
+/* LGL: what can show up here, naming only the sections that are on */
+function fyEmptyLine(){
+  var on = ["events", "bookings", "pets"].filter(fyOn);
+  if (fy.d && fy.d.cat_reports && typeof fy.d.cat_reports === "object") on.push("todo");
+  if (fyOn("marketplace") || fyOn("borrow")) on.push("listings");
+  if (!on.length) return jcT("hv2_fy_empty_none");
+  if (on.length === 1 && on[0] === "events") return jcT("hv2_fy_empty_m");
+  if (on.length === 1) on.push("other");
+  return jcT("hv2_fy_open_" + on[0]) + on.slice(1).map(function(k, i, rest){
+    return jcT(i === rest.length - 1 ? "hv2_fy_and" : "hv2_fy_sep") + jcT("hv2_fy_then_" + k);
+  }).join("") + jcT("hv2_fy_end");
 }
 function renderForYou(){
   var box = el("foryou");

@@ -581,7 +581,8 @@ Object.assign(JC_HELP.text, {
               "A title and an optional description.",
               "The price in AED.",
               "Up to 4 photos. They are made smaller on your phone and their location data is removed." ]],
-            "Keep faces, house numbers and car plates out of photos." ]],
+            ["In photos:", [
+              "No children's names or faces, and no one else without their consent. Keep house numbers and car plates out." ]] ]],
           "What happens next:",
           ["ul", [
             ["Members who open your listing see:", [
@@ -653,7 +654,8 @@ Object.assign(JC_HELP.text, {
               "العنوان ووصفاً اختيارياً.",
               "السعر بالدرهم.",
               "حتى 4 صور. تُصغَّر الصور على هاتفك وتُزال بيانات موقعها." ]],
-            "ابعد الوجوه وأرقام المنازل ولوحات السيارات عن الصور." ]],
+            ["في الصور:", [
+              "لا تُظهر أسماء الأطفال أو وجوههم، ولا أي شخص آخر دون موافقته. أبقِ أرقام المنازل ولوحات السيارات خارج الصورة." ]] ]],
           "ما يحدث بعد ذلك:",
           ["ul", [
             ["يرى الأعضاء الذين يفتحون إعلانك:", [

@@ -576,7 +576,8 @@ VIEWS.edit = function(){
       }).join("") +
       (n < 4 ? '<input type="file" id="mkPhotoIn" class="sr-only" accept="image/*"' + (mkBusy ? ' disabled' : '') + '>' +
                '<div class="row"><label class="btn ghost" id="mkPhotoPick" for="mkPhotoIn">' + esc(jcT("mk_photo_add")) + '</label></div>' : '') +
-      '</div><p class="help" id="mkPhotoHelp" role="status">' + esc(f.shrinking ? jcT("working") : jcT("mk_photo_help")) + '</p></fieldset>' +
+      '</div><p class="help" id="mkPhotoHelp" role="status">' + esc(f.shrinking ? jcT("working") : jcT("mk_photo_help")) + '</p>' +
+      '<p class="help" id="mkPhotoRule">' + esc(jcT("leg_photo_rule")) + '</p></fieldset>' +
     '<label>' + esc(jcT("mk_number")) + '<input type="tel" id="mkNumber" autocomplete="tel" dir="ltr" maxlength="24" required aria-describedby="mkNumberWho"></label>' +
     '<p class="help" id="mkNumberWho">' + esc(jcFmt("mk_number_disclosure", { c: comm })) + '</p>' +
     '<p class="notice" id="mkBanned">' + esc(jcT("mk_banned")) + '</p>' +
