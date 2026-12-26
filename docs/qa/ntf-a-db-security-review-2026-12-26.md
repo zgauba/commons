@@ -32,3 +32,5 @@ Migration checksum `73f63972…` (sha256). Full suite with the migration: 2,035 
 
 ## Live, 2026-12-26
 Sender deployed first (`jc-push-send` version 2, downloaded again and identical to this branch; a call without the nonce gets 403). Then the migration in one transaction with its history row. The full suite again, without the migration file: 2,035 + 2,157 = 4,192 checks, all passed. Three triggers and `jc-push-bookings` on; the one account with notifications kept its four choices and gained the five; nobody signed out can call the new function. Security advisors: the same five categories.
+
+Later the same day s80 gained N79 (an event reminder queued before 07:00 waits until 07:00) and the suite ran on live again: 2,035 + 2,158 = 4,193 checks, all passed. Raw output: `docs/qa/ntf-a/sql-live-output.txt`.

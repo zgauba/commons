@@ -477,7 +477,19 @@ begin
     raise exception 'FAIL N78a due by day, claimed at night: %', (select jsonb_agg(to_jsonb(q)) from jc_push_queue q where user_id = q2); end if;
   if not exists (select 1 from jc_push_queue where user_id = q2 and kind = 'test' and claimed_at = now()) then
     raise exception 'FAIL N78b a test is handed out at night'; end if;
-  k := k + 8;
+  -- event_starting, the ninth kind: only an event 90 to 160 minutes away is queued, so stand at 05:xx, with a start after 07:00
+  o := 5 - h; if o < -12 then o := o + 24; end if;
+  s := case when o > 0 then 'Etc/GMT-' || o when o < 0 then 'Etc/GMT+' || (-o) else 'Etc/GMT' end;
+  update jc_communities set tz = s where id = 'testville80q';
+  t := ((now() at time zone s)::date + time '07:00') at time zone s;
+  insert into jc_events (community_id, slug, title_en, status, signups_open, payload_schema, starts_at) values
+    ('testville80q', 's80-e', 'Breakfast', 'live', false, '{"fields": {}}', now() + interval '150 minutes') returning id into evn;
+  insert into jc_event_entries (event_id, community_id, home_id, status) values (evn, 'testville80q', hq, 'in');
+  perform jc_private.push_starting_scan();
+  if (select array_agg(not_before) from jc_push_queue where kind = 'event_starting' and ref = evn::text) is distinct from array[t] then
+    raise exception 'FAIL N79 starting soon, queued before 07:00, waits until 07:00: %', (select jsonb_agg(to_jsonb(q)) from jc_push_queue q where ref = evn::text); end if;
+  update jc_communities set tz = tz_q where id = 'testville80q';
+  k := k + 9;
 
   -- ================= row 4: a queue failure never stops a save =================
   delete from jc_push_queue where community_id like 'testville80%';
