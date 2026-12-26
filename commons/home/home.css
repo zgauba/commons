@@ -40,7 +40,7 @@
 /* WPG: notification groups (a module's heading row + its kind rows) */
 .pushgroup + .pushgroup{margin-top:14px}
 .shellrows li.modhead{background:var(--jc-surface); border-color:var(--jc-accent)}
-.shellrows .pushmod{margin:0; font-size:16px}
+.shellrows .pushmod{margin:0; font-size:16px; letter-spacing:normal; text-transform:none; color:inherit}
 .shellrows .pushsome{margin:0; font-size:12.5px; font-weight:400}
 .shellrows li.pushkind{margin-inline-start:14px}
 .install .helplist{font-size:14px}
@@ -48,9 +48,6 @@
 /* R5b-1: My Pets link (icon + label) */
 #toPets{display:flex; align-items:center; justify-content:center; gap:8px}
 #toPets .ico{color:var(--jc-accent)}
-
-/* lands here from the Commons home (#bar): a gap above the heading, never flush with the screen edge */
-#shellSec{scroll-margin-top:12px}
 
 /* APP: four My Home tabs at 320px fill the row to the pixel (284 of 284, EN and AR); Linux WebKit draws them 16px wider
    (CI, 2026-12-22), and so would a larger system font. Headroom on purpose: narrower side padding and gap below 360px. */
