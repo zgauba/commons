@@ -38,6 +38,7 @@ Re-agreed 2026-12-26 (self): #1, #3, #12: after the security and database review
 Re-agreed 2026-12-26 (self): #8: someone who has switched every notification off keeps everything off. Tighter: keeps an earlier choice the first version would have changed.
 Re-agreed 2026-12-26 (self): #1, #3, #12: after the code review, a cancellation is sent at once instead of after 5 minutes, so a home whose booking starts within minutes is told too; the night rule also holds when the sender runs late, not only when a notification is queued; the reminder line now says 07:00 itself is included. Tighter: more cases told, no late-night leak.
 Re-agreed 2026-12-26 (self): #12: one more screen, the last sign-up step (Stay in the loop): its line named only events, and Turn On there covers every section that is on, so it now lists those sections. Tighter: "what we send" is also true where people first switch it on.
+Re-agreed 2026-12-26 (Zeeshan): #1, #2, #3, #4, #8, #9, #12: asked "do you accept the limit of two missing-pet alerts a day and the database test results, and want me to merge the notifications PR once the remaining checks are clean?", he answered "yes". So a third pet from one home or one person in a day alerts nobody's phone (it still shows in Pets), and the live database results (`docs/qa/ntf-a/sql-live-output.txt`, 4,193 checks) are accepted for these rows. The "when" lines sit behind a tap because of the sections he asked for in #15; he was told this in the same question and didn't object.
 
 ## What the screen says
 | Notification | Line under its name |
