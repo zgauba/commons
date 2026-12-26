@@ -68,3 +68,63 @@ Disputes: none
 Evaluator line: NOT READY head=824c2a74462ce00e31e8c0a6ffc0f92c5c2229b1 contract=c10aeaf3
 
 Row 12: N79 added. Rows 1, 2, 3, 4, 8, 9: the raw database output is saved in `docs/qa/ntf-a/sql-live-output.txt` for Zeeshan.
+
+## Fourth code review (code-reviewer, at 1a6cb32, then 77d2533)
+0 findings.
+
+## Evaluator — NTF-a, round 2 (final), 2026-12-26, HEAD 77d2533, contract d9ceda40
+Repo: (local path)
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Each of the five goes to exactly the right people | HUMAN | `weaker re-agreement: a third missing pet in a day from one home or one person reaches nobody (agreed table: "Everyone with it on, except the pet's own home")`; new proof: not run, it needs the live database. The migration's missing-pet trigger does stop at two other pets in 24 h |
+| 2 | What stopped being true is never sent | HUMAN | Proof needs the live database; not run. Read only: `jc_push_claim` re-checks booking, pet, sighting and section before sending |
+| 3 | Nobody is flooded | HUMAN | Proof needs the live database; not run |
+| 4 | A queue failure never stops a save, and shows in App Health | HUMAN | Proof needs the live database; not run. Read only: each trigger has its own exception block that calls `push_fail` |
+| 5 | Phone text matches the table, nothing private | PASS | `node --test` in `tests/push` → "pass 13, fail 0", including "the five Courts and Pets kinds, exact text, address and tag, EN and AR". I read `jc_push_claim`: per item it returns only id, kind, ref, n, titles, species and local start, plus the person's device records |
+| 6 | Tapping opens the right screen | PASS | Same Node run for the addresses. `push.spec.js:529` "the addresses a booking or pet notification opens…" passed in Chromium and WebKit: My Bookings shows the cancelled booking, and Luna's page opens rather than the list |
+| 7 | Bookings and Pets groups, switches, survives reload | PASS | `push-groups.spec.js` passed in both browsers, including "a group shows only when its section is on" and "…the choice survives a reload" (en, ar) |
+| 8 | Existing users gain the five, keep choices | HUMAN | Proof needs the live database (before/after probe around the migration); not run |
+| 9 | Events notifications and Send Me a Test as before | HUMAN | Local parts pass: `tests/push` 13/13 and `push.spec.js` in both browsers. s58, s59 and s60 need the live database; not run. Their diffs weaken no assertion |
+| 10 | Help lists the five, same names as the switches | PASS | `hlp-help.spec.js` passed, including "NTF-a: Help lists every notification with the screen's own words, EN and AR" (Chromium only, tagged @nobrowser). My own Help pictures, EN and AR, show all five under Bookings and Pets |
+| 11 | Notifications looks like today's, with more groups | PASS | I took new pictures of origin/main and this HEAD, EN and AR, at 320 and 375 px. Panel, outlined headings, indented rows, switches and bottom buttons are the same. New: the night sentence, a count instead of "Some on", chevrons, "when" lines and two groups. Sideways overflow is 0 in all |
+| 12 | Screen says what is sent and when, and it is true | HUMAN | `weaker re-agreement: the "when" lines are hidden until a section is opened`; new proof: the screen half passes, the SQL half was not run (live database). `push.spec.js:483` (en, ar) checks all nine lines and the night sentence before and after Turn On, in both browsers; `ahs-signup.spec.js` passed. Round 1's FAIL is closed on paper: s80 N79 now asserts that `event_starting` queued before 07:00 waits until 07:00 |
+| 13 | Digest rule written in the roadmap | PASS | The digest entry in `docs/plans/ROADMAP.md` says the settings list what is in the email, which day and about what time it comes, and that no email is sent when there is nothing to say |
+| 14 | Post-merge: arrives on Zeeshan's phone in e2e | DEFERRED | Needs a real phone after merge |
+| 15 | Section headings open and close | PASS | `push-groups.spec.js:163` (closed at start, two open at once, tap, Enter, Space, switch works while closed) and `:201` (open group survives a save) passed in both browsers. Arabic is covered by `:124` and `:233`. My closed and open pictures at 320 and 375 px, EN and AR, show "2 of 3 on" |
+
+PASS 7 · FAIL 0 · DEFERRED 1 · HUMAN 7 · CI-LATER 0 → NOT READY
+
+**Why it is not READY:** nothing failed. Seven rows are HUMAN, and HUMAN blocks READY whatever the contract's `Re-agreed` line says. My rules bar the live database, and only Zeeshan can accept a weaker contract.
+
+**What Zeeshan must accept**
+- **Rows 1, 2, 3, 4, 8, 9 and the SQL half of 12:** the live database results. The saved output shows two parts ending in `ALL_TESTS_PASSED` (2035 and 2158 checks). It was saved by the builder and I did not reproduce it. It covers the test slices only. The before/after probe for row 8 has no raw output there, only the builder's written result.
+- **Row 1:** the limit of two missing pets a day.
+- **Row 12:** the "when" lines sitting behind a tap.
+
+**His answer in the session record (context for the merge decision, not evidence for a verdict)**
+- At 06:49:48Z he was asked to accept the two-pet limit and the database results, and to merge once the remaining checks were clean. His "yes" is recorded at 06:59:21Z.
+- **Small inaccuracy in the contract:** it says he was told about the hidden "when" lines "in the same question". That was in the earlier 06:46:24Z message, not in the 06:49 question it quotes.
+
+**Contract checks**
+- **Intent check:** PASS on record for hash 46687408, the contract as added in 82109a0, repo zgauba/commons.
+- **Agreed rows:** Check cells 1–14 are unchanged, no row was removed and no kind of proof was weakened. The bar changes are in the tables those rows point to.
+- **Since round 1:** only docs and `tests/sql/s80_ntfa_courts_pets_push.test.sql` changed. `.github/` is unchanged on the branch.
+- **Test diffs:** I found no weakened assertion in the changed tests. The landing test now waits for the card to be visible, with its size checks kept.
+
+**Pictures:** `(local path)` (`base-closed-*`, `branch-closed-*`, `branch-open-*`, `helpn-*`). app-check on main has no Notifications flow, so I used my own script with the repo's stubs. In the two Arabic open pictures the fixed bottom bar covers part of the last Pets row, an effect of capturing a tall element. The repo is unchanged and the Playwright lock is released.
+
+Proofs run (each once): `node --test` in tests/push · `npx playwright test push-groups.spec.js push.spec.js ahs-signup.spec.js hlp-help.spec.js --project=mobile --project=webkit --workers=2` → 332 passed, exit 0 · own picture scripts (Notifications before/after, Help) · git comparisons · CI checks read: all 15 checks on PR 225 pass; run 51912505595 was built from 77d2533: e2e shards 971 + 970 passed, e2e-webkit shards 632 + 632 + 631 passed, no failed or flaky lines in the logs; push-tests 13 passed, 0 failed
+Possible flakes: none
+Re-agreed rows: #1 weaker (HUMAN; self, then Zeeshan named) · #2, #4, #9 equivalent (Zeeshan named; Check and proof unchanged) · #3 tighter (self, then Zeeshan named) · #8 equivalent (self, then Zeeshan named) · #12 weaker (HUMAN; self and Zeeshan named) · #7, #11 equivalent (named in the #15 line) · #15 tighter (new row, Zeeshan named)
+Disputes: none
+
+## What Zeeshan accepted
+Nothing failed in round 2. Its seven HUMAN rows are the live database results, the two-pets-a-day limit and the "when" lines behind a tap. He answered "yes" to accepting the limit and the database results and merging once the remaining checks were clean, then typed "merge zgauba/commons#225".
+
+Correction to the contract's last Re-agreed line: he was told about the "when" lines in the message just before the quoted question, not in the question itself. The contract is left as the evaluator judged it. Row 8's before/after probe has no raw output saved, only its written result; on live, the one account with notifications kept its four choices and gained the five.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=77d2533870a094cacac730a3c94182aadb07f247 contract=d9ceda40
+CODE-REVIEW: critical=0 high=0 head=77d2533870a094cacac730a3c94182aadb07f247
