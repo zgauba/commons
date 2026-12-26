@@ -14,13 +14,13 @@ self.skipWaiting();
 
 function jcRoot() { return self.registration.scope; }
 
-/* a same-origin page to open, else the app's root: never another site, never javascript: */
+/* a same-origin page to open, else null: never another site, never javascript: */
 function jcSafeUrl(u) {
-  if (typeof u !== "string" || !u) return jcRoot();
+  if (typeof u !== "string" || !u) return null;
   try {
     var x = new URL(u, self.location.origin);
-    return x.origin === self.location.origin && (x.protocol === "https:" || x.protocol === "http:") ? x.href : jcRoot();
-  } catch (e) { return jcRoot(); }
+    return x.origin === self.location.origin && (x.protocol === "https:" || x.protocol === "http:") ? x.href : null;
+  } catch (e) { return null; }
 }
 
 function jcText(v, max) { return typeof v === "string" ? v.slice(0, max) : ""; }
@@ -30,7 +30,7 @@ function jcPushView(data) {
   var p = null;
   try { p = data ? data.json() : null; } catch (e) { p = null; }
   var title = p && typeof p === "object" ? jcText(p.title, 120) : "";
-  if (!title) return { title: "Commons", options: { body: "", tag: "commons", icon: new URL("assets/app-icons/icon-192.png", jcRoot()).href, data: { url: jcRoot() } } };
+  if (!title) return { title: "Commons", options: { body: "", tag: "commons", icon: new URL("assets/app-icons/icon-192.png", jcRoot()).href, data: { url: null } } };
   return { title: title, options: {
     body: jcText(p.body, 400),
     tag: jcText(p.tag, 120) || "commons",
@@ -78,13 +78,18 @@ function jcGo(win, target) {
   });
 }
 
+/* nowhere to go (no link, or a refused one): bring the open page forward and leave it where it is */
+function jcShow(win) {
+  return new Promise(function (done) { done(win.focus()); }).catch(function () { return self.clients.openWindow(jcRoot()); });
+}
+
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
   var target = jcSafeUrl(event.notification.data && event.notification.data.url);
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
     for (var i = 0; i < list.length; i++) {
-      if (new URL(list[i].url).origin === self.location.origin) return jcGo(list[i], target);
+      if (new URL(list[i].url).origin === self.location.origin) return target ? jcGo(list[i], target) : jcShow(list[i]);
     }
-    return self.clients.openWindow(target);
+    return self.clients.openWindow(target || jcRoot());
   }));
 });

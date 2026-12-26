@@ -20,8 +20,14 @@ Change: a tapped notification opens its page when Commons is already open (`docs
 | B | The "under the banner" test could pass without its guard | Fixed: fails 5 of 5 with the guard removed |
 | C | Updates stay off if the page was never left (offline) | Fixed: they resume after 30 seconds. No test |
 
+## Code review, round 3 (89c70c8): 0 critical, 0 high, 1 medium (3 above), 2 low
+A, B and C confirmed fixed, nothing new. Low: ticked boxes and picked photos (6 above, accepted); the 30-second reset has no test (accepted: it only matters offline).
+
+## Independent check, round 1 (89c70c8): row 4 failed
+With a page open, a refused link took that page to the homepage; the plan says it moves nothing. Fixed in `sw.js`: a refused or missing link now only brings the open page forward. With no page open, the app root opens as before. Two older test lines expected the app root to be stored with the notification; they now expect no link. Seven tests added.
+
 ## Tests on this Mac
-Chromium: sw + update 41 passed. WebKit: update 15 passed. Full suite: GitHub, on the PR.
+Chromium: sw + update 48 passed. WebKit: update 15 passed. Full suite: GitHub, on the PR.
 
 ## iPhone check (contract row 7)
-Zeeshan, 2026-12-26, on the branch's preview: "it works". The preview was built from `2279a39`. The commit after it (`8609907`: findings A, B, C) came later and is not in what was tapped. It changes `update.js` in two places: the used banner is cleared, and updates resume after 30 seconds. The worker (`sw.js`) is the same. Row 8 repeats the check on commons.ae with everything in.
+Zeeshan, 2026-12-26, on the branch's preview: "it works". The preview was built from `2279a39`. The commit after it (`8609907`: findings A, B, C) came later and is not in what was tapped. It changes `update.js` in two places: the used banner is cleared, and updates resume after 30 seconds. The worker (`sw.js`) changed after that only for a refused or missing link; the path of a real link, which is what was tapped, is the same. Row 8 repeats the check on commons.ae with everything in.

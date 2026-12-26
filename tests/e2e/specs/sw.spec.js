@@ -80,14 +80,14 @@ test.describe("sw.js (web push worker)", () => {
       expect(w.shown).toHaveLength(1);
       expect(w.shown[0].title).toBe("Commons");
       expect(w.shown[0].options.icon).toBe(ORIGIN + "/assets/app-icons/icon-192.png");
-      expect(w.shown[0].options.data.url).toBe(ORIGIN + "/");
+      expect(w.shown[0].options.data.url).toBe(null);     // nowhere in particular: the tap decides
     });
   }
 
-  test("a push whose url is another site keeps the app root instead", { tag: "@nobrowser" }, async () => {
+  test("a push whose url is another site doesn't keep it", { tag: "@nobrowser" }, async () => {
     const w = load();
     await w.push(json({ title: "T", body: "B", url: "https://evil.example/x", tag: "t" }));
-    expect(w.shown[0].options.data.url).toBe(ORIGIN + "/");
+    expect(w.shown[0].options.data.url).toBe(null);
   });
 
   test("tap with no Commons window open: opens the url", { tag: "@nobrowser" }, async () => {
@@ -152,6 +152,31 @@ test.describe("sw.js (web push worker)", () => {
       expect(w.opened).toEqual([ORIGIN + "/"]);
     });
   }
+
+  // the whole way, push then tap, with a page open: it comes forward and stays where it is
+  for (const bad of ["https://evil.example/x", "javascript:alert(1)", "data:text/html,hi", "http://[", undefined]) {
+    test(`a refused or missing link (${bad}) moves no open page`, { tag: "@nobrowser" }, async () => {
+      const w = load([{ url: ORIGIN + "/events/?id=1" }], { answers: true });
+      await w.push(json({ title: "T", body: "B", url: bad, tag: "t" }));
+      await w.click(w.shown[0].options.data.url);
+      await w.click(bad);
+      expect(w.steps).toEqual(["focus", "focus"]);       // never asked, never navigated
+      expect(w.opened).toEqual([]);
+    });
+  }
+
+  test("a refused link when the page can't be brought forward: opens the app root", { tag: "@nobrowser" }, async () => {
+    const w = load([{ url: ORIGIN + "/events/?id=1" }], { answers: true, focus: "reject" });
+    await w.click("https://evil.example/x");
+    expect(w.steps).toEqual(["focus"]);
+    expect(w.opened).toEqual([ORIGIN + "/"]);
+  });
+
+  test("the homepage is a real link: an open page is taken there", { tag: "@nobrowser" }, async () => {
+    const w = load([{ url: ORIGIN + "/events/?id=1" }], { answers: true });
+    await w.click(ORIGIN + "/");
+    expect(w.asked.map((m) => m.url)).toEqual([ORIGIN + "/"]);
+  });
 });
 
 // The real worker and a real page, in a real browser. Chromium only (Playwright drives no other engine's workers), hence
