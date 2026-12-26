@@ -238,8 +238,17 @@ test.describe("a notification tapped while the page is open", () => {
     await tap(page, new URL("../help/", page.url()).href);
     await expect(page.locator("#jcOpen")).toBeVisible();
     await page.locator("#email").fill("");
+    let loads = 0;
+    page.on("request", (r) => { if (r.isNavigationRequest()) loads++; });
     await comeBack(page);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));   // a reload has asked for the page by now
+    expect(loads).toBe(0);
     expect(await same(page)).toBe(true);
     await expect(page.locator("#jcOpen")).toBeVisible();
+    // the notification opened, then Back to this page kept alive: the banner is done with, and the waiting update runs
+    const loaded = page.waitForEvent("load", { timeout: 5000 });
+    await page.evaluate(() => { window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); document.dispatchEvent(new Event("visibilitychange")); });
+    await loaded;
+    await expect(page.locator("#jcOpen")).toHaveCount(0);
   });
 });

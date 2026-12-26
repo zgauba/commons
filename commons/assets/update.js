@@ -71,8 +71,12 @@
   }
 
   var leaving = false;    /* on the way to a tapped notification's page: a reload now would cancel that */
-  function leave(url){ leaving = true; location.assign(url); }
-  window.addEventListener("pageshow", function(e){ if (e.persisted) leaving = false; });   /* back here with Back, page kept alive */
+  function leave(url){ leaving = true; setTimeout(function(){ leaving = false; }, 30000); location.assign(url); }   /* never left (offline): updates resume */
+  window.addEventListener("pageshow", function(e){        /* back here with Back, page kept alive: that notification is done with */
+    if (!e.persisted) return;
+    leaving = false;
+    var o = document.getElementById("jcOpen"); if (o) o.remove();
+  });
 
   function apply(){ if (!ready || leaving || document.getElementById("jcOpen")) return; if (busy()) banner(); else location.reload(); }
 
