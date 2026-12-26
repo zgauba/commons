@@ -809,6 +809,11 @@ No switch.
   - Keep working: `?tab=app#notifications`, `?tab=app#feedback`, the For You notifications card, the **?** Help link; update Help
     in English and Arabic. Needs `/plan-change`.
   - **Build order:** MHA → NTF-a → NTF-b → NTF-c → digest.
+- **The Community, plan checked 2026-12-26** (Zeeshan: "check & confirm plans for The Community module"). Live: Map, Homes, Info,
+  Suggest Info, and the places database (CMP-a). Not built: CMP-b map + Places, CMP-c Report Status, CMP-d Organizer Tools (order
+  unchanged: after light mode, before launch), and PN parcel alert (needs its own `/plan-change`).
+  - **Open for Zeeshan:** the launch rule above says Events alone at launch, with The Community and PN after it. On 2026-12-26
+    Zeeshan said "all will be switched on". If that means at launch, the rule changes and PN moves before launch. Not changed yet.
 The free, first-party **real-time** channel; email (above) stays the safety net and the digest. Together they are the
 "notification channel" that Parcel notice, Borrow return reminders, stray-report alerts and Cats vet reminders wait on.
 - **How:** standard Web Push with our own VAPID keys (private key in Vault). A resident taps **Turn On Notifications**
