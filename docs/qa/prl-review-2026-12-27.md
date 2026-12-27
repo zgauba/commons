@@ -49,3 +49,24 @@ No duplicates of shared code. Contract changes since the first commit: additions
 ## Also recorded here
 NTF-b row 12 (zgauba/commons#232, a borrow request on Zeeshan's phone): waived by Zeeshan 2026-12-27, because notifications using the same
 method were already checked on his phone. Automated tests cover its text and link.
+
+## Evaluator
+### Round 1 (final), HEAD a911adf, contract 69da8e61
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Server failure, offline or 429: "couldn't check", never "expired" | PASS | Reset tests, Chromium + WebKit: 24 passed. Fails on `origin/main`'s app code, EN and AR |
+| 2 | The same when Supabase returns the failure in the address | PASS | Four cases as `?` and `#`, both engines. Fails on `origin/main`'s app code |
+| 3 | A new link works from there | PASS | Same test: new link, password saved, lands on `/commons/` |
+| 4 | Expired, used or other-browser links still say so | PASS | `:460`, `:400`, `:366`, both engines |
+| 5 | Looks like the expired-link message | PASS | The committed pictures and four of its own; the Arabic text is one line shorter |
+| 6 | Help still agrees | PASS | Its own search, EN and AR |
+| 7 | Nothing else changes | PASS | Run 52102377388 at `871b15f`: 2,074 + 2,006 passed, none failed, flaky or skipped; only `docs/` changed since |
+| 8 | A failed link leaves a signed-in person alone | PASS | `:474`, both engines. Fails on `origin/main`'s app code at the 500 step; the later steps were not separately shown failing there |
+
+PASS 8 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY
+Re-agreed rows: #8 tighter (self). Disputes: none.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: READY head=a911adf363b586736980d7c5fa94cfaf42594931 contract=69da8e61
+CODE-REVIEW: critical=0 high=0 head=871b15f531a3a51c01a967c0b515278cb535e0b7
