@@ -3,7 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
-const { stubBackend } = require("./stub");
+const { stubBackend, ok, CONFIG } = require("./stub");
+const { signIn } = require("./backends");
 
 const ROOT = path.join(__dirname, "../../../commons");
 const CSS = fs.readFileSync(path.join(ROOT, "assets/tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -57,6 +58,14 @@ for (const [mode, t] of [["dark", DARK], ["light", LIGHT]]) {
   });
 }
 
+// the checks above read plain #rrggbb only; a colour written another way would be skipped and dark's judged in its place
+test("the light block is found, and every colour in it is one the checks can read", { tag: "@nobrowser" }, () => {
+  const blocks = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].includes('[data-theme="light"]'));
+  const names = blocks.flatMap((m) => [...m[2].matchAll(/--jc-([\w-]+)\s*:/g)].map((d) => d[1]));
+  expect(names).toContain("bg");
+  expect(names.filter((n) => !tokens('[data-theme="light"]')[n])).toEqual([]);
+});
+
 test("dark did not move: every colour it had before LGT-a is the same", { tag: "@nobrowser" }, () => {
   expect(DARK).toMatchObject({
     bg: "#141210", surface: "#1f1c17", "surface-2": "#2a2620", line: "#3b352c", ink: "#f6f2e9", muted: "#a9a294", faint: "#9a9384",
@@ -81,6 +90,15 @@ test("dark: the ring and the four red pieces still paint today's colours", async
   expect(got.red).toEqual(Array(4).fill("rgb(45, 8, 8) on rgb(239, 123, 123)"));
 });
 
+test("a community's own colours never change the four signals or the text on red", async ({ page }) => {
+  const mine = { "--jc-accent": "#123456", "--jc-info": "#ffffff", "--jc-danger": "#ffffff", "--jc-danger-ink": "#ffffff", "--jc-warn": "#ffffff", "--jc-good": "#ffffff" };
+  await stubBackend(page, { rpc: { jc_config_get: () => ok(Object.assign({}, CONFIG, { tokens: mine })) } });
+  await signIn(page);                                                               // applied on the member's home
+  const get = () => page.evaluate((ks) => ks.map((k) => getComputedStyle(document.documentElement).getPropertyValue(k).trim()), Object.keys(mine));
+  await expect.poll(async () => (await get())[0]).toBe("#123456");                // the row has been applied
+  expect((await get()).slice(1)).toEqual([DARK.info, DARK.danger, DARK["danger-ink"], DARK.warn, DARK.good]);
+});
+
 test.describe("on a phone set to light", () => {
   test.use({ colorScheme: "light" });
   test("all 29 pages still open in dark: light mode is not on yet", async ({ page }) => {
@@ -95,9 +113,13 @@ test.describe("on a phone set to light", () => {
     await stubBackend(page);
     // the 404 page links /assets/… from the site root, which is commons/ on commons.ae but not here
     await page.route(/:\d+\/assets\/\w+\.css$/, (r) => r.fulfill({ contentType: "text/css", path: path.join(ROOT, new URL(r.request().url()).pathname) }));
+    // signed out, the app's pages go to sign-in and the check would read whichever page it caught (landing.spec.js, the same
+    // loop); signed in, each stays put. The hub and the sign-in page are looked at signed out too.
     const wrong = [];
-    for (const p of pages) {
+    for (const p of ["", "account/", null].concat(pages)) {
+      if (p === null) { await signIn(page); continue; }
       await page.goto(p);
+      await expect(page).toHaveURL(new RegExp("/commons/" + p.replace(".", "\\.") + "$"));
       const s = await page.evaluate(() => ({ light: matchMedia("(prefers-color-scheme: light)").matches,
         theme: document.documentElement.dataset.theme || null, bg: [document.body, document.documentElement].map((n) => getComputedStyle(n).backgroundColor).find((c) => c !== "rgba(0, 0, 0, 0)") }));
       if (!s.light || s.theme || s.bg !== "rgb(20, 18, 16)") wrong.push(p + " " + JSON.stringify(s));

@@ -6,7 +6,7 @@ button (event day) is dark on grey, so it can be read. Tier 2. No data, sign-in 
 ## Checks run
 | Check | Result |
 |---|---|
-| `theme-colours.spec.js`, Chromium, new code | 7 passed |
+| `theme-colours.spec.js`, Chromium, new code | 7 passed; 9 passed after the code review's fixes |
 | The same tests on the old code | 3 failed, as they should: light text colours, and the filled colours in both modes |
 | `shots/theme-pics.spec.js`, before against before | 32 of 32 identical, so the comparison itself is stable |
 | `shots/theme-pics.spec.js`, before against after | 32 of 32 identical; the "done" button differs in its label colour, as intended |
@@ -20,3 +20,14 @@ Take them again: `cd tests/e2e && THEME_OUT=<folder> THEME_BASE=<earlier folder>
 
 ## Help pages
 None: nothing residents use changes.
+
+## Code review, round 1 (code-reviewer, on 6adfca2): 0 critical, 1 high, 1 medium, 3 low
+| # | Finding | Disposition |
+|---|---|---|
+| HIGH | The all-pages test opened app pages signed out; they go to sign-in, so it could flake or check the wrong page | Fixed: it signs in, and each page's address is checked before its colours are read |
+| MEDIUM | `docs/brand.md` said a theme may never set the four signals, under a table that gives them light values | Fixed: only the platform's own two palettes set them |
+| LOW | A community's own colours could change the text on red | Fixed: `--jc-danger-ink` is on the locked list, with a test over all five |
+| LOW | `docs/design.md` and the ROADMAP still described the old state | Fixed |
+| LOW | The light half of the colour test would skip a colour written another way, or a renamed block | Fixed: a test that the block is found and every colour in it is readable by the checks. Slice e's copy inside a media query: noted for slice e in the plan |
+| Note | Night looks don't restate `--jc-faint` and the ring colours, so in light they would inherit the light ones | Slice b: night pages don't take the light colours at all (its contract, row 1) |
+| Duplication | The contrast maths is also in `pets-v2.spec.js`; the page loop is close to `landing.spec.js`'s | Left: the first reads painted elements in the page, this one the stylesheet; the second checks 5 pages' head tags |

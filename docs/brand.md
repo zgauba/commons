@@ -122,9 +122,12 @@ never hue alone. Sand is a neutral, not a signal.
 | `--jc-warn` | `#F2B33C` | `#8A5A00` | amber — warning (nudged from `#F0C060`, too close to sand) |
 | `--jc-good` | `#6FCF8F` | `#1D7440` | green — available / confirmed |
 
-Layers 2 (`[data-community]`) and 3 (`[data-theme]`) may restyle brand and
-surface tokens but **never these four** — the config loader drops those keys
-rather than trusting the row (`applyBrandTokens` in `commons/index.html`).
+Only the platform sets these: its own dark palette and its own light one
+(`[data-theme="light"]`), with the values above. A community (`[data-community]`)
+or an event look (`[data-look]`) may restyle brand and surface tokens but
+**never these four**, nor `--jc-danger-ink`, the text on red. The config loader
+drops those keys rather than trusting the row (`applyBrandTokens` in
+`commons/assets/landing.js`).
 
 ## Type and voice
 

@@ -200,7 +200,7 @@ Rows are split into the slice contracts. Proofs extend an existing loop or sweep
 | 5 | b | Pins keep a light ring in both modes on Events, Bookings, Pets, Cats and The Community; every sample in the map key is visible on its card | Existing pin and key tests run in both modes; pictures |
 | 6 | c | Each module's main screens, EN and AR, beside their dark version: same layout, nothing missing or unreadable | Side-by-side pictures in `docs/qa/lgt/`; `/shot sweep` in light |
 | 7 | c | The front door shows the light picture on a light phone and the dark one on a dark phone, downloads only one, and nothing jumps | `landing.spec.js` "RBR row 5", both modes |
-| 8 | e | All 29 pages follow the phone, declare both modes and keep `darkreader-lock`; the 28 with a bar colour name one for each; no wrong-colour first paint | `landing.spec.js:306` and the `app-manifest.spec.js` page loop, both modes |
+| 8 | e | All 29 pages follow the phone, declare both modes and keep `darkreader-lock`; the 28 with a bar colour name one for each; no wrong-colour first paint; the copy of the light colours inside the media query passes the same contrast test as the block (LGT-a review) | `landing.spec.js:306` and the `app-manifest.spec.js` page loop, both modes |
 | 9 | e | When the phone changes mode with a page open, the page follows without a reload and a half-typed form keeps its text | One case in `account.spec.js` using `emulateMedia` |
 | 10 | e | Help pages: "The app" says Commons follows the phone, and where to change it, EN and AR | `help.spec.js` |
 | 11 | e | Zeeshan has seen the light pictures and accepts them before it goes live | HUMAN: his "accept" (Q3) |
