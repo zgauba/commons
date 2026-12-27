@@ -102,7 +102,8 @@ On an event page the look is set on the same `<html>` element as the theme (`eve
 Light accents that pass on all three surfaces, with sand text on them: Halloween `#a84f00` (lowest 4.80), Haq al Laila
 `#7a5a00` (5.52), Gathering `#a1481c` (5.25), Market `#855a00` (5.25), Yard Sale `#1f5f94` (5.82), Holiday Lights `#7a5600`
 (5.75). **Catch:** Market, Haq al Laila and Holiday Lights land close to the light warning amber `#8a5a00`. Slice b compares
-them side by side on screen and shifts the look, never the warning.
+them side by side on screen and shifts the look, never the warning. **Done (LGT-b): those three moved to `#6b6000`,
+`#4f479c` and `#4f6414`; the shipped values are in `tokens.css`.**
 
 ### 3.5 Maps
 
@@ -201,6 +202,7 @@ Rows are split into the slice contracts. Proofs extend an existing loop or sweep
 | 6 | c | Each module's main screens, EN and AR, beside their dark version: same layout, nothing missing or unreadable | Side-by-side pictures in `docs/qa/lgt/`; `/shot sweep` in light |
 | 7 | c | The front door shows the light picture on a light phone and the dark one on a dark phone, downloads only one, and nothing jumps | `landing.spec.js` "RBR row 5", both modes |
 | 8 | e | All 29 pages follow the phone, declare both modes and keep `darkreader-lock`; the 28 with a bar colour name one for each; no wrong-colour first paint; the copy of the light colours inside the media query passes the same contrast test as the block (LGT-a review) | `landing.spec.js:306` and the `app-manifest.spec.js` page loop, both modes |
+| 8a | e | On a light phone, a night event's page (Halloween, Haq al Laila, Holiday Lights) has a dark browser bar over its dark page, a daytime event's a sand one, and leaving the event puts the page's own bar back | `looks-pins.spec.js`, on a light phone: `setLook` sets the bar with the look |
 | 9 | e | When the phone changes mode with a page open, the page follows without a reload and a half-typed form keeps its text | One case in `account.spec.js` using `emulateMedia` |
 | 10 | e | Help pages: "The app" says Commons follows the phone, and where to change it, EN and AR | `help.spec.js` |
 | 11 | e | Zeeshan has seen the light pictures and accepts them before it goes live | HUMAN: his "accept" (Q3) |
@@ -220,7 +222,7 @@ extra CI time is not measured and gets read off slice c's run.
   likely replacement. I cannot confirm how iOS treats it in dark mode, or whether installed apps pick up a changed tag
   without being re-added. Check the current documentation, then once on the phone.
 - **Night event on a light phone:** the page is dark but the browser bar would be sand. `setLook` also has to set the bar
-  colour (slice b prepares it, slice e proves it).
+  colour (slice e, §7 row 8a).
 - **Installed app's opening screen** stays dark before a light page.
 - **Daylight and real tiles.** Tests replace map tiles with stubs, so pins on real satellite pictures need one live look.
 - **Colour names in Help or in the app** ("the green pin") were not searched for one by one. Slice c does that.

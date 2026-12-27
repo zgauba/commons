@@ -1,12 +1,14 @@
 // One picture per main screen, English and Arabic, against the suite's stubs (LGT, docs/plans/LGT-light-mode-plan.md).
 //   THEME_OUT   absolute folder for the pictures (required)
 //   THEME_BASE  an earlier folder: each picture must match its namesake there pixel for pixel
+//   THEME_LIGHT set to 1: every picture in light, as slice e will switch it on
 // Run: THEME_OUT=/tmp/after THEME_BASE=/tmp/before npx playwright test --config=playwright.theme.config.js
 const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, CONFIG, MEMBER } = require("../specs/stub");
 const B = require("../specs/backends");
+const T = require("../specs/theme-fixtures");
 const { marketBackend, mkId, mkIso, MK_V40 } = require("../specs/market-backend");
 
 const OUT = process.env.THEME_OUT, BASE = process.env.THEME_BASE;
@@ -25,7 +27,7 @@ const cats = () => ({
 const events = () => B.eventsBackend().rpc;
 const admin = () => Object.assign(events(), B.adminBackend({ scopes: ["community", "events"] }).rpc, config(["events"]));
 
-// name, path, signed in?, what must be on screen, the backend
+// name, path, signed in?, what must be on screen, the backend, what to press then, the whole page?
 const SCREENS = [
   ["front-door", "", false, "#picker", () => ({})],
   ["home", "", true, "#tabbar", () => B.hubBackend({ modules: on(ALL) }).rpc],
@@ -43,24 +45,37 @@ const SCREENS = [
   ["account", "account/", false, "#email", () => ({})],
   ["organizer", "admin/?tab=events", true, '[role="tabpanel"]', admin],
   ["help", "help/", false, "main", () => ({})],
+  ...T.LOOKS.map((l) => ["look-" + l, "events/?id=" + B.LIVE_ID, true, "#map .pin", () => T.lookPage(l)]),
+  ...T.LOOKS.map((l) => ["look-list-" + l, "events/?id=" + B.LIVE_ID + "&tab=list", true, "#groups li", () => T.lookPage(l)]),
+  ["look-cards", "events/", true, "#lists .evcard", T.lookCards, null, true],
+  ["look-cards-past", "events/", true, "#lists .evcard", T.lookCards, (page) => page.locator("#evPast summary").click(), true],
+  ["look-warning", "events/", true, "#lists .evcard", T.lookSoon, null, true],
+  ["key-events", "events/?id=" + B.LIVE_ID, true, "#map .pin", () => T.lookPage("plain"), (page) => page.locator("#labelsBtn").click()],
+  ["key-cats", "cats/", true, "#caTab_stations", T.catsMap, async (page) => { await page.locator("#caTab_stations").click(); await page.locator("#caLabelsBtn").click(); }],
+  ...T.MAPS.map(([n, url, box, , rpc, act]) => ["map-" + n, url, true, "#view", rpc, async (page) => {
+    if (act) await act(page);
+    await page.locator(box).evaluate((m) => m.scrollIntoView({ block: "center" }));
+  }]),
   ["privacy", "legal/privacy/", false, "main", () => ({})],
 ];
 
-for (const lang of ["en", "ar"]) for (const [name, url, member, ready, rpc] of SCREENS) {
+for (const lang of ["en", "ar"]) for (const [name, url, member, ready, rpc, act, whole] of SCREENS) {
   test(name + " " + lang, async ({ page }) => {
     expect(OUT && path.isAbsolute(OUT), "THEME_OUT must be an absolute folder").toBe(true);
     const r = rpc();
-    if (name !== "organizer" && name !== "home") delete r.jc_me_get;      // the stub's plain member
+    if (!/^(organizer|home|key-cats|map-cats)$/.test(name)) delete r.jc_me_get;      // the stub's plain member
     await stubBackend(page, { rpc: r });
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    if (process.env.THEME_LIGHT) await T.goLight(page);
     if (member) await B.signIn(page);
     await page.goto(url);
     await expect(page.locator(ready).first()).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    if (act) await act(page);
     await page.waitForLoadState("networkidle");
     const file = name + "-" + lang + ".png";
     fs.mkdirSync(OUT, { recursive: true });
-    const shot = await page.screenshot({ path: path.join(OUT, file), animations: "disabled", caret: "hide" });
+    const shot = await page.screenshot({ path: path.join(OUT, file), animations: "disabled", caret: "hide", fullPage: !!whole });
     if (BASE) expect(shot.equals(fs.readFileSync(path.join(BASE, file))), file + " differs from " + BASE).toBe(true);
   });
 }
