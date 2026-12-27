@@ -100,7 +100,7 @@ body.evfit main{padding-bottom:0}
 .tog button{font:inherit; font-size:15px; font-weight:800; padding:13px 4px; min-height:48px; border:0; border-radius:10px;
   cursor:pointer; color:var(--jc-muted); background:transparent}
 .tog button[aria-pressed="true"]{background:var(--jc-accent); color:var(--jc-accent-ink)}
-.tog button[data-live="done"][aria-pressed="true"]{background:var(--jc-faint); color:var(--jc-ink)}
+.tog button[data-live="done"][aria-pressed="true"]{background:var(--jc-faint); color:var(--jc-bg)}
 .seg4{display:grid; grid-template-columns:repeat(4,1fr); gap:4px}
 .seg4 button{font:inherit; font-size:12.5px; font-weight:700; padding:10px 2px; min-height:44px; cursor:pointer; color:var(--jc-muted);
   background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:10px}

@@ -45,7 +45,7 @@ function hasStoredSession(){
 /* OVERRIDE GUARDRAIL (see tokens.css): a config row may re-skin brand tokens,
    but the four semantic signals are locked — a community that restyles a
    safety color breaks it for its residents. Drop, never trust. */
-var RESERVED_TOKENS = ["--jc-info", "--jc-danger", "--jc-warn", "--jc-good"];
+var RESERVED_TOKENS = ["--jc-info", "--jc-danger", "--jc-danger-ink", "--jc-warn", "--jc-good"];
 function applyBrandTokens(tokens){
   if (!tokens || typeof tokens !== "object") return;
   Object.keys(tokens).forEach(function(k){
