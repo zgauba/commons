@@ -1,7 +1,7 @@
 # BLK — shared changes (for Zeeshan's review)
 
-Lane rule (`docs/plans/PARALLEL-lanes.md`). S1 to S6 are needed for the contract to pass; together they are exactly
-`docs/plans/BLK-shared-changes.patch` and belong in one last commit, "BLK shared changes (for review)". S7 and S8 are
+Lane rule (`docs/plans/PARALLEL-lanes.md`). S1 to S6, S9 and S10 are needed for the contract to pass; together they are exactly
+`docs/plans/BLK-shared-changes.patch` and are the "BLK shared changes" commits. S7 and S8 are
 document lines, not applied. Tests named here are in `tests/e2e/specs/blk-wait.spec.js`.
 
 ## S1. `commons/assets/api.js`, `rpc()`: keep the answer's HTTP status on the error
@@ -76,3 +76,19 @@ Proof: "Commons home: can't reach Commons" (the bar stays hidden after a languag
 ```
   ✓ **Built 2026-12-27** (`docs/plans/BLK-contract.md`), and a sign-in renewal the server fails no longer signs anyone out.
 ```
+
+## S9. `commons/assets/landing.js`, `forYouHtml()`: For You's failure box uses the shared one (code review, 2026-12-27)
+Before:
+```js
+  var fail = failed.length ? '<div class="fyfail" role="alert"><p>' + esc(jcT("hv2_fy_fail")) + '</p>' +
+    '<button class="btn ghost" type="button" id="fyRetry">' + esc(jcT("hv2_fy_retry")) + '</button></div>' : '';
+```
+After:
+```js
+  var fail = failed.length ? jcFailHtml("fyRetry", jcT("hv2_fy_fail"), ' role="alert"') : '';
+```
+Why: the same box was written out twice. The page shows exactly what it did. Proof: `home-v2.spec.js`, `inb.spec.js`.
+
+## S10. `tests/e2e/specs/stub.js`: export `CORS` (code review, 2026-12-27)
+Before: `module.exports = { stubBackend,` · After: `module.exports = { CORS, stubBackend,`
+Why: `blk-wait.spec.js` had its own copy. Tests only. Proof: `blk-wait.spec.js`.

@@ -42,10 +42,20 @@ index 54a81ec..f2c5938 100644
      var email = session.user && session.user.email;
      return rpc("jc_me_get").then(function(me){
 diff --git a/commons/assets/landing.js b/commons/assets/landing.js
-index 5e40ee9..b83edb7 100644
+index 5e40ee9..b70391e 100644
 --- a/commons/assets/landing.js
 +++ b/commons/assets/landing.js
-@@ -423,7 +423,7 @@ function render(){
+@@ -315,8 +315,7 @@ function forYouHtml(){
+   if (fy.state === "idle" || fy.state === "loading") return '<p class="help" id="fyLoading">' + esc(jcT("hv2_fy_loading")) + '</p>';
+   var failed = fy.state === "failed" ? ["read"] : (Array.isArray(fy.d.failed) ? fy.d.failed.slice() : []);
+   var cards = fy.d ? forYouCards(fy.d, failed) : [];
+-  var fail = failed.length ? '<div class="fyfail" role="alert"><p>' + esc(jcT("hv2_fy_fail")) + '</p>' +
+-    '<button class="btn ghost" type="button" id="fyRetry">' + esc(jcT("hv2_fy_retry")) + '</button></div>' : '';
++  var fail = failed.length ? jcFailHtml("fyRetry", jcT("hv2_fy_fail"), ' role="alert"') : '';
+   if (cards.length) {
+     var extra = cards.length - FY_SHOWN;
+     if (extra <= 0) fy.more = false;   /* a later, longer list starts folded again */
+@@ -423,7 +422,7 @@ function render(){
    jcHelp(mode === "hub" ? "hub" : "start");   /* HLF: the ? (before the language button) and the footer Help go to this page's section */
    jcFooter("", mode === "picker" ? jcT("fd_run_by") : "");
    el("errbar").textContent = jcT("error_config");
@@ -54,7 +64,7 @@ index 5e40ee9..b83edb7 100644
    renderAuth();
    el("picker").hidden = mode !== "picker";
    el("hub").hidden = mode !== "hub";
-@@ -442,6 +442,7 @@ function loadConfig(id){
+@@ -442,6 +441,7 @@ function loadConfig(id){
  }
  
  function setMode(m){
@@ -62,7 +72,7 @@ index 5e40ee9..b83edb7 100644
    mode = m;
    document.body.classList.toggle("mode-picker", m === "picker");
    if (m === "hub") applyBrandTokens(cfgFor(hubCommunity).tokens);
-@@ -709,7 +710,7 @@ if (!hasStoredSession()) setMode("picker"); else render();
+@@ -709,7 +709,7 @@ if (!hasStoredSession()) setMode("picker"); else render();
  var listedLoaded = Promise.all(LISTED.map(loadConfig));
  listedLoaded.then(function(){ if (mode === "picker") render(); });
  jcHit("landing");
@@ -71,3 +81,13 @@ index 5e40ee9..b83edb7 100644
    authStatus = s.status;
    if (s.status === "member" && s.me && s.me.community) {
      /* onboarding isn't finished until the home is claimed (wireframe band 02) */
+diff --git a/tests/e2e/specs/stub.js b/tests/e2e/specs/stub.js
+index 90d3ff8..63f3f53 100644
+--- a/tests/e2e/specs/stub.js
++++ b/tests/e2e/specs/stub.js
+@@ -228,4 +228,4 @@ function askedSince(calls, from) {
+   };
+ }
+ 
+-module.exports = { stubBackend, askedSince, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };
++module.exports = { CORS, stubBackend, askedSince, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };

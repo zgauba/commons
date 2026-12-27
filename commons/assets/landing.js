@@ -315,8 +315,7 @@ function forYouHtml(){
   if (fy.state === "idle" || fy.state === "loading") return '<p class="help" id="fyLoading">' + esc(jcT("hv2_fy_loading")) + '</p>';
   var failed = fy.state === "failed" ? ["read"] : (Array.isArray(fy.d.failed) ? fy.d.failed.slice() : []);
   var cards = fy.d ? forYouCards(fy.d, failed) : [];
-  var fail = failed.length ? '<div class="fyfail" role="alert"><p>' + esc(jcT("hv2_fy_fail")) + '</p>' +
-    '<button class="btn ghost" type="button" id="fyRetry">' + esc(jcT("hv2_fy_retry")) + '</button></div>' : '';
+  var fail = failed.length ? jcFailHtml("fyRetry", jcT("hv2_fy_fail"), ' role="alert"') : '';
   if (cards.length) {
     var extra = cards.length - FY_SHOWN;
     if (extra <= 0) fy.more = false;   /* a later, longer list starts folded again */
