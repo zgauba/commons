@@ -40,3 +40,37 @@ Code review: 0 critical, 0 high, 1 medium, 4 low. Security review: 0 critical, 0
 The two new tests fail with their fixes taken out. Local run on the fixed code, Chromium: `blk-wait`, `home-v2`, `fym`, `inb`,
 `landing`, `account*`: 247 passed, 1 failed. The failure was the new page-list check counting comments as calls; corrected, and
 it passes. The new tests also pass in WebKit. The full suite runs on GitHub.
+
+## Second code review, on `f7d64fe`
+0 critical, 0 high, 0 medium, 2 low. Both dispositions: accepted (rare timing, nothing lost but typed text, no resident data involved).
+
+| # | Severity | Finding | Disposition |
+|---|---|---|---|
+| 11 | Low | On Account, if the server comes back and refuses the old sign-in while someone is typing, the reload empties the form once | Accepted |
+| 12 | Low | If another tab opens a password reset while Account is still waiting and the check then fails, Sign In with a general error replaces the new-password form | Accepted |
+
+## Plan conformance
+| Plan row | Plan said | FOLLOWED / NOT FOLLOWED | Evidence |
+|---|---|---|---|
+| Prior art: loading, failure, Try Again | Reuse the look, new shared wording | FOLLOWED | `.fyfail` moved to `assets/wait.css`, `jcFailHtml` shared, `hv2_fy_retry` reused, new `strings/blk.js` |
+| Prior art: who is signed in | Fix once in `jcState()` | FOLLOWED | `assets/api.js` `jcState()` and `rpc()` |
+| Prior art: drawing the wait | One shared piece, no copies in pages | FOLLOWED | `assets/wait.js`; pages only call `jcPageState()` |
+| Screens to match | Match For You's loading and failure states | FOLLOWED | Same classes; `docs/qa/blk/` |
+| 1 to 8 | As the contract | FOLLOWED | `blk-wait.spec.js`, `docs/qa/blk/`, the Help search above |
+| 9 | All existing browser tests pass | Waits for GitHub | `e2e` and `e2e-webkit` on the PR |
+
+## Evaluator
+### Round 1 (interim), HEAD f7d64fe, contract 8ba7a872
+| # | Verdict | Evidence |
+|---|---|---|
+| 1 | PASS | `blk-wait.spec.js`, Chromium and WebKit: 125 passed. 11 pages, EN and AR |
+| 2 | PASS | Same run |
+| 3 | PASS | Same run; its own probe of `origin/main` shows today's app sending signed-in residents to Sign In |
+| 4 | PASS | Same run |
+| 5 | PASS | `account`, `landing`, `hds2-flash`: 168 passed; refused renewals in `blk-wait` |
+| 6 | PASS | Same run; no real screen reader was used |
+| 7 | PASS | Its own pictures of all 11 pages beside For You, and 88 measured states |
+| 8 | PASS | Its own search, EN and AR |
+| 9 | CI-LATER | Waits for the PR |
+
+PASS 8 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 1 → NOT READY (interim; ready for the final round)
