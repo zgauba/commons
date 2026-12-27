@@ -402,6 +402,99 @@ test("expired reset link → forgot view with an explanation", async ({ page }) 
   await expect(page.locator("#msg")).toHaveText(/expired/);
 });
 
+// PRL (docs/plans/PRL-contract.md): a failure on the server's side says nothing about the link.
+const UNCHECKED = { en: /^We couldn't check your reset link just now\. Wait a few minutes, then request a new one here/,
+  ar: /^تعذّر التحقق من رابط الاستعادة الآن/ };
+const EXPIRED = { en: /^That reset link has expired, was already used/, ar: /^انتهت صلاحية رابط الاستعادة/ };
+// net.exchange: what the code exchange answers: a status, "html" (a 599 whose body isn't JSON), "offline", or null (works)
+async function exchangeAnswers(page) {
+  const net = { exchange: null };
+  await page.route(/\/auth\/v1\/token\?grant_type=pkce/, (route) => {
+    const how = net.exchange, headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" };
+    if (how === null || route.request().method() === "OPTIONS") return route.fallback();
+    if (how === "offline") return route.abort("internetdisconnected");
+    if (how === "html") return route.fulfill({ status: 599, headers: Object.assign({}, headers, { "content-type": "text/html" }), body: "<h1>Bad gateway</h1>" });
+    const code = how === 429 ? "over_request_rate_limit" : how >= 500 ? "unexpected_failure" : "flow_state_not_found";
+    return route.fulfill({ status: how, headers, body: JSON.stringify({ code, error_code: code, msg: code }) });
+  });
+  return net;
+}
+async function resetSays(page, lang, texts) {
+  await expect(page.locator("html")).toHaveAttribute("lang", lang);
+  await expect(page.locator("#toForgot")).toHaveCount(0);
+  await expect(page.locator("#email")).toBeVisible();
+  await expect(page.locator("#password")).toHaveCount(0);
+  await expect(page.locator("#msg")).toHaveText(texts[lang]);
+}
+
+for (const lang of ["en", "ar"]) {
+  test("a reset link the server can't check never reads as expired, and a new link works (" + lang + ")", async ({ page }) => {
+    await stubBackend(page);
+    const net = await exchangeAnswers(page);
+    await requestReset(page);
+    if (lang === "ar") await page.locator("#langBtn").click();
+    const ask = async () => {
+      await page.locator("#email").fill("a@example.com");
+      await page.locator("#go").click();
+      await expect(page.locator("#msg")).toHaveText(lang === "ar" ? /رابط الاستعادة في طريقه/ : /reset link is on its way/);
+    };
+    for (const how of [500, 502, 503, 504, 520, 599, "html", "offline", 429]) {
+      net.exchange = how;
+      await test.step("exchange: " + how, async () => {
+        await page.goto("account/?code=reset-code-1");
+        await resetSays(page, lang, UNCHECKED);
+        await ask();                                   // the next round needs a link of its own
+      });
+    }
+    net.exchange = null;
+    await page.goto("account/?code=reset-code-2");
+    await expect(page.locator("#password")).toBeVisible();
+    await page.locator("#password").fill("brand-new-pw");
+    await page.locator("#go").click();
+    await expect(page).toHaveURL(/\/commons\/$/);
+  });
+
+  test("a reset link the server refuses still reads as expired (" + lang + ")", async ({ page }) => {
+    await stubBackend(page);
+    const net = await exchangeAnswers(page);
+    for (const how of [400, 403, 404]) {
+      net.exchange = how;
+      await test.step("exchange: " + how, async () => {
+        await page.goto("account/");
+        if (lang === "ar" && (await page.locator("html").getAttribute("lang")) !== "ar") await page.locator("#langBtn").click();
+        await page.locator("#toForgot").click();
+        await page.locator("#email").fill("a@example.com");
+        await page.locator("#go").click();
+        await expect(page.locator("#msg")).toHaveText(lang === "ar" ? /رابط الاستعادة في طريقه/ : /reset link is on its way/);
+        await page.goto("account/?code=reset-code-1");
+        await resetSays(page, lang, EXPIRED);
+      });
+    }
+  });
+
+  // Supabase's own page checks the link first and sends a failure back in the address (verify.go: query and fragment)
+  test("a failure Supabase sends back in the address: the server's own is not called expired (" + lang + ")", async ({ page }) => {
+    await stubBackend(page);
+    await page.goto("account/");
+    if (lang === "ar") await page.locator("#langBtn").click();
+    const cases = [
+      ["error=server_error&error_code=unexpected_failure", UNCHECKED],
+      ["error=temporarily_unavailable&error_code=unexpected_failure", UNCHECKED],
+      ["error_code=request_timeout", UNCHECKED],
+      ["error_code=over_request_rate_limit", UNCHECKED],
+      ["error=access_denied&error_code=otp_expired", EXPIRED],
+      ["error=access_denied&error_code=otp_expired&error_description=server_error", EXPIRED],
+    ];
+    for (const [q, texts] of cases) for (const mark of ["?", "#"]) {
+      await test.step(mark + q, async () => {
+        await page.goto("about:blank");                // a fragment alone would not load the page again
+        await page.goto("account/" + mark + q);
+        await resetSays(page, lang, texts);
+      });
+    }
+  });
+}
+
 test("?community= override is shown on the join step, never silent", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/?view=join&community=e2e");
