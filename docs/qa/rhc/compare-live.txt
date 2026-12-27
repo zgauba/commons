@@ -1,0 +1,34 @@
+copy built in 2 s: 94 migrations applied, 0 under test
+people in it before the tests: accounts 0, homes 0, pets 0
+live (qrpxfssdeeuzmsmlbtbu) and the copy, 2026-12-27 05:15 +04
+Compared: access rule 2, column 707, constraint 548, default rights 4, event trigger 6, extension 7, function 342, index 222, role 6, scheduled job 16, schema 2, sequence 14, setting 2, supabase column 97, supabase constraint 21, supabase index 43, supabase table 6, table 70, trigger 22
+
+Known differences: 20
+Supabase's own housekeeping: after a schema change these tell its API to reload, or give its add-ons their rights again. They don't touch Commons' tables or functions, and the copy has no API.
+  - event trigger: issue_graphql_placeholder
+  - event trigger: issue_pg_cron_access
+  - event trigger: issue_pg_graphql_access
+  - event trigger: issue_pg_net_access
+  - event trigger: pgrst_ddl_watch
+  - event trigger: pgrst_drop_watch
+Supabase's own add-ons (scheduled runs, web calls, encrypted secrets, query statistics) can't be installed on the copy. stand_ins.sql has simple stand-ins for the first three; nothing in Commons uses the statistics one.
+  - extension: pg_cron
+  - extension: pg_net
+  - extension: pg_stat_statements
+  - extension: supabase_vault
+The nightly backup's sign-in: its password was set by hand on live when the backup was set up and is never in the repo, so on the copy this role can't sign in. Its rights are compared and match.
+  - role: jc_backup_reader
+On live, Supabase lets `postgres` put access rules on the file tables through its own add-on. On the copy the same needs membership of the role that owns them. The rules themselves are compared and match.
+  - role: postgres
+Supabase's own rules for its file-version and file-expiry settings and for the length of a bucket's name. Commons uses none of those settings and only a migration makes a bucket.
+  - trigger: storage.buckets enforce_bucket_name_length_trigger
+  - trigger: storage.buckets enforce_versioning_status_transition
+  - trigger: storage.buckets protect_active_lifecycle_states
+  - trigger: storage.buckets protect_bucket_control_insert
+  - trigger: storage.buckets protect_bucket_control_update
+  - trigger: storage.buckets protect_bucket_control_update_role
+  - trigger: storage.buckets wake_lifecycle_on_policy_write
+  - trigger: storage.buckets wake_lifecycle_on_versioning_enable
+
+COMPARISON PASS: 2117 items the same, 20 known differences, 0 unexplained
+tests/sql/compare_live.sh  0.19s user 0.20s system 5% cpu 7.717 total

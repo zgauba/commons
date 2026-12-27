@@ -1,0 +1,68 @@
+Row 4: it fails when it should
+  ok    a migration with an error
+          part1 FAILED in migration: 20990101000000_broken.sql:
+          ERROR:  relation "public.jc_no_such_table" does not exist
+          part2 FAILED in migration: 20990101000000_broken.sql:
+          ERROR:  relation "public.jc_no_such_table" does not exist
+          part3 FAILED in migration: 20990101000000_broken.sql:
+          ERROR:  relation "public.jc_no_such_table" does not exist
+          part4 FAILED in migration: 20990101000000_broken.sql:
+          ERROR:  relation "public.jc_no_such_table" does not exist
+          FAIL: the rehearsal did not pass
+  ok    a function left open to signed-out visitors
+          part4 FAILED in test: 00_grants.test.sql:
+          ERROR:  FAIL G01 anon-executable functions: {jc_config_get,jc_health,jc_hit,jc_hit_v2,jc_join_open,jc_planted_open}
+          FAIL: the rehearsal did not pass
+  ok    a broken migration already in the folder
+          psql:repo/supabase/commons/migrations/20990101000000_broken.sql:1: ERROR:  relation "public.jc_no_such_table" does not exist
+          FAIL: migration 20990101000000_broken.sql does not apply to the copy
+  ok    a wrong test result
+          part2 FAILED in test: s98_planted.test.sql:
+          ERROR:  FAIL PLANTED sum
+          FAIL: the rehearsal did not pass
+  ok    a part whose connection dies
+          part2 FAILED in test: s98_planted.test.sql:
+          FAIL: the rehearsal did not pass
+  ok    a part that stops early and reports nothing
+          part2 FAILED: it ended without a result (exit code 0)
+          FAIL: the rehearsal did not pass
+  ok    a test that says 'all passed' before the end
+          part2 FAILED in test: s98_planted.test.sql:
+          ERROR:  ALL_TESTS_PASSED (5000 checks)
+          FAIL: the rehearsal did not pass
+  ok    a suite that lost most of its tests
+          FAIL: only 175 checks ran; the suite has at least 4289
+  ok    a test file that no part runs
+          FAIL: not every test file ran exactly once (< never ran, > ran again)
+Row 5: the comparison sees a planted difference
+  ok    two equal databases compare as equal: COMPARISON PASS: 2119 items the same, 0 known differences, 0 unexplained
+  ok    caught column: public.jc_homes.planted
+  ok    caught table: public.jc_pets
+  ok    caught constraint: public.jc_feedback jc_feedback_body_check
+  ok    caught index: public.jc_feedback public.jc_feedback_created_idx
+  ok    caught trigger: public.jc_home_members jc_home_members_parcels
+  ok    caught access rule: storage.objects jc_pet_photos_select
+  ok    caught function: public.jc_me_get()
+  ok    caught function: public.jc_health(text)
+  ok    caught function: public.jc_is_owner()
+  ok    caught scheduled job: jc-pets-purge
+  ok    caught table: public.jc_accounts
+  ok    and nothing else
+  ok    a cut-off answer is refused: COMPARISON FAIL: the live catalog is incomplete (2118 lines)
+  ok    a known difference that changed again is reported
+Row 6: a server without the copy's mark refuses a rehearsal
+  ok    guard: refused at the first statement; 3078 lines of structure and data the same before and after
+          ERROR:  REHEARSAL REFUSED: this is not the rehearsal copy. Nothing was changed. Run: tests/sql/rehearse.sh [migration.sql ...]
+Row 2: it opens no connection to live
+  ok    no live address, login or web address in rehearse.sh build_dryrun.sh copy/run.sh copy/on_copy.sh copy/stand_ins.sql
+Row 9: nothing left behind
+  ok    after the failures above: no folder and no server left
+  ok    no network port was opened while it ran
+  ok    a stopped command ends as a failure (exit 130)
+  ok    after a stopped command: no folder and no server left
+  ok    a killed command ends as a failure (exit 137)
+  ok    after a killed command: no folder and no server left
+  ok    a dropped connection ends as a failure (exit 1)
+  ok    after a dropped connection: no folder and no server left
+  ok    the nightly backup's files and schedule are unchanged
+SELF-TEST PASS
