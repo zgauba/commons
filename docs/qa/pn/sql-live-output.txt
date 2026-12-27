@@ -44,3 +44,7 @@ unexpected status 400: {"message":"Failed to run sql query: ERROR:  P0001: ALL_T
   ],
 }
 <claude-code-hint v="1" type="plugin" value="supabase@claude-plugins-official" />
+
+== Row 13, around the real migration: rehearsal on the live database, 2026-12-26 19:18:31, rolled back. Can't be repeated now the migration is applied.
+(tests/sql/probes/pn_prefs_before.sql, the migration, tests/sql/probes/pn_prefs_after.sql; the migration file is the one applied)
+unexpected status 400: {"message":"Failed to run sql query: ERROR:  P0001: ALL_TESTS_PASSED (1 checks)\nCONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE\n"}
