@@ -12,7 +12,7 @@ var LINK_ERROR = /error_code=/.test(JC_URL_HASH + JC_URL_SEARCH);
 /* PRL: Supabase's own failure, not the link's (its verify page sends both back in the address) */
 var LINK_UNCHECKED = /[?&#](error=(server_error|temporarily_unavailable)|error_code=(unexpected_failure|request_timeout|over_request_rate_limit))(?=[&#]|$)/
   .test(JC_URL_SEARCH + JC_URL_HASH);
-var RECOVERING = false;
+var recoverUser = null; /* PFG: the id of the person whose reset link opened Choose a New Password */
 var params = new URLSearchParams(location.search);
 var NEXT = jcSafeNext(params.get("next"));
 
@@ -408,11 +408,21 @@ function doRecover(){
   var pw = el("password").value;
   if (pw.length < 8) return showErr("WEAK_PASSWORD");
   busy("go", true);
-  jcDb.auth.updateUser({ password: pw })
+  /* PFG: all tabs share one session and updateUser changes whoever holds it now, which may no longer be the person
+     whose link opened this form */
+  jcDb.auth.getSession()
     .then(function(r){
-      if (r.error) throw jcErr(authCode(r.error), r.error);
-      RECOVERING = false;
-      return afterAuth();
+      var s = r.data && r.data.session, code = authCode(r.error);
+      if (!s) throw jcErr(code === "NETWORK" || code === "AUTH_LIMIT" ? code : "LINK_EXPIRED", r.error);
+      if (!recoverUser || s.user.id !== recoverUser) {
+        show("forgot");
+        showErr("LINK_OTHER_PERSON");
+        return;
+      }
+      return jcDb.auth.updateUser({ password: pw }).then(function(u){
+        if (u.error) throw jcErr(authCode(u.error), u.error);
+        return afterAuth();
+      });
     })
     .catch(function(e){ busy("go", false); showErr(e.code || "UNKNOWN"); });
 }
@@ -452,11 +462,13 @@ el("langBtn").addEventListener("click", function(){
 
 /* The client may announce recovery more than once (exchange + post-init notify);
    re-rendering would wipe a half-typed password. */
-jcDb.auth.onAuthStateChange(function(event){
-  if (event === "PASSWORD_RECOVERY") {
-    RECOVERING = true;
-    if (current !== "recover") show("recover");
-  }
+function openRecover(session){
+  if (current === "recover") return;
+  recoverUser = session.user.id;
+  show("recover");
+}
+jcDb.auth.onAuthStateChange(function(event, session){
+  if (event === "PASSWORD_RECOVERY" && session) openRecover(session);
 });
 
 function routeNormally(){
@@ -501,11 +513,7 @@ function routeFromLink(){
        here belongs to whoever was signed in already, and this form would change their password */
     var accepted = !started.error && !/[?&]code=/.test(location.search);
     jcSetUrl(null);
-    if (accepted && r.data && r.data.session) {
-      RECOVERING = true;
-      if (current !== "recover") show("recover");
-      return;
-    }
+    if (accepted && r.data && r.data.session) return openRecover(r.data.session);
     show("forgot");
     showErr(linkUnchecked(started.error) ? "LINK_UNCHECKED" : "LINK_EXPIRED");
   });

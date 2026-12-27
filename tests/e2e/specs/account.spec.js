@@ -514,6 +514,83 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
+// PFG (docs/plans/PFG-contract.md): the new-password form saves only for the person whose link opened it.
+const SOMEONE_ELSE = { en: /^Someone else has signed in here since you opened your reset link, so no password was changed\. Request a new link here/,
+  ar: /^سجّل شخص آخر الدخول هنا بعد أن فتحت رابط الاستعادة/ };
+const saves = (calls) => calls.filter((c) => c.name === "putUser");
+const signedInAs = (page) => page.evaluate((k) => (JSON.parse(localStorage.getItem(k)) || { user: {} }).user.email, AUTH_KEY);
+async function openResetForm(page, lang) {
+  await requestReset(page, lang);
+  await page.goto("account/?code=reset-code-1");
+  await expect(page.locator("html")).toHaveAttribute("lang", lang);
+  await expect(page.locator("#toForgot")).toBeVisible();
+  await page.locator("#password").fill("brand-new-pw");
+}
+// a second tab of the same browser, where this person signs in
+async function signInInAnotherTab(page, email, id) {
+  const tab = await page.context().newPage();
+  const { calls } = await stubBackend(tab, { auth: { password: () => {
+    const s = session(email);
+    return ok(Object.assign(s, { user: Object.assign(s.user, { id }) }));
+  } } });
+  await tab.goto("account/");
+  const failed = await tab.evaluate(async (e) => (await jcDb.auth.signInWithPassword({ email: e, password: "their-own-pw" })).error, email);
+  expect(failed).toBeNull();
+  return calls;
+}
+
+for (const lang of ["en", "ar"]) {
+  test("a new-password form left open never saves for someone who signed in since, and a new link works (" + lang + ")", async ({ page }) => {
+    const { calls } = await stubBackend(page);
+    await openResetForm(page, lang);
+    const theirs = await signInInAnotherTab(page, "b@example.com", "00000000-0000-4000-8000-000000000002");
+    await page.locator("#go").click();
+    await resetSays(page, lang, SOMEONE_ELSE);
+    expect(saves(calls).concat(saves(theirs))).toEqual([]);
+    expect(await signedInAs(page)).toBe("b@example.com");
+    await page.locator("#email").fill("a@example.com");
+    await page.locator("#go").click();
+    await expect(page.locator("#msg")).toHaveText(ON_ITS_WAY[lang]);
+    await page.goto("account/?code=reset-code-2");
+    await page.locator("#password").fill("brand-new-pw");
+    await page.locator("#go").click();
+    await expect(page).toHaveURL(/\/commons\/$/);
+    expect(saves(calls).map((c) => c.args.password)).toEqual(["brand-new-pw"]);
+  });
+
+  test("a new-password form saves nothing when the sign-in can't be confirmed (" + lang + ")", async ({ page }) => {
+    const { calls } = await stubBackend(page);
+    await page.route(/\/auth\/v1\/token\?grant_type=refresh_token/, (route) => route.request().method() === "OPTIONS" ? route.fallback()
+      : route.fulfill({ status: 400, headers: { "access-control-allow-origin": "*", "content-type": "application/json" },
+        body: JSON.stringify({ code: "refresh_token_not_found", error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }) }));
+    for (const how of ["signed out", "renewal refused"]) {
+      await test.step(how, async () => {
+        await openResetForm(page, lang);
+        await page.evaluate(([k, out]) => {
+          const s = JSON.parse(localStorage.getItem(k));
+          if (out) localStorage.removeItem(k);
+          else localStorage.setItem(k, JSON.stringify(Object.assign(s, { expires_at: 1 })));
+        }, [AUTH_KEY, how === "signed out"]);
+        await page.locator("#go").click();
+        await expect(page.locator("#msg")).toHaveText(EXPIRED[lang]);
+        expect(saves(calls)).toEqual([]);
+      });
+    }
+  });
+
+  test("a new-password form still saves after the same person signs in again and the language is switched (" + lang + ")", async ({ page }) => {
+    const { calls } = await stubBackend(page);
+    await openResetForm(page, lang);
+    await signInInAnotherTab(page, "a@example.com", "00000000-0000-4000-8000-000000000001");
+    await page.locator("#langBtn").click();
+    await expect(page.locator("html")).toHaveAttribute("lang", lang === "en" ? "ar" : "en");
+    await page.locator("#password").fill("brand-new-pw");
+    await page.locator("#go").click();
+    await expect(page).toHaveURL(/\/commons\/$/);
+    expect(saves(calls).map((c) => c.args.password)).toEqual(["brand-new-pw"]);
+  });
+}
+
 test("?community= override is shown on the join step, never silent", async ({ page }) => {
   await stubBackend(page);
   await page.goto("account/?view=join&community=e2e");
