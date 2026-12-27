@@ -57,7 +57,7 @@ it passes. The new tests also pass in WebKit. The full suite runs on GitHub.
 | Prior art: drawing the wait | One shared piece, no copies in pages | FOLLOWED | `assets/wait.js`; pages only call `jcPageState()` |
 | Screens to match | Match For You's loading and failure states | FOLLOWED | Same classes; `docs/qa/blk/` |
 | 1 to 8 | As the contract | FOLLOWED | `blk-wait.spec.js`, `docs/qa/blk/`, the Help search above |
-| 9 | All existing browser tests pass | Waits for GitHub | `e2e` and `e2e-webkit` on the PR |
+| 9 | All existing browser tests pass | FOLLOWED | GitHub run 52037178355 at `2db0c61`: Chromium 2,055 and WebKit 1,988 passed |
 
 ## Evaluator
 ### Round 1 (interim), HEAD f7d64fe, contract 8ba7a872
@@ -74,3 +74,25 @@ it passes. The new tests also pass in WebKit. The full suite runs on GitHub.
 | 9 | CI-LATER | Waits for the PR |
 
 PASS 8 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 1 → NOT READY (interim; ready for the final round)
+
+### Round 2 (final), HEAD a2d600d, contract 4f2fe9e6
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | "Loading…" after half a second on all 11 pages, never when quick | PASS | `blk-wait.spec.js` (Chromium + WebKit): 125 passed. Empty at 450 ms, "Loading…" at 550 ms, never on a quick load |
+| 2 | After 10 s: "taking longer" + Try Again; opens by itself if the answer comes | PASS | Same run, clock moved by hand: 9.85 s and 10.05 s |
+| 3 | Server failure or offline: "still signed in" message, not sent to Sign In | PASS | Same run; fails on `origin/main`'s files in the evaluator's own probe, the branch shows the message in all 15 cases |
+| 4 | Try Again opens what was asked for, address unchanged | PASS | Same run |
+| 5 | Really signed out → Sign In and back; not joined → join code; visitor sees home at once | PASS | `account`, `landing`, `hds2-flash`: 168 passed; refused renewal on 11 pages |
+| 6 | Keyboard, screen reader, language switch while waiting | PASS | Same run. No real screen reader was used; the agreed proof doesn't ask for one |
+| 7 | Same look as For You's loading and failure states, nothing touching | PASS | Its own pictures, EN/AR × 320/375, measured styles identical |
+| 8 | Help lines agree, or the review says none exist | PASS | Its own search, EN and AR |
+| 9 | Every existing browser test passes | PASS | GitHub run 52037178355, head `2db0c61`: 2,055 + 1,988 passed, none failed, flaky or skipped |
+
+PASS 9 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY
+
+Shared-changes S7 and S8 (text in `docs/architecture.md` and `docs/plans/ROADMAP.md`) go in with the next PR, so that nothing outside `docs/qa/` and `docs/plans/` changes after this round.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: READY head=a2d600df8655920e2789adf9921f67608353adaa contract=4f2fe9e6
+CODE-REVIEW: critical=0 high=0 head=f7d64fe0c13825a23d6bdbf2715e8d4aa8548b99
