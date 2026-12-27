@@ -9,6 +9,9 @@
    browser requested the reset, then announces PASSWORD_RECOVERY. */
 var HAS_CODE = /[?&]code=/.test(JC_URL_SEARCH);
 var LINK_ERROR = /error_code=/.test(JC_URL_HASH + JC_URL_SEARCH);
+/* PRL: Supabase's own failure, not the link's (its verify page sends both back in the address) */
+var LINK_UNCHECKED = /[?&#](error=(server_error|temporarily_unavailable)|error_code=(unexpected_failure|request_timeout|over_request_rate_limit))(?=[&#]|$)/
+  .test(JC_URL_SEARCH + JC_URL_HASH);
 var RECOVERING = false;
 var params = new URLSearchParams(location.search);
 var NEXT = jcSafeNext(params.get("next"));
@@ -479,22 +482,32 @@ function routeNormally(){
 
 /* A reset link: let the client finish the code exchange (getSession awaits its
    init). The only ?code= Commons ever issues is a password reset (no magic links,
-   no OAuth), so code + session = recovery — decided here, not by waiting for the
+   no OAuth), so an accepted code + session = recovery — decided here, not by waiting for the
    client's PASSWORD_RECOVERY notice, whose timing varies (it lost the race under
    load: flaky in tests, a stuck screen on a slow phone). If magic links or OAuth
    are ever added, this must learn the redirect type. No session ⇒ the link was
-   expired, reused, or opened in another browser (no PKCE verifier there). */
+   expired, reused, or opened in another browser (no PKCE verifier there), unless
+   the exchange itself failed: initialize() hands back the client's own start-up
+   result, which says why. No Try Again: the client drops the verifier either way. */
+function linkUnchecked(e){
+  /* AuthUnknownError: an answer that isn't the sign-in server's (a proxy's error page) */
+  return !!e && (jcUnreachable(e) || e.name === "AuthUnknownError" || authCode(e) === "AUTH_LIMIT");
+}
 function routeFromLink(){
   el("view").innerHTML = '<p class="sub">' + esc(jcT("working")) + '</p>';
-  return jcDb.auth.getSession().then(function(r){
+  return Promise.all([jcDb.auth.getSession(), jcDb.auth.initialize()]).then(function(both){
+    var r = both[0], started = both[1];
+    /* the client takes ?code= out of the address only once the exchange worked; without that, a session
+       here belongs to whoever was signed in already, and this form would change their password */
+    var accepted = !started.error && !/[?&]code=/.test(location.search);
     jcSetUrl(null);
-    if (r.data && r.data.session) {
+    if (accepted && r.data && r.data.session) {
       RECOVERING = true;
       if (current !== "recover") show("recover");
       return;
     }
     show("forgot");
-    showErr("LINK_EXPIRED");
+    showErr(linkUnchecked(started.error) ? "LINK_UNCHECKED" : "LINK_EXPIRED");
   });
 }
 
@@ -503,7 +516,7 @@ paint();
 if (LINK_ERROR) {
   LINK_ERROR = false;
   show("forgot");
-  showErr("LINK_EXPIRED");
+  showErr(LINK_UNCHECKED ? "LINK_UNCHECKED" : "LINK_EXPIRED");
 } else if (HAS_CODE) {
   routeFromLink();
 } else {
