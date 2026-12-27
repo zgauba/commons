@@ -155,6 +155,7 @@ Object.assign(JC_STRINGS.en, {
     mk_b_you_have: "You're borrowing this.",
     mk_b_return_by: "Return it to {h} by {d}.",
     mk_b_return_when: "Return it to {h} when you're done.",
+    mk_b_off: "It isn't available right now.", mk_b_off_st: "Not available",
     mk_b_lent_now: "Lent right now. It shows Available again when it's back.",
     /* a Borrow item's page: the lender */
     mk_b_yours: "Your item",
@@ -366,6 +367,7 @@ Object.assign(JC_STRINGS.ar, {
     mk_b_you_have: "أنت تستعير هذا.",
     mk_b_return_by: "أعِده إلى {h} بحلول {d}.",
     mk_b_return_when: "أعِده إلى {h} عندما تنتهي منه.",
+    mk_b_off: "هذا الغرض غير متاح حالياً.", mk_b_off_st: "غير متاح",
     mk_b_lent_now: "مُعار حالياً. يظهر متاحاً مجدداً عند إعادته.",
     mk_b_yours: "غرضك",
     mk_b_requests: "الطلبات",

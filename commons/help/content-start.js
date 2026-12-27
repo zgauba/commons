@@ -404,7 +404,17 @@ Object.assign(JC_HELP.text, {
               "{{wp_kind_pet_seen}}: About 5 minutes after a neighbour sends a sighting.",
               "{{wp_kind_pet_found}}: About 5 minutes after, if you were alerted in the last 7 days." ]],
             ["{{module_community}}:", [
-              "{{wp_kind_parcel}}: About a minute after a neighbour says they have your parcel." ]] ]],
+              "{{wp_kind_parcel}}: About a minute after a neighbour says they have your parcel." ]],
+            ["{{module_marketplace}}:", [
+              "{{wp_kind_market_check}}: Every 15 days after you post it or last answered. Without an answer, it is hidden 7 days later.",
+              "{{wp_kind_market_ended}}: When its 90 days are up." ]],
+            ["{{module_borrow}}:", [
+              "{{wp_kind_borrow_request}}: About 5 minutes after they ask. Requests that come close together arrive as one. If someone withdraws and asks again within 24 hours, you are told once.",
+              "{{wp_kind_borrow_accepted}}: About 5 minutes after the lender accepts.",
+              "{{wp_kind_borrow_declined}}: About 5 minutes after the lender says no or lends it to someone else. If nobody answers in 3 days, the request ends without a notification.",
+              "{{wp_kind_borrow_due}}: At about 09:00 the day before the return date, if the date was set before then.",
+              "{{wp_kind_borrow_overdue}}: At about 09:00 the day after the return date, once.",
+              "{{wp_kind_borrow_check}}: Every 6 months. Without an answer, the item is hidden 14 days later." ]] ]],
           "At night:",
           ["ul", [
             ["say", "wp_quiet"],
@@ -490,7 +500,17 @@ Object.assign(JC_HELP.text, {
               "{{wp_kind_pet_seen}}: بعد نحو 5 دقائق من إرسال أحد الجيران مشاهدة.",
               "{{wp_kind_pet_found}}: بعد العثور عليه بنحو 5 دقائق، إن وصلك تنبيه عنه خلال آخر 7 أيام." ]],
             ["{{module_community}}:", [
-              "{{wp_kind_parcel}}: بعد نحو دقيقة من إبلاغ أحد الجيران أن طردك لديه." ]] ]],
+              "{{wp_kind_parcel}}: بعد نحو دقيقة من إبلاغ أحد الجيران أن طردك لديه." ]],
+            ["{{module_marketplace}}:", [
+              "{{wp_kind_market_check}}: كل 15 يوماً بعد نشره أو بعد آخر رد منك. وإن لم ترد، يُخفى بعد 7 أيام.",
+              "{{wp_kind_market_ended}}: عند انتهاء مدته البالغة 90 يوماً." ]],
+            ["{{module_borrow}}:", [
+              "{{wp_kind_borrow_request}}: بعد الطلب بنحو 5 دقائق. والطلبات المتقاربة تصل في إشعار واحد. وسحب الطلب ثم تكراره خلال 24 ساعة لا يرسل إشعاراً ثانياً.",
+              "{{wp_kind_borrow_accepted}}: بعد موافقة المُعير بنحو 5 دقائق.",
+              "{{wp_kind_borrow_declined}}: بعد نحو 5 دقائق من رفض المُعير أو إعارته لشخص آخر. وإن لم يرد أحد خلال 3 أيام، ينتهي الطلب دون إشعار.",
+              "{{wp_kind_borrow_due}}: نحو الساعة 09:00 في اليوم السابق لموعد الإعادة، إن حُدد الموعد قبل ذلك.",
+              "{{wp_kind_borrow_overdue}}: نحو الساعة 09:00 في اليوم التالي لموعد الإعادة، مرة واحدة.",
+              "{{wp_kind_borrow_check}}: كل 6 أشهر. وإن لم ترد، يُخفى الغرض بعد 14 يوماً." ]] ]],
           "في الليل:",
           ["ul", [
             ["say", "wp_quiet"],

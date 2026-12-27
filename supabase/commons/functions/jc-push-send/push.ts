@@ -7,6 +7,7 @@ export type DeviceResult = "ok" | "gone" | "fail" | "transient" | "too_large" | 
 export type RowOutcome = "sent" | "failed" | "too_large" | "retry" | "release";
 
 export interface Item { id: number; kind: string; ref: string; n: number; title_en?: string | null; title_ar?: string | null;
+                        listing?: string | null;                        // NTF-b: the listing a tap opens
                         species?: string | null; at?: string | null }   // NTF-a: pets / courts; at = community-local "YYYY-MM-DDTHH:MM"
 export interface Device { id: string; endpoint: string; p256dh: string; auth: string; lang: string }
 export interface Person { items: Item[]; devices: Device[] }
@@ -41,6 +42,8 @@ const NONCE = /^[0-9a-f]{48}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const EVENT_KINDS = ["event_open", "event_changed", "event_starting"];
 const BOOKING_KINDS = ["booking_cancelled", "booking_soon"];
+const MARKET_KINDS = ["market_check", "market_ended", "borrow_request", "borrow_accepted", "borrow_declined", "borrow_due",
+                      "borrow_overdue", "borrow_check"] as const;
 const PET_KINDS = ["pet_missing", "pet_seen", "pet_found"];
 // The same push services jc_push_subscribe allows (WP-a): re-checked here so no other write path can aim the sender
 // at an arbitrary URL (security review L2).
@@ -70,6 +73,15 @@ const TEXT = {
     pet_seen_title: "{name} was seen", pet_seen: "A neighbour sent a sighting. Tap to see it.",
     pet_found_title: "{name} has been found", pet_found: "Thanks for looking.",
     parcel_title: "Parcel for your home", parcel: "A neighbour has a parcel for you. Tap to see where.",
+    listing: "Your listing", item: "Borrow",
+    market_check: "Still available? Tap to keep it listed.",
+    market_ended: "Your listing has ended. Tap to relist it.",
+    borrow_request: "A neighbour would like to borrow it. Tap to answer.",
+    borrow_accepted: "Your request was accepted. Tap for details.",
+    borrow_declined: "It isn't available this time.",      // a decline and "lent to someone else" read the same
+    borrow_due: "Due back tomorrow.",
+    borrow_overdue: "It was due back yesterday.",
+    borrow_check: "Still lending it? Tap to keep it listed.",
     species: { cat: "cat", dog: "dog", bird: "bird", rabbit: "rabbit", other: "pet" } as Record<string, string>,
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -92,6 +104,15 @@ const TEXT = {
     pet_seen_title: "مشاهدة جديدة: {name}", pet_seen: "أرسل أحد الجيران مشاهدة. اضغط لعرضها.",
     pet_found_title: "تم العثور على {name}", pet_found: "شكراً لمساعدتك في البحث.",
     parcel_title: "طرد لمنزلك", parcel: "لدى أحد الجيران طرد لك. اضغط لمعرفة مكانه.",
+    listing: "إعلانك", item: "الاستعارة",
+    market_check: "هل ما زال متاحاً؟ اضغط لإبقائه معروضاً.",
+    market_ended: "انتهى إعلانك. اضغط لإعادة نشره.",
+    borrow_request: "يرغب أحد الجيران في استعارته. اضغط للرد.",
+    borrow_accepted: "قُبل طلبك. اضغط للتفاصيل.",
+    borrow_declined: "غير متاح هذه المرة.",
+    borrow_due: "موعد إعادته غداً.",
+    borrow_overdue: "كان موعد إعادته أمس.",
+    borrow_check: "هل ما زلت تعيره؟ اضغط لإبقائه معروضاً.",
     species: { cat: "هذه القطة", dog: "هذا الكلب", bird: "هذا الطائر", rabbit: "هذا الأرنب", other: "هذا الحيوان" } as Record<string, string>,
     days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
     months: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
@@ -152,6 +173,12 @@ export function buildPayload(items: Item[], lang: string): Payload {
     const title = name ? t[`${kind}_title`].replace("{name}", () => name) : t.brand;
     const species = Object.hasOwn(t.species, it.species ?? "") ? t.species[it.species!] : t.species.other;
     return { title, body: t[kind].replace("{species}", species), url: "/pets/?pet=" + it.ref, tag: kind + ":" + it.ref };
+  }
+  // NTF-b: the title is what the resident typed (60 at most) in either language; everything else is fixed words
+  const mk = MARKET_KINDS.find((k) => k === it.kind);
+  if (mk && UUID.test(it.ref) && UUID.test(it.listing ?? "")) {
+    return { title: clean(it.title_en, 60) || (mk.startsWith("market_") ? t.listing : t.item), body: t[mk],
+             url: "/marketplace/?listing=" + it.listing, tag: mk + ":" + it.ref };
   }
   // PN: fixed words only; which home has it is on the card on the Commons home, behind sign-in
   if (it.kind === "parcel" && UUID.test(it.ref)) {

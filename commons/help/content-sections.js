@@ -631,7 +631,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "Your listings are listed here.",
             ["Answer {{mk_still}} when asked.", [
-              "If you don't answer, the listing is hidden until you do." ]],
+              "If you don't answer, the listing is hidden until you do.",
+              "Commons can notify you: {{wp_kind_market_check}}, {{wp_kind_market_ended}}. See [[notifications#kinds]]." ]],
             ["Close a listing with {{mk_mark_sold}}, {{mk_mark_given}} or {{mk_mark_closed}}.", [
               "Your number is deleted." ]],
             "{{mk_edit}} changes it.",
@@ -647,7 +648,10 @@ Object.assign(JC_HELP.text, {
               "Tap {{mk_b_ask}}, then {{mk_b_ask_go}}.",
               "The lender confirms once you've collected it. If they don't answer in 3 days, the request ends." ]],
             ["Return it by the date you agreed (up to 90 days ahead).", [
-              "The lender sees it and gets a reminder the day before." ]],
+              "You and the lender both see the date. You get a reminder the day before." ]],
+            ["Commons can notify you, if you have it turned on: [[notifications#kinds]].", [
+              "When you lend: {{wp_kind_borrow_request}}, {{wp_kind_borrow_check}}",
+              "When you borrow: {{wp_kind_borrow_accepted}}, {{wp_kind_borrow_declined}}, {{wp_kind_borrow_due}}, {{wp_kind_borrow_overdue}}." ]],
             ["The lender sees your home so they know who has it.", [
               "This is deleted 30 days after it is returned." ]] ]] ] },
         { id: "report", h: "Report a listing", b: [
@@ -667,7 +671,7 @@ Object.assign(JC_HELP.text, {
             "The poster sees that it was hidden or removed, never who reported it.",
             "Marketplace admins have no Organizer Tools. See [[organizers]]." ]] ] }
       ],
-      related: ["home", "privacy"]
+      related: ["home", "notifications", "privacy"]
     },
     ar: {
       title: "السوق والاستعارة",
@@ -704,7 +708,8 @@ Object.assign(JC_HELP.text, {
           ["ul", [
             "إعلاناتك هنا.",
             ["أجب {{mk_still}} عند السؤال.", [
-              "إن لم تجب فسيُخفى الإعلان حتى تجيب." ]],
+              "إن لم تجب فسيُخفى الإعلان حتى تجيب.",
+              "يمكن أن يرسل لك كومنز إشعاراً: {{wp_kind_market_check}}، {{wp_kind_market_ended}}. انظر [[notifications#kinds]]." ]],
             ["أغلق الإعلان بـ{{mk_mark_sold}} أو {{mk_mark_given}} أو {{mk_mark_closed}}.", [
               "يُحذف رقمك." ]],
             "يغيّره {{mk_edit}}.",
@@ -720,7 +725,10 @@ Object.assign(JC_HELP.text, {
               "اضغط {{mk_b_ask}} ثم {{mk_b_ask_go}}.",
               "يؤكد المُعير بعد أن تستلم الشيء. وإن لم يرد خلال 3 أيام ينتهي الطلب." ]],
             ["أعده في التاريخ المتفق عليه (حتى 90 يوماً مقدماً).", [
-              "يراه المُعير ويصله تذكير في اليوم السابق." ]],
+              "ترى أنت والمُعير التاريخ، ويصلك تذكير في اليوم السابق." ]],
+            ["يمكن أن يرسل لك كومنز إشعاراً، إن كانت الإشعارات مفعّلة لديك: [[notifications#kinds]].", [
+              "عندما تعير: {{wp_kind_borrow_request}}، {{wp_kind_borrow_check}}",
+              "عندما تستعير: {{wp_kind_borrow_accepted}}، {{wp_kind_borrow_declined}}، {{wp_kind_borrow_due}}، {{wp_kind_borrow_overdue}}." ]],
             ["يرى المُعير منزلك ليعرف من لديه الشيء.", [
               "يُحذف ذلك بعد 30 يوماً من الإرجاع." ]] ]] ] },
         { id: "report", h: "الإبلاغ عن إعلان", b: [
@@ -740,7 +748,7 @@ Object.assign(JC_HELP.text, {
             "يرى صاحب الإعلان أنه أُخفي أو أُزيل، ولا يرى من أبلغ.",
             "ليس لمشرفي السوق أدوات منظّم. انظر [[organizers]]." ]] ] }
       ],
-      related: ["home", "privacy"]
+      related: ["home", "notifications", "privacy"]
     }
   }
 });

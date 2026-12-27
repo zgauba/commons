@@ -55,6 +55,8 @@ function marketBackend(opts = {}) {
     contact: visible(l) && (l.mine || !lent(l)) ? l.contact : null, reported_by_me: l.mine ? null : l.reported_by_me },
     isB(l) && l.mine ? { requests: (l.requests || []).map((r) => Object.assign({}, r)) } : {},
     isB(l) && !l.mine ? { my_request: l.my_request ? Object.assign({}, l.my_request) : undefined } : {});
+  // NTF-b2: read by someone it isn't on the board for: said so, and no photos
+  const offBoard = (l) => !l.mine && (!visible(l) || !st.me.home);
   const flagOff = (kind) => (kind === "borrow" ? !st.borrow : !st.enabled);
   const bOff = () => (st.borrow ? null : raise("MODULE_OFF"));
   const today = new Date(NOW + 4 * 36e5).toISOString().slice(0, 10);          // Dubai
@@ -99,8 +101,11 @@ function marketBackend(opts = {}) {
     jc_market_get: (a) => {
       const l = find(a.p_id);
       if (l ? flagOff(l.kind) : !st.enabled && !st.borrow) return raise("MODULE_OFF");
-      if (!l || (!l.mine && !visible(l))) return raise("NOT_FOUND");
-      return ok(get(l));
+      // NTF-b2: whoever has the item, or got an answer in the last 7 days, can open it off the board; only the first without a home
+      const mine = (l && isB(l) && l.state === "open" && !l.hidden && l.my_request && l.my_request.state) || "";
+      if (!l || (!l.mine && !visible(l) && !["active", "declined", "lent_elsewhere"].includes(mine) && !l.answered)) return raise("NOT_FOUND");   // answered: before this request
+      if (!l.mine && !st.me.home && mine !== "active") return raise("NO_HOME");
+      return ok(offBoard(l) ? Object.assign(get(l), { off_board: true, photo: undefined, photos: [] }) : get(l));
     },
     jc_market_save: (a) => {
       if (!["sale", "free", "borrow"].includes(a.p_kind)) return raise("BAD_KIND");

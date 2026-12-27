@@ -681,6 +681,9 @@ expiry, so they need their own module flag (kill switch) and admin role (AG-1). 
   with it. R6's tabs are **Map · Homes · Info**.
 - **Parcel notice**: moved to the "After launch" list (R6 integration, 2026-12-15); now **PN**, scheduled in the build
   order's "After the Events launch" list, before the switch-on of The Community (Zeeshan 2026-12-16).
+  - **Idea, not planned (Zeeshan 2026-12-27): "See Location" on the parcel card**, opening The Community's map at the villa that
+    has the parcel. Claude's recommendation: leave it out. The card already has Directions to that pin and names the villa and
+    village; a home without a confirmed pin has neither. His call.
 - **Gap found in the wireframes (2026-11-30):** "find any villa on the island" doesn't match `jc_directory_list`, which
   returns only homes that joined Commons. Covering every villa needs a full Jubail home list (where it comes from, who
   loads it): decide at R6's `/plan-change`.
@@ -813,7 +816,7 @@ No switch.
   - **Launch day (NTF-a, 2026-12-26):** turning notifications on switches on only the sections that are on at that moment. A
     section switched on later stays off for people who already have notifications on, so switch every section on before residents
     are invited; if one comes later, its change also switches its kinds on for them (as NTF-a's migration does).
-  - Proposed parts, each its own contract: NTF-a Pets + Courts; NTF-b Marketplace + Borrow; NTF-c Cats + home + admins; PN with
+  - Proposed parts, each its own contract: NTF-a Pets + Courts ✓; NTF-b Marketplace + Borrow ✓ built 2026-12-27 (`docs/plans/NTF-b-contract.md`); NTF-c Cats + home + admins; PN with
     The Community; then the digest.
   - **Digest before launch, after the push kinds** (Zeeshan 2026-12-26: "Yes digest before launch but I'm concerned about resend
     limit so not sure daily will work... maybe weekly digest with people staggering over different days?"). Claude recommends weekly:

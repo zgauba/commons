@@ -14,7 +14,7 @@
    date: the return-by typed so far ("" = none) */
 var bAct = null;
 
-function bStatusText(c){ return jcT(c.lent === true ? "mk_b_lent" : "mk_b_available"); }
+function bStatusText(c){ if (c.off_board === true && c.lent !== true) return jcT("mk_b_off_st"); return jcT(c.lent === true ? "mk_b_lent" : "mk_b_available"); }
 function bDay(d){ return jcIsDate(d) ? jcDayText(d) : ""; }
 function bHome(h){ return homeLabel(h) || jcT("mk_b_someone"); }
 function bOff(){ return mkBusy ? ' disabled' : ''; }
@@ -43,6 +43,8 @@ function bVisitorHtml(l){
     return '<div class="notice" id="mkBOut"><b>' + esc(jcT("mk_b_you_have")) + '</b><p class="help" dir="auto">' +
       esc(bDay(r.return_by) ? jcFmt("mk_b_return_by", { h: h, d: bDay(r.return_by) }) : jcFmt("mk_b_return_when", { h: h })) + '</p></div>';
   }
+  /* NTF-b2: opened from an answer, but off the board: a new request would be refused; one still waiting can be withdrawn */
+  if (l.off_board === true && st !== "requested") return '<p class="notice" id="mkBOff">' + esc(jcT("mk_b_off")) + '</p>';
   if (l.lent === true) return '<p class="notice" id="mkBLentNow">' + esc(jcT("mk_b_lent_now")) + '</p>';
   /* D6 (positive copy): who to message, then the button; the link is set as an attribute by the page */
   if (jcWaChatHref(l.contact)) b += '<p id="mkContact">' + esc(jcFmt("mk_b_contact", { h: h })) + '</p>' +

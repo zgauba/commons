@@ -2,9 +2,10 @@
 // (docs/plans/WP-b-contract.md rows 1–5). The browser's push APIs are faked (push-backend.js fakePush); the real
 // worker stays blocked, so nothing here proves delivery (that is the device check, row 10).
 const { test, expect } = require("@playwright/test");
-const { stubBackend, MEMBER } = require("./stub");
+const { stubBackend, MEMBER, MEMBER_NO_HOME } = require("./stub");
 const { signIn, courtsBackend, petsBackend, petId } = require("./backends");
 const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2, ORDER, openGroups } = require("./push-backend");
+const { marketBackend, mkId } = require("./market-backend");
 
 const keyBytes = (b64) => Array.from(Buffer.from(b64, "base64url"));
 
@@ -455,6 +456,14 @@ const SAYS = {
     ["Someone saw your pet", "About 5 minutes after a neighbour sends a sighting."],
     ["A missing pet is found", "About 5 minutes after, if you were alerted in the last 7 days."],
     ["Parcel for your home", "About a minute after a neighbour says they have your parcel."],
+    ["Is it still available?", "Every 15 days after you post it or last answered. Without an answer, it is hidden 7 days later."],
+    ["Your listing ended", "When its 90 days are up."],
+    ["Someone wants to borrow your item", "About 5 minutes after they ask. Requests that come close together arrive as one. If someone withdraws and asks again within 24 hours, you are told once."],
+    ["Your request was accepted", "About 5 minutes after the lender accepts."],
+    ["Your request wasn't accepted", "About 5 minutes after the lender says no or lends it to someone else. If nobody answers in 3 days, the request ends without a notification."],
+    ["Return it tomorrow", "At about 09:00 the day before the return date, if the date was set before then."],
+    ["It's overdue", "At about 09:00 the day after the return date, once."],
+    ["Still lending this?", "Every 6 months. Without an answer, the item is hidden 14 days later."],
   ],
   ar: [
     ["فتح التسجيل في فعالية", "بعد فتح التسجيل بنحو 5 دقائق."],
@@ -467,9 +476,17 @@ const SAYS = {
     ["أحدهم رأى حيوانك", "بعد نحو 5 دقائق من إرسال أحد الجيران مشاهدة."],
     ["العثور على حيوان مفقود", "بعد العثور عليه بنحو 5 دقائق، إن وصلك تنبيه عنه خلال آخر 7 أيام."],
     ["طرد لمنزلك", "بعد نحو دقيقة من إبلاغ أحد الجيران أن طردك لديه."],
+    ["هل ما زال متاحاً؟", "كل 15 يوماً بعد نشره أو بعد آخر رد منك. وإن لم ترد، يُخفى بعد 7 أيام."],
+    ["انتهى إعلانك", "عند انتهاء مدته البالغة 90 يوماً."],
+    ["أحدهم يريد استعارة غرضك", "بعد الطلب بنحو 5 دقائق. والطلبات المتقاربة تصل في إشعار واحد. وسحب الطلب ثم تكراره خلال 24 ساعة لا يرسل إشعاراً ثانياً."],
+    ["قُبل طلبك", "بعد موافقة المُعير بنحو 5 دقائق."],
+    ["لم يُقبل طلبك", "بعد نحو 5 دقائق من رفض المُعير أو إعارته لشخص آخر. وإن لم يرد أحد خلال 3 أيام، ينتهي الطلب دون إشعار."],
+    ["أعِده غداً", "نحو الساعة 09:00 في اليوم السابق لموعد الإعادة، إن حُدد الموعد قبل ذلك."],
+    ["تأخرت الإعادة", "نحو الساعة 09:00 في اليوم التالي لموعد الإعادة، مرة واحدة."],
+    ["هل ما زلت تعيره؟", "كل 6 أشهر. وإن لم ترد، يُخفى الغرض بعد 14 يوماً."],
   ],
 };
-const ALL_MODULES = { modules: ["events", "bookings", "pets", "community"], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) };
+const ALL_MODULES = { modules: ["events", "bookings", "pets", "community", "marketplace", "borrow"], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) };
 const listed = (page, box) => page.locator(box + " li[data-kind]:visible").evaluateAll((ls) => ls.map((l) => [l.querySelector(".pushname").textContent, l.querySelector(".pushwhen").textContent]));
 // the order on the screen: each selector is there and starts below the one before it
 async function inOrder(page, sels) {
@@ -488,17 +505,17 @@ for (const lang of ["en", "ar"]) {
     await openApp(page);
     if (lang === "ar") await page.locator("#langBtn").click();
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
-    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد"]);
+    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification", "2 notifications", "6 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد", "إشعاران", "6 إشعارات"]);
     await openGroups(page);
     expect(await listed(page, "#pushInfo")).toEqual(SAYS[lang]);
     await expect(page.locator("#pushInfo .sw, #pushKinds")).toHaveCount(0);              // only to read
     await inOrder(page, ["#pushOn", "#pushQuiet", "#pushInfo"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await page.locator("#pushOn").click();
-    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(10);
+    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(18);
     await expect(page.locator("#pushTog-events")).toBeFocused();
-    await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(4);         // still open after Turn On
-    await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(4).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
+    await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(6);         // still open after Turn On
+    await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(6).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
     await expect(page.locator("#pushInfo")).toHaveCount(0);
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
     expect(await listed(page, "#pushKinds")).toEqual(SAYS[lang]);
@@ -543,4 +560,72 @@ test("the addresses a booking or pet notification opens: Bookings, My Bookings w
   await expect(page.locator("#view")).toContainText("Luna");
   await expect(page.locator("#view")).not.toContainText("Ginger");                       // that pet, not the list
   await expect(page).toHaveURL(new RegExp("pet=" + petId(2)));
+});
+
+// NTF-b row 6 (docs/plans/NTF-b-contract.md): the address each of the eight carries opens that listing or item, signed in
+test("the address a Marketplace or Borrow notification opens: that one listing or item, not the list", async ({ page }) => {
+  const item = (n, o) => Object.assign({ id: mkId(n), kind: "borrow", category: "tools_garden", title: "Item " + n, price: null, created_at: "2026-12-01T06:00:00Z",
+    home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567" }, o);
+  const listings = [item(1, { kind: "sale", price: 40, title: "Oak table", mine: true, checkin_due: true }),
+    item(2, { kind: "sale", price: 40, title: "Old sofa", mine: true, state: "expired" }),
+    item(3, { title: "Cordless drill", mine: true }), item(4, { title: "Camping tent" })];
+  const mk = marketBackend({ borrow: true, listings });
+  await stubBackend(page, { rpc: Object.assign({}, mk.rpc, { jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
+  await signIn(page);
+  for (const l of listings) {
+    await page.goto("marketplace/?listing=" + l.id);
+    await expect(page.locator("#view h1")).toContainText(l.title);
+    for (const other of listings) if (other !== l) await expect(page.locator("#view")).not.toContainText(other.title);
+    await expect(page).toHaveURL(new RegExp("listing=" + l.id));
+  }
+});
+
+// "Return it tomorrow" and "It's overdue" are sent to whoever has the item, on the board or not (s82 M64 to M68 for the database)
+for (const [name, o, me] of [["the lender hasn't answered Still lending this?", { lending_lapsed: true }, MEMBER], ["the lender paused it", { paused: true }, MEMBER],
+  ["the borrower has left their home", {}, MEMBER_NO_HOME]]) {
+  test(`a return reminder opens the borrowed item when ${name}`, async ({ page }) => {
+    const l = Object.assign({ id: mkId(5), kind: "borrow", category: "tools_garden", title: "Pressure washer", price: null, created_at: "2026-12-01T06:00:00Z", photos: ["market/x.jpg"], loan: { id: mkId(6) },
+      home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567",
+      my_request: { id: mkId(6), state: "active", requested_at: "2026-12-02T06:00:00Z", return_by: "2026-12-28" } }, o);
+    const mk = marketBackend({ borrow: true, me, listings: [l] });
+    await stubBackend(page, { rpc: Object.assign({}, mk.rpc, { jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
+    await signIn(page);
+    await page.goto("marketplace/?listing=" + l.id);
+    await expect(page.locator("#view h1")).toContainText("Pressure washer");
+    await expect(page.locator("#mkBOut")).toContainText("You're borrowing this.");
+    await expect(page.locator("#mkBOut")).toContainText("Return it to");
+    await expect(page.locator("#mkFacts")).toContainText("Lent");
+    await expect(page.locator("#mkReport, #mkBAsk, #mkWa")).toHaveCount(0);        // each would be refused
+    await expect(page.locator("#view button img, #view [data-view]")).toHaveCount(0);
+  });
+}
+
+for (const lang of ["en", "ar"]) for (const state of ["declined", "lent_elsewhere"]) {
+  test(`an answer opens an item that has left the board, and offers nothing that would be refused: ${state} (${lang})`, async ({ page }) => {
+    const l = { id: mkId(5), kind: "borrow", category: "tools_garden", title: "Pressure washer", price: null, created_at: "2026-12-01T06:00:00Z", paused: true,
+      home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567", my_request: { id: mkId(6), state, requested_at: "2026-12-02T06:00:00Z" } };
+    const mk = marketBackend({ borrow: true, me: MEMBER, listings: [l] });
+    await stubBackend(page, { rpc: Object.assign({}, mk.rpc, { jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
+    await signIn(page);
+    await page.goto("marketplace/?listing=" + l.id);
+    await expect(page.locator("#view h1")).toContainText("Pressure washer");
+    if (lang === "ar") await page.locator("#langBtn").click();
+    await expect(page.locator("#mkBOff")).toHaveText(lang === "en" ? "It isn't available right now." : "هذا الغرض غير متاح حالياً.");
+    await expect(page.locator("#mkFacts")).toContainText(lang === "en" ? "Not available" : "غير متاح");
+    await expect(page.locator("#mkReport, #mkBAsk, #mkWa, #mkBDeclined, #mkBElsewhere")).toHaveCount(0);
+    if (process.env.SHOT_DIR) await page.locator("#view").screenshot({ path: `${process.env.SHOT_DIR}/off-${state}-${lang}.png` });
+  });
+}
+
+test("asked again after an answer, then the item left the board: the waiting request shows and can be withdrawn", async ({ page }) => {
+  const l = { id: mkId(5), kind: "borrow", category: "tools_garden", title: "Pressure washer", price: null, created_at: "2026-12-01T06:00:00Z", paused: true, answered: true,
+    home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567", my_request: { id: mkId(6), state: "requested", requested_at: "2026-12-02T06:00:00Z" } };
+  const mk = marketBackend({ borrow: true, me: MEMBER, listings: [l] });
+  await stubBackend(page, { rpc: Object.assign({}, mk.rpc, { jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
+  await signIn(page);
+  await page.goto("marketplace/?listing=" + l.id);
+  await expect(page.locator("#mkBWithdraw")).toBeVisible();
+  await expect(page.locator("#mkWa, #mkReport, #mkBAsk, #mkBOff")).toHaveCount(0);
+  await page.locator("#mkBWithdraw").click();
+  await expect(page.locator("#mkBOff")).toBeVisible();
 });
