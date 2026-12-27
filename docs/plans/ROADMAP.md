@@ -44,6 +44,9 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
 **Must be done before launch, found on Zeeshan's phone 2026-12-26** (Zeeshan: "yes on both fixes"):
+- **Rounds from here** (Claude's proposal 2026-12-27; Zeeshan: "yes start round A in the new session"). **A:** build BLK and RHC side by
+  side, plan NTF-b meanwhile. Proposed after that, not yet agreed: **B:** NTF-b + light mode, plan NTK and the digest; **C:** NTF-c + the
+  Community map. NTF, NTK and the digest share the sender, so one at a time; light mode and the map never together; live migrations one at a time.
 - **RHC: database rehearsals run on a separate copy, never on the live database once residents have joined.** A rehearsal holds
   a lock on `auth.users` for a minute or two when the migration under test references it. At 11:45 his phone's sign-in renewal waited 35 s,
   failed (504) and signed him out. Until RHC is built: no rehearsal while anyone is testing.
