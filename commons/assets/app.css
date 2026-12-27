@@ -117,7 +117,7 @@ html[dir="rtl"] .subtabs{--tab-end:left; --tab-start:right}
 .pinmap .layers{position:absolute; top:10px; right:10px; z-index:600}   /* physical: Leaflet's zoom is always top-left, also in Arabic */
 .pinmap .locate{position:absolute; bottom:40px;  /* clear of the map credits line */
   left:50%; transform:translateX(-50%); z-index:600;
-  background:var(--jc-accent); color:var(--jc-accent-ink); border-color:var(--jc-pin-accent); padding:9px 18px; font-size:14px}
+  background:var(--jc-accent); color:var(--jc-accent-ink); border-color:var(--jc-accent); padding:9px 18px; font-size:14px}
 /* formatted descriptions (rich.js) — event page + editor preview */
 .rich p, .richpreview p{margin:0 0 6px}
 .rich h3, .richpreview h3{font-size:16px; margin:8px 0 4px}
