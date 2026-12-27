@@ -10,7 +10,7 @@
 -- 3. jc_push_claim: PN's body + that re-check, the title, and the listing a tap opens. Never a home, a person, a number or a price.
 -- 4. Trigger on jc_market_loans, in its own exception block (a failure leaves a push_failed notice; the save goes through):
 --    a request → the lender; requested → active → accepted; requested → declined / lent_elsewhere → declined. Due +5 min,
---    expires +24 h. A request that lapses, is withdrawn or ends with its item says nothing.
+--    expires +24 h. Withdrawing and asking again for the same item within 24 h of a sent one says nothing new. A request that lapses, is withdrawn or ends with its item says nothing.
 -- 5. jc_private.push_market_scan() + cron jc-push-market '*/15 * * * *':
 --    market_check, market_ended, borrow_check when they fall due (07:00 if that is at night), once per round: a sent row
 --    is kept 7 days, so each looks back less than that. borrow_due, borrow_overdue between 09:00 and 10:00 local, once per loan
@@ -57,6 +57,9 @@ as $$
       select 1 from jc_market_loans lo join jc_market_listings l on l.id = lo.listing_id
                     join jc_communities c on c.id = l.community_id
        where lo.id = p_ref and lo.borrower = p_user and l.community_id = p_comm and l.hidden_at is null and l.state = 'open'
+         -- an answer opens the item, which needs a home; whoever has left theirs still holds what they borrowed
+         and (p_kind in ('borrow_due', 'borrow_overdue')
+              or exists (select 1 from jc_home_members m where m.user_id = p_user and m.community_id = p_comm))
          and case p_kind
                when 'borrow_accepted' then lo.state = 'active'
                when 'borrow_declined' then lo.state in ('declined', 'lent_elsewhere') and lo.seen_at is null  -- seen, or asked again
@@ -218,6 +221,11 @@ as $$
 declare v_kind text;
 begin
   v_kind := case new.state when 'requested' then 'borrow_request' when 'active' then 'borrow_accepted' else 'borrow_declined' end;
+  if new.state = 'requested' then       -- a row the sender never got to (an outage) is over: this request starts its own
+    update jc_push_queue set sent_at = now(), error = 'expired'
+     where kind = v_kind and ref = new.listing_id::text and sent_at is null and expires_at <= now()
+       and (claimed_at is null or claimed_at < now() - interval '10 minutes');
+  end if;
   perform jc_private.push_enqueue(a.user_id, new.community_id, v_kind,
                                   case when new.state = 'requested' then l.id else new.id end::text,
                                   jc_private.push_due_at(new.community_id, now() + interval '5 minutes'), now() + interval '24 hours')
@@ -227,7 +235,13 @@ begin
                        and a.community_id = new.community_id
      join jc_push_prefs p on p.user_id = a.user_id and v_kind = any (p.kinds)
     where l.id = new.listing_id
-      and exists (select 1 from jc_push_subs s where s.user_id = a.user_id);
+      and exists (select 1 from jc_push_subs s where s.user_id = a.user_id)
+      -- withdrawing and asking again can't buzz the lender over and over: told of this person's request in the last 24 h
+      -- is enough (For You shows the new one)
+      and not (new.state = 'requested' and exists (
+            select 1 from jc_market_loans o join jc_push_queue q on q.user_id = a.user_id and q.kind = v_kind and q.ref = l.id::text
+             where o.listing_id = l.id and o.borrower = new.borrower and o.id <> new.id and o.state = 'withdrawn'
+               and q.error is null and q.sent_at >= o.requested_at and q.sent_at > now() - interval '24 hours'));
   return null;
 exception when others then
   perform jc_private.push_fail(new.community_id, v_kind, null, null, sqlstate);
@@ -275,6 +289,10 @@ begin
       v_due := jc_private.push_due_at(r.community_id, now());
       v_exp := case when r.today is null then now() + interval '24 hours'
                     else (r.today + 1)::timestamp at time zone r.tz end;            -- "tomorrow" is wrong after midnight
+      -- a row the sender never got to (an outage) is over; reused, it would hide that this round was told
+      update jc_push_queue set sent_at = now(), error = 'expired'
+       where user_id = r.user_id and kind = r.kind and ref = r.id::text and sent_at is null and expires_at <= now()
+         and (claimed_at is null or claimed_at < now() - interval '10 minutes');
       perform jc_private.push_enqueue(a.user_id, r.community_id, r.kind, r.id::text, v_due, v_exp)
          from jc_accounts a
          join jc_communities c on c.id = a.community_id
@@ -284,7 +302,9 @@ begin
           and exists (select 1 from jc_push_subs s where s.user_id = a.user_id)
           and jc_private.push_market_ok(r.kind, r.id, a.user_id, r.community_id, now())
           and not exists (select 1 from jc_push_queue q
-                           where q.user_id = a.user_id and q.kind = r.kind and q.ref = r.id::text and q.created_at >= r.round);
+                           where q.user_id = a.user_id and q.kind = r.kind and q.ref = r.id::text and q.created_at >= r.round
+                             -- closed without being sent (hidden for a day, a switch off, an outage) is not told
+                             and coalesce(q.error, '') not in ('market_changed', 'module_off', 'kind_off', 'no_device', 'not_member', 'expired'));
       get diagnostics k = row_count; n := n + k;
     exception when others then
       perform jc_private.push_fail(r.community_id, r.kind, null, null, sqlstate);

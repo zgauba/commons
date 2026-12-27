@@ -1,5 +1,5 @@
--- NTF-b row 8, part 1: people who chose BEFORE 20261227120000. It ran
--- around its migration (live since 2026-12-26); how such probes run now: docs/rehearsals.md.
+-- NTF-b row 8, part 1: people who chose BEFORE 20261227120000. Run
+-- around its migration, on the copy: docs/rehearsals.md.
 insert into auth.users (id, email) select ('00000000-0000-4000-8000-00000000830' || i)::uuid, 'u' || i || '@s83.test' from generate_series(1, 4) i;
 insert into public.jc_communities (id, name_en, map_lat, map_lng) values ('testville83', 'Testville 83', 24.53, 54.43);
 insert into public.jc_accounts (user_id, community_id) select ('00000000-0000-4000-8000-00000000830' || i)::uuid, 'testville83' from generate_series(1, 4) i;

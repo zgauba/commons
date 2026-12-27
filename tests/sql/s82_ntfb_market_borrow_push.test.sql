@@ -249,6 +249,8 @@ begin
       ('borrow_request', 'update jc_market_listings set hidden_at = now(), hidden_reason = ''scam'' where id = %1$L', 'market_changed'),
       ('borrow_accepted', '', ''), ('borrow_accepted', 'update jc_market_loans set state = ''returned'', returned_at = now() where id = %2$L', 'market_changed'),
       ('borrow_accepted', 'update jc_market_listings set state = ''closed'', contact = null, closed_at = now() where id = %1$L', 'market_changed'),
+      ('borrow_accepted', 'delete from jc_home_members where user_id = %3$L', 'market_changed'),
+      ('borrow_due', 'delete from jc_home_members where user_id = %3$L', ''),
       ('borrow_declined', '', ''), ('borrow_declined', 'update jc_market_loans set seen_at = now() where id = %2$L', 'market_changed'),
       ('borrow_due', '', ''), ('borrow_due', 'update jc_market_loans set state = ''returned'', returned_at = now() where id = %2$L', 'market_changed'),
       ('borrow_due', 'update jc_market_loans set return_by = return_by + 1 where id = %2$L', 'market_changed'),
@@ -344,6 +346,45 @@ begin
   update jc_push_queue set sent_at = now() where ref = r1::text and sent_at is null;
   if jc_private.push_market_scan() <> 0 then raise exception 'FAIL M46 reminded twice for one date'; end if;
   k := k + 4;
+  -- a row left unsent by an outage: closed, then one new reminder, not one every 15 minutes
+  delete from jc_push_queue where community_id like 'testville82%';
+  insert into jc_push_queue (user_id, community_id, kind, ref, created_at, not_before, expires_at)
+  values (b1, 'testville82', 'borrow_due', r1::text, now() - interval '1 day', now() - interval '1 day', now() - interval '9 hours');
+  i := jc_private.push_market_scan();
+  update jc_push_queue set sent_at = now() where ref = r1::text and sent_at is null;
+  if i <> 1 or jc_private.push_market_scan() <> 0
+     or (select count(*) from jc_push_queue where ref = r1::text and error is null) <> 1 then raise exception 'FAIL M49 a leftover row repeats the reminder'; end if;
+  -- closed because it was hidden for a while, then shown again: still asked
+  delete from jc_market_listings where community_id = 'testville82';
+  a := pg_temp.s82_put(ln, 'sale', interval '16 days');
+  perform jc_private.push_market_scan();
+  update jc_market_listings set hidden_at = now(), hidden_reason = 'reports' where id = a;
+  if pg_temp.s82_claim(ln, 'market_check', a) is distinct from 'market_changed' or jc_private.push_market_scan() <> 0 then raise exception 'FAIL M54 setup'; end if;
+  update jc_market_listings set hidden_at = null, hidden_reason = null where id = a;
+  if jc_private.push_market_scan() <> 1 or jc_private.push_market_scan() <> 0 then raise exception 'FAIL M55 shown again: asked, once'; end if;
+  -- ask, sent, withdraw, ask again: the lender isn't buzzed twice; someone else asking still is; a day later so is the same person
+  a := pg_temp.s82_put(ln, 'borrow', interval '2 days'); r1 := gen_random_uuid(); r2 := gen_random_uuid(); r3 := gen_random_uuid();
+  perform pg_temp.s82_do(b1, format('select jc_market_borrow_request(%L, %L)', a, r1));
+  update jc_push_queue set sent_at = now() where ref = a::text;
+  perform pg_temp.s82_do(b1, format('select jc_market_borrow_withdraw(%L)', r1));
+  msg := pg_temp.s82_do(b1, format('select jc_market_borrow_request(%L, %L)', a, r2));
+  if msg is not null or pg_temp.s82_who('borrow_request', a) <> '{}' then raise exception 'FAIL M56 asked again within 24 h: %', msg; end if;
+  perform pg_temp.s82_do(b2, format('select jc_market_borrow_request(%L, %L)', a, r3));
+  if pg_temp.s82_who('borrow_request', a) is distinct from array[ln] then raise exception 'FAIL M57 another neighbour asks'; end if;
+  delete from jc_push_queue where ref = a::text and sent_at is null;
+  update jc_push_queue set sent_at = sent_at - interval '24 hours' where ref = a::text;
+  update jc_market_loans set requested_at = requested_at - interval '25 hours' where id = r1;
+  perform pg_temp.s82_do(b1, format('select jc_market_borrow_withdraw(%L)', r2));
+  perform pg_temp.s82_do(b1, format('select jc_market_borrow_request(%L, %L)', a, gen_random_uuid()));
+  if pg_temp.s82_who('borrow_request', a) is distinct from array[ln] then raise exception 'FAIL M58 a day later'; end if;
+  -- withdrawn before it was sent, then asked again: the lender is told
+  a := pg_temp.s82_put(ln, 'borrow', interval '2 days'); r1 := gen_random_uuid();
+  perform pg_temp.s82_do(b2, format('select jc_market_borrow_request(%L, %L)', a, r1));
+  perform pg_temp.s82_do(b2, format('select jc_market_borrow_withdraw(%L)', r1));
+  perform pg_temp.s82_claim(ln, 'borrow_request', a);
+  perform pg_temp.s82_do(b2, format('select jc_market_borrow_request(%L, %L)', a, gen_random_uuid()));
+  if pg_temp.s82_who('borrow_request', a) is distinct from array[ln] then raise exception 'FAIL M59 never told, asked again'; end if;
+  k := k + 7;
   -- at night: queued for 07:00, and held at sending too
   a := pg_temp.s82_put(q1, 'sale', interval '15 days'); b := pg_temp.s82_put(q1, 'sale', interval '90 days');
   c := pg_temp.s82_put(q1, 'borrow', interval '6 months', now()); r1 := gen_random_uuid();

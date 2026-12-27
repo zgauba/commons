@@ -409,7 +409,7 @@ Object.assign(JC_HELP.text, {
               "{{wp_kind_market_check}}: Every 15 days after you post it or last answered. Without an answer, it is hidden 7 days later.",
               "{{wp_kind_market_ended}}: When its 90 days are up." ]],
             ["{{module_borrow}}:", [
-              "{{wp_kind_borrow_request}}: About 5 minutes after they ask. Requests that come close together arrive as one.",
+              "{{wp_kind_borrow_request}}: About 5 minutes after they ask. Requests that come close together arrive as one. If someone withdraws and asks again within 24 hours, you are told once.",
               "{{wp_kind_borrow_accepted}}: About 5 minutes after the lender accepts.",
               "{{wp_kind_borrow_declined}}: About 5 minutes after the lender says no or lends it to someone else. If nobody answers in 3 days, the request ends without a notification.",
               "{{wp_kind_borrow_due}}: At about 09:00 the day before the return date, if you borrowed it before then.",
@@ -505,7 +505,7 @@ Object.assign(JC_HELP.text, {
               "{{wp_kind_market_check}}: كل 15 يوماً بعد نشره أو بعد آخر رد منك. وإن لم ترد، يُخفى بعد 7 أيام.",
               "{{wp_kind_market_ended}}: عند انتهاء مدته البالغة 90 يوماً." ]],
             ["{{module_borrow}}:", [
-              "{{wp_kind_borrow_request}}: بعد الطلب بنحو 5 دقائق. والطلبات المتقاربة تصل في إشعار واحد.",
+              "{{wp_kind_borrow_request}}: بعد الطلب بنحو 5 دقائق. والطلبات المتقاربة تصل في إشعار واحد. وسحب الطلب ثم تكراره خلال 24 ساعة لا يرسل إشعاراً ثانياً.",
               "{{wp_kind_borrow_accepted}}: بعد موافقة المُعير بنحو 5 دقائق.",
               "{{wp_kind_borrow_declined}}: بعد نحو 5 دقائق من رفض المُعير أو إعارته لشخص آخر. وإن لم يرد أحد خلال 3 أيام، ينتهي الطلب دون إشعار.",
               "{{wp_kind_borrow_due}}: نحو الساعة 09:00 في اليوم السابق لموعد الإعادة، إن استعرته قبل ذلك.",
