@@ -616,3 +616,16 @@ for (const lang of ["en", "ar"]) for (const state of ["declined", "lent_elsewher
     if (process.env.SHOT_DIR) await page.locator("#view").screenshot({ path: `${process.env.SHOT_DIR}/off-${state}-${lang}.png` });
   });
 }
+
+test("asked again after an answer, then the item left the board: the waiting request shows and can be withdrawn", async ({ page }) => {
+  const l = { id: mkId(5), kind: "borrow", category: "tools_garden", title: "Pressure washer", price: null, created_at: "2026-12-01T06:00:00Z", paused: true, answered: true,
+    home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567", my_request: { id: mkId(6), state: "requested", requested_at: "2026-12-02T06:00:00Z" } };
+  const mk = marketBackend({ borrow: true, me: MEMBER, listings: [l] });
+  await stubBackend(page, { rpc: Object.assign({}, mk.rpc, { jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
+  await signIn(page);
+  await page.goto("marketplace/?listing=" + l.id);
+  await expect(page.locator("#mkBWithdraw")).toBeVisible();
+  await expect(page.locator("#mkWa, #mkReport, #mkBAsk, #mkBOff")).toHaveCount(0);
+  await page.locator("#mkBWithdraw").click();
+  await expect(page.locator("#mkBOff")).toBeVisible();
+});

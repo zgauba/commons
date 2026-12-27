@@ -434,6 +434,7 @@ begin
         perform pg_temp.s82_do(b1, format('select jc_market_borrow_request(%L, %L)', a, r1));
         perform pg_temp.s82_do(ln, format('select jc_market_loan_decide(%L, %L, null)', r1, r.kd = 'borrow_accepted'));
       end if;
+      insert into jc_pet_photos (path, community_id, listing_id, created_by, state) values ('testville82/' || a || '/s82.jpg', 'testville82', a, ln, 'current');
       execute format(coalesce(nullif(r.change, ''), 'select 1'), a, b1, ln);
       msg := pg_temp.s82_claim(b1, r.kd, r1);
       if msg is not null then raise exception 'FAIL M64 % after "%" not sent: %', r.kd, r.change, msg; end if;
@@ -441,7 +442,8 @@ begin
       if msg is not null then raise exception 'FAIL M65 % after "%" does not open: %', r.kd, r.change, msg; end if;
       perform pg_temp.s82_as(b1); v := jc_market_get(a);
       if v #>> '{my_request,id}' is distinct from r1::text or (r.change <> '' and v ? 'contact')
-         or (v ? 'off_board') is distinct from (r.change <> '') or (r.change <> '' and (v ? 'photo' or v -> 'photos' <> '[]')) then raise exception 'FAIL M66 % after "%": %', r.kd, r.change, v; end if;
+         or (v ? 'off_board') is distinct from (r.change <> '') or (v ? 'photo') is distinct from (r.change = '')
+         or jsonb_array_length(v -> 'photos') <> (r.change = '')::int then raise exception 'FAIL M66 % after "%": %', r.kd, r.change, v; end if;
       -- nobody else gets in through it
       if r.change like 'update%' and pg_temp.s82_do(b2, format('select jc_market_get(%L)', a)) is distinct from 'NOT_FOUND' then raise exception 'FAIL M67 open to a neighbour after "%"', r.change; end if;
       if r.kd in ('borrow_due', 'borrow_overdue') then

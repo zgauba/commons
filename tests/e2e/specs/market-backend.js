@@ -103,7 +103,7 @@ function marketBackend(opts = {}) {
       if (l ? flagOff(l.kind) : !st.enabled && !st.borrow) return raise("MODULE_OFF");
       // NTF-b2: whoever has the item, or got an answer in the last 7 days, can open it off the board; only the first without a home
       const mine = (l && isB(l) && l.state === "open" && !l.hidden && l.my_request && l.my_request.state) || "";
-      if (!l || (!l.mine && !visible(l) && !["active", "declined", "lent_elsewhere"].includes(mine))) return raise("NOT_FOUND");
+      if (!l || (!l.mine && !visible(l) && !["active", "declined", "lent_elsewhere"].includes(mine) && !l.answered)) return raise("NOT_FOUND");   // answered: before this request
       if (!l.mine && !st.me.home && mine !== "active") return raise("NO_HOME");
       return ok(offBoard(l) ? Object.assign(get(l), { off_board: true, photo: undefined, photos: [] }) : get(l));
     },

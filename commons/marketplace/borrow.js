@@ -43,8 +43,8 @@ function bVisitorHtml(l){
     return '<div class="notice" id="mkBOut"><b>' + esc(jcT("mk_b_you_have")) + '</b><p class="help" dir="auto">' +
       esc(bDay(r.return_by) ? jcFmt("mk_b_return_by", { h: h, d: bDay(r.return_by) }) : jcFmt("mk_b_return_when", { h: h })) + '</p></div>';
   }
-  /* NTF-b2: opened from an answer, but off the board: a new request would be refused */
-  if (l.off_board === true) return '<p class="notice" id="mkBOff">' + esc(jcT("mk_b_off")) + '</p>';
+  /* NTF-b2: opened from an answer, but off the board: a new request would be refused; one still waiting can be withdrawn */
+  if (l.off_board === true && st !== "requested") return '<p class="notice" id="mkBOff">' + esc(jcT("mk_b_off")) + '</p>';
   if (l.lent === true) return '<p class="notice" id="mkBLentNow">' + esc(jcT("mk_b_lent_now")) + '</p>';
   /* D6 (positive copy): who to message, then the button; the link is set as an attribute by the page */
   if (jcWaChatHref(l.contact)) b += '<p id="mkContact">' + esc(jcFmt("mk_b_contact", { h: h })) + '</p>' +

@@ -99,3 +99,13 @@ Security: 0 critical, 0 high, 0 medium, 2 low. Database: 0 critical, 0 high, 0 m
 | The browser stand-in showed "Available" for a lent item | code (low) | Fixed, and the status is checked |
 
 After these: rehearsal PASS, 4,424 checks. Chromium `push` and `marketplace` specs: 140 passed. Rule checks green.
+
+### Rechecks of the fix (at `c3ceb5f`)
+Security: 0 critical, 0 high, 0 medium, 1 low (accepted above). Database: 0 critical, 0 high, 0 medium, 1 low. Code: 0 critical, 0 high, 0 medium, 1 new low.
+
+| Finding | Disposition |
+|---|---|
+| Nothing in the database tests would notice the photo paths coming back (database, low) | Fixed: M66 now has a photo, returned on the board and not off it |
+| Asked again after an answer, then the item left the board: Withdraw was gone (code, low) | Fixed, with a test in `push.spec.js` |
+
+Rehearsal PASS, 4,424 checks. Chromium `push` and `marketplace` specs: 141 passed.
