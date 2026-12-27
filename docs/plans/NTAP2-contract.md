@@ -7,13 +7,13 @@ Change: Apple's own format (Declarative Web Push, iOS 18.4 and later) puts the l
 
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | Step 1, Send Me a Test only: on Zeeshan's iPhone, on commons.ae, with Commons left open in the background on the homepage, tapping it within 2 minutes of sending opens My Home. The same with Commons fully closed | Zeeshan's check, before step 2; the logs show the send time and My Home loading after the tap | |
+| 1 | Step 1, Send Me a Test only: on Zeeshan's iPhone, on commons.ae, with Commons left open in the background on the homepage, tapping it within 2 minutes of sending opens My Home. The same with Commons fully closed | Zeeshan's check, before step 2; the logs show the send time and My Home loading after the tap. Open in the background: sent 22:34:03, loaded 22:34:13 (2026-12-26). Fully closed: sent 04:17:03, loaded 04:17:08 (2026-12-27), "Test successful" | Pass |
 | 2 | Step 2: every notification kind carries its own link this way to iPhones, EN and AR, with the same words and the same link as today | `tests/push/push.test.mjs`: each kind, exact content. Ran: 15 of 15 | Pass |
 | 3 | An older iPhone, Android and computers get what they get today: the four fields `sw.js` reads are unchanged, and only Apple's push service gets the new part | `tests/push/push.test.mjs`; `sw.spec.js` shows the new message as before. Ran: both, 2026-12-27 | Pass |
 | 4 | Nothing new about residents is in a notification: the new part repeats the same title, text and link | `tests/push/push.test.mjs`: exact content. Ran: 15 of 15 | Pass |
 | 5 | Before the merge: on Zeeshan's iPhone, a missing-pet notification, tapped within 2 minutes with Commons left open in the background on the homepage, opens that pet's page | Zeeshan's check, with the step 2 sender live | |
 | 6 | Something half typed is kept: with text typed in a form and not saved, tapping a notification on his iPhone doesn't lose it without asking. If iPhone does open the page over it, step 2 goes ahead only if Zeeshan, told exactly that, says yes, and Help stops promising that Commons asks first | Zeeshan's check in step 1, before step 2. Done 2026-12-27: his typed feedback was lost; told exactly what is lost, he said "accepting the catch"; Help changed, EN and AR | Pass |
-| 7 | Already on the notification's page: tapping loads it again, so it never shows old news. On his iPhone: with My Home left open, the test notification loads My Home again | Zeeshan's check in step 1; the logs show the load | |
+| 7 | Already on the notification's page: tapping loads it again, so it never shows old news. On his iPhone: with My Home left open, the test notification loads My Home again | Zeeshan's check in step 1; the logs show the load. Sent 04:05:05, My Home loaded again 04:05:12 (2026-12-27); asked whether Commons was swiped away or left open: "I left commons" | Pass |
 
 ## Screens to match
 No screen changes.
