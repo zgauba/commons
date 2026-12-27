@@ -32,3 +32,23 @@ None: nothing residents use changes.
 ## Code review, round 2 (code-reviewer, on 7392a8e5): 0 critical, 0 high, 0 medium, 0 low
 Both round 1 findings confirmed fixed; the merge of step 1 and #238 lost nothing.
 GitHub on 7392a8e5, run 52150591152: Chromium 2,119 passed, WebKit 2,042 passed, 0 failed.
+
+## Evaluator
+### Round 1 (final), HEAD 05a26d22, contract 997e7f44
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Night events look as they do in dark | PASS | Three tests; all fail on step 1's code. Its own pictures: 12 of 12 with 0 differing pixels |
+| 2 | Other event pages are light and readable | PASS | 8 of 8 tests, EN and AR; 6 of 8 fail on step 1's code (the plain event already passed there) |
+| 3 | Every card on the Events list is light | PASS | 2 of 2 tests; both fail on step 1's code |
+| 4 | Look colours at least 4.5:1, no signal colour changed | PASS | Both `theme-colours` tests, read and run |
+| 5 | Map pins the same in light as in dark | PASS | 9 of 9 tests; all fail on step 1's code. Map tiles are stubbed grey: not seen on real satellite pictures |
+| 6 | Map key samples outlined, at least 3:1 | PASS | Both keys; both fail on step 1's code. The "Treats" emoji are bare icons and not counted |
+| 7 | Dark unchanged | PASS | Its own before and after: 84 of 84 identical |
+| 8 | Nothing else changes, no resident sees light mode | PASS | CI run 52155798398 on this HEAD: Chromium 2,119 and WebKit 2,042 passed, 0 failed |
+| 9 | Three looks can be told from the warning amber | PASS | Looked at in EN and AR; Market is the closest of the three |
+| 10 | Dark browser bar on night events required of slice e | PASS | Plan §7 row 8a |
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=05a26d22b7bb265336e681c2c6e235908321094f contract=997e7f44
+CODE-REVIEW: critical=0 high=0 head=7392a8e5f61bf3ccff9fe9293dcb41c8bb05f3be
