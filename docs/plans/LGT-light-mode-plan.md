@@ -1,24 +1,27 @@
 # LGT — light mode (RBR stage 2)
 
 Status: **plan only, 2026-12-27.** Zeeshan agreed the planning; building needs his own go. No contract yet: each slice gets
-its own `LGT-<x>-contract.md` from the rows in §7 once §9 is answered.
+its own `LGT-<x>-contract.md` from the rows in §7. §9 was answered by Zeeshan on 2026-12-27.
 Scope source: ROADMAP, RBR "Stage 2, light mode". Order there: after the R8 work, before the Community map (CMP-b / c / d).
 Tier: cross-layer (every page's head and every colour), app only. Manifest: LAST VERIFIED 2026-12-27, fresh.
 
 ## 1. What a resident gets
 
 A phone set to light shows Commons in warm sand and white; a phone set to dark shows today's Commons, unchanged. It follows
-the phone, including when the phone switches at sunset. English and Arabic, all 29 pages.
+the phone, including when the phone switches at sunset. **My Home → App has a setting: Light · Dark · Match Phone** (Match Phone
+until someone changes it). English and Arabic, all 29 pages.
 
 **Not in scope:** the new screen layouts and chip shapes in the rebrand mockups (RBR stage 3), new map tiles, emails (already
 light and dark), app icons, the link-preview picture (already the light one), any database change.
 
 ## 2. The approach
 
-1. **CSS does the switching.** The light colours move from `[data-theme="light"]` to `@media (prefers-color-scheme: light)`.
-   No script and no stored choice, so no flash of the wrong colours, and the 404 page (which allows no scripts) works too.
-2. **Build it switched off, turn it on last.** Pushing to `main` is live within about a minute, so slices a to c work under
-   today's unused `[data-theme="light"]`, which no page sets. Only slice d changes what residents see.
+1. **CSS follows the phone; a small script applies a stored choice.** With Match Phone, `prefers-color-scheme` does the switching
+   and no script is needed. Someone who picked Light or Dark gets `data-theme` set on the page before the first paint, by a small
+   file in every page's head, as `assets/so-early.js` does today (pages allow our own script files, not inline ones). The choice is
+   kept on the device, like the language. The 404 page allows no scripts, so it always follows the phone.
+2. **Build it switched off, turn it on last.** Pushing to `main` is live within about a minute, so slices a to d work under
+   today's unused `[data-theme="light"]`, which no page sets. Only the last slice, e, changes what residents see.
 3. **Fix colours in the tokens, not per screen.** Modules already use tokens almost everywhere (§3.3).
 4. **Map pins keep one look in both modes.** They sit on satellite pictures, not on the page.
 5. **Night events stay dark, daytime events go light** (Q1).
@@ -30,7 +33,7 @@ carry meaning need 3:1.
 
 ### 3.1 Where dark is fixed
 
-| Place | Today | Change (slice d) |
+| Place | Today | Change (slice e) |
 |---|---|---|
 | `<meta name="color-scheme" content="dark">` | All 29 pages, e.g. `commons/events/index.html:9`, `commons/404.html:10` | `light dark` |
 | `<meta name="theme-color" content="#141210">` | 28 pages (not the 404), e.g. `commons/index.html:34` | Two tags with `media`, sand and dark |
@@ -118,20 +121,21 @@ them side by side on screen and shifts the look, never the warning.
 ### 3.6 Pictures, Help, Arabic
 
 - **Front door:** `landing.js:85` names only `jubail-dark.webp`. The light one exists in the private handoff folder (50 KB,
-  same size in pixels). Use `<picture>`, so a phone downloads only one.
+  same size in pixels). Only the one in use is downloaded, and it follows the setting, not only the phone (so `<picture>` alone is
+  not enough).
 - **Community colours:** `applyBrandTokens` (`landing.js:49`) writes a community's own colours straight onto the page, on the
   Commons home only, and they would override light. The 2026-11-05 review found no community with any. Not re-checked live;
-  slice d checks, and `docs/brand.md` records that a future community needs a light and a dark value.
+  slice e checks, and `docs/brand.md` records that a future community needs a light and a dark value.
 - **Help:** no page mentions dark or light and none has screenshots. One line is added under "The app"
   (`help/content-start.js:239`, Arabic `:345`).
 - **Arabic:** no colour rule depends on direction. Risk is the same as English, so it goes in the same sweeps.
 
 ### 3.7 Tests and CI
 
-- **The biggest trap:** Playwright's default is a *light* phone, and no config or test sets otherwise. Without a pin, slice d
+- **The biggest trap:** Playwright's default is a *light* phone, and no config or test sets otherwise. Without a pin, slice e
   would switch the whole suite to light in one go. Slice a sets `colorScheme: "dark"` in `playwright.config.js`; the shot,
   sweep and smoke configs copy its `use` block.
-- **Tests that assert dark and must change in slice d:** `landing.spec.js:306`, `app-manifest.spec.js:62` and `:67`,
+- **Tests that assert dark and must change in slice e:** `landing.spec.js:306`, `app-manifest.spec.js:62` and `:67`,
   `pets-v2.spec.js:475` (sets `data-theme` itself). Fixed greens in `hdr-lockup.spec.js:21-22` and `hds-landing.spec.js:6`
   stay true on a dark phone.
 - **Already there to extend:** accessibility loops (axe, which includes text contrast) in `a11y.spec.js:36` and in the Admin,
@@ -158,14 +162,14 @@ reference, not a layout reference, because they include stage 3 changes.
 | What goes wrong | Mitigation |
 |---|---|
 | A light page shows unreadable text nobody saw (silent failure, #1) | Contrast test on every token pair, light axe sweep on every module, pictures looked at (rows 1, 3, 4) |
-| Half-finished light mode reaches residents (#2) | Nothing visible until slice d (§2) |
-| Community colours in the database override light (#2b) | Live check in slice d, rule in `brand.md` |
+| Half-finished light mode reaches residents (#2) | Nothing visible until slice e (§2) |
+| Community colours in the database override light (#2b) | Live check in slice e, rule in `brand.md` |
 | Suite silently changes to light and dark goes untested (#2b) | Dark pinned in slice a; light is an added run |
 | Browser repaints our colours again, as on 2026-11-05 | `light dark` declared, `darkreader-lock` kept, test kept for both modes |
 | Dark changes by accident | Dark values untouched; before and after pictures (row 2) |
 | Auth or data access (#6) | Not exposed: no database, sign-in or permission change |
 | Cost (#3) | None at run time. CI gets longer (§7) |
-| Rollback (#7) | Revert slice d: light is off again and a to c stay harmless |
+| Rollback (#7) | Revert slice e: light is off again and a to d stay harmless |
 | Screens drift apart (#8) | Shared tokens only; no module gets its own light rules |
 
 ## 6. Slices, in order
@@ -177,10 +181,10 @@ One lane, one at a time: they share `tokens.css`. Sizes are changed lines, app p
 | **LGT-a** groundwork | Dark pinned in the test config; light palette completed; `--jc-danger-ink`; ring and "done" button on tokens; contrast test | Nothing, except a more readable pressed "done" button | ~150 |
 | **LGT-b** events and maps | Pin tokens; map key outlines; night looks as full dark pages; light accents; light event cards | Nothing | ~150 |
 | **LGT-c** every screen checked | Light run of the accessibility loops; light option in `/shot`; pictures of every module EN and AR; fixes found; light front-door picture | Nothing | ~200, depends on findings |
-| **LGT-d** switch on | Media query; heads of 29 pages; status bar; the asserting tests; Help line; `brand.md`, `design.md`, manifest doc, ROADMAP | **Light mode** | ~180, mostly one repeated head edit |
-| LGT-e (only if Q2 = yes) | Light · Dark · Match Phone in My Home → App: a small script in every head, a stored choice, 404 stays on the phone's setting | A setting | ~200 |
+| **LGT-d** the setting | Light · Dark · Match Phone in My Home → App; the early script; stored on the device; hidden until slice e | Nothing | ~200 |
+| **LGT-e** switch on | Media query; the setting shown; heads of 29 pages; status bar; the asserting tests; Help line; `brand.md`, `design.md`, manifest doc, ROADMAP | **Light mode** | ~180, mostly one repeated head edit |
 
-CMP-b starts after LGT-d, so new map screens are built and tested in both modes from the start.
+CMP-b starts after LGT-e, so new map screens are built and tested in both modes from the start.
 
 ## 7. Done when
 
@@ -195,13 +199,15 @@ Rows are split into the slice contracts. Proofs extend an existing loop or sweep
 | 5 | b | Pins keep a light ring in both modes on Events, Bookings, Pets, Cats and The Community; every sample in the map key is visible on its card | Existing pin and key tests run in both modes; pictures |
 | 6 | c | Each module's main screens, EN and AR, beside their dark version: same layout, nothing missing or unreadable | Side-by-side pictures in `docs/qa/lgt/`; `/shot sweep` in light |
 | 7 | c | The front door shows the light picture on a light phone and the dark one on a dark phone, downloads only one, and nothing jumps | `landing.spec.js` "RBR row 5", both modes |
-| 8 | d | All 29 pages follow the phone, declare both modes and keep `darkreader-lock`; the 28 with a bar colour name one for each; no wrong-colour first paint | `landing.spec.js:306` and the `app-manifest.spec.js` page loop, both modes |
-| 9 | d | When the phone changes mode with a page open, the page follows without a reload and a half-typed form keeps its text | One case in `account.spec.js` using `emulateMedia` |
-| 10 | d | Help pages: "The app" says Commons follows the phone's light or dark setting, EN and AR | `help.spec.js` |
-| 11 | d | Zeeshan has seen the light pictures and accepts them before it goes live | HUMAN: his "accept" (Q3) |
-| 12 | d | Post-merge: commons.ae follows the phone; the installed app's status bar is readable in both modes | Live screenshots; one check on his iPhone |
+| 8 | e | All 29 pages follow the phone, declare both modes and keep `darkreader-lock`; the 28 with a bar colour name one for each; no wrong-colour first paint | `landing.spec.js:306` and the `app-manifest.spec.js` page loop, both modes |
+| 9 | e | When the phone changes mode with a page open, the page follows without a reload and a half-typed form keeps its text | One case in `account.spec.js` using `emulateMedia` |
+| 10 | e | Help pages: "The app" says Commons follows the phone, and where to change it, EN and AR | `help.spec.js` |
+| 11 | e | Zeeshan has seen the light pictures and accepts them before it goes live | HUMAN: his "accept" (Q3) |
+| 12 | d | In My Home → App someone picks Light, Dark or Match Phone. The page changes at once; the choice holds on every page, after closing the app and after signing out on that device; Light or Dark wins over the phone, with no flash of the other colours; Match Phone follows the phone again. EN and AR | `home` spec for the setting, plus the all-pages loop of row 8 run with a stored choice that is the opposite of the phone |
+| 13 | d | If the device can't store the choice, or the stored value is nonsense, Commons follows the phone and nothing breaks | Same spec |
+| 14 | e | Post-merge: commons.ae follows the phone; the installed app's status bar is readable in both modes | Live screenshots; one check on his iPhone |
 
-**Checks per slice.** Screen-logic tier for all four: full suite in CI, affected specs once locally, `code-reviewer`. No
+**Checks per slice.** Screen-logic tier for all five: full suite in CI, affected specs once locally, `code-reviewer`. No
 database or security review: no data, sign-in or permission is touched. Contrast does not depend on the browser engine, so the
 light accessibility run is Chromium only; rows 8 and 9 also run on WebKit. Expect about 40 to 60 more Chromium tests; the
 extra CI time is not measured and gets read off slice c's run.
@@ -212,35 +218,32 @@ extra CI time is not measured and gets read off slice c's run.
   likely replacement. I cannot confirm how iOS treats it in dark mode, or whether installed apps pick up a changed tag
   without being re-added. Check the current documentation, then once on the phone.
 - **Night event on a light phone:** the page is dark but the browser bar would be sand. `setLook` also has to set the bar
-  colour (slice b prepares it, slice d proves it).
+  colour (slice b prepares it, slice e proves it).
 - **Installed app's opening screen** stays dark before a light page.
 - **Daylight and real tiles.** Tests replace map tiles with stubs, so pins on real satellite pictures need one live look.
 - **Colour names in Help or in the app** ("the green pin") were not searched for one by one. Slice c does that.
-- **Overlap:** slice d edits the head of `account/index.html`. The password-form fix is in `account.js`, so no clash expected.
+- **The setting and the bar colour:** the browser bar's colour follows the phone, not our setting, so the early script must set it
+  too, or a dark choice on a light phone gets a sand bar.
+- **Overlap:** slice e edits the head of `account/index.html`. The password-form fix is in `account.js`, so no clash expected.
 
-## 9. Questions for Zeeshan
+## 9. Zeeshan's answers, 2026-12-27
 
-**Q1. What should night events look like on a light phone?**
-Today Halloween, Haq al Laila and Holiday Lights have their own dark pages. Example: a neighbour with a light phone opens
-Halloween from the Events list.
-**Recommended:** the event page stays dark, as designed; its card on the list is light with the event's colour on the edge.
-Gathering, Market and Yard Sale pages go light. The alternative, a light Halloween page, means designing three new looks and
-loses the night feel.
+| # | Question | His answer | What it means here |
+|---|---|---|---|
+| 1 | Night events on a light phone: keep the page dark, with a light card in the list? | "Sure" | Halloween, Haq al Laila and Holiday Lights stay dark pages; Gathering, Market and Yard Sale go light (slice b) |
+| 2 | A Light / Dark / Match Phone setting? | "No -- need setting in App section" (to the recommendation of having none) | Slice d builds it; light never goes live without it |
+| 3 | See pictures before it goes live? | "Yes... aren't there changes to dark more as well with the updated branding?" | Row 11 waits for his "accept". The dark changes: §10 |
+| 4 | Light front door for first-time visitors on a light phone? | "Yes" | Slices c and e |
 
-**Q2. Should there be a Light · Dark · Match Phone setting?**
-Today there is no setting. The rebrand mockup shows one in My Home → App, not yet approved. Example: someone with a light
-phone who prefers Commons dark.
-**Recommended:** no, follow the phone only. It is what the ROADMAP says, it needs no script, and most people never change it.
-If neighbours ask, LGT-e adds it without redoing the rest.
+Decided (Claude): the setting is a row in the App list, like Notifications and Bottom Bar & Start Page (his row design of 2026-12-26),
+and opens the three choices. The mockup's switch sits directly on the tab, from before that list existed.
+Decided (Claude): the language choice, which the mockup puts beside it, is not part of this; the header button stays.
 
-**Q3. Do you want to see light mode before it goes live?**
-Today a change that passes its checks merges and goes live by itself. This one changes every screen for everyone with a light
-phone.
-**Recommended:** yes. One set of pictures (each module, English and Arabic, light beside dark) at the end of slice c, and
-slice d waits for your "accept".
+## 10. Dark mode and the rebrand
 
-**Q4. Should first-time visitors on a light phone get the light front door?**
-Today everyone sees dark, and dark is the look you approved for the first impression. Example: a neighbour opens the WhatsApp
-link on a light phone. The link picture is already the light one.
-**Recommended:** yes, light from the first screen. The approved mockups include a light front door, and a dark door into a
-light app would look like two products.
+- **Colours: no change.** The mockups' dark screens use today's dark palette. The only new shades are fills and outlines for chips.
+- **Layouts: yes, in dark and light alike.** The mockups redraw most signed-in screens, e.g. date tiles on event cards, "For You" cards
+  with a tile, and shorter Explore cards. That is **RBR stage 3**, one module at a time; it isn't part of this plan. The mockups are
+  proposals, and Arabic, forms and event looks were never drawn.
+- **Order recommended:** light mode first, then stage 3, so each redesigned module is built and checked once in both modes. Doing it the
+  other way round means going back over every new screen for light.
