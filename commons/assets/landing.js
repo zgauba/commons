@@ -423,7 +423,7 @@ function render(){
   jcHelp(mode === "hub" ? "hub" : "start");   /* HLF: the ? (before the language button) and the footer Help go to this page's section */
   jcFooter("", mode === "picker" ? jcT("fd_run_by") : "");
   el("errbar").textContent = jcT("error_config");
-  el("errbar").style.display = configFailed ? "block" : "none";
+  el("errbar").style.display = configFailed && mode ? "block" : "none";
   renderAuth();
   el("picker").hidden = mode !== "picker";
   el("hub").hidden = mode !== "hub";
@@ -442,6 +442,7 @@ function loadConfig(id){
 }
 
 function setMode(m){
+  jcWaitDone();
   mode = m;
   document.body.classList.toggle("mode-picker", m === "picker");
   if (m === "hub") applyBrandTokens(cfgFor(hubCommunity).tokens);
@@ -709,7 +710,7 @@ if (!hasStoredSession()) setMode("picker"); else render();
 var listedLoaded = Promise.all(LISTED.map(loadConfig));
 listedLoaded.then(function(){ if (mode === "picker") render(); });
 jcHit("landing");
-jcState().then(function(s){
+(mode ? jcState() : jcPageState()).then(function(s){
   authStatus = s.status;
   if (s.status === "member" && s.me && s.me.community) {
     /* onboarding isn't finished until the home is claimed (wireframe band 02) */
