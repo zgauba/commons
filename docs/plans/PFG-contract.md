@@ -13,7 +13,7 @@ Zeeshan's words, 2026-12-27: "yes fix the gap and start planning", and on doing 
 | 5 | A normal reset still saves, including when the same person has signed in again in another tab, or the language was switched with the form open | Existing test "recovery link (same browser)…", plus a test for both cases. Ran: "recovery link (same browser)…" and "a new-password form still saves after the same person signs in again and the language is switched" EN, AR | Pass |
 | 6 | The message looks like the other reset-link messages | Side-by-side pictures, EN and AR, in `docs/qa/pfg/`. `pfg-en.png`, `pfg-ar.png`, looked at: same box, only the words differ | Pass |
 | 7 | Help still agrees with what the screen says, EN and AR | Search of `commons/help/content*.js`, recorded in the review. Searched: "If you forget your password" in `content-start.js` is still true, EN and AR; no other line | Pass |
-| 8 | Nothing else changes | GitHub's full `e2e` and `e2e-webkit` runs on the PR | |
+| 8 | Nothing else changes | GitHub's full `e2e` and `e2e-webkit` runs on the PR. Ran at `da39801` (run 52135826560): `e2e` 2,082 passed, `e2e-webkit` 2,014 passed | Pass |
 | 9 | Someone else's reset link, opened in another tab, never turns an open Commons tab into that person's Choose a New Password, and never re-ties a form already open for A: A's save is still refused | Three-tab test in `account.spec.js`, EN and AR. Fails on the code before this row. Ran: "another person's reset link never re-ties an open password form…" EN, AR. Failed on the code before this row | Pass |
 
 ## Prior art

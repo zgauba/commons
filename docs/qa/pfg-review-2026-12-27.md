@@ -9,6 +9,7 @@ form in other tabs. `commons/account/account.js`, `commons/assets/strings.js`, t
 | New refusal tests on the old code | Failed, as they should, EN and AR |
 | The three-tab test (row 9) on the code before that fix | Failed, as it should, EN and AR |
 | `account.spec.js`, Chromium, on the final code | 68 passed |
+| Full suites, GitHub run 52135826560 at `da39801` | Chromium 2,082 passed, WebKit 2,014 passed, none failed |
 
 ## Pictures (row 6)
 `docs/qa/pfg/pfg-en.png`, `pfg-ar.png`: today's expired message beside the new one. Looked at: same box and layout, only the words differ.
@@ -29,3 +30,24 @@ Security and code review, first round, at `743b314`: 0 critical, 0 high.
 | 5 | Security, code | Low (there before) | Someone signing in during the save request itself is replaced by the person saving | Accepted: one network round trip on a shared browser; no password goes to the wrong person, and closing it means replacing the library's save |
 | 6 | Code | Low | A garbled renewal answer reads as "expired" | Accepted: nothing is saved and a new link works |
 | 7 | Code | Low | The signed-out step also passes on the old code | Accepted: it guards the new check |
+| 8 | Code, second round | Low (same end result before) | After "too many tries" on an expired sign-in, a second tap says the link expired | Accepted: nothing is saved and a new link works |
+
+Second round, both reviewers, at `da39801`: security 0 critical, 0 high, 0 medium, 1 low (#5, accepted); code 0 critical, 0 high, 0 medium,
+1 low (#8, accepted). Findings 1 to 4 confirmed closed.
+
+## Plan conformance
+| Plan row | Plan said | Verdict | Evidence |
+|---|---|---|---|
+| 1 | No password changed, B stays signed in | FOLLOWED | `account.js:413-421`; two-tab test |
+| 2 | Reset Your Password with the new message | FOLLOWED | `account.js:418-419`; `strings.js:324`, `:638` |
+| 3 | A new link works | FOLLOWED | same test |
+| 4 | Unconfirmed sign-in saves nothing and says so | FOLLOWED | `account.js:416-420`; four cases, EN and AR |
+| 5 | A normal reset still saves | FOLLOWED | `account.js:505-509`; two tests |
+| 6 | Looks like the other messages | FOLLOWED | the two pictures |
+| 7 | Help agrees | FOLLOWED | above |
+| 8 | Nothing else changes | FOLLOWED | GitHub run 52135826560 |
+| 9 | Another person's link never opens or re-ties a form | FOLLOWED | `account.js:506-508`; three-tab test |
+| Prior art | REUSE `showErr`, `authCode` | FOLLOWED | `account.js:415-423` |
+| Screens to match | The expired-link screen | FOLLOWED | same view |
+
+No duplicates of shared code. Contract changes since the first commit: proofs filled, and row 9 added with its `Re-agreed` line.
