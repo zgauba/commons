@@ -69,7 +69,8 @@ inside "a migration that waits for a lock without limit" "reset lock_timeout;" "
 small; for f in "$W"/repo/tests/sql/*.test.sql; do printf '\nselect pg_sleep(6);\n' >>"$f"; done
 echo 'create role planted_role nologin;' >"$P/20990101000011_role.sql"
 expect "a migration that creates a role is not refused for waiting" "the suite has at least" -- "$P/20990101000011_role.sql"
-case "$out" in *"checks passed, 1"[0-9]" s"*|*"checks passed, 2"[0-9]" s"*) ok "and the parts did wait for each other" ;; *) no "the parts did not wait: $out" ;; esac
+# five files share four parts, so without waiting the longest takes about 12 s; in turn, the last takes 24 s or more
+case "$out" in *"checks passed, "[2-9][0-9]" s"*) ok "and the parts did wait for each other" ;; *) no "the parts did not wait: $out" ;; esac
 inside "a migration that lifts the limit on the whole apply" "select set_config('transaction_timeout', '0', true);" "it changes the time limit"
 small; echo "do \$t\$ begin if current_setting('TimeZone') <> 'UTC' then raise exception 'FAIL PLANTED zone %', current_setting('TimeZone'); end if; raise exception 'FAIL PLANTED zone is UTC'; end \$t\$;" >"$W/repo/tests/sql/s98_planted.test.sql"
 expect "the copy keeps live's time zone, not this Mac's" "FAIL PLANTED zone is UTC" --

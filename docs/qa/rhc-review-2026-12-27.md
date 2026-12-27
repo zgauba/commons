@@ -42,6 +42,9 @@ No browser test: nothing under `commons/` or `tests/e2e/` changed.
 | Low | A limit that is lifted and put back is not seen | Accepted: the steps say so and forbid it. It takes a deliberate, odd migration |
 | Low | The self-test printed "every migration is accepted" even after a refusal (it still failed) | Fixed |
 
+Confirmed by the reviewer on `0d9aa52` (0 critical, 0 high), with two more low findings, both fixed: the steps now say to leave
+`lock_timeout` out of a migration that changes a role, and the self-test's "the parts did wait" line needs 20 s, not 10.
+
 ## Plan conformance
 | Plan row | Plan said | FOLLOWED / NOT FOLLOWED | Evidence |
 |---|---|---|---|

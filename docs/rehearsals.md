@@ -48,6 +48,7 @@ M=$PWD/supabase/commons/migrations/20270101120000_example.sql
      after three tries, pick a quieter moment. A migration may set a shorter `lock_timeout`. One that leaves a longer
      limit in place, or ends the transaction itself, is refused at the rehearsal. Never lift a limit and put it back: that is not seen.
    - A migration that creates or changes a role rehearses in about 3 minutes, because the parts then wait for each other.
+     Leave `lock_timeout` out of it, and out of any migration rehearsed with it, or that wait fails; the live apply sets its 5 seconds anyway.
    - A migration that needs more than 7 seconds of work must be split up.
 4. **Compare after.** This replaces running the tests on live again. Must end in `COMPARISON PASS`.
    ```bash
