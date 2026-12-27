@@ -569,7 +569,7 @@ test("the address a Marketplace or Borrow notification opens: that one listing o
   const listings = [item(1, { kind: "sale", price: 40, title: "Oak table", mine: true, checkin_due: true }),
     item(2, { kind: "sale", price: 40, title: "Old sofa", mine: true, state: "expired" }),
     item(3, { title: "Cordless drill", mine: true }), item(4, { title: "Camping tent" })];
-  const mk = marketBackend({ listings });
+  const mk = marketBackend({ borrow: true, listings });
   await stubBackend(page, { rpc: Object.assign({}, mk.rpc, { jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
   await signIn(page);
   for (const l of listings) {
