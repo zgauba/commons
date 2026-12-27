@@ -51,3 +51,25 @@ Second round, both reviewers, at `da39801`: security 0 critical, 0 high, 0 mediu
 | Screens to match | The expired-link screen | FOLLOWED | same view |
 
 No duplicates of shared code. Contract changes since the first commit: proofs filled, and row 9 added with its `Re-agreed` line.
+
+## Evaluator
+### Round 1 (final), HEAD 11ebbd1, contract 8a5e91f3
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | A's open form, B signs in in another tab, save: nothing changed, B stays signed in | PASS | Named tests, EN and AR; zero saves from both tabs. Fails on `origin/main`'s app, EN and AR |
+| 2 | Lands on Reset Your Password with the agreed words | PASS | Same test, plus its own pictures: EN word for word |
+| 3 | A requests a new link, opens it, saves | PASS | Same test: exactly one save |
+| 4 | Sign-in can't be confirmed: nothing saved, a message says so | PASS | Signed out, 400, 429 and offline, EN and AR. Offline replaces the library's answer rather than cutting the network |
+| 5 | A normal reset still saves | PASS | Both named tests |
+| 6 | Looks like the other reset-link messages | PASS | Its own four pictures: same box, colour, position and button |
+| 7 | Help agrees, EN and AR | PASS | Its own search; `content-start.js` lines 59 and 139 |
+| 8 | Nothing else changes | PASS | Run 52135826560 at `da39801`: 2,082 and 2,014 passed; only two `docs/` files differ since |
+| 9 | Someone else's link never opens or re-ties a form | PASS | Three-tab test, EN and AR. Fails on the app at `743b314`, at the waiting-tab check; that run stops there, so it doesn't separately show the re-tie half failing |
+
+PASS 9 · FAIL 0 · DEFERRED 0 · HUMAN 0 · CI-LATER 0 → READY
+Re-agreed rows: #9 tighter (self). Disputes: none. Possible flakes: none.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: READY head=11ebbd169408c01652aa9a19db9f762e7db20334 contract=8a5e91f3
+CODE-REVIEW: critical=0 high=0 head=da39801aa6248d78ba55b11865d93877de6c75cc
