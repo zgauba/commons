@@ -9,8 +9,8 @@ Change: the box is called `fbSec`, like its neighbours `pushSec` and `shellSec`.
 
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | On each of the App tab's three screens (Notifications, Bottom Bar & Start Page, Ideas & Feedback), nothing on the page has the address's #word as its id, so the browser has nothing to jump to | Added to the "MHA row 4" loop in `app-tab.spec.js`, on opening and after a reload. Fails on today's code for Feedback | |
-| 2 | The feedback link still opens the screen from the top with the cursor in the message box, also when page and loading finish within milliseconds of each other | The same loop as today; and the timing sweep that caught it (132 openings, slowed processor), run before and after, result in the saved review | |
+| 1 | On each of the App tab's three screens (Notifications, Bottom Bar & Start Page, Ideas & Feedback), nothing on the page has the address's #word as its id, so the browser has nothing to jump to | Added to the "MHA row 4" loop in `app-tab.spec.js`, on opening and after a reload. Fails on today's code for Feedback  Pass: 3 of 3 Feedback addresses fail on the old code; all 9 addresses pass on the new |
+| 2 | The feedback link still opens the screen from the top with the cursor in the message box, also when page and loading finish within milliseconds of each other | The same loop as today; and the timing sweep that caught it (132 openings, slowed processor), run before and after, result in the saved review  Pass: the loop passes; sweep of 528 openings after, 0 lost (before: 1 of 132, then 0 of 528, so the sweep alone proves little; row 1 does) |
 | 3 | Every old address and link to Feedback still works, and nothing else changes | GitHub's full `e2e` and `e2e-webkit` runs on the PR | |
 
 ## Prior art
