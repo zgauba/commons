@@ -44,13 +44,24 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
 **Must be done before launch, found on Zeeshan's phone 2026-12-26** (Zeeshan: "yes on both fixes"):
+- **Rounds from here** (Claude's proposal 2026-12-27; Zeeshan: "yes start round A in the new session"). **A:** build BLK and RHC side by
+  side, plan NTF-b meanwhile. Proposed after that, not yet agreed: **B:** NTF-b + light mode, plan NTK and the digest; **C:** NTF-c + the
+  Community map. NTF, NTK and the digest share the sender, so one at a time; light mode and the map never together; live migrations one at a time.
 - **RHC: database rehearsals run on a separate copy, never on the live database once residents have joined.** A rehearsal holds
   a lock on `auth.users` for a minute or two when the migration under test references it. At 11:45 his phone's sign-in renewal waited 35 s,
   failed (504) and signed him out. Until RHC is built: no rehearsal while anyone is testing.
 - **BLK: no blank page while the sign-in check is slow.** Every member page draws only its header and footer until `jcState()`
   answers. Show "Loading…", then a clear message with Try Again. Built right after PN.
 - **NTAP: a notification tap must open its page when Commons is already open in the background** (iPhone; WebKit bug 263687).
-  Being built 2026-12-26, goes live before PN.
+  NTAP (#226) failed on the live app. NTAP2 (#228) puts the link in the notification itself (Apple's own format); works on his iPhone
+  with the test notification, 2026-12-27.
+- **NTK: see whether a notification was shown and opened** (Zeeshan 2026-12-27: "yes add the tracking to the roadmap"). Today "sent" only
+  means Apple or Google accepted it; two of his tests were sent and never appeared, and nothing showed that. Each notification would read
+  queued → sent → shown → opened, with a recent list in App Health for the owner only: type, time and status, never a name or a home.
+  Needs its own plan. First question: an iPhone now shows notifications by itself (NTAP2), without Commons' background program, so "shown"
+  may not be reportable there; "opened" can be, from the page the tap opens. Records something new: a line in the Privacy Policy.
+- **Notifications that never appeared after turning them off and on** (his iPhone, 2026-12-26 19:22 and 19:25): accepted by Apple, not seen;
+  later ones arrived once the app had been reopened. Cause not known; find it before launch.
 
 **Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
 (CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
