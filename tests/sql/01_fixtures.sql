@@ -24,7 +24,7 @@
 -- and have no grant to authenticated. Module keys the fixture leaves out fall back to the code's defaults.
 -- Global jobs (jc_snapshot_run, jc_pets_retention, jc_purge_orphan_users) and global counts DO see real rows:
 -- assert on your own community's rows, or compare before/after, never on a global total.
--- Before shipping a fixture change, also run the suite with --residents (build_dryrun.sh), so it is proved to pass
+-- Before shipping a fixture change, also run tests/sql/rehearse.sh --residents, so it is proved to pass
 -- while the real communities hold residents.
 --
 -- Ids must match ^[a-z][a-z0-9-]{1,30}$ and be unique across the suite (grep tests/sql before picking one).
