@@ -112,11 +112,12 @@ echo "create temp table jc_test_fndefs_before as select p.oid::regprocedure::tex
 echo "  p.proacl::text acl, p.proconfig, p.prosecdef, p.provolatile, p.prorettype::regtype::text rettype"
 echo "  from pg_proc p where p.oid = to_regprocedure('public.jc_me_get()');"
 
-# the migrations under test, each checked right after it ran, under the limits a live apply has; the tests run without limits
+# the migrations under test, each checked right after it ran; the tests run without limits. The lock limit is long here: the
+# parts share one server, so when a migration creates or changes a role each part waits for the one before to finish.
 migrations() {
   [ $# -gt 0 ] || return 0
-  echo "set local lock_timeout = '5s'; set local transaction_timeout = '14min';"
-  echo "do \$\$ begin perform set_config('rhc.xact', pg_current_xact_id()::text, true), set_config('rhc.limit', current_setting('transaction_timeout'), true); end \$\$;"
+  echo "set local lock_timeout = '14min'; set local transaction_timeout = '14min';"
+  echo "do \$\$ begin perform set_config('rhc.xact', pg_current_xact_id()::text, true), set_config('rhc.limit', current_setting('transaction_timeout'), true), set_config('rhc.lock', current_setting('lock_timeout'), true); end \$\$;"
   for m in "$@"; do include migration "$m"; cat "$dir/copy/still_inside.sql"; done
   echo "set local lock_timeout = 0; set local transaction_timeout = 0;"
 }

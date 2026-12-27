@@ -17,7 +17,7 @@ sh "$dir/build_dryrun.sh" --check "$1" || exit 2
 body=$(cat "$1") || die "can't read $1"
 inside=$(cat "$dir/copy/still_inside.sql") || die "can't read still_inside.sql"
 printf '%s\n' "begin;" "set local lock_timeout = '5s';" "set local transaction_timeout = '7s';" \
-  "do \$\$ begin perform set_config('rhc.xact', pg_current_xact_id()::text, true), set_config('rhc.limit', current_setting('transaction_timeout'), true); end \$\$;" \
+  "do \$\$ begin perform set_config('rhc.xact', pg_current_xact_id()::text, true), set_config('rhc.limit', current_setting('transaction_timeout'), true), set_config('rhc.lock', current_setting('lock_timeout'), true); end \$\$;" \
   "$body" "$inside" \
   "insert into supabase_migrations.schema_migrations (version, name, statements)" \
   "values ('${name%%_*}', '${name#*_}', array[]::text[]);" "commit;"

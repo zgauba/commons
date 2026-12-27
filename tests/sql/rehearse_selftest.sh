@@ -23,7 +23,7 @@ small() {
 }
 # expect <what> <text the output must hold>... -- <rehearse.sh arguments>
 expect() {
-  local what=$1 out code missing=""; shift; local texts=()
+  local what=$1 code missing=""; shift; local texts=()
   while [ "$1" != -- ]; do texts+=("$1"); shift; done; shift
   out=$("$W/repo/tests/sql/rehearse.sh" $here "$@" 2>&1); code=$?
   for t in "${texts[@]}"; do case "$out" in *"$t"*) ;; *) missing="$missing [$t]" ;; esac; done
@@ -64,6 +64,12 @@ expect "a migration that ends the transaction itself" "20990101000003_commits.sq
 inside() { small; printf '%s\n' "$2" >"$P/20990101000008_inside.sql"; expect "$1" "part1 FAILED in migration: 20990101000008_inside.sql" "MIGRATION REFUSED: $3" -- "$P/20990101000008_inside.sql"; }
 inside "a migration that ends the transaction with a plain end;" "select '--'; end; select 1;" "it ends the transaction"
 inside "a migration that waits for a lock without limit" "reset lock_timeout;" "it waits longer than 5 s"
+# roles belong to the whole server, so the parts take turns: each holds its turn 6 s here, longer than the live lock limit.
+# "ONLY n checks" means every part passed
+small; for f in "$W"/repo/tests/sql/*.test.sql; do printf '\nselect pg_sleep(6);\n' >>"$f"; done
+echo 'create role planted_role nologin;' >"$P/20990101000011_role.sql"
+expect "a migration that creates a role is not refused for waiting" "the suite has at least" -- "$P/20990101000011_role.sql"
+case "$out" in *"checks passed, 1"[0-9]" s"*|*"checks passed, 2"[0-9]" s"*) ok "and the parts did wait for each other" ;; *) no "the parts did not wait: $out" ;; esac
 inside "a migration that lifts the limit on the whole apply" "select set_config('transaction_timeout', '0', true);" "it changes the time limit"
 small; echo "do \$t\$ begin if current_setting('TimeZone') <> 'UTC' then raise exception 'FAIL PLANTED zone %', current_setting('TimeZone'); end if; raise exception 'FAIL PLANTED zone is UTC'; end \$t\$;" >"$W/repo/tests/sql/s98_planted.test.sql"
 expect "the copy keeps live's time zone, not this Mac's" "FAIL PLANTED zone is UTC" --
@@ -122,7 +128,8 @@ refuses() { local what=$1; shift; if apply_file "$@" || [ -s "$W/apply.sql" ]; t
 echo 'select 1;' >"$P/no_version.sql"; : >"$P/20990101000004_empty.sql"
 refuses "no file name" ""; refuses "a file that isn't there" "$P/20990101000099_missing.sql"; refuses "an empty file" "$P/20990101000004_empty.sql"
 refuses "a file name without a version" "$P/no_version.sql"; refuses "a migration that commits" "$P/20990101000003_commits.sql"
-n=0; for f in "$repo"/supabase/commons/migrations/*.sql; do apply_file "$f" || no "refused: $(cat "$W/err")"; n=$((n + 1)); done; ok "every migration in the repo is accepted ($n)"
+n=0; refused=""; for f in "$repo"/supabase/commons/migrations/*.sql; do apply_file "$f" || refused="$refused $(cat "$W/err")"; n=$((n + 1)); done
+[ -z "$refused" ] && ok "every migration in the repo is accepted ($n)" || no "migrations refused:$refused"
 { echo 'alter table public.jc_homes add column planted int;'; echo 'alter table public.jc_pets add column planted int;'; } >"$P/20990101000006_two.sql"
 small
 try_apply() { out=$( ( HOST=$REHEARSE_HOST; [ -n "$here" ] && HOST=""; repo=$W/repo; . "$repo/tests/sql/copy/on_copy.sh"; stage pending "$1"; on_copy apply ) 2>&1 ); }
