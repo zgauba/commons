@@ -73,3 +73,15 @@ the statement written twice (accepted above), and the retaken Notifications pict
 - NTAP2: merged 2026-12-27 on Zeeshan's word, which accepted its four iPhone rows; its Help text is live.
 - NTAP contract row 8 (#226): **Fail** on the live app; NTAP2 replaced that approach.
 - NTF-a contract row 14: a missing-pet notification (marked by Claude in the test community) arrived and opened that pet's page on Zeeshan's iPhone, 2026-12-27 (after NTAP2).
+
+## Evaluator
+### Evaluator — NTF-b, round 1 (final), 2026-12-27, HEAD 211b4c6, contract 9ffee950
+PASS 10 · FAIL 1 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → NOT READY. Rows 1 to 5 and 7 to 11 PASS, row 12 DEFERRED (Zeeshan's phone).
+Row 6 **FAIL**: "Return it tomorrow" and "It's overdue" were sent but the tap was refused (a) when the lender hadn't answered "Still lending
+this?" for 14 days (NOT_FOUND) and (b) when the borrower had left their home (NO_HOME).
+
+**Fixed** with a second migration, `20261227150000_ntfb2_borrower_opens_item.sql` (the first was already live): whoever has the item can always
+open it, and whoever was answered in the last 7 days can while they have a home. A hidden item stays closed, a neighbour gets nothing new, and no
+number is shown off the board. Tests: s82 M64 to M69 (16 checks), three in `push.spec.js`.
+The first draft started from an older body of `jc_market_get` and would have undone FBM's fix; the rehearsal stopped it (MG01). Rebuilt on the newest body.
+Rehearsal: PASS, 4,416 checks. Chromium `push` and all `marketplace` specs: 136 passed.

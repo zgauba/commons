@@ -2,7 +2,7 @@
 // (docs/plans/WP-b-contract.md rows 1–5). The browser's push APIs are faked (push-backend.js fakePush); the real
 // worker stays blocked, so nothing here proves delivery (that is the device check, row 10).
 const { test, expect } = require("@playwright/test");
-const { stubBackend, MEMBER } = require("./stub");
+const { stubBackend, MEMBER, MEMBER_NO_HOME } = require("./stub");
 const { signIn, courtsBackend, petsBackend, petId } = require("./backends");
 const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2, ORDER, openGroups } = require("./push-backend");
 const { marketBackend, mkId } = require("./market-backend");
@@ -579,3 +579,20 @@ test("the address a Marketplace or Borrow notification opens: that one listing o
     await expect(page).toHaveURL(new RegExp("listing=" + l.id));
   }
 });
+
+// "Return it tomorrow" and "It's overdue" are sent to whoever has the item, on the board or not (s82 M64 to M68 for the database)
+for (const [name, o, me] of [["the lender hasn't answered Still lending this?", { lending_lapsed: true }, MEMBER], ["the lender paused it", { paused: true }, MEMBER],
+  ["the borrower has left their home", {}, MEMBER_NO_HOME]]) {
+  test(`a return reminder opens the borrowed item when ${name}`, async ({ page }) => {
+    const l = Object.assign({ id: mkId(5), kind: "borrow", category: "tools_garden", title: "Pressure washer", price: null, created_at: "2026-12-01T06:00:00Z", lent: true,
+      home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567",
+      my_request: { id: mkId(6), state: "active", requested_at: "2026-12-02T06:00:00Z", return_by: "2026-12-28" } }, o);
+    const mk = marketBackend({ borrow: true, me, listings: [l] });
+    await stubBackend(page, { rpc: Object.assign({}, mk.rpc, { jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
+    await signIn(page);
+    await page.goto("marketplace/?listing=" + l.id);
+    await expect(page.locator("#view h1")).toContainText("Pressure washer");
+    await expect(page.locator("#mkBOut")).toContainText("You're borrowing this.");
+    await expect(page.locator("#mkBOut")).toContainText("Return it to");
+  });
+}

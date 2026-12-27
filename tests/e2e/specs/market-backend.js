@@ -99,7 +99,10 @@ function marketBackend(opts = {}) {
     jc_market_get: (a) => {
       const l = find(a.p_id);
       if (l ? flagOff(l.kind) : !st.enabled && !st.borrow) return raise("MODULE_OFF");
-      if (!l || (!l.mine && !visible(l))) return raise("NOT_FOUND");
+      // NTF-b2: whoever has the item, or got an answer in the last 7 days, can open it off the board; only the first without a home
+      const mine = (l && isB(l) && l.state === "open" && !l.hidden && l.my_request && l.my_request.state) || "";
+      if (!l || (!l.mine && !visible(l) && !["active", "declined", "lent_elsewhere"].includes(mine))) return raise("NOT_FOUND");
+      if (!l.mine && !st.me.home && mine !== "active") return raise("NO_HOME");
       return ok(get(l));
     },
     jc_market_save: (a) => {

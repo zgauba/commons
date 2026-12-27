@@ -411,6 +411,53 @@ begin
     raise exception 'FAIL M48 sent at night'; end if;
   k := k + 2;
 
+  -- ================= row 6: what is sent opens, for the person it was sent to =================
+  for r in select * from (values
+      ('borrow_due', 1, ''), ('borrow_overdue', -1, ''),
+      ('borrow_due', 1, 'update jc_market_listings set lending_until = now() - interval ''15 days'' where id = %1$L'),
+      ('borrow_overdue', -1, 'update jc_market_listings set lending_until = now() - interval ''15 days'' where id = %1$L'),
+      ('borrow_due', 1, 'update jc_market_listings set paused_at = now(), paused_why = ''lender'' where id = %1$L'),
+      ('borrow_overdue', -1, 'update jc_market_listings set paused_at = now(), paused_why = ''lender'' where id = %1$L'),
+      ('borrow_due', 1, 'delete from jc_home_members where user_id = %2$L'), ('borrow_overdue', -1, 'delete from jc_home_members where user_id = %2$L'),
+      ('borrow_due', 1, 'delete from jc_home_members where user_id = %3$L'), ('borrow_overdue', -1, 'delete from jc_home_members where user_id = %3$L'),
+      ('borrow_accepted', 9, ''), ('borrow_accepted', 9, 'update jc_market_listings set paused_at = now(), paused_why = ''lender'' where id = %1$L'),
+      ('borrow_declined', 9, ''), ('borrow_declined', 9, 'update jc_market_listings set paused_at = now(), paused_why = ''lender'' where id = %1$L'),
+      ('borrow_declined', 9, 'update jc_market_listings set lending_until = now() - interval ''15 days'' where id = %1$L')) x(kd, days, change)
+  loop
+    begin
+      delete from jc_market_listings where community_id = 'testville82'; delete from jc_push_queue where community_id = 'testville82';
+      if r.days <> 9 then
+        r1 := pg_temp.s82_out(ln, b1, now() - interval '3 days', day + r.days); select listing_id into a from jc_market_loans where id = r1;
+        perform jc_private.push_market_scan();
+      else
+        a := pg_temp.s82_put(ln, 'borrow', interval '2 days'); r1 := gen_random_uuid();
+        perform pg_temp.s82_do(b1, format('select jc_market_borrow_request(%L, %L)', a, r1));
+        perform pg_temp.s82_do(ln, format('select jc_market_loan_decide(%L, %L, null)', r1, r.kd = 'borrow_accepted'));
+      end if;
+      execute format(coalesce(nullif(r.change, ''), 'select 1'), a, b1, ln);
+      msg := pg_temp.s82_claim(b1, r.kd, r1);
+      if msg is not null then raise exception 'FAIL M64 % after "%" not sent: %', r.kd, r.change, msg; end if;
+      msg := pg_temp.s82_do(b1, format('select jc_market_get(%L)', a));
+      if msg is not null then raise exception 'FAIL M65 % after "%" does not open: %', r.kd, r.change, msg; end if;
+      perform pg_temp.s82_as(b1); v := jc_market_get(a);
+      if v #>> '{my_request,id}' is distinct from r1::text or (r.change <> '' and v ? 'contact') then raise exception 'FAIL M66 % after "%": %', r.kd, r.change, v; end if;
+      -- nobody else gets in through it
+      if r.change like 'update%' and pg_temp.s82_do(b2, format('select jc_market_get(%L)', a)) is distinct from 'NOT_FOUND' then raise exception 'FAIL M67 open to a neighbour after "%"', r.change; end if;
+      if r.kd in ('borrow_due', 'borrow_overdue') then
+        update jc_market_loans set state = 'returned', returned_at = now() where id = r1;
+        if r.change <> '' and pg_temp.s82_do(b1, format('select jc_market_get(%L)', a)) is null then raise exception 'FAIL M68 still open once returned, after "%"', r.change; end if;
+      end if;
+      raise exception 's82_undo';
+    exception when others then if sqlerrm <> 's82_undo' then raise; end if;
+    end;
+    k := k + 1;
+  end loop;
+  -- hidden by reports: not sent, and not open to the borrower either
+  r1 := pg_temp.s82_out(ln, b1, now() - interval '3 days', day + 1); select listing_id into a from jc_market_loans where id = r1;
+  update jc_market_listings set hidden_at = now(), hidden_reason = 'reports' where id = a;
+  if pg_temp.s82_do(b1, format('select jc_market_get(%L)', a)) is distinct from 'NOT_FOUND' then raise exception 'FAIL M69 a hidden item opens'; end if;
+  k := k + 1;
+
   -- ================= row 5: what the sender gets =================
   delete from jc_market_listings where community_id like 'testville82%';
   delete from jc_push_queue where community_id like 'testville82%';
