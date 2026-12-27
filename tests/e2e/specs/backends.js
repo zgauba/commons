@@ -908,6 +908,7 @@ function hubBackend(opts = {}) {
         event: on("events") ? (has("event") ? f.event : { n: 0, first: null }) : null,
         booking: on("bookings") ? (has("booking") ? f.booking : { n: 0 }) : null,
         market: on("marketplace") || on("borrow") ? (has("market") ? f.market : hubMarket()) : null,
+        parcels: on("community") ? (has("parcels") ? f.parcels : []) : null,                         // PN
         failed: has("failed") ? f.failed : [] });
     },
   };

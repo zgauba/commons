@@ -11,7 +11,7 @@ const AUTH = Buffer.alloc(16, 2).toString("base64url");
 const EP1 = "https://fcm.googleapis.com/fcm/send/existing-device";
 const EP2 = "https://fcm.googleapis.com/fcm/send/new-device";
 const EVENT_KINDS = ["event_open", "event_changed", "event_starting"];   // what a resident may choose under Events
-const ORDER = EVENT_KINDS.concat("event_todo", "booking_cancelled", "booking_soon", "pet_missing", "pet_seen", "pet_found");
+const ORDER = EVENT_KINDS.concat("event_todo", "booking_cancelled", "booking_soon", "pet_missing", "pet_seen", "pet_found", "parcel");
 
 // opts: key (null = no Vault key yet), endpoints (this account's devices on the server), kinds, me, events,
 //       modules ([names]: exactly these are on; default: Events only),
@@ -26,7 +26,7 @@ function pushBackend(opts = {}) {
   const on = opts.modules || (opts.events === false ? [] : ["events"]);
   const status = (ep) => ({ public_key: st.key, this_device: st.endpoints.includes(ep), devices: st.endpoints.length, kinds: st.kinds.slice() });
   const rpc = {
-    jc_config_get: () => ok(Object.assign({}, CONFIG, { modules: Object.fromEntries(["events", "bookings", "pets"].map((m) => [m, { enabled: on.includes(m) }])) })),
+    jc_config_get: () => ok(Object.assign({}, CONFIG, { modules: Object.fromEntries(["events", "bookings", "pets", "community"].map((m) => [m, { enabled: on.includes(m) }])) })),
     jc_me_get: (a, c) => (c.signedIn ? ok(st.me) : raise("NOT_SIGNED_IN")),
     jc_my_history: () => raise("MODULE_OFF"),
     jc_events_list: () => ok([]),

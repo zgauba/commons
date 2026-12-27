@@ -136,6 +136,8 @@ test("every kind to an iPhone carries its own link, and is still readable by sw.
     [one("pet_seen", pet), "/pets/?pet=" + UUID, "pet_seen:" + UUID],
     [one("pet_found", pet), "/pets/?pet=" + UUID, "pet_found:" + UUID],
     [[...one("pet_missing", pet), ...one("event_open")], "/home/", "updates"],
+    [one("parcel"), "/?from=parcel", "parcel:" + UUID],
+    [[...one("parcel"), ...one("event_open")], "/?from=parcel", "updates"],
     [one("not_known_yet"), "/home/", "updates"],
   ];
   for (const [items, url, tag] of cases) for (const [lang, dir] of [["en", "ltr"], ["ar", "rtl"]]) {
@@ -147,6 +149,23 @@ test("every kind to an iPhone carries its own link, and is still readable by sw.
     for (const other of ["https://fcm.googleapis.com/fcm/send/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc"])
       assert.deepEqual(push.wirePayload(items, dev(other, lang)), plain);
   }
+});
+
+// ---------- PN row 4: the parcel alert ----------
+test("payload: parcel alert, exact text, opens the Commons home, never says which home", () => {
+  const item = { id: 1, kind: "parcel", ref: UUID, n: 1, title_en: "V-117", title_ar: "V-117", number: "V-117", building: "B9",
+                 village: "north", display_name: "Sample Neighbour", lat: 24.53, lng: 54.43 };   // none of it may show
+  const tag = "parcel:" + UUID;
+  assert.deepEqual(push.buildPayload([item], "en"),
+    { title: "Parcel for your home", body: "A neighbour has a parcel for you. Tap to see where.", url: "/?from=parcel", tag });
+  assert.deepEqual(push.buildPayload([item], "ar"),
+    { title: "طرد لمنزلك", body: "لدى أحد الجيران طرد لك. اضغط لمعرفة مكانه.", url: "/?from=parcel", tag });
+  // a repeated row (n > 1) says the same; with something else waiting, only the count
+  assert.equal(push.buildPayload([{ ...item, n: 3 }], "en").title, "Parcel for your home");
+  assert.deepEqual(push.buildPayload([item, { ...item, id: 2 }], "en"),
+    { title: "Commons", body: "2 updates on Commons", url: "/?from=parcel", tag: "updates" });
+  assert.deepEqual(push.buildPayload([{ ...item, ref: "//evil.com" }], "en"),
+    { title: "Commons", body: "There's an update on Commons.", url: "/home/", tag: "updates" });
 });
 
 test("payload: every species has its word, odd values stay safe", () => {

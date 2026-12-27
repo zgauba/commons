@@ -22,6 +22,7 @@ Object.assign(JC_STRINGS.en, {
     wp_kind_pet_missing: "A pet is missing",
     wp_kind_pet_seen: "Someone saw your pet",
     wp_kind_pet_found: "A missing pet is found",
+    wp_kind_parcel: "Parcel for your home",
     /* when each one is sent: true for the database's times; change both together (NTF-a contract, "What the screen says") */
     wp_when_event_open: "About 5 minutes after sign-ups open.",
     wp_when_event_changed: "About 10 minutes after the change, if your home is signed up.",
@@ -32,6 +33,7 @@ Object.assign(JC_STRINGS.en, {
     wp_when_pet_missing: "About 5 minutes after a neighbour marks their pet missing. At most once a day for each pet, and two pets a day from one home.",
     wp_when_pet_seen: "About 5 minutes after a neighbour sends a sighting.",
     wp_when_pet_found: "About 5 minutes after, if you were alerted in the last 7 days.",
+    wp_when_parcel: "About a minute after a neighbour says they have your parcel.",
     wp_quiet: "Nothing is sent between 22:00 and 07:00. It waits until 07:00, unless it is out of date by then.",
     wp_mod_all: "{m}: all notifications",
     wp_count_some: "{n} of {t} on",
@@ -75,6 +77,7 @@ Object.assign(JC_STRINGS.ar, {
     wp_kind_pet_missing: "حيوان أليف مفقود",
     wp_kind_pet_seen: "أحدهم رأى حيوانك",
     wp_kind_pet_found: "العثور على حيوان مفقود",
+    wp_kind_parcel: "طرد لمنزلك",
     /* when each one is sent: true for the database's times; change both together (NTF-a contract, "What the screen says") */
     wp_when_event_open: "بعد فتح التسجيل بنحو 5 دقائق.",
     wp_when_event_changed: "بعد التغيير بنحو 10 دقائق، إن كان منزلك مسجّلاً.",
@@ -85,6 +88,7 @@ Object.assign(JC_STRINGS.ar, {
     wp_when_pet_missing: "بعد نحو 5 دقائق من إعلان أحد الجيران فقدان حيوانه. مرة واحدة في اليوم على الأكثر لكل حيوان، وحيوانان في اليوم من المنزل الواحد.",
     wp_when_pet_seen: "بعد نحو 5 دقائق من إرسال أحد الجيران مشاهدة.",
     wp_when_pet_found: "بعد العثور عليه بنحو 5 دقائق، إن وصلك تنبيه عنه خلال آخر 7 أيام.",
+    wp_when_parcel: "بعد نحو دقيقة من إبلاغ أحد الجيران أن طردك لديه.",
     wp_quiet: "لا يُرسَل شيء بين 22:00 و07:00. ينتظر حتى 07:00، إلا إذا فات أوانه حينها.",
     wp_mod_all: "{m}: كل الإشعارات",
     wp_count_some: "{n} من {t} مفعّلة",
