@@ -31,3 +31,8 @@ None: nothing residents use changes.
 | LOW | The light half of the colour test would skip a colour written another way, or a renamed block | Fixed: a test that the block is found and every colour in it is readable by the checks. Slice e's copy inside a media query: noted for slice e in the plan |
 | Note | Night looks don't restate `--jc-faint` and the ring colours, so in light they would inherit the light ones | Slice b: night pages don't take the light colours at all (its contract, row 1) |
 | Duplication | The contrast maths is also in `pets-v2.spec.js`; the page loop is close to `landing.spec.js`'s | Left: the first reads painted elements in the page, this one the stylesheet; the second checks 5 pages' head tags |
+
+## Code review, round 2 (code-reviewer, on 76e8fb3): 0 critical, 0 high, 0 medium, 0 low
+All round 1 findings confirmed fixed; the all-pages test passed on GitHub in Chromium and WebKit.
+
+GitHub's Chromium run on 76e8fb3 had 1 failure in 1,046: "MHA row 4: home/?tab=app#feedback" (`app-tab.spec.js`). Not from this change: a real, older fault in how the Feedback screen keeps its cursor, fixed in its own PR, zgauba/commons#238, which is merged into this branch.
