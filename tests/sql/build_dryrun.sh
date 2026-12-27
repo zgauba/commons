@@ -59,9 +59,10 @@ done
 for f in $before $after $around "$@"; do [ -r "$f" ] || die "can't read $f"; done
 
 # Everything runs inside one transaction: the guard and the roll-back here, the history row in build_apply.sh. A file that
-# says commit; (or begin; or rollback;) itself would step out of it.
+# says commit; (or begin; or rollback;) itself would step out of it. This catches the usual spellings before anything runs;
+# copy/still_inside.sql catches the rest when it runs.
 for f in "$dir"/*.sql $before $after $around "$@"; do
-  if own=$(sed 's/--.*//' "$f" | grep -niE '(^|;)[[:space:]]*(begin|start transaction|commit|rollback|abort)([[:space:]]+(transaction|work|and chain))*[[:space:]]*;'); then
+  if own=$(sed 's/--.*//' "$f" | grep -niE '(^|;)[[:space:]]*((begin|start transaction|commit|rollback|abort)([[:space:]]+(transaction|work|and chain|and no chain))*|end[[:space:]]+(transaction|work))[[:space:]]*;'); then
     die "$(basename "$f") starts or ends a transaction itself, line $own"
   fi
 done
@@ -111,17 +112,26 @@ echo "create temp table jc_test_fndefs_before as select p.oid::regprocedure::tex
 echo "  p.proacl::text acl, p.proconfig, p.prosecdef, p.provolatile, p.prorettype::regtype::text rettype"
 echo "  from pg_proc p where p.oid = to_regprocedure('public.jc_me_get()');"
 
+# the migrations under test, each checked right after it ran, under the limits a live apply has; the tests run without limits
+migrations() {
+  [ $# -gt 0 ] || return 0
+  echo "set local lock_timeout = '5s'; set local transaction_timeout = '14min';"
+  echo "do \$\$ begin perform set_config('rhc.xact', pg_current_xact_id()::text, true), set_config('rhc.limit', current_setting('transaction_timeout'), true); end \$\$;"
+  for m in "$@"; do include migration "$m"; cat "$dir/copy/still_inside.sql"; done
+  echo "set local lock_timeout = 0; set local transaction_timeout = 0;"
+}
+
 fixtures="$dir/01_fixtures.sql"   # every part: any slice may call its helpers
 shim="$dir/00_cgt_shim.sql"       # CGT: old signup-class names → the gated _v2 RPCs, test-only (see the file)
 if [ -n "$probe" ]; then
   include helper "$fixtures"
   for f in $before; do include before "$f"; done
-  for m in "$@"; do include migration "$m"; done
+  migrations "$@"
   include helper "$shim"
   if [ -n "$around" ]; then include test "$around"; fi
   for f in $after; do include after "$f"; done
 else
-  for m in "$@"; do include migration "$m"; done
+  migrations "$@"
   include helper "$shim"
   if [ -n "$residents" ]; then include helper "$residents"; fi
   # the order the suite has always had: 00_grants, the fixtures, the slices

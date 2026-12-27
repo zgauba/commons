@@ -6,7 +6,8 @@
 -- a 2-second lock limit. It reads no resident, account or file rows. The two ordinary tables it reads are pg_cron's job
 -- list (contract row 5: "scheduled jobs") and the photo folders' own settings (public or not, size, file types).
 -- The output is saved in a public repo, and something typed straight into live could hold a secret. So function bodies, job
--- commands and what a trigger passes on are shown only as a fingerprint, and anything shaped like a key is hidden.
+-- commands and what a trigger passes on are shown only as a fingerprint, and keys of the usual shapes, email addresses and passwords in a
+-- web address are hidden.
 --
 -- Made comparable: lists are sorted, a grant is shown as role + rights (not who granted it), missing grants are written
 -- out as Postgres' default, and only search_path decides whether names are prefixed.
@@ -38,7 +39,10 @@ ours as (
          'net', 'pgbouncer', 'realtime', 'storage', 'supabase_migrations', 'vault')),
 -- a role Supabase made: anything it does not own in one of its schemas was put there by hand or by Commons
 supabase_role as (
-  select oid from pg_roles where rolname ~ '^(supabase_|pg_|cli_login_)' or rolname in ('pgbouncer', 'dashboard_user')),
+  -- by exact name, so that one made by hand can't hide behind a Supabase-like name
+  select oid from pg_roles where rolname ~ '^pg_' or rolname in ('supabase_admin', 'supabase_auth_admin', 'supabase_etl_admin',
+         'supabase_functions_admin', 'supabase_privileged_role', 'supabase_read_only_user', 'supabase_realtime_admin',
+         'supabase_replication_admin', 'supabase_storage_admin', 'cli_login_postgres', 'pgbouncer', 'dashboard_user')),
 rel as (
   select c.*, format('%I.%I', n.nspname, c.relname) as name from pg_class c join ours n on n.oid = c.relnamespace),
 -- the Supabase tables the app and the tests use: the copy has stand-ins for them (stand_ins.sql)
@@ -55,9 +59,9 @@ items as (
   select 'setting', 'time zone', current_setting('TimeZone')
   union all
   -- names only: Supabase used to keep a key in one of these
-  select 'setting', 'set on the database', coalesce(string_agg(split_part(c, '=', 1), ', ' order by c), 'none')
+  select 'setting', 'set on the database', coalesce(string_agg(concat_ws(' for ', split_part(c, '=', 1), nullif(s.setrole, 0)::regrole::text), ', ' order by c, s.setrole::regrole::text), 'none')
     from pg_db_role_setting s join pg_database d on d.oid = s.setdatabase, unnest(s.setconfig) c
-   where s.setrole = 0 and d.datname = current_database()
+   where d.datname = current_database()
   union all
   select 'extension', extname, 'installed' from pg_extension
   union all
@@ -118,7 +122,7 @@ items as (
     join pg_index i on i.indrelid = r.oid
   union all
   select 'trigger', t.tgrelid::regclass || ' ' || t.tgname, case when t.tgnargs = 0 then pg_get_triggerdef(t.oid)
-              else regexp_replace(pg_get_triggerdef(t.oid), '\([^()]*\)$|\(''.*\)$', '') || '(passes ' || md5(encode(t.tgargs, 'hex')) || ')' end || ' enabled=' || t.tgenabled::text
+              else regexp_replace(pg_get_triggerdef(t.oid), '( EXECUTE FUNCTION [^(]+)\(.*\)$', '\1') || '(passes ' || md5(encode(t.tgargs, 'hex')) || ')' end || ' enabled=' || t.tgenabled::text
     from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
    where not t.tgisinternal and (n.oid in (select oid from ours) or n.nspname in ('auth', 'storage'))
   union all
@@ -146,7 +150,7 @@ items as (
      and n.nspname <> 'information_schema' and n.oid not in (select oid from ours)
      and not exists (select 1 from extension_owned e where e.classid = 'pg_class'::regclass and e.objid = c.oid)
   union all
-  -- what visitors, signed in or not, may do with secrets, scheduled jobs and web calls
+  -- what visitors, signed in or not, may do with the tables of secrets, scheduled jobs and web calls (not their functions)
   select 'visitors'' rights', n.nspname, concat_ws(' ',
          (select string_agg(x, ' ' order by x) from regexp_split_to_table(s.acl, ' ') x where x ~ '^(PUBLIC|anon|authenticated)='),
          (select string_agg(c.relname || ':' || x, ' ' order by c.relname, x)
@@ -173,7 +177,7 @@ items as (
 ),
 lines as (
   select kind || E'\t' || name || E'\t' || replace(replace(
-           regexp_replace(def, '(Bearer\s+|eyJ|sb_secret_|sbp_|sk-|re_)[A-Za-z0-9_.\-]{16,}', '[hidden ' || md5(def) || ']', 'gi'),
+           regexp_replace(def, '(Bearer\s+|eyJ|sb_secret_|sbp_|sk-|re_)[A-Za-z0-9_.\-]{16,}|[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}|://[^\s/:]+:[^\s@]+@', '[hidden ' || md5(def) || ']', 'gi'),
            E'\n', '\n'), E'\t', '\t') as line from items)
 -- the last line carries the count: a cut-off answer has no "end" line, and compare_catalogs.mjs refuses it
 select string_agg(line, E'\n' order by line collate "C") || E'\nend\tlines\t' || count(*) as catalog from lines;

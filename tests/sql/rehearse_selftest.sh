@@ -60,6 +60,11 @@ expect "a test file that no part runs" "not every test file ran exactly once" "s
 
 small; { echo 'alter table public.jc_homes add column planted int;'; echo 'COMMIT;'; } >"$P/20990101000003_commits.sql"
 expect "a migration that ends the transaction itself" "20990101000003_commits.sql starts or ends a transaction itself, line 2:COMMIT;" -- "$P/20990101000003_commits.sql"
+# spellings the text check can't see: caught when the migration has run
+inside() { small; printf '%s\n' "$2" >"$P/20990101000008_inside.sql"; expect "$1" "part1 FAILED in migration: 20990101000008_inside.sql" "MIGRATION REFUSED: $3" -- "$P/20990101000008_inside.sql"; }
+inside "a migration that ends the transaction with a plain end;" "select '--'; end; select 1;" "it ends the transaction"
+inside "a migration that waits for a lock without limit" "reset lock_timeout;" "it waits longer than 5 s"
+inside "a migration that lifts the limit on the whole apply" "select set_config('transaction_timeout', '0', true);" "it changes the time limit"
 small; echo "do \$t\$ begin if current_setting('TimeZone') <> 'UTC' then raise exception 'FAIL PLANTED zone %', current_setting('TimeZone'); end if; raise exception 'FAIL PLANTED zone is UTC'; end \$t\$;" >"$W/repo/tests/sql/s98_planted.test.sql"
 expect "the copy keeps live's time zone, not this Mac's" "FAIL PLANTED zone is UTC" --
 
@@ -81,7 +86,7 @@ update storage.buckets set public = true;
 create role planted_login login; grant service_role to planted_login;
 create function extensions.planted_elsewhere() returns int language sql security definer as 'select 1';
 create function public.planted_hook() returns trigger language plpgsql as 'begin return new; end';
-create trigger planted_hook after insert on public.jc_pets for each row execute function public.planted_hook('Authorization: Bearer planted-key-0123456789abcdef');
+create trigger planted_hook after insert on public.jc_pets for each row when (new.name <> lower('X')) execute function public.planted_hook('Authorization: Bearer planted-key-0123456789abcdef');
 alter table public.jc_homes add constraint planted_key check ('sb_secret_planted0123456789abcdef' <> '');  -- made up, must stay hidden. secret-scan:allow
 SQL
 catalog() { ( HOST=$REHEARSE_HOST; [ -n "$here" ] && HOST=""; repo=$W/repo; . "$repo/tests/sql/copy/on_copy.sh"; on_copy catalog >"$1" ) 2>"$W/err" || { cat "$W/err"; return 1; }; }
@@ -97,6 +102,7 @@ if compare "$W/b.tsv" "$W/a.tsv" >"$W/out"; then no "the planted differences pas
     "role member: postgres in planted_login" "role: postgres" "function: public.planted_hook()" "trigger: public.jc_pets planted_hook" "constraint: public.jc_homes planted_key"; do
     if grep -qF -- "- $item" "$W/out"; then ok "caught $item"; else no "missed $item"; fi
   done
+  grep -qF "EXECUTE FUNCTION planted_hook(passes " "$W/out" || grep -qF "EXECUTE FUNCTION public.planted_hook(passes " "$W/out" && ok "a trigger's function is named, its argument is not" || no "a trigger's function is missing"
   if grep -qE 'planted-key|sb_secret_planted' "$W/out" || ! grep -qF '(passes ' "$W/out" || ! grep -qF '[hidden ' "$W/out"; then no "a planted key was printed, or not reported"
   else ok "both planted keys are reported and hidden"; fi
   [ "$(grep -c '^- ' "$W/out")" = 20 ] && ok "and nothing else" || no "$(grep -c '^- ' "$W/out") differences reported, 20 planted"
@@ -114,13 +120,19 @@ echo "Row 7: applying is all or nothing, and gives up in time"
 apply_file() { "$repo/tests/sql/build_apply.sh" "$@" >"$W/apply.sql" 2>"$W/err"; }
 refuses() { local what=$1; shift; if apply_file "$@" || [ -s "$W/apply.sql" ]; then no "$what was accepted"; else ok "$what: refused, nothing printed ($(sed "s|$W/||g" "$W/err" | head -1 | cut -c1-130))"; fi; }
 echo 'select 1;' >"$P/no_version.sql"; : >"$P/20990101000004_empty.sql"
-{ echo "set local lock_timeout = '60s';"; echo 'select 1;'; } >"$P/20990101000005_waits.sql"
-refuses "no file name" ""; refuses "a file that isn't there" "$P/20990101000009_missing.sql"; refuses "an empty file" "$P/20990101000004_empty.sql"
+refuses "no file name" ""; refuses "a file that isn't there" "$P/20990101000099_missing.sql"; refuses "an empty file" "$P/20990101000004_empty.sql"
 refuses "a file name without a version" "$P/no_version.sql"; refuses "a migration that commits" "$P/20990101000003_commits.sql"
-refuses "a migration with its own lock limit" "$P/20990101000005_waits.sql"
+n=0; for f in "$repo"/supabase/commons/migrations/*.sql; do apply_file "$f" || no "refused: $(cat "$W/err")"; n=$((n + 1)); done; ok "every migration in the repo is accepted ($n)"
 { echo 'alter table public.jc_homes add column planted int;'; echo 'alter table public.jc_pets add column planted int;'; } >"$P/20990101000006_two.sql"
 small
-out=$( ( HOST=$REHEARSE_HOST; [ -n "$here" ] && HOST=""; repo=$W/repo; . "$repo/tests/sql/copy/on_copy.sh"; stage pending "$P/20990101000006_two.sql"; on_copy apply ) 2>&1 )
+try_apply() { out=$( ( HOST=$REHEARSE_HOST; [ -n "$here" ] && HOST=""; repo=$W/repo; . "$repo/tests/sql/copy/on_copy.sh"; stage pending "$1"; on_copy apply ) 2>&1 ); }
+{ cat "$P/20990101000006_two.sql"; echo 'reset lock_timeout;'; } >"$P/20990101000009_unlimited.sql"
+try_apply "$P/20990101000009_unlimited.sql"
+case "$out" in *"clean: ERROR:  MIGRATION REFUSED: it waits longer"*"history rows 0, new columns 0"*) ok "a migration that lifts its lock limit is undone, nothing recorded" ;; *) no "a migration that lifts its lock limit: $out" ;; esac
+echo 'rollback and /* x */ no chain;' >"$P/20990101000010_gone.sql"
+try_apply "$P/20990101000010_gone.sql"
+case "$out" in *"clean: ERROR:  MIGRATION REFUSED: it ends the transaction"*"history rows 0,"*) ok "a migration that rolls itself back is not recorded" ;; *) no "a migration that rolls itself back: $out" ;; esac
+try_apply "$P/20990101000006_two.sql"
 said() { local line; line=$(echo "$out" | grep "^$1: "); case "$line" in "$1: "*"$2"*"$3, gave up or finished within 8 s: yes") ok "$line" ;; *) no "$1: ${line:-$out}" ;; esac; }
 said clean "applied" "history rows 1, new columns 2"
 said one_busy "lock timeout" "history rows 0, new columns 0"
@@ -169,8 +181,11 @@ start_and_stop "a stopped command" TERM ""
 start_and_stop "a killed command" KILL ""
 # stopped while a migration already in the folder hangs, before any test starts
 small; echo 'select pg_sleep(600);' >"$W/repo/supabase/commons/migrations/20990101000007_hangs.sql"
-"$W/repo/tests/sql/rehearse.sh" $here >"$W/run.out" 2>&1 & hung=$!; sleep 9; kill -TERM "$hung"; wait "$hung" 2>/dev/null
-grep -q 'people in it' "$W/run.out" && no "the hanging migration did not hang"; gone "after stopping a migration that hangs"
+"$W/repo/tests/sql/rehearse.sh" $here >"$W/run.out" 2>&1 & hung=$!
+hanging=""; for i in $(seq 20); do hanging=$(on_host 'pgrep -f "commons-rehearsal-copy: postgres postgres .local. SELECT"'); [ -n "$hanging" ] && break; sleep 1; done
+sleep 2; [ -n "$hanging" ] && kill -0 "$hung" && [ -n "$(on_host "pgrep -f 'commons-rehearsal-copy: postgres postgres .local. SELECT' | grep -x '${hanging%%[!0-9]*}'")" ] && ok "a migration hangs (waiting on the copy for 2 s)" || no "the hanging migration did not hang"
+kill -TERM "$hung"; wait "$hung" 2>/dev/null
+gone "after stopping a migration that hangs"
 [ -n "$here" ] || start_and_stop "a dropped connection" KILL "^ssh "
 [ "$(backup)" = "$backup_before" ] && ok "the nightly backup's files and schedule are unchanged" || no "the nightly backup's files changed"
 
