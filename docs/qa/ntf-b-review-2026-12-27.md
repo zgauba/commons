@@ -39,3 +39,20 @@ Round 1's findings are closed or accepted as recorded above.
 
 After the fixes: rehearsal on the separate copy PASS, 4,400 checks, probe included. Chromium `push`, `push-groups`, `hlp-help`: 157 passed.
 Rule checks green. Pictures retaken in `docs/qa/ntf-b/`; EN and AR Notifications at 320 px and Help → Marketplace looked at.
+
+## Round 3 rechecks (at `e112970`)
+Database: the withdraw-and-ask gap is closed, nothing new; 0 critical, 0 high, 0 medium. Code: 0 critical, 0 high, 0 medium, 2 low:
+the statement written twice (accepted above), and the retaken Notifications pictures had lost today's screen. Fixed: each picture in
+`docs/qa/ntf-b/notifications-*` again shows today's screen (main) beside the new one.
+
+### Plan conformance (code-reviewer)
+| Plan row | FOLLOWED / NOT FOLLOWED | Evidence |
+|---|---|---|
+| Queue, sender, quiet hours, failure notice, list of kinds: reuse NTF-a | FOLLOWED | migration: eight rows in `jc_push_kinds`, `push_enqueue`, `push_fail` |
+| Timed reminders: reuse the shape of `push_booking_scan` | FOLLOWED, as amended | the Decided line on the 15-minute job |
+| Same rules as `jc_market_for_me` | FOLLOWED | `jc_private.push_market_ok` |
+| Switches and groups: reuse `JC_PUSH_MODULES` | FOLLOWED | `commons/assets/push.js:92-93` |
+| Screens to match: Notifications matches itself today | FOLLOWED | `docs/qa/ntf-b/notifications-*`, `push-groups.spec.js` at 320 px |
+| Help: Notifications, Marketplace, Borrow, EN and AR | FOLLOWED | `content-start.js`, `content-sections.js`, `hlp-help.spec.js` |
+| The Decided lines | FOLLOWED | migration and `push.ts` |
+| No duplicated shared code | One small repeat, accepted | the statement that closes a leftover row |
