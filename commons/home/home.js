@@ -232,7 +232,7 @@ var VIEWS = {
       screen === "notifications" ? head("wp_title") + pushHtml()
       : screen === "bar" ? head("mha_bar") + shellHtml()
       /* T5.3 feedback, FBR: the shared form (assets/feedback.js): the reason, contact permission, who reads it */
-      : '<div id="feedback">' + head("fb_title") + '<div class="section">' +
+      : '<div id="fbSec">' + head("fb_title") + '<div class="section">' +
           jcFeedbackInline({ cfg: cfg, page: "home", email: acct.email || state.email || "" }) + '</div></div>';
     else el("view").innerHTML =
       '<h1 class="sr-only">' + esc(jcT("mh_title")) + '</h1>' +     /* the screen's name for screen readers */
