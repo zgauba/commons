@@ -17,3 +17,22 @@ So the proof is the direct one: with no matching id on the page, the browser has
 
 ## Help pages
 None: nothing a resident does changes.
+
+## Code review (`code-reviewer`, head 3463948e)
+0 critical, 0 high, 0 medium, 1 low.
+| Finding | Disposition |
+|---|---|
+| LOW: contract rows 1 and 2 were missing the `\|` before "Pass:", so the result sat in the proof column | Fixed in the contract |
+
+## Evaluator
+### Round 1 (final), HEAD 09ef3452, contract 75ff38aa
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | No element's id equals the address's #word | PASS | "MHA row 4" loop, 24 passed (Chromium + WebKit). On `origin/main`'s app the 3 Feedback addresses fail, the 6 others pass |
+| 2 | Opens from the top with the cursor in the message box, tight timing included | PASS | Same loop; its own sweep lost 0 on new code. It lost 0 on old code too, so row 1 is the proof |
+| 3 | Old addresses and links still work, nothing else changes | PASS | CI run 52149395583: Chromium 2,082 and WebKit 2,014 passed, 0 failed |
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=09ef34523ea55d2a7afb0cec0ed00aa474281c39 contract=75ff38aa
+CODE-REVIEW: critical=0 high=0 head=3463948e3f72709f6041b4c603c956c932d3ff3b
