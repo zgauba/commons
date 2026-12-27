@@ -101,7 +101,7 @@ Deep mangrove green on warm sand neutrals. Dark is the product default.
 | `--jc-line` | `#3B352C` | `#E2D8C6` |
 | `--jc-ink` | `#F6F2E9` | `#1B1A16` |
 | `--jc-muted` | `#A9A294` | `#6A6456` |
-| `--jc-faint` | `#9A9384` (R3c; was `#878072`) | `#7A6C50` |
+| `--jc-faint` | `#9A9384` (R3c; was `#878072`) | `#736548` (LGT-a; was `#7A6C50`) |
 | `--jc-accent` | `#3E9B76` | `#1C6B52` |
 | `--jc-accent-ink` | `#06231B` | `#FBF7EF` |
 | `--jc-brand-deep` | `#14453A` | (same) |
@@ -115,12 +115,12 @@ never hue alone. Sand is a neutral, not a signal.
 
 ## Locked semantics — no override, ever
 
-| Token | Value | Meaning |
-|---|---|---|
-| `--jc-info` | `#58C4D4` | teal — informational / **allergy-friendly** (reserved since teal-pumpkin) |
-| `--jc-danger` | `#EF7B7B` | red — alert, errors, missing pets |
-| `--jc-warn` | `#F2B33C` | amber — warning (nudged from `#F0C060`, too close to sand) |
-| `--jc-good` | `#6FCF8F` | green — available / confirmed |
+| Token | Dark | Light | Meaning |
+|---|---|---|---|
+| `--jc-info` | `#58C4D4` | `#0F6B7A` | teal — informational / **allergy-friendly** (reserved since teal-pumpkin) |
+| `--jc-danger` | `#EF7B7B` | `#B3322F` | red — alert, errors, missing pets |
+| `--jc-warn` | `#F2B33C` | `#8A5A00` | amber — warning (nudged from `#F0C060`, too close to sand) |
+| `--jc-good` | `#6FCF8F` | `#1D7440` | green — available / confirmed |
 
 Layers 2 (`[data-community]`) and 3 (`[data-theme]`) may restyle brand and
 surface tokens but **never these four** — the config loader drops those keys

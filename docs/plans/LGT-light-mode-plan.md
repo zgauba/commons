@@ -1,8 +1,8 @@
 # LGT — light mode (RBR stage 2)
 
-Status: **plan only, 2026-12-27.** Zeeshan agreed the planning; building needs his own go. No contract yet: each slice gets
+Status: **being built, on Zeeshan's go of 2026-12-27** ("keep going with the light mode steps"); slice e waits for his "accept". Each slice gets
 its own `LGT-<x>-contract.md` from the rows in §7. §9 was answered by Zeeshan on 2026-12-27.
-Scope source: ROADMAP, RBR "Stage 2, light mode". Order there: after the R8 work, before the Community map (CMP-b / c / d).
+Scope source: ROADMAP, RBR "Stage 2, light mode". Order there: after the R8 work (his go of 2026-12-27 moved it ahead), before the Community map (CMP-b / c / d).
 Tier: cross-layer (every page's head and every colour), app only. Manifest: LAST VERIFIED 2026-12-27, fresh.
 
 ## 1. What a resident gets
@@ -133,7 +133,7 @@ them side by side on screen and shifts the look, never the warning.
 ### 3.7 Tests and CI
 
 - **The biggest trap:** Playwright's default is a *light* phone, and no config or test sets otherwise. Without a pin, slice e
-  would switch the whole suite to light in one go. Slice a sets `colorScheme: "dark"` in `playwright.config.js`; the shot,
+  would switch the whole suite to light in one go. Row 0 sets `colorScheme: "dark"` in `playwright.config.js`; the shot,
   sweep and smoke configs copy its `use` block.
 - **Tests that assert dark and must change in slice e:** `landing.spec.js:306`, `app-manifest.spec.js:62` and `:67`,
   `pets-v2.spec.js:475` (sets `data-theme` itself). Fixed greens in `hdr-lockup.spec.js:21-22` and `hds-landing.spec.js:6`
@@ -164,7 +164,7 @@ reference, not a layout reference, because they include stage 3 changes.
 | A light page shows unreadable text nobody saw (silent failure, #1) | Contrast test on every token pair, light axe sweep on every module, pictures looked at (rows 1, 3, 4) |
 | Half-finished light mode reaches residents (#2) | Nothing visible until slice e (§2) |
 | Community colours in the database override light (#2b) | Live check in slice e, rule in `brand.md` |
-| Suite silently changes to light and dark goes untested (#2b) | Dark pinned in slice a; light is an added run |
+| Suite silently changes to light and dark goes untested (#2b) | Dark pinned first (row 0); light is an added run |
 | Browser repaints our colours again, as on 2026-11-05 | `light dark` declared, `darkreader-lock` kept, test kept for both modes |
 | Dark changes by accident | Dark values untouched; before and after pictures (row 2) |
 | Auth or data access (#6) | Not exposed: no database, sign-in or permission change |
@@ -178,7 +178,7 @@ One lane, one at a time: they share `tokens.css`. Sizes are changed lines, app p
 
 | Slice | What | Residents see | Size |
 |---|---|---|---|
-| **LGT-a** groundwork | Dark pinned in the test config; light palette completed; `--jc-danger-ink`; ring and "done" button on tokens; contrast test | Nothing, except a more readable pressed "done" button | ~150 |
+| **LGT-a** groundwork | (The dark pin in the test config is its own PR, row 0) Light palette completed; `--jc-danger-ink`; ring and "done" button on tokens; contrast test | Nothing, except a more readable pressed "done" button | ~150 |
 | **LGT-b** events and maps | Pin tokens; map key outlines; night looks as full dark pages; light accents; light event cards | Nothing | ~150 |
 | **LGT-c** every screen checked | Light run of the accessibility loops; light option in `/shot`; pictures of every module EN and AR; fixes found; light front-door picture | Nothing | ~200, depends on findings |
 | **LGT-d** the setting | Light · Dark · Match Phone in My Home → App and on the last sign-up step; the early script; stored on the device; hidden until slice e | Nothing | ~200 |
@@ -192,6 +192,7 @@ Rows are split into the slice contracts. Proofs extend an existing loop or sweep
 
 | # | Slice | Check | Proof |
 |---|---|---|---|
+| 0 | before e | The test phones are pinned to dark (`colorScheme: "dark"` in `tests/e2e/playwright.config.js`) **and merged before slice e starts**. Without it, switching light mode on silently turns the whole suite light and dark goes untested. That file needs Zeeshan's "merge" | Its own PR; slice e's contract names the merge commit |
 | 1 | a | In both modes every text colour is at least 4.5:1 on page, card and inner surface; text on accent, red and "yours" is at least 4.5:1; marks that carry meaning are at least 3:1 | New `@nobrowser` test that reads `tokens.css`. It must fail on today's light good, danger, info and mine |
 | 2 | a, b, c | On a dark phone every screen looks as before, except the pressed "done" button | Existing suite on a pinned dark phone; before and after sweep pictures in the saved review |
 | 3 | b | In light, an event page and its list card are readable for all six looks and for plain; night looks behave as answered in Q1 | `looks-pins.spec.js` look tests run in both modes, with axe |

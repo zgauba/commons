@@ -493,7 +493,7 @@ window.addEventListener("pageshow", function(e){ if (e.persisted && NTB.started)
 /* The Commons mark, cropped to its dots (viewBox 8.5 8.5 79 79): the one copy of the ring that every page's top bar and the
    Commons home draw. Pages hold an empty `.lockup` element; jcLockup fills it. */
 var JC_RING = '<svg class="lk-ring" width="36" height="36" viewBox="8.5 8.5 79 79" aria-hidden="true" focusable="false">' +
-  '<circle cx="48" cy="48" r="9" fill="#6FCF8F"></circle><g fill="#3E9B76">' +
+  '<circle cx="48" cy="48" r="9" style="fill:var(--jc-mark-dot)"></circle><g style="fill:var(--jc-mark-ring)">' +
   '<circle cx="82" cy="48" r="5.5"></circle><circle cx="72.04" cy="23.96" r="5.5"></circle>' +
   '<circle cx="48" cy="14" r="5.5"></circle><circle cx="23.96" cy="23.96" r="5.5"></circle>' +
   '<circle cx="14" cy="48" r="5.5"></circle><circle cx="23.96" cy="72.04" r="5.5"></circle>' +

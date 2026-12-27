@@ -31,10 +31,13 @@
   --jc-accent:#3e9b76;        /* primary action — mangrove */
   --jc-accent-ink:#06231b;    /* text on accent */
   --jc-brand-deep:#14453a;    /* brand chrome: headers, admin band, the mark */
+  --jc-mark-dot:#6fcf8f;      /* the ring: its centre dot … */
+  --jc-mark-ring:#3e9b76;     /* … and the eight round it (docs/brand.md) */
   --jc-wordmark:#6fcf8f;      /* the drawn "Commons" name (RBR): the same green as the ring's centre dot */
   --jc-good:#6fcf8f;
   --jc-warn:#f2b33c;
   --jc-danger:#ef7b7b;
+  --jc-danger-ink:#2d0808;    /* text on --jc-danger */
   --jc-info:#58c4d4;          /* allergy-friendly / informational marker */
   --jc-mine:#8fb4ff;          /* "yours" on court slots: a hue no other slot state uses (Zee 2026-11-09: green on green) */
   --jc-mine-ink:#0b1633;      /* text on --jc-mine */
@@ -56,11 +59,19 @@
   --jc-line:#e2d8c6;
   --jc-ink:#1b1a16;
   --jc-muted:#6a6456;
-  --jc-faint:#7a6c50;        /* darkened from proposed #8a7a5c — 4.81:1 on sand (was 3.92) */
+  --jc-faint:#736548;        /* 4.93:1 on surface-2, 4.77 on a "yours" slot (LGT-a; was #7a6c50: 4.45 and 4.30) */
   --jc-accent:#1c6b52;        /* mangrove deep — mid green lacks contrast on sand */
   --jc-wordmark:#1c6b52;
+  --jc-mark-dot:#1c6b52;      /* the eight round it stay #3e9b76 */
   --jc-accent-ink:#fbf7ef;    /* #06231b on deep green is 2.59:1 — light ink required here */
-  --jc-warn:#8a5a00;   /* ≥ 4.5:1 on sand and white (PV2c) */
+  /* the signals keep their hue and darken to read on sand; ≥ 4.5:1 on all three surfaces (LGT-a, theme-colours.spec.js) */
+  --jc-good:#1d7440;
+  --jc-warn:#8a5a00;
+  --jc-danger:#b3322f;
+  --jc-danger-ink:#ffffff;
+  --jc-info:#0f6b7a;
+  --jc-mine:#2b57b5;
+  --jc-mine-ink:#ffffff;
 }
 
 /* Pin rings (T5.2 PR 5a): the question marked "ring" colours each pin's border, one colour

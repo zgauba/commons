@@ -14,7 +14,7 @@ h1{font-size:26px; font-weight:800; letter-spacing:-.01em; margin:0}
 .hdr-actions{display:flex; align-items:center; gap:10px}
 #authLink{color:var(--jc-ink); font-size:13.5px; font-weight:700; text-decoration:none;
   border-bottom:1px solid var(--jc-line); padding-block:2px; white-space:nowrap}
-#bcast{display:none; background:var(--jc-danger); color:#2d0808; border-radius:var(--jc-radius);
+#bcast{display:none; background:var(--jc-danger); color:var(--jc-danger-ink); border-radius:var(--jc-radius);
   padding:10px 14px; font-weight:700}
 .card{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius);
   padding:18px 16px; display:flex; flex-direction:column; gap:8px}
