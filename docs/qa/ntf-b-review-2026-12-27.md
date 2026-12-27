@@ -76,9 +76,36 @@ the statement written twice (accepted above), and the retaken Notifications pict
 
 ## Evaluator
 ### Evaluator — NTF-b, round 1 (final), 2026-12-27, HEAD 211b4c6, contract 9ffee950
-PASS 10 · FAIL 1 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → NOT READY. Rows 1 to 5 and 7 to 11 PASS, row 12 DEFERRED (Zeeshan's phone).
-Row 6 **FAIL**: "Return it tomorrow" and "It's overdue" were sent but the tap was refused (a) when the lender hadn't answered "Still lending
-this?" for 14 days (NOT_FOUND) and (b) when the borrower had left their home (NO_HOME).
+Repo: (worktree ntfb)
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Each of the eight goes to exactly the right person | PASS | I ran `tests/sql/rehearse.sh --before … --after … 20261227120000_ntfb_market_borrow_push.sql` → "4400 checks passed: 82 test files", "REHEARSAL PASS". `s82` M01–M17 (read) assert the exact kind, person and ref for every trigger. Decline is M08, lent to someone else is M06. Exclusions covered: kind off, section off, another community, no device, household member |
+| 2 | What stopped being true is never sent | PASS | Same run. `s82` M20–M23 queue the row, change the state, then claim. They cover confirmed, sold, closed, hidden, withdrawn, answered, 3 days old, returned, date moved or removed, and section off, each with a "still true" control |
+| 3 | Nobody flooded, nobody forgotten | PASS | Same run. `s82` M40–M49 and M54–M60: job run twice, day 15 then day 30, 6 months then 12. M04 covers joined requests; M47 and M48 cover night. Note: withdrawing and asking again within 24 h of a sent notice sends nothing new. The table doesn't mention this, but the switch's line and Help do |
+| 4 | A queue failure never stops a save, and shows in App Health | PASS | Same run. `s82` M50–M53 break `push_enqueue` for all eight kinds: the saves go through and the `push_failed` notice names the kind |
+| 5 | Phone text matches the table; no name, home, number or price added | PASS | `node --test push.test.mjs` → pass 17, fail 0, including "the eight Marketplace and Borrow kinds, exact text…" (`deepEqual` on the whole payload; I compared the EN texts with the table). `s82` M60–M63 pin the fields the sender receives. CI `push-tests`: 17 pass, 0 fail |
+| 6 | Tapping one opens that listing or item | **FAIL** | The named tests pass (push.test, `push.spec.js`, `sw.spec.js`), but they only open listings the stub always returns. On the throwaway database copy I ran the branch's own scan and claim, then `jc_market_get` as the borrower. (a) Item out on loan, lender silent 15 days after "Still lending this?": `borrow_due` and `borrow_overdue` are **sent**, and the tap is **refused NOT_FOUND**. (b) Borrower has left their home: `borrow_due` is **sent**, and the tap is **refused NO_HOME**. Control (item still listed): opens "Drill". In (a), `marketplace.js:177` returns to the list with "That listing isn't available any more." State (a) is reachable: loans run up to 90 days, and `jc_market_retention` deliberately leaves a lent item open. `s82` M21 asserts that (b) is sent |
+| 7 | Marketplace and Borrow groups behave like today's; every line is true | PASS | I ran `push.spec`, `push-groups.spec`, `hlp-help.spec` and `sw.spec` in Chromium and WebKit → "340 passed". EN and AR group tests, the 320 px test and "every kind says when it is sent" are green in both engines, here and in CI. `s82` M70–M72 check 90 days, 6 months, 7 and 14 days, and 3 days |
+| 8 | The eight switched on, earlier choices kept, all-off stays off | PASS | Same rehearsal: "probe: 1 checks passed". The probe compares four people's exact choices before and after the migration. `s82` M73 and M74 |
+| 9 | Earlier notifications and Send Me a Test work as before | PASS | Whole SQL suite green (above). `s60`'s only change adds the two new triggers to its exact list. `tests/push` 17/17 and the push specs are green. CI e2e counts are below |
+| 10 | Help lists the eight, named as the switches are, EN and AR | PASS | "Help lists every notification with the screen's own words, EN and AR" is green. My own pictures `(scratch)/pics/h-notifications-0.png`, `h-notifications-1.png`, `h-marketplace-0.png` and `h-marketplace-1.png` (same folder) show all eight in both languages |
+| 11 | Notifications looks like today's, with two more groups | PASS | I took main and this branch side by side, EN and AR, 320 and 375 px: `(scratch)/pics/sheet-closed.png`, `sheet-closed375.png`, `sheet-open.png` and `sheet-open320.png` (same folder). Same cards, switches and order, plus Marketplace and Borrow. The only other difference is slightly tighter icon spacing at 320 px |
+| 12 | Post-merge: a borrow request arrives on Zeeshan's phone and opens the item | DEFERRED | Needs the live e2e community and Zeeshan's phone; I can't run it |
+
+**For row 6 to pass:** every `borrow_due` or `borrow_overdue` that is sent must open that item for the borrower. That includes when the lender hasn't answered "Still lending this?" for 14 days or more, and when the borrower no longer has a home. The proof must cover those states.
+
+**Contract:** compared with `c14350a`, no Check cell changed and no row was removed. Only results and one "Decided" line (job every 15 minutes) were added.
+**Intent check:** a PASS is on record for `b09cea15`, zgauba/commons.
+**Not pushed:** HEAD 211b4c6 is local only; PR #232 is still at 6cfe29b. CI counts for this HEAD because 6cfe29b is an ancestor and only `docs/` files differ. `.github/` is unchanged.
+**Already live, per the branch's own review note (I didn't check live):** the migration and sender. If so, the row 6 gap is live now, not only after merge.
+
+PASS 10 · FAIL 1 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → NOT READY
+Proofs run (each once): `rehearse.sh` with the NTF-b probe (on the Mac mini's throwaway copy); `node --test push.test.mjs`; Playwright on the four named specs, both engines. My own extras, from scratch folders: the row 6 experiment (its first start stopped before any test ran, because a suite part was empty; the second gave the result above) and the picture runs (Help retaken twice to reach the right page with the sections on). · CI checks read: run 52082026730 on 6cfe29b: `e2e` 1029 + 1029 passed, `e2e-webkit` 664 + 663 + 663 passed, none failed or flaky; run 52082026749: `push-tests` 17 passed, 0 failed
+Possible flakes: none
+Re-agreed rows: none
+Disputes: none
+Verdict line: EVALUATOR NOT READY head=211b4c64836ec8a0bbd600e7aa6e55571421a2b7 contract=9ffee950
 
 **Fixed** with a second migration, `20261227150000_ntfb2_borrower_opens_item.sql` (the first was already live): whoever has the item can always
 open it, and whoever was answered in the last 7 days can while they have a home. A hidden item stays closed, a neighbour gets nothing new, and no
@@ -114,3 +141,41 @@ Rehearsal PASS, 4,424 checks. Chromium `push` and `marketplace` specs: 141 passe
 Code review at `ab27704`: 0 critical, 0 high, 0 medium, 1 low (accepted). GitHub at `ab27704`: every check passes, both full browser suites included.
 Applied 13:22 Dubai time. Comparison before and after: PASS, 2137 items the same, 26 known differences, 0 unexplained. Read back: history row there,
 96 migrations, `jc_market_get` still for signed-in people only. `jc-push-market` ran at 13:00 and 13:15, both succeeded; nothing was due.
+
+### Evaluator — NTF-b, round 2 (final), 2026-12-27, HEAD 3374b61, contract eda37327
+Repo: (worktree ntfb)
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Each of the eight goes to exactly the right person | PASS | `tests/sql/rehearse.sh` with both migrations under test and the probe → "4424 checks passed: 82 test files", "REHEARSAL PASS". I read s82 M01–M17: every trigger is there, both "wasn't accepted" cases (M06, M08), and the exclusions for kind off, section off, no device, other community and household |
+| 2 | What stopped being true is never sent | PASS | Same run. M20–M23 queue a row, change the state, then claim: confirmed, sold, closed, hidden, withdrawn, answered, 3 days old, returned, date moved or removed, section off |
+| 3 | No flooding, nobody forgotten | PASS | Same run. M40–M49 and M54–M60: job run twice, asked again on day 30 and at 12 months, one reminder per date, M04 joined requests, M47–M48 night hours |
+| 4 | A queue failure never stops a save and shows in App Health | PASS | Same run. M50–M53 break the queue for all eight kinds; the saves go through and the notice names the kind |
+| 5 | Phone text exact in EN and AR, nothing personal added | PASS | `node --test push.test.mjs` → pass 17, fail 0. The eight texts match the contract table, and the whole payload is compared with planted home, name, number and price. s82 M60–M63 check what the sender receives |
+| 6 | A tap opens that listing or item | PASS | Local run, both browsers: 356 passed. It covers "the address a Marketplace or Borrow notification opens", three return-reminder cases (lender hasn't answered, paused, borrower has no home) and `sw.spec.js` (no window, window open, page that doesn't answer). s82 M64–M69 and M90–M93 open the item as the person it was sent to, so round 1's two refusals are closed |
+| 7 | Marketplace and Borrow groups; closed at first, "2 of 2 on"; true "when" lines | FAIL | The Check quotes "2 of 2 on", but with both kinds on the heading reads "All on" ((scratch)/shots/pair-closed-en.png; `home.js` uses `wp_count_all`; the branch's own test expects "All on"). Today's groups on main also say "All on", so the Check contradicts itself: "behave like today's" and "2 of 2 on" can't both hold. Everything else in the row is proved: closed at first, one switch each and one for all, shown only when the section is on, EN and AR, Chromium and WebKit, the 3-day sentence, s82 M70–M72 |
+| 8 | Eight switched on, earlier choices kept, all-off stays off | PASS | The before/after probe ran around the migrations: "probe: 1 checks passed" (some on, all on, all off, no device). s82 M73–M74 passed |
+| 9 | Earlier notifications and Send Me a Test unchanged | PASS | The full SQL suite above includes s58–s60, s80 and s81. CI on ab27704: `push-tests` 17 pass, 0 fail; `e2e` 1033 + 1033 passed; `e2e-webkit` 666 + 666 + 666 passed; no flaky or retried tests in the logs. The only change to an earlier push slice adds the two new trigger names to s60's list |
+| 10 | Help lists the eight, named as the switches are | PASS | `hlp-help.spec.js` "Help lists every notification with the screen's own words, EN and AR" passed. I took and looked at Help → Notifications and Help → Marketplace and Borrow in EN and AR: all eight are there under the switch names (…/scratchpad/shots/help-*.png) |
+| 11 | Notifications looks like today's with two more groups | PASS | I took main and the branch side by side, EN and AR, 320 and 375 px, closed and open (…/scratchpad/shots/pair-*.png). Same cards, switches and order, plus Marketplace and Borrow; no sideways overflow. The only other difference is at 320 px: tighter heading spacing, so the Arabic Pets name now fits on one line |
+| 12 | Post-merge: a borrow request arrives on Zeeshan's phone and opens the item | DEFERRED | Needs the live e2e community and his iPhone |
+
+PASS 10 · FAIL 1 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → NOT READY
+
+**What would have to be true for row 7 to pass:** the screen shows what the Check quotes, or the Check is re-agreed with a `Re-agreed <date>: #7` line to what today's groups show ("All on" when all are on, "1 of 2 on" when some are). This is a wording conflict in the contract, not a behaviour I found broken. The saved review says round 1 passed this row; I judged it again from the text and disagree on this point.
+
+**Other facts checked**
+- **Contract:** compared with the adding commit c14350a, all 12 Check cells and the table of eight are identical. The Proof cells only gained "Ran:" notes, and one "Decided" line was added.
+- **Intent check:** PASS is on record for b09cea15, the hash as added, in zgauba/commons.
+- **CI and HEAD:** CI ran on ab27704, an ancestor of HEAD. Only three files under `docs/` differ. HEAD 3374b61 was not on the PR when I read it (the PR head was ab27704), so it still needs pushing.
+- **Workflows:** no `.github/` or `.claude/` changes on the branch.
+- **Tests:** none weakened. The minimum check count was raised from 4289 to 4424.
+
+Proofs run (each once): `tests/sql/rehearse.sh --before … --after …` with both migrations, on the Mac mini's throwaway Postgres copy · `node --test push.test.mjs` · `npx playwright test push.spec.js push-groups.spec.js hlp-help.spec.js sw.spec.js --project=mobile --project=webkit` · my own stubbed screenshot script, for main and for the branch · CI checks read: run 52085544861 (`e2e` 2066 passed, `e2e-webkit` 1998 passed), run 52085544892 (`push-tests` 17 passed)
+Possible flakes: none
+Re-agreed rows: none
+Disputes: none
+Verdict line: EVALUATOR NOT READY head=3374b610a79252478a52d7551eba6e2d9f91c74f contract=eda37327
+
+**Row 7** was the contract's wording, not the app: it quoted "2 of 2 on", while today's groups (and these) say "All on". Re-agreed in the contract
+(self, 2026-12-27) with all three states named; `push-groups.spec.js` already checks "All on", "1 of 2 on" and "All off". No code changed.
