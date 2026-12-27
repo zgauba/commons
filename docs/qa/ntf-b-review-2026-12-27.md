@@ -179,3 +179,46 @@ Verdict line: EVALUATOR NOT READY head=3374b610a79252478a52d7551eba6e2d9f91c74f 
 
 **Row 7** was the contract's wording, not the app: it quoted "2 of 2 on", while today's groups (and these) say "All on". Re-agreed in the contract
 (self, 2026-12-27) with all three states named; `push-groups.spec.js` already checks "All on", "1 of 2 on" and "All off". No code changed.
+
+### Evaluator — NTF-b, round 3 (final), 2026-12-27, HEAD 54d0d6b, contract 49481753
+Repo: (worktree ntfb)
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Each of the eight goes to exactly the right person | PASS | `tests/sql/rehearse.sh` with both migrations and the probe → "4424 checks passed: 82 test files", "REHEARSAL PASS". I read s82 M01–M17: every trigger, decline (M08) and lent to someone else (M06). Exclusions: kind off, section off, another community, no device, household member |
+| 2 | What stopped being true is never sent | PASS | Same run. s82 M20–M23 queue a row, change the state, then claim. They cover confirmed, sold, closed, hidden, withdrawn, answered, 3 days old, returned, date moved or removed, and section off, with "still true" controls |
+| 3 | Nobody flooded, nobody forgotten | PASS | Same run. s82 M40–M49 and M54–M60: job run twice, asked again on day 30 and at 12 months, once per date. M04 covers joined requests, M47–M48 the night hours |
+| 4 | A queue failure never stops a save, and shows in App Health | PASS | Same run. s82 M50–M53 break the queue for all eight kinds; the saves go through and the notice names the kind |
+| 5 | Phone text exact in EN and AR, nothing personal added | PASS | `node --test push.test.mjs` → pass 17, fail 0. The EN texts match the contract table. The test compares the whole payload, with a planted home, name, number and price that must not appear. s82 M60–M63 check what the sender receives |
+| 6 | A tap opens that listing or item | PASS | Playwright on the four named specs, both engines → 356 passed. This covers the address test, three return-reminder cases (lender silent, paused, borrower has no home), answers for items off the board, and `sw.spec.js` (no window open, window open, page that doesn't answer). s82 M64–M69 and M90–M93 open the item as the person it was sent to |
+| 7 | Marketplace and Borrow groups; count under the name; true "when" lines | **HUMAN** | `weaker re-agreement: the quoted "2 of 2 on" is no longer required; "All on" is accepted instead; new proof: PASS`. The new wording names more states, but it also replaces the exact text the agreed row asked for with what the app shows. That is neither purely tighter nor the same outcome, so rule 3 makes it Zeeshan's call. In favour of accepting: my pictures show today's groups on main also say "All on". New proof: "All on", "1 of 2 on" and "All off", closed at first, one switch each and one for all, shown only when the section is on, and the "when" lines are green in EN and AR, Chromium and WebKit. s82 M70–M72 check the times and the 3-day ending |
+| 8 | The eight switched on, earlier choices kept, all-off stays off | PASS | Same rehearsal: "probe: 1 checks passed", comparing four people's exact choices around the migrations. s82 M73–M74 |
+| 9 | Earlier notifications and Send Me a Test work as before | PASS | The whole SQL suite above includes s60, s80 and s81. `tests/push` 17 of 17. CI on ab27704: `e2e` 1033 + 1033 passed, `e2e-webkit` 666 + 666 + 666 passed, none failed, skipped or flaky in the logs. s60 only gains the two new trigger names |
+| 10 | Help lists the eight, named as the switches are | PASS | "Help lists every notification with the screen's own words, EN and AR" passed. I took and looked at both Help pages in EN and AR; all eight are there: `(scratch)/ev3/shots/help-notifications-kinds-en.png`, `(scratch)/ev3/shots/help-notifications-kinds-ar.png`, `(scratch)/ev3/shots/help-marketplace-borrow-en.png`, `(scratch)/ev3/shots/help-marketplace-borrow-ar.png` |
+| 11 | Notifications looks like today's, with two more groups | PASS | My own main-beside-branch pictures, EN and AR, 320 and 375 px: `(scratch)/ev3/shots/pair-closed-en.png`, `(scratch)/ev3/shots/pair-closed-ar.png`, `(scratch)/ev3/shots/pair-open-en.png`, `(scratch)/ev3/shots/pair-open-ar.png`. Same cards, switches and order, plus the two groups; no sideways overflow. One other difference: tighter heading spacing at 320 px, so the Arabic Pets name fits on one line |
+| 12 | Post-merge: a borrow request arrives on Zeeshan's phone and opens the item | DEFERRED | Needs the live e2e community and his phone |
+
+PASS 10 · FAIL 0 · DEFERRED 1 · HUMAN 1 · CI-LATER 0 → NOT READY
+
+**What Zeeshan must decide (row 7):** is "All on" right when every notification in a group is on, instead of the "2 of 2 on" the contract first quoted? I found nothing broken in the app here; only the contract's wording is open.
+
+**Other facts checked**
+- **Contract:** compared with the adding commit c14350a, only row 7's Check changed, and it has a `Re-agreed` line. No row was removed. The Proof cells only gained "Ran:" notes.
+- **Intent check:** PASS is on record for b09cea15, the hash as added, in zgauba/commons.
+- **CI and HEAD:** CI ran on ab27704, an ancestor of HEAD. Only three files under `docs/` differ.
+- **Not pushed:** the branch on GitHub was still at ab27704 when I checked, so HEAD 54d0d6b is local only.
+- **Workflows:** no `.github/` changes on the branch.
+- **Tests:** none weakened. The minimum SQL check count went up from 4289 to 4424.
+
+Proofs run (each once): `tests/sql/rehearse.sh --before tests/sql/probes/ntfb_prefs_before.sql --after tests/sql/probes/ntfb_prefs_after.sql` with both NTF-b migrations (on the Mac mini's throwaway copy) · `node --test push.test.mjs` · `npx playwright test push.spec.js push-groups.spec.js hlp-help.spec.js sw.spec.js --project=mobile --project=webkit` · stubbed screenshot scripts for main and the branch (scripts already in the scratch folder; I read them, then took new pictures) · CI checks read: run 52085544861 (`e2e` 2066 passed, `e2e-webkit` 1998 passed), run 52085544892 (`push-tests` 17 passed, 0 failed)
+Possible flakes: none
+Re-agreed rows: #7 weaker (HUMAN), (self)
+Disputes: none
+Verdict line: EVALUATOR NOT READY head=54d0d6b84c2d9dadc1e6663cb623beadd480fd59 contract=49481753
+
+Row 7 is Zeeshan's to accept: "All on" when every notification in a group is on, as today's groups say.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=54d0d6b84c2d9dadc1e6663cb623beadd480fd59 contract=49481753
+CODE-REVIEW: critical=0 high=0 head=ab277048c372f3629d3cb8a8019b9e25174244ea
