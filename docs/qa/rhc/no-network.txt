@@ -1,0 +1,13 @@
+In a sandbox that refuses every internet connection, with an empty home folder (no saved logins):
+  a web address: curl: (7) Failed to connect to commons.ae port 443 after 30 ms: Couldn't connect to server
+  the Supabase command: not there
+  files in the home folder: 0
+rehearsing on this Mac: 0 migration(s) under test
+copy built in 2 s: 94 migrations applied, 0 under test
+people in it before the tests: accounts 0, homes 0, pets 0
+part1: 766 checks passed, 40 s
+part2: 1431 checks passed, 40 s
+part3: 888 checks passed, 39 s
+part4: 1204 checks passed, 40 s
+4289 checks passed: 81 test files, each in exactly one of 4 parts; tests 41 s, everything 43 s
+REHEARSAL PASS

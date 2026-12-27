@@ -1,0 +1,3 @@
+after a pass, on the Mac mini:
+  rehearsal folders: 0
+  rehearsal servers: 0

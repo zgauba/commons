@@ -2,9 +2,7 @@
 -- seeded in the real community, its stats snapshot, every other event, every community's switches and the resident
 -- tables' row counts, so h26_after.sql can prove the migration changed only what the contract allows.
 -- Names no community (build_dryrun.sh refuses test files that do): the row is found by slug + manual stats.
--- Not part of the suite; run it around the migration by hand, e.g.
---   { echo "begin;"; tests/sql/build_dryrun.sh tests/sql/probes/h26_before.sql \
---       supabase/commons/migrations/20261217120000_h26_halloween_past.sql tests/sql/probes/h26_after.sql; }
+-- Not part of the suite. It ran around its migration (live since 2026-12-17); how such probes run now: docs/rehearsals.md.
 -- Rolls back with the paste (zz_finish always raises). Run live after the apply, it has nothing to compare: use the
 -- live SELECTs in the PR instead. NEVER run these probes outside that paste: h26_after.sql gives the real community a
 -- probe account and a throwaway join code and switches its Events on. Both probes refuse to run without the harness.

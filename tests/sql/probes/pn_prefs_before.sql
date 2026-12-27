@@ -1,5 +1,5 @@
--- PN row 13, part 1: people who chose BEFORE 20261226140000. Run once, in a rehearsal that rolls back:
---   begin; + this file + the migration + pn_prefs_after.sql + zz_finish.sql  (01_fixtures.sql before this file)
+-- PN row 13, part 1: people who chose BEFORE 20261226140000. Run with
+--   tests/sql/rehearse.sh --before <this file> --after tests/sql/probes/pn_prefs_after.sql supabase/commons/migrations/20261226140000_pn_parcel_alert.sql
 insert into auth.users (id, email) select ('00000000-0000-4000-8000-00000000819' || i)::uuid, 'u' || i || '@s81z.test' from generate_series(1, 4) i;
 insert into public.jc_communities (id, name_en, map_lat, map_lng) values ('testville81z', 'Testville 81z', 24.53, 54.43);
 insert into public.jc_accounts (user_id, community_id) select ('00000000-0000-4000-8000-00000000819' || i)::uuid, 'testville81z' from generate_series(1, 4) i;
