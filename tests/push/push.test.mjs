@@ -422,6 +422,28 @@ test("the library tested is the version the function imports", () => {
   assert.equal(declared, pinned);
 });
 
+test("handler: what is really sent to an iPhone has the link, what goes to Android doesn't", async () => {
+  const vapid = await vapidPair(), dev = await devicePair(), got = {};
+  const device = (id, endpoint) => ({ id, endpoint, p256dh: dev.p256dh, auth: dev.auth, lang: "en" });
+  const db = fakeDb({
+    jc_cron_nonce_use: { data: true, error: null },
+    jc_push_vapid: { data: { public_key: vapid.publicKey, private_key: vapid.privateKey }, error: null },
+    jc_push_claim: { data: [{ items: [{ id: 1, kind: "pet_missing", ref: UUID, n: 1, title_en: "Luna", species: "cat" }],
+      devices: [device("a", "https://web.push.apple.com/abc"), device("b", "https://fcm.googleapis.com/fcm/send/abc")] }], error: null },
+    jc_push_done: { data: {}, error: null },
+  });
+  await push.handle(cronReq(), { db, lib, fetch: async (url, init) => {
+    got[new URL(url).hostname] = JSON.parse((await decrypt(new Uint8Array(init.body), dev)).text);
+    return new Response(null, { status: 201 });
+  } });
+  const plain = { title: "Luna is missing", body: "Have you seen this cat? Tap to help.", url: "/pets/?pet=" + UUID, tag: "pet_missing:" + UUID };
+  assert.deepEqual(got["fcm.googleapis.com"], plain);
+  const { web_push, notification, ...rest } = got["web.push.apple.com"];
+  assert.deepEqual(rest, plain);
+  assert.equal(web_push, 8030);
+  assert.equal(notification.navigate, "https://commons.ae/pets/?pet=" + UUID);
+});
+
 test("handler: 25 people, never more than 10 sends at once, everyone reported once", async () => {
   const vapid = await vapidPair();
   const d = await devicePair();
