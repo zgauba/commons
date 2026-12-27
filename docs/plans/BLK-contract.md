@@ -16,7 +16,7 @@ Found while planning: when the sign-in renewal fails on the server's side (504, 
 | 6 | The message and button work by keyboard and are read out by a screen reader. Switching language while waiting changes the words | Same test, EN and AR, with the existing accessibility check. Ran: the row 1 and 3 tests (`role=status`, Enter on Try Again, language switch in both states, axe). No real screen reader was used | Pass (local) |
 | 7 | "Loading…" and the message use the existing help text and button styles, touch nothing around them, and match the Commons home's "Loading your updates…" and "Couldn't load your updates." with Try Again | Pictures side by side with those two, EN and AR, 320 and 375 px, in `docs/qa/blk/`. `docs/qa/blk/blk-{en,ar}-{320,375}.png`, looked at; see the review | Pass (local) |
 | 8 | Help pages: any Help line on a page not opening or being signed out agrees with the new behaviour, EN and AR, or the review says none exists | A search of `commons/help/content*.js`, listed in the review. Searched: no such line exists; list in `docs/qa/blk-review-2026-12-27.md` | Pass |
-| 9 | Nothing else changes: every existing browser test passes | GitHub's full `e2e` and `e2e-webkit` runs on the PR. Not run on GitHub yet. Local, Chromium: 810 tests in the 30 or so closest specs passed | Open: needs the PR |
+| 9 | Nothing else changes: every existing browser test passes | GitHub's full `e2e` and `e2e-webkit` runs on the PR. Ran on zgauba/commons#229 at `2db0c61` (run 52037178355), 2026-12-27: `e2e` (2 shards) and `e2e-webkit` (3 shards) all passed. Local, Chromium: 810 tests in the 30 or so closest specs passed | Pass |
 
 ## Prior art
 | Piece | Existing version | Decision |
