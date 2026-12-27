@@ -1,9 +1,9 @@
-copy built in 2 s: 94 migrations applied, 0 under test
+copy built in 3 s: 94 migrations applied, 0 under test
 people in it before the tests: accounts 0, homes 0, pets 0
-live (qrpxfssdeeuzmsmlbtbu) and the copy, 2026-12-27 05:15 +04
-Compared: access rule 2, column 707, constraint 548, default rights 4, event trigger 6, extension 7, function 342, index 222, role 6, scheduled job 16, schema 2, sequence 14, setting 2, supabase column 97, supabase constraint 21, supabase index 43, supabase table 6, table 70, trigger 22
+live (qrpxfssdeeuzmsmlbtbu) and the copy, 2026-12-27 05:35 +04
+Compared: access rule 2, column 707, constraint 548, default rights 4, event trigger 6, extension 7, function 342, index 222, photo folder 1, role 6, role member 13, scheduled job 16, schema 2, sequence 14, setting 4, supabase column 97, supabase constraint 21, supabase index 43, supabase table 6, table 70, table elsewhere 1, trigger 22, visitors' rights 3
 
-Known differences: 20
+Known differences: 26
 Supabase's own housekeeping: after a schema change these tell its API to reload, or give its add-ons their rights again. They don't touch Commons' tables or functions, and the copy has no API.
   - event trigger: issue_graphql_placeholder
   - event trigger: issue_pg_cron_access
@@ -16,10 +16,18 @@ Supabase's own add-ons (scheduled runs, web calls, encrypted secrets, query stat
   - extension: pg_net
   - extension: pg_stat_statements
   - extension: supabase_vault
+Supabase's own service sign-ins (file service, live updates, and the one its command-line tool makes for us), which the copy doesn't have. No Commons role is among them.
+  - role member: cli_login_postgres in postgres
+  - role member: supabase_realtime_admin in anon
+  - role member: supabase_realtime_admin in authenticated
+  - role member: supabase_realtime_admin in service_role
+  - role member: supabase_storage_admin in authenticator
 The nightly backup's sign-in: its password was set by hand on live when the backup was set up and is never in the repo, so on the copy this role can't sign in. Its rights are compared and match.
   - role: jc_backup_reader
 On live, Supabase lets `postgres` put access rules on the file tables through its own add-on. On the copy the same needs membership of the role that owns them. The rules themselves are compared and match.
   - role: postgres
+How long a sign-in token lasts, which Supabase writes on its own database. Only the setting's name is read.
+  - setting: set on the database
 Supabase's own rules for its file-version and file-expiry settings and for the length of a bucket's name. Commons uses none of those settings and only a migration makes a bucket.
   - trigger: storage.buckets enforce_bucket_name_length_trigger
   - trigger: storage.buckets enforce_versioning_status_transition
@@ -30,5 +38,4 @@ Supabase's own rules for its file-version and file-expiry settings and for the l
   - trigger: storage.buckets wake_lifecycle_on_policy_write
   - trigger: storage.buckets wake_lifecycle_on_versioning_enable
 
-COMPARISON PASS: 2117 items the same, 20 known differences, 0 unexplained
-tests/sql/compare_live.sh  0.19s user 0.20s system 5% cpu 7.717 total
+COMPARISON PASS: 2131 items the same, 26 known differences, 0 unexplained
