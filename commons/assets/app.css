@@ -111,13 +111,13 @@ html[dir="rtl"] .subtabs{--tab-end:left; --tab-start:right}
   border:1px solid var(--jc-line)}
 .pinmap .map{position:absolute; inset:0}
 .pinmap .ring{position:absolute; top:50%; left:50%; width:34px; height:34px; margin:-17px 0 0 -17px;
-  border:3px solid var(--jc-accent); border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.55); pointer-events:none; z-index:500}
+  border:3px solid var(--jc-pin-accent); border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.55); pointer-events:none; z-index:500}
 .pinmap .ring::after{content:""; position:absolute; top:50%; left:50%; width:6px; height:6px; margin:-3px 0 0 -3px;
-  background:var(--jc-accent); border-radius:50%}
+  background:var(--jc-pin-accent); border-radius:50%}
 .pinmap .layers{position:absolute; top:10px; right:10px; z-index:600}   /* physical: Leaflet's zoom is always top-left, also in Arabic */
 .pinmap .locate{position:absolute; bottom:40px;  /* clear of the map credits line */
   left:50%; transform:translateX(-50%); z-index:600;
-  background:var(--jc-accent); color:var(--jc-accent-ink); border-color:var(--jc-accent); padding:9px 18px; font-size:14px}
+  background:var(--jc-accent); color:var(--jc-accent-ink); border-color:var(--jc-pin-accent); padding:9px 18px; font-size:14px}
 /* formatted descriptions (rich.js) — event page + editor preview */
 .rich p, .richpreview p{margin:0 0 6px}
 .rich h3, .richpreview h3{font-size:16px; margin:8px 0 4px}

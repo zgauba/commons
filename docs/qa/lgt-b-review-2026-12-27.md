@@ -8,7 +8,7 @@ What changed: events and map pins have their light colours; light mode is still 
 ## Checks run (Chromium, local)
 | Check | Result |
 |---|---|
-| `theme-looks.spec.js` and `theme-colours.spec.js` | 36 passed; repeated 4 times before the shades moved, 140 passed |
+| `theme-looks.spec.js` and `theme-colours.spec.js` | 37 passed; repeated 4 times before the shades moved, 140 passed |
 | `theme-looks.spec.js` on LGT-a's code | 22 of 24 fail, as they should; the other two are the plain event's page, which LGT-a already made light |
 | `shots/theme-pics.spec.js`, dark, before against after | 84 of 84 identical |
 
@@ -22,3 +22,9 @@ Take them again: `cd tests/e2e && THEME_LIGHT=1 THEME_OUT=<folder> npx playwrigh
 
 ## Help pages
 None: nothing residents use changes.
+
+## Code review (code-reviewer, on 66c007c): 0 critical, 0 high, 1 medium, 1 low
+| # | Finding | Disposition |
+|---|---|---|
+| MEDIUM | The crosshair for setting a pin (`app.css`, `.pinmap .ring`) sits on the satellite picture and would turn deep green in light | Fixed: it takes the pin colours, with its own test, which fails on the reviewed code |
+| LOW | The plan still listed the first light shades of the three looks that moved | Fixed: the plan names the new ones and points to `tokens.css` |

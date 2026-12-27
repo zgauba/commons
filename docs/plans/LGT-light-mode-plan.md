@@ -102,7 +102,8 @@ On an event page the look is set on the same `<html>` element as the theme (`eve
 Light accents that pass on all three surfaces, with sand text on them: Halloween `#a84f00` (lowest 4.80), Haq al Laila
 `#7a5a00` (5.52), Gathering `#a1481c` (5.25), Market `#855a00` (5.25), Yard Sale `#1f5f94` (5.82), Holiday Lights `#7a5600`
 (5.75). **Catch:** Market, Haq al Laila and Holiday Lights land close to the light warning amber `#8a5a00`. Slice b compares
-them side by side on screen and shifts the look, never the warning.
+them side by side on screen and shifts the look, never the warning. **Done (LGT-b): those three moved to `#6b6000`,
+`#4f479c` and `#4f6414`; the shipped values are in `tokens.css`.**
 
 ### 3.5 Maps
 

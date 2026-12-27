@@ -116,6 +116,18 @@ for (const [name, url, box, count, rpc, act] of T.MAPS.concat(LOOK_MAPS)) test(`
   expect(got[1]).toEqual(got[0]);
 });
 
+test("the crosshair for setting a home's pin: the same colours in light as in dark", async ({ browser }) => {
+  const got = [];
+  for (const light of [false, true]) {
+    const page = await open(browser, { light, rpc: {}, url: "home/?view=pin", ready: ".pinmap .ring" });
+    expect(await css(page.locator("body"), "backgroundColor")).toBe(light ? SAND : "rgb(20, 18, 16)");
+    got.push(await page.locator(".pinmap .ring").first().evaluate((n) => [getComputedStyle(n).borderTopColor, getComputedStyle(n, "::after").backgroundColor]));
+    await page.context().close();
+  }
+  expect(got[0]).toEqual(["rgb(62, 155, 118)", "rgb(62, 155, 118)"]);
+  expect(got[1]).toEqual(got[0]);
+});
+
 const lum = (c) => c.match(/[\d.]+/g).slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)))
   .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 for (const [name, rpc, url, button, key, marks, count] of [
