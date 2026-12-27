@@ -73,6 +73,15 @@ test.describe("sw.js (web push worker)", () => {
       icon: ORIGIN + "/assets/app-icons/icon-192.png", data: { url: ORIGIN + "/events/?id=42" } } }]);
   });
 
+  test("a push in Apple's format shows the same on a device that leaves it to the worker", { tag: "@nobrowser" }, async () => {
+    const w = load(), plain = { title: "Luna is missing", body: "Tap to help.", url: "/pets/?pet=42", tag: "pet_missing:42" };
+    await w.push(json(plain));
+    await w.push(json({ ...plain, web_push: 8030, notification: { title: plain.title, body: plain.body, tag: plain.tag,
+      navigate: "https://commons.ae/pets/?pet=42", icon: "https://commons.ae/assets/app-icons/icon-192.png", lang: "en", dir: "ltr" } }));
+    expect(w.shown[1]).toEqual(w.shown[0]);
+    expect(w.shown[1].options.data.url).toBe(ORIGIN + "/pets/?pet=42");
+  });
+
   for (const [name, data] of [["no data", null], ["not JSON", json("not json {")], ["JSON without a title", json({ body: "x" })], ["a JSON string", json('"hi"')]]) {
     test(`a push with ${name} shows a generic Commons notification`, { tag: "@nobrowser" }, async () => {
       const w = load();

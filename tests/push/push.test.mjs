@@ -148,6 +148,41 @@ test("payload: the eight Marketplace and Borrow kinds, exact text, the listing's
   assert.equal(push.buildPayload([{ ...extra, id: 1, kind: "borrow_due" }, { ...extra, id: 2, kind: "market_check" }], "en").body, "2 updates on Commons");
 });
 
+// ---------- NTAP2: iPhone opens the link itself ----------
+test("every kind to an iPhone carries its own link, and is still readable by sw.js; other push services get what they got", () => {
+  const dev = (endpoint, lang) => ({ id: "d", endpoint, p256dh: "", auth: "", lang });
+  const one = (kind, o = {}) => [{ id: 1, kind, ref: UUID, n: 1, ...o }];
+  const OTHER = "9b2f0c1e-1111-4222-8333-444455556666";
+  const pet = { title_en: "Luna", species: "cat" }, court = { title_en: "Tennis", at: "2026-01-17T17:00" };
+  const cases = [
+    [one("test", { ref: "" }), "/home/", "test"],
+    [one("event_open", { title_en: "Fair" }), "/events/?id=" + UUID, "event_open:" + UUID],
+    [one("event_changed", { title_en: "Fair" }), "/events/?id=" + UUID, "event_changed:" + UUID],
+    [one("event_starting", { title_en: "Fair" }), "/events/?id=" + UUID, "event_starting:" + UUID],
+    [one("event_todo", { ref: "" }), "/admin/?tab=events", "event_todo"],
+    [one("booking_cancelled", court), "/bookings/?tab=mine", "booking_cancelled:" + UUID],
+    [one("booking_soon", court), "/bookings/?tab=mine", "booking_soon:" + UUID],
+    [one("pet_missing", pet), "/pets/?pet=" + UUID, "pet_missing:" + UUID],
+    [one("pet_seen", pet), "/pets/?pet=" + UUID, "pet_seen:" + UUID],
+    [one("pet_found", pet), "/pets/?pet=" + UUID, "pet_found:" + UUID],
+    [[...one("pet_missing", pet), ...one("event_open")], "/home/", "updates"],
+    [one("parcel"), "/?from=parcel", "parcel:" + UUID],
+    [[...one("parcel"), ...one("event_open")], "/?from=parcel", "updates"],
+    ...["market_check", "market_ended", "borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check"]   // NTF-b
+      .map((k) => [one(k, { title_en: "Drill", listing: OTHER }), "/marketplace/?listing=" + OTHER, k + ":" + UUID]),
+    [one("not_known_yet"), "/home/", "updates"],
+  ];
+  for (const [items, url, tag] of cases) for (const [lang, dir] of [["en", "ltr"], ["ar", "rtl"]]) {
+    const plain = push.buildPayload(items, lang);
+    assert.deepEqual([plain.url, plain.tag], [url, tag]);
+    assert.deepEqual(push.wirePayload(items, dev("https://web.push.apple.com/abc", lang)), { ...plain, web_push: 8030, notification: {
+      title: plain.title, body: plain.body, navigate: "https://commons.ae" + url, tag,
+      icon: "https://commons.ae/assets/app-icons/icon-192.png", lang, dir } });
+    for (const other of ["https://fcm.googleapis.com/fcm/send/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc"])
+      assert.deepEqual(push.wirePayload(items, dev(other, lang)), plain);
+  }
+});
+
 // ---------- PN row 4: the parcel alert ----------
 test("payload: parcel alert, exact text, opens the Commons home, never says which home", () => {
   const item = { id: 1, kind: "parcel", ref: UUID, n: 1, title_en: "V-117", title_ar: "V-117", number: "V-117", building: "B9",
@@ -436,6 +471,28 @@ test("the library tested is the version the function imports", () => {
   assert.equal(pinned, "2.0.0");
   assert.equal(installed, pinned);
   assert.equal(declared, pinned);
+});
+
+test("handler: what is really sent to an iPhone has the link, what goes to Android doesn't", async () => {
+  const vapid = await vapidPair(), dev = await devicePair(), got = {};
+  const device = (id, endpoint) => ({ id, endpoint, p256dh: dev.p256dh, auth: dev.auth, lang: "en" });
+  const db = fakeDb({
+    jc_cron_nonce_use: { data: true, error: null },
+    jc_push_vapid: { data: { public_key: vapid.publicKey, private_key: vapid.privateKey }, error: null },
+    jc_push_claim: { data: [{ items: [{ id: 1, kind: "pet_missing", ref: UUID, n: 1, title_en: "Luna", species: "cat" }],
+      devices: [device("a", "https://web.push.apple.com/abc"), device("b", "https://fcm.googleapis.com/fcm/send/abc")] }], error: null },
+    jc_push_done: { data: {}, error: null },
+  });
+  await push.handle(cronReq(), { db, lib, fetch: async (url, init) => {
+    got[new URL(url).hostname] = JSON.parse((await decrypt(new Uint8Array(init.body), dev)).text);
+    return new Response(null, { status: 201 });
+  } });
+  const plain = { title: "Luna is missing", body: "Have you seen this cat? Tap to help.", url: "/pets/?pet=" + UUID, tag: "pet_missing:" + UUID };
+  assert.deepEqual(got["fcm.googleapis.com"], plain);
+  const { web_push, notification, ...rest } = got["web.push.apple.com"];
+  assert.deepEqual(rest, plain);
+  assert.equal(web_push, 8030);
+  assert.equal(notification.navigate, "https://commons.ae/pets/?pet=" + UUID);
 });
 
 test("handler: 25 people, never more than 10 sends at once, everyone reported once", async () => {
