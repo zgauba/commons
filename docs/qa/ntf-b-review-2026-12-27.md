@@ -56,3 +56,20 @@ the statement written twice (accepted above), and the retaken Notifications pict
 | Help: Notifications, Marketplace, Borrow, EN and AR | FOLLOWED | `content-start.js`, `content-sections.js`, `hlp-help.spec.js` |
 | The Decided lines | FOLLOWED | migration and `push.ts` |
 | No duplicated shared code | One small repeat, accepted | the statement that closes a leftover row |
+
+## Live, 2026-12-27
+| Step | Result |
+|---|---|
+| Combined with main (#228, #231): rehearsal | PASS, 4,400 checks, and the before and after probe |
+| GitHub at `6cfe29b`: every check | Pass, both full browser suites included |
+| Code review at `6cfe29b` | 0 critical, 0 high, 0 medium, 1 low (accepted above) |
+| Comparison before | PASS: 2131 items the same, 26 known differences, 0 unexplained |
+| Sender | Version 5, read back: the same files as this branch |
+| Migration applied, 12:46 Dubai time | History row there, 95 migrations; job `jc-push-market` active; 19 kinds; the one person with notifications on now has 18 of the 19 (the count before wasn't read; the probe covers that nobody's choices change) |
+| Comparison after | PASS: 2137 items the same, 26 known differences, 0 unexplained |
+| Supabase's security advisors | Same categories; 5 and 201 callable functions, as before |
+
+### NTAP2 (#228) and earlier rows, recorded here because their pull requests are merged
+- NTAP2: merged 2026-12-27 on Zeeshan's word, which accepted its four iPhone rows; its Help text is live.
+- NTAP contract row 8 (#226): **Fail** on the live app; NTAP2 replaced that approach.
+- NTF-a contract row 14: a missing-pet notification (marked by Claude in the test community) arrived and opened that pet's page on Zeeshan's iPhone, 2026-12-27 (after NTAP2).
