@@ -55,7 +55,10 @@ for (const key of [...new Set([...live.keys(), ...copy.keys()])].sort()) {
 const count = [...explained.values()].flat().length;
 console.log(`\nKnown differences: ${count}`);
 for (const [reason, items] of explained) console.log(`${reason}\n${items.map((i) => `  - ${i}`).join("\n")}`);
-if (known.size) console.log(`\nNo longer different, remove from known_differences.json:\n${[...known.keys()].map((i) => `  - ${i}`).join("\n")}`);
+// a known difference that is gone is news too: something Supabase provides may have been removed from live
+for (const key of known.keys()) {
+  unexplained.push(`- ${key}\n    listed in known_differences.json, but now ${live.has(key) ? `the same on both: ${live.get(key)}` : "on neither side"}`);
+}
 if (unexplained.length) {
   console.log(`\nUNEXPLAINED differences: ${unexplained.length}\n${unexplained.join("\n")}\n`);
   fail(`${unexplained.length} unexplained difference(s)`);

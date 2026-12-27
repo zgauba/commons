@@ -33,7 +33,7 @@ linked=$(git -C "$repo" worktree list --porcelain | sed -n '1s/^worktree //p')
 stage pending ${without[@]+"${without[@]}"}
 on_copy catalog >"$STAGE/copy.tsv" || stop "could not build the copy"
 
-(cd "$linked" && supabase db query --linked -f "$repo/tests/sql/copy/catalog.sql" -o json) >"$STAGE/live.json" 2>"$STAGE/live.err" \
+(cd "$linked" && env -u SUPABASE_PROJECT_ID -u SUPABASE_WORKDIR supabase db query --linked -f "$repo/tests/sql/copy/catalog.sql" -o json) >"$STAGE/live.json" 2>"$STAGE/live.err" \
   || { grep -v 'version\|updating' "$STAGE/live.err" | tail -3; stop "could not read the live catalog"; }
 node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).rows[0].catalog + "\n")' \
   "$STAGE/live.json" >"$STAGE/live.tsv" || stop "the live answer was not a catalog"

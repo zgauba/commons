@@ -7,6 +7,7 @@
 # Usage:  build_dryrun.sh [--part K/N] [--residents] [migration.sql ...]
 #         build_dryrun.sh --probe [--before F]... [--after F]... [--around SLICE] [migration.sql ...]
 #         build_dryrun.sh --list [--part K/N]      only print the test files, one per line
+#         build_dryrun.sh --check FILE...          only check that no file ends or starts a transaction itself
 #         (no migrations = test the schema as it is)
 # --part K/N: part K of N. The test files are shared out by how long each takes (slice_times.txt), so the parts finish at
 #   about the same time; a file that isn't in slice_times.txt counts as 3 s. Every file is in exactly one part and keeps its
@@ -38,7 +39,7 @@ elif [ "$rc" -ne 1 ]; then
   die "the real-community check could not read the test files (grep exit $rc)"
 fi
 
-part=""; residents=""; probe=""; before=""; after=""; around=""; list=""
+part=""; residents=""; probe=""; before=""; after=""; around=""; list=""; check=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --part) part=$2; shift 2 || die "--part needs K/N" ;;
@@ -48,6 +49,7 @@ while [ $# -gt 0 ]; do
     --after) after="$after $2"; shift 2 || die "--after needs a file" ;;
     --around) around=$2; shift 2 || die "--around needs a slice file" ;;
     --list) list=1; shift ;;
+    --check) check=1; shift ;;
     -*) die "unknown option $1" ;;
     *) break ;;
   esac
@@ -55,6 +57,15 @@ done
 [ -n "$probe" ] || [ -z "$before$after$around" ] || die "--before, --after and --around go with --probe"
 [ -z "$probe" ] || [ -z "$part$residents$list" ] || die "--probe is a run of its own, without --part, --residents or --list"
 for f in $before $after $around "$@"; do [ -r "$f" ] || die "can't read $f"; done
+
+# Everything runs inside one transaction: the guard and the roll-back here, the history row in build_apply.sh. A file that
+# says commit; (or begin; or rollback;) itself would step out of it.
+for f in "$dir"/*.sql $before $after $around "$@"; do
+  if own=$(sed 's/--.*//' "$f" | grep -niE '(^|;)[[:space:]]*(begin|start transaction|commit|rollback|abort)([[:space:]]+(transaction|work|and chain))*[[:space:]]*;'); then
+    die "$(basename "$f") starts or ends a transaction itself, line $own"
+  fi
+done
+if [ -n "$check" ]; then exit 0; fi
 
 # 00_grants first, then the slices in the order the shell lists them
 tests=$(cd "$dir" && ls 00_grants.test.sql s[0-9]*_*.test.sql)
