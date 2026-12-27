@@ -1,0 +1,53 @@
+# RHC review, 2026-12-27
+
+Tier 3 (it decides what may reach the live database). No screen, no migration. Contract: `docs/plans/RHC-contract.md`.
+Saved outputs: `docs/qa/rhc/`. SQL suite on the copy: 4,289 checks passed in every run. Self-test: pass.
+No browser test: nothing under `commons/` or `tests/e2e/` changed.
+
+## Round 1, on the first version (code, database and security review)
+| Severity | Finding | Found by | What was done |
+|---|---|---|---|
+| High | The copy ran in the Mac's time zone (Dubai); live runs on UTC | Code, database | Fixed: UTC, compared with live, planted in the self-test |
+| High | The pasted apply steps could record a migration that never ran | Code, database, security | Fixed: `tests/sql/build_apply.sh` prints everything or nothing |
+| Medium | The 5 s lock limit counts per table, so waits could add up | Database | Fixed: 7 s for the whole apply; tried with two busy tables |
+| Medium | A migration that says `commit;` steps out of the transaction | Database, security | Fixed, see round 2 |
+| Medium | The comparison missed role memberships, photo folder settings, column order, objects put by hand in Supabase's schemas | All three | Fixed: added, each planted in the self-test |
+| Medium | A failing comparison could print a key | Security | Fixed: hidden, planted in the self-test |
+| Medium | The copy can't show that Supabase refuses an app call that updates or deletes without a `where` | Database | Written in `docs/rehearsals.md`, "What the copy cannot prove" |
+| Low | `run.sh` deleted any folder it was given | Security | Fixed |
+| Low | Resident counts in a saved output | Security | Fixed before the first push |
+| Low | A migration that hangs while the copy is built could not be stopped | Code | Fixed |
+| Low | A known difference that disappears still passed | Database | Fixed |
+| Low | No guard in `stand_ins.sql`; project override variables | Security | Fixed |
+| Low | The `cron.schedule` stand-in accepts any schedule text | Database | Accepted: live refuses a wrong one and the apply undoes itself |
+| Low | Some type details and column sorting rules are not compared | Database | Accepted: Commons has no such objects |
+| Low | Several rehearsals can run at once on the mini | Security | Accepted: two at once were run and both passed; each uses its own folder |
+
+## Round 2, on the fixes (code and database review)
+| Severity | Finding | What was done |
+|---|---|---|
+| Medium | `build_apply.sh` refused 17 of the 94 migrations, which set their own safe lock limit | Fixed: 5 s or less is allowed; the self-test runs it on every migration |
+| Medium | Unusual spellings still ended the transaction or lifted a limit | Fixed: `copy/still_inside.sql` asks the server after each migration, at the rehearsal and again before the history row |
+| Medium | A trigger's fingerprint could hide which function it runs | Fixed, with that case in the self-test |
+| Medium | After step 3 the shell stood in the main checkout, so step 4 could pass wrongly | Fixed: step 3 runs in brackets |
+| Low | Step 3 did not clear the project override variables | Fixed |
+| Low | The self-test for a hanging migration could pass without a hang | Fixed: it first sees the migration hanging |
+| Low | A role named like one of Supabase's was skipped; settings for one role in one database | Fixed: exact names; both compared |
+| Low | "Keys are hidden" said too much | Fixed: wording, and emails and passwords in web addresses are hidden too |
+
+## Plan conformance
+| Plan row | Plan said | FOLLOWED / NOT FOLLOWED | Evidence |
+|---|---|---|---|
+| Prior art: temporary Postgres | Reuse the approach, fuller stand-ins | FOLLOWED | `copy/run.sh`, `copy/stand_ins.sql` |
+| Prior art: building the suite | Reuse `build_dryrun.sh`, more parts | FOLLOWED | `--part K/N` |
+| Prior art: probes and `--residents` | Reuse on the copy | FOLLOWED | `rehearse.sh`, `rehearse-migration-with-probe.txt` |
+| Decided: Mac mini, any Mac with Postgres 17 | Same command | FOLLOWED | `--here` (not run: the laptop has no Postgres 17) |
+| Decided: built from migrations | Never a backup | FOLLOWED | `copy/run.sh` |
+| Decided: shared docs | Written up, not edited | FOLLOWED | `docs/plans/RHC-shared-changes.md` |
+| 1 to 9 | As the contract | FOLLOWED | `docs/qa/rhc/` |
+
+## Backup email (open rows 6 and 7 of `docs/plans/LGL-contract.md`)
+- Row 6: a real failure email from `backup@commons.ae` was sent from the Mac mini on 2026-12-26 (`FAIL accounts export`, then
+  `alert sent (HTTP 200)` in the backup's log), and Zeeshan received it. Pass.
+- Row 7: the installed script's checksum equals the repo's (`c02a6fcc8b93e15d…`), and the scheduled run of 2026-12-27 08:00 ended
+  `OK 20261227T040002Z`. Pass.

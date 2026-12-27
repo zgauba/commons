@@ -36,14 +36,17 @@ M=$PWD/supabase/commons/migrations/20270101120000_example.sql
      tested something other than live.
 3. **Apply.** One transaction, with its history row. It gives up after **5 seconds** of waiting for a lock, and after **7 seconds** in all.
    ```bash
-   F=$(mktemp) && tests/sql/build_apply.sh "$M" > "$F" && cd /Users/zeegauba/code/commons \
-     && grep -qx qrpxfssdeeuzmsmlbtbu supabase/.temp/project-ref && supabase db query --linked -f "$F"
+   F=$(mktemp) && tests/sql/build_apply.sh "$M" > "$F" && (cd /Users/zeegauba/code/commons \
+     && grep -qx qrpxfssdeeuzmsmlbtbu supabase/.temp/project-ref \
+     && env -u SUPABASE_PROJECT_ID -u SUPABASE_WORKDIR supabase db query --linked -f "$F")
    ```
-   - Each `&&` matters: if one step fails, nothing is sent. The main checkout is the only one linked to live.
+   - Each `&&` matters: if one step fails, nothing is sent. The brackets matter too: step 4 must run from this checkout, not the main one. The main checkout is the only one linked to live.
    - Why 5 seconds: while a change waits for a busy table, everyone after it waits too, sign-ins included.
    - Why 7 in all: the 5 seconds count again for each table, and the app's own requests give up after 8.
-   - `canceling statement due to lock timeout` or `transaction timeout` means nothing was applied. Wait a minute and run it again. Never raise the limit;
-     after three tries, pick a quieter moment. `build_apply.sh` refuses a migration that sets its own.
+   - `canceling statement due to lock timeout`, `transaction timeout` or a dropped connection: most likely nothing was applied. Step 4 and
+     the history row say for sure. Wait a minute and run it again. Never raise the limit;
+     after three tries, pick a quieter moment. A migration may set a shorter `lock_timeout`; a longer one, or one
+     that ends the transaction itself, is refused at the rehearsal.
    - A migration that needs more than 7 seconds of work must be split up.
 4. **Compare after.** This replaces running the tests on live again. Must end in `COMPARISON PASS`.
    ```bash
@@ -75,7 +78,7 @@ tests/sql/rehearse.sh --before tests/sql/probes/<name>_before.sql --after tests/
 ## When something fails
 
 - **Rehearsal:** the message names the part, the file and the check. Fix the cause and run it again.
-- **Before you save a failing comparison in this public repo, read it.** Keys are hidden, but it shows what someone typed into live.
+- **Before you save a failing comparison in this public repo, read it.** Keys of the usual shapes, emails and passwords in web addresses are hidden, but it shows what someone typed into live.
 - **Comparison:** each difference shows live's version and the copy's. Function bodies and job commands show only as a
   fingerprint; to see one, read it on live with `pg_get_functiondef`.
   - The repo is right → bring live back to it with a migration.

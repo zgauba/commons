@@ -84,6 +84,12 @@ After:
 - **Rehearse migrations on the copy, never on live** (RHC): `tests/sql/rehearse.sh <migration.sql>`, then `tests/sql/compare_live.sh` before and after the apply. Steps: `docs/rehearsals.md`.
 ```
 
+## 6. Older notes that can go in at the same time
+- `docs/architecture.md` and `docs/plans/ROADMAP.md`: entries S7 and S8 of `docs/plans/BLK-shared-changes.md`, once #229 has merged.
+- `docs/plans/ROADMAP.md`: entries S6 and S7 of `docs/plans/LGL-shared-changes.md` (the backup failure email). Their condition is met:
+  see "Backup email" in `docs/qa/rhc-review-2026-12-27.md`.
+- `docs/architecture.md`: entry S1 of `docs/plans/SMK-shared-changes.md` (the backup fixes are merged and installed).
+
 ## Outside this repo (not edited)
 
 `~/.claude/skills/db-rehearse/SKILL.md` still says to send the dry run to live (steps 2, 3 and 7, and the "too big for one request"
