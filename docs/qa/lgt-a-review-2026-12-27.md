@@ -45,7 +45,7 @@ GitHub on 71c7f2b3, run 52150587177: Chromium 2,091 passed, WebKit 2,017 passed,
 ### Round 1, HEAD 00ebda43, contract 66f412ff: NOT READY
 Rows 1 to 5 PASS. Row 6 FAIL only because GitHub's run on this commit had not finished; nothing found wrong in the change.
 
-### Round 2 (final), HEAD 00ebda43, contract 66f412ff
+### Round 2, HEAD 00ebda43, contract 66f412ff
 | # | Check (short) | Verdict | Evidence |
 |---|---|---|---|
 | 1 | Text colours at least 4.5:1 | PASS | 9 tests, and its own calculation: lowest light 4.93, lowest dark 4.41 (the named exception). The old light colours fail |
@@ -55,7 +55,10 @@ Rows 1 to 5 PASS. Row 6 FAIL only because GitHub's run on this commit had not fi
 | 5 | Can't go on before the test phones are pinned | PASS | Plan §7 row 0 and the ROADMAP's stage 2 line; #236 is open |
 | 6 | Nothing else changes | PASS | CI run 52152667905 on this HEAD: Chromium 2,091 and WebKit 2,017 passed, 0 failed |
 
+### Round 3 (final), HEAD fb9e8f09, contract 66f412ff: READY
+Run again because `main` had moved on (two FBX documents, no app code). All 6 rows PASS on the updated branch, each proof run afresh: 12 colour tests, 32 of 32 dark pictures identical, all 29 pages dark on a light phone. Row 6 rests on the full runs 52150587177 and 52152667905; the run on this HEAD inherited their result.
+
 ## Merge evidence
 TIER: 2
-EVALUATOR: READY head=00ebda43587996ca0194ef84be170a4df90f9939 contract=66f412ff
+EVALUATOR: READY head=fb9e8f09ff8ee4b3762c1594a87fae3bc2ffe55f contract=66f412ff
 CODE-REVIEW: critical=0 high=0 head=71c7f2b3a767487ee32502730be45caade6700de
