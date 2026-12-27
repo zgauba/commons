@@ -315,8 +315,7 @@ function forYouHtml(){
   if (fy.state === "idle" || fy.state === "loading") return '<p class="help" id="fyLoading">' + esc(jcT("hv2_fy_loading")) + '</p>';
   var failed = fy.state === "failed" ? ["read"] : (Array.isArray(fy.d.failed) ? fy.d.failed.slice() : []);
   var cards = fy.d ? forYouCards(fy.d, failed) : [];
-  var fail = failed.length ? '<div class="fyfail" role="alert"><p>' + esc(jcT("hv2_fy_fail")) + '</p>' +
-    '<button class="btn ghost" type="button" id="fyRetry">' + esc(jcT("hv2_fy_retry")) + '</button></div>' : '';
+  var fail = failed.length ? jcFailHtml("fyRetry", jcT("hv2_fy_fail"), ' role="alert"') : '';
   if (cards.length) {
     var extra = cards.length - FY_SHOWN;
     if (extra <= 0) fy.more = false;   /* a later, longer list starts folded again */
@@ -423,7 +422,7 @@ function render(){
   jcHelp(mode === "hub" ? "hub" : "start");   /* HLF: the ? (before the language button) and the footer Help go to this page's section */
   jcFooter("", mode === "picker" ? jcT("fd_run_by") : "");
   el("errbar").textContent = jcT("error_config");
-  el("errbar").style.display = configFailed ? "block" : "none";
+  el("errbar").style.display = configFailed && mode ? "block" : "none";
   renderAuth();
   el("picker").hidden = mode !== "picker";
   el("hub").hidden = mode !== "hub";
@@ -442,6 +441,7 @@ function loadConfig(id){
 }
 
 function setMode(m){
+  jcWaitDone();
   mode = m;
   document.body.classList.toggle("mode-picker", m === "picker");
   if (m === "hub") applyBrandTokens(cfgFor(hubCommunity).tokens);
@@ -709,7 +709,7 @@ if (!hasStoredSession()) setMode("picker"); else render();
 var listedLoaded = Promise.all(LISTED.map(loadConfig));
 listedLoaded.then(function(){ if (mode === "picker") render(); });
 jcHit("landing");
-jcState().then(function(s){
+(mode ? jcState() : jcPageState()).then(function(s){
   authStatus = s.status;
   if (s.status === "member" && s.me && s.me.community) {
     /* onboarding isn't finished until the home is claimed (wireframe band 02) */

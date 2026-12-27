@@ -34,7 +34,7 @@ el("langBtn").addEventListener("click", function(){
 jcSetLang(jcLang());
 paint();
 jcHit("admin");
-jcState().then(function(s){
+jcPageState().then(function(s){
   if (TO_CATS) return;                     /* on its way to the Cats page: no second redirect, nothing drawn */
   state = s;
   /* a grant link survives sign-in / joining in this tab's storage (EAL): the way back never carries the token */
