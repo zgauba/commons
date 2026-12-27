@@ -54,6 +54,9 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 - **BLK: no blank page while the sign-in check is slow.** Every member page draws only its header and footer until `jcState()`
   answers. Show "Loading…", then a clear message with Try Again. Built right after PN.
   ✓ **Built 2026-12-27** (`docs/plans/BLK-contract.md`), and a sign-in renewal the server fails no longer signs anyone out.
+- **PRL: a password-reset link that fails tells the truth.** ✓ **Built 2026-12-27** (`docs/plans/PRL-contract.md`): a server failure no
+  longer reads as "expired", and a failed link never opens the password form of whoever is signed in.
+  - Small, not agreed yet: a new-password form left open in one tab should close or refuse to save if someone else signs in meanwhile.
 - **NTAP: a notification tap must open its page when Commons is already open in the background** (iPhone; WebKit bug 263687).
   NTAP (#226) failed on the live app. NTAP2 (#228) puts the link in the notification itself (Apple's own format); works on his iPhone
   with the test notification, 2026-12-27.
