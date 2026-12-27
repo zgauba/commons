@@ -36,3 +36,7 @@ None: nothing residents use changes.
 All round 1 findings confirmed fixed; the all-pages test passed on GitHub in Chromium and WebKit.
 
 GitHub's Chromium run on 76e8fb3 had 1 failure in 1,046: "MHA row 4: home/?tab=app#feedback" (`app-tab.spec.js`). Not from this change: a real, older fault in how the Feedback screen keeps its cursor, fixed in its own PR, zgauba/commons#238, which is merged into this branch.
+
+## Code review, round 3 (code-reviewer, on 71c7f2b3): 0 critical, 0 high, 0 medium, 0 low
+Covers the merge of #238: nothing else came in, nothing was lost, and the two changes don't affect each other.
+GitHub on 71c7f2b3, run 52150587177: Chromium 2,091 passed, WebKit 2,017 passed, 0 failed.
