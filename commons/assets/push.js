@@ -88,7 +88,9 @@ var JC_PUSH_MODULES = [
   { key: "events", icon: "events", kinds: [{ k: "event_open" }, { k: "event_changed" }, { k: "event_starting" }, { k: "event_todo", org: true }] },
   { key: "bookings", icon: "bookings", kinds: [{ k: "booking_cancelled" }, { k: "booking_soon" }] },
   { key: "pets", icon: "pets", kinds: [{ k: "pet_missing" }, { k: "pet_seen" }, { k: "pet_found" }] },
-  { key: "community", icon: "community", kinds: [{ k: "parcel" }] }
+  { key: "community", icon: "community", kinds: [{ k: "parcel" }] },
+  { key: "marketplace", icon: "marketplace", kinds: [{ k: "market_check" }, { k: "market_ended" }] },
+  { key: "borrow", icon: "borrow", kinds: [{ k: "borrow_request" }, { k: "borrow_accepted" }, { k: "borrow_declined" }, { k: "borrow_due" }, { k: "borrow_overdue" }, { k: "borrow_check" }] }
 ];
 /* the groups this person may see: a module that is on for the community, with the kinds they may choose */
 function jcPushGroups(cfg, me){

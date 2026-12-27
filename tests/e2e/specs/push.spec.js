@@ -5,6 +5,7 @@ const { test, expect } = require("@playwright/test");
 const { stubBackend, MEMBER } = require("./stub");
 const { signIn, courtsBackend, petsBackend, petId } = require("./backends");
 const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2, ORDER, openGroups } = require("./push-backend");
+const { marketBackend, mkId } = require("./market-backend");
 
 const keyBytes = (b64) => Array.from(Buffer.from(b64, "base64url"));
 
@@ -455,6 +456,14 @@ const SAYS = {
     ["Someone saw your pet", "About 5 minutes after a neighbour sends a sighting."],
     ["A missing pet is found", "About 5 minutes after, if you were alerted in the last 7 days."],
     ["Parcel for your home", "About a minute after a neighbour says they have your parcel."],
+    ["Is it still available?", "Every 15 days after you post it or last answered. Without an answer, it is hidden 7 days later."],
+    ["Your listing ended", "When its 90 days are up."],
+    ["Someone wants to borrow your item", "About 5 minutes after they ask. Requests that come close together arrive as one."],
+    ["Your request was accepted", "About 5 minutes after the lender accepts."],
+    ["Your request wasn't accepted", "About 5 minutes after the lender says no or lends it to someone else. If nobody answers in 3 days, the request ends without a notification."],
+    ["Return it tomorrow", "At about 09:00 the day before the return date, if you borrowed it before then."],
+    ["It's overdue", "At about 09:00 the day after the return date, once."],
+    ["Still lending this?", "Every 6 months. Without an answer, the item is hidden 14 days later."],
   ],
   ar: [
     ["فتح التسجيل في فعالية", "بعد فتح التسجيل بنحو 5 دقائق."],
@@ -467,9 +476,17 @@ const SAYS = {
     ["أحدهم رأى حيوانك", "بعد نحو 5 دقائق من إرسال أحد الجيران مشاهدة."],
     ["العثور على حيوان مفقود", "بعد العثور عليه بنحو 5 دقائق، إن وصلك تنبيه عنه خلال آخر 7 أيام."],
     ["طرد لمنزلك", "بعد نحو دقيقة من إبلاغ أحد الجيران أن طردك لديه."],
+    ["هل ما زال متاحاً؟", "كل 15 يوماً بعد نشره أو بعد آخر رد منك. وإن لم ترد، يُخفى بعد 7 أيام."],
+    ["انتهى إعلانك", "عند انتهاء مدته البالغة 90 يوماً."],
+    ["أحدهم يريد استعارة غرضك", "بعد الطلب بنحو 5 دقائق. والطلبات المتقاربة تصل في إشعار واحد."],
+    ["قُبل طلبك", "بعد موافقة المُعير بنحو 5 دقائق."],
+    ["لم يُقبل طلبك", "بعد نحو 5 دقائق من رفض المُعير أو إعارته لشخص آخر. وإن لم يرد أحد خلال 3 أيام، ينتهي الطلب دون إشعار."],
+    ["أعِده غداً", "نحو الساعة 09:00 في اليوم السابق لموعد الإعادة، إن استعرته قبل ذلك."],
+    ["تأخرت الإعادة", "نحو الساعة 09:00 في اليوم التالي لموعد الإعادة، مرة واحدة."],
+    ["هل ما زلت تعيره؟", "كل 6 أشهر. وإن لم ترد، يُخفى الغرض بعد 14 يوماً."],
   ],
 };
-const ALL_MODULES = { modules: ["events", "bookings", "pets", "community"], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) };
+const ALL_MODULES = { modules: ["events", "bookings", "pets", "community", "marketplace", "borrow"], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) };
 const listed = (page, box) => page.locator(box + " li[data-kind]:visible").evaluateAll((ls) => ls.map((l) => [l.querySelector(".pushname").textContent, l.querySelector(".pushwhen").textContent]));
 // the order on the screen: each selector is there and starts below the one before it
 async function inOrder(page, sels) {
@@ -488,17 +505,17 @@ for (const lang of ["en", "ar"]) {
     await openApp(page);
     if (lang === "ar") await page.locator("#langBtn").click();
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
-    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد"]);
+    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification", "2 notifications", "6 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد", "إشعاران", "6 إشعارات"]);
     await openGroups(page);
     expect(await listed(page, "#pushInfo")).toEqual(SAYS[lang]);
     await expect(page.locator("#pushInfo .sw, #pushKinds")).toHaveCount(0);              // only to read
     await inOrder(page, ["#pushOn", "#pushQuiet", "#pushInfo"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await page.locator("#pushOn").click();
-    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(10);
+    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(18);
     await expect(page.locator("#pushTog-events")).toBeFocused();
-    await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(4);         // still open after Turn On
-    await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(4).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
+    await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(6);         // still open after Turn On
+    await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(6).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
     await expect(page.locator("#pushInfo")).toHaveCount(0);
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
     expect(await listed(page, "#pushKinds")).toEqual(SAYS[lang]);
@@ -543,4 +560,22 @@ test("the addresses a booking or pet notification opens: Bookings, My Bookings w
   await expect(page.locator("#view")).toContainText("Luna");
   await expect(page.locator("#view")).not.toContainText("Ginger");                       // that pet, not the list
   await expect(page).toHaveURL(new RegExp("pet=" + petId(2)));
+});
+
+// NTF-b row 6 (docs/plans/NTF-b-contract.md): the address each of the eight carries opens that listing or item, signed in
+test("the address a Marketplace or Borrow notification opens: that one listing or item, not the list", async ({ page }) => {
+  const item = (n, o) => Object.assign({ id: mkId(n), kind: "borrow", category: "tools_garden", title: "Item " + n, price: null, created_at: "2026-12-01T06:00:00Z",
+    home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567" }, o);
+  const listings = [item(1, { kind: "sale", price: 40, title: "Oak table", mine: true, checkin_due: true }),
+    item(2, { kind: "sale", price: 40, title: "Old sofa", mine: true, state: "expired" }),
+    item(3, { title: "Cordless drill", mine: true }), item(4, { title: "Camping tent" })];
+  const mk = marketBackend({ listings });
+  await stubBackend(page, { rpc: Object.assign({}, mk.rpc, { jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
+  await signIn(page);
+  for (const l of listings) {
+    await page.goto("marketplace/?listing=" + l.id);
+    await expect(page.locator("#view h1")).toContainText(l.title);
+    for (const other of listings) if (other !== l) await expect(page.locator("#view")).not.toContainText(other.title);
+    await expect(page).toHaveURL(new RegExp("listing=" + l.id));
+  }
 });

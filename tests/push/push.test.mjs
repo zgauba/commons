@@ -119,6 +119,35 @@ test("payload: the five Courts and Pets kinds, exact text, address and tag, EN a
   }
 });
 
+// ---------- NTF-b rows 5 and 6: Marketplace and Borrow ----------
+test("payload: the eight Marketplace and Borrow kinds, exact text, the listing's own address, EN and AR; nothing else shows", () => {
+  const LISTING = "9b2f0c1e-1111-4222-8333-444455556666";
+  const extra = { ref: UUID, listing: LISTING, n: 1, title_en: "Dining $& table", title_ar: null, home: "V-117", borrower: "Sample Neighbour",
+                  contact: "+971509998877", price_aed: 73219, description: "by the gate" };   // must never leak
+  const cases = {
+    market_check: ["Still available? Tap to keep it listed.", "هل ما زال متاحاً؟ اضغط لإبقائه معروضاً."],
+    market_ended: ["Your listing has ended. Tap to relist it.", "انتهى إعلانك. اضغط لإعادة نشره."],
+    borrow_request: ["A neighbour would like to borrow it. Tap to answer.", "يرغب أحد الجيران في استعارته. اضغط للرد."],
+    borrow_accepted: ["Your request was accepted. Tap for details.", "قُبل طلبك. اضغط للتفاصيل."],
+    borrow_declined: ["It isn't available this time.", "غير متاح هذه المرة."],
+    borrow_due: ["Due back tomorrow.", "موعد إعادته غداً."],
+    borrow_overdue: ["It was due back yesterday.", "كان موعد إعادته أمس."],
+    borrow_check: ["Still lending it? Tap to keep it listed.", "هل ما زلت تعيره؟ اضغط لإبقائه معروضاً."],
+  };
+  for (const [kind, [en, ar]] of Object.entries(cases)) {
+    const item = { ...extra, id: 1, kind }, tag = kind + ":" + UUID, url = "/marketplace/?listing=" + LISTING;
+    // the whole payload, so nothing in `extra` can be in it
+    assert.deepEqual(push.buildPayload([item], "en"), { title: "Dining $& table", body: en, url, tag });
+    assert.deepEqual(push.buildPayload([item], "ar"), { title: "Dining $& table", body: ar, url, tag });
+    assert.equal(push.buildPayload([{ ...item, n: 3 }], "en").body, en, "several requests read as one");
+    assert.equal(push.buildPayload([{ ...item, title_en: "\u202e " }], "en").title, kind.startsWith("market_") ? "Your listing" : "Borrow");
+    for (const bad of [{ listing: "//evil.com" }, { listing: null }, { listing: undefined }, { ref: "//evil.com" }]) {
+      assert.equal(push.buildPayload([{ ...item, ...bad }], "en").url, "/home/", "a bad id never becomes an address");
+    }
+  }
+  assert.equal(push.buildPayload([{ ...extra, id: 1, kind: "borrow_due" }, { ...extra, id: 2, kind: "market_check" }], "en").body, "2 updates on Commons");
+});
+
 // ---------- PN row 4: the parcel alert ----------
 test("payload: parcel alert, exact text, opens the Commons home, never says which home", () => {
   const item = { id: 1, kind: "parcel", ref: UUID, n: 1, title_en: "V-117", title_ar: "V-117", number: "V-117", building: "B9",

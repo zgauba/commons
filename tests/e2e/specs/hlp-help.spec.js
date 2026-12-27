@@ -100,17 +100,17 @@ test("HCR row 10: the shared fixes are all in, EN + AR", { tag: "@nobrowser" }, 
 });
 
 // NTF-a row 10: Help → Notifications names every kind as its switch does and says when it is sent in the same words as
-// the screen, with the night rule; Bookings and Pets point there. The kinds are read from push.js, so a new one must be added here too
+// the screen, with the night rule; Bookings, Pets, Marketplace and Borrow point there. The kinds are read from push.js, so a new one must be added here too
 test("NTF-a: Help lists every notification with the screen's own words, EN and AR", { tag: "@nobrowser" }, () => {
   const src = fs.readFileSync(path.join(ROOT, "assets/push.js"), "utf8").split("var JC_PUSH_MODULES = [")[1].split("\n];")[0];
   const kinds = [...src.matchAll(/\{ k: "([a-z_]+)"(, org: true)?/g)];
-  expect(kinds).toHaveLength(10);
+  expect(kinds).toHaveLength(18);
   for (const l of ["en", "ar"]) {
     const list = H.text.notifications[l].sections.find((x) => x.id === "kinds").b;
     const said = list[1][1].flatMap((g) => g[1]);
     expect(said).toEqual(kinds.map(([, k, org]) => `{{wp_kind_${k}}}${org ? (l === "en" ? " (only for organizers)" : " (للمنظّمين فقط)") : ""}: ${S[l]["wp_when_" + k]}`));
     expect(JSON.stringify(list), l).toContain('["say","wp_quiet"]');
-    for (const [slug, id] of [["bookings", "my-bookings"], ["pets", "missing"]])
+    for (const [slug, id] of [["bookings", "my-bookings"], ["pets", "missing"], ["marketplace", "my-listings"], ["marketplace", "borrow"]])
       expect(JSON.stringify(H.text[slug][l].sections.find((x) => x.id === id).b), `${slug} ${l}`).toContain("[[notifications#kinds]]");
   }
 });
