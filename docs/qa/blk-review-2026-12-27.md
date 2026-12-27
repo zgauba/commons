@@ -1,6 +1,6 @@
-# BLK — build notes, 2026-12-27 (rows 7 and 8)
+# BLK — review, 2026-12-27
 
-Written by the build lane. Not an independent code review: that is still to be done.
+Build notes first (rows 7 and 8, by the build lane), then the independent reviews.
 
 ## Pictures (row 7)
 `docs/qa/blk/blk-{en,ar}-{320,375}.png`: the two existing For You states beside the new ones. Looked at all four sizes on
@@ -19,3 +19,24 @@ Searched `commons/help/content*.js`, EN and AR, for signing in or out, loading, 
 | `content-organizers.js` admins | The email a new admin signs in with | None |
 
 No line is about a page not opening or being signed out, so nothing disagrees with the new behaviour.
+
+## Reviews
+Tier 3 (it changes who counts as signed in). `code-reviewer` and `security-reviewer`, both on `f60daa9`, diff against `origin/main`.
+Code review: 0 critical, 0 high, 1 medium, 4 low. Security review: 0 critical, 0 high, 0 medium, 2 low, 2 notes.
+
+| # | From | Severity | Finding | Disposition |
+|---|---|---|---|---|
+| 1 | Code | Medium | Row 3 promises server errors 500 to 504; only 504 and offline were tested | Fixed: renewal 500, 504, offline; account read 500, 503, 504, offline, on all 11 pages |
+| 2 | Code | Low | On Account the message stayed above Join and Forgot Password | Fixed: it belongs above Sign In only; tested |
+| 3 | Code | Low | The Commons home can stay blank while the community settings load, after an error that isn't a server failure (400, 429) | Accepted: no worse than before, and rare |
+| 4 | Code | Low | Signing in while the message shows had no test; the page-list check could miss a page that calls `jcState()` directly | Fixed: both tested. The check fails when Pets is put back to `jcState()` |
+| 5 | Code | Low | The password-reset route has no shared wait, and a server failure there reads as an expired link | Deferred: unchanged code, outside the contract; proposed to Zeeshan as its own small fix before launch |
+| 6 | Code | Duplicate | The failure box was written in `wait.js` and `landing.js` | Fixed: `jcFailHtml` (shared change S9) |
+| 7 | Code | Duplicate | The spec had its own copy of the stub's CORS headers | Fixed: exported from `stub.js` (shared change S10) |
+| 8 | Security | Low | "You're still signed in." stayed on screen after signing out in another tab | Fixed: the page reloads and goes to Sign In; tested |
+| 9 | Security | Low | No way to sign out while Commons can't be reached | Accepted: the sign-in was kept on the phone before too; removing it needs a decision of its own |
+| 10 | Security | Note | A renewal refused for too many requests (429) signs out; a very narrow window remains where a token expires between two calls | Accepted: library behaviour, unchanged |
+
+The two new tests fail with their fixes taken out. Local run on the fixed code, Chromium: `blk-wait`, `home-v2`, `fym`, `inb`,
+`landing`, `account*`: 247 passed, 1 failed. The failure was the new page-list check counting comments as calls; corrected, and
+it passes. The new tests also pass in WebKit. The full suite runs on GitHub.
