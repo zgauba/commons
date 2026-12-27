@@ -6,7 +6,7 @@
 
 /* From api.js's pre-client capture — the client may already have cleared the URL.
    PKCE: a reset link returns as ?code=…; the client exchanges it only if this
-   browser requested the reset, then announces PASSWORD_RECOVERY. */
+   browser requested the reset. */
 var HAS_CODE = /[?&]code=/.test(JC_URL_SEARCH);
 var LINK_ERROR = /error_code=/.test(JC_URL_HASH + JC_URL_SEARCH);
 /* PRL: Supabase's own failure, not the link's (its verify page sends both back in the address) */
@@ -413,10 +413,10 @@ function doRecover(){
   jcDb.auth.getSession()
     .then(function(r){
       var s = r.data && r.data.session, code = authCode(r.error);
-      if (!s) throw jcErr(code === "NETWORK" || code === "AUTH_LIMIT" ? code : "LINK_EXPIRED", r.error);
-      if (!recoverUser || s.user.id !== recoverUser) {
+      if (!s && (code === "NETWORK" || code === "AUTH_LIMIT")) throw jcErr(code, r.error);
+      if (!s || !recoverUser || s.user.id !== recoverUser) {
         show("forgot");
-        showErr("LINK_OTHER_PERSON");
+        showErr(s ? "LINK_OTHER_PERSON" : "LINK_EXPIRED");
         return;
       }
       return jcDb.auth.updateUser({ password: pw }).then(function(u){
@@ -460,17 +460,6 @@ el("langBtn").addEventListener("click", function(){
   if (el("view").firstChild) show(current);
 });
 
-/* The client may announce recovery more than once (exchange + post-init notify);
-   re-rendering would wipe a half-typed password. */
-function openRecover(session){
-  if (current === "recover") return;
-  recoverUser = session.user.id;
-  show("recover");
-}
-jcDb.auth.onAuthStateChange(function(event, session){
-  if (event === "PASSWORD_RECOVERY" && session) openRecover(session);
-});
-
 function routeNormally(){
   return jcPageState(true).then(function(s){
     state = s;
@@ -496,7 +485,8 @@ function routeNormally(){
    init). The only ?code= Commons ever issues is a password reset (no magic links,
    no OAuth), so an accepted code + session = recovery — decided here, not by waiting for the
    client's PASSWORD_RECOVERY notice, whose timing varies (it lost the race under
-   load: flaky in tests, a stuck screen on a slow phone). If magic links or OAuth
+   load: flaky in tests, a stuck screen on a slow phone) and which reaches every open tab
+   (PFG: another person's tab must not turn into this person's password form). If magic links or OAuth
    are ever added, this must learn the redirect type. No session ⇒ the link was
    expired, reused, or opened in another browser (no PKCE verifier there), unless
    the exchange itself failed: initialize() hands back the client's own start-up
@@ -513,7 +503,11 @@ function routeFromLink(){
        here belongs to whoever was signed in already, and this form would change their password */
     var accepted = !started.error && !/[?&]code=/.test(location.search);
     jcSetUrl(null);
-    if (accepted && r.data && r.data.session) return openRecover(r.data.session);
+    if (accepted && r.data && r.data.session) {
+      recoverUser = r.data.session.user.id;
+      show("recover");
+      return;
+    }
     show("forgot");
     showErr(linkUnchecked(started.error) ? "LINK_UNCHECKED" : "LINK_EXPIRED");
   });

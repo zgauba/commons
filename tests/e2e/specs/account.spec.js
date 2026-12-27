@@ -558,21 +558,61 @@ for (const lang of ["en", "ar"]) {
     expect(saves(calls).map((c) => c.args.password)).toEqual(["brand-new-pw"]);
   });
 
+  test("another person's reset link never re-ties an open password form, or opens one in other tabs (" + lang + ")", async ({ page }) => {
+    const { calls } = await stubBackend(page);
+    const waiting = await page.context().newPage();          // a tab left on Sign In
+    await stubBackend(waiting);
+    await openResetForm(page, lang);
+    await page.evaluate((k) => localStorage.removeItem(k), AUTH_KEY);
+    await waiting.goto("account/");
+    await expect(waiting.locator("#toForgot")).toBeVisible();
+    for (const p of [page, waiting]) await p.evaluate(() => { window.heard = []; jcDb.auth.onAuthStateChange((e) => { heard.push(e); }); });
+
+    const theirs = await page.context().newPage();
+    const { calls: theirCalls } = await stubBackend(theirs);
+    await theirs.route(/\/auth\/v1\/token\?grant_type=pkce/, (route) => {
+      if (route.request().method() === "OPTIONS") return route.fallback();
+      const s = session("b@example.com");
+      return route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" },
+        body: JSON.stringify(Object.assign(s, { user: Object.assign(s.user, { id: "00000000-0000-4000-8000-000000000002" }) })) });
+    });
+    await requestReset(theirs, lang);
+    await theirs.goto("account/?code=reset-code-b");
+    await expect(theirs.locator("#password")).toBeVisible();
+
+    for (const p of [page, waiting]) await expect.poll(() => p.evaluate(() => heard)).toContain("PASSWORD_RECOVERY");
+    await expect(waiting.locator("#email")).toBeVisible();   // still Sign In
+    await page.locator("#go").click();
+    await resetSays(page, lang, SOMEONE_ELSE);
+    expect(saves(calls).concat(saves(theirCalls))).toEqual([]);
+    expect(await signedInAs(page)).toBe("b@example.com");
+  });
+
   test("a new-password form saves nothing when the sign-in can't be confirmed (" + lang + ")", async ({ page }) => {
     const { calls } = await stubBackend(page);
-    await page.route(/\/auth\/v1\/token\?grant_type=refresh_token/, (route) => route.request().method() === "OPTIONS" ? route.fallback()
-      : route.fulfill({ status: 400, headers: { "access-control-allow-origin": "*", "content-type": "application/json" },
-        body: JSON.stringify({ code: "refresh_token_not_found", error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }) }));
-    for (const how of ["signed out", "renewal refused"]) {
-      await test.step(how, async () => {
+    let renewal = 400;
+    await page.route(/\/auth\/v1\/token\?grant_type=refresh_token/, (route) => {
+      const code = renewal === 429 ? "over_request_rate_limit" : "refresh_token_not_found";
+      return route.request().method() === "OPTIONS" ? route.fallback()
+        : route.fulfill({ status: renewal, headers: { "access-control-allow-origin": "*", "content-type": "application/json" },
+          body: JSON.stringify({ code, error_code: code, msg: code }) });
+    });
+    const says = (code) => page.evaluate((c) => jcT("err_" + c), code);
+    for (const [how, code] of [["signed out", "LINK_EXPIRED"], [400, "LINK_EXPIRED"], [429, "AUTH_LIMIT"], ["offline", "NETWORK"]]) {
+      await test.step("sign-in: " + how, async () => {
+        renewal = how;
         await openResetForm(page, lang);
-        await page.evaluate(([k, out]) => {
+        await page.evaluate(([k, h]) => {
           const s = JSON.parse(localStorage.getItem(k));
-          if (out) localStorage.removeItem(k);
+          if (h === "signed out") localStorage.removeItem(k);
+          // the library's own answer once it gives up; offline it first retries for up to 30 s
+          else if (h === "offline") jcDb.auth.getSession = async () => ({ data: { session: null },
+            error: Object.assign(new Error("Failed to fetch"), { name: "AuthRetryableFetchError", status: 0 }) });
           else localStorage.setItem(k, JSON.stringify(Object.assign(s, { expires_at: 1 })));
-        }, [AUTH_KEY, how === "signed out"]);
+        }, [AUTH_KEY, how]);
         await page.locator("#go").click();
-        await expect(page.locator("#msg")).toHaveText(EXPIRED[lang]);
+        await expect(page.locator("#msg")).toHaveText(await says(code));
+        await expect(page.locator(code === "LINK_EXPIRED" ? "#email" : "#password")).toBeVisible();   // expired: where a new link is requested
         expect(saves(calls)).toEqual([]);
       });
     }
