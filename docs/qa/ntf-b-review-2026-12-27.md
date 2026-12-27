@@ -109,3 +109,8 @@ Security: 0 critical, 0 high, 0 medium, 1 low (accepted above). Database: 0 crit
 | Asked again after an answer, then the item left the board: Withdraw was gone (code, low) | Fixed, with a test in `push.spec.js` |
 
 Rehearsal PASS, 4,424 checks. Chromium `push` and `marketplace` specs: 141 passed.
+
+### The fix on live, 2026-12-27
+Code review at `ab27704`: 0 critical, 0 high, 0 medium, 1 low (accepted). GitHub at `ab27704`: every check passes, both full browser suites included.
+Applied 13:22 Dubai time. Comparison before and after: PASS, 2137 items the same, 26 known differences, 0 unexplained. Read back: history row there,
+96 migrations, `jc_market_get` still for signed-in people only. `jc-push-market` ran at 13:00 and 13:15, both succeeded; nothing was due.
