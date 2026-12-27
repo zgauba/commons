@@ -1048,7 +1048,6 @@ function renderList(entries, q){
 }
 
 function loadEvent(){
-  el("view").innerHTML = '<p class="sub">' + esc(jcT("working")) + '</p>' + msgBox();
   return rpc("jc_event_get", { p_event: EVENT_ID }).then(function(d){
     data = d; lastAt = new Date();
     var wantStats = params.get("view") === "stats" || d.event.status === "archived";
@@ -1080,7 +1079,7 @@ el("langBtn").addEventListener("click", function(){
 
 jcSetLang(jcLang());
 paint();
-jcState().then(function(s){
+jcPageState().then(function(s){
   state = s;
   /* a shared event link (WSH) comes back to that event after signing in / joining: jcSafeNext allows id + tab */
   var back = EVENT_ID ? "../events/?id=" + EVENT_ID.toLowerCase() + "&tab=" + tab : "../events/";

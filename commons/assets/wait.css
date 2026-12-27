@@ -1,0 +1,7 @@
+/* The wait and "couldn't load" pieces: used by wait.js on every app page and by For You on the Commons home (BLK). */
+.jcwait:not(:empty){margin-bottom:12px}
+main > header ~ .jcwait:not(:empty){margin-top:12px}   /* the Commons home header has no space of its own below it */
+.jcpage > .jcwait{margin-bottom:0}   /* the page shell already spaces its blocks */
+.fyfail{background:var(--jc-surface); border:1px solid var(--jc-warn); border-radius:var(--jc-radius);
+  padding:12px 14px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px}
+.fyfail p{margin:0; color:var(--jc-warn); font-weight:700; font-size:14px}

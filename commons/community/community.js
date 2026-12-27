@@ -439,7 +439,7 @@ el("langBtn").addEventListener("click", function(){
 
 jcSetLang(jcLang());
 paint();
-jcState().then(function(s){
+jcPageState().then(function(s){
   state = s;
   var back = "../community/";   /* jcSafeNext */
   if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent(back)); return; }
