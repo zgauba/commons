@@ -181,10 +181,10 @@ One lane, one at a time: they share `tokens.css`. Sizes are changed lines, app p
 | **LGT-a** groundwork | Dark pinned in the test config; light palette completed; `--jc-danger-ink`; ring and "done" button on tokens; contrast test | Nothing, except a more readable pressed "done" button | ~150 |
 | **LGT-b** events and maps | Pin tokens; map key outlines; night looks as full dark pages; light accents; light event cards | Nothing | ~150 |
 | **LGT-c** every screen checked | Light run of the accessibility loops; light option in `/shot`; pictures of every module EN and AR; fixes found; light front-door picture | Nothing | ~200, depends on findings |
-| **LGT-d** the setting | Light · Dark · Match Phone in My Home → App; the early script; stored on the device; hidden until slice e | Nothing | ~200 |
+| **LGT-d** the setting | Light · Dark · Match Phone in My Home → App and on the last sign-up step; the early script; stored on the device; hidden until slice e | Nothing | ~200 |
 | **LGT-e** switch on | Media query; the setting shown; heads of 29 pages; status bar; the asserting tests; Help line; `brand.md`, `design.md`, manifest doc, ROADMAP | **Light mode** | ~180, mostly one repeated head edit |
 
-CMP-b starts after LGT-e, so new map screens are built and tested in both modes from the start.
+After LGT-e comes RBR stage 3, then CMP-b, so new map screens start in the new look and are tested in both modes.
 
 ## 7. Done when
 
@@ -205,7 +205,8 @@ Rows are split into the slice contracts. Proofs extend an existing loop or sweep
 | 11 | e | Zeeshan has seen the light pictures and accepts them before it goes live | HUMAN: his "accept" (Q3) |
 | 12 | d | In My Home → App someone picks Light, Dark or Match Phone. The page changes at once; the choice holds on every page, after closing the app and after signing out on that device; Light or Dark wins over the phone, with no flash of the other colours; Match Phone follows the phone again. EN and AR | `home` spec for the setting, plus the all-pages loop of row 8 run with a stored choice that is the opposite of the phone |
 | 13 | d | If the device can't store the choice, or the stored value is nonsense, Commons follows the phone and nothing breaks | Same spec |
-| 14 | e | Post-merge: commons.ae follows the phone; the installed app's status bar is readable in both modes | Live screenshots; one check on his iPhone |
+| 14 | d | The last sign-up step ("Stay in the loop") also shows Light · Dark · Match Phone, already on Match Phone. A tap changes the page at once and My Home → App shows the same choice; ignoring it changes nothing; the step count stays the same. EN and AR, 3-step invitees included | `ahs-signup.spec.js` |
+| 15 | e | Post-merge: commons.ae follows the phone; the installed app's status bar is readable in both modes | Live screenshots; one check on his iPhone |
 
 **Checks per slice.** Screen-logic tier for all five: full suite in CI, affected specs once locally, `code-reviewer`. No
 database or security review: no data, sign-in or permission is touched. Contrast does not depend on the browser engine, so the
@@ -235,6 +236,11 @@ extra CI time is not measured and gets read off slice c's run.
 | 3 | See pictures before it goes live? | "Yes... aren't there changes to dark more as well with the updated branding?" | Row 11 waits for his "accept". The dark changes: §10 |
 | 4 | Light front door for first-time visitors on a light phone? | "Yes" | Slices c and e |
 
+**Also asked by Zeeshan, 2026-12-27:** "Can we have light / dark / phone as part of new user onboarding?" Yes: slice d, row 14.
+Decided (Claude): it goes on the last sign-up step, not a step of its own, so sign-up gets no longer and nobody has to choose.
+Limit: on iPhone the app saved to the Home Screen doesn't share what Safari stored, so a choice made while signing up in Safari
+starts again at Match Phone in the installed app. Slice d checks this on his phone. Carrying it over would mean storing it with the
+account (a database change), which isn't planned.
 Decided (Claude): the setting is a row in the App list, like Notifications and Bottom Bar & Start Page (his row design of 2026-12-26),
 and opens the three choices. The mockup's switch sits directly on the tab, from before that list existed.
 Decided (Claude): the language choice, which the mockup puts beside it, is not part of this; the header button stays.
@@ -245,5 +251,5 @@ Decided (Claude): the language choice, which the mockup puts beside it, is not p
 - **Layouts: yes, in dark and light alike.** The mockups redraw most signed-in screens, e.g. date tiles on event cards, "For You" cards
   with a tile, and shorter Explore cards. That is **RBR stage 3**, one module at a time; it isn't part of this plan. The mockups are
   proposals, and Arabic, forms and event looks were never drawn.
-- **Order recommended:** light mode first, then stage 3, so each redesigned module is built and checked once in both modes. Doing it the
+- **Order (agreed by Zeeshan 2026-12-27):** light mode, then stage 3, then the Community map, so each redesigned module is built and checked once in both modes. Doing it the
   other way round means going back over every new screen for light.
