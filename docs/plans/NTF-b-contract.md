@@ -46,3 +46,4 @@ Agreed (Zeeshan, 2026-12-27: "add 'Your request wasn't accepted' and 'Still lend
 Decided (Claude): a decline and "lent to someone else" read the same on the phone, so nobody is told on their lock screen that they were turned down.
 Decided (Claude): overdue is sent once, to the borrower only. The For You card stays until the item is returned.
 Decided (Claude): one change, database and app together, sender first, as in NTF-a.
+Decided (Claude): the job runs every 15 minutes, not once a day. Listing questions go when they fall due (07:00 if that is at night), so the phone and For You agree; only the two return reminders keep to the 09:00 hour.

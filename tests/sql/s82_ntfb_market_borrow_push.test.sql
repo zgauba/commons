@@ -384,7 +384,16 @@ begin
   perform pg_temp.s82_claim(ln, 'borrow_request', a);
   perform pg_temp.s82_do(b2, format('select jc_market_borrow_request(%L, %L)', a, gen_random_uuid()));
   if pg_temp.s82_who('borrow_request', a) is distinct from array[ln] then raise exception 'FAIL M59 never told, asked again'; end if;
-  k := k + 7;
+  -- withdrawn before it was sent; then someone else's request is sent; the first asks again: the lender is told
+  a := pg_temp.s82_put(ln, 'borrow', interval '2 days'); r1 := gen_random_uuid(); r2 := gen_random_uuid();
+  perform pg_temp.s82_do(b1, format('select jc_market_borrow_request(%L, %L)', a, r1));
+  perform pg_temp.s82_do(b1, format('select jc_market_borrow_withdraw(%L)', r1));
+  update jc_market_loans set requested_at = now() - interval '10 minutes', decided_at = now() - interval '8 minutes' where id = r1;
+  perform pg_temp.s82_do(b2, format('select jc_market_borrow_request(%L, %L)', a, r2));
+  update jc_push_queue set sent_at = now() where ref = a::text;
+  msg := pg_temp.s82_do(b1, format('select jc_market_borrow_request(%L, %L)', a, gen_random_uuid()));
+  if msg is not null or pg_temp.s82_who('borrow_request', a) is distinct from array[ln] then raise exception 'FAIL M60 told only about someone else: %', msg; end if;
+  k := k + 8;
   -- at night: queued for 07:00, and held at sending too
   a := pg_temp.s82_put(q1, 'sale', interval '15 days'); b := pg_temp.s82_put(q1, 'sale', interval '90 days');
   c := pg_temp.s82_put(q1, 'borrow', interval '6 months', now()); r1 := gen_random_uuid();

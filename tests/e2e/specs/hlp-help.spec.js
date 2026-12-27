@@ -112,6 +112,12 @@ test("NTF-a: Help lists every notification with the screen's own words, EN and A
     expect(JSON.stringify(list), l).toContain('["say","wp_quiet"]');
     for (const [slug, id] of [["bookings", "my-bookings"], ["pets", "missing"], ["marketplace", "my-listings"], ["marketplace", "borrow"]])
       expect(JSON.stringify(H.text[slug][l].sections.find((x) => x.id === id).b), `${slug} ${l}`).toContain("[[notifications#kinds]]");
+    // NTF-b row 10: the two sections name theirs as the switches are
+    for (const [id, m] of [["my-listings", "marketplace"], ["borrow", "borrow"]]) {
+      const own = src.split(`key: "${m}"`)[1].split("]")[0].match(/k: "[a-z_]+"/g).map((x) => x.slice(4, -1));
+      expect(own.length).toBeGreaterThan(1);
+      for (const k of own) expect(JSON.stringify(H.text.marketplace[l].sections.find((x) => x.id === id).b), `${id} ${l}`).toContain(`{{wp_kind_${k}}}`);
+    }
   }
 });
 

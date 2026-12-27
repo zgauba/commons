@@ -632,7 +632,7 @@ Object.assign(JC_HELP.text, {
             "Your listings are listed here.",
             ["Answer {{mk_still}} when asked.", [
               "If you don't answer, the listing is hidden until you do.",
-              "Commons can notify you when it's time, and when a listing ends: [[notifications#kinds]]." ]],
+              "Commons can notify you: {{wp_kind_market_check}}, {{wp_kind_market_ended}}. See [[notifications#kinds]]." ]],
             ["Close a listing with {{mk_mark_sold}}, {{mk_mark_given}} or {{mk_mark_closed}}.", [
               "Your number is deleted." ]],
             "{{mk_edit}} changes it.",
@@ -709,7 +709,7 @@ Object.assign(JC_HELP.text, {
             "إعلاناتك هنا.",
             ["أجب {{mk_still}} عند السؤال.", [
               "إن لم تجب فسيُخفى الإعلان حتى تجيب.",
-              "يمكن أن يرسل لك كومنز إشعاراً عندما يحين الوقت، وعندما ينتهي إعلان: [[notifications#kinds]]." ]],
+              "يمكن أن يرسل لك كومنز إشعاراً: {{wp_kind_market_check}}، {{wp_kind_market_ended}}. انظر [[notifications#kinds]]." ]],
             ["أغلق الإعلان بـ{{mk_mark_sold}} أو {{mk_mark_given}} أو {{mk_mark_closed}}.", [
               "يُحذف رقمك." ]],
             "يغيّره {{mk_edit}}.",

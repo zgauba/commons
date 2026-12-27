@@ -21,3 +21,21 @@ The "Mishmish found" notification (NTF-a, sent about 12:00) arrived too and open
 | Low | A lender who moves the return date every day makes a reminder every day | Accepted: one per return date is what was agreed, and the borrower can switch it off |
 | Low | A lender can rename the item before answering; the new title reaches the asker's phone | Accepted: the title is what the resident typed (contract row 5); a hidden listing is never named |
 | Low | Someone removed from their home still got answers they can't open | Fixed for answers; whoever still holds an item keeps its return reminders |
+
+## Round 2: database and security (both at `12d1f7d`), and the code review (at `12d1f7d`)
+
+Database: 0 critical, 0 high, 0 medium, 1 low. Security: 0 critical, 0 high, 0 medium, 2 low. Code: 0 critical, 0 high, 2 medium, 3 low.
+Round 1's findings are closed or accepted as recorded above.
+
+| Finding | From | Disposition |
+|---|---|---|
+| A neighbour withdraws before the lender is told, someone else asks and the lender is told, the first asks again: no notification | database (low), security (low) | Fixed: only a notification sent while that person's earlier request was waiting counts. Test M60 |
+| Asking for item after item of one lender still notifies once per item | security (low) | Accepted: each is about a different item; 10 requests a day is the cap |
+| At 320 px in English the Marketplace switch dropped under its name | code (medium) | Fixed in `home.css` for phones under 360 px. New test at 320 px, EN and AR; it fails on the old layout |
+| Help → Marketplace didn't name its two notifications | code (medium) | Fixed, EN and AR. The Help test now checks that both sections name theirs |
+| "Return it tomorrow" said "if you borrowed it before then"; the date can also be set late | code (low) | Fixed: "if the date was set before then", on the screen and in Help, EN and AR |
+| The statement that closes a leftover row is written twice | code (low) | Accepted: three lines, one for an item and one for a person and item |
+| The plan said "one daily job at 09:00"; the job runs every 15 minutes | code (low, and conformance row 2) | A Decided line in the contract says why |
+
+After the fixes: rehearsal on the separate copy PASS, 4,400 checks, probe included. Chromium `push`, `push-groups`, `hlp-help`: 157 passed.
+Rule checks green. Pictures retaken in `docs/qa/ntf-b/`; EN and AR Notifications at 320 px and Help → Marketplace looked at.

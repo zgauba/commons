@@ -243,6 +243,18 @@ test("an open group and the focus survive a save, a test, a language switch; ope
   await expect(tog(page, "pets")).toHaveAttribute("aria-expanded", "false");
 });
 
+test("the narrowest phone: every section's switch sits beside its name, in both languages", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await setup(page, { modules: MODS.slice(), kinds: MARKET }, true);
+  for (const lang of ["en", "ar"]) {
+    if (lang === "ar") { await page.locator("#langBtn").click(); await expect(count(page, "marketplace")).toHaveText("كلها مفعّلة"); }
+    for (const m of MODS) {
+      const t = await tog(page, m).boundingBox(), s = await head(page, m).boundingBox();
+      expect(s.y + s.height, `${lang} ${m}`).toBeLessThanOrEqual(t.y + t.height);
+    }
+  }
+});
+
 test("Arabic: heading, count and switch words in Arabic; rows mirror; nothing overflows at phone width", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page, { kinds: ["event_open"] });

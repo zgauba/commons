@@ -241,7 +241,8 @@ begin
       and not (new.state = 'requested' and exists (
             select 1 from jc_market_loans o join jc_push_queue q on q.user_id = a.user_id and q.kind = v_kind and q.ref = l.id::text
              where o.listing_id = l.id and o.borrower = new.borrower and o.id <> new.id and o.state = 'withdrawn'
-               and q.error is null and q.sent_at >= o.requested_at and q.sent_at > now() - interval '24 hours'));
+               -- sent while that earlier request was waiting: one sent later was about somebody else's
+               and q.error is null and q.sent_at between o.requested_at and o.decided_at and q.sent_at > now() - interval '24 hours'));
   return null;
 exception when others then
   perform jc_private.push_fail(new.community_id, v_kind, null, null, sqlstate);
