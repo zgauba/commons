@@ -17,7 +17,8 @@ function tokens(selector) {
   }
   return out;
 }
-const DARK = tokens(":root"), LIGHT = Object.assign({}, DARK, tokens('[data-theme="light"]'));
+const LIGHT_SEL = CSS.match(/(\[data-theme="light"\]:not\([^)]*\))\{/)[1];   // every page but a night event's (LGT-b)
+const DARK = tokens(":root"), LIGHT = Object.assign({}, DARK, tokens(LIGHT_SEL));
 // the two colours a rule sets, read from the stylesheet that sets them
 function pair(file, selector) {
   const css = fs.readFileSync(path.join(ROOT, file), "utf8"), at = css.indexOf(selector + "{");
@@ -58,12 +59,53 @@ for (const [mode, t] of [["dark", DARK], ["light", LIGHT]]) {
   });
 }
 
+// LGT-b: an event's colour in light. `[data-theme="light"] [data-look=…]` is its list card, which every look has
+const look = (name) => {
+  const all = {};
+  for (const m of CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!m[1].split(",").some((x) => [`[data-theme="light"] [data-look="${name}"]`, '[data-theme="light"] [data-look]'].includes(x.trim()))) continue;
+    for (const d of m[2].matchAll(/--jc-([\w-]+)\s*:\s*(#[0-9a-f]{6})\b/gi)) all[d[1]] = d[2].toLowerCase();
+  }
+  return all;
+};
+const LOOKS = [...new Set([...CSS.matchAll(/^\[data-look="(\w+)"\]/gm)].map((m) => m[1]))];
+
+test("light: every look's colour is at least 4.5:1 on the three surfaces and under its button's text", { tag: "@nobrowser" }, () => {
+  expect(LOOKS.sort()).toEqual(["gathering", "halloween", "haq_al_laila", "holiday_lights", "market", "yard_sale"]);
+  const low = [];
+  for (const l of LOOKS) {
+    const t = look(l), own = rgb(t.accent);
+    for (const s of SURFACES) { const r = own ? ratio(own, rgb(t[s])) : 0; if (r < 4.5) low.push(`${l} on ${s}: ${r.toFixed(2)}`); }
+    const r = own ? ratio(own, rgb(t["accent-ink"])) : 0; if (r < 4.5) low.push(`${l} button text: ${r.toFixed(2)}`);
+  }
+  expect(low).toEqual([]);
+});
+
+// distance in Lab (CIE76): under about 5 two colours look the same side by side; the first shades for Market, Haq al Laila and
+// Holiday Lights were 2 to 8 from the warning
+const lab = (c) => {
+  const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  const [x, y, z] = [(0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, 0.2126 * r + 0.7152 * g + 0.0722 * b, (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883]
+    .map((t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116));
+  return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+};
+test("light: no look's colour can be taken for the warning amber", { tag: "@nobrowser" }, () => {
+  const near = LOOKS.map((l) => [l, Math.round(Math.hypot(...lab(rgb(look(l).accent)).map((v, i) => v - lab(rgb(LIGHT.warn))[i])))]);
+  expect(near.filter(([, d]) => d < 15)).toEqual([]);
+});
+
+test("no look, dark or light, sets a signal colour", { tag: "@nobrowser" }, () => {
+  const set = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /\[data-look/.test(m[1]) && m[1].trim() !== LIGHT_SEL)
+    .flatMap((m) => [...m[2].matchAll(/--jc-(good|warn|danger|danger-ink|info)\s*:/g)].map((d) => m[1].trim() + " " + d[1]));
+  expect(set).toEqual([]);
+});
+
 // the checks above read plain #rrggbb only; a colour written another way would be skipped and dark's judged in its place
 test("the light block is found, and every colour in it is one the checks can read", { tag: "@nobrowser" }, () => {
-  const blocks = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].includes('[data-theme="light"]'));
+  const blocks = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].trim() === LIGHT_SEL);
   const names = blocks.flatMap((m) => [...m[2].matchAll(/--jc-([\w-]+)\s*:/g)].map((d) => d[1]));
   expect(names).toContain("bg");
-  expect(names.filter((n) => !tokens('[data-theme="light"]')[n])).toEqual([]);
+  expect(names.filter((n) => !tokens(LIGHT_SEL)[n])).toEqual([]);
 });
 
 test("dark did not move: every colour it had before LGT-a is the same", { tag: "@nobrowser" }, () => {

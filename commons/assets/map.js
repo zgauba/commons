@@ -13,15 +13,15 @@ var jcTiles = {
 /* ---------- the map kit (R5b-2a): one copy of what Events, Courts, the home pin and the organizer pin
    each repeated. Load after leaflet.js; the jcT / getElementById calls run later, at draw time. ---------- */
 
-/* map colours from the tokens (pins take the accent; the "you are here" dot is --jc-me; warn / muted for
+/* pin colours from the tokens (--jc-pin-*: the accent, the same in light and dark; the "you are here" dot is --jc-me; warn / muted for
    state-coloured pins — colour only for real states) */
 function jcMapColors(){
   var s = getComputedStyle(document.documentElement);
-  return { accent: s.getPropertyValue("--jc-accent").trim() || "#3e9b76",
-           ink: s.getPropertyValue("--jc-ink").trim() || "#f6f2e9",
+  return { accent: s.getPropertyValue("--jc-pin-accent").trim() || "#3e9b76",
+           ink: s.getPropertyValue("--jc-pin-ink").trim() || "#f6f2e9",
            me: s.getPropertyValue("--jc-me").trim() || "#3a86ff",
            warn: s.getPropertyValue("--jc-warn").trim() || "#f2b33c",
-           danger: s.getPropertyValue("--jc-danger").trim() || "#ef7b7b",
+           danger: s.getPropertyValue("--jc-pin-danger").trim() || "#ef7b7b",
            muted: s.getPropertyValue("--jc-muted").trim() || "#a9a294" };
 }
 

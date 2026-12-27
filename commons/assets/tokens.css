@@ -41,6 +41,10 @@
   --jc-info:#58c4d4;          /* allergy-friendly / informational marker */
   --jc-mine:#8fb4ff;          /* "yours" on court slots: a hue no other slot state uses (Zee 2026-11-09: green on green) */
   --jc-mine-ink:#0b1633;      /* text on --jc-mine */
+  /* map pins sit on satellite pictures, so they keep their dark-mode colours in light too (LGT-b) */
+  --jc-pin-accent:var(--jc-accent); --jc-pin-accent-ink:var(--jc-accent-ink); --jc-pin-ink:var(--jc-ink);
+  --jc-pin-bg:var(--jc-bg); --jc-pin-faint:var(--jc-faint); --jc-pin-danger:var(--jc-danger);
+  --jc-pin-edge:transparent;  /* light only: the outline that shows a pin's light ring on the map key's white card */
   --jc-me:#3a86ff;            /* the "you are here" dot on maps — the blue people recognise (Zee 2026-11-11); same in light */
   /* shape & type */
   --jc-radius:14px;
@@ -50,8 +54,8 @@
   --jc-font-display:var(--jc-font);
 }
 
-/* Light — print, docs, light surfaces (warm sand) */
-[data-theme="light"]{
+/* Light — print, docs, light surfaces (warm sand). A night event's page stays dark (Zeeshan 2026-12-27): it takes none of this */
+[data-theme="light"]:not([data-look="halloween"],[data-look="haq_al_laila"],[data-look="holiday_lights"]){
   color-scheme:light;
   --jc-bg:#fbf7ef;
   --jc-surface:#ffffff;
@@ -72,6 +76,9 @@
   --jc-info:#0f6b7a;
   --jc-mine:#2b57b5;
   --jc-mine-ink:#ffffff;
+  --jc-pin-accent:#3e9b76; --jc-pin-accent-ink:#06231b; --jc-pin-ink:#f6f2e9;
+  --jc-pin-bg:#141210; --jc-pin-faint:#9a9384; --jc-pin-danger:#ef7b7b;
+  --jc-pin-edge:#6a6456;
 }
 
 /* Pin rings (T5.2 PR 5a): the question marked "ring" colours each pin's border, one colour
@@ -100,6 +107,22 @@
   --jc-bg:#0b1411; --jc-surface:#13201b; --jc-surface-2:#1b2b24; --jc-line:#2a4036;
   --jc-accent:#ffcf66; --jc-accent-ink:#241a00; --jc-brand-deep:#173328;
 }
+/* Looks in light (LGT-b): a daytime event's page and every look's list card are light, in a deeper shade of the event's
+   colour (≥ 4.5:1 on the three surfaces and under sand text: theme-colours.spec.js). Each stays clear of the warning amber
+   (#8a5a00), which every gold turns into on sand. The pins keep the dark shade. */
+[data-theme="light"][data-look]{ --jc-wordmark:var(--jc-accent); }
+[data-theme="light"] [data-look]{
+  --jc-bg:#fbf7ef; --jc-surface:#ffffff; --jc-surface-2:#f4eee2; --jc-line:#e2d8c6; --jc-accent-ink:#fbf7ef;
+}
+[data-theme="light"] [data-look="halloween"]{ --jc-accent:#a84f00; }
+[data-theme="light"] [data-look="haq_al_laila"]{ --jc-accent:#4f479c; }   /* its night sky: its gold in light is the warning amber */
+[data-theme="light"] [data-look="holiday_lights"]{ --jc-accent:#4f6414; }   /* its evergreen, for the same reason */
+[data-theme="light"][data-look="gathering"], [data-theme="light"] [data-look="gathering"]{
+  --jc-accent:#a1481c; --jc-pin-accent:#e8956a; --jc-pin-accent-ink:#2a1206; }
+[data-theme="light"][data-look="market"], [data-theme="light"] [data-look="market"]{
+  --jc-accent:#6b6000; --jc-pin-accent:#d9a441; --jc-pin-accent-ink:#241800; }
+[data-theme="light"][data-look="yard_sale"], [data-theme="light"] [data-look="yard_sale"]{
+  --jc-accent:#1f5f94; --jc-pin-accent:#6fb3e8; --jc-pin-accent-ink:#06192a; }
 
 /* RTL: layout must flow from direction, not from side-specific rules.
    Use margin-inline / padding-inline / inset-inline in all Commons CSS. */
