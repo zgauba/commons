@@ -259,6 +259,7 @@ function val(id){ return el(id).value.trim(); }
 function afterAuth(){
   return jcState().then(function(s){
     state = s;
+    jcWaitDone();
     if (s.status === "member" && joinCode && elsewhere(s)) { joinCode = ""; show("elsewhere"); return; }
     if (s.status === "member") {
       joinCode = "";
@@ -443,7 +444,7 @@ el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");
   paint();
   /* re-render the current view; typed values are lost only on the toggle itself */
-  show(current);
+  if (el("view").firstChild) show(current);
 });
 
 /* The client may announce recovery more than once (exchange + post-init notify);
@@ -456,7 +457,7 @@ jcDb.auth.onAuthStateChange(function(event){
 });
 
 function routeNormally(){
-  return jcState().then(function(s){
+  return jcPageState(true).then(function(s){
     state = s;
     if (s.status === "member" && params.get("view") === "join" && elsewhere(s)) return show("elsewhere");   /* same as afterAuth: said before the name screen */
     if (s.status === "member") {
@@ -472,7 +473,7 @@ function routeNormally(){
   }, function(e){
     state = { status: "signed_out" };
     show("signin");
-    showErr(e.code || "UNKNOWN");
+    if (!jcUnreachable(e)) showErr(e.code || "UNKNOWN");   /* unreachable: the message is already above the form (wait.js) */
   });
 }
 

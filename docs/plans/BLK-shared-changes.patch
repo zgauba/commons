@@ -1,0 +1,73 @@
+diff --git a/commons/admin/admin.js b/commons/admin/admin.js
+index a81991a..a7d0bc3 100644
+--- a/commons/admin/admin.js
++++ b/commons/admin/admin.js
+@@ -34,7 +34,7 @@ el("langBtn").addEventListener("click", function(){
+ jcSetLang(jcLang());
+ paint();
+ jcHit("admin");
+-jcState().then(function(s){
++jcPageState().then(function(s){
+   if (TO_CATS) return;                     /* on its way to the Cats page: no second redirect, nothing drawn */
+   state = s;
+   /* a grant link survives sign-in / joining in this tab's storage (EAL): the way back never carries the token */
+diff --git a/commons/assets/api.js b/commons/assets/api.js
+index 54a81ec..f2c5938 100644
+--- a/commons/assets/api.js
++++ b/commons/assets/api.js
+@@ -246,7 +246,11 @@ function jcCode(msg){
+ 
+ function rpc(name, args){
+   return jcDb.rpc(name, args || {}).then(function(res){
+-    if (res.error) throw jcErr(jcCode(res.error.message), res.error);
++    if (res.error) {
++      var e = jcErr(jcCode(res.error.message), res.error);
++      e.status = res.status;                            /* BLK: 0 = no answer, 5xx = the server failed (jcUnreachable) */
++      throw e;
++    }
+     var d = res.data;
+     if (d && typeof d === "object" && !Array.isArray(d) && d.error != null) {
+       throw jcErr(jcCode(d.error), d);
+@@ -267,6 +271,12 @@ function jcErrText(e){
+ function jcState(){
+   return jcDb.auth.getSession().then(function(r){
+     var session = r.data && r.data.session;
++    /* BLK: the renewal failed on the server's side or never got there: the saved sign-in is kept, so this isn't signed out */
++    if (!session && r.error && r.error.name === "AuthRetryableFetchError") {
++      var un = jcErr("NETWORK", r.error);
++      un.status = r.error.status;
++      throw un;
++    }
+     if (!session) return { status: "signed_out" };
+     var email = session.user && session.user.email;
+     return rpc("jc_me_get").then(function(me){
+diff --git a/commons/assets/landing.js b/commons/assets/landing.js
+index 5e40ee9..b83edb7 100644
+--- a/commons/assets/landing.js
++++ b/commons/assets/landing.js
+@@ -423,7 +423,7 @@ function render(){
+   jcHelp(mode === "hub" ? "hub" : "start");   /* HLF: the ? (before the language button) and the footer Help go to this page's section */
+   jcFooter("", mode === "picker" ? jcT("fd_run_by") : "");
+   el("errbar").textContent = jcT("error_config");
+-  el("errbar").style.display = configFailed ? "block" : "none";
++  el("errbar").style.display = configFailed && mode ? "block" : "none";
+   renderAuth();
+   el("picker").hidden = mode !== "picker";
+   el("hub").hidden = mode !== "hub";
+@@ -442,6 +442,7 @@ function loadConfig(id){
+ }
+ 
+ function setMode(m){
++  jcWaitDone();
+   mode = m;
+   document.body.classList.toggle("mode-picker", m === "picker");
+   if (m === "hub") applyBrandTokens(cfgFor(hubCommunity).tokens);
+@@ -709,7 +710,7 @@ if (!hasStoredSession()) setMode("picker"); else render();
+ var listedLoaded = Promise.all(LISTED.map(loadConfig));
+ listedLoaded.then(function(){ if (mode === "picker") render(); });
+ jcHit("landing");
+-jcState().then(function(s){
++(mode ? jcState() : jcPageState()).then(function(s){
+   authStatus = s.status;
+   if (s.status === "member" && s.me && s.me.community) {
+     /* onboarding isn't finished until the home is claimed (wireframe band 02) */
