@@ -17,3 +17,9 @@ So the proof is the direct one: with no matching id on the page, the browser has
 
 ## Help pages
 None: nothing a resident does changes.
+
+## Code review (`code-reviewer`, head 3463948e)
+0 critical, 0 high, 0 medium, 1 low.
+| Finding | Disposition |
+|---|---|
+| LOW: contract rows 1 and 2 were missing the `\|` before "Pass:", so the result sat in the proof column | Fixed in the contract |
