@@ -43,7 +43,7 @@ for (const lang of ["en", "ar"]) {
     }
     // the line under the form: with the home, the owner reads it; never "Only the person who runs Commons"
     await expect(page.locator("#fbDisc")).toHaveText(t(lang, "fbr_disc_home").replace("{h}", t(lang, "home_villa").replace("{n}", "12")) + " " + t(lang, "fbr_who_owner"));
-    await expect(page.locator("#feedback")).not.toContainText(lang === "ar" ? "لا يقرؤها إلا" : "Only the person who runs Commons");
+    await expect(page.locator("#fbSec")).not.toContainText(lang === "ar" ? "لا يقرؤها إلا" : "Only the person who runs Commons");
     // No → sent with no contact at all
     await page.locator("#fbBody").fill("Dog park please");
     await page.locator("#fbSend").click();
@@ -132,7 +132,7 @@ for (const lang of ["en", "ar"]) {
     await mail.click();
     await wa.click();
     await page.locator("#fbWa").fill("+971 50 123-4567");
-    if (SHOTS) await page.locator("#feedback").screenshot({ path: path.join(SHOTS, `form-both-${lang}.png`) });
+    if (SHOTS) await page.locator("#fbSec").screenshot({ path: path.join(SHOTS, `form-both-${lang}.png`) });
     await page.locator("#fbBody").fill("Either way is fine");
     await page.locator("#fbSend").click();
     await expect(page.locator("#fbMsg")).toHaveText(t(lang, "fb_sent"));
@@ -145,7 +145,7 @@ for (const lang of ["en", "ar"]) {
     // the form for the side-by-side (row 8): WhatsApp picked, a request
     await page.locator('[data-fbcontact="whatsapp"]').click();
     await page.locator("#fbWa").fill("+971 50 123 4567");
-    if (SHOTS) await page.locator("#feedback").screenshot({ path: path.join(SHOTS, `form-${lang}.png`) });
+    if (SHOTS) await page.locator("#fbSec").screenshot({ path: path.join(SHOTS, `form-${lang}.png`) });
   });
 }
 
