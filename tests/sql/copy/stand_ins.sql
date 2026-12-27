@@ -2,10 +2,17 @@
 -- before the migrations. Only for the throwaway copy run.sh builds; never for a real project.
 --
 -- Tables, constraints, indexes and rights below were written out from the live catalog on 2026-12-27 (structure only,
--- no rows). compare_live.sh compares them with live every time, so a Supabase update shows up there; what is left out on
--- purpose is listed with its reason in known_differences.json.
+-- no rows). compare_live.sh compares the six auth and storage tables, auth.uid/role/jwt, the roles and who is a member of
+-- what with live every time; what is left out on purpose is listed with its reason in known_differences.json. The cron, net
+-- and vault stand-ins are simplified and NOT compared, apart from what signed-out and signed-in visitors may do with their tables.
 -- What a stand-in can't do: cron jobs are listed but never run, web calls are queued but never sent, and vault secrets are
 -- stored as plain text. See docs/rehearsals.md.
+
+do $guard$ begin
+  if current_setting('cluster_name') not in ('commons-rehearsal-copy', 'not-the-copy') then
+    raise exception 'REHEARSAL REFUSED: stand_ins.sql is only for the copy run.sh builds. Nothing was changed.';
+  end if;
+end $guard$;
 
 -- ===== roles: same names and powers as live. The suite runs as `postgres`, which is NOT a superuser on Supabase.
 create role postgres login createrole createdb bypassrls replication;
@@ -339,6 +346,7 @@ create function net.http_post(url text, body jsonb default '{}', params jsonb de
 returns bigint language sql as $$
   insert into net.http_request_queue (method, url, headers, body, timeout_milliseconds)
   values ('POST', $1, $4, convert_to($2::text, 'UTF8'), $5) returning id $$;
+grant usage on schema net to public;
 grant all on all tables in schema net to public;
 grant all on all sequences in schema net to public;
 

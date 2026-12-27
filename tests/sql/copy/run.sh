@@ -4,6 +4,7 @@
 #
 #   run.sh <temp folder> suite [--parts N] [--residents] [--times] [--probe]
 #   run.sh <temp folder> catalog
+#   run.sh <temp folder> apply          (self-test: what build_apply.sh prints is all or nothing, and gives up in time)
 #   run.sh <temp folder> guard          (self-test: a server WITHOUT the copy's mark must refuse a rehearsal)
 #
 # It builds a throwaway Postgres in that folder (no network port, only a socket file inside the folder), replays the repo's
@@ -13,6 +14,7 @@
 set -uo pipefail
 export LC_ALL=C PGCLIENTENCODING=UTF8   # the same on every machine
 T=$1; MODE=$2; shift 2
+case "$T" in /tmp/rhc.??????) ;; *) echo "run.sh: not a rehearsal folder: $T" >&2; exit 2 ;; esac   # it is deleted at the end
 PARTS=4; RESIDENTS=""; TIMES=""; PROBE=""
 while [ $# -gt 0 ]; do case "$1" in
   --parts) PARTS=$2; shift 2 ;; --residents) RESIDENTS=--residents; shift ;; --times) TIMES=1; shift ;; --probe) PROBE=1; shift ;;
@@ -50,15 +52,17 @@ case "$("$PG/postgres" --version 2>/dev/null)" in *" 17."*) ;; *) fail "no Postg
 started=$SECONDS
 # the mark the guard in build_dryrun.sh looks for (cluster_name): it can only be set when a server starts
 MARK=commons-rehearsal-copy; [ "$MODE" = guard ] && MARK=not-the-copy
-# same text sorting as live (ICU en-US); compare_live.sh checks it
+# same text sorting (ICU en-US) and time zone (UTC, whatever this Mac's is) as live; compare_live.sh checks both
 "$PG/initdb" -D "$T/data" -U supabase_admin -A trust -E UTF8 --locale=en_US.UTF-8 --locale-provider=icu --icu-locale=en-US \
   >"$T/log" 2>&1 || { tail -5 "$T/log" >&2; fail "could not create the copy"; }
-"$PG/pg_ctl" -D "$T/data" -l "$T/log" -w start -o "-c cluster_name=$MARK -c listen_addresses='' -k $T \
+"$PG/pg_ctl" -D "$T/data" -l "$T/log" -w start -o "-c cluster_name=$MARK -c timezone=UTC -c listen_addresses='' -k $T \
   -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c autovacuum=off" >/dev/null 2>&1 </dev/null \
   || { tail -5 "$T/log" >&2; fail "could not start the copy"; }
 psql_as() { local role=$1 db=$2; shift 2; "$PG/psql" -X -q -h "$T" -U "$role" -d "$db" -v ON_ERROR_STOP=1 "$@"; }
+# for anything that could hang: bash only acts on a stop signal while it waits, not while a command runs in front
+psql_wait() { psql_as "$@" >"$T/out" 2>&1 & wait $!; }
 
-psql_as supabase_admin postgres -1 -f "$SQL/copy/stand_ins.sql" >"$T/out" 2>&1 || { grep -m3 ERROR "$T/out" >&2; fail "the Supabase stand-ins did not load"; }
+psql_wait supabase_admin postgres -1 -f "$SQL/copy/stand_ins.sql" || { grep -m3 ERROR "$T/out" >&2; fail "the Supabase stand-ins did not load"; }
 
 # ===== the repo's migrations, except the ones under test
 # pg_cron and pg_net can't be installed here: their stand-ins are in stand_ins.sql, so those two lines are skipped
@@ -72,7 +76,7 @@ applied=0
 for f in "$MIGRATIONS"/*.sql; do
   name=$(basename "$f" .sql)
   case "$pending_names" in *" $name.sql "*) continue ;; esac
-  psql_as postgres postgres -1 -f "$f" >"$T/out" 2>&1 || { grep -m3 -E 'ERROR|DETAIL' "$T/out" | sed "s|$T/||" >&2; fail "migration $name.sql does not apply to the copy"; }
+  psql_wait postgres postgres -1 -f "$f" || { grep -m3 -E 'ERROR|DETAIL' "$T/out" | sed "s|$T/||" >&2; fail "migration $name.sql does not apply to the copy"; }
   echo "insert into supabase_migrations.schema_migrations (version, name) values ('${name%%_*}', '${name#*_}');"
   applied=$((applied + 1))
 done >"$T/history.sql"
@@ -106,6 +110,23 @@ if [ "$MODE" = guard ]; then
   others=$(grep 'ERROR: ' "$T/refused.out" | sed 1d | grep -vc 'current transaction is aborted'); [ "$others" = 0 ] || fail "$others statements ran after the refusal"
   cmp -s "$T/state1" "$T/state2" || fail "something changed"
   say "guard: refused at the first statement; $(wc -l <"$T/state1" | tr -d ' ') lines of structure and data the same before and after"
+  exit 0
+fi
+
+# ===== applying to live (contract row 7), tried here: clean, with one busy table, and with two busy tables one after the other
+if [ "$MODE" = apply ]; then
+  sh "$SQL/build_apply.sh" "${pending[0]}" >"$T/apply.sql" || fail "build_apply.sh refused the migration"
+  version=$(basename "${pending[0]}"); version=${version%%_*}
+  for d in clean one_busy two_busy; do "$PG/createdb" -h "$T" -U supabase_admin -O postgres -T postgres "$d" || fail "could not make $d"; done
+  hold() { psql_as postgres "$1" -c "begin; lock table $2 in access share mode; select pg_sleep($3); commit" >/dev/null 2>&1 & }
+  hold one_busy public.jc_homes 9; hold two_busy public.jc_homes 4; hold two_busy public.jc_pets 12; sleep 1
+  try() {
+    local s=$SECONDS
+    psql_as postgres "$1" -f "$T/apply.sql" >"$T/$1.out" 2>&1
+    echo "$1: $(grep -m1 -oE '(ERROR|FATAL): .*' "$T/$1.out" || echo applied), history rows $(psql_as postgres "$1" -At -c "select count(*) from supabase_migrations.schema_migrations where version = '$version'"), new columns $(psql_as postgres "$1" -At -c "select count(*) from pg_attribute where attname = 'planted' and not attisdropped"), gave up or finished within 8 s: $([ $((SECONDS - s)) -le 8 ] && echo yes || echo no)" >"$T/$1.said"
+  }
+  try clean & a=$!; try one_busy & b=$!; try two_busy & c=$!; wait $a $b $c
+  cat "$T"/clean.said "$T"/one_busy.said "$T"/two_busy.said >&2
   exit 0
 fi
 

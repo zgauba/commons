@@ -8,17 +8,17 @@ a **copy** that is built for each run and deleted afterwards. The copy has the s
 |---|---|---|
 | `tests/sql/rehearse.sh [migration.sql ...]` | Builds the copy, applies the migration, runs all tests, says `REHEARSAL PASS` or `REHEARSAL FAIL`. Under a minute | No |
 | `tests/sql/compare_live.sh [--without migration.sql ...]` | Checks that live and the copy are the same, says `COMPARISON PASS` or `COMPARISON FAIL`. About 8 seconds | Reads its structure only: no resident rows, no lock that can hold up a sign-in |
-| `tests/sql/rehearse_selftest.sh` | Plants faults and checks they are caught. Run it after changing any of these scripts. About 2 minutes | No |
+| `tests/sql/build_apply.sh migration.sql` | Prints what is sent to live to apply a migration (step 3). Prints nothing if anything is wrong with the file | No |
+| `tests/sql/rehearse_selftest.sh` | Plants faults and checks they are caught. Run it after changing any of these scripts. About 3 minutes | No |
 
 The copy runs on the Mac mini, so it must be on and reachable (`ssh macmini`). On any Mac with Postgres 17, add `--here`.
 
 ## Changing the live database, step by step
 
-Run these from your checkout. `V` is the migration's file name without `.sql`:
+Run these from the checkout that has the migration (a worktree is fine). `M` is the migration's **full** path, because step 3 sends it from another folder:
 
 ```bash
-V=20270101120000_example
-M=supabase/commons/migrations/$V.sql
+M=$PWD/supabase/commons/migrations/20270101120000_example.sql
 ```
 
 1. **Rehearse.** Must end in `REHEARSAL PASS`.
@@ -34,18 +34,22 @@ M=supabase/commons/migrations/$V.sql
    ```
    - A fail here means someone changed live by hand, or this checkout is behind `main`. Sort that out first: the rehearsal
      tested something other than live.
-3. **Apply**, from the main checkout (the only one linked to live). One transaction, with its history row. It gives up after **5 seconds** of waiting for a lock.
+3. **Apply.** One transaction, with its history row. It gives up after **5 seconds** of waiting for a lock, and after **7 seconds** in all.
    ```bash
-   cat supabase/.temp/project-ref     # main checkout; must say qrpxfssdeeuzmsmlbtbu
-   { echo "begin;"; echo "set local lock_timeout = '5s';"; cat $M
-     echo "insert into supabase_migrations.schema_migrations (version, name, statements)"
-     echo "values ('${V%%_*}', '${V#*_}', array[]::text[]);"; echo "commit;"; } > /tmp/apply-$V.sql
-   supabase db query --linked -f /tmp/apply-$V.sql
+   F=$(mktemp) && tests/sql/build_apply.sh "$M" > "$F" && (cd /Users/zeegauba/code/commons \
+     && grep -qx qrpxfssdeeuzmsmlbtbu supabase/.temp/project-ref \
+     && env -u SUPABASE_PROJECT_ID -u SUPABASE_WORKDIR supabase db query --linked -f "$F")
    ```
+   - Each `&&` matters: if one step fails, nothing is sent. The brackets matter too: step 4 must run from this checkout, not the main one. The main checkout is the only one linked to live.
    - Why 5 seconds: while a change waits for a busy table, everyone after it waits too, sign-ins included.
-   - `canceling statement due to lock timeout` means nothing was applied. Wait a minute and run it again. Never raise the limit;
-     after three tries, pick a quieter moment. The migration itself must not set a longer one.
-   - The limit covers waiting only. A migration that rewrites a big table holds its lock until it is done, so split that work up.
+   - Why 7 in all: the 5 seconds count again for each table, and the app's own requests give up after 8.
+   - `canceling statement due to lock timeout`, `transaction timeout` or a dropped connection: most likely nothing was applied. Step 4 and
+     the history row say for sure. Wait a minute and run it again. Never raise the limit;
+     after three tries, pick a quieter moment. A migration may set a shorter `lock_timeout`. One that leaves a longer
+     limit in place, or ends the transaction itself, is refused at the rehearsal. Never lift a limit and put it back: that is not seen.
+   - A migration that creates or changes a role rehearses in about 3 minutes, because the parts then wait for each other.
+     Leave `lock_timeout` out of it, and out of any migration rehearsed with it, or that wait fails; the live apply sets its 5 seconds anyway.
+   - A migration that needs more than 7 seconds of work must be split up.
 4. **Compare after.** This replaces running the tests on live again. Must end in `COMPARISON PASS`.
    ```bash
    tests/sql/compare_live.sh
@@ -58,7 +62,7 @@ is no way to switch that off.
 
 ## When a data probe is needed
 
-The copy starts empty, so a migration that updates, moves or deletes **existing rows**, or adds a rule that existing rows
+The copy starts without residents, so a migration that updates, moves or deletes **existing rows**, or adds a rule that existing rows
 might break, can pass there and still fail or do the wrong thing on live. For those, write two small files in `tests/sql/probes/`:
 
 - `<name>_before.sql` adds made-up rows as they look today.
@@ -76,6 +80,7 @@ tests/sql/rehearse.sh --before tests/sql/probes/<name>_before.sql --after tests/
 ## When something fails
 
 - **Rehearsal:** the message names the part, the file and the check. Fix the cause and run it again.
+- **Before you save a failing comparison in this public repo, read it.** Keys of the usual shapes, emails and passwords in web addresses are hidden, but it shows what someone typed into live.
 - **Comparison:** each difference shows live's version and the copy's. Function bodies and job commands show only as a
   fingerprint; to see one, read it on live with `pg_get_functiondef`.
   - The repo is right → bring live back to it with a migration.
@@ -90,7 +95,10 @@ tests/sql/rehearse.sh --before tests/sql/probes/<name>_before.sql --after tests/
 | Web calls really go out (emails, phone notifications) | They are queued, never sent | A real test message after the apply |
 | Secrets are encrypted | The copy keeps its made-up ones as plain text | Supabase's own vault; don't change how it is used without checking live |
 | Residents' real rows fit the change | The copy is empty | A data probe, plus a read-only count on live first |
-| How long it takes on live's data | Same reason | The 5-second limit, and splitting up big changes |
+| A change that depends on a community's switches as they are now | Communities come from the migrations; switches changed in the app since are only on live | Read them on live first, or a data probe |
+| How long it takes on live's data | The copy is empty | The 5- and 7-second limits, and splitting up big changes |
+| That the app may run a function's `update` or `delete` | Supabase refuses one without a `where` when the app calls it; the tests are not refused | Always write a `where` (`where true` for every row) |
+| Time limits on the app's calls (3 s signed out, 8 s signed in) | Tests don't sign in through the API | Supabase's query statistics after the apply |
 | Supabase's API, sign-in and file services | Only the database is copied | The app's own tests and a look at commons.ae |
 | What Supabase's hosting refuses | `postgres` can do slightly more with the file tables on the copy | The apply is one transaction: a refusal changes nothing |
 

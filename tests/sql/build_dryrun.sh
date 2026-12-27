@@ -7,6 +7,7 @@
 # Usage:  build_dryrun.sh [--part K/N] [--residents] [migration.sql ...]
 #         build_dryrun.sh --probe [--before F]... [--after F]... [--around SLICE] [migration.sql ...]
 #         build_dryrun.sh --list [--part K/N]      only print the test files, one per line
+#         build_dryrun.sh --check FILE...          only check that no file ends or starts a transaction itself
 #         (no migrations = test the schema as it is)
 # --part K/N: part K of N. The test files are shared out by how long each takes (slice_times.txt), so the parts finish at
 #   about the same time; a file that isn't in slice_times.txt counts as 3 s. Every file is in exactly one part and keeps its
@@ -38,7 +39,7 @@ elif [ "$rc" -ne 1 ]; then
   die "the real-community check could not read the test files (grep exit $rc)"
 fi
 
-part=""; residents=""; probe=""; before=""; after=""; around=""; list=""
+part=""; residents=""; probe=""; before=""; after=""; around=""; list=""; check=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --part) part=$2; shift 2 || die "--part needs K/N" ;;
@@ -48,6 +49,7 @@ while [ $# -gt 0 ]; do
     --after) after="$after $2"; shift 2 || die "--after needs a file" ;;
     --around) around=$2; shift 2 || die "--around needs a slice file" ;;
     --list) list=1; shift ;;
+    --check) check=1; shift ;;
     -*) die "unknown option $1" ;;
     *) break ;;
   esac
@@ -55,6 +57,16 @@ done
 [ -n "$probe" ] || [ -z "$before$after$around" ] || die "--before, --after and --around go with --probe"
 [ -z "$probe" ] || [ -z "$part$residents$list" ] || die "--probe is a run of its own, without --part, --residents or --list"
 for f in $before $after $around "$@"; do [ -r "$f" ] || die "can't read $f"; done
+
+# Everything runs inside one transaction: the guard and the roll-back here, the history row in build_apply.sh. A file that
+# says commit; (or begin; or rollback;) itself would step out of it. This catches the usual spellings before anything runs;
+# copy/still_inside.sql catches the rest when it runs.
+for f in "$dir"/*.sql $before $after $around "$@"; do
+  if own=$(sed 's/--.*//' "$f" | grep -niE '(^|;)[[:space:]]*((begin|start transaction|commit|rollback|abort)([[:space:]]+(transaction|work|and chain|and no chain))*|end[[:space:]]+(transaction|work))[[:space:]]*;'); then
+    die "$(basename "$f") starts or ends a transaction itself, line $own"
+  fi
+done
+if [ -n "$check" ]; then exit 0; fi
 
 # 00_grants first, then the slices in the order the shell lists them
 tests=$(cd "$dir" && ls 00_grants.test.sql s[0-9]*_*.test.sql)
@@ -100,17 +112,27 @@ echo "create temp table jc_test_fndefs_before as select p.oid::regprocedure::tex
 echo "  p.proacl::text acl, p.proconfig, p.prosecdef, p.provolatile, p.prorettype::regtype::text rettype"
 echo "  from pg_proc p where p.oid = to_regprocedure('public.jc_me_get()');"
 
+# the migrations under test, each checked right after it ran; the tests run without limits. The lock limit is long here: the
+# parts share one server, so when a migration creates or changes a role each part waits for the one before to finish.
+migrations() {
+  [ $# -gt 0 ] || return 0
+  echo "set local lock_timeout = '14min'; set local transaction_timeout = '14min';"
+  echo "do \$\$ begin perform set_config('rhc.xact', pg_current_xact_id()::text, true), set_config('rhc.limit', current_setting('transaction_timeout'), true), set_config('rhc.lock', current_setting('lock_timeout'), true); end \$\$;"
+  for m in "$@"; do include migration "$m"; cat "$dir/copy/still_inside.sql"; done
+  echo "set local lock_timeout = 0; set local transaction_timeout = 0;"
+}
+
 fixtures="$dir/01_fixtures.sql"   # every part: any slice may call its helpers
 shim="$dir/00_cgt_shim.sql"       # CGT: old signup-class names → the gated _v2 RPCs, test-only (see the file)
 if [ -n "$probe" ]; then
   include helper "$fixtures"
   for f in $before; do include before "$f"; done
-  for m in "$@"; do include migration "$m"; done
+  migrations "$@"
   include helper "$shim"
   if [ -n "$around" ]; then include test "$around"; fi
   for f in $after; do include after "$f"; done
 else
-  for m in "$@"; do include migration "$m"; done
+  migrations "$@"
   include helper "$shim"
   if [ -n "$residents" ]; then include helper "$residents"; fi
   # the order the suite has always had: 00_grants, the fixtures, the slices

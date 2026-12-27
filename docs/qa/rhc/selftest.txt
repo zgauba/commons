@@ -34,8 +34,47 @@ Row 4: it fails when it should
           FAIL: only 175 checks ran; the suite has at least 4289
   ok    a test file that no part runs
           FAIL: not every test file ran exactly once (< never ran, > ran again)
+  ok    a migration that ends the transaction itself
+          FAIL: could not put part 1 together
+  ok    a migration that ends the transaction with a plain end;
+          part1 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it ends the transaction it runs in, so a failure halfway could not be undone
+          part2 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it ends the transaction it runs in, so a failure halfway could not be undone
+          part3 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it ends the transaction it runs in, so a failure halfway could not be undone
+          part4 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it ends the transaction it runs in, so a failure halfway could not be undone
+          FAIL: the rehearsal did not pass
+  ok    a migration that waits for a lock without limit
+          part1 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it waits longer than 5 s for a lock (set local lock_timeout to 5s or less, or leave it out)
+          part2 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it waits longer than 5 s for a lock (set local lock_timeout to 5s or less, or leave it out)
+          part3 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it waits longer than 5 s for a lock (set local lock_timeout to 5s or less, or leave it out)
+          part4 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it waits longer than 5 s for a lock (set local lock_timeout to 5s or less, or leave it out)
+          FAIL: the rehearsal did not pass
+  ok    a migration that creates a role is not refused for waiting
+          FAIL: only 175 checks ran; the suite has at least 4289
+  ok    and the parts did wait for each other
+  ok    a migration that lifts the limit on the whole apply
+          part1 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it changes the time limit on the whole apply (transaction_timeout)
+          part2 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it changes the time limit on the whole apply (transaction_timeout)
+          part3 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it changes the time limit on the whole apply (transaction_timeout)
+          part4 FAILED in migration: 20990101000008_inside.sql:
+          ERROR:  MIGRATION REFUSED: it changes the time limit on the whole apply (transaction_timeout)
+          FAIL: the rehearsal did not pass
+  ok    the copy keeps live's time zone, not this Mac's
+          part2 FAILED in test: s98_planted.test.sql:
+          ERROR:  FAIL PLANTED zone is UTC
+          FAIL: the rehearsal did not pass
 Row 5: the comparison sees a planted difference
-  ok    two equal databases compare as equal: COMPARISON PASS: 2119 items the same, 0 known differences, 0 unexplained
+  ok    two equal databases compare as equal: COMPARISON PASS: 2134 items the same, 0 known differences, 0 unexplained
   ok    caught column: public.jc_homes.planted
   ok    caught table: public.jc_pets
   ok    caught constraint: public.jc_feedback jc_feedback_body_check
@@ -47,21 +86,48 @@ Row 5: the comparison sees a planted difference
   ok    caught function: public.jc_is_owner()
   ok    caught scheduled job: jc-pets-purge
   ok    caught table: public.jc_accounts
+  ok    caught photo folder: pet-photos
+  ok    caught role: planted_login
+  ok    caught role member: planted_login in service_role
+  ok    caught function: extensions.planted_elsewhere()
+  ok    caught role member: postgres in planted_login
+  ok    caught role: postgres
+  ok    caught function: public.planted_hook()
+  ok    caught trigger: public.jc_pets planted_hook
+  ok    caught constraint: public.jc_homes planted_key
+  ok    a trigger's function is named, its argument is not
+  ok    both planted keys are reported and hidden
   ok    and nothing else
-  ok    a cut-off answer is refused: COMPARISON FAIL: the live catalog is incomplete (2118 lines)
+  ok    a cut-off answer is refused: COMPARISON FAIL: the live catalog is incomplete (2133 lines)
   ok    a known difference that changed again is reported
+  ok    a known difference that is gone is reported
+Row 7: applying is all or nothing, and gives up in time
+  ok    no file name: refused, nothing printed (build_apply.sh: no such file, or it is empty: )
+  ok    a file that isn't there: refused, nothing printed (build_apply.sh: no such file, or it is empty: plant/20990101000099_missing.sql)
+  ok    an empty file: refused, nothing printed (build_apply.sh: no such file, or it is empty: plant/20990101000004_empty.sql)
+  ok    a file name without a version: refused, nothing printed (build_apply.sh: the file name must look like 20270101120000_example.sql: plant/no_version.sql)
+  ok    a migration that commits: refused, nothing printed (build_dryrun.sh: 20990101000003_commits.sql starts or ends a transaction itself, line 2:COMMIT;)
+  ok    every migration in the repo is accepted (94)
+  ok    a migration that lifts its lock limit is undone, nothing recorded
+  ok    a migration that rolls itself back is not recorded
+  ok    clean: applied, history rows 1, new columns 2, gave up or finished within 8 s: yes
+  ok    one_busy: ERROR:  canceling statement due to lock timeout, history rows 0, new columns 0, gave up or finished within 8 s: yes
+  ok    two_busy: FATAL:  terminating connection due to transaction timeout, history rows 0, new columns 0, gave up or finished within 8 s: yes
 Row 6: a server without the copy's mark refuses a rehearsal
-  ok    guard: refused at the first statement; 3078 lines of structure and data the same before and after
+  ok    guard: refused at the first statement; 3093 lines of structure and data the same before and after
           ERROR:  REHEARSAL REFUSED: this is not the rehearsal copy. Nothing was changed. Run: tests/sql/rehearse.sh [migration.sql ...]
 Row 2: it opens no connection to live
-  ok    no live address, login or web address in rehearse.sh build_dryrun.sh copy/run.sh copy/on_copy.sh copy/stand_ins.sql
+  ok    no live address, login or web address in rehearse.sh build_dryrun.sh build_apply.sh copy/run.sh copy/on_copy.sh copy/stand_ins.sql
 Row 9: nothing left behind
+  ok    the runner refuses a folder that isn't a rehearsal's
   ok    after the failures above: no folder and no server left
   ok    no network port was opened while it ran
   ok    a stopped command ends as a failure (exit 130)
   ok    after a stopped command: no folder and no server left
   ok    a killed command ends as a failure (exit 137)
   ok    after a killed command: no folder and no server left
+  ok    a migration hangs (waiting on the copy for 2 s)
+  ok    after stopping a migration that hangs: no folder and no server left
   ok    a dropped connection ends as a failure (exit 1)
   ok    after a dropped connection: no folder and no server left
   ok    the nightly backup's files and schedule are unchanged

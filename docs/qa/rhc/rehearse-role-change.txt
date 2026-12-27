@@ -1,0 +1,9 @@
+rehearsing on macmini: 1 migration(s) under test
+copy built in 3 s: 94 migrations applied, 1 under test
+people in it before the tests: accounts 0, homes 0, pets 0
+part1: 766 checks passed, 118 s
+part2: 1427 checks passed, 40 s
+part3: 859 checks passed, 78 s
+part4: 1237 checks passed, 158 s
+4289 checks passed: 81 test files, each in exactly one of 4 parts; tests 161 s, everything 164 s
+REHEARSAL PASS

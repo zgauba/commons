@@ -1,11 +1,11 @@
 $ tests/sql/compare_live.sh --without supabase/commons/migrations/20261226140000_pn_parcel_alert.sql
 (this migration IS on live, so leaving it out must fail and list what it added or changed)
-copy built in 3 s: 93 migrations applied, 1 under test
+copy built in 2 s: 93 migrations applied, 1 under test
 people in it before the tests: accounts 0, homes 0, pets 0
-live (qrpxfssdeeuzmsmlbtbu) and the copy, 2026-12-27 05:15 +04, without 20261226140000_pn_parcel_alert.sql
-Compared: access rule 2, column 707, constraint 548, default rights 4, event trigger 6, extension 7, function 342, index 222, role 6, scheduled job 16, schema 2, sequence 14, setting 2, supabase column 97, supabase constraint 21, supabase index 43, supabase ta
+live (qrpxfssdeeuzmsmlbtbu) and the copy, 2026-12-27 10:49 +04, without 20261226140000_pn_parcel_alert.sql
+Compared: access rule 2, column 707, constraint 548, default rights 4, event trigger 6, extension 7, function 342, index 222, photo folder 1, role 6, role member 13, scheduled job 16, schema 2, sequence 14, setting 4, supabase column 97, supabase constraint 21, supabase index 43, supabase table 6, table 70, table elsewhere 1, trigger 22, visitors' rights 3
 
-Known differences: 20
+Known differences: 26
 Supabase's own housekeeping: after a schema change these tell its API to reload, or give its add-ons their rights again. They don't touch Commons' tables or functions, and the copy has no API.
   - event trigger: issue_graphql_placeholder
   - event trigger: issue_pg_cron_access
@@ -18,10 +18,18 @@ Supabase's own add-ons (scheduled runs, web calls, encrypted secrets, query stat
   - extension: pg_net
   - extension: pg_stat_statements
   - extension: supabase_vault
+Supabase's own service sign-ins (file service, live updates, and the one its command-line tool makes for us), which the copy doesn't have. No Commons role is among them.
+  - role member: cli_login_postgres in postgres
+  - role member: supabase_realtime_admin in anon
+  - role member: supabase_realtime_admin in authenticated
+  - role member: supabase_realtime_admin in service_role
+  - role member: supabase_storage_admin in authenticator
 The nightly backup's sign-in: its password was set by hand on live when the backup was set up and is never in the repo, so on the copy this role can't sign in. Its rights are compared and match.
   - role: jc_backup_reader
 On live, Supabase lets `postgres` put access rules on the file tables through its own add-on. On the copy the same needs membership of the role that owns them. The rules themselves are compared and match.
   - role: postgres
+How long a sign-in token lasts, which Supabase writes on its own database. Only the setting's name is read.
+  - setting: set on the database
 Supabase's own rules for its file-version and file-expiry settings and for the length of a bucket's name. Commons uses none of those settings and only a migration makes a bucket.
   - trigger: storage.buckets enforce_bucket_name_length_trigger
   - trigger: storage.buckets enforce_versioning_status_transition
@@ -34,28 +42,28 @@ Supabase's own rules for its file-version and file-expiry settings and for the l
 
 UNEXPLAINED differences: 30
 - column: public.jc_parcel_alerts.closed_at
-    live: timestamp with time zone
+    live: #7 timestamp with time zone
     copy: not there
 - column: public.jc_parcel_alerts.community_id
-    live: text not null
+    live: #2 text not null
     copy: not there
 - column: public.jc_parcel_alerts.created_at
-    live: timestamp with time zone not null default now()
+    live: #6 timestamp with time zone not null default now()
     copy: not there
 - column: public.jc_parcel_alerts.from_home_id
-    live: uuid not null
+    live: #3 uuid not null
     copy: not there
 - column: public.jc_parcel_alerts.id
-    live: uuid not null default gen_random_uuid()
+    live: #1 uuid not null default gen_random_uuid()
     copy: not there
 - column: public.jc_parcel_alerts.sender
-    live: uuid
+    live: #5 uuid
     copy: not there
 - column: public.jc_parcel_alerts.to_home_id
-    live: uuid not null
+    live: #4 uuid not null
     copy: not there
 - column: public.jc_parcel_alerts.whatsapp
-    live: text
+    live: #8 text
     copy: not there
 - constraint: public.jc_parcel_alerts jc_parcel_alerts_check
     live: CHECK (((whatsapp IS NULL) OR ((whatsapp ~ '^\+[1-9][0-9]{7,14}$'::text) AND (closed_at IS NULL) AND (sender IS NOT NULL))))
@@ -85,20 +93,20 @@ UNEXPLAINED differences: 30
     live: returns integer args() plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=TimeZone=UTC; search_path=public, pg_temp may call: postgres=EXECUTE body=3c694677e332b4a31bf57b8f49f2d4c3
     copy: returns integer args() plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=TimeZone=UTC; search_path=public, pg_temp may call: postgres=EXECUTE body=25163e9d1dae816b787f505d7098dd62
 - function: public.jc_home_for_me()
-    live: returns jsonb args() plpgsql SECURITY-DEFINER volatile=s strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: authenticated=EXECUTE postgres=EXECUTE service_role=EXECUTE body=ff9208013c1910f7c43
-    copy: returns jsonb args() plpgsql SECURITY-DEFINER volatile=s strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: authenticated=EXECUTE postgres=EXECUTE service_role=EXECUTE body=02d7a37aa9a8a810e12
+    live: returns jsonb args() plpgsql SECURITY-DEFINER volatile=s strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: authenticated=EXECUTE postgres=EXECUTE service_role=EXECUTE body=ff9208013c1910f7c43a7f3349eff40b
+    copy: returns jsonb args() plpgsql SECURITY-DEFINER volatile=s strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: authenticated=EXECUTE postgres=EXECUTE service_role=EXECUTE body=02d7a37aa9a8a810e123a9d9d5485a82
 - function: public.jc_parcel_got(uuid)
-    live: returns jsonb args(p_id uuid) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: authenticated=EXECUTE postgres=EXECUTE body=8f1201f523c9f99ad28399a2eee1aa3
+    live: returns jsonb args(p_id uuid) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: authenticated=EXECUTE postgres=EXECUTE body=8f1201f523c9f99ad28399a2eee1aa3c
     copy: not there
 - function: public.jc_parcel_send(text,text,text,text,text)
-    live: returns jsonb args(p_village text, p_type text, p_building text, p_number text, p_whatsapp text DEFAULT NULL::text) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp
+    live: returns jsonb args(p_village text, p_type text, p_building text, p_number text, p_whatsapp text DEFAULT NULL::text) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: authenticated=EXECUTE postgres=EXECUTE body=f4e69b64db1d9cc5b661e841fd477919
     copy: not there
 - function: public.jc_parcel_undo(uuid)
-    live: returns jsonb args(p_id uuid) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: authenticated=EXECUTE postgres=EXECUTE body=10254499e0c4fb5f1bce59f60314e8c
+    live: returns jsonb args(p_id uuid) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: authenticated=EXECUTE postgres=EXECUTE body=10254499e0c4fb5f1bce59f60314e8ce
     copy: not there
 - function: public.jc_push_claim(integer)
-    live: returns jsonb args(p_limit integer) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: postgres=EXECUTE service_role=EXECUTE body=3400776597e39c9e89c4e49d2c
-    copy: returns jsonb args(p_limit integer) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: postgres=EXECUTE service_role=EXECUTE body=506e8a04ce152aa264cf225c23
+    live: returns jsonb args(p_limit integer) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: postgres=EXECUTE service_role=EXECUTE body=3400776597e39c9e89c4e49d2cf8e438
+    copy: returns jsonb args(p_limit integer) plpgsql SECURITY-DEFINER volatile=v strict=false parallel=u leakproof=false kind=f owner=postgres settings=search_path=public, pg_temp may call: postgres=EXECUTE service_role=EXECUTE body=506e8a04ce152aa264cf225c23289e56
 - index: public.jc_parcel_alerts public.jc_parcel_alerts_from
     live: CREATE INDEX jc_parcel_alerts_from ON public.jc_parcel_alerts USING btree (from_home_id, created_at)
     copy: not there

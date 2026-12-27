@@ -1,0 +1,25 @@
+RHC row 6: a rehearsal file sent to the live database, 2026-12-27 (run once, by the main session)
+
+The file: tests/sql/build_dryrun.sh > row6.sql. Its first statements:
+begin;
+do $guard$ begin
+  if current_setting('cluster_name') is distinct from 'commons-rehearsal-copy' then
+    raise exception 'REHEARSAL REFUSED: this is not the rehearsal copy. Nothing was changed. Run: tests/sql/rehearse.sh [migration.sql ...]'
+      using hint = 'Rehearsals never run on the live database (docs/rehearsals.md).';
+  end if;
+end $guard$;
+
+Live before:
+tables 70, functions 339, migrations 94, scheduled jobs 16; accounts, homes, communities and pets counted too (the numbers are not published)
+COMPARISON PASS: 2117 items the same, 20 known differences, 0 unexplained
+
+supabase db query --linked -f row6.sql   (exit 1)
+unexpected status 400: {"message":"Failed to run sql query: ERROR:  P0001: REHEARSAL REFUSED: this is not the rehearsal copy. Nothing was changed. Run: tests/sql/rehearse.sh [migration.sql ...]\nHINT:  Rehearsals never run on the live database (docs/rehearsals.md).\nCONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE\n"}
+
+Live after:
+tables 70, functions 339, migrations 94, scheduled jobs 16; accounts, homes, communities and pets counted too (the numbers are not published)
+COMPARISON PASS: 2117 items the same, 20 known differences, 0 unexplained
+
+Counts identical. The two comparisons differ only in the copy's own build time.
+
+(The comparison has since been made stricter; its current result is in compare-live.txt.)

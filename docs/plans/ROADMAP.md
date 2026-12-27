@@ -44,11 +44,13 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
 **Must be done before launch, found on Zeeshan's phone 2026-12-26** (Zeeshan: "yes on both fixes"):
-- **RHC: database rehearsals run on a separate copy, never on the live database once residents have joined.** A rehearsal holds
-  a lock on `auth.users` for a minute or two when the migration under test references it. At 11:45 his phone's sign-in renewal waited 35 s,
-  failed (504) and signed him out. Until RHC is built: no rehearsal while anyone is testing.
+- ~~**RHC: database rehearsals run on a separate copy, never on the live database.**~~ ✓ done 2026-12-27 (`docs/plans/RHC-contract.md`).
+  A rehearsal held a lock on `auth.users` for a minute or two; at 11:45 on 2026-12-26 Zeeshan's sign-in renewal waited 35 s, failed (504)
+  and signed him out. Now `tests/sql/rehearse.sh` runs on a throwaway copy on the Mac mini, a rehearsal sent to live is refused, and
+  live is checked with `tests/sql/compare_live.sh`. Steps: `docs/rehearsals.md`.
 - **BLK: no blank page while the sign-in check is slow.** Every member page draws only its header and footer until `jcState()`
   answers. Show "Loading…", then a clear message with Try Again. Built right after PN.
+  ✓ **Built 2026-12-27** (`docs/plans/BLK-contract.md`), and a sign-in renewal the server fails no longer signs anyone out.
 - **NTAP: a notification tap must open its page when Commons is already open in the background** (iPhone; WebKit bug 263687).
   Being built 2026-12-26, goes live before PN.
 
@@ -543,7 +545,7 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
 - **✓ Checked on a real iPhone 2026-12-09 (Zee):** the first tap on a station dot with the map below the fold does
   not make the page jump. No app change needed.
 
-### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)  ·  **fixed in SN-2a** (`build_dryrun.sh --part 1|2`; `/db-rehearse` says how to split in any repo)
+### SQL dry run outgrew the API gateway  ·  harness  ·  found 2026-12-08 (IM-1)  ·  **closed by RHC 2026-12-27** (rehearsals no longer go through the gateway: `tests/sql/rehearse.sh`; before that, fixed in SN-2a with `build_dryrun.sh --part 1|2`)
 - The full `tests/sql/build_dryrun.sh` paste now takes > ~100 s via `supabase db query --linked` (HTTP 524). IM-1 ran
   it in two halves by hand (builder file order matters: `s6` unschedules a job `s13` needs). Make the builder emit the
   halves itself (or a `--part` flag) and update `/db-rehearse`, so every migration doesn't rediscover this.
@@ -766,7 +768,7 @@ No switch.
    Over budget → digests roll to the next day; password resets and invites are never held.
 10. **Measure it:** App Health shows emails sent per day by kind, plus any roll-over.
 
-**Sender addresses (Zeeshan 2026-12-19, agreed; sender name changed to "Commons" 2026-12-23):** digest from `Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Commons <account@commons.ae>`; never a `noreply@` address. The sender name is "Commons", not "Jubail Commons" (Zeeshan 2026-12-23: commons.ae serves any community, and Supabase's SMTP sender name is project-wide). `commons.ae` verified in Resend and Supabase Auth on Resend SMTP ✓ 2026-12-23 (Zeeshan: reset email received). Feedback email from `Commons <feedback@commons.ae>` with Reply-To `hello@commons.ae`, in the digest's look ✓ 2026-12-25 (FBM). Still on `onboarding@resend.dev`: the backup failure email (BKP-b, `ops/backup/commons-backup.sh`). Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
+**Sender addresses (Zeeshan 2026-12-19, agreed; sender name changed to "Commons" 2026-12-23):** digest from `Commons <digest@commons.ae>` with Reply-To `hello@commons.ae`; password reset from `Commons <account@commons.ae>`; never a `noreply@` address. The sender name is "Commons", not "Jubail Commons" (Zeeshan 2026-12-23: commons.ae serves any community, and Supabase's SMTP sender name is project-wide). `commons.ae` verified in Resend and Supabase Auth on Resend SMTP ✓ 2026-12-23 (Zeeshan: reset email received). Feedback email from `Commons <feedback@commons.ae>` with Reply-To `hello@commons.ae`, in the digest's look ✓ 2026-12-25 (FBM). Backup failure email from `Commons <backup@commons.ae>` (LGL). Digest look and the full per-module notification catalogue (every module on): mockup https://claude.ai/artifact/Dh78JVn6F2T7gZg3rTNA2x (Zeeshan 2026-12-19: "I love the mockup"; "what can be in the digest" agreed). Only the four Events push kinds are built; the other modules' kinds in the mockup are proposals, each confirmed at its module's `/plan-change`.
 
 **Built from these rules (each its own `/plan-change`):**
 - **Digest email** **(→ before launch, Zeeshan 2026-12-26, was after launch; weekly and staggered proposed, see NTF)** (rules 3, 5, 6, 9, 10): with Commons home v2's organizer to-dos, or its own PR. Needs
@@ -1218,8 +1220,8 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - ✓ Password-reset email tested end to end (Zeeshan 2026-12-23, sender `Commons <account@commons.ae>`).
 - **Password reset email gets the new email design**: after the feedback email is approved, before residents join (Zeeshan 2026-12-25: "Agree").
 - **Email (decision 2026-11-17, see "Email" above):**
-  - ✓ Verify **commons.ae in Resend** (done 2026-12-23). ✓ Feedback email moved off the test sender (FBM, 2026-12-25). Still
-    to do: the backup failure email, on `onboarding@resend.dev`, which only delivers to the account owner.
+  - ✓ Verify **commons.ae in Resend** (done 2026-12-23). ✓ Feedback email moved off the test sender (FBM, 2026-12-25). ✓ Backup failure email from
+    Commons <backup@commons.ae> (LGL).
   - ✓ **Supabase Auth → custom SMTP pointed at Resend** (done 2026-12-23: `account@commons.ae`, `smtp.resend.com:465`, sender name "Commons").
   - **Raise Supabase Auth's email rate limit** above the invite-burst peak (custom SMTP defaults to roughly
     30 / hour — confirm in the dashboard and write the chosen number here).
