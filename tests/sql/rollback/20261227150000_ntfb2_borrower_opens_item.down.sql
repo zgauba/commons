@@ -55,3 +55,4 @@ begin
          order by lo.state in ('requested', 'active') desc, lo.requested_at desc, lo.id limit 1) end));   -- a live one first
 end;
 $function$;
+delete from supabase_migrations.schema_migrations where version = '20261227150000';

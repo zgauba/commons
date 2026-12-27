@@ -584,7 +584,7 @@ test("the address a Marketplace or Borrow notification opens: that one listing o
 for (const [name, o, me] of [["the lender hasn't answered Still lending this?", { lending_lapsed: true }, MEMBER], ["the lender paused it", { paused: true }, MEMBER],
   ["the borrower has left their home", {}, MEMBER_NO_HOME]]) {
   test(`a return reminder opens the borrowed item when ${name}`, async ({ page }) => {
-    const l = Object.assign({ id: mkId(5), kind: "borrow", category: "tools_garden", title: "Pressure washer", price: null, created_at: "2026-12-01T06:00:00Z", lent: true,
+    const l = Object.assign({ id: mkId(5), kind: "borrow", category: "tools_garden", title: "Pressure washer", price: null, created_at: "2026-12-01T06:00:00Z", photos: ["market/x.jpg"], loan: { id: mkId(6) },
       home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567",
       my_request: { id: mkId(6), state: "active", requested_at: "2026-12-02T06:00:00Z", return_by: "2026-12-28" } }, o);
     const mk = marketBackend({ borrow: true, me, listings: [l] });
@@ -594,5 +594,25 @@ for (const [name, o, me] of [["the lender hasn't answered Still lending this?", 
     await expect(page.locator("#view h1")).toContainText("Pressure washer");
     await expect(page.locator("#mkBOut")).toContainText("You're borrowing this.");
     await expect(page.locator("#mkBOut")).toContainText("Return it to");
+    await expect(page.locator("#mkFacts")).toContainText("Lent");
+    await expect(page.locator("#mkReport, #mkBAsk, #mkWa")).toHaveCount(0);        // each would be refused
+    await expect(page.locator("#view button img, #view [data-view]")).toHaveCount(0);
+  });
+}
+
+for (const lang of ["en", "ar"]) for (const state of ["declined", "lent_elsewhere"]) {
+  test(`an answer opens an item that has left the board, and offers nothing that would be refused: ${state} (${lang})`, async ({ page }) => {
+    const l = { id: mkId(5), kind: "borrow", category: "tools_garden", title: "Pressure washer", price: null, created_at: "2026-12-01T06:00:00Z", paused: true,
+      home: { village: "seef-al-jubail", type: "villa", building: null, number: "40" }, contact: "+971501234567", my_request: { id: mkId(6), state, requested_at: "2026-12-02T06:00:00Z" } };
+    const mk = marketBackend({ borrow: true, me: MEMBER, listings: [l] });
+    await stubBackend(page, { rpc: Object.assign({}, mk.rpc, { jc_config_get: pushBackend(ALL_MODULES).rpc.jc_config_get }) });
+    await signIn(page);
+    await page.goto("marketplace/?listing=" + l.id);
+    await expect(page.locator("#view h1")).toContainText("Pressure washer");
+    if (lang === "ar") await page.locator("#langBtn").click();
+    await expect(page.locator("#mkBOff")).toHaveText(lang === "en" ? "It isn't available right now." : "هذا الغرض غير متاح حالياً.");
+    await expect(page.locator("#mkFacts")).toContainText(lang === "en" ? "Not available" : "غير متاح");
+    await expect(page.locator("#mkReport, #mkBAsk, #mkWa, #mkBDeclined, #mkBElsewhere")).toHaveCount(0);
+    if (process.env.SHOT_DIR) await page.locator("#view").screenshot({ path: `${process.env.SHOT_DIR}/off-${state}-${lang}.png` });
   });
 }

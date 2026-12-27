@@ -85,3 +85,17 @@ open it, and whoever was answered in the last 7 days can while they have a home.
 number is shown off the board. Tests: s82 M64 to M69 (16 checks), three in `push.spec.js`.
 The first draft started from an older body of `jc_market_get` and would have undone FBM's fix; the rehearsal stopped it (MG01). Rebuilt on the newest body.
 Rehearsal: PASS, 4,416 checks. Chromium `push` and all `marketplace` specs: 136 passed.
+
+### Reviews of the fix (at `e2f834b`)
+Security: 0 critical, 0 high, 0 medium, 2 low. Database: 0 critical, 0 high, 0 medium, 3 low. Code: 0 critical, 0 high, 1 medium, 2 new low.
+
+| Finding | From | Disposition |
+|---|---|---|
+| An item opened this way still offers Report and Ask to Borrow, which are refused, and reads "Available" | code (medium), database (low), security (note) | Fixed: the server says `off_board`; the page then shows "Not available" and one line, EN and AR, and no such button. Pictures `docs/qa/ntf-b/item-off-board-*.jpg` |
+| Photo paths are returned but storage refuses the files | all three (low) | Fixed: no photo paths off the board, so the page shows the usual placeholder. The storage rule stays as strict as it was |
+| The 7-day limit, no home, hidden after an answer, and "lent to someone else" weren't tested | security, database (low) | Fixed: M90 to M93, for both answers |
+| Someone removed from their home can read the item for as long as they hold it | security (low) | Accepted: they hold the lender's property and need to know whose it is. No number, no names |
+| The rollback left the history row | database (low) | Fixed |
+| The browser stand-in showed "Available" for a lent item | code (low) | Fixed, and the status is checked |
+
+After these: rehearsal PASS, 4,424 checks. Chromium `push` and `marketplace` specs: 140 passed. Rule checks green.

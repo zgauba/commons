@@ -440,7 +440,8 @@ begin
       msg := pg_temp.s82_do(b1, format('select jc_market_get(%L)', a));
       if msg is not null then raise exception 'FAIL M65 % after "%" does not open: %', r.kd, r.change, msg; end if;
       perform pg_temp.s82_as(b1); v := jc_market_get(a);
-      if v #>> '{my_request,id}' is distinct from r1::text or (r.change <> '' and v ? 'contact') then raise exception 'FAIL M66 % after "%": %', r.kd, r.change, v; end if;
+      if v #>> '{my_request,id}' is distinct from r1::text or (r.change <> '' and v ? 'contact')
+         or (v ? 'off_board') is distinct from (r.change <> '') or (r.change <> '' and (v ? 'photo' or v -> 'photos' <> '[]')) then raise exception 'FAIL M66 % after "%": %', r.kd, r.change, v; end if;
       -- nobody else gets in through it
       if r.change like 'update%' and pg_temp.s82_do(b2, format('select jc_market_get(%L)', a)) is distinct from 'NOT_FOUND' then raise exception 'FAIL M67 open to a neighbour after "%"', r.change; end if;
       if r.kd in ('borrow_due', 'borrow_overdue') then
@@ -456,6 +457,26 @@ begin
   r1 := pg_temp.s82_out(ln, b1, now() - interval '3 days', day + 1); select listing_id into a from jc_market_loans where id = r1;
   update jc_market_listings set hidden_at = now(), hidden_reason = 'reports' where id = a;
   if pg_temp.s82_do(b1, format('select jc_market_get(%L)', a)) is distinct from 'NOT_FOUND' then raise exception 'FAIL M69 a hidden item opens'; end if;
+  -- an answer opens a paused item for 7 days, to someone with a home, and never a hidden one; "lent to someone else" like a decline
+  foreach s in array array['declined', 'lent_elsewhere'] loop
+    a := pg_temp.s82_put(ln, 'borrow', interval '20 days');
+    insert into jc_market_loans (id, listing_id, community_id, borrower, state, requested_at, decided_at)
+    values (gen_random_uuid(), a, 'testville82', b2, s, now() - interval '8 days', now() - interval '6 days 23 hours');
+    update jc_market_listings set paused_at = now(), paused_why = 'lender' where id = a;
+    if pg_temp.s82_do(b2, format('select jc_market_get(%L)', a)) is not null then raise exception 'FAIL M90 % in the last 7 days', s; end if;
+    begin
+      delete from jc_home_members where user_id = b2;
+      if pg_temp.s82_do(b2, format('select jc_market_get(%L)', a)) is distinct from 'NO_HOME' then raise exception 'FAIL M91 % without a home', s; end if;
+      raise exception 's82_undo';
+    exception when others then if sqlerrm <> 's82_undo' then raise; end if;
+    end;
+    update jc_market_listings set hidden_at = now(), hidden_reason = 'reports' where id = a;
+    if pg_temp.s82_do(b2, format('select jc_market_get(%L)', a)) is distinct from 'NOT_FOUND' then raise exception 'FAIL M92 % and hidden', s; end if;
+    update jc_market_listings set hidden_at = null, hidden_reason = null where id = a;
+    update jc_market_loans set decided_at = now() - interval '7 days 1 minute' where listing_id = a;
+    if pg_temp.s82_do(b2, format('select jc_market_get(%L)', a)) is distinct from 'NOT_FOUND' then raise exception 'FAIL M93 % after 7 days', s; end if;
+    k := k + 4;
+  end loop;
   k := k + 1;
 
   -- ================= row 5: what the sender gets =================

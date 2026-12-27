@@ -311,10 +311,10 @@ var VIEWS = {
     var from = [homeLabel(l.home), villageText(l.village || (hObj(l.home) && l.home.village))].filter(Boolean).join(" · ");
     var facts = [[jcT(lend ? "mk_f_status" : "mk_f_price"), priceText(l)], [jcT("mk_f_category"), catText(l.category)]];
     if (from) facts.push([jcT("mk_f_from"), from]);
-    if (freshText(l)) facts.push([jcT("mk_f_listed"), freshText(l)]);
+    if (freshText(l) && l.off_board !== true) facts.push([jcT("mk_f_listed"), freshText(l)]);
     b += jcFactsHtml(facts, "mkFacts");
     if (own) b += lend ? bOwnerHtml(l) : ownerHtml(l) + (shareOn(l) ? shareHtml(l) : '');
-    else if (lend) b += bVisitorHtml(l) + reportHtml(l);
+    else if (lend) b += bVisitorHtml(l) + (l.off_board === true ? '' : reportHtml(l));   /* NTF-b2: off the board, a report is refused */
     else {
       /* D6 (positive copy): who to message, then the button. The link is set as an attribute below. */
       var home = homeLabel(l.home);

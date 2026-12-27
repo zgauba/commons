@@ -2,7 +2,7 @@
 -- NTF-b2: every Borrow notification opens its item (docs/plans/NTF-b-contract.md row 6). jc_market_get refused the person
 -- holding an item when the lender hadn't answered "Still lending this?" for 14 days, had paused it or left, or when the
 -- borrower had left their home, though "Return it tomorrow" and "It's overdue" are sent then. One new body, same signature and
--- grants; no number is shown off the board (contact still needs jc_market_visible). Nothing in a table changes.
+-- grants, one new key (`off_board`, for a reader who gets in this way); no number is shown off the board (contact still needs jc_market_visible). Nothing in a table changes.
 -- Rollback: tests/sql/rollback/20261227150000_ntfb2_borrower_opens_item.down.sql
 
 CREATE OR REPLACE FUNCTION public.jc_market_get(p_id uuid)
@@ -12,7 +12,7 @@ CREATE OR REPLACE FUNCTION public.jc_market_get(p_id uuid)
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 declare v_user uuid; v_comm text; v_home uuid; l public.jc_market_listings%rowtype; v_own boolean; v_vis boolean;
-        v_lent boolean; v_holds boolean; v_told boolean;                                             -- NTF-b2
+        v_lent boolean; v_holds boolean; v_told boolean; v_off boolean;                              -- NTF-b2
 begin
   select o_user, o_community, o_home into v_user, v_comm, v_home from jc_me();
   select * into l from jc_market_listings where id = p_id and community_id = v_comm;
@@ -34,10 +34,14 @@ begin
                           and lo.state in ('declined', 'lent_elsewhere') and lo.decided_at > now() - interval '7 days');
   if not v_own and not v_vis and not v_holds and not v_told then raise exception 'NOT_FOUND'; end if;
   if not v_own and not v_holds and v_home is null then raise exception 'NO_HOME'; end if;   -- review: a removed member reads nothing
+  -- off the board for this reader: the app offers no request and no report, both of which are refused; and no photo
+  -- paths, as storage doesn't serve them to this reader either
+  v_off := not v_own and (not v_vis or v_home is null);
   v_lent := l.kind = 'borrow' and jc_market_lent(l.id);                                                -- MK-d
-  return jc_market_card(l, v_own) || jsonb_strip_nulls(jsonb_build_object(
+  return (jc_market_card(l, v_own) - case when v_off then 'photo' else '' end) || jsonb_strip_nulls(jsonb_build_object(
+    'off_board', case when v_off then true end,                                                              -- NTF-b2
     'description', l.description,
-    'photos', jc_market_photos(l.id),
+    'photos', case when v_off then '[]'::jsonb else jc_market_photos(l.id) end,                              -- NTF-b2
     'home', jc_market_home_label(l.home_id),
     'contact', case when v_vis and (v_own or not v_lent) then l.contact end,   -- MK-d: not while Lent (A5); off the
                                                                                -- board = no number, the poster's view too (MK-a row 2)
