@@ -10,12 +10,16 @@ function jcUnreachable(e){
   return s === 0 || (s >= 500 && s <= 599);
 }
 
+/* the "couldn't load" box with Try Again: the wait's, and For You's on the Commons home */
+function jcFailHtml(id, text, attrs){
+  return '<div class="fyfail"' + (attrs || '') + '><p>' + esc(text) + '</p>' +
+    '<button class="btn ghost" type="button" id="' + esc(id) + '">' + esc(jcT("hv2_fy_retry")) + '</button></div>';
+}
 function jcWaitDraw(kind){
   if (!jcWait) return;
   jcWait.kind = kind;
   jcWait.box.innerHTML = kind === "loading" ? '<p class="help">' + esc(jcT("blk_loading")) + '</p>'
-    : '<div class="fyfail"><p>' + esc(jcT("blk_" + kind)) + '</p>' +
-      '<button class="btn ghost" type="button" id="waitRetry">' + esc(jcT("hv2_fy_retry")) + '</button></div>';
+    : jcFailHtml("waitRetry", jcT("blk_" + kind));
   jcOn("waitRetry", jcWaitRetry);
 }
 /* a reload, not a second ask: the sign-in library remembers a failed renewal for a while and would repeat it */
@@ -51,6 +55,10 @@ function jcWaitStart(){
 }
 new MutationObserver(function(){ if (jcWait && jcWait.kind) jcWaitDraw(jcWait.kind); })
   .observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+/* signed out meanwhile (another tab, or a renewal refused at last): "still signed in" is no longer true */
+jcDb.auth.onAuthStateChange(function(ev){
+  if (ev === "SIGNED_OUT" && jcWait && jcWait.kind === "fail") location.reload();
+});
 
 /* jcState() for a page's start-up. Unreachable: the message shows and the page goes no further, unless keep is set
    (Account): then it stays above what the page draws next, and the error is passed on. */

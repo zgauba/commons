@@ -5,7 +5,7 @@ const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("@axe-core/playwright").default;
 const fs = require("fs");
 const path = require("path");
-const { stubBackend, ok, raise, session, CONFIG, MEMBER } = require("./stub");
+const { CORS, stubBackend, ok, raise, session, CONFIG, MEMBER } = require("./stub");
 const { eventsBackend, adminBackend, petsBackend, courtsBackend, communityBackend, petId, LIVE_ID } = require("./backends");
 const { marketBackend } = require("./market-backend");
 const { metricsRpc } = require("./metrics-backend");
@@ -32,10 +32,9 @@ const T = {
 };
 const ON = Object.fromEntries(["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"].map((k) => [k, { enabled: true }]));
 const KEY = "sb-qrpxfssdeeuzmsmlbtbu-auth-token";
-const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
-const E504 = { status: 504, body: { message: "upstream request timeout" } };
+const failed = (status) => ({ status, body: { message: "upstream request failed" } });
 
-/* net.renew / net.me: "ok" | "504" | "offline" | "refused" | a Promise (held, then ok); net.config: a Promise or undefined */
+/* net.renew / net.me: "ok" | a server error, "500" to "504" | "offline" | "refused" | a Promise (held, then ok); net.config: a Promise or undefined */
 async function open(page, { lang = "en", saved = "expired", net = {}, account = MEMBER.account } = {}) {
   net = Object.assign({ renew: "ok", me: "ok" }, net);
   const rpc = Object.assign({}, adminBackend({ scopes: ["community"], owner: true }).rpc, eventsBackend().rpc, courtsBackend().rpc,
@@ -43,7 +42,7 @@ async function open(page, { lang = "en", saved = "expired", net = {}, account = 
       jc_config_get: async () => { await net.config; return ok(Object.assign({}, CONFIG, { modules: ON })); },
       jc_me_get: async (a, c) => {
         if (!c.signedIn) return raise("NOT_SIGNED_IN");
-        if (net.me === "504") return E504;
+        if (/^5/.test(net.me)) return failed(+net.me);
         return ok(Object.assign({}, MEMBER, { account, admin_scopes: ["community"], admin_events: [], is_owner: true }));
       },
     });
@@ -53,7 +52,7 @@ async function open(page, { lang = "en", saved = "expired", net = {}, account = 
     const how = net.renew;
     if (how === "offline") return route.abort("internetdisconnected");
     if (typeof how !== "string") await how;
-    const [status, body] = how === "504" ? [504, { message: "upstream request timeout" }]
+    const [status, body] = /^5/.test(how) ? [+how, failed(+how).body]
       : how === "refused" ? [400, { code: "refresh_token_not_found", error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" }]
       : [200, session("a@example.com")];
     return route.fulfill({ status, headers: Object.assign({ "content-type": "application/json" }, CORS), body: JSON.stringify(body) });
@@ -122,6 +121,9 @@ test("every page that checks who is signed in is in this spec's list and starts 
   const dirOf = (f) => (f === path.join("assets", "landing.js") ? "" : path.dirname(f).split(path.sep).join("/") + "/");
   expect([...new Set(found.map(dirOf))].sort()).toEqual(PAGES.map((p) => p.dir).sort());
   for (const f of found) expect(fs.readFileSync(path.join(root, f), "utf8"), f).toMatch(/\bjcPageState\(/);
+  // a bare check belongs only to Account (after signing in) and the Commons home (signed out: already drawn)
+  const bare = found.filter((f) => /\bjcState\(/.test(fs.readFileSync(path.join(root, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, ""))).map(dirOf);
+  expect(bare.sort()).toEqual(["", "account/"]);
 });
 
 for (const lang of ["en", "ar"]) for (const p of PAGES) {
@@ -150,7 +152,7 @@ for (const lang of ["en", "ar"]) for (const p of PAGES) {
 
   test(`${p.name} (${lang}): can't reach Commons → still signed in, Try Again; never Sign In`, async ({ page }) => {
     const { net } = await open(page, { lang });
-    for (const bad of [{ renew: "504" }, { renew: "offline" }]) {
+    for (const bad of [{ renew: "500" }, { renew: "504" }, { renew: "offline" }]) {
       Object.assign(net, { renew: "ok" }, bad);
       await page.goto("./" + p.dir);
       await expectFail(page, T[lang]);
@@ -175,7 +177,7 @@ for (const lang of ["en", "ar"]) for (const p of PAGES) {
     await page.keyboard.press("Enter");
     await expectOpen(page, p);
 
-    for (const me of ["504", "offline"]) {                    // the sign-in is good, the account read fails
+    for (const me of ["500", "503", "504", "offline"]) {                    // the sign-in is good, the account read fails
       net.me = me;
       await page.goto("./" + p.dir);
       await expectFail(page, T[lang]);
@@ -242,4 +244,33 @@ test("a signed-out visitor sees the Commons home at once, with no Loading", asyn
   await page.clock.runFor(11000);
   await expect(wait(page)).toHaveCount(0);
   config.release();
+});
+
+test("signed out in another tab while Commons can't be reached: no longer says still signed in", async ({ page }) => {
+  await open(page, { net: { renew: "504" } });
+  await page.goto("./events/");
+  await expectFail(page, T.en);
+  await page.evaluate((k) => {                                // what the library does in the other tab
+    localStorage.removeItem(k);
+    new BroadcastChannel(k).postMessage({ event: "SIGNED_OUT", session: null });
+  }, KEY);
+  await page.waitForURL(/\/account\//);
+  await expect(page.locator("#email")).toBeVisible();
+  await expect(wait(page)).toHaveCount(0);
+});
+
+test("Account: the message stays above Sign In only, and signing in from there clears it", async ({ page }) => {
+  await open(page, { net: { renew: "504" }, account: Object.assign({}, MEMBER.account, { name_needed: true }) });
+  await page.goto("./account/");
+  await expectFail(page, T.en);
+  await page.locator("#toForgot").click();
+  await expect(wait(page)).toHaveCount(0);
+
+  await page.reload();
+  await expectFail(page, T.en);
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("correct-horse");
+  await page.locator("#go").click();
+  await expect(page.locator("#dname")).toBeVisible();
+  await expect(wait(page)).toHaveCount(0);
 });

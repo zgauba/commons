@@ -244,6 +244,7 @@ var HELP = { signin: "signin", code: "join", account: "account", name: "account"
   loop: "loop", elsewhere: "account", member: "signin", consent: "terms" };   /* every step has the ? (Zeeshan 2026-12-20) */
 function show(name){
   jcRcnPrompt(name === "consent");   /* RCN: <html data-jc-prompt="rcn"> only while the consent screen shows (FRM-c reads it) */
+  if (name !== "signin") jcWaitDone();   /* BLK: "couldn't be reached" belongs above Sign In only */
   current = name; VIEWS[name]();
   paint();
   jcHelp(HELP[name] || null);
@@ -259,7 +260,6 @@ function val(id){ return el(id).value.trim(); }
 function afterAuth(){
   return jcState().then(function(s){
     state = s;
-    jcWaitDone();
     if (s.status === "member" && joinCode && elsewhere(s)) { joinCode = ""; show("elsewhere"); return; }
     if (s.status === "member") {
       joinCode = "";
