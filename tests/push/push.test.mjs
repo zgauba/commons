@@ -120,18 +120,33 @@ test("payload: the five Courts and Pets kinds, exact text, address and tag, EN a
 });
 
 // ---------- NTAP2: iPhone opens the link itself ----------
-test("Send Me a Test to an iPhone is declarative and still readable by sw.js; nothing else changes", () => {
-  const dev = (endpoint, lang = "en") => ({ id: "d", endpoint, p256dh: "", auth: "", lang });
-  const apple = "https://web.push.apple.com/abc", item = { id: 1, kind: "test", ref: "", n: 1 };
-  for (const [lang, dir] of [["en", "ltr"], ["ar", "rtl"]]) {
-    const plain = push.buildPayload([item], lang);
-    assert.deepEqual(push.wirePayload([item], dev(apple, lang)), { ...plain, web_push: 8030, notification: {
-      title: plain.title, body: plain.body, navigate: "https://commons.ae/home/", tag: "test",
+test("every kind to an iPhone carries its own link, and is still readable by sw.js; other push services get what they got", () => {
+  const dev = (endpoint, lang) => ({ id: "d", endpoint, p256dh: "", auth: "", lang });
+  const one = (kind, o = {}) => [{ id: 1, kind, ref: UUID, n: 1, ...o }];
+  const pet = { title_en: "Luna", species: "cat" }, court = { title_en: "Tennis", at: "2026-01-17T17:00" };
+  const cases = [
+    [one("test", { ref: "" }), "/home/", "test"],
+    [one("event_open", { title_en: "Fair" }), "/events/?id=" + UUID, "event_open:" + UUID],
+    [one("event_changed", { title_en: "Fair" }), "/events/?id=" + UUID, "event_changed:" + UUID],
+    [one("event_starting", { title_en: "Fair" }), "/events/?id=" + UUID, "event_starting:" + UUID],
+    [one("event_todo", { ref: "" }), "/admin/?tab=events", "event_todo"],
+    [one("booking_cancelled", court), "/bookings/?tab=mine", "booking_cancelled:" + UUID],
+    [one("booking_soon", court), "/bookings/?tab=mine", "booking_soon:" + UUID],
+    [one("pet_missing", pet), "/pets/?pet=" + UUID, "pet_missing:" + UUID],
+    [one("pet_seen", pet), "/pets/?pet=" + UUID, "pet_seen:" + UUID],
+    [one("pet_found", pet), "/pets/?pet=" + UUID, "pet_found:" + UUID],
+    [[...one("pet_missing", pet), ...one("event_open")], "/home/", "updates"],
+    [one("not_known_yet"), "/home/", "updates"],
+  ];
+  for (const [items, url, tag] of cases) for (const [lang, dir] of [["en", "ltr"], ["ar", "rtl"]]) {
+    const plain = push.buildPayload(items, lang);
+    assert.deepEqual([plain.url, plain.tag], [url, tag]);
+    assert.deepEqual(push.wirePayload(items, dev("https://web.push.apple.com/abc", lang)), { ...plain, web_push: 8030, notification: {
+      title: plain.title, body: plain.body, navigate: "https://commons.ae" + url, tag,
       icon: "https://commons.ae/assets/app-icons/icon-192.png", lang, dir } });
+    for (const other of ["https://fcm.googleapis.com/fcm/send/abc", "https://updates.push.services.mozilla.com/wpush/v2/abc"])
+      assert.deepEqual(push.wirePayload(items, dev(other, lang)), plain);
   }
-  assert.deepEqual(push.wirePayload([item], dev("https://fcm.googleapis.com/fcm/send/abc")), push.buildPayload([item], "en"));
-  const pet = { id: 2, kind: "pet_missing", ref: UUID, n: 1, title_en: "Luna", species: "cat" };
-  assert.deepEqual(push.wirePayload([pet], dev(apple)), push.buildPayload([pet], "en"));
 });
 
 test("payload: every species has its word, odd values stay safe", () => {

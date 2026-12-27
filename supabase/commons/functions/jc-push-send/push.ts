@@ -157,10 +157,10 @@ export function declarative(p: Payload, lang: string) {
     title: p.title, body: p.body, navigate: SITE + p.url, tag: p.tag, icon: SITE + "/assets/app-icons/icon-192.png",
     lang: lang === "ar" ? "ar" : "en", dir: lang === "ar" ? "rtl" : "ltr" } };
 }
-// Send Me a Test only, until it is proven on a real iPhone. Apple's push service only: the others don't read it.
+// Every kind, to Apple's push service only: the others don't read it.
 export function wirePayload(items: Item[], d: Device): Payload {
   const p = buildPayload(items, d.lang);
-  return p.tag === "test" && d.endpoint.startsWith("https://web.push.apple.com/") ? declarative(p, d.lang) : p;
+  return d.endpoint.startsWith("https://web.push.apple.com/") ? declarative(p, d.lang) : p;
 }
 
 // null = no answer (timeout / network). 429 and 5xx are the push service's problem, never the device's.
