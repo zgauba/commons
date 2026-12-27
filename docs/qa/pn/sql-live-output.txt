@@ -1,0 +1,46 @@
+PN (20261226140000) on the live JubailCommons database, after the apply. No migration argument; every run rolls back.
+Commit of the test files: 4cce9af80bdcc6cfc5dbb675bb5c0a8b0c7a0ce5
+
+== persist 2026-12-27 04:10:32
+{
+  "rows": [
+    {
+      "claim_md5": "91c1af1b",
+      "fns": 5,
+      "home_md5": "74bcca1d",
+      "kind": 1,
+      "prefs": 1,
+      "ret_md5": "b7248b76",
+      "tbl": "jc_parcel_alerts",
+      "test_communities": 0,
+      "test_users": 0,
+      "trg": 2
+    }
+  ],
+}
+<claude-code-hint v="1" type="plugin" value="supabase@claude-plugins-official" />
+
+== live1 2026-12-27 04:10:35
+unexpected status 400: {"message":"Failed to run sql query: ERROR:  P0001: ALL_TESTS_PASSED (2035 checks)\nCONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE\n"}
+
+== live2 2026-12-27 04:12:18
+unexpected status 400: {"message":"Failed to run sql query: ERROR:  P0001: ALL_TESTS_PASSED (2254 checks)\nCONTEXT:  PL/pgSQL function inline_code_block line 3 at RAISE\n"}
+
+== persist 2026-12-27 04:13:42
+{
+  "rows": [
+    {
+      "claim_md5": "91c1af1b",
+      "fns": 5,
+      "home_md5": "74bcca1d",
+      "kind": 1,
+      "prefs": 1,
+      "ret_md5": "b7248b76",
+      "tbl": "jc_parcel_alerts",
+      "test_communities": 0,
+      "test_users": 0,
+      "trg": 2
+    }
+  ],
+}
+<claude-code-hint v="1" type="plugin" value="supabase@claude-plugins-official" />
