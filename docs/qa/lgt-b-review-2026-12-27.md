@@ -28,3 +28,7 @@ None: nothing residents use changes.
 |---|---|---|
 | MEDIUM | The crosshair for setting a pin (`app.css`, `.pinmap .ring`) sits on the satellite picture and would turn deep green in light | Fixed: it takes the pin colours, with its own test, which fails on the reviewed code |
 | LOW | The plan still listed the first light shades of the three looks that moved | Fixed: the plan names the new ones and points to `tokens.css` |
+
+## Code review, round 2 (code-reviewer, on 7392a8e5): 0 critical, 0 high, 0 medium, 0 low
+Both round 1 findings confirmed fixed; the merge of step 1 and #238 lost nothing.
+GitHub on 7392a8e5, run 52150591152: Chromium 2,119 passed, WebKit 2,042 passed, 0 failed.
