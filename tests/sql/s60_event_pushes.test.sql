@@ -105,6 +105,8 @@ begin
        where not t.tgisinternal and ns.nspname = 'public')
      is distinct from array['jc_admin_notices.jc_admin_notices_push', 'jc_bookings.jc_bookings_push', 'jc_events.jc_events_inb_time', 'jc_events.jc_events_push',
                             /* === FBR === */ 'jc_feedback.jc_feedback_contact_gone',   /* === end FBR === */
+                            'jc_home_members.jc_home_members_parcels',   -- PN: an emptied home keeps no parcel alerts
+                            'jc_parcel_alerts.jc_parcel_alerts_sender_gone',   -- PN: the number goes when its sender's account does
                             'jc_pet_sightings.jc_pet_sightings_push', 'jc_pets.jc_pets_inb_found', 'jc_pets.jc_pets_push'] then   -- INB: + the two item-version triggers (BEFORE UPDATE); NTF-a: + bookings, pets, sightings
     raise exception 'FAIL E81 user triggers in public (the listed ones only, none on jc_event_entries): %',
       (select array_agg(c.relname || '.' || t.tgname) from pg_trigger t join pg_class c on c.oid = t.tgrelid

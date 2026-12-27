@@ -1,4 +1,4 @@
-/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18; version 1.1, 2026-12-23; section 5 wording, 2026-12-25); keep in step
+/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18; version 1.1, 2026-12-23; section 5 wording, 2026-12-25; parcel alerts, 2026-12-26); keep in step
    (leg-pages.spec.js compares the section headings). Blocks: ["h2"|"h3"|"p", text], ["ul", [text…]],
    ["t", [column heads], [[cells…]…]]. Inline: **bold**, {{terms}} / {{privacy}} links; email addresses become links.
    The in-force date is a placeholder for Zeeshan to fill (LEG-contract.md). Backups wording from #113. */
@@ -6,7 +6,7 @@ window.JC_LEGAL = window.JC_LEGAL || {};
 JC_LEGAL.privacy = {
 en: [
 ["h1", "Privacy Policy"],
-["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: 25 December 2026"],
+["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: 26 December 2026"],
 ["p", "This policy applies from the date it is published."],
 ["p", "This policy says what Commons keeps about you, why, who can see it, which companies handle it, where it goes and how long it stays. It applies to commons.ae and every community on it, including Jubail Commons."],
 ["p", "It is written to meet the UAE's personal data protection law (Federal Decree-Law No. 45 of 2021)."],
@@ -20,7 +20,7 @@ en: [
 ["ul", [
 "To join you give an **email, a password, your name and your home** (with a pin on the map). No phone number is needed to join.",
 "**Neighbours in your community see your home, not your name.** Your house number and pin are on the community map. Your name is seen by your household, the community's organizers and the people in a programme you join (for example Cats volunteers).",
-"Some things are optional and only kept if you add them: a WhatsApp number on a listing or a report, a photo, a location on a sighting, notifications on your phone.",
+"Some things are optional and only kept if you add them: a WhatsApp number on a listing, a report or a parcel alert, a photo, a location on a sighting, notifications on your phone.",
 "Your data is stored in **India** and handled by companies in the **United States** and elsewhere. See section 6.",
 "At the date of this policy Commons shows no adverts, uses no advertising trackers and no outside analytics service, and does not sell personal data. If any of that is going to change, section 12 says how you will be told first.",
 "Commons keeps a date-only record of the days your account is used, to count active residents (section 3).",
@@ -79,6 +79,10 @@ en: [
 ["A borrow request: which account and home asked, and the dates", "So the lender can decide and the loan can be tracked"],
 ["A report on a listing: the reason, an optional note, and which account and home sent it", "So Marketplace admins can check it"]
 ]],
+["h3", "The Community: parcel alerts"],
+["t", ["What", "Why"], [
+["A parcel alert you send: your home, the home it is for, which account sent it, when, and your WhatsApp number if you add one", "So that home knows where its parcel is, and to limit how many alerts a home can send"]
+]],
 ["h3", "Feedback"],
 ["t", ["What", "Why"], [
 ["Your message, your home (not your account) and the page you sent it from", "So the person who runs Commons, and for a request the admins of that section, can read it and follow up"],
@@ -124,6 +128,7 @@ en: [
 ["", "Your home on a court booking, unless you mark it private. Then just \"Booked\""],
 ["", "Your pets, with your home. Sightings of a missing pet or a stray, never who sent them"],
 ["", "Your listings, with your home and your WhatsApp number. Never your name"],
+["", "Your home, with directions to its pin where one is set and isn't in doubt, and your WhatsApp number if you added it, on a parcel alert you send: only the members of the home the parcel is for. Never your name"],
 ["", "A cat photo you sent, if a coordinator makes it that cat's photo. Never with your name or home"],
 ["**Your household**", "Your name, your household's sign-ups, bookings, pets and reports about your pets"],
 ["**Organizers in your community** (volunteer neighbours with a role)", "Your name, or your email with most of it hidden, and your home, where their role needs it. Events organizers see sign-ups, answers and pins for their events and can download that list. Courts admins see which home booked, private or not. Pets and Cats coordinators see reports sent to them, the reporter's home and, if given, the WhatsApp number. Cats volunteers see open reports without the home or number. Marketplace admins see who reported a listing. Community admins see the list of homes and who holds roles"],
@@ -167,6 +172,7 @@ en: [
 ["Marketplace listings", "A listing expires after 90 days. Your WhatsApp number is deleted when it closes or expires. The listing and its photos are deleted 30 days after it ends"],
 ["Borrow requests", "7 days after they are declined, withdrawn or lapse; 30 days after an item is returned"],
 ["Reports on a listing", "Deleted with the listing"],
+["Parcel alerts", "The alert disappears 7 days after it is sent, and its record is deleted in the next daily clean-up, up to a day later. If someone taps Got It or Undo, it disappears at once; its record is kept until a day has passed since it was sent, for the daily limit, then deleted in the next daily clean-up. The record is deleted at once when either home has no members left, or when the first member of a new household arrives. A WhatsApp number on it is deleted at once when someone taps Got It or Undo, or when you leave that home or delete your account; otherwise it goes with the record. Backups keep their copies for up to 14 days, as above"],
 ["Photos you remove or replace", "Deleted from storage within a day. The photo of a pet you remove is kept 30 days so you can restore it"],
 ["Feedback", "The message: 12 months after it is handled (read by the person who runs Commons; for a request, marked done by that section\'s admins), and never more than 24 months. Contact details: 90 days after it is handled, or at once when you delete your account"],
 ["Notification devices", "Until you turn notifications off, sign out or delete your account; or 90 days after the device was last seen. Queued notifications: 7 days"],
@@ -182,7 +188,7 @@ en: [
 ]],
 
 ["h2", "9. If you leave"],
-["p", "Deleting your account (My Home → Account) removes your sign-in, your name, your settings, your notification devices and your place in your household, straight away. Within a day, your listings close and any WhatsApp number you gave on a listing or a report is deleted."],
+["p", "Deleting your account (My Home → Account) removes your sign-in, your name, your settings, your notification devices and your place in your household, straight away. Within a day, your listings close and any WhatsApp number you gave on a listing or a report is deleted. A number on a parcel alert goes straight away."],
 ["p", "If you were the last member of your household, then also: your event answers and notes are cleared and your home is withdrawn from open events; future court bookings are released; and your pets are removed."],
 ["p", "What stays: the home's entry; the fact that the home took part in past events; totals with no people in them; and the Cats programme's record, without your name."],
 ["p", "A community admin can also remove a member from a household, with the same effect."],
@@ -224,7 +230,7 @@ en: [
 
 ar: [
 ["h1", "سياسة الخصوصية"],
-["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: 25 ديسمبر 2026"],
+["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: 26 ديسمبر 2026"],
 ["p", "تسري هذه السياسة اعتباراً من تاريخ نشرها."],
 ["p", "توضح هذه السياسة ما الذي يحتفظ به كومنز عنك، ولماذا، ومن يستطيع رؤيته، وأي الشركات تعالجه، وأين يُنقل، ومدة بقائه. وهي تسري على commons.ae وعلى كل مجتمع فيه، ومنها جبيل كومنز."],
 ["p", "كُتبت هذه السياسة بما يتوافق مع قانون حماية البيانات الشخصية في دولة الإمارات (المرسوم بقانون اتحادي رقم 45 لسنة 2021)."],
@@ -238,7 +244,7 @@ ar: [
 ["ul", [
 "للانضمام تقدّم **بريداً إلكترونياً وكلمة مرور واسمك ومنزلك** (مع دبوس على الخريطة). لا حاجة إلى رقم هاتف للانضمام.",
 "**يرى جيرانك في مجتمعك منزلك لا اسمك.** رقم منزلك ودبوسه على خريطة المجتمع. أما اسمك فتراه أسرتك ومنظّمو المجتمع والأشخاص في أي برنامج تنضم إليه (مثل متطوعي القطط).",
-"بعض الأشياء اختيارية ولا يُحتفظ بها إلا إذا أضفتها: رقم واتساب في إعلان أو بلاغ، أو صورة، أو موقع في مشاهدة، أو إشعارات على هاتفك.",
+"بعض الأشياء اختيارية ولا يُحتفظ بها إلا إذا أضفتها: رقم واتساب في إعلان أو بلاغ أو تنبيه طرد، أو صورة، أو موقع في مشاهدة، أو إشعارات على هاتفك.",
 "تُخزَّن بياناتك في **الهند** وتعالجها شركات في **الولايات المتحدة** وغيرها. انظر القسم 6.",
 "في تاريخ هذه السياسة لا يعرض كومنز إعلانات ولا يستخدم متتبعات إعلانية ولا خدمة تحليلات خارجية، ولا يبيع بيانات شخصية. وإذا كان أي من ذلك سيتغير فيبيّن القسم 12 كيف ستُبلَّغ مسبقاً.",
 "يحتفظ كومنز بسجل بالتاريخ فقط للأيام التي استُخدم فيها حسابك، لإحصاء السكان النشطين (القسم 3).",
@@ -297,6 +303,10 @@ ar: [
 ["طلب استعارة: أي حساب ومنزل طلب والتواريخ", "ليقرر المُعير ويمكن تتبع الإعارة"],
 ["بلاغ عن إعلان: السبب وملاحظة اختيارية والحساب والمنزل اللذان أرسلاه", "ليتحقق منه مديرو السوق"]
 ]],
+["h3", "المجتمع: تنبيهات الطرود"],
+["t", ["ماذا", "لماذا"], [
+["تنبيه طرد ترسله: منزلك، والمنزل الموجّه إليه، والحساب الذي أرسله، ووقت الإرسال، ورقم واتساب الخاص بك إن أضفته", "ليعرف ذلك المنزل أين طرده، وللحد من عدد التنبيهات التي يمكن لمنزل إرسالها"]
+]],
 ["h3", "الملاحظات والاقتراحات"],
 ["t", ["ماذا", "لماذا"], [
 ["رسالتك ومنزلك (لا حسابك) والصفحة التي أرسلتها منها", "ليقرأها من يدير كومنز، ومشرفو القسم المعني إن كانت طلباً، ويتابعوها"],
@@ -342,6 +352,7 @@ ar: [
 ["", "منزلك في حجز الملعب، ما لم تجعله خاصاً. عندها يرون \"محجوز\" فقط"],
 ["", "حيواناتك الأليفة مع منزلك. ومشاهدات حيوان مفقود أو ضال، ولا يرون أبداً من أرسلها"],
 ["", "إعلاناتك مع منزلك ورقم واتساب الخاص بك. ولا يرون اسمك أبداً"],
+["", "منزلك، مع الاتجاهات إلى دبوسه إن كان محدداً ولا شك في صحته، ورقم واتساب الخاص بك إن أضفته، في تنبيه طرد ترسله: يراه أفراد المنزل الموجّه إليه الطرد فقط. ولا يرون اسمك أبداً"],
 ["", "صورة قطة أرسلتها، إذا جعلها المنسّق صورة تلك القطة. ولا تظهر أبداً مع اسمك أو منزلك"],
 ["**أسرتك**", "اسمك، وتسجيلات أسرتك وحجوزاتها وحيواناتها الأليفة والبلاغات عن حيواناتك"],
 ["**المنظّمون في مجتمعك** (جيران متطوعون لديهم دور)", "اسمك، أو بريدك مع إخفاء معظمه، ومنزلك، حيث يحتاج دورهم إلى ذلك. يرى منظّمو الفعاليات التسجيلات والإجابات والدبابيس لفعالياتهم ويمكنهم تنزيل تلك القائمة. ويرى مديرو الملاعب أي منزل حجز، خاصاً كان أم لا. ويرى منسّقو الحيوانات الأليفة والقطط البلاغات المرسلة إليهم ومنزل المُبلِّغ ورقم واتساب إن وُجد. ويرى متطوعو القطط البلاغات المفتوحة دون المنزل أو الرقم. ويرى مديرو السوق من أبلغ عن إعلان. ويرى مديرو المجتمع قائمة المنازل ومن يحمل الأدوار"],
@@ -385,6 +396,7 @@ ar: [
 ["إعلانات السوق", "ينتهي الإعلان بعد 90 يوماً. ويُحذف رقم واتساب الخاص بك عند إغلاقه أو انتهائه. ويُحذف الإعلان وصوره بعد 30 يوماً من انتهائه"],
 ["طلبات الاستعارة", "7 أيام بعد رفضها أو سحبها أو انقضائها؛ و30 يوماً بعد إرجاع الغرض"],
 ["البلاغات عن إعلان", "تُحذف مع الإعلان"],
+["تنبيهات الطرود", "يختفي التنبيه بعد 7 أيام من إرساله، ويُحذف سجله في التنظيف اليومي التالي، أي بعد يوم على الأكثر. وإذا ضغط أحدهم \"حسناً\" أو \"تراجع\" فإنه يختفي فوراً، ويُحفظ سجله حتى يمر يوم على إرساله من أجل الحد اليومي، ثم يُحذف في التنظيف اليومي التالي. ويُحذف السجل فوراً عندما لا يبقى أفراد في أحد المنزلين، أو عند وصول أول فرد من أسرة جديدة. ويُحذف رقم واتساب المرفق به فوراً إذا ضغط أحدهم \"حسناً\" أو \"تراجع\"، أو إذا غادرت ذلك المنزل أو حذفت حسابك؛ وإلا فيُحذف مع السجل. وتبقى نسخه في النسخ الاحتياطية حتى 14 يوماً، كما ورد أعلاه"],
 ["الصور التي تزيلها أو تستبدلها", "تُحذف من التخزين خلال يوم. وصورة حيوان أليف تزيله تُحفظ 30 يوماً لتتمكن من استعادته"],
 ["الملاحظات والاقتراحات", "الرسالة: 12 شهراً بعد إنجازها (قراءة من يدير كومنز لها؛ وللطلب، تمييز مشرفي القسم له كمنجز)، ولا تتجاوز 24 شهراً أبداً. بيانات التواصل: 90 يوماً بعد إنجازها، أو فوراً عند حذف حسابك"],
 ["أجهزة الإشعارات", "حتى توقف الإشعارات أو تسجّل الخروج أو تحذف حسابك؛ أو بعد 90 يوماً من آخر ظهور للجهاز. الإشعارات المنتظرة: 7 أيام"],
@@ -400,7 +412,7 @@ ar: [
 ]],
 
 ["h2", "9. إذا غادرت"],
-["p", "حذف حسابك (منزلي ← الحساب) يزيل فوراً تسجيل دخولك واسمك وإعداداتك وأجهزة إشعاراتك ومكانك في أسرتك. وخلال يوم تُغلق إعلاناتك ويُحذف أي رقم واتساب قدّمته في إعلان أو بلاغ."],
+["p", "حذف حسابك (منزلي ← الحساب) يزيل فوراً تسجيل دخولك واسمك وإعداداتك وأجهزة إشعاراتك ومكانك في أسرتك. وخلال يوم تُغلق إعلاناتك ويُحذف أي رقم واتساب قدّمته في إعلان أو بلاغ. أما الرقم في تنبيه طرد فيُحذف فوراً."],
 ["p", "وإذا كنت آخر فرد في أسرتك فيُمسح أيضاً: إجاباتك وملاحظاتك في الفعاليات ويُسحب منزلك من الفعاليات المفتوحة؛ وتُلغى حجوزات الملاعب القادمة؛ وتُزال حيواناتك الأليفة."],
 ["p", "ما يبقى: بيان المنزل؛ وأن المنزل شارك في فعاليات سابقة؛ وإجماليات لا أشخاص فيها؛ وسجل برنامج القطط، دون اسمك."],
 ["p", "ويمكن لمدير المجتمع أيضاً إزالة عضو من أسرة، بالأثر نفسه."],

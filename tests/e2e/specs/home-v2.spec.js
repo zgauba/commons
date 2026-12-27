@@ -2,7 +2,7 @@
 // (one jc_home_for_me read), Explore tiles and What You Can Do Here. The stub answers as the live HV2a function does
 // (backends.js hubBackend).
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, CONFIG } = require("./stub");
+const { stubBackend, ok, raise, CONFIG } = require("./stub");
 const { signIn, hubBackend, hubDay, hubAgo, hubMarket, HUB_FULL, HUB_ALL_ON, HUB_PET, HUB_PET2, HUB_EVENT, HUB_HOME40 } = require("./backends");
 
 async function hub(page, opts = {}) {
@@ -32,7 +32,7 @@ test("HV2c: a hub visit makes 3 reads + the hit: config, me, jc_home_for_me; nev
 });
 
 test("HV2c: every module the read covers is off (Cats on, but no Cats role) → no jc_home_for_me call, the friendly card", async ({ page }) => {
-  const { calls } = await hub(page, { modules: Object.assign({}, OFF, { cats: { enabled: true }, community: { enabled: true } }) });
+  const { calls } = await hub(page, { modules: Object.assign({}, OFF, { cats: { enabled: true }, community: { enabled: false } }) });
   await expect(page.locator("#fyEmpty")).toContainText("Nothing needs you right now.");
   await expect(page.locator("#fyEmpty")).toContainText("News for your home shows up here.");
   expect(named(calls, "jc_home_for_me")).toEqual([]);
@@ -417,3 +417,65 @@ test("HDR-c row 7: Arabic — the Organizer tile reads «التنظيم»", asyn
   await expect(page.locator('#tiles [data-tile="admin"] small')).toHaveText("أدِر ما يخص دورك");
 });
 
+
+// ---------- PN (docs/plans/PN-contract.md rows 5, 8, 9, 14, 18): the parcel card ----------
+const PARCELS = [
+  { id: "a1a1a1a1-0000-4000-8000-000000000001", at: hubAgo(2), village: "ain-al-maha", type: "villa", building: null, number: "9", lat: 24.5304, lng: 54.4324, whatsapp: "+971501234567" },
+  { id: "a1a1a1a1-0000-4000-8000-000000000002", at: hubAgo(5), village: "ain-al-maha", type: "apartment", building: "B2", number: "4", lat: null, lng: null, whatsapp: null },
+];
+const parcel = (page, i) => page.locator("#fyList [data-parcel]").nth(i);
+const PN_T = {
+  en: { one: "A parcel for you is at Villa 9 · Ain Al Maha", dir: "Directions", wa: "Message on WhatsApp", got: "Got It", err: "Couldn't clear this card. Try again." },
+  ar: { one: "لك طرد في فيلا 9 · عين المها", dir: "الاتجاهات", wa: "مراسلة عبر واتساب", got: "حسناً", err: "تعذّر إخفاء هذه البطاقة. حاول مرة أخرى." },
+};
+const VILLAGE = { villages: [{ key: "ain-al-maha", en: "Ain Al Maha", ar: "عين المها", status: "delivered", delivery: null, parent: null }] };
+
+for (const lang of ["en", "ar"]) {
+  test(`PN: each parcel is its own To do card, first of the to-dos; Directions only with a pin, WhatsApp only with a number; Got It clears it (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    let answer = () => ({ status: 503, body: { message: "upstream unavailable" } });
+    const { calls } = await hub(page, { lang, modules: ONLY("community"), config: VILLAGE, forMe: { parcels: PARCELS }, rpc: { jc_parcel_got: () => answer() } });
+    const w = PN_T[lang];
+    await expect(page.locator("#fyList [data-parcel]")).toHaveCount(2);                  // The Community alone is enough to ask
+    await expect(parcel(page, 0)).toHaveClass(/todo/);
+    await expect(parcel(page, 0).locator("b")).toHaveText(w.one);
+    const [dir, wa] = [parcel(page, 0).locator("a").nth(0), parcel(page, 0).locator("a").nth(1)];
+    await expect(parcel(page, 0).locator("a")).toHaveText([w.dir, w.wa]);
+    await expect(wa).toHaveAttribute("href", "https://wa.me/971501234567");
+    await expect(wa).toHaveAttribute("target", "_blank");
+    await expect(wa).toHaveAttribute("rel", "noopener noreferrer");
+    expect(await parcel(page, 0).evaluate((c) => { const r = c.getBoundingClientRect(); return [...c.querySelectorAll(".btn")].every((b) => { const x = b.getBoundingClientRect(); return x.left >= r.left && x.right <= r.right; }); })).toBe(true);
+    await expect(dir).toHaveAttribute("href", "https://www.google.com/maps/dir/?api=1&destination=24.5304%2C54.4324&travelmode=walking");
+    await expect(dir).toHaveAttribute("rel", "noopener noreferrer");
+    await expect(parcel(page, 1).locator("b")).toContainText("B2");
+    await expect(parcel(page, 1).locator("a")).toHaveCount(0);                           // no pin, no number: named, neither button
+    await expect(page.locator("#fyList .fyseen:not(#ntbDismiss):not([data-frmd-x])")).toHaveCount(0);   // no Seen ✕
+    const got = parcel(page, 0).locator("button");
+    await expect(got).toHaveText(w.got);
+    await expect(parcel(page, 0).locator(".btn")).toHaveText([w.dir, w.wa, w.got]);      // Got It last: it removes the other two
+    await got.click();                                                                   // a failure keeps the card and says so
+    await expect(parcel(page, 0).locator('[role="alert"]')).toHaveText(w.err);
+    await expect(got).toBeFocused();
+    answer = () => ok({ ok: true });
+    await got.click();
+    await expect(page.locator("#fyList [data-parcel]")).toHaveCount(1);
+    await expect(parcel(page, 0).locator("b")).toContainText("B2");
+    await expect(parcel(page, 0).locator("button")).toBeFocused();                       // on to the next card
+    expect(named(calls, "jc_parcel_got").map((c) => c.args)).toEqual([{ p_id: PARCELS[0].id }, { p_id: PARCELS[0].id }]);
+    answer = () => raise("NOT_FOUND");                                                   // undone meanwhile and deleted: it leaves too
+    await parcel(page, 0).locator("button").click();
+    await expect(page.locator("#fyList [data-parcel]")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
+test("PN: parcels lead the to-dos, after a missing pet; the other cards keep their order", async ({ page }) => {
+  await hub(page, { scopes: ["cats"], forMe: { missing: HUB_FULL.missing, cat_reports: HUB_FULL.cat_reports, parcels: PARCELS } });
+  await expect(page.locator("#fyList .fy:visible b")).toHaveText(["Biscuit", /Villa 9/, /B2/, "3 stray reports waiting"]);
+});
+
+test("PN: a parcel answer in the wrong shape shows the Try Again box, never a false nothing", async ({ page }) => {
+  await hub(page, { modules: ONLY("community"), forMe: { parcels: "odd" } });
+  await expect(page.locator(".fyfail")).toBeVisible();
+  await expect(page.locator("#fyEmpty")).toHaveCount(0);
+});

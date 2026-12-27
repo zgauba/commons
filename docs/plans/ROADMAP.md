@@ -43,6 +43,15 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 (resident user guide + organizer guide; replaces the separate organizer guide item) · ~~Halloween site retirement~~ (site gone: zgauba.github.io private, Zeeshan 2026-12-19; only the SignalPost `jh_` data deletion is left, his call when) · ~~free-tier decision~~ stay on Free (Zeeshan 2026-12-19) · ~~CNS server-side consent gate~~ ✓ CGT 2026-12-19 (#129, live; R8 "Legal pack").
 **Not on the launch path** (Zee 2026-12-10): per-community split of App Health can wait until after launch.
 
+**Must be done before launch, found on Zeeshan's phone 2026-12-26** (Zeeshan: "yes on both fixes"):
+- **RHC: database rehearsals run on a separate copy, never on the live database once residents have joined.** A rehearsal holds
+  a lock on `auth.users` for a minute or two when the migration under test references it. At 11:45 his phone's sign-in renewal waited 35 s,
+  failed (504) and signed him out. Until RHC is built: no rehearsal while anyone is testing.
+- **BLK: no blank page while the sign-in check is slow.** Every member page draws only its header and footer until `jcState()`
+  answers. Show "Loading…", then a clear message with Try Again. Built right after PN.
+- **NTAP: a notification tap must open its page when Commons is already open in the background** (iPhone; WebKit bug 263687).
+  Being built 2026-12-26, goes live before PN.
+
 **Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
 (CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
 **PN parcel alert** (Zeeshan 2026-12-16: push + Commons home card + digest email; built once WP-c is live, switched on together with The Community; detail under

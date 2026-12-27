@@ -281,7 +281,7 @@ test("start page: first page of a visit only; never on a second Commons tap, a d
   const v2 = await newVisit(context, b.rpc);
   await v2.p.goto("./?community=jubail");
   await expect(v2.p).toHaveURL(/\/commons\/events\/$/);
-  for (const deep of ["home/?tab=account", "./?ref=whatsapp", "./#feedback"]) {
+  for (const deep of ["home/?tab=account", "./?ref=whatsapp", "./?from=parcel", "./#feedback"]) {
     const d = await newVisit(context, b.rpc);
     await d.p.goto(deep);
     await d.p.waitForLoadState("networkidle");

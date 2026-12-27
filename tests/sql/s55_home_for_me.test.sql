@@ -32,7 +32,7 @@ declare
   v jsonb; w jsonb; x jsonb; t_q1 timestamptz; k int := 0; s text; e text; v_def text; v_today date;
   all_on jsonb := '{"pets": {"enabled": true}, "cats": {"enabled": true}, "events": {"enabled": true},
                     "bookings": {"enabled": true}, "marketplace": {"enabled": true}, "borrow": {"enabled": true}}';
-  keys text[] := array['booking', 'cat_reports', 'event', 'failed', 'market', 'missing', 'news', 'org_todo', 'seen_out', 'v'];   -- INB: + news, org_todo
+  keys text[] := array['booking', 'cat_reports', 'event', 'failed', 'market', 'missing', 'news', 'org_todo', 'parcels', 'seen_out', 'v'];   -- INB: + news, org_todo; PN: + parcels
 begin
   execute $f$create function pg_temp.s55_as(u uuid) returns void language sql as
     $b$ select set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true) $b$$f$;
@@ -237,12 +237,12 @@ begin
   perform pg_temp.s55_as(c1);
   v := jc_home_for_me();
   if v <> '{"v": 2, "missing": null, "seen_out": null, "cat_reports": null, "event": null, "booking": null, "market": null, "failed": [],
-            "news": null, "org_todo": null}'::jsonb then   -- INB: v 2, news / org_todo null too
+            "news": null, "org_todo": null, "parcels": null}'::jsonb then   -- PN: parcels; INB: v 2, news / org_todo null too
     raise exception 'FAIL HF10 all off: %', v; end if;
   k := k + 1;
   -- HF11 one module at a time: only its own section(s)
   foreach s in array array['pets:missing,news,seen_out', 'cats:cat_reports', 'events:event,news,org_todo', 'bookings:booking',   -- INB: news / org_todo follow their modules
-                           'marketplace:market', 'borrow:market'] loop
+                           'marketplace:market', 'borrow:market', 'community:parcels'] loop   -- PN: parcels
     execute 'reset role';
     update jc_communities set modules = jsonb_build_object(split_part(s, ':', 1), '{"enabled": true}'::jsonb) where id = 'testville55';
     execute 'set local role authenticated';

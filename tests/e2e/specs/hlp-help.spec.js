@@ -104,7 +104,7 @@ test("HCR row 10: the shared fixes are all in, EN + AR", { tag: "@nobrowser" }, 
 test("NTF-a: Help lists every notification with the screen's own words, EN and AR", { tag: "@nobrowser" }, () => {
   const src = fs.readFileSync(path.join(ROOT, "assets/push.js"), "utf8").split("var JC_PUSH_MODULES = [")[1].split("\n];")[0];
   const kinds = [...src.matchAll(/\{ k: "([a-z_]+)"(, org: true)?/g)];
-  expect(kinds).toHaveLength(9);
+  expect(kinds).toHaveLength(10);
   for (const l of ["en", "ar"]) {
     const list = H.text.notifications[l].sections.find((x) => x.id === "kinds").b;
     const said = list[1][1].flatMap((g) => g[1]);
