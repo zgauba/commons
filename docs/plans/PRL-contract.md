@@ -13,6 +13,7 @@ Zeeshan's words, 2026-12-27: "Yes", to "start the password-reset fix", described
 | 5 | The message looks like today's expired-link message | Side-by-side pictures, EN and AR, in `docs/qa/prl/` | |
 | 6 | Help still agrees with what the screen says, EN and AR | Search of `commons/help/content*.js`, recorded in the review | |
 | 7 | Nothing else changes | GitHub's full `e2e` and `e2e-webkit` runs on the PR | |
+| 8 | Someone already signed in opens a reset link that fails (server failure, refused, or not asked for in this browser): the message from rows 1 and 4, never Choose a New Password for the account that is signed in, and they stay signed in | Test over 500, 400 and a link this browser never asked for, with another person signed in, EN and AR; fails on today's code | |
 
 ## Prior art
 | Piece | Existing version | Decision |
@@ -27,4 +28,6 @@ Decided (Claude): no Try Again button: the sign-in library discards its key to t
 Checked in Supabase Auth's source (`internal/api/verify.go`, `external.go`), 2026-12-27: a failure while opening the link returns to the page as `error=` and `error_code=` in the query and the fragment.
 Decided (Claude): a link that waits a long time keeps today's "Working…" line; the shared wait stays out of this fix.
 Decided (Claude): "too many tries" gets the same message: that link can't be reused either, and today it also wrongly says expired.
+Re-agreed 2026-12-27 (self): #8: added after both reviews. A failed link with someone signed in opened the password form for that person (there before this change); row 1 didn't hold for them either.
+Correction 2026-12-27: the line kept while a link is checked reads "One moment…", not "Working…".
 Main risk: calling a dead link "couldn't check". Only the failures in rows 1 and 2 get the new message; row 4 guards the rest.

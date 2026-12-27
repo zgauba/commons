@@ -482,7 +482,7 @@ function routeNormally(){
 
 /* A reset link: let the client finish the code exchange (getSession awaits its
    init). The only ?code= Commons ever issues is a password reset (no magic links,
-   no OAuth), so code + session = recovery — decided here, not by waiting for the
+   no OAuth), so an accepted code + session = recovery — decided here, not by waiting for the
    client's PASSWORD_RECOVERY notice, whose timing varies (it lost the race under
    load: flaky in tests, a stuck screen on a slow phone). If magic links or OAuth
    are ever added, this must learn the redirect type. No session ⇒ the link was
@@ -497,8 +497,11 @@ function routeFromLink(){
   el("view").innerHTML = '<p class="sub">' + esc(jcT("working")) + '</p>';
   return Promise.all([jcDb.auth.getSession(), jcDb.auth.initialize()]).then(function(both){
     var r = both[0], started = both[1];
+    /* the client takes ?code= out of the address only once the exchange worked; without that, a session
+       here belongs to whoever was signed in already, and this form would change their password */
+    var accepted = !started.error && !/[?&]code=/.test(location.search);
     jcSetUrl(null);
-    if (r.data && r.data.session) {
+    if (accepted && r.data && r.data.session) {
       RECOVERING = true;
       if (current !== "recover") show("recover");
       return;

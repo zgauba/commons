@@ -1,7 +1,7 @@
 // Account page: sign in, join (code-first), T3 error contract, reset/recover.
 const { test, expect } = require("@playwright/test");
 const { oneQ } = require("./hlf-x");
-const { stubBackend, ok, raise, fakeJwt, MEMBER_NO_HOME, MEMBER, CONFIG } = require("./stub");
+const { stubBackend, ok, raise, session, fakeJwt, MEMBER_NO_HOME, MEMBER, CONFIG } = require("./stub");
 const { settle } = require("./settle");
 
 const joined = { member: false };
@@ -309,12 +309,14 @@ test("forgot password: same answer either way, redirect back to this page", asyn
 
 // PKCE (PR #18 review): the reset link comes back as ?code=, exchanged only in the
 // browser that asked for it (it holds the verifier stored by resetPasswordForEmail).
-async function requestReset(page) {
+const ON_ITS_WAY = { en: /reset link is on its way/, ar: /رابط الاستعادة في طريقه/ };
+async function requestReset(page, lang = "en") {
   await page.goto("account/");
+  if ((await page.locator("html").getAttribute("lang")) !== lang) await page.locator("#langBtn").click();
   await page.locator("#toForgot").click();
   await page.locator("#email").fill("a@example.com");
   await page.locator("#go").click();
-  await expect(page.locator("#msg")).toHaveText(/reset link is on its way/);
+  await expect(page.locator("#msg")).toHaveText(ON_ITS_WAY[lang]);
 }
 
 test("recovery link (same browser) → new password → saved → in", async ({ page }) => {
@@ -403,15 +405,17 @@ test("expired reset link → forgot view with an explanation", async ({ page }) 
 });
 
 // PRL (docs/plans/PRL-contract.md): a failure on the server's side says nothing about the link.
+const AUTH_KEY = "sb-qrpxfssdeeuzmsmlbtbu-auth-token";
 const UNCHECKED = { en: /^We couldn't check your reset link just now\. Wait a few minutes, then request a new one here/,
   ar: /^تعذّر التحقق من رابط الاستعادة الآن/ };
 const EXPIRED = { en: /^That reset link has expired, was already used/, ar: /^انتهت صلاحية رابط الاستعادة/ };
 // net.exchange: what the code exchange answers: a status, "html" (a 599 whose body isn't JSON), "offline", or null (works)
 async function exchangeAnswers(page) {
-  const net = { exchange: null };
+  const net = { exchange: null, hits: 0 };
   await page.route(/\/auth\/v1\/token\?grant_type=pkce/, (route) => {
     const how = net.exchange, headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "content-type": "application/json" };
     if (how === null || route.request().method() === "OPTIONS") return route.fallback();
+    net.hits++;
     if (how === "offline") return route.abort("internetdisconnected");
     if (how === "html") return route.fulfill({ status: 599, headers: Object.assign({}, headers, { "content-type": "text/html" }), body: "<h1>Bad gateway</h1>" });
     const code = how === 429 ? "over_request_rate_limit" : how >= 500 ? "unexpected_failure" : "flow_state_not_found";
@@ -431,12 +435,11 @@ for (const lang of ["en", "ar"]) {
   test("a reset link the server can't check never reads as expired, and a new link works (" + lang + ")", async ({ page }) => {
     await stubBackend(page);
     const net = await exchangeAnswers(page);
-    await requestReset(page);
-    if (lang === "ar") await page.locator("#langBtn").click();
+    await requestReset(page, lang);
     const ask = async () => {
       await page.locator("#email").fill("a@example.com");
       await page.locator("#go").click();
-      await expect(page.locator("#msg")).toHaveText(lang === "ar" ? /رابط الاستعادة في طريقه/ : /reset link is on its way/);
+      await expect(page.locator("#msg")).toHaveText(ON_ITS_WAY[lang]);
     };
     for (const how of [500, 502, 503, 504, 520, 599, "html", "offline", 429]) {
       net.exchange = how;
@@ -460,14 +463,30 @@ for (const lang of ["en", "ar"]) {
     for (const how of [400, 403, 404]) {
       net.exchange = how;
       await test.step("exchange: " + how, async () => {
-        await page.goto("account/");
-        if (lang === "ar" && (await page.locator("html").getAttribute("lang")) !== "ar") await page.locator("#langBtn").click();
-        await page.locator("#toForgot").click();
-        await page.locator("#email").fill("a@example.com");
-        await page.locator("#go").click();
-        await expect(page.locator("#msg")).toHaveText(lang === "ar" ? /رابط الاستعادة في طريقه/ : /reset link is on its way/);
+        await requestReset(page, lang);
         await page.goto("account/?code=reset-code-1");
         await resetSays(page, lang, EXPIRED);
+      });
+    }
+    expect(net.hits).toBe(3);                          // refused by the server, not for want of a request
+  });
+
+  test("a failed reset link never opens the password form of whoever is signed in (" + lang + ")", async ({ page }) => {
+    await stubBackend(page);
+    const net = await exchangeAnswers(page);
+    for (const [how, texts] of [[500, UNCHECKED], [400, EXPIRED], ["never asked for", EXPIRED]]) {
+      await test.step(String(how), async () => {
+        const asked = how !== "never asked for";
+        net.exchange = asked ? how : null;
+        const hits = net.hits;
+        await page.goto("account/");
+        await page.evaluate((l) => { localStorage.clear(); localStorage.setItem("jc_lang", l); }, lang);
+        if (asked) await requestReset(page, lang);
+        await page.evaluate(([k, s]) => localStorage.setItem(k, s), [AUTH_KEY, JSON.stringify(session("someone-else@example.com"))]);
+        await page.goto("account/?code=reset-code-1");
+        await resetSays(page, lang, texts);
+        expect(net.hits - hits).toBe(asked ? 1 : 0);
+        expect(await page.evaluate((k) => !!localStorage.getItem(k), AUTH_KEY)).toBe(true);
       });
     }
   });
