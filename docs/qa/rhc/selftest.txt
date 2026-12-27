@@ -56,6 +56,9 @@ Row 4: it fails when it should
           part4 FAILED in migration: 20990101000008_inside.sql:
           ERROR:  MIGRATION REFUSED: it waits longer than 5 s for a lock (set local lock_timeout to 5s or less, or leave it out)
           FAIL: the rehearsal did not pass
+  ok    a migration that creates a role is not refused for waiting
+          FAIL: only 175 checks ran; the suite has at least 4289
+  ok    and the parts did wait for each other
   ok    a migration that lifts the limit on the whole apply
           part1 FAILED in migration: 20990101000008_inside.sql:
           ERROR:  MIGRATION REFUSED: it changes the time limit on the whole apply (transaction_timeout)

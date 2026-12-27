@@ -35,6 +35,13 @@ No browser test: nothing under `commons/` or `tests/e2e/` changed.
 | Low | A role named like one of Supabase's was skipped; settings for one role in one database | Fixed: exact names; both compared |
 | Low | "Keys are hidden" said too much | Fixed: wording, and emails and passwords in web addresses are hidden too |
 
+## Round 3, on the round 2 fixes (code review)
+| Severity | Finding | What was done |
+|---|---|---|
+| Medium | The new 5 s limit on the copy failed good migrations that create or change a role, because the parts share one server and wait for each other | Fixed: the wait is long on the copy, 5 s stays on live; planted in the self-test; a full run with a role change passed (`rehearse-role-change.txt`) |
+| Low | A limit that is lifted and put back is not seen | Accepted: the steps say so and forbid it. It takes a deliberate, odd migration |
+| Low | The self-test printed "every migration is accepted" even after a refusal (it still failed) | Fixed |
+
 ## Plan conformance
 | Plan row | Plan said | FOLLOWED / NOT FOLLOWED | Evidence |
 |---|---|---|---|
