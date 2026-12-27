@@ -1,6 +1,6 @@
 copy built in 3 s: 94 migrations applied, 0 under test
 people in it before the tests: accounts 0, homes 0, pets 0
-live (qrpxfssdeeuzmsmlbtbu) and the copy, 2026-12-27 10:49 +04
+live (qrpxfssdeeuzmsmlbtbu) and the copy, 2026-12-27 11:23 +04
 Compared: access rule 2, column 707, constraint 548, default rights 4, event trigger 6, extension 7, function 342, index 222, photo folder 1, role 6, role member 13, scheduled job 16, schema 2, sequence 14, setting 4, supabase column 97, supabase constraint 21, supabase index 43, supabase table 6, table 70, table elsewhere 1, trigger 22, visitors' rights 3
 
 Known differences: 26

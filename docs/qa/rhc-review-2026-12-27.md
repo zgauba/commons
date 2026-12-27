@@ -61,3 +61,27 @@ Confirmed by the reviewer on `0d9aa52` (0 critical, 0 high), with two more low f
   `alert sent (HTTP 200)` in the backup's log), and Zeeshan received it. Pass.
 - Row 7: the installed script's checksum equals the repo's (`c02a6fcc8b93e15d…`), and the scheduled run of 2026-12-27 08:00 ended
   `OK 20261227T040002Z`. Pass.
+
+## Evaluator
+### Round 1 (final), HEAD aea5c05, contract c7ff1351
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | One command: copy, migrations, suite, pass or fail | PASS | Its own run: 94 migrations, 81 test files, 4,289 checks |
+| 2 | Never touches live | PASS | Its own run with internet blocked passed; no live address in the scripts |
+| 3 | No resident data | PASS | 0 accounts, 0 homes, 0 pets before the tests, in both runs |
+| 4 | Fails when it should | PASS | Its own self-test run |
+| 5 | The copy behaves like live | HUMAN | Needs the live database, which the evaluator must not use. Planted differences all caught |
+| 6 | A rehearsal sent to live is refused | HUMAN | Same reason. On a throwaway server: refused at the first statement, nothing changed |
+| 7 | Compare after an apply, 5 s lock limit, written steps | HUMAN | Same reason. The steps and the apply file passed on the copy |
+| 8 | About a minute, each file in exactly one part | PASS | 46 s; 81 files, no duplicates |
+| 9 | Leaves nothing behind | PASS | Its own before and after snapshots of the Mac mini |
+
+PASS 6 · FAIL 0 · DEFERRED 0 · HUMAN 3 · CI-LATER 0 → NOT READY (rows 5 to 7 are Zeeshan's to accept)
+
+For rows 5 and 7: `compare_live.sh` was run again on this exact code, `COMPARISON PASS`, 0 unexplained (`rhc/compare-live.txt`).
+For row 6: `rhc/refused-on-live.txt`.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=aea5c05434d175ad21ebd9c966d072563d28246d contract=c7ff1351
+CODE-REVIEW: critical=0 high=0 head=aea5c05434d175ad21ebd9c966d072563d28246d
