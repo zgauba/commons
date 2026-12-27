@@ -172,13 +172,12 @@ function paint(){
 el("langBtn").addEventListener("click", function(){
   jcSetLang(jcLang() === "ar" ? "en" : "ar");
   paint();
-  draw();
+  if (el("view").firstChild) draw();
 });
 
 jcSetLang(jcLang());
 paint();
-draw();
-jcState().then(function(s){
+jcPageState().then(function(s){
   state = s;
   var back = "../admin/metrics/";   /* relative to account/ */
   if (s.status === "signed_out") { location.replace("../../account/?next=" + encodeURIComponent(back)); return; }

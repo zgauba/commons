@@ -246,7 +246,11 @@ function jcCode(msg){
 
 function rpc(name, args){
   return jcDb.rpc(name, args || {}).then(function(res){
-    if (res.error) throw jcErr(jcCode(res.error.message), res.error);
+    if (res.error) {
+      var e = jcErr(jcCode(res.error.message), res.error);
+      e.status = res.status;                            /* BLK: 0 = no answer, 5xx = the server failed (jcUnreachable) */
+      throw e;
+    }
     var d = res.data;
     if (d && typeof d === "object" && !Array.isArray(d) && d.error != null) {
       throw jcErr(jcCode(d.error), d);
@@ -267,6 +271,12 @@ function jcErrText(e){
 function jcState(){
   return jcDb.auth.getSession().then(function(r){
     var session = r.data && r.data.session;
+    /* BLK: the renewal failed on the server's side or never got there: the saved sign-in is kept, so this isn't signed out */
+    if (!session && r.error && r.error.name === "AuthRetryableFetchError") {
+      var un = jcErr("NETWORK", r.error);
+      un.status = r.error.status;
+      throw un;
+    }
     if (!session) return { status: "signed_out" };
     var email = session.user && session.user.email;
     return rpc("jc_me_get").then(function(me){

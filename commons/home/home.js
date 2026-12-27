@@ -902,7 +902,7 @@ el("langBtn").addEventListener("click", function(){
 jcSetLang(jcLang());
 paint();
 jcHit("home");
-jcState().then(function(s){
+jcPageState().then(function(s){
   state = s;
   var back = INVITE ? "../home/?invite=" + INVITE : "../home/";
   if (s.status === "signed_out") {
