@@ -84,7 +84,7 @@ For row 6: `rhc/refused-on-live.txt`.
 ## After the evaluator (Zeeshan said "merge both", 2026-12-27)
 - `tests/sql/rehearse_selftest.sh`: the made-up key is put together at run time, because GitHub's secret scan stopped the PR on it.
   Nothing else in it changed. Self-test run again: 68 checks, pass. Not reviewed again by an agent: three lines of test set-up.
-- `docs/plans/RHC-shared-changes.md` entries 1 to 4 and 6 applied. Entry 5 (`CLAUDE.md`) is not: it waits for his answer.
+- `docs/plans/RHC-shared-changes.md` entries 1 to 4 and 6 applied. Entry 5 (`CLAUDE.md`): he said "Update Rehearsal instructions" the same day; added.
 
 ## Merge evidence
 TIER: 3
