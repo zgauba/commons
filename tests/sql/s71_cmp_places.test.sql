@@ -125,7 +125,9 @@ begin
     raise exception 'FAIL CP32 add open: %', v; end if;
   k := k + 1;
   -- CP33 edit with the stamp it read; STALE with an old stamp; a ref another place has is refused
-  seen := (v ->> 'updated_at')::timestamptz;
+  -- (the place is made a second older first: two saves within one millisecond carry the same stamp)
+  seen := (v ->> 'updated_at')::timestamptz - interval '1 second';
+  perform pg_temp.s71_pg(format('update jc_places set updated_at = %L where id = %L', seen, po));
   w := jc_admin_place_save(po, pay::jsonb, seen);
   if w ->> 'name_en' <> 'Small Play Area 2 (sample)' or (w ->> 'updated_at')::timestamptz <= seen or w ->> 'source' is not null then
     raise exception 'FAIL CP33 edit: %', w; end if;
@@ -349,7 +351,7 @@ begin
   k := k + 2;
   -- CP12 a second home's "open" makes it Open; counts with the latest date; another home's again_on is null.
   -- The first report is made an hour old first: the flip's status_at is that report's time, so both still count.
-  perform pg_temp.s71_pg(format($q$update jc_places set status_at = now() - interval '2 hours' where id = %L$q$, pu));
+  perform pg_temp.s71_pg(format($q$update jc_places set status_at = now() - interval '2 hours', updated_at = now() - interval '2 hours' where id = %L$q$, pu));
   perform pg_temp.s71_pg(format($q$update jc_place_reports set created_at = now() - interval '1 hour' where place_id = %L$q$, pu));
   perform pg_temp.s71_as(a1);
   seen := (select (x ->> 'updated_at')::timestamptz from jsonb_array_elements(jc_admin_places_list() -> 'places') x

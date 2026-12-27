@@ -169,7 +169,7 @@ begin
 
   insert into net._http_response (id, status_code, content, created) values (v_ref, 403, 'refused', now());
   update jc_maintenance_log set at = now() - interval '2 hours' where ref = v_ref;
-  update jc_feedback set notified_at = now() - interval '2 hours' where notified_at = now();
+  update jc_feedback set notified_at = now() - interval '2 hours' where notified_at = now() and community_id = 'testville75';  -- not s11's batch
   if jc_private.feedback_notify() <> 9 then raise exception 'FAIL FM07a failed batch + new'; end if;
   if (select count(*) from jc_maintenance_log where job = 'feedback_notify' and error like 'email ' || v_ref || ' failed: 403%') <> 1 then
     raise exception 'FAIL FM07b failure not logged once'; end if;
