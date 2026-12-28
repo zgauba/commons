@@ -143,6 +143,17 @@ for (const lang of ["en", "ar"]) for (const row of [...SCREENS, ...ORGANIZER_SCR
   });
 }
 
+test("the page-not-found button is one line", async ({ page }) => {                // one page in both languages, so not in the screen list
+  await page.route(/^[^/]+\/\/[^/]+\/assets\/\w+\.css$/, (route) =>                 // it links its styles from the site's root
+    route.fulfill({ contentType: "text/css", body: fs.readFileSync(path.join(ROOT, new URL(route.request().url()).pathname), "utf8") }));
+  await page.goto("404.html");
+  await expect(page.locator("a.btn")).toHaveCSS("font-weight", "800");             // styled
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(await page.evaluate(buttonFaults, width)).toEqual([]);
+  }
+});
+
 // Buttons with no label of their own, less the ones named with a reason: one name excuses one button
 const EXPLAINED = [...Object.values(L.NO_LABEL).flat(), ...L.HELPERS.flatMap((h) => h.of)];
 function unexplained(list) {
@@ -152,8 +163,8 @@ function unexplained(list) {
 test("every button in the source has a label the next test can find, or is named with its reason", { tag: "@nobrowser" }, () => {
   const EN = enStrings();
   expect(unexplained(L.buttons(EN)), "a button with no label found: give it one, or name it in button-labels.js").toEqual([]);
-  const none = L.buttons(EN).filter((b) => !b.keys.length).map(L.nameOf);
-  expect(EXPLAINED.filter((n) => !none.includes(n)), "named, but no longer there").toEqual([]);
+  const none = L.buttons(EN).filter((b) => !b.keys.length).map(L.nameOf), count = (list, n) => list.filter((x) => x === n).length;
+  expect(EXPLAINED.filter((n) => count(none, n) < count(EXPLAINED, n)), "named, but no longer there").toEqual([]);
   // a label passed in: every place that passes one, passes one we can read
   const places = L.helped(EN);
   expect(places.filter((x) => !x.keys.length).map((x) => `${x.at} ${x.piece}`), "a button helper called without a label").toEqual([]);
@@ -161,7 +172,8 @@ test("every button in the source has a label the next test can find, or is named
   // no <button in the source is missed
   const tags = L.sourceFiles().reduce((n, f) => n + (fs.readFileSync(f, "utf8").match(/<button\b/g) || []).length, 0);
   expect(L.buttons(EN).filter((b) => b.tag === "button").length).toBe(tags);
-  expect(L.made().sort(), "buttons made in code").toEqual(["admin/courts.js:ctMsgPub", "admin/events.js:undo", "assets/nav.js:ntbBell", "assets/rich.js:", "assets/update.js:"]);
+  expect(L.made().sort(), "buttons and links made in code: add a new one here, and its label to HELPERS").toEqual(["admin/courts.js:ctMsgPub", "admin/events.js:", "admin/events.js:undo", "assets/nav.js:jcBackBtn",
+    "assets/nav.js:jcHelpBtn", "assets/nav.js:ntbBell", "assets/rich.js:", "assets/update.js:", "community/community.js:", "help/content.js:jcBackBtn"]);
   const found = new Set([...L.buttons(EN).flatMap((b) => b.keys), ...L.elsewhere(EN).map((x) => x.k)]);
   const must = ["ca_l_seen_btn", "ca_seen_btn", "ca_in_mark", "ev_update_btn", "ev_withdraw", "ev_signup_btn", "ev_not_out", "ev_yes_out", "ev_report",
     "mk_b_confirm_go", "adm_undo", "ct_act_publish"];   // the ones the Title Case test's collector misses

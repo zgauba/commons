@@ -77,6 +77,11 @@ Row 5: no visible label broke, but the source test missed eight labels, so it co
 
 Checked by blanking each of the 395 labels written on a button, one at a time: every one is reported. Four of these cases are in the "taken out" test.
 
+## Code review of the fixes (code-reviewer, on c988bc20): approved, 6 low
+Fixed: every link made in code is on a fixed list; any class passed in is read; "not a button" exceptions name their file; exemptions are compared by count; the page-not-found button is now drawn and checked in its own test instead of being listed as wordless.
+
+What the source test can't see, left to the every-screen test: a two-label button (`x ? "a" : "b"`) that loses only one of its labels.
+
 ## Tests run here (Chromium, 2 workers)
 Fifteen affected spec files on c3be520d: 719 passed; `button-case`, `section-names` and `push-groups` with Verdana: 264 passed. After round 4's fixes: `section-names`, `home-v2`, `landing`, `button-case` 334 passed; `section-names` with Verdana 29 passed. In WebKit: `section-names`, `push-groups`, `button-case` with Verdana 262 passed; `section-names` and `home-v2`, both engines, normal font: 163 passed. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
 
