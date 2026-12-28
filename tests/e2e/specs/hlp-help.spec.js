@@ -164,7 +164,7 @@ test("LGT-e: Help says Commons follows the phone and where to change it, EN and 
     ["ar", "فاتح أو داكن", ["حسب الهاتف", "فاتحاً عندما يكون هاتفك فاتحاً"], "داكن"]]) {
     const t = sectionText("home", lang, "app");
     expect(t).toContain(row);
-    for (const w of words) expect(t.replace(/[«»]/g, "")).toContain(w);
+    for (const w of words) expect(t).toContain(w);
     await stubBackend(page);
     await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
     await page.goto("help/");
