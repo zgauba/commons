@@ -4,7 +4,7 @@
 const { expect } = require("@playwright/test");
 const Axe = require("@axe-core/playwright").default;
 
-// light as slice e will switch it on. Colour transitions off, or the scan could read a half-changed colour
+// light as if picked in the setting. Colour transitions off, or the scan could read a half-changed colour
 async function setLight(page, on, was = null) {
   await page.evaluate(([on, was]) => {
     const d = document.documentElement;

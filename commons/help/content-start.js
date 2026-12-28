@@ -46,7 +46,7 @@ Object.assign(JC_HELP.text, {
               "{{pin_locate}} centres the map on where you are." ]],
             "Tap {{pin_save}}.",
             "To move the pin later: {{tab_my_home}} → {{mh_tab_household}} → {{mh_pin_btn}}.",
-            ["Last comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen and notifications.", [
+            ["Last comes {{ahs_loop_title}}, an optional step about adding Commons to your Home Screen, notifications, and light or dark.", [
               "Tap {{ahs_loop_later}} to skip it.",
               "You can do it any time: [[install]].",
               "Then the Commons home opens, with {{frmd_k}} cards in {{hv2_fy}} to help you get going." ]] ]] ] },
@@ -126,7 +126,7 @@ Object.assign(JC_HELP.text, {
               "يضع {{pin_locate}} الخريطة على مكانك الحالي." ]],
             "اضغط {{pin_save}}.",
             "لنقل الدبوس لاحقاً: {{tab_my_home}} ← {{mh_tab_household}} ← {{mh_pin_btn}}.",
-            ["في النهاية تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات.", [
+            ["في النهاية تظهر خطوة {{ahs_loop_title}}، وهي خطوة اختيارية عن إضافة كومنز إلى الشاشة الرئيسية والإشعارات والمظهر الفاتح أو الداكن.", [
               "اضغط {{ahs_loop_later}} لتخطّيها.",
               "يمكنك فعل ذلك في أي وقت: [[install]].",
               "بعدها تُفتح الصفحة الرئيسية لكومنز، وفي {{hv2_fy}} بطاقات {{frmd_k}} لتساعدك على البدء." ]] ]] ] },
@@ -244,6 +244,11 @@ Object.assign(JC_HELP.text, {
             ["{{wp_title}}: turn notifications on or off on this phone, and choose which ones.", [ "See also: [[notifications]]." ]],
             ["{{mha_bar}}: choose the buttons in your bottom bar and the page Commons opens on.", [
               "{{inst_title}} is inside it." ]],
+            ["{{mha_theme}}: how Commons looks.", [
+              "{{mha_pick_phone}} is the usual setting: Commons is light when your phone is light, and dark when it is dark.",
+              "{{mha_pick_light}} or {{mha_pick_dark}} keeps it that way whatever your phone does.",
+              "Your choice is saved on that device only.",
+              "The pages of some evening events, such as Halloween, are always dark." ]],
             ["{{fb_title}}: send an idea, a problem, a request or a question.", [
               "Pick what it is about in {{fbr_reason}}.",
               "A request, such as {{fbr_reason_event_request}}, also reaches the admins of that section. You can ask only about sections that are on.",
@@ -350,6 +355,11 @@ Object.assign(JC_HELP.text, {
             ["{{wp_title}}: شغّل الإشعارات أو أوقفها على هذا الهاتف واختر أنواعها.", [ "انظر أيضاً: [[notifications]]." ]],
             ["{{mha_bar}}: اختر أزرار شريطك السفلي والصفحة التي يفتح عليها كومنز.", [
               "{{inst_title}} موجود بداخله." ]],
+            ["{{mha_theme}}: مظهر كومنز.", [
+              "{{mha_pick_phone}} هو الإعداد المعتاد: يكون كومنز فاتحاً عندما يكون هاتفك فاتحاً، وداكناً عندما يكون داكناً.",
+              "{{mha_pick_light}} أو {{mha_pick_dark}} يثبّت المظهر مهما كان إعداد هاتفك.",
+              "يُحفظ اختيارك على ذلك الجهاز فقط.",
+              "صفحات بعض الفعاليات المسائية، مثل الهالوين، داكنة دائماً." ]],
             ["{{fb_title}}: أرسل فكرة أو مشكلة أو طلباً أو سؤالاً.", [
               "اختر موضوعها في {{fbr_reason}}.",
               "الطلب، مثل {{fbr_reason_event_request}}، يصل أيضاً إلى مشرفي ذلك القسم. ولا يمكنك الطلب إلا من الأقسام المفعّلة.",

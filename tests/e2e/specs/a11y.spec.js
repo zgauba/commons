@@ -6,7 +6,6 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const { AxeBuilder, scan } = require("./axe");
-const { themeOn } = require("./theme-on");
 const { signUpToPin } = require("./sgn-flow");
 const { SCREENS: ALL_SCREENS, drawScreen } = require("./theme-screens");
 const { stubBackend, ok, CONFIG } = require("./stub");
@@ -78,7 +77,6 @@ for (const lang of ["en", "ar"]) for (const row of ALL_SCREENS) {
 
 // LGT-d: the Light · Dark · Match Phone setting, on its App screen and on the last sign-up step (SHOT_DIR=<folder>: pictures)
 for (const lang of ["en", "ar"]) for (const at of ["setting", "sign-up"]) test(`axe ${lang}, both modes: Light or Dark (${at}) has no serious or critical issues`, async ({ page }) => {
-  await themeOn(page);
   if (at === "sign-up") await signUpToPin(page, {}, {}, lang);
   else {
     await setup(page, { lang });

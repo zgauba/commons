@@ -34,10 +34,11 @@ const section = (page, id) => page.evaluate((id) => {
 }, id);
 const tabs = (page) => page.locator('.subtabs [role="tab"]');
 const rows = (page) => page.locator("#appRows button.setrow");
-const SECTIONS = "#shellSec, #install, #pushSec, #fbSec, #fbForm";
+const SECTIONS = "#shellSec, #install, #pushSec, #themeSec, #fbSec, #fbForm";
 // the screens: row, its section, its #fragment, its name EN / AR
 const SCREENS = [["#appPush", "#pushSec", "notifications", "Notifications", "الإشعارات"],
   ["#appBar", "#shellSec", "bar", "Bottom Bar & Start Page", "الشريط السفلي وصفحة البداية"],
+  ["#appTheme", "#themeSec", "theme", "Light or Dark", "فاتح أو داكن"],
   ["#appFb", "#fbForm", "feedback", "Ideas & Feedback", "أفكار وملاحظات"]];
 const back = (page) => page.locator("#jcBackBtn");
 // BNO: every switch row whose name comes within 4 px of one of its buttons, or whose buttons are under 44 px or split over two lines
@@ -109,7 +110,7 @@ for (const lang of ["en", "ar"]) {
       const m = await rows(page).evaluateAll((bs) => bs.map((b) => ({ h: b.getBoundingClientRect().height,
         cut: [b, ...b.querySelectorAll("span, b, small")].some((n) => n.scrollWidth > n.clientWidth && n.clientWidth > 0),
         flip: getComputedStyle(b.querySelector(".chev")).transform })));
-      expect(m).toHaveLength(4);
+      expect(m).toHaveLength(SCREENS.length + 1);   // and Organizer Tools
       for (const r of m) {
         expect(r.h, `${width}px`).toBeGreaterThanOrEqual(56);
         expect(r.cut, `${width}px`).toBe(false);
@@ -121,7 +122,7 @@ for (const lang of ["en", "ar"]) {
         await expect(page.locator(sec)).toBeVisible();
         if (sec === "#pushSec") await openGroups(page);
         expect(await wide(), `${row} ${width}px`).toBe(0);
-        if (sec !== "#fbForm") await expect(page.locator(sec + " .shellrows li button").first()).toBeVisible();
+        if (sec !== "#fbForm" && sec !== "#themeSec") await expect(page.locator(sec + " .shellrows li button").first()).toBeVisible();
         if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${sec.slice(1)}-${lang}-${width}.png`, fullPage: true, style: "#tabbar{visibility:hidden}" });
         else expect(await rowClashes(page), `${row} ${width}px`).toEqual([]);
         await back(page).click();
@@ -146,7 +147,7 @@ for (const lang of ["en", "ar"]) {
       await expect(back(page)).toHaveAttribute("aria-label", lang === "en" ? "Back" : "رجوع");
       await back(page).click();
       await expect(page.locator(row)).toBeFocused();
-      await expect(rows(page)).toHaveCount(4);
+      await expect(rows(page)).toHaveCount(SCREENS.length + 1);
       await expect(back(page)).toHaveCount(0);
       await expect(page).toHaveURL(/\/home\/\?tab=app$/);
     }
@@ -266,7 +267,7 @@ for (const [, sec, frag, name] of SCREENS) {
       await page.reload();
       await there();
       await back(page).click();
-      await expect(rows(page)).toHaveCount(3);
+      await expect(rows(page)).toHaveCount(SCREENS.length);
     });
   }
 }
@@ -335,7 +336,7 @@ test("MHA row 4: the #fragment removed from the address of an open screen → th
   await open(page, { path: "home/?tab=app#bar" });
   await expect(page.locator("#shellSec")).toBeVisible();
   await page.evaluate(() => { location.hash = ""; });
-  await expect(rows(page)).toHaveCount(3);
+  await expect(rows(page)).toHaveCount(SCREENS.length);
   await expect(page.locator("#shellSec")).toHaveCount(0);
   await expect(back(page)).toHaveCount(0);
   await expect(page.locator("#appBar")).toBeFocused();

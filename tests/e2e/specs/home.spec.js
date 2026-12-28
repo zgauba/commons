@@ -5,7 +5,7 @@ const { settle } = require("./settle");
 const path = require("path");
 const { adminBackend } = require("./backends");
 const { loadStrings } = require("./strings-load");
-const { themeOn, keepPick, looks, LIGHT, DARK } = require("./theme-on");
+const { keepPick, looks, LIGHT, DARK } = require("./theme-pick");
 
 const S = loadStrings();
 // screenshots only on purpose (SHOT_DIR=<folder>), never into tracked files on a plain run
@@ -715,7 +715,6 @@ const member = async (page, path) => { await stubBackend(page, { rpc: homeBacken
 
 for (const lang of ["en", "ar"]) test(`the App tab's Light or Dark row: three choices, Match Phone to start with, a tap changes the page at once (${lang})`, async ({ page }) => {
   await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
-  await themeOn(page);
   await member(page, "home/?tab=app");
   await expect(page.locator("#appTheme b")).toHaveText(THEME[lang][0]);
   await page.locator("#appTheme").click();
@@ -734,7 +733,6 @@ for (const lang of ["en", "ar"]) test(`the App tab's Light or Dark row: three ch
 });
 
 test("Light, once tapped, is still there after signing out and closing Commons", async ({ page, context }) => {
-  await themeOn(page);
   await member(page, "home/?tab=app#theme");
   await page.locator('[data-pick="light"]').click();
   await page.goto("home/?tab=account");
@@ -743,7 +741,6 @@ test("Light, once tapped, is still there after signing out and closing Commons",
   expect(await looks(page)).toEqual(LIGHT);
   const again = await context.newPage();
   await page.close();
-  await themeOn(again);
   await stubBackend(again);
   await again.goto("");
   await expect(again.locator("#picker")).toBeVisible();
@@ -751,7 +748,6 @@ test("Light, once tapped, is still there after signing out and closing Commons",
 });
 
 test("Match Phone follows the phone, also when it switches with the page open; Dark doesn't", async ({ page }) => {
-  await themeOn(page);
   await member(page, "home/?tab=app#theme");
   await expect(picked(page)).toHaveAttribute("data-pick", "phone");
   await page.emulateMedia({ colorScheme: "light" });
@@ -766,7 +762,7 @@ test("Match Phone follows the phone, also when it switches with the page open; D
 
 test("a choice that can't be kept, or a kept one that is nonsense: Commons follows the phone and the setting still works", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await themeOn(page, "purple");
+  await keepPick(page, "purple");
   await member(page, "home/?tab=app#theme");
   await expect(picked(page)).toHaveAttribute("data-pick", "phone");
   expect(await looks(page)).toEqual(LIGHT);
@@ -782,13 +778,4 @@ test("a choice that can't be kept, or a kept one that is nonsense: Commons follo
   await page.reload();
   await expect(picked(page)).toHaveAttribute("data-pick", "phone");
   expect(await looks(page)).toEqual(LIGHT);
-});
-
-test("light mode is off as it goes live: no Light or Dark row, and its address opens the App list", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await keepPick(page, "light");
-  await member(page, "home/?tab=app#theme");
-  await expect(page.locator("#appBar")).toBeVisible();
-  await expect(page.locator("#appTheme, #themeSec")).toHaveCount(0);
-  expect(await looks(page)).toEqual(DARK);
 });

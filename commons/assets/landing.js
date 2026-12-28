@@ -88,6 +88,12 @@ var FRONT = {
 function placeOf(cfg){ return jcPlaceName(cfg.brand && cfg.brand.place) || nameOf(cfg); }
 /* the mode the page is really showing (tokens.css sets color-scheme with its colours), however it was switched on */
 function frontPic(front){ return front[getComputedStyle(document.documentElement).colorScheme === "light" ? "light" : "dark"]; }
+document.addEventListener("jc-theme", function(){
+  Array.prototype.forEach.call(document.querySelectorAll(".community .cpic"), function(p){
+    var src = frontPic(FRONT[p.closest(".community").dataset.community]);
+    if (p.getAttribute("src") !== src) p.src = src;
+  });
+});
 function communityRow(id){
   var cfg = cfgFor(id), q = "?community=" + encodeURIComponent(id), front = FRONT[id] || {};
   var sub = front.city ? front.city[jcLang() === "ar" ? "ar" : "en"] : jcLang() === "ar" ? cfg.name_en : cfg.name_ar;

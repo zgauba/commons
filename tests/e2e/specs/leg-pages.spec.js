@@ -19,10 +19,10 @@ const h2s = (page) => page.locator("article.legal h2").allInnerTexts();
 
 // ---------- row 1: English, every draft heading in order, no network ----------
 // B5: Privacy Policy 1.1 of 23 December, dated 25 December since TAP's wording correction (nobody is asked to agree again);
-// 26 December since PN's parcel alerts;
+// 26 December since PN's parcel alerts; 28 December since LGT-e's wording correction (light or dark kept on the device);
 // the Terms' text did not change, so they stay 1.0 of 18 December
 const STAMP = {
-  privacy: ["Version 1.1 · Last updated: 26 December 2026", "الإصدار 1.1 · آخر تحديث: 26 ديسمبر 2026"],
+  privacy: ["Version 1.1 · Last updated: 28 December 2026", "الإصدار 1.1 · آخر تحديث: 28 ديسمبر 2026"],
   terms: ["Version 1.0 · Last updated: 18 December 2026", "الإصدار 1.0 · آخر تحديث: 18 ديسمبر 2026"],
 };
 for (const [doc, file, n] of [["privacy", "privacy-policy-draft.md", 15], ["terms", "terms-of-use-draft.md", 20]]) {

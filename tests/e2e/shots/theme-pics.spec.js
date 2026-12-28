@@ -1,7 +1,7 @@
 // One picture per main screen, English and Arabic, against the suite's stubs (LGT, docs/plans/LGT-light-mode-plan.md).
 //   THEME_OUT   absolute folder for the pictures (required)
 //   THEME_BASE  an earlier folder: each picture must match its namesake there pixel for pixel
-//   THEME_LIGHT set to 1: every picture in light, as slice e will switch it on
+//   THEME_LIGHT set to 1: every picture in light
 // Run: THEME_OUT=/tmp/after THEME_BASE=/tmp/before npx playwright test --config=playwright.theme.config.js
 const fs = require("fs");
 const path = require("path");

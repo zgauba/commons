@@ -1,5 +1,4 @@
-// LGT-b (docs/plans/LGT-b-contract.md): events and map pins in light. Light mode is still off for everyone; goLight sets it
-// the way slice e will. Night events keep their dark page, daytime events go light, and pins look the same in both.
+// LGT-b (docs/plans/LGT-b-contract.md): events and map pins in light. goLight picks Light in the setting. Night events keep their dark page, daytime events go light, and pins look the same in both.
 const fs = require("fs");
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("./axe").AxeBuilder;
@@ -7,7 +6,7 @@ const { stubBackend } = require("./stub");
 const { signIn, LIVE_ID } = require("./backends");
 const { settle } = require("./settle");
 const T = require("./theme-fixtures");
-const { themeOn, looks, LIGHT, DARK } = require("./theme-on");
+const { looks, LIGHT, DARK } = require("./theme-pick");
 
 const SAND = "rgb(251, 247, 239)", WHITE = "rgb(255, 255, 255)";
 const PAGE_ACCENT = { gathering: "rgb(161, 72, 28)", market: "rgb(107, 96, 0)", yard_sale: "rgb(31, 95, 148)", plain: "rgb(28, 107, 82)" };
@@ -74,18 +73,17 @@ for (const look of T.NIGHT) test(`${look}: the event's page is the same picture 
   }
 });
 
-test("Light picked in the setting: a night event's page still opens dark", async ({ browser }) => {
-  for (const look of T.NIGHT) {
-    const page = await (await browser.newContext()).newPage();
-    await themeOn(page, "light");
+test("on a phone set to light, a night event's page and browser bar are dark, a daytime event's light, and the list after either is light", async ({ browser }) => {
+  for (const look of T.NIGHT.concat("market")) {
+    const page = await (await browser.newContext({ colorScheme: "light" })).newPage(), night = look !== "market";
     await stubBackend(page, { rpc: T.lookPage(look) });
     await signIn(page);
     await page.goto(`events/?id=${LIVE_ID}&tab=list`);
     await expect(page.locator("html")).toHaveAttribute("data-look", look);
-    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-    expect(await css(page.locator("html"), "colorScheme"), look).toBe("dark");
-    expect((await looks(page)).bar, look + ": the browser's bar is dark too").toBe(DARK.bar);
-    await page.locator("#jcBackBtn").click();                                      // back to the list, which is light
+    expect(await css(page.locator("html"), "colorScheme"), look).toBe(night ? "dark" : "light");
+    const got = await looks(page), want = night ? DARK : LIGHT;
+    expect([got.bar, got.scheme], look + ": the browser's bar and tag").toEqual([want.bar, want.scheme]);
+    await page.locator("#jcBackBtn").click();
     await expect(page.locator("#lists .evcard").first()).toBeVisible();
     expect(await looks(page)).toEqual(LIGHT);
     await page.context().close();

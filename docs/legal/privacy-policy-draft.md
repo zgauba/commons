@@ -2,6 +2,7 @@
 DRAFT 3, 2026-12-18 (Zeeshan's decisions of 2026-12-17 applied; retention rules live since zgauba/commons#105).
 Version 1.1, 2026-12-23: FBR-b's feedback contact, request audiences and contact retention (§3, §5, §6, §8); B5, zgauba/commons#185. Not legal advice; no lawyer has reviewed it.
 Wording correction, 2026-12-25: §5, neighbours see pick-one and yes/no answers only (TAP). It describes sharing less, so no new consent version.
+Wording correction, 2026-12-28: §3, what stays on the device names the light or dark pick, and says what signing out really does (LGT-e). No new consent version.
 Written against the live JubailCommons database and the app as of 2026-12-18, and the official English text of
 UAE Federal Decree-Law No. 45 of 2021 (uaelegislation.gov.ae, read 2026-12-17).
 [[GATE: …]]  = include only once the named feature is live.
@@ -13,7 +14,7 @@ Rule kept: present-tense facts, no promises about the future (CLAUDE.md, "PII on
 
 # Privacy Policy
 
-**Commons** (commons.ae) · Version 1.1 · Last updated: 26 December 2026
+**Commons** (commons.ae) · Version 1.1 · Last updated: 28 December 2026
 
 This policy applies from the date it is published.
 
@@ -154,8 +155,8 @@ in your community keeps nothing.
 ### What Commons keeps on your device
 
 Commons sets no cookies of its own. It uses your browser's storage on your device to keep you signed in and to
-remember your language, your community and its section names. Signing out or clearing your browser's site data
-removes them. Our host may set a security cookie to tell people from automated traffic.
+remember your language, your community and its section names, and light or dark if you picked one. Signing out ends
+your sign-in; clearing your browser's site data removes everything kept on the device. Our host may set a security cookie to tell people from automated traffic.
 
 ### Counting, without people
 

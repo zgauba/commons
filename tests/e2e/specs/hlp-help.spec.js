@@ -159,6 +159,20 @@ test("index, EN: the fourteen topics in three groups, only jc_config_get asked, 
   await expect(page.locator("#helpTopics")).toBeVisible();
 });
 
+test("LGT-e: Help says Commons follows the phone and where to change it, EN and AR; searching for dark finds it", async ({ page }) => {
+  for (const [lang, row, words, q] of [["en", "Light or Dark", ["Match Phone is the usual setting", "light when your phone is light"], "dark"],
+    ["ar", "فاتح أو داكن", ["حسب الهاتف", "فاتحاً عندما يكون هاتفك فاتحاً"], "داكن"]]) {
+    const t = sectionText("home", lang, "app");
+    expect(t).toContain(row);
+    for (const w of words) expect(t).toContain(w);
+    await stubBackend(page);
+    await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
+    await page.goto("help/");
+    await page.locator("#helpQ").fill(q);
+    await expect(page.locator('a[href*="home/#app"]').first()).toBeVisible();
+  }
+});
+
 test("index, AR: topics, search finds an Arabic section with or without short vowels", async ({ page }) => {
   await open(page, "help/", { lang: "ar" });
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");

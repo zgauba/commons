@@ -364,7 +364,7 @@ var VIEWS = {
   }
 };
 
-/* LGT-d: Light · Dark · Match Phone, on its own App screen and under the last sign-up step. Nothing while light mode is off */
+/* LGT-d: Light · Dark · Match Phone, on its own App screen and under the last sign-up step. Nothing if JC_THEME_ON is false */
 function themeHtml(){
   if (!JC_THEME_ON) return "";
   return '<div class="panel section" id="themeSec"><fieldset><legend>' + esc(jcT("mha_theme_l")) + '</legend><div class="opts">' +
@@ -373,14 +373,15 @@ function themeHtml(){
     }).join("") + '</div></fieldset><p class="help">' + esc(jcT("mha_theme_help")) + '</p></div>';
 }
 function themeWire(){
-  var all = document.querySelectorAll("#themeSec [data-pick]");
-  Array.prototype.forEach.call(all, function(b){
-    b.addEventListener("click", function(){
-      jcThemeSet(b.dataset.pick);
-      Array.prototype.forEach.call(all, function(x){ x.setAttribute("aria-pressed", String(x === b)); });
-    });
+  Array.prototype.forEach.call(document.querySelectorAll("#themeSec [data-pick]"), function(b){
+    b.addEventListener("click", function(){ jcThemeSet(b.dataset.pick); });
   });
 }
+document.addEventListener("jc-theme", function(){   /* a tap here, or a pick made in another open tab */
+  Array.prototype.forEach.call(document.querySelectorAll("#themeSec [data-pick]"), function(b){
+    b.setAttribute("aria-pressed", String(b.dataset.pick === jcTheme()));
+  });
+});
 
 function claimForm(editing){
   var h = home() || {};

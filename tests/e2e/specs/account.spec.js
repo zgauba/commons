@@ -2,6 +2,7 @@
 const { test, expect } = require("@playwright/test");
 const { oneQ } = require("./hlf-x");
 const { stubBackend, ok, raise, session, fakeJwt, MEMBER_NO_HOME, MEMBER, CONFIG } = require("./stub");
+const { looks, LIGHT, DARK } = require("./theme-pick");
 const { settle } = require("./settle");
 
 const joined = { member: false };
@@ -1086,3 +1087,15 @@ for (const lang of ["en", "ar"]) {
     await oneQ(page, "choose a new password (" + lang + ")");
   });
 }
+
+test("LGT-e: the phone changes to light with the sign-in form half typed: the page follows, the text stays", async ({ page }) => {
+  await stubBackend(page);
+  await page.goto("account/");
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("half-typed");
+  expect(await looks(page)).toEqual(DARK);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(() => looks(page)).toEqual(LIGHT);
+  await expect(page.locator("#email")).toHaveValue("a@example.com");
+  await expect(page.locator("#password")).toHaveValue("half-typed");
+});

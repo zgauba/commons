@@ -5,13 +5,8 @@ const B = require("./backends");
 const NIGHT = ["halloween", "haq_al_laila", "holiday_lights"], DAY = ["gathering", "market", "yard_sale", "plain"];
 const LOOKS = NIGHT.concat(DAY);
 
-// light mode as slice e will set it: on <html>, before the page draws. Until then no resident gets here
-function goLight(page) {
-  return page.addInitScript(() => {
-    const set = () => document.documentElement && (document.documentElement.setAttribute("data-theme", "light"), true);
-    if (!set()) new MutationObserver((_, o) => { if (set()) o.disconnect(); }).observe(document, { childList: true });
-  });
-}
+// light, whatever the phone says: picked in the setting (My Home → App → Light or Dark)
+const goLight = (page) => page.addInitScript(() => { try { localStorage.setItem("jc_theme", "light"); } catch (e) {} });
 
 const named = (look) => ({ look, slug: "look-" + look, title_en: "Look " + look.replace(/_/g, " "), title_ar: "فعالية " + look.replace(/_/g, " ") });
 const events = (keys) => Object.assign({}, B.eventsBackend().rpc, keys);
