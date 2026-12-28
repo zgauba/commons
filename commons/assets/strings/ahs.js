@@ -1,5 +1,5 @@
 /* Strings pack: AHS (Add to Home Screen first: install page, Stay in the loop step, For You notifications card) lane (docs/plans/PARALLEL-lanes.md).
-   EN in the first object, the AR twin in the second. **x** = bold (install.js). A step is "Head\n- sub\n- sub":
+   EN in the first object, the AR twin in the second. **x** = bold, {share} = that icon beside the word before it (nav.js jcStepHtml). A step is "Head\n- sub\n- sub":
    the head, then one sub-bullet per action (install.js jcInstallItem; HLB, Zeeshan 2026-12-19). */
 Object.assign(JC_STRINGS.en, {
     ahs_why: "On iPhone, notifications only work from the Commons app on your Home Screen.",
@@ -9,14 +9,14 @@ Object.assign(JC_STRINGS.en, {
     ahs_step1: "1.",   /* number only: "Step" would compete with the sign-up "Step 4 of 4" counter (Zeeshan 2026-12-20) */
     ahs_step2: "2.",
     ahs_step3: "3.",
-    ahs_ios_1: "**Add to Home Screen**\n- In Safari, tap **Share** (the square with an arrow).\n- Tap **Add to Home Screen**.\n- Tap **Add**.",
-    ahs_ios_2: "**Open Commons from the new icon**\n- Then sign in again: the Home Screen app keeps its own sign-in.",
+    ahs_ios_1: "**Add to Home Screen**\n- In Safari, tap **Share** {share}.\n- No Share button? Tap the menu beside the address first: three lines {lines} or three dots {dots}.\n- Scroll down and tap **Add to Home Screen** {add}. On iPad, tap **View More** first.\n- Keep **Open as Web App** on, then tap **Add**.",
+    ahs_ios_2: "**Open Commons from the new icon** {app}\n- Then sign in again: the Home Screen app keeps its own sign-in.",
     ahs_ios_3: "**Turn On Notifications**\n- In the app, go to **My Home → App → Notifications**.",
     ahs_already: "Already added? Open Commons from your Home Screen.",
-    ahs_chrome: "**Add to Home screen (recommended)**\n- Tap the **⋮** menu.\n- Tap **Add to Home screen** or **Install app**.",
-    ahs_samsung: "**Add to Home screen (recommended)**\n- Tap the **☰** menu.\n- Tap **Add page to**.\n- Tap **Home screen**.",
+    ahs_chrome: "**Add to Home screen (recommended)**\n- Tap **More** {more} beside the address.\n- Tap **Install and create shortcut** {install}, then **Install**.\n- On older versions: **Add to Home screen** or **Install app**.\n- Then open Commons from its new icon {app}.",
+    ahs_samsung: "**Add to Home screen (recommended)**\n- Tap the menu: three dots {more} or three lines {lines}.\n- Tap **Add page to**, then **Home screen**.\n- On some versions: **Add to Home screen**.\n- Then open Commons from its new icon {app}.",
     ahs_android_other: "**Open this page in Chrome first.**\n- This browser can't add Commons to your Home Screen or show its notifications.",
-    ahs_desktop: "**Install (optional)**\n- Use the install icon at the end of the address bar (Chrome or Edge).",
+    ahs_desktop: "**Install (optional)**\n- Use the install icon {install} at the end of the address bar (Chrome or Edge).",
     ahs_turn_on_here: "**Turn On Notifications**\n- Go to **My Home → App → Notifications**.\n- Notifications work in this browser, so adding Commons to your Home Screen is recommended, not required.",
     ahs_app: "You're in the Commons app.",
     ahs_install_btn: "Install Commons",
@@ -55,14 +55,14 @@ Object.assign(JC_STRINGS.ar, {
     ahs_step1: "1.",
     ahs_step2: "2.",
     ahs_step3: "3.",
-    ahs_ios_1: "**أضِف إلى الشاشة الرئيسية**\n- في سفاري اضغط **مشاركة** (المربع مع السهم).\n- اضغط **إضافة إلى الشاشة الرئيسية**.\n- اضغط **إضافة**.",
-    ahs_ios_2: "**افتح كومنز من الأيقونة الجديدة**\n- ثم سجّل الدخول مرة أخرى: لتطبيق الشاشة الرئيسية تسجيل دخول خاص به.",
+    ahs_ios_1: "**أضِف إلى الشاشة الرئيسية**\n- في سفاري اضغط **مشاركة** {share}.\n- لا ترى زر المشاركة؟ اضغط أولاً القائمة بجانب العنوان: ثلاثة خطوط {lines} أو ثلاث نقاط {dots}.\n- مرّر إلى الأسفل واضغط **إضافة إلى الشاشة الرئيسية** {add}. على iPad اضغط **عرض المزيد** أولاً.\n- أبقِ **فتح كتطبيق ويب** مفعّلاً، ثم اضغط **إضافة**.",
+    ahs_ios_2: "**افتح كومنز من الأيقونة الجديدة** {app}\n- ثم سجّل الدخول مرة أخرى: لتطبيق الشاشة الرئيسية تسجيل دخول خاص به.",
     ahs_ios_3: "**فعّل الإشعارات**\n- في التطبيق، اذهب إلى **منزلي ← التطبيق ← الإشعارات**.",
     ahs_already: "أضفته من قبل؟ افتح كومنز من الشاشة الرئيسية.",
-    ahs_chrome: "**أضِف إلى الشاشة الرئيسية (يُنصح به)**\n- اضغط القائمة **⋮**.\n- اضغط **إضافة إلى الشاشة الرئيسية** أو **تثبيت التطبيق**.",
-    ahs_samsung: "**أضِف إلى الشاشة الرئيسية (يُنصح به)**\n- اضغط القائمة **☰**.\n- اضغط **إضافة الصفحة إلى**.\n- اضغط **الشاشة الرئيسية**.",
+    ahs_chrome: "**أضِف إلى الشاشة الرئيسية (يُنصح به)**\n- اضغط **المزيد** {more} بجانب العنوان.\n- اضغط **التثبيت وإنشاء اختصار** {install}، ثم **تثبيت**.\n- في الإصدارات الأقدم: **إضافة إلى الشاشة الرئيسية** أو **تثبيت التطبيق**.\n- ثم افتح كومنز من أيقونته الجديدة {app}.",
+    ahs_samsung: "**أضِف إلى الشاشة الرئيسية (يُنصح به)**\n- اضغط القائمة: ثلاث نقاط {more} أو ثلاثة خطوط {lines}.\n- اضغط **إضافة الصفحة إلى**، ثم **الشاشة الرئيسية**.\n- في بعض الإصدارات: **إضافة إلى الشاشة الرئيسية**.\n- ثم افتح كومنز من أيقونته الجديدة {app}.",
     ahs_android_other: "**افتح هذه الصفحة في كروم أولاً.**\n- لا يستطيع هذا المتصفح إضافة كومنز إلى الشاشة الرئيسية أو عرض إشعاراته.",
-    ahs_desktop: "**التثبيت (اختياري)**\n- استخدم أيقونة التثبيت في نهاية شريط العنوان (كروم أو إيدج).",
+    ahs_desktop: "**التثبيت (اختياري)**\n- استخدم أيقونة التثبيت {install} في نهاية شريط العنوان (كروم أو إيدج).",
     ahs_turn_on_here: "**فعّل الإشعارات**\n- اذهب إلى **منزلي ← التطبيق ← الإشعارات**.\n- الإشعارات تعمل في هذا المتصفح، لذا إضافة كومنز إلى الشاشة الرئيسية يُنصح بها وليست شرطاً.",
     ahs_app: "أنت داخل تطبيق كومنز.",
     ahs_install_btn: "ثبّت كومنز",

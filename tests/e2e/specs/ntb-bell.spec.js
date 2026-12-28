@@ -4,6 +4,7 @@ const { test, expect } = require("@playwright/test");
 const { HUB_ALL_ON } = require("./backends");
 const { EP1, KEY1 } = require("./push-backend");
 const { ntbHub, setFlag, bell, card, DEV, REASONS, UA, SIGNED_IN, NO_BELL, LONG_EN, LONG_AR, bulletGaps, shot } = require("./ntb-x");
+const { checkSteps, shot: stepShot } = require("./install-steps");
 
 const named = (calls, n) => calls.filter((c) => c.name === n);
 const DANGER = async (page) => page.evaluate(() => { const p = document.createElement("i"); p.style.color = "var(--jc-danger)"; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; });
@@ -139,6 +140,8 @@ for (const r of REASONS) {
         await expect(d.locator(".ntbnote")).toHaveText(lang === "ar" ? WHY_AR[r] : WHY[r][0]);   // exact
         expect(await d.locator("ul > li").count()).toBeGreaterThanOrEqual(2);
         if (r === "ios") {
+          await checkSteps(d.locator("ul.ntbsteps"), lang, "iphone");   // ISI rows 2, 3
+          if (start === "events/") await stepShot(page, `bell-iphone-${lang}`);
           const g = await bulletGaps(d.locator("ul.ntbsteps"));
           expect(g.between, "space between main bullets").toBeGreaterThanOrEqual(12);
           expect(g.between, "more than a bullet's own sub-bullets").toBeGreaterThan(g.within + 6);

@@ -6,9 +6,11 @@ const { stubBackend, HOME_V12_NO_PIN } = require("./stub");
 const { pushBackend, fakePush, EP1, KEY1, ORDER } = require("./push-backend");
 const { signUpToPin, sgnBackend, savePin, atCommonsHome, toAccountStep } = require("./sgn-flow");
 const { looks, LIGHT, DARK } = require("./theme-pick");
+const { checkSteps, shot } = require("./install-steps");
 
 const UA = {
   android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+  samsung: "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36",
   firefox: "Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0",
   desktop: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
 };
@@ -19,6 +21,16 @@ const signUp = (page, back, dev, lang) => signUpToPin(page, back, dev, lang);
 const noLink = (page) => expect(page.locator('#loop a[href$="help/install/"]')).toHaveCount(0);
 const atMyHome = (page) => expect(page.locator(".homehead")).toBeVisible();
 const loop = (page) => page.locator("#loop");
+/* this phone's steps on the step, EN then AR (ISI-contract.md row 3); ends in English again */
+async function bothLangs(page, phone) {
+  for (const lang of ["en", "ar"]) {
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await checkSteps(loop(page).locator(".ahssteps"), lang, phone);
+    await shot(page, `signup-${phone}-${lang}`);
+    await page.locator("#langBtn").click();
+  }
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+}
 const named = (calls, n) => calls.filter((c) => c.name === n);
 
 test("iPhone Safari: Stay in the loop after the pin; why, the three steps, WhatsApp line, no link; no Turn On, no email box; Later → the Commons home", async ({ page }) => {
@@ -31,6 +43,7 @@ test("iPhone Safari: Stay in the loop after the pin; why, the three steps, Whats
   await expect(loop(page)).toContainText("Open Commons from the new iconThen sign in again")   // HLB: step + sub-bullet;
   await expect(loop(page)).toContainText("Opened from WhatsApp? Open this page in Safari first.");
   await noLink(page);
+  await bothLangs(page, "iphone");
   await expect(page.locator("#loopOn")).toHaveCount(0);
   await expect(loop(page).locator("input[type=checkbox], input[type=email]")).toHaveCount(0);
   await page.locator("#loopLater").click();
@@ -58,10 +71,10 @@ test("iPhone from the Home Screen: why + Turn On, no Add to Home Screen steps", 
   await noLink(page);
 });
 
-test("Android Chrome: why + Turn On + ⋮ install steps (recommended), no link; Turn On asks, subscribes and switches every member kind On", async ({ page }) => {
+test("Android Chrome: why + Turn On + menu install steps (recommended), no link; Turn On asks, subscribes and switches every member kind On", async ({ page }) => {
   const { calls } = await signUp(page, {}, { ua: UA.android });
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
-  await expect(loop(page)).toContainText("⋮");
+  await bothLangs(page, "android");
   await expect(loop(page)).toContainText("recommended, not required");
   await expect(loop(page)).toContainText("Opened from WhatsApp? Open this page in Chrome first.");
   await noLink(page);
@@ -80,6 +93,14 @@ test("desktop: why + Turn On + the address-bar install line", async ({ page }) =
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(page.locator("#loopOn")).toBeVisible();
   await expect(loop(page)).toContainText("address bar");
+  await bothLangs(page, "desktop");
+  await noLink(page);
+});
+
+test("Samsung Internet: why + Turn On + its menu steps", async ({ page }) => {
+  await signUp(page, {}, { ua: UA.samsung });
+  await expect(page.locator("#loopOn")).toBeVisible();
+  await bothLangs(page, "samsung");
   await noLink(page);
 });
 
@@ -134,7 +155,7 @@ for (const [what, over, start] of [
     } else await signUp(page, { over }, { ua: UA.android });
     await expect(page.locator("h1")).toHaveText("Stay in the loop");
     await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
-    await expect(loop(page)).toContainText("⋮");
+    await checkSteps(loop(page).locator(".ahssteps"), "en", "android");
     await noLink(page);
     await expect(page.locator("#loopOn")).toHaveCount(0);
     await page.locator("#loopLater").click();

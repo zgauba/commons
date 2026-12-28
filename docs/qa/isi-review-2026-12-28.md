@@ -1,0 +1,32 @@
+# ISI review: icons and current wording in the install steps (2026-12-28) — draft
+Contract: `docs/plans/ISI-contract.md`. Shared changes: `docs/plans/ISI-shared-changes.md`. Code review: not run yet.
+
+## What changed
+- Small icons beside the words in every install step (Share, the browser menu, Add to Home Screen, Install), and the real Commons app icon where a step says to open it. One copy of the drawings, in `assets/nav.js`.
+- Current wording for iPhone, iPad, Chrome and Samsung, in the shared steps, the bell's window and My Home's "Save Commons as an app".
+
+## Tests run here (local, 2 workers)
+| Run | Result |
+|---|---|
+| Chromium, 14 affected spec files | 472 passed, 1 failed: My Home's first line said "Tap Share", not the shared steps' "In Safari, tap Share". Wording fixed |
+| Chromium after that fix and a small spacing change: `ahs-install`, `ahs-signup`, `hlf-help`, `ntb-bell`, `hlp-help`, `strings-parity` | 197 passed |
+| WebKit: the install, sign-up, Notifications, bell and My Home tests | 40 passed |
+| The new tests on the old app | 17 failed, 23 passed |
+| The new tests without the shared changes | 3 failed: bell window EN and AR, and My Home |
+
+The full suite runs on GitHub.
+
+## Assertions about the steps that changed (contract row 9)
+- `ahs-install.spec.js`, `ahs-signup.spec.js`: checks for the ⋮ and ☰ characters now check the icon and the words. "No Android steps on iPhone" is checked by "Install and create shortcut" and "Add page to".
+- `ahs-install.spec.js`: "no image" is now "the only image is the Commons app icon, and it loads".
+- `hlf-help.spec.js`: 5, 5 and 3 lines per group in My Home, was 3 each.
+
+## Help pages (contract row 8)
+Searched `commons/help/content*.js`, EN and AR, for Share, ⋮, ☰, Install app and Add to Home Screen. No line describes the steps; the one hit is the index row "Add to Home Screen, turn on notifications." Nothing to change.
+
+## Pictures looked at
+`docs/qa/isi/`, 56: the install page, Notifications and the sign-up step for iPhone, Android, Samsung and a computer; the bell's window; My Home. Each in EN and AR, light and dark. In full-page pictures the bottom bar sits across the middle; that is how the picture is taken.
+
+## Known
+- The bell's window is longer. In English on an iPhone 13 in Safari it now scrolls a little to show all of "See the Steps"; Arabic fits.
+- Samsung's "Add page to → Home screen" is not confirmed by Samsung. Nothing was tried on a real phone.
