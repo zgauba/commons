@@ -204,7 +204,7 @@ for (const [lang, words, count] of [["en", ["Light", "Dark", "Match Phone"], "St
 test("an invitee's third and last step offers it too; left alone, nothing changes", async ({ page }) => {
   await themeOn(page);
   await sgnBackend(page, {}, { ua: UA.android });
-  await toAccountStep(page, "../home/?invite=TOKEN_abcdefghijklmnop");
+  await toAccountStep(page, "../home/?invite=abcdefghijklmnop1234");
   await page.locator("#cnsJoin").check();
   await page.locator("#go").click();
   await page.locator("#cnsHome").check();

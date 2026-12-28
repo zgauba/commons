@@ -81,8 +81,7 @@ for (const lang of ["en", "ar"]) for (const at of ["setting", "sign-up"]) test(`
   await themeOn(page);
   if (at === "sign-up") await signUpToPin(page, {}, {}, lang);
   else {
-    await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
-    await setup(page);
+    await setup(page, { lang });
     await page.goto("home/?tab=app#theme");
   }
   await expect(page.locator("#themeSec")).toBeVisible();
