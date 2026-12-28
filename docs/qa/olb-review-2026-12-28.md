@@ -48,6 +48,9 @@ GitHub's Safari run draws with a wider font than an iPhone, so it showed every l
 
 Checked by running the button, bar and Notifications tests with Verdana in place of the phone font.
 
+## GitHub's second full run (on c3be520d): 2 failures
+Three Help headings were still cut off at 320 px in its font (one English, two Arabic). Shortened: "Admin link not working", «مساعد لفعالية واحدة», «أول زيارة لأي قسم»; ids unchanged. Then the button, bar and Notifications tests ran in WebKit with DejaVu, the font GitHub most likely draws with: 262 passed. Help specs: 137 passed.
+
 ## Code review, round 4 (code-reviewer, on c3be520d): 0 critical, 0 high, 1 medium, 2 low
 (Round 3, on 8a609891, approved with one note: the saved test count was out of date. Corrected below.)
 | # | Finding | Disposition |

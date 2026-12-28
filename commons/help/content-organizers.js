@@ -112,7 +112,7 @@ Object.assign(JC_HELP.text, {
             ["Tap {{adm_su_withdraw}}.", [
               "Its place is freed and the household is told an organizer removed it." ]],
             "There is no Undo, but the household can sign up again while sign-ups are open." ]] ] },
-        { id: "s-link-stops", h: "An admin link stopped working", b: [
+        { id: "s-link-stops", h: "Admin link not working", b: [
           ["ul", [
             ["An event-admin link made by a community admin who holds only the community code stops working when:", [
               "That code is changed.",
@@ -199,7 +199,7 @@ Object.assign(JC_HELP.text, {
               "اذهب إلى {{adm_title}} ← {{adm_tab_community}} ← {{adm_codes}}.",
               "يتوقف الرمز القديم فوراً.",
               "يظهر الجديد مرة واحدة فقط، فانسخه قبل مغادرة الصفحة." ]] ]] ] },
-        { id: "s-helper", h: "شخص يريد المساعدة في فعالية واحدة", b: [
+        { id: "s-helper", h: "مساعد لفعالية واحدة", b: [
           ["ul", [
             "لا يستطيع ذلك إلا مشرف مجتمع. إن كنت منظّم فعاليات فاطلب منه.",
             "افتح الفعالية في {{adm_title}} ← {{adm_tab_events}}.",
