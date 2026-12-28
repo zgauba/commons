@@ -38,7 +38,7 @@ jcPageState().then(function(s){
   if (TO_CATS) return;                     /* on its way to the Cats page: no second redirect, nothing drawn */
   state = s;
   /* a grant link survives sign-in / joining in this tab's storage (EAL): the way back never carries the token */
-  var back = "../admin/";
+  var back = "../admin/" + (OPEN_HEALTH ? "?open=health" : "");   /* NTF-c */
   if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent(back)); return; }
   if (s.status === "not_member") { location.replace("../account/?view=join&next=" + encodeURIComponent(back)); return; }
   scopes = s.me.admin_scopes || [];
