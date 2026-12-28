@@ -129,7 +129,7 @@ test("Holiday Lights template: a homes event, the switch only, three questions, 
   expect(f.p_fields.features).toEqual({ giant_switch: true });
   expect(Object.keys(f.p_fields.payload_schema.fields)).toEqual(["view", "lights", "until"]);
   expect(f.p_fields.payload_schema.fields.view).toMatchObject({ pin: "ring", ring_split: ["both"] });
-  expect(f.p_fields.payload_schema.fields.lights).toMatchObject({ pin: "glyph", glyphs: { warm: "💡", colour: "🌈", music: "🎶" } });
+  expect(f.p_fields.payload_schema.fields.lights).toMatchObject({ pin: "glyph", glyphs: { warm: "💡", colour: "🌈", music: "🎸" } });
 });
 
 test("editor: ticking the safety box and filling it sends the switch and the tidied block — exact payload", async ({ page }) => {
