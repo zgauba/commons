@@ -1,6 +1,6 @@
 # NTF-c review: Cats, Your Home and Organizer Tools notifications (2026-12-28)
 Contract: `docs/plans/NTF-c-contract.md`. This file holds the Privacy Policy reading (contract row 14) and the pictures (row 16).
-The database and security reviews of `726931c2` are recorded first, with what was done. The database reviewer looks again at the result. The code review is still to be recorded.
+The database and security reviews of `726931c2` are recorded first, with what was done. The database reviewer looks again at the result. The code review of `62b1607a` follows them.
 
 ## Database review, round 1
 DB-REVIEW: critical=0 high=1 head=726931c2a839de09b56e1bffdd6cc262c44662c6
@@ -29,7 +29,23 @@ SECURITY-REVIEW: critical=0 high=0 head=726931c2a839de09b56e1bffdd6cc262c44662c6
 | L1: leaving and rejoining a home again and again notifies the others each time | Low | Accepted: it takes someone already inside that home of up to 4, and changing it would alter the agreed wording |
 | L2: one resident can set off "Reports spiking" alone | Low | Accepted: already in the contract's Main risks |
 
-Test data corrected in the same round: `cats.spec.js` gave a missing cat a vet date, which the server never sends (contract row 4: nothing for a missing cat; row 9: the group and the notification use one rule). The missing cat now has none, and the four `vet-due-*` pictures were retaken.
+Test data corrected in the same round: `cats.spec.js` gave a missing cat a vet date, which the server never sends (contract row 4: nothing for a missing cat; row 9: the group and the notification use one rule). The missing cat now has none, and the Vet Due pictures were retaken.
+
+## Code review, round 1
+CODE-REVIEW: critical=0 high=0 head=62b1607aa06391c458aee6f744fa186cb8c7c23d
+
+0 critical, 0 high, 2 medium, 4 low.
+
+| Finding | Severity | Disposition |
+|---|---|---|
+| M1: with Marketplace and Borrow both off the server never sends "Reports spiking", but its switch still showed, and Help said Organizer Tools don't depend on sections | Medium | Fixed: the switch shows only while one of the two is on, and the stored choice is kept when another switch or the heading is saved. Help says so, EN and AR. `push-groups.spec.js` "Reports spiking shows only while Marketplace or Borrow is on…" |
+| M2: after a coordinator hid or showed a vet entry, the Vet Due group and the cat's page kept the old date until a reload | Medium | Fixed: the register is read again, as after adding a visit. The Activity list keeps its place and focus. `cats.spec.js` "hiding or showing a vet entry updates Vet Due…" |
+| L1: Help said a later role's notifications are switched on, without saying one of the person's devices must have notifications on | Low | Fixed, EN and AR |
+| L2: no test for someone who is no longer a community admin but still has another role and opens the App Health link | Low | Test added: `push.spec.js` "the App Health link for a former community admin who still runs Events…". The code was right |
+| L3: the shared-changes document had a wrong count (16 for 15) and called its commit the last one | Low | Corrected |
+| L4: 38 pictures, 5.9 MB | Low | Condensed to 6 sheets, about 1 MB in total |
+
+Each new test was run against `62b1607a` and failed there; the L2 one against a copy without the community check, as the code already had it.
 
 ## Privacy Policy, read line by line against this change (EN and AR, version 1.1, last updated 28 December 2026)
 Result: true as it stands, nothing corrected.
@@ -53,14 +69,19 @@ What the change keeps: the switches someone turned on (as before), and a row per
 | 9 If you leave | Settings, devices and place in the household go straight away | True: queued rows go with the account. The admins hear that someone left a home, not who |
 | 11 Security | Every request goes through a function that checks who you are | True: the role is checked at saving, at queuing and at sending |
 
-## Pictures looked at (`docs/qa/ntf-c/`, sample data, 320 and 375 px, EN and AR)
-| Screen | Matches | Looked at |
+## Pictures looked at (`docs/qa/ntf-c/`, sample data, EN and AR; the screens at 320 and 375 px, Help at 375)
+| Sheet | Matches | Looked at |
 |---|---|---|
-| `notifications-*`: community admin, Cats volunteer, resident | The earlier groups in the same picture | Same cards, switches and spacing |
-| `vet-due-*` | The Missing group directly above it | Same heading and wide card, one added line with the date |
-| `cat-page-*` | The page's own Health rows | One more row; a volunteer's other due cats are the page's usual cat buttons |
-| `app-health-*` | Unchanged screen, opened by the link | The notice carries its section's name |
-| `help-*` | The pages' own bullets | The eight listed under the names the switches have |
+| `notifications-community-admin.jpg`, `notifications-volunteer-resident.jpg` | The earlier groups in the same picture | Same cards, switches and spacing |
+| `vet-due.jpg` | The Missing group directly above it | Same heading and wide card, one added line with the date |
+| `cat-page-app-health.jpg`: cat page | The page's own Health rows | One more row; a volunteer's other due cats are the page's usual cat buttons |
+| `cat-page-app-health.jpg`: App Health | Unchanged screen, opened by the link | The notice carries its section's name |
+| `help-en.jpg`, `help-ar.jpg`: the sections this change edits | The pages' own bullets | The eight listed under the names the switches have, and the two lines corrected after the code review |
 
 One wording fix came out of looking: a card's line now starts "Overdue since …", with a capital.
 In these pictures some bottom-bar and button labels still take two lines: that is today's app, fixed by `fix/one-line-buttons`, which merges first.
+
+## Database review, round 2 (database-reviewer, on 62b1607a)
+All five fixes hold; nothing new to change. Checked with the reviewer's own probes on the copy: several roles given at once, a second to fourth event during a send, a rotated code, and the rollback. The sender's step on the reviewer's own data went from 363 to 10 ms. Lock order read, no cycle found. Two reports at the same moment were tried only by the builder (two sessions on the copy).
+
+DB-REVIEW: critical=0 high=0 head=62b1607aa06391c458aee6f744fa186cb8c7c23d

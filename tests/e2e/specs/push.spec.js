@@ -229,7 +229,7 @@ test("organizer to-dos: shown to an Events admin and a community admin, not to a
 test("organizer to-dos: community admin sees it", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["community"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
-  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo", "home_member", "admin_pin", "admin_left", "admin_reports", "admin_moderation"]);
+  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo", "home_member", "admin_pin", "admin_left", "admin_moderation"]);   // Events only: no listings, no "Reports spiking"
 });
 test("organizer to-dos: a Pets admin (not Events) doesn't see it", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["pets"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
@@ -722,3 +722,11 @@ for (const address of ["cats/?tab=reports", "cats/?tab=log&kind=incident", "cats
     for (const n of ["jc_admin_notices_list", "jc_admin_market_queue", "jc_cat_activity"]) expect(named(calls, n), n).toHaveLength(0);
   });
 }
+/* code review L2: Organizer Tools still opens for someone who keeps another role, but App Health is a community admin's */
+test("NTF-c: the App Health link for a former community admin who still runs Events: Organizer Tools' home, no App Health", async ({ page }) => {
+  const { calls } = await tapSetup(page, ["events"], CATS3);
+  await tap(page, "admin/?open=health", true);
+  await expect(page.locator("#evListBox")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("couldn't be queued");
+  for (const n of ["jc_admin_notices_list", "jc_admin_report"]) expect(named(calls, n), n).toHaveLength(0);
+});

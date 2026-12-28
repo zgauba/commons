@@ -443,7 +443,7 @@ Object.assign(JC_HELP.text, {
             ["say", "wp_quiet"],
             "A test you send yourself comes right away.",
             ["You only get notifications from sections your community has switched on.", [
-              "{{wp_mod_home}} and {{mh_organizer}} don't depend on that." ]] ]] ] },
+              "{{wp_mod_home}} and {{mh_organizer}} don't depend on that. Only {{wp_kind_admin_reports}} does: it needs {{module_marketplace}} or {{module_borrow}} on." ]] ]] ] },
         { id: "turn-on", h: "Turn them on", b: [
           ["ul", [
             "Go to {{tab_my_home}} → {{mh_tab_app}} → {{wp_title}}.",
@@ -467,7 +467,7 @@ Object.assign(JC_HELP.text, {
               "The line under the section's name says how many are on." ]],
             "You can also switch single notifications.",
             "Organizer notifications show only to organizers, and Cats notifications only to the Cats programme.",
-            "If you are given a role later, its notifications are switched on for you then, unless you had switched everything off.",
+            "If you are given a role later, its notifications are switched on for you then, if notifications are on for one of your devices and you haven't switched everything off.",
             "{{wp_test}} sends a test to your devices." ]] ] },
         { id: "blocked", h: "If notifications are blocked", b: [
           "If you tapped Don't Allow, the phone blocks Commons and the screen says so.",
@@ -552,7 +552,7 @@ Object.assign(JC_HELP.text, {
             ["say", "wp_quiet"],
             "الإشعار التجريبي الذي ترسله لنفسك يصل فوراً.",
             ["تصلك إشعارات الأقسام المفعّلة في مجتمعك فقط.", [
-              "أما {{wp_mod_home}} و{{mh_organizer}} فلا يعتمدان على ذلك." ]] ]] ] },
+              "أما {{wp_mod_home}} و{{mh_organizer}} فلا يعتمدان على ذلك، باستثناء {{wp_kind_admin_reports}}: لا يصل إلا إذا كان {{module_marketplace}} أو {{module_borrow}} مفعّلاً." ]] ]] ] },
         { id: "turn-on", h: "تشغيل الإشعارات", b: [
           ["ul", [
             "اذهب إلى {{tab_my_home}} ← {{mh_tab_app}} ← {{wp_title}}.",
@@ -576,7 +576,7 @@ Object.assign(JC_HELP.text, {
               "السطر تحت اسم القسم يبيّن كم إشعاراً منها مفعّل." ]],
             "ويمكنك تبديل كل إشعار على حدة.",
             "تظهر إشعارات المنظّمين للمنظّمين فقط، وإشعارات القطط لبرنامج القطط فقط.",
-            "إذا أُعطيت دوراً لاحقاً، تُفعَّل إشعاراته لك حينها، إلا إذا كنت قد أوقفت كل الإشعارات.",
+            "إذا أُعطيت دوراً لاحقاً، تُفعَّل إشعاراته لك حينها، إذا كانت الإشعارات مفعّلة على أحد أجهزتك ولم تكن قد أوقفت كل الإشعارات.",
             "{{wp_test}} يرسل تجربة إلى أجهزتك." ]] ] },
         { id: "blocked", h: "إذا كانت الإشعارات محظورة", b: [
           "إذا ضغطت عدم السماح فسيحظر الهاتف كومنز وستخبرك الشاشة بذلك.",

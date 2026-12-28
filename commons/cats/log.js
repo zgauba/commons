@@ -163,6 +163,14 @@ function logWrite(name, args, okKey, btn, after){                 /* after: run 
     caMsg((e && e.code) || "UNKNOWN");
   });
 }
+/* a hidden or shown vet entry changes the cats' vaccines and vet dates: re-read the register (as vet.js does after an add).
+   The lists don't show them, so nothing on them moves; a screen that does, opened meanwhile, is drawn again */
+function logVetReload(){
+  rpc("jc_cat_register").then(function(r){
+    reg = r;
+    if ((current === "cat" && catTab === "about") || (current === "home" && tab === "cats")) draw();
+  }, function(){});
+}
 /* root: the list box just repainted, or the whole page after a draw */
 function logWire(root){
   root = root || document;
@@ -172,7 +180,8 @@ function logWire(root){
   onClick("[data-lcat]", function(b){ catId = b.dataset.lcat; catTab = "about"; show("cat"); try { window.scrollTo(0, 0); } catch(e){} });
   onClick("[data-lhide]", function(b){
     var p = b.dataset.lhide.split(":");
-    logWrite("jc_cat_log_hide", { p_kind: p[0], p_id: p[1], p_hidden: b.dataset.on === "1" }, b.dataset.on === "1" ? "ca_l_hidden_ok" : "ca_l_shown_ok", b);
+    logWrite("jc_cat_log_hide", { p_kind: p[0], p_id: p[1], p_hidden: b.dataset.on === "1" }, b.dataset.on === "1" ? "ca_l_hidden_ok" : "ca_l_shown_ok", b,
+      p[0] === "vet" ? logVetReload : null);
   });
   onClick("[data-llink]", function(b){
     var s = root.querySelector('[data-lsel="' + b.dataset.llink + '"]');

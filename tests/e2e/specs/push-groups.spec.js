@@ -250,12 +250,13 @@ test("an open group and the focus survive a save, a test, a language switch; ope
 // ---------- NTF-c row 10: by role ----------
 const ROLES = { resident: [[], []], "Cats volunteer": [["cats_vol"], ["cats"]], "Cats coordinator": [["cats"], ["cats"]],
   "Pets organizer": [["pets"], []], "community admin": [["community"], ["cats", "admins"]] };
+const NO_REPORTS = ADMINS.filter((k) => k !== "admin_reports");       // Marketplace and Borrow both off: nothing to report, no switch
 for (const [name, [admin_scopes, extra]] of Object.entries(ROLES)) for (const lang of ["en", "ar"]) {
   test(`Your Home for everyone, Cats for its programme, Organizer Tools for community admins: ${name} (${lang})`, async ({ page }) => {
     const { b, calls } = await setup(page, { modules: ["pets", "cats"], me: Object.assign({}, MEMBER, { admin_scopes }), kinds: ["pet_seen"] });
     if (lang === "ar") await page.locator("#langBtn").click();
     const titles = { pets: ["Pets", "الحيوانات الأليفة"], home: ["Your Home", "منزلك"], cats: ["Cats", "القطط"], admins: ["Organizer Tools", "أدوات المنظمين"] };
-    const groups = ["pets", "home", ...extra], kinds = { home: ["home_member"], cats: CATS, admins: ADMINS };
+    const groups = ["pets", "home", ...extra], kinds = { home: ["home_member"], cats: CATS, admins: NO_REPORTS };
     await expect(page.locator("#pushKinds .pushmod")).toHaveText(groups.map((g) => titles[g][lang === "en" ? 0 : 1]));
     let on = ["pet_seen"];
     for (const g of groups.slice(1)) {
@@ -280,6 +281,32 @@ test("Cats switched off for a while: its group goes, a coordinator's choices the
   await head(page, "home").click();
   await expect(head(page, "home")).toHaveAttribute("aria-checked", "true");
   expect(b.st.kinds).toEqual(["pet_seen", "home_member", ...CATS]);
+});
+
+// code review M1: "Reports spiking" is about listings, so it needs Marketplace or Borrow (as the server does)
+test("Reports spiking shows only while Marketplace or Borrow is on; the choice is kept while it is hidden", async ({ page }) => {
+  const modules = ["marketplace", "borrow"], listed = () => page.locator("#pushList-admins li[data-kind]").evaluateAll((ls) => ls.map((l) => l.dataset.kind));
+  const { b, calls } = await setup(page, { modules, me: Object.assign({}, MEMBER, { admin_scopes: ["community"] }), kinds: ["admin_reports"] });
+  for (const on of [["marketplace", "borrow"], ["marketplace"], ["borrow"], []]) {
+    modules.splice(0, 9, ...on);
+    await page.reload();
+    await expect(count(page, "admins")).toHaveText(on.length ? "1 of 4 on" : "All off");
+    expect(await listed(), on.join()).toEqual(on.length ? ADMINS : NO_REPORTS);
+  }
+  await openGroups(page);
+  await page.locator('#pushKinds button[data-kind="admin_pin"]').click();                    // one switch
+  await expect(count(page, "admins")).toHaveText("1 of 3 on");
+  expect(b.st.kinds).toEqual(["admin_pin", "admin_reports"]);
+  await head(page, "admins").click();                                                         // the heading: all on, then all off
+  await expect(count(page, "admins")).toHaveText("All on");
+  expect(b.st.kinds).toEqual(ADMINS);
+  await head(page, "admins").click();
+  await expect(count(page, "admins")).toHaveText("All off");
+  expect(b.st.kinds).toEqual(["admin_reports"]);
+  expect(saves(calls).every((s) => s.includes("admin_reports"))).toBe(true);
+  modules.push("borrow");
+  await page.reload();
+  await expect(count(page, "admins")).toHaveText("1 of 4 on");                                // back as it was left
 });
 
 test("the narrowest phone: every section's switch sits beside its name, in both languages", async ({ page }) => {

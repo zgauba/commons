@@ -1,5 +1,5 @@
 # NTF-c: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: proposed 2026-12-28, for Zeeshan to review. The same changes are in `NTF-c-shared-changes.patch` and go in as one separate, last commit, "NTF-c: shared changes (for review)".
+Status: proposed 2026-12-28, for Zeeshan to review. The same changes are in `NTF-c-shared-changes.patch` and are one separate commit, `726931c2` "NTF-c: shared changes (for review)". Review fixes follow it, in files that aren't shared.
 Four files, all code. Everything else NTF-c needs is in its own files. No existing line of `strings.js`, `nav.js`, `app.css`, `backends.js` or `stub.js` changes.
 
 ## A1: `commons/assets/api.js`, `jcSafeNext`
@@ -11,7 +11,7 @@ After signing in, Commons only goes on to addresses on this list. The new notifi
 | (nothing) | `/^\.\.\/(admin\/\?open=health\|marketplace\/\?tab=reports)$/.test(next)))` |
 
 Still refused: another site, any extra parameter, any other `tab=`, `kind=` or `open=`.
-Proof: `home.spec.js` "jcSafeNext admits exactly the Cats links…" (8 admitted, 16 refused); `push.spec.js` "the tap opens its screen, after signing in first".
+Proof: `home.spec.js` "jcSafeNext admits exactly the Cats links…" (8 admitted, 15 refused); `push.spec.js` "the tap opens its screen, after signing in first".
 
 ## A2: `commons/admin/core.js`, a link to App Health
 | Where | Before | After |
@@ -35,7 +35,7 @@ Proof: `admin-health.spec.js` "a notification that couldn't be queued names its 
 | (nothing, after the `OPEN_ADMINS` line) | `if (OPEN_HEALTH && has("community")) { OPEN_HEALTH = false; return show("health"); }` |
 | Comment above: `or Requests / Admins once … (?open=requests, ?open=admins)` | `or Requests / Admins / App Health once … (?open=requests, ?open=admins, ?open=health)` |
 
-Only a community admin gets App Health; anyone else sees the page as it is today. Proof: `push.spec.js` "a pin, someone who left, or Pets moderation" and "the tap when the role has ended: admin/?open=health".
+Only a community admin gets App Health; anyone else sees the page as it is today. Proof: `push.spec.js` "a pin, someone who left, or Pets moderation" and "the tap when the role has ended: admin/?open=health" and "the App Health link for a former community admin who still runs Events".
 
 ## A5: `commons/admin/admin.js`, the way back after signing in
 | Before | After |
