@@ -7,7 +7,7 @@ const { stubBackend } = require("./stub");
 const { signIn, LIVE_ID } = require("./backends");
 const { settle } = require("./settle");
 const T = require("./theme-fixtures");
-const { themeOn } = require("./theme-on");
+const { themeOn, looks, LIGHT, DARK } = require("./theme-on");
 
 const SAND = "rgb(251, 247, 239)", WHITE = "rgb(255, 255, 255)";
 const PAGE_ACCENT = { gathering: "rgb(161, 72, 28)", market: "rgb(107, 96, 0)", yard_sale: "rgb(31, 95, 148)", plain: "rgb(28, 107, 82)" };
@@ -84,6 +84,10 @@ test("Light picked in the setting: a night event's page still opens dark", async
     await expect(page.locator("html")).toHaveAttribute("data-look", look);
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     expect(await css(page.locator("html"), "colorScheme"), look).toBe("dark");
+    expect((await looks(page)).bar, look + ": the browser's bar is dark too").toBe(DARK.bar);
+    await page.locator("#jcBackBtn").click();                                      // back to the list, which is light
+    await expect(page.locator("#lists .evcard").first()).toBeVisible();
+    expect(await looks(page)).toEqual(LIGHT);
     await page.context().close();
   }
 });

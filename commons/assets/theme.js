@@ -17,7 +17,9 @@ function jcThemeApply(){
   var bar = document.querySelector('meta[name="theme-color"]');
   if (light) document.documentElement.setAttribute("data-theme", "light");
   else document.documentElement.removeAttribute("data-theme");
-  if (bar) bar.content = light ? "#fbf7ef" : "#141210";   /* the page's own --jc-bg; the styles aren't read yet */
+  /* the bar: the page's own --jc-bg, by hand because the styles aren't read yet. A night event's page stays dark (tokens.css) */
+  var night = /^(halloween|haq_al_laila|holiday_lights)$/.test(document.documentElement.getAttribute("data-look") || "");
+  if (bar) bar.content = light && !night ? "#fbf7ef" : "#141210";
 }
 function jcThemeSet(v){
   jcThemeKept = null;

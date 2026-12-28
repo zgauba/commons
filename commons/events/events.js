@@ -108,6 +108,7 @@ function lookOf(ev){ return ev && jcOwn(LOOK_MARKS, ev.look) ? ev.look : null; }
 function setLook(look){
   if (look) document.documentElement.setAttribute("data-look", look);
   else document.documentElement.removeAttribute("data-look");
+  jcThemeApply();   /* LGT-d: a night event's page is dark, so the browser's bar is too */
 }
 /* the questions that drive the ring and the icon: {key, spec} or null */
 function pinField(ev, which){
