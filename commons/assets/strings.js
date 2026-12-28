@@ -45,7 +45,7 @@ var JC_STRINGS = {
     /* nav (T5) */
     nav_home: "Commons",
     nav_my_home: "My Home",
-    nav_community: "The Community",
+    nav_community: "Community",
     nav_admin: "Admin",
     /* platform entry, signed out (T5.0a, wireframe band 01) */
     platform_brand: "Commons",
@@ -71,7 +71,7 @@ var JC_STRINGS = {
     acct_signin_title: "Sign In",
     acct_signin_btn: "Sign In",
     acct_forgot: "Forgot your password?",
-    acct_join_prompt: "New here? Join with the community code",
+    acct_join_prompt: "New here? Join with a code",
     acct_have_account: "Already joined? Sign in",
     acct_signed_in_as: "Signed in as",
     acct_continue: "Continue to Commons",
@@ -172,7 +172,7 @@ var JC_STRINGS = {
     invite_pending: "This home already has 4 members, so a community admin has to approve you. You'll get in once they do.",
     tab_home: "Commons",
     tab_bar_label: "Main",              /* the bottom bar's name for screen readers (R3c P2) */
-    update_ready: "A new version of Commons is ready. Tap to refresh.",
+    update_ready: "A new version is ready. Tap to refresh.",
     open_ready: "Tap to open your notification. Anything unsaved here will be lost.",
     tab_my_home: "My Home",
     /* R3a: your bar + start page + "Save as an app" (My Home → App) */

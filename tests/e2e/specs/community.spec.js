@@ -2,7 +2,7 @@
 // The server is stubbed as the live R6a functions answer (backends.js, R6 block).
 const { test, expect } = require("@playwright/test");
 const { stubBackend, askedSince, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
-const { signIn, tapWhenStill, communityBackend, CM_CONFIG, CM_HERE, CM_PAGE_BUS, CM_PAGE_CONTACTS } = require("./backends");
+const { signIn, tapWhenStill, communityBackend, CM_PAGES, CM_CONFIG, CM_HERE, CM_PAGE_BUS, CM_PAGE_CONTACTS } = require("./backends");
 
 const withMods = (mods) => Object.assign({}, CM_CONFIG, { modules: Object.assign({}, CM_CONFIG.modules, mods) });
 const DIRECTIONS = (lat, lng) => "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(lat + "," + lng) + "&travelmode=walking";
@@ -181,6 +181,19 @@ test("load error + retry", async ({ page }) => {
   await page.locator("#cmErrRetry").click();
   await expect(page.locator("#cmMap path.leaflet-interactive")).toHaveCount(10);
   expect(calls.filter((c) => c.name === "jc_directory_list").length).toBe(2);
+});
+
+test("a long Info title ends in \"…\" on one line and never hides Updated (OLB)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const title = "Shuttle buses, school runs and the ferry to the city";
+  await open(page, { pages: [Object.assign({}, CM_PAGES[0], { title_en: title })] }, "info");
+  const chip = page.locator("#cmInfo [data-recent]");
+  await expect(chip).toHaveText("Updated");
+  const at = await page.locator("#cmInfo .setrow").evaluate((row) => {
+    const c = row.querySelector("[data-recent]").getBoundingClientRect(), b = row.querySelector("b").getBoundingClientRect(), n = row.querySelector("b > .nm");
+    return { inside: c.left >= b.left - 0.5 && c.right <= b.right + 0.5, oneLine: b.height < 30, shortened: n.scrollWidth > n.clientWidth };
+  });
+  expect(at).toEqual({ inside: true, oneLine: true, shortened: true });
 });
 
 test("info list, recent, page, buttons, escaping, AR fallback, empty, tell us", async ({ page }) => {

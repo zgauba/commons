@@ -355,7 +355,7 @@ function pmArchiveHtml(f, home, off){
   return '<div class="panel danger-zone" id="pmArch"><p class="help"><b>' + esc(help) + '</b></p>' +
     '<label>' + esc(jcT("pm_why")) + '<input id="pmWhy" type="text" maxlength="200" dir="auto" autocomplete="off"></label>' +
     '<p class="help">' + esc(jcT("pm_why_help")) + '</p>' +
-    '<div class="row"><button class="btn danger-fill" type="button" id="pmArchGo"' + off + '>' + esc(jcFmt("pm_arch_go", { n: n })) + '</button>' +
+    '<div class="row"><button class="btn danger-fill typed" type="button" id="pmArchGo"' + off + '>' + esc(jcFmt("pm_arch_go", { n: n })) + '</button>' +
     '<button class="btn ghost" type="button" id="pmArchKeep">' + esc(jcT("pm_arch_keep")) + '</button></div></div>';
 }
 function pmHide(id, btn){

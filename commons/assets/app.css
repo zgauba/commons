@@ -64,6 +64,15 @@ summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible{outline:2px
 .btn{font:inherit; font-weight:800; font-size:15px; border:0; border-radius:10px; padding:12px 16px;
   background:var(--jc-accent); color:var(--jc-accent-ink); cursor:pointer; text-align:center; text-decoration:none}
 .btn[disabled]{opacity:.6; cursor:progress}
+/* OLB (Zeeshan 2026-12-28: "ensure all buttons are always single line labels"; docs/design.md "Buttons"): a button's label
+   never breaks. A button with a description under its name (rows, cards) lets the description wrap, never the name.
+   "…" is only for text a person typed (a pet's name); our own labels must fit at 320px (button-case.spec.js) */
+button, .btn, .mini, .lang, .go{white-space:nowrap}
+.btn, .mini{max-width:100%; flex-shrink:0; overflow:hidden; text-overflow:ellipsis}
+button small, .xrow, .ptcard, .tpl, .setrow{white-space:normal}
+.setrow b, .xrow b, .ptcard b, .tpl b{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+@media (max-width:380px){ .btn{padding-inline:10px; font-size:14px} }
+@media (max-width:340px){ .btn{padding-inline:6px; font-size:13px} }
 .btn.ghost{background:transparent; color:var(--jc-ink); border:1px solid var(--jc-line)}
 /* link-buttons keep their text color once visited — a:visited above is more specific than .btn and turned
    the label accent-on-accent (invisible) on any browser that had opened the link (Zee, desktop, 2026-11-05) */
@@ -86,6 +95,10 @@ main:not(.jcpage) .msg.ok, main:not(.jcpage) .msg.err{margin-block:12px}
   font-weight:700; margin-bottom:16px; overflow-wrap:anywhere}
 .who{font-size:14px; color:var(--jc-muted); margin:0; overflow-wrap:anywhere}
 .who b{color:var(--jc-ink)}
+/* A home's four supply levels (event day, Organizer Tools → the event's list): as wide as each label needs; two by two on
+   the smallest phones, never cut off (OLB) */
+.seg4{display:grid; grid-template-columns:repeat(4,auto); gap:4px}
+@media (max-width:380px){ .seg4{grid-template-columns:1fr 1fr} }
 /* Sub-menu tabs inside a page — event detail (Map · List · My home) and My Home
    (Home · Household · Account). Halloween-site parity, T5.2. */
 /* a row too wide for the phone (Organizer Tools: 5 tabs) scrolls sideways, every label on one line (OT-1); rows that
@@ -173,7 +186,8 @@ a.badge:visited{color:var(--jc-accent)}
    - actions: squarer corners. .btn for a screen's main actions, .mini for small actions inside a card.
    Actions side by side go in a .row so they never touch. */
 .row{display:flex; gap:8px; flex-wrap:wrap}
-.row .btn{flex:1}
+.row .btn{flex:1; min-width:max-content}   /* equal widths; ones that don't fit side by side go one under the other (OLB) */
+.row .btn.typed{flex-basis:auto; min-width:0}   /* holds a name someone typed: "…" when it is wider than the row */
 .mini{font:inherit; font-size:13px; font-weight:700; cursor:pointer; color:var(--jc-ink); background:var(--jc-surface);
   border:1px solid var(--jc-line); border-radius:8px; padding:7px 12px; min-height:36px; min-width:36px}
 .mini.danger{color:var(--jc-danger); border-color:var(--jc-danger)}
@@ -188,7 +202,10 @@ h2.group, .group-h{font-weight:700; font-size:12.5px; letter-spacing:.08em; text
 /* filter chips (api.js jcChipsHtml; OT-1 moved them here from pets.css): Pets, Organizer Tools */
 .filters, .opts{display:flex; flex-wrap:wrap; gap:6px}
 .filters button, .opts button{font:inherit; font-size:14px; cursor:pointer; color:var(--jc-ink); background:var(--jc-surface);
-  border:1px solid var(--jc-line); border-radius:var(--jc-radius-pill); padding:7px 14px; min-height:40px}
+  border:1px solid var(--jc-line); border-radius:var(--jc-radius-pill); padding:7px 14px; min-height:40px;
+  max-width:100%; overflow:hidden; text-overflow:ellipsis}   /* an organizer's own answer can be 40 letters (OLB) */
+fieldset:has(> .opts){min-width:0}   /* browsers never let a fieldset be narrower than its longest button */
+@media (max-width:380px){ .opts button{padding-inline:10px; font-size:13px} }
 .filters button[aria-pressed="true"], .opts button[aria-pressed="true"]{border-color:var(--jc-accent); box-shadow:inset 0 0 0 1px var(--jc-accent)}
 .opts button:disabled{opacity:.45; cursor:not-allowed}
 .filters .n{color:var(--jc-muted); font-size:12.5px; margin-inline-start:3px; font-variant-numeric:tabular-nums}
@@ -209,7 +226,7 @@ h2.group, .group-h{font-weight:700; font-size:12.5px; letter-spacing:.08em; text
 .setrow{font:inherit; color:var(--jc-ink); background:none; border:0; width:100%; cursor:pointer; text-align:start;
   display:flex; align-items:center; gap:12px; padding:13px 14px; min-height:56px}
 .setrow > span{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px}
-.setrow b{font-size:15px}
+.setrow b{font-size:clamp(12.5px, 4vw, 15px)}
 .setrow small{color:var(--jc-muted); font-size:13px; line-height:1.35}
 .setrow.hot small{color:var(--jc-accent); font-weight:700}
 .setrow .chev{flex:0 0 auto; color:var(--jc-muted)}

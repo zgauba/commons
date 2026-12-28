@@ -36,6 +36,7 @@ function jcDest(key){
 }
 /* A destination's label: a module (and The Community) shows the community's own section name (RM). */
 function jcDestLabel(d){
+  if (d.key === "community") return jcLabel("community", "name") || jcT("nav_community");   /* OLB: "Community" on the button only */
   return Object.prototype.hasOwnProperty.call(JC_MOD_NAME, d.key) ? jcModName(d.key) : jcT(d.label);   /* RM-ok */
 }
 /* Cats roles (CC-1: coordinators 'cats', volunteers 'cats_vol') work on the Cats page only: they never show
@@ -144,20 +145,27 @@ function jcTabBar(root, active, cfg){
       (it.key === active ? ' aria-current="page"' : '') + '>' +
       jcIcon(it.icon, 20) + '<span dir="auto">' + esc(jcDestLabel(it)) + '</span></a>';
   }).join("");
-  /* RM: a renamed section may take two lines — the page keeps clear of the bar's real height, re-measured
-     whenever the bar changes size (fonts loading, rotation, text zoom) (review M3) */
-  /* A label that still needs a third line (a wide font, e.g. some Arabic fonts) gets smaller text instead of
-     being cut off (CI WebKit, 2026-11-11). Measured, so it adapts to whatever font the phone has. */
-  var fit = function(){
-    Array.prototype.forEach.call(nav.querySelectorAll("a span"), function(s){
-      s.classList.remove("tight");
-      if (s.scrollHeight > s.clientHeight + 1) s.classList.add("tight");
+  /* Names that don't all fit on one line get smaller text (OLB). Measured, so it adapts to whatever font the phone
+     has, and re-measured whenever the bar changes size (fonts loading, rotation, text zoom) (review M3). The page
+     keeps clear of the bar's real height. */
+  var cut = function(){                       /* to a fraction of a pixel: scrollWidth rounds, "…" doesn't */
+    return Array.prototype.some.call(nav.querySelectorAll("a span"), function(s){
+      var r = document.createRange(); r.selectNodeContents(s);
+      return r.getBoundingClientRect().width > s.getBoundingClientRect().width + 0.05;
     });
+  };
+  var fit = function(){
+    nav.classList.remove("tight");
+    nav.style.removeProperty("--tab-size");
+    if (nav.scrollWidth > nav.clientWidth) {
+      nav.classList.add("tight");
+      for (var px = 9.25; px >= 8 && cut(); px -= 0.25) nav.style.setProperty("--tab-size", px + "px");   /* a wide font */
+    }
     document.body.style.paddingBottom = Math.max(nav.offsetHeight, 60) + "px";
   };
   fit();
   if (!nav.jcFit && window.ResizeObserver) { nav.jcFit = new ResizeObserver(fit); nav.jcFit.observe(nav); }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);   /* a late font can need a 3rd line without resizing the bar */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);   /* a late font can be wider without resizing the bar */
   jcBanner(cfg);
   var back = el("jcBackBtn");                 /* language switch: the back label follows (review) */
   if (back) back.setAttribute("aria-label", jcT(back.dataset.key));

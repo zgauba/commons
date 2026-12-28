@@ -517,11 +517,11 @@ test("WhatsApp link: shown when configured, never for a non-WhatsApp URL", async
   await stubBackend(page, { rpc: Object.assign(eb.rpc, { jc_config_get: () => ok(Object.assign({}, CONFIG, { links: { whatsapp: wa } })) }) });
   await signIn(page);
   await page.goto("events/?id=" + LIVE_ID + "&tab=mine");
-  await expect(page.getByRole("link", { name: "Message the Organizers on WhatsApp" })).toHaveAttribute("href", wa);
+  await expect(page.getByRole("link", { name: "WhatsApp the Organizers" })).toHaveAttribute("href", wa);
   wa = "javascript:alert(1)";
   await page.goto("events/?id=" + LIVE_ID + "&tab=mine");
   await expect(page.locator("h1")).toHaveText("National Day Gathering");
-  await expect(page.getByRole("link", { name: "Message the Organizers on WhatsApp" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "WhatsApp the Organizers" })).toHaveCount(0);
 });
 
 // ---- T5.2 PR 1: tabs, no map beside sign-up, pin required → redirect (never refuse) ----

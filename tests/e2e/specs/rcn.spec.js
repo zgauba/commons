@@ -20,7 +20,7 @@ const T = {
     box: "I have read the Privacy Policy and agree to the Terms of Use",
     agree: "Agree and Continue", signOut: "Sign out", del: "Don't agree? You can delete your account", later: "Later",
     tick: "Please tick the box to continue.",
-    update: "A new version of Commons is ready. Tap to refresh.",
+    update: "A new version is ready. Tap to refresh.",
     note: "Our Privacy Policy and Terms of Use change on 1 January 2099.", review: "Review and Agree",
   },
   ar: {
