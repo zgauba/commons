@@ -9,6 +9,7 @@ const { eventsBackend, adminBackend, courtsBackend, petsBackend, communityBacken
 const { marketBackend, mkId, mkIso, MK_V40, MK_MY_HOME } = require("./market-backend");
 const { helpLands, searchX, oneQ, screenHelp } = require("./hlf-x");
 const { ROOT } = require("./strings-load");
+const { checkSteps, shot: stepShot } = require("./install-steps");
 
 const MODS = ["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"];
 const allOn = (cfg) => Object.assign({ tz: "Asia/Dubai" }, cfg || CONFIG, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: true }])) });
@@ -433,7 +434,10 @@ test("HLF: My Home install steps are bullets with sub-bullets (EN + AR)", async 
     await page.locator("#install summary").click();
     const subs = page.locator("#install .helplist > li > ul.ahssub");
     await expect(subs).toHaveCount(3);
-    for (let i = 0; i < 3; i++) await expect(subs.nth(i).locator("> li")).toHaveCount(3);
+    for (const [i, n] of [5, 5, 3].entries()) await expect(subs.nth(i).locator("> li")).toHaveCount(n);   // ISI: open the browser + its steps
+    await checkSteps(subs.nth(0), lang, "iphone", { noApp: true });
+    await checkSteps(subs.nth(1), lang, "android");
+    await stepShot(page, `myhome-${lang}`);
     await expect(page.locator("#install .helplist > li > b")).toHaveText(head);
   }
 });
