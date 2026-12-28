@@ -17,6 +17,14 @@ for (const lang of ["en", "ar"]) for (const row of SCREENS) {
   test(name + " " + lang, async ({ page }) => {
     expect(OUT && path.isAbsolute(OUT), "THEME_OUT must be an absolute folder").toBe(true);
     await drawScreen(page, expect, stubBackend, row, { lang, light: !!process.env.THEME_LIGHT });
+    // the two texts that change from run to run: the test server's port in a shared link, and event day's "Updated 06:34"
+    await page.evaluate((day) => {
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (w.nextNode()) {
+        const n = w.currentNode, link = n.data.replace(/localhost:\d+/g, "commons.ae"), t = day ? link.replace(/\d\d:\d\d/g, "12:00") : link;
+        if (t !== n.data) n.data = t;                                                // writing the same text again redraws it, a few pixels off
+      }
+    }, name === "event-day");
     const file = name + "-" + lang + ".png";
     fs.mkdirSync(OUT, { recursive: true });
     const shot = await page.screenshot({ path: path.join(OUT, file), animations: "disabled", caret: "hide", fullPage: !!whole });

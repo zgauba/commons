@@ -1,0 +1,68 @@
+# LGT-c — review, 2026-12-28
+
+What changed: every accessibility scan now runs in dark and then in light, every section is scanned in both languages, and the front door has a light picture. Light mode is still switched off, so residents see nothing. Tier 2. No data, sign-in or permission is touched. The only app files are `commons/assets/landing.js` and the new `jubail-light.webp`.
+
+## Row 2: which scan covers which section, in dark and in light
+All in `a11y.spec.js` unless named; its both-mode loop draws the screens in `theme-screens.js`.
+
+| Section | English | Arabic |
+|---|---|---|
+| Front door | "hub (signed out)" | loop: front-door |
+| Signed-in home | "hub"; For You full | "hub"; For You full; loop: home |
+| Events | list; event map, list, sign-up; event day, empty, error | loop: events; "event · list" |
+| Event looks | `theme-looks.spec.js` | `theme-looks.spec.js` |
+| Bookings | loop: bookings, court, booking window, My Bookings; `courts.spec.js` | loop: bookings; `courts.spec.js` |
+| Pets | loop: pets, missing pet, form; `pets.spec.js`, `pets-v2.spec.js` | loop: pets |
+| Cats | loop: cats, report, add | loop: cats |
+| Marketplace and Borrow | loop: marketplace, listing, post, empty, borrow; `marketplace*.spec.js` | loop: marketplace |
+| The Community | loop: map, homes, info, empty, error; `community.spec.js` | loop: community |
+| My Home | My Home, Household, App and its three pages; loop: account tab | App and its three pages; loop: my-home |
+| Account | "account (signed out)"; loop: join, sign-in error, Your Home, set pin | loop: account |
+| Organizer Tools | events, banner, community; loop: event, info, metrics; `admin*.spec.js` | "community"; loop: organizer |
+| Help | loop: help, article; `hlp-help.spec.js` | loop: help |
+| Legal | loop: privacy, terms | loop: privacy |
+
+## Findings
+| Found | What was done |
+|---|---|
+| **Court day buttons, in dark too:** a button shows "Mon 28" but is announced "Monday, 28 December", so someone using voice control can't say what they see | Older than light mode, so reported, not changed (row 6). The scan skips that one rule on those buttons (`#bkDay-*`) on the two court screens, openly, until it's fixed |
+| Colours, icons, outlines and buttons in light | Nothing unreadable, missing or wrongly dark; no app fix needed |
+| Map pins and labels were seen on the tests' plain grey map only | Not checked on real satellite pictures |
+
+## Row 3: pictures, all looked at
+`docs/qa/lgt/`: 75 screens, English and Arabic, each dark beside light, in ten sheets. Same layout in both. Night events stay dark on purpose.
+Take them again: `cd tests/e2e && THEME_LIGHT=1 THEME_OUT=<folder> npx playwright test --config=playwright.theme.config.js`.
+
+## Row 4: the end of every browser test, in light
+`SWEEP_LIGHT=1`: 2,172 tests, 2,094 with a picture, 1,533 different screens, looked over in 16 sheets. 33 tests don't pass in light, all because they expect a dark colour or picture. Dark pictures in the light sweep: night events, the photo viewer, and tests that load Install help, Privacy or Terms without the shared stub (each seen in light elsewhere).
+
+## Row 6: dark before and after
+**Main screens** (`shots/theme-pics.spec.js`, `main`'s app against this one): 152 of 152 identical. A first run of `main` differed in one picture (20 colour values, by at most 5 of 255); `main`'s second run differed from its first in the same place and matched this branch. The script now writes a fixed address and event-day time, the two texts that change on every run.
+
+**The end of every browser test:** 2,119 tests, 2,107 pictures.
+
+| Step | Result |
+|---|---|
+| Earlier `main` (63e0b2b7) against this branch | 1,678 identical; 429, from 419 tests, differ |
+| Those 419 tests, twice on today's `main` (20cdd8ea), same port | 87 tests differ from both runs while the two runs agree |
+| Those 87, ten more times on `main` | 76 vary on `main` itself |
+| The other 11, ten times on this branch | 9 give exactly `main`'s picture in most runs |
+| The last 2 (Organizer Tools' day view, English and Arabic) | The text cursor, caught in the "off" half of its blink because the test now scans twice first. `main`'s app with the new tests gives exactly this branch's picture |
+
+What the differences are: clock times; the test server's port in shared links; a map popup part-way through fading; a test ending while its page loads; faint edges of header icons (up to 14 of 255, under 120 pixels); and blank pages, which are dark since #236 set the test phones to dark. None comes from this change.
+
+## Row 8: colours named in words
+| Words (English and Arabic) | In light |
+|---|---|
+| Teal allergy icon, teal pumpkin | Still teal |
+| Orange emoji icons | Emoji, the same in both |
+| Red bell | Still red |
+| Faded dots | Still faded |
+
+No wording changes needed.
+
+## Row 9: GitHub's run times
+Filled in once the PR's run is done.
+
+## Help pages
+None: nothing residents use changes. Searched for colour names (row 8).
