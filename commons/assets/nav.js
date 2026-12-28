@@ -363,8 +363,8 @@ function ntbSteps(reason){
     : reason === "unsupported" ? ["ntb_unsup_1", "ntb_unsup_2"]
     : ["ntb_off_1", "ntb_off_2"];
   return '<ul class="ntbsteps">' + list.map(function(x){
-    if (!Array.isArray(x)) return '<li dir="auto">' + esc(jcT(x)) + '</li>';
-    return '<li dir="auto">' + esc(jcT(x[0])) + '<ul>' + x[1].map(function(y){ return '<li dir="auto">' + esc(jcT(y)) + '</li>'; }).join("") + '</ul></li>';
+    if (!Array.isArray(x)) return '<li dir="auto">' + jcStepHtml(jcT(x)) + '</li>';
+    return '<li dir="auto">' + esc(jcT(x[0])) + '<ul>' + x[1].map(function(y){ return '<li dir="auto">' + jcStepHtml(jcT(y)) + '</li>'; }).join("") + '</ul></li>';
   }).join("") + '</ul>';
 }
 
