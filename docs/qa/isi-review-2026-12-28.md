@@ -1,5 +1,5 @@
-# ISI review: icons and current wording in the install steps (2026-12-28) — draft
-Contract: `docs/plans/ISI-contract.md`. Shared changes: `docs/plans/ISI-shared-changes.md`. Code review: not run yet.
+# ISI review: icons and current wording in the install steps (2026-12-28)
+Contract: `docs/plans/ISI-contract.md`. Shared changes: `docs/plans/ISI-shared-changes.md`. Code review: see below.
 
 ## What changed
 - Small icons beside the words in every install step (Share, the browser menu, Add to Home Screen, Install), and the real Commons app icon where a step says to open it. One copy of the drawings, in `assets/nav.js`.
@@ -13,6 +13,8 @@ Contract: `docs/plans/ISI-contract.md`. Shared changes: `docs/plans/ISI-shared-c
 | WebKit: the install, sign-up, Notifications, bell and My Home tests | 40 passed |
 | The new tests on the old app | 17 failed, 23 passed |
 | The new tests without the shared changes | 3 failed: bell window EN and AR, and My Home |
+| Chromium, with the one-line buttons included: `button-case`, `section-names`, `ahs-install`, `ahs-signup`, `hlf-help`, `ntb-bell`, `strings-parity` | 352 passed |
+| `ahs-install` with the keep-together rule removed | 6 failed, 10 passed |
 
 The full suite runs on GitHub.
 
@@ -30,3 +32,9 @@ Searched `commons/help/content*.js`, EN and AR, for Share, ⋮, ☰, Install app
 ## Known
 - The bell's window is longer. In English on an iPhone 13 in Safari it now scrolls a little to show all of "See the Steps"; Arabic fits.
 - Samsung's "Add page to → Home screen" is not confirmed by Samsung. Nothing was tried on a real phone.
+
+## Code review
+| Round | Finding | Done |
+|---|---|---|
+| After the rebase onto the one-line buttons: 0 critical, 0 high, 0 medium, 2 low | The bell window's group headings don't go through the icon function. No heading has an icon, so nothing shows wrong today | Left as is: another change to a shared file with no visible effect. Do it when a heading first needs an icon |
+| | The test for "an icon never drops to a new line without its word" passed or failed by how the text happened to wrap | Fixed: it now also checks that each word and its icon are set never to part |

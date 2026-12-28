@@ -59,10 +59,11 @@ async function checkSteps(scope, lang, phone, o = {}) {
       sameLine: b.top < a.bottom && b.bottom > a.top,
       after: rtl ? b.right <= a.left + 1 : b.left >= a.right - 1,          // after its word, in reading order
       flipped: getComputedStyle(i).transform !== "none",
+      kept: getComputedStyle(w).whiteSpace === "nowrap",                   // the word and its icon never part, at any width
     };
   }));
   expect(got.map((g) => g.icon), where).toEqual(want);
-  for (const g of got) expect(g, where).toMatchObject({ silent: true, drawn: true, sameLine: true, after: true, flipped: false });
+  for (const g of got) expect(g, where).toMatchObject({ silent: true, drawn: true, sameLine: true, after: true, flipped: false, kept: true });
 
   // the words alone, as a screen reader gets them
   const said = await scope.evaluate((n) => {

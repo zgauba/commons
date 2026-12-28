@@ -2,6 +2,8 @@
 Contract `docs/plans/ISI-contract.md`, "Protected files". Everything else in the lane adds lines inside its own `ISI (install icons)` block (`nav.js`, `app.css`) or is in files no other lane shares.
 These changes go on the branch as one separate, last commit, "ISI: shared changes (for review)". The one-line-buttons change edits the same two files and merges first: re-apply these on top of it.
 
+**Approved by Zeeshan 2026-12-28** ("Approve", after seeing the picture sheets and the wording changes): S1–S4, N1, N2, B1–B6.
+
 ## `commons/assets/strings.js` (protected)
 My Home's "Save Commons as an app" still gives the old steps: no way to a hidden Share button, no Open as Web App, and Chrome's old menu names. Same words as the shared steps in `strings/ahs.js`.
 
