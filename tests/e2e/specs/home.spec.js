@@ -5,6 +5,7 @@ const { settle } = require("./settle");
 const path = require("path");
 const { adminBackend } = require("./backends");
 const { loadStrings } = require("./strings-load");
+const { themeOn, keepPick, looks, LIGHT, DARK } = require("./theme-on");
 
 const S = loadStrings();
 // screenshots only on purpose (SHOT_DIR=<folder>), never into tracked files on a plain run
@@ -704,4 +705,90 @@ test("HLF: Help opens in a new tab, typed input not lost: claim home", async ({ 
   await expect(page.locator("#jcHelpBtn")).toHaveAttribute("rel", "noopener");
   await expect(page.locator("#number")).toHaveValue("12");
   await tab.close();
+});
+
+// ---------- LGT-d (docs/plans/LGT-d-contract.md): Light · Dark · Match Phone. The suite's phone is set to dark ----------
+const THEME = { en: ["Light or Dark", ["Light", "Dark", "Match Phone"]], ar: ["فاتح أو داكن", ["فاتح", "داكن", "حسب الهاتف"]] };
+const picks = (page) => page.locator("#themeSec [data-pick]");
+const picked = (page) => page.locator('#themeSec [data-pick][aria-pressed="true"]');
+const member = async (page, path) => { await stubBackend(page, { rpc: homeBackend(MEMBER).rpc }); await signIn(page); await page.goto(path); };
+
+for (const lang of ["en", "ar"]) test(`the App tab's Light or Dark row: three choices, Match Phone to start with, a tap changes the page at once (${lang})`, async ({ page }) => {
+  await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
+  await themeOn(page);
+  await member(page, "home/?tab=app");
+  await expect(page.locator("#appTheme b")).toHaveText(THEME[lang][0]);
+  await page.locator("#appTheme").click();
+  await expect(page.locator("h1")).toHaveText(THEME[lang][0]);
+  await expect(picks(page)).toHaveText(THEME[lang][1]);
+  await expect(picked(page)).toHaveAttribute("data-pick", "phone");
+  expect(await looks(page)).toEqual(DARK);
+  await page.locator('[data-pick="light"]').click();
+  await expect(picked(page)).toHaveAttribute("data-pick", "light");
+  expect(await looks(page)).toEqual(LIGHT);
+  await page.locator('[data-pick="dark"]').click();
+  await expect(picked(page)).toHaveAttribute("data-pick", "dark");
+  expect(await looks(page)).toEqual(DARK);
+  await page.locator("#jcBackBtn").click();
+  await expect(page.locator("#appTheme")).toBeFocused();
+});
+
+test("Light, once tapped, is still there after signing out and closing Commons", async ({ page, context }) => {
+  await themeOn(page);
+  await member(page, "home/?tab=app#theme");
+  await page.locator('[data-pick="light"]').click();
+  await page.goto("home/?tab=account");
+  await page.locator("#signOut").click();
+  await expect(page.locator("#picker")).toBeVisible();
+  expect(await looks(page)).toEqual(LIGHT);
+  const again = await context.newPage();
+  await page.close();
+  await themeOn(again);
+  await stubBackend(again);
+  await again.goto("");
+  await expect(again.locator("#picker")).toBeVisible();
+  expect(await looks(again)).toEqual(LIGHT);
+});
+
+test("Match Phone follows the phone, also when it switches with the page open; Dark doesn't", async ({ page }) => {
+  await themeOn(page);
+  await member(page, "home/?tab=app#theme");
+  await expect(picked(page)).toHaveAttribute("data-pick", "phone");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(() => looks(page)).toEqual(LIGHT);
+  await page.locator('[data-pick="dark"]').click();
+  expect(await looks(page)).toEqual(DARK);
+  await page.locator('[data-pick="phone"]').click();
+  expect(await looks(page)).toEqual(LIGHT);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(() => looks(page)).toEqual(DARK);
+});
+
+test("a choice that can't be kept, or a kept one that is nonsense: Commons follows the phone and the setting still works", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await themeOn(page, "purple");
+  await member(page, "home/?tab=app#theme");
+  await expect(picked(page)).toHaveAttribute("data-pick", "phone");
+  expect(await looks(page)).toEqual(LIGHT);
+  // from here this device refuses to read or keep the choice
+  await page.addInitScript(() => { for (const k of ["getItem", "setItem", "removeItem"]) { const was = Storage.prototype[k];
+    Storage.prototype[k] = function (n, ...a) { if (n === "jc_theme") throw new Error("blocked"); return was.call(this, n, ...a); }; } });
+  await page.reload();
+  await expect(picked(page)).toHaveAttribute("data-pick", "phone");
+  expect(await looks(page)).toEqual(LIGHT);
+  await page.locator('[data-pick="dark"]').click();
+  await expect(picked(page)).toHaveAttribute("data-pick", "dark");
+  expect(await looks(page)).toEqual(DARK);
+  await page.reload();
+  await expect(picked(page)).toHaveAttribute("data-pick", "phone");
+  expect(await looks(page)).toEqual(LIGHT);
+});
+
+test("light mode is off as it goes live: no Light or Dark row, and its address opens the App list", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "light" });
+  await keepPick(page, "light");
+  await member(page, "home/?tab=app#theme");
+  await expect(page.locator("#appBar")).toBeVisible();
+  await expect(page.locator("#appTheme, #themeSec")).toHaveCount(0);
+  expect(await looks(page)).toEqual(DARK);
 });

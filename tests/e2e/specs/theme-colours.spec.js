@@ -5,6 +5,7 @@ const path = require("path");
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, CONFIG } = require("./stub");
 const { signIn } = require("./backends");
+const { themeOn, keepPick, looks, LIGHT: LIGHT_PAGE, DARK: DARK_PAGE } = require("./theme-on");
 
 const ROOT = path.join(__dirname, "../../../commons");
 const CSS = fs.readFileSync(path.join(ROOT, "assets/tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -141,17 +142,47 @@ test("a community's own colours never change the four signals or the text on red
   expect((await get()).slice(1)).toEqual([DARK.info, DARK.danger, DARK["danger-ink"], DARK.warn, DARK.good]);
 });
 
+const FILES = [];
+(function walk(d) {
+  for (const f of fs.readdirSync(d, { withFileTypes: true })) {
+    if (f.isDirectory()) { if (f.name !== "assets") walk(path.join(d, f.name)); }
+    else if (f.name.endsWith(".html")) FILES.push(path.relative(ROOT, path.join(d, f.name)));
+  }
+})(ROOT);
+const PAGES = FILES.map((f) => f.replace(/(^|\/)index\.html$/, "$1"));
+
+// LGT-d row 3: nothing is drawn before the choice is on the page. The 404 page allows no scripts
+test("every page reads the light or dark choice before its styles and its content", { tag: "@nobrowser" }, () => {
+  const late = FILES.filter((f) => f !== "404.html").filter((f) => {
+    const s = fs.readFileSync(path.join(ROOT, f), "utf8"), at = s.search(/<script src="[./]*assets\/theme\.js"><\/script>/);
+    return at < 0 || at < s.indexOf('<meta name="theme-color"') || at > s.indexOf('rel="stylesheet"') || at > s.indexOf("<body");
+  });
+  expect(late).toEqual([]);
+});
+
+for (const [phone, pick, want] of [["light", "dark", DARK_PAGE], ["dark", "light", LIGHT_PAGE]]) test.describe(`on a phone set to ${phone}`, () => {
+  test.use({ colorScheme: phone });
+  test(`${pick} picked in the setting wins on every page, the browser's bar too`, async ({ page }) => {
+    await themeOn(page, pick);
+    await stubBackend(page);
+    const wrong = [];
+    for (const p of ["", "account/", null].concat(PAGES.filter((f) => f !== "404.html"))) {
+      if (p === null) { await signIn(page); continue; }
+      await page.goto(p);
+      await expect(page).toHaveURL(new RegExp("/commons/" + p.replace(".", "\\.") + "$"));
+      const got = await looks(page);
+      if (got.bg !== want.bg || got.bar !== want.bar) wrong.push(p + " " + JSON.stringify(got));
+    }
+    expect(wrong).toEqual([]);
+  });
+});
+
 test.describe("on a phone set to light", () => {
   test.use({ colorScheme: "light" });
-  test("all 29 pages still open in dark: light mode is not on yet", async ({ page }) => {
-    const pages = [];
-    (function walk(d) {
-      for (const f of fs.readdirSync(d, { withFileTypes: true })) {
-        if (f.isDirectory()) { if (f.name !== "assets") walk(path.join(d, f.name)); }
-        else if (f.name.endsWith(".html")) pages.push(path.relative(ROOT, path.join(d, f.name)).replace(/(^|\/)index\.html$/, "$1"));
-      }
-    })(ROOT);
+  test("all 29 pages still open in dark, with Light kept on the device too: light mode is not on yet", async ({ page }) => {
+    const pages = PAGES;
     expect(pages.length).toBe(29);
+    await keepPick(page, "light");
     await stubBackend(page);
     // the 404 page links /assets/… from the site root, which is commons/ on commons.ae but not here
     await page.route(/:\d+\/assets\/\w+\.css$/, (r) => r.fulfill({ contentType: "text/css", path: path.join(ROOT, new URL(r.request().url()).pathname) }));

@@ -4,7 +4,8 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, HOME_V12_NO_PIN } = require("./stub");
 const { pushBackend, fakePush, EP1, KEY1, ORDER } = require("./push-backend");
-const { signUpToPin, sgnBackend, savePin, atCommonsHome } = require("./sgn-flow");
+const { signUpToPin, sgnBackend, savePin, atCommonsHome, toAccountStep } = require("./sgn-flow");
+const { themeOn, looks, LIGHT, DARK } = require("./theme-on");
 
 const UA = {
   android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
@@ -179,4 +180,45 @@ test("HLF: the ? on Stay in the loop lands on its Help section (EN + AR)", async
     await savePin(p);
     await expect(loop(p)).toBeVisible();
   }, "notifications/#turn-on");
+});
+
+// ---------- LGT-d row 5: Light · Dark · Match Phone under the last step ----------
+const pick = (page) => page.locator('#themeSec [data-pick][aria-pressed="true"]');
+for (const [lang, words, count] of [["en", ["Light", "Dark", "Match Phone"], "Step 4 of 4"], ["ar", ["فاتح", "داكن", "حسب الهاتف"], /4.*4/]]) {
+  test(`Stay in the loop also offers Light, Dark or Match Phone; a tap changes the page and My Home shows it (${lang})`, async ({ page }) => {
+    await themeOn(page);
+    await signUp(page, {}, {}, lang);
+    await expect(page.locator("#themeSec [data-pick]")).toHaveText(words);
+    await expect(page.locator("#view > p.sub").first()).toHaveText(count);
+    await expect(pick(page)).toHaveAttribute("data-pick", "phone");
+    await page.locator('[data-pick="light"]').click();
+    expect(await looks(page)).toEqual(LIGHT);
+    await page.locator("#loopLater").click();
+    await atCommonsHome(page);
+    expect(await looks(page)).toEqual(LIGHT);
+    await page.goto("home/?tab=app#theme");
+    await expect(pick(page)).toHaveAttribute("data-pick", "light");
+  });
+}
+
+test("an invitee's third and last step offers it too; left alone, nothing changes", async ({ page }) => {
+  await themeOn(page);
+  await sgnBackend(page, {}, { ua: UA.android });
+  await toAccountStep(page, "../home/?invite=TOKEN_abcdefghijklmnop");
+  await page.locator("#cnsJoin").check();
+  await page.locator("#go").click();
+  await page.locator("#cnsHome").check();
+  await page.locator("#inviteYes").click();
+  await expect(page.locator("#view > p.sub").first()).toHaveText("Step 3 of 3");
+  await expect(pick(page)).toHaveAttribute("data-pick", "phone");
+  await page.locator("#loopLater").click();
+  await expect(page).toHaveURL(/tab=household/);
+  expect(await looks(page)).toEqual(DARK);
+  expect(await page.evaluate(() => localStorage.getItem("jc_theme"))).toBeNull();
+});
+
+test("while light mode is off, sign-up says nothing about it", async ({ page }) => {
+  await signUp(page);
+  await expect(loop(page)).toBeVisible();
+  await expect(page.locator("#themeSec")).toHaveCount(0);
 });
