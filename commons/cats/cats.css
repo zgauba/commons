@@ -13,7 +13,7 @@
   background:var(--jc-surface-2); border:2px solid var(--jc-line); border-radius:12px; cursor:pointer; min-height:44px}
 .caPick span{overflow-wrap:anywhere; text-align:center}
 .caPick[aria-pressed="true"]{border-color:var(--jc-accent); background:var(--jc-surface)}
-.caLog[data-hidden]{opacity:.7}
+.caLog[data-hidden]{background:var(--jc-bg)}
 /* UI review #5: a report's first action gets its own row; the other two share the next (no two-line labels) */
 .row .rqMain{flex-basis:100%}
 /* the other two keep one line each; when both don't fit (a wider font, Arabic), the second takes its own row */

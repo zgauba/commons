@@ -1,6 +1,7 @@
 // T5.2 PR 6 — App health (community admins): jc_admin_report in plain words + open notices.
 // The rule under test: a missing / odd value is "couldn't check" — never a green tick.
 const { test, expect } = require("@playwright/test");
+const { readable } = require("./contrast");
 const { stubBackend, raise } = require("./stub");
 const { adminBackend, signIn, healthReport } = require("./backends");
 
@@ -39,6 +40,7 @@ test("all healthy: one ✅ summary, every check in words, notices listed by home
   await expect(page.locator(".fblist li").nth(1)).toContainText("Seef Al Jubail");
   await expect(page.locator(".fblist li").nth(1)).toContainText("pin looks far");
   await expect(page.locator("#view")).not.toContainText("u-secret-123");
+  await readable(page, ".fblist li.read");
 });
 
 test("problems are named, not hidden: stale backup, failed job, storage near full, broken counter, lockouts", async ({ page }) => {

@@ -1,6 +1,7 @@
 // T5.3 — feedback: residents send (My Home → App, linked to the home, said up front);
 // the platform owner reads all of it (Organizer tools → Feedback inbox); FBR's area requests: fbr.spec.js.
 const { test, expect } = require("@playwright/test");
+const { readable } = require("./contrast");
 const { stubBackend, ok, raise } = require("./stub");
 const { adminBackend, signIn } = require("./backends");
 
@@ -69,6 +70,7 @@ test("owner: inbox shows unread first, text as text, marks read / unread", async
   await expect(page.locator(".fblist li").nth(1).locator("small").first()).toContainText("No home yet");
   await page.locator('[data-fb="f1"]').click();
   await expect(page.locator(".sub")).toHaveText("0 unread");
+  await readable(page, ".fblist li.read");
   expect(calls.filter((c) => c.name === "jc_feedback_mark_read").pop().args).toEqual({ p_id: "f1", p_read: true });
   await page.locator('[data-fb="f1"]').click();
   await expect(page.locator(".sub")).toHaveText("1 unread");
