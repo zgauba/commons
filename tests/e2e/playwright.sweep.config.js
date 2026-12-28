@@ -2,7 +2,7 @@
 // picture of the end of every test, for module UI reviews. Driven by /shot sweep.
 //   SWEEP_OUT   absolute folder for pictures + report (required; the session scratchpad, never the repo)
 //   SWEEP_FULL  1 = full-page pictures instead of one screen
-//   SWEEP_LIGHT 1 = every page in light, as LGT-e will switch it on. Tests that check a dark colour fail then: only the
+//   SWEEP_LIGHT 1 = every page in light, as if picked in the setting. Tests that check a dark colour fail then: only the
 //               pictures count
 //   SWEEP_PORT  overrides the sweep's own per-checkout port (5000–5699, see port.js), kept apart from the
 //               suite's so a sweep never collides with a suite or /shot, here or in another worktree.

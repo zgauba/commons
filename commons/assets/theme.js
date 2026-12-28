@@ -1,8 +1,8 @@
 /* LGT (docs/plans/LGT-light-mode-plan.md): light or dark, decided in <head> before the first paint, on every page but the 404
    (which allows no scripts). Someone's pick is kept on the device; "phone" (nothing stored) follows the phone, also when
    it switches with the page open. Dark is what the styles draw by themselves; light is data-theme="light" on <html>.
-   The switch: false = always dark and no setting anywhere (LGT-e turns it on). */
-var JC_THEME_ON = false;
+   The switch, on since LGT-e. To turn light mode off for everyone: false = always dark and no setting anywhere. */
+var JC_THEME_ON = true;
 var jcThemeKept = null;   /* the pick, when this device can't store it: holds for this page */
 var jcThemePhone = window.matchMedia("(prefers-color-scheme: light)");
 
@@ -12,14 +12,15 @@ function jcTheme(){
   return v === "light" || v === "dark" ? v : "phone";
 }
 function jcThemeApply(){
-  if (!JC_THEME_ON) return;
-  var t = jcTheme(), light = t === "light" || (t === "phone" && jcThemePhone.matches);
-  var bar = document.querySelector('meta[name="theme-color"]');
+  var t = JC_THEME_ON ? jcTheme() : "dark", light = t === "light" || (t === "phone" && jcThemePhone.matches);
+  var bar = document.querySelector('meta[name="theme-color"]'), scheme = document.querySelector('meta[name="color-scheme"]');
   if (light) document.documentElement.setAttribute("data-theme", "light");
   else document.documentElement.removeAttribute("data-theme");
   /* the bar: the page's own --jc-bg, by hand because the styles aren't read yet. A night event's page stays dark (tokens.css) */
   var night = /^(halloween|haq_al_laila|holiday_lights)$/.test(document.documentElement.getAttribute("data-look") || "");
   if (bar) bar.content = light && !night ? "#fbf7ef" : "#141210";
+  if (scheme) scheme.content = light && !night ? "light" : "dark";   /* what the browser paints before the styles arrive */
+  document.dispatchEvent(new Event("jc-theme"));                     /* for what a style can't change: a picture, a marked button */
 }
 function jcThemeSet(v){
   jcThemeKept = null;

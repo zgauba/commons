@@ -2,7 +2,7 @@
 // regressions carried from the original landing (plan Step 3 items 1–5) and CSP.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, CONFIG } = require("./stub");
-const { goLight } = require("./theme-fixtures");
+const { keepPick } = require("./theme-pick");
 
 function cspViolations(page) {
   const v = [];
@@ -304,7 +304,7 @@ test("the footer credit opens in its own tab", async ({ page }) => {
 });
 
 // 2026-11-05: a browser's auto-dark / Dark Reader repainted the pages (a green button lost its label)
-test("every Commons page declares itself dark, so browsers don't repaint it", async ({ page }) => {
+test("on a phone set to dark, every Commons page declares itself dark, so browsers don't repaint it", async ({ page }) => {
   await stubBackend(page);
   const dark = async (path) => {
     await page.goto(path);
@@ -401,7 +401,7 @@ test("JWC: a remembered community that can't be loaded (a mistyped link) is forg
 
 // RBR (docs/plans/RBR-contract.md rows 5, 6)
 for (const mode of ["dark", "light"]) test(`RBR row 5 Jubail's card has its ${mode} picture and downloads only that one, 84px tall across the card, its space kept before it loads; a community without one has no strip`, async ({ page }) => {
-  if (mode === "light") await goLight(page);
+  await page.emulateMedia({ colorScheme: mode });   // the visitor's phone; nothing picked
   const pics = [];
   page.on("request", (r) => { const m = /communities\/([\w-]+\.webp)/.exec(r.url()); if (m) pics.push(m[1]); });
   await stubBackend(page, { rpc: { jc_config_get: (a) => ok(a.p_community === "e2e"
@@ -425,6 +425,18 @@ for (const mode of ["dark", "light"]) test(`RBR row 5 Jubail's card has its ${mo
   await expect(other.locator("img")).toHaveCount(0);
   expect((await other.boundingBox()).height, "no empty strip").toBeLessThan(84);
   expect([...new Set(pics)]).toEqual([`jubail-${mode}.webp`]);
+});
+
+test("LGT-e: the front door's picture changes with the phone while it is open; a pick wins over the phone", async ({ page }) => {
+  await stubBackend(page);
+  const pic = page.locator('.community[data-community="jubail"] img');
+  await page.goto("./");
+  await expect(pic).toHaveAttribute("src", /jubail-dark/);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect(pic).toHaveAttribute("src", /jubail-light/);
+  await keepPick(page, "dark");
+  await page.reload();
+  await expect(pic).toHaveAttribute("src", /jubail-dark/);
 });
 
 for (const [lang, line] of [["en", "Run by the people who live here."], ["ar", "يديره أهل المكان"]]) {

@@ -5,7 +5,7 @@ const path = require("path");
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, CONFIG } = require("./stub");
 const { signIn } = require("./backends");
-const { themeOn, keepPick, looks, LIGHT: LIGHT_PAGE, DARK: DARK_PAGE } = require("./theme-on");
+const { keepPick, looks, LIGHT: LIGHT_PAGE, DARK: DARK_PAGE } = require("./theme-pick");
 
 const ROOT = path.join(__dirname, "../../../commons");
 const CSS = fs.readFileSync(path.join(ROOT, "assets/tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -160,43 +160,46 @@ test("every page reads the light or dark choice before its styles and its conten
   expect(late).toEqual([]);
 });
 
-for (const [phone, pick, want] of [["light", "dark", DARK_PAGE], ["dark", "light", LIGHT_PAGE]]) test.describe(`on a phone set to ${phone}`, () => {
-  test.use({ colorScheme: phone });
-  test(`${pick} picked in the setting wins on every page, the browser's bar too`, async ({ page }) => {
-    await themeOn(page, pick);
-    await stubBackend(page);
-    const wrong = [];
-    for (const p of ["", "account/", null].concat(PAGES.filter((f) => f !== "404.html"))) {
-      if (p === null) { await signIn(page); continue; }
-      await page.goto(p);
-      await expect(page).toHaveURL(new RegExp("/commons/" + p.replace(".", "\\.") + "$"));
-      const got = await looks(page);
-      if (got.bg !== want.bg || got.bar !== want.bar) wrong.push(p + " " + JSON.stringify(got));
-    }
-    expect(wrong).toEqual([]);
-  });
+test("every page tells the browser it draws light and dark itself, and shuts Dark Reader out", { tag: "@nobrowser" }, () => {
+  expect(FILES.length).toBe(29);
+  const wrong = FILES.filter((f) => { const s = fs.readFileSync(path.join(ROOT, f), "utf8");
+    return !s.includes('<meta name="color-scheme" content="light dark">') || !s.includes('<meta name="darkreader-lock">'); });
+  expect(wrong).toEqual([]);
 });
 
-test.describe("on a phone set to light", () => {
-  test.use({ colorScheme: "light" });
-  test("all 29 pages still open in dark, with Light kept on the device too: light mode is not on yet", async ({ page }) => {
-    const pages = PAGES;
-    expect(pages.length).toBe(29);
-    await keepPick(page, "light");
-    await stubBackend(page);
-    // the 404 page links /assets/… from the site root, which is commons/ on commons.ae but not here
-    await page.route(/:\d+\/assets\/\w+\.css$/, (r) => r.fulfill({ contentType: "text/css", path: path.join(ROOT, new URL(r.request().url()).pathname) }));
-    // signed out, the app's pages go to sign-in and the check would read whichever page it caught (landing.spec.js, the same
-    // loop); signed in, each stays put. The hub and the sign-in page are looked at signed out too.
-    const wrong = [];
-    for (const p of ["", "account/", null].concat(pages)) {
-      if (p === null) { await signIn(page); continue; }
-      await page.goto(p);
-      await expect(page).toHaveURL(new RegExp("/commons/" + p.replace(".", "\\.") + "$"));
-      const s = await page.evaluate(() => ({ light: matchMedia("(prefers-color-scheme: light)").matches,
-        theme: document.documentElement.dataset.theme || null, bg: [document.body, document.documentElement].map((n) => getComputedStyle(n).backgroundColor).find((c) => c !== "rgba(0, 0, 0, 0)") }));
-      if (!s.light || s.theme || s.bg !== "rgb(20, 18, 16)") wrong.push(p + " " + JSON.stringify(s));
-    }
-    expect(wrong).toEqual([]);
-  });
+// LGT-e row 2a: the 404 page allows no scripts, so it repeats the few light colours it needs
+test("the 404 page's light colours are tokens.css's own, and nothing else repeats them", { tag: "@nobrowser" }, () => {
+  const src = fs.readFileSync(path.join(ROOT, "404.html"), "utf8"), own = src.match(/@media \(prefers-color-scheme: light\)\{:root\{([^}]*)\}/)[1];
+  const got = Object.fromEntries([...own.matchAll(/--jc-([\w-]+):(#\w+)/g)].map((m) => [m[1], m[2]]));
+  expect(Object.keys(got)).toEqual(expect.arrayContaining(["bg", "ink", "muted", "accent", "accent-ink"]));
+  expect(LIGHT).toMatchObject(got);
+  const copies = [];
+  (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name);
+    if (f.isDirectory()) { if (f.name !== "vendor") walk(p); }
+    else if (/\.(css|html|js)$/.test(f.name) && /--jc-[\w-]+\s*:\s*#fbf7ef|@media[^{]*prefers-color-scheme/i.test(fs.readFileSync(p, "utf8"))) copies.push(path.relative(ROOT, p)); } })(ROOT);
+  expect(copies.sort()).toEqual(["404.html", "assets/tokens.css"]);
 });
+
+// signed out, the app's pages go to sign-in and the check would read whichever page it caught (landing.spec.js, the same
+// loop); signed in, each stays put. The front door and the sign-in page are looked at signed out too.
+for (const [phone, pick, want] of [["light", null, LIGHT_PAGE], ["dark", null, DARK_PAGE], ["light", "dark", DARK_PAGE], ["dark", "light", LIGHT_PAGE]]) {
+  test.describe(`on a phone set to ${phone}`, () => {
+    test.use({ colorScheme: phone });
+    test(pick ? `${pick} picked in the setting wins on every page, the browser's bar too` : `every page is ${phone}, the browser's bar too, with nothing picked`, async ({ page }) => {
+      if (pick) await keepPick(page, pick);
+      await stubBackend(page);
+      // the 404 page links /assets/… from the site root, which is commons/ on commons.ae but not here
+      await page.route(/:\d+\/assets\/\w+\.css$/, (r) => r.fulfill({ contentType: "text/css", path: path.join(ROOT, new URL(r.request().url()).pathname) }));
+      const wrong = [];
+      for (const p of ["", "account/", null].concat(PAGES)) {
+        if (p === null) { await signIn(page); continue; }
+        await page.goto(p);
+        await expect(page).toHaveURL(new RegExp("/commons/" + p.replace(".", "\\.") + "$"));
+        const got = await looks(page), plain = p === "404.html";      // no script, no bar colour: always the phone's
+        const bg = plain ? (phone === "light" ? LIGHT_PAGE : DARK_PAGE).bg : want.bg;
+        if (got.bg !== bg || got.bar !== (plain ? undefined : want.bar)) wrong.push(p + " " + JSON.stringify(got));
+      }
+      expect(wrong).toEqual([]);
+    });
+  });
+}

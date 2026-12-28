@@ -46,6 +46,13 @@ Every component uses the same fields (shape borrowed from shadcn-html's per-comp
 | Focus | One ring everywhere (`app.css`): 2px accent, 2px offset. Never removed |
 | Desktop | All ≥ 900px rules in one `@media` block in `app.css`: `.jcgrid` card columns, `.jcsplit` list + map. Phones unchanged |
 
+### Light and dark
+Commons follows the phone; Light · Dark · Match Phone in My Home → App (and on the last sign-up step) overrides it, per device.
+- `commons/assets/theme.js` decides before the first paint and sets `data-theme="light"`; dark is the plain `:root`. The colours are in `tokens.css`, nowhere else (`404.html` repeats the few it needs).
+- Build every screen from the `--jc-*` tokens and look at it in both. The scans run in both (`tests/e2e/specs/axe.js`); the suite's phones are set to dark.
+- Night events (Halloween, Haq al Laila, Holiday Lights) are dark pages in both. Map pins look the same in both.
+- To turn light mode off for everyone: `JC_THEME_ON = false` in `theme.js`.
+
 ### The three looks (never mixed up)
 
 | Look | Class | Tappable? | For |

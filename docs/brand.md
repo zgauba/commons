@@ -91,9 +91,10 @@ Mail apps drop inline SVG and recolour backgrounds but not pictures, so email is
 
 ## Palette
 
-Deep mangrove green on warm sand neutrals. Dark is the product default.
+Deep mangrove green on warm sand neutrals. Commons follows the phone, light or dark, unless someone picks one in
+My Home → App → Light or Dark (LGT, 2026-12-28).
 
-| Token | Dark (default) | Light |
+| Token | Dark | Light |
 |---|---|---|
 | `--jc-bg` | `#141210` | `#FBF7EF` |
 | `--jc-surface` | `#1F1C17` | `#FFFFFF` |
@@ -128,6 +129,10 @@ or an event look (`[data-look]`) may restyle brand and surface tokens but
 **never these four**, nor `--jc-danger-ink`, the text on red. The config loader
 drops those keys rather than trusting the row (`applyBrandTokens` in
 `commons/assets/landing.js`).
+
+A community's own colours (`jc_config` tokens) are written straight onto the page, so one value would show in both
+modes. No live community has any (checked 2026-12-28). Before the first one does, each colour needs a light and a dark
+value, and the loader has to apply the one for the mode shown.
 
 ## Type and voice
 
