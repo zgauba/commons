@@ -32,7 +32,7 @@ const homes = () => ({ jc_admin_homes_list: () => ok({
   jc_admin_log_list: () => ok([{ at: day(-1), action: "event_autoclose", target: { event_id: "e1" }, actor: null }]) });
 const person = Object.assign({ user_id: "u-7", name: "Omar", granted_at: day(-9), last_used_at: day(-1), via: ["invite"], idle: false }, HOME);
 const admins = () => ({ jc_module_admins_list: (a) => ok({ scope: a.p_scope, admins: [person], links: [{ id: "l1", created_at: day(-1), expires_at: day(1) }] }) });
-const FB = [{ id: "f1", kind: "idea", body: "Benches", page: "home", read: false, created_at: day(-1), topic: null, volunteer: null, contact: { via: "email", email: "sam@example.com" },
+const FB = [{ id: "f1", kind: "idea", body: "Benches", page: "home", read: false, created_at: day(-1), topic: null, volunteer: null, contact: { via: "both", email: "sam@example.com", whatsapp: "+971501234567" },
   community: { name_en: "Jubail Island" }, home: HOME }];
 const requests = () => ({ jc_admin_requests_list: () => ok({ open: 1, items: [{ id: "r1", kind: "event_request", body: "A market", topic: "market", volunteer: true, done: false,
   created_at: day(-1), contact: { via: "email", email: "sam@example.com" }, home: HOME }] }) });

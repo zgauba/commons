@@ -143,10 +143,17 @@ for (const lang of ["en", "ar"]) for (const row of [...SCREENS, ...ORGANIZER_SCR
   });
 }
 
+// Buttons with no label of their own, less the ones named with a reason: one name excuses one button
+const EXPLAINED = [...Object.values(L.NO_LABEL).flat(), ...L.HELPERS.flatMap((h) => h.of)];
+function unexplained(list) {
+  const left = [...EXPLAINED];
+  return list.filter((b) => !b.keys.length && b.id !== "langBtn").map(L.nameOf).filter((n) => (left.includes(n) ? (left.splice(left.indexOf(n), 1), false) : true));
+}
 test("every button in the source has a label the next test can find, or is named with its reason", { tag: "@nobrowser" }, () => {
-  const EN = enStrings(), known = new Set([...Object.values(L.NO_LABEL).flat(), ...L.HELPERS.flatMap((h) => h.of)]);
-  const none = new Set(L.buttons(EN).filter((b) => !b.keys.length && b.id !== "langBtn").map(L.nameOf));
-  expect([...none].filter((n) => !known.has(n)), "a button with no label found: give it one, or name it in button-labels.js").toEqual([]);
+  const EN = enStrings();
+  expect(unexplained(L.buttons(EN)), "a button with no label found: give it one, or name it in button-labels.js").toEqual([]);
+  const none = L.buttons(EN).filter((b) => !b.keys.length).map(L.nameOf);
+  expect(EXPLAINED.filter((n) => !none.includes(n)), "named, but no longer there").toEqual([]);
   // a label passed in: every place that passes one, passes one we can read
   const places = L.helped(EN);
   expect(places.filter((x) => !x.keys.length).map((x) => `${x.at} ${x.piece}`), "a button helper called without a label").toEqual([]);
@@ -154,7 +161,6 @@ test("every button in the source has a label the next test can find, or is named
   // no <button in the source is missed
   const tags = L.sourceFiles().reduce((n, f) => n + (fs.readFileSync(f, "utf8").match(/<button\b/g) || []).length, 0);
   expect(L.buttons(EN).filter((b) => b.tag === "button").length).toBe(tags);
-  expect([...known].filter((n) => !none.has(n)), "named, but no longer there").toEqual([]);
   expect(L.made().sort(), "buttons made in code").toEqual(["admin/courts.js:ctMsgPub", "admin/events.js:undo", "assets/nav.js:ntbBell", "assets/rich.js:", "assets/update.js:"]);
   const found = new Set([...L.buttons(EN).flatMap((b) => b.keys), ...L.elsewhere(EN).map((x) => x.k)]);
   const must = ["ca_l_seen_btn", "ca_seen_btn", "ca_in_mark", "ev_update_btn", "ev_withdraw", "ev_signup_btn", "ev_not_out", "ev_yes_out", "ev_report",
@@ -164,7 +170,7 @@ test("every button in the source has a label the next test can find, or is named
 
 // The guard itself: take a label out and it must be missed (evaluator, 2026-12-28: a "/*" in accept="image/*" hid six buttons)
 test("a button whose label is taken out is reported", { tag: "@nobrowser" }, () => {
-  const EN = enStrings(), known = new Set([...Object.values(L.NO_LABEL).flat(), ...L.HELPERS.flatMap((h) => h.of)]);
+  const EN = enStrings();
   const missing = (file, from, to) => {
     const read = (f) => {
       const src = fs.readFileSync(f, "utf8");
@@ -172,17 +178,21 @@ test("a button whose label is taken out is reported", { tag: "@nobrowser" }, () 
       expect(src.split(from).length, `${file} still has ${from}`).toBeGreaterThan(1);
       return src.split(from).join(to);
     };
-    return [...L.buttons(EN, read).filter((b) => !b.keys.length && b.id !== "langBtn").map(L.nameOf).filter((n) => !known.has(n)),
-      ...L.helped(EN, read).filter((x) => !x.keys.length).map((x) => x.of[0])];
+    return [...unexplained(L.buttons(EN, read)), ...L.helped(EN, read).filter((x) => !x.keys.length).map((x) => x.of[0] || x.at.split(":")[0])];
   };
   expect(missing("assets/landing.js", 'jcT("rcn_review")', '""')).toEqual(["assets/landing.js #rcnReview"]);                  // a link that looks like a button
   expect(missing("assets/landing.js", 'jcT("community_join")', '""')).toEqual(["assets/landing.js .go ghost"]);
   expect(missing("pets/pets.js", 'jcT(f.photo || f.photo_path ? "pt_photo_change" : "pt_photo_add")', '""').length).toBe(1);                    // after accept="image/*"
   expect(missing("assets/map.js", '"sort_home", "home"', '"", "home"')).toEqual(["assets/map.js #sort"]);                       // a label passed in
   expect(missing("account/account.js", 'linkBtn("toForgot", "acct_forgot")', 'linkBtn("toForgot", "")')).toEqual(["account/account.js ."]);
+  expect(missing("admin/events.js", 'jcT("ed_q_remove")', '""')).toEqual(["admin/events.js #qact"]);                          // beside two with the same name and no words
+  expect(missing("assets/blocks.js", 'jcT("pa_group_save")', '""')).toEqual(["assets/blocks.js .btn"]);
+  expect(missing("assets/map.js", 'jcT("map_open")', '""')).toEqual(["assets/map.js .btn ghost small"]);                        // its class is passed in
+  expect(missing("community/community.js", 'jcT("cm_call")', '""')).toEqual(["community/community.js"]);                       // a link made in code
 });
 
 // The names people type; a home ({h}) and a community ({c}) are ours and must fit whole.
+const TWO_PARTS = new Set(["update_ready", "open_ready"]);     // the bars at the top: the first sentence is the label (assets/update.js)
 const TYPED = new Set(["ca_l_seen_btn", "ca_seen_btn", "ca_in_mark", "pt_archive_n", "pt_found", "pm_arch_open", "pm_arch_go"]);
 test("every button label in the source fits one line on a 320 px phone, EN and AR", async ({ page }) => {
   await stubBackend(page, { rpc: {} });
@@ -197,7 +207,7 @@ test("every button label in the source fits one line on a 320 px phone, EN and A
   const all = [...items.values()].filter((i) => !L.NOT_ON_A_BUTTON.test(i.k));
   expect(all.length).toBeGreaterThan(400);
   for (const lang of ["en", "ar"]) {
-    const list = all.map((i) => ({ ...i, typed: TYPED.has(i.k), text: String(S[lang][i.k])
+    const list = all.map((i) => ({ ...i, typed: TYPED.has(i.k), text: (TWO_PARTS.has(i.k) ? S[lang][i.k].split(". ")[0] + "." : String(S[lang][i.k]))
       .replace("{h}", S[lang].home_townhouse.replace("{n}", "1234")).replace("{c}", lang === "ar" ? "جزيرة الجبيل" : "Jubail Island")
       .replace("{n}", TYPED.has(i.k) ? "Sir Fluffington the Third of Marfaa" : "12") }));
     const bad = await page.evaluate(({ list, lang }) => {

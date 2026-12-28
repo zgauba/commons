@@ -68,6 +68,15 @@ Row 5: no visible label broke, but the source test missed eight labels, so it co
 - Run on this code: `button-case`, `section-names`, `landing` in Chromium 282 passed; `button-case`, `landing` in WebKit (Mac mini) 250 passed.
 - Picture 3 retaken with the current wording.
 
+## Code review of the rebuilt guard (code-reviewer, on 72f6bff5): 0 critical, 0 high, 2 medium, 1 low
+| # | Finding | Disposition |
+|---|---|---|
+| MEDIUM 1 | An exemption covered every button with the same name, so six labelled ones and any new one could lose their label unseen | Fixed: one entry excuses one button |
+| MEDIUM 2 | Two kinds of link were never seen: "Open in Google Maps" (its class is passed in) and an Info page's Call / Email / Directions / Open Link (made in code) | Fixed: both are read, measured and required |
+| LOW | No tested screen drew the WhatsApp contact button | Fixed: the feedback fixture now has a number |
+
+Checked by blanking each of the 395 labels written on a button, one at a time: every one is reported. Four of these cases are in the "taken out" test.
+
 ## Tests run here (Chromium, 2 workers)
 Fifteen affected spec files on c3be520d: 719 passed; `button-case`, `section-names` and `push-groups` with Verdana: 264 passed. After round 4's fixes: `section-names`, `home-v2`, `landing`, `button-case` 334 passed; `section-names` with Verdana 29 passed. In WebKit: `section-names`, `push-groups`, `button-case` with Verdana 262 passed; `section-names` and `home-v2`, both engines, normal font: 163 passed. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
 
