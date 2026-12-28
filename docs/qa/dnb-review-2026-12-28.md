@@ -41,3 +41,19 @@ None: neither the icon nor the day buttons' names are described there.
 | LOW | The table leaves out map pins | Fixed above, with the reviewer's own measurement |
 
 Its note: a screen reader may say "Tue" or "Sat" as a plain word. Voice control needs the name to start with what's shown, so it stays.
+
+## Evaluator
+### Round 1 (final), HEAD 50249412, contract 3c68f55c
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Day buttons announced as shown, look unchanged | PASS | Tests pass here and fail on `main`'s app; its own scan: 7 findings before, 0 after; court pictures byte-identical |
+| 2 | App Health icon readable in both modes | PASS | Test passes here, fails on `main`'s app; its own pictures |
+| 3 | No emoji hard to see | PASS | Its own measurement on 11 backgrounds: lowest is 💬, 20.9% on the light inner surface |
+| 4 | Nothing else changes | PASS | CI run 52217920048: Chromium 2,119 and WebKit 2,042 passed, 0 failed |
+
+Measured with Apple's emoji; Android draws its own.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=50249412f75a18820ca191d3a6904e15324f8945 contract=3c68f55c
+CODE-REVIEW: critical=0 high=0 head=75f4acfa7b43959bd7d2b7d217b8fb357d3f8d04
