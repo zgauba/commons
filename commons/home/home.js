@@ -369,7 +369,7 @@ function themeHtml(){
   if (!JC_THEME_ON) return "";
   return '<div class="panel section" id="themeSec"><fieldset><legend>' + esc(jcT("mha_theme_l")) + '</legend><div class="opts">' +
     ["light", "dark", "phone"].map(function(t){
-      return '<button type="button" data-pick="' + t + '" aria-pressed="' + (jcTheme() === t) + '">' + esc(jcT("mha_theme_" + t)) + '</button>';
+      return '<button type="button" data-pick="' + t + '" aria-pressed="' + (jcTheme() === t) + '">' + esc(jcT("mha_pick_" + t)) + '</button>';
     }).join("") + '</div></fieldset><p class="help">' + esc(jcT("mha_theme_help")) + '</p></div>';
 }
 function themeWire(){

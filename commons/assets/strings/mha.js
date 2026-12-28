@@ -9,9 +9,9 @@ Object.assign(JC_STRINGS.en, {
     mha_theme: "Light or Dark",
     mha_theme_d: "Pick one, or let Commons match your phone",
     mha_theme_l: "How Commons looks",
-    mha_theme_light: "Light",
-    mha_theme_dark: "Dark",
-    mha_theme_phone: "Match Phone",
+    mha_pick_light: "Light",
+    mha_pick_dark: "Dark",
+    mha_pick_phone: "Match Phone",
     mha_theme_help: "Match Phone changes when your phone does. Your choice is saved on this device."
 });
 Object.assign(JC_STRINGS.ar, {
@@ -23,8 +23,8 @@ Object.assign(JC_STRINGS.ar, {
     mha_theme: "فاتح أو داكن",
     mha_theme_d: "اختر أحدهما، أو دع كومنز يتبع هاتفك",
     mha_theme_l: "مظهر كومنز",
-    mha_theme_light: "فاتح",
-    mha_theme_dark: "داكن",
-    mha_theme_phone: "حسب الهاتف",
+    mha_pick_light: "فاتح",
+    mha_pick_dark: "داكن",
+    mha_pick_phone: "حسب الهاتف",
     mha_theme_help: "«حسب الهاتف» يتغير مع تغيّر مظهر هاتفك. يُحفظ اختيارك على هذا الجهاز."
 });
