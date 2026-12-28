@@ -39,3 +39,8 @@ If #245 is ever reverted, put this policy sentence back by hand: the old one was
 
 ## GitHub's first full run (52264799377, on 96cb6ab5): failed
 18 failures on each browser, all in `app-tab.spec.js`: its list of the App tab's rows didn't have the new "Light or Dark" row. The app was right. The new screen is now in that list, so those tests cover it too; the file passes here (44). It was left out of the first local run by mistake.
+
+## Code review, round 4 (code-reviewer, on edffc030): no findings
+
+## GitHub's second full run (52267818413, on edffc030): passed
+Chromium 2,198 and WebKit 2,117 passed, 0 failed.
