@@ -46,3 +46,10 @@ Searched `commons/help/content*.js`, EN and AR, for Share, ⋮, ☰, Install app
 ## Evaluator, round 2 (final, on 0da1af93): READY, 9 of 9 rows pass
 
 The branch was then brought up to date with `main` (notes only, no app or test change), so both checks run once more.
+
+## Evaluator, round 3 (final, on 69c7b06f): READY, 9 of 9 rows pass
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=69c7b06fd8b85fe9d4310bac97efe249eb948ddb contract=4b392112
+CODE-REVIEW: critical=0 high=0 head=69c7b06fd8b85fe9d4310bac97efe249eb948ddb
