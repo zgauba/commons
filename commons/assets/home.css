@@ -96,7 +96,8 @@ a.tile:active{background:var(--jc-surface-2)}
 .chip.soon{display:inline-flex; align-items:center; padding:3px 9px; font-size:12px; font-weight:700; line-height:1.35; white-space:nowrap}
 .explain .chip.soon{margin-top:4px}   /* clear of the text line above when it wraps */
 .tile .row1{display:flex; flex-wrap:wrap; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
-.tile b{font-size:15px; line-height:1.25; max-width:100%; overflow-wrap:break-word}
+.tile b{font-size:clamp(12.5px, 3.9vw, 15px); line-height:1.25; max-width:100%; overflow-wrap:break-word}
+@media (max-width:374px){ .tile{padding-inline:8px} }   /* room for the longest section name, unsplit, in a wide font (OLB) */
 /* a tile's fixed line; a community card's second line; a front-door section's line (RBR) */
 .tile small, .clist .names small, .fdlist small{font-size:12.5px; line-height:1.35; color:var(--jc-muted); overflow-wrap:anywhere}
 /* ---- LV2: the signed-out page (docs/plans/LV2-contract.md) ---- */

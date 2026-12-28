@@ -48,8 +48,16 @@ GitHub's Safari run draws with a wider font than an iPhone, so it showed every l
 
 Checked by running the button, bar and Notifications tests with Verdana in place of the phone font.
 
+## Code review, round 4 (code-reviewer, on c3be520d): 0 critical, 0 high, 1 medium, 2 low
+(Round 3, on 8a609891, approved with one note: the saved test count was out of date. Corrected below.)
+| # | Finding | Disposition |
+|---|---|---|
+| MEDIUM | On Commons home at 320 px a 14-letter section name splits mid-word on its tile | Fixed: slightly smaller name and side padding on narrow phones. The longest-names test now also fails on a split word or a page wider than the phone; passes with Verdana too |
+| LOW 1 | No local test reached the bar's step-down below 9.5 px | New test in `section-names.spec.js` |
+| LOW 2 | Turning the phone can log a harmless "ResizeObserver loop" notice | Left: it settles on the next frame, nothing shows, and it was there before |
+
 ## Tests run here (Chromium, 2 workers)
-Fifteen affected spec files on the final code: 719 passed. `button-case`, `section-names` and `push-groups` with Verdana: 264 passed. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
+Fifteen affected spec files on c3be520d: 719 passed; `button-case`, `section-names` and `push-groups` with Verdana: 264 passed. After round 4's fixes: `section-names`, `home-v2`, `landing`, `button-case` 334 passed; `section-names` with Verdana 29 passed. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
 
 ## Help (contract row 8)
 Searched `commons/help/content*.js` for "The Community", "bottom bar" and line wording. Help names the section, not the button, so its text doesn't change; the long headings above were shortened. The bar's own Help lines read the button names from the app.

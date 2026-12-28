@@ -139,6 +139,17 @@ function barFaults(){
   });
   return out;
 }
+function splitWords(sel){
+  const out = [];
+  document.querySelectorAll(sel).forEach((el) => {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode());) for (const m of n.data.matchAll(/\S+/g)) {
+      const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length);
+      if (new Set([...r.getClientRects()].filter((c) => c.width > 0).map((c) => Math.round(c.top))).size > 1) out.push(m[0]);
+    }
+  });
+  return out;
+}
 function organizerBackend(labels, tabs) {
   const me = Object.assign({}, MEMBER, { admin_scopes: ["community"],
     account: Object.assign({}, MEMBER.account, { prefs: { shell: { v: 1, tabs, start: "commons", known: BAR_KEYS, hdr: 1 } } }) });
@@ -197,6 +208,9 @@ for (const [lang, names] of [
       expect(await page.evaluate(barFaults)).toEqual([]);
       const pad = await page.evaluate(() => [parseFloat(getComputedStyle(document.body).paddingBottom), document.getElementById("tabbar").offsetHeight]);
       expect(pad[0], "the page keeps clear of the bar").toBeGreaterThanOrEqual(pad[1]);
+      // the same names on Commons home's tiles: no word split across lines, and the page no wider than the phone
+      expect(await page.evaluate(splitWords, "a.tile b")).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/bar-${lang}-${width}-${names.events.replace(/\s/g, "")}.png` });
     });
   }
@@ -216,6 +230,23 @@ test("names that don't fit get smaller text, still on one line (wide font)", asy
   await signIn(page);
   await expect(page.locator("#tabbar a")).toHaveCount(5);
   await expect(page.locator("#tabbar")).toHaveClass(/\btight\b/);
+  expect(await page.evaluate(barFaults)).toEqual([]);
+});
+
+// Too wide even at the smaller size: the text steps down further until nothing is cut (OLB)
+test("names too wide for the smaller text step down again, and none is cut (wide font)", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  const labels = { events: { name: { en: "Neighbourhoods", ar: "فعاليات" } }, bookings: { name: { en: "Sportsfacility", ar: "ملاعب" } } };
+  await stubBackend(page, { rpc: organizerBackend(labels, ["commons", "events", "bookings", "admin"]).rpc });
+  await page.route("**/assets/tabbar.css", async (route) => {
+    const r = await route.fetch();
+    await route.fulfill({ response: r, body: (await r.text()) + "\n.tabbar a span{letter-spacing:.08em}" });
+  });
+  await signIn(page);
+  await expect(page.locator("#tabbar a")).toHaveCount(5);
+  const size = () => page.evaluate(() => parseFloat(document.getElementById("tabbar").style.getPropertyValue("--tab-size")));
+  await expect.poll(size).toBeLessThan(9.5);
+  expect(await size()).toBeGreaterThanOrEqual(8);
   expect(await page.evaluate(barFaults)).toEqual([]);
 });
 
