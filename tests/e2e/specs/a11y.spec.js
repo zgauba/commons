@@ -6,6 +6,8 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const { AxeBuilder, scan } = require("./axe");
+const { themeOn } = require("./theme-on");
+const { signUpToPin } = require("./sgn-flow");
 const { SCREENS: ALL_SCREENS, drawScreen } = require("./theme-screens");
 const { stubBackend, ok, CONFIG } = require("./stub");
 const { eventsBackend, adminBackend, signIn, LIVE_ID, PINS_ID } = require("./backends");
@@ -73,6 +75,23 @@ for (const lang of ["en", "ar"]) for (const row of ALL_SCREENS) {
     expect(await scan(page)).toEqual([]);
   });
 }
+
+// LGT-d: the Light · Dark · Match Phone setting, on its App screen and on the last sign-up step (SHOT_DIR=<folder>: pictures)
+for (const lang of ["en", "ar"]) for (const at of ["setting", "sign-up"]) test(`axe ${lang}, both modes: Light or Dark (${at}) has no serious or critical issues`, async ({ page }) => {
+  await themeOn(page);
+  if (at === "sign-up") await signUpToPin(page, {}, {}, lang);
+  else {
+    await setup(page, { lang });
+    await page.goto("home/?tab=app#theme");
+  }
+  await expect(page.locator("#themeSec")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", lang);
+  expect(await scan(page)).toEqual([]);
+  if (process.env.SHOT_DIR) for (const mode of ["dark", "light"]) {
+    await page.locator(`[data-pick="${mode}"]`).click();
+    await page.screenshot({ path: `${process.env.SHOT_DIR}/${at}-${lang}-${mode}.png`, fullPage: true });
+  }
+});
 
 test("every spec scans through axe.js, so in both modes", { tag: "@nobrowser" }, () => {
   const direct = fs.readdirSync(__dirname).filter((f) => f !== "axe.js" && /require\(["']@axe-core/.test(fs.readFileSync(__dirname + "/" + f, "utf8")));

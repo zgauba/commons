@@ -14,7 +14,7 @@ var MH_TABS = ["household", "app", "account"];   /* MH3: the old Home tab is par
 /* MHA: the App tab is a list of rows; notifications, the bar and feedback each open their own screen, named by the
    address's #fragment. A fragment opens its screen whatever ?tab= says, so links made before the move (the Account tab's
    old #fragments, home/#feedback) still land there; it stays in the address, so a reload keeps the screen. */
-function appHash(h){ var m = /^#(bar|notifications|feedback)$/.exec(h); return m ? m[1] : null; }
+function appHash(h){ var m = /^#(bar|notifications|feedback|theme)$/.exec(h); return m && (m[1] !== "theme" || JC_THEME_ON) ? m[1] : null; }
 var appScreen = appHash(location.hash);   /* null = the list */
 if (appScreen) {
   params.set("tab", "app");
@@ -62,7 +62,7 @@ function show(name, arg){
 
 /* MHA: open one of the App tab's screens, or its list (null). linked: from a link rather than its row, so the feedback
    link starts in the message box. replaceState, like the tabs: the phone's own back leaves My Home. */
-var APP_ROW = { notifications: "appPush", bar: "appBar", feedback: "appFb" };
+var APP_ROW = { notifications: "appPush", bar: "appBar", theme: "appTheme", feedback: "appFb" };
 function appGo(screen, linked){
   var from = appScreen;
   if (el("dname")) draftName = el("dname").value;   /* a link tapped on Account: as in the tab switch */
@@ -198,6 +198,7 @@ var VIEWS = {
           (organizer ? jcSetRowHtml("toAdmin", jcT("mh_organizer"), jcT("mha_org_d")) : '') +
           jcSetRowHtml(APP_ROW.notifications, jcT("wp_title"), jcT("mha_push_d")) +
           jcSetRowHtml(APP_ROW.bar, jcT("mha_bar"), jcT("mha_bar_d")) +
+          (JC_THEME_ON ? jcSetRowHtml(APP_ROW.theme, jcT("mha_theme"), jcT("mha_theme_d")) : '') +
           jcSetRowHtml(APP_ROW.feedback, jcT("fb_title"), jcT("mha_fb_d")) + '</ul>' +
         (organizer ? '' : '<p class="help orglink"><a id="toAdmin" href="../admin/">' + esc(jcT("mh_have_code")) + '</a></p>');
     } else if (mhTab === "account") {
@@ -231,6 +232,7 @@ var VIEWS = {
     if (screen) el("view").innerHTML =
       screen === "notifications" ? head("wp_title") + pushHtml()
       : screen === "bar" ? head("mha_bar") + shellHtml()
+      : screen === "theme" ? head("mha_theme") + themeHtml()
       /* T5.3 feedback, FBR: the shared form (assets/feedback.js): the reason, contact permission, who reads it */
       : '<div id="fbSec">' + head("fb_title") + '<div class="section">' +
           jcFeedbackInline({ cfg: cfg, page: "home", email: acct.email || state.email || "" }) + '</div></div>';
@@ -266,6 +268,7 @@ var VIEWS = {
     if (organizer) on("toAdmin", function(){ location.href = "../admin/"; });
     Object.keys(APP_ROW).forEach(function(k){ on(APP_ROW[k], function(){ appGo(k); }); });
     jcFeedbackWire();   /* the draft lives in assets/feedback.js: it survives Back, a tab and a language switch */
+    themeWire();
     wireShell();
     wirePush();
     pushLoad();
@@ -343,7 +346,8 @@ var VIEWS = {
       '<p class="sub">' + esc(jcT("ahs_loop_lede") + (covers ? " " + jcT("ahs_loop_covers").replace("{m}", function(){ return covers; }) : "")) + '</p>' +
       '<div class="panel jcstack" id="loop">' +
         '<p class="help" id="loopWhy">' + esc(jcT("ahs_why")) + '</p>' + body + msgBox() + foot +
-      '</div>';
+      '</div>' + themeHtml();
+    themeWire();
     jcInstallWire();
     on("loopOn", doLoopOn);
     on("loopLater", obDone);
@@ -359,6 +363,24 @@ var VIEWS = {
     if (arg.code) showErr(arg.code); else showOk(arg.text);
   }
 };
+
+/* LGT-d: Light · Dark · Match Phone, on its own App screen and under the last sign-up step. Nothing while light mode is off */
+function themeHtml(){
+  if (!JC_THEME_ON) return "";
+  return '<div class="panel section" id="themeSec"><fieldset><legend>' + esc(jcT("mha_theme_l")) + '</legend><div class="opts">' +
+    ["light", "dark", "phone"].map(function(t){
+      return '<button type="button" data-pick="' + t + '" aria-pressed="' + (jcTheme() === t) + '">' + esc(jcT("mha_pick_" + t)) + '</button>';
+    }).join("") + '</div></fieldset><p class="help">' + esc(jcT("mha_theme_help")) + '</p></div>';
+}
+function themeWire(){
+  var all = document.querySelectorAll("#themeSec [data-pick]");
+  Array.prototype.forEach.call(all, function(b){
+    b.addEventListener("click", function(){
+      jcThemeSet(b.dataset.pick);
+      Array.prototype.forEach.call(all, function(x){ x.setAttribute("aria-pressed", String(x === b)); });
+    });
+  });
+}
 
 function claimForm(editing){
   var h = home() || {};
