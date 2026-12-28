@@ -1,0 +1,37 @@
+# OLB review: every button label on one line (2026-12-28)
+Contract: `docs/plans/OLB-contract.md`. Tier 2 (screen logic): app only, no database change.
+
+## What changed
+- The bottom bar and its chooser say "Community"; the section keeps "The Community".
+- No button label breaks, English or Arabic, from 320 px up. Buttons side by side that don't fit go one under the other. A bar whose names don't all fit gets smaller text.
+- The update and "open your notification" bars show their first sentence as the label and the rest as a smaller line.
+- The four supply buttons (event day, Organizer Tools) share one rule in `app.css`, two by two on the smallest phones.
+- `docs/design.md`: "Button labels are one line" and the bottom bar's row.
+
+## Found by looking at the pictures
+With the longest section names at 320 px the bar showed "Commo…" although the test passed: the text was under a pixel too wide and the test allowed one. The tests now measure to a tenth of a pixel. That also found "Organizers: what each level can do" in Help. Both fixed.
+
+## Code review (code-reviewer, uncommitted work on 9b5eb23d): 0 critical, 3 high, 2 medium, 3 low
+| # | Finding | Disposition |
+|---|---|---|
+| HIGH 1 | An organizer's long answer pushes the sign-up form off the screen | Fixed: it stays in the form, with smaller text on small phones, "…" only if still too wide. The first fix failed the new test (a fieldset is never narrower than its longest button), so the fieldset is fixed too. New screen `event-signup-long` |
+| HIGH 2 | Long cat names spill out of their tiles in the visit form | Fixed: "…" inside the tile. New screen `cats-add-visit` |
+| HIGH 3 | "We're Still Open" / "Yes, We're Done" cut off at 320 px | Fixed: one under the other. New screen `event-day-reports` |
+| MEDIUM 1 | Two counts were excused as typed names | Removed from the list; both fit |
+| MEDIUM 2 | The source test only proves a label fits alone | True, and stated here: whether it fits where it is used is proved by the every-screen test, now with the four screens above and below |
+| LOW 1 | The update bar was never drawn | New screen `update-bar` |
+| LOW 2 | "Got It" was left out of the label test | Included. `evl_past`, `ct_retired` and `adm_title` were traced: a fold line and headings, not buttons |
+| LOW 3 | `overflow-wrap` in the Section Names list no longer does anything | Left: names are capped at 14 / 18 letters |
+
+With each of the three high fixes taken out, its new test fails.
+
+Also fixed: a long Info page title in The Community would have hidden its "Updated" label (found while planning RB3-a). New test in `community.spec.js`.
+
+## Tests run here (Chromium, 2 workers)
+Nine affected spec files on the final code: 652 passed. `home-v2`, `modules`, `app-tab` passed in the run before the review fixes. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
+
+## Help (contract row 8)
+Searched `commons/help/content*.js` for "The Community", "bottom bar" and line wording. Help names the section, not the button, so nothing changes. The bar's own Help lines read the button names from the app.
+
+## Pictures looked at
+`docs/qa/olb/`: before and after, English and Arabic, and the screens with long names.

@@ -38,6 +38,7 @@ Every component uses the same fields (shape borrowed from shadcn-html's per-comp
 | Mirrored icons | Back, chevrons, prev/next: `transform:scaleX(-1)` under `[dir=rtl]` |
 | User-typed text | `dir="auto"` (keeps Latin letters in order) **plus** `text-align:right` under `html[dir=rtl]` so it lines up with the Arabic: card and hero names, `dl.facts dd` (`app.css`, DS-3b; `design/pet-stray-ar.jpg`). `.care .note` and `.jcpage .desc` too (DS-4a). Inside a joined value (`A · B`), wrap the typed part in U+2068 … U+2069 so a Latin source in an Arabic line keeps its order (Cats facts) |
 | Button labels are Title Case | Every `<button>`, `.btn`, `.mini` and choice-button label in English: "Add a Cat", "Cancel Booking", "Something's Wrong". Lowercase only a/an/the/and/or/nor/but/of/to/in/on/at/for/by/as/with/from/per/via/vs after the first word. Text links stay sentence case ("Have an organizer code?"). Arabic has no case. Enforced by `tests/e2e/specs/button-case.spec.js` (Zeeshan, Home UI review 2026-11-25) |
+| Button labels are one line | A label never takes a second line, in English or Arabic, down to a 320px phone (Zeeshan, 2026-12-28). Buttons side by side that don't fit go one under the other. Too long → shorten the words first, then the row's layout; never let it wrap. On a button with a name and a detail under it (settings rows, cards) the name is one line and the detail, in a `small`, may wrap. Only a label holding something a person typed (a pet's name) may end in "…". Enforced by `tests/e2e/specs/button-case.spec.js` and `section-names.spec.js` |
 | Type scale | `h1` 22px/800 · `h2.group` 12.5px caps muted · body 15px · `.meta` 12.5–13px muted · `.help` 12.5px faint |
 | Inputs ≥ 16px text | iOS zooms on focus below 16px |
 | Touch targets | ≥ 44px for anything primary; `.mini` 36px, inside cards only |
@@ -171,7 +172,7 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 |---|---|
 | Status | **Shared** |
 | Markup | `jcTabBar(root, active, cfg)` (`nav.js`), `jcFooter(root)` (`api.js`), `jcBanner(cfg)` (`nav.js`); `tabbar.css`, `.bcast` |
-| Accessibility | Active tab `aria-current="page"`; labels clamp to 2–3 lines, never cut |
+| Accessibility | Active tab `aria-current="page"`; every label is one line and shown whole. Names that don't all fit get smaller text across the bar (`.tabbar.tight`, set by `nav.js`); "…" only if a phone's own font is still too wide. The Community's button says "Community"; its page and tile keep "The Community" (OLB, 2026-12-28) |
 | Use / Don't | Every page. Never a page-specific nav bar |
 | Choosing (HDR-c) | Everyone chooses up to 4 buttons; **only My Home is always in the bar**. Organizer is an ordinary choosable button (`JC_DEST.admin`, offered to organizers only): in an organizer's default bar as the last chosen one; a bar saved before HDR-c (no `hdr: 1` in `prefs.shell`) keeps it before My Home. Settings → bottom bar lists it like any row |
 

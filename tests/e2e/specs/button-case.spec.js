@@ -1,11 +1,15 @@
 // Every visible button label in English is Title Case, in every module (Zeeshan, Home UI review
-// 2026-11-25, decision A; docs/design.md "Buttons"). No browser: reads commons/ source + strings.js.
+// 2026-11-25, decision A; docs/design.md "Buttons"), and on one line (OLB, below). No browser for the first: reads commons/ source + strings.js.
 // A label is any jcT/jcFmt key rendered as the text of a <button>, or of an <a>/<label> with class btn.
 // Attribute text (aria-label, title) is not a label. Small words (a, the, of, …) stay lowercase.
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 const { loadStrings } = require("./strings-load");
+const L = require("./button-labels");
+const { stubBackend } = require("./stub");
+const { SCREENS, drawScreen } = require("./theme-screens");
+const { ORGANIZER_SCREENS } = require("./organizer-screens");
 
 const ROOT = path.join(__dirname, "../../../commons");
 const SMALL = new Set("a an the and or nor but of to in on at for by as with from per via vs".split(" "));
@@ -82,4 +86,110 @@ test("every English button label is Title Case", { tag: "@nobrowser" }, () => {
     .filter(([k]) => !NOT_LABELS.has(k) && typeof EN[k] === "string" && notTitleCase(EN[k]))
     .map(([k, f]) => k + ' "' + EN[k] + '" (' + f + ")");
   expect(bad, "button labels not in Title Case — capitalize every word except a/an/the/and/or/of/to/in/on/at/for/by/as/with/from").toEqual([]);
+});
+
+// ---------- One line (OLB, Zeeshan 2026-12-28: "ensure all buttons are always single line labels") ----------
+// docs/plans/OLB-contract.md rows 5 and 6. A button may carry smaller text under its name (small, .meta, a kind's
+// description): that may wrap, the name may not.
+const buttonFaults = (width) => {
+  const TYPED = ".caPick, .opts [data-field]";   // a cat's name, an organizer's own answer: may end in "…", never spill
+  const DETAIL = "small, .meta, .xrow > div > span, .chip, .pushcount", faults = [];
+  for (const b of document.querySelectorAll("button, a.btn, a.mini, a.lang, label.btn, #tabbar a, a.setrow")) {
+    if (!b.checkVisibility({ visibilityProperty: true })) continue;
+    const box = b.getBoundingClientRect(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const n = walk.currentNode, el = n.parentElement;
+      if (!n.data.trim() || el.closest(DETAIL)) continue;
+      const r = document.createRange(); r.selectNodeContents(n);
+      const rects = [...r.getClientRects()].filter((c) => c.width > 1), say = (why) => faults.push(`${width}px "${n.data.trim()}" ${why}`);
+      if (rects.some((c) => Math.abs(c.top - rects[0].top) > c.height * 0.6)) say("breaks");
+      if (getComputedStyle(el).whiteSpace !== "nowrap") say("may break: no nowrap");
+      if (el.closest(TYPED) && getComputedStyle(el).textOverflow === "ellipsis") {
+        const at = el.getBoundingClientRect();
+        if (at.left < box.left - 0.1 || at.right > box.right + 0.1 || box.right > width || box.left < 0) say("runs out of its button");
+        continue;
+      }
+      for (let e = el; ; e = e.parentElement) {
+        // measured to a fraction of a pixel: "…" appears as soon as the text is any wider than its box (scrollWidth rounds)
+        const cs = getComputedStyle(e), at = e.getBoundingClientRect();
+        if (cs.overflowX !== "visible" && rects.some((c) => c.left < at.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft) - 0.1 ||
+          c.right > at.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight) + 0.1)) say("is cut off");
+        if (e === b) break;
+      }
+      if (rects.some((c) => c.left < box.left - 1 || c.right > box.right + 1)) say("runs out of its button");
+    }
+  }
+  if (document.documentElement.scrollWidth > width) faults.push(`${width}px the page scrolls sideways (${document.documentElement.scrollWidth})`);
+  return [...new Set(faults)];
+};
+
+for (const lang of ["en", "ar"]) for (const row of [...SCREENS, ...ORGANIZER_SCREENS]) {
+  test(`every button label is one line (${lang}): ${row[0]}`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await drawScreen(page, expect, stubBackend, row, { lang });
+    await page.evaluate(() => document.fonts.ready);
+    const faults = [];
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(() => page.evaluate(() => document.documentElement.clientWidth)).toBe(width);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      faults.push(...await page.evaluate(buttonFaults, width));
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${row[0]}-${lang}-${width}.png`, fullPage: true });
+    }
+    expect(faults).toEqual([]);
+  });
+}
+
+test("every button in the source has a label the next test can find, or is named with its reason", { tag: "@nobrowser" }, () => {
+  const EN = enStrings(), known = new Set(Object.values(L.NO_LABEL).flat());
+  const none = new Set(L.buttons(EN).filter((b) => !b.keys.length && b.id !== "langBtn").map(L.nameOf));
+  expect([...none].filter((n) => !known.has(n)), "a button with no label found: give it one, or name it in button-labels.js").toEqual([]);
+  expect([...known].filter((n) => !none.has(n)), "named, but no longer there").toEqual([]);
+  expect(L.made().sort(), "buttons made in code").toEqual(["admin/courts.js:ctMsgPub", "admin/events.js:undo", "assets/nav.js:ntbBell", "assets/rich.js:", "assets/update.js:"]);
+  const found = new Set([...L.buttons(EN).flatMap((b) => b.keys), ...L.elsewhere(EN).map((x) => x.k)]);
+  const must = ["ca_l_seen_btn", "ca_seen_btn", "ca_in_mark", "ev_update_btn", "ev_withdraw", "ev_signup_btn", "ev_not_out", "ev_yes_out", "ev_report",
+    "mk_b_confirm_go", "adm_undo", "ct_act_publish"];   // the ones the Title Case test's collector misses
+  expect(must.filter((k) => !found.has(k))).toEqual([]);
+});
+
+// The names people type; a home ({h}) and a community ({c}) are ours and must fit whole.
+const TYPED = new Set(["ca_l_seen_btn", "ca_seen_btn", "ca_in_mark", "pt_archive_n"]);
+test("every button label in the source fits one line on a 320 px phone, EN and AR", async ({ page }) => {
+  await stubBackend(page, { rpc: {} });
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("legal/terms/");
+  await expect(page.locator("main")).toBeVisible();
+  const S = loadStrings(), items = new Map();
+  for (const b of L.buttons(S.en)) for (const k of b.keys) items.set(k + "|" + b.cls, { k, cls: b.cls });
+  const own = new Set([...items.values()].map((i) => i.k));
+  for (const { k, file } of L.elsewhere(S.en)) if (!own.has(k)) items.set(k, { k, cls: file === "account/account.js" ? "links" : "btn" });
+  const all = [...items.values()].filter((i) => !L.NOT_ON_A_BUTTON.test(i.k));
+  expect(all.length).toBeGreaterThan(400);
+  for (const lang of ["en", "ar"]) {
+    const list = all.map((i) => ({ ...i, typed: TYPED.has(i.k), text: String(S[lang][i.k])
+      .replace("{h}", S[lang].home_townhouse.replace("{n}", "1234")).replace("{c}", lang === "ar" ? "جزيرة الجبيل" : "Jubail Island")
+      .replace("{n}", TYPED.has(i.k) ? "Sir Fluffington the Third of Marfaa" : "12") }));
+    const bad = await page.evaluate(({ list, lang }) => {
+      document.documentElement.lang = lang; document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+      const box = document.createElement("div");
+      box.className = "links"; box.style.cssText = "width:288px; display:block";    // 320 less the page's edges
+      document.querySelector("main").replaceChildren(box);
+      return list.flatMap((i) => {
+        const b = document.createElement("button");
+        if (i.cls !== "links") b.className = i.cls;
+        b.textContent = i.text; b.style.cssText = i.cls === "links" ? "" : "display:inline-block; width:auto";
+        if (i.cls !== "links") document.querySelector("main").append(b); else box.append(b);
+        if (i.cls !== "links") b.style.maxWidth = "288px";
+        const r = document.createRange(); r.selectNodeContents(b);
+        const lines = new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size;
+        const out = [];
+        if (lines > 1) out.push(`${i.k} "${i.text}" breaks`);
+        const cs = getComputedStyle(b), room = b.getBoundingClientRect().width - ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((n, k) => n + parseFloat(cs[k]), 0);
+        if (!i.typed && (r.getBoundingClientRect().width > room + 0.1 || b.getBoundingClientRect().width > 288.5)) out.push(`${i.k} "${i.text}" is too wide`);
+        b.remove();
+        return out;
+      });
+    }, { list, lang });
+    expect(bad, lang).toEqual([]);
+  }
 });

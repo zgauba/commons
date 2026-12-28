@@ -319,7 +319,7 @@ function infoHtml(){
   if (pagesErr) return (borrow ? '<ul class="setrows" id="cmInfo">' + borrow + '</ul>' : '') + errHtml("cmInfoErr", pagesErr) + foot;
   if (!pages) return '<p class="help">' + esc(jcT("working")) + '</p>';
   var rows = pages.map(function(p){
-    return '<li><button class="setrow" type="button" data-page="' + esc(p.id) + '"><span><b dir="auto">' + esc(loc(p, "title")) +
+    return '<li><button class="setrow" type="button" data-page="' + esc(p.id) + '"><span><b dir="auto"><span class="nm">' + esc(loc(p, "title")) + '</span>' +
       (p.recent === true ? ' <span class="chip" data-recent>' + esc(jcT("cm_updated")) + '</span>' : '') + '</b>' +
       (loc(p, "line") ? '<small dir="auto">' + esc(loc(p, "line")) + '</small>' : '') + '</span>' + CHEVRON + '</button></li>';
   }).join("");

@@ -3,6 +3,7 @@
 
 /* the 12 categories: a tap-to-pick grid of the shared .opts buttons, two to a row (design §5 "Tap-to-pick grid") */
 .mkcats{display:grid; grid-template-columns:repeat(2, minmax(0, 1fr))}
+@media (max-width:400px){ .mkcats{display:flex} .mkcats [data-cat]{flex:1 1 auto} }   /* a narrow phone: each as wide as its name (OLB) */
 .mkcats [data-cat]{text-align:start; border-radius:12px}   /* pills with two lines read as blobs: a softer box */
 .mkcats [data-cat] small{display:block; margin-top:2px; color:var(--jc-faint); font-size:11.5px; line-height:1.3}
 

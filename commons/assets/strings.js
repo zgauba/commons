@@ -45,7 +45,7 @@ var JC_STRINGS = {
     /* nav (T5) */
     nav_home: "Commons",
     nav_my_home: "My Home",
-    nav_community: "The Community",
+    nav_community: "Community",
     nav_admin: "Admin",
     /* platform entry, signed out (T5.0a, wireframe band 01) */
     platform_brand: "Commons",
