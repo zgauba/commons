@@ -114,4 +114,4 @@ async function drawScreen(page, expect, stubBackend, row, { lang = "en", light =
   if (act) await act(page);
   await page.waitForLoadState("networkidle");
 }
-module.exports = { SCREENS: SCREENS.concat(MORE), drawScreen };
+module.exports = { SCREENS: SCREENS.concat(MORE), drawScreen, press };

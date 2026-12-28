@@ -67,7 +67,7 @@ Object.assign(JC_HELP.text, {
             "Ask for the reset in Safari.",
             "Set the new password there.",
             "Then sign in inside the app." ]] ] },
-        { id: "first-visit", h: "The first time you open a part of the app", b: [
+        { id: "first-visit", h: "Your first time in a section", b: [
           ["ul", [
             "A short box at the top says what you can do there.",
             "Tap {{frm_in_ok}} to hide it on this phone." ]] ] },

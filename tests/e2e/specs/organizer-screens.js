@@ -5,7 +5,7 @@ const B = require("./backends");
 const T = require("./theme-fixtures");
 const ALL_ON = Object.fromEntries(["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"].map((k) => [k, { enabled: true }]));
 const cfg = { jc_config_get: () => ok(Object.assign({}, CONFIG, { tz: "Asia/Dubai", modules: ALL_ON })) };
-const press = (...sels) => async (page) => { for (const x of sels) await page.locator(x).first().click(); };
+const { press } = require("./theme-screens");
 const HOME = { village: "ain-al-maha", type: "townhouse", building: null, number: "1234" };
 const day = (d) => new Date(Date.now() + d * 864e5).toISOString();
 
@@ -78,7 +78,17 @@ const longCats = () => {
   return Object.assign(r, { jc_cat_register: () => ok({ can_edit: true, cats: ["Sir Fluffington the Third", "Marmaladeandtoast", "Caramel"].map((name, i) =>
     Object.assign({}, cat, { id: cat.id.slice(0, -1) + (i + 1), code: "C-00" + (i + 1), name, status: "on_site" })) }) });
 };
+const LONG_PET = "Sir Fluffington the Third of Marfaa West";       // 40 letters, the most a pet's name can have
+const longNames = { community: { name: { en: "Neighbourhoods", ar: "ملاعب الجبيل الأول" } }, cats: { name: { en: "Sportsfacility", ar: "فعاليات جبيل كلها" } } };
 const RARE_SCREENS = [
+  row("pet-archive", "admin/?tab=pets", "[data-pamanage]", { ...pets(), jc_admin_pets_list: () => ok([pet(1, { name: LONG_PET })]), jc_pet_get: () => ok(pet(1, { name: LONG_PET, sightings: [], care_log: null })) }, "[data-pamanage]", "#pmArchOpen"),
+  row("names-long", COMMUNITY, "#mnOpen", { jc_config_get: () => ok(Object.assign({}, CONFIG, { tz: "Asia/Dubai", modules: ALL_ON, labels: longNames })) }, "#mnOpen"),
+  ["help-results", "help/", false, "#helpQ", () => cfg, async (page) => {           // every heading of every Help page
+    await page.evaluate(() => { window.jcMatches = () => true; });
+    await page.locator("#helpQ").fill("a");
+    const all = await page.evaluate(() => JC_HELP.pages.reduce((n, p) => n + ((pageText(p.slug) || {}).sections || [1]).length, 0));
+    await page.locator("#helpResults li").nth(all - 1).waitFor();
+  }],
   ["event-day-reports", "events/?id=" + B.DAY_ID + "&tab=mine", true, ".alertacts", () => B.dayBackend({ reportsOpen: 1, event: { look: "plain" } }).rpc, null],
   ["event-signup-long", "events/?id=" + B.LIVE_ID + "&tab=mine", true, "#toSignup",
     () => Object.assign(B.eventsBackend().rpc, { jc_event_get: () => ok(B.pinEvent({ payload_schema: LONG }, [])) }), press("#toSignup", ".opts [data-field]")],

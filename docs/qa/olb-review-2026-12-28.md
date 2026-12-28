@@ -27,6 +27,17 @@ With each of the three high fixes taken out, its new test fails.
 
 Also fixed: a long Info page title in The Community would have hidden its "Updated" label (found while planning RB3-a). New test in `community.spec.js`.
 
+## Code review, round 2 (code-reviewer, on d4cbda73): 0 critical, 2 high, 2 medium, 1 low
+| # | Finding | Disposition |
+|---|---|---|
+| HIGH 1 | "Archive {a long pet name}" runs off the screen in Organizer Tools | Fixed: a button in a row that holds a typed name may shrink and end in "…". New screen `organizer-pet-archive` |
+| HIGH 2 | Four Help headings are cut off in Help's search results | Fixed: shortened (the links to them keep working, their ids are unchanged). New screen `help-results` draws every heading of every Help page |
+| MEDIUM 1 | Two long section names overlap in Section Names | Fixed: the second goes under the first. New screen `organizer-names-long`; the button test now also fails when two texts in one button overlap |
+| MEDIUM 2 | An apartment's label can be cut off when the building name is long | Accepted: the resident types the building name, so the contract's "typed text may end in …" covers it. The number comes first and stays in view |
+| LOW | `press()` was copied | Shared from `theme-screens.js` |
+
+With the fixes taken out, the new checks fail.
+
 ## Tests run here (Chromium, 2 workers)
 Nine affected spec files on the final code: 652 passed. `home-v2`, `modules`, `app-tab` passed in the run before the review fixes. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
 

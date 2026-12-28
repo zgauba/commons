@@ -187,6 +187,7 @@ a.badge:visited{color:var(--jc-accent)}
    Actions side by side go in a .row so they never touch. */
 .row{display:flex; gap:8px; flex-wrap:wrap}
 .row .btn{flex:1; min-width:max-content}   /* equal widths; ones that don't fit side by side go one under the other (OLB) */
+.row .btn.typed{flex-basis:auto; min-width:0}   /* holds a name someone typed: "…" when it is wider than the row */
 .mini{font:inherit; font-size:13px; font-weight:700; cursor:pointer; color:var(--jc-ink); background:var(--jc-surface);
   border:1px solid var(--jc-line); border-radius:8px; padding:7px 12px; min-height:36px; min-width:36px}
 .mini.danger{color:var(--jc-danger); border-color:var(--jc-danger)}

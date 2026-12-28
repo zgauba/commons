@@ -92,16 +92,19 @@ test("every English button label is Title Case", { tag: "@nobrowser" }, () => {
 // docs/plans/OLB-contract.md rows 5 and 6. A button may carry smaller text under its name (small, .meta, a kind's
 // description): that may wrap, the name may not.
 const buttonFaults = (width) => {
-  const TYPED = ".caPick, .opts [data-field]";   // a cat's name, an organizer's own answer: may end in "…", never spill
+  const TYPED = ".caPick, .opts [data-field], #pmArchOpen, #pmArchGo";   // a cat's or pet's name, an organizer's own answer: may end in "…", never spill
   const DETAIL = "small, .meta, .xrow > div > span, .chip, .pushcount", faults = [];
   for (const b of document.querySelectorAll("button, a.btn, a.mini, a.lang, label.btn, #tabbar a, a.setrow")) {
     if (!b.checkVisibility({ visibilityProperty: true })) continue;
-    const box = b.getBoundingClientRect(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    const texts = [], box = b.getBoundingClientRect(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
       const n = walk.currentNode, el = n.parentElement;
       if (!n.data.trim() || el.closest(DETAIL)) continue;
       const r = document.createRange(); r.selectNodeContents(n);
       const rects = [...r.getClientRects()].filter((c) => c.width > 1), say = (why) => faults.push(`${width}px "${n.data.trim()}" ${why}`);
+      for (const [t, others] of texts) if (rects.some((c) => others.some((o) => Math.min(c.right, o.right) - Math.max(c.left, o.left) > 1 && Math.min(c.bottom, o.bottom) - Math.max(c.top, o.top) > 4)))
+        say(`is on top of "${t}"`);
+      texts.push([n.data.trim(), rects]);
       if (rects.some((c) => Math.abs(c.top - rects[0].top) > c.height * 0.6)) say("breaks");
       if (getComputedStyle(el).whiteSpace !== "nowrap") say("may break: no nowrap");
       if (el.closest(TYPED) && getComputedStyle(el).textOverflow === "ellipsis") {
@@ -153,7 +156,7 @@ test("every button in the source has a label the next test can find, or is named
 });
 
 // The names people type; a home ({h}) and a community ({c}) are ours and must fit whole.
-const TYPED = new Set(["ca_l_seen_btn", "ca_seen_btn", "ca_in_mark", "pt_archive_n"]);
+const TYPED = new Set(["ca_l_seen_btn", "ca_seen_btn", "ca_in_mark", "pt_archive_n", "pt_found", "pm_arch_open", "pm_arch_go"]);
 test("every button label in the source fits one line on a 320 px phone, EN and AR", async ({ page }) => {
   await stubBackend(page, { rpc: {} });
   await page.setViewportSize({ width: 320, height: 800 });

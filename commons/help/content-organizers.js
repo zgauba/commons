@@ -79,7 +79,7 @@ Object.assign(JC_HELP.text, {
               "Go to {{adm_title}} → {{adm_tab_community}} → {{adm_codes}}.",
               "The old code stops at once.",
               "The new one is shown only once, so copy it before you leave the page." ]] ]] ] },
-        { id: "s-helper", h: "Someone wants to help with one event", b: [
+        { id: "s-helper", h: "Add a helper for one event", b: [
           ["ul", [
             "Only a community admin can do this. Event organizers: ask one.",
             "Open the event in {{adm_title}} → {{adm_tab_events}}.",
@@ -100,7 +100,7 @@ Object.assign(JC_HELP.text, {
               "The household is told an organizer changed it." ]],
             "{{adm_su_mark_open}} (or {{adm_su_mark_open_treats}}) puts it back.",
             "These buttons show only if the event has the switch on, from 2 hours before the start until you close it." ]] ] },
-        { id: "s-locked", h: "{{adm_title}} say they are locked", b: [
+        { id: "s-locked", h: "{{adm_title}} are locked", b: [
           ["ul", [
             "Your unlock has ended: 60 days without use, or the code was changed.",
             ["Either:", [
@@ -112,7 +112,7 @@ Object.assign(JC_HELP.text, {
             ["Tap {{adm_su_withdraw}}.", [
               "Its place is freed and the household is told an organizer removed it." ]],
             "There is no Undo, but the household can sign up again while sign-ups are open." ]] ] },
-        { id: "s-link-stops", h: "An event admin's link stopped working", b: [
+        { id: "s-link-stops", h: "An admin link stopped working", b: [
           ["ul", [
             ["An event-admin link made by a community admin who holds only the community code stops working when:", [
               "That code is changed.",
