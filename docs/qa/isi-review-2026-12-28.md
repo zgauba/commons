@@ -27,7 +27,7 @@ The full suite runs on GitHub.
 Searched `commons/help/content*.js`, EN and AR, for Share, ⋮, ☰, Install app and Add to Home Screen. No line describes the steps; the one hit is the index row "Add to Home Screen, turn on notifications." Nothing to change.
 
 ## Pictures looked at
-56 pictures, kept as three sheets in `docs/qa/isi/`: the install page for iPhone, Android, Samsung and a computer (EN and AR, light and dark); Notifications (light) and the sign-up step (dark) for the same four, EN and AR; the bell's window and My Home (EN and AR, light and dark). In full-page pictures the bottom bar sits across the middle; that is how the picture is taken.
+56 pictures, in three sheets in `docs/qa/isi/`, English and Arabic, each in light and dark: the install page, Notifications and the sign-up step for iPhone, Android, Samsung and a computer; the bell's window and My Home. Sheets 2 and 3 were retaken on the code with the one-line buttons. In full-page pictures the bottom bar sits across the middle; that is how the picture is taken.
 
 ## Known
 - The bell's window is longer. In English on an iPhone 13 in Safari it now scrolls a little to show all of "See the Steps"; Arabic fits.
@@ -38,3 +38,7 @@ Searched `commons/help/content*.js`, EN and AR, for Share, ⋮, ☰, Install app
 |---|---|---|
 | After the rebase onto the one-line buttons: 0 critical, 0 high, 0 medium, 2 low | The bell window's group headings don't go through the icon function. No heading has an icon, so nothing shows wrong today | Left as is: another change to a shared file with no visible effect. Do it when a heading first needs an icon |
 | | The test for "an icon never drops to a new line without its word" passed or failed by how the text happened to wrap | Fixed: it now also checks that each word and its icon are set never to part |
+
+## Evaluator, round 1 (final, on 5407e6cb): NOT READY, 7 of 9 rows pass
+- Row 5: the sheets had Notifications only in light and the sign-up step only in dark. Both now have both; no fault seen in the app.
+- Row 9: GitHub was still running the full tests again, because `main` had just gained the one-line buttons.
