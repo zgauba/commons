@@ -32,6 +32,11 @@ async function serious(page) {
   return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
     .map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => n.target.join(" ") + " " + (n.any[0] ? n.any[0].message : "")).join(" | ")}`);
 }
+// the whole logo is green on every page, in the page's own mode (RB3-a): name, centre dot, the eight round it
+const logo = (page) => page.locator("header .lockup, .topbar .lockup").first().evaluate((n) => {
+  const fills = (q) => [...n.querySelectorAll(q)].map((x) => getComputedStyle(x).fill), one = (list) => [...new Set(list)].join(), dots = fills(".lk-ring circle");
+  return [one(fills(".lk-word path")), dots[0], one(dots.slice(1))]; });
+const GREEN = (light) => (light ? ["rgb(28, 107, 82)", "rgb(28, 107, 82)"] : ["rgb(111, 207, 143)", "rgb(111, 207, 143)"]).concat("rgb(62, 155, 118)");
 const css = (loc, prop) => loc.evaluate((n, p) => getComputedStyle(n)[p], prop);
 const TABS = [["map", "#map .pin"], ["list", "#groups li"]];
 
@@ -60,6 +65,7 @@ for (const look of T.NIGHT) test(`${look}: the event's page is the same picture 
       const page = await open(browser, { light, rpc: T.lookPage(look), url: `events/?id=${LIVE_ID}&tab=${tab}`, ready });
       await expect(page.locator("html")).toHaveAttribute("data-look", look);
       expect(await css(page.locator("html"), "colorScheme")).toBe("dark");
+      expect(await logo(page), look).toEqual(GREEN(false));
       drawn.push(await colours(page));
       shots.push(await page.screenshot({ animations: "disabled", caret: "hide" }));
       await page.context().close();
@@ -127,6 +133,7 @@ for (const [name, url, box, count, rpc, act] of T.MAPS.concat(LOOK_MAPS)) test(`
     if (act) await act(page);
     await expect(page.locator(box).locator(T.PINS)).toHaveCount(count);
     expect(await css(page.locator("body"), "backgroundColor")).toBe(light ? SAND : "rgb(20, 18, 16)");
+    expect(await logo(page)).toEqual(GREEN(light));
     got.push(await paint(page, box));
     await page.context().close();
   }
@@ -156,6 +163,8 @@ for (const [name, rpc, url, button, key, marks, count] of [
   await page.locator(button).click();
   const samples = page.locator(key).locator(marks);
   await expect(samples).toHaveCount(count);
+  await expect(page.locator(key).locator(".chip").first()).toHaveCSS("font-weight", "400");   // a sample, not a label (RB3-a)
+  await expect(page.locator(key).locator(".chip").first()).toHaveCSS("font-size", "14px");
   for (const s of await samples.evaluateAll((ns) => ns.map((n) => ({ name: n.closest(".chip").textContent.trim(),
     edge: getComputedStyle(n).boxShadow, card: getComputedStyle(n.closest(".chip")).backgroundColor })))) {
     expect(s.card).toBe(WHITE);

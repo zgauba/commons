@@ -126,7 +126,6 @@ label.check span b{display:block}
 .ctlist li.retired{background:var(--jc-bg)}
 .ctchips{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px}
 /* a draft = residents can't see it (Zee 2026-11-11): warn amber, the brand's "needs a step" signal */
-.chip.draft{color:var(--jc-warn); border-color:var(--jc-warn); font-weight:600}
 li[data-event] .chip.draft{display:table; margin:3px 0 2px}
 .notice.draftnote{border-color:var(--jc-warn); color:var(--jc-warn)}
 #ctStateNote{margin-bottom:12px}

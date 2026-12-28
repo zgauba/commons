@@ -45,7 +45,7 @@ body.mapfull{overflow:hidden}
 .legend{display:flex; flex-direction:column; gap:5px}
 .legend .row{display:flex; flex-wrap:wrap; gap:5px}
 /* readable at arm's length on the night: ink text, 20px dots (Zee, 2026-11-05) */
-.legend .chip{flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; font-size:14px; color:var(--jc-ink);
+.legend .chip{flex:0 0 auto; display:inline-flex; align-items:center; gap:6px; font-size:14px; font-weight:400; line-height:1.5; color:var(--jc-ink);
   background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius-pill); padding:4px 10px; white-space:nowrap}
 .legend h3{margin:10px 0 6px; font-size:13px; color:var(--jc-muted); font-weight:700}
 /* NF-2: the "Sorted by" line on every resident list — the words, then Use Where I Am / Use My Home beside them */
