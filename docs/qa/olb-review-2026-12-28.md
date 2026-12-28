@@ -93,3 +93,11 @@ Searched `commons/help/content*.js` for "The Community", "bottom bar" and line w
 
 ## Pictures looked at
 `docs/qa/olb/`: before and after, English and Arabic, and the screens with long names.
+
+## Evaluator, round 2 (final, on 11194c15): READY, 9 of 9 rows pass
+Known and accepted: an apartment in a building with a very long name (20 letters, typed by the resident) is shortened with "…" on two event buttons.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=11194c15f71ca472d458c3160fe4f594d1ca3952 contract=7f2ac958
+CODE-REVIEW: critical=0 high=0 head=11194c15f71ca472d458c3160fe4f594d1ca3952
