@@ -74,6 +74,8 @@ The jobs run side by side, so a PR waits for the slowest one: about 0.7 min long
 
 A Chromium job used to be stopped at 15 minutes, and one took 14.8. The limit is now 20, the same as WebKit (#242).
 
+The final run (52251867367 on 40a34ca1): Chromium 13.5 and 12.6 min, WebKit 15.9, 10.5 and 14.6 min.
+
 ## Help pages
 None: nothing residents use changes. Searched for colour names (row 8).
 
@@ -88,6 +90,14 @@ None: nothing residents use changes. Searched for colour names (row 8).
 ## Code review, round 2 (code-reviewer, on baeef3ec): 0 critical, 0 high, 0 medium, 1 low
 The fixes are confirmed and nothing new was found. The low was row 9, now filled in.
 
+## Code review, round 3 (code-reviewer, on 40a34ca1): 0 critical, 0 high, 0 medium, 3 low
+Covers what came after round 2: the court exceptions removed, App Health added to the scans, and #243's seven contrast tests moved to the shared scanner. The lows are about how strict the tests are; noted, not changed.
+| # | Finding | Disposition |
+|---|---|---|
+| LOW | No test would notice if places the scan can't judge in light stopped being reported | Noted |
+| LOW | #243's seven tests also fail in a light sweep (`SWEEP_LIGHT=1`), because only one mode is scanned there | Noted: normal and GitHub runs aren't affected |
+| LOW | The App Health screen waits for the "?" row only, not for the bad and warning rows | Noted: today's test data draws all of them |
+
 ## Evaluator
 ### Round 1, HEAD 12c66d5d, contract 9a8b7118: NOT READY, 8 pass, 2 fail
 | # | Finding | What was done |
@@ -95,3 +105,5 @@ The fixes are confirmed and nothing new was found. The low was row 9, now filled
 | 1 | The scan skipped a serious finding on the court day buttons; the contract allows no exception | Buttons fixed in #241, exception removed |
 | 4 | An unlisted fault: App Health's white "❔" in light | Fixed in #241, listed above, every emoji measured |
 | Risk | `e2e shard 1` took 14.8 of its 15 allowed minutes | Mostly GitHub's own speed, see row 9. The limit is now 20 minutes (#242) |
+
+After round 1 the scans, with App Health added, found read notices too faint in dark and light. Fixed in #243 for all seven lists that shared the fault.
