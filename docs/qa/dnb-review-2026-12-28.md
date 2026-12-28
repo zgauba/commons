@@ -53,7 +53,10 @@ Its note: a screen reader may say "Tue" or "Sat" as a plain word. Voice control 
 
 Measured with Apple's emoji; Android draws its own.
 
+## Code review, round 2 (code-reviewer, on 9b7a0067): 0 critical, 0 high, 0 medium, 0 low
+Only documents changed since round 1; both wording points confirmed fixed.
+
 ## Merge evidence
 TIER: 2
 EVALUATOR: READY head=50249412f75a18820ca191d3a6904e15324f8945 contract=3c68f55c
-CODE-REVIEW: critical=0 high=0 head=75f4acfa7b43959bd7d2b7d217b8fb357d3f8d04
+CODE-REVIEW: critical=0 high=0 head=9b7a00679ce280d4fc4bcdbf615546742498cded
