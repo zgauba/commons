@@ -75,7 +75,7 @@ const MORE = [
   ["event-day", "events/?id=" + B.DAY_ID + "&tab=mine", true, "#live", () => B.dayBackend().rpc, null, true],
   ["events-empty", "events/", true, "#lists", () => Object.assign(events(), config(["events"]), { jc_events_list: () => ok([]) })],
   ["events-error", "events/", true, "#view", () => Object.assign(events(), config(["events"]), { jc_events_list: () => raise("UNKNOWN") })],
-  ["booking-window", "bookings/?court=" + B.COURT_ID, true, "li.slot", () => B.courtsBackend().rpc, press("[data-bkbook]")],
+  ["booking-window", "bookings/?court=" + B.COURT_ID, true, "li.slot", () => B.courtsBackend().rpc, press("#bkDays [data-day]:nth-child(2)", "[data-bkbook]")],   // tomorrow: after 21:00 today has no slot left to book
   ["my-bookings", "bookings/?tab=mine", true, "#view", () => B.courtsBackend().rpc],
   ["pet-missing", "pets/?pet=" + B.petId(3), true, "#view h1", () => B.petsBackend().rpc, null, true],
   ["pet-form", "pets/?tab=mine", true, "#ptAdd", () => B.petsBackend().rpc, press("#ptAdd"), true],
