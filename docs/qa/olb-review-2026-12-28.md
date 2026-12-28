@@ -65,6 +65,8 @@ Row 5: no visible label broke, but the source test missed eight labels, so it co
 - Links styled as buttons with `.go` ("Join", "Review and Agree") were not covered. They are now, in both the source test and the every-screen test, and `.go` is set not to break.
 - A button whose label is passed in was excused by name. Now every place that passes one (114) must pass a label the test can read, so no such excuse is left; the exemptions are the contract's own reasons.
 - A new test takes five labels out, one at a time, and checks each is reported. Without the `.go` rule the tests fail on "Join" and "Review and Agree".
+- Run on this code: `button-case`, `section-names`, `landing` in Chromium 282 passed; `button-case`, `landing` in WebKit (Mac mini) 250 passed.
+- Picture 3 retaken with the current wording.
 
 ## Tests run here (Chromium, 2 workers)
 Fifteen affected spec files on c3be520d: 719 passed; `button-case`, `section-names` and `push-groups` with Verdana: 264 passed. After round 4's fixes: `section-names`, `home-v2`, `landing`, `button-case` 334 passed; `section-names` with Verdana 29 passed. In WebKit: `section-names`, `push-groups`, `button-case` with Verdana 262 passed; `section-names` and `home-v2`, both engines, normal font: 163 passed. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
