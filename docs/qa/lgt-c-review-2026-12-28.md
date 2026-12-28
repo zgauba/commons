@@ -66,3 +66,11 @@ Filled in once the PR's run is done.
 
 ## Help pages
 None: nothing residents use changes. Searched for colour names (row 8).
+
+## Code review (code-reviewer, on 3dd5dfb8): 0 critical, 0 high, 1 medium, 3 low
+| # | Finding | Disposition |
+|---|---|---|
+| MEDIUM | The court exception dropped the whole rule on those two screens, so a badly named Book button would pass | Fixed: it leaves out single day buttons only. Shown with a wrong name planted on a Book button: caught in dark and in light |
+| LOW | The front-door picture doesn't follow if the phone changes mode while the page is open | Can't happen while light mode is off; required of slice e (plan §7 row 8b) |
+| LOW | A scan would skip light if a page ever carried `data-theme="dark"` | Fixed: only `light` skips the second scan, and the page's own value is put back |
+| LOW | Row 9 not filled in yet | Filled in from the PR's own run |

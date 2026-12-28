@@ -26,9 +26,11 @@ async function setup(page, { persona = "member", lang = "en" } = {}) {
 }
 
 // ── 1. axe ──
-async function scan(page) {
+// skip(rule id, selector): leaves out single elements, never a whole rule
+async function scan(page, skip = () => false) {
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
   return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => Object.assign({}, v, { nodes: v.nodes.filter((n) => !skip(v.id, n.target.join(" "))) })).filter((v) => v.nodes.length)
     .map((v) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
 }
 const SCREENS = [
@@ -72,13 +74,13 @@ const SECTIONS = ["front-door", "home", "events", "bookings", "pets", "cats", "m
 const ABOVE = ["front-door", "home", "events", "event", "my-home", "my-home-app", "app-notifications", "app-bar", "app-feedback", "account", "organizer", "organizer-banner", "organizer-community"];
 // a court's day buttons show "Mon 28" and are announced "Monday, 28 December": older than light mode, in dark too, not a colour.
 // Reported in docs/qa/lgt-c-review-2026-12-28.md; delete these two lines when it's fixed
-const COURT = ["court", "booking-window"], DAY_NAMES = /^serious (in light: )?label-content-name-mismatch: #bkDay-/;
+const COURT = ["court", "booking-window"], DAY_NAMES = (id, el) => /^(in light: )?label-content-name-mismatch$/.test(id) && /^#bkDay-\S+$/.test(el);
 for (const lang of ["en", "ar"]) for (const row of ALL_SCREENS) {
   const name = row[0];
   if (/^(look|key|map)-/.test(name) || (lang === "ar" ? !SECTIONS.includes(name) : ABOVE.includes(name))) continue;
   test(`axe ${lang}, both modes: ${name} has no serious or critical issues`, async ({ page }) => {
     await drawScreen(page, expect, stubBackend, row, { lang });
-    expect((await scan(page)).filter((v) => !(COURT.includes(name) && DAY_NAMES.test(v)))).toEqual([]);
+    expect(await scan(page, COURT.includes(name) ? DAY_NAMES : undefined)).toEqual([]);
   });
 }
 

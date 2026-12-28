@@ -5,21 +5,22 @@ const { expect } = require("@playwright/test");
 const Axe = require("@axe-core/playwright").default;
 
 // light as slice e will switch it on. Colour transitions off, or the scan could read a half-changed colour
-async function setLight(page, on) {
-  await page.evaluate((on) => {
+async function setLight(page, on, was = null) {
+  await page.evaluate(([on, was]) => {
     const d = document.documentElement;
     if (on) {
       const s = document.createElement("style"); s.id = "axeStill"; s.textContent = "*,*::before,*::after{transition:none!important}";
       document.head.append(s); d.setAttribute("data-theme", "light");
-    } else { d.removeAttribute("data-theme"); document.getElementById("axeStill").remove(); }
-  }, on);
+    } else { was === null ? d.removeAttribute("data-theme") : d.setAttribute("data-theme", was); document.getElementById("axeStill").remove(); }
+  }, [on, was]);
 }
 
 class AxeBuilder extends Axe {
   constructor(opts) { super(opts); this.jcPage = opts.page; }
   async analyze() {
     const page = this.jcPage, dark = await super.analyze();
-    if (await page.evaluate(() => document.documentElement.hasAttribute("data-theme"))) return dark;      // the test chose the mode itself
+    const was = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+    if (was === "light") return dark;                                                // the test chose light itself: already scanned
     await setLight(page, true);
     try {
       // the light colours really are on the page (a night event's page keeps its dark ones on purpose)
@@ -27,7 +28,7 @@ class AxeBuilder extends Axe {
         + (/^(halloween|haq_al_laila|holiday_lights)$/.test(document.documentElement.dataset.look || "") ? " night" : ""))).toMatch(/^#fbf7ef$| night$/);
       const light = await super.analyze();
       return Object.assign({}, dark, { violations: dark.violations.concat(light.violations.map((v) => Object.assign({}, v, { id: "in light: " + v.id }))) });
-    } finally { await setLight(page, false); }
+    } finally { await setLight(page, false, was); }
   }
 }
 module.exports = { AxeBuilder, setLight };
