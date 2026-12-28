@@ -71,7 +71,7 @@ const LIGHTS_SCHEMA = { fields: {
     labels_en: { street: "The street", garden: "The garden", both: "Both" }, ring_split: ["both"] },
   lights: { type: "enum", values: ["warm", "colour", "music"], required: true, pin: "glyph",
     labels_en: { warm: "Warm white", colour: "Colourful", music: "Lights and music" },
-    glyphs: { warm: "💡", colour: "🌈", music: "🎶" } },
+    glyphs: { warm: "💡", colour: "🌈", music: "🎸" } },
 } };
 const LIGHTS_ID = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const LIGHTS_SAFETY = { phone: "+971 2 555 0100", meeting_en: "The clubhouse gate", meeting_ar: "بوابة النادي" };

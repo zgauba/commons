@@ -351,8 +351,9 @@ var VIEWS = {
       (f.location_note ? '<p class="meta" dir="auto">' + esc(f.location_note) + '</p>' : '') + '</div>' +
       '<p class="notice">' + esc(jcT("bk_precedence")) + '</p>' +
       '<div class="strip" id="bkDays" role="group" aria-label="' + esc(jcT("bk_days")) + '">' + days.map(function(d){
-        return '<button type="button" id="bkDay-' + d + '" data-day="' + d + '" aria-pressed="' + (d === day.date) + '" aria-label="' + esc(jcDayText(d, { weekday: "long", month: "long" })) + '">' +
-          esc(jcDayText(d, { day: undefined, month: undefined })) + '<b>' + esc(String(+d.slice(8))) + '</b></button>';
+        var wd = jcDayText(d, { day: undefined, month: undefined }), num = String(+d.slice(8));   /* the announced name starts with what the button shows (voice control) */
+        return '<button type="button" id="bkDay-' + d + '" data-day="' + d + '" aria-pressed="' + (d === day.date) + '" aria-label="' + esc(wd + " " + num + " " + jcDayText(d, { weekday: undefined, day: undefined, month: "long" })) + '">' +
+          esc(wd) + ' <b>' + esc(num) + '</b></button>';
       }).join("") + '</div>' + msgBox();
     if (day.err) {
       el("view").innerHTML = html + '<div class="row"><button class="btn ghost" type="button" id="bkDayRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>';

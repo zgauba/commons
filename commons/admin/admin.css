@@ -108,6 +108,7 @@ label.check span b{display:block}
   border-radius:var(--jc-radius); padding:10px 12px}
 .hrow.bad{border-color:var(--jc-danger)} .hrow.warn, .hrow.unknown{border-color:var(--jc-warn)}
 .hrow .hic{font-size:18px; line-height:1.3}
+.hrow.unknown .hic{min-width:1.35em; font-weight:800; text-align:center; color:var(--jc-ink)}   /* a character, not an emoji: as wide as one */
 .hrow div{display:flex; flex-direction:column; gap:2px; min-width:0}
 .hrow b{font-size:14px}
 .hrow span{font-size:14px; color:var(--jc-muted)}
