@@ -81,7 +81,8 @@ test("on a phone set to light, a night event's page and browser bar are dark, a 
     await page.goto(`events/?id=${LIVE_ID}&tab=list`);
     await expect(page.locator("html")).toHaveAttribute("data-look", look);
     expect(await css(page.locator("html"), "colorScheme"), look).toBe(night ? "dark" : "light");
-    expect((await looks(page)).bar, look + ": the browser's bar").toBe((night ? DARK : LIGHT).bar);
+    const got = await looks(page), want = night ? DARK : LIGHT;
+    expect([got.bar, got.scheme], look + ": the browser's bar and tag").toEqual([want.bar, want.scheme]);
     await page.locator("#jcBackBtn").click();
     await expect(page.locator("#lists .evcard").first()).toBeVisible();
     expect(await looks(page)).toEqual(LIGHT);

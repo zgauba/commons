@@ -156,7 +156,7 @@ in your community keeps nothing.
 
 Commons sets no cookies of its own. It uses your browser's storage on your device to keep you signed in and to
 remember your language, your community and its section names, and light or dark if you picked one. Signing out ends
-your sign-in on that device; clearing your browser's site data removes everything. Our host may set a security cookie to tell people from automated traffic.
+your sign-in; clearing your browser's site data removes everything kept on the device. Our host may set a security cookie to tell people from automated traffic.
 
 ### Counting, without people
 

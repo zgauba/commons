@@ -26,3 +26,11 @@ A search of the docs and the app for "dark only", "light mode is off" and simila
 | MEDIUM | The switch alone doesn't undo everything: the 404 page, Help and the tests stay on light | Going back is now "revert #245", which undoes all of it; `theme.js`, `design.md`, `architecture.md` and ROADMAP say so. The contract's "Going back" line is out of date on this |
 | MEDIUM | The Privacy Policy doesn't name the light or dark pick, and says signing out removes what is kept on the device | Corrected, English and Arabic: the pick is named; signing out ends the sign-in, clearing the site's data removes everything (the language already stayed after signing out). Wording correction: date moved, nobody asked to agree again. For Zeeshan to OK before the merge |
 | LOW | No test would notice a wrong light value in the `color-scheme` tag | `looks()` reads the tag, so every light and dark check covers it |
+
+## Code review, round 2 (code-reviewer, on 26927e08): 0 critical, 0 high, 1 medium, 1 low
+| # | Finding | Disposition |
+|---|---|---|
+| MEDIUM | The new policy sentence said signing out ends the sign-in "on that device"; it ends it on all of the person's devices | Now "Signing out ends your sign-in; clearing your browser's site data removes everything kept on the device", Arabic too |
+| LOW | The night test read only the bar, not the tag | Reads both |
+
+If #245 is ever reverted, put this policy sentence back by hand: the old one was wrong before light mode too.
