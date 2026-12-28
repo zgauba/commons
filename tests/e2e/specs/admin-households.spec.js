@@ -3,6 +3,7 @@
 // The stub mirrors the live shapes read 2026-11-06 (docs/plans/R1-households.md). Every write
 // asserts its exact arguments: a wrong-argument bug fails here, not on a resident's home.
 const { test, expect } = require("@playwright/test");
+const { readable } = require("./contrast");
 const { stubBackend, askedSince, ok, raise } = require("./stub");
 const { adminBackend, signIn } = require("./backends");
 
@@ -231,6 +232,7 @@ test("admin log: actions in words, a scheduled job shows as Automatic, only home
   await expect(page.locator("h1")).toHaveText("Admin Log");
   const rows = page.locator(".fblist li");
   await expect(rows).toHaveCount(6);
+  await readable(page, ".fblist li.read");
   await expect(rows.nth(0)).toContainText("Closed an event (after it ended)");
   await expect(rows.nth(0).locator(".fbbody")).toHaveText("Automatic");
   await expect(rows.nth(1)).toContainText("Changed directory visibility");

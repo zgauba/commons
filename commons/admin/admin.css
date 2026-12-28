@@ -70,7 +70,8 @@ label.check span b{display:block}
 /* direct rows only: a list inside a card (household members) stays plain rows (admin UI review G1) */
 .sulist > li{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px;
   display:flex; flex-direction:column; gap:6px; font-size:14px}
-.sulist li.hidden{opacity:.65; border-style:dashed}
+/* a finished row (hidden, retired, read, done) sinks into the page. Never opacity: it makes the words too faint to read (DIM) */
+.sulist li.hidden{background:var(--jc-bg); border-style:dashed}
 .sulist b{font-size:15px}
 .sulist .meta{color:var(--jc-muted); font-size:13px; overflow-wrap:anywhere}
 .sulist .orgnote{font-size:13.5px; border-inline-start:3px solid var(--jc-accent); padding-inline-start:8px; overflow-wrap:anywhere}
@@ -83,7 +84,7 @@ label.check span b{display:block}
 .fblist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
 .fblist li{background:var(--jc-surface); border:1px solid var(--jc-accent); border-radius:var(--jc-radius); padding:12px 14px;
   display:flex; flex-direction:column; gap:6px; align-items:flex-start}
-.fblist li.read{border-color:var(--jc-line); opacity:.8}
+.fblist li.read{border-color:var(--jc-line); background:var(--jc-bg)}
 .fbhead{display:flex; flex-wrap:wrap; gap:8px; align-items:baseline}
 .fbkind{font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--jc-accent)}
 .fbhead small, .fbpage{color:var(--jc-muted); font-size:12.5px}
@@ -122,7 +123,7 @@ label.check span b{display:block}
 .adminlist .chips{display:flex; flex-wrap:wrap; gap:4px; margin-top:3px}
 .adwarn{border:1px solid var(--jc-warn); font-size:14px}
 /* R4b-1b — Courts */
-.ctlist li.retired{opacity:.65}
+.ctlist li.retired{background:var(--jc-bg)}
 .ctchips{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px}
 /* a draft = residents can't see it (Zee 2026-11-11): warn amber, the brand's "needs a step" signal */
 .chip.draft{color:var(--jc-warn); border-color:var(--jc-warn); font-weight:600}

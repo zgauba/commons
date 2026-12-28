@@ -2,6 +2,7 @@
 // 'cats_vol') never showing Organizer Tools, the Admins screen inviting both while Cats is on, and an accepted Cats
 // invite pointing at the Cats page. Plan: docs/plans/CC-community-cats.md (CC-1).
 const { test, expect } = require("@playwright/test");
+const { readable } = require("./contrast");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { settle } = require("./settle");
 const { adminBackend, signIn, tapWhenStill } = require("./backends");
@@ -1390,6 +1391,10 @@ test("Cats UI review #1 + #7: a problem is amber, not the success green; a hidde
   await expect(chips).toHaveCount(2);                                         // Hidden + Not identified yet, one row
   const ys = await chips.evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().top)));
   expect(ys[0]).toBe(ys[1]);
+  // the map's drawing layer runs on under the words (clipped, so nobody sees it) and the scan then can't judge them
+  await page.locator(".caLog[data-hidden]").first().scrollIntoViewIfNeeded();   // maps are built as they come near
+  await page.locator(".caLog[data-hidden] .leaflet-container").evaluate((n) => n.remove());
+  await readable(page, ".caLog[data-hidden]", ["select"]);
   if (process.env.SHOT_DIR) {
     await page.locator(`.caLog[data-log="${V1}"]`).screenshot({ path: process.env.SHOT_DIR + "/cats-problem-amber.png" });
     await page.locator(`.caLog[data-log="${SI1}"]`).screenshot({ path: process.env.SHOT_DIR + "/cats-hidden-chips.png" });

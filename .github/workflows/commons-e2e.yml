@@ -115,7 +115,8 @@ jobs:
     needs: changes
     # inheriting → seconds on the cheap runner; else the lane's runner (a variable, only while the repo is private)
     runs-on: ${{ needs.changes.outputs.inherit == 'true' && 'ubuntu-slim' || (github.event.repository.private && vars.E2E_CHROMIUM_RUNNER) || 'ubuntu-latest' }}
-    timeout-minutes: 15
+    # a shard's tests take 8 to 15 min depending on the runner (14.8 on 2026-12-28); same limit as WebKit's
+    timeout-minutes: 20
     strategy:
       fail-fast: false  # let every shard finish, so a red run shows all its failures
       matrix:

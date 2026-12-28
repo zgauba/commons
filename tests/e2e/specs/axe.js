@@ -1,6 +1,6 @@
 // Every accessibility scan goes through here (LGT-c): the same chain as @axe-core/playwright, but analyze() scans the screen as
 // it is (dark) and then once more in light, so a screen scanned in one mode is always scanned in both. What it finds in light
-// comes back in the same `violations`, its id marked "in light: …".
+// comes back in the same lists, its id marked "in light: …".
 const { expect } = require("@playwright/test");
 const Axe = require("@axe-core/playwright").default;
 
@@ -27,7 +27,8 @@ class AxeBuilder extends Axe {
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--jc-bg").trim()
         + (/^(halloween|haq_al_laila|holiday_lights)$/.test(document.documentElement.dataset.look || "") ? " night" : ""))).toMatch(/^#fbf7ef$| night$/);
       const light = await super.analyze();
-      return Object.assign({}, dark, { violations: dark.violations.concat(light.violations.map((v) => Object.assign({}, v, { id: "in light: " + v.id }))) });
+      const both = (k) => dark[k].concat(light[k].map((v) => Object.assign({}, v, { id: "in light: " + v.id })));
+      return Object.assign({}, dark, { violations: both("violations"), incomplete: both("incomplete"), passes: both("passes") });
     } finally { await setLight(page, false, was); }
   }
 }

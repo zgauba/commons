@@ -3,6 +3,7 @@
 // Tools → Requests for area admins (contact only for named admins: the server's contact_hidden, M2); the owner's inbox
 // fields; the footer link. FCB (docs/plans/FCB-contract.md): Email, WhatsApp or both. Stubbed backend, every module on unless a test says otherwise.
 const { test, expect } = require("@playwright/test");
+const { readable } = require("./contrast");
 const path = require("path");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
 const { signIn, adminBackend, eventsBackend, courtsBackend, communityBackend, hubBackend, HUB_ALL_ON, CM_CONFIG } = require("./backends");
@@ -451,6 +452,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#rqList > li").first()).toHaveAttribute("data-rqitem", "r2");   // newest open first
     await r2.locator("[data-rq]").click();
     await expect(page.locator("#rqList > li").last()).toHaveAttribute("data-rqitem", "r2");    // done → below the open ones
+    await readable(page, "#rqList > li.read");
     if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `requests-events-${lang}.png`), fullPage: true });
   });
 

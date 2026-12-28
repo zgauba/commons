@@ -3,6 +3,7 @@
 // bookings they cancel. Plan: docs/plans/R4b-1-admins-courts.md + docs/plans/R4-courts.md (R4b-1 row).
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("./axe").AxeBuilder;
+const { readable } = require("./contrast");
 const { stubBackend, ok, raise } = require("./stub");
 const { settle } = require("./settle");
 const { adminBackend, signIn } = require("./backends");
@@ -93,6 +94,7 @@ test("list: status, pin, hours, upcoming; walk-on shows no grid; retired apart w
   await expect(c2.locator("[data-ct]")).toHaveText(["Edit", "Publish", "Retire"]);
   await expect(page.locator("h2.group")).toHaveText(["Places", "Retired"]);          // places, not bookings (UI review #7)
   await expect(page.locator('[data-court="c3"] [data-ct]')).toHaveCount(0);
+  await readable(page, ".ctlist li.retired");
   if (process.env.SHOT_DIR) {                     // /shot-style look (no courts stubs in the shot harness yet)
     await page.screenshot({ path: process.env.SHOT_DIR + "/courts-list.png", fullPage: true });
     await page.locator('[data-ct="edit"][data-id="c1"]').click();
