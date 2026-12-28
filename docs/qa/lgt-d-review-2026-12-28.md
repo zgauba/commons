@@ -34,3 +34,11 @@ The medium is fixed.
 | # | Finding | Disposition |
 |---|---|---|
 | LOW | If `theme.js` alone fails to load, the Events page doesn't draw either | Noted, as in round 1 |
+
+## Evaluator
+### Round 1 (final), HEAD 4eab1eca, contract f3a90fa9: READY, 9 pass, 0 fail
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=4eab1ecaad6cc25b36a5047a9915b6264b97344f contract=f3a90fa9
+CODE-REVIEW: critical=0 high=0 head=7ae9f4f056a42913652c4d328aaa9b15fac2ac16
