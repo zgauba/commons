@@ -62,7 +62,14 @@ What the differences are: clock times; the test server's port in shared links; a
 No wording changes needed.
 
 ## Row 9: GitHub's run times
-Filled in once the PR's run is done.
+Before is run 52155798398 (step 2, 05a26d22); after is run 52212925408 (baeef3ec).
+
+| | Before | After | Added |
+|---|---|---|---|
+| `e2e` (Chromium), its two jobs | 9.4 and 9.2 min | 14.8 and 8.4 min | 4.6 min in all; the wait goes from 9.4 to 14.8 min |
+| `e2e-webkit`, its three jobs | 15.7, 9.7 and 11.9 min | 16.4, 14.7 and 11.7 min | 5.5 min in all; the wait goes from 15.7 to 16.4 min |
+
+The jobs run side by side, so a PR waits for the slowest one: about 0.7 min longer. GitHub's own speed also varies by a few minutes from run to run.
 
 ## Help pages
 None: nothing residents use changes. Searched for colour names (row 8).
@@ -74,3 +81,6 @@ None: nothing residents use changes. Searched for colour names (row 8).
 | LOW | The front-door picture doesn't follow if the phone changes mode while the page is open | Can't happen while light mode is off; required of slice e (plan §7 row 8b) |
 | LOW | A scan would skip light if a page ever carried `data-theme="dark"` | Fixed: only `light` skips the second scan, and the page's own value is put back |
 | LOW | Row 9 not filled in yet | Filled in from the PR's own run |
+
+## Code review, round 2 (code-reviewer, on baeef3ec): 0 critical, 0 high, 0 medium, 1 low
+The fixes are confirmed and nothing new was found. The low was row 9, now filled in.
