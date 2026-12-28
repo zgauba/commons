@@ -159,7 +159,7 @@ test("dark: the ring and the three solid red pieces paint today's colours; every
     return ["", "soon", "miss", "warn", "draft", "slot-free", "slot-mine", "slot-booked", "slot-blocked", "slot-past"].map((k) => {
       const li = document.body.appendChild(document.createElement("li")), n = li.appendChild(document.createElement("span"));
       if (k.startsWith("slot")) { li.className = "slot " + k; n.className = "chip slotchip"; } else n.className = "chip " + k;
-      const c = getComputedStyle(n), out = { k, shape: [c.fontSize, c.fontWeight, c.lineHeight, c.padding, c.borderRadius, c.borderTopWidth].join(" "), word: px(c.color), fill: px(c.backgroundColor) };
+      const c = getComputedStyle(n), out = { k, shape: [c.fontSize, c.fontWeight, parseFloat(c.lineHeight).toFixed(1) + "px", c.padding, c.borderRadius, c.borderTopWidth].join(" "), word: px(c.color), fill: px(c.backgroundColor) };
       li.remove(); return out;
     });
   }, light);

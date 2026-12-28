@@ -537,7 +537,7 @@ for (const w of [360, 390]) for (const lang of ["en", "ar"]) {
     });
     expect(m).toEqual({ fits: true, inCard: true, radius: "13px", insideCurve: true });
     const one = page.locator(`[data-pet="${ID(20)}"] .chip`).first();                // "Wanderer": one line, as today
-    expect((await one.boundingBox()).height).toBeLessThan(20);
+    expect((await one.boundingBox()).height).toBeLessThan(30);                     // 24px on one line, 40px on two
     if (process.env.SHOT_DIR) await page.locator(".ptgrid").last().screenshot({ path: `${process.env.SHOT_DIR}/pets-list-${lang}-${w}.png` });
   });
 }
