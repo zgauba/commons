@@ -238,7 +238,7 @@ var TEMPLATES = [
       label_en: "What kind of lights?", label_ar: "ما نوع الأضواء؟",
       labels_en: { warm: "Warm white", colour: "Colourful", music: "Lights and music" },
       labels_ar: { warm: "أبيض دافئ", colour: "ملوّنة", music: "أضواء وموسيقى" },
-      glyphs: { warm: "💡", colour: "🌈", music: "🎶" } },
+      glyphs: { warm: "💡", colour: "🌈", music: "🎸" } },
     until: { type: "enum", values: ["h21", "h22", "h23", "late"],
       label_en: "Lights on until…", label_ar: "الأضواء مضاءة حتى…",
       labels_en: { h21: "9 pm", h22: "10 pm", h23: "11 pm", late: "Midnight or later" },
@@ -329,7 +329,7 @@ function show(name){
 }
 
 /* ---------- App health (T5.2 PR 6) ---------- */
-var HEALTH_ICON = { ok: "✅", warn: "⚠️", bad: "❌", unknown: "❔", info: "📊" };
+var HEALTH_ICON = { ok: "✅", warn: "⚠️", bad: "❌", unknown: "?", info: "📊" };
 /* known keys → string key (jcOwn: own string values only) */
 var NOTICE_KINDS = { departure: "y", pin_flag: "y", over_cap: "y", event_ended: "y", autoclose_failed: "y", moderation_spike: "y", push_failed: "y" };
 /* R2a (D2): event notices name the event, not a home */
