@@ -16,7 +16,7 @@ Measured before the change, every screen in the tests' screen list, English and 
 | 6 | Two buttons side by side that no longer fit go one under the other; nothing runs off the screen sideways | Same test: no sideways scrolling at each width. Pictures before and after, EN and AR, in `docs/qa/olb/` | Pass: no sideways scrolling, same tests; pictures in `docs/qa/olb/` |
 | 7 | The rule is written down for new screens | `docs/design.md`: Buttons and Bottom tab bar | Pass: `docs/design.md` "Button labels are one line" and the bottom bar's Accessibility row |
 | 8 | Help still agrees with the app | Search of `commons/help/content*.js`, recorded in the review | Pass: recorded in `docs/qa/olb-review-2026-12-28.md`; the text is unchanged, long headings were shortened |
-| 9 | Nothing else changes | GitHub's full `e2e` and `e2e-webkit` runs on the PR | Pass: `e2e` and `e2e-webkit` green on 85bd6e2b |
+| 9 | Nothing else changes | GitHub's full `e2e` and `e2e-webkit` runs on the PR | Pass: `e2e` and `e2e-webkit` green on 3baffee7 |
 
 ## Prior art
 | Piece | Existing version | Decision |

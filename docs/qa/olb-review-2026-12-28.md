@@ -82,6 +82,9 @@ Fixed: every link made in code is on a fixed list; any class passed in is read; 
 
 What the source test can't see, left to the every-screen test: a two-label button (`x ? "a" : "b"`) that loses only one of its labels.
 
+## The court-day test failed in the evening (found after a8dad625)
+It pressed Cancel on today's 18:00 booking, and the app rightly removes Cancel once that hour is over. The test now opens tomorrow (3baffee7); no app change. Every button test was then run with the clock at 00:30, 06:00 and 23:30 in Dubai: 223 passed each time. On a8dad625, WebKit (Mac mini): 220 passed.
+
 ## Tests run here (Chromium, 2 workers)
 Fifteen affected spec files on c3be520d: 719 passed; `button-case`, `section-names` and `push-groups` with Verdana: 264 passed. After round 4's fixes: `section-names`, `home-v2`, `landing`, `button-case` 334 passed; `section-names` with Verdana 29 passed. In WebKit: `section-names`, `push-groups`, `button-case` with Verdana 262 passed; `section-names` and `home-v2`, both engines, normal font: 163 passed. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
 
@@ -90,3 +93,11 @@ Searched `commons/help/content*.js` for "The Community", "bottom bar" and line w
 
 ## Pictures looked at
 `docs/qa/olb/`: before and after, English and Arabic, and the screens with long names.
+
+## Evaluator, round 2 (final, on 11194c15): READY, 9 of 9 rows pass
+Known and accepted: an apartment in a building with a very long name (20 letters, typed by the resident) is shortened with "…" on two event buttons.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=11194c15f71ca472d458c3160fe4f594d1ca3952 contract=7f2ac958
+CODE-REVIEW: critical=0 high=0 head=11194c15f71ca472d458c3160fe4f594d1ca3952
