@@ -1,6 +1,7 @@
 // T5.2 PR 4 — Organizer tab inside an event: sign-ups by village, note, hide / restore (Undo),
 // move pin (home everywhere / this event only / back to the home's pin), spots, CSV, banner.
 const { test, expect } = require("@playwright/test");
+const { readable } = require("./contrast");
 const { stubBackend, ok, CONFIG } = require("./stub");
 const { adminBackend, signIn, ADMIN_LIVE_ID: LIVE_ID, ADMIN_PAST_ID: PAST_ID, ADMIN_MARKET } = require("./backends");
 
@@ -70,6 +71,7 @@ test("hide → still holds its place, Undo shows it again", async ({ page }) => 
   expect(lastCall(calls, "jc_admin_entry_moderate").args).toEqual({ p_entry: "a2", p_hidden: true, p_org_note: null });
   await expect(page.locator(".sub")).toHaveText("3 homes · 1 hidden");
   await expect(card(page, "14")).toHaveClass(/hidden/);
+  await readable(page, ".sulist li.hidden");
   await page.locator("#undo").click();
   await expect(page.locator("#msg")).toHaveText("Put back.");
   expect(lastCall(calls, "jc_admin_entry_moderate").args).toEqual({ p_entry: "a2", p_hidden: false, p_org_note: null });
