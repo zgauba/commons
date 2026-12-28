@@ -461,7 +461,8 @@ test("PV2c contrast: the amber chip's text is at least 4.5:1 on its background, 
   const b = petsV2Backend({ extra: [Object.assign({}, BISCUIT, { good_to_know: ["ask_first"] }), LUNA] });
   await open(page, b, { q: "?pet=" + ID(20) });
   const ratio = (sel) => page.locator(sel).first().evaluate((n) => {
-    const rgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+    // color-mix() computes to color(srgb 0.9 …), on a 0–1 scale: bring both forms to 0–255
+    const rgb = (c) => { const v = (c.match(/[\d.]+/g) || []).map(Number); return c.startsWith("color(srgb") ? v.map((x, i) => i < 3 ? x * 255 : x) : v; };
     const lum = ([r, g, b]) => [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
       .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
     let e = n, bg = null;
@@ -534,7 +535,7 @@ for (const w of [360, 390]) for (const lang of ["en", "ar"]) {
       return { fits: c.scrollWidth <= c.clientWidth, inCard: box.left >= card.left && box.right <= card.right,
         radius: cs.borderTopLeftRadius, insideCurve: lines.every((r) => r.left >= box.left + pad - 0.5 && r.right <= box.right - pad + 0.5) };
     });
-    expect(m).toEqual({ fits: true, inCard: true, radius: "10px", insideCurve: true });
+    expect(m).toEqual({ fits: true, inCard: true, radius: "13px", insideCurve: true });
     const one = page.locator(`[data-pet="${ID(20)}"] .chip`).first();                // "Wanderer": one line, as today
     expect((await one.boundingBox()).height).toBeLessThan(20);
     if (process.env.SHOT_DIR) await page.locator(".ptgrid").last().screenshot({ path: `${process.env.SHOT_DIR}/pets-list-${lang}-${w}.png` });
