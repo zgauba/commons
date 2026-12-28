@@ -4,7 +4,7 @@
 // arrives); sightings only as the server's rule sends them (jc_pet_sight_from); never a reporter.
 // The page must render exactly what arrives.
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
 const { settle } = require("./settle");
 const PNG_1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");

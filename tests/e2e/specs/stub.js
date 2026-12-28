@@ -77,6 +77,7 @@ const CONFIG = {
  * Returns { calls } — every intercepted request as { kind, name, args, signedIn }.
  */
 async function stubBackend(page, opts = {}) {
+  if (process.env.SWEEP_LIGHT === "1") await require("./theme-fixtures").goLight(page);   // a sweep in light (playwright.sweep.config.js)
   await page.addInitScript(NET_TRACKER);           // settle.js: lets a test wait for the page's requests to finish
   // every module intro counts as seen, so existing specs see today's screens; { intro: true } turns that off (FRM-c's own tests)
   if (opts.intro !== true) {

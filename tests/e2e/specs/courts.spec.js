@@ -2,7 +2,7 @@
 // The phone runs in London; the community is Asia/Dubai (+4). PRIVACY: another home's Private booking arrives with
 // no home from the server, and the page must show exactly "Booked" for it.
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
 const { settle } = require("./settle");
 const { signIn, tapWhenStill } = require("./backends");

@@ -1,7 +1,7 @@
 // MK-d — Borrow resident screens. Contract: docs/plans/MK-d-contract.md (rows 2, 4, 5); plan docs/plans/MK-plan.md D1–D7,
 // A3–A5. The stub (market-backend.js) mirrors MK-d: the borrower's home only to the lender, no number while Lent.
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, raise } = require("./stub");
 const { signIn } = require("./backends");
 const { marketBackend: backend, mkId: ID, MK_NOW: NOW, mkIso: iso, MK_V40: V40 } = require("./market-backend");

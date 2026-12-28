@@ -273,7 +273,7 @@ test("changing a code says who loses access and that invited admins keep theirs"
 });
 
 // axe on the two new screens, EN + AR (serious / critical only, as a11y.spec.js)
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 async function axeClean(page) {
   await page.waitForLoadState("networkidle");
   const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

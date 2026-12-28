@@ -1392,6 +1392,7 @@ test("Cats UI review #1 + #7: a problem is amber, not the success green; a hidde
   const ys = await chips.evaluateAll((cs) => cs.map((c) => Math.round(c.getBoundingClientRect().top)));
   expect(ys[0]).toBe(ys[1]);
   // the map's drawing layer runs on under the words (clipped, so nobody sees it) and the scan then can't judge them
+  await page.locator(".caLog[data-hidden]").first().scrollIntoViewIfNeeded();   // maps are built as they come near
   await page.locator(".caLog[data-hidden] .leaflet-container").evaluate((n) => n.remove());
   await readable(page, ".caLog[data-hidden]", ["select"]);
   if (process.env.SHOT_DIR) {

@@ -329,7 +329,7 @@ test("hub card wording EN / AR", async ({ page }) => {
 // axe on each tab and an Info page, EN and AR (the a11y spec's rule: no serious or critical issue)
 for (const lang of ["en", "ar"]) {
   test(`axe ${lang}: Map, Homes, Info and an Info page`, async ({ page }) => {
-    const AxeBuilder = require("@axe-core/playwright").default;
+    const AxeBuilder = require("./axe").AxeBuilder;
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     await stubBackend(page, { rpc: communityBackend().rpc });
     await signIn(page);

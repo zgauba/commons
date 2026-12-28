@@ -2,7 +2,7 @@
 // docs/plans/MK-c-contract.md (row 1; row 3's axe check). The stub (market-backend.js) mirrors MK-a's queue: the report
 // count by reason and the notes, the poster's name, masked email and home; never who reported, never the number.
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, MEMBER } = require("./stub");
 const { signIn } = require("./backends");
 const { marketBackend, mkId: ID, MK_NOW: NOW, mkIso } = require("./market-backend");

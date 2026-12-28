@@ -3,7 +3,7 @@
 // closing time), remove a block. Plan: docs/plans/R4b-2-courts-day-grid.md.
 // The phone runs in London; the community is Asia/Dubai (+4): a wrong time zone shows wrong days and times.
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, ok, raise } = require("./stub");
 const { settle } = require("./settle");
 const { adminBackend, signIn } = require("./backends");

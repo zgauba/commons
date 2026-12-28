@@ -2,7 +2,7 @@
 // the way slice e will. Night events keep their dark page, daytime events go light, and pins look the same in both.
 const fs = require("fs");
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend } = require("./stub");
 const { signIn, LIVE_ID } = require("./backends");
 const { settle } = require("./settle");
