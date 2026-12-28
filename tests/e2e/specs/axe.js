@@ -31,4 +31,11 @@ class AxeBuilder extends Axe {
     } finally { await setLight(page, false, was); }
   }
 }
-module.exports = { AxeBuilder, setLight };
+
+// what a screen may not have, in either mode: a serious or critical finding
+async function scan(page) {
+  const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
+}
+module.exports = { AxeBuilder, scan, setLight };

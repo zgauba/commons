@@ -25,8 +25,9 @@ All in `a11y.spec.js` unless named; its both-mode loop draws the screens in `the
 ## Findings
 | Found | What was done |
 |---|---|
-| **Court day buttons, in dark too:** a button shows "Mon 28" but is announced "Monday, 28 December", so someone using voice control can't say what they see | Older than light mode, so reported, not changed (row 6). The scan skips that one rule on those buttons (`#bkDay-*`) on the two court screens, openly, until it's fixed |
-| Colours, icons, outlines and buttons in light | Nothing unreadable, missing or wrongly dark; no app fix needed |
+| **App Health's "Couldn't check" icon:** a white "❔", nearly invisible on a white card. Missed in the first look at the light pictures; the evaluator found it in round 1 | Fixed in #241 (DNB), with a test of its contrast in both modes. Because the first look missed it, every emoji in the app was then measured on every card colour (`docs/qa/dnb-review-2026-12-28.md`): one more, "🎶", was weak on dark and is replaced |
+| **Court day buttons, in dark too:** a button showed "Mon 28" but was announced "Monday 28 December", so someone using voice control couldn't say what they see | Fixed in #241. No scan has an exception any more |
+| Other icons, outlines, pictures, pressed and disabled buttons in light | Nothing else unreadable, missing or wrongly dark |
 | Map pins and labels were seen on the tests' plain grey map only | Not checked on real satellite pictures |
 
 ## Row 3: pictures, all looked at
@@ -69,7 +70,9 @@ Before is run 52155798398 (step 2, 05a26d22); after is run 52212925408 (baeef3ec
 | `e2e` (Chromium), its two jobs | 9.4 and 9.2 min | 14.8 and 8.4 min | 4.6 min in all; the wait goes from 9.4 to 14.8 min |
 | `e2e-webkit`, its three jobs | 15.7, 9.7 and 11.9 min | 16.4, 14.7 and 11.7 min | 5.5 min in all; the wait goes from 15.7 to 16.4 min |
 
-The jobs run side by side, so a PR waits for the slowest one: about 0.7 min longer. GitHub's own speed also varies by a few minutes from run to run.
+The jobs run side by side, so a PR waits for the slowest one: about 0.7 min longer here. GitHub's own speed varies by more than this change adds: the 53 new scans take about 2.6 s each on Chromium, so about 1.2 min of a job with two workers, and without them the second Chromium job took 12.2 min in run 52217920048 against 9.2 above.
+
+**Risk:** a Chromium job is stopped at 15 minutes, and one took 14.8. WebKit's limit is 20.
 
 ## Help pages
 None: nothing residents use changes. Searched for colour names (row 8).
@@ -77,10 +80,18 @@ None: nothing residents use changes. Searched for colour names (row 8).
 ## Code review (code-reviewer, on 3dd5dfb8): 0 critical, 0 high, 1 medium, 3 low
 | # | Finding | Disposition |
 |---|---|---|
-| MEDIUM | The court exception dropped the whole rule on those two screens, so a badly named Book button would pass | Fixed: it leaves out single day buttons only. Shown with a wrong name planted on a Book button: caught in dark and in light |
+| MEDIUM | The court exception dropped the whole rule on those two screens, so a badly named Book button would pass | Fixed: first narrowed to the day buttons (a wrong name planted on a Book button was caught in both modes), then removed once #241 fixed the buttons |
 | LOW | The front-door picture doesn't follow if the phone changes mode while the page is open | Can't happen while light mode is off; required of slice e (plan §7 row 8b) |
 | LOW | A scan would skip light if a page ever carried `data-theme="dark"` | Fixed: only `light` skips the second scan, and the page's own value is put back |
 | LOW | Row 9 not filled in yet | Filled in from the PR's own run |
 
 ## Code review, round 2 (code-reviewer, on baeef3ec): 0 critical, 0 high, 0 medium, 1 low
 The fixes are confirmed and nothing new was found. The low was row 9, now filled in.
+
+## Evaluator
+### Round 1, HEAD 12c66d5d, contract 9a8b7118: NOT READY, 8 pass, 2 fail
+| # | Finding | What was done |
+|---|---|---|
+| 1 | The scan skipped a serious finding on the court day buttons; the contract allows no exception | Buttons fixed in #241, exception removed |
+| 4 | An unlisted fault: App Health's white "❔" in light | Fixed in #241, listed above, every emoji measured |
+| Risk | `e2e shard 1` took 14.8 of its 15 allowed minutes | Mostly GitHub's own speed, see row 9. The lasting fix is a longer limit in the workflow file, which needs Zeeshan's word: asked for separately |

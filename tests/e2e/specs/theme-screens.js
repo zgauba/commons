@@ -57,6 +57,9 @@ const press = (...sels) => async (page) => { for (const x of sels) await page.lo
 const market = (opts) => () => marketBackend(Object.assign({ borrow: true }, opts)).rpc;
 const noHome = (me) => () => ({ jc_me_get: (a, c) => (c.signedIn ? ok(me) : raise("NOT_SIGNED_IN")) });
 const tools = () => Object.assign(events(), B.adminBackend({ scopes: ["community", "events"] }).rpc, config(["events", "bookings", "pets", "community"]));
+// App Health with every icon it has: fine, needs a look, failed, couldn't check (LGT-c)
+const appHealth = () => B.adminBackend({ scopes: ["community"], owner: true, report: Object.assign(B.healthReport(), {
+  snapshot: { last_at: null, age_minutes: 300, stale: true }, storage: { bytes: "lots", limit_bytes: 1073741824 }, traffic: { hits_24h: 0, counter_suspect: true } }) }).rpc;
 // forms, pop-up windows, empty screens and error messages (LGT-c)
 const MORE = [
   ["home-for-you", "", true, "#fyList a.fy", () => B.hubBackend({ scopes: ["cats"], forMe: B.HUB_FULL }).rpc, null, true],
@@ -90,6 +93,7 @@ const MORE = [
   ["organizer-community", "admin/?tab=community", true, '[role="tabpanel"]', tools, null, true],
   ["organizer-banner", "admin/?tab=banner", true, "#bannerText", tools],
   ["organizer-info", "admin/?tab=community", true, "#ciOpen", () => B.infoAdminBackend().rpc, press("#ciOpen", "[data-ciedit]"), true],
+  ["organizer-health", "admin/?tab=community", true, "#healthOpen", appHealth, press("#healthOpen", ".hrow.unknown"), true],
   ["metrics", "admin/metrics/", true, "#view", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc), null, true],
   ["help-article", "help/events/", false, "main", () => config(ALL), null, true],
   ["terms", "legal/terms/", false, "main", () => ({})],
