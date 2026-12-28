@@ -92,7 +92,7 @@ test("every English button label is Title Case", { tag: "@nobrowser" }, () => {
 // docs/plans/OLB-contract.md rows 5 and 6. A button may carry smaller text under its name (small, .meta, a kind's
 // description): that may wrap, the name may not.
 const buttonFaults = (width) => {
-  const TYPED = ".caPick, .opts [data-field], #pmArchOpen, #pmArchGo";   // a cat's or pet's name, an organizer's own answer: may end in "…", never spill
+  const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo";   // a cat's or pet's name, a listing's title, an organizer's own answer: may end in "…", never spill
   const DETAIL = "small, .meta, .xrow > div > span, .chip, .pushcount", faults = [];
   for (const b of document.querySelectorAll("button, a.btn, a.mini, a.lang, label.btn, #tabbar a, a.setrow")) {
     if (!b.checkVisibility({ visibilityProperty: true })) continue;

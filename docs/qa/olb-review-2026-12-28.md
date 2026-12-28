@@ -38,11 +38,21 @@ Also fixed: a long Info page title in The Community would have hidden its "Updat
 
 With the fixes taken out, the new checks fail.
 
+## GitHub's first full run (on d4cbda73): 15 browser failures, two causes
+GitHub's Safari run draws with a wider font than an iPhone, so it showed every label that only just fitted. The labels got more room; the tests were not loosened.
+- **A real break:** at 320 px the Notifications screen dropped The Community's switch below its name. Narrow phones now get tighter spacing and slightly smaller text there.
+- **Labels with no room to spare**, shortened: "WhatsApp the Organizers", "New here? Join with a code", "Move Pin Everywhere", "A new version is ready. Tap to refresh.", and Help headings ("Organizer levels", "Organizers: Community", "Reporting a home as done", "Homes reported as done", "Remove a mistaken sign-up"; ids unchanged, so links keep working).
+- The bar's text steps down to 8 px at most when a phone's own font is wide. The four supply buttons are two by two up to 380 px.
+- Commons home's tiles may shrink to their column, so a long section name can't push the page sideways.
+- A listing's title in Marketplace / Borrow is typed by a person, so it is in the test's typed-text list (contract row 5's exception).
+
+Checked by running the button, bar and Notifications tests with Verdana in place of the phone font.
+
 ## Tests run here (Chromium, 2 workers)
-Nine affected spec files on the final code: 652 passed. `home-v2`, `modules`, `app-tab` passed in the run before the review fixes. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
+Fifteen affected spec files on the final code: 719 passed. `button-case`, `section-names` and `push-groups` with Verdana: 264 passed. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
 
 ## Help (contract row 8)
-Searched `commons/help/content*.js` for "The Community", "bottom bar" and line wording. Help names the section, not the button, so nothing changes. The bar's own Help lines read the button names from the app.
+Searched `commons/help/content*.js` for "The Community", "bottom bar" and line wording. Help names the section, not the button, so its text doesn't change; the long headings above were shortened. The bar's own Help lines read the button names from the app.
 
 ## Pictures looked at
 `docs/qa/olb/`: before and after, English and Arabic, and the screens with long names.

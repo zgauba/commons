@@ -148,9 +148,19 @@ function jcTabBar(root, active, cfg){
   /* Names that don't all fit on one line get smaller text (OLB). Measured, so it adapts to whatever font the phone
      has, and re-measured whenever the bar changes size (fonts loading, rotation, text zoom) (review M3). The page
      keeps clear of the bar's real height. */
+  var cut = function(){                       /* to a fraction of a pixel: scrollWidth rounds, "…" doesn't */
+    return Array.prototype.some.call(nav.querySelectorAll("a span"), function(s){
+      var r = document.createRange(); r.selectNodeContents(s);
+      return r.getBoundingClientRect().width > s.getBoundingClientRect().width + 0.05;
+    });
+  };
   var fit = function(){
     nav.classList.remove("tight");
-    if (nav.scrollWidth > nav.clientWidth) nav.classList.add("tight");
+    nav.style.removeProperty("--tab-size");
+    if (nav.scrollWidth > nav.clientWidth) {
+      nav.classList.add("tight");
+      for (var px = 9.25; px >= 8 && cut(); px -= 0.25) nav.style.setProperty("--tab-size", px + "px");   /* a wide font */
+    }
     document.body.style.paddingBottom = Math.max(nav.offsetHeight, 60) + "px";
   };
   fit();

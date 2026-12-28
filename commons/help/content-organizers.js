@@ -2,7 +2,7 @@
 Object.assign(JC_HELP.text, {
   "organizers": {
     en: {
-      title: "Organizers: what each level can do", crumb: "Organizers",
+      title: "Organizer levels", crumb: "Organizers",
       lede: "Who can do what, and how to get access.",
       sections: [
         { id: "levels", h: "The levels", b: [
@@ -92,7 +92,7 @@ Object.assign(JC_HELP.text, {
               "Then tap {{adm_pm_event}}. {{adm_pm_home}} moves the home's own pin on every map." ]],
             ["On every map: go to {{adm_tab_community}} → {{adm_hh_open}} and tap {{adm_hh_pin_fix}} (or {{adm_hh_pin_set}} if it has none).", [
               "This fixes the home's own pin." ]] ]] ] },
-        { id: "s-out-of-treats", h: "Neighbours say a home is done", b: [
+        { id: "s-out-of-treats", h: "Homes reported as done", b: [
           "The household is asked first, and the map changes only after 3 neighbours report. If you need to act yourself:",
           ["ul", [
             "Open {{adm_signups}} and find the home.",
@@ -106,7 +106,7 @@ Object.assign(JC_HELP.text, {
             ["Either:", [
               "Enter the community admin code again and tap {{adm_unlock}}.",
               "Or ask a community admin to add you by email, which needs no code." ]] ]] ] },
-        { id: "s-remove-signup", h: "A sign-up was made by mistake", b: [
+        { id: "s-remove-signup", h: "Remove a mistaken sign-up", b: [
           ["ul", [
             "Open {{adm_signups}} and find the home.",
             ["Tap {{adm_su_withdraw}}.", [
@@ -122,7 +122,7 @@ Object.assign(JC_HELP.text, {
       related: ["organizers/events", "organizers/community", "privacy"]
     },
     ar: {
-      title: "المنظّمون: ما يستطيع كل مستوى فعله", crumb: "المنظّمون",
+      title: "مستويات المنظّمين", crumb: "المنظّمون",
       lede: "من يفعل ماذا، وكيف تحصل على الصلاحية.",
       sections: [
         { id: "levels", h: "المستويات", b: [
@@ -404,7 +404,7 @@ Object.assign(JC_HELP.text, {
 
   "organizers/community": {
     en: {
-      title: "Organizers: the Community tab", crumb: "The Community tab",
+      title: "Organizers: Community", crumb: "The Community tab",
       lede: "What community admins can do there.",
       sections: [
         { id: "admins", h: "{{adm_ad_open}}", b: [

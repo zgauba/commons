@@ -12,10 +12,10 @@ body.has-tabbar{padding-bottom:calc(60px + env(safe-area-inset-bottom))}
    can rename sections, ≤ 14 EN / 18 AR) needs more than its share; it then takes the room from the shorter ones. */
 .tabbar a{flex:1 1 0; min-width:max-content}
 .tabbar a span{max-width:100%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-/* set by nav.js only when the names don't all fit at 11px: smaller text and less space between, for the whole bar.
-   "…" only if a phone's own font is still too wide */
+/* set by nav.js only when the names don't all fit at 11px: smaller text (down to 8px in a wide font) and less space
+   between, for the whole bar. "…" only if a phone's own font is still too wide */
 .tabbar.tight{gap:0; padding-inline:2px}
-.tabbar.tight a{flex:1 1 auto; min-width:0; padding-inline:1px; font-size:9.5px}
+.tabbar.tight a{flex:1 1 auto; min-width:0; padding-inline:1px; font-size:var(--tab-size, 9.5px)}
 .tabbar a .ico{color:var(--jc-muted)}
 .tabbar a[aria-current="page"]{color:var(--jc-ink); background:var(--jc-surface-2)}
 .tabbar a[aria-current="page"] .ico{color:var(--jc-accent)}

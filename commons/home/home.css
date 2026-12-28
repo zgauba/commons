@@ -63,5 +63,6 @@
 @media (max-width:359px){
   .subtabs{gap:2px}
   .subtabs [role="tab"]{padding-inline:2px}
-  .shellrows .pushtog{gap:4px; padding-inline:10px 2px}      /* the longest section name and its switch stay on one row */
+  .shellrows .pushtog{gap:3px; padding-inline:8px 0; font-size:14px}      /* the longest section name and its switch stay on one row, with room for a wide font (OLB) */
 }
+@media (max-width:340px){ .shellrows .pushtog{font-size:13px} }

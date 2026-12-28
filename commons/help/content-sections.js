@@ -64,7 +64,7 @@ Object.assign(JC_HELP.text, {
               "How much is left: {{ev_supply_3}}, {{ev_supply_2}}, {{ev_supply_1}} or {{ev_supply_0}}.",
               "Tap the chosen level again to clear it." ]],
             "An event can also show a safety box with the community security number and a meeting point for a lost child." ]] ] },
-        { id: "reports", h: "Telling neighbours a home is done", b: [
+        { id: "reports", h: "Reporting a home as done", b: [
           "If a home looks done for the night:",
           ["ul", [
             "Tap its pin.",

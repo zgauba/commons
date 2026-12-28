@@ -98,7 +98,7 @@ main:not(.jcpage) .msg.ok, main:not(.jcpage) .msg.err{margin-block:12px}
 /* A home's four supply levels (event day, Organizer Tools → the event's list): as wide as each label needs; two by two on
    the smallest phones, never cut off (OLB) */
 .seg4{display:grid; grid-template-columns:repeat(4,auto); gap:4px}
-@media (max-width:340px){ .seg4{grid-template-columns:1fr 1fr} }
+@media (max-width:380px){ .seg4{grid-template-columns:1fr 1fr} }
 /* Sub-menu tabs inside a page — event detail (Map · List · My home) and My Home
    (Home · Household · Account). Halloween-site parity, T5.2. */
 /* a row too wide for the phone (Organizer Tools: 5 tabs) scrolls sideways, every label on one line (OT-1); rows that

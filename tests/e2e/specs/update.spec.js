@@ -47,7 +47,7 @@ test("mid-form: no reload, a tappable banner instead", async ({ page }) => {
   await page.evaluate(() => { window.__before = true; });
   await settled(deploy);
   deploy();
-  await expect(page.locator("#jcUpdate")).toHaveText("A new version of Commons is ready. Tap to refresh.", { timeout: 5000 });
+  await expect(page.locator("#jcUpdate")).toHaveText("A new version is ready. Tap to refresh.", { timeout: 5000 });
   expect(await page.evaluate(() => window.__before)).toBe(true);   // not reloaded
   await expect(page.locator("#email")).toHaveValue("half-typed@exa");
   expect(csp).toEqual([]);
