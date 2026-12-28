@@ -277,7 +277,8 @@ for (const light of [false, true]) test(`five kinds of slot, five looks, each la
       const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
       const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
       const c = getComputedStyle(li.querySelector(".slotchip")), r = getComputedStyle(li), edge = px(c.borderTopColor);
-      return { w, look: [c.color, c.borderTopColor, r.backgroundColor, r.borderTopColor, r.borderInlineStartColor].join(" "), wide: parseFloat(c.borderTopWidth),
+      const drawn = (c.borderTopColor.match(/[\d.]+/g).map(Number)[3] ?? 1) === 1;             // a see-through edge is no edge
+      return { w, look: [c.color, c.borderTopColor, r.backgroundColor, r.borderTopColor, r.borderInlineStartColor].join(" "), wide: drawn ? parseFloat(c.borderTopWidth) : 0,
         onRow: ratio(edge, px(r.backgroundColor)), onFill: ratio(edge, px(c.backgroundColor)), all: r.borderTopColor === r.borderInlineStartColor };
     }, word));
   }
