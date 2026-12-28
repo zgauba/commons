@@ -31,7 +31,7 @@ All in `a11y.spec.js` unless named; its both-mode loop draws the screens in `the
 | Map pins and labels were seen on the tests' plain grey map only | Not checked on real satellite pictures |
 
 ## Row 3: pictures, all looked at
-`docs/qa/lgt/`: 75 screens, English and Arabic, each dark beside light, in ten sheets. Same layout in both. Night events stay dark on purpose.
+`docs/qa/lgt/`: 76 screens, English and Arabic, each dark beside light, in ten sheets. Same layout in both. Night events stay dark on purpose.
 Take them again: `cd tests/e2e && THEME_LIGHT=1 THEME_OUT=<folder> npx playwright test --config=playwright.theme.config.js`.
 
 ## Row 4: the end of every browser test, in light
@@ -72,7 +72,7 @@ Before is run 52155798398 (step 2, 05a26d22); after is run 52212925408 (baeef3ec
 
 The jobs run side by side, so a PR waits for the slowest one: about 0.7 min longer here. GitHub's own speed varies by more than this change adds: the 53 new scans take about 2.6 s each on Chromium, so about 1.2 min of a job with two workers, and without them the second Chromium job took 12.2 min in run 52217920048 against 9.2 above.
 
-**Risk:** a Chromium job is stopped at 15 minutes, and one took 14.8. WebKit's limit is 20.
+A Chromium job used to be stopped at 15 minutes, and one took 14.8. The limit is now 20, the same as WebKit (#242).
 
 ## Help pages
 None: nothing residents use changes. Searched for colour names (row 8).
@@ -94,4 +94,4 @@ The fixes are confirmed and nothing new was found. The low was row 9, now filled
 |---|---|---|
 | 1 | The scan skipped a serious finding on the court day buttons; the contract allows no exception | Buttons fixed in #241, exception removed |
 | 4 | An unlisted fault: App Health's white "❔" in light | Fixed in #241, listed above, every emoji measured |
-| Risk | `e2e shard 1` took 14.8 of its 15 allowed minutes | Mostly GitHub's own speed, see row 9. The lasting fix is a longer limit in the workflow file, which needs Zeeshan's word: asked for separately |
+| Risk | `e2e shard 1` took 14.8 of its 15 allowed minutes | Mostly GitHub's own speed, see row 9. The limit is now 20 minutes (#242) |
