@@ -17,7 +17,7 @@ module.exports = defineConfig({
   use: {
     baseURL: baseURL(port),
     serviceWorkers: "block",
-    // Playwright's default phone is set to light. Commons is about to follow the phone (docs/plans/LGT-light-mode-plan.md, row 0):
+    // Playwright's default phone is set to light. Commons follows the phone (docs/plans/LGT-light-mode-plan.md, row 0):
     // unpinned, the whole suite would move to light and dark would go untested. Tests for light set colorScheme themselves.
     colorScheme: "dark",
     proxy: proxyFor(port),

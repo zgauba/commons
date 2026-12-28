@@ -364,7 +364,7 @@ var VIEWS = {
   }
 };
 
-/* LGT-d: Light · Dark · Match Phone, on its own App screen and under the last sign-up step. Nothing while light mode is off */
+/* LGT-d: Light · Dark · Match Phone, on its own App screen and under the last sign-up step. Nothing if JC_THEME_ON is false */
 function themeHtml(){
   if (!JC_THEME_ON) return "";
   return '<div class="panel section" id="themeSec"><fieldset><legend>' + esc(jcT("mha_theme_l")) + '</legend><div class="opts">' +

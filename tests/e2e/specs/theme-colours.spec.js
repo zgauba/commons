@@ -1,5 +1,5 @@
-// LGT-a (docs/plans/LGT-a-contract.md): the dark and the light colours are both readable, dark did not move, and nobody gets
-// light yet. Contrast is WCAG's ratio, worked out from tokens.css itself, so a new shade that fails is caught before a screen is.
+// LGT-a (docs/plans/LGT-a-contract.md): the dark and the light colours are both readable, and dark did not move.
+// LGT-e: every page follows the phone or the pick. Contrast is WCAG's ratio, worked out from tokens.css itself, so a new shade that fails is caught before a screen is.
 const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
@@ -18,7 +18,7 @@ function tokens(selector) {
   }
   return out;
 }
-const LIGHT_SEL = CSS.match(/(\[data-theme="light"\]:not\([^)]*\))\{/)[1];   // every page but a night event's (LGT-b)
+const LIGHT_SEL = CSS.match(/(\[data-theme="light"\]:not\([^)]*\)[^{}]*)\{/)[1].trim();   // every page but a night event's, and every event card (LGT-b)
 const DARK = tokens(":root"), LIGHT = Object.assign({}, DARK, tokens(LIGHT_SEL));
 // the two colours a rule sets, read from the stylesheet that sets them
 function pair(file, selector) {
@@ -178,6 +178,10 @@ test("the 404 page's light colours are tokens.css's own, and nothing else repeat
     if (f.isDirectory()) { if (f.name !== "vendor") walk(p); }
     else if (/\.(css|html|js)$/.test(f.name) && /--jc-[\w-]+\s*:\s*#fbf7ef|@media[^{]*prefers-color-scheme/i.test(fs.readFileSync(p, "utf8"))) copies.push(path.relative(ROOT, p)); } })(ROOT);
   expect(copies.sort()).toEqual(["404.html", "assets/tokens.css"]);
+  // and once inside tokens.css: no other light rule sets a surface or a text colour (a look sets its own accent)
+  const again = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].includes('[data-theme="light"]') && m[1].trim() !== LIGHT_SEL)
+    .flatMap((m) => [...m[2].matchAll(/--jc-([\w-]+)\s*:/g)].filter((d) => LIGHT[d[1]] && !/^(accent|wordmark|pin-.*)$/.test(d[1])).map((d) => m[1].trim() + " " + d[1]));
+  expect(again).toEqual([]);
 });
 
 // signed out, the app's pages go to sign-in and the check would read whichever page it caught (landing.spec.js, the same

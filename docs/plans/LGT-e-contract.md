@@ -13,13 +13,17 @@ Zeeshan's words: "Yes" to seeing pictures before it goes live and "Yes" to a lig
 | 4 | On a light phone, a night event's page (Halloween, Haq al Laila, Holiday Lights) is dark with a dark browser bar, a daytime event's is light with a light one, and leaving the event puts the bar back | The night test in `theme-looks.spec.js`, on a light phone, with a daytime event added | Pass: three night looks dark, Market light, the list after each light |
 | 5 | When the phone changes mode with a page open, the page follows without a reload and a half-typed form keeps its text | One case in `account.spec.js` | Pass |
 | 6 | Residents now have the setting: the "Light or Dark" row in My Home → App and the choices on the last sign-up step | LGT-d's tests, now run on the app as it ships, not on a switched-on copy; its "off" tests are removed | Pass: on the app as it ships; the App tab's own tests cover the new screen too |
-| 7 | Help says Commons follows the phone and where to change it, English and Arabic; searching Help for "dark" finds it | `help.spec.js` | Pass: English and Arabic (the test is in `hlp-help.spec.js`, where the Help pages' tests are) |
+| 7 | Help says Commons follows the phone and where to change it, English and Arabic; searching Help for "dark" finds it | `hlp-help.spec.js` | Pass: English and Arabic |
 | 8 | Dark stays tested: the suite's phones are set to dark | #236, merged as 20cdd8ea before this slice | Pass: #236, 20cdd8ea |
 | 8a | No live community sets its own colours: they are written straight onto the page and would override light. `docs/brand.md` says a future community needs a light and a dark value for each | A read-only look at the live settings, before the merge, written in the review; the rule in `brand.md` | Pass: neither live community sets colours (review file); rule in `brand.md` |
 | 8b | `docs/brand.md`, `docs/design.md`, `docs/architecture.md` and ROADMAP say light mode is on, how it is decided and how to turn it off | The four changes in the PR; a search finds no line left saying light mode is off or that Commons is dark only | Pass: turning it off is reverting #245, which also covers the 404 page, Help and the tests |
 | 9 | Nothing else breaks | GitHub's full `e2e` and `e2e-webkit` runs on the PR | Pass: run 52267818413 on edffc030, Chromium 2,198 and WebKit 2,117 passed, 0 failed |
 | 10 | After the merge: commons.ae follows the phone, light and dark; the map pins can be read on real satellite pictures in light | DEFERRED: live screenshots, looked at | Deferred: after the merge |
 | 11 | On Zeeshan's iPhone, one look: the installed app's status bar can be read in both modes, the setting works there, and a choice made in Safari during sign-up starts again at Match Phone in the installed app | DEFERRED: his look, after the merge | Deferred: after the merge |
+| 12 | The Privacy Policy names the light or dark pick among what stays on the device, and says what signing out really does, English and Arabic. Nobody is asked to agree again | HUMAN: his OK of the wording; `leg-pages.spec.js` for the date and the sections | Waiting for Zeeshan; the tests pass |
+
+Re-agreed 2026-12-28 (self): #7: the Help pages' tests live in `hlp-help.spec.js`; `help.spec.js` is only about the "?" button. Same check, same kind of test.
+Re-agreed 2026-12-28 (self): #12: new row. The code review found the policy didn't match what the app keeps, so the wording changed in this PR.
 
 ## Prior art
 | Piece | Existing version | Decision |

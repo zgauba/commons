@@ -44,3 +44,15 @@ If #245 is ever reverted, put this policy sentence back by hand: the old one was
 
 ## GitHub's second full run (52267818413, on edffc030): passed
 Chromium 2,198 and WebKit 2,117 passed, 0 failed.
+
+## Evaluator
+### Round 1 (final), HEAD 385af2cf, contract e7c7422c: NOT READY, 7 pass, 3 fail, 2 for Zeeshan (1, 8a), 2 deferred (10, 11)
+| Row | Why | Fix |
+|---|---|---|
+| 2a | `tokens.css` repeated five light colours for event cards, and the test couldn't see a copy inside that file | The light block now covers the cards itself; the copy is gone, and the test fails if one comes back (tried: it does) |
+| 7 | The Help test is in `hlp-help.spec.js`, not in the file the contract named | Re-agreed: same check, right file |
+| 8b | Three comments still said dark only or "about to"; `brand.md` didn't say how to turn light mode off | Corrected |
+| none | No row covered the Privacy Policy wording | Row 12 added |
+
+`tests/e2e/playwright.config.js` changes in one comment only. It is a protected file, so the merge needs Zeeshan's word, which row 1 needs anyway.
+Tests run here after the fixes: `theme-colours`, `theme-looks`, `events`: 120 passed.

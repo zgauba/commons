@@ -17,8 +17,8 @@
    The config loader DROPS these keys from override rows; keep it that way. */
 
 :root{
-  color-scheme:dark;          /* the site is already dark: no browser auto-darkening (2026-11-05) */
-  /* surfaces — warm dark (product default) */
+  color-scheme:dark;          /* the styles draw dark themselves, and light below: no browser auto-darkening (2026-11-05) */
+  /* surfaces — warm dark; the light block below replaces them (LGT) */
   --jc-bg:#141210;
   --jc-surface:#1f1c17;
   --jc-surface-2:#2a2620;
@@ -54,8 +54,10 @@
   --jc-font-display:var(--jc-font);
 }
 
-/* Light — print, docs, light surfaces (warm sand). A night event's page stays dark (Zeeshan 2026-12-27): it takes none of this */
-[data-theme="light"]:not([data-look="halloween"],[data-look="haq_al_laila"],[data-look="holiday_lights"]){
+/* Light (warm sand), the only place these values are written. A night event's page stays dark (Zeeshan 2026-12-27): it takes
+   none of this. Every event's card in the list is light, so the second selector undoes the look's dark surfaces there */
+[data-theme="light"]:not([data-look="halloween"],[data-look="haq_al_laila"],[data-look="holiday_lights"]),
+[data-theme="light"] [data-look]{
   color-scheme:light;
   --jc-bg:#fbf7ef;
   --jc-surface:#ffffff;
@@ -111,9 +113,6 @@
    colour (≥ 4.5:1 on the three surfaces and under sand text: theme-colours.spec.js). Each stays clear of the warning amber
    (#8a5a00), which every gold turns into on sand. The pins keep the dark shade. */
 [data-theme="light"][data-look]{ --jc-wordmark:var(--jc-accent); }
-[data-theme="light"] [data-look]{
-  --jc-bg:#fbf7ef; --jc-surface:#ffffff; --jc-surface-2:#f4eee2; --jc-line:#e2d8c6; --jc-accent-ink:#fbf7ef;
-}
 [data-theme="light"] [data-look="halloween"]{ --jc-accent:#a84f00; }
 [data-theme="light"] [data-look="haq_al_laila"]{ --jc-accent:#4f479c; }   /* its night sky: its gold in light is the warning amber */
 [data-theme="light"] [data-look="holiday_lights"]{ --jc-accent:#4f6414; }   /* its evergreen, for the same reason */

@@ -92,7 +92,7 @@ Mail apps drop inline SVG and recolour backgrounds but not pictures, so email is
 ## Palette
 
 Deep mangrove green on warm sand neutrals. Commons follows the phone, light or dark, unless someone picks one in
-My Home → App → Light or Dark (LGT, 2026-12-28).
+My Home → App → Light or Dark (LGT, 2026-12-28). To turn light mode off for everyone, revert zgauba/commons#245.
 
 | Token | Dark | Light |
 |---|---|---|
