@@ -85,3 +85,10 @@ In these pictures some bottom-bar and button labels still take two lines: that i
 All five fixes hold; nothing new to change. Checked with the reviewer's own probes on the copy: several roles given at once, a second to fourth event during a send, a rotated code, and the rollback. The sender's step on the reviewer's own data went from 363 to 10 ms. Lock order read, no cycle found. Two reports at the same moment were tried only by the builder (two sessions on the copy).
 
 DB-REVIEW: critical=0 high=0 head=62b1607aa06391c458aee6f744fa186cb8c7c23d
+
+## Code review after moving onto the one-line buttons and the install icons
+0 critical, 0 high, 0 medium, 2 low. Commit ids named above are from before the move.
+| Finding | Done |
+|---|---|
+| The shared-changes document named a commit id that the move changed | Fixed: it names the commit by its title |
+| A coordinator who hides a vet entry, goes straight to the Cats tab and starts typing in the search box can lose the keyboard once, when the list arrives. The typed text is kept | Left: it lasts one request, and nothing is lost |

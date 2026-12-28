@@ -1,5 +1,5 @@
 # NTF-c: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: proposed 2026-12-28, for Zeeshan to review. The same changes are in `NTF-c-shared-changes.patch` and are one separate commit, `726931c2` "NTF-c: shared changes (for review)". Review fixes follow it, in files that aren't shared.
+Status: proposed 2026-12-28, for Zeeshan to review. The same changes are in `NTF-c-shared-changes.patch` and are one separate commit, titled "NTF-c: shared changes (for review)". Review fixes follow it, in files that aren't shared.
 Four files, all code. Everything else NTF-c needs is in its own files. No existing line of `strings.js`, `nav.js`, `app.css`, `backends.js` or `stub.js` changes.
 
 ## A1: `commons/assets/api.js`, `jcSafeNext`
