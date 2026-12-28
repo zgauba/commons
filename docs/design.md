@@ -241,11 +241,12 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 |---|---|
 | Status | **Shared** (`assets/install.js`, AHS 2026-12-17) |
 | Native basis | `ol` (iPhone: numbered "Step 1 / 2 / 3") · `ul` (other phones) · `button` (Install, only when Chrome offers it) |
-| Markup | `jcInstallPlatform()` (app · iphone · android · samsung · android_other · desktop), `jcInstallStepsHtml(p, { turnOn, ghost })` → `ol.helplist.ahssteps` / `ul.helplist.ahssteps`, `jcInstallWaHtml(p)` ("Opened from WhatsApp?" line), `jcInstallLinkHtml(root)` (link to `/help/install/`) |
-| Variants / states | iPhone: Step 1 Add to Home Screen → Step 2 open from the icon and sign in → Step 3 Turn On (never a Turn On button in Safari). Android / desktop: install is recommended, never required; the ⋮ / ☰ menu steps always show, the Install button only beside them |
+| Markup | `jcInstallPlatform()` (app · iphone · android · samsung · android_other · desktop), `jcInstallStepsHtml(p, { turnOn, ghost })` → `ol.helplist.ahssteps` / `ul.helplist.ahssteps`, `jcInstallWaHtml(p)` ("Opened from WhatsApp?" line), `jcInstallLinkHtml(root)` (link to `/help/install/`). A line's words go through `jcStepHtml(text)` (`assets/nav.js`): `**x**` is bold, `{share}` `{lines}` `{dots}` `{more}` `{add}` `{install}` is that small icon, `{app}` the real app icon (ISI, 2026-12-28) |
+| Icons | `svg.stepi` / `img.stepi.stepapp` inside `span.stepw`, which keeps the icon on one line with the word before it. Our own line drawings in the text's colour, no box (a box looks like a button), never mirrored, hidden from screen readers: the words must make sense without them. Never a picture of a phone or a copy of Apple's or Google's artwork |
+| Variants / states | iPhone: Step 1 Add to Home Screen → Step 2 open from the icon and sign in → Step 3 Turn On (never a Turn On button in Safari). Android / desktop: install is recommended, never required; the browser-menu steps always show, the Install button only beside them |
 | Wiring | `jcInstallWire()` after `innerHTML`; `jcInstallOnChange(fn)` redraws when Chrome's install offer arrives or is used |
-| Use / Don't | The install page, the sign-up "Stay in the loop" step, My Home → Account → Notifications. Don't write install steps anywhere else; the R3 "Save Commons as an app" details on My Home predate this piece |
-| Reference | `docs/qa/ahs/` |
+| Use / Don't | The install page, the sign-up "Stay in the loop" step, My Home → Account → Notifications. Two places have their own wording and must be changed with it: the bell's window (`strings/ntb.js`, `ntb_ios_*`) and My Home's "Save Commons as an app" (`strings.js`, `inst_*`). `tests/e2e/specs/install-steps.js` lists the words and icons all of them must show. Don't write install steps anywhere else |
+| Reference | `docs/qa/ahs/`, `docs/qa/isi/` (icons) |
 
 Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` since AHS (2026-12-17; it was My Home's own). Use it for a one-line state under a control; Events and Pets still carry their own copies.
 

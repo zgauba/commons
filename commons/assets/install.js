@@ -1,11 +1,11 @@
 /* AHS (docs/plans/AHS-contract.md): "Add to Home Screen" steps for this phone, one copy for the install page
    (/help/install/), the sign-up "Stay in the loop" step and My Home's Notifications section.
-   Needs strings (strings/ahs.js), api.js (esc, jcStandalone) and push.js (jcPushIos).
+   Needs strings (strings/ahs.js), api.js (esc, jcStandalone), nav.js (jcStepHtml: bold and the small icons) and push.js (jcPushIos).
    WhatsApp's own browser is not detected (it reports itself as Safari / Chrome): the "Opened from WhatsApp?" line
    always shows instead. */
 
 /* Chrome's install offer (beforeinstallprompt: manifest + engagement; it may never come). Kept so our own Install
-   button can open it; the ⋮ menu steps always show beside the button, never instead of it. */
+   button can open it; the menu steps always show beside the button, never instead of it. */
 var jcInstallEvt = null, jcInstallSeen = [];
 window.addEventListener("beforeinstallprompt", function(e){
   e.preventDefault();
@@ -30,13 +30,12 @@ function jcInstallPlatform(){
   }
   return "desktop";
 }
-function jcInstallBoldText(t){ return esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
 /* one step as a bullet with sub-bullets (HLB, Zeeshan 2026-12-19): the string is "Head\n- sub\n- sub"; the head is the
    step, each "- " line one action or detail under it */
 function jcInstallItem(k){
   var parts = jcT(k).split("\n- ");
-  return jcInstallBoldText(parts[0]) + (parts.length > 1
-    ? '<ul class="ahssub">' + parts.slice(1).map(function(x){ return '<li>' + jcInstallBoldText(x) + '</li>'; }).join("") + '</ul>' : '');
+  return jcStepHtml(parts[0]) + (parts.length > 1
+    ? '<ul class="ahssub">' + parts.slice(1).map(function(x){ return '<li>' + jcStepHtml(x) + '</li>'; }).join("") + '</ul>' : '');
 }
 /* "Opened from WhatsApp? …" for this phone ("" where WhatsApp's browser can't be the one reading) */
 function jcInstallWa(p){

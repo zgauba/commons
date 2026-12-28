@@ -459,3 +459,11 @@ html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hang
 .explain.intro h2{margin:0; padding:12px 0 4px; font-size:16px; line-height:1.3; color:var(--jc-ink)}
 .explain.intro .row{padding:10px 0 12px}
 .explain.intro .row .btn{min-height:44px}
+
+/* === ISI (install icons) additions === docs/plans/ISI-contract.md */
+/* a small icon inside a step (nav.js jcStepHtml), on one line with its word */
+.stepw{white-space:nowrap}
+.stepi{width:1.3em; height:1.3em; vertical-align:-.3em; margin-inline-start:.35em}
+/* the real app icon: dark on the dark theme, so it carries an edge */
+.stepapp{width:1.6em; height:1.6em; vertical-align:-.45em; margin-inline-end:.15em; border-radius:24%; box-shadow:0 0 0 1px var(--jc-muted)}
+/* === end ISI === */

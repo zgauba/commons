@@ -9,3 +9,16 @@ The pictures on `/help/install/` are **schematic drawings**, not screenshots (Ze
 | Android, Samsung Internet | `samsung-hamburger-bottom-right-add-page-to-home-screen` | the ☰ button at the bottom right, then **Add page to**, then **Home screen** | Tom's Guide "You can add a website shortcut to your Android home screen" (hamburger icon, bottom-right); Samsung support "Use the Samsung Internet app on your Galaxy phone or tablet" (ushl.samsung.com/us/support/answer/ANS10001594); Samsung Internet Dev Hub "homescreen" (samsunginternet.github.io/docs/homescreen) | placement "varies a little by version" per the search summary; no version number given | **Yes** for the path (menu → Add page to → Home screen → Add) and the bottom-right ☰ |
 
 Arabic words drawn inside the pictures are the app's own Arabic AHS strings (`ahs_ios_1`, `ahs_chrome`, `ahs_samsung`). Zeeshan has no Android device and these browser screens could not be captured here, so real screenshots are a later swap (the page does not change).
+
+## ISI: the steps checked again (2026-12-28)
+The drawings above were removed on 2026-12-19. The steps are words with small icons since ISI, and the makers' pages were read in full this time. What changed against the table above:
+
+| Phone | The maker's page | Says | Confirmed |
+|---|---|---|---|
+| iPhone, iOS 27 | [Turn a website into an app in Safari](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/ios) | Page Menu button (three lines, left of the search field), then Share; with the Bottom or Top tab layout, Share directly. Add to Home Screen, Open as Web App on, Add | Yes |
+| iPhone, iOS 26 | [Same page, iOS 26](https://support.apple.com/guide/iphone/open-as-web-app-iphea86e5236/26/ios/26) | The same, but the first button is More (three dots) | Yes |
+| iPad | [Bookmark a website](https://support.apple.com/guide/ipad/bookmark-a-website-ipadc602b75b/ipados) | Share, View More, Add to Home Screen, Add | Yes |
+| Android, Chrome | [Use web apps](https://support.google.com/chrome/answer/9658361?hl=en&co=GENIE.Platform%3DAndroid) | More, Install and create shortcut, Install | Yes (page undated) |
+| Samsung | [Use the Samsung Browser app](https://www.samsung.com/us/support/answer/ANS10001594/) | The menu is three vertical dots (Galaxy S26); the app is now called Samsung Browser | Menu yes. **"Add page to → Home screen" no**: only third-party guides give it. Samsung's older [developer page](https://samsunginternet.github.io/docs/homescreen) says "Add to homescreen" |
+
+Arabic names come from Apple's Arabic [iPhone](https://support.apple.com/ar-ae/guide/iphone/iphea86e5236/ios) and [iPad](https://support.apple.com/ar-ae/guide/ipad/ipadc602b75b/ipados) pages (عرض المزيد, فتح كتطبيق ويب) and Google's [Arabic page](https://support.google.com/chrome/answer/9658361?hl=ar&co=GENIE.Platform%3DAndroid) (التثبيت وإنشاء اختصار, تثبيت). Samsung's Arabic names were not found. Nothing was tried on a real phone.

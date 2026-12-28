@@ -4,6 +4,7 @@ const { test, expect } = require("@playwright/test");
 const { stubBackend } = require("./stub");
 const { signIn } = require("./backends");
 const { pushBackend, fakePush } = require("./push-backend");
+const { checkSteps, shot } = require("./install-steps");
 
 const UA = {
   android: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
@@ -25,6 +26,7 @@ async function openInstall(page, dev = {}, lang) {
   return sb;
 }
 const steps = (page) => page.locator("#steps");
+const icon = (page, k) => steps(page).locator(`.stepi[data-icon="${k}"]`);
 const fireInstallOffer = (page) => page.evaluate(() => {
   const e = new Event("beforeinstallprompt");
   e.prompt = () => { window.__prompted = (window.__prompted || 0) + 1; return Promise.resolve(); };
@@ -45,8 +47,8 @@ test("install page, iPhone Safari: WhatsApp line, Share → Add to Home Screen �
   await expect(li.nth(0)).toContainText("Add to Home Screen");
   await expect(li.nth(1)).toContainText("sign in again");
   await expect(li.nth(2)).toContainText("My Home → App → Notifications");
-  await expect(steps(page)).not.toContainText("⋮");
-  await expect(steps(page)).not.toContainText("☰");
+  await expect(steps(page)).not.toContainText("Install and create shortcut");
+  await expect(steps(page)).not.toContainText("Add page to");
   await expect(page.locator("#ph-iphone")).toHaveAttribute("aria-selected", "true");
   expect(sb).toEqual([]);
 });
@@ -59,36 +61,38 @@ test("install page, iPhone from the Home Screen: you're in the app + Turn On onl
   await expect(steps(page)).not.toContainText("WhatsApp");
 });
 
-test("install page, Android Chrome: WhatsApp → Chrome first, ⋮ steps, Turn On works here (recommended, not required); Install button only once Chrome offers it", async ({ page }) => {
+test("install page, Android Chrome: WhatsApp → Chrome first, menu steps, Turn On works here (recommended, not required); Install button only once Chrome offers it", async ({ page }) => {
   await openInstall(page, { ua: UA.android });
   await expect(steps(page)).toContainText(WA_ANDROID);
-  await expect(steps(page)).toContainText("⋮");
+  await expect(icon(page, "more")).toBeVisible();
+  await expect(steps(page)).toContainText("Install and create shortcut");
   await expect(steps(page)).toContainText("Install app");
   await expect(steps(page)).toContainText("recommended, not required");
   await expect(steps(page)).not.toContainText("Share");
   await expect(page.locator("#ahsInstall")).toHaveCount(0);
   await fireInstallOffer(page);
   await expect(page.locator("#ahsInstall")).toHaveText("Install Commons");
-  await expect(steps(page)).toContainText("⋮");                                  // the menu steps stay beside it
+  await expect(icon(page, "more")).toBeVisible();                                // the menu steps stay beside it
   await page.locator("#ahsInstall").click();
   expect(await page.evaluate(() => window.__prompted)).toBe(1);
   await expect(page.locator("#ahsInstall")).toHaveCount(0);                      // Chrome's offer is used once
 });
 
-test("install page, Samsung Internet: ☰ → Add page to → Home screen", async ({ page }) => {
+test("install page, Samsung Internet: menu → Add page to → Home screen", async ({ page }) => {
   await openInstall(page, { ua: UA.samsung });
   await expect(steps(page)).toContainText(WA_ANDROID);
-  await expect(steps(page)).toContainText("☰");
+  await expect(icon(page, "lines")).toBeVisible();
+  await expect(steps(page)).toContainText("three dots or three lines");
   await expect(steps(page)).toContainText("Add page to");
-  await expect(steps(page)).not.toContainText("⋮");
+  await expect(steps(page)).not.toContainText("Install and create shortcut");
   await expect(page.locator("#ph-samsung")).toHaveAttribute("aria-selected", "true");
 });
 
 test("install page, another Android browser: open this page in Chrome first, no menu steps", async ({ page }) => {
   await openInstall(page, { ua: UA.firefox });
   await expect(steps(page)).toContainText("Open this page in Chrome first.");
-  await expect(steps(page)).not.toContainText("⋮");
-  await expect(steps(page)).not.toContainText("☰");
+  await expect(steps(page).locator(".stepi")).toHaveCount(0);
+  await expect(steps(page)).not.toContainText("menu");
 });
 
 test("install page, desktop: install optional, Turn On in this browser", async ({ page }) => {
@@ -105,10 +109,10 @@ test("install page: the phone choice shows another phone's steps", async ({ page
   await page.locator("#ph-iphone").click();
   await expect(steps(page).locator("ol.ahssteps > li")).toHaveCount(3);
   await expect(steps(page)).toContainText(WA_IOS);
-  await expect(steps(page)).not.toContainText("⋮");
+  await expect(steps(page)).not.toContainText("Install and create shortcut");
   await expect(page.locator("#ph-iphone")).toBeFocused();
   await page.locator("#ph-samsung").click();
-  await expect(steps(page)).toContainText("☰");
+  await expect(steps(page)).toContainText("Add page to");
 });
 
 test("install page in Arabic: right-to-left, Arabic steps and WhatsApp line", async ({ page }) => {
@@ -123,35 +127,35 @@ test("install page in Arabic: right-to-left, Arabic steps and WhatsApp line", as
   await expect(page.locator("h1")).toHaveText("Save Commons as an app and turn on notifications");
 });
 
-// ---------- row 2: text only, nothing that shows broken ----------
-// every tap each phone's steps name, in words (contract row 2)
-const NAMED = {
-  en: {
-    iphone: ["Share", "Add to Home Screen"],
-    android: ["⋮", "Add to Home screen", "Install app"],
-    samsung: ["☰", "Add page to", "Home screen"],
-  },
-  ar: {
-    iphone: ["مشاركة", "إضافة إلى الشاشة الرئيسية"],
-    android: ["⋮", "إضافة إلى الشاشة الرئيسية", "تثبيت التطبيق"],
-    samsung: ["☰", "إضافة الصفحة إلى", "الشاشة الرئيسية"],
-  },
-};
-test("install page: text-only steps, no image or empty slot, in every phone (EN + AR)", async ({ page }) => {
-  await openInstall(page);
-  for (const lang of ["en", "ar"]) {
-    for (const p of ["iphone", "android", "samsung"]) {
-      await page.locator(`#ph-${p}`).click();
-      await expect(page.locator("#steps img, #steps [src='']")).toHaveCount(0);
-      await expect(page.locator("#view img")).toHaveCount(0);
-      for (const w of NAMED[lang][p]) await expect(steps(page)).toContainText(w);
+// ---------- row 2: every phone's words and icons (ISI-contract.md rows 1, 2, 4, 6, 7; list in install-steps.js) ----------
+for (const [device, dev, tabs] of [["a phone", {}, ["iphone", "android", "samsung"]], ["a computer", { ua: UA.desktop }, ["here"]]]) {
+  test(`install page on ${device}: every step says what to tap and shows its icon beside the word; the only image is the Commons app icon; fits at 320 px (EN + AR)`, async ({ page }) => {
+    await openInstall(page, dev);
+    for (const lang of ["en", "ar"]) {
+      for (const p of tabs) {
+        await page.locator(`#ph-${p}`).click();
+        await expect(page.locator(`#ph-${p}`)).toHaveAttribute("aria-selected", "true");
+        const phone = p === "here" ? "desktop" : p;
+        for (const width of [390, 320]) {
+          await page.setViewportSize({ width, height: 800 });
+          await checkSteps(steps(page), lang, phone);
+          expect(await page.evaluate(() => document.documentElement.scrollWidth), `${lang} ${phone} ${width}`).toBeLessThanOrEqual(width);
+          const cut = await steps(page).evaluate((box) => {
+            const b = box.getBoundingClientRect();
+            return [...box.querySelectorAll("li, .stepw, .stepi")].filter((n) => { const r = n.getBoundingClientRect(); return r.left < b.left || r.right > b.right; }).map((n) => n.textContent);
+          });
+          expect(cut, `${lang} ${phone} ${width}: inside the box`).toEqual([]);
+        }
+        await expect(page.locator("#view img")).toHaveCount(phone === "desktop" ? 0 : 1);
+        await shot(page, `install-${phone}-${lang}`);
+      }
+      if (lang === "en") {
+        await page.locator("#langBtn").click();
+        await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+      }
     }
-    if (lang === "en") {
-      await page.locator("#langBtn").click();
-      await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
-    }
-  }
-});
+  });
+}
 
 // ---------- row 3: the Notifications section on My Home → App ----------
 async function account(page, dev = {}) {
@@ -161,6 +165,16 @@ async function account(page, dev = {}) {
   await page.goto("home/?tab=app#notifications");
   await expect(page.locator("#pushSec")).toBeVisible();
   return page.locator("#pushSec");
+}
+/* this phone's steps in the section, EN then AR (ISI row 3); ends in English again */
+async function bothLangs(page, phone) {
+  for (const lang of ["en", "ar"]) {
+    await expect(page.locator("html")).toHaveAttribute("lang", lang);
+    await checkSteps(page.locator("#pushSec .ahssteps"), lang, phone);
+    await shot(page, `notifications-${phone}-${lang}`);
+    await page.locator("#langBtn").click();
+  }
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 }
 const LINK = '#pushSec a[href="../help/install/"]';
 
@@ -175,15 +189,16 @@ test("Notifications, iPhone Safari: 1 → 2 → 3, already added?, WhatsApp line
   await expect(sec).toContainText(WA_IOS);
   await expect(page.locator(LINK)).toBeVisible();
   await expect(page.locator("#pushOn")).toHaveCount(0);
+  await bothLangs(page, "iphone");
   await page.locator("#langBtn").click();
   await expect(page.locator(LINK)).toHaveText("خطوات الهواتف الأخرى");
 });
 
-test("Notifications, Android Chrome: Turn On now + ⋮ steps (recommended) + Install once offered + WhatsApp line + link", async ({ page }) => {
+test("Notifications, Android Chrome: Turn On now + menu steps (recommended) + Install once offered + WhatsApp line + link", async ({ page }) => {
   const sec = await account(page, { ua: UA.android });
   await expect(page.locator("#pushOn")).toBeVisible();
   await expect(sec).toContainText("recommended, not required");
-  await expect(sec).toContainText("⋮");
+  await bothLangs(page, "android");
   await expect(sec).toContainText(WA_ANDROID);
   await expect(page.locator(LINK)).toBeVisible();
   await fireInstallOffer(page);
@@ -191,18 +206,18 @@ test("Notifications, Android Chrome: Turn On now + ⋮ steps (recommended) + Ins
   await expect(page.locator("#pushOn")).toBeVisible();
 });
 
-test("Notifications, Samsung Internet: Turn On + ☰ steps + link", async ({ page }) => {
-  const sec = await account(page, { ua: UA.samsung });
+test("Notifications, Samsung Internet: Turn On + menu steps + link", async ({ page }) => {
+  await account(page, { ua: UA.samsung });
   await expect(page.locator("#pushOn")).toBeVisible();
-  await expect(sec).toContainText("☰");
+  await bothLangs(page, "samsung");
   await expect(page.locator(LINK)).toBeVisible();
 });
 
-test("Notifications, another Android browser: open this page in Chrome first, no ⋮ / ☰ steps, link", async ({ page }) => {
+test("Notifications, another Android browser: open this page in Chrome first, no menu steps, link", async ({ page }) => {
   const sec = await account(page, { ua: UA.firefox });
   await expect(sec).toContainText("Open this page in Chrome first.");
-  await expect(sec).not.toContainText("⋮");
-  await expect(sec).not.toContainText("☰");
+  await expect(sec.locator(".stepi")).toHaveCount(0);
+  await expect(sec).not.toContainText("menu");
   await expect(page.locator(LINK)).toHaveText("See the steps");   // no steps shown here: the link is the way to them
 });
 
@@ -210,6 +225,7 @@ test("Notifications, desktop Chrome: Turn On + the address-bar install line + li
   const sec = await account(page, { ua: UA.desktop });
   await expect(page.locator("#pushOn")).toBeVisible();
   await expect(sec).toContainText("address bar");
+  await bothLangs(page, "desktop");
   await expect(page.locator(LINK)).toBeVisible();
 });
 
