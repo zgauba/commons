@@ -30,7 +30,7 @@ Zeeshan's words:
 | 9 | Every section looks right with the new labels: English and Arabic, dark and light, 320 and 390 px | The existing picture script, before and after, main screen of each section and one event per look; looked at one by one, saved in `docs/qa/rb3-a/` | Pass: 416 pictures; only the expected screens changed. Three sheets in `docs/qa/rb3-a/` |
 | 10 | The rules are written down: one label look, the logo always green | `docs/design.md` (the Chip rows become one, the slot labels, the header lockup) and `docs/brand.md` ("takes the look's accent" goes). A search finds no line left saying an event page recolours the logo | Pass: `docs/design.md`, `docs/brand.md` |
 | 11 | Help still agrees with the app | Search of `commons/help/content*.js`, English and Arabic, recorded in the review | Pass: nothing to change |
-| 12 | Nothing else breaks | The changed specs once on the Mac, then GitHub's full `e2e` and `e2e-webkit` runs on the PR; `design-guard` passes with no new line in its baseline | Changed specs pass here; GitHub's full run on the PR: pending |
+| 12 | Nothing else breaks | The changed specs once on the Mac, then GitHub's full `e2e` and `e2e-webkit` runs on the PR; `design-guard` passes with no new line in its baseline | Pass: changed specs here; GitHub's full run 52347127120 on `134725c6` green (2434 Chromium, 2349 WebKit); `design-guard` green |
 | 13 | After the merge: commons.ae shows the green logo on an event page with a look, and the new labels | DEFERRED: live screenshots, looked at, and sent to Zeeshan | DEFERRED: after the merge |
 
 ## Prior art
