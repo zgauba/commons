@@ -62,3 +62,12 @@ One computed difference with nothing to see: an event card's wordmark token is n
 
 ## GitHub's third full run (52271465501, on d690b597): passed
 Chromium 2,198 and WebKit 2,117 passed, 0 failed.
+
+### Round 2 (final), HEAD 20e7f911, contract 8b6190e1: 10 pass, 0 fail, 2 deferred (10, 11), 3 for Zeeshan (1, 8a, 12)
+- Row 1: accepted by Zeeshan 2026-12-28: "i'm approve the light and dark colors knowing that layout changes will happen in step 3".
+- Rows 8a and 12, and the comment in `playwright.config.js`: explained to him the same day; they wait for his "merge".
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=20e7f911a1dd9c4ef46032bc798cecfeaa028f2e contract=8b6190e1
+CODE-REVIEW: critical=0 high=0 head=d690b597e7354927b64439436ef97332aba26883
