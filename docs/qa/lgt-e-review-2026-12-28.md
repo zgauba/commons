@@ -56,3 +56,9 @@ Chromium 2,198 and WebKit 2,117 passed, 0 failed.
 
 `tests/e2e/playwright.config.js` changes in one comment only. It is a protected file, so the merge needs Zeeshan's word, which row 1 needs anyway.
 Tests run here after the fixes: `theme-colours`, `theme-looks`, `events`: 120 passed.
+
+## Code review, round 5 (code-reviewer, on d690b597): no findings
+One computed difference with nothing to see: an event card's wordmark token is now the platform green; no card shows the wordmark.
+
+## GitHub's third full run (52271465501, on d690b597): passed
+Chromium 2,198 and WebKit 2,117 passed, 0 failed.
