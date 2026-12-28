@@ -3,7 +3,7 @@
 Small fixes light mode's step 3 found. Tier 2. No data, sign-in or permission is touched.
 - **Court day buttons:** the name read out now starts with what the button shows, "Mon 28 December" for "Mon 28" (was "Monday 28 December"), in Arabic too (was "الثلاثاء، 10 نوفمبر", with a comma the button doesn't show). The look is unchanged.
 - **App Health, "Couldn't check":** a question mark in the text colour, in place of the white "❔" that all but vanishes on a light card.
-- **Holiday Lights, "Lights and music":** new events start with "🎸" instead of "🎶", which is only a thin outline on dark cards. An event already made keeps its own symbol, and organizers can change either.
+- **Holiday Lights, "Lights and music":** new events start with "🎸" instead of "🎶", which is only a thin outline on dark cards. An event already made keeps its own symbol. Organizers can change it until the first home joins.
 
 ## Checks run (Chromium, local)
 | Check | Result |
@@ -16,7 +16,7 @@ Small fixes light mode's step 3 found. Tier 2. No data, sign-in or permission is
 | App Health, before and after, dark and light | Looked at (`docs/qa/dnb/app-health.jpg`): dark all but the same, light readable, every other icon unchanged |
 
 ## Row 3: every emoji
-All 52 emoji and symbols in the app's code and database text, drawn at App Health's 18px on each colour they sit on, night events included. The score is the share of the symbol's own pixels that differ from the card by 15 or more (Lab distance); the bar is a fifth.
+All 52 emoji and symbols in the app's code and database text, drawn at App Health's 18px on each card and surface colour, night events included. Map pins: the code reviewer measured the three Lights symbols on the pin colours, lowest 87%. The score is the share of the symbol's own pixels that differ from the card by 15 or more (Lab distance); the bar is a fifth.
 
 | Background | Lowest | Next |
 |---|---|---|
@@ -33,3 +33,11 @@ Emoji are drawn by the phone, so these are Apple's; Android's differ.
 
 ## Help pages
 None: neither the icon nor the day buttons' names are described there.
+
+## Code review (code-reviewer, on 75f4acfa): 0 critical, 0 high, 0 medium, 2 low
+| # | Finding | Disposition |
+|---|---|---|
+| LOW | "Organizers can change either" is too broad: the questions lock at the first entry | Fixed above |
+| LOW | The table leaves out map pins | Fixed above, with the reviewer's own measurement |
+
+Its note: a screen reader may say "Tue" or "Sat" as a plain word. Voice control needs the name to start with what's shown, so it stays.
