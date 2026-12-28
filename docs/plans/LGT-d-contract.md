@@ -14,7 +14,7 @@ Zeeshan's words: "No -- need setting in App section" and "Can we have light / da
 | 6 | Night event pages (Halloween, Haq al Laila, Holiday Lights) stay dark whatever is picked | The existing night test in `theme-looks.spec.js`, run with Light picked | Pass: all three; the browser bar stays dark too |
 | 7 | Residents see nothing yet: no row, no choices at sign-up, and the app stays dark on a light phone and with a choice already stored | One test with the switch off, as it goes live | Pass: on a light phone with Light already kept |
 | 8 | The new screen and the sign-up step look right: dark and light, English and Arabic, matching the other App screens; no serious accessibility finding | Pictures looked at, saved in `docs/qa/lgt-d/`; both screens added to the scans in `a11y.spec.js` | Pass: pictures looked at; scans clean in both modes |
-| 9 | Nothing else changes | GitHub's full `e2e` and `e2e-webkit` runs on the PR | GitHub's run on the PR's last code commit |
+| 9 | Nothing else changes | GitHub's full `e2e` and `e2e-webkit` runs on the PR | Pass: run 52260136369 on 7ae9f4f0, Chromium 2,191 and WebKit 2,112 passed, 0 failed |
 
 ## Prior art
 | Piece | Existing version | Decision |
