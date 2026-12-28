@@ -25,7 +25,7 @@ The full suite runs on GitHub.
 Searched `commons/help/content*.js`, EN and AR, for Share, ⋮, ☰, Install app and Add to Home Screen. No line describes the steps; the one hit is the index row "Add to Home Screen, turn on notifications." Nothing to change.
 
 ## Pictures looked at
-`docs/qa/isi/`, 56: the install page, Notifications and the sign-up step for iPhone, Android, Samsung and a computer; the bell's window; My Home. Each in EN and AR, light and dark. In full-page pictures the bottom bar sits across the middle; that is how the picture is taken.
+56 pictures, kept as three sheets in `docs/qa/isi/`: the install page for iPhone, Android, Samsung and a computer (EN and AR, light and dark); Notifications (light) and the sign-up step (dark) for the same four, EN and AR; the bell's window and My Home (EN and AR, light and dark). In full-page pictures the bottom bar sits across the middle; that is how the picture is taken.
 
 ## Known
 - The bell's window is longer. In English on an iPhone 13 in Safari it now scrolls a little to show all of "See the Steps"; Arabic fits.
