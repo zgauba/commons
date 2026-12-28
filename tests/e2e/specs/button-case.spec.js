@@ -40,7 +40,7 @@ function labelKeys(EN) {
   const add = (k, f) => { if (EN[k] !== undefined && !keys.has(k)) keys.set(k, path.relative(ROOT, f)); };
   // "prefix_" + x: every key with that prefix whose rest is one word (ev_supply_0, fb_kind_problem, ca_sex_unknown)
   const addPrefix = (p, f) => { for (const key of Object.keys(EN)) if (key.startsWith(p) && !key.slice(p.length).includes("_")) add(key, f); };
-  const span = /<button\b[\s\S]*?<\/button>|<(a|label)\b[^>]*class=\\?["'][^"']*\bbtn\b[\s\S]*?<\/\1>/g;
+  const span = /<button\b[\s\S]*?<\/button>|<(a|label)\b[^>]*class=\\?["'][^"']*\b(?:btn|go)\b[\s\S]*?<\/\1>/g;
   for (const f of sourceFiles(ROOT, [])) {
     const src = fs.readFileSync(f, "utf8");
     // 1. text written straight into a button: jcT("key"), jcT(cond ? "a" : "b"), jcT("prefix_" + x)
@@ -94,7 +94,7 @@ test("every English button label is Title Case", { tag: "@nobrowser" }, () => {
 const buttonFaults = (width) => {
   const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo";   // a cat's or pet's name, a listing's title, an organizer's own answer: may end in "…", never spill
   const DETAIL = "small, .meta, .xrow > div > span, .chip, .pushcount", faults = [];
-  for (const b of document.querySelectorAll("button, a.btn, a.mini, a.lang, label.btn, #tabbar a, a.setrow")) {
+  for (const b of document.querySelectorAll("button, a.btn, a.mini, a.lang, a.go, label.btn, #tabbar a, a.setrow")) {
     if (!b.checkVisibility({ visibilityProperty: true })) continue;
     const texts = [], box = b.getBoundingClientRect(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
@@ -144,15 +144,42 @@ for (const lang of ["en", "ar"]) for (const row of [...SCREENS, ...ORGANIZER_SCR
 }
 
 test("every button in the source has a label the next test can find, or is named with its reason", { tag: "@nobrowser" }, () => {
-  const EN = enStrings(), known = new Set(Object.values(L.NO_LABEL).flat());
+  const EN = enStrings(), known = new Set([...Object.values(L.NO_LABEL).flat(), ...L.HELPERS.flatMap((h) => h.of)]);
   const none = new Set(L.buttons(EN).filter((b) => !b.keys.length && b.id !== "langBtn").map(L.nameOf));
   expect([...none].filter((n) => !known.has(n)), "a button with no label found: give it one, or name it in button-labels.js").toEqual([]);
+  // a label passed in: every place that passes one, passes one we can read
+  const places = L.helped(EN);
+  expect(places.filter((x) => !x.keys.length).map((x) => `${x.at} ${x.piece}`), "a button helper called without a label").toEqual([]);
+  expect(L.HELPERS.filter((h) => !places.some((x) => x.of === h.of)).map((h) => h.of), "a helper nobody calls").toEqual([]);
+  // no <button in the source is missed
+  const tags = L.sourceFiles().reduce((n, f) => n + (fs.readFileSync(f, "utf8").match(/<button\b/g) || []).length, 0);
+  expect(L.buttons(EN).filter((b) => b.tag === "button").length).toBe(tags);
   expect([...known].filter((n) => !none.has(n)), "named, but no longer there").toEqual([]);
   expect(L.made().sort(), "buttons made in code").toEqual(["admin/courts.js:ctMsgPub", "admin/events.js:undo", "assets/nav.js:ntbBell", "assets/rich.js:", "assets/update.js:"]);
   const found = new Set([...L.buttons(EN).flatMap((b) => b.keys), ...L.elsewhere(EN).map((x) => x.k)]);
   const must = ["ca_l_seen_btn", "ca_seen_btn", "ca_in_mark", "ev_update_btn", "ev_withdraw", "ev_signup_btn", "ev_not_out", "ev_yes_out", "ev_report",
     "mk_b_confirm_go", "adm_undo", "ct_act_publish"];   // the ones the Title Case test's collector misses
   expect(must.filter((k) => !found.has(k))).toEqual([]);
+});
+
+// The guard itself: take a label out and it must be missed (evaluator, 2026-12-28: a "/*" in accept="image/*" hid six buttons)
+test("a button whose label is taken out is reported", { tag: "@nobrowser" }, () => {
+  const EN = enStrings(), known = new Set([...Object.values(L.NO_LABEL).flat(), ...L.HELPERS.flatMap((h) => h.of)]);
+  const missing = (file, from, to) => {
+    const read = (f) => {
+      const src = fs.readFileSync(f, "utf8");
+      if (path.relative(ROOT, f) !== file) return src;
+      expect(src.split(from).length, `${file} still has ${from}`).toBeGreaterThan(1);
+      return src.split(from).join(to);
+    };
+    return [...L.buttons(EN, read).filter((b) => !b.keys.length && b.id !== "langBtn").map(L.nameOf).filter((n) => !known.has(n)),
+      ...L.helped(EN, read).filter((x) => !x.keys.length).map((x) => x.of[0])];
+  };
+  expect(missing("assets/landing.js", 'jcT("rcn_review")', '""')).toEqual(["assets/landing.js #rcnReview"]);                  // a link that looks like a button
+  expect(missing("assets/landing.js", 'jcT("community_join")', '""')).toEqual(["assets/landing.js .go ghost"]);
+  expect(missing("pets/pets.js", 'jcT(f.photo || f.photo_path ? "pt_photo_change" : "pt_photo_add")', '""').length).toBe(1);                    // after accept="image/*"
+  expect(missing("assets/map.js", '"sort_home", "home"', '"", "home"')).toEqual(["assets/map.js #sort"]);                       // a label passed in
+  expect(missing("account/account.js", 'linkBtn("toForgot", "acct_forgot")', 'linkBtn("toForgot", "")')).toEqual(["account/account.js ."]);
 });
 
 // The names people type; a home ({h}) and a community ({c}) are ours and must fit whole.
@@ -163,7 +190,8 @@ test("every button label in the source fits one line on a 320 px phone, EN and A
   await page.goto("legal/terms/");
   await expect(page.locator("main")).toBeVisible();
   const S = loadStrings(), items = new Map();
-  for (const b of L.buttons(S.en)) for (const k of b.keys) items.set(k + "|" + b.cls, { k, cls: b.cls });
+  await page.addStyleTag({ path: path.join(ROOT, "assets/home.css") });          // Commons home's button links (.go)
+  for (const b of L.buttons(S.en)) for (const k of b.keys) items.set(k + "|" + b.tag + b.cls, { k, cls: b.cls, tag: b.tag });
   const own = new Set([...items.values()].map((i) => i.k));
   for (const { k, file } of L.elsewhere(S.en)) if (!own.has(k)) items.set(k, { k, cls: file === "account/account.js" ? "links" : "btn" });
   const all = [...items.values()].filter((i) => !L.NOT_ON_A_BUTTON.test(i.k));
@@ -178,7 +206,7 @@ test("every button label in the source fits one line on a 320 px phone, EN and A
       box.className = "links"; box.style.cssText = "width:288px; display:block";    // 320 less the page's edges
       document.querySelector("main").replaceChildren(box);
       return list.flatMap((i) => {
-        const b = document.createElement("button");
+        const b = document.createElement(i.tag || "button");
         if (i.cls !== "links") b.className = i.cls;
         b.textContent = i.text; b.style.cssText = i.cls === "links" ? "" : "display:inline-block; width:auto";
         if (i.cls !== "links") document.querySelector("main").append(b); else box.append(b);
@@ -187,7 +215,9 @@ test("every button label in the source fits one line on a 320 px phone, EN and A
         const lines = new Set([...r.getClientRects()].map((c) => Math.round(c.top))).size;
         const out = [];
         if (lines > 1) out.push(`${i.k} "${i.text}" breaks`);
-        const cs = getComputedStyle(b), room = b.getBoundingClientRect().width - ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((n, k) => n + parseFloat(cs[k]), 0);
+        const cs = getComputedStyle(b);
+        if (!/\b(?:setrow|tpl)\b/.test(i.cls) && cs.whiteSpace !== "nowrap") out.push(`${i.k} "${i.text}" may break: no nowrap`);      // a row's name is checked on its screen
+        const room = b.getBoundingClientRect().width - ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((n, k) => n + parseFloat(cs[k]), 0);
         if (!i.typed && (r.getBoundingClientRect().width > room + 0.1 || b.getBoundingClientRect().width > 288.5)) out.push(`${i.k} "${i.text}" is too wide`);
         b.remove();
         return out;

@@ -67,7 +67,7 @@ summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible{outline:2px
 /* OLB (Zeeshan 2026-12-28: "ensure all buttons are always single line labels"; docs/design.md "Buttons"): a button's label
    never breaks. A button with a description under its name (rows, cards) lets the description wrap, never the name.
    "…" is only for text a person typed (a pet's name); our own labels must fit at 320px (button-case.spec.js) */
-button, .btn, .mini, .lang{white-space:nowrap}
+button, .btn, .mini, .lang, .go{white-space:nowrap}
 .btn, .mini{max-width:100%; flex-shrink:0; overflow:hidden; text-overflow:ellipsis}
 button small, .xrow, .ptcard, .tpl, .setrow{white-space:normal}
 .setrow b, .xrow b, .ptcard b, .tpl b{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}

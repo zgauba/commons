@@ -59,6 +59,13 @@ Three Help headings were still cut off at 320 px in its font (one English, two A
 | LOW 1 | No local test reached the bar's step-down below 9.5 px | New test in `section-names.spec.js` |
 | LOW 2 | Turning the phone can log a harmless "ResizeObserver loop" notice | Left: it settles on the next frame, nothing shows, and it was there before |
 
+## Evaluator, round 1 (final, on 7974f1e2): NOT READY, 8 of 9 rows pass
+Row 5: no visible label broke, but the source test missed eight labels, so it couldn't guard them.
+- `accept="image/*"` was read as the start of a comment and hid six buttons. Comments are now read properly, and the test counts that every `<button` in the source is seen (423).
+- Links styled as buttons with `.go` ("Join", "Review and Agree") were not covered. They are now, in both the source test and the every-screen test, and `.go` is set not to break.
+- A button whose label is passed in was excused by name. Now every place that passes one (114) must pass a label the test can read, so no such excuse is left; the exemptions are the contract's own reasons.
+- A new test takes five labels out, one at a time, and checks each is reported. Without the `.go` rule the tests fail on "Join" and "Review and Agree".
+
 ## Tests run here (Chromium, 2 workers)
 Fifteen affected spec files on c3be520d: 719 passed; `button-case`, `section-names` and `push-groups` with Verdana: 264 passed. After round 4's fixes: `section-names`, `home-v2`, `landing`, `button-case` 334 passed; `section-names` with Verdana 29 passed. In WebKit: `section-names`, `push-groups`, `button-case` with Verdana 262 passed; `section-names` and `home-v2`, both engines, normal font: 163 passed. On the old app code the new button and bar tests fail. The full suite runs on GitHub.
 
