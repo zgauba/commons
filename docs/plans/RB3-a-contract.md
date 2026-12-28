@@ -33,6 +33,11 @@ Zeeshan's words:
 | 12 | Nothing else breaks | The changed specs once on the Mac, then GitHub's full `e2e` and `e2e-webkit` runs on the PR; `design-guard` passes with no new line in its baseline | Pass: changed specs here; GitHub's full run 52347127120 on `134725c6` green (2434 Chromium, 2349 WebKit); `design-guard` green |
 | 13 | After the merge: commons.ae shows the green logo on an event page with a look, and the new labels | DEFERRED: live screenshots, looked at, and sent to Zeeshan | DEFERRED: after the merge |
 
+Re-agreed 2026-12-28 (self): #1: the event with no look and the phone's dark and light setting are now named for every look, and the proof names the two loops that open both. Tighter.
+Re-agreed 2026-12-28 (self): #5: added the edge of at least 1 px and 3 to 1 against row and fill, and how Free and Yours differ; the test must fail without the edge. Tighter.
+Re-agreed 2026-12-28 (self): #6: "thick, full-red" became 2 px on all four sides in the full red, read by two tests instead of pictures alone. Tighter.
+All three were changed in `1eadb524`, after the intent check answered FIX on the first version and before any app code; the changed version passed. These lines were written afterwards, when the evaluator found them missing (round 1). The first version was committed before its check had passed, so it has no PASS on record and never will: the order was wrong, and the history is left as it is.
+
 ## Prior art
 | Piece | Existing version | Decision |
 |---|---|---|
