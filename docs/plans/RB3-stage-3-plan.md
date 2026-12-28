@@ -24,13 +24,14 @@ What this plan does about it:
 
 | Piece | Today | New | Where |
 |---|---|---|---|
-| Labels (Missing, Free, Yours, Wanderer…) | 11.5 px, thin outline; Missing and Yours are solid blocks | 12 px bold, soft tint of the label's own colour, one line, as Coming Soon already has | `.chip` in `app.css`, `slots.css`, `home.css` |
+| Labels (Missing, Free, Yours, Wanderer…) | 11.5 px, thin outline; Missing and Yours are solid blocks | 12 px bold, soft tint of the label's own colour, as Coming Soon's shape already is; court slot labels also get an edge in their full colour. One line, with two exceptions that may wrap where the card is too narrow: Pets' Good to Know labels, and Draft with its explanation | `.chip` in `app.css`, `slots.css`, `home.css` |
 | Logo on event pages | Ring green, name in the event's colour | All green, on every page | Two rules in `tokens.css` |
 | Date tile | None: the date is in the text | A small square with month and day | New shared piece, first used by the home, then Events |
 
 **Labels need no new colours.** The tint is 12% of the signal colour over the card colour, the method `slots.css` already uses.
 Calculated contrast of the label's words: lowest 4.88 in light, 5.18 in dark and on the three night looks (minimum 4.5). The tint must be
-mixed with the card colour, never see-through: over the inner surface in light it drops to 4.26 and fails.
+mixed with the card colour, never see-through: over the inner surface in light it drops to 4.26 and fails. A court slot's row is tinted too
+(Yours with the very same mix), so those labels need their edge: full colour, at least 3 to 1 against row and label; lowest 4.89.
 
 **The green logo passes on the night looks** (calculated; marks need 3, text 4.5):
 
@@ -146,8 +147,8 @@ No new app-wide sweep. Proofs extend a test that exists.
 | Readable in light and dark | The accessibility loop in `a11y.spec.js` already scans each section in both modes and languages; add a row only for a new state (red, amber, Dismiss) | Every slice |
 | 320 px, one-line buttons, nothing off the side | The one-line button test being added now (`button-case.spec.js`) walks the shared screen list (`theme-screens.js`) at 320, 360 and 390 px; add the slice's new states to that list | Every slice |
 | Looks right | That section's pictures at 320 and 390 px, English and Arabic, dark and light, before beside after, with the mockup looked at outside the repo. Saved in `docs/qa/rb3-<x>/` | Every slice |
-| Label contrast | `theme-colours.spec.js`: the four tints on the card colour, all modes and looks | a |
-| Green logo on all looks | The Halloween test in `hdr-lockup.spec.js` ("RBR row 9") turned round: green, not orange; `theme-looks.spec.js` for the other looks | a |
+| Label contrast | `theme-colours.spec.js`: the four tints on the card colour, all modes and looks; `courts.spec.js`: each slot label's edge against its row | a |
+| Green logo on all looks | The Halloween test in `hdr-lockup.spec.js` ("RBR row 9") turned round: green, not orange; `theme-looks.spec.js` for the other looks, in the loops that open dark and light | a |
 | Every section after the label change | The existing picture script, main screens, before and after. The only slice that needs this | a |
 | Every kind of For You card | `home-v2`, `inb`, `ntb-card`, `fym`, `frm`, `ahs-foryou` and parcel tests: same order, links, focus and buttons, checks not weakened | b |
 | Bookable slots never folded | `courts.spec.js`: with the clock mid-day, all slots over, none over, and another day chosen; your own current booking stays visible | d |
