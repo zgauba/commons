@@ -208,6 +208,7 @@ Rows are split into the slice contracts. Proofs extend an existing loop or sweep
 | 10 | e | Help pages: "The app" says Commons follows the phone, and where to change it, EN and AR | `help.spec.js` |
 | 11 | e | Zeeshan has seen the light pictures and accepts them before it goes live | HUMAN: his "accept" (Q3) |
 | 12 | d | In My Home → App someone picks Light, Dark or Match Phone. The page changes at once; the choice holds on every page, after closing the app and after signing out on that device; Light or Dark wins over the phone, with no flash of the other colours; Match Phone follows the phone again. EN and AR | `home` spec for the setting, plus the all-pages loop of row 8 run with a stored choice that is the opposite of the phone |
+| 12a | e | On Zeeshan's iPhone, once light mode is on: the setting works in the installed app, and a choice made in Safari during sign-up starts again at Match Phone there. If it carries over after all, §9's limit is corrected | One look on his phone, together with the status bar (§8) |
 | 13 | d | If the device can't store the choice, or the stored value is nonsense, Commons follows the phone and nothing breaks | Same spec |
 | 14 | d | The last sign-up step ("Stay in the loop") also shows Light · Dark · Match Phone, already on Match Phone. A tap changes the page at once and My Home → App shows the same choice; ignoring it changes nothing; the step count stays the same. EN and AR, 3-step invitees included | `ahs-signup.spec.js` |
 | 15 | e | Post-merge: commons.ae follows the phone; the installed app's status bar is readable in both modes | Live screenshots; one check on his iPhone |
@@ -243,7 +244,7 @@ extra CI time is not measured and gets read off slice c's run.
 **Also asked by Zeeshan, 2026-12-27:** "Can we have light / dark / phone as part of new user onboarding?" Yes: slice d, row 14.
 Decided (Claude): it goes on the last sign-up step, not a step of its own, so sign-up gets no longer and nobody has to choose.
 Limit: on iPhone the app saved to the Home Screen doesn't share what Safari stored, so a choice made while signing up in Safari
-starts again at Match Phone in the installed app. Slice d checks this on his phone. Carrying it over would mean storing it with the
+starts again at Match Phone in the installed app. Slice e checks this on his phone (moved from slice d, where the setting is still hidden; §7 row 12a). Carrying it over would mean storing it with the
 account (a database change), which isn't planned.
 Decided (Claude): the setting is a row in the App list, like Notifications and Bottom Bar & Start Page (his row design of 2026-12-26),
 and opens the three choices. The mockup's switch sits directly on the tab, from before that list existed.
