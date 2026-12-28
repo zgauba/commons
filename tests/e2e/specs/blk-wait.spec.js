@@ -2,7 +2,7 @@
 // One loop over every page that starts with a sign-in check. The page's clock is stopped (Playwright's clock) and moved
 // by hand, so "half a second" and "10 seconds" are exact and nothing here waits for real.
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const fs = require("fs");
 const path = require("path");
 const { CORS, stubBackend, ok, raise, session, CONFIG, MEMBER } = require("./stub");

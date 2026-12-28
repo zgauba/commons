@@ -2,7 +2,7 @@
 // add / edit (only changed fields; the grid locked while bookings exist), Publish / Unpublish / Retire with the
 // bookings they cancel. Plan: docs/plans/R4b-1-admins-courts.md + docs/plans/R4-courts.md (R4b-1 row).
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, ok, raise } = require("./stub");
 const { settle } = require("./settle");
 const { adminBackend, signIn } = require("./backends");

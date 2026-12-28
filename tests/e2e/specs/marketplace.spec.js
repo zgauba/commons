@@ -1,7 +1,7 @@
 // MK-b — Marketplace (Buy & Sell) resident screens. Contract: docs/plans/MK-b-contract.md; plan docs/plans/MK-plan.md.
 // The stub (market-backend.js) mirrors MK-a: a home label, never a name; the number only while a listing is visible.
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, MEMBER_NO_HOME } = require("./stub");
 const { signIn } = require("./backends");
 const { marketBackend: backend, mkId: ID, MK_NOW: NOW } = require("./market-backend");

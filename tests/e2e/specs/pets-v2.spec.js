@@ -2,7 +2,7 @@
 // Contract: docs/plans/PV2b-contract.md (plan docs/plans/PV2-plan.md §5). The stub is petsBackend plus the v2 keys the
 // live jc_pet_card sends (petsV2Backend); a save merges p_fields, so what was saved comes back on the next read.
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, raise } = require("./stub");
 const { signIn, petsV2Backend, PET_V40: V40, PET_MINE_HOME: MINE_HOME } = require("./backends");
 const ID = (n) => "44444444-dddd-4ddd-8ddd-0000000000" + n;   // two digits: a valid uuid

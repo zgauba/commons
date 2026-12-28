@@ -1,7 +1,7 @@
 // HLP — the Help site (docs/plans/HLP-contract.md rows 1–11): index + search, every page EN and AR, the guide names only
 // real buttons, links resolve, axe, the install page's step pictures, the hide rule for modules that are off.
 const { test, expect } = require("@playwright/test");
-const AxeBuilder = require("@axe-core/playwright").default;
+const AxeBuilder = require("./axe").AxeBuilder;
 const fs = require("fs");
 const path = require("path");
 const { stubBackend, ok, CONFIG } = require("./stub");

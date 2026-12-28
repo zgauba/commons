@@ -2,6 +2,7 @@
 // regressions carried from the original landing (plan Step 3 items 1–5) and CSP.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, CONFIG } = require("./stub");
+const { goLight } = require("./theme-fixtures");
 
 function cspViolations(page) {
   const v = [];
@@ -399,12 +400,15 @@ test("JWC: a remembered community that can't be loaded (a mistyped link) is forg
 });
 
 // RBR (docs/plans/RBR-contract.md rows 5, 6)
-test("RBR row 5 Jubail's card has its picture, 84px tall across the card, its space kept before it loads; a community without one has no strip", async ({ page }) => {
+for (const mode of ["dark", "light"]) test(`RBR row 5 Jubail's card has its ${mode} picture and downloads only that one, 84px tall across the card, its space kept before it loads; a community without one has no strip`, async ({ page }) => {
+  if (mode === "light") await goLight(page);
+  const pics = [];
+  page.on("request", (r) => { const m = /communities\/([\w-]+\.webp)/.exec(r.url()); if (m) pics.push(m[1]); });
   await stubBackend(page, { rpc: { jc_config_get: (a) => ok(a.p_community === "e2e"
     ? { id: "e2e", name_en: "E2E Test Commons", modules: {} } : CONFIG) } });
   let release;
   const gate = new Promise((r) => { release = r; });
-  await page.route(/jubail-dark\.webp/, async (route) => { await gate; await route.continue(); });
+  await page.route(/jubail-\w+\.webp/, async (route) => { await gate; await route.continue(); });
   await page.goto("./?community=e2e", { waitUntil: "commit" });
   const card = page.locator('.community[data-community="jubail"]'), pic = card.locator("img");
   await expect(pic).toHaveAttribute("alt", "");
@@ -420,6 +424,7 @@ test("RBR row 5 Jubail's card has its picture, 84px tall across the card, its sp
   const other = page.locator('.community[data-community="e2e"]');
   await expect(other.locator("img")).toHaveCount(0);
   expect((await other.boundingBox()).height, "no empty strip").toBeLessThan(84);
+  expect([...new Set(pics)]).toEqual([`jubail-${mode}.webp`]);
 });
 
 for (const [lang, line] of [["en", "Run by the people who live here."], ["ar", "يديره أهل المكان"]]) {

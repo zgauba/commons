@@ -1250,7 +1250,7 @@ test("G2: Organizer Tools tab row fades where more tabs are, and keeps the selec
 // R8F: the shared text toolbar on the Events editor — the "1." button's name holds "1.", the full axe check passes
 // with no rule turned off, and an event description keeps what its server allows (U+200D in a joined emoji, U+061C)
 test("R8F Events editor: toolbar names, full axe check, description keeps the joiner and the Arabic letter mark", async ({ page }) => {
-  const AxeBuilder = require("@axe-core/playwright").default;
+  const AxeBuilder = require("./axe").AxeBuilder;
   const ab = adminBackend({ scopes: ["community"] });
   const { calls } = await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);

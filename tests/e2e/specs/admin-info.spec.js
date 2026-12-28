@@ -450,7 +450,7 @@ test("escaping: a hostile page title or row never becomes markup (list, editor)"
 // axe on the list, the editor (a row open) and the pin screen, EN and AR (the a11y spec's rule: no serious or critical issue)
 for (const lang of ["en", "ar"]) {
   test(`axe ${lang}: Info list, editor, pin`, async ({ page }) => {
-    const AxeBuilder = require("@axe-core/playwright").default;
+    const AxeBuilder = require("./axe").AxeBuilder;
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     const b = infoAdminBackend();
     await stubBackend(page, { rpc: b.rpc });

@@ -1,0 +1,113 @@
+// Every section's screens, one row each, for the pictures (shots/theme-pics.spec.js) and the scan of each in dark and light
+// (a11y.spec.js): LGT, docs/plans/LGT-light-mode-plan.md. Each draws from the suite's own stubs.
+const { ok, raise, CONFIG, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
+const B = require("./backends");
+const T = require("./theme-fixtures");
+const { marketBackend, mkId, mkIso, MK_V40 } = require("./market-backend");
+const { metricsRpc } = require("./metrics-backend");
+
+const on = (keys) => Object.fromEntries(["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"]
+  .map((k) => [k, { enabled: keys.includes(k) }]));
+const config = (keys) => ({ jc_config_get: () => ok(Object.assign({}, CONFIG, { tz: "Asia/Dubai", modules: on(keys) })) });
+const ALL = ["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"];
+const cats = () => ({
+  jc_cat_places: () => ok({ areas: [], stations: [] }), jc_stray_reports_mine: () => ok([]),
+  jc_cats_public: () => ok({ cats: [
+    { id: "dddddddd-0000-4000-8000-000000000001", code: "C-001", name: "Caramel", sex: "male", life_stage: "adult", coat: "Orange tabby",
+      confirmed: true, story: "Very gentle.", status: "community", ear_tip: "present", sterilised: "yes", area: "Souk", photos: [] },
+    { id: "dddddddd-0000-4000-8000-000000000002", code: "C-002", name: null, sex: "unknown", life_stage: "kitten", coat: "Black",
+      confirmed: false, story: null, status: "missing", ear_tip: "unclear", sterilised: "unknown", area: "Seef", photos: [] }] }),
+});
+const events = () => B.eventsBackend().rpc;
+const admin = () => Object.assign(events(), B.adminBackend({ scopes: ["community", "events"] }).rpc, config(["events"]));
+
+// Each row: name, path, signed in?, what must be on screen, the backend, what to press then, the whole page?
+const SCREENS = [
+  ["front-door", "", false, "#picker", () => ({}), null, true],
+  ["home", "", true, "#tabbar", () => B.hubBackend({ modules: on(ALL) }).rpc],
+  ["events", "events/", true, "#lists .evcard", () => Object.assign(events(), config(["events"]))],
+  ["event", "events/?id=" + B.LIVE_ID + "&tab=list", true, '[role="tabpanel"]', () => Object.assign(events(), config(["events"]))],
+  ["bookings", "bookings/", true, "#view .panel, #view .card, #view li", () => B.courtsBackend().rpc],
+  ["court", "bookings/?court=" + B.COURT_ID, true, "li.slot", () => B.courtsBackend().rpc],
+  ["pets", "pets/", true, "[data-pet]", () => B.petsBackend().rpc],
+  ["cats", "cats/", true, "#view", () => Object.assign(cats(), config(["cats"]))],
+  ["marketplace", "marketplace/", true, "#view", () => marketBackend({ borrow: true, listings: [
+    { id: mkId(1), kind: "sale", title: "Garden chairs", price_aed: 150, home: MK_V40, created_at: mkIso(-1) }] }).rpc],
+  ["community", "community/", true, "#view", () => B.communityBackend().rpc],
+  ["my-home", "home/", true, '[role="tabpanel"]', () => Object.assign(events(), config(["events"]))],
+  ["my-home-app", "home/?tab=app", true, "#appRows", () => Object.assign(events(), config(["events"]))],
+  ["account", "account/", false, "#email", () => ({})],
+  ["organizer", "admin/?tab=events", true, '[role="tabpanel"]', admin],
+  ["help", "help/", false, "main", () => ({})],
+  ...T.LOOKS.map((l) => ["look-" + l, "events/?id=" + B.LIVE_ID, true, "#map .pin", () => T.lookPage(l)]),
+  ...T.LOOKS.map((l) => ["look-list-" + l, "events/?id=" + B.LIVE_ID + "&tab=list", true, "#groups li", () => T.lookPage(l)]),
+  ["look-cards", "events/", true, "#lists .evcard", T.lookCards, null, true],
+  ["look-cards-past", "events/", true, "#lists .evcard", T.lookCards, (page) => page.locator("#evPast summary").click(), true],
+  ["look-warning", "events/", true, "#lists .evcard", T.lookSoon, null, true],
+  ["key-events", "events/?id=" + B.LIVE_ID, true, "#map .pin", () => T.lookPage("plain"), (page) => page.locator("#labelsBtn").click()],
+  ["key-cats", "cats/", true, "#caTab_stations", T.catsMap, async (page) => { await page.locator("#caTab_stations").click(); await page.locator("#caLabelsBtn").click(); }],
+  ...T.MAPS.map(([n, url, box, , rpc, act]) => ["map-" + n, url, true, "#view", rpc, async (page) => {
+    if (act) await act(page);
+    await page.locator(box).evaluate((m) => m.scrollIntoView({ block: "center" }));
+  }]),
+  ["privacy", "legal/privacy/", false, "main", () => ({})],
+];
+
+const press = (...sels) => async (page) => { for (const x of sels) await page.locator(x).first().click(); };
+const market = (opts) => () => marketBackend(Object.assign({ borrow: true }, opts)).rpc;
+const noHome = (me) => () => ({ jc_me_get: (a, c) => (c.signedIn ? ok(me) : raise("NOT_SIGNED_IN")) });
+const tools = () => Object.assign(events(), B.adminBackend({ scopes: ["community", "events"] }).rpc, config(["events", "bookings", "pets", "community"]));
+// forms, pop-up windows, empty screens and error messages (LGT-c)
+const MORE = [
+  ["home-for-you", "", true, "#fyList a.fy", () => B.hubBackend({ scopes: ["cats"], forMe: B.HUB_FULL }).rpc, null, true],
+  ["join", "account/?view=join", false, "#code", () => ({})],
+  ["sign-in-error", "account/", false, "#email", () => ({}), press("#go")],
+  ["your-home", "home/", true, "#form .villages", noHome(MEMBER_NO_HOME)],
+  ["set-pin", "home/?view=pin", true, ".pinmap .ring", noHome(MEMBER_NO_PIN)],
+  ["my-home-account", "home/?tab=account", true, '[role="tabpanel"]', () => Object.assign(events(), config(["events"])), null, true],
+  ["app-notifications", "home/?tab=app#notifications", true, "#pushSec", () => Object.assign(events(), config(ALL)), null, true],
+  ["app-bar", "home/?tab=app#bar", true, "#shellSec", () => Object.assign(events(), config(ALL)), null, true],
+  ["app-feedback", "home/?tab=app#feedback", true, "#fbForm", () => Object.assign(events(), config(ALL)), null, true],
+  ["event-signup", "events/?id=" + B.LIVE_ID + "&tab=mine", true, "#body .btn", () => T.lookPage("plain"), null, true],
+  ["event-day", "events/?id=" + B.DAY_ID + "&tab=mine", true, "#live", () => B.dayBackend().rpc, null, true],
+  ["events-empty", "events/", true, "#lists", () => Object.assign(events(), config(["events"]), { jc_events_list: () => ok([]) })],
+  ["events-error", "events/", true, "#view", () => Object.assign(events(), config(["events"]), { jc_events_list: () => raise("UNKNOWN") })],
+  ["booking-window", "bookings/?court=" + B.COURT_ID, true, "li.slot", () => B.courtsBackend().rpc, press("[data-bkbook]")],
+  ["my-bookings", "bookings/?tab=mine", true, "#view", () => B.courtsBackend().rpc],
+  ["pet-missing", "pets/?pet=" + B.petId(3), true, "#view h1", () => B.petsBackend().rpc, null, true],
+  ["pet-form", "pets/?tab=mine", true, "#ptAdd", () => B.petsBackend().rpc, press("#ptAdd"), true],
+  ["cats-report", "cats/?report=1", true, "#rpNote", () => Object.assign(cats(), config(["cats"])), null, true],
+  ["cats-add", "cats/", true, "#caAddCat", T.catsMap, press("#caAddCat"), true],
+  ["market-listing", "marketplace/?listing=" + mkId(1), true, "#mkWa", market(), null, true],
+  ["market-post", "marketplace/", true, "#mkPost", market(), press("#mkPost"), true],
+  ["market-empty", "marketplace/", true, "#view", market({ listings: [] })],
+  ["borrow", "marketplace/?tab=borrow", true, "#view", market()],
+  ["community-homes", "community/", true, "#cmTab_homes", () => B.communityBackend().rpc, press("#cmTab_homes")],
+  ["community-info", "community/", true, "#cmTab_info", () => B.communityBackend().rpc, press("#cmTab_info", "#cmInfo .setrow")],
+  ["community-empty", "community/", true, "#cmEmpty", () => B.communityBackend({ homes: [] }).rpc],
+  ["community-error", "community/", true, "#cmErr", () => B.communityBackend({ homesFail: "UNKNOWN" }).rpc],
+  ["organizer-event", "admin/?tab=events", true, "#newEv", tools, press("#newEv"), true],
+  ["organizer-community", "admin/?tab=community", true, '[role="tabpanel"]', tools, null, true],
+  ["organizer-banner", "admin/?tab=banner", true, "#bannerText", tools],
+  ["organizer-info", "admin/?tab=community", true, "#ciOpen", () => B.infoAdminBackend().rpc, press("#ciOpen", "[data-ciedit]"), true],
+  ["metrics", "admin/metrics/", true, "#view", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc), null, true],
+  ["help-article", "help/events/", false, "main", () => config(ALL), null, true],
+  ["terms", "legal/terms/", false, "main", () => ({})],
+];
+const OWN_ME = /^(organizer|metrics|home$|home-for-you|key-cats|map-cats|cats-add|your-home|set-pin)/;
+
+// draw one row: the stubs, the language, signed in or not, then whatever it presses
+async function drawScreen(page, expect, stubBackend, row, { lang = "en", light = false } = {}) {
+  const [name, url, member, ready, rpc, act] = row, r = rpc();
+  if (!OWN_ME.test(name)) delete r.jc_me_get;                                      // the stub's plain member
+  await stubBackend(page, { rpc: r });
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  if (light) await T.goLight(page);
+  if (member) await B.signIn(page);
+  await page.goto(url);
+  await expect(page.locator(ready).first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", lang);
+  if (act) await act(page);
+  await page.waitForLoadState("networkidle");
+}
+module.exports = { SCREENS: SCREENS.concat(MORE), drawScreen };

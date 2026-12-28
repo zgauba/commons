@@ -79,20 +79,22 @@ function jwcReadOpen(){
     }, function(){});
   });
 }
-/* RBR: a community's front-door picture and city, by community id. No entry = no picture strip, and the name in the other
-   language where the city would be. */
+/* RBR: a community's front-door pictures (one per colour mode) and city, by community id. No entry = no picture strip, and the
+   name in the other language where the city would be. */
 var FRONT = {
-  jubail: { pic: "assets/communities/jubail-dark.webp", city: { en: "Abu Dhabi", ar: "أبوظبي" } }
+  jubail: { dark: "assets/communities/jubail-dark.webp", light: "assets/communities/jubail-light.webp", city: { en: "Abu Dhabi", ar: "أبوظبي" } }
 };
 /* the card is headed by the place ("Jubail Island"), since the page already says Commons; else by the community's name */
 function placeOf(cfg){ return jcPlaceName(cfg.brand && cfg.brand.place) || nameOf(cfg); }
+/* the mode the page is really showing (tokens.css sets color-scheme with its colours), however it was switched on */
+function frontPic(front){ return front[getComputedStyle(document.documentElement).colorScheme === "light" ? "light" : "dark"]; }
 function communityRow(id){
   var cfg = cfgFor(id), q = "?community=" + encodeURIComponent(id), front = FRONT[id] || {};
   var sub = front.city ? front.city[jcLang() === "ar" ? "ar" : "en"] : jcLang() === "ar" ? cfg.name_en : cfg.name_ar;
   /* unknown (not read yet, or the read failed) = Join stays: never a false "opens soon" (the server still checks the code) */
   var closed = jwcOpen[id] === false;
   return '<li class="community" data-community="' + esc(id) + '">' +
-    (front.pic ? '<img class="cpic" src="' + esc(front.pic) + '" width="1290" height="310" alt="">' : '') +
+    (front.dark ? '<img class="cpic" src="' + esc(frontPic(front)) + '" width="1290" height="310" alt="">' : '') +
     '<div class="names"><b dir="auto">' + esc(placeOf(cfg)) + '</b>' + (sub ? '<small dir="auto">' + esc(sub) + '</small>' : '') + '</div>' +
     (closed ? '<span class="chip jwcsoon">' + esc(jcT("jwc_opens_soon")) + '</span>'
             : '<a class="go ghost" href="account/' + q + '&amp;view=join">' + esc(jcT("community_join")) + '</a>') +
