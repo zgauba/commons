@@ -45,8 +45,8 @@ const ORGANIZER_SCREENS = [
   row("courts", "admin/?tab=courts", "[data-ct]", courts()),
   row("court-editor", "admin/?tab=courts", "[data-ct]", courts(), '[data-ct="edit"]'),
   row("court-draft", "admin/?tab=courts", "[data-ct]", courts(), "#ctNew"),
-  row("court-day", "admin/?tab=courts", "[data-ct]", courts(), '[data-ct="day"]', "[data-cdcancel]"),
-  row("court-block", "admin/?tab=courts", "[data-ct]", courts(), '[data-ct="day"]', "#cdBlock"),
+  row("court-day", "admin/?tab=courts", "[data-ct]", courts(), '[data-ct="day"]', "#cdNext", "[data-cdcancel]"),   // tomorrow: today's booking can't be cancelled once its hour has passed
+  row("court-block", "admin/?tab=courts", "[data-ct]", courts(), '[data-ct="day"]', "#cdNext", "#cdBlock"),
   row("pets", "admin/?tab=pets", "[data-pamanage]", pets()),
   row("pet-manage", "admin/?tab=pets", "[data-pamanage]", pets(), "[data-pamanage]"),
   row("pets-group", "admin/?tab=pets", "#paGroupOpen", pets(), "#paGroupOpen"),
