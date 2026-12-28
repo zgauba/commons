@@ -107,3 +107,11 @@ Covers what came after round 2: the court exceptions removed, App Health added t
 | Risk | `e2e shard 1` took 14.8 of its 15 allowed minutes | Mostly GitHub's own speed, see row 9. The limit is now 20 minutes (#242) |
 
 After round 1 the scans, with App Health added, found read notices too faint in dark and light. Fixed in #243 for all seven lists that shared the fault.
+
+### Round 2 (final), HEAD ae774ff3, contract 9eee6cb8: READY, 10 pass, 0 fail
+All ten rows checked again independently. Row 4: a light sweep of 24 spec files (827 pictures), nothing unlisted; the full count of 1,533 wasn't repeated. Row 6: 152 of 152 main screens identical.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: READY head=ae774ff3f3d9fde9ba63e82e1b61d223a56b74a8 contract=9eee6cb8
+CODE-REVIEW: critical=0 high=0 head=40a34ca1829357093cc1b11e60c9e6321a67c79c
