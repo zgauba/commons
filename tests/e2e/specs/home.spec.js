@@ -630,15 +630,18 @@ test("a hostile next is ignored: saving the pin stays on My Home", async ({ page
   await expect(page).toHaveURL(/\/commons\/home\//);
 });
 
-test("jcSafeNext admits exactly the Cats report form / Reports queue links", async ({ page }) => {
+test("jcSafeNext admits exactly the Cats links and the ones the organizers' notifications carry (NTF-c)", async ({ page }) => {
   await stubBackend(page);
   await page.goto("./");
-  const r = await page.evaluate(() => [
-    "../cats/?report=1", "../cats/?tab=reports",
+  const cat = "../cats/?cat=dddddddd-0000-4000-8000-000000000001";
+  const good = ["../cats/?report=1", "../cats/?tab=reports", "../cats/?tab=cats", "../cats/?tab=log", "../cats/?tab=log&kind=incident", cat, "../admin/?open=health", "../marketplace/?tab=reports"];
+  expect(await page.evaluate((l) => l.map(jcSafeNext), good)).toEqual(good);
+  const r = await page.evaluate((cat) => [
+    cat + "&x=1", cat + "0", cat.slice(0, -1), "../cats/?tab=log&kind=visit", "../cats/?tab=cats&kind=incident", "../admin/?open=admins", "../admin/?open=health#eventadmin=x",
+    "../marketplace/?tab=reports&x=1", "//evil.com/admin/?open=health", "https://evil.com/../admin/?open=health",
     "../cats/?tab=evil", "../cats/?report=2", "../cats/?tab=reports&x=1", "../cats/?tab=reports#x", "//evil.com/cats/?tab=reports",
-  ].map(jcSafeNext));
-  expect(r.slice(0, 2)).toEqual(["../cats/?report=1", "../cats/?tab=reports"]);
-  expect(r.slice(2).every((x) => x === "../")).toBe(true);
+  ].map(jcSafeNext), cat);
+  expect(r.filter((x) => x !== "../")).toEqual([]);
 });
 
 test("jcSafeNext admits exactly an event + known tab", async ({ page }) => {

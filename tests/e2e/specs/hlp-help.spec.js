@@ -104,14 +104,24 @@ test("HCR row 10: the shared fixes are all in, EN + AR", { tag: "@nobrowser" }, 
 test("NTF-a: Help lists every notification with the screen's own words, EN and AR", { tag: "@nobrowser" }, () => {
   const src = fs.readFileSync(path.join(ROOT, "assets/push.js"), "utf8").split("var JC_PUSH_MODULES = [")[1].split("\n];")[0];
   const kinds = [...src.matchAll(/\{ k: "([a-z_]+)"(, org: true)?/g)];
-  expect(kinds).toHaveLength(18);
+  expect(kinds).toHaveLength(26);
   for (const l of ["en", "ar"]) {
     const list = H.text.notifications[l].sections.find((x) => x.id === "kinds").b;
     const said = list[1][1].flatMap((g) => g[1]);
-    expect(said).toEqual(kinds.map(([, k, org]) => `{{wp_kind_${k}}}${org ? (l === "en" ? " (only for organizers)" : " (للمنظّمين فقط)") : ""}: ${S[l]["wp_when_" + k]}`));
+    // each group under the name it has on the screen: the section's own (JC_MOD_NAME), or its title (NTF-c)
+    const names = Object.fromEntries([...fs.readFileSync(path.join(ROOT, "assets/api.js"), "utf8").match(/JC_MOD_NAME *= *\{([^}]*)\}/)[1].matchAll(/(\w+): "(\w+)"/g)].map((m) => [m[1], m[2]]));
+    expect(list[1][1].map((g) => g[0])).toEqual([...src.matchAll(/\{ key: "(\w+)"[^\[]*?(?:title: "(\w+)")?, (?:roles|kinds): \[/g)].map((m) => `{{${m[2] || names[m[1]]}}}:`));
+    // whom it is for, where that isn't everyone: Cats volunteers aren't organizers, and Organizer Tools' own are for community admins (NTF-c)
+    const only = (k) => (k.startsWith("cat_") ? [" (only for the Cats programme)", " (لبرنامج القطط فقط)"] : k.startsWith("admin_") ? [" (only for community admins)", " (لمشرفي المجتمع فقط)"] : [" (only for organizers)", " (للمنظّمين فقط)"])[l === "en" ? 0 : 1];
+    expect(said).toEqual(kinds.map(([, k, org]) => `{{wp_kind_${k}}}${org ? only(k) : ""}: ${S[l]["wp_when_" + k]}`));
     expect(JSON.stringify(list), l).toContain('["say","wp_quiet"]');
-    for (const [slug, id] of [["bookings", "my-bookings"], ["pets", "missing"], ["marketplace", "my-listings"], ["marketplace", "borrow"]])
+    for (const [slug, id] of [["bookings", "my-bookings"], ["pets", "missing"], ["marketplace", "my-listings"], ["marketplace", "borrow"],
+      ["home", "household"], ["cats", "volunteers"], ["cats", "coordinators"], ["marketplace", "organizers"], ["organizers/community", "health"]])
       expect(JSON.stringify(H.text[slug][l].sections.find((x) => x.id === id).b), `${slug} ${l}`).toContain("[[notifications#kinds]]");
+    // NTF-c row 14: each of the eight is named, as its switch is, on the page of what it is about
+    for (const [slug, id, own] of [["home", "household", ["home_member"]], ["cats", "volunteers", ["cat_report", "cat_vet_due", "cat_incident"]], ["cats", "coordinators", ["cat_vet_due"]],
+      ["marketplace", "organizers", ["admin_reports"]], ["organizers/community", "health", ["admin_pin", "admin_left", "admin_moderation"]]])
+      for (const k of own) expect(JSON.stringify(H.text[slug][l].sections.find((x) => x.id === id).b), `${slug} ${l} ${k}`).toContain(`{{wp_kind_${k}}}`);
     // NTF-b row 10: the two sections name theirs as the switches are
     for (const [id, m] of [["my-listings", "marketplace"], ["borrow", "borrow"]]) {
       const own = src.split(`key: "${m}"`)[1].split("]")[0].match(/k: "[a-z_]+"/g).map((x) => x.slice(4, -1));

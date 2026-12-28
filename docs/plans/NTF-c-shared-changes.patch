@@ -1,0 +1,79 @@
+diff --git a/commons/admin/admin.js b/commons/admin/admin.js
+index a7d0bc34..b473a50e 100644
+--- a/commons/admin/admin.js
++++ b/commons/admin/admin.js
+@@ -38,7 +38,7 @@ jcPageState().then(function(s){
+   if (TO_CATS) return;                     /* on its way to the Cats page: no second redirect, nothing drawn */
+   state = s;
+   /* a grant link survives sign-in / joining in this tab's storage (EAL): the way back never carries the token */
+-  var back = "../admin/";
++  var back = "../admin/" + (OPEN_HEALTH ? "?open=health" : "");   /* NTF-c */
+   if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent(back)); return; }
+   if (s.status === "not_member") { location.replace("../account/?view=join&next=" + encodeURIComponent(back)); return; }
+   scopes = s.me.admin_scopes || [];
+diff --git a/commons/admin/core.js b/commons/admin/core.js
+index fe23bcc0..e3f478a6 100644
+--- a/commons/admin/core.js
++++ b/commons/admin/core.js
+@@ -28,6 +28,8 @@ var TO_CATS = new URLSearchParams(location.search).get("open") === "reports";
+ var OPEN_REQUESTS = new URLSearchParams(location.search).get("open") === "requests";
+ /* LAD: ?open=admins (My Home's last-admin warning) opens Organizer Tools → Admins, for a community admin */
+ var OPEN_ADMINS = new URLSearchParams(location.search).get("open") === "admins";
++/* NTF-c: ?open=health (the organizers' notifications) opens App Health, for a community admin */
++var OPEN_HEALTH = new URLSearchParams(location.search).get("open") === "health";
+ if (TO_CATS) location.replace("../cats/?tab=reports");
+ /* #eventadmin=<token> — a community admin's grant link for one event (T5.2 PR B): asked, never auto-accepted.
+    EAL: the token rides in the fragment like #admininvite= below (no access log, no Referer, never in the sign-in
+@@ -338,9 +340,14 @@ function noticeHead(n){
+   if (n.kind === "moderation_spike") return jcT("adm_h_n_mod_head");       /* soft archive: community-wide, no home */
+   if (!jcOwn(EVENT_NOTICES, n.kind)) return noticeHome(n.home);
+   var d = hObj(n.detail) || {};
+-  /* NTF-a: a court or pet notification that couldn't be queued names its section, not "an event" */
+-  var mod = n.kind !== "push_failed" ? null : /^booking_/.test(d.kind) ? "bookings" : /^pet_/.test(d.kind) ? "pets" : null;
+-  if (mod) return jcModName(mod);
++  /* NTF-a: a notification that couldn't be queued names its section, not "an event"; NTF-c: every section, and the two
++     groups that aren't one */
++  if (n.kind === "push_failed") {
++    var g = { booking: "bookings", pet: "pets", parcel: "community", market: "marketplace", borrow: "borrow", cat: "cats" };
++    var pre = String(d.kind || "").split("_")[0], mod = jcOwn(g, pre);
++    if (mod) return jcModName(mod);
++    if (pre === "home" || pre === "admin") return jcT(pre === "home" ? "wp_mod_home" : "mh_organizer");
++  }
+   return typeof d.title === "string" && d.title ? d.title : typeof d.slug === "string" ? d.slug : jcT("adm_h_n_event");
+ }
+ function noticeBody(n){
+diff --git a/commons/admin/events.js b/commons/admin/events.js
+index 8ee40919..220a70b5 100644
+--- a/commons/admin/events.js
++++ b/commons/admin/events.js
+@@ -733,10 +733,11 @@ function rqLoad(){
+   if (!isAreaAdmin()) return;
+   rpc("jc_feedback_area_list").then(function(d){ rq = jcObj(d) && Array.isArray(d.items) ? d : null; rqButton(); }, function(){});
+ }
+-/* the home view, or Requests / Admins once when the page was opened for it (?open=requests, ?open=admins) */
++/* the home view, or Requests / Admins / App Health once when the page was opened for it (?open=requests, ?open=admins, ?open=health) */
+ function homeView(){
+   if (OPEN_REQUESTS && isAreaAdmin()) { OPEN_REQUESTS = false; return show("requests"); }
+   if (OPEN_ADMINS && has("community")) { OPEN_ADMINS = false; ad = null; adFind = { q: "", m: null, pick: {} }; return show("admins"); }
++  if (OPEN_HEALTH && has("community")) { OPEN_HEALTH = false; return show("health"); }
+   show("home");
+ }
+ function loadHome(){
+diff --git a/commons/assets/api.js b/commons/assets/api.js
+index f2c5938f..99998263 100644
+--- a/commons/assets/api.js
++++ b/commons/assets/api.js
+@@ -323,8 +323,11 @@ function jcSafeNext(next){
+            /^\.\.\/events\/\?id=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}&tab=(map|list|mine)$/.test(next) ||
+            /* R5b-1: a shared pet link (WhatsApp) opened before signing in / joining lands on that pet */
+            /^\.\.\/pets\/\?pet=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(next) ||
+-           /* CC-7: the Cats page's report form / Reports queue links (incl. the old admin/?open=reports) survive sign-in */
+-           /^\.\.\/cats\/\?(report=1|tab=reports)$/.test(next)))
++           /* CC-7: the Cats page's report form / Reports queue links (incl. the old admin/?open=reports) survive sign-in;
++              NTF-c: and the tabs and the cat a notification opens */
++           /^\.\.\/cats\/\?(report=1|tab=(reports|cats|log(&kind=incident)?)|cat=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(next) ||
++           /* NTF-c: where the organizers' notifications lead */
++           /^\.\.\/(admin\/\?open=health|marketplace\/\?tab=reports)$/.test(next)))
+          ? next : "../";
+ }
+ 

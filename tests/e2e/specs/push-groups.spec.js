@@ -1,5 +1,6 @@
 // WPG — Notifications grouped by module, with an "all" switch per module (docs/plans/WPG-contract.md rows 1–5),
-// and the Bookings and Pets groups (docs/plans/NTF-a-contract.md row 7).
+// the Bookings and Pets groups (docs/plans/NTF-a-contract.md row 7), and Your Home, Cats and Organizer Tools by role
+// (docs/plans/NTF-c-contract.md row 10). Your Home is no section: it is always there, for everyone.
 const { test, expect } = require("@playwright/test");
 const { stubBackend, MEMBER } = require("./stub");
 const { signIn } = require("./backends");
@@ -15,22 +16,24 @@ async function setup(page, back = {}, closed) {
   await signIn(page);
   await page.goto("home/?tab=app#notifications");
   await expect(page.locator("#pushSec")).toBeVisible();
-  if (!closed && back.events !== false) await openGroups(page);                 // a group starts closed (NTF-a row 15)
+  if (!closed) await openGroups(page);                 // a group starts closed (NTF-a row 15)
   return { b, calls: stub.calls };
 }
 const saves = (calls) => calls.filter((c) => c.name === "jc_push_prefs_set_v2").map((c) => c.args.p_kinds);
 const head = (page, mod = "events") => page.locator(`#pushKinds button[data-mod="${mod}"]`);
 const count = (page, mod = "events") => page.locator("#pushCount-" + mod);
 const tog = (page, mod = "events") => page.locator("#pushTog-" + mod);
-const MODS = ["events", "bookings", "pets", "community", "marketplace", "borrow"];
+const SECTIONS = ["events", "bookings", "pets", "community", "marketplace", "borrow"], MODS = SECTIONS.concat("home");
 const BOOKINGS = ["booking_cancelled", "booking_soon"], PETS = ["pet_missing", "pet_seen", "pet_found"], PARCEL = ["parcel"],
   MARKET = ["market_check", "market_ended"],
-  BORROW = ["borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check"];
+  BORROW = ["borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check"],
+  CATS = ["cat_report", "cat_vet_due", "cat_incident"], ADMINS = ["admin_pin", "admin_left", "admin_reports", "admin_moderation"];
+const inEvents = (page) => page.locator("#pushList-events li[data-kind]");
 const lit = (page) => page.locator('#pushKinds button[data-kind][aria-checked="true"]').evaluateAll((bs) => bs.map((b) => b.dataset.kind));
 
 test("heading switch: On when all kinds on; Off when mixed or none; the count under the name follows", async ({ page }) => {
   const { b } = await setup(page, { kinds: MEMBER_KINDS });
-  await expect(page.locator("#pushKinds .pushmod")).toHaveText(["Events"]);
+  await expect(page.locator("#pushKinds .pushmod")).toHaveText(["Events", "Your Home"]);
   await expect(head(page)).toHaveAttribute("aria-checked", "true");
   await expect(count(page)).toHaveText("All on");
   await page.locator('#pushKinds button[data-kind="event_open"]').click();      // one kind off → a mix
@@ -80,7 +83,7 @@ test("heading tap is disabled while the save is in flight; a failed save leaves 
 
 test("a resident sees three kinds under Events; the heading's tap never sends the organizer kind", async ({ page }) => {
   const { calls } = await setup(page);
-  await expect(page.locator("#pushKinds li[data-kind]")).toHaveCount(3);
+  await expect(inEvents(page)).toHaveCount(3);
   await expect(page.locator('#pushKinds [data-kind="event_todo"]')).toHaveCount(0);
   await head(page).click();
   await expect(head(page)).toHaveAttribute("aria-checked", "true");
@@ -89,7 +92,7 @@ test("a resident sees three kinds under Events; the heading's tap never sends th
 
 test("an Events organizer: four kinds under Events; heading On means all four; its tap sends all four", async ({ page }) => {
   const { calls } = await setup(page, { me: organizer, kinds: MEMBER_KINDS });
-  await expect(page.locator("#pushKinds li[data-kind]")).toHaveCount(4);
+  await expect(inEvents(page)).toHaveCount(4);
   await expect(head(page)).toHaveAttribute("aria-checked", "false");           // the to-do kind is still off
   await expect(count(page)).toHaveText("3 of 4 on");
   await head(page).click();
@@ -105,28 +108,29 @@ test("a demoted organizer's stored organizer kind is not sent back: a toggle sti
   expect(saves(calls)).toEqual([MEMBER_KINDS]);
 });
 
-test("Events off for the community: no heading, no kinds", async ({ page }) => {
+test("Events off for the community: no heading, no kinds; Your Home stays", async ({ page }) => {
   await setup(page, { events: false });
-  await expect(page.locator("#pushKinds")).toHaveCount(0);
+  await expect(page.locator("#pushKinds .pushmod")).toHaveText(["Your Home"]);
+  await expect(page.locator("#pushKinds li[data-kind]")).toHaveCount(1);
 });
 
 test("a group shows only when its section is on; the groups in one order", async ({ page }) => {
-  const names = { events: "Events", bookings: "Bookings", pets: "Pets", community: "The Community", marketplace: "Marketplace", borrow: "Borrow" }, back = { modules: MODS.slice() };
+  const names = { events: "Events", bookings: "Bookings", pets: "Pets", community: "The Community", marketplace: "Marketplace", borrow: "Borrow" }, back = { modules: SECTIONS.slice() };
   await setup(page, back);
-  for (const on of [MODS, ["bookings"], ["pets"], ["community"], ["marketplace"], ["borrow"], ["events", "pets"]]) {
+  for (const on of [SECTIONS, ["bookings"], ["pets"], ["community"], ["marketplace"], ["borrow"], ["events", "pets"]]) {
     back.modules.splice(0, 9, ...on);
     await page.reload();
-    await expect(page.locator("#pushKinds .pushmod")).toHaveText(on.map((m) => names[m]));
+    await expect(page.locator("#pushKinds .pushmod")).toHaveText(on.map((m) => names[m]).concat("Your Home"));
     const kinds = { events: MEMBER_KINDS, bookings: BOOKINGS, pets: PETS, community: PARCEL, marketplace: MARKET, borrow: BORROW };
-    expect(await page.locator("#pushKinds li[data-kind]").evaluateAll((ls) => ls.map((l) => l.dataset.kind))).toEqual(on.flatMap((m) => kinds[m]));
+    expect(await page.locator("#pushKinds li[data-kind]").evaluateAll((ls) => ls.map((l) => l.dataset.kind))).toEqual(on.flatMap((m) => kinds[m]).concat("home_member"));
   }
 });
 
 for (const lang of ["en", "ar"]) {
   test(`every group: all on, all off and one kind, each leaving the other groups alone; the choice survives a reload (${lang})`, async ({ page }) => {
-    const { b, calls } = await setup(page, { modules: MODS.slice(), kinds: ["event_open"] });
+    const { b, calls } = await setup(page, { modules: SECTIONS.slice(), kinds: ["event_open"] });
     if (lang === "ar") await page.locator("#langBtn").click();
-    await expect(page.locator("#pushKinds .pushmod")).toHaveText(lang === "en" ? ["Events", "Bookings", "Pets", "The Community", "Marketplace", "Borrow"] : ["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "المجتمع", "السوق", "استعارة"]);
+    await expect(page.locator("#pushKinds .pushmod")).toHaveText(lang === "en" ? ["Events", "Bookings", "Pets", "The Community", "Marketplace", "Borrow", "Your Home"] : ["الفعاليات", "الحجوزات", "الحيوانات الأليفة", "المجتمع", "السوق", "استعارة", "منزلك"]);
     await expect(head(page, "pets")).toHaveAccessibleName(lang === "en" ? "Pets: all notifications" : "الحيوانات الأليفة: كل الإشعارات");
     await head(page, "pets").click();
     await expect(head(page, "pets")).toHaveAttribute("aria-checked", "true");
@@ -159,9 +163,9 @@ for (const lang of ["en", "ar"]) {
 }
 
 test("a stored kind this page doesn't know: no switch, not counted, never sent back, still stored after a save", async ({ page }) => {
-  const { b, calls } = await setup(page, { modules: MODS.slice(), kinds: PETS.concat("later_kind") });
-  await expect(page.locator("#pushKinds li[data-kind]")).toHaveCount(17);
-  await expect(page.locator("#pushKinds .pushcount")).toHaveText(["All off", "All off", "All on", "All off", "All off", "All off"]);
+  const { b, calls } = await setup(page, { modules: SECTIONS.slice(), kinds: PETS.concat("later_kind") });
+  await expect(page.locator("#pushKinds li[data-kind]")).toHaveCount(18);
+  await expect(page.locator("#pushKinds .pushcount")).toHaveText(["All off", "All off", "All on", "All off", "All off", "All off", "All off"]);
   await expect(head(page, "pets")).toHaveAttribute("aria-checked", "true");
   await head(page, "pets").click();
   await expect(head(page, "pets")).toHaveAttribute("aria-checked", "false");
@@ -174,16 +178,16 @@ test("a stored kind this page doesn't know: no switch, not counted, never sent b
 
 // ---------- NTF-a row 15: each group opens and closes ----------
 test("groups start closed; a tap or a key opens and closes one and leaves the others; a closed list is out of reach", async ({ page }) => {
-  await setup(page, { modules: MODS.slice() }, true);
+  await setup(page, { modules: SECTIONS.slice() }, true);
   const lists = (on) => Promise.all(MODS.map(async (m) => {
     await expect(tog(page, m), m).toHaveAttribute("aria-expanded", String(on.includes(m)));
     await expect(page.locator("#pushList-" + m), m).toBeVisible({ visible: on.includes(m) });
   }));
-  await expect(page.locator("h2 > .pushtog")).toHaveCount(6);
+  await expect(page.locator("h2 > .pushtog")).toHaveCount(7);
   await expect(page.locator("#pushQuiet")).toBeVisible();
   await lists([]);
   for (const m of MODS) await expect(tog(page, m)).toHaveAttribute("aria-controls", "pushList-" + m);
-  await expect(page.getByRole("switch")).toHaveCount(6);                         // the headings' own; none inside a closed list
+  await expect(page.getByRole("switch")).toHaveCount(7);                         // the headings' own; none inside a closed list
   await tog(page, "events").click();
   await lists(["events"]);
   await tog(page, "pets").focus();
@@ -214,7 +218,7 @@ test("groups start closed; a tap or a key opens and closes one and leaves the ot
 test("an open group and the focus survive a save, a test, a language switch; opening the screen again starts closed", async ({ page }) => {
   let release;
   const hold = new Promise((r) => (release = r));
-  await setup(page, { modules: MODS.slice(), holdPrefs: hold }, true);
+  await setup(page, { modules: SECTIONS.slice(), holdPrefs: hold }, true);
   await tog(page, "pets").click();
   const seen = page.locator('#pushKinds button[data-kind="pet_seen"]');
   const petsOnly = async () => { for (const m of MODS) await expect(tog(page, m), m).toHaveAttribute("aria-expanded", String(m === "pets")); };
@@ -243,12 +247,47 @@ test("an open group and the focus survive a save, a test, a language switch; ope
   await expect(tog(page, "pets")).toHaveAttribute("aria-expanded", "false");
 });
 
+// ---------- NTF-c row 10: by role ----------
+const ROLES = { resident: [[], []], "Cats volunteer": [["cats_vol"], ["cats"]], "Cats coordinator": [["cats"], ["cats"]],
+  "Pets organizer": [["pets"], []], "community admin": [["community"], ["cats", "admins"]] };
+for (const [name, [admin_scopes, extra]] of Object.entries(ROLES)) for (const lang of ["en", "ar"]) {
+  test(`Your Home for everyone, Cats for its programme, Organizer Tools for community admins: ${name} (${lang})`, async ({ page }) => {
+    const { b, calls } = await setup(page, { modules: ["pets", "cats"], me: Object.assign({}, MEMBER, { admin_scopes }), kinds: ["pet_seen"] });
+    if (lang === "ar") await page.locator("#langBtn").click();
+    const titles = { pets: ["Pets", "الحيوانات الأليفة"], home: ["Your Home", "منزلك"], cats: ["Cats", "القطط"], admins: ["Organizer Tools", "أدوات المنظمين"] };
+    const groups = ["pets", "home", ...extra], kinds = { home: ["home_member"], cats: CATS, admins: ADMINS };
+    await expect(page.locator("#pushKinds .pushmod")).toHaveText(groups.map((g) => titles[g][lang === "en" ? 0 : 1]));
+    let on = ["pet_seen"];
+    for (const g of groups.slice(1)) {
+      await expect(page.locator(`#pushList-${g} li[data-kind]`)).toHaveCount(kinds[g].length);
+      await head(page, g).click();                                               // like the other groups: all on, then one off, then all off
+      await expect(head(page, g)).toHaveAttribute("aria-checked", "true");
+      on = on.concat(kinds[g]);
+      expect(b.st.kinds, g).toEqual(on);
+    }
+    if (extra.length) {
+      await page.locator('#pushKinds button[data-kind="cat_vet_due"]').click();
+      await expect(count(page, "cats")).toHaveText(lang === "en" ? "2 of 3 on" : "2 من 3 مفعّلة");
+      await expect(page.locator("#pushMsg")).toHaveText(lang === "en" ? "Saved." : "تم الحفظ.");
+      expect(b.st.kinds).toEqual(on.filter((k) => k !== "cat_vet_due"));
+    }
+    for (const s of saves(calls)) for (const k of s) expect(["pet_seen", "home_member", ...extra.flatMap((g) => kinds[g])]).toContain(k);
+  });
+}
+test("Cats switched off for a while: its group goes, a coordinator's choices there are kept by a save", async ({ page }) => {
+  const { b } = await setup(page, { modules: ["pets"], me: Object.assign({}, MEMBER, { admin_scopes: ["cats"] }), kinds: ["pet_seen", ...CATS] });
+  await expect(page.locator("#pushKinds .pushmod")).toHaveText(["Pets", "Your Home"]);
+  await head(page, "home").click();
+  await expect(head(page, "home")).toHaveAttribute("aria-checked", "true");
+  expect(b.st.kinds).toEqual(["pet_seen", "home_member", ...CATS]);
+});
+
 test("the narrowest phone: every section's switch sits beside its name, in both languages", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await setup(page, { modules: MODS.slice(), kinds: MARKET }, true);
+  await setup(page, { modules: SECTIONS.concat("cats"), me: Object.assign({}, MEMBER, { admin_scopes: ["community"] }), kinds: MARKET }, true);
   for (const lang of ["en", "ar"]) {
     if (lang === "ar") { await page.locator("#langBtn").click(); await expect(count(page, "marketplace")).toHaveText("كلها مفعّلة"); }
-    for (const m of MODS) {
+    for (const m of MODS.concat("cats", "admins")) {
       const t = await tog(page, m).boundingBox(), s = await head(page, m).boundingBox();
       expect(s.y + s.height, `${lang} ${m}`).toBeLessThanOrEqual(t.y + t.height);
     }
@@ -259,16 +298,16 @@ test("Arabic: heading, count and switch words in Arabic; rows mirror; nothing ov
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page, { kinds: ["event_open"] });
   await page.locator("#langBtn").click();
-  await expect(page.locator("#pushKinds .pushmod")).toHaveText(["الفعاليات"]);
+  await expect(page.locator("#pushKinds .pushmod")).toHaveText(["الفعاليات", "منزلك"]);
   await expect(count(page)).toHaveText("1 من 3 مفعّلة");
   await expect(head(page)).toHaveText("متوقف");
   await expect(head(page)).toHaveAttribute("aria-label", "الفعاليات: كل الإشعارات");
-  const box = await page.locator("#pushKinds .modhead").boundingBox();
+  const box = await page.locator("#pushKinds .modhead").first().boundingBox();
   const sw = await head(page).boundingBox();
   expect(sw.x).toBeLessThan(box.x + box.width / 2);          // RTL: the switch sits on the left
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   if (process.env.SHOT_DIR) await page.locator("#pushSec").screenshot({ path: process.env.SHOT_DIR + "/notifications-ar.png" });   // SHOT_DIR=…/docs/qa/wpg
   await page.locator("#langBtn").click();
-  await expect(page.locator("#pushKinds .pushmod")).toHaveText(["Events"]);
+  await expect(page.locator("#pushKinds .pushmod")).toHaveText(["Events", "Your Home"]);
   if (process.env.SHOT_DIR) await page.locator("#pushSec").screenshot({ path: process.env.SHOT_DIR + "/notifications-en.png" });
 });
