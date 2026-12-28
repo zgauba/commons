@@ -1209,8 +1209,9 @@ for (const lang of ["en", "ar"]) for (const [scope, coord] of [["cats", true], [
     const rpc = member(scope ? [scope] : []), reg = regFor(coord), id = (n) => K1.slice(0, -1) + n;
     const more = (n, name, vet_due) => Object.assign({}, reg.cats[0], { id: id(n), code: "C-00" + n, name, photos: [], merged_from: [], status_log: [], vet_due });
     reg.cats[0].vet_due = [{ on: "2099-01-04", soon: true, overdue: false }, { on: "2099-06-01", soon: false, overdue: false }];
-    reg.cats[1].vet_due = [{ on: "2099-01-02", soon: true, overdue: false }];                         // missing as well: in both groups
-    reg.cats.push(more(4, "Biscuit", [{ on: "2025-03-01", soon: true, overdue: true }]), more(5, "Olive", [{ on: "2099-06-01", soon: false, overdue: false }]));
+    // reg.cats[1] is missing: the server sends no vet date for a cat that isn't in the programme's care now (s83)
+    reg.cats.push(more(4, "Biscuit", [{ on: "2025-03-01", soon: true, overdue: true }]), more(5, "Olive", [{ on: "2099-06-01", soon: false, overdue: false }]),
+      more(6, "Smudge", [{ on: "2099-01-02", soon: true, overdue: false }]));
     if (scope) rpc.jc_cat_register = () => ok(reg);
     await stubBackend(page, { rpc });
     await signIn(page);
@@ -1220,7 +1221,7 @@ for (const lang of ["en", "ar"]) for (const [scope, coord] of [["cats", true], [
     if (coord) {
       await expect(page.locator("#caVetDueHead")).toHaveText(T.h);
       await expect(group).toHaveCount(3);
-      expect(await group.evaluateAll((bs) => bs.map((b) => b.dataset.cat))).toEqual([id(4), K2, K1]);                // the longest overdue first
+      expect(await group.evaluateAll((bs) => bs.map((b) => b.dataset.cat))).toEqual([id(4), id(6), K1]);                // the longest overdue first
       await expect(card(4)).toContainText(T.past);
       await expect(card(1)).not.toContainText(T.past);
       await expect(card(1)).toContainText("2099");

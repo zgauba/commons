@@ -1,6 +1,35 @@
 # NTF-c review: Cats, Your Home and Organizer Tools notifications (2026-12-28)
 Contract: `docs/plans/NTF-c-contract.md`. This file holds the Privacy Policy reading (contract row 14) and the pictures (row 16).
-The database, security and code reviews are still to be run; their findings are added here before merge.
+The database and security reviews of `726931c2` are recorded first, with what was done. The database reviewer looks again at the result. The code review is still to be recorded.
+
+## Database review, round 1
+DB-REVIEW: critical=0 high=1 head=726931c2a839de09b56e1bffdd6cc262c44662c6
+
+0 critical, 1 high, 1 medium, 7 low.
+
+| Finding | Severity | Disposition |
+|---|---|---|
+| H1: someone given several roles in one go didn't get all their notifications switched on (community + cats: no Cats ones; both Cats roles: none), because each role was taken as already covered by the other | High | Fixed: the check runs once for the whole save, for both role tables, and works from the choices as they stand when written. s83 P90 to P92 |
+| M1: the sender read the vet log for every notification of every kind | Medium | Fixed: only for "Vet due". Re-timed on the copy, same data before and after (50 test notifications, 600 vet visits): 525 ms → 11 ms. That is our own data set, so not comparable with the reviewer's 363 ms and 137 ms |
+| L1: "at most one an hour" could break with a third event while the first was being sent | Low | Fixed: when a kind has a gap, a waiting row never moves earlier. s83 P65b |
+| L2: two reports at the same moment could both count 4, and the 5th went unseen | Low | Fixed: counted one at a time per community. s83 P29g, and tried with two sessions at once on the copy: nothing queued before, one now |
+| L3: a role by a code that has since changed counted as a role still held | Low | Fixed: one list of the roles someone holds now (`jc_private.push_roles`), used for both checks. s83 P93 |
+| L4: a role removed and given again switches its notifications back on | Low | Accepted: it is a role given later (contract row 11) |
+| L5: if the whole hour from 09:00 is missed, that day's vet notification isn't sent later | Low | Accepted: same as NTF-b's return reminders. The Vet Due group still shows the date |
+| L6: a statement timeout inside a trigger can cancel the save | Low | Accepted: small now that M1 is fixed |
+| L7: no index for counting reports | Low | Accepted: small table |
+
+## Security review, round 1
+SECURITY-REVIEW: critical=0 high=0 head=726931c2a839de09b56e1bffdd6cc262c44662c6
+
+0 critical, 0 high, 2 low.
+
+| Finding | Severity | Disposition |
+|---|---|---|
+| L1: leaving and rejoining a home again and again notifies the others each time | Low | Accepted: it takes someone already inside that home of up to 4, and changing it would alter the agreed wording |
+| L2: one resident can set off "Reports spiking" alone | Low | Accepted: already in the contract's Main risks |
+
+Test data corrected in the same round: `cats.spec.js` gave a missing cat a vet date, which the server never sends (contract row 4: nothing for a missing cat; row 9: the group and the notification use one rule). The missing cat now has none, and the four `vet-due-*` pictures were retaken.
 
 ## Privacy Policy, read line by line against this change (EN and AR, version 1.1, last updated 28 December 2026)
 Result: true as it stands, nothing corrected.

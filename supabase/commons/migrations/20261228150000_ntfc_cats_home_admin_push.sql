@@ -5,7 +5,7 @@
 -- 1. Eight rows in jc_push_kinds, none with a ref: a phone gets one line, never which home, cat, person or listing.
 --    module 'home' and 'admins' are not sections (nothing switches them off); scope 'cats_vol' = the whole Cats programme
 --    (coordinators, volunteers, community admins), 'community' = community admins.
--- 2. The rules, each written once: push_has_role (who), cat_vet_dates (which vet dates still count; also the Vet Due group
+-- 2. The rules, each written once: push_roles and push_has_role (who), cat_vet_dates (which vet dates still count; also the Vet Due group
 --    and the cat's page), push_vet_cats (whose cats), push_still_true (re-checked when sending), push_fan (queue for these people).
 -- 3. Triggers, each in its own exception block (a failure leaves a push_failed notice; the save goes through): jc_home_members,
 --    jc_stray_reports, jc_cat_incidents, jc_admin_notices (new notices only, so once per home until resolved), jc_market_reports,
@@ -31,18 +31,23 @@ create function jc_private.push_role_covers(p_role text, p_scope text) returns b
 language sql immutable security definer set search_path = public, pg_temp
 as $$ select p_role in (p_scope, 'community') or (p_scope = 'cats_vol' and p_role = 'cats') $$;
 
+-- the roles someone holds now: by name, or by a code used in the last 60 days that is still the current one (jc_admin_has)
+create function jc_private.push_roles(p_user uuid, p_comm text) returns table (held_in text, scope text)
+language sql stable security definer set search_path = public, pg_temp
+as $$
+  select 'jc_admin_grants', g.scope from jc_admin_grants g
+    join jc_codes c on c.community_id = g.community_id and c.scope = g.scope and c.version = g.code_version
+   where g.user_id = p_user and g.community_id = p_comm and g.last_used_at > now() - interval '60 days'
+  union all
+  select 'jc_module_admins', m.scope from jc_module_admins m where m.user_id = p_user and m.community_id = p_comm;
+$$;
+
 -- push_is_events_admin for any scope (null = everyone). No session: the sender and the jobs ask about other people.
 create function jc_private.push_has_role(p_user uuid, p_comm text, p_scope text) returns boolean
 language sql stable security definer set search_path = public, pg_temp
 as $$
   select p_scope is null
-      or exists (select 1 from jc_admin_grants g
-                  where g.user_id = p_user and g.community_id = p_comm and jc_private.push_role_covers(g.scope, p_scope)
-                    and g.last_used_at > now() - interval '60 days'
-                    and g.code_version = (select c.version from jc_codes c
-                                           where c.community_id = g.community_id and c.scope = g.scope))
-      or exists (select 1 from jc_module_admins m
-                  where m.user_id = p_user and m.community_id = p_comm and jc_private.push_role_covers(m.scope, p_scope));
+      or exists (select 1 from jc_private.push_roles(p_user, p_comm) r where jc_private.push_role_covers(r.scope, p_scope));
 $$;
 
 create function jc_private.push_section_on(p_modules jsonb, p_kind text, p_module text) returns boolean
@@ -140,15 +145,14 @@ create function jc_private.push_fan(p_comm text, p_kind text, p_to uuid[], p_not
                                     p_expires timestamptz default null) returns int
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare r record; n int := 0; v_due timestamptz;
+declare r record; n int := 0; v_due timestamptz; v_waiting timestamptz; v_last timestamptz;
 begin
   -- a row the sender never got to (an outage) is over; reused, it would carry the old time
   update jc_push_queue set sent_at = now(), error = 'expired'
    where community_id = p_comm and kind = p_kind and sent_at is null and expires_at <= now()
      and (claimed_at is null or claimed_at < now() - interval '10 minutes');
   for r in
-    select a.user_id, (select max(coalesce(q.sent_at, q.claimed_at)) from jc_push_queue q
-                        where q.user_id = a.user_id and q.kind = p_kind and q.error is null) as last
+    select a.user_id
       from jc_accounts a
       join jc_communities c on c.id = a.community_id
       join jc_push_kinds k on k.kind = p_kind
@@ -161,7 +165,15 @@ begin
        and jc_private.push_has_role(a.user_id, p_comm, k.scope)
      order by a.user_id                                       -- one lock order for every fan-out
   loop
-    v_due := jc_private.push_due_at(p_comm, greatest(now() + p_wait, coalesce(r.last + p_gap, now())));
+    -- the row still waiting, held first, so the sender and other saves can't change it while its time is worked out
+    v_waiting := null;
+    select q.not_before into v_waiting from jc_push_queue q
+     where q.user_id = r.user_id and q.kind = p_kind and q.ref = '' and q.sent_at is null for update;
+    select max(coalesce(q.sent_at, q.claimed_at)) into v_last from jc_push_queue q
+     where q.user_id = r.user_id and q.kind = p_kind and q.error is null;
+    v_due := jc_private.push_due_at(p_comm, greatest(now() + p_wait, coalesce(v_last + p_gap, now())));
+    -- with a gap, a waiting row never moves earlier (push_enqueue takes the earlier of the two times)
+    if p_gap > interval '0' then v_due := greatest(v_due, v_waiting); end if;
     -- one being sent right now: push_enqueue would send it again at once, so it moves to the later time first
     update jc_push_queue set not_before = v_due
      where user_id = r.user_id and kind = p_kind and sent_at is null and claimed_at is not null and p_gap > interval '0';
@@ -244,6 +256,8 @@ create function jc_private.push_reports_trg() returns trigger
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
+  -- one at a time per community: two reports at the same moment would each miss the other, and the 5th would go unseen
+  perform pg_advisory_xact_lock(hashtext('jc_push_reports'), hashtext(new.community_id));
   if (select count(*) from jc_market_reports r
        where r.community_id = new.community_id and r.resolved_at is null and r.created_at > now() - interval '1 hour') < 5 then
     return null;
@@ -263,39 +277,35 @@ $$;
 create trigger jc_market_reports_push after insert on public.jc_market_reports
   for each row execute function jc_private.push_reports_trg();
 
--- a role given to someone who has notifications on: that role's kinds are switched on, as at the migration. A kind another
--- of their roles covered already stays as they left it.
+-- roles given to someone who has notifications on: their kinds are switched on, as at the migration. A kind another of
+-- their roles covered already stays as they left it. Once per statement: jc_admin_roles_give gives several roles in one.
 create function jc_private.push_role_trg() returns trigger
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
   update jc_push_prefs p
-     set kinds = x.kinds, updated_at = now()
-    from (select array_agg(k.kind order by k.sort) as kinds
-            from jc_push_kinds k join jc_push_prefs o on o.user_id = new.user_id
-           where k.kind = any (o.kinds)
-              or (k.scope is not null and jc_private.push_role_covers(new.scope, k.scope)
-                  and not exists (select 1 from jc_module_admins m
-                                   where m.user_id = new.user_id and m.community_id = new.community_id
-                                     and jc_private.push_role_covers(m.scope, k.scope)
-                                     and not (tg_table_name = 'jc_module_admins' and m.scope = new.scope))
-                  and not exists (select 1 from jc_admin_grants g
-                                   where g.user_id = new.user_id and g.community_id = new.community_id
-                                     and jc_private.push_role_covers(g.scope, k.scope)
-                                     and g.last_used_at > now() - interval '60 days'
-                                     and not (tg_table_name = 'jc_admin_grants' and g.scope = new.scope)))) x
-   where p.user_id = new.user_id and cardinality(p.kinds) > 0
+     set updated_at = now(), kinds = (
+           select array_agg(k.kind order by k.sort) from jc_push_kinds k
+            where k.kind = any (p.kinds)
+               or (k.scope is not null
+                   and exists (select 1 from given g where g.user_id = p.user_id and jc_private.push_role_covers(g.scope, k.scope))
+                   and not exists (select 1 from jc_private.push_roles(u.user_id, u.community_id) r
+                                    where jc_private.push_role_covers(r.scope, k.scope)
+                                      and not (r.held_in = tg_table_name
+                                               and exists (select 1 from given g where g.user_id = p.user_id and g.scope = r.scope)))))
+    from (select distinct user_id, community_id from given) u
+   where p.user_id = u.user_id and cardinality(p.kinds) > 0
      and exists (select 1 from jc_push_subs s where s.user_id = p.user_id);
   return null;
 exception when others then
-  perform jc_private.push_fail(new.community_id, 'admin_role', null, null, sqlstate);
+  perform jc_private.push_fail(g.community_id, 'admin_role', null, null, sqlstate) from (select distinct community_id from given) g;
   return null;
 end;
 $$;
 create trigger jc_module_admins_push after insert on public.jc_module_admins
-  for each row execute function jc_private.push_role_trg();
+  referencing new table as given for each statement execute function jc_private.push_role_trg();
 create trigger jc_admin_grants_push after insert on public.jc_admin_grants
-  for each row execute function jc_private.push_role_trg();
+  referencing new table as given for each statement execute function jc_private.push_role_trg();
 
 -- ---------- 4. claim, saving a choice, the cat JSON: the live bodies + the lines marked NTF-c ----------
 CREATE OR REPLACE FUNCTION public.jc_push_claim(p_limit integer)
@@ -445,7 +455,9 @@ begin
                                                              then nullif(c.ref, '')::uuid else lo.listing_id end
              left join lateral (select bool_or(x.due = x.day) as today, (array_agg(x.cat_id order by x.due, x.cat_id))[1] as cat,
                                        jc_private.push_has_role(c.user_id, c.community_id, 'cats') as coord
-                                  from jc_private.push_vet_cats(c.user_id, c.community_id) x) vet on c.kind = 'cat_vet_due'
+                                  from jc_private.push_vet_cats(c.user_id, c.community_id) x
+                                 where c.kind = 'cat_vet_due'               -- in here, so no other kind reads the vet log
+                                having c.kind = 'cat_vet_due') vet on true
      group by c.user_id) z;
   return v;
 end;
@@ -586,7 +598,7 @@ exception when others then
 end;
 $$;
 
-revoke execute on function jc_private.push_role_covers(text, text), jc_private.push_has_role(uuid, text, text),
+revoke execute on function jc_private.push_role_covers(text, text), jc_private.push_roles(uuid, text), jc_private.push_has_role(uuid, text, text),
   jc_private.push_section_on(jsonb, text, text), jc_private.cat_on_station(uuid, uuid), jc_private.cat_vet_dates(text, uuid),
   jc_private.push_vet_cats(uuid, text), jc_private.push_still_true(text, uuid, text, timestamptz),
   jc_private.push_fan(text, text, uuid[], uuid[], interval, interval, timestamptz), jc_private.push_members_trg(),

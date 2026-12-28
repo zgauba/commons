@@ -1,6 +1,6 @@
 -- s83 — NTF-c: Your home, Cats and Organizer Tools push kinds (contract docs/plans/NTF-c-contract.md rows 1–6, 9–12).
 --   privileges, job P80–P83 · row 1 P01–P29 · row 2 P30–P39 · row 3 P40–P45 · row 4 P50–P62 · row 5 P63–P72 · row 6 P73–P76 ·
---   row 9 V01–V12 · row 11 P84–P87 · row 12 P88–P89
+--   row 9 V01–V12 · row 11 P84–P93 · row 12 P88–P89
 -- Migration: 20261228150000_ntfc_cats_home_admin_push.sql. Own communities (testville84*), never a real community.
 -- Row 11 for people who chose BEFORE the migration: probes/ntfc_prefs_before.sql + _after.sql.
 -- Inside one transaction now() never moves: testville84 sits at 09:xx local (when vet dates go), testville84t at 10:xx,
@@ -137,7 +137,7 @@ begin
   delete from jc_push_queue where community_id like 'testville84%';
 
   -- ================= privileges, job =================
-  foreach s in array array['push_role_covers(text, text)', 'push_has_role(uuid, text, text)', 'push_section_on(jsonb, text, text)',
+  foreach s in array array['push_role_covers(text, text)', 'push_roles(uuid, text)', 'push_has_role(uuid, text, text)', 'push_section_on(jsonb, text, text)',
       'cat_on_station(uuid, uuid)', 'cat_vet_dates(text, uuid)', 'push_vet_cats(uuid, text)', 'push_still_true(text, uuid, text, timestamptz)',
       'push_fan(text, text, uuid[], uuid[], interval, interval, timestamptz)', 'push_members_trg()', 'push_cats_trg()',
       'push_admin_notices_trg()', 'push_reports_trg()', 'push_role_trg()', 'push_vet_scan()'] loop
@@ -276,6 +276,10 @@ begin
     k := k + 1;
   end loop;
   if exists (select 1 from jc_push_queue where kind = 'admin_reports' and (ref <> '' or not_before <> now() + interval '5 minutes')) then raise exception 'FAIL P29b in 5 minutes'; end if;
+  -- reports are counted one at a time: the lock is held until the save ends, so two at once can't both count 4
+  if not exists (select 1 from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and granted and mode = 'ExclusiveLock'
+                    and classid::bigint = hashtext('jc_push_reports') & 4294967295 and objid::bigint = hashtext('testville84') & 4294967295) then
+    raise exception 'FAIL P29g two reports at once can both miss the 5th'; end if;
   delete from jc_push_queue where kind = 'admin_reports';
   -- 5 over more than an hour; 5 with one already dealt with
   update jc_market_reports set created_at = now() - interval '61 minutes' where id = (select min(id) from jc_market_reports where community_id = 'testville84');
@@ -286,7 +290,7 @@ begin
   delete from jc_market_reports where id = (select max(id) from jc_market_reports where community_id = 'testville84');
   msg := pg_temp.s83_do(pa, format('select jc_market_report(%L, %L, null)', a, 'scam'));
   if msg is not null or pg_temp.s83_who('admin_reports') <> '{}' then raise exception 'FAIL P29d one already dealt with doesn''t count'; end if;
-  k := k + 3;
+  k := k + 4;
 
   -- unusual Pets moderation, found by the nightly job → community admins, at once
   insert into jc_admin_log (community_id, action, at) select 'testville84', 'pet_archive', now() - interval '2 hours' from generate_series(1, 9);
@@ -448,7 +452,11 @@ begin
       insert into jc_stray_reports (id, community_id, reporter, species, place) values (gen_random_uuid(), 'testville84', rs, 'cat', 'Marina');
       if (select (not_before, claimed_at is null) from jc_push_queue where user_id = ca and kind = s and sent_at is null) is distinct from (now() + interval '1 hour', true) then
         raise exception 'FAIL P65 one more while sending'; end if;
-      k := k + 1;
+      -- and a third one doesn't bring it forward again
+      insert into jc_stray_reports (id, community_id, reporter, species, place) values (gen_random_uuid(), 'testville84', rs, 'cat', 'Park');
+      if (select (n, not_before) from jc_push_queue where user_id = ca and kind = s and sent_at is null) is distinct from (3, now() + interval '1 hour') then
+        raise exception 'FAIL P65b a third one brings it forward: %', (select not_before - now() from jc_push_queue where user_id = ca and kind = s and sent_at is null); end if;
+      k := k + 2;
     end if;
     k := k + 2;
   end loop;
@@ -543,6 +551,43 @@ begin
   if (select kinds from jc_push_prefs where user_id = hm) <> '{}' or (select kinds from jc_push_prefs where user_id = nd) <> array['event_open'] then raise exception 'FAIL P87 all off, or no device, stays'; end if;
   delete from jc_module_admins where user_id in (rs, hm, jn);
   k := k + 4;
+  -- several roles in one go, as Organizer Tools gives them: each role's kinds, whatever the others cover
+  for r in select * from (values
+      ('community + cats',        array['community', 'cats'],             array['event_open', 'event_todo'] || eight[2:8]),
+      ('cats + cats_vol',         array['cats', 'cats_vol'],              array['event_open'] || cats3),
+      ('events + cats + cats_vol', array['events', 'cats_vol', 'cats'],   array['event_open', 'event_todo'] || cats3)) x(what, roles, want) loop
+    update jc_push_prefs set kinds = array['event_open'] where user_id = rs;
+    msg := pg_temp.s83_do(ca, format('select jc_admin_roles_give(%L, %L)', rs, r.roles));
+    if msg is not null or (select kinds from jc_push_prefs where user_id = rs) is distinct from r.want then
+      raise exception 'FAIL P90 given together, %: % %', r.what, msg, (select kinds from jc_push_prefs where user_id = rs); end if;
+    delete from jc_module_admins where user_id = rs;
+    k := k + 1;
+  end loop;
+  -- given together with one they had: what the earlier role covered stays as they left it
+  insert into jc_module_admins (user_id, community_id, scope) values (rs, 'testville84', 'cats_vol');
+  update jc_push_prefs set kinds = array['event_open', 'cat_report'] where user_id = rs;
+  msg := pg_temp.s83_do(ca, format('select jc_admin_roles_give(%L, %L)', rs, array['cats', 'cats_vol', 'events']));
+  if msg is not null or (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'event_todo', 'cat_report'] then
+    raise exception 'FAIL P91 a choice made under the old role stays: % %', msg, (select kinds from jc_push_prefs where user_id = rs); end if;
+  delete from jc_module_admins where user_id = rs;
+  -- the community role by code; one whose code has changed since, or unused for 60 days, is no role any more
+  insert into jc_codes (community_id, scope, code_hash, version) values ('testville84', 'community', 'not-a-hash', 2);
+  update jc_push_prefs set kinds = array['event_open'] where user_id = rs;
+  insert into jc_admin_grants (user_id, community_id, scope, code_version) values (rs, 'testville84', 'community', 2);
+  if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'event_todo'] || eight[2:8] then
+    raise exception 'FAIL P92 by code: %', (select kinds from jc_push_prefs where user_id = rs); end if;
+  for i in 1 .. 3 loop                                                                          -- 1 = changed since, 2 = unused, 3 = still good
+    update jc_admin_grants set code_version = case i when 1 then 1 else 2 end,
+           last_used_at = case i when 2 then now() - interval '61 days' else now() end where user_id = rs and scope = 'community';
+    update jc_push_prefs set kinds = array['event_open'] where user_id = rs;
+    insert into jc_module_admins (user_id, community_id, scope) values (rs, 'testville84', 'cats');
+    if (select kinds from jc_push_prefs where user_id = rs) is distinct from (case i when 3 then array['event_open'] else array['event_open'] || cats3 end) then
+      raise exception 'FAIL P93 an old code covers nothing (%): %', i, (select kinds from jc_push_prefs where user_id = rs); end if;
+    delete from jc_module_admins where user_id = rs;
+    k := k + 1;
+  end loop;
+  delete from jc_admin_grants where user_id = rs; delete from jc_codes where community_id = 'testville84';
+  k := k + 2;
 
   -- ================= row 12: an app page from before the change =================
   update jc_push_prefs set kinds = array['event_open', 'pet_missing'] || eight where user_id = ca;

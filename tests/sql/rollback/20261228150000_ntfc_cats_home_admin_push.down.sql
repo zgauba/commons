@@ -254,7 +254,7 @@ drop function jc_private.push_vet_scan(), jc_private.push_role_trg(), jc_private
   jc_private.push_fan(text, text, uuid[], uuid[], interval, interval, timestamptz),
   jc_private.push_still_true(text, uuid, text, timestamptz), jc_private.push_vet_cats(uuid, text),
   jc_private.cat_vet_dates(text, uuid), jc_private.cat_on_station(uuid, uuid), jc_private.push_section_on(jsonb, text, text),
-  jc_private.push_has_role(uuid, text, text), jc_private.push_role_covers(text, text);
+  jc_private.push_has_role(uuid, text, text), jc_private.push_roles(uuid, text), jc_private.push_role_covers(text, text);
 delete from public.jc_push_queue q using public.jc_push_kinds k where k.kind = q.kind and k.module in ('home', 'cats', 'admins');
 update public.jc_push_prefs p
    set kinds = coalesce((select array_agg(k.kind order by k.sort) from public.jc_push_kinds k
