@@ -77,6 +77,21 @@ test("missing or odd values are 'couldn't check', never ✅", async ({ page }) =
     await expect(row(page, label).locator(".hic")).toHaveAttribute("aria-label", "Couldn't check");
   }
   await expect(page.locator(".hsum")).toHaveText("⚠️ 7 things need a look.");
+  // the icon is a character in the text colour: the white ❔ all but vanished on a light card (DNB)
+  const icon = row(page, "Storage").locator(".hic");
+  await expect(icon).toHaveText("?");
+  const contrast = () => icon.evaluate((n) => {
+    const lum = (c) => { const [r, g, b] = c.match(/[\d.]+/g).map((v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ink = lum(getComputedStyle(n).color), card = lum(getComputedStyle(n.closest(".hrow")).backgroundColor);
+    return { ratio: (Math.max(ink, card) + 0.05) / (Math.min(ink, card) + 0.05), card: card > 0.5 ? "light" : "dark" };
+  });
+  for (const mode of ["light", "dark"]) {
+    await page.evaluate((m) => { const d = document.documentElement; if (m === "light") d.setAttribute("data-theme", m); else d.removeAttribute("data-theme"); }, mode);
+    const c = await contrast();
+    expect(c.card).toBe(mode);
+    expect(c.ratio, mode).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 test("the report failing says so (no rows, no ✅); the notices still load", async ({ page }) => {

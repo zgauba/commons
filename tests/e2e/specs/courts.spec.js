@@ -133,6 +133,12 @@ test("tabs List · Map · My Bookings (List first); the precedence line; courts 
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/bk-list.png", fullPage: true });
 });
 
+// DNB: someone using voice control says what they see, so a day's name starts with exactly that ("Mon 28" → "Mon 28 December")
+async function daysSayWhatTheyShow(page) {
+  const days = await page.locator("#bkDays button").evaluateAll((ns) => ns.map((n) => [n.innerText.replace(/\s+/g, " ").trim(), n.getAttribute("aria-label")]));
+  expect(days).toHaveLength(7);
+  for (const [shown, name] of days) expect(name.startsWith(shown + " "), `"${shown}" is announced "${name}"`).toBe(true);
+}
 test("a court's day: today in community time (phone still on yesterday), the window's days, times on the community clock", async ({ page }) => {
   const b = backend({ now: T_NIGHT });
   const { calls } = await open(page, b, { now: T_NIGHT });
@@ -141,7 +147,8 @@ test("a court's day: today in community time (phone still on yesterday), the win
   expect(lastCall(calls, "jc_facility_day").args).toEqual({ p_facility: C1, p_date: D });
   await expect(page.locator("#bkDays button")).toHaveCount(7);
   await expect(page.locator("#bkDays button").first()).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#bkDays button").first()).toHaveAttribute("aria-label", "Tuesday 10 November");
+  await expect(page.locator("#bkDays button").first()).toHaveAttribute("aria-label", "Tue 10 November");
+  await daysSayWhatTheyShow(page);
   await expect(page.locator("#bkDays button").last()).toHaveAttribute("data-day", "2026-11-16");
   await expect(page.locator("#bkSlots .time").first()).toHaveText("⁦07:00–08:00⁩");
   await page.locator('[data-day="2026-11-12"]').click();
@@ -551,7 +558,7 @@ for (const lang of ["en", "ar"]) {
     await open(page, backend({ mine: [{ id: "m1", starts: at(D, 18) }], others: [{ starts: at(D, 14), home: V40 }] }), { lang });
     await expect(page.locator("#bkCourts")).toBeVisible();
     const axe = async () => {
-      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
       expect(r.violations.map((v) => v.id + ": " + v.nodes.map((n) => n.target).join(" "))).toEqual([]);
     };
     await axe();
@@ -564,6 +571,7 @@ for (const lang of ["en", "ar"]) {
     await page.locator(`[data-open="${C1}"]`).click();
     await row(page, 12).locator("[data-bkbook]").click();
     await expect(page.locator("#bkSheet")).toBeVisible();
+    await daysSayWhatTheyShow(page);
     await axe();
   });
 }
