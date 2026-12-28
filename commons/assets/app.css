@@ -82,7 +82,7 @@ a.btn.ghost, a.btn.ghost:visited{color:var(--jc-ink)}
    12px gap; the others (Events, Organizer Tools, My Home, Account) from this margin, which collapses with theirs. */
 main:not(.jcpage) .msg.ok, main:not(.jcpage) .msg.err{margin-block:12px}
 /* organizers' banner on member pages (nav.js jcBanner; the hub styles its own #bcast) */
-.bcast{background:var(--jc-danger); color:#2d0808; border-radius:var(--jc-radius); padding:10px 14px;
+.bcast{background:var(--jc-danger); color:var(--jc-danger-ink); border-radius:var(--jc-radius); padding:10px 14px;
   font-weight:700; margin-bottom:16px; overflow-wrap:anywhere}
 .who{font-size:14px; color:var(--jc-muted); margin:0; overflow-wrap:anywhere}
 .who b{color:var(--jc-ink)}
@@ -111,9 +111,9 @@ html[dir="rtl"] .subtabs{--tab-end:left; --tab-start:right}
   border:1px solid var(--jc-line)}
 .pinmap .map{position:absolute; inset:0}
 .pinmap .ring{position:absolute; top:50%; left:50%; width:34px; height:34px; margin:-17px 0 0 -17px;
-  border:3px solid var(--jc-accent); border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.55); pointer-events:none; z-index:500}
+  border:3px solid var(--jc-pin-accent); border-radius:50%; box-shadow:0 0 0 2px rgba(0,0,0,.55); pointer-events:none; z-index:500}
 .pinmap .ring::after{content:""; position:absolute; top:50%; left:50%; width:6px; height:6px; margin:-3px 0 0 -3px;
-  background:var(--jc-accent); border-radius:50%}
+  background:var(--jc-pin-accent); border-radius:50%}
 .pinmap .layers{position:absolute; top:10px; right:10px; z-index:600}   /* physical: Leaflet's zoom is always top-left, also in Arabic */
 .pinmap .locate{position:absolute; bottom:40px;  /* clear of the map credits line */
   left:50%; transform:translateX(-50%); z-index:600;
@@ -164,7 +164,7 @@ a.badge:visited{color:var(--jc-accent)}
 /* chips (Pets, Organizer Tools; R5d-1 moved here from pets.css + admin.css): colour only for real states —
    Missing = red, Needs help = amber, the rest neutral */
 .chip{display:inline-block; font-size:11.5px; line-height:1.5; border:1px solid var(--jc-line); border-radius:999px; padding:0 8px; color:var(--jc-muted)}
-.chip.miss{background:var(--jc-danger); border-color:var(--jc-danger); color:#2d0808; font-weight:700}
+.chip.miss{background:var(--jc-danger); border-color:var(--jc-danger); color:var(--jc-danger-ink); font-weight:700}
 .chip.warn{border-color:var(--jc-warn); color:var(--jc-warn); font-weight:700}
 /* Shared building blocks, one copy for every page (module CSS only adds page-specific variants).
    Three looks, never mixed up (Zee 2026-11-18):
@@ -269,7 +269,7 @@ dialog.photoview::backdrop{background:rgba(0,0,0,.94)}
 .care .note{flex-basis:100%; color:var(--jc-muted); font-size:13px}
 
 /* red buttons and the danger zone (Pets; R5d-3b: shared with Organizer Tools — Remove Photo, Archive) */
-.btn.danger-fill{background:var(--jc-danger); color:#2d0808}
+.btn.danger-fill{background:var(--jc-danger); color:var(--jc-danger-ink)}
 .btn.ghost.danger, a.btn.ghost.danger:visited{color:var(--jc-danger); border-color:var(--jc-danger)}   /* a link-button keeps its red once visited (LV2) */
 .danger-zone{margin-top:12px; border-color:var(--jc-danger); display:flex; flex-direction:column; gap:10px}
 .danger-zone .btn{align-self:flex-start}

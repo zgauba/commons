@@ -20,13 +20,13 @@
 .row .rqSub{flex:1 1 auto; white-space:nowrap}
 /* IM-2: a new colony on the programme map — a light round pin with the headcount in it, ringed in the station green
    (stations are filled green dots, sightings small dark dots: size, shape and the number tell them apart) */
-.pin.caColony{background:var(--jc-bg); color:var(--jc-ink); border:3px solid var(--jc-accent); font-size:13px; font-weight:800}
+.pin.caColony{background:var(--jc-pin-bg); color:var(--jc-pin-ink); border:3px solid var(--jc-pin-accent); font-size:13px; font-weight:800}
 /* IM-4: a road incident — a red (alert) pin with "!", ringed in ink (the "!" and the pin shape tell it from the red
    missing-cat station dot; red tells it from the colony pin at a glance — Zee 2026-12-09) */
-.pin.caInc{background:var(--jc-danger); color:var(--jc-bg); border:2px solid var(--jc-ink); font-size:15px; font-weight:900}
+.pin.caInc{background:var(--jc-pin-danger); color:var(--jc-pin-bg); border:2px solid var(--jc-pin-ink); font-size:15px; font-weight:900}
 /* the map key ("Map Labels"): a small copy of each mark, in a 24px box so the chips line up */
 .caKeySw{display:inline-flex; align-items:center; justify-content:center; width:24px; height:24px; flex:0 0 auto}
-.caKeySw .pin{box-shadow:none}
-.caKeyDot{width:20px; height:20px; box-sizing:border-box; border-radius:50%; border:3px solid var(--jc-ink); background:var(--jc-accent)}
-.caKeyDot.caKeyMiss{background:var(--jc-danger)}
-.caKeySi{width:12px; height:12px; box-sizing:border-box; border-radius:50%; border:2px solid var(--jc-accent); background:var(--jc-ink)}
+.caKeySw .pin, .caKeyDot, .caKeySi{box-shadow:0 0 0 1px var(--jc-pin-edge)}
+.caKeyDot{width:20px; height:20px; box-sizing:border-box; border-radius:50%; border:3px solid var(--jc-pin-ink); background:var(--jc-pin-accent)}
+.caKeyDot.caKeyMiss{background:var(--jc-pin-danger)}
+.caKeySi{width:12px; height:12px; box-sizing:border-box; border-radius:50%; border:2px solid var(--jc-pin-accent); background:var(--jc-pin-ink)}

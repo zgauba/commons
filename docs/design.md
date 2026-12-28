@@ -31,7 +31,7 @@ Every component uses the same fields (shape borrowed from shadcn-html's per-comp
 
 | Rule | Detail |
 |---|---|
-| Tokens only | Colours via `var(--jc-*)`, never raw hex in module CSS (only exception: ink on red `#2d0808` in `app.css`) |
+| Tokens only | Colours via `var(--jc-*)`, never raw hex in module CSS (text on red is `--jc-danger-ink`) |
 | Four signals are reserved | `--jc-good` available/done · `--jc-warn` heads-up/due · `--jc-danger` alert/missing · `--jc-info` informational. Never decorative; never overridden by a community or event look |
 | Colour is never the only signal | A state always says it in words too (slots, care status, Missing) |
 | Logical properties only | `margin-inline`, `padding-inline`, `inset-inline`, `text-align:start`; Arabic mirrors from `dir`. Exception: map controls (Leaflet zoom is physically top-left) |

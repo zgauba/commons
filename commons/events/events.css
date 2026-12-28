@@ -64,8 +64,8 @@ body.evfit main{padding-bottom:0}
 /* T5.2 PR 5a — pins (Halloween parity): fill = availability, ring = the "ring" question,
    icon = the "glyph" question; teal icon = allergy-friendly (the Halloween teal pumpkin) */
 /* .pin itself: shared, in assets/mapui.css (jcGlyphPin, IM-2) */
-.pin.reported{background:var(--jc-bg); color:var(--jc-danger); font-size:19px; font-weight:900}   /* dark + red ?: far from every look's colour (amber ≈ gold / orange) */
-.pin.done{background:var(--jc-faint); color:var(--jc-bg); font-weight:800; opacity:.8}
+.pin.reported{background:var(--jc-pin-bg); color:var(--jc-pin-danger); font-size:19px; font-weight:900}   /* dark + red ?: far from every look's colour (amber ≈ gold / orange) */
+.pin.done{background:var(--jc-pin-faint); color:var(--jc-pin-bg); font-weight:800; opacity:.8}
 .r0{border-color:var(--jc-ring-0)} .r1{border-color:var(--jc-ring-1)} .r2{border-color:var(--jc-ring-2)}
 .r3{border-color:var(--jc-ring-3)} .r4{border-color:var(--jc-ring-4)} .r5{border-color:var(--jc-ring-5)}
 .gl{display:inline-block; letter-spacing:-2px}
@@ -74,11 +74,12 @@ body.evfit main{padding-bottom:0}
 #mapAfter > :first-child{margin-top:8px}
 /* the map key (.legend): shared, in assets/mapui.css */
 .ringdot{display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; box-sizing:border-box;
-  border-radius:50%; background:var(--jc-accent); border-width:4px; border-style:solid; font-style:normal; font-size:11px; font-weight:900}
+  border-radius:50%; background:var(--jc-pin-accent); border-width:4px; border-style:solid; font-style:normal; font-size:11px; font-weight:900;
+  box-shadow:0 0 0 1px var(--jc-pin-edge)}
 .legend .gl{font-size:17px}
-.ringdot.st{border-color:var(--jc-ink)}
-.ringdot.done{background:var(--jc-faint); color:var(--jc-bg)}
-.ringdot.reported{background:var(--jc-bg); color:var(--jc-danger)}
+.ringdot.st{border-color:var(--jc-pin-ink)}
+.ringdot.done{background:var(--jc-pin-faint); color:var(--jc-pin-bg)}
+.ringdot.reported{background:var(--jc-pin-bg); color:var(--jc-pin-danger)}
 .pinstate{font-size:12.5px; font-weight:700; margin-top:2px}
 .pinstate.done{color:var(--jc-muted)}
 .pinstate.reported{color:var(--jc-danger)}
@@ -100,7 +101,7 @@ body.evfit main{padding-bottom:0}
 .tog button{font:inherit; font-size:15px; font-weight:800; padding:13px 4px; min-height:48px; border:0; border-radius:10px;
   cursor:pointer; color:var(--jc-muted); background:transparent}
 .tog button[aria-pressed="true"]{background:var(--jc-accent); color:var(--jc-accent-ink)}
-.tog button[data-live="done"][aria-pressed="true"]{background:var(--jc-faint); color:var(--jc-ink)}
+.tog button[data-live="done"][aria-pressed="true"]{background:var(--jc-faint); color:var(--jc-bg)}
 .seg4{display:grid; grid-template-columns:repeat(4,1fr); gap:4px}
 .seg4 button{font:inherit; font-size:12.5px; font-weight:700; padding:10px 2px; min-height:44px; cursor:pointer; color:var(--jc-muted);
   background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:10px}

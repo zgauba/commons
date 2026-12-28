@@ -23,7 +23,7 @@ async function open(page, { me = MEMBER, config = ALL_ON, lang = "en", path = "h
   }, push ? { jc_push_status: () => ok(push) } : {}, rpc) });
   await signIn(page);
   await page.goto(path);
-  if (wait) await expect(page.locator("#mhPanel, #view > h1, #feedback h1").first()).toBeVisible();
+  if (wait) await expect(page.locator("#mhPanel, #view > h1, #fbSec h1").first()).toBeVisible();
   return stub;
 }
 // a Help section: its heading (which carries the id) and everything up to the next heading of the same level
@@ -34,7 +34,7 @@ const section = (page, id) => page.evaluate((id) => {
 }, id);
 const tabs = (page) => page.locator('.subtabs [role="tab"]');
 const rows = (page) => page.locator("#appRows button.setrow");
-const SECTIONS = "#shellSec, #install, #pushSec, #feedback, #fbForm";
+const SECTIONS = "#shellSec, #install, #pushSec, #fbSec, #fbForm";
 // the screens: row, its section, its #fragment, its name EN / AR
 const SCREENS = [["#appPush", "#pushSec", "notifications", "Notifications", "الإشعارات"],
   ["#appBar", "#shellSec", "bar", "Bottom Bar & Start Page", "الشريط السفلي وصفحة البداية"],
@@ -163,7 +163,7 @@ for (const [who, me] of [["organizer", ORGANIZER], ["resident", MEMBER]]) {
   test(`row 3: Account keeps only the account (${who})`, async ({ page }) => {
     await open(page, { me, path: "home/?tab=account" });
     for (const id of ["#signOut", "#dname", "#saveName", "#leave", "#delete"]) await expect(page.locator(id), id).toHaveCount(1);
-    for (const sel of ["#toAdmin", ".orglink", "#shellSec", "#pushSec", "#feedback"]) await expect(page.locator(sel), sel).toHaveCount(0);
+    for (const sel of ["#toAdmin", ".orglink", "#shellSec", "#pushSec", "#fbSec"]) await expect(page.locator(sel), sel).toHaveCount(0);
     if (who === "organizer" && process.env.SHOT_DIR) {
       await page.screenshot({ path: `${process.env.SHOT_DIR}/account-tab-en.png`, fullPage: true });
       await page.locator("#langBtn").click();
@@ -258,6 +258,8 @@ for (const [, sec, frag, name] of SCREENS) {
         await expect(page.locator("#view h1")).toBeInViewport();
         await expect(page.locator(sec)).toBeVisible();
         if (frag === "feedback") await expect(page.locator("#fbBody")).toBeFocused();
+        // FBX: were this #word an id on the page, the browser would jump there itself once loaded: cursor lost, page scrolled
+        expect(await page.evaluate((f) => !!document.getElementById(f), frag)).toBe(false);
         await expect(page).toHaveURL(new RegExp(`/home/\\?tab=app#${frag}$`));
       };
       await there();
@@ -418,8 +420,8 @@ test("row 9: with Events, Bookings and Pets off: three tabs, App without their r
   await expect(page.locator("#shellSec")).toHaveCount(1);
   for (const k of ["events", "bookings", "pets"]) await expect(page.locator(`#shellSec li[data-dest="${k}"]`), k).toHaveCount(0);
   await go(page, "#appFb");
-  await expect(page.locator("#feedback")).toHaveCount(1);
+  await expect(page.locator("#fbSec")).toHaveCount(1);
   await back(page).click();
   await page.locator("#mh-account").click();
-  for (const sel of ["#shellSec", "#pushSec", "#feedback"]) await expect(page.locator(sel), sel).toHaveCount(0);
+  for (const sel of ["#shellSec", "#pushSec", "#fbSec"]) await expect(page.locator(sel), sel).toHaveCount(0);
 });
