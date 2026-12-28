@@ -197,7 +197,7 @@ for (const [phone, pick, want] of [["light", null, LIGHT_PAGE], ["dark", null, D
         await expect(page).toHaveURL(new RegExp("/commons/" + p.replace(".", "\\.") + "$"));
         const got = await looks(page), plain = p === "404.html";      // no script, no bar colour: always the phone's
         const bg = plain ? (phone === "light" ? LIGHT_PAGE : DARK_PAGE).bg : want.bg;
-        if (got.bg !== bg || got.bar !== (plain ? undefined : want.bar)) wrong.push(p + " " + JSON.stringify(got));
+        if (got.bg !== bg || got.bar !== (plain ? undefined : want.bar) || got.scheme !== (plain ? "light dark" : want.scheme)) wrong.push(p + " " + JSON.stringify(got));
       }
       expect(wrong).toEqual([]);
     });

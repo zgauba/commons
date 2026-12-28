@@ -1,4 +1,4 @@
-/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18; version 1.1, 2026-12-23; section 5 wording, 2026-12-25; parcel alerts, 2026-12-26); keep in step
+/* LEG: the Privacy Policy text, EN + AR. Source: docs/legal/privacy-policy-draft.md (draft 3, 2026-12-18; version 1.1, 2026-12-23; section 5 wording, 2026-12-25; parcel alerts, 2026-12-26; what stays on the device, 2026-12-28); keep in step
    (leg-pages.spec.js compares the section headings). Blocks: ["h2"|"h3"|"p", text], ["ul", [text…]],
    ["t", [column heads], [[cells…]…]]. Inline: **bold**, {{terms}} / {{privacy}} links; email addresses become links.
    The in-force date is a placeholder for Zeeshan to fill (LEG-contract.md). Backups wording from #113. */
@@ -6,7 +6,7 @@ window.JC_LEGAL = window.JC_LEGAL || {};
 JC_LEGAL.privacy = {
 en: [
 ["h1", "Privacy Policy"],
-["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: 26 December 2026"],
+["p", "**Commons** (commons.ae) · Version 1.1 · Last updated: 28 December 2026"],
 ["p", "This policy applies from the date it is published."],
 ["p", "This policy says what Commons keeps about you, why, who can see it, which companies handle it, where it goes and how long it stays. It applies to commons.ae and every community on it, including Jubail Commons."],
 ["p", "It is written to meet the UAE's personal data protection law (Federal Decree-Law No. 45 of 2021)."],
@@ -103,7 +103,7 @@ en: [
 ["A record of status changes (a sign-up, a booking, a pet marked missing or found) and which account made them", "To show history and to fix problems"]
 ]],
 ["h3", "What Commons keeps on your device"],
-["p", "Commons sets no cookies of its own. It uses your browser's storage on your device to keep you signed in and to remember your language, your community and its section names. Signing out or clearing your browser's site data removes them. Our host may set a security cookie to tell people from automated traffic."],
+["p", "Commons sets no cookies of its own. It uses your browser's storage on your device to keep you signed in and to remember your language, your community and its section names, and light or dark if you picked one. Signing out ends your sign-in on that device; clearing your browser's site data removes everything. Our host may set a security cookie to tell people from automated traffic."],
 ["h3", "Activity and counts"],
 ["p", "**Activity record.** When you open Commons while signed in, we record that your account was active on that day: the date only, not the time, the pages you opened or what you did. We use these records to count how many residents use Commons each day, week and month, and how many keep using it in the months after they join. Each record is deleted 13 months after its date; after that we keep only totals, which are not tied to any account or name. If you delete your account, its activity records are deleted with it. Deleted records leave our backups as those backups expire: within 14 days (section 8)."],
 ["p", "**Visit counts.** We count visits to each page per hour, and whether Commons was opened from your Home Screen or in a browser, as totals only. These counts use no cookies, we do not store IP addresses with them, and they are not linked to you or your account."],
@@ -230,7 +230,7 @@ en: [
 
 ar: [
 ["h1", "سياسة الخصوصية"],
-["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: 26 ديسمبر 2026"],
+["p", "**كومنز** (commons.ae) · الإصدار 1.1 · آخر تحديث: 28 ديسمبر 2026"],
 ["p", "تسري هذه السياسة اعتباراً من تاريخ نشرها."],
 ["p", "توضح هذه السياسة ما الذي يحتفظ به كومنز عنك، ولماذا، ومن يستطيع رؤيته، وأي الشركات تعالجه، وأين يُنقل، ومدة بقائه. وهي تسري على commons.ae وعلى كل مجتمع فيه، ومنها جبيل كومنز."],
 ["p", "كُتبت هذه السياسة بما يتوافق مع قانون حماية البيانات الشخصية في دولة الإمارات (المرسوم بقانون اتحادي رقم 45 لسنة 2021)."],
@@ -327,7 +327,7 @@ ar: [
 ["سجل بتغييرات الحالة (تسجيل أو حجز أو حيوان أُعلن فقدانه أو العثور عليه) والحساب الذي أجراها", "لعرض السجل التاريخي وإصلاح المشكلات"]
 ]],
 ["h3", "ما يحتفظ به كومنز على جهازك"],
-["p", "لا يضع كومنز ملفات تعريف ارتباط (كوكيز) خاصة به. ويستخدم تخزين متصفحك على جهازك ليبقيك مسجّلاً وليتذكر لغتك ومجتمعك وأسماء أقسامه. وتسجيل الخروج أو مسح بيانات المتصفح للموقع يزيلها. وقد يضع مضيفنا كوكيز أمنياً للتمييز بين الأشخاص والحركة الآلية."],
+["p", "لا يضع كومنز ملفات تعريف ارتباط (كوكيز) خاصة به. ويستخدم تخزين متصفحك على جهازك ليبقيك مسجّلاً وليتذكر لغتك ومجتمعك وأسماء أقسامه، والمظهر الفاتح أو الداكن إن اخترته. وتسجيل الخروج ينهي دخولك على ذلك الجهاز، ومسح بيانات المتصفح للموقع يزيل كل شيء. وقد يضع مضيفنا كوكيز أمنياً للتمييز بين الأشخاص والحركة الآلية."],
 ["h3", "النشاط والأعداد"],
 ["p", "**سجل النشاط.** عندما تفتح كومنز وأنت مسجّل الدخول نسجّل أن حسابك كان نشطاً في ذلك اليوم: التاريخ فقط، لا الوقت ولا الصفحات التي فتحتها ولا ما فعلته. نستخدم هذه السجلات لإحصاء عدد السكان الذين يستخدمون كومنز يومياً وأسبوعياً وشهرياً، وكم منهم يواصل الاستخدام في الأشهر التي تلي انضمامه. يُحذف كل سجل بعد 13 شهراً من تاريخه؛ وبعد ذلك لا نحتفظ إلا بإجماليات غير مرتبطة بأي حساب أو اسم. وإذا حذفت حسابك حُذفت سجلات نشاطه معه. وتغادر السجلات المحذوفة نسخنا الاحتياطية عند انتهاء صلاحية تلك النسخ: خلال 14 يوماً (القسم 8)."],
 ["p", "**أعداد الزيارات.** نحصي الزيارات لكل صفحة في كل ساعة، وهل فُتح كومنز من شاشتك الرئيسية أم من متصفح، كإجماليات فقط. لا تستخدم هذه الأعداد كوكيز، ولا نخزّن معها عناوين IP، وهي غير مرتبطة بك أو بحسابك."],

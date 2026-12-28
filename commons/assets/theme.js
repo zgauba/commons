@@ -1,7 +1,8 @@
 /* LGT (docs/plans/LGT-light-mode-plan.md): light or dark, decided in <head> before the first paint, on every page but the 404
    (which allows no scripts). Someone's pick is kept on the device; "phone" (nothing stored) follows the phone, also when
    it switches with the page open. Dark is what the styles draw by themselves; light is data-theme="light" on <html>.
-   The switch, on since LGT-e. To turn light mode off for everyone: false = always dark and no setting anywhere. */
+   The switch, on since LGT-e. To turn light mode off for everyone, revert zgauba/commons#245: that also puts back the 404 page,
+   Help and the tests, which this switch alone doesn't. */
 var JC_THEME_ON = true;
 var jcThemeKept = null;   /* the pick, when this device can't store it: holds for this page */
 var jcThemePhone = window.matchMedia("(prefers-color-scheme: light)");

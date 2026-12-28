@@ -18,3 +18,11 @@ Read-only look at the live settings of `jubail` and `e2e`, 2026-12-28: neither s
 
 ## Outdated wording (row 8b)
 A search of the docs and the app for "dark only", "light mode is off" and similar finds no line that says light mode is off.
+
+## Code review, round 1 (code-reviewer, on ea042908): 0 critical, 0 high, 3 medium, 1 low
+| # | Finding | Disposition |
+|---|---|---|
+| MEDIUM | On a light phone, a night event opened from a link shows the light loading page until the event arrives, then turns dark | Left as is: which look an event has is only known once it has loaded, and guessing would make daytime events flash dark instead. Zeeshan told |
+| MEDIUM | The switch alone doesn't undo everything: the 404 page, Help and the tests stay on light | Going back is now "revert #245", which undoes all of it; `theme.js`, `design.md`, `architecture.md` and ROADMAP say so. The contract's "Going back" line is out of date on this |
+| MEDIUM | The Privacy Policy doesn't name the light or dark pick, and says signing out removes what is kept on the device | Corrected, English and Arabic: the pick is named; signing out ends the sign-in, clearing the site's data removes everything (the language already stayed after signing out). Wording correction: date moved, nobody asked to agree again. For Zeeshan to OK before the merge |
+| LOW | No test would notice a wrong light value in the `color-scheme` tag | `looks()` reads the tag, so every light and dark check covers it |

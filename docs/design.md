@@ -51,7 +51,7 @@ Commons follows the phone; Light · Dark · Match Phone in My Home → App (and 
 - `commons/assets/theme.js` decides before the first paint and sets `data-theme="light"`; dark is the plain `:root`. The colours are in `tokens.css`, nowhere else (`404.html` repeats the few it needs).
 - Build every screen from the `--jc-*` tokens and look at it in both. The scans run in both (`tests/e2e/specs/axe.js`); the suite's phones are set to dark.
 - Night events (Halloween, Haq al Laila, Holiday Lights) are dark pages in both. Map pins look the same in both.
-- To turn light mode off for everyone: `JC_THEME_ON = false` in `theme.js`.
+- To turn light mode off for everyone: revert zgauba/commons#245. `JC_THEME_ON = false` in `theme.js` alone leaves the 404 page, Help and the tests on light.
 
 ### The three looks (never mixed up)
 
