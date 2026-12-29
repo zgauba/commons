@@ -79,3 +79,63 @@ Proofs run (each once): `tests/sql/rehearse.sh --before tests/sql/probes/diga2_e
 Possible flakes: none
 Re-agreed rows: #13 weaker (HUMAN), (self)
 Disputes: none
+
+### Evaluator — DIG-a2, round 2 (final), 2026-12-29, HEAD 400881ea, contract 0d850a47
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Can't send, can't write, nobody can call it; 18 jobs | PASS | My rehearsal ran `s86` green, including E01–E05 and E53. I read those asserts: function bodies, rights of the three API roles, outside callers. Every digest is built with `transaction_read_only` on. My structure listings show 18 scheduled jobs without the migration, 18 with it and 18 after the undo. All ten new functions show `may call: postgres` only, or no API role by E03. Nothing in the diff under `supabase/commons/functions/` |
+| 2 | Marker test, 13 readers, 39 results | PASS | `s86` E06–E11 and E56 green. The lists of what each reader may see are written out by hand. Roles are read from the database constraint. Both broken copies must fail on a named leaked marker (E08, E09) |
+| 3 | No names, homes, phones, notes or ids | PASS | `s86` E12–E16 green: exactly the 8 allowed keys, every id is the link of its own line, 0 private markers |
+| 4 | Each line, inside and outside its limit | PASS | `s86` E19–E22 green: 185 cases x 3 time zones x 5 digests, with the count asserted at 2,775. E20: a weekly ignores the last daily email. Order: E30, E57 |
+| 5 | "New since the last daily", first daily, 60 days | PASS | `s86` E19–E24 green: limits to 1 second, a later moment, three days without an email, last email 60 days ago |
+| 6 | Nothing to say gives null | PASS | `s86` E31 and E32 green: each state in the Check, daily and weekly, each first confirmed to have something to say |
+| 7 | Switched off, role ended, home left | PASS | `s86` E33–E39 green. "By an old code" is tested for the community role only. That is enough: `jc_codes_scope_check` allows only `join` and `community` |
+| 8 | 5 lines, then how many more | PASS | `s86` E25–E29 and E58 green: 5, 6 and 12 items in five sections, which five are kept, six parcels in one line, six numbers give 5 and 1 |
+| 9 | The community's days | PASS | `s86` E18 and the row 4 cases green in Dubai, UTC+14 and UTC-11, at 23:59 and 00:00 |
+| 10 | Agrees with the app | PASS | `s86` E40–E45 green, using the real `jc_home_for_me()` and `jc_push_claim`. `s86` compares 12 of the 13 readers with For You. I ran the 13th (the other community's admin) in a scratch copy: digest `cat_report 6`, For You `cat_report 6`. All 13 match |
+| 11 | Sign-ups opened is remembered | PASS | `s86` E46–E52 green, through the organizer's real functions |
+| 12 | Existing events | PASS | Probe: "4 checks passed" (ME1–ME4; I read them) |
+| 13 | Existing functions unchanged; earlier test files pass unchanged | HUMAN | `weaker re-agreement: "all 85 earlier test files pass unchanged" lowered to 83, with s60 and s85 edited; new proof: PASS`. Structure without and with the migration: 0 lines changed or missing; added are one column, one trigger and ten functions. Full suite green. The two edits add one trigger name (s60 E81) and change a count from 14 to 24 (s85 D03); both checks stay exact |
+| 14 | Rehearsal passes; undo restores | PASS | `rehearse.sh` with the probe: "7690 checks passed: 86 test files", `REHEARSAL PASS`; `MIN_CHECKS=7690`. Undo with the column filled on 6 events: structure identical line for line (2,220 lines), event rows unchanged |
+| 15 | Reviews saved, 0 critical / 0 high | PASS | `docs/qa/dig-a2-review-2026-12-29.md`: database, security and code reviews, each 0 critical and 0 high. They read `8a53d12b`. Since then the migration changed only in a header comment and one role lookup wrapped in a sub-select; the file says the code reviewer read the fixes again at `407bd31d` |
+| 16 | LAUNCH-legal-help lists the contents | PASS | Rows P3 and H1 name every item in the Check and what is never contained. `git diff origin/main` lists nothing under `commons/` |
+| 17 | Post-merge: live matches the repo | DEFERRED | Starts with `Post-merge:`; its proof reads live after the apply |
+
+PASS 15 · FAIL 0 · DEFERRED 1 · HUMAN 1 · CI-LATER 0 → NOT READY
+
+**The only thing blocking READY is row 13, and another evaluator round won't change it.**
+- The contract now says Zeeshan accepted it ("Merge both", in answer to "Do you accept … the two test-file edits"). My rules label a lowered row HUMAN whoever the line names, because I can't verify the acceptance.
+- His words "Merge both" do appear in the session text I was given. The question he was answering does not.
+- To clear it, Zeeshan's acceptance of the s60 and s85 edits has to be confirmed outside this evaluation. I found nothing loosened in either file. Recommendation: accept.
+
+**Notes that change no verdict**
+- Intent check: PASS on record for the contract as added (`8ddc6e49`, zgauba/commons).
+- HEAD is not pushed. PR #257 on GitHub is still at `defb313d`; its checks were green there and have not run on `400881ea`. No contract row depends on them.
+- Since round 1 (`407bd31d`) nothing under `supabase/` or `tests/sql/` changed; the merge brought in only main's light-mode work.
+- The contract also changed outside the Done-when table without a `Re-agreed` line: one row under "Where it differs from the app on purpose", two Decided lines and the DIG-a3 "left for later" text. No Check cell changed, and I found no bar lowered by these.
+- The SQL suite ran on the copy, not in CI: no workflow on the base runs it.
+- My 13th-reader run used an edited scratch copy of `s86`, and `rehearse.sh` runs the whole suite around it. So the suite ran a second time there, also green. It is not the contract's proof, which ran once and passed first time.
+- Scratch files, including the rehearsal log: `eval-diga2-r2/`. The repo was not changed.
+
+Proofs run (each once): `tests/sql/rehearse.sh --before tests/sql/probes/diga2_events_before.sql --after tests/sql/probes/diga2_events_after.sql supabase/commons/migrations/20261229170000_diga2_digest_content.sql`; own scratch runs on the copy, one at a time (structure without the migration, with it, and after a filled-column undo; 13-reader For You comparison); git diffs · CI checks read: none needed for a row
+Possible flakes: none
+Re-agreed rows: #13 weaker (HUMAN), one line (self), one line naming Zeeshan
+Disputes: none
+
+Row 13: Zeeshan accepted it on 2026-12-29, "Merge both", in answer to a question that named the two test-file edits.
+
+## Live, 2026-12-29 (row 17)
+Applied after the final round and before the merge, as `/db-rehearse` asks.
+
+- `compare_live.sh`: PASS before, with `--without` (2,216 same, 26 known, 0 unexplained), and after (2,228 same, 26 known, 0 unexplained).
+- Read-only counts: digest on in 0 communities; 0 digest settings; 9 events, `signups_opened_at` empty in all; 18 scheduled jobs, all active; history row present; trigger on; 10 functions, callable by none of the three API roles.
+- Security advisor: the new functions and column aren't mentioned.
+
+## Recorded for zgauba/commons#256 (LNC), after its merge
+Zeeshan accepted the pictures ("Merge both"). commons.ae serves both stylesheets of `586196eb`; live screenshots in light, English and Arabic, looked at and sent. While they were taken, within minutes of the deploy, the Commons home twice didn't open in the picture script. Then 25 of 25 page openings worked (17 of them the home) with no failed file or error. Cause not found.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=400881eac7033eefd6614c4906bdc401eeebdc5a contract=0d850a47
+CODE-REVIEW: critical=0 high=0 head=407bd31d1055cba2d60407aeb9e68f4cb67ca3bc
