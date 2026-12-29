@@ -337,6 +337,14 @@ Part B of the first test is done. Part A (look, Arabic, password reset on the sa
 **Answered (Zeeshan 2026-12-29: "as recommended"):** 2: no names or home numbers. 3: apply to Amazon now as the second sender. 4: the footer
 address as written above. 5: all sections ticked, shown before anything is sent. Decision 1 is replaced by daily or weekly, the reader's choice (2a).
 
+**Changed 2026-12-29 (Zeeshan: "lets switch password reset to mailtrap so we mitigate the spam risk"); replaces decision 3 and every "Amazon later"
+line above:** the digest stays on Resend and **password resets move to Mailtrap**, so a spam report or a blocked account at Resend can't stop a reset.
+- Mailtrap Free: 4,000 a month, 150 a day, free forever, no card, SMTP, contents kept 3 days ([pricing](https://mailtrap.io/pricing/), [plans](https://docs.mailtrap.io/account-and-organization/billing/plans), read 2026-12-29). Backup: Mailjet Free, then Amazon SES.
+- Done: `commons.ae` added, three CNAME records in Cloudflare (`mt71`, `rwmt1._domainkey`, `rwmt2._domainkey`, DNS only), nothing else changed; open and click tracking off.
+- Switch only after a test: inbox at both addresses, no logo or added footer, the reset link exactly as written, no tracking pixel. Then a real reset.
+- With it: the Privacy Policy (EN and AR) names Mailtrap for account emails and Resend no longer does; the 90 stop in section 7 is then only for codes and alerts; the "sent, resets" count leaves Resend.
+- Still shared: the reputation of commons.ae itself. Consider a subdomain for the digest before launch.
+
 ## 15. Decided (Claude), open to correction
 - 09:00 rather than the 07:00 example, so it follows the 08:00 backup and quiet hours.
 - Sender stays `digest@commons.ae`, as agreed; no subdomain now, because it doesn't fix the shared blocking (section 1).
