@@ -46,8 +46,8 @@ Applied 2026-12-29 in one transaction with its history row (`20261229230000_diga
 | Plan rows | Built as agreed? |
 |---|---|
 | 1 to 21, 23 | FOLLOWED |
-| 22, reviews saved | FOLLOWED: this file |
-| 24, live | FOLLOWED: see below |
+| 22, reviews saved | Not judged by the code review: this file |
+| 24, live | Not judged by the code review: see "Live" above |
 | Prior art, 7 rows | FOLLOWED; `digest_run_count` repeats the few lines of `digest_count`, because row 20 leaves that one unchanged |
 
 ## Evaluator
@@ -102,4 +102,4 @@ EVALUATOR: READY head=643a8154c432938e103f6ab8f21823e182332901 contract=38460132
 ## Merge evidence
 TIER: 3
 EVALUATOR: READY head=643a8154c432938e103f6ab8f21823e182332901 contract=38460132
-CODE-REVIEW: critical=0 high=0 head=b7cc681ef9dfccb997423f52b3604b3f9cc9bc37
+CODE-REVIEW: critical=0 high=0 head=0970115a4925861bd9cd97fceef6e7af5cc43eb9
