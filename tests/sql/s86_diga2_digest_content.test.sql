@@ -711,8 +711,10 @@ begin
 
   -- ================= row 10: it agrees with the app =================
   -- For You, for each reader. News lists every open event; nothing here is marked Seen
-  for n in 1..12 loop
-    u := pg_temp.s86_u(n); w := pg_temp.s86_m(u, 'W'); v := pg_temp.s86_app(u, 'jc_home_for_me()');
+  ids := '{}';
+  for n in 1..13 loop                                                                    -- 13 = the other community's admin
+    perform set_config('s86.c', case n when 13 then b else a end, true);
+    u := pg_temp.s86_u(least(n, 12)); ids := ids || u; w := pg_temp.s86_m(u, 'W'); v := pg_temp.s86_app(u, 'jc_home_for_me()');
     if v ? 'raised' or v -> 'failed' is distinct from '[]' then raise exception 'FAIL E40 For You: %', v; end if;
     select string_agg(x.kind || ' ' || x.ref, ', ' order by x.kind, x.ref) into e from (
       select l ->> 'kind' as kind, coalesce(l ->> 'ref', l ->> 'n') as ref from jsonb_array_elements(w -> 'sections') t, jsonb_array_elements(t -> 'lines') l
@@ -729,6 +731,7 @@ begin
     if n = 1 and (select count(distinct split_part(x, ' ', 1)) from regexp_split_to_table(e, ', ') x) is distinct from 6 then raise exception 'FAIL E42 the resident has six of the seven to compare: %', e; end if;
     k := k + 1;
   end loop;
+  if (select count(distinct x) from unnest(ids) x) is distinct from 13 then raise exception 'FAIL E41 % readers compared, not 13', cardinality(ids); end if;
   -- the phone's own last check, for every line the phone also tells. Everyone has every kind on and a device
   delete from jc_push_queue;
   insert into jc_push_subs (user_id, community_id, endpoint, p256dh, auth, lang)

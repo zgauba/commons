@@ -20,7 +20,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --parts) PARTS=$2; shift 2 ;; --residents) RESIDENTS=--residents; shift ;; --times) TIMES=1; shift ;; --probe) PROBE=1; shift ;;
   *) echo "run.sh: unknown option $1" >&2; exit 2 ;;
 esac; done
-MIN_CHECKS=7690      # the rehearsal of 2026-12-29 (DIG-a2). Raise it as the suite grows; lower it only when checks are removed on purpose
+MIN_CHECKS=8005      # the rehearsal of 2026-12-29 (DIG-a3). Raise it as the suite grows; lower it only when checks are removed on purpose
 MAX_SECONDS=900      # give up after 15 minutes, whatever is stuck
 SQL=$T/repo/tests/sql
 MIGRATIONS=$T/repo/supabase/commons/migrations
@@ -165,6 +165,7 @@ for p in "${parts[@]}"; do
   if [ "$code" = 3 ] && [ -n "$checks" ] && [ "$(echo "$errors" | wc -l | tr -d ' ')" = 1 ] && [ "$line" -gt "$finish" ] \
      && { [ "$checks" -gt 0 ] || [ "$p" = probe ]; }; then
     say "$p: $checks checks passed, $secs s"
+    [ "$p" = probe ] && sed -nE 's/^.*NOTICE:  (TIME .*)$/\1/p' "$T/probe.out" >&2   # a speed probe's result
     [ "$p" = probe ] || total=$((total + checks))
   else
     bad=1
