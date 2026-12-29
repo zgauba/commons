@@ -15,12 +15,14 @@
 var bAct = null;
 
 function bStatusText(c){ if (c.off_board === true && c.lent !== true) return jcT("mk_b_off_st"); return jcT(c.lent === true ? "mk_b_lent" : "mk_b_available"); }
-/* the label where a price would stand; none when my own item's state line (or its page's notice) says where it stands */
+/* the label where a price would stand. My own item: none when it is closed, and no "Available" when its state line (or its
+   page's notice) says it is hidden or paused; out with a neighbour is always said */
 function bLabelHtml(c, owner){
-  if (c.mine === true && ((c.state && c.state !== "open") || c.hidden === true || c.lending_lapsed === true || c.paused === true)) return '';
+  var out = c.lent === true || hObj(c.loan);
+  if (c.mine === true && ((c.state && c.state !== "open") || (!out && (c.hidden === true || c.lending_lapsed === true || c.paused === true)))) return '';
   var h = owner && hObj(c.loan) && homeLabel(c.loan.home);
   if (h) return labelHtml(jcFmt("mk_b_lent_to", { h: h }));
-  return labelHtml(bStatusText(c), c.lent === true || hObj(c.loan) || c.off_board === true ? "" : "good");
+  return labelHtml(bStatusText(c), out || c.off_board === true ? "" : "good");
 }
 function bDay(d){ return jcIsDate(d) ? jcDayText(d) : ""; }
 function bHome(h){ return homeLabel(h) || jcT("mk_b_someone"); }

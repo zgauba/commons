@@ -340,10 +340,12 @@ test("Mine: every state of my own Borrow items is said once, amber only where I'
   await open(page, backend({ borrow: true, listings: [
     mine(31, "Ladder", { loan: { id: LOAN(1), home: V40 } }), mine(32, "Drill", { loan: { id: LOAN(2) } }), mine(33, "Tent", { paused: true }),
     mine(34, "Saw", { hidden: true }), mine(35, "Cot", { lending_lapsed: true }), mine(36, "Pump", { state: "closed" }), mine(37, "Bike", { state: "removed" }),
+    mine(38, "Net", { hidden: true, loan: { id: LOAN(3), home: V40 } }),   // two at once: both are said
   ] }), { q: "?tab=mine" });
   await expect(page.locator("#mkMine li .ptbody")).toHaveText(["LadderLent to Villa 40Other", "DrillLentOther", "TentOtherPaused",
-    "SawOtherHidden: reported, waiting for an admin", "CotOtherHidden until you answer: still lending?", "PumpOtherClosed", "BikeOtherRemoved by an admin"]);
-  await expect(page.locator("#mkMine .seenout")).toHaveText([/^Hidden: reported/, /^Hidden until you answer/]);
+    "SawOtherHidden: reported, waiting for an admin", "CotOtherHidden until you answer: still lending?", "PumpOtherClosed", "BikeOtherRemoved by an admin",
+    "NetLent to Villa 40OtherHidden: reported, waiting for an admin"]);
+  await expect(page.locator("#mkMine .seenout")).toHaveText([/^Hidden: reported/, /^Hidden until you answer/, /^Hidden: reported/]);
 });
 
 test("Mine with nothing borrowed says so, and offers Lend Something", async ({ page }) => {
