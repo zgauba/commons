@@ -126,8 +126,32 @@ const buttonFaults = (width) => {
   return [...new Set(faults)];
 };
 
+// Labels (.chip, RB3-a row 7): whole, inside the page, and on one line unless longer than the box they sit in
+const labelFaults = (width) => {
+  const faults = [];
+  for (const c of document.querySelectorAll(".chip:not(.legend .chip)")) {
+    if (!c.checkVisibility({ visibilityProperty: true }) || !c.textContent.trim()) continue;
+    const say = (why) => faults.push(`${width}px label "${c.textContent.trim()}" ${why}`), box = c.getBoundingClientRect();
+    const r = document.createRange(); r.selectNodeContents(c);
+    const rects = [...r.getClientRects()].filter((x) => x.width > 1);
+    if (rects.some((x) => x.left < box.left - 0.5 || x.right > box.right + 0.5 || x.top < box.top - 1 || x.bottom > box.bottom + 1)) say("runs out of its shape");
+    if (box.left < -0.5 || box.right > width + 0.5) say("runs off the page");
+    for (let e = c.parentElement; e && e !== document.body; e = e.parentElement) {
+      const at = e.getBoundingClientRect();
+      if (getComputedStyle(e).overflowX !== "visible" && e.scrollWidth <= e.clientWidth + 1 && (box.left < at.left - 0.5 || box.right > at.right + 0.5)) say("is cut off");
+    }
+    if (box.height > 30) {                                                          // more than one line: only when one line can't fit
+      const p = c.parentElement, s = getComputedStyle(p), room = p.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), was = c.style.cssText;
+      c.style.cssText += ";white-space:nowrap;max-width:none;flex:none;position:absolute";
+      if (c.getBoundingClientRect().width <= room) say("breaks with room to spare");
+      c.style.cssText = was;
+    }
+  }
+  return [...new Set(faults)];
+};
+
 for (const lang of ["en", "ar"]) for (const row of [...SCREENS, ...ORGANIZER_SCREENS]) {
-  test(`every button label is one line (${lang}): ${row[0]}`, async ({ page }) => {
+  test(`every button label is one line, no label is cut off (${lang}): ${row[0]}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await drawScreen(page, expect, stubBackend, row, { lang });
     await page.evaluate(() => document.fonts.ready);
@@ -136,7 +160,7 @@ for (const lang of ["en", "ar"]) for (const row of [...SCREENS, ...ORGANIZER_SCR
       await page.setViewportSize({ width, height: 800 });
       await expect.poll(() => page.evaluate(() => document.documentElement.clientWidth)).toBe(width);
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-      faults.push(...await page.evaluate(buttonFaults, width));
+      faults.push(...await page.evaluate(buttonFaults, width), ...await page.evaluate(labelFaults, width));
       if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${row[0]}-${lang}-${width}.png`, fullPage: true });
     }
     expect(faults).toEqual([]);

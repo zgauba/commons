@@ -50,6 +50,7 @@ test("HV2c: one card per tier → exactly 4, missing → to-do → deadline → 
   await expect(missing.locator("b")).toHaveText("Biscuit");
   await expect(missing.locator(".meta")).toHaveText("Cat · Last seen: Near the souk · 2 h ago");
   await expect(missing.locator(".chip.miss")).toHaveText("Missing");
+  await expect(missing).toHaveCSS("border", "2px solid rgb(239, 123, 123)");         // the thick outline stays, in the full red (RB3-a)
   await expect(cards(page).nth(1).locator("b")).toHaveText("3 stray reports waiting");
   await expect(cards(page).nth(1).locator(".meta")).toHaveText("Community Cats · the oldest is from 30 h ago");
   await expect(cards(page).nth(2).locator(".meta")).toHaveText("Villa 12 hasn't signed up yet.");
@@ -276,7 +277,7 @@ for (const [lang, soon] of [["en", "Coming Soon"], ["ar", "قريباً"]]) {
     // the rebrand's neutral label, in both places (Zeeshan 2026-12-25: "in line with the latest branding")
     const [muted, line] = await page.evaluate(() => ["--jc-muted", "--jc-line"].map((v) => { const i = document.body.appendChild(document.createElement("i")); i.style.color = `var(${v})`; const c = getComputedStyle(i).color; i.remove(); return c; }));
     const CHIP = { fontSize: "12px", fontWeight: "700", paddingTop: "3px", paddingBottom: "3px", paddingLeft: "9px", paddingRight: "9px", color: muted,
-      borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: line, borderTopLeftRadius: "999px", backgroundColor: "rgba(0, 0, 0, 0)" };
+      borderTopWidth: "1px", borderTopStyle: "solid", borderTopColor: line, borderTopLeftRadius: "13px", backgroundColor: "rgba(0, 0, 0, 0)" };
     for (const at of ['#tiles [data-tile="bookings"]', '#explain li[data-x="bookings"]']) {
       expect(await look(at + " .chip", Object.keys(CHIP)), at).toEqual(Object.values(CHIP));
       await expect(page.locator(at + " .chip"), at).not.toHaveCSS("cursor", "pointer");

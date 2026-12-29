@@ -92,8 +92,8 @@
 
 /* Event looks (T5.2 PR 5a) — layer 3: the event page sets html[data-look] from the
    event's `look`; an events-list card carries its own data-look. "plain" = no overlay.
+   The logo stays green on every look (Zeeshan 2026-12-28): a look never sets --jc-wordmark or --jc-mark-*.
    Same guardrail: never the four signals. */
-[data-look]{ --jc-wordmark:var(--jc-accent); }   /* the name wears the event's colour, as before RBR */
 [data-look="halloween"]{
   --jc-bg:#15101c; --jc-surface:#201a2b; --jc-surface-2:#2b2338; --jc-line:#3a3150;
   --jc-accent:#f28c28; --jc-accent-ink:#1a0d00; --jc-brand-deep:#3a1f4d;
@@ -112,7 +112,6 @@
 /* Looks in light (LGT-b): a daytime event's page and every look's list card are light, in a deeper shade of the event's
    colour (≥ 4.5:1 on the three surfaces and under sand text: theme-colours.spec.js). Each stays clear of the warning amber
    (#8a5a00), which every gold turns into on sand. The pins keep the dark shade. */
-[data-theme="light"][data-look]{ --jc-wordmark:var(--jc-accent); }
 [data-theme="light"] [data-look="halloween"]{ --jc-accent:#a84f00; }
 [data-theme="light"] [data-look="haq_al_laila"]{ --jc-accent:#4f479c; }   /* its night sky: its gold in light is the warning amber */
 [data-theme="light"] [data-look="holiday_lights"]{ --jc-accent:#4f6414; }   /* its evergreen, for the same reason */
