@@ -197,7 +197,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 - The total is Resend's own number from the last reply, or our count if higher. The first digest of the day is sent alone, to learn it.
 - **Month:** digests stop at 2,700 of 3,000. 80 × 31 = 2,480, so this only bites when other email is heavy.
 - **Pace:** from 09:00 Abu Dhabi (after the 04:00 reset, the 07:00 end of quiet hours and the 08:00 backup), 5 every 10 minutes: 80 take 16 runs, the last at 11:30. Nothing starts after 12:00.
-- **Slow start** (2026-12-29): a limit on emails per morning, Daily and that day's Weekly together: 20 for two weeks (room for 140 weekly readers, or 20 daily ones), 40 for a week, 80 for a week, then none. Its reason now: `news.commons.ae` is a new sending address with no reputation. Proposed in the DIG-a4 outline, agreed with that contract. *Replaced: "at most 20 a day for two weeks (room for 140 readers), then 40, then 80", where 80 was the daily limit of normal sending.*
+- **Slow start** (2026-12-29): a limit on emails per morning, Daily and that day's Weekly together: 20 for two weeks (room for 140 weekly readers, or 20 daily ones), 40 for a week, 80 for a week, then none. Its reason now: `news.commons.ae` is a new sending address with no reputation. Built in DIG-a4, which counts mornings on which an email went out (14, then 7, then 7), not calendar weeks. *Replaced: "at most 20 a day for two weeks (room for 140 readers), then 40, then 80", where 80 was the daily limit of normal sending.*
 - **Launch day:** if everyone turns the email on at sign-up, codes alone could reach the limit. The 90 stop protects resets; the screen lets people finish and confirm later.
 - **Measured (rule 10):** App Health shows sent per kind, rolled over, failed, bounced, reported and blocked. The owner gets one phone notification a day at most, when anything rolls over or the total reaches 90. (ROADMAP proposed 80, but 80 is a normal full day.)
 
@@ -255,13 +255,15 @@ Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a 
 | **DIG-a1** Settings (`DIG-a1-contract.md`) | Off, Daily or Weekly, language, sections, the code, the link that stops it, what a bounce or spam report does, deletion, the switch per community. Its table "What each section will contain" is what a2 builds |
 | **DIG-a2** Content | What each section says for one person, daily and weekly. Read only |
 | **DIG-a3** The list and the stops (`DIG-a3-contract.md`) | Remove people from Resend's list; stop one person, or everyone after repeated reports or bounces; what the owner must be told; how long building takes |
-| **DIG-a4** Run (outline in `DIG-a3-contract.md`) | One morning's run: who is due, the weekday per reader, hand over readers, confirm each, finish, empty Resend again; the slow start; count emails |
+| **DIG-a4** Run (`DIG-a4-contract.md`) | One morning's run: who is due, the weekday per reader, hand over readers, confirm each, finish, empty Resend again; the slow start; count emails |
 
 **DIG-a2's contract needs a full row for each of:** the marker test (nobody sees what they may not see) · daily versus weekly content · nothing to say means no email.
 
-**Still owed later:** telling the owner (DIG-a3 writes down what, DIG-b tells) · the slow start (DIG-a4). The test that every notification kind has a digest decision is in DIG-a3.
+**Still owed later:** telling the owner (DIG-a3 and DIG-a4 write down what, DIG-b tells). The test that every notification kind has a digest decision is in DIG-a3.
 
 **DIG-b must also** (from DIG-a1's reviews): send a code only to the address `digest_code_new` returns with it · refuse a second code within a minute, for double taps · change nothing when a link is only opened, for Weekly and the language as well as for stopping · keep link codes out of function logs · check the signature of Resend's messages and pass on the event's own time · reach `digest_code_new`, which no API role can call, through a function for the server key only · decide what a new sign-up does after a bounce or spam report, since Off forgets it · keep code emails within the daily stop: `name+1@` and `name+2@` count as two addresses but are one mailbox.
+
+**DIG-b must also** (from DIG-a4): the list "Left for DIG-b" in `DIG-a4-contract.md`.
 
 **A restore from backup** doesn't bring back triggers on `auth.users`: `jc_users_offboard` and `jc_users_digest_moved` have to be made again from their migrations.
 
