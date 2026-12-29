@@ -130,6 +130,7 @@ test("tabs List · Map · My Bookings (List first); the precedence line; courts 
   const b = backend({ mine: [{ id: "m1", starts: at("2026-11-11", 18) }],
     others: [], blocks: [] });
   await open(page, b);
+  await expect(page.locator("#bkCourts")).toBeVisible();   // loaded: the notice is drawn again when the courts arrive
   await noticeWorks(page, "en");
   await expect(page.locator('[role="tab"]')).toHaveText(["List", "Map", "My Bookings"]);
   await expect(page.locator("#bktab-list")).toHaveAttribute("aria-selected", "true");
@@ -355,6 +356,7 @@ for (const [lang, line, none] of [["en", "Earlier today (15)", "No times left to
 test("the short notice takes at most two lines at 320 px, English and Arabic", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await open(page, backend());
+  await expect(page.locator("#bkCourts")).toBeVisible();   // loaded: the notice is drawn again when the courts arrive
   for (const lang of ["en", "ar"]) {
     await expect(page.locator("#bkWhy")).toHaveText(NOTICE[lang][0]);
     const lines = await page.locator("#bkWhy > span").evaluate((s) => s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight));
