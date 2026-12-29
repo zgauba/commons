@@ -301,6 +301,18 @@ begin
   if pg_temp.s83_who('admin_moderation') is distinct from array[ca, a2] or exists (select 1 from jc_push_queue where kind = 'admin_moderation' and (ref <> '' or not_before <> now())) then
     raise exception 'FAIL P29f 10 pets → admins: %', pg_temp.s83_who('admin_moderation'); end if;
   k := k + 2;
+  -- the other trigger: 19 sightings hidden or shown again nothing, the 20th → community admins, at once
+  delete from jc_push_queue where kind = 'admin_moderation'; delete from jc_admin_log where community_id = 'testville84' and action in ('pet_archive', 'pet_restore');
+  update jc_admin_notices set resolved_at = now() where community_id = 'testville84' and resolved_at is null;
+  insert into jc_admin_log (community_id, action, at) select 'testville84', case when g % 2 = 0 then 'sighting_hide' else 'sighting_unhide' end, now() - interval '2 hours' from generate_series(1, 19) g;
+  perform jc_moderation_alert();
+  if pg_temp.s83_who('admin_moderation') <> '{}' then raise exception 'FAIL P29h 19 sightings'; end if;
+  insert into jc_admin_log (community_id, action, at) values ('testville84', 'sighting_hide', now() - interval '2 hours');
+  perform jc_moderation_alert();
+  if pg_temp.s83_who('admin_moderation') is distinct from array[ca, a2] or exists (select 1 from jc_push_queue where kind = 'admin_moderation' and (ref <> '' or not_before <> now())) then
+    raise exception 'FAIL P29i 20 sightings → admins: %', pg_temp.s83_who('admin_moderation'); end if;
+  delete from jc_admin_log where community_id = 'testville84' and action in ('sighting_hide', 'sighting_unhide');
+  k := k + 2;
 
   -- ================= row 2: only the people entitled =================
   -- at queuing: shown above (the resident, the Pets organizer, testville84b's admin have all eight on and got none).
