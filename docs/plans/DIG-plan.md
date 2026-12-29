@@ -8,6 +8,8 @@ Marks: **[V]** verified in the linked page or in this repo · **[I]** inference 
 
 ## 1. The weakest part: the digest shares one Resend account with password resets
 
+**Changed 2026-12-29: password resets go through Mailtrap now** (section 14, live). So a blocked address or a closed account at Resend no longer stops a reset. What is still at risk: the digest itself, its codes, the feedback and alert emails, and the good name of commons.ae. The rest of this section is as written on 2026-12-28, when resets still went through Resend.
+
 A digest that annoys people can stop password resets for everyone, or for one person without anyone noticing.
 
 | Fact | Source |
@@ -17,7 +19,7 @@ A digest that annoys people can stop password resets for everyone, or for one pe
 | An address that hard-bounces or reports spam is blocked for the **whole account**, "across all your domains and subdomains". That resident then gets **no password reset either** | [V] [suppressions](https://resend.com/docs/dashboard/emails/email-suppressions) |
 | So a separate subdomain protects the domain's reputation but **not** against these two. A second free account to get around limits is forbidden | [V] same pages |
 
-**What the plan does about it:** confirmed addresses only; one-tap unsubscribe; a slow start; one spam report turns that person's digest off and tells the owner, a second within 30 days holds every digest; blocked addresses show in App Health with the steps to unblock. It lowers the risk, it does not remove it. The full cure is a second sender for the digest: decision 3.
+**What the plan does about it:** confirmed addresses only; one-tap unsubscribe; a slow start; one spam report pauses that person's digest and tells the owner, a second within 30 days holds every digest; blocked addresses show in App Health with the steps to unblock. It lowers the risk, it does not remove it. The full cure is a second sender for the digest: decision 3.
 
 **Second weakest:** on an iPhone, links in an email open in Safari, not in the installed Commons app, and Safari usually isn't signed in there (`docs/architecture.md`, gap 18). So each line must be useful without tapping, and stopping the email or changing its language must work without signing in.
 
@@ -35,15 +37,17 @@ A digest that annoys people can stop password resets for everyone, or for one pe
 
 ### 2a. Daily or weekly, through Broadcasts (2026-12-29; where another section differs, this one wins)
 
-Replaces the "How often", "Which Resend product" and "What it is built from" rows above, the 80-a-day pacing in section 7 and the weekday in sections 5 and 6.
+Replaces the "How often", "Which Resend product" and "What it is built from" rows above, and the 80-a-day pacing in section 7.
+
+**The weekday is back** (Zeeshan 2026-12-29: "shouldn't we randomly assign the day for the weekly to help spread things out?"). Each weekly reader gets their own weekday, given evenly: the one with the fewest weekly readers, on a tie the soonest. They keep it, and see it on the settings screen and in the footer. So the weekday in sections 4, 5, 6 and 9 holds again. Replaced: "one fixed morning, the same for everyone", which this section said earlier the same day. Details: the DIG-a4 outline in `DIG-a3-contract.md`.
 
 | | Daily | Weekly |
 |---|---|---|
-| Covers | Today, tomorrow, and what is new since yesterday's | The next 7 days and everything still waiting |
+| Covers | Today, tomorrow, and what is new since yesterday's | The next 7 days, from the reader's own day, and everything still waiting |
 | Still waiting (parcel, borrow request) | Once, the first morning | Each week |
 | Nothing to say | No email | No email |
-| Arrives | Every morning | One fixed morning, the same for everyone |
-| Resend segment | One | One (the free plan has 3) |
+| Arrives | Every morning | On the reader's own weekday, in the morning |
+| Resend segment | One | One, filled each morning with that day's readers (the free plan has 3) |
 
 **The setting:** Off, Daily or Weekly. Off is the default; Weekly is preselected when someone turns it on. One or the other, never both. The footer has "Get This Weekly Instead" in the daily one.
 
@@ -55,17 +59,17 @@ Replaces the "How often", "Which Resend product" and "What it is built from" row
 
 | Consequence | |
 |---|---|
-| Limits | Up to 1,000 contacts, no daily count [V]. The 100 a day stays free for resets, codes and feedback, so the 80 stop goes; the 90 stop for codes and feedback stays |
+| Limits | Up to 1,000 contacts, no daily count [V]. The 100 a day stays free for codes and feedback, so the 80 stop goes; the 90 stop for codes and feedback stays |
 | Speed | At 10 requests a second, 1,000 readers take about 2 minutes for updates and 2 for emptying, more with the segment changes [I] |
 | Gap between building and sending | Minutes. Something withdrawn in that gap can still appear, unlike normal sending. Links open the live page |
 | The key | Needs contacts and Broadcasts, so a send-only key is not enough. It can do anything in the account: Vault only, read by one function, security review |
 | Privacy | Resend holds a list of readers' addresses, and their sections for minutes on the contact and 30 days in the sent email. The policy lines in section 5 must say so |
 | Unsubscribe | Resend's link stops it at Resend. A webhook must switch the setting off in Commons too, or the app would say On |
-| Resets | Section 1 is unchanged: one spam report or bounce still blocks that address for resets. Hence Amazon |
+| Resets | Not touched by the digest: they go through Mailtrap since 2026-12-29 (section 14). *Replaced: "one spam report or bounce still blocks that address for resets. Hence Amazon"* |
 
 **Still to check in DIG-a:** what Resend's unsubscribe page and the mail app's own button do; the webhook for an unsubscribe; whether removing a reader from a segment while a Broadcast is sending drops them; whether the bounce and spam limits count Broadcasts the same way.
 
-**Amazon later:** SES has no Broadcasts, so moving there means normal sending, one email per person. The section builder and texts are written so that only the last step changes.
+**Amazon later:** *replaced 2026-12-29: resets moved to Mailtrap instead, and the digest stays on Resend (section 14). Amazon is only the second backup for resets.* As written before: SES has no Broadcasts, so moving there means normal sending, one email per person. The section builder and texts are written so that only the last step changes.
 
 ### Broadcasts or normal sending
 
@@ -126,7 +130,7 @@ Look: the one approved for the feedback email (`docs/brand.md` "Email"), which r
 
 | | English | Arabic (draft) |
 |---|---|---|
-| Sender · Reply-To | `Commons <digest@commons.ae>` · `hello@commons.ae` | the same |
+| Sender · Reply-To | `Commons <digest@news.commons.ae>` · `hello@commons.ae` | the same |
 | Subject | Your week on Commons: 4 updates | أسبوعك في كومنز: التحديثات (4) |
 | Heading | Your week on Commons | أسبوعك في كومنز |
 | Example line | **Sat 24 Jan, 17:00** Tennis court, your booking | **السبت 24 يناير، 17:00** ملعب التنس، حجزك |
@@ -149,7 +153,7 @@ Look: the one approved for the feedback email (`docs/brand.md` "Email"), which r
 | `jc_digest_codes` | Account, scrambled 6-digit code, address fingerprint, tries | Until used, 24 hours at most |
 | `jc_digest_queue` | A random id, account, due date, attempts. **No content** | Deleted as each one finishes; 7 days at most |
 | `jc_email_days` | Per UTC day: how many of each kind, rolled over, failed, bounced, reported. No people | 90 days |
-| `jc_email_events` | Ids of Resend's messages already handled, so none counts twice | 3 days (Resend retries for about 28 hours [V] [retries](https://resend.com/docs/webhooks/retries-and-replays)) |
+| `jc_email_events` (built in DIG-a3 as `jc_digest_mail_events`) | Ids of Resend's spam reports and bounces, so none counts twice. No person | 32 days: the 30 the count for everyone looks back, plus 2 for late messages. *Replaced 2026-12-29: "3 days"*, which covered only Resend's own repeats (about 28 hours [V] [retries](https://resend.com/docs/webhooks/retries-and-replays)) |
 
 - Never stored: the email itself, who opened it, what was clicked. Nightly backups hold these rows as long as backups are kept.
 - **Outside Commons:** Resend keeps each email and its content for 30 days, and a blocked address until someone removes it. Deleting an account cannot recall those 30 days, so the policy says so.
@@ -179,6 +183,8 @@ Three Edge Functions, each doing one thing: `jc-email-send` (one-time timer code
 
 ## 7. Sending within the limit; resets never held
 
+**Changed 2026-12-29:** resets go through Mailtrap, and the digest through Broadcasts, which have no daily count. So the 80 stop is gone, and the 90 stop only protects codes and alerts. The rest is as written on 2026-12-28.
+
 Password resets go from Supabase straight to Resend. We can't queue or see them, so the only way never to hold one is to leave room. Invites are links, not emails (answer of 2026-11-17), so there are none to hold.
 
 | Email | Stops when the day's total reaches | If stopped |
@@ -191,7 +197,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 - The total is Resend's own number from the last reply, or our count if higher. The first digest of the day is sent alone, to learn it.
 - **Month:** digests stop at 2,700 of 3,000. 80 × 31 = 2,480, so this only bites when other email is heavy.
 - **Pace:** from 09:00 Abu Dhabi (after the 04:00 reset, the 07:00 end of quiet hours and the 08:00 backup), 5 every 10 minutes: 80 take 16 runs, the last at 11:30. Nothing starts after 12:00.
-- **Slow start:** at most 20 a day for two weeks (room for 140 readers), then 40, then 80.
+- **Slow start** (2026-12-29): a limit on emails per morning, Daily and that day's Weekly together: 20 for two weeks (room for 140 weekly readers, or 20 daily ones), 40 for a week, 80 for a week, then none. Its reason now: `news.commons.ae` is a new sending address with no reputation. Proposed in the DIG-a4 outline, agreed with that contract. *Replaced: "at most 20 a day for two weeks (room for 140 readers), then 40, then 80", where 80 was the daily limit of normal sending.*
 - **Launch day:** if everyone turns the email on at sign-up, codes alone could reach the limit. The 90 stop protects resets; the screen lets people finish and confirm later.
 - **Measured (rule 10):** App Health shows sent per kind, rolled over, failed, bounced, reported and blocked. The owner gets one phone notification a day at most, when anything rolls over or the total reaches 90. (ROADMAP proposed 80, but 80 is a normal full day.)
 
@@ -210,11 +216,11 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 | `401` or `403` | Stop everything; owner told |
 | `400`, bad content | That one is dropped and logged by kind of error, never with its content |
 | Permanent bounce, or "blocked" | Digest paused for that person; a card in the app: "We couldn't email you. Check your address." |
-| Spam report | Digest off for that person; owner told. A second within 30 days holds all digests until the owner resumes |
-| Bounces reach 3% over 30 days, and at least 3 | All digests held; owner told |
+| Spam report | Digest **paused** for that person, until they confirm again; owner told. *Replaced: "digest off"; built as paused in DIG-a1.* A second within 30 days holds all digests until the owner resumes. Resuming doesn't restart the 30-day count |
+| Three bounces within 30 days (DIG-a3); from DIG-a4 also at least 3% of the emails sent | All digests held; owner told |
 | Address changed since confirming | Paused; the app asks to confirm the new one |
 
-- Each person gets at most one digest in any 6 days, whatever goes wrong.
+- Weekly: at most one digest in any 6 days, whatever goes wrong (6, because a failed one comes a day later while the next keeps its day). Daily: at most one a morning. *Replaced 2026-12-29: "each person gets at most one digest in any 6 days", from before there was a daily one.*
 - Gmail doesn't pass spam reports on ([V] [suppressions](https://resend.com/docs/dashboard/emails/email-suppressions)), so "no reports" doesn't mean nobody reported us.
 - Unblocking an address is by hand in Resend for now. Automating it needs a key that can do anything in the account; not worth it at this size.
 
@@ -236,29 +242,30 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 | Slice | What | Needs | Proof |
 |---|---|---|---|
 | **DIG-0** First test | Part B passed 2026-12-29; part A moves to DIG-b | Zeeshan's go | Results table here; pictures from Gmail and Apple Mail, light and dark, EN and AR; test contacts and key deleted |
-| **DIG-a** Database | Tables, settings, codes, section rules, queue, counts. Nothing can send | NTF-c live; DIG-0 | New SQL slice on the rehearsal copy: the marker test, each stop level, one per 6 days, deletion; database and security reviews; live compared before and after |
+| **DIG-a** Database | Tables, settings, codes, section rules, queue, counts. Nothing can send | NTF-c live; DIG-0 | New SQL slice on the rehearsal copy: the marker test, each stop level, one weekly per 6 days and one daily per morning, deletion; database and security reviews; live compared before and after |
 | **DIG-b** Sender | Three functions, the texts, the 90 stop in the two existing jobs. Deployed, switched off | DIG-a | `tests/email/` in CI: exact EN and AR text for the made-up readers, every failure row in section 8, forged webhook refused, opening the link stops nothing; security review |
 | **DIG-c** App | Settings, sign-up box, `/email/` page, App Health, Help, Privacy Policy | DIG-b | Browser specs EN and AR, Chromium and WebKit; pictures at 320 and 375 px; accessibility, Help and legal specs |
 | **DIG-d** Trial | On in `e2e` for our own accounts, two weekly rounds, then on for Jubail at the launch gate | DIG-c; go for Resend's bounce and spam test addresses | Two rounds arrive on the right day; every line compared with the app; a bounce and a spam report handled; a password reset arrives on a digest day; Unsubscribe pressed in Gmail and Apple Mail |
 
 Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a time with NTF and NTK.
 
-### DIG-a ships in three parts (2026-12-29)
+### DIG-a ships in four parts (2026-12-29; three until DIG-a3 was split)
 | Part | Holds |
 |---|---|
 | **DIG-a1** Settings (`DIG-a1-contract.md`) | Off, Daily or Weekly, language, sections, the code, the link that stops it, what a bounce or spam report does, deletion, the switch per community. Its table "What each section will contain" is what a2 builds |
 | **DIG-a2** Content | What each section says for one person, daily and weekly. Read only |
-| **DIG-a3** Run | One morning's run: start, hand over readers, confirm each, finish, empty Resend again; remove people from Resend's list; count emails; stop everything after repeated reports or bounces |
+| **DIG-a3** The list and the stops (`DIG-a3-contract.md`) | Remove people from Resend's list; stop one person, or everyone after repeated reports or bounces; what the owner must be told; how long building takes |
+| **DIG-a4** Run (outline in `DIG-a3-contract.md`) | One morning's run: who is due, the weekday per reader, hand over readers, confirm each, finish, empty Resend again; the slow start; count emails |
 
 **DIG-a2's contract needs a full row for each of:** the marker test (nobody sees what they may not see) · daily versus weekly content · nothing to say means no email.
 
-**Still owed later:** the owner is told after a spam report · the slow start · a test that every notification kind has a digest decision.
+**Still owed later:** telling the owner (DIG-a3 writes down what, DIG-b tells) · the slow start (DIG-a4). The test that every notification kind has a digest decision is in DIG-a3.
 
 **DIG-b must also** (from DIG-a1's reviews): send a code only to the address `digest_code_new` returns with it · refuse a second code within a minute, for double taps · change nothing when a link is only opened, for Weekly and the language as well as for stopping · keep link codes out of function logs · check the signature of Resend's messages and pass on the event's own time · reach `digest_code_new`, which no API role can call, through a function for the server key only · decide what a new sign-up does after a bounce or spam report, since Off forgets it · keep code emails within the daily stop: `name+1@` and `name+2@` count as two addresses but are one mailbox.
 
 **A restore from backup** doesn't bring back triggers on `auth.users`: `jc_users_offboard` and `jc_users_digest_moved` have to be made again from their migrations.
 
-**Weekly morning:** Monday recommended, Zeeshan to confirm.
+**Weekly morning:** each reader has their own weekday, given evenly (Zeeshan 2026-12-29, section 2a). *Replaced: "Monday recommended, Zeeshan to confirm".*
 
 **Where the code differs from this plan** (found while writing DIG-a1; DIG-a2 settled 1 to 7, see `DIG-a2-contract.md`):
 1. Events don't store when sign-ups opened. "Sign-ups opened, new" needs a small column in DIG-a2: `jc_events.signups_opened_at`.
@@ -268,8 +275,8 @@ Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a 
 5. "Someone saw your pet": the phone skips your own sighting; For You doesn't, and shows 24 hours only. Use the phone's rule.
 6. For You counts full-home requests (`over_cap`) for Events organizers, who can't open them. The digest shows them to community admins only.
 7. The rules for events, bookings, pets and parcels still sit inside `jc_push_claim` and `jc_home_for_me`. DIG-a2 extracts nothing and compares with the real functions in a test (`s86`).
-8. Turning off, or deleting an account, must also delete the contact at Resend. DIG-a3 needs a small list of contact ids for that.
-9. Section 5's policy lines still describe a weekly email with a weekday. It is Daily or Weekly; `LAUNCH-legal-help.md` P3 has the current facts.
+8. Turning off, or deleting an account, must also delete the contact at Resend. DIG-a3 builds the list of contact ids for that.
+9. Section 5's policy lines describe only a weekly email. It is Daily or Weekly, and Weekly has a weekday again, which DIG-a4 adds. `LAUNCH-legal-help.md` P3 has the facts of what is live; DIG-a4 adds the weekday there.
 
 **What it needs from NTF-c** (its contract isn't in this checkout yet):
 1. The final kinds in `jc_push_kinds`, each with section and admin role, including new member, Cats and admin kinds.
@@ -325,7 +332,7 @@ One Broadcast, invented content, three of our own contacts, scheduled 6 minutes 
 All three went to the inbox (the Gmail copies labelled Updates), the cards look right in Apple Mail, and each person got their own content (Zeeshan, 2026-12-29).
 The test contacts, values and segment are deleted; a sent Broadcast can't be, so one line stays in Resend's history.
 
-**So: daily or weekly, the reader's choice, through Broadcasts.** Section 2a has the design. Section 1 (one account shared with password resets) is unchanged, and matters more with a daily email.
+**So: daily or weekly, the reader's choice, through Broadcasts.** Section 2a has the design. Section 1 mattered more with a daily email, so password resets moved to Mailtrap the same day (section 14).
 
 ## 12. Premortem: it is three months on and this went wrong
 
@@ -333,7 +340,7 @@ The test contacts, values and segment are deleted; a sent Broadcast can't be, so
 |---|---|---|
 | Resend paused the account; nobody could reset a password | Section 1; decision 3 | The daily canary doesn't cover this: DIG-b adds "last email accepted" to App Health |
 | A resident got another home's booking or parcel | Section 3: one rule, checked at sending, marker test | Marker test in the SQL suite, every change |
-| One person got the same email twice, or 80 people did | Repeat key; one per 6 days in the database | Count per day |
+| One person got the same email twice, or 80 people did | Repeat key; one weekly per 6 days and one daily per morning, in the database | Count per day |
 | It silently stopped sending | Queue older than a day turns App Health red | `jc_health`, which the canary already reads |
 | Everyone's landed in spam | Slow start; confirmed addresses; text part; no tracking | Ask the trial readers; no tool tells us |
 | It was dull, so people reported it | "Nothing to say, no email"; only open items; 5 lines a section | Turn-offs per week (a number only) |
@@ -365,7 +372,8 @@ Broadcasts. **It passed on 2026-12-29:** section 2a.
 Part B of the first test is done. Part A (look, Arabic, password reset on the same day) runs with the real layout in DIG-b.
 
 **Answered (Zeeshan 2026-12-29: "as recommended"):** 2: no names or home numbers. 3: apply to Amazon now as the second sender. 4: the footer
-address as written above. 5: all sections ticked, shown before anything is sent. Decision 1 is replaced by daily or weekly, the reader's choice (2a).
+address as written above. 5: all sections ticked, shown before anything is sent. Decision 1 is replaced by daily or weekly, the reader's choice (2a);
+its other half, a weekday Commons picks for each weekly reader, was agreed later the same day (2a).
 
 **Changed 2026-12-29 (Zeeshan: "lets switch password reset to mailtrap so we mitigate the spam risk"); replaces decision 3 and every "Amazon later"
 line above:** the digest stays on Resend and **password resets move to Mailtrap**, so a spam report or a blocked account at Resend can't stop a reset.
@@ -379,7 +387,7 @@ line above:** the digest stays on Resend and **password resets move to Mailtrap*
 
 ## 15. Decided (Claude), open to correction
 - 09:00 rather than the 07:00 example, so it follows the 08:00 backup and quiet hours.
-- Sender stays `digest@commons.ae`, as agreed; no subdomain now, because it doesn't fix the shared blocking (section 1).
+- Sender: `digest@news.commons.ae`, its own domain at Resend (Zeeshan set it up 2026-12-29, section 14). It keeps the digest's reputation apart from commons.ae; it doesn't fix the blocking per account (section 1). *Replaced: "sender stays `digest@commons.ae`, no subdomain now".*
 - "Change Language" and "Stop" work without signing in; "Choose What's In It" needs sign-in.
 - One digest per person, not per home: two adults in a home may both get one.
 

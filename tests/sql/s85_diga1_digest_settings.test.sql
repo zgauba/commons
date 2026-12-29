@@ -61,7 +61,7 @@ begin
   if (select count(*) from jc_communities where id like 'testville85%' and digest_on is false) is distinct from 2 then raise exception 'FAIL D02 on in a new community'; end if;
   select array_agg(p.oid::regprocedure::text) into fns from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname in ('public', 'jc_private') and (p.proname like '%digest%' or p.proname = 'records_retention');
-  if cardinality(fns) is distinct from 24 then raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten and the clean-up: %', fns; end if;
+  if cardinality(fns) is distinct from 34 then raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten and the clean-up: %', fns; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p
    where p.oid::regprocedure::text = any (fns) and p.prosrc ~* '\mnet\.|http|\mvault\.|\mcron\.|\mdblink|\mcopy\M|\mpg_notify\M';
   if e is not null then raise exception 'FAIL D04 can reach the outside: %', e; end if;
@@ -192,7 +192,7 @@ begin
     e := concat_ws(' ', case when has_function_privilege('anon', r.oid, 'execute') then 'anon' end, case when has_function_privilege('authenticated', r.oid, 'execute') then 'member' end,
                         case when has_function_privilege('service_role', r.oid, 'execute') then 'server' end);
     if e is distinct from (case when r.proname in ('jc_digest_get', 'jc_digest_save', 'jc_digest_confirm', 'jc_digest_off') then 'member'
-                               when r.proname in ('jc_digest_link', 'jc_digest_event') then 'server' else '' end) then raise exception 'FAIL D28 % can be called by: %', r.proname, e; end if;
+                               when r.proname in ('jc_digest_link', 'jc_digest_event', 'jc_digest_contacts_due', 'jc_digest_contacts_done', 'jc_digest_contacts_seen', 'jc_digest_mail') then 'server' else '' end) then raise exception 'FAIL D28 % can be called by: %', r.proname, e; end if;
     k := k + 1;
   end loop;
   for r in select t, ro, pr from unnest(array['jc_digest_prefs', 'jc_digest_counts', 'jc_digest_asks']) t, unnest(array['anon', 'authenticated', 'service_role']) ro,

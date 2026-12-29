@@ -856,8 +856,8 @@ No switch.
       over 2,000 characters in Arabic; change one value after scheduling, to see which version arrives.
     - **Daily or weekly, the reader's choice** (Zeeshan 2026-12-29: "if it works we can go to daily digest" and "maybe we give people
       the option of a daily digest or a weekly digest"). Depends on the Broadcast test: if it passes, offer both; if it fails, weekly
-      only (normal sending's 80 a day). Claude recommends: Weekly preselected, one choice per person, switchable any time; all weekly
-      readers on one day (Broadcasts need no staggering, and the free plan has 3 segments). Daily = today, tomorrow and what is new since
+      only (normal sending's 80 a day). Claude recommends: Weekly preselected, one choice per person, switchable any time; each weekly
+      reader on their own weekday, shared out evenly (Zeeshan 2026-12-29; replaces "all on one day"; `DIG-a3-contract.md`, outline of DIG-a4). Daily = today, tomorrow and what is new since
       yesterday; an item still waiting is not repeated every day. Weekly = the next 7 days and what still waits.
     - Whatever the sender, clean up text residents typed (listing titles, pet names) before it goes into an email.
     - **Count check instead of a nightly job** (Zeeshan asked for one): Resend returns the running count with each email sent through
