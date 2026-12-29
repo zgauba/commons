@@ -70,6 +70,7 @@ All proofs are in the new SQL slice `s86` on the rehearsal copy, unless another 
 | 17 | Post-merge: live matches the repo; the digest switch is off in every community and no digest settings are stored; the new column is empty for every event not opened since; still 18 scheduled jobs | `compare_live.sh` PASS before (with `--without`) and after; a read-only count on live | |
 
 Re-agreed 2026-12-29 (self): #13: 83 of the 85 earlier test files pass unchanged. The other two hold exact lists of what exists, which row 11's trigger and this part's functions must join: `s60` E81 gains the one trigger by name, `s85` D03 goes from 14 to 24 functions. Both checks stay exact, and nothing else in either file changes. 0 changed and 0 missing functions stands.
+Re-agreed 2026-12-29: #13: the same change, accepted by Zeeshan ("Merge both", in answer to "Do you accept … the two test-file edits").
 
 Screens to match: no screen changes.
 
