@@ -61,6 +61,24 @@ test("renamed: bar, hub card, page heading, browser title — EN and AR, title f
   await expect.poll(() => barLabels(page)).toEqual(["Commons", "Events", "Sports", "My Home"]);
   await expect(page.locator("#tabbar a[data-tab=bookings] span")).toHaveAttribute("dir", "auto");
   await expect(page.locator("#tiles .tile b")).toHaveText(["What's On", "Island Sports", "Pets of Jubail", "The Community"]);
+  await page.setViewportSize({ width: 390, height: 800 });
+  const tile = (k) => page.locator(`#tiles [data-tile="${k}"]`).evaluate((n) => {
+    const r = document.createRange(); r.selectNodeContents(n.querySelector("b"));
+    const c = [...r.getClientRects()], i = n.querySelector(".ico").getBoundingClientRect();
+    return { lines: new Set(c.map((x) => Math.round(x.top))).size, below: c[0].top >= i.bottom, words: n.querySelector("b").textContent };
+  });
+  expect(await tile("bookings")).toMatchObject({ lines: 1, below: false });
+  b.st.labels = { bookings: { title: { en: "Sports and Courts" } }, events: { title: { en: "Gatherings and Celebrations in Our Homes" } } };
+  await page.reload();
+  await expect(page.locator('#tiles [data-tile="bookings"] b')).toHaveText("Sports and Courts");
+  expect(await tile("bookings")).toMatchObject({ lines: 1, below: true });          // RB3-b: too long beside its icon, whole below it
+  const long = await tile("events");                                               // longer than a line: on, between words
+  expect(long.lines).toBeGreaterThan(1);
+  expect(await page.locator('#tiles [data-tile="events"] b').evaluate((n) => {
+    const t = n.firstChild, top = (i) => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); return Math.round(r.getBoundingClientRect().top); };
+    return [...t.data].filter((c, i) => i && /\S/.test(c) && /\S/.test(t.data[i - 1]) && top(i) !== top(i - 1)).length;
+  })).toBe(0);
+  b.st.labels = SPORTS;
 
   await page.goto("bookings/");
   await expect(page.locator("h1")).toHaveText("Island Sports");

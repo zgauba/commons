@@ -18,6 +18,13 @@ function jcCardHtml(o){
     '</span></button></li>';
 }
 
+/* Date tile (design.md "Date tile"): month over day, for a community date "YYYY-MM-DD" (jcDateOf). For the eye only: the
+   screen always writes the full date beside it too, so a screen reader skips the tile. */
+function jcDateTileHtml(d){
+  return '<span class="jctile datetile" aria-hidden="true"><span class="mon">' + esc(jcDayText(d, { weekday: undefined, day: undefined })) +
+    '</span><span class="day">' + Number(d.slice(8)) + '</span></span>';
+}
+
 /* Hero header on a thing's own page: photo beside the name.
    o: { photoHtml; name; afterNameHtml — e.g. an Admin button; meta — the "Kind · Status" line; chipsHtml } */
 function jcHeroHtml(o){

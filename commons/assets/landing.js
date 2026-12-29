@@ -190,9 +190,12 @@ function renderRoleNotes(){
    "Coming Soon" chip and aren't links (Q3); Cats, Marketplace and Borrow are hidden while off. */
 function hubPath(key){ return key === "borrow" ? "marketplace/?tab=borrow" : key + "/"; }
 function soonHtml(){ return '<span class="chip soon">' + esc(jcT("coming_soon")) + '</span>'; }   /* a section that is off: its tile and its row */
+function tileInner(icon, name, line){
+  return '<span class="row1">' + jcIcon(icon, 20) + '<b dir="auto">' + esc(name) + '</b></span><small>' + esc(jcT(line)) + '</small>';
+}
 function tileHtml(key, enabled){
-  var inner = '<span class="row1">' + jcIcon(key, 24) + (enabled ? '' : soonHtml()) + '</span>' +
-    '<b dir="auto">' + esc(jcModTitle(key)) + '</b><small>' + esc(jcT("hv2_tile_" + key)) + '</small>';
+  /* Cats: the bottom bar's name; "Community Cats" is too long beside its icon (RB3-b) */
+  var inner = tileInner(key, key === "cats" ? jcModName(key) : jcModTitle(key), "hv2_tile_" + key) + (enabled ? '' : soonHtml());
   return '<li data-tile="' + esc(key) + '">' + (enabled ? '<a class="tile" href="' + esc(hubPath(key)) + '">' + inner + '</a>'
                                                        : '<div class="tile off">' + inner + '</div>') + '</li>';
 }
@@ -238,6 +241,8 @@ function loadForYou(){
 }
 function fyList(x){ return Array.isArray(x) ? x.filter(function(i){ return i && typeof i === "object"; }) : []; }
 function fyStr(x){ return typeof x === "string" ? x : ""; }
+/* an event card's muted line: the full date first, because its date tile is for the eye only */
+function fyDated(day, line){ return [day ? jcDayText(day) : "", line].filter(Boolean).join(" · "); }
 /* the cards, in tier order (missing → to-do → deadline → booking), coalesced within a kind, cut to 4 */
 function forYouCards(d, failed){
   var cards = [], cfg = cfgFor(hubCommunity), today = jcTzToday(cfg), tomorrow = jcDateAdd(today, 1);
@@ -250,10 +255,9 @@ function forYouCards(d, failed){
     var f = mi.first, sp = JC_STRINGS.en["pt_sp_" + f.species] ? jcT("pt_sp_" + f.species) : "";
     card(mi.n === 1
       ? { cls: "missing", ic: "pets", k: "hv2_k_missing", t: fyStr(f.name), href: "pets/?pet=" + encodeURIComponent(fyStr(f.id)),
-          m: [sp, f.note ? jcFmt("hv2_missing_note", { x: f.note }) : "", jcAgo(f.since)].filter(Boolean).join(" · "),
-          chip: '<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>' }
+          m: [sp, f.note ? jcFmt("hv2_missing_note", { x: f.note }) : "", jcAgo(f.since)].filter(Boolean).join(" · ") }
       : { cls: "missing", ic: "pets", k: "hv2_k_missing", t: jcFmt("hv2_missing_n", { n: mi.n }), href: "pets/",
-          m: jcFmt("hv2_missing_n_m", { x: fyStr(f.name) }), chip: '<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>' });
+          m: jcFmt("hv2_missing_n_m", { x: fyStr(f.name) }) });
   }
   var out = inbOn(d) ? [] : fyList(d.seen_out).filter(function(x){ return typeof x.name === "string" && jcAgo(x.at); });
   if (out.length === 1) card({ cls: "seen", ic: "pets", k: "hv2_k_seen", t: jcFmt("hv2_seen_1", { n: out[0].name }), m: jcAgo(out[0].at),
@@ -300,19 +304,18 @@ function forYouCards(d, failed){
   var ev = inbOn(d) ? null : d.event;
   if (ev && typeof ev === "object" && ev.n > 0 && !(ev.first && typeof ev.first === "object")) failed.push("event_shape");
   if (ev && typeof ev === "object" && ev.n > 0 && ev.first && typeof ev.first === "object") {
-    var e = ev.first, title = fyStr(jcLang() === "ar" && e.title_ar ? e.title_ar : e.title_en), day = e.starts_at ? jcDayText(jcDateOf(e.starts_at, cfg)) : "";
+    var e = ev.first, title = fyStr(jcLang() === "ar" && e.title_ar ? e.title_ar : e.title_en), day = e.starts_at ? jcDateOf(e.starts_at, cfg) : "";
     card(ev.n === 1
-      ? { cls: "", ic: "events", k: "hv2_k_event", t: day ? jcFmt("hv2_event_t", { t: title, d: day }) : title,
-          m: jcFmt("hv2_event_m", { h: jcHomeLabel(hubHome) }), href: "events/?id=" + encodeURIComponent(fyStr(e.id)) }
+      ? { cls: "", ic: "events", day: day, k: "hv2_k_event", t: title, m: fyDated(day, jcFmt("hv2_event_m", { h: jcHomeLabel(hubHome) })), href: "events/?id=" + encodeURIComponent(fyStr(e.id)) }
       : { cls: "", ic: "events", k: "hv2_k_event", t: jcFmt("hv2_event_n", { n: ev.n }), m: jcFmt("hv2_event_n_m", { t: title }), href: "events/" });
   }
   /* booking tier */
   var bk = d.booking;
   if (bk && typeof bk === "object" && bk.n === 1 && bk.starts_at) {
     var fac = fyStr(jcLang() === "ar" && bk.facility_ar ? bk.facility_ar : bk.facility);
-    card({ cls: "", ic: "bookings", k: "hv2_k_booking", href: "bookings/?tab=mine",
-           t: jcFmt("hv2_booking_t", { f: fac, d: jcDayText(jcDateOf(bk.starts_at, cfg)) }),
-           m: bk.ends_at ? jcFmt("hv2_booking_m", { a: jcClock(bk.starts_at, cfg), b: jcClock(bk.ends_at, cfg) }) : jcClock(bk.starts_at, cfg) });
+    var bday = jcDateOf(bk.starts_at, cfg), at = jcClock(bk.starts_at, cfg);
+    card({ cls: "", ic: "bookings", k: "hv2_k_booking", href: "bookings/?tab=mine", t: fac,
+           m: jcFmt("hv2_booking_m", { d: bday === today ? jcT("hv2_today") : jcDayText(bday), t: bk.ends_at ? at + "–" + jcClock(bk.ends_at, cfg) : at }) });
   }
   return cards;   /* FYM: nothing dropped; forYouHtml shows 4 and a More button */
 }
@@ -392,8 +395,7 @@ function renderHub(){
     .concat(["pets"]).concat(fyOn("cats") ? ["cats"] : []).concat(["community"]);
   var tiles = keys.map(function(k){ return tileHtml(k, fyOn(k)); }).join("");
   if (jcIsAdmin(hubMe)) {
-    tiles += '<li data-tile="admin"><a class="tile" href="admin/"><span class="row1">' + jcIcon("tools", 24) + '</span>' +
-      '<b dir="auto">' + esc(jcT("tab_admin")) + '</b><small>' + esc(jcT("hv2_tile_admin")) + '</small></a></li>';
+    tiles += '<li data-tile="admin"><a class="tile" href="admin/">' + tileInner("tools", jcT("tab_admin"), "hv2_tile_admin") + '</a></li>';
   }
   el("fyTitle").textContent = jcT("hv2_fy");
   el("exploreTitle").textContent = jcT("hv2_explore");
@@ -508,7 +510,6 @@ function inbCards(d, group, card, failed){
       if (x.kind === "pet_missing") {
         c.cls = "missing"; c.k = "hv2_k_missing"; c.t = name;
         c.m = [sp, fyStr(x.note) ? jcFmt("hv2_missing_note", { x: fyStr(x.note) }) : "", jcAgo(x.since)].filter(Boolean).join(" · ");
-        c.chip = '<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>';
       } else if (x.kind === "pet_found") {
         c.k = "inb_k_found"; c.t = jcFmt("inb_found_t", { n: name }); c.m = sp;
       } else {
@@ -516,14 +517,14 @@ function inbCards(d, group, card, failed){
       }
     } else {
       var title = fyStr(jcLang() === "ar" && x.title_ar ? x.title_ar : x.title_en);
-      var day = x.starts_at ? jcDayText(jcDateOf(x.starts_at, cfg)) : "", at = x.starts_at ? jcClock(x.starts_at, cfg) : "";
+      var day = x.starts_at ? jcDateOf(x.starts_at, cfg) : "", at = x.starts_at ? jcClock(x.starts_at, cfg) : "";
       c.ic = "events"; c.href = "events/?id=" + encodeURIComponent(x.ref);
-      c.t = day ? jcFmt("hv2_event_t", { t: title, d: day }) : title;
-      if (x.kind === "event_open") { c.k = "hv2_k_event"; c.m = jcFmt("hv2_event_m", { h: jcHomeLabel(hubHome) }); }
-      else if (x.kind === "event_changed") { c.k = "inb_k_changed"; c.m = at ? jcFmt("inb_changed_m", { d: day, a: at }) : ""; }
+      c.t = title; c.day = day;
+      if (x.kind === "event_open") { c.k = "hv2_k_event"; c.m = fyDated(day, jcFmt("hv2_event_m", { h: jcHomeLabel(hubHome) })); }
+      else if (x.kind === "event_changed") { c.k = "inb_k_changed"; c.m = at ? jcFmt("inb_changed_m", { d: jcDayText(day), a: at }) : ""; }
       else {
-        c.k = "inb_k_starting"; c.t = title;
-        c.m = at ? jcFmt(inbMs(x.starts_at) > Date.now() ? "inb_starting_m" : "inb_started_m", { a: at }) : "";
+        c.k = "inb_k_starting";
+        c.m = at ? fyDated(day, jcFmt(inbMs(x.starts_at) > Date.now() ? "inb_starting_m" : "inb_started_m", { a: at })) : "";
       }
     }
     if (x.back === true) c.k = "inb_k_updated";   /* it came back after a Seen ✕: the change is the news */
@@ -603,14 +604,14 @@ function pnCards(d, card, failed){
 }
 function pnCardHtml(c){
   var p = c.pn, dir = jcFinite(p.lat) && jcFinite(p.lng), wa = jcWaChatHref(p.whatsapp);
-  return '<li><div class="fy todo" data-parcel="' + esc(p.id) + '"><span class="fybadge">' + jcIcon("community", 22) + '</span>' +
+  return '<li><div class="fy todo" data-parcel="' + esc(p.id) + '">' + fyBadge("community") +
     '<div class="txt"><span class="kicker">' + esc(jcT("hv2_k_todo")) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
-    (c.m ? '<span class="meta">' + esc(c.m) + '</span>' : '') +
-    '<div class="acts">' + (dir ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(jcDirectionsUrl(p.lat, p.lng)) + '">' + esc(jcT("ev_directions")) + '</a>' : '') +
+    (c.m ? '<span class="meta">' + esc(c.m) + '</span>' : '') + '</div>' +
+    '<div class="acts row">' + (dir ? '<a class="btn" target="_blank" rel="noopener noreferrer" href="' + esc(jcDirectionsUrl(p.lat, p.lng)) + '">' + esc(jcT("ev_directions")) + '</a>' : '') +
       (wa ? '<a class="btn ghost" target="_blank" rel="noopener noreferrer" data-parcel-wa href="' + esc(wa) + '">' + esc(jcT("cm_fy_parcel_wa")) + '</a>' : '') +
       '<button class="btn ghost" type="button" data-parcel-got="' + esc(p.id) + '" aria-label="' + esc(jcFmt("cm_fy_parcel_got_aria", { t: c.t })) + '"' +
       (pn.busy[p.id] ? ' disabled' : '') + '>' + esc(jcT("cm_fy_parcel_got")) + '</button></div>' +
-    (pn.err[p.id] ? '<p class="fyseenerr" role="alert">' + esc(jcT("cm_fy_parcel_err")) + '</p>' : '') + '</div></div></li>';
+    (pn.err[p.id] ? '<p class="fyseenerr" role="alert">' + esc(jcT("cm_fy_parcel_err")) + '</p>' : '') + '</div></li>';
 }
 /* after Got It: the next card's first control, else the For You heading; after a failure, the button again */
 function pnFocus(i, id){
@@ -759,14 +760,14 @@ function ahsCard(card){
   else return;
   card(c);
 }
+function fyBadge(ic){ return '<span class="jctile fybadge">' + jcIcon(ic, 26) + '</span>'; }
 function fyCardHtml(c){
   return '<li' + (c.inb || c.ntb ? ' class="fynews"' : '') + '><a class="fy' + (c.cls ? " " + c.cls : "") + '" href="' + esc(c.href) + '">' +
-    '<span class="fybadge">' + jcIcon(c.ic, 22) + '</span>' +
+    (c.day ? jcDateTileHtml(c.day) : fyBadge(c.ic)) +
     '<span class="txt"><span class="kicker">' + esc(jcT(c.k)) + '</span><b dir="auto">' + esc(c.t) + '</b>' +
     (c.ntb ? '<div class="meta ntbbody">' + ntbNote(jcT("ntb_info_" + c.ntb)) + '</div>'
            : c.m ? '<span class="meta" dir="auto">' + esc(c.m) + '</span>' : '') +
-    (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
-    FY_CHEV + '</a>' + (c.inb ? inbSeenHtml(c) : c.ntb ? ntbDismissHtml(c.ntb) : '') + '</li>';
+    '</span>' + FY_CHEV + '</a>' + (c.inb ? inbSeenHtml(c) : c.ntb ? ntbDismissHtml(c.ntb) : '') + '</li>';
 }
 function ntbDismissHtml(reason){
   return '<button class="btn ghost fyseen" type="button" id="ntbDismiss" data-reason="' + esc(reason) + '" aria-label="' +
