@@ -94,6 +94,13 @@ function jcWaShareWire(o, done, fail){
   });
 }
 
+/* The line that folds a list (design.md "Tap-to-open line"): Events' kinds and past events, a court's Earlier today.
+   html: trusted markup. opts: { cls, open, lineId } */
+function jcFoldHtml(id, label, html, opts){
+  opts = opts || {};
+  return '<details class="more fold' + (opts.cls ? ' ' + opts.cls : '') + '" id="' + id + '"' + (opts.open ? ' open' : '') + '><summary' +
+    (opts.lineId ? ' id="' + opts.lineId + '" tabindex="0"' : '') + '>' + esc(label) + JC_CHEVRON + '</summary>' + html + '</details>';
+}
 /* A settings row that opens its own screen (design.md "Settings rows": ul.setrows > li > button.setrow; Organizer
    Tools' setRow, shared on its 2nd use, MK-WA-b). hot: the line in accent (something needs attention). */
 var JC_CHEVRON = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
@@ -125,7 +132,7 @@ function jcExplainHtml(rows, opts){
    or when its strings are missing. rows: the {b} / {t} of each row's line, string keys. */
 var JC_INTRO = {
   events:      { help: "events",      rows: [{ t: "ev_tab_signup" }, {}, { b: "fbr_reason_event_request" }] },
-  bookings:    { help: "courts",      rows: [{}, { b: "bk_see_times" }, { t: "bk_tab_mine" }] },
+  bookings:    { help: "courts",      rows: [{}, { b: "bk_times" }, { t: "bk_tab_mine" }] },
   marketplace: { help: "marketplace", rows: [{}, { b: "mk_wa" }, { b: "mk_post" }] },
   borrow:      { help: "borrow",      rows: [{}, { b: "mk_b_ask" }, { b: "mk_b_post" }] },
   pets:        { help: "pets",        rows: [{}, { t: "pt_tab_mine", b: "pt_add" }, { b: "pt_miss" }] },

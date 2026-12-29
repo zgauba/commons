@@ -287,7 +287,7 @@ const TITLE = { events: "ev_title", bookings: "module_bookings", marketplace: "m
 // rows: the {b} / {t} string keys each row names (the module's own words, as blocks.js JC_INTRO); help: the contract's Help target
 const INTRO = [
   { key: "events", url: "events/", rpc: () => eventsBackend().rpc, rows: [{ t: "ev_tab_signup" }, {}, { b: "fbr_reason_event_request" }], help: "events/" },
-  { key: "bookings", url: "bookings/", rpc: () => courtsBackend().rpc, rows: [{}, { b: "bk_see_times" }, { t: "bk_tab_mine" }], help: "bookings/" },
+  { key: "bookings", url: "bookings/", rpc: () => courtsBackend().rpc, rows: [{}, { b: "bk_times" }, { t: "bk_tab_mine" }], help: "bookings/" },
   { key: "marketplace", url: "marketplace/", rpc: market, rows: [{}, { b: "mk_wa" }, { b: "mk_post" }], help: "marketplace/#buy-sell" },
   { key: "borrow", url: "marketplace/?tab=borrow", rpc: market, rows: [{}, { b: "mk_b_ask" }, { b: "mk_b_post" }], help: "marketplace/#borrow" },
   { key: "pets", url: "pets/", rpc: () => petsBackend().rpc, rows: [{}, { t: "pt_tab_mine", b: "pt_add" }, { b: "pt_miss" }], help: "pets/" },
