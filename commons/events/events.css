@@ -4,7 +4,12 @@
   color:var(--jc-ink); background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:14px}
 a.evcard:visited{color:var(--jc-ink)}
 .evlist b{display:block; font-size:16px}
-.evlist small{color:var(--jc-muted); font-size:13px}
+.evlist small{display:block; margin:3px 0; color:var(--jc-muted); font-size:13px; line-height:1.45}
+/* RB3-c: tile · .evinfo (title, date line, the description's first line, labels) · Admin */
+.evcard .jctile .ico{color:var(--jc-accent)}
+.evdesc{display:block; font-size:14px; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+html[dir="rtl"] .evdesc{text-align:right}   /* a Latin line still lines up with the Arabic (design.md §1) */
+.evlabels{display:block; margin-top:6px}
 .evacts{display:flex; gap:8px}
 .evacts .btn{flex:1; font-size:14px; padding:10px 12px}
 /* UI review #4: the title's link covers the card; the Sign Up button and Admin badge sit above it */
@@ -58,9 +63,6 @@ body.evfit main{padding-bottom:0}
 .bar i{display:block; height:10px; border-radius:6px; background:var(--jc-accent)}
 .bar em{font-style:normal; color:var(--jc-muted); font-variant-numeric:tabular-nums}
 .formtitle{font-size:18px; margin:4px 0 10px}
-/* T5.4: coming soon badge on the events list */
-.soon{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase;
-  color:var(--jc-warn); border:1px solid var(--jc-warn); border-radius:var(--jc-radius-pill); padding:2px 9px; margin-bottom:4px}
 /* T5.2 PR 5a — pins (Halloween parity): fill = availability, ring = the "ring" question,
    icon = the "glyph" question; teal icon = allergy-friendly (the Halloween teal pumpkin) */
 /* .pin itself: shared, in assets/mapui.css (jcGlyphPin, IM-2) */
@@ -130,7 +132,12 @@ body.evfit main{padding-bottom:0}
 .subtabs button.cta{background:var(--jc-accent); color:var(--jc-accent-ink); border-radius:10px 10px 0 0}
 /* the past card's "See the numbers" (UI review E7): the whole card is the link; this says where it goes */
 .evcard .evmore{display:block; color:var(--jc-accent); font-size:13px; font-weight:700; margin-top:4px}
-/* EVL: the Request an Event button under the kinds box; past events folded under one line */
+/* EVL, RB3-c: the Request an Event button; the kinds and past events, each folded under one line */
 .evreq{margin-top:10px}
-.evpast{margin-top:14px}
-.evpast .evlist{margin-top:6px}
+.evfold{margin-top:14px}
+.evfold + .evfold{margin-top:0; border-top:1px solid var(--jc-line)}
+.evfold > summary{justify-content:space-between; gap:10px}
+.evfold .evlist{margin-top:6px}
+.evfold .explain{margin-bottom:14px}
+.evfold > summary .chev{flex:0 0 auto; transform:rotate(90deg)}
+.evfold[open] > summary .chev{transform:rotate(-90deg)}

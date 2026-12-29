@@ -58,7 +58,7 @@ Commons follows the phone; Light · Dark · Match Phone in My Home → App (and 
 
 | Look | Class | Tappable? | For |
 |---|---|---|---|
-| **Chip** | `.chip` (`.miss` red · `.warn`, `.draft` amber) | **Never** | A label: status, "Your booking", "Wanderer", "Private location", Coming Soon. One shape everywhere (RB3-a, 2026-12-28): 12px bold, padding 3px 9px, 1px edge, a full pill on one line and a rounded box when a long one has to wrap. Neutral = grey words, grey outline. A coloured one = its word on a soft tint: set `--chip` to the signal and `app.css` mixes 12% of it with the card. **Never a solid block, never see-through** (over an inner surface the words would fall under 4.5:1). Court slots (`slots.css`): the edge is the full colour, at least 3:1 on the row and on the label, because the row has the same tint |
+| **Chip** | `.chip` (`.miss` red · `.warn`, `.draft` amber · `.good` green) | **Never** | A label: status, "Your booking", "Wanderer", "Private location", Coming Soon. One shape everywhere (RB3-a, 2026-12-28): 12px bold, padding 3px 9px, 1px edge, a full pill on one line and a rounded box when a long one has to wrap. Neutral = grey words, grey outline. A coloured one = its word on a soft tint: set `--chip` to the signal and `app.css` mixes 12% of it with the card. **Never a solid block, never see-through** (over an inner surface the words would fall under 4.5:1). Court slots (`slots.css`): the edge is the full colour, at least 3:1 on the row and on the label, because the row has the same tint |
 | **Choice** | `.opts button` / `.filters button` with `aria-pressed` | Yes: pick one | Short fixed choice lists, filters |
 | **Action** | `.btn` / `.btn.ghost` / `.mini` | Yes: does something | Save, Edit, Log, Report |
 
@@ -216,13 +216,24 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 ### Date tile
 | | |
 |---|---|
-| Status | **Shared** (RB3-b, 2026-12-29: `jcDateTileHtml(date)` in `assets/blocks.js`, `.jctile.datetile` in `app.css`) |
+| Status | **Shared** (RB3-b, 2026-12-29: `jcDateTileHtml(date)` in `assets/blocks.js`, `.jctile.datetile` in `app.css`): the Commons home's For You, the Events list (RB3-c) |
 | Native basis | `span` |
 | Markup | `span.jctile.datetile[aria-hidden] > span.mon + span.day`. `date` = the community's date, "YYYY-MM-DD" (`jcDateOf`), never the phone's |
 | Variants / states | One size, 54 px. Month green in light, muted in dark (green on the tile is 4.41:1 there). `.jctile` alone is the same square for an icon |
 | Accessibility | For the eye only: **the full date is always in the text beside it** ("Wed 2 Dec · …"). A screen reader skips the tile |
 | Use / Don't | At the start of a card about one event. No date, or several events in one card: the Events icon in a plain `.jctile`. Never the only place a date is written |
-| Reference | `docs/qa/rb3-b/` |
+| Reference | `docs/qa/rb3-b/`, `docs/qa/rb3-c/` |
+
+### Event card
+| | |
+|---|---|
+| Status | **Page-only** (`events/events.js` `row`, `events/events.css`; RB3-c, 2026-12-29) |
+| Native basis | `ul.evlist > li` (upcoming) · `li > a` (closed: the whole card opens its numbers) |
+| Markup | `.evcard[data-look] > .evtop` = tile (Date tile, or the Events icon when there is no date) + `.evinfo` (`b` symbol and name, `small` "Wed 2 Dec · at the place · homes in", `.evdesc` the description's first line, `.evlabels`) + Admin badge; then `.evacts` with Sign Up |
+| Variants / states | Labels sit under the text: `.chip.good` "Your home is in" · `.chip.warn.soon` Coming Soon. Full, ended and sign-ups closed stay words in the line. A card that is over has no label and no description, and says "you took part" |
+| Accessibility | The name's link covers the card; Sign Up and Admin sit above it. The tile is skipped by a screen reader |
+| Use / Don't | `.evdesc` is one line with "…", words only (`descLine`). Never the organizer's formatting |
+| Reference | `docs/qa/rb3-c/` |
 
 ### Page wait (Loading, Try Again)
 | | |
@@ -245,7 +256,8 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Variants / states | Read-only (home) · `.tap` (each row opens something: Events → the request window with that kind picked) · a row's optional `chipHtml` (a label after its text): on the home a section that is off keeps its row, `li.off` with its tile's Coming Soon badge (`.chip.soon`) and dimming (HCR-08) |
 | Accessibility | A tappable row is one `button`, ≥ 44 px, its name is its text; the chevron is `aria-hidden` and mirrors in Arabic; the heading above is `h2.group` |
 | Use / Don't | A short list of "what this is" rows, name and one line side by side (mockup B). Not for settings that open their own screen (Settings rows: name above its line) |
-| Reference | `docs/qa/rb3-b/` (home), `docs/qa/evl/list-{en,ar}.png` (Events) |
+| Folded (Events, RB3-c) | While an event is planned the box waits closed behind a **Tap-to-open line**, under Request an Event; with nothing planned it is open under its `h2.group`, above the button (Zeeshan 2026-12-28) |
+| Reference | `docs/qa/rb3-b/` (home), `docs/qa/rb3-c/` (Events) |
 
 ### Install steps (Add to Home Screen)
 | | |
@@ -417,9 +429,9 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 ### Tap-to-open line
 | | |
 |---|---|
-| Status | **Shared** (`app.css`, promoted on its 2nd use, Pets UI review P5, 2026-11-25): Home's install steps, Pets' photo details |
+| Status | **Shared** (`app.css`, promoted on its 2nd use, Pets UI review P5, 2026-11-25): Home's install steps, Pets' photo details, Events' Kinds of Events and Past Events |
 | Native basis | `details` › `summary` (keyboard and screen readers for free) |
-| Markup | `details.more` › `summary` (accent, bold, ≥ 44px) + the content (`p.help`) |
+| Markup | `details.more` › `summary` (accent, bold, ≥ 44px) + the content (`p.help`). On Events (`.evfold`) the line has an arrow at its end, down when closed and up when open |
 | Use / Don't | Long supporting text that must stay on the screen (a disclosure) but shouldn't bury the form: one line visible, the rest a tap away. Never for something the person must act on |
 
 ### Label · fieldset · legend · help

@@ -23,6 +23,27 @@ const lookSoon = () => events({ jc_events_list: () => ok(LOOKS.slice(0, -1).flat
   Object.assign({}, B.LIVE, named(l), { id: "soon-" + i, slug: "soon-" + l, homes_in: 0, coming_soon: true, signups_open: false }),
 ])) });
 
+// the Events list with every state a card can have (RB3-c): sign-ups open, my home in on a night look, a full place, Coming Soon,
+// no date, and two past; this member runs one of the events, so one card has Admin
+const eventCards = () => {
+  const ev = (n, more) => Object.assign({}, B.LIVE, { id: "card-" + n, slug: "card-" + n, homes_in: 0, my_status: null }, more);
+  const place = { kind: "venue", venue_name_en: "Central Park", venue_name_ar: "الحديقة المركزية" };
+  return events({
+    jc_me_get: (a, c) => (c.signedIn ? ok(Object.assign({}, MEMBER, { admin_events: ["card-full"] })) : raise("NOT_SIGNED_IN")),
+    jc_events_list: () => ok([
+      ev("open", { homes_in: 37, description_ar: "ارفعوا الأعلام وافتحوا الأبواب." }),
+      ev("in", { look: "holiday_lights", title_en: "Holiday Lights Walk", title_ar: "جولة الأضواء", starts_at: "2026-12-12T15:00:00Z", homes_in: 9, my_status: "in",
+        description_en: "## Every decorated home is a **stop** on the walk, so leave your lights on until late\nStart anywhere.", description_ar: null }),
+      ev("full", Object.assign({}, place, { look: "market", title_en: "Kids Market", title_ar: "سوق الأطفال", starts_at: "2026-12-18T12:00:00Z",
+        households_in: 30, capacity: 30, full: true, description_en: "Toys, books and lemonade.", description_ar: "ألعاب وكتب وليموناضة." })),
+      ev("soon", { look: "haq_al_laila", title_en: "Haq al Laila", title_ar: "حق الليلة", starts_at: "2027-01-22T14:00:00Z", signups_open: false, coming_soon: true,
+        description_en: "Sweets for the children, door to door.", description_ar: "حلوى للأطفال من باب إلى باب." }),
+      ev("undated", { look: "yard_sale", title_en: "Yard Sale", title_ar: "بيع منزلي", starts_at: null, homes_in: 4, description_en: null }),
+      ev("ended", { title_en: "Fireworks", title_ar: "ألعاب نارية", starts_at: "2026-11-20T16:00:00Z", ended: true, ends_effective: "2026-11-20T18:00:00Z", homes_in: 12, my_status: "in" }),
+      Object.assign({}, B.PAST, { look: "halloween", homes_in: 124, my_status: "in" }),
+    ]) });
+};
+
 const ID = (k, n) => k.repeat(8) + "-0000-4000-8000-00000000000" + n;
 const AREA = ID("a", 1), S1 = ID("b", 1), S2 = ID("b", 2), CAT = ID("d", 1);
 // the Cats map as the programme sees it: a station, one with a missing cat, a sighting, a colony, an incident
@@ -67,4 +88,4 @@ const MAPS = [
 ];
 const PINS = ".leaflet-marker-icon .pin, path.leaflet-interactive";
 
-module.exports = { NIGHT, DAY, LOOKS, goLight, lookPage, lookCards, lookSoon, catsMap, catsLayers, MAPS, PINS };
+module.exports = { NIGHT, DAY, LOOKS, goLight, lookPage, lookCards, lookSoon, eventCards, catsMap, catsLayers, MAPS, PINS };

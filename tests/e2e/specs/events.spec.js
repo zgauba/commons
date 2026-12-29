@@ -27,7 +27,11 @@ test("list: live events open from the whole card + Sign up (no status pill), the
   await expect(page.locator("h1")).toHaveText("Events");
   const live = page.locator('[data-event="national-day-2026"]');
   await expect(live).toContainText("National Day Gathering");
-  await expect(live).toContainText("37 homes in");
+  await expect(live.locator("small")).toHaveText("Wed 2 Dec · 37 homes in");            // RB3-c: the weekday; the tile is for the eye only
+  await expect(live.locator(".datetile > *")).toHaveText(["Dec", "2"]);
+  await expect(live.locator(".datetile")).toHaveAttribute("aria-hidden", "true");
+  await expect(live.locator(".evdesc")).toHaveText("Flags up, doors open.");
+  await expect(live.locator(".chip")).toHaveCount(0);
   await expect(live.locator(".pill")).toHaveCount(0);                     // the button says it
   await expect(live.locator(".evacts a")).toHaveText(["Sign Up"]);                     // UI review #4: no View button
   await expect(live.locator("a.evopen")).toHaveAttribute("href", "?id=" + LIVE_ID);      // the whole card opens it
@@ -38,7 +42,9 @@ test("list: live events open from the whole card + Sign up (no status pill), the
   const past = page.locator('[data-event="halloween-2026"] a');
   await expect(past.locator("small")).toContainText("you took part");
   await expect(past.locator("small")).not.toContainText("you're in");
-  await expect(past.locator("small")).toHaveText("31 Oct · 124 homes in · you took part");   // nothing about sign-ups
+  await expect(past.locator("small")).toHaveText("Sat 31 Oct · 124 homes in · you took part");   // nothing about sign-ups
+  await expect(past.locator(".datetile > *")).toHaveText(["Oct", "31"]);                       // 20:00 UTC on the 30th = the 31st here
+  await expect(past.locator(".chip, .evdesc")).toHaveCount(0);
   await expect(past.locator(".evmore")).toHaveText("See the numbers ›");
   const [more, accent] = await past.locator(".evmore").evaluate((n) =>
     [getComputedStyle(n).color, getComputedStyle(document.documentElement).getPropertyValue("--jc-accent").trim()]);
@@ -52,19 +58,30 @@ test("list: upcoming soonest first (undated last); no Sign up when closed or alr
     homes_in: 0, my_status: null }, extra || {});
   await stubBackend(page, { rpc: { jc_events_list: () => ok([          // server order: newest first
     ev("late", "2026-12-20T14:00:00Z"),
-    ev("undated", null),
+    ev("undated", null, { description_en: null }),
+    ev("over", "2026-11-01T14:00:00Z", { my_status: "in", ended: true, ends_effective: "2026-11-01T18:00:00Z" }),
+    ev("unreadable", "soon", { my_status: "withdrawn", description_en: "  \n" }),
     ev("closed", "2026-12-10T14:00:00Z", { signups_open: false }),
     ev("joined", "2026-11-20T14:00:00Z", { my_status: "in" }),
   ]) } });
   await signIn(page);
   await page.goto("events/");
-  await expect(page.locator(".evlist li")).toHaveCount(4);
-  expect(await page.locator(".evlist li").evaluateAll((ls) => ls.map((l) => l.dataset.event)))
-    .toEqual(["joined", "closed", "late", "undated"]);
+  await expect(page.locator(".evlist").first().locator("li")).toHaveCount(5);
+  expect((await page.locator(".evlist").first().locator("li").evaluateAll((ls) => ls.map((l) => l.dataset.event))).slice(0, 3))
+    .toEqual(["joined", "closed", "late"]);
+  for (const none of ["undated", "unreadable"]) {                          // RB3-c: no date, or one that can't be read: the Events icon, no empty line
+    const card = page.locator(`[data-event="${none}"]`);
+    await expect(card.locator(".jctile:not(.datetile) svg.ico")).toHaveCount(1);
+    await expect(card.locator(".datetile, .evdesc, .chip")).toHaveCount(0);
+    await expect(card.locator("small")).toHaveText("0 homes in");
+  }
   await expect(page.locator('[data-event="closed"]')).toContainText("sign-ups closed");
   await expect(page.locator('[data-event="closed"] .evacts')).toHaveCount(0);
   await expect(page.locator('[data-event="joined"] .evacts')).toHaveCount(0);
-  await expect(page.locator('[data-event="joined"] small')).toContainText("you're in");     // UI review #7
+  await expect(page.locator('[data-event="joined"] .chip.good')).toHaveText("Your home is in");     // UI review #7; a green label since RB3-c
+  await expect(page.locator('[data-event="joined"] small')).toHaveText("Fri 20 Nov · 0 homes in");
+  await expect(page.locator(".chip.good")).toHaveCount(1);
+  await expect(page.locator('[data-event="over"] small')).toHaveText("Sun 1 Nov · 0 homes in · ended · you took part");
   await expect(page.locator('[data-event="late"] .evacts a')).toHaveText(["Sign Up"]);
 });
 
@@ -98,6 +115,7 @@ test("detail: map pins only pinned homes; list groups by village, search, unpinn
   await signIn(page);
   await page.goto("events/?id=" + LIVE_ID);
   await expect(page.locator("h1")).toHaveText("National Day Gathering");
+  await expect(page.locator("#evsub")).toHaveText("Wed 2 Dec · sign-ups open · 2 homes in");   // RB3-c: the weekday
   await expect(page.locator("#map .leaflet-marker-icon")).toHaveCount(1);   // e2 has no pin
   await page.locator("#tab-list").click();
   await expect(page.locator("h2.group")).toHaveText(["Ain Al Maha · 1", "Seef Al Jubail · 1"]);  // alphabetical, with counts
@@ -926,6 +944,29 @@ test("description: heading, bold, underline, bullets, numbers render; anything e
   expect(await page.evaluate(() => window.__x)).toBeUndefined();
 });
 
+// RB3-c: the list card's one line of the same text
+for (const lang of ["en", "ar"]) test(`list: a description's first line, words only, on one line, inside the card (${lang})`, async ({ page }) => {
+  const ev = (slug, description_en, description_ar) => Object.assign({}, LIVE, { id: slug, slug, homes_in: 1, my_status: null, description_en, description_ar });
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  await stubBackend(page, { rpc: { jc_events_list: () => ok([
+    ev("marks", '\n## **Free** for __everyone__ <img src=x onerror="window.__x=1"> & more\nSecond line', null),
+    ev("long", "- " + "Bring a chair and something to share ".repeat(6), null),
+    ev("both", "English words", "كلمات عربية")]) } });
+  await signIn(page);
+  await page.goto("events/");
+  const line = (slug) => page.locator(`[data-event="${slug}"] .evdesc`);
+  await expect(line("marks")).toHaveText('Free for everyone <img src=x onerror="window.__x=1"> & more');
+  await expect(line("marks").locator("*")).toHaveCount(0);
+  expect(await page.evaluate(() => window.__x)).toBeUndefined();
+  await expect(line("long")).toHaveText(/^Bring a chair/);
+  await expect(line("both")).toHaveText(lang === "ar" ? "كلمات عربية" : "English words");
+  const at = await line("long").evaluate((n) => ({ one: n.clientHeight < 30, cut: n.scrollWidth > n.clientWidth, dots: getComputedStyle(n).textOverflow, align: getComputedStyle(n).textAlign }));
+  expect(at).toEqual({ one: true, cut: true, dots: "ellipsis", align: lang === "ar" ? "right" : "start" });
+  const [text, card] = [await line("long").boundingBox(), await page.locator('[data-event="long"]').boundingBox()];
+  expect(text.x).toBeGreaterThan(card.x);
+  expect(text.x + text.width).toBeLessThan(card.x + card.width);
+});
+
 // ── T5.4 coming soon (residents) ──
 test("coming soon: badge on the list, no Sign Up; the event page says sign-ups open soon", async ({ page }) => {
   const soon = Object.assign({}, LIVE, { signups_open: false, coming_soon: true });
@@ -936,7 +977,7 @@ test("coming soon: badge on the list, no Sign Up; the event page says sign-ups o
   await signIn(page);
   await page.goto("events/");
   const card = page.locator('[data-event="national-day-2026"]');
-  await expect(card.locator(".soon")).toHaveText("Coming Soon");
+  await expect(card.locator(".chip.warn.soon")).toHaveText("Coming Soon");
   await expect(card.locator("small")).not.toContainText("coming soon");            // said once, by the badge
   await expect(card.locator("small")).not.toContainText("homes in");               // no count before sign-ups open
   await expect(card.locator(".evacts")).toHaveCount(0);

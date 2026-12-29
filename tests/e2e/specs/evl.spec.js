@@ -41,19 +41,29 @@ test("kinds = templates: six kinds, the organizer templates other than Blank, in
 
 for (const lang of ["en", "ar"]) {
   const other = lang === "en" ? "ar" : "en";
-  test(`kinds list (${lang}): Kinds of Events box after the upcoming events, six rows = the templates, Request an Event under it`, async ({ page }) => {
+  test(`kinds list (${lang}): Request an Event after the upcoming events, then Kinds of Events folded, six rows = the templates`, async ({ page }) => {
     await setLang(page, lang);
     await stubBackend(page, { rpc: backend() });
     await signIn(page);
     await page.goto("events/");
     await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
 
-    // ---- row 1: the kinds box, after the upcoming card and before the past line ----
-    const head = page.locator("#evKindsHead");
+    // ---- row 1: the kinds, one closed line while something is planned (RB3-c), after the request button and before the past line ----
+    const head = page.locator("#evKindsFold > summary");
     await expect(head).toHaveText(t(lang, "evl_kinds"));
-    await expect(page.locator("#lists h2.group")).toHaveText([t(lang, "evl_kinds")]);         // the only group heading
+    await expect(page.locator("#evKindsHead")).toHaveCount(0);
     const rows = page.locator("#evKinds li > button.xrow");
     await expect(rows).toHaveCount(6);
+    await expect(rows.first()).toBeHidden();
+    const chev = head.locator("svg.chev"), turn = () => chev.evaluate((n) => getComputedStyle(n).transform);
+    const [down, sb, cb] = [await turn(), await box(head), await box(chev)];
+    expect(sb.height).toBeGreaterThanOrEqual(44);
+    expect(lang === "ar" ? cb.x - sb.x : sb.x + sb.width - cb.x - cb.width).toBeLessThan(2);    // the arrow is at the end side
+    expect(sb.y + sb.height).toBeLessThanOrEqual((await box(page.locator("#evPast > summary"))).y);
+    await head.focus();
+    await page.keyboard.press("Enter");
+    await expect(rows.first()).toBeVisible();
+    expect(await turn()).not.toBe(down);
     expect(await rows.evaluateAll((bs) => bs.map((b) => b.dataset.kind))).toEqual(TEMPLATE_IDS);
     await expect(rows.locator("b")).toHaveText(TEMPLATE_IDS.map((k) => t(lang, "tpl_" + k)));
     await expect(rows.locator("div > span")).toHaveText(TEMPLATE_IDS.map((k) => t(lang, "evl_kind_" + k)));
@@ -71,17 +81,15 @@ for (const lang of ["en", "ar"]) {
       expect(lang === "ar" ? ico.x > chev.x : ico.x < chev.x).toBe(true);
       expect(await r.locator("svg.chev").evaluate((n) => getComputedStyle(n).transform)).toBe(lang === "ar" ? "matrix(-1, 0, 0, 1, 0, 0)" : "none");
     }
-    const lastLive = await box(page.locator(".evlist").first().locator("li").last());
-    expect(lastLive.y + lastLive.height).toBeLessThanOrEqual((await box(head)).y);
-
-    // ---- row 2: Request an Event, a real button right under the box ----
+    // ---- row 2: Request an Event, a real button right under the events ----
     const req = page.locator("#evRequest");
     await expect(page.getByRole("button", { name: t(lang, "fbr_reason_event_request"), exact: true })).toHaveCount(1);
     await expect(req).toHaveClass(/\bbtn\b.*\bghost\b/);
-    const rb = await box(req), kb = await box(page.locator("#evKinds"));
+    const rb = await box(req), lastLive = await box(page.locator(".evlist").first().locator("li").last());
     expect(rb.height).toBeGreaterThanOrEqual(44);
-    expect(rb.y).toBeGreaterThan(kb.y + kb.height);
-    expect(rb.y - (kb.y + kb.height)).toBeLessThan(24);
+    expect(rb.y).toBeGreaterThan(lastLive.y + lastLive.height);
+    expect(rb.y - (lastLive.y + lastLive.height)).toBeLessThan(48);
+    expect(rb.y + rb.height).toBeLessThanOrEqual((await box(head)).y);
   });
 
   test(`past folded (${lang}): past events under one closed Past Events (n) line, ended first`, async ({ page }) => {
@@ -94,6 +102,7 @@ for (const lang of ["en", "ar"]) {
     expect(await fold.getAttribute("open")).toBeNull();                                        // closed on every visit
     await expect(fold.locator("summary")).toHaveText(t(lang, "evl_past").replace("{n}", "2"));
     expect((await box(fold.locator("summary"))).height).toBeGreaterThanOrEqual(44);
+    await expect(fold.locator("summary svg.chev")).toHaveCount(1);
     const rb = await box(page.locator("#evRequest"));
     expect((await box(fold.locator("summary"))).y).toBeGreaterThan(rb.y + rb.height);
     await expect(page.locator('[data-event="fireworks"]')).toBeHidden();
@@ -104,6 +113,11 @@ for (const lang of ["en", "ar"]) {
     await expect(fold.locator(".evlist > li")).toHaveCount(2);
     expect(await fold.locator(".evlist > li").evaluateAll((ls) => ls.map((l) => l.dataset.event))).toEqual(["fireworks", "halloween-2026"]);
     await expect(page.locator('[data-event="halloween-2026"] .evmore')).toHaveText(t(lang, "ev_see_numbers"));
+    // the weekday and the tile, in this language (RB3-c)
+    const day = await page.evaluate(() => ({ full: jcDayText("2026-10-31"), mon: jcDayText("2026-10-31", { weekday: undefined, day: undefined }), wd: jcDayText("2026-10-31", { day: undefined, month: undefined }) }));
+    expect(day.full).toContain(day.wd);
+    await expect(page.locator('[data-event="halloween-2026"] small')).toContainText(day.full);
+    await expect(page.locator('[data-event="halloween-2026"] .datetile > *')).toHaveText([day.mon, "31"]);
     await shot(page, `list-past-open-${lang}.png`);
     await fold.locator("summary").click();
     await expect(page.locator('[data-event="halloween-2026"]')).toBeHidden();
@@ -132,6 +146,7 @@ for (const lang of ["en", "ar"]) {
     await page.locator("#fbWinClose").click();
     await expect(win).toBeHidden();
     // a kind row opens the same window with that kind picked; the person can change it
+    await page.locator("#evKindsFold > summary").click();
     await page.locator('#evKinds [data-kind="market"]').click();
     await expect(win).toBeVisible();
     await expect(page.locator("#fbTopic")).toHaveValue("market");
@@ -152,7 +167,7 @@ for (const lang of ["en", "ar"]) {
     await expect(win).toBeHidden();
     await page.locator("#langBtn").click();
     await expect(page.locator("html")).toHaveAttribute("lang", other);
-    await expect(page.locator("#evKindsHead")).toHaveText(t(other, "evl_kinds"));
+    await expect(page.locator("#evKindsFold > summary")).toHaveText(t(other, "evl_kinds"));
     await spy();
     await page.locator("#evRequest").click();
     await expect(win).toBeVisible();
@@ -170,8 +185,13 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#evKinds li > button.xrow")).toHaveCount(6);
     const nb = await box(none);
     expect(nb.y + nb.height).toBeLessThanOrEqual((await box(page.locator("#evKindsHead"))).y);
-    await expect(page.locator("#evRequest")).toBeVisible();
-    await expect(page.locator("details#evPast")).toHaveCount(0);
+    // RB3-c: nothing planned, so the box is open under its heading, and Request an Event right under it, as before
+    await expect(page.locator("#evKindsHead")).toHaveText(t(lang, "evl_kinds"));
+    await expect(page.locator("#evKinds li > button.xrow").first()).toBeVisible();
+    await expect(page.locator("#lists details")).toHaveCount(0);
+    const [kb, rb] = [await box(page.locator("#evKinds")), await box(page.locator("#evRequest"))];
+    expect(rb.y).toBeGreaterThan(kb.y + kb.height);
+    expect(rb.y - (kb.y + kb.height)).toBeLessThan(24);
   });
 
   // ---- row 8: Help → Events → The events list; the Organizers Requests text; the Events ? ----
@@ -200,7 +220,7 @@ test("events list: the ? opens Help → Events", async ({ page }) => {
   await stubBackend(page, { rpc: backend() });
   await signIn(page);
   await page.goto("events/");
-  await expect(page.locator("#evKinds")).toBeVisible();
+  await expect(page.locator("#evKindsFold > summary")).toBeVisible();
   await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /help\/events\/$/);
 });
 
