@@ -852,6 +852,7 @@ test("NF-2 list: no home pin → by name, Nearest Home off and said why; Nearest
   await expect(page.locator(`#bkCourts li[data-court="${C2}"] b`)).toHaveCSS("text-align", "right");   // an English name lines up with the Arabic
   await expect(page.locator(".sortopts [data-sort]")).toHaveText(["الأقرب لمنزلي", "الأقرب لي"]);
   await expect(page.locator("#bkSorted")).toHaveText("الترتيب: حسب الاسم. حدّد موقع منزلك في منزلي لترى الأقرب أولاً.");
+  for (const t of ["map", "mine", "list"]) { await page.locator("#bktab-" + t).click(); await noticeWorks(page, "ar"); }   // RB3-d: the notice in Arabic on every tab
   await page.locator("#langBtn").click();
   await page.locator("#sortHere").click();
   await expect(pressed(page)).toHaveText("Nearest Me");
