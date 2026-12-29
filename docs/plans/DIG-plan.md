@@ -31,6 +31,40 @@ A digest that annoys people can stop password resets for everyone, or for one pe
 | Which Resend product | Normal sending (`POST /emails`), not Broadcasts | See below |
 | Which program sends | A new Edge Function, `jc-email-send`, in the same pattern as `jc-push-send` | An email fault must never delay a missing-pet push |
 
+### 2a. Daily or weekly, through Broadcasts (2026-12-29; where another section differs, this one wins)
+
+Replaces the "How often", "Which Resend product" and "What it is built from" rows above, the 80-a-day pacing in section 7 and the weekday in sections 5 and 6.
+
+| | Daily | Weekly |
+|---|---|---|
+| Covers | Today, tomorrow, and what is new since yesterday's | The next 7 days and everything still waiting |
+| Still waiting (parcel, borrow request) | Once, the first morning | Each week |
+| Nothing to say | No email | No email |
+| Arrives | Every morning | One fixed morning, the same for everyone |
+| Resend segment | One | One (the free plan has 3) |
+
+**The setting:** Off, Daily or Weekly. Off is the default; Weekly is preselected when someone turns it on. One or the other, never both. The footer has "Get This Weekly Instead" in the daily one.
+
+**One morning's run**
+1. Commons works out each reader's sections from the live tables. Nothing to say: that reader is left out of today's segment.
+2. It escapes typed text, builds the HTML and the plain-text values, cuts them to 2,048 bytes on tag boundaries, and updates the reader's Resend contact.
+3. Only a reader whose update was confirmed today is in the segment. A failed update means no email that day, never yesterday's.
+4. The Broadcast goes. Then every value is emptied and the segment cleared. If that fails, the next run may not start until it is done.
+
+| Consequence | |
+|---|---|
+| Limits | Up to 1,000 contacts, no daily count [V]. The 100 a day stays free for resets, codes and feedback, so the 80 stop goes; the 90 stop for codes and feedback stays |
+| Speed | At 10 requests a second, 1,000 readers take about 2 minutes for updates and 2 for emptying, more with the segment changes [I] |
+| Gap between building and sending | Minutes. Something withdrawn in that gap can still appear, unlike normal sending. Links open the live page |
+| The key | Needs contacts and Broadcasts, so a send-only key is not enough. It can do anything in the account: Vault only, read by one function, security review |
+| Privacy | Resend holds a list of readers' addresses, and their sections for minutes on the contact and 30 days in the sent email. The policy lines in section 5 must say so |
+| Unsubscribe | Resend's link stops it at Resend. A webhook must switch the setting off in Commons too, or the app would say On |
+| Resets | Section 1 is unchanged: one spam report or bounce still blocks that address for resets. Hence Amazon |
+
+**Still to check in DIG-a:** Resend's unsubscribe page and the mail app's own button; the webhook for an unsubscribe; whether removing a reader from a segment while a Broadcast is sending drops them; whether the bounce and spam limits count Broadcasts the same way.
+
+**Amazon later:** SES has no Broadcasts, so moving there means normal sending, one email per person. The section builder and texts are written so that only the last step changes.
+
 ### Broadcasts or normal sending
 
 | | Normal sending | Broadcasts |
@@ -41,7 +75,7 @@ A digest that annoys people can stop password resets for everyone, or for one pe
 | Old content sent again | Not possible: built at sending | Possible if one update fails |
 | Staggering over days | Ours | One Broadcast per day-group. Free plan has 3 segments, not 7 [V] [pricing](https://resend.com/pricing) |
 
-Broadcasts stay the fallback if we outgrow 80 a day and SES is refused. Zeeshan's "to try first" test is kept, as part B of section 11.
+This comparison is from before the test. **Broadcasts were chosen on 2026-12-29** (2a); normal sending stays the design for Amazon.
 
 **Not settled:** Resend's guide calls "informative" email marketing and points marketing at Broadcasts ([guide](https://resend.com/docs/knowledge-base/what-sending-feature-to-use)). Its own scheduling page gives "a weekly digest email" as an example for the normal API ([page](https://resend.com/docs/dashboard/emails/schedule-email)), and it documents unsubscribe headers for people who keep their own list. I read that as allowed [I]. Ask Resend support, with decision 4.
 
@@ -199,7 +233,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 
 | Slice | What | Needs | Proof |
 |---|---|---|---|
-| **DIG-0** First test | Section 11, throwaway script | Zeeshan's go | Results table here; pictures from Gmail and Apple Mail, light and dark, EN and AR; test contacts and key deleted |
+| **DIG-0** First test | Part B passed 2026-12-29; part A moves to DIG-b | Zeeshan's go | Results table here; pictures from Gmail and Apple Mail, light and dark, EN and AR; test contacts and key deleted |
 | **DIG-a** Database | Tables, settings, codes, section rules, queue, counts. Nothing can send | NTF-c live; DIG-0 | New SQL slice on the rehearsal copy: the marker test, each stop level, one per 6 days, deletion; database and security reviews; live compared before and after |
 | **DIG-b** Sender | Three functions, the texts, the 90 stop in the two existing jobs. Deployed, switched off | DIG-a | `tests/email/` in CI: exact EN and AR text for the made-up readers, every failure row in section 8, forged webhook refused, opening the link stops nothing; security review |
 | **DIG-c** App | Settings, sign-up box, `/email/` page, App Health, Help, Privacy Policy | DIG-b | Browser specs EN and AR, Chromium and WebKit; pictures at 320 and 375 px; accessibility, Help and legal specs |
@@ -256,11 +290,10 @@ One Broadcast, invented content, three of our own contacts, scheduled 6 minutes 
 | Plain-text part | Resend makes it from the layout **before** filling in the values, so a formatted section shows raw tags there | We supply our own text version with its own plain values |
 | Unsubscribe link | Resend's own link arrived in each email | Its landing page, and the mail app's own Unsubscribe button, are still to be checked |
 
-Both Gmail copies went to the inbox, labelled Updates. Still open: how it looks in Apple Mail, and whether the third copy missed spam.
+All three went to the inbox (the Gmail copies labelled Updates), the cards look right in Apple Mail, and each person got their own content (Zeeshan, 2026-12-29).
 The test contacts, values and segment are deleted; a sent Broadcast can't be, so one line stays in Resend's history.
 
-**So: daily or weekly, the reader's choice, through Broadcasts.** Still to do: rewrite sections 2, 3, 5, 7 and 9 on that basis. A daily and a weekly
-segment use two of the free plan's three. Section 1 (one account shared with password resets) is unchanged, and matters more with a daily email.
+**So: daily or weekly, the reader's choice, through Broadcasts.** Section 2a has the design. Section 1 (one account shared with password resets) is unchanged, and matters more with a daily email.
 
 ## 12. Premortem: it is three months on and this went wrong
 
@@ -289,7 +322,7 @@ segment use two of the free plan's three. Section 1 (one account shared with pas
 **Update 2026-12-29 (Zeeshan):** the Broadcast test (section 11, part B) comes first and decides the design: "if it works we can go to
 daily digest", and "maybe we give people the option of a daily digest or a weekly digest". This replaces "Part B changes the plan only
 if A fails" (section 11) and holds decision 1 below until the test is read. Passes: daily or weekly, the reader's choice, through
-Broadcasts. Fails: weekly only, through normal sending. Sections 2, 3, 5, 7 and 9 are rewritten after the test.
+Broadcasts. **It passed on 2026-12-29:** section 2a.
 
 1. **Weekly, on a day Commons picks?** Example: you turn it on Sunday, Tuesday has the fewest readers, so yours comes every Tuesday morning. This replaces "daily only for the first version". **Recommended: yes.** Choosing your own day can come later.
 2. **May the email name neighbours?** The mockup you liked says "Villa 212 would like to borrow your ladder" and "Omar joined your home". The phone version says "A neighbour would like to borrow it". Resend keeps each email for 30 days. **Recommended: no names or home numbers, as on the phone.** The app shows them after a tap.
@@ -297,11 +330,10 @@ Broadcasts. Fails: weekly only, through normal sending. Sections 2, 3, 5, 7 and 
 4. **Which address goes in the footer?** For bulk email, Resend asks for "a valid address and company name". Example: "Commons · Jubail Island, Abu Dhabi · hello@commons.ae". **Recommended: exactly that, never your villa.** Ask Resend support whether it is enough, and whether a weekly digest may use normal sending; if not enough, a PO box.
 5. **When someone turns the email on, are all sections ticked?** Rule 6 says each is off until chosen; for phone notifications you said all should start on. Example: Sara taps Weekly Email and sees seven ticked boxes, unticks Marketplace, then confirms. **Recommended: all ticked, shown before anything is sent.** Organizer to-dos follow the same rule and show for organizers only.
 
-Separate from these: the **go for the first test** (section 11), with three addresses.
+Part B of the first test is done. Part A (look, Arabic, password reset on the same day) runs with the real layout in DIG-b.
 
 **Answered (Zeeshan 2026-12-29: "as recommended"):** 2: no names or home numbers. 3: apply to Amazon now as the second sender. 4: the footer
-address as written above. 5: all sections ticked, shown before anything is sent. Decision 1 waits for the Broadcast test, which he agreed to
-the same day; it still needs the three addresses, given in chat only.
+address as written above. 5: all sections ticked, shown before anything is sent. Decision 1 is replaced by daily or weekly, the reader's choice (2a).
 
 ## 15. Decided (Claude), open to correction
 - 09:00 rather than the 07:00 example, so it follows the 08:00 backup and quiet hours.
