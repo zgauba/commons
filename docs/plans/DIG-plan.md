@@ -265,9 +265,9 @@ Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a 
 
 **DIG-b must also** (from DIG-a4): the list "Left for DIG-b" in `DIG-a4-contract.md`. And from its reviews:
 - **Hand-overs never answered:** `jc_digest_run_check` names them (`unanswered`). Before sending, look each one up at Resend and take it out: Commons may not know that contact, so it can't be in `out`. `jc_digest_run_emptied` says the same per contact (`answered: false`): confirm it only after looking.
-- **Never update a contact's address in place.** A reader with a new address comes without a contact id, and the old contact is on the list to delete.
+- **Never update a contact's address in place, and never report an id for another address than the one the contact holds.** Commons can't see that: it stores no address with the id. Test it in DIG-b. A reader with a new address comes without a contact id, and the old contact is on the list to delete.
 - **An id must belong to the reader it is reported for.** Commons refuses mixed-up ids it can recognise, not a contact it has never heard of.
-- **Delete before starting a run.** Commons refuses a contact that still waits to be deleted, whoever it is reported for. So someone who turned the digest off and on again, or took over another member's old address, could miss one email if Resend gives the same id again. Deleting first prevents that.
+- **Delete before starting a run.** Commons refuses a contact that still waits to be deleted, for anyone but the person it is still linked to. So someone who turned the digest off and on again, or took over another member's old address, could miss an email if Resend gives the same id again, each morning until the deletion works. Deleting first prevents that; DIG-a3's alarm after 3 days shows a deletion that keeps failing.
 
 **DIG-c must also** (from DIG-a4's reviews): word "waiting for a place" so that it is also true for someone who gave a place up and comes back while there is room: they get it at the next morning's run, not at once.
 
