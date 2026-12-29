@@ -159,7 +159,7 @@ for (const lang of ["en", "ar"]) {
   test(`HLF: every app screen has the ? (${lang}): Bookings, Pets, The Community, Marketplace`, async ({ page }) => {
     const at = await sweep(page);
     await at("Bookings list", "bookings/", async () => { await page.goto("bookings/"); await expect(page.locator(`[data-open="${COURT_ID}"]`)).toBeVisible(); });
-    await at("a place", "bookings/#book", async () => { await page.locator(`[data-open="${COURT_ID}"]`).click(); await expect(page.locator("#bkSlots")).toBeVisible(); });
+    await at("a place", "bookings/#book", async () => { await page.locator(`[data-open="${COURT_ID}"]`).click(); await expect(page.locator("#bkEarly, #bkSlots").first()).toBeVisible();   /* late in the evening every slot is folded */ });
     await at("Pets list", "pets/", async () => { await page.goto("pets/"); await expect(page.locator("#ptList [data-open]").first()).toBeVisible(); });
     await at("a pet", "pets/#report-seeing", async () => { await page.locator("#ptList [data-open]").first().click(); await expect(page.locator("#ptFacts")).toBeVisible(); });
     await at("adding a pet", "pets/#add-pet", async () => { await page.goto("pets/?tab=mine"); await page.locator("#ptAdd").click(); await expect(page.locator("#ptName")).toBeVisible(); });

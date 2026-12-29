@@ -101,7 +101,24 @@ async function open(page, b, opts = {}) {
   await page.goto("bookings/" + (opts.q || ""));
   return stub;
 }
-const row = (page, h) => page.locator("#bkSlots li", { has: page.locator(".time", { hasText: String(h).padStart(2, "0") + ":00–" }) });
+const row = (page, h) => page.locator("#bkSlots li, #bkOver li", { has: page.locator(".time", { hasText: String(h).padStart(2, "0") + ":00–" }) });
+
+// RB3-d (Q4): the short notice, never dismissed; Why? opens Zeeshan's full wording, by tap or keyboard
+const NOTICE = {
+  en: ["Community management's bookings always come first. Why?", "Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first."],
+  ar: ["حجوزات إدارة المجتمع تأتي دائمًا أولًا. لماذا؟", "يدير كومنز حجوزات الجيران إلى أن تطلق إدارة المجتمع تطبيقها الخاص. وهو منفصل عن الحجز هاتفيًا مع إدارة المجتمع، وحجوزاتها تأتي دائمًا أولًا."] };
+async function noticeWorks(page, lang) {
+  const line = page.locator("#bkWhy"), full = page.locator("#bkPrecedence .help");
+  await expect(line).toHaveText(NOTICE[lang][0]);
+  await expect(page.locator("#bkPrecedence button, #bkPrecedence a")).toHaveCount(0);          // nothing dismisses it
+  await expect(full).toBeHidden();
+  expect((await line.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await line.click();
+  await expect(full).toBeVisible();
+  await expect(full).toHaveText(NOTICE[lang][1]);
+  await line.press("Enter");
+  await expect(full).toBeHidden();
+}
 
 // Find Me pans the map, and a tap by screen position can land where the pin was, or on a button / the tab bar
 // now over it (CI WebKit flakes). Wait until the pin stops moving, then send the tap to the pin itself, once
@@ -112,8 +129,7 @@ test("tabs List · Map · My Bookings (List first); the precedence line; courts 
   const b = backend({ mine: [{ id: "m1", starts: at("2026-11-11", 18) }],
     others: [], blocks: [] });
   await open(page, b);
-  await expect(page.locator("#bkPrecedence")).toHaveText("Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first.");
-  await expect(page.locator("#bkPrecedence")).toHaveClass("help");                     // a quiet line on the tabs, not a box (UI review #8)
+  await noticeWorks(page, "en");
   await expect(page.locator('[role="tab"]')).toHaveText(["List", "Map", "My Bookings"]);
   await expect(page.locator("#bktab-list")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#bkmap")).toHaveCount(0);
@@ -121,11 +137,24 @@ test("tabs List · Map · My Bookings (List first); the precedence line; courts 
   const c1 = page.locator(`[data-court="${C1}"]`);
   await expect(c1).toContainText("Tennis · ⁦07:00–22:00⁩");
   await expect(c1).toContainText("By the beach park");
-  await expect(c1.locator("[data-open]")).toHaveText("See Times");
+  await expect(c1.locator(".bkwhere")).toHaveText("≈ 100 m · Whole community · By the beach park");
+  await expect(c1.locator("[data-open]")).toHaveText("Times");
+  await expect(c1.locator("[data-open]")).toHaveAccessibleName("Times: Court 1");
+  expect((await c1.locator("[data-open]").boundingBox()).height).toBeGreaterThanOrEqual(44);
   const c2 = page.locator(`[data-court="${C2}"]`);
   await expect(c2).toContainText("Walk-on: no booking needed.");
   await expect(c2.locator("[data-open]")).toHaveCount(0);
+  await expect(c2.locator(".bkwhere")).toHaveText("Whole community");                  // no distance, no note: no stray dot
+  await c2.click();                                                                    // a walk-on card opens nothing
+  await expect(page.locator("#bkCourts")).toBeVisible();
+  await c1.click({ position: { x: 30, y: 24 } });                                                   // a tap on the name opens the day, as Times does
+  await expect(page.locator("h1")).toHaveText("Court 1");
+  await expect(page.locator("#bkSlots")).toBeVisible();
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#bktab-map").click();
+  await noticeWorks(page, "en");
   await page.locator("#bktab-mine").click();
+  await noticeWorks(page, "en");
   await expect(page.locator("#bkMine li")).toHaveCount(1);
   await expect(page.locator("#bkMine li")).toContainText("Court 1");
   await expect(page.locator("#bkMine li")).toContainText("Wed 11 Nov · ⁦18:00–19:00⁩");
@@ -152,6 +181,7 @@ test("a court's day: today in community time (phone still on yesterday), the win
   await daysSayWhatTheyShow(page);
   await expect(page.locator("#bkDays button").last()).toHaveAttribute("data-day", "2026-11-16");
   await expect(page.locator("#bkSlots .time").first()).toHaveText("⁦07:00–08:00⁩");
+  await expect(page.locator("#bkEarly")).toHaveCount(0);                              // nothing over yet: no fold line
   await page.locator('[data-day="2026-11-12"]').click();
   await expect.poll(() => lastCall(calls, "jc_facility_day").args.p_date).toBe("2026-11-12");
   await expect(page.locator('[data-day="2026-11-12"]')).toHaveAttribute("aria-pressed", "true");
@@ -256,19 +286,85 @@ test("the Private switch on My bookings sends the choice; an organizer cancel sh
   expect(lastCall(calls, "jc_booking_privacy_set").args).toEqual({ p_booking: "m1", p_private: false });
 });
 
-test("UI review #2: a free slot is one row (time, Free, Book); the court page keeps the full precedence notice", async ({ page }) => {
+test("UI review #2: a free slot is one row (time, Free, Book); Book outlined green, 44 px; the notice on the court page", async ({ page }) => {
   await open(page, backend(), { q: "?court=" + C1 });
   const r = row(page, 14), t = await r.locator(".time").boundingBox(), bk = await r.locator("[data-bkbook]").boundingBox();
   await expect(r.locator(".slotchip")).toHaveText("Free");                          // the word stays: colour is never the only signal
   expect(Math.abs((bk.y + bk.height / 2) - (t.y + t.height / 2))).toBeLessThan(4);  // Book on the time's line
   expect((await r.boundingBox()).height).toBeLessThanOrEqual(64);
-  await expect(page.locator("#view .notice")).toHaveText("Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first.");
+  expect(bk.height).toBeGreaterThanOrEqual(44);
+  const look = await r.locator("[data-bkbook]").evaluate((b) => { const c = getComputedStyle(b), p = document.createElement("i");
+    p.style.color = "var(--jc-accent)"; document.body.append(p); const accent = getComputedStyle(p).color; p.remove();
+    return [c.color === accent, c.borderTopColor === accent, c.backgroundColor === accent]; });
+  expect(look, "green words and edge, not filled").toEqual([true, true, false]);
+  await noticeWorks(page, "en");
+  await page.locator("#langBtn").click();
+  await noticeWorks(page, "ar");
+});
+
+// RB3-d: today's finished slots wait under one line. What can still be booked, or is still running, never goes in.
+const early = (page) => page.locator("#bkEarlyLine");
+const freeAhead = async (page, from) => { for (let h = from; h < 22; h++) await expect(page.locator("#bkSlots li", { has: page.locator(`[data-bkbook="${h - 7}"]`) })).toHaveCount(1); };
+test("Earlier today: finished slots fold; my booking, a neighbour's and a block still running stay out; it stays open", async ({ page }) => {
+  await open(page, backend({ mine: [{ id: "m0", starts: at(D, 7) }], others: [{ starts: at(D, 8), home: V40 }],
+    blocks: [{ starts: at(D, 9), ends: at(D, 10), reason: "Cleaning" }] }), { q: "?court=" + C1 });          // 10:30
+  await expect(early(page)).toHaveText("Earlier today (4)");                         // 7, 8, 9 and the free 10:00 that has started
+  expect((await early(page).boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator("#bkOver")).toBeHidden();
+  await expect(page.locator("#bkSlots .time").first()).toHaveText("⁦11:00–12:00⁩");
+  await freeAhead(page, 11);
+  await early(page).press("Enter");
+  await expect(page.locator("#bkOver .slotchip")).toHaveText(["Your booking", "Booked", "Unavailable", "Over"]);
+  await expect(page.locator("#bkOver")).toContainText("Villa 40 · Seef Al Jubail");
+  await expect(page.locator("#bkOver")).toContainText("Cleaning");
+  await row(page, 13).locator("[data-bkbook]").click();                              // a redraw
+  await expect(page.locator("#bkOver")).toBeVisible();
+  await page.locator("#langBtn").click();
+  await expect(early(page)).toHaveText("سابقًا اليوم (4)");
+  await expect(page.locator("#bkOver")).toBeVisible();
+  await page.locator('[data-day="2026-11-11"]').click();                             // another day: everything listed
+  await expect(page.locator("#bkSlots li")).toHaveCount(15);
+  await expect(page.locator("#bkEarly")).toHaveCount(0);
+});
+for (const [what, b, word] of [["my booking", { mine: [{ id: "m0", starts: at(D, 10) }] }, "Your booking"],
+  ["a neighbour's booking", { others: [{ starts: at(D, 10), home: V40 }] }, "Booked"], ["a block", { blocks: [{ starts: at(D, 10), ends: at(D, 11), reason: "Cleaning" }] }, "Unavailable"]]) {
+  test(`Earlier today: ${what} running now stays visible, and folds once it ends`, async ({ page }) => {
+    await open(page, backend(b), { q: "?court=" + C1 });
+    await expect(early(page)).toHaveText("Earlier today (3)");
+    await expect(page.locator("#bkSlots li").first()).toContainText("10:00–11:00");
+    await expect(page.locator("#bkSlots li").first().locator(".slotchip")).toHaveText(word);
+    await freeAhead(page, 11);
+    await page.clock.fastForward("01:40:00");                                        // 12:10
+    await row(page, 14).locator("[data-bkbook]").click();                            // any redraw
+    await expect(early(page)).toHaveText("Earlier today (6)");
+    await expect(page.locator("#bkSlots .time").first()).toHaveText("⁦13:00–14:00⁩");
+  });
+}
+for (const [lang, line, none] of [["en", "Earlier today (15)", "No times left today. Pick another day."], ["ar", "سابقًا اليوم (15)", "لا أوقات متبقية اليوم. اختر يومًا آخر."]]) {
+  test(`Earlier today, every slot over (${lang}): the line, then a sentence, never an empty page`, async ({ page }) => {
+    const now = Date.parse("2026-11-10T18:30:00Z");                                  // 22:30 in Dubai
+    await open(page, backend({ now }), { now, lang, q: "?court=" + C1 });
+    await expect(early(page)).toHaveText(line);
+    await expect(page.locator("#bkNone")).toHaveText(none);
+    await expect(page.locator("#bkSlots")).toHaveCount(0);
+  });
+}
+test("the short notice takes at most two lines at 320 px, English and Arabic", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await open(page, backend());
+  for (const lang of ["en", "ar"]) {
+    await expect(page.locator("#bkWhy")).toHaveText(NOTICE[lang][0]);
+    const lines = await page.locator("#bkWhy > span").evaluate((s) => s.getBoundingClientRect().height / parseFloat(getComputedStyle(s).lineHeight));
+    expect(Math.round(lines)).toBeLessThanOrEqual(2);
+    await page.locator("#langBtn").click();
+  }
 });
 
 // RB3-a row 5: soft labels on tinted rows. An edge under 3:1 would let a label melt into its row
 for (const light of [false, true]) test(`five kinds of slot, five looks, each label standing out from its row (${light ? "light" : "dark"})`, async ({ page }) => {
   if (light) await goLight(page);
   await open(page, backend({ mine: [{ id: "m1", starts: at(D, 15) }], others: [{ starts: at(D, 16), home: V40 }], blocks: [{ starts: at(D, 17), ends: at(D, 18), reason: "Cleaning" }] }), { q: "?court=" + C1 });
+  await page.locator("#bkEarlyLine").click();
   const seen = [];
   for (const [h, word] of [[14, "Free"], [15, "Your booking"], [16, "Booked"], [17, "Unavailable"], [8, "Over"]]) {
     await expect(row(page, h).locator(".slotchip")).toHaveText(word);
@@ -463,7 +559,7 @@ test("spacing: the banner, the day strip and the slots never touch", async ({ pa
   await open(page, backend(), { q: "?court=" + C1 });
   await expect(page.locator("#bkSlots")).toBeVisible();
   const gap = await page.evaluate(() => {
-    const a = document.querySelector("#view > .notice").getBoundingClientRect(), b = document.querySelector("#bkDays").getBoundingClientRect();
+    const a = document.querySelector("#bkPrecedence").getBoundingClientRect(), b = document.querySelector("#bkDays").getBoundingClientRect();
     const c = document.querySelector("#bkSlots").getBoundingClientRect();
     return [b.top - a.bottom, c.top - b.bottom];
   });
@@ -505,7 +601,11 @@ for (const scope of ["community", "bookings", "events"]) {
     const shown = scope !== "events";
     await open(page, backend({ me: Object.assign({}, MEMBER, { admin_scopes: [scope] }) }));
     await expect(page.locator(`#bkCourts li[data-court="${C1}"] .badge`)).toHaveCount(shown ? 1 : 0);
-    if (shown) await expect(page.locator(`#bkCourts li[data-court="${C1}"] .badge`)).toHaveAttribute("href", "../admin/?tab=courts&court=" + C1);
+    if (shown) {
+      const badge = page.locator(`#bkCourts li[data-court="${C1}"] .badge`);
+      await expect(badge).toHaveAttribute("href", "../admin/?tab=courts&court=" + C1);
+      expect(await badge.evaluate((a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === a; }), "Admin sits above the card's tap").toBe(true);
+    }
     await page.locator(`[data-open="${C1}"]`).click();
     await expect(page.locator("#bkSlots")).toBeVisible();
     await expect(page.locator("#bkAdmin")).toHaveCount(shown ? 1 : 0);
@@ -532,6 +632,8 @@ test("no home: told to claim it first, no Book buttons, nothing asked of the day
 
   // UI review #1: no See times — the server refuses a day without a home, so the tap was a dead end
   await expect(page.locator("[data-open]")).toHaveCount(0);
+  await page.locator(`[data-court="${C1}"]`).click();                                  // the card opens nothing either
+  await expect(page.locator("#bkCourts")).toBeVisible();
   await expect(page.getByText("Claim your home first to book.")).toHaveCount(1);
   expect(calls.some((c) => c.name === "jc_facility_day" || c.name === "jc_booking_book")).toBe(false);
 });
@@ -701,13 +803,13 @@ test("NF-2 list: Nearest Home first, no-pin court last; village (or Whole commun
   await expect(pressed(page)).toHaveText("Nearest Home");
   await expect(page.locator("#bkSorted")).toHaveCount(0);                       // a home pin: nothing to explain
   await expect(names(page)).toHaveText(["Court 1", "Far Court", "Hoops"]);   // the server sent Hoops first: sorted on the phone
-  await expect(page.locator(`#bkCourts li[data-court="${C1}"] .bkwhere`)).toHaveText("Whole community · ≈ 100 m");
-  await expect(page.locator(`#bkCourts li[data-court="${C3}"] .bkwhere`)).toContainText("Seef Al Jubail · ≈ ");
+  await expect(page.locator(`#bkCourts li[data-court="${C1}"] .bkwhere`)).toHaveText("≈ 100 m · Whole community · By the beach park");
+  await expect(page.locator(`#bkCourts li[data-court="${C3}"] .bkwhere`)).toHaveText(/^≈ [\d.]+ km · Seef Al Jubail · By the beach park$/);
   await expect(page.locator(`#bkCourts li[data-court="${C2}"] .bkwhere`)).toHaveText("Whole community");   // no pin: no distance
   await page.locator("#sortHere").click();
   await expect(pressed(page)).toHaveText("Nearest Me");
   await expect(names(page)).toHaveText(["Far Court", "Court 1", "Hoops"]);
-  await expect(page.locator(`#bkCourts li[data-court="${C3}"] .bkwhere`)).toHaveText("Seef Al Jubail · ≈ 0 m");
+  await expect(page.locator(`#bkCourts li[data-court="${C3}"] .bkwhere`)).toHaveText("≈ 0 m · Seef Al Jubail · By the beach park");
   // the position lasts the visit: the Map tab and back keep it, never re-asked
   await page.locator("#bktab-map").click();
   await page.locator("#bktab-list").click();
@@ -737,8 +839,10 @@ test("NF-2 list: no home pin → by name, Nearest Home off and said why; Nearest
   await expect(pressed(page)).toHaveCount(0);                                   // by name: neither distance choice
   await expect(page.locator("#bkSorted")).toHaveText("Sorted by: name. Pin your home on My Home to see the nearest first.");
   await expect(names(page)).toHaveText(["Court 1", "Far Court", "Hoops"]);
-  await expect(page.locator("#bkCourts .bkwhere").first()).toHaveText("Whole community");   // no origin: no distances
+  await expect(page.locator("#bkCourts .bkwhere").first()).toHaveText("Whole community · By the beach park");   // no origin: no distances
   await page.locator("#langBtn").click();
+  await expect(page.locator(`#bkCourts li[data-court="${C1}"] .bkwhere`)).toHaveText("المجتمع كله · By the beach park");
+  await expect(page.locator(`[data-open="${C1}"]`)).toHaveText("الأوقات");
   await expect(page.locator(".sortopts [data-sort]")).toHaveText(["الأقرب لمنزلي", "الأقرب لي"]);
   await expect(page.locator("#bkSorted")).toHaveText("الترتيب: حسب الاسم. حدّد موقع منزلك في منزلي لترى الأقرب أولاً.");
   await page.locator("#langBtn").click();

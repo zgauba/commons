@@ -137,8 +137,5 @@ body.evfit main{padding-bottom:0}
 .evreq{margin-top:10px}
 .evfold{margin-top:14px}
 .evfold + .evfold{margin-top:0; border-top:1px solid var(--jc-line)}
-.evfold > summary{justify-content:space-between; gap:10px}
 .evfold .evlist{margin-top:6px}
 .evfold .explain{margin-bottom:14px}
-.evfold > summary .chev{flex:0 0 auto; transform:rotate(90deg)}
-.evfold[open] > summary .chev{transform:rotate(-90deg)}

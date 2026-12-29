@@ -42,6 +42,20 @@ function slotsOf(a){
     return hObj(s) && typeof s.starts_at === "string" && typeof s.ends_at === "string" && !isNaN(Date.parse(s.starts_at)) && !isNaN(Date.parse(s.ends_at));
   }) : null;
 }
+/* a slot as the page shows it: a free one that has started is over (the server refuses a past start) */
+function slotState(s){
+  var st = s.state === "mine" || s.state === "booked" || s.state === "blocked" || s.state === "free" ? s.state : "past";
+  return st === "free" && Date.parse(s.starts_at) <= Date.now() ? "past" : st;
+}
+/* RB3-d: what "Earlier today" folds. Never a slot that can still be booked, nor one still running */
+function gone(s){ return slotState(s) === "past" || over(s); }
+/* RB3-d (Zeeshan 2026-12-28, Q4): always on the page, never dismissed; Why? opens his full wording */
+var whyOpen = false;
+function noticeHtml(){
+  return '<details class="more bkwhy" id="bkPrecedence"' + (whyOpen ? ' open' : '') + '><summary id="bkWhy" tabindex="0"><span>' +
+    esc(jcT("bk_first")) + ' <u>' + esc(jcT("bk_why")) + '</u></span></summary><p class="help">' + esc(jcT("bk_precedence")) + '</p></details>';
+}
+function wireNotice(){ var d = el("bkPrecedence"); if (d) d.addEventListener("toggle", function(){ whyOpen = d.open; }); }
 function over(s){ return Date.parse(s.ends_at) <= Date.now(); }
 function when(b){ return jcDayText(jcDateOf(b.starts_at, cfg)) + " · ⁦" + jcClock(b.starts_at, cfg) + "–" + jcClock(b.ends_at, cfg) + "⁩"; }
 function courtById(id){ return (courts || []).filter(function(f){ return f.id === id; })[0]; }
@@ -245,15 +259,17 @@ function sortedCourts(){
 }
 function courtCard(f){
   var meta = [kindText(f), "⁦" + hm(f.open_time) + "–" + hm(f.close_time) + "⁩"], d = jcDistOf(jcOrigin(), f);
-  return '<li data-court="' + esc(f.id) + '"><div class="evtop"><b dir="auto">' + esc(courtName(f)) + '</b>' +
+  var where = [d !== null ? '<bdi dir="ltr">' + esc(jcFmt("sort_dist", { d: jcFmtDist(d) })) + '</bdi>' : '', esc(courtVillage(f)),
+    f.location_note ? '<bdi>' + esc(f.location_note) + '</bdi>' : ''].filter(Boolean).join(" · ");
+  var opens = !f.walk_on && hasHome();                    /* the server refuses a day without a home (NO_HOME): no dead-end tap (UI review #1) */
+  return '<li class="bkcard" data-court="' + esc(f.id) + '"><div class="evtop"><b class="evinfo" dir="auto">' + esc(courtName(f)) + '</b>' +
     (canAdmin() ? '<a class="badge" href="' + adminHref(f) + '" aria-label="' + esc(jcT("ev_admin") + ": " + courtName(f)) + '">' + esc(jcT("ev_admin")) + '</a>' : '') + '</div>' +
-    '<div class="meta">' + esc(meta.join(" · ")) + '</div>' +
-    '<div class="meta bkwhere">' + esc(courtVillage(f)) + (d !== null ? ' · <bdi dir="ltr">' + esc(jcFmt("sort_dist", { d: jcFmtDist(d) })) + '</bdi>' : '') + '</div>' +
-    (f.location_note ? '<div class="meta" dir="auto">' + esc(f.location_note) + '</div>' : '') +
-    (f.walk_on ? '<div class="meta">' + esc(jcT("bk_walk_on")) + '</div>'
-      : !hasHome() ? ''                                   /* the server refuses a day without a home (NO_HOME): no dead-end tap (UI review #1) */
-      : '<div class="acts"><button class="btn small" type="button" data-open="' + esc(f.id) + '">' + esc(jcT("bk_see_times")) + '</button></div>') +
-    '</li>';
+    '<div class="bkrow"><div class="bkinfo"><div class="meta">' + esc(meta.join(" · ")) + '</div>' +
+    '<div class="meta bkwhere">' + where + '</div>' +
+    (f.walk_on ? '<div class="meta">' + esc(jcT("bk_walk_on")) + '</div>' : '') + '</div>' +
+    /* the button stretches over the card (as .evopen on Events), so a tap anywhere opens the day */
+    (opens ? '<button class="bktimes" type="button" data-open="' + esc(f.id) + '" aria-label="' + esc(jcT("bk_times") + ": " + courtName(f)) + '">' +
+      esc(jcT("bk_times")) + JC_CHEVRON + '</button>' : '') + '</div></li>';
 }
 /* ---------- the Map tab: the event map's kit (assets/map.js) ---------- */
 function popHtml(f){
@@ -300,9 +316,10 @@ var VIEWS = {
 
   list: function(){
     var html = jcModHead("bookings", jcModTitle("bookings")) + jcIntroHtml("bookings") +
-      '<p class="help" id="bkPrecedence">' + esc(jcT("bk_precedence")) + '</p>' +
+      noticeHtml() +
       jcTabsHtml("bktab-", TABS, tab, function(t){ return jcT("bk_tab_" + t); }, jcModName("bookings"), "bkBody") + msgBox();
     function wireTabs(){
+      wireNotice();
       jcTabsWire("bktab-", TABS, function(t){
         if (t === "mine" && tab !== "mine") { past = null; pastErr = null; pastSeq++; pastLoading = false; }   /* fresh each visit */
         tab = t; setUrl(t === "list" ? null : "tab=" + t); show("list");
@@ -349,7 +366,7 @@ var VIEWS = {
       (canAdmin() ? '<a class="lang adminbtn" id="bkAdmin" href="' + adminHref(f) + '">' + esc(jcT("ev_admin")) + '</a>' : '') + '</div>' +
       '<p class="meta">' + esc(kindText(f) + " · ⁦" + hm(f.open_time) + "–" + hm(f.close_time) + "⁩") + '</p>' +
       (f.location_note ? '<p class="meta" dir="auto">' + esc(f.location_note) + '</p>' : '') + '</div>' +
-      '<p class="notice">' + esc(jcT("bk_precedence")) + '</p>' +
+      noticeHtml() +
       '<div class="strip" id="bkDays" role="group" aria-label="' + esc(jcT("bk_days")) + '">' + days.map(function(d){
         var wd = jcDayText(d, { day: undefined, month: undefined }), num = String(+d.slice(8));   /* the announced name starts with what the button shows (voice control) */
         return '<button type="button" id="bkDay-' + d + '" data-day="' + d + '" aria-pressed="' + (d === day.date) + '" aria-label="' + esc(wd + " " + num + " " + jcDayText(d, { weekday: undefined, day: undefined, month: "long" })) + '">' +
@@ -366,16 +383,19 @@ var VIEWS = {
       if (!day.loading) loadDay();
       return;
     }
-    html += day.slots.length ? '<ul class="bklist" id="bkSlots">' + day.slots.map(slotRow).join("") + '</ul>'
-                             : '<p class="help">' + esc(jcT("bk_day_none")) + '</p>';
+    var early = [], rest = [];
+    day.slots.forEach(function(s, i){ (day.date === today && gone(s) ? early : rest).push(slotRow(s, i)); });
+    if (early.length) html += '<details class="more fold" id="bkEarly"' + (day.early ? ' open' : '') + '><summary id="bkEarlyLine" tabindex="0">' +
+      esc(jcFmt("bk_early", { n: early.length })) + JC_CHEVRON + '</summary><ul class="bklist" id="bkOver">' + early.join("") + '</ul></details>';
+    html += rest.length ? '<ul class="bklist" id="bkSlots">' + rest.join("") + '</ul>'
+                        : '<p class="help" id="bkNone">' + esc(jcT(early.length ? "bk_none_left" : "bk_day_none")) + '</p>';
     el("view").innerHTML = html;
     wireCourt();
   }
 };
 
 function slotRow(s, i){
-  var st = s.state === "mine" || s.state === "booked" || s.state === "blocked" || s.state === "free" ? s.state : "past";
-  if (st === "free" && Date.parse(s.starts_at) <= Date.now()) st = "past";    /* started: the server refuses a past start */
+  var st = slotState(s);
   var h = '<li class="slot slot-' + st + ' s-' + st + '" data-slot="' + i + '"><div class="head"><b class="time">⁦' + esc(jcClock(s.starts_at, cfg) + "–" + jcClock(s.ends_at, cfg)) + '⁩</b>' +
     '<span class="chip slotchip">' + esc(jcT("bk_st_" + st)) + '</span>' +
     (st === "mine" && s.is_private === true ? '<span class="chip">' + esc(jcT("bk_private_chip")) + '</span>' : '') +
@@ -453,6 +473,9 @@ function privacyToggle(c){
     });
 }
 function wireCourt(){
+  wireNotice();
+  var early = el("bkEarly"), d0 = day;
+  if (early) early.addEventListener("toggle", function(){ d0.early = early.open; });   /* stays open while the page redraws */
   on("bkDayRetry", function(){ loadDay(); });
   each("[data-day]", function(b){
     if (bkBusy || b.dataset.day === day.date || !jcIsDate(b.dataset.day)) return;

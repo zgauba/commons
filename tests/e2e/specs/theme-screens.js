@@ -1,6 +1,6 @@
 // Every section's screens, one row each, for the pictures (shots/theme-pics.spec.js) and the scan of each in dark and light
 // (a11y.spec.js): LGT, docs/plans/LGT-light-mode-plan.md. Each draws from the suite's own stubs.
-const { ok, raise, CONFIG, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
+const { ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
 const B = require("./backends");
 const T = require("./theme-fixtures");
 const { marketBackend, mkId, mkIso, MK_V40 } = require("./market-backend");
@@ -28,7 +28,7 @@ const SCREENS = [
   ["events", "events/", true, "#lists .evcard", () => Object.assign(events(), config(["events"]))],
   ["event", "events/?id=" + B.LIVE_ID + "&tab=list", true, '[role="tabpanel"]', () => Object.assign(events(), config(["events"]))],
   ["bookings", "bookings/", true, "#view .panel, #view .card, #view li", () => B.courtsBackend().rpc],
-  ["court", "bookings/?court=" + B.COURT_ID, true, "li.slot", () => B.courtsBackend().rpc],
+  ["court", "bookings/?court=" + B.COURT_ID, true, "#bkEarly, #bkSlots", () => B.courtsBackend().rpc],
   ["pets", "pets/", true, "[data-pet]", () => B.petsBackend().rpc],
   ["cats", "cats/", true, "#view", () => Object.assign(cats(), config(["cats"]))],
   ["marketplace", "marketplace/", true, "#view", () => marketBackend({ borrow: true, listings: [
@@ -73,6 +73,14 @@ const homeCards = () => {
     return r.status === 200 ? ok(Object.assign({}, r.body, { home: Object.assign({}, r.body.home, { pin_set_at: null }), account: Object.assign({}, r.body.account, { joined_at: B.hubAgo(24) }) })) : r;
   } });
 };
+// Bookings (RB3-d): an organizer's cards with a walk-on place; a court's day with every kind of slot, three of them over, whatever the hour
+const placeCards = () => Object.assign(B.courtsBackend().rpc, { jc_me_get: (a, c) => (c.signedIn ? ok(Object.assign({}, MEMBER, { admin_scopes: ["bookings"] })) : raise("NOT_SIGNED_IN")) });
+const courtDay = (first, states) => () => Object.assign(B.courtsBackend().rpc, { jc_facility_day: () => {
+  const hour = Math.floor(Date.now() / 36e5) * 36e5, home = { village: "seef-al-jubail", type: "villa", building: null, number: "40" };
+  return ok({ slots: states.map((state, i) => ({ starts_at: new Date(hour + (first + i) * 36e5).toISOString(), ends_at: new Date(hour + (first + i + 1) * 36e5).toISOString(), state,
+    booking_id: state === "mine" ? "bk-" + i : null, home: state === "booked" ? home : null, is_private: state === "mine" ? true : null, block_id: null, block_reason: state === "blocked" ? "Cleaning" : null })) });
+} });
+const DAY = ["free", "booked", "blocked", "booked", "free", "mine", "booked", "blocked", "free", "free"];
 // forms, pop-up windows, empty screens and error messages (LGT-c)
 const MORE = [
   ["home-for-you", "", true, "#fyList a.fy", () => B.hubBackend({ scopes: ["cats"], forMe: B.HUB_FULL }).rpc, null, true],
@@ -92,7 +100,11 @@ const MORE = [
   ["events-cards", "events/", true, "#lists .evcard", () => Object.assign(T.eventCards(), config(["events"])), press("#evKindsFold summary", "#evPast summary"), true],   // every kind of card, all unfolded (RB3-c)
   ["events-empty", "events/", true, "#lists", () => Object.assign(events(), config(["events"]), { jc_events_list: () => ok([]) })],
   ["events-error", "events/", true, "#view", () => Object.assign(events(), config(["events"]), { jc_events_list: () => raise("UNKNOWN") })],
-  ["booking-window", "bookings/?court=" + B.COURT_ID, true, "li.slot", () => B.courtsBackend().rpc, press("#bkDays [data-day]:nth-child(2)", "[data-bkbook]")],   // tomorrow: after 21:00 today has no slot left to book
+  ["booking-window", "bookings/?court=" + B.COURT_ID, true, "#bkEarly, #bkSlots", () => B.courtsBackend().rpc, press("#bkDays [data-day]:nth-child(2)", "[data-bkbook]")],   // tomorrow: after 21:00 today has no slot left to book
+  ["bookings-cards", "bookings/", true, "#bkCourts li", placeCards, press("#bkWhy"), true],
+  ["court-day", "bookings/?court=" + B.COURT_ID, true, "li.slot-mine", courtDay(-3, DAY), null, true],
+  ["court-early", "bookings/?court=" + B.COURT_ID, true, "li.slot-mine", courtDay(-3, DAY), press("#bkEarlyLine", "#bkWhy"), true],
+  ["court-over", "bookings/?court=" + B.COURT_ID, true, "#bkNone", courtDay(-5, ["free", "free", "mine", "booked"]), null, true],
   ["my-bookings", "bookings/?tab=mine", true, "#view", () => B.courtsBackend().rpc],
   ["pet-missing", "pets/?pet=" + B.petId(3), true, "#view h1", () => B.petsBackend().rpc, null, true],
   ["pet-form", "pets/?tab=mine", true, "#ptAdd", () => B.petsBackend().rpc, press("#ptAdd"), true],
@@ -115,7 +127,7 @@ const MORE = [
   ["help-article", "help/events/", false, "main", () => config(ALL), null, true],
   ["terms", "legal/terms/", false, "main", () => ({})],
 ];
-const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|key-cats|map-cats|cats-add|your-home|set-pin)/;
+const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|your-home|set-pin)/;
 
 // draw one row: the stubs, the language, signed in or not, then whatever it presses
 async function drawScreen(page, expect, stubBackend, row, { lang = "en", light = false } = {}) {

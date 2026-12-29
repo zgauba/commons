@@ -231,7 +231,7 @@ function kindsHtml(fold){
 }
 /* one closed line with an arrow; html: trusted markup */
 function foldHtml(id, label, html){
-  return '<details class="more evfold" id="' + id + '"><summary>' + esc(label) + JC_CHEVRON + '</summary>' + html + '</details>';
+  return '<details class="more fold evfold" id="' + id + '"><summary>' + esc(label) + JC_CHEVRON + '</summary>' + html + '</details>';
 }
 function requestEvent(topic){
   jcFeedbackOpen({ reason: "event_request", page: "events", cfg: cfg,
