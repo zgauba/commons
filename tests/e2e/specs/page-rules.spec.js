@@ -1,6 +1,7 @@
 // CSPH (docs/plans/CSPH-contract.md): the pages' security rules come from commons/_headers, not from a tag in the page,
 // so Chrome fetches a page's scripts ahead instead of one by one.
 const { test, expect } = require("@playwright/test");
+const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
 const { stubBackend } = require("./stub");
@@ -29,6 +30,35 @@ test("no page carries a rules tag, except page-not-found", { tag: "@nobrowser" }
 test("an address with no line of its own gets the base rules", { tag: "@nobrowser" }, async ({ request }) => {
   for (const p of ["/new-section/", "/new-section/deeper/page.html", "/eventsx/", "/help/new/"]) {
     expect((await rulesOf(request, p))["content-security-policy"], p).toBe(BASE);
+  }
+});
+
+// Each of these would leave live pages without their rules while the test server still sent them.
+test("the test server stops on a rules file Cloudflare would read differently", { tag: "@nobrowser" }, ({}, info) => {
+  const file = info.outputPath("_headers");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const read = (text) => {
+    fs.writeFileSync(file, text);
+    return spawnSync("python3", ["-c", "import sys, serve; print(len(serve.read_rules(sys.argv[1])))", file],
+      { cwd: path.join(__dirname, ".."), encoding: "utf8" });
+  };
+  const real = fs.readFileSync(path.join(COMMONS, "_headers"), "utf8");
+  expect(read(real).stdout.trim()).toBe("9");
+  const block = (p) => p + "\n  X-Test: a\n";
+  for (const [name, text, why] of [
+    ["a second block for a path", real + block("/*"), "keeps only the last block"],
+    ["a line over 2,000 characters", "/*\n  X-Test: " + "a".repeat(2000) + "\n", "over 2,000"],
+    ["over 100 blocks", Array.from({ length: 101 }, (_, i) => block("/p" + i)).join(""), "100 blocks"],
+    ["two stars", block("/*/x/*"), "only one *"],
+    ["a placeholder", block("/:page/"), "no : in a path"],
+    ["a path without its slash", block("events/*"), "starts with /"],
+    ["an indented path", "/*\n  X-Test: a\n  /events/*\n", "not a header"],
+    ["a header with no value", "/*\n  X-Test:\n", "not a header"],
+    ["a header above every path", "  X-Test: a\n", "needs a path"],
+  ]) {
+    const r = read(text);
+    expect(r.status, name).toBe(1);
+    expect(r.stderr, name).toContain(why);
   }
 });
 

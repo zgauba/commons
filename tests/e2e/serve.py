@@ -23,22 +23,36 @@ SITE = "/commons"
 
 
 def read_rules(path):
-    rules = []
+    """The rules, or a stop on any line Cloudflare would skip or read differently: a page could lose its rules live
+    while every test here stayed green (security review, 2026-12-29)."""
+    rules, seen = [], set()
     with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, 1):
             text = line.strip()
+
+            def need(ok, why):
+                if not ok:
+                    raise SystemExit("test server: " + path + " line " + str(n) + ": " + why + ": " + text[:80])
+
             if not text or text.startswith("#"):
                 continue
+            need(len(line) <= 2000, "Cloudflare skips a line over 2,000 characters")
             if not line[0].isspace():
+                need(text.startswith("/"), "a path starts with /")
+                need(text.count("*") <= 1 and ":" not in text, "only one * and no : in a path here")
+                need(text not in seen, "Cloudflare keeps only the last block for a path")
+                need(len(rules) < 100, "Cloudflare reads 100 blocks at most")
+                seen.add(text)
                 pattern = "(.*)".join(re.escape(part) for part in text.split("*"))
                 rules.append((re.compile(pattern), []))
-            elif text.startswith("! "):
+                continue
+            need(rules, "a header needs a path above it")
+            if text.startswith("! "):
                 rules[-1][1].append((text[2:].strip().lower(), None))
-            elif ":" in text:
-                name, value = text.split(":", 1)
-                rules[-1][1].append((name.strip(), value.strip()))
-            else:
-                raise SystemExit("test server: " + path + " line " + str(n) + " can't be read: " + text)
+                continue
+            name, _, value = text.partition(":")
+            need(re.fullmatch(r"[A-Za-z0-9-]+", name) and value.strip() and not value.startswith("//"), "not a header")
+            rules[-1][1].append((name, value.strip()))
     return rules
 
 
