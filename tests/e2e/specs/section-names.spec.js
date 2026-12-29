@@ -68,9 +68,18 @@ test("renamed: bar, hub card, page heading, browser title — EN and AR, title f
     return { lines: new Set(c.map((x) => Math.round(x.top))).size, below: c[0].top >= i.bottom, words: n.querySelector("b").textContent };
   });
   expect(await tile("bookings")).toMatchObject({ lines: 1, below: false });
-  b.st.labels = { bookings: { title: { en: "Sports and Courts" } }, events: { title: { en: "Gatherings and Celebrations in Our Homes" } } };
+  const title = await page.locator('#tiles [data-tile="bookings"]').evaluate((n) => {   // one that this font can only fit on a line of its own
+    const b = n.querySelector("b"), t = n.querySelector(".tile"), css = getComputedStyle(t), r = document.createRange();
+    b.style.whiteSpace = "nowrap";                                                 // the reload below draws it afresh
+    const line = t.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight), all = "Sports and Courts by the Sea";
+    for (let i = 8; i <= all.length; i++) {
+      b.textContent = all.slice(0, i); r.selectNodeContents(b);
+      if (all[i - 1] !== " " && r.getBoundingClientRect().width > line - 15) return b.textContent;
+    }
+  });
+  b.st.labels = { bookings: { title: { en: title } }, events: { title: { en: "Gatherings and Celebrations in Our Homes" } } };
   await page.reload();
-  await expect(page.locator('#tiles [data-tile="bookings"] b')).toHaveText("Sports and Courts");
+  await expect(page.locator('#tiles [data-tile="bookings"] b')).toHaveText(title);
   expect(await tile("bookings")).toMatchObject({ lines: 1, below: true });          // RB3-b: too long beside its icon, whole below it
   const long = await tile("events");                                               // longer than a line: on, between words
   expect(long.lines).toBeGreaterThan(1);
