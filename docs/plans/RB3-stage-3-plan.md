@@ -158,6 +158,9 @@ No new app-wide sweep. Proofs extend a test that exists.
 - **Pictures before live** (Decided, Claude): Zeeshan's "accept" for **b** and **c** only, the two screens with the most undrawn parts. The other
   slices merge on their checks and he gets the pictures after. If he wants to see every slice first, that is one more row in each contract.
 - **Undo:** each slice is one revert. b goes back only after c, or the date tile stays.
+- **Slice b, the Commons home, live 2026-12-29** (zgauba/commons#250; undo `git revert -m 1 7f8a080ba101`). Zeeshan accepted the pictures (row 19) and one
+  exception to row 12: a renamed section with a very long title (40 letters) may take three lines on its Explore tile ("Yes exception is fine"). Row 20:
+  every changed file on commons.ae matched the merge, and the live pictures were looked at and sent to him.
 - `design.md`: chip table, For You entry, a Date tile entry, new reference pictures, in the slice that changes them.
 
 ## 8. What can run beside it
