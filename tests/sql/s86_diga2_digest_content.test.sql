@@ -41,9 +41,10 @@ begin
          returning id into i; return i; end $b$ $f$,
     $f$create function @pet(p_name text, p_home uuid, p_missing timestamptz default null, p_found timestamptz default null, p_seen timestamptz default null, p_by uuid default null, p_hidden boolean default false, p_gone boolean default false)
        returns uuid language plpgsql as $b$ declare i uuid; begin
-         insert into jc_pets (community_id, kind, home_id, species, name, description, breed, missing, missing_since, last_seen_note, found_at, status, archived_at, archived_how, created_by)
+         insert into jc_pets (community_id, kind, home_id, species, name, description, breed, missing, missing_since, last_seen_note, found_at, status, archived_at, archived_how, created_by, prompts, good_to_know, personality)
          values (@c(), 'owned', p_home, 'dog', p_name, 'PRVpetdesc', 'PRVbreed', p_missing is not null, p_missing, case when p_missing is not null then 'PRVlastseen' end, p_found,
-                 case when p_gone then 'archived' else 'active' end, case when p_gone then now() end, case when p_gone then 'household' end, @u(4)) returning id into i;
+                 case when p_gone then 'archived' else 'active' end, case when p_gone then now() end, case when p_gone then 'household' end, @u(4),
+                 '[{"k": "known_for", "t": "PRVprompt"}]', '{no_feed}', '{velcro}') returning id into i;
          if p_seen is not null then insert into jc_pet_sightings (community_id, pet_id, reporter, note, lat, lng, seen_at, hidden) values (@c(), i, p_by, 'PRVsight', 24.518, 54.418, p_seen, p_hidden); end if;
          return i; end $b$ $f$,
     -- a listing; its question falls due 15 days after p_made. For Borrow: p_until = "still lending" from then
@@ -261,7 +262,7 @@ begin
   if e is not null then raise exception 'FAIL E10 the section was not put back: %', e; end if;
   k := k + 3;
   if (select count(*) from s86_results where gv is not null) is distinct from 39 then raise exception 'FAIL E11 39 results'; end if;
-  if exists (select 1 from s86_results where gv::text ~ 'PRV|97150|24\.51|54\.41') then raise exception 'FAIL E12 a private field: %', (select gv from s86_results where gv::text ~ 'PRV|97150|24\.51|54\.41' limit 1); end if;
+  if exists (select 1 from s86_results where gv::text ~ 'PRV|97150|24\.51|54\.41|no_feed|velcro') then raise exception 'FAIL E12 a private field: %', (select gv from s86_results where gv::text ~ 'PRV|97150|24\.51|54\.41|no_feed|velcro' limit 1); end if;
   select string_agg(distinct x, ' ' order by x) into e from (select jsonb_object_keys(l) x from s86_results, jsonb_array_elements(gv -> 'sections') t, jsonb_array_elements(t -> 'lines') l) z;
   if e is distinct from 'at by kind n ref species title_ar title_en' then raise exception 'FAIL E13 the keys of a line: %', e; end if;
   select string_agg(distinct x, ' ' order by x) into e from (select jsonb_object_keys(gv) x from s86_results union all select jsonb_object_keys(t) from s86_results, jsonb_array_elements(gv -> 'sections') t) z;
@@ -277,7 +278,14 @@ begin
               where (l ? 'ref') is distinct from (t ->> 'key' in ('events', 'pets', 'marketplace', 'borrow')) or (l ? 'n') is distinct from (t ->> 'key' in ('home', 'cats', 'admins'))
                  or (l ? 'n' and (select count(*) from jsonb_object_keys(l)) is distinct from 2)) then raise exception 'FAIL E16 a number line has only its number, a title line its link'; end if;
   if exists (select 1 from s86_results where gv ->> 'lang' is distinct from case when gn % 2 = 0 then 'ar' else 'en' end or gv ->> 'how' is distinct from case md when 'W' then 'weekly' else 'daily' end) then raise exception 'FAIL E17 the language and how often'; end if;
-  k := k + 7;
+  -- a title is one typed title and nothing else, in either language
+  select string_agg(distinct l::text, ', ') into e from s86_results, jsonb_array_elements(gv -> 'sections') t, jsonb_array_elements(t -> 'lines') l
+   where (l ? 'title_en' and (select count(*) from (select title_en from jc_events where community_id = gc union all select name from jc_pets where community_id = gc union all select title from jc_market_listings where community_id = gc
+                                                    union all select name_en from jc_facilities where community_id = gc) y(title) where y.title = l ->> 'title_en' and y.title ~ '^MK[a-z]+$') is distinct from 1)
+      or (l ? 'title_ar' and (select count(*) from (select title_ar from jc_events where community_id = gc union all select name_ar from jc_facilities where community_id = gc) y(title)
+                               where y.title = l ->> 'title_ar' and y.title ~ '^MK[a-z]+$') is distinct from 1);
+  if e is not null then raise exception 'FAIL E56 more than a title: %', e; end if;
+  k := k + 8;
 
   -- ================= rows 4, 5, 9: one item at a time, just inside and just outside each limit =================
   -- d = daily (last email 1 day ago), f = first daily, w = weekly (whatever the last daily was), x = last daily 60 days ago (null: as f), # = any time
@@ -544,14 +552,22 @@ begin
     e := null;
     begin
       ids := null;
-      perform pg_temp.s86_ev('Tee', pg_temp.s86_d(1, '12:00'), p_in => pg_temp.s86_h(1)), pg_temp.s86_bk('Tee', pg_temp.s86_h(1), pg_temp.s86_d(1, '12:00')), pg_temp.s86_pet('Tee', pg_temp.s86_h(2), now()),
-              pg_temp.s86_ls('Tee', u, now() - interval '15 days'), pg_temp.s86_ls('Tee', u, p_kind => 'borrow', p_until => now()) from generate_series(1, n);
+      perform pg_temp.s86_ev('Tee', pg_temp.s86_d(1, '12:00'), p_in => pg_temp.s86_h(1)), pg_temp.s86_bk('Tee' || i, pg_temp.s86_h(1), pg_temp.s86_d(1, '12:00')), pg_temp.s86_pet('Tee', pg_temp.s86_h(2), now()),
+              pg_temp.s86_ls('Tee', u, now() - interval '40 days' + i * interval '1 hour', p_again => now() - interval '15 days'),
+              pg_temp.s86_ls('Tee', u, now() - i * interval '1 hour', p_kind => 'borrow', p_until => now()) from generate_series(1, n) i;   -- made at other times: an index mustn't sort them for us
       for q in select md, pg_temp.s86_m(u, md) as v from unnest(array['D', 'F', 'W']) md loop
         select string_agg((x ->> 'key') || jsonb_array_length(x -> 'lines') || '+' || (x ->> 'more'), ' ') into s from jsonb_array_elements(q.v -> 'sections') x;
         if s is distinct from replace('events5+N bookings5+N pets5+N marketplace5+N borrow5+N', 'N', (n - 5)::text) then e := format('FAIL E25 %s of each, %s: %s', n, q.md, s); end if;
         -- which five: all alike, so the five lowest ids, in that order, each time
-        if (select array_agg(l ->> 'ref' order by i) from jsonb_array_elements(q.v -> 'sections') x, jsonb_array_elements(x -> 'lines') with ordinality t(l, i) where x ->> 'key' = 'pets')
-           is distinct from (select array_agg(y.id::text order by y.id) from (select p.id from jc_pets p where p.community_id = pg_temp.s86_c() order by p.id limit 5) y) then e := format('FAIL E26 which five, %s', q.md); end if;
+        -- a booking has no link, so its court tells which one it is
+        select string_agg(z.sec, ' ') into s from (
+          select y.sec, (array_agg(y.what order by y.id))[1:5] as five from (
+            select 'events' as sec, y0.id, y0.id::text as what from jc_events y0 where y0.community_id = pg_temp.s86_c()
+            union all select 'bookings', y0.id, z0.name_en from jc_bookings y0 join jc_facilities z0 on z0.id = y0.facility_id where y0.community_id = pg_temp.s86_c()
+            union all select 'pets', y0.id, y0.id::text from jc_pets y0 where y0.community_id = pg_temp.s86_c()
+            union all select case y0.kind when 'borrow' then 'borrow' else 'marketplace' end, y0.id, y0.id::text from jc_market_listings y0 where y0.community_id = pg_temp.s86_c()) y group by y.sec) z
+         where z.five is distinct from (select array_agg(coalesce(l ->> 'ref', l ->> 'title_en') order by o) from jsonb_array_elements(q.v -> 'sections') x, jsonb_array_elements(x -> 'lines') with ordinality t(l, o) where x ->> 'key' = z.sec);
+        if s is not null then e := format('FAIL E26 which five of %s, %s: %s', n, q.md, s); end if;
         if q.v is distinct from pg_temp.s86_m(u, q.md) then e := 'FAIL E27 another five the second time'; end if;
       end loop;
       raise exception 'S86 BACK';
@@ -579,6 +595,25 @@ begin
   if f is distinct from 'admins: admin_full 1 · event_todo 1 · admin_reports 1 · admin_pin 1 · admin_left 1 (+1)' then raise exception 'FAIL E29 six numbers: %', f; end if;
   if s is distinct from 'Bbb Aaa Ccc Eee Ddd Ooo Nnn Mmm Lll Kkk Jjj Iii Hhh Ggg Fff' then raise exception 'FAIL E30 the order: %', s; end if;
   k := k + 3;
+
+  -- the order in the sections E30 leaves out: Bookings, Marketplace, and the lender's part of Borrow before the borrower's
+  begin
+    perform pg_temp.s86_bk('Up2', pg_temp.s86_h(1), pg_temp.s86_d(2)), pg_temp.s86_bk('Up1', pg_temp.s86_h(1), pg_temp.s86_d(1)), pg_temp.s86_bk('Off6', pg_temp.s86_h(1), pg_temp.s86_d(6), now()), pg_temp.s86_bk('Off5', pg_temp.s86_h(1), pg_temp.s86_d(5), now()),
+            pg_temp.s86_ls('End2', u, p_expires => now() - interval '2 hours'), pg_temp.s86_ls('End1', u, p_expires => now() - interval '1 hour'), pg_temp.s86_ls('Ask2', u, now() - interval '17 days'), pg_temp.s86_ls('Ask1', u, now() - interval '16 days'),
+            pg_temp.s86_br(u, 'active', now(), pg_temp.s86_day() - 1, p_title => 'Over'), pg_temp.s86_ls('Lend2', u, p_kind => 'borrow', p_until => now() - interval '2 hours'), pg_temp.s86_ls('Lend1', u, p_kind => 'borrow', p_until => now() - interval '1 hour'),
+            pg_temp.s86_lo(pg_temp.s86_ls('Want2', u, p_kind => 'borrow'), pg_temp.s86_u(2), 'requested', now() - interval '2 hours'), pg_temp.s86_lo(pg_temp.s86_ls('Want1', u, p_kind => 'borrow'), pg_temp.s86_u(2), 'requested', now() - interval '1 hour');
+    select string_agg(l ->> 'title_en', ' ' order by o, i) into e from jsonb_array_elements(pg_temp.s86_m(u, 'W') -> 'sections') with ordinality t(x, o), jsonb_array_elements(x -> 'lines') with ordinality y(l, i);
+    raise exception 'S86 BACK';
+  exception when others then if sqlerrm is distinct from 'S86 BACK' then raise; end if; end;
+  if e is distinct from 'Off5 Off6 Up1 Up2 Ask1 Ask2 End1 End2 Want1 Want2 Lend1 Lend2 Over' then raise exception 'FAIL E57 the order in Bookings, Marketplace and Borrow: %', e; end if;
+  -- a cancelled booking is never the one that is cut
+  begin
+    perform pg_temp.s86_bk('Up' || i, pg_temp.s86_h(1), pg_temp.s86_d(i)) from generate_series(1, 5) i; perform pg_temp.s86_bk('Off', pg_temp.s86_h(1), pg_temp.s86_d(20), now());
+    v := pg_temp.s86_m(u, 'W') #> '{sections,0}'; raise exception 'S86 BACK';
+  exception when others then if sqlerrm is distinct from 'S86 BACK' then raise; end if; end;
+  select string_agg(l ->> 'title_en', ' ' order by i) || ' +' || (v ->> 'more') into e from jsonb_array_elements(v -> 'lines') with ordinality y(l, i);
+  if e is distinct from 'Off Up1 Up2 Up3 Up4 +1' then raise exception 'FAIL E58 five coming bookings and a cancelled one: %', e; end if;
+  k := k + 2;
 
   -- ================= row 6: nothing to say, or nobody to say it to =================
   if pg_temp.s86_m(u, 'D') is not null or pg_temp.s86_m(u, 'F') is not null or pg_temp.s86_m(u, 'W') is not null then raise exception 'FAIL E31 nothing to say is null'; end if;

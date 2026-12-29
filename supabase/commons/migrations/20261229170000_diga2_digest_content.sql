@@ -10,7 +10,8 @@
 --      p_news   things that don't wait count from here: never more than 7 days back
 --      p_until  the last day ahead: tomorrow, or today + 7
 --    Keys of a line, and no others: kind, n, ref (an event, a pet or a listing), title_en, title_ar, species, at (local start), by (return date).
---    Never a name, a home, a phone number, a note, a reason or a place. Titles are as typed: whoever builds the email must escape them.
+--    Never a name, a home, a phone number, a note, a reason or a place. Titles are as typed,
+--    some by neighbours: whoever builds the email must strip control and direction characters, cut them, escape them, and stop them turning into links.
 -- 3. jc_private.digest_content(person, last daily email) → {how, lang, sections: [{key, lines, more}]}, or null: switched off, not
 --    confirmed, paused, or nothing to say. An error in a section is not caught: no digest, rather than one with a hole in it.
 -- Grants: none. Existing functions: none changed. Rollback: tests/sql/rollback/20261229170000_diga2_digest_content.down.sql
@@ -152,7 +153,7 @@ language sql stable security definer set search_path = public, pg_temp
 as $$
   with vet as (
     select d.cat_id, d.due from jc_private.cat_vet_dates(p_comm) d join jc_cats k on k.id = d.cat_id
-     where jc_private.push_has_role(p_user, p_comm, 'cats') or jc_private.cat_on_station(p_user, k.station_id))
+     where (select jc_private.push_has_role(p_user, p_comm, 'cats')) or jc_private.cat_on_station(p_user, k.station_id))
   select jsonb_agg(jsonb_build_object('kind', x.kind, 'n', x.n) order by x.o) from (
     select 1 as o, 'cat_report' as kind, count(*) as n from jc_stray_reports r
      where r.community_id = p_comm and r.state = 'open' and r.species = 'cat' and r.created_at >= p_wait
