@@ -249,6 +249,18 @@ as $$
     from (select 1) one;
 $$;
 
+-- the Events rule stands on its own again (as in 20261216120000)
+create or replace function jc_private.push_is_events_admin(p_user uuid, p_comm text) returns boolean
+language sql stable security definer set search_path = public, pg_temp
+as $$
+  select exists (select 1 from jc_admin_grants g
+                  where g.user_id = p_user and g.community_id = p_comm and g.scope in ('events', 'community')
+                    and g.last_used_at > now() - interval '60 days'
+                    and g.code_version = (select c.version from jc_codes c
+                                           where c.community_id = g.community_id and c.scope = g.scope))
+      or exists (select 1 from jc_module_admins m
+                  where m.user_id = p_user and m.community_id = p_comm and m.scope in ('events', 'community'));
+$$;
 drop function jc_private.push_vet_scan(), jc_private.push_role_trg(), jc_private.push_reports_trg(),
   jc_private.push_admin_notices_trg(), jc_private.push_cats_trg(), jc_private.push_members_trg(),
   jc_private.push_fan(text, text, uuid[], uuid[], interval, interval, timestamptz),

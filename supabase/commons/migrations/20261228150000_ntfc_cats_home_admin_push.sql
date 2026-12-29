@@ -42,13 +42,18 @@ as $$
   select 'jc_module_admins', m.scope from jc_module_admins m where m.user_id = p_user and m.community_id = p_comm;
 $$;
 
--- push_is_events_admin for any scope (null = everyone). No session: the sender and the jobs ask about other people.
+-- does someone hold a role that covers this scope (null = everyone)? No session: the sender and the jobs ask about other people.
 create function jc_private.push_has_role(p_user uuid, p_comm text, p_scope text) returns boolean
 language sql stable security definer set search_path = public, pg_temp
 as $$
   select p_scope is null
       or exists (select 1 from jc_private.push_roles(p_user, p_comm) r where jc_private.push_role_covers(r.scope, p_scope));
 $$;
+
+-- the Events rule is now the same rule: one place for the 60 days and the code's version (NTF-c)
+create or replace function jc_private.push_is_events_admin(p_user uuid, p_comm text) returns boolean
+language sql stable security definer set search_path = public, pg_temp
+as $$ select jc_private.push_has_role(p_user, p_comm, 'events') $$;
 
 create function jc_private.push_section_on(p_modules jsonb, p_kind text, p_module text) returns boolean
 language sql immutable security definer set search_path = public, pg_temp
