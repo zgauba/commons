@@ -29,6 +29,8 @@ Zeeshan's words:
 | 15 | Zeeshan has seen the pictures and said "accept". Until then the PR is not merged, whatever the checks say | HUMAN: his reply | |
 | 16 | Post-merge: commons.ae shows the new Events list and event page | Live screenshots, looked at and sent to Zeeshan | |
 
+Re-agreed 2026-12-29 (self): #4: `theme-colours.spec.js` is extended by one entry, not left unchanged: its tint check did not name the new green label, so it could have turned grey unseen. Also a scan of the label on every look's card in `theme-looks.spec.js`. Both ask for more.
+
 ## Prior art
 | Piece | Existing version | Decision |
 |---|---|---|

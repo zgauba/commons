@@ -17,9 +17,9 @@ const lookCards = () => events({ jc_events_list: () => ok(LOOKS.flatMap((l, i) =
   Object.assign({}, B.LIVE, named(l), { id: "open-" + i, homes_in: 3 }),
   Object.assign({}, B.PAST, named(l), { id: "past-" + i, slug: "past-" + l, homes_in: 5 }),
 ])) });
-// each look's card beside the "Coming soon" label, which wears the warning amber
+// each look's card with "Your home is in" (green) and with Coming Soon, which wears the warning amber
 const lookSoon = () => events({ jc_events_list: () => ok(LOOKS.slice(0, -1).flatMap((l, i) => [
-  Object.assign({}, B.LIVE, named(l), { id: "open-" + i, homes_in: 3 }),
+  Object.assign({}, B.LIVE, named(l), { id: "open-" + i, homes_in: 3, my_status: "in" }),
   Object.assign({}, B.LIVE, named(l), { id: "soon-" + i, slug: "soon-" + l, homes_in: 0, coming_soon: true, signups_open: false }),
 ])) });
 

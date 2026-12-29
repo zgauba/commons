@@ -56,14 +56,15 @@ for (const lang of ["en", "ar"]) {
     await expect(rows).toHaveCount(6);
     await expect(rows.first()).toBeHidden();
     const chev = head.locator("svg.chev"), turn = () => chev.evaluate((n) => getComputedStyle(n).transform);
-    const [down, sb, cb] = [await turn(), await box(head), await box(chev)];
+    expect(await turn()).toMatch(/^matrix\(0, 1, -1, 0,|^matrix\(\S+e-\d+, 1, -1,/);                // a quarter turn: points down
+    const [sb, cb] = [await box(head), await box(chev)];
     expect(sb.height).toBeGreaterThanOrEqual(44);
     expect(lang === "ar" ? cb.x - sb.x : sb.x + sb.width - cb.x - cb.width).toBeLessThan(2);    // the arrow is at the end side
     expect(sb.y + sb.height).toBeLessThanOrEqual((await box(page.locator("#evPast > summary"))).y);
     await head.focus();
     await page.keyboard.press("Enter");
     await expect(rows.first()).toBeVisible();
-    expect(await turn()).not.toBe(down);
+    expect(await turn()).toMatch(/^matrix\(0, -1, 1, 0,|^matrix\(\S+e-\d+, -1, 1,/);                // and up when open
     expect(await rows.evaluateAll((bs) => bs.map((b) => b.dataset.kind))).toEqual(TEMPLATE_IDS);
     await expect(rows.locator("b")).toHaveText(TEMPLATE_IDS.map((k) => t(lang, "tpl_" + k)));
     await expect(rows.locator("div > span")).toHaveText(TEMPLATE_IDS.map((k) => t(lang, "evl_kind_" + k)));
