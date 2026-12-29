@@ -112,3 +112,8 @@ DB-REVIEW: critical=0 high=0 head=62b1607aa06391c458aee6f744fa186cb8c7c23d
 | The headers of the migration and the rollback left out the fourth replaced function | Low | Fixed, comments only |
 
 DB-REVIEW: critical=0 high=0 head=567d4459a5c9ef013cc01964538439569a469471
+
+## Last look and GitHub, 2026-12-29
+- Code review at `1c46a1c2`: 0 open findings; only comments changed since `567d4459`. The four accepted repeats stand, with the reviewer's agreement.
+- Rehearsal at `1c46a1c2`: `REHEARSAL PASS`, 4,615 checks, with the probe before and after.
+- GitHub at `567d4459` (run 52449268287): every check passes, both full browser suites included.
