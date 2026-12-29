@@ -34,3 +34,10 @@ About 150 deliberately broken versions were run on the copy. Those that got thro
 
 ## Contract
 Row 13 re-agreed (self): two earlier test files hold exact lists that the new trigger and functions had to join. Both stay exact.
+
+The code reviewer read the fixes again at `407bd31d`: 0 at every level.
+
+Known gap, not a fault: the check against For You (E41) covers 12 of the 13 readers. The evaluator compared the 13th, the other community's admin, itself: equal. DIG-a3 adds it to the test.
+
+## Evaluator
+
