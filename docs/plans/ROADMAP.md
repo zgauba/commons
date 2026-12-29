@@ -67,7 +67,9 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
   Needs its own plan. First question: an iPhone now shows notifications by itself (NTAP2), without Commons' background program, so "shown"
   may not be reportable there; "opened" can be, from the page the tap opens. Records something new: a line in the Privacy Policy.
 - **Notifications that never appeared after turning them off and on** (his iPhone, 2026-12-26 19:22 and 19:25): accepted by Apple, not seen;
-  later ones arrived once the app had been reopened. Cause not known; find it before launch.
+  later ones arrived once the app had been reopened. **Closed (Zeeshan 2026-12-29: "don't worry about why the two notifications never appeared"):**
+  no search for the cause; look again only if it happens again.
+- **A fifth person waiting to join a full home notifies the community admins** (Zeeshan 2026-12-29: "Yes"). Its own small change after NTF-c, same sender.
 
 **Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
 (CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
@@ -851,6 +853,11 @@ No switch.
       update sends last week's section again, so every update is confirmed before sending.
     - **First step of the digest plan:** one test Broadcast to three of our own addresses: a formatted section, nothing, and
       over 2,000 characters in Arabic; change one value after scheduling, to see which version arrives.
+    - **Daily or weekly, the reader's choice** (Zeeshan 2026-12-29: "if it works we can go to daily digest" and "maybe we give people
+      the option of a daily digest or a weekly digest"). Depends on the Broadcast test: if it passes, offer both; if it fails, weekly
+      only (normal sending's 80 a day). Claude recommends: Weekly preselected, one choice per person, switchable any time; all weekly
+      readers on one day (Broadcasts need no staggering, and the free plan has 3 segments). Daily = today, tomorrow and what is new since
+      yesterday; an item still waiting is not repeated every day. Weekly = the next 7 days and what still waits.
     - Whatever the sender, clean up text residents typed (listing titles, pet names) before it goes into an email.
     - **Count check instead of a nightly job** (Zeeshan asked for one): Resend returns the running count with each email sent through
       its API. Proposed: a phone notification to Zeeshan at 80 in a day, and the count in App Health (rule 10).
@@ -916,6 +923,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 - ✓ **HLF — Help entry points + HLB follow-ups**  ·  app (shared files)  ·  **pre-launch**  ·  ✓ done 2026-12-20 (#136, `docs/plans/HLF-contract.md`)  ·  was: after #132 merges  ·  Decided (Zeeshan 2026-12-19): the **?** button keeps its place at the top but **drops its pop-up**: it opens the matching Help section directly; the footer **Help** link goes to the same section (context-aware, same `JC_HELP_PAGE` map); help opens in the **same tab**, or a **new tab when a form on the screen has typed input**. Also approved from `docs/plans/HLB-shared-changes.md`: §1 My Home "Save Commons as an app" steps as bullets (ready patch), §4 a clear (×) in the shared search box. §2 ("?" pop-ups as bullets) is dropped by the above.
 - **SGN — sign-up order + copy**  ·  app  ·  ✓ done 2026-12-20 (#135, `docs/plans/SGN-contract.md`)  ·  Zeeshan 2026-12-19 after a real sign-up on e2e: order Step 1 of 4 Create Your Account → 2 Your Home → 3 Pin → 4 Stay in the loop; "*" on every field + one "*Required" line, name explanation removed; tick box "I have read the Privacy Policy and agree to the Terms of Use" (replaces the 2026-12-16 wording with "including outside the UAE"); unticked error "Please tick the box to continue."; home box "My home will show on the community map"; no "See the steps" link on Stay in the loop. Zeeshan 2026-12-20: accepted keeping `ahs_see_steps`; approved removing `claim_step`, `pin_step`, `join_name_help` (S1).
 - **HLF update (Zeeshan 2026-12-20)**: "we need to be consistent where the "?" shows up... if its not someplace where it should be then put it there": **every app screen has the ?** (both Commons homes, Marketplace, a pet's form, every Cats screen, every account step, Organizer Tools lock), same spot before the language button; none on Help / legal pages or a module's off screen. "The help page should have an arrow to go back": every Help page, the Help home included, gets a back arrow; opened from an app screen it returns there, otherwise up one level. Both in #136 (✓ merged 2026-12-20).
+- **Replaced 2026-12-29 (Zeeshan): Help, Privacy Policy and Terms are updated once, last thing before launch.** Until then each change adds its lines to `docs/plans/LAUNCH-legal-help.md` and doesn't edit those pages. The rule it replaces:
 - **Standing rule (Zeeshan 2026-12-20): every change checks the Help site.** "any changes edits i'm asking for, you have to make it a rule to check the help files and see what needs to be edited -- ALWAYS". Every plan / contract carries a "Help pages" row (sections changed, or "none: why"); `JC_HELP_PAGE` targets must still exist.
 - **NTB**: Zeeshan 2026-12-20 picked reading A (a card dismissed in Safari shows once more in the Home Screen app; no server data).
 - **APP — My Home "App" sub-section**  ·  app  ·  pre-launch  ·  ✓ done 2026-12-22 (#176; `docs/plans/APP-contract.md`); MH3 (#178) then made the My Home tabs Household · App · Account  ·  Zeeshan 2026-12-20: "Create a new sub-section in My Home called "App" and move Organizer Tools button, Bottom Bar & Start Page, Notifications, and Ideas & Feedback to that section". Help pages for My Home / Notifications / Organizers move with it (standing rule).
@@ -957,6 +965,11 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     - PII: a confirmation stores the home (needed for one-per-home), nothing else; Privacy Policy "what we keep" gets the line.
   - **Jubail Info pages:** a researched content brief exists (held privately, not in this repo); an admin types the pages in Organizer Tools → Community → Info Pages. No code change.
   - **One map, robust filters (Zeeshan 2026-12-20, CIN dropped):** tabs Map · Homes · Places · Info. Quick chips above the map: Homes · Places · Coming Soon; a "Filters" button (with a count of what's off) opens the eight place groups and "Open only"; defaults homes on, all groups on, Coming Soon off; remembered on the phone; one search for house numbers and place names. Organizer Tools gets a **"Show homes"** switch: off, the map and tabs show places only (places and Info can launch before the homes directory). One admin role (The Community) for homes settings, places and Info.
+  - **Courts and pitches show in both** (Zeeshan 2026-12-29: "we should not exclude them... yes they will show in Bookings but they should
+    also show in the community"). Confirms the first bullet: each is added once, in Bookings, with its pin, and the map shows it from there.
+    Jubail has no courts in Bookings yet: add them, bookable or walk-on, before the switch-on.
+  - **Jubail's place list and Info page brief are kept outside this repo**, in Zeeshan's private `commons-private/community` folder, with an
+    import file in the database's columns and a site-walk checklist (2026-12-29). Loaded once CMP-d is live.
   - Help → The Community gets the places and the legend (standing rule).
 - **EVL — Events list: the kinds of events, past events folded away**  ·  app  ·  pre-launch  ·  ✓ done 2026-12-23 (zgauba/commons#183; plan `docs/plans/EVL-contract.md`, #150, intent PASS 129b6467)  ·  uses FBR's form (`jcFeedbackOpen`, "Request an Event"); FBR owns the form, the volunteer question and Requests; builds after FBR-b  ·  Zeeshan 2026-12-20: "The events page when someone lands on it, we need somwhere where it can show the types of events that are possible so when someone requests and event they can specify... maybe older events are hiddin behind an accordian style layout to make room?"
   - Proposed: a "Kinds of events" row on the Events list, built from the organizers' existing templates (Halloween, Haq al Laila, Community Gathering, Market, Yard Sale, Holiday Lights; not Blank), each with its one-line description; "Request an Event" sits with it and its form asks which kind (the same list + "Something else").
@@ -1186,6 +1199,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
 
 ### R8 — Launch gate (last)
 From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
+- **Privacy Policy, Terms and Help, all in one go, the last thing before launch** (Zeeshan 2026-12-29): work through `docs/plans/LAUNCH-legal-help.md`. Must be live before residents are invited: it names Mailtrap, which sends password resets since 2026-12-29.
 - **Make Commons private** (Zee 2026-11-26: public first, private at launch). Decide first: Actions minutes (measured ~4,900/month vs 2,000 free on private Free: move WebKit off per-PR runs, accept overage, or GitHub Pro) and the server-side merge lock / push protection that private-on-Free loses. Then flip visibility; Cloudflare keeps deploying (it has access to all repos). Re-run `/gate-probe` after.
   **Option added (Zeeshan 2026-12-17: "not opposed to running some of the CI work on this machine"):** a self-hosted
   runner on the laptop, **only once the repo is private** (never on a public repo). Likely hybrid: light checks stay on
