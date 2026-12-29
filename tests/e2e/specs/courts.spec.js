@@ -7,6 +7,7 @@ const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./st
 const { settle } = require("./settle");
 const { signIn, tapWhenStill } = require("./backends");
 
+const { goLight } = require("./theme-fixtures");
 test.use({ timezoneId: "Europe/London" });
 
 const lastCall = (calls, name) => calls.filter((c) => c.name === name).pop();
@@ -262,6 +263,29 @@ test("UI review #2: a free slot is one row (time, Free, Book); the court page ke
   expect(Math.abs((bk.y + bk.height / 2) - (t.y + t.height / 2))).toBeLessThan(4);  // Book on the time's line
   expect((await r.boundingBox()).height).toBeLessThanOrEqual(64);
   await expect(page.locator("#view .notice")).toHaveText("Commons handles neighbour bookings until community management launches its own app. It's separate from booking by phone with community management, and their bookings always come first.");
+});
+
+// RB3-a row 5: soft labels on tinted rows. An edge under 3:1 would let a label melt into its row
+for (const light of [false, true]) test(`five kinds of slot, five looks, each label standing out from its row (${light ? "light" : "dark"})`, async ({ page }) => {
+  if (light) await goLight(page);
+  await open(page, backend({ mine: [{ id: "m1", starts: at(D, 15) }], others: [{ starts: at(D, 16), home: V40 }], blocks: [{ starts: at(D, 17), ends: at(D, 18), reason: "Cleaning" }] }), { q: "?court=" + C1 });
+  const seen = [];
+  for (const [h, word] of [[14, "Free"], [15, "Your booking"], [16, "Booked"], [17, "Unavailable"], [8, "Over"]]) {
+    await expect(row(page, h).locator(".slotchip")).toHaveText(word);
+    seen.push(await row(page, h).evaluate((li, w) => {
+      const px = (c) => { const n = c.match(/[\d.]+/g).map(Number); return c.startsWith("color(") ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3); };
+      const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4))).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      const c = getComputedStyle(li.querySelector(".slotchip")), r = getComputedStyle(li), edge = px(c.borderTopColor);
+      const drawn = (c.borderTopColor.match(/[\d.]+/g).map(Number)[3] ?? 1) === 1;             // a see-through edge is no edge
+      return { w, look: [c.color, c.borderTopColor, r.backgroundColor, r.borderTopColor, r.borderInlineStartColor].join(" "), wide: drawn ? parseFloat(c.borderTopWidth) : 0,
+        onRow: ratio(edge, px(r.backgroundColor)), onFill: ratio(edge, px(c.backgroundColor)), all: r.borderTopColor === r.borderInlineStartColor };
+    }, word));
+  }
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/court-day-${light ? "light" : "dark"}.png`, fullPage: true });
+  expect(new Set(seen.map((s) => s.look)).size).toBe(5);
+  for (const s of seen.slice(0, 4)) { expect(s.wide, s.w).toBeGreaterThanOrEqual(1); expect(s.onRow, s.w + " edge on row").toBeGreaterThanOrEqual(3); expect(s.onFill, s.w + " edge on label").toBeGreaterThanOrEqual(3); }
+  expect(seen.map((s) => s.all).slice(0, 2), "Yours is outlined all round, Free has only its bar").toEqual([false, true]);
 });
 
 test("a free slot that starts while the page is open turns Over on the next redraw (no Book on it)", async ({ page }) => {

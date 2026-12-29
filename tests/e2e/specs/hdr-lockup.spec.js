@@ -306,7 +306,7 @@ test("row 4 no claimed home on the hub: the spot holds the tagline shown there t
   await expect(page.locator("svg.lk-word-ar"), "the name is redrawn in Arabic").toHaveCount(1);
 });
 
-test("RBR row 9 an event page with its own look colours the drawn name in that look's colour", async ({ page }) => {
+test("RB3-a row 1 an event page with its own look keeps the drawn name green (Zeeshan 2026-12-28)", async ({ page }) => {
   await ntbHub(page, { rpc: evRpc() });
   await page.goto("events/?id=" + LIVE_ID);
   await expect(page.locator("#jcBackBtn")).toBeVisible();
@@ -314,7 +314,8 @@ test("RBR row 9 an event page with its own look colours the drawn name in that l
   expect(await fill()).toBe(WORDMARK);
   await page.goto("events/?id=" + PINS_ID);                                                      // a Halloween event
   await expect(page.locator("html")).toHaveAttribute("data-look", "halloween");
-  await expect.poll(fill).toBe("rgb(242, 140, 40)");
+  await expect(page.locator(".lk-word path").first()).toBeVisible();
+  expect(await fill()).toBe(WORDMARK);
 });
 
 // ---------------- row 5: module headings carry their icon ----------------

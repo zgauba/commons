@@ -54,6 +54,7 @@ test("Pets tab: owned pets only, missing on top, the server's (nearest-first) or
   await expect(luna).toContainText("Home 40 · Seef Al Jubail");
   await expect(luna).toContainText("Last seen: Near the beach park");
   await expect(luna.locator(".chip.miss")).toHaveText("Missing");
+  await expect(page.locator("#ptMissing .ptcard").first()).toHaveCSS("border", "2px solid rgb(239, 123, 123)");   // the thick outline stays, in the full red (RB3-a)
   expect(lastCall(calls, "jc_pets_list").args).toEqual({ p_filter: "all" });
   // owned only, in the order the server sent (nearest my home pin) — not re-sorted A–Z; no strays here
   await expect(page.locator("#ptList b")).toHaveText(["Rex", "Mochi", "Kiwi"]);

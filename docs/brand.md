@@ -67,7 +67,8 @@ The name is a drawing, one per language, each chosen on its own:
 - One copy: `JC_WORDMARK` in `commons/assets/nav.js` (SVG outlines). No font
   file ships; interface text stays each phone's own font, Arabic included.
 - Colour: `--jc-wordmark` (`#6FCF8F` on dark, the ring's centre dot; `#1C6B52`
-  on light). On an event page with its own look it takes the look's accent.
+  on light). The whole logo, ring and name, is green on
+  every page, event pages with their own look included (Zeeshan 2026-12-28).
 - Licence: both fonts are SIL Open Font License 1.1, which allows use in a logo.
   Rubik: © 2015 The Rubik Project Authors (github.com/googlefonts/rubik).
   Baloo Bhaijaan 2: © 2019 The Baloo 2 Project Authors (github.com/EkType/Baloo2).

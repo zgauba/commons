@@ -174,14 +174,16 @@ a.badge:visited{color:var(--jc-accent)}
 /* a <button> beside the title (WSH Share) matches the Admin link: buttons don't inherit the page font */
 .evtitle button.adminbtn{font-family:inherit; line-height:inherit}
 
-/* chips (Pets, Organizer Tools; R5d-1 moved here from pets.css + admin.css): colour only for real states —
-   Missing = red, Needs help = amber, the rest neutral */
-.chip{display:inline-block; font-size:11.5px; line-height:1.5; border:1px solid var(--jc-line); border-radius:999px; padding:0 8px; color:var(--jc-muted)}
-.chip.miss{background:var(--jc-danger); border-color:var(--jc-danger); color:var(--jc-danger-ink); font-weight:700}
-.chip.warn{border-color:var(--jc-warn); color:var(--jc-warn); font-weight:700}
+/* labels: one shape everywhere (RB3-a), colour only for real states: Missing = red, Needs help and Draft = amber, court
+   slots in slots.css, the rest neutral. A coloured one is its word on a soft tint of --chip, mixed with the card so it stays
+   readable. 13px is a full pill on one line and a rounded box when a long label has to wrap */
+.chip{display:inline-block; max-width:100%; font-size:12px; font-weight:700; line-height:1.35; border:1px solid var(--jc-line); border-radius:13px; padding:3px 9px; color:var(--jc-muted)}
+.chip.miss{--chip:var(--jc-danger)}
+.chip:is(.warn, .draft){--chip:var(--jc-warn)}
+.chip:is(.miss, .warn, .draft), li.slot:not(.slot-past) .slotchip{color:var(--chip); background:color-mix(in srgb, var(--chip) 12%, var(--jc-surface)); border-color:color-mix(in srgb, var(--chip) 45%, var(--jc-surface))}
 /* Shared building blocks, one copy for every page (module CSS only adds page-specific variants).
    Three looks, never mixed up (Zee 2026-11-18):
-   - .chip: a small outlined pill that only labels (status, provisional). Never tappable.
+   - .chip: a small pill, outlined or softly tinted, that only labels (status, provisional). Never tappable.
    - choices (.filters / .opts buttons): bigger filled pills you pick one of; the picked one gets the accent ring.
    - actions: squarer corners. .btn for a screen's main actions, .mini for small actions inside a card.
    Actions side by side go in a .row so they never touch. */

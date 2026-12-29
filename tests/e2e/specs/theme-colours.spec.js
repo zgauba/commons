@@ -82,6 +82,26 @@ test("light: every look's colour is at least 4.5:1 on the three surfaces and und
   expect(low).toEqual([]);
 });
 
+// RB3-a: the logo stays green on every look, and every label reads on its own soft tint (app.css .chip: 12% of its colour in the card's)
+const NIGHT = ["halloween", "haq_al_laila", "holiday_lights"];
+const BACKS = [["dark", DARK], ["light", LIGHT]].concat(LOOKS.map((l) => [l + " in dark", Object.assign({}, DARK, tokens(`[data-look="${l}"]`))]),
+  LOOKS.filter((l) => !NIGHT.includes(l)).map((l) => [l + " in light", Object.assign({}, LIGHT, look(l))]));
+test("the logo reads on every look's page, and no look recolours it", { tag: "@nobrowser" }, () => {
+  const low = [];
+  for (const [name, t] of BACKS) for (const [k, least] of [["wordmark", 4.5], ["mark-dot", 3], ["mark-ring", 3]]) {
+    const r = ratio(rgb(t[k]), rgb(t.bg)); if (!(r >= least)) low.push(`${k}, ${name}: ${r.toFixed(2)}`);
+  }
+  expect(low).toEqual([]);
+  expect([...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /\[data-look/.test(m[1]) && m[1].trim() !== LIGHT_SEL && /--jc-(wordmark|mark-)/.test(m[2])).map((m) => m[1].trim())).toEqual([]);
+});
+test("every coloured label's words are at least 4.5:1 on its own tint, in every look", { tag: "@nobrowser" }, () => {
+  const low = [];
+  for (const [name, t] of BACKS) for (const k of ["danger", "warn", "good", "mine"]) {
+    const r = ratio(rgb(t[k]), mix(rgb(t[k]), rgb(t.surface), 0.12)); if (!(r >= 4.5)) low.push(`${k}, ${name}: ${r.toFixed(2)}`);
+  }
+  expect(low).toEqual([]);
+});
+
 // distance in Lab (CIE76): under about 5 two colours look the same side by side; the first shades for Market, Haq al Laila and
 // Holiday Lights were 2 to 8 from the warning
 const lab = (c) => {
@@ -118,19 +138,39 @@ test("dark did not move: every colour it had before LGT-a is the same", { tag: "
   });
 });
 
-test("dark: the ring and the four red pieces still paint today's colours", async ({ page }) => {
+test("dark: the ring and the three solid red pieces paint today's colours; every label has one shape and a soft tint, in dark and light", async ({ page }) => {
   await stubBackend(page);
   await page.goto("");
   await expect(page.locator(".lk-ring")).toBeAttached();
   const got = await page.evaluate(() => {
     const css = (n) => getComputedStyle(n), dots = [...document.querySelectorAll(".lk-ring circle")].map((c) => css(c).fill);
-    const red = ["bcast", "chip miss", "btn danger-fill"].map((c) => {
+    const red = ["bcast", "btn danger-fill"].map((c) => {
       const n = document.body.appendChild(document.createElement("span")); n.className = c; return css(n).color + " on " + css(n).backgroundColor; });
     const b = css(document.getElementById("bcast"));
     return { dots, red: red.concat(b.color + " on " + b.backgroundColor) };
   });
   expect(got.dots).toEqual(["rgb(111, 207, 143)"].concat(Array(8).fill("rgb(62, 155, 118)")));
-  expect(got.red).toEqual(Array(4).fill("rgb(45, 8, 8) on rgb(239, 123, 123)"));
+  expect(got.red).toEqual(Array(3).fill("rgb(45, 8, 8) on rgb(239, 123, 123)"));
+
+  await page.addStyleTag({ path: path.join(ROOT, "assets/slots.css") });
+  const labels = (light) => page.evaluate((on) => {
+    if (on) document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
+    const px = (c) => { const n = c.match(/[\d.]+/g).map(Number); return (c.startsWith("color(") ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 4)).map(Math.round); };
+    return ["", "soon", "miss", "warn", "draft", "slot-free", "slot-mine", "slot-booked", "slot-blocked", "slot-past"].map((k) => {
+      const li = document.body.appendChild(document.createElement("li")), n = li.appendChild(document.createElement("span"));
+      if (k.startsWith("slot")) { li.className = "slot " + k; n.className = "chip slotchip"; } else n.className = "chip " + k;
+      const c = getComputedStyle(n), out = { k, shape: [c.fontSize, c.fontWeight, parseFloat(c.lineHeight).toFixed(1) + "px", c.padding, c.borderRadius, c.borderTopWidth].join(" "), word: px(c.color), fill: px(c.backgroundColor) };
+      li.remove(); return out;
+    });
+  }, light);
+  const OWN = { miss: "danger", warn: "warn", draft: "warn", "slot-free": "good", "slot-mine": "mine", "slot-booked": "warn", "slot-blocked": "danger" };
+  for (const [light, t] of [[false, DARK], [true, LIGHT]]) for (const l of await labels(light)) {
+    const what = (light ? "light " : "dark ") + l.k, own = OWN[l.k];
+    expect(l.shape, what).toBe("12px 700 16.2px 3px 9px 13px 1px");
+    if (!own) { expect(l.fill, what).toEqual([0, 0, 0, 0]); continue; }
+    expect(l.word, what).toEqual(rgb(t[own]));
+    mix(rgb(t[own]), rgb(t.surface), 0.12).forEach((v, i) => expect(Math.abs(v - l.fill[i]), what + " tint").toBeLessThanOrEqual(1));
+  }
 });
 
 test("a community's own colours never change the four signals or the text on red", async ({ page }) => {
