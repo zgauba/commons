@@ -112,9 +112,10 @@
 /* Looks in light (LGT-b): a daytime event's page and every look's list card are light, in a deeper shade of the event's
    colour (≥ 4.5:1 on the three surfaces and under sand text: theme-colours.spec.js). Each stays clear of the warning amber
    (#8a5a00), which every gold turns into on sand. The pins keep the dark shade. */
-[data-theme="light"] [data-look="halloween"]{ --jc-accent:#a84f00; }
-[data-theme="light"] [data-look="haq_al_laila"]{ --jc-accent:#4f479c; }   /* its night sky: its gold in light is the warning amber */
-[data-theme="light"] [data-look="holiday_lights"]{ --jc-accent:#4f6414; }   /* its evergreen, for the same reason */
+/* --jc-wash (LNC): a night event's list card keeps a soft colour of its own in light, as it does in dark */
+[data-theme="light"] [data-look="halloween"]{ --jc-accent:#a84f00; --jc-wash:#fdeedd; }
+[data-theme="light"] [data-look="haq_al_laila"]{ --jc-accent:#4f479c; --jc-wash:#efedfb; }   /* its night sky: its gold in light is the warning amber */
+[data-theme="light"] [data-look="holiday_lights"]{ --jc-accent:#4f6414; --jc-wash:#e9f3e6; }   /* its evergreen, for the same reason */
 [data-theme="light"][data-look="gathering"], [data-theme="light"] [data-look="gathering"]{
   --jc-accent:#a1481c; --jc-pin-accent:#e8956a; --jc-pin-accent-ink:#2a1206; }
 [data-theme="light"][data-look="market"], [data-theme="light"] [data-look="market"]{

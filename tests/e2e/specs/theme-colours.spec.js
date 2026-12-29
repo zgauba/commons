@@ -102,6 +102,17 @@ test("every coloured label's words are at least 4.5:1 on its own tint, in every 
   expect(low).toEqual([]);
 });
 
+// LNC: a night event's list card in light has a soft wash behind its words; only those three have one, and dark has none
+test("light: the words on a night event's wash are at least 4.5:1, and no other look has a wash", { tag: "@nobrowser" }, () => {
+  const low = [];
+  for (const l of NIGHT) for (const k of ["ink", "muted", "accent", "good", "warn"]) {
+    const t = look(l), r = t.wash ? ratio(rgb(t[k]), rgb(t.wash)) : 0; if (!(r >= 4.5)) low.push(`${k} on ${l}: ${r.toFixed(2)}`);
+  }
+  expect(low).toEqual([]);
+  expect(LOOKS.filter((l) => look(l).wash).sort()).toEqual([...NIGHT].sort());
+  expect(CSS.match(/--jc-wash\s*:/g)).toHaveLength(NIGHT.length);
+});
+
 // distance in Lab (CIE76): under about 5 two colours look the same side by side; the first shades for Market, Haq al Laila and
 // Holiday Lights were 2 to 8 from the warning
 const lab = (c) => {
