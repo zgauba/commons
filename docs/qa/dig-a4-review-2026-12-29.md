@@ -39,10 +39,13 @@ Open at `b7cc681e`: database 0 critical, 0 high, 0 medium; security 0 in all; co
 
 **Accepted limit:** Commons stores no address with a contact's id. If the sender reports a reader's own old contact as the new one, Commons can't see it. The rule for DIG-b covers it, and DIG-b must test it.
 
+## Live
+Applied 2026-12-29 in one transaction with its history row (`20261229230000_diga4_digest_run`), the SQL exactly as reviewed at `b7cc681e`. `compare_live.sh`: PASS before, 2,272 items, and after, 2,338 items, 0 unexplained. Read back: digest off in `jubail` and `e2e`, 1 open hold, 0 settings, contacts, runs and readers, 18 scheduled jobs; the six new functions can be called by the server key only.
+
 ## Plan conformance (code review)
 | Plan rows | Built as agreed? |
 |---|---|
 | 1 to 21, 23 | FOLLOWED |
 | 22, reviews saved | FOLLOWED: this file |
-| 24, live | After the apply |
+| 24, live | FOLLOWED: see below |
 | Prior art, 7 rows | FOLLOWED; `digest_run_count` repeats the few lines of `digest_count`, because row 20 leaves that one unchanged |
