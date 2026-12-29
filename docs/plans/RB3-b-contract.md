@@ -33,6 +33,8 @@ Zeeshan's words:
 | 19 | Zeeshan has seen the pictures and said "accept". Until then the PR is not merged, whatever the checks say | HUMAN: his reply | HUMAN: waiting for Zeeshan |
 | 20 | Post-merge: commons.ae shows the new home | Live screenshots, looked at and sent to Zeeshan | After the merge |
 
+Re-agreed 2026-12-29 (self): #4: the booking written with a date is two days ahead, not tomorrow, so the test can't fail in a run that crosses midnight; it proves the same thing.
+
 ## Prior art
 | Piece | Existing version | Decision |
 |---|---|---|
