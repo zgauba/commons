@@ -12,7 +12,7 @@
 |---|---|---|---|
 | P1 | Mailtrap sends account emails such as password resets; Resend no longer does | Live since 2026-12-29. Handles the email address and that email. Free plan keeps logs and email contents 3 days (mailtrap.io/pricing). Company, per its data processing agreement (mailtrap.io/dpa): Railsware Products Studio LLC, Delaware, United States; or Railsware Ventures Limited, Ireland, if the account uses the EU region | Email set-up, 2026-12-29 |
 | P2 | Resend's row: keep feedback, backup and no-admin alerts; take out account emails; add the digest if it is live | Lines to use: `DIG-plan.md` section 5 | Email set-up; DIG |
-| P3 | The digest: readers' addresses and sections held at Resend, and the Daily / Weekly choice kept | `DIG-plan.md` section 5 | DIG-c |
+| P3 | The digest: readers' addresses and sections held at Resend. Kept in Commons, per reader: Daily or Weekly (no weekday), language, unticked sections, a fingerprint of the confirmed address (never a second copy of it), when turned on and confirmed, why paused, a random link code; and while a code is waiting, the code scrambled with its address fingerprint, tries and time | How long: until the digest is turned off or the account is deleted; a choice never confirmed 7 days; a code until used, 24 hours at most, then deleted by the next daily clean-up. How often someone asked for a code: one count per person, until the account is deleted, as for the other limits. Counts per community and day, no people: 90 days. `DIG-plan.md` section 5, whose policy lines still say "weekly" and "the day it is sent": write Daily or Weekly instead | DIG-a1, DIG-c |
 | P4 | Place reports: the home, the choice, the date and any note | `CMP-plan.md`, "Help and Privacy" | CMP-c |
 | P5 | Notification tracking, if built: what is recorded when one is opened | ROADMAP, notification tracking | NTF follow-up |
 
@@ -30,7 +30,7 @@
 
 | # | Pages | Change | From |
 |---|---|---|---|
-| H1 | Notifications, My Home → App, Getting started, Organizers (App Health), Privacy | The digest: Off, Daily or Weekly, what each holds, how to stop it, "it didn't arrive" | DIG-c, `DIG-plan.md` section 9 |
+| H1 | Notifications, My Home → App, Getting started, Organizers (App Health), Privacy | The digest: Off, Daily or Weekly (never both; swapping needs no new code), what each holds, the 6-digit code (24 hours, 5 tries, 3 a day), an unfinished sign-up is forgotten after 7 days, why it is paused (an email came back, reported as spam, or the account's address changed) and that a new code ends the pause, how to stop it (also from the email, signed out), "it didn't arrive" | DIG-a1, DIG-c, `DIG-plan.md` section 9 |
 | H2 | The Community; Organizers → Community | Places, Map Labels, Filters, Coming Soon, Report Status, Drop a Pin, homes switched off; Import a File, Places to Check, Show Homes | CMP-b, c, d; `CMP-plan.md`, "Help and Privacy" |
 | H3 | Notifications, Organizers → Community (Households, App Health) | New notification "Someone asks to join a full home" (`admin_full`), for community admins: its name and line are in `strings/wp.js`; a tap opens Households. Then take the kind out of `later` in `hlp-help.spec.js` | NTF-d |
 | H4 | Every page | Screens redrawn in rebrand stage 3 (Events, Bookings, Marketplace, Pets, Cats, My Home, Organizer Tools). The Commons home (#250) was checked: nothing to change | RB3 |
