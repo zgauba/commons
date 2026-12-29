@@ -171,3 +171,74 @@ Disputes: none
 EVALUATOR: NOT READY head=8d64be841620a9787b53b73746b71886b12ffe5c contract=83d4f28a
 
 **Round 1, row 1: fixed.** `s83` gained P29h (19 sightings hidden or shown again: nothing) and P29i (the 20th: both community admins, at once). Rehearsal with the probe before and after: `REHEARSAL PASS`, 4,617 checks. Test file only; no app or database code changed.
+
+## Evaluator — NTF-c, round 2 (final), 2026-12-29, HEAD 0de0ae7e, contract 130bd87d
+Repo: /Users/zeegauba/code/commons/.claude/worktrees/ntfc
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Eight kinds queued for exactly the right people, at the right time | PASS | My `rehearse.sh` run at HEAD: `REHEARSAL PASS`, 4,617 checks, 83 test files. I read `s83` P01–P29i. The round 1 gap is closed: P29h (19 sightings hidden or shown again: nothing) and P29i (the 20th: both community admins and nobody else, at once). The action names in the test are the ones the app's own functions log |
+| 2 | Only entitled people, at queuing, sending and saving | PASS | Same run. `s83` P30–P37 read: role ended, station place ended, archived station, 7 kinds × 5 roles at saving |
+| 3 | Kind off, no device or section off → nothing | PASS | Same run. `s83` P40–P45c read |
+| 4 | What stopped being true is never sent | PASS | Same run. `s83` P50–P62 cover every item in the Check |
+| 5 | Repeats, 24 hours, quiet hours | PASS | Same run. `s83` P63–P72 read. P72 has no `home_member` case; that kind goes through the same `push_fan` / `push_due_at` step as the six it does test (code read) |
+| 6 | A queuing failure never stops a save and shows under the right section | PASS | `s83` P73–P76 in the same run. `admin-health.spec.js` run here: "names its section, whichever kind it is" passes in EN and AR |
+| 7 | Phone text matches the table, no private details | PASS | `node --test push.test.mjs`: 18 pass, 0 fail, incl. "the last eight kinds, exact text and address, EN and AR…". It compares the whole payload while names, homes, places and notes are fed in. `s83` P15 checks exactly what the sender receives for Vet due |
+| 8 | A tap opens its screen, also after sign-in or an ended role | PASS | Same `push.test.mjs` run for the addresses. `push.spec.js` run here on Chromium and WebKit, green: 16 "the tap opens its screen" tests (8 cases, signed in and signed out), 6 "role has ended", 1 former community admin |
+| 9 | Vet Due group, coordinators only, one shared rule | PASS | `s83` V01–V13 in the rehearsal. `cats.spec.js` run here, green: 4 roles × EN/AR, "no vet date in the next week", "hiding or showing a vet entry" |
+| 10 | Three more groups, by role, with the agreed lines | PASS | `push-groups.spec.js` and `push.spec.js` run here on Chromium and WebKit, green: 5 roles × EN/AR, and all 26 names and lines word for word. `s83` checks the times |
+| 11 | Switched on for people with notifications on; roles given later | PASS | `s83` P84–P93 read. The `ntfc_prefs_*` probe ran around the migration: "probe: 1 checks passed" |
+| 12 | Older app versions unaffected, no signature changes | PASS | `s83` P88 and P89. The grants test is untouched and green. Existing functions are only replaced with `create or replace` |
+| 13 | The 18 earlier notifications and Send Me a Test still work | PASS | Whole SQL suite: 4,617 checks passed. `tests/push`: CI check `push-tests` on HEAD (run 52453826899) shows 18 pass, 0 fail, 0 skipped. Push specs green here on both engines. Edits to older tests only add the new kinds, groups and triggers; none weakened |
+| 14 | Help lists the eight; Privacy Policy read | PASS | `hlp-help`, `leg-pages`, `hlp-links`, `hlf-help` and `cns-consent` specs green here. I opened `docs/qa/ntf-c/help-en.jpg` and `help-ar.jpg` (the builder's pictures) and read the Help diff: all eight are named on the five pages. The line-by-line reading is in `docs/qa/ntf-c-review-2026-12-28.md`; its notification, notice and retention lines match `commons/legal/content-privacy.js` |
+| 15 | Rehearsal passes, with rollback; live untouched | PASS | `REHEARSAL PASS`, 4,617 checks (at least 4,424 required). The script doesn't run the rollback, so I did, on the copy: `origin/main` compared with `origin/main` + migration + rollback. The two structure listings (2,141 lines each: functions, triggers, rights, scheduled jobs) are identical. Nothing in the branch applies anything to live. I did not read live, so this rests on the branch and the copy only |
+| 16 | Notifications and Vet Due look like the app's own | PASS | My own pictures, EN and AR, 320 and 375 px: `sheet-en.png`, `sheet-ar.png`, `sheetv-en.png` and `sheetv-ar.png` in `/private/tmp/claude-501/s/452658202413/scratchpad/r2shots/`. The new groups have the same cards, switches and spacing as the earlier ones beside them. Vet Due uses the Missing group's heading and wide card, plus a date line, without the red border. The bottom bar across some pictures comes from full-page capture |
+| 17 | Post-merge: a cat report arrives on Zeeshan's phone | DEFERRED | Needs the live sender and his phone after merge |
+
+PASS 16 · FAIL 0 · DEFERRED 1 · HUMAN 0 · CI-LATER 0 → READY
+
+**Contract:** all 17 Check cells are word for word the same as in `fdc18c87`. Proof cells only had text added after the agreed wording, and no row was removed.
+
+**Intent check:** a PASS is recorded for `9bac3e9b` (the contract as added), repo `zgauba/commons`.
+
+**No browser test ran on GitHub for HEAD.**
+- The `e2e` and `e2e-webkit` checks in run 52453826887 are green because they inherited an earlier result. The run that did test, 52449268287, was on `567d4459`.
+- Since then the only changes outside `docs/` are comments in the migration and its rollback, and the new `s83` cases.
+- I used neither run as proof. The contract names spec files, so I ran those files here at HEAD.
+
+Proofs run (each once, one at a time):
+- `tests/sql/rehearse.sh` with the `ntfc_prefs` probes and the NTF-c migration: PASS
+- Structure listing on the copy, without and with migration + rollback: identical
+- `node --test push.test.mjs`: 18 passed
+- Chromium `push`, `push-groups`, `admin-health`, `cats`, `hlp-help`, `leg-pages`: 367 passed
+- WebKit `push`, `push-groups`: 104 passed
+- Chromium `hlp-links`, `hlf-help`, `cns-consent`, `ahs-signup`, `home`: 121 passed
+- My screenshot spec, kept outside the repo: 4 passed
+
+The repo is unchanged (`git status` clean), and the PR head is the same commit I judged.
+
+CI checks read: `push-tests` (run 52453826899, 18 pass, 0 fail) · `Commons e2e` run 52453826887 (inherited, 0 tests, not used as proof)
+Possible flakes: none
+Re-agreed rows: none
+Disputes: none
+EVALUATOR: READY head=0de0ae7ea9653e54b18677d1a6e38ad1415a2945 contract=130bd87d
+
+## Code review of the added test, 2026-12-29 (code-reviewer, `1c46a1c2..0de0ae7e`)
+No findings. P29h and P29i fail if the sightings threshold or either action name is wrong, and the cleanups hide no later case.
+
+## Live, 2026-12-29
+| Step | Result |
+|---|---|
+| Sender | Before: live was `main`, byte for byte. Deployed `jc-push-send` version 6, `verify_jwt` off as before; read back, it is this branch byte for byte. A call without the header answers 403 |
+| Comparison before | PASS, 2,137 the same, 26 known differences, 0 unexplained |
+| Migration `20261228150000` | Applied once, first try, history row present |
+| Comparison after | PASS, 2,161 the same, 26 known differences, 0 unexplained |
+| Kinds | 19 rows before, 27 after |
+| People with notifications on | 1 before and after; kinds switched on 18, then 26. Queue unchanged at 17 |
+| Scheduled job | `jc-push-cats`, every 15 minutes, active |
+| Supabase's security advisor | No errors; none of its 5 notices names a function this migration replaces |
+
+## Merge evidence
+TIER: 3
+EVALUATOR: READY head=0de0ae7ea9653e54b18677d1a6e38ad1415a2945 contract=130bd87d
+CODE-REVIEW: critical=0 high=0 head=0de0ae7ea9653e54b18677d1a6e38ad1415a2945
