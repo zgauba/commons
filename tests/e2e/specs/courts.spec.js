@@ -318,8 +318,10 @@ test("Earlier today: finished slots fold; my booking, a neighbour's and a block 
   await expect(page.locator("#bkOver .slotchip")).toHaveText(["Your booking", "Booked", "Unavailable", "Over"]);
   await expect(page.locator("#bkOver")).toContainText("Villa 40 · Seef Al Jubail");
   await expect(page.locator("#bkOver")).toContainText("Cleaning");
+  await page.locator("#bkWhy").click();
   await row(page, 13).locator("[data-bkbook]").click();                              // a redraw
   await expect(page.locator("#bkOver")).toBeVisible();
+  await expect(page.locator("#bkPrecedence .help")).toBeVisible();                   // Why? stays open too
   await page.locator("#langBtn").click();
   await expect(early(page)).toHaveText("سابقًا اليوم (4)");
   await expect(page.locator("#bkOver")).toBeVisible();

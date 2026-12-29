@@ -226,12 +226,8 @@ function kindsHtml(fold){
     }), { tap: true }) + '</div>';
   var ask = '<div class="row evreq"><button class="btn ghost" type="button" id="evRequest" aria-haspopup="dialog">' +
       esc(jcT("fbr_reason_event_request")) + '</button></div>';
-  return fold ? ask + foldHtml("evKindsFold", jcT("evl_kinds"), kinds)
+  return fold ? ask + jcFoldHtml("evKindsFold", jcT("evl_kinds"), kinds, { cls: "evfold" })
               : '<h2 class="group" id="evKindsHead">' + esc(jcT("evl_kinds")) + '</h2>' + kinds + ask;
-}
-/* one closed line with an arrow; html: trusted markup */
-function foldHtml(id, label, html){
-  return '<details class="more fold evfold" id="' + id + '"><summary>' + esc(label) + JC_CHEVRON + '</summary>' + html + '</details>';
 }
 function requestEvent(topic){
   jcFeedbackOpen({ reason: "event_request", page: "events", cfg: cfg,
@@ -284,7 +280,7 @@ var VIEWS = {
           (mine && !over ? '<span class="chip good">' + esc(jcT("ev_home_in")) + '</span>' : '');
         var info = (day ? jcDateTileHtml(day) : '<span class="jctile">' + jcIcon("events", 26) + '</span>') + '<span class="evinfo">' +
           '<b>' + (lookOf(e) ? '<span class="mark" aria-hidden="true">' + LOOK_MARKS[lookOf(e)] + '</span> ' : '') +
-          (e.status === "archived" ? esc(title(e)) : '<a class="evopen" href="' + url + '">' + esc(title(e)) + '</a>') +
+          (e.status === "archived" ? esc(title(e)) : '<a class="evopen cardtap" href="' + url + '">' + esc(title(e)) + '</a>') +
           '</b><small>' + esc(line.filter(Boolean).join(" · ")) + '</small>' +
           (first ? '<span class="evdesc" dir="auto">' + first + '</span>' : '') +
           (labels ? '<span class="evlabels">' + labels + '</span>' : '') +
@@ -295,7 +291,7 @@ var VIEWS = {
         if (e.status === "archived") {
           return '<li data-event="' + esc(e.slug) + '"><a class="evcard"' + lk + ' href="' + url + '"><span class="evtop">' + info + '</span></a></li>';
         }
-        return '<li class="evcard"' + lk + ' data-event="' + esc(e.slug) + '">' +
+        return '<li class="evcard tapcard"' + lk + ' data-event="' + esc(e.slug) + '">' +
           '<div class="evtop">' + info +
             (organizer || runs.indexOf(e.id) >= 0 ? '<a class="badge" href="../admin/?event=' + encodeURIComponent(e.id) + '">' + esc(jcT("ev_admin")) + '</a>' : '') +
           '</div>' +
@@ -312,7 +308,7 @@ var VIEWS = {
         (live.length ? '<ul class="evlist">' + live.map(row).join("") + '</ul>'
                      : jcEmptyHtml("evNone", "frm_ev", { b: "fbr_reason_event_request" })) +   /* FRM-a: its button is Request an Event below */
         kindsHtml(live.length > 0) +
-        (past.length ? foldHtml("evPast", jcFmt("evl_past", { n: past.length }), '<ul class="evlist">' + past.map(row).join("") + '</ul>') : '');
+        (past.length ? jcFoldHtml("evPast", jcFmt("evl_past", { n: past.length }), '<ul class="evlist">' + past.map(row).join("") + '</ul>', { cls: "evfold" }) : '');
       kindsWire();
     }, function(e){
       el("lists").innerHTML = "";

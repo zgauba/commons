@@ -56,6 +56,11 @@ input:focus-visible, button:focus-visible, a:focus-visible, textarea:focus-visib
 summary:focus-visible, [tabindex]:not([tabindex="-1"]):focus-visible{outline:2px solid var(--jc-accent); outline-offset:2px}
 /* a tap-to-open line (details › summary): Home's install steps, Pets' photo details (UI review P5: the 2nd use, so shared) */
 .install summary, details.more summary{cursor:pointer; font-weight:700; color:var(--jc-accent); min-height:44px; display:flex; align-items:center}
+/* a card that opens from a tap anywhere: its one link or button (.cardtap) stretches over it, Admin sits above (Events; Bookings, RB3-d) */
+.tapcard{position:relative}
+.cardtap::after{content:""; position:absolute; inset:0; border-radius:var(--jc-radius)}
+.tapcard .badge{position:relative; z-index:1}
+.tapcard:has(.cardtap:focus-visible){outline:2px solid var(--jc-accent); outline-offset:2px}
 /* the line that folds a list: an arrow at its end, down when closed and up when open (Events; Bookings, RB3-d) */
 .fold > summary{justify-content:space-between; gap:10px}
 .fold > summary .chev{flex:0 0 auto; transform:rotate(90deg)}

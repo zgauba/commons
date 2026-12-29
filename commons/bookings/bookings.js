@@ -262,13 +262,13 @@ function courtCard(f){
   var where = [d !== null ? '<bdi dir="ltr">' + esc(jcFmt("sort_dist", { d: jcFmtDist(d) })) + '</bdi>' : '', esc(courtVillage(f)),
     f.location_note ? '<bdi>' + esc(f.location_note) + '</bdi>' : ''].filter(Boolean).join(" · ");
   var opens = !f.walk_on && hasHome();                    /* the server refuses a day without a home (NO_HOME): no dead-end tap (UI review #1) */
-  return '<li class="bkcard" data-court="' + esc(f.id) + '"><div class="evtop"><b class="evinfo" dir="auto">' + esc(courtName(f)) + '</b>' +
+  return '<li class="bkcard tapcard" data-court="' + esc(f.id) + '"><div class="evtop"><b class="evinfo" dir="auto">' + esc(courtName(f)) + '</b>' +
     (canAdmin() ? '<a class="badge" href="' + adminHref(f) + '" aria-label="' + esc(jcT("ev_admin") + ": " + courtName(f)) + '">' + esc(jcT("ev_admin")) + '</a>' : '') + '</div>' +
     '<div class="bkrow"><div class="bkinfo"><div class="meta">' + esc(meta.join(" · ")) + '</div>' +
     '<div class="meta bkwhere">' + where + '</div>' +
     (f.walk_on ? '<div class="meta">' + esc(jcT("bk_walk_on")) + '</div>' : '') + '</div>' +
-    /* the button stretches over the card (as .evopen on Events), so a tap anywhere opens the day */
-    (opens ? '<button class="bktimes" type="button" data-open="' + esc(f.id) + '" aria-label="' + esc(jcT("bk_times") + ": " + courtName(f)) + '">' +
+    /* the button stretches over the card (.cardtap), so a tap anywhere opens the day */
+    (opens ? '<button class="bktimes cardtap" type="button" data-open="' + esc(f.id) + '" aria-label="' + esc(jcT("bk_times") + ": " + courtName(f)) + '">' +
       esc(jcT("bk_times")) + JC_CHEVRON + '</button>' : '') + '</div></li>';
 }
 /* ---------- the Map tab: the event map's kit (assets/map.js) ---------- */
@@ -385,8 +385,8 @@ var VIEWS = {
     }
     var early = [], rest = [];
     day.slots.forEach(function(s, i){ (day.date === today && gone(s) ? early : rest).push(slotRow(s, i)); });
-    if (early.length) html += '<details class="more fold" id="bkEarly"' + (day.early ? ' open' : '') + '><summary id="bkEarlyLine" tabindex="0">' +
-      esc(jcFmt("bk_early", { n: early.length })) + JC_CHEVRON + '</summary><ul class="bklist" id="bkOver">' + early.join("") + '</ul></details>';
+    if (early.length) html += jcFoldHtml("bkEarly", jcFmt("bk_early", { n: early.length }), '<ul class="bklist" id="bkOver">' + early.join("") + '</ul>',
+      { open: day.early, lineId: "bkEarlyLine" });
     html += rest.length ? '<ul class="bklist" id="bkSlots">' + rest.join("") + '</ul>'
                         : '<p class="help" id="bkNone">' + esc(jcT(early.length ? "bk_none_left" : "bk_day_none")) + '</p>';
     el("view").innerHTML = html;
