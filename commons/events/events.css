@@ -12,11 +12,9 @@ html[dir="rtl"] .evdesc{text-align:right}   /* a Latin line still lines up with 
 .evlabels{display:block; margin-top:6px}
 .evacts{display:flex; gap:8px}
 .evacts .btn{flex:1; font-size:14px; padding:10px 12px}
-/* UI review #4: the title's link covers the card; the Sign Up button and Admin badge sit above it */
+/* UI review #4: the title's link covers the card (.tapcard, app.css); the Sign Up button sits above it */
 .evopen, .evopen:visited{color:inherit; text-decoration:none}
-.evopen::after{content:""; position:absolute; inset:0; border-radius:inherit}
-.evcard .evacts, .evcard .badge{position:relative; z-index:1}
-.evcard:has(.evopen:focus-visible){outline:2px solid var(--jc-accent); outline-offset:2px}
+.evcard .evacts{position:relative; z-index:1}
 #evAnswers dd{white-space:pre-wrap}
 h2.group{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--jc-muted); margin:18px 0 8px}
 .evhead .sub{margin-bottom:6px}
@@ -137,8 +135,5 @@ body.evfit main{padding-bottom:0}
 .evreq{margin-top:10px}
 .evfold{margin-top:14px}
 .evfold + .evfold{margin-top:0; border-top:1px solid var(--jc-line)}
-.evfold > summary{justify-content:space-between; gap:10px}
 .evfold .evlist{margin-top:6px}
 .evfold .explain{margin-bottom:14px}
-.evfold > summary .chev{flex:0 0 auto; transform:rotate(90deg)}
-.evfold[open] > summary .chev{transform:rotate(-90deg)}

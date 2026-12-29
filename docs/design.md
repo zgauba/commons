@@ -197,7 +197,7 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Status | **Shared** (`app.css`, DS-3b). Organizer Tools still has its own copies (`.sulist`, `.fblist`, `.mnlist`) — shrink when next touched |
 | Native basis | `ul > li` |
 | Markup | `ul.bklist > li`: optional `.meta` line, body, `.acts` row at the foot. A dated list: `jcEntriesHtml` (§4) |
-| Variants / states | `li.missing` red border |
+| Variants / states | `li.missing` red border · **A place in Bookings** (`.bkcard`, RB3-d): name (Admin at its end), kind and hours, then distance · village · note; a green **Times** with an arrow at the end, its button stretched over the card (`.tapcard` › `.cardtap`, shared with Events), so a tap anywhere opens the day. A place you can't book has no Times and doesn't open · **A free slot**: Book is a `.mini` outlined in accent, 44px, at the end of the time's line |
 | Use / Don't | Text entries without photos: sightings, activity, reports, bookings |
 | Reference | `design/pet-sightings.jpg` |
 
@@ -429,9 +429,10 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 ### Tap-to-open line
 | | |
 |---|---|
-| Status | **Shared** (`app.css`, promoted on its 2nd use, Pets UI review P5, 2026-11-25): Home's install steps, Pets' photo details, Events' Kinds of Events and Past Events |
+| Status | **Shared** (`app.css`, promoted on its 2nd use, Pets UI review P5, 2026-11-25): Home's install steps, Pets' photo details, Events' Kinds of Events and Past Events, a court's Earlier today and the bookings notice |
 | Native basis | `details` › `summary` (keyboard and screen readers for free) |
-| Markup | `details.more` › `summary` (accent, bold, ≥ 44px) + the content (`p.help`). On Events (`.evfold`) the line has an arrow at its end, down when closed and up when open |
+| Markup | `details.more` › `summary` (accent, bold, ≥ 44px) + the content (`p.help`). A line that folds a list is `jcFoldHtml` (`blocks.js`), class `.fold` (`app.css`): an arrow at its end, down when closed and up when open. Events: Kinds of Events, Past Events. Bookings (RB3-d): **Earlier today (4)** folds only slots that have ended, or free ones that have started; never one that can still be booked or is still running |
+| Bookings notice (`.bkwhy`) | Always on Bookings and on each court, never dismissed: one quiet sentence, only "Why?" in accent and underlined; it opens the full wording (Zeeshan 2026-12-28) |
 | Use / Don't | Long supporting text that must stay on the screen (a disclosure) but shouldn't bury the form: one line visible, the rest a tap away. Never for something the person must act on |
 
 ### Label · fieldset · legend · help
