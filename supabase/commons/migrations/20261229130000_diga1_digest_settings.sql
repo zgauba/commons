@@ -19,6 +19,23 @@
 
 set local lock_timeout = '5s';
 
+-- ---------- 0. the trigger first: if the accounts table is busy, this gives up before it holds the communities ----------
+-- the account's address changed: the confirmation is over for good, also if the old address comes back, and the
+-- links in emails to the old one stop working
+create function jc_private.digest_moved() returns trigger
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+begin
+  update jc_digest_prefs set link_code = encode(extensions.gen_random_bytes(16), 'hex'),
+                             confirmed_fp = case when confirmed_fp is not null then repeat('0', 64) end,
+                             code_hash = null, code_fp = null, code_at = null, code_tries = 0
+   where user_id = new.id;
+  return null;
+end;
+$$;
+create trigger jc_users_digest_moved after update of email on auth.users
+  for each row when (lower(new.email) is distinct from lower(old.email)) execute function jc_private.digest_moved();
+
 -- ---------- 1. tables ----------
 alter table public.jc_communities add column digest_on boolean not null default false;
 
@@ -138,20 +155,6 @@ begin
 end;
 $$;
 
--- the account's address changed: the confirmation is over for good, also if the old address comes back
-create function jc_private.digest_moved() returns trigger
-language plpgsql security definer set search_path = public, pg_temp
-as $$
-begin
-  update jc_digest_prefs set confirmed_fp = case when confirmed_fp is not null then repeat('0', 64) end,
-                             code_hash = null, code_fp = null, code_at = null, code_tries = 0
-   where user_id = new.id;
-  return null;
-end;
-$$;
-create trigger jc_users_digest_moved after update of email on auth.users
-  for each row when (lower(new.email) is distinct from lower(old.email)) execute function jc_private.digest_moved();
-
 -- ---------- 3. members ----------
 create function public.jc_digest_get() returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp
@@ -220,8 +223,6 @@ begin
     return jsonb_build_object('error', 'BAD_CODE', 'left', 4 - p.code_tries);
   end if;
   update jc_digest_prefs set confirmed_at = now(), confirmed_fp = code_fp, paused = null,
-                             -- another address: the links in the emails to the old one stop working
-                             link_code = case when confirmed_fp <> code_fp then encode(extensions.gen_random_bytes(16), 'hex') else link_code end,
                              code_hash = null, code_fp = null, code_at = null, code_tries = 0
    where user_id = v_user;
   perform jc_private.digest_count(v_comm, 'confirmed');

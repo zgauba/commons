@@ -254,7 +254,9 @@ Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a 
 
 **Still owed later:** the owner is told after a spam report · the slow start · a test that every notification kind has a digest decision.
 
-**DIG-b must also** (from DIG-a1's reviews): send a code only to the address `digest_code_new` returns with it · refuse a second code within a minute, for double taps · change nothing when a link is only opened, for Weekly and the language as well as for stopping · keep link codes out of function logs · check the signature of Resend's messages and pass on the event's own time.
+**DIG-b must also** (from DIG-a1's reviews): send a code only to the address `digest_code_new` returns with it · refuse a second code within a minute, for double taps · change nothing when a link is only opened, for Weekly and the language as well as for stopping · keep link codes out of function logs · check the signature of Resend's messages and pass on the event's own time · reach `digest_code_new`, which no API role can call, through a function for the server key only · decide what a new sign-up does after a bounce or spam report, since Off forgets it · keep code emails within the daily stop: `name+1@` and `name+2@` count as two addresses but are one mailbox.
+
+**A restore from backup** doesn't bring back triggers on `auth.users`: `jc_users_offboard` and `jc_users_digest_moved` have to be made again from their migrations.
 
 **Weekly morning:** Monday recommended, Zeeshan to confirm.
 

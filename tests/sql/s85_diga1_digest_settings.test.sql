@@ -58,10 +58,10 @@ begin
   if exists (select 1 from jc_communities where digest_on) then raise exception 'FAIL D01 the digest is on in a community'; end if;
   insert into auth.users (id, email, created_at) select x, 'u' || right(x::text, 2) || '@s85.test', now() from unnest(everyone) x;
   insert into jc_communities (id, name_en, map_lat, map_lng, tz, modules) select x, x, 24.53, 54.43, 'Asia/Dubai', mods from unnest(array['testville85', 'testville85b']) x;
-  if (select count(*) from jc_communities where id like 'testville85%' and digest_on is false) <> 2 then raise exception 'FAIL D02 on in a new community'; end if;
+  if (select count(*) from jc_communities where id like 'testville85%' and digest_on is false) is distinct from 2 then raise exception 'FAIL D02 on in a new community'; end if;
   select array_agg(p.oid::regprocedure::text) into fns from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname in ('public', 'jc_private') and (p.proname like '%digest%' or p.proname = 'records_retention');
-  if cardinality(fns) <> 14 then raise exception 'FAIL D03 expected 13 digest functions and the clean-up: %', fns; end if;
+  if cardinality(fns) is distinct from 14 then raise exception 'FAIL D03 expected 13 digest functions and the clean-up: %', fns; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p
    where p.oid::regprocedure::text = any (fns) and p.prosrc ~* '\mnet\.|http|\mvault\.|\mcron\.|\mdblink|\mcopy\M|\mpg_notify\M';
   if e is not null then raise exception 'FAIL D04 can reach the outside: %', e; end if;
@@ -69,13 +69,13 @@ begin
   if has_function_privilege('anon', 'jc_private.digest_code_new(uuid)', 'execute') or has_function_privilege('authenticated', 'jc_private.digest_code_new(uuid)', 'execute')
      or has_function_privilege('service_role', 'jc_private.digest_code_new(uuid)', 'execute') then raise exception 'FAIL D06 somebody can ask for a code'; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-   where s.nspname in ('public', 'jc_private') and p.proname <> 'digest_code_new' and p.prosrc like '%digest_code_new%';
+   where s.nspname in ('public', 'jc_private') and p.proname is distinct from 'digest_code_new' and p.prosrc like '%digest_code_new%';
   if e is not null then raise exception 'FAIL D07 the code is made by: %', e; end if;
   select count(*) into web0 from net.http_request_queue; select count(*) into push0 from jc_push_queue;
   k := k + 7;
 
   insert into jc_villages (community_id, key, name_en) values ('testville85', 'north', 'North');
-  insert into jc_accounts (user_id, community_id, display_name) select x, case x when xb then 'testville85b' else 'testville85' end, 'Person' from unnest(everyone) x where x <> nm;
+  insert into jc_accounts (user_id, community_id, display_name) select x, case x when xb then 'testville85b' else 'testville85' end, 'Person' from unnest(everyone) x where x is distinct from nm;
   insert into jc_homes (community_id, village_key, home_type, number_raw) values ('testville85', 'north', 'villa', 'S85-1') returning id into hm;
   insert into jc_home_members (user_id, community_id, home_id, via) values (h, 'testville85', hm, 'claim');
   insert into jc_module_admins (user_id, community_id, scope) values (cv, 'testville85', 'cats_vol'), (cc, 'testville85', 'cats'), (eo, 'testville85', 'events'),
@@ -83,20 +83,20 @@ begin
 
   -- ---------- row 2: the switch ----------
   foreach u in array array[h, xb] loop
-    if pg_temp.s85_q(u, weekly) <> '{"raised": "DIGEST_OFF"}' or pg_temp.s85_confirm(u, '123456') <> '{"raised": "DIGEST_OFF"}'
-       or pg_temp.s85_new(u) <> 'DIGEST_OFF' or pg_temp.s85_q(u, 'jc_digest_get()') <> '{"available": false, "state": "off"}' then raise exception 'FAIL D08 switched off, but it answers'; end if;
+    if pg_temp.s85_q(u, weekly) is distinct from '{"raised": "DIGEST_OFF"}' or pg_temp.s85_confirm(u, '123456') is distinct from '{"raised": "DIGEST_OFF"}'
+       or pg_temp.s85_new(u) is distinct from 'DIGEST_OFF' or pg_temp.s85_q(u, 'jc_digest_get()') is distinct from '{"available": false, "state": "off"}' then raise exception 'FAIL D08 switched off, but it answers'; end if;
   end loop;
   if exists (select 1 from jc_digest_prefs) or exists (select 1 from jc_digest_asks) then raise exception 'FAIL D09 a refusal stored something'; end if;
   update jc_communities set digest_on = true where id = 'testville85';
   a := pg_temp.s85_q(h, weekly); code := pg_temp.s85_code(h);
-  if a ->> 'state' <> 'waiting' or a ->> 'available' <> 'true' or pg_temp.s85_confirm(h, code) ->> 'state' <> 'on' then raise exception 'FAIL D10 switched on, but it does not work: %', a; end if;
-  if pg_temp.s85_q(xb, weekly) <> '{"raised": "DIGEST_OFF"}' or pg_temp.s85_new(xb) <> 'DIGEST_OFF' then raise exception 'FAIL D11 the other community works too'; end if;
+  if a ->> 'state' is distinct from 'waiting' or a ->> 'available' is distinct from 'true' or pg_temp.s85_confirm(h, code) ->> 'state' is distinct from 'on' then raise exception 'FAIL D10 switched on, but it does not work: %', a; end if;
+  if pg_temp.s85_q(xb, weekly) is distinct from '{"raised": "DIGEST_OFF"}' or pg_temp.s85_new(xb) is distinct from 'DIGEST_OFF' then raise exception 'FAIL D11 the other community works too'; end if;
   perform pg_temp.s85_q(n, weekly); code := pg_temp.s85_code(n);
   update jc_communities set digest_on = false where id = 'testville85';
   before := pg_temp.s85_row(n);
-  if pg_temp.s85_new(n) <> 'DIGEST_OFF' or pg_temp.s85_confirm(n, code) <> '{"raised": "DIGEST_OFF"}' or pg_temp.s85_q(n, weekly) <> '{"raised": "DIGEST_OFF"}'
-     or pg_temp.s85_row(n) <> before then raise exception 'FAIL D12 switched off again'; end if;
-  if pg_temp.s85_q(h, 'jc_digest_get()') <> '{"available": false, "state": "on"}' or pg_temp.s85_q(h, 'jc_digest_off()') <> '{"available": false, "state": "off"}'
+  if pg_temp.s85_new(n) is distinct from 'DIGEST_OFF' or pg_temp.s85_confirm(n, code) is distinct from '{"raised": "DIGEST_OFF"}' or pg_temp.s85_q(n, weekly) is distinct from '{"raised": "DIGEST_OFF"}'
+     or pg_temp.s85_row(n) is distinct from before then raise exception 'FAIL D12 switched off again'; end if;
+  if pg_temp.s85_q(h, 'jc_digest_get()') is distinct from '{"available": false, "state": "on"}' or pg_temp.s85_q(h, 'jc_digest_off()') is distinct from '{"available": false, "state": "off"}'
      or pg_temp.s85_row(h) is not null then raise exception 'FAIL D13 turning off must work while switched off'; end if;
   perform pg_temp.s85_q(n, 'jc_digest_off()');
   update jc_communities set digest_on = true where id = 'testville85';
@@ -104,30 +104,30 @@ begin
 
   -- ---------- row 3: what is chosen is what is read back ----------
   a := pg_temp.s85_q(h, 'jc_digest_get()');
-  if a ->> 'state' <> 'off' or a ->> 'how' is not null or a ->> 'lang' is not null or pg_temp.s85_off(h) <> '' then raise exception 'FAIL D14 off is the default: %', a; end if;
+  if a ->> 'state' is distinct from 'off' or a ->> 'how' is not null or a ->> 'lang' is not null or pg_temp.s85_off(h) is distinct from '' then raise exception 'FAIL D14 off is the default: %', a; end if;
   perform pg_temp.s85_on(h, weekly); link := pg_temp.s85_row(h) ->> 'link_code'; before := pg_temp.s85_row(h);
   for r in select * from (values ('daily', 'en', array['cats', 'home'], 'home'), ('daily', 'ar', array['pets', 'pets', 'home'], 'home pets'),
                                  ('weekly', 'ar', array['events', 'bookings', 'pets', 'marketplace', 'borrow'], 'events bookings pets marketplace borrow'),
                                  ('weekly', 'en', '{}'::text[], '')) x(how, lang, off, shown) loop
     a := pg_temp.s85_q(h, format('jc_digest_save(%L, %L, %L, %s)', r.how, r.lang, r.off, allk));
     b := pg_temp.s85_q(h, 'jc_digest_get()');
-    if a <> b or b ->> 'how' <> r.how or b ->> 'lang' <> r.lang or b ->> 'state' <> 'on' or pg_temp.s85_off(h) <> r.shown
-       or (pg_temp.s85_row(h) - array['how', 'lang', 'unticked']) <> (before - array['how', 'lang', 'unticked'])
-       or (select count(*) from jc_digest_prefs where user_id = h) <> 1 then raise exception 'FAIL D15 % % %: % %', r.how, r.lang, r.off, a, b; end if;
+    if a is distinct from b or b ->> 'how' is distinct from r.how or b ->> 'lang' is distinct from r.lang or b ->> 'state' is distinct from 'on' or pg_temp.s85_off(h) is distinct from r.shown
+       or (pg_temp.s85_row(h) - array['how', 'lang', 'unticked']) is distinct from (before - array['how', 'lang', 'unticked'])
+       or (select count(*) from jc_digest_prefs where user_id = h) is distinct from 1 then raise exception 'FAIL D15 % % %: % %', r.how, r.lang, r.off, a, b; end if;
     k := k + 1;
   end loop;
   perform pg_temp.s85_q(h, format('jc_digest_save(%L, %L, %L, %s)', 'daily', 'ar', array['pets'], allk)); perform pg_temp.s85_code(h);
-  if pg_temp.s85_q(h, 'jc_digest_off()') ->> 'state' <> 'off' or pg_temp.s85_row(h) is not null then raise exception 'FAIL D16 Off keeps the row'; end if;
+  if pg_temp.s85_q(h, 'jc_digest_off()') ->> 'state' is distinct from 'off' or pg_temp.s85_row(h) is not null then raise exception 'FAIL D16 Off keeps the row'; end if;
   a := pg_temp.s85_q(h, weekly);
-  if a ->> 'state' <> 'waiting' or a ->> 'lang' <> 'en' or pg_temp.s85_off(h) <> '' or pg_temp.s85_row(h) ->> 'link_code' = link
-     or pg_temp.s85_confirm(h, '123456') <> '{"error": "CODE_OVER"}' then raise exception 'FAIL D17 on again starts afresh and needs a new code: %', a; end if;
+  if a ->> 'state' is distinct from 'waiting' or a ->> 'lang' is distinct from 'en' or pg_temp.s85_off(h) is distinct from '' or pg_temp.s85_row(h) ->> 'link_code' = link
+     or pg_temp.s85_confirm(h, '123456') is distinct from '{"error": "CODE_OVER"}' then raise exception 'FAIL D17 on again starts afresh and needs a new code: %', a; end if;
   k := k + 3;
 
   -- ---------- row 4: who is offered what ----------
   for r in select * from (values (h, base), (n, base), (cv, base || ' cats'), (cc, base || ' cats'), (eo, base || ' admins'), (mo, base || ' admins'),
                                  (po, base), (ca, base || ' cats admins')) x(who, want) loop
     a := pg_temp.s85_q(r.who, 'jc_digest_get()');
-    if pg_temp.s85_keys(r.who) is distinct from r.want or pg_temp.s85_off(r.who) <> '' then raise exception 'FAIL D18 % is offered %', r.who, a; end if;
+    if pg_temp.s85_keys(r.who) is distinct from r.want or pg_temp.s85_off(r.who) is distinct from '' then raise exception 'FAIL D18 % is offered %', r.who, a; end if;
     k := k + 1;
   end loop;
   -- another community's admin: everything at home, nothing extra here
@@ -150,17 +150,17 @@ begin
   perform pg_temp.s85_q(h, $q$jc_digest_save('weekly', 'en', array['pets'], array['home','events','bookings','pets','marketplace'])$q$);
   update jc_communities set modules = mods where id = 'testville85';
   insert into jc_module_admins (user_id, community_id, scope) values (h, 'testville85', 'cats_vol');
-  if pg_temp.s85_keys(h) is distinct from base || ' cats' or pg_temp.s85_off(h) <> 'pets' then raise exception 'FAIL D22 what comes later is ticked: % off %', pg_temp.s85_keys(h), pg_temp.s85_off(h); end if;
+  if pg_temp.s85_keys(h) is distinct from base || ' cats' or pg_temp.s85_off(h) is distinct from 'pets' then raise exception 'FAIL D22 what comes later is ticked: % off %', pg_temp.s85_keys(h), pg_temp.s85_off(h); end if;
   perform pg_temp.s85_q(h, format('jc_digest_save(%L, %L, %L, %s)', 'weekly', 'en', array['cats', 'borrow'], allk));
   -- the old page knows neither Borrow nor Cats
   perform pg_temp.s85_q(h, $q$jc_digest_save('daily', 'en', array['home'], array['home','events','bookings','pets','marketplace'])$q$);
-  if pg_temp.s85_off(h) <> 'home borrow cats' then raise exception 'FAIL D23 an older page changed a tick it does not know: %', pg_temp.s85_off(h); end if;
+  if pg_temp.s85_off(h) is distinct from 'home borrow cats' then raise exception 'FAIL D23 an older page changed a tick it does not know: %', pg_temp.s85_off(h); end if;
   -- a section that isn't offered at the moment of a save keeps its tick
   perform pg_temp.s85_q(h, format('jc_digest_save(%L, %L, %L, %s)', 'weekly', 'en', array['pets'], allk));
   update jc_communities set modules = jsonb_set(mods, '{pets,enabled}', 'false') where id = 'testville85';
   perform pg_temp.s85_q(h, format('jc_digest_save(%L, %L, %L, %s)', 'daily', 'en', array[]::text[], allk));
   update jc_communities set modules = mods where id = 'testville85';
-  if pg_temp.s85_off(h) <> 'pets' then raise exception 'FAIL D86 switched off for a while, and ticked again: %', pg_temp.s85_off(h); end if;
+  if pg_temp.s85_off(h) is distinct from 'pets' then raise exception 'FAIL D86 switched off for a while, and ticked again: %', pg_temp.s85_off(h); end if;
   delete from jc_module_admins where user_id = h;
   if pg_temp.s85_keys(h) is distinct from base then raise exception 'FAIL D24 the role ended, the section stayed'; end if;
   k := k + 5;
@@ -178,12 +178,12 @@ begin
       -- every section offered to h unticked, though Cats and Organizer Tools stay ticked underneath
       ($q$'daily'$q$, $q$'en'$q$, $q$array['home','events','bookings','pets','marketplace','borrow']$q$, allk, 'NO_SECTIONS')) x(how, lang, off, known, want) loop
     a := pg_temp.s85_q(h, format('jc_digest_save(%s, %s, %s, %s)', r.how, r.lang, r.off, r.known));
-    if a is distinct from jsonb_build_object('raised', r.want) or pg_temp.s85_row(h) <> before then raise exception 'FAIL D25 % % % %: %', r.how, r.lang, r.off, r.known, a; end if;
+    if a is distinct from jsonb_build_object('raised', r.want) or pg_temp.s85_row(h) is distinct from before then raise exception 'FAIL D25 % % % %: %', r.how, r.lang, r.off, r.known, a; end if;
     k := k + 1;
   end loop;
   foreach e in array array['jc_digest_get()', weekly, $q$jc_digest_confirm('123456')$q$, 'jc_digest_off()'] loop
-    if pg_temp.s85_q(nm, e) <> '{"raised": "NOT_MEMBER"}' then raise exception 'FAIL D26 not a member: %', e; end if;
-    if pg_temp.s85_q(null, e) <> '{"raised": "NOT_SIGNED_IN"}' then raise exception 'FAIL D27 not signed in: %', e; end if;
+    if pg_temp.s85_q(nm, e) is distinct from '{"raised": "NOT_MEMBER"}' then raise exception 'FAIL D26 not a member: %', e; end if;
+    if pg_temp.s85_q(null, e) is distinct from '{"raised": "NOT_SIGNED_IN"}' then raise exception 'FAIL D27 not signed in: %', e; end if;
     k := k + 2;
   end loop;
 
@@ -199,13 +199,13 @@ begin
                   unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) pr loop
     if has_table_privilege(r.ro, 'public.' || r.t, r.pr) then raise exception 'FAIL D29 % may % %', r.ro, r.pr, r.t; end if;
   end loop;
-  if (select count(*) from pg_class where oid in ('public.jc_digest_prefs'::regclass, 'public.jc_digest_counts'::regclass, 'public.jc_digest_asks'::regclass) and relrowsecurity) <> 3 then raise exception 'FAIL D30 row security is off'; end if;
+  if (select count(*) from pg_class where oid in ('public.jc_digest_prefs'::regclass, 'public.jc_digest_counts'::regclass, 'public.jc_digest_asks'::regclass) and relrowsecurity) is distinct from 3 then raise exception 'FAIL D30 row security is off'; end if;
   -- only their own: n has nothing, whatever h has; and the address is masked
   a := pg_temp.s85_q(h, 'jc_digest_get()');
-  if pg_temp.s85_q(n, 'jc_digest_get()') ->> 'state' <> 'off' or a ->> 'email' is distinct from jc_mask_email('u01@s85.test') or a::text like '%u01@s85.test%' then raise exception 'FAIL D31 own settings, masked address: %', a; end if;
+  if pg_temp.s85_q(n, 'jc_digest_get()') ->> 'state' is distinct from 'off' or a ->> 'email' is distinct from jc_mask_email('u01@s85.test') or a::text like '%u01@s85.test%' then raise exception 'FAIL D31 own settings, masked address: %', a; end if;
   before := pg_temp.s85_row(h);
   perform pg_temp.s85_q(n, weekly); perform pg_temp.s85_q(n, 'jc_digest_off()');
-  if pg_temp.s85_row(h) <> before then raise exception 'FAIL D32 somebody else''s settings changed'; end if;
+  if pg_temp.s85_row(h) is distinct from before then raise exception 'FAIL D32 somebody else''s settings changed'; end if;
   k := k + 4;
 
   -- ---------- row 7: codes ----------
@@ -215,75 +215,81 @@ begin
   foreach e in array array[null, '', '      ', pg_temp.s85_wrong(code)] loop
     if pg_temp.s85_confirm(h, e) ->> 'error' is distinct from 'BAD_CODE' then raise exception 'FAIL D34 accepted or not counted: %', coalesce(e, 'null'); end if;
   end loop;
-  if (pg_temp.s85_row(h) ->> 'code_tries')::int <> 4 or pg_temp.s85_confirm(h, pg_temp.s85_wrong(code)) <> '{"error": "BAD_CODE", "left": 0}'
-     or pg_temp.s85_confirm(h, code) <> '{"error": "CODE_OVER"}' then raise exception 'FAIL D35 the 5th wrong try ends the code: %', pg_temp.s85_row(h); end if;
+  if (pg_temp.s85_row(h) ->> 'code_tries')::int is distinct from 4 or pg_temp.s85_confirm(h, pg_temp.s85_wrong(code)) is distinct from '{"error": "BAD_CODE", "left": 0}'
+     or pg_temp.s85_confirm(h, code) is distinct from '{"error": "CODE_OVER"}' then raise exception 'FAIL D35 the 5th wrong try ends the code: %', pg_temp.s85_row(h); end if;
   code := pg_temp.s85_code(h);
   for i in 1..4 loop perform pg_temp.s85_confirm(h, pg_temp.s85_wrong(code)); end loop;
-  if pg_temp.s85_confirm(h, code) ->> 'state' <> 'on' then raise exception 'FAIL D36 four wrong tries, then the right one'; end if;
-  if pg_temp.s85_confirm(h, code) <> '{"error": "CODE_OVER"}' then raise exception 'FAIL D37 works twice'; end if;
+  if pg_temp.s85_confirm(h, code) ->> 'state' is distinct from 'on' then raise exception 'FAIL D36 four wrong tries, then the right one'; end if;
+  if pg_temp.s85_confirm(h, code) is distinct from '{"error": "CODE_OVER"}' then raise exception 'FAIL D37 works twice'; end if;
   code := pg_temp.s85_code(h); update jc_digest_prefs set code_at = now() - interval '24 hours' where user_id = h;
-  if pg_temp.s85_confirm(h, code) <> '{"error": "CODE_OVER"}' then raise exception 'FAIL D38 accepted at 24 hours'; end if;
+  if pg_temp.s85_confirm(h, code) is distinct from '{"error": "CODE_OVER"}' then raise exception 'FAIL D38 accepted at 24 hours'; end if;
   code := pg_temp.s85_code(h); update jc_digest_prefs set code_at = now() - interval '23 hours 59 minutes' where user_id = h;
-  if pg_temp.s85_confirm(h, code) ->> 'state' <> 'on' then raise exception 'FAIL D39 refused at 23 h 59 min'; end if;
+  if pg_temp.s85_confirm(h, code) ->> 'state' is distinct from 'on' then raise exception 'FAIL D39 refused at 23 h 59 min'; end if;
   -- a new code replaces the old one
-  code := pg_temp.s85_code(h); loop code2 := pg_temp.s85_code(h); exit when code2 <> code; end loop;
-  if pg_temp.s85_confirm(h, code) ->> 'error' <> 'BAD_CODE' or pg_temp.s85_confirm(h, code2) ->> 'state' <> 'on' then raise exception 'FAIL D40 the old code still works'; end if;
+  code := pg_temp.s85_code(h); loop code2 := pg_temp.s85_code(h); exit when code2 is distinct from code; end loop;
+  if pg_temp.s85_confirm(h, code) ->> 'error' is distinct from 'BAD_CODE' or pg_temp.s85_confirm(h, code2) ->> 'state' is distinct from 'on' then raise exception 'FAIL D40 the old code still works'; end if;
   -- for its own person only
-  perform pg_temp.s85_q(n, weekly); loop code := pg_temp.s85_code(h); code2 := pg_temp.s85_code(n); exit when code2 <> code; end loop;
-  if pg_temp.s85_confirm(n, code) ->> 'error' <> 'BAD_CODE' or pg_temp.s85_confirm(n, code2) ->> 'state' <> 'on' then raise exception 'FAIL D41 somebody else''s code'; end if;
+  perform pg_temp.s85_q(n, weekly); loop code := pg_temp.s85_code(h); code2 := pg_temp.s85_code(n); exit when code2 is distinct from code; end loop;
+  if pg_temp.s85_confirm(n, code) ->> 'error' is distinct from 'BAD_CODE' or pg_temp.s85_confirm(n, code2) ->> 'state' is distinct from 'on' then raise exception 'FAIL D41 somebody else''s code'; end if;
   -- 3 in 24 hours, and off and on again doesn't reset that
   delete from jc_digest_asks;
   for i in 1..3 loop if pg_temp.s85_new(h) !~ '^[0-9]{6}$' then raise exception 'FAIL D42 code % refused', i; end if; end loop;
-  if pg_temp.s85_new(h) <> 'RATE_LIMITED' then raise exception 'FAIL D43 a 4th code'; end if;
+  if pg_temp.s85_new(h) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D43 a 4th code'; end if;
   perform pg_temp.s85_q(h, 'jc_digest_off()'); perform pg_temp.s85_q(h, weekly);
-  if pg_temp.s85_new(h) <> 'RATE_LIMITED' then raise exception 'FAIL D44 off and on resets the limit'; end if;
+  if pg_temp.s85_new(h) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D44 off and on resets the limit'; end if;
   update jc_digest_asks set asked_at = array_fill(now() - interval '23 hours 59 minutes', array[3]);
-  if pg_temp.s85_new(h) <> 'RATE_LIMITED' then raise exception 'FAIL D45 a 4th code within 24 hours'; end if;
+  if pg_temp.s85_new(h) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D45 a 4th code within 24 hours'; end if;
   update jc_digest_asks set asked_at = array_fill(now() - interval '24 hours', array[3]);
   if pg_temp.s85_new(h) !~ '^[0-9]{6}$' then raise exception 'FAIL D46 refused after 24 hours'; end if;
   -- any 24 hours, not 24 hours from the first code: when only the oldest is a day old, one more code and no second
   update jc_digest_asks set asked_at = array[now() - interval '24 hours', now() - interval '1 hour', now() - interval '1 hour'];
   if pg_temp.s85_new(h) !~ '^[0-9]{6}$' then raise exception 'FAIL D84 the oldest is a day old: refused'; end if;
-  if pg_temp.s85_new(h) <> 'RATE_LIMITED' then raise exception 'FAIL D85 5 codes in 24 hours'; end if;
+  if pg_temp.s85_new(h) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D85 5 codes in 24 hours'; end if;
   -- another address is the same person; and the same address on another account is the same mailbox (delete, sign up again)
   update auth.users set email = 'other01@s85.test' where id = h; update auth.users set email = 'U01@s85.test' where id = n;
-  if pg_temp.s85_new(h) <> 'RATE_LIMITED' then raise exception 'FAIL D87 a new address resets the limit'; end if;
-  if pg_temp.s85_new(n) <> 'RATE_LIMITED' then raise exception 'FAIL D88 a new account resets the limit of an address'; end if;
+  if pg_temp.s85_new(h) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D87 a new address resets the limit'; end if;
+  if pg_temp.s85_new(n) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D88 a new account resets the limit of an address'; end if;
   update auth.users set email = 'u02@s85.test' where id = n; update auth.users set email = 'u01@s85.test' where id = h;
   delete from jc_digest_asks;
   if (select o_email from jc_private.digest_code_new(h)) is distinct from 'u01@s85.test' then raise exception 'FAIL D89 the address the code is for'; end if;
   -- typed on an Arabic keyboard, with a space
   code := pg_temp.s85_code(h);
-  if pg_temp.s85_confirm(h, translate(left(code, 3) || ' ' || right(code, 3), '0123456789', '٠١٢٣٤٥٦٧٨٩')) ->> 'state' <> 'on' then raise exception 'FAIL D90 Arabic digits refused'; end if;
+  if pg_temp.s85_confirm(h, translate(left(code, 3) || ' ' || right(code, 3), '0123456789', '٠١٢٣٤٥٦٧٨٩')) ->> 'state' is distinct from 'on' then raise exception 'FAIL D90 Arabic digits refused'; end if;
   -- one transaction can't show two sessions at once: the row locks are checked by reading
-  if (select count(*) from pg_proc where oid in ('public.jc_digest_confirm(text)'::regprocedure, 'jc_private.digest_code_new(uuid)'::regprocedure) and prosrc ~ 'for update') <> 2 then
+  if (select count(*) from pg_proc where oid in ('public.jc_digest_confirm(text)'::regprocedure, 'jc_private.digest_code_new(uuid)'::regprocedure) and prosrc ~ 'for update') is distinct from 2 then
     raise exception 'FAIL D91 a row lock is gone: guesses at the same moment would not all count'; end if;
   -- the account's address changed after the code was made
   code := pg_temp.s85_code(h); update auth.users set email = 'moved01@s85.test' where id = h;
-  if pg_temp.s85_confirm(h, code) <> '{"error": "CODE_OVER"}' then raise exception 'FAIL D47 a code made for another address'; end if;
+  if pg_temp.s85_confirm(h, code) is distinct from '{"error": "CODE_OVER"}' then raise exception 'FAIL D47 a code made for another address'; end if;
   update auth.users set email = '' where id = n;
-  if pg_temp.s85_new(n) <> 'DIGEST_OFF' then raise exception 'FAIL D48 a code for no address'; end if;
+  if pg_temp.s85_new(n) is distinct from 'DIGEST_OFF' then raise exception 'FAIL D48 a code for no address'; end if;
   update auth.users set email = 'u02@s85.test' where id = n;
   k := k + 23;
 
   -- ---------- row 8: one address ----------
-  if pg_temp.s85_confirm(h, pg_temp.s85_code(h)) ->> 'state' <> 'on' then raise exception 'FAIL D49 confirm the new address'; end if;
+  if pg_temp.s85_confirm(h, pg_temp.s85_code(h)) ->> 'state' is distinct from 'on' then raise exception 'FAIL D49 confirm the new address'; end if;
+  link := pg_temp.s85_row(h) ->> 'link_code';
+  update auth.users set email = upper(email) where id = h; update auth.users set email = email where id = h;
+  if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'on' or pg_temp.s85_row(h) ->> 'link_code' is distinct from link then raise exception 'FAIL D96 the same address written again ended it'; end if;
   update auth.users set email = 'Again01@s85.test' where id = h;
-  if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' <> 'address' then raise exception 'FAIL D50 the address changed and it is still on'; end if;
+  if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'address' then raise exception 'FAIL D50 the address changed and it is still on'; end if;
   update auth.users set email = 'moved01@s85.test' where id = h;
-  if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' <> 'address' then raise exception 'FAIL D92 the old address came back and it is on without a code'; end if;
-  update auth.users set email = 'Again01@s85.test' where id = h; link := pg_temp.s85_row(h) ->> 'link_code';
+  if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'address' then raise exception 'FAIL D92 the old address came back and it is on without a code'; end if;
+  update auth.users set email = 'Again01@s85.test' where id = h;
   perform pg_temp.s85_q(h, weekly);
-  if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' <> 'address' then raise exception 'FAIL D51 a save ended the pause'; end if;
-  if pg_temp.s85_confirm(h, pg_temp.s85_code(h)) ->> 'state' <> 'on' then raise exception 'FAIL D52 a new code ends the pause'; end if;
+  if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'address' then raise exception 'FAIL D51 a save ended the pause'; end if;
+  if pg_temp.s85_confirm(h, pg_temp.s85_code(h)) ->> 'state' is distinct from 'on' then raise exception 'FAIL D52 a new code ends the pause'; end if;
   if pg_temp.s85_row(h) ->> 'link_code' = link then raise exception 'FAIL D93 the links sent to the old address still work'; end if;
   link := pg_temp.s85_row(h) ->> 'link_code'; perform pg_temp.s85_confirm(h, pg_temp.s85_code(h));
-  if pg_temp.s85_row(h) ->> 'link_code' <> link then raise exception 'FAIL D94 the same address, and its links stopped'; end if;
+  if pg_temp.s85_row(h) ->> 'link_code' is distinct from link then raise exception 'FAIL D94 the same address, and its links stopped'; end if;
   perform pg_temp.s85_code(h);
   if exists (select 1 from jc_digest_prefs p where p::text ilike '%s85.test%' or p::text ilike '%again01%') or exists (select 1 from jc_digest_counts c where c::text ilike '%s85.test%')
      or exists (select 1 from jc_digest_asks q where q::text ilike '%s85.test%' or q::text like '%' || h || '%')
      or (pg_temp.s85_row(h) ->> 'confirmed_fp') !~ '^[0-9a-f]{64}$' then raise exception 'FAIL D53 the address itself is stored'; end if;
-  k := k + 8;
+  -- a waiting code doesn't come back with the old address
+  code := pg_temp.s85_code(h); update auth.users set email = 'moved01@s85.test' where id = h; update auth.users set email = 'Again01@s85.test' where id = h;
+  if pg_temp.s85_confirm(h, code) is distinct from '{"error": "CODE_OVER"}' then raise exception 'FAIL D97 the address came back and its old code works'; end if;
+  k := k + 10;
 
   -- ---------- row 9: the link ----------
   perform pg_temp.s85_q(h, 'jc_digest_off()');
@@ -292,21 +298,21 @@ begin
   if link !~ '^[0-9a-f]{32}$' or link = link2 then raise exception 'FAIL D54 the link code'; end if;
   for r in select * from (values ('ar', '{"ok": true, "how": "daily", "lang": "ar"}'::jsonb), ('weekly', '{"ok": true, "how": "weekly", "lang": "ar"}'), ('en', '{"ok": true, "how": "weekly", "lang": "en"}')) x(act, want) loop
     a := pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, r.act));
-    if a is distinct from r.want or (pg_temp.s85_row(h) - array['how', 'lang']) <> (before - array['how', 'lang'])
-       or pg_temp.s85_row(h) ->> 'how' <> r.want ->> 'how' or pg_temp.s85_row(h) ->> 'lang' <> r.want ->> 'lang' then raise exception 'FAIL D55 %: %', r.act, a; end if;
+    if a is distinct from r.want or (pg_temp.s85_row(h) - array['how', 'lang']) is distinct from (before - array['how', 'lang'])
+       or pg_temp.s85_row(h) ->> 'how' is distinct from r.want ->> 'how' or pg_temp.s85_row(h) ->> 'lang' is distinct from r.want ->> 'lang' then raise exception 'FAIL D55 %: %', r.act, a; end if;
     k := k + 1;
   end loop;
   before := pg_temp.s85_row(h);
   foreach e in array array['daily', 'on', 'confirm', '', null] loop
-    if pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, e)) <> '{"raised": "BAD_ACTION"}' or pg_temp.s85_row(h) <> before then raise exception 'FAIL D56 the link can: %', e; end if;
+    if pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, e)) is distinct from '{"raised": "BAD_ACTION"}' or pg_temp.s85_row(h) is distinct from before then raise exception 'FAIL D56 the link can: %', e; end if;
   end loop;
   foreach e in array array[link2, repeat('0', 32), '', null] loop   -- old, never existed, empty, none
-    if pg_temp.s85_srv(format('jc_digest_link(%L, %L)', e, 'stop')) <> '{"ok": false}' then raise exception 'FAIL D57 a wrong link code answers differently: %', e; end if;
+    if pg_temp.s85_srv(format('jc_digest_link(%L, %L)', e, 'stop')) is distinct from '{"ok": false}' then raise exception 'FAIL D57 a wrong link code answers differently: %', e; end if;
   end loop;
   -- while paused, and with the switch off
   update jc_digest_prefs set paused = 'reported' where user_id = h; update jc_communities set digest_on = false where id = 'testville85';
-  if pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, 'stop')) <> '{"ok": true, "how": "off", "lang": "en"}' or pg_temp.s85_row(h) is not null
-     or pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, 'stop')) <> '{"ok": false}' then raise exception 'FAIL D58 stop while paused and switched off'; end if;
+  if pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, 'stop')) is distinct from '{"ok": true, "how": "off", "lang": "en"}' or pg_temp.s85_row(h) is not null
+     or pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, 'stop')) is distinct from '{"ok": false}' then raise exception 'FAIL D58 stop while paused and switched off'; end if;
   update jc_communities set digest_on = true where id = 'testville85';
   k := k + 4;
 
@@ -314,9 +320,9 @@ begin
   delete from jc_digest_prefs; delete from jc_digest_counts;
   foreach u in array array[h, n, cv, cc, eo] loop perform pg_temp.s85_on(u, weekly); end loop;
   before := pg_temp.s85_row(cv);
-  if pg_temp.s85_ev('U02@S85.test ', 'unsubscribed', now()) <> 'true' or pg_temp.s85_row(n) is not null then raise exception 'FAIL D59 unsubscribed'; end if;
-  if pg_temp.s85_ev('u03@s85.test', 'bounced', now()) <> 'true' or pg_temp.s85_q(cv, 'jc_digest_get()') ->> 'state' <> 'bounced' or (pg_temp.s85_row(cv) - 'paused') <> (before - 'paused') then raise exception 'FAIL D60 bounced'; end if;
-  if pg_temp.s85_ev('u04@s85.test', 'reported', now()) <> 'true' or pg_temp.s85_q(cc, 'jc_digest_get()') ->> 'state' <> 'reported' then raise exception 'FAIL D61 reported'; end if;
+  if pg_temp.s85_ev('U02@S85.test ', 'unsubscribed', now()) is distinct from 'true' or pg_temp.s85_row(n) is not null then raise exception 'FAIL D59 unsubscribed'; end if;
+  if pg_temp.s85_ev('u03@s85.test', 'bounced', now()) is distinct from 'true' or pg_temp.s85_q(cv, 'jc_digest_get()') ->> 'state' is distinct from 'bounced' or (pg_temp.s85_row(cv) - 'paused') is distinct from (before - 'paused') then raise exception 'FAIL D60 bounced'; end if;
+  if pg_temp.s85_ev('u04@s85.test', 'reported', now()) is distinct from 'true' or pg_temp.s85_q(cc, 'jc_digest_get()') ->> 'state' is distinct from 'reported' then raise exception 'FAIL D61 reported'; end if;
   select jsonb_agg(to_jsonb(p) order by user_id) into before from jc_digest_prefs p;
   a := (select jsonb_agg(to_jsonb(c) order by what) from jc_digest_counts c);
   -- the same again; a bounce after a report; an unknown address; before the last confirmation; before the last turn-on
@@ -326,47 +332,47 @@ begin
       ('nobody@s85.test', 'unsubscribed', now()), ('', 'unsubscribed', now()), (null, 'unsubscribed', now()),
       ('u05@s85.test', 'unsubscribed', now() - interval '61 minutes'), ('u05@s85.test', 'bounced', now() - interval '61 minutes'), ('u05@s85.test', 'reported', now() - interval '3 hours')) x(mail, what, at) loop
     b := pg_temp.s85_ev(r.mail, r.what, r.at);
-    if b <> 'false' or (select jsonb_agg(to_jsonb(p) order by user_id) from jc_digest_prefs p) <> before
-       or (select jsonb_agg(to_jsonb(c) order by what) from jc_digest_counts c) <> a then raise exception 'FAIL D62 % % changed something', r.mail, r.what; end if;
+    if b is distinct from 'false' or (select jsonb_agg(to_jsonb(p) order by user_id) from jc_digest_prefs p) is distinct from before
+       or (select jsonb_agg(to_jsonb(c) order by what) from jc_digest_counts c) is distinct from a then raise exception 'FAIL D62 % % changed something', r.mail, r.what; end if;
     k := k + 1;
   end loop;
   update jc_digest_prefs set turned_on_at = now() - interval '10 minutes', confirmed_at = null, confirmed_fp = null where user_id = eo; code := pg_temp.s85_code(eo);
-  if pg_temp.s85_ev('u05@s85.test', 'bounced', now() - interval '11 minutes') <> 'false' then raise exception 'FAIL D63 older than the last turn-on'; end if;
+  if pg_temp.s85_ev('u05@s85.test', 'bounced', now() - interval '11 minutes') is distinct from 'false' then raise exception 'FAIL D63 older than the last turn-on'; end if;
   -- an address the reader has left: neither the old one, nor the new one that was never confirmed, nor through its next owner
   update auth.users set email = 'left01@s85.test' where id = h; update auth.users set email = 'u01@s85.test' where id = po;
   perform pg_temp.s85_q(po, weekly);
-  if pg_temp.s85_ev('u01@s85.test', 'unsubscribed', now()) <> 'false' or pg_temp.s85_ev('left01@s85.test', 'unsubscribed', now()) <> 'false'
+  if pg_temp.s85_ev('u01@s85.test', 'unsubscribed', now()) is distinct from 'false' or pg_temp.s85_ev('left01@s85.test', 'unsubscribed', now()) is distinct from 'false'
      or pg_temp.s85_row(h) is null or pg_temp.s85_row(po) is null then raise exception 'FAIL D64 an address the reader has left'; end if;
   foreach e in array array['jc_digest_event(''u05@s85.test'', ''opened'', now())', 'jc_digest_event(''u05@s85.test'', null, now())', 'jc_digest_event(''u05@s85.test'', '''', now())',
                            'jc_digest_event(''u05@s85.test'', ''bounced'', null)'] loop
-    if pg_temp.s85_srv(e) <> '{"raised": "BAD_EVENT"}' then raise exception 'FAIL D65 %', e; end if;
+    if pg_temp.s85_srv(e) is distinct from '{"raised": "BAD_EVENT"}' then raise exception 'FAIL D65 %', e; end if;
   end loop;
   if (select jsonb_object_agg(what, c.n) from jc_digest_counts c where community_id = 'testville85' and day = (now() at time zone 'Asia/Dubai')::date)
        is distinct from '{"confirmed": 5, "stopped": 1, "bounced": 1, "reported": 1}'
-     or (select count(*) from jc_digest_counts) <> 4 then raise exception 'FAIL D66 counts: %', (select jsonb_agg(to_jsonb(c)) from jc_digest_counts c); end if;
+     or (select count(*) from jc_digest_counts) is distinct from 4 then raise exception 'FAIL D66 counts: %', (select jsonb_agg(to_jsonb(c)) from jc_digest_counts c); end if;
   if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_counts'::regclass and attnum > 0 and not attisdropped)
        is distinct from 'community_id day what n' then raise exception 'FAIL D67 the counts hold more than counts'; end if;
   -- a bounce of the code itself pauses it; a new code ends a pause; a report on top of a bounce shows as a report
-  if pg_temp.s85_ev('u05@s85.test', 'bounced', now()) <> 'true' or pg_temp.s85_q(eo, 'jc_digest_get()') ->> 'state' <> 'bounced'
-     or pg_temp.s85_confirm(eo, code) ->> 'state' <> 'on' then raise exception 'FAIL D68 the code bounced'; end if;
-  if pg_temp.s85_ev('u03@s85.test', 'reported', now()) <> 'true' or pg_temp.s85_q(cv, 'jc_digest_get()') ->> 'state' <> 'reported' then raise exception 'FAIL D69 a report after a bounce'; end if;
+  if pg_temp.s85_ev('u05@s85.test', 'bounced', now()) is distinct from 'true' or pg_temp.s85_q(eo, 'jc_digest_get()') ->> 'state' is distinct from 'bounced'
+     or pg_temp.s85_confirm(eo, code) ->> 'state' is distinct from 'on' then raise exception 'FAIL D68 the code bounced'; end if;
+  if pg_temp.s85_ev('u03@s85.test', 'reported', now()) is distinct from 'true' or pg_temp.s85_q(cv, 'jc_digest_get()') ->> 'state' is distinct from 'reported' then raise exception 'FAIL D69 a report after a bounce'; end if;
   -- a digest never confirmed isn't counted as stopped
   perform pg_temp.s85_q(po, 'jc_digest_off()');
-  if (select c.n from jc_digest_counts c where what = 'stopped') <> 1 then raise exception 'FAIL D70 never confirmed, counted as stopped'; end if;
+  if (select c.n from jc_digest_counts c where what = 'stopped') is distinct from 1 then raise exception 'FAIL D70 never confirmed, counted as stopped'; end if;
   k := k + 11;
 
   -- row 1 again: after all of that, nothing is waiting to go out
-  if (select count(*) from net.http_request_queue) <> web0 or (select count(*) from jc_push_queue) <> push0 then raise exception 'FAIL D71 something was queued'; end if;
+  if (select count(*) from net.http_request_queue) is distinct from web0 or (select count(*) from jc_push_queue) is distinct from push0 then raise exception 'FAIL D71 something was queued'; end if;
   k := k + 1;
 
   -- ---------- row 12: deletion ----------
   delete from jc_digest_prefs;
   foreach u in array array[h, n, cv, cc] loop perform pg_temp.s85_on(u, weekly); perform pg_temp.s85_code(u); end loop;
   a := pg_temp.s85_q(h, 'jc_home_leave()');
-  if a ? 'raised' or exists (select 1 from jc_home_members where user_id = h) or pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' <> 'on' then raise exception 'FAIL D72 leaving a home: %', a; end if;
+  if a ? 'raised' or exists (select 1 from jc_home_members where user_id = h) or pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'on' then raise exception 'FAIL D72 leaving a home: %', a; end if;
   insert into jc_home_members (user_id, community_id, home_id, via) values (h, 'testville85', hm, 'claim');
   a := pg_temp.s85_q(ca, format('jc_admin_member_remove(%L, false)', h));
-  if a ? 'raised' or exists (select 1 from jc_home_members where user_id = h) or pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' <> 'on' then raise exception 'FAIL D73 removed from a home: %', a; end if;
+  if a ? 'raised' or exists (select 1 from jc_home_members where user_id = h) or pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'on' then raise exception 'FAIL D73 removed from a home: %', a; end if;
   a := pg_temp.s85_run('authenticated', n, $q$jc_account_delete('DELETE')$q$);
   if exists (select 1 from auth.users where id = n) or exists (select 1 from jc_digest_prefs where user_id = n) then raise exception 'FAIL D74 deleted by the person: %', a; end if;
   a := pg_temp.s85_q(ca, format('jc_admin_member_remove(%L, true)', cv));
@@ -402,12 +408,12 @@ begin
   perform jc_private.records_retention();
   if (select error from jc_maintenance_log where job = 'records_purge' order by at desc, id desc limit 1) is not null then raise exception 'FAIL D79 a clean run'; end if;
   if pg_temp.s85_row(ca) is not null or pg_temp.s85_row(eo) is null then raise exception 'FAIL D80 never confirmed: gone at 8 days, kept at 6'; end if;
-  if pg_temp.s85_row(po) ->> 'code_hash' is not null or pg_temp.s85_row(po) ->> 'code_fp' is not null or pg_temp.s85_row(po) ->> 'how' <> 'weekly'
+  if pg_temp.s85_row(po) ->> 'code_hash' is not null or pg_temp.s85_row(po) ->> 'code_fp' is not null or pg_temp.s85_row(po) ->> 'how' is distinct from 'weekly'
      or pg_temp.s85_row(mo) ->> 'code_hash' is null then raise exception 'FAIL D81 a code: gone at 25 hours, kept at 23'; end if;
   if (select array_agg(who) from jc_digest_asks) is distinct from array['s85 new'] then raise exception 'FAIL D95 code requests: gone at 25 hours, kept at 23'; end if;
   if (select array_agg(current_date - day) from jc_digest_counts where what = 'stopped') is distinct from array[89] then raise exception 'FAIL D82 counts: gone at 91 days, kept at 89'; end if;
   if (pg_temp.s85_row(h) - array['code_hash', 'code_fp', 'code_at']) is distinct from (before - array['code_hash', 'code_fp', 'code_at'])
-     or pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' <> 'on' then raise exception 'FAIL D83 a confirmed digest was touched'; end if;
+     or pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'on' then raise exception 'FAIL D83 a confirmed digest was touched'; end if;
   k := k + 7;
 
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + k)::text, true);
