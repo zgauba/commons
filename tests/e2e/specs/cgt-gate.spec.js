@@ -4,7 +4,7 @@ const path = require("path");
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, MEMBER_NO_HOME, HOME_V12 } = require("./stub");
 
-const BANNER_EN = "A new version of Commons is ready. Tap to refresh.";
+const BANNER_EN = "A new version is ready. Tap to refresh.";
 const BANNER_AR = "نسخة جديدة من كومنز جاهزة. اضغط للتحديث.";
 const GENERIC = /Something went wrong|حدث خطأ ما/;
 const SHOTS = process.env.SHOT_DIR;   // pictures only when asked (SHOT_DIR=…/docs/qa/cgt), so a suite run leaves the tree clean

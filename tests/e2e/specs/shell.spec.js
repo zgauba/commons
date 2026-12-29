@@ -109,6 +109,8 @@ test("a resident chooses up to 4 buttons: a 5th can't be switched on", async ({ 
   await expect.poll(() => bar(page)).toEqual(["commons", "events", "bookings", "pets", "home"]);   // 4 + My Home
   await openSettings(page);
   await expect.poll(() => settings(page)).toEqual(["commons", "events", "bookings", "pets", "community"]);
+  await expect(page.locator('#shellSec li[data-dest="community"] .nm')).toHaveText("Community");      // as the bar says it (OLB)
+  await expect(page.locator("#shellSec .starts label").filter({ hasText: "Community" })).toHaveText("Community");
   await expect(page.locator('#shellSec li[data-fixed="admin"]')).toHaveCount(0);
   await expect(page.locator("#shellSec .panel > p.help").first()).toContainText("Choose up to 4 buttons");
   await expect(page.locator('#shellSec li[data-dest="community"] [data-act="toggle"]')).toBeDisabled();

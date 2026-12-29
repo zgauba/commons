@@ -2,7 +2,7 @@
 Object.assign(JC_HELP.text, {
   "organizers": {
     en: {
-      title: "Organizers: what each level can do", crumb: "Organizers",
+      title: "Organizer levels", crumb: "Organizers",
       lede: "Who can do what, and how to get access.",
       sections: [
         { id: "levels", h: "The levels", b: [
@@ -79,7 +79,7 @@ Object.assign(JC_HELP.text, {
               "Go to {{adm_title}} → {{adm_tab_community}} → {{adm_codes}}.",
               "The old code stops at once.",
               "The new one is shown only once, so copy it before you leave the page." ]] ]] ] },
-        { id: "s-helper", h: "Someone wants to help with one event", b: [
+        { id: "s-helper", h: "Add a helper for one event", b: [
           ["ul", [
             "Only a community admin can do this. Event organizers: ask one.",
             "Open the event in {{adm_title}} → {{adm_tab_events}}.",
@@ -92,7 +92,7 @@ Object.assign(JC_HELP.text, {
               "Then tap {{adm_pm_event}}. {{adm_pm_home}} moves the home's own pin on every map." ]],
             ["On every map: go to {{adm_tab_community}} → {{adm_hh_open}} and tap {{adm_hh_pin_fix}} (or {{adm_hh_pin_set}} if it has none).", [
               "This fixes the home's own pin." ]] ]] ] },
-        { id: "s-out-of-treats", h: "Neighbours say a home is done", b: [
+        { id: "s-out-of-treats", h: "Homes reported as done", b: [
           "The household is asked first, and the map changes only after 3 neighbours report. If you need to act yourself:",
           ["ul", [
             "Open {{adm_signups}} and find the home.",
@@ -100,19 +100,19 @@ Object.assign(JC_HELP.text, {
               "The household is told an organizer changed it." ]],
             "{{adm_su_mark_open}} (or {{adm_su_mark_open_treats}}) puts it back.",
             "These buttons show only if the event has the switch on, from 2 hours before the start until you close it." ]] ] },
-        { id: "s-locked", h: "{{adm_title}} say they are locked", b: [
+        { id: "s-locked", h: "{{adm_title}} are locked", b: [
           ["ul", [
             "Your unlock has ended: 60 days without use, or the code was changed.",
             ["Either:", [
               "Enter the community admin code again and tap {{adm_unlock}}.",
               "Or ask a community admin to add you by email, which needs no code." ]] ]] ] },
-        { id: "s-remove-signup", h: "A sign-up was made by mistake", b: [
+        { id: "s-remove-signup", h: "Remove a mistaken sign-up", b: [
           ["ul", [
             "Open {{adm_signups}} and find the home.",
             ["Tap {{adm_su_withdraw}}.", [
               "Its place is freed and the household is told an organizer removed it." ]],
             "There is no Undo, but the household can sign up again while sign-ups are open." ]] ] },
-        { id: "s-link-stops", h: "An event admin's link stopped working", b: [
+        { id: "s-link-stops", h: "Admin link not working", b: [
           ["ul", [
             ["An event-admin link made by a community admin who holds only the community code stops working when:", [
               "That code is changed.",
@@ -122,7 +122,7 @@ Object.assign(JC_HELP.text, {
       related: ["organizers/events", "organizers/community", "privacy"]
     },
     ar: {
-      title: "المنظّمون: ما يستطيع كل مستوى فعله", crumb: "المنظّمون",
+      title: "مستويات المنظّمين", crumb: "المنظّمون",
       lede: "من يفعل ماذا، وكيف تحصل على الصلاحية.",
       sections: [
         { id: "levels", h: "المستويات", b: [
@@ -199,7 +199,7 @@ Object.assign(JC_HELP.text, {
               "اذهب إلى {{adm_title}} ← {{adm_tab_community}} ← {{adm_codes}}.",
               "يتوقف الرمز القديم فوراً.",
               "يظهر الجديد مرة واحدة فقط، فانسخه قبل مغادرة الصفحة." ]] ]] ] },
-        { id: "s-helper", h: "شخص يريد المساعدة في فعالية واحدة", b: [
+        { id: "s-helper", h: "مساعد لفعالية واحدة", b: [
           ["ul", [
             "لا يستطيع ذلك إلا مشرف مجتمع. إن كنت منظّم فعاليات فاطلب منه.",
             "افتح الفعالية في {{adm_title}} ← {{adm_tab_events}}.",
@@ -404,7 +404,7 @@ Object.assign(JC_HELP.text, {
 
   "organizers/community": {
     en: {
-      title: "Organizers: the Community tab", crumb: "The Community tab",
+      title: "Organizers: Community", crumb: "The Community tab",
       lede: "What community admins can do there.",
       sections: [
         { id: "admins", h: "{{adm_ad_open}}", b: [

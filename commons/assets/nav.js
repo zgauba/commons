@@ -36,6 +36,7 @@ function jcDest(key){
 }
 /* A destination's label: a module (and The Community) shows the community's own section name (RM). */
 function jcDestLabel(d){
+  if (d.key === "community") return jcLabel("community", "name") || jcT("nav_community");   /* OLB: "Community" on the button only */
   return Object.prototype.hasOwnProperty.call(JC_MOD_NAME, d.key) ? jcModName(d.key) : jcT(d.label);   /* RM-ok */
 }
 /* Cats roles (CC-1: coordinators 'cats', volunteers 'cats_vol') work on the Cats page only: they never show
@@ -144,20 +145,27 @@ function jcTabBar(root, active, cfg){
       (it.key === active ? ' aria-current="page"' : '') + '>' +
       jcIcon(it.icon, 20) + '<span dir="auto">' + esc(jcDestLabel(it)) + '</span></a>';
   }).join("");
-  /* RM: a renamed section may take two lines — the page keeps clear of the bar's real height, re-measured
-     whenever the bar changes size (fonts loading, rotation, text zoom) (review M3) */
-  /* A label that still needs a third line (a wide font, e.g. some Arabic fonts) gets smaller text instead of
-     being cut off (CI WebKit, 2026-11-11). Measured, so it adapts to whatever font the phone has. */
-  var fit = function(){
-    Array.prototype.forEach.call(nav.querySelectorAll("a span"), function(s){
-      s.classList.remove("tight");
-      if (s.scrollHeight > s.clientHeight + 1) s.classList.add("tight");
+  /* Names that don't all fit on one line get smaller text (OLB). Measured, so it adapts to whatever font the phone
+     has, and re-measured whenever the bar changes size (fonts loading, rotation, text zoom) (review M3). The page
+     keeps clear of the bar's real height. */
+  var cut = function(){                       /* to a fraction of a pixel: scrollWidth rounds, "…" doesn't */
+    return Array.prototype.some.call(nav.querySelectorAll("a span"), function(s){
+      var r = document.createRange(); r.selectNodeContents(s);
+      return r.getBoundingClientRect().width > s.getBoundingClientRect().width + 0.05;
     });
+  };
+  var fit = function(){
+    nav.classList.remove("tight");
+    nav.style.removeProperty("--tab-size");
+    if (nav.scrollWidth > nav.clientWidth) {
+      nav.classList.add("tight");
+      for (var px = 9.25; px >= 8 && cut(); px -= 0.25) nav.style.setProperty("--tab-size", px + "px");   /* a wide font */
+    }
     document.body.style.paddingBottom = Math.max(nav.offsetHeight, 60) + "px";
   };
   fit();
   if (!nav.jcFit && window.ResizeObserver) { nav.jcFit = new ResizeObserver(fit); nav.jcFit.observe(nav); }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);   /* a late font can need a 3rd line without resizing the bar */
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);   /* a late font can be wider without resizing the bar */
   jcBanner(cfg);
   var back = el("jcBackBtn");                 /* language switch: the back label follows (review) */
   if (back) back.setAttribute("aria-label", jcT(back.dataset.key));
@@ -355,10 +363,42 @@ function ntbSteps(reason){
     : reason === "unsupported" ? ["ntb_unsup_1", "ntb_unsup_2"]
     : ["ntb_off_1", "ntb_off_2"];
   return '<ul class="ntbsteps">' + list.map(function(x){
-    if (!Array.isArray(x)) return '<li dir="auto">' + esc(jcT(x)) + '</li>';
-    return '<li dir="auto">' + esc(jcT(x[0])) + '<ul>' + x[1].map(function(y){ return '<li dir="auto">' + esc(jcT(y)) + '</li>'; }).join("") + '</ul></li>';
+    if (!Array.isArray(x)) return '<li dir="auto">' + jcStepHtml(jcT(x)) + '</li>';
+    return '<li dir="auto">' + esc(jcT(x[0])) + '<ul>' + x[1].map(function(y){ return '<li dir="auto">' + jcStepHtml(jcT(y)) + '</li>'; }).join("") + '</ul></li>';
   }).join("") + '</ul>';
 }
+
+/* === ISI (install icons) additions === docs/plans/ISI-contract.md
+   Small icons inside the install steps, one copy for every place the steps show (install.js, and the bell's window here).
+   Our own line drawings in the bell's style, in the text's colour, hidden from screen readers: the words say it all.
+   more = three dots upright (Chrome, Samsung), dots = three dots across (iPhone); app = the real Commons app icon. */
+var JC_STEP_ICONS = {
+  share: '<path d="M8.5 9.5H6v11h12v-11h-2.5M12 15V3.5M8.2 7.3L12 3.5l3.8 3.8"/>',
+  lines: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  dots: '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g>',
+  more: '<g fill="currentColor" stroke="none"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></g>',
+  add: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>',
+  install: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 7v6.5M9.2 10.9l2.8 2.8 2.8-2.8M8.5 20.5h7"/>'
+};
+/* the app icon beside this file, whatever page asks */
+var JC_APP_ICON = new URL("app-icons/icon-192.png", document.currentScript.src).href;
+function jcStepIcon(k){
+  return k === "app" ? '<img class="stepi stepapp" data-icon="app" src="' + esc(JC_APP_ICON) + '" alt="" width="24" height="24">'
+    : '<svg class="stepi" data-icon="' + k + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true" focusable="false">' + JC_STEP_ICONS[k] + '</svg>';
+}
+/* one line of a step → safe HTML: **x** = bold; {share} = that icon, kept on one line with the word before it and the
+   full stop or comma after it */
+function jcStepHtml(text){
+  return esc(text)
+    .replace(/(\S+?)(\*\*)? \{(share|lines|dots|more|add|install|app)\}([.,:،]?)/g, function(m, word, bold, k, end){
+      var open = bold && word.indexOf("**") === 0;             /* the whole bold name is this one word */
+      if (open) word = word.slice(2);
+      return (bold && !open ? "**" : "") + '<span class="stepw">' + (bold ? "<b>" + word + "</b>" : word) + jcStepIcon(k) + end + '</span>';
+    })
+    .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+}
+/* === end ISI === */
 
 /* A window (design §7): dialog.sheet with a head (title + Close) and a body; Close, Esc and a tap outside close it,
    and focus goes back to the control that opened it. */

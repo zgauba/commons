@@ -54,6 +54,7 @@ h2.group{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:v
 
 /* T5.2 2c — template picker, kind choice, venue pin */
 .tpls{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:6px 0 14px}
+@media (max-width:380px){ .tpls{grid-template-columns:1fr} }   /* a name is one line (OLB) */
 .tpl{display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:start; padding:14px 12px;
   border:1px solid var(--jc-line); border-radius:var(--jc-radius); background:var(--jc-surface); color:var(--jc-ink);
   font:inherit; cursor:pointer}
@@ -116,8 +117,7 @@ label.check span b{display:block}
 .hrow small{font-size:12px; color:var(--jc-muted); overflow-wrap:anywhere; white-space:pre-wrap}
 .sulist li.focus{border-color:var(--jc-accent); box-shadow:0 0 0 2px var(--jc-accent)}  /* R1: the home a notice opened */
 /* R2b-1: a home's supply, set by an organizer — the household's four levels, the current one pressed */
-.suform .seg4{display:grid; grid-template-columns:repeat(4,1fr); gap:4px}
-.suform .seg4 .mini{padding:9px 2px; min-height:40px}
+.suform .seg4 .mini{padding:9px 2px; min-height:40px; font-size:clamp(11px, 3.2vw, 13px)}
 .suform .seg4 .mini[aria-pressed="true"]{border-color:var(--jc-accent); box-shadow:inset 0 0 0 1px var(--jc-accent)}
 /* R4b-1a — Admins screen */
 .adminlist .chips{display:flex; flex-wrap:wrap; gap:4px; margin-top:3px}
@@ -126,7 +126,6 @@ label.check span b{display:block}
 .ctlist li.retired{background:var(--jc-bg)}
 .ctchips{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px}
 /* a draft = residents can't see it (Zee 2026-11-11): warn amber, the brand's "needs a step" signal */
-.chip.draft{color:var(--jc-warn); border-color:var(--jc-warn); font-weight:600}
 li[data-event] .chip.draft{display:table; margin:3px 0 2px}
 .notice.draftnote{border-color:var(--jc-warn); color:var(--jc-warn)}
 #ctStateNote{margin-bottom:12px}
@@ -154,11 +153,11 @@ li[data-event] .chip.draft{display:table; margin:3px 0 2px}
 #cdBlockForm h2.group{margin-top:0}
 /* Section Names: the list of sections (tap one to rename it) */
 .mnlist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
-.mnlist button{width:100%; display:flex; align-items:center; gap:10px; min-height:56px; padding:10px 14px; font:inherit; font-size:15px;
+.mnlist button{position:relative; width:100%; display:flex; flex-wrap:wrap; align-items:center; gap:2px 10px; min-height:56px; padding-block:10px; padding-inline:14px 32px; font:inherit; font-size:15px;
   color:var(--jc-ink); background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); cursor:pointer; text-align:start}
-.mnlist .nm{font-weight:700; flex:0 1 auto; min-width:0; overflow-wrap:anywhere}
-.mnlist .cur{flex:1 1 auto; text-align:end; color:var(--jc-muted); font-size:14px; min-width:0; overflow-wrap:anywhere}
-.mnlist .chev{color:var(--jc-muted); font-size:20px; line-height:1}
+.mnlist .nm{font-weight:700; flex:0 0 auto}   /* two long names: the second goes under the first (OLB) */
+.mnlist .cur{flex:1 0 auto; text-align:end; color:var(--jc-muted); font-size:14px}
+.mnlist .chev{position:absolute; inset-block:0; inset-inline-end:14px; display:flex; align-items:center; color:var(--jc-muted); font-size:20px; line-height:1}
 [dir="rtl"] .mnlist .chev{transform:scaleX(-1)}
 .mnform + .mnform{margin-top:12px}
 .desc{margin:0 0 4px; font-size:14.5px; line-height:1.5}

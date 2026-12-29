@@ -11,7 +11,8 @@
 .caPicks{display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:8px}
 .caPick{display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px; font:inherit; font-size:13px; color:var(--jc-ink);
   background:var(--jc-surface-2); border:2px solid var(--jc-line); border-radius:12px; cursor:pointer; min-height:44px}
-.caPick span{overflow-wrap:anywhere; text-align:center}
+.caPick{min-width:0}
+.caPick span{max-width:100%; overflow:hidden; text-overflow:ellipsis; text-align:center}
 .caPick[aria-pressed="true"]{border-color:var(--jc-accent); background:var(--jc-surface)}
 .caLog[data-hidden]{background:var(--jc-bg)}
 /* UI review #5: a report's first action gets its own row; the other two share the next (no two-line labels) */

@@ -6,7 +6,7 @@
 .choice[aria-pressed="true"]{border-color:var(--jc-accent); box-shadow:inset 0 0 0 1px var(--jc-accent)}
 .choice[disabled]{opacity:.5; cursor:not-allowed}
 .seg{display:flex; gap:6px}
-.seg .choice{flex:1; text-align:center}
+.seg .choice{flex:1; min-width:max-content; padding-inline:8px; text-align:center}
 .section{margin-top:18px}
 .section h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--jc-muted); margin:0 0 8px}
 .members{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
@@ -63,5 +63,6 @@
 @media (max-width:359px){
   .subtabs{gap:2px}
   .subtabs [role="tab"]{padding-inline:2px}
-  .shellrows .pushtog{gap:4px; padding-inline:10px 2px}      /* the longest section name and its switch stay on one row */
+  .shellrows .pushtog{gap:3px; padding-inline:8px 0; font-size:14px}      /* the longest section name and its switch stay on one row, with room for a wide font (OLB) */
 }
+@media (max-width:340px){ .shellrows .pushtog{font-size:13px} }

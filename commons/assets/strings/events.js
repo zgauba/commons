@@ -72,7 +72,7 @@ Object.assign(JC_STRINGS.en, {
     ev_sorted_number: "Sorted by: house number. Pin your home on My Home to see the nearest first.",
     ev_sort_number: "By Number",
     ev_org_note: "Message From the Organizers",
-    ev_whatsapp: "Message the Organizers on WhatsApp",
+    ev_whatsapp: "WhatsApp the Organizers",
     /* T5.2 PR 5a — pins + looks */
     ev_pin_done: "Done for the night",
     ev_pin_reported: "Neighbours say they're out",

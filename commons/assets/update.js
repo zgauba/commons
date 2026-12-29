@@ -63,9 +63,14 @@
     var b = document.createElement("button");
     b.id = id;
     b.type = "button";
-    b.textContent = text;
+    /* a button's label is one line (OLB): the first sentence is the label, the rest a smaller line under it */
+    var cut = text.indexOf(". ") + 1, rest = document.createElement("small");
+    b.textContent = cut ? text.slice(0, cut) + " " : text;
+    rest.textContent = cut ? text.slice(cut + 1) : "";
+    rest.style.cssText = "display:block;white-space:normal;font-weight:400;font-size:13px";
+    b.appendChild(rest);
     b.style.cssText = "position:fixed;inset-inline:12px;top:12px;z-index:2000;padding:12px 14px;border-radius:12px;" +
-      "border:1px solid var(--jc-accent);background:var(--jc-surface);color:var(--jc-ink);font:inherit;font-weight:700;cursor:pointer";
+      "border:1px solid var(--jc-accent);background:var(--jc-surface);color:var(--jc-ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer";
     b.addEventListener("click", go);
     document.body.appendChild(b);
   }

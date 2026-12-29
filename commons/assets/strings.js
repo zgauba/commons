@@ -45,7 +45,7 @@ var JC_STRINGS = {
     /* nav (T5) */
     nav_home: "Commons",
     nav_my_home: "My Home",
-    nav_community: "The Community",
+    nav_community: "Community",
     nav_admin: "Admin",
     /* platform entry, signed out (T5.0a, wireframe band 01) */
     platform_brand: "Commons",
@@ -71,7 +71,7 @@ var JC_STRINGS = {
     acct_signin_title: "Sign In",
     acct_signin_btn: "Sign In",
     acct_forgot: "Forgot your password?",
-    acct_join_prompt: "New here? Join with the community code",
+    acct_join_prompt: "New here? Join with a code",
     acct_have_account: "Already joined? Sign in",
     acct_signed_in_as: "Signed in as",
     acct_continue: "Continue to Commons",
@@ -172,7 +172,7 @@ var JC_STRINGS = {
     invite_pending: "This home already has 4 members, so a community admin has to approve you. You'll get in once they do.",
     tab_home: "Commons",
     tab_bar_label: "Main",              /* the bottom bar's name for screen readers (R3c P2) */
-    update_ready: "A new version of Commons is ready. Tap to refresh.",
+    update_ready: "A new version is ready. Tap to refresh.",
     open_ready: "Tap to open your notification. Anything unsaved here will be lost.",
     tab_my_home: "My Home",
     /* R3a: your bar + start page + "Save as an app" (My Home → App) */
@@ -191,8 +191,8 @@ var JC_STRINGS = {
     set_saved: "Saved. Your bar is updated.",
     err_BAD_PREFS: "Your settings couldn't be saved. Reload the page and try again.",
     inst_title: "Save Commons as an app",
-    inst_iphone: "**iPhone**\n- Open commons.ae in Safari.\n- Tap **Share**.\n- Tap **Add to Home Screen**.",
-    inst_android: "**Android**\n- Open commons.ae in Chrome.\n- Tap the **⋮** menu.\n- Tap **Install app** or **Add to Home screen**.",
+    inst_iphone: "**iPhone**\n- Open commons.ae in Safari.\n- In Safari, tap **Share** {share}.\n- No Share button? Tap the menu beside the address first: three lines {lines} or three dots {dots}.\n- Scroll down and tap **Add to Home Screen** {add}. On iPad, tap **View More** first.\n- Keep **Open as Web App** on, then tap **Add**.",
+    inst_android: "**Android**\n- Open commons.ae in Chrome.\n- Tap **More** {more} beside the address.\n- Tap **Install and create shortcut** {install}, then **Install**.\n- On older versions: **Add to Home screen** or **Install app**.\n- Then open Commons from its new icon {app}.",
     inst_signin: "The app keeps its own sign-in, so you sign in once more inside it.",
     inst_reset: "**Forgot your password?** On iPhone, reset links open in Safari, not the app.\n- Ask for the reset in Safari.\n- Set the new password there.\n- Then sign in inside the app.",
     forgot_standalone: "You're using Commons as an app. Reset links open in your browser (Safari on iPhone), not here, so ask for the reset from your browser at commons.ae, set the new password there, then come back and sign in.",
@@ -506,8 +506,8 @@ var JC_STRINGS = {
     set_saved: "تم الحفظ. تم تحديث الشريط.",
     err_BAD_PREFS: "تعذّر حفظ إعداداتك. أعد تحميل الصفحة وحاول مرة أخرى.",
     inst_title: "احفظ كومنز كتطبيق",
-    inst_iphone: "**آيفون**\n- افتح commons.ae في سفاري.\n- اضغط **مشاركة**.\n- اضغط **إضافة إلى الشاشة الرئيسية**.",
-    inst_android: "**أندرويد**\n- افتح commons.ae في كروم.\n- اضغط القائمة **⋮**.\n- اضغط **تثبيت التطبيق** أو **إضافة إلى الشاشة الرئيسية**.",
+    inst_iphone: "**آيفون**\n- افتح commons.ae في سفاري.\n- في سفاري اضغط **مشاركة** {share}.\n- لا ترى زر المشاركة؟ اضغط أولاً القائمة بجانب العنوان: ثلاثة خطوط {lines} أو ثلاث نقاط {dots}.\n- مرّر إلى الأسفل واضغط **إضافة إلى الشاشة الرئيسية** {add}. على iPad اضغط **عرض المزيد** أولاً.\n- أبقِ **فتح كتطبيق ويب** مفعّلاً، ثم اضغط **إضافة**.",
+    inst_android: "**أندرويد**\n- افتح commons.ae في كروم.\n- اضغط **المزيد** {more} بجانب العنوان.\n- اضغط **التثبيت وإنشاء اختصار** {install}، ثم **تثبيت**.\n- في الإصدارات الأقدم: **إضافة إلى الشاشة الرئيسية** أو **تثبيت التطبيق**.\n- ثم افتح كومنز من أيقونته الجديدة {app}.",
     inst_signin: "للتطبيق تسجيل دخول خاص به، لذا ستسجّل الدخول مرة أخرى داخله.",
     inst_reset: "**نسيت كلمة المرور؟** على الآيفون تُفتح روابط الاستعادة في سفاري لا في التطبيق.\n- اطلب الاستعادة من سفاري.\n- عيّن كلمة المرور الجديدة هناك.\n- ثم سجّل الدخول داخل التطبيق.",
     forgot_standalone: "أنت تستخدم كومنز كتطبيق. تُفتح روابط الاستعادة في متصفحك (سفاري على الآيفون) لا هنا، لذا اطلب الاستعادة من متصفحك على commons.ae، وعيّن كلمة المرور الجديدة هناك، ثم عد وسجّل الدخول.",
