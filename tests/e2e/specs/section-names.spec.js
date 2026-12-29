@@ -78,7 +78,11 @@ test("renamed: bar, hub card, page heading, browser title — EN and AR, title f
     const t = n.firstChild, top = (i) => { const r = document.createRange(); r.setStart(t, i); r.setEnd(t, i + 1); return Math.round(r.getBoundingClientRect().top); };
     return [...t.data].filter((c, i) => i && /\S/.test(c) && /\S/.test(t.data[i - 1]) && top(i) !== top(i - 1)).length;
   })).toBe(0);
-  b.st.labels = SPORTS;
+  b.st.labels = { cats: { name: { en: "Street Cats" }, title: { en: "Our Community Cats" } } };      // Cats: the bar's name, not the title
+  b.st.modules = Object.assign({}, ON, { cats: { enabled: true } });
+  await page.reload();
+  await expect(page.locator('#tiles [data-tile="cats"] b')).toHaveText("Street Cats");
+  b.st.labels = SPORTS; b.st.modules = ON;
 
   await page.goto("bookings/");
   await expect(page.locator("h1")).toHaveText("Island Sports");

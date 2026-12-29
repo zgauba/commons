@@ -210,7 +210,7 @@ function explainHtml(keys){
 }
 
 /* ---- For You (H5, H6, Q2): one jc_home_for_me read per hub draw from the network ---- */
-var fy = { state: "idle", d: null, asked: false, seq: 0, more: false };    /* state: idle | loading | ok | failed; seq: the newest read; more: the rest shown (FYM) */
+var fy = { state: "idle", d: null, asked: false, seq: 0, more: false, day: "" };    /* state: idle | loading | ok | failed; seq: the newest read; more: the rest shown (FYM); day: the community date it was read on */
 function fyOn(k){ var m = (cfgFor(hubCommunity).modules || {})[k]; return !!(m && m.enabled === true); }
 function fyCatsRole(){
   var s = hubMe && Array.isArray(hubMe.admin_scopes) ? hubMe.admin_scopes : [];
@@ -225,6 +225,7 @@ function fyNeeded(){
 function loadForYou(){
   if (fy.asked) return;
   fy.asked = true;
+  fy.day = jcTzToday(cfgFor(hubCommunity));
   if (!fyNeeded()) { fy.state = "ok"; fy.d = { v: 1 }; return; }
   fy.state = "loading";
   var my = ++fy.seq;                                   /* a re-read (Back, Try Again) supersedes an answer still on its way */
@@ -241,6 +242,7 @@ function loadForYou(){
 }
 function fyList(x){ return Array.isArray(x) ? x.filter(function(i){ return i && typeof i === "object"; }) : []; }
 function fyStr(x){ return typeof x === "string" ? x : ""; }
+function fyDay(iso, cfg){ var d = iso ? jcDateOf(iso, cfg) : ""; return jcIsDate(d) ? d : ""; }   /* no date, or not a date: "" */
 /* an event card's muted line: the full date first, because its date tile is for the eye only */
 function fyDated(day, line){ return [day ? jcDayText(day) : "", line].filter(Boolean).join(" · "); }
 /* the cards, in tier order (missing → to-do → deadline → booking), coalesced within a kind, cut to 4 */
@@ -304,7 +306,7 @@ function forYouCards(d, failed){
   var ev = inbOn(d) ? null : d.event;
   if (ev && typeof ev === "object" && ev.n > 0 && !(ev.first && typeof ev.first === "object")) failed.push("event_shape");
   if (ev && typeof ev === "object" && ev.n > 0 && ev.first && typeof ev.first === "object") {
-    var e = ev.first, title = fyStr(jcLang() === "ar" && e.title_ar ? e.title_ar : e.title_en), day = e.starts_at ? jcDateOf(e.starts_at, cfg) : "";
+    var e = ev.first, title = fyStr(jcLang() === "ar" && e.title_ar ? e.title_ar : e.title_en), day = fyDay(e.starts_at, cfg);
     card(ev.n === 1
       ? { cls: "", ic: "events", day: day, k: "hv2_k_event", t: title, m: fyDated(day, jcFmt("hv2_event_m", { h: jcHomeLabel(hubHome) })), href: "events/?id=" + encodeURIComponent(fyStr(e.id)) }
       : { cls: "", ic: "events", k: "hv2_k_event", t: jcFmt("hv2_event_n", { n: ev.n }), m: jcFmt("hv2_event_n_m", { t: title }), href: "events/" });
@@ -375,11 +377,11 @@ function renderForYou(){
   });
 }
 /* Back to the hub from a card (bfcache): read again, so an answered card doesn't linger */
-window.addEventListener("pageshow", function(e){
-  if (!e.persisted || mode !== "hub") return;
-  fy.asked = false;
-  loadForYou();
-  renderForYou();
+function fyAgain(){ fy.asked = false; loadForYou(); renderForYou(); }
+window.addEventListener("pageshow", function(e){ if (e.persisted && mode === "hub") fyAgain(); });
+/* The app opened again on a later day (it was left open): read again, so "Today" is never yesterday's (RB3-b) */
+document.addEventListener("visibilitychange", function(){
+  if (!document.hidden && mode === "hub" && fy.asked && fy.day !== jcTzToday(cfgFor(hubCommunity))) fyAgain();
 });
 
 function renderHub(){
@@ -517,7 +519,7 @@ function inbCards(d, group, card, failed){
       }
     } else {
       var title = fyStr(jcLang() === "ar" && x.title_ar ? x.title_ar : x.title_en);
-      var day = x.starts_at ? jcDateOf(x.starts_at, cfg) : "", at = x.starts_at ? jcClock(x.starts_at, cfg) : "";
+      var day = fyDay(x.starts_at, cfg), at = day ? jcClock(x.starts_at, cfg) : "";
       c.ic = "events"; c.href = "events/?id=" + encodeURIComponent(x.ref);
       c.t = title; c.day = day;
       if (x.kind === "event_open") { c.k = "hv2_k_event"; c.m = fyDated(day, jcFmt("hv2_event_m", { h: jcHomeLabel(hubHome) })); }
@@ -528,7 +530,7 @@ function inbCards(d, group, card, failed){
       }
     }
     if (x.back === true) c.k = "inb_k_updated";   /* it came back after a Seen ✕: the change is the news */
-    c.title = c.t;
+    c.title = [c.t, c.day ? jcDayText(c.day) : ""].filter(Boolean).join(" · ");   /* for the Seen button: two events can share a name */
     card(c);
   });
   if (bad) failed.push("news_shape");

@@ -118,6 +118,30 @@ test("RB3-b: several events, or one with no date → the Events icon, no date ti
   await expect(page.locator(".datetile")).toHaveCount(0);
 });
 
+test("RB3-b: an event after midnight in Dubai shows Dubai's day; a start that isn't a date draws no tile", async ({ page }) => {
+  const first = { id: HUB_EVENT, title_en: "Haq al Laila", title_ar: "حق الليلة" };
+  await hub(page, { modules: ONLY("events"), forMe: (n) => ({ event: { n: 1, first: Object.assign({ starts_at: n === 1 ? hubDay(5) + "T21:00:00Z" : "soon" }, first) } }) });
+  await expect(page.locator(".datetile .day")).toHaveText(String(+hubDay(6).slice(8)));   // 21:00 UTC = 01:00 the next day
+  await expect(cards(page).locator(".meta")).toHaveText(await page.evaluate((d) => jcDayText(d), hubDay(6)) + " · Villa 12 hasn't signed up yet.");
+  await page.reload();
+  await expect(cards(page).locator(".meta")).toHaveText("Villa 12 hasn't signed up yet.");
+  await expect(cards(page).locator(".fybadge svg.ico")).toHaveCount(1);
+});
+
+test("RB3-b: the app opened again the next day reads again: no Today for yesterday's booking; the same day, it doesn't", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(hubDay(0) + "T08:00:00Z"));
+  const booking = (d) => ({ booking: Object.assign({}, HUB_FULL.booking, { starts_at: d + "T14:00:00Z", ends_at: d + "T15:00:00Z" }) });
+  const { calls } = await hub(page, { modules: ONLY("bookings"), forMe: (n) => (n === 1 ? booking(hubDay(0)) : {}) });
+  await expect(cards(page).locator(".meta")).toContainText("Today");
+  const back = () => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+  await back();
+  expect(named(calls, "jc_home_for_me")).toHaveLength(1);
+  await page.clock.setFixedTime(new Date(hubDay(1) + "T08:00:00Z"));
+  await back();
+  await expect(page.locator("#fyEmpty")).toBeVisible();
+  expect(named(calls, "jc_home_for_me")).toHaveLength(2);
+});
+
 test("RB3-b: a booking today says Today, in English and Arabic, the times in the same order", async ({ page }) => {
   await hub(page, { modules: ONLY("bookings"), forMe: { booking: Object.assign({}, HUB_FULL.booking, { starts_at: hubDay(0) + "T14:00:00Z", ends_at: hubDay(0) + "T15:00:00Z" }) } });
   const inOrder = () => cards(page).locator(".meta").evaluate((n) => {           // where 18:00 and 19:00 are drawn
@@ -321,6 +345,7 @@ test("HV2c: off core modules → a Coming Soon tile that isn't a link; Cats, Mar
   expect(await page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "pets", "community"]);
   await expect(page.locator("#tiles a")).toHaveCount(0);
   await expect(page.locator("#tiles .tile.off .chip")).toHaveText(["Coming Soon", "Coming Soon", "Coming Soon", "Coming Soon"]);
+  expect(await page.locator("#tiles .tile.off").evaluateAll((ns) => ns.every((n) => n.querySelector(".chip").getBoundingClientRect().top >= n.querySelector("small").getBoundingClientRect().bottom))).toBe(true);   // RB3-b: on its own line under the text
   await expect(page.locator("#explain li")).toHaveCount(4);
   await expect(page.locator("#explain .foot")).toBeVisible();
 });
