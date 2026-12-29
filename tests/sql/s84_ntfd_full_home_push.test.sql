@@ -141,6 +141,24 @@ begin
     k := k + 1;
   end loop;
   k := k + 1;
+  -- j5's request was already told about 7 hours ago and still waits; j6's, the new one, is declined before it goes
+  perform pg_temp.s84_clear();
+  msg := pg_temp.s84_ask(r1, j5);
+  update jc_admin_notices set created_at = now() - interval '7 hours' where community_id = 'testville86' and kind = 'over_cap';
+  delete from jc_push_queue where community_id = 'testville86';
+  msg := coalesce(msg, pg_temp.s84_ask(r1, j6));
+  msg := coalesce(msg, pg_temp.s84_do(a2, format('select jc_admin_invite_decide(%L, false)', (select id from jc_home_invites where requested_by = j6 and used_at is null))));
+  if msg is not null or not (ca = any (pg_temp.s84_who())) then raise exception 'FAIL F19 fixture: %', msg; end if;
+  msg := pg_temp.s84_claim(ca);
+  if msg is distinct from 'over' then raise exception 'FAIL F19 an old request is not announced again: %', msg; end if;
+  -- an admin whose own request is the only one waiting
+  perform pg_temp.s84_clear();
+  msg := pg_temp.s84_ask(r1, j6);
+  insert into jc_push_queue (user_id, community_id, kind, not_before, expires_at) values (j6, 'testville86', 'admin_full', now(), now() + interval '1 day');
+  if msg is not null then raise exception 'FAIL F20 fixture: %', msg; end if;
+  msg := pg_temp.s84_claim(j6);
+  if msg is distinct from 'over' then raise exception 'FAIL F20 never about your own request: %', msg; end if;
+  k := k + 2;
 
   -- ---------- row 8: an admin made later; saving the choice ----------
   update jc_push_prefs set kinds = array['event_open'] where user_id = r2;

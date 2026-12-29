@@ -69,7 +69,8 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 - **Notifications that never appeared after turning them off and on** (his iPhone, 2026-12-26 19:22 and 19:25): accepted by Apple, not seen;
   later ones arrived once the app had been reopened. **Closed (Zeeshan 2026-12-29: "don't worry about why the two notifications never appeared"):**
   no search for the cause; look again only if it happens again.
-- **A fifth person waiting to join a full home notifies the community admins** (Zeeshan 2026-12-29: "Yes"). Its own small change after NTF-c, same sender.
+- **A fifth person waiting to join a full home notifies the community admins** (Zeeshan 2026-12-29: "Yes"). Its own small change after NTF-c, same sender. Built as NTF-d (`docs/plans/NTF-d-contract.md`).
+- **Repeated requests to join the same full home** (security review of NTF-d, 2026-12-29, Low, older than NTF-d): one person can accept invite after invite to a full home, and each adds a row to Waiting for You. Its own small change: a second request for the same home, while the first waits, adds nothing.
 
 **Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
 (CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
