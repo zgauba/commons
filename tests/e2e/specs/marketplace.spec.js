@@ -181,10 +181,18 @@ test("browsing: For Sale · Free, category chips only where there's a listing, t
   // freshness
   const oak = page.locator(`[data-listing="${ID(1)}"]`);
   await expect(oak).toContainText("Listed 3 days ago");
-  await expect(oak).toContainText("AED 450");
-  await expect(oak).toContainText("Seef Al Jubail");
+  // RB3-e: name, price in bold, category and village, freshness; one listing per row, a 104 px photo beside the text
+  await expect(oak.locator(".ptbody > *")).toHaveText(["Oak dining table", "AED 450", "Furniture & Home · Seef Al Jubail", "Listed 3 days ago"]);
+  await expect(oak.locator(".price")).toHaveCSS("font-weight", "700");
+  const rows = await page.locator("#mkList li").evaluateAll((all) => all.map((li) => {
+    const [r, p, t] = [li, li.querySelector(".ptph"), li.querySelector(".ptbody")].map((x) => x.getBoundingClientRect());
+    return { x: Math.round(r.x), photo: Math.round(p.width), beside: t.left >= p.right && t.top < p.bottom };
+  }));
+  expect(rows).toEqual(Array(3).fill({ x: rows[0].x, photo: 104, beside: true }));
   await expect(page.locator(`[data-listing="${ID(2)}"]`)).toContainText("Still available · confirmed 2 days ago");
-  await expect(page.locator(`[data-listing="${ID(2)}"]`)).toContainText("Free");
+  // free: the green label where a price stands, never a price
+  await expect(page.locator(`[data-listing="${ID(2)}"] .chip.good`)).toHaveText("Free");
+  await expect(page.locator(`[data-listing="${ID(2)}"] .price`)).toHaveCount(0);
   // type
   await page.locator("#mkType-free").click();
   await expect(page.locator("#mkList b")).toHaveText(["Baby stroller"]);
@@ -201,6 +209,12 @@ test("browsing: For Sale · Free, category chips only where there's a listing, t
   await expect(page.locator("#mkSearch")).toBeFocused();
   await page.locator("#mkSearch").fill("piano");
   await expect(page.locator("#mkList")).toHaveText("Nothing matches “piano”.");
+  // no village: no stray dot; a tap on the row's text opens the listing too
+  b.st.listings[0].village = null;
+  await page.reload();
+  await expect(oak.locator(".kind")).toHaveText("Furniture & Home");
+  await oak.locator(".fresh").click();
+  await expect(page.locator("h1")).toHaveText("Oak dining table");
 });
 
 test("a listing's page: who to message above an exact WhatsApp link; Report with the reason and the hint", async ({ page }) => {
@@ -210,7 +224,11 @@ test("a listing's page: who to message above an exact WhatsApp link; Report with
   await expect(page).toHaveURL(new RegExp("listing=" + ID(1)));
   await expect(page.locator("h1")).toHaveText("Oak dining table");
   await expect(page.locator("#mkDesc")).toHaveText("Seats six. Pickup only.");
-  await expect(page.locator("#mkFacts")).toContainText("Villa 40 · Seef Al Jubail");
+  // RB3-e: the price in bold under the name; no Price row saying it again
+  await expect(page.locator(".ptwho .price")).toHaveText("AED 450");
+  await expect(page.locator(".ptwho .price")).toHaveCSS("font-weight", "700");
+  await expect(page.locator("#mkFacts dt")).toHaveText(["Category", "From", "Listed"]);
+  await expect(page.locator("#mkFacts dd")).toHaveText(["Furniture & Home", "Villa 40 · Seef Al Jubail", "Listed 3 days ago"]);
   await expect(page.locator("#mkContact")).toHaveText("Message Villa 40 directly to agree the price and pickup.");
   const href = "https://wa.me/971501234567?text=" + encodeURIComponent("Hi, about your listing on Commons: Oak dining table");
   await expect(page.locator("#mkWa")).toHaveAttribute("href", href);
@@ -218,6 +236,17 @@ test("a listing's page: who to message above an exact WhatsApp link; Report with
   // the contact line sits above the button
   const [cy, wy] = await Promise.all([page.locator("#mkContact").boundingBox(), page.locator("#mkWa").boundingBox()]);
   expect(cy.y).toBeLessThan(wy.y);
+  await expect(page.locator("#mkContactBox > #mkContact + .row > #mkWa")).toBeVisible();   // together in one box
+  // Report: a quiet button at the end of the page, 44 px, no fill and no box, reached by keyboard
+  const rep = page.locator("#mkReport");
+  await expect(page.locator("#mkPage > :last-child #mkReport")).toHaveCount(1);
+  expect((await rep.boundingBox()).height).toBeGreaterThanOrEqual(44);
+  await expect(rep).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(rep).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
+  await expect(rep).toHaveCSS("text-decoration-line", "underline");
+  await page.locator("#mkWa").focus();
+  await page.keyboard.press("Tab");
+  await expect(rep).toBeFocused();
   await expect(page.locator("#mkOwner")).toHaveCount(0);
   await expect(page.locator("#mkEdit")).toHaveCount(0);
 
@@ -251,7 +280,8 @@ test("Villa 12 example: the contact line names the poster's home; the poster see
   await expect(page.locator("#mkMark")).toHaveText("Mark Given");
   await expect(page.locator("#mkMarkClosed")).toHaveText("Mark Closed");
   await expect(page.locator("#mkReport")).toHaveCount(0);
-  await expect(page.locator("#mkWa")).toHaveCount(0);
+  await expect(page.locator("#mkWa, #mkContactBox")).toHaveCount(0);
+  await expect(page.locator(".ptwho .chip.good")).toHaveText("Free");
   await page.locator("#mkMark").click();
   await expect(page.locator("#mktab-mine")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#msg")).toHaveText("Moving boxes is closed. Your number is deleted.");
@@ -292,7 +322,7 @@ test("Mine: check-in cards, a lapsed one says it's hidden, an ended one with Rel
     },
   });
   const { calls } = await open(page, b, { q: "?tab=mine" });
-  await expect(page.locator("#mkMine li")).toHaveCount(3);
+  await expect(page.locator("#mkMine.wide li")).toHaveCount(3);
   expect(lastCall(calls, "jc_market_list").args).toEqual({ p_kind: "sell", p_mine: true });
   const sofa = page.locator(`#mkCheck-${ID(11)}`), cot = page.locator(`#mkCheck-${ID(12)}`), rack = page.locator(`#mkEnded-${ID(13)}`);
   await expect(sofa.locator("b")).toHaveText("Is Sofa still for sale?");
@@ -323,6 +353,19 @@ test("Mine: check-in cards, a lapsed one says it's hidden, an ended one with Rel
   await page.locator("#mkRelistGo").click();
   await expect(page.locator("#msg")).toHaveText("Bike rack is listed again for 90 days.");
   expect(lastCall(calls, "jc_market_relist").args).toEqual({ p_id: ID(13), p_contact: "+971550001111" });
+});
+
+test("Mine: every state of my own sales is said once, amber only where I'm needed", async ({ page }) => {
+  const mine = (n, title, more) => Object.assign({ id: ID(n), kind: "sale", category: "other", title, price: 50, village: null, created_at: "2026-12-12T08:00:00Z",
+    home: { village: "ain-al-maha", type: "villa", number: "12" }, contact: null, mine: true }, more);
+  await open(page, backend({ listings: [
+    mine(31, "Sofa", { state: "sold" }), mine(32, "Cot", { kind: "free", price: null, state: "given" }), mine(33, "Lamp", { state: "closed" }),
+    mine(34, "Rug", { state: "expired" }), mine(35, "Knife", { state: "removed" }), mine(36, "Desk", { hidden: true }), mine(37, "Chair", { checkin_lapsed: true }),
+  ] }), { q: "?tab=mine" });
+  await expect(page.locator("#mkMine li .ptbody")).toHaveText([
+    "SofaAED 50OtherSold", "CotFreeOtherGiven away", "LampAED 50OtherClosed", "RugAED 50OtherExpired", "KnifeAED 50OtherRemoved by an admin",
+    "DeskAED 50OtherHidden: reported, waiting for an admin", "ChairAED 50OtherHidden until you answer: still available?"]);
+  await expect(page.locator("#mkMine .seenout")).toHaveText([/^Hidden: reported/, /^Hidden until you answer/]);
 });
 
 test("Mine: a slow \"for you\" read never wipes the success message (review M1)", async ({ page }) => {

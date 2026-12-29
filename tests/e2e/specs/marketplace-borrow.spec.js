@@ -114,8 +114,11 @@ test("a renamed Borrow uses its own name on the tab bar, the heading and the hom
 // ---------- the Borrow tab (C1) ----------
 test("Borrow tab: Available / Lent on each card, category chips only for used categories, title search", async ({ page }) => {
   await open(page, both(), { q: "?tab=borrow" });
-  await expect(page.locator(`[data-listing="${ID(11)}"] .price`)).toHaveText("Available · Tools & Garden");
-  await expect(page.locator(`[data-listing="${ID(12)}"] .price`)).toHaveText("Lent · Party & Events");
+  // RB3-e: rows as on Buy & Sell, the status as a label where the price stands: green Available, plain Lent
+  await expect(page.locator(`#mkList.wide [data-listing="${ID(11)}"] .ptbody > *`)).toHaveText(["Hedge trimmer", "Available", "Tools & Garden · Seef Al Jubail", "Listed 2 days ago"]);
+  await expect(page.locator(`[data-listing="${ID(11)}"] .chip`)).toHaveClass("chip good");
+  await expect(page.locator(`[data-listing="${ID(12)}"] .chip`)).toHaveText("Lent");
+  await expect(page.locator(`[data-listing="${ID(12)}"] .chip`)).toHaveClass("chip");
   await expect(page.locator("#mkType")).toHaveCount(0);                                   // no For Sale / Free on Borrow
   await expect(page.locator("#mkCats [data-chip]")).toHaveText(["All", "Kids & Baby 1", "Tools & Garden 1", "Party & Events 1"]);
   await expect(page.locator("#mkCat-all")).toHaveAttribute("aria-pressed", "true");
@@ -169,7 +172,7 @@ test("lend something: no price, 10 categories without Vehicles / Building, numbe
   await expect(page.locator(".pthero h1")).toHaveText("Pressure washer");
   const save = lastCall(calls, "jc_market_save").args;
   expect(save).toMatchObject({ p_kind: "borrow", p_category: "tools_garden", p_price: null, p_contact: "+971501234567" });
-  await expect(page.locator("#mkFacts")).toContainText("StatusAvailable");
+  await expect(page.locator(".ptwho .chip.good")).toHaveText("Available");
   await expect(page.locator("#mkBLent")).toBeVisible();
 });
 
@@ -179,7 +182,7 @@ test("I'm Borrowing This: the D6 line, then the home disclosure before anything 
   const { calls } = await open(page, b, { q: "?listing=" + ID(11) + "&tab=borrow" });
   await expect(page.locator("#mkContact")).toHaveText("Message Villa 40 to arrange when to collect it.");
   await expect(page.locator("#mkWa")).toHaveAttribute("href", /^https:\/\/wa\.me\/971501234567/);
-  await expect(page.locator("#mkFacts")).toContainText("StatusAvailable");
+  await expect(page.locator(".ptwho .chip.good")).toHaveText("Available");
   await page.locator("#mkBAsk").click();
   await expect(page.locator("#mkBAskWho")).toHaveText("Villa 40 will see your home so they know who has it. It's deleted 30 days after it's returned.");
   expect(named(calls, "jc_market_borrow_request")).toEqual([]);                    // the disclosure first, nothing sent
@@ -201,9 +204,11 @@ test("I'm Borrowing This: the D6 line, then the home disclosure before anything 
 test("a Lent item: says Lent, no WhatsApp button and no I'm Borrowing This (A5)", async ({ page }) => {
   await open(page, both(), { q: "?listing=" + ID(12) + "&tab=borrow" });
   await expect(page.locator("#mkBLentNow")).toHaveText("Lent right now. It shows Available again when it's back.");
-  await expect(page.locator("#mkFacts")).toContainText("StatusLent");
+  await expect(page.locator(".ptwho .chip")).toHaveText("Lent");
+  await expect(page.locator(".ptwho .chip")).toHaveClass("chip");
+  await expect(page.locator("#mkFacts dt")).toHaveText(["Category", "From", "Listed"]);
   await expect(page.locator("#mkWa")).toHaveCount(0);
-  await expect(page.locator("#mkContact")).toHaveCount(0);
+  await expect(page.locator("#mkContact, #mkContactBox")).toHaveCount(0);
   await expect(page.locator("#mkBAsk")).toHaveCount(0);
 });
 
@@ -251,7 +256,7 @@ test("lender: a request shows the asker's home only; Confirm with an optional re
   page.on("dialog", (d) => d.accept());
   await page.locator("#mkBReturned").click();
   await expect(page.locator("#msg")).toHaveText("Kids bike is Available again.");
-  await expect(page.locator("#mkFacts")).toContainText("StatusAvailable");
+  await expect(page.locator(".ptwho .chip.good")).toHaveText("Available");
   await expect(page.locator("#mkBLent")).toBeVisible();
   expect(lastCall(calls, "jc_market_loan_returned").args).toEqual({ p_id: ID(13) });
 });
@@ -312,9 +317,10 @@ test("Mine: Return-by card, amber Overdue card, a request to answer, Still lendi
   await expect(page.locator("#mkBMine li").nth(0)).toContainText("From Villa 40");
   await expect(page.locator("#mkBMine li").nth(0)).toContainText("Return by Tue 15 Dec");
   await expect(page.locator("#mkBMine li").nth(1)).toContainText("Overdue since Thu 10 Dec");
+  await expect(page.locator("#mkBMine.wide .seenout")).toHaveText(["Overdue since Thu 10 Dec"]);   // the one amber line
   await expect(page.locator("#mkBMine li").nth(2)).toContainText("Waiting for Villa 40");
   // my own Borrow item's line on its card
-  await expect(page.locator(`#mkMine [data-listing="${ID(13)}"] .price`)).toHaveText("Available · Kids & Baby");
+  await expect(page.locator(`#mkMine.wide [data-listing="${ID(13)}"] .chip.good`)).toHaveText("Available");
   await expect(page.locator(`#mkMine [data-listing="${ID(13)}"] .fresh`)).toHaveText("Listed 1 day ago");
   await page.locator(`#mkBStillCard-${ID(13)} [data-lend="still"]`).click();
   await expect(page.locator("#msg")).toHaveText("Thanks. Kids bike stays on Borrow.");
@@ -326,6 +332,18 @@ test("Mine: Return-by card, amber Overdue card, a request to answer, Still lendi
   await expect(page.locator(`#mkBEnded-${LOAN(4)}`)).toHaveCount(0);
   await page.locator(`#mkBAnswer-${ID(13)} [data-open]`).click();
   await expect(page.locator(`#mkBReq-${LOAN(2)}`)).toBeVisible();
+});
+
+test("Mine: every state of my own Borrow items is said once, amber only where I'm needed", async ({ page }) => {
+  const mine = (n, title, more) => Object.assign({ id: ID(n), kind: "borrow", category: "other", title, price: null, village: null, created_at: iso(2),
+    home: V7, contact: "+971551112222", mine: true }, more);
+  await open(page, backend({ borrow: true, listings: [
+    mine(31, "Ladder", { loan: { id: LOAN(1), home: V40 } }), mine(32, "Drill", { loan: { id: LOAN(2) } }), mine(33, "Tent", { paused: true }),
+    mine(34, "Saw", { hidden: true }), mine(35, "Cot", { lending_lapsed: true }), mine(36, "Pump", { state: "closed" }), mine(37, "Bike", { state: "removed" }),
+  ] }), { q: "?tab=mine" });
+  await expect(page.locator("#mkMine li .ptbody")).toHaveText(["LadderLent to Villa 40Other", "DrillLentOther", "TentOtherPaused",
+    "SawOtherHidden: reported, waiting for an admin", "CotOtherHidden until you answer: still lending?", "PumpOtherClosed", "BikeOtherRemoved by an admin"]);
+  await expect(page.locator("#mkMine .seenout")).toHaveText([/^Hidden: reported/, /^Hidden until you answer/]);
 });
 
 test("Mine with nothing borrowed says so, and offers Lend Something", async ({ page }) => {

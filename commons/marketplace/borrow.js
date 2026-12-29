@@ -15,6 +15,13 @@
 var bAct = null;
 
 function bStatusText(c){ if (c.off_board === true && c.lent !== true) return jcT("mk_b_off_st"); return jcT(c.lent === true ? "mk_b_lent" : "mk_b_available"); }
+/* the label where a price would stand; none when my own item's state line (or its page's notice) says where it stands */
+function bLabelHtml(c, owner){
+  if (c.mine === true && ((c.state && c.state !== "open") || c.hidden === true || c.lending_lapsed === true || c.paused === true)) return '';
+  var h = owner && hObj(c.loan) && homeLabel(c.loan.home);
+  if (h) return labelHtml(jcFmt("mk_b_lent_to", { h: h }));
+  return labelHtml(bStatusText(c), c.lent === true || hObj(c.loan) || c.off_board === true ? "" : "good");
+}
 function bDay(d){ return jcIsDate(d) ? jcDayText(d) : ""; }
 function bHome(h){ return homeLabel(h) || jcT("mk_b_someone"); }
 function bOff(){ return mkBusy ? ' disabled' : ''; }
@@ -29,11 +36,8 @@ function bStateLineHtml(c){
   if (c.hidden === true) return jcMetaHtml(jcT("mk_st_hidden"), "state seenout");
   if (c.lending_lapsed === true) return jcMetaHtml(jcT("mk_st_lending_lapsed"), "state seenout");
   if (c.paused === true) return jcMetaHtml(jcT("mk_st_paused"), "state");
-  if (c.lent === true || hObj(c.loan)) {
-    var h = hObj(c.loan) && homeLabel(c.loan.home);
-    return jcMetaHtml(h ? jcFmt("mk_b_lent_to", { h: h }) : jcT("mk_b_lent"), "state");
-  }
-  return jcMetaHtml(freshText(c), "fresh");          /* the first line already says Available */
+  if (c.lent === true || hObj(c.loan)) return "";    /* the label says Lent, and to whom */
+  return jcMetaHtml(freshText(c), "fresh");          /* the label says Available */
 }
 
 /* ---------- an item's page: a neighbour ---------- */
@@ -46,9 +50,7 @@ function bVisitorHtml(l){
   /* NTF-b2: opened from an answer, but off the board: a new request would be refused; one still waiting can be withdrawn */
   if (l.off_board === true && st !== "requested") return '<p class="notice" id="mkBOff">' + esc(jcT("mk_b_off")) + '</p>';
   if (l.lent === true) return '<p class="notice" id="mkBLentNow">' + esc(jcT("mk_b_lent_now")) + '</p>';
-  /* D6 (positive copy): who to message, then the button; the link is set as an attribute by the page */
-  if (jcWaChatHref(l.contact)) b += '<p id="mkContact">' + esc(jcFmt("mk_b_contact", { h: h })) + '</p>' +
-    '<div class="acts"><a class="btn" id="mkWa" target="_blank" rel="noopener noreferrer">' + esc(jcT("mk_wa")) + '</a></div>';
+  b += contactHtml(l, jcFmt("mk_b_contact", { h: h }));   /* D6 (positive copy) */
   if (st === "requested") {
     return b + '<div class="notice" id="mkBWaiting"><b dir="auto">' + esc(jcFmt("mk_b_waiting", { h: h })) + '</b>' +
       '<p class="help">' + esc(jcFmt("mk_b_waiting_help", { h: h })) + '</p>' +
@@ -248,7 +250,7 @@ function bMineHtml(){
       jcMetaHtml(jcFmt("mk_b_waiting", { h: bHome(x.lender_home) }), "state") ] });
   }));
   return '<h2 class="group" id="mkBMineHead">' + esc(jcT("mk_b_mine_head")) + '</h2>' +
-    (lines.length ? '<ul class="ptgrid" id="mkBMine">' + lines.join("") + '</ul>'
+    (lines.length ? '<ul class="ptgrid wide" id="mkBMine">' + lines.join("") + '</ul>'
                   : jcEmptyHtml("mkBMine", "frm_mk_b_mine", { b: "frm_b_see", btn: { id: "mkBSee", ghost: true } }));   /* FRM-a: → the Borrow tab */
 }
 /* a Mine card that is out of date (the item went out, closed, or the request was already cleared): read Mine again,

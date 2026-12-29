@@ -219,13 +219,24 @@ function show(name){
 }
 
 /* ---------- views ---------- */
-/* a photo-led card (the Pets list's); the whole card opens the listing */
+/* one listing per row (the shared photo card, .wide); the whole row opens the listing */
 function card(c, owner){
   return jcCardHtml({ liAttrs: 'data-listing="' + esc(c.id) + '"', btnAttrs: 'data-open="' + esc(c.id) + '"',
     photoHtml: photoHtml(c.photo, 34, "tile"), name: c.title, linesHtml: [
-      jcMetaHtml(priceText(c) + " · " + catText(c.category), "price"),
-      villageText(c.village) && jcMetaHtml(villageText(c.village), "where"),
+      leadHtml(c, owner) && '<span class="head">' + leadHtml(c, owner) + '</span>',
+      jcMetaHtml([catText(c.category), villageText(c.village)].filter(Boolean).join(" · "), "kind"),
       owner ? stateLineHtml(c) : jcMetaHtml(freshText(c), "fresh") ] });
+}
+/* under the name, on a row and on the listing's page: the price in bold, or a label (Free; Borrow's status) */
+function leadHtml(c, owner){
+  if (c.kind === "borrow") return bLabelHtml(c, owner);
+  return c.kind === "sale" && typeof c.price === "number" ? '<span class="price">' + esc(priceText(c)) + '</span>' : labelHtml(priceText(c), "good");
+}
+function labelHtml(text, cls){ return '<span class="chip' + (cls ? " " + cls : "") + '">' + esc(text) + '</span>'; }
+/* who to message, then the button, in one box; the link is set as an attribute by the page */
+function contactHtml(l, text){
+  return jcWaChatHref(l.contact) ? '<div class="panel" id="mkContactBox"><p id="mkContact">' + esc(text) + '</p>' +
+    '<div class="row"><a class="btn" id="mkWa" target="_blank" rel="noopener noreferrer">' + esc(jcT("mk_wa")) + '</a></div></div>' : '';
 }
 /* Mine: where my listing stands */
 function stateLineHtml(c){
@@ -304,12 +315,12 @@ var VIEWS = {
     var l = listing, own = l.mine === true, open = !l.state || l.state === "open", lend = l.kind === "borrow";
     var photos = Array.isArray(l.photos) ? l.photos.filter(function(p){ return typeof p === "string" && p; }) : [];
     var h = jcHeroHtml({ photoHtml: photoHtml(photos[0] || l.photo, 34, "tile", photos.length ? { view: photos } : null), name: l.title,
-      meta: priceText(l) + " · " + catText(l.category), chipsHtml: own && !open ? '<span class="chip">' + esc(jcT("mk_st_" + l.state)) + '</span>' : '' });
+      chipsHtml: leadHtml(l) + (own && !open ? labelHtml(jcT("mk_st_" + l.state)) : '') });
     h += msgBox();
     var b = '';
     if (l.description) b += '<p class="desc" dir="auto" id="mkDesc">' + esc(l.description) + '</p>';
     var from = [homeLabel(l.home), villageText(l.village || (hObj(l.home) && l.home.village))].filter(Boolean).join(" · ");
-    var facts = [[jcT(lend ? "mk_f_status" : "mk_f_price"), priceText(l)], [jcT("mk_f_category"), catText(l.category)]];
+    var facts = [[jcT("mk_f_category"), catText(l.category)]];
     if (from) facts.push([jcT("mk_f_from"), from]);
     if (freshText(l) && l.off_board !== true) facts.push([jcT("mk_f_listed"), freshText(l)]);
     b += jcFactsHtml(facts, "mkFacts");
@@ -318,9 +329,7 @@ var VIEWS = {
     else {
       /* D6 (positive copy): who to message, then the button. The link is set as an attribute below. */
       var home = homeLabel(l.home);
-      if (jcWaChatHref(l.contact)) b += '<p id="mkContact">' + esc(jcFmt("mk_contact", { h: home || jcT("mk_f_from") })) + '</p>' +
-        '<div class="acts"><a class="btn" id="mkWa" target="_blank" rel="noopener noreferrer">' + esc(jcT("mk_wa")) + '</a></div>';
-      b += reportHtml(l);
+      b += contactHtml(l, jcFmt("mk_contact", { h: home || jcT("mk_f_from") })) + reportHtml(l);
     }
     el("view").innerHTML = h + '<div id="mkPage" class="jcstack">' + b + '</div>';
     var wa = el("mkWa");
@@ -378,7 +387,7 @@ function sellListHtml(){
   var items = LS[tab].items;
   var shown = items.filter(function(c){ return typeOk(c) && (catF === "all" || c.category === catF); });
   var found = shown.filter(function(c){ return jcMatches(mkQ, [c.title]); });
-  if (found.length) return '<ul class="ptgrid" id="mkList">' + found.map(function(c){ return card(c, false); }).join("") + '</ul>';
+  if (found.length) return '<ul class="ptgrid wide" id="mkList">' + found.map(function(c){ return card(c, false); }).join("") + '</ul>';
   /* FRM-a: nothing listed at all → what the tab is for + its Post button under it (#mkPost, moved here from the top) */
   if (!items.length) return jcEmptyHtml("mkList", tab === "borrow" ? "frm_mk_borrow" : "frm_mk_sell",
                                         { b: tab === "borrow" ? "mk_b_post" : "mk_post", btn: { id: "mkPost" }, attrs: ' role="status"' });
@@ -394,7 +403,7 @@ function mineHtml(){
   var cards = (mkOn() ? ci.map(checkinHtml).concat(en.map(endedHtml)) : []).concat(bOn() ? bCardsHtml() : []);
   return (cards.length ? '<h2 class="group" id="mkCardsHead">' + esc(jcT("mk_mine_cards")) + '</h2><div class="jcstack" id="mkCards">' + cards.join("") + '</div>' : '') +
     (bOn() && hasHome() ? bMineHtml() : '') +   /* FRM-a: no home → the Claim My Home screen only, no new button */
-    (mine.length ? '<h2 class="group">' + esc(jcT("mk_mine_list")) + '</h2><ul class="ptgrid" id="mkMine">' + mine.map(function(c){ return card(c, true); }).join("") + '</ul>'
+    (mine.length ? '<h2 class="group">' + esc(jcT("mk_mine_list")) + '</h2><ul class="ptgrid wide" id="mkMine">' + mine.map(function(c){ return card(c, true); }).join("") + '</ul>'
                  /* FRM-a: names the Post button below; no home → the Claim My Home screen below says the first step */
                  : hasHome() ? jcEmptyHtml("mkMine", "frm_mk_mine", { b: mkOn() ? "mk_post" : "mk_b_post" }) : '') +
     (hasHome() ? '<div class="row">' + (mkOn() ? '<button class="btn" type="button" id="mkPost">' + esc(jcT("mk_post")) + '</button>' : '') +
@@ -478,7 +487,7 @@ function ownerHtml(l){
 }
 function reportHtml(l){
   if (l.reported_by_me === true) return '<p class="help" id="mkReported">' + esc(jcT("mk_reported_already")) + '</p>';
-  if (sheet !== "report") return '<div class="acts"><button class="btn ghost" type="button" id="mkReport">' + esc(jcT("mk_report")) + '</button></div>';
+  if (sheet !== "report") return '<div class="acts"><button class="btn quiet" type="button" id="mkReport">' + esc(jcT("mk_report")) + '</button></div>';
   var r = report || { reason: null, note: "" };
   return '<div class="panel" id="mkReportForm"><b>' + esc(jcT("mk_report")) + '</b>' +
     jcPillsHtml({ id: "mkReason", legend: jcT("mk_report_reason"), pressed: r.reason, attr: "data-reason", idPrefix: "mkReason-",

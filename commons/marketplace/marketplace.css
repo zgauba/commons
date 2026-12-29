@@ -11,6 +11,11 @@
 .mkphotos .mkphoto{display:flex; flex-direction:column; align-items:flex-start; gap:6px; width:100%}
 #mkPhotoIn:focus-visible + .row #mkPhotoPick{outline:2px solid var(--jc-accent); outline-offset:3px}
 
+/* the price: bold, under the name on a row and on the listing's page (RB3-e) */
+.price{font-size:15px; font-weight:700; color:var(--jc-ink); white-space:nowrap}
+.ptwho .price{font-size:16px}
+#mkContact{margin:0}
+
 /* Mine: a listing that needs the poster (hidden / lapsed) reads amber, a heads-up */
 .ptcard .meta.state.seenout{color:var(--jc-warn); font-weight:600}
 
