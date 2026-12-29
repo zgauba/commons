@@ -35,7 +35,7 @@
 | H3 | Notifications, Organizers → Community (Households, App Health) | New notification "Someone asks to join a full home" (`admin_full`), for community admins: its name and line are in `strings/wp.js`; a tap opens Households. Then take the kind out of `later` in `hlp-help.spec.js` | NTF-d |
 | H4 | Every page | Screens redrawn in rebrand stage 3 (Events, Bookings, Marketplace, Pets, Cats, My Home, Organizer Tools). The Commons home (#250) was checked: nothing to change | RB3 |
 | H5 | Cats | The Protocols tab | Cats pre-launch work |
-| H6 | Events → The events list | While an event is planned, the kinds are folded under the "Kinds of Events" line: tap it first, then a kind. A green label says "Your home is in". Nothing there is untrue today, only a tap short | Rebrand stage 3, Events |
+| H6 | Events → The events list | The kinds are open on every visit and can be folded with the "Kinds of Events" line (while an event is planned). A green label says "Your home is in". Nothing there is untrue today | Rebrand stage 3, Events; KOP |
 | H7 | Bookings → Book a place | A place's card opens from a tap anywhere or its "Times" (was "See Times"); a court's finished slots wait under "Earlier today"; the notice is one line and "Why?" opens the full wording. Check each step still names what is on screen | Rebrand stage 3, Bookings |
 
 Already up to date: the eight notifications of NTF-c (#249).
