@@ -733,11 +733,12 @@ function rqLoad(){
   if (!isAreaAdmin()) return;
   rpc("jc_feedback_area_list").then(function(d){ rq = jcObj(d) && Array.isArray(d.items) ? d : null; rqButton(); }, function(){});
 }
-/* the home view, or Requests / Admins / App Health once when the page was opened for it (?open=requests, ?open=admins, ?open=health) */
+/* the home view, or Requests / Admins / App Health / Households once when the page was opened for it (?open=requests, admins, health, households) */
 function homeView(){
   if (OPEN_REQUESTS && isAreaAdmin()) { OPEN_REQUESTS = false; return show("requests"); }
   if (OPEN_ADMINS && has("community")) { OPEN_ADMINS = false; ad = null; adFind = { q: "", m: null, pick: {} }; return show("admins"); }
   if (OPEN_HEALTH && has("community")) { OPEN_HEALTH = false; return show("health"); }
+  if (OPEN_HOUSEHOLDS && has("community")) { OPEN_HOUSEHOLDS = false; hh = null; return show("households"); }
   show("home");
 }
 function loadHome(){

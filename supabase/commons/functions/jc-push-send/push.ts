@@ -49,6 +49,7 @@ const MARKET_KINDS = ["market_check", "market_ended", "borrow_request", "borrow_
 const FIXED_URL: Record<string, string> = {
   home_member: "/home/?tab=household", cat_report: "/cats/?tab=reports", cat_incident: "/cats/?tab=log&kind=incident",
   admin_pin: "/admin/?open=health", admin_left: "/admin/?open=health", admin_moderation: "/admin/?open=health",
+  admin_full: "/admin/?open=households",   // NTF-d
   admin_reports: "/marketplace/?tab=reports",
 };
 const PET_KINDS = ["pet_missing", "pet_seen", "pet_found"];
@@ -99,6 +100,7 @@ const TEXT = {
     admin_left: "Someone left a home. Tap to see what to do.",
     admin_reports: "Several reports about listings came in within an hour. Tap to check.",
     admin_moderation: "A lot of Pets moderation in the last day. Tap to check.",
+    admin_full: "Someone is asking to join a full home. Tap to approve or decline.",
     species: { cat: "cat", dog: "dog", bird: "bird", rabbit: "rabbit", other: "pet" } as Record<string, string>,
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -140,6 +142,7 @@ const TEXT = {
     admin_left: "غادر شخص أحد المنازل. اضغط لمعرفة المطلوب.",
     admin_reports: "وصلت عدة بلاغات عن إعلانات خلال ساعة. اضغط للتحقق.",
     admin_moderation: "إشراف كثير على الحيوانات الأليفة خلال اليوم الماضي. اضغط للتحقق.",
+    admin_full: "يطلب شخص الانضمام إلى منزل اكتمل عدد أفراده. اضغط للموافقة أو الرفض.",
     species: { cat: "هذه القطة", dog: "هذا الكلب", bird: "هذا الطائر", rabbit: "هذا الأرنب", other: "هذا الحيوان" } as Record<string, string>,
     days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
     months: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],

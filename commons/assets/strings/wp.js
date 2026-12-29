@@ -39,6 +39,7 @@ Object.assign(JC_STRINGS.en, {
     wp_kind_admin_left: "Someone left a home",
     wp_kind_admin_reports: "Reports spiking",
     wp_kind_admin_moderation: "Unusual Pets moderation",
+    wp_kind_admin_full: "Someone asks to join a full home",
     /* when each one is sent: true for the database's times; change both together (NTF-a contract, "What the screen says") */
     wp_when_event_open: "About 5 minutes after sign-ups open.",
     wp_when_event_changed: "About 10 minutes after the change, if your home is signed up.",
@@ -66,6 +67,7 @@ Object.assign(JC_STRINGS.en, {
     wp_when_admin_left: "About 5 minutes after. Not again for the same home until its notice is resolved. At most one an hour.",
     wp_when_admin_reports: "About 5 minutes after the 5th report about listings within an hour. At most once in 24 hours.",
     wp_when_admin_moderation: "The morning after 10 or more pets are removed or restored, or 20 or more sightings are hidden or shown again, in 24 hours. Not again until its notice is resolved.",
+    wp_when_admin_full: "About 5 minutes after someone accepts an invite to a home that already has 4 people. At most one every 6 hours: later requests arrive together.",
     wp_quiet: "Nothing is sent between 22:00 and 07:00. It waits until 07:00, unless it is out of date by then.",
     wp_mod_home: "Your Home",
     wp_mod_all: "{m}: all notifications",
@@ -129,6 +131,7 @@ Object.assign(JC_STRINGS.ar, {
     wp_kind_admin_left: "غادر شخص أحد المنازل",
     wp_kind_admin_reports: "بلاغات كثيرة",
     wp_kind_admin_moderation: "إشراف غير معتاد على الحيوانات الأليفة",
+    wp_kind_admin_full: "طلب انضمام إلى منزل مكتمل",
     /* when each one is sent: true for the database's times; change both together (NTF-a contract, "What the screen says") */
     wp_when_event_open: "بعد فتح التسجيل بنحو 5 دقائق.",
     wp_when_event_changed: "بعد التغيير بنحو 10 دقائق، إن كان منزلك مسجّلاً.",
@@ -156,6 +159,7 @@ Object.assign(JC_STRINGS.ar, {
     wp_when_admin_left: "بعد المغادرة بنحو 5 دقائق. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر.",
     wp_when_admin_reports: "بعد نحو 5 دقائق من البلاغ الخامس عن إعلانات خلال ساعة. مرة واحدة كل 24 ساعة على الأكثر.",
     wp_when_admin_moderation: "في الصباح التالي لإزالة أو استعادة 10 حيوانات أو أكثر، أو إخفاء أو إظهار 20 مشاهدة أو أكثر، خلال 24 ساعة. ولا يتكرر حتى يُغلق تنبيهه.",
+    wp_when_admin_full: "بعد نحو 5 دقائق من قبول شخص دعوة إلى منزل فيه 4 أفراد. إشعار واحد كل 6 ساعات على الأكثر، والطلبات اللاحقة تصل معاً.",
     wp_quiet: "لا يُرسَل شيء بين 22:00 و07:00. ينتظر حتى 07:00، إلا إذا فات أوانه حينها.",
     wp_mod_home: "منزلك",
     wp_mod_all: "{m}: كل الإشعارات",

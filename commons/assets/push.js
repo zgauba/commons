@@ -95,7 +95,7 @@ var JC_PUSH_MODULES = [
   { key: "borrow", icon: "borrow", kinds: [{ k: "borrow_request" }, { k: "borrow_accepted" }, { k: "borrow_declined" }, { k: "borrow_due" }, { k: "borrow_overdue" }, { k: "borrow_check" }] },
   { key: "home", icon: "house", title: "wp_mod_home", kinds: [{ k: "home_member" }] },
   { key: "cats", icon: "cats", roles: ["cats", "cats_vol"], kinds: [{ k: "cat_report", org: true }, { k: "cat_vet_due", org: true }, { k: "cat_incident", org: true }] },
-  { key: "admins", icon: "tools", title: "mh_organizer", kinds: [{ k: "admin_pin", org: true }, { k: "admin_left", org: true }, { k: "admin_reports", org: true, needs: ["marketplace", "borrow"] }, { k: "admin_moderation", org: true }] }
+  { key: "admins", icon: "tools", title: "mh_organizer", kinds: [{ k: "admin_pin", org: true }, { k: "admin_left", org: true }, { k: "admin_reports", org: true, needs: ["marketplace", "borrow"] }, { k: "admin_moderation", org: true }, { k: "admin_full", org: true }] }
 ];
 /* may this person choose the module's organizer kinds? The server's rule (jc_private.push_role_covers) */
 function jcPushOrg(m, me){
