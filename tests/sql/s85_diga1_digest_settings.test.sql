@@ -119,7 +119,7 @@ begin
   perform pg_temp.s85_q(h, format('jc_digest_save(%L, %L, %L, %s)', 'daily', 'ar', array['pets'], allk)); perform pg_temp.s85_code(h);
   if pg_temp.s85_q(h, 'jc_digest_off()') ->> 'state' is distinct from 'off' or pg_temp.s85_row(h) is not null then raise exception 'FAIL D16 Off keeps the row'; end if;
   a := pg_temp.s85_q(h, weekly);
-  if a ->> 'state' is distinct from 'waiting' or a ->> 'lang' is distinct from 'en' or pg_temp.s85_off(h) is distinct from '' or pg_temp.s85_row(h) ->> 'link_code' = link
+  if a ->> 'state' is distinct from 'waiting' or a ->> 'lang' is distinct from 'en' or pg_temp.s85_off(h) is distinct from '' or pg_temp.s85_row(h) ->> 'link_code' is not distinct from link
      or pg_temp.s85_confirm(h, '123456') is distinct from '{"error": "CODE_OVER"}' then raise exception 'FAIL D17 on again starts afresh and needs a new code: %', a; end if;
   k := k + 3;
 
@@ -211,7 +211,7 @@ begin
   -- ---------- row 7: codes ----------
   perform pg_temp.s85_q(h, 'jc_digest_off()'); perform pg_temp.s85_q(h, weekly);
   code := pg_temp.s85_code(h); a := pg_temp.s85_row(h);
-  if code !~ '^[0-9]{6}$' or a::text like '%' || code || '%' or a ->> 'code_hash' !~ '^\$2' then raise exception 'FAIL D33 6 digits, scrambled'; end if;
+  if coalesce(code, '') !~ '^[0-9]{6}$' or a::text like '%' || code || '%' or coalesce(a ->> 'code_hash', '') !~ '^\$2' then raise exception 'FAIL D33 6 digits, scrambled'; end if;
   foreach e in array array[null, '', '      ', pg_temp.s85_wrong(code)] loop
     if pg_temp.s85_confirm(h, e) ->> 'error' is distinct from 'BAD_CODE' then raise exception 'FAIL D34 accepted or not counted: %', coalesce(e, 'null'); end if;
   end loop;
@@ -233,17 +233,17 @@ begin
   if pg_temp.s85_confirm(n, code) ->> 'error' is distinct from 'BAD_CODE' or pg_temp.s85_confirm(n, code2) ->> 'state' is distinct from 'on' then raise exception 'FAIL D41 somebody else''s code'; end if;
   -- 3 in 24 hours, and off and on again doesn't reset that
   delete from jc_digest_asks;
-  for i in 1..3 loop if pg_temp.s85_new(h) !~ '^[0-9]{6}$' then raise exception 'FAIL D42 code % refused', i; end if; end loop;
+  for i in 1..3 loop if coalesce(pg_temp.s85_new(h), '') !~ '^[0-9]{6}$' then raise exception 'FAIL D42 code % refused', i; end if; end loop;
   if pg_temp.s85_new(h) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D43 a 4th code'; end if;
   perform pg_temp.s85_q(h, 'jc_digest_off()'); perform pg_temp.s85_q(h, weekly);
   if pg_temp.s85_new(h) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D44 off and on resets the limit'; end if;
   update jc_digest_asks set asked_at = array_fill(now() - interval '23 hours 59 minutes', array[3]);
   if pg_temp.s85_new(h) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D45 a 4th code within 24 hours'; end if;
   update jc_digest_asks set asked_at = array_fill(now() - interval '24 hours', array[3]);
-  if pg_temp.s85_new(h) !~ '^[0-9]{6}$' then raise exception 'FAIL D46 refused after 24 hours'; end if;
+  if coalesce(pg_temp.s85_new(h), '') !~ '^[0-9]{6}$' then raise exception 'FAIL D46 refused after 24 hours'; end if;
   -- any 24 hours, not 24 hours from the first code: when only the oldest is a day old, one more code and no second
   update jc_digest_asks set asked_at = array[now() - interval '24 hours', now() - interval '1 hour', now() - interval '1 hour'];
-  if pg_temp.s85_new(h) !~ '^[0-9]{6}$' then raise exception 'FAIL D84 the oldest is a day old: refused'; end if;
+  if coalesce(pg_temp.s85_new(h), '') !~ '^[0-9]{6}$' then raise exception 'FAIL D84 the oldest is a day old: refused'; end if;
   if pg_temp.s85_new(h) is distinct from 'RATE_LIMITED' then raise exception 'FAIL D85 5 codes in 24 hours'; end if;
   -- another address is the same person; and the same address on another account is the same mailbox (delete, sign up again)
   update auth.users set email = 'other01@s85.test' where id = h; update auth.users set email = 'U01@s85.test' where id = n;
@@ -273,29 +273,35 @@ begin
   if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'on' or pg_temp.s85_row(h) ->> 'link_code' is distinct from link then raise exception 'FAIL D96 the same address written again ended it'; end if;
   update auth.users set email = 'Again01@s85.test' where id = h;
   if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'address' then raise exception 'FAIL D50 the address changed and it is still on'; end if;
+  if pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, 'stop')) is distinct from '{"ok": false}' or pg_temp.s85_row(h) is null then raise exception 'FAIL D98 a link sent to the old address still works'; end if;
   update auth.users set email = 'moved01@s85.test' where id = h;
   if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'address' then raise exception 'FAIL D92 the old address came back and it is on without a code'; end if;
   update auth.users set email = 'Again01@s85.test' where id = h;
   perform pg_temp.s85_q(h, weekly);
   if pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'address' then raise exception 'FAIL D51 a save ended the pause'; end if;
   if pg_temp.s85_confirm(h, pg_temp.s85_code(h)) ->> 'state' is distinct from 'on' then raise exception 'FAIL D52 a new code ends the pause'; end if;
-  if pg_temp.s85_row(h) ->> 'link_code' = link then raise exception 'FAIL D93 the links sent to the old address still work'; end if;
+  if pg_temp.s85_row(h) ->> 'link_code' is not distinct from link then raise exception 'FAIL D93 the links sent to the old address still work'; end if;
   link := pg_temp.s85_row(h) ->> 'link_code'; perform pg_temp.s85_confirm(h, pg_temp.s85_code(h));
   if pg_temp.s85_row(h) ->> 'link_code' is distinct from link then raise exception 'FAIL D94 the same address, and its links stopped'; end if;
   perform pg_temp.s85_code(h);
   if exists (select 1 from jc_digest_prefs p where p::text ilike '%s85.test%' or p::text ilike '%again01%') or exists (select 1 from jc_digest_counts c where c::text ilike '%s85.test%')
      or exists (select 1 from jc_digest_asks q where q::text ilike '%s85.test%' or q::text like '%' || h || '%')
-     or (pg_temp.s85_row(h) ->> 'confirmed_fp') !~ '^[0-9a-f]{64}$' then raise exception 'FAIL D53 the address itself is stored'; end if;
+     or coalesce(pg_temp.s85_row(h) ->> 'confirmed_fp', '') !~ '^[0-9a-f]{64}$' then raise exception 'FAIL D53 the address itself is stored'; end if;
   -- a waiting code doesn't come back with the old address
   code := pg_temp.s85_code(h); update auth.users set email = 'moved01@s85.test' where id = h; update auth.users set email = 'Again01@s85.test' where id = h;
   if pg_temp.s85_confirm(h, code) is distinct from '{"error": "CODE_OVER"}' then raise exception 'FAIL D97 the address came back and its old code works'; end if;
-  k := k + 10;
+  -- the same for a reader who never confirmed
+  perform pg_temp.s85_q(n, 'jc_digest_off()'); perform pg_temp.s85_q(n, weekly); link2 := pg_temp.s85_row(n) ->> 'link_code';
+  update auth.users set email = 'moved02@s85.test' where id = n;
+  if link2 is null or pg_temp.s85_row(n) ->> 'link_code' is not distinct from link2 then raise exception 'FAIL D99 waiting, and the old address keeps a working link'; end if;
+  update auth.users set email = 'u02@s85.test' where id = n; perform pg_temp.s85_q(n, 'jc_digest_off()');
+  k := k + 12;
 
   -- ---------- row 9: the link ----------
   perform pg_temp.s85_q(h, 'jc_digest_off()');
   perform pg_temp.s85_on(h, $q$jc_digest_save('daily', 'en', array['pets'], $q$ || allk || ')');
   link2 := link; link := pg_temp.s85_row(h) ->> 'link_code'; before := pg_temp.s85_row(h);
-  if link !~ '^[0-9a-f]{32}$' or link = link2 then raise exception 'FAIL D54 the link code'; end if;
+  if coalesce(link, '') !~ '^[0-9a-f]{32}$' or link is not distinct from link2 then raise exception 'FAIL D54 the link code'; end if;
   for r in select * from (values ('ar', '{"ok": true, "how": "daily", "lang": "ar"}'::jsonb), ('weekly', '{"ok": true, "how": "weekly", "lang": "ar"}'), ('en', '{"ok": true, "how": "weekly", "lang": "en"}')) x(act, want) loop
     a := pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, r.act));
     if a is distinct from r.want or (pg_temp.s85_row(h) - array['how', 'lang']) is distinct from (before - array['how', 'lang'])
