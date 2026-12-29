@@ -280,6 +280,10 @@ Broadcasts. Fails: weekly only, through normal sending. Sections 2, 3, 5, 7 and 
 
 Separate from these: the **go for the first test** (section 11), with three addresses.
 
+**Answered (Zeeshan 2026-12-29: "as recommended"):** 2: no names or home numbers. 3: apply to Amazon now as the second sender. 4: the footer
+address as written above. 5: all sections ticked, shown before anything is sent. Decision 1 waits for the Broadcast test, which he agreed to
+the same day; it still needs the three addresses, given in chat only.
+
 ## 15. Decided (Claude), open to correction
 - 09:00 rather than the 07:00 example, so it follows the 08:00 backup and quiet hours.
 - Sender stays `digest@commons.ae`, as agreed; no subdomain now, because it doesn't fix the shared blocking (section 1).
