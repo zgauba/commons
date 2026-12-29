@@ -9,6 +9,7 @@ const T = require("./theme-fixtures");
 const { looks, LIGHT, DARK } = require("./theme-pick");
 
 const SAND = "rgb(251, 247, 239)", WHITE = "rgb(255, 255, 255)";
+const WASH = { halloween: "rgb(253, 238, 221)", haq_al_laila: "rgb(239, 237, 251)", holiday_lights: "rgb(233, 243, 230)" };   // LNC
 const PAGE_ACCENT = { gathering: "rgb(161, 72, 28)", market: "rgb(107, 96, 0)", yard_sale: "rgb(31, 95, 148)", plain: "rgb(28, 107, 82)" };
 const CARD_EDGE = Object.assign({ halloween: "rgb(168, 79, 0)", haq_al_laila: "rgb(79, 71, 156)", holiday_lights: "rgb(79, 100, 20)" }, PAGE_ACCENT);
 
@@ -106,23 +107,25 @@ for (const lang of ["en", "ar"]) for (const look of T.DAY) test(`${look} ${lang}
   }
 });
 
-for (const lang of ["en", "ar"]) test(`the Events list ${lang}: every look's card is light with its own edge, open and past`, async ({ browser }) => {
+for (const lang of ["en", "ar"]) test(`the Events list ${lang}: every look's card is light with its own edge, a night event's in its soft colour, open and past`, async ({ browser }) => {
   const page = await open(browser, { light: true, lang, rpc: T.lookCards(), url: "events/", ready: "#lists .evcard" });
   await page.locator("#evPast summary").click();
   for (const look of T.LOOKS) for (const slug of ["look-", "past-"]) {
     const card = page.locator(`.evcard[data-event="${slug}${look}"], [data-event="${slug}${look}"] .evcard`);   // a past card is the link inside
     await expect(card).toBeVisible();
-    expect(await css(card, "backgroundColor"), slug + look).toBe(WHITE);
+    expect(await css(card, "backgroundColor"), slug + look).toBe(WASH[look] || WHITE);
     if (look !== "plain") expect(await css(card, "borderInlineStartColor"), slug + look).toBe(CARD_EDGE[look]);
   }
   expect(await serious(page)).toEqual([]);
   await page.context().close();
   // the green and amber labels on every look's card, scanned in dark and in light (RB3-c)
-  const labels = await open(browser, { lang, rpc: T.lookSoon(), url: "events/", ready: "#lists .evcard" });
-  await expect(labels.locator(".evcard .chip.good")).toHaveCount(T.LOOKS.length - 1);
-  await expect(labels.locator(".evcard .chip.warn")).toHaveCount(T.LOOKS.length - 1);
-  expect(await serious(labels)).toEqual([]);
-  await labels.context().close();
+  for (const light of [false, true]) {
+    const labels = await open(browser, { light, lang, rpc: T.lookSoon(), url: "events/", ready: "#lists .evcard" });
+    await expect(labels.locator(".evcard .chip.good")).toHaveCount(T.LOOKS.length - 1);
+    await expect(labels.locator(".evcard .chip.warn")).toHaveCount(T.LOOKS.length - 1);
+    expect(await serious(labels)).toEqual([]);
+    await labels.context().close();
+  }
 });
 
 // fill, ring and text of every pin on the map, svg dots and round markers alike

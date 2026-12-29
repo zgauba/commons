@@ -94,7 +94,8 @@ body.evfit main{padding-bottom:0}
 .evhead .taglines{display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:2px}
 .evhead .taglines .tagline-en{flex:1 1 auto; min-width:0}
 .evhead .taglines .tagline{flex:none}
-.evcard[data-look]{border-inline-start:3px solid var(--jc-accent)}
+/* the wash (light, night looks) is the background only: mixed into --jc-surface it would take the green and amber labels under 4.5:1 */
+.evcard[data-look]{border-inline-start:3px solid var(--jc-accent); background:var(--jc-wash, var(--jc-surface))}
 
 /* event day (T5.2 PR 5b): both choices always visible, the current one filled — never a cycling button */
 .live{display:flex; flex-direction:column; gap:6px; margin-bottom:6px}
