@@ -50,3 +50,57 @@ The security review read `62f5e213`. The later changes to the migration are its 
 | 21, the legal and Help list | FOLLOWED |
 | 22, live | After the merge |
 | Prior art, 10 rows; Decided lines, 10 | FOLLOWED; no duplicates found |
+
+## Evaluator
+### Evaluator — DIG-a3, round 1 (final), 2026-12-29, HEAD f9311d18, contract 300718f5
+Repo: /Users/zeegauba/code/commons/.claude/worktrees/diga2
+
+"Rehearsal" below is my own run at this HEAD, on the throwaway copy on the Mac mini: `tests/sql/rehearse.sh <migration>` → 8,021 checks, 87 test files, `REHEARSAL PASS`. I read `s87` in full, so each F-number is an assertion I read and that ran green. "Undo harness" is my own script. It worked on an exported copy of HEAD in the scratchpad, never in the repo.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Sends nothing, no outside call | PASS | `s87` F01–F03 (function bodies) and F91 (both queues) green. Undo harness: 18 jobs before, 18 after. `git diff origin/main HEAD -- supabase/commons/functions commons` is empty |
+| 2 | Two locks | PASS | F04–F07, F11, F15, F55, F56 green. Undo harness: the only alarm right after the migration is an open `by_hand` hold, and `digest_on` is false in both communities on the copy |
+| 3 | When a contact must be deleted | PASS | F16–F29: 15 named cases, plus the community switch, plus hold and lift. Each is read before and after |
+| 4 | No trace of the person | PASS | F20–F22 (every column, and all three tables searched for id, address and fingerprints); F30 (row gone once deletion is confirmed) |
+| 5 | A contact is never forgotten | PASS | F31–F36, F38, F92–F95 green, covering all three named cases |
+| 6 | Handing out deletions | HUMAN | `weaker re-agreement:` the agreed Check said "longest waiting first" with no exception. The new one lets a contact that failed go behind others, even if it has waited longer. new proof: PASS (F42–F54: 101 waiting, 9:59 and 10 minutes, 50th failure, malformed answers). It also adds a gain: failing contacts can't block the rest. But that makes it a changed outcome, not a rewording, so only Zeeshan can accept it |
+| 7 | Strangers on Resend's list | PASS | F39–F41 green (known, unknown, already waiting, empty list) |
+| 8 | Stopping one person | PASS | F57–F63: compared with `jc_digest_event`, each message sent once and twice |
+| 9 | Stopping everyone | PASS | F64–F68: 36 step sequences with alarms before and after and the hold read, plus two reports from two different communities. I matched the sentences of the Check to named cases |
+| 10 | One lock before counting | PASS | F08 (no lock before), F09 (`pg_locks` after a call), F10 (order in the function body) |
+| 11 | What the owner must be told | PASS | F64–F76 green: just under and over 3 days, clean-up on successive days, the table's columns |
+| 12 | Pausing never fails | PASS | F77–F79 green. Undo harness: with the alarm insert made to fail, the log read `WARNING: jc_digest_mail: reported not counted, error P0001`, with no address in it |
+| 13 | Daily clean-up | PASS | F80–F86, and case `r31 c r2` (29 days apart, handled 31 days after). `s64`, `s65`, `s71`, `s77`, `s81` are not in the branch diff and ran green |
+| 14 | Rights | PASS | F11–F15, F56 and `00_grants.test.sql` (unchanged) green. My fingerprint, which includes grants: no other existing function changed |
+| 15 | Time for 1,000 readers | PASS | Probe run by me, after the migration: weekly 2.3 s, first daily 2.4 s, slowest single 12 ms, `digest_admins` 5.2 ms. Before: 2.3 s, 2.4 s, 18 ms, 5.3 ms. The probe checks the sizes of the made-up community (MS1). Times are written in the contract |
+| 16 | The 13th reader | PASS | `s86` E41 now fails unless 13 distinct readers were compared; green. Its diff strengthens the test |
+| 17 | Every notification kind decided | PASS | F87 (28 kinds, both ways), F88 (made-up kind), F89 (removed kind), F90 (renamed line) green |
+| 18 | Only the clean-up differs | PASS | My fingerprint: 380 functions before, 390 after, only `records_retention` changed, 0 missing. The structure diff removes or changes no other existing line. Of the 86 earlier test files only `s85` (D03, D28) and `s86` (13th reader) differ; neither is weakened |
+| 19 | Rehearsal and undo | PASS | `REHEARSAL PASS`, 8,021 checks; `MIN_CHECKS` raised from 7,690 to 8,021. Undo run by me with 3 contacts, 3 message ids, one lifted and one open hold in place: catalog identical (2,232 lines), 380 functions identical, full `pg_dump` schema identical |
+| 20 | Reviews saved | PASS | `docs/qa/dig-a3-review-2026-12-29.md` covers database, security and code, with 0 critical and 0 high open. It says itself that the security review read `62f5e213`, not the later fixes |
+| 21 | Legal and Help list | PASS | The diff of `LAUNCH-legal-help.md` adds the contact id, the 32-day message ids "with no person in them" (P3), and the Help text (H1). Nothing changed under `commons/` |
+| 22 | Post-merge: live matches | DEFERRED | Needs the migration on live. The `compare_live.sh --without` run before the apply is also still to do; I did not touch live |
+
+Intent check: found. PASS recorded for `3f97ac94`, the contract as added in `bd19455c`, repo `zgauba/commons`. It is the only contract the branch adds.
+
+What would clear the open row:
+- **Row 6:** Zeeshan accepts the re-agreed order (a failed contact goes behind those already waiting when it was last tried).
+
+PASS 20 · FAIL 0 · DEFERRED 1 · HUMAN 1 · CI-LATER 0 → NOT READY
+Proofs run:
+- `tests/sql/rehearse.sh supabase/commons/migrations/20261229200000_diga3_digest_stops.sql`, once.
+- The speed probe with its documented command, once. That command also runs the suite next to it, so the suite ran a second time: also 8,021 and PASS. It was not a retry.
+- The undo harness, three times. In the first two, my own function list was unsorted and reported a false difference; the catalog matched each time. The third, sorted, was identical throughout.
+- Git diffs as cited.
+
+CI checks read: none. No row needs one, and no workflow on the base runs the SQL suite. The branch is not pushed and has no PR yet.
+Possible flakes: none
+Re-agreed rows: #6 weaker (HUMAN), (self)
+Disputes: none
+EVALUATOR: NOT READY head=f9311d189aac76950b706c5800bcc266f9e79851 contract=300718f5
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=f9311d189aac76950b706c5800bcc266f9e79851 contract=300718f5
+CODE-REVIEW: critical=0 high=0 head=bcdd0366fd587a4f76da79b2e80cb7532d2daf55
