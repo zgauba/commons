@@ -336,12 +336,14 @@ test("signed out / not a member redirect", async ({ page }) => {
 test("hub card wording EN / AR", async ({ page }) => {
   await stubBackend(page, { rpc: communityBackend().rpc });
   await signIn(page);
-  // HV2c: the hub's tile carries a fixed line (H2), in the approved "Find a home in the community…" wording (#57; Zeeshan 2026-12-20)
+  // RB3-b: the tile's line is short; the approved "Find a home in the community…" wording (#57; Zeeshan 2026-12-20) is in full below
   const card = page.locator('#tiles [data-tile="community"]');
-  await expect(card.locator("small")).toHaveText("Find a home in the community, get directions");
+  await expect(card.locator("small")).toHaveText("Homes and directions");
+  await expect(page.locator('#explain li[data-x="community"]')).toContainText("Find a home in the community and get directions");
   await expect(page.locator("#hub")).not.toContainText("Find any home");
   await page.locator("#langBtn").click();
-  await expect(card.locator("small")).toHaveText("اعثر على منزل في المجتمع واحصل على الاتجاهات");
+  await expect(card.locator("small")).toHaveText("المنازل والاتجاهات");
+  await expect(page.locator('#explain li[data-x="community"]')).toContainText("اعثر على منزل في المجتمع واحصل على الاتجاهات");
 });
 
 // axe on each tab and an Info page, EN and AR (the a11y spec's rule: no serious or critical issue)

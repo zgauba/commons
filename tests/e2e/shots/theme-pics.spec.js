@@ -2,6 +2,7 @@
 //   THEME_OUT   absolute folder for the pictures (required)
 //   THEME_BASE  an earlier folder: each picture must match its namesake there pixel for pixel
 //   THEME_LIGHT set to 1: every picture in light
+//   THEME_WIDTH the phone's width in px (390 when not set)
 // Run: THEME_OUT=/tmp/after THEME_BASE=/tmp/before npx playwright test --config=playwright.theme.config.js
 const fs = require("fs");
 const path = require("path");
@@ -16,6 +17,7 @@ for (const lang of ["en", "ar"]) for (const row of SCREENS) {
   const [name, , , , , , whole] = row;
   test(name + " " + lang, async ({ page }) => {
     expect(OUT && path.isAbsolute(OUT), "THEME_OUT must be an absolute folder").toBe(true);
+    if (process.env.THEME_WIDTH) await page.setViewportSize({ width: +process.env.THEME_WIDTH, height: 664 });
     await drawScreen(page, expect, stubBackend, row, { lang, light: !!process.env.THEME_LIGHT });
     // the two texts that change from run to run: the test server's port in a shared link, and the time on event day and App Health
     await page.evaluate((day) => {

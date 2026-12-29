@@ -60,9 +60,25 @@ const tools = () => Object.assign(events(), B.adminBackend({ scopes: ["community
 // App Health with every icon it has: fine, needs a look, failed, couldn't check (LGT-c)
 const appHealth = () => B.adminBackend({ scopes: ["community"], owner: true, report: Object.assign(B.healthReport(), {
   snapshot: { last_at: null, age_minutes: 300, stale: true }, storage: { bytes: "lots", limit_bytes: 1073741824 }, traffic: { hits_24h: 0, counter_suspect: true } }) }).rpc;
+// every kind of For You card: news with Seen, a parcel with all three buttons and one with only Got It, to-dos, the two first steps and the
+// notifications card with Dismiss, a return due and one overdue, a booking today
+const homeCards = () => {
+  const day = B.hubDay(0), parcel = (n, more) => Object.assign({ id: `a1a1a1a1-0000-4000-8000-00000000000${n}`, at: B.hubAgo(n), village: "ain-al-maha",
+    type: "villa", building: null, number: "9", lat: null, lng: null, whatsapp: null }, more);
+  const b = B.inbBackend({ scopes: ["cats", "events"], orgTodo: { n: 2 }, forMe: Object.assign({}, B.HUB_FULL, {
+    booking: Object.assign({}, B.HUB_FULL.booking, { starts_at: day + "T14:00:00Z", ends_at: day + "T15:00:00Z" }),
+    parcels: [parcel(1, { lat: 24.5304, lng: 54.4324, whatsapp: "+971501234567" }), parcel(2, { number: "31" })] }) });
+  return Object.assign({}, b.rpc, { jc_push_status: () => ok({ public_key: "BKey", this_device: false, devices: 0, kinds: [] }), jc_me_get: (a, c) => {
+    const r = b.rpc.jc_me_get(a, c);
+    return r.status === 200 ? ok(Object.assign({}, r.body, { home: Object.assign({}, r.body.home, { pin_set_at: null }), account: Object.assign({}, r.body.account, { joined_at: B.hubAgo(24) }) })) : r;
+  } });
+};
 // forms, pop-up windows, empty screens and error messages (LGT-c)
 const MORE = [
   ["home-for-you", "", true, "#fyList a.fy", () => B.hubBackend({ scopes: ["cats"], forMe: B.HUB_FULL }).rpc, null, true],
+  // the Commons home with every kind of card, unfolded, and with none (RB3-b)
+  ["home-cards", "", true, "#fyList [data-parcel]", homeCards, press("#fyMore"), true],
+  ["home-quiet", "", true, "#fyEmpty", () => Object.assign(B.hubBackend({ scopes: ["bookings"] }).rpc, config(["events"])), null, true],
   ["join", "account/?view=join", false, "#code", () => ({})],
   ["sign-in-error", "account/", false, "#email", () => ({}), press("#go")],
   ["your-home", "home/", true, "#form .villages", noHome(MEMBER_NO_HOME)],
@@ -98,7 +114,7 @@ const MORE = [
   ["help-article", "help/events/", false, "main", () => config(ALL), null, true],
   ["terms", "legal/terms/", false, "main", () => ({})],
 ];
-const OWN_ME = /^(organizer|metrics|home$|home-for-you|key-cats|map-cats|cats-add|your-home|set-pin)/;
+const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|key-cats|map-cats|cats-add|your-home|set-pin)/;
 
 // draw one row: the stubs, the language, signed in or not, then whatever it presses
 async function drawScreen(page, expect, stubBackend, row, { lang = "en", light = false } = {}) {

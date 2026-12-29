@@ -47,53 +47,59 @@ main{max-width:560px}
 #hub h2.group, #picker h2.group{margin:6px 0 0}
 /* For You: one link per card */
 .foryou{list-style:none; margin:0; padding:0; display:grid; gap:8px}
-.fymore{margin-top:8px}   /* FYM: Show N More under the cards, never touching them */
+.fymore{width:100%; margin-top:8px}   /* FYM: Show N More under the cards, never touching them */
 a.fy, a.fy:visited, div.fy{display:flex; gap:12px; align-items:flex-start; min-height:44px; text-decoration:none; color:var(--jc-ink);
-  background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px; font-size:15px}
+  background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px; font-size:15px}
 a.fy:active{background:var(--jc-surface-2)}
-a.fy.missing{border:2px solid var(--jc-danger); padding:11px 13px}
+a.fy.missing{border:2px solid var(--jc-danger); padding:11px}
 a.fy.todo, a.fy.todo:visited, div.fy.todo{border-color:var(--jc-warn)}
-.fy .fybadge{flex:0 0 auto; width:40px; height:40px; border-radius:12px; background:var(--jc-surface-2);
-  display:flex; align-items:center; justify-content:center}
-.fy.missing .fybadge .ico, .fy.missing .kicker{color:var(--jc-danger)}
-.fy.todo .fybadge .ico, .fy.todo .kicker{color:var(--jc-warn)}
+/* RB3-b: the line and the icon are green when nothing is wrong, red for a missing pet, amber for a to-do; red and amber tint the tile too */
+.fy{--fy:var(--jc-accent)}
+.fy.missing{--fy:var(--jc-danger)}
+.fy.todo{--fy:var(--jc-warn)}
+.fy .fybadge .ico{color:var(--fy)}
+.fy:is(.missing, .todo) .fybadge{background:color-mix(in srgb, var(--fy) 12%, var(--jc-surface)); border-color:color-mix(in srgb, var(--fy) 45%, var(--jc-surface))}
 .fy .txt{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px}
-.fy .kicker{font-size:12px; font-weight:700; color:var(--jc-muted); text-transform:uppercase; letter-spacing:.06em}
+.fy .kicker{font-size:12px; font-weight:700; color:var(--fy); text-transform:uppercase; letter-spacing:.06em}
 html[dir="rtl"] .fy .kicker{letter-spacing:0}
 html[dir="rtl"] .fy [dir="auto"], html[dir="rtl"] .tile [dir="auto"]{text-align:right}   /* a Latin name still lines up with the Arabic (design.md §1) */
-.fy b{font-size:15.5px; line-height:1.3}
-.fy .meta{font-size:13px; color:var(--jc-muted); line-height:1.4}
-.fy .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:3px}
+.fy b{font-size:15.5px; line-height:1.3; text-wrap:pretty}   /* no single word left on a last line, where the browser can */
+.fy .meta{font-size:13px; color:var(--jc-muted); line-height:1.4; text-wrap:pretty}
 .chev{flex:0 0 auto; align-self:center; color:var(--jc-muted)}
 .fy .chev{align-self:flex-end}   /* every For You card: the arrow at the bottom end (Zeeshan 2026-12-19) */
-.fy .acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:7px}
-.fy .acts .btn{padding-inline:12px}   /* PN: a parcel card's own buttons */
+/* PN: a parcel card's own buttons, on their own line under the tile and the text; .row puts the ones that don't fit one under the other */
+div.fy{flex-wrap:wrap}
+.fy .acts{flex:0 0 100%}
+.fy .acts .btn{padding-inline:12px}
 /* INB: a News card's Seen ✕ is its own button (never inside the link), laid over the card's top end corner (top right,
    top left in Arabic via inset-inline-end); the kicker and title keep clear of it */
 .foryou li.fynews{position:relative}
 .fynews .fyseen{position:absolute; top:2px; inset-inline-end:2px; min-height:44px; min-width:44px; padding:6px 12px;
   font-size:13px; font-weight:700; background:transparent; border-color:transparent; color:var(--jc-muted)}
 .fynews .fyseen:active{background:var(--jc-surface-2)}
-.fynews .kicker, .fynews .txt > b{padding-right:84px}   /* by page direction: a Latin name in Arabic is dir="ltr" itself */
-html[dir="rtl"] .fynews .kicker, html[dir="rtl"] .fynews .txt > b{padding-right:0; padding-left:84px}
+.fynews .kicker, .fynews .txt > b{padding-right:46px}   /* by page direction: a Latin name in Arabic is dir="ltr" itself */
+html[dir="rtl"] .fynews .kicker, html[dir="rtl"] .fynews .txt > b{padding-right:0; padding-left:46px}
 .fynews .fyseenerr, .fy .fyseenerr{margin:6px 0 0; color:var(--jc-danger); font-size:13px; font-weight:700}
 html[dir="rtl"] .chev{transform:scaleX(-1)}
-.fyempty{background:var(--jc-surface); border:1px dashed var(--jc-line); border-radius:var(--jc-radius);
+.fyempty{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius);
   padding:16px 14px; display:flex; gap:12px; align-items:flex-start}
 .fyempty b{display:block; font-size:15px}
 .fyempty p{margin:2px 0 0; font-size:13px; color:var(--jc-muted)}
 .fyempty .ico{color:var(--jc-good); margin-top:2px}
 /* Explore: 2-column tiles (H2: a fixed line, no counts) */
-.tiles{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-auto-rows:1fr; gap:8px}
+.tiles{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px}
 /* HDR-c: an odd count leaves the last tile alone on its row: centred, same width as the others */
 .tiles > li:last-child:nth-child(odd){grid-column:1 / -1; justify-self:center; width:calc(50% - 4px)}
-.tile, a.tile:visited{height:100%; min-height:44px; display:flex; flex-direction:column; align-items:flex-start; gap:6px;
+.tile, a.tile:visited{height:100%; min-height:44px; display:flex; flex-direction:column; align-items:flex-start; gap:3px;
   text-decoration:none; color:var(--jc-ink); background:var(--jc-surface); border:1px solid var(--jc-line);
-  border-radius:var(--jc-radius); padding:12px}
+  border-radius:var(--jc-radius); padding:11px 12px}
 a.tile:active{background:var(--jc-surface-2)}
 .tile.off b, .tile.off .ico, .explain li.off b, .explain li.off .ico{opacity:.7}
 .explain .chip.soon{margin-top:4px}   /* Coming Soon in What You Can Do Here: clear of the text line above when it wraps */
-.tile .row1{display:flex; flex-wrap:wrap; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
+/* RB3-b: the icon above the name; from 390px beside it, or above again when the name is too long for that */
+.tile .row1{display:flex; flex-direction:column; align-items:flex-start; gap:6px; max-width:100%}
+@media (min-width:390px){ .tile .row1{flex-flow:row wrap; align-items:center; gap:4px 6px} }
+.tile .chip{margin-top:3px}
 .tile b{font-size:clamp(12.5px, 3.9vw, 15px); line-height:1.25; max-width:100%; overflow-wrap:break-word}
 @media (max-width:374px){ .tile, a.tile:visited{padding-inline:8px} }   /* room for the longest section name, unsplit, in a wide font (OLB) */
 /* a tile's fixed line; a community card's second line; a front-door section's line (RBR) */

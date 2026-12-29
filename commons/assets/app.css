@@ -181,6 +181,14 @@ a.badge:visited{color:var(--jc-accent)}
 .chip.miss{--chip:var(--jc-danger)}
 .chip:is(.warn, .draft){--chip:var(--jc-warn)}
 .chip:is(.miss, .warn, .draft), li.slot:not(.slot-past) .slotchip{color:var(--chip); background:color-mix(in srgb, var(--chip) 12%, var(--jc-surface)); border-color:color-mix(in srgb, var(--chip) 45%, var(--jc-surface))}
+/* the 54px tile at the start of a card: an icon, or the date tile (blocks.js jcDateTileHtml): month over day */
+.jctile{flex:0 0 auto; box-sizing:border-box; width:54px; height:54px; border-radius:12px; background:var(--jc-surface-2); border:1px solid var(--jc-line);
+  display:flex; flex-direction:column; align-items:center; justify-content:center}
+.datetile{line-height:1; gap:4px}
+.datetile .mon{font-size:11px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--jc-muted)}   /* green would be 4.41:1 here in dark */
+[data-theme="light"] .datetile .mon{color:var(--jc-accent)}
+html[dir="rtl"] .datetile .mon{letter-spacing:0}
+.datetile .day{font-size:22px; font-weight:800; color:var(--jc-ink)}
 /* Shared building blocks, one copy for every page (module CSS only adds page-specific variants).
    Three looks, never mixed up (Zee 2026-11-18):
    - .chip: a small pill, outlined or softly tinted, that only labels (status, provisional). Never tappable.

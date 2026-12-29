@@ -35,6 +35,7 @@ test("FYM row 1: more than 4 cards → 4 shown, Show N More reveals the rest in 
   await expect(more(page)).toHaveAttribute("aria-controls", "fyList");
   await expect(more(page)).toHaveClass(/\bbtn\b/);
   await expect(more(page)).toHaveClass(/\bghost\b/);
+  expect((await more(page).boundingBox()).width).toBe((await page.locator("#fyList").boundingBox()).width);   // RB3-b: across the full width
   await shot(page, "en-folded");
   const order = await all(page).locator("b").allTextContents();
   await more(page).click();
