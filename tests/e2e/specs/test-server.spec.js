@@ -9,6 +9,7 @@ const net = require("net");
 
 const BURST = 80;           // two WebKit page loads at the same moment, with room to spare
 const PATH = "/commons/assets/strings.js";
+const SMALL = "/commons/assets/strings/met.js";
 
 function fetchOnce(port) {
   return new Promise((resolve) => {
@@ -48,7 +49,12 @@ test("the test server keeps a connection open: files, a page and a redirect all 
   });
   const codes = [];
   for (const path of [PATH, "/commons/help", "/commons/help/", PATH]) codes.push(await get(path));
+  // 50 small files one after the other: a 40 ms wait on each would take 2 s, without it they take a few hundredths
+  const t0 = Date.now();
+  for (let i = 0; i < 50; i++) await get(SMALL);
+  const ms = Date.now() - t0;
   agent.destroy();
+  expect(ms, "50 small files over one connection, in ms").toBeLessThan(1000);
   expect(codes).toEqual([200, 301, 200, 200]);
   expect(ports.size, "connections used").toBe(1);
 });

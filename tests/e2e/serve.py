@@ -10,6 +10,8 @@
 # Connections stay open (RB3-e, 2026-12-29): http.server speaks HTTP/1.0 and closes after every file. macOS holds a closed
 # port for 30 s and has 16,384 of them; a long run loads up to 1,000 files a second, so they ran out, a script could not
 # connect, and a page stayed without its header or form. Only on a Mac, and only in a long run (hlf-help, twice).
+# With that goes TCP_NODELAY: headers and file are two writes, and on Linux the second can wait 40 ms for the browser's
+# acknowledgement of the first (GitHub's shards took up to half as long again).
 #
 # Headers (CSPH, 2026-12-29): the pages' security rules live in commons/_headers, so without this the tests would run with
 # none. Same reading as Cloudflare Pages (developers.cloudflare.com/pages/configuration/headers/): every matching rule
@@ -77,6 +79,7 @@ def headers_for(rules, url_path):
 class Handler(http.server.SimpleHTTPRequestHandler):
     rules = []
     protocol_version = "HTTP/1.1"    # keeps the connection open, see above
+    disable_nagle_algorithm = True   # TCP_NODELAY
 
     def end_headers(self):
         path = self.path.split("?", 1)[0].split("#", 1)[0]
