@@ -15,14 +15,18 @@
    history, a cat's history, the two forms). The vet log (CC-5) is vet.js. CC-7b: residents report a stray cat
    (report.js: the form + My reports at the foot of the Cats tab) and coordinators work the reports queue (reports.js:
    the Reports tab; HV2b: volunteers get it read-only — open reports, no number or home, no actions). ?report=1 opens
-   the form; ?tab=reports the queue. */
+   the form; ?tab=reports the queue. NTF-c, where a notification leads (programme only): ?tab=cats, ?tab=log (&kind=incident),
+   ?cat=<id>. */
 
 var state = null, cfg = null, current = null;
 var msgBox = jcMsgBox, ar = jcIsAr, on = jcOn, each = jcEach, hObj = jcObj, finite = jcFinite;
 var places = null, prog = null, loadErr = null, busy = false, map = null;
 var tab = "cats";                     /* the programme's tabs: cats · log (CC-4 Activity) · reports (HV2b: volunteers too) · areas (coordinators) · stations */
 var params = new URLSearchParams(location.search);
-var openOnLoad = params.get("report") === "1" ? "report" : params.get("tab") === "reports" ? "reports" : null;   /* CC-7b links */
+var OPEN_CAT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(params.get("cat") || "") ? params.get("cat") : null;
+var OPEN_INCIDENTS = params.get("tab") === "log" && params.get("kind") === "incident";
+var openOnLoad = params.get("report") === "1" ? "report" : OPEN_CAT ? "cat"
+  : ["reports", "cats", "log"].indexOf(params.get("tab")) >= 0 ? params.get("tab") : null;   /* CC-7b, NTF-c links */
 var reg = null, pubCats = null;       /* CC-3: the register (programme) · the residents' cat list */
 var catQ = "", catId = null;          /* the cats search · the open cat */
 var catTab = "about";                 /* the cat page's tab: about · log (programme) */
@@ -465,34 +469,50 @@ function catChips(c, noMissing){
 /* "C-001 · Souk": the Cat ID when the cat has a name, and its area */
 function catSub(c){ return [c.code !== catTitle(c) ? c.code : "", typeof c.area === "string" ? c.area : ""].filter(Boolean).join(" · "); }
 /* D2: a Pets photo card; the whole card is one button, its text starts with the name (review M3) */
-function catCard(c){
+function catCard(c, dueLine){
   return jcCardHtml({ missing: c.status === "missing", liAttrs: 'data-catli="' + esc(c.id) + '"', btnAttrs: 'data-cat="' + esc(c.id) + '"',
     photoHtml: jcPetPhotoHtml({ photo_path: strs(c.photos)[0] || null }, 34, "tile"), name: catTitle(c), linesHtml: [
       catSub(c) && jcMetaHtml(catSub(c), "", true),
       typeof c.coat === "string" && c.coat && jcMetaHtml(c.coat, "where", true),
+      dueLine && jcMetaHtml(dueLine, "", true),
       catChips(c) && '<span class="head">' + catChips(c) + '</span>'] });
 }
 function catMatches(c){
   return jcMatches(catQ, [c.name, c.code, c.old_id, c.coat, c.area].map(function(x){ return typeof x === "string" ? x : ""; }));
 }
 function live(d){ return catsList(d).filter(function(c){ return !merged(c); }); }
-/* the cards under the search: every cat not missing (missing ones are pinned on top, as on Pets) */
+/* NTF-c: the cat's vet dates still to be dealt with, as the server decides them (jc_private.cat_vet_dates): programme only.
+   soon = in the next 7 days or overdue */
+function vetDates(c, soon){ return (Array.isArray(c.vet_due) ? c.vet_due : []).filter(function(x){ return hObj(x) && dateText(x.on) && (!soon || x.soon === true); }); }
+function vetDatesText(list){
+  return list.map(function(x){ return x.overdue === true ? jcFmt("ca_vd_past", { d: dateText(x.on) }) : dateText(x.on); }).join("\u00a0· ");
+}
+/* the Vet Due group: coordinators only, the longest overdue first */
+function vetDueCats(d){
+  if (!canEditCats()) return [];
+  return live(d).filter(function(c){ return vetDates(c, true).length; })
+    .sort(function(a, b){ var x = vetDates(a, true)[0].on, y = vetDates(b, true)[0].on; return x < y ? -1 : x > y ? 1 : 0; });
+}
+/* the cards under the search: every cat not pinned on top (missing ones, as on Pets; vet due, unless the search finds it) */
 function catsListHtml(d){
-  var rest = live(d).filter(function(c){ return c.status !== "missing"; });
+  var due = catQ ? [] : vetDueCats(d);
+  var rest = live(d).filter(function(c){ return c.status !== "missing" && due.indexOf(c) < 0; });
   if (!live(d).length) return jcEmptyHtml("caCatsNone", "frm_ca_cats", { b: "ca_rp_cta" });   /* FRM-a: names Report a Stray Cat below */
   var hit = rest.filter(catMatches);
-  return hit.length ? '<ul class="ptgrid">' + hit.map(catCard).join("") + '</ul>'
+  return hit.length ? '<ul class="ptgrid">' + hit.map(function(c){ return catCard(c); }).join("") + '</ul>'
     : rest.length ? '<p class="help" id="caCatsNone">' + esc(jcT("ca_cats_nomatch")) + '</p>' : '';
 }
 function catsHtml(d, programme){
   if (!d) return '';
   var gone = programme && canEditCats() ? catsList(d).filter(merged) : [], off = busy ? ' disabled' : '';
-  var missing = live(d).filter(function(c){ return c.status === "missing"; });
+  var missing = live(d).filter(function(c){ return c.status === "missing"; }), due = vetDueCats(d);
   /* Pets' list order: the urgent group, then search, then the cards (design.md §3) */
   return '<p class="help">' + esc(jcT("ca_cats_help")) + '</p>' +
     (programme && canEditCats() ? '<div class="acts"><button class="btn" type="button" id="caAddCat"' + off + '>' + esc(jcT("ca_add_cat")) + '</button></div>' : '') +
     (missing.length ? '<h2 class="group" id="caMissingHead">' + esc(jcT("ca_missing_h")) + '</h2>' +
-      '<ul class="ptgrid wide" id="caMissing">' + missing.map(catCard).join("") + '</ul>' : '') +
+      '<ul class="ptgrid wide" id="caMissing">' + missing.map(function(c){ return catCard(c); }).join("") + '</ul>' : '') +
+    (due.length ? '<h2 class="group" id="caVetDueHead">' + esc(jcT("ca_vd_h")) + '</h2>' +
+      '<ul class="ptgrid wide" id="caVetDue">' + due.map(function(c){ return catCard(c, vetDatesText(vetDates(c, true))); }).join("") + '</ul>' : '') +
     (catsList(d).length ? jcSearchHtml({ id: "caQ", placeholder: jcT("ca_search"), value: catQ }) : '') +
     '<div id="caCats">' + catsListHtml(d) + '</div>' +
     (gone.length ? '<h2 class="group">' + esc(jcT("ca_merged_h")) + '</h2>' + gone.map(function(c){
@@ -502,9 +522,10 @@ function catsHtml(d, programme){
     }).join("") : '');
 }
 /* root: the search redraws only #caCats, so only its new cards get a click (the missing ones keep theirs) */
+function openCat(id){ catId = id; catTab = "about"; show("cat"); try { window.scrollTo(0, 0); } catch(e){} }
 function wireCatList(root){
   Array.prototype.forEach.call((root || document).querySelectorAll("[data-cat]"), function(b){
-    b.addEventListener("click", function(){ catId = b.dataset.cat; catTab = "about"; show("cat"); try { window.scrollTo(0, 0); } catch(e){} });
+    b.addEventListener("click", function(){ openCat(b.dataset.cat); });
   });
   jcPetPhotoFill();
 }
@@ -567,12 +588,17 @@ function catView(){
       ["ca_f_tnvr", programme && c.tnvr !== "none" ? join([lab("ca_tnvr_", CA_TNVR, c.tnvr), dateText(c.tnvr_on), typed(c.tnvr_place)]) : ""],
       /* CC-5: residents see only "Vaccinated" (rabies up to date); the programme sees each vaccine below */
       ["ca_vt_vaccinated", !programme && c.vaccinated === true ? jcT("ca_vt_vaccinated_yes") : ""]]);
+    if (programme && vetDates(c).length) health.push([jcT("ca_vd_h"), vetDatesText(vetDates(c))]);
     var vacc = programme ? vetVaccinesHtml(c) : '';
+    /* NTF-c: a volunteer's vet notification opens one of their cats; their stations' other ones that are due are here */
+    var alsoDue = programme && !canEditCats() && c.yours === true && vetDates(c, true).length ? live(reg).filter(function(x){
+      return x.id !== c.id && x.yours === true && vetDates(x, true).length; }) : [];
     var where = pairs([["ca_f_area", str(c.area)], ["ca_f_station", st ? join([st.code, typed(st.landmark)]) : ""]]);
     /* the first group has no heading: it would repeat the About tab's name (D1) */
     body += (str(c.story) ? '<p class="desc" dir="auto" id="caStory">' + esc(c.story) + '</p>' : '') +
       (about.length ? jcFactsHtml(about, "caFacts") : '') +
       (health.length || vacc ? '<h2 class="group">' + esc(jcT("ca_g_health")) + '</h2>' + (health.length ? jcFactsHtml(health, "caHealth") : '') + vacc +
+        (alsoDue.length ? '<p class="help" id="caAlsoDueH">' + esc(jcT("ca_vd_also")) + '</p><div class="row" id="caAlsoDue">' + catLinks(alsoDue) + '</div>' : '') +
         (!programme && c.vaccinated === true ? '<p class="help" id="caVaccHelp">' + esc(jcT("ca_vt_doctor")) + '</p>' : '') : '') +
       vetInvoicesHtml(c) +
       (where.length ? '<h2 class="group">' + esc(jcT("ca_g_where")) + '</h2>' + jcFactsHtml(where, "caWhere") : '') +
@@ -589,6 +615,7 @@ function catView(){
   on("caAlarmSeen", function(){ openSighting(c.id, { to: "cat", cat: c.id }); });
   on("caSeenRep", function(){ openReport({ id: c.id, code: c.code, name: str(c.name) }); });
   if (programme && catTab === "log") wireCatLog(c);
+  each("#caAlsoDue [data-lcat]", function(b){ openCat(b.dataset.lcat); });
   on("caUnmerge", function(){
     if (window.confirm(jcFmt("ca_unmerge_q", { c: c.code }))) save("jc_cat_unmerge", { p_cat: c.id }, "ca_unmerged");
   });
@@ -784,7 +811,8 @@ jcSetLang(jcLang());
 paint();
 jcPageState().then(function(s){
   state = s;
-  var back = "../cats/" + (openOnLoad === "report" ? "?report=1" : openOnLoad === "reports" ? "?tab=reports" : "");   /* jcSafeNext */
+  var back = "../cats/" + (openOnLoad === "report" ? "?report=1" : openOnLoad === "cat" ? "?cat=" + OPEN_CAT
+    : openOnLoad ? "?tab=" + openOnLoad + (OPEN_INCIDENTS ? "&kind=incident" : "") : "");   /* jcSafeNext */
   if (s.status === "signed_out") { location.replace("../account/?next=" + encodeURIComponent(back)); return; }
   if (s.status === "not_member") { location.replace("../account/?view=join&next=" + encodeURIComponent(back)); return; }
   return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
@@ -794,9 +822,13 @@ jcPageState().then(function(s){
     jcHit("cats");
     if (openOnLoad === "report") { openOnLoad = null; openReport(); } else show("home");
     return load().then(function(){
-      if (openOnLoad === "reports" && prog) tab = "reports";               /* HV2b: volunteers too (the hub's to-do) */
+      var open = prog ? openOnLoad : null;             /* HV2b: volunteers too (the hub's to-do); no role = the ordinary page */
       openOnLoad = null;
-      if (current === "home") show("home");
+      if (current !== "home") return;
+      if (open === "cat" && catFind(reg, OPEN_CAT)) { catId = OPEN_CAT; return show("cat"); }
+      if (open && open !== "cat") tab = open;
+      if (open === "log" && OPEN_INCIDENTS) actKind = "incident";
+      show("home");
     });
   });
 }, function(e){

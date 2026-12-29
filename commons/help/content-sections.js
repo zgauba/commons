@@ -435,6 +435,8 @@ Object.assign(JC_HELP.text, {
             "Volunteers log feeding visits ({{ca_l_add_visit}}) and sightings on the Cats page.",
             "Volunteers see other volunteers' names only.",
             "Volunteers have no Organizer Tools.",
+            ["Commons can notify you: {{wp_kind_cat_report}}, {{wp_kind_cat_incident}}, {{wp_kind_cat_vet_due}}. See [[notifications#kinds]].", [
+              "{{wp_kind_cat_vet_due}} covers the cats at the stations you are on. It opens the cat's page, with links to any others of yours that are due." ]],
             ["Want to help? On the {{ca_tab_cats}} tab, tap {{fbr_ca_volunteer}}.", [
               "Say when you're free and which area.",
               "It goes to the Cats coordinators, who add you to the programme if it fits." ]] ]] ] },
@@ -446,6 +448,11 @@ Object.assign(JC_HELP.text, {
             "The cat register ({{ca_tab_cats}}).",
             "Visits and the vet log.",
             "Residents' reports ({{ca_tab_reports}})." ]],
+          "{{ca_vd_h}}, at the top of {{ca_tab_cats}}:",
+          ["ul", [
+            "Every cat with a date in the vet log in the next 7 days, or overdue.",
+            "A cat leaves the list when a later visit repeats the vaccine or the treatment.",
+            "Commons can notify you a week before and on the day: {{wp_kind_cat_vet_due}}. See [[notifications#kinds]]." ]],
           ["ul", [
             "Offers to volunteer: Organizer Tools → {{fbr_rq_title}}, linked at the top of {{ca_tab_areas}}.",
             "That is the only part of Organizer Tools coordinators see. See [[organizers#programmes]]." ]] ] }
@@ -479,6 +486,8 @@ Object.assign(JC_HELP.text, {
             "يسجّل المتطوعون زيارات الإطعام ({{ca_l_add_visit}}) والمشاهدات في صفحة القطط.",
             "لا يرى المتطوع إلا أسماء المتطوعين الآخرين.",
             "ليس للمتطوعين أدوات منظّم.",
+            ["يمكن أن يرسل لك كومنز إشعاراً: {{wp_kind_cat_report}}، {{wp_kind_cat_incident}}، {{wp_kind_cat_vet_due}}. انظر [[notifications#kinds]].", [
+              "يشمل {{wp_kind_cat_vet_due}} قطط المحطات المسندة إليك. ويفتح صفحة القطة، وفيها روابط لقططك الأخرى التي حان موعدها." ]],
             ["تودّ المساعدة؟ في تبويب {{ca_tab_cats}} اضغط {{fbr_ca_volunteer}}.", [
               "قل متى تكون متاحاً وفي أي منطقة.",
               "يصل طلبك إلى منسّقي القطط، فيضيفونك إلى البرنامج إن كان مناسباً." ]] ]] ] },
@@ -490,6 +499,11 @@ Object.assign(JC_HELP.text, {
             "سجل القطط ({{ca_tab_cats}}).",
             "الزيارات والسجل البيطري.",
             "بلاغات السكان ({{ca_tab_reports}})." ]],
+          "{{ca_vd_h}}، في أعلى {{ca_tab_cats}}:",
+          ["ul", [
+            "كل قطة لها موعد في السجل البيطري خلال 7 أيام، أو فات موعدها.",
+            "تخرج القطة من القائمة عندما تكرر زيارة لاحقة اللقاح أو العلاج.",
+            "يمكن أن يرسل لك كومنز إشعاراً قبل الموعد بأسبوع وفي اليوم نفسه: {{wp_kind_cat_vet_due}}. انظر [[notifications#kinds]]." ]],
           ["ul", [
             "عروض التطوع: أدوات المنظّم ← {{fbr_rq_title}}، ورابطها في أعلى {{ca_tab_areas}}.",
             "وهذا الجزء الوحيد الذي يراه المنسّقون من أدوات المنظّم. انظر [[organizers#programmes]]." ]] ] }
@@ -669,7 +683,8 @@ Object.assign(JC_HELP.text, {
             "Or {{mk_rq_keep}}." ]],
           ["ul", [
             "The poster sees that it was hidden or removed, never who reported it.",
-            "Marketplace admins have no Organizer Tools. See [[organizers]]." ]] ] }
+            "Marketplace admins have no Organizer Tools. See [[organizers]].",
+            "Community admins can be notified when many reports come in at once: {{wp_kind_admin_reports}}. See [[notifications#kinds]]." ]] ] }
       ],
       related: ["home", "notifications", "privacy"]
     },
@@ -746,7 +761,8 @@ Object.assign(JC_HELP.text, {
             "أو {{mk_rq_keep}}." ]],
           ["ul", [
             "يرى صاحب الإعلان أنه أُخفي أو أُزيل، ولا يرى من أبلغ.",
-            "ليس لمشرفي السوق أدوات منظّم. انظر [[organizers]]." ]] ] }
+            "ليس لمشرفي السوق أدوات منظّم. انظر [[organizers]].",
+            "يمكن أن يصل إشعار إلى مشرفي المجتمع عند وصول بلاغات كثيرة دفعة واحدة: {{wp_kind_admin_reports}}. انظر [[notifications#kinds]]." ]] ] }
       ],
       related: ["home", "notifications", "privacy"]
     }

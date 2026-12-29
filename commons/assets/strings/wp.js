@@ -31,6 +31,14 @@ Object.assign(JC_STRINGS.en, {
     wp_kind_borrow_due: "Return it tomorrow",
     wp_kind_borrow_overdue: "It's overdue",
     wp_kind_borrow_check: "Still lending this?",
+    wp_kind_home_member: "Someone joined your home",
+    wp_kind_cat_report: "New cat report",
+    wp_kind_cat_vet_due: "Vet due",
+    wp_kind_cat_incident: "Road incident",
+    wp_kind_admin_pin: "A home's pin needs checking",
+    wp_kind_admin_left: "Someone left a home",
+    wp_kind_admin_reports: "Reports spiking",
+    wp_kind_admin_moderation: "Unusual Pets moderation",
     /* when each one is sent: true for the database's times; change both together (NTF-a contract, "What the screen says") */
     wp_when_event_open: "About 5 minutes after sign-ups open.",
     wp_when_event_changed: "About 10 minutes after the change, if your home is signed up.",
@@ -50,7 +58,16 @@ Object.assign(JC_STRINGS.en, {
     wp_when_borrow_due: "At about 09:00 the day before the return date, if the date was set before then.",
     wp_when_borrow_overdue: "At about 09:00 the day after the return date, once.",
     wp_when_borrow_check: "Every 6 months. Without an answer, the item is hidden 14 days later.",
+    wp_when_home_member: "About 5 minutes after they join.",
+    wp_when_cat_report: "About 5 minutes after a neighbour reports a cat. At most one an hour: later reports arrive together.",
+    wp_when_cat_vet_due: "At about 09:00, a week before a date in the vet log and again on the day. Coordinators: every cat. Volunteers: cats at the stations you are on.",
+    wp_when_cat_incident: "About 5 minutes after someone logs one from the last 48 hours. At most one an hour.",
+    wp_when_admin_pin: "About 5 minutes after a pin is flagged. Not again for the same home until its notice is resolved. At most one an hour.",
+    wp_when_admin_left: "About 5 minutes after. Not again for the same home until its notice is resolved. At most one an hour.",
+    wp_when_admin_reports: "About 5 minutes after the 5th report about listings within an hour. At most once in 24 hours.",
+    wp_when_admin_moderation: "The morning after 10 or more pets are removed or restored, or 20 or more sightings are hidden or shown again, in 24 hours. Not again until its notice is resolved.",
     wp_quiet: "Nothing is sent between 22:00 and 07:00. It waits until 07:00, unless it is out of date by then.",
+    wp_mod_home: "Your Home",
     wp_mod_all: "{m}: all notifications",
     wp_count_some: "{n} of {t} on",
     wp_count_all: "All on",
@@ -69,7 +86,9 @@ Object.assign(JC_STRINGS.en, {
     wp_test: "Send Me a Test",
     wp_test_ok: "Test sent. It should arrive on your devices within a minute or two.",
     wp_test_no_device: "Turn on notifications on this device first.",
-    wp_test_fail: "Couldn't send a test. Try again."
+    wp_test_fail: "Couldn't send a test. Try again.",
+    /* NTF-c: the Cats page, where the vet notification leads */
+    ca_vd_h: "Vet Due", ca_vd_past: "Overdue since {d}", ca_vd_also: "Also due at your stations"
 });
 Object.assign(JC_STRINGS.ar, {
     wp_title: "الإشعارات",
@@ -102,6 +121,14 @@ Object.assign(JC_STRINGS.ar, {
     wp_kind_borrow_due: "أعِده غداً",
     wp_kind_borrow_overdue: "تأخرت الإعادة",
     wp_kind_borrow_check: "هل ما زلت تعيره؟",
+    wp_kind_home_member: "انضم شخص إلى منزلك",
+    wp_kind_cat_report: "بلاغ جديد عن قطة",
+    wp_kind_cat_vet_due: "موعد بيطري",
+    wp_kind_cat_incident: "حادث طريق",
+    wp_kind_admin_pin: "دبوس منزل يحتاج إلى تحقق",
+    wp_kind_admin_left: "غادر شخص أحد المنازل",
+    wp_kind_admin_reports: "بلاغات كثيرة",
+    wp_kind_admin_moderation: "إشراف غير معتاد على الحيوانات الأليفة",
     /* when each one is sent: true for the database's times; change both together (NTF-a contract, "What the screen says") */
     wp_when_event_open: "بعد فتح التسجيل بنحو 5 دقائق.",
     wp_when_event_changed: "بعد التغيير بنحو 10 دقائق، إن كان منزلك مسجّلاً.",
@@ -121,7 +148,16 @@ Object.assign(JC_STRINGS.ar, {
     wp_when_borrow_due: "نحو الساعة 09:00 في اليوم السابق لموعد الإعادة، إن حُدد الموعد قبل ذلك.",
     wp_when_borrow_overdue: "نحو الساعة 09:00 في اليوم التالي لموعد الإعادة، مرة واحدة.",
     wp_when_borrow_check: "كل 6 أشهر. وإن لم ترد، يُخفى الغرض بعد 14 يوماً.",
+    wp_when_home_member: "بعد انضمامه بنحو 5 دقائق.",
+    wp_when_cat_report: "بعد نحو 5 دقائق من إرسال أحد الجيران بلاغاً عن قطة. إشعار واحد في الساعة على الأكثر، والبلاغات اللاحقة تصل معاً.",
+    wp_when_cat_vet_due: "نحو الساعة 09:00، قبل أسبوع من الموعد المسجّل في السجل البيطري، ومرة أخرى في اليوم نفسه. للمنسّقين: كل القطط. للمتطوعين: قطط المحطات المسندة إليك.",
+    wp_when_cat_incident: "بعد نحو 5 دقائق من تسجيل حادث وقع خلال آخر 48 ساعة. إشعار واحد في الساعة على الأكثر.",
+    wp_when_admin_pin: "بعد نحو 5 دقائق من ظهور تنبيه على دبوس. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر.",
+    wp_when_admin_left: "بعد المغادرة بنحو 5 دقائق. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر.",
+    wp_when_admin_reports: "بعد نحو 5 دقائق من البلاغ الخامس عن إعلانات خلال ساعة. مرة واحدة كل 24 ساعة على الأكثر.",
+    wp_when_admin_moderation: "في الصباح التالي لإزالة أو استعادة 10 حيوانات أو أكثر، أو إخفاء أو إظهار 20 مشاهدة أو أكثر، خلال 24 ساعة. ولا يتكرر حتى يُغلق تنبيهه.",
     wp_quiet: "لا يُرسَل شيء بين 22:00 و07:00. ينتظر حتى 07:00، إلا إذا فات أوانه حينها.",
+    wp_mod_home: "منزلك",
     wp_mod_all: "{m}: كل الإشعارات",
     wp_count_some: "{n} من {t} مفعّلة",
     wp_count_all: "كلها مفعّلة",
@@ -140,5 +176,7 @@ Object.assign(JC_STRINGS.ar, {
     wp_test: "أرسل لي إشعاراً تجريبياً",
     wp_test_ok: "أُرسل الإشعار التجريبي. سيصل إلى أجهزتك خلال دقيقة أو دقيقتين.",
     wp_test_no_device: "فعّل الإشعارات على هذا الجهاز أولاً.",
-    wp_test_fail: "تعذّر إرسال الإشعار التجريبي. حاول مرة أخرى."
+    wp_test_fail: "تعذّر إرسال الإشعار التجريبي. حاول مرة أخرى.",
+    /* NTF-c: the Cats page, where the vet notification leads */
+    ca_vd_h: "مواعيد بيطرية", ca_vd_past: "متأخر منذ {d}", ca_vd_also: "مواعيد أخرى في محطاتك"
 });

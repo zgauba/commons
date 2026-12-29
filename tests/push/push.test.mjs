@@ -148,6 +148,42 @@ test("payload: the eight Marketplace and Borrow kinds, exact text, the listing's
   assert.equal(push.buildPayload([{ ...extra, id: 1, kind: "borrow_due" }, { ...extra, id: 2, kind: "market_check" }], "en").body, "2 updates on Commons");
 });
 
+// ---------- NTF-c rows 7 and 8: Your home, Cats, Organizer Tools ----------
+const CAT = "3c4d5e6f-2222-4333-8444-555566667777";
+const LAST_EIGHT = {   // kind → [title EN, title AR, text EN, text AR, address]; extra = what the row says beyond its kind
+  home_member: ["Your home", "منزلك", "Someone joined your home on Commons. Tap to see who.", "انضم شخص إلى منزلك على كومنز. اضغط لمعرفة من هو.", "/home/?tab=household"],
+  cat_report: ["Cats", "القطط", "New cat report. Tap to open the reports.", "بلاغ جديد عن قطة. اضغط لفتح البلاغات.", "/cats/?tab=reports"],
+  cat_incident: ["Cats", "القطط", "A road incident was logged. Tap to see it.", "سُجّل حادث طريق. اضغط لعرضه.", "/cats/?tab=log&kind=incident"],
+  admin_pin: ["Organizer Tools", "أدوات المنظمين", "A home's pin looks wrong. Tap to check it.", "دبوس أحد المنازل يبدو غير صحيح. اضغط للتحقق منه.", "/admin/?open=health"],
+  admin_left: ["Organizer Tools", "أدوات المنظمين", "Someone left a home. Tap to see what to do.", "غادر شخص أحد المنازل. اضغط لمعرفة المطلوب.", "/admin/?open=health"],
+  admin_reports: ["Organizer Tools", "أدوات المنظمين", "Several reports about listings came in within an hour. Tap to check.", "وصلت عدة بلاغات عن إعلانات خلال ساعة. اضغط للتحقق.", "/marketplace/?tab=reports"],
+  admin_moderation: ["Organizer Tools", "أدوات المنظمين", "A lot of Pets moderation in the last day. Tap to check.", "إشراف كثير على الحيوانات الأليفة خلال اليوم الماضي. اضغط للتحقق.", "/admin/?open=health"],
+};
+const WEEK = ["Cats", "القطط", "A vet date is coming up. Tap to see which cats.", "اقترب موعد بيطري. اضغط لمعرفة القطط."];
+const TODAY = ["Cats", "القطط", "A vet date is today. Tap to see which cats.", "هناك موعد بيطري اليوم. اضغط لمعرفة القطط."];
+const LAST_EIGHT_ROWS = [
+  ...Object.entries(LAST_EIGHT).map(([kind, w]) => [{ kind }, ...w]),
+  [{ kind: "cat_vet_due", today: false, list: true }, ...WEEK, "/cats/?tab=cats"],
+  [{ kind: "cat_vet_due", today: true, list: true }, ...TODAY, "/cats/?tab=cats"],
+  [{ kind: "cat_vet_due", today: false, cat: CAT }, ...WEEK, "/cats/?cat=" + CAT],
+  [{ kind: "cat_vet_due", today: true, cat: CAT }, ...TODAY, "/cats/?cat=" + CAT],
+];
+test("payload: the last eight kinds, exact text and address, EN and AR; never a name, a home, a place or a note", () => {
+  const extra = { id: 1, ref: "", n: 1, title_en: "Caramel", title_ar: "كراميل", home: "V-117", member: "Sample Neighbour",
+                  place: "Behind the souk", note: "limping", clinic: "Sample Vet" };   // must never show
+  for (const [row, enTitle, arTitle, en, ar, url] of LAST_EIGHT_ROWS) {
+    // the whole payload, so nothing in `extra` can be in it
+    assert.deepEqual(push.buildPayload([{ ...extra, ...row }], "en"), { title: enTitle, body: en, url, tag: row.kind });
+    assert.deepEqual(push.buildPayload([{ ...extra, ...row }], "ar"), { title: arTitle, body: ar, url, tag: row.kind });
+    assert.equal(push.buildPayload([{ ...extra, ...row, n: 7 }], "en").body, en, "several read as one");
+  }
+  for (const cat of ["//evil.com", null, undefined]) {
+    assert.equal(push.buildPayload([{ ...extra, kind: "cat_vet_due", today: false, cat }], "en").url, "/cats/?tab=cats", "a bad id never becomes an address");
+  }
+  assert.deepEqual(push.buildPayload([{ ...extra, kind: "cat_report" }, { ...extra, id: 2, kind: "admin_pin" }], "en"),
+    { title: "Commons", body: "2 updates on Commons", url: "/home/", tag: "updates" });
+});
+
 // ---------- NTAP2: iPhone opens the link itself ----------
 test("every kind to an iPhone carries its own link, and is still readable by sw.js; other push services get what they got", () => {
   const dev = (endpoint, lang) => ({ id: "d", endpoint, p256dh: "", auth: "", lang });
@@ -170,6 +206,7 @@ test("every kind to an iPhone carries its own link, and is still readable by sw.
     [[...one("parcel"), ...one("event_open")], "/?from=parcel", "updates"],
     ...["market_check", "market_ended", "borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check"]   // NTF-b
       .map((k) => [one(k, { title_en: "Drill", listing: OTHER }), "/marketplace/?listing=" + OTHER, k + ":" + UUID]),
+    ...LAST_EIGHT_ROWS.map(([row, , , , , url]) => [one(row.kind, { ...row, ref: "" }), url, row.kind]),   // NTF-c
     [one("not_known_yet"), "/home/", "updates"],
   ];
   for (const [items, url, tag] of cases) for (const [lang, dir] of [["en", "ltr"], ["ar", "rtl"]]) {

@@ -444,7 +444,10 @@ Object.assign(JC_HELP.text, {
             ["Notices that need you:", [
               "Someone left a home.",
               "A pin looks far from its village.",
+              "Unusually many pets or sightings were moderated in a day.",
               "An event has ended." ]],
+            ["Commons can notify you about these: [[notifications#kinds]].", [
+              "{{wp_kind_admin_pin}}, {{wp_kind_admin_left}}, {{wp_kind_admin_moderation}}." ]],
             "Tap {{adm_h_again}} to check again." ]] ] },
         { id: "section-names", h: "{{adm_mn_open}}", b: [
           ["ul", [
@@ -536,7 +539,10 @@ Object.assign(JC_HELP.text, {
             ["التنبيهات التي تحتاجك:", [
               "غادر أحد منزلاً.",
               "دبوس يبدو بعيداً عن قريته.",
+              "إشراف كثير على الحيوانات الأليفة أو المشاهدات في يوم واحد.",
               "فعالية انتهت." ]],
+            ["يمكن أن يرسل لك كومنز إشعاراً عن هذه: [[notifications#kinds]].", [
+              "{{wp_kind_admin_pin}}، {{wp_kind_admin_left}}، {{wp_kind_admin_moderation}}." ]],
             "اضغط {{adm_h_again}} للفحص من جديد." ]] ] },
         { id: "section-names", h: "{{adm_mn_open}}", b: [
           ["ul", [

@@ -4,6 +4,7 @@ const { test, expect } = require("@playwright/test");
 const { readable } = require("./contrast");
 const { stubBackend, raise } = require("./stub");
 const { adminBackend, signIn, healthReport } = require("./backends");
+const { ORDER } = require("./push-backend");
 
 async function openHealth(page, opts = {}) {
   const ab = adminBackend(Object.assign({ scopes: ["community"], owner: true }, opts));   // the owner sees every row
@@ -273,3 +274,17 @@ test("WP-c Notifications: a non-owner never sees error text, even if a report ca
   await expect(row(page, "Notifications")).toHaveClass(/\bwarn\b/);
   await expect(page.locator("#view")).not.toContainText("SECRET_DETAIL");
 });
+
+// NTF-c row 6: a notification that couldn't be queued is listed under its own section's name, for every kind there is
+for (const lang of ["en", "ar"]) {
+  test(`a notification that couldn't be queued names its section, whichever kind it is (${lang})`, async ({ page }) => {
+    const NAMES = { booking: ["Bookings", "الحجوزات"], pet: ["Pets", "الحيوانات الأليفة"], parcel: ["The Community", "المجتمع"], market: ["Marketplace", "السوق"], borrow: ["Borrow", "استعارة"],
+      home: ["Your Home", "منزلك"], cat: ["Cats", "القطط"], admin: ["Organizer Tools", "أدوات المنظمين"] };
+    const kinds = ORDER.filter((k) => !k.startsWith("event_"));
+    expect(kinds.slice(-8)).toEqual(["home_member", "cat_report", "cat_vet_due", "cat_incident", "admin_pin", "admin_left", "admin_reports", "admin_moderation"]);
+    await openHealth(page, { notices: kinds.map((k, i) => ({ id: 100 + i, kind: "push_failed", created_at: "2026-12-28T05:00:00Z", home: null, detail: { kind: k, error: "42P01" } })) });
+    if (lang === "ar") await page.locator("#langBtn").click();
+    const at = lang === "en" ? 0 : 1;
+    await expect(page.locator(".fblist li .fbkind")).toHaveText(kinds.map((k) => NAMES[k.split("_")[0]][at]));
+  });
+}
