@@ -92,3 +92,15 @@ DB-REVIEW: critical=0 high=0 head=62b1607aa06391c458aee6f744fa186cb8c7c23d
 |---|---|
 | The shared-changes document named a commit id that the move changed | Fixed: it names the commit by its title |
 | A coordinator who hides a vet entry, goes straight to the Cats tab and starts typing in the search box can lose the keyboard once, when the list arrives. The typed text is kept | Left: it lasts one request, and nothing is lost |
+
+## Final code review, 2026-12-29 (code-reviewer, whole diff at `0964149f`, then the fixes at `567d4459`)
+0 critical, 0 high, 1 medium, 1 low open at `567d4459`.
+| Finding | Severity | Disposition |
+|---|---|---|
+| The sender tests were counted as 19; they are 18 | Low | Fixed |
+| Two copies of the rule for who is an organizer | Low | Fixed: `push_is_events_admin` calls `push_has_role`; the rollback puts the old body back |
+| `log.js` repeated the steps of `openCat` | Low | Fixed |
+| Someone whose role by code had lapsed when the migration runs, and who enters the code again, gets no new kinds switched on | Low | Accepted: live has 1 role by code and 0 lapsed (read 2026-12-29) |
+| `ca_vd_past` beside `ca_vt_due_past`; `wp_mod_home` beside `claim_title` | Low | Accepted, reviewer agrees: another place in the line and other Arabic agreement; two different headings |
+| `logVetReload` beside `incRegReload`; `cat_on_station` beside the list in `jc_cat_programme` | Low | Accepted, reviewer agrees: other screens and no message; sharing the second would replace one more live function |
+| The rehearsal in the contract was from before the role-rule change | Medium | Run again on `567d4459`: `REHEARSAL PASS`, 4,615 checks, with the probe before and after |
