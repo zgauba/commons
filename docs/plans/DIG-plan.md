@@ -343,7 +343,9 @@ line above:** the digest stays on Resend and **password resets move to Mailtrap*
 - Done: `commons.ae` added, three CNAME records in Cloudflare (`mt71`, `rwmt1._domainkey`, `rwmt2._domainkey`, DNS only), nothing else changed; open and click tracking off.
 - Switch only after a test: inbox at both addresses, no logo or added footer, the reset link exactly as written, no tracking pixel. Then a real reset.
 - With it: the Privacy Policy (EN and AR) names Mailtrap for account emails and Resend no longer does; the 90 stop in section 7 is then only for codes and alerts; the "sent, resets" count leaves Resend.
-- Still shared: the reputation of commons.ae itself. Consider a subdomain for the digest before launch.
+- **Live 2026-12-29:** the test passed (inbox at both addresses, no logo or footer, link unchanged, no pixel), Supabase's SMTP now points at `live.smtp.mailtrap.io:587`, and a real reset went out through Mailtrap and arrived. Supabase's key there is `supabase password resets`. Not done again: opening the reset link (unchanged since PRE row 6).
+- **Before launch:** check Supabase's hourly email limit (its guide says 30 an hour once custom SMTP is on).
+- **Still shared: the reputation of commons.ae.** Proposed, waiting for Zeeshan's yes: the digest sends from `digest@news.commons.ae`, added in Resend as its own domain when the build starts (free plan: 3 domains; each subdomain is added on its own, [domains](https://resend.com/docs/dashboard/domains/introduction), read 2026-12-29). It starts with no reputation, so the slow start stays.
 
 ## 15. Decided (Claude), open to correction
 - 09:00 rather than the 07:00 example, so it follows the 08:00 backup and quiet hours.
