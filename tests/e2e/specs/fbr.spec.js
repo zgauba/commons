@@ -182,6 +182,7 @@ for (const lang of ["en", "ar"]) {
     await signIn(page);
     await page.goto("events/");
     await expect(page.locator(".evcard, #view h1").first()).toBeVisible();
+    await page.locator("#evKindsFold > summary").click();
     await page.locator('#evKinds [data-kind="market"]').click();                       // EVL: a kind row
     const win = page.locator("dialog#fbWin");
     await expect(win).toBeVisible();

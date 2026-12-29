@@ -44,6 +44,12 @@ function fmtDate(iso, lang){   /* lang: a fixed language (the WhatsApp message c
   return new Date(iso).toLocaleDateString((lang ? lang === "ar" : ar()) ? "ar-AE-u-nu-latn" : "en-GB",
     { day: "numeric", month: "short", timeZone: (cfg && cfg.tz) || "Asia/Dubai" });
 }
+/* the event's own day, in the community's time zone: "YYYY-MM-DD" for the date tile, "" for no date or an unreadable one … */
+function evDay(iso){ var d = iso ? jcDateOf(iso, cfg) : ""; return jcIsDate(d) ? d : ""; }
+/* … and "Wed 2 Dec" for the text (RB3-c) */
+function fmtDay(iso){ var d = evDay(iso); return d ? jcDayText(d) : ""; }
+/* the description's first line for a list card, as HTML: jcRich escapes it, then its own tags are dropped (RB3-c) */
+function descLine(ev){ return jcRich(desc(ev).trim().split(/\r?\n/)[0]).replace(/<[^>]*>/g, ""); }
 /* "non_food" → "Non food"; a schema may carry per-language labels:
    {label_en, label_ar, labels_en: {value: label}, labels_ar: {…}} */
 function human(s){ s = String(s).replace(/_/g, " "); return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -202,24 +208,30 @@ function show(name){
   refocus();
 }
 
-/* "2 Dec · Sign-ups open · 37 homes in" — redrawn on each event-day refresh */
+/* "Wed 2 Dec · Sign-ups open · 37 homes in" — redrawn on each event-day refresh */
 function headSub(ev, entries){
   var count = isVenue(ev) ? comingLine(ev.households_in || 0, ev, ev.places_left === 0)
                           : jcFmt("ev_homes_in", { n: entries.length });
-  return [fmtDate(ev.starts_at), jcT(ended(ev) ? "ev_ended" : ev.coming_soon ? "ev_soon" : ev.signups_open ? "ev_open" : "ev_closed"),
+  return [fmtDay(ev.starts_at), jcT(ended(ev) ? "ev_ended" : ev.coming_soon ? "ev_soon" : ev.signups_open ? "ev_open" : "ev_closed"),
           ev.coming_soon ? null : count].filter(Boolean).join(" · ");
 }
 
 /* ---------- EVL: the kinds of events, and the request (FBR's form: assets/feedback.js) ---------- */
 /* the organizers' templates minus Blank, in their order (LOOK_MARKS keys; evl.spec.js pins them to admin/core.js) */
 var EVL_KINDS = Object.keys(LOOK_MARKS);
-function kindsHtml(){
-  return '<h2 class="group" id="evKindsHead">' + esc(jcT("evl_kinds")) + '</h2>' +
-    '<div class="explain tap" id="evKinds">' + jcExplainHtml(EVL_KINDS.map(function(k){
+/* fold: something is planned, so Request an Event comes first and the kinds wait behind one line (Zeeshan 2026-12-28) */
+function kindsHtml(fold){
+  var kinds = '<div class="explain tap" id="evKinds">' + jcExplainHtml(EVL_KINDS.map(function(k){
       return { icon: "events", b: jcT("tpl_" + k), t: jcT("evl_kind_" + k), attr: { "data-kind": k } };
-    }), { tap: true }) + '</div>' +
-    '<div class="row evreq"><button class="btn ghost" type="button" id="evRequest" aria-haspopup="dialog">' +
+    }), { tap: true }) + '</div>';
+  var ask = '<div class="row evreq"><button class="btn ghost" type="button" id="evRequest" aria-haspopup="dialog">' +
       esc(jcT("fbr_reason_event_request")) + '</button></div>';
+  return fold ? ask + foldHtml("evKindsFold", jcT("evl_kinds"), kinds)
+              : '<h2 class="group" id="evKindsHead">' + esc(jcT("evl_kinds")) + '</h2>' + kinds + ask;
+}
+/* one closed line with an arrow; html: trusted markup */
+function foldHtml(id, label, html){
+  return '<details class="more evfold" id="' + id + '"><summary>' + esc(label) + JC_CHEVRON + '</summary>' + html + '</details>';
 }
 function requestEvent(topic){
   jcFeedbackOpen({ reason: "event_request", page: "events", cfg: cfg,
@@ -239,7 +251,7 @@ var VIEWS = {
       msgBox() + '<div id="lists"><p class="sub">' + esc(jcT("working")) + '</p></div>';
     rpc("jc_events_list").then(function(evs){
       /* upcoming: soonest first (undated last); past: most recent first (server order) */
-      function when(e){ return e.starts_at ? Date.parse(e.starts_at) : Infinity; }
+      function when(e){ return Date.parse(e.starts_at) || Infinity; }
       var live = evs.filter(function(e){ return e.status === "live" && !ended(e); })
                     .sort(function(a, b){ return when(a) - when(b); });
       /* R2a (D2): ended-but-not-yet-closed events lead Past (most recent end first) */
@@ -254,8 +266,9 @@ var VIEWS = {
          no status pill — the button says it. Past: the whole card opens the numbers. */
       function row(e){
         var url = "?id=" + encodeURIComponent(e.id);
-        var soon = e.coming_soon && e.status !== "archived" && !ended(e);  /* T5.4: the badge says it; no count yet */
-        var line = [fmtDate(e.starts_at), soon ? null : isVenue(e)
+        var over = e.status === "archived" || ended(e), mine = e.my_status === "in", day = evDay(e.starts_at);
+        var soon = e.coming_soon && !over;               /* T5.4: the label says it; no count yet */
+        var line = [fmtDay(e.starts_at), soon ? null : isVenue(e)
           /* households_in = every "in" household, as the event page counts (homes_in skips hidden ones) */
           ? (e.status === "archived" ? jcFmt("ev_came", { n: e.homes_in || 0 })
              : comingLine(e.households_in != null ? e.households_in : (e.homes_in || 0), {}, e.full))
@@ -265,20 +278,25 @@ var VIEWS = {
           if (ended(e)) line.push(jcT("ev_ended"));
           else if (!soon && !e.signups_open) line.push(jcT("ev_closed"));
         }
-        if (e.my_status === "in") line.push(jcT(e.status === "archived" ? "ev_mine_past" : "ev_mine"));   /* E7: past tense */
-        var info = (soon ? '<span class="soon">' + esc(jcT("coming_soon")) + '</span>' : '') +
+        if (mine && over) line.push(jcT("ev_mine_past"));   /* E7: past tense */
+        var first = over ? "" : descLine(e);
+        var labels = (soon ? '<span class="chip warn soon">' + esc(jcT("coming_soon")) + '</span>' : '') +
+          (mine && !over ? '<span class="chip good">' + esc(jcT("ev_home_in")) + '</span>' : '');
+        var info = (day ? jcDateTileHtml(day) : '<span class="jctile">' + jcIcon("events", 26) + '</span>') + '<span class="evinfo">' +
           '<b>' + (lookOf(e) ? '<span class="mark" aria-hidden="true">' + LOOK_MARKS[lookOf(e)] + '</span> ' : '') +
           (e.status === "archived" ? esc(title(e)) : '<a class="evopen" href="' + url + '">' + esc(title(e)) + '</a>') +
           '</b><small>' + esc(line.filter(Boolean).join(" · ")) + '</small>' +
+          (first ? '<span class="evdesc" dir="auto">' + first + '</span>' : '') +
+          (labels ? '<span class="evlabels">' + labels + '</span>' : '') +
           /* E7: the past card is one link; this says where it goes, in link colour */
-          (e.status === "archived" ? '<span class="evmore">' + esc(jcT("ev_see_numbers")) + '</span>' : '');
+          (e.status === "archived" ? '<span class="evmore">' + esc(jcT("ev_see_numbers")) + '</span>' : '') + '</span>';
         /* the card wears its event's look (tokens.css [data-look]) */
         var lk = lookOf(e) ? ' data-look="' + lookOf(e) + '"' : '';
         if (e.status === "archived") {
-          return '<li data-event="' + esc(e.slug) + '"><a class="evcard"' + lk + ' href="' + url + '"><span>' + info + '</span></a></li>';
+          return '<li data-event="' + esc(e.slug) + '"><a class="evcard"' + lk + ' href="' + url + '"><span class="evtop">' + info + '</span></a></li>';
         }
         return '<li class="evcard"' + lk + ' data-event="' + esc(e.slug) + '">' +
-          '<div class="evtop"><span>' + info + '</span>' +
+          '<div class="evtop">' + info +
             (organizer || runs.indexOf(e.id) >= 0 ? '<a class="badge" href="../admin/?event=' + encodeURIComponent(e.id) + '">' + esc(jcT("ev_admin")) + '</a>' : '') +
           '</div>' +
           /* UI review #4: the whole card opens the event (the title's link stretches over it, .evopen); Sign Up is the
@@ -287,14 +305,14 @@ var VIEWS = {
             ? '<div class="evacts"><a class="btn" href="' + url + '&amp;tab=mine">' + esc(jcT("ev_signup_cta")) + '</a></div>' : '') +
           '</li>';
       }
-      /* EVL: upcoming, then the Kinds of Events + Request an Event, then past events folded under one line (closed on
-         every visit). Drawn only once the list came back, so a section that is off shows no kinds or button. */
+      /* EVL, RB3-c: upcoming, then Request an Event and the Kinds of Events (folded while something is planned), then past
+         events folded under one line (both closed on every visit). Drawn only once the list came back, so a section that is
+         off shows no kinds or button. */
       el("lists").innerHTML =
         (live.length ? '<ul class="evlist">' + live.map(row).join("") + '</ul>'
                      : jcEmptyHtml("evNone", "frm_ev", { b: "fbr_reason_event_request" })) +   /* FRM-a: its button is Request an Event below */
-        kindsHtml() +
-        (past.length ? '<details class="more evpast" id="evPast"><summary>' + esc(jcFmt("evl_past", { n: past.length })) + '</summary>' +
-                       '<ul class="evlist">' + past.map(row).join("") + '</ul></details>' : '');
+        kindsHtml(live.length > 0) +
+        (past.length ? foldHtml("evPast", jcFmt("evl_past", { n: past.length }), '<ul class="evlist">' + past.map(row).join("") + '</ul>') : '');
       kindsWire();
     }, function(e){
       el("lists").innerHTML = "";
@@ -373,7 +391,7 @@ var VIEWS = {
       }).join("") + '</div>';
     }
     var html = '<h1>' + esc(title(ev)) + '</h1><p class="sub">' + esc(jcT("st_title")) +
-        (ev.status === "archived" && ev.ends_at ? ' · ' + esc(fmtDate(ev.ends_at)) : '') + '</p>' + msgBox() +
+        (ev.status === "archived" && ev.ends_at ? ' · ' + esc(fmtDay(ev.ends_at)) : '') + '</p>' + msgBox() +
       (venue
         ? '<div class="big"><div><b>' + esc(st.homes || 0) + '</b><span>' + esc(jcT("st_households")) + '</span></div></div>' +
           (placeName(ev) ? '<p class="help">' + esc(jcFmt("ev_at", { v: placeName(ev) })) + '</p>' : '')
