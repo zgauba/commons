@@ -1,5 +1,7 @@
 # CMP — The Community map shows places, not just homes (plan)
 
+**Help and Privacy Policy lines below wait for launch** (Zeeshan 2026-12-29): `LAUNCH-legal-help.md`.
+
 Status: planned 2026-12-20 (`/plan-change`, lane CMP). Contract: `docs/plans/CMP-contract.md`.
 Source of Zeeshan's words: `docs/plans/ROADMAP.md` R7, entries **CIN** ("Community Info" module dropped, one map) and
 **CMP** (as of `main` ea84a89). Mockup: claude.ai artifact `5kNmoCoTP79WTnqH69fqC2` ("The Community: one map, homes and

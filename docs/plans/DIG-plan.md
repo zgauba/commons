@@ -1,5 +1,7 @@
 # DIG — the Commons digest email: plan
 
+**Help and Privacy Policy lines below wait for launch** (Zeeshan 2026-12-29): `LAUNCH-legal-help.md`.
+
 Status: plan for Zeeshan's review, 2026-12-28. Nothing built, nothing sent. Builds **after NTF-c**.
 Sources: ROADMAP "Email" and "NTF", PN and FBM contracts, the digest mockup (2026-12-19), the sender code, Resend's docs read 2026-12-28.
 Marks: **[V]** verified in the linked page or in this repo · **[I]** inference · **[T]** only a test can settle it.
