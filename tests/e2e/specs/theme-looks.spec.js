@@ -117,6 +117,12 @@ for (const lang of ["en", "ar"]) test(`the Events list ${lang}: every look's car
   }
   expect(await serious(page)).toEqual([]);
   await page.context().close();
+  // the green and amber labels on every look's card, scanned in dark and in light (RB3-c)
+  const labels = await open(browser, { lang, rpc: T.lookSoon(), url: "events/", ready: "#lists .evcard" });
+  await expect(labels.locator(".evcard .chip.good")).toHaveCount(T.LOOKS.length - 1);
+  await expect(labels.locator(".evcard .chip.warn")).toHaveCount(T.LOOKS.length - 1);
+  expect(await serious(labels)).toEqual([]);
+  await labels.context().close();
 });
 
 // fill, ring and text of every pin on the map, svg dots and round markers alike

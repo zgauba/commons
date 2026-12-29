@@ -16,7 +16,7 @@ test("H26 row 3: Past shows the Halloween 2026 card — 🎃, 124 homes, See the
   await expect(card).toHaveAttribute("data-look", "halloween");
   await expect(card.locator(".mark")).toHaveText("🎃");
   await expect(card.locator("b")).toHaveText("🎃 Halloween 2026");
-  await expect(card.locator("small")).toHaveText("31 Oct · 124 homes in");             // nothing about taking part
+  await expect(card.locator("small")).toHaveText("Sat 31 Oct · 124 homes in");             // nothing about taking part
   await expect(card.locator(".evmore")).toHaveText("See the numbers ›");
   await expect(card).toHaveAttribute("href", "?id=" + H26_ID);
 });
@@ -28,6 +28,7 @@ test("H26 row 4: The Numbers (EN) shows every season total", async ({ page }) =>
   await page.locator("#evPast summary").click();                          // EVL: past events are folded
   await page.locator('[data-event="halloween-2026"] a.evcard').click();
   await expect(page.locator("h1")).toHaveText("Halloween 2026");
+  await expect(page.locator("#view .sub")).toHaveText("The Numbers · Sat 31 Oct");         // RB3-c: the weekday
   await expect(page.locator("html")).toHaveAttribute("data-look", "halloween");
   const big = page.locator("#view .big");
   await expect(big).toHaveCount(3);

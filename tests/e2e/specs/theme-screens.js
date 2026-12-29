@@ -89,6 +89,7 @@ const MORE = [
   ["app-feedback", "home/?tab=app#feedback", true, "#fbForm", () => Object.assign(events(), config(ALL)), null, true],
   ["event-signup", "events/?id=" + B.LIVE_ID + "&tab=mine", true, "#body .btn", () => T.lookPage("plain"), null, true],
   ["event-day", "events/?id=" + B.DAY_ID + "&tab=mine", true, "#live", () => B.dayBackend().rpc, null, true],
+  ["events-cards", "events/", true, "#lists .evcard", () => Object.assign(T.eventCards(), config(["events"])), press("#evKindsFold summary", "#evPast summary"), true],   // every kind of card, all unfolded (RB3-c)
   ["events-empty", "events/", true, "#lists", () => Object.assign(events(), config(["events"]), { jc_events_list: () => ok([]) })],
   ["events-error", "events/", true, "#view", () => Object.assign(events(), config(["events"]), { jc_events_list: () => raise("UNKNOWN") })],
   ["booking-window", "bookings/?court=" + B.COURT_ID, true, "li.slot", () => B.courtsBackend().rpc, press("#bkDays [data-day]:nth-child(2)", "[data-bkbook]")],   // tomorrow: after 21:00 today has no slot left to book
@@ -114,7 +115,7 @@ const MORE = [
   ["help-article", "help/events/", false, "main", () => config(ALL), null, true],
   ["terms", "legal/terms/", false, "main", () => ({})],
 ];
-const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|key-cats|map-cats|cats-add|your-home|set-pin)/;
+const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|key-cats|map-cats|cats-add|your-home|set-pin)/;
 
 // draw one row: the stubs, the language, signed in or not, then whatever it presses
 async function drawScreen(page, expect, stubBackend, row, { lang = "en", light = false } = {}) {

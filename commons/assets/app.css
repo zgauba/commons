@@ -169,18 +169,19 @@ a#toAdmin.btn{display:block; text-align:center; margin-bottom:12px}
 a.badge:visited{color:var(--jc-accent)}
 .evtop{display:flex; align-items:flex-start; justify-content:space-between; gap:10px}
 .evtitle{display:flex; align-items:flex-start; gap:10px}
-.evtitle h1{flex:1 1 auto; min-width:0; overflow-wrap:anywhere}
+.evtitle h1, .evtop .evinfo{flex:1 1 auto; min-width:0; overflow-wrap:anywhere}
 .evtitle .adminbtn, .evtitle .adminbtn:visited{flex:0 0 auto; margin-top:2px; text-decoration:none; color:var(--jc-ink)}
 /* a <button> beside the title (WSH Share) matches the Admin link: buttons don't inherit the page font */
 .evtitle button.adminbtn{font-family:inherit; line-height:inherit}
 
-/* labels: one shape everywhere (RB3-a), colour only for real states: Missing = red, Needs help and Draft = amber, court
+/* labels: one shape everywhere (RB3-a), colour only for real states: Missing = red, Needs help and Draft = amber, Your home is in = green, court
    slots in slots.css, the rest neutral. A coloured one is its word on a soft tint of --chip, mixed with the card so it stays
    readable. 13px is a full pill on one line and a rounded box when a long label has to wrap */
 .chip{display:inline-block; max-width:100%; font-size:12px; font-weight:700; line-height:1.35; border:1px solid var(--jc-line); border-radius:13px; padding:3px 9px; color:var(--jc-muted)}
 .chip.miss{--chip:var(--jc-danger)}
 .chip:is(.warn, .draft){--chip:var(--jc-warn)}
-.chip:is(.miss, .warn, .draft), li.slot:not(.slot-past) .slotchip{color:var(--chip); background:color-mix(in srgb, var(--chip) 12%, var(--jc-surface)); border-color:color-mix(in srgb, var(--chip) 45%, var(--jc-surface))}
+.chip.good{--chip:var(--jc-good)}
+.chip:is(.miss, .warn, .draft, .good), li.slot:not(.slot-past) .slotchip{color:var(--chip); background:color-mix(in srgb, var(--chip) 12%, var(--jc-surface)); border-color:color-mix(in srgb, var(--chip) 45%, var(--jc-surface))}
 /* the 54px tile at the start of a card: an icon, or the date tile (blocks.js jcDateTileHtml): month over day */
 .jctile{flex:0 0 auto; box-sizing:border-box; width:54px; height:54px; border-radius:12px; background:var(--jc-surface-2); border:1px solid var(--jc-line);
   display:flex; flex-direction:column; align-items:center; justify-content:center}

@@ -156,14 +156,14 @@ test("dark: the ring and the three solid red pieces paint today's colours; every
   const labels = (light) => page.evaluate((on) => {
     if (on) document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme;
     const px = (c) => { const n = c.match(/[\d.]+/g).map(Number); return (c.startsWith("color(") ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 4)).map(Math.round); };
-    return ["", "soon", "miss", "warn", "draft", "slot-free", "slot-mine", "slot-booked", "slot-blocked", "slot-past"].map((k) => {
+    return ["", "soon", "miss", "warn", "draft", "good", "slot-free", "slot-mine", "slot-booked", "slot-blocked", "slot-past"].map((k) => {
       const li = document.body.appendChild(document.createElement("li")), n = li.appendChild(document.createElement("span"));
       if (k.startsWith("slot")) { li.className = "slot " + k; n.className = "chip slotchip"; } else n.className = "chip " + k;
       const c = getComputedStyle(n), out = { k, shape: [c.fontSize, c.fontWeight, parseFloat(c.lineHeight).toFixed(1) + "px", c.padding, c.borderRadius, c.borderTopWidth].join(" "), word: px(c.color), fill: px(c.backgroundColor) };
       li.remove(); return out;
     });
   }, light);
-  const OWN = { miss: "danger", warn: "warn", draft: "warn", "slot-free": "good", "slot-mine": "mine", "slot-booked": "warn", "slot-blocked": "danger" };
+  const OWN = { miss: "danger", warn: "warn", draft: "warn", good: "good", "slot-free": "good", "slot-mine": "mine", "slot-booked": "warn", "slot-blocked": "danger" };
   for (const [light, t] of [[false, DARK], [true, LIGHT]]) for (const l of await labels(light)) {
     const what = (light ? "light " : "dark ") + l.k, own = OWN[l.k];
     expect(l.shape, what).toBe("12px 700 16.2px 3px 9px 13px 1px");
