@@ -250,7 +250,7 @@ fieldset:has(> .opts){min-width:0}   /* browsers never let a fieldset be narrowe
 .setrow small{color:var(--jc-muted); font-size:13px; line-height:1.35}
 .setrow.hot small{color:var(--jc-accent); font-weight:700}
 .setrow .chev{flex:0 0 auto; color:var(--jc-muted)}
-[dir=rtl] .setrow .chev{transform:scaleX(-1)}
+[dir=rtl] :is(.setrow, .cardtap) .chev{transform:scaleX(-1)}
 .setrow:active{background:var(--jc-surface-2)}
 .setrow:focus-visible{outline-offset:-2px}
 

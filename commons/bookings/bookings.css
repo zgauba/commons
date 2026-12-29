@@ -11,7 +11,6 @@
 .bktimes{display:flex; align-items:center; gap:6px; min-height:44px; padding:0; font:inherit; font-weight:700; cursor:pointer;
   color:var(--jc-accent); background:none; border:0}
 .bktimes:focus-visible{outline:none}
-[dir=rtl] .bktimes .chev{transform:scaleX(-1)}
 html[dir="rtl"] :is(.bkcard .evinfo, .bkhead [dir="auto"]){text-align:right}   /* a name or note in English still lines up with the Arabic (design.md §1) */
 /* the short notice (RB3-d, Q4): a quiet line; only Why? looks like a link */
 details.bkwhy > summary{font-size:13px; font-weight:400; line-height:1.4; color:var(--jc-muted)}
