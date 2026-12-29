@@ -29,7 +29,7 @@ Zeeshan's words:
 | 15 | It looks right: before beside after, 320 and 390 px, English and Arabic, dark and light: red missing pet, amber, Seen, Dismiss, an event with its date tile, a booking, parcel, Show N More, nothing needs you, Coming Soon | Pictures from the existing script, looked at one by one, sheets in `docs/qa/rb3-b/`; the private mockup looked at outside the repo | Pass: seven sheets in `docs/qa/rb3-b/` |
 | 16 | The rules are written down: the For You entry, the Explore tile and a Date tile entry, each pointing to new reference pictures of the redesigned home instead of the old ones | `docs/design.md`; the pictures in `docs/qa/rb3-b/` | Pass: `docs/design.md` |
 | 17 | Help pages: Help still agrees with the app, English and Arabic | Search of `commons/help/content*.js`, recorded in the review with any line changed | Pass: searched, nothing to change |
-| 18 | Nothing else breaks | The affected specs once on the Mac, then GitHub's full `e2e` and `e2e-webkit` on the PR; `design-guard` passes with no new line in its baseline | Local part passes; GitHub's full run pending |
+| 18 | Nothing else breaks | The affected specs once on the Mac, then GitHub's full `e2e` and `e2e-webkit` on the PR; `design-guard` passes with no new line in its baseline | Pass: affected specs here; GitHub's full run 52459380128 on `c65033b2` green (2496 Chromium, 2411 Safari's engine); `design-guard` green |
 | 19 | Zeeshan has seen the pictures and said "accept". Until then the PR is not merged, whatever the checks say | HUMAN: his reply | HUMAN: waiting for Zeeshan |
 | 20 | Post-merge: commons.ae shows the new home | Live screenshots, looked at and sent to Zeeshan | After the merge |
 
