@@ -370,10 +370,10 @@ function renderForYou(){
   inbWire(box);
   var again = el("fyRetry");
   if (again) again.addEventListener("click", function(){
-    again.disabled = true;
+    again.disabled = true;                             /* and it stays off, the cards still up, until the answer */
     fy.asked = false;
-    loadForYou();
-    renderForYou();
+    loadForYou(true);
+    if (fy.state === "loading") renderForYou();
   });
 }
 /* Back to the hub from a card (bfcache): read again, so an answered card doesn't linger */
