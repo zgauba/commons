@@ -61,7 +61,7 @@ Replaces the "How often", "Which Resend product" and "What it is built from" row
 | Unsubscribe | Resend's link stops it at Resend. A webhook must switch the setting off in Commons too, or the app would say On |
 | Resets | Section 1 is unchanged: one spam report or bounce still blocks that address for resets. Hence Amazon |
 
-**Still to check in DIG-a:** Resend's unsubscribe page and the mail app's own button; the webhook for an unsubscribe; whether removing a reader from a segment while a Broadcast is sending drops them; whether the bounce and spam limits count Broadcasts the same way.
+**Still to check in DIG-a:** what Resend's unsubscribe page and the mail app's own button do; the webhook for an unsubscribe; whether removing a reader from a segment while a Broadcast is sending drops them; whether the bounce and spam limits count Broadcasts the same way.
 
 **Amazon later:** SES has no Broadcasts, so moving there means normal sending, one email per person. The section builder and texts are written so that only the last step changes.
 
@@ -288,7 +288,9 @@ One Broadcast, invented content, three of our own contacts, scheduled 6 minutes 
 | Long Arabic | Over **2,048 bytes** a value is refused with `422` (about 1,000 Arabic letters, tags included). Split over three neighbouring values it arrived whole: 38 of 38 lines | Several values per section, or shorter sections; the sender cuts on tag boundaries and checks bytes, not characters |
 | Which version arrives when a value changes after scheduling? | The **new** one | Values are read at sending. A failed update would send yesterday's text, so values are emptied after each send and a reader whose update fails is left out that day |
 | Plain-text part | Resend makes it from the layout **before** filling in the values, so a formatted section shows raw tags there | We supply our own text version with its own plain values |
-| Unsubscribe link | Resend's own link arrived in each email | Its landing page, and the mail app's own Unsubscribe button, are still to be checked |
+| Unsubscribe link | Resend's own link arrived in each email, and the phone's mail app shows its own **Unsubscribe** at the top | What pressing each one does is still to be checked |
+| Dark mode, on the phone | One mail app turns the whole email dark and stays readable; another keeps the white page but turns links pale blue, hard to read on white | The layout sets its own link and button colours, light and dark; check both apps in part A |
+| Sender picture | A plain letter or a generic building | Optional, later |
 
 All three went to the inbox (the Gmail copies labelled Updates), the cards look right in Apple Mail, and each person got their own content (Zeeshan, 2026-12-29).
 The test contacts, values and segment are deleted; a sent Broadcast can't be, so one line stays in Resend's history.
