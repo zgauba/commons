@@ -23,8 +23,8 @@ begin
          perform set_config('s88.k', (coalesce(nullif(current_setting('s88.k', true), ''), '0')::int + 1)::text, true); end $b$ $f$,
     $f$create function @u(i int) returns uuid language sql immutable as $b$ select ('00000000-0000-4000-8000-000000098' || lpad(i::text, 3, '0'))::uuid $b$ $f$,
     $f$create function @mail(i int) returns text language sql immutable as $b$ select 'u' || i || chr(64) || 's88.test' $b$ $f$,
-    -- the local time in both test communities, today's UTC date; an open run moves along
-    $f$create function @clock(t time) returns void language plpgsql as $b$ declare o interval := (now() at time zone 'UTC')::time - t; z text; old text := (select tz from jc_communities where id = 'testville98'); begin
+    -- the local time in both test communities, on today's UTC date or p_plus days later; an open run moves along
+    $f$create function @clock(t time, p_plus int default 0) returns void language plpgsql as $b$ declare o interval := (now() at time zone 'UTC')::time - t - p_plus * interval '24 hours'; z text; old text := (select tz from jc_communities where id = 'testville98'); begin
          z := '<s88>' || case when o < interval '0' then '-' else '+' end || to_char(case when o < interval '0' then -o else o end, 'HH24:MI:SS');
          update jc_communities set tz = z where id like 'testville98%';
          update jc_digest_runs set tz = z where tz = old; end $b$ $f$,
@@ -72,7 +72,7 @@ begin
          return (select coalesce(string_agg(split_part(x ->> 'address', chr(64), 1), ' ' order by x ->> 'address'), '') from jsonb_array_elements(v -> 'readers') x); end $b$ $f$,
     -- a whole morning. Returns who was handed over, or why nothing started
     $f$create function @morning(p_result text default 'sent') returns text language plpgsql as $b$ declare v jsonb := @start(); s text; begin
-         if v ->> 'run' is null then return v ->> 'why'; end if;
+         if v ->> 'run' is null then return coalesce(v ->> 'why', v::text); end if;
          s := @hand();
          if (@check() ->> 'go')::boolean then perform @result('daily', p_result); if @open() is not null and (select stage from jc_digest_runs where id = @open()) = 'sending' then perform @result('weekly', p_result); end if; end if;
          perform @emptied(); return s; end $b$ $f$,
@@ -238,31 +238,47 @@ begin
   update jc_digest_prefs set confirmed_at = now() + interval '1 second' where user_id = pg_temp.s88_u(22);
   perform pg_temp.s88_t('G53 confirmed since: not yet known', (pg_temp.s88_q(pg_temp.s88_u(22), 'jc_digest_get()') ? 'queued')::text, 'false');
   -- a place comes free: off, a pause
-  perform pg_temp.s88_q(pg_temp.s88_u(3), 'jc_digest_off()'); update jc_digest_prefs set paused = 'reported' where user_id = pg_temp.s88_u(4); perform jc_private.digest_let_in();
+  perform pg_temp.s88_q(pg_temp.s88_u(3), 'jc_digest_off()'); update jc_digest_prefs set paused = 'reported' where user_id = pg_temp.s88_u(4); perform jc_private.digest_let_in(current_date);
   perform pg_temp.s88_t('G54 the next two', (select string_agg(right(user_id::text, 2), ' ' order by user_id) from jc_digest_prefs where let_in_at is null), '04 22 24 25');
-  update jc_digest_prefs set paused = null where true; perform jc_private.digest_let_in();
+  update jc_digest_prefs set paused = null where true; perform jc_private.digest_let_in(current_date);
   perform pg_temp.s88_t('G55 back from a pause, but it is full; the others stay', (select string_agg(right(user_id::text, 2), ' ' order by user_id) from jc_digest_prefs where let_in_at is null), '04 22 24 25');
   -- 20 daily and a weekly one: full on every day
-  perform pg_temp.s88_clear(); for i in 1..20 loop perform pg_temp.s88_reader(i, a, 'daily', false); end loop; perform pg_temp.s88_reader(21, a, 'weekly', false); perform jc_private.digest_let_in();
+  perform pg_temp.s88_clear(); for i in 1..20 loop perform pg_temp.s88_reader(i, a, 'daily', false); end loop; perform pg_temp.s88_reader(21, a, 'weekly', false); perform jc_private.digest_let_in(current_date);
   perform pg_temp.s88_t('G56 no room for a weekly one', pg_temp.s88_in() || ' ' || coalesce(pg_temp.s88_pref(21) ->> 'let_in_at', 'waits'), '20 waits');
   -- 140 weekly: 20 a day, all in; a daily one doesn't fit, and doesn't stop the weekly one after them
-  perform pg_temp.s88_clear(); for i in 1..90 loop perform pg_temp.s88_reader(i, a, 'weekly', false); end loop; for i in 101..150 loop perform pg_temp.s88_reader(i, b, 'weekly', false); end loop; perform jc_private.digest_let_in();
+  perform pg_temp.s88_clear(); for i in 1..90 loop perform pg_temp.s88_reader(i, a, 'weekly', false); end loop; for i in 101..150 loop perform pg_temp.s88_reader(i, b, 'weekly', false); end loop; perform jc_private.digest_let_in(current_date);
   perform pg_temp.s88_t('G57 140 weekly', pg_temp.s88_in()::text, '140');
-  delete from jc_digest_prefs where user_id = pg_temp.s88_u(1); perform pg_temp.s88_reader(151, a, 'daily', false); perform pg_temp.s88_reader(152, a, 'weekly', false); perform jc_private.digest_let_in();
+  delete from jc_digest_prefs where user_id = pg_temp.s88_u(1); perform pg_temp.s88_reader(151, a, 'daily', false); perform pg_temp.s88_reader(152, a, 'weekly', false); perform jc_private.digest_let_in(current_date);
   perform pg_temp.s88_t('G58 the one after fits', concat_ws(' ', coalesce(pg_temp.s88_pref(151) ->> 'let_in_how', 'waits'), pg_temp.s88_pref(152) ->> 'let_in_how'), 'waits weekly');
   -- Weekly to Daily gives the place up; Daily to Weekly keeps it
-  update jc_digest_prefs set how = 'daily' where user_id = pg_temp.s88_u(2); perform jc_private.digest_let_in();
+  update jc_digest_prefs set how = 'daily' where user_id = pg_temp.s88_u(2); perform jc_private.digest_let_in(current_date);
   perform pg_temp.s88_t('G59 Weekly to Daily', coalesce(pg_temp.s88_pref(2) ->> 'let_in_how', 'waits'), 'waits');
-  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform jc_private.digest_let_in(); update jc_digest_prefs set how = 'weekly' where true; perform jc_private.digest_let_in();
+  e := pg_temp.s88_pref(2) ->> 'weekly_day'; for i in 153..159 loop perform pg_temp.s88_reader(i, a, 'weekly', false); update jc_digest_prefs set weekly_day = e::int where user_id = pg_temp.s88_u(i); end loop; perform jc_private.digest_let_in(current_date);
+  perform pg_temp.s88_t('G59 the next one took it', (select count(*)::text from jc_digest_prefs where user_id between pg_temp.s88_u(153) and pg_temp.s88_u(159) and let_in_at is not null), '1');
+  update jc_communities set digest_on = false where id = b; perform jc_private.digest_let_in(current_date);
+  perform pg_temp.s88_t('G59 a community switched off frees its places', (select count(*)::text from jc_digest_prefs where community_id = b and let_in_at is not null), '0');
+  -- given up at once, also when it is over before the next morning
+  perform pg_temp.s88_clear(); for i in 1..2 loop perform pg_temp.s88_reader(i, a, 'weekly', false); end loop; perform jc_private.digest_let_in(current_date);
+  update jc_digest_prefs set paused = 'bounced' where user_id = pg_temp.s88_u(1); update jc_digest_prefs set paused = null where true;
+  update jc_digest_prefs set how = 'daily' where user_id = pg_temp.s88_u(2); update jc_digest_prefs set how = 'weekly' where true;
+  perform pg_temp.s88_t('G59 a short pause, or Daily for an hour', pg_temp.s88_in()::text, '0');
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform jc_private.digest_let_in(current_date); update jc_digest_prefs set how = 'weekly' where true; perform jc_private.digest_let_in(current_date);
   perform pg_temp.s88_t('G60 Daily to Weekly', pg_temp.s88_pref(1) ->> 'let_in_how', 'weekly');
   -- the steps: the limit on a morning, by how many came before it. Those without an email don't count
   for r in select * from (values (1, 20), (14, 20), (15, 40), (21, 40), (22, 80), (28, 80), (29, null)) x(morning, want) loop
     delete from jc_digest_runs where true; perform pg_temp.s88_past(r.morning - 1);
     insert into jc_digest_runs (day, tz, stage, failed, nothing) select date '2021-01-01' + g, 'past', 'done', 3, 3 from generate_series(1, 30) g;
-    perform pg_temp.s88_t('G61 morning ' || r.morning, jc_private.digest_limit()::text, r.want::text);
+    perform pg_temp.s88_t('G61 morning ' || r.morning, jc_private.digest_limit(current_date)::text, r.want::text);
   end loop;
+  -- the first run of a morning doesn't lift the limit for the second time zone's
+  delete from jc_digest_runs where true; perform pg_temp.s88_past(13); insert into jc_digest_runs (day, tz, stage, sent) values (current_date, 'here', 'done', 5);
+  perform pg_temp.s88_t('G61 the same morning', jc_private.digest_limit(current_date)::text || ' ' || jc_private.digest_limit(current_date + 1), '20 40');
+  perform pg_temp.s88_clear(); for i in 1..25 loop perform pg_temp.s88_reader(i, a, 'daily', false); end loop; insert into jc_digest_runs (day, tz, stage, sent) values ((now() at time zone 'UTC')::date, 'here', 'done', 5);
+  perform pg_temp.s88_t('G61 two time zones share a morning''s room', pg_temp.s88_start() ->> 'readers', '15');
   perform pg_temp.s88_clear(); perform pg_temp.s88_past(28); for i in 1..90 loop perform pg_temp.s88_reader(i, a, 'daily', false); end loop;
   perform pg_temp.s88_t('G62 no limit any more', pg_temp.s88_start() ->> 'readers', '90');
+  update jc_digest_prefs set let_in_at = null, let_in_how = null where user_id = pg_temp.s88_u(1); update jc_digest_runs set started_at = now() where stage <> 'done';
+  perform pg_temp.s88_t('G62 and nobody is told to wait', (pg_temp.s88_q(pg_temp.s88_u(1), 'jc_digest_get()') ? 'queued')::text, 'false');
   -- 18 whose morning it is, 5 second tries: two of them fit
   perform pg_temp.s88_clear(); for i in 1..23 loop perform pg_temp.s88_reader(i, a, 'weekly', false); perform pg_temp.s88_own(i, case when i <= 5 then -1 else 0 end); end loop;
   e := pg_temp.s88_start() ->> 'readers';
@@ -332,8 +348,8 @@ begin
   perform pg_temp.s88_q(pg_temp.s88_u(2), 'jc_digest_off()'); delete from jc_accounts where user_id = pg_temp.s88_u(3); update jc_digest_prefs set paused = 'reported' where user_id = pg_temp.s88_u(4);
   update auth.users set email = 'new5' || chr(64) || 's88.test' where id = pg_temp.s88_u(5); update jc_digest_prefs set how = 'weekly' where user_id = pg_temp.s88_u(6);
   v := pg_temp.s88_check();
-  perform pg_temp.s88_t('G100 yes, and who is out', v::text, '{"go": true, "out": ["c2", "c3", "c4", "c5", "c6", "c7", "c8"], "readers": 2}'::jsonb::text);
-  perform pg_temp.s88_t('G101 asked again', pg_temp.s88_check()::text, '{"go": false, "out": [], "why": "stage", "readers": 0}'::jsonb::text);
+  perform pg_temp.s88_t('G100 yes, and who is out', v::text, jsonb_build_object('go', true, 'out', '["c2", "c3", "c4", "c5", "c6", "c7", "c8"]'::jsonb, 'readers', 2, 'unanswered', jsonb_build_array(pg_temp.s88_item(7) ->> 'id'))::text);
+  perform pg_temp.s88_t('G101 asked again', pg_temp.s88_check()::text, '{"go": false, "out": [], "why": "stage", "readers": 0, "unanswered": []}'::jsonb::text);
   perform pg_temp.s88_t('G102 nobody more is handed over', pg_temp.s88_give() ->> 'why', 'stage');
   perform pg_temp.s88_t('G103 two failures: never answered, failed. Leaving is none', pg_temp.s88_nums(), '0 sent 2 failed 0 nothing sending');
   perform pg_temp.s88_t('G104 off or deleted: to delete at Resend', (select string_agg(x, ' ' order by x) from jsonb_array_elements_text(pg_temp.s88_srv('jc_digest_contacts_due(100)')) x), 'c2 c3 c4 c5');
@@ -353,6 +369,55 @@ begin
   end loop;
   perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_start(); perform pg_temp.s88_hand(); perform pg_temp.s88_clock('11:59');
   perform pg_temp.s88_t('G110 11:59 is in time', pg_temp.s88_check() ->> 'go', 'true');
+
+  -- a new address, confirmed before the contact with the old one was deleted: that contact is never used again
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform jc_private.digest_contact_save(pg_temp.s88_u(1), 'oldmail', now() - interval '2 days');
+  perform pg_temp.s88_reader(2, a, 'daily'); perform jc_private.digest_contact_save(pg_temp.s88_u(2), 'fine2', now()); perform pg_temp.s88_start();
+  update jc_digest_prefs set confirmed_at = now() - interval '1 minute' where user_id = pg_temp.s88_u(1); v := pg_temp.s88_give();
+  perform pg_temp.s88_t('G180 not handed over', (select string_agg(coalesce(x ->> 'contact', 'none'), ' ' order by x ->> 'address') from jsonb_array_elements(v -> 'readers') x), 'none fine2');
+  perform pg_temp.s88_answer(1, 'ready', 'new1'); perform pg_temp.s88_answer(2, 'ready', 'fine2');
+  perform pg_temp.s88_t('G180 and still to be deleted', (pg_temp.s88_check() - 'unanswered')::text || ' ' || pg_temp.s88_srv('jc_digest_contacts_due(100)')::text, '{"go": true, "out": [], "readers": 2} ["oldmail"]');
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform jc_private.digest_contact_save(pg_temp.s88_u(1), 'oldmail', now() - interval '2 days'); update jc_digest_prefs set confirmed_at = now() - interval '1 minute' where true;
+  perform pg_temp.s88_start(); perform pg_temp.s88_t('G180 nor listed at the start', pg_temp.s88_item(1) ->> 'contact_id', null);
+  -- ids of two readers mixed up: neither gets an email, and both contacts are taken out and emptied. 3 is fine; 4's contact belongs to 6, whose morning it isn't
+  perform pg_temp.s88_clear(); for i in 1..4 loop perform pg_temp.s88_reader(i, a, 'daily'); perform jc_private.digest_contact_save(pg_temp.s88_u(i), 'm' || i, now()); end loop;
+  perform pg_temp.s88_reader(6, a, 'weekly'); perform jc_private.digest_contact_save(pg_temp.s88_u(6), 'm6', now()); perform pg_temp.s88_own(6, 3); perform pg_temp.s88_start(); perform pg_temp.s88_give();
+  perform pg_temp.s88_answer(1, 'ready', 'm2'); perform pg_temp.s88_answer(2, 'ready', 'm1'); perform pg_temp.s88_answer(3, 'ready', 'm3'); perform pg_temp.s88_answer(4, 'ready', 'm6');
+  perform pg_temp.s88_t('G181 mixed up', (pg_temp.s88_check() - 'unanswered')::text || ' ' || pg_temp.s88_nums(), '{"go": true, "out": ["m1", "m2", "m4", "m6"], "readers": 1} 0 sent 3 failed 0 nothing sending');
+  perform pg_temp.s88_t('G181 every contact is still its own reader''s', (select string_agg(contact_id || right(user_id::text, 1), ' ' order by contact_id) from jc_digest_contacts), 'm11 m22 m33 m44 m66');
+  perform pg_temp.s88_result('daily', 'sent'); v := pg_temp.s88_srv(format('jc_digest_run_emptied(%s, null)', pg_temp.s88_open()));
+  perform pg_temp.s88_t('G181 emptied: every one that may hold any', (select string_agg(distinct x ->> 'contact', ' ' order by x ->> 'contact') from jsonb_array_elements(v -> 'left') x), 'm1 m2 m3 m6');
+  -- an answer that comes after the last check, with another contact than Commons knew: it is emptied too
+  perform pg_temp.s88_clear(); for i in 1..2 loop perform pg_temp.s88_reader(i, a, 'daily'); perform jc_private.digest_contact_save(pg_temp.s88_u(i), 'n' || i, now()); end loop;
+  perform pg_temp.s88_start(); perform pg_temp.s88_give(); perform pg_temp.s88_answer(2, 'ready', 'n2');
+  perform pg_temp.s88_t('G182 the check names who was never answered', pg_temp.s88_check() ->> 'unanswered', jsonb_build_array(pg_temp.s88_item(1) ->> 'id')::text); perform pg_temp.s88_result('daily', 'sent');
+  delete from jc_digest_contacts where contact_id = 'n1';                       -- gone at Resend: the sender made another, and died before it could say so
+  v := pg_temp.s88_srv(format('jc_digest_run_emptied(%s, null)', pg_temp.s88_open()));
+  perform pg_temp.s88_t('G182 not taken for emptied', (select x ->> 'answered' from jsonb_array_elements(v -> 'left') x where x ->> 'contact' = 'n1'), 'false');
+  perform pg_temp.s88_srv(format('jc_digest_run_emptied(%s, %L)', pg_temp.s88_open(), jsonb_build_array(jsonb_build_object('id', pg_temp.s88_item(1) ->> 'id', 'result', 'gone')))); perform pg_temp.s88_answer(1, 'ready', 'n9');
+  perform pg_temp.s88_t('G182 a late answer after all', concat_ws(' ', pg_temp.s88_item(1) ->> 'contact_id', pg_temp.s88_item(1) ->> 'holds', pg_temp.s88_item(1) ->> 'state', pg_temp.s88_nums()), 'n9 true over 1 sent 1 failed 0 nothing emptying');
+  -- one failure counts once, whatever is said about it afterwards
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_start(); perform pg_temp.s88_give(); perform pg_temp.s88_answer(1, 'failed', null); perform pg_temp.s88_answer(1, 'failed', 'x1'); perform pg_temp.s88_answer(1, 'ready', 'x1');
+  perform pg_temp.s88_t('G183 failed, three times over', concat_ws(' ', pg_temp.s88_nums(), pg_temp.s88_item(1) ->> 'contact_id', pg_temp.s88_item(1) ->> 'state'), '0 sent 1 failed 0 nothing handing x1 over');
+  -- held while it is being sent: no second yes, what happened is still recorded, and it is still emptied
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_start(); perform pg_temp.s88_hand(); perform pg_temp.s88_check(); perform jc_private.digest_hold('by_hand'); update jc_communities set digest_on = false where id like 'testville98%';
+  perform pg_temp.s88_t('G184 held while sending', concat_ws(' ', pg_temp.s88_check() ->> 'go', pg_temp.s88_result('daily', 'sent')::text, pg_temp.s88_emptied() ->> 'finished', pg_temp.s88_start() ->> 'why'), 'false 1 true off');
+  -- Weekly, a Daily morning on the own day, Weekly again: no weekly one the next morning
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'weekly'); perform pg_temp.s88_own(1, 0); update jc_digest_prefs set how = 'daily' where true; f := pg_temp.s88_morning();
+  update jc_digest_prefs set how = 'weekly' where true; perform pg_temp.s88_night();
+  perform pg_temp.s88_t('G185 Daily on the own day', f || ' ' || pg_temp.s88_morning(), 'u1 nobody');
+  -- the community's time zone is changed after today's run
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_morning(); update jc_communities set tz = replace(tz, 's88', 't88') where id like 'testville98%';
+  perform pg_temp.s88_t('G186 another time zone, the same day', pg_temp.s88_start() ->> 'why', 'nobody');
+  -- the local date counts, not UTC's: there it is tomorrow, or still yesterday
+  for r in select * from (values (1, 'u1 u3'), (-1, 'u2 u3')) x(plus, want) loop
+    perform pg_temp.s88_clear(); for i in 1..3 loop perform pg_temp.s88_reader(i, a, case i when 3 then 'daily' else 'weekly' end); end loop; perform pg_temp.s88_own(1, 1); perform pg_temp.s88_own(2, -1); perform pg_temp.s88_clock('09:30', r.plus);
+    f := pg_temp.s88_morning();
+    perform pg_temp.s88_t('G186 the local date ' || r.plus, f || ' ' || (coalesce((select day from jc_digest_runs) - (now() at time zone 'UTC')::date, 0)), r.want || ' ' || r.plus);
+  end loop;
+  -- two at once can't break each other off: the settings row is locked before the list's, as Off does
+  select prosrc into e from pg_proc where oid = 'public.jc_digest_run_answers(bigint,jsonb)'::regprocedure; select prosrc into f from pg_proc where oid = 'public.jc_digest_run_give(bigint,int)'::regprocedure;
+  perform pg_temp.s88_t('G186 the order of the locks', (position('for no key update' in e) between 1 and position('read_at is not null for update' in e))::text || ' ' || (position('for no key update' in f) between 1 and position('update jc_digest_run_readers' in f)), 'true true');
 
   -- ================= row 12: what happened =================
   perform pg_temp.s88_clear(); for i in 1..4 loop perform pg_temp.s88_reader(i, a, case when i <= 2 then 'daily' else 'weekly' end); end loop; perform pg_temp.s88_own(3, 0); perform pg_temp.s88_own(4, 0);
@@ -425,6 +490,12 @@ begin
     end if;
     if r.how = 'deleted' then insert into jc_accounts (user_id, community_id, display_name) values (u, a, 'S88name5'); end if;
   end loop;
+  -- gone during a run, and the run finished: nowhere in the digest's tables
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_reader(5, a, 'daily'); perform pg_temp.s88_start(); perform pg_temp.s88_hand(); perform pg_temp.s88_check(); u := pg_temp.s88_u(5); delete from jc_accounts where user_id = u;
+  perform pg_temp.s88_result('daily', 'sent'); perform pg_temp.s88_emptied();
+  select string_agg(t.x, ', ') into e from (select c.relname as x, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from public.%I y where y::text like any (array[%L, %L, %L])', c.relname, '%' || u || '%', '%' || pg_temp.s88_mail(5) || '%', '%' || jc_private.digest_fp(u, pg_temp.s88_mail(5)) || '%'), false, true, '')))[1]::text::int as n
+     from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname like 'jc\_digest%') t where t.n > 0;
+  perform pg_temp.s88_t('G151 searched everywhere', concat_ws(' ', e, pg_temp.s88_nums()), '2 sent 0 failed 0 nothing done');
   perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_reader(2, a, 'weekly'); perform pg_temp.s88_own(2, 0); perform pg_temp.s88_morning();
   perform pg_temp.s88_t('G152 after a run: numbers only', (select count(*) from jc_digest_run_readers) || ' ' || pg_temp.s88_nums(), '0 2 sent 0 failed 0 nothing done');
   perform pg_temp.s88_t('G153 nobody in them', (select count(*)::text from (select x::text as s from jc_digest_runs x union all select y::text from jc_digest_counts y) z where s ~ '00000000-0000-4000-8000|s88\.test'), '0');
@@ -436,9 +507,21 @@ begin
 
   -- ================= row 15: bounces against what was sent =================
   for r in select * from (values ('bounced', 3, 0, 'bounces'), ('bounced', 3, 100, 'bounces'), ('bounced', 3, 101, ''), ('bounced', 4, 101, 'bounces'), ('reported', 2, 1000, 'report reports')) x(what, times, sent, want) loop
-    perform pg_temp.s88_clear(); insert into jc_digest_runs (day, tz, stage, sent, started_at) values (current_date - 3, 'x', 'done', r.sent, now() - interval '3 days'), (current_date - 45, 'x', 'done', 5000, now() - interval '45 days');
+    perform pg_temp.s88_clear(); insert into jc_digest_runs (day, tz, stage, sent, started_at) values (current_date - 7, 'x', 'done', r.sent, now() - interval '7 days'), (current_date - 45, 'x', 'done', 5000, now() - interval '45 days');
     for i in 1..r.times loop perform pg_temp.s88_srv(format('jc_digest_mail(%L, %L, %L, now() - interval ''%s days'')', 'm' || i, 'nobody' || chr(64) || 's88.test', r.what, 6 - i)); end loop;
     perform pg_temp.s88_t(format('G160 %s %s of %s', r.times, r.what, r.sent), pg_temp.s88_alarms() || ' ' || jc_private.digest_held(), r.want || ' ' || (r.want <> '')::text);
+  end loop;
+
+  -- as it really goes: this morning's emails, and three bounces minutes later; also before the sender has said that they went out
+  perform pg_temp.s88_clear(); insert into jc_digest_runs (day, tz, stage, sent, started_at) values (current_date, 'x', 'done', 1000, now() - interval '10 minutes');
+  for i in 1..3 loop perform pg_temp.s88_srv(format('jc_digest_mail(%L, %L, ''bounced'', now())', 'm' || i, 'nobody' || chr(64) || 's88.test')); end loop;
+  perform pg_temp.s88_t('G161 3 of this morning''s 1,000', pg_temp.s88_alarms(), '');
+  for r in select * from (values (101, ''), (100, 'bounces')) x(readers, want) loop
+    perform pg_temp.s88_clear(); perform pg_temp.s88_past(28); update jc_digest_runs set started_at = now() - interval '40 days' where true;
+    for i in 1..r.readers loop perform pg_temp.s88_reader(200 + i, a, 'daily'); end loop; perform pg_temp.s88_start();
+    update jc_digest_run_readers set state = 'ready' where true; update jc_digest_runs set stage = 'sending' where stage = 'handing';
+    for i in 1..3 loop perform pg_temp.s88_srv(format('jc_digest_mail(%L, %L, ''bounced'', now())', 'm' || i, 'nobody' || chr(64) || 's88.test')); end loop;
+    perform pg_temp.s88_t('G161 while sending to ' || r.readers, pg_temp.s88_alarms(), r.want);
   end loop;
 
   -- ================= row 1 again: after all of that, nothing is waiting to go out =================

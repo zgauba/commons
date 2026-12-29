@@ -5,15 +5,15 @@
 -- 1. jc_digest_prefs: weekly_day (0 = Sunday), weekly_on (the last own day dealt with; at first the date the day was given), daily_at (the last daily
 --    email's moment), let_in_at / let_in_how (the place under the slow start). Trigger jc_digest_prefs_day gives the day, whoever writes.
 --    jc_digest_runs: one morning, numbers only. jc_digest_run_readers: the open run's list, no content and no address; deleted when the run finishes.
--- 2. jc_private.digest_limit(), digest_let_in(), digest_due(tz, day), digest_run_why(tz, day), digest_run_still(user, how): the rules.
+-- 2. jc_private.digest_limit(day), digest_let_in(day), digest_due(tz, day), digest_run_why(tz, day), digest_run_still(user, how): the rules.
 -- 3. service_role only, in this order:
 --    jc_digest_run_start() → {"run": id, "readers": n} | {"run": null, "why": off | held | early | late | already | nobody}
 --                            | {"run": null, "why": "not_finished", "open": id, "stage": handing | sending | emptying}
 --    jc_digest_run_give(run, limit) → {"readers": [{"id", "address", "contact", "how", "lang", "day", "code", "sections"}], "left": n[, "why"]}. 50 at most
 --    jc_digest_run_answers(run, [{"id", "result": ready | failed, "contact"}]) → how many are ready by this call
---    jc_digest_run_check(run) → {"go", "readers": n, "out": [contacts to take out first][, "why"]}. Yes once
+--    jc_digest_run_check(run) → {"go", "readers": n, "out": [contacts to take out first], "unanswered": [ids][, "why"]}. Yes once
 --    jc_digest_run_result(run, how, lang or null for both, sent | failed | unknown) → for how many readers
---    jc_digest_run_emptied(run, [{"id", "result": emptied | gone | failed}] or null) → {"finished", "left": [{"id", "contact"}]}. 100 at most
+--    jc_digest_run_emptied(run, [{"id", "result": emptied | gone | failed}] or null) → {"finished", "left": [{"id", "contact", "answered"}]}. 100 at most
 --    BAD_RESULTS = nothing changed.
 -- 4. Changed: jc_digest_get (+ day, + queued), jc_digest_mail (three bounces hold from 3% of what was sent), records_retention (+ step i).
 -- Grants: service_role +6, anon and authenticated unchanged. Rollback: tests/sql/rollback/20261229230000_diga4_digest_run.down.sql
@@ -61,6 +61,7 @@ create table public.jc_digest_run_readers (
   read_at      timestamptz,                -- just before the address was read
   built_at     timestamptz,                -- 5 minutes before the sections were built
   holds        boolean not null default false,   -- Resend may hold sections for this one
+  unanswered   boolean not null default false,   -- handed over, and the sender never said what became of it
   tried_at     timestamptz
 );
 create index jc_digest_run_readers_run on public.jc_digest_run_readers (run_id, state);
@@ -81,6 +82,9 @@ language plpgsql security definer set search_path = public, pg_temp
 as $$
 declare v_today date;
 begin
+  -- a pause, or Weekly to Daily, gives the place under the slow start up at once, also when it is over again before the next morning
+  if new.paused is not null or (new.let_in_how = 'weekly' and new.how = 'daily') then new.let_in_at := null; new.let_in_how := null; end if;
+  if new.how <> 'weekly' or new.confirmed_at is null or new.weekly_day is not null then return new; end if;
   perform pg_advisory_xact_lock(hashtext('jc_digest'), hashtext('day'));     -- two at once count one after the other
   select (now() at time zone tz)::date into v_today from jc_communities where id = new.community_id;
   select extract(dow from v_today + g), v_today into new.weekly_day, new.weekly_on
@@ -91,7 +95,7 @@ begin
 end;
 $$;
 create trigger jc_digest_prefs_day before insert or update on public.jc_digest_prefs
-  for each row when (new.how = 'weekly' and new.confirmed_at is not null and new.weekly_day is null) execute function jc_private.digest_day_give();
+  for each row when ((new.how = 'weekly' and new.confirmed_at is not null and new.weekly_day is null) or new.let_in_at is not null) execute function jc_private.digest_day_give();
 
 -- those already confirmed for Weekly, in the order they confirmed: the trigger does it
 do $$
@@ -103,18 +107,18 @@ begin
 end $$;
 
 -- ---------- 3. the rules ----------
--- emails a morning; null = no limit. Only mornings on which one went out count
-create function jc_private.digest_limit() returns int
+-- emails a morning; null = no limit. Only earlier mornings on which one went out count
+create function jc_private.digest_limit(p_day date) returns int
 language sql stable security definer set search_path = public, pg_temp
 as $$
   select case when count(distinct day) < 14 then 20 when count(distinct day) < 21 then 40 when count(distinct day) < 28 then 80 end
-    from jc_digest_runs where sent > 0;
+    from jc_digest_runs where sent > 0 and day < p_day;
 $$;
 
-create function jc_private.digest_let_in() returns void
+create function jc_private.digest_let_in(p_day date) returns void
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare v_limit int := jc_private.digest_limit(); v_load int[]; r record;
+declare v_limit int := jc_private.digest_limit(p_day); v_load int[]; r record;
 begin
   update jc_digest_prefs p set let_in_at = null, let_in_how = null
    where p.let_in_at is not null
@@ -145,7 +149,8 @@ as $$
     cross join lateral (select case when p.how <> 'weekly' then null
                                     when p.weekly_day = extract(dow from p_day) then p_day
                                     when p.weekly_day = extract(dow from p_day - 1) then p_day - 1 end as own_day) w
-   where p.let_in_at is not null and jc_private.digest_state(p.user_id) = 'on' and (p.how = 'daily' or p.weekly_on < w.own_day);
+   where p.let_in_at is not null and jc_private.digest_state(p.user_id) = 'on' and case p.how when 'weekly' then p.weekly_on < w.own_day
+                    else coalesce((p.daily_at at time zone p_tz)::date < p_day, true) end;      -- a community whose time zone changed after today's run
 $$;
 
 -- why a run may not hand over or send now; null = it may
@@ -196,15 +201,16 @@ begin
     if r.at >= time '12:00' then v_why := coalesce(v_why, 'late'); continue; end if;
     if r.ran then v_why := 'already'; continue; end if;
     begin                                                                      -- nobody due: undone, the places given included
-      perform jc_private.digest_let_in();
+      perform jc_private.digest_let_in(r.day);
       insert into jc_digest_runs (day, tz) values (r.day, r.tz) returning id into v_run;
-      v_room := jc_private.digest_limit();
+      v_room := jc_private.digest_limit(r.day);
       -- another time zone's run of the same date used part of the morning
       v_room := v_room - (select coalesce(sum(sent), 0) from jc_digest_runs where day = r.day);
       insert into jc_digest_run_readers (run_id, community_id, user_id, contact_id, how, lang, own_day, turn)
       select v_run, p.community_id, p.user_id, k.contact_id, p.how, p.lang, d.own_day, d.turn
-        from jc_private.digest_due(r.tz, r.day) d join jc_digest_prefs p on p.user_id = d.user_id left join jc_digest_contacts k on k.user_id = p.user_id
-       order by d.turn, p.let_in_at, p.confirmed_at, p.user_id limit case when v_room is not null then greatest(v_room, 0) end;     -- null = no limit; greatest() alone would make it 0
+        from jc_private.digest_due(r.tz, r.day) d join jc_digest_prefs p on p.user_id = d.user_id left join jc_digest_contacts k on k.user_id = p.user_id and jc_private.digest_contact_wanted(k.user_id, k.made_at)
+       order by d.turn, p.let_in_at, p.confirmed_at, p.user_id limit case when v_room is not null then greatest(v_room, 0) end      -- null = no limit; greatest() alone would make it 0
+         for key share of p;                                                   -- turned off this very moment: left out
       get diagnostics v_n = row_count;
       if v_n = 0 then raise exception using errcode = 'JCDG0', message = 'nobody'; end if;
       return jsonb_build_object('run', v_run, 'readers', v_n);
@@ -218,7 +224,7 @@ $$;
 create function public.jc_digest_run_give(p_run bigint, p_limit int) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare o jc_digest_runs; r jc_digest_run_readers; p jc_digest_prefs; v_why text; v_read timestamptz; v_mail text; v jsonb; v_out jsonb := '[]';
+declare o jc_digest_runs; r jc_digest_run_readers; p jc_digest_prefs; v_why text; v_read timestamptz; v_mail text; v_contact text; v jsonb; v_out jsonb := '[]';
 begin
   select * into o from jc_digest_runs where id = p_run and stage = 'handing' for update;
   if not found then return '{"readers": [], "left": 0, "why": "stage"}'; end if;
@@ -227,7 +233,9 @@ begin
     for r in select * from jc_digest_run_readers where run_id = p_run and state = 'waiting' order by turn, id
               limit least(greatest(coalesce(p_limit, 50), 1), 50) loop
       v_read := clock_timestamp() - interval '5 seconds';                      -- before the address is read, and a little early
-      select d.* into p from jc_digest_prefs d where d.user_id = r.user_id;
+      select d.* into p from jc_digest_prefs d where d.user_id = r.user_id for no key update;    -- before the list's row, as Off does
+      -- never one on the list to delete: it can hold an address the reader has left
+      select k.contact_id into v_contact from jc_digest_contacts k where k.user_id = r.user_id and jc_private.digest_contact_wanted(k.user_id, k.made_at);
       select u.email into v_mail from auth.users u where u.id = r.user_id;
       if not jc_private.digest_run_still(r.user_id, r.how) then
         update jc_digest_run_readers set state = 'over' where id = r.id;
@@ -247,8 +255,8 @@ begin
         update jc_digest_prefs set weekly_on = r.own_day where user_id = r.user_id and r.own_day is not null;
         continue;
       end if;
-      update jc_digest_run_readers set state = 'given', holds = true, read_at = v_read, built_at = now() - interval '5 minutes', lang = v ->> 'lang' where id = r.id;
-      v_out := v_out || jsonb_build_object('id', r.id, 'address', v_mail, 'contact', r.contact_id, 'how', r.how, 'lang', v ->> 'lang',
+      update jc_digest_run_readers set state = 'given', holds = true, unanswered = true, contact_id = v_contact, read_at = v_read, built_at = now() - interval '5 minutes', lang = v ->> 'lang' where id = r.id;
+      v_out := v_out || jsonb_build_object('id', r.id, 'address', v_mail, 'contact', v_contact, 'how', r.how, 'lang', v ->> 'lang',
                  'day', case r.how when 'weekly' then p.weekly_day end, 'code', p.link_code, 'sections', v -> 'sections');
     end loop;
   end if;
@@ -260,27 +268,44 @@ $$;
 create function public.jc_digest_run_answers(p_run bigint, p_results jsonb) returns int
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare x record; r jc_digest_run_readers; v_ok boolean; n int := 0;
+declare x record; y record; r jc_digest_run_readers; v_stage text; v_ok boolean; v_owner uuid; v_mixed boolean; v_state text; n int := 0;
 begin
   if jsonb_typeof(p_results) is distinct from 'array' then raise exception 'BAD_RESULTS'; end if;
   if exists (select 1 from jsonb_array_elements(p_results) e
               where jsonb_typeof(e -> 'id') is distinct from 'string' or coalesce(e ->> 'result', '') not in ('ready', 'failed')) then
     raise exception 'BAD_RESULTS';
   end if;
-  perform 1 from jc_digest_runs where id = p_run and stage <> 'done' for update;
+  select stage into v_stage from jc_digest_runs where id = p_run and stage <> 'done' for update;
   if not found then return 0; end if;
+  -- the settings rows first, as Off and a deleted account do: otherwise one of the two could be broken off
+  perform 1 from jc_digest_prefs p
+    where p.user_id in (select q.user_id from jc_digest_run_readers q join jsonb_array_elements(p_results) e on q.id::text = e ->> 'id' or q.contact_id = e ->> 'contact' where q.run_id = p_run
+                        union select k.user_id from jc_digest_contacts k join jsonb_array_elements(p_results) e on k.contact_id = e ->> 'contact')
+    order by p.user_id for no key update;
   for x in select e ->> 'id' as id, e ->> 'result' as result, case jsonb_typeof(e -> 'contact') when 'string' then e ->> 'contact' end as contact
              from jsonb_array_elements(p_results) e loop
     v_ok := coalesce(x.contact ~ '^[A-Za-z0-9_-]{1,100}$', false);
-    select * into r from jc_digest_run_readers where run_id = p_run and id::text = x.id and holds for update;
+    select * into r from jc_digest_run_readers where run_id = p_run and id::text = x.id and read_at is not null for update;
     -- a late answer still tells which contact it is
-    continue when not found or not (r.state = 'given' or (r.state = 'over' and r.contact_id is null and v_ok));
-    if v_ok then perform jc_private.digest_contact_save(r.user_id, x.contact, r.read_at); end if;    -- nobody any more: a contact to delete
-    update jc_digest_run_readers set contact_id = case when v_ok then x.contact else contact_id end,
-           state = case when r.state = 'given' and x.result = 'ready' and v_ok and user_id is not null then 'ready' else 'over' end
-     where id = r.id returning state into r.state;
-    if r.state = 'ready' then n := n + 1;
-    elsif r.user_id is not null and exists (select 1 from jc_digest_runs where id = p_run and stage = 'handing') then
+    continue when not found or not (r.state = 'given' or r.unanswered or (v_ok and x.contact is distinct from r.contact_id));
+    -- an id that is another reader's: the sender mixed them up, and either contact may hold the other's sections. Neither gets an email
+    v_owner := null; v_mixed := false;
+    if v_ok then
+      select k.user_id into v_owner from jc_digest_contacts k where k.contact_id = x.contact and k.user_id <> coalesce(r.user_id, gen_random_uuid()) and jc_private.digest_contact_wanted(k.user_id, k.made_at);
+      v_mixed := v_owner is not null or exists (select 1 from jc_digest_run_readers q where q.run_id = p_run and q.id <> r.id and q.contact_id = x.contact);
+      if not v_mixed then perform jc_private.digest_contact_save(r.user_id, x.contact, r.read_at);    -- nobody any more: a contact to delete
+      elsif v_stage = 'handing' then
+        for y in update jc_digest_run_readers q set state = 'over', holds = true where q.run_id = p_run and q.id <> r.id and q.state <> 'over' and (q.contact_id = x.contact or q.user_id = v_owner)
+                 returning q.community_id loop
+          perform jc_private.digest_run_count(p_run, 'failed', y.community_id, 1);
+        end loop;
+      end if;
+    end if;
+    v_state := case when r.state = 'given' and x.result = 'ready' and v_ok and not v_mixed and r.user_id is not null then 'ready'
+                    when r.state = 'ready' and v_stage <> 'handing' then 'ready' else 'over' end;       -- after the last check nothing changes who is sent to
+    update jc_digest_run_readers set contact_id = case when v_ok then x.contact else contact_id end, state = v_state, holds = true, unanswered = false where id = r.id;
+    if v_state = 'ready' then n := n + (r.state = 'given')::int;
+    elsif r.state in ('given', 'ready') and r.user_id is not null then
       perform jc_private.digest_run_count(p_run, 'failed', r.community_id, 1);
     end if;
   end loop;
@@ -294,7 +319,7 @@ as $$
 declare o jc_digest_runs; v_why text; v_n int; v_go boolean; x record;
 begin
   select * into o from jc_digest_runs where id = p_run and stage = 'handing' for update;
-  if not found then return '{"go": false, "readers": 0, "out": [], "why": "stage"}'; end if;
+  if not found then return '{"go": false, "readers": 0, "out": [], "unanswered": [], "why": "stage"}'; end if;
   v_why := jc_private.digest_run_why(o.tz, o.day);
   -- not theirs any more: no email, and no failure either
   update jc_digest_run_readers r set state = 'over'
@@ -312,7 +337,10 @@ begin
   end loop;
   update jc_digest_runs set stage = case when v_go then 'sending' else 'emptying' end where id = p_run;
   return jsonb_build_object('go', v_go, 'readers', case when v_go then v_n else 0 end,
-           'out', (select coalesce(jsonb_agg(contact_id order by contact_id), '[]') from jc_digest_run_readers where run_id = p_run and holds and state = 'over' and contact_id is not null))
+           'out', (select coalesce(jsonb_agg(z.id order by z.id), '[]') from (
+              select q.contact_id as id from jc_digest_run_readers q where q.run_id = p_run and q.holds and q.state = 'over' and q.contact_id is not null
+              union select k.contact_id from jc_digest_run_readers q join jc_digest_contacts k on k.user_id = q.user_id where q.run_id = p_run and q.holds and q.state = 'over') z),
+           'unanswered', (select coalesce(jsonb_agg(id order by id), '[]') from jc_digest_run_readers where run_id = p_run and holds and unanswered))
          || case when v_go then '{}' else jsonb_build_object('why', v_why) end;
 end;
 $$;
@@ -320,15 +348,16 @@ $$;
 create function public.jc_digest_run_result(p_run bigint, p_how text, p_lang text, p_result text) returns int
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare x record; n int := 0;
+declare x record; n int := 0; v_day date;
 begin
   if p_how is null or p_how not in ('daily', 'weekly') or p_lang not in ('en', 'ar') or p_result is null or p_result not in ('sent', 'failed', 'unknown') then
     raise exception 'BAD_RESULTS';
   end if;
-  perform 1 from jc_digest_runs where id = p_run and stage = 'sending' for update;
+  select day into v_day from jc_digest_runs where id = p_run and stage = 'sending' for update;
   if not found then return 0; end if;
   if p_result <> 'failed' then                                                 -- 'unknown': never again for a weekly reader, the old moment for a daily one
-    update jc_digest_prefs p set weekly_on = coalesce(r.own_day, p.weekly_on), daily_at = case when r.how = 'daily' and p_result = 'sent' then r.built_at else p.daily_at end
+    update jc_digest_prefs p -- a Daily email counts for the own day too: whoever goes back to Weekly gets no second try the next morning
+      set weekly_on = coalesce(r.own_day, case when p.weekly_day is not null then v_day end), daily_at = case when r.how = 'daily' and p_result = 'sent' then r.built_at else p.daily_at end
       from jc_digest_run_readers r where r.run_id = p_run and r.user_id = p.user_id and r.state = 'ready' and r.how = p_how and r.lang = coalesce(p_lang, r.lang);
   end if;
   for x in with f as (update jc_digest_run_readers set state = 'over' where run_id = p_run and state = 'ready' and how = p_how and lang = coalesce(p_lang, lang) returning community_id)
@@ -353,13 +382,14 @@ begin
   end if;
   perform 1 from jc_digest_runs where id = p_run and stage = 'emptying' for update;
   if not found then return jsonb_build_object('finished', exists (select 1 from jc_digest_runs where id = p_run and stage = 'done'), 'left', '[]'::jsonb); end if;
-  update jc_digest_run_readers r set holds = r.holds and e ->> 'result' = 'failed', tried_at = now()
-    from jsonb_array_elements(coalesce(p_results, '[]')) e where r.run_id = p_run and r.id::text = e ->> 'id';
-  -- deleted at Resend meanwhile (jc_digest_contacts_done): nothing left to empty
-  update jc_digest_run_readers r set holds = false
-   where r.run_id = p_run and r.holds and r.contact_id is not null and not exists (select 1 from jc_digest_contacts k where k.contact_id = r.contact_id);
-  select jsonb_agg(jsonb_build_object('id', l.id, 'contact', l.contact_id)) into v_left
-    from (select id, contact_id from jc_digest_run_readers where run_id = p_run and holds order by tried_at nulls first, id limit 100) l;
+  update jc_digest_run_readers r
+     set holds = not z.done and (r.unanswered or r.contact_id is null or exists (select 1 from jc_digest_contacts k where k.contact_id = r.contact_id)),    -- deleted at Resend meanwhile: nothing left to empty
+         tried_at = case when z.told then now() else r.tried_at end
+    from (select q.id, count(e) > 0 as told, coalesce(bool_and(e ->> 'result' <> 'failed'), false) as done
+            from jc_digest_run_readers q left join jsonb_array_elements(coalesce(p_results, '[]')) e on q.id::text = e ->> 'id' where q.run_id = p_run and q.holds group by q.id) z
+   where r.id = z.id;
+  select jsonb_agg(jsonb_build_object('id', l.id, 'contact', l.contact_id, 'answered', not l.unanswered)) into v_left
+    from (select id, contact_id, unanswered from jc_digest_run_readers where run_id = p_run and holds order by tried_at nulls first, id limit 100) l;
   if v_left is null then
     delete from jc_digest_run_readers where run_id = p_run;
     update jc_digest_runs set stage = 'done', finished_at = now() where id = p_run;
@@ -387,7 +417,7 @@ begin
                    from jc_private.digest_sections(v_user, v_comm) s where s.offered))
     || case when p.how = 'weekly' and p.confirmed_at is not null then jsonb_build_object('day', p.weekly_day) else '{}' end                  -- DIG-a4: 0 = Sunday
     -- DIG-a4: a run has started since they confirmed, and there was no room
-    || case when v_state = 'on' and p.let_in_at is null and exists (select 1 from jc_digest_runs r where r.started_at > p.confirmed_at)
+    || case when v_state = 'on' and p.let_in_at is null and jc_private.digest_limit(current_date) is not null and exists (select 1 from jc_digest_runs r where r.started_at > p.confirmed_at)
             then jsonb_build_object('queued', true) else '{}' end;
 end;
 $$;
@@ -418,8 +448,9 @@ begin
           select 1 from jc_digest_mail_events f join jc_digest_mail_events e on e.what = 'bounced' and e.at between f.at and f.at + interval '30 days'
            where f.what = 'bounced' and f.at between v_at - interval '30 days' and v_at
            group by f.id, f.at having count(*) >= 3
-             -- DIG-a4: and at least 3% of what was sent in those 30 days
-             and count(*) * 100 >= 3 * (select coalesce(sum(s.sent), 0) from jc_digest_runs s where s.started_at between f.at and f.at + interval '30 days')) then
+             -- DIG-a4: and at least 3% of what was sent in the 30 days up to the last of them: an email goes out before it bounces. While a run is sending, its readers count
+             and count(*) * 100 >= 3 * (select coalesce(sum(s.sent + case s.stage when 'sending' then (select count(*) from jc_digest_run_readers q where q.run_id = s.id and q.state = 'ready') else 0 end), 0)
+                                          from jc_digest_runs s where s.started_at between max(e.at) - interval '30 days' and max(e.at))) then
         perform jc_private.digest_hold('bounces');
       end if;
     exception when others then
@@ -541,7 +572,7 @@ begin
 end;
 $function$;
 
-revoke execute on function jc_private.digest_day_give(), jc_private.digest_limit(), jc_private.digest_let_in(), jc_private.digest_due(text, date),
+revoke execute on function jc_private.digest_day_give(), jc_private.digest_limit(date), jc_private.digest_let_in(date), jc_private.digest_due(text, date),
   jc_private.digest_run_why(text, date), jc_private.digest_run_still(uuid, text), jc_private.digest_run_count(bigint, text, text, int),
   public.jc_digest_run_start(), public.jc_digest_run_give(bigint, int), public.jc_digest_run_answers(bigint, jsonb), public.jc_digest_run_check(bigint),
   public.jc_digest_run_result(bigint, text, text, text), public.jc_digest_run_emptied(bigint, jsonb)

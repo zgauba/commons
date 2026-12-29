@@ -169,7 +169,7 @@ $function$;
 drop trigger jc_digest_prefs_day on public.jc_digest_prefs;
 drop function public.jc_digest_run_start(), public.jc_digest_run_give(bigint, int), public.jc_digest_run_answers(bigint, jsonb), public.jc_digest_run_check(bigint),
   public.jc_digest_run_result(bigint, text, text, text), public.jc_digest_run_emptied(bigint, jsonb),
-  jc_private.digest_day_give(), jc_private.digest_limit(), jc_private.digest_let_in(), jc_private.digest_due(text, date), jc_private.digest_run_why(text, date),
+  jc_private.digest_day_give(), jc_private.digest_limit(date), jc_private.digest_let_in(date), jc_private.digest_due(text, date), jc_private.digest_run_why(text, date),
   jc_private.digest_run_still(uuid, text), jc_private.digest_run_count(bigint, text, text, int);
 drop table public.jc_digest_run_readers, public.jc_digest_runs;
 
