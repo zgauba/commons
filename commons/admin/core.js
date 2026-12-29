@@ -30,6 +30,8 @@ var OPEN_REQUESTS = new URLSearchParams(location.search).get("open") === "reques
 var OPEN_ADMINS = new URLSearchParams(location.search).get("open") === "admins";
 /* NTF-c: ?open=health (the organizers' notifications) opens App Health, for a community admin */
 var OPEN_HEALTH = new URLSearchParams(location.search).get("open") === "health";
+/* NTF-d: ?open=households (someone asks to join a full home) opens Households, where the request waits; same rule */
+var OPEN_HOUSEHOLDS = new URLSearchParams(location.search).get("open") === "households";
 if (TO_CATS) location.replace("../cats/?tab=reports");
 /* #eventadmin=<token> — a community admin's grant link for one event (T5.2 PR B): asked, never auto-accepted.
    EAL: the token rides in the fragment like #admininvite= below (no access log, no Referer, never in the sign-in

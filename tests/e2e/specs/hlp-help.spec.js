@@ -104,7 +104,10 @@ test("HCR row 10: the shared fixes are all in, EN + AR", { tag: "@nobrowser" }, 
 test("NTF-a: Help lists every notification with the screen's own words, EN and AR", { tag: "@nobrowser" }, () => {
   const src = fs.readFileSync(path.join(ROOT, "assets/push.js"), "utf8").split("var JC_PUSH_MODULES = [")[1].split("\n];")[0];
   const kinds = [...src.matchAll(/\{ k: "([a-z_]+)"(, org: true)?/g)];
-  expect(kinds).toHaveLength(26);
+  expect(kinds).toHaveLength(27);
+  // Help waits for launch (Zeeshan 2026-12-29): a kind may be missing from it only while the launch list names it. Empty this then
+  const later = ["admin_full"], list0 = fs.readFileSync(path.join(ROOT, "../docs/plans/LAUNCH-legal-help.md"), "utf8");
+  for (const k of later) expect(list0, k).toContain("`" + k + "`");
   for (const l of ["en", "ar"]) {
     const list = H.text.notifications[l].sections.find((x) => x.id === "kinds").b;
     const said = list[1][1].flatMap((g) => g[1]);
@@ -113,7 +116,7 @@ test("NTF-a: Help lists every notification with the screen's own words, EN and A
     expect(list[1][1].map((g) => g[0])).toEqual([...src.matchAll(/\{ key: "(\w+)"[^\[]*?(?:title: "(\w+)")?, (?:roles|kinds): \[/g)].map((m) => `{{${m[2] || names[m[1]]}}}:`));
     // whom it is for, where that isn't everyone: Cats volunteers aren't organizers, and Organizer Tools' own are for community admins (NTF-c)
     const only = (k) => (k.startsWith("cat_") ? [" (only for the Cats programme)", " (لبرنامج القطط فقط)"] : k.startsWith("admin_") ? [" (only for community admins)", " (لمشرفي المجتمع فقط)"] : [" (only for organizers)", " (للمنظّمين فقط)"])[l === "en" ? 0 : 1];
-    expect(said).toEqual(kinds.map(([, k, org]) => `{{wp_kind_${k}}}${org ? only(k) : ""}: ${S[l]["wp_when_" + k]}`));
+    expect(said).toEqual(kinds.filter(([, k]) => !later.includes(k)).map(([, k, org]) => `{{wp_kind_${k}}}${org ? only(k) : ""}: ${S[l]["wp_when_" + k]}`));
     expect(JSON.stringify(list), l).toContain('["say","wp_quiet"]');
     for (const [slug, id] of [["bookings", "my-bookings"], ["pets", "missing"], ["marketplace", "my-listings"], ["marketplace", "borrow"],
       ["home", "household"], ["cats", "volunteers"], ["cats", "coordinators"], ["marketplace", "organizers"], ["organizers/community", "health"]])

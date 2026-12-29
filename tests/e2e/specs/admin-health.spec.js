@@ -281,7 +281,7 @@ for (const lang of ["en", "ar"]) {
     const NAMES = { booking: ["Bookings", "الحجوزات"], pet: ["Pets", "الحيوانات الأليفة"], parcel: ["The Community", "المجتمع"], market: ["Marketplace", "السوق"], borrow: ["Borrow", "استعارة"],
       home: ["Your Home", "منزلك"], cat: ["Cats", "القطط"], admin: ["Organizer Tools", "أدوات المنظمين"] };
     const kinds = ORDER.filter((k) => !k.startsWith("event_"));
-    expect(kinds.slice(-8)).toEqual(["home_member", "cat_report", "cat_vet_due", "cat_incident", "admin_pin", "admin_left", "admin_reports", "admin_moderation"]);
+    expect(kinds.slice(-9)).toEqual(["home_member", "cat_report", "cat_vet_due", "cat_incident", "admin_pin", "admin_left", "admin_reports", "admin_moderation", "admin_full"]);
     await openHealth(page, { notices: kinds.map((k, i) => ({ id: 100 + i, kind: "push_failed", created_at: "2026-12-28T05:00:00Z", home: null, detail: { kind: k, error: "42P01" } })) });
     if (lang === "ar") await page.locator("#langBtn").click();
     const at = lang === "en" ? 0 : 1;

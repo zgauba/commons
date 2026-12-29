@@ -229,7 +229,7 @@ test("organizer to-dos: shown to an Events admin and a community admin, not to a
 test("organizer to-dos: community admin sees it", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["community"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
-  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo", "home_member", "admin_pin", "admin_left", "admin_moderation"]);   // Events only: no listings, no "Reports spiking"
+  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo", "home_member", "admin_pin", "admin_left", "admin_moderation", "admin_full"]);   // Events only: no listings, no "Reports spiking"
 });
 test("organizer to-dos: a Pets admin (not Events) doesn't see it", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["pets"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
@@ -472,6 +472,7 @@ const SAYS = {
     ["Someone left a home", "About 5 minutes after. Not again for the same home until its notice is resolved. At most one an hour."],
     ["Reports spiking", "About 5 minutes after the 5th report about listings within an hour. At most once in 24 hours."],
     ["Unusual Pets moderation", "The morning after 10 or more pets are removed or restored, or 20 or more sightings are hidden or shown again, in 24 hours. Not again until its notice is resolved."],
+    ["Someone asks to join a full home", "About 5 minutes after someone accepts an invite to a home that already has 4 people. At most one every 6 hours: later requests arrive together."],
   ],
   ar: [
     ["فتح التسجيل في فعالية", "بعد فتح التسجيل بنحو 5 دقائق."],
@@ -500,6 +501,7 @@ const SAYS = {
     ["غادر شخص أحد المنازل", "بعد المغادرة بنحو 5 دقائق. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر."],
     ["بلاغات كثيرة", "بعد نحو 5 دقائق من البلاغ الخامس عن إعلانات خلال ساعة. مرة واحدة كل 24 ساعة على الأكثر."],
     ["إشراف غير معتاد على الحيوانات الأليفة", "في الصباح التالي لإزالة أو استعادة 10 حيوانات أو أكثر، أو إخفاء أو إظهار 20 مشاهدة أو أكثر، خلال 24 ساعة. ولا يتكرر حتى يُغلق تنبيهه."],
+    ["طلب انضمام إلى منزل مكتمل", "بعد نحو 5 دقائق من قبول شخص دعوة إلى منزل فيه 4 أفراد. إشعار واحد كل 6 ساعات على الأكثر، والطلبات اللاحقة تصل معاً."],
   ],
 };
 const ALL_MODULES = { modules: ["events", "bookings", "pets", "community", "marketplace", "borrow", "cats"], me: Object.assign({}, MEMBER, { admin_scopes: ["community"] }) };
@@ -521,14 +523,14 @@ for (const lang of ["en", "ar"]) {
     await openApp(page);
     if (lang === "ar") await page.locator("#langBtn").click();
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
-    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification", "2 notifications", "6 notifications", "1 notification", "3 notifications", "4 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد", "إشعاران", "6 إشعارات", "إشعار واحد", "3 إشعارات", "4 إشعارات"]);
+    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification", "2 notifications", "6 notifications", "1 notification", "3 notifications", "5 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد", "إشعاران", "6 إشعارات", "إشعار واحد", "3 إشعارات", "5 إشعارات"]);
     await openGroups(page);
     expect(await listed(page, "#pushInfo")).toEqual(SAYS[lang]);
     await expect(page.locator("#pushInfo .sw, #pushKinds")).toHaveCount(0);              // only to read
     await inOrder(page, ["#pushOn", "#pushQuiet", "#pushInfo"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await page.locator("#pushOn").click();
-    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(26);
+    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(27);
     await expect(page.locator("#pushTog-events")).toBeFocused();
     await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(9);         // still open after Turn On
     await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(9).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
@@ -663,6 +665,8 @@ async function tapSetup(page, scopes, cats) {
     jc_cat_programme: only(prog, { can_edit: coord, areas: [{ id: AREA, name: "Souk", archived: false, stations: 1 }], stations: [], people: [] }),
     jc_cat_register: only(prog, { can_edit: coord, cats }), jc_stray_reports_mine: only(true, []), jc_cat_reports_list: only(prog, []),
     jc_cat_activity: (a) => { asked.push(a); return prog ? { status: 200, body: { items: [INCIDENT], more: false, can_edit: coord } } : { status: 400, body: { message: "NOT_ADMIN" } }; },
+    jc_admin_homes_list: only(scopes.includes("community"), { pending: [{ invite_id: "inv-1", home_id: "h7", requester: "d•••@example.com", created_at: "2026-11-05T12:00:00Z" }],
+      homes: [{ id: "h7", village: "ain-al-maha", type: "villa", building: null, number: "7", lat: 24.53, lng: 54.43, flags: {}, created_at: "2026-11-03T09:00:00Z", members: [] }] }),
   }, { jc_config_get: base.jc_config_get, jc_me_get: base.jc_me_get });
   const stub = await stubBackend(page, { rpc });
   return { calls: stub.calls, asked };
@@ -701,6 +705,10 @@ const LEADS = {
     await expect(page.locator("#caHealth")).toContainText("Overdue since");
     await expect(page.locator("#caAlsoDue button")).toHaveText([/Caramel/]); }],
   "a pin, someone who left, or Pets moderation": [["community"], "admin/?open=health", (page) => expect(page.locator(".fblist li").first()).toContainText("A notification couldn't be queued")],
+  "someone asks to join a full home (NTF-d)": [["community"], "admin/?open=households", async (page) => {
+    await expect(page.locator("h1")).toHaveText("Households");
+    await expect(page.locator("[data-invite]")).toContainText("Wants to join Villa 7");
+    await expect(page.locator("[data-invite] button")).toHaveText(["Approve", "Decline"]); }],
   "reports spiking": [["community"], "marketplace/?tab=reports", (page) => expect(page.locator("#mktab-reports")).toHaveAttribute("aria-selected", "true")],
 };
 for (const [name, [scopes, address, there]] of Object.entries(LEADS)) for (const signedIn of [true, false]) {
@@ -711,7 +719,7 @@ for (const [name, [scopes, address, there]] of Object.entries(LEADS)) for (const
   });
 }
 /* the role ended between the notification and the tap: the page a resident sees, nothing of the item, no error */
-for (const address of ["cats/?tab=reports", "cats/?tab=log&kind=incident", "cats/?tab=cats", "cats/?cat=" + CAT(1), "admin/?open=health", "marketplace/?tab=reports"]) {
+for (const address of ["cats/?tab=reports", "cats/?tab=log&kind=incident", "cats/?tab=cats", "cats/?cat=" + CAT(1), "admin/?open=health", "admin/?open=households", "marketplace/?tab=reports"]) {
   test(`NTF-c: the tap when the role has ended opens the ordinary page: ${address.replace(/=d.*/, "=…")}`, async ({ page }) => {
     const { calls } = await tapSetup(page, [], CATS3);
     await tap(page, address, true);
@@ -719,14 +727,14 @@ for (const address of ["cats/?tab=reports", "cats/?tab=log&kind=incident", "cats
     else if (address.startsWith("marketplace/")) await expect(page.locator("#mkAll, .ptgrid").first()).toBeVisible();
     else await expect(page.locator("#code")).toBeVisible();                         // Organizer Tools as anyone without a role finds it
     await expect(page.locator("main")).not.toContainText("couldn't be queued");
-    for (const n of ["jc_admin_notices_list", "jc_admin_market_queue", "jc_cat_activity"]) expect(named(calls, n), n).toHaveLength(0);
+    for (const n of ["jc_admin_notices_list", "jc_admin_homes_list", "jc_admin_market_queue", "jc_cat_activity"]) expect(named(calls, n), n).toHaveLength(0);
   });
 }
 /* code review L2: Organizer Tools still opens for someone who keeps another role, but App Health is a community admin's */
-test("NTF-c: the App Health link for a former community admin who still runs Events: Organizer Tools' home, no App Health", async ({ page }) => {
+for (const open of ["health", "households"]) test(`NTF-c, NTF-d: the ${open} link for a former community admin who still runs Events: Organizer Tools' home only`, async ({ page }) => {
   const { calls } = await tapSetup(page, ["events"], CATS3);
-  await tap(page, "admin/?open=health", true);
+  await tap(page, "admin/?open=" + open, true);
   await expect(page.locator("#evListBox")).toBeVisible();
   await expect(page.locator("main")).not.toContainText("couldn't be queued");
-  for (const n of ["jc_admin_notices_list", "jc_admin_report"]) expect(named(calls, n), n).toHaveLength(0);
+  for (const n of ["jc_admin_notices_list", "jc_admin_report", "jc_admin_homes_list"]) expect(named(calls, n), n).toHaveLength(0);
 });
