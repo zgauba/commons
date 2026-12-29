@@ -104,3 +104,11 @@ DB-REVIEW: critical=0 high=0 head=62b1607aa06391c458aee6f744fa186cb8c7c23d
 | `ca_vd_past` beside `ca_vt_due_past`; `wp_mod_home` beside `claim_title` | Low | Accepted, reviewer agrees: another place in the line and other Arabic agreement; two different headings |
 | `logVetReload` beside `incRegReload`; `cat_on_station` beside the list in `jc_cat_programme` | Low | Accepted, reviewer agrees: other screens and no message; sharing the second would replace one more live function |
 | The rehearsal in the contract was from before the role-rule change | Medium | Run again on `567d4459`: `REHEARSAL PASS`, 4,615 checks, with the probe before and after |
+
+## Database review, round 3 (database-reviewer, 2026-12-29, on `567d4459`)
+0 critical, 0 high, 0 medium, 1 low. The new `push_is_events_admin` gave the same answer as the old body in all 148 cases tried on the copy (named and code roles, idle 59 to 61 days, a changed or missing code, other community, nulls). Privileges and settings unchanged. The rollback brings back every earlier function exactly. Cost: about 0.07 ms a call.
+| Finding | Severity | Disposition |
+|---|---|---|
+| The headers of the migration and the rollback left out the fourth replaced function | Low | Fixed, comments only |
+
+DB-REVIEW: critical=0 high=0 head=567d4459a5c9ef013cc01964538439569a469471

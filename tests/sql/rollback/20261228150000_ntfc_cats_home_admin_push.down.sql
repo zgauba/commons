@@ -1,6 +1,6 @@
 -- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost.
 -- Rollback of 20261228150000_ntfc_cats_home_admin_push.sql (NTF-c). Run in one transaction. jc_push_claim goes back to NTF-b's body,
--- jc_private.push_prefs_save to NTF-a's, jc_cat_json to CC-5's. The eight kinds, their pushes and the choices for them are
+-- jc_private.push_prefs_save to NTF-a's, jc_cat_json to CC-5's, jc_private.push_is_events_admin to WP-c's. The eight kinds, their pushes and the choices for them are
 -- dropped; other choices stay. Put the app back first.
 set local lock_timeout = '5s';
 select cron.unschedule('jc-push-cats');

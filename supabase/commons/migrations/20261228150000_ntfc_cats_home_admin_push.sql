@@ -10,7 +10,8 @@
 -- 3. Triggers, each in its own exception block (a failure leaves a push_failed notice; the save goes through): jc_home_members,
 --    jc_stray_reports, jc_cat_incidents, jc_admin_notices (new notices only, so once per home until resolved), jc_market_reports,
 --    and jc_module_admins / jc_admin_grants: a role given later switches on that role's kinds.
--- 4. Live functions replaced, same signatures: jc_push_claim (NTF-b's body), jc_private.push_prefs_save (NTF-a's), jc_cat_json (CC-5's).
+-- 4. Live functions replaced, same signatures: jc_push_claim (NTF-b's body), jc_private.push_prefs_save (NTF-a's), jc_cat_json (CC-5's);
+--    and jc_private.push_is_events_admin (WP-c's), which now calls push_has_role: the same answer, one rule.
 -- 5. jc_private.push_vet_scan() + cron jc-push-cats '*/15 * * * *': between 09:00 and 10:00 local, one a morning each.
 -- 6. The kinds each person is entitled to switched on for every account that has a device and at least one kind on.
 -- Grants: unchanged (no new function an app can call). Rollback: tests/sql/rollback/20261228150000_ntfc_cats_home_admin_push.down.sql
