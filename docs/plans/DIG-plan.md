@@ -243,6 +243,25 @@ Schedule it 15 minutes ahead and change contact 1's value after scheduling: whic
 
 **Reading the results:** A passes → build as planned. The unsubscribe headers aren't signed → the footer link and the settings still work, but the mail app's button may not show: ask Resend before DIG-b. The count leaves out resets → lower the digest stop from 80 to 70. Part B changes the plan only if A fails.
 
+### Result of part B, 2026-12-29: passed
+
+One Broadcast, invented content, three of our own contacts, scheduled 6 minutes ahead. Sent within a minute of its time; all three delivered.
+
+| Question | Answer | What it means for the design |
+|---|---|---|
+| Does HTML survive in a contact value? | Yes, unchanged, link included, as Gmail received it | Each section can be a ready-made card. **Nothing is escaped by Resend**: typed text must be escaped by us before it is stored |
+| Does an empty section vanish? | Yes, no leftover text or markup | No conditions needed in the layout |
+| Long Arabic | Over **2,048 bytes** a value is refused with `422` (about 1,000 Arabic letters, tags included). Split over three neighbouring values it arrived whole: 38 of 38 lines | Several values per section, or shorter sections; the sender cuts on tag boundaries and checks bytes, not characters |
+| Which version arrives when a value changes after scheduling? | The **new** one | Values are read at sending. A failed update would send yesterday's text, so values are emptied after each send and a reader whose update fails is left out that day |
+| Plain-text part | Resend makes it from the layout **before** filling in the values, so a formatted section shows raw tags there | We supply our own text version with its own plain values |
+| Unsubscribe link | Resend's own link arrived in each email | Its landing page, and the mail app's own Unsubscribe button, are still to be checked |
+
+Both Gmail copies went to the inbox, labelled Updates. Still open: how it looks in Apple Mail, and whether the third copy missed spam.
+The test contacts, values and segment are deleted; a sent Broadcast can't be, so one line stays in Resend's history.
+
+**So: daily or weekly, the reader's choice, through Broadcasts.** Still to do: rewrite sections 2, 3, 5, 7 and 9 on that basis. A daily and a weekly
+segment use two of the free plan's three. Section 1 (one account shared with password resets) is unchanged, and matters more with a daily email.
+
 ## 12. Premortem: it is three months on and this went wrong
 
 | What happened | Prevented by | Seen by |
