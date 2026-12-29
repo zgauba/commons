@@ -400,13 +400,21 @@ begin
     f := pg_temp.s88_result('daily', 'sent')::text; v := pg_temp.s88_srv(format('jc_digest_run_emptied(%s, null)', pg_temp.s88_open()));
     perform pg_temp.s88_t('G187 the contact handed over is emptied too, ' || r.what, f || ' ' || (select string_agg(distinct x ->> 'contact', ' ' order by x ->> 'contact') from jsonb_array_elements(v -> 'left') x) || ' ' || (pg_temp.s88_emptied() ->> 'finished'), '2 ' || r.want || ' true');
   end loop;
-  -- the contact of someone who turned the digest off, still to be deleted, is never taken over: it has their address
-  perform pg_temp.s88_clear(); for i in 1..2 loop perform pg_temp.s88_reader(i, a, 'daily'); end loop; perform jc_private.digest_contact_save(pg_temp.s88_u(2), 'left2', now()); update jc_digest_prefs set confirmed_at = now() + interval '1 minute' where user_id = pg_temp.s88_u(2);
-  perform pg_temp.s88_start(); perform pg_temp.s88_give();
-  perform pg_temp.s88_t('G188 a contact to be deleted', concat_ws(' ', pg_temp.s88_answer(1, 'ready', 'left2')::text, pg_temp.s88_item(1) ->> 'state', (select right(user_id::text, 1) from jc_digest_contacts where contact_id = 'left2'), pg_temp.s88_srv('jc_digest_contacts_due(100)') ->> 0, pg_temp.s88_item(2) ->> 'state'), '0 over 2 left2 given');
+  -- a contact still to be deleted is never taken over, it has someone's address: they turned the digest off, deleted their account, or have a new address
+  foreach e in array array['off', 'deleted', 'new address'] loop
+    perform pg_temp.s88_clear(); for i in 1..2 loop perform pg_temp.s88_reader(i, a, 'daily'); end loop; perform jc_private.digest_contact_save(pg_temp.s88_u(1), 'own1', now()); perform jc_private.digest_contact_save(pg_temp.s88_u(2), 'left2', now());
+    case e when 'off' then perform pg_temp.s88_q(pg_temp.s88_u(2), 'jc_digest_off()'); when 'deleted' then delete from jc_accounts where user_id = pg_temp.s88_u(2);
+           else update jc_digest_prefs set confirmed_at = now() + interval '1 minute' where user_id = pg_temp.s88_u(2); end case;
+    perform pg_temp.s88_start(); perform pg_temp.s88_give();
+    perform pg_temp.s88_t('G188 a contact to be deleted, ' || e, concat_ws(' ', pg_temp.s88_answer(1, 'ready', 'left2')::text, pg_temp.s88_item(1) ->> 'state', (select (user_id = pg_temp.s88_u(1))::text from jc_digest_contacts where contact_id = 'left2'), pg_temp.s88_srv('jc_digest_contacts_due(100)')::text,
+      coalesce(pg_temp.s88_item(2) ->> 'state', '-'), pg_temp.s88_check() ->> 'out'), '0 over ' || case e when 'new address' then 'false ' else '' end || '["left2"] ' || case e when 'new address' then 'given' else '-' end || ' ["left2", "own1"]');
+    if e = 'deleted' then insert into jc_accounts (user_id, community_id, display_name) values (pg_temp.s88_u(2), a, 'S88name2'); end if;
+  end loop;
   -- mixed up within one call: the number leaves out the one that was ready first
   perform pg_temp.s88_clear(); for i in 1..2 loop perform pg_temp.s88_reader(i, a, 'daily'); end loop; perform pg_temp.s88_start(); perform pg_temp.s88_give();
   perform pg_temp.s88_t('G189 the number of ready', pg_temp.s88_srv(format('jc_digest_run_answers(%s, %L)', pg_temp.s88_open(), jsonb_build_array(jsonb_build_object('id', pg_temp.s88_item(2) ->> 'id', 'result', 'ready', 'contact', 'w2'), jsonb_build_object('id', pg_temp.s88_item(1) ->> 'id', 'result', 'ready', 'contact', 'w2'))))::text || ' ' || pg_temp.s88_nums(), '0 0 sent 2 failed 0 nothing handing');
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_start(); perform pg_temp.s88_give();
+  perform pg_temp.s88_t('G189 one reader twice, with two contacts', pg_temp.s88_srv(format('jc_digest_run_answers(%s, %L)', pg_temp.s88_open(), jsonb_build_array(jsonb_build_object('id', pg_temp.s88_item(1) ->> 'id', 'result', 'ready', 'contact', 'w1'), jsonb_build_object('id', pg_temp.s88_item(1) ->> 'id', 'result', 'ready', 'contact', 'w3'))))::text || ' ' || pg_temp.s88_nums(), '0 0 sent 1 failed 0 nothing handing');
   -- told days late what happened, with a day given in between: that date doesn't go back
   perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_start(); perform pg_temp.s88_hand(); perform pg_temp.s88_check();
   update jc_digest_prefs set weekly_day = 3, weekly_on = (now() at time zone 'UTC')::date + 2 where true; perform pg_temp.s88_result('daily', 'sent');

@@ -291,8 +291,8 @@ begin
     v_owner := null; v_wanted := false; v_mixed := false;
     if v_ok then
       select k.user_id, jc_private.digest_contact_wanted(k.user_id, k.made_at) into v_owner, v_wanted from jc_digest_contacts k
-       where k.contact_id = x.contact and k.user_id <> coalesce(r.user_id, gen_random_uuid());       -- also one that is to be deleted: it has the other's address
-      v_mixed := v_owner is not null or exists (select 1 from jc_digest_run_readers q where q.run_id = p_run and q.id <> r.id and q.contact_id = x.contact);
+       where k.contact_id = x.contact and k.user_id is distinct from r.user_id;       -- also one to be deleted, whose owner Off has already cleared: it has someone's address
+      v_mixed := found or exists (select 1 from jc_digest_run_readers q where q.run_id = p_run and q.id <> r.id and q.contact_id = x.contact);
       if not v_mixed then perform jc_private.digest_contact_save(r.user_id, x.contact, r.read_at);    -- nobody any more: a contact to delete
       elsif v_stage = 'handing' then
         for y in update jc_digest_run_readers q set state = 'over', holds = true where q.run_id = p_run and q.id <> r.id and q.state <> 'over' and (q.contact_id = x.contact or (v_wanted and q.user_id = v_owner))
@@ -309,6 +309,7 @@ begin
       insert into jc_digest_run_readers (run_id, community_id, contact_id, how, lang, turn, state, holds) values (p_run, r.community_id, r.contact_id, r.how, r.lang, r.turn, 'over', true);
     end if;
     update jc_digest_run_readers set contact_id = case when v_ok then x.contact else contact_id end, state = v_state, holds = true, unanswered = false where id = r.id;
+    if v_state = 'over' then v_new := array_remove(v_new, r.id); end if;       -- named twice in one call
     if v_state = 'ready' then if r.state = 'given' then v_new := v_new || r.id; end if;
     elsif r.state in ('given', 'ready') and r.user_id is not null then
       perform jc_private.digest_run_count(p_run, 'failed', r.community_id, 1);

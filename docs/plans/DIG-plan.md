@@ -220,7 +220,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 | Three bounces within 30 days (DIG-a3); from DIG-a4 also at least 3% of the emails sent | All digests held; owner told |
 | Address changed since confirming | Paused; the app asks to confirm the new one |
 
-- Weekly: at most one digest in any 6 days from one unbroken choice, whatever goes wrong; turning it Off and On again gives a new day, which can bring two closer together (`DIG-a4-contract.md`) (6, because a failed one comes a day later while the next keeps its day). Daily: at most one a morning. *Replaced 2026-12-29: "each person gets at most one digest in any 6 days", from before there was a daily one.*
+- Weekly: at most one digest in any 6 days (6, because a failed one comes a day later while the next keeps its day), whatever goes wrong, as long as the choice isn't broken off. Turning it Off and On again gives a new day, which can bring two closer together (`DIG-a4-contract.md`). Daily: at most one a morning. *Replaced 2026-12-29: "each person gets at most one digest in any 6 days", from before there was a daily one.*
 - Gmail doesn't pass spam reports on ([V] [suppressions](https://resend.com/docs/dashboard/emails/email-suppressions)), so "no reports" doesn't mean nobody reported us.
 - Unblocking an address is by hand in Resend for now. Automating it needs a key that can do anything in the account; not worth it at this size.
 
@@ -266,7 +266,10 @@ Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a 
 **DIG-b must also** (from DIG-a4): the list "Left for DIG-b" in `DIG-a4-contract.md`. And from its reviews:
 - **Hand-overs never answered:** `jc_digest_run_check` names them (`unanswered`). Before sending, look each one up at Resend and take it out: Commons may not know that contact, so it can't be in `out`. `jc_digest_run_emptied` says the same per contact (`answered: false`): confirm it only after looking.
 - **Never update a contact's address in place.** A reader with a new address comes without a contact id, and the old contact is on the list to delete.
-- **An id must belong to the reader it is reported for.** Commons refuses mixed-up ids it can recognise, not every one.
+- **An id must belong to the reader it is reported for.** Commons refuses mixed-up ids it can recognise, not a contact it has never heard of.
+- **Delete before starting a run.** Commons refuses a contact that still waits to be deleted, whoever it is reported for. So someone who turned the digest off and on again, or took over another member's old address, could miss one email if Resend gives the same id again. Deleting first prevents that.
+
+**DIG-c must also** (from DIG-a4's reviews): word "waiting for a place" so that it is also true for someone who gave a place up and comes back while there is room: they get it at the next morning's run, not at once.
 
 **A restore from backup** doesn't bring back triggers on `auth.users`: `jc_users_offboard` and `jc_users_digest_moved` have to be made again from their migrations.
 
