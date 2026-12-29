@@ -256,7 +256,7 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Variants / states | Read-only (home) · `.tap` (each row opens something: Events → the request window with that kind picked) · a row's optional `chipHtml` (a label after its text): on the home a section that is off keeps its row, `li.off` with its tile's Coming Soon badge (`.chip.soon`) and dimming (HCR-08) |
 | Accessibility | A tappable row is one `button`, ≥ 44 px, its name is its text; the chevron is `aria-hidden` and mirrors in Arabic; the heading above is `h2.group` |
 | Use / Don't | A short list of "what this is" rows, name and one line side by side (mockup B). Not for settings that open their own screen (Settings rows: name above its line) |
-| Folded (Events, RB3-c) | While an event is planned the box waits closed behind a **Tap-to-open line**, under Request an Event; with nothing planned it is open under its `h2.group`, above the button (Zeeshan 2026-12-28) |
+| Foldable (Events, RB3-c, KOP) | While an event is planned the box sits under Request an Event behind a **Tap-to-open line** that starts open on every visit (Zeeshan 2026-12-29); with nothing planned it is open under its `h2.group`, above the button |
 | Reference | `docs/qa/rb3-b/` (home), `docs/qa/rb3-c/` (Events) |
 
 ### Install steps (Add to Home Screen)
@@ -431,7 +431,7 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 |---|---|
 | Status | **Shared** (`app.css`, promoted on its 2nd use, Pets UI review P5, 2026-11-25): Home's install steps, Pets' photo details, Events' Kinds of Events and Past Events, a court's Earlier today and the bookings notice |
 | Native basis | `details` › `summary` (keyboard and screen readers for free) |
-| Markup | `details.more` › `summary` (accent, bold, ≥ 44px) + the content (`p.help`). A line that folds a list is `jcFoldHtml` (`blocks.js`), class `.fold` (`app.css`): an arrow at its end, down when closed and up when open. Events: Kinds of Events, Past Events. Bookings (RB3-d): **Earlier today (4)** folds only slots that have ended, or free ones that have started; never one that can still be booked or is still running |
+| Markup | `details.more` › `summary` (accent, bold, ≥ 44px) + the content (`p.help`). A line that folds a list is `jcFoldHtml` (`blocks.js`), class `.fold` (`app.css`): an arrow at its end, down when closed and up when open. Events: Kinds of Events starts **open** (`{ open: true }`), Past Events starts closed. Bookings (RB3-d), closed at first: **Earlier today (4)** folds only slots that have ended, or free ones that have started; never one that can still be booked or is still running |
 | Bookings notice (`.bkwhy`) | Always on Bookings and on each court, never dismissed: one quiet sentence, only "Why?" in accent and underlined; it opens the full wording (Zeeshan 2026-12-28) |
 | Use / Don't | Long supporting text that must stay on the screen (a disclosure) but shouldn't bury the form: one line visible, the rest a tap away. Never for something the person must act on |
 

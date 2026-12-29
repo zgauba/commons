@@ -219,14 +219,14 @@ function headSub(ev, entries){
 /* ---------- EVL: the kinds of events, and the request (FBR's form: assets/feedback.js) ---------- */
 /* the organizers' templates minus Blank, in their order (LOOK_MARKS keys; evl.spec.js pins them to admin/core.js) */
 var EVL_KINDS = Object.keys(LOOK_MARKS);
-/* fold: something is planned, so Request an Event comes first and the kinds wait behind one line (Zeeshan 2026-12-28) */
+/* fold: something is planned, so Request an Event comes first and the kinds can be folded; open on every visit (KOP) */
 function kindsHtml(fold){
   var kinds = '<div class="explain tap" id="evKinds">' + jcExplainHtml(EVL_KINDS.map(function(k){
       return { icon: "events", b: jcT("tpl_" + k), t: jcT("evl_kind_" + k), attr: { "data-kind": k } };
     }), { tap: true }) + '</div>';
   var ask = '<div class="row evreq"><button class="btn ghost" type="button" id="evRequest" aria-haspopup="dialog">' +
       esc(jcT("fbr_reason_event_request")) + '</button></div>';
-  return fold ? ask + jcFoldHtml("evKindsFold", jcT("evl_kinds"), kinds, { cls: "evfold" })
+  return fold ? ask + jcFoldHtml("evKindsFold", jcT("evl_kinds"), kinds, { cls: "evfold", open: true })
               : '<h2 class="group" id="evKindsHead">' + esc(jcT("evl_kinds")) + '</h2>' + kinds + ask;
 }
 function requestEvent(topic){
@@ -301,8 +301,8 @@ var VIEWS = {
             ? '<div class="evacts"><a class="btn" href="' + url + '&amp;tab=mine">' + esc(jcT("ev_signup_cta")) + '</a></div>' : '') +
           '</li>';
       }
-      /* EVL, RB3-c: upcoming, then Request an Event and the Kinds of Events (folded while something is planned), then past
-         events folded under one line (both closed on every visit). Drawn only once the list came back, so a section that is
+      /* EVL, RB3-c: upcoming, then Request an Event and the Kinds of Events (open, can be folded while something is planned), then past
+         events folded under one line (closed on every visit). Drawn only once the list came back, so a section that is
          off shows no kinds or button. */
       el("lists").innerHTML =
         (live.length ? '<ul class="evlist">' + live.map(row).join("") + '</ul>'

@@ -970,7 +970,18 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     also show in the community"). Confirms the first bullet: each is added once, in Bookings, with its pin, and the map shows it from there.
     Jubail has no courts in Bookings yet: add them, bookable or walk-on, before the switch-on.
   - **Jubail's place list and Info page brief are kept outside this repo**, in Zeeshan's private `commons-private/community` folder, with an
-    import file in the database's columns and a site-walk checklist (2026-12-29). Loaded once CMP-d is live.
+    import file in the database's columns (2026-12-29). Loaded once CMP-d is live.
+  - **A Google Maps check replaces the site walk** (Zeeshan 2026-12-29: "anything that isnt confirmable via Google Maps should be marked as
+    unconfirmed and should wait for resident feedback via the app"). Done, privately. Google's terms restrict copying its content, so pins
+    come from OpenStreetMap (with its credit), residents' Drop a Pin or Zeeshan, never from Google.
+  - **Every place can be reported, both ways** (Zeeshan 2026-12-29: "All places should be reportable by residents... if it's marked open on
+    the app but isn't in reality, the residents should be able to report it... and vice versa for places not open yet"). CMP-a's rules cover
+    most of it (two homes: Temporarily closed → Closed for now; It's open → Open, from any status). To add in CMP-c, with its own small
+    database change; the last two are proposed (Claude), to confirm in its plan:
+    - Courts and pitches get Report Status too (replaces C9's "it has no Report Status").
+    - A place marked Open that hasn't opened: a "Not open yet" choice; two homes → Not confirmed, and into Places to Check.
+    - A home may report a place again as soon as its status has changed, not only after 30 days (or a home that reported a closure
+      can't report the reopening).
   - Help → The Community gets the places and the legend (standing rule).
 - **EVL — Events list: the kinds of events, past events folded away**  ·  app  ·  pre-launch  ·  ✓ done 2026-12-23 (zgauba/commons#183; plan `docs/plans/EVL-contract.md`, #150, intent PASS 129b6467)  ·  uses FBR's form (`jcFeedbackOpen`, "Request an Event"); FBR owns the form, the volunteer question and Requests; builds after FBR-b  ·  Zeeshan 2026-12-20: "The events page when someone lands on it, we need somwhere where it can show the types of events that are possible so when someone requests and event they can specify... maybe older events are hiddin behind an accordian style layout to make room?"
   - Proposed: a "Kinds of events" row on the Events list, built from the organizers' existing templates (Halloween, Haq al Laila, Community Gathering, Market, Yard Sale, Holiday Lights; not Blank), each with its one-line description; "Request an Event" sits with it and its form asks which kind (the same list + "Something else").
