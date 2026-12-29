@@ -57,7 +57,7 @@ All proofs are in the new SQL slice `s87` on the rehearsal copy, unless another 
 | 3 | **Each case in "When a contact must be deleted" does exactly that,** at once and without any job running. The three "kept" rows keep it. A contact that must go stays on the list until Resend confirms, also while everyone is held and while the community's switch is off | `s87`: one case for each row and each way to turn off or delete an account, read before and after | |
 | 4 | **Turned off or deleted leaves no trace of the person.** What is left is Resend's id, times and tries: no account, address, fingerprint, name, community or home. The row itself goes once Resend confirms the deletion | `s87`: every column of the row after each case; every new table searched for the account's id, address and its fingerprints: 0 hits | |
 | 5 | **A contact is never forgotten.** Its id is stored even if the reader turned the digest off while it was being made: it is then on the list to delete at once. A reader has one contact at most: a newer one puts the older on the list to delete. If Resend gives back an id already on the list, because the same address came back, it belongs to the new reader and is wanted again | `s87`: turned off before the id is stored; a second id for one reader; an id on the to-delete list stored for another reader | |
-| 6 | **Handing out deletions:** the server gets ids only, at most 100 at a time, longest waiting first. "Deleted" and "not found" both remove the row. A failure keeps it, counts the try, and offers it again after 10 minutes, without end. An id that isn't on the to-delete list is left alone, so a late or wrong answer can't remove a wanted contact. Anything else is refused (`BAD_RESULTS`) with nothing changed | `s87`: 101 waiting; each answer; a failure at 9 and at 10 minutes, and the 50th failure; a wanted id reported as deleted; malformed answers | |
+| 6 | **Handing out deletions:** the server gets ids only, at most 100 at a time, longest waiting first (after a failure, counted from its last try, so contacts that keep failing can't hold up the rest). "Deleted" and "not found" both remove the row. A failure keeps it, counts the try, and offers it again after 10 minutes, without end. An id that isn't on the to-delete list is left alone, so a late or wrong answer can't remove a wanted contact. Anything else is refused (`BAD_RESULTS`) with nothing changed | `s87`: 101 waiting; each answer; a failure at 9 and at 10 minutes, and the 50th failure; a wanted id reported as deleted; malformed answers | |
 | 7 | **Strangers on Resend's list are found.** Given the ids Resend holds, Commons puts every one it doesn't know on the list to delete, and touches none it knows. Giving the same list twice changes nothing more | `s87`: known, unknown, already waiting, empty list | |
 | 8 | **Stopping one person** works as it does today, through one new entry for Resend's messages. A spam report or bounce pauses that reader, an unsubscribe turns the digest off. Each report and bounce has an id and counts once: the same one again changes nothing and isn't counted | `s87`: each message, once and twice, compared with what `jc_digest_event` does | |
 | 9 | **Stopping everyone** happens exactly as in "What stops what", each cause with its hold and its alarm. **One report:** not held, told. **Two reports** 29 days apart, from different communities: held, told. 31 days apart: not held, each told. **Two reports a day apart, the later one handled first:** held when the earlier one is handled, told. **Two bounces:** not held, not told. **Three bounces** within 30 days: held, told; the third 31 days after the first: not held, not told. **Three bounces within 30 days, handled last date first, and with the middle date last:** held at the third handled, told. **Resend refuses our key or account:** held at the first refusal, told. **The owner stops it by hand:** held, nothing to tell. **After a lift:** lifting alone doesn't hold again; after two reports and a lift, a third report within 30 days of either holds again and is told again; one 31 days after both doesn't hold, and is told; after three bounces and a lift, a fourth that makes three within 30 days holds again and is told, with only one other it doesn't; after a refusal and a lift, the next refusal holds again and is told. **Already held, for any reason and also from the first day:** no second hold; each spam report is still told; three bounces within 30 days, and a refusal, are each told once per hold, so the owner knows before lifting it. The same message twice counts as one. A report about an address Commons doesn't know counts. The date counted is the message's own, not when it arrived; a date in the future counts as now | `s87`: one named case for each sentence, with the hold and the alarms read before and after | |
@@ -75,6 +75,21 @@ All proofs are in the new SQL slice `s87` on the rehearsal copy, unless another 
 | 21 | `LAUNCH-legal-help.md` lists what is new for the Privacy Policy and Help: Resend's id for a reader's contact, kept until Resend confirms its deletion; ids of bounce and spam messages, 32 days, with no person in them. No page itself changes | The file, rows P3 and H1; `git diff origin/main` shows nothing under `commons/` | |
 | 22 | Post-merge: live matches the repo; the switch is off in every community; one open hold; no contacts, message ids or digest settings stored; still 18 scheduled jobs | `compare_live.sh` PASS before (with `--without`) and after; a read-only count on live | |
 
+Re-agreed 2026-12-29 (self): #6: the order after a failure is spelled out: a contact that failed goes behind those not tried yet. In strict waiting order, 100 contacts that always fail would keep every later one from being deleted.
+
+**The times (row 15),** measured on the copy on 2026-12-29, with made-up data. Live is a different machine, so they are a guide.
+
+| | Limit | Before | After |
+|---|---|---|---|
+| 1,000 weekly digests | 60 s | 2.3 s | 2.3 s |
+| 1,000 first dailies | 60 s | 2.4 s | 2.4 s |
+| Slowest single digest | 500 ms | 16 ms | 12 ms |
+| `digest_admins` on its own | 50 ms | 5.0 ms | 5.0 ms |
+
+No index was needed. Working out what to delete from 1,000 contacts: 116 ms when nothing has to go, 24 ms when all have to.
+
+**When the 3 days start (row 11).** What must be deleted is worked out fresh each time, but how long it has waited is counted from when Commons first notices: when the list is asked for, or at the daily clean-up. Until DIG-b asks for the list, the alarm can come up to about two days later than 3 days after the reader left.
+
 Screens to match: no screen changes.
 
 ## Every notification kind and the digest (row 17)
@@ -89,10 +104,10 @@ Screens to match: no screen changes.
 ## Shape
 | Piece | Holds or does |
 |---|---|
-| `jc_digest_contacts` | Resend's id, the reader (empties itself when the settings go), when made, tries, when last tried |
+| `jc_digest_contacts` | Resend's id, the reader (empties itself when the settings go), when the reader's address was read for it, when it was first seen to be waiting for deletion, tries, when last tried |
 | `jc_digest_mail_events` | The message's id, spam report or bounce, and the message's date. 32 days. No person |
 | `jc_digest_alarms` | What, when, whether it holds everyone, when lifted, when told |
-| `jc_private.digest_contact_save(person, id)` | DIG-a4 will call it when a reader is handed over |
+| `jc_private.digest_contact_save(person, id, address read at)` | DIG-a4 will call it when a reader is handed over |
 | `jc_private.digest_held()`, `digest_hold(why)`, `digest_resume()` | Is everyone held; hold; lift. The last two by hand until DIG-c adds a button for the owner |
 | `jc_digest_contacts_due(limit)`, `jc_digest_contacts_done(results)`, `jc_digest_contacts_seen(ids)` | Server key: what to delete, what came of it, and what Resend holds |
 | `jc_digest_mail(id, address, what, when)` | Server key: the one entry for what Resend tells us. A spam report, bounce or unsubscribe goes to `jc_digest_event`; reports and bounces are then counted. `refused` has no id or address and holds everyone |
@@ -155,6 +170,10 @@ Files are in `supabase/commons/migrations/`.
 | Failures | A digest that can't be built or handed over: that reader gets nothing that day and is counted. Never yesterday's content |
 | Off, paused or held during a run | Asked again at every step; the last time just before sending |
 | Slow start | Its reason changes: not one crowded weekly morning, but a new sending address with no reputation, and Daily readers who come every morning. So a limit on emails **per morning**, Daily and that day's Weekly together: 20 for two weeks, 40 for a week, 80 for a week, then none. 20 a morning is room for 140 weekly readers, or 20 daily ones. Readers come in by the order they confirmed, each as soon as every morning they need has room; someone in stays in. A hold stops the steps. A reader who has to wait is told so on the settings screen |
+| Address changed during hand-over | The run notes the time before it reads the reader's address, never after the call to Resend, and passes it to `digest_contact_save`; a confirmation after it puts the contact on the list to delete |
+| Resend answers with an id in an unexpected form | `digest_contact_save` refuses it (`BAD_ID`), so Commons has no record of that contact: the run reports it as a failure. The weekly list doesn't find it either: one such id makes `jc_digest_contacts_seen` refuse the whole list |
+| Commons knows a contact that Resend no longer has | "Not found" at hand-over means: make a new one and store its id. Deletions and hand-overs never run at the same time |
+| Two locks | The run checks the hold at every step, not only the switch: the server key can turn a community's switch on (checked on live 2026-12-29), but can't lift the hold |
 | Counts | Emails sent, per community and day; then bounces hold everyone from 3 and at least 3% |
 
 ## Left for DIG-b
@@ -163,6 +182,10 @@ Files are in `supabase/commons/migrations/`.
 | The function that talks to Resend, and its timer: runs, and deletions within minutes on any day, not only in the morning |
 | **Telling the owner, by phone notification, not through Resend:** if Resend has closed the account, an email about it wouldn't arrive. Needs a notification kind for the owner only |
 | Resend's messages go to `jc_digest_mail`, never straight to `jc_digest_event`; only messages about the digest and its codes, not the feedback or alert emails. When Resend answers one of our own calls with 401 or 403, the function reports `refused` there |
+| When `jc_digest_mail` answers `"counted": false`, or fails: answer Resend with an error, so it sends the message again. Check the message's id before calling: a missing or malformed one can never be counted. One that still isn't counted must reach the owner |
+| Tell the owner about many alarms in one message, not one each |
+| "Is anything waiting" is asked with the same rule as the list (`digest_contact_wanted`), not from when a contact was first seen waiting |
+| After the server key is changed, give Commons the full list of contacts at once: a stolen key could have emptied the list to delete |
 | Once a week, and only between runs, give Commons the full list of contacts (`jc_digest_contacts_seen`) |
 | The restore steps: hold everyone first, then compare with Resend's list of unsubscribed readers before lifting |
 | The footer names the reader's weekday: "It comes on Tuesday mornings" |

@@ -7,7 +7,8 @@
 --    settings each time (digest_contact_wanted). waiting_since is only for the order and the 3 days.
 --    jc_digest_mail_events: ids of spam reports and bounces, 32 days (30 the count looks back, 2 for a message that comes late).
 --    jc_digest_alarms: what the owner must be told (told_at empty = not told yet); a hold is an alarm with holds = true, open until lifted_at.
--- 2. For DIG-a4 and by hand, no API role: jc_private.digest_contact_save(person, id), digest_held(), digest_hold(why), digest_resume().
+-- 2. For DIG-a4 and by hand, no API role: jc_private.digest_contact_save(person, id, when their address was read), digest_held(),
+--    digest_hold(why), digest_resume(). BAD_ID, BAD_READ_AT: nothing stored.
 --    Stop:   select jc_private.digest_hold('by_hand');      Go on:   select jc_private.digest_resume();
 -- 3. service_role only: jc_digest_contacts_due(limit) → ids to delete, 100 at most. jc_digest_contacts_done([{"id", "result": deleted | not_found |
 --    failed}]) and jc_digest_contacts_seen(ids Resend holds): how many rows went or came; BAD_RESULTS = nothing changed.
@@ -22,7 +23,7 @@ set local lock_timeout = '5s';
 create table public.jc_digest_contacts (
   contact_id    text primary key check (contact_id ~ '^[A-Za-z0-9_-]{1,100}$'),              -- Resend's id; can't be an address
   user_id       uuid unique references public.jc_digest_prefs (user_id) on delete set null,  -- the settings go = the link to the person goes
-  made_at       timestamptz not null default now(),
+  made_at       timestamptz not null default now(),                                          -- when the address in it was read
   waiting_since timestamptz,
   tries         int not null default 0,
   tried_at      timestamptz
@@ -70,15 +71,18 @@ as $$
    where waiting_since is not null and jc_private.digest_contact_wanted(user_id, made_at);
 $$;
 
--- the id is always kept: a reader who is gone by now leaves a contact without a person, and that is one to delete
-create function jc_private.digest_contact_save(p_user uuid, p_id text) returns void
+-- the id is always kept: a reader who is gone by now leaves a contact without a person, and that is one to delete.
+-- p_read_at: when the run read the reader's address, before it went to Resend. An address confirmed after that isn't the one in the contact
+create function jc_private.digest_contact_save(p_user uuid, p_id text, p_read_at timestamptz) returns void
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 declare v_user uuid;
 begin
+  if p_id is null or p_id !~ '^[A-Za-z0-9_-]{1,100}$' then raise exception 'BAD_ID'; end if;   -- here, not by the table: its error would repeat the value
+  if p_read_at is null then raise exception 'BAD_READ_AT'; end if;
   select user_id into v_user from jc_digest_prefs where user_id = p_user for no key update;    -- two saves for one reader take turns
   update jc_digest_contacts set user_id = null, waiting_since = coalesce(waiting_since, now()) where user_id = v_user and contact_id <> p_id;
-  insert into jc_digest_contacts as c (contact_id, user_id, waiting_since) values (p_id, v_user, case when v_user is null then now() end)
+  insert into jc_digest_contacts as c (contact_id, user_id, made_at, waiting_since) values (p_id, v_user, least(p_read_at, now()), case when v_user is null then now() end)
   on conflict (contact_id) do update set user_id = excluded.user_id, made_at = excluded.made_at, waiting_since = null, tries = 0, tried_at = null
    where excluded.user_id is not null;                                                         -- a late id for nobody takes no one's contact
 end;
@@ -175,7 +179,8 @@ begin
   end if;
   v_changed := jc_digest_event(p_address, p_what, p_at);                   -- the reader first; BAD_EVENT comes from here
   if p_what in ('reported', 'bounced') then
-    begin                                                                  -- whatever goes wrong in here, the reader stays paused
+    begin                                                                  -- an error in here is caught and the reader stays paused. Not a timeout: that undoes the pause
+                                                                           -- too, the caller gets an error, and Resend sends the message again
       perform pg_advisory_xact_lock(hashtext('jc_digest'), hashtext('hold'));   -- two at once count one after the other
       insert into jc_digest_mail_events (id, what, at) select p_id, p_what, v_at where v_at > now() - interval '32 days' on conflict do nothing;
       if found and p_what = 'reported' then
@@ -201,7 +206,7 @@ end;
 $$;
 
 revoke execute on function jc_private.digest_contact_wanted(uuid, timestamptz), jc_private.digest_contacts_stamp(),
-  jc_private.digest_contact_save(uuid, text), jc_private.digest_held(), jc_private.digest_hold(text), jc_private.digest_resume(),
+  jc_private.digest_contact_save(uuid, text, timestamptz), jc_private.digest_held(), jc_private.digest_hold(text), jc_private.digest_resume(),
   public.jc_digest_contacts_due(int), public.jc_digest_contacts_done(jsonb), public.jc_digest_contacts_seen(text[]),
   public.jc_digest_mail(text, text, text, timestamptz)
 from public, anon, authenticated, service_role;
@@ -295,7 +300,8 @@ begin
   -- h. DIG-a3: contacts still at Resend after 3 days; ids of spam reports and bounces after 32 days; alarms over and told after 12 months
   begin                                                                                    -- DIG-a3
     perform jc_private.digest_contacts_stamp();
-    if exists (select 1 from jc_digest_contacts where waiting_since <= now() - interval '3 days') then
+    -- 30 seconds less: this runs once a day, and a run a moment early must not wait for the next
+    if exists (select 1 from jc_digest_contacts where waiting_since <= now() - interval '3 days' + interval '30 seconds') then
       insert into jc_digest_alarms (what) values ('stuck') on conflict do nothing;         -- one, however many contacts and days
     else
       update jc_digest_alarms set lifted_at = now() where what = 'stuck' and lifted_at is null;

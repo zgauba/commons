@@ -3,7 +3,7 @@ select pg_temp.d3_time('after');
 do $$
 declare t timestamptz; a numeric; b numeric; n int;
 begin
-  perform jc_private.digest_contact_save(user_id, 'k' || right(user_id::text, 4)) from public.jc_digest_prefs where community_id = 'testville90';
+  perform jc_private.digest_contact_save(user_id, 'k' || right(user_id::text, 4), now()) from public.jc_digest_prefs where community_id = 'testville90';
   t := clock_timestamp(); n := cardinality(public.jc_digest_contacts_due(100)); a := extract(epoch from clock_timestamp() - t) * 1000;
   if n is distinct from 0 then raise exception 'FAIL MS4 % wanted contacts to delete', n; end if;
   update public.jc_communities set digest_on = false where id = 'testville90';

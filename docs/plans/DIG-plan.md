@@ -217,7 +217,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 | `400`, bad content | That one is dropped and logged by kind of error, never with its content |
 | Permanent bounce, or "blocked" | Digest paused for that person; a card in the app: "We couldn't email you. Check your address." |
 | Spam report | Digest **paused** for that person, until they confirm again; owner told. *Replaced: "digest off"; built as paused in DIG-a1.* A second within 30 days holds all digests until the owner resumes. Resuming doesn't restart the 30-day count |
-| Bounces reach 3% over 30 days, and at least 3 | All digests held; owner told |
+| Three bounces within 30 days (DIG-a3); from DIG-a4 also at least 3% of the emails sent | All digests held; owner told |
 | Address changed since confirming | Paused; the app asks to confirm the new one |
 
 - Weekly: at most one digest in any 6 days, whatever goes wrong (6, because a failed one comes a day later while the next keeps its day). Daily: at most one a morning. *Replaced 2026-12-29: "each person gets at most one digest in any 6 days", from before there was a daily one.*

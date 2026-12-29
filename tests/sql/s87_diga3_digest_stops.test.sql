@@ -7,7 +7,7 @@ declare
   fns constant text[] := array['digest_contact_wanted', 'digest_contacts_stamp', 'digest_contact_save', 'digest_held', 'digest_hold', 'digest_resume',
                                'jc_digest_contacts_due', 'jc_digest_contacts_done', 'jc_digest_contacts_seen', 'jc_digest_mail'];
   tabs constant text[] := array['jc_digest_contacts', 'jc_digest_mail_events', 'jc_digest_alarms'];
-  r record; v jsonb; w jsonb; e text; f text; u uuid; u2 uuid; i int; n int; k int := 0; web0 bigint; push0 bigint; sl bigint;
+  r record; v jsonb; w jsonb; e text; f text; s text; u uuid; u2 uuid; i int; n int; k int := 0; web0 bigint; push0 bigint; sl bigint;
 begin
   foreach e in array array[
     $f$create function @run(p_role text, p_user uuid, p_call text) returns jsonb language plpgsql as $b$ declare v jsonb; begin
@@ -27,7 +27,7 @@ begin
          insert into jc_home_members (user_id, community_id, home_id, via) values (@u(i), p_c, h, 'claim');
          insert into jc_digest_prefs (user_id, community_id, how, lang, link_code, turned_on_at, confirmed_at, confirmed_fp)
          values (@u(i), p_c, 'daily', 'en', md5('s87' || i), now() - interval '2 hours', now() - interval '1 hour', jc_private.digest_fp(@u(i), @mail(i)));
-         perform jc_private.digest_contact_save(@u(i), 'c' || i);
+         perform jc_private.digest_contact_save(@u(i), 'c' || i, now());
          return @u(i); end $b$ $f$,
     $f$create function @again(i int) returns void language sql as $b$        -- the address confirmed again, now
          update jc_digest_prefs set confirmed_at = now(), paused = null, confirmed_fp = (select jc_private.digest_fp(id, email) from auth.users where id = @u(i)) where user_id = @u(i) $b$ $f$,
@@ -50,7 +50,7 @@ begin
            when 'b' then v := @say('m' || m, 'nobody' || chr(64) || 's87.test', 'bounced', now() - substr(s, 2)::int * interval '1 day');
            when 'x' then v := @say(null, null, 'refused', now());
            when 'h' then perform jc_private.digest_hold('by_hand');
-           when 'l' then if not jc_private.digest_resume() then raise exception 'FAIL F00 nothing to lift'; end if;
+           when 'l' then if jc_private.digest_resume() is distinct from true then raise exception 'FAIL F00 nothing to lift'; end if;
            when 'c' then perform jc_private.records_retention();
          end case;
          if v is not null and v is distinct from '{"changed": false, "counted": true}' then raise exception 'FAIL F00 % answered %', p, v; end if; end $b$ $f$,
@@ -65,7 +65,7 @@ begin
            ('admin_reports', '{admin_reports}', null), ('admin_moderation', '{admin_moderation}', null), ('admin_full', '{admin_full}', null), ('cat_vet_due', '{cat_vet,cat_vet_overdue}', null),
            ('event_starting', null, 'in 2 hours is too late for an email; the event is in event_mine'), ('booking_soon', null, 'the same; the booking is in booking_mine'), ('test', null, 'it tests the phone')),
          -- the names of the digest's own lines: without the calls that ask the phone's rules by a kind's name
-         src as (select string_agg(regexp_replace(prosrc, 'push_(section_on|market_ok|has_role)\([^)]*\)', '', 'g'), ' ') as s from pg_proc
+         src as (select coalesce(string_agg(regexp_replace(prosrc, 'push_(section_on|market_ok|has_role)\([^)]*\)', '', 'g'), ' '), '') as s from pg_proc
                   where pronamespace = 'jc_private'::regnamespace and proname in ('digest_home', 'digest_events', 'digest_bookings', 'digest_pets', 'digest_market', 'digest_borrow', 'digest_cats', 'digest_admins'))
          select string_agg(p, ', ' order by p) from (
            select 'not decided: ' || k.kind as p from jc_push_kinds k where not exists (select 1 from want w where w.kind = k.kind)
@@ -115,13 +115,16 @@ begin
   end loop;
   for r in select t, ro, pr from unnest(tabs) t, unnest(array['anon', 'authenticated', 'service_role']) ro, unnest(array['select', 'insert', 'update', 'delete', 'truncate', 'references', 'trigger']) pr loop
     if has_table_privilege(r.ro, 'public.' || r.t, r.pr) then raise exception 'FAIL F12 % may % %', r.ro, r.pr, r.t; end if;
-    if not (select relrowsecurity from pg_class where oid = ('public.' || r.t)::regclass) then raise exception 'FAIL F13 % is open', r.t; end if;
+    if (select relrowsecurity from pg_class where oid = ('public.' || r.t)::regclass) is distinct from true then raise exception 'FAIL F13 % is open', r.t; end if;
     k := k + 1;
   end loop;
   if has_sequence_privilege('service_role', 'public.jc_digest_alarms_id_seq', 'usage,select,update') then raise exception 'FAIL F14 the alarms'' numbers are open'; end if;
-  foreach e in array array['jc_private.digest_resume()', 'jc_private.digest_hold(''by_hand'')', 'jc_private.digest_contact_save(null, ''c0'')'] loop
-    if pg_temp.s87_srv(e) ->> 'raised' !~ '^permission denied' or pg_temp.s87_q(null, e) ->> 'raised' !~ '^permission denied' then raise exception 'FAIL F15 % can be called', e; end if;
-    k := k + 1;
+  foreach e in array array['jc_private.digest_resume()', 'jc_private.digest_hold(''by_hand'')', 'jc_private.digest_contact_save(null, ''c0'', now())'] loop
+    -- a call that works answers without 'raised'
+    foreach f in array array['anon', 'authenticated', 'service_role'] loop
+      if coalesce(pg_temp.s87_run(f, null, e) ->> 'raised', '') !~ '^permission denied' then raise exception 'FAIL F15 % can be called by %', e, f; end if;
+      k := k + 1;
+    end loop;
   end loop;
 
   -- ================= rows 3 and 4: when a contact must be deleted =================
@@ -174,10 +177,10 @@ begin
   update jc_communities set digest_on = false where id = b; e := pg_temp.s87_due();
   if e !~ '\mc16 c17\M' or e ~ '\mc12\M' then raise exception 'FAIL F23 the switch went off: %', e; end if;
   update jc_communities set digest_on = true where id = b; f := pg_temp.s87_due();
-  if f ~ '\mc16|\mc17' or pg_temp.s87_con('c16') ->> 'waiting_since' is not null then raise exception 'FAIL F24 on again: %', f; end if;
+  if f ~ '\mc16|\mc17' or pg_temp.s87_con('c16') -> 'waiting_since' is distinct from 'null' then raise exception 'FAIL F24 on again: %', f; end if;
   -- what must go stays on the list: held or not, switched off or not
   if f is distinct from 'c1 c10 c11 c2 c3 c4 c5 c6 c7 c8 c9' then raise exception 'FAIL F25 the list: %', f; end if;
-  if not jc_private.digest_held() then raise exception 'FAIL F26 not held'; end if;
+  if jc_private.digest_held() is distinct from true then raise exception 'FAIL F26 not held'; end if;
   perform jc_private.digest_resume(); if pg_temp.s87_due() is distinct from f then raise exception 'FAIL F27 lifting changed the list'; end if;
   perform jc_private.digest_hold('by_hand'); if pg_temp.s87_due() is distinct from f then raise exception 'FAIL F28 holding changed the list'; end if;
   update jc_communities set digest_on = false where id = a; e := pg_temp.s87_due(); update jc_communities set digest_on = true where id = a;
@@ -189,24 +192,45 @@ begin
 
   -- ================= row 5: never forgotten =================
   -- c2: turned off while the contact was being made; the id comes afterwards
-  perform jc_private.digest_contact_save(pg_temp.s87_u(2), 'late2');
+  perform jc_private.digest_contact_save(pg_temp.s87_u(2), 'late2', now());
   if pg_temp.s87_con('late2') ->> 'user_id' is not null or pg_temp.s87_due() !~ '\mlate2\M' then raise exception 'FAIL F31 an id after turning off'; end if;
-  perform jc_private.digest_contact_save(pg_temp.s87_u(12), 'second12'); e := pg_temp.s87_due();
+  perform jc_private.digest_contact_save(pg_temp.s87_u(12), 'second12', now()); e := pg_temp.s87_due();
   if e !~ '\mc12\M' or e ~ 'second12' or pg_temp.s87_con('c12') ->> 'user_id' is not null or pg_temp.s87_con('second12') ->> 'user_id' is distinct from pg_temp.s87_u(12)::text then raise exception 'FAIL F32 a second contact: %', e; end if;
   update jc_digest_contacts set tries = 4, tried_at = now() where contact_id = 'late2';
-  perform jc_private.digest_contact_save(pg_temp.s87_u(13), 'late2'); e := pg_temp.s87_due();
+  perform jc_private.digest_contact_save(pg_temp.s87_u(13), 'late2', now()); e := pg_temp.s87_due();
   if e ~ 'late2' or e !~ '\mc13\M' or (pg_temp.s87_con('late2') - 'made_at') is distinct from jsonb_build_object('contact_id', 'late2', 'user_id', pg_temp.s87_u(13), 'waiting_since', null, 'tries', 0, 'tried_at', null) then
     raise exception 'FAIL F33 an id that came back: %', pg_temp.s87_con('late2'); end if;
   -- the same id again for its own reader; and a late id for somebody gone, which is another reader's contact by now
-  v := pg_temp.s87_con('late2'); perform jc_private.digest_contact_save(pg_temp.s87_u(13), 'late2'); perform jc_private.digest_contact_save(pg_temp.s87_u(2), 'late2');
+  v := pg_temp.s87_con('late2'); perform jc_private.digest_contact_save(pg_temp.s87_u(13), 'late2', now()); perform jc_private.digest_contact_save(pg_temp.s87_u(2), 'late2', now());
   if pg_temp.s87_con('late2') is distinct from v then raise exception 'FAIL F34 the same id again: %', pg_temp.s87_con('late2'); end if;
   -- a paused reader: kept, and to delete; after confirming again a new one is wanted
-  perform jc_private.digest_contact_save(pg_temp.s87_u(9), 'nine'); if pg_temp.s87_due() !~ '\mnine\M' then raise exception 'FAIL F35 a contact for a paused reader'; end if;
-  perform pg_temp.s87_again(9); perform jc_private.digest_contact_save(pg_temp.s87_u(9), 'nine2'); e := pg_temp.s87_due();
+  perform jc_private.digest_contact_save(pg_temp.s87_u(9), 'nine', now()); if pg_temp.s87_due() !~ '\mnine\M' then raise exception 'FAIL F35 a contact for a paused reader'; end if;
+  perform pg_temp.s87_again(9); perform jc_private.digest_contact_save(pg_temp.s87_u(9), 'nine2', now()); e := pg_temp.s87_due();
   if e !~ '\mnine\M' or e ~ '\mnine2\M' then raise exception 'FAIL F36 after confirming again: %', e; end if;
-  begin perform jc_private.digest_contact_save(pg_temp.s87_u(13), pg_temp.s87_mail(13)); raise exception 'FAIL F37 an address stored as an id'; exception when check_violation then null; end;
+  -- the address was read, then another one was confirmed, then the id is saved: a new contact, and one that was known already
+  update jc_digest_prefs set confirmed_at = now() - interval '1 minute' where user_id = pg_temp.s87_u(14);
+  foreach e in array array['read14', 'c14'] loop
+    perform jc_private.digest_contact_save(pg_temp.s87_u(14), e, now() - interval '2 minutes');
+    if pg_temp.s87_due() !~ ('\m' || e || '\M') or pg_temp.s87_con(e) ->> 'user_id' is distinct from pg_temp.s87_u(14)::text then raise exception 'FAIL F92 % holds the address from before: %', e, pg_temp.s87_con(e); end if;
+    perform jc_private.digest_contact_save(pg_temp.s87_u(14), e, now() - interval '1 minute');
+    if pg_temp.s87_due() ~ ('\m' || e || '\M') then raise exception 'FAIL F93 % read after confirming', e; end if;
+    k := k + 2;
+  end loop;
+  -- a time in the future counts as now: a confirmation later on must still outdate it
+  perform jc_private.digest_contact_save(pg_temp.s87_u(14), 'c14', now() + interval '1 day');
+  if (select made_at from jc_digest_contacts where contact_id = 'c14') is distinct from now() then raise exception 'FAIL F94 read in the future'; end if;
+  -- refused: nothing stored, and nothing of what came in is in the error
+  w := pg_temp.s87_all();
+  for r in select * from (values ('c14', null::timestamptz, 'BAD_READ_AT'), ('new14', null, 'BAD_READ_AT'), (pg_temp.s87_mail(14), now(), 'BAD_ID'), (pg_temp.s87_mail(14), null, 'BAD_ID'), ('', now(), 'BAD_ID'), (null, now(), 'BAD_ID')) x(id, at, want) loop
+    e := null;
+    begin perform jc_private.digest_contact_save(pg_temp.s87_u(14), r.id, r.at);
+    exception when others then get stacked diagnostics e = message_text, f = pg_exception_detail, s = pg_exception_context; end;
+    if e is distinct from r.want or f is distinct from '' or coalesce(s, '@') ~ '@' or pg_temp.s87_all() is distinct from w then raise exception 'FAIL F95 % at %: % / % / %', r.id, r.at, e, f, s; end if;
+    k := k + 1;
+  end loop;
+  k := k + 1;
   if (select max(c) from (select count(*) c from jc_digest_contacts where user_id is not null group by user_id) x) is distinct from 1 then raise exception 'FAIL F38 two contacts for one reader'; end if;
-  k := k + 8;
+  k := k + 7;
 
   -- ================= rows 6 and 7: handing out deletions, and strangers =================
   delete from jc_digest_contacts where contact_id not in ('late2', 'c14');               -- two wanted ones stay
@@ -252,7 +276,7 @@ begin
   if jc_private.digest_held() is distinct from true or (select count(*) from jc_digest_alarms where holds and lifted_at is null) is distinct from 1 then raise exception 'FAIL F55 no longer held'; end if;
   foreach e in array array['jc_digest_contacts_due(1)', 'jc_digest_contacts_done(''[]'')', 'jc_digest_contacts_seen(''{}'')', 'jc_digest_mail(null, null, ''refused'', now())', 'jc_digest_mail(''m0'', ''x'', ''bounced'', now())',
                            'jc_digest_mail(null, ''x'', ''unsubscribed'', now())'] loop
-    if pg_temp.s87_srv(e) ? 'raised' or jc_private.digest_held() is distinct from true then raise exception 'FAIL F56 no longer held after %', e; end if;
+    if coalesce(pg_temp.s87_srv(e) ? 'raised', true) or jc_private.digest_held() is distinct from true then raise exception 'FAIL F56 no longer held after %', e; end if;
   end loop;
   k := k + 7;
 
@@ -341,15 +365,16 @@ begin
   if pg_temp.s87_state() is distinct from 'report?' or (select count(*) from jc_digest_mail_events) is distinct from 2 then raise exception 'FAIL F68 a bounce and a report of one email'; end if;
   if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_alarms'::regclass and attnum > 0 and not attisdropped) is distinct from 'id what at holds lifted_at told_at' then
     raise exception 'FAIL F69 the alarms hold more than what and when'; end if;
-  if jc_private.digest_held() or jc_private.digest_resume() then raise exception 'FAIL F70 lifting without a hold'; end if;
+  if jc_private.digest_held() is distinct from false or jc_private.digest_resume() is distinct from false then raise exception 'FAIL F70 lifting without a hold'; end if;
   k := k + 4;
 
   -- ================= row 11: a contact that couldn't be deleted for 3 days =================
   delete from jc_digest_alarms; delete from jc_digest_mail_events; delete from jc_digest_contacts;
-  insert into jc_digest_contacts (contact_id, waiting_since, tries) values ('t1', now() - interval '2 days 23 hours 59 minutes', 400), ('t2', now(), 0);
+  insert into jc_digest_contacts (contact_id, waiting_since, tries) values ('t1', now() - interval '3 days' + interval '40 seconds', 400), ('t2', now(), 0);
   perform jc_private.records_retention(); if pg_temp.s87_state() is distinct from '' then raise exception 'FAIL F71 just under 3 days: %', pg_temp.s87_state(); end if;
-  update jc_digest_contacts set waiting_since = now() - interval '3 days 1 minute' where contact_id = 't1';
-  perform jc_private.records_retention(); if pg_temp.s87_state() is distinct from 'stuck?' or jc_private.digest_held() then raise exception 'FAIL F72 just over 3 days: %', pg_temp.s87_state(); end if;
+  -- the daily run three days on may come a moment early
+  update jc_digest_contacts set waiting_since = now() - interval '3 days' + interval '20 seconds' where contact_id = 't1';
+  perform jc_private.records_retention(); if pg_temp.s87_state() is distinct from 'stuck?' or jc_private.digest_held() is distinct from false then raise exception 'FAIL F72 3 days: %', pg_temp.s87_state(); end if;
   update jc_digest_alarms set at = at - interval '1 day', told_at = now(); update jc_digest_contacts set waiting_since = waiting_since - interval '4 days';        -- the next day, and a second one
   perform jc_private.records_retention(); if pg_temp.s87_state() is distinct from 'stuck' then raise exception 'FAIL F73 a second alarm: %', pg_temp.s87_state(); end if;
   perform pg_temp.s87_done('[{"id": "t1", "result": "deleted"}, {"id": "t2", "result": "deleted"}]');
@@ -406,7 +431,7 @@ begin
   if (select string_agg(id || what, ' ') from jc_digest_mail_events) is distinct from 'd31reported' then raise exception 'FAIL F82 ids: gone at 33 days, kept at 31'; end if;
   if pg_temp.s87_state() is distinct from 'report refused? reports*- bounces*-? by_hand* stuck?' then raise exception 'FAIL F83 alarms: %', pg_temp.s87_state(); end if;
   if pg_temp.s87_con('old') is null then raise exception 'FAIL F84 a contact still to be deleted is gone'; end if;
-  if n < 5 then raise exception 'FAIL F85 the run counts what it deleted: %', n; end if;
+  if coalesce(n, 0) < 5 then raise exception 'FAIL F85 the run counts what it deleted: %', n; end if;
   -- the message whose id is gone, sent again; the one it could have made two with is still there
   delete from jc_digest_alarms;
   v := pg_temp.s87_say('d33', 'x', 'reported', now() - interval '33 days');

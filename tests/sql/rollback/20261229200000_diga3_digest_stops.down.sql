@@ -95,6 +95,6 @@ end;
 $function$;
 
 drop function public.jc_digest_mail(text, text, text, timestamptz), public.jc_digest_contacts_due(int), public.jc_digest_contacts_done(jsonb),
-  public.jc_digest_contacts_seen(text[]), jc_private.digest_contact_save(uuid, text), jc_private.digest_contacts_stamp(),
+  public.jc_digest_contacts_seen(text[]), jc_private.digest_contact_save(uuid, text, timestamptz), jc_private.digest_contacts_stamp(),
   jc_private.digest_contact_wanted(uuid, timestamptz), jc_private.digest_hold(text), jc_private.digest_resume(), jc_private.digest_held();
 drop table public.jc_digest_contacts, public.jc_digest_mail_events, public.jc_digest_alarms;
