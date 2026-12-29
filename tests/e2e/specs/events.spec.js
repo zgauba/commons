@@ -961,7 +961,7 @@ for (const lang of ["en", "ar"]) test(`list: a description's first line, words o
   await expect(line("long")).toHaveText(/^Bring a chair/);
   await expect(line("both")).toHaveText(lang === "ar" ? "كلمات عربية" : "English words");
   const at = await line("long").evaluate((n) => ({ one: n.clientHeight < 30, cut: n.scrollWidth > n.clientWidth, dots: getComputedStyle(n).textOverflow, align: getComputedStyle(n).textAlign }));
-  expect(at).toEqual({ one: true, cut: true, dots: "ellipsis", align: lang === "ar" ? "right" : "start" });
+  expect(at).toEqual({ one: true, cut: true, dots: "ellipsis", align: lang === "ar" ? "right" : "left" });
   const [text, card] = [await line("long").boundingBox(), await page.locator('[data-event="long"]').boundingBox()];
   expect(text.x).toBeGreaterThan(card.x);
   expect(text.x + text.width).toBeLessThan(card.x + card.width);

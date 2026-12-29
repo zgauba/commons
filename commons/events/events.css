@@ -7,7 +7,7 @@ a.evcard:visited{color:var(--jc-ink)}
 .evlist small{display:block; margin:3px 0; color:var(--jc-muted); font-size:13px; line-height:1.45}
 /* RB3-c: tile · .evinfo (title, date line, the description's first line, labels) · Admin */
 .evcard .jctile .ico{color:var(--jc-accent)}
-.evdesc{display:block; font-size:14px; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.evdesc{display:block; font-size:14px; line-height:1.45; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left}   /* named, not "start": in a list item Safari and Chrome read that differently for a line in the other language */
 html[dir="rtl"] .evdesc{text-align:right}   /* a Latin line still lines up with the Arabic (design.md §1) */
 .evlabels{display:block; margin-top:6px}
 .evacts{display:flex; gap:8px}
