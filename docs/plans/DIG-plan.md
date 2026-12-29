@@ -267,6 +267,11 @@ Schedule it 15 minutes ahead and change contact 1's value after scheduling: whic
 
 ## 14. Decisions only Zeeshan can make
 
+**Update 2026-12-29 (Zeeshan):** the Broadcast test (section 11, part B) comes first and decides the design: "if it works we can go to
+daily digest", and "maybe we give people the option of a daily digest or a weekly digest". This replaces "Part B changes the plan only
+if A fails" (section 11) and holds decision 1 below until the test is read. Passes: daily or weekly, the reader's choice, through
+Broadcasts. Fails: weekly only, through normal sending. Sections 2, 3, 5, 7 and 9 are rewritten after the test.
+
 1. **Weekly, on a day Commons picks?** Example: you turn it on Sunday, Tuesday has the fewest readers, so yours comes every Tuesday morning. This replaces "daily only for the first version". **Recommended: yes.** Choosing your own day can come later.
 2. **May the email name neighbours?** The mockup you liked says "Villa 212 would like to borrow your ladder" and "Omar joined your home". The phone version says "A neighbour would like to borrow it". Resend keeps each email for 30 days. **Recommended: no names or home numbers, as on the phone.** The app shows them after a tap.
 3. **Apply to Amazon for a second sender now?** Example: two people press "spam", Resend pauses us, and nobody can reset a password. With Amazon ready, only the digest stops. **Recommended: launch on Resend, apply to Amazon now (free until used), and move the digest there once approved and tested, or at 400 readers at the latest.** It needs your AWS account and adds Amazon to the Privacy Policy.
