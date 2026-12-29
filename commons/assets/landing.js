@@ -222,12 +222,12 @@ function fyNeeded(){
   if (configFailed || !cfgs[hubCommunity]) return true;
   return ["pets", "events", "bookings", "marketplace", "borrow", "community"].some(fyOn) || (fyOn("cats") && fyCatsRole());
 }
-function loadForYou(){
+function loadForYou(keep){                              /* keep: the cards stay up while it reads, and beside the error if it fails */
   if (fy.asked) return;
   fy.asked = true;
   fy.day = jcTzToday(cfgFor(hubCommunity));
   if (!fyNeeded()) { fy.state = "ok"; fy.d = { v: 1 }; return; }
-  fy.state = "loading";
+  if (!keep || !fy.d) { keep = false; fy.state = "loading"; }
   var my = ++fy.seq;                                   /* a re-read (Back, Try Again) supersedes an answer still on its way */
   rpc("jc_home_for_me").then(function(d){
     if (my !== fy.seq) return;
@@ -236,7 +236,7 @@ function loadForYou(){
     if (mode === "hub") renderForYou();
   }, function(){
     if (my !== fy.seq) return;
-    fy.state = "failed"; fy.d = null;
+    fy.state = "failed"; if (!keep) fy.d = null;
     if (mode === "hub") renderForYou();
   });
 }
@@ -377,11 +377,11 @@ function renderForYou(){
   });
 }
 /* Back to the hub from a card (bfcache): read again, so an answered card doesn't linger */
-function fyAgain(){ fy.asked = false; loadForYou(); renderForYou(); }
+function fyAgain(keep){ fy.asked = false; loadForYou(keep); renderForYou(); }
 window.addEventListener("pageshow", function(e){ if (e.persisted && mode === "hub") fyAgain(); });
 /* The app opened again on a later day (it was left open): read again, so "Today" is never yesterday's (RB3-b) */
 document.addEventListener("visibilitychange", function(){
-  if (!document.hidden && mode === "hub" && fy.asked && fy.day !== jcTzToday(cfgFor(hubCommunity))) fyAgain();
+  if (!document.hidden && mode === "hub" && fy.asked && fy.day !== jcTzToday(cfgFor(hubCommunity))) fyAgain(true);
 });
 
 function renderHub(){

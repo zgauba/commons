@@ -55,14 +55,14 @@ test("HV2c: one card per tier → exactly 4, missing → to-do → deadline → 
   await expect(cards(page).nth(1).locator(".meta")).toHaveText("Community Cats · the oldest is from 30 h ago");
   await expect(cards(page).nth(1)).toHaveCSS("border", "1px solid rgb(242, 179, 60)");
   // RB3-b: a 54px tile each; an event has its date there and in full in the muted line, a booking its day and times
-  const day = await page.evaluate((d) => ({ full: jcDayText(d), mon: jcDayText(d, { weekday: undefined, day: undefined }), n: String(+d.slice(8)) }), hubDay(5));
+  const day = await page.evaluate((d) => ({ full: jcDayText(d), mon: jcDayText(d, { weekday: undefined, day: undefined }), n: String(+d.slice(8)) }), HUB_FULL.event.first.starts_at.slice(0, 10));
   await expect(cards(page).nth(2).locator("b")).toHaveText("Haq al Laila");
   await expect(cards(page).nth(2).locator(".meta")).toHaveText(day.full + " · Villa 12 hasn't signed up yet.");
   await expect(cards(page).nth(2).locator(".datetile > *")).toHaveText([day.mon, day.n]);
   await expect(cards(page).nth(2).locator(".datetile")).toHaveAttribute("aria-hidden", "true");
   await expect(cards(page).locator(".datetile")).toHaveCount(1);
   await expect(cards(page).nth(3).locator("b")).toHaveText("Football pitch 2");
-  await expect(cards(page).nth(3).locator(".meta")).toHaveText(await page.evaluate((d) => jcDayText(d), hubDay(1)) + ", \u206618:00–19:00\u2069");
+  await expect(cards(page).nth(3).locator(".meta")).toHaveText(await page.evaluate((d) => jcDayText(d), HUB_FULL.booking.starts_at.slice(0, 10)) + ", \u206618:00–19:00\u2069");
   const look = await cards(page).evaluateAll((ns) => ns.map((n) => {
     const t = n.querySelector(".jctile"), r = t.getBoundingClientRect(), i = t.querySelector(".ico");
     return { size: r.width + "x" + r.height, line: getComputedStyle(n.querySelector(".kicker")).color, icon: i && getComputedStyle(i).color, tint: getComputedStyle(t).backgroundColor };
@@ -119,27 +119,33 @@ test("RB3-b: several events, or one with no date → the Events icon, no date ti
 });
 
 test("RB3-b: an event after midnight in Dubai shows Dubai's day; a start that isn't a date draws no tile", async ({ page }) => {
-  const first = { id: HUB_EVENT, title_en: "Haq al Laila", title_ar: "حق الليلة" };
-  await hub(page, { modules: ONLY("events"), forMe: (n) => ({ event: { n: 1, first: Object.assign({ starts_at: n === 1 ? hubDay(5) + "T21:00:00Z" : "soon" }, first) } }) });
-  await expect(page.locator(".datetile .day")).toHaveText(String(+hubDay(6).slice(8)));   // 21:00 UTC = 01:00 the next day
-  await expect(cards(page).locator(".meta")).toHaveText(await page.evaluate((d) => jcDayText(d), hubDay(6)) + " · Villa 12 hasn't signed up yet.");
+  const first = { id: HUB_EVENT, title_en: "Haq al Laila", title_ar: "حق الليلة" }, [d5, d6] = [hubDay(5), hubDay(6)];
+  await hub(page, { modules: ONLY("events"), forMe: (n) => ({ event: { n: 1, first: Object.assign({ starts_at: n === 1 ? d5 + "T21:00:00Z" : "soon" }, first) } }) });
+  await expect(page.locator(".datetile .day")).toHaveText(String(+d6.slice(8)));   // 21:00 UTC = 01:00 the next day
+  await expect(cards(page).locator(".meta")).toHaveText(await page.evaluate((d) => jcDayText(d), d6) + " · Villa 12 hasn't signed up yet.");
   await page.reload();
   await expect(cards(page).locator(".meta")).toHaveText("Villa 12 hasn't signed up yet.");
   await expect(cards(page).locator(".fybadge svg.ico")).toHaveCount(1);
 });
 
-test("RB3-b: the app opened again the next day reads again: no Today for yesterday's booking; the same day, it doesn't", async ({ page }) => {
-  await page.clock.setFixedTime(new Date(hubDay(0) + "T08:00:00Z"));
+test("RB3-b: the app opened again the next day reads again, the cards kept if it fails: no Today for yesterday's booking; the same day, it doesn't", async ({ page }) => {
+  const [d0, d1, d2] = [hubDay(0), hubDay(1), hubDay(2)];
+  await page.clock.setFixedTime(new Date(d0 + "T08:00:00Z"));
   const booking = (d) => ({ booking: Object.assign({}, HUB_FULL.booking, { starts_at: d + "T14:00:00Z", ends_at: d + "T15:00:00Z" }) });
-  const { calls } = await hub(page, { modules: ONLY("bookings"), forMe: (n) => (n === 1 ? booking(hubDay(0)) : {}) });
+  const { calls } = await hub(page, { modules: ONLY("bookings"), fail: (n) => n === 2, forMe: (n) => (n === 1 ? booking(d0) : {}) });
   await expect(cards(page).locator(".meta")).toContainText("Today");
   const back = () => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
   await back();
   expect(named(calls, "jc_home_for_me")).toHaveLength(1);
-  await page.clock.setFixedTime(new Date(hubDay(1) + "T08:00:00Z"));
+  await page.clock.setFixedTime(new Date(d1 + "T08:00:00Z"));
+  await back();                                                                  // no signal yet: the card stays, dated, beside the error
+  await expect(page.locator(".fyfail")).toBeVisible();
+  await expect(cards(page).locator(".meta")).toHaveText(await page.evaluate((d) => jcDayText(d), d0) + ", \u206618:00–19:00\u2069");
+  await page.clock.setFixedTime(new Date(d2 + "T08:00:00Z"));
   await back();
   await expect(page.locator("#fyEmpty")).toBeVisible();
-  expect(named(calls, "jc_home_for_me")).toHaveLength(2);
+  await expect(page.locator(".fyfail")).toHaveCount(0);
+  expect(named(calls, "jc_home_for_me")).toHaveLength(3);
 });
 
 test("RB3-b: a booking today says Today, in English and Arabic, the times in the same order", async ({ page }) => {

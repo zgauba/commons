@@ -4,7 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const path = require("path");
 const { stubBackend, raise } = require("./stub");
-const { signIn, inbBackend, inbNews, inbStamp, hubBackend, hubDay, HUB_FULL, HUB_PET, HUB_EVENT } = require("./backends");
+const { signIn, inbBackend, inbNews, inbStamp, hubBackend, HUB_FULL, HUB_PET, HUB_EVENT } = require("./backends");
 
 async function hub(page, opts = {}) {
   const b = opts.backend || inbBackend(Object.assign({ scopes: ["cats"] }, opts));
@@ -27,6 +27,7 @@ const shot = async (page, name) => {
   if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, name + ".png") });   // pictures only when asked (SHOT_DIR=…/docs/qa/inb)
 };
 
+const newsDay = (kind) => inbNews().find((x) => x.kind === kind).starts_at.slice(0, 10);   // the sample's own day, whatever the hour
 const NEWS_TITLES = ["Biscuit", "Mochi was seen out", "Movie Night"];   // + the two events
 
 test("INB row 6: every News card has a Seen ✕ button beside its link; To do and booking cards have none", async ({ page }) => {
@@ -41,7 +42,7 @@ test("INB row 6: every News card has a Seen ✕ button beside its link; To do an
   for (const t of NEWS_TITLES) await expect(seenBtn(page, t)).toHaveCount(1);
   // RB3-b: an event's date is on its tile and in full in the line under the name, for all three kinds of event news
   const [d5, d8, soon] = await page.evaluate((x) => [jcDayText(x[0]), jcDayText(x[1]), jcDayText(jcDateOf(x[2], { tz: "Asia/Dubai" }))],
-    [hubDay(5), hubDay(8), inbNews().find((x) => x.kind === "event_starting").starts_at]);
+    [newsDay("event_open"), newsDay("event_changed"), inbNews().find((x) => x.kind === "event_starting").starts_at]);
   const when = { "Haq al Laila": d5, "Beach Clean-up": d8, "Movie Night": soon };      // in the button's name too: two events can share a name
   const n = await news.count();
   for (let i = 0; i < n; i++) {
@@ -235,7 +236,7 @@ test("INB row 7: Arabic + RTL — Arabic button, label, kickers; the button in t
   await expect(page.locator("#fyList .kicker", { hasText: "موعد جديد" })).toHaveCount(1);
   await expect(page.locator("#fyList .kicker", { hasText: "يبدأ قريباً" })).toHaveCount(1);
   await expect(page.locator("#fyList a.fy b", { hasText: "مهام للمنظّمين: 2" })).toHaveCount(1);
-  const d5 = await page.evaluate((d) => ({ full: jcDayText(d), mon: new Intl.DateTimeFormat("ar-AE", { month: "long", timeZone: "UTC" }).format(new Date(d)), n: String(+d.slice(8)) }), hubDay(5));
+  const d5 = await page.evaluate((d) => ({ full: jcDayText(d), mon: new Intl.DateTimeFormat("ar-AE", { month: "long", timeZone: "UTC" }).format(new Date(d)), n: String(+d.slice(8)) }), newsDay("event_open"));
   const open = page.locator("#fyList > li", { has: page.locator("a.fy b", { hasText: "حق الليلة" }) });   // RB3-b: the date in Arabic, on the tile and in the line
   await expect(open.locator(".datetile > *")).toHaveText([d5.mon, d5.n]);
   await expect(open.locator(".meta")).toHaveText(new RegExp("^" + d5.full + " · .*12"));
