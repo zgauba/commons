@@ -77,6 +77,8 @@ All proofs are in the new SQL slice `s87` on the rehearsal copy, unless another 
 
 Re-agreed 2026-12-29 (self): #6: the order after a failure is spelled out: a contact that failed goes behind those already waiting when it was last tried. In strict waiting order, 100 contacts that always fail would keep every later one from being deleted.
 
+Re-agreed 2026-12-29: #6: **Zeeshan accepted** the order above, asked in session as "failed deletions go behind the others already waiting"; his answer: "merge zgauba/commons#258 and zgauba/commons#259".
+
 **The times (row 15),** measured on the copy on 2026-12-29, with made-up data. Live is a different machine, so they are a guide.
 
 | | Limit | Before | After |

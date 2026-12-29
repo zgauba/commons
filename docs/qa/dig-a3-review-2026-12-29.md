@@ -100,6 +100,11 @@ Re-agreed rows: #6 weaker (HUMAN), (self)
 Disputes: none
 EVALUATOR: NOT READY head=f9311d189aac76950b706c5800bcc266f9e79851 contract=300718f5
 
+## Zeeshan's answer, and live
+Row 6: accepted by Zeeshan on 2026-12-29, with his word to merge. The verdict line below stays as the evaluator gave it.
+
+Applied to live before the merge, 2026-12-29: compared before with `--without` (2,228 items the same, 0 unexplained) and after (2,272 the same, 0 unexplained).
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=f9311d189aac76950b706c5800bcc266f9e79851 contract=300718f5
