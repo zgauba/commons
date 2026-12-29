@@ -61,7 +61,7 @@ begin
   if (select count(*) from jc_communities where id like 'testville85%' and digest_on is false) is distinct from 2 then raise exception 'FAIL D02 on in a new community'; end if;
   select array_agg(p.oid::regprocedure::text) into fns from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname in ('public', 'jc_private') and (p.proname like '%digest%' or p.proname = 'records_retention');
-  if cardinality(fns) is distinct from 14 then raise exception 'FAIL D03 expected 13 digest functions and the clean-up: %', fns; end if;
+  if cardinality(fns) is distinct from 24 then raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten and the clean-up: %', fns; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p
    where p.oid::regprocedure::text = any (fns) and p.prosrc ~* '\mnet\.|http|\mvault\.|\mcron\.|\mdblink|\mcopy\M|\mpg_notify\M';
   if e is not null then raise exception 'FAIL D04 can reach the outside: %', e; end if;

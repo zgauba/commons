@@ -260,14 +260,14 @@ Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a 
 
 **Weekly morning:** Monday recommended, Zeeshan to confirm.
 
-**Where the code differs from this plan** (found while writing DIG-a1):
-1. Events don't store when sign-ups opened. "Sign-ups opened, new" needs a small column in DIG-a2.
+**Where the code differs from this plan** (found while writing DIG-a1; DIG-a2 settled 1 to 7, see `DIG-a2-contract.md`):
+1. Events don't store when sign-ups opened. "Sign-ups opened, new" needs a small column in DIG-a2: `jc_events.signups_opened_at`.
 2. "Pet found: everyone, as in the app" is wrong: today only people who were told it was missing, or who marked it Seen, hear it. The digest says it to everyone with Pets on.
 3. `push_market_ok` knows only "due tomorrow" and "one day overdue", and "accepted" stays true for the whole loan. Use For You's return-date rule, and a date limit for answers.
 4. `push_vet_cats` covers only today and 7 days ahead. Use `cat_vet_dates` with `cat_on_station`.
 5. "Someone saw your pet": the phone skips your own sighting; For You doesn't, and shows 24 hours only. Use the phone's rule.
 6. For You counts full-home requests (`over_cap`) for Events organizers, who can't open them. The digest shows them to community admins only.
-7. The rules for events, bookings, pets and parcels still sit inside `jc_push_claim` and `jc_home_for_me`. DIG-a2 extracts them or compares with them in a test.
+7. The rules for events, bookings, pets and parcels still sit inside `jc_push_claim` and `jc_home_for_me`. DIG-a2 extracts nothing and compares with the real functions in a test (`s86`).
 8. Turning off, or deleting an account, must also delete the contact at Resend. DIG-a3 needs a small list of contact ids for that.
 9. Section 5's policy lines still describe a weekly email with a weekday. It is Daily or Weekly; `LAUNCH-legal-help.md` P3 has the current facts.
 
