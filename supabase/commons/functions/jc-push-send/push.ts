@@ -8,6 +8,7 @@ export type RowOutcome = "sent" | "failed" | "too_large" | "retry" | "release";
 
 export interface Item { id: number; kind: string; ref: string; n: number; title_en?: string | null; title_ar?: string | null;
                         listing?: string | null;                        // NTF-b: the listing a tap opens
+                        today?: boolean; list?: boolean; cat?: string | null;   // NTF-c, vet dates: due today; all cats, or this one
                         species?: string | null; at?: string | null }   // NTF-a: pets / courts; at = community-local "YYYY-MM-DDTHH:MM"
 export interface Device { id: string; endpoint: string; p256dh: string; auth: string; lang: string }
 export interface Person { items: Item[]; devices: Device[] }
@@ -44,6 +45,12 @@ const EVENT_KINDS = ["event_open", "event_changed", "event_starting"];
 const BOOKING_KINDS = ["booking_cancelled", "booking_soon"];
 const MARKET_KINDS = ["market_check", "market_ended", "borrow_request", "borrow_accepted", "borrow_declined", "borrow_due",
                       "borrow_overdue", "borrow_check"] as const;
+// NTF-c: fixed words and a fixed address each; the vet dates' text and address depend on the row (below)
+const FIXED_URL: Record<string, string> = {
+  home_member: "/home/?tab=household", cat_report: "/cats/?tab=reports", cat_incident: "/cats/?tab=log&kind=incident",
+  admin_pin: "/admin/?open=health", admin_left: "/admin/?open=health", admin_moderation: "/admin/?open=health",
+  admin_reports: "/marketplace/?tab=reports",
+};
 const PET_KINDS = ["pet_missing", "pet_seen", "pet_found"];
 // The same push services jc_push_subscribe allows (WP-a): re-checked here so no other write path can aim the sender
 // at an arbitrary URL (security review L2).
@@ -82,6 +89,16 @@ const TEXT = {
     borrow_due: "Due back tomorrow.",
     borrow_overdue: "It was due back yesterday.",
     borrow_check: "Still lending it? Tap to keep it listed.",
+    home_title: "Your home", cats_title: "Cats", admin_title: "Organizer Tools",
+    home_member: "Someone joined your home on Commons. Tap to see who.",
+    cat_report: "New cat report. Tap to open the reports.",
+    cat_vet_due: "A vet date is coming up. Tap to see which cats.",
+    cat_vet_today: "A vet date is today. Tap to see which cats.",
+    cat_incident: "A road incident was logged. Tap to see it.",
+    admin_pin: "A home's pin looks wrong. Tap to check it.",
+    admin_left: "Someone left a home. Tap to see what to do.",
+    admin_reports: "Several reports about listings came in within an hour. Tap to check.",
+    admin_moderation: "A lot of Pets moderation in the last day. Tap to check.",
     species: { cat: "cat", dog: "dog", bird: "bird", rabbit: "rabbit", other: "pet" } as Record<string, string>,
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -113,6 +130,16 @@ const TEXT = {
     borrow_due: "موعد إعادته غداً.",
     borrow_overdue: "كان موعد إعادته أمس.",
     borrow_check: "هل ما زلت تعيره؟ اضغط لإبقائه معروضاً.",
+    home_title: "منزلك", cats_title: "القطط", admin_title: "أدوات المنظمين",
+    home_member: "انضم شخص إلى منزلك على كومنز. اضغط لمعرفة من هو.",
+    cat_report: "بلاغ جديد عن قطة. اضغط لفتح البلاغات.",
+    cat_vet_due: "اقترب موعد بيطري. اضغط لمعرفة القطط.",
+    cat_vet_today: "هناك موعد بيطري اليوم. اضغط لمعرفة القطط.",
+    cat_incident: "سُجّل حادث طريق. اضغط لعرضه.",
+    admin_pin: "دبوس أحد المنازل يبدو غير صحيح. اضغط للتحقق منه.",
+    admin_left: "غادر شخص أحد المنازل. اضغط لمعرفة المطلوب.",
+    admin_reports: "وصلت عدة بلاغات عن إعلانات خلال ساعة. اضغط للتحقق.",
+    admin_moderation: "إشراف كثير على الحيوانات الأليفة خلال اليوم الماضي. اضغط للتحقق.",
     species: { cat: "هذه القطة", dog: "هذا الكلب", bird: "هذا الطائر", rabbit: "هذا الأرنب", other: "هذا الحيوان" } as Record<string, string>,
     days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
     months: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
@@ -183,6 +210,15 @@ export function buildPayload(items: Item[], lang: string): Payload {
   // PN: fixed words only; which home has it is on the card on the Commons home, behind sign-in
   if (it.kind === "parcel" && UUID.test(it.ref)) {
     return { title: t.parcel_title, body: t.parcel, url: PARCEL_URL, tag: "parcel:" + it.ref };
+  }
+  // NTF-c: never whose home, which cat, or who reported what: that is behind sign-in, on the screen a tap opens
+  if (it.kind === "cat_vet_due") {
+    const url = !it.list && UUID.test(it.cat ?? "") ? "/cats/?cat=" + it.cat : "/cats/?tab=cats";
+    return { title: t.cats_title, body: it.today === true ? t.cat_vet_today : t.cat_vet_due, url, tag: it.kind };
+  }
+  if (Object.hasOwn(FIXED_URL, it.kind)) {
+    const title = it.kind === "home_member" ? t.home_title : it.kind.startsWith("cat_") ? t.cats_title : t.admin_title;
+    return { title, body: t[it.kind as "home_member"], url: FIXED_URL[it.kind], tag: it.kind };
   }
   if (it.kind === "test") return { title: t.brand, body: t.test, url: "/home/", tag: "test" };
   return { title: t.brand, body: t.update, url: "/home/", tag: "updates" };   // a kind this file doesn't know yet

@@ -37,7 +37,7 @@ test("iPhone Safari: Stay in the loop after the pin; why, the three steps, Whats
   await signUp(page, { modules: ["events", "bookings", "pets"] });
   await expect(page.locator("h1")).toHaveText("Stay in the loop");
   /* NTF-a: Turn On covers every section that is on, so the step names them, not only events */
-  await expect(page.locator("#view > p.sub").last()).toHaveText("Get a notification when something needs you. Turning them on covers: Events, Bookings, Pets. Choose which ones any time in My Home → App → Notifications.");
+  await expect(page.locator("#view > p.sub").last()).toHaveText("Get a notification when something needs you. Turning them on covers: Events, Bookings, Pets, Your Home. Choose which ones any time in My Home → App → Notifications.");
   await expect(loop(page).locator("#loopWhy")).toHaveText(WHY);
   await expect(loop(page).locator("ol.ahssteps > li")).toHaveCount(3);
   await expect(loop(page)).toContainText("Open Commons from the new iconThen sign in again")   // HLB: step + sub-bullet;
@@ -52,8 +52,8 @@ test("iPhone Safari: Stay in the loop after the pin; why, the three steps, Whats
 
 test("iPhone Safari in Arabic: the why line in Arabic; Later → the Commons home with its Arabic Start Here card", async ({ page }) => {
   await signUp(page, {}, {}, "ar");
-  /* only Events is on in this community */
-  await expect(page.locator("#view > p.sub").last()).toHaveText("احصل على إشعار عندما يحتاجك أمر ما. تفعيلها يشمل: الفعاليات. اختر ما يصلك في أي وقت من منزلي ← التطبيق ← الإشعارات.");
+  /* only Events is on in this community; Your Home is always there (NTF-c) */
+  await expect(page.locator("#view > p.sub").last()).toHaveText("احصل على إشعار عندما يحتاجك أمر ما. تفعيلها يشمل: الفعاليات، منزلك. اختر ما يصلك في أي وقت من منزلي ← التطبيق ← الإشعارات.");
   await expect(loop(page).locator("#loopWhy")).toHaveText("على الآيفون، لا تعمل الإشعارات إلا من تطبيق كومنز على الشاشة الرئيسية.");
   await expect(page.locator("#loopLater")).toHaveText("لاحقاً");
   await page.locator("#loopLater").click();
@@ -83,7 +83,7 @@ test("Android Chrome: why + Turn On + menu install steps (recommended), no link;
   expect(named(calls, "jc_push_subscribe")).toHaveLength(1);
   const prefs = named(calls, "jc_push_prefs_set_v2");
   expect(prefs).toHaveLength(1);
-  expect(prefs[0].args).toEqual({ p_kinds: ["event_open", "event_changed", "event_starting"], p_known: ORDER });
+  expect(prefs[0].args).toEqual({ p_kinds: ["event_open", "event_changed", "event_starting", "home_member"], p_known: ORDER });
   await page.locator("#loopNext").click();
   await atCommonsHome(page);
 });

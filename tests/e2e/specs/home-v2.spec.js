@@ -40,7 +40,8 @@ test("HV2c: every module the read covers is off (Cats on, but no Cats role) → 
 
 // ── row 2: order, links, coalescing ──
 test("HV2c: one card per tier → exactly 4, missing → to-do → deadline → booking, each a link to its screen", async ({ page }) => {
-  await hub(page, { scopes: ["cats"], forMe: { missing: HUB_FULL.missing, cat_reports: HUB_FULL.cat_reports, event: HUB_FULL.event, booking: HUB_FULL.booking } });
+  const bday = hubDay(2), booking = Object.assign({}, HUB_FULL.booking, { starts_at: bday + "T14:00:00Z", ends_at: bday + "T15:00:00Z" });
+  await hub(page, { scopes: ["cats"], forMe: { missing: HUB_FULL.missing, cat_reports: HUB_FULL.cat_reports, event: HUB_FULL.event, booking } });
   await expect(cards(page)).toHaveCount(4);
   await expect(cards(page).locator(".kicker")).toHaveText(["Missing nearby", "Waiting for you", "Sign-ups open", "Your next booking"]);
   expect(await cards(page).evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(
@@ -49,14 +50,30 @@ test("HV2c: one card per tier → exactly 4, missing → to-do → deadline → 
   await expect(missing).toHaveClass(/missing/);
   await expect(missing.locator("b")).toHaveText("Biscuit");
   await expect(missing.locator(".meta")).toHaveText("Cat · Last seen: Near the souk · 2 h ago");
-  await expect(missing.locator(".chip.miss")).toHaveText("Missing");
+  await expect(cards(page).locator(".chip")).toHaveCount(0);                         // the red line says it: no second label (RB3-b)
   await expect(missing).toHaveCSS("border", "2px solid rgb(239, 123, 123)");         // the thick outline stays, in the full red (RB3-a)
   await expect(cards(page).nth(1).locator("b")).toHaveText("3 stray reports waiting");
   await expect(cards(page).nth(1).locator(".meta")).toHaveText("Community Cats · the oldest is from 30 h ago");
-  await expect(cards(page).nth(2).locator(".meta")).toHaveText("Villa 12 hasn't signed up yet.");
-  await expect(cards(page).nth(2).locator("b")).toContainText("Haq al Laila · ");
-  await expect(cards(page).nth(3).locator("b")).toContainText("Football pitch 2 · ");
-  await expect(cards(page).nth(3).locator(".meta")).toHaveText("18:00–19:00");
+  await expect(cards(page).nth(1)).toHaveCSS("border", "1px solid rgb(242, 179, 60)");
+  // RB3-b: a 54px tile each; an event has its date there and in full in the muted line, a booking its day and times
+  const day = await page.evaluate((d) => ({ full: jcDayText(d), mon: jcDayText(d, { weekday: undefined, day: undefined }), n: String(+d.slice(8)) }), HUB_FULL.event.first.starts_at.slice(0, 10));
+  await expect(cards(page).nth(2).locator("b")).toHaveText("Haq al Laila");
+  await expect(cards(page).nth(2).locator(".meta")).toHaveText(day.full + " · Villa 12 hasn't signed up yet.");
+  await expect(cards(page).nth(2).locator(".datetile > *")).toHaveText([day.mon, day.n]);
+  await expect(cards(page).nth(2).locator(".datetile")).toHaveAttribute("aria-hidden", "true");
+  await expect(cards(page).locator(".datetile")).toHaveCount(1);
+  await expect(cards(page).nth(3).locator("b")).toHaveText("Football pitch 2");
+  await expect(cards(page).nth(3).locator(".meta")).toHaveText(await page.evaluate((d) => jcDayText(d), bday) + ", \u206618:00–19:00\u2069");
+  const look = await cards(page).evaluateAll((ns) => ns.map((n) => {
+    const t = n.querySelector(".jctile"), r = t.getBoundingClientRect(), i = t.querySelector(".ico");
+    return { size: r.width + "x" + r.height, line: getComputedStyle(n.querySelector(".kicker")).color, icon: i && getComputedStyle(i).color, tint: getComputedStyle(t).backgroundColor };
+  }));
+  const RED = "rgb(239, 123, 123)", AMBER = "rgb(242, 179, 60)", GREEN = "rgb(62, 155, 118)", PLAIN = "rgb(42, 38, 32)";
+  expect(look.map((l) => l.size)).toEqual(Array(4).fill("54x54"));
+  expect(look.map((l) => l.line)).toEqual([RED, AMBER, GREEN, GREEN]);
+  expect(look.map((l) => l.icon)).toEqual([RED, AMBER, null, GREEN]);
+  expect(look.slice(2).map((l) => l.tint)).toEqual([PLAIN, PLAIN]);
+  expect(new Set(look.map((l) => l.tint)).size).toBe(3);                             // red, amber and plain tiles differ
   await expect(page.locator("#fyEmpty, .fyfail")).toHaveCount(0);
   await cards(page).nth(1).click();
   await expect(page).toHaveURL(/cats\/\?tab=reports$/);
@@ -88,6 +105,66 @@ test("HV2c: your pet seen out in the last 24 h → a missing-tier card after mis
   await expect(seen.locator("b")).toHaveText("Mochi was seen out");
   await expect(seen.locator(".meta")).toHaveText("1 h ago");
   await expect(seen).toHaveAttribute("href", "pets/?pet=" + HUB_PET2);
+});
+
+test("RB3-b: several events, or one with no date → the Events icon, no date tile", async ({ page }) => {
+  const first = { id: HUB_EVENT, title_en: "Haq al Laila", title_ar: "حق الليلة", starts_at: null };
+  await hub(page, { modules: ONLY("events"), forMe: (n) => ({ event: n === 1 ? { n: 1, first } : { n: 2, first: Object.assign({}, first, { starts_at: hubDay(5) + "T15:00:00Z" }) } }) });
+  await expect(cards(page).locator("b")).toHaveText(["Haq al Laila"]);
+  await expect(cards(page).locator(".meta")).toHaveText("Villa 12 hasn't signed up yet.");
+  await expect(cards(page).locator(".fybadge svg.ico")).toHaveCount(1);
+  await page.reload();
+  await expect(cards(page).locator("b")).toHaveText(["2 events open for sign-up"]);
+  await expect(cards(page).locator(".fybadge svg.ico")).toHaveCount(1);
+  await expect(page.locator(".datetile")).toHaveCount(0);
+});
+
+test("RB3-b: an event after midnight in Dubai shows Dubai's day; a start that isn't a date draws no tile", async ({ page }) => {
+  const first = { id: HUB_EVENT, title_en: "Haq al Laila", title_ar: "حق الليلة" }, [d5, d6] = [hubDay(5), hubDay(6)];
+  await hub(page, { modules: ONLY("events"), forMe: (n) => ({ event: { n: 1, first: Object.assign({ starts_at: n === 1 ? d5 + "T21:00:00Z" : "soon" }, first) } }) });
+  await expect(page.locator(".datetile .day")).toHaveText(String(+d6.slice(8)));   // 21:00 UTC = 01:00 the next day
+  await expect(cards(page).locator(".meta")).toHaveText(await page.evaluate((d) => jcDayText(d), d6) + " · Villa 12 hasn't signed up yet.");
+  await page.reload();
+  await expect(cards(page).locator(".meta")).toHaveText("Villa 12 hasn't signed up yet.");
+  await expect(cards(page).locator(".fybadge svg.ico")).toHaveCount(1);
+});
+
+test("RB3-b: the app opened again the next day reads again, the cards kept if it fails: no Today for yesterday's booking; the same day, it doesn't", async ({ page }) => {
+  const [d0, d1, d2] = [hubDay(0), hubDay(1), hubDay(2)];
+  await page.clock.setFixedTime(new Date(d0 + "T08:00:00Z"));
+  const booking = (d) => ({ booking: Object.assign({}, HUB_FULL.booking, { starts_at: d + "T14:00:00Z", ends_at: d + "T15:00:00Z" }) });
+  const { calls } = await hub(page, { modules: ONLY("bookings"), fail: (n) => n === 2 || n === 3, forMe: (n) => (n === 1 ? booking(d0) : {}) });
+  await expect(cards(page).locator(".meta")).toContainText("Today");
+  const back = () => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+  await back();
+  expect(named(calls, "jc_home_for_me")).toHaveLength(1);
+  await page.clock.setFixedTime(new Date(d1 + "T08:00:00Z"));
+  await back();                                                                  // no signal yet: the card stays, dated, beside the error
+  await expect(page.locator(".fyfail")).toBeVisible();
+  await expect(cards(page).locator(".meta")).toHaveText(await page.evaluate((d) => jcDayText(d), d0) + ", \u206618:00–19:00\u2069");
+  await page.locator("#fyRetry").click();                                        // Try Again, still none: the card stays, the button comes back
+  await expect.poll(() => named(calls, "jc_home_for_me").length).toBe(3);
+  await expect(page.locator("#fyRetry")).toBeEnabled();
+  await expect(cards(page)).toHaveCount(1);
+  await page.clock.setFixedTime(new Date(d2 + "T08:00:00Z"));
+  await back();
+  await expect(page.locator("#fyEmpty")).toBeVisible();
+  await expect(page.locator(".fyfail")).toHaveCount(0);
+  expect(named(calls, "jc_home_for_me")).toHaveLength(4);
+});
+
+test("RB3-b: a booking today says Today, in English and Arabic, the times in the same order", async ({ page }) => {
+  await hub(page, { modules: ONLY("bookings"), forMe: { booking: Object.assign({}, HUB_FULL.booking, { starts_at: hubDay(0) + "T14:00:00Z", ends_at: hubDay(0) + "T15:00:00Z" }) } });
+  const inOrder = () => cards(page).locator(".meta").evaluate((n) => {           // where 18:00 and 19:00 are drawn
+    const t = n.firstChild, at = (s) => { const r = document.createRange(), i = t.data.indexOf(s); r.setStart(t, i); r.setEnd(t, i + 5); return r.getBoundingClientRect().left; };
+    return at("18:00") < at("19:00");
+  });
+  await expect(cards(page).locator(".meta")).toHaveText("Today, \u206618:00–19:00\u2069");
+  expect(await inOrder()).toBe(true);
+  await page.locator("#langBtn").click();
+  await expect(cards(page).locator("b")).toHaveText("ملعب كرة القدم 2");
+  await expect(cards(page).locator(".meta")).toHaveText("اليوم، \u206618:00–19:00\u2069");
+  expect(await inOrder()).toBe(true);
 });
 
 // ── row 3: empty and failure ──
@@ -128,6 +205,7 @@ for (const [name, modules, scopes, en, ar] of [
     const { calls } = await hub(page, { modules, scopes });
     await expect(page.locator("#fyEmpty b")).toHaveText("Nothing needs you right now.");
     await expect(page.locator("#fyEmpty p")).toHaveText(en);
+    await expect(page.locator("#fyEmpty")).toHaveCSS("border", "1px solid rgb(59, 53, 44)");
     await expect(page.locator(".fyfail")).toHaveCount(0);
     expect(named(calls, "jc_home_for_me")).toHaveLength(name === "every section off" ? 0 : 1);
     await page.locator("#langBtn").click();
@@ -228,10 +306,9 @@ test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here b
   const tiles = page.locator("#tiles > li");
   await expect(tiles).toHaveCount(7);
   expect(await tiles.evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "marketplace", "borrow", "pets", "cats", "community"]);   // HDR-c order
-  await expect(page.locator("#tiles a.tile b")).toHaveText(["Events", "Bookings", "Marketplace", "Borrow", "Pets", "Community Cats", "The Community"]);
-  await expect(page.locator("#tiles a.tile small")).toHaveText(["Community events, mapped", "Book courts and pitches",
-    "Buy, sell and give away", "Borrow and lend among neighbours",
-    "The neighbourhood pet directory", "Feeding, care and the cat register", "Find a home in the community, get directions"]);
+  await expect(page.locator("#tiles a.tile b")).toHaveText(["Events", "Bookings", "Marketplace", "Borrow", "Pets", "Cats", "The Community"]);
+  await expect(page.locator("#tiles a.tile small")).toHaveText(["What's on, mapped", "Courts and pitches", "Buy, sell, give away", "Lend and borrow",
+    "The pet directory", "Feeding and care", "Homes and directions"]);
   expect(await page.locator("#tiles a.tile").evaluateAll((ns) => ns.map((n) => n.getAttribute("href")))).toEqual(
     ["events/", "bookings/", "marketplace/", "marketplace/?tab=borrow", "pets/", "cats/", "community/"]);
   const [a, b, c] = await tiles.evaluateAll((ns) => ns.slice(0, 3).map((n) => n.getBoundingClientRect()));
@@ -252,11 +329,39 @@ test("HV2c: Explore: 2 columns of tiles with fixed lines; What You Can Do Here b
   expect(y[0]).toBeLessThan(y[1]); expect(y[1]).toBeLessThan(y[2]);
 });
 
+// each tile: is the icon beside the name, how many lines the name and the text under it take, how high the tile is and where its row starts
+const tileLooks = (page) => page.locator("#tiles .tile").evaluateAll((ns) => ns.map((n) => {
+  const box = n.getBoundingClientRect(), i = n.querySelector(".ico").getBoundingClientRect(), rows = (el) => {
+    const r = document.createRange(); r.selectNodeContents(el); const c = [...r.getClientRects()];
+    return { n: new Set(c.map((x) => Math.round(x.top))).size, wide: Math.max(...c.map((x) => x.right)) - Math.min(...c.map((x) => x.left)), inside: c.every((x) => x.left >= box.left && x.right <= box.right), top: c[0].top };
+  }, name = rows(n.querySelector("b")), line = rows(n.querySelector("small")), css = getComputedStyle(n), row = getComputedStyle(n.querySelector(".row1"));
+  const room = n.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight) - i.width - parseFloat(row.columnGap);
+  return { name: n.querySelector("b").textContent, beside: name.top < i.bottom - 4, fits: name.wide <= room, nameLines: name.n, inside: name.inside && line.inside, line: line.n, high: box.height, at: Math.round(box.top) };
+}));
+for (const lang of ["en", "ar"]) test(`RB3-b: Explore, icon beside the name from 390px and above it below that, names on one line, ${lang}`, async ({ page }) => {
+  await hub(page, { lang, scopes: ["bookings"] });
+  for (const width of [320, 360, 375, 389, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    const t = await tileLooks(page);
+    expect(t).toHaveLength(8);
+    expect(t.filter((x) => x.nameLines !== 1 || !x.inside).map((x) => x.name), "at " + width).toEqual([]);
+    if (width < 390) { expect(t.filter((x) => x.beside).map((x) => x.name), "at " + width).toEqual([]); continue; }
+    expect(t.filter((x) => x.line !== 1).map((x) => x.name)).toEqual([]);
+    // letters are wider in some fonts: a name is below its icon only when it doesn't fit beside it, and most always fit
+    expect(t.filter((x) => x.beside !== x.fits).map((x) => x.name)).toEqual([]);
+    expect(t.filter((x) => x.beside).length).toBeGreaterThanOrEqual(6);
+    const level = t.filter((x) => t.every((y) => y.at !== x.at || y.beside));      // a tile with its name below stretches the one next to it
+    expect(level.length).toBeGreaterThanOrEqual(4);
+    expect(Math.max(...level.map((x) => x.high))).toBeLessThanOrEqual(70);
+  }
+});
+
 test("HV2c: off core modules → a Coming Soon tile that isn't a link; Cats, Marketplace, Borrow hidden; the explainer still shows", async ({ page }) => {
   await hub(page, { modules: OFF });
   expect(await page.locator("#tiles > li").evaluateAll((ns) => ns.map((n) => n.dataset.tile))).toEqual(["events", "bookings", "pets", "community"]);
   await expect(page.locator("#tiles a")).toHaveCount(0);
   await expect(page.locator("#tiles .tile.off .chip")).toHaveText(["Coming Soon", "Coming Soon", "Coming Soon", "Coming Soon"]);
+  expect(await page.locator("#tiles .tile.off").evaluateAll((ns) => ns.every((n) => n.querySelector(".chip").getBoundingClientRect().top >= n.querySelector("small").getBoundingClientRect().bottom))).toBe(true);   // RB3-b: on its own line under the text
   await expect(page.locator("#explain li")).toHaveCount(4);
   await expect(page.locator("#explain .foot")).toBeVisible();
 });
@@ -453,6 +558,7 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#fyList .fyseen:not(#ntbDismiss):not([data-frmd-x])")).toHaveCount(0);   // no Seen ✕
     const got = parcel(page, 0).locator("button");
     await expect(got).toHaveText(w.got);
+    expect(await parcel(page, 0).evaluate((c) => [...c.querySelectorAll(".btn")].every((b) => b.getBoundingClientRect().top >= Math.max(c.querySelector(".txt").getBoundingClientRect().bottom, c.querySelector(".jctile").getBoundingClientRect().bottom)))).toBe(true);   // RB3-b: on their own line under the text
     await expect(parcel(page, 0).locator(".btn")).toHaveText([w.dir, w.wa, w.got]);      // Got It last: it removes the other two
     await got.click();                                                                   // a failure keeps the card and says so
     await expect(parcel(page, 0).locator('[role="alert"]')).toHaveText(w.err);

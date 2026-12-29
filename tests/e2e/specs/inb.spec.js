@@ -27,7 +27,8 @@ const shot = async (page, name) => {
   if (process.env.SHOT_DIR) await page.screenshot({ path: path.join(process.env.SHOT_DIR, name + ".png") });   // pictures only when asked (SHOT_DIR=…/docs/qa/inb)
 };
 
-const NEWS_TITLES = ["Biscuit", "Mochi was seen out", "Movie Night"];   // + the two events with a day in the title
+const newsDay = (kind) => inbNews().find((x) => x.kind === kind).starts_at.slice(0, 10);   // the sample's own day, whatever the hour
+const NEWS_TITLES = ["Biscuit", "Mochi was seen out", "Movie Night"];   // + the two events
 
 test("INB row 6: every News card has a Seen ✕ button beside its link; To do and booking cards have none", async ({ page }) => {
   await hub(page, { orgTodo: { n: 2 } });
@@ -39,11 +40,15 @@ test("INB row 6: every News card has a Seen ✕ button beside its link; To do an
   const news = page.locator("#fyList > li.fynews");
   await expect(news).toHaveCount(5);
   for (const t of NEWS_TITLES) await expect(seenBtn(page, t)).toHaveCount(1);
+  // RB3-b: an event's date is on its tile and in full in the line under the name, for all three kinds of event news
+  const [d5, d8, soon] = await page.evaluate((x) => [jcDayText(x[0]), jcDayText(x[1]), jcDayText(jcDateOf(x[2], { tz: "Asia/Dubai" }))],
+    [newsDay("event_open"), newsDay("event_changed"), inbNews().find((x) => x.kind === "event_starting").starts_at]);
+  const when = { "Haq al Laila": d5, "Beach Clean-up": d8, "Movie Night": soon };      // in the button's name too: two events can share a name
   const n = await news.count();
   for (let i = 0; i < n; i++) {
     const li = news.nth(i), b = li.locator("button.fyseen"), title = await li.locator("a.fy b").textContent();
     await expect(b).toHaveText(/^Seen\s*✕$/);
-    await expect(b).toHaveAttribute("aria-label", "Mark as seen: " + title);
+    await expect(b).toHaveAttribute("aria-label", "Mark as seen: " + title + (when[title] ? " · " + when[title] : ""));
     await expect(b).toHaveClass(/\bbtn\b/);
     await expect(b).toHaveClass(/\bghost\b/);
     await expect(li.locator("a.fy button")).toHaveCount(0);                    // its own button, never inside the link
@@ -51,6 +56,11 @@ test("INB row 6: every News card has a Seen ✕ button beside its link; To do an
     expect(box.height).toBeGreaterThanOrEqual(44);
     expect(box.width).toBeGreaterThanOrEqual(44);
   }
+  const line = (t) => page.locator("#fyList > li", { has: page.locator("a.fy b", { hasText: t }) }).locator(".meta");
+  await expect(line("Haq al Laila")).toHaveText(d5 + " · Villa 12 hasn't signed up yet.");
+  await expect(line("Beach Clean-up")).toHaveText("Now " + d8 + " at 09:00");
+  await expect(line("Movie Night")).toHaveText(new RegExp("^" + soon + " · Start(s|ed) at \\d\\d:\\d\\d$"));
+  await expect(news.locator(".datetile .day")).toHaveCount(3);
   // To do (stray reports, Marketplace, returns, organizer to-dos) and the booking: no button
   const plain = page.locator("#fyList > li:not(.fynews)");
   expect(await plain.count()).toBe((await cards(page).count()) - 5);
@@ -226,9 +236,14 @@ test("INB row 7: Arabic + RTL — Arabic button, label, kickers; the button in t
   await expect(page.locator("#fyList .kicker", { hasText: "موعد جديد" })).toHaveCount(1);
   await expect(page.locator("#fyList .kicker", { hasText: "يبدأ قريباً" })).toHaveCount(1);
   await expect(page.locator("#fyList a.fy b", { hasText: "مهام للمنظّمين: 2" })).toHaveCount(1);
+  const d5 = await page.evaluate((d) => ({ full: jcDayText(d), mon: new Intl.DateTimeFormat("ar-AE", { month: "long", timeZone: "UTC" }).format(new Date(d)), n: String(+d.slice(8)) }), newsDay("event_open"));
+  const open = page.locator("#fyList > li", { has: page.locator("a.fy b", { hasText: "حق الليلة" }) });   // RB3-b: the date in Arabic, on the tile and in the line
+  await expect(open.locator(".datetile > *")).toHaveText([d5.mon, d5.n]);
+  await expect(open.locator(".meta")).toHaveText(new RegExp("^" + d5.full + " · .*12"));
   const n = await news1.count();
-  for (let i = 0; i < n; i++) {
-    await expectSeenInCorner(news1.nth(i), true);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 664 });
+    for (let i = 0; i < n; i++) await expectSeenInCorner(news1.nth(i), true);
   }
   const vw = page.viewportSize().width;
   const over = await page.locator("#fyList > li").evaluateAll((lis, w) =>
@@ -244,8 +259,9 @@ test("INB row 7: English look — folded home, the button in the card's top righ
   const news1 = page.locator("#fyList > li.fynews:visible");
   const n = await news1.count();
   expect(n).toBe(2);                                                             // Biscuit and Mochi in the top 4
-  for (let i = 0; i < n; i++) {
-    await expectSeenInCorner(news1.nth(i), false);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 664 });
+    for (let i = 0; i < n; i++) await expectSeenInCorner(news1.nth(i), false);
   }
   const cards = page.locator("#fyList > li:visible a.fy");                        // every card, News or To do:
   for (let i = 0; i < await cards.count(); i++) {                                // the arrow at the bottom right

@@ -3,7 +3,7 @@
 // worker stays blocked, so nothing here proves delivery (that is the device check, row 10).
 const { test, expect } = require("@playwright/test");
 const { stubBackend, MEMBER, MEMBER_NO_HOME } = require("./stub");
-const { signIn, courtsBackend, petsBackend, petId } = require("./backends");
+const { signIn, adminBackend, courtsBackend, petsBackend, petId } = require("./backends");
 const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2, ORDER, openGroups } = require("./push-backend");
 const { marketBackend, mkId } = require("./market-backend");
 
@@ -104,10 +104,10 @@ test("Turn On: permission → worker (updateViaCache none) → subscribe (visibl
   expect(named(calls, "jc_push_subscribe").map((c) => c.args)).toEqual([{ p_endpoint: EP2, p_p256dh: P256, p_auth: AUTH, p_lang: "en" }]);
   await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
   await expect(page.locator("#pushOff")).toHaveText("Turn Off on This Device");
-  expect(await kindRows(page)).toEqual(["event_open", "event_changed", "event_starting"]);
+  expect(await kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "home_member"]);
   // first device, nothing chosen before → every kind this person may have is saved On (Zeeshan 2026-12-16)
-  expect(named(calls, "jc_push_prefs_set_v2").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting"], p_known: ORDER }]);
-  await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(3);
+  expect(named(calls, "jc_push_prefs_set_v2").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting", "home_member"], p_known: ORDER }]);
+  await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(4);
   await expect(page.locator('#pushKinds button[data-kind][aria-checked="false"]')).toHaveCount(0);
   await expect(page.locator("#pushSec .panel > p.help:not(#pushState):not(#pushQuiet)")).toHaveCount(0);
   await expect(page.locator("#pushDisclosure")).toHaveCount(0);
@@ -118,8 +118,8 @@ test("Turn On, first device, an Events organizer: organizer to-dos On too", asyn
   await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
-  expect(named(calls, "jc_push_prefs_set_v2").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting", "event_todo"], p_known: ORDER }]);
-  await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(4);
+  expect(named(calls, "jc_push_prefs_set_v2").map((c) => c.args)).toEqual([{ p_kinds: ["event_open", "event_changed", "event_starting", "event_todo", "home_member"], p_known: ORDER }]);
+  await expect(page.locator('#pushKinds button[data-kind][aria-checked="true"]')).toHaveCount(5);
 });
 
 for (const [name, back] of [
@@ -147,13 +147,13 @@ test("Turn On keeps a choice made on another phone after this page loaded (revie
   expect(b.st.kinds).toEqual(["event_open"]);
 });
 
-test("Turn On with Events off: nothing to switch on, no save, no switches", async ({ page }) => {
+test("Turn On with every section off: only Your Home to switch on (NTF-c)", async ({ page }) => {
   const { calls } = await setup(page, { events: false }, { standalone: true });
   await openApp(page);
   await page.locator("#pushOn").click();
   await expect(page.locator("#pushMsg")).toHaveText("Turned on.");
-  expect(named(calls, "jc_push_prefs_set_v2")).toHaveLength(0);
-  await expect(page.locator("#pushKinds")).toHaveCount(0);
+  expect(named(calls, "jc_push_prefs_set_v2").map((c) => c.args)).toEqual([{ p_kinds: ["home_member"], p_known: ORDER }]);
+  expect(await kindRows(page)).toEqual(["home_member"]);
 });
 
 test("Turn On, first device, saving the kinds fails: on for this device, says so, the switches stay off and usable", async ({ page }) => {
@@ -224,24 +224,24 @@ test("kinds save at once with exactly the kinds on, disabled while saving, Saved
 test("organizer to-dos: shown to an Events admin and a community admin, not to a resident", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
-  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo"]);
+  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo", "home_member"]);
 });
 test("organizer to-dos: community admin sees it", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["community"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
-  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo"]);
+  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "event_todo", "home_member", "admin_pin", "admin_left", "admin_moderation"]);   // Events only: no listings, no "Reports spiking"
 });
 test("organizer to-dos: a Pets admin (not Events) doesn't see it", async ({ page }) => {
   await setup(page, { endpoints: [EP1], me: Object.assign({}, MEMBER, { admin_scopes: ["pets"] }) }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
-  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting"]);
+  await expect.poll(() => kindRows(page)).toEqual(["event_open", "event_changed", "event_starting", "home_member"]);
 });
 
-test("Events off: no kind switches", async ({ page }) => {
+test("Events off: no Events switches", async ({ page }) => {
   await setup(page, { endpoints: [EP1], events: false }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await openApp(page);
   await expect(page.locator("#pushState")).toHaveText("On for this device.");
-  await expect(page.locator("#pushKinds")).toHaveCount(0);
+  expect(await kindRows(page)).toEqual(["home_member"]);
 });
 
 test("a failed kind save shows the error and leaves the switch as it was", async ({ page }) => {
@@ -441,7 +441,7 @@ test("Send Me a Test in Arabic", async ({ page }) => {
   await expect(page.locator("#pushMsg")).toHaveText("أُرسل الإشعار التجريبي. سيصل إلى أجهزتك خلال دقيقة أو دقيقتين.");
 });
 
-// ---------- NTF-a rows 6 and 12 (docs/plans/NTF-a-contract.md): what is sent and when, word for word ----------
+// ---------- NTF-a rows 6 and 12, NTF-c row 10: what is sent and when, word for word ----------
 const QUIET = { en: "Nothing is sent between 22:00 and 07:00. It waits until 07:00, unless it is out of date by then.",
   ar: "لا يُرسَل شيء بين 22:00 و07:00. ينتظر حتى 07:00، إلا إذا فات أوانه حينها." };
 const SAYS = {
@@ -464,6 +464,14 @@ const SAYS = {
     ["Return it tomorrow", "At about 09:00 the day before the return date, if the date was set before then."],
     ["It's overdue", "At about 09:00 the day after the return date, once."],
     ["Still lending this?", "Every 6 months. Without an answer, the item is hidden 14 days later."],
+    ["Someone joined your home", "About 5 minutes after they join."],
+    ["New cat report", "About 5 minutes after a neighbour reports a cat. At most one an hour: later reports arrive together."],
+    ["Vet due", "At about 09:00, a week before a date in the vet log and again on the day. Coordinators: every cat. Volunteers: cats at the stations you are on."],
+    ["Road incident", "About 5 minutes after someone logs one from the last 48 hours. At most one an hour."],
+    ["A home's pin needs checking", "About 5 minutes after a pin is flagged. Not again for the same home until its notice is resolved. At most one an hour."],
+    ["Someone left a home", "About 5 minutes after. Not again for the same home until its notice is resolved. At most one an hour."],
+    ["Reports spiking", "About 5 minutes after the 5th report about listings within an hour. At most once in 24 hours."],
+    ["Unusual Pets moderation", "The morning after 10 or more pets are removed or restored, or 20 or more sightings are hidden or shown again, in 24 hours. Not again until its notice is resolved."],
   ],
   ar: [
     ["فتح التسجيل في فعالية", "بعد فتح التسجيل بنحو 5 دقائق."],
@@ -484,9 +492,17 @@ const SAYS = {
     ["أعِده غداً", "نحو الساعة 09:00 في اليوم السابق لموعد الإعادة، إن حُدد الموعد قبل ذلك."],
     ["تأخرت الإعادة", "نحو الساعة 09:00 في اليوم التالي لموعد الإعادة، مرة واحدة."],
     ["هل ما زلت تعيره؟", "كل 6 أشهر. وإن لم ترد، يُخفى الغرض بعد 14 يوماً."],
+    ["انضم شخص إلى منزلك", "بعد انضمامه بنحو 5 دقائق."],
+    ["بلاغ جديد عن قطة", "بعد نحو 5 دقائق من إرسال أحد الجيران بلاغاً عن قطة. إشعار واحد في الساعة على الأكثر، والبلاغات اللاحقة تصل معاً."],
+    ["موعد بيطري", "نحو الساعة 09:00، قبل أسبوع من الموعد المسجّل في السجل البيطري، ومرة أخرى في اليوم نفسه. للمنسّقين: كل القطط. للمتطوعين: قطط المحطات المسندة إليك."],
+    ["حادث طريق", "بعد نحو 5 دقائق من تسجيل حادث وقع خلال آخر 48 ساعة. إشعار واحد في الساعة على الأكثر."],
+    ["دبوس منزل يحتاج إلى تحقق", "بعد نحو 5 دقائق من ظهور تنبيه على دبوس. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر."],
+    ["غادر شخص أحد المنازل", "بعد المغادرة بنحو 5 دقائق. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر."],
+    ["بلاغات كثيرة", "بعد نحو 5 دقائق من البلاغ الخامس عن إعلانات خلال ساعة. مرة واحدة كل 24 ساعة على الأكثر."],
+    ["إشراف غير معتاد على الحيوانات الأليفة", "في الصباح التالي لإزالة أو استعادة 10 حيوانات أو أكثر، أو إخفاء أو إظهار 20 مشاهدة أو أكثر، خلال 24 ساعة. ولا يتكرر حتى يُغلق تنبيهه."],
   ],
 };
-const ALL_MODULES = { modules: ["events", "bookings", "pets", "community", "marketplace", "borrow"], me: Object.assign({}, MEMBER, { admin_scopes: ["events"] }) };
+const ALL_MODULES = { modules: ["events", "bookings", "pets", "community", "marketplace", "borrow", "cats"], me: Object.assign({}, MEMBER, { admin_scopes: ["community"] }) };
 const listed = (page, box) => page.locator(box + " li[data-kind]:visible").evaluateAll((ls) => ls.map((l) => [l.querySelector(".pushname").textContent, l.querySelector(".pushwhen").textContent]));
 // the order on the screen: each selector is there and starts below the one before it
 async function inOrder(page, sels) {
@@ -505,17 +521,17 @@ for (const lang of ["en", "ar"]) {
     await openApp(page);
     if (lang === "ar") await page.locator("#langBtn").click();
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
-    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification", "2 notifications", "6 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد", "إشعاران", "6 إشعارات"]);
+    await expect(page.locator("#pushInfo .pushcount")).toHaveText(lang === "en" ? ["4 notifications", "2 notifications", "3 notifications", "1 notification", "2 notifications", "6 notifications", "1 notification", "3 notifications", "4 notifications"] : ["4 إشعارات", "إشعاران", "3 إشعارات", "إشعار واحد", "إشعاران", "6 إشعارات", "إشعار واحد", "3 إشعارات", "4 إشعارات"]);
     await openGroups(page);
     expect(await listed(page, "#pushInfo")).toEqual(SAYS[lang]);
     await expect(page.locator("#pushInfo .sw, #pushKinds")).toHaveCount(0);              // only to read
     await inOrder(page, ["#pushOn", "#pushQuiet", "#pushInfo"]);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     await page.locator("#pushOn").click();
-    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(18);
+    await expect(page.locator("#pushKinds button[data-kind]")).toHaveCount(26);
     await expect(page.locator("#pushTog-events")).toBeFocused();
-    await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(6);         // still open after Turn On
-    await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(6).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
+    await expect(page.locator('.pushtog[aria-expanded="true"]')).toHaveCount(9);         // still open after Turn On
+    await expect(page.locator("#pushKinds .pushcount")).toHaveText(Array(9).fill(lang === "en" ? "All on" : "كلها مفعّلة"));
     await expect(page.locator("#pushInfo")).toHaveCount(0);
     await expect(page.locator("#pushQuiet")).toHaveText(QUIET[lang]);
     expect(await listed(page, "#pushKinds")).toEqual(SAYS[lang]);
@@ -628,4 +644,89 @@ test("asked again after an answer, then the item left the board: the waiting req
   await expect(page.locator("#mkWa, #mkReport, #mkBAsk, #mkBOff")).toHaveCount(0);
   await page.locator("#mkBWithdraw").click();
   await expect(page.locator("#mkBOff")).toBeVisible();
+});
+
+// ---------- NTF-c row 8: where the eight lead ----------
+const CAT = (n) => "dddddddd-0000-4000-8000-00000000000" + n, ST1 = "bbbbbbbb-0000-4000-8000-000000000001", AREA = "aaaaaaaa-0000-4000-8000-000000000001";
+const DUE = [{ on: "2099-01-10", soon: true, overdue: false }], OLD = [{ on: "2020-01-10", soon: true, overdue: true }], LATER = [{ on: "2099-06-10", soon: false, overdue: false }];
+const catRow = (n, name, extra) => Object.assign({ id: CAT(n), code: "C-00" + n, name, sex: "male", life_stage: "adult", coat: null, confirmed: true, story: null, status: "community",
+  ear_tip: "present", sterilised: "yes", area: "Souk", area_id: AREA, station_id: ST1, photos: [], own_photos: [], status_log: [], merged_from: [], merged_into: null, tnvr: "none" }, extra);
+const INCIDENT = { kind: "incident", id: "ffffffff-0000-4000-8000-0000000000e1", at: "2026-11-18T05:00:00Z", happened_at: "2026-11-18T05:00:00Z", logged_at: "2026-11-18T05:10:00Z",
+  outcome: "injured", lat: 24.53, lng: 54.43, cat: null, description: "Grey tabby", note: null, by: "Vera", edited: false, mine: false, hidden: false, can_hide: false, can_edit: false };
+const NOTICE = { id: 31, kind: "push_failed", created_at: "2026-12-16T07:25:00Z", home: null, detail: { kind: "admin_pin", error: "23514" } };
+/* every section on, for someone with these roles; anyone can be refused exactly as the server refuses them */
+async function tapSetup(page, scopes, cats) {
+  const me = Object.assign({}, MEMBER, { admin_scopes: scopes }), coord = scopes.some((s) => ["cats", "community"].includes(s)), prog = coord || scopes.includes("cats_vol");
+  const asked = [], base = pushBackend({ modules: ALL_MODULES.modules, me }).rpc, only = (ok1, body) => () => (ok1 ? { status: 200, body } : { status: 400, body: { message: "NOT_ADMIN" } });
+  const rpc = Object.assign({}, marketBackend({ borrow: true, me }).rpc, adminBackend({ scopes, notices: [NOTICE] }).rpc, {
+    jc_cat_places: only(true, { areas: [{ id: AREA, name: "Souk" }], stations: [] }), jc_cats_public: only(true, { cats: cats.map((c) => ({ id: c.id, code: c.code, name: c.name, status: c.status, photos: [] })) }),
+    jc_cat_programme: only(prog, { can_edit: coord, areas: [{ id: AREA, name: "Souk", archived: false, stations: 1 }], stations: [], people: [] }),
+    jc_cat_register: only(prog, { can_edit: coord, cats }), jc_stray_reports_mine: only(true, []), jc_cat_reports_list: only(prog, []),
+    jc_cat_activity: (a) => { asked.push(a); return prog ? { status: 200, body: { items: [INCIDENT], more: false, can_edit: coord } } : { status: 400, body: { message: "NOT_ADMIN" } }; },
+  }, { jc_config_get: base.jc_config_get, jc_me_get: base.jc_me_get });
+  const stub = await stubBackend(page, { rpc });
+  return { calls: stub.calls, asked };
+}
+/* a tap on the phone: signed in, or signed out since (the sign-in screen comes first, then the same place) */
+async function tap(page, address, signedIn) {
+  if (signedIn) { await signIn(page); await page.goto(address); return; }
+  await page.goto(address);
+  await expect(page).toHaveURL(/\/account\/\?next=/);
+  await page.locator("#email").fill("a@example.com");
+  await page.locator("#password").fill("correct-horse");
+  await page.locator("#go").click();
+}
+const CATS3 = [catRow(1, "Caramel", { yours: true, vet_due: DUE }), catRow(2, "Mittens", { yours: true, vet_due: OLD }), catRow(3, "Shadow", { yours: false, vet_due: DUE }),
+  catRow(4, "Biscuit", { yours: true, vet_due: LATER })];
+const LEADS = {
+  "someone joined your home": [[], "home/?tab=household", async (page) => {
+    await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true"); await expect(page.locator("#view")).toContainText("Household"); }],
+  "a new cat report, a volunteer": [["cats_vol"], "cats/?tab=reports", (page) => expect(page.locator("#caTab_reports")).toHaveAttribute("aria-selected", "true")],
+  "a road incident": [["cats_vol"], "cats/?tab=log&kind=incident", async (page, { asked }) => {
+    await expect(page.locator("#caTab_log")).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("#view")).toContainText("Grey tabby");
+    expect(asked.map((a) => a.p_kind)).toEqual(["incident"]); }],
+  "vet due, a coordinator": [["cats"], "cats/?tab=cats", async (page) => {
+    await expect(page.locator("#caVetDueHead")).toHaveText("Vet Due");
+    await expect(page.locator("#caVetDue [data-cat]")).toHaveText([/Mittens/, /Caramel/, /Shadow/]); }],
+  "vet due, a volunteer with one cat due": [["cats_vol"], "cats/?cat=" + CAT(3), async (page) => {
+    await expect(page.locator("#view h1")).toContainText("Shadow");
+    await expect(page.locator("#caHealth")).toContainText("10 Jan 2099");
+    await expect(page.locator("#caAlsoDue")).toHaveCount(0); }],
+  "vet due, a volunteer with several": [["cats_vol"], "cats/?cat=" + CAT(1), async (page) => {
+    await expect(page.locator("#caHealth")).toContainText("10 Jan 2099");
+    await expect(page.locator("#caAlsoDue button")).toHaveText([/Mittens/]);              // not Shadow (another station), not Biscuit (June)
+    await page.locator("#caAlsoDue button").click();
+    await expect(page.locator("#view h1")).toContainText("Mittens");
+    await expect(page.locator("#caHealth")).toContainText("Overdue since");
+    await expect(page.locator("#caAlsoDue button")).toHaveText([/Caramel/]); }],
+  "a pin, someone who left, or Pets moderation": [["community"], "admin/?open=health", (page) => expect(page.locator(".fblist li").first()).toContainText("A notification couldn't be queued")],
+  "reports spiking": [["community"], "marketplace/?tab=reports", (page) => expect(page.locator("#mktab-reports")).toHaveAttribute("aria-selected", "true")],
+};
+for (const [name, [scopes, address, there]] of Object.entries(LEADS)) for (const signedIn of [true, false]) {
+  test(`NTF-c: the tap opens its screen${signedIn ? "" : ", after signing in first"}: ${name}`, async ({ page }) => {
+    const x = await tapSetup(page, scopes, CATS3);
+    await tap(page, address, signedIn);
+    await there(page, x);
+  });
+}
+/* the role ended between the notification and the tap: the page a resident sees, nothing of the item, no error */
+for (const address of ["cats/?tab=reports", "cats/?tab=log&kind=incident", "cats/?tab=cats", "cats/?cat=" + CAT(1), "admin/?open=health", "marketplace/?tab=reports"]) {
+  test(`NTF-c: the tap when the role has ended opens the ordinary page: ${address.replace(/=d.*/, "=…")}`, async ({ page }) => {
+    const { calls } = await tapSetup(page, [], CATS3);
+    await tap(page, address, true);
+    if (address.startsWith("cats/")) { await expect(page.locator("#rpOpen")).toBeVisible(); await expect(page.locator("#caVetDue, #caHealth, #caTab_reports, #caTab_log")).toHaveCount(0); }
+    else if (address.startsWith("marketplace/")) await expect(page.locator("#mkAll, .ptgrid").first()).toBeVisible();
+    else await expect(page.locator("#code")).toBeVisible();                         // Organizer Tools as anyone without a role finds it
+    await expect(page.locator("main")).not.toContainText("couldn't be queued");
+    for (const n of ["jc_admin_notices_list", "jc_admin_market_queue", "jc_cat_activity"]) expect(named(calls, n), n).toHaveLength(0);
+  });
+}
+/* code review L2: Organizer Tools still opens for someone who keeps another role, but App Health is a community admin's */
+test("NTF-c: the App Health link for a former community admin who still runs Events: Organizer Tools' home, no App Health", async ({ page }) => {
+  const { calls } = await tapSetup(page, ["events"], CATS3);
+  await tap(page, "admin/?open=health", true);
+  await expect(page.locator("#evListBox")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("couldn't be queued");
+  for (const n of ["jc_admin_notices_list", "jc_admin_report"]) expect(named(calls, n), n).toHaveLength(0);
 });

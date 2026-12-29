@@ -339,7 +339,7 @@ var VIEWS = {
       else body = '<button class="btn" type="button" id="loopOn">' + esc(jcT("wp_turn_on")) + '</button>' + recommended();
     }
     /* what Turn On switches on: the sections that are on here, by their own names (NTF-a) */
-    var covers = jcPushGroups(cfg, me()).map(function(g){ return jcModName(g.key); }).join(jcT("ahs_loop_sep"));
+    var covers = jcPushGroups(cfg, me()).map(function(g){ return g.name; }).join(jcT("ahs_loop_sep"));
     el("view").innerHTML =
       '<h1>' + esc(jcT("ahs_loop_title")) + '</h1>' +
       obStep("sgn_step", obTotal()) +
@@ -641,7 +641,7 @@ function pushCountText(n){ return jcFmt(n === 1 ? "wp_n_1" : n === 2 ? "wp_n_2" 
 /* one group: the heading (opens and closes it) with the module's switch beside it, then each kind's name with when it is
    sent. on = the kinds switched on, or null = no switches (only to read) */
 function pushGroupHtml(g, on){
-  var title = jcModName(g.key), open = !!pushOpen[g.key], total = g.kinds.length;
+  var title = g.name, open = !!pushOpen[g.key], total = g.kinds.length;
   var have = on ? g.kinds.filter(function(k){ return on.indexOf(k) >= 0; }).length : 0, all = have === total;
   var count = !on ? pushCountText(total) : all ? jcT("wp_count_all") : have ? jcFmt("wp_count_some", { n: have, t: total }) : jcT("wp_count_none");
   function sw(attr, key, yes, label, desc){
@@ -756,10 +756,11 @@ function wirePush(){
   if (list) list.addEventListener("click", function(e){
     var b = e.target.closest ? e.target.closest("button[data-kind], button[data-mod]") : null;
     if (!b || b.disabled || pushBusy) return;
-    /* an organizer kind this person can no longer choose (demoted since) is dropped: the server refuses the whole save with it */
-    var shown = pushKindList(), cur = (pushSt.kinds || []).filter(function(k){
+    /* an organizer kind this person can no longer choose (demoted since) is dropped: the server refuses the whole save
+       with it. A section that is only switched off keeps its choices. */
+    var cur = (pushSt.kinds || []).filter(function(k){
       var m = PUSH_MODULES.filter(function(x){ return x.kinds.some(function(y){ return y.k === k && y.org; }); })[0];
-      return !m || shown.indexOf(k) >= 0;
+      return !m || jcPushOrg(m, me());
     }), sel;
     if (b.dataset.mod) {                 /* a module's heading: all of its kinds on, or (when all are on) all off */
       var g = pushGroups().filter(function(x){ return x.key === b.dataset.mod; })[0];
