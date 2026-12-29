@@ -132,6 +132,9 @@ begin
   if to_regclass('public.jc_parcel_alerts') is not null then   -- PN
     v_auth_expected := v_auth_expected || array['jc_parcel_send', 'jc_parcel_undo', 'jc_parcel_got'];
   end if;
+  if to_regclass('public.jc_digest_prefs') is not null then   -- DIG-a1
+    v_auth_expected := v_auth_expected || array['jc_digest_get', 'jc_digest_save', 'jc_digest_confirm', 'jc_digest_off'];
+  end if;
   -- RCN-a: jc_private.consent_state(uuid) is a private helper, never on either list above; jc_me_get (already listed)
   -- only gains a key. G13 covers jc_private in general; this pins the helper by name (callable by no client role).
   if to_regprocedure('jc_private.consent_state(uuid)') is not null then   -- absent before RCN-a (s73 RC13 proves it exists)

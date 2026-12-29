@@ -243,6 +243,34 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 
 Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a time with NTF and NTK.
 
+### DIG-a ships in three parts (2026-12-29)
+| Part | Holds |
+|---|---|
+| **DIG-a1** Settings (`DIG-a1-contract.md`) | Off, Daily or Weekly, language, sections, the code, the link that stops it, what a bounce or spam report does, deletion, the switch per community. Its table "What each section will contain" is what a2 builds |
+| **DIG-a2** Content | What each section says for one person, daily and weekly. Read only |
+| **DIG-a3** Run | One morning's run: start, hand over readers, confirm each, finish, empty Resend again; remove people from Resend's list; count emails; stop everything after repeated reports or bounces |
+
+**DIG-a2's contract needs a full row for each of:** the marker test (nobody sees what they may not see) · daily versus weekly content · nothing to say means no email.
+
+**Still owed later:** the owner is told after a spam report · the slow start · a test that every notification kind has a digest decision.
+
+**DIG-b must also** (from DIG-a1's reviews): send a code only to the address `digest_code_new` returns with it · refuse a second code within a minute, for double taps · change nothing when a link is only opened, for Weekly and the language as well as for stopping · keep link codes out of function logs · check the signature of Resend's messages and pass on the event's own time · reach `digest_code_new`, which no API role can call, through a function for the server key only · decide what a new sign-up does after a bounce or spam report, since Off forgets it · keep code emails within the daily stop: `name+1@` and `name+2@` count as two addresses but are one mailbox.
+
+**A restore from backup** doesn't bring back triggers on `auth.users`: `jc_users_offboard` and `jc_users_digest_moved` have to be made again from their migrations.
+
+**Weekly morning:** Monday recommended, Zeeshan to confirm.
+
+**Where the code differs from this plan** (found while writing DIG-a1):
+1. Events don't store when sign-ups opened. "Sign-ups opened, new" needs a small column in DIG-a2.
+2. "Pet found: everyone, as in the app" is wrong: today only people who were told it was missing, or who marked it Seen, hear it. The digest says it to everyone with Pets on.
+3. `push_market_ok` knows only "due tomorrow" and "one day overdue", and "accepted" stays true for the whole loan. Use For You's return-date rule, and a date limit for answers.
+4. `push_vet_cats` covers only today and 7 days ahead. Use `cat_vet_dates` with `cat_on_station`.
+5. "Someone saw your pet": the phone skips your own sighting; For You doesn't, and shows 24 hours only. Use the phone's rule.
+6. For You counts full-home requests (`over_cap`) for Events organizers, who can't open them. The digest shows them to community admins only.
+7. The rules for events, bookings, pets and parcels still sit inside `jc_push_claim` and `jc_home_for_me`. DIG-a2 extracts them or compares with them in a test.
+8. Turning off, or deleting an account, must also delete the contact at Resend. DIG-a3 needs a small list of contact ids for that.
+9. Section 5's policy lines still describe a weekly email with a weekday. It is Daily or Weekly; `LAUNCH-legal-help.md` P3 has the current facts.
+
 **What it needs from NTF-c** (its contract isn't in this checkout yet):
 1. The final kinds in `jc_push_kinds`, each with section and admin role, including new member, Cats and admin kinds.
 2. One admin check that takes a person, community and role. Today's `push_is_events_admin` covers Events only.
