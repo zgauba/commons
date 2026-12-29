@@ -41,30 +41,39 @@ test("kinds = templates: six kinds, the organizer templates other than Blank, in
 
 for (const lang of ["en", "ar"]) {
   const other = lang === "en" ? "ar" : "en";
-  test(`kinds list (${lang}): Request an Event after the upcoming events, then Kinds of Events folded, six rows = the templates`, async ({ page }) => {
+  test(`kinds list (${lang}): Request an Event after the upcoming events, then Kinds of Events open, six rows = the templates`, async ({ page }) => {
     await setLang(page, lang);
     await stubBackend(page, { rpc: backend() });
     await signIn(page);
     await page.goto("events/");
     await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
 
-    // ---- row 1: the kinds, one closed line while something is planned (RB3-c), after the request button and before the past line ----
+    // ---- row 1: the kinds, open on every visit and foldable while something is planned (KOP), after the request button and before the past line ----
     const head = page.locator("#evKindsFold > summary");
     await expect(head).toHaveText(t(lang, "evl_kinds"));
     await expect(page.locator("#evKindsHead")).toHaveCount(0);
     const rows = page.locator("#evKinds li > button.xrow");
     await expect(rows).toHaveCount(6);
-    await expect(rows.first()).toBeHidden();
+    await expect(rows.first()).toBeVisible();
     const chev = head.locator("svg.chev"), turn = () => chev.evaluate((n) => getComputedStyle(n).transform);
-    expect(await turn()).toMatch(/^matrix\(0, 1, -1, 0,|^matrix\(\S+e-\d+, 1, -1,/);                // a quarter turn: points down
+    const up = /^matrix\(0, -1, 1, 0,|^matrix\(\S+e-\d+, -1, 1,/, down = /^matrix\(0, 1, -1, 0,|^matrix\(\S+e-\d+, 1, -1,/;
+    expect(await turn()).toMatch(up);
     const [sb, cb] = [await box(head), await box(chev)];
     expect(sb.height).toBeGreaterThanOrEqual(44);
     expect(lang === "ar" ? cb.x - sb.x : sb.x + sb.width - cb.x - cb.width).toBeLessThan(2);    // the arrow is at the end side
     expect(sb.y + sb.height).toBeLessThanOrEqual((await box(page.locator("#evPast > summary"))).y);
+    await head.click();                                                                          // a tap closes it
+    await expect(rows.first()).toBeHidden();
+    expect(await turn()).toMatch(down);
     await head.focus();
-    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");                                                          // the keyboard opens and closes it
     await expect(rows.first()).toBeVisible();
-    expect(await turn()).toMatch(/^matrix\(0, -1, 1, 0,|^matrix\(\S+e-\d+, -1, 1,/);                // and up when open
+    expect(await turn()).toMatch(up);
+    await page.keyboard.press("Enter");
+    await expect(rows.first()).toBeHidden();
+    await page.reload();                                                                         // closed last time, open again now
+    await expect(rows.first()).toBeVisible();
+    expect(await turn()).toMatch(up);
     expect(await rows.evaluateAll((bs) => bs.map((b) => b.dataset.kind))).toEqual(TEMPLATE_IDS);
     await expect(rows.locator("b")).toHaveText(TEMPLATE_IDS.map((k) => t(lang, "tpl_" + k)));
     await expect(rows.locator("div > span")).toHaveText(TEMPLATE_IDS.map((k) => t(lang, "evl_kind_" + k)));
@@ -147,7 +156,6 @@ for (const lang of ["en", "ar"]) {
     await page.locator("#fbWinClose").click();
     await expect(win).toBeHidden();
     // a kind row opens the same window with that kind picked; the person can change it
-    await page.locator("#evKindsFold > summary").click();
     await page.locator('#evKinds [data-kind="market"]').click();
     await expect(win).toBeVisible();
     await expect(page.locator("#fbTopic")).toHaveValue("market");
