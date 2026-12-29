@@ -16,9 +16,10 @@
 .bkcard:has(.bktimes:focus-visible){outline:2px solid var(--jc-accent); outline-offset:2px}
 .bkcard .badge{position:relative; z-index:1}
 [dir=rtl] .bktimes .chev{transform:scaleX(-1)}
+html[dir="rtl"] :is(.bkcard .evinfo, .bkhead [dir="auto"]){text-align:right}   /* a name or note in English still lines up with the Arabic (design.md §1) */
 /* the short notice (RB3-d, Q4): a quiet line; only Why? looks like a link */
-.bkwhy > summary{font-size:13px; font-weight:400; line-height:1.4; color:var(--jc-muted)}
-.bkwhy > summary u{color:var(--jc-accent); font-weight:700; white-space:nowrap}
+details.bkwhy > summary{font-size:13px; font-weight:400; line-height:1.4; color:var(--jc-muted)}
+details.bkwhy > summary u{color:var(--jc-accent); font-weight:700; white-space:nowrap}
 .bkwhy > summary::-webkit-details-marker, #bkEarly > summary::-webkit-details-marker{display:none}
 #bkEarly > .bklist{margin-top:6px}
 /* the day strip: one button per day of the window, scrolls sideways */

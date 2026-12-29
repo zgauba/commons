@@ -110,6 +110,7 @@ const NOTICE = {
 async function noticeWorks(page, lang) {
   const line = page.locator("#bkWhy"), full = page.locator("#bkPrecedence .help");
   await expect(line).toHaveText(NOTICE[lang][0]);
+  expect(await line.evaluate((s) => { const c = getComputedStyle(s), u = getComputedStyle(s.querySelector("u")); return [c.fontWeight, u.fontWeight, c.color === u.color]; }), "a quiet line; only Why? stands out").toEqual(["400", "700", false]);
   await expect(page.locator("#bkPrecedence button, #bkPrecedence a")).toHaveCount(0);          // nothing dismisses it
   await expect(full).toBeHidden();
   expect((await line.boundingBox()).height).toBeGreaterThanOrEqual(44);
@@ -843,6 +844,7 @@ test("NF-2 list: no home pin → by name, Nearest Home off and said why; Nearest
   await page.locator("#langBtn").click();
   await expect(page.locator(`#bkCourts li[data-court="${C1}"] .bkwhere`)).toHaveText("المجتمع كله · By the beach park");
   await expect(page.locator(`[data-open="${C1}"]`)).toHaveText("الأوقات");
+  await expect(page.locator(`#bkCourts li[data-court="${C2}"] b`)).toHaveCSS("text-align", "right");   // an English name lines up with the Arabic
   await expect(page.locator(".sortopts [data-sort]")).toHaveText(["الأقرب لمنزلي", "الأقرب لي"]);
   await expect(page.locator("#bkSorted")).toHaveText("الترتيب: حسب الاسم. حدّد موقع منزلك في منزلي لترى الأقرب أولاً.");
   await page.locator("#langBtn").click();
