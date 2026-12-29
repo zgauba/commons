@@ -327,7 +327,7 @@ function jcSafeNext(next){
               NTF-c: and the tabs and the cat a notification opens */
            /^\.\.\/cats\/\?(report=1|tab=(reports|cats|log(&kind=incident)?)|cat=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(next) ||
            /* NTF-c: where the organizers' notifications lead */
-           /^\.\.\/(admin\/\?open=health|marketplace\/\?tab=reports)$/.test(next)))
+           /^\.\.\/(admin\/\?open=(health|households)|marketplace\/\?tab=reports)$/.test(next)))
          ? next : "../";
 }
 

@@ -27,7 +27,7 @@ const SECTIONS = ["events", "bookings", "pets", "community", "marketplace", "bor
 const BOOKINGS = ["booking_cancelled", "booking_soon"], PETS = ["pet_missing", "pet_seen", "pet_found"], PARCEL = ["parcel"],
   MARKET = ["market_check", "market_ended"],
   BORROW = ["borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check"],
-  CATS = ["cat_report", "cat_vet_due", "cat_incident"], ADMINS = ["admin_pin", "admin_left", "admin_reports", "admin_moderation"];
+  CATS = ["cat_report", "cat_vet_due", "cat_incident"], ADMINS = ["admin_pin", "admin_left", "admin_reports", "admin_moderation", "admin_full"];
 const inEvents = (page) => page.locator("#pushList-events li[data-kind]");
 const lit = (page) => page.locator('#pushKinds button[data-kind][aria-checked="true"]').evaluateAll((bs) => bs.map((b) => b.dataset.kind));
 
@@ -290,12 +290,12 @@ test("Reports spiking shows only while Marketplace or Borrow is on; the choice i
   for (const on of [["marketplace", "borrow"], ["marketplace"], ["borrow"], []]) {
     modules.splice(0, 9, ...on);
     await page.reload();
-    await expect(count(page, "admins")).toHaveText(on.length ? "1 of 4 on" : "All off");
+    await expect(count(page, "admins")).toHaveText(on.length ? "1 of 5 on" : "All off");
     expect(await listed(), on.join()).toEqual(on.length ? ADMINS : NO_REPORTS);
   }
   await openGroups(page);
   await page.locator('#pushKinds button[data-kind="admin_pin"]').click();                    // one switch
-  await expect(count(page, "admins")).toHaveText("1 of 3 on");
+  await expect(count(page, "admins")).toHaveText("1 of 4 on");
   expect(b.st.kinds).toEqual(["admin_pin", "admin_reports"]);
   await head(page, "admins").click();                                                         // the heading: all on, then all off
   await expect(count(page, "admins")).toHaveText("All on");
@@ -306,7 +306,7 @@ test("Reports spiking shows only while Marketplace or Borrow is on; the choice i
   expect(saves(calls).every((s) => s.includes("admin_reports"))).toBe(true);
   modules.push("borrow");
   await page.reload();
-  await expect(count(page, "admins")).toHaveText("1 of 4 on");                                // back as it was left
+  await expect(count(page, "admins")).toHaveText("1 of 5 on");                                // back as it was left
 });
 
 test("the narrowest phone: every section's switch sits beside its name, in both languages", async ({ page }) => {

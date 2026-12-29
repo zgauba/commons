@@ -32,7 +32,7 @@
 |---|---|---|---|
 | H1 | Notifications, My Home → App, Getting started, Organizers (App Health), Privacy | The digest: Off, Daily or Weekly, what each holds, how to stop it, "it didn't arrive" | DIG-c, `DIG-plan.md` section 9 |
 | H2 | The Community; Organizers → Community | Places, Map Labels, Filters, Coming Soon, Report Status, Drop a Pin, homes switched off; Import a File, Places to Check, Show Homes | CMP-b, c, d; `CMP-plan.md`, "Help and Privacy" |
-| H3 | Notifications, Organizers | Admins are told when a fifth person waits to join a full home | Full-home notification |
+| H3 | Notifications, Organizers → Community (Households, App Health) | New notification "Someone asks to join a full home" (`admin_full`), for community admins: its name and line are in `strings/wp.js`; a tap opens Households. Then take the kind out of `later` in `hlp-help.spec.js` | NTF-d |
 | H4 | Every page | Screens redrawn in rebrand stage 3 (Events, Bookings, Marketplace, Pets, Cats, My Home, Organizer Tools). The Commons home (#250) was checked: nothing to change | RB3 |
 | H5 | Cats | The Protocols tab | Cats pre-launch work |
 

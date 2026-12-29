@@ -147,9 +147,9 @@ begin
   end loop;
   if not exists (select 1 from cron.job where jobname = 'jc-push-cats' and schedule = '*/15 * * * *' and active
                     and command = 'select jc_private.push_vet_scan()') then raise exception 'FAIL P81 cron job jc-push-cats'; end if;
-  if (select array_agg(kind order by sort) from jc_push_kinds where sort >= 70) is distinct from eight
+  if (select array_agg(kind order by sort) from jc_push_kinds where sort between 70 and 93) is distinct from eight
      or (select array_agg(kind order by sort) from jc_push_kinds where scope = 'cats_vol') is distinct from cats3
-     or (select array_agg(kind order by sort) from jc_push_kinds where scope = 'community') is distinct from eight[5:8]
+     or (select array_agg(kind order by sort) from jc_push_kinds where scope = 'community' and sort < 94) is distinct from eight[5:8]
      or exists (select 1 from jc_push_kinds where kind = any (eight) and has_ref) then raise exception 'FAIL P82 the eight kinds'; end if;
   k := k + 2;
 
@@ -556,7 +556,7 @@ begin
   insert into jc_module_admins (user_id, community_id, scope) values (rs, 'testville84', 'cats');
   if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'cat_report'] then raise exception 'FAIL P85 a choice made under the old role stays: %', (select kinds from jc_push_prefs where user_id = rs); end if;
   insert into jc_module_admins (user_id, community_id, scope) values (rs, 'testville84', 'community');
-  if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'event_todo', 'cat_report'] || eight[5:8] then raise exception 'FAIL P86 made a community admin: %', (select kinds from jc_push_prefs where user_id = rs); end if;
+  if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'event_todo', 'cat_report'] || eight[5:8] || 'admin_full'::text then raise exception 'FAIL P86 made a community admin: %', (select kinds from jc_push_prefs where user_id = rs); end if;
   update jc_push_prefs set kinds = '{}' where user_id = hm; update jc_push_prefs set kinds = array['event_open'] where user_id = nd;
   delete from jc_module_admins where user_id = nd;
   insert into jc_module_admins (user_id, community_id, scope) values (hm, 'testville84', 'community'), (nd, 'testville84', 'community'), (jn, 'testville84', 'pets');
@@ -565,7 +565,7 @@ begin
   k := k + 4;
   -- several roles in one go, as Organizer Tools gives them: each role's kinds, whatever the others cover
   for r in select * from (values
-      ('community + cats',        array['community', 'cats'],             array['event_open', 'event_todo'] || eight[2:8]),
+      ('community + cats',        array['community', 'cats'],             array['event_open', 'event_todo'] || eight[2:8] || 'admin_full'::text),
       ('cats + cats_vol',         array['cats', 'cats_vol'],              array['event_open'] || cats3),
       ('events + cats + cats_vol', array['events', 'cats_vol', 'cats'],   array['event_open', 'event_todo'] || cats3)) x(what, roles, want) loop
     update jc_push_prefs set kinds = array['event_open'] where user_id = rs;
@@ -586,7 +586,7 @@ begin
   insert into jc_codes (community_id, scope, code_hash, version) values ('testville84', 'community', 'not-a-hash', 2);
   update jc_push_prefs set kinds = array['event_open'] where user_id = rs;
   insert into jc_admin_grants (user_id, community_id, scope, code_version) values (rs, 'testville84', 'community', 2);
-  if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'event_todo'] || eight[2:8] then
+  if (select kinds from jc_push_prefs where user_id = rs) is distinct from array['event_open', 'event_todo'] || eight[2:8] || 'admin_full'::text then
     raise exception 'FAIL P92 by code: %', (select kinds from jc_push_prefs where user_id = rs); end if;
   for i in 1 .. 3 loop                                                                          -- 1 = changed since, 2 = unused, 3 = still good
     update jc_admin_grants set code_version = case i when 1 then 1 else 2 end,

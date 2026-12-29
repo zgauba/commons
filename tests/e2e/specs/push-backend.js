@@ -13,7 +13,7 @@ const EP2 = "https://fcm.googleapis.com/fcm/send/new-device";
 const EVENT_KINDS = ["event_open", "event_changed", "event_starting"];   // what a resident may choose under Events
 const ORDER = EVENT_KINDS.concat("event_todo", "booking_cancelled", "booking_soon", "pet_missing", "pet_seen", "pet_found", "parcel",
   "market_check", "market_ended", "borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check",
-  "home_member", "cat_report", "cat_vet_due", "cat_incident", "admin_pin", "admin_left", "admin_reports", "admin_moderation");
+  "home_member", "cat_report", "cat_vet_due", "cat_incident", "admin_pin", "admin_left", "admin_reports", "admin_moderation", "admin_full");
 
 // opts: key (null = no Vault key yet), endpoints (this account's devices on the server), kinds, me, events,
 //       modules ([names]: exactly these are on; default: Events only),
