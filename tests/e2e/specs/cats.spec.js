@@ -1201,6 +1201,99 @@ test("CC-5: the cat page — programme sees each vaccine (overdue in words), coo
   await expect(page.locator("#caVPicked")).toHaveText("1 selected");
 });
 
+// NTF-c row 9: which dates count is the server's (s83); here, who sees the group, its order and words, and the cat's own page
+for (const lang of ["en", "ar"]) for (const [scope, coord] of [["cats", true], ["community", true], ["cats_vol", false], [null, false]]) {
+  test(`NTF-c: Vet Due above the cats for coordinators only; the programme sees a cat's dates on its page: ${scope || "a resident"} (${lang})`, async ({ page }) => {
+    const T = lang === "en" ? { h: "Vet Due", past: "Overdue since" } : { h: "مواعيد بيطرية", past: "متأخر منذ" };
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const rpc = member(scope ? [scope] : []), reg = regFor(coord), id = (n) => K1.slice(0, -1) + n;
+    const more = (n, name, vet_due) => Object.assign({}, reg.cats[0], { id: id(n), code: "C-00" + n, name, photos: [], merged_from: [], status_log: [], vet_due });
+    reg.cats[0].vet_due = [{ on: "2099-01-04", soon: true, overdue: false }, { on: "2099-06-01", soon: false, overdue: false }];
+    // reg.cats[1] is missing: the server sends no vet date for a cat that isn't in the programme's care now (s83)
+    reg.cats.push(more(4, "Biscuit", [{ on: "2025-03-01", soon: true, overdue: true }]), more(5, "Olive", [{ on: "2099-06-01", soon: false, overdue: false }]),
+      more(6, "Smudge", [{ on: "2099-01-02", soon: true, overdue: false }]));
+    if (scope) rpc.jc_cat_register = () => ok(reg);
+    await stubBackend(page, { rpc });
+    await signIn(page);
+    await page.goto("cats/");
+    await expect(page.locator(`#caCats [data-cat="${K1}"], #caVetDue [data-cat="${K1}"]`)).toHaveCount(1);          // drawn, and once
+    const group = page.locator("#caVetDue [data-cat]"), card = (n) => page.locator(`#caVetDue [data-cat="${id(n)}"]`);
+    if (coord) {
+      await expect(page.locator("#caVetDueHead")).toHaveText(T.h);
+      await expect(group).toHaveCount(3);
+      expect(await group.evaluateAll((bs) => bs.map((b) => b.dataset.cat))).toEqual([id(4), id(6), K1]);                // the longest overdue first
+      await expect(card(4)).toContainText(T.past);
+      await expect(card(1)).not.toContainText(T.past);
+      await expect(card(1)).toContainText("2099");
+      await expect(page.locator(`#caCats [data-cat="${id(5)}"]`)).toHaveCount(1);                                    // June: not yet
+      const y = async (sel) => (await page.locator(sel).boundingBox()).y;
+      expect(await y("#caMissingHead")).toBeLessThan(await y("#caVetDueHead"));
+      expect(await y("#caVetDueHead")).toBeLessThan(await y("#caQ"));
+      if (process.env.SHOT_DIR && scope === "cats") for (const width of [320, 375]) {
+        await page.setViewportSize({ width, height: 740 });
+        await page.screenshot({ path: `${process.env.SHOT_DIR}/vet-due-${lang}-${width}.png`, fullPage: true });
+      }
+      await page.locator("#caQ").fill("Biscuit");
+      await expect(page.locator("#caCats [data-cat]")).toHaveCount(1);                                               // the search still finds one that is due
+      await page.locator("#caQ").fill("");
+    } else await expect(page.locator("#caVetDueHead, #caVetDue")).toHaveCount(0);
+    await page.locator(`[data-cat="${K1}"]`).click();
+    await expect(page.locator("#caFacts")).toBeVisible();
+    if (scope) {
+      await expect(page.locator("#caHealth")).toContainText(T.h);
+      await expect(page.locator("#caHealth")).toContainText("2099");
+      await expect(page.locator("#caAlsoDue")).toHaveCount(0);                                                       // not a cat of theirs
+    } else await expect(page.locator("#view")).not.toContainText(T.h);
+  });
+}
+test("NTF-c: no vet date in the next week: no group", async ({ page }) => {
+  const rpc = member(["cats"]), reg = regFor(true);
+  reg.cats[0].vet_due = [{ on: "2099-06-01", soon: false, overdue: false }];
+  rpc.jc_cat_register = () => ok(reg);
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await expect(page.locator(`#caCats [data-cat="${K1}"]`)).toHaveCount(1);
+  await expect(page.locator("#caVetDueHead, #caVetDue")).toHaveCount(0);
+});
+
+// code review M2: hiding a vet entry takes its date away on the server, showing it brings the date back; the page follows
+test("NTF-c: hiding or showing a vet entry updates Vet Due and the cat's page without a reload; the list keeps its place and focus", async ({ page }) => {
+  const rpc = vetBackend(["cats"], { activity: [] });
+  let hidden = false;
+  rpc.jc_cat_log_hide = (a) => { hidden = a.p_hidden; return ok({ vet: vetItem(true, { hidden }) }); };
+  rpc.jc_cat_register = () => { const reg = regFor(true); reg.cats[0].vet_due = hidden ? [] : [{ on: "2099-01-04", soon: true, overdue: false }]; return ok(reg); };
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  const due = page.locator(`#caVetDue [data-cat="${K1}"]`), hide = page.locator(`[data-lhide="vet:${VT1}"]`);
+  await expect(due).toHaveCount(1);
+  await page.evaluate(() => { window.__sameLoad = true; });
+  for (const [say, there] of [["Show Again", 0], ["Hide", 1]]) {
+    // from the Activity tab, back to the cats
+    await page.locator("#caTab_log").click();
+    const read = page.waitForResponse((r) => r.url().endsWith("/rpc/jc_cat_register") && r.request().method() === "POST");
+    await hide.click();
+    await expect(hide).toHaveText(say);
+    await read;
+    await expect(hide).toBeFocused();
+    await expect(page.locator("#msg")).toHaveText(there ? "Shown again." : "Hidden.");
+    await page.locator("#caTab_cats").click();
+    await expect(due).toHaveCount(there);
+    await expect(page.locator(`#caCats [data-cat="${K1}"]`)).toHaveCount(1 - there);
+  }
+  await due.click();
+  for (const [say, there] of [["Show Again", 0], ["Hide", 1]]) {
+    // from the cat's own Activity, back to About
+    await page.locator("#caPg_log").click();
+    await hide.click();
+    await expect(hide).toHaveText(say);
+    await page.locator("#caPg_about").click();
+    await expect(page.locator("#caHealth").getByText("Vet Due", { exact: true })).toHaveCount(there);
+  }
+  expect(await page.evaluate(() => window.__sameLoad)).toBe(true);
+});
+
 test("CC-5: residents see 'Vaccinated' + see-a-doctor line and only shared invoices; volunteers get no vet button", async ({ page }) => {
   const sink = { activity: [] };
   const rpc = vetBackend([], sink);

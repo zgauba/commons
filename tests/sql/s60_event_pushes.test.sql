@@ -103,12 +103,16 @@ begin
   if (select array_agg(c.relname || '.' || t.tgname order by c.relname, t.tgname) from pg_trigger t
         join pg_class c on c.oid = t.tgrelid join pg_namespace ns on ns.oid = c.relnamespace
        where not t.tgisinternal and ns.nspname = 'public')
-     is distinct from array['jc_admin_notices.jc_admin_notices_push', 'jc_bookings.jc_bookings_push', 'jc_events.jc_events_inb_time', 'jc_events.jc_events_push',
+     is distinct from array['jc_admin_grants.jc_admin_grants_push', 'jc_admin_notices.jc_admin_notices_push', 'jc_admin_notices.jc_admin_notices_push_admins',   -- NTF-c: + a role given, new notices
+                            'jc_bookings.jc_bookings_push', 'jc_cat_incidents.jc_cat_incidents_push', 'jc_events.jc_events_inb_time', 'jc_events.jc_events_push',
                             /* === FBR === */ 'jc_feedback.jc_feedback_contact_gone',   /* === end FBR === */
                             'jc_home_members.jc_home_members_parcels',   -- PN: an emptied home keeps no parcel alerts
+                            'jc_home_members.jc_home_members_push', 'jc_home_members.jc_home_members_push_left',   -- NTF-c
                             'jc_market_loans.jc_market_loans_push_answer', 'jc_market_loans.jc_market_loans_push_ask',   -- NTF-b
+                            'jc_market_reports.jc_market_reports_push', 'jc_module_admins.jc_module_admins_push',   -- NTF-c
                             'jc_parcel_alerts.jc_parcel_alerts_sender_gone',   -- PN: the number goes when its sender's account does
-                            'jc_pet_sightings.jc_pet_sightings_push', 'jc_pets.jc_pets_inb_found', 'jc_pets.jc_pets_push'] then   -- INB: + the two item-version triggers (BEFORE UPDATE); NTF-a: + bookings, pets, sightings
+                            'jc_pet_sightings.jc_pet_sightings_push', 'jc_pets.jc_pets_inb_found', 'jc_pets.jc_pets_push',
+                            'jc_stray_reports.jc_stray_reports_push'] then   -- INB: + the two item-version triggers (BEFORE UPDATE); NTF-a: + bookings, pets, sightings
     raise exception 'FAIL E81 user triggers in public (the listed ones only, none on jc_event_entries): %',
       (select array_agg(c.relname || '.' || t.tgname) from pg_trigger t join pg_class c on c.oid = t.tgrelid
          join pg_namespace ns on ns.oid = c.relnamespace where not t.tgisinternal and ns.nspname = 'public');

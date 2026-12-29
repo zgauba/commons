@@ -28,6 +28,8 @@ var TO_CATS = new URLSearchParams(location.search).get("open") === "reports";
 var OPEN_REQUESTS = new URLSearchParams(location.search).get("open") === "requests";
 /* LAD: ?open=admins (My Home's last-admin warning) opens Organizer Tools → Admins, for a community admin */
 var OPEN_ADMINS = new URLSearchParams(location.search).get("open") === "admins";
+/* NTF-c: ?open=health (the organizers' notifications) opens App Health, for a community admin */
+var OPEN_HEALTH = new URLSearchParams(location.search).get("open") === "health";
 if (TO_CATS) location.replace("../cats/?tab=reports");
 /* #eventadmin=<token> — a community admin's grant link for one event (T5.2 PR B): asked, never auto-accepted.
    EAL: the token rides in the fragment like #admininvite= below (no access log, no Referer, never in the sign-in
@@ -338,9 +340,14 @@ function noticeHead(n){
   if (n.kind === "moderation_spike") return jcT("adm_h_n_mod_head");       /* soft archive: community-wide, no home */
   if (!jcOwn(EVENT_NOTICES, n.kind)) return noticeHome(n.home);
   var d = hObj(n.detail) || {};
-  /* NTF-a: a court or pet notification that couldn't be queued names its section, not "an event" */
-  var mod = n.kind !== "push_failed" ? null : /^booking_/.test(d.kind) ? "bookings" : /^pet_/.test(d.kind) ? "pets" : null;
-  if (mod) return jcModName(mod);
+  /* NTF-a: a notification that couldn't be queued names its section, not "an event"; NTF-c: every section, and the two
+     groups that aren't one */
+  if (n.kind === "push_failed") {
+    var g = { booking: "bookings", pet: "pets", parcel: "community", market: "marketplace", borrow: "borrow", cat: "cats" };
+    var pre = String(d.kind || "").split("_")[0], mod = jcOwn(g, pre);
+    if (mod) return jcModName(mod);
+    if (pre === "home" || pre === "admin") return jcT(pre === "home" ? "wp_mod_home" : "mh_organizer");
+  }
   return typeof d.title === "string" && d.title ? d.title : typeof d.slug === "string" ? d.slug : jcT("adm_h_n_event");
 }
 function noticeBody(n){

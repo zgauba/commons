@@ -323,8 +323,11 @@ function jcSafeNext(next){
            /^\.\.\/events\/\?id=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}&tab=(map|list|mine)$/.test(next) ||
            /* R5b-1: a shared pet link (WhatsApp) opened before signing in / joining lands on that pet */
            /^\.\.\/pets\/\?pet=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(next) ||
-           /* CC-7: the Cats page's report form / Reports queue links (incl. the old admin/?open=reports) survive sign-in */
-           /^\.\.\/cats\/\?(report=1|tab=reports)$/.test(next)))
+           /* CC-7: the Cats page's report form / Reports queue links (incl. the old admin/?open=reports) survive sign-in;
+              NTF-c: and the tabs and the cat a notification opens */
+           /^\.\.\/cats\/\?(report=1|tab=(reports|cats|log(&kind=incident)?)|cat=[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/.test(next) ||
+           /* NTF-c: where the organizers' notifications lead */
+           /^\.\.\/(admin\/\?open=health|marketplace\/\?tab=reports)$/.test(next)))
          ? next : "../";
 }
 

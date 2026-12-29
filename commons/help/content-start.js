@@ -222,6 +222,7 @@ Object.assign(JC_HELP.text, {
               "Taps {{invite_yes}} on {{invite_title}}." ]],
             ["A home holds up to 4 members.", [
               "When it is full, a community admin has to approve the new person. They get in once approved." ]],
+            "Everyone already in the home can get a notification when someone joins: {{wp_kind_home_member}}. See [[notifications#kinds]].",
             ["To leave your home, open {{mh_tab_account}} and tap {{mh_leave}}.", [
               "You leave, not the home.",
               "To come back you need an invite from someone still living there. If nobody is, claim it again." ]] ]] ] },
@@ -333,6 +334,7 @@ Object.assign(JC_HELP.text, {
               "يضغط {{invite_yes}} في {{invite_title}}." ]],
             ["يتسع المنزل لأربعة أعضاء.", [
               "إذا امتلأ فيجب أن يوافق مشرف المجتمع على الشخص الجديد، ويدخل عند الموافقة." ]],
+            "يمكن أن يصل إشعار إلى كل من في المنزل عند انضمام شخص: {{wp_kind_home_member}}. انظر [[notifications#kinds]].",
             ["للخروج من منزلك افتح {{mh_tab_account}} واضغط {{mh_leave}}.", [
               "تخرج أنت لا المنزل.",
               "للعودة تحتاج دعوة ممن بقي فيه. وإن لم يبقَ أحد فسجّله من جديد." ]] ]] ] },
@@ -424,12 +426,24 @@ Object.assign(JC_HELP.text, {
               "{{wp_kind_borrow_declined}}: About 5 minutes after the lender says no or lends it to someone else. If nobody answers in 3 days, the request ends without a notification.",
               "{{wp_kind_borrow_due}}: At about 09:00 the day before the return date, if the date was set before then.",
               "{{wp_kind_borrow_overdue}}: At about 09:00 the day after the return date, once.",
-              "{{wp_kind_borrow_check}}: Every 6 months. Without an answer, the item is hidden 14 days later." ]] ]],
+              "{{wp_kind_borrow_check}}: Every 6 months. Without an answer, the item is hidden 14 days later." ]],
+            ["{{wp_mod_home}}:", [
+              "{{wp_kind_home_member}}: About 5 minutes after they join." ]],
+            ["{{feat_cats}}:", [
+              "{{wp_kind_cat_report}} (only for the Cats programme): About 5 minutes after a neighbour reports a cat. At most one an hour: later reports arrive together.",
+              "{{wp_kind_cat_vet_due}} (only for the Cats programme): At about 09:00, a week before a date in the vet log and again on the day. Coordinators: every cat. Volunteers: cats at the stations you are on.",
+              "{{wp_kind_cat_incident}} (only for the Cats programme): About 5 minutes after someone logs one from the last 48 hours. At most one an hour." ]],
+            ["{{mh_organizer}}:", [
+              "{{wp_kind_admin_pin}} (only for community admins): About 5 minutes after a pin is flagged. Not again for the same home until its notice is resolved. At most one an hour.",
+              "{{wp_kind_admin_left}} (only for community admins): About 5 minutes after. Not again for the same home until its notice is resolved. At most one an hour.",
+              "{{wp_kind_admin_reports}} (only for community admins): About 5 minutes after the 5th report about listings within an hour. At most once in 24 hours.",
+              "{{wp_kind_admin_moderation}} (only for community admins): The morning after 10 or more pets are removed or restored, or 20 or more sightings are hidden or shown again, in 24 hours. Not again until its notice is resolved." ]] ]],
           "At night:",
           ["ul", [
             ["say", "wp_quiet"],
             "A test you send yourself comes right away.",
-            "You only get notifications from sections your community has switched on." ]] ] },
+            ["You only get notifications from sections your community has switched on.", [
+              "{{wp_mod_home}} and {{mh_organizer}} don't depend on that. Only {{wp_kind_admin_reports}} does: it needs {{module_marketplace}} or {{module_borrow}} on." ]] ]] ] },
         { id: "turn-on", h: "Turn them on", b: [
           ["ul", [
             "Go to {{tab_my_home}} → {{mh_tab_app}} → {{wp_title}}.",
@@ -452,7 +466,8 @@ Object.assign(JC_HELP.text, {
             ["Each section has one switch that turns all of its notifications on or off.", [
               "The line under the section's name says how many are on." ]],
             "You can also switch single notifications.",
-            "Organizer notifications show only to organizers.",
+            "Organizer notifications show only to organizers, and Cats notifications only to the Cats programme.",
+            "If you are given a role later, its notifications are switched on for you then, if notifications are on for one of your devices and you haven't switched everything off.",
             "{{wp_test}} sends a test to your devices." ]] ] },
         { id: "blocked", h: "If notifications are blocked", b: [
           "If you tapped Don't Allow, the phone blocks Commons and the screen says so.",
@@ -520,12 +535,24 @@ Object.assign(JC_HELP.text, {
               "{{wp_kind_borrow_declined}}: بعد نحو 5 دقائق من رفض المُعير أو إعارته لشخص آخر. وإن لم يرد أحد خلال 3 أيام، ينتهي الطلب دون إشعار.",
               "{{wp_kind_borrow_due}}: نحو الساعة 09:00 في اليوم السابق لموعد الإعادة، إن حُدد الموعد قبل ذلك.",
               "{{wp_kind_borrow_overdue}}: نحو الساعة 09:00 في اليوم التالي لموعد الإعادة، مرة واحدة.",
-              "{{wp_kind_borrow_check}}: كل 6 أشهر. وإن لم ترد، يُخفى الغرض بعد 14 يوماً." ]] ]],
+              "{{wp_kind_borrow_check}}: كل 6 أشهر. وإن لم ترد، يُخفى الغرض بعد 14 يوماً." ]],
+            ["{{wp_mod_home}}:", [
+              "{{wp_kind_home_member}}: بعد انضمامه بنحو 5 دقائق." ]],
+            ["{{feat_cats}}:", [
+              "{{wp_kind_cat_report}} (لبرنامج القطط فقط): بعد نحو 5 دقائق من إرسال أحد الجيران بلاغاً عن قطة. إشعار واحد في الساعة على الأكثر، والبلاغات اللاحقة تصل معاً.",
+              "{{wp_kind_cat_vet_due}} (لبرنامج القطط فقط): نحو الساعة 09:00، قبل أسبوع من الموعد المسجّل في السجل البيطري، ومرة أخرى في اليوم نفسه. للمنسّقين: كل القطط. للمتطوعين: قطط المحطات المسندة إليك.",
+              "{{wp_kind_cat_incident}} (لبرنامج القطط فقط): بعد نحو 5 دقائق من تسجيل حادث وقع خلال آخر 48 ساعة. إشعار واحد في الساعة على الأكثر." ]],
+            ["{{mh_organizer}}:", [
+              "{{wp_kind_admin_pin}} (لمشرفي المجتمع فقط): بعد نحو 5 دقائق من ظهور تنبيه على دبوس. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر.",
+              "{{wp_kind_admin_left}} (لمشرفي المجتمع فقط): بعد المغادرة بنحو 5 دقائق. ولا يتكرر للمنزل نفسه حتى يُغلق تنبيهه. إشعار واحد في الساعة على الأكثر.",
+              "{{wp_kind_admin_reports}} (لمشرفي المجتمع فقط): بعد نحو 5 دقائق من البلاغ الخامس عن إعلانات خلال ساعة. مرة واحدة كل 24 ساعة على الأكثر.",
+              "{{wp_kind_admin_moderation}} (لمشرفي المجتمع فقط): في الصباح التالي لإزالة أو استعادة 10 حيوانات أو أكثر، أو إخفاء أو إظهار 20 مشاهدة أو أكثر، خلال 24 ساعة. ولا يتكرر حتى يُغلق تنبيهه." ]] ]],
           "في الليل:",
           ["ul", [
             ["say", "wp_quiet"],
             "الإشعار التجريبي الذي ترسله لنفسك يصل فوراً.",
-            "تصلك إشعارات الأقسام المفعّلة في مجتمعك فقط." ]] ] },
+            ["تصلك إشعارات الأقسام المفعّلة في مجتمعك فقط.", [
+              "أما {{wp_mod_home}} و{{mh_organizer}} فلا يعتمدان على ذلك، باستثناء {{wp_kind_admin_reports}}: لا يصل إلا إذا كان {{module_marketplace}} أو {{module_borrow}} مفعّلاً." ]] ]] ] },
         { id: "turn-on", h: "تشغيل الإشعارات", b: [
           ["ul", [
             "اذهب إلى {{tab_my_home}} ← {{mh_tab_app}} ← {{wp_title}}.",
@@ -548,7 +575,8 @@ Object.assign(JC_HELP.text, {
             ["لكل قسم مفتاح واحد يشغّل كل إشعاراته أو يوقفها.", [
               "السطر تحت اسم القسم يبيّن كم إشعاراً منها مفعّل." ]],
             "ويمكنك تبديل كل إشعار على حدة.",
-            "تظهر إشعارات المنظّمين للمنظّمين فقط.",
+            "تظهر إشعارات المنظّمين للمنظّمين فقط، وإشعارات القطط لبرنامج القطط فقط.",
+            "إذا أُعطيت دوراً لاحقاً، تُفعَّل إشعاراته لك حينها، إذا كانت الإشعارات مفعّلة على أحد أجهزتك ولم تكن قد أوقفت كل الإشعارات.",
             "{{wp_test}} يرسل تجربة إلى أجهزتك." ]] ] },
         { id: "blocked", h: "إذا كانت الإشعارات محظورة", b: [
           "إذا ضغطت عدم السماح فسيحظر الهاتف كومنز وستخبرك الشاشة بذلك.",
