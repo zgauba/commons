@@ -55,7 +55,10 @@ for (const p of ["/", "/events/", "/bookings/", "/pets/", "/home/"]) {
 for (const p of ["/", "/events/", "/marketplace/", "/admin/"]) {
   test(`the rules hold: ${p} refuses a script from another site and an inline one`, async ({ page }) => {
     await stubBackend(page);
+    await signIn(page);                                    // signed out, a section sends you to account/
     await page.goto("." + p);
+    await expect(page.locator("h1:visible, #hub:visible").first()).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/commons" + p);
     const refused = await page.evaluate(() => new Promise((done) => {
       const seen = [];
       document.addEventListener("securitypolicyviolation", (e) => {
@@ -68,5 +71,6 @@ for (const p of ["/", "/events/", "/marketplace/", "/admin/"]) {
     }));
     expect(refused).toEqual([["script-src", "inline"], ["script-src", "https://example.com/x.js"]]);
     expect(await page.evaluate(() => window.__inline)).toBeUndefined();
+    expect(new URL(page.url()).pathname).toBe("/commons" + p);
   });
 }
