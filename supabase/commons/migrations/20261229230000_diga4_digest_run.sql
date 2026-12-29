@@ -75,7 +75,7 @@ alter table public.jc_digest_alarms add constraint jc_digest_alarms_what_check c
                                     add constraint jc_digest_alarms_check check (not holds or what not in ('report', 'stuck', 'run'));
 create unique index jc_digest_alarms_run on public.jc_digest_alarms (what) where what = 'run' and lifted_at is null;
 
--- ---------- 2. the own day ----------
+-- ---------- 2. the own day, and giving up a place under the slow start ----------
 -- the weekday with the fewest weekly readers, all communities together; on a tie the soonest from tomorrow
 create function jc_private.digest_day_give() returns trigger
 language plpgsql security definer set search_path = public, pg_temp
@@ -122,8 +122,7 @@ declare v_limit int := jc_private.digest_limit(p_day); v_load int[]; r record;
 begin
   update jc_digest_prefs p set let_in_at = null, let_in_how = null
    where p.let_in_at is not null
-     and ((p.let_in_how = 'weekly' and p.how = 'daily') or jc_private.digest_state(p.user_id) <> 'on'
-          or not exists (select 1 from jc_communities c where c.id = p.community_id and c.digest_on));
+     and (jc_private.digest_state(p.user_id) <> 'on' or not exists (select 1 from jc_communities c where c.id = p.community_id and c.digest_on));
   update jc_digest_prefs set let_in_how = 'weekly' where let_in_how = 'daily' and how = 'weekly';
   select array_agg((select count(*) from jc_digest_prefs p where p.let_in_at is not null and (p.how = 'daily' or p.weekly_day = d)) order by d)
     into v_load from generate_series(0, 6) d;
@@ -268,7 +267,7 @@ $$;
 create function public.jc_digest_run_answers(p_run bigint, p_results jsonb) returns int
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare x record; y record; r jc_digest_run_readers; v_stage text; v_ok boolean; v_owner uuid; v_mixed boolean; v_state text; n int := 0;
+declare x record; y record; r jc_digest_run_readers; v_stage text; v_ok boolean; v_owner uuid; v_wanted boolean; v_mixed boolean; v_state text; v_new uuid[] := '{}';
 begin
   if jsonb_typeof(p_results) is distinct from 'array' then raise exception 'BAD_RESULTS'; end if;
   if exists (select 1 from jsonb_array_elements(p_results) e
@@ -289,27 +288,33 @@ begin
     -- a late answer still tells which contact it is
     continue when not found or not (r.state = 'given' or r.unanswered or (v_ok and x.contact is distinct from r.contact_id));
     -- an id that is another reader's: the sender mixed them up, and either contact may hold the other's sections. Neither gets an email
-    v_owner := null; v_mixed := false;
+    v_owner := null; v_wanted := false; v_mixed := false;
     if v_ok then
-      select k.user_id into v_owner from jc_digest_contacts k where k.contact_id = x.contact and k.user_id <> coalesce(r.user_id, gen_random_uuid()) and jc_private.digest_contact_wanted(k.user_id, k.made_at);
+      select k.user_id, jc_private.digest_contact_wanted(k.user_id, k.made_at) into v_owner, v_wanted from jc_digest_contacts k
+       where k.contact_id = x.contact and k.user_id <> coalesce(r.user_id, gen_random_uuid());       -- also one that is to be deleted: it has the other's address
       v_mixed := v_owner is not null or exists (select 1 from jc_digest_run_readers q where q.run_id = p_run and q.id <> r.id and q.contact_id = x.contact);
       if not v_mixed then perform jc_private.digest_contact_save(r.user_id, x.contact, r.read_at);    -- nobody any more: a contact to delete
       elsif v_stage = 'handing' then
-        for y in update jc_digest_run_readers q set state = 'over', holds = true where q.run_id = p_run and q.id <> r.id and q.state <> 'over' and (q.contact_id = x.contact or q.user_id = v_owner)
-                 returning q.community_id loop
+        for y in update jc_digest_run_readers q set state = 'over', holds = true where q.run_id = p_run and q.id <> r.id and q.state <> 'over' and (q.contact_id = x.contact or (v_wanted and q.user_id = v_owner))
+                 returning q.id, q.community_id loop
+          v_new := array_remove(v_new, y.id);
           perform jc_private.digest_run_count(p_run, 'failed', y.community_id, 1);
         end loop;
       end if;
     end if;
     v_state := case when r.state = 'given' and x.result = 'ready' and v_ok and not v_mixed and r.user_id is not null then 'ready'
                     when r.state = 'ready' and v_stage <> 'handing' then 'ready' else 'over' end;       -- after the last check nothing changes who is sent to
+    -- the contact that was handed over may hold sections too: it stays on the list to empty, in a row of its own
+    if v_ok and r.holds and r.contact_id <> x.contact and not exists (select 1 from jc_digest_run_readers q where q.run_id = p_run and q.id <> r.id and q.contact_id = r.contact_id and q.holds) then
+      insert into jc_digest_run_readers (run_id, community_id, contact_id, how, lang, turn, state, holds) values (p_run, r.community_id, r.contact_id, r.how, r.lang, r.turn, 'over', true);
+    end if;
     update jc_digest_run_readers set contact_id = case when v_ok then x.contact else contact_id end, state = v_state, holds = true, unanswered = false where id = r.id;
-    if v_state = 'ready' then n := n + (r.state = 'given')::int;
+    if v_state = 'ready' then if r.state = 'given' then v_new := v_new || r.id; end if;
     elsif r.state in ('given', 'ready') and r.user_id is not null then
       perform jc_private.digest_run_count(p_run, 'failed', r.community_id, 1);
     end if;
   end loop;
-  return n;
+  return cardinality(v_new);
 end;
 $$;
 
@@ -356,8 +361,9 @@ begin
   select day into v_day from jc_digest_runs where id = p_run and stage = 'sending' for update;
   if not found then return 0; end if;
   if p_result <> 'failed' then                                                 -- 'unknown': never again for a weekly reader, the old moment for a daily one
-    update jc_digest_prefs p -- a Daily email counts for the own day too: whoever goes back to Weekly gets no second try the next morning
-      set weekly_on = coalesce(r.own_day, case when p.weekly_day is not null then v_day end), daily_at = case when r.how = 'daily' and p_result = 'sent' then r.built_at else p.daily_at end
+    -- a Daily email counts for the own day too: whoever goes back to Weekly gets no second try the next morning. A late report never moves the date back
+    update jc_digest_prefs p
+      set weekly_on = case when p.weekly_day is not null then greatest(p.weekly_on, coalesce(r.own_day, v_day)) end, daily_at = case when r.how = 'daily' and p_result = 'sent' then r.built_at else p.daily_at end
       from jc_digest_run_readers r where r.run_id = p_run and r.user_id = p.user_id and r.state = 'ready' and r.how = p_how and r.lang = coalesce(p_lang, r.lang);
   end if;
   for x in with f as (update jc_digest_run_readers set state = 'over' where run_id = p_run and state = 'ready' and how = p_how and lang = coalesce(p_lang, lang) returning community_id)

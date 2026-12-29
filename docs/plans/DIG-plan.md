@@ -39,7 +39,7 @@ A digest that annoys people can stop password resets for everyone, or for one pe
 
 Replaces the "How often", "Which Resend product" and "What it is built from" rows above, and the 80-a-day pacing in section 7.
 
-**The weekday is back** (Zeeshan 2026-12-29: "shouldn't we randomly assign the day for the weekly to help spread things out?"). Each weekly reader gets their own weekday, given evenly: the one with the fewest weekly readers, on a tie the soonest. They keep it, and see it on the settings screen and in the footer. So the weekday in sections 4, 5, 6 and 9 holds again. Replaced: "one fixed morning, the same for everyone", which this section said earlier the same day. Details: the DIG-a4 outline in `DIG-a3-contract.md`.
+**The weekday is back** (Zeeshan 2026-12-29: "shouldn't we randomly assign the day for the weekly to help spread things out?"). Each weekly reader gets their own weekday, given evenly: the one with the fewest weekly readers, on a tie the soonest. They keep it, and see it on the settings screen and in the footer. So the weekday in sections 4, 5, 6 and 9 holds again. Replaced: "one fixed morning, the same for everyone", which this section said earlier the same day. Details: `DIG-a4-contract.md`.
 
 | | Daily | Weekly |
 |---|---|---|
@@ -220,7 +220,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 | Three bounces within 30 days (DIG-a3); from DIG-a4 also at least 3% of the emails sent | All digests held; owner told |
 | Address changed since confirming | Paused; the app asks to confirm the new one |
 
-- Weekly: at most one digest in any 6 days, whatever goes wrong (6, because a failed one comes a day later while the next keeps its day). Daily: at most one a morning. *Replaced 2026-12-29: "each person gets at most one digest in any 6 days", from before there was a daily one.*
+- Weekly: at most one digest in any 6 days from one unbroken choice, whatever goes wrong; turning it Off and On again gives a new day, which can bring two closer together (`DIG-a4-contract.md`) (6, because a failed one comes a day later while the next keeps its day). Daily: at most one a morning. *Replaced 2026-12-29: "each person gets at most one digest in any 6 days", from before there was a daily one.*
 - Gmail doesn't pass spam reports on ([V] [suppressions](https://resend.com/docs/dashboard/emails/email-suppressions)), so "no reports" doesn't mean nobody reported us.
 - Unblocking an address is by hand in Resend for now. Automating it needs a key that can do anything in the account; not worth it at this size.
 

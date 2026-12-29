@@ -857,7 +857,7 @@ No switch.
     - **Daily or weekly, the reader's choice** (Zeeshan 2026-12-29: "if it works we can go to daily digest" and "maybe we give people
       the option of a daily digest or a weekly digest"). Depends on the Broadcast test: if it passes, offer both; if it fails, weekly
       only (normal sending's 80 a day). Claude recommends: Weekly preselected, one choice per person, switchable any time; each weekly
-      reader on their own weekday, shared out evenly (Zeeshan 2026-12-29; replaces "all on one day"; `DIG-a3-contract.md`, outline of DIG-a4). Daily = today, tomorrow and what is new since
+      reader on their own weekday, shared out evenly (Zeeshan 2026-12-29; replaces "all on one day"; `DIG-a4-contract.md`). Daily = today, tomorrow and what is new since
       yesterday; an item still waiting is not repeated every day. Weekly = the next 7 days and what still waits.
     - **Database part (DIG-a), 2026-12-29:** ✓ a1 settings and the code (#255) · ✓ a2 what each email says (#257) · ✓ a3 the list at Resend and stopping everyone (#259)
       · a4 one morning's run: own weekday, slow start, last check before sending (`DIG-a4-contract.md`). Nothing can send: the digest is off in every community and everyone is held until

@@ -77,6 +77,12 @@ begin
          if (@check() ->> 'go')::boolean then perform @result('daily', p_result); if @open() is not null and (select stage from jc_digest_runs where id = @open()) = 'sending' then perform @result('weekly', p_result); end if; end if;
          perform @emptied(); return s; end $b$ $f$,
     $f$create function @pref(i int) returns jsonb language sql as $b$ select to_jsonb(p) from jc_digest_prefs p where user_id = @u(i) $b$ $f$,
+    -- in which tables a member's id, address or address fingerprint stands, and in how many rows
+    $f$create function @traces(i int) returns jsonb language plpgsql as $b$ declare c record; n int; o jsonb := '{}'; begin
+         for c in select relname from pg_class where relnamespace = 'public'::regnamespace and relkind in ('r', 'p') loop
+           execute format('select count(*) from public.%I y where y::text like any ($1)', c.relname) into n using array['%' || @u(i) || '%', '%' || @mail(i) || '%', '%' || jc_private.digest_fp(@u(i), @mail(i)) || '%'];
+           if n > 0 then o := o || jsonb_build_object(c.relname, n); end if;
+         end loop; return o; end $b$ $f$,
     $f$create function @past(n int) returns void language sql as $b$ insert into jc_digest_runs (day, tz, stage, sent, started_at) select date '2020-01-01' + g, 'past', 'done', 1, now() - interval '100 days' from generate_series(1, n) g $b$ $f$,
     $f$create function @in() returns int language sql as $b$ select count(*)::int from jc_digest_prefs where let_in_at is not null $b$ $f$,
     $f$create function @parcel(i int, p_from int, p_at timestamptz) returns void language sql as $b$
@@ -317,8 +323,7 @@ begin
   perform pg_temp.s88_clear(); for i in 1..8 loop perform pg_temp.s88_reader(i, a, 'daily'); end loop;
   perform jc_private.digest_contact_save(pg_temp.s88_u(2), 'old2', now()); perform pg_temp.s88_start(); t0 := clock_timestamp(); perform pg_temp.s88_give(7);
   perform pg_temp.s88_t('G83 read a few seconds early', (select bool_and(read_at between t0 - interval '5 seconds' and clock_timestamp() - interval '4 seconds')::text from jc_digest_run_readers where state = 'given'), 'true');
-  select array_position(array_agg(user_id order by user_id), null) is null, (select min(right(user_id::text, 1)::int) from jc_digest_run_readers where state = 'waiting') into e, i from jc_digest_run_readers;
-  -- i = the one still waiting. Hand it over too, so that all eight are known
+  -- the one still waiting is handed over too, so that all eight are known
   perform pg_temp.s88_give();
   perform pg_temp.s88_t('G84 ready', pg_temp.s88_answer(1, 'ready', 'c1')::text, '1');
   perform pg_temp.s88_t('G85 the same one again', pg_temp.s88_answer(1, 'failed', 'c1')::text || ' ' || (pg_temp.s88_item(1) ->> 'state'), '0 ready');
@@ -386,7 +391,26 @@ begin
   perform pg_temp.s88_t('G181 mixed up', (pg_temp.s88_check() - 'unanswered')::text || ' ' || pg_temp.s88_nums(), '{"go": true, "out": ["m1", "m2", "m4", "m6"], "readers": 1} 0 sent 3 failed 0 nothing sending');
   perform pg_temp.s88_t('G181 every contact is still its own reader''s', (select string_agg(contact_id || right(user_id::text, 1), ' ' order by contact_id) from jc_digest_contacts), 'm11 m22 m33 m44 m66');
   perform pg_temp.s88_result('daily', 'sent'); v := pg_temp.s88_srv(format('jc_digest_run_emptied(%s, null)', pg_temp.s88_open()));
-  perform pg_temp.s88_t('G181 emptied: every one that may hold any', (select string_agg(distinct x ->> 'contact', ' ' order by x ->> 'contact') from jsonb_array_elements(v -> 'left') x), 'm1 m2 m3 m6');
+  perform pg_temp.s88_t('G181 emptied: every one that may hold any', (select string_agg(distinct x ->> 'contact', ' ' order by x ->> 'contact') from jsonb_array_elements(v -> 'left') x), 'm1 m2 m3 m4 m6');
+  -- the same after the last check, and with a contact that simply replaces the one Commons knew
+  for r in select * from (values ('replaced', 'q9', 'q1 q2 q9'), ('mixed up', 'q2', 'q1 q2')) x(what, says, want) loop
+    perform pg_temp.s88_clear(); for i in 1..2 loop perform pg_temp.s88_reader(i, a, 'daily'); perform jc_private.digest_contact_save(pg_temp.s88_u(i), 'q' || i, now()); end loop; perform pg_temp.s88_start(); perform pg_temp.s88_give();
+    if r.what = 'replaced' then perform pg_temp.s88_answer(1, 'ready', r.says); perform pg_temp.s88_answer(2, 'ready', 'q2'); perform pg_temp.s88_check();
+    else perform pg_temp.s88_answer(1, 'ready', 'q1'); perform pg_temp.s88_answer(2, 'ready', 'q2'); perform pg_temp.s88_check(); perform pg_temp.s88_answer(1, 'ready', r.says); perform pg_temp.s88_answer(1, 'ready', r.says); end if;
+    f := pg_temp.s88_result('daily', 'sent')::text; v := pg_temp.s88_srv(format('jc_digest_run_emptied(%s, null)', pg_temp.s88_open()));
+    perform pg_temp.s88_t('G187 the contact handed over is emptied too, ' || r.what, f || ' ' || (select string_agg(distinct x ->> 'contact', ' ' order by x ->> 'contact') from jsonb_array_elements(v -> 'left') x) || ' ' || (pg_temp.s88_emptied() ->> 'finished'), '2 ' || r.want || ' true');
+  end loop;
+  -- the contact of someone who turned the digest off, still to be deleted, is never taken over: it has their address
+  perform pg_temp.s88_clear(); for i in 1..2 loop perform pg_temp.s88_reader(i, a, 'daily'); end loop; perform jc_private.digest_contact_save(pg_temp.s88_u(2), 'left2', now()); update jc_digest_prefs set confirmed_at = now() + interval '1 minute' where user_id = pg_temp.s88_u(2);
+  perform pg_temp.s88_start(); perform pg_temp.s88_give();
+  perform pg_temp.s88_t('G188 a contact to be deleted', concat_ws(' ', pg_temp.s88_answer(1, 'ready', 'left2')::text, pg_temp.s88_item(1) ->> 'state', (select right(user_id::text, 1) from jc_digest_contacts where contact_id = 'left2'), pg_temp.s88_srv('jc_digest_contacts_due(100)') ->> 0, pg_temp.s88_item(2) ->> 'state'), '0 over 2 left2 given');
+  -- mixed up within one call: the number leaves out the one that was ready first
+  perform pg_temp.s88_clear(); for i in 1..2 loop perform pg_temp.s88_reader(i, a, 'daily'); end loop; perform pg_temp.s88_start(); perform pg_temp.s88_give();
+  perform pg_temp.s88_t('G189 the number of ready', pg_temp.s88_srv(format('jc_digest_run_answers(%s, %L)', pg_temp.s88_open(), jsonb_build_array(jsonb_build_object('id', pg_temp.s88_item(2) ->> 'id', 'result', 'ready', 'contact', 'w2'), jsonb_build_object('id', pg_temp.s88_item(1) ->> 'id', 'result', 'ready', 'contact', 'w2'))))::text || ' ' || pg_temp.s88_nums(), '0 0 sent 2 failed 0 nothing handing');
+  -- told days late what happened, with a day given in between: that date doesn't go back
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_start(); perform pg_temp.s88_hand(); perform pg_temp.s88_check();
+  update jc_digest_prefs set weekly_day = 3, weekly_on = (now() at time zone 'UTC')::date + 2 where true; perform pg_temp.s88_result('daily', 'sent');
+  perform pg_temp.s88_t('G190 a late report', ((pg_temp.s88_pref(1) ->> 'weekly_on')::date - (now() at time zone 'UTC')::date)::text, '2');
   -- an answer that comes after the last check, with another contact than Commons knew: it is emptied too
   perform pg_temp.s88_clear(); for i in 1..2 loop perform pg_temp.s88_reader(i, a, 'daily'); perform jc_private.digest_contact_save(pg_temp.s88_u(i), 'n' || i, now()); end loop;
   perform pg_temp.s88_start(); perform pg_temp.s88_give(); perform pg_temp.s88_answer(2, 'ready', 'n2');
@@ -490,12 +514,13 @@ begin
     end if;
     if r.how = 'deleted' then insert into jc_accounts (user_id, community_id, display_name) values (u, a, 'S88name5'); end if;
   end loop;
-  -- gone during a run, and the run finished: nowhere in the digest's tables
-  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_reader(5, a, 'daily'); perform pg_temp.s88_start(); perform pg_temp.s88_hand(); perform pg_temp.s88_check(); u := pg_temp.s88_u(5); delete from jc_accounts where user_id = u;
+  -- gone during a run, and the run finished: every table searched, none holds more of them than before the run and the digest's hold nothing
+  perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_reader(5, a, 'daily'); u := pg_temp.s88_u(5); w := pg_temp.s88_traces(5); perform pg_temp.s88_start(); perform pg_temp.s88_hand(); perform pg_temp.s88_check(); delete from jc_accounts where user_id = u;
   perform pg_temp.s88_result('daily', 'sent'); perform pg_temp.s88_emptied();
-  select string_agg(t.x, ', ') into e from (select c.relname as x, (xpath('/row/n/text()', query_to_xml(format('select count(*) as n from public.%I y where y::text like any (array[%L, %L, %L])', c.relname, '%' || u || '%', '%' || pg_temp.s88_mail(5) || '%', '%' || jc_private.digest_fp(u, pg_temp.s88_mail(5)) || '%'), false, true, '')))[1]::text::int as n
-     from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and c.relname like 'jc\_digest%') t where t.n > 0;
-  perform pg_temp.s88_t('G151 searched everywhere', concat_ws(' ', e, pg_temp.s88_nums()), '2 sent 0 failed 0 nothing done');
+  v := pg_temp.s88_traces(5);
+  select string_agg(key, ', ') into e from jsonb_each_text(v) where key like 'jc\_digest%' or value::int > coalesce((w ->> key)::int, 0);
+  perform pg_temp.s88_t('G151 the search finds what is there', (w ? 'jc_digest_prefs')::text, 'true');
+  perform pg_temp.s88_t('G151 every table searched', concat_ws(' ', e, pg_temp.s88_nums()), '2 sent 0 failed 0 nothing done');
   perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_reader(2, a, 'weekly'); perform pg_temp.s88_own(2, 0); perform pg_temp.s88_morning();
   perform pg_temp.s88_t('G152 after a run: numbers only', (select count(*) from jc_digest_run_readers) || ' ' || pg_temp.s88_nums(), '0 2 sent 0 failed 0 nothing done');
   perform pg_temp.s88_t('G153 nobody in them', (select count(*)::text from (select x::text as s from jc_digest_runs x union all select y::text from jc_digest_counts y) z where s ~ '00000000-0000-4000-8000|s88\.test'), '0');

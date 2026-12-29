@@ -305,7 +305,8 @@ begin
   if coalesce(link, '') !~ '^[0-9a-f]{32}$' or link is not distinct from link2 then raise exception 'FAIL D54 the link code'; end if;
   for r in select * from (values ('ar', '{"ok": true, "how": "daily", "lang": "ar"}'::jsonb), ('weekly', '{"ok": true, "how": "weekly", "lang": "ar"}'), ('en', '{"ok": true, "how": "weekly", "lang": "en"}')) x(act, want) loop
     a := pg_temp.s85_srv(format('jc_digest_link(%L, %L)', link, r.act));
-    if a is distinct from r.want or (pg_temp.s85_row(h) - array['how', 'lang', 'weekly_day', 'weekly_on']) is distinct from (before - array['how', 'lang', 'weekly_day', 'weekly_on'])   -- the own day: s88 (DIG-a4)
+    if a is distinct from r.want or (pg_temp.s85_row(h) - array['how', 'lang'] - case r.act when 'ar' then '{}' else array['weekly_day', 'weekly_on'] end) is distinct from
+          (before - array['how', 'lang'] - case r.act when 'ar' then '{}' else array['weekly_day', 'weekly_on'] end)   -- the own day: s88 (DIG-a4)
        or pg_temp.s85_row(h) ->> 'how' is distinct from r.want ->> 'how' or pg_temp.s85_row(h) ->> 'lang' is distinct from r.want ->> 'lang' then raise exception 'FAIL D55 %: %', r.act, a; end if;
     k := k + 1;
   end loop;

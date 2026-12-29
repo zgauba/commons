@@ -1,6 +1,6 @@
 -- DIG-a4 row 19, part 2: one whole morning, call by call, as the sender makes them. See diga4_speed_before.sql.
 do $$
-declare o interval := (now() at time zone 'UTC')::time - time '09:30'; run bigint; v jsonb; t timestamptz; one numeric; total numeric := 0; worst numeric := 0; slowest text; n int := 0; s record; line text := '';
+declare o interval := (now() at time zone 'UTC')::time - time '09:30'; run bigint; v jsonb; t timestamptz; t2 timestamptz; one numeric; total numeric := 0; worst numeric := 0; slowest text; n int := 0; s record; line text := '';
 begin
   -- half past nine there, and the slow start is over (only here, on the copy)
   update public.jc_communities set tz = '<s90>' || case when o < interval '0' then '-' else '+' end || to_char(case when o < interval '0' then -o else o end, 'HH24:MI:SS') where id = 'testville90';
@@ -16,7 +16,9 @@ begin
         when 'give and answers' then
           v := public.jc_digest_run_give(run, 50); n := n + jsonb_array_length(v -> 'readers');
           worst := greatest(worst, extract(epoch from clock_timestamp() - t));
+          t2 := clock_timestamp();
           perform public.jc_digest_run_answers(run, (select jsonb_agg(jsonb_build_object('id', x ->> 'id', 'result', 'ready', 'contact', 'k' || (x ->> 'id'))) from jsonb_array_elements(v -> 'readers') x));
+          worst := greatest(worst, extract(epoch from clock_timestamp() - t2));
         when 'check' then v := public.jc_digest_run_check(run); if (v ->> 'go') is distinct from 'true' then raise exception 'FAIL SP2 %', v; end if;
         when 'result' then perform public.jc_digest_run_result(run, 'daily', null, 'sent');
         else v := public.jc_digest_run_emptied(run, case when i > 1 then (select jsonb_agg(jsonb_build_object('id', x ->> 'id', 'result', 'emptied')) from jsonb_array_elements(v -> 'left') x) end);
