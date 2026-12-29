@@ -458,7 +458,7 @@ async function signIn(page, opts = {}) {
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("correct-horse");
   await page.locator("#go").click();
-  await expect(page).toHaveURL(/\/commons\/$/);
+  await expect(page).toHaveURL(/\/commons\/(home\/)?$/);   // no home yet: the hub may have gone on to My Home before this looks
   // the hub settles first: either its member view is drawn, or (no home yet) it has gone on to My Home. A goto before
   // that races the hub's own location.replace ("navigation interrupted" — the WebKit flake, 2026-11-13).
   // opts.settle === false: a test that holds the config on purpose (the hub can't settle until it's released)

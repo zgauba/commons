@@ -612,7 +612,7 @@ for (const [name, o, me] of [["the lender hasn't answered Still lending this?", 
     await expect(page.locator("#view h1")).toContainText("Pressure washer");
     await expect(page.locator("#mkBOut")).toContainText("You're borrowing this.");
     await expect(page.locator("#mkBOut")).toContainText("Return it to");
-    await expect(page.locator("#mkFacts")).toContainText("Lent");
+    await expect(page.locator(".ptwho .chip")).toHaveText("Lent");
     await expect(page.locator("#mkReport, #mkBAsk, #mkWa")).toHaveCount(0);        // each would be refused
     await expect(page.locator("#view button img, #view [data-view]")).toHaveCount(0);
   });
@@ -629,7 +629,8 @@ for (const lang of ["en", "ar"]) for (const state of ["declined", "lent_elsewher
     await expect(page.locator("#view h1")).toContainText("Pressure washer");
     if (lang === "ar") await page.locator("#langBtn").click();
     await expect(page.locator("#mkBOff")).toHaveText(lang === "en" ? "It isn't available right now." : "هذا الغرض غير متاح حالياً.");
-    await expect(page.locator("#mkFacts")).toContainText(lang === "en" ? "Not available" : "غير متاح");
+    await expect(page.locator(".ptwho .chip")).toHaveText(lang === "en" ? "Not available" : "غير متاح");
+    await expect(page.locator(".ptwho .chip")).toHaveClass("chip");
     await expect(page.locator("#mkReport, #mkBAsk, #mkWa, #mkBDeclined, #mkBElsewhere")).toHaveCount(0);
     if (process.env.SHOT_DIR) await page.locator("#view").screenshot({ path: `${process.env.SHOT_DIR}/off-${state}-${lang}.png` });
   });

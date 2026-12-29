@@ -55,8 +55,8 @@ test("HDS2 row 2 stored session: the HDR-b header while landing.js is held and o
   await page.locator("#email").fill("a@example.com");
   await page.locator("#password").fill("correct-horse");
   await page.locator("#go").click();
+  await page.waitForURL((u) => !u.pathname.includes("/account/"));   // signing in sends the page home itself; a goto or a read racing it is interrupted
   await expect.poll(() => page.evaluate(() => Object.keys(localStorage).some((k) => /-auth-token$/.test(k)))).toBe(true);
-  await page.waitForURL((u) => !u.pathname.includes("/account/"));   // signing in sends the page home itself; a goto racing it is interrupted
   const release = await holdLanding(page);
   await page.goto("./", { waitUntil: "commit" });
   await expect(page.locator(".lockup .lk-ring")).toBeAttached();

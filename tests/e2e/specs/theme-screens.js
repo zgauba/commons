@@ -9,6 +9,28 @@ const { metricsRpc } = require("./metrics-backend");
 const on = (keys) => Object.fromEntries(["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"]
   .map((k) => [k, { enabled: keys.includes(k) }]));
 const config = (keys) => ({ jc_config_get: () => ok(Object.assign({}, CONFIG, { tz: "Asia/Dubai", modules: on(keys) })) });
+// Marketplace and Borrow (RB3-e): a price with a photo, Free without one, a long name with a high price and no village;
+// to borrow: available and lent; mine: one hidden, one lent to a neighbour, one waiting for my answer, one sold
+const MK_FAR = "2099-01-01T00:00:00Z", MK_HOME = { home: MK_V40, village: "seef-al-jubail", contact: "+971501234567", created_at: mkIso(3) };
+const MK_MINE = { mine: true, home: { village: "ain-al-maha", type: "villa", building: null, number: "12" }, village: "ain-al-maha", contact: "+971551112222", created_at: mkIso(2), expires_at: MK_FAR };
+const MK_ROWS = [
+  Object.assign({ id: mkId(1), kind: "sale", category: "furniture_home", title: "Oak dining table", price: 450, photos: ["jubail/m/1/a.jpg"], description: "Seats six. Pickup only." }, MK_HOME),
+  Object.assign({ id: mkId(2), kind: "free", category: "kids_baby", title: "Baby stroller", price: null, last_confirmed_at: mkIso(1) }, MK_HOME),
+  Object.assign({ id: mkId(3), kind: "sale", category: "building", title: "Interlocking garden paving stones, forty square metres", price: 1000000 }, MK_HOME, { village: null }),
+  Object.assign({ id: mkId(4), kind: "borrow", category: "tools_garden", title: "Ladder, 3 m", price: null, description: "Folds flat." }, MK_HOME),
+  Object.assign({ id: mkId(5), kind: "borrow", category: "party_events", title: "Party tent", price: null, loan: { id: mkId(50) } }, MK_HOME),
+];
+const MK_OWN = [
+  Object.assign({ id: mkId(21), kind: "sale", category: "electronics", title: "Old TV", price: 300 }, MK_MINE),
+  Object.assign({ id: mkId(22), kind: "free", category: "other", title: "Moving boxes", price: null, hidden: true }, MK_MINE),
+  Object.assign({ id: mkId(23), kind: "sale", category: "toys_games", title: "Lego set", price: 80, state: "sold" }, MK_MINE),
+  Object.assign({ id: mkId(24), kind: "borrow", category: "kids_baby", title: "Travel cot", price: null, loan: { id: mkId(51), home: MK_V40, return_by: "2026-12-20" } }, MK_MINE),
+  Object.assign({ id: mkId(25), kind: "borrow", category: "tools_garden", title: "Drill", price: null, lending_lapsed: true }, MK_MINE),
+  Object.assign({ id: mkId(26), kind: "borrow", category: "party_events", title: "Folding tables", price: null }, MK_MINE),
+];
+const MK_BORROWING = { out: [{ listing: mkId(5), loan: mkId(50), title: "Party tent", lender_home: MK_V40, return_by: "2026-12-15", overdue: false },
+    { listing: mkId(6), loan: mkId(52), title: "Pressure washer", lender_home: MK_V40, return_by: "2026-12-10", overdue: true }],
+  waiting: [{ listing: mkId(4), loan: mkId(53), title: "Ladder, 3 m", lender_home: MK_V40, requested_at: mkIso(0) }] };
 const ALL = ["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"];
 const cats = () => ({
   jc_cat_places: () => ok({ areas: [], stations: [] }), jc_stray_reports_mine: () => ok([]),
@@ -32,7 +54,7 @@ const SCREENS = [
   ["pets", "pets/", true, "[data-pet]", () => B.petsBackend().rpc],
   ["cats", "cats/", true, "#view", () => Object.assign(cats(), config(["cats"]))],
   ["marketplace", "marketplace/", true, "#view", () => marketBackend({ borrow: true, listings: [
-    { id: mkId(1), kind: "sale", title: "Garden chairs", price_aed: 150, home: MK_V40, created_at: mkIso(-1) }] }).rpc],
+    ...MK_ROWS, { id: mkId(9), kind: "sale", category: "furniture_home", title: "Garden chairs", price: 150, home: MK_V40, created_at: mkIso(1) }] }).rpc, null, true],
   ["community", "community/", true, "#view", () => B.communityBackend().rpc],
   ["my-home", "home/", true, '[role="tabpanel"]', () => Object.assign(events(), config(["events"]))],
   ["my-home-app", "home/?tab=app", true, "#appRows", () => Object.assign(events(), config(["events"]))],
@@ -54,7 +76,7 @@ const SCREENS = [
 ];
 
 const press = (...sels) => async (page) => { for (const x of sels) await page.locator(x).first().click(); };
-const market = (opts) => () => marketBackend(Object.assign({ borrow: true }, opts)).rpc;
+const market = (opts) => () => marketBackend(Object.assign({ borrow: true, listings: MK_ROWS.concat(MK_OWN).map((l) => Object.assign({}, l)) }, opts)).rpc;
 const noHome = (me) => () => ({ jc_me_get: (a, c) => (c.signedIn ? ok(me) : raise("NOT_SIGNED_IN")) });
 const tools = () => Object.assign(events(), B.adminBackend({ scopes: ["community", "events"] }).rpc, config(["events", "bookings", "pets", "community"]));
 // App Health with every icon it has: fine, needs a look, failed, couldn't check (LGT-c)
@@ -113,7 +135,12 @@ const MORE = [
   ["market-listing", "marketplace/?listing=" + mkId(1), true, "#mkWa", market(), null, true],
   ["market-post", "marketplace/", true, "#mkPost", market(), press("#mkPost"), true],
   ["market-empty", "marketplace/", true, "#view", market({ listings: [] })],
-  ["borrow", "marketplace/?tab=borrow", true, "#view", market()],
+  ["borrow", "marketplace/?tab=borrow", true, "#mkList li", market(), null, true],
+  ["market-mine", "marketplace/?tab=mine", true, "#mkMine li", market({ borrowing: MK_BORROWING }), null, true],
+  ["market-free", "marketplace/?listing=" + mkId(2), true, "#mkWa", market(), null, true],
+  ["market-own", "marketplace/?listing=" + mkId(21), true, "#mkOwner", market(), null, true],
+  ["borrow-item", "marketplace/?listing=" + mkId(4) + "&tab=borrow", true, "#mkBAsk", market(), null, true],
+  ["borrow-lent", "marketplace/?listing=" + mkId(5) + "&tab=borrow", true, "#mkBLentNow", market(), null, true],
   ["community-homes", "community/", true, "#cmTab_homes", () => B.communityBackend().rpc, press("#cmTab_homes")],
   ["community-info", "community/", true, "#cmTab_info", () => B.communityBackend().rpc, press("#cmTab_info", "#cmInfo .setrow")],
   ["community-empty", "community/", true, "#cmEmpty", () => B.communityBackend({ homes: [] }).rpc],
