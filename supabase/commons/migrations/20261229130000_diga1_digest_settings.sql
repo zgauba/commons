@@ -4,15 +4,17 @@
 --
 -- 1. jc_communities.digest_on: the switch. Set by hand only. jc_digest_prefs: one row per reader, no row = off; it holds the
 --    UNTICKED sections, so a role or a section that comes later is in by itself. jc_digest_counts: no people in it.
+--    jc_digest_asks: the last day's code requests.
 -- 2. jc_private.digest_sections(person, community): every section, and whether this person is offered it.
 --    jc_private.digest_state(person): off | waiting | on | bounced | reported | address (the account's address changed).
---    jc_private.digest_code_new(person): makes the 6-digit code and returns it. Callable by no API role.
+--    jc_private.digest_code_new(person): makes the 6-digit code; returns it with its address. Callable by no API role.
+--    Trigger jc_users_digest_moved on auth.users: another address ends the confirmation.
 -- 3. Members: jc_digest_get(), jc_digest_save(how, lang, unticked, known), jc_digest_confirm(code), jc_digest_off().
 --    DIGEST_OFF, BAD_CHOICE, BAD_LANG, BAD_SECTION, NO_SECTIONS, NOT_MEMBER are raised; a wrong or finished code is an ANSWER
 --    ({"error": "BAD_CODE", "left": n} | {"error": "CODE_OVER"}): raising would roll back the counted try.
 -- 4. service_role only: jc_digest_link(code, 'stop' | 'weekly' | 'en' | 'ar'), jc_digest_event(address, 'unsubscribed' | 'bounced' | 'reported', when);
 --    'bounced' = a permanent bounce or an address Resend blocks.
--- 5. jc_private.records_retention(): PN's body + step g. jc_rate takes the buckets digest_code_1 to _3.
+-- 5. jc_private.records_retention(): PN's body + step g.
 -- Grants: authenticated +4, service_role +2, anon unchanged. Rollback: tests/sql/rollback/20261229130000_diga1_digest_settings.down.sql
 
 set local lock_timeout = '5s';
@@ -52,11 +54,14 @@ create table public.jc_digest_counts (
 alter table public.jc_digest_counts enable row level security;
 revoke all on table public.jc_digest_counts from public, anon, authenticated, service_role;
 
-alter table public.jc_rate drop constraint jc_rate_bucket_check;
-alter table public.jc_rate add constraint jc_rate_bucket_check
-  check (bucket in ('join', 'admin_unlock', 'feedback', 'pet_archive', 'sighting_hide', 'pet_care_add', 'cat_log',
-                    'pet_missing', 'admin_find', 'admin_give', 'push_subscribe', 'push_test',
-                    'join_source', 'digest_code_1', 'digest_code_2', 'digest_code_3'));   -- DIG-a1
+-- when a code was asked for in the last 24 hours, per person and per address. No key to the account: deleting it and signing
+-- up again with the same address must not start the limit again
+create table public.jc_digest_asks (
+  who      text primary key,               -- fingerprint of the account, or of the address
+  asked_at timestamptz[] not null
+);
+alter table public.jc_digest_asks enable row level security;
+revoke all on table public.jc_digest_asks from public, anon, authenticated, service_role;
 
 -- ---------- 2. the rules ----------
 create function jc_private.digest_sections(p_user uuid, p_comm text) returns table (key text, sort int, offered boolean)
@@ -109,30 +114,43 @@ begin
 end;
 $$;
 
-create function jc_private.digest_code_new(p_user uuid) returns text
+-- the code, and the one address it may be sent to
+create function jc_private.digest_code_new(p_user uuid, out o_code text, out o_email text)
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare v_code text; v_fp text;
+declare v_who text; v_n int;
 begin
-  select jc_private.digest_fp(u.id, u.email) into v_fp
+  select u.email into o_email
     from jc_digest_prefs p join jc_communities c on c.id = p.community_id and c.digest_on join auth.users u on u.id = p.user_id
-   where p.user_id = p_user and u.email <> '';
-  if v_fp is null then raise exception 'DIGEST_OFF'; end if;            -- switched off, nothing chosen, or no address
-  -- at most 3 in ANY 24 hours: three slots, each used once in 24 hours. One slot of 3 would count from the first code only
-  for i in 1..3 loop
-    begin
-      perform jc_rate_take(p_user, 'digest_code_' || i, 1, interval '24 hours');
-      exit;
-    exception when raise_exception then
-      if i = 3 then raise; end if;
-    end;
+   where p.user_id = p_user and u.email <> '' for update of p;
+  if o_email is null then raise exception 'DIGEST_OFF'; end if;         -- switched off, nothing chosen, or no address
+  -- at most 3 in any 24 hours. Not jc_rate_take: it counts from the first one, which lets 5 through around the 24th hour
+  foreach v_who in array array[p_user::text, lower(o_email)] loop
+    insert into jc_digest_asks as a (who, asked_at) values (encode(sha256(convert_to(v_who, 'UTF8')), 'hex'), array[now()])
+    on conflict (who) do update set asked_at = array(select t from unnest(a.asked_at) t where t > now() - interval '24 hours' order by t) || now()
+    returning cardinality(asked_at) into v_n;
+    if v_n > 3 then raise exception 'RATE_LIMITED'; end if;
   end loop;
-  v_code := lpad((('x' || encode(extensions.gen_random_bytes(4), 'hex'))::bit(32)::bigint % 1000000)::text, 6, '0');
-  update jc_digest_prefs set code_hash = extensions.crypt(v_code, extensions.gen_salt('bf')), code_fp = v_fp, code_at = now(), code_tries = 0
+  o_code := lpad((('x' || encode(extensions.gen_random_bytes(4), 'hex'))::bit(32)::bigint % 1000000)::text, 6, '0');
+  update jc_digest_prefs set code_hash = extensions.crypt(o_code, extensions.gen_salt('bf', 8)), code_fp = jc_private.digest_fp(p_user, o_email),
+                             code_at = now(), code_tries = 0
    where user_id = p_user;
-  return v_code;
 end;
 $$;
+
+-- the account's address changed: the confirmation is over for good, also if the old address comes back
+create function jc_private.digest_moved() returns trigger
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+begin
+  update jc_digest_prefs set confirmed_fp = case when confirmed_fp is not null then repeat('0', 64) end,
+                             code_hash = null, code_fp = null, code_at = null, code_tries = 0
+   where user_id = new.id;
+  return null;
+end;
+$$;
+create trigger jc_users_digest_moved after update of email on auth.users
+  for each row when (lower(new.email) is distinct from lower(old.email)) execute function jc_private.digest_moved();
 
 -- ---------- 3. members ----------
 create function public.jc_digest_get() returns jsonb
@@ -153,17 +171,17 @@ begin
 end;
 $$;
 
--- p_known = every section the calling page can show: an unticked one it doesn't know stays unticked
+-- p_known = every section the calling page can show: an unticked one it doesn't know, or that isn't offered now, stays unticked
 create function public.jc_digest_save(p_how text, p_lang text, p_unticked text[], p_known text[]) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare v_user uuid; v_comm text; v_all text[]; v_unticked text[];
+declare v_user uuid; v_comm text; v_all text[]; v_offered text[]; v_unticked text[];
 begin
   select o_user, o_community into v_user, v_comm from jc_me();
   if not (select digest_on from jc_communities where id = v_comm) then raise exception 'DIGEST_OFF'; end if;
   if p_how is null or p_how not in ('daily', 'weekly') then raise exception 'BAD_CHOICE'; end if;
   if p_lang is null or p_lang not in ('en', 'ar') then raise exception 'BAD_LANG'; end if;
-  select array_agg(s.key order by s.sort) into v_all from jc_private.digest_sections(v_user, v_comm) s;
+  select array_agg(s.key order by s.sort), array_agg(s.key) filter (where s.offered) into v_all, v_offered from jc_private.digest_sections(v_user, v_comm) s;
   if p_unticked is null or coalesce(cardinality(p_known), 0) = 0 or array_position(p_unticked, null) is not null
      or array_position(p_known, null) is not null or not (p_known <@ v_all) or not (p_unticked <@ p_known) then
     raise exception 'BAD_SECTION';
@@ -175,7 +193,8 @@ begin
   on conflict (user_id) do update
      set how = excluded.how, lang = excluded.lang,
          unticked = array(select x from unnest(v_all) x
-                           where x = any (excluded.unticked) or (x = any (p.unticked) and not (x = any (p_known))))
+                           where x = any (excluded.unticked)
+                              or (x = any (p.unticked) and not (x = any (p_known) and x = any (v_offered))))
   returning p.unticked into v_unticked;
   if not exists (select 1 from jc_private.digest_sections(v_user, v_comm) s where s.offered and not (s.key = any (v_unticked))) then
     raise exception 'NO_SECTIONS';
@@ -196,11 +215,13 @@ begin
      or p.code_fp is distinct from (select jc_private.digest_fp(u.id, u.email) from auth.users u where u.id = v_user) then
     return jsonb_build_object('error', 'CODE_OVER');
   end if;
-  if p.code_hash <> extensions.crypt(jc_code_canon(p_code), p.code_hash) then
+  if p.code_hash <> extensions.crypt(coalesce(jc_norm(p_code), ''), p.code_hash) then
     update jc_digest_prefs set code_tries = code_tries + 1 where user_id = v_user;
     return jsonb_build_object('error', 'BAD_CODE', 'left', 4 - p.code_tries);
   end if;
   update jc_digest_prefs set confirmed_at = now(), confirmed_fp = code_fp, paused = null,
+                             -- another address: the links in the emails to the old one stop working
+                             link_code = case when confirmed_fp <> code_fp then encode(extensions.gen_random_bytes(16), 'hex') else link_code end,
                              code_hash = null, code_fp = null, code_at = null, code_tries = 0
    where user_id = v_user;
   perform jc_private.digest_count(v_comm, 'confirmed');
@@ -262,7 +283,7 @@ end;
 $$;
 
 revoke execute on function jc_private.digest_sections(uuid, text), jc_private.digest_fp(uuid, text), jc_private.digest_state(uuid),
-  jc_private.digest_count(text, text), jc_private.digest_stop(uuid), jc_private.digest_code_new(uuid),
+  jc_private.digest_count(text, text), jc_private.digest_stop(uuid), jc_private.digest_code_new(uuid), jc_private.digest_moved(),
   public.jc_digest_get(), public.jc_digest_save(text, text, text[], text[]), public.jc_digest_confirm(text), public.jc_digest_off(),
   public.jc_digest_link(text, text), public.jc_digest_event(text, text, timestamptz)
 from public, anon, authenticated, service_role;
@@ -347,6 +368,8 @@ begin
     get diagnostics m = row_count; n := n + m;
     update jc_digest_prefs set code_hash = null, code_fp = null, code_at = null, code_tries = 0
      where code_at <= now() - interval '24 hours';
+    get diagnostics m = row_count; n := n + m;
+    delete from jc_digest_asks where asked_at[cardinality(asked_at)] <= now() - interval '24 hours';
     get diagnostics m = row_count; n := n + m;
     delete from jc_digest_counts where day < current_date - 90;
     get diagnostics m = row_count; n := n + m;

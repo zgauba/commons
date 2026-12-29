@@ -254,6 +254,8 @@ Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a 
 
 **Still owed later:** the owner is told after a spam report · the slow start · a test that every notification kind has a digest decision.
 
+**DIG-b must also** (from DIG-a1's reviews): send a code only to the address `digest_code_new` returns with it · refuse a second code within a minute, for double taps · change nothing when a link is only opened, for Weekly and the language as well as for stopping · keep link codes out of function logs · check the signature of Resend's messages and pass on the event's own time.
+
 **Weekly morning:** Monday recommended, Zeeshan to confirm.
 
 **Where the code differs from this plan** (found while writing DIG-a1):

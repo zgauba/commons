@@ -136,6 +136,8 @@ Migration: `<version>_diga1_digest_settings.sql`, slice `s85`. Cost: none.
 - Decided (Claude): the link can make a digest Weekly but not Daily: a forwarded email must never cause more email.
 - Decided (Claude): the button that asks for a code comes with DIG-b, which can email it.
 - Decided (Claude): parcels are in Your Home, as in the agreed content list, although their phone switch is under The Community.
+- Decided (Claude), while building and after the reviews (no Check changed): the code limit is its own small closed table, `jc_digest_asks`, not `jc_rate_take` as the prior-art table says. The shared helper counts from the first code, which lets 5 through around the 24th hour, and it is forgotten with the account, so deleting and signing up again would start the limit again. The new table holds the times of the last day's requests per fingerprint of the account and of the address, and nothing else. The checks on "both new tables" cover this third one too.
+- Decided (Claude), after the reviews: one trigger on the accounts table ends the confirmation when the address changes, so an old address that comes back also needs a new code (row 8). The links in emails to the old address stop working once a new one is confirmed.
 - Decided (Claude): no data probe: existing rows keep their meaning, and row 1 checks the new column.
 
 ## Dropped from the plan

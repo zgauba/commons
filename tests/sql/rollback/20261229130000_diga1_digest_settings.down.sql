@@ -79,16 +79,11 @@ begin
 end;
 $function$;
 
+-- cascade takes its trigger too: auth.users isn't ours, so "drop trigger" is refused
+drop function jc_private.digest_moved() cascade;
 drop function public.jc_digest_get(), public.jc_digest_save(text, text, text[], text[]), public.jc_digest_confirm(text), public.jc_digest_off(),
   public.jc_digest_link(text, text), public.jc_digest_event(text, text, timestamptz), jc_private.digest_code_new(uuid),
   jc_private.digest_stop(uuid), jc_private.digest_count(text, text), jc_private.digest_state(uuid), jc_private.digest_fp(uuid, text),
   jc_private.digest_sections(uuid, text);
-drop table public.jc_digest_prefs, public.jc_digest_counts;
+drop table public.jc_digest_prefs, public.jc_digest_counts, public.jc_digest_asks;
 alter table public.jc_communities drop column digest_on;
-
-delete from public.jc_rate where bucket like 'digest\_code\_%';
-alter table public.jc_rate drop constraint jc_rate_bucket_check;
-alter table public.jc_rate add constraint jc_rate_bucket_check
-  check (bucket in ('join', 'admin_unlock', 'feedback', 'pet_archive', 'sighting_hide', 'pet_care_add', 'cat_log',
-                    'pet_missing', 'admin_find', 'admin_give', 'push_subscribe', 'push_test',
-                    'join_source'));
