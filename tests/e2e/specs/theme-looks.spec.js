@@ -128,6 +128,20 @@ for (const lang of ["en", "ar"]) test(`the Events list ${lang}: every look's car
   }
 });
 
+// LNC: the wash is light's alone; in dark every look's card keeps the colours it had
+test("the Events list in dark: every look's card and edge keep their own dark colours, open and past", async ({ browser }) => {
+  const dark = { halloween: ["rgb(32, 26, 43)", "rgb(242, 140, 40)"], haq_al_laila: ["rgb(27, 24, 56)", "rgb(232, 192, 90)"], holiday_lights: ["rgb(19, 32, 27)", "rgb(255, 207, 102)"],
+    gathering: ["rgb(31, 28, 23)", "rgb(232, 149, 106)"], market: ["rgb(31, 28, 23)", "rgb(217, 164, 65)"], yard_sale: ["rgb(31, 28, 23)", "rgb(111, 179, 232)"], plain: ["rgb(31, 28, 23)", "rgb(59, 53, 44)"] };
+  const page = await open(browser, { rpc: T.lookCards(), url: "events/", ready: "#lists .evcard" });
+  await page.locator("#evPast summary").click();
+  for (const look of T.LOOKS) for (const slug of ["look-", "past-"]) {
+    const card = page.locator(`.evcard[data-event="${slug}${look}"], [data-event="${slug}${look}"] .evcard`);
+    await expect(card).toBeVisible();
+    expect([await css(card, "backgroundColor"), await css(card, "borderInlineStartColor")], slug + look).toEqual(dark[look]);
+  }
+  await page.context().close();
+});
+
 // fill, ring and text of every pin on the map, svg dots and round markers alike
 const paint = (page, box) => page.locator(box).locator(T.PINS).evaluateAll((ns) => ns.map((n) => {
   const c = getComputedStyle(n);
