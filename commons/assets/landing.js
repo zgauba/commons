@@ -442,14 +442,16 @@ function render(){
   if (mode === "hub") renderHub();
 }
 
+var cfgReads = {};    /* the settings reads still running, by community: a second ask waits for the first */
 function loadConfig(id){
-  return jcAnon("jc_config_get", { p_community: id }).then(function(cfg){
+  if (cfgReads[id]) return cfgReads[id];
+  return cfgReads[id] = jcAnon("jc_config_get", { p_community: id }).then(function(cfg){
     if (!cfg) throw new Error("empty");
     cfgs[id] = cfg;
   }).catch(function(){
     /* explicit failure state — never a silently blank page */
     configFailed = true;
-  });
+  }).then(function(){ delete cfgReads[id]; });
 }
 
 function setMode(m){
@@ -729,7 +731,9 @@ jcHit("landing");
     hubHome = s.me.home;
     hubMe = s.me;
     newRoles = rolesFrom(s.me);
+    var joined = !!cfgReads[hubCommunity];    /* a read this one only joined and that fails gets its own second try */
     return (cfgs[hubCommunity] ? Promise.resolve() : loadConfig(hubCommunity))
+      .then(function(){ if (joined && !cfgs[hubCommunity]) return loadConfig(hubCommunity); })
       .then(function(){
         /* AG-1: a role just given by email is said here first: this visit skips the start page */
         var go = newRoles.length ? null : startPage(s.me);
