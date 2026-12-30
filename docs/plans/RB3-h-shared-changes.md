@@ -1,6 +1,6 @@
 # RB3-h — changes to shared files, for review
 
-Not edited by the planning lane. Each block is applied on its own part's branch (h1 or h2, see `RB3-h-contract.md`). Line numbers are main at `caa7ead8`.
+Not edited by the planning lane. Each block is applied on its own part's branch (h1 or h2, see `RB3-h-plan.md`). Line numbers are main at `caa7ead8`.
 
 ## h1
 
