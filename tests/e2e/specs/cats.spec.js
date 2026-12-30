@@ -439,6 +439,7 @@ test("a resident sees the cats (resident view only), searches, opens a cat; neve
   // tester 2026-12-10: the hero says there is more than one photo
   await expect(page.locator(".pthero .ptcount")).toHaveText("1 of 2");
   await expect(page.locator(".pthero [data-view]")).toHaveAttribute("aria-label", "View photo, 1 of 2");
+  await expect(page.locator(".pthero .ptph img"), "the photo here can't be loaded").toHaveCount(0);
   expect(await placeholder(page.locator(".pthero .ptph"))).toBe("cats");
   await page.locator(".pthero [data-view]").click();
   expect(await placeholder(page.locator("#jcPhotoView .ptph.full")), "full screen").toBe("cats");
