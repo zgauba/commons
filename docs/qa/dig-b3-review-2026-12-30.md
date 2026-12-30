@@ -77,7 +77,7 @@ The migration, the undo and the SQL tests are unchanged since `f79eace9`, so its
 ## Evaluator
 **Round 1, interim,** 2026-12-30, head `6d3b395d`, contract blob `ba627d30`: PASS 12, FAIL 1, HUMAN 8.
 - FAIL, row 15, paperwork: its Proof cell had gained a sentence (one part is read from the source, not tried) without a "Re-agreed" line. **Fixed:** the line is there, as weaker proof for the same check.
-- HUMAN: among them the rules that are weaker than agreed and need Zeeshan's answer. They now stand in one list in the contract, "Weaker than agreed", with the answers still empty.
+- HUMAN: among them the rules that are weaker than agreed and need Zeeshan's answer. They now stand in one list in the contract, "Weaker than agreed", with the answers still empty (answered since, below).
 - Also corrected: row 2's change of proof is called weaker, not equivalent; "And 2 more to look at." reads the same in the contract as on the phone.
 
 Documents only were changed after this round: no code, SQL or test.
@@ -91,5 +91,27 @@ Documents only were changed after this round: no code, SQL or test.
 # Pictures
 `docs/qa/dig-b3/`: English and Arabic, light and dark, 320 and 390 px, looked at on 2026-12-30. The email didn't change after that. Both were sent to Zeeshan on 2026-12-30; their answer is still open, and the merge doesn't wait for it.
 
+# Zeeshan's answer to the weaker rules
+Asked on 2026-12-30 with the list in the contract. Zeeshan: "Accept both" (Cats Protocols and digest b3). It covers rows 2, 5, 8, 9, 10, 15 and 21, and the go-live steps on the live database and the three functions. It is not the word to merge.
+
+# Live step, 2026-12-30 (rows 19 and 20)
+Branch rebased on `main` at `ce70d8e1`; no function, SQL file or test had changed on `main` since `2ac8f902`.
+
+| Step | Result |
+|---|---|
+| 1. Before | `COMPARISON PASS`: 2375 the same, 26 known, 0 unexplained. Held, 0 communities on, 0 readers, 0 contacts, 0 runs, 18 jobs, no b4 key. 1 alarm on record, **0 untold**. 1 owner, who has a phone registered |
+| 2. `jc-push-send` (version 8), `jc-email-send` (version 1), 19:06 UTC | Both start and refuse a call without the number: `forbidden`, 403 |
+| 3. Migration, 19:06 UTC | Applied with its history row |
+| 4. `jc-email-hook` (version 2), straight after | Refuses a made-up message: 401. The other two still answer 403 |
+| 5. After | `COMPARISON PASS`: 2438 the same, 26 known, 0 unexplained. Counts as before, 20 jobs, 106 migrations. The watch ran by itself at 19:10:00; 0 codes, 0 wishes, 0 failed runs of the two new jobs, 6 good ones. `jc_health`: `ok` and `digest_ok` true. Canary run 52820638435 by hand: green. Security advisors: the same five kinds as before |
+| 6. Read back | All three ACTIVE, `verify_jwt` false. All 8 files downloaded from live are identical to the branch. No queued notification of the new kind |
+| 7. The next ordinary notification | **Open:** none had come by 19:11 UTC. The merge doesn't wait for it |
+
+A departure from the go-live file: the functions were deployed with the Supabase command line (`functions deploy --no-verify-jwt --use-api`), not the connector, so that the files went up exactly as they are on the branch.
+
+No email and no notification was sent. The hold and the switches weren't touched, and nothing was put into Vault.
+
 # Still open
-Zeeshan's answer to the pictures, and rows 19 and 20 of the contract, the live step: `docs/plans/DIG-b3-go-live.md`.
+- Step 7 above.
+- Zeeshan's answer to the pictures of the code email; the merge doesn't wait for it.
+- Zeeshan's review of the lines in shared files (`docs/plans/DIG-b3-shared-changes.md`), with the merge.
