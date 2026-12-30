@@ -54,14 +54,18 @@ function hhPinSave(){
 }
 
 function eventRow(e){
-  var status = e.status === "draft" ? "adm_status_draft" : e.status === "archived" ? "adm_status_archived"
-    : e.ended === true ? null                                                                          /* R2a (D2) */
-    : e.coming_soon ? "adm_status_soon" : e.signups_open ? "adm_status_open" : "adm_status_paused";   /* T5.4 */
+  /* RB3-i: the status is labels, [text key, .chip colour] each; what a status means for residents, or when an ended
+     event closes, stays in words at the start of the line */
+  var labels, meaning = null;
+  if (e.status === "draft") labels = [["adm_status_draft", " draft"]];
+  else if (e.status === "archived") labels = [["adm_status_archived", ""]];
+  else if (e.ended === true) { labels = [["evl_st_ended", ""]]; meaning = jcFmt("evl_st_closes", { t: fmtDate(closesAt(e)) }); }   /* R2a (D2) */
+  else if (e.coming_soon) { labels = [["coming_soon", " warn"]]; meaning = jcT("evl_st_soon_d"); }                                /* T5.4 */
+  else labels = [["evl_st_live", " good"], e.signups_open ? ["evl_st_open", ""] : ["evl_st_paused", " warn"]];
   var place = e.kind === "venue"                                     /* T5.2 2c */
     ? (e.venue_name_en ? jcFmt("adm_at", { v: ar() && e.venue_name_ar ? e.venue_name_ar : e.venue_name_en }) : jcT("adm_no_venue"))
     : null;
-  var isDraft = e.status === "draft";     /* a draft wears the amber pill instead of a word in the line (Zee 2026-11-11) */
-  var line = [isDraft ? null : status ? jcT(status) : jcFmt("adm_status_ended", { t: fmtDate(closesAt(e)) }), place, fmtDate(e.starts_at),
+  var line = [meaning, place, fmtDate(e.starts_at),
               jcFmt(e.kind === "venue" ? "adm_households" : "adm_homes", { n: e.entries || 0 })].filter(Boolean).join(" · ");
   var acts = "";
   function btn(a, label, ghost, danger){
@@ -79,12 +83,13 @@ function eventRow(e){
       (isOrganizer() && !e.coming_soon && !e.entries ? btn("announce", jcT("adm_back_to_soon"), true) : '');   /* E8: the title opens it */
   }
   if (e.status === "archived") acts = '<a class="btn ghost small" href="../events/?id=' + esc(e.id) + '">' + esc(jcT("adm_numbers")) + '</a>';
-  if (e.status !== "draft") acts = btn("signups", jcT("adm_signups")) + acts;      /* T5.2 PR 4 */
+  if (e.status !== "draft") acts = btn("signups", jcT("adm_signups"), true) + acts;      /* T5.2 PR 4 */
   if (e.status !== "archived" && has("community")) acts += btn("admins", jcT("adm_admins"), true);
   return '<li data-event="' + esc(e.slug) + '"><div><b>' + (e.status === "live"
       ? '<a class="evtitle-link" href="../events/?id=' + esc(e.id) + '">' + esc(title(e)) + '</a>' : esc(title(e))) + '</b>' +
-    (isDraft ? '<span class="chip draft">' + esc(jcT("adm_status_draft")) + '</span>' : '') +
-    '<small>' + esc(line) + '</small></div>' +
+    '<small>' + esc(line) + '</small><div class="evstate">' + labels.map(function(l){
+      return '<span class="chip' + l[1] + '">' + esc(jcT(l[0])) + '</span>';
+    }).join("") + '</div></div>' +
     '<div class="acts">' + acts + '</div>' +
     (closing === e.id
       ? '<form class="closeform" id="closeForm" novalidate><p class="help">' + esc(jcFmt("adm_close_help", { slug: e.slug })) + '</p>' +

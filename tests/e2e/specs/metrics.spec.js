@@ -194,19 +194,29 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     await page.locator("#metOpen").click();
     await expect(page).toHaveURL(/\/commons\/admin\/metrics\/$/);
     await expect(page.locator("h1")).toHaveText("Platform Metrics");
-    await expect(page.locator("h2.group")).toHaveText(["Penetration", "Active Users", "Last 12 weeks", "Retention", "Funnel", "Sources", "Modules"]);
+    await expect(page.locator("h2.group")).toHaveText(["Penetration", "Active Users"]);
+    // RB3-i: the long sections are closed at first; what isn't in one is in view
+    const folds = page.locator("#view details");
+    await expect(folds.locator("summary")).toHaveText(["Last 12 weeks", "Retention", "Funnel", "Sources", "Modules"]);
+    for (const text of ["Counts only. No name, email or home appears on this screen.", /^Updated 18 Dec\D+10:20$/, "The platform total leaves out test communities.",
+      /^As of Thu 17 Dec\. A day counts/, "Jubail Commons", "End-to-End Test (test community"]) await expect(page.locator("#view").getByText(text).filter({ visible: true })).toHaveCount(1);
+    for (const f of await folds.all()) {
+      const inside = f.locator(":scope > :not(summary)");
+      await expect(inside.first()).toBeHidden();
+      await f.locator("summary").click();
+      for (const part of await inside.all()) await expect(part).toBeVisible();
+    }
+    await expect(folds.first().locator("li")).toHaveCount(3);                 // 21 days: three weeks
+    await expect(folds.first().locator("li").first()).toContainText("35 this week · 44 this month");
     expect(named(calls, "jc_platform_metrics")).toHaveLength(1);
 
     // Penetration: the platform total, then each community; the test community is labelled
-    await expect(page.locator("#metPen")).toContainText("31 / 124");
-    await expect(page.locator("#metPen")).toContainText("25%");
-    await expect(page.locator("#metPen")).toContainText("52");
+    const box = (id) => page.locator(id + " > div").evaluateAll((all) => all.map((d) => [d.querySelector("dd"), ...d.querySelector("dt").childNodes].map((n) => n.textContent.replace(/[\u2066\u2069]/g, ""))));
+    expect(await box("#metPen")).toEqual([["31", "Homes with a member", "of 124"], ["25%", "Penetration"], ["52", "Accounts"]]);
     await expect(page.locator(".care li", { hasText: "End-to-End Test" }).first()).toContainText("test community");
     await expect(page.locator(".care li", { hasText: "Jubail Commons" }).first()).toContainText(pc("31 of 124 homes · 25%"));
     // Active users: the latest day, as the server counted it
-    await expect(page.locator("#metActive")).toContainText("20");
-    await expect(page.locator("#metActive")).toContainText("35");
-    await expect(page.locator("#metActive")).toContainText("44");
+    expect(await box("#metActive")).toEqual([["20", "Active today"], ["35", "Active this week"], ["44", "Active this month"]]);
     // Retention: 14 of 20 and 6 of 12; months not reached are dashes
     const oct = page.locator(".care li", { hasText: "Oct 2026 · 20 joined" });
     await expect(oct).toContainText(pc("Month 1: 70%"));
@@ -235,9 +245,45 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     const { m } = await openMetrics(page);
     await page.goto("admin/metrics/");
     await expect(page.locator("#metPen")).toBeVisible();
+    await page.locator("#metRet > summary").click();
     await page.locator("#metRefresh").click();
     await expect.poll(() => m.calls.n).toBe(2);
     await expect(page.locator("#metPen")).toBeVisible();
+    // a section left open stays open, after Refresh and in the other language; the rest stay closed
+    const open = () => page.locator("#view details").evaluateAll((all) => all.filter((d) => d.open).map((d) => d.id));
+    expect(await open()).toEqual(["metRet"]);
+    await page.locator("#langBtn").click();
+    await expect(page.locator("#metRet > summary")).toHaveText("الاستمرارية");
+    expect(await open()).toEqual(["metRet"]);
+  });
+
+  for (const lang of ["en", "ar"]) test("the number boxes: three in a row on a small phone, big numbers whole, a missing one is a dash (" + lang + ")", async ({ page }) => {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const m = metricsRpc(), real = m.rpc.jc_platform_metrics;
+    m.rpc.jc_platform_metrics = (...a) => {
+      const d = JSON.parse(JSON.stringify(real(...a).body));
+      Object.assign(d.total, { homes: 9999, occupied: 8888, penetration_pct: 88.9, accounts: null });
+      return ok(d);
+    };
+    await stubBackend(page, { rpc: Object.assign({}, adminBackend({ scopes: ["community"], owner: true }).rpc, m.rpc) });
+    await signIn(page);
+    await page.goto("admin/metrics/");
+    await expect(page.locator("#metPen dd")).toHaveText(["8888", pc("88.9%"), "–"]);
+    const faults = [];
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      faults.push(...await page.evaluate((w) => [...document.querySelectorAll(".numboxes")].flatMap((dl) => {
+        const all = [...dl.children].map((b) => b.getBoundingClientRect()), out = [];
+        if (all.length !== 3 || all.some((r) => Math.abs(r.top - all[0].top) > 1 || Math.abs(r.width - all[0].width) > 1 || Math.abs(r.height - all[0].height) > 1)) out.push(`${w}px ${dl.id}: not three equal boxes in a row`);
+        [...dl.children].forEach((b, i) => { for (const n of b.querySelectorAll("dt, dd")) {
+          const r = document.createRange(); r.selectNodeContents(n);
+          for (const c of r.getClientRects()) if (c.left < all[i].left + 1 || c.right > all[i].right - 1 || c.bottom > all[i].bottom) { out.push(`${w}px "${n.textContent}" leaves its box`); break; }
+        } });
+        return out;
+      }), width));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+    expect(faults).toEqual([]);
   });
 
   test("a failed read: says it could not load, no numbers", async ({ page }) => {
