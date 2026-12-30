@@ -11,7 +11,8 @@
         title(), sub(), privacy(): the list's heading and line, and the line above the form,
         date(iso): a date as this page writes it,
         map: { html(), start(center or null), center() }: the page's pin map; center() is null without a map }
-   Needs api.js, blocks.js, map.js, nav.js and rich.js; the words are strings/r6.js (adm_ci_…).
+   Needs api.js, blocks.js, map.js, nav.js and rich.js; the words are strings/r6.js (adm_ci_…, cm_updated),
+   frm.js (frm_ci), admin.js (adm_ad_retry), events.js (ev_cancel) and strings.js (rich_help, working).
    ci = { list | null, err, busy, ed }: ed is the open draft, kept as it is typed (a language switch or a row opening
    redraws the form from it, nothing typed is lost). The page clears ci to start afresh. */
 var ci = null, ciO = null;

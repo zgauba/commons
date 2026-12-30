@@ -511,9 +511,9 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | | |
 |---|---|
 | Status | **Shared** (`assets/info-pages.js` to read, `assets/info-editor.js` to write). Used by The Community → Info and Organizer Tools → Community → Info |
-| Markup | List: `jcInfoRowsHtml(pages)`, rows as `a.setrow`. Page: `jcInfoPageHtml(p, whenKey, cfg)`. Editor: `jcInfoEditor(o)`, then `jcInfoEdList()` · `jcInfoEdPage()` · `jcInfoEdPin()` from the page's own views |
+| Markup | List: `jcInfoRowsHtml(pages)`, rows as `button.setrow[data-page]`. Page: `jcInfoPageHtml(p, whenKey, cfg)`, its text and its rows' text. Editor: `jcInfoEditor(o)`, then `jcInfoEdList()` · `jcInfoEdPage()` · `jcInfoEdPin()` from the page's own views |
 | Variants / states | The editor takes its server calls, view names, titles, rights check and map from `o` (listed at the top of the file) |
-| Wiring | After a page is drawn: `jcInfoFillRows(p)` fills the rows' text and buttons. A click on `[data-page]` is the page's own to handle |
+| Wiring | After a page is drawn: `jcInfoFillRows(p)` adds each row's buttons, and removes the `.acts` of a row without any. A click on `[data-page]` is the page's own to handle |
 | Use / Don't | Pages of text with rows of Call, Email, Link or Directions. One editor per page: it keeps a single state |
 
 ---
