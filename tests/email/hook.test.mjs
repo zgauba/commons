@@ -108,8 +108,8 @@ test("row 6: accepted alone, or among several, up to 5 minutes either way, over 
 
 test("row 7: each message does its one thing, with its own date and the email's id", async () => {
   for (const [m, call] of [[contact(), said("unsubscribed", null)], [bounced(), said("bounced")], [suppressed(), said("bounced")], [complained(), said("reported")],
-    // DIG-b3 rows 8 and 9: a code email that came back is counted apart by its mark; one reported as spam counts like a digest's
-    [bounced(CODE), said("code_bounced")], [suppressed(CODE), said("code_bounced")], [complained(CODE), said("reported")],
+    // DIG-b3 rows 8 and 9: a code email that came back is counted apart by its mark; one reported as spam too
+    [bounced(CODE), said("code_bounced")], [suppressed(CODE), said("code_bounced")], [complained(CODE), said("code_reported")],
     [complained({ from: "digest@news.commons.ae" }), said("reported")], [complained({ from: "Commons <Digest@News.Commons.ae> " }), said("reported")]]) {
     const r = await hear(m);
     assert.deepEqual([r.status, r.calls, r.logged], [200, [SECRET, call], []], m.type);
@@ -120,15 +120,15 @@ test("row 7: each message does its one thing, with its own date and the email's 
   }
 });
 
-test("DIG-b3 row 8: without the right mark, or on a digest, it counts as a digest that came back", async () => {
+test("DIG-b3 row 8: without the right mark, or on a digest, it counts as a digest's", async () => {
   assert.deepEqual(CODE.tags, { kind: "code" });
   for (const more of [{ tags: undefined }, { tags: null }, { tags: {} }, { tags: { kind: "digest" } }, { tags: { kind: ["code"] } }, { tags: { Kind: "code" } }, { tags: "code" }, { tags: ["code"] }, { tags: [{ name: "kind", value: "code" }] },
-    { broadcast_id: "8b146471-e88e-4322-86af-016cd36fd216" }]) for (const f of [bounced, suppressed]) {
+    { broadcast_id: "8b146471-e88e-4322-86af-016cd36fd216" }]) for (const [f, what] of [[bounced, "bounced"], [suppressed, "bounced"], [complained, "reported"]]) {
     const r = await hear(f({ ...CODE, ...more }));
-    assert.deepEqual([r.status, r.calls], [200, [SECRET, said("bounced")]], JSON.stringify(more));
+    assert.deepEqual([r.status, r.calls], [200, [SECRET, said(what)]], JSON.stringify(more));
   }
   // the mark opens nothing by itself: another sender's, and a full mailbox, still change nothing
-  for (const m of [bounced({ ...CODE, from: "Commons <hello@commons.ae>" }), bounced({ ...CODE, bounce: { ...BOUNCE.bounce, type: "Temporary" } })]) assert.deepEqual((await hear(m)).calls, [SECRET]);
+  for (const m of [bounced({ ...CODE, from: "Commons <hello@commons.ae>" }), complained({ ...CODE, from: "Commons <hello@commons.ae>" }), bounced({ ...CODE, bounce: { ...BOUNCE.bounce, type: "Temporary" } })]) assert.deepEqual((await hear(m)).calls, [SECRET]);
 });
 
 test("row 7: these change nothing", async () => {

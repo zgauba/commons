@@ -52,7 +52,7 @@ export const KINDS: Record<string, Shape> = {
 // Per kind: [the bold sentence, or [for one, for more], the grey line, the link]. {t} title, {n} number, {w} day and
 // time, {d} day, {s} animal. A {w} or {d} that isn't known takes its own sentence with it.
 type Words = [string | [string, string], string, string];
-const TEXT = {
+export const TEXT = {
   en: {
     dir: "ltr", start: "left", brand: "Commons",
     sections: { home: "Your Home", events: "Events", bookings: "Bookings", pets: "Pets", marketplace: "Marketplace", borrow: "Borrow",

@@ -190,6 +190,7 @@ const ALARMS = {   // what → [item, EN, AR], after "The digest needs a look: "
   reports: [{ n: 2, holds: true }, "everyone is on hold after 2 spam reports", "أُوقف البريد عن الجميع بسبب بلاغات عن بريد مزعج (2)"],
   bounces: [{ n: 4, holds: true }, "everyone is on hold after 4 emails that came back", "أُوقف البريد عن الجميع بسبب رسائل لم تصل (4)"],
   refused: [{ why: "key", holds: true }, "Resend refused us (the key) and everyone is on hold", "رفض Resend طلباتنا (المفتاح) وأُوقف البريد عن الجميع"],
+  code_report: [{}, "a code was reported as spam, codes are stopped", "أُبلغ عن أحد الرموز كبريد مزعج، فأُوقف إرسال الرموز"],
   codes: [{}, "codes are stopped, too many came back", "أُوقف إرسال الرموز، فقد تعذّر وصول عدد كبير منها"],
   no_run: [{}, "readers were due this morning and nothing was sent", "كان هناك قراء بانتظار البريد هذا الصباح ولم يُرسل شيء"],
   run: [{}, "a morning's run isn't finished", "لم يكتمل إرسال أحد الصباحات"],
@@ -231,14 +232,30 @@ test("payload: the owner reads why Resend refused, and 'on hold' only while ever
   // the reports are gone from the record by now: no made-up number
   for (const n of [undefined, null, 0, 1, "x"]) digestSays([digestItem({ what: "reports", n, holds: true })], "The digest needs a look: everyone is on hold after spam reports.");
 });
-test("payload: several alarms: a hold first, then the most serious; other news is counted beside it, never instead", () => {
+test("payload: several alarms: a hold first, then the most serious", () => {
   const three = [{ what: "report" }, { what: "no_run" }, { what: "bounces", n: 4, holds: true }];
   digestSays([digestItem(...three)], "The digest needs a look: everyone is on hold after 4 emails that came back. And 2 more to look at.", `${LOOK[1]}: أُوقف البريد عن الجميع بسبب رسائل لم تصل (4). وأمور أخرى للمراجعة: 2.`);
   digestSays([digestItem({ what: "reports", n: 2 }, { what: "refused", why: "key", holds: true })], "The digest needs a look: Resend refused us (the key) and everyone is on hold. And 1 more to look at.");
   digestSays([digestItem({ what: "readers" }, { what: "codes" })], "The digest needs a look: codes are stopped, too many came back. And 1 more to look at.");
-  const pet = { id: 2, kind: "pet_missing", ref: UUID, n: 1, title_en: "Luna", species: "cat" }, todo = { id: 3, kind: "event_todo", ref: "", n: 3 }, parcel = { id: 4, kind: "parcel", ref: UUID, n: 1 };
-  digestSays([pet, digestItem({ what: "run" })], "The digest needs a look: a morning's run isn't finished. Also: 1 update on Commons.", `${LOOK[1]}: لم يكتمل إرسال أحد الصباحات. وهناك أيضاً تحديث واحد على كومنز.`);
-  digestSays([digestItem({ what: "run" }), todo, parcel], "The digest needs a look: a morning's run isn't finished. Also: 4 updates on Commons.", `${LOOK[1]}: لم يكتمل إرسال أحد الصباحات. وهناك أيضاً تحديثات على كومنز: 4.`);
+});
+test("DIG-b3: an alarm is a notification of its own: a missing pet or a parcel beside it keeps its words, and each row its own outcome", async () => {
+  const vapid = await vapidPair(), dev = await devicePair(), got = [], reports = [];
+  const pet = { id: 2, kind: "pet_missing", ref: UUID, n: 1, title_en: "Luna", species: "cat" }, parcel = { id: 4, kind: "parcel", ref: UUID, n: 1 };
+  const run = async (items, status = () => 201) => {
+    got.length = reports.length = 0;
+    const db = { rpc: async (fn, args) => { if (fn === "jc_push_done") reports.push(args.p_results);
+      return { error: null, data: { jc_cron_nonce_use: true, jc_push_vapid: { public_key: vapid.publicKey, private_key: vapid.privateKey }, jc_push_done: {},
+        jc_push_claim: [{ items, devices: [{ id: "00000000-0000-4000-8000-000000000001", endpoint: "https://fcm.googleapis.com/fcm/send/abc", p256dh: dev.p256dh, auth: dev.auth, lang: "en" }] }] }[fn] }; } };
+    await push.handle(cronReq(), { db, lib, fetch: async (_url, init) => { const p = JSON.parse((await decrypt(new Uint8Array(init.body), dev)).text); got.push(p.body); return new Response(null, { status: status(p) }); } });
+    return [got.toSorted(), Object.fromEntries(reports[0].rows.map((r) => [r.id, r.outcome]))];
+  };
+  const LOOK_RUN = "The digest needs a look: a morning's run isn't finished.", alarm = digestItem({ what: "run" });
+  assert.deepEqual(await run([alarm, pet]), [["Have you seen this cat? Tap to help.", LOOK_RUN], { 1: "sent", 2: "sent" }]);
+  assert.deepEqual(await run([parcel, alarm]), [["A neighbour has a parcel for you. Tap to see where.", LOOK_RUN], { 1: "sent", 4: "sent" }]);
+  assert.deepEqual(await run([pet, alarm, parcel]), [["2 updates on Commons", LOOK_RUN], { 1: "sent", 2: "sent", 4: "sent" }]);      // the other two as always
+  assert.deepEqual(await run([alarm, pet], (p) => (p.tag === "digest_alarm" ? 500 : 201)), [["Have you seen this cat? Tap to help.", LOOK_RUN], { 1: "retry", 2: "sent" }]);
+  assert.deepEqual(await run([alarm]), [[LOOK_RUN], { 1: "sent" }]);
+  assert.deepEqual(await run([pet, parcel]), [["2 updates on Commons"], { 2: "sent", 4: "sent" }]);
 });
 test("payload: an alarm this file doesn't know, or none, still says that the digest needs a look", () => {
   for (const alarms of [[], [{ what: "some_future_alarm" }], [{ what: "constructor" }], [{}], [null]]) digestSays([{ ...digestItem(), alarms }], "The digest needs a look.", LOOK[1] + ".");
@@ -270,7 +287,6 @@ test("every kind to an iPhone carries its own link, and is still readable by sw.
       .map((k) => [one(k, { title_en: "Drill", listing: OTHER }), "/marketplace/?listing=" + OTHER, k + ":" + UUID]),
     ...LAST_NINE_ROWS.map(([row, , , , , url]) => [one(row.kind, { ...row, ref: "" }), url, row.kind]),   // NTF-c
     [[digestItem({ what: "reports", n: 2, holds: true })], HEALTH.url, HEALTH.tag],   // DIG-b3
-    [[digestItem({ what: "run" }), ...one("parcel")], HEALTH.url, HEALTH.tag],
     [one("not_known_yet"), "/home/", "updates"],
   ];
   for (const [items, url, tag] of cases) for (const [lang, dir] of [["en", "ltr"], ["ar", "rtl"]]) {

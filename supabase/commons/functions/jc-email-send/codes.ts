@@ -42,7 +42,7 @@ export function refusal(r: { status: number; name: string; message: string }): W
   const said = r.message.toLowerCase();
   if (r.status === 400) return said.includes("api key is invalid") ? "key" : null;
   if (r.status === 401) return "key";
-  if (r.status !== 403) return null;
+  if (r.status !== 403 || !r.name) return null;                       // Resend's own 403 has a name; a page from something in between isn't a refusal
   if (r.name === "suspended_api_key" || /suspended|closed|disabled/.test(said)) return "closed";
   if (["restricted_api_key", "invalid_permission"].includes(r.name) || said.includes("api key")) return "key";
   if (said.includes("contacts") && /limit|plan/.test(said)) return "limit";
@@ -108,8 +108,12 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     let r: Awaited<ReturnType<typeof sendCode>>;
     try { r = await sendCode(deps, key, w); } catch { log("jc-email-send: a code was not sent"); r = { out: { is: "failed" }, today: null }; }
     done[r.out.is] = (done[r.out.is] ?? 0) + 1;
-    if (r.out.is === "refused" && !await twice("jc_digest_refused", { p_why: r.out.why })) log("jc-email-send: a refusal could not be recorded");
-    if (!await twice("jc_digest_code_done", { p_id: w.id, p_result: r.out.is, p_today: r.today })) log("jc-email-send: a result could not be recorded");
+    let result: string = r.out.is;
+    if (r.out.is === "refused" && !await twice("jc_digest_refused", { p_why: r.out.why })) {
+      log("jc-email-send: a refusal could not be recorded");
+      result = "failed";                                                // that writes an alarm: the owner hears of it all the same
+    }
+    if (!await twice("jc_digest_code_done", { p_id: w.id, p_result: result, p_today: r.today })) log("jc-email-send: a result could not be recorded");
     if (r.out.is === "refused") break;
   }
   return json(200, { done });

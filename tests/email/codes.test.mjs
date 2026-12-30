@@ -136,7 +136,7 @@ test("row 10: when Resend refuses us it is said why, and no further code goes; a
     [400, "validation_error", "API key is invalid", "key"], [401, "missing_api_key", "Missing API key in the authorization header", "key"], [401, "restricted_api_key", "This API key is restricted to only send emails", "key"], [401, "", "", "key"],
     [403, "restricted_api_key", "", "key"], [403, "invalid_permission", "", "key"], [403, "suspended_api_key", "This API key is suspended", "closed"],
     [403, "validation_error", "Your team has 1200 contacts, above your plan's limit", "limit"], [403, "validation_error", "The news.commons.ae domain is not verified. Please, add and verify your domain", "domain"],
-    [403, "validation_error", "You can only send testing emails to your own email address (x@home.test)", "domain"], [403, "something_new", "", "unknown"], [403, "", "no words we know", "unknown"],
+    [403, "validation_error", "You can only send testing emails to your own email address (x@home.test)", "domain"], [403, "something_new", "", "unknown"], [403, "something_new", "no words we know", "unknown"],
   ];
   for (const [status, name, message, why] of REFUSALS) for (const at of ["look", "send"]) {
     const r = await go({ wishes: [ANA, BOB], [at]: [no(status, name, message)] });
@@ -150,9 +150,14 @@ test("row 10: when Resend refuses us it is said why, and no further code goes; a
     const r = await go({ wishes: [ANA, BOB], send: [no(status, name, message)] });
     assert.deepEqual([r.refused, r.done.length], [[], 2], name);
   }
-  // the refusal can't be written: tried twice, said, and still no further code
+  // a 403 that isn't Resend's (a page from something in between): that one person's failure, with an alarm, and nobody is held
+  for (const page of [() => new Response("<html>domain blocked</html>", { status: 403 }), () => new Response(null, { status: 403 }), answer(403, { message: "Your domain is blocked" }), answer(403, "no"), answer(403, null)]) for (const at of ["look", "send"]) {
+    const r = await go({ wishes: [ANA, BOB], [at]: [page] });
+    assert.deepEqual([r.refused, r.done], [[], [done("failed"), done("failed", null, BOB)]], at);
+  }
+  // the refusal can't be written: tried twice, said, reported as failed so that an alarm is, and still no further code
   const r = await go({ wishes: [ANA, BOB], send: [no(401, "")], db: { jc_digest_refused: () => { throw new Error("secretly " + KEY); } } });
-  assert.deepEqual([r.refused.length, r.done, r.said], [2, [done("refused")], ["jc-email-send: a refusal could not be recorded"]]);
+  assert.deepEqual([r.refused.length, r.done, r.said], [2, [done("failed")], ["jc-email-send: a refusal could not be recorded"]]);
 });
 
 test("row 17: without the single-use number nothing is touched; an old or used one stops at the gate; without a key nothing is taken", async () => {

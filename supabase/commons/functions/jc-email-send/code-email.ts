@@ -1,6 +1,6 @@
 // Jubail Commons: the email with the 6-digit code (DIG-b3, docs/plans/DIG-b3-contract.md row 11). A code in, an email out: no web
 // calls, no clock. The look is the digest's (digest.ts); the code is never in the subject. Plain erasable TypeScript only.
-import { FROM, REPLY_TO, SITE, type Lang } from "./digest.ts";
+import { FROM, REPLY_TO, SITE, TEXT as DIGEST, type Lang } from "./digest.ts";
 
 export interface CodeEmail { from: string; to: string[]; reply_to: string; subject: string; html: string; text: string; tags: { name: string; value: string }[] }
 
@@ -9,13 +9,13 @@ const TEXT = {
     dir: "ltr", start: "left", brand: "Commons", subject: "Your code for the Commons email",
     head: "Your code", what: "Use this code to turn on the email from Commons. Type it on the screen where you asked for it.",
     how: "It works for 24 hours, once.", ignore: "If you didn't ask for this, ignore this email.",
-    reply: "Reply to this email to reach a person.", address: "Commons · Jubail Island, Abu Dhabi · hello@commons.ae",
+    reply: DIGEST.en.reply, address: DIGEST.en.address,
   },
   ar: {
     dir: "rtl", start: "right", brand: "كومنز", subject: "رمزك لبريد كومنز",
     head: "رمزك", what: "استخدم هذا الرمز لتفعيل بريد كومنز. اكتبه في الشاشة التي طلبته منها.",
     how: "يعمل لمدة 24 ساعة، ولمرة واحدة.", ignore: "إن لم تطلب هذا الرمز، فتجاهل هذه الرسالة.",
-    reply: "رُدّ على هذه الرسالة للتواصل مع شخص حقيقي.", address: "كومنز · جزيرة الجبيل، أبوظبي · hello@commons.ae",
+    reply: DIGEST.ar.reply, address: DIGEST.ar.address,
   },
 };
 
