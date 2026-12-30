@@ -124,6 +124,16 @@ A coordinator's own number may be shown to every neighbour if that person agreed
 | Notifications, digest, scheduled jobs, storage, edge functions | Not touched: no trigger, job or file is added | `grep jc_info supabase/commons` finds only migrations |
 | Help, Privacy Policy | Listed for launch, not edited | `LAUNCH-legal-help.md` |
 
+## For CC-8c, from CC-8b's code review (2026-12-30)
+Some words in the shared editor are about The Community → Info. Cats needs its own, so the editor must be told which to use:
+
+- `frm_ci`: the empty list.
+- `adm_ci_mark`: says "Updated" shows on the Info tab.
+- `adm_ci_last`: "shown to every member", wrong for a Programme Only page.
+- `adm_ci_hide_q`, `adm_ci_now_hidden`, `adm_ci_dz`: "from residents".
+
+The Cats page must also load `rich.js`, and needs the `.ci-pages` and `.setrow b` styles (`CC-8-shared-changes.md`).
+
 ## What could go wrong
 | Risk (catalogue number) | Guard |
 |---|---|
