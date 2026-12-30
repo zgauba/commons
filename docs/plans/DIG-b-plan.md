@@ -30,7 +30,7 @@ The answer:
 | Emptying and clearing the list takes about 2 minutes for 1,000 readers | Changing a contact can't also put it on a list: two calls ([V] [change](https://resend.com/docs/api-reference/contacts/update-contact), [add](https://resend.com/docs/api-reference/contacts/add-contact-to-segment)) | Lists are made fresh each morning and deleted whole, which leaves the contacts ([V] [segments](https://resend.com/docs/dashboard/contacts/manage-segments)). Three calls a reader: about 6 minutes for 1,000 at 8 calls a second [I] |
 | Unblocking an address by hand, because automating it needs a key that can do anything | The sender needs such a key anyway ([V] [key types](https://resend.com/docs/dashboard/api-keys/permissions)) | Commons **looks** whether an address is blocked. Unblocking stays by hand, on purpose |
 | The free plan has 3 segments | I did not find that number on the pages read today | The design uses 2 at a time |
-| Up to 1,000 contacts | "up to 1,000 contacts **per month**" ([V] [quotas](https://resend.com/docs/knowledge-base/account-quotas-and-limits)). Over it, no Broadcast goes at all | Whether a deleted contact still counts that month is not stated: ask Resend [T] |
+| Up to 1,000 contacts | "up to 1,000 contacts **per month**" ([V] [quotas](https://resend.com/docs/knowledge-base/account-quotas-and-limits)). Over it, no Broadcast goes at all | A deleted contact doesn't count [I]: the limit is on contacts stored, and removing some lifts it ([V] [limits](https://resend.com/docs/api-reference/rate-limit)) |
 
 Unchanged: spam reports under 0.08% and bounces under 4%, or "your account may be shut down without warning" ([V] [acceptable use](https://resend.com/legal/acceptable-use)). The help page now says a pause comes first, and a review must be asked for ([V] [quotas](https://resend.com/docs/knowledge-base/account-quotas-and-limits)).
 
@@ -54,7 +54,7 @@ A timer asks Commons every minute whether there is work. No work: no call is mad
 
 | # | Step | If it dies here |
 |---|---|---|
-| 1 | **Delete contacts** that are waiting (`contacts_due`, `contacts_done`). Runs on any day, never during a run | Offered again. "Not found" counts as deleted |
+| 1 | **Delete contacts** that are waiting (`contacts_due`, `contacts_done`). Runs on any day, never during a run. **A contact made again gets its old id back** (seen in b1), so an id is deleted only while its person is off, checked just before; b4 tests someone who turns the digest off and on before the deletion ran, or whose deletion failed: DIG-a4's mix-up check must not take their own old id for someone else's | Offered again. "Not found" counts as deleted |
 | 2 | **Start** (`run_start`) from 09:00. Held, off, early, late, nobody: stop here | The run is open; the next minute continues it |
 | 3 | **Make two empty lists** at Resend, English and Arabic, with the run's number in the name | Found by name and used again |
 | 4 | **Hand over**, 50 readers at a time (`run_give`). Write the sentences, cut them to size, make or change the contact, add it to its list, report (`run_answers`). A contact that is "not found": make a new one and report its id | Readers given but not answered get no email today, and step 5 takes them out |
@@ -62,13 +62,13 @@ A timer asks Commons every minute whether there is work. No work: no call is mad
 | 6 | **Count.** The two lists together must hold exactly the number Commons gave. If not: don't send, record failed, tell the owner | As step 5 |
 | 7 | **Send:** a draft per language, then send it. An empty list gets no Broadcast | Look up by name (section 1). Drafts are deleted |
 | 8 | **Wait** until Resend says "sent", asking once a minute. After 60 minutes: cancel, record "unknown". Then report each language (`run_result`) | Asks again next minute |
-| 9 | **Empty** every contact (`run_emptied`), then delete the two lists | Offered again without end. No new run until it is done; `s88` proves that part |
+| 9 | **Empty** every contact with `null`, not with empty text (`run_emptied`), then delete the two lists | Offered again without end. No new run until it is done; `s88` proves that part |
 
 **Why text can't reach the wrong person:** address, contact and text come from one row in one call; an id is accepted only for its own reader; the list is new each morning, so yesterday's reader is never on it; step 6 catches a stranger or a missing one.
 
 **Speed:** 8 calls a second at most, below Resend's 10 for the whole account ([V] [rate](https://resend.com/docs/api-reference/rate-limit)); on `429`, wait as long as it asks. At most 100 readers per start, because a function gets 2 seconds of computing time ([V] [limits](https://supabase.com/docs/guides/functions/limits)); b4 measures it [T]. 1,000 readers then need about 20 to 30 minutes from start to empty [I]. Under the slow start of 20 emails, about 3.
 
-**The text on a contact:** the email's body is cut into numbered pieces of at most 2,048 bytes, always between two lines, never inside one. All pieces are written each time, unused ones as empty. HTML and plain text have their own. The subject stays a number only; if a subject can't take a value from the contact [T], it is "What's new for you on Commons" for Daily and Weekly alike.
+**The text on a contact:** the email's body is cut into numbered pieces of at most 2,048 bytes, always between two lines, never inside one. All pieces are written each time, unused ones as `null`: Resend's update ignores empty text and leaves the old text standing (seen in the b1 test, 2026-12-30), so one reader's old lines would go out again. Before the send, the values are read back and compared; any difference and that reader is left out. HTML and plain text have their own. The subject stays a number only; if a subject can't take a value from the contact [T], it is "What's new for you on Commons" for Daily and Weekly alike.
 
 **Once a week, between runs:** the full list of contacts goes to `contacts_seen`. An id in an odd form is left out and the owner told. The same pass passes on anyone Resend marks unsubscribed whom Commons still has On, and checks that the webhook is still switched on, since Resend turns off one that keeps failing ([V] [retries](https://resend.com/docs/webhooks/retries-and-replays)). The same pass runs at once, by hand, after a change of the server key.
 
@@ -85,7 +85,7 @@ A timer asks Commons every minute whether there is work. No work: no call is mad
 | a1 | A new sign-up after a bounce or spam report | b3, section 6: blocked at Resend means no code |
 | a1 | Codes within the daily stop; `name+1@` and `name+2@` | b3: one stop for everyone together, section 6 |
 | a1 | The two questions about unsubscribing, and removing someone while sending | b1's test. The design never touches a contact until the Broadcast says "sent" |
-| a1 | Do the spam and bounce limits count Broadcasts alike? | Ask Resend support in b1. Designed as if they do |
+| a1 | Do the spam and bounce limits count Broadcasts alike? | Account-wide per the docs, so yes; designed that way |
 | a1 | The 90 stop in the two existing email jobs | **Dropped**, section 6 |
 | a2 | Sentences, safe titles, links, the subject's number, a title with no Arabic, the 2,048-byte cut | b1. A title is shown as typed, marked for its own direction. Too long: fewer lines and a higher "and N more", never half a line |
 | a3 | The function, its timer, deletions within minutes | b4 |
@@ -193,7 +193,7 @@ He said yes on 2026-12-30. Up to 8 emails to two of his own addresses (there is 
 | What happens to a reader removed while it is sending? | Nothing: the design doesn't do it. Good to know |
 | How many pieces can one contact hold? | Shorter sections |
 | Does the `#` in our link survive in mail apps? | A code in the address, and the page removes it at once |
-| Asked of Resend support: do the limits count Broadcasts; do deleted contacts count that month; is our footer enough? | Lower the reader limit; a PO box |
+| From Resend's docs: the limits are for the whole account, Broadcasts included; deleted contacts don't count; the footer needs "a valid address and company name", and whether that means a full postal one is open | **Before a neighbour gets a digest:** Zeeshan decides whether a postal address (a P.O. box, never his home) goes in the footer |
 
 ## 10. Cost and the ceiling
 

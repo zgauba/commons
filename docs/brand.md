@@ -81,6 +81,8 @@ Mail apps drop inline SVG and recolour backgrounds but not pictures, so email is
 - `commons/assets/email/`: `ring.png` (56 px), `wordmark-en.png` (146 × 22), `icon-tools.png` (18), drawn at 2x from
   `JC_RING`, `JC_WORDMARK.en` and `JC_ICONS.tools`, all in `#3E9B76`, which reads on both sand and dark. Sent emails
   keep pointing at these addresses: never rename or delete one; a changed drawing gets a new file name.
+  The digest (DIG-b1) adds `wordmark-ar.png` (71 × 27) and `icon-{home,events,bookings,pets,marketplace,borrow,cats,organizer}.png`
+  (26 px), drawn the same way from `JC_WORDMARK.ar` and `JC_ICONS`.
 - Ring over wordmark, centred; then the date, the heading, white cards on sand. Colours are the light and dark
   palette below; dark is asked for with `prefers-color-scheme` (some mail apps ignore it).
 - Footer, under a thin rule: **"Run by the people who live here."** in bold, then why you get this email and how often.

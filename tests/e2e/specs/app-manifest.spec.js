@@ -150,7 +150,8 @@ test("OGP the link picture: a full commons.ae address, a file that is in the rep
   expect(w).toBeGreaterThanOrEqual(300);
   expect(w / h).toBeLessThanOrEqual(4);
   // the pictures for Commons emails, drawn at twice the size they show at
-  for (const [name, width, height] of [["ring", 112, 112], ["wordmark-en", 292, 44], ["icon-tools", 36, 36]]) {
+  for (const [name, width, height] of [["ring", 112, 112], ["wordmark-en", 292, 44], ["wordmark-ar", 142, 54], ["icon-tools", 36, 36],
+    ...["home", "events", "bookings", "pets", "marketplace", "borrow", "cats", "organizer"].map((n) => ["icon-" + n, 52, 52])]) {
     const res = await request.get(`assets/email/${name}.png`);
     expect(res.status(), name).toBe(200);
     expect(res.headers()["content-type"], name).toBe("image/png");

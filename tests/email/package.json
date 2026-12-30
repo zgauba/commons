@@ -1,0 +1,7 @@
+{
+  "name": "commons-email-tests",
+  "private": true,
+  "description": "Node tests for the digest email's text and layout (supabase/commons/functions/jc-email-send/digest.ts) and for the script that sends the invented test digests. Nothing to install.",
+  "type": "module",
+  "scripts": { "test": "node --test" }
+}
