@@ -84,6 +84,13 @@ test("row 6: with no usable secret nothing is accepted, and it is an error and a
     const r = await hear(contact(), { db: { jc_digest_hook_secret: () => ({ data: secret, error: null }) } });
     assert.deepEqual([r.status, r.calls, r.logged], [500, [SECRET, failed(null)], ["jc-email-hook: the secret is missing or not usable"]], String(secret));
   }
+  // reading it fails: the same, also when the alarm fails too
+  const unread = "jc-email-hook: the secret could not be read", noAlarm = "jc-email-hook: the alarm could not be written";
+  const fails = [() => ({ data: null, error: { message: "secretly " + ANA } }), () => { throw new Error("secretly " + ANA); }];
+  for (const jc_digest_hook_secret of fails) for (const jc_digest_hook_failed of [undefined, ...fails]) {
+    const r = await hear(contact(), { db: { jc_digest_hook_secret, jc_digest_hook_failed } });
+    assert.deepEqual([r.status, r.calls, r.logged], [500, [SECRET, failed(null)], jc_digest_hook_failed ? [unread, noAlarm] : [unread]]);
+  }
   assert.equal((await hear(contact(), { secret: ` ${KEY}\n` })).status, 200);      // pasted with a space or a line end
 });
 
@@ -141,8 +148,6 @@ test("row 9: one the database didn't record is an error, and the alarm gets the 
   // the database is away altogether
   const away = await hear(complained(), { db: { jc_digest_mail: () => error, jc_digest_hook_failed: () => error } });
   assert.deepEqual([away.status, away.logged.length], [500, 2]);
-  const nokey = await hear(complained(), { db: { jc_digest_hook_secret: () => error } });
-  assert.deepEqual([nokey.status, nokey.calls, nokey.logged.length], [500, [SECRET], 1]);
   // nothing to change (nobody has that address, or the same message again) is not a failure
   const same = await hear(complained(), { db: { jc_digest_mail: () => ({ data: { changed: false, counted: true }, error: null }) } });
   assert.deepEqual([same.status, same.calls.length], [200, 2]);

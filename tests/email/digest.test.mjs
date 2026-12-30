@@ -219,6 +219,15 @@ test("row 9: every link opens a page that exists, the one the phone notification
     assert.ok(!e.x.subject.includes(CODE));
   }
   assert.ok(existsSync(new URL("commons/email/index.html", ROOT)));
+  // and the page reads every one of them. Here, because a change to digest.ts alone doesn't start the browser suite
+  const LINK = new RegExp(/^var LINK = \/(.+)\/;$/m.exec(readFileSync(new URL("commons/email/email.js", ROOT), "utf8"))[1]);
+  for (const lang of ["en", "ar"]) for (const how of ["daily", "weekly"]) {
+    const x = d.build({ ...READERS.A, lang, how, day: how === "weekly" ? 1 : null });
+    for (const part of [x.html, x.text]) {
+      const read = part.join("").match(/https:\/\/commons\.ae\/email[^\s"<]*/g).map((u) => LINK.exec(new URL(u).hash)?.slice(1) ?? u);
+      assert.deepEqual(read, ["lang", ...(how === "daily" ? ["weekly"] : []), "stop"].map((what) => [CODE, what, lang, how]));
+    }
+  }
   assert.ok(readFileSync(new URL("commons/home/home.js", ROOT), "utf8").includes("^#(bar|notifications|"));       // Choose What's In It
 });
 

@@ -108,10 +108,9 @@ export async function handle(req: Request, { db, now = Date.now, log = console.e
   try { body = await bytesOf(req, BODY_MAX); } catch { return say(400, "not read"); }
   if (!body) return say(413, "too long");
   const secret = await call("jc_digest_hook_secret");
-  if (!secret) { log("jc-email-hook: the secret could not be read"); return say(500, "try again"); }
-  const key = keyOf(secret.data);
+  const key = secret && keyOf(secret.data);
   if (!key) {                                             // our mistake, not the sender's: Resend must send it again
-    log("jc-email-hook: the secret is missing or not usable");
+    log("jc-email-hook: the secret " + (secret ? "is missing or not usable" : "could not be read"));
     if (!await call("jc_digest_hook_failed", { p_at: null })) log("jc-email-hook: the alarm could not be written");
     return say(500, "try again");
   }
