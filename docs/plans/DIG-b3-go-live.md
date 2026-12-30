@@ -114,10 +114,30 @@ Send Zeeshan `docs/qa/dig-b3/1-english.jpg` and `2-arabic.jpg`; the date goes in
 | The alarms have been read, the canary should be green again | `select jc_private.digest_alarms_read();` |
 | Lift a hold after spam reports, bounces or a refusal, once the cause is gone | `select jc_private.digest_resume();` |
 | The same, but the hold set by hand must stay, as it does until b5 and DIG-d | `begin; select jc_private.digest_resume(); select jc_private.digest_hold('by_hand'); commit;` |
-| Codes are stopped because too many came back | Nothing to lift. They start again by themselves when there are fewer than 3 in 24 hours and 6 in 30 days |
+| Codes are stopped because too many came back or one was reported as spam, and the cause has been looked at | `select jc_private.digest_codes_resume();` `true` = they were stopped and go again; `false` = this wasn't what stopped them (then it is a hold, the lines above). It lifts no hold. Without it, codes start again by themselves: 3 in 24 hours after a day, 6 in 30 days or one report after 30 days. Resend goes on counting reports for the whole account, so look at its own number first |
 
 ## Going back
-1. Deploy the `jc-email-hook` that is on `main`.
+**The old code** is that of `main` before this slice was merged: commit `2ac8f902`. Not "main": after the merge that is the new code. If `main` has moved before the merge, check that `git diff --stat 2ac8f902 <last commit before the merge> -- supabase/commons/functions` is empty.
+```bash
+OLD=$(mktemp -d) && for f in jc-email-hook/index.ts jc-email-hook/hook.ts jc-push-send/index.ts jc-push-send/push.ts; do
+  mkdir -p "$OLD/${f%/*}" && git show 2ac8f902:supabase/commons/functions/$f > "$OLD/$f"; done; ls -l "$OLD"/*
+```
+
+### Only the push sender is at fault
+Nothing else goes back. The old sender knows no alarm: the phone would only say "There's an update on Commons.", and the watch would then mark the alarm as told. So the watch stops first.
+```bash
+live "select cron.unschedule('jc-digest-watch')"
+live "update jc_push_queue set sent_at = now(), error = 'expired' where kind = 'digest_alarm' and sent_at is null"     # what is waiting isn't sent
+```
+Then deploy `jc-push-send` from `$OLD` (two files, `verify_jwt: false`). While the watch is off:
+- **Read the alarms by hand,** once a day: `live "select what, why, holds, at from jc_digest_alarms where told_at is null order by id"`. When read: `live "select jc_private.digest_alarms_read()"`.
+- `digest_ok` and the canary are red after an hour, and GitHub emails Zeeshan. That is meant: tell him first.
+- Not noticed by anything: a morning with readers due and no run.
+
+On again, once the new sender is back: `live "select cron.schedule('jc-digest-watch', '*/10 * * * *', 'select jc_private.digest_watch()')"`. Alarms not marked as read are then sent.
+
+### Everything
+1. Deploy `jc-email-hook` from `$OLD` (two files, `verify_jwt: false`).
 2. Run the undo, in one transaction with its history row:
    ```bash
    U=$(mktemp) && { echo "begin;" && cat tests/sql/rollback/20261231100000_digb3_codes_alarms.down.sql \
@@ -125,6 +145,6 @@ Send Zeeshan `docs/qa/dig-b3/1-english.jpg` and `2-arabic.jpg`; the date goes in
    (cd /Users/zeegauba/code/commons && grep -qx qrpxfssdeeuzmsmlbtbu supabase/.temp/project-ref \
      && env -u SUPABASE_PROJECT_ID -u SUPABASE_WORKDIR supabase db query --linked -f "$U")
    ```
-3. Deploy the `jc-push-send` that is on `main`. If only the sender is at fault, this step alone is enough: the old one shows "There's an update on Commons." for an alarm.
+3. Deploy `jc-push-send` from `$OLD` (two files, `verify_jwt: false`). The undo has already removed the watch and its queued notifications.
 4. `supabase functions delete jc-email-send --project-ref qrpxfssdeeuzmsmlbtbu`
 5. If merged: revert the pull request.
