@@ -1,6 +1,4 @@
 /* R6b — The Community. Tabs, map, sort row, list cards and settings rows: shared (app.css, mapui.css, tabbar.css). */
-/* the Borrow row is a link (it leaves for the Marketplace) drawn as a settings row */
-a.setrow, a.setrow:visited{color:var(--jc-ink); text-decoration:none}
 .setrow b:has(> .chip){display:flex; align-items:center}   /* a long title ends in "…"; Updated stays in view (OLB) */
 .setrow b > .nm{overflow:hidden; text-overflow:ellipsis}
 .setrow b .chip{flex:0 0 auto; margin-inline-start:6px}

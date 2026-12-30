@@ -1,6 +1,6 @@
 // T5.0b — claim a home, pin it, My Home (household, invites, account), tab bar, hub.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN, HOME_V12 } = require("./stub");
+const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN } = require("./stub");
 const { settle } = require("./settle");
 const path = require("path");
 const { adminBackend } = require("./backends");
@@ -106,9 +106,9 @@ test("pin: saving sends the map center; My Home shows it pinned", async ({ page 
   await page.locator("#toPin").click();
   await expect(page.locator(".pinmap [data-no-autoreload], .pinmap[data-no-autoreload]")).toHaveCount(1);
   await page.locator("#savePin").click();
-  await expect(page.locator(".status.ok")).toHaveText("Pinned on the map");
-  // said once: the card's status line, no second green box repeating it (Home UI review H3)
-  await expect(page.getByText("Pinned on the map", { exact: true })).toHaveCount(1);
+  await expect(page.locator(".homehead .chip.good")).toHaveText("On the map");
+  // said once: the card's label, no second green box repeating it (Home UI review H3)
+  await expect(page.getByText("On the map", { exact: true })).toHaveCount(1);
   await expect(page.locator("#msg")).toBeHidden();
   const a = calls.find((c) => c.name === "jc_home_pin_set").args;
   expect(Math.abs(a.p_lat - 24.53)).toBeLessThan(0.01);
@@ -169,6 +169,7 @@ test("household invite: Done asks only if the link was not copied, then clears i
   await expect(page.locator(".homehead b")).toHaveText("Villa 12");
   await expect(page.locator(".members li")).toHaveCount(1);
   await expect(page.locator(".members .tag").first()).toHaveText("you");
+  await expect(page.locator(".section:has(.members):has(#invite) h2")).toHaveText("Who Lives Here");
   await page.locator("#invite").click();
   await expect(page.locator("#doneInvite")).toHaveText("Done");
   let asked = false;
@@ -208,6 +209,21 @@ for (const lang of ["en", "ar"]) for (const pets of [true, false]) {
     expect(await page.locator("#mhPanel").evaluate((p, sels) => sels.map((s) => p.querySelector(s)).map((n, i, all) =>
       !!n && (i === 0 || !!(all[i - 1].compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING))), sels)).toEqual(sels.map(() => true));
     await expect(page.locator("#toPets")).toHaveCount(pets ? 1 : 0);
+    // RB3-h1: the label at the end of the name's line, the heading over the people, Our Year as whole-width link rows
+    const label = page.locator(".homehead .chip.good");
+    await expect(label).toHaveText(lang === "ar" ? "على الخريطة" : "On the map");
+    const [chip, name, card] = [await label.boundingBox(), await page.locator(".homeline > div").boundingBox(), await page.locator(".homehead").boundingBox()];
+    expect(chip.y < name.y + name.height && chip.y + chip.height > name.y, "on the name's line").toBe(true);
+    expect(Math.abs(lang === "ar" ? chip.x - card.x : chip.x + chip.width - card.x - card.width), "at its end").toBeLessThan(1);
+    await expect(page.locator(".section:has(.members) h2")).toHaveText(S[lang].mh_lives);
+    const row = page.locator("#history a.setrow");
+    await expect(row).toHaveAttribute("href", "../events/?id=11111111-1111-4111-8111-111111111111");
+    await expect(row.locator("small")).toHaveText(await page.evaluate(() => jcDayText("2026-10-31", { weekday: undefined, year: "numeric" })));
+    await expect(row.locator("small")).toHaveText(/^31 .+ 2026$/);
+    const [whole, title, arrow] = [await row.boundingBox(), await row.locator("b").evaluate((b) => { const r = document.createRange(); r.selectNodeContents(b); const c = r.getBoundingClientRect(); return { x: c.x, right: c.right }; }), await row.locator(".chev").boundingBox()];
+    expect(lang === "ar" ? arrow.x - whole.x : whole.x + whole.width - arrow.x - arrow.width, "the arrow at the end").toBeLessThan(20);
+    expect(lang === "ar" ? whole.x + whole.width - title.right : title.x - whole.x, "the name at the start").toBeLessThan(20);
+    await expect(row.locator(".chev")).toHaveCSS("transform", lang === "ar" ? "matrix(-1, 0, 0, 1, 0, 0)" : "none");
     await page.locator("#invite").click();
     await expect(page.locator("#copyLink")).toBeVisible();
     await expect(page.locator("#shareLink")).toBeVisible();
@@ -247,10 +263,10 @@ test("invite: signed-out invitee is sent to Join and comes back to the invite", 
   expect(safe).toEqual(["../home/?invite=TOKEN_abcdefghijklmnop", "../", "../"]);
 });
 
-test("invite: member without a home accepts → joined; token removed from the URL", async ({ page }) => {
+for (const pinned of [true, false]) test(`invite: member without a home accepts → joined ${pinned ? "a pinned home" : "a home without a pin"}; token removed from the URL`, async ({ page }) => {
   const hb = homeBackend(MEMBER_NO_HOME);
   hb.rpc.jc_invite_accept_v2 = (a) => {
-    hb.st.me = Object.assign({}, hb.st.me, { home: Object.assign({}, HOME_V12, {
+    hb.st.me = Object.assign({}, hb.st.me, { home: Object.assign({}, pinned ? HOME_V12 : HOME_V12_NO_PIN, {
       members: [{ you: false, name: "Sara", joined_at: "x" }, { you: true, name: "a***@example.com", joined_at: "y" }] }) });
     return a.p_token === "TOKEN_abcdefghijklmnop" ? ok({ status: "joined", me: hb.st.me }) : raise("BAD_INVITE");
   };
@@ -264,6 +280,10 @@ test("invite: member without a home accepts → joined; token removed from the U
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toHaveText("You've joined Villa 12.");
   await expect(page.locator(".members li")).toHaveCount(2);
+  await expect(page.locator(".homehead .chip")).toHaveCount(pinned ? 1 : 0);
+  await expect(page.locator(".status.warn")).toHaveCount(pinned ? 0 : 1);
+  await expect(page.locator("#toPin")).toHaveText(pinned ? "Move Pin" : "Pin My Home");
+  if (!pinned) await expect(page.locator(".status.warn")).toHaveText("Not pinned yet — your home isn't on the community map.");
   await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");   // lands on Household
   expect(new URL(page.url()).search).toBe("?tab=household");                                // token gone, tab kept
   expect(calls.filter((c) => c.name === "jc_invite_accept_v2").length).toBe(1);
@@ -311,12 +331,42 @@ test("Account tab: Sign Out apart from the name form; Leave and Delete in separa
   // H2: Sign Out never sits in the display-name box
   await expect(page.locator(".panel:has(#dname) #signOut")).toHaveCount(0);
   await expect(page.locator(".panel:has(#signOut)")).toContainText("Signed in as");
+  // RB3-h1: beside it, at the end of the line, and the whole email on show
+  await page.setViewportSize({ width: 390, height: 800 });
+  const who = page.locator(".panel:has(#signOut) .who"), [text, out] = [await who.boundingBox(), await page.locator("#signOut").boundingBox()];
+  expect(out.x >= text.x + text.width && out.y < text.y + text.height && out.y + out.height > text.y, "on one line").toBe(true);
+  await expect(who.locator("b")).toHaveText("a@example.com");
+  expect(await who.evaluate((p) => p.scrollWidth <= p.clientWidth && getComputedStyle(p).textOverflow !== "ellipsis")).toBe(true);
+  // an email that can't stand whole beside the button: the button goes under it, and the email breaks only when wider than the card
+  for (const email of ["alexandria.montgomery-jones@mail.com", "alexandria.montgomery-fitzgerald.jubail@example-household.com"]) {
+    hb.st.me.account.email = email;
+    await page.reload();
+    for (const lang of ["en", "ar"]) {
+      if (await page.locator("html").getAttribute("lang") !== lang) await page.locator("#langBtn").click();
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(who.locator("b")).toHaveText(email);
+      const at = await who.locator("b").evaluate((b) => {
+        const r = document.createRange(); r.selectNodeContents(b);
+        const box = b.closest(".panel").getBoundingClientRect(), rects = [...r.getClientRects()];
+        const one = b.cloneNode(true); one.style.cssText = "position:absolute; white-space:nowrap; width:max-content; max-width:none";   // how wide it is unbroken, in this machine's font
+        b.parentNode.append(one); const wide = one.getBoundingClientRect().width; one.remove();
+        const line = b.closest(".signline"), cs = getComputedStyle(line), room = line.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return { whole: rects.every((c) => c.left >= box.left && c.right <= box.right) && b.scrollWidth <= b.clientWidth, broken: new Set(rects.map((c) => Math.round(c.top))).size > 1, wider: wide > room,
+          under: document.querySelector("#signOut").getBoundingClientRect().top >= b.closest(".who").getBoundingClientRect().bottom };
+      });
+      expect(at, `${email} (${lang})`).toEqual({ whole: true, broken: at.wider, wider: at.wider, under: true });
+    }
+    await page.locator("#langBtn").click();                                       // back to English
+  }
+  await expect(page.locator(".section:has(#leave):has(#delete) h2")).toHaveText("Leaving");
   // H1: the delete text + DELETE box belong to Delete's box only, never Leave's
   await expect(page.locator(".panel.danger-zone:has(#leave)")).toHaveCount(1);
   await expect(page.locator(".panel.danger-zone:has(#leave) #delete")).toHaveCount(0);
   await expect(page.locator(".panel.danger-zone:has(#leave)")).not.toContainText("deletes your account");
   await expect(page.locator(".panel.danger-zone:has(#delete)")).toContainText("This deletes your account for good.");
   await expect(page.locator(".panel.danger-zone:has(#delete) #delConfirm")).toHaveCount(1);
+  await expect(page.getByLabel("Type DELETE to confirm", { exact: true })).toHaveAttribute("id", "delConfirm");   // the caption is its name
+  await expect(page.locator(".panel.danger-zone:has(#delete) .help")).toHaveText("This deletes your account for good. Your home and its history stay with the house.");
 });
 
 test("Fix House Details: Cancel beside Save (no Back link); Cancel goes back without saving", async ({ page }) => {
@@ -464,7 +514,7 @@ test("Find me: centers the map on the phone's location; saving pins that spot", 
   // the phone's location only moves the map — nothing is sent until Save
   expect(calls.some((c) => c.name === "jc_home_pin_set")).toBe(false);
   await page.locator("#savePin").click();
-  await expect(page.locator(".status.ok")).toHaveText("Pinned on the map");
+  await expect(page.locator(".homehead .chip.good")).toHaveText("On the map");
   const a = calls.find((c) => c.name === "jc_home_pin_set").args;
   expect(Math.abs(a.p_lat - 24.5555)).toBeLessThan(0.0005);
   expect(Math.abs(a.p_lng - 54.4444)).toBeLessThan(0.0005);
