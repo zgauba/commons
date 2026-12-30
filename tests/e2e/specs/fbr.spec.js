@@ -289,7 +289,13 @@ const ENTRY = [
     go: async (page) => { await page.locator("#helpQ").fill("zzqqxx"); await expect(page.locator("#helpNone")).toBeVisible();
                                 await expect(page.locator("#helpAsk")).toBeHidden(); } },   // one Ask Us, not two
   { name: "Sign-up, Your Home: My Village Isn't Listed", url: "home/", me: MEMBER_NO_HOME, tap: "#villageMissing", label: "My Village Isn't Listed",
-    kind: "problem", pg: "signup/village", text: "My village isn't in the list: Marsa" },
+    kind: "problem", pg: "signup/village", text: "My village isn't in the list: Marsa",
+    go: async (page) => {                                                            // quiet underlined text, still a full tap target (RB3-h2)
+      await expect(page.locator("#villageMissing")).toBeVisible();
+      expect(await page.locator("#villageMissing").evaluate((b) => { const s = getComputedStyle(b);
+        return [b.offsetHeight >= 44, s.backgroundColor, s.borderTopStyle === "none" || s.borderTopWidth === "0px" || s.borderTopColor === "rgba(0, 0, 0, 0)", s.textDecorationLine]; }))
+        .toEqual([true, "rgba(0, 0, 0, 0)", true, "underline"]);
+    } },
 ];
 for (const e of ENTRY) {
   test(`entry point — ${e.name}`, async ({ page }) => {

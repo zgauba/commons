@@ -60,7 +60,7 @@ Commons follows the phone; Light · Dark · Match Phone in My Home → App (and 
 |---|---|---|---|
 | **Chip** | `.chip` (`.miss` red · `.warn`, `.draft` amber · `.good` green) | **Never** | A label: status, "Your booking", "Wanderer", "Private location", Coming Soon, "On the map" (My Home: at the end of the name's line, under it when both don't fit). One shape everywhere (RB3-a, 2026-12-28): 12px bold, padding 3px 9px, 1px edge, a full pill on one line and a rounded box when a long one has to wrap. Neutral = grey words, grey outline. A coloured one = its word on a soft tint: set `--chip` to the signal and `app.css` mixes 12% of it with the card. **Never a solid block, never see-through** (over an inner surface the words would fall under 4.5:1). Court slots (`slots.css`): the edge is the full colour, at least 3:1 on the row and on the label, because the row has the same tint |
 | **Choice** | `.opts button` / `.filters button` with `aria-pressed` | Yes: pick one | Short fixed choice lists, filters |
-| **Action** | `.btn` / `.btn.ghost` / `.mini`; `.wide` makes a `.btn` as wide as the page (a page's main step, or Report a Stray Cat under the cats; `app.css`, RB3-g); `.btn.quiet` (underlined muted text, 44px, no fill or outline) for a rare action at the end of a page, e.g. Report This Listing | Yes: does something | Save, Edit, Log, Report |
+| **Action** | `.btn` / `.btn.ghost` / `.mini`; `.wide` makes a `.btn` as wide as the page (a page's main step, or Report a Stray Cat under the cats; `app.css`, RB3-g); `.btn.quiet` (underlined muted text, 44px, no fill or outline) for a rare action at the end of a page or under a choice, e.g. Report This Listing, My Village Isn't Listed (Your Home) | Yes: does something | Save, Edit, Log, Report |
 
 ### Choosing a control for a choice
 
@@ -131,6 +131,17 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Markup | `h1` + optional `p.sub`. With an Admin button: `.evtop > .evtitle > h1 + a.adminbtn` |
 | Accessibility | One `h1` per screen; it's where `jcFocusKeep` lands after a redraw |
 | Use / Don't | A page about one thing with a photo uses the **hero header** (§4) instead |
+
+### Step bar
+| | |
+|---|---|
+| Status | **Shared** (`jcStepBar(n, t)` in `assets/api.js`, `.stepbar` in `app.css`; RB3-h2, 2026-12-30) |
+| Native basis | `div` of `i` parts |
+| Markup | Right after the step line, from the same two numbers: `p.sub` "Step 2 of 4" + `jcStepBar(2, 4)` |
+| Variants / states | One part per step, 4px high: filled in accent up to and including this step, the rest in the line colour. As many parts as the line says (3 when a step is skipped) |
+| Accessibility | `aria-hidden`: the line says the same in words. Fills from the right in Arabic by itself |
+| Use / Don't | Sign-up only: Create Your Account, Your Home or the invite question, Pin Your Home, Stay in the loop. Never without its step line; a screen that isn't a counted step (the community code, Sign In, moving a pin, Fix Your House Details) has neither |
+| Reference | `docs/qa/rb3-h2/` |
 
 ### Sub-tabs
 | | |
@@ -477,13 +488,23 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 ### Choice pills
 | | |
 |---|---|
-| Status | **Shared** (the Events and My Home overrides removed in DS-3a); builder `jcPillsHtml(o)` in `assets/blocks.js` (DS-4b, used by Cats). Pets / Organizer Tools / Events / My Home still hand-build the same markup — switch when next touched |
+| Status | **Shared** (the Events and My Home overrides removed in DS-3a); builder `jcPillsHtml(o)` in `assets/blocks.js` (DS-4b, used by Cats, and by My Home for the home type since RB3-h2). Pets / Organizer Tools / Events / My Home's Light or Dark still hand-build the same markup — switch when next touched |
 | Native basis | `button` in a `fieldset` |
 | Markup | `fieldset > legend + .opts > button[aria-pressed]` (+ optional dependent field inside the fieldset: `afterHtml`) |
 | Variants / states | Pressed = accent ring |
 | Accessibility | `aria-pressed`; 40px min |
 | Use / Don't | Per the choice table (§1) |
 | Reference | `design/pet-edit.jpg` (Kind of animal) |
+
+### Village tiles
+| | |
+|---|---|
+| Status | Module-only (My Home: `.villages > .choice` in `home/home.css`). `admin.css` has another `.choice` with its own meaning |
+| Native basis | `button` in a `fieldset` |
+| Markup | `button.choice[aria-pressed]` = `b` name + `small` second name (the other language), two in a row; up to 340px wide one under the other, because two bold names don't fit |
+| Variants / states | Chosen: the 2px accent ring, as on every choice. Not delivered yet: `disabled`, no fill, muted name and "Coming …", never faded: the reason must be readable |
+| Use / Don't | Your Home and Fix Your House Details. Choosing a home's village elsewhere is a dropdown |
+| Reference | `docs/qa/rb3-h2/` |
 
 ### Checkbox
 | | |

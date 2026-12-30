@@ -39,6 +39,7 @@ test("wrong password shows a friendly error, stays on sign-in", async ({ page })
   await page.goto("account/");
   await signIn(page, "nope");
   await expect(page.locator("#msg")).toHaveText("Email or password is incorrect.");
+  await expect(page.locator(".stepbar")).toHaveCount(0);   // no step line, so no bar (RB3-h2)
   await expect(page.locator("#go")).toBeEnabled();
 });
 

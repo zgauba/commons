@@ -4,9 +4,11 @@
   background:var(--jc-surface-2); border:1px solid var(--jc-line); border-radius:10px; padding:10px 12px}
 .choice small{display:block; color:var(--jc-muted); font-size:12px}
 .choice[aria-pressed="true"]{border-color:var(--jc-accent); box-shadow:inset 0 0 0 1px var(--jc-accent)}
-.choice[disabled]{opacity:.5; cursor:not-allowed}
-.seg{display:flex; gap:6px}
-.seg .choice{flex:1; min-width:max-content; padding-inline:8px; text-align:center}
+.choice[disabled]{background:none; color:var(--jc-muted); cursor:not-allowed}   /* not ready yet: no fill, and its reason stays readable (RB3-h2) */
+/* two bold names side by side need room: a little smaller on a small phone, one under the other on the smallest */
+@media (max-width:380px){ .choice{font-size:14px; padding-inline:10px} }
+@media (max-width:340px){ .villages{grid-template-columns:1fr} }
+.villages + .btn.quiet{align-self:flex-start}
 .section{margin-top:18px}
 .section h2{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:var(--jc-muted); margin:0 0 8px}
 .members{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
