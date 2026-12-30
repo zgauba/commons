@@ -1,5 +1,5 @@
 # CC-8 — plan: the Protocols tab in Community Cats
-Status: proposed (`/plan-change`, 2026-12-30). Nothing is built. Zeeshan said yes to building it on 2026-12-30, once Community Cats (zgauba/commons#270) is merged and the check against his words passes.
+Status: part a (the database) is live since 2026-12-30; part b is built (#274); part c, the tab, is not started. Zeeshan said yes to building it on 2026-12-30, once Community Cats (zgauba/commons#270) is merged and the check against his words passes.
 Each pull request has its own contract, holding only its rows, with the row numbers used here: `CC-8a-contract.md` now; b and c on their own branches later. Once a contract exists, it is the one that counts.
 Three pull requests, in this order: **CC-8a** database · **CC-8b** the Info page's reader and editor become shared, nothing visible changes · **CC-8c** the tab.
 
