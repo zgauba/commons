@@ -1,5 +1,5 @@
 -- s89 — DIG-b2: what the function that hears from Resend needs (contract docs/plans/DIG-b2-contract.md rows 8, 9, 10).
--- Migration: 20261230120000_digb2_stopping.sql. Own community (testville89), never a real one. Nothing is sent.
+-- Migration: 20261230150000_digb2_stopping.sql. Own community (testville89), never a real one. Nothing is sent.
 -- now() never moves inside the transaction, so stored times are moved instead.
 do $t$
 declare

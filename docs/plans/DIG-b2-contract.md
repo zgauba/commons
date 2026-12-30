@@ -89,7 +89,7 @@ Decided (Claude): code emails go from the digest's own address, so that b3 can't
 |---|---|---|
 | `/email/` | A section that is switched off: heading, one plain sentence, buttons | MATCH. That screen is redrawn later (RB3-j), and `/email/` goes with it then |
 
-New files: `commons/email/` (page, script, words), `supabase/commons/functions/jc-email-link/`, `supabase/commons/functions/jc-email-hook/`, migration `20261230120000` with its undo, `tests/sql/s89_digb2_stopping.test.sql`, `tests/email/` for both functions, `tests/e2e/specs/email-page.spec.js`.
+New files: `commons/email/` (page, script, words), `supabase/commons/functions/jc-email-link/`, `supabase/commons/functions/jc-email-hook/`, migration `20261230150000` with its undo, `tests/sql/s89_digb2_stopping.test.sql`, `tests/email/` for both functions, `tests/e2e/specs/email-page.spec.js`.
 Changed: the links in `jc-email-send/digest.ts` and their tests; the page lists of the shared specs; `DIG-b-plan.md`.
 Layers not touched: sign-in (no new path; the page has no session), Storage, scheduled jobs (none added), `_headers` (the "/*" rules already cover a new page and allow this Supabase project), the push sender.
 Cost: none. At most two function calls a stop; "contact updated" messages were counted in the plan's section 10.

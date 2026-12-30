@@ -7,7 +7,7 @@
 --    jc_digest_hook_secret() → the webhook's signing secret from Vault (jc_resend_hook_secret), null = not set.
 --    jc_digest_hook_failed(when) → true = an alarm was written. when = the message's own date: an alarm only once it is an hour old, because
 --    Resend sends it again until then; null = it can't be read, or has no usable id: at once. At most one a day.
--- Grants: service_role +2, anon and authenticated unchanged. Rollback: tests/sql/rollback/20261230120000_digb2_stopping.down.sql
+-- Grants: service_role +2, anon and authenticated unchanged. Rollback: tests/sql/rollback/20261230150000_digb2_stopping.down.sql
 
 set local lock_timeout = '5s';
 
