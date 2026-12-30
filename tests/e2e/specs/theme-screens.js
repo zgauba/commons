@@ -31,6 +31,13 @@ const MK_OWN = [
 const MK_BORROWING = { out: [{ listing: mkId(5), loan: mkId(50), title: "Party tent", lender_home: MK_V40, return_by: "2026-12-15", overdue: false },
     { listing: mkId(6), loan: mkId(52), title: "Pressure washer", lender_home: MK_V40, return_by: "2026-12-10", overdue: true }],
   waiting: [{ listing: mkId(4), loan: mkId(53), title: "Ladder, 3 m", lender_home: MK_V40, requested_at: mkIso(0) }] };
+// Pets (RB3-f): missing with a long name, a photo, a breed and labels; missing in Arabic letters with a building; at home with the most a card shows
+const petCards = () => B.petsV2Backend({ extra: [
+  { id: B.petId(7), kind: "owned", species: "dog", name: "Sir Barkington of Jubail the Third", breed: "Golden Retriever", home: B.PET_V40, missing: true, photo_path: "jubail/p/40.jpg",
+    missing_since: "2026-11-10T15:00:00Z", last_seen_note: "Running along the mangrove boardwalk towards the bridge", good_to_know: ["no_feed", "ask_first", "escape"] },
+  { id: B.petId(8), kind: "owned", species: "cat", name: "لولو", home: Object.assign({}, B.PET_MINE_HOME, { building: "B2" }), missing: true, missing_since: "2026-11-10T15:00:00Z" },
+  { id: B.petId(9), kind: "owned", species: "dog", name: "Duke", breed: "Saluki", home: B.PET_V40, photo_path: "jubail/p/42.jpg", good_to_know: ["no_feed", "ask_first", "escape"],
+    description: "Brown collar", sex: "male", sterilised: "yes", birth_year: 2022, size: "large" }] }).rpc;
 const ALL = ["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"];
 const cats = () => ({
   jc_cat_places: () => ok({ areas: [], stations: [] }), jc_stray_reports_mine: () => ok([]),
@@ -129,6 +136,11 @@ const MORE = [
   ["court-over", "bookings/?court=" + B.COURT_ID, true, "#bkNone", courtDay(-5, ["free", "free", "mine", "booked"]), null, true],
   ["my-bookings", "bookings/?tab=mine", true, "#view", () => B.courtsBackend().rpc],
   ["pet-missing", "pets/?pet=" + B.petId(3), true, "#view h1", () => B.petsBackend().rpc, null, true],
+  ["pets-cards", "pets/", true, "#ptMissing li", petCards, null, true],
+  ["pets-mine", "pets/?tab=mine", true, "#ptMine li", petCards, null, true],
+  ["pet-missing-about", "pets/?pet=" + B.petId(7) + "&show=about", true, "#ptFacts", petCards, null, true],
+  ["pet-missing-new", "pets/?pet=" + B.petId(2), true, "#ptWaAny", () => B.petsBackend().rpc, null, true],
+  ["pet-home", "pets/?pet=" + B.petId(9), true, "#ptFacts", petCards, null, true],
   ["pet-form", "pets/?tab=mine", true, "#ptAdd", () => B.petsBackend().rpc, press("#ptAdd"), true],
   ["cats-report", "cats/?report=1", true, "#rpNote", () => Object.assign(cats(), config(["cats"])), null, true],
   ["cats-add", "cats/", true, "#caAddCat", T.catsMap, press("#caAddCat"), true],

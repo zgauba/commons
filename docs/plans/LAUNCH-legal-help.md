@@ -38,5 +38,6 @@
 | H6 | Events → The events list | The kinds are open on every visit and can be folded with the "Kinds of Events" line (while an event is planned). A green label says "Your home is in". Nothing there is untrue today | Rebrand stage 3, Events; KOP |
 | H7 | Bookings → Book a place | A place's card opens from a tap anywhere or its "Times" (was "See Times"); a court's finished slots wait under "Earlier today"; the notice is one line and "Why?" opens the full wording. Check each step still names what is on screen | Rebrand stage 3, Bookings |
 | H8 | Marketplace; Borrow | One listing per row; the price, or Free, Available or Lent, stands under the name, and a listing's page has no Price or Status row any more; who to message and Message on WhatsApp share one box; Report This Listing is underlined text at the end of the page. Check each step still names what is on screen | Rebrand stage 3, Marketplace |
+| H9 | Pets | A pet's home stands in the heading, beside the kind (no Lives at row any more); while a pet is missing, Report Seeing is one wide button above the tabs, on every tab. Nothing there is untrue today; check each step still names what is on screen | Rebrand stage 3, Pets |
 
 Already up to date: the eight notifications of NTF-c (#249).

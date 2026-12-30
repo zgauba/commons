@@ -10,11 +10,13 @@ function jcMetaHtml(text, cls, auto){
 
 /* Photo card for a .ptgrid list: the whole card is one button.
    o: { liAttrs, btnAttrs — trusted attribute strings ('data-pet="…"'); missing — red border; photoHtml; name;
+        nameChipHtml — a label beside the name (it goes under a name too long to share the line); none: the name alone;
         linesHtml — array of lines under the name (jcMetaHtml / a .head chip row), falsy entries skipped } */
 function jcCardHtml(o){
+  var name = '<b dir="auto">' + esc(o.name) + '</b>';
   return '<li' + (o.missing ? ' class="missing"' : '') + (o.liAttrs ? ' ' + o.liAttrs : '') + '>' +
     '<button class="ptcard" type="button"' + (o.btnAttrs ? ' ' + o.btnAttrs : '') + '>' + (o.photoHtml || '') +
-    '<span class="ptbody"><b dir="auto">' + esc(o.name) + '</b>' + (o.linesHtml || []).filter(Boolean).join("") +
+    '<span class="ptbody">' + (o.nameChipHtml ? '<span class="ptname">' + name + o.nameChipHtml + '</span>' : name) + (o.linesHtml || []).filter(Boolean).join("") +
     '</span></button></li>';
 }
 
