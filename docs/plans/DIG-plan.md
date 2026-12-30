@@ -2,7 +2,7 @@
 
 **Help and Privacy Policy lines below wait for launch** (Zeeshan 2026-12-29): `LAUNCH-legal-help.md`.
 
-Status: plan for Zeeshan's review, 2026-12-28. Nothing built, nothing sent. Builds **after NTF-c**.
+Status (2026-12-30): the design is agreed and its database part (DIG-a1 to DIG-a4) is live since 2026-12-29. Nothing can send: the digest is off in every community, everyone is on hold, and there is no sender. Next: the sender, `DIG-b-plan.md`; where that plan differs about sending, it wins.
 Sources: ROADMAP "Email" and "NTF", PN and FBM contracts, the digest mockup (2026-12-19), the sender code, Resend's docs read 2026-12-28.
 Marks: **[V]** verified in the linked page or in this repo · **[I]** inference · **[T]** only a test can settle it.
 
@@ -67,7 +67,7 @@ Replaces the "How often", "Which Resend product" and "What it is built from" row
 | Unsubscribe | Resend's link stops it at Resend. A webhook must switch the setting off in Commons too, or the app would say On |
 | Resets | Not touched by the digest: they go through Mailtrap since 2026-12-29 (section 14). *Replaced: "one spam report or bounce still blocks that address for resets. Hence Amazon"* |
 
-**Still to check in DIG-a:** what Resend's unsubscribe page and the mail app's own button do; the webhook for an unsubscribe; whether removing a reader from a segment while a Broadcast is sending drops them; whether the bounce and spam limits count Broadcasts the same way.
+**Still to check** (in DIG-b, slice b1; `DIG-b-plan.md` section 9)**:** what Resend's unsubscribe page and the mail app's own button do; the webhook for an unsubscribe; whether removing a reader from a segment while a Broadcast is sending drops them; whether the bounce and spam limits count Broadcasts the same way.
 
 **Amazon later:** *replaced 2026-12-29: resets moved to Mailtrap instead, and the digest stays on Resend (section 14). Amazon is only the second backup for resets.* As written before: SES has no Broadcasts, so moving there means normal sending, one email per person. The section builder and texts are written so that only the last step changes.
 
@@ -204,7 +204,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 ## 8. Unsubscribe, failures, bounces
 
 **Three ways to stop:** the mail app's own Unsubscribe button; "Stop These Emails" in the footer; the switch in settings.
-- The mail app's button posts to `jc-email-link`, which stops the digest at once and answers 200. Opening that address in a browser only leads to the page below, so a mail scanner that follows links stops nothing.
+- The mail app's button goes to Resend, and Resend's message turns the digest off in Commons. *Replaced 2026-12-30: "posts to `jc-email-link`"*: a Broadcast can't carry our own unsubscribe address (`DIG-b-plan.md` section 2).
 - The footer opens a small page, `commons.ae/email/`: **Stop These Emails**, or switch language. No sign-in. It says what happened, also for an old link that no longer works.
 - Stopping deletes the settings row, including the language (agreed 2026-12-19).
 
@@ -213,7 +213,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 | No answer, or a Resend fault (5xx) | Same key again in 10 minutes, 3 tries, then tomorrow |
 | `409`, same key and different content | Treated as already sent, never sent again [T] |
 | `429` daily or monthly | Stop the run; the rest wait |
-| `401` or `403` | Stop everything; owner told |
+| `401` or `403`, and `400` "API key is invalid" (added 2026-12-30: that is what a deleted key gives outside sending) | Stop everything; owner told |
 | `400`, bad content | That one is dropped and logged by kind of error, never with its content |
 | Permanent bounce, or "blocked" | Digest paused for that person; a card in the app: "We couldn't email you. Check your address." |
 | Spam report | Digest **paused** for that person, until they confirm again; owner told. *Replaced: "digest off"; built as paused in DIG-a1.* A second within 30 days holds all digests until the owner resumes. Resuming doesn't restart the 30-day count |
@@ -222,7 +222,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 
 - Weekly: at most one digest in any 6 days (6, because a failed one comes a day later while the next keeps its day), whatever goes wrong, as long as the choice isn't broken off. Turning it Off and On again gives a new day, which can bring two closer together (`DIG-a4-contract.md`). Daily: at most one a morning. *Replaced 2026-12-29: "each person gets at most one digest in any 6 days", from before there was a daily one.*
 - Gmail doesn't pass spam reports on ([V] [suppressions](https://resend.com/docs/dashboard/emails/email-suppressions)), so "no reports" doesn't mean nobody reported us.
-- Unblocking an address is by hand in Resend for now. Automating it needs a key that can do anything in the account; not worth it at this size.
+- Unblocking an address is by hand in Resend, on purpose. Commons does look whether an address is blocked before it sends a code (`DIG-b-plan.md` section 6).
 
 ## 9. Settings and Help
 
@@ -243,8 +243,8 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 |---|---|---|---|
 | **DIG-0** First test | Part B passed 2026-12-29; part A moves to DIG-b | Zeeshan's go | Results table here; pictures from Gmail and Apple Mail, light and dark, EN and AR; test contacts and key deleted |
 | **DIG-a** Database | Tables, settings, codes, section rules, queue, counts. Nothing can send | NTF-c live; DIG-0 | New SQL slice on the rehearsal copy: the marker test, each stop level, one weekly per 6 days and one daily per morning, deletion; database and security reviews; live compared before and after |
-| **DIG-b** Sender | Three functions, the texts, the 90 stop in the two existing jobs. Deployed, switched off | DIG-a | `tests/email/` in CI: exact EN and AR text for the made-up readers, every failure row in section 8, forged webhook refused, opening the link stops nothing; security review |
-| **DIG-c** App | Settings, sign-up box, `/email/` page, App Health, Help, Privacy Policy | DIG-b | Browser specs EN and AR, Chromium and WebKit; pictures at 320 and 375 px; accessibility, Help and legal specs |
+| **DIG-b** Sender, in five slices (`DIG-b-plan.md`) | Three functions, the texts, the `/email/` page, telling the owner. Codes stop at 70 a day; *replaced: the 90 stop in the two existing jobs*. Deployed, everyone still on hold | DIG-a | `tests/email/` in CI: exact EN and AR text for the made-up readers, every failure row in section 8, forged webhook refused, opening the link stops nothing; security review |
+| **DIG-c** App | Settings, sign-up box, App Health, Help, Privacy Policy | DIG-b | Browser specs EN and AR, Chromium and WebKit; pictures at 320 and 375 px; accessibility, Help and legal specs |
 | **DIG-d** Trial | On in `e2e` for our own accounts, two weekly rounds, then on for Jubail at the launch gate | DIG-c; go for Resend's bounce and spam test addresses | Two rounds arrive on the right day; every line compared with the app; a bounce and a spam report handled; a password reset arrives on a digest day; Unsubscribe pressed in Gmail and Apple Mail |
 
 Lanes: DIG-a and DIG-b touch the shared sender and live migrations, so one at a time with NTF and NTK.
@@ -388,7 +388,7 @@ line above:** the digest stays on Resend and **password resets move to Mailtrap*
 - Mailtrap Free: 4,000 a month, 150 a day, free forever, no card, SMTP, contents kept 3 days ([pricing](https://mailtrap.io/pricing/), [plans](https://docs.mailtrap.io/account-and-organization/billing/plans), read 2026-12-29). Backup: Mailjet Free, then Amazon SES.
 - Done: `commons.ae` added, three CNAME records in Cloudflare (`mt71`, `rwmt1._domainkey`, `rwmt2._domainkey`, DNS only), nothing else changed; open and click tracking off.
 - Switch only after a test: inbox at both addresses, no logo or added footer, the reset link exactly as written, no tracking pixel. Then a real reset.
-- With it: the Privacy Policy (EN and AR) names Mailtrap for account emails and Resend no longer does; the 90 stop in section 7 is then only for codes and alerts; the "sent, resets" count leaves Resend.
+- With it: the Privacy Policy (EN and AR) names Mailtrap for account emails and Resend no longer does; the 90 stop in section 7 is then only for codes and alerts (replaced 2026-12-30 by a stop at 70 for codes, `DIG-b-plan.md` section 6); the "sent, resets" count leaves Resend.
 - **Live 2026-12-29:** the test passed (inbox at both addresses, no logo or footer, link unchanged, no pixel), Supabase's SMTP now points at `live.smtp.mailtrap.io:587`, and a real reset went out through Mailtrap and arrived. Supabase's key there is `supabase password resets`. Not done again: opening the reset link (unchanged since PRE row 6).
 - **Before launch:** check Supabase's hourly email limit (its guide says 30 an hour once custom SMTP is on).
 - **Still shared: the reputation of commons.ae.** So the digest sends from `digest@news.commons.ae` (Zeeshan set it up 2026-12-29), its own domain in Resend; its three records (`send.news`, `rsend.news`, `resend._domainkey.news`) are in public DNS and every earlier record is unchanged. To confirm: Resend shows it as verified, with tracking off (free plan: 3 domains; each subdomain is added on its own, [domains](https://resend.com/docs/dashboard/domains/introduction), read 2026-12-29). It starts with no reputation, so the slow start stays.
