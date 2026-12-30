@@ -58,7 +58,7 @@ Commons follows the phone; Light · Dark · Match Phone in My Home → App (and 
 
 | Look | Class | Tappable? | For |
 |---|---|---|---|
-| **Chip** | `.chip` (`.miss` red · `.warn`, `.draft` amber · `.good` green) | **Never** | A label: status, "Your booking", "Wanderer", "Private location", Coming Soon, "On the map" (My Home: at the end of the name's line, under it when both don't fit). One shape everywhere (RB3-a, 2026-12-28): 12px bold, padding 3px 9px, 1px edge, a full pill on one line and a rounded box when a long one has to wrap. Neutral = grey words, grey outline. A coloured one = its word on a soft tint: set `--chip` to the signal and `app.css` mixes 12% of it with the card. **Never a solid block, never see-through** (over an inner surface the words would fall under 4.5:1). Court slots (`slots.css`): the edge is the full colour, at least 3:1 on the row and on the label, because the row has the same tint |
+| **Chip** | `.chip` (`.miss` red · `.warn`, `.draft` amber · `.good` green) | **Never** | A label: status, "Your booking", "Wanderer", "Private location", Coming Soon, "On the map" (My Home: at the end of the name's line, under it when both don't fit), an event's status in Organizer Tools (under its line: Live green, Sign-ups open, Ended and Closed grey, Sign-ups paused, Coming Soon and Draft amber; RB3-i). One shape everywhere (RB3-a, 2026-12-28): 12px bold, padding 3px 9px, 1px edge, a full pill on one line and a rounded box when a long one has to wrap. Neutral = grey words, grey outline. A coloured one = its word on a soft tint: set `--chip` to the signal and `app.css` mixes 12% of it with the card. **Never a solid block, never see-through** (over an inner surface the words would fall under 4.5:1). Court slots (`slots.css`): the edge is the full colour, at least 3:1 on the row and on the label, because the row has the same tint |
 | **Choice** | `.opts button` / `.filters button` with `aria-pressed` | Yes: pick one | Short fixed choice lists, filters |
 | **Action** | `.btn` / `.btn.ghost` / `.mini`; `.wide` makes a `.btn` as wide as the page (a page's main step, or Report a Stray Cat under the cats; `app.css`, RB3-g); `.btn.quiet` (underlined muted text, 44px, no fill or outline) for a rare action at the end of a page or under a choice, e.g. Report This Listing, My Village Isn't Listed (Your Home) | Yes: does something | Save, Edit, Log, Report |
 
@@ -437,12 +437,22 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | Use / Don't | Photos, extra sections, merge go **above** Save, never in boxes after it (D14) |
 | Reference | `design/pet-edit.jpg` |
 
+### Number boxes
+| | |
+|---|---|
+| Status | **Platform Metrics only** (`boxes()` in `admin/metrics/metrics.js`, `.numboxes` in `admin.css`, RB3-i, 2026-12-30). A second user moves both to `blocks.js` and `app.css` |
+| Native basis | `dl` |
+| Markup | `dl.numboxes > div > dt` name (with an optional `small` second line, "of 124") `+ dd` number. Drawn number first |
+| Variants / states | Always three equal boxes in one row, also at 320 px, where the text is a little smaller. A missing number is a dash, never 0 |
+| Accessibility | Reads as name, then number |
+| Use / Don't | The totals a screen opens with. More than three, or long values: the Facts list |
+
 ### Tap-to-open line
 | | |
 |---|---|
-| Status | **Shared** (`app.css`, promoted on its 2nd use, Pets UI review P5, 2026-11-25): Home's install steps, Pets' photo details, Events' Kinds of Events and Past Events, a court's Earlier today and the bookings notice |
+| Status | **Shared** (`app.css`, promoted on its 2nd use, Pets UI review P5, 2026-11-25): Home's install steps, Pets' photo details, Events' Kinds of Events and Past Events, a court's Earlier today, the bookings notice, and Platform Metrics' long sections |
 | Native basis | `details` › `summary` (keyboard and screen readers for free) |
-| Markup | `details.more` › `summary` (accent, bold, ≥ 44px) + the content (`p.help`). A line that folds a list is `jcFoldHtml` (`blocks.js`), class `.fold` (`app.css`): an arrow at its end, down when closed and up when open. Events: Kinds of Events starts **open** (`{ open: true }`), Past Events starts closed. Bookings (RB3-d), closed at first: **Earlier today (4)** folds only slots that have ended, or free ones that have started; never one that can still be booked or is still running |
+| Markup | `details.more` › `summary` (accent, bold, ≥ 44px) + the content (`p.help`). A line that folds a list is `jcFoldHtml` (`blocks.js`), class `.fold` (`app.css`): an arrow at its end, down when closed and up when open. Events: Kinds of Events starts **open** (`{ open: true }`), Past Events starts closed. Bookings (RB3-d), closed at first: **Earlier today (4)** folds only slots that have ended, or free ones that have started; never one that can still be booked or is still running. Platform Metrics (RB3-i): Last 12 weeks, Retention, Funnel, Sources and Modules, closed at first; one left open stays open after Refresh or a language switch (`.metfold`, a line between each) |
 | Bookings notice (`.bkwhy`) | Always on Bookings and on each court, never dismissed: one quiet sentence, only "Why?" in accent and underlined; it opens the full wording (Zeeshan 2026-12-28) |
 | Use / Don't | Long supporting text that must stay on the screen (a disclosure) but shouldn't bury the form: one line visible, the rest a tap away. Never for something the person must act on |
 
