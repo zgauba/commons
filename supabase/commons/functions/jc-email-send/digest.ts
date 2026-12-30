@@ -27,7 +27,7 @@ const HEX32 = /^[0-9a-f]{32}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const KEYS = ["kind", "n", "ref", "title_en", "title_ar", "species", "at", "by"];
 const ICON: Record<string, string> = { home: "home", events: "events", bookings: "bookings", pets: "pets", marketplace: "marketplace",
-                                       borrow: "borrow", cats: "cats", admins: "tools" };
+                                       borrow: "borrow", cats: "cats", admins: "organizer" };
 
 // What each kind needs, and the address its link opens: the one the phone notification opens (tests compare the two).
 type Shape = { needs: "n" | "event" | "court" | "thing"; url: (ref: string) => string };
@@ -224,13 +224,13 @@ const INK = "color:#1B1A16", MUTED = "color:#6A6456", GREEN = "color:#1C6B52";
 const link = (url: string, label: string) => `<a class="kick" href="${esc(url)}" style="${GREEN};font-weight:700;text-decoration:underline">${esc(label)}</a>`;
 const cardOpen = (key: string, name: string, img: string) =>
   `<table role="presentation" class="card" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border:1px solid #E2D8C6;border-radius:16px;margin:0 0 14px"><tr><td style="padding:18px">` +
-  `<div class="kick" style="${GREEN};font-size:14px;line-height:20px;font-weight:700"><img src="${img}icon-${ICON[key]}.png" width="18" height="18" alt="" style="border:0;vertical-align:middle"> &nbsp;${esc(name)}</div>`;
+  `<div class="kick" style="${GREEN};font-size:22px;line-height:28px;font-weight:800"><img src="${img}icon-${ICON[key]}.png" width="26" height="26" alt="" style="border:0;vertical-align:middle"> &nbsp;${esc(name)}</div>`;
 const cardClose = `</td></tr></table>`;
 function lineHtml(s: Said, lang: Lang, first: boolean): string {
   const t = TEXT[lang];
   const chip = s.chip === "missing" ? `<div><span class="miss" style="display:inline-block;padding:1px 10px;border-radius:10px;background-color:#FBE4E3;color:#8E2624;font-size:13px;line-height:20px;font-weight:700">${esc(t.missing)}</span></div>`
     : s.chip === "found" ? `<div><span class="found" style="display:inline-block;padding:1px 10px;border-radius:10px;background-color:#DFF1E5;color:#14532D;font-size:13px;line-height:20px;font-weight:700">${esc(t.found)}</span></div>` : "";
-  return `<div class="rule" style="${first ? "padding:10px 0 0" : "margin:14px 0 0;padding:14px 0 0;border-top:1px solid #E2D8C6"}">${chip}` +
+  return `<div class="rule" style="${`margin:${first ? 12 : 14}px 0 0;padding:14px 0 0;border-top:1px solid #E2D8C6`}">${chip}` +
     `<div class="ink" style="${INK};font-size:17px;line-height:24px;font-weight:700;word-break:break-word">${esc(s.title)}</div>` +
     (s.detail ? `<div class="muted" style="${MUTED};font-size:15px;line-height:22px">${esc(s.detail)}</div>` : "") +
     (s.button ? `<div style="padding:12px 0 2px"><a class="btn" href="${esc(s.url)}" style="display:inline-block;padding:11px 20px;border-radius:12px;background-color:#1C6B52;color:#FBF7EF;font-weight:700;text-decoration:none">${esc(s.label)}</a></div>`

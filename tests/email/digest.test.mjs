@@ -240,3 +240,13 @@ test("row 11: words on their background are at least 4.5:1, light and dark; ever
   for (const m of h.matchAll(/<img src="https:\/\/commons\.ae\/([^"]+)"/g)) assert.ok(existsSync(new URL("commons/" + m[1], ROOT)), m[1]);
   for (const m of email(READERS.D).html.matchAll(/<img src="https:\/\/commons\.ae\/([^"]+)"/g)) assert.ok(existsSync(new URL("commons/" + m[1], ROOT)), m[1]);
 });
+
+test("a section's name stands out: bigger than every title under it (Zeeshan, 2026-12-30)", () => {
+  for (const k of ["A", "D"]) {
+    const html = d.filledIn(d.layout(READERS[k].lang, DAY), d.build(READERS[k])).html;
+    const sizes = (re) => [...html.matchAll(re)].map((m) => +m[1]);
+    const names = sizes(/<div class="kick" style="[^"]*font-size:(\d+)px[^"]*"><img /g), titles = sizes(/<div class="ink" style="[^"]*font-size:(\d+)px/g);
+    assert.equal(names.length, READERS[k].sections.length);
+    assert.ok(titles.length && Math.min(...names) >= Math.max(...titles) + 4, `${names} over ${titles}`);
+  }
+});

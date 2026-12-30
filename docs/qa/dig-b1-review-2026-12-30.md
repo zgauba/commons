@@ -12,11 +12,11 @@ Sent so far: round 1 (reader A in English to #1, reader D in Arabic to #2) and t
 | Can the subject take a value | Yes |
 | How many values fit | All 31 (subject, 20 HTML, 10 text) |
 | Are values read back as written | Yes, all 31, as `properties[key].value` |
-| Is an unsubscribe header there without Resend's link in the email | Yes: `List-Unsubscribe` and one-click `List-Unsubscribe-Post`, both to Resend. Whether each mail app shows it: waiting for Zeeshan |
+| Is an unsubscribe header there without Resend's link in the email | Yes: `List-Unsubscribe` and one-click `List-Unsubscribe-Post`, both to Resend. Zeeshan's mail app, Superhuman, shows its own Unsubscribe beside the sender, which it can only take from that header (inferred) |
 | Size | About 30 KB for reader A |
 | Time from Send to "sent" | About 35 s |
 | A reader taken off the list just after Send | Resend accepted it (200); whether that email still went out: to be read in Resend's log |
 | The bounce and spam inboxes | Both contacts still say subscribed right after "sent" and again a little later; to be read again |
-| Look in Gmail and Apple Mail, light, dark, Arabic | Waiting for Zeeshan |
+| Look, light and dark | Zeeshan, 2026-12-30: "The digest looks good in light and dark. The only thing is that the module headings are small, so it's tough to know as you're scrolling which module the update is for". Fixed: 22 px bold beside a 26 px icon, a line below, tested. He reads mail in Superhuman; whether he also looked in the Gmail app and Apple Mail: to be asked |
 | Contact made twice, made again after deletion, emptied at "sent", Gmail's cut on the longest, both ways to unsubscribe | Rounds 2 to 4 |
 | Asked of Resend support | Not asked yet; Zeeshan sees the text first |
