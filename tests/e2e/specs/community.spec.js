@@ -225,6 +225,7 @@ test("info list, recent, page, buttons, escaping, AR fallback, empty, tell us", 
   const link = page.locator('#cmRows a[data-btn="link"]');
   await expect(link).toHaveText("Open Link");
   await expect(link).toHaveAttribute("href", "https://example.com/timetable");
+  expect(await page.evaluate(() => jcInfoButton({ k: "link", v: "https://wa.me/971000000000" }).textContent)).toBe("WhatsApp");   // CC-8c
   await expect(link).toHaveAttribute("target", "_blank");
   await expect(link).toHaveAttribute("rel", "noopener noreferrer");
   await expect(page.locator('#cmRows a[data-btn="dir"]')).toHaveAttribute("href", DIRECTIONS(24.5301, 54.4301));

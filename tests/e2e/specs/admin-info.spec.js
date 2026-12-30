@@ -368,6 +368,47 @@ test("TOO_MANY and a network failure keep the text", async ({ page }) => {
   expect(aborted).toBe(1);
 });
 
+// CC-8c row 20: an app update never reloads over a page being written, also once a redraw has made every box look untouched
+// (update.js compares a box with the text it was drawn with) and on the Directions map, which has no boxes at all
+for (const [what, act, kept] of [
+  ["a row added and closed", async (page) => {
+    await page.locator("#ci_title_en").fill("Typed name");
+    await page.locator("#ciRowAdd").click();
+    await page.locator("#ciRn_en").fill("Row one");
+    await page.locator("#ciRowDone").click();
+    await expect(page.locator("#ciRn_en")).toHaveCount(0);
+  }, true],
+  ["the Directions map open", async (page) => {
+    await page.locator("#ci_title_en").fill("Typed name");
+    await page.locator("#ciRowAdd").click();
+    await page.locator("#ciRn_en").fill("Row one");
+    await page.locator("#ciK0").selectOption("dir");
+    await page.locator('[data-cipin="0"]').click();
+    await expect(page.locator("#ciPinUse")).toBeVisible();
+  }, true],
+  ["nothing changed", async () => {}, false],
+]) test(`a new version of the app while a page is written: ${what} → ${kept ? "the banner, no reload" : "it reloads"}`, async ({ page }) => {
+  await page.addInitScript(() => { window.JC_UPDATE_MS = 300; });
+  await openInfo(page, infoAdminBackend());
+  await page.locator("#ciAdd").click();
+  await act(page);
+  let polls = 0, deployed = false, loads = 0;
+  page.on("load", () => { loads++; });
+  await page.route("**/admin/info.js", (route) => {
+    if (route.request().method() !== "HEAD") return route.fallback();
+    polls++;
+    return route.fulfill({ status: 200, headers: { etag: deployed ? '"v2"' : '"v1"' }, body: "" });
+  });
+  await expect.poll(() => polls).toBeGreaterThanOrEqual(3);                 // this version is the one it compares with
+  loads = 0; deployed = true;
+  if (!kept) { await expect.poll(() => loads).toBeGreaterThan(0); return; }
+  await expect(page.locator("#jcUpdate")).toBeVisible();
+  expect(loads).toBe(0);
+  if (await page.locator("#ciPinCancel").count()) { await page.locator("#ciPinCancel").click(); await page.locator("#ciRowDone").click(); }
+  await expect(page.locator("#ci_title_en")).toHaveValue("Typed name");
+  await expect(page.locator("#ciRows")).toContainText("Row one");
+});
+
 test("language switch keeps the draft", async ({ page }) => {
   const b = infoAdminBackend();
   await openInfo(page, b);
