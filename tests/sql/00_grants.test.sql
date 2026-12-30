@@ -135,6 +135,9 @@ begin
   if to_regclass('public.jc_digest_prefs') is not null then   -- DIG-a1
     v_auth_expected := v_auth_expected || array['jc_digest_get', 'jc_digest_save', 'jc_digest_confirm', 'jc_digest_off'];
   end if;
+  if to_regprocedure('public.jc_digest_code_ask()') is not null then   -- DIG-b3
+    v_auth_expected := v_auth_expected || array['jc_digest_code_ask'];
+  end if;
   if to_regclass('public.jc_cat_protocols') is not null then   -- CC-8a
     v_auth_expected := v_auth_expected || array['jc_cat_protocols_public', 'jc_cat_protocols_programme', 'jc_cat_protocol_save',
       'jc_cat_protocol_hide', 'jc_cat_protocol_move'];

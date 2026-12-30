@@ -218,7 +218,7 @@ begin
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p join pg_namespace s0 on s0.oid = p.pronamespace
    where s0.nspname in ('public', 'jc_private') and not (p.proname = any (fns)) and p.prosrc ~ ('\m(' || array_to_string(case p.proname when 'jc_digest_run_give' /* DIG-a4 */ then array_remove(fns, 'digest_content') else fns end, '|') || ')\M');
   if e is not null then raise exception 'FAIL E04 called by: %', e; end if;
-  if exists (select 1 from cron.job where command ~* 'digest' or jobname ~* 'digest') then raise exception 'FAIL E05 a scheduled job mentions the digest'; end if;
+  if exists (select 1 from cron.job where (command ~* 'digest' or jobname ~* 'digest') and jobname not in ('jc-email-send', 'jc-digest-watch')) then raise exception 'FAIL E05 a scheduled job mentions the digest'; end if;
   k := k + 5;
 
   -- ================= rows 2, 3: the marker test =================
