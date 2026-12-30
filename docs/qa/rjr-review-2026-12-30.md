@@ -1,5 +1,5 @@
 # RJR review: asking twice to join the same full home (2026-12-30)
-Contract: `docs/plans/RJR-contract.md`. Tier 3 (data, a migration): database, security and code review. Not live, not pushed.
+Contract: `docs/plans/RJR-contract.md`. Tier 3 (data, a migration): database, security and code review. Not live.
 
 ## What it changes
 One function body, `jc_private.jc_invite_accept_core`, in two places, both after the home is locked:
@@ -93,3 +93,12 @@ Three reviews of `8f1e2d42`: database, security and code. Each found 0 critical,
 | After an approval at the same moment the app says to leave "your home" first, which could make someone leave the home they just got | App change, not in this one: roadmap line |
 
 The migration and its rollback are byte for byte those the reviews read; the function's fingerprint after the migration is `6db7f57b83477281a62dd7dbadab4404`.
+
+### Code review of the final branch
+Head `77ff96f1`, read only: 0 critical, 0 high, 0 medium, 3 low. Approved.
+
+| Finding (all low) | What was done |
+|---|---|
+| J17 reads the function's text, so a check disabled in some other way (a block comment, `if false`) would still pass | Accepted: one test transaction can't show two sessions; the behaviour is proved by the two real sessions above |
+| J20 doesn't check the answer when the earlier link is first opened | Accepted: J03 checks the answer to a repeat |
+| The roadmap line on the wrong advice was called older than this change; in the simultaneous case this change is what makes the message appear | Reworded in `RJR-shared-changes.md` |

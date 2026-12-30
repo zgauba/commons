@@ -8,7 +8,7 @@ Status: proposed 2026-12-30. Documentation only; applied at integration. No prot
 
 Add below it: `- **Waiting for You keeps people who no longer need it** (found by RJR, 2026-12-30, Low): someone who asked for a full home and then joins it by another link, or gets another home, stays on the list until an admin declines; Approve answers that they already have a home. Its own small change.`
 
-Below that, four more lines (from RJR's reviews, 2026-12-30; all Low, older than RJR or left out on purpose, none seen on live):
+Below that, four more lines (from RJR's reviews, 2026-12-30; all Low, none seen on live; older than RJR or left out on purpose, except that in the last one RJR's own check now gives the old message in the simultaneous case, where today's function leaves a needless request):
 - `- **Deleting an account while waiting reopens that person's link**: the request's person is cleared with the account (requested_by is set null on delete), so the link counts as unused again until it expires.`
 - `- **A request can wait without a new alert**: if an admin resolves the over-limit notice without deciding, a repeat request gives no new alert, though the request stays on Waiting for You. An old request can also absorb one made after the home changed hands.`
 - `- **Accepting an invite at the instant its sender leaves can deadlock once**: one takes the invite, then the home; the other the home, then its invites. It works on retry. From reading the code, not reproduced.`
