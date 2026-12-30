@@ -4,9 +4,9 @@ Plan: in session, 2026-12-30. Zeeshan: "So let's start with the 2 test fixes, th
 
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | When the account answers before the community's settings do, Commons home still asks for the settings once, and then draws Commons home as usual | New test in `rcn.spec.js` that holds `jc_config_get` until `jc_me_get` has answered and expects one read. Fails on today's code (two reads). Both engines | |
-| 2 | A settings read that has failed can still be asked for again: only a read that is still running is shared | The same test file: the first read fails before the account answers, a second one is made, and Commons home shows. Both engines | |
-| 3 | The test that failed now and then passes every time | `rcn.spec.js` "row 11: consent absent …", 10 runs in a row in each engine, no retries | |
+| 1 | When the account answers before the community's settings do, Commons home still asks for the settings once, and then draws Commons home as usual | New test in `rcn.spec.js` that holds `jc_config_get` until `jc_me_get` has answered and expects one read. Fails on today's code (two reads). Both engines | Pass: "DSR: the settings read still running when the account answers: one read", both engines; on the old code it fails in both (received 2) |
+| 2 | A settings read that has failed can still be asked for again: only a read that is still running is shared | The same test file: the first read fails before the account answers, a second one is made, and Commons home shows. Both engines | Pass: "DSR: the settings read failed before the account answers: asked again", both engines |
+| 3 | The test that failed now and then passes every time | `rcn.spec.js` "row 11: consent absent …", 10 runs in a row in each engine, no retries | Pass: 20 of 20, run together with the two new tests (60 of 60) |
 | 4 | The Safari tests run in four groups on GitHub, every test still runs once, and each group finishes well under the 20-minute limit | The PR's own run: four `e2e-webkit shard` jobs green, their passed and skipped counts adding up to `npx playwright test --project=webkit --list`; the slowest job's minutes written down | |
 | 5 | The merge gate still works: the summary check keeps its name `e2e-webkit` and is green only when all four groups are; the Chromium groups are unchanged | The diff of `commons-e2e.yml`: only the group list and comments change; the PR's checks | |
 | 6 | Nothing else breaks | GitHub's `e2e` and `e2e-webkit` on the PR, green | |
