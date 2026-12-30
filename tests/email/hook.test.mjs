@@ -5,6 +5,7 @@ import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { handle, read, signed, keyOf, BODY_MAX } from "../../supabase/commons/functions/jc-email-hook/hook.ts";
 import { FROM } from "../../supabase/commons/functions/jc-email-send/digest.ts";
+import { codeEmail } from "../../supabase/commons/functions/jc-email-send/code-email.ts";
 import { watched } from "./watch.mjs";
 
 const key = (word) => "whsec_" + Buffer.from(word).toString("base64");             // made here, so no secret stands in the repo
@@ -22,6 +23,8 @@ const BOUNCE = { bounce: { message: "The recipient's address is on the suppressi
 const bounced = (more, top) => mail("email.bounced", { ...BOUNCE, ...more }, top);
 const suppressed = (more, top) => mail("email.suppressed", { suppressed: { message: "Resend has suppressed sending to this address.", type: "OnAccountSuppressionList" }, ...more }, top);
 const complained = (more, top) => mail("email.complained", more, top);
+
+const CODE = { broadcast_id: undefined, subject: "Your code for the Commons email", tags: Object.fromEntries(codeEmail(ANA, "123456", "en").tags.map((t) => [t.name, t.value])) };
 
 const said = (what, id = MAIL_ID) => ["jc_digest_mail", { p_id: id, p_address: ANA, p_what: what, p_at: AT }];
 const SECRET = ["jc_digest_hook_secret"], failed = (at) => ["jc_digest_hook_failed", { p_at: at }];
@@ -105,8 +108,8 @@ test("row 6: accepted alone, or among several, up to 5 minutes either way, over 
 
 test("row 7: each message does its one thing, with its own date and the email's id", async () => {
   for (const [m, call] of [[contact(), said("unsubscribed", null)], [bounced(), said("bounced")], [suppressed(), said("bounced")], [complained(), said("reported")],
-    // a code email (b3) goes from the same address and counts the same
-    [bounced({ broadcast_id: undefined, subject: "Your Commons code" }), said("bounced")], [suppressed({ broadcast_id: undefined, subject: "Your Commons code" }), said("bounced")], [complained({ broadcast_id: undefined, subject: "Your Commons code" }), said("reported")],
+    // DIG-b3 rows 8 and 9: a code email that came back is counted apart by its mark; one reported as spam counts like a digest's
+    [bounced(CODE), said("code_bounced")], [suppressed(CODE), said("code_bounced")], [complained(CODE), said("reported")],
     [complained({ from: "digest@news.commons.ae" }), said("reported")], [complained({ from: "Commons <Digest@News.Commons.ae> " }), said("reported")]]) {
     const r = await hear(m);
     assert.deepEqual([r.status, r.calls, r.logged], [200, [SECRET, call], []], m.type);
@@ -115,6 +118,17 @@ test("row 7: each message does its one thing, with its own date and the email's 
   for (const [at, want] of [["2026-12-30 07:59:58.126+00", AT], ["2026-12-30T11:59:58.126+0400", AT], ["2026-12-30T11:59:58.126+04:00", AT], ["2026-12-30T07:59:58Z", "2026-12-30T07:59:58.000Z"], ["2026-12-30 07:59:58.126719+00:00", AT]]) {
     assert.equal(read(JSON.stringify(contact({}, { created_at: at }))).at, want, at);
   }
+});
+
+test("DIG-b3 row 8: without the right mark, or on a digest, it counts as a digest that came back", async () => {
+  assert.deepEqual(CODE.tags, { kind: "code" });
+  for (const more of [{ tags: undefined }, { tags: null }, { tags: {} }, { tags: { kind: "digest" } }, { tags: { kind: ["code"] } }, { tags: { Kind: "code" } }, { tags: "code" }, { tags: ["code"] }, { tags: [{ name: "kind", value: "code" }] },
+    { broadcast_id: "8b146471-e88e-4322-86af-016cd36fd216" }]) for (const f of [bounced, suppressed]) {
+    const r = await hear(f({ ...CODE, ...more }));
+    assert.deepEqual([r.status, r.calls], [200, [SECRET, said("bounced")]], JSON.stringify(more));
+  }
+  // the mark opens nothing by itself: another sender's, and a full mailbox, still change nothing
+  for (const m of [bounced({ ...CODE, from: "Commons <hello@commons.ae>" }), bounced({ ...CODE, bounce: { ...BOUNCE.bounce, type: "Temporary" } })]) assert.deepEqual((await hear(m)).calls, [SECRET]);
 });
 
 test("row 7: these change nothing", async () => {
