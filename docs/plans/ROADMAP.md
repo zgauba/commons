@@ -590,13 +590,10 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
   builds `?eventadmin=<token>`. Move to `#eventadmin=` like the R4b-1a invites, so the token stays out of logs, Referer
   and the sign-in `next` (`api.js:240` allow-list changes with it). Small own PR; keep old `?eventadmin=` links working.
 - ✓ fixed 2026-12-15 (commit 3ce8b5f: the test proves "no redraw" by the same checkbox node, not by focus). **Watch (found 2026-12-11, WSH):** WebKit `cats.spec.js:1057` ("CC-5: a coordinator logs a vet visit …") fails every local run at line 1079 (`[data-vtdone="vaccination"]` not focused after the tap) — also on `main` (9ecc8bb), so not from WSH. Likely Safari not focusing a tapped button; fix the cause (focus it in code, or assert what the user sees). Check whether CI's WebKit job shows it.
-- **To fix next (found 2026-12-30, RB3-h2 #275):** Commons home asks for the community's settings twice when
-  `jc_me_get` answers before `jc_config_get` (`landing.js`: `cfgs[hubCommunity] ? … : loadConfig(hubCommunity)` while
-  the first read is still running). Nothing visible, but `rcn.spec.js` row 11 compares the requests and fails now and
-  then. Reproduced: settings held 700 ms → 2 reads, otherwise 1. Fix: wait for the read already running; the proof
-  holds `jc_config_get` and expects one read.
-- **To do next (2026-12-30):** `e2e-webkit` into four groups instead of three: group 1 passes in 19.3 minutes and the
-  job limit is 20. A gate file, so it needs Zeeshan's merge word.
+- ✓ **Commons home asked for the settings twice** and **`e2e-webkit` ran out of time in three groups**: both fixed in one PR,
+  2026-12-30 (DSR, `docs/plans/DSR-contract.md`): a settings read that is still running is shared; four groups instead of three.
+- **A test that fails only on a Mac** (found by DSR, 2026-12-30, Low): `rcn.spec.js` "row 10 (ar)" in WebKit. Safari's engine on macOS
+  writes the Arabic date with a comma ("1 يناير، 2099"), GitHub's Linux build doesn't. The app is right; the test should accept both.
 - **Watch:** WebKit `event-day.spec.js:240` ("By Number, tap Nearest Me, a refresh redraws the list…") failed once
   (CI run 48047868127, alongside the since-fixed Cats popup test). Fix the cause if it fails again; no retries.
 - **Pin `supabase-js` in the two older functions** (security review of DIG-b2, 2026-12-30, Low): `jc-push-send` and `jc-photo-purge` say `@2`, which takes whatever is newest at the next deploy. Name the exact version, as DIG-b2's two do (`2.121.0`).

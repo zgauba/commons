@@ -144,6 +144,16 @@ section to `docs/plans/FRM-plan.md`: merged by hand at integration.
 No marker blocks: the lanes share no protected file they add to. Lines for `ROADMAP.md` and `architecture.md` go in each
 lane's shared-changes file. One local browser run, one rehearsal and one live apply at a time.
 
+## Lanes (batch 8, set 2026-12-30)
+| ID | Feature | Worktree branch | Migration version |
+|---|---|---|---|
+| DIG-b3 | The digest's code email, the owner's phone alerts, the health check (`docs/plans/DIG-b-plan.md`) | `feat/dig-b3-codes-alerts` | `20261231100000` (SQL slice `s92`) |
+| CC-8c | The Protocols tab in Community Cats (`docs/plans/CC-8-plan.md`); its words go in its own pack, `strings/cc8.js` | `feat/cc-8c-protocols-tab` | none (app only) |
+| RB3-i | Organizer Tools and Platform Metrics redesign (`docs/plans/RB3-stage-3-plan.md`); the only lane that may change shared CSS or `commons/admin/` | `feat/rb3-i-organizer-tools` | none (app only) |
+
+No marker blocks. Lines for `ROADMAP.md`, `architecture.md` and any other protected file go in each lane's shared-changes
+file. One local browser run, one rehearsal and one live apply at a time.
+
 ## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
 Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
 

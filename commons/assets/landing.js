@@ -442,14 +442,16 @@ function render(){
   if (mode === "hub") renderHub();
 }
 
+var cfgReads = {};    /* the settings reads still running, by community: a second ask waits for the first */
 function loadConfig(id){
-  return jcAnon("jc_config_get", { p_community: id }).then(function(cfg){
+  if (cfgReads[id]) return cfgReads[id];
+  return cfgReads[id] = jcAnon("jc_config_get", { p_community: id }).then(function(cfg){
     if (!cfg) throw new Error("empty");
     cfgs[id] = cfg;
   }).catch(function(){
     /* explicit failure state — never a silently blank page */
     configFailed = true;
-  });
+  }).then(function(){ delete cfgReads[id]; });
 }
 
 function setMode(m){

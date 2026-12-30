@@ -2,7 +2,7 @@
 # touches commons/ or the tests. Never touches the live backend (all RPC + Auth
 # calls are stubbed; the real-backend smoke test stays manual — it needs a code).
 #
-# ci-shard (2026-11-25): each lane is split into parallel shards (Chromium 2, WebKit 3) so a run takes
+# ci-shard (2026-11-25): each lane is split into parallel shards (Chromium 2, WebKit 4) so a run takes
 # ~5 min instead of ~13. One summary job per lane keeps the check names `e2e` and `e2e-webkit`
 # (merge-check looks for them by name) and is green only when every shard of its lane passed.
 # WebKit is no longer continue-on-error: a WebKit failure shows red (Zeeshan, 2026-11-25).
@@ -178,12 +178,12 @@ jobs:
     needs: changes
     # inheriting → seconds on the cheap runner; else the lane's runner (a variable, only while the repo is private)
     runs-on: ${{ needs.changes.outputs.inherit == 'true' && 'ubuntu-slim' || (github.event.repository.private && vars.E2E_WEBKIT_RUNNER) || 'ubuntu-latest' }}
-    # a shard's tests take ~4 min; the margin covers a slow WebKit install (one took 15 min on 2026-11-24)
+    # with 3 shards the slowest took 19.3 min and was cut off twice at this limit (2026-12-30): 4 shards since
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON((github.event.repository.private && vars.E2E_WEBKIT_SHARDS) || '[1, 2, 3]') }}
+        shard: ${{ fromJSON((github.event.repository.private && vars.E2E_WEBKIT_SHARDS) || '[1, 2, 3, 4]') }}
     defaults:
       run:
         working-directory: tests/e2e
