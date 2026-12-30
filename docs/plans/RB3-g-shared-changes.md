@@ -1,5 +1,7 @@
 # RB3-g — changes to shared files, applied at integration
 
+**Reviewed by Zeeshan 2026-12-30 ("Yes to both (Recommended)") and applied on this branch the same day.**
+
 Not edited by this lane. Each line is applied on the merge branch, one lane at a time.
 
 ## `commons/assets/strings/cats.js`

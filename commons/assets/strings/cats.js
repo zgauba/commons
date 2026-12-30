@@ -240,7 +240,6 @@ Object.assign(JC_STRINGS.en, {
     /* CC-7b: stray-cat reports (report.js) + the coordinators' queue (reports.js) */
     ca_tab_reports: "Reports",
     ca_tab_reports_n: "Reports ({n})",
-    ca_rp_cta_h: "Seen a stray cat?",
     ca_rp_cta: "Report a Stray Cat",
     ca_rp_cta_help: "Seen a cat that isn't in the list? Tell the Cats coordinators.",
     ca_rp_title: "Report a stray cat",
@@ -569,7 +568,6 @@ Object.assign(JC_STRINGS.ar, {
     /* CC-7b: stray-cat reports (report.js) + the coordinators' queue (reports.js) */
     ca_tab_reports: "البلاغات",
     ca_tab_reports_n: "البلاغات ({n})",
-    ca_rp_cta_h: "رأيت قطة ضالّة؟",
     ca_rp_cta: "أبلغ عن قطة ضالّة",
     ca_rp_cta_help: "رأيت قطة ليست في القائمة؟ أخبر منسّقي القطط.",
     ca_rp_title: "الإبلاغ عن قطة ضالّة",
