@@ -1,6 +1,6 @@
 # DIG-b: the program that sends the digest: plan
 
-Status: agreed 2026-12-30: Zeeshan said "Yes" to both questions in section 12, so b1 can start; each slice still gets its own contract. Nothing built, nothing sent, nothing changed at Resend or Supabase.
+Status: agreed 2026-12-30: Zeeshan said "Yes" to both questions in section 12, so b1 can start; each slice still gets its own contract. b1 (the look) and b2 (stopping) are built, b2's database change, functions and webhook are live since 2026-12-30; b3 to b5 are not built. Only b1's test emails were sent; the digest is off and on hold.
 Follows `DIG-plan.md` (section 2a first) and the contracts DIG-a1 to DIG-a4, all live. Where this plan and `DIG-plan.md` differ about the sender, this one wins.
 Marks: **[V]** read in the linked page on 2026-12-30, or in this repo · **[I]** inference · **[T]** only a test can settle it.
 
@@ -125,7 +125,7 @@ Decided (Claude): 70 for codes replaces "90 in the two existing jobs". That stop
 | The reader | What happens |
 |---|---|
 | Presses "Stop These Emails" in the footer | `commons.ae/email/` opens in their language, with **Stop These Emails**, "Get This Weekly Instead" and the other language. Nothing changes until they press. Then `jc_digest_link`. The link also says the language and Daily or Weekly: `/email/#<code>-<stop, weekly or lang>-<en or ar>-<daily or weekly>` (b2), so the page needs no call to know them |
-| Presses the mail app's Unsubscribe | Resend records it at once and sends no more. Resend's message then turns the digest off in Commons |
+| Presses the mail app's Unsubscribe | Resend records it at once and sends no more. Resend's message then turns the digest off in Commons: expected, not tried yet (see b4 in section 3's table; the trial shows it) |
 | Resend's message is lost | Resend still sends nothing. The app says On until the weekly pass corrects it |
 
 Our own page is the one we show, because Resend's page has one text for the whole account ([V] [page](https://resend.com/docs/dashboard/settings/unsubscribe-page)) and can't offer Weekly. If the mail app's button only appears when Resend's link is in the email [T], that link is added in small print. That an unsubscribe produces Resend's "contact updated" message is likely, not written [T].

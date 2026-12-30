@@ -35,6 +35,17 @@ Read at `fd60970f`. 0 critical, 0 high, 1 medium, 3 low.
 | 3 | After a press that worked, a reload said "This link no longer works" | Low | **Fixed.** The tab's history entry keeps the action and the language, so a reload shows the same result. No code in it, nothing in storage or the address. A new visit still says the link no longer works, and another link in the same tab gets its own buttons. Same words, so no new pictures |
 | 4 | Three run-together sentences in `DIG-b-plan.md` | Low | **Fixed** |
 
+**Last round**, of what came after `54f32973`, read at `f0bf82ab`: 0 critical, 0 high, 2 medium, 4 low. Every file of this change under `commons/` and `supabase/` is unchanged since `54f32973`; the merge of main lost nothing.
+
+| # | Finding | Severity | Outcome |
+|---|---|---|---|
+| M1 | The line for the later Help update gave the mail app's button as fact | Medium | **Fixed**, also in `DIG-b-plan.md` |
+| M2 | Row 12 named a green GitHub run that wasn't written here | Medium | **Fixed**, under "Browser" |
+| L1 | The Cats tests' new measuring took a hidden element for one at the top | Low | **Fixed**: it throws |
+| L2 | The undo command could delete the history row without the undo | Low | **Fixed**: every step depends on the one before |
+| L3 | The four events of the webhook weren't recorded | Low | See "Going live", step 4 |
+| L4 | The plan's status line said nothing was built | Low | **Fixed** |
+
 ## Rehearsal, on the Mac mini's throwaway copy
 | Run | Result |
 |---|---|
@@ -79,7 +90,9 @@ The first try failed on a mistake in the `s85` fix (a `case` without brackets); 
 | The shared specs this branch touches, and those that use its page lists, Chromium, on the new base | 683 passed, 0 failed |
 | That spec and every spec whose page list or rules cover the new page, Chromium | 820 passed, 0 failed (before the code review's fixes, not repeated) |
 
-GitHub's first full run (52710811391, head 54f32973): one Chromium test failed, `cats.spec.js` "a coordinator edits, removes a photo…". Not this change: the test came with RB3-g and measured two items one after the other while the page redrew itself (the reports' count arriving). It and the one other Cats test written that way now measure in one step. No check is weaker.
+GitHub's first full run (52710811391, head 54f32973): one Chromium test failed, `cats.spec.js` "a coordinator edits, removes a photo…". Not this change: the test came with RB3-g and measured two items one after the other while the page redrew itself (the reports' count arriving). It and the one other Cats test written that way now measure in one step. A hidden element now fails the test as before (last code review, L1).
+
+GitHub's full run with the live steps done and My Home merged in (52726099841, head `6e3c4b53`): all green, 2 Chromium and 3 WebKit shards; email tests 52726099921 green.
 
 Not run here: the rest of the suite, and WebKit for the shared specs. GitHub runs both on the pull request.
 
@@ -107,7 +120,7 @@ In `docs/qa/dig-b2/`: `390-` and `320-`, `dark-` and `light-`, `en` and `ar`, ei
 | 1. Before, 08:54 UTC | `COMPARISON PASS` without the migration: 2338 the same, 26 known, 0 unexplained. Held, 0 communities on, 0 readers, 0 contacts, 0 events, 0 runs, 1 alarm |
 | 2. Migration, 08:58 UTC | Applied with its history row. `COMPARISON PASS`: 2341 the same, 26 known, 0 unexplained. The new functions can be called by the server only. Counts unchanged. Security advisors: the same five kinds as before |
 | 3. Functions, 08:59 UTC | `jc-email-link` and `jc-email-hook` ACTIVE, `verify_jwt` false. Deployed with Supabase's CLI from the repo's files, not the connector, so nothing was retyped; downloaded again, all four files the same. A made-up code: `{"ok":false}` 200. Opened in a browser: 405. The browser's own check from commons.ae: 204. An unsigned message to the webhook: 401. Counts unchanged |
-| 4. Webhook and secret, 09:03 UTC | Zeeshan made the webhook and put its secret in Vault. He was asked to stop if a webhook was already there, and reported none. The secret has the right shape; its value was not read |
+| 4. Webhook and secret, 09:03 UTC | Zeeshan made the webhook and put its secret in Vault. Zeeshan was asked to stop if a webhook was already there, and went on; no list from before was saved. Resend's page for the webhook, in Zeeshan's screenshot of 10:12 UTC: enabled, right address, listening for four kinds, `contact.updated`, `email.bounced` and "+2"; the names of the last two weren't on the picture. The secret has the right shape; its value was not read |
 | 5. A made-up message | A good shape, today's time, a wrong signature: refused, 401. Counts unchanged |
 | 6 and 7. A real message, 10:09 UTC | See the answers below. Counts unchanged, as nobody is a reader yet |
 | 8. After, 10:13 UTC | `COMPARISON PASS`: 2341 the same, 26 known, 0 unexplained. Held, 0 communities on, 0 readers, 0 contacts, 0 events, 0 runs, 1 alarm: as in step 1 |

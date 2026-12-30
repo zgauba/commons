@@ -521,7 +521,11 @@ test("a coordinator adds a cat: name or coat required, the server gets the form,
 });
 
 // Measured in one step: the page redraws when the reports' count arrives, and a boundingBox() in that moment is null.
-const tops = (page, ...sels) => page.evaluate((ss) => ss.map((s) => document.querySelector(s).getBoundingClientRect().top), sels);
+const tops = (page, ...sels) => page.evaluate((ss) => ss.map((s) => {
+  const el = document.querySelector(s);
+  if (!el?.getClientRects().length) throw new Error(`${s} is missing or hidden`);
+  return el.getBoundingClientRect().top;
+}), sels);
 
 test("a coordinator edits, removes a photo, merges a duplicate and undoes a merge", async ({ page }) => {
   const rpc = member(["cats"]);

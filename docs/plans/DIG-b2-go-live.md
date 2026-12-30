@@ -149,8 +149,8 @@ This doesn't stop your feedback and alert emails: Resend's unsubscribe only cove
 2. Delete the functions: `supabase functions delete jc-email-hook --project-ref qrpxfssdeeuzmsmlbtbu`, then the same with `jc-email-link`.
 3. Run the undo, in one transaction with its history row, as its header says:
    ```bash
-   U=$(mktemp) && { echo "begin;"; cat tests/sql/rollback/20261230150000_digb2_stopping.down.sql; \
-     echo "delete from supabase_migrations.schema_migrations where version = '20261230150000';"; echo "commit;"; } > "$U"
+   U=$(mktemp) && { echo "begin;" && cat tests/sql/rollback/20261230150000_digb2_stopping.down.sql \
+     && echo "delete from supabase_migrations.schema_migrations where version = '20261230150000';" && echo "commit;"; } > "$U" &&
    (cd /Users/zeegauba/code/commons && grep -qx qrpxfssdeeuzmsmlbtbu supabase/.temp/project-ref \
      && env -u SUPABASE_PROJECT_ID -u SUPABASE_WORKDIR supabase db query --linked -f "$U")
    ```
