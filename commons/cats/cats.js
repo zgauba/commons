@@ -16,18 +16,18 @@
    (report.js: the form + My reports at the foot of the Cats tab) and coordinators work the reports queue (reports.js:
    the Reports tab; HV2b: volunteers get it read-only — open reports, no number or home, no actions). ?report=1 opens
    the form; ?tab=reports the queue. NTF-c, where a notification leads (programme only): ?tab=cats, ?tab=log (&kind=incident),
-   ?cat=<id>. */
+   ?cat=<id>. CC-8c: the Protocols tab, its pages and their editor are protocols.js (?tab=protocols, everyone). */
 
 JC_PET_PHOTO_ICON = "cats";           /* no photo here = the cat's head, not the paw: every tile, thumb and the viewer */
 var state = null, cfg = null, current = null;
 var msgBox = jcMsgBox, ar = jcIsAr, on = jcOn, each = jcEach, hObj = jcObj, finite = jcFinite;
 var places = null, prog = null, loadErr = null, busy = false, map = null;
-var tab = "cats";                     /* the programme's tabs: cats · log (CC-4 Activity) · reports (HV2b: volunteers too) · areas (coordinators) · stations */
+var tab = "cats";                     /* the programme's tabs: cats · log (CC-4 Activity) · reports (HV2b: volunteers too) · areas (coordinators) · stations · protocols (CC-8c, everyone) */
 var params = new URLSearchParams(location.search);
 var OPEN_CAT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(params.get("cat") || "") ? params.get("cat") : null;
 var OPEN_INCIDENTS = params.get("tab") === "log" && params.get("kind") === "incident";
 var openOnLoad = params.get("report") === "1" ? "report" : OPEN_CAT ? "cat"
-  : ["reports", "cats", "log"].indexOf(params.get("tab")) >= 0 ? params.get("tab") : null;   /* CC-7b, NTF-c links */
+  : ["reports", "cats", "log", "protocols"].indexOf(params.get("tab")) >= 0 ? params.get("tab") : null;   /* CC-7b, NTF-c links */
 var reg = null, pubCats = null;       /* CC-3: the register (programme) · the residents' cat list */
 var catQ = "", catId = null;          /* the cats search · the open cat */
 var catTab = "about";                 /* the cat page's tab: about · log (programme) */
@@ -235,10 +235,11 @@ var VIEWS = {
     if (loadErr) { el("view").innerHTML = head + '<p class="notice" id="caErr">' + esc(jcErrTextFor("ca_err_", loadErr)) + '</p>'; return; }
     if (!prog && !places) { el("view").innerHTML = head + '<p class="help">' + esc(jcT("working")) + '</p>'; return; }
     /* residents: the cats + public stations only, in two tabs (DS-4a: as Pets, no headings repeating the tab) */
-    var keys = !prog ? ["cats", "stations"] : canEdit() ? ["cats", "log", "reports", "stations", "areas"] : ["cats", "log", "reports", "stations"];
+    var keys = !prog ? ["cats", "stations", "protocols"] : ["cats", "log", "reports", "stations", "protocols"].concat(canEdit() ? ["areas"] : []);
     if (keys.indexOf(tab) < 0) tab = "cats";
     var body;
-    if (!prog) {
+    if (tab === "protocols") body = prTabHtml();                                     /* CC-8c, protocols.js */
+    else if (!prog) {
       var pub = stationsOf(places);
       body = tab === "cats" ? catsHtml(pubCats, false) + repCtaHtml() + volHtml()
         : '<p class="help">' + esc(jcT("ca_public_help")) + '</p>' +
@@ -251,6 +252,7 @@ var VIEWS = {
       }, jcModTitle("cats"), "caPanel") +
       '<div ' + jcTabPanel("caTab_", tab, "caPanel") + '>' + body + '</div>';
     jcTabsWire("caTab_", keys, function(k){ tab = k; renaming = null; draw(); });
+    if (tab === "protocols") return prWireTab();
     if (!prog) {
       if (tab === "cats") { wireCats(pubCats); wireRepCta(); on("caVolunteer", function(){ jcFeedbackOpen({ reason: "cats_volunteer", page: "cats", cfg: cfg }); }); }
       else { wireStSort(); if (mapLayerOn("incidents") && (!mi || mi.period !== mapPeriod)) incFetch(); drawStations(); }   /* IM-4 */
@@ -267,6 +269,8 @@ var VIEWS = {
   report: function(){ reportView(); },               /* CC-7b, report.js (loaded first) */
   repdone: function(){ repDoneView(); },
   stlog: function(){ stationLogView(); },
+  protocols: PR_VIEWS.protocols, protocol: PR_VIEWS.protocol,                        /* CC-8c, protocols.js (loaded first) */
+  proedit: PR_VIEWS.proedit, proform: PR_VIEWS.proform, propin: PR_VIEWS.propin,
   catedit: function(){ catEditView(); },
   station: function(){
     if (!ed || !prog) return show("home");
@@ -441,9 +445,9 @@ function show(name){
 function helpKey(name){
   if (name === "home") return "cats";
   if (name === "report" || name === "repdone") return "catreport";
-  if (name === "catedit" || name === "station" || name === "vet") return "catcoord";
+  if (name === "catedit" || name === "station" || name === "vet" || name === "proedit" || name === "proform" || name === "propin") return "catcoord";
   if (name === "visit" || name === "sighting" || name === "incident" || name === "stlog") return "catvol";
-  if (name === "cat") return reg ? "catvol" : "catpub";
+  if (name === "cat" || name === "protocols" || name === "protocol") return reg ? "catvol" : "catpub";
   return null;
 }
 
@@ -823,7 +827,7 @@ jcPageState().then(function(s){
     jcHit("cats");
     if (openOnLoad === "report") { openOnLoad = null; openReport(); } else show("home");
     return load().then(function(){
-      var open = prog ? openOnLoad : null;             /* HV2b: volunteers too (the hub's to-do); no role = the ordinary page */
+      var open = prog || openOnLoad === "protocols" ? openOnLoad : null;             /* HV2b: volunteers too (the hub's to-do); no role = the ordinary page */
       openOnLoad = null;
       if (current !== "home") return;
       if (open === "cat" && catFind(reg, OPEN_CAT)) { catId = OPEN_CAT; return show("cat"); }

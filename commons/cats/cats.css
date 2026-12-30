@@ -31,3 +31,5 @@
 .caKeyDot{width:20px; height:20px; box-sizing:border-box; border-radius:50%; border:3px solid var(--jc-pin-ink); background:var(--jc-pin-accent)}
 .caKeyDot.caKeyMiss{background:var(--jc-pin-danger)}
 .caKeySi{width:12px; height:12px; box-sizing:border-box; border-radius:50%; border:2px solid var(--jc-pin-accent); background:var(--jc-pin-ink)}
+/* CC-8c: Protocols. A form's line keeps its space until there is a page to read */
+.caProOff{visibility:hidden}

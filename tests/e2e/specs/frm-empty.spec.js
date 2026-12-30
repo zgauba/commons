@@ -8,6 +8,7 @@ const path = require("path");
 const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
 const { signIn, eventsBackend, courtsBackend, petsBackend, communityBackend, adminBackend, ADMIN_LIVE_ID, HUB_ALL_ON, LIVE_ID, COURT_ID, petId } = require("./backends");
 const { marketBackend } = require("./market-backend");
+const { protocolsRpc } = require("./protocols-backend");
 const { loadStrings, ROOT } = require("./strings-load");
 const { settle } = require("./settle");
 const fs = require("fs");
@@ -62,6 +63,8 @@ const STATES = [
   { n: 12, name: "community-info", url: "community/", tabBtn: "#cmTab_info", rpc: () => communityBackend({ pages: [] }).rpc, id: "cmInfoEmpty",
     key: "frm_cm_info", b: "fbr_cm_suggest", named: "#cmSuggest",
     tap: async (page) => { await page.locator("#cmSuggest").click(); await expect(page.locator("#fbReason")).toHaveValue("info_suggest"); } },
+  { n: 14, name: "cats-protocols", url: "cats/", tabBtn: "#caTab_protocols", rpc: () => Object.assign({}, CATS_EMPTY, protocolsRpc([], { pages: [] }).rpc), id: "caProNone",
+    key: "frm_ca_protocols" },                                                                                  // CC-8c
   { n: 13, name: "cats-cats", url: "cats/", rpc: () => CATS_EMPTY, id: "caCatsNone", key: "frm_ca_cats", b: "ca_rp_cta", named: "#rpOpen",
     tap: async (page) => { await page.locator("#rpOpen").click(); await expect(page.locator("#rpOpen")).toHaveCount(0); } },
 ];
@@ -206,6 +209,9 @@ const ORG = [
   { n: 13, name: "cats-stations", url: "cats/", go: async (page) => { await page.locator("#caTab_stations").click(); },
     rpc: () => catsRpc(true, { areas: [Object.assign({}, AREA)] }), id: "caNone", key: "frm_ca_prog", b: "ca_add_station",
     tap: async (page, lang) => { await page.locator("#caAdd").click(); await expect(page.locator("h1")).toHaveText(t(lang, "ca_new_station")); } },
+  { n: 17, name: "cats-protocols", url: "cats/?tab=protocols", rpc: () => Object.assign(catsRpc(true), protocolsRpc(["cats"], { pages: [] }).rpc), id: "caProNone",
+    key: "frm_ca_protocols_prog", b: "ca_pr_edit",                                                              // CC-8c
+    tap: async (page, lang) => { await page.locator("#caProEdit").click(); await expect(page.locator("#ciNone")).toHaveText(fill(lang, "frm_ca_protocols_prog", "adm_ci_add")); } },
   { n: 14, name: "cats-areas", url: "cats/", go: async (page) => { await page.locator("#caTab_areas").click(); },
     rpc: () => catsRpc(true), id: "caNoAreas", key: "frm_ca_areas", b: "ca_area_add",
     tap: async (page, lang) => { await page.locator("#caAreaNew").fill("Maha"); await page.locator("#caAreaAdd").click(); await expect(page.locator(".caArea")).toHaveCount(1); } },

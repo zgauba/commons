@@ -7,6 +7,7 @@ const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { signIn, PET_PNG } = require("./backends");
 const placeholder = require("./placeholder");
+const { protocolsRpc, protocolsTrip } = require("./protocols-backend");
 
 test.use({ timezoneId: "Asia/Dubai" });
 const CATS_ON = Object.assign({}, CONFIG, { modules: Object.assign({}, CONFIG.modules, { cats: { enabled: true } }) });
@@ -115,8 +116,20 @@ async function photo(page) {
 }
 
 test("a resident reports a stray cat from the Cats tab: no species, a place is enough, the photo prompt, My reports", async ({ page }) => {
-  const b = backend([]);
-  const { calls } = await open(page, b);
+  const b = backend([]), pb = protocolsRpc([]);
+  const { calls } = await open(page, Object.assign({}, b, { rpc: Object.assign(b.rpc, pb.rpc) }));
+  await page.context().grantPermissions(["geolocation"]);
+  const trip = await protocolsTrip(page, pb, calls, { first: "#rpNote",                       // CC-8c
+    go: async () => { await page.goto("cats/"); await page.locator("#rpOpen").click(); await expect(page.locator("#rpNote")).toBeVisible(); },
+    kept: async () => { await expect(page.locator("#rpNote")).toHaveValue("Ginger, thin"); await expect(page.locator("#rpPlace")).toHaveValue("Behind the souk");
+      await expect(page.locator("#rpPhotoNew")).toBeVisible(); await expect(page.locator("#rpWMove")).toBeVisible(); } });
+  await page.locator("#rpNote").fill("Ginger, thin");
+  await page.locator("#rpPlace").fill("Behind the souk");
+  await page.locator("#rpPhotoIn").setInputFiles(await photo(page));
+  await expect(page.locator("#rpPhotoNew")).toBeVisible();
+  await page.locator("#rpWAdd").click(); await page.locator("#rpWOk").click();
+  await trip();
+  await page.goto("cats/");
   await expect(page.locator("#rpOpen")).toHaveText("Report a Stray Cat");
   await page.locator("#rpOpen").click();
   await expect(page.locator("h1")).toHaveText("Report a stray cat");

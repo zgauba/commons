@@ -7,6 +7,7 @@ const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { settle } = require("./settle");
 const placeholder = require("./placeholder");
 const { adminBackend, signIn, tapWhenStill } = require("./backends");
+const { protocolsRpc, protocolsTrip, PROTOCOLS, pid } = require("./protocols-backend");
 
 const CATS_ON = Object.assign({}, CONFIG, { modules: Object.assign({}, CONFIG.modules, { cats: { enabled: true } }) });
 const TOKEN = "INVITEtoken_abcdefghij12";
@@ -83,13 +84,18 @@ test("Cats off: the page says so, asks nothing of the server, and isn't in the b
   await expect(page.locator("#caOff")).toBeVisible();
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveCount(0);
   expect(calls.some((c) => c.name === "jc_hit_v2" && c.args.p_page === "cats")).toBe(false);
+  await page.goto("cats/?tab=protocols");                                 // CC-8c: nor for the pages
+  await expect(page.locator("#caOff")).toBeVisible();
+  expect(calls.filter((c) => /jc_cat/.test(c.name))).toEqual([]);
 });
 
 test("Cats on, a resident: the page, the bar button, the page hit; no role line; help", async ({ page }) => {
-  const { calls } = await stubBackend(page, { rpc: member([]) });
+  const { calls } = await stubBackend(page, { rpc: Object.assign(member([]), protocolsRpc([]).rpc) });
+  const asked = () => calls.filter((c) => /protocol/.test(c.name)).map((c) => c.name);
   await signIn(page);
   await page.goto("cats/");
   await expect(page.locator("h1")).toHaveText("Community Cats");
+  await expect(page.locator("#view [role=tab]")).toHaveText(["Cats", "Map", "Protocols"]);
   await expect(page.locator("#rpOpen")).toBeVisible();          // the Cats tab body has drawn (the notice was drawn in the same string)
   await expect(page.locator("#caSoon")).toHaveCount(0);                  // Cats UI review #6: the "moving here" notice is gone
   await expect(page.locator("main")).not.toContainText("moving here step by step");
@@ -100,19 +106,266 @@ test("Cats on, a resident: the page, the bar button, the page hit; no role line;
   await expect(page.locator('#tabbar [data-tab="cats"]')).toHaveText("Cats");
   expect(calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("cats");
   await expect(page.locator("#jcHelpBtn")).toHaveAttribute("href", /\/help\/cats\/$/);   // HLF: a link, no sheet
+  expect(asked()).toEqual([]);                                            // CC-8c: the pages are asked for by the tab, not by Cats
+  await page.locator("#caTab_protocols").click();
+  await expect(page.locator("#caPro .setrow")).toHaveCount(2);
+  await page.locator("#caTab_cats").click();
+  await page.locator("#caTab_protocols").click();
+  await expect(page.locator("#caPro .setrow")).toHaveCount(2);
+  expect(asked()).toEqual(["jc_cat_protocols_public"]);                   // once, and never the programme's
 });
 
 for (const [scope, line] of [["cats_vol", "You're a volunteer for this programme."], ["cats", "You're a coordinator for this programme."]]) {
   test(`a Cats ${scope === "cats" ? "coordinator" : "volunteer"} sees their role and never Organizer Tools`, async ({ page }) => {
-    await stubBackend(page, { rpc: member([scope]) });
+    const b = protocolsRpc([scope]);
+    const { calls } = await stubBackend(page, { rpc: Object.assign(member([scope]), b.rpc) });
     await signIn(page);
     await expect(page.locator('#tabbar [data-tab="admin"]')).toHaveCount(0);      // the hub's bar
     await page.goto("cats/");
     await expect(page.locator("#caRole")).toHaveText(line);
     await expect(page.locator('#tabbar [data-tab="admin"]')).toHaveCount(0);
     await expect(page.locator('#tabbar [data-tab="cats"]')).toBeVisible();
+    // CC-8c: the tabs, and whose pages carry which label
+    const coord = scope === "cats";
+    await expect(page.locator("#view [role=tab]")).toHaveText(["Cats", "Activity", "Reports", "Map", "Protocols"].concat(coord ? ["Areas"] : []));
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.locator("#caTab_protocols").click();
+    await expect(page.locator("#caPro .setrow")).toHaveCount(coord ? 4 : 3);
+    const row = (n) => page.locator(`[data-page="${pid(n)}"] .chip`);
+    await expect(row(1)).toHaveText(["Updated"]);
+    await expect(row(2)).toHaveText(["Programme Only"]);
+    if (coord) await expect(row(4)).toHaveText(["Updated", "Programme Only", "Hidden"]);
+    await expect(page.locator("#caProEdit")).toHaveCount(coord ? 1 : 0);
+    await expect.poll(() => page.locator("#caTab_protocols").evaluate((t) => { const r = t.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; })).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await page.locator(`[data-page="${pid(2)}"]`).click();
+    await expect(page.locator("#view .chip")).toHaveText(["Programme Only"]);
+    await expect(page.locator("#caProEdit, [data-ciedit]")).toHaveCount(0);
+    // no longer in the programme: its pages go, and the residents' ones come
+    b.st.scopes = [];
+    const from = calls.length;
+    await page.goto("cats/?tab=protocols");
+    await expect(page.locator("#view [role=tab]")).toHaveText(["Cats", "Map", "Protocols"]);
+    await expect(page.locator("#caPro .setrow")).toHaveCount(2);
+    await expect(page.locator("[data-programme], [data-hidden], #caProEdit")).toHaveCount(0);
+    expect(calls.slice(from).filter((c) => /protocol/.test(c.name)).map((c) => c.name)).toEqual(["jc_cat_protocols_programme", "jc_cat_protocols_public"]);
   });
 }
+test("Protocols: a community admin has the coordinators' tabs, pages and Edit Pages", async ({ page }) => {
+  await stubBackend(page, { rpc: Object.assign(member(["community"]), protocolsRpc(["community"]).rpc) });
+  await signIn(page);
+  await page.goto("cats/?tab=protocols");
+  await expect(page.locator("#view [role=tab]")).toHaveText(["Cats", "Activity", "Reports", "Map", "Protocols", "Areas"]);
+  await expect(page.locator("#caPro .setrow")).toHaveCount(4);
+  await expect(page.locator("#caProEdit")).toHaveText("Edit Pages");
+});
+
+test("Protocols: a resident reads a page", async ({ page, context }) => {
+  const b = protocolsRpc([]);
+  b.st.once.jc_cat_protocols_public = "RATE_LIMITED";
+  const { calls } = await stubBackend(page, { rpc: Object.assign(member([]), b.rpc) });
+  const asked = () => calls.filter((c) => /protocol/.test(c.name)).map((c) => c.name);
+  await signIn(page);
+  await page.goto("cats/?tab=protocols");                                 // the link opens the tab
+  // it couldn't be loaded: said so, never the empty line; the other tabs work
+  await expect(page.locator("#caProErr")).toBeVisible();
+  await expect(page.locator("#caProNone")).toHaveCount(0);
+  await page.locator("#caTab_cats").click();
+  await expect(page.locator(`[data-cat="${PUB.cats[0].id}"]`)).toBeVisible();
+  await page.locator("#caTab_protocols").click();
+  await expect(page.locator("#caProRetry")).toHaveText("Try Again");
+  await page.locator("#caProRetry").click();
+  const rows = page.locator("#caPro .setrow");
+  await expect(rows.locator("b .nm")).toHaveText([PROTOCOLS[0].title_en, PROTOCOLS[2].title_en]);          // the coordinators' order; hostile text as text
+  await expect(rows.locator("small")).toHaveText([PROTOCOLS[0].line_en, PROTOCOLS[2].line_en]);
+  await expect(page.locator("[data-programme], [data-hidden], #caProEdit")).toHaveCount(0);
+  expect(asked()).toEqual(["jc_cat_protocols_public", "jc_cat_protocols_public"]);                         // the failed one and the retry
+
+  await context.setOffline(true);                                         // still readable
+  await rows.nth(0).click();
+  await expect(page.locator("h1")).toHaveText(PROTOCOLS[0].title_en);
+  await expect(page.locator("#cmPageWhen")).toHaveText("Updated 20 Dec by the Cats coordinators");
+  await expect(page.locator("#cmPageBody ul li")).toHaveText(["Keep your distance", "Note the place"]);
+  await expect(page.locator("#cmPageBody ol li")).toHaveText(["Send a message", /^Wait nearby <img src=x/]);
+  await expect(page.locator("#cmRows b")).toHaveText(PROTOCOLS[0].rows.map((r) => r.name_en));
+  await expect(page.locator("#cmRows .meta")).toHaveText([PROTOCOLS[0].rows[0].line_en]);
+  const at = (i) => page.locator(`#cmRows [data-row="${i}"] a`);
+  await expect(at(0)).toHaveText(["Call", "WhatsApp"]);
+  await expect(at(0).nth(0)).toHaveAttribute("href", "tel:+971000000000");
+  await expect(at(0).nth(1)).toHaveAttribute("href", "https://wa.me/971000000000");
+  await expect(at(0).nth(1)).toHaveAttribute("rel", "noopener noreferrer");
+  await expect(at(1)).toHaveText(["Directions", "Email"]);
+  await expect(at(2)).toHaveText(["Open Link", "Open Link"]);             // only looks like WhatsApp
+  await expect(at(3)).toHaveCount(0);                                     // javascript:, http:
+  await expect(at(4)).toHaveCount(0);                                     // a name before the host; an unknown kind
+  expect(await page.locator("#view img, #view script").count()).toBe(0);
+  expect(await page.evaluate(() => window.xssHit)).toBeUndefined();
+
+  // Arabic; English where there is none; Back to the list
+  await page.locator("#langBtn").click();
+  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator("h1")).toHaveText("قطة مصابة (عيّنة)");
+  await expect(page.locator("#cmPageWhen")).toContainText("منسّقو القطط");
+  await expect(at(0)).toHaveText(["اتصال", "واتساب"]);
+  await page.locator("#jcBackBtn").click();
+  await expect(page.locator("#caTab_protocols")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#caTab_protocols")).toHaveText("الإرشادات");
+  await expect(rows.locator("b .nm")).toHaveText([PROTOCOLS[0].title_ar, PROTOCOLS[2].title_en]);
+  expect(asked()).toHaveLength(2);
+  await context.setOffline(false);
+});
+
+// exact words (contract row 8)
+const NOTE = { en: ["No gate codes, home numbers or residents' names.",
+  "Before you add someone's phone number, ask them first: on a page for everyone, every neighbour sees it.", "A number that belongs to the programme is better."],
+  ar: ["لا تكتب رموز البوابات أو أرقام المنازل أو أسماء السكان.", "قبل إضافة رقم هاتف أي شخص، استأذنه أولاً: ففي الصفحة المتاحة للجميع يراه كل الجيران.", "والأفضل رقم خاص بالبرنامج."] };
+test("Protocols: a coordinator writes a page", async ({ page }) => {
+  const b = protocolsRpc(["cats"]);
+  const { calls } = await stubBackend(page, { rpc: Object.assign(member(["cats"]), b.rpc) });
+  const sent = (n) => calls.filter((c) => c.name === "jc_cat_protocol_" + n).map((c) => c.args);
+  const asks = []; let answer = true;
+  page.on("dialog", (d) => { asks.push(d.message()); return answer ? d.accept() : d.dismiss(); });
+  const lang = page.locator("#langBtn"), msg = page.locator("#msg");
+  // Info's words never show here (row 18)
+  const ours = async () => expect(await page.locator("#view").innerText()).not.toMatch(/Info tab|community team|bus times|resident(?!s' names)|every member|معلومات|فريق المجتمع|عن السكان|لا يرى السكان/);
+  await signIn(page);
+  await page.goto("cats/?tab=protocols");
+  await page.locator("#caProEdit").click();
+  await expect(page.locator("#ciList > li")).toHaveCount(4);
+  await expect(page.locator(`[data-ci="${pid(4)}"] .chip`)).toHaveText(["Programme Only", "Hidden", "Updated"]);
+  await ours();
+
+  // a new page: the reminder, nothing chosen, nothing sent without a choice
+  await page.locator("#ciAdd").click();
+  await expect(page.locator("#ciPrivacy li")).toHaveText(NOTE.en);
+  await expect(page.locator("#ciAud legend")).toContainText("Who can read this page?");
+  await expect(page.locator("#ciAud label")).toHaveText(["Everyone", "Programme Only"]);
+  await expect(page.locator('input[name="ciAud"]:checked')).toHaveCount(0);
+  await ours();
+  await lang.click();
+  await expect(page.locator("#ciPrivacy li")).toHaveText(NOTE.ar);
+  await ours();
+  await lang.click();
+  await page.locator("#ci_title_en").fill("A new page (sample)");
+  await page.locator("#ci_body_en").fill("- One\n- Two");
+  await page.locator("#ciRowAdd").click();
+  await page.locator("#ciRn_en").fill("Programme (sample)");
+  await page.locator("#ciK0").selectOption("link");
+  await page.locator("#ciV0").fill("https://wa.me/971000000000");
+  await page.locator("#ciSave").click();
+  await expect(msg).toHaveText("Choose who can read this page.");
+  await expect(page.locator('input[name="ciAud"][value="everyone"]')).toBeFocused();
+  expect(sent("save")).toEqual([]);
+
+  // the add is saved, but its answer never arrives: the next Save asks for the list first, sees the page, and adds nothing
+  await page.locator('input[name="ciAud"][value="programme"]').check();
+  await page.route("**/rest/v1/rpc/jc_cat_protocol_save", async (route) => {
+    if (route.request().method() === "OPTIONS") return route.fallback();
+    b.rpc.jc_cat_protocol_save(route.request().postDataJSON());
+    return route.abort("connectionreset");
+  });
+  await page.locator("#ciSave").click();
+  await expect(msg).toHaveText("Couldn't reach Commons. Check your connection and try again.");
+  await expect(page.locator("#ci_title_en")).toHaveValue("A new page (sample)");
+  await expect(page.locator("#ci_body_en")).toHaveValue("- One\n- Two");
+  await expect(page.locator('input[name="ciAud"][value="programme"]')).toBeChecked();
+  await page.unroute("**/rest/v1/rpc/jc_cat_protocol_save");
+  b.st.once.jc_cat_protocols_programme = "RATE_LIMITED";                   // no list: still nothing sent
+  await page.locator("#ciSave").click();
+  await expect(page.locator("#ciSave")).toBeEnabled();
+  await expect(msg).toBeVisible();
+  let lists = calls.filter((c) => c.name === "jc_cat_protocols_programme").length;
+  await page.locator("#ciSave").click();
+  await expect(msg).toHaveText("This page is already saved. Go back to the list to see it.");
+  expect(calls.filter((c) => c.name === "jc_cat_protocols_programme").length).toBe(lists + 1);
+  expect(sent("save")).toEqual([]);
+  expect(b.st.pages.filter((p) => p.title_en === "A new page (sample)")).toHaveLength(1);
+  await expect(page.locator("#ci_title_en")).toHaveValue("A new page (sample)");
+  // another name is another page: exactly this is sent, and it's in the list at once
+  await page.locator("#ci_title_en").fill("Another page (sample)");
+  await page.locator("#ciSave").click();
+  await expect(msg).toHaveText("Saved.");
+  expect(sent("save")).toEqual([{ p_id: null, p_seen: null, p_mark: false, p_page: { audience: "programme", title_en: "Another page (sample)", title_ar: "", line_en: "", line_ar: "",
+    body_en: "- One\n- Two", body_ar: "", rows: [{ name_en: "Programme (sample)", btns: [{ k: "link", v: "https://wa.me/971000000000" }] }] } }]);
+  await expect(page.locator("#ciList > li")).toHaveCount(6);
+  await expect(page.locator("#ciList > li").last()).toContainText("Another page (sample)");
+
+  // a programme page for everyone: asked first, by name; Cancel sends nothing
+  const edit = (n) => page.locator(`[data-ciedit="${pid(n)}"]`).click();
+  await edit(2);
+  await expect(page.locator("#ciPrivacy li")).toHaveText(NOTE.en);
+  await expect(page.locator("#ciLast")).toHaveText("Last saved 20 Dec 2026");
+  await ours();
+  await lang.click();
+  await expect(page.locator("#ciPrivacy li")).toHaveText(NOTE.ar);
+  await ours();
+  await lang.click();
+  await page.locator('input[name="ciAud"][value="everyone"]').check();
+  answer = false;
+  await page.locator("#ciSave").click();
+  expect(asks.splice(0)).toEqual(['Show "A cat that died (sample)" to everyone? Every neighbour will be able to read it.']);
+  expect(sent("save")).toHaveLength(1);
+  await expect(page.locator('input[name="ciAud"][value="everyone"]')).toBeChecked();
+  answer = true;
+  await page.locator("#ciSave").click();
+  await expect(msg).toHaveText("Saved.");
+  expect(sent("save")[1]).toMatchObject({ p_id: pid(2), p_seen: PROTOCOLS[1].updated_at, p_page: { audience: "everyone", title_en: "A cat that died (sample)" } });
+  asks.length = 0;
+
+  // someone else saved first; no connection: the typed text stays
+  await edit(1);
+  await page.locator("#ci_line_en").fill("Typed here");
+  b.st.pages.find((p) => p.id === pid(1)).updated_at = "2026-12-30T09:00:00+00:00";
+  await page.locator("#ciSave").click();
+  await expect(msg).toHaveText("Someone else changed this page. Reload to see their version.");
+  await expect(page.locator("#ci_line_en")).toHaveValue("Typed here");
+  await expect(page.locator("#ciForm")).toHaveAttribute("data-no-autoreload", "");              // row 20
+  await page.locator("#ciReload").click();
+  expect(asks).toEqual([]);                                                                      // for everyone already: nothing to ask
+
+  // hide (asked, in words that fit), show, move
+  await page.locator(`[data-cihide="${pid(1)}"]`).click();
+  await expect(msg).toHaveText("Hidden. Only coordinators see it now.");
+  expect(asks.splice(0)).toEqual(['Hide "An injured cat (sample)"? Only coordinators will see it. You can show it again later.']);
+  await edit(1);
+  await expect(page.locator("#ciLast")).toContainText("· hidden");
+  await expect(page.locator("#ciDanger")).toContainText("Only coordinators can see this page.");
+  await ours();
+  await page.locator("#ciCancel").click();
+  await page.locator(`[data-cihide="${pid(1)}"]`).click();
+  await expect(msg).toHaveText("Shown again.");
+  expect(sent("hide")).toEqual([{ p_id: pid(1), p_hidden: true }, { p_id: pid(1), p_hidden: false }]);
+  await page.locator(`[data-cidown="${pid(1)}"]`).click();
+  await expect(page.locator("#ciList > li").nth(1)).toHaveAttribute("data-ci", pid(1));
+  await page.locator(`[data-ciup="${pid(1)}"]`).click();
+  await expect(page.locator("#ciList > li").nth(0)).toHaveAttribute("data-ci", pid(1));
+  expect(sent("move")).toEqual([{ p_id: pid(1), p_up: false }, { p_id: pid(1), p_up: true }]);
+
+  // the map's words; back in the tab the list is the one just saved, not asked for again
+  await edit(3);
+  await page.locator("#ciRowAdd").click();
+  await page.locator("#ciK0").selectOption("dir");
+  await page.locator("[data-cipin]").first().click();
+  await expect(page.locator("#caProMap")).toBeVisible();
+  await ours();
+  await page.locator("#ciPinUse").click();
+  await expect(page.locator("#ciPinState0")).toHaveText("Spot set");
+  await page.locator("#ciCancel").click();
+  lists = calls.filter((c) => c.name === "jc_cat_protocols_programme").length;
+  await page.locator("#jcBackBtn").click();
+  await expect(page.locator("#caPro .setrow")).toHaveCount(6);
+  await expect(page.locator("#caPro")).toContainText("Another page (sample)");
+  expect(calls.filter((c) => c.name === "jc_cat_protocols_programme").length).toBe(lists);
+
+  // the role ended meanwhile: refused, said so, and the programme's pages are gone
+  await page.locator("#caProEdit").click();
+  await expect(page.locator("#ciList")).toBeVisible();
+  b.st.scopes = [];
+  await page.locator(`[data-ciup="${pid(2)}"]`).click();
+  await expect(page.locator("#view [role=tab]")).toHaveText(["Cats", "Map", "Protocols"]);
+  await expect(page.locator("[data-programme], [data-hidden], #caProEdit")).toHaveCount(0);
+  await expect(msg).toBeVisible();
+});
 
 test("Arabic: the page and its role line", async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem("jc_lang", "ar"); } catch (e) {} });
@@ -704,9 +957,17 @@ test("Activity tab: entries, chips ask the server, older pages send the exact cu
 });
 
 test("a sighting from the cat's page: the cat is chosen, a station or a place is required; history shows on the cat", async ({ page }) => {
-  const sink = { activity: [] };
-  await stubBackend(page, { rpc: logBackend(["cats_vol"], sink) });
+  const sink = { activity: [] }, pb = protocolsRpc(["cats_vol"]);
+  const { calls } = await stubBackend(page, { rpc: Object.assign(logBackend(["cats_vol"], sink), pb.rpc) });
   await signIn(page);
+  await page.goto("cats/");
+  const trip = await protocolsTrip(page, pb, calls, { first: "#caSCat",                       // CC-8c
+    go: async () => { await page.goto("cats/"); await page.locator(`[data-cat="${K1}"]`).click(); await page.locator("#caPg_log").click(); await page.locator("#caCatSeen").click(); },
+    kept: async () => { await expect(page.locator("#caSCat")).toHaveValue(K1); await expect(page.locator("#caSNote")).toHaveValue("By the gate"); await expect(page.locator("#caSWMove")).toBeVisible(); } });
+  await page.context().grantPermissions(["geolocation"]);
+  await page.locator("#caSNote").fill("By the gate");
+  await page.locator("#caSWAdd").click(); await page.locator("#caSWOk").click();
+  await trip();
   await page.goto("cats/");
   await page.locator(`[data-cat="${K1}"]`).click();
   await page.locator("#caPg_log").click();                              // DS-4a: a cat's history is its Activity tab
@@ -1921,10 +2182,13 @@ async function localWhen(page, ms) {
 
 test("IM-4 incident form: the Road Incident pill per role; refusals in words with nothing sent; the exact payload", async ({ page }) => {
   const sink = { activity: [] };
-  await stubBackend(page, { rpc: incBackend(["cats_vol"], sink) });
+  const pb = protocolsRpc(["cats_vol"]);
+  const { calls } = await stubBackend(page, { rpc: Object.assign(incBackend(["cats_vol"], sink), pb.rpc) });
   await signIn(page);
-  await page.goto("cats/");
-  await openIncForm(page);
+  const trip = await protocolsTrip(page, pb, calls, { first: "#caICat",                       // CC-8c
+    go: async () => { await page.goto("cats/"); await openIncForm(page); },
+    kept: async () => { await expect(page.locator("#caIDesc")).toHaveValue("Grey tabby"); await expect(page.locator("#caIOut_injured")).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator("#caIWMove")).toBeVisible(); } });
   await expect(page.locator("#caKind button")).toHaveText(["Feeding Visit", "Sighting", "Road Incident"]);   // volunteers: no Vet
   await expect(page.locator("#caIOut button")).toHaveText(["Injured", "Killed", "Near Miss"]);
   await expect(page.locator("#caIPlaceHelp")).toHaveText("Drop a pin where it happened. A pin is needed.");
@@ -1948,6 +2212,7 @@ test("IM-4 incident form: the Road Incident pill per role; refusals in words wit
   await expect(page.locator("#msg")).toHaveText("Drop a pin where it happened.");
   expect(sink.add).toHaveLength(0);                                                          // nothing sent yet
   await dropPin(page);
+  await trip();
   await page.locator("#caISave").click();
   await expect(page.locator("#msg")).toHaveText("Incident saved.");
   const iso = await page.evaluate((w) => new Date(Date.parse(w)).toISOString(), when);
@@ -2565,7 +2830,7 @@ test("HLF: the ? on a cat seen by a resident lands on its Help section (EN + AR)
 // row 1b for Cats (its fixtures live here): every Cats screen, EN + AR, one ? before the language button, footer = ?
 test("HLF: every app screen has the ? (EN + AR): Cats", async ({ page }) => {
   const { oneQ } = require("./hlf-x");
-  const rpc = allOnCats(vetBackend(["cats"], { activity: [] }));
+  const rpc = Object.assign(allOnCats(vetBackend(["cats"], { activity: [] })), protocolsRpc(["cats"]).rpc);
   rpc.jc_stray_report_add = () => ok({});                                                // "report sent" (repdone)
   await stubBackend(page, { rpc });
   await signIn(page);
@@ -2587,6 +2852,19 @@ test("HLF: every app screen has the ? (EN + AR): Cats", async ({ page }) => {
     await at("visit " + lang, "#volunteers", async () => { await page.locator("#caStVisit").click(); await expect(page.locator("#caVSave")).toBeVisible(); });
     await at("sighting " + lang, "#volunteers", async () => { await page.locator("#caKind_sighting").click(); await expect(page.locator("#caKind_sighting")).toHaveAttribute("aria-pressed", "true"); });
     await at("vet log " + lang, "#coordinators", async () => { await page.locator("#caKind_vet").click(); await expect(page.locator("#caVtSave")).toBeVisible(); });
+    await at("Protocols " + lang, "", async () => { await page.goto("cats/?tab=protocols"); await expect(page.locator("#caPro")).toBeVisible(); });
+    await at("a protocol page " + lang, "#volunteers", async () => { await page.locator("#caPro .setrow").first().click(); await expect(page.locator("#cmPageTitle")).toBeVisible(); });
+    await at("Edit Pages " + lang, "#coordinators", async () => { await page.locator("#jcBackBtn").click(); await page.locator("#caProEdit").click(); await expect(page.locator("#ciList")).toBeVisible(); });
+    await at("a protocol's form " + lang, "#coordinators", async () => { await page.locator("#ciAdd").click(); await expect(page.locator("#ciAud")).toBeVisible(); });
+    await at("a protocol's map " + lang, "#coordinators", async () => {
+      await page.locator("#ciRowAdd").click(); await page.locator("#ciK0").selectOption("dir"); await page.locator("[data-cipin]").first().click();
+      await expect(page.locator("#ciPinUse")).toBeVisible();
+    });
+    await at("Protocols from a form " + lang, "#volunteers", async () => {
+      await page.goto("cats/?report=1"); await page.locator("#caProOpen").click(); await expect(page.locator("#caPro")).toBeVisible();
+    });
+    await at("the form behind it " + lang, "#report-stray", async () => { await page.locator("#jcBackBtn").click(); await expect(page.locator("#rpSend")).toBeVisible(); });
+    await page.goto("cats/"); await openIncForm(page);
     await at("road incident " + lang, "#volunteers", async () => { await page.locator("#caKind_incident").click(); await expect(page.locator("#caIWAdd")).toBeVisible(); });
     await at("report sent " + lang, "#report-stray", async () => {
       await page.goto("cats/?report=1"); await page.locator("#rpPlace").fill("Behind the souk"); await page.locator("#rpSend").click();
