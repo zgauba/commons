@@ -177,8 +177,8 @@ function repDoneView(){
 
 /* the Cats tab's foot: the button + My reports (everyone: residents and the programme alike) */
 function repCtaHtml(){
-  return '<h2 class="group" id="rpCtaH">' + esc(jcT("ca_rp_cta_h")) + '</h2><p class="help" id="rpCtaHelp">' + esc(jcT("ca_rp_cta_help")) + '</p>' +
-    '<div class="row"><button class="btn ghost" type="button" id="rpOpen"' + (busy ? ' disabled' : '') + '>' + esc(jcT("ca_rp_cta")) + '</button></div>' +
+  return '<button class="btn ghost wide" type="button" id="rpOpen"' + (busy ? ' disabled' : '') + '>' + esc(jcT("ca_rp_cta")) + '</button>' +
+    '<p class="help" id="rpCtaHelp">' + esc(jcT("ca_rp_cta_help")) + '</p>' +
     '<div class="jcstack" id="rpMineBox">' + myRepsHtml() + '</div>';
 }
 function wireRepCta(){ on("rpOpen", function(){ openReport(); }); wireMyReps(); }

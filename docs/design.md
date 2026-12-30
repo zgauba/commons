@@ -60,7 +60,7 @@ Commons follows the phone; Light · Dark · Match Phone in My Home → App (and 
 |---|---|---|---|
 | **Chip** | `.chip` (`.miss` red · `.warn`, `.draft` amber · `.good` green) | **Never** | A label: status, "Your booking", "Wanderer", "Private location", Coming Soon. One shape everywhere (RB3-a, 2026-12-28): 12px bold, padding 3px 9px, 1px edge, a full pill on one line and a rounded box when a long one has to wrap. Neutral = grey words, grey outline. A coloured one = its word on a soft tint: set `--chip` to the signal and `app.css` mixes 12% of it with the card. **Never a solid block, never see-through** (over an inner surface the words would fall under 4.5:1). Court slots (`slots.css`): the edge is the full colour, at least 3:1 on the row and on the label, because the row has the same tint |
 | **Choice** | `.opts button` / `.filters button` with `aria-pressed` | Yes: pick one | Short fixed choice lists, filters |
-| **Action** | `.btn` / `.btn.ghost` / `.mini`; `.btn.quiet` (underlined muted text, 44px, no fill or outline) for a rare action at the end of a page, e.g. Report This Listing | Yes: does something | Save, Edit, Log, Report |
+| **Action** | `.btn` / `.btn.ghost` / `.mini`; `.wide` makes a `.btn` as wide as the page (a page's main step, or Report a Stray Cat under the cats; `app.css`, RB3-g); `.btn.quiet` (underlined muted text, 44px, no fill or outline) for a rare action at the end of a page, e.g. Report This Listing | Yes: does something | Save, Edit, Log, Report |
 
 ### Choosing a control for a choice
 
@@ -407,7 +407,7 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 |---|---|
 | Status | **Shared**, with zoom (DS-3c, D12) |
 | Native basis | `button` (tappable photo), `dialog` (viewer) |
-| Markup | `jcPetPhotoHtml(p, size, cls, {view})` (`pet-photo.js`); `.ptph` `.thumb` 44px · `.tile` · `.big`; paw placeholder until loaded. A `.tile` that opens several photos carries a `.ptcount` badge ("1 of 3", the viewer's own `pv_count`; 2026-12-10) |
+| Markup | `jcPetPhotoHtml(p, size, cls, {view})` (`pet-photo.js`); `.ptph` `.thumb` 44px · `.tile` · `.big`; placeholder until loaded, or when there is no photo or it can't be loaded: the paw; a page sets its own once with `JC_PET_PHOTO_ICON` (Cats: the cat's head, also in the viewer, RB3-g), and one call with `{icon}` (Marketplace). A `.tile` that opens several photos carries a `.ptcount` badge ("1 of 3", the viewer's own `pv_count`; 2026-12-10) |
 | Variants / states | `{view:true}` or a list of paths → opens `jcPhotoView(paths, i, from)`: full screen, count, prev/next, **Zoom** (button `#pvZoom`, one label, state in `aria-pressed`) or a double-tap on the photo = 2.5× toward the tapped point; drag — or the arrow keys — to look around (the photo always covers the screen). Zoom waits for the photo to load. While zoomed a drag never changes photo and a tap never closes; a new photo starts unzoomed |
 | Accessibility | Count `aria-live`; prev/next labelled, mirrored in Arabic; ←/→ keys; one-finger swipe; focus returns to the photo on close |
 | Wiring | `jcPetPhotoFill()` after `innerHTML` |
