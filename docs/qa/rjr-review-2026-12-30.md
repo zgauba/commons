@@ -15,29 +15,33 @@ Started from the live body (md5 `9b7f5a41f4db17e635d62de5a3aab0c8`, read from li
 | The fix, first run | FAIL: `J11`, a sort order in the new test, corrected; `s88` as above |
 | The fix, both tests corrected | 8,369 checks, `REHEARSAL PASS` |
 | `a657e465` (one check added: J19) | 8,370 checks in 89 files, `REHEARSAL PASS` |
+| `b818bd56`, after the reviews (J17 tightened, J20 added; migration and rollback unchanged) | 8,371 checks in 89 files, `REHEARSAL PASS` |
 
-Last lines at `a657e465`:
+Last lines at `b818bd56`:
 ```
 part1: 3785 checks passed, 48 s
 part2: 1921 checks passed, 40 s
 part3: 1217 checks passed, 41 s
-part4: 1447 checks passed, 42 s
-8370 checks passed: 89 test files, each in exactly one of 4 parts; tests 50 s, everything 53 s
+part4: 1448 checks passed, 42 s
+8371 checks passed: 89 test files, each in exactly one of 4 parts; tests 50 s, everything 53 s
 REHEARSAL PASS
 ```
 
 ## Broken on purpose, undo, and two real sessions
-One run on a throwaway copy on the Mac mini, with a script outside the repo that adds these steps to `copy/run.sh`. "today" is the function as it is on live, "fixed" is this change. The first session holds its transaction open for 3 seconds; the second starts 1 second in and was seen waiting for the lock each time.
+One run at `b818bd56` on a throwaway copy on the Mac mini, with a script outside the repo that adds these steps to `copy/run.sh`. "today" is the function as it is on live, "fixed" is this change. The first session holds its transaction open for 3 seconds; the second starts 1 second in and was seen waiting for the lock each time.
 ```
 copy built in 3 s: 102 migrations applied, 1 under test
 --- broken on purpose: s90 alone, each on its own copy
-20261230140000_rjr_repeat_join_requests: ERROR:  ALL_TESTS_PASSED (20 checks)
+20261230140000_rjr_repeat_join_requests: ERROR:  ALL_TESTS_PASSED (21 checks)
 any_home: ERROR:  FAIL J11 the same person, another full home: pending_approval {P1@1,P2@1}
 any_person: ERROR:  FAIL J09 another person asks with it: pending_approval {P1@1}
 approved_counts: ERROR:  FAIL J19 approved, left, asks again: pending_approval {P1@2,P2@1}
-declined_counts: ERROR:  FAIL J16 a new link after a decline asks once more: pending_approval pending_approval {P1@2,P2@1} 3
-no_member_recheck: ERROR:  FAIL J17 a check runs before the home is locked
-recheck_before_lock: ERROR:  FAIL J17 a check runs before the home is locked
+declined_counts: ERROR:  FAIL J20 an earlier link after a decline asks once more: pending_approval {P1@2,P2@1} 3
+j17_and_false: ERROR:  FAIL J17 a check is gone, changed, or runs before the home is locked
+j17_commented_out: ERROR:  FAIL J17 a check is gone, changed, or runs before the home is locked
+j17_then_null: ERROR:  FAIL J17 a check is gone, changed, or runs before the home is locked
+no_member_recheck: ERROR:  FAIL J17 a check is gone, changed, or runs before the home is locked
+recheck_before_lock: ERROR:  FAIL J17 a check is gone, changed, or runs before the home is locked
 --- undo
 before:   9b7f5a41f4db17e635d62de5a3aab0c8 {postgres=X/postgres}
 applied:  6db7f57b83477281a62dd7dbadab4404 {postgres=X/postgres}
@@ -75,4 +79,17 @@ The one line of structure the migration changes is this function's fingerprint.
 - Rows 12 and 13: read on live just before and straight after the apply.
 
 ## Findings
-Database, security and code review: to follow.
+Three reviews of `8f1e2d42`: database, security and code. Each found 0 critical, 0 high and 0 medium. What they raised below that:
+
+| Finding | What was done |
+|---|---|
+| J17 (database and code review) looked only for a piece of the "already has a home" check, so the check could be commented out or made harmless unnoticed | **Fixed:** J17 matches the whole statement on its own line, after the home's lock. Commented out, `then null` and `and false` each fail it (`j17_…` above) |
+| No test for a link opened while waiting, made before the decline, and used after it | **Fixed:** J20. It asks again, with one request and one notice |
+| The contract said the household has to make a new link after a decline; an earlier one works too | **Corrected** in a dated line under the contract's table. Bounded by 72 hours and 10 open links, and no worse than before |
+| A held-back link stays usable by whoever has it, for up to 72 hours | **Accepted:** that is what "adds nothing" means, and the same as any unused link. While the home is full an admin still decides |
+| Deleting an account while waiting reopens that person's link | Older than this change: roadmap line in `RJR-shared-changes.md` |
+| If an admin resolves the notice without deciding, a repeat gives no new alert; an old request can absorb one made after the home changed hands | Left out on purpose: roadmap line. The request stays on the list |
+| Accepting an invite at the instant its sender leaves can deadlock once, and works on retry | Older than this change; from reading the code, not reproduced: roadmap line |
+| After an approval at the same moment the app says to leave "your home" first, which could make someone leave the home they just got | App change, not in this one: roadmap line |
+
+The migration and its rollback are byte for byte those the reviews read; the function's fingerprint after the migration is `6db7f57b83477281a62dd7dbadab4404`.
