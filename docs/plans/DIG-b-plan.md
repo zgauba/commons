@@ -41,7 +41,7 @@ Unchanged: spam reports under 0.08% and bounces under 4%, or "your account may b
 | **b1 Look and Resend test** | The sentences in English and Arabic, the layout, the Arabic wordmark and section icons. One pure file: facts in, email out. Then the test in section 9, run by hand from the Mac with invented content | Go for the test, the addresses, and his yes to the look | New `tests/email/` in the shape of `tests/push/`, with its own CI job: exact text for the made-up readers in `DIG-plan.md` section 4, hostile titles, the 2,048-byte cut, under 60 KB. Pictures and the answers table saved in `docs/qa/` |
 | **b2 Stopping** | `jc-email-hook` (Resend's signed messages), `jc-email-link`, and the small page `commons.ae/email/` | One webhook at Resend (section 7) | `tests/email/`: forged, old and changed messages refused. SQL slice. Browser spec: opening the page changes nothing; both languages; an old link. Security review |
 | **b3 Codes and telling the owner** | The code email; the owner's phone notification; the health check | Nothing | SQL slice; `tests/email/` and `tests/push/`; `s87`'s test that every notification kind has a digest decision |
-| **b4 The sender** | `jc-email-send` and its timer: deletions, the run, the weekly list. Live, but everyone is held, so it does nothing | The new key at Resend (section 7) | `tests/email/` with a pretend Resend that can fail or stop at every step in section 4; SQL slice; database, security and code reviews; live compared before and after |
+| **b4 The sender** | `jc-email-send` and its timer: deletions, the run, the weekly list. Live, but everyone is held, so it does nothing | The new key at Resend (section 7) | `tests/email/` with a pretend Resend that can fail or stop at every step in section 4; SQL slice; database, security and code reviews; live compared before and after **From b2:** a contact still marked unsubscribed at Resend is deleted before that person gets one again, because our own update of it would send a fresh "unsubscribed" message and turn them off |
 | **b5 His own real digest** | One digest to the owner alone, while everyone stays held (section 8) | His word that he may be sent one, then his answer to it | A test that it can reach no one but an owner; the email in his inbox |
 
 One contract each, one at a time, in this order: stopping works before anything can be sent. DIG-c (screens) and DIG-d (trial) follow.
@@ -91,7 +91,7 @@ A timer asks Commons every minute whether there is work. No work: no call is mad
 | a3 | The function, its timer, deletions within minutes | b4 |
 | a3 | Tell the owner by phone, many alarms in one message | b3 |
 | a3 | Messages go to `jc_digest_mail`; only the digest's and codes' own | b2: by sender address. "Refused" also covers the 400 in section 2 |
-| a3 | Not counted: answer with an error; check the id first; one that never counts reaches the owner | b2. We use the email's id, which `jc_digest_mail_events` is built for |
+| a3 | Not counted: answer with an error; check the id first; one that never counts reaches the owner | b2. We use the email's id, which `jc_digest_mail_events` is built for An alarm of the kind `messages` is written an hour after the event, or at once if it can't be read or its id is unusable; at most one a day (`jc_digest_hook_failed`). b3 tells the owner about it |
 | a3 | "Is anything waiting" by the list's own rule | b4: the timer asks with `digest_contact_wanted` |
 | a3 | Full list after a key change, and weekly between runs | b4 |
 | a3 | Restore steps | b4 writes them in `docs/rehearsals.md`: hold first, make the two triggers again, compare with Resend's unsubscribed readers, only then lift |
@@ -122,7 +122,7 @@ Decided (Claude): 70 for codes replaces "90 in the two existing jobs". That stop
 
 | The reader | What happens |
 |---|---|
-| Presses "Stop These Emails" in the footer | `commons.ae/email/` opens in their language, with **Stop These Emails**, "Get This Weekly Instead" and the other language. Nothing changes until they press. Then `jc_digest_link` |
+| Presses "Stop These Emails" in the footer | `commons.ae/email/` opens in their language, with **Stop These Emails**, "Get This Weekly Instead" and the other language. Nothing changes until they press. Then `jc_digest_link` The link also says the language and Daily or Weekly: `/email/#<code>-<stop, weekly or lang>-<en or ar>-<daily or weekly>` (b2), so the page needs no call to know them |
 | Presses the mail app's Unsubscribe | Resend records it at once and sends no more. Resend's message then turns the digest off in Commons |
 | Resend's message is lost | Resend still sends nothing. The app says On until the weekly pass corrects it |
 
