@@ -1,5 +1,5 @@
 # DIG-b3: contract: the code email, telling the owner, and the health check
-Status: intent check PASS 2026-12-30, built the same day; the points of three rounds of three reviews fixed the same day (0 critical, 0 high; `docs/qa/dig-b3-review-2026-12-30.md`), with the rules they changed under "Re-agreed" below. Nothing is live. Open: the live step (rows 19 and 20, `DIG-b3-go-live.md`); its results go into the review, not into this file.
+Status: intent check PASS 2026-12-30, built the same day; the points of three rounds of three reviews fixed the same day (0 critical, 0 high; `docs/qa/dig-b3-review-2026-12-30.md`), with the rules they changed under "Re-agreed" below. Nothing is live. Open: Zeeshan's answer to the weaker rules (list under "Re-agreed"); the live step (rows 19 and 20, `DIG-b3-go-live.md`); its results go into the review, not into this file.
 Plan: `docs/plans/DIG-b-plan.md`, slice b3 (sections 3, 5, 6). It builds the email with the 6-digit code, one phone notification to the platform owner when the digest needs a look, and a health check that doesn't depend on the sender. **No digest can be sent by anything here. No code email can go out on live yet either: the digest is off in every community, no screen asks for a code (DIG-c), and the key at Resend comes with b4. The hold isn't touched.**
 
 Zeeshan's words:
@@ -28,7 +28,7 @@ The answers are built here; the screen with these words is DIG-c.
 | No answer, a fault at Resend, or codes are stopped | `failed` | "That didn't work. Try again later." |
 
 ## What the owner reads
-Title: "Commons". One alarm: "The digest needs a look: everyone is on hold after 2 spam reports." Several: the most serious one, a hold first, then "and 2 more". Arabic on a phone set to Arabic.
+Title: "Commons". One alarm: "The digest needs a look: everyone is on hold after 2 spam reports." Several: the most serious one, a hold first, then "And 2 more to look at." Arabic on a phone set to Arabic.
 
 | Alarm | After "The digest needs a look:" | Written by |
 |---|---|---|
@@ -77,7 +77,7 @@ Rows 1 to 18 and 21 are proved on the Mac, the rehearsal copy and GitHub. Rows 1
 | Row | Change | Against what was agreed |
 |---|---|---|
 | 2 | One mailbox is one address: +tag, and at Gmail dots and `googlemail.com`. 5 codes in 24 hours for a home, 10 for all accounts without a home | Tighter. Two side effects: the limit is looked at again when the code is made, so a sixth person of a home who asks at the same time may see "sending" or "tomorrow morning" and then "failed"; and **somebody could use up the 10 for everyone else without a home, for a day** |
-| 2 | The proof reads the lock from the function's source, and says that two real sessions aren't tested | Equivalent; the limit of the proof is now said |
+| 2 | "Two starts at once make one send" (`tests/email/`) is no longer named as proof. The lock is read from the function's source, and the row says that two real sessions aren't tested | **Weaker proof, same check.** The test's pretend database hands each wish out once by itself, so it could never prove this |
 | 5 | No call for a wish asked for again, none within 5 seconds of the last | **"At once" is a little weaker:** a wish made in those seconds can wait up to a minute for the job. Tighter against someone who makes us call all the time |
 | 6 | A count from before 00:00 UTC no longer stops the new day | Equivalent: what the row meant |
 | 8 | Codes stop on 3 different **accounts** in 24 hours or 6 in 30 days, no longer on 3 or 6 emails. An account with 2 returned codes gets no more. The owner can lift both | Tighter against one account: it can't stop codes alone with emails that come back. **Weaker for our standing at Resend:** up to 5 accounts with 2 each, so about 10 returned codes a month (a few more if they were already on their way), don't stop codes, where 6 did before. The limit there is 4% of what is sent, which 10 can exceed while little is sent. The owner is told at each account's second. **Returned codes matched to no account count as one however many there are, and raise no alarm** |
@@ -85,7 +85,21 @@ Rows 1 to 18 and 21 are proved on the Mac, the rehearsal copy and GitHub. Rows 1
 | 10 | A 403 not in Resend's form is one person's failure; a refusal that can't be written down still gives an alarm | The first is weaker on purpose (it held everyone for a page that isn't Resend's), the second tighter |
 | 13 | A notification that ran out no longer blocks the next, unless it is being sent | Tighter |
 | 14 | The alarm is always sent alone | Tighter |
+| 15 | Re-agreed (self) 2026-12-30: the Proof cell gained "That it doesn't wait for a run that is starting is read from the source, not tried" (`s92` J187) | **Weaker proof, same check.** Trying it needs two database sessions at once, which the rehearsal doesn't have |
 | 21 | "No person" was agreed for a returned code email. It now has a fingerprint of the account, a reported one too; one more row per home. **Commons can match these to an account,** and they stay for their time after Off and after the account is deleted | **Weaker for privacy, by a little,** and needed for rows 2 and 8. In the lines for P3 |
+
+### Weaker than agreed: waiting for Zeeshan's answer
+One line each; the full text is in the table above.
+
+| Row | What is weaker | Zeeshan's answer |
+|---|---|---|
+| 2 | Proof only: two people or two starts at the very same moment aren't tested, only read from the source. In use: a sixth person of a home may see "sending" or "tomorrow morning", then "failed"; somebody can use up the 10 codes a day for everyone without a home | |
+| 5 | A code can take up to a minute longer when the sender was called in the 5 seconds before | |
+| 8 | About 10 returned codes a month, from up to 5 accounts, don't stop codes, where 6 did. Resend's limit is 4% of what is sent | |
+| 9 | A reported code no longer counts towards holding the digest for everyone. After one report, codes go again after 24 hours, while Resend still counts it | |
+| 10 | A 403 that isn't in Resend's own form no longer holds everyone; it is one failed code, with an alarm | |
+| 15 | Proof only: that the watch doesn't wait for a run that is starting is read from the source, not tried | |
+| 21 | A returned or reported code is kept with a fingerprint that Commons can match to an account, 32 days, also after Off or a deleted account | |
 
 **As built, 2026-12-30.** What the text above doesn't say:
 - Row 14: several alarms read "…after 2 spam reports. And 2 more to look at.", because "and 2 more" straight after a number could mean two more reports. The reason for a refusal stands in brackets. Alarms of one kind that its number already covers aren't counted again in "more".

@@ -68,6 +68,20 @@ The database, security and code reviews of `f79eace9` approve it: 0 critical, 0 
 
 The migration, the undo and the SQL tests are unchanged since `f79eace9`, so its rehearsal stands.
 
+**Code review of `6d3b395d`,** which holds these fixes: 0 critical, 0 high.
+
+| # | Finding | Severity | Outcome |
+|---|---|---|---|
+| | `report` followed by `reports`, both untold, reads "2 spam reports. And 1 more to look at.", although the 1 is in the 2 | Low | **Accepted until b4.** It can't happen before the digest sends. In `DIG-b-plan.md` as a duty of b4, with that pair in the push test |
+
+## Evaluator
+**Round 1, interim,** 2026-12-30, head `6d3b395d`, contract blob `ba627d30`: PASS 12, FAIL 1, HUMAN 8.
+- FAIL, row 15, paperwork: its Proof cell had gained a sentence (one part is read from the source, not tried) without a "Re-agreed" line. **Fixed:** the line is there, as weaker proof for the same check.
+- HUMAN: among them the rules that are weaker than agreed and need Zeeshan's answer. They now stand in one list in the contract, "Weaker than agreed", with the answers still empty.
+- Also corrected: row 2's change of proof is called weaker, not equivalent; "And 2 more to look at." reads the same in the contract as on the phone.
+
+Documents only were changed after this round: no code, SQL or test.
+
 # Proof
 - Each fix taken out again, one at a time. Round 1: 16 in the database, 4 in the functions. Round 2: 38 in the database (28 against round 2's rules, 10 of round 1's again), and the new words in the push sender. The new checks failed every time.
 - Rehearsal on the copy, on `main` at `2ac8f902`: 8,987 checks, REHEARSAL PASS.
