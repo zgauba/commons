@@ -31,8 +31,8 @@ Object.assign(JC_STRINGS.en, {
     ca_pw_dz: "Hide this page. Only coordinators will see it, and you can show it again later.",
     ca_pw_dz_hidden: "Only coordinators can see this page.",
     ca_pw_pin_help: "Move the map until the pin sits on the place. Directions lead there.",
-    ca_pw_rows_help: "A row is a name, a line, and up to two buttons (Call · Email · Directions · Link). Use rows for contacts and places. For WhatsApp, choose Link and type https://wa.me/ and the number with its country code, digits only.",
-    ca_pw_rich_help: "Write one step per line, then select them and use the buttons for bullets or numbers. The preview shows how the page will look.",
+    ca_pw_rows_help: "A row is a name, a line, and up to two buttons (Call · Email · Directions · Link).\nUse rows for contacts and places.\nFor WhatsApp, choose Link and type https://wa.me/ and the number with its country code, digits only.",
+    ca_pw_rich_help: "Write one step per line, then select them and use the buttons for bullets or numbers.\nThe preview shows how the page will look.",
     adm_log_cat_protocol_save: "Cats protocol saved",
     adm_log_cat_protocol_hide: "Cats protocol hidden"
 });
@@ -67,8 +67,8 @@ Object.assign(JC_STRINGS.ar, {
     ca_pw_dz: "أخفِ هذه الصفحة. لن يراها إلا المنسّقون، ويمكنك إظهارها لاحقاً.",
     ca_pw_dz_hidden: "لا يرى هذه الصفحة إلا المنسّقون.",
     ca_pw_pin_help: "حرّك الخريطة حتى يقع الدبوس على المكان. توصل الاتجاهات إليه.",
-    ca_pw_rows_help: "الصف اسم وسطر وحتى زرّين (اتصال · بريد · اتجاهات · رابط). استخدم الصفوف لجهات الاتصال والأماكن. لإضافة واتساب، اختر «رابط» واكتب \u2066https://wa.me/\u2069 ثم الرقم مع رمز الدولة، أرقاماً فقط.",
-    ca_pw_rich_help: "اكتب كل خطوة في سطر، ثم حدّد الخطوات واستخدم زر النقاط أو الأرقام. تُظهر المعاينة شكل الصفحة.",
+    ca_pw_rows_help: "الصف اسم وسطر وحتى زرّين (اتصال · بريد · اتجاهات · رابط).\nاستخدم الصفوف لجهات الاتصال والأماكن.\nلإضافة واتساب، اختر «رابط» واكتب \u2066https://wa.me/\u2069 ثم الرقم مع رمز الدولة، أرقاماً فقط.",
+    ca_pw_rich_help: "اكتب كل خطوة في سطر، ثم حدّد الخطوات واستخدم زر النقاط أو الأرقام.\nتُظهر المعاينة شكل الصفحة.",
     adm_log_cat_protocol_save: "حُفظت صفحة إرشادات للقطط",
     adm_log_cat_protocol_hide: "أُخفيت صفحة إرشادات للقطط"
 });

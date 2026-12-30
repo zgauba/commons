@@ -241,6 +241,7 @@ test("Protocols: a coordinator writes a page", async ({ page }) => {
   await expect(page.locator("#ciAud legend")).toContainText("Who can read this page?");
   await expect(page.locator("#ciAud label")).toHaveText(["Everyone", "Programme Only"]);
   await expect(page.locator('input[name="ciAud"]:checked')).toHaveCount(0);
+  await expect(page.locator("#ciForm ul.help li")).toHaveCount(5);   // how to write a page and its rows: bullets
   await ours();
   await lang.click();
   await expect(page.locator("#ciPrivacy li")).toHaveText(NOTE.ar);

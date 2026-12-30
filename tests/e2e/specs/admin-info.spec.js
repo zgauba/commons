@@ -388,18 +388,20 @@ for (const [what, act, kept] of [
   }, true],
   ["nothing changed", async () => {}, false],
 ]) test(`a new version of the app while a page is written: ${what} → ${kept ? "the banner, no reload" : "it reloads"}`, async ({ page }) => {
-  await page.addInitScript(() => { window.JC_UPDATE_MS = 300; });
-  await openInfo(page, infoAdminBackend());
-  await page.locator("#ciAdd").click();
-  await act(page);
   let polls = 0, deployed = false, loads = 0;
-  page.on("load", () => { loads++; });
+  // in place before the page opens: its first check is the version every later one is compared with
   await page.route("**/admin/info.js", (route) => {
     if (route.request().method() !== "HEAD") return route.fallback();
     polls++;
     return route.fulfill({ status: 200, headers: { etag: deployed ? '"v2"' : '"v1"' }, body: "" });
   });
-  await expect.poll(() => polls).toBeGreaterThanOrEqual(3);                 // this version is the one it compares with
+  await page.addInitScript(() => { window.JC_UPDATE_MS = 300; });
+  await openInfo(page, infoAdminBackend());
+  await page.locator("#ciAdd").click();
+  await act(page);
+  page.on("load", () => { loads++; });
+  await expect.poll(() => polls, { timeout: 10000 }).toBeGreaterThanOrEqual(2);   // the first check is over
+  await expect(page.locator("#jcUpdate")).toHaveCount(0);
   loads = 0; deployed = true;
   if (!kept) { await expect.poll(() => loads).toBeGreaterThan(0); return; }
   await expect(page.locator("#jcUpdate")).toBeVisible();

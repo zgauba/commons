@@ -19,7 +19,7 @@
         onList(list): the pages, each time they change here,
         already: a word key. Set: after an add with no answer, the next Save first asks for the list, and says this
              instead of adding a page that did get saved }
-   privacy() may be a list of lines: they are drawn as bullets.
+   privacy() may be a list of lines: they are drawn as bullets. So is a help text with line breaks in it.
    Needs api.js, blocks.js, map.js, nav.js and rich.js; the words are strings/r6.js (adm_ci_…, cm_updated),
    frm.js (frm_ci), admin.js (adm_ad_retry), events.js (ev_cancel) and strings.js (rich_help, working).
    ci = { list | null, err, busy, ed }: ed is the open draft, kept as it is typed (a language switch or a row opening
@@ -31,6 +31,12 @@ var CI_REQ = '<span class="req" aria-hidden="true">*</span>';   /* needed before
 function jcInfoEditor(o){ ciO = o; }
 /* a word that may be another one for these pages */
 function ciWord(k){ return ciO.words && ciO.words[k] || k; }
+/* a help text; one written as several lines is drawn as bullets (none of Info's is) */
+function ciHelpHtml(k){
+  var t = jcT(ciWord(k)).split("\n");
+  return t.length > 1 ? '<ul class="help helplist">' + t.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join("") + '</ul>'
+    : '<p class="help">' + esc(t[0]) + '</p>';
+}
 function ciListed(){ if (ciO.onList && ci && ci.list) ciO.onList(ci.list); }
 /* something on the page was changed: from now on an app update shows its banner instead of reloading (update.js).
    Asked for by name, because a redraw writes what was typed as each box's own text, and then no box looks edited */
@@ -255,8 +261,8 @@ function jcInfoEdPage(){
       '<div class="richpreview" id="ciPrevEn" dir="ltr" hidden></div>' +
       '<label>' + esc(jcT("adm_ci_body_ar")) + '<textarea id="ci_body_ar" maxlength="4000" dir="rtl"></textarea></label>' +
       '<div class="richpreview" id="ciPrevAr" dir="rtl" hidden></div>' +
-      '<p class="help">' + esc(jcT(ciWord("rich_help"))) + '</p>' +
-      '<fieldset><legend>' + esc(jcT("adm_ci_rows")) + '</legend><p class="help">' + esc(jcT(ciWord("adm_ci_rows_help"))) + '</p>' +
+      ciHelpHtml("rich_help") +
+      '<fieldset><legend>' + esc(jcT("adm_ci_rows")) + '</legend>' + ciHelpHtml("adm_ci_rows_help") +
         (ed.rows.length ? '<ul class="bklist" id="ciRows">' + ed.rows.map(ciRowHtml).join("") + '</ul>' : '') +
         '<button class="btn ghost" type="button" id="ciRowAdd"' + (full ? ' disabled' : '') + '>' + esc(jcT("adm_ci_row_add")) + '</button>' +
         (full ? '<p class="help">' + esc(jcFmt("adm_ci_rows_full", { n: CI_MAX_ROWS })) + '</p>' : '') +

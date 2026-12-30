@@ -92,7 +92,7 @@ test("every English button label is Title Case", { tag: "@nobrowser" }, () => {
 // docs/plans/OLB-contract.md rows 5 and 6. A button may carry smaller text under its name (small, .meta, a kind's
 // description): that may wrap, the name may not.
 const buttonFaults = (width) => {
-  const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo, #ptSight bdi";   // a cat's or pet's name, a listing's title, an organizer's own answer: may end in "…", never spill
+  const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo, #ptSight bdi, #caPro .nm";   // a cat's or pet's name, a listing's title, an organizer's own answer, a protocol page's name (CC-8c): may end in "…", never spill
   // whole names on as many lines as they need, never "…", cut off or spilling: an event in Our Year (RB3-h1); a village on its tile, for wide fonts (RB3-h2)
   const WRAPS = "#history b, .villages b";
   // a line that folds a list (details.fold, RB3-i) is measured like a button; it has no nowrap of its own, so only a real break counts
