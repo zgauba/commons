@@ -1,8 +1,8 @@
 # DIG-b3 review: the code email, telling the owner, the health check
 
-Contract: `docs/plans/DIG-b3-contract.md`. Tier: data. Two rounds on 2026-12-30, each with a database, a security and a code review; nothing was live. Round 1 read `7b688223`, round 2 read `3a61c991`. **0 critical and 0 high in both.** The round 1 tables were compared by all three reviewers with their own reports.
+Contract: `docs/plans/DIG-b3-contract.md`. Tier: data. Three rounds on 2026-12-30, each with a database, a security and a code review; nothing was live. Round 1 read `7b688223`, round 2 `3a61c991`, round 3 `f79eace9`. **0 critical and 0 high in all three.** The round 1 tables were compared by all three reviewers with their own reports.
 
-None of the rules changed here was decided by Zeeshan in their own words; all were "Decided (Claude)". What each change does to the agreed rows: "Re-agreed" in the contract. The coordinator has told Zeeshan about the rule for reported codes and its downside.
+None of the rules changed here was decided by Zeeshan in their own words; all were "Decided (Claude)". What each change does to the agreed rows: "Re-agreed" in the contract. Zeeshan was told on 2026-12-30 about the 24-hour rule for reported codes (row 9) and its downside, and has not answered yet.
 
 # Round 1
 
@@ -46,25 +46,36 @@ None of the rules changed here was decided by Zeeshan in their own words; all we
 For later slices, written into `DIG-b-plan.md`: b4 proves the tag's shape and the look-up's 200 for a blocked address; DIG-c takes the word for the morning from the date.
 
 # Round 2
-0 critical, 0 high, 3 medium; the rest low or about documents.
+Open in this round: security 0 critical, 0 high, 2 medium, 4 low; database 0, 0, 1 medium, 1 low; code 0, 0, 0 medium, 3 low (1 new, 2 accepted in round 1). The table names the ones with an outcome of their own; the other lows were about the documents (last row).
 
 | # | Review | Finding | Severity | Outcome |
 |---|---|---|---|---|
 | N1 | Database | Counting an account once let it send about 90 codes a month to dead addresses, with no stop and no alarm, against Resend's 4% | Medium | **Fixed.** Every returned code is kept. Codes stop on 3 different accounts in 24 hours or 6 in 30 days; an account with 2 gets no more, and the owner is told once (`code_account`). `s92` J126, J127, J135 to J139, J230 to J235. **Left over:** up to 5 accounts with 2 each don't stop codes; those nobody can be matched to never do alone |
-| O1 | Security | One report stopped sign-ups for a month | Medium | **Fixed.** One report stops codes for 24 hours, two accounts' until lifted or for 30 days; whoever reported gets no more for 30 days. `s92` J225 to J229, J236 to J240. **Left over:** codes go again while Resend still counts the report |
+| O1 | Security | One report stopped sign-ups for a month | Medium | **Fixed.** One report stops codes for 24 hours, two accounts' until lifted or for 30 days; whoever reported gets no more for 30 days. `s92` J225 to J229, J236 to J240. **Left over:** codes go again while Resend still counts the report. One person with two accounts can still cause the long stop; it raises an alarm and can be lifted |
 | O2 | Security | Daily limits: Gmail's dots and second domain; accounts without a home had no shared limit | Medium | **Fixed.** `s92` J64, J86. **Left over:** somebody can use up the 10 codes for everyone else without a home, for a day |
 | O4 | Security | `jc_digest_code_done` took the day's row before the `code_lost` lock, the job the other way round | Low | **Fixed.** The alarm comes first; `codes_full` stays where it was. `s92` J87, by source text: two sessions at once are not tested |
 | | Code | An alarm whose row runs out while it is being sent could go out twice | Low | **Fixed.** A row claimed in the last 10 minutes is still on its way. `s92` J177 corrected, J178 |
 | | All | Privacy lines and "no person", the "Re-agreed" table, row 2's and J187's proof, the tag's shape for b4, what isn't cleared while the watch is off, this file | | **Fixed** |
 
+# Round 3
+The database, security and code reviews of `f79eace9` approve it: 0 critical, 0 high, 0 medium. Database: no open findings.
+
+| # | Review | Finding | Severity | Outcome |
+|---|---|---|---|---|
+| F1 | Security | Help doesn't say that an account gets no codes for 30 days after two that came back or one reported; "Check your address" is wrong for someone whose address is fine | Low | **Fixed** in the contract and the H1 line. Separate words are noted for DIG-c in `DIG-b-plan.md` |
+| F2 | Security | "People" where accounts are counted: one person can have two | Low | **Fixed** in the alarm, English and Arabic, and in the contract. The left-over is added to O1 above |
+| | Code | Two waiting `code_report` alarms read "2 … And 1 more to look at", though the 1 is already in the 2 | Low | **Fixed.** Alarms that the number in the words already covers aren't counted again. Two of a kind without a number still are, because the second is another account's. `push.test.mjs`, one new test, which fails on `f79eace9` |
+
+The migration, the undo and the SQL tests are unchanged since `f79eace9`, so its rehearsal stands.
+
 # Proof
 - Each fix taken out again, one at a time. Round 1: 16 in the database, 4 in the functions. Round 2: 38 in the database (28 against round 2's rules, 10 of round 1's again), and the new words in the push sender. The new checks failed every time.
 - Rehearsal on the copy, on `main` at `2ac8f902`: 8,987 checks, REHEARSAL PASS.
 - The undo, with wishes, alarms, requests, returned and reported emails and queued notifications in place: the same structure as before, 2,379 lines, no difference. `main`'s own suite passes after it, 8,614 checks.
-- `tests/email` 57 and `tests/push` 23 tests pass.
+- `tests/email` 57 and `tests/push` 24 tests pass.
 
 # Pictures
-`docs/qa/dig-b3/`: English and Arabic, light and dark, 320 and 390 px, looked at on 2026-12-30. The email didn't change after that. Both were sent to Zeeshan on 2026-12-30; their answer is still open.
+`docs/qa/dig-b3/`: English and Arabic, light and dark, 320 and 390 px, looked at on 2026-12-30. The email didn't change after that. Both were sent to Zeeshan on 2026-12-30; their answer is still open, and the merge doesn't wait for it.
 
 # Still open
 Zeeshan's answer to the pictures, and rows 19 and 20 of the contract, the live step: `docs/plans/DIG-b3-go-live.md`.

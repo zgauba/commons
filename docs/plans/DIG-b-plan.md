@@ -58,7 +58,7 @@ One contract each, one at a time, in this order: stopping works before anything 
 - A reported code email arrives as `code_reported` and stops codes for everyone, for a day; a second account's within 30 days until lifted; `jc_private.digest_codes_resume()` lifts that. Resend counts reports for the whole account.
 - A refusal while the hold set by hand is on: lifting both and setting the hold by hand again is one line, in `DIG-b3-go-live.md`.
 
-**For DIG-c, from b3:** `jc_digest_code_ask()` and the `code` in `jc_digest_get()`, with the words for each answer in `DIG-b3-contract.md`. For `morning`, take the word from the date in the answer: a code asked for after midnight can come the same day, so never a fixed "tomorrow". App Health also shows **when Resend last accepted an email** (`DIG-plan.md` section 12); nothing records that yet, so DIG-c adds it.
+**For DIG-c, from b3:** `jc_digest_code_ask()` and the `code` in `jc_digest_get()`, with the words for each answer in `DIG-b3-contract.md`. For `morning`, take the word from the date in the answer: a code asked for after midnight can come the same day, so never a fixed "tomorrow". `blocked` also comes when two codes to the account came back or it reported one: consider separate words for that case, because "Check your address" is wrong for someone whose address is fine; the answer would then have to tell the two apart. App Health also shows **when Resend last accepted an email** (`DIG-plan.md` section 12); nothing records that yet, so DIG-c adds it.
 
 Decided (Claude): the `/email/` page moves from DIG-c to b2. The first email Zeeshan sees should have a stop link he can press.
 
