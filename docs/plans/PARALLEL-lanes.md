@@ -133,6 +133,16 @@ FRM-d and RCN-b, after RCN-a is live (both add to `landing.js`: integrated one a
 `data-jc-prompt` attribute on `<html>` (set while the re-consent prompt is open). FRM-b, FRM-c and FRM-d each append a
 section to `docs/plans/FRM-plan.md`: merged by hand at integration.
 
+## Lanes (batch 7, set 2026-12-30)
+| ID | Feature | Worktree branch | Migration version |
+|---|---|---|---|
+| DIG-b2 | Stopping the digest: Resend's messages, the footer link, the `/email/` page (`docs/plans/DIG-b-plan.md`) | `feat/dig-b2-stopping` | `20261230120000` (SQL slice `s89`) |
+| RB3-g | Community Cats redesign (`docs/plans/RB3-stage-3-plan.md`); the only lane that may change shared CSS | `feat/rb3-g-cats` | none (app only) |
+| RJR | Repeated requests to join the same full home (ROADMAP) | `fix/rjr-repeat-join-requests` | `20261230140000` (SQL slice `s90`) |
+
+No marker blocks: the lanes share no protected file they add to. Lines for `ROADMAP.md` and `architecture.md` go in each
+lane's shared-changes file. One local browser run, one rehearsal and one live apply at a time.
+
 ## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
 Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
 

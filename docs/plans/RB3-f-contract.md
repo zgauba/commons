@@ -1,5 +1,5 @@
 # RB3-f — contract: the redesigned Pets screens
-Status: agreed 2026-12-30 (intent check PASS before any code); built; waiting for Zeeshan's "merge"
+Status: agreed 2026-12-30 (intent check PASS before any code); merged and live 2026-12-30 (#265)
 Plan: `docs/plans/RB3-stage-3-plan.md`, slice f (§3 "Pets" and "A pet", §4, §6, §7). App only: no database, sign-in or permission change. Built on main after slice e (Marketplace).
 
 Zeeshan's words:
@@ -26,7 +26,7 @@ Zeeshan's words:
 | 12 | The rules are written down, and Help is listed for launch, not edited | `docs/design.md`; a line in `LAUNCH-legal-help.md`; no diff in `commons/help/` or `commons/legal/`; the `?` tests unchanged | Pass (local): `docs/design.md`; H9 in `LAUNCH-legal-help.md`; no diff in help or legal |
 | 13 | Nothing else breaks | The affected specs once on the Mac, then GitHub's full `e2e` and `e2e-webkit` on the PR; `design-guard` passes with no new line in its baseline | Pass: local part passed (counts in the review); GitHub run 52670970194 at `d7d10ce1`: `e2e` 2,584 and `e2e-webkit` 2,493 passed, 0 failed |
 | 14 | **Zeeshan has seen the pictures and accepted them before anything goes live.** Before beside after, 320 and 390 px, English and Arabic, dark and light: Pets, My Pets, a missing pet, a pet at home | Sheets in `docs/qa/rb3-f/`, looked at one by one, sent to him; his typed word or pick, quoted in the review (HUMAN) | Pass: 7 sheets sent; Zeeshan, 2026-12-30, to "Are you happy with the Pets pictures?": "1. Yes". His "merge" is asked for separately |
-| 15 | Post-merge: commons.ae shows the new screens | The changed files on commons.ae match the merge | After the merge |
+| 15 | Post-merge: commons.ae shows the new screens | The changed files on commons.ae match the merge | Pass: 2026-12-30, all 5 changed files on commons.ae are the same as in merge `fc2ee9a3` |
 
 Decided (Claude): the search box and the full-red outline stay, though the mockup has no search and a pale outline (plan §3 "Keep", Q2).
 Decided (Claude): "Pet" leaves the line on missing cards and in the heading when the home is there: every animal here is a pet, so the word only takes room.

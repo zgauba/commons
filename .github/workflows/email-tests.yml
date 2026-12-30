@@ -1,0 +1,42 @@
+# Digest email tests (DIG-b1 row 17, 2026-12-30): runs tests/email on every PR that touches the digest's file, its tests,
+# or anything in the repo they are compared with: the push texts, the migrations (each kind the database can send
+# needs its sentence), the email's pictures and My Home's "Choose What's In It" address.
+# No live service and nothing is sent: a pretend Resend stands in, and `node --test` never starts send.mjs. No secrets.
+# Not a required check in branch protection (path-filtered: GitHub would wait forever on PRs that don't start it);
+# merge-check requires it through required_checks_when in .claude/auto-merge.json, which reads the paths list below.
+name: Email tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/commons/functions/jc-email-*/**"
+      - "supabase/commons/functions/jc-push-send/push.ts"
+      - "supabase/commons/migrations/**"
+      - "commons/assets/email/**"
+      - "commons/home/home.js"
+      - "tests/email/**"
+      - ".github/workflows/email-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: email-tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  email-tests:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: tests/email
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 24
+      - run: node --test
