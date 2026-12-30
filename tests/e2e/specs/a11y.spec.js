@@ -64,7 +64,7 @@ for (const lang of ["en", "ar"]) {
 
 // LGT-c: every section, each scanned in dark and in light (axe.js): its main screen in both languages, the rest in English.
 // Event looks have their own scans (theme-looks.spec.js); screens in the list above aren't repeated in the language they have there.
-const SECTIONS = ["front-door", "home", "home-cards", "home-quiet", "events", "events-cards", "bookings", "bookings-cards", "court-day", "court-early", "court-over", "pets", "cats", "marketplace", "market-listing", "market-mine", "borrow", "borrow-item", "community", "my-home", "account", "organizer", "help", "privacy"];
+const SECTIONS = ["front-door", "home", "home-cards", "home-quiet", "events", "events-cards", "bookings", "bookings-cards", "court-day", "court-early", "court-over", "pets", "pets-cards", "pet-missing-new", "cats", "marketplace", "market-listing", "market-mine", "borrow", "borrow-item", "community", "my-home", "account", "organizer", "help", "privacy"];
 const ABOVE = ["front-door", "home", "events", "event", "my-home", "my-home-app", "app-notifications", "app-bar", "app-feedback", "account", "organizer", "organizer-banner", "organizer-community"];
 for (const lang of ["en", "ar"]) for (const row of ALL_SCREENS) {
   const name = row[0];

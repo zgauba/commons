@@ -172,8 +172,8 @@ test("About tab: breed, sex · neutered, age, size and the family's words; a pet
     { id: ID(25), kind: "owned", species: "dog", name: "Plain", home: V40, description: "Brown collar" },
   ] });
   await open(page, b, { q: "?pet=" + ID(20) });
-  await expect(page.locator("#ptFacts dt")).toHaveText(["Breed", "Sex", "Age", "Size", "Lives at", "Microchipped"]);
-  await expect(page.locator("#ptFacts dd")).toHaveText(["Saluki", "Male · Neutered", "About 4 years old", "Large", "Home 12 · Ain Al Maha", "No or not known"]);
+  await expect(page.locator("#ptFacts dt")).toHaveText(["Breed", "Sex", "Age", "Size", "Microchipped"]);
+  await expect(page.locator("#ptFacts dd")).toHaveText(["Saluki", "Male · Neutered", "About 4 years old", "Large", "No or not known"]);
   await expect(page.locator("h2.group", { hasText: "In their family's words" })).toBeVisible();
   await expect(page.locator("#ptWords .meta")).toHaveText(["Known for…", "Favourite spot in Jubail…"]);
   await expect(page.locator("#ptWords li > div[dir=auto]")).toHaveText(words.map((w) => w.t));
@@ -190,7 +190,7 @@ test("About tab: breed, sex · neutered, age, size and the family's words; a pet
   expect(await row(ID(24), "Sex")).toEqual(["Female · Not spayed"]);
   expect(await row(ID(24), "Size")).toEqual([]);                          // no size for a rabbit
   await page.goto("pets/?pet=" + ID(25));
-  await expect(page.locator("#ptFacts dt")).toHaveText(["Lives at", "Microchipped"]);
+  await expect(page.locator("#ptFacts dt")).toHaveText(["Microchipped"]);
   await expect(page.locator("#ptDesc")).toHaveText("Brown collar");
   await expect(page.locator("#ptWords")).toHaveCount(0);
   await expect(page.locator("#view")).not.toContainText("In their family's words");
@@ -228,7 +228,7 @@ test("Arabic mid-edit keeps every typed value; the form and About read right to 
   await expect.poll(() => (lastCall(calls, "jc_pet_save") || {}).args).toEqual({ p_pet: ID(20), p_fields: Object.assign({}, BASE, {
     breed: "Saluki", sex: "female", sterilised: "no", birth_year: 2023, birth_month: null, birth_day: null, size: "small",
     prompts: [{ k: "anything_for", t: "Cheese" }] }) });
-  await expect(page.locator("#ptFacts dt")).toHaveText(["السلالة", "الجنس", "العمر", "الحجم", "يعيش في", "شريحة تعريف"]);
+  await expect(page.locator("#ptFacts dt")).toHaveText(["السلالة", "الجنس", "العمر", "الحجم", "شريحة تعريف"]);
   await expect(page.locator("#ptFacts dd").nth(1)).toHaveText("أنثى · غير معقّمة");
   await expect(page.locator("#ptWords .meta")).toHaveText(["يفعل أي شيء من أجل…"]);
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pv2-about-ar.png", fullPage: true });
@@ -278,7 +278,7 @@ test("a mistaken age pill keeps the saved age; un-pressing clears it; cleared br
   await expect(page.locator("#msg")).toHaveText("Saved.");
   expect(lastCall(calls, "jc_pet_save").args).toEqual({ p_pet: ID(20), p_fields: Object.assign({}, BASE,
     { breed: null, size: null, birth_year: null, birth_month: null, birth_day: null, prompts: [] }) });
-  await expect(page.locator("#ptFacts dt")).toHaveText(["Lives at", "Microchipped"]);
+  await expect(page.locator("#ptFacts dt")).toHaveText(["Microchipped"]);
   // a birthday before 1990 is refused before sending
   await page.locator("#ptEdit").click();
   await page.locator('#ptAge [data-v="exact"]').click();
