@@ -100,3 +100,10 @@ In `docs/qa/dig-b2/`: `390-` and `320-`, `dark-` and `light-`, `en` and `ar`, ei
 **Zeeshan's word, from the question box on 2026-12-30:**
 - The page as in the pictures, with its new words: "Accept as shown (Recommended)".
 - After a press that worked, only the result and no other buttons; for a second change the reader opens a link in the email again: "Yes, keep it simple (Recommended)".
+
+## Going live, 2026-12-30 (steps of `docs/plans/DIG-b2-go-live.md`)
+| Step | Result |
+|---|---|
+| 1. Before, 08:54 UTC | `COMPARISON PASS` without the migration: 2338 the same, 26 known, 0 unexplained. Held, 0 communities on, 0 readers, 0 contacts, 0 events, 0 runs, 1 alarm |
+| 2. Migration, 08:58 UTC | Applied with its history row. `COMPARISON PASS`: 2341 the same, 26 known, 0 unexplained. The new functions can be called by the server only. Counts unchanged. Security advisors: the same five kinds as before |
+| 3. Functions, 08:59 UTC | `jc-email-link` and `jc-email-hook` ACTIVE, `verify_jwt` false. Deployed with Supabase's CLI from the repo's files, not the connector, so nothing was retyped; downloaded again, all four files the same. A made-up code: `{"ok":false}` 200. Opened in a browser: 405. The browser's own check from commons.ae: 204. An unsigned message to the webhook: 401. Counts unchanged |
