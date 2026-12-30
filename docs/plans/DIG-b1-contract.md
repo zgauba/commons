@@ -35,6 +35,8 @@ Zeeshan's words:
 | 16 | Nothing else changes: no function deployed, no migration, no timer; the hold and the switch are untouched; no app screen changes | `git diff origin/main`: under `commons/` only new files in `assets/email/`; nothing under `migrations/`; no `index.ts` in the new function folder; read-only check on live: held, off everywhere | |
 | 17 | Post-merge: `tests/email/` runs on GitHub on every PR that touches the digest's file, its tests or the push texts it is compared with, and merge-check requires it there. b1 isn't reported as finished before this is live | The new job, in the shape of `push-tests.yml`, in its own small PR with Zeeshan's word; a throwaway PR with one wrong sentence turns it red | |
 
+Re-agreed 2026-12-30 (self): #10: 7 of the 8 section icons are new files. The eighth, Organizer Tools, is `icon-tools.png`, one of the three existing pictures the same row says not to change. All 8 are tested.
+
 Decided (Claude): the email shows the date but not the community's name, though the design has "Jubail Island · Monday 11 January": the hand-over doesn't carry the name. The footer has the address line.
 Decided (Claude): no greeting by name, as `DIG-plan.md` section 4 says, though the design has "Good morning, Sara". Details the database doesn't hand over (village, reason, breed) are left out too.
 Decided (Claude): one link in each line, as in the design. Only "sign-ups are open" gets a filled button.
