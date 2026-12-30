@@ -1,6 +1,6 @@
 # DIG-b2: lines for shared files
 
-**For Zeeshan's review; none of the open ones is applied.** Line numbers are those of `main` at `b4b2ebd7`. ⟨…⟩ is filled in from the live steps (`DIG-b2-go-live.md`). Every open change adds words or replaces the words shown; nothing else on those lines changes.
+**Applied 2026-12-30, after the live steps** (Zeeshan, question box: "Yes, apply them (Recommended)"). Line numbers are those of `main` at `b4b2ebd7`. ⟨…⟩ is filled in from the live steps (`DIG-b2-go-live.md`). Every open change adds words or replaces the words shown; nothing else on those lines changes.
 
 ## Already done
 | What | How |

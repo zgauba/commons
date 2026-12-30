@@ -107,3 +107,19 @@ In `docs/qa/dig-b2/`: `390-` and `320-`, `dark-` and `light-`, `en` and `ar`, ei
 | 1. Before, 08:54 UTC | `COMPARISON PASS` without the migration: 2338 the same, 26 known, 0 unexplained. Held, 0 communities on, 0 readers, 0 contacts, 0 events, 0 runs, 1 alarm |
 | 2. Migration, 08:58 UTC | Applied with its history row. `COMPARISON PASS`: 2341 the same, 26 known, 0 unexplained. The new functions can be called by the server only. Counts unchanged. Security advisors: the same five kinds as before |
 | 3. Functions, 08:59 UTC | `jc-email-link` and `jc-email-hook` ACTIVE, `verify_jwt` false. Deployed with Supabase's CLI from the repo's files, not the connector, so nothing was retyped; downloaded again, all four files the same. A made-up code: `{"ok":false}` 200. Opened in a browser: 405. The browser's own check from commons.ae: 204. An unsigned message to the webhook: 401. Counts unchanged |
+| 4. Webhook and secret, 09:03 UTC | Zeeshan made the webhook and put its secret in Vault. He was asked to stop if a webhook was already there, and reported none. The secret has the right shape; its value was not read |
+| 5. A made-up message | A good shape, today's time, a wrong signature: refused, 401. Counts unchanged |
+| 6 and 7. A real message, 10:09 UTC | See the answers below. Counts unchanged, as nobody is a reader yet |
+| 8. After, 10:13 UTC | `COMPARISON PASS`: 2341 the same, 26 known, 0 unexplained. Held, 0 communities on, 0 readers, 0 contacts, 0 events, 0 runs, 1 alarm: as in step 1 |
+
+### Which message each kind of unsubscribe gives (rows 14 and 15)
+| Tried | Message | Answer |
+|---|---|---|
+| Resend's Unsubscribe link in one of b1's test emails, then the button on Resend's page | `contact.updated`, `unsubscribed: true` | 200, "done", on the first try (Resend's page for the webhook, seen by Zeeshan, and Supabase's log) |
+| By hand in Resend | Not tried | Replaced by the real one above |
+| The mail app's own Unsubscribe | **Still unknown** | Not tried, by Zeeshan's choice: "we can forego this last test... it should work... no need to test gmail's functionality" |
+
+- That contact had been deleted at Resend before the press, and the message still came. So an old email can still be used to stop.
+- Because the mail app's button is unknown, b4's weekly pass runs daily until the trial shows it (`DIG-b-plan.md`).
+- One of the two test addresses is now marked unsubscribed at Resend. Noted in the plan for the trial.
+- No email was sent.
