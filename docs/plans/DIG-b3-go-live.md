@@ -106,7 +106,7 @@ live "select at, job, error from jc_maintenance_log where job = 'push_send' and 
 If none has come by the time everything else is done, the merge doesn't wait: step 2 has shown that the function starts, and `tests/push/` runs the same file. The check then stays open in the review until the first one is seen. An error there that wasn't there before: put the old sender back.
 
 ## 8. Pictures and merge
-Send Zeeshan `docs/qa/dig-b3/1-english.jpg` and `2-arabic.jpg`; the date goes into the review. Then the lines of `DIG-b3-shared-changes.md`, and the merge.
+Zeeshan was sent `docs/qa/dig-b3/1-english.jpg` and `2-arabic.jpg` on 2026-12-30. The merge doesn't wait for their answer; if one has come, it is dealt with first. Then the lines of `DIG-b3-shared-changes.md`, and the merge.
 
 ## Later, by hand
 | When | One line |
@@ -114,7 +114,8 @@ Send Zeeshan `docs/qa/dig-b3/1-english.jpg` and `2-arabic.jpg`; the date goes in
 | The alarms have been read, the canary should be green again | `select jc_private.digest_alarms_read();` |
 | Lift a hold after spam reports, bounces or a refusal, once the cause is gone | `select jc_private.digest_resume();` |
 | The same, but the hold set by hand must stay, as it does until b5 and DIG-d | `begin; select jc_private.digest_resume(); select jc_private.digest_hold('by_hand'); commit;` |
-| Codes are stopped because too many came back or one was reported as spam, and the cause has been looked at | `select jc_private.digest_codes_resume();` `true` = they were stopped and go again; `false` = this wasn't what stopped them (then it is a hold, the lines above). It lifts no hold. Without it, codes start again by themselves: 3 in 24 hours after a day, 6 in 30 days or one report after 30 days. Resend goes on counting reports for the whole account, so look at its own number first |
+| Codes are stopped because too many came back or were reported as spam, and the cause has been looked at | `select jc_private.digest_codes_resume();` `true` = they were stopped and go again; `false` = this wasn't what stopped them (then it is a hold, the lines above). It lifts no hold. What comes back or is reported after it counts again, also from the same account. Without it, codes start again by themselves: 3 accounts in 24 hours and one report after a day, 6 accounts or two people's reports after 30 days. Resend goes on counting reports for the whole account, so look at its own number first |
+| One person gets no more codes (two came back, or they reported one) and should | The same command. There is none for one person: it lets everyone through who was refused for that reason, and all counts start again. It answers `false` if codes weren't stopped for everyone, which is fine here. First make sure the address is right. If Resend blocks it, unblock it there by hand, or the answer stays `blocked` |
 
 ## Going back
 **The old code** is that of `main` before this slice was merged: commit `2ac8f902`. Not "main": after the merge that is the new code. If `main` has moved before the merge, check that `git diff --stat 2ac8f902 <last commit before the merge> -- supabase/commons/functions` is empty.
@@ -132,7 +133,7 @@ live "update jc_push_queue set sent_at = now(), error = 'expired' where kind = '
 Then deploy `jc-push-send` from `$OLD` (two files, `verify_jwt: false`). While the watch is off:
 - **Read the alarms by hand,** once a day: `live "select what, why, holds, at from jc_digest_alarms where told_at is null order by id"`. When read: `live "select jc_private.digest_alarms_read()"`.
 - `digest_ok` and the canary are red after an hour, and GitHub emails Zeeshan. That is meant: tell him first.
-- Not noticed by anything: a morning with readers due and no run.
+- Not noticed by anything: a morning with readers due and no run. Not done: finished wishes (sent, blocked or failed) aren't cleared after 24 hours, and the counted requests go only at the nightly clean-up. Both are caught up when the watch is on again.
 
 On again, once the new sender is back: `live "select cron.schedule('jc-digest-watch', '*/10 * * * *', 'select jc_private.digest_watch()')"`. Alarms not marked as read are then sent.
 
