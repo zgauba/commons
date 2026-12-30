@@ -35,7 +35,10 @@ begin
     $f$create function @is(i int) returns text language sql as $b$ select coalesce((select coalesce(paused, 'on') from jc_digest_prefs where user_id = @u(i)), 'off') $b$ $f$,
     $f$create function @alarms() returns text language sql as $b$
          select coalesce(string_agg(what || case when holds then '*' else '' end || case when lifted_at is null then '' else '-' end || case when told_at is null then '?' else '' end, ' ' order by id), '') from jc_digest_alarms $b$ $f$,
-    $f$create function @failed(p_ago interval) returns text language sql as $b$ select @srv(format('jc_digest_hook_failed(%L)', now() - p_ago)) #>> '{}' $b$ $f$
+    $f$create function @failed(p_ago interval) returns text language sql as $b$ select @srv(format('jc_digest_hook_failed(%L)', now() - p_ago)) #>> '{}' $b$ $f$,
+    $f$create function @locked() returns bigint language sql as $b$
+         select count(*) from pg_locks where locktype = 'advisory' and pid = pg_backend_pid() and granted and objsubid = 2 and mode = 'ExclusiveLock'
+            and classid::bigint = hashtext('jc_digest')::bigint & 4294967295 and objid::bigint = hashtext('messages')::bigint & 4294967295 $b$ $f$
   ] loop
     execute replace(e, '@', 'pg_temp.s89_');
   end loop;
@@ -86,10 +89,14 @@ begin
 
   -- ================= row 9: the alarm =================
   delete from jc_digest_alarms where true;
+  -- two at once must take turns. A lock stays until the transaction ends, so first: it isn't there yet
+  perform pg_temp.s89_t('H29 not locked yet', pg_temp.s89_locked()::text, '0');
   for r in select * from (values ('0 minutes', 'false'), ('59 minutes', 'false'), ('60 minutes', 'true')) x(ago, want) loop
     perform pg_temp.s89_t('H30 still failing after ' || r.ago, pg_temp.s89_failed(r.ago::interval), r.want);
     perform pg_temp.s89_t('H31 the alarms after ' || r.ago, pg_temp.s89_alarms(), case r.want when 'true' then 'messages?' else '' end);
   end loop;
+  perform pg_temp.s89_t('H31b locked while it writes', pg_temp.s89_locked()::text, '1');
+  perform pg_temp.s89_t('H31c before it looks for another', (select (position('pg_advisory_xact_lock' in prosrc) between 1 and position('from jc_digest_alarms' in prosrc))::text from pg_proc where proname = 'jc_digest_hook_failed'), 'true');
   perform pg_temp.s89_t('H32 a second the same day', pg_temp.s89_failed('5 hours') || ' ' || pg_temp.s89_srv('jc_digest_hook_failed(null)')::text, 'false false');
   update jc_digest_alarms set told_at = now() where true;
   perform pg_temp.s89_t('H33 told already: still one a day', pg_temp.s89_failed('5 hours'), 'false');
