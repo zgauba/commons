@@ -58,7 +58,7 @@ Commons follows the phone; Light · Dark · Match Phone in My Home → App (and 
 
 | Look | Class | Tappable? | For |
 |---|---|---|---|
-| **Chip** | `.chip` (`.miss` red · `.warn`, `.draft` amber · `.good` green) | **Never** | A label: status, "Your booking", "Wanderer", "Private location", Coming Soon. One shape everywhere (RB3-a, 2026-12-28): 12px bold, padding 3px 9px, 1px edge, a full pill on one line and a rounded box when a long one has to wrap. Neutral = grey words, grey outline. A coloured one = its word on a soft tint: set `--chip` to the signal and `app.css` mixes 12% of it with the card. **Never a solid block, never see-through** (over an inner surface the words would fall under 4.5:1). Court slots (`slots.css`): the edge is the full colour, at least 3:1 on the row and on the label, because the row has the same tint |
+| **Chip** | `.chip` (`.miss` red · `.warn`, `.draft` amber · `.good` green) | **Never** | A label: status, "Your booking", "Wanderer", "Private location", Coming Soon, "On the map" (My Home: at the end of the name's line, under it when both don't fit). One shape everywhere (RB3-a, 2026-12-28): 12px bold, padding 3px 9px, 1px edge, a full pill on one line and a rounded box when a long one has to wrap. Neutral = grey words, grey outline. A coloured one = its word on a soft tint: set `--chip` to the signal and `app.css` mixes 12% of it with the card. **Never a solid block, never see-through** (over an inner surface the words would fall under 4.5:1). Court slots (`slots.css`): the edge is the full colour, at least 3:1 on the row and on the label, because the row has the same tint |
 | **Choice** | `.opts button` / `.filters button` with `aria-pressed` | Yes: pick one | Short fixed choice lists, filters |
 | **Action** | `.btn` / `.btn.ghost` / `.mini`; `.wide` makes a `.btn` as wide as the page (a page's main step, or Report a Stray Cat under the cats; `app.css`, RB3-g); `.btn.quiet` (underlined muted text, 44px, no fill or outline) for a rare action at the end of a page, e.g. Report This Listing | Yes: does something | Save, Edit, Log, Report |
 
@@ -302,10 +302,10 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 ### Settings rows
 | | |
 |---|---|
-| Status | **Shared** (`jcSetRowHtml(id, title, desc, hot)` in `assets/blocks.js` since MK-WA-b; Organizer Tools' own `setRow` moves onto it with MK-WA-shared-changes S1) |
+| Status | **Shared** (`jcSetRowHtml(id, title, desc, hot, href)` in `assets/blocks.js` since MK-WA-b; Organizer Tools' own `setRow` moves onto it with MK-WA-shared-changes S1) |
 | Native basis | `ul > li > button` |
 | Markup | `ul.setrows > li > button.setrow` = `span` (`b` name + `small` one line) + `.chev` |
-| Variants / states | `.setrow.hot`: the line in accent (something needs attention) |
+| Variants / states | `.setrow.hot`: the line in accent (something needs attention) · with `href` the row is one link, `a.setrow`, in the ink colour, for a list of typed names such as My Home's Our Year (RB3-h1); a long name ends in "…" · no `desc`: no second line |
 | Accessibility | 56px rows; chevron mirrored in Arabic |
 | Use / Don't | A list of things that each open their own screen (Organizer Tools → Community, My Home → App). Reference: `docs/qa/mha/` |
 
