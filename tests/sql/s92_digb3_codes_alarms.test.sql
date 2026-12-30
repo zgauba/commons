@@ -348,6 +348,8 @@ begin
       ('no room today',          '10:00', '12:00', 'full',    ''),
       ('a run, done',            '10:00', '12:00', 'done',    ''),
       ('a run, still going',     '10:00', '12:00', 'going',   ''),
+      ('a run after the look',   '10:00', '12:00', 'done2',   ''),
+      ('the same, still going',  '10:00', '12:00', 'going2',  ''),
       ('yesterday''s still open','10:00', '12:00', 'old',     'run?')) x(name, look, noon, how, want) loop
     perform pg_temp.s92_clean(); update jc_communities set digest_on = (id = a and r.how <> 'off') where id in (a, b); perform pg_temp.s92_clock(a, r.look::time); perform pg_temp.s92_on(1);
     if r.how <> 'nobody' then perform pg_temp.s92_confirmed(1); end if;
@@ -360,6 +362,7 @@ begin
     before := (select string_agg(p::text, ' ') from jc_digest_prefs p) || (select count(*) from jc_digest_runs);
     perform pg_temp.s92_watch(), pg_temp.s92_watch();
     perform pg_temp.s92_t('J180 ' || r.name || ': the look changes nothing', (select string_agg(p::text, ' ') from jc_digest_prefs p) || (select count(*) from jc_digest_runs), before);
+    if r.how in ('done2', 'going2') then insert into jc_digest_runs (day, tz, stage) select utc::date, tz, case r.how when 'done2' then 'done' else 'sending' end from jc_communities where id = a; end if;
     if r.how = 'held2' then perform jc_private.digest_hold('by_hand'); end if;
     if r.how = 'off2' then update jc_communities set digest_on = false where id = a; end if;
     perform pg_temp.s92_clock(a, r.noon::time); perform pg_temp.s92_watch(), pg_temp.s92_watch();
