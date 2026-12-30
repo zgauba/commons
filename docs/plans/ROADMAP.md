@@ -861,7 +861,7 @@ No switch.
       yesterday; an item still waiting is not repeated every day. Weekly = the next 7 days and what still waits.
     - **Database part (DIG-a), 2026-12-29:** ✓ a1 settings and the code (#255) · ✓ a2 what each email says (#257) · ✓ a3 the list at Resend and stopping everyone (#259)
       · a4 one morning's run: own weekday, slow start, last check before sending (`DIG-a4-contract.md`). Nothing can send: the digest is off in every community and everyone is held until
-      Zeeshan has seen the email. Next: **DIG-b**, the program that sends (texts, Resend, the owner's alarms): planned in `DIG-b-plan.md`, five slices, waiting for Zeeshan's answers to its two questions; then DIG-c (settings screen) and DIG-d (trial).
+      Zeeshan has seen the email. Next: **DIG-b**, the program that sends (texts, Resend, the owner's alarms): planned in `DIG-b-plan.md`, five slices, agreed 2026-12-30, next is b1 (the look, and test emails to Zeeshan only); then DIG-c (settings screen) and DIG-d (trial).
     - Whatever the sender, clean up text residents typed (listing titles, pet names) before it goes into an email.
     - **Count check instead of a nightly job** (Zeeshan asked for one): Resend returns the running count with each email sent through
       its API. Proposed: a phone notification to Zeeshan at 80 in a day, and the count in App Health (rule 10).

@@ -1,6 +1,6 @@
 # DIG-b: the program that sends the digest: plan
 
-Status: plan for Zeeshan's review, 2026-12-30. Nothing built, nothing sent, nothing changed at Resend or Supabase.
+Status: agreed 2026-12-30: Zeeshan said "Yes" to both questions in section 12, so b1 can start; each slice still gets its own contract. Nothing built, nothing sent, nothing changed at Resend or Supabase.
 Follows `DIG-plan.md` (section 2a first) and the contracts DIG-a1 to DIG-a4, all live. Where this plan and `DIG-plan.md` differ about the sender, this one wins.
 Marks: **[V]** read in the linked page on 2026-12-30, or in this repo · **[I]** inference · **[T]** only a test can settle it.
 
@@ -179,7 +179,7 @@ If there is nothing to say about his account that day, no email comes, as for an
 
 ## 9. The Resend test in b1
 
-Needs his go. Up to 12 emails to three of his own addresses, plus 4 to Resend's own test addresses for a bounce and a spam report ([V] [test addresses](https://resend.com/docs/dashboard/emails/send-test-emails)), which exist so that testing doesn't harm the account. On a day with little other email. Addresses are given in chat, never written here.
+He said yes on 2026-12-30. Up to 8 emails to two of his own addresses (there is no third), plus 4 to Resend's own test addresses for a bounce and a spam report ([V] [test addresses](https://resend.com/docs/dashboard/emails/send-test-emails)), which exist so that testing doesn't harm the account. On a day with little other email. Addresses are given in chat, never written here.
 
 | Question | If the answer is bad |
 |---|---|
@@ -219,12 +219,13 @@ Needs his go. Up to 12 emails to three of his own addresses, plus 4 to Resend's 
 | A test sent to real residents | Hold and switch, both by hand; b5 refuses all but owners | Test in b5 |
 | It looked right in English and broken in Arabic | b1 before anything else | Zeeshan's yes to both |
 
-## 12. Questions for Zeeshan
+## 12. Questions for Zeeshan: both answered "Yes", 2026-12-30
+He gave two addresses in chat and has no third; they are not written here. The yes to question 1 covers the test in section 9 with invented content, to those two addresses only. The yes to question 2 is about which community his first real digest shows. Neither lifts the hold.
 
 1. **May I run the email test in b1?** *Today:* you have only seen drawings of the digest, plus three plain test emails. *Example:* you'd get about four emails on each of three addresses, with invented events and pets, and press Stop and Unsubscribe in some. I'd also send four to Resend's own test addresses. **Recommended: yes**, and send me the three addresses in chat: one Gmail, one Apple Mail, one either.
 2. **May your first real digest show the test community?** *Today:* your account is in the test community, which has sample neighbours. *Example:* it might say "Sign-ups are open" for a sample event. Everything about it is real except the neighbours. The other way is a second account of yours in Jubail, which has little to show before launch. **Recommended: yes, the test community.**
 
-Everything else is decided below.
+Everything else is decided below. Not known yet: whether one of the two addresses is read in Apple Mail. b1 checks that before it counts Apple Mail as tested.
 
 ## 13. Decided (Claude), open to correction
 - Contacts stay at Resend between mornings, without text. Deleting them each day would be simpler, but an Unsubscribe pressed in the evening would then have nobody to act on [I].
