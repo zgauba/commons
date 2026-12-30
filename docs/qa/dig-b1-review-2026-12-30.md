@@ -59,3 +59,31 @@ Left as they are, because the script is run by hand and these didn't happen in t
 | Emptying a contact | CHANGED: `null`, not empty text. The plan is corrected |
 | Deleting a contact | ADDED to the plan: a remade contact gets its old id back |
 | 8 own emails and 4 test inboxes, no more | FOLLOWED: 8 and 4 |
+
+## Evaluator
+## Evaluator — DIG-b1, round 2 (final), 2026-12-30, HEAD 9ab07354, contract f3e4b556
+
+Evidence shortened by the builder; verdicts unchanged. Round 1 failed rows 13 and 14 (support not asked, the key not yet deleted); both were closed.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1, 2 | Sentences for all 28 kinds; numbers and dates | PASS | `node --test`: 30 of 30 |
+| 3 | Top, sections, footer, subject, sender | HUMAN | Local part PASS; the sender as received is the builder's reading of the raw email |
+| 4 | Typed text can't break out | HUMAN | Local part PASS; the inbox part is Zeeshan's ("all good") |
+| 5 to 9 | Eight keys; piece sizes; nothing to say; plain text; links | PASS | Same run |
+| 10, 11 | Pictures; the approved look | PASS | `app-manifest` 10 of 10; own renders, no sideways overflow |
+| 12 | The script can't reach a resident | PASS | `send.test.mjs`; no private address or real key anywhere in the branch |
+| 13 | Every question answered, or "still unknown" with the reason | HUMAN | Weaker re-agreement: Resend's docs instead of its support; the cited pages say what is quoted |
+| 14 | Everything deleted after | HUMAN | On record; needs a Resend sign-in to see |
+| 15 | Zeeshan has seen it and said yes | HUMAN | Quoted above |
+| 16 | Nothing else changes | HUMAN | Local part PASS; the live reading is the builder's |
+| 17 | Post-merge: the tests run on GitHub | DEFERRED | Agreed from the start |
+
+PASS 10 · FAIL 0 · DEFERRED 1 · HUMAN 6 · CI-LATER 0 → NOT READY (Zeeshan's word closes the six)
+
+## Merge evidence
+Merges on Zeeshan's word only. After the evaluator's round only this review and one label in the plan changed.
+
+TIER: 2
+EVALUATOR: NOT READY head=9ab07354f17a59a1131aa03b5d4824e1393d9231 contract=f3e4b556
+CODE-REVIEW: critical=0 high=0 head=6033df6c21096469b4b4f3df57ddbd10d205c83f
