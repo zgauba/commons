@@ -280,7 +280,7 @@ drop trigger jc_digest_prefs_code_clear on public.jc_digest_prefs;
 drop function public.jc_digest_code_ask(), public.jc_digest_code_take(), public.jc_digest_code_done(uuid, text, int), public.jc_digest_refused(text), public.jc_digest_key(),
   jc_private.digest_watch(), jc_private.digest_someone_due(text, date), jc_private.digest_minute(), jc_private.digest_codes_sweep(), jc_private.digest_wake(),
   jc_private.digest_code_clear(), jc_private.digest_code_state(jc_digest_prefs), jc_private.digest_code_morning(text, timestamptz), jc_private.digest_codes_full(),
-  jc_private.digest_codes_stopped(), jc_private.digest_codes_over(), jc_private.digest_codes_resume(), jc_private.digest_bounced_by(text), jc_private.digest_askers(uuid, text), jc_private.digest_key(), jc_private.digest_alarms_read(), jc_private.digest_alarms_given(jsonb),
+  jc_private.digest_codes_stopped(), jc_private.digest_codes_over(), jc_private.digest_codes_resume(), jc_private.digest_code_barred(text), jc_private.digest_codes_since(), jc_private.digest_bounced_by(text), jc_private.digest_askers(uuid, text), jc_private.digest_key(), jc_private.digest_alarms_read(), jc_private.digest_alarms_given(jsonb),
   jc_private.digest_alarms_untold(), jc_private.digest_alarm(text, timestamptz);
 
 delete from public.jc_push_queue where kind = 'digest_alarm';
@@ -293,7 +293,7 @@ alter table public.jc_digest_asks drop column acct;
 alter table public.jc_digest_mail_events drop constraint jc_digest_mail_events_what_check, drop constraint jc_digest_mail_events_acct, drop column acct;
 alter table public.jc_digest_mail_events add constraint jc_digest_mail_events_what_check check (what in ('bounced', 'reported'));
 
-delete from public.jc_digest_alarms where what in ('no_run', 'codes', 'code_report', 'codes_full', 'code_lost', 'count', 'webhook', 'ids', 'readers');
+delete from public.jc_digest_alarms where what in ('no_run', 'codes', 'code_report', 'code_account', 'codes_full', 'code_lost', 'count', 'webhook', 'ids', 'readers');
 alter table public.jc_digest_alarms drop constraint jc_digest_alarms_why, drop constraint jc_digest_alarms_what_check, drop constraint jc_digest_alarms_check, drop column why, drop column told_in;
 alter table public.jc_digest_alarms add constraint jc_digest_alarms_what_check check (what in ('by_hand', 'report', 'reports', 'bounces', 'refused', 'stuck', 'run', 'messages')),
                                     add constraint jc_digest_alarms_check check (not holds or what not in ('report', 'stuck', 'run', 'messages'));

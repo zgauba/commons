@@ -190,7 +190,8 @@ const ALARMS = {   // what → [item, EN, AR], after "The digest needs a look: "
   reports: [{ n: 2, holds: true }, "everyone is on hold after 2 spam reports", "أُوقف البريد عن الجميع بسبب بلاغات عن بريد مزعج (2)"],
   bounces: [{ n: 4, holds: true }, "everyone is on hold after 4 emails that came back", "أُوقف البريد عن الجميع بسبب رسائل لم تصل (4)"],
   refused: [{ why: "key", holds: true }, "Resend refused us (the key) and everyone is on hold", "رفض Resend طلباتنا (المفتاح) وأُوقف البريد عن الجميع"],
-  code_report: [{}, "a code was reported as spam, codes are stopped", "أُبلغ عن أحد الرموز كبريد مزعج، فأُوقف إرسال الرموز"],
+  code_report: [{ n: 1 }, "a code was reported as spam, no codes for 24 hours", "أُبلغ عن أحد الرموز كبريد مزعج، فأُوقف إرسال الرموز 24 ساعة"],
+  code_account: [{}, "an account gets no more codes, two came back", "لن يحصل أحد الحسابات على رموز أخرى، فقد تعذّر وصول رمزين"],
   codes: [{}, "codes are stopped, too many came back", "أُوقف إرسال الرموز، فقد تعذّر وصول عدد كبير منها"],
   no_run: [{}, "readers were due this morning and nothing was sent", "كان هناك قراء بانتظار البريد هذا الصباح ولم يُرسل شيء"],
   run: [{}, "a morning's run isn't finished", "لم يكتمل إرسال أحد الصباحات"],
@@ -229,6 +230,7 @@ test("payload: the owner reads why Resend refused, and 'on hold' only while ever
   }
   digestSays([digestItem({ what: "reports", n: 3 })], "The digest needs a look: 3 spam reports.", `${LOOK[1]}: بلاغات عن بريد مزعج (3).`);
   digestSays([digestItem({ what: "bounces", n: 3 })], "The digest needs a look: 3 emails that came back.", `${LOOK[1]}: رسائل لم تصل (3).`);
+  digestSays([digestItem({ what: "code_report", n: 2 })], "The digest needs a look: codes are stopped, 2 people reported one as spam.", `${LOOK[1]}: أُوقف إرسال الرموز بسبب بلاغات عن بريد مزعج (2).`);
   // the reports are gone from the record by now: no made-up number
   for (const n of [undefined, null, 0, 1, "x"]) digestSays([digestItem({ what: "reports", n, holds: true })], "The digest needs a look: everyone is on hold after spam reports.");
 });
