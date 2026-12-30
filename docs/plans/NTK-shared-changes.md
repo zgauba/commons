@@ -1,12 +1,10 @@
 # NTK: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: proposed 2026-12-30, for Zeeshan to review. Nothing here is applied. Plan: `docs/plans/NTK-contract.md`. S1 is applied when the plan is agreed, S2 to S5 with the build. S2's code is a sketch: the build writes and tests the final lines.
+Status: proposed 2026-12-30, for Zeeshan to review. Nothing here is applied. Plan: `docs/plans/NTK-contract.md`. S1 can go in now: Zeeshan answered both questions on 2026-12-30. S2 to S5 go with the build, which he has not asked for yet; check their line numbers against `main` then. S2's code is a sketch: the build writes and tests the final lines.
 
 ## S1. `docs/plans/ROADMAP.md`, the NTK entry (lines 64 to 68)
 Replace the text after `("yes add the tracking to the roadmap")` with:
 
-> . Planned 2026-12-30 (`docs/plans/NTK-contract.md`): totals of sent and opened, per kind and day, for the owner only, on Platform Metrics; no list of single notifications and no "shown", because an iPhone shows notifications by itself and asking it to report could replace the real one with an empty one. Built after DIG-b3 and DIG-b4 are live: both NTK and b3 change `jc-push-send/push.ts`. Needs Privacy Policy line P5 before residents join.
-
-Only if both questions in the contract are answered as recommended.
+> . Planned 2026-12-30 (`docs/plans/NTK-contract.md`), not built. **Totals only** (Zeeshan 2026-12-30: "Totals only"): sent and opened per kind, last 7 and 28 days, for the owner only, on Platform Metrics. No list of single notifications: in a small community its time can point to one person. **"Shown" is left out** (Zeeshan 2026-12-30: "Leave it out"): iPhones don't report it for our notifications, and asking them to could replace a real one with an empty "Commons" on some phones. So tracking can't explain a notification that never appeared. Waits until DIG-b3 and DIG-b4 are live (b3 changes the same `jc-push-send/push.ts`); then collisions, size and the intent check are redone, and he says whether to build. Needs Privacy Policy line P5 before residents join.
 
 ## S2. `commons/assets/api.js` (protected)
 **a. New lines**, directly before the comment `/* Captured BEFORE createClient: …`:

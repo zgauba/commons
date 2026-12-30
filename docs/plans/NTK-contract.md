@@ -1,6 +1,7 @@
 # NTK: how many notifications were sent and opened: contract
 Status: proposed
-Plan: /plan-change in a planning session, 2026-12-30. Planning only: nothing built, rehearsed or sent. The intent check has not run; it comes after the two questions below are answered.
+Plan: /plan-change in a planning session, 2026-12-30. Planning only: nothing built, rehearsed or sent. Zeeshan answered both questions on 2026-12-30 (section 11). **He has not said to build it.**
+**Before any build** (it waits until DIG-b3 and DIG-b4 are live), redo against `main` as it is then: the collision list (section 7), the size (section 8) and the intent check, which has not run yet.
 Marks: **[V]** read on 2026-12-30 in the linked page or in this repo · **[I]** inference · **[?]** I cannot confirm this.
 
 ## 0. The conclusion first
@@ -19,7 +20,7 @@ Marks: **[V]** read on 2026-12-30 in the linked page or in this repo · **[I]** 
 | About the two missing tests: "don't worry about why the two notifications never appeared" (2026-12-29) | `docs/plans/ROADMAP.md:70` |
 | "PII only when necessary" and app copy that makes "no privacy promises" (the rule, 2026-12-16) | `CLAUDE.md:28` |
 
-The rest of the roadmap entry (queued → sent → shown → opened, a recent list in App Health, never a name or a home; lines 64 to 68) is Claude's proposal that he said yes to. This plan departs from it in three ways: totals instead of a list (question 1), no "shown" (question 2), and Platform Metrics instead of App Health (Decided, section 9).
+The rest of the roadmap entry (queued → sent → shown → opened, a recent list in App Health, never a name or a home; lines 64 to 68) is Claude's proposal that he said yes to. This plan departs from it in three ways: totals instead of a list and no "shown" (both his decisions, section 11), and Platform Metrics instead of App Health (Decided, section 9).
 
 ## 2. What is recorded, and who sees it
 **Question answered:** of the notifications sent in the last 7 and 28 days, how many were opened, by kind and community?
@@ -181,11 +182,13 @@ Over the 200-line guide only because of tests. Migration version and slice numbe
 | 8 Looks different | | Row 14 |
 | People misread it | "30% opened" taken as "70% never arrived" | The "not opened" line on the screen; no percentage, only the two numbers |
 
-## 11. Questions for Zeeshan
-1. **Totals instead of a list of single notifications?** *Today:* App Health shows how many were sent in 24 hours, nothing about opening. The roadmap has a recent list: type, time, status. *Example:* the list says "Parcel, 17:04, opened", and in a small community the time alone can tell you whose. Totals say "Parcels, last 7 days: 9 sent, 6 opened". **Recommended: totals.** The list needs a record per notification and answers little more.
-2. **Leave "shown" out?** *Today:* neither iPhone nor Android tells us. *Example:* on iPhone, asking for it could replace "Mishmish is missing" with an empty "Commons" on phones that still hold the old background program. On Android it works, but would cover only part of the residents and need an address open to the internet. **Recommended: leave it out**, knowing that these numbers can't show whether one notification appeared.
+## 11. Decided by Zeeshan, 2026-12-30 (question box)
+| Asked | His answer | So |
+|---|---|---|
+| "Notification tracking: totals only, for you as owner?" with the example "Parcels, last 7 days: 9 sent, 6 opened", against the roadmap's list of single notifications, such as "Parcel, 17:04, opened", "which in a small community can point to one person" | "Totals only (Recommended)" | No list of single notifications. Totals per kind, owner only |
+| "Notification tracking: leave out "was it shown", and count only sent and opened?" He was told that asking iPhones could replace a real notification with an empty "Commons" on some phones, and: "The catch: tracking then can't explain a notification that never appeared, which is what started this idea." | "Leave it out (Recommended)" | Sent and opened only. The limit in section 0 is known and accepted |
 
-If he wants "shown" above all, don't build this version: it doesn't deliver that.
+No open questions. These answers settle what it would be, not that it gets built.
 
 ## 12. Not verified
 - Apple's own developer page on web push returned only its title, so it isn't used as a source.
