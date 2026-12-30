@@ -89,8 +89,8 @@ const noHome = (me) => () => ({ jc_me_get: (a, c) => (c.signedIn ? ok(me) : rais
 const HOME_LONG = Object.assign({}, MEMBER.home, { type: "apartment", building: "Building 12", number: "1204", members: [
   { you: true, name: "Alexandria Montgomery-Fitzgerald", joined_at: "x" }, { you: false, name: "Mohammed Abdulrahman Al Mansoori", joined_at: "x" },
   { you: false, name: "ليلى", joined_at: "x" }, { you: false, name: "a***@example.com", joined_at: "x" }] });
-const YEAR = [{ event_id: B.PAST_ID, title_en: "Halloween 2026", title_ar: "هالوين 2026", starts_at: "2026-10-30T20:00:00Z" },
-  { event_id: B.LIVE_ID, title_en: "The Jubail Island neighbourhood winter market and family picnic", title_ar: null, starts_at: "2026-12-05T12:00:00Z" }];
+const YEAR = [{ event_id: B.PAST_ID, title_en: "Halloween 2026", title_ar: null, starts_at: "2026-10-30T20:00:00Z" },
+  { event_id: B.LIVE_ID, title_en: "The Jubail Island neighbourhood winter market and family picnic", title_ar: "سوق الشتاء ونزهة العائلات السنوية لسكان جزيرة الجبيل في حديقة الواجهة البحرية", starts_at: "2026-12-05T12:00:00Z" }];
 const myHome = (me) => () => Object.assign(events(), config(["events", "pets"]), noHome(me)(), { jc_my_history: () => ok(YEAR) });
 // a home without a pin opens on the pin screen, so its Household is only seen right after joining it by invite
 const joinNoPin = () => {

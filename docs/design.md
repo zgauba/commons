@@ -305,7 +305,7 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | Status | **Shared** (`jcSetRowHtml(id, title, desc, hot, href)` in `assets/blocks.js` since MK-WA-b; Organizer Tools' own `setRow` moves onto it with MK-WA-shared-changes S1) |
 | Native basis | `ul > li > button` |
 | Markup | `ul.setrows > li > button.setrow` = `span` (`b` name + `small` one line) + `.chev` |
-| Variants / states | `.setrow.hot`: the line in accent (something needs attention) · with `href` the row is one link, `a.setrow`, in the ink colour, for a list of typed names such as My Home's Our Year (RB3-h1); a long name ends in "…" · no `desc`: no second line |
+| Variants / states | `.setrow.hot`: the line in accent (something needs attention) · with `href` the row is one link, `a.setrow`, in the ink colour, for a list of typed names such as My Home's Our Year (RB3-h1); a long name ends in "…", except in Our Year, where it wraps (`#history b` in `home.css`) · no `desc`: no second line |
 | Accessibility | 56px rows; chevron mirrored in Arabic |
 | Use / Don't | A list of things that each open their own screen (Organizer Tools → Community, My Home → App). Reference: `docs/qa/mha/` |
 
