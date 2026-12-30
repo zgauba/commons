@@ -79,6 +79,8 @@ The first try failed on a mistake in the `s85` fix (a `case` without brackets); 
 | The shared specs this branch touches, and those that use its page lists, Chromium, on the new base | 683 passed, 0 failed |
 | That spec and every spec whose page list or rules cover the new page, Chromium | 820 passed, 0 failed (before the code review's fixes, not repeated) |
 
+GitHub's first full run (52710811391, head 54f32973): one Chromium test failed, `cats.spec.js` "a coordinator edits, removes a photo…". Not this change: the test came with RB3-g and measured two items one after the other while the page redrew itself (the reports' count arriving). It and the one other Cats test written that way now measure in one step. No check is weaker.
+
 Not run here: the rest of the suite, and WebKit for the shared specs. GitHub runs both on the pull request.
 
 ## Pictures (row 11)

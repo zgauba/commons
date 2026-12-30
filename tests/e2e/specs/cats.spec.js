@@ -520,6 +520,9 @@ test("a coordinator adds a cat: name or coat required, the server gets the form,
   expect(calls.filter((c) => c.name === "jc_cat_photo_commit").pop().args).toEqual({ p_cat: K4, p_path: "e2e/c/" + K4 + "/new.jpg" });
 });
 
+// Measured in one step: the page redraws when the reports' count arrives, and a boundingBox() in that moment is null.
+const tops = (page, ...sels) => page.evaluate((ss) => ss.map((s) => document.querySelector(s).getBoundingClientRect().top), sels);
+
 test("a coordinator edits, removes a photo, merges a duplicate and undoes a merge", async ({ page }) => {
   const rpc = member(["cats"]);
   const sent = [];
@@ -530,7 +533,8 @@ test("a coordinator edits, removes a photo, merges a duplicate and undoes a merg
   await signIn(page);
   await page.goto("cats/");
   await expect(page.locator(`[data-merged="${K3}"]`)).toContainText("Merged into C-001");
-  expect((await page.locator("#rpOpen").boundingBox()).y, "the report button after the merged cats").toBeGreaterThan((await page.locator(`[data-merged="${K3}"]`).boundingBox()).y);
+  const [mergedY, reportY] = await tops(page, `[data-merged="${K3}"]`, "#rpOpen");
+  expect(reportY, "the report button after the merged cats").toBeGreaterThan(mergedY);
   await page.locator(`[data-unmerge="${K3}"]`).click();                                         // dismissed: nothing sent
   await expect.poll(() => dialogs).toBe(1);
   expect(sent).toHaveLength(0);
@@ -1258,9 +1262,9 @@ for (const lang of ["en", "ar"]) for (const [scope, coord] of [["cats", true], [
       await expect(card(1)).toContainText("2099");
       expect(await placeholder(card(4).locator(".ptph")), "Vet Due").toBe("cats");
       await expect(page.locator(`#caCats [data-cat="${id(5)}"]`)).toHaveCount(1);                                    // June: not yet
-      const y = async (sel) => (await page.locator(sel).boundingBox()).y;
-      expect(await y("#caMissingHead")).toBeLessThan(await y("#caVetDueHead"));
-      expect(await y("#caVetDueHead")).toBeLessThan(await y("#caQ"));
+      const [missingY, vetDueY, searchY] = await tops(page, "#caMissingHead", "#caVetDueHead", "#caQ");
+      expect(missingY).toBeLessThan(vetDueY);
+      expect(vetDueY).toBeLessThan(searchY);
       if (process.env.SHOT_DIR && scope === "cats") for (const width of [320, 375]) {
         await page.setViewportSize({ width, height: 740 });
         await page.screenshot({ path: `${process.env.SHOT_DIR}/vet-due-${lang}-${width}.png`, fullPage: true });
