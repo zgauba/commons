@@ -1373,6 +1373,32 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
   the build order's "After the Events launch" list, before "switch on The Community", not this open-ended list). Needs its own `/plan-change`
   (who can alert whom, rate limit, what the alert says, a home that hasn't turned on notifications).
 
+- **Two game ideas: stamp hunt and Island Explorer** (Zeeshan 2026-12-30: "add both of these to the roadmap, but after launch.
+  This should not be worked on anytime soon")  ·  DB + app  ·  **after launch, nothing scheduled**  ·  each needs its own
+  `/plan-change` and Zeeshan's go.
+  - **Agreed for both (Zeeshan 2026-12-30):** prizes and stamps are **virtual only** (a stamped card on screen); one shared
+    **location check** confirms the person is near. Artwork: Zeeshan makes it in ChatGPT; the app adds all words, numbers and Arabic.
+    Dropped: a shared "X of Y homes" goal.
+  - **Stamp hunt (event nights, Events).** Zeeshan: count the homes a family visits, and place stamps at random participating
+    homes that move to other homes on a timer. Proposed (Claude), to confirm:
+    - About 1 home in 8 has a stamp, moving about every 20 minutes; every family that reaches it can collect it.
+    - No visible countdown and a 10-minute grace period: a countdown makes children run near roads in the dark.
+    - Every home gets a turn before any gets a second; homes that have run out are skipped; quieter homes go first, using
+      the crowd reports, to spread the crowd.
+    - Phone location shows "near a villa", not which one: test the distance (30–40 m proposed) on the island.
+    - Try it first without code: real lanterns outside 5 homes, moved by organizers.
+  - **Island Explorer (The Community).** Zeeshan: residents visit places and help confirm them; it can **eventually become a
+    hunt** where each household gets a set number of "eggs" to leave along the walking pathways, and the map shows roughly
+    where there are some to collect. Proposed (Claude), to confirm:
+    - **Confirming places:** at the place, one question that goes in as a normal Report Status answer. Every answer earns the
+      same stamp, so nobody is nudged towards "Open"; the two-home rule still decides. Depends on CMP-b and CMP-c.
+    - **The hunt:** 5 per household; approved paths only, never water, mangroves, roads or near homes; the map shows a wide
+      circle, not the spot; several families can collect the same one; the hider sees how many found it, never who.
+    - No free-text messages and no names. A hidden item's location is saved, so it is deleted when the hunt ends, and the
+      Privacy Policy must say so.
+    - Name: "pearls" instead of "eggs" (UAE pearl diving; not tied to one holiday).
+    - Open: is there a reliable map of the paths, and are enough households active for it to feel alive?
+
 **Moved from `backlog.md` 2026-12-09 (after launch):**
 - **Buttons follow a renamed section** (Zee 2026-11-10): hub-card buttons ("See Events", "Book a Court or Pitch",
   "Add a Pet") and the Events back label keep the built-in words after a rename (still open: `landing.js` uses
