@@ -218,7 +218,7 @@ test("every page reads the light or dark choice before its styles and its conten
 });
 
 test("every page tells the browser it draws light and dark itself, and shuts Dark Reader out", { tag: "@nobrowser" }, () => {
-  expect(FILES.length).toBe(29);
+  expect(FILES.length).toBe(30);
   const wrong = FILES.filter((f) => { const s = fs.readFileSync(path.join(ROOT, f), "utf8");
     return !s.includes('<meta name="color-scheme" content="light dark">') || !s.includes('<meta name="darkreader-lock">'); });
   expect(wrong).toEqual([]);

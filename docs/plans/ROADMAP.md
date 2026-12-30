@@ -590,6 +590,8 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
 - ✓ fixed 2026-12-15 (commit 3ce8b5f: the test proves "no redraw" by the same checkbox node, not by focus). **Watch (found 2026-12-11, WSH):** WebKit `cats.spec.js:1057` ("CC-5: a coordinator logs a vet visit …") fails every local run at line 1079 (`[data-vtdone="vaccination"]` not focused after the tap) — also on `main` (9ecc8bb), so not from WSH. Likely Safari not focusing a tapped button; fix the cause (focus it in code, or assert what the user sees). Check whether CI's WebKit job shows it.
 - **Watch:** WebKit `event-day.spec.js:240` ("By Number, tap Nearest Me, a refresh redraws the list…") failed once
   (CI run 48047868127, alongside the since-fixed Cats popup test). Fix the cause if it fails again; no retries.
+- **Pin `supabase-js` in the two older functions** (security review of DIG-b2, 2026-12-30, Low): `jc-push-send` and `jc-photo-purge` say `@2`, which takes whatever is newest at the next deploy. Name the exact version, as DIG-b2's two do (`2.121.0`).
+- **Look at the number of calls to `jc-email-link` and `jc-email-hook`** a week after the webhook is on (DIG-b2, accepted: no limit on calls; both are open to the internet).
 
 ### SN-2 — Name required at sign-up  ·  DB + app  ·  pre-launch (Zee 2026-12-09)  ·  ✓ **done 2026-12-10**: SN-2a DB #27 (`20261209120000_sn2a_name_required`, applied live; `docs/plans/SN-2a-contract.md`), SN-2b app #28 (`docs/plans/SN-2b-contract.md`); commons.ae live-checked
 SN-2b row 8 note: commons.ae `build.txt` carries no commit hash, so the live deploy was proved by the served
@@ -867,7 +869,7 @@ No switch.
       yesterday; an item still waiting is not repeated every day. Weekly = the next 7 days and what still waits.
     - **Database part (DIG-a), 2026-12-29:** ✓ a1 settings and the code (#255) · ✓ a2 what each email says (#257) · ✓ a3 the list at Resend and stopping everyone (#259)
       · ✓ a4 one morning's run: own weekday, slow start, last check before sending (#263, `DIG-a4-contract.md`). Nothing can send: the digest is off in every community and everyone is held until
-      Zeeshan has seen the email. Next: **DIG-b**, the program that sends (texts, Resend, the owner's alarms): planned in `DIG-b-plan.md`, five slices, agreed 2026-12-30: ✓ b1 the look, with test emails to Zeeshan only (#267, `DIG-b1-contract.md`; its GitHub job is row 17) · next b2, stopping; then DIG-c (settings screen) and DIG-d (trial).
+      Zeeshan has seen the email. Next: **DIG-b**, the program that sends (texts, Resend, the owner's alarms): planned in `DIG-b-plan.md`, five slices, agreed 2026-12-30: ✓ b1 the look, with test emails to Zeeshan only (#267, its GitHub job #268; `DIG-b1-contract.md`) · ✓ b2 stopping: the page behind the email's links and Resend's messages (#272, `DIG-b2-contract.md`) · next b3, codes and telling the owner; then DIG-c (settings screen) and DIG-d (trial).
     - Whatever the sender, clean up text residents typed (listing titles, pet names) before it goes into an email.
     - **Count check instead of a nightly job** (Zeeshan asked for one): Resend returns the running count with each email sent through
       its API. Proposed: a phone notification to Zeeshan at 80 in a day, and the count in App Health (rule 10).
