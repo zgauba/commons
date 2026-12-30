@@ -2,7 +2,7 @@
 
 ## The test at Resend (rows 12 to 14)
 Before: `news.commons.ae` verified, open and click tracking off; lists: General; no values, no contacts, 1 earlier broadcast.
-Sent so far: round 1 (reader A in English to #1, reader D in Arabic to #2) and the four Resend inboxes. 2 of 8 and 4 of 4 used.
+Sent: rounds 1 to 4 (8 of 8, all delivered per Resend's log) and the four Resend inboxes (4 of 4).
 
 | Question | Answer |
 |---|---|
@@ -16,8 +16,13 @@ Sent so far: round 1 (reader A in English to #1, reader D in Arabic to #2) and t
 | **Updating a contact with empty text** | **Resend keeps the old text.** `null` clears it (its docs say so too). Found when round 2 refused to send to #2 because one old text part was still there. The script and the plan (sections on sending and on the text on a contact) are corrected; the pretend Resend in the tests now behaves the same way |
 | Size | About 30 KB for reader A |
 | Time from Send to "sent" | About 35 s |
-| A reader taken off the list just after Send | Resend accepted it (200); whether that email still went out: to be read in Resend's log |
-| The bounce and spam inboxes | Both contacts still say subscribed right after "sent" and again a little later; to be read again |
-| Look, light and dark | Zeeshan, 2026-12-30: "The digest looks good in light and dark. The only thing is that the module headings are small, so it's tough to know as you're scrolling which module the update is for". Fixed: 22 px bold beside a 26 px icon, a line below, tested. He reads mail in Superhuman; whether he also looked in the Gmail app and Apple Mail: to be asked |
-| Contact made twice, made again after deletion, emptied at "sent", Gmail's cut on the longest, both ways to unsubscribe | Rounds 2 to 4 |
+| A reader taken off the list just after Send | Got nothing: Resend's log has no email for them, and the Broadcast still said "sent". So "sent" is no proof for one reader |
+| The bounce and spam inboxes | In a Broadcast, Resend's log says "delivered" for both, and neither contact was unsubscribed, read about 10 minutes later. They can't be used to test how a bounce or a spam report shows in a Broadcast: still unknown until b2's webhook |
+| Look, light and dark | Zeeshan, 2026-12-30: "The digest looks good in light and dark. The only thing is that the module headings are small, so it's tough to know as you're scrolling which module the update is for". Fixed: 22 px bold beside a 26 px icon, a line below, tested. He reads mail in Superhuman; after round 2 he said "Much better"; whether he also looked in the Gmail app and Apple Mail: to be asked |
+| Making a contact again after deletion | Resend gives the same id as before, subscribed. So deleting is not forgetting: an id can't be taken as new |
+| Are all values read by the time it says "sent" | Yes in this test: the contact was emptied the moment it said "sent", and the longest email had arrived whole (about 73 KB, as worked out beforehand) |
+| Gmail's cut on the longest | About 73 KB as sent, HTML 34 KB; Gmail cuts at about 102 KB of HTML. Seen on screen: waiting for Zeeshan |
+| Hostile titles (round 4) | Read as received: plain words, no link but our own and Resend's, cleared values leave nothing behind |
+| Making a contact twice | Not tried: the script updates the one it made instead |
+| Both ways to unsubscribe, and Resend's message after each | Waiting for Zeeshan's taps |
 | Asked of Resend support | Not asked yet; Zeeshan sees the text first |
