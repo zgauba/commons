@@ -1,5 +1,5 @@
 # CC-8: shared changes (rule: `docs/plans/PARALLEL-lanes.md`)
-Status: the documents part is applied with CC-8a, 2026-12-30 (Zeeshan, question box: "Yes, apply them (Recommended)"). The code for CC-8c and its lines in `ROADMAP.md` and `architecture.md` are applied with zgauba/commons#<PR>.
+Status: the documents part is applied with CC-8a, 2026-12-30 (Zeeshan, question box: "Yes, apply them (Recommended)"). The code for CC-8c and its lines in `ROADMAP.md` and `architecture.md` are applied with zgauba/commons#279.
 
 ## Code, applied with CC-8b
 | File | Change | Proof |
@@ -15,7 +15,7 @@ CC-8c ran beside other lanes, so its words are in a pack of its own (`strings/cc
 | `commons/assets/api.js`, `jcSafeNext` | `tab=(reports\|cats\|log(&kind=incident)?)` | `tab=(reports\|cats\|protocols\|log(&kind=incident)?)`, so a link to the tab survives signing in | `home.spec.js` "jcSafeNext admits exactly the Cats links…" | Applied |
 | 27 `index.html` pages, all but Organizer Tools' two | — | One line after `strings/blk.js`: `strings/cc8.js` | `strings-parity.spec.js` | Applied |
 | `commons/admin/index.html`, `commons/admin/metrics/index.html` (**Organizer Tools**) | — | The same line | Same | Applied, after RB3-i (#278) |
-| `commons/assets/app.css` (**shared CSS**) | `admin.css` has `.ci-pages{margin-top:12px}` with a comment | The rule moves here, after `.setrow small`; rule and comment go from `admin.css`. The three `.setrow b …` rules of `community.css` stay there: Protocols shows names whole, with one rule in `cats.css` | `admin-info.spec.js`; the pictures of row 17 | Applied, after RB3-i (#278) |
+| `commons/assets/app.css` (**shared CSS**), `commons/admin/admin.css` | `admin.css` has `.ci-pages{margin-top:12px}` with a comment | **No change after all.** Moved to `app.css`, a later rule there (`.bklist`, margin 0) beat it, and Info Pages lost the gap under Add a Page (security review of ffbe141e). Cats doesn't need it: its page layout gives 12 px. The three `.setrow b …` rules of `community.css` stay there too: Protocols shows names whole, with one rule in `cats.css` | The gap, measured in `admin-info.spec.js` and `cats.spec.js` | Not applied |
 | `commons/admin/modules.js`, `LOG_KEYS` (**Organizer Tools**) | `cat_area_save: "y", cat_station_save: "y",` | the same, then `cat_protocol_save: "y", cat_protocol_hide: "y",` | `admin-info.spec.js`, the log test, two entries more | Applied, after RB3-i (#278) |
 
 ## Documents, applied with CC-8c

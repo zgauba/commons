@@ -49,6 +49,8 @@ test("list: order, chips, actions, sample pages", async ({ page }) => {
   await expect(item(page, CI_P2).locator("[data-cihide]")).toHaveText("Hide");
   await expect(item(page, CI_P2).locator("[data-ciedit]")).toHaveText("Edit");
   await expect(page.locator("#ciAdd")).toBeEnabled();
+  const add = await page.locator("#ciAdd").boundingBox(), first = await item(page, CI_P1).boundingBox();
+  expect(first.y - add.y - add.height, "the gap under Add a Page").toBeGreaterThanOrEqual(12);
   await expect(page.locator("#ciOff")).toHaveCount(0);
   expect(callsTo(calls, "jc_admin_info_list")).toHaveLength(1);
 });

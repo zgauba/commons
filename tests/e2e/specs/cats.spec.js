@@ -232,6 +232,8 @@ test("Protocols: a coordinator writes a page", async ({ page }) => {
   await page.goto("cats/?tab=protocols");
   await page.locator("#caProEdit").click();
   await expect(page.locator("#ciList > li")).toHaveCount(4);
+  const add = await page.locator("#ciAdd").boundingBox(), first = await page.locator("#ciList > li").first().boundingBox();
+  expect(first.y - add.y - add.height, "the gap under Add a Page").toBeGreaterThanOrEqual(12);
   await expect(page.locator(`[data-ci="${pid(4)}"] .chip`)).toHaveText(["Programme Only", "Hidden", "Updated"]);
   await ours();
 
