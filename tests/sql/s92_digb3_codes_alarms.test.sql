@@ -6,6 +6,7 @@ declare
   a constant text := 'testville92'; b constant text := 'testville92b';
   fns constant text[] := array['digest_alarm', 'digest_alarms_untold', 'digest_alarms_given', 'digest_alarms_read', 'digest_key', 'digest_codes_over', 'digest_codes_stopped', 'digest_codes_full',
     'digest_code_morning', 'digest_code_state', 'digest_code_clear', 'digest_wake', 'digest_codes_sweep', 'digest_minute', 'digest_someone_due', 'digest_watch',
+    'digest_askers', 'digest_bounced_by', 'digest_codes_resume',
     'jc_digest_refused', 'jc_digest_key', 'jc_digest_code_ask', 'jc_digest_code_take', 'jc_digest_code_done'];
   kinds5 constant text[] := array['event_open', 'admin_full'];
   r record; v jsonb; w jsonb; e text; c text; id1 uuid; n int; q bigint; on0 text; before text; utc constant timestamp := now() at time zone 'UTC';
@@ -38,10 +39,14 @@ begin
     -- everything about codes that much older
     $f$create function @old(p interval) returns void language sql as $b$
          update jc_digest_prefs set code_ask_at = code_ask_at - p, code_ask_moved = code_ask_moved - p, code_ask_due = code_ask_due - p, code_at = code_at - p where user_id::text like '00000000-0000-4000-8000-000000092%';
-         update jc_digest_asks set asked_at = array(select t - p from unnest(asked_at) t) where true $b$ $f$,
+         update jc_digest_asks set asked_at = array(select t - p from unnest(asked_at) t) where true; update jc_digest_watch set woke_at = woke_at - p $b$ $f$,
+    -- an account that asked for a code at an address nobody has any more
+    $f$create function @dead(i int) returns text language sql as $b$
+         insert into jc_digest_asks (who, asked_at, acct) values (encode(sha256(convert_to('gone' || i || chr(64) || 's92.test', 'UTF8')), 'hex'), array[now()], 'acct' || i) on conflict do nothing;
+         select 'gone' || i || chr(64) || 's92.test' $b$ $f$,
     $f$create function @clean() returns void language sql as $b$
          delete from jc_digest_alarms where true; delete from jc_digest_mail_events where true; delete from jc_digest_asks where true; delete from jc_digest_prefs where true; delete from jc_digest_mornings where true;
-         delete from jc_digest_run_readers where true; delete from jc_digest_runs where true; delete from jc_push_queue where kind = 'digest_alarm'; update jc_digest_watch set day = null, ours = 0, theirs = 0, ran_at = now() $b$ $f$,
+         delete from jc_digest_run_readers where true; delete from jc_digest_runs where true; delete from jc_push_queue where kind = 'digest_alarm'; update jc_digest_watch set day = null, ours = 0, theirs = 0, ran_at = now(), woke_at = null, codes_from = null $b$ $f$,
     $f$create function @alarms() returns text language sql as $b$
          select coalesce(string_agg(what || case when holds then '*' else '' end || case when why is null then '' else ':' || why end || case when told_at is null then '?' else '' end, ' ' order by id), '') from jc_digest_alarms $b$ $f$,
     $f$create function @web() returns bigint language sql as $b$ select count(*) from net.http_request_queue where url like '%/jc-email-send' $b$ $f$,
@@ -74,12 +79,12 @@ begin
   select string_agg(id, ' ' order by id) into on0 from jc_communities where digest_on;
 
   -- ================= row 17: who may call what; row 19: the jobs =================
-  perform pg_temp.s92_t('J01 the functions', (select count(*)::text from pg_proc where proname = any (fns) and pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace)), '21');
+  perform pg_temp.s92_t('J01 the functions', (select count(*)::text from pg_proc where proname = any (fns) and pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace)), '24');
   for r in select p.oid, p.oid::regprocedure::text as fn, p.proname, x.ro from pg_proc p cross join unnest(array['anon', 'authenticated', 'service_role']) x(ro) where p.proname = any (fns) loop
     perform pg_temp.s92_t('J02 ' || r.ro || ' and ' || r.fn, has_function_privilege(r.ro, r.oid, 'execute')::text,
       case r.ro when 'anon' then 'false' when 'authenticated' then (r.proname = 'jc_digest_code_ask')::text else (r.proname like 'jc\_%' and r.proname <> 'jc_digest_code_ask')::text end);
   end loop;
-  perform pg_temp.s92_t('J03 run by their owner, with a fixed search path', (select count(*)::text from pg_proc where proname = any (fns) and prosecdef and exists (select 1 from unnest(proconfig) x where x like 'search\_path=%')), '21');
+  perform pg_temp.s92_t('J03 run by their owner, with a fixed search path', (select count(*)::text from pg_proc where proname = any (fns) and prosecdef and exists (select 1 from unnest(proconfig) x where x like 'search\_path=%')), '24');
   perform pg_temp.s92_t('J04 the new tables are closed', (select string_agg(c1.relname || c1.relrowsecurity || (select bool_or(has_table_privilege(x, c1.oid, 'select,insert,update,delete')) from unnest(array['anon', 'authenticated', 'service_role']) x), ' ' order by c1.relname)
     from pg_class c1 where c1.oid in ('public.jc_digest_watch'::regclass, 'public.jc_digest_mornings'::regclass)), 'jc_digest_morningstruefalse jc_digest_watchtruefalse');
   perform pg_temp.s92_t('J05 two jobs', (select string_agg(jobname || ' ' || schedule || ' ' || command || ' ' || active, ', ' order by jobname) from cron.job where jobname ~ 'digest|email' or command ~ 'digest'),
@@ -110,9 +115,14 @@ begin
   perform pg_temp.s92_t('J22 the server reads the key', pg_temp.s92_srv('jc_digest_key()') #>> '{}', 'S92-placeholder');
   perform jc_private.digest_minute();
   perform pg_temp.s92_t('J23 a wish that was missed: the job calls', pg_temp.s92_web()::text, '1');
+  update jc_digest_watch set woke_at = now() - interval '4 seconds'; perform jc_private.digest_minute(); perform pg_temp.s92_t('J27 called 4 seconds ago: not again', pg_temp.s92_web()::text, '1');
+  update jc_digest_watch set woke_at = now() - interval '5 seconds';
   perform pg_temp.s92_t('J24 asking calls at once', pg_temp.s92_ask(2) || ' ' || pg_temp.s92_web(), 'sending 2');
   perform pg_temp.s92_t('J25 the call carries the single-use number and nothing else', (select string_agg(distinct (select string_agg(k, ' ' order by k) from jsonb_object_keys(h.headers) k) || ' ' || convert_from(h.body, 'UTF8') || ' ' || (h.headers ->> 'x-jc-cron' ~ '^[0-9a-f]{48}$'), ',')
     from net.http_request_queue h where url like '%/jc-email-send'), 'Content-Type x-jc-cron {} true');
+  -- Save, ask and Off in a loop, and asking again while a wish waits
+  for i in 1..5 loop delete from jc_digest_prefs where user_id = pg_temp.s92_u(6); perform pg_temp.s92_on(6); perform pg_temp.s92_ask(6); end loop; perform pg_temp.s92_t('J28 the same moment, five wishes: no call more', pg_temp.s92_raw(6) || ' ' || pg_temp.s92_web(), 'waiting 2');
+  perform pg_temp.s92_old('61 seconds'); perform pg_temp.s92_t('J29 asked again while it waits: no call', pg_temp.s92_ask(6) || ' ' || pg_temp.s92_web(), 'sending 2'); delete from jc_digest_prefs where user_id = pg_temp.s92_u(6); perform pg_temp.s92_on(6);
   c := (select headers ->> 'x-jc-cron' from net.http_request_queue where url like '%/jc-email-send' order by id desc limit 1);
   perform pg_temp.s92_t('J26 it works once, and for this job only', (pg_temp.s92_srv(format('jc_cron_nonce_use(%L, %L)', c, 'push_send')) #>> '{}') || ' ' || (pg_temp.s92_srv(format('jc_cron_nonce_use(%L, %L)', c, 'email_send')) #>> '{}') || ' ' || (pg_temp.s92_srv(format('jc_cron_nonce_use(%L, %L)', c, 'email_send')) #>> '{}'), 'false true false');
 
@@ -146,6 +156,7 @@ begin
   perform pg_temp.s92_t('J51 one code', (v is not null)::text || ' ' || (pg_temp.s92_take() is null), 'true true');
   perform pg_temp.s92_done((v ->> 'id')::uuid, 'sent');
   perform pg_temp.s92_t('J52 the settings are locked before the look', (select (position('for update' in prosrc) between 1 and position('digest_code_state' in prosrc))::text from pg_proc where proname = 'jc_digest_code_ask'), 'true');
+  perform pg_temp.s92_t('J62 a wish is locked while it is handed out, and one that is locked is passed over', (select (prosrc ~ 'from jc_digest_prefs[^;]*for update skip locked;')::text from pg_proc where proname = 'jc_digest_code_take'), 'true');
   perform pg_temp.s92_t('J53 counted once', (select max(cardinality(asked_at))::text from jc_digest_asks), '1');
   perform pg_temp.s92_old('59 seconds'); perform pg_temp.s92_t('J54 after 59 seconds', pg_temp.s92_ask(4), 'wait 1');
   delete from jc_digest_prefs where user_id = pg_temp.s92_u(4); perform pg_temp.s92_on(4);      -- Off and On
@@ -159,6 +170,27 @@ begin
   update auth.users set email = 'gone' || chr(64) || 's92.test' where id = pg_temp.s92_u(4); update auth.users set email = pg_temp.s92_mail(4) where id = pg_temp.s92_u(5);
   perform pg_temp.s92_t('J60 the limit stays with the address', pg_temp.s92_ask(5), 'limit');
   perform pg_temp.s92_old('24 hours'); perform pg_temp.s92_t('J61 a day later', pg_temp.s92_ask(5), 'sending');
+
+  -- name+1@ and name+2@ are one address; the email goes where it was typed
+  perform pg_temp.s92_clean(); for i in 21..29 loop perform pg_temp.s92_on(i); update auth.users set email = 'Tag' || case when i = 21 then '' else '+' || i end || chr(64) || 's92.test' where id = pg_temp.s92_u(i); end loop;
+  e := ''; for i in 21..24 loop e := e || pg_temp.s92_ask(i) || ' ' || coalesce(pg_temp.s92_take() ->> 'address', 'nothing') || ', '; perform pg_temp.s92_old('61 seconds'); end loop;
+  perform pg_temp.s92_t('J63 three codes for one address with or without a +tag', e, replace('sending Tag@s92.test, sending Tag+22@s92.test, sending Tag+23@s92.test, limit nothing, ', '@', chr(64)));
+  -- only what stands between + and the at sign goes
+  perform pg_temp.s92_t('J64 ' || q1, (select count(distinct who)::text from unnest(array[q1, q2]) adr cross join jc_private.digest_askers(null, replace(adr, '@', chr(64)))), q3)
+    from (values ('a+1@s92.test', 'A@s92.test', '1'), ('a+1+2@s92.test', 'a@s92.test', '1'), ('+a@s92.test', '+b@s92.test', '2'), ('a@s92.test', 'a@s93.test', '2'), ('a.b@s92.test', 'ab@s92.test', '2'), ('a@x+y.test', 'a@x.test', '2')) z(q1, q2, q3);
+  -- one home: 5 in 24 hours, whoever asks; the others' minute is their own
+  perform pg_temp.s92_clean(); insert into jc_homes (community_id, village_key, home_type, number_raw) values (a, 'north', 'villa', 'S92-1'), (a, 'north', 'villa', 'S92-2');
+  for i in 21..29 loop perform pg_temp.s92_on(i); update auth.users set email = pg_temp.s92_mail(i) where id = pg_temp.s92_u(i); end loop;
+  insert into jc_home_members (user_id, community_id, home_id, via) select pg_temp.s92_u(x), a, (select id from jc_homes where community_id = a and number_raw = case when x = 27 then 'S92-2' else 'S92-1' end), 'claim' from generate_series(21, 27) x;
+  e := ''; for i in 21..25 loop e := e || pg_temp.s92_ask(i) || ' '; if pg_temp.s92_take() is null then e := e || 'nothing '; end if; end loop;
+  perform pg_temp.s92_t('J65 five people of one home, one after the other', e, 'sending sending sending sending sending ');
+  perform pg_temp.s92_t('J66 the sixth; the next home; somebody without a home', pg_temp.s92_ask(26) || ' ' || pg_temp.s92_ask(27) || ' ' || pg_temp.s92_ask(28), 'limit sending sending');
+  perform pg_temp.s92_t('J67 the home stands there only as a fingerprint with times', (select count(*) || ' ' || max(cardinality(asked_at)) || ' ' || count(*) filter (where who !~ '^[0-9a-f]{64}$' or acct !~ '^[0-9a-f]{64}$') from jc_digest_asks), '11 5 0');
+  perform pg_temp.s92_old('23 hours 59 minutes'); perform pg_temp.s92_watch(); perform pg_temp.s92_t('J68 kept until the day is over', pg_temp.s92_ask(26) || ' ' || (select count(*) from jc_digest_asks), 'limit 11');
+  perform pg_temp.s92_old('1 minute'); perform pg_temp.s92_watch(); perform pg_temp.s92_t('J69 then gone, and the home may ask again', (select count(*) from jc_digest_asks) || ' ' || pg_temp.s92_ask(26), '0 sending');
+  -- two of one home ask when one code is left: the second ends as failed, without an alarm
+  perform pg_temp.s92_clean(); for i in 21..26 loop perform pg_temp.s92_on(i); perform pg_temp.s92_ask(i); end loop; for i in 1..6 loop v := pg_temp.s92_take(); end loop;
+  perform pg_temp.s92_t('J83 six ask at once: five codes', coalesce(v::text, 'nothing') || ' ' || (select string_agg(code_ask_state || many, ' ' order by code_ask_state) from (select code_ask_state, count(*) as many from jc_digest_prefs group by 1) z) || pg_temp.s92_alarms(), 'nothing failed1 taken5');
 
   -- ================= row 3: handed out once; rows 3 and 5: 3 and 10 minutes =================
   perform pg_temp.s92_clean(); for i in 1..8 loop perform pg_temp.s92_on(i); end loop; update auth.users set email = pg_temp.s92_mail(5) where id = pg_temp.s92_u(5);
@@ -177,7 +209,7 @@ begin
   delete from jc_digest_alarms where true;
   perform pg_temp.s92_ask(2); perform pg_temp.s92_old('9 minutes 59 seconds'); perform jc_private.digest_codes_sweep(); delete from jc_digest_alarms where true;       -- the first person's, over 3 minutes
   perform pg_temp.s92_t('J77 nobody dealt with it for just under 10 minutes', pg_temp.s92_raw(2) || pg_temp.s92_alarms(), 'waiting');
-  n := pg_temp.s92_web(); perform jc_private.digest_minute(); perform pg_temp.s92_t('J78 the job still calls', (pg_temp.s92_web() - n)::text, '1');
+  n := pg_temp.s92_web(); update jc_digest_watch set woke_at = null; perform jc_private.digest_minute(); perform pg_temp.s92_t('J78 the job still calls', (pg_temp.s92_web() - n)::text, '1');
   perform pg_temp.s92_old('1 second'); n := pg_temp.s92_web();
   perform pg_temp.s92_t('J79 10 minutes: never sent', pg_temp.s92_state(2) || ' ' || coalesce(pg_temp.s92_take()::text, 'nothing'), 'failed nothing');
   perform jc_private.digest_minute(); perform pg_temp.s92_t('J80 failed, one alarm, no call', pg_temp.s92_raw(2) || ' ' || pg_temp.s92_alarms() || ' ' || (pg_temp.s92_web() - n), 'failed code_lost? 0');
@@ -199,6 +231,12 @@ begin
   update jc_digest_watch set theirs = 69; perform pg_temp.s92_t('J96 at 69 it goes', pg_temp.s92_ask(6) || ' ' || (pg_temp.s92_take() ->> 'address'), 'sending ' || pg_temp.s92_mail(6));
   update jc_digest_watch set day = utc::date - 1, ours = 99, theirs = 99; perform pg_temp.s92_t('J97 a new UTC day', pg_temp.s92_ask(7) || ' ' || (pg_temp.s92_take() ->> 'address') || ' ' || pg_temp.s92_one('select ours || '' '' || theirs || '' '' || (day = (now() at time zone ''UTC'')::date) from jc_digest_watch'), 'sending ' || pg_temp.s92_mail(7) || ' 1 0 true');
   update jc_digest_watch set day = utc::date - 1; perform pg_temp.s92_done((select code_ask_id from jc_digest_prefs where user_id = pg_temp.s92_u(7)), 'sent', 98); perform pg_temp.s92_t('J98 yesterday''s count isn''t today''s', (select theirs::text from jc_digest_watch), '0');
+  -- handed out before midnight, answered after it: the new day has a count of its own by then
+  delete from jc_digest_alarms where true; update jc_digest_watch set day = utc::date, ours = 2, theirs = 1; update jc_digest_prefs set code_at = (utc::date::timestamp - interval '1 second') at time zone 'UTC', code_ask_moved = now() - interval '1 minute', code_ask_state = 'taken' where user_id = pg_temp.s92_u(7); id1 := (select code_ask_id from jc_digest_prefs where user_id = pg_temp.s92_u(7));
+  perform pg_temp.s92_t('J84 sent just before midnight, 99 that day', pg_temp.s92_done(id1, 'sent', 99) || ' ' || pg_temp.s92_one('select ours || '' '' || theirs from jc_digest_watch') || ' ' || jc_private.digest_codes_full(), 'true 2 1 false');
+  update jc_digest_prefs set code_ask_state = 'taken' where user_id = pg_temp.s92_u(7);
+  perform pg_temp.s92_t('J85 that day was full: this one isn''t', pg_temp.s92_done(id1, 'full', 100) || ' ' || pg_temp.s92_one('select ours || '' '' || theirs from jc_digest_watch') || ' ' || jc_private.digest_codes_full() || ' ' || pg_temp.s92_raw(7) || ' ' || pg_temp.s92_one('select code_ask_due < now() + interval ''31 hours'' from jc_digest_prefs where user_id = pg_temp.s92_u(7)') || ' ' || pg_temp.s92_alarms(), 'true 2 1 false morning true codes_full?');
+  delete from jc_digest_prefs where user_id = pg_temp.s92_u(7); id1 := gen_random_uuid();
   -- Resend says the day is full
   update jc_digest_watch set day = utc::date, ours = 5, theirs = 5; perform pg_temp.s92_ask(8); v := pg_temp.s92_take(); delete from jc_digest_alarms where true;
   perform pg_temp.s92_t('J99 full at Resend', pg_temp.s92_done((v ->> 'id')::uuid, 'full', null) || ' ' || pg_temp.s92_state(8) || ' ' || pg_temp.s92_alarms() || ' ' || pg_temp.s92_ask(9), 'true morning codes_full? morning');
@@ -212,7 +250,7 @@ begin
   end loop;
   perform pg_temp.s92_t('J102 waiting for the morning isn''t missed', (select count(*)::text from jc_digest_prefs where code_ask_state = 'morning'), '5');      -- 2, 3, 5, 8, 9
   update jc_digest_prefs set code_ask_due = now() + interval '1 second', code_ask_at = now() - interval '15 hours' - user_id_n * interval '1 minute' from (select user_id as uid, right(user_id::text, 3)::int as user_id_n from jc_digest_prefs) z where user_id = uid and code_ask_state = 'morning';
-  update jc_digest_watch set day = utc::date - 1; n := pg_temp.s92_web(); perform jc_private.digest_minute();
+  update jc_digest_watch set day = utc::date - 1, woke_at = null; n := pg_temp.s92_web(); perform jc_private.digest_minute();
   perform pg_temp.s92_t('J103 06:59', coalesce(pg_temp.s92_take()::text, 'nothing') || ' ' || (pg_temp.s92_web() - n) || ' ' || pg_temp.s92_raw(3), 'nothing 0 morning');
   update jc_digest_prefs set code_ask_due = now() where code_ask_state = 'morning'; perform jc_private.digest_minute();
   perform pg_temp.s92_t('J104 07:00: they go by themselves', (pg_temp.s92_web() - n) || ' ' || pg_temp.s92_state(3), '1 sending');
@@ -237,33 +275,60 @@ begin
   perform pg_temp.s92_ask(1); v := pg_temp.s92_take(); perform pg_temp.s92_done((v ->> 'id')::uuid, 'sent');
   perform pg_temp.s92_t('J120 it came back: that person is paused', pg_temp.s92_say('c1', pg_temp.s92_mail(1), 'code_bounced', '0') || ' ' || pg_temp.s92_one('jc_private.digest_state(pg_temp.s92_u(1))'), 'true true bounced');
   perform pg_temp.s92_t('J121 the same message again', pg_temp.s92_say('c1', pg_temp.s92_mail(1), 'code_bounced', '0') || ' ' || pg_temp.s92_one('select string_agg(id || '' '' || what, '','') from jc_digest_mail_events'), 'false true c1 code');
-  perform pg_temp.s92_say('c2', 'gone1' || chr(64) || 's92.test', 'code_bounced', '0');                                                       -- an account that is deleted by now
+  perform pg_temp.s92_say('c2', pg_temp.s92_dead(1), 'code_bounced', '0');                                                       -- an account that is deleted by now
   perform pg_temp.s92_t('J122 two in a day: codes still go', jc_private.digest_codes_stopped() || pg_temp.s92_alarms(), 'false');
-  perform pg_temp.s92_say('c3', 'gone2' || chr(64) || 's92.test', 'code_bounced', '0');
+  perform pg_temp.s92_say('c3', pg_temp.s92_dead(2), 'code_bounced', '0');
   perform pg_temp.s92_t('J123 three: codes stop, the owner is told, nobody is held', jc_private.digest_codes_stopped() || ' ' || pg_temp.s92_alarms() || ' ' || jc_private.digest_held(), 'true codes? false');
   perform pg_temp.s92_t('J124 asking', pg_temp.s92_ask(2) || ' ' || pg_temp.s92_raw(2), 'failed none');
   for r in select g, (array[10, 50])[case when g <= 10 then 1 else 2 end] as upto from generate_series(4, 50) g loop
-    perform pg_temp.s92_say('c' || r.g, 'gone' || r.g || chr(64) || 's92.test', 'code_bounced', '0');
+    perform pg_temp.s92_say('c' || r.g, pg_temp.s92_dead(r.g), 'code_bounced', '0');
     if r.g in (10, 50) then perform pg_temp.s92_t('J125 ' || r.g || ' of them', pg_temp.s92_alarms() || ' ' || jc_private.digest_held() || ' ' || jc_private.digest_state(pg_temp.s92_u(3)), 'codes? false on'); end if;
   end loop;
   -- 5 and 6 within 30 days, never 3 in one
   delete from jc_digest_mail_events where true; delete from jc_digest_alarms where true;
-  for i in 1..5 loop perform pg_temp.s92_say('m' || i, 'x', 'code_bounced', i * interval '5 days'); end loop;
+  for i in 1..5 loop perform pg_temp.s92_say('m' || i, pg_temp.s92_dead(i), 'code_bounced', i * interval '5 days'); end loop;
   perform pg_temp.s92_t('J126 five in 30 days', jc_private.digest_codes_stopped() || pg_temp.s92_alarms(), 'false');
-  perform pg_temp.s92_say('m6', 'x', 'code_bounced', '29 days'); perform pg_temp.s92_t('J127 six', jc_private.digest_codes_stopped() || ' ' || pg_temp.s92_alarms(), 'true codes?');
+  perform pg_temp.s92_say('m6', pg_temp.s92_dead(6), 'code_bounced', '29 days'); perform pg_temp.s92_t('J127 six', jc_private.digest_codes_stopped() || ' ' || pg_temp.s92_alarms(), 'true codes?');
   update jc_digest_mail_events set at = now() - interval '30 days' where id = 'm6'; perform pg_temp.s92_t('J128 one is 30 days old: they go again', jc_private.digest_codes_stopped()::text, 'false');
   -- stopped while a wish waits
-  perform pg_temp.s92_ask(2); perform pg_temp.s92_say('m7', 'x', 'code_bounced', '1 hour'), pg_temp.s92_say('m8', 'x', 'code_bounced', '1 hour');
+  perform pg_temp.s92_ask(2); perform pg_temp.s92_say('m7', pg_temp.s92_dead(7), 'code_bounced', '1 hour'), pg_temp.s92_say('m8', pg_temp.s92_dead(8), 'code_bounced', '1 hour');
   perform pg_temp.s92_t('J129 stopped after the asking', coalesce(pg_temp.s92_take()::text, 'nothing') || ' ' || pg_temp.s92_state(2), 'nothing failed');
   -- unmarked ones are the digest's, as before; the two are never added up
   delete from jc_digest_mail_events where true; delete from jc_digest_alarms where true;
-  perform pg_temp.s92_say('d1', 'x', 'bounced', '0'), pg_temp.s92_say('d2', 'x', 'bounced', '0'), pg_temp.s92_say('c1', 'x', 'code_bounced', '0'), pg_temp.s92_say('c2', 'x', 'code_bounced', '0');
+  perform pg_temp.s92_say('d1', 'x', 'bounced', '0'), pg_temp.s92_say('d2', 'x', 'bounced', '0'), pg_temp.s92_say('c1', pg_temp.s92_dead(1), 'code_bounced', '0'), pg_temp.s92_say('c2', pg_temp.s92_dead(2), 'code_bounced', '0');
   perform pg_temp.s92_t('J130 two of each', jc_private.digest_codes_stopped() || pg_temp.s92_alarms(), 'false');
   perform pg_temp.s92_say('d3', 'x', 'bounced', '0'); perform pg_temp.s92_t('J131 a third unmarked one holds everyone', pg_temp.s92_alarms(), 'bounces*?');
   delete from jc_digest_mail_events where true; delete from jc_digest_alarms where true; perform jc_private.digest_hold('by_hand');
-  perform pg_temp.s92_say('c' || i, 'x', 'code_bounced', '0') from generate_series(1, 4) i;
+  perform pg_temp.s92_say('c' || i, pg_temp.s92_dead(i), 'code_bounced', '0') from generate_series(1, 4) i;
   perform pg_temp.s92_t('J132 held by hand already: the hold is as it was', pg_temp.s92_alarms(), 'by_hand* codes?');
-  -- row 9: reports count for codes and digests alike
+  -- one account counts once in 30 days: three addresses, one after the other, Off and On in between
+  perform pg_temp.s92_clean();
+  for i in 1..3 loop delete from jc_digest_prefs where user_id = pg_temp.s92_u(2); perform pg_temp.s92_on(2); update auth.users set email = 'dead' || i || chr(64) || 's92.test' where id = pg_temp.s92_u(2); perform pg_temp.s92_ask(2); v := pg_temp.s92_take(); perform pg_temp.s92_done((v ->> 'id')::uuid, 'sent'); perform pg_temp.s92_old('61 seconds'); end loop;
+  update auth.users set email = pg_temp.s92_mail(2) where id = pg_temp.s92_u(2);      -- none of the three is anybody's by now
+  e := ''; for i in 1..3 loop e := e || pg_temp.s92_say('a' || i, 'dead' || i || chr(64) || 's92.test', 'code_bounced', '0') || ' '; end loop;
+  perform pg_temp.s92_t('J135 three dead addresses of one account count once', e || (select count(*) from jc_digest_mail_events) || ' ' || jc_private.digest_codes_stopped() || pg_temp.s92_alarms(), 'false true false true false true 1 false');
+  perform pg_temp.s92_t('J136 kept: a fingerprint of the account, no address', (select (acct = encode(sha256(convert_to(pg_temp.s92_u(2)::text, 'UTF8')), 'hex'))::text from jc_digest_mail_events), 'true');
+  update jc_digest_mail_events set at = now() - interval '29 days 23 hours' where true; perform pg_temp.s92_say('a4', 'dead1' || chr(64) || 's92.test', 'code_bounced', '0'); perform pg_temp.s92_t('J137 still within 30 days', (select count(*)::text from jc_digest_mail_events), '1');
+  update jc_digest_mail_events set at = now() - interval '30 days' where true; perform pg_temp.s92_say('a5', 'dead1' || chr(64) || 's92.test', 'code_bounced', '0'); perform pg_temp.s92_t('J138 and after', (select count(*)::text from jc_digest_mail_events), '2');
+  delete from jc_digest_mail_events where true; delete from jc_digest_asks where true; perform pg_temp.s92_say('n' || i, 'nobody' || i, 'code_bounced', '0') from generate_series(1, 9) i; perform pg_temp.s92_say('n0', null, 'code_bounced', '0');
+  perform pg_temp.s92_t('J139 nobody knows whose: one together', (select string_agg(acct, ' ') from jc_digest_mail_events), 'unknown');
+  -- by hand: codes go again, and what came back before doesn't count any more
+  perform pg_temp.s92_clean(); perform pg_temp.s92_on(2); perform pg_temp.s92_t('J220 nothing to lift', jc_private.digest_codes_resume()::text, 'false'); update jc_digest_watch set codes_from = null;
+  perform pg_temp.s92_say('c' || i, pg_temp.s92_dead(i), 'code_bounced', '1 minute') from generate_series(1, 3) i;
+  perform pg_temp.s92_t('J221 lifted by hand', pg_temp.s92_ask(2) || ' ' || jc_private.digest_codes_resume() || ' ' || pg_temp.s92_one('jc_private.digest_codes_stopped()') || ' ' || pg_temp.s92_ask(2), 'failed true false sending');
+  update jc_digest_watch set codes_from = now() - interval '30 seconds'; update jc_digest_alarms set at = now() - interval '31 seconds' where true;
+  perform pg_temp.s92_say('c' || i, pg_temp.s92_dead(i), 'code_bounced', '0') from generate_series(4, 5) i; perform pg_temp.s92_t('J222 two new ones', jc_private.digest_codes_stopped() || ' ' || pg_temp.s92_alarms(), 'false codes?');
+  perform pg_temp.s92_say('c6', pg_temp.s92_dead(6), 'code_bounced', '0'); perform pg_temp.s92_t('J223 a third: stopped again, and told again the same day', jc_private.digest_codes_stopped() || ' ' || pg_temp.s92_alarms(), 'true codes? codes?');
+  perform jc_private.digest_hold('reports'); perform jc_private.digest_codes_resume(); perform pg_temp.s92_t('J224 it doesn''t lift a hold, nor what the hold stops', jc_private.digest_held() || ' ' || jc_private.digest_codes_stopped(), 'true true');
+  -- row 9: a reported code stops codes and holds nobody
+  perform pg_temp.s92_clean(); perform pg_temp.s92_on(1), pg_temp.s92_on(2), pg_temp.s92_on(3); perform pg_temp.s92_confirmed(1), pg_temp.s92_confirmed(3);
+  perform pg_temp.s92_t('J225 a code is reported: that person is paused, codes stop, the owner is told', pg_temp.s92_say('s1', pg_temp.s92_mail(1), 'code_reported', '0') || ' ' || pg_temp.s92_one('jc_private.digest_state(pg_temp.s92_u(1))') || ' ' || pg_temp.s92_one('jc_private.digest_codes_stopped()') || ' ' || pg_temp.s92_ask(2) || ' ' || pg_temp.s92_alarms(), 'true true reported true failed code_report?');
+  perform pg_temp.s92_say('s' || i, 'x', 'code_reported', '0') from generate_series(1, 5) i;
+  perform pg_temp.s92_t('J226 five of them hold nobody, one alarm', jc_private.digest_held() || ' ' || jc_private.digest_state(pg_temp.s92_u(3)) || ' ' || pg_temp.s92_alarms(), 'false on code_report?');
+  perform pg_temp.s92_say('r1', 'x', 'reported', '0'); perform pg_temp.s92_t('J227 nor do they count with a digest''s', jc_private.digest_held() || ' ' || pg_temp.s92_alarms(), 'false code_report? report?');
+  update jc_digest_mail_events set at = at - interval '1 minute' where true; perform jc_private.digest_codes_resume(); perform pg_temp.s92_t('J228 the same line lifts it', jc_private.digest_codes_stopped() || ' ' || pg_temp.s92_ask(2), 'false sending');
+  update jc_digest_watch set codes_from = null; update jc_digest_mail_events set at = now() - interval '30 days' where true; perform pg_temp.s92_t('J229 or 30 days', jc_private.digest_codes_stopped()::text, 'false');
+  -- a digest that is reported: as before
   perform pg_temp.s92_clean(); perform pg_temp.s92_say('r1', 'x', 'reported', '0'); perform pg_temp.s92_t('J133 a report', pg_temp.s92_alarms() || ' ' || jc_private.digest_codes_stopped(), 'report? false');
   perform pg_temp.s92_say('r2', 'x', 'reported', '0'); perform pg_temp.s92_t('J134 a second holds everyone, and stops codes', pg_temp.s92_alarms() || ' ' || jc_private.digest_codes_stopped(), 'report? reports*? true');
 
@@ -311,6 +376,10 @@ begin
   update jc_push_queue set not_before = now() where kind = 'digest_alarm' and sent_at is null; insert into jc_digest_alarms (what) values ('codes_full'); v := pg_temp.s92_claim();
   perform pg_temp.s92_t('J163 what came meanwhile goes along', pg_temp.s92_says(v), 'code_lost codes_full');
   perform pg_temp.s92_result(v, 'sent'); perform pg_temp.s92_watch(); perform pg_temp.s92_t('J164 told', (select count(*)::text from jc_digest_alarms where told_at is null), '0');
+  -- one that ran out unsent, and that the sender hasn't closed: it doesn't stand in the way
+  insert into jc_digest_alarms (what) values ('run'); perform pg_temp.s92_later('2 hours'); perform pg_temp.s92_watch(); update jc_push_queue set expires_at = now() + interval '1 second' where kind = 'digest_alarm' and sent_at is null; perform pg_temp.s92_watch();
+  perform pg_temp.s92_t('J176 still good: no second', pg_temp.s92_rows(), '11:sent 11:not_delivered 11:sent 11'); update jc_push_queue set expires_at = now(), claimed_at = now() where kind = 'digest_alarm' and sent_at is null; perform pg_temp.s92_watch(), pg_temp.s92_watch();
+  perform pg_temp.s92_t('J177 run out: the same row is good again, for 12 hours', pg_temp.s92_rows() || ' ' || (select expires_at >= now() + interval '12 hours' and claimed_at is null from jc_push_queue where kind = 'digest_alarm' and sent_at is null), '11:sent 11:not_delivered 11:sent 11 true'); delete from jc_push_queue where kind = 'digest_alarm' and sent_at is null; delete from jc_digest_alarms where what = 'run';
   perform pg_temp.s92_later('2 hours'); perform pg_temp.s92_watch(); perform pg_temp.s92_t('J165 told once: nothing more', pg_temp.s92_rows(), '11:sent 11:not_delivered 11:sent');
   -- over already, still told; numbers and reasons are the real ones
   perform pg_temp.s92_clean(); perform pg_temp.s92_say('r' || i, 'x', 'reported', i * interval '1 day') from generate_series(1, 3) i; perform pg_temp.s92_say('b' || i, 'x', 'bounced', '0') from generate_series(1, 4) i; perform pg_temp.s92_srv('jc_digest_refused(''limit'')');
@@ -424,8 +493,8 @@ begin
   -- Off, and a deleted account, while a wish waits and while one is out
   delete from jc_digest_asks where true; perform pg_temp.s92_ask(1); perform pg_temp.s92_ask(2); v := pg_temp.s92_take();
   perform pg_temp.s92_run('authenticated', pg_temp.s92_u(2), 'jc_digest_off()'); delete from auth.users where id = pg_temp.s92_u(1);
-  perform pg_temp.s92_t('J203 Off and deleted: no wish, no code', (select count(*) from jc_digest_prefs where user_id in (pg_temp.s92_u(1), pg_temp.s92_u(2))) || ' ' || coalesce(pg_temp.s92_take()::text, 'nothing') || ' ' || pg_temp.s92_done((v ->> 'id')::uuid, 'sent', 9) || ' ' || pg_temp.s92_one('select theirs from jc_digest_watch'), '0 nothing false 9');
-  insert into jc_digest_mail_events (id, what, at) values ('old', 'code', now() - interval '32 days'), ('new', 'code', now() - interval '31 days 23 hours');
+  perform pg_temp.s92_t('J203 Off and deleted: no wish, no code', (select count(*) from jc_digest_prefs where user_id in (pg_temp.s92_u(1), pg_temp.s92_u(2))) || ' ' || coalesce(pg_temp.s92_take()::text, 'nothing') || ' ' || pg_temp.s92_done((v ->> 'id')::uuid, 'sent', 9) || ' ' || pg_temp.s92_one('select theirs from jc_digest_watch'), '0 nothing false 0');
+  insert into jc_digest_mail_events (id, what, at, acct) values ('old', 'code', now() - interval '32 days', 'x'), ('new', 'code', now() - interval '31 days 23 hours', 'y'), ('old2', 'code_report', now() - interval '32 days', null);
   insert into jc_digest_mornings (tz, day, noted_at) values ('UTC', utc::date - 2, now() - interval '2 days'), ('Asia/Dubai', utc::date - 1, now() - interval '47 hours 59 minutes');
   insert into jc_digest_alarms (what, at, told_at) values ('codes', now() - interval '13 months', now() - interval '12 months'), ('no_run', now() - interval '13 months', now() - interval '12 months' + interval '1 hour'), ('code_lost', now() - interval '13 months', null);
   perform jc_private.records_retention(); perform pg_temp.s92_watch();

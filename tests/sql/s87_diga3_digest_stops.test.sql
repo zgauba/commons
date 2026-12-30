@@ -302,7 +302,8 @@ begin
   foreach e in array array['''z'', ''x'', ''opened'', now()', '''z'', ''x'', null, now()', '''z'', ''x'', ''reported'', null'] loop
     if pg_temp.s87_srv('jc_digest_mail(' || e || ')') is distinct from '{"raised": "BAD_EVENT"}' or exists (select 1 from jc_digest_mail_events where id = 'z') then raise exception 'FAIL F62 %', e; end if;
   end loop;
-  if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_mail_events'::regclass and attnum > 0 and not attisdropped) is distinct from 'id what at' then raise exception 'FAIL F63 more than ids'; end if;
+  if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_mail_events'::regclass and attnum > 0 and not attisdropped) is distinct from ('id what at' || case when to_regprocedure('jc_private.digest_watch()') is not null then ' acct' else '' end) then   -- DIG-b3: code emails only, a fingerprint of the account (s92 J136)
+    raise exception 'FAIL F63 more than ids'; end if;
   k := k + 5;
 
   -- ================= rows 9, 11, 13: stopping everyone. Steps, the alarms before the last step, and after it =================

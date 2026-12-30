@@ -5,16 +5,18 @@
 --
 -- 1. jc_digest_prefs: a wish for a code (when, its state, a random number that is the email's repeat key). It never holds the code.
 --    jc_digest_watch: one row: when the watch last ran, and the day's number of code emails. jc_digest_mornings: "readers were due" per time zone and morning.
---    jc_digest_alarms: more kinds, why Resend refused, and which notification an alarm went into. jc_digest_mail_events: 'code' = a code email that came back.
+--    jc_digest_alarms: more kinds, why Resend refused, and which notification an alarm went into.
+--    jc_digest_mail_events: 'code' = a code email that came back, with a fingerprint of the account, so that one account counts once in 30 days; 'code_report' = one reported as spam.
+--    jc_digest_asks: the address without its +tag; one more row per home (5 codes in 24 hours); beside an address, the fingerprint of the account that asked last.
 -- 2. Members: jc_digest_code_ask() → {"state": sending | wait (+ seconds) | morning (+ date) | limit | failed}. DIGEST_OFF is raised.
 -- 3. service_role only:
 --    jc_digest_code_take() → {"id", "address", "code", "lang"} of one wish, or null. Address and code come from this one call.
 --    jc_digest_code_done(id, sent | blocked | full | failed | refused, Resend's count for today or null) → true = the wish was still there.
 --    jc_digest_key() → Resend's key from Vault, null = not set.   jc_digest_refused(key | limit | domain | closed | unknown): holds everyone.
 -- 4. Two cron jobs: jc-email-send, every minute: calls the function only when a wish is due and the key is there. jc-digest-watch, every 10 minutes: no web call.
---    By hand, after reading the alarms: select jc_private.digest_alarms_read();
+--    By hand, after reading the alarms: select jc_private.digest_alarms_read();   To let codes go again after too many came back or a report: select jc_private.digest_codes_resume();
 -- 5. One more notification kind, digest_alarm: platform owners only, can't be chosen or switched off.
--- 6. Changed: jc_push_claim, jc_digest_mail (+ 'code_bounced'), jc_digest_get (+ code), jc_health (+ digest_ok).
+-- 6. Changed: jc_push_claim, jc_digest_mail (+ 'code_bounced', 'code_reported'), jc_digest_get (+ code), jc_health (+ digest_ok), digest_code_new (who is counted).
 -- Grants: authenticated +1, service_role +4, anon unchanged. Rollback: tests/sql/rollback/20261231100000_digb3_codes_alarms.down.sql
 
 set local lock_timeout = '5s';
@@ -34,7 +36,9 @@ create table public.jc_digest_watch (
   ran_at timestamptz not null default now(),   -- the watch's last run without an error
   day    date,                                 -- UTC, as Resend counts
   ours   int not null default 0,               -- code emails handed out that day
-  theirs int not null default 0                -- Resend's own count for that day, from its last answer
+  theirs int not null default 0,               -- Resend's own count for that day, from its last answer
+  woke_at timestamptz,                         -- when the sender was last called
+  codes_from timestamptz                       -- digest_codes_resume(): what came back before this no longer stops codes
 );
 alter table public.jc_digest_watch enable row level security;
 revoke all on table public.jc_digest_watch from public, anon, authenticated, service_role;
@@ -55,12 +59,16 @@ alter table public.jc_digest_alarms
   add column why     text check (why in ('key', 'limit', 'domain', 'closed', 'unknown')),
   add column told_in bigint[],                 -- the notifications (jc_push_queue.id) that had this alarm in them
   add constraint jc_digest_alarms_what_check check (what in ('by_hand', 'report', 'reports', 'bounces', 'refused', 'stuck', 'run', 'messages',
-                                                             'no_run', 'codes', 'codes_full', 'code_lost', 'count', 'webhook', 'ids', 'readers')),
+                                                             'no_run', 'codes', 'code_report', 'codes_full', 'code_lost', 'count', 'webhook', 'ids', 'readers')),
   add constraint jc_digest_alarms_check check (not holds or what in ('by_hand', 'reports', 'bounces', 'refused')),
   add constraint jc_digest_alarms_why check (why is null or what = 'refused');
 
 alter table public.jc_digest_mail_events drop constraint jc_digest_mail_events_what_check;
-alter table public.jc_digest_mail_events add constraint jc_digest_mail_events_what_check check (what in ('bounced', 'reported', 'code'));
+alter table public.jc_digest_mail_events
+  add column acct text,                        -- 'code' only: a fingerprint of the account, or 'unknown'
+  add constraint jc_digest_mail_events_what_check check (what in ('bounced', 'reported', 'code', 'code_report')),
+  add constraint jc_digest_mail_events_acct check ((acct is not null) = (what = 'code'));
+alter table public.jc_digest_asks add column acct text;      -- on an address's row: a fingerprint of the account that asked last
 alter table public.jc_cron_nonces drop constraint jc_cron_nonces_job_check;
 alter table public.jc_cron_nonces add constraint jc_cron_nonces_job_check check (job in ('photo_purge', 'push_send', 'email_send'));
 
@@ -131,12 +139,65 @@ create function public.jc_digest_key() returns text
 language sql stable security definer set search_path = public, pg_temp
 as $$ select jc_private.digest_key() $$;
 
--- too many code emails came back
+-- who a code is counted for: the account and the address, 3 in 24 hours each, and the home, 5. name+1@ and name+2@ are one address
+create function jc_private.digest_askers(p_user uuid, p_email text) returns table (who text, most int, acct text)
+language sql stable security definer set search_path = public, pg_temp
+as $$
+  select encode(sha256(convert_to(x.v, 'UTF8')), 'hex'), x.most, case when x.addr then encode(sha256(convert_to(p_user::text, 'UTF8')), 'hex') end
+    from (select p_user::text, 3, false
+          union all select regexp_replace(lower(btrim(p_email)), '^([^+@]+)[+][^@]*@', '\1@'), 3, true
+          union all select 'home:' || m.home_id, 5, false from jc_home_members m where m.user_id = p_user) x(v, most, addr)
+   where x.v is not null;
+$$;
+
+create or replace function jc_private.digest_code_new(p_user uuid, out o_code text, out o_email text)
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare r record; v_n int;
+begin
+  select u.email into o_email
+    from jc_digest_prefs p join jc_communities c on c.id = p.community_id and c.digest_on join auth.users u on u.id = p.user_id
+   where p.user_id = p_user and u.email <> '' for update of p;
+  if o_email is null then raise exception 'DIGEST_OFF'; end if;         -- switched off, nothing chosen, or no address
+  -- at most 3 in any 24 hours, 5 for a home (DIG-b3). Not jc_rate_take: it counts from the first one, which lets 5 through around the 24th hour
+  for r in select * from jc_private.digest_askers(p_user, o_email) order by most, who loop      -- one order for everybody: two at once can't block each other
+    insert into jc_digest_asks as a (who, asked_at, acct) values (r.who, array[now()], r.acct)
+    on conflict (who) do update set acct = excluded.acct, asked_at = array(select t from unnest(a.asked_at) t where t > now() - interval '24 hours' order by t) || now()
+    returning cardinality(asked_at) into v_n;
+    if v_n > r.most then raise exception 'RATE_LIMITED'; end if;
+  end loop;
+  o_code := lpad((('x' || encode(extensions.gen_random_bytes(4), 'hex'))::bit(32)::bigint % 1000000)::text, 6, '0');
+  update jc_digest_prefs set code_hash = extensions.crypt(o_code, extensions.gen_salt('bf', 8)), code_fp = jc_private.digest_fp(p_user, o_email),
+                             code_at = now(), code_tries = 0
+   where user_id = p_user;
+end;
+$$;
+
+-- the account behind an address that came back: who asked for it last, else who has it now, else 'unknown', and those count as one together
+create function jc_private.digest_bounced_by(p_address text) returns text
+language sql stable security definer set search_path = public, pg_temp
+as $$
+  select coalesce((select a.acct from jc_private.digest_askers(null, p_address) z join jc_digest_asks a on a.who = z.who),
+                  (select encode(sha256(convert_to(u.id::text, 'UTF8')), 'hex') from auth.users u where lower(u.email) = lower(btrim(p_address)) limit 1), 'unknown');
+$$;
+
+-- too many code emails came back, or one was reported as spam
 create function jc_private.digest_codes_over() returns boolean
 language sql stable security definer set search_path = public, pg_temp
 as $$
-  select count(*) filter (where at > now() - interval '24 hours') >= 3 or count(*) >= 6
-    from jc_digest_mail_events where what = 'code' and at > now() - interval '30 days';
+  select count(*) filter (where what = 'code' and at > now() - interval '24 hours') >= 3 or count(*) filter (where what = 'code') >= 6 or count(*) filter (where what = 'code_report') >= 1
+    from jc_digest_mail_events where what in ('code', 'code_report') and at > greatest(now() - interval '30 days', (select codes_from from jc_digest_watch));
+$$;
+
+-- by hand: codes go again. What came back until now no longer counts here. Resend goes on counting it
+create function jc_private.digest_codes_resume() returns boolean
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare v boolean := jc_private.digest_codes_over();
+begin
+  update jc_digest_watch set codes_from = now();
+  return v;                                                                  -- false = they weren't stopped by this
+end;
 $$;
 
 -- no code goes out: too many came back, or since an open hold began there were reports, bounces or a refusal. A hold by hand alone stops no code
@@ -195,6 +256,9 @@ begin
   if jc_private.digest_key() is null
      or not exists (select 1 from jc_digest_prefs where code_ask_state in ('waiting', 'morning') and coalesce(code_ask_due, code_ask_at) <= now()
                        and coalesce(code_ask_due, code_ask_at) > now() - interval '10 minutes') then return; end if;
+  -- called a moment ago: that call takes this wish too, or the next minute's does
+  update jc_digest_watch set woke_at = now() where woke_at is null or woke_at <= now() - interval '5 seconds';
+  if not found then return; end if;
   perform net.http_post(
     url     := 'https://qrpxfssdeeuzmsmlbtbu.supabase.co/functions/v1/jc-email-send',
     headers := jsonb_build_object('Content-Type', 'application/json', 'x-jc-cron', jc_cron_nonce_new('email_send')),
@@ -228,7 +292,7 @@ $$;
 create function public.jc_digest_code_ask() returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare v_user uuid; v_comm text; p jc_digest_prefs; v_last timestamptz; v_n int; v_state jsonb;
+declare v_user uuid; v_comm text; p jc_digest_prefs; v_last timestamptz; v_limit boolean; v_state jsonb;
 begin
   select o_user, o_community into v_user, v_comm from jc_me();
   if not (select digest_on from jc_communities where id = v_comm) then raise exception 'DIGEST_OFF'; end if;
@@ -236,27 +300,25 @@ begin
   if not found or not exists (select 1 from auth.users where id = v_user and email <> '') then raise exception 'DIGEST_OFF'; end if;
   v_state := jc_private.digest_code_state(p);
   if v_state ->> 'state' = 'morning' then return v_state; end if;
-  -- the codes already made, for this account and for this address: they outlive Off and a deleted account
-  select max(t), coalesce(max(k), 0) into v_last, v_n
-    from (select t, count(*) over (partition by a.who) as k from auth.users u
-            join jc_digest_asks a on a.who in (encode(sha256(convert_to(u.id::text, 'UTF8')), 'hex'), encode(sha256(convert_to(lower(u.email), 'UTF8')), 'hex'))
-            cross join unnest(a.asked_at) t
-           where u.id = v_user and t > now() - interval '24 hours') z;
+  -- the codes already made, for this account, address and home: they outlive Off and a deleted account. The minute is not the home's
+  select max(n.last) filter (where z.most = 3), coalesce(bool_or(n.k >= z.most), false) into v_last, v_limit
+    from auth.users u cross join jc_private.digest_askers(u.id, u.email) z join jc_digest_asks a on a.who = z.who
+    cross join lateral (select max(t) as last, count(*) as k from unnest(a.asked_at) t where t > now() - interval '24 hours') n
+   where u.id = v_user;
   v_last := greatest(v_last, p.code_ask_at);
   if v_last > now() - interval '1 minute' then
     return jsonb_build_object('state', 'wait', 'seconds', ceil(extract(epoch from v_last + interval '1 minute' - now()))::int);
   end if;
-  if v_state ->> 'state' is distinct from 'sending' then
-    if v_n >= 3 then return '{"state": "limit"}'; end if;
-    if jc_private.digest_codes_stopped() then return '{"state": "failed"}'; end if;
-    update jc_digest_prefs set code_ask_id = gen_random_uuid(), code_ask_at = now(), code_ask_moved = now(),
-                               code_ask_state = case when jc_private.digest_codes_full() then 'morning' else 'waiting' end,
-                               code_ask_due = case when jc_private.digest_codes_full() then jc_private.digest_code_morning(community_id, now()) end
-     where user_id = v_user returning * into p;
-    if p.code_ask_state = 'morning' then
-      perform jc_private.digest_alarm('codes_full', (now() at time zone 'UTC')::date::timestamp at time zone 'UTC');
-      return jc_private.digest_code_state(p);
-    end if;
+  if v_state ->> 'state' = 'sending' then return v_state; end if;             -- already on its way: the job sees to it
+  if v_limit then return '{"state": "limit"}'; end if;
+  if jc_private.digest_codes_stopped() then return '{"state": "failed"}'; end if;
+  update jc_digest_prefs set code_ask_id = gen_random_uuid(), code_ask_at = now(), code_ask_moved = now(),
+                             code_ask_state = case when jc_private.digest_codes_full() then 'morning' else 'waiting' end,
+                             code_ask_due = case when jc_private.digest_codes_full() then jc_private.digest_code_morning(community_id, now()) end
+   where user_id = v_user returning * into p;
+  if p.code_ask_state = 'morning' then
+    perform jc_private.digest_alarm('codes_full', (now() at time zone 'UTC')::date::timestamp at time zone 'UTC');
+    return jc_private.digest_code_state(p);
   end if;
   begin
     perform jc_private.digest_wake();
@@ -303,25 +365,26 @@ $$;
 create function public.jc_digest_code_done(p_id uuid, p_result text, p_today int) returns boolean
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare p jc_digest_prefs; v_day date := (now() at time zone 'UTC')::date;
+declare p jc_digest_prefs; v_day date := (now() at time zone 'UTC')::date; v_taken date;
 begin
   if p_id is null or p_result is null or p_result not in ('sent', 'blocked', 'full', 'failed', 'refused') or p_today < 0 then raise exception 'BAD_RESULTS'; end if;
   -- 'failed' too: an answer that comes after the 3 minutes
   select * into p from jc_digest_prefs where code_ask_id = p_id and code_ask_state in ('taken', 'failed') for update;
-  -- also when the person is gone by now. A count from before midnight isn't today's
+  -- the day the email was handed out. Its count says nothing about the next one; nor is the day known when the person is gone
+  v_taken := (p.code_at at time zone 'UTC')::date;
   update jc_digest_watch set theirs = greatest(theirs, p_today, case when p_result = 'full' then 70 end),
-                             ours = ours - case when p_result = 'blocked' and p.user_id is not null then 1 else 0 end where day = v_day;
+                             ours = ours - case when p_result = 'blocked' then 1 else 0 end where day = v_day and v_taken = v_day;
   if p_result = 'failed' then perform jc_private.digest_alarm('code_lost', now() - interval '24 hours'); end if;
-  if p_result = 'full' then perform jc_private.digest_alarm('codes_full', v_day::timestamp at time zone 'UTC'); end if;
+  if p_result = 'full' then perform jc_private.digest_alarm('codes_full', coalesce(v_taken, v_day)::timestamp at time zone 'UTC'); end if;
   if p.user_id is null then return false; end if;
   if p_result = 'full' then                                                    -- not sent: it doesn't count as one of the 3
     update jc_digest_asks set asked_at = array_remove(asked_at, p.code_at)
-     where p.code_at is not null and who in (select encode(sha256(convert_to(x, 'UTF8')), 'hex') from auth.users u cross join unnest(array[u.id::text, lower(u.email)]) x where u.id = p.user_id);
+     where p.code_at is not null and who in (select z.who from auth.users u cross join jc_private.digest_askers(u.id, u.email) z where u.id = p.user_id);
     delete from jc_digest_asks where cardinality(asked_at) = 0;
   end if;
   update jc_digest_prefs set
     code_ask_state = case p_result when 'full' then 'morning' when 'refused' then 'failed' else p_result end, code_ask_moved = now(),
-    code_ask_due = case when p_result = 'full' then jc_private.digest_code_morning(p.community_id, p.code_ask_moved) end,
+    code_ask_due = case when p_result = 'full' then jc_private.digest_code_morning(p.community_id, coalesce(p.code_at, p.code_ask_moved)) end,
     code_ask_id = case when p_result = 'full' then gen_random_uuid() else code_ask_id end,      -- another code tomorrow, so another repeat key
     code_hash = case when p_result in ('blocked', 'full') then null else code_hash end, code_fp = case when p_result in ('blocked', 'full') then null else code_fp end,
     code_at = case when p_result in ('blocked', 'full') then null else code_at end, code_tries = case when p_result in ('blocked', 'full') then 0 else code_tries end
@@ -376,6 +439,8 @@ begin
     perform jc_private.digest_codes_sweep();
     update jc_digest_prefs set code_ask_id = null, code_ask_state = null, code_ask_at = null, code_ask_due = null, code_ask_moved = null
      where code_ask_state in ('sent', 'blocked', 'failed') and code_ask_moved <= now() - interval '24 hours';
+    perform 1 from jc_digest_watch for update;                                 -- before the requests, as jc_digest_code_take does
+    delete from jc_digest_asks where asked_at[cardinality(asked_at)] <= now() - interval '24 hours';      -- a day is over: not only at the nightly clean-up
   exception when others then v_ok := false; raise warning 'digest_watch: codes, error %', sqlstate;
   end;
   begin                                                                        -- c. the owner's phone
@@ -388,7 +453,7 @@ begin
       for r in select o.user_id, a.community_id, jc_private.push_due_at(a.community_id, now()) as due from jc_platform_owners o join jc_accounts a on a.user_id = o.user_id
                 where exists (select 1 from jc_push_subs s where s.user_id = o.user_id)
                   -- one on its way, or one that ended less than an hour ago
-                  and not exists (select 1 from jc_push_queue q where q.user_id = o.user_id and q.kind = 'digest_alarm' and (q.sent_at is null or q.sent_at > now() - interval '1 hour')) loop
+                  and not exists (select 1 from jc_push_queue q where q.user_id = o.user_id and q.kind = 'digest_alarm' and ((q.sent_at is null and q.expires_at > now()) or q.sent_at > now() - interval '1 hour')) loop
         perform jc_private.push_enqueue(r.user_id, r.community_id, 'digest_alarm', null, r.due, r.due + interval '12 hours');
       end loop;
     end if;
@@ -563,20 +628,27 @@ $function$;
 create or replace function public.jc_digest_mail(p_id text, p_address text, p_what text, p_at timestamptz) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
 as $$
-declare v_at timestamptz := least(p_at, now()); v_changed boolean; v_counted boolean := true;
+declare v_acct text := case when p_what = 'code_bounced' then jc_private.digest_bounced_by(p_address) end; v_at timestamptz := least(p_at, now()); v_changed boolean; v_counted boolean := true;
 begin
   if p_what = 'refused' then                                               -- Resend answered 401 or 403: nobody's message
     perform jc_private.digest_hold('refused');
     return jsonb_build_object('changed', false, 'counted', true);
   end if;
-  v_changed := jc_digest_event(p_address, case p_what when 'code_bounced' then 'bounced' else p_what end, p_at);                   -- the reader first; BAD_EVENT comes from here
-  if p_what in ('reported', 'bounced', 'code_bounced') then
+  v_changed := jc_digest_event(p_address, case p_what when 'code_bounced' then 'bounced' when 'code_reported' then 'reported' else p_what end, p_at);                   -- the reader first; BAD_EVENT comes from here
+  if p_what in ('reported', 'bounced', 'code_bounced', 'code_reported') then
     begin                                                                  -- an error in here is caught and the reader stays paused. Not a timeout: that undoes the pause
                                                                            -- too, the caller gets an error, and Resend sends the message again
       perform pg_advisory_xact_lock(hashtext('jc_digest'), hashtext('hold'));   -- two at once count one after the other
-      insert into jc_digest_mail_events (id, what, at) select p_id, case p_what when 'code_bounced' then 'code' else p_what end, v_at where v_at > now() - interval '32 days' on conflict do nothing;
-      if found and p_what = 'code_bounced' then                            -- DIG-b3: a code email that came back holds nobody; too many stop the codes
-        if jc_private.digest_codes_over() then perform jc_private.digest_alarm('codes', now() - interval '24 hours'); end if;
+      insert into jc_digest_mail_events (id, what, at, acct)
+        select p_id, case p_what when 'code_bounced' then 'code' when 'code_reported' then 'code_report' else p_what end, v_at, v_acct where v_at > now() - interval '32 days'
+           -- DIG-b3: one account's dead addresses count once in 30 days
+           and not exists (select 1 from jc_digest_mail_events e where e.what = 'code' and e.acct = v_acct and e.at > v_at - interval '30 days' and e.at < v_at + interval '30 days')
+        on conflict do nothing;
+      -- DIG-b3: a code email that came back or was reported holds nobody. Too many, or one report, stop the codes
+      if found and p_what in ('code_bounced', 'code_reported') then
+        if p_what = 'code_reported' or jc_private.digest_codes_over() then
+          perform jc_private.digest_alarm(case p_what when 'code_reported' then 'code_report' else 'codes' end, greatest(now() - interval '24 hours', (select codes_from from jc_digest_watch)));
+        end if;
       elsif found and p_what = 'reported' then
         if exists (select 1 from jc_digest_mail_events e where e.what = 'reported' and e.id <> p_id
                       and e.at between v_at - interval '30 days' and v_at + interval '30 days') then
@@ -660,7 +732,7 @@ $function$;
 -- ---------- 7. who may call what ----------
 revoke execute on function jc_private.digest_alarm(text, timestamptz), jc_private.digest_alarms_untold(), jc_private.digest_alarms_given(jsonb), jc_private.digest_alarms_read(),
   jc_private.digest_key(), jc_private.digest_codes_over(), jc_private.digest_codes_stopped(), jc_private.digest_codes_full(), jc_private.digest_code_morning(text, timestamptz),
-  jc_private.digest_code_state(jc_digest_prefs), jc_private.digest_code_clear(), jc_private.digest_wake(), jc_private.digest_codes_sweep(), jc_private.digest_minute(),
+  jc_private.digest_code_state(jc_digest_prefs), jc_private.digest_code_clear(), jc_private.digest_askers(uuid, text), jc_private.digest_bounced_by(text), jc_private.digest_codes_resume(), jc_private.digest_wake(), jc_private.digest_codes_sweep(), jc_private.digest_minute(),
   jc_private.digest_someone_due(text, date), jc_private.digest_watch(),
   public.jc_digest_refused(text), public.jc_digest_key(), public.jc_digest_code_ask(), public.jc_digest_code_take(), public.jc_digest_code_done(uuid, text, int)
 from public, anon, authenticated, service_role;

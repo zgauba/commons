@@ -62,8 +62,8 @@ begin
   select array_agg(p.oid::regprocedure::text) into fns from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname in ('public', 'jc_private') and (p.proname like '%digest%' or p.proname = 'records_retention');
   if cardinality(fns) is distinct from (47 + case when to_regprocedure('public.jc_digest_hook_secret()') is not null then 3 else 0 end
-                                       + case when to_regprocedure('public.jc_digest_code_ask()') is not null then 21 else 0 end) then   -- DIG-b2, DIG-b3: absent after their undo
-    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three, DIG-b3''s 21 and the clean-up: %', fns; end if;
+                                       + case when to_regprocedure('public.jc_digest_code_ask()') is not null then 24 else 0 end) then   -- DIG-b2, DIG-b3: absent after their undo
+    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three, DIG-b3''s 24 and the clean-up: %', fns; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p
    where p.oid::regprocedure::text = any (fns) and p.oid is distinct from to_regprocedure('jc_private.digest_hook_secret()')   -- DIG-b2: reads its one secret (s89 H02 to H06)
      and p.oid is distinct from to_regprocedure('jc_private.digest_key()') and p.oid is distinct from to_regprocedure('jc_private.digest_wake()')   -- DIG-b3: the key, and the call that wakes the sender (s92)

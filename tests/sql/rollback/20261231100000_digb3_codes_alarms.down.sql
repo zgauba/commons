@@ -1,7 +1,7 @@
 -- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost.
 -- Rollback of 20261231100000_digb3_codes_alarms.sql (DIG-b3). Run in one transaction.
--- BEFORE running it: deploy the jc-email-hook of DIG-b2 again (this database will not know 'code_bounced'). AFTERWARDS: the old jc-push-send, and delete jc-email-send.
--- What goes: wishes, the watch's notes, alarms and queued notifications of the new kinds, ids of code emails that came back. Codes already sent keep working.
+-- BEFORE running it: deploy the jc-email-hook of DIG-b2 again (this database will not know 'code_bounced' and 'code_reported'). AFTERWARDS: the old jc-push-send, and delete jc-email-send.
+-- What goes: wishes, the watch's notes, alarms and queued notifications of the new kinds, ids of code emails that came back or were reported. Codes already sent keep working.
 -- The key stays in Vault; to remove it too: delete from vault.secrets where name = 'jc_resend_digest_key';
 -- Afterwards: delete from supabase_migrations.schema_migrations where version = '20261231100000';
 set local lock_timeout = '5s';
@@ -9,7 +9,30 @@ set local lock_timeout = '5s';
 select cron.unschedule('jc-email-send');
 select cron.unschedule('jc-digest-watch');
 
--- the four bodies as they were
+-- the five bodies as they were
+create or replace function jc_private.digest_code_new(p_user uuid, out o_code text, out o_email text)
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare v_who text; v_n int;
+begin
+  select u.email into o_email
+    from jc_digest_prefs p join jc_communities c on c.id = p.community_id and c.digest_on join auth.users u on u.id = p.user_id
+   where p.user_id = p_user and u.email <> '' for update of p;
+  if o_email is null then raise exception 'DIGEST_OFF'; end if;         -- switched off, nothing chosen, or no address
+  -- at most 3 in any 24 hours. Not jc_rate_take: it counts from the first one, which lets 5 through around the 24th hour
+  foreach v_who in array array[p_user::text, lower(o_email)] loop
+    insert into jc_digest_asks as a (who, asked_at) values (encode(sha256(convert_to(v_who, 'UTF8')), 'hex'), array[now()])
+    on conflict (who) do update set asked_at = array(select t from unnest(a.asked_at) t where t > now() - interval '24 hours' order by t) || now()
+    returning cardinality(asked_at) into v_n;
+    if v_n > 3 then raise exception 'RATE_LIMITED'; end if;
+  end loop;
+  o_code := lpad((('x' || encode(extensions.gen_random_bytes(4), 'hex'))::bit(32)::bigint % 1000000)::text, 6, '0');
+  update jc_digest_prefs set code_hash = extensions.crypt(o_code, extensions.gen_salt('bf', 8)), code_fp = jc_private.digest_fp(p_user, o_email),
+                             code_at = now(), code_tries = 0
+   where user_id = p_user;
+end;
+$$;
+
 CREATE OR REPLACE FUNCTION public.jc_push_claim(p_limit integer)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -257,7 +280,7 @@ drop trigger jc_digest_prefs_code_clear on public.jc_digest_prefs;
 drop function public.jc_digest_code_ask(), public.jc_digest_code_take(), public.jc_digest_code_done(uuid, text, int), public.jc_digest_refused(text), public.jc_digest_key(),
   jc_private.digest_watch(), jc_private.digest_someone_due(text, date), jc_private.digest_minute(), jc_private.digest_codes_sweep(), jc_private.digest_wake(),
   jc_private.digest_code_clear(), jc_private.digest_code_state(jc_digest_prefs), jc_private.digest_code_morning(text, timestamptz), jc_private.digest_codes_full(),
-  jc_private.digest_codes_stopped(), jc_private.digest_codes_over(), jc_private.digest_key(), jc_private.digest_alarms_read(), jc_private.digest_alarms_given(jsonb),
+  jc_private.digest_codes_stopped(), jc_private.digest_codes_over(), jc_private.digest_codes_resume(), jc_private.digest_bounced_by(text), jc_private.digest_askers(uuid, text), jc_private.digest_key(), jc_private.digest_alarms_read(), jc_private.digest_alarms_given(jsonb),
   jc_private.digest_alarms_untold(), jc_private.digest_alarm(text, timestamptz);
 
 delete from public.jc_push_queue where kind = 'digest_alarm';
@@ -265,11 +288,12 @@ delete from public.jc_push_kinds where kind = 'digest_alarm';
 delete from public.jc_cron_nonces where job = 'email_send';
 alter table public.jc_cron_nonces drop constraint jc_cron_nonces_job_check;
 alter table public.jc_cron_nonces add constraint jc_cron_nonces_job_check check (job in ('photo_purge', 'push_send'));
-delete from public.jc_digest_mail_events where what = 'code';
-alter table public.jc_digest_mail_events drop constraint jc_digest_mail_events_what_check;
+delete from public.jc_digest_mail_events where what in ('code', 'code_report');
+alter table public.jc_digest_asks drop column acct;
+alter table public.jc_digest_mail_events drop constraint jc_digest_mail_events_what_check, drop constraint jc_digest_mail_events_acct, drop column acct;
 alter table public.jc_digest_mail_events add constraint jc_digest_mail_events_what_check check (what in ('bounced', 'reported'));
 
-delete from public.jc_digest_alarms where what in ('no_run', 'codes', 'codes_full', 'code_lost', 'count', 'webhook', 'ids', 'readers');
+delete from public.jc_digest_alarms where what in ('no_run', 'codes', 'code_report', 'codes_full', 'code_lost', 'count', 'webhook', 'ids', 'readers');
 alter table public.jc_digest_alarms drop constraint jc_digest_alarms_why, drop constraint jc_digest_alarms_what_check, drop constraint jc_digest_alarms_check, drop column why, drop column told_in;
 alter table public.jc_digest_alarms add constraint jc_digest_alarms_what_check check (what in ('by_hand', 'report', 'reports', 'bounces', 'refused', 'stuck', 'run', 'messages')),
                                     add constraint jc_digest_alarms_check check (not holds or what not in ('report', 'stuck', 'run', 'messages'));
