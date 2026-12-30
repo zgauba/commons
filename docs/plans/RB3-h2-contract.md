@@ -32,7 +32,7 @@ How the tests measure (learned from h1): no fixed count of text lines, because G
 | h2-16 | Post-merge: commons.ae shows the new screens | The changed files on commons.ae match the merge | |
 
 ## The twelve sheets (h2-14)
-Before beside after on every sheet. Sheets 1 to 9 are at 390 px, in English and Arabic, dark and light. Sheets 10 to 12 are at 320 px, English in dark and Arabic in light, with the screens under each other.
+Before beside after on every sheet. Sheets 1 to 9 are at 390 px, in English and Arabic, dark and light. Sheets 10 to 12 show all the same screens at 320 px, also in English and Arabic, dark and light, with the screens under each other.
 
 | Sheet in `docs/qa/rb3-h2/` | Shows |
 |---|---|
@@ -47,7 +47,7 @@ Before beside after on every sheet. Sheets 1 to 9 are at 390 px, in English and 
 | `9-sign-in.jpg` | Sign In and its error, to show they are the same |
 | `10-small-phone-your-home.jpg` | Sheets 2 and 3 at 320 px |
 | `11-small-phone-error-and-details.jpg` | Sheets 4 and 8 at 320 px |
-| `12-small-phone-other-steps.jpg` | Sheets 1, 5, 6 and 7 at 320 px |
+| `12-small-phone-other-steps.jpg` | Sheets 1, 5, 6, 7 and 9 at 320 px |
 
 All twelve go to him, not a selection: in h1 seven of ten were sent first, and the evaluator rightly failed the row. If a sheet is added or split in the build, the list and the sending follow it.
 
