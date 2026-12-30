@@ -51,6 +51,12 @@ Rows 1 to 11 are proved first, on the Mac, the rehearsal copy and GitHub. Then t
 | 15 | **Before the merge, which message each kind of unsubscribe gives has an answer, or "still unknown" with the reason:** the mail app's own button, and the button on Resend's page. Tried on b1 emails already in Zeeshan's inbox, so no new email is sent. How a bounce or a spam report of a real digest shows stays open until the trial (DIG-d) | The answers table in the review; if no message comes, the weekly pass in b4 becomes daily and the plan says so | |
 | 16 | Post-merge: **the live page works.** On commons.ae a made-up code gives "This link no longer works", in both languages, and the changed files match the merge | Pictures of the live page and the file compare, in the review | |
 
+Corrected 2026-12-30, after the reviews (the table above is as it was agreed):
+- **Row 6, no usable secret:** nothing is accepted, as the row says, but the answer is an error (500), not "refused" (401), and the alarm is written at once. It would be our own mistake, and with a 401 nobody but Resend would know. Resend then sends the message again.
+- **Row 1, signed-in phones:** the page doesn't load the Supabase client at all (`commons/email/no-client.js` stands in its place). With it, a phone whose sign-in had run out renewed it before any press.
+- **Row 5:** once a press has worked, or the link turns out to be dead, the code also leaves the address bar. Until then it stays, so that a reload works.
+- **Row 10:** who may call what is proved by `s89` H02 and `s85` D28. `00_grants` needed no change.
+
 Decided (Claude): the language and Daily or Weekly are added to the links in the email. Without them the page would open in English for an Arabic reader, or would have to ask the database before anything is pressed. No real digest has been sent, so no old link breaks; b1's test emails held invented codes.
 Decided (Claude): after a press the page never says "you were not signed up". An old code and a digest already off look the same to it, so the words are true for both.
 Decided (Claude): stopping needs one press and no "Are you sure?": it is what the link promised, and it can be turned on again.
@@ -60,6 +66,7 @@ Decided (Claude): the page's words live in its own file, as the Privacy Policy's
 Decided (Claude): a message from Resend that can't be read is answered with an error, not "fine", so it can be sent again after a fix. Resend switches off a webhook that keeps failing and emails the account; b4's weekly check looks for that too.
 Decided (Claude): real bounces and spam reports are not tested here. b1 showed that Resend's test addresses don't show them for a Broadcast, and a spam report would count towards the hold. DIG-d already has this row.
 Decided (Claude): the order of going live: Zeeshan accepts the pictures; the migration, then both functions, then the webhook go live from the branch and are proved (rows 12 to 15); then the merge puts the page live (row 16). Nobody gets a digest, so no reader can meet a link before its page exists.
+Going live, the two functions: deploy each to `qrpxfssdeeuzmsmlbtbu` with **`verify_jwt: false`**, `entrypoint_path: index.ts` and its two files (`jc-email-link`: `index.ts`, `link.ts`; `jc-email-hook`: `index.ts`, `hook.ts`), then read the setting back. With `verify_jwt` on, Supabase answers 401 before our code runs: every button on the page says "That didn't work", and every message from Resend is lost. The secret goes into Vault as `jc_resend_hook_secret` before the webhook is switched on.
 Decided (Claude): code emails go from the digest's own address, so that b3 can't pick another one unnoticed.
 
 ## Prior art

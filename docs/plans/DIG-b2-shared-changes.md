@@ -15,6 +15,7 @@ The lane edits none of these files itself. Numbers marked ⟨…⟩ are filled i
 | Where | Add |
 |---|---|
 | Email / digest, after the DIG-a lines | ✓ DIG-b1 the look (#267; row 17 when its job is live) · ✓ DIG-b2 stopping (#⟨n⟩); next is b3, codes and telling the owner |
+| Technical upkeep | Pin the exact `supabase-js` version in the older functions too: `jc-push-send` and `jc-photo-purge` say `@2`, which takes whatever is newest at the next deploy. b2's two say `2.121.0` |
 
 ## `docs/plans/LAUNCH-legal-help.md`
 | Row | Add |
@@ -25,12 +26,19 @@ The lane edits none of these files itself. Numbers marked ⟨…⟩ are filled i
 ## `tests/sql/copy/run.sh`
 | Where | Change | Why |
 |---|---|---|
-| `MIN_CHECKS=8350` | The total of the rehearsal after both lanes are in, ⟨n⟩ | The join-request fix raises the same line, so it is set once, at integration. `s89` adds ⟨n⟩ checks |
+| `MIN_CHECKS=8350` | The total of the rehearsal after both lanes are in, ⟨n⟩. This lane alone, on `709e3393` with the `s88` clock fix: 8,414 | The join-request fix raises the same line, so it is set once, at integration. This lane adds 64: 61 in `s89`, 3 in `s85` |
 
 ## Order of the branches
 | What | Why |
 |---|---|
-| Rebase this branch on the Cats redesign before its pictures and its merge | `/email/` uses `.btn.wide`, which stands only in `pets.css` until Cats moves it to `app.css`. This branch neither copies nor edits it |
+| Rebase this branch on the Cats redesign before its merge | `/email/` uses `.btn.wide`, which Cats moves from `pets.css` to `app.css`. That commit (`6e363560`) is cherry-picked here so that the pictures are true; it drops out at the rebase |
+| The same for the `s88` clock fix | Cherry-picked from the join-request lane (`29a7cb34`); it drops out once that lane is on main |
 
 ## The GitHub job for `tests/email/` (b1 row 17, zgauba/commons#268)
 Its path list should be `supabase/commons/functions/jc-email-*/**`, not only `jc-email-send`, so it also starts for the two functions of b2.
+
+## For the b3 plan
+- **Code emails count towards the hold for everyone:** they go from the digest's address, and three bounces within 30 days hold everyone when they are at least 3% of what was sent (always so while little is sent). So b3 must check that three accounts made with dead addresses can't stop everybody's digest on purpose.
+
+## After going live
+- **No limit on calls** to the two open functions (security review L4, accepted): look at the number of calls in Supabase now and then, first a week after the webhook is on.
