@@ -43,7 +43,7 @@ Read at `fd60970f`. 0 critical, 0 high, 1 medium, 3 low.
 | M2 | Row 12 named a green GitHub run that wasn't written here | Medium | **Fixed**, under "Browser" |
 | L1 | The Cats tests' new measuring took a hidden element for one at the top | Low | **Fixed**: it throws |
 | L2 | The undo command could delete the history row without the undo | Low | **Fixed**: every step depends on the one before |
-| L3 | The four events of the webhook weren't recorded | Low | See "Going live", step 4 |
+| L3 | The four events of the webhook weren't recorded | Low | **Closed**: Zeeshan named the last two, see "Going live", step 4 |
 | L4 | The plan's status line said nothing was built | Low | **Fixed** |
 
 ## Rehearsal, on the Mac mini's throwaway copy
@@ -120,7 +120,7 @@ In `docs/qa/dig-b2/`: `390-` and `320-`, `dark-` and `light-`, `en` and `ar`, ei
 | 1. Before, 08:54 UTC | `COMPARISON PASS` without the migration: 2338 the same, 26 known, 0 unexplained. Held, 0 communities on, 0 readers, 0 contacts, 0 events, 0 runs, 1 alarm |
 | 2. Migration, 08:58 UTC | Applied with its history row. `COMPARISON PASS`: 2341 the same, 26 known, 0 unexplained. The new functions can be called by the server only. Counts unchanged. Security advisors: the same five kinds as before |
 | 3. Functions, 08:59 UTC | `jc-email-link` and `jc-email-hook` ACTIVE, `verify_jwt` false. Deployed with Supabase's CLI from the repo's files, not the connector, so nothing was retyped; downloaded again, all four files the same. A made-up code: `{"ok":false}` 200. Opened in a browser: 405. The browser's own check from commons.ae: 204. An unsigned message to the webhook: 401. Counts unchanged |
-| 4. Webhook and secret, 09:03 UTC | Zeeshan made the webhook and put its secret in Vault. Zeeshan was asked to stop if a webhook was already there, and went on; no list from before was saved. Resend's page for the webhook, in Zeeshan's screenshot of 10:12 UTC: enabled, right address, listening for four kinds, `contact.updated`, `email.bounced` and "+2"; the names of the last two weren't on the picture. The secret has the right shape; its value was not read |
+| 4. Webhook and secret, 09:03 UTC | Zeeshan made the webhook and put its secret in Vault. Zeeshan was asked to stop if a webhook was already there, and went on; no list from before was saved. Resend's page for the webhook, in Zeeshan's screenshot of 10:12 UTC: enabled, right address, listening for four kinds, `contact.updated`, `email.bounced` and "+2"; the names of the last two weren't on the picture. Zeeshan read them off the page: "yes the  "+2" are email.complained and email.suppressed". The secret has the right shape; its value was not read |
 | 5. A made-up message | A good shape, today's time, a wrong signature: refused, 401. Counts unchanged |
 | 6 and 7. A real message, 10:09 UTC | See the answers below. Counts unchanged, as nobody is a reader yet |
 | 8. After, 10:13 UTC | `COMPARISON PASS`: 2341 the same, 26 known, 0 unexplained. Held, 0 communities on, 0 readers, 0 contacts, 0 events, 0 runs, 1 alarm: as in step 1 |
@@ -136,3 +136,19 @@ In `docs/qa/dig-b2/`: `390-` and `320-`, `dark-` and `light-`, `en` and `ar`, ei
 - Because the mail app's button is unknown, b4's weekly pass runs daily until the trial shows it (`DIG-b-plan.md`).
 - One of the two test addresses is now marked unsubscribed at Resend. Noted in the plan for the trial.
 - No email was sent.
+
+## Final independent check, 2026-12-30, head `806f0c8e`, contract `408dede3`
+11 PASS, 0 FAIL, 1 after the merge (row 16), 4 for Zeeshan to accept (rows 12 to 15), so NOT READY until then. It ran the 45 email tests and the rehearsal itself (8435 checks; 8371 after the undo, structure as before) and read GitHub's full run 52729342863 on this head: Chromium 1312 + 1311, WebKit 844 + 844 + 843, none failed or skipped.
+
+| Row | Why it needs Zeeshan |
+|---|---|
+| 12, 13 | They rest on the live results above, which the checker may not read |
+| 14 | A real unsubscribe took the place of a test contact, and no list of webhooks from before or after was saved |
+| 15 | The mail app's own button stays unknown until the trial |
+
+The last code review, read at `f0bf82ab` and again at `806f0c8e`: 0 critical, 0 high. After the final check only this file changed.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=806f0c8e2d40b0f68c3c4598eedc74d4f50728db contract=408dede3
+CODE-REVIEW: critical=0 high=0 head=806f0c8e2d40b0f68c3c4598eedc74d4f50728db
