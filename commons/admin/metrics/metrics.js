@@ -18,10 +18,10 @@ function row(nm, st, notes){
   return '<li><span class="nm" dir="auto">' + esc(nm) + '</span>' + (st ? '<span class="st">' + esc(st) + '</span>' : '') +
     (notes || []).map(function(t){ return '<span class="note" dir="auto">' + esc(t) + '</span>'; }).join("") + '</li>';
 }
-/* three boxes in a row (RB3-i): [name, number, a second line under the name] each */
+/* three boxes in a row (RB3-i): [name, number, what it is out of] each */
 function boxes(list, id){
   return '<dl class="numboxes" id="' + id + '">' + list.map(function(b){
-    return '<div><dt>' + esc(b[0]) + (b[2] ? '<small>' + esc(b[2]) + '</small>' : '') + '</dt><dd>' + esc(b[1]) + '</dd></div>';
+    return '<div><dt>' + esc(b[0]) + '</dt><dd>' + esc(b[1]) + '</dd>' + (b[2] ? '<dd class="of">' + esc(b[2]) + '</dd>' : '') + '</div>';
   }).join("") + '</dl>';
 }
 /* a long section behind its name: closed at first, and kept as the person left it when the screen is drawn again */

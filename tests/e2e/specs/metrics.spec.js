@@ -211,8 +211,8 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     expect(named(calls, "jc_platform_metrics")).toHaveLength(1);
 
     // Penetration: the platform total, then each community; the test community is labelled
-    const box = (id) => page.locator(id + " > div").evaluateAll((all) => all.map((d) => [d.querySelector("dd"), ...d.querySelector("dt").childNodes].map((n) => n.textContent.replace(/[\u2066\u2069]/g, ""))));
-    expect(await box("#metPen")).toEqual([["31", "Homes with a member", "of 124"], ["25%", "Penetration"], ["52", "Accounts"]]);
+    const box = (id) => page.locator(id + " > div").evaluateAll((all) => all.map((d) => [...d.children].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((n) => n.textContent.replace(/[\u2066\u2069]/g, ""))));
+    expect(await box("#metPen")).toEqual([["31", "of 124", "Homes with a member"], ["25%", "Penetration"], ["52", "Accounts"]]);
     await expect(page.locator(".care li", { hasText: "End-to-End Test" }).first()).toContainText("test community");
     await expect(page.locator(".care li", { hasText: "Jubail Commons" }).first()).toContainText(pc("31 of 124 homes · 25%"));
     // Active users: the latest day, as the server counted it
@@ -268,7 +268,7 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     await stubBackend(page, { rpc: Object.assign({}, adminBackend({ scopes: ["community"], owner: true }).rpc, m.rpc) });
     await signIn(page);
     await page.goto("admin/metrics/");
-    await expect(page.locator("#metPen dd")).toHaveText(["8888", pc("88.9%"), "–"]);
+    await expect(page.locator("#metPen dd")).toHaveText(["8888", lang === "ar" ? "من 9999" : "of 9999", pc("88.9%"), "–"]);
     const faults = [];
     for (const width of [390, 360, 320]) {
       await page.setViewportSize({ width, height: 800 });

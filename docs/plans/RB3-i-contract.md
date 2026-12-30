@@ -40,6 +40,8 @@ Order on every card: name, one muted line (place, date, homes, as today), labels
 | 11 | **Zeeshan has seen all six sheets below and given the merge word before anything goes live.** With sheet 6 he is told plainly, before that word: the Platform Metrics row is in Community, where it is today; the mockup has it under the events list; he can choose either. If he picks the events list, it is moved and the new pictures sent before the merge | The sheets in `docs/qa/rb3-i/`, looked at one by one beside the private mockup, all sent to him; the review quotes what he was told about the row, his choice and his merge word (HUMAN) | |
 | 12 | Post-merge: commons.ae shows the new screens | The changed files on commons.ae match the merge | After the merge |
 
+Re-agreed 2026-12-30 (self): #6: "of 124" stands directly under the big 31, above "Homes with a member", in both languages. Equivalent: same numbers, same words, clearer place, because under the name it read as "a member of 124".
+
 ## The pictures (row 11)
 Before beside after, English and Arabic, dark and light, with made-up data. Sheet 6 has no "before": that screen doesn't change.
 
@@ -57,7 +59,7 @@ Decided (Claude), unless Zeeshan chooses otherwise when he sees sheet 6 (row 11)
 Decided (Claude): **explanations stay as words, not labels.** "Residents see it…" and "Closes automatically…" say more than a status, and the mockup never drew those states.
 Decided (Claude): **paused is amber, open is grey.** Residents can't sign up while it is paused, so it should stand out. The word says it too, so colour is never the only sign.
 Decided (Claude): **"Last 12 weeks" folds too**, though the mockup leaves it out: it is up to twelve rows. The list per community stays open: it is short, and it explains the boxes above it.
-Decided (Claude): **"31 / 124" becomes a big 31 with "of 124" under its name.** Both numbers don't fit in a third of a 320 px screen at that size.
+Decided (Claude): **"31 / 124" becomes a big 31 with "of 124" directly under it, then the name.** Both numbers don't fit in a third of a 320 px screen at that size.
 Decided (Claude): **left out of the mockup, because the plan doesn't list them:** the All Communities and Jubail Island switch on Metrics, shorter names in the boxes ("Today"), Refresh beside "Updated", a full-width New Event, and an icon beside "Organizer Tools" (§4 says no icon). The header keeps the language button and the red bell (§4).
 Decided (Claude): **new words:** only "of 124" and the split halves of today's sentences, in both languages, so there is no new Arabic wording to judge beyond "of {n}".
 

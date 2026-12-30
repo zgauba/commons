@@ -442,9 +442,9 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 |---|---|
 | Status | **Platform Metrics only** (`boxes()` in `admin/metrics/metrics.js`, `.numboxes` in `admin.css`, RB3-i, 2026-12-30). A second user moves both to `blocks.js` and `app.css` |
 | Native basis | `dl` |
-| Markup | `dl.numboxes > div > dt` name (with an optional `small` second line, "of 124") `+ dd` number. Drawn number first |
+| Markup | `dl.numboxes > div > dt` name `+ dd` number, with an optional `dd.of` ("of 124"). Drawn number, "of 124", then name |
 | Variants / states | Always three equal boxes in one row, also at 320 px, where the text is a little smaller. A missing number is a dash, never 0 |
-| Accessibility | Reads as name, then number |
+| Accessibility | Reads as name, number, "of 124" |
 | Use / Don't | The totals a screen opens with. More than three, or long values: the Facts list |
 
 ### Tap-to-open line
