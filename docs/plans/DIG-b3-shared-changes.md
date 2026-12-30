@@ -1,6 +1,6 @@
 # DIG-b3: lines for shared files
 
-Not applied. For Zeeshan's review, then applied at integration, after the live steps. Line numbers are those of `main` at `2ac8f902`; go by the words if they have moved. ⟨…⟩ is filled in from the live steps (`DIG-b3-go-live.md`). Every change adds words or replaces the words shown; nothing else on those lines changes.
+Applied on this branch on 2026-12-30, after the live steps, in a commit of their own, so that Zeeshan can review them in zgauba/commons#280 before the merge. Line numbers are those of `main` at `2ac8f902`; go by the words if they have moved. ⟨…⟩ is filled in from the live steps (`DIG-b3-go-live.md`). Every change adds words or replaces the words shown; nothing else on those lines changes.
 
 ## Already done on this branch
 `MIN_CHECKS` in `tests/sql/copy/run.sh`, line 23: 8614 → 8987, from this branch's rehearsal (347 checks in `s92`, the rest in the lists of `s85` to `s88`). If another lane has raised it too: take the number of the rehearsal after the merge.
