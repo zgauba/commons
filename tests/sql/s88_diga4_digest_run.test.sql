@@ -23,8 +23,9 @@ begin
          perform set_config('s88.k', (coalesce(nullif(current_setting('s88.k', true), ''), '0')::int + 1)::text, true); end $b$ $f$,
     $f$create function @u(i int) returns uuid language sql immutable as $b$ select ('00000000-0000-4000-8000-000000098' || lpad(i::text, 3, '0'))::uuid $b$ $f$,
     $f$create function @mail(i int) returns text language sql immutable as $b$ select 'u' || i || chr(64) || 's88.test' $b$ $f$,
-    -- the local time in both test communities, on today's UTC date or p_plus days later; an open run moves along
-    $f$create function @clock(t time, p_plus int default 0) returns void language plpgsql as $b$ declare o interval := (now() at time zone 'UTC')::time - t - p_plus * interval '24 hours'; z text; old text := (select tz from jc_communities where id = 'testville98'); begin
+    -- the local time in both test communities, on today's UTC date or p_plus days later; an open run moves along.
+    -- a time zone holds whole seconds: without date_trunc 12:00 came out as 11:59:59 before 12:00 UTC
+    $f$create function @clock(t time, p_plus int default 0) returns void language plpgsql as $b$ declare o interval := date_trunc('second', now() at time zone 'UTC')::time - t - p_plus * interval '24 hours'; z text; old text := (select tz from jc_communities where id = 'testville98'); begin
          z := '<s88>' || case when o < interval '0' then '-' else '+' end || to_char(case when o < interval '0' then -o else o end, 'HH24:MI:SS');
          update jc_communities set tz = z where id like 'testville98%';
          update jc_digest_runs set tz = z where tz = old; end $b$ $f$,
