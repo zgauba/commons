@@ -5,6 +5,7 @@ const { test, expect } = require("@playwright/test");
 const { readable } = require("./contrast");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { settle } = require("./settle");
+const placeholder = require("./placeholder");
 const { adminBackend, signIn, tapWhenStill } = require("./backends");
 
 const CATS_ON = Object.assign({}, CONFIG, { modules: Object.assign({}, CONFIG.modules, { cats: { enabled: true } }) });
@@ -391,10 +392,30 @@ test("a resident sees the cats (resident view only), searches, opens a cat; neve
   // a server slip must not reach the screen: programme-only keys and a merged record in the resident list are ignored
   rpc.jc_cats_public = () => ok({ cats: [Object.assign({}, PUB.cats[0], { old_id: "JB-07", status_source: "Lead feeder", status_log: [{ status: "clinic", on: "2026-11-10" }] }),
                                          PUB.cats[1]] });
-  const { calls } = await stubBackend(page, { rpc });
+  // RB3-g: Caramel's photo first waits for its address, then can't be loaded
+  let give; const wait = new Promise((r) => { give = r; }); let signed = 0;
+  const storage = { image: () => null, sign: async (bucket, a) => { await wait; return ok(a.paths.map((p) => ({ path: p, signedURL: "/object/sign/" + bucket + "/" + p + "?token=t" + (++signed), error: null }))); } };
+  const { calls } = await stubBackend(page, { rpc, storage });
   await signIn(page);
   await page.goto("cats/");
   await expect(page.locator(".ptcard")).toHaveCount(2);
+  const tile = page.locator(`[data-cat="${K1}"] .ptph`);
+  expect(await placeholder(tile), "still loading").toBe("cats");
+  expect(await placeholder(page.locator(`[data-cat="${K2}"] .ptph`)), "no photo").toBe("cats");
+  give();
+  await expect.poll(() => calls.filter((c) => c.name === "image").length).toBe(2);               // tried, then once more
+  await expect(tile.locator("img")).toHaveCount(0);
+  await expect(tile.locator("svg")).toBeVisible();
+  expect(await placeholder(tile), "couldn't be loaded").toBe("cats");
+  // the report button: straight after the list, as wide as it, its explanation under it, then the offer to volunteer
+  await expect(page.locator("#caPanel h2")).toHaveText(["Missing now", "Volunteer for Cats"]);
+  const [list, btn, why, vol] = await Promise.all(["#caCats", "#rpOpen", "#rpCtaHelp", "#caVolH"].map((s) => page.locator(s).boundingBox()));
+  expect(Math.abs(btn.width - list.width)).toBeLessThan(1);
+  expect(btn.y - (list.y + list.height)).toBeGreaterThanOrEqual(8);
+  expect(btn.y - (list.y + list.height)).toBeLessThan(20);
+  expect(why.y).toBeGreaterThan(btn.y + btn.height);
+  expect(vol.y).toBeGreaterThan(why.y + why.height);
+  await expect(page.locator("#rpCtaHelp")).toHaveText("Seen a cat that isn't in the list? Tell the Cats coordinators.");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cats-resident-list.png", fullPage: true });
   await expect(page.locator(`[data-cat="${K2}"]`)).toContainText("C-002");             // no name: the Cat ID
   await expect(page.locator(`[data-cat="${K2}"]`)).toContainText("Missing");
@@ -403,6 +424,7 @@ test("a resident sees the cats (resident view only), searches, opens a cat; neve
   await expect(page.locator(".ptcard")).toHaveCount(1);
   await page.locator("#caQ").fill("nothing like it");
   await expect(page.locator("#caCatsNone")).toHaveText("No cat matches that search.");
+  await expect(page.locator("#rpOpen")).toBeVisible();
   await page.locator("#caQ").fill("");
   await page.locator(`[data-cat="${K1}"]`).click();
   await expect(page.locator("h1")).toHaveText("Caramel");
@@ -417,6 +439,11 @@ test("a resident sees the cats (resident view only), searches, opens a cat; neve
   // tester 2026-12-10: the hero says there is more than one photo
   await expect(page.locator(".pthero .ptcount")).toHaveText("1 of 2");
   await expect(page.locator(".pthero [data-view]")).toHaveAttribute("aria-label", "View photo, 1 of 2");
+  await expect(page.locator(".pthero .ptph img"), "the photo here can't be loaded").toHaveCount(0);
+  expect(await placeholder(page.locator(".pthero .ptph"))).toBe("cats");
+  await page.locator(".pthero [data-view]").click();
+  expect(await placeholder(page.locator("#jcPhotoView .ptph.full")), "full screen").toBe("cats");
+  await page.locator("#pvClose").click();
   await expect(page.locator("#caEditCat, #caHist, #caPg_log")).toHaveCount(0);
   await expect(page.locator("#caPage")).not.toContainText("Also filed as");
   await expect(page.locator("body")).not.toContainText("JB-07");
@@ -503,6 +530,7 @@ test("a coordinator edits, removes a photo, merges a duplicate and undoes a merg
   await signIn(page);
   await page.goto("cats/");
   await expect(page.locator(`[data-merged="${K3}"]`)).toContainText("Merged into C-001");
+  expect((await page.locator("#rpOpen").boundingBox()).y, "the report button after the merged cats").toBeGreaterThan((await page.locator(`[data-merged="${K3}"]`).boundingBox()).y);
   await page.locator(`[data-unmerge="${K3}"]`).click();                                         // dismissed: nothing sent
   await expect.poll(() => dialogs).toBe(1);
   expect(sent).toHaveLength(0);
@@ -521,6 +549,7 @@ test("a coordinator edits, removes a photo, merges a duplicate and undoes a merg
   await page.locator(`[data-cat="${K1}"]`).click();
   await page.locator("#caEditCat").click();
   await expect(page.locator("[data-phrm]")).toHaveCount(2);
+  for (const p of [PH1, PH2]) expect(await placeholder(page.locator(`#caPhotoBox [data-photo="${p}"]`)), "the editor's photos").toBe("cats");
   await page.locator(`[data-phrm="${PH2}"]`).click();
   await expect(page.locator("#msg")).toHaveText("Photo removed.");
   await page.locator("#caMergeBtn").click();
@@ -610,6 +639,7 @@ test("a volunteer logs a feeding visit at a station: station cats first, problem
   await expect(page.locator("[data-pick]")).toHaveCount(1);
   await page.locator("#caVAll").click();
   await expect(page.locator("[data-pick]")).toHaveCount(2);
+  for (const k of [K1, K2]) expect(await placeholder(page.locator(`[data-pick="${k}"]`)), "the cat picker").toBe("cats");
   await page.locator(`[data-pick="${K1}"]`).click();
   await expect(page.locator(`[data-pick="${K1}"]`)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#caVPicked")).toHaveText("1 selected");
@@ -783,13 +813,14 @@ test("DS-4a: cats are photo cards with no heading repeating the tab; a missing c
   await signIn(page);
   await page.goto("cats/");
   await expect(page.locator("#caPanel ul.ptgrid li")).toHaveCount(2);
-  await expect(page.locator("#caPanel h2")).toHaveText(["Missing now", "Seen a stray cat?"]); // D1: group labels only (CC-7b: the report block)
+  await expect(page.locator("#caPanel h2")).toHaveText(["Missing now"]);                      // D1: group labels only; RB3-g: none above the report button
   await expect(page.locator(`#caMissing.wide [data-cat="${K2}"]`)).toHaveCount(1);           // pinned on top, as on Pets
   await expect(page.locator(`li[data-catli="${K2}"]`)).toHaveClass(/missing/);
   await expect(page.locator(`[data-cat="${K2}"] .chip.miss`)).toHaveText("Missing");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/ds4a-cats-list.png", fullPage: true });
   await page.locator(`[data-cat="${K2}"]`).click();
   await expect(page.locator("#caAlarm b")).toHaveText("C-002 is missing");
+  expect(await placeholder(page.locator(".pthero .ptph"))).toBe("cats");
   await expect(page.locator(".pthero .chip.miss")).toHaveCount(0);                           // the alarm says it
   await page.locator("#jcBackBtn").click();
   await page.locator(`[data-cat="${K1}"]`).click();
@@ -1225,6 +1256,7 @@ for (const lang of ["en", "ar"]) for (const [scope, coord] of [["cats", true], [
       await expect(card(4)).toContainText(T.past);
       await expect(card(1)).not.toContainText(T.past);
       await expect(card(1)).toContainText("2099");
+      expect(await placeholder(card(4).locator(".ptph")), "Vet Due").toBe("cats");
       await expect(page.locator(`#caCats [data-cat="${id(5)}"]`)).toHaveCount(1);                                    // June: not yet
       const y = async (sel) => (await page.locator(sel).boundingBox()).y;
       expect(await y("#caMissingHead")).toBeLessThan(await y("#caVetDueHead"));

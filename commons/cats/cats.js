@@ -18,6 +18,7 @@
    the form; ?tab=reports the queue. NTF-c, where a notification leads (programme only): ?tab=cats, ?tab=log (&kind=incident),
    ?cat=<id>. */
 
+JC_PET_PHOTO_ICON = "cats";           /* no photo here = the cat's head, not the paw: every tile, thumb and the viewer */
 var state = null, cfg = null, current = null;
 var msgBox = jcMsgBox, ar = jcIsAr, on = jcOn, each = jcEach, hObj = jcObj, finite = jcFinite;
 var places = null, prog = null, loadErr = null, busy = false, map = null;

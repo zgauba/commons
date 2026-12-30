@@ -39,5 +39,6 @@
 | H7 | Bookings → Book a place | A place's card opens from a tap anywhere or its "Times" (was "See Times"); a court's finished slots wait under "Earlier today"; the notice is one line and "Why?" opens the full wording. Check each step still names what is on screen | Rebrand stage 3, Bookings |
 | H8 | Marketplace; Borrow | One listing per row; the price, or Free, Available or Lent, stands under the name, and a listing's page has no Price or Status row any more; who to message and Message on WhatsApp share one box; Report This Listing is underlined text at the end of the page. Check each step still names what is on screen | Rebrand stage 3, Marketplace |
 | H9 | Pets | A pet's home stands in the heading, beside the kind (no Lives at row any more); while a pet is missing, Report Seeing is one wide button above the tabs, on every tab. Nothing there is untrue today; check each step still names what is on screen | Rebrand stage 3, Pets |
+| H10 | Community Cats → Report a stray cat | "Report a Stray Cat" is one wide button straight after the list, with its explanation under it (no "Seen a stray cat?" heading any more). A cat with no photo shows a cat's head, not a paw. Nothing there is untrue today; check each step still names what is on screen | Rebrand stage 3, Community Cats |
 
 Already up to date: the eight notifications of NTF-c (#249).

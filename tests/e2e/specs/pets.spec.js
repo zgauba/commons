@@ -9,6 +9,7 @@ const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./st
 const { settle } = require("./settle");
 const PNG_1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const { signIn, tapWhenStill, petsBackend: backend, petsV2Backend, PET_GROUP: GROUP, petId: ID, PET_MY_HOME: MY_HOME, PET_V40: V40, PET_MINE_HOME: MINE_HOME } = require("./backends");
+const placeholder = require("./placeholder");
 
 test.use({ timezoneId: "Europe/London" });
 
@@ -948,6 +949,7 @@ test("R5c: the list signs every photo in one call; a photo that won't load leave
   await settle(page);
   expect(calls.filter((c) => c.name === "sign")).toHaveLength(2);                 // …and signed nothing more
   await expect(page.locator(`li[data-pet="${ID(4)}"] .ptph[data-photo]`)).toHaveCount(0);           // no photo: the plain paw
+  for (const n of [2, 3]) expect(await placeholder(page.locator(`li[data-pet="${ID(n)}"] .ptph`))).toBe("pets");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pets-list-photos.png" });
   await page.locator(`[data-open="${ID(1)}"]`).click();                                  // the pet page reuses the signed URL
   await expect.poll(() => loaded(page.locator(".pthero .ptph[data-photo]"))).toBe(true);

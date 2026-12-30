@@ -6,6 +6,7 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { signIn, PET_PNG } = require("./backends");
+const placeholder = require("./placeholder");
 
 test.use({ timezoneId: "Asia/Dubai" });
 const CATS_ON = Object.assign({}, CONFIG, { modules: Object.assign({}, CONFIG.modules, { cats: { enabled: true } }) });
@@ -421,6 +422,7 @@ test("Send with the photo uploads it to the report; My reports shows it and with
   await page.locator("#rpToCats").click();
   const li = page.locator(`[data-myreport="${id}"]`);
   await expect(li.locator("[data-photo]")).toBeVisible();
+  expect(await placeholder(li.locator("[data-photo]")), "My Reports").toBe("cats");
   page.once("dialog", (d) => d.dismiss());
   await li.locator("[data-rpphoto]").click();
   expect(named(calls, "jc_stray_report_photo_remove")).toEqual([]);
@@ -559,6 +561,7 @@ test("a coordinator: a report's photo on the Reports tab opens the photo viewer;
   b.storage.image = (path) => (path === QUEUE[0].photo_path ? PET_PNG : null);
   await open(page, b, "cats/?tab=reports");
   const ph = page.locator('[data-report="' + RP1 + '"] .ptview');
+  expect(await placeholder(ph), "the Reports tab").toBe("cats");
   await ph.click();
   const viewer = page.locator("#jcPhotoView");
   await expect(viewer).toBeVisible();
