@@ -43,6 +43,14 @@ Read at `fd60970f`. 0 critical, 0 high, 1 medium, 3 low.
 | Structure before the change and after the undo | 2,342 lines, no difference |
 | What the change alone does to the structure | Two constraints on `jc_digest_alarms` changed, three functions added, nothing else |
 
+**Again on the new base** (`main` at `b4b2ebd7`, with the join-request fix live), after the migration became `20261230150000`:
+
+| Run | Result |
+|---|---|
+| The change with the whole suite | `REHEARSAL PASS`, **8,435 checks**, 90 test files (8,371 on `main`; `MIN_CHECKS` raised to 8,435) |
+| The change, a stored alarm, the undo, then the suite without `s89` | `REHEARSAL PASS`, **8,371 checks**, 89 test files |
+| Structure before the change and after the undo | 2,342 lines, no difference |
+
 The first try failed on a mistake in the `s85` fix (a `case` without brackets); corrected and run again. No copy was left on the Mac mini.
 
 ## Faults planted on purpose
@@ -67,6 +75,8 @@ The first try failed on a mistake in the `s85` fix (a `case` without brackets); 
 |---|---|
 | `email-page.spec.js`, Chromium and WebKit | 43 passed (22 and 21; one check needs no browser and runs once) |
 | The same, after the code review's fixes | 45 passed (23 and 22) |
+| The same, on the new base | 45 passed (23 and 22) |
+| The shared specs this branch touches, and those that use its page lists, Chromium, on the new base | 683 passed, 0 failed |
 | That spec and every spec whose page list or rules cover the new page, Chromium | 820 passed, 0 failed (before the code review's fixes, not repeated) |
 
 Not run here: the rest of the suite, and WebKit for the shared specs. GitHub runs both on the pull request.

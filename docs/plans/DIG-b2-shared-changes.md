@@ -1,44 +1,64 @@
-# DIG-b2: lines for shared files, applied at integration
+# DIG-b2: lines for shared files
 
-The lane edits none of these files itself. Numbers marked ⟨…⟩ are filled in from the rehearsal and the live read.
+**For Zeeshan's review; none of the open ones is applied.** Line numbers are those of `main` at `b4b2ebd7`. ⟨…⟩ is filled in from the live steps (`DIG-b2-go-live.md`). Every open change adds words or replaces the words shown; nothing else on those lines changes.
 
-## `docs/architecture.md`
-| Where | Add | Proof |
-|---|---|---|
-| `LAST VERIFIED` | Closeout DIG-b2, only what its live apply re-read: migrations ⟨n⟩ = files ⟨n⟩, live = the copy, SQL suite ⟨n⟩ checks, service_role +2, anon and authenticated unchanged, no new cron job | `compare_live.sh` before and after |
-| Edge Functions | `jc-email-link` (open to the internet; POST only; the reader's code in the body) and `jc-email-hook` (open to the internet; Resend's signature checked before anything is read). Both deployed with `verify_jwt=false`. Neither sends anything | The deployed versions, read back |
-| Pages | `/email/`: signed out, no call before a press, not counted in visits | `email-page.spec.js` |
-| Secrets | Vault: `jc_resend_hook_secret`, the webhook's signing secret, read only through a server-key function | Row 10 of the contract |
-| External services, Resend | One webhook (the free plan's only one) to `jc-email-hook`: contact updated, bounced, complained, suppressed | Row 14 |
-
-## `docs/plans/ROADMAP.md`
-| Where | Add |
+## Already done
+| What | How |
 |---|---|
-| Email / digest, after the DIG-a lines | ✓ DIG-b1 the look (#267; row 17 when its job is live) · ✓ DIG-b2 stopping (#⟨n⟩); next is b3, codes and telling the owner |
-| Technical upkeep | Pin the exact `supabase-js` version in the older functions too: `jc-push-send` and `jc-photo-purge` say `@2`, which takes whatever is newest at the next deploy. b2's two say `2.121.0` |
+| Rebase on Community Cats (#270) and the join-request fix (#271) | 2026-12-30. The two borrowed commits (`.btn.wide`, the `s88` clock) dropped out |
+| `MIN_CHECKS` in `tests/sql/copy/run.sh`, line 23 | 8371 → 8435, from this branch's rehearsal: 61 checks in `s89`, 3 in `s85` |
+| Path list of the GitHub job for `tests/email/` | On `main` since #268: `supabase/commons/functions/jc-email-*/**` covers b2's two functions |
+| `docs/plans/PARALLEL-lanes.md`, line 139 | The migration's new number |
 
-## `docs/plans/LAUNCH-legal-help.md`
-| Row | Add |
-|---|---|
-| P3 | Resend tells Commons when a reader unsubscribes, an email to them comes back, or they report one as spam. Commons uses the address in that message to find the reader and doesn't store it again; it keeps the email's id for 32 days |
-| H1 | The three links under each email open a small page that works signed out: Stop These Emails, Get This Weekly Instead (daily readers), and the other language. Nothing changes until a button is pressed. The mail app's own Unsubscribe stops it too; the setting in My Home follows |
+## 1. `docs/architecture.md` (after the live steps)
 
-## `tests/sql/copy/run.sh`
-| Where | Change | Why |
-|---|---|---|
-| `MIN_CHECKS=8350` | The total of the rehearsal after both lanes are in, ⟨n⟩. This lane alone, on `709e3393` with the `s88` clock fix: 8,414 | The join-request fix raises the same line, so it is set once, at integration. This lane adds 64: 61 in `s89`, 3 in `s85` |
+**Line 7, `LAST VERIFIED`.** Put in front of "**Closeout RJR, 2026-12-30":
+> **Closeout DIG-b2, ⟨date⟩, only what its live apply re-read**: **⟨104⟩ migrations = ⟨104⟩ files**, live = the copy (⟨n⟩ items, ⟨n⟩ known differences, 0 unexplained), SQL suite **8435 checks** on the copy, service_role +2 callable `jc_` functions, anon and authenticated unchanged, 18 cron jobs. Before:
 
-## Order of the branches
-| What | Why |
-|---|---|
-| Rebase this branch on the Cats redesign before its merge | `/email/` uses `.btn.wide`, which Cats moves from `pets.css` to `app.css`. That commit (`6e363560`) is cherry-picked here so that the pictures are true; it drops out at the rebase |
-| The same for the `s88` clock fix | Cherry-picked from the join-request lane (`29a7cb34`); it drops out once that lane is on main |
+**Line 12, `COST-BEARING LAYERS`.**
+- Before: `Resend (free tier: feedback and alert emails; the digest later)`
+- After: `Resend (free tier: feedback and alert emails; the digest later; its one webhook goes to jc-email-hook)`
 
-## The GitHub job for `tests/email/` (b1 row 17, zgauba/commons#268)
-Its path list should be `supabase/commons/functions/jc-email-*/**`, not only `jc-email-send`, so it also starts for the two functions of b2.
+**Line 54, migrations.** Put in front of "**103 migrations applied = 103 files**", which becomes "**Before it, 103 = 103**":
+> **⟨104⟩ migrations applied = ⟨104⟩ files** (⟨date⟩: + `20261230150000 digb2_stopping` (DIG-b2): `jc_digest_hook_secret()` and `jc_digest_hook_failed(timestamptz)`, server key only, and one more kind of alarm, `messages`, which holds nobody; undo in `tests/sql/rollback/`).
 
-## For the b3 plan
-- **Code emails count towards the hold for everyone:** they go from the digest's address, and three bounces within 30 days hold everyone when they are at least 3% of what was sent (always so while little is sent). So b3 must check that three accounts made with dead addresses can't stop everybody's digest on purpose.
+**After line 121 (`jc-photo-purge`), two new lines:**
+> - [live] Edge Function `jc-email-link` (`verify_jwt=false`, version ⟨n⟩, ACTIVE, ⟨date⟩; source `supabase/commons/functions/jc-email-link/`): the buttons on `/email/`. Open to the internet, POST only; the reader's code comes in the body; stop, weekly, en or ar through `jc_digest_link`. Logs no code. Sends nothing.
+> - [live] Edge Function `jc-email-hook` (`verify_jwt=false`, version ⟨n⟩, ACTIVE, ⟨date⟩; source `supabase/commons/functions/jc-email-hook/`): Resend's messages about the digest (contact updated, bounced, complained, suppressed). Open to the internet; date, size and signature are checked before anything is recorded through `jc_digest_mail`. One that can't be recorded gets an error, so Resend sends it again, and then an alarm. Sends nothing.
 
-## After going live
-- **No limit on calls** to the two open functions (security review L4, accepted): look at the number of calls in Supabase now and then, first a week after the webhook is on.
+**After line 145 (Legal pages), one new line:**
+> - [repo] **`/email/` (DIG-b2, ⟨date⟩):** what the links under a digest open: Stop These Emails, Get This Weekly Instead, the other language. Works signed out, loads no Supabase client, makes no call before a press, not counted in visits. Words in `commons/email/words.js`; test `email-page.spec.js`.
+
+**Line 164, `email-tests.yml`.**
+- Before: `a PR touching the digest's file, … runs the 30 digest email tests`
+- After: `a PR touching the digest's files or the two functions for stopping it, … runs the 45 digest email tests`
+
+**Line 178, Vault.**
+- Before: `` `jc_push_vapid_private` (present; ``
+- After: `` `jc_push_vapid_private`, `jc_resend_hook_secret` (since ⟨date⟩; the webhook's signing secret, read only by `jc-email-hook`) (present; ``
+
+## 2. `docs/plans/ROADMAP.md`
+
+**Line 869.**
+- Before: `` ✓ b1 the look, with test emails to Zeeshan only (#267, `DIG-b1-contract.md`; its GitHub job is row 17) · next b2, stopping; then DIG-c ``
+- After: `` ✓ b1 the look, with test emails to Zeeshan only (#267, its GitHub job #268; `DIG-b1-contract.md`) · ✓ b2 stopping: the page behind the email's links and Resend's messages (#⟨n⟩, `DIG-b2-contract.md`) · next b3, codes and telling the owner; then DIG-c ``
+
+**After line 591, one new item in "Moved from backlog.md":**
+> - **Pin `supabase-js` in the two older functions** (security review of DIG-b2, 2026-12-30, Low): `jc-push-send` and `jc-photo-purge` say `@2`, which takes whatever is newest at the next deploy. Name the exact version, as DIG-b2's two do (`2.121.0`).
+
+**After it, one more:**
+> - **Look at the number of calls to `jc-email-link` and `jc-email-hook`** a week after the webhook is on (DIG-b2, accepted: no limit on calls; both are open to the internet).
+
+## 3. `docs/plans/LAUNCH-legal-help.md`
+
+**Line 15, P3, at the end of the third column:**
+> New with DIG-b2: Resend tells Commons when a reader unsubscribes, an email to them comes back, or they report one as spam. Commons uses the address in that message to find the reader and doesn't store it again; of a returned or reported email it keeps the id, 32 days.
+
+**Line 33, H1, at the end of the third column:**
+> The links under each email open a small page that works signed out: Stop These Emails, Get This Weekly Instead (daily readers), and the other language. Nothing changes until a button is pressed; after it the page shows only the result. The mail app's own Unsubscribe turns the digest off too.
+
+**Both lines, last column:** add `, DIG-b2`.
+
+## 4. `docs/plans/DIG-b-plan.md`, for b3 (this branch may add it itself)
+**Line 43, b3, at the end of its last column:**
+> **From b2:** code emails go from the digest's address, so their bounces count towards the hold for everyone: three within 30 days, when they are at least 3% of what was sent, which is always so while little is sent. b3 must make sure that three accounts made with dead addresses can't stop everybody's digest on purpose.
