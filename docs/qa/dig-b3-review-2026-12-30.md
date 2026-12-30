@@ -95,7 +95,7 @@ Documents only were changed after this round: no code, SQL or test.
 Asked on 2026-12-30 with the list in the contract. Zeeshan: "Accept both" (Cats Protocols and digest b3). It covers rows 2, 5, 8, 9, 10, 15 and 21, and the go-live steps on the live database and the three functions. It is not the word to merge.
 
 # Live step, 2026-12-30 (rows 19 and 20)
-Branch rebased on `main` at `ce70d8e1`; no function, SQL file or test had changed on `main` since `2ac8f902`.
+Branch rebased on `main` at `ce70d8e1`; no function, SQL file, SQL test or Node test had changed on `main` since `2ac8f902`.
 
 | Step | Result |
 |---|---|
@@ -103,7 +103,7 @@ Branch rebased on `main` at `ce70d8e1`; no function, SQL file or test had change
 | 2. `jc-push-send` (version 8), `jc-email-send` (version 1), 19:06 UTC | Both start and refuse a call without the number: `forbidden`, 403 |
 | 3. Migration, 19:06 UTC | Applied with its history row |
 | 4. `jc-email-hook` (version 2), straight after | Refuses a made-up message: 401. The other two still answer 403 |
-| 5. After | `COMPARISON PASS`: 2438 the same, 26 known, 0 unexplained. Counts as before, 20 jobs, 106 migrations. The watch ran by itself at 19:10:00; 0 codes, 0 wishes, 0 failed runs of the two new jobs, 6 good ones. `jc_health`: `ok` and `digest_ok` true. Canary run 52820638435 by hand: green. Security advisors: the same five kinds as before |
+| 5. After | `COMPARISON PASS`: 2438 the same, 26 known, 0 unexplained. Counts as before, 20 jobs, 106 migrations, 211 `jc_` functions callable signed in. The watch ran by itself at 19:10:00; 0 codes, 0 wishes, 0 failed runs of the two new jobs, 6 good ones. `jc_health`: `ok` and `digest_ok` true. Canary run 52820638435 by hand: green. Security advisors: the same five kinds as before |
 | 6. Read back | All three ACTIVE, `verify_jwt` false. All 8 files downloaded from live are identical to the branch. No queued notification of the new kind |
 | 7. The next ordinary notification | **Open:** none had come by 19:11 UTC. The merge doesn't wait for it |
 
@@ -115,3 +115,19 @@ No email and no notification was sent. The hold and the switches weren't touched
 - Step 7 above.
 - Zeeshan's answer to the pictures of the code email; the merge doesn't wait for it.
 - Zeeshan's review of the lines in shared files (`docs/plans/DIG-b3-shared-changes.md`), with the merge.
+- The contract's Status line still says "Nothing is live" and calls the live step open. It is out of date since 2026-12-30; the contract isn't edited after the evaluator's last round.
+
+# Code review of the rebased branch, `571e197c`
+0 critical, 0 high, 0 medium. The slice is the same patch as `6d3b395d`. Two Low points in documents: one corrected above, the other in `DIG-b-plan.md` (and the contract's Status line, just above).
+
+# Evaluator, round 2, final
+Head `571e197c`, contract blob `83ad6b46`: PASS 13, FAIL 0, HUMAN 8. NOT READY, only because of the HUMAN rows:
+- Rows 2, 5, 8, 9, 10 and 21, weaker than agreed. Its rules leave these to Zeeshan's merge word even after "Accept both". It ran the new proofs itself: all pass, 8,987 checks on the copy, and the undo again on the new `main`.
+- Rows 19 and 20, the live results, which it isn't allowed to read itself. They are recorded under "Live step".
+- **The summary Zeeshan was sent was imprecise on row 10:** it said that a refusal without a reason fails one code only. A refusal from Resend with an unknown reason still holds everyone; only a 403 that isn't in Resend's own form is one failed code. So the real change is smaller than the one accepted.
+- **Left out of that summary, only in the contract:** Resend's limit of 4% returned mail and returned codes that match no account, which raise no alarm (row 8); Resend still counts a report after codes start again (row 9); the sixth person of a home may see "sending", then "failed" (row 2). They are put to Zeeshan with the merge question.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=571e197cf7ff1ece3cfd82cc2702f2c3d772e1b6 contract=83ad6b46
+CODE-REVIEW: critical=0 high=0 head=571e197cf7ff1ece3cfd82cc2702f2c3d772e1b6
