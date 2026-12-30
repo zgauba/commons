@@ -46,11 +46,6 @@ function loadPages(){
 }
 
 /* ---------- pieces ---------- */
-/* Arabic text, English when the Arabic is empty */
-function loc(o, key){
-  var a = o[key + "_ar"], e = o[key + "_en"];
-  return ar() && typeof a === "string" && a.trim() ? a : (typeof e === "string" ? e : "");
-}
 function villageOf(key){ return ((cfg && cfg.villages) || []).filter(function(v){ return v && v.key === key; })[0] || null; }
 function parentOf(key){ var v = villageOf(key); return v && typeof v.parent === "string" && v.parent ? v.parent : null; }
 /* "206" on a villa or townhouse; an apartment keeps its building (as Events) */
@@ -310,20 +305,14 @@ document.addEventListener("click", function(e){
   if (h) parcelOpen(h, b);
 });
 
-/* ---------- Info ---------- */
-var CHEVRON = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+/* ---------- Info (the rows, a page and its buttons: assets/info-pages.js) ---------- */
 function infoHtml(){
   var borrow = jcModuleOn(cfg, "borrow") ? '<li><a class="setrow" id="cmBorrow" href="../marketplace/?tab=borrow"><span><b>' + esc(jcT("cm_borrow_title")) +
-    '</b><small>' + esc(jcT("cm_borrow_line")) + '</small></span>' + CHEVRON + '</a></li>' : '';
+    '</b><small>' + esc(jcT("cm_borrow_line")) + '</small></span>' + JC_INFO_CHEVRON + '</a></li>' : '';
   var foot = '<p class="help" id="cmInfoFoot">' + esc(jcT("cm_info_foot")) + ' <a href="../home/#feedback" id="cmTellUs">' + esc(jcT("cm_tell_us")) + '</a></p>';
   if (pagesErr) return (borrow ? '<ul class="setrows" id="cmInfo">' + borrow + '</ul>' : '') + errHtml("cmInfoErr", pagesErr) + foot;
   if (!pages) return '<p class="help">' + esc(jcT("working")) + '</p>';
-  var rows = pages.map(function(p){
-    return '<li><button class="setrow" type="button" data-page="' + esc(p.id) + '"><span><b dir="auto"><span class="nm">' + esc(loc(p, "title")) + '</span>' +
-      (p.recent === true ? ' <span class="chip" data-recent>' + esc(jcT("cm_updated")) + '</span>' : '') + '</b>' +
-      (loc(p, "line") ? '<small dir="auto">' + esc(loc(p, "line")) + '</small>' : '') + '</span>' + CHEVRON + '</button></li>';
-  }).join("");
-  return (borrow || rows ? '<ul class="setrows" id="cmInfo">' + borrow + rows + '</ul>' : '') +
+  return (borrow || pages.length ? '<ul class="setrows" id="cmInfo">' + borrow + jcInfoRowsHtml(pages) + '</ul>' : '') +
     (pages.length ? '' : jcEmptyHtml("cmInfoEmpty", "frm_cm_info", { b: "fbr_cm_suggest" })) +   /* FRM-a: names Suggest Info below */
     suggestHtml() + foot;
 }
@@ -338,48 +327,6 @@ function wireInfo(){
   on("cmInfoErrRetry", function(){ pages = null; pagesErr = null; draw(); loadPages().then(redrawIf("info")); });
   on("cmSuggest", suggestOpen);
   on("cmTellUs", suggestOpen);
-}
-/* a row's buttons: each href is set through the DOM from a checked value, never from typed HTML */
-function rowButton(b){
-  if (!hObj(b) || typeof b.k !== "string") return null;
-  var a = document.createElement("a");
-  a.className = "btn ghost";
-  if (b.k === "call" && typeof b.v === "string") {
-    var n = b.v.replace(/[^0-9+]/g, "");
-    if (!/[0-9]/.test(n)) return null;
-    a.href = "tel:" + n; a.textContent = jcT("cm_call");
-  } else if (b.k === "email" && typeof b.v === "string" && b.v.indexOf("@") > 0) {
-    var mail = jcMailHref(b.v);
-    if (!mail) { var t = document.createElement("span"); t.className = "meta"; t.dir = "ltr"; t.textContent = b.v; return t; }
-    a.href = mail; a.textContent = jcT("cm_email");
-  } else if (b.k === "dir" && hObj(b.v) && jcHasPos(b.v)) {
-    a.href = jcDirectionsUrl(b.v.lat, b.v.lng); a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = jcT("ev_directions");
-  } else if (b.k === "link" && typeof b.v === "string" && /^https:\/\/[^\s]+$/i.test(b.v)) {
-    a.href = b.v; a.target = "_blank"; a.rel = "noopener noreferrer"; a.textContent = jcT("cm_link");
-  } else return null;
-  a.dataset.btn = b.k;
-  return a;
-}
-function pageHtml(p){
-  var when = typeof p.updated_at === "string" && isFinite(Date.parse(p.updated_at))
-    ? jcFmt("cm_updated_on", { d: jcDayText(jcDateOf(p.updated_at, cfg), { weekday: undefined }) }) : "";
-  var rows = (Array.isArray(p.rows) ? p.rows : []).filter(function(r){ return hObj(r) && typeof r.name_en === "string"; });
-  return '<h1 dir="auto" id="cmPageTitle">' + esc(loc(p, "title")) + '</h1>' +
-    (when ? '<p class="help" id="cmPageWhen">' + esc(when) + '</p>' : '') +
-    (loc(p, "body") ? '<div class="desc" dir="auto" id="cmPageBody">' + jcRich(loc(p, "body")) + '</div>' : '') +
-    (rows.length ? '<ul class="bklist" id="cmRows">' + rows.map(function(r, i){
-      return '<li data-row="' + i + '"><b dir="auto">' + esc(loc(r, "name")) + '</b>' +
-        (loc(r, "line") ? '<div class="meta" dir="auto">' + esc(loc(r, "line")) + '</div>' : '') + '<div class="acts"></div></li>';
-    }).join("") + '</ul>' : '');
-}
-function fillRows(p){
-  var rows = (Array.isArray(p.rows) ? p.rows : []).filter(function(r){ return hObj(r) && typeof r.name_en === "string"; });
-  rows.forEach(function(r, i){
-    var li = document.querySelector('#cmRows [data-row="' + i + '"] .acts');
-    if (!li) return;
-    (Array.isArray(r.btns) ? r.btns : []).forEach(function(b){ var a = rowButton(b); if (a) li.appendChild(a); });
-    if (!li.children.length) li.remove();
-  });
 }
 
 /* ---------- views ---------- */
@@ -411,8 +358,8 @@ var VIEWS = {
     var p = (pages || []).filter(function(x){ return x.id === pageId; })[0];
     if (!p) { current = "home"; tab = "info"; return show("home"); }
     jcBack(function(){ tab = "info"; show("home"); }, "cm_back_info");
-    el("view").innerHTML = pageHtml(p) + jcMsgBox();
-    fillRows(p);
+    el("view").innerHTML = jcInfoPageHtml(p, "cm_updated_on", cfg) + jcMsgBox();
+    jcInfoFillRows(p);
   }
 };
 function show(name){

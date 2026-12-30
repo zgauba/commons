@@ -199,8 +199,8 @@ test("every button in the source has a label the next test can find, or is named
   // no <button in the source is missed
   const tags = L.sourceFiles().reduce((n, f) => n + (fs.readFileSync(f, "utf8").match(/<button\b/g) || []).length, 0);
   expect(L.buttons(EN).filter((b) => b.tag === "button").length).toBe(tags);
-  expect(L.made().sort(), "buttons and links made in code: add a new one here, and its label to HELPERS").toEqual(["admin/courts.js:ctMsgPub", "admin/events.js:", "admin/events.js:undo", "assets/nav.js:jcBackBtn",
-    "assets/nav.js:jcHelpBtn", "assets/nav.js:ntbBell", "assets/rich.js:", "assets/update.js:", "community/community.js:", "help/content.js:jcBackBtn"]);
+  expect(L.made().sort(), "buttons and links made in code: add a new one here, and its label to HELPERS").toEqual(["admin/courts.js:ctMsgPub", "admin/events.js:", "admin/events.js:undo", "assets/info-pages.js:", "assets/nav.js:jcBackBtn",
+    "assets/nav.js:jcHelpBtn", "assets/nav.js:ntbBell", "assets/rich.js:", "assets/update.js:", "help/content.js:jcBackBtn"]);
   const found = new Set([...L.buttons(EN).flatMap((b) => b.keys), ...L.elsewhere(EN).map((x) => x.k)]);
   const must = ["ca_l_seen_btn", "ca_seen_btn", "ca_in_mark", "ev_update_btn", "ev_withdraw", "ev_signup_btn", "ev_not_out", "ev_yes_out", "ev_report",
     "mk_b_confirm_go", "adm_undo", "ct_act_publish"];   // the ones the Title Case test's collector misses
@@ -227,7 +227,7 @@ test("a button whose label is taken out is reported", { tag: "@nobrowser" }, () 
   expect(missing("admin/events.js", 'jcT("ed_q_remove")', '""')).toEqual(["admin/events.js #qact"]);                          // beside two with the same name and no words
   expect(missing("assets/blocks.js", 'jcT("pa_group_save")', '""')).toEqual(["assets/blocks.js .btn"]);
   expect(missing("assets/map.js", 'jcT("map_open")', '""')).toEqual(["assets/map.js .btn ghost small"]);                        // its class is passed in
-  expect(missing("community/community.js", 'jcT("cm_call")', '""')).toEqual(["community/community.js"]);                       // a link made in code
+  expect(missing("assets/info-pages.js", 'jcT("cm_call")', '""')).toEqual(["assets/info-pages.js"]);                       // a link made in code
 });
 
 // The names people type; a home ({h}) and a community ({c}) are ours and must fit whole.
