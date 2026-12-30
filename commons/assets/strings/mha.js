@@ -12,7 +12,8 @@ Object.assign(JC_STRINGS.en, {
     mha_pick_light: "Light",
     mha_pick_dark: "Dark",
     mha_pick_phone: "Match Phone",
-    mha_theme_help: "Match Phone changes when your phone does. Your choice is saved on this device."
+    mha_theme_help: "Match Phone changes when your phone does. Your choice is saved on this device.",
+    mh_lives: "Who Lives Here", mh_leaving: "Leaving", mh_delete_label: "Type DELETE to confirm"
 });
 Object.assign(JC_STRINGS.ar, {
     mha_bar: "الشريط السفلي وصفحة البداية",
@@ -26,5 +27,6 @@ Object.assign(JC_STRINGS.ar, {
     mha_pick_light: "فاتح",
     mha_pick_dark: "داكن",
     mha_pick_phone: "حسب الهاتف",
-    mha_theme_help: "«حسب الهاتف» يتغير مع تغيّر مظهر هاتفك. يُحفظ اختيارك على هذا الجهاز."
+    mha_theme_help: "«حسب الهاتف» يتغير مع تغيّر مظهر هاتفك. يُحفظ اختيارك على هذا الجهاز.",
+    mh_lives: "من يسكن هنا", mh_leaving: "المغادرة", mh_delete_label: "اكتب DELETE للتأكيد"
 });

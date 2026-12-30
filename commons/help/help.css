@@ -1,6 +1,5 @@
 /* Help site (HLP): the Help index rows and links inside guide text. The article itself reuses the legal pages' look
    (legal/legal.css: .legal, .legh2, .legp, .legul, .legnav); .setrows and .setrow come from app.css. */
-a.setrow, a.setrow:visited{text-decoration:none; color:var(--jc-ink)}
 .legal a{text-decoration:underline}
 #helpTopics[hidden]{display:none}
 /* sub-bullets inside a guide list (help.js item(); HLB): a smaller hollow bullet, indented from the start edge so
