@@ -108,16 +108,44 @@ for (const [key, links] of Object.entries(LINKS)) {
   });
 }
 
-test("row 1: also on a phone that is signed in, nothing is called before a press", async ({ page }) => {
-  const s = await open(page, LINKS["en-daily"].stop, { member: true });
-  await page.waitForLoadState("networkidle");
-  expect(s.away().map((r) => r.url())).toEqual([]);
+for (const expired of [false, true]) {
+  test(`row 1: also on a phone that is signed in${expired ? ", with a sign-in that has run out" : ""}, nothing is called before a press`, async ({ page }) => {
+    const s = await open(page, LINKS["en-daily"].stop, { member: true });
+    if (expired) {
+      await page.evaluate(() => {
+        const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x)), v = JSON.parse(localStorage.getItem(k));
+        v.expires_at = Math.floor(Date.now() / 1000) - 3600;
+        localStorage.setItem(k, JSON.stringify(v));
+      });
+      s.all.length = 0;
+      await page.reload();
+    }
+    await expect(buttons(page)).toHaveCount(3);
+    await page.waitForLoadState("networkidle");
+    expect(s.away().map((r) => r.url())).toEqual([]);
+    expect(await page.evaluate(() => Object.keys(localStorage).some((x) => /^sb-.*-auth-token$/.test(x)))).toBe(true);   // still signed in to Commons
+  });
+}
+
+test("row 5: the code leaves the address once it is used, not before", async ({ page }) => {
+  for (const [answer, end] of [[{ ok: true }, "#emDone"], [{ ok: false }, "#emDead"], ["lost", "#emFailed"]]) for (const what of ["stop", "weekly", "ar"]) {
+    await page.goto("about:blank");
+    await open(page, LINKS["en-daily"].stop, { answer });
+    await page.reload();
+    await expect(buttons(page)).toHaveCount(3);
+    const before = page.url(), n = await page.evaluate(() => history.length);
+    await press(page, what).click();
+    await expect(page.locator(end)).toBeVisible();
+    expect(page.url()).toBe(end === "#emFailed" ? before : before.split("#")[0]);
+    expect(await page.evaluate(() => history.length)).toBe(n);
+  }
 });
 
 test("row 3: the page's language button changes this page only", async ({ page }) => {
   await open(page, LINKS["en-daily"].lang);
   await page.locator("#langBtn").click();
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  expect(await page.evaluate(() => localStorage.getItem("jc_lang"))).toBe("en");
   await expect(buttons(page)).toHaveText([TO.ar, W.ar.stop, W.ar.weekly]);       // still offers what the email isn't in
   await press(page, "ar").click();
   await expect(page.locator("#emDone")).toHaveText(W.ar.done.ar);

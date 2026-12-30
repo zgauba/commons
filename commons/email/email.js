@@ -82,6 +82,7 @@ el("view").addEventListener("click", function(e){
     if (mine !== link) return;                               /* another link was opened in this tab meanwhile */
     state = ok ? "done_" + action : "dead";
     if (ok && JC_EMAIL.to[action]) pageLang = action;
+    history.replaceState(null, "", location.pathname);       /* used: out of the address bar. Not sooner: a reload before the press must work */
     render();
     if (ok) el("emDone").focus();
   }, function(){
