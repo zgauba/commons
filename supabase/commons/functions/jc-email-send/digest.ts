@@ -76,7 +76,7 @@ const TEXT = {
       borrow_due: ["To return: {t}", "Due back on {d}.", "See Details"],
       borrow_accepted: ["Your request was accepted: {t}", "", "See Details"],
       borrow_declined: ["Not available this time: {t}", "", "See Details"],
-      cat_report: [["1 cat report is waiting", "{n} cat reports are waiting"], "", "Review Reports"],
+      cat_report: [["1 cat report is wating", "{n} cat reports are waiting"], "", "Review Reports"],
       cat_vet: [["1 cat has a vet date coming up", "{n} cats have a vet date coming up"], "", "See Cats"],
       cat_vet_overdue: [["1 cat has an overdue vet date", "{n} cats have an overdue vet date"], "", "See Cats"],
       cat_incident: [["1 road incident was logged", "{n} road incidents were logged"], "", "See Incidents"],
