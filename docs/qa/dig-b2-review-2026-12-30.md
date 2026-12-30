@@ -1,6 +1,6 @@
 # DIG-b2 review: stopping the digest from the email itself
 
-Contract: `docs/plans/DIG-b2-contract.md`. Tier: data. Both reviews read the code at `f464c92d`; nothing is live.
+Contract: `docs/plans/DIG-b2-contract.md`. Tier: data. The security and database reviews read the code at `f464c92d`, the code review at `fd60970f`; nothing is live.
 
 ## Security review
 0 critical, 0 high, 1 medium, 5 low.
@@ -25,6 +25,16 @@ Contract: `docs/plans/DIG-b2-contract.md`. Tier: data. Both reviews read the cod
 | 3 | `s89` can't run after the undo | Low | Earlier slices have no pattern for it, so it is **left out of that one run** |
 | 4 | `00_grants` needs no change | Low | Row 10's proof is `s89` H02 and `s85` D28; noted under the contract's table |
 
+## Code review
+Read at `fd60970f`. 0 critical, 0 high, 1 medium, 3 low.
+
+| # | Finding | Severity | Outcome |
+|---|---|---|---|
+| 1 | A change to `digest.ts` alone doesn't start the browser suite, so a new link shape could break every link unnoticed | Medium | **Fixed.** `tests/email/digest.test.mjs` takes the `LINK` pattern out of `commons/email/email.js` and matches it against every coded link, in the HTML and the plain text, both languages, daily and weekly. The contract's risk table has a dated correction |
+| 2 | No alarm when reading the webhook's secret itself fails | Low | **Fixed.** The alarm is tried there too; if that fails as well, the answer is still 500. Tested with an error and with an exception, for both calls |
+| 3 | After a press that worked, a reload said "This link no longer works" | Low | **Fixed.** The tab's history entry keeps the action and the language, so a reload shows the same result. No code in it, nothing in storage or the address. A new visit still says the link no longer works, and another link in the same tab gets its own buttons. Same words, so no new pictures |
+| 4 | Three run-together sentences in `DIG-b-plan.md` | Low | **Fixed** |
+
 ## Rehearsal, on the Mac mini's throwaway copy
 | Run | Result |
 |---|---|
@@ -47,13 +57,17 @@ The first try failed on a mistake in the `s85` fix (a `case` without brackets); 
 | The code never leaves the address, or leaves on load | Row 5 |
 | A second press while waiting | Row 2, all four kinds of email |
 | The page changes the app's language | Row 3. **Not caught at first:** the test pressed the button twice before looking. It now looks after the first press |
+| The link's shape changed in `digest.ts`, or in the page | `digest.test.mjs` row 9; also when `digest.ts` and the older exact-link tests change together |
+| No alarm when the secret can't be read | `hook.test.mjs` row 6 |
+| The result not kept for a reload; kept in the phone's storage instead; kept with the code; shown instead of a new link's buttons | `email-page.spec.js`, "a reload after a press" |
 | Hook: any age, any sender, any bounce, any id, the contact's date | `hook.test.mjs`, one or more tests each |
 
 ## Browser, on this Mac, 2 workers, stubbed
 | Run | Result |
 |---|---|
 | `email-page.spec.js`, Chromium and WebKit | 43 passed (22 and 21; one check needs no browser and runs once) |
-| That spec and every spec whose page list or rules cover the new page, Chromium | 820 passed, 0 failed |
+| The same, after the code review's fixes | 45 passed (23 and 22) |
+| That spec and every spec whose page list or rules cover the new page, Chromium | 820 passed, 0 failed (before the code review's fixes, not repeated) |
 
 Not run here: the rest of the suite, and WebKit for the shared specs. GitHub runs both on the pull request.
 
@@ -71,6 +85,6 @@ In `docs/qa/dig-b2/`: `390-` and `320-`, `dark-` and `light-`, `en` and `ar`, ei
 | From Change Language, to Arabic | Press the button to get these emails in Arabic. | اضغط الزر لتصلك هذه الرسائل بالعربية. |
 | After a change of language, if the page's own language is then switched (not in the pictures) | Your next one comes in Arabic. | ستصلك الرسالة القادمة بالإنجليزية. |
 
-Zeeshan's word on the pictures: open.
-
-After a press has worked there are no buttons left. To do a second thing, such as Stop after Weekly, the reader opens a link in the email again. The contract doesn't say either way.
+**Zeeshan's word, from the question box on 2026-12-30:**
+- The page as in the pictures, with its new words: "Accept as shown (Recommended)".
+- After a press that worked, only the result and no other buttons; for a second change the reader opens a link in the email again: "Yes, keep it simple (Recommended)".
