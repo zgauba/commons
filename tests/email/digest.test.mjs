@@ -26,7 +26,13 @@ test("row 1: every kind the database can send has its sentence, and no other kin
   // the newest definition of each function that makes lines, comments out
   const dir = new URL("supabase/commons/migrations/", ROOT), body = {};
   for (const f of readdirSync(dir).filter((x) => x.endsWith(".sql")).sort())
-    for (const m of readFileSync(new URL(f, dir), "utf8").matchAll(/create (?:or replace )?function jc_private\.(digest_(?:home|events|bookings|pets|market|borrow|cats|admins))\(.*?\$\$(.*?)\$\$/gs)) body[m[1]] = m[2].replace(/--.*$/gm, "");
+  {
+    const sql = readFileSync(new URL(f, dir), "utf8"), names = "(digest_(?:home|events|bookings|pets|market|borrow|cats|admins))";
+    const read = [...sql.matchAll(new RegExp(`create\\s+(?:or\\s+replace\\s+)?function\\s+"?jc_private"?\\."?${names}"?\\s*\\((?:(?!\\bfunction\\b).)*?(\\$[a-z_]*\\$)(.*?)\\2`, "gis"))];
+    // any way of writing one that the line above can't read fails here, instead of leaving an old copy in its place
+    assert.equal(read.length, [...sql.matchAll(new RegExp(`function\\s+"?jc_private"?\\."?${names}"?\\s*\\(`, "gi"))].filter((m) => /create\s+(or\s+replace\s+)?$/i.test(sql.slice(0, m.index))).length, f);
+    for (const m of read) body[m[1].toLowerCase()] = m[3].replace(/--.*$/gm, "");
+  }
   assert.equal(Object.keys(body).length, 8);
   // every quoted word that isn't one of these is a kind: a new word fails here until someone says what it is
   const NOT_KINDS = new Set(["kind", "n", "ref", "title_en", "title_ar", "species", "at", "by", "community", "events", "marketplace", "cats", "admins",
@@ -91,7 +97,14 @@ test("row 4: typed text stays plain words: no tag, no link, no value of the cont
   assert.match(d.typed("👨‍👩‍👧‍👦".repeat(100)), /^(👨‍👩‍👧‍👦)+…$/u);                             // never half a family
   assert.equal(d.typed("first\r\nsecond\tthird"), "first second third");
   assert.equal(d.typed("$& $1 {t}"), "$& $1 {t}");
-  assert.equal(d.typed("\u200c \u200b"), "");
+  for (const s of ["\u200c \u200b", "\u3164", "\u115f", "\u2800", "\u180e\u034f"]) assert.equal(d.typed(s), "", escape(s));
+  assert.equal(d.typed("A\u3164\u3164B"), "AB");
+  assert.equal(d.typed("❤️"), "❤️");
+  // a phone number has a joiner between its digits; a year, a size or a price is left alone
+  for (const s of ["+971501234567", "050 123 4567", "(050) 123-4567", "٠٥٠١٢٣٤٥٦٧"]) { const x = d.typed("Call " + s); assert.ok(!/\p{Nd}\p{Nd}/u.test(x), x); assert.equal(x.replaceAll("\u200c", ""), "Call " + s); }
+  assert.equal(d.typed("Sofa 2027, 120 x 200, AED 1500"), "Sofa 2027, 120 x 200, AED 1500");
+  for (const s of ["evil。com", "evil．com", "evil｡com", "me＠evil"]) assert.match(d.typed(s), /\u200c/);
+  assert.ok((d.typed("e" + "\u0301\u0301\u0301\u0301\u200d".repeat(28)).match(/\p{M}/gu) ?? []).length <= 4);
   for (const s of HOSTILE) assert.ok(d.bytes(d.typed(s)) <= 600);
 });
 
@@ -100,7 +113,13 @@ test("row 4: a title with no Arabic is shown as typed, in its own direction; no 
   assert.ok(raw({ kind: "event_open", ref: ID(1), title_en: "Quiz Night" }, "events").includes("- التسجيل مفتوح: \u2068Quiz Night\u2069\n"));
   assert.ok(raw({ kind: "event_open", ref: ID(1), title_en: "Quiz Night", title_ar: " " }, "events").includes("\u2068Quiz Night\u2069"));
   assert.ok(raw({ kind: "booking_mine", title_en: "Court 1", at: "2027-01-16T17:00" }, "bookings").includes("- حجزك: \u2068Court 1\u2069\n"));
-  assert.ok(email(one({ kind: "market_ended", ref: ID(1), title_en: "\u200b" }, "en", "marketplace")).text.includes("- Your listing has ended: your item\n"));
+  const none = (kind, lang = "en") => { const l = lineOf(one({ kind, ref: ID(1), title_en: "\u200b\u3164\u2800" }, lang, sectionOf(kind))); return l.split("\n")[0]; };
+  assert.equal(none("market_ended"), "- Your listing has ended: your item");
+  assert.equal(none("borrow_request"), "- A neighbour would like to borrow: your item");
+  assert.equal(none("borrow_due"), "- To return: an item");                                       // not the reader's own
+  assert.equal(none("pet_missing"), "- Missing: A pet, pet");
+  assert.equal(none("pet_found"), "- Found: A pet is home");
+  assert.equal(none("borrow_accepted", "ar"), "- قُبل طلبك: غرض");
 });
 
 test("row 5: a line with any other key fails, and what it held is in neither the output nor the error", () => {

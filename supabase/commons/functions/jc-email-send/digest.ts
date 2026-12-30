@@ -87,7 +87,7 @@ const TEXT = {
       admin_left: [["1 person left a home", "{n} people left a home"], "See what needs doing.", "Open App Health"],
       admin_moderation: [["1 alert about Pets moderation", "{n} alerts about Pets moderation"], "", "Open App Health"],
     } as Record<string, Words>,
-    untitled: { event: "an event", court: "a court", thing: "your item" } as Record<string, string>,
+    untitled: { event: "an event", booking: "a court", pet: "a pet", market: "your item", lent: "your item", borrow: "an item" } as Record<string, string>,
     missing: "Missing", found: "Found", colon: ": ",
     species: { cat: "cat", dog: "dog", bird: "bird", rabbit: "rabbit", other: "pet" } as Record<string, string>, comma: ", ",
     more: "and {n} more",
@@ -137,7 +137,7 @@ const TEXT = {
       admin_left: ["أشخاص غادروا منزلاً: {n}", "اطّلع على المطلوب.", "افتح صحة التطبيق"],
       admin_moderation: ["تنبيهات عن الإشراف على الحيوانات الأليفة: {n}", "", "افتح صحة التطبيق"],
     } as Record<string, Words>,
-    untitled: { event: "فعالية", court: "ملعب", thing: "غرضك" } as Record<string, string>,
+    untitled: { event: "فعالية", booking: "ملعب", pet: "حيوان أليف", market: "غرضك", lent: "غرضك", borrow: "غرض" } as Record<string, string>,
     missing: "مفقود", found: "عُثر عليه", colon: ": ",
     species: { cat: "قطة", dog: "كلب", bird: "طائر", rabbit: "أرنب", other: "حيوان أليف" } as Record<string, string>, comma: "، ",
     more: "والمزيد: {n}",
@@ -162,12 +162,13 @@ const esc = (s: string) => s.replace(/[&<>"'{}]/g, (c) => "&#" + c.charCodeAt(0)
 // a function as the replacement: "$&" typed into a title stays as typed
 const put = (s: string, v: Record<string, string>) => s.replace(/\{([a-z]+)\}/g, (all, k) => Object.hasOwn(v, k) ? v[k] : all);
 
-// What someone typed, as one line of plain words. Invisible and direction-changing characters go, except the two joiners
-// emoji and some scripts need. A joiner after "." ":" "@" and "/" keeps a mail app from making a link of it, and
-// braces lose their twins, so nothing reads as one of Resend's values. Cut by what the eye sees as one character.
+// What someone typed, as one line of plain words. Invisible and direction-changing characters go, except what emoji and
+// some scripts need (the two joiners and the emoji style marks). A joiner after "." ":" "@" and "/", and inside a phone
+// number, keeps a mail app from making a link of it, and braces lose their twins, so nothing reads as one of Resend's
+// values. Cut by what the eye sees as one character.
 const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" });
 export function typed(s: string | null | undefined): string {
-  const flat = (s ?? "").replace(/\s+/g, " ").replace(/(?![\u200c\u200d])[\p{Cc}\p{Cf}\p{Cs}]/gu, "").replace(/([{}])\1+/g, "$1").replace(/(\p{M}{4})\p{M}+/gu, "$1").trim();
+  const flat = (s ?? "").replace(/\s+/g, " ").replace(/(?![\u200c\u200d\ufe0e\ufe0f])[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}\u2800]/gu, "").replace(/([{}])\1+/g, "$1").replace(/((?:\p{M}[\u200c\u200d]*){4})[\p{M}\u200c\u200d]+/gu, "$1").trim();
   const all: string[] = [];
   let size = 0, cut = false;
   for (const g of graphemes.segment(flat)) {
@@ -175,7 +176,9 @@ export function typed(s: string | null | undefined): string {
     if (all.length === TITLE_MAX || size > TITLE_MAX * 4) { cut = true; break; }     // bytes too: one emoji family is 25 of them
     all.push(g.segment);
   }
-  const out = (cut ? all.slice(0, TITLE_MAX - 1).join("").trim() + "…" : all.join("")).replace(/([.:@/])(?=[^\s\u200c])/g, "$1\u200c");
+  const out = (cut ? all.slice(0, TITLE_MAX - 1).join("").trim() + "…" : all.join(""))
+    .replace(/\p{Nd}(?:[ ().\-/]*\p{Nd}){6,}/gu, (x) => x.replace(/\p{Nd}(?!$)/gu, "$&\u200c"))
+    .replace(/([.:@/\u3002\uff0e\uff61\uff20])(?=[^\s\u200c])/g, "$1\u200c");
   return /[\p{L}\p{N}\p{S}\p{P}]/u.test(out) ? out : "";
 }
 // its own reading direction, whatever language stands around it
@@ -206,11 +209,13 @@ function say(l: Line, lang: Lang): Said {
   const w = whenOf(l.at, t), d = dayOf(l.by, t);
   if ((l.at != null && !w) || (l.by != null && !d)) throw new DigestError("line");
   const name = typed(lang === "ar" && typed(l.title_ar) ? l.title_ar : l.title_en);
-  const v = { t: name ? apart(name) : t.untitled[shape.needs] ?? "", n: String(l.n), w: w ?? "", d: d ?? "",
+  // no title that shows: a plain word, "your" only for what is the reader's own
+  const plain = t.untitled[l.kind === "borrow_request" || l.kind === "borrow_check" ? "lent" : l.kind.split("_")[0]] ?? "";
+  const v = { t: name ? apart(name) : plain, n: String(l.n), w: w ?? "", d: d ?? "",
               s: Object.hasOwn(t.species, l.species ?? "") ? t.species[l.species!] : t.species.other };
   const grey = detail.split(/(?<=[.?؟]) /).filter((x) => !(x.includes("{w}") && !w) && !(x.includes("{d}") && !d)).join(" ");
   return { chip: l.kind === "pet_missing" ? "missing" : l.kind === "pet_found" ? "found" : null,
-           title: put(Array.isArray(title) ? title[l.n === 1 ? 0 : 1] : title, v), detail: put(grey, v), label,
+           title: put(Array.isArray(title) ? title[l.n === 1 ? 0 : 1] : title, v).replace(/^[a-z]/, (c) => c.toUpperCase()), detail: put(grey, v), label,
            url: SITE + shape.url(l.ref ?? ""), button: l.kind === "event_open" };
 }
 

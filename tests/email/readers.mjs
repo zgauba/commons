@@ -43,7 +43,7 @@ export const HOSTILE = [
   `<script>alert(1)</script><img src=x onerror=alert(1)>`, `"><a href="https://evil.example/x">Free</a>`, `'; } </style></td></table>`,
   `{{{contact.jc_h02}}} {{{contact.email}}} {{{RESEND_UNSUBSCRIBE_URL}}}`, `{ { {contact.email} } } {{x}}`, `Go to https://evil.example/a?b=c now, or www.evil.example, or me@evil.example`,
   `first\r\nsecond\u2028third\ttab`, `\u202Egnp.exe\u202C \u200Bhid\u00ADden\uFEFF \u2066x\u2069`, "x".repeat(500), "👨‍👩‍👧‍👦".repeat(100), "e" + "\u0301".repeat(500),
-  `$& $1 $\` {t} {n}`, `&lt;b&gt; &amp;amp;`, "مرحبا <b> evil.example", "\u200c\u200d \u200b", "\uD83D", "🏳️‍🌈".repeat(79) + "ab", "=== a ==\n- b",
+  `$& $1 $\` {t} {n}`, `&lt;b&gt; &amp;amp;`, "مرحبا <b> evil.example", "\u200c\u200d \u200b", "\uD83D", "🏳️‍🌈".repeat(79) + "ab", "=== a ==\n- b", "Call +971501234567 or 050 123 4567",
 ];
 const hostile = [
   { key: "events", lines: HOSTILE.slice(0, 5).map((s, i) => ({ kind: "event_mine", ref: ID(40 + i), title_en: s, title_ar: s, at: "2027-01-16T17:00" })), more: 0 },
