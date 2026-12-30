@@ -16,7 +16,7 @@ const HELP = ["", "bookings/", "cats/", "community/", "events/", "getting-starte
   "notifications/", "organizers/", "organizers/community/", "organizers/events/", "pets/", "privacy/"];
 /* address on commons.ae → its set */
 const PAGES = Object.assign({
-  "/": BASE, "/account/": BASE, "/legal/privacy/": BASE, "/legal/terms/": BASE,
+  "/": BASE, "/account/": BASE, "/email/": BASE, "/legal/privacy/": BASE, "/legal/terms/": BASE,
   "/bookings/": MAP, "/community/": MAP, "/events/": MAP, "/home/": MAP,
   "/admin/": MAP_PHOTOS, "/admin/metrics/": MAP_PHOTOS, "/cats/": MAP_PHOTOS, "/pets/": MAP_PHOTOS,
   "/marketplace/": PHOTO,

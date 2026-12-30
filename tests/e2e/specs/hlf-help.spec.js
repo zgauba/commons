@@ -255,7 +255,7 @@ test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
   await signIn(page);
   for (const lang of ["en", "ar"]) {
     await page.evaluate((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-    for (const url of ["help/", "help/getting-started/", "help/marketplace/", "legal/privacy/", "legal/terms/"]) {
+    for (const url of ["help/", "help/getting-started/", "help/marketplace/", "legal/privacy/", "legal/terms/", "email/"]) {
       await page.goto(url);
       await expect(page.locator("#langBtn")).toBeVisible();
       await expect(page.locator("#jcHelpBtn"), url).toHaveCount(0);
@@ -652,7 +652,7 @@ test("HLF: the compact language button on every page (EN + AR)", async ({ page }
     }
   };
   for (const where of ["", "events/", "bookings/", "pets/", "cats/", "community/", "marketplace/", "home/", "admin/", "admin/metrics/",
-    "help/", "help/getting-started/", "help/organizers/community/", "help/install/", "legal/privacy/", "legal/terms/"]) await check(where);
+    "help/", "help/getting-started/", "help/organizers/community/", "help/install/", "legal/privacy/", "legal/terms/", "email/"]) await check(where);
   // signed out: the start page and Account (sign in / join)
   await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)));
   for (const where of ["", "account/"]) await check(where);

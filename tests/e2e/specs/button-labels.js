@@ -148,7 +148,7 @@ const NO_LABEL = {
   words: ["admin/events.js #qact", "admin/events.js #qact", "admin/events.js #cact", "admin/views.js #cdPrev", "admin/views.js #cdNext", "assets/api.js #clear",
     "assets/pet-photo.js #view", "assets/pet-photo.js #pvPrev", "assets/pet-photo.js #pvNext", "cats/log.js #lcat", "cats/log.js #pick",
     "cats/reports.js #rqcat", "home/home.js #act", "home/home.js #act", "home/home.js #village", "assets/blocks.js .ptcard", "events/events.js #field"],
-  screen: ["404.html .btn", "admin/views.js .mini fbcontact", "assets/blocks.js .setrow", "assets/blocks.js .setrow", "assets/blocks.js .xrow", "bookings/bookings.js #bkDay-", "home/home.js #pushTog-",
+  screen: ["404.html .btn", "admin/views.js .mini fbcontact", "assets/blocks.js .setrow", "assets/blocks.js .setrow", "assets/blocks.js .xrow", "bookings/bookings.js #bkDay-", "email/email.js #do", "home/home.js #pushTog-",
     "help/help.js #toHome", "help/help.js #toHome", "help/help.js #page", "help/help.js .setrow", "pets/pets.js .pttog", "pets/pets.js #ptSight"],
 };
 // strings the patterns above also pick up that are not on a button: headings, help lines, a field's hint

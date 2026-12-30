@@ -8,7 +8,7 @@ const evRpc = () => Object.fromEntries(Object.entries(eventsBackend().rpc).filte
 
 test("row 8 compact language button: a 30px circle like the ?, 44px tap area, ع / EN, named for the language it switches to — on app, Help, legal and account pages", async ({ page }) => {
   await ntbHub(page);
-  for (const p of ["./", "events/", "home/", "help/", "legal/privacy/", "account/"]) {
+  for (const p of ["./", "events/", "home/", "help/", "legal/privacy/", "email/", "account/"]) {
     await page.goto(p);
     const b = page.locator("#langBtn");
     await expect(b, p).toHaveText("ع");

@@ -447,7 +447,7 @@ for (const [lang, line] of [["en", "Run by the people who live here."], ["ar", "
     await page.goto("./");
     await expect(page.locator("#jcFooter #ftLead")).toHaveText(line);
     await expect(page.locator("#credit a")).toBeVisible();
-    for (const p of ["help/", "legal/privacy/"]) {
+    for (const p of ["help/", "legal/privacy/", "email/"]) {
       await page.goto(p);
       await expect(page.locator("#credit a"), p).toBeVisible();
       await expect(page.locator("#ftLead"), p).toHaveCount(0);

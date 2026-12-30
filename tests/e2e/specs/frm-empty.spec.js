@@ -445,7 +445,7 @@ test("where the intro never shows (2): a pet's page, a form, Help, legal pages, 
   await page.goto("pets/?pet=" + petId(1)); await expect(page.locator("#view h1")).toBeVisible(); await none("a pet's page");
   await page.goto("marketplace/"); await expect(page.locator("#jcIntro_marketplace")).toBeVisible();   // the list has it …
   await page.locator("#mkPost").click(); await expect(page.locator("h1")).toHaveText(t("en", "mk_post")); await none("the Post form");   // … its form does not
-  for (const url of ["help/", "help/events/", "legal/privacy/", "legal/terms/"]) { await page.goto(url); await expect(page.locator("#langBtn")).toBeVisible(); await none(url); }
+  for (const url of ["help/", "help/events/", "legal/privacy/", "legal/terms/", "email/"]) { await page.goto(url); await expect(page.locator("#langBtn")).toBeVisible(); await none(url); }
   me.member = Object.assign({}, MEMBER, { community: null });
   await page.goto("events/"); await expect(page.locator("main").first()).toBeVisible(); await none("no community");
   me.member = MEMBER; cfg.c = Object.assign({}, ALL_ON, { modules: Object.assign({}, ALL_ON.modules, { events: { enabled: false } }) });
