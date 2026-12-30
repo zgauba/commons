@@ -338,7 +338,7 @@ test("Account tab: Sign Out apart from the name form; Leave and Delete in separa
   await expect(who.locator("b")).toHaveText("a@example.com");
   expect(await who.evaluate((p) => p.scrollWidth <= p.clientWidth && getComputedStyle(p).textOverflow !== "ellipsis")).toBe(true);
   // an email that can't stand whole beside the button: the button goes under it, and the email breaks only when wider than the card
-  for (const [email, lines] of [["alexandria.montgomery-jones@mail.com", 1], ["alexandria.montgomery-fitzgerald.jubail@example-household.com", 2]]) {
+  for (const email of ["alexandria.montgomery-jones@mail.com", "alexandria.montgomery-fitzgerald.jubail@example-household.com"]) {
     hb.st.me.account.email = email;
     await page.reload();
     for (const lang of ["en", "ar"]) {
@@ -348,10 +348,13 @@ test("Account tab: Sign Out apart from the name form; Leave and Delete in separa
       const at = await who.locator("b").evaluate((b) => {
         const r = document.createRange(); r.selectNodeContents(b);
         const box = b.closest(".panel").getBoundingClientRect(), rects = [...r.getClientRects()];
-        return { whole: rects.every((c) => c.left >= box.left && c.right <= box.right) && b.scrollWidth <= b.clientWidth, lines: new Set(rects.map((c) => Math.round(c.top))).size,
+        const one = b.cloneNode(true); one.style.cssText = "position:absolute; white-space:nowrap; width:max-content; max-width:none";   // how wide it is unbroken, in this machine's font
+        b.parentNode.append(one); const wide = one.getBoundingClientRect().width; one.remove();
+        const line = b.closest(".signline"), cs = getComputedStyle(line), room = line.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return { whole: rects.every((c) => c.left >= box.left && c.right <= box.right) && b.scrollWidth <= b.clientWidth, broken: new Set(rects.map((c) => Math.round(c.top))).size > 1, wider: wide > room,
           under: document.querySelector("#signOut").getBoundingClientRect().top >= b.closest(".who").getBoundingClientRect().bottom };
       });
-      expect(at, `${email} (${lang})`).toEqual({ whole: true, lines, under: true });
+      expect(at, `${email} (${lang})`).toEqual({ whole: true, broken: at.wider, wider: at.wider, under: true });
     }
     await page.locator("#langBtn").click();                                       // back to English
   }
