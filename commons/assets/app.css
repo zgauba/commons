@@ -24,6 +24,10 @@ main{max-width:480px; margin:0 auto; padding:24px 18px 40px}
   border-radius:var(--jc-radius-pill); padding:6px 14px; font-size:13px; font-weight:700; cursor:pointer}
 h1{font-size:22px; font-weight:800; margin:0 0 6px}
 .sub{color:var(--jc-muted); margin:0 0 18px; font-size:14px}
+/* the sign-up's step bar (api.js jcStepBar, RB3-h2): close under the step line, which leaves 18px; the rest of the room goes under the bar */
+.stepbar{display:flex; gap:6px; margin:-8px 0 18px}
+.stepbar i{flex:1; height:4px; border-radius:var(--jc-radius-pill); background:var(--jc-line)}
+.stepbar i.on{background:var(--jc-accent)}
 .panel{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius);
   padding:18px 16px; display:flex; flex-direction:column; gap:12px}
 label{display:flex; flex-direction:column; gap:5px; font-size:13px; font-weight:700; color:var(--jc-muted)}

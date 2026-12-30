@@ -666,3 +666,10 @@ function jcGoConsentScreen(){
 }
 /* the consent screen's "?" and footer Help link */
 JC_HELP_PAGE.terms = "getting-started/#terms-change";
+
+/* Step bar (RB3-h2, design.md "Step bar"): one part per sign-up step under the "Step 2 of 4" line, filled up to and
+   including step n of t. Hidden from screen readers: the line says the same. The account page and My Home draw it. */
+function jcStepBar(n, t){
+  for (var i = 1, parts = ""; i <= t; i++) parts += i <= n ? '<i class="on"></i>' : '<i></i>';
+  return '<div class="stepbar" aria-hidden="true">' + parts + '</div>';
+}
