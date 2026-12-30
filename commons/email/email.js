@@ -51,8 +51,10 @@ function render(){
 function openLink(){
   var m = LINK.exec(location.hash);
   link = m && { code: m[1], what: m[2], lang: m[3], how: m[4] };
-  pageLang = link ? link.lang : "";
-  state = link ? "ask" : "dead";
+  var was = !link && history.state && history.state.emailDone;      /* a reload after a press: the same result again */
+  if (!was || !/^(stop|weekly|en|ar)$/.test(was.action)) was = null;
+  pageLang = link ? link.lang : was ? (was.lang === "ar" ? "ar" : "en") : "";
+  state = link ? "ask" : was ? "done_" + was.action : "dead";
   render();
 }
 
@@ -82,7 +84,9 @@ el("view").addEventListener("click", function(e){
     if (mine !== link) return;                               /* another link was opened in this tab meanwhile */
     state = ok ? "done_" + action : "dead";
     if (ok && JC_EMAIL.to[action]) pageLang = action;
-    history.replaceState(null, "", location.pathname);       /* used: out of the address bar. Not sooner: a reload before the press must work */
+    /* used: out of the address bar. Not sooner: a reload before the press must work. What was done stays with this one
+       entry in the tab's history, without the code */
+    history.replaceState(ok ? { emailDone: { action: action, lang: jcLang() } } : null, "", location.pathname);
     render();
     if (ok) el("emDone").focus();
   }, function(){

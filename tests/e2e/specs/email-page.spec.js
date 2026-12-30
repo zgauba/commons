@@ -141,6 +141,41 @@ test("row 5: the code leaves the address once it is used, not before", async ({ 
   }
 });
 
+test("a reload after a press says the same again; a new visit doesn't", async ({ page }) => {
+  for (const [key, what, says] of [["en-daily", "weekly", "en"], ["ar-daily", "stop", "ar"], ["en-daily", "ar", "ar"], ["ar-weekly", "en", "en"]]) {
+    await page.goto("about:blank");
+    const s = await open(page, LINKS[key].stop);
+    await page.evaluate((l) => localStorage.setItem("jc_lang", l), other(says));   // the phone's Commons is in the other language
+    await press(page, what).click();
+    await expect(page.locator("#emDone")).toHaveText(W[says].done[what]);
+    expect(JSON.stringify(await page.evaluate(() => history.state))).not.toContain(CODE);
+    s.all.length = 0;
+    await page.reload();
+    await expect(page.locator("#emDone")).toHaveText(W[says].done[what]);
+    await expect(page.locator("html")).toHaveAttribute("lang", says);
+    await expect(buttons(page)).toHaveCount(0);
+    await page.waitForLoadState("networkidle");
+    expect(s.away().map((r) => r.url())).toEqual([]);
+    await page.goto("about:blank");
+    await page.goto("email/");
+    await expect(page.locator("#emDead")).toHaveText(W[other(says)].dead);
+    await expect(page.locator("#emDone")).toHaveCount(0);
+  }
+  // another link in the same tab gets its buttons, not the last result; a dead one stays dead
+  await page.goto("about:blank");
+  await open(page, LINKS["en-daily"].stop);
+  await press(page, "weekly").click();
+  await expect(page.locator("#emDone")).toBeVisible();
+  await page.evaluate((h) => { location.hash = h; }, LINKS["en-weekly"].stop.split("#")[1]);
+  await expect(buttons(page)).toHaveText([W.en.stop, TO.ar]);
+  await page.goto("about:blank");
+  await open(page, LINKS["en-daily"].stop, { answer: { ok: false } });
+  await press(page, "stop").click();
+  await expect(page.locator("#emDead")).toBeVisible();
+  await page.reload();
+  await expect(page.locator("#emDead")).toBeVisible();
+});
+
 test("row 3: the page's language button changes this page only", async ({ page }) => {
   await open(page, LINKS["en-daily"].lang);
   await page.locator("#langBtn").click();
