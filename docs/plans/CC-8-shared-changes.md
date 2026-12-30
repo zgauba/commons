@@ -12,7 +12,7 @@ Status: proposed 2026-12-30, for Zeeshan to review. Nothing here is applied.
 | File | Before | After | Proof |
 |---|---|---|---|
 | `commons/assets/api.js`, `jcSafeNext` | `tab=(reports\|cats\|log(&kind=incident)?)` | `tab=(reports\|cats\|protocols\|log(&kind=incident)?)`, so a link to the tab survives signing in | `home.spec.js` "jcSafeNext admits exactly the Cats links…", one more admitted |
-| `commons/assets/strings/cats.js` | — | A marked `CC-8` block at the end of the English and of the Arabic object: tab name, labels, "Who can read this page?", the forms' line, errors, two log names (`adm_log_cat_protocol_save`, `_hide`). No existing line changes | `strings-parity.spec.js` |
+| `commons/assets/strings/cats.js` | — | A marked `CC-8` block at the end of the English and of the Arabic object: tab name, labels, "Who can read this page?", the reminder about phone numbers (exact words in the plan, row 8), the forms' line, errors, two log names (`adm_log_cat_protocol_save`, `_hide`). No existing line changes | `strings-parity.spec.js` |
 | `commons/assets/strings/frm.js` | — | Two empty lines (resident, coordinator), both languages | `frm-empty.spec.js` |
 | `commons/admin/modules.js`, `LOG_KEYS` | `cat_area_save: "y", cat_station_save: "y",` | the same, then `cat_protocol_save: "y", cat_protocol_hide: "y",` | One line in `admin-info.spec.js`'s log test |
 | `tests/e2e/specs/backends.js` | — | A marked `CC-8` block: made-up pages and the five functions | The Cats tests |
@@ -20,19 +20,19 @@ Status: proposed 2026-12-30, for Zeeshan to review. Nothing here is applied.
 If CC-8c runs beside other lanes, its words go in a pack of its own instead (`strings/cc8.js`, loaded by every page).
 
 ## `docs/plans/ROADMAP.md`, "Cats: Protocols section", new last bullet
-> - **Planned 2026-12-30:** `docs/plans/CC-8-contract.md` (proposed): CC-8a database → CC-8b the Info reader and editor shared → CC-8c the tab. One question open: may a page show a coordinator's own number? c waits for RB3-g.
+> - **Planned 2026-12-30:** `docs/plans/CC-8-plan.md`: CC-8a database → CC-8b the Info reader and editor shared → CC-8c the tab. A coordinator's own number may be shown "if that person agreed" (Zeeshan 2026-12-30). c waits for zgauba/commons#270.
 
 ## `docs/plans/ROADMAP.md`, R8, new bullet
 > - **Protocols in Jubail** (CC-8): after Cats is switched on and before residents are invited, enter the programme's pages, then open the "injured cat" page as a resident and try its button.
 
 ## `docs/plans/PARALLEL-lanes.md`, the batch that builds it
-> | CC-8 | Protocols tab in Community Cats (`docs/plans/CC-8-contract.md`): a DB → b shared Info pieces → c the tab | `feat/cc8-*` | the next free version after every reserved one (SQL slice `s91` if still free) |
+> | CC-8 | Protocols tab in Community Cats (`docs/plans/CC-8-plan.md`): a DB → b shared Info pieces → c the tab | `feat/cc8-*` | CC-8a: `20261230160000` (SQL slice `s91`); b and c: none (app only) |
 
 ## `docs/plans/LAUNCH-legal-help.md`
 Replace H5's text, and add one Privacy Policy line with the next free number:
 > | H5 | Cats | The Protocols tab: where it is, who reads which pages (everyone, or the programme only), the link on the report, sighting and incident forms; for coordinators, writing a page, who can read it, hiding it | CC-8c |
 
-> | P<next> | Pages in Community Cats → Protocols can show a contact number the programme chose; if a coordinator's own number is allowed, say that it is shown with that person's agreement, and stays until the page is changed | CC-8 |
+> | P<next> | Pages in Community Cats → Protocols can show a contact number the programme chose; a coordinator's own number is shown only with that person's agreement, and stays until the page is changed | CC-8 |
 
 ## `docs/architecture.md`, after CC-8a is live
 - One line for the table `jc_cat_protocols` and its five functions, tagged [live], with the numbers read at the apply (migrations, checks, callable functions).

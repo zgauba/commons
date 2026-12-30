@@ -1,6 +1,6 @@
-# CC-8 — contract: the Protocols tab in Community Cats
-Status: proposed
-Plan: this file (`/plan-change`, 2026-12-30). Plan only: nothing is built. The intent check has not run.
+# CC-8 — plan: the Protocols tab in Community Cats
+Status: proposed (`/plan-change`, 2026-12-30). Nothing is built. Zeeshan said yes to building it on 2026-12-30, once Community Cats (zgauba/commons#270) is merged and the check against his words passes.
+Each pull request has its own contract, holding only its rows, with the row numbers used here: `CC-8a-contract.md` now; b and c on their own branches later. Once a contract exists, it is the one that counts.
 Three pull requests, in this order: **CC-8a** database · **CC-8b** the Info page's reader and editor become shared, nothing visible changes · **CC-8c** the tab.
 
 ## What was asked, as recorded
@@ -17,6 +17,10 @@ Only the words in quotation marks in the source are quotes. The rest is the road
 
 It is due before Cats is switched on (`ROADMAP.md:462`).
 
+Zeeshan, question box, 2026-12-30:
+- May a page show a coordinator's own phone number to every neighbour? **"Yes, if that person agreed (Recommended)"**. The option added: better still, a number that belongs to the programme; the editor reminds coordinators to ask first.
+- Building round 2, with the Protocols tab beside My Home and sign-up: **"Yes, both (Recommended)"**.
+
 ## In plain words
 - Community Cats gets a **Protocols** tab: a list of short pages, each saying what to do in one situation. It looks and works like The Community → Info.
 - **Residents** read the pages for everyone. **Volunteers** also read the programme's own. **Coordinators and community admins** also write them, on the Cats page.
@@ -24,18 +28,18 @@ It is due before Cats is switched on (`ROADMAP.md:462`).
 - **A database change is needed.** Without one, the pages would be part of the app's files. Then coordinators couldn't write them, every change would be a release, and programme-only pages could be read by anyone, because this repository is public. That fails what was approved. Today's Info pages can't hold them either: only community admins can write those, they have no "programme only", and they switch off with The Community.
 - Cost: none. No paid service is touched.
 
-## Done when
+## Done when, all three parts
 
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | **(a) Who reads what.** With Cats on, a resident gets only the pages for everyone that aren't hidden, and nothing shows that others exist. A volunteer also gets programme-only pages, but no hidden ones. A coordinator and a community admin get all of them. A Pets, Events, Bookings or Marketplace admin counts as a resident. Nobody gets another community's pages. Signed out: refused | New SQL slice `CC-8` (next free number, `s91` when written), built like `s52_community`: one check per role, one per kind of page, a second community. `00_grants` extended with the five functions | |
+| 1 | **(a) Who reads what.** With Cats on, a resident gets only the pages for everyone that aren't hidden, and nothing shows that others exist. A volunteer also gets programme-only pages, but no hidden ones. A coordinator and a community admin get all of them. A Pets, Events, Bookings or Marketplace admin counts as a resident. Nobody gets another community's pages. Signed out: refused | New SQL slice `tests/sql/s91_cat_protocols.test.sql`, built like `s52_community`: one check per role, one per kind of page, a second community. `00_grants` extended with the five functions | |
 | 2 | **(a) Who writes, and what is refused.** Only coordinators and community admins can add, change, hide, show or move a page; a volunteer and a resident get `NOT_ADMIN`. A page without the choice "everyone" or "programme" is refused. So are a missing English name, text over 4,000 characters, a 31st page, a 41st row, a third button in a row and a link that isn't `https`. Saving over someone else's newer version is refused (`STALE`). With Cats off, all five functions answer `MODULE_OFF` | Same slice | |
-| 3 | **(a) Safe to apply and to undo.** The migration only adds: one table, five functions callable by signed-in people, and at most internal helpers. It replaces no existing function and touches no existing row. No signed-in or signed-out role can read the table directly. The whole SQL suite passes on the copy with more checks than before. The rollback file removes everything it added | `tests/sql/rehearse.sh <migration>` ends in `REHEARSAL PASS`; the rollback run on the copy, then compared with the schema before; database and security reviews saved in `docs/qa/` | |
+| 3 | **(a) Safe to apply and to undo.** The migration only adds: one table, five functions callable by signed-in people, and at most internal helpers. It replaces no existing function and touches no existing row. No signed-in or signed-out role can read the table directly. The whole SQL suite passes on the copy with more checks than `MIN_CHECKS` on `main` at that moment (8371 with RJR, higher once the digest's stopping lane is in), and `MIN_CHECKS` is raised to the new count. The rollback file removes everything it added | `tests/sql/rehearse.sh` with `20261230160000_cc8a_cat_protocols.sql` ends in `REHEARSAL PASS`; the rollback run on the copy, then compared with the schema before; database and security reviews saved in `docs/qa/` | |
 | 4 | Post-merge: **(a)** live is exactly the repo, and no page exists in any community | `tests/sql/compare_live.sh` ends in `COMPARISON PASS` after the apply; a read-only count of the new table = 0 | |
 | 5 | **(b) Nothing changes for The Community → Info or its editor.** The list, a page, its buttons, the "Updated" label, Arabic with English where Arabic is missing, hostile text shown as plain text; and in Organizer Tools every step of adding, changing, hiding and moving a page | `community.spec.js` and `admin-info.spec.js` pass with no expectation changed; before and after pictures of Info, an Info page and the Info editor are identical (English and Arabic, dark and light, 390 px) | |
 | 6 | **(c) Residents read.** The tabs read Cats · Map · Protocols. The tab lists the pages by name and line, in the coordinators' order. A tap opens the page: its text with real bullets or numbers, then its rows with their buttons and the date it was last changed; Back returns to the list. A resident never sees a "Programme Only" label or an Edit button, and the app never asks the server for the programme's pages | `cats.spec.js`: "Cats on, a resident: the page…" extended (tabs, and which functions are called); one new test, "Protocols: a resident reads a page", because no Cats test opens a list of pages | |
 | 7 | **(c) The programme reads.** Volunteers: Cats · Activity · Reports · Map · Protocols. Coordinators and community admins: the same, then Areas. Programme-only pages carry the label "Programme Only", hidden ones "Hidden" (coordinators only). A volunteer has no Edit button. At 320 px the chosen tab is in view and the page never scrolls sideways | `cats.spec.js`: "a Cats coordinator / volunteer sees their role and never Organizer Tools" extended (tabs, labels, buttons per role) | |
-| 8 | **(c) Coordinators write, on the Cats page.** Edit Pages → Add a Page: "Who can read this page?" has two choices, Everyone and Programme Only, with neither chosen; saving without one says so and sends nothing. The saved page is in the list at once. Changing a programme-only page to Everyone asks first, naming the page. Hide, Show, Move Up and Move Down work as in Info Pages. If saving fails or someone else saved first, all typed text stays | One new test in `cats.spec.js`, "Protocols: a coordinator writes a page" (exact call sent, no choice, programme → everyone, `STALE`, lost connection). The rest of the editor is covered by row 5 | |
+| 8 | **(c) Coordinators write, on the Cats page.** Edit Pages → Add a Page: "Who can read this page?" has two choices, Everyone and Programme Only, with neither chosen; saving without one says so and sends nothing. The saved page is in the list at once. Changing a programme-only page to Everyone asks first, naming the page. Hide, Show, Move Up and Move Down work as in Info Pages. If saving fails or someone else saved first, all typed text stays. Above the fields, on a new page and on every later edit, stands this reminder: "No gate codes, home numbers or residents' names. Before you add someone's phone number, ask them first: on a page for everyone, every neighbour sees it. A number that belongs to the programme is better." In Arabic: «لا تكتب رموز البوابات أو أرقام المنازل أو أسماء السكان. قبل إضافة رقم هاتف أي شخص، استأذنه أولاً: ففي الصفحة المتاحة للجميع يراه كل الجيران. والأفضل رقم خاص بالبرنامج.» The Info editor keeps its own line, "Organisations only." | One new test in `cats.spec.js`, "Protocols: a coordinator writes a page" (exact call sent, no choice, programme → everyone, `STALE`, lost connection, the reminder's exact words in both languages on a new page and on an edit). The rest of the editor is covered by row 5 | |
 | 9 | **(c) From the forms.** Report a Stray Cat, the sighting form and the road-incident form carry one line, "Not sure what to do? Open Protocols", only when there is a page this person can read. After reading, Back returns to the form with everything typed, the pin and the photo still there; nothing is sent | `cats-reports.spec.js` "a resident reports a stray cat…" and `cats.spec.js` "IM-4 incident form: the Road Incident pill per role…" and "a sighting from the cat's page…", each extended with the trip there and back; one line for "no page, no link" | |
 | 10 | **(c) Empty, failed, offline, off.** No pages: one plain line; a coordinator's names the Edit Pages button. The pages can't be loaded: the tab says so with Try Again, and every other Cats tab still works. Connection lost after Cats has opened: the pages can still be read until the app is closed or reloaded. Cats off: the page says so and asks for no pages | `frm-empty.spec.js`: two entries in its list (resident, coordinator); the row 6 test, extended (failed load and retry, then offline); `cats.spec.js` "Cats off…" (already refuses any call) | |
 | 11 | **(c) Buttons on a page.** A `wa.me` link shows as "WhatsApp", any other link as "Open Link", in Protocols and in Info alike. A link the server's rule would refuse is never made a link | `community.spec.js` "info list, recent, page, buttons, escaping…", one line; the row 6 test | |
@@ -71,7 +75,7 @@ Decided (Claude): full rigor for a (rehearsal, database and security review). b 
 The build doesn't wait for these; switching on Cats does. Private text comes to him outside this repository.
 1. The list of situations. Two are known: an injured cat is spotted; a cat dies.
 2. For each one: the steps, in order, and whether it is for everyone or the programme only.
-3. For an injured cat: which number to WhatsApp or call, at what hours, and what to do when nobody answers.
+3. For an injured cat: which number to WhatsApp or call (a person's own only with their agreement), at what hours, and what to do when nobody answers.
 4. Which clinic or clinics to name: phone, address, opening hours, and whether a resident may take a cat there without asking first.
 5. For a cat that died: who is told, who collects it, and what the volunteer records in Commons.
 6. The Arabic text, or a yes to Claude drafting it for the programme to check.
@@ -79,13 +83,11 @@ The build doesn't wait for these; switching on Cats does. Private text comes to 
 
 No programme guidance text was found in this repository.
 
-## Question for Zeeshan
-**May a page show a coordinator's own phone number to every neighbour?**
-- Screen: Cats → Protocols → a page for everyone, for example "What to do when you find an injured cat", with a WhatsApp button.
-- Today: no coordinator's number is shown anywhere in Commons, Info Pages say "No personal phone numbers or names of residents. Organisations only.", the cat editor says "No residents' names, phone numbers or villa numbers here.", and the decision of 2026-11-30 sends residents to the coordinator on WhatsApp without saying how they get the number.
-- Example: "WhatsApp the cat team" opens a chat with a coordinator's private phone.
-- What it changes: the line above the editor's fields, and whether item 3 above can be a person's number.
-- **Recommendation: yes, but only if that person agreed, and better a number that belongs to the programme.** The editor would then say: "No gate codes, home numbers or residents' names. Add someone's phone number only if they agreed: on a page for everyone, every neighbour sees it." If no: the line says organisations only, as in Info.
+## Answered: phone numbers on a page
+A coordinator's own number may be shown to every neighbour if that person agreed (Zeeshan, 2026-12-30, quoted above). A number that belongs to the programme is better.
+- In the app: the editor's reminder, row 8. The app can't check that someone agreed; the coordinator who writes the page asks.
+- CC-8a is the same either way: a page's buttons already hold a phone number or a `wa.me` link.
+- It departs from the line in Info Pages ("Organisations only.") and in the cat editor ("No residents' names, phone numbers or villa numbers here."). Those two stay as they are.
 
 ## Prior art
 | Piece | Existing version | Decision |
@@ -136,7 +138,7 @@ No programme guidance text was found in this repository.
 ## Size, order, undo
 | | Size (estimate) | Needs first | Undo |
 |---|---|---|---|
-| a | ~170 lines of SQL, ~220 of tests, a rollback file | Its own migration version and slice number, reserved in `PARALLEL-lanes.md`; one rehearsal and one live apply at a time | Rollback file. It deletes any pages written, so save them first |
+| a | ~170 lines of SQL, ~220 of tests, a rollback file | Migration `20261230160000` and SQL slice `s91`, both reserved for it; the digest's stopping lane (`s89`) merges first; one rehearsal and one live apply at a time | Rollback file. It deletes any pages written, so save them first |
 | b | ~450 lines moved, few new | Nothing: touches no Cats file | Revert the PR, about a minute |
 | c | ~220 lines, ~60 of wording, ~200 of tests | RB3-g merged; a live; b merged | Revert the PR; the pages stay in the database |
 
