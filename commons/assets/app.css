@@ -83,6 +83,7 @@ button small, .xrow, .ptcard, .tpl, .setrow{white-space:normal}
 @media (max-width:380px){ .btn{padding-inline:10px; font-size:14px} }
 @media (max-width:340px){ .btn{padding-inline:6px; font-size:13px} }
 .btn.ghost{background:transparent; color:var(--jc-ink); border:1px solid var(--jc-line)}
+.btn.wide{width:100%}
 /* a quiet text button (RB3-e; first For You's Seen ✕ and Dismiss): no box; on its own under a page's content it is underlined */
 .btn.quiet, .fynews .fyseen{min-height:44px; font-size:13px; font-weight:700; background:transparent; border-color:transparent; color:var(--jc-muted)}
 .btn.quiet:active, .fynews .fyseen:active{background:var(--jc-surface-2)}
