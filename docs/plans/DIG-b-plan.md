@@ -54,7 +54,7 @@ A timer asks Commons every minute whether there is work. No work: no call is mad
 
 | # | Step | If it dies here |
 |---|---|---|
-| 1 | **Delete contacts** that are waiting (`contacts_due`, `contacts_done`). Runs on any day, never during a run | Offered again. "Not found" counts as deleted |
+| 1 | **Delete contacts** that are waiting (`contacts_due`, `contacts_done`). Runs on any day, never during a run. **A contact made again gets its old id back** (seen in b1), so an id is deleted only while its person is off, checked just before; b4 tests someone who turns the digest off and on before the deletion ran, or whose deletion failed: DIG-a4's mix-up check must not take their own old id for someone else's | Offered again. "Not found" counts as deleted |
 | 2 | **Start** (`run_start`) from 09:00. Held, off, early, late, nobody: stop here | The run is open; the next minute continues it |
 | 3 | **Make two empty lists** at Resend, English and Arabic, with the run's number in the name | Found by name and used again |
 | 4 | **Hand over**, 50 readers at a time (`run_give`). Write the sentences, cut them to size, make or change the contact, add it to its list, report (`run_answers`). A contact that is "not found": make a new one and report its id | Readers given but not answered get no email today, and step 5 takes them out |

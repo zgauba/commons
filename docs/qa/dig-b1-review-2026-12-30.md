@@ -1,4 +1,4 @@
-# DIG-b1 review: the digest's look and the test emails (in progress)
+# DIG-b1 review: the digest's look and the test emails
 
 ## The test at Resend (rows 12 to 14)
 Before: `news.commons.ae` verified, open and click tracking off; lists: General; no values, no contacts, 1 earlier broadcast.
@@ -18,14 +18,20 @@ Sent: rounds 1 to 4 (8 of 8, all delivered per Resend's log) and the four Resend
 | Time from Send to "sent" | About 35 s |
 | A reader taken off the list just after Send | Got nothing: Resend's log has no email for them, and the Broadcast still said "sent". So "sent" is no proof for one reader |
 | The bounce and spam inboxes | In a Broadcast, Resend's log says "delivered" for both, and neither contact was unsubscribed, read about 10 minutes later. They can't be used to test how a bounce or a spam report shows in a Broadcast: still unknown until b2's webhook |
-| Look, light and dark | Zeeshan, 2026-12-30: "The digest looks good in light and dark. The only thing is that the module headings are small, so it's tough to know as you're scrolling which module the update is for". Fixed: 22 px bold beside a 26 px icon, a line below, tested. He reads mail in Superhuman; after round 2 he said "Much better"; whether he also looked in the Gmail app and Apple Mail: to be asked |
-| Making a contact again after deletion | Resend gives the same id as before, subscribed. So deleting is not forgetting: an id can't be taken as new |
+| Look, light and dark, Arabic, Gmail and Apple Mail | Zeeshan, 2026-12-30, after round 1: "The digest looks good in light and dark. The only thing is that the module headings are small, so it's tough to know as you're scrolling which module the update is for". Fixed: 22 px bold beside a 26 px icon, a line below, tested. After round 2: "Much better". Asked whether he had seen it in Apple Mail and the Gmail app: "I've seen it in both" |
+| Making a contact again after deletion | Same id as before, and **subscribed, also when the person had unsubscribed**. So a contact is only ever remade after the person turns the digest on again (the plan already says so), and an id can't be taken as new: a late deletion could hit someone who came back. Added to the plan, step 1 |
 | Are all values read by the time it says "sent" | Yes in this test: the contact was emptied the moment it said "sent", and the longest email had arrived whole (about 73 KB, as worked out beforehand) |
-| Gmail's cut on the longest | About 73 KB as sent, which is the HTML (34 KB) and the text (10 KB) after encoding for email; row 6's 60 KB limit is before encoding, 44 KB here; Gmail cuts at about 102 KB of HTML. Seen on screen: waiting for Zeeshan |
+| Gmail's cut on the longest | About 73 KB as sent, which is the HTML (34 KB) and the text (10 KB) after encoding for email; row 6's 60 KB limit is before encoding, 44 KB here; Gmail cuts at about 102 KB of HTML. The email arrived whole; whether Gmail shows "View entire message" on it was not looked at |
 | Hostile titles (round 4) | Read as received: plain words, no link but our own and Resend's, cleared values leave nothing behind |
 | Making a contact twice | Not tried: the script updates the one it made instead |
-| Both ways to unsubscribe, and Resend's message after each | Waiting for Zeeshan's taps |
-| Asked of Resend support | Not asked yet; Zeeshan sees the text first |
+| Both ways to unsubscribe | Both work after the list is deleted. The mail app's hidden one (one-click, 204) and the button on Resend's page ("Your email preferences were updated") each set the contact to unsubscribed. Done by Claude on the test contact, after Zeeshan opened the page and didn't press |
+| Which message Resend sends after each | Still unknown: it needs the webhook, which comes in b2 |
+| "Stop These Emails" | Opens "Page not found" on commons.ae, as expected until b2 |
+| Asked of Resend support | Text shown to Zeeshan on 2026-12-30; not sent yet, so no answer. Until then the plan counts Broadcasts in both limits and deleted contacts in the month's |
+
+After: test contacts, lists and values deleted ("left behind: 0"); Resend shows General as the only list, no values, no contacts, tracking still off, and 10 broadcasts (the 1 from before and this test's 9, which stay in its history). The key is gone from the Mac; Zeeshan deletes it at Resend.
+
+Live, read only, 2026-12-30: the digest is on hold, 0 communities have it on, 0 readers. No function, migration or timer in this change.
 
 ## Reviews
 | Reviewer | Head | Result |
@@ -38,3 +44,14 @@ Sent: rounds 1 to 4 (8 of 8, all delivered per Resend's log) and the four Resend
 Left as they are, because the script is run by hand and these didn't happen in this test:
 - A lost reply while making a list, draft, value or contact could leave it at Resend without `clean` knowing. For row 14, Resend's lists are compared before and after.
 - A Broadcast that never settles stops `clean`; it would then be done by hand.
+
+## Zeeshan's word on the look (row 15)
+2026-12-30: "The digest looks good in light and dark" (with the headings to fix), then "Much better", then, asked about Apple Mail and the Gmail app, "I've seen it in both". English and Arabic were both in his inboxes; his screenshots came from his phone.
+
+## Plan conformance
+| Plan (`DIG-b-plan.md` slice b1, `DIG-b1-contract.md`) | |
+|---|---|
+| The look, both languages, light and dark | FOLLOWED; section names made larger at Zeeshan's word |
+| Emptying a contact | CHANGED: `null`, not empty text. The plan is corrected |
+| Deleting a contact | ADDED to the plan: a remade contact gets its old id back |
+| 8 own emails and 4 test inboxes, no more | FOLLOWED: 8 and 4 |
