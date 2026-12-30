@@ -1,0 +1,197 @@
+# NTK: how many notifications were sent and opened: contract
+Status: proposed
+Plan: /plan-change in a planning session, 2026-12-30. Planning only: nothing built, rehearsed or sent. The intent check has not run; it comes after the two questions below are answered.
+Marks: **[V]** read on 2026-12-30 in the linked page or in this repo · **[I]** inference · **[?]** I cannot confirm this.
+
+## 0. The conclusion first
+**Build a smaller version than the roadmap describes: totals of sent and opened, per kind, for the owner only. Leave "shown" out.**
+
+- **The weakest part: this can't answer the question that started it.** Two test notifications on an iPhone were accepted by Apple and never appeared. With these numbers that reads "2 sent, 0 opened", which is also what being ignored looks like.
+- **iPhone can't report "shown" today**, and the way to make it do so puts the notification itself at risk (section 3).
+- **What it does answer:** which kinds people act on, and whether a kind or everything has gone quiet. "40 sent, 0 opened in 7 days" is worth looking into. Today nothing would show that.
+- **For one phone, Send Me a Test stays the check:** the person holding the phone sees it or doesn't.
+- **If built, before launch:** it needs a line in the Privacy Policy, and that text is updated once, just before residents join.
+
+## 1. Zeeshan's recorded words
+| Words | Where |
+|---|---|
+| "yes add the tracking to the roadmap" (2026-12-27) | `docs/plans/ROADMAP.md:64` |
+| About the two missing tests: "don't worry about why the two notifications never appeared" (2026-12-29) | `docs/plans/ROADMAP.md:70` |
+| "PII only when necessary" and app copy that makes "no privacy promises" (the rule, 2026-12-16) | `CLAUDE.md:28` |
+
+The rest of the roadmap entry (queued → sent → shown → opened, a recent list in App Health, never a name or a home; lines 64 to 68) is Claude's proposal that he said yes to. This plan departs from it in three ways: totals instead of a list (question 1), no "shown" (question 2), and Platform Metrics instead of App Health (Decided, section 9).
+
+## 2. What is recorded, and who sees it
+**Question answered:** of the notifications sent in the last 7 and 28 days, how many were opened, by kind and community?
+**Seen by:** the platform owner, on Organizer Tools → Platform Metrics. Not community admins, not organizers.
+
+| Kept | Holds | How long |
+|---|---|---|
+| `jc_push_counts` | community, day, kind, number sent, number opened. No person, device or time | 90 days, as the digest's counts |
+| `jc_push_open_spent` | the random part of a mark already counted, and its day. No person, kind or community. Only stops double counting | 8 days |
+| `jc_push_queue`, exists | who was sent what. **Unchanged:** it never learns whether they opened it | 7 days, as today |
+
+No record per person is needed. With small numbers the owner could still guess ("Parcel: 1 sent, 1 opened"), so the policy calls these totals, not anonymous data.
+
+**What the words mean**
+
+| Word | Meaning |
+|---|---|
+| Sent | Apple, Google, Mozilla or Microsoft accepted it for at least one of the person's devices. Counted per person, not per device. Several waiting notifications that go out as one count once, as "Several at once" |
+| Opened | Someone tapped it and Commons loaded, signed in, within 7 days. The first tap counts, on any of their devices |
+| Not opened | Ignored, swiped away, read without a tap, never shown, or the report was lost. **We can't tell which** |
+
+So "opened" is a minimum. The screen says so in one line.
+
+## 3. Why "shown" is left out
+| Fact | Source |
+|---|---|
+| Our iPhone notifications use Apple's own format without `mutable`. iPhone then shows them itself and the background program (`sw.js`) isn't asked | [V] `push.ts` `declarative()`; [Apple, WWDC25](https://developer.apple.com/videos/play/wwdc2025/235/): if `mutable` "is missing, or false, the browser displays the notification automatically"; [Push API](https://www.w3.org/TR/push-api/): default false |
+| WebKit's first article reads differently: with a worker installed, "a push event is dispatched to it like before" | [V] [WebKit](https://webkit.org/blog/16535/meet-declarative-web-push/). The two newer sources above win; which one a given iOS version follows: [?] |
+| `mutable: true` would wake `sw.js`, but the message then comes without the data `sw.js` reads | [V] Push API: the event carries the notification "and no data" |
+| `sw.js` answers a push without data by showing "Commons", with no text and no link, **in place of the real one** | [V] `commons/sw.js` `jcPushView`; replacing is Apple's rule [V]. That a real iPhone does this with our worker: [I] |
+| Every phone that hasn't fetched the new `sw.js` would get that empty notification | [I] from the rows above |
+| Android could report "shown" from `sw.js`, but the worker has no sign-in, so the report needs an address open to the internet | [V] `sw.js` loads no other script; `00_grants` lists what may be called signed out |
+| Even there "shown" means the browser passed it to the phone, not that anyone could see it | [V] [Notifications standard](https://notifications.spec.whatwg.org/), [MDN](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerRegistration/showNotification): success carries no such promise |
+| The web push standard has delivery receipts from the push service. That Apple or Google offer them: [?], nothing found | [RFC 8030](https://www.rfc-editor.org/rfc/rfc8030.txt), sections 5.1 and 6.3 |
+
+"Opened" doesn't have this problem: the tap opens an address, and the page that loads can report it, the same way on iPhone, Android and computers. `notificationclick` isn't fired when iPhone opens the address itself ([V] Notifications standard), so the page is the only place that works everywhere.
+
+## 4. How it works
+1. **The sender adds a mark to the link:** `/pets/?pet=…&jcn=<day>-<kind>-<random>-<signature>`. It is signed with a secret key only the sender and the database can read. It holds no person, home or community. One mark per person and message, the same on all their devices.
+2. **The page takes the mark out of the address at once**, before anything else reads the address, and keeps it for this tab only.
+3. **Once the person is known to be a signed-in member**, the page sends it with `jc_push_opened(p_mark)` and doesn't wait for the answer.
+4. **The database checks** signature, day and that it is new, then adds 1 to that kind's "opened" on the day it was **sent**. It never stores who called and always answers with nothing.
+5. **Each night**, before the 7-day clean-up, finished days are counted from the queue into "sent".
+
+| Case | What happens |
+|---|---|
+| Someone tries to push the numbers up | Each mark counts once, and only the sender can make one. The most a person can add is 1 for each notification they really got |
+| Someone tries to learn who got what | A right, wrong, used or old mark all get the same empty answer. Only the owner can read totals |
+| Repeats: two devices, a reload, a shared link | Counted once. The mark is gone from the address, so a copied link doesn't carry it |
+| Offline | The page can't load, so nothing is counted until it does. If only the report fails, the next page in the same tab tries again |
+| Signed out | Not reported until they sign in in the same tab; otherwise lost |
+| Late | Counted up to 7 days after sending |
+| Phones with an old `sw.js` | `sw.js` doesn't change. It opens whatever link it is given |
+| A page from before the app part went live | Opens normally; the mark stays in the address and isn't counted. The app goes live before the sender, so this passes within minutes |
+
+**Effect on delivery.** The sending path makes no extra call to the database or anywhere else. If the key is missing or signing fails, the link goes out as today. `jc_push_claim` and `jc_push_done`, which decide who gets what, aren't touched. Deleting the key switches tracking off at the next send, without a deploy.
+
+**Why the mark is a query and not a `#`:** opening the page you are already on with only a `#` added doesn't reload it ([V] [HTML standard](https://html.spec.whatwg.org/multipage/browsing-the-web.html)), so a pet's page could keep saying "missing" after "has been found" (NTAP2 row 7).
+
+## 5. Done when
+(a) = database part, (b) = app and sender part.
+
+| # | Check | Proof | Pass/Fail |
+|---|---|---|---|
+| 1 | (b) Delivery is unchanged without tracking: with no key, what is sent for every kind, EN and AR, to Apple and to the others, is exactly today's. With signing made to fail, every notification still goes out with today's link and the run's log says so, without hiding a real sending error | `tests/push/push.test.mjs`: the existing exact-content tests pass unedited; new cases for a missing key and failing signing in the existing handler tests | |
+| 2 | (b) With the key, the link of every kind is today's plus one mark, in both the plain and Apple's part. Title, text and tag are unchanged, and `mutable` is absent. Two devices of one person carry the same mark, two people never do. Several at once has its own kind. The mark holds only day, kind, random part and signature. The sender makes the same database calls, in the same order, as today | `tests/push/push.test.mjs`: extends "every kind to an iPhone carries its own link", "what is really sent to an iPhone" and the 25-people test | |
+| 3 | (a) A mark made by the sender's code is accepted by the database. It adds exactly 1 to its kind on the day it was sent, in the caller's community | One fixed example (made-up key, day, kind, random part, expected signature), the same in `tests/push/push.test.mjs` and the new SQL slice | |
+| 4 | (a) Nobody can inflate or probe: the same mark twice, also from another account, counts once. A changed day, kind, random part or signature, a mark over 7 days old or dated tomorrow, null, empty and 10,000 characters change no table. All of them, and a good one, get the same empty answer without an error. Signed out and non-members are refused and nothing is written. With no key, nothing counts | New SQL slice | |
+| 5 | (a) No record of who: neither new table has a column for an account, home, device or time of day; after an open, that person's row in the queue is exactly as before | New SQL slice: the column lists, and the queue row compared before and after | |
+| 6 | (a) Sent is right: for a made-up day with one person on two devices, one message holding two kinds, one failed, one expired and one test, the totals equal the hand count. A second nightly run changes nothing. A missed night is filled in the next night. Deleting an account doesn't change a finished day. If counting fails, the 7-day and 90-day clean-ups still run and App Health's job log holds the error | New SQL slice; `s59` (the existing clean-up test) still passes | |
+| 7 | (a) Deleted on time: counts older than 90 days and used marks older than 8 days go in the nightly run; those at exactly 90 and 8 days stay | New SQL slice | |
+| 8 | (a) Owner only: `jc_push_numbers()` answers the platform owner; a community admin, a resident and a signed-out visitor are refused. None of them can read or write the two tables or the key. No earlier function's arguments change; signed-out callable functions stay 5, signed-in ones grow by 2 | New SQL slice; `00_grants.test.sql` with the two names added | |
+| 9 | (b) A tap still opens the right page: for one address of each section, with a mark, signed in, and signed out then signing in, the same screen opens as without one, and the address shows no mark. A parcel's link still opens the Commons home when another start page is chosen | `push.spec.js`: the existing tap loops run with a mark; `shell.spec.js`: one more address in its start-page loop | |
+| 10 | (b) The page reports once and never gets in the way: one report per opened mark, none for an ordinary visit. When the report fails or never answers, the page works and shows no error, and the next page in the tab tries again. When something is half typed and the "Tap to open your notification" banner shows, nothing is reported until it is tapped | `metrics.spec.js`, beside the daily-activity tests; `update.spec.js`, the half-typed test | |
+| 11 | (b) Already on that page: a tap loads it again and adds no step to Back, though the link now carries a mark | `update.spec.js`: "already there" runs with and without a mark | |
+| 12 | (b) The owner sees, on Platform Metrics, a **Notifications** part for each community: per kind, sent and opened in the last 7 and 28 days up to yesterday. Kinds with nothing sent are left out, and nothing sent at all says so. A missing or odd number shows a dash, not 0. If only this part fails to load, it says so and the other parts still show. A community admin still can't open the page | `metrics.spec.js`, EN and AR | |
+| 13 | (b) Going quiet is visible: 20 or more sent and none opened in the last 7 days, for a community or for one kind, adds a line in words: "None opened in 7 days. Check that notifications arrive." With 19 sent, or 1 opened, no such line | `metrics.spec.js` | |
+| 14 | (b) The new part looks like the rest of that page: the same headings, lines and spacing, EN and AR, 320 and 375 px | Side by side with today's Platform Metrics, in `docs/qa/ntk/` | |
+| 15 | (a+b) Everything else still works: Send Me a Test, all notification kinds, the nightly jobs, App Health | The whole SQL suite in the rehearsal, all of `tests/push`, GitHub's `e2e` and `e2e-webkit` | |
+| 16 | (a) The migration passes a rehearsal on the copy; its undo gives back the earlier structure and deletes the key | `tests/sql/rehearse.sh` ends in `REHEARSAL PASS`; the undo run on the copy | |
+| 17 | Post-merge: live equals the repo; the sender read back equals the merge; the first run with something to send has no error; commons.ae serves the changed files | `compare_live.sh`, the function read back, `jc_maintenance_log`, files fetched | |
+| 18 | Post-merge: the first finished day's "sent" equals a count of the queue made by hand, and within 7 days ordinary use has given at least one "opened" | One live query each. No phone test is asked of Zeeshan | |
+
+**No new phone check.** Opening a notification's link with a query in it on an iPhone is already proven (`NTAP2-contract.md` rows 1 and 5, 2026-12-27). This plan only makes that query longer. If "shown" were ever added on iPhone, a phone check would be needed first: whether the right notification still appears, with the old and the new background program.
+
+## 6. Prior art
+| Building block | Existing version | Decision |
+|---|---|---|
+| Fire-and-forget report from a page | `jcActiveMark`, `api.js` | REUSE the pattern and its place in `jcState` |
+| Totals with no person | `jc_hits`, `jc_join_sources` (MET) | REUSE the pattern |
+| Owner-only numbers and screen | `jc_platform_metrics`, `commons/admin/metrics/` | EXTEND the screen; a separate function, so the live one isn't replaced |
+| Nightly clean-up with logged errors | `jc_push_retention` | EXTEND |
+| Key in Vault, read by the sender | `jc_push_vapid`, `jc_private.push_vapid_private` | EXTEND: one more field; no extra call |
+| Names of the kinds | `wp_kind_*` in `strings/wp.js` | REUSE |
+| Leaving for a tapped page | `leave()` in `update.js` | EXTEND: replace instead of add when the page is the same apart from the mark |
+| A signed, single-use mark | None (searched `hmac`, `sign`, `nonce` in migrations and functions; the cron nonces are stored before use) | NEW |
+
+| Changed screen | Must look like | |
+|---|---|---|
+| Platform Metrics → Notifications | The Modules part of the same page (`metrics.js` `modules`) | MATCH |
+
+## 7. What changes, and what it could break
+Cross-layer; tier 3 (data and PII): rehearsal, suite twice, database, security and code reviews.
+
+| Layer | Change | Could break |
+|---|---|---|
+| Database | One migration: two tables; key created inside the database with `gen_random_bytes`, so it is never in the repo; `jc_push_opened(text)`, `jc_push_numbers()`; new bodies for `jc_push_vapid` and `jc_push_retention`, same arguments | Clean-up (row 6), sending without a key (row 1) |
+| Sender | `push.ts`: mark added after `buildPayload`, which stays as it is, because the digest's tests compare addresses with it | Every link (rows 1, 2) |
+| App | `api.js`, `update.js`, `admin/metrics/metrics.js`, `strings/met.js` | Start page, sign-in return, Back (rows 9 to 11) |
+| Not touched | `sw.js`, `push.js`, page heads and `_headers` (same Supabase address), jobs, `jc_health`, `jc_admin_report`, `jc_push_claim`, `jc_push_done`. Checked by reading each; nothing live was queried | |
+
+Manifest: `docs/architecture.md` LAST VERIFIED 2026-12-29, fresh. Re-read the two live function bodies just before the apply.
+
+**Collisions with the digest**
+
+| Slice | Same files as NTK | Rule |
+|---|---|---|
+| **DIG-b3** (codes, telling the owner) | `supabase/commons/functions/jc-push-send/push.ts` (a new kind with its text and link), `tests/push/push.test.mjs`, `tests/sql/00_grants.test.sql`. It adds a row to `jc_push_kinds` and probably a new `jc_push_claim` body; NTK changes neither | **Real collision.** The sender deploys as a whole: deploying NTK from a branch without b3 would remove b3's texts from live. Build after b3 is merged and live |
+| **DIG-b4** (`jc-email-send`) | No shared program file: it has its own function. Shared: `00_grants.test.sql`, `docs/architecture.md`, `LAUNCH-legal-help.md`, the order of live migrations, possibly Vault names | Weaker. Wait anyway: one live migration at a time |
+
+Also: a rebrand slice of Organizer Tools would meet NTK in `metrics.js`. One after the other.
+
+## 8. Slices, size, cost, undo
+| Slice | Holds | Size, estimated |
+|---|---|---|
+| **NTK-a** Database | Migration, undo, new SQL slice, `00_grants` | About 150 lines of SQL plus about 250 of tests. Live but idle: nothing makes marks yet |
+| **NTK-b** App, then sender | App merged and served first, then the sender deployed | About 130 lines plus about 200 of tests |
+
+Over the 200-line guide only because of tests. Migration version and slice number: the first free ones when the build starts; other lanes are taking numbers now.
+
+**Cost: $0.** Reports go to the database's own address, not to an Edge Function, so function calls don't rise at all (500,000 a month free, [V] [pricing](https://supabase.com/docs/guides/functions/pricing)). API requests are unlimited on the free plan ([V] [pricing](https://supabase.com/pricing)). Even 1,000 residents opening 5 a day is 150,000 tiny requests a month; at about 1 KB each [I], 0.15 GB of the free 5 GB.
+
+**Undo:** (1) at once: delete the Vault key; links go back to today's. (2) Sender: deploy the previous version. (3) App: `git revert`. (4) Database: the undo file, last. Marks already on phones keep opening the right page throughout.
+
+## 9. Decided (Claude)
+- Decided (Claude): "opened" is counted on the day the notification was sent: so opened never belongs to a different day than its sent.
+- Decided (Claude): days run in UTC: midnight UTC is 04:00 in Dubai, inside the quiet hours, so no message except a test can fall across two days.
+- Decided (Claude): counts per person, not per device: "opened by 12 of 30 people" is the useful sentence.
+- Decided (Claude): Platform Metrics, not App Health: App Health shows only the owner's own community, and Platform Metrics is already owner-only and lists every community.
+- Decided (Claude): a signed mark instead of storing each one before sending: storing would add a call that could delay or stop a notification.
+- Decided (Claude): signed-in reports only: no new function open to the internet. Cost: a tap while signed out may not count.
+- Decided (Claude): no limit on how often a person may report: the limiter keeps a row per person, and a bad mark writes nothing.
+- Decided (Claude): 90 days, the digest's figure; 28 days is the longest period shown.
+- Decided (Claude): 20 sent before "none opened" is flagged: with fewer, none opened can be chance. No alarm to a phone; it is a line on the page.
+- Decided (Claude): iPhone and Android aren't separated: knowing which phone opened would add data about people. Limit: if only iPhones stopped, Android opens could hide it.
+- Decided (Claude): Privacy Policy and Help lines are listed in `NTK-shared-changes.md`, not edited. The policy text must be live before residents join; until then only testers are counted.
+
+## 10. Premortem
+| Mode | What could happen | Answer |
+|---|---|---|
+| 1 Wrong data, looks fine | Database and sender disagree on the signature; sent and opened count different things | Rows 3 and 6; the hand count in row 18 |
+| 2 Runs, produces nothing | Reports stop and every kind reads 0 | Row 13's line; it can't say whether tracking or delivery broke, and says "check" |
+| 2b Stale copy | The key differs between sender and database | Both read the same Vault entry each time; nothing is copied |
+| 3 Cost | A flood of reports | A bad mark costs one check and writes nothing; no function calls |
+| 4 Others change | Apple changes how it opens links | Row 13 shows it as quiet; links work without us |
+| 5 Order | A tap before the night's count; two taps at once | "Opened" can exist before "sent"; one insert decides which tap counts (rows 4, 6) |
+| 6 Who can read | A mark or total leaks who got what | Rows 4, 5, 8. A mark in a link shows its kind and day to whoever holds the phone, who has the notification anyway |
+| 7 Going back | | Section 8 |
+| 8 Looks different | | Row 14 |
+| People misread it | "30% opened" taken as "70% never arrived" | The "not opened" line on the screen; no percentage, only the two numbers |
+
+## 11. Questions for Zeeshan
+1. **Totals instead of a list of single notifications?** *Today:* App Health shows how many were sent in 24 hours, nothing about opening. The roadmap has a recent list: type, time, status. *Example:* the list says "Parcel, 17:04, opened", and in a small community the time alone can tell you whose. Totals say "Parcels, last 7 days: 9 sent, 6 opened". **Recommended: totals.** The list needs a record per notification and answers little more.
+2. **Leave "shown" out?** *Today:* neither iPhone nor Android tells us. *Example:* on iPhone, asking for it could replace "Mishmish is missing" with an empty "Commons" on phones that still hold the old background program. On Android it works, but would cover only part of the residents and need an address open to the internet. **Recommended: leave it out**, knowing that these numbers can't show whether one notification appeared.
+
+If he wants "shown" above all, don't build this version: it doesn't deliver that.
+
+## 12. Not verified
+- Apple's own developer page on web push returned only its title, so it isn't used as a source.
+- Which iOS versions wake the background program for our current format (section 3).
+- Whether Apple or Google offer delivery receipts.
+- How many residents' devices are iPhones: a live query, not allowed in this task.
+- Whether Supabase's request logs could tie an account to a report for as long as they are kept. The security review of NTK-a checks this and the policy line follows it.
+
+**Confidence:** 0.9 that delivery isn't affected; 0.85 in the counting; 0.6 that the numbers will change a decision in the first months, because they will be small.
