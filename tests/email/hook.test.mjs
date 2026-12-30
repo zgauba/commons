@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { handle, read, signed, BODY_MAX } from "../../supabase/commons/functions/jc-email-hook/hook.ts";
+import { handle, read, signed, keyOf, BODY_MAX } from "../../supabase/commons/functions/jc-email-hook/hook.ts";
 import { FROM } from "../../supabase/commons/functions/jc-email-send/digest.ts";
 import { watched } from "./watch.mjs";
 
@@ -41,7 +41,7 @@ async function hear(message, { db = {}, headers = {}, method = "POST", now = NOW
 
 test("row 6: Svix's own published example is accepted, and not with one letter changed", async () => {
   // docs.svix.com/receiving/verifying-payloads/how-manual. The key is public, cut in two so no scanner takes it for ours
-  const args = ["msg_loFOjxBNrRLzqYUf", "1731705121", "v1,rAvfW3dJ/X/qxhsaXPOyyCGmRKsaKWcsNccKXlIktD0=", "whsec_" + "plJ3nmyCDGBKInavdOK15jsl", 1731705121e3];
+  const args = ["msg_loFOjxBNrRLzqYUf", "1731705121", "v1,rAvfW3dJ/X/qxhsaXPOyyCGmRKsaKWcsNccKXlIktD0=", keyOf("whsec_" + "plJ3nmyCDGBKInavdOK15jsl")];
   const bytes = (s) => new TextEncoder().encode(s), body = '{"event_type":"ping","data":{"success":true}}';
   assert.equal(await signed(bytes(body), ...args), true);
   assert.equal(await signed(bytes(body.replace("ping", "pong")), ...args), false);
@@ -57,7 +57,6 @@ test("row 6: what isn't Resend's changes nothing", async () => {
     "another time": { headers: { "svix-timestamp": String(T - 1) } }, "a time that is no number": { headers: { "svix-timestamp": "now", "svix-signature": sign(body, { time: "now" }) } },
     "another secret": { headers: { "svix-signature": sign(body, { secret: OTHER }) } },
     "over 5 minutes old": { now: NOW + 301e3 }, "over 5 minutes ahead": { now: NOW - 301e3 },
-    "no secret set": { secret: null }, "an empty secret": { secret: "" }, "a secret that is none": { secret: "whsec_" }, "a secret without its name": { secret: KEY.slice(6) },
   };
   for (const [name, o] of Object.entries(cases)) {
     const r = await hear(body, o);
@@ -66,9 +65,26 @@ test("row 6: what isn't Resend's changes nothing", async () => {
   }
   const changed = await hear(body.replace(ANA, "bob@home.test"), { headers: { "svix-signature": good } });
   assert.deepEqual([changed.status, changed.calls], [401, [SECRET]]);
+  // these are refused before the text is read or the secret asked for
+  for (const name of ["no signature", "no id", "no time", "an empty signature", "another version", "without its version", "a time that is no number", "over 5 minutes old", "over 5 minutes ahead"]) {
+    let read = 0;
+    const w = watched(() => { throw new Error("asked"); }), o = cases[name];
+    const h = new Headers(Object.entries({ "svix-id": "msg_1", "svix-timestamp": String(T), "svix-signature": good, ...o.headers }).filter(([, v]) => v !== null));
+    const req = new Request("https://x.test/", { method: "POST", headers: h, duplex: "half", body: new ReadableStream({ pull(c) { read++; c.enqueue(new TextEncoder().encode(body)); c.close(); } }, { highWaterMark: 0 }) });
+    const { res } = await w.run((log) => handle(req, { db: w.db, now: () => o.now ?? NOW, log }));
+    assert.deepEqual([res.status, read, w.calls], [401, 0, []], name);
+  }
   const long = JSON.stringify(contact({ first_name: "x".repeat(BODY_MAX) }));
   assert.deepEqual([(await hear(long)).status, (await hear(long)).calls], [413, []]);
   assert.deepEqual([(await hear(body, { method: "GET" })).status, (await hear(body, { method: "GET" })).calls], [405, []]);
+});
+
+test("row 6: with no usable secret nothing is accepted, and it is an error and an alarm: Resend sends it again", async () => {
+  for (const secret of [null, undefined, "", "  ", "whsec_", "whsec_%%", KEY.slice(6), 5]) {
+    const r = await hear(contact(), { db: { jc_digest_hook_secret: () => ({ data: secret, error: null }) } });
+    assert.deepEqual([r.status, r.calls, r.logged], [500, [SECRET, failed(null)], ["jc-email-hook: the secret is missing or not usable"]], String(secret));
+  }
+  assert.equal((await hear(contact(), { secret: ` ${KEY}\n` })).status, 200);      // pasted with a space or a line end
 });
 
 test("row 6: accepted alone, or among several, up to 5 minutes either way, over the untouched text", async () => {
@@ -135,6 +151,6 @@ test("row 9: one the database didn't record is an error, and the alarm gets the 
 test("row 12: it can send nothing, and it listens for the digest's own address", () => {
   const src = (f) => readFileSync(new URL("../../supabase/commons/functions/jc-email-hook/" + f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(src("hook.ts"), /\bfetch\b|\bimport\b|XMLHttpRequest|WebSocket|resend\.com/i);
-  assert.deepEqual([...src("index.ts").matchAll(/from "([^"]+)"/g)].map((m) => m[1]), ["npm:@supabase/supabase-js@2", "./hook.ts"]);
+  assert.deepEqual([...src("index.ts").matchAll(/from "([^"]+)"/g)].map((m) => m[1]), ["npm:@supabase/supabase-js@2.121.0", "./hook.ts"]);
   assert.equal(/const OURS = "([^"]+)"/.exec(src("hook.ts"))[1], /<(.+)>/.exec(FROM)[1]);
 });

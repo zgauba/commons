@@ -69,6 +69,6 @@ test("rows 4 and 5: an error is an error, and no code, body or database text is 
 test("row 12: it can send nothing: no web call, and nothing imported but the database client", () => {
   const src = (f) => readFileSync(new URL("../../supabase/commons/functions/jc-email-link/" + f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
   assert.doesNotMatch(src("link.ts"), /\bfetch\b|\bimport\b|XMLHttpRequest|WebSocket|resend/i);
-  assert.deepEqual([...src("index.ts").matchAll(/from "([^"]+)"/g)].map((m) => m[1]), ["npm:@supabase/supabase-js@2", "./link.ts"]);
+  assert.deepEqual([...src("index.ts").matchAll(/from "([^"]+)"/g)].map((m) => m[1]), ["npm:@supabase/supabase-js@2.121.0", "./link.ts"]);
   assert.doesNotMatch(src("index.ts"), /\bfetch\b|resend/i);
 });

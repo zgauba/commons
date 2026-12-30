@@ -42,11 +42,18 @@ const unbase64 = (s: string): Uint8Array<ArrayBuffer> | null => {
   try { return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); } catch { return null; }
 };
 
+// what can be refused without reading the body or asking for the secret
+const worthReading = (time: string, signatures: string, nowMs: number) =>
+  /^\d{1,12}$/.test(time) && Math.abs(nowMs / 1000 - Number(time)) <= AGE_MAX_S && signatures.split(" ").some((s) => s.startsWith("v1,"));
+
+// null = not set, or not one of Svix's
+export function keyOf(secret: unknown): Uint8Array<ArrayBuffer> | null {
+  const raw = typeof secret === "string" ? /^whsec_(.+)$/.exec(secret.trim()) : null, bytes = raw && unbase64(raw[1]);
+  return bytes && bytes.length ? bytes : null;
+}
+
 // crypto.subtle.verify compares in constant time
-export async function signed(body: Uint8Array<ArrayBuffer>, id: string, time: string, signatures: string, secret: string, nowMs: number): Promise<boolean> {
-  if (!id || !/^\d{1,12}$/.test(time) || Math.abs(nowMs / 1000 - Number(time)) > AGE_MAX_S) return false;
-  const raw = /^whsec_(.+)$/.exec(secret), keyBytes = raw && unbase64(raw[1]);
-  if (!keyBytes || !keyBytes.length) return false;
+export async function signed(body: Uint8Array<ArrayBuffer>, id: string, time: string, signatures: string, keyBytes: Uint8Array<ArrayBuffer>): Promise<boolean> {
   const key = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
   const head = new TextEncoder().encode(`${id}.${time}.`), text = new Uint8Array(head.length + body.length);
   text.set(head); text.set(body, head.length);
@@ -93,7 +100,7 @@ export function read(text: string): Read {
 export async function handle(req: Request, { db, now = Date.now, log = console.error }: Deps): Promise<Response> {
   if (req.method !== "POST") return say(405, "POST only");
   const id = req.headers.get("svix-id"), time = req.headers.get("svix-timestamp"), signature = req.headers.get("svix-signature");
-  if (!id || !time || !signature) return say(401, "refused");
+  if (!id || !time || !signature || !worthReading(time, signature, now())) return say(401, "refused");
   const call = async (fn: string, args?: Record<string, unknown>): Promise<{ data: unknown } | null> => {
     try { const { data, error } = await db.rpc(fn, args); return error ? null : { data }; } catch { return null; }
   };
@@ -102,7 +109,13 @@ export async function handle(req: Request, { db, now = Date.now, log = console.e
   if (!body) return say(413, "too long");
   const secret = await call("jc_digest_hook_secret");
   if (!secret) { log("jc-email-hook: the secret could not be read"); return say(500, "try again"); }
-  if (typeof secret.data !== "string" || !await signed(body, id, time, signature, secret.data, now())) return say(401, "refused");
+  const key = keyOf(secret.data);
+  if (!key) {                                             // our mistake, not the sender's: Resend must send it again
+    log("jc-email-hook: the secret is missing or not usable");
+    if (!await call("jc_digest_hook_failed", { p_at: null })) log("jc-email-hook: the alarm could not be written");
+    return say(500, "try again");
+  }
+  if (!await signed(body, id, time, signature, key)) return say(401, "refused");
 
   const r = read(new TextDecoder().decode(body));
   if (r.is === "ignored") return say(200, "ignored");
