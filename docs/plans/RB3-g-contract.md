@@ -32,6 +32,7 @@ Decided (Claude): Missing Now cards stay as they are today, photo to the edge an
 Decided (Claude): the Map tab and the residents' incident list don't change. The mockup's map differs only in small ways the plan doesn't list, and the incident list's look is a separate open choice in ROADMAP.
 Decided (Claude): Zeeshan sees the pictures before it goes live, though the plan asks that only for the Commons home and Events: he chose that for Pets.
 Corrected 2026-12-30 (code review), row 2: Marketplace and Borrow keep their own icon on cards and pages. Their full-screen photo shows the paw while loading or when it can't be loaded, exactly as on main; it never had their own icon. Proof for the icon on cards and pages: `marketplace.js` still passes its own icon on each call, and the pictures match main; the two specs named don't check it.
+Re-agreed 2026-12-30: #2 Pets keeps the paw, and Marketplace and Borrow keep their own icon on cards and pages. Their full-screen photo keeps the paw while loading or when it can't be loaded, as on main. Zeeshan, question box: "Correct the plan and merge (Recommended)".
 Decided (Claude): this is screen logic, not cosmetic as the plan guessed: page scripts, a shared photo script and Arabic layout change. Code review, no database or security review.
 
 ## Prior art
