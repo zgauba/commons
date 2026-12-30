@@ -178,6 +178,3 @@ label.check span b{display:block}
 /* a live event's title opens its page (UI review E8: replaces the View button) */
 .evtitle-link{color:inherit; text-decoration-color:var(--jc-line); text-underline-offset:3px}
 
-/* R6c Info Pages: the page list sits a gap under Add a Page (nothing touches) */
-.ci-pages{margin-top:12px}
-

@@ -257,6 +257,7 @@ fieldset:has(> .opts){min-width:0}   /* browsers never let a fieldset be narrowe
 .setrow > span{flex:1 1 auto; min-width:0; display:flex; flex-direction:column; gap:2px}
 .setrow b{font-size:clamp(12.5px, 4vw, 15px)}
 .setrow small{color:var(--jc-muted); font-size:13px; line-height:1.35}
+.ci-pages{margin-top:12px}   /* the page editor's list, a gap under Add a Page (assets/info-editor.js) */
 .setrow.hot small{color:var(--jc-accent); font-weight:700}
 .setrow .chev{flex:0 0 auto; color:var(--jc-muted)}
 [dir=rtl] :is(.setrow, .cardtap) .chev{transform:scaleX(-1)}

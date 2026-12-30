@@ -432,15 +432,17 @@ test("admin log names info_save / info_hide", async ({ page }) => {
   const b = infoAdminBackend({ log: [
     { at: "2026-12-15T08:00:00Z", actor: "Zee", action: "info_save", target: { page: CI_P1 } },
     { at: "2026-12-15T07:00:00Z", actor: "Zee", action: "info_hide", target: { page: CI_P2 } },
+    { at: "2026-12-15T06:00:00Z", actor: "Zee", action: "cat_protocol_save", target: { page: CI_P1, audience: "programme" } },   // CC-8c
+    { at: "2026-12-15T05:00:00Z", actor: "Zee", action: "cat_protocol_hide", target: { page: CI_P1, hidden: true } },
   ] });
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await page.goto("admin/?tab=community");
   await page.locator("#hhOpen").click();
   await page.locator("#logOpen").click();
-  await expect(page.locator(".fblist .fbkind")).toHaveText(["Info page saved", "Info page hidden"]);
+  await expect(page.locator(".fblist .fbkind")).toHaveText(["Info page saved", "Info page hidden", "Cats protocol saved", "Cats protocol hidden"]);
   await page.locator("#langBtn").click();
-  await expect(page.locator(".fblist .fbkind")).toHaveText(["حُفظت صفحة معلومات", "أُخفيت صفحة معلومات"]);
+  await expect(page.locator(".fblist .fbkind")).toHaveText(["حُفظت صفحة معلومات", "أُخفيت صفحة معلومات", "حُفظت صفحة إرشادات للقطط", "أُخفيت صفحة إرشادات للقطط"]);
 });
 
 test("Pets admin doesn't see the Info row", async ({ page }) => {
