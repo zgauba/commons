@@ -93,11 +93,15 @@ test("every English button label is Title Case", { tag: "@nobrowser" }, () => {
 // description): that may wrap, the name may not.
 const buttonFaults = (width) => {
   const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo, #ptSight bdi";   // a cat's or pet's name, a listing's title, an organizer's own answer: may end in "…", never spill
-  const WRAPS = "#history b";   // Our Year: an event's whole name, on as many lines as it needs (RB3-h1); never "…", cut off or spilling, as every label
+  // whole names on as many lines as they need, never "…", cut off or spilling: an event in Our Year (RB3-h1); a village on its tile, for wide fonts (RB3-h2)
+  const WRAPS = "#history b, .villages b";
   const DETAIL = "small, .meta, .xrow > div > span, .chip, .pushcount", faults = [];
+  const scrolls = (e, card) => { for (; e !== card; e = e.parentElement) if (getComputedStyle(e).overflowX !== "visible") return true; };
   for (const b of document.querySelectorAll("button, a.btn, a.mini, a.lang, a.go, label.btn, #tabbar a, a.setrow")) {
     if (!b.checkVisibility({ visibilityProperty: true })) continue;
     const texts = [], box = b.getBoundingClientRect(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    const card = b.closest(".panel"), edge = card && card.getBoundingClientRect();
+    if (card && b !== card && (box.left < edge.left - 0.5 || box.right > edge.right + 0.5) && !scrolls(b.parentElement, card)) faults.push(`${width}px "${b.textContent.trim()}" leaves its card`);
     while (walk.nextNode()) {
       const n = walk.currentNode, el = n.parentElement;
       if (!n.data.trim() || el.closest(DETAIL)) continue;
@@ -159,12 +163,17 @@ for (const lang of ["en", "ar"]) for (const row of [...SCREENS, ...ORGANIZER_SCR
     await drawScreen(page, expect, stubBackend, row, { lang });
     await page.evaluate(() => document.fonts.ready);
     const faults = [];
-    for (const width of [390, 360, 320]) {
+    // Your Home's villages (RB3-h2): two in a row from 360, one under that; last, in a much wider font than any phone's
+    const villages = row[0] === "your-home", wide = villages && lang === "en" ? [390, 360, 345] : [];
+    for (const [i, width] of [390, 360, 345, 320, ...wide].entries()) {
+      if (i === 4) await page.addStyleTag({ content: ".villages b{font-family:monospace !important}" });
       await page.setViewportSize({ width, height: 800 });
       await expect.poll(() => page.evaluate(() => document.documentElement.clientWidth)).toBe(width);
       await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
       faults.push(...await page.evaluate(buttonFaults, width), ...await page.evaluate(labelFaults, width));
-      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${row[0]}-${lang}-${width}.png`, fullPage: true });
+      if (villages && (await page.locator(".villages").evaluate((v) => getComputedStyle(v).gridTemplateColumns.split(" ").length)) !== (width < 360 ? 1 : 2)) faults.push(`${width}px the wrong number of villages in a row`);
+      if (i > 3 && width >= 360 && !(await page.locator(".villages b").evaluateAll((all) => all.some((b) => b.getClientRects().length > 1)))) faults.push(`${width}px no name wraps in the wide font`);
+      if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${row[0]}-${lang}-${width}${i > 3 ? "-wide" : ""}.png`, fullPage: true });
     }
     expect(faults).toEqual([]);
   });

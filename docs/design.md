@@ -501,7 +501,7 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 |---|---|
 | Status | Module-only (My Home: `.villages > .choice` in `home/home.css`). `admin.css` has another `.choice` with its own meaning |
 | Native basis | `button` in a `fieldset` |
-| Markup | `button.choice[aria-pressed]` = `b` name + `small` second name (the other language), two in a row; up to 340px wide one under the other, because two bold names don't fit |
+| Markup | `button.choice[aria-pressed]` = `b` name + `small` second name (the other language), two in a row; on phones under 360px one under the other, because two bold names don't fit. In a wider font a name takes two lines, never leaves its tile |
 | Variants / states | Chosen: the 2px accent ring, as on every choice. Not delivered yet: `disabled`, no fill, muted name and "Coming …", never faded: the reason must be readable |
 | Use / Don't | Your Home and Fix Your House Details. Choosing a home's village elsewhere is a dropdown |
 | Reference | `docs/qa/rb3-h2/` |
