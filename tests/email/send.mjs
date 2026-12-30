@@ -1,7 +1,7 @@
 // Sends the invented digests to our own inboxes, through real Broadcasts (docs/plans/DIG-b1-contract.md rows 12 to 14).
 // By hand, from the Mac, one step at a time; never in CI, never from a server:
 //   read -rs RESEND_TEST_KEY; export RESEND_TEST_KEY        (typed unseen, so it isn't in the shell's history)
-//   read -rs DIGEST_TEST_TO; export DIGEST_TEST_TO          (one,two)
+//   read -r DIGEST_TEST_TO; export DIGEST_TEST_TO           (one,two; shown as typed: check them, a typo is a stranger)
 //   DIGEST_TEST_IMAGES=https://<branch>.commons-app-cp6.pages.dev/assets/email/ node send.mjs <step>
 //   unset RESEND_TEST_KEY DIGEST_TEST_TO                    (when done)
 // Steps: look (reads only) · setup · round1 … round4 · inboxes (Resend's own test addresses) · state (reads only) · clean
@@ -44,7 +44,7 @@ async function steps(step, { env, fetch, file, log = console.log, sleep = (ms) =
   try { was = JSON.parse(readFileSync(file, "utf8")); } catch (e) { if (e.code !== "ENOENT") throw new Error("the count can't be read: stopping"); }
   const save = () => writeFileSync(file, JSON.stringify(was), { mode: 0o600 });
   const who = createHash("sha256").update(to.join().toLowerCase()).digest("hex");
-  if ((was.who ??= who) !== who) throw new Error("not the two addresses of the first run, in the same order: stopping");
+  if (was.who && was.who !== who) throw new Error("not the two addresses of the first run, in the same order: stopping");
   const hide = (s) => [key, ...to].reduce((t, x, i) => [x, encodeURIComponent(x)].reduce((u, y) => u.replace(new RegExp(y.replace(/[^\w]/g, "\\$&"), "gi"), i ? "#" + i : "[key]"), t), String(s));
   const say = (...a) => log(hide(a.join(" ")));
   const call = async (method, path, body) => {
@@ -67,17 +67,20 @@ async function steps(step, { env, fetch, file, log = console.log, sleep = (ms) =
     const there = await call("GET", "/contacts/" + encodeURIComponent(address));
     if (!there.ok && there.status !== 404) throw new Error(`contact ${name}: ${there.why}`);
     let id = there.ok ? there.body.id : null;
+    // it wasn't there when we began to make it, and the answer never came: it is ours
+    if (id && was.making === name && !was.made.includes(id)) was.made.push(id);
     if (id && !was.made.includes(id)) throw new Error(`contact ${name} was at Resend before this test: left alone, nothing sent`);
     if (id) {
       await must("PATCH", "/contacts/" + id, { properties: props });
       await must("POST", `/contacts/${id}/segments/${segment}`);
       say(`contact ${name}: still there, refreshed`);
     } else {
+      was.making = name; was.who = who; save();
       id = (await must("POST", "/contacts", { email: address, properties: props, segments: [{ id: segment }] })).id;
       say(`contact ${name}: ${!was.contacts[name] ? "made" : was.made.includes(id) ? "same id as before" : "a new id"}`);
       if (!was.made.includes(id)) was.made.push(id);
     }
-    was.contacts[name] = id; save();
+    was.contacts[name] = id; delete was.making; save();
     const c = await must("GET", "/contacts/" + id), old = Object.keys(props).filter((k) => (c.properties?.[k]?.value ?? "") !== props[k]);
     if (old.length) throw new Error(`contact ${name}: ${old.length} values aren't the ones just written: not sent`);
     return c;

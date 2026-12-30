@@ -101,7 +101,7 @@ test("row 4: typed text stays plain words: no tag, no link, no value of the cont
   assert.equal(d.typed("A\u3164\u3164B"), "AB");
   assert.equal(d.typed("❤️"), "❤️");
   // a phone number has a joiner between its digits; a year, a size or a price is left alone
-  for (const s of ["+971501234567", "050 123 4567", "(050) 123-4567", "٠٥٠١٢٣٤٥٦٧"]) { const x = d.typed("Call " + s); assert.ok(!/\p{Nd}\p{Nd}/u.test(x), x); assert.equal(x.replaceAll("\u200c", ""), "Call " + s); }
+  for (const s of ["+971501234567", "050 123 4567", "(050) 123-4567", "050–123–4567", "050\u2011123\u20114567", "050_123_4567", "050·123·4567", "٠٥٠١٢٣٤٥٦٧"]) { const x = d.typed("Call " + s); assert.ok(!/\p{Nd}\p{Nd}/u.test(x), x); assert.equal(x.replaceAll("\u200c", ""), "Call " + s); }
   assert.equal(d.typed("Sofa 2027, 120 x 200, AED 1500"), "Sofa 2027, 120 x 200, AED 1500");
   for (const s of ["evil。com", "evil．com", "evil｡com", "me＠evil"]) assert.match(d.typed(s), /\u200c/);
   assert.ok((d.typed("e" + "\u0301\u0301\u0301\u0301\u200d".repeat(28)).match(/\p{M}/gu) ?? []).length <= 4);

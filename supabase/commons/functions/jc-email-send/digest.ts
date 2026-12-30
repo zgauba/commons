@@ -177,7 +177,7 @@ export function typed(s: string | null | undefined): string {
     all.push(g.segment);
   }
   const out = (cut ? all.slice(0, TITLE_MAX - 1).join("").trim() + "…" : all.join(""))
-    .replace(/\p{Nd}(?:[ ().\-/]*\p{Nd}){6,}/gu, (x) => x.replace(/\p{Nd}(?!$)/gu, "$&\u200c"))
+    .replace(/\p{Nd}(?:[ ()./_\p{Pd}\u00b7\u200c\u200d]*\p{Nd}){6,}/gu, (x) => x.replace(/\p{Nd}(?!$)/gu, "$&\u200c"))
     .replace(/([.:@/\u3002\uff0e\uff61\uff20])(?=[^\s\u200c])/g, "$1\u200c");
   return /[\p{L}\p{N}\p{S}\p{P}]/u.test(out) ? out : "";
 }

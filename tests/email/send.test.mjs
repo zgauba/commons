@@ -22,7 +22,7 @@ function resend(o = {}) {
       if (m === "DELETE") { db.deleted.push(b); delete db.segments[b]; return reply(200, {}); } if (m === "GET") return list(Object.values(db.segments)); if (Object.keys(db.segments).length >= 3) return reply(422, { name: "validation_error", message: "the free plan has 3" }); const i = id("s"); db.segments[i] = { id: i, name: body.name }; return reply(201, { id: i }); }
     if (a === "contacts") { const by = decodeURIComponent(b ?? ""), one = Object.values(db.contacts).find((x) => x.id === by || x.email === by), typed = (p) => o.stale ? {} : Object.fromEntries(Object.entries(p).map(([k, value]) => [k, { value, type: "string" }]));
       if (m === "POST" && c === "segments") { one.segments.add(e); return reply(200, {}); }
-      if (m === "POST") { if (o.refuse) return reply(422, { name: "validation_error", message: `${body.email} is refused, key re_pretend` });
+      if (m === "POST") { if (o.lost) { const i = id("c"); db.contacts[i] = { id: i, email: body.email, segments: new Set(), unsubscribed: false, properties: {} }; o.lost = false; throw new Error("no answer"); } if (o.refuse) return reply(422, { name: "validation_error", message: `${body.email} is refused, key re_pretend` });
         const old = Object.values(db.contacts).find((x) => x.email === body.email), x = old ?? { id: id("c"), email: body.email, segments: new Set(), unsubscribed: o.unsubscribed ?? false };
         x.properties = typed(body.properties); body.segments.forEach((s) => x.segments.add(s.id)); db.contacts[x.id] = x; return reply(201, { id: x.id }); }
       if (c === "segments") { db.contacts[b].segments.delete(e); return reply(200, {}); } if (m === "DELETE") { db.deleted.push(b); delete db.contacts[b]; return reply(200, {}); }
@@ -114,6 +114,22 @@ test("a step that broke off before Send can be run again", async () => {
   await assert.rejects(k.go("round1"), /aren't the ones just written: not sent/);
   assert.equal(db.sent.length, 0);
   o.stale = false;
+  assert.equal(await k.go("round1"), true);
+  assert.deepEqual(db.sent.map((x) => x.to), TO);
+});
+
+test("a contact whose making got no answer is still ours: used on the next run, deleted by clean", async () => {
+  const db = resend({ lost: true }), k = kit(db);
+  await assert.rejects(k.go("round1"), /no answer/);
+  assert.equal(await k.go("round1"), true);
+  assert.deepEqual(db.sent.map((x) => x.to), TO);
+  assert.equal(await k.go("clean"), true);
+  assert.deepEqual(db.contacts, {});
+});
+
+test("addresses mistyped at setup can still be corrected: nothing has gone to them", async () => {
+  const db = resend(), k = kit(db);
+  await k.go("setup", { DIGEST_TEST_TO: `${TO[0]},typo@inbox.example` });
   assert.equal(await k.go("round1"), true);
   assert.deepEqual(db.sent.map((x) => x.to), TO);
 });
