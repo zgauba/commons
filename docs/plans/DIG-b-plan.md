@@ -30,7 +30,7 @@ The answer:
 | Emptying and clearing the list takes about 2 minutes for 1,000 readers | Changing a contact can't also put it on a list: two calls ([V] [change](https://resend.com/docs/api-reference/contacts/update-contact), [add](https://resend.com/docs/api-reference/contacts/add-contact-to-segment)) | Lists are made fresh each morning and deleted whole, which leaves the contacts ([V] [segments](https://resend.com/docs/dashboard/contacts/manage-segments)). Three calls a reader: about 6 minutes for 1,000 at 8 calls a second [I] |
 | Unblocking an address by hand, because automating it needs a key that can do anything | The sender needs such a key anyway ([V] [key types](https://resend.com/docs/dashboard/api-keys/permissions)) | Commons **looks** whether an address is blocked. Unblocking stays by hand, on purpose |
 | The free plan has 3 segments | I did not find that number on the pages read today | The design uses 2 at a time |
-| Up to 1,000 contacts | "up to 1,000 contacts **per month**" ([V] [quotas](https://resend.com/docs/knowledge-base/account-quotas-and-limits)). Over it, no Broadcast goes at all | Whether a deleted contact still counts that month is not stated: ask Resend [T] |
+| Up to 1,000 contacts | "up to 1,000 contacts **per month**" ([V] [quotas](https://resend.com/docs/knowledge-base/account-quotas-and-limits)). Over it, no Broadcast goes at all | A deleted contact doesn't count: the limit is on contacts stored, and removing some lifts it ([V] [limits](https://resend.com/docs/api-reference/rate-limit)) |
 
 Unchanged: spam reports under 0.08% and bounces under 4%, or "your account may be shut down without warning" ([V] [acceptable use](https://resend.com/legal/acceptable-use)). The help page now says a pause comes first, and a review must be asked for ([V] [quotas](https://resend.com/docs/knowledge-base/account-quotas-and-limits)).
 
@@ -85,7 +85,7 @@ A timer asks Commons every minute whether there is work. No work: no call is mad
 | a1 | A new sign-up after a bounce or spam report | b3, section 6: blocked at Resend means no code |
 | a1 | Codes within the daily stop; `name+1@` and `name+2@` | b3: one stop for everyone together, section 6 |
 | a1 | The two questions about unsubscribing, and removing someone while sending | b1's test. The design never touches a contact until the Broadcast says "sent" |
-| a1 | Do the spam and bounce limits count Broadcasts alike? | Ask Resend support in b1. Designed as if they do |
+| a1 | Do the spam and bounce limits count Broadcasts alike? | Account-wide per the docs, so yes; designed that way |
 | a1 | The 90 stop in the two existing email jobs | **Dropped**, section 6 |
 | a2 | Sentences, safe titles, links, the subject's number, a title with no Arabic, the 2,048-byte cut | b1. A title is shown as typed, marked for its own direction. Too long: fewer lines and a higher "and N more", never half a line |
 | a3 | The function, its timer, deletions within minutes | b4 |
@@ -193,7 +193,7 @@ He said yes on 2026-12-30. Up to 8 emails to two of his own addresses (there is 
 | What happens to a reader removed while it is sending? | Nothing: the design doesn't do it. Good to know |
 | How many pieces can one contact hold? | Shorter sections |
 | Does the `#` in our link survive in mail apps? | A code in the address, and the page removes it at once |
-| Asked of Resend support: do the limits count Broadcasts; do deleted contacts count that month; is our footer enough? | Lower the reader limit; a PO box |
+| From Resend's docs: the limits are for the whole account, Broadcasts included; deleted contacts don't count; the footer needs "a valid address and company name", and whether that means a full postal one is open | **Before a neighbour gets a digest:** Zeeshan decides whether a postal address (a P.O. box, never his home) goes in the footer |
 
 ## 10. Cost and the ceiling
 

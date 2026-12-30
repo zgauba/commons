@@ -8,6 +8,7 @@ Sent: rounds 1 to 4 (8 of 8, all delivered per Resend's log) and the four Resend
 |---|---|
 | DKIM, SPF, DMARC | All pass at Gmail (policy: reject), read from the raw message of round 1, #1 |
 | Where it landed | Gmail: Inbox, category Updates; not spam |
+| From and Reply-To, as received | `Commons <digest@news.commons.ae>` and `hello@commons.ae`, read in the raw message of round 1, #1 |
 | Links | Arrive unchanged in the HTML and the text part; the `#` and what follows survive |
 | Can the subject take a value | Yes |
 | How many values fit | All 31 (subject, 20 HTML, 10 text) |
@@ -21,15 +22,18 @@ Sent: rounds 1 to 4 (8 of 8, all delivered per Resend's log) and the four Resend
 | Look, light and dark, Arabic, Gmail and Apple Mail | Zeeshan, 2026-12-30, after round 1: "The digest looks good in light and dark. The only thing is that the module headings are small, so it's tough to know as you're scrolling which module the update is for". Fixed: 22 px bold beside a 26 px icon, a line below, tested. After round 2: "Much better". Asked whether he had seen it in Apple Mail and the Gmail app: "I've seen it in both" |
 | Making a contact again after deletion | Same id as before, and **subscribed, also when the person had unsubscribed**. So a contact is only ever remade after the person turns the digest on again (the plan already says so), and an id can't be taken as new: a late deletion could hit someone who came back. Added to the plan, step 1 |
 | Are all values read by the time it says "sent" | Yes in this test: the contact was emptied the moment it said "sent", and the longest email had arrived whole (about 73 KB, as worked out beforehand) |
-| Gmail's cut on the longest | About 73 KB as sent, which is the HTML (34 KB) and the text (10 KB) after encoding for email; row 6's 60 KB limit is before encoding, 44 KB here; Gmail cuts at about 102 KB of HTML. The email arrived whole; whether Gmail shows "View entire message" on it was not looked at |
+| Gmail's cut on the longest | About 73 KB as sent, which is the HTML (34 KB) and the text (10 KB) after encoding for email; row 6's 60 KB limit is before encoding, 44 KB here; Gmail cuts at about 102 KB of HTML. The email arrived whole; Zeeshan, asked whether it ends with the address line or is cut with "View entire message", and whether any title is tappable in the hostile one: "all good" |
 | Hostile titles (round 4) | Read as received: plain words, no link but our own and Resend's, cleared values leave nothing behind |
 | Making a contact twice | Not tried: the script updates the one it made instead |
 | Both ways to unsubscribe | Both work after the list is deleted. The mail app's hidden one (one-click, 204) and the button on Resend's page ("Your email preferences were updated") each set the contact to unsubscribed. Done by Claude on the test contact, after Zeeshan opened the page and didn't press |
 | Which message Resend sends after each | Still unknown: it needs the webhook, which comes in b2 |
 | "Stop These Emails" | Opens "Page not found" on commons.ae, as expected until b2 |
-| Asked of Resend support | Text shown to Zeeshan on 2026-12-30; not sent yet, so no answer. Until then the plan counts Broadcasts in both limits and deleted contacts in the month's |
+| Do the bounce and spam limits count Broadcasts? | Read in Resend's docs, 2026-12-30: "All accounts must maintain a bounce rate of under 4%" and a spam rate under 0.08%, for the whole account, and the same figures can be broken down by Broadcast ([limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits), [metrics](https://resend.com/docs/api-reference/emails/get-metrics)). So yes (inferred: no line names Broadcasts). The design already counts them |
+| Do deleted contacts count that month? | No, per the docs: the limit is on "the number of contacts you can store", and "remove contacts to get back within the limit" lifts it ([limits](https://resend.com/docs/api-reference/rate-limit)). Not tried |
+| Is our footer enough? | The [policy](https://resend.com/legal/acceptable-use) asks for "a valid address and company name", why the person gets it, and an easy way out within 7 days. We have the name, the place, the reason and the way out. It doesn't say whether "address" means a full postal one: still unknown. To settle before a neighbour gets a digest |
+| Support | Not asked. Zeeshan, 2026-12-30: "you can't check the internet or their help files for an answer?" The docs answered it, as above |
 
-After: test contacts, lists and values deleted ("left behind: 0"); Resend shows General as the only list, no values, no contacts, tracking still off, and 10 broadcasts (the 1 from before and this test's 9, which stay in its history). The key is gone from the Mac; Zeeshan deletes it at Resend.
+After: test contacts, lists and values deleted ("left behind: 0"); Resend shows General as the only list, no values, no contacts, tracking still off, and 10 broadcasts (the 1 from before and this test's 9, which stay in its history). The key is gone from the Mac; Zeeshan deleted it at Resend on 2026-12-30 ("deleted").
 
 Live, read only, 2026-12-30: the digest is on hold, 0 communities have it on, 0 readers. No function, migration or timer in this change.
 
@@ -46,7 +50,7 @@ Left as they are, because the script is run by hand and these didn't happen in t
 - A Broadcast that never settles stops `clean`; it would then be done by hand.
 
 ## Zeeshan's word on the look (row 15)
-2026-12-30: "The digest looks good in light and dark" (with the headings to fix), then "Much better", then, asked about Apple Mail and the Gmail app, "I've seen it in both". English and Arabic were both in his inboxes; his screenshots came from his phone.
+2026-12-30: "The digest looks good in light and dark" (with the headings to fix), then "Much better", then, asked about Apple Mail and the Gmail app, "I've seen it in both". Asked "Does your 'looks good' cover the Arabic emails on your phone too?": "yes".
 
 ## Plan conformance
 | Plan (`DIG-b-plan.md` slice b1, `DIG-b1-contract.md`) | |
