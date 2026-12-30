@@ -14,7 +14,7 @@ declare
   q4 uuid := '00000000-0000-4000-8000-000000009024';
   p1 uuid := '00000000-0000-4000-8000-000000009031';  -- asks
   p2 uuid := '00000000-0000-4000-8000-000000009032';  -- asks too
-  h1 uuid; h2 uuid; t1 text; t2 text; t3 text; v text; w jsonb; b text; i1 uuid; k int := 0; yes boolean;
+  h1 uuid; h2 uuid; t1 text; t2 text; t3 text; v text; w jsonb; b text; i1 uuid; i int; k int := 0; yes boolean;
 begin
   execute $f$create function pg_temp.s90_as(u uuid) returns void language sql as
     $b$ select set_config('request.jwt.claims', case when u is null then '' else json_build_object('sub', u, 'role', 'authenticated')::text end, true) $b$$f$;
@@ -109,6 +109,8 @@ begin
   k := k + 1;
 
   -- ---------- row 9: approve and decline, after a repeat; row 5: after a decline ----------
+  t3 := pg_temp.s90_link(r1);                      -- opened while they wait, made before the decline (J20)
+  v := pg_temp.s90_accept(p1, t3);
   select id into i1 from jc_home_invites where requested_by = p1 and home_id = h1 and used_at is null;
   foreach yes in array array[true, false] loop
     begin
@@ -121,6 +123,15 @@ begin
       if not yes then
         v := pg_temp.s90_accept(p1, t1);
         if v is distinct from 'INVITE_DECLINED' then raise exception 'FAIL J15 the declined link: %', v; end if;
+        begin
+          v := pg_temp.s90_accept(p1, t3);
+          if v is distinct from 'pending_approval' or pg_temp.s90_list(ca) <> array['P1@1', 'P1@2', 'P2@1'] or pg_temp.s90_notices() <> 4
+             or (select requested_by from pg_temp.s90_row(t3)) is distinct from p1 then
+            raise exception 'FAIL J20 an earlier link after a decline asks once more: % % %', v, pg_temp.s90_list(ca), pg_temp.s90_notices(); end if;
+          raise exception 's90_undo2';
+        exception when others then if sqlerrm <> 's90_undo2' then raise; end if;
+        end;
+        k := k + 1;
         v := pg_temp.s90_accept(p1, pg_temp.s90_link(r1)) || ' ' || pg_temp.s90_accept(p1, pg_temp.s90_link(r1));
         if v is distinct from 'pending_approval pending_approval' or pg_temp.s90_list(ca) <> array['P1@1', 'P1@2', 'P2@1'] or pg_temp.s90_notices() <> 4 then
           raise exception 'FAIL J16 a new link after a decline asks once more: % % %', v, pg_temp.s90_list(ca), pg_temp.s90_notices(); end if;
@@ -140,10 +151,11 @@ begin
 
   -- ---------- row 7: both checks come after the home's lock ----------
   select prosrc into b from pg_proc where oid = to_regprocedure('jc_private.jc_invite_accept_core(text)');
-  if coalesce(position('from jc_homes where id = inv.home_id for update' in b), 0) = 0
-     or position('from jc_home_members where user_id = v_user' in b) < position('from jc_homes where id = inv.home_id for update' in b)
-     or position('w.requested_by = v_user' in b) < position('from jc_homes where id = inv.home_id for update' in b) then
-    raise exception 'FAIL J17 a check runs before the home is locked'; end if;
+  -- the whole statement, on a line of its own: commented out or made harmless, it no longer matches
+  i := position(E'\n  perform 1 from jc_homes where id = inv.home_id for update;\n' in b);
+  if coalesce(i, 0) = 0 or position('w.requested_by = v_user' in b) < i
+     or position(E'\n  if exists (select 1 from jc_home_members where user_id = v_user) then raise exception ''ALREADY_HAS_HOME''; end if;\n' in b) < i then
+    raise exception 'FAIL J17 a check is gone, changed, or runs before the home is locked'; end if;
   k := k + 1;
 
   -- ---------- row 6: a place comes free while they wait ----------
