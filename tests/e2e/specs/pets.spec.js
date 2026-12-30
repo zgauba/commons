@@ -297,10 +297,16 @@ test.describe("a sighting", () => {
     await expect(page.locator("#ptWaGroup")).toHaveAttribute("rel", "noopener noreferrer");
     await expect(page.locator("#ptWaAny")).toHaveAttribute("href", "https://wa.me/?text=" + encodeURIComponent(text));
     await expect(page.locator("#ptWaAny")).toHaveAttribute("rel", "noopener noreferrer");
-    // RB3-f: the two buttons take equal widths, side by side or one under the other
-    const [g, o] = await Promise.all(["#ptWaGroup", "#ptWaAny"].map((s) => page.locator(s).boundingBox()));
-    expect(Math.abs(g.width - o.width)).toBeLessThan(1);
-    expect(g.y === o.y ? g.x + g.width <= o.x : g.y + g.height <= o.y).toBe(true);
+    // RB3-f: equal widths; side by side when both labels fit half the row (a 390 px phone), else one under the other (320 px)
+    const pair = () => page.locator("#ptShare .acts").evaluate((row) => {
+      const [g, o] = [...row.children].map((b) => b.getBoundingClientRect()), half = (row.getBoundingClientRect().width - 8) / 2;
+      const need = Math.max(...[...row.children].map((b) => { const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width + 14; }));
+      return { equal: Math.abs(g.width - o.width) < 1, beside: g.top < o.bottom && o.top < g.bottom, fits: need <= half, stacked: g.bottom <= o.top };
+    });
+    const wide = await pair();
+    expect(wide).toEqual({ equal: true, beside: wide.fits, fits: wide.fits, stacked: !wide.fits });
+    await page.setViewportSize({ width: 320, height: 664 });
+    expect(await pair()).toEqual({ equal: true, beside: false, fits: false, stacked: true });
     await page.locator("#ptWaGroup").click();
     await expect(page.locator("#msg")).toHaveText("Message copied. Paste it into the group.");
     expect(await page.evaluate(() => window.__copied)).toEqual([text]);
