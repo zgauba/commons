@@ -62,13 +62,13 @@ A timer asks Commons every minute whether there is work. No work: no call is mad
 | 6 | **Count.** The two lists together must hold exactly the number Commons gave. If not: don't send, record failed, tell the owner | As step 5 |
 | 7 | **Send:** a draft per language, then send it. An empty list gets no Broadcast | Look up by name (section 1). Drafts are deleted |
 | 8 | **Wait** until Resend says "sent", asking once a minute. After 60 minutes: cancel, record "unknown". Then report each language (`run_result`) | Asks again next minute |
-| 9 | **Empty** every contact (`run_emptied`), then delete the two lists | Offered again without end. No new run until it is done; `s88` proves that part |
+| 9 | **Empty** every contact with `null`, not with empty text (`run_emptied`), then delete the two lists | Offered again without end. No new run until it is done; `s88` proves that part |
 
 **Why text can't reach the wrong person:** address, contact and text come from one row in one call; an id is accepted only for its own reader; the list is new each morning, so yesterday's reader is never on it; step 6 catches a stranger or a missing one.
 
 **Speed:** 8 calls a second at most, below Resend's 10 for the whole account ([V] [rate](https://resend.com/docs/api-reference/rate-limit)); on `429`, wait as long as it asks. At most 100 readers per start, because a function gets 2 seconds of computing time ([V] [limits](https://supabase.com/docs/guides/functions/limits)); b4 measures it [T]. 1,000 readers then need about 20 to 30 minutes from start to empty [I]. Under the slow start of 20 emails, about 3.
 
-**The text on a contact:** the email's body is cut into numbered pieces of at most 2,048 bytes, always between two lines, never inside one. All pieces are written each time, unused ones as empty. HTML and plain text have their own. The subject stays a number only; if a subject can't take a value from the contact [T], it is "What's new for you on Commons" for Daily and Weekly alike.
+**The text on a contact:** the email's body is cut into numbered pieces of at most 2,048 bytes, always between two lines, never inside one. All pieces are written each time, unused ones as `null`: Resend's update ignores empty text and leaves the old text standing (seen in the b1 test, 2026-12-30), so one reader's old lines would go out again. Before the send, the values are read back and compared; any difference and that reader is left out. HTML and plain text have their own. The subject stays a number only; if a subject can't take a value from the contact [T], it is "What's new for you on Commons" for Daily and Weekly alike.
 
 **Once a week, between runs:** the full list of contacts goes to `contacts_seen`. An id in an odd form is left out and the owner told. The same pass passes on anyone Resend marks unsubscribed whom Commons still has On, and checks that the webhook is still switched on, since Resend turns off one that keeps failing ([V] [retries](https://resend.com/docs/webhooks/retries-and-replays)). The same pass runs at once, by hand, after a change of the server key.
 

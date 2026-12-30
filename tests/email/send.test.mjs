@@ -5,6 +5,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as d from "../../supabase/commons/functions/jc-email-send/digest.ts";
+import { READERS } from "./readers.mjs";
 import { run, LIMIT, INBOXES, values } from "./send.mjs";
 
 const TO = ["first@inbox.example", "second@inbox.example"];
@@ -26,7 +28,7 @@ function resend(o = {}) {
         const old = Object.values(db.contacts).find((x) => x.email === body.email), x = old ?? { id: id("c"), email: body.email, segments: new Set(), unsubscribed: o.unsubscribed ?? false };
         x.properties = typed(body.properties); body.segments.forEach((s) => x.segments.add(s.id)); db.contacts[x.id] = x; return reply(201, { id: x.id }); }
       if (c === "segments") { db.contacts[b].segments.delete(e); return reply(200, {}); } if (m === "DELETE") { db.deleted.push(b); delete db.contacts[b]; return reply(200, {}); }
-      if (m === "PATCH") { one.properties = typed(body.properties); return reply(200, {}); } return b ? (one ? reply(200, one) : reply(404, { message: "not found" })) : list(Object.values(db.contacts)); }
+      if (m === "PATCH") { for (const [k, v] of Object.entries(body.properties)) if (v !== "")   /* as the real one does */ one.properties[k] = { value: v, type: "string" }; return reply(200, {}); } return b ? (one ? reply(200, one) : reply(404, { message: "not found" })) : list(Object.values(db.contacts)); }
     if (a === "broadcasts") { if (c === "send") { const x = db.broadcasts[b]; if (o.sendFails) return reply(500, {}); x.status = o.stuck ? "queued" : "sent"; for (const k of Object.values(db.contacts)) if (k.segments.has(x.segment_id)) db.sent.push({ to: k.email, x, values: Object.fromEntries(Object.entries(k.properties).map(([p, v]) => [p, v.value])) }); return reply(200, {}); }
       if (m === "DELETE") { if (db.broadcasts[b].status !== "draft") return reply(422, { message: "sent" }); delete db.broadcasts[b]; return reply(200, {}); }
       if (m === "POST") { const i = id("b"); db.broadcasts[i] = { id: i, status: "draft", ...body }; return reply(201, { id: i }); } return b ? (db.broadcasts[b] ? reply(200, db.broadcasts[b]) : reply(404, { message: "not found" })) : list(Object.values(db.broadcasts)); }
@@ -47,8 +49,11 @@ test("the whole test: 8 emails to our two addresses, 4 to Resend's own, and not 
   assert.equal(db.sent.length, 12);
   for (const { x, values: v } of db.sent) {
     assert.equal(x.from, "Commons <digest@news.commons.ae>"); assert.equal(x.reply_to, "hello@commons.ae");
-    assert.ok(Object.values(v).every((p) => Buffer.byteLength(p) <= 2048));
+    assert.ok(Object.values(v).every((p) => Buffer.byteLength(p ?? "") <= 2048));
   }
+  // nothing of the email before is left in the next: what was sent is exactly what was built
+  for (const { x, values: v } of db.sent.filter((s) => TO.includes(s.to))) assert.deepEqual(Object.fromEntries(Object.entries(v).map(([k, p]) => [k, p ?? ""])), values(d.build(READERS[x.name.split("-")[2]], { images: ENV.DIGEST_TEST_IMAGES })), x.name);
+  assert.ok(Object.values(db.contacts).filter((c) => TO.includes(c.email)).length === 2);
   assert.ok(db.calls.every((c) => c.host === "api.resend.com"));
   assert.deepEqual(db.segments, {});                                       // one list at a time, none left
   // Resend's own unsubscribe link: not in round 1, in both parts of everything after it

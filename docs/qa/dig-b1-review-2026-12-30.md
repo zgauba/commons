@@ -13,6 +13,7 @@ Sent so far: round 1 (reader A in English to #1, reader D in Arabic to #2) and t
 | How many values fit | All 31 (subject, 20 HTML, 10 text) |
 | Are values read back as written | Yes, all 31, as `properties[key].value` |
 | Is an unsubscribe header there without Resend's link in the email | Yes: `List-Unsubscribe` and one-click `List-Unsubscribe-Post`, both to Resend. Zeeshan's mail app, Superhuman, shows its own Unsubscribe beside the sender, which it can only take from that header (inferred) |
+| **Updating a contact with empty text** | **Resend keeps the old text.** `null` clears it (its docs say so too). Found when round 2 refused to send to #2 because one old text part was still there. The script and the plan (sections on sending and on the text on a contact) are corrected; the pretend Resend in the tests now behaves the same way |
 | Size | About 30 KB for reader A |
 | Time from Send to "sent" | About 35 s |
 | A reader taken off the list just after Send | Resend accepted it (200); whether that email still went out: to be read in Resend's log |

@@ -29,6 +29,8 @@ export const values = (x) => Object.fromEntries([["jc_subject", x?.subject ?? ""
   const i = +k.slice(4) - 1; return [k, (k[3] === "h" ? x?.html : x?.text)?.[i] ?? ""]; })]);
 
 // two runs at once would each count from the same number
+// Resend's update leaves the old text standing under an empty value; only null clears it (seen 2026-12-30)
+const over = (x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v === "" ? null : v]));
 export async function run(step, o) {
   const lock = o.file + ".lock";
   try { writeFileSync(lock, "", { flag: "wx", mode: 0o600 }); }
@@ -71,7 +73,7 @@ async function steps(step, { env, fetch, file, log = console.log, sleep = (ms) =
     if (id && was.making === name && !was.made.includes(id)) was.made.push(id);
     if (id && !was.made.includes(id)) throw new Error(`contact ${name} was at Resend before this test: left alone, nothing sent`);
     if (id) {
-      await must("PATCH", "/contacts/" + id, { properties: props });
+      await must("PATCH", "/contacts/" + id, { properties: over(props) });
       await must("POST", `/contacts/${id}/segments/${segment}`);
       say(`contact ${name}: still there, refreshed`);
     } else {
@@ -141,7 +143,7 @@ async function steps(step, { env, fetch, file, log = console.log, sleep = (ms) =
       if (c.unsubscribed) { say(`${p.n}: unsubscribed at Resend, left alone, no email`); continue; }     // never written back: it is the person's own wish
       const b = await broadcast(p.done, `b1-${step}-${p.name}`, x.lang, s, "own", 1, r.theirLink);
       if (!await untilSent(b)) return false;
-      if (r.emptyAtSent) say(`emptied: ${(await call("PATCH", "/contacts/" + c.id, { properties: values(null) })).status}`);
+      if (r.emptyAtSent) say(`emptied: ${(await call("PATCH", "/contacts/" + c.id, { properties: over(values(null)) })).status}`);
     }
     await noList();
     return true;
