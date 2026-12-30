@@ -6,12 +6,12 @@ Status: proposed 2026-12-30, for Zeeshan to review. Nothing here is applied.
 |---|---|---|
 | `commons/admin/info.js` (split from the protected `admin.js`) | The editor moves to `assets/info-editor.js`; what stays starts it with Info's own functions and words. No visible change | `admin-info.spec.js`, unchanged |
 | `commons/admin/index.html`, `commons/community/index.html` | Load the shared file or files | Same, and `community.spec.js`, unchanged |
-| `commons/assets/app.css` | The three `.setrow b …` rules move here from `community.css` (a long name ends in "…" and its label stays in view) and are deleted there. They are narrowed to rows with a `.nm` name, so no other settings row changes; `.ci-pages` moves from `admin.css` | `community.spec.js` "a long Info title ends in …" |
 
 ## Code, applied with CC-8c
 | File | Before | After | Proof |
 |---|---|---|---|
 | `commons/assets/api.js`, `jcSafeNext` | `tab=(reports\|cats\|log(&kind=incident)?)` | `tab=(reports\|cats\|protocols\|log(&kind=incident)?)`, so a link to the tab survives signing in | `home.spec.js` "jcSafeNext admits exactly the Cats links…", one more admitted |
+| `commons/assets/app.css` | The three `.setrow b …` rules move here from `community.css` (a long name ends in "…" and its label stays in view) and are deleted there. They are narrowed to rows with a `.nm` name, so no other settings row changes; `.ci-pages` moves from `admin.css`. Moved here from CC-8b on 2026-12-30: nothing needs it before Cats draws the list. Done after RB3-h1, from what `community.css` then holds | `community.spec.js` "a long Info title ends in …" |
 | `commons/assets/strings/cats.js` | — | A marked `CC-8` block at the end of the English and of the Arabic object: tab name, labels, "Who can read this page?", the reminder about phone numbers (exact words in the plan, row 8), the forms' line, errors, two log names (`adm_log_cat_protocol_save`, `_hide`). No existing line changes | `strings-parity.spec.js` |
 | `commons/assets/strings/frm.js` | — | Two empty lines (resident, coordinator), both languages | `frm-empty.spec.js` |
 | `commons/admin/modules.js`, `LOG_KEYS` | `cat_area_save: "y", cat_station_save: "y",` | the same, then `cat_protocol_save: "y", cat_protocol_hide: "y",` | One line in `admin-info.spec.js`'s log test |

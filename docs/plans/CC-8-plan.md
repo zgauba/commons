@@ -64,6 +64,7 @@ Decided (Claude): no "delete a page", as in Info: hide it, or replace its text. 
 Decided (Claude): the table doesn't store who wrote a page. The organizer log records each save, with who the page is for, and each hide; never the text.
 Decided (Claude): no notification, digest line or counter for new or changed pages. Not asked for.
 Decided (Claude): split into three because the change crosses database, shared code and screen, and the Info editor has two users once shared.
+Decided (Claude, 2026-12-30): the shared styles (three `.setrow b …` rules and `.ci-pages`, to `app.css`) move with c, not b: nothing needs them before Cats draws the list. So b changes no stylesheet and stays clear of My Home (RB3-h1), and c checks that Info still looks the same after the move.
 Decided (Claude): full rigor for a (rehearsal, database and security review). b and c are screen logic: affected tests once on the Mac, the full suite on GitHub, code review; c also gets a security review of who sees what, because it shows programme-only text.
 
 ## Staying clear of the cat import (CC-6)
