@@ -21,9 +21,9 @@
 #history b{white-space:normal; overflow:visible; overflow-wrap:break-word}   /* Our Year: an event's whole name, on as many lines as it needs */
 html[dir="rtl"] #history b{text-align:right}   /* an English event name still starts where the Arabic does */
 .section h2 + .danger-zone{margin-top:0}
-/* Signed in as + Sign Out: the email is never broken to make room; when both don't fit, the button goes under it */
+/* Signed in as + Sign Out: when the whole email doesn't fit beside the button, the button goes under it; the email breaks only when it is wider than the card */
 .signline{flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between}
-.signline .who{flex:1; min-width:min-content; max-width:100%; overflow-wrap:break-word}
+.signline .who{flex:1 1 auto; min-width:0; max-width:100%; overflow-wrap:break-word}
 .signline .who b{display:block}
 .invitebox{word-break:break-all; font-size:13px; background:var(--jc-surface-2); border:1px dashed var(--jc-line);
   border-radius:10px; padding:10px 12px; color:var(--jc-ink)}

@@ -337,6 +337,24 @@ test("Account tab: Sign Out apart from the name form; Leave and Delete in separa
   expect(out.x >= text.x + text.width && out.y < text.y + text.height && out.y + out.height > text.y, "on one line").toBe(true);
   await expect(who.locator("b")).toHaveText("a@example.com");
   expect(await who.evaluate((p) => p.scrollWidth <= p.clientWidth && getComputedStyle(p).textOverflow !== "ellipsis")).toBe(true);
+  // an email that can't stand whole beside the button: the button goes under it, and the email breaks only when wider than the card
+  for (const [email, lines] of [["alexandria.montgomery-jones@mail.com", 1], ["alexandria.montgomery-fitzgerald.jubail@example-household.com", 2]]) {
+    hb.st.me.account.email = email;
+    await page.reload();
+    for (const lang of ["en", "ar"]) {
+      if (await page.locator("html").getAttribute("lang") !== lang) await page.locator("#langBtn").click();
+      await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(who.locator("b")).toHaveText(email);
+      const at = await who.locator("b").evaluate((b) => {
+        const r = document.createRange(); r.selectNodeContents(b);
+        const box = b.closest(".panel").getBoundingClientRect(), rects = [...r.getClientRects()];
+        return { whole: rects.every((c) => c.left >= box.left && c.right <= box.right) && b.scrollWidth <= b.clientWidth, lines: new Set(rects.map((c) => Math.round(c.top))).size,
+          under: document.querySelector("#signOut").getBoundingClientRect().top >= b.closest(".who").getBoundingClientRect().bottom };
+      });
+      expect(at, `${email} (${lang})`).toEqual({ whole: true, lines, under: true });
+    }
+    await page.locator("#langBtn").click();                                       // back to English
+  }
   await expect(page.locator(".section:has(#leave):has(#delete) h2")).toHaveText("Leaving");
   // H1: the delete text + DELETE box belong to Delete's box only, never Leave's
   await expect(page.locator(".panel.danger-zone:has(#leave)")).toHaveCount(1);
