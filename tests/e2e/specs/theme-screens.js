@@ -109,6 +109,19 @@ const joinNoPin = () => {
 };
 const LONG_EMAIL = Object.assign({}, MEMBER, { account: { email: "alexandria.montgomery-fitzgerald.jubail@example-household.com", display_name: "Alexandria" } });
 const tools = () => Object.assign(events(), B.adminBackend({ scopes: ["community", "events"] }).rpc, config(["events", "bookings", "pets", "community"]));
+// Organizer Tools' Events with all six states an event can have (RB3-i): draft, coming soon, open, paused, ended, closed; the paused one has a
+// long name and place
+const eventStates = () => {
+  const ev = (n, slug, title_en, title_ar, more) => Object.assign({ id: `abababab-0000-4000-8000-00000000000${n}`, slug, title_en, title_ar, status: "live", signups_open: true,
+    starts_at: "2099-03-0" + n + "T14:00:00Z", features: {}, payload_schema: { fields: {} }, entries: 3 }, more);
+  const place = { kind: "venue", venue_lat: 24.531, venue_lng: 54.432 };
+  return Object.assign(tools(), B.adminBackend({ scopes: ["community", "events"], extraEvents: [
+    ev(1, "spring-fair", "Spring Fair", "معرض الربيع", { signups_open: false, coming_soon: true, entries: 0 }),
+    ev(2, "long-name", "Neighbourhood Yard Sale and Children's Toy Exchange Morning", "سوق الحي للمقتنيات المستعملة وتبادل ألعاب الأطفال صباح السبت", Object.assign({ signups_open: false,
+      venue_name_en: "The shaded lawn behind the community centre", venue_name_ar: "المساحة المظللة خلف المركز المجتمعي" }, place)),
+    ev(3, "quiz", "Quiz Night", "ليلة المسابقات", { starts_at: "2026-11-05T14:00:00Z", ended: true, closes_at: "2026-11-08T09:00:00Z" }),
+  ] }).rpc, config(["events", "bookings", "pets", "community"]));
+};
 // App Health with every icon it has: fine, needs a look, failed, couldn't check (LGT-c)
 const appHealth = () => B.adminBackend({ scopes: ["community"], owner: true, report: Object.assign(B.healthReport(), {
   snapshot: { last_at: null, age_minutes: 300, stale: true }, storage: { bytes: "lots", limit_bytes: 1073741824 }, traffic: { hits_24h: 0, counter_suspect: true } }) }).rpc;
@@ -190,11 +203,16 @@ const MORE = [
   ["community-empty", "community/", true, "#cmEmpty", () => B.communityBackend({ homes: [] }).rpc],
   ["community-error", "community/", true, "#cmErr", () => B.communityBackend({ homesFail: "UNKNOWN" }).rpc],
   ["organizer-event", "admin/?tab=events", true, "#newEv", tools, press("#newEv"), true],
-  ["organizer-community", "admin/?tab=community", true, '[role="tabpanel"]', tools, null, true],
+  ["organizer-states", "admin/?tab=events&show=all", true, 'li[data-event="quiz"]', eventStates, null, true],
+  // as the platform's owner sees it: with Platform Metrics
+  ["organizer-community", "admin/?tab=community", true, "#metOpen", () => Object.assign(tools(), B.adminBackend({ scopes: ["community", "events"], owner: true }).rpc,
+    config(["events", "bookings", "pets", "community"])), null, true],
   ["organizer-banner", "admin/?tab=banner", true, "#bannerText", tools],
   ["organizer-info", "admin/?tab=community", true, "#ciOpen", () => B.infoAdminBackend().rpc, press("#ciOpen", "[data-ciedit]"), true],
   ["organizer-health", "admin/?tab=community", true, "#healthOpen", appHealth, press("#healthOpen", ".hrow.unknown"), true],
   ["metrics", "admin/metrics/", true, "#view", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc), null, true],
+  ["metrics-open", "admin/metrics/", true, "#metPen", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc),
+    press(...["Weeks", "Ret", "Funnel", "Src", "Mod"].map((k) => `#met${k} > summary`)), true],
   ["help-article", "help/events/", false, "main", () => config(ALL), null, true],
   ["terms", "legal/terms/", false, "main", () => ({})],
   // DIG-b2: the page speaks the link's language, not the phone's; the longest button on top

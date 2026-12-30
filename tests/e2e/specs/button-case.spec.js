@@ -95,9 +95,10 @@ const buttonFaults = (width) => {
   const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo, #ptSight bdi";   // a cat's or pet's name, a listing's title, an organizer's own answer: may end in "…", never spill
   // whole names on as many lines as they need, never "…", cut off or spilling: an event in Our Year (RB3-h1); a village on its tile, for wide fonts (RB3-h2)
   const WRAPS = "#history b, .villages b";
+  // a line that folds a list (details.fold, RB3-i) is measured like a button; it has no nowrap of its own, so only a real break counts
   const DETAIL = "small, .meta, .xrow > div > span, .chip, .pushcount", faults = [];
   const scrolls = (e, card) => { for (; e !== card; e = e.parentElement) if (getComputedStyle(e).overflowX !== "visible") return true; };
-  for (const b of document.querySelectorAll("button, a.btn, a.mini, a.lang, a.go, label.btn, #tabbar a, a.setrow")) {
+  for (const b of document.querySelectorAll("button, a.btn, a.mini, a.lang, a.go, label.btn, #tabbar a, a.setrow, details.fold > summary")) {
     if (!b.checkVisibility({ visibilityProperty: true })) continue;
     const texts = [], box = b.getBoundingClientRect(), walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
     const card = b.closest(".panel"), edge = card && card.getBoundingClientRect();
@@ -113,7 +114,7 @@ const buttonFaults = (width) => {
         say(`is on top of "${t}"`);
       texts.push([n.data.trim(), rects]);
       if (!el.closest(WRAPS) && rects.some((c) => Math.abs(c.top - rects[0].top) > c.height * 0.6)) say("breaks");
-      if (!el.closest(WRAPS) && getComputedStyle(el).whiteSpace !== "nowrap") say("may break: no nowrap");
+      if (!el.closest(WRAPS) && !b.matches("summary") && getComputedStyle(el).whiteSpace !== "nowrap") say("may break: no nowrap");
       if (typed) {
         const at = seen;
         if (at.left < box.left - 0.1 || at.right > box.right + 0.1 || box.right > width || box.left < 0) say("runs out of its button");

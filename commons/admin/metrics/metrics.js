@@ -1,6 +1,6 @@
 /* Platform Metrics — MET-b (contract docs/plans/MET-contract.md rows 9–11). The platform owner's numbers, read from
    jc_platform_metrics(): counts only, never a person. Laid out like App Health & Notices (page shell, h2.group labels,
-   dl.facts and ul.care rows). The server enforces who may read (jc_is_owner); this page only hides what it can't use.
+   number boxes, dl.facts and ul.care rows, long sections folded). The server enforces who may read (jc_is_owner); this page only hides what it can't use.
    Every value is checked before it is drawn: a missing or odd number shows a dash, never a made-up zero. */
 
 var state = null, cfg = null, data = null, loadErr = null, loading = false;
@@ -18,6 +18,15 @@ function row(nm, st, notes){
   return '<li><span class="nm" dir="auto">' + esc(nm) + '</span>' + (st ? '<span class="st">' + esc(st) + '</span>' : '') +
     (notes || []).map(function(t){ return '<span class="note" dir="auto">' + esc(t) + '</span>'; }).join("") + '</li>';
 }
+/* three boxes in a row (RB3-i): [name, number, what it is out of] each */
+function boxes(list, id){
+  return '<dl class="numboxes" id="' + id + '">' + list.map(function(b){
+    return '<div><dt>' + esc(b[0]) + '</dt><dd>' + esc(b[1]) + '</dd>' + (b[2] ? '<dd class="of">' + esc(b[2]) + '</dd>' : '') + '</div>';
+  }).join("") + '</dl>';
+}
+/* a long section behind its name: closed at first, and kept as the person left it when the screen is drawn again */
+var opened = {};
+function fold(id, name, html){ return jcFoldHtml(id, jcT(name), html, { cls: "metfold", open: opened[id] === true }); }
 function care(rows){ return '<ul class="care">' + rows.join("") + '</ul>'; }
 
 function load(){
@@ -37,9 +46,9 @@ function commLabel(c){ return commName(c) + (c.excluded === true ? " (" + jcT("m
 function penetration(d){
   var t = d.total, hm = jcObj(t) || {};
   var html = '<h2 class="group">' + esc(jcT("met_g_pen")) + '</h2>' +
-    jcFactsHtml([[jcT("met_pen_homes"), n0(hm.occupied) + " / " + n0(hm.homes)],
-                 [jcT("met_pen_pct"), pct(hm.penetration_pct)],
-                 [jcT("met_pen_accounts"), n0(hm.accounts)]], "metPen") +
+    boxes([[jcT("met_pen_homes"), n0(hm.occupied), jcFmt("met_pen_of", { n: n0(hm.homes) })],
+           [jcT("met_pen_pct"), pct(hm.penetration_pct)],
+           [jcT("met_pen_accounts"), n0(hm.accounts)]], "metPen") +
     '<p class="help">' + esc(jcT("met_total_note")) + '</p>';
   return html + care(arr(d.communities).map(function(c){
     var h = jcObj(c.homes) || {};
@@ -53,14 +62,13 @@ function activeUsers(d){
   var html = '<h2 class="group">' + esc(jcT("met_g_active")) + '</h2>';
   if (!a.length) return html + '<p class="help" id="metActiveNone">' + esc(jcT("met_none")) + '</p>';
   var last = a[a.length - 1];
-  html += jcFactsHtml([[jcT("met_act_day"), n0(last.dau)], [jcT("met_act_week"), n0(last.wau)],
-                       [jcT("met_act_month"), n0(last.mau)]], "metActive") +
+  html += boxes([[jcT("met_act_day"), n0(last.dau)], [jcT("met_act_week"), n0(last.wau)],
+                 [jcT("met_act_month"), n0(last.mau)]], "metActive") +
     '<p class="help">' + esc(jcFmt("met_act_asof", { d: jcDayText(last.day) })) + '</p>';
   var weeks = [];
   for (var i = a.length - 1; i >= 0 && weeks.length < 12; i -= 7) weeks.push(a[i]);
-  html += '<h2 class="group">' + esc(jcT("met_act_weeks")) + '</h2>' +
-    care(weeks.map(function(r){ return row(jcDayText(r.day), jcFmt("met_act_week_row", { w: n0(r.wau), m: n0(r.mau) })); }));
-  return html;
+  return html + fold("metWeeks", "met_act_weeks",
+    care(weeks.map(function(r){ return row(jcDayText(r.day), jcFmt("met_act_week_row", { w: n0(r.wau), m: n0(r.mau) })); })));
 }
 
 function retention(d){
@@ -70,7 +78,7 @@ function retention(d){
     (byMonth[r.month] = byMonth[r.month] || {})[r.month_n] = r;
   });
   var months = Object.keys(byMonth).sort();
-  var html = '<h2 class="group">' + esc(jcT("met_g_ret")) + '</h2><p class="help">' + esc(jcT("met_ret_help")) + '</p>';
+  var html = '<p class="help">' + esc(jcT("met_ret_help")) + '</p>';
   if (!months.length) return html + '<p class="help" id="metRetNone">' + esc(jcT("met_ret_none")) + '</p>';
   return html + care(months.map(function(m){
     var cells = byMonth[m], size = cells[0] ? num(cells[0].size) : null;
@@ -83,7 +91,7 @@ function retention(d){
 
 function funnel(d){
   var f = arr(d.total.funnel).filter(function(r){ return jcIsDate(r.month); }).sort(function(x, y){ return x.month < y.month ? -1 : 1; });
-  var html = '<h2 class="group">' + esc(jcT("met_g_funnel")) + '</h2><p class="help">' + esc(jcT("met_f_help")) + '</p>';
+  var html = '<p class="help">' + esc(jcT("met_f_help")) + '</p>';
   if (!f.length) return html + '<p class="help" id="metFunnelNone">' + esc(jcT("met_none")) + '</p>';
   return html + care(f.map(function(r){
     var inst = num(r.installed_views), br = num(r.browser_views);
@@ -97,7 +105,7 @@ function funnel(d){
 
 function sources(d){
   var s = jcObj(d.total.sources) || {};
-  var html = '<h2 class="group">' + esc(jcT("met_g_src")) + '</h2><p class="help">' + esc(jcT("met_s_help")) + '</p>' +
+  var html = '<p class="help">' + esc(jcT("met_s_help")) + '</p>' +
     jcFactsHtml([[jcT("met_s_invite"), n0(num(s.invite) === null ? 0 : s.invite)],
                  [jcT("met_s_whatsapp"), n0(num(s.whatsapp) === null ? 0 : s.whatsapp)],
                  [jcT("met_s_direct"), n0(num(s.direct) === null ? 0 : s.direct)]], "metSources");
@@ -119,7 +127,7 @@ var MODULE_LINES = [
   ["invites", "met_m_invites", function(m){ return { o: n0(m.open), c: n0(m.created_24h), u: n0(m.used_24h) }; }]
 ];
 function modules(d){
-  var html = '<h2 class="group">' + esc(jcT("met_g_mod")) + '</h2><p class="help">' + esc(jcT("met_m_help")) + '</p>';
+  var html = '<p class="help">' + esc(jcT("met_m_help")) + '</p>';
   return html + care(arr(d.communities).map(function(c){
     var mods = jcObj(c.modules) || {};
     var lines = MODULE_LINES.filter(function(l){ return jcObj(mods[l[0]]); }).map(function(l){
@@ -153,9 +161,13 @@ function draw(){
   } catch(e){}   /* an odd time zone from the config must not blank the screen */
   html += '<p class="sub">' + esc(jcFmt("met_updated", { t: gen })) + '</p>' +
     '<div class="row"><button class="btn ghost" type="button" id="metRefresh">' + esc(jcT("met_refresh")) + '</button></div>' +
-    penetration(data) + activeUsers(data) + retention(data) + funnel(data) + sources(data) + modules(data);
+    penetration(data) + activeUsers(data) + fold("metRet", "met_g_ret", retention(data)) + fold("metFunnel", "met_g_funnel", funnel(data)) +
+    fold("metSrc", "met_g_src", sources(data)) + fold("metMod", "met_g_mod", modules(data));
   el("view").innerHTML = html;
   jcOn("metRefresh", load);
+  Array.prototype.forEach.call(document.querySelectorAll("#view .metfold"), function(d){
+    d.addEventListener("toggle", function(){ opened[d.id] = d.open; });
+  });
 }
 
 function paint(){

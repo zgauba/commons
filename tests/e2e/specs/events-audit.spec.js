@@ -157,7 +157,8 @@ test("Organizer Tools: an ended event says when it closes automatically", async 
   await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
   await page.goto("admin/?show=all");
-  await expect(page.locator('li[data-event="test-event"] small')).toContainText(/Ended · closes automatically 7 Nov\D+10:50/);   // engines word the date slightly differently
+  await expect(page.locator('li[data-event="test-event"] .chip')).toHaveText(["Ended"]);
+  await expect(page.locator('li[data-event="test-event"] small')).toContainText(/^Closes automatically 7 Nov\D+10:50/);   // engines word the date slightly differently
 });
 
 test("App Health: 'ended — closes automatically' and 'couldn't close' notices name the event, not a home", async ({ page }) => {
@@ -318,7 +319,7 @@ test("Organizer Tools uses the server's close time when it sends one", async ({ 
   await stubBackend(page, { rpc: ab.rpc });
   await signIn(page);
   await page.goto("admin/?show=all");
-  await expect(page.locator('li[data-event="test-event"] small')).toContainText(/closes automatically 8 Nov\D+13:00/);
+  await expect(page.locator('li[data-event="test-event"] small')).toContainText(/^Closes automatically 8 Nov\D+13:00/);
 });
 
 test("publishing with a start but no end warns what that means; clearing a live event's end asks first", async ({ page }) => {

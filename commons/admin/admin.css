@@ -125,8 +125,20 @@ label.check span b{display:block}
 /* R4b-1b — Courts */
 .ctlist li.retired{background:var(--jc-bg)}
 .ctchips{display:flex; flex-wrap:wrap; gap:4px; margin-top:4px}
-/* a draft = residents can't see it (Zee 2026-11-11): warn amber, the brand's "needs a step" signal */
-li[data-event] .chip.draft{display:table; margin:3px 0 2px}
+/* an event's status, as labels under its line (RB3-i). A draft = residents can't see it (Zee 2026-11-11): warn amber, "needs a step" */
+.evstate{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+/* Platform Metrics: three number boxes in a row, the big number, what it is out of, then its name (design.md "Number boxes") */
+.numboxes{display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin:0; max-width:600px}
+.numboxes > div{display:flex; flex-direction:column; gap:4px; background:var(--jc-surface); border:1px solid var(--jc-line);
+  border-radius:var(--jc-radius); padding:12px 10px}
+.numboxes dd{margin:0; font-size:24px; font-weight:800; line-height:1.15}
+.numboxes dt{order:1; color:var(--jc-muted); font-size:13px; line-height:1.3}   /* read first, drawn last */
+.numboxes .of{color:var(--jc-muted); font-size:13px; font-weight:700; line-height:1.3; margin-top:-3px}
+@media (max-width:359px){ .numboxes{gap:6px} .numboxes > div{padding:10px 7px} .numboxes dd{font-size:21px} .numboxes :is(dt, .of){font-size:12px} }
+/* its folded sections, a line between each */
+.metfold{border-top:1px solid var(--jc-line)}
+.metfold[open]{padding-bottom:14px}
+.numboxes + .help, .numboxes + .help + *, .metfold .help + *, .metfold * + .help{margin-top:10px}   /* nothing touches */
 .notice.draftnote{border-color:var(--jc-warn); color:var(--jc-warn)}
 #ctStateNote{margin-bottom:12px}
 #ctForm .row label{flex:1 1 0}

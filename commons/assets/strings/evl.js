@@ -10,7 +10,14 @@ Object.assign(JC_STRINGS.en, {
     evl_kind_market: "Stalls with numbered spots.",
     evl_kind_yard_sale: "What's on sale at each.",
     evl_kind_holiday_lights: "Each decorated home is a stop.",
-    evl_past: "Past Events ({n})"
+    evl_past: "Past Events ({n})",
+    /* RB3-i: an event's status in Organizer Tools, as labels (evl_st_soon_d and evl_st_closes: words in the line) */
+    evl_st_live: "Live",
+    evl_st_open: "Sign-ups open",
+    evl_st_paused: "Sign-ups paused",
+    evl_st_soon_d: "Residents see it, sign-ups not open yet",
+    evl_st_ended: "Ended",
+    evl_st_closes: "Closes automatically {t}"
 });
 Object.assign(JC_STRINGS.ar, {
     evl_kinds: "أنواع الفعاليات",
@@ -20,5 +27,11 @@ Object.assign(JC_STRINGS.ar, {
     evl_kind_market: "أكشاك بأرقام.",
     evl_kind_yard_sale: "ماذا يُعرض في كل منزل.",
     evl_kind_holiday_lights: "كل منزل مزيَّن محطة.",
-    evl_past: "الفعاليات السابقة ({n})"
+    evl_past: "الفعاليات السابقة ({n})",
+    evl_st_live: "منشورة",
+    evl_st_open: "التسجيل مفتوح",
+    evl_st_paused: "التسجيل متوقف",
+    evl_st_soon_d: "يراها السكان، والتسجيل لم يُفتح بعد",
+    evl_st_ended: "انتهت",
+    evl_st_closes: "تُغلق تلقائيًا {t}"
 });

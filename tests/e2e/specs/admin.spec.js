@@ -8,6 +8,7 @@ async function unlock(page, code) {
   await page.locator("#code").fill(code);
   await page.locator("#go").click();
 }
+const { SCREENS, drawScreen } = require("./theme-screens");
 const lastCall = (calls, name) => calls.filter((c) => c.name === name).pop();
 
 test("lock: a wrong code says so; the community admin code opens the list (drafts included, Codes on its own screen)", async ({ page }) => {
@@ -21,8 +22,19 @@ test("lock: a wrong code says so; the community admin code opens the list (draft
   await unlock(page, "COMMUNITY-1");
   await expect(page.locator(".sub")).toHaveText("Unlocked: Community admin");
   await expect(page.locator('li[data-event="national-day-2026"] .chip.draft')).toHaveText("Draft — only organizers can see it");
-  await expect(page.locator('li[data-event="test-event"] small')).toContainText("Live · sign-ups open");
-  await expect(page.locator('li[data-event="halloween-2026"] small')).toContainText("Closed");
+  // RB3-i: the status is labels under the line, never tappable; Sign-Ups is outlined like Edit, and only a draft's Publish and New Event are filled
+  const live = page.locator('li[data-event="test-event"]');
+  await expect(live.locator(".chip")).toHaveText(["Live", "Sign-ups open"]);
+  await expect(live.locator("small")).toHaveText(/^4 Nov\D+08:40 · 3 homes$/);
+  await expect(live.locator(":is(a, button) .chip, .chip :is(a, button), .chip[data-act]")).toHaveCount(0);
+  expect(await live.evaluate((li) => [...li.querySelectorAll("b, small, .chip, [data-act]")].map((n) => n.dataset.act || (n.matches(".chip") ? "label" : n.tagName))))
+    .toEqual(["B", "SMALL", "label", "label", "signups", "edit", "pause", "close", "admins"]);
+  await expect(page.locator('li[data-event="halloween-2026"] .chip')).toHaveText(["Closed"]);
+  const look = (sel) => page.locator(sel).evaluate((n) => { const s = getComputedStyle(n); return [s.backgroundColor, s.borderTopWidth, s.borderTopColor, s.color].join(" "); });
+  const edit = await look('li[data-event="test-event"] [data-act="edit"]');
+  expect(edit).toContain("rgba(0, 0, 0, 0) 1px");
+  expect(await look('li[data-event="test-event"] [data-act="signups"]')).toBe(edit);
+  for (const filled of ["#newEv", 'li[data-event="national-day-2026"] [data-act="publish"]']) expect(await look(filled)).not.toContain("rgba(0, 0, 0, 0)");
   await expect(page.locator("[data-rotate]")).toHaveCount(0);                 // codes live on their own screen
   expect(calls.filter((c) => c.name === "jc_hit_v2").map((c) => c.args.p_page)).toContain("admin");
 });
@@ -964,7 +976,8 @@ test("coming soon: a one-place draft with no place goes on the list; opening sig
   await row.locator('[data-act="announce"]').click();
   expect(asked).toContain("Everything saved so far");
   await expect(page.locator("#msg")).toHaveText("On the list as coming soon. Open sign-ups when it's ready.");
-  await expect(row.locator("small")).toContainText("Coming Soon — residents see it, sign-ups not open yet");
+  await expect(row.locator(".chip")).toHaveText(["Coming Soon"]);
+  await expect(row.locator("small")).toHaveText(/^Residents see it, sign-ups not open yet · /);
   expect(calls.filter((c) => c.name === "jc_admin_event_announce").pop().args).toEqual({ p_event: "99999999-9999-4999-8999-999999999999" });
   await row.locator('[data-act="open"]').click();
   await expect(page.locator("#msg")).toHaveText("Before you can open sign-ups, add: Place name (English), Pin on the map. Tap Edit to finish it.");
@@ -982,7 +995,26 @@ test("coming soon: a one-place draft with no place goes on the list; opening sig
   await page.reload();
   await page.locator('li[data-event="fair"] [data-act="open"]').click();
   await expect(page.locator("#msg")).toHaveText("Sign-ups are open.");
-  await expect(page.locator('li[data-event="fair"] small')).toContainText("Live · sign-ups open");
+  await expect(page.locator('li[data-event="fair"] .chip')).toHaveText(["Live", "Sign-ups open"]);
+});
+
+// RB3-i row 1: all six states, from the screen list's own events, in both languages; [labels with their colour, how the line starts]
+const STATES = {
+  en: { "national-day-2026": ["draft: Draft — only organizers can see it", /^2 Dec/], "spring-fair": ["warn: Coming Soon", /^Residents see it, sign-ups not open yet · 1 Mar/],
+    "test-event": ["good: Live|Sign-ups open", /^4 Nov/], "long-name": ["good: Live|warn: Sign-ups paused", /^at The shaded lawn/],
+    quiz: ["Ended", /^Closes automatically 8 Nov\D+13:00 · 5 Nov/], "halloween-2026": ["Closed", /^31 Oct/] },
+  ar: { "national-day-2026": ["draft: مسودة — يراها المنظمون فقط", /^2 ديسمبر/], "spring-fair": ["warn: قريباً", /^يراها السكان، والتسجيل لم يُفتح بعد · 1 مارس/],
+    "test-event": ["good: منشورة|التسجيل مفتوح", /^4 نوفمبر/], "long-name": ["good: منشورة|warn: التسجيل متوقف", /^في المساحة المظللة/],
+    quiz: ["انتهت", /^تُغلق تلقائيًا 8 نوفمبر/], "halloween-2026": ["مغلقة", /^31 أكتوبر/] },
+};
+for (const lang of ["en", "ar"]) test("an event's status is labels, all six states (" + lang + ")", async ({ page }) => {
+  await drawScreen(page, expect, stubBackend, SCREENS.find((r) => r[0] === "organizer-states"), { lang });
+  await expect(page.locator("li[data-event]")).toHaveCount(6);
+  for (const [slug, [labels, line]] of Object.entries(STATES[lang])) {
+    const row = page.locator(`li[data-event="${slug}"]`);
+    expect(await row.locator(".chip").evaluateAll((all) => all.map((n) => (n.classList[1] ? n.classList[1] + ": " : "") + n.textContent).join("|")), slug).toBe(labels);
+    await expect(row.locator("small")).toHaveText(line);
+  }
 });
 
 test("coming soon: event admins can't announce, but can open sign-ups on an announced event", async ({ page }) => {
@@ -1010,7 +1042,8 @@ test("back to coming soon: offered on a published event nobody has joined; refus
   page.once("dialog", (d) => { asked = d.message(); d.accept(); });
   await row.locator('[data-act="announce"]').click();
   expect(asked).toContain("back to coming soon");
-  await expect(row.locator("small")).toContainText("Coming Soon — residents see it");
+  await expect(row.locator(".chip")).toHaveText(["Coming Soon"]);
+  await expect(row.locator("small")).toContainText("Residents see it");
   await expect(row.locator('[data-act="announce"]')).toHaveCount(0);
   await expect(row.locator('[data-act="open"]')).toHaveCount(1);
   // someone joined meanwhile (another organizer's screen): the server says why
