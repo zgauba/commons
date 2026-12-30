@@ -731,7 +731,9 @@ jcHit("landing");
     hubHome = s.me.home;
     hubMe = s.me;
     newRoles = rolesFrom(s.me);
+    var joined = !!cfgReads[hubCommunity];    /* a read this one only joined and that fails gets its own second try */
     return (cfgs[hubCommunity] ? Promise.resolve() : loadConfig(hubCommunity))
+      .then(function(){ if (joined && !cfgs[hubCommunity]) return loadConfig(hubCommunity); })
       .then(function(){
         /* AG-1: a role just given by email is said here first: this visit skips the start page */
         var go = newRoles.length ? null : startPage(s.me);

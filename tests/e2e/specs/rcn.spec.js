@@ -316,8 +316,13 @@ test("row 11: consent absent or { needed: false, upcoming: null }: no hop, no no
   for (const path of ["", "events/", "home/"]) expect(seen["absent"][path].filter((n) => n === "jc_me_get"), path || "landing").toHaveLength(1);
 });
 
-// DSR: Commons home shares a settings read that is still running, and only that one. Each wait ends on the page's own state.
-for (const [label, first, reads] of [["still running when the account answers: one read", "held", 1], ["failed before the account answers: asked again", "failed", 2]]) {
+// DSR: Commons home shares a settings read that is still running, and only that one. Each wait ends on the page's own state;
+// the Events tile proves the home is drawn from the community's settings (without them it is Coming Soon, not a link).
+for (const [label, how, reads] of [
+  ["still running when the account answers: one read", "held", 1],
+  ["still running when the account answers, then failed: asked again", "held, failed", 2],
+  ["failed before the account answers: asked again", "failed", 2],
+]) {
   test("DSR: the settings read " + label, async ({ page }) => {
     let release, n = 0, on = false;
     const held = new Promise((r) => { release = r; });
@@ -325,20 +330,19 @@ for (const [label, first, reads] of [["still running when the account answers: o
     const config = b.rpc.jc_config_get, me = b.rpc.jc_me_get;
     b.rpc.jc_config_get = async (a, c) => {
       if (!on || ++n > 1) return config(a, c);
-      if (first === "failed") return { status: 500, body: { message: "upstream request failed" } };
-      await held;
-      return config(a, c);
+      if (how !== "failed") await held;
+      return how === "held" ? config(a, c) : { status: 500, body: { message: "upstream request failed" } };
     };
-    b.rpc.jc_me_get = async (a, c) => { if (on && first === "failed") await held; return me(a, c); };
+    b.rpc.jc_me_get = async (a, c) => { if (on && how === "failed") await held; return me(a, c); };
     await stubBackend(page, { rpc: b.rpc });
     await signIn(page);
     await expect(page.locator("#hub")).toBeVisible();
     await settle(page);
     on = true;
     await page.goto("./");
-    await page.waitForFunction(first === "held" ? () => !!JC_ME : () => configFailed);
+    await page.waitForFunction(how === "failed" ? () => configFailed : () => !!JC_ME);
     release();
-    await expect(page.locator("#hub")).toBeVisible();
+    await expect(page.locator('#tiles a[href="events/"]')).toBeVisible();
     await settle(page);
     expect(n).toBe(reads);
   });
