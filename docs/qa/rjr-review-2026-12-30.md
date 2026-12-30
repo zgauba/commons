@@ -76,7 +76,6 @@ The one line of structure the migration changes is this function's fingerprint.
 
 ## Not proved here
 - The message on the screen (row 1): no app file changed; `home.spec.js` runs on GitHub.
-- Supabase's advisors were not run after the apply. The comparison shows no change in functions, permissions or tables other than this body.
 
 ## Findings
 Three reviews of `8f1e2d42`: database, security and code. Each found 0 critical, 0 high and 0 medium. What they raised below that:
@@ -113,6 +112,8 @@ After, 07:03 UTC: function `6db7f57b83477281a62dd7dbadab4404`; history row for `
 COMPARISON PASS: 2338 items the same, 26 known differences, 0 unexplained
 ```
 
+Supabase's advisors after the apply: nothing about this function. Security: the same five kinds as in the manifest, with its counts of callable functions (5 signed out, 205 signed in). Performance: information only (foreign keys without an index, unused indexes).
+
 ## Shared changes
 Zeeshan, 2026-12-30, by question box, for this change and Community Cats together: "Yes to both (Recommended)". Applied on this branch.
 
@@ -121,3 +122,24 @@ A database-only PR doesn't start them, so they were started by hand on `e309f351
 
 ## Evaluator
 Round 1 (interim) on `e309f351`: 10 pass, 0 fail; row 1 waited for the final round, rows 12 and 13 for the apply. It ran its own rehearsal (8,371 checks) and repeated the two-session cases with its own script, with the same results.
+
+Round 2 (final) on `90ee0946`: nothing failed. Evidence shortened by the builder; verdicts unchanged.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 to 6 | One request, one notice; the second link unused; only the same person and home; after a decline; a place comes free | PASS | `s90`, 21 checks; today's function fails J04; browser run 52696858172 |
+| 7 | Two accepts at once; an approval at once | PASS | Its own two real sessions, both cases, both functions |
+| 8 to 10 | Admin notifications; Approve and Decline; everything else as before | PASS | `s90`; `s1`, `s68`, `s84`, `00_grants` unchanged; whole suite |
+| 11 | Rehearsal and undo | PASS | Its own rehearsal, 8,371 checks; the undo restores the earlier function |
+| 12, 13 | Live just before and straight after the apply | HUMAN | The builder's record above; its rules bar it from signing in to live |
+
+PASS 11 · FAIL 0 · DEFERRED 0 · HUMAN 2 · CI-LATER 0 → NOT READY (Zeeshan's word closes the two)
+
+Its two notes are closed: the manifest's Database line now names RJR, and the advisors have run.
+
+## Merge evidence
+Merges on Zeeshan's word only. After the evaluator's round only this review and one manifest line changed.
+
+TIER: 3
+EVALUATOR: NOT READY head=90ee09468327ad4778ffbcb68a3af238b8894a97 contract=3063fbd8
+CODE-REVIEW: critical=0 high=0 head=77ff96f1e74bca8496342988aff13aec330c1d96
