@@ -199,11 +199,11 @@ test("row 11: ?view=consent with nothing to agree to (agreed in another tab) goe
   await expect(page).toHaveURL(/\/commons\/events\/$/);
 });
 
-test("row 8: the Privacy Policy, Terms and Help open without a hop; every other app page hops to the screen", async ({ page }) => {
+test("row 8: the Privacy Policy, Terms, Email and Help open without a hop; every other app page hops to the screen", async ({ page }) => {
   await setup(page, { consent: OWED });
   await signIn(page);
   await expect(page.locator("h1")).toHaveText(T.en.title);
-  for (const p of ["legal/privacy/", "legal/terms/", "help/", "help/getting-started/"]) {
+  for (const p of ["legal/privacy/", "legal/terms/", "email/", "help/", "help/getting-started/"]) {
     await page.goto(p);
     await settle(page);
     await expect(page, p).toHaveURL(new RegExp("/commons/" + p.replace(/\//g, "\\/") + "$"));

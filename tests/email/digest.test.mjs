@@ -214,10 +214,11 @@ test("row 9: every link opens a page that exists, the one the phone notification
   }
   for (const k of ["A", "B", "D"]) {
     const e = email(READERS[k]), own = links(e.html).filter((l) => l.includes(CODE));
-    assert.deepEqual(own, ["-lang", ...(READERS[k].how === "daily" ? ["-weekly"] : []), "-stop"].map((x) => "https://commons.ae/email/#" + CODE + x));
+    assert.deepEqual(own, ["lang", ...(READERS[k].how === "daily" ? ["weekly"] : []), "stop"].map((x) => `https://commons.ae/email/#${CODE}-${x}-${READERS[k].lang}-${READERS[k].how}`));
     for (const part of [e.html, e.text]) assert.equal(part.split(CODE).length - 1, own.length);
     assert.ok(!e.x.subject.includes(CODE));
   }
+  assert.ok(existsSync(new URL("commons/email/index.html", ROOT)));
   assert.ok(readFileSync(new URL("commons/home/home.js", ROOT), "utf8").includes("^#(bar|notifications|"));       // Choose What's In It
 });
 

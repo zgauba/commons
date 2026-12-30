@@ -165,6 +165,9 @@ const MORE = [
   ["metrics", "admin/metrics/", true, "#view", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc), null, true],
   ["help-article", "help/events/", false, "main", () => config(ALL), null, true],
   ["terms", "legal/terms/", false, "main", () => ({})],
+  // DIG-b2: the page speaks the link's language, not the phone's; the longest button on top
+  ["email", (lang) => "email/#" + "0".repeat(32) + "-weekly-" + lang + "-daily", false, "#emAsk", () => ({})],
+  ["email-dead", "email/", false, "#emDead", () => ({})],
 ];
 const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|your-home|set-pin)/;
 
@@ -176,7 +179,7 @@ async function drawScreen(page, expect, stubBackend, row, { lang = "en", light =
   await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
   if (light) await T.goLight(page);
   if (member) await B.signIn(page);
-  await page.goto(url);
+  await page.goto(typeof url === "function" ? url(lang) : url);
   await expect(page.locator(ready).first()).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", lang);
   if (act) await act(page);
