@@ -4,11 +4,15 @@
 .status{font-size:13.5px; margin:0; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
 .status.ok{color:var(--jc-good)}
 .share{display:flex; flex-direction:column; gap:8px}
-.share .btn{flex:1 1 auto}
+.share .btn{flex:1 1 calc(50% - 4px); min-width:max-content}   /* equal widths; two that don't fit side by side go one under the other */
 .btn.wide{width:100%}
 /* Remove sits apart from Save, at the bottom of the Edit form */
 
 #ptPhotoIn:focus-visible + #ptPhotoPick{outline:2px solid var(--jc-accent); outline-offset:2px}
+
+/* RB3-f — Missing Now: the photo set in from the card's edge; where it was last seen reads in the normal text colour */
+#ptMissing .ptph.tile{align-self:flex-start; margin-block:12px; margin-inline-start:12px; border-radius:12px}
+.ptcard .meta.lastseen{color:var(--jc-ink)}
 
 /* pet page: header, alarm, then the About · Sightings tabs */
 #ptPage > h2.group:first-child{margin-top:0}

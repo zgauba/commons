@@ -163,7 +163,7 @@ function pv2AgeText(v){
   return n === 0 ? jcT("pt2_about_new") : pv2N("pt2_about_y", n);
 }
 function pv2SexText(v){ return v.sex === "unknown" && v.sterilised === "unknown" ? "" : jcT("pt2_sx_" + v.sex + "_" + v.sterilised); }
-/* the About tab's new rows, before Lives at; a row with nothing isn't shown */
+/* the About tab's new rows, before Wanderer and Microchipped; a row with nothing isn't shown */
 function pv2Facts(p){
   var v = pv2Of(p), r = [];
   if (v.breed) r.push(["pt2_f_breed", v.breed]);
@@ -507,12 +507,11 @@ function show(name){
   jcPetPhotoFill();
 }
 
-function chips(p, noMissing){      /* noMissing: the pet page — its alarm says "missing" and holds the Good to know chips */
+function chips(p, page){      /* page: the pet page — every Good to know chip, except while missing (its alarm holds them) */
   var c = [];
-  if (p.missing === true && !noMissing) c.push('<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>');
   /* PV2c: Good to know (amber, Wanderer included unless missing). A list card shows 2, then "+N" */
-  var g = noMissing && p.missing === true ? [] : pv2GoodChips(p);
-  if (!noMissing && g.length > 2) g = g.slice(0, 2).concat(['<span class="chip">' + esc(jcFmt("pt2_more", { n: g.length - 2 })) + '</span>']);
+  var g = page && p.missing === true ? [] : pv2GoodChips(p);
+  if (!page && g.length > 2) g = g.slice(0, 2).concat(['<span class="chip">' + esc(jcFmt("pt2_more", { n: g.length - 2 })) + '</span>']);
   c = c.concat(g);
   if (p.mine === true) c.push('<span class="chip">' + esc(jcT("pt_mine_chip")) + '</span>');
   return c.join("");
@@ -521,13 +520,17 @@ function chips(p, noMissing){      /* noMissing: the pet page — its alarm says
    the button. Missing pets: full-width cards on top (photo beside the text, the last-seen line). */
 function card(p){
   var where = homeText(p.home);
-  var miss = p.missing === true, out = seenOut(p);
+  var miss = p.missing === true, out = seenOut(p), labels = chips(p), breed = pv2Of(p).breed;
+  /* missing: kind, breed and home on one line of text, then where it was last seen (RB3-f) */
+  var about = miss ? [speciesText(p), breed || (where ? "" : kindText()), where].filter(Boolean).join(" · ")
+                   : speciesText(p) + " · " + (breed || kindText());   /* "Dog · Saluki" (PV2c) */
   return jcCardHtml({ missing: miss, liAttrs: 'data-pet="' + esc(p.id) + '"', btnAttrs: 'data-open="' + esc(p.id) + '"',
-    photoHtml: jcPetPhotoHtml(p, 34, "tile"), name: p.name, linesHtml: [
-      jcMetaHtml(speciesText(p) + " · " + (pv2Of(p).breed || kindText(p)), "", true),   /* "Dog · Saluki" (PV2c) */
-      where && jcMetaHtml(where, "where", true),
-      chips(p) && '<span class="head">' + chips(p) + '</span>',
-      miss && p.last_seen_note && jcMetaHtml(jcFmt("pt_last_seen", { t: p.last_seen_note }), "", true),
+    photoHtml: jcPetPhotoHtml(p, 34, "tile"), name: p.name,
+    nameChipHtml: miss && '<span class="chip miss">' + esc(jcT("pt_missing_chip")) + '</span>', linesHtml: [
+      jcMetaHtml(about, "", true),
+      !miss && where && jcMetaHtml(where, "where", true),
+      miss && p.last_seen_note && jcMetaHtml(jcFmt("pt_last_seen", { t: p.last_seen_note }), "lastseen", true),
+      labels && '<span class="head">' + labels + '</span>',
       /* amber, not red: a heads-up for the household, nothing has changed state (plan R5b-2b-2a) */
       out && jcMetaHtml(jcFmt("pt_seen_out", { t: out }), "seenout") ] });
 }
@@ -620,11 +623,11 @@ var VIEWS = {
     if (tabs.indexOf(petTab) < 0) petTab = tabs[0];
     /* header: photo, name, species · kind, badges; the missing alarm (with the owner's "is back home") on every tab */
     /* compact: photo beside the name, so the tabs stay on the first screen */
-    var badges = chips(p, true, true);
+    var badges = chips(p, true);
     h += jcHeroHtml({ photoHtml: jcPetPhotoHtml(p, 34, "tile", { view: true }), name: p.name,
       /* pets / community admins: the way into Organizer Tools → Pets, as on a court's page (R5d-1) */
       afterNameHtml: canAdmin() ? '<a class="lang adminbtn" id="ptAdmin" href="../admin/?tab=pets&pet=' + encodeURIComponent(p.id) + '">' + esc(jcT("ev_admin")) + '</a>' : '',
-      meta: speciesText(p) + " · " + kindText(p), chipsHtml: badges });
+      meta: speciesText(p) + " · " + (homeText(p.home) || kindText()), chipsHtml: badges });
     if (p.missing === true) {
       h += jcAlarmHtml("ptAlarm", jcFmt("pt_missing_since", { n: p.name, d: when(p.missing_since) }),
         (p.last_seen_note ? '<p dir="auto">' + esc(jcFmt("pt_last_seen", { t: p.last_seen_note })) + '</p>' : '') +
@@ -634,6 +637,9 @@ var VIEWS = {
           esc(jcFmt("pt_found", { n: p.name })) + '</button></div>' : ''));
     }
     h += seenOutHtml(p);
+    /* missing: helping find it is the page's main job, so the report button is above the tabs, on every one (RB3-f);
+       its form opens on Sightings */
+    if (p.missing === true && canReport(p) && sheet !== "sight") h += '<button class="btn wide" type="button" id="ptSight">' + esc(jcFmt("pt_sight", { n: p.name })) + '</button>';
     if (tabs.length > 1) h += jcTabsHtml("ptpg-", tabs, petTab, function(t){
       var n = t === "sightings" ? sightList(p).length : 0;
       return jcT("pt_tab_" + t) + (n ? " (" + n + ")" : "");
@@ -642,7 +648,6 @@ var VIEWS = {
     var body = '';
     if (petTab === "about") {
       var facts = pv2Facts(p);
-      if (hObj(p.home)) facts.push(['pt_lives', homeText(p.home)]);
       if (p.wanderer === true && p.missing !== true) facts.push(['pt_wanderer', jcT("pt_wanderer_help")]);   /* never while missing (PV2c) */
       facts.push(['pt_chip', jcT(p.microchipped === true ? "pt_yes" : "pt_no_or_unknown")]);
       if (p.description) body += '<p class="desc" dir="auto" id="ptDesc">' + esc(p.description) + '</p>';
@@ -692,8 +697,8 @@ function sightHtml(p){
   if (sheet !== "sight") {
     /* UI review P4: a pet at home just reported — said, not offered again this visit (a missing pet: report again) */
     if (outAlone(p) && sent !== null) return '<p class="help" id="ptSightDone">' + esc(jcT("pt_out_reported")) + '</p>';
-    /* UI review P2: helping find a missing pet is the module's main job — the filled button; at home, outlined */
-    return '<div class="acts"><button class="btn' + (p.missing === true ? '' : ' ghost') + '" type="button" id="ptSight">' + esc(title) + '</button></div>';
+    if (p.missing === true) return '';                  /* its button is above the tabs */
+    return '<div class="acts"><button class="btn ghost" type="button" id="ptSight">' + esc(title) + '</button></div>';
   }
   var s = sight || { note: "", lat: null, lng: null };
   return '<div class="panel" id="ptSightForm"><b>' + esc(title) + '</b>' +
@@ -811,7 +816,9 @@ function wirePet(){
     }, function(code){ if (code === "NOT_FOUND") { backToList("NOT_FOUND"); return true; } return false; });
   });
   /* a sighting */
-  on("ptSight", function(){ sheet = "sight"; sight = { note: "", lat: null, lng: null }; draw(); var t = el("ptSightNote"); if (t) t.focus(); });
+  on("ptSight", function(){
+    if (petTab !== "sightings") { petTab = "sightings"; setUrl(petQuery(p.id)); }
+    sheet = "sight"; sight = { note: "", lat: null, lng: null }; draw(); var t = el("ptSightNote"); if (t) t.focus(); });
   var sn = el("ptSightNote"); if (sn) sn.addEventListener("input", function(){ sight.note = sn.value; });
   /* Add Location Pin: the pin map opens; the phone's location (a fresh fix, never an old one) only moves it */
   on("ptPosAdd", function(){
