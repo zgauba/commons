@@ -85,6 +85,15 @@ const SCREENS = [
 const press = (...sels) => async (page) => { for (const x of sels) await page.locator(x).first().click(); };
 const market = (opts) => () => marketBackend(Object.assign({ borrow: true, listings: MK_ROWS.concat(MK_OWN).map((l) => Object.assign({}, l)) }, opts)).rpc;
 const noHome = (me) => () => ({ jc_me_get: (a, c) => (c.signedIn ? ok(me) : raise("NOT_SIGNED_IN")) });
+// Sign-up (RB3-h2): a server with a push key, so Stay in the loop is a step (4 in all), and all of Jubail's villages, their long names too
+const signUp = (me) => () => Object.assign(noHome(me)(), { jc_push_status: () => ok({ public_key: "BKey", this_device: false, devices: 0, kinds: [] }),
+  jc_config_get: () => ok(Object.assign({}, CONFIG, { villages: B.H26_CONFIG.villages })), jc_home_pin_set: () => ok(MEMBER) });
+// press, wait for what must come, then the page's end: a whole-page picture draws the bottom bar there, over nothing
+const toEnd = (shows, ...sels) => async (page) => {
+  await press(...sels)(page);
+  await page.locator(shows).waitFor();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+};
 // My Home (RB3-h1): a long email; a full household with a long home, long names and two events; a home without a pin
 const HOME_LONG = Object.assign({}, MEMBER.home, { type: "apartment", building: "Building 12", number: "1204", members: [
   { you: true, name: "Alexandria Montgomery-Fitzgerald", joined_at: "x" }, { you: false, name: "Mohammed Abdulrahman Al Mansoori", joined_at: "x" },
@@ -132,8 +141,15 @@ const MORE = [
   ["home-quiet", "", true, "#fyEmpty", () => Object.assign(B.hubBackend({ scopes: ["bookings"] }).rpc, config(["events"])), null, true],
   ["join", "account/?view=join", false, "#code", () => ({})],
   ["sign-in-error", "account/", false, "#email", () => ({}), press("#go")],
-  ["your-home", "home/", true, "#form .villages", noHome(MEMBER_NO_HOME)],
-  ["set-pin", "home/?view=pin", true, ".pinmap .ring", noHome(MEMBER_NO_PIN)],
+  // sign-up (RB3-h2): its four steps, an apartment, an error, the invite question; then the same form for a home that is there already
+  ["create-account", "account/?view=join", false, "#code", () => ({}), async (page) => { await page.locator("#code").fill("ABCD-EFGH-JK"); await toEnd("#dname", "#go")(page); }, true],
+  ["your-home", "home/", true, "#form .villages", signUp(MEMBER_NO_HOME), toEnd("#go"), true],
+  ["your-home-apartment", "home/", true, "#form .villages", signUp(MEMBER_NO_HOME), toEnd("#building", '[data-village="seef-al-jubail"]', '[data-type="apartment"]'), true],
+  ["your-home-error", "home/", true, "#form .villages", signUp(MEMBER_NO_HOME), toEnd("#msg.err", "#go"), true],
+  ["your-home-details", "home/", true, "#toEdit", signUp(MEMBER), toEnd("#back", "#toEdit"), true],
+  ["set-pin", "home/?view=pin", true, ".pinmap .ring", signUp(MEMBER_NO_PIN), toEnd("#savePin"), true],
+  ["invite-question", "home/?invite=TOKEN_abcdefghijklmnop", true, "#inviteYes", signUp(MEMBER_NO_HOME), toEnd("#inviteNo"), true],
+  ["stay-in-the-loop", "home/?view=pin", true, "#savePin", signUp(MEMBER_NO_PIN), toEnd("#loop", "#savePin"), true],
   ["my-home-account", "home/?tab=account", true, '[role="tabpanel"]', () => Object.assign(events(), config(["events"]), noHome(LONG_EMAIL)()), null, true],
   ["my-home-full", "home/", true, "#history a", myHome(Object.assign({}, MEMBER, { home: HOME_LONG })), null, true],
   ["my-home-no-pin", "home/?invite=TOKEN_abcdefghijklmnop", true, "#inviteYes", joinNoPin, press("#cnsHome", "#inviteYes", "#view .status.warn"), true],
@@ -185,7 +201,7 @@ const MORE = [
   ["email", (lang) => "email/#" + "0".repeat(32) + "-weekly-" + lang + "-daily", false, "#emAsk", () => ({})],
   ["email-dead", "email/", false, "#emDead", () => ({})],
 ];
-const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|your-home|set-pin|my-home-(account|full|no-pin))/;
+const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|your-home|set-pin|invite-question|stay-in-the-loop|my-home-(account|full|no-pin))/;
 
 // draw one row: the stubs, the language, signed in or not, then whatever it presses
 async function drawScreen(page, expect, stubBackend, row, { lang = "en", light = false } = {}) {

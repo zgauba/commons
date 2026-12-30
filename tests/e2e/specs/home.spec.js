@@ -41,6 +41,17 @@ function homeBackend(start) {
   };
 }
 
+// Your Home's choices that wear the ring: 2 px in the accent colour, all round (RB3-h2)
+const ringed = (page, choices) => page.evaluate((sel) => {
+  const probe = document.body.appendChild(document.createElement("i")); probe.style.color = "var(--jc-accent)";
+  const green = getComputedStyle(probe).color; probe.remove();
+  return [...document.querySelectorAll(sel)].filter((b) => {
+    const s = getComputedStyle(b), inner = s.boxShadow.startsWith(green + " 0px 0px 0px ") && s.boxShadow.endsWith("inset") ? parseFloat(s.boxShadow.split(" 0px 0px 0px ")[1]) : 0;
+    return ["Top", "Right", "Bottom", "Left"].every((e) => s["border" + e + "Color"] === green && parseFloat(s["border" + e + "Width"]) + inner === 2);
+  }).map((b) => b.dataset.village || b.dataset.type);
+}, choices);
+const pressed = (page, choices) => page.locator(choices + '[aria-pressed="true"]');
+
 test("new member: landing sends them to claim; claim → pin (no skip) → My Home", async ({ page }) => {
   const hb = homeBackend(MEMBER_NO_HOME);
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
@@ -49,8 +60,19 @@ test("new member: landing sends them to claim; claim → pin (no skip) → My Ho
   // upcoming villages can't be chosen
   await expect(page.locator('[data-village="bada-al-jubail"]')).toBeDisabled();
   await expect(page.locator('[data-village="bada-al-jubail"] small')).toHaveText("Coming Late 2027");
+  // … and say why in words that can be read: not faded, on a tile without a fill (RB3-h2; the contrast: theme-colours.spec.js)
+  expect(await page.locator('[data-village="bada-al-jubail"]').evaluate((b) => { const s = getComputedStyle(b); return [s.opacity, s.backgroundColor]; })).toEqual(["1", "rgba(0, 0, 0, 0)"]);
+  // the names are bold, the second name stays; one village at a time wears the ring
+  await expect(page.locator('[data-village="ain-al-maha"] small')).toHaveText("عين المها");
+  expect(await page.locator("[data-village] b").evaluateAll((all) => all.map((b) => b.textContent + " " + getComputedStyle(b).fontWeight))).toEqual(["Ain Al Maha 700", "Bada Al Jubail 700", "Seef Al Jubail 700"]);
+  expect(await ringed(page, "[data-village], [data-type]")).toEqual([]);
+  await page.locator('[data-village="seef-al-jubail"]').click();
   await page.locator('[data-village="ain-al-maha"]').click();
   await page.locator('[data-type="villa"]').click();
+  await expect(pressed(page, "[data-village]")).toHaveText(["Ain Al Mahaعين المها"]);
+  await expect(pressed(page, "[data-type]")).toHaveText(["Villa"]);
+  expect(await ringed(page, "[data-village], [data-type]")).toEqual(["ain-al-maha", "villa"]);
+  await expect(page.locator(".opts [data-type]")).toHaveText(["Villa", "Townhouse", "Apartment"]);   // the app's shared choice buttons
   await expect(page.locator("#bldWrap")).toBeHidden();
   await page.locator("#number").fill("12");
   await page.locator("#cnsHome").check();   // CNS: the required home-location box
@@ -71,7 +93,9 @@ test("apartment: building field appears and is sent; label adapts", async ({ pag
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
   await signIn(page, /\/commons\/home\/$/);
   await page.locator('[data-village="seef-al-jubail"]').click();
+  await page.locator('[data-type="villa"]').click();
   await page.locator('[data-type="apartment"]').click();
+  expect(await ringed(page, "[data-type]")).toEqual(["apartment"]);
   await expect(page.locator("#numLabel")).toHaveText("Apartment number");
   await page.locator("#building").fill("B2");
   await page.locator("#number").fill("304");
@@ -376,6 +400,8 @@ test("Fix House Details: Cancel beside Save (no Back link); Cancel goes back wit
   await page.goto("home/");
   await page.locator("#toEdit").click();
   await expect(page.locator("h1")).toHaveText("Fix Your House Details");
+  expect(await ringed(page, "[data-village], [data-type]")).toEqual(["ain-al-maha", "villa"]);   // today's values (RB3-h2)
+  await expect(page.locator("#villageMissing, .stepbar")).toHaveCount(0);                      // both at sign-up only
   await expect(page.locator(".links")).toHaveCount(0);
   await expect(page.locator("#back")).toHaveText("Cancel");
   await expect(page.locator("#back")).toHaveClass(/\bbtn\b.*\bghost\b/);

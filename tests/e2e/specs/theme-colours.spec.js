@@ -20,13 +20,16 @@ function tokens(selector) {
 }
 const LIGHT_SEL = CSS.match(/(\[data-theme="light"\]:not\([^)]*\)[^{}]*)\{/)[1].trim();   // every page but a night event's, and every event card (LGT-b)
 const DARK = tokens(":root"), LIGHT = Object.assign({}, DARK, tokens(LIGHT_SEL));
-// the two colours a rule sets, read from the stylesheet that sets them
+// the colours a rule sets, read from the stylesheet that sets them
 function pair(file, selector) {
   const css = fs.readFileSync(path.join(ROOT, file), "utf8"), at = css.indexOf(selector + "{");
   const body = css.slice(at, css.indexOf("}", at)), use = (prop) => (body.match(new RegExp("[{; ]" + prop + ":\\s*var\\(--jc-([\\w-]+)\\)")) || [])[1];
-  return { back: use("background"), front: use("color") };
+  return { back: use("background"), front: use("color"), edge: use("border-color") };
 }
 const DONE = pair("events/events.css", '.tog button[data-live="done"][aria-pressed="true"]');
+// Your Home: a village's tile, the ring round the chosen one, one that isn't ready (no fill: on the card); the step bar's parts (RB3-h2)
+const TILE = pair("home/home.css", ".choice"), RING = pair("home/home.css", '.choice[aria-pressed="true"]'), LATER = pair("home/home.css", ".choice[disabled]"), WHY = pair("home/home.css", ".choice small");
+const PART = pair("assets/app.css", ".stepbar i"), DONE_PART = pair("assets/app.css", ".stepbar i.on");
 const rgb = (hex) => hex && [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const lum = (c) => c.map((v) => v / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)))
   .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
@@ -52,6 +55,9 @@ for (const [mode, t] of [["dark", DARK], ["light", LIGHT]]) {
     low.length = 0;
     for (const k of ["accent", "danger", "mine"]) need(`text on ${k}`, rgb(t[k + "-ink"]), rgb(t[k]), 4.5);
     need("the pressed done button", rgb(t[DONE.front]), rgb(t[DONE.back]), 4.5);
+    for (const s of [TILE.back, "surface"]) need(`the chosen village's ring on ${s}`, rgb(t[RING.edge]), rgb(t[s]), 3);
+    for (const [what, k] of [["name", LATER.front], ["reason", WHY.front]]) need(`the ${what} of a village that isn't ready`, rgb(t[k]), rgb(t.surface), 4.5);
+    for (const [what, k] of [["the page", "bg"], ["a part to come", PART.back]]) need(`a filled part of the step bar against ${what}`, rgb(t[DONE_PART.back]), rgb(t[k]), 3);
     // slots.css li.slot-mine; dark has always been 4.44, it may not get worse
     need('faint on a "yours" slot', rgb(t.faint), mix(rgb(t.mine), rgb(t.surface), 0.12), mode === "dark" ? 4.43 : 4.5);
     for (const k of ["info", "mine", "me", "mark-dot"]) for (const s of SURFACES) need(`${k} on ${s}`, rgb(t[k]), rgb(t[s]), 3);

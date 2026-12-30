@@ -13,6 +13,20 @@ const step = (page) => page.locator("#sgnStep");
 const h1 = (page) => page.locator("h1");
 const TOKEN = "abcdefghijklmnop1234";
 
+// the step bar under the line, as it is seen from left to right: # a filled part, - one still to come (RB3-h2)
+async function bar(page, seen) {
+  const got = await page.evaluate(() => {
+    const box = document.querySelector("#sgnStep + .stepbar"), parts = box ? [...box.children].map((i) => ({ at: i.getBoundingClientRect(), fill: getComputedStyle(i).backgroundColor })) : [];
+    const colour = (name) => { const n = document.body.appendChild(document.createElement("i")); n.style.color = `var(${name})`; const c = getComputedStyle(n).color; n.remove(); return c; };
+    const on = colour("--jc-accent"), off = colour("--jc-line");
+    parts.sort((a, b) => a.at.left - b.at.left);
+    return { seen: parts.map((p) => (p.fill === on ? "#" : p.fill === off ? "-" : "?")).join(""), hidden: box && box.getAttribute("aria-hidden"),
+      even: parts.every((p) => p.at.height === 4 && p.at.top === parts[0].at.top && Math.abs(p.at.width - parts[0].at.width) < 1 && p.at.width > 20) };
+  });
+  expect(got).toEqual({ seen, hidden: "true", even: true });
+}
+const noBar = (page) => expect(page.locator(".stepbar")).toHaveCount(0);
+
 async function signIn(page, next) {
   await page.goto("account/" + (next ? "?next=" + encodeURIComponent(next) : ""));
   await page.locator("#email").fill("a@example.com");
@@ -23,8 +37,12 @@ async function signIn(page, next) {
 // ---------- row 1: the order, with the counter on each screen ----------
 test("row 1: account (1 of 4) → Your Home (2 of 4) → Pin (3 of 4) → Stay in the loop (4 of 4) → the Commons home", async ({ page }) => {
   await sgnBackend(page, {}, { ua: ANDROID });
+  await page.goto("account/?view=join");
+  await expect(page.locator("#code")).toBeVisible();
+  await noBar(page);                                                         // the code screen is not counted
   await toAccountStep(page);
   await expect(step(page)).toHaveText("Step 1 of 4");
+  await bar(page, "#---");
   await page.locator("#cnsJoin").check();
   await page.locator("#go").click();
   // straight on to Your Home: never Stay in the loop before it
@@ -32,16 +50,20 @@ test("row 1: account (1 of 4) → Your Home (2 of 4) → Pin (3 of 4) → Stay i
   await expect(h1(page)).toHaveText("Your Home");
   await expect(page.locator("#loop")).toHaveCount(0);
   await expect(step(page)).toHaveText("Step 2 of 4 — village, type, number");
+  await bar(page, "##--");
   await claimHome(page);
   await expect(h1(page)).toHaveText("Pin Your Home");
   await expect(step(page)).toHaveText("Step 3 of 4 — your home on the map");
+  await bar(page, "###-");
   await savePin(page);
   await expect(h1(page)).toHaveText("Stay in the loop");
   await expect(step(page)).toHaveText("Step 4 of 4");
+  await bar(page, "####");
   await expect(page.locator("#loopOn")).toBeVisible();
   await page.locator("#loopLater").click();
   await atCommonsHome(page);                                                 // FRM-d row 10: sign-up ends on the Commons home
   await expect(step(page)).toHaveCount(0);
+  await noBar(page);
 });
 
 test("row 1: Arabic counters on all four screens, right-to-left", async ({ page }) => {
@@ -49,14 +71,18 @@ test("row 1: Arabic counters on all four screens, right-to-left", async ({ page 
   await toAccountStep(page);
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await expect(step(page)).toHaveText("الخطوة 1 من 4");
+  await bar(page, "---#");
   await page.locator("#cnsJoin").check();
   await page.locator("#go").click();
   await expect(step(page)).toHaveText("الخطوة 2 من 4 — القرية والنوع والرقم");
+  await bar(page, "--##");
   await claimHome(page);
   await expect(step(page)).toHaveText("الخطوة 3 من 4 — منزلك على الخريطة");
+  await bar(page, "-###");
   await savePin(page);
   await expect(h1(page)).toHaveText("ابقَ على اطلاع");
   await expect(step(page)).toHaveText("الخطوة 4 من 4");
+  await bar(page, "####");
 });
 
 // ---------- row 2: step 4 has no "See the steps" link; shown once ----------
@@ -72,7 +98,9 @@ test("row 2: step 4 has no See the steps link (iPhone Safari), and changing a pi
   await page.locator("#loopLater").click();
   await atCommonsHome(page);                                                 // FRM-d row 10
   await page.goto("home/?view=pin");                                         // move an existing pin
+  await expect(h1(page)).toHaveText("Pin Your Home");
   await expect(step(page)).toHaveCount(0);
+  await noBar(page);
   await savePin(page);
   await expect(page.locator(".homehead")).toBeVisible();
   await expect(page.locator("#loop")).toHaveCount(0);
@@ -87,8 +115,10 @@ for (const [what, back, dev] of [
     await sgnBackend(page, back, dev);
     await createAccount(page);
     await expect(step(page)).toHaveText("Step 2 of 3 — village, type, number");
+    await bar(page, "##-");
     await claimHome(page);
     await expect(step(page)).toHaveText("Step 3 of 3 — your home on the map");
+    await bar(page, "###");
     await savePin(page);
     await atCommonsHome(page);                                               // FRM-d row 10
     await expect(page.locator("#loop")).toHaveCount(0);
@@ -147,14 +177,17 @@ test("row 4c: an invitee: account 1 of 3 → Join this home? 2 of 3 → step 4 3
   await sgnBackend(page, {}, { ua: ANDROID });
   await toAccountStep(page, "../home/?invite=" + TOKEN);
   await expect(step(page)).toHaveText("Step 1 of 3");
+  await bar(page, "#--");
   await page.locator("#cnsJoin").check();
   await page.locator("#go").click();
   await expect(h1(page)).toHaveText("Household Invite");
   await expect(step(page)).toHaveText("Step 2 of 3");
+  await bar(page, "##-");
   await page.locator("#cnsHome").check();
   await page.locator("#inviteYes").click();
   await expect(h1(page)).toHaveText("Stay in the loop");
   await expect(step(page)).toHaveText("Step 3 of 3");
+  await bar(page, "###");
   await page.locator("#loopLater").click();
   await expect(page).toHaveURL(/tab=household/);
   await expect(page.locator("#msg")).toHaveText("You've joined Villa 12.");
@@ -167,6 +200,7 @@ test("row 4c: an invitee who says Not Now → Your Home 2 of 4", async ({ page }
   await page.locator("#inviteNo").click();
   await expect(h1(page)).toHaveText("Your Home");
   await expect(step(page)).toHaveText("Step 2 of 4 — village, type, number");
+  await bar(page, "##--");
 });
 
 test("row 4d: an existing member with a pinned home signs in: no counter, no step 4", async ({ page }) => {

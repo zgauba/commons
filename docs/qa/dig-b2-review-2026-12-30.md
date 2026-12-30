@@ -148,6 +148,9 @@ In `docs/qa/dig-b2/`: `390-` and `320-`, `dark-` and `light-`, `en` and `ar`, ei
 
 The last code review, read at `f0bf82ab` and again at `806f0c8e`: 0 critical, 0 high. After the final check only this file changed.
 
+## The live page (row 16), 2026-12-30, 11:40 to 11:43 UTC
+Merged as #272 (`2ac7a8ce`) on Zeeshan's "Accept and merge (Recommended)", which also accepted rows 12 to 15. The four files under `commons/email/` on commons.ae are the same as in the merge. With a made-up code, in English and Arabic: no call before the press, one call after it (200), and "This link no longer works" (`dig-b2/live-en.jpg`, `dig-b2/live-ar.jpg`). Counts unchanged: held, 0 communities on, 0 readers.
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=806f0c8e2d40b0f68c3c4598eedc74d4f50728db contract=408dede3

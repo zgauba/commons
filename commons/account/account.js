@@ -116,7 +116,7 @@ var VIEWS = {
     if (!joinCode) return show("code");
     el("view").innerHTML =
       '<h1>' + esc(jcT("join_account_title")) + '</h1>' +
-      '<p class="sub" id="sgnStep">' + esc(jcFmt("sgn_step", { n: 1, t: stepTotal() })) + '</p>' +
+      '<p class="sub" id="sgnStep">' + esc(jcFmt("sgn_step", { n: 1, t: stepTotal() })) + '</p>' + jcStepBar(1, stepTotal()) +
       '<form class="panel" id="form" novalidate>' +
         field("email", "acct_email", "email", "email", true) +
         field("password", "acct_password_new", "password", "new-password", true) +

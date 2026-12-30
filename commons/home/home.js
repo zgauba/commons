@@ -397,19 +397,15 @@ function claimForm(editing){
           var other = jcLang() === "ar" ? v.en : v.ar;
           var open = v.status === "delivered";
           return '<button type="button" class="choice" data-village="' + esc(v.key) + '"' +
-            (open ? '' : ' disabled') + ' aria-pressed="' + (claimSel.village === v.key) + '">' + esc(name) +
+            (open ? '' : ' disabled') + ' aria-pressed="' + (claimSel.village === v.key) + '"><b>' + esc(name) + '</b>' +
             '<small>' + esc(open ? (other || "") : jcFmt("claim_upcoming", { d: v.delivery || "" })) + '</small></button>';
         }).join("") +
       '</div>' +
       /* FBR: a village missing from the list goes to the person who runs Commons as Something's Wrong (sign-up only) */
-      (editing ? '' : '<div class="row"><button class="btn ghost" type="button" id="villageMissing">' + esc(jcT("fbr_village_missing")) + '</button></div>') +
+      (editing ? '' : '<button class="btn quiet" type="button" id="villageMissing">' + esc(jcT("fbr_village_missing")) + '</button>') +
       '</fieldset>' +
-      '<fieldset><legend>' + esc(jcT("claim_type")) + '</legend><div class="seg">' +
-        ["villa", "townhouse", "apartment"].map(function(t){
-          return '<button type="button" class="choice" data-type="' + t + '" aria-pressed="' + (claimSel.type === t) + '">' +
-            esc(jcT("type_" + t)) + '</button>';
-        }).join("") +
-      '</div></fieldset>' +
+      jcPillsHtml({ legend: jcT("claim_type"), attr: "data-type", pressed: claimSel.type,
+        items: ["villa", "townhouse", "apartment"].map(function(t){ return { value: t, text: jcT("type_" + t) }; }) }) +
       '<label id="bldWrap"' + (claimSel.type === "apartment" ? '' : ' hidden') + '>' + esc(jcT("claim_building")) +
         '<input id="building" type="text" maxlength="20" autocomplete="off"></label>' +
       '<label><span id="numLabel">' + esc(jcT(claimSel.type === "apartment" ? "claim_number_apt" : "claim_number")) + '</span>' +
@@ -864,7 +860,7 @@ function doAccept(token){
 
 /* ---------- SGN: the sign-up steps on this page ---------- */
 function obTotal(){ return (onboard.invite ? 3 : 4) - (onboard.skip ? 1 : 0); }
-function obStep(key, n){ return '<p class="sub" id="sgnStep">' + esc(jcFmt(key, { n: n, t: obTotal() })) + '</p>'; }
+function obStep(key, n){ return '<p class="sub" id="sgnStep">' + esc(jcFmt(key, { n: n, t: obTotal() })) + '</p>' + jcStepBar(n, obTotal()); }
 /* this device's push status, once, before the first onboarding screen (cfgRead: the config read in flight, or null =
    use cfg). Never fails: an unreadable status still shows step 4, without Turn On (AHS row 4). */
 function obPlan(cfgRead){
