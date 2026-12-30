@@ -507,6 +507,15 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | Markup | `jcRichToolbar(textarea, preview)` + `jcRich(src)` (`rich.js`); `.rich`, `.richpreview` |
 | Use / Don't | Event descriptions. Stored as plain markers, rendered by `jcRich` |
 
+### Info list, page and editor (CC-8b)
+| | |
+|---|---|
+| Status | **Shared** (`assets/info-pages.js` to read, `assets/info-editor.js` to write). Used by The Community → Info and Organizer Tools → Community → Info |
+| Markup | List: `jcInfoRowsHtml(pages)`, rows as `a.setrow`. Page: `jcInfoPageHtml(p, whenKey, cfg)`. Editor: `jcInfoEditor(o)`, then `jcInfoEdList()` · `jcInfoEdPage()` · `jcInfoEdPin()` from the page's own views |
+| Variants / states | The editor takes its server calls, view names, titles, rights check and map from `o` (listed at the top of the file) |
+| Wiring | After a page is drawn: `jcInfoFillRows(p)` fills the rows' text and buttons. A click on `[data-page]` is the page's own to handle |
+| Use / Don't | Pages of text with rows of Call, Email, Link or Directions. One editor per page: it keeps a single state |
+
 ---
 
 ## 6. Maps
