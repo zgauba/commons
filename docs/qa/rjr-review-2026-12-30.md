@@ -1,5 +1,5 @@
 # RJR review: asking twice to join the same full home (2026-12-30)
-Contract: `docs/plans/RJR-contract.md`. Tier 3 (data, a migration): database, security and code review. Not live.
+Contract: `docs/plans/RJR-contract.md`. Tier 3 (data, a migration): database, security and code review. Live since 2026-12-30.
 
 ## What it changes
 One function body, `jc_private.jc_invite_accept_core`, in two places, both after the home is locked:
@@ -76,7 +76,7 @@ The one line of structure the migration changes is this function's fingerprint.
 
 ## Not proved here
 - The message on the screen (row 1): no app file changed; `home.spec.js` runs on GitHub.
-- Rows 12 and 13: read on live just before and straight after the apply.
+- Supabase's advisors were not run after the apply. The comparison shows no change in functions, permissions or tables other than this body.
 
 ## Findings
 Three reviews of `8f1e2d42`: database, security and code. Each found 0 critical, 0 high and 0 medium. What they raised below that:
@@ -102,3 +102,22 @@ Head `77ff96f1`, read only: 0 critical, 0 high, 0 medium, 3 low. Approved.
 | J17 reads the function's text, so a check disabled in some other way (a block comment, `if false`) would still pass | Accepted: one test transaction can't show two sessions; the behaviour is proved by the two real sessions above |
 | J20 doesn't check the answer when the earlier link is first opened | Accepted: J03 checks the answer to a repeat |
 | The roadmap line on the wrong advice was called older than this change; in the simultaneous case this change is what makes the message appear | Reworded in `RJR-shared-changes.md` |
+
+## Live apply, 2026-12-30 (rows 12 and 13)
+Before, 07:03 UTC, read only: function `9b7f5a41f4db17e635d62de5a3aab0c8`; 0 waiting requests, 0 doubled, 0 full homes; no history row; `compare_live.sh --without` this migration: `COMPARISON PASS: 2338 items the same, 26 known differences, 0 unexplained`.
+
+Applied once with `build_apply.sh`, one transaction with its history row, no error.
+
+After, 07:03 UTC: function `6db7f57b83477281a62dd7dbadab4404`; history row for `20261230140000` there and the newest; still 0 waiting, 0 doubled, 0 full homes; 103 migration files.
+```
+COMPARISON PASS: 2338 items the same, 26 known differences, 0 unexplained
+```
+
+## Shared changes
+Zeeshan, 2026-12-30, by question box, for this change and Community Cats together: "Yes to both (Recommended)". Applied on this branch.
+
+## Browser tests
+A database-only PR doesn't start them, so they were started by hand on `e309f351`: run 52696858172, success, Chromium and WebKit. Later commits on the branch change only `docs/`.
+
+## Evaluator
+Round 1 (interim) on `e309f351`: 10 pass, 0 fail; row 1 waited for the final round, rows 12 and 13 for the apply. It ran its own rehearsal (8,371 checks) and repeated the two-session cases with its own script, with the same results.

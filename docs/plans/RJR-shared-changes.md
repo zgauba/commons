@@ -1,5 +1,5 @@
 # RJR: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: proposed 2026-12-30. Documentation only; applied at integration. No protected code file changes, and `tests/sql/00_grants.test.sql` needs no line (no new function, same permissions).
+Status: reviewed by Zeeshan and applied 2026-12-30. Documentation only; applied at integration. No protected code file changes, and `tests/sql/00_grants.test.sql` needs no line (no new function, same permissions).
 
 ## A1: `docs/plans/ROADMAP.md`, "Repeated requests to join the same full home"
 | Before | After |
