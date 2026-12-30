@@ -230,7 +230,7 @@ test("payload: the owner reads why Resend refused, and 'on hold' only while ever
   }
   digestSays([digestItem({ what: "reports", n: 3 })], "The digest needs a look: 3 spam reports.", `${LOOK[1]}: بلاغات عن بريد مزعج (3).`);
   digestSays([digestItem({ what: "bounces", n: 3 })], "The digest needs a look: 3 emails that came back.", `${LOOK[1]}: رسائل لم تصل (3).`);
-  digestSays([digestItem({ what: "code_report", n: 2 })], "The digest needs a look: codes are stopped, 2 people reported one as spam.", `${LOOK[1]}: أُوقف إرسال الرموز بسبب بلاغات عن بريد مزعج (2).`);
+  digestSays([digestItem({ what: "code_report", n: 2 })], "The digest needs a look: codes are stopped, 2 accounts reported one as spam.", `${LOOK[1]}: أُوقف إرسال الرموز، عدد الحسابات التي أبلغت عن بريد مزعج: 2.`);
   // the reports are gone from the record by now: no made-up number
   for (const n of [undefined, null, 0, 1, "x"]) digestSays([digestItem({ what: "reports", n, holds: true })], "The digest needs a look: everyone is on hold after spam reports.");
 });
@@ -239,6 +239,13 @@ test("payload: several alarms: a hold first, then the most serious", () => {
   digestSays([digestItem(...three)], "The digest needs a look: everyone is on hold after 4 emails that came back. And 2 more to look at.", `${LOOK[1]}: أُوقف البريد عن الجميع بسبب رسائل لم تصل (4). وأمور أخرى للمراجعة: 2.`);
   digestSays([digestItem({ what: "reports", n: 2 }, { what: "refused", why: "key", holds: true })], "The digest needs a look: Resend refused us (the key) and everyone is on hold. And 1 more to look at.");
   digestSays([digestItem({ what: "readers" }, { what: "codes" })], "The digest needs a look: codes are stopped, too many came back. And 1 more to look at.");
+});
+test("payload: alarms that the number already covers aren't counted again; two of a kind without a number are", () => {
+  const two = [{ what: "code_report", n: 2 }, { what: "code_report", n: 2 }], said = "The digest needs a look: codes are stopped, 2 accounts reported one as spam.";
+  digestSays([digestItem(...two)], said, `${LOOK[1]}: أُوقف إرسال الرموز، عدد الحسابات التي أبلغت عن بريد مزعج: 2.`);
+  digestSays([digestItem(two[0], { what: "code_lost" }, two[1], { what: "some_future_alarm" })], said + " And 2 more to look at.");
+  digestSays([digestItem({ what: "code_account" }, { what: "code_account" })], "The digest needs a look: an account gets no more codes, two came back. And 1 more to look at.");
+  digestSays([digestItem({ what: "code_report", n: 1 }, { what: "code_report", n: 1 })], "The digest needs a look: a code was reported as spam, no codes for 24 hours. And 1 more to look at.");
 });
 test("DIG-b3: an alarm is a notification of its own: a missing pet or a parcel beside it keeps its words, and each row its own outcome", async () => {
   const vapid = await vapidPair(), dev = await devicePair(), got = [], reports = [];

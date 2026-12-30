@@ -110,7 +110,7 @@ const TEXT = {
       reports: (n, held) => (held ? "everyone is on hold after " : "") + (n > 1 ? n + " spam reports" : "spam reports"),
       bounces: (n, held) => (held ? "everyone is on hold after " : "") + (n > 1 ? n + " emails that came back" : "emails that came back"),
       refused: (_n, held, why) => `Resend refused us (${({ key: "the key", limit: "the contact limit", domain: "the domain", closed: "the account is closed" } as Record<string, string>)[why] ?? "no reason given"})` + (held ? " and everyone is on hold" : ""),
-      code_report: (n) => n > 1 ? `codes are stopped, ${n} people reported one as spam` : "a code was reported as spam, no codes for 24 hours",
+      code_report: (n) => n > 1 ? `codes are stopped, ${n} accounts reported one as spam` : "a code was reported as spam, no codes for 24 hours",
       codes: "codes are stopped, too many came back",
       code_account: "an account gets no more codes, two came back",
       no_run: "readers were due this morning and nothing was sent",
@@ -173,7 +173,7 @@ const TEXT = {
       reports: (n, held) => (held ? "أُوقف البريد عن الجميع بسبب بلاغات عن بريد مزعج" : "بلاغات عن بريد مزعج") + (n > 1 ? ` (${n})` : ""),
       bounces: (n, held) => (held ? "أُوقف البريد عن الجميع بسبب رسائل لم تصل" : "رسائل لم تصل") + (n > 1 ? ` (${n})` : ""),
       refused: (_n, held, why) => `رفض Resend طلباتنا (${({ key: "المفتاح", limit: "حد جهات الاتصال", domain: "النطاق", closed: "الحساب مغلق" } as Record<string, string>)[why] ?? "دون ذكر السبب"})` + (held ? " وأُوقف البريد عن الجميع" : ""),
-      code_report: (n) => n > 1 ? `أُوقف إرسال الرموز بسبب بلاغات عن بريد مزعج (${n})` : "أُبلغ عن أحد الرموز كبريد مزعج، فأُوقف إرسال الرموز 24 ساعة",
+      code_report: (n) => n > 1 ? `أُوقف إرسال الرموز، عدد الحسابات التي أبلغت عن بريد مزعج: ${n}` : "أُبلغ عن أحد الرموز كبريد مزعج، فأُوقف إرسال الرموز 24 ساعة",
       codes: "أُوقف إرسال الرموز، فقد تعذّر وصول عدد كبير منها",
       code_account: "لن يحصل أحد الحسابات على رموز أخرى، فقد تعذّر وصول رمزين",
       no_run: "كان هناك قراء بانتظار البريد هذا الصباح ولم يُرسل شيء",
@@ -221,7 +221,9 @@ function digestAlarm(alarms: Alarm[], t: typeof TEXT.en | typeof TEXT.ar): Paylo
   const words = known.length ? t.alarms[known[0].what] : null;
   const first = typeof words === "function" ? words(Math.floor(Number(known[0].n) || 0), known[0].holds === true, known[0].why ?? "") : words;
   const body = [t.digest + (first ? ": " + first : "") + "."];
-  if (first && alarms.length > 1) body.push(t.digest_more.replace("{n}", String(alarms.length - 1)));
+  // a number in the words covers every alarm of that kind; without one, each is something more to look at
+  const more = alarms.length - (Number(known[0]?.n) > 1 ? known.filter((a) => a.what === known[0].what).length : 1);
+  if (first && more > 0) body.push(t.digest_more.replace("{n}", String(more)));
   return { title: t.brand, body: body.join(" "), url: "/admin/?open=health", tag: "digest_alarm" };
 }
 
