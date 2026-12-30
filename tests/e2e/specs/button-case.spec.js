@@ -92,7 +92,7 @@ test("every English button label is Title Case", { tag: "@nobrowser" }, () => {
 // docs/plans/OLB-contract.md rows 5 and 6. A button may carry smaller text under its name (small, .meta, a kind's
 // description): that may wrap, the name may not.
 const buttonFaults = (width) => {
-  const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo, #ptSight";   // a cat's or pet's name, a listing's title, an organizer's own answer: may end in "…", never spill
+  const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo, #ptSight bdi";   // a cat's or pet's name, a listing's title, an organizer's own answer: may end in "…", never spill
   const DETAIL = "small, .meta, .xrow > div > span, .chip, .pushcount", faults = [];
   for (const b of document.querySelectorAll("button, a.btn, a.mini, a.lang, a.go, label.btn, #tabbar a, a.setrow")) {
     if (!b.checkVisibility({ visibilityProperty: true })) continue;
@@ -101,14 +101,16 @@ const buttonFaults = (width) => {
       const n = walk.currentNode, el = n.parentElement;
       if (!n.data.trim() || el.closest(DETAIL)) continue;
       const r = document.createRange(); r.selectNodeContents(n);
-      const rects = [...r.getClientRects()].filter((c) => c.width > 1), say = (why) => faults.push(`${width}px "${n.data.trim()}" ${why}`);
+      const typed = el.closest(TYPED) && getComputedStyle(el).textOverflow === "ellipsis", seen = el.getBoundingClientRect();
+      const rects = [...r.getClientRects()].filter((c) => c.width > 1)                 // a typed name ending in "…": only the part that shows
+        .map((c) => typed ? { left: Math.max(c.left, seen.left), right: Math.min(c.right, seen.right), top: c.top, bottom: c.bottom, height: c.height } : c), say = (why) => faults.push(`${width}px "${n.data.trim()}" ${why}`);
       for (const [t, others] of texts) if (rects.some((c) => others.some((o) => Math.min(c.right, o.right) - Math.max(c.left, o.left) > 1 && Math.min(c.bottom, o.bottom) - Math.max(c.top, o.top) > 4)))
         say(`is on top of "${t}"`);
       texts.push([n.data.trim(), rects]);
       if (rects.some((c) => Math.abs(c.top - rects[0].top) > c.height * 0.6)) say("breaks");
       if (getComputedStyle(el).whiteSpace !== "nowrap") say("may break: no nowrap");
-      if (el.closest(TYPED) && getComputedStyle(el).textOverflow === "ellipsis") {
-        const at = el.getBoundingClientRect();
+      if (typed) {
+        const at = seen;
         if (at.left < box.left - 0.1 || at.right > box.right + 0.1 || box.right > width || box.left < 0) say("runs out of its button");
         continue;
       }

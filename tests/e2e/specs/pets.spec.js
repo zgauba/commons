@@ -44,11 +44,12 @@ test("module off: the kill switch — a notice, no pets RPC, no Pets in the bar,
 });
 
 test("Pets tab: owned pets only, missing on top, the server's (nearest-first) order kept, species / wanderer chips", async ({ page }) => {
-  const b = backend({ serverOrder: true, extra: [{ id: ID(7), kind: "owned", species: "bird", name: "Kiwi", home: { id: "h9", village: "ain-al-maha", building: "B2", number: "304", noHome: true } }] });
+  const b = backend({ serverOrder: true, extra: [{ id: ID(7), kind: "owned", species: "bird", name: "Kiwi", home: { id: "h9", village: "ain-al-maha", building: "B2", number: "304", noHome: true } },
+    { id: ID(8), kind: "owned", species: "rabbit", name: "Sir Barkington of Jubail the Third", home: { noHome: true }, missing: true, missing_since: "2026-11-10T15:00:00Z" }] });
   const { calls } = await open(page, b);
   await expect(page.locator('[role="tab"]')).toHaveText(["Pets", "My Pets"]);          // CC-7c: no Strays tab
   await expect(page.locator("#pttab-pets")).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#ptMissing li")).toHaveCount(2);                          // Luna + Ginger (a neighbour's)
+  await expect(page.locator("#ptMissing li")).toHaveCount(3);                          // Luna, Ginger (a neighbour's), and one with a long name and no home sent
   const luna = page.locator(`#ptMissing [data-pet="${ID(2)}"]`);
   // RB3-f: kind and home on one line of text, then where it was last seen in the normal text colour
   await expect(luna.locator(".meta")).toHaveText(["Cat · Home 40 · Seef Al Jubail", "Last seen: Near the beach park"]);
@@ -62,6 +63,13 @@ test("Pets tab: owned pets only, missing on top, the server's (nearest-first) or
   });
   expect(at).toEqual({ beside: true, gap: [14, 14], below: true, photo: [104, 104] });       // 12 px inside the 2 px outline
   await expect(page.locator("#ptMissing .ptcard").first()).toHaveCSS("border", "2px solid rgb(239, 123, 123)");   // the thick outline stays, in the full red (RB3-a)
+  // a long name: the label goes under it, whole and inside the card; no home sent: no stray dot
+  const long = page.locator(`#ptMissing [data-pet="${ID(8)}"]`);
+  await expect(long.locator(".meta")).toHaveText(["Rabbit · Pet"]);
+  expect(await long.evaluate((li) => {
+    const card = li.querySelector(".ptcard").getBoundingClientRect(), b = li.querySelector("b").getBoundingClientRect(), chip = li.querySelector(".chip.miss"), c = chip.getBoundingClientRect();
+    return c.top >= b.bottom && c.left > card.left && c.right < card.right && chip.scrollWidth <= chip.clientWidth;
+  })).toBe(true);
   expect(lastCall(calls, "jc_pets_list").args).toEqual({ p_filter: "all" });
   // owned only, in the order the server sent (nearest my home pin) — not re-sorted A–Z; no strays here
   await expect(page.locator("#ptList b")).toHaveText(["Rex", "Mochi", "Kiwi"]);
@@ -78,7 +86,7 @@ test("Pets tab: owned pets only, missing on top, the server's (nearest-first) or
     await page.locator("#ptF-" + f).click();
     await expect(page.locator("#ptF-" + f)).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#ptList b")).toHaveText(names);
-    await expect(page.locator("#ptMissing li")).toHaveCount(2);            // missing stays on top under every filter
+    await expect(page.locator("#ptMissing li")).toHaveCount(3);            // missing stays on top under every filter
   }
   await expect(page.locator('#tabbar a[data-tab="pets"]')).toHaveAttribute("aria-current", "page");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/pt-list.png", fullPage: true });
@@ -303,6 +311,8 @@ test.describe("a sighting", () => {
       const need = Math.max(...[...row.children].map((b) => { const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width + 14; }));
       return { equal: Math.abs(g.width - o.width) < 1, beside: g.top < o.bottom && o.top < g.bottom, fits: need <= half, stacked: g.bottom <= o.top };
     });
+    await expect(page.locator("#ptWaAny")).toHaveCSS("font-size", "14px");      // with these, both fit on an iPhone (its own font; GitHub's is wider)
+    await expect(page.locator("#ptWaAny")).toHaveCSS("padding-left", "6px");
     const wide = await pair();
     expect(wide).toEqual({ equal: true, beside: wide.fits, fits: wide.fits, stacked: !wide.fits });
     await page.setViewportSize({ width: 320, height: 664 });
@@ -489,6 +499,7 @@ test("missing switch: one call (no show-home step — HH); the alarm is up; Foun
   await expect(page.locator("#msg")).toHaveText("Mochi is now listed as missing. Share the alert below.");
   await expect(page.locator("#ptpg-sightings")).toHaveAttribute("aria-selected", "true");   // the share is on this tab
   await expect(page.locator("#ptAlarm #ptFound")).toBeVisible();          // "is back home" sits in the alarm, on every tab
+  await expect(page.locator("#ptSight")).toHaveText("Report Seeing Mochi");   // the household can report too (RB3-f: one button, above the tabs)
   expect(lastCall(calls, "jc_pet_missing_set").args).toEqual({ p_pet: ID(6), p_missing: true, p_note: "Last seen at the playground, 8 am" });
   expect(named(calls, "jc_pet_missing_home_set")).toEqual([]);
   await expect(page.locator("#ptAlarm")).toContainText("Last seen: Last seen at the playground, 8 am");
@@ -666,6 +677,19 @@ test("My Home links to My Pets while Pets is open", async ({ page }) => {
   await page.locator("#toPets").click();
   await expect(page.locator("#pttab-mine")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#ptMine b")).toHaveText(["Mochi"]);
+});
+
+test("RB3-f Arabic: a long English name on the report button keeps its beginning and ends in …; the words before it stay whole", async ({ page }) => {
+  const b = backend({ extra: [{ id: ID(8), kind: "owned", species: "dog", name: "Sir Barkington of Jubail the Third", home: { noHome: true }, missing: true, missing_since: "2026-11-10T15:00:00Z" }] });
+  await open(page, b, { q: "?pet=" + ID(8), lang: "ar" });
+  await expect(page.locator(".pthero .meta")).toHaveText("كلب · حيوان أليف");                    // no home sent: as before
+  await page.setViewportSize({ width: 320, height: 664 });
+  expect(await page.locator("#ptSight").evaluate((e) => {
+    const n = e.querySelector("bdi"), at = n.getBoundingClientRect(), box = e.getBoundingClientRect(), r = document.createRange();
+    r.setStart(n.firstChild, 0); r.setEnd(n.firstChild, 3);                   // "Sir"
+    const sir = r.getBoundingClientRect(); r.selectNodeContents(e.firstChild); const words = r.getBoundingClientRect();
+    return { trimmed: n.scrollWidth > n.clientWidth, sir: sir.left >= at.left - 0.5 && sir.right <= at.right, words: words.right <= box.right && words.left >= at.right };
+  })).toEqual({ trimmed: true, sir: true, words: true });
 });
 
 test("Arabic + a renamed section: title and help follow the community's name; a half-typed sighting survives the switch", async ({ page }) => {

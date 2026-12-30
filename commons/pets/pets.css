@@ -6,6 +6,9 @@
 .share{display:flex; flex-direction:column; gap:8px}
 .share .btn{flex:1 1 calc(50% - 4px); min-width:max-content; padding-inline:6px; font-size:14px}   /* equal widths; two that don't fit side by side go one under the other */
 .btn.wide{width:100%}
+/* RB3-f — Report Seeing ⟨name⟩: a long name ends in "…" at its own end, in either direction; the words before it stay whole */
+#ptSight.wide{display:flex; justify-content:center; gap:.3em}
+#ptSight.wide bdi{min-width:0; overflow:hidden; text-overflow:ellipsis}
 /* Remove sits apart from Save, at the bottom of the Edit form */
 
 #ptPhotoIn:focus-visible + #ptPhotoPick{outline:2px solid var(--jc-accent); outline-offset:2px}

@@ -639,7 +639,8 @@ var VIEWS = {
     h += seenOutHtml(p);
     /* missing: helping find it is the page's main job, so the report button is above the tabs, on every one (RB3-f);
        its form opens on Sightings */
-    if (p.missing === true && canReport(p) && sheet !== "sight") h += '<button class="btn wide" type="button" id="ptSight">' + esc(jcFmt("pt_sight", { n: p.name })) + '</button>';
+    if (p.missing === true && canReport(p) && sheet !== "sight") h += '<button class="btn wide" type="button" id="ptSight">' +
+      esc(jcT("pt_sight")).replace("{n}", function(){ return '<bdi>' + esc(p.name) + '</bdi>'; }) + '</button>';
     if (tabs.length > 1) h += jcTabsHtml("ptpg-", tabs, petTab, function(t){
       var n = t === "sightings" ? sightList(p).length : 0;
       return jcT("pt_tab_" + t) + (n ? " (" + n + ")" : "");
