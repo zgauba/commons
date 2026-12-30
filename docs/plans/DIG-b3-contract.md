@@ -88,18 +88,18 @@ Rows 1 to 18 and 21 are proved on the Mac, the rehearsal copy and GitHub. Rows 1
 | 15 | Re-agreed (self) 2026-12-30: the Proof cell gained "That it doesn't wait for a run that is starting is read from the source, not tried" (`s92` J187) | **Weaker proof, same check.** Trying it needs two database sessions at once, which the rehearsal doesn't have |
 | 21 | "No person" was agreed for a returned code email. It now has a fingerprint of the account, a reported one too; one more row per home. **Commons can match these to an account,** and they stay for their time after Off and after the account is deleted | **Weaker for privacy, by a little,** and needed for rows 2 and 8. In the lines for P3 |
 
-### Weaker than agreed: waiting for Zeeshan's answer
-One line each; the full text is in the table above.
+### Weaker than agreed: accepted by Zeeshan, 2026-12-30
+Asked: "Digest b3: do you accept the changed rules, so I can run its go-live steps on the live database and its three server functions?" Zeeshan: "Accept both" (this and Cats Protocols). One line each; the full text is in the table above.
 
 | Row | What is weaker | Zeeshan's answer |
 |---|---|---|
-| 2 | Proof only: two people or two starts at the very same moment aren't tested, only read from the source. In use: a sixth person of a home may see "sending" or "tomorrow morning", then "failed"; somebody can use up the 10 codes a day for everyone without a home | |
-| 5 | A code can take up to a minute longer when the sender was called in the 5 seconds before | |
-| 8 | About 10 returned codes a month, from up to 5 accounts, don't stop codes, where 6 did. Resend's limit is 4% of what is sent | |
-| 9 | A reported code no longer counts towards holding the digest for everyone. After one report, codes go again after 24 hours, while Resend still counts it | |
-| 10 | A 403 that isn't in Resend's own form no longer holds everyone; it is one failed code, with an alarm | |
-| 15 | Proof only: that the watch doesn't wait for a run that is starting is read from the source, not tried | |
-| 21 | A returned or reported code is kept with a fingerprint that Commons can match to an account, 32 days, also after Off or a deleted account | |
+| 2 | Proof only: two people or two starts at the very same moment aren't tested, only read from the source. In use: a sixth person of a home may see "sending" or "tomorrow morning", then "failed"; somebody can use up the 10 codes a day for everyone without a home | "Accept both", 2026-12-30 |
+| 5 | A code can take up to a minute longer when the sender was called in the 5 seconds before | "Accept both", 2026-12-30 |
+| 8 | About 10 returned codes a month, from up to 5 accounts, don't stop codes, where 6 did. Resend's limit is 4% of what is sent | "Accept both", 2026-12-30 |
+| 9 | A reported code no longer counts towards holding the digest for everyone. After one report, codes go again after 24 hours, while Resend still counts it | "Accept both", 2026-12-30 |
+| 10 | A 403 that isn't in Resend's own form no longer holds everyone; it is one failed code, with an alarm | "Accept both", 2026-12-30 |
+| 15 | Proof only: that the watch doesn't wait for a run that is starting is read from the source, not tried | "Accept both", 2026-12-30 |
+| 21 | A returned or reported code is kept with a fingerprint that Commons can match to an account, 32 days, also after Off or a deleted account | "Accept both", 2026-12-30 |
 
 **As built, 2026-12-30.** What the text above doesn't say:
 - Row 14: several alarms read "…after 2 spam reports. And 2 more to look at.", because "and 2 more" straight after a number could mean two more reports. The reason for a refusal stands in brackets. Alarms of one kind that its number already covers aren't counted again in "more".
