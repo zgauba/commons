@@ -1,5 +1,5 @@
 # CC-8: shared changes (rule: `docs/plans/PARALLEL-lanes.md`)
-Status: proposed 2026-12-30, for Zeeshan to review. Nothing here is applied.
+Status: the documents part is applied with CC-8a, 2026-12-30 (Zeeshan, question box: "Yes, apply them (Recommended)"). The code for CC-8c isn't, and the line on `architecture.md` after CC-8c isn't either.
 
 ## Code, applied with CC-8b
 | File | Change | Proof |

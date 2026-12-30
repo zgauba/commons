@@ -149,7 +149,7 @@ var VIEWS = {
         state.me = m;
         var after = function(){
           if (NEXT) { location.href = NEXT; return; }   /* back to the event's sign-up */
-          show("myhome");   /* its status line already says "Pinned on the map" — no second flash (H3) */
+          show("myhome");   /* its label already says "On the map" — no second flash (H3) */
         };
         /* SGN: a first pin ends the claim → step 4, then on. FRM-d row 10: sign-up ends on the Commons home (its Start
            Here cards), not My Home; a ?next= still wins */
@@ -169,10 +169,9 @@ var VIEWS = {
       body =
         '<div class="panel">' +
           '<div class="homehead">' + jcIcon("house", 34) +
-            '<div><b>' + esc(homeTitle()) + '</b><span>' + esc(jcVillageName(cfg, h.village)) + '</span></div></div>' +
-          (h.pin_set_at
-            ? '<p class="status ok">' + esc(jcT("mh_pin_set")) + '</p>'
-            : '<p class="status warn">' + esc(jcT("mh_pin_missing")) + '</p>') +
+            '<div class="homeline"><div><b>' + esc(homeTitle()) + '</b><span>' + esc(jcVillageName(cfg, h.village)) + '</span></div>' +
+            (h.pin_set_at ? '<p class="chip good">' + esc(jcT("mh_pin_set")) + '</p>' : '') + '</div></div>' +
+          (h.pin_set_at ? '' : '<p class="status warn">' + esc(jcT("mh_pin_missing")) + '</p>') +
           '<div class="row">' +
             '<button class="btn ghost" type="button" id="toPin">' + esc(jcT(h.pin_set_at ? "mh_pin_btn" : "mh_pin_add")) + '</button>' +
             (members.length <= 1 ? '<button class="btn ghost" type="button" id="toEdit">' + esc(jcT("mh_fix")) + '</button>' : '') +
@@ -181,14 +180,14 @@ var VIEWS = {
           (jcDestOk("pets", m, cfg) ? '<div class="row"><a class="btn ghost" id="toPets" href="../pets/?tab=mine">' +
             jcIcon("pets", 18) + '<span dir="auto">' + esc(jcT("mh_my_pets")) + '</span>'  + '</a></div>' : '') +
         '</div>' +
-        '<div class="panel section">' +
+        '<div class="section"><h2>' + esc(jcT("mh_lives")) + '</h2><div class="panel">' +
           '<ul class="members">' + members.map(function(x){
             return '<li><span>' + esc(x.name) + '</span>' + (x.you ? '<span class="tag">' + esc(jcT("mh_you")) + '</span>' : '') + '</li>';
           }).join("") + '</ul>' +
           '<div id="inviteOut"></div>' +
           '<button class="btn" type="button" id="invite">' + esc(jcT("mh_invite")) + '</button>' +
-        '</div>' +
-        '<div class="section" id="historySec" hidden><h2>' + esc(jcT("mh_history")) + '</h2><div class="panel" id="history"></div></div>';
+        '</div></div>' +
+        '<div class="section" id="historySec" hidden><h2>' + esc(jcT("mh_history")) + '</h2><div id="history"></div></div>';
     } else if (mhTab === "app") {
       /* MHA (Zeeshan 2026-12-26): rows, as Organizer Tools → Community. Organizer Tools for organizers only; anyone else
          gets a quiet link under the list, so a newly given code still has a way in (Zee, 2026-11-06). The same rule as
@@ -205,7 +204,7 @@ var VIEWS = {
       body =
         /* who you are + Sign Out together, like the Account page; the name form is its own box so
            Sign Out never reads as a step of saving the name (Home UI review H2, 2026-11-25) */
-        '<div class="panel">' +
+        '<div class="panel signline">' +
           '<p class="who">' + esc(jcT("acct_signed_in_as")) + ' <b>' + esc(acct.email || state.email || "") + '</b></p>' +
           '<button class="btn ghost" type="button" id="signOut">' + esc(jcT("acct_sign_out")) + '</button>' +
         '</div>' +
@@ -216,13 +215,14 @@ var VIEWS = {
           '<button class="btn ghost" type="button" id="saveName">' + esc(jcT("mh_save")) + '</button>' +
         '</div>' +
         /* two danger zones: the delete text + DELETE box belong to Delete only, never read as Leave's (H1) */
-        '<div class="section">' +
+        '<div class="section"><h2>' + esc(jcT("mh_leaving")) + '</h2>' +
           '<div class="panel danger-zone">' +
             '<button class="btn ghost danger" type="button" id="leave">' + esc(jcT("mh_leave")) + '</button>' +
           '</div>' +
           '<div class="panel danger-zone">' +
             '<p class="help">' + esc(jcT("mh_delete_help")) + '</p>' +
-            '<input id="delConfirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="DELETE">' +
+            '<label>' + esc(jcT("mh_delete_label")) +
+              '<input id="delConfirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>' +
             '<button class="btn ghost danger" type="button" id="delete">' + esc(jcT("mh_delete_btn")) + '</button>' +
           '</div>' +
         '</div>';
@@ -477,12 +477,12 @@ function loadHistory(){
   rpc("jc_my_history").then(function(rows){
     if (current !== "myhome" || !el("history")) return;
     el("history").innerHTML = rows.length
-      ? '<ul class="members">' + rows.map(function(r){
-          var t = jcLang() === "ar" && r.title_ar ? r.title_ar : r.title_en;
-          return '<li><a href="../events/?id=' + esc(r.event_id) + '">' + esc(t) + '</a><span class="tag">' +
-            esc(r.starts_at ? new Date(r.starts_at).getFullYear() : "") + '</span></li>';
+      ? '<ul class="setrows">' + rows.map(function(r){
+          var t = jcLang() === "ar" && r.title_ar ? r.title_ar : r.title_en, d = r.starts_at ? jcDateOf(r.starts_at, cfg) : "";
+          return jcSetRowHtml("", t, jcIsDate(d) ? jcDayText(d, { weekday: undefined, year: "numeric" }) : "", false,
+            "../events/?id=" + r.event_id);
         }).join("") + '</ul>'
-      : '<p class="help">' + esc(jcT("mh_history_none")) + '</p>';
+      : '<div class="panel"><p class="help">' + esc(jcT("mh_history_none")) + '</p></div>';
     el("historySec").hidden = false;
   }, function(){ /* module off or offline: nothing to show */ });
 }

@@ -318,18 +318,34 @@ test("map in Arabic: each house number sits centred above its own pin (RTL shift
 });
 
 test("My Home 'Our Year' lists joined events; hidden while Events is off", async ({ page }) => {
-  const eb = eventsBackend();
+  const eb = eventsBackend(), [past] = eb.rpc.jc_my_history().body;
+  eb.rpc.jc_my_history = () => ok([past, Object.assign({}, past, { event_id: LIVE_ID, title_en: "No date yet", starts_at: null })]);
   await stubBackend(page, { rpc: eb.rpc });
   await signIn(page);
   await page.goto("home/");
   await expect(page.locator("#historySec")).toBeVisible();
-  await expect(page.locator("#history a")).toHaveAttribute("href", "../events/?id=" + PAST_ID);
+  const rows = page.locator("#history a");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toHaveAttribute("href", "../events/?id=" + PAST_ID);
+  await expect(rows.first().locator("b")).toHaveText("Halloween 2026");
+  await expect(rows.first().locator("small")).toHaveText("31 Oct 2026");           // 20:00 UTC on the 30th is the 31st here
+  await expect(rows.last().locator("small")).toHaveCount(0);                       // no date: no empty second line
+  const list = await page.locator("#history .setrows").boundingBox();
+  for (const row of await rows.all()) {
+    const at = await row.boundingBox();
+    expect(at.height).toBeGreaterThanOrEqual(56);
+    expect(list.width - at.width).toBeLessThanOrEqual(2);                          // the whole row is the link, less the list's border
+  }
 });
 
-test("'Our Year' stays hidden when the module is off", async ({ page }) => {
-  await stubBackend(page, { rpc: { jc_my_history: () => raise("MODULE_OFF") } });
+test("'Our Year' says when there is nothing yet, and stays hidden when the module is off", async ({ page }) => {
+  let off = false;
+  await stubBackend(page, { rpc: { jc_my_history: () => (off ? raise("MODULE_OFF") : ok([])) } });
   await signIn(page);
   await page.goto("home/");
+  await expect(page.locator("#history")).toHaveText("No events yet.");
+  off = true;
+  await page.reload();
   await expect(page.locator(".homehead b")).toHaveText("Villa 12");
   await settle(page);
   await expect(page.locator("#historySec")).toBeHidden();

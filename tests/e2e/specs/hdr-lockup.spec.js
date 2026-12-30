@@ -8,7 +8,7 @@ const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./st
 const { signIn, eventsBackend, petsBackend, petId, LIVE_ID, PINS_ID } = require("./backends");
 const { ntbHub, setFlag, bell } = require("./ntb-x");
 
-const APP = ["./", "account/", "admin/", "admin/metrics/", "bookings/", "cats/", "community/", "events/", "home/",
+const APP = ["./", "account/", "admin/", "admin/metrics/", "bookings/", "cats/", "community/", "email/", "events/", "home/",
   "legal/privacy/", "legal/terms/", "marketplace/", "pets/"];
 const HELP = ["help/", "help/bookings/", "help/cats/", "help/community/", "help/events/", "help/getting-started/", "help/home/",
   "help/install/", "help/marketplace/", "help/notifications/", "help/organizers/", "help/organizers/community/",
@@ -21,7 +21,7 @@ const LONG40 = "Jubail Island Grand Estate Villa Zone 12";   // 40 characters, t
 const ACCENT = "rgb(62, 155, 118)";                          // --jc-accent #3e9b76
 const WORDMARK = "rgb(111, 207, 143)";                       // --jc-wordmark #6fcf8f (RBR)
 
-test("the page list is every page that has a top bar: 13 app + 15 Help = 28", { tag: "@nobrowser" }, async () => {
+test("the page list is every page that has a top bar: 14 app + 15 Help = 29", { tag: "@nobrowser" }, async () => {
   const root = path.join(__dirname, "../../../commons");
   const found = [];
   (function walk(d) {
@@ -32,7 +32,7 @@ test("the page list is every page that has a top bar: 13 app + 15 Help = 28", { 
     }
   })(root);
   expect(found.map((p) => (p === "/" ? "./" : p)).sort()).toEqual(PAGES.slice().sort());
-  expect(PAGES.length).toBe(28);
+  expect(PAGES.length).toBe(29);
 });
 
 test("the ring is drawn from one shared piece: no page holds its own copy of the mark", { tag: "@nobrowser" }, async () => {
@@ -87,7 +87,7 @@ function noOverlap(pieces, where) {
 
 for (const w of [320, 375, 393]) {
   for (const lang of ["en", "ar"]) {
-    test(`row 3 the lockup on all 28 pages at ${w}px, ${lang}`, async ({ page }) => {
+    test(`row 3 the lockup on all 29 pages at ${w}px, ${lang}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: 800 });
       await ntbHub(page, { lang, rpc: evRpc() });
       await setFlag(page);                                                        // the card is dismissed: the bell shows (widest bar)

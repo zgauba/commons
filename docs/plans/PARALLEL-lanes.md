@@ -136,9 +136,10 @@ section to `docs/plans/FRM-plan.md`: merged by hand at integration.
 ## Lanes (batch 7, set 2026-12-30)
 | ID | Feature | Worktree branch | Migration version |
 |---|---|---|---|
-| DIG-b2 | Stopping the digest: Resend's messages, the footer link, the `/email/` page (`docs/plans/DIG-b-plan.md`) | `feat/dig-b2-stopping` | `20261230120000` (SQL slice `s89`) |
+| DIG-b2 | Stopping the digest: Resend's messages, the footer link, the `/email/` page (`docs/plans/DIG-b-plan.md`) | `feat/dig-b2-stopping` | `20261230150000` (SQL slice `s89`) |
 | RB3-g | Community Cats redesign (`docs/plans/RB3-stage-3-plan.md`); the only lane that may change shared CSS | `feat/rb3-g-cats` | none (app only) |
 | RJR | Repeated requests to join the same full home (ROADMAP) | `fix/rjr-repeat-join-requests` | `20261230140000` (SQL slice `s90`) |
+| CC-8 | Protocols tab in Community Cats (`docs/plans/CC-8-plan.md`): a DB → b shared Info pieces → c the tab | `feat/cc-8*` | CC-8a: `20261230160000` (SQL slice `s91`); b and c: none (app only) |
 
 No marker blocks: the lanes share no protected file they add to. Lines for `ROADMAP.md` and `architecture.md` go in each
 lane's shared-changes file. One local browser run, one rehearsal and one live apply at a time.

@@ -167,8 +167,8 @@ Reply to this email to reach a person.
 You get this because you turned on the weekly email. It comes on Tuesday mornings, only when there is something to say.
 
 Choose What's In It: https://commons.ae/home/?tab=app#notifications
-Change Language: https://commons.ae/email/#0123456789abcdef0123456789abcdef-lang
-Stop These Emails: https://commons.ae/email/#0123456789abcdef0123456789abcdef-stop
+Change Language: https://commons.ae/email/#0123456789abcdef0123456789abcdef-lang-en-weekly
+Stop These Emails: https://commons.ae/email/#0123456789abcdef0123456789abcdef-stop-en-weekly
 
 Commons · Jubail Island, Abu Dhabi · hello@commons.ae
 `;
@@ -190,9 +190,9 @@ Reply to this email to reach a person.
 You get this because you turned on the daily email. It comes in the morning, only when there is something to say.
 
 Choose What's In It: https://commons.ae/home/?tab=app#notifications
-Change Language: https://commons.ae/email/#0123456789abcdef0123456789abcdef-lang
-Get This Weekly Instead: https://commons.ae/email/#0123456789abcdef0123456789abcdef-weekly
-Stop These Emails: https://commons.ae/email/#0123456789abcdef0123456789abcdef-stop
+Change Language: https://commons.ae/email/#0123456789abcdef0123456789abcdef-lang-en-daily
+Get This Weekly Instead: https://commons.ae/email/#0123456789abcdef0123456789abcdef-weekly-en-daily
+Stop These Emails: https://commons.ae/email/#0123456789abcdef0123456789abcdef-stop-en-daily
 
 Commons · Jubail Island, Abu Dhabi · hello@commons.ae
 `;
@@ -276,8 +276,8 @@ export const EMAIL_D = `كومنز · الثلاثاء 12 يناير
 تصلك هذه الرسالة لأنك فعّلت البريد الأسبوعي. تصل صباح كل ثلاثاء، وفقط عند وجود جديد.
 
 اختر محتواها: https://commons.ae/home/?tab=app#notifications
-غيّر اللغة: https://commons.ae/email/#0123456789abcdef0123456789abcdef-lang
-أوقف هذه الرسائل: https://commons.ae/email/#0123456789abcdef0123456789abcdef-stop
+غيّر اللغة: https://commons.ae/email/#0123456789abcdef0123456789abcdef-lang-ar-weekly
+أوقف هذه الرسائل: https://commons.ae/email/#0123456789abcdef0123456789abcdef-stop-ar-weekly
 
 كومنز · جزيرة الجبيل، أبوظبي · hello@commons.ae
 `;
