@@ -22,6 +22,9 @@ If CC-8c runs beside other lanes, its words go in a pack of its own instead (`st
 ## `docs/plans/ROADMAP.md`, "Cats: Protocols section", new last bullet
 > - **Planned 2026-12-30:** `docs/plans/CC-8-plan.md`: CC-8a database → CC-8b the Info reader and editor shared → CC-8c the tab. A coordinator's own number may be shown "if that person agreed" (Zeeshan 2026-12-30). c waits for zgauba/commons#270.
 
+## `docs/plans/ROADMAP.md`, low-priority issues, new bullet
+> - **Someone removed as a member, but whose account isn't deleted, can still read what every member reads** (found in CC-8a's security review, 2026-12-30; existing behaviour, not caused by it): the account stays a member account. Once Protocols is in use, this also covers phone numbers on the pages for everyone.
+
 ## `docs/plans/ROADMAP.md`, R8, new bullet
 > - **Protocols in Jubail** (CC-8): after Cats is switched on and before residents are invited, enter the programme's pages, then open the "injured cat" page as a resident and try its button.
 

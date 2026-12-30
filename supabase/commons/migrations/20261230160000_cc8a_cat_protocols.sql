@@ -13,7 +13,8 @@
 --                                                       p_mark = show "Updated" for 7 days
 --    jc_cat_protocol_hide(p_id, p_hidden)               coordinators: hide / show. There is no deleting
 --    jc_cat_protocol_move(p_id, p_up)                   coordinators: one place up / down
---    All five answer MODULE_OFF while Cats is off. Signatures are fixed once live.
+--    With Cats off, the functions answer MODULE_OFF to anyone who may call them; someone who isn't a coordinator or community admin still
+--    gets NOT_ADMIN from save, hide and move. Signatures are fixed once live.
 --    Internal (no client role): jc_cat_protocol_json. Text and buttons go through R6a's jc_info_text and jc_info_rows_check, unchanged.
 -- Only adds: no existing function is replaced and no existing row is touched.
 -- Rollback: tests/sql/rollback/20261230160000_cc8a_cat_protocols.down.sql (it deletes the pages written).
@@ -144,7 +145,7 @@ begin
      where id = pg.id
     returning * into pg;
   end if;
-  perform jc_admin_log_add(v_comm, 'cat_protocol_save', jsonb_build_object('page', pg.id));
+  perform jc_admin_log_add(v_comm, 'cat_protocol_save', jsonb_build_object('page', pg.id, 'audience', pg.audience));   -- never the text
   return jc_cat_protocol_json(pg, 'coordinator');
 end;
 $$;

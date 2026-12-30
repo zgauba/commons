@@ -139,11 +139,13 @@ begin
   select count(*) into n from jc_admin_log where community_id in ('testville91', 'testville91b');
   if n <> 9 then raise exception 'FAIL P12 % log rows after 7 saves and 2 hides', n; end if;
   if exists (select 1 from jc_admin_log where community_id in ('testville91', 'testville91b')
-              and pg_temp.s91_keys(target) is distinct from case action when 'cat_protocol_save' then 'page' when 'cat_protocol_hide' then 'hidden page' end) then
-    raise exception 'FAIL P13 the log holds more than which page'; end if;
+              and pg_temp.s91_keys(target) is distinct from case action when 'cat_protocol_save' then 'audience page' when 'cat_protocol_hide' then 'hidden page' end) then
+    raise exception 'FAIL P13 the log holds more, or less, than the page and who it is for'; end if;
+  if (select count(*) from jc_admin_log l join jc_cat_protocols p on p.id::text = l.target ->> 'page' and p.audience = l.target ->> 'audience'
+       where l.action = 'cat_protocol_save' and l.community_id in ('testville91', 'testville91b')) <> 7 then raise exception 'FAIL P13b who a page is for, in the log'; end if;
   if (select actor from jc_admin_log where action = 'cat_protocol_save' and target ->> 'page' = e2::text) is distinct from ca then
     raise exception 'FAIL P14 the log''s person'; end if;
-  k := k + 3;
+  k := k + 4;
   select updated_at into seen from jc_cat_protocols where id = e3;
   -- everything these people may not do; the right p_seen, so only the role can refuse them
   for c in select w.who, w.usr, w.want, q.q from (values
@@ -257,9 +259,11 @@ begin
   if v not like '{%' or pg_temp.s91_names(re, 'jc_cat_protocols_public') is distinct from 'E3new'
      or pg_temp.s91_names(vo, 'jc_cat_protocols_programme') is distinct from 'E1 P1 E3new' then
     raise exception 'FAIL P34 a page turned programme only: %', left(v, 200); end if;
+  if not exists (select 1 from jc_admin_log where action = 'cat_protocol_save' and target = jsonb_build_object('page', e1, 'audience', 'programme')) then
+    raise exception 'FAIL P34b the change isn''t in the log'; end if;
   v := pg_temp.s91_save(co, e1, full_e, (v::jsonb ->> 'updated_at')::timestamptz);
   if v not like '{%' or pg_temp.s91_names(re, 'jc_cat_protocols_public') is distinct from 'E1 E3new' then raise exception 'FAIL P35 and back: %', left(v, 200); end if;
-  k := k + 6;
+  k := k + 7;
 
   -- ---------- order ----------
   -- equal numbers don't stick; the pages then go by when they were made
@@ -287,9 +291,15 @@ begin
   if (pg_temp.s91_page(re, 'jc_cat_protocols_public', e1) ->> 'recent') is distinct from 'false' then raise exception 'FAIL P39 marked without asking'; end if;
   v := pg_temp.s91_save(co, e1, full_e, (select updated_at from jc_cat_protocols where id = e1), true);
   if (pg_temp.s91_page(re, 'jc_cat_protocols_public', e1) ->> 'recent') is distinct from 'true' then raise exception 'FAIL P40 marked: %', left(v, 200); end if;
+  v := pg_temp.s91_save(co, e1, full_e, (select updated_at from jc_cat_protocols where id = e1), false);
+  if v not like '{%' or (pg_temp.s91_page(re, 'jc_cat_protocols_public', e1) ->> 'recent') is distinct from 'true' then
+    raise exception 'FAIL P40b an ordinary save took the mark away: %', left(v, 200); end if;
+  v := pg_temp.s91_save(cb, null, '{"audience": "everyone", "title_en": "B marked"}', null, true);
+  if v not like '{%' or (pg_temp.s91_page(rb, 'jc_cat_protocols_public', (v::jsonb ->> 'id')::uuid) ->> 'recent') is distinct from 'true' then
+    raise exception 'FAIL P40c a new page saved with the mark: %', left(v, 200); end if;
   update jc_cat_protocols set marked_at = now() - interval '7 days 1 minute' where id = e1;
   if (pg_temp.s91_page(re, 'jc_cat_protocols_public', e1) ->> 'recent') is distinct from 'false' then raise exception 'FAIL P41 still marked after 7 days'; end if;
-  k := k + 3;
+  k := k + 5;
 
   -- ---------- row 2: 30 pages, per community ----------
   insert into jc_cat_protocols (community_id, audience, title_en, sort) select 'testville91', 'programme', 'Filler ' || i, 100 + i from generate_series(1, 24) i;
@@ -303,14 +313,18 @@ begin
 
   -- ---------- row 2: Cats off ----------
   update jc_communities set modules = jsonb_set(modules, '{cats,enabled}', 'false') where id = 'testville91';
-  for c in select w.usr, q.q from (values (co), (ca)) w(usr),
+  for c in select w.usr, q.q, 'MODULE_OFF' as want from (values (co), (ca)) w(usr),
       (values ('select public.jc_cat_protocols_public()'), ('select public.jc_cat_protocols_programme()'),
               ('select public.jc_cat_protocol_save(null, ''{"audience": "everyone", "title_en": "T"}'', null, false)'),
               (format('select public.jc_cat_protocol_hide(%L, true)', e1)), (format('select public.jc_cat_protocol_move(%L, true)', e1))) q(q)
-    union all select w.usr, q.q from (values (re), (vo)) w(usr),
-      (values ('select public.jc_cat_protocols_public()'), ('select public.jc_cat_protocols_programme()')) q(q) loop
+    union all select w.usr, q.q, 'MODULE_OFF' from (values (re), (vo)) w(usr),
+      (values ('select public.jc_cat_protocols_public()'), ('select public.jc_cat_protocols_programme()')) q(q)
+    -- the role comes first in the writes, as in the other Cats writes
+    union all select w.usr, q.q, 'NOT_ADMIN' from (values (re), (vo)) w(usr),
+      (values ('select public.jc_cat_protocol_save(null, ''{"audience": "everyone", "title_en": "T"}'', null, false)'),
+              (format('select public.jc_cat_protocol_hide(%L, true)', e1)), (format('select public.jc_cat_protocol_move(%L, true)', e1))) q(q) loop
     v := pg_temp.s91_do(c.usr, c.q);
-    if v is distinct from 'MODULE_OFF' then raise exception 'FAIL P45 Cats off, %: %', c.q, left(v, 200); end if;
+    if v is distinct from c.want then raise exception 'FAIL P45 Cats off, %, not %: %', c.q, c.want, left(v, 200); end if;
     k := k + 1;
   end loop;
 
