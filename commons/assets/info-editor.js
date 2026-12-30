@@ -17,8 +17,9 @@
              chosen on a new page; ask, with {t} = the page, is asked before a programme page becomes everyone's),
         labels(p): a page's labels as HTML, instead of the list's own "Hidden",
         onList(list): the pages, each time they change here,
-        already: a word key. Set: after an add with no answer, the next Save first asks for the list, and says this
-             instead of adding a page that did get saved }
+        already: { saved, taken }: word keys. Set: after an add with no answer, the next Save first asks for the list.
+             The page is there as it was sent: nothing changed since = "saved" is said; changed = that page is updated.
+             Another page has its name = "taken" is said. Never a second page, never someone else's written over }
    privacy() may be a list of lines: they are drawn as bullets. So is a help text with line breaks in it.
    Needs api.js, blocks.js, map.js, nav.js and rich.js; the words are strings/r6.js (adm_ci_…, cm_updated),
    frm.js (frm_ci), admin.js (adm_ad_retry), events.js (ev_cancel) and strings.js (rich_help, working).
@@ -164,15 +165,19 @@ function ciRowDraft(r){
   });
   return d;
 }
+/* what a draft starts from: a stored page, or null for a new one */
+function ciDraft(p){
+  var d = { f: {}, rows: p && Array.isArray(p.rows) ? p.rows.map(ciRowDraft) : [] };
+  CI_FIELDS.forEach(function(k){ d.f[k] = p && typeof p[k] === "string" ? p[k] : ""; });
+  if (ciO.aud) d.aud = p && (p.audience === "everyone" || p.audience === "programme") ? p.audience : null;
+  return d;
+}
 function ciOpen(id){
   var p = id ? ciFind(id) : null;
   if (id && !p) return;
-  var f = {};
-  CI_FIELDS.forEach(function(k){ f[k] = p && typeof p[k] === "string" ? p[k] : ""; });
-  ci.ed = { id: p ? p.id : null, seen: p ? p.updated_at : null, f: f,
-            rows: p && Array.isArray(p.rows) ? p.rows.map(ciRowDraft) : [], open: null, mark: false, busy: false, stale: false,
-            hidden: !!(p && p.hidden), touched: false };
-  if (ciO.aud) ci.ed.aud = ci.ed.audWas = p && (p.audience === "everyone" || p.audience === "programme") ? p.audience : null;
+  ci.ed = Object.assign(ciDraft(p), { id: p ? p.id : null, seen: p ? p.updated_at : null, open: null, mark: false, busy: false, stale: false,
+            hidden: !!(p && p.hidden), touched: false });
+  ci.ed.audWas = ci.ed.aud;
   ciO.show(ciO.views.edit);
   try { window.scrollTo(0, 0); } catch(e){}
 }
@@ -243,10 +248,19 @@ function ciAudHtml(ed){
     return '<label class="check"><input type="radio" name="ciAud" value="' + k + '"' + (ed.aud === k ? ' checked' : '') + '> <span>' + esc(jcT(ciO.aud[k])) + '</span></label>';
   }).join("") + '</fieldset>';
 }
+/* Back and Cancel. After a save with no answer the list may be out of date (an add looks unsaved, a page still looks Programme
+   Only): it is asked for again */
+function ciLeave(){
+  var ed = ci && ci.ed;
+  if (!ed || ed.busy) return;
+  ci.ed = null;
+  if (ed.lost) ci.list = null;
+  ciO.show(ciO.views.list);
+}
 function jcInfoEdPage(){
   var ed = ci && ci.ed;
   if (!ed || !ciO.may()) return ciO.show(ci ? ciO.views.list : ciO.views.out);
-  jcBack(function(){ if (ed.busy) return; ci.ed = null; ciO.show(ciO.views.list); });
+  jcBack(ciLeave);
   var full = ed.rows.length >= CI_MAX_ROWS, f = ed.f;
   el("view").innerHTML =
     '<h1 dir="auto">' + esc(ed.id ? jcFmt("adm_ci_edit_t", { t: f.title_en || jcT("adm_ci_new") }) : jcT("adm_ci_new")) + '</h1>' +
@@ -296,7 +310,7 @@ function jcInfoEdPage(){
     }
   });
   form.addEventListener("submit", function(e){ e.preventDefault(); ciSave(); });
-  jcOn("ciCancel", function(){ if (ed.busy) return; ci.ed = null; ciO.show(ciO.views.list); });
+  jcOn("ciCancel", ciLeave);
   jcOn("ciHidePage", function(){ if (ed.busy) return; ciRead(); ciHide(ed.id, true); });
   jcOn("ciReload", function(){ ci.ed = null; ci.list = null; ciO.show(ciO.views.list); });
   jcOn("ciRowAdd", function(){ ciRead(); if (ed.rows.length >= CI_MAX_ROWS) return; ciTouch(); ed.rows.push(ciRowDraft(null)); ed.open = ed.rows.length - 1; jcInfoEdPage(); if (el("ciRn_en")) el("ciRn_en").focus(); });
@@ -368,6 +382,10 @@ function ciCheck(ed){
   }
   return null;
 }
+/* a programme page about to become everyone's is asked about first */
+function ciAskAll(ed){
+  return !ciO.aud || ed.audWas !== "programme" || ed.aud !== "everyone" || window.confirm(jcFmt(ciO.aud.ask, { t: ciText(ed.f, "title").trim() || ed.f.title_en }));
+}
 function ciSave(){
   var ed = ci && ci.ed;
   if (!ed || ed.busy) return;
@@ -381,19 +399,31 @@ function ciSave(){
     if (at) at.focus();
     return;
   }
-  if (ciO.aud && ed.audWas === "programme" && ed.aud === "everyone" && !window.confirm(jcFmt(ciO.aud.ask, { t: ciText(ed.f, "title").trim() || ed.f.title_en }))) return;
+  if (!ciAskAll(ed)) return;
   ed.busy = true; ed.stale = false; jcInfoEdPage();
   if (!ed.unsure) return ciSend(ed);
-  /* the last add had no answer: is that page there? Then nothing is sent; no list, nothing either */
+  /* the last add had no answer: is that page there? No list = nothing is sent */
   rpc(ciO.rpc.list).then(function(d){
     if (!ci || ci.ed !== ed) return;
-    var had = ed.unsure;
     ci.list = (Array.isArray(d) ? d : []).filter(ciIsPage);
     ciListed();
-    if (!ci.list.some(function(p){ return had.indexOf(p.id) < 0 && p.title_en === ed.f.title_en.trim(); })) { ed.unsure = null; return ciSend(ed); }
+    var was = ed.unsure, fresh = ci.list.filter(function(p){ return was.ids.indexOf(p.id) < 0; });
+    var mine = fresh.filter(function(p){ return JSON.stringify(ciPayload(ciDraft(p))) === was.page; })[0], say = null;
+    if (mine) {
+      if (JSON.stringify(ciPayload(ed)) === was.page && !!ed.mark === was.mark) say = ciO.already.saved;
+      else {                                           /* saved, then changed here: from now on an edit of that page */
+        ed.id = mine.id; ed.seen = mine.updated_at; ed.hidden = !!mine.hidden; ed.audWas = mine.audience; ed.unsure = null;
+        if (ciAskAll(ed)) return ciSend(ed);
+      }
+    } else {
+      /* the name sent counts too, once: it may be that page, changed by someone since. Said, a new name is a new page */
+      if (!fresh.some(function(p){ return p.title_en === ed.f.title_en.trim() || (!was.told && p.title_en === was.title); })) { ed.unsure = null; return ciSend(ed); }
+      was.told = true; say = ciO.already.taken;
+    }
     ed.busy = false;
     if (ciO.at() !== ciO.views.edit) return;
-    jcInfoEdPage(); jcSay("err", jcT(ciO.already));
+    jcInfoEdPage();
+    if (say) jcSay("err", jcT(say));
   }, function(e){ ciFailed(ed, e); });
 }
 function ciFailed(ed, e){
@@ -406,7 +436,8 @@ function ciFailed(ed, e){
   ciErr(e);
 }
 function ciSend(ed){
-  rpc(ciO.rpc.save, { p_id: ed.id, p_page: ciPayload(ed), p_seen: ed.seen, p_mark: !!ed.mark }).then(function(p){
+  var page = ciPayload(ed), mark = !!ed.mark;
+  rpc(ciO.rpc.save, { p_id: ed.id, p_page: page, p_seen: ed.seen, p_mark: mark }).then(function(p){
     if (!ci || ci.ed !== ed) return;
     ci.ed = null;
     if (ciIsPage(p) && ci.list) ci.list = ci.list.some(function(x){ return x.id === p.id; })
@@ -417,8 +448,11 @@ function ciSend(ed){
     ciO.show(ciO.views.list);
     jcShowOk(jcT("adm_ci_saved_ok"));
   }, function(e){
-    /* no answer, or not one of the server's own: the add may still have gone through */
-    if (ciO.already && !ed.id && (e.code === "NETWORK" || e.code === "UNKNOWN")) ed.unsure = (ci && ci.list || []).map(function(p){ return p.id; });
+    /* no answer, or not one of the server's own: it may still have gone through */
+    if (ciO.already && (e.code === "NETWORK" || e.code === "UNKNOWN")) {
+      ed.lost = true;
+      if (!ed.id) ed.unsure = { ids: (ci && ci.list || []).map(function(p){ return p.id; }), page: JSON.stringify(page), title: page.title_en, mark: mark };
+    }
     ciFailed(ed, e);
   });
 }

@@ -5,7 +5,8 @@
    never saved on the phone.
    The list, a page and the editor are The Community's (assets/info-pages.js, assets/info-editor.js).
    Loaded before cats.js; uses its globals (state, prog, reg, cfg, current, tab, busy, map, show, draw). */
-var pr = { pages: null, err: null, seq: 0, busy: false, resident: false };   /* resident: the server says no longer in the programme */
+var pr = { pages: null, err: null, seq: 0, busy: false, resident: false, refused: null };
+/* resident: the server says no longer in the programme. refused: the code to say on the tab, until another tab or a page is opened */
 var prId = null;                      /* the open page */
 var prFrom = null;                    /* the form the reader came from: { view, y } — its draft waits in report.js / log.js / incident.js */
 
@@ -16,7 +17,7 @@ function prLoad(){
   if (pr.busy) return;
   pr.busy = true; pr.err = null;
   var seq = ++pr.seq;
-  rpc(prProgramme() ? "jc_cat_protocols_programme" : "jc_cat_protocols_public").then(function(d){
+  return rpc(prProgramme() ? "jc_cat_protocols_programme" : "jc_cat_protocols_public").then(function(d){
     if (seq !== pr.seq) return;
     pr.busy = false;
     pr.pages = (Array.isArray(d) ? d : []).filter(prIsPage);
@@ -31,15 +32,22 @@ function prLoad(){
   });
 }
 /* the role ended while the page was open: nothing of the programme's stays on these screens, and the residents' pages are
-   asked for. e: the refusal, said to someone who was writing. A form being filled in is left alone (the server decides about it when it is sent) */
+   asked for. A form being filled in is left alone (the server decides about it when it is sent).
+   e: the refusal, said to someone who was writing. They may still be a volunteer: everything goes first, then the account is
+   asked, and only its yes brings the programme's pages back (as the server gives them to a volunteer) */
 function prLostRole(e){
-  pr.resident = true; pr.pages = null; pr.busy = false; pr.seq++; ci = null; prId = null;
-  prLoad();
+  pr.resident = true; pr.pages = null; pr.busy = !!e; pr.seq++; ci = null; prId = null;      /* busy: nothing is asked for before the account answered */
+  if (!e) prLoad();
   if (prForm(current) || prFrom) { if (!prForm(current)) show("protocols"); return; }
   prog = null; reg = null; places = null;
   state.me.admin_scopes = scopes().filter(function(s){ return ["cats", "cats_vol", "community"].indexOf(s) < 0; });
   tab = "protocols"; show("home");
-  load().then(function(){ if (current !== "home") return; draw(); if (e) caMsg(e.code); });
+  if (!e) { load().then(function(){ if (current === "home") draw(); }); return; }
+  rpc("jc_me_get").then(function(me){ return hObj(me) && Array.isArray(me.admin_scopes) && me.admin_scopes.indexOf("cats_vol") >= 0; }, function(){ return false; }).then(function(volunteer){
+    pr.busy = false; pr.refused = e.code;
+    if (volunteer) { pr.resident = false; state.me.admin_scopes = scopes().concat("cats_vol"); }
+    return Promise.all([load(), prLoad()]);
+  }).then(function(){ if (current === "home") draw(); });
 }
 function prArrived(){
   if (prForm(current)) return prLineShow();             /* only the line: the form isn't redrawn under someone typing */
@@ -50,7 +58,7 @@ function prArrived(){
 function prLabels(p){
   var h = (p.audience === "programme" ? '<span class="chip" data-programme>' + esc(jcT("ca_pr_programme")) + '</span>' : '') +
     (p.hidden === true ? '<span class="chip" data-hidden>' + esc(jcT("ca_pr_hidden")) + '</span>' : '');
-  return h ? '<span class="filters">' + h + '</span>' : '';
+  return h ? '<span class="head">' + h + '</span>' : '';
 }
 function prListHtml(){
   if (pr.err) return '<p class="notice" id="caProErr">' + esc(jcErrTextFor("ca_err_", pr.err)) + '</p>' +
@@ -62,7 +70,7 @@ function prListHtml(){
 function prWireList(){
   if (!pr.pages && !pr.err) prLoad();
   on("caProRetry", function(){ prLoad(); draw(); });
-  each("#caPro [data-page]", function(b){ prId = b.dataset.page; show("protocol"); prTop(); });
+  each("#caPro [data-page]", function(b){ prId = b.dataset.page; pr.refused = null; show("protocol"); prTop(); });
 }
 function prTop(){ try { window.scrollTo(0, 0); } catch(e){} }
 function prTabHtml(){
@@ -71,6 +79,7 @@ function prTabHtml(){
 function prWireTab(){
   prFrom = null;
   prWireList();
+  if (pr.refused) caMsg(pr.refused);                    /* again on each redraw: the Reports count arrives later and redraws the tab */
   on("caProEdit", function(){ ci = null; show("proedit"); prTop(); });
 }
 
@@ -137,7 +146,7 @@ jcInfoEditor({
   date: function(iso){ return dayOf(iso); },
   labels: prLabels,
   onList: function(list){ pr.seq++; pr.busy = false; pr.err = null; pr.pages = list; },     /* the reader shows what was just saved */
-  already: "ca_pr_already",
+  already: { saved: "ca_pr_already", taken: "ca_pr_taken" },
   aud: { title: "ca_pr_who", everyone: "ca_pr_who_all", programme: "ca_pr_who_prog", need: "ca_pr_who_need", ask: "ca_pr_who_ask" },
   words: { frm_ci: "frm_ca_protocols_prog", adm_ci_mark: "ca_pw_mark", adm_ci_last: "ca_pw_last", adm_ci_last_hidden: "ca_pw_last_hidden",
     adm_ci_hide_q: "ca_pw_hide_q", adm_ci_now_hidden: "ca_pw_now_hidden", adm_ci_now_shown: "ca_pw_now_shown",

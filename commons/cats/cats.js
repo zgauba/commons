@@ -251,7 +251,7 @@ var VIEWS = {
         return k === "reports" && rqOpenN() ? jcFmt("ca_tab_reports_n", { n: rqOpenN() }) : jcT("ca_tab_" + k);
       }, jcModTitle("cats"), "caPanel") +
       '<div ' + jcTabPanel("caTab_", tab, "caPanel") + '>' + body + '</div>';
-    jcTabsWire("caTab_", keys, function(k){ tab = k; renaming = null; draw(); });
+    jcTabsWire("caTab_", keys, function(k){ tab = k; renaming = null; pr.refused = null; draw(); });
     if (tab === "protocols") return prWireTab();
     if (!prog) {
       if (tab === "cats") { wireCats(pubCats); wireRepCta(); on("caVolunteer", function(){ jcFeedbackOpen({ reason: "cats_volunteer", page: "cats", cfg: cfg }); }); }
