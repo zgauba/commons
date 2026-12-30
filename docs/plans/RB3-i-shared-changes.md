@@ -1,6 +1,8 @@
 # RB3-i — changes to shared files, for review
 
-Not edited by the lane. Line numbers are main at `114e7c6c`.
+**Applied on this branch, 2026-12-30**, as written below. Still to fill in: the PR number in the ROADMAP line (`#<PR>`), once there is one.
+
+Line numbers are main at `114e7c6c`.
 
 ## `commons/assets/strings/admin.js`: delete, now unused
 | Lines (English, Arabic) | Key |
