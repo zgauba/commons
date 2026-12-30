@@ -9,7 +9,7 @@ name: Email tests
 on:
   pull_request:
     paths:
-      - "supabase/commons/functions/jc-email-send/**"
+      - "supabase/commons/functions/jc-email-*/**"
       - "supabase/commons/functions/jc-push-send/push.ts"
       - "supabase/commons/migrations/**"
       - "commons/assets/email/**"
