@@ -451,7 +451,7 @@ test("Protocols: an add that never arrived, and someone else's page with its nam
   b.st.pages.push(theirs);
   const was = JSON.stringify(theirs);
   await page.locator("#ciSave").click();
-  await expect(page.locator("#msg")).toHaveText("A page with this name is already there. Go back to the list to see it, or change the name.");
+  await expect(page.locator("#msg")).toHaveText("A page with this name is already there. Go back to the list and check who can read it, or change the name.");
   expect(sent()).toEqual([]);
   await page.locator("#ci_title_en").fill("My page (sample)");
   await page.locator("#ciSave").click();
@@ -481,6 +481,37 @@ for (const [what, account] of [["now a volunteer", true], ["the account can't be
   await page.locator("#caTab_protocols").click();
   await expect(page.locator("#caPro")).toBeVisible();
   await expect(page.locator("#msg")).toHaveText("");
+});
+
+// the editor's list is refused after it was left, with a form open: the form stays, and Protocols gets this person's pages
+for (const [what, left, n] of [["now a volunteer", ["cats_vol"], 3], ["no role left", [], 2]]) test(`Protocols: a coordinator refused with a form open, ${what}`, async ({ page }) => {
+  const scopes = ["cats"], b = protocolsRpc(scopes);
+  await stubBackend(page, { rpc: Object.assign(member(scopes), b.rpc) });
+  await signIn(page);
+  await page.goto("cats/?tab=protocols");
+  await expect(page.locator("#caPro .setrow")).toHaveCount(4);
+  let refuse; const gate = new Promise((r) => { refuse = r; });
+  b.st.once.jc_cat_protocols_programme = async () => { await gate; return raise("NOT_ADMIN"); };
+  await page.locator("#caProEdit").click();
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#caTab_cats").click();
+  await page.locator("#rpOpen").click();
+  await page.locator("#rpNote").fill("Typed here");
+  await expect(page.locator("#caProLine")).toBeVisible();
+  scopes.splice(0, 1, ...left);
+  const answered = page.waitForResponse(/rpc\/jc_cat_protocols_programme/);
+  refuse(); await answered; await settle(page);
+  await expect(page.locator("#rpNote")).toHaveValue("Typed here");
+  await expect(page.locator("#caProLine")).toBeVisible();
+  await page.locator("#caProOpen").click();
+  await expect(page.locator("#caPro .setrow")).toHaveCount(n);
+  await expect(page.locator("[data-programme]")).toHaveCount(n - 2);
+  await page.locator("#jcBackBtn").click();
+  await expect(page.locator("#rpNote")).toHaveValue("Typed here");
+  await page.locator("#jcBackBtn").click();                                 // out of the form: no Edit Pages either
+  await page.locator("#caTab_protocols").click();
+  await expect(page.locator("#caPro .setrow")).toHaveCount(n);
+  await expect(page.locator("#caProEdit")).toHaveCount(0);
 });
 
 // contract row 20, in Cats: Info's cases are in admin-info.spec.js

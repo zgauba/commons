@@ -5,13 +5,13 @@
    never saved on the phone.
    The list, a page and the editor are The Community's (assets/info-pages.js, assets/info-editor.js).
    Loaded before cats.js; uses its globals (state, prog, reg, cfg, current, tab, busy, map, show, draw). */
-var pr = { pages: null, err: null, seq: 0, busy: false, resident: false, refused: null };
-/* resident: the server says no longer in the programme. refused: the code to say on the tab, until another tab or a page is opened */
+var pr = { pages: null, err: null, seq: 0, busy: false, resident: false, noWrite: false, refused: null };
+/* resident: the server says no longer in the programme. noWrite: it refused a write or the editor's list. refused: the code to say on the tab, until another tab or a page is opened */
 var prId = null;                      /* the open page */
 var prFrom = null;                    /* the form the reader came from: { view, y } — its draft waits in report.js / log.js / incident.js */
 
 function prProgramme(){ return inProgramme() && !pr.resident; }
-function prCanWrite(){ return canEdit() && !pr.resident; }
+function prCanWrite(){ return canEdit() && !pr.resident && !pr.noWrite; }
 function prIsPage(p){ return hObj(p) && typeof p.id === "string" && typeof p.title_en === "string"; }
 function prLoad(){
   if (pr.busy) return;
@@ -32,22 +32,27 @@ function prLoad(){
   });
 }
 /* the role ended while the page was open: nothing of the programme's stays on these screens, and the residents' pages are
-   asked for. A form being filled in is left alone (the server decides about it when it is sent).
+   asked for. A form being filled in is left alone: no screen changes under it (the server decides about it when it is sent).
    e: the refusal, said to someone who was writing. They may still be a volunteer: everything goes first, then the account is
    asked, and only its yes brings the programme's pages back (as the server gives them to a volunteer) */
 function prLostRole(e){
+  var form = prForm(current) || !!prFrom;
   pr.resident = true; pr.pages = null; pr.busy = !!e; pr.seq++; ci = null; prId = null;      /* busy: nothing is asked for before the account answered */
-  if (!e) prLoad();
-  if (prForm(current) || prFrom) { if (!prForm(current)) show("protocols"); return; }
-  prog = null; reg = null; places = null;
-  state.me.admin_scopes = scopes().filter(function(s){ return ["cats", "cats_vol", "community"].indexOf(s) < 0; });
-  tab = "protocols"; show("home");
-  if (!e) { load().then(function(){ if (current === "home") draw(); }); return; }
+  if (e) pr.noWrite = true; else prLoad();
+  if (!form) {
+    prog = null; reg = null; places = null;
+    state.me.admin_scopes = scopes().filter(function(s){ return ["cats", "cats_vol", "community"].indexOf(s) < 0; });
+    tab = "protocols"; show("home");
+  } else if (!prForm(current)) show("protocols");
+  if (!e) { if (!form) load().then(function(){ if (current === "home") draw(); }); return; }
   rpc("jc_me_get").then(function(me){ return hObj(me) && Array.isArray(me.admin_scopes) && me.admin_scopes.indexOf("cats_vol") >= 0; }, function(){ return false; }).then(function(volunteer){
-    pr.busy = false; pr.refused = e.code;
-    if (volunteer) { pr.resident = false; state.me.admin_scopes = scopes().concat("cats_vol"); }
-    return Promise.all([load(), prLoad()]);
-  }).then(function(){ if (current === "home") draw(); });
+    pr.busy = false;
+    if (volunteer) pr.resident = false;
+    if (form) return prLoad();
+    pr.refused = e.code;
+    if (volunteer) state.me.admin_scopes = scopes().concat("cats_vol");
+    return Promise.all([load(), prLoad()]).then(function(){ if (current === "home") draw(); });
+  });
 }
 function prArrived(){
   if (prForm(current)) return prLineShow();             /* only the line: the form isn't redrawn under someone typing */
