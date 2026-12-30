@@ -479,7 +479,7 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
   the road-incident decision Q2; volunteers need "a cat dies": steps + log it as Deceased / incident), so a page-level
   "everyone / programme only" choice; who can edit (Cats coordinators); a link from the incident and sighting screens.
 - Content is the programme's to write; Claude can draft from their existing guidance for review.
-- **Planned 2026-12-30:** `docs/plans/CC-8-plan.md`: ✓ CC-8a database (live 2026-12-30, `CC-8a-contract.md`) → CC-8b the Info reader and editor shared (#274) → CC-8c the tab. A coordinator's own number may be shown "if that person agreed" (Zeeshan 2026-12-30).
+- **Planned 2026-12-30:** `docs/plans/CC-8-plan.md`: ✓ CC-8a database (live 2026-12-30, `CC-8a-contract.md`) → ✓ CC-8b the Info reader and editor shared (#274) → CC-8c the tab (#<PR>, `CC-8c-contract.md`). A coordinator's own number may be shown "if that person agreed" (Zeeshan 2026-12-30).
 
 ### Cats: road incidents, new colonies, one map with layers  ·  idea (programme coordinator, 2026-11-20)
 **The asks (her words, paraphrased):** (1) pin where cats are found **hit or dead on community roads**: many are run
