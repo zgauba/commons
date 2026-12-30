@@ -268,10 +268,10 @@ export function build(r: Reader, o: { images?: string; htmlPieces?: number; text
   });
   const count = sections.reduce((n, s) => n + s.said.length + s.more, 0), one = count === 1 ? 0 : 1;
   const heading = r.how === "weekly" ? t.weekly : t.daily, nums = { n: String(count), h: heading };
-  const sub = put(t.sub[one], nums), own = `${SITE}/email/#${r.code}`;
+  const sub = put(t.sub[one], nums), own = (what: string) => `${SITE}/email/#${r.code}-${what}-${lang}-${r.how}`;   // read by commons/email/email.js
   const why = r.how === "weekly" ? put(t.why_weekly, { day: t.fullDays[r.day!] }) : t.why_daily;
-  const feet: [string, string][] = [[t.choose, SITE + "/home/?tab=app#notifications"], [t.language, own + "-lang"],
-    ...(r.how === "daily" ? [[t.less, own + "-weekly"] as [string, string]] : []), [t.stop, own + "-stop"]];
+  const feet: [string, string][] = [[t.choose, SITE + "/home/?tab=app#notifications"], [t.language, own("lang")],
+    ...(r.how === "daily" ? [[t.less, own("weekly")] as [string, string]] : []), [t.stop, own("stop")]];
 
   for (;;) {
     const html = [`<h1 class="ink" style="margin:0;${INK};font-size:24px;line-height:32px;font-weight:800">${esc(heading)}</h1><div class="muted" style="padding:2px 0 14px;${MUTED};font-size:16px;line-height:24px">${esc(sub)}</div>`];

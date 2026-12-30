@@ -104,12 +104,15 @@ function jcFoldHtml(id, label, html, opts){
     (opts.lineId ? ' id="' + opts.lineId + '" tabindex="0"' : '') + '>' + esc(label) + JC_CHEVRON + '</summary>' + html + '</details>';
 }
 /* A settings row that opens its own screen (design.md "Settings rows": ul.setrows > li > button.setrow; Organizer
-   Tools' setRow, shared on its 2nd use, MK-WA-b). hot: the line in accent (something needs attention). */
+   Tools' setRow, shared on its 2nd use, MK-WA-b). hot: the line in accent (something needs attention). href: the row is
+   a link instead, and its title is something a person typed (My Home's Our Year, RB3-h1). No desc: no second line. */
 var JC_CHEVRON = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
   '<path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function jcSetRowHtml(id, title, desc, hot){
+function jcSetRowHtml(id, title, desc, hot, href){
+  var small = desc ? '<small>' + esc(desc) + '</small>' : '';
+  if (href) return '<li><a class="setrow" href="' + esc(href) + '"><span><b dir="auto">' + esc(title) + '</b>' + small + '</span>' + JC_CHEVRON + '</a></li>';
   return '<li><button class="setrow' + (hot ? ' hot' : '') + '" type="button" id="' + esc(id) + '"><span><b>' + esc(title) + '</b>' +
-    '<small>' + esc(desc) + '</small></span>' + JC_CHEVRON + '</button></li>';
+    small + '</span>' + JC_CHEVRON + '</button></li>';
 }
 
 /* The explainer box's rows (design.md "Explainer box": the Commons home's "What You Can Do Here", shared on its 2nd use

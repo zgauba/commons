@@ -258,6 +258,8 @@ fieldset:has(> .opts){min-width:0}   /* browsers never let a fieldset be narrowe
 [dir=rtl] :is(.setrow, .cardtap) .chev{transform:scaleX(-1)}
 .setrow:active{background:var(--jc-surface-2)}
 .setrow:focus-visible{outline-offset:-2px}
+/* a row that is a link (Help, The Community, My Home): never the link colour, visited or not */
+a.setrow, a.setrow:visited{color:var(--jc-ink); text-decoration:none}
 
 /* R5c pet photos (R5d-2a: shared by Pets and Organizer Tools): the paw sits underneath until the photo has loaded (and stays if it never does) */
 .ptph{position:relative; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; overflow:hidden;

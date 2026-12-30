@@ -42,7 +42,7 @@ const card = (page) => page.locator("#foryou a.fy.ahs");
 
 // the signed-in pages (every page that draws the tab bar) and the pages that don't
 const SIGNED_IN = ["./", "events/", "bookings/", "pets/", "cats/", "community/", "marketplace/", "home/", "admin/", "admin/metrics/"];
-const NO_BELL = ["help/", "help/install/", "help/notifications/", "legal/privacy/", "legal/terms/", "account/"];
+const NO_BELL = ["help/", "help/install/", "help/notifications/", "legal/privacy/", "legal/terms/", "email/", "account/"];
 
 // screenshots: SHOT_DIR=<folder> npx playwright test … writes <folder>/ntb/<name>.png (looked at, not only saved)
 async function shot(page, name, locator) {
