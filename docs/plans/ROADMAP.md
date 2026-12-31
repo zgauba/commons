@@ -735,7 +735,18 @@ send such a marker through Supabase. Replaces "The server is unchanged" above.
 The role exists: a row in `jc_platform_owners`. It is what "super admin" means in the plans.
 - **Before launch:** no other admin can take them out, in any way (`RMV-contract.md`; ✓ built 2026-12-31, live with its pull request).
 - **After launch:** View as this person, below, is theirs alone.
-- **Unchanged (2026-11-08):** one account per community; acting in several communities is designed when a second one is real.
+- **Several communities at one time** (Zeeshan 2026-12-31: "well as a super admin, i need to be allowed to be in multiple communities
+  at one time"): MCO, next entry. Replaces the 2026-11-08 line "one account per community; acting in several communities is designed
+  when a second one is real" for the super admin. Everyone else stays one account, one community.
+
+### MCO: the super admin in several communities  ·  app (+ DB for part b)  ·  planned 2026-12-31, **not agreed, not built**
+Plan `docs/plans/MCO-plan.md`, contract `docs/plans/MCO-contract.md`. Waits for Zeeshan's answers to four questions (plan, section 9).
+- **Recommended (Claude):** one sign-in per community, kept side by side on the device, with a switcher only the super admin sees. One
+  account in several communities would change the keys under every permission check just before launch; not before launch.
+- **Parts:** MCO-0 his `jubail` account by hand (no build; until then, two browsers) → MCO-a the switcher, before launch if there is
+  room → MCO-b both communities' notifications on one phone, only if he wants it → MCO-c community in the digest's links.
+- **What each community is for** (agreed by Zeeshan 2026-12-31, after asking "Well why don't we get rid of end to end now and work off
+  of Jubail moving forward?"): **`jubail`** is the home for all real content and his own reviews; **`e2e`** stays for testing, with its testers.
 
 ### View as this person  ·  DB + app  ·  idea (Zeeshan 2026-12-31)  ·  **→ after launch**  ·  needs `/plan-change`
 When someone reports a problem, see the app as they see it. **Only for the person who runs Commons, no other admin** (Zeeshan
