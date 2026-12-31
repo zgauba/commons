@@ -32,6 +32,13 @@ test("row 14: 50 readers, answers in any order: everyone gets their own text and
   }
 });
 
+test("row 14: one digest that can't be written is that reader's alone, and answers are reported ten at a time", async () => {
+  const list = people(50); list[4].sections = [{ key: "marketplace", lines: [{ kind: "no such kind", ref: list[0].id, title_en: "Lamp of nobody" }] }];
+  const w = morning(list), told = [], rpc = w.db.rpc; w.db.rpc = (fn, a) => { if (fn === "jc_digest_run_answers") told.push(a.p_results.length); return rpc(fn, a); };
+  await w.play(); w.sound();                                          // what is said holds no address: looked at in every start
+  assert.deepEqual([w.mails().length, names(w).includes(list[4].address), w.db.recorded.get(list[4].id), w.said, told, w.db.stage()], [49, false, "failed", ["jc-email-send: a digest could not be written"], [10, 10, 10, 10, 10], "done"]);
+});
+
 test("row 15: read back before it counts: a value missing, old or changed, or the run mark, and that reader alone gets nothing", async () => {
   const long = person(3, { sections: [{ key: "marketplace", lines: Array.from({ length: 60 }, (_, k) => ({ kind: "market_ended", ref: person(9).id, title_en: "Lamp " + k + " with a long name, to fill the pieces" })), more: 0 }] });
   { // long yesterday, short today: what isn't used is cleared, not left out
@@ -62,7 +69,7 @@ test("row 16: every kind of contact; one that is there unasked is deleted, that 
   const x = w.at.put(g.address, { unsubscribed: true }, old); w.db.known(x.id, g.id, { old: true, tried: T0 });       // off and on again, and the deletion had failed (row 6)
   await w.play(); w.sound();
   assert.deepEqual(names(w), [a, b, c, d, e, g].map((p) => p.address).sort());
-  assert.deepEqual([[...new Set(w.db.marked)], w.db.recorded.get(f.id), w.db.people.get(f.id).on, w.db.stage(), w.db.alarms], [[w.at.idOf(f.address)], "failed", false, "done", []]);
+  assert.deepEqual([[...new Set(w.db.marked)], w.db.recorded.get(f.id), w.db.people.get(f.id).on, w.db.stage(), w.db.alarms], [[w.at.idOf(f.address)], undefined, false, "done", []]);
   assert.ok(!w.calls.some((y) => y.is.startsWith("PATCH") && y.is.endsWith(w.at.idOf(f.address)) && Object.values(y.body.properties).some(Boolean)), "no text for whoever unsubscribed");
   for (const p of [d, e, g]) {
     const id = w.at.idOf(p.address), del = w.order.indexOf("DELETE /contacts/" + id), told = w.order.indexOf("jc_digest_contacts_done", del), made = w.calls.findIndex((y) => y.is === "POST /contacts" && y.body.email === p.address);
@@ -75,6 +82,11 @@ test("row 16: every kind of contact; one that is there unasked is deleted, that 
     let n = 0; const rpc = v.db.rpc; v.db.rpc = (fn, y) => { if (how === "report" && fn === "jc_digest_contacts_done" && n++ < 2) throw new Error("no"); return rpc(fn, y); };
     await v.play(8); v.sound(how);
     assert.deepEqual([v.calls.some((y) => y.is === "POST /contacts" && y.body.email === list[1].address), v.db.recorded.get(list[1].id), v.mails().length], [false, "failed", 2], how);
+  }
+  { // the contact Commons knows now has another address: nothing at all is written to it
+    const list = people(3), v = morning(list), o = known(v, list[1]); o.email = "x@home.test"; await v.play(); v.sound("another address");
+    const first = v.order.indexOf("jc_digest_run_check");
+    assert.deepEqual([v.order.slice(0, first).filter((y) => y.includes(o.id)), v.mails().length, v.db.recorded.get(list[1].id)], [["GET /contacts/" + o.id], 2, "failed"]);
   }
   // Resend answers "made" for an address that has a contact, and leaves it as it was (what K4 looks at): read back, it doesn't match
   const list = people(2), v = morning(list); let hid = 0;
@@ -103,6 +115,12 @@ test("row 17: the lists hold exactly those Commons names, id by id, or nothing i
   w.web = (is) => (/^DELETE \/contacts\/.*\/segments/.test(is) ? no(500, "") : undefined);
   await w.play(); w.sound();
   assert.deepEqual([w.mails(), w.db.alarms], [[], ["count"]]);
+  // Resend says it is off the list and it isn't, while another is missing: the number is right, the names aren't
+  const u = morning(people(8)); once = 0;
+  u.before = (is) => { if (is === "jc_digest_run_check" && !once++) { const m = u.at.segments.get("s-1").members; m.delete("c-1"); m.add(u.at.put("other@home.test").id); } };
+  u.web = (is) => (/^DELETE \/contacts\/.*\/segments/.test(is) ? json(200, { deleted: true }) : undefined);
+  await u.play(); u.sound();
+  assert.deepEqual([u.mails(), u.db.alarms, u.at.pressed], [[], ["count"], []]);
   // turned off between the hand-over and the last check: not named, so taken off
   const v = morning(people(8)); once = 0;
   v.before = (is) => { if (is === "jc_digest_run_check" && !once++) v.db.people.get(v.people[0].id).on = false; };
@@ -123,6 +141,10 @@ test("row 19: a stop is a stop: held, switched off or late before each call of t
     else if (stop !== "late" && n < second) assert.equal(w.at.pressed.length, 1, at);
     else assert.equal(w.at.pressed.length, 2, at);
     if (stop !== "late" && n > second && n < looks) assert.ok(all(w, "unknown") && w.order.some((x) => x.endsWith("/cancel")), at + ": cancelled while sending");
+  }
+  { // held between the draft and Send: the draft is gone in the same start, not a minute later
+    const w = morning(people(6)); w.before = (is) => { if (is === "POST /broadcasts") w.db.held = "by_hand"; };
+    const r = await w.start(); assert.deepEqual([w.at.sends.size, w.at.pressed, r.order.filter((x) => x.includes("/broadcasts")).map((x) => x.split("/")[0].trim())], [0, [], ["POST", "DELETE"]]);
   }
   // one reader's Off: before the last check no email; between it and Send, the few seconds that were accepted, it can still go
   for (const [fn, gets] of [["jc_digest_run_give", false], ["jc_digest_run_answers", false], ["jc_digest_run_check", false], ["POST /broadcasts", true]]) {
@@ -258,6 +280,10 @@ test("row 21, a leftover contact: passed over only when shown not to be the run'
   const make = (more, props, marks) => { const w = orphan(); if (marks !== undefined) w.marks = marks; const c = w.at.put("left@else.test", more, props); w.at.undeletable.add(c.id); w.db.known(c.id, null, { waiting: T0 - 9e6 }); w.old = c; return w; };
   const run = async (w, n = 16) => { await w.play(n); w.sound(); return w.db.stage(); };
   { const w = make({ last_name: "run 11" }); assert.equal(await run(w), "done"); assert.deepEqual([w.gone(), w.at.contacts.has(w.old.id), w.db.contacts.has(w.old.id)], [true, true, true], "still on the list to delete"); }
+  { // it is unsubscribed, and that can't be passed on: its deletion was never tried, so nothing is shown
+    const w = make({ last_name: "run 11", unsubscribed: true }), rpc = w.db.rpc; w.db.rpc = (fn, a) => { if (fn === "jc_digest_unsubscribed") throw new Error("no"); return rpc(fn, a); };
+    assert.deepEqual([await run(w), w.order.includes("DELETE /contacts/" + w.old.id)], ["emptying", false]);
+  }
   for (const [name, more, props] of [["this run's mark", { last_name: "run 12" }], ["no mark", {}], ["another word", { last_name: "run 11 " }], ["another run's mark, but text on it", { last_name: "run 11" }, text], ["one value left", { last_name: "run 11" }, { jc_t10: "x" }]]) {
     const w = make(more, props); assert.equal(await run(w), "emptying", name); assert.equal(w.gone(), true, name + ": the lost one is gone all the same");
     w.at.undeletable.clear(); w.clock += 600000; assert.equal(await run(w), "done", name);
@@ -320,7 +346,11 @@ test("row 10, the run: refused in any call: held, said why, no further call to R
 test("row 22: it fits: at most 100 readers a start, 8 calls a second, none after 100 seconds, and slow answers cost no more than those not reached", async () => {
   const w = morning(people(230)); const first = await w.start();
   assert.deepEqual([w.db.run.readers.filter((r) => r.given).length, first.seconds < 60], [100, true], first.seconds + " s");
+  // exactly one start's worth: handed over by second 38, and the last check waits for a start with time for the lists and Send
+  const full = morning(people(100)), f = await full.start(); assert.deepEqual([full.db.run.readers.every((r) => r.state === "ready"), f.seconds > 30, f.order.includes("jc_digest_run_check")], [true, true, false]);
   await w.play(); w.sound(); assert.deepEqual([w.mails().length, w.db.stage()], [230, "done"]);
+  // 1,000 readers: emptying takes more than one start, and stops at 100 seconds (each call is held against that in w.start)
+  const big = morning(people(1000)); await big.play(); big.sound(); assert.deepEqual([big.mails().length, big.db.stage()], [1000, "done"]);
   // every call takes 2 seconds: who isn't reached is answered for, so no hand-over stays in doubt
   const s = morning(people(60)); s.step = 2000; await s.start();
   assert.ok(s.db.run.readers.every((r) => !r.given || !r.unanswered)); s.step = 10; s.clock += 60000; await s.play(); s.sound(); assert.deepEqual([s.db.stage(), s.order.includes("GET /contacts")], ["done", false]);

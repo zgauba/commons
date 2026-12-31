@@ -85,10 +85,10 @@ export function talk(deps: Deps, key: string, start: number): Talk {
   // several may wait at once: each takes its turn, and only the beginnings are spaced
   const paced = (step: string, go: () => Promise<Reply | null>): Promise<Reply | null> => {
     const mine = turn.then(async () => {
-      if (refused) throw refused;                                        // the next call would be refused too
-      if (!inTime()) throw new Stopped(step);
       const early = last + GAP_MS - now();
       if (early > 0) await wait(early);
+      if (refused) throw refused;                                        // the next call would be refused too
+      if (!inTime()) throw new Stopped(step);                            // looked at after the wait, not before
       last = now();
       return { answer: go() };
     });

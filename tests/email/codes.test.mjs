@@ -231,5 +231,6 @@ test("row 17: the function holds no key, takes the exact library version, and im
   const src = (f) => readFileSync(new URL("../../supabase/commons/functions/jc-email-send/" + f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
   const from = (f) => [...src(f).matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual([from("index.ts"), from("codes.ts"), from("code-email.ts"), from("resend.ts"), from("contacts.ts"), from("run.ts")], [["npm:@supabase/supabase-js@2.121.0", "./codes.ts", "./contacts.ts", "./run.ts"], ["./code-email.ts", "./digest.ts", "./resend.ts", "./resend.ts"], ["./digest.ts"], [], ["./resend.ts", "./resend.ts"], ["./contacts.ts", "./digest.ts", "./resend.ts"]]);
+  assert.ok(src("index.ts").includes("(deps, key, start) => work(deps, key, start, run)"), "the morning's run is called");
   for (const f of ["index.ts", "codes.ts", "code-email.ts", "resend.ts", "contacts.ts", "run.ts"]) assert.doesNotMatch(src(f), /re_[A-Za-z0-9]{8}|console\.(log|info|warn)/);
 });

@@ -1,5 +1,5 @@
 // Jubail Commons: one morning's digest (DIG-b4b, docs/plans/DIG-b4-contract.md, "The run, step by step" and rows 14 to 22). tests/email/ runs this same
-// file under Node, tests/sql/probes/digb4_morning.sh against the real database functions. Plain erasable TypeScript only.
+// file under Node, tests/sql/probes/digb4_morning.mjs against the real database functions. Plain erasable TypeScript only.
 //
 // It keeps nothing itself. Where a run stands is asked of Commons, the rest is looked up at Resend, so a start can break off anywhere and the next goes on.
 // The rules it must not break:

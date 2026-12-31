@@ -143,7 +143,7 @@ export function commons(o, list) {
           else { for (const k of D.contacts.values()) if (k.user === q.user && k.id !== id) { k.user = null; k.waiting ??= o.clock(); } D.known(id, q.user); if (q.holds && q.contact && q.contact !== id) r.readers.push({ ...q, id: q.id + "x", user: null, state: "over", unanswered: false }); }
         }
         const ok = q.state === "given" && x.result === "ready" && id && !mixed;
-        if (!ok && ["given", "ready"].includes(q.state)) note(q, "failed");
+        if (!ok && ["given", "ready"].includes(q.state) && D.people.get(q.user)?.on) note(q, "failed");       // who unsubscribed is nobody's failure
         Object.assign(q, { contact: id ?? q.contact, state: ok ? "ready" : "over", holds: true, unanswered: false }); if (ok) n++;
       }
       return n;
@@ -199,7 +199,7 @@ export function allowed(method, url, body) {
    fault: { n, how } for the nth call of the whole morning, database and Resend together: "dies before" | "dies after" | "lost" | a function giving Resend's answer
    web(is, at): another answer for a call, is = "GET /contacts/c-1"; before(name): something happens just before a call */
 export function morning(list, { db: make = commons, marks } = {}) {
-  const w = { clock: T0, n: 0, order: [], said: [], calls: [], answered: [], faults: [], web: null, before: null, step: 10, slow: null };
+  const w = { clock: T0, n: 0, order: [], said: [], calls: [], times: [], answered: [], faults: [], web: null, before: null, step: 10, slow: null };
   const o = { clock: () => w.clock };
   w.at = resend(o); w.db = make(o, list); w.people = list; w.marks = marks;
   const secrets = () => [KEY, NONCE, "home.test", "Lamp ", ...list.map((p) => p.code)];
@@ -224,7 +224,7 @@ export function morning(list, { db: make = commons, marks } = {}) {
       const method = init.method ?? "GET", path = decodeURIComponent(url.slice(API.length)).replace(/\?.*/, ""), is = `${method} ${path}`;
       if (dead) return never();
       try { if (!/^\/(suppressions|emails)/.test(path)) allowed(method, url, init.body); assert.equal(new Headers(init.headers).get("authorization"), "Bearer " + KEY); } catch (e) { w.broken ??= e; }
-      if (!/^\/(suppressions|emails)/.test(path)) mineWeb.push(w.clock); w.clock += w.step;
+      if (!/^\/(suppressions|emails)/.test(path)) { mineWeb.push(w.clock); w.times.push(w.clock); } w.clock += w.step;
       w.calls.push({ is, body: init.body && JSON.parse(init.body) });
       if (w.slow) await w.slow();
       w.answered.push(init.body ? JSON.parse(init.body).email : null);
