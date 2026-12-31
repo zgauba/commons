@@ -154,6 +154,16 @@ lane's shared-changes file. One local browser run, one rehearsal and one live ap
 No marker blocks. Lines for `ROADMAP.md`, `architecture.md` and any other protected file go in each lane's shared-changes
 file. One local browser run, one rehearsal and one live apply at a time.
 
+## Lanes (batch 9, set 2026-12-31)
+| ID | Feature | Worktree branch | Migration version |
+|---|---|---|---|
+| DIG-b4 | The sender of the digest (`docs/plans/DIG-b-plan.md`) | `feat/dig-b4-sender` | `20261231110000` (SQL slice `s93`) |
+| RB3-j | A section that is switched off, and page not found (`docs/plans/RB3-stage-3-plan.md`); the only lane that may change shared CSS or `commons/admin/` | `feat/rb3-j-off-and-404` | none (app only) |
+| SMF | Small fixes (`docs/plans/SMF-contract.md`) | `fix/smf-small-fixes` | `20261231120000` (SQL slice `s94`) |
+
+No marker blocks. Lines for `architecture.md` and any other protected file go in each lane's shared-changes file. One local
+browser run, one rehearsal and one live apply at a time.
+
 ## Lessons from the first batch (PV2, R6, MK, HV2; integrated 2026-12-15)
 Status: all four lanes merged; shared changes applied and every marker block removed at integration (`chore/lane-integration`).
 

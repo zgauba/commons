@@ -647,6 +647,8 @@ var JC_STRINGS = {
 };
 
 function jcLang(){
+  var app = window.jcFromApp ? jcFromApp(1) : "";         /* SMF: handed over by the iPhone app, for this tab (theme.js) */
+  if (app) return app;
   try { return localStorage.getItem("jc_lang") || "en"; } catch(e){ return "en"; }
 }
 /* lang (optional): a fixed language, e.g. a WhatsApp message written in both (WSH) */
@@ -655,7 +657,9 @@ function jcT(key, lang){
   return pack[key] != null ? pack[key] : (JC_STRINGS.en[key] != null ? JC_STRINGS.en[key] : key);
 }
 function jcSetLang(lang){
-  try { localStorage.setItem("jc_lang", lang); } catch(e){}
+  var app = window.jcFromApp ? jcFromApp(1) : "";
+  if (app && app !== lang) { jcFromAppEnd(1); app = ""; }  /* another one tapped: from here on their own */
+  if (!app) try { localStorage.setItem("jc_lang", lang); } catch(e){}
   var pack = JC_STRINGS[lang] || JC_STRINGS.en;
   document.documentElement.setAttribute("dir", pack.dir);
   document.documentElement.setAttribute("lang", pack.lang);

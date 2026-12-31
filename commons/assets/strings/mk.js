@@ -81,7 +81,6 @@ Object.assign(JC_STRINGS.en, {
     mk_relisted: "{t} is listed again for 90 days.",
     mk_dismissed: "Dismissed.",
     mk_photo_failed: "{t} is saved, but a photo didn't upload: {why} Try again from Edit Listing.",
-    mk_off_help: "The Marketplace isn't open in your community.",
     /* errors (server codes; jcShowErrFor("mk_err_", code)) */
     mk_err_NUMBER_REQUIRED: "Add your WhatsApp number. That's how neighbours reach you.",
     mk_err_BAD_NUMBER: "Enter the number with its country code, like +971 50 123 4567.",
@@ -296,7 +295,6 @@ Object.assign(JC_STRINGS.ar, {
     mk_relisted: "نُشر {t} مجدداً لمدة 90 يوماً.",
     mk_dismissed: "تم التجاهل.",
     mk_photo_failed: "حُفظ {t}، لكن لم تُرفع إحدى الصور: {why} حاول مجدداً من تعديل الإعلان.",
-    mk_off_help: "السوق غير متاح في مجتمعك.",
     mk_err_NUMBER_REQUIRED: "أضف رقم واتساب الخاص بك. هكذا يتواصل معك الجيران.",
     mk_err_BAD_NUMBER: "أدخل الرقم مع رمز الدولة، مثل ‎+971 50 123 4567.",
     mk_err_BAD_PRICE: "أدخل سعراً من 1 إلى 1,000,000 درهم.",

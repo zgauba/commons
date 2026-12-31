@@ -5,6 +5,7 @@ const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 const { stubBackend } = require("./stub");
+const { rootAssets } = require("./theme-pick");
 
 const PAGES = ["./", "account/", "admin/", "events/", "home/"];
 
@@ -94,6 +95,32 @@ for (const path of PAGES) {
 test("404 page stays static: no manifest link", { tag: "@nobrowser" }, async ({ request }) => {
   const html = await (await request.get("404.html")).text();
   expect(html).not.toContain('rel="manifest"');
+  // RB3-j row 9: theme.js is its only script, and it works at any address
+  expect(html.match(/<script\b[^>]*>/g)).toEqual(['<script src="/assets/theme.js">']);
+  expect(html).not.toMatch(/\son\w+=/);
+  expect([...html.matchAll(/(?:href|src)="([^"]*)"/g)].map((m) => m[1]).filter((u) => !u.startsWith("/"))).toEqual([]);
+});
+
+test("404 page, RB3-j rows 8 and 9: styled at any depth, both languages and both links, and nothing else asked for", async ({ page }) => {
+  await rootAssets(page);
+  const body = fs.readFileSync(path.join(__dirname, "../../../commons/404.html"), "utf8");
+  for (const at of ["/x", "/events/a/b/c", "/help/no/such/"]) {
+    const asked = [], listen = (r) => asked.push(new URL(r.url()).pathname);
+    await page.route((u) => u.pathname === at, (r) => r.fulfill({ status: 404, contentType: "text/html; charset=utf-8", body }));
+    page.on("request", listen);
+    await page.goto(at);
+    await page.waitForLoadState("networkidle");
+    page.off("request", listen);
+    expect(asked.sort(), at).toEqual([at, "/assets/app.css", "/assets/theme.js", "/assets/tokens.css"].sort());
+    await expect(page.locator(".placeico"), at).toHaveCSS("width", "88px");
+    await expect(page.locator("h1"), at).toHaveText("Page not found");
+    await expect(page.locator("h2")).toHaveText("الصفحة غير موجودة");
+    await expect(page.locator(".jcplace p")).toHaveText(["This page doesn't exist (yet).", "هذه الصفحة غير موجودة (بعد)."]);
+    for (const ar of await page.locator("[lang=ar]").all()) await expect(ar).toHaveCSS("direction", "rtl");
+    await expect(page.locator("a.home")).toHaveAttribute("href", "/");
+    await expect(page.locator("a.btn")).toHaveText(["Commons · كومنز", "Help · المساعدة"]);
+    expect(await page.locator("a.btn").evaluateAll((l) => l.map((a) => [a.getAttribute("href"), a.classList.contains("ghost")]))).toEqual([["/", false], ["/help/", true]]);
+  }
 });
 
 // RBR (docs/plans/RBR-contract.md row 2)

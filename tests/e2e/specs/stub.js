@@ -71,6 +71,8 @@ const CONFIG = {
   ],
 };
 
+const EVENTS_ON = Object.assign({}, CONFIG, { modules: Object.assign({}, CONFIG.modules, { events: { enabled: true } }) });
+
 /**
  * stubBackend(page, { rpc: {name: (args, ctx) => {status, body}}, auth: {...overrides} })
  * ctx.signedIn — the request carried a user access token.
@@ -88,7 +90,8 @@ async function stubBackend(page, opts = {}) {
   const calls = [];
   const escaped = [];
   const rpcHandlers = Object.assign({
-    jc_config_get: () => ok(CONFIG),
+    // a server that answers for Events has it switched on: with it off the Events page asks for nothing (RB3-j)
+    jc_config_get: () => ok(opts.rpc && (opts.rpc.jc_events_list || opts.rpc.jc_event_get) ? EVENTS_ON : CONFIG),
     jc_hit: () => ({ status: 204, body: null }),
     jc_hit_v2: () => ({ status: 204, body: null }),
     jc_active_mark: () => ({ status: 204, body: null }),
@@ -229,4 +232,4 @@ function askedSince(calls, from) {
   };
 }
 
-module.exports = { CORS, stubBackend, askedSince, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN };
+module.exports = { CORS, stubBackend, askedSince, ok, raise, session, fakeJwt, CONFIG, MEMBER_NO_HOME, MEMBER, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN, EVENTS_ON };

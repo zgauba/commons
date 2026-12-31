@@ -2,10 +2,11 @@
 // LGT-e: every page follows the phone or the pick. Contrast is WCAG's ratio, worked out from tokens.css itself, so a new shade that fails is caught before a screen is.
 const fs = require("fs");
 const path = require("path");
+const vm = require("vm");
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, CONFIG } = require("./stub");
 const { signIn } = require("./backends");
-const { keepPick, looks, LIGHT: LIGHT_PAGE, DARK: DARK_PAGE } = require("./theme-pick");
+const { keepPick, looks, rootAssets, LIGHT: LIGHT_PAGE, DARK: DARK_PAGE } = require("./theme-pick");
 
 const ROOT = path.join(__dirname, "../../../commons");
 const CSS = fs.readFileSync(path.join(ROOT, "assets/tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -208,9 +209,9 @@ const FILES = [];
 })(ROOT);
 const PAGES = FILES.map((f) => f.replace(/(^|\/)index\.html$/, "$1"));
 
-// LGT-d row 3: nothing is drawn before the choice is on the page. The 404 page allows no scripts
+// LGT-d row 3: nothing is drawn before the choice is on the page
 test("every page reads the light or dark choice before its styles and its content", { tag: "@nobrowser" }, () => {
-  const late = FILES.filter((f) => f !== "404.html").filter((f) => {
+  const late = FILES.filter((f) => {
     const s = fs.readFileSync(path.join(ROOT, f), "utf8"), at = s.search(/<script src="[./]*assets\/theme\.js"><\/script>/);
     return at < 0 || at < s.indexOf('<meta name="theme-color"') || at > s.indexOf('rel="stylesheet"') || at > s.indexOf("<body");
   });
@@ -224,12 +225,17 @@ test("every page tells the browser it draws light and dark itself, and shuts Dar
   expect(wrong).toEqual([]);
 });
 
-// LGT-e row 2a: the 404 page allows no scripts, so it repeats the few light colours it needs
+// LGT-e row 2a: the 404 page repeats the few light colours it needs, for when theme.js doesn't load (RB3-j row 16)
 test("the 404 page's light colours are tokens.css's own, and nothing else repeats them", { tag: "@nobrowser" }, () => {
-  const src = fs.readFileSync(path.join(ROOT, "404.html"), "utf8"), own = src.match(/@media \(prefers-color-scheme: light\)\{:root\{([^}]*)\}/)[1];
+  const src = fs.readFileSync(path.join(ROOT, "404.html"), "utf8"), own = src.match(/@media \(prefers-color-scheme: light\)\{:root:has\(meta\[name="color-scheme"\]\[content="light dark"\]\)\{([^}]*)\}/)[1];
   const got = Object.fromEntries([...own.matchAll(/--jc-([\w-]+):(#\w+)/g)].map((m) => [m[1], m[2]]));
-  expect(Object.keys(got)).toEqual(expect.arrayContaining(["bg", "ink", "muted", "accent", "accent-ink"]));
+  expect(Object.keys(got)).toEqual(expect.arrayContaining(["bg", "ink", "muted", "accent", "accent-ink", "wordmark", "mark-dot"]));
   expect(LIGHT).toMatchObject(got);
+  // RB3-j row 8: its logo and ring are nav.js's own drawings
+  const nav = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, "assets/nav.js"), "utf8").match(/^var JC_RING = [\s\S]*?;$/m)[0] + fs.readFileSync(path.join(ROOT, "assets/nav.js"), "utf8").match(/^var JC_WORDMARK = [\s\S]*?^};$/m)[0], nav);
+  expect(src.split(nav.JC_RING).length - 1).toBe(2);
+  expect(src).toContain(`viewBox="${nav.JC_WORDMARK.en.vb}"`);
+  expect(src).toContain(`<path d="${nav.JC_WORDMARK.en.d}">`);
   const copies = [];
   (function walk(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name);
     if (f.isDirectory()) { if (f.name !== "vendor") walk(p); }
@@ -249,18 +255,50 @@ for (const [phone, pick, want] of [["light", null, LIGHT_PAGE], ["dark", null, D
     test(pick ? `${pick} picked in the setting wins on every page, the browser's bar too` : `every page is ${phone}, the browser's bar too, with nothing picked`, async ({ page }) => {
       if (pick) await keepPick(page, pick);
       await stubBackend(page);
-      // the 404 page links /assets/… from the site root, which is commons/ on commons.ae but not here
-      await page.route(/:\d+\/assets\/\w+\.css$/, (r) => r.fulfill({ contentType: "text/css", path: path.join(ROOT, new URL(r.request().url()).pathname) }));
+      await rootAssets(page);
       const wrong = [];
       for (const p of ["", "account/", null].concat(PAGES)) {
         if (p === null) { await signIn(page); continue; }
         await page.goto(p);
         await expect(page).toHaveURL(new RegExp("/commons/" + p.replace(".", "\\.") + "$"));
-        const got = await looks(page), plain = p === "404.html";      // no script, no bar colour: always the phone's
-        const bg = plain ? (phone === "light" ? LIGHT_PAGE : DARK_PAGE).bg : want.bg;
-        if (got.bg !== bg || got.bar !== (plain ? undefined : want.bar) || got.scheme !== (plain ? "light dark" : want.scheme)) wrong.push(p + " " + JSON.stringify(got));
+        const got = await looks(page);                                 // page not found has no bar colour
+        if (got.bg !== want.bg || got.bar !== (p === "404.html" ? undefined : want.bar) || got.scheme !== want.scheme) wrong.push(p + " " + JSON.stringify(got));
       }
       expect(wrong).toEqual([]);
     });
+  });
+}
+
+// RB3-j row 16 with SMF: page not found loads theme.js too, which reads what the iPhone app hands over (?app=) only on Help's addresses
+test("page not found: ?app= counts on a wrong address inside Help, as in Help, and nowhere else; a kept pick holds", async ({ browser, baseURL }) => {
+  const app = "?app=light.ar.jubail";
+  for (const [at, pick, want, left] of [["/x", null, DARK_PAGE, app], ["/events/a/b/c", null, DARK_PAGE, app], ["/x", "light", LIGHT_PAGE, "?app=dark.ar.jubail"], ["/help/no/such/", null, LIGHT_PAGE, ""], ["/help/no/such/", "dark", LIGHT_PAGE, ""]]) {
+    const context = await browser.newContext({ baseURL, colorScheme: "dark" }), page = await context.newPage(), what = at + " " + pick;
+    if (pick) await keepPick(page, pick);
+    await rootAssets(page);
+    await page.route((u) => u.pathname === at, (r) => r.fulfill({ status: 404, contentType: "text/html; charset=utf-8", path: path.join(ROOT, "404.html") }));
+    await page.goto(at + (left || app));
+    expect(await looks(page), what).toEqual({ bg: want.bg, bar: undefined, scheme: want.scheme });
+    expect(await page.evaluate(() => [location.search, sessionStorage.getItem("jc_app"), localStorage.getItem("jc_theme")]), what).toEqual([left, left ? null : app.slice(5), pick]);
+    await context.close();
+  }
+});
+
+// RB3-j row 16: the 404 page without its script is still whole, in the phone's colours
+for (const phone of ["light", "dark"]) for (const how of ["theme.js doesn't load", "scripts are off"]) {
+  test(`page not found on a phone set to ${phone} when ${how}`, async ({ browser, baseURL }) => {
+    const context = await browser.newContext({ baseURL, colorScheme: phone, javaScriptEnabled: how !== "scripts are off" }), page = await context.newPage();
+    await rootAssets(page);
+    let blocked = 0;
+    await page.route(/\/assets\/theme\.js$/, (r) => { blocked++; return r.abort(); });
+    await page.goto("404.html");
+    if (how !== "scripts are off") expect(blocked).toBe(1);
+    const want = phone === "light" ? LIGHT_PAGE : DARK_PAGE, set = phone === "light" ? LIGHT : DARK;
+    expect(await looks(page)).toEqual({ bg: want.bg, bar: undefined, scheme: "light dark" });
+    const rgb = (hex) => `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(", ")})`;
+    await expect(page.locator(".lk-brand")).toHaveCSS("color", rgb(set.wordmark));
+    await expect(page.locator(".placeico circle").first()).toHaveCSS("fill", rgb(set["mark-dot"]));
+    await expect(page.locator("a.btn")).toHaveCount(2);
+    await context.close();
   });
 }

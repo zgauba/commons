@@ -8,6 +8,7 @@ const path = require("path");
 const { loadStrings } = require("./strings-load");
 const L = require("./button-labels");
 const { stubBackend } = require("./stub");
+const { rootAssets } = require("./theme-pick");
 const { SCREENS, drawScreen } = require("./theme-screens");
 const { ORGANIZER_SCREENS } = require("./organizer-screens");
 
@@ -92,7 +93,7 @@ test("every English button label is Title Case", { tag: "@nobrowser" }, () => {
 // docs/plans/OLB-contract.md rows 5 and 6. A button may carry smaller text under its name (small, .meta, a kind's
 // description): that may wrap, the name may not.
 const buttonFaults = (width) => {
-  const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo, #ptSight bdi";   // a cat's or pet's name, a listing's title, an organizer's own answer: may end in "…", never spill
+  const TYPED = ".caPick, .ptcard b, .opts [data-field], #pmArchOpen, #pmArchGo, #ptSight bdi, .jcplace .setrow b";   // a renamed section on a switched-off one's page (RB3-j), a cat's or pet's name, a listing's title, an organizer's own answer: may end in "…", never spill
   // whole names on as many lines as they need, never "…", cut off or spilling: an event in Our Year (RB3-h1); a village on its tile, for wide fonts (RB3-h2); a protocol page (CC-8c)
   const WRAPS = "#history b, .villages b, #caPro b";
   // a line that folds a list (details.fold, RB3-i) is measured like a button; it has no nowrap of its own, so only a real break counts
@@ -180,12 +181,12 @@ for (const lang of ["en", "ar"]) for (const row of [...SCREENS, ...ORGANIZER_SCR
   });
 }
 
-test("the page-not-found button is one line", async ({ page }) => {                // one page in both languages, so not in the screen list
-  await page.route(/^[^/]+\/\/[^/]+\/assets\/\w+\.css$/, (route) =>                 // it links its styles from the site's root
-    route.fulfill({ contentType: "text/css", body: fs.readFileSync(path.join(ROOT, new URL(route.request().url()).pathname), "utf8") }));
+test("the page-not-found buttons are one line", async ({ page }) => {               // one page in both languages, so not in the screen list
+  await rootAssets(page);
   await page.goto("404.html");
-  await expect(page.locator("a.btn")).toHaveCSS("font-weight", "800");             // styled
-  for (const width of [390, 360, 320]) {
+  await expect(page.locator("a.btn")).toHaveCount(2);
+  await expect(page.locator("a.btn").first()).toHaveCSS("font-weight", "800");     // styled
+  for (const width of [390, 360, 345, 320]) {
     await page.setViewportSize({ width, height: 800 });
     expect(await page.evaluate(buttonFaults, width)).toEqual([]);
   }

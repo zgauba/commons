@@ -225,7 +225,13 @@ function reqLinkHtml(){ return '<p class="help" id="caRequests"><a href="../admi
 
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = jcModHead("cats", jcModTitle("cats")) + '<p class="notice" id="caOff">' + esc(jcT("bk_off")) + '</p>';
+    jcBack(null);
+    jcSectionOff("cats", "caOff", cfg, state && state.me, paint);
+  },
+  fail: function(){                            /* the settings can't be read: not the same as switched off (RB3-j) */
+    jcBack(null);
+    el("view").innerHTML = jcModHead("cats", jcModTitle("cats")) + jcFailHtml("caRetry", jcT("blk_fail"));
+    on("caRetry", jcWaitRetry);
   },
   home: function(){
     jcBack(null);
@@ -812,6 +818,26 @@ el("langBtn").addEventListener("click", function(){
   if (current) show(current);
 });
 
+/* SMF: what this page has loaded is for the person who was signed in when it opened. Someone else on this phone, or signed
+   out, also from another tab: empty it at once and start again. The same person, a renewed sign-in or no network: nothing. */
+var caReader = null;
+function caReaderIs(session){
+  var id = session && session.user ? session.user.id : null;
+  if (!caReader) { caReader = id; return; }
+  if (id === caReader) return;
+  el("view").innerHTML = "";
+  current = null; show = function(){};        /* until the new start, neither the language button nor an answer on its way draws again */
+  jcPvClose();
+  location.reload();
+}
+function caReaderCheck(){
+  jcDb.auth.getSession().then(function(r){ if (!r.error) caReaderIs(r.data.session); }, function(){});
+}
+caReaderCheck();
+jcDb.auth.onAuthStateChange(function(ev, session){ if (session || ev === "SIGNED_OUT") caReaderIs(session); });
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") caReaderCheck(); });
+window.addEventListener("pageshow", function(e){ if (e.persisted) caReaderCheck(); });
+
 jcSetLang(jcLang());
 paint();
 jcPageState().then(function(s){
@@ -823,7 +849,8 @@ jcPageState().then(function(s){
   return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
     cfg = c;
     paint();
-    if (!cfg || !jcModuleOn(cfg, "cats")) return show("off");   /* the kill switch: nothing asked of the server */
+    if (!cfg) return show("fail");
+    if (!jcModuleOn(cfg, "cats")) return show("off");   /* the kill switch: nothing asked of the server */
     jcHit("cats");
     if (openOnLoad === "report") { openOnLoad = null; openReport(); } else show("home");
     return load().then(function(){

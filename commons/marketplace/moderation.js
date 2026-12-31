@@ -27,7 +27,7 @@ function rqLoad(which, then){
     if (current === "list" && tab === "reports") { draw(); if (then) then(null); }
   }, function(e){
     if (seq !== rq.seq[which]) return;
-    if (e.code === "MODULE_OFF") return show("off");
+    if (e.code === "MODULE_OFF") return goOff(homeTab());
     if (e.code === "NOT_ADMIN") { tab = homeTab(); setUrl(listUrl()); paint(); if (current === "list") show("list"); return; }
     rq.lists[which] = { err: e.code || "UNKNOWN" };
     if (current === "list" && tab === "reports") { draw(); if (then) then(rq.lists[which].err); else rqMsg(rq.lists[which].err); }

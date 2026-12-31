@@ -4,6 +4,7 @@ const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, raise } = require("./stub");
 const { signIn } = require("./backends");
+const placeholder = require("./placeholder");
 const { marketBackend: backend, mkId: ID, MK_NOW: NOW, mkIso: iso, MK_V40: V40 } = require("./market-backend");
 
 test.use({ timezoneId: "Asia/Dubai" });
@@ -36,7 +37,7 @@ async function open(page, b, opts = {}) {
   await page.addInitScript(() => {
     window.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[target="_blank"]'); if (a) e.preventDefault(); }, true);
   });
-  const stub = await stubBackend(page, { rpc: b.rpc });
+  const stub = await stubBackend(page, { rpc: b.rpc, storage: opts.storage });
   await signIn(page);
   if (opts.hub) return stub;
   await page.goto("marketplace/" + (opts.q || ""));
@@ -44,6 +45,19 @@ async function open(page, b, opts = {}) {
 }
 async function shot(page, name) {
   if (process.env.SHOT_DIR) await page.screenshot({ path: require("path").join(process.env.SHOT_DIR, name + ".png"), fullPage: true });
+}
+
+// a link to a listing whose area is off, the other area on
+async function offLink(page, id, name, open, href, key) {
+  await page.goto("marketplace/?listing=" + id);
+  await expect(page.locator("#mkOff")).toBeVisible();
+  await expect(page.locator("#view h1")).toHaveText(name);
+  await expect(page).toHaveTitle(new RegExp("^" + name + " — "));
+  await expect(page.locator(".jcplace a.setrow b")).toHaveText([open]);
+  await expect(page.locator(".jcplace a.setrow")).toHaveAttribute("href", href);
+  await expect(page.locator(`#tabbar a[data-tab="${key}"]`)).not.toHaveAttribute("aria-current", "page");
+  await page.locator(".jcplace a.setrow").click();
+  await expect(page.locator("#mkList li").first()).toBeVisible();
 }
 
 // ---------- the switch: tabs, bar, home card (contract row 4 bar destinations; row 2 Borrow off) ----------
@@ -80,6 +94,8 @@ test("only Borrow on: no Buy & Sell tab, the bar button and the home card are na
   await expect(card.locator("a.tile b")).toHaveText("Borrow");
   await expect(card.locator("a.tile")).toHaveAttribute("href", "marketplace/?tab=borrow");
   await expect(page.locator("#tiles a[href='marketplace/']")).toHaveCount(0);
+  // RB3-j: an old link to something for sale: Marketplace is what's off, and Borrow is offered
+  await offLink(page, ID(1), "Marketplace", "Borrow", "../marketplace/?tab=borrow", "borrow");
 });
 
 test("Borrow off: no Borrow tab, bar button or home card; ?tab=borrow falls back to Buy & Sell; no Borrow read", async ({ page }) => {
@@ -93,6 +109,31 @@ test("Borrow off: no Borrow tab, bar button or home card; ?tab=borrow falls back
   await page.goto("./");
   await expect(page.locator("#tiles b").first()).toBeVisible();
   await expect(page.locator("#tiles a[href='marketplace/?tab=borrow']")).toHaveCount(0);
+  await offLink(page, ID(11), "Borrow", "Marketplace", "../marketplace/", "marketplace");
+});
+
+test("switched off while the page is open: the area the server refused is named, and gone from the bar; My Listings: both (RB3-j)", async ({ page }) => {
+  const borrowOff = ["Borrow", ["Marketplace"], ["marketplace"]];
+  for (const [tab, name, rows, bar, tap] of [["", "Marketplace", ["Borrow"], ["borrow"]], ["?tab=borrow", ...borrowOff], ["?tab=mine", "Marketplace", [], []],
+    // on My Listings, Borrow off since it was drawn: a button on a card, my own Borrow item, a thing I borrowed (code review)
+    ["?tab=mine", ...borrowOff, '[data-lend="still"]'], ["?tab=mine", ...borrowOff, `#mkMine [data-open="${ID(13)}"]`], ["?tab=mine", ...borrowOff, `#mkBMine [data-open="${ID(12)}"]`]]) {
+    const b = both(tap ? { bForMe: B_FOR_ME, borrowing: BORROWING } : {}), list = b.rpc.jc_market_list;
+    if (!tap) b.rpc.jc_market_list = (a) => (a.p_mine ? (tab === "?tab=mine" ? raise("MODULE_OFF") : list(a)) : raise("MODULE_OFF"));
+    await stubBackend(page, { rpc: b.rpc });
+    if (!tab) await signIn(page);
+    await page.goto("marketplace/" + tab);
+    if (tap) {
+      await expect(page.locator(tap)).toBeVisible();
+      b.st.borrow = false;
+      await page.locator(tap).click();
+    }
+    await expect(page.locator("#mkOff"), tab).toBeVisible();
+    await expect(page.locator("#view h1"), tap || tab).toHaveText(name);
+    await expect(page, tab).toHaveTitle(new RegExp("^" + name + " — "));
+    await expect(page.locator(".jcplace a.setrow b"), tab).toHaveText(rows);
+    expect(await page.locator("#tabbar a").evaluateAll((l) => l.map((a) => a.dataset.tab).filter((k) => /^(marketplace|borrow)$/.test(k))), tab).toEqual(bar);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
 });
 
 test("both off: the switched-off screen, nothing asked of the server", async ({ page }) => {
@@ -445,6 +486,17 @@ test("Arabic: Borrow tab, the contact line and the disclosure in Arabic, right t
   await page.locator("#jcBackBtn").click();
   await expect(page.locator('[role="tab"]')).toHaveText(["بيع وشراء", "استعارة", "إعلاناتي"]);
   await expect(page.locator("h1")).toHaveText("استعارة");
+});
+
+// SMF row 11: full screen, the icon of Borrow's own cards (the Marketplace one), never the paw
+test("an item's photo opened full screen, when it can't be loaded, shows the icon its card shows", async ({ page }) => {
+  const b = both({ listings: BORROW.map((l) => Object.assign({ photos: ["jubail/m/" + l.id + "/a.jpg"] }, l)) });
+  await open(page, b, { q: "?tab=borrow", storage: { image: () => null } });
+  const card = await placeholder(page.locator(`[data-open="${ID(11)}"] .ptph`));
+  await page.locator(`[data-open="${ID(11)}"]`).click();
+  await page.locator(".pthero [data-view]").click();
+  expect([card, await placeholder(page.locator("#jcPhotoView .ptph.full"))]).toEqual(["marketplace", "marketplace"]);
+  await shot(page, "photo-borrow");
 });
 
 for (const lang of ["en", "ar"]) {
