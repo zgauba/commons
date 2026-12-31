@@ -31,6 +31,16 @@ Zeeshan's words (`ROADMAP.md`, CMP and CIN):
 | 17 | **No real place** in the repository: every name is made up and marked "(sample)", pins are around the test community's made-up centre | Read through the diff, recorded in the review; `secret-scan` green | Pass 2026-12-31: read through in the review (`docs/qa/cmp-b-review-2026-12-31.md`); `secret-scan` green on `5d0b794c` |
 | 18 | Post-merge: commons.ae serves the new files | The changed files on commons.ae match the merge | Pending (post-merge) |
 
+## Re-agreed
+All changed on 2026-12-31 in `952017b4`, after the intent check's first answer (FIX) and before any code; the new version (blob `b438ae26`) has its PASS. The evaluator found that these lines were missing.
+
+- Re-agreed 2026-12-31 (self): #1: each group has its own colour, no two share one, and the test reads the painted colour; Coming soon alone is grey. Stricter.
+- Re-agreed 2026-12-31 (self): #4: every published court, also without a pin, all three sports, each with its own icon. A courts list that fails now says so with Try Again, where it was to stay silent: silence would look as if there were no courts. Bookings switched off stays silent.
+- Re-agreed 2026-12-31 (self): #8: courts are listed under Sport & Fitness, those without a pin last. Stricter.
+- Re-agreed 2026-12-31 (self): #9: the search finds courts and pitches too, and they are counted. Stricter.
+- Re-agreed 2026-12-31 (self): #12: Zeeshan is also told what the colour and the icon mean. Stricter.
+- Re-agreed 2026-12-31 (self): #13: the reserved colours are named, and the distance between colours has a number. Same meaning, now measurable.
+
 ## Decided (Claude)
 - Decided (Claude): eight colours by group and an icon by kind: about 30 colours could not be told apart. ROADMAP describes it, and the mockup showed it.
 - Decided (Claude): Drop a Pin waits for CMP-c, so no button does nothing.
