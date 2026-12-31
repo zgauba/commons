@@ -15,7 +15,7 @@ var MH_TABS = ["household", "app", "account"];   /* MH3: the old Home tab is par
 /* MHA: the App tab is a list of rows; notifications, the bar and feedback each open their own screen, named by the
    address's #fragment. A fragment opens its screen whatever ?tab= says, so links made before the move (the Account tab's
    old #fragments, home/#feedback) still land there; it stays in the address, so a reload keeps the screen. */
-function appHash(h){ var m = /^#(bar|notifications|feedback|theme)$/.exec(h); return m && (m[1] !== "theme" || JC_THEME_ON) ? m[1] : null; }
+function appHash(h){ var m = /^#(bar|notifications|digest|feedback|theme)$/.exec(h); return m && (m[1] !== "theme" || JC_THEME_ON) ? m[1] : null; }
 var appScreen = appHash(location.hash);   /* null = the list */
 if (appScreen) {
   params.set("tab", "app");
@@ -80,7 +80,7 @@ function show(name, arg){
   current = name;
   jcHelp(helpKey());
   var refocus = jcFocusKeep();
-  jcBack(name === "myhome" && mhTab === "app" && appScreen ? function(){ appGo(null); }
+  jcBack(name === "myhome" && mhTab === "app" && appScreen ? function(){ appGo(appScreen === "digest" ? "notifications" : null); }   /* DIG-c1: one deeper */
     : name === "claim" && waiting.length ? function(){ goTop("waiting"); } : null, "back");
   VIEWS[name](arg);
   holdReload();
@@ -98,7 +98,7 @@ function goTop(name){
 
 /* MHA: open one of the App tab's screens, or its list (null). linked: from a link rather than its row, so the feedback
    link starts in the message box. replaceState, like the tabs: the phone's own back leaves My Home. */
-var APP_ROW = { notifications: "appPush", bar: "appBar", theme: "appTheme", feedback: "appFb" };
+var APP_ROW = { notifications: "appPush", digest: "appDigest", bar: "appBar", theme: "appTheme", feedback: "appFb" };
 function appGo(screen, linked){
   var from = appScreen;
   if (el("dname")) draftName = el("dname").value;   /* a link tapped on Account: as in the tab switch */
@@ -106,7 +106,7 @@ function appGo(screen, linked){
   jcSetUrl("tab=app" + (screen ? "#" + screen : ""));
   show("myhome");
   window.scrollTo(0, 0);
-  var t = !screen ? el(APP_ROW[from]) : linked && screen === "feedback" ? el("fbBody") : document.querySelector("#view h1");
+  var t = !screen || (from === "digest" && el("appDigest")) ? el(APP_ROW[from]) : linked && screen === "feedback" ? el("fbBody") : document.querySelector("#view h1");
   if (!t) return;
   if (t.tagName === "H1") t.tabIndex = -1;
   t.focus();
@@ -279,7 +279,8 @@ var VIEWS = {
     var screen = mhTab === "app" ? appScreen : null;
     var head = function(k){ return '<h1>' + esc(jcT(k)) + '</h1>' + msgBox(); };
     if (screen) el("view").innerHTML =
-      screen === "notifications" ? head("wp_title") + pushHtml()
+      screen === "notifications" ? head("wp_title") + pushHtml() + '<div class="section" id="digRow"></div>'
+      : screen === "digest" ? head("dig_title") + digHtml()
       : screen === "bar" ? head("mha_bar") + shellHtml()
       : screen === "theme" ? head("mha_theme") + themeHtml()
       /* T5.3 feedback, FBR: the shared form (assets/feedback.js): the reason, contact permission, who reads it */
@@ -322,6 +323,7 @@ var VIEWS = {
     wireShell();
     wirePush();
     pushLoad();
+    if (screen === "notifications" || screen === "digest") { digRowPaint(); digWire(); digLoad(); }
     /* WP-b: this device stops getting this person's pushes first (never blocks: 3 s at most) */
     on("signOut", function(){
       busy("signOut", true);

@@ -1,5 +1,6 @@
 // Every section's screens, one row each, for the pictures (shots/theme-pics.spec.js) and the scan of each in dark and light
 // (a11y.spec.js): LGT, docs/plans/LGT-light-mode-plan.md. Each draws from the suite's own stubs.
+const { digestBackend, EVERY } = require("./digest-backend");
 const { ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
 const B = require("./backends");
 const T = require("./theme-fixtures");
@@ -113,6 +114,7 @@ const toEnd = (shows, ...sels) => async (page) => {
   await page.locator(shows).waitFor();
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 };
+const digest = (o) => () => Object.assign(events(), config(ALL), digestBackend(Object.assign({ keys: EVERY, email: "a•••@neighbourhood-association.example.com" }, o)).rpc);
 // My Home (RB3-h1): a long email; a full household with a long home, long names and two events; a home without a pin
 const HOME_LONG = Object.assign({}, MEMBER.home, { type: "apartment", building: "Building 12", number: "1204", members: [
   { you: true, name: "Alexandria Montgomery-Fitzgerald", joined_at: "x" }, { you: false, name: "Mohammed Abdulrahman Al Mansoori", joined_at: "x" },
@@ -187,6 +189,12 @@ const MORE = [
   ["my-home-full", "home/", true, "#history a", myHome(Object.assign({}, MEMBER, { home: HOME_LONG })), null, true],
   ["my-home-no-pin", "home/?invite=TOKEN_abcdefghijklmnop", true, "#inviteYes", joinNoPin, press("#cnsHome", "#inviteYes", "#view .status.warn"), true],
   ["app-notifications", "home/?tab=app#notifications", true, "#pushSec", () => Object.assign(events(), config(ALL)), null, true],
+  // DIG-c1: the digest's settings, with every section and a long address
+  ["digest-row", "home/?tab=app#notifications", true, "#appDigest", digest({}), null, true],
+  ["digest-off", "home/?tab=app#digest", true, "#digWhen", digest({}), toEnd("#digAsk"), true],
+  ["digest-code", "home/?tab=app#digest", true, "#digCode", digest({ state: "waiting", how: "weekly", lang: "en", code: { state: "sent" } }), toEnd("#digOff"), true],
+  ["digest-on", "home/?tab=app#digest", true, "#digOff", digest({ state: "on", how: "weekly", lang: "en", day: 3, off: ["borrow"] }), toEnd("#digOff"), true],
+  ["digest-paused", "home/?tab=app#digest", true, "#digOff", digest({ state: "bounced", how: "daily", lang: "ar", code: { state: "blocked" } }), toEnd("#digOff"), true],
   ["app-bar", "home/?tab=app#bar", true, "#shellSec", () => Object.assign(events(), config(ALL)), null, true],
   ["app-feedback", "home/?tab=app#feedback", true, "#fbForm", () => Object.assign(events(), config(ALL)), null, true],
   ["event-signup", "events/?id=" + B.LIVE_ID + "&tab=mine", true, "#body .btn", () => T.lookPage("plain"), null, true],
