@@ -142,7 +142,7 @@ The SQL of steps 3 and 5 is run on the copy with every rehearsal (`s93`, K120 to
 | Residents' real rows fit the change | The copy is empty | A data probe, plus a read-only count on live first |
 | A change that depends on a community's switches as they are now | Communities come from the migrations; switches changed in the app since are only on live | Read them on live first, or a data probe |
 | How long it takes on live's data | The copy is empty | The 5- and 7-second limits, and splitting up big changes |
-| That the app may run a function's `update` or `delete` | Supabase refuses one without a `where` when the app calls it; the tests are not refused | Always write a `where` (`where true` for every row) |
+| That the app may run a function's `update` or `delete` | Supabase refuses one without a `where` when the app calls it; the tests are not refused | Always write a `where` (`where true` for every row). `s100` N08 looks for a missing one in every function (since DIG-c3; `jc_digest_code_take` had been live without) |
 | Time limits on the app's calls (3 s signed out, 8 s signed in) | Tests don't sign in through the API | Supabase's query statistics after the apply |
 | Supabase's API, sign-in and file services | Only the database is copied | The app's own tests and a look at commons.ae |
 | What Supabase's hosting refuses | `postgres` can do slightly more with the file tables on the copy | The apply is one transaction: a refusal changes nothing |

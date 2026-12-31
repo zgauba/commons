@@ -54,6 +54,8 @@ Known and unchanged: `admin/?tab=events` isn't an allowed way back after a promp
 
 Beyond the contract: `jcHereSearch` in `commons/assets/api.js`, from security finding 2 (the way back after a name or terms prompt).
 
+**Accepted, rows 5 and 6 (the live results):** Zeeshan, 2027-01-01: "Yes to all six" and "Merge", in answer to the list of the six pull requests that asked for it.
+
 ## Evaluator
 ### Evaluator — MCO-c, round 2 (final), 2026-12-31, HEAD 77046d67, contract 3acdfb98
 Repo: (this branch's worktree)

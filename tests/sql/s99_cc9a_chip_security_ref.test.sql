@@ -86,7 +86,7 @@ begin
         'select jc_cat_map_points(90)', 'select jc_cat_reports_list(''open'')', 'select jc_cat_incidents_public(90)', 'select jc_cat_incident_points(90)',
         'select jc_cat_protocols_public()', 'select jc_cat_protocols_programme()', 'select jc_stray_reports_mine()', 'select jc_home_for_me()']) q loop
       v := pg_temp.s99_do(u, c.q);
-      if coalesce(v, '') !~ '^[{[]' and not (u <> co and v = 'NOT_ADMIN') then raise exception 'FAIL H10a % got % from %', u, v, c.q; end if;
+      if coalesce(v, '') !~ '^[{[]' and not (u <> co and v is not distinct from 'NOT_ADMIN') then raise exception 'FAIL H10a % got % from %', u, v, c.q; end if;
       if u <> co and (v like '%985141000%' or v like '%chip_number%') then raise exception 'FAIL H10 % sees a number in %', u, c.q; end if;
       if (u in (re, pe) or c.q ~ 'public|places') and v ~ 'chip|security_ref|SEC-0' then raise exception 'FAIL H11 residents'' function names it: %', c.q; end if;
       k := k + 1;

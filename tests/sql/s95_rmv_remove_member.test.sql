@@ -30,7 +30,7 @@ declare
     "jc_config_get": "answered", "jc_health": "NOT_FOUND", "jc_hit": "NOT_FOUND", "jc_hit_v2": "NOT_FOUND", "jc_join_open": "false",
     "jc_consent_record": "BAD_KIND", "jc_join_v2": "{\"error\": \"BAD_CODE\"}",
     "jc_home_claim": "APP_OUTDATED", "jc_invite_accept": "APP_OUTDATED", "jc_join": "APP_OUTDATED",
-    "jc_platform_metrics": "NOT_OWNER"}';
+    "jc_platform_metrics": "NOT_OWNER", "jc_digest_health": "NOT_OWNER", "jc_digest_pause": "NOT_OWNER", "jc_digest_resume": "NOT_OWNER", "jc_digest_alarms_seen": "NOT_OWNER", "jc_digest_codes_resume": "NOT_OWNER"}';
   h uuid[]; ev uuid; st uuid; fa uuid; pl uuid; pet uuid; cat uuid; code text; code2 text; tok text; inv uuid; u uuid; w uuid; r record; q text;
   v text; b text; s text; j jsonb; k int := 0; n int; i int; bad text := ''; before jsonb; everyone uuid[];
 begin

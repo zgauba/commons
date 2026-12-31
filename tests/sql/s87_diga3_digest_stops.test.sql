@@ -367,7 +367,7 @@ begin
   delete from jc_digest_alarms; delete from jc_digest_mail_events;
   perform pg_temp.s87_say('same', 'x', 'bounced', now()), pg_temp.s87_say('same', 'x', 'reported', now());
   if pg_temp.s87_state() is distinct from 'report?' or (select count(*) from jc_digest_mail_events) is distinct from 2 then raise exception 'FAIL F68 a bounce and a report of one email'; end if;
-  if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_alarms'::regclass and attnum > 0 and not attisdropped) is distinct from ('id what at holds lifted_at told_at' || case when to_regprocedure('jc_private.digest_watch()') is not null then ' why told_in' else '' end) then   -- DIG-b3
+  if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_alarms'::regclass and attnum > 0 and not attisdropped) is distinct from ('id what at holds lifted_at told_at' || case when to_regprocedure('jc_private.digest_watch()') is not null then ' why told_in' else '' end || case when to_regprocedure('public.jc_digest_health()') is not null then ' read_at' else '' end) then   -- DIG-b3, DIG-c3
     raise exception 'FAIL F69 the alarms hold more than what and when'; end if;
   if jc_private.digest_held() is distinct from false or jc_private.digest_resume() is distinct from false then raise exception 'FAIL F70 lifting without a hold'; end if;
   k := k + 4;

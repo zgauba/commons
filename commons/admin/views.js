@@ -423,6 +423,7 @@ var VIEWS = {
       return loadHealth();
     }
     var rows = health.report ? healthChecks(health.report) : [];
+    if (rows.length && owner) rows.push(dghRow());   /* DIG-c3 */
     var issues = rows.filter(function(r){ return r.st === "bad" || r.st === "warn" || r.st === "unknown"; }).length +
       (health.noticesErr ? 1 : 0);   /* notices that didn't load are unchecked, not fine (H3) */
     var when = health.report && isFinite(Date.parse(health.report.generated_at)) ? fmtDate(health.report.generated_at) : fmtDate(health.at.toISOString());
@@ -436,6 +437,7 @@ var VIEWS = {
         '<div><b>' + esc(r.label) + '</b><span>' + esc(r.text) + '</span>' +
         (r.note ? '<small dir="auto">' + esc(r.note) + '</small>' : '') + '</div></li>';
     }).join("") + '</ul>';
+    if (owner) html += dghHtml();
     /* notices: departures (rotate the code?), pins far from their village, invites over the cap */
     var ns = health.notices;
     html += '<h2 class="group">' + esc(jcFmt("adm_h_notices", { n: ns ? ns.length : "?" })) + '</h2>' +
@@ -450,6 +452,7 @@ var VIEWS = {
             '<button class="mini" type="button" data-notice="' + esc(n.id) + '">' + esc(jcT("adm_h_resolve")) + '</button></div></li>';
         }).join("") + '</ul>');
     el("view").innerHTML = html;
+    if (owner) dghWire();
     on("healthRefresh", function(){ if (resolving) return; health = null; VIEWS.health(); });
     Array.prototype.forEach.call(document.querySelectorAll("[data-nhome]"), function(b){
       b.addEventListener("click", function(){ hh = { data: null, open: null, focus: b.dataset.nhome }; show("households"); });

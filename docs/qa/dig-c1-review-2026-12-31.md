@@ -4,7 +4,7 @@ Contract: `docs/plans/DIG-c1-contract.md`. App only: no database change, nothing
 
 ## Pictures
 `docs/qa/dig-c1/`: the row, off, waiting for the code, on, paused; dark in English and Arabic at 390 and 320 px, light at 390, Arabic at 375. Two things found by looking and fixed: a gap around the first line, and an explanation that pushed the code box down the screen.
-**Zeeshan's word on the pictures: not yet asked (row 11).**
+**Zeeshan, 2027-01-01: "Yes to all six" and "Merge", in answer to the list of the six pull requests that asked for it. The pictures were offered there, not sent along (row 11).**
 
 ## Code review
 A reviewer agent read the change three times. First pass, on `fad9c2b1`: 0 critical, 0 high, 3 medium, 7 low. Second, on `ffccf8de`: 0 critical, 0 high, 0 medium, 4 low. Third, on `342328aa`: nothing left. It ran no browser tests.
@@ -48,7 +48,7 @@ The tests for M1, M2, M3 and L2 were run against the code before the fix: all fo
 | 8. Turn Off works in every state, without a question | FOLLOWED | Same tests |
 | 9. Coming back, double taps, lost connection | FOLLOWED | "row 9", three tests |
 | 10. Small phones, Arabic, light and dark | FOLLOWED | Five rows in `theme-screens.js`; the sheets |
-| 11. Zeeshan's yes to the pictures | WAITS | |
+| 11. Zeeshan's yes to the pictures | FOLLOWED | Zeeshan's word above |
 | 12. The rest of the app as before | FOLLOWED | GitHub run 53023097462 on `7802811e`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
 | Decided: "Email Digest", a general sentence for a missed morning, Turn Off asks nothing | FOLLOWED | The screen's words; the tests |
 | Not here: the email's own link | FOLLOWED | Noted in the ROADMAP for the sender's next change |
