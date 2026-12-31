@@ -80,7 +80,7 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 - ✓ live 2026-12-31 (WFA, #284, `WFA-contract.md`). **Waiting for approval, said again** · DB + app · someone whose invite needs an admin's approval (home already has 4 members) is told once; opening My Home later shows Your Home as if nothing had been asked. The app isn't told they are waiting. Found while planning RB3-h, 2026-12-30. **Decided (Zeeshan 2026-12-31: "Yes"):** My Home keeps showing it. A small feature of its own (WFA), with a picture for Zeeshan first, built after the join-request database part (SMF).
 
 **Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
-(CC-6 import into `jubail`, the two account-deletion DB fixes; the files are ready since 2026-12-19, kept privately; three of the 20 stations still need a map pin, and volunteers wait for their sign-up) →
+(✓ CC-6 import into `jubail`, live 2026-12-31; the two account-deletion DB fixes; what CC-6 leaves open is under Community Cats) →
 **PN parcel alert** (Zeeshan 2026-12-16: push + Commons home card + digest email; built once WP-c is live, switched on together with The Community; detail under
 "Parcel notice") → switch on The Community, Pets v2, Marketplace and Commons home v2 (built in step 6) → help-copy review
 for each module as it switches on. Then the "After launch" list at the end of this file.
@@ -289,6 +289,12 @@ Requirements (draft)". She needs **colony and case management**, not a directory
 ~~**Open: Jubail management.**~~ **Decided (Zee 2026-12-09): no management preview for Cats — there is no need.** Was: the programme runs with Jubail management's approval (they review its plans and meet
 with the programme). Community Cats puts that programme into a resident app, so management should see it before it is
 turned on for Jubail. Not yet decided how or when; at the latest, part of R8.
+**CC-6 is live (2026-12-31):** 4 areas, 20 stations, 46 cats and 10 vet visits are in `jubail` (`CC-6-contract.md`). Still open, pre-launch:
+- **Three stations have stand-in pins in the water: move them before volunteers get access.** Check at R8 that no station's note still starts with "PLACEHOLDER PIN".
+- Photos: 56 for 43 cats, only after someone has looked at each one (`CC-6-contract.md`, "Photos").
+- Volunteers: once there are emails and roles.
+- The programme's list of data requirements (kept with the private files) against today's app: check each point in the code and file each real gap here. No building.
+
 **Where the real data goes (Zee 2026-12-09):** the CC-6 import loads into **`jubail`**, never `e2e`; `e2e` is for testing
 only (its sample data goes with the R7 `e2e` teardown, not before the import). Cats on Jubail stays off until R8 like
 every module.
@@ -338,7 +344,7 @@ plus the unknown count.
 
 **Build plan: `docs/plans/CC-community-cats.md`** (`/plan-change` 2026-11-17, approved): Desktop layout → Photo viewer →
 CC-1 foundation (module key + coordinator / volunteer roles) → CC-2 areas + stations → CC-3 cat register → CC-4
-visits + sightings → CC-5 vet log → CC-6 import → CC-7 Pets just for pets (**CC-1…5 and CC-7 done by 2026-11-20; CC-6 import next**) (strays removed, **no data move**: today's
+visits + sightings → CC-5 vet log → CC-6 import → CC-7 Pets just for pets (**CC-1…5 and CC-7 done by 2026-11-20; ✓ CC-6 import live 2026-12-31**) (strays removed, **no data move**: today's
 strays are test data; Pets is left as is until then — Zee 2026-11-17). Testers told at CC-4 that Cats is the place for
 strays and Pets test strays won't carry over. Decisions recorded there (Zee
 2026-11-17): volunteers are an invite-link role on the Cats page only (no Organizer Tools); **no non-cat strays are
@@ -739,21 +745,21 @@ The role exists: a row in `jc_platform_owners`. It is what "super admin" means i
   at one time"): MCO, next entry. Replaces the 2026-11-08 line "one account per community; acting in several communities is designed
   when a second one is real" for the super admin. Everyone else stays one account, one community.
 
-### MCO: the super admin in several communities  ·  app only  ·  **agreed (Zeeshan 2026-12-31: "yes")**, not built
+### MCO: the super admin in several communities  ·  app only  ·  **agreed (Zeeshan 2026-12-31: "yes"); MCO-0 done and MCO-a live 2026-12-31 (#287)**
 Plan `docs/plans/MCO-plan.md`, contract `docs/plans/MCO-contract.md` (the intent check comes before any build).
 - **How:** two separate sign-ins, one per community, kept side by side on the device, with a switch only he sees in My Home → Account.
   The drawback he accepted: "You appear as two people, with two emails". One account in several communities: not before launch.
-- **MCO-0, by hand on live, approved:** a temporary Jubail join code, he joins, the code is removed right after, and that account gets a
+- ✓ **MCO-0, by hand on live, done 2026-12-31:** a temporary Jubail join code, he joins, the code is removed right after, and that account gets a
   super admin row. **Only once the cats and the three courts are loaded in Jubail.** While the code exists the front page says Join
   instead of "Opens soon". Until the switch is live, he uses two browsers.
-- **MCO-a, the switch:** before launch if there is room.
+- ✓ **MCO-a, the switch:** merged and live 2026-12-31 (#287). Known limits: `docs/qa/mco-a-review-2026-12-31.md`.
 - **Not now:** notifications stay with one community per phone; he decides after a week of use (MCO-b). Community in the digest's links
   (MCO-c): before the digest is switched on.
 - **What each community is for** (Zeeshan 2026-12-31: "Well why don't we get rid of end to end now and work off of Jubail moving
   forward?", then "i agree with your plan"): **`jubail`** is the home for all real content and his own reviews; **`e2e`** is kept only
   for testing.
-- **The `e2e` sign-ins, all except his, are to be deleted** (Zeeshan 2026-12-31: "oh and let's get rid off all the test users in e2e").
-  Preparing that is approved; it gets its own contract. It must leave out every account with a super admin row: the protection against
+- ✓ **The `e2e` sign-ins, all except his, were deleted on 2026-12-31** (Zeeshan: "oh and let's get rid off all the test users in e2e").
+  For any later clean-up: it must leave out every account with a super admin row: the protection against
   other admins does not stop a deletion run by hand in the database.
 
 ### View as this person  ·  DB + app  ·  idea (Zeeshan 2026-12-31)  ·  **→ after launch**  ·  needs `/plan-change`
@@ -1013,7 +1019,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     - One form and one list of reasons for all of them; each entry point presets its reason, and the area's admins see their requests in Organizer Tools (as above).
   - **Who sees them:** "For those types of feedback submissions, admins of those areas need to be able to see it as well": place requests → Bookings module admins, event requests → event organizers / admins, in Organizer Tools; all feedback still reaches the platform owner.
 - **CIN — "Community Info" as its own module: dropped** (Zeeshan 2026-12-20: "I still think we only need 1 map... not two... The Community should be the map with more robust filtering mechanisms...."). Places and Info stay in The Community (CMP below); a "Show homes" switch gives the privacy benefit the split was for.
-- **CMP — The Community map shows places, not just homes**  ·  DB + app  ·  pre-launch  ·  planned 2026-12-20 (`docs/plans/CMP-plan.md`, contract `docs/plans/CMP-contract.md`, #151, intent PASS b0714ba4): CMP-a DB ✓ applied live 2026-12-21 (#155) → CMP-b map + Places → CMP-c Report Status → CMP-d Organizer Tools; **CMP-b/c/d after the R8 work, still before launch** (Zeeshan 2026-12-22)  ·  Zeeshan 2026-12-20: "The Community needs to show more than just homes... we need to show the courts, pitches, playgrounds, bus stops, community centers, etc.... and each should have its own colored pin..."
+- **CMP — The Community map shows places, not just homes**  ·  DB + app  ·  pre-launch  ·  planned 2026-12-20 (`docs/plans/CMP-plan.md`, contract `docs/plans/CMP-contract.md`, #151, intent PASS b0714ba4): CMP-a DB ✓ applied live 2026-12-21 (#155) → CMP-b map + Places ✓ live 2026-12-31 (#286) → CMP-c Report Status → CMP-d Organizer Tools; **CMP-b/c/d after the R8 work, still before launch** (Zeeshan 2026-12-22)  ·  Zeeshan 2026-12-20: "The Community needs to show more than just homes... we need to show the courts, pitches, playgrounds, bus stops, community centers, etc.... and each should have its own colored pin..."
   - **Courts and pitches:** already have pins (`jc_facilities` lat/lng, Bookings); shown from that data, tapping one opens its booking page. Nothing typed twice.
   - **Everything else** (playgrounds, bus stops, community centres, etc.): a new places list for the community, added and pinned by The Community's admins in Organizer Tools (same pin picker as homes), name EN + AR, kind, optional short note.
   - **Own coloured pin per kind**, from the design tokens, with a small icon or letter in each pin so colour is never the only difference (accessibility); a legend, and kind filters above the map (Homes on by default with the others). Directions link like homes.
