@@ -4,8 +4,9 @@ How to prepare the programme's records for the one-time bulk load into Commons C
 export each tab as CSV, and keep the files **on your machine only**. They hold personal data (volunteer emails) and
 private locations, so they are **never committed** to this repo.
 
-Written from the live JubailCommons schema (`qrpxfssdeeuzmsmlbtbu`) on 2026-11-20. If a migration later changes a
-`jc_cat*` table, re-check this page before importing.
+Written from the live JubailCommons schema (`qrpxfssdeeuzmsmlbtbu`) on 2026-11-20; checked against it again on 2026-12-31:
+no column or rule changed. If a migration later changes a `jc_cat*` table, re-check this page before importing.
+**How to run it, and the undo: `docs/plans/CC-6-contract.md`.**
 
 ## The five files, in load order
 
@@ -15,7 +16,7 @@ Written from the live JubailCommons schema (`qrpxfssdeeuzmsmlbtbu`) on 2026-11-2
 | 2 | `stations.csv` | feeding station | Yes | `jc_cat_stations` |
 | 3 | `cats.csv` | cat | Yes | `jc_cats` (+ the first entry in `jc_cat_status_log`) |
 | 4 | `volunteers.csv` | person | Optional | `jc_module_admins` role + `jc_cat_station_people` |
-| 5 | `vet_visits.csv` | vet visit | Optional | `jc_cat_vet_visits` + `jc_cat_vet_cats` |
+| 5 | `vet_visits.csv` | vet visit | Yes | `jc_cat_vet_visits` + `jc_cat_vet_cats` |
 
 Files refer to each other by **human keys**, not database ids: area **name**, station **number**, cat **old ID**,
 volunteer **email**. The import looks the ids up.
@@ -52,8 +53,8 @@ Marsa
 |---|---|---|
 | `num` | Yes | Station number, 1–9999, unique. Keep the numbers from her doc if it has them |
 | `area` | Yes | Must match a `name` in `areas.csv` |
-| `lat` | Yes | −90 to 90 |
-| `lng` | Yes | −180 to 180 |
+| `lat` | Yes | Decimal degrees. A pin more than about 20 km from the community is refused: usually `lat` and `lng` the wrong way round |
+| `lng` | Yes | The same |
 | `private` | Yes | `yes` or `no`. Private stations are never shown to residents. There is no default; choose |
 | `landmark` | No | 1–120. What a volunteer looks for ("behind the bin store, villa 41") |
 | `access_notes` | No | 1–400. Volunteers only (gate codes do **not** go here: this repo's rule is never to store codes) |
@@ -63,6 +64,10 @@ num,area,lat,lng,private,landmark,access_notes
 1,Marfaa North,24.54010,54.45230,no,Behind the bin store near the park,
 2,Marsa,24.53880,54.45610,yes,Garden wall of a resident's villa,Ask the lead before visiting
 ```
+
+**Spot not known yet** (Zeeshan 2026-12-31): put a stand-in pin in open water, set `private` to `yes`, and start `access_notes`
+with a line saying the pin is a placeholder and has to be moved. Residents never see a private station; the coordinator
+sees the note on it. Once moved, the water spot stays in that station's list of earlier places.
 
 ## 3. `cats.csv`
 
@@ -97,7 +102,10 @@ JC-014,Biscuit,ginger tabby,male,adult,Marfaa North,1,yes,community,,,present,le
 JC-022,,black with white chest,female,kitten,Marsa,2,no,community,,,unclear,,unknown,,needed,,,
 ```
 
-## 4. `volunteers.csv` (optional)
+## 4. `volunteers.csv` (optional; the import doesn't load it yet)
+
+**Not built (CC-6, 2026-12-31):** there are no emails or roles to load. Until then coordinators and volunteers are added in
+the app. What follows is the format for when it is.
 
 A person can only be put on a station once they **have a Commons account** (they accepted an invite and signed in).
 The import matches by email. Rows whose email has no account are **listed back to you and skipped**, not created:
@@ -119,7 +127,7 @@ someone@example.com,coordinator,1,,2
 another@example.com,volunteer,,1;2,
 ```
 
-## 5. `vet_visits.csv` (optional — vaccine history)
+## 5. `vet_visits.csv` (vaccine history; the import expects the file, with at least one visit)
 
 Worth loading if you want residents to see **Vaccinated ✓** from day one. That tick reads the latest rabies entry.
 
@@ -146,17 +154,19 @@ JC-014;JC-022,2026-05-02,deworming,City Vet,,,,,,no,
 ## Not imported
 
 - **Feeding visit history and sightings.** These start fresh in the app; old logs would show under today's volunteers.
-- **Photos.** Add them on each cat's page after the import.
+- **Photos.** Add them on each cat's page after the import, or all at once: `docs/plans/CC-6-contract.md`, "Photos".
 - **Money.** No amounts anywhere (ROADMAP "No money in the app").
 
-## What the import will do (CC-6, when un-held)
+## What the import does (`ops/cats-import/`)
 
 1. Check every file against the rules above and list **all** problems at once before loading anything.
 2. Load in one transaction, in the order above, into the community you name.
 3. End with a count check: rows loaded = rows in each file, or it raises and rolls everything back.
 4. Write the import to the admin log as counts only.
 
+It refuses a community that already has cat records, one where Cats is switched on, and `e2e`.
+
 **Target (Zee 2026-12-09): the real import goes into `jubail`, never `e2e`** (`e2e` is test-only; its sample data — cats whose
 old ID starts `SAMPLE-`, stations whose landmark ends "(sample)" — goes with the R7 `e2e` teardown). Jubail has no
-`cats` module key yet: the import migration or AM-1 adds it, **off**; Cats on Jubail is switched on at R8 like every
+`cats` module key yet: the import adds it, **off**; Cats on Jubail is switched on at R8 like every
 module. No Jubail management preview (decided 2026-12-09).

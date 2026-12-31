@@ -4,7 +4,7 @@
 Object.assign(JC_STRINGS.en, {
   cns_join_before: "I have read the ",
   cns_join_mid: " and agree to the ",
-  cns_home_ack: "My home will show on the community map",
+  cns_home_ack: "I understand that neighbours will see my house number on the community map",
   err_CNS_JOIN_REQUIRED: "Please tick the box to continue.",
   err_CNS_HOME_REQUIRED: "Please tick the box to continue.",
   err_BAD_VERSION: "This page is out of date. Reload it and try again.",
@@ -20,7 +20,7 @@ Object.assign(JC_STRINGS.en, {
 Object.assign(JC_STRINGS.ar, {
   cns_join_before: "قرأت ",
   cns_join_mid: " وأوافق على ",
-  cns_home_ack: "سيظهر منزلي على خريطة المجتمع",
+  cns_home_ack: "أفهم أن الجيران سيرون رقم منزلي على خريطة المجتمع",
   err_CNS_JOIN_REQUIRED: "يرجى وضع علامة في المربع للمتابعة.",
   err_CNS_HOME_REQUIRED: "يرجى وضع علامة في المربع للمتابعة.",
   err_BAD_VERSION: "هذه الصفحة قديمة. أعد تحميلها وحاول مرة أخرى.",
