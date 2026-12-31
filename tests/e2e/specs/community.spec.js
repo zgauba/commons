@@ -497,7 +497,7 @@ test("escaping: a hostile home number or village never becomes markup (map, popu
   // CMP-b row 3: a place's name and note too; ids and kinds from the server never reach the markup raw
   const places = [cmPlace("shops", '"><b id="vx">', 1, { id: 'x"><b id="vx">', name_en: bad + " place", name_ar: bad + " place", note_en: bad, lat: 24.5312, lng: 54.4312 })];
   const courts = [cmCourt("tennis", 1, { id: 'y"><b id="vx">', name_en: bad + " court", name_ar: bad + " court", location_note: bad, lat: 24.5288, lng: 54.4288 })];
-  await open(page, { config: CM_PLACES_CONFIG, homes, pages, places, courts });
+  const { calls } = await open(page, { config: CM_PLACES_CONFIG, homes, pages, places, courts });
   await expect(page.locator("#cmMap .pin.place")).toHaveCount(2);
   for (const [what, books] of [["place", 0], ["court", 1]]) {
     await tapWhenStill(page, page.locator(`#cmMap .leaflet-marker-icon[title*=" ${what} "]`));
@@ -506,6 +506,16 @@ test("escaping: a hostile home number or village never becomes markup (map, popu
     await expect(page.locator(".leaflet-popup .note")).toContainText("<img src=x");
     await expect(page.locator(".leaflet-popup [data-popopen]")).toHaveCount(books);
     await expect(page.locator("main img:not(.leaflet-tile), #vx")).toHaveCount(0);            // while the popup is there to look at
+    // CMP-c: its name in the window's title, and markup typed as the note goes out word for word
+    await page.locator(".leaflet-popup [data-report]").click();
+    await expect(page.locator("#cmReport h2")).toHaveText("Report Status: \u2068" + bad + " " + what + "\u2069");
+    await page.locator('[name="cmRpKind"][value="details"]').check();
+    await page.locator("#cmReportNote").fill(bad);
+    await page.locator("#cmReportSend").click();
+    await expect(page.locator("#cmReportMsg")).toHaveText("Thanks. An organizer will check.");
+    expect(calls.filter((c) => c.name === "jc_" + what + "_report").map((c) => c.args.p_note)).toEqual([bad]);
+    await expect(page.locator("#cmReport img, #vx")).toHaveCount(0);
+    await page.locator("#cmReportClose").click();
   }
   await page.locator("#cmTab_places").click();
   await expect(page.locator("#cmPlList li b", { hasText: "<img src=x" })).toHaveCount(2);
@@ -824,10 +834,10 @@ test("places on the map: status by shape and in words, the popup, Map Labels", a
     await tapWhenStill(page, pinOf(page, `Play ${s}`));
     await expect(pop.locator(".pop > b")).toHaveText(`Play ${s} (sample)`);
     await expect(pop.locator("[data-status]")).toHaveText(S[s]);
-    await expect(pop.locator(".meta").first()).toHaveText("Parks & Play · Playground");
+    await expect(pop.locator(".meta").first()).toHaveText(/^Playground · ≈ /);
     await expect(pop.locator("[data-dist]")).toHaveText(/^≈ ⁦[\d.]+ k?m⁩ from your home$/);
     await expect(pop.locator(".note")).toHaveText("Swings.\nShade <b>until</b> noon.");
-    await expect(pop.locator(".popacts a, .popacts button")).toHaveText(["Directions"]);        // no Report Status before CMP-c
+    await expect(pop.locator(".popacts a, .popacts button")).toHaveText(["Directions", "Report Status"]);
     await pop.locator(".leaflet-popup-close-button").click();
     await expect(pop).toHaveCount(0);
   }
@@ -877,9 +887,9 @@ test("courts: Bookings' courts and pitches in Sport & Fitness, bookable or walk-
     if (w === "book") icons.push(await pin.locator("path").getAttribute("d"));
     await tapWhenStill(page, pin);
     const pop = page.locator(".leaflet-popup");
-    await expect(pop.locator(".meta").first()).toHaveText("Sport & Fitness · " + { tennis: "Tennis", basketball: "Basketball", football: "Football" }[k]);
+    await expect(pop.locator("[data-kind]")).toHaveText(new RegExp("^" + { tennis: "Tennis", basketball: "Basketball", football: "Football" }[k] + "( · ≈ .*)?$"));
     await expect(pop.locator("[data-status]")).toHaveText("Open");
-    await expect(pop.locator(".popacts a, .popacts button")).toHaveText(w === "book" ? ["Book This Court", "Directions"] : ["Directions"]);
+    await expect(pop.locator(".popacts a, .popacts button")).toHaveText((w === "book" ? ["Book This Court", "Directions"] : ["Directions"]).concat("Report Status"));
     await expect(pop.locator("[data-walkon]")).toHaveText(w === "walk" ? ["Walk-on: no booking needed."] : []);
     await pop.locator(".leaflet-popup-close-button").click();
     await expect(pop).toHaveCount(0);
@@ -891,15 +901,15 @@ test("courts: Bookings' courts and pitches in Sport & Fitness, bookable or walk-
   await expect(card("hidden")).toHaveCount(0);
   await expect(card("tennis book")).toHaveCount(1);
   for (const k of kinds) {
-    await expect(card(k + " book").locator(".acts > *")).toHaveText(["Directions", "Show on Map", "Book This Court"]);
-    await expect(card(k + " walk").locator(".acts > *")).toHaveText(["Directions", "Show on Map"]);
+    await expect(card(k + " book").locator(".acts > *")).toHaveText(["Directions", "Show on Map", "Book This Court", "Report Status"]);
+    await expect(card(k + " walk").locator(".acts > *")).toHaveText(["Directions", "Show on Map", "Report Status"]);
     await expect(card(k + " walk").locator("[data-walkon]")).toHaveText("Walk-on: no booking needed.");
   }
   await expect(card("nopin book").locator("[data-nopin]")).toHaveText("No pin yet");
-  await expect(card("nopin book").locator(".acts > *")).toHaveText(["Book This Court"]);
+  await expect(card("nopin book").locator(".acts > *")).toHaveText(["Book This Court", "Report Status"]);
   await expect(card("nopin walk").locator("[data-nopin]")).toHaveText("No pin yet");
   await expect(card("nopin walk").locator("[data-walkon]")).toHaveCount(1);
-  await expect(card("nopin walk").locator(".acts")).toHaveCount(0);
+  await expect(card("nopin walk").locator(".acts > *")).toHaveText(["Report Status"]);
   expect(calls.filter((c) => c.name === "jc_facilities_list")).toHaveLength(1);
   // the button opens the court's own page in Bookings, from the list and from the map
   await card("nopin book").locator("[data-book]").click();
@@ -1165,4 +1175,469 @@ test("Find Me: the dot is drawn over a place pin, and the pin under it still ope
   const b = await dot.boundingBox();
   await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);                              // a real tap, on the dot
   await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("Dune Playground (sample)");
+});
+
+// ---------- CMP-c (docs/plans/CMP-c-contract.md rows 9 to 15): Report Status, Drop a Pin, a court's status ----------
+const RP_PLACES = ["open", "unconfirmed", "coming", "closed_now"].map((st, i) => cmPlace("parks", "park", i + 1, { name_en: `Park ${st} (sample)`, name_ar: `حديقة ${st} (sample)`, status: st, lat: 24.527 + i * 0.002, lng: 54.43 }))
+  .concat(cmPlace("shops", "shop", 9, { name_en: "Nopin Shop (sample)", lat: null, lng: null }));
+const rpCard = (page, name) => page.locator("#cmPlList li[data-spot]", { hasText: name });
+const rpKind = (page, k) => page.locator(`#cmReport [name="cmRpKind"][value="${k}"]`);
+const rpMsg = (page) => page.locator("#cmReportMsg");
+const rpSent = (calls) => calls.filter((c) => /^jc_(place|court)_report$/.test(c.name));
+// the pin step's map, 80 px to the right (one arrow key), once it has come to rest
+async function rpNudge(page) {
+  await page.locator("#cmReportMap").focus();
+  await page.keyboard.press("ArrowRight");
+  await expect.poll(() => page.locator("#cmReportMap .leaflet-map-pane").evaluate((n) => Math.round(new DOMMatrix(getComputedStyle(n).transform).m41))).toBe(-80);
+}
+const refuse = (code, details = null) => ({ status: 400, body: { code: "P0001", message: code, details, hint: null } });
+async function rpOpen(page, opts, tab = "places") {
+  const s = await open(page, Object.assign({ config: CM_PLACES_CONFIG, places: RP_PLACES, courts: CM_COURTS }, opts), tab);
+  if (tab === "places") await page.locator("#cmComing > summary").click();
+  return s;
+}
+
+test("report status: on every place and court, on the map and in the list; which choices each has; nothing chosen, nothing sent", async ({ page }) => {
+  const { calls } = await rpOpen(page);
+  const ALL = ["open", "not_open", "temp_closed", "closed_good", "never", "details", "pin"], NOT_OPEN = ALL.filter((k) => k !== "not_open");
+  const NAMES_OF = { open: "It's Open", not_open: "Not Open Yet", temp_closed: "Temporarily Closed", closed_good: "Closed for Good", never: "Never Opened, or Isn't Here", details: "Wrong Details", pin: "Pin in the Wrong Spot" };
+  const win = page.locator("#cmReport"), rows = [["Park open", ALL], ["Park unconfirmed", NOT_OPEN], ["Park coming", NOT_OPEN], ["Park closed_now", NOT_OPEN], ["Nopin Shop", ALL],
+    ["Reed Tennis", ALL], ["Shell Basketball", ALL], ["Tide Football", ALL]];
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(rows.length);
+  for (const [name, kinds] of rows) {
+    const card = rpCard(page, name), nopin = /Nopin|Football/.test(name);
+    await expect(card.locator("[data-report]")).toHaveText(nopin ? ["Drop a Pin", "Report Status"] : ["Report Status"]);
+    await expect(card.locator(".cmask")).toHaveCount(nopin ? 1 : 0);
+    const btn = card.locator(".acts [data-report]");
+    await btn.click();
+    await expect(win.locator("h2")).toHaveText(`Report Status: ⁨${name} (sample)⁩`);
+    expect(await win.locator("[name=cmRpKind]").evaluateAll((n) => n.map((x) => x.value)), name).toEqual(kinds);
+    expect(await win.locator("label.check > span").evaluateAll((n) => n.map((x) => x.firstChild.data)), name).toEqual(kinds.map((k) => (k === "pin" && nopin ? "Drop a Pin" : NAMES_OF[k])));
+    expect(await win.locator("label.check small").evaluateAll((n) => n.every((x) => x.textContent.trim().length > 10))).toBe(true);
+    await expect(win.locator("[name=cmRpKind]:checked")).toHaveCount(0);
+    await page.locator("#cmReportSend").click();
+    await expect(rpMsg(page)).toHaveText("Choose an answer first.");
+    await page.locator("#cmReportOther").click();
+    await expect(win).toHaveCount(0);
+    await expect(btn).toBeFocused();
+  }
+  await page.locator("#cmTab_map").click();
+  await page.locator("#cmShow_coming").click();
+  for (const [name] of rows.filter(([n]) => !/Nopin|Football/.test(n))) {
+    await tapWhenStill(page, pinOf(page, name));
+    await expect(page.locator(".leaflet-popup .pop > b")).toHaveText(name + " (sample)");
+    await page.locator(".leaflet-popup [data-report]").click();
+    await expect(win.locator("h2")).toContainText(name);
+    await page.keyboard.press("Escape");
+    await expect(win).toHaveCount(0);
+    await expect(page.locator(".leaflet-popup [data-report]")).toBeFocused();
+    await page.locator(".leaflet-popup-close-button").click();
+    await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+  }
+  expect(rpSent(calls)).toEqual([]);
+});
+
+test("report status: each choice sends what it says, for a place and for a court; a pin goes through the picker and moves nothing", async ({ page }) => {
+  const { calls } = await rpOpen(page);
+  const row = (name) => (name === "Reed Tennis" ? ["jc_court_report", { p_facility: CM_COURTS[0].id }] : ["jc_place_report", { p_place: RP_PLACES[0].id }]);
+  for (const name of ["Park open", "Reed Tennis"]) for (const kind of ["open", "not_open", "temp_closed", "closed_good", "never", "details", "pin"]) {
+    const [fn, id] = row(name), before = calls.length;
+    await rpCard(page, name).locator(".acts [data-report]").click();
+    await rpKind(page, kind).check();
+    await expect(page.locator("#cmReportNote")).toBeVisible({ visible: kind === "details" });
+    if (kind === "details") {
+      await expect(page.locator("#cmReportNote")).toHaveAttribute("maxlength", "200");
+      await page.locator("#cmReportNote").fill("  \u200fOpens at 8 now (sample) ");
+    }
+    if (kind === "pin") {
+      await expect(page.locator("#cmReportSend")).toHaveText("Choose the Spot");
+      await page.locator("#cmReportSend").click();
+      expect(rpSent(calls.slice(before))).toEqual([]);                                        // only the map so far
+      await expect(page.locator("#cmReportFirst")).toHaveText("An organizer checks it first. The pin stays where it is until then.");
+      await expect(page.locator("#cmReportMap .leaflet-map-pane")).toBeAttached();
+      await expect(page.locator("#layerBtn, #locateBtn, #cmRpLayer, #cmRpLocate")).toHaveCount(2);   // the list has no map: the picker's own two
+      await page.locator("#cmReportSend").click();
+      await expect(rpMsg(page)).toHaveText("Move the map to the right spot first, then send.");
+      await expect(rpMsg(page)).toBeFocused();
+      expect(rpSent(calls.slice(before))).toEqual([]);
+      await rpNudge(page);
+      await expect(rpMsg(page)).toBeHidden();
+    }
+    await page.locator("#cmReportSend").click();
+    await expect(rpMsg(page)).toHaveText(/^Thanks\. /);
+    const [c, ...more] = rpSent(calls.slice(before));
+    expect(more).toEqual([]);
+    expect(c.name).toBe(fn);
+    const { p_lat, p_lng, ...rest } = c.args;
+    expect(rest, kind).toEqual(Object.assign({}, id, { p_kind: kind, p_note: kind === "details" ? "Opens at 8 now (sample)" : null }));
+    const at = name === "Park open" ? RP_PLACES[0] : CM_COURTS[0];
+    if (kind === "pin") { expect(p_lat).toBeCloseTo(at.lat, 4); expect(p_lng).toBeCloseTo(at.lng + 80 * 360 / (256 * 2 ** 18), 4); }
+    else expect([p_lat, p_lng]).toEqual([null, null]);
+    await page.locator("#cmReportClose").click();
+  }
+  await page.evaluate(() => { const was = jcPinPicker; window.jcPinPicker = function () { return (window.picker = was.apply(this, arguments)); }; });
+  // no pin: "Know where it is?" goes straight to the picker, on a place and on a court; an organizer first, so still no pin
+  for (const [name, fn] of [["Nopin Shop", "jc_place_report"], ["Tide Football", "jc_court_report"]]) {
+    const before = calls.length, card = rpCard(page, name);
+    await expect(card.locator(".cmask .meta")).toHaveText("Know where it is?");
+    await card.locator("[data-pin]").click();
+    await expect(page.locator("#cmReport h2")).toHaveText(`Drop a Pin: ⁨${name} (sample)⁩`);
+    await expect(page.locator("#cmReportFirst")).toHaveText("An organizer checks it first. The pin appears after that.");
+    await page.locator("#cmReportSend").click();
+    await expect(rpMsg(page)).toHaveText("Move the map to the right spot first, then send.");
+    await page.evaluate(() => { window.pickedAt = picker.getCenter(); });
+    for (const how of ["wheel", "double tap", "pinch"]) {                                        // zooming chooses nothing, wherever the finger is
+      const was = await page.evaluate(() => picker.getZoom());
+      await page.evaluate((how) => {
+        const box = document.getElementById("cmReportMap"), b = box.getBoundingClientRect(), at = { clientX: b.left + 50, clientY: b.top + 90, bubbles: true, cancelable: true };
+        const touch = (type, gap) => box.dispatchEvent(Object.assign(new Event(type, at), { touches: gap ? [0, gap].map((d) => ({ clientX: at.clientX + d, clientY: at.clientY, target: box })) : [] }));
+        if (how === "wheel") box.dispatchEvent(new WheelEvent("wheel", Object.assign({ deltaY: 240 }, at)));
+        else if (how === "double tap") box.dispatchEvent(new MouseEvent("dblclick", at));
+        else { touch("touchstart", 40); touch("touchmove", 100); requestAnimationFrame(() => touch("touchend")); }
+      }, how);
+      await expect.poll(() => page.evaluate(() => picker.getZoom()), how).not.toBe(was);
+      await expect.poll(() => page.evaluate(() => Number.isInteger(picker.getZoom()) && !picker._animatingZoom), how).toBe(true);
+      expect(await page.evaluate(() => picker.project(picker.getCenter()).distanceTo(picker.project(window.pickedAt))), how + " keeps the spot").toBeLessThan(2);
+      await page.locator("#cmReportSend").click();
+      await expect(rpMsg(page), how).toHaveText("Move the map to the right spot first, then send.");
+    }
+    if (name === "Nopin Shop") await rpNudge(page);
+    else {                                                                                       // Find Me chooses a spot as well
+      await page.context().grantPermissions(["geolocation"]);
+      await page.context().setGeolocation({ latitude: 24.5301, longitude: 54.4312 });
+      await page.locator("#cmRpLocate").click();
+      await expect(rpMsg(page)).toBeHidden();
+    }
+    await page.locator("#cmReportSend").click();
+    await expect(rpMsg(page)).toHaveText("Thanks. An organizer will check the spot. The map stays as it is until then.");
+    const [c] = rpSent(calls.slice(before));
+    expect([c.name, c.args.p_kind, typeof c.args.p_lat, typeof c.args.p_lng]).toEqual([fn, "pin", "number", "number"]);
+    await page.locator("#cmReportClose").click();
+    await expect(card.locator("[data-nopin]")).toBeVisible();
+    await expect(card.locator("[data-pin]")).toBeFocused();                                    // the button it came from, though the card was drawn again
+  }
+  await page.locator("#cmTab_map").click();
+  await expect(placePins(page)).toHaveCount(5);                                                // three parks and two courts: Coming Soon is off, nothing new
+  // the pin step over the big map: every button's id is there once, and the picker's Street changes the picker
+  await tapWhenStill(page, pinOf(page, "Park open"));
+  await page.locator(".leaflet-popup [data-report]").click();
+  await rpKind(page, "pin").check();
+  await page.locator("#cmReportSend").click();
+  await expect(page.locator("#cmReportMap .leaflet-map-pane")).toBeAttached();
+  expect(await page.evaluate(() => [...document.querySelectorAll("[id]")].map((n) => n.id).filter((id, i, all) => all.indexOf(id) !== i))).toEqual([]);
+  await page.locator("#cmRpLayer").click();
+  await expect(page.locator("#cmRpLayer")).toHaveText("Satellite");
+  await expect(page.locator("#layerBtn")).toHaveText("Street");
+});
+
+test("report status: what the answer did, in words; the card, the pin and the popup follow at once", async ({ page }) => {
+  const { st } = await rpOpen(page);
+  const D = "2026-12-20", MORE = { open: { open_count: 1, open_last: D }, temp_closed: { closed_count: 1, closed_last: D }, not_open: { notopen_count: 1, notopen_last: D } };
+  const TWO = { open: { open_count: 2, open_last: D }, temp_closed: { closed_count: 2, closed_last: D }, not_open: { notopen_count: 2, notopen_last: D } };
+  const cases = [
+    ["Park unconfirmed", "open", "counted", MORE.open, "Thanks. When one more home says so, it shows as Open.", "Not confirmed", ["1 home says it's open · 20 Dec"]],
+    ["Park unconfirmed", "open", "opened", { status: "open", ...TWO.open }, "Thanks. It now shows as Open.", "Open", ["2 homes say it's open · 20 Dec"]],
+    ["Park unconfirmed", "temp_closed", "counted", MORE.temp_closed, "Thanks. When one more home says so, it shows as Closed for now.", "Not confirmed", ["1 home says it's temporarily closed · 20 Dec"]],
+    ["Park open", "open", "checked", MORE.open, "Thanks. It already shows as Open, and now it's marked as checked.", "Open", ["1 home says it's open · 20 Dec"]],
+    ["Park open", "temp_closed", "closed", { status: "closed_now", ...TWO.temp_closed }, "Thanks. It now shows as Closed for now, and an organizer will check.", "Closed for now", ["2 homes say it's temporarily closed · 20 Dec"]],
+    ["Park open", "not_open", "counted", MORE.not_open, "Thanks. When one more home says so, it shows as Not confirmed.", "Open", ["1 home says it's not open yet · 20 Dec"]],
+    ["Park open", "not_open", "unconfirmed", { status: "unconfirmed", ...TWO.not_open }, "Thanks. It now shows as Not confirmed, and an organizer will check.", "Not confirmed", ["2 homes say it's not open yet · 20 Dec"]],
+    // somebody else changed it since the page was loaded
+    ["Park open", "not_open", "counted", { status: "unconfirmed", ...MORE.not_open }, "Thanks. It already shows as Not confirmed, and your answer is counted.", "Not confirmed", ["1 home says it's not open yet · 20 Dec"]],
+    ["Park open", "not_open", "counted", { status: "closed_now", ...MORE.not_open }, "Thanks. Your answer is counted.", "Closed for now", ["1 home says it's not open yet · 20 Dec"]],
+    ["Park closed_now", "temp_closed", "counted", MORE.temp_closed, "Thanks. It already shows as Closed for now, and your answer is counted.", "Closed for now", ["1 home says it's temporarily closed · 20 Dec"]],
+    ["Park coming", "temp_closed", "counted", MORE.temp_closed, "Thanks. When one more home says so, an organizer will check.", "Coming soon", ["1 home says it's temporarily closed · 20 Dec"]],
+    ["Park coming", "temp_closed", "to_check", TWO.temp_closed, "Thanks. An organizer will check.", "Coming soon", ["2 homes say it's temporarily closed · 20 Dec"]],
+    ["Reed Tennis", "never", "to_check", {}, "Thanks. An organizer will check.", "Open", []],
+    ["Reed Tennis", "temp_closed", "closed", { status: "closed_now", ...TWO.temp_closed }, "Thanks. It now shows as Closed for now, and an organizer will check.", "Closed for now", ["2 homes say it's temporarily closed · 20 Dec"]],
+  ];
+  for (const [name, kind, outcome, now, words, status, said] of cases) {
+    await page.reload();                                                                       // each from the start
+    await page.locator("#cmTab_places").click();
+    await page.locator("#cmComing > summary").click();
+    st.report = (row) => ok({ outcome, place: Object.assign({}, row, now) });
+    await rpCard(page, name).locator(".acts [data-report]").click();
+    await rpKind(page, kind).check();
+    await page.locator("#cmReportSend").click();
+    await expect(rpMsg(page), words).toHaveText(words);
+    await expect(rpMsg(page)).toBeFocused();
+    await expect(rpMsg(page)).toHaveAttribute("role", "status");
+    await expect(page.locator("#cmReport")).not.toContainText("30 days");
+    await page.locator("#cmReportClose").click();
+    await expect(rpCard(page, name).locator("[data-status]")).toHaveText(status);
+    await expect(rpCard(page, name).locator("[data-said]")).toHaveText(said);
+    await expect(rpCard(page, name).locator(".acts [data-report]")).toBeFocused();             // the card was drawn again
+  }
+  // on the map: the pin's shape and its name, and the popup that is still open
+  await page.reload();
+  st.report = (row) => ok({ outcome: "closed", place: Object.assign({}, row, { status: "closed_now", ...TWO.temp_closed }) });
+  await tapWhenStill(page, pinOf(page, "Park open"));
+  await page.locator(".leaflet-popup [data-report]").click();
+  await rpKind(page, "temp_closed").check();
+  await page.locator("#cmReportSend").click();
+  await expect(rpMsg(page)).toHaveText(/It now shows as Closed for now/);
+  await page.locator("#cmReportClose").click();
+  await expect(pinOf(page, "Park open")).toHaveClass(/closed_now/);
+  await expect(page.locator('#cmMap .leaflet-marker-icon[title="Park open (sample) · Closed for now"]')).toHaveCount(1);
+  await expect(page.locator(".leaflet-popup [data-status]")).toHaveText("Closed for now");
+  await expect(page.locator(".leaflet-popup [data-said]")).toHaveText(["2 homes say it's temporarily closed · 20 Dec"]);
+  await expect(page.locator(".leaflet-popup [data-report]")).toBeFocused();
+});
+
+test("report status: refused in plain words with everything kept, a double tap, closed while sending, by keyboard, no home", async ({ page }) => {
+  const { calls, st } = await rpOpen(page);
+  const win = page.locator("#cmReport"), send = page.locator("#cmReportSend");
+  await rpCard(page, "Park open").locator(".acts [data-report]").click();
+  await rpKind(page, "details").check();
+  await page.locator("#cmReportNote").fill("Wrong hours (sample)");
+  for (const [answer, words] of [
+    [() => refuse("RATE_LIMITED", "2026-12-21"), "Your home has sent 20 reports in 24 hours, which is the most it can send. You can report again on Mon 21 Dec."],
+    [() => refuse("RATE_LIMITED"), "Your home has sent 20 reports in 24 hours, which is the most it can send. Try again tomorrow."],
+    [() => refuse("NOT_FOUND"), "This one isn't listed any more. Reload the page to see what is."],
+    [() => refuse("MODULE_OFF"), "Reports are switched off here right now."],
+    [() => refuse("NOT_SIGNED_IN"), "You're signed out. Reload the page, sign in and send it again."],
+    [() => refuse("BAD_FIELDS", "note"), "Something in the report isn't right. Check it and try again."],
+    [() => ({ status: 401, body: { code: "42501", message: "permission denied for function jc_place_report", details: null, hint: null } }),   // the session really ended
+      "You're signed out. Reload the page, sign in and send it again."]]) {
+    st.report = answer;
+    await send.click();
+    await expect(rpMsg(page)).toHaveText(words);
+    await expect(rpMsg(page)).toBeFocused();
+    await expect(send).toBeInViewport({ ratio: 1 });                                            // the button to try again is in sight too
+    await expect(rpKind(page, "details")).toBeChecked();
+    await expect(page.locator("#cmReportNote")).toHaveValue("Wrong hours (sample)");
+    await expect(page.locator("#cmReportNote")).toBeEnabled();
+  }
+  await page.route("**/rpc/jc_place_report", (r) => r.abort());                                // no connection
+  await send.click();
+  await expect(rpMsg(page)).toHaveClass(/err/);
+  await expect(rpMsg(page)).toHaveText(/connection|internet|offline/i);
+  await expect(page.locator("#cmReportNote")).toHaveValue("Wrong hours (sample)");
+  await page.unroute("**/rpc/jc_place_report");
+  // a pin too far away: the map stays where it was pointed; Back keeps the choice and the note
+  await rpKind(page, "pin").check();
+  await send.click();
+  await rpNudge(page);
+  st.report = () => refuse("BAD_FIELDS", "pin");
+  await page.evaluate(() => { document.getElementById("cmReportMap").dataset.same = "1"; });
+  await send.click();
+  await expect(rpMsg(page)).toHaveText("That spot is too far from the community. Move the map closer and try again.");
+  await expect(page.locator('#cmReportMap[data-same="1"]')).toHaveCount(1);
+  await page.locator("#cmReportOther").click();
+  await expect(rpKind(page, "pin")).toBeChecked();
+  await expect(rpKind(page, "pin")).toBeFocused();
+  await rpKind(page, "details").check();
+  await expect(page.locator("#cmReportNote")).toHaveValue("Wrong hours (sample)");
+  await win.locator("#cmReportClose").click();
+
+  // a double tap sends once; closed while sending: the page says the answer
+  let release;
+  const hold = new Promise((r) => (release = r)), before = calls.length;
+  st.report = async (row) => { await hold; return ok({ outcome: "opened", place: Object.assign({}, row, { status: "open" }) }); };
+  await rpCard(page, "Park unconfirmed").locator(".acts [data-report]").click();
+  await page.keyboard.press("Tab"); await page.keyboard.press("Space");                        // by keyboard: the first choice, then Send
+  await expect(rpKind(page, "open")).toBeChecked();
+  await page.evaluate(() => { const f = document.getElementById("cmReportForm"); f.requestSubmit(); f.requestSubmit(); });
+  await expect(send).toBeDisabled();
+  await expect(page.locator("#cmReportOther")).toBeDisabled();
+  await win.locator("#cmReportClose").click();
+  await expect(win).toHaveCount(0);
+  const back = rpCard(page, "Park unconfirmed").locator(".acts [data-report]");
+  await expect(back).toBeFocused();
+  release();
+  await expect(page.locator("#msg")).toHaveText("Thanks. It now shows as Open.");
+  await expect(rpCard(page, "Park unconfirmed").locator("[data-status]")).toHaveText("Open");
+  await expect(back).toBeFocused();                                                            // the card was drawn again under it
+  expect(rpSent(calls.slice(before))).toHaveLength(1);
+
+  for (const tap of [".acts [data-report]", "[data-pin]"]) {
+    const s = await open(page, { config: CM_PLACES_CONFIG, places: RP_PLACES, me: MEMBER_NO_HOME }, "places", true);
+    await rpCard(page, "Nopin Shop").locator(tap).click();
+    await expect(page.locator("#cmReportNoHome")).toHaveText("Add your home first: reports are counted by home.");
+    await expect(page.locator("#cmReportSend")).toHaveCount(0);
+    await page.locator("#cmReportClaim").click();
+    await expect(page).toHaveURL(/\/home\/$/);
+    expect(rpSent(s.calls)).toEqual([]);
+  }
+});
+
+test("counts and still open: how many homes and when, never who; \"Still Open?\" after 6 months, on a place and on a court", async ({ page }) => {
+  const now = new Date(Date.now() + 4 * 36e5), ago = (n) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - n, 1)).toISOString().slice(0, 7);
+  const month = (n) => new Date(ago(n) + "-15T12:00:00Z").toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const at = (n, o) => cmPlace("parks", "park", n, Object.assign({ name_en: `Lot ${n} (sample)` }, o));
+  const places = [at(1), at(2, { open_count: 1, open_last: "2026-03-12" }), at(3, { status: "unconfirmed", open_count: 1, open_last: "2026-03-12", closed_count: 2, closed_last: "2026-03-14", notopen_count: 1, notopen_last: "2026-03-15" }),
+    at(4, { checked: ago(5) }), at(5, { checked: ago(7) }), at(6, { checked: ago(6) }), at(7, { checked: ago(7), status: "closed_now" }), at(8, { checked: null }), at(9, { open_count: -2, closed_count: "x", closed_last: "soon", checked: "2026" })];
+  const { calls } = await open(page, { config: CM_PLACES_CONFIG, places, courts: CM_COURTS, courtRows: { [CM_COURTS[0].id]: { checked: ago(5) }, [CM_COURTS[1].id]: { checked: ago(7) } } }, "places");
+  const said = (name) => rpCard(page, name).locator("[data-said]"), still = (name) => rpCard(page, name).locator(".cmask", { hasText: "Last checked" });
+  await expect(said("Lot 1")).toHaveCount(0);
+  await expect(said("Lot 2")).toHaveText(["1 home says it's open · 12 Mar"]);
+  await expect(said("Lot 3")).toHaveText(["1 home says it's open · 12 Mar", "2 homes say it's temporarily closed · 14 Mar", "1 home says it's not open yet · 15 Mar"]);
+  await expect(said("Lot 9")).toHaveCount(0);                                                  // nothing drawn from a damaged row
+  for (const n of ["Lot 4", "Lot 6", "Lot 7", "Lot 8", "Lot 9", "Reed Tennis", "Tide Football"]) await expect(still(n), n).toHaveCount(0);
+  for (const n of ["Lot 5", "Shell Basketball"]) {
+    await expect(still(n).locator(".meta")).toHaveText("Last checked: " + month(7));
+    await expect(rpCard(page, n).locator("[data-status]")).toHaveText("Open");
+    await still(n).locator("button").click();
+    await expect(page.locator("#cmReport h2")).toContainText("Report Status: ");
+    await page.locator("#cmReportClose").click();
+    await expect(still(n).locator("button")).toBeFocused();
+  }
+  await expect(still("Lot 5").locator("button")).toHaveText("Still Open?");
+  await rpCard(page, "Lot 3").locator("[data-showspot]").click();
+  await expect(page.locator(".leaflet-popup [data-said]")).toHaveCount(3);
+  await page.locator("#cmTab_places").click();
+  await rpCard(page, "Lot 5").locator("[data-showspot]").click();
+  await expect(page.locator(".leaflet-popup .cmask button")).toHaveText("Still Open?");
+  expect(rpSent(calls)).toEqual([]);
+});
+
+test("a court's status: what residents said, on the map, in the list and with Open Only; it can still be booked; not known is never Open", async ({ page }) => {
+  const [tennis, basket, pitch] = CM_COURTS;
+  const courtRows = { [tennis.id]: { status: "closed_now", closed_count: 2, closed_last: "2026-12-19" }, [basket.id]: { status: "closed_now" }, [pitch.id]: { status: "unconfirmed" } };
+  const opts = { config: CM_PLACES_CONFIG, places: CM_PLACES, courts: CM_COURTS, courtRows };
+  await open(page, opts);
+  await expect(placePins(page)).toHaveCount(11);
+  await expect(pinOf(page, "Reed Tennis")).toHaveClass(/closed_now/);
+  await tapWhenStill(page, pinOf(page, "Reed Tennis"));
+  const pop = page.locator(".leaflet-popup"), BOOK = "Bookings stay open unless an organizer closes them.";
+  await expect(pop.locator("[data-status]")).toHaveText("Closed for now");
+  await expect(pop.locator("[data-canbook]")).toHaveText(BOOK);
+  await expect(pop.locator(".popacts > *")).toHaveText(["Book This Court", "Directions", "Report Status"]);
+  await page.locator("#cmFiltersBtn").click();
+  await page.locator("#cmOpenOnly").check();
+  await expect(page.locator('#cmFilters [data-count="sport"]')).toHaveText("1");               // the gym
+  await page.locator("#cmFiltersShow").click();
+  await expect(pinOf(page, "Reed Tennis")).toHaveCount(0);
+  await page.locator("#cmTab_places").click();
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(15);                       // still once each
+  await expect(rpCard(page, "Reed Tennis").locator("[data-status]")).toHaveText("Closed for now");
+  await expect(rpCard(page, "Reed Tennis").locator("[data-canbook]")).toHaveText(BOOK);
+  await expect(rpCard(page, "Reed Tennis").locator("[data-book]")).toBeVisible();
+  await expect(rpCard(page, "Shell Basketball").locator("[data-canbook]")).toHaveCount(0);     // walk-on: there is nothing to book
+  await expect(rpCard(page, "Tide Football").locator("[data-status]")).toHaveText("Not confirmed");
+
+  await open(page, Object.assign({ placesFail: "UNKNOWN", placesOnce: true }, opts), "places", true);
+  await expect(page.locator("#cmPlErr")).toHaveText("Couldn't load places.");
+  await expect(page.locator("#cmPlList [data-status]")).toHaveText(["Not confirmed", "Not confirmed", "Not confirmed"]);
+  await page.locator("#cmPlErrRetry").click();
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(15);
+  await expect(rpCard(page, "Reed Tennis").locator("[data-status]")).toHaveText("Closed for now");
+
+  await page.locator("#cmTab_map").click();
+  await page.locator("#cmFiltersBtn").click();
+  await page.locator("#cmFiltersReset").click();                                               // Open Only is remembered
+  await page.locator("#cmFiltersShow").click();
+  // the same on the map, with a court's popup open: it follows its pin
+  await open(page, Object.assign({ placesFail: "UNKNOWN", placesOnce: true }, opts), "map", true);
+  await tapWhenStill(page, pinOf(page, "Reed Tennis"));
+  await expect(pop.locator("[data-status]")).toHaveText("Not confirmed");
+  await page.locator("#cmPlErrRetry").click();
+  await expect(pinOf(page, "Reed Tennis")).toHaveClass(/closed_now/);
+  await expect(pop.locator("[data-status]")).toHaveText("Closed for now");
+  await expect(pop.locator("[data-canbook]")).toHaveText(BOOK);
+});
+
+for (const lang of ["en", "ar"]) test(`report status: small phones: the window fits or scrolls, buttons on one line, Send Report can be reached (${lang})`, async ({ page }) => {
+  const long = "The Long Mangrove Boardwalk Park and Picnic Gardens (sample)";
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  const b = communityBackend({ config: CM_PLACES_CONFIG, places: [cmPlace("parks", "park", 1, { name_en: long, name_ar: long, checked: "2025-01", open_count: 2, open_last: "2026-12-12", closed_count: 1, closed_last: "2026-12-12", notopen_count: 1, notopen_last: "2026-12-13", note_en: "Shaded. ".repeat(20) })],
+    courts: [cmCourt("tennis", 1, { name_en: long, name_ar: long, location_note: "Behind the park" })], courtRows: { [cmCourt("tennis", 1).id]: { status: "closed_now", closed_count: 2, closed_last: "2026-12-19" } } });
+  await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("community/");
+  const win = page.locator("#cmReport");
+  const good = async (what, sel) => {
+    await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
+    expect(await page.evaluate((q) => {
+      const box = document.querySelector(q), r = box.getBoundingClientRect(), out = [];
+      if (r.left < 0 || r.right > innerWidth || (box.tagName === "DIALOG" && (r.top < 0 || r.bottom > innerHeight + 0.5))) out.push("off the screen");
+      if (box.scrollWidth > box.clientWidth + 1) out.push("scrolls sideways");
+      for (const n of box.querySelectorAll("button, a.btn, a.mini")) if (n.offsetParent) { const t = document.createRange(); t.selectNodeContents(n); if (new Set([...t.getClientRects()].map((x) => Math.round(x.top))).size > 1) out.push(n.textContent + " on two lines"); }
+      return out;
+    }, sel), what).toEqual([]);
+  };
+  /* an open popup: inside the map, and before anything is scrolled the name, the whole status and Report Status are in sight;
+     where there is more, the text fades out and scrolls clear of the buttons */
+  const inSight = (what) => expect.poll(() => page.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect(), box = document.querySelector(".leaflet-popup-content"), b = box.getBoundingClientRect();
+    const m = r("#cmMap"), w = r(".leaflet-popup-content-wrapper"), acts = r(".leaflet-popup .popacts"), chip = r(".leaflet-popup [data-status]"), send = r(".leaflet-popup .popacts [data-report]");
+    const more = box.scrollHeight > box.clientHeight + 1, fade = more ? parseFloat(getComputedStyle(document.querySelector(".leaflet-popup .popacts"), "::before").height) || 0 : 0;
+    const out = [], name = r(".leaflet-popup .pop > b");
+    if (w.top < m.top || w.left < m.left || w.right > m.right) out.push("popup outside the map");
+    if (box.scrollTop !== 0) out.push("already scrolled");
+    if (name.top < b.top || name.bottom > chip.top) out.push("name cut");
+    if (chip.top < b.top || chip.bottom > Math.min(acts.top - fade, b.bottom) + 0.5) out.push("status cut by " + Math.round(chip.bottom - acts.top + fade));
+    if (send.top < b.top || send.bottom > b.bottom + 0.5) out.push("Report Status out of sight");
+    const arrow = getComputedStyle(document.querySelector(".leaflet-popup .popacts"), "::after");
+    if (more !== (arrow.content.includes("\u2193") && arrow.visibility === "visible") || (more && !fade)) out.push("more to read and the arrow don't agree");
+    if (more && (document.dir === "rtl" ? send.left - acts.left : acts.right - send.right) < parseFloat(arrow.width) + 4) out.push("the arrow touches Report Status");
+    if (more) {
+      box.scrollTop = box.scrollHeight;
+      if (r(".leaflet-popup .note").bottom > r(".leaflet-popup .popacts").top - fade + 0.5) out.push("the end stays under the fade");
+      box.scrollTop = 0;
+    }
+    return out;
+  }), what).toEqual([]);
+  for (const width of [320, 345, 360, 390]) {
+    await page.setViewportSize({ width, height: 568 });
+    await page.locator("#cmTab_map").click();
+    // the court's popup, then the place's
+    for (const key of ["c-", "p-"]) {
+      await page.evaluate((k) => showOnMap({ spot: spots().find((s) => s.key.startsWith(k)).key }), key);
+      await expect(page.locator(".leaflet-popup")).toHaveCount(1);
+      await expect(page.locator(".leaflet-popup .meta").first()).toHaveText(key === "c-" ? /Tennis|تنس/ : /Park|حديقة/);
+      await inSight(width + " popup " + key);
+      if (await page.locator(".leaflet-popup-content").evaluate((b) => { b.scrollTop = b.scrollHeight; return b.scrollTop > 0; })) {
+        await expect(page.locator(".leaflet-popup-content"), "at the end, no arrow").toHaveClass(/\bend\b/);
+        await page.locator(".leaflet-popup-close-button").click();                               // closed there and opened again: from the top
+        await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+        await page.evaluate((k) => spotMarks[Object.keys(spotMarks).find((x) => x.startsWith(k))].openPopup(), key);
+        await expect(page.locator(".leaflet-popup-content"), "opened again, the arrow is back").not.toHaveClass(/\bend\b/);
+        await inSight(width + " popup again " + key);
+      }
+    }
+    await page.locator(".leaflet-popup .popacts [data-report]").click();
+    await good(width + " choices", "#cmReport");
+    await rpKind(page, "details").check();
+    await good(width + " note", "#cmReport");
+    await rpKind(page, "pin").check();
+    await page.locator("#cmReportSend").click();
+    await good(width + " pin", "#cmReport");
+    await rpNudge(page);
+    expect(await page.evaluate(() => document.getElementById("cmRpLocate").getBoundingClientRect().top - document.querySelector("#cmReport .ring").getBoundingClientRect().bottom), width + " Find Me clear of the ring").toBeGreaterThanOrEqual(12);
+    await page.locator("#cmReportSend").scrollIntoViewIfNeeded();
+    await expect(page.locator("#cmReportSend")).toBeInViewport({ ratio: 1 });
+    await page.locator("#cmReportSend").click();
+    await expect(rpMsg(page)).toHaveClass(/ok/);
+    await good(width + " answer", "#cmReport");
+    await page.locator("#cmReportClose").click();
+    await expect(win).toHaveCount(0);
+    await page.locator("#cmTab_places").click();
+    await good(width + " card", "#cmPlList li");
+  }
+  // the screen gets lower after the pins were made (a turned phone): the popup goes by the map as it is now
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator("#cmTab_map").click();
+  await expect(placePins(page)).toHaveCount(2);
+  const high = await page.locator("#cmMap").evaluate((n) => n.clientHeight);
+  await page.setViewportSize({ width: 390, height: 568 });
+  await expect.poll(() => page.locator("#cmMap").evaluate((n) => n.clientHeight)).toBeLessThan(high - 60);
+  await tapWhenStill(page, page.locator("#cmMap .leaflet-marker-icon.leaflet-interactive").last());
+  await expect.poll(() => page.evaluate(() => document.querySelector(".leaflet-popup-content").clientHeight <= document.getElementById("cmMap").clientHeight - 78)).toBe(true);
+  // the map gets lower under an open popup: out of Full Screen, then a turned phone
+  await page.locator(".leaflet-popup-close-button").click();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.locator("#fullBtn").click();
+  await expect.poll(() => page.locator("#cmMap").evaluate((n) => n.clientHeight)).toBe(568);
+  await page.evaluate(() => spotMarks[Object.keys(spotMarks).find((x) => x.startsWith("p-"))].openPopup());
+  await inSight("full screen");
+  await page.locator("#fullBtn").click();   // not Escape: with the focus on the map Leaflet closes the popup too
+  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeLessThan(330);
+  await inSight("out of Full Screen");
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeGreaterThan(330);
+  await inSight("a higher screen");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeLessThan(330);
+  await inSight("a lower screen");
 });

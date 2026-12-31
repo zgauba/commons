@@ -780,6 +780,29 @@ function communityBackend(opts = {}) {
     } },
     /* === end CMP-b === */
   };
+  /* === CMP-c additions: the list as c1 answers it, a row for every court too (courtRows: what differs, by the court's id),
+     and a report on either. st.report(row, args) says what comes back; nothing given = one more home, nothing changed === */
+  const today = new Date(Date.now() + 4 * 36e5).toISOString().slice(0, 10);          // Dubai's date
+  const facts = { status: "open", checked: null, open_count: 0, open_last: null, closed_count: 0, closed_last: null, notopen_count: 0, notopen_last: null, court: null, again_on: null };
+  const bookingsOn = () => !!(config.modules && config.modules.bookings && config.modules.bookings.enabled === true);
+  const courtRow = (c) => Object.assign({ id: null, group: "sport", kind: c.kind, name_en: c.name_en, name_ar: c.name_ar || null, note_en: c.location_note || null, note_ar: null,
+    lat: c.lat, lng: c.lng }, facts, { court: c.id }, (opts.courtRows || {})[c.id]);
+  const placeRows = () => {
+    const rows = (opts.places || []).map((p) => (p && typeof p === "object" ? Object.assign({}, facts, p) : p));
+    const own = bookingsOn() ? (opts.courts || []).filter((c) => c.published !== false && !rows.some((r) => r && r.court === c.id)) : [];
+    return rows.concat(own.map(courtRow));
+  };
+  const listed = rpc.jc_places_list;
+  rpc.jc_places_list = () => { const r = listed(); return r.status === 200 ? ok(placeRows()) : r; };
+  const report = (a, row) => {
+    if (!row) return raise("NOT_FOUND");
+    if (st.report) return st.report(row, a);
+    const k = { open: "open", temp_closed: "closed", not_open: "notopen" }[a.p_kind];
+    return ok({ outcome: k ? "counted" : "to_check", place: Object.assign({}, row, k && { [k + "_count"]: row[k + "_count"] + 1, [k + "_last"]: today }) });
+  };
+  rpc.jc_place_report = (a) => report(a, placeRows().find((r) => r.id === a.p_place && !r.court));
+  rpc.jc_court_report = (a) => report(a, placeRows().find((r) => r.court && r.court === a.p_facility));
+  /* === end CMP-c === */
   return { rpc, st };
 }
 
@@ -1080,3 +1103,13 @@ const CM_PLACES_CONFIG = Object.assign({}, CM_CONFIG, { modules: Object.assign({
 const placesBackend = (opts = {}) => communityBackend(Object.assign({ config: CM_PLACES_CONFIG, places: CM_PLACES, courts: CM_COURTS }, opts));
 Object.assign(module.exports, { cmPlace, cmCourt, CM_PLACES, CM_COURTS, CM_PLACES_CONFIG, placesBackend });
 /* === end CMP-b === */
+
+/* === CMP-c (Report Status) additions === */
+// as CM_PLACES, with what homes said: counts of 1 and 2, one last checked long ago; the tennis court closed for now, the football pitch not confirmed
+const CM_SAID = { 1: { open_count: 2, open_last: "2026-12-20", closed_count: 1, closed_last: "2026-12-18" }, 3: { closed_count: 2, closed_last: "2026-12-12", open_count: 1, open_last: "2026-12-14" },
+  4: { checked: "2026-02", notopen_count: 1, notopen_last: "2026-12-10" }, 11: { checked: "2026-03" } };
+const CM_REPORTED = CM_PLACES.map((p, i) => Object.assign({}, p, CM_SAID[i + 1]));
+const CM_COURT_ROWS = { [CM_COURTS[0].id]: { id: "dddddddd-7777-4777-8777-000000000101", status: "closed_now", closed_count: 2, closed_last: "2026-12-19" },
+  [CM_COURTS[2].id]: { id: "dddddddd-7777-4777-8777-000000000102", status: "unconfirmed", notopen_count: 2, notopen_last: "2026-12-17" } };
+Object.assign(module.exports, { CM_REPORTED, CM_COURT_ROWS });
+/* === end CMP-c === */

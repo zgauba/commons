@@ -104,7 +104,7 @@ ADS's proof is mostly the joined-files diff, so it runs its full suite last.
 | ID | Feature | Worktree branch | Migration version |
 |---|---|---|---|
 | NTB | "Notifications are off" bell + dismissable Home Screen card (`docs/plans/NTB-contract.md`, option A: no server data) | `feat/ntb-*` | none (app only) |
-| CMP | The Community map shows places: CMP-a DB → CMP-b map + Places → CMP-c Report Status → CMP-d Organizer Tools (`docs/plans/CMP-contract.md`) | `feat/cmp-*` | `20261221130000` (CMP-a, #155; SQL slice s71) |
+| CMP | The Community map shows places: CMP-a DB → CMP-b map + Places → CMP-c Report Status → CMP-d Organizer Tools (`docs/plans/CMP-contract.md`) | `feat/cmp-*` | `20261221130000` (CMP-a, #155; SQL slice s71), `20270102100000` (CMP-c, `feat/cmp-c-reports`; s97) |
 | FBR | Feedback: contact permission, reasons, area admins see their requests: FBR-a DB → FBR-b app (`docs/plans/FBR-contract.md`) | `feat/fbr-*` | `20261221100000` (FBR-a, #154; SQL slice s69) |
 | EVL | Events list: kinds, Request an Event (uses FBR's form), Past fold (`docs/plans/EVL-contract.md`); builds after FBR-b | `feat/evl-*` | none expected (SQL slice s70) |
 | APP | My Home "App" tab (`docs/plans/APP-contract.md`); builds after NTB merges, before FBR-b's form | `feat/app-*` | none (app only) |

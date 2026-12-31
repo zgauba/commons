@@ -9,6 +9,8 @@
    - jc_places_list(): the community's places (group, kind, names, note, status, pin or null).
    - jc_facilities_list(): Bookings' published courts and pitches, asked only while 'bookings' is on; never typed twice.
    Homes, places and courts load and fail apart. modules.community.homes === false: homes are off and never asked for.
+   CMP-c (docs/plans/CMP-c-contract.md): "Report Status" on every place and court → a window → jc_place_report / jc_court_report.
+   A court's status and counts come from jc_places_list too, in the row that names it (court = its Bookings id).
    PN (docs/plans/PN-contract.md): "I Have Their Parcel" on every home but mine → a window → jc_parcel_send / _undo. */
 
 var state = null, cfg = null, current = null;
@@ -18,6 +20,7 @@ var homes = null, homesErr = null;    /* the directory, validated; or the error 
 var pages = null, pagesErr = null;    /* the Info pages; or the error code */
 var places = null, placesErr = null;  /* the places as spots (below); or the error code */
 var courts = null, courtsErr = null;  /* Bookings' courts as spots; [] while Bookings is off */
+var courtRows = {}, placesLost = false;   /* what residents say about each court, by its Bookings id; the places list failed (until it loads) */
 var pageId = null;                    /* the open Info page */
 var q = "", village = "";             /* the search, shared by Homes and Places; the village filter ("" = all) */
 var listSort = null;                  /* null: the kit decides (home pin → nearest home); "number" · "distance" */
@@ -55,19 +58,35 @@ function spotOf(x, grp, kind, more){
   return Object.assign({ key: "p-" + x.id, id: x.id, grp: grp, kind: kind, name_en: x.name_en, name_ar: x.name_ar,
     lat: finite(x.lat) ? x.lat : null, lng: finite(x.lng) ? x.lng : null }, more);
 }
+/* what residents say, from a row of jc_places_list or a report's answer. No row: not confirmed, never open */
+var SAID = { open: "open", closed: "temp_closed", notopen: "not_open" };      /* the row's keys → the kind of report they count */
+function factsOf(x){
+  var said = {};
+  Object.keys(SAID).forEach(function(k){
+    var n = x ? x[k + "_count"] : 0, d = x && x[k + "_last"];
+    if (finite(n) && n > 0) said[k] = { n: n, last: jcIsDate(d) ? d : null };
+  });
+  return { status: x ? jcPlaceStatus(x.status) : "unconfirmed", said: said,
+           checked: x && jcIsDate(x.checked + "-01") ? x.checked : null };   /* "2026-05": the month it was last checked */
+}
+function joinCourts(){ (courts || []).forEach(function(s){ Object.assign(s, factsOf(courtRows[s.id])); }); }
 function isSpot(x){ return hObj(x) && typeof x.id === "string" && typeof x.name_en === "string"; }
 function loadPlaces(){
   placesErr = null;
   return rpc("jc_places_list").then(function(d){
-    places = (Array.isArray(d) ? d : []).filter(function(x){
-      /* D8: after CMP-c a court has a row here too (court = its Bookings id; null on an ordinary place). The court is
+    var rows = Array.isArray(d) ? d : [];
+    courtRows = {}; placesLost = false;
+    rows.forEach(function(x){ if (hObj(x) && typeof x.court === "string") courtRows[x.court] = x; });
+    joinCourts();
+    places = rows.filter(function(x){
+      /* D8: a court's row (court = its Bookings id; null on an ordinary place) only gives the court its status: the court is
          drawn from Bookings, so that row would be a second pin */
       return isSpot(x) && jcPlaceGroup(x.group) && !x.court;
     }).map(function(x){
       return spotOf(x, x.group, jcPlaceGroup(x.group).kinds.indexOf(x.kind) >= 0 ? x.kind : "other",
-        { status: jcPlaceStatus(x.status), note_en: x.note_en, note_ar: x.note_ar });
+        Object.assign({ note_en: x.note_en, note_ar: x.note_ar }, factsOf(x)));
     });
-  }, function(e){ places = null; placesErr = (e && e.code) || "UNKNOWN"; });
+  }, function(e){ places = null; placesErr = (e && e.code) || "UNKNOWN"; courtRows = {}; placesLost = true; joinCourts(); });
 }
 function loadCourts(){
   courtsErr = null;
@@ -75,15 +94,17 @@ function loadCourts(){
   return rpc("jc_facilities_list").then(function(d){
     courts = (Array.isArray(d) ? d : []).filter(isSpot).map(function(x){
       return spotOf(x, "sport", JC_FAC_KINDS.indexOf(x.kind) >= 0 ? x.kind : "other",
-        { key: "c-" + x.id, court: true, walkOn: x.walk_on === true, status: "open", note_en: x.location_note, note_ar: null });
+        { key: "c-" + x.id, court: true, walkOn: x.walk_on === true, note_en: x.location_note, note_ar: null });
     });
+    joinCourts();
   }, function(e){
     var code = (e && e.code) || "UNKNOWN";
     if (code === "MODULE_OFF") { courts = []; return; }    /* switched off since the settings were read: nothing to load */
     courts = null; courtsErr = code;
   });
 }
-function spots(){ return (places || []).concat(courts || []); }
+/* the courts wait for the places list, which knows their status; if it can't be loaded they show as not confirmed */
+function spots(){ return (places || []).concat((places || placesLost) && courts || []); }
 function spotsLoading(){ return (!places && !placesErr) || (!courts && !courtsErr); }
 function anySpotPin(){ return spots().some(pinned); }
 function spotName(s){ return (ar() && s.name_ar) || s.name_en; }
@@ -194,7 +215,7 @@ function wireRetry(){
    map and the text being typed stay */
 function arrived(){
   if (current !== "home" || tab === "info") return;
-  var keep = jcFocusKeep();
+  var keep = focusKeep();
   if (tab === "map" && map && mapWanted()) {
     el("cmMap").setAttribute("aria-label", mapLabel());
     el("cmLines").innerHTML = linesHtml();
@@ -271,11 +292,11 @@ function openLabels(){
 }
 
 /* ---------- pins and popups ---------- */
-function popDistHtml(pos){
+function popDistText(pos){
   var o = jcOrigin(), d = o ? jcDistOf(o, pos) : null;
-  return d === null ? '' : '<div class="meta" data-dist>' + esc(jcFmt(o.from === "here" ? "ev_dist_from_you" : "ev_dist_from_home",
-    { d: "\u2066" + jcFmtDist(d) + "\u2069" })) + '</div>';
+  return d === null ? '' : jcFmt(o.from === "here" ? "ev_dist_from_you" : "ev_dist_from_home", { d: "\u2066" + jcFmtDist(d) + "\u2069" });
 }
+function popDistHtml(pos){ var t = popDistText(pos); return t && '<div class="meta" data-dist>' + esc(t) + '</div>'; }
 function popupHtml(h){
   return jcPopHtml({ head: esc(jcHomeLabel(h)), headAuto: true, lat: h.lat, lng: h.lng, acts: parcelBtn(h),
     body: '<div class="meta" dir="auto">' + esc(jcVillageName(cfg, h.village)) + '</div>' + popDistHtml(h) });
@@ -287,27 +308,44 @@ function statusChip(s){
 function walkOnHtml(s){ return s.walkOn ? '<div class="meta" data-walkon>' + esc(jcT("bk_walk_on")) + '</div>' : ''; }
 function groupKind(s){ return jcPlaceGroupText(s.grp) + " · " + jcPlaceKindText(s.kind); }
 function courtUrl(id){ return "../bookings/?court=" + encodeURIComponent(id); }
+/* the status first, right under the name: on a small phone the rest may need a scroll */
 function spotPopupHtml(s){
-  var note = spotNote(s);
+  var note = spotNote(s), dist = popDistText(s);
   return jcPopHtml({ head: esc(spotName(s)), headAuto: true, lat: s.lat, lng: s.lng,
-    open: s.court && !s.walkOn ? { id: s.id, label: jcT("cm_book") } : null,
-    body: '<div class="meta">' + esc(groupKind(s)) + '</div>' + popDistHtml(s) + '<div>' + statusChip(s) + '</div>' + walkOnHtml(s) +
+    open: s.court && !s.walkOn ? { id: s.id, label: jcT("cm_book") } : null, acts: reportBtn(s),
+    body: '<div>' + statusChip(s) + '</div><div class="meta" data-kind>' + esc(s.kind === "other" ? groupKind(s) : jcPlaceKindText(s.kind)) +
+        (dist && ' · <span data-dist>' + esc(dist) + '</span>') + '</div>' + saidHtml(s) + walkOnHtml(s) +
       (note ? '<div class="note" dir="auto">' + esc(note) + '</div>' : '') });
 }
-/* the kit's popup, narrower on a small phone: with a long name its × was outside the map (the box adds 44px, the edges 24) */
-function popOpts(){ return Object.assign({}, JC_POPUP, { maxWidth: Math.max(JC_POPUP.minWidth, Math.min(JC_POPUP.maxWidth, map.getSize().x - 70)) }); }
+/* the kit's popup, narrower on a small phone: with a long name its × was outside the map (the box adds 44px, the edges 24).
+   A place's can be taller than that map as well: it goes closer to the top (the buttons there are hidden meanwhile) and scrolls inside */
+function popOpts(tall){
+  return Object.assign({}, JC_POPUP, { maxWidth: Math.max(JC_POPUP.minWidth, Math.min(JC_POPUP.maxWidth, map.getSize().x - 70)) },
+    tall ? { maxHeight: Math.max(160, map.getSize().y - 78), autoPanPaddingTopLeft: [12, 8] } : {});
+}
+/* a tall popup scrolled to its end: nothing more to point at */
+function popEnd(b){
+  if (b.classList && b.classList.contains("leaflet-popup-content")) b.classList.toggle("end", b.scrollTop + b.clientHeight >= b.scrollHeight - 2);
+}
 function drawMap(){
   if (typeof L === "undefined" || !el("cmMap")) return;
+  /* (heard on the way down: a scroll doesn't bubble) */
+  el("cmMap").addEventListener("scroll", function(e){ popEnd(e.target); }, true);
   var m = map = jcBigMap("cmMap", { cfg: cfg, layer: layer, onLayer: function(l){ layer = l; }, full: full });
   on("cmLabelsBtn", openLabels);
   function touched(){ if (map === m) moved = true; }
   ["pointerdown", "wheel", "keydown"].forEach(function(t){ m.getContainer().addEventListener(t, touched, { passive: true }); });
   m.createPane("cmMe").style.zIndex = 620;               /* over the place pins (600), under the numbers (650) and popups (700) */
   jcFindMe(m, { pane: "cmMe", alive: function(){ return map === m; }, onPos: touched, onError: function(code){ full.set(false); cmMsg(code); } });
-  jcMapPopups(m, function(id){ location.href = courtUrl(id); }, { open: touched });
+  jcMapPopups(m, function(id){ location.href = courtUrl(id); }, { open: function(pe){
+    touched();
+    popEnd(popBox(pe.popup));   /* Leaflet keeps the element: opened again, it starts at the top */
+  } });
   homesLayer = L.layerGroup().addTo(m);
   spotsLayer = L.layerGroup().addTo(m);
   m.on("zoomend", numbers);
+  /* a turned phone, or out of Full Screen: the name and the status stay in sight */
+  m.on("resize", function(){ Object.keys(spotMarks).forEach(function(k){ popFresh(spotMarks[k], true); }); });
   syncPins();
   var want = openOnMap && (openOnMap.spot ? spotMarks[openOnMap.spot] : markers[openOnMap.home]);
   openOnMap = null;
@@ -322,21 +360,48 @@ function homeMark(h){
     .bindPopup(function(){ return popupHtml(h); }, popOpts());
 }
 function spotMark(s){
-  return L.marker([s.lat, s.lng], { icon: jcPlacePin(s.grp, s.kind, s.status), title: spotName(s) + " · " + jcPlaceStatusText(s.status) })
-    .bindPopup(function(){ return spotPopupHtml(s); }, popOpts());
+  var m = L.marker([s.lat, s.lng], { icon: jcPlacePin(s.grp, s.kind, s.status), title: spotTitle(s) })
+    .bindPopup(function(){
+      Object.assign(m.getPopup().options, popOpts(true));   /* the map's size now, not when the pin was made: a turned phone */
+      return spotPopupHtml(s);
+    }, popOpts(true));
+  m.cmFacts = spotFacts(s);
+  return m;
+}
+function spotTitle(s){ return spotName(s) + " · " + jcPlaceStatusText(s.status); }
+function spotFacts(s){ return JSON.stringify([s.status, s.said, s.checked]); }
+/* a pin already on the map follows its place, and so does its popup, which stays open */
+function spotMarkFresh(m, s){
+  if (m.cmFacts === spotFacts(s)) return;
+  m.cmFacts = spotFacts(s);
+  m.options.title = spotTitle(s);
+  m.setIcon(jcPlacePin(s.grp, s.kind, s.status));
+  if (m.getElement()) m.getElement().title = m.options.title;   /* Leaflet keeps the element, and with it the old name */
+  popFresh(m);
+}
+function popBox(p){ return p.getElement().querySelector(".leaflet-popup-content"); }
+/* an open popup, built again for what is known and for the map's size now */
+function popFresh(m, top){
+  if (!m.isPopupOpen()) return;
+  var p = m.getPopup(), keep = focusKeep();
+  p.update();
+  if (top) popBox(p).scrollTop = 0;
+  popEnd(popBox(p));
+  keep();
 }
 /* the pins the choices ask for: the missing ones added, the others taken off, the rest left alone (an open popup stays) */
 function syncPins(){
   if (!map) return;
-  function sync(items, marks, keyOf, group, shown, make){
+  function sync(items, marks, keyOf, group, shown, make, fresh){
     items.forEach(function(x){
       var k = keyOf(x), want = pinned(x) && shown(x);
       if (want && !marks[k]) marks[k] = make(x).addTo(group);
       else if (!want && marks[k]) { group.removeLayer(marks[k]); delete marks[k]; }
+      else if (want && fresh) fresh(marks[k], x);
     });
   }
   sync(homes || [], markers, function(h){ return h.i; }, homesLayer, homeShown, homeMark);
-  sync(spots(), spotMarks, function(s){ return s.key; }, spotsLayer, spotShown, spotMark);
+  sync(spots(), spotMarks, function(s){ return s.key; }, spotsLayer, spotShown, spotMark, spotMarkFresh);
   jcMapOsmCredit(map, Object.keys(spotMarks).length > 0);
   numbers();
 }
@@ -460,12 +525,12 @@ function spotCard(s, d, full){
   var note = spotNote(s), pin = pinned(s), book = s.court && !s.walkOn;
   return '<li data-spot="' + esc(s.key) + '"><div class="plhead">' + jcPlacePinCopy(s.grp, s.kind, s.status) + '<div><b dir="auto">' + esc(spotName(s)) + '</b>' +
       '<div class="meta">' + esc(full ? groupKind(s) : jcPlaceKindText(s.kind)) + (d !== null ? ' · ' + distText(d) : '') + '</div></div></div>' +
-    '<div>' + statusChip(s) + '</div>' + walkOnHtml(s) +
+    '<div>' + statusChip(s) + '</div>' + saidHtml(s) + walkOnHtml(s) +
     (note ? '<div class="meta note" dir="auto">' + esc(note) + '</div>' : '') +
-    (pin ? '' : '<div class="meta" data-nopin>' + esc(jcT("cm_no_pin")) + '</div>') +
-    (pin || book ? '<div class="acts">' + (pin ? jcDirLink(s.lat, s.lng) +
+    (pin ? '' : '<div class="meta" data-nopin>' + esc(jcT("cm_no_pin")) + '</div>' + askHtml("cm_rp_know", reportBtn(s, "cm_rp_drop", true))) +
+    '<div class="acts">' + (pin ? jcDirLink(s.lat, s.lng) +
         '<button class="mini" type="button" data-showspot="' + esc(s.key) + '">' + esc(jcT("cm_show_map")) + '</button>' : '') +
-      (book ? '<button class="mini" type="button" data-book="' + esc(s.id) + '">' + esc(jcT("cm_book")) + '</button>' : '') + '</div>' : '') + '</li>';
+      (book ? '<button class="mini" type="button" data-book="' + esc(s.id) + '">' + esc(jcT("cm_book")) + '</button>' : '') + reportBtn(s) + '</div></li>';
 }
 /* nearest first, no pin last; with nowhere to measure from: by name, no pin last */
 function spotSort(list, org){
@@ -614,6 +679,200 @@ function parcelOpen(h, opener){
 document.addEventListener("click", function(e){
   var b = e.target.closest && e.target.closest("[data-parcel]"), h = b && (homes || []).filter(function(x){ return String(x.i) === b.dataset.parcel; })[0];
   if (h) parcelOpen(h, b);
+});
+
+/* ---------- CMP-c: Report Status ---------- */
+/* key and pin: another name for the same window ("Still Open?"), or straight to its pin step ("Drop a Pin") */
+function reportBtn(s, key, pin){
+  return '<button class="mini" type="button" data-report="' + esc(s.key) + '" data-as="' + (key || "cm_rp") + '"' + (pin ? ' data-pin' : '') + ' aria-haspopup="dialog">' + esc(jcT(key || "cm_rp")) + '</button>';
+}
+/* the button that opened a place's window, once its card or popup was drawn again: the one of the same sort, else its Report Status */
+function reportAgain(key, as){
+  var all = Array.prototype.filter.call(document.querySelectorAll("[data-report]"), function(b){ return b.dataset.report === key; });
+  return all.filter(function(b){ return b.dataset.as === as; })[0] || all[all.length - 1];
+}
+/* jcFocusKeep finds a button by its id; these have none */
+function focusKeep(){
+  var a = document.activeElement, was = a && a.dataset, keep = jcFocusKeep();
+  return function(){
+    var to = was && was.report && !a.isConnected && reportAgain(was.report, was.as);
+    if (to) to.focus({ preventScroll: true });
+    keep();
+  };
+}
+/* a question or a fact in words, with its button beside it */
+function askHtml(key, btn, vals){ return '<div class="cmask"><span class="meta">' + esc(jcFmt(key, vals)) + '</span>' + btn + '</div>'; }
+/* Open, and last checked more than 6 months ago. Only the month is known, so the month exactly 6 back doesn't count yet */
+function isStale(s){
+  if (s.status !== "open" || !s.checked) return false;
+  var now = jcTzToday(cfg).split("-"), was = s.checked.split("-");
+  return (now[0] - was[0]) * 12 + (now[1] - was[1]) > 6;
+}
+/* under the status: how many homes say what, with the latest date and never who; "Still Open?"; a closed court can still be booked */
+function saidHtml(s){
+  return Object.keys(SAID).filter(function(k){ return s.said[k]; }).map(function(k){
+      var x = s.said[k], text = x.n === 1 ? jcT("cm_said_" + k + "_1") : jcFmt("cm_said_" + k, { n: x.n });
+      return '<div class="meta" data-said="' + k + '">' + esc(text + (x.last ? " · " + jcDayText(x.last, { weekday: undefined }).replace(/ /g, "\u00a0") : "")) + '</div>';
+    }).join("") +
+    (isStale(s) ? askHtml("cm_checked", reportBtn(s, "cm_still"), { m: jcDayText(s.checked + "-15", { weekday: undefined, day: undefined, month: "long", year: "numeric" }) }) : '') +
+    (s.court && !s.walkOn && s.status === "closed_now" ? '<div class="meta" data-canbook>' + esc(jcT("cm_can_book")) + '</div>' : '');
+}
+/* the choices: [kind, its name, what happens next]. "Not Open Yet" only on one marked Open: anywhere else it would change nothing */
+function reportKinds(s){
+  var open = s.status === "open", pin = pinned(s);
+  return [["open", "open", open ? "open_already" : "open"]]
+    .concat(open ? [["not_open", "not_open", "not_open"]] : [])
+    .concat([["temp_closed", "temp_closed", s.status === "closed_now" ? "temp_closed_already" : s.status === "coming" ? "temp_closed_coming" : "temp_closed"],
+      ["closed_good", "closed_good", "decides"], ["never", "never", "decides"], ["details", "details", "details"],
+      pin ? ["pin", "pin", "pin"] : ["pin", "drop", "drop"]]);
+}
+/* what the answer did, in words. x: the place as it is now */
+function reportSaid(kind, outcome, x){
+  if (outcome === "to_check") return kind === "pin" ? "to_check_pin" : "to_check";
+  if (["opened", "closed", "unconfirmed", "checked"].indexOf(outcome) >= 0) return outcome;
+  if (kind === "open") return "one_more_open";
+  if (kind === "temp_closed") return x.status === "closed_now" ? "already_closed" : x.status === "coming" ? "one_more_check" : "one_more_closed";
+  return x.status === "open" ? "one_more_unconfirmed" : x.status === "unconfirmed" ? "already_unconfirmed" : "counted";   /* not_open */
+}
+/* A report's answer brings the place as it is now: its card, its pin and an open popup follow */
+function reportShown(s, row){
+  if (s.court) courtRows[s.id] = row;
+  Object.assign(s, factsOf(row));
+  if (current !== "home") return;
+  if (tab === "map" && map) {
+    drawChips(); drawCounts(); syncPins();
+  }
+  else if (tab === "places" && el("cmPlList")) {
+    var keep = focusKeep();
+    drawPlaces();
+    keep();
+  }
+}
+/* One window, as the parcel's (ntbSheet): what did you find → for a pin, where → what your answer did. Nothing is sent before Send
+   Report, and a refusal leaves what was chosen, typed and pointed at. Closed while sending: the answer is said on the page. */
+function reportOpen(s, opener, pinFirst){
+  var name = "\u2068" + spotName(s) + "\u2069";
+  var d = ntbSheet("cmReport", jcFmt(pinFirst ? "cm_rp_drop_title" : "cm_rp_title", { p: name }), "ntb_bell_close", '<div id="cmReportBody" data-no-autoreload></div>', opener);
+  var body = el("cmReportBody"), kind = pinFirst ? "pin" : null, note = "", view = null, chosen = false, pm = null, sending = false;   /* chosen: the map was moved, by hand or Find Me */
+  var PICK = { layer: "cmRpLayer", locate: "cmRpLocate" };
+  function dropPm(){ if (pm) { var m = pm; pm = null; jcMapRemove(m); } }
+  d.addEventListener("close", function(){
+    dropPm();
+    if (opener.isConnected) return;                     /* ntbSheet gave it the focus */
+    var to = reportAgain(s.key, opener.dataset.as) || el("cmTab_" + tab);   /* the card or popup was drawn again */
+    if (to) to.focus();
+  });
+  function shut(){ if (d.close) d.close(); else d.remove(); }
+  function noHome(){
+    dropPm();
+    body.innerHTML = '<p id="cmReportNoHome" tabindex="-1">' + esc(jcT("cm_rp_nohome")) + '</p><div class="acts"><a class="btn" id="cmReportClaim" href="../home/">' + esc(jcT("home_claim")) + '</a></div>';
+    el("cmReportNoHome").focus();
+  }
+  function oops(text){                                  /* the form stays as it is: only the line comes */
+    var m = el("cmReportMsg");
+    m.className = "msg err"; m.textContent = text;
+    m.focus();
+  }
+  function formHtml(inner, send, other){
+    return '<form id="cmReportForm" class="jcstack" novalidate>' + inner + '<p class="msg" id="cmReportMsg" role="alert" tabindex="-1"></p>' +
+      '<div class="acts"><button class="btn" type="submit" id="cmReportSend">' + esc(jcT(send)) + '</button>' +
+      '<button class="btn ghost" type="button" id="cmReportOther">' + esc(jcT(other)) + '</button></div></form>';
+  }
+  function onSubmit(fn){ el("cmReportForm").addEventListener("submit", function(e){ e.preventDefault(); fn(); }); }
+  function choose(){
+    dropPm();
+    body.innerHTML = formHtml('<fieldset class="cmrp"><legend>' + esc(jcT("cm_rp_ask")) + '</legend>' +
+      reportKinds(s).map(function(c){
+        return '<label class="check"><input type="radio" name="cmRpKind" value="' + c[0] + '"' + (c[0] === kind ? ' checked' : '') + '><span>' +
+          esc(jcT("cm_rp_" + c[1])) + '<small>' + esc(jcT("cm_rp_next_" + c[2])) + '</small></span></label>';
+      }).join("") + '</fieldset>' +
+      '<label id="cmReportNoteBox"' + (kind === "details" ? '' : ' hidden') + '>' + esc(jcT("cm_rp_note")) +
+        '<textarea id="cmReportNote" maxlength="200" dir="auto" aria-describedby="cmReportNoteHelp"></textarea>' +
+        '<small class="lblsub" id="cmReportNoteHelp">' + esc(jcT("cm_rp_note_help")) + '</small></label>' +
+      '<p class="help">' + esc(jcT("cm_rp_see")) + '</p>', kind === "pin" ? "cm_rp_spot" : "cm_rp_send", "cm_parcel_cancel");
+    var radios = Array.prototype.slice.call(body.querySelectorAll('[name="cmRpKind"]')), area = el("cmReportNote");
+    area.value = note;
+    area.addEventListener("input", function(){ note = area.value; });
+    radios.forEach(function(r){
+      r.addEventListener("change", function(){
+        kind = r.value;
+        el("cmReportNoteBox").hidden = kind !== "details";
+        el("cmReportSend").textContent = jcT(kind === "pin" ? "cm_rp_spot" : "cm_rp_send");
+        el("cmReportMsg").className = "msg";
+      });
+    });
+    on("cmReportOther", shut);
+    onSubmit(function(){
+      if (!kind) return oops(jcT("cm_rp_pick"));
+      if (kind === "pin") return point();
+      send(null);
+    });
+  }
+  function point(){
+    var c = (cfg && cfg.map) || {}, had = pinned(s);
+    body.innerHTML = formHtml('<p id="cmReportPoint" tabindex="-1">' + esc(jcT("cm_rp_point")) + '</p>' +
+      jcPinPickerHtml("cmReportMap", "", "", PICK) + '<p class="help" id="cmReportFirst">' + esc(jcT(had ? "cm_rp_first_pin" : "cm_rp_first_drop")) + '</p>',
+      "cm_rp_send", pinFirst ? "cm_parcel_cancel" : "cm_rp_back");
+    var at = view || (had ? { c: [s.lat, s.lng], z: 18 } : { c: [c.lat || JC_MAP_HOME.lat, c.lng || JC_MAP_HOME.lng], z: Math.max(c.zoom || 15, 16) });
+    var m = pm = jcPinPicker("cmReportMap", { center: at.c, zoom: at.z, locateZoom: 19, ids: PICK, alive: function(){ return pm === m; },
+      onError: function(code){ if (pm === m) oops(jcErrTextFor("cm_err_", code)); }, onBusy: function(b){ jcBusy(PICK.locate, b); } });
+    /* zooming, wherever the fingers or the mouse are, or the window changing size, chooses nothing */
+    Object.assign(m.options, { touchZoom: "center", scrollWheelZoom: "center", doubleClickZoom: "center" });
+    var start = m.getCenter();
+    m.on("move", function(e){
+      if (e.pinch) start = m.getCenter();   /* each pinch may round the centre by half a pixel */
+      if (chosen || m.project(m.getCenter()).distanceTo(m.project(start)) <= 2) return;
+      chosen = true;
+      el("cmReportMsg").className = "msg";
+    });
+    m.on("moveend", function(){ var p = m.getCenter(); view = { c: [p.lat, p.lng], z: m.getZoom() }; });
+    on("cmReportOther", pinFirst ? shut : function(){ choose(); body.querySelector("[name=cmRpKind]:checked").focus(); });
+    onSubmit(function(){
+      if (!chosen) return oops(jcT("cm_rp_move"));
+      var p = m.getCenter();
+      send([p.lat, p.lng]);
+    });
+    el("cmReportPoint").focus();
+  }
+  function hold(is){
+    sending = is;
+    jcBusy("cmReportSend", is);
+    Array.prototype.forEach.call(body.querySelectorAll("input, textarea, #cmReportOther"), function(n){ n.disabled = is; });
+  }
+  function send(at){
+    if (sending) return;
+    if (!(state.me && state.me.home)) return noHome();
+    /* the marks a copied text can carry and the server refuses */
+    var text = kind === "details" ? note.replace(/[\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, "").trim() : "";
+    var args = { p_kind: kind, p_note: text || null, p_lat: at ? at[0] : null, p_lng: at ? at[1] : null }, sent = kind;
+    el("cmReportMsg").className = "msg";
+    hold(true);
+    rpc(s.court ? "jc_court_report" : "jc_place_report", Object.assign(s.court ? { p_facility: s.id } : { p_place: s.id }, args)).then(function(r){
+      var row = hObj(r && r.place);
+      if (row) reportShown(s, row);
+      var said = jcT("cm_rp_did_" + reportSaid(sent, r && r.outcome, s));
+      if (!d.isConnected) { full.set(false); return jcSay("ok", said); }
+      dropPm();
+      body.innerHTML = '<p class="msg ok" id="cmReportMsg" role="status" tabindex="-1">' + esc(said) + '</p>';
+      el("cmReportMsg").focus();
+    }, function(e){
+      var code = (e && e.code) || "UNKNOWN", why = jcObj(e && e.detail) && e.detail.details;
+      if (jcObj(e && e.detail) && e.detail.code === "42501") code = "NOT_SIGNED_IN";   /* the session ended: these RPCs are closed to anyone signed out */
+      var said = code === "RATE_LIMITED" && jcIsDate(why) ? jcFmt("cm_rp_err_limit", { d: jcDayText(why) })
+        : code === "BAD_FIELDS" && why === "pin" ? jcT("cm_rp_err_far") : jcErrTextFor("cm_rp_err_", code);
+      if (!d.isConnected) { full.set(false); return jcSay("err", said); }
+      hold(false);
+      if (code === "NO_HOME") return noHome();
+      oops(said);
+    });
+  }
+  if (!(state.me && state.me.home)) noHome();
+  else if (pinFirst) point();
+  else choose();
+}
+document.addEventListener("click", function(e){
+  var b = e.target.closest && e.target.closest("[data-report]"), s = b && spots().filter(function(x){ return x.key === b.dataset.report; })[0];
+  if (s) reportOpen(s, b, "pin" in b.dataset);
 });
 
 /* ---------- Info (the rows, a page and its buttons: assets/info-pages.js) ---------- */
