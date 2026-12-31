@@ -40,9 +40,8 @@ function pinMapHtml(){
    center = [lat, lng] or null for the community's own view. */
 function initPinMap(center){
   if (typeof L === "undefined") return null;
-  var c = (cfg && cfg.map) || {};
-  var m = jcPinPicker("vmap", { center: center || [c.lat || 24.53, c.lng || 54.43],
-    zoom: center ? 18 : Math.max(c.zoom || 15, 16), locateZoom: 18, onError: showErr,
+  var from = jcPinStart(cfg, center, 18);
+  var m = jcPinPicker("vmap", { center: from.center, zoom: from.zoom, locateZoom: 18, onError: showErr,
     alive: function(){ return vmap === m; } });
   return m;
 }
@@ -746,6 +745,7 @@ function loadHome(){
   /* the count arrives after the page: update the button only — a redraw would wipe drafts (review) */
   if (owner) rpc("jc_feedback_list").then(function(d){ fb = d; fbButton(); }, function(){});
   rqLoad();                                                                      /* FBR */
+  plHomeLoad();                                                                  /* CMP-d */
   return rpc("jc_admin_events_list").then(function(list){
     events = list;
     var ev = OPEN_EVENT && events.filter(function(x){ return x.id === OPEN_EVENT; })[0];

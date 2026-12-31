@@ -1134,8 +1134,8 @@ test("Organizer Tools sub-menu: Events · Courts · Pets · Community · Banner 
   await page.locator("#atab-community").click();
   await expect(page).toHaveURL(/tab=community/);
   await expect(page.locator("#healthOpen")).toBeVisible();
-  await expect(page.locator(".setrow b")).toHaveText(["Admins", "Households", "App Health & Notices", "Section Names", "Modules", "Info Pages", "Codes",
-    "Requests", "Feedback Inbox", "Platform Metrics", "Your Access"]);   // MET-b: the owner's row after Feedback Inbox; AM-1b: Modules after Section Names; R6c (S4): Info Pages after Modules; FBR: Requests before Feedback Inbox
+  await expect(page.locator(".setrow b")).toHaveText(["Admins", "Households", "App Health & Notices", "Section Names", "Modules", "Info Pages", "Places", "Codes",
+    "Requests", "Feedback Inbox", "Platform Metrics", "Your Access"]);   // MET-b: the owner's row after Feedback Inbox; AM-1b: Modules after Section Names; R6c (S4): Info Pages after Modules; CMP-d: Places after Info Pages; FBR: Requests before Feedback Inbox
   await page.reload();
   await expect(page.locator("#atab-community")).toHaveAttribute("aria-selected", "true");
 });

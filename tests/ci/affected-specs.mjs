@@ -29,6 +29,7 @@ export const ADMIN_SECTIONS = {
   households: ['admin-households.spec.js'],
   info: ['admin-info.spec.js'],
   modules: [],
+  places: ['admin-places.spec.js'],
   pets: ['admin-pets.spec.js', 'admin-pet-reports.spec.js'],
 };
 const ADMIN_SPEC = /^admin-.+\.spec\.js$/;

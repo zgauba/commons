@@ -401,7 +401,7 @@ function jcStepHtml(text){
 /* === end ISI === */
 
 /* A window (design §7): dialog.sheet with a head (title + Close) and a body; Close, Esc and a tap outside close it,
-   and focus goes back to the control that opened it. */
+   and focus goes back to the control that opened it. The window's own .shut() closes it from inside (a Cancel button). */
 function ntbSheet(id, title, closeKey, html, opener){
   var old = document.getElementById(id);
   if (old) old.remove();
@@ -412,6 +412,7 @@ function ntbSheet(id, title, closeKey, html, opener){
     esc(jcT(closeKey)) + '</button></div>' + html;
   document.body.appendChild(d);
   var shut = function(){ if (d.close) d.close(); else d.removeAttribute("open"); };
+  d.shut = shut;
   document.getElementById(id + "Close").addEventListener("click", shut);
   d.addEventListener("click", function(e){
     if (e.target !== d) return;

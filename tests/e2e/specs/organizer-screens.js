@@ -5,7 +5,7 @@ const B = require("./backends");
 const T = require("./theme-fixtures");
 const ALL_ON = Object.fromEntries(["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"].map((k) => [k, { enabled: true }]));
 const cfg = { jc_config_get: () => ok(Object.assign({}, CONFIG, { tz: "Asia/Dubai", modules: ALL_ON })) };
-const { press } = require("./theme-screens");
+const { press, placesAdmin } = require("./theme-screens");
 const HOME = { village: "ain-al-maha", type: "townhouse", building: null, number: "1234" };
 const day = (d) => new Date(Date.now() + d * 864e5).toISOString();
 
@@ -59,6 +59,9 @@ const ORGANIZER_SCREENS = [
   row("names", COMMUNITY, "#mnOpen", {}, "#mnOpen"),
   row("name-editor", COMMUNITY, "#mnOpen", {}, "#mnOpen", '[data-mnpick="community"]'),
   row("modules", COMMUNITY, "#mdOpen", {}, "#mdOpen"),
+  // CMP-d: Places (To Check, one place and a file are in theme-screens.js): every place, the pin, a court's status
+  ...[["places-all", "#plTab-all"], ["place-pin", "#plAdd", "#plPinOpen"], ["place-court", "#plTab-all", '[data-plb="status"]']]
+    .map(([name, ...sels]) => row(name, COMMUNITY, "#plOpen", placesAdmin(), "#plOpen", ...sels)),
   row("access", COMMUNITY, "#accessOpen", {}, "#accessOpen"),
   row("feedback", COMMUNITY, "#fbOpen", {}, "#fbOpen"),
   row("events-all", "admin/?tab=events", EVENT, {}, "#evShow-all"),

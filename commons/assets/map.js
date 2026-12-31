@@ -414,6 +414,11 @@ function jcPinPickerHtml(mapId, cls, attrs, ids){
     '<div class="layers"><button type="button" class="lang" id="' + ids.layer + '">' + esc(jcT("pin_street")) + '</button></div>' +
     '<button type="button" class="lang locate" id="' + ids.locate + '">' + esc(jcT("pin_locate")) + '</button></div>';
 }
+/* where a pin map starts: at the pin, close by (zoomAt), or on the community's centre while there is none */
+function jcPinStart(cfg, at, zoomAt){
+  var c = (cfg && cfg.map) || {};
+  return at ? { center: at, zoom: zoomAt } : { center: [c.lat || JC_MAP_HOME.lat, c.lng || JC_MAP_HOME.lng], zoom: Math.max(c.zoom || 15, 16) };
+}
 /* Wire it: satellite first, Street toggle, Find Me (the phone's location only moves the map — the person
    still confirms the spot under the ring). o: { center: [lat,lng], zoom, locateZoom,
    onError(code), onBusy(on) — Find Me waiting, alive() — false once the page has moved on, ids — see jcPinPickerHtml }. Returns the map. */

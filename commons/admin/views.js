@@ -164,6 +164,7 @@ var VIEWS = {
     on("mnOpen", function(){ mnDraft = null; mnSec = null; show("names"); });
     on("mdOpen", function(){ show("modules"); });
     on("ciOpen", function(){ ci = null; show("infolist"); });   /* R6 */
+    on("plOpen", plOpen);                                                        /* CMP-d */
     on("adOpen", function(){ ad = null; adFind = { q: "", m: null, pick: {} }; show("admins"); });   /* no old lookup on a new visit (review M2) */
     on("codesOpen", function(){ show("codes"); });
     on("accessOpen", function(){ show("access"); });

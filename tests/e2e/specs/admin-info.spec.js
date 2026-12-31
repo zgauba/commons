@@ -457,6 +457,7 @@ test("admin log names info_save / info_hide, the Cats protocols, what was loaded
     { at: "2026-12-15T00:00:00Z", actor: "Zee", action: "place_check", target: { court: CI_P1, action: "dismiss" } },
     { at: "2026-12-14T23:00:00Z", actor: "Zee", action: "place_check", target: { court: CI_P1, action: "use_pin" } },
     { at: "2026-12-14T22:00:00Z", actor: "Zee", action: "court_status", target: { court: CI_P1, status: "open" } },
+    ...["place_save", "place_import", "place_remove", "place_still_open", "homes_set"].map((action, i) => ({ at: `2026-12-14T2${1 - Math.floor(i / 4)}:0${i}:00Z`, actor: "Zee", action, target: {} })),   // CMP-d
   ] });
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
@@ -465,11 +466,13 @@ test("admin log names info_save / info_hide, the Cats protocols, what was loaded
   await page.locator("#logOpen").click();
   await expect(page.locator(".fblist .fbkind")).toHaveText(["Info page saved", "Info page hidden", "Cats protocol saved", "Cats protocol hidden",
     "Loaded the cat programme's records", "Took the loaded cat records out again", "Courts loaded",
-    "Decided on a neighbour's report about a place or court", "Decided on a neighbour's report about a place or court", "Moved a court's pin to the spot a neighbour reported", "Set a court's status"]);
+    "Decided on a neighbour's report about a place or court", "Decided on a neighbour's report about a place or court", "Moved a court's pin to the spot a neighbour reported", "Set a court's status",
+    "Added or changed a place", "Imported a place from a file", "Removed a place", "Marked a place as still open", "Turned Show Homes on or off"]);
   await page.locator("#langBtn").click();
   await expect(page.locator(".fblist .fbkind")).toHaveText(["حُفظت صفحة معلومات", "أُخفيت صفحة معلومات", "حُفظت صفحة إرشادات للقطط", "أُخفيت صفحة إرشادات للقطط",
     "حمّل سجلات برنامج القطط", "أزال سجلات القطط المحمّلة", "حُمّلت الملاعب",
-    "بتّ في بلاغ من أحد الجيران عن مكان أو ملعب", "بتّ في بلاغ من أحد الجيران عن مكان أو ملعب", "نقل علامة ملعب إلى المكان الذي أبلغ عنه أحد الجيران", "حدّد حالة ملعب"]);
+    "بتّ في بلاغ من أحد الجيران عن مكان أو ملعب", "بتّ في بلاغ من أحد الجيران عن مكان أو ملعب", "نقل علامة ملعب إلى المكان الذي أبلغ عنه أحد الجيران", "حدّد حالة ملعب",
+    "أضاف مكاناً أو غيّره", "استورد مكاناً من ملف", "أزال مكاناً", "سجّل أن مكاناً لا يزال مفتوحاً", "فعّل إظهار المنازل أو أوقفه"]);
 });
 
 test("Pets admin doesn't see the Info row", async ({ page }) => {

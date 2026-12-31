@@ -15,16 +15,11 @@
 .cmkey.two{display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px 12px}
 .legend > .help{margin:10px 0 0}
 .plpin.home .pin{width:22px; height:22px; margin:auto; border-width:3px}
-.plhead{display:flex; align-items:flex-start; gap:10px; min-width:0}
-.plhead > div{min-width:0; overflow-wrap:anywhere}
-.plhead bdi{white-space:nowrap}
-.bklist .meta.note{white-space:pre-wrap; overflow-wrap:anywhere}
 /* Leaflet sets a popup's text to the left and its × to the right, in Arabic too */
 html[dir="rtl"] #cmMap .leaflet-popup-content-wrapper{text-align:right}
 html[dir="rtl"] #cmMap .leaflet-popup-close-button{right:auto; left:0}
 .cmgroups label.check:last-child{margin-top:6px; padding-top:10px; border-top:1px solid var(--jc-line)}
 /* CMP-c: Report Status. A line with its small button; the window's choices, note, pin map and answer */
-.cmask{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px}
 #cmReport h2{min-width:0; overflow-wrap:anywhere}
 #cmReport .sheethead .lang{flex:0 0 auto}
 .cmrp label.check{padding:7px 0; gap:10px}
@@ -38,6 +33,6 @@ html[dir="rtl"] #cmMap .leaflet-popup-close-button{right:auto; left:0}
   background:linear-gradient(to top, var(--jc-surface), transparent)}
 #cmMap .leaflet-popup-scrolled .popacts::after{content:"\2193"; content:"\2193" / ""; position:absolute; inset-inline-end:0; bottom:6px; font-size:16px; font-weight:700; color:var(--jc-muted)}
 #cmMap .leaflet-popup-scrolled.end .popacts::after{visibility:hidden}
-#cmMap .leaflet-popup-scrolled [data-report]{margin-inline-end:20px}   /* the arrow's room, whatever the font's width */
-.evmapwrap:not(.full) #cmMap{min-height:310px}   /* a low screen: a long name, the status and two rows of buttons fit in a wider font too */
+#cmMap .leaflet-popup-scrolled .popacts [data-report]{margin-inline-end:20px}   /* the arrow's room, whatever the font's width */
+@media (orientation:portrait){ .evmapwrap:not(.full) #cmMap{min-height:310px} }   /* a low screen, not a phone on its side, where all of the map stays in view: a long name, the status and two rows of buttons fit in a wider font too */
 #cmReportNoteBox[hidden]{display:none}

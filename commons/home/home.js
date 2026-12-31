@@ -186,12 +186,9 @@ var VIEWS = {
         /* changing an existing pin can be abandoned; a first pin can't be skipped */
         (h.pin_set_at ? '<button class="btn ghost" id="cancelPin" type="button">' + esc(jcT("pin_cancel")) + '</button>' : '') +
       '</div>';
-    var c = (cfg && cfg.map) || {};
-    var center = h.lat != null ? [h.lat, h.lng] : [c.lat || 24.53, c.lng || 54.43];
-    var zoom = h.lat != null ? 19 : Math.max(c.zoom || 15, 16);
-    if (keepCenter) { center = [keepCenter.lat, keepCenter.lng]; zoom = 19; }
+    var from = jcPinStart(cfg, keepCenter ? [keepCenter.lat, keepCenter.lng] : h.lat != null ? [h.lat, h.lng] : null, 19);
     /* "Find me" only moves the map — never sent or stored; the resident confirms the spot under the ring */
-    var pm = map = jcPinPicker("map", { center: center, zoom: zoom, locateZoom: 19, onError: showErr,
+    var pm = map = jcPinPicker("map", { center: from.center, zoom: from.zoom, locateZoom: 19, onError: showErr,
       onBusy: function(b){ busy("locateBtn", b); }, alive: function(){ return map === pm; } });
     on("cancelPin", function(){ if (NEXT) location.href = NEXT; else show("myhome"); });
     on("savePin", function(){
