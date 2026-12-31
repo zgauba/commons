@@ -676,9 +676,10 @@ var VIEWS = {
       return loadHouseholds();
     }
     var d = hh.data;
-    var hhFirst = !d.homes.length && !d.pending.length;   /* first run: Admin Log and the empty line share the 12px stack */
+    /* nobody waiting: Admin Log and what follows (the search, or the first run's empty line) share the 12px stack */
+    var hhStack = !d.pending.length;
     html += '<p class="sub">' + esc(jcFmt("adm_hh_sub", { h: hhCount("homes", d.homes.length), m: hhCount("members", d.homes.reduce(function(n, h){ return n + h.members.length; }, 0)) })) + '</p>' +
-      (hhFirst ? '<div class="jcstack">' : '') +
+      (hhStack ? '<div class="jcstack">' : '') +
       '<div class="row"><button class="btn ghost" type="button" id="logOpen">' + esc(jcT("adm_log_open")) + '</button></div>';
     if (d.pending.length) html += '<h2 class="group">' + esc(jcFmt("adm_hh_pending", { n: d.pending.length })) + '</h2>' +
       '<p class="help">' + esc(jcT("adm_hh_pending_help")) + '</p>' +
@@ -690,8 +691,8 @@ var VIEWS = {
           '<div class="acts"><button class="mini" type="button" data-inv="' + esc(p.invite_id) + '" data-yes="1">' + esc(jcT("adm_hh_approve")) + '</button>' +
           '<button class="mini danger" type="button" data-inv="' + esc(p.invite_id) + '" data-yes="0">' + esc(jcT("adm_hh_decline")) + '</button></div></li>';
       }).join("") + '</ul>';
-    if (d.homes.length) html += jcSearchHtml({ id: "hhSearch", placeholder: jcT("adm_hh_search"), value: hh.q || "" });
-    html += '<div id="hhListBox">' + hhListHtml() + '</div>' + (hhFirst ? '</div>' : '');
+    if (d.homes.length) html += jcSearchHtml({ id: "hhSearch", placeholder: jcT("adm_hh_search"), value: hh.q || "" }) + (hhStack ? '</div>' : '');
+    html += '<div id="hhListBox">' + hhListHtml() + '</div>' + (hhStack && !d.homes.length ? '</div>' : '');
     el("view").innerHTML = html;
     on("logOpen", function(){ hlog = null; show("adminlog"); });
     wireHouseholds(document);

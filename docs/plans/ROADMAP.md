@@ -68,7 +68,7 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 - **A fifth person waiting to join a full home notifies the community admins** (Zeeshan 2026-12-29: "Yes"). Its own small change after NTF-c, same sender. ✓ **Done: NTF-d, live 2026-12-29** (zgauba/commons#252, `docs/plans/NTF-d-contract.md`; row 13 proven: live = the repo with 0 unexplained, sender version 7 read back the same as the branch, commons.ae serves the 6 changed files). Undo the app part: `git revert -m 1 d73d6a0b747c`.
 - **Repeated requests to join the same full home** (security review of NTF-d, 2026-12-29, Low, older than NTF-d): one person can accept invite after invite to a full home, and each adds a row to Waiting for You. Its own small change: a second request for the same home, while the first waits, adds nothing. ✓ **Done: RJR, live 2026-12-30** (#271, contract `docs/plans/RJR-contract.md`).
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **Waiting for You keeps people who no longer need it** (found by RJR, 2026-12-30, Low): someone who asked for a full home and then joins it by another link, or gets another home, stays on the list until an admin declines; Approve answers that they already have a home. Its own small change.
-- **Someone removed as a member, but whose account isn't deleted, can still read what every member reads** (found in CC-8a's security review, 2026-12-30; existing behaviour, not caused by it): the account stays a member account. Once Protocols is in use, this also covers phone numbers on the pages for everyone. **Decided (Zeeshan 2026-12-31: "Yes"):** Remove in Organizer Tools → Households also takes the person out of Commons; to come back they need the residents' code. Leaving a home by themselves stays as it is. Its own pull request (RMV), built after the join-request database part (SMF).
+- ✓ built 2026-12-31 (RMV, `RMV-contract.md`; live with its pull request). **Someone removed as a member, but whose account isn't deleted, can still read what every member reads** (found in CC-8a's security review, 2026-12-30; existing behaviour, not caused by it): the account stays a member account. Once Protocols is in use, this also covers phone numbers on the pages for everyone. **Decided (Zeeshan 2026-12-31: "Yes"):** Remove in Organizer Tools → Households also takes the person out of Commons; to come back they need the residents' code. Leaving a home by themselves stays as it is. Its own pull request (RMV), built after the join-request database part (SMF).
 - ✓ **Help opened from the iPhone app** (Zeeshan 2026-12-31: "I have the site marked as light but when I opened help it was dark"): it opens in the app's look, language and community (SMF, 2026-12-31). Still to see on a real iPhone.
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **The Cats page keeps what it has loaded until it is closed or reloaded** (CC-8c's security review, 2026-12-30, Low; stations, notes and reports already did): it should clear when the account on this phone changes. Its own small change, for the whole Cats page.
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **Phone numbers in the page editor read in the wrong order in Arabic** (found by CC-8c, 2026-12-30, Low): only the line under a row, only for the person editing, in Info Pages and in Protocols. `info-editor.js`.
@@ -76,8 +76,8 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **A request can wait without a new alert**: if an admin resolves the over-limit notice without deciding, a repeat request gives no new alert, though the request stays on Waiting for You. An old request can also absorb one made after the home changed hands.
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **Accepting an invite at the instant its sender leaves can deadlock once**: one takes the invite, then the home; the other the home, then its invites. It works on retry. Reproduced with two real sessions while fixing it.
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **After an approval at the same moment the app gives the wrong advice**: it says "You already belong to a home. Leave it first in My Home", which could make someone leave the home they just got. It should read the account again and open Household (home.js, doAccept). App only.
-- **The claim form gives the same wrong advice** (SMF's code review, 2026-12-31, Low): when an admin approves someone's request while they have the claim form open, Claim still says "You already belong to a home. Leave it first in My Home". SMF corrects this for accepting an invite only. Its own small change, in `home.js`.
-- **Waiting for approval, said again** · DB + app · someone whose invite needs an admin's approval (home already has 4 members) is told once; opening My Home later shows Your Home as if nothing had been asked. The app isn't told they are waiting. Found while planning RB3-h, 2026-12-30. **Decided (Zeeshan 2026-12-31: "Yes"):** My Home keeps showing it. A small feature of its own (WFA), with a picture for Zeeshan first, built after the join-request database part (SMF).
+- ✓ fixed 2026-12-31 (WFA, `WFA-contract.md` row 10). **The claim form gives the same wrong advice** (SMF's code review, 2026-12-31, Low): when an admin approves someone's request while they have the claim form open, Claim still says "You already belong to a home. Leave it first in My Home". SMF corrects this for accepting an invite only. Its own small change, in `home.js`.
+- ✓ built 2026-12-31 (WFA, `WFA-contract.md`; live with its pull request). **Waiting for approval, said again** · DB + app · someone whose invite needs an admin's approval (home already has 4 members) is told once; opening My Home later shows Your Home as if nothing had been asked. The app isn't told they are waiting. Found while planning RB3-h, 2026-12-30. **Decided (Zeeshan 2026-12-31: "Yes"):** My Home keeps showing it. A small feature of its own (WFA), with a picture for Zeeshan first, built after the join-request database part (SMF).
 
 **Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
 (CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
@@ -721,6 +721,39 @@ vs `jc_cat_register`), hides Organizer Tools and every editor. The server is unc
 so nothing is weakened; per-session (`sessionStorage`), off on a new visit. Needs a short `/plan-change` (touches
 `nav.js` / `api.js` shared state; every module's role checks read through one helper).
 
+**Second idea (Zeeshan 2026-12-31): a "shadow" resident profile for each admin**, made when they become an admin, not counted
+in the household, used to show the resident view. Its strength: the server itself answers as it would for a resident, which the
+display-only switch above can't promise. Its cost: a second person per admin that every count, list, notification, the
+four-per-home limit, Remove and account deletion must leave out; one miss shows a person who doesn't exist.
+**Shape to plan (Claude's recommendation; the idea is Zeeshan's, after launch):** the same switch, with the server told too.
+While it is on, requests carry "answer me as a resident", and the server treats the person as having no admin role. It can only
+take rights away, so a faked one gains nothing. Same person, same home, no extra records. About 75 database functions already ask
+one shared check; about 20 read the roles by themselves and need looking at one by one. Not checked yet: whether the browser may
+send such a marker through Supabase. Replaces "The server is unchanged" above.
+
+### The person who runs Commons: super admin  ·  decided (Zeeshan 2026-12-31: "Treat me as a super admin because I created Commons")
+The role exists: a row in `jc_platform_owners`. It is what "super admin" means in the plans.
+- **Before launch:** no other admin can take them out, in any way (`RMV-contract.md`; ✓ built 2026-12-31, live with its pull request).
+- **After launch:** View as this person, below, is theirs alone.
+- **Unchanged (2026-11-08):** one account per community; acting in several communities is designed when a second one is real.
+
+### View as this person  ·  DB + app  ·  idea (Zeeshan 2026-12-31)  ·  **→ after launch**  ·  needs `/plan-change`
+When someone reports a problem, see the app as they see it. **Only for the person who runs Commons, no other admin** (Zeeshan
+2026-12-31). To settle in the plan, with Claude's recommendations:
+- view-only, enforced by the server: nothing can be saved, sent or deleted while it is on;
+- short, with a banner on every page, and each use recorded: who, whom, when, why;
+- the person agrees first, for example with a tick on the problem report, and can see that it was used;
+- never shown: sign-in codes and links, or anything else that lets someone act as them;
+- the Privacy Policy says it exists before it is switched on.
+It shows account and data problems. It can't show what comes from the person's phone.
+
+### Problem reports carry phone details  ·  DB + app  ·  idea (2026-12-31)  ·  **→ after launch**  ·  needs `/plan-change`
+Today a report has the message, the page, the home and a contact if they leave one. Add: phone and browser type, app or browser,
+screen size, language, light or dark, Commons version, last error code. The person sees the list before sending; deleted with the
+report; one line in the Privacy Policy. The browser gives these to the app itself.
+- **BuiltWith (Zeeshan 2026-12-31): not for this.** It looks up what a website is built with, from the outside. It knows nothing
+  about the visitor's phone, so it would only describe commons.ae.
+
 ### Pets admins mark / un-mark a pet missing  ·  DB + app  ·  asked (Zee 2026-11-19)  ·  ✓ **built 2026-11-19** (`20261119140000_pets_admin_missing`, live; the pet page calls `jc_admin_pet_missing_set`)
 Today only the owner's household can (`jc_pet_missing_set` → `jc_pet_manage`: an owned pet is the home's only). A
 Pets / community admin needs to do it for an owner who phones or messages instead. Shape: a NEW admin RPC
@@ -1347,8 +1380,9 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 
 **Tagged "after launch" on 2026-12-09** (described where they sit above): News on the Commons home · Events
 village-only events + sign-up limits (unless Haq al Laila needs it) · Events organizers draft / admin publishes ·
-"See it as a resident" · Daily digest email · Add to calendar (.ics) · Bookings rooms / BBQ / halls.
+"See it as a resident" · ~~Daily digest email~~ (before launch since 2026-12-26) · Add to calendar (.ics) · Bookings rooms / BBQ / halls.
 (Web push notifications moved to pre-launch, build order step 7, Zeeshan 2026-12-15.)
+**Added 2026-12-31 (Zeeshan):** View as this person, only for the person who runs Commons · Problem reports carry phone details.
 
 - **"Did you know…" tips** (Zeeshan 2026-12-21, idea; "do both" with first-run messages)  ·  app (+ reads existing
   data)  ·  **after launch** (Claude's recommendation, not contradicted: pick tips from MET's discovery gaps)  ·  needs

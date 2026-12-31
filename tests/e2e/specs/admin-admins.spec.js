@@ -140,7 +140,9 @@ test("an events link says 3 days; shown even when the list refresh fails", async
 });
 
 test("remove asks first (names the role), cancels a link, explains LAST_ADMIN and too many links", async ({ page }) => {
-  const b = backend();
+  const b = backend(), revoke = b.rpc.jc_module_admin_revoke;
+  let runs = false;                                                         // RMV: the person who runs Commons
+  b.rpc.jc_module_admin_revoke = (a) => (runs ? raise("RUNS_COMMONS") : revoke(a));
   const { calls } = await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await openAdmins(page);
@@ -157,6 +159,13 @@ test("remove asks first (names the role), cancels a link, explains LAST_ADMIN an
   await expect(page.locator("#msg")).toHaveText("That's the last community admin. Invite another one first, then remove this one.");
   expect(asked).toContain("Any invite links they made are cancelled too.");
   await expect(page.locator('[data-scope="community"] [data-admin="u-me"]')).toHaveCount(1);
+
+  runs = true;
+  page.once("dialog", (d) => d.accept());
+  await page.locator('[data-adrm="community"][data-user="u-me"]').click();
+  await expect(page.locator("#msg")).toHaveText("This person runs Commons. Another admin can't remove them or take away their roles.");
+  await expect(page.locator('[data-scope="community"] [data-admin="u-me"]')).toHaveCount(1);
+  runs = false;
 
   await page.locator('[data-admake="bookings"]').click();
   await page.locator('[data-adcancel="bookings"]').click();

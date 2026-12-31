@@ -540,7 +540,9 @@ test("event admin of a draft sees Edit and 'an event organizer or a community ad
 test("community admin: Admins panel — make a link (shown once), see holders, remove, cancel a link", async ({ page, baseURL }) => {
   const ab = adminBackend({ scopes: ["community"],
     admins: [{ user_id: "u-7", name: "Omar", village: "ain-al-maha", type: "villa", building: null, number: "7" }] });
-  const { calls } = await stubBackend(page, { rpc: ab.rpc });
+  const revoke = ab.rpc.jc_event_admin_revoke;
+  let runs = false;                                                       // RMV: the person who runs Commons
+  const { calls } = await stubBackend(page, { rpc: Object.assign({}, ab.rpc, { jc_event_admin_revoke: (a) => (runs ? raise("RUNS_COMMONS") : revoke(a)) }) });
   await signIn(page);
   await page.goto("admin/");
   const row = page.locator('[data-event="test-event"]');
@@ -556,6 +558,12 @@ test("community admin: Admins panel — make a link (shown once), see holders, r
   await page.locator('[data-act="pause"]').click();                       // any other action drops the shown link
   await expect(page.locator("#newLink")).toHaveCount(0);
   await expect(row.locator(".adminlist li")).toHaveCount(2);              // the panel itself stays open
+  runs = true;
+  page.once("dialog", (d) => d.accept());
+  await row.locator('[data-unadmin="u-7"]').click();
+  await expect(page.locator("#msg")).toHaveText("This person runs Commons. Another admin can't remove them or take away their roles.");
+  await expect(row.locator(".adminlist li")).toHaveCount(2);
+  runs = false;
   page.once("dialog", (d) => d.accept());
   await row.locator('[data-unadmin="u-7"]').click();
   await expect(page.locator("#msg")).toHaveText("Removed.");

@@ -301,9 +301,9 @@ begin
     raise exception 'FAIL UA10a setup: %', jc_me_get(); end if;
   perform pg_temp.s19_as(ca); perform jc_admin_member_remove(mx, false);
   perform pg_temp.s19_as(mx);
-  if jc_me_get() -> 'admin_scopes' is distinct from '[]'::jsonb or jc_me_get() -> 'admin_events' is distinct from '[]'::jsonb
-     or pg_temp.s19_err('select jc_admin_events_list()') is distinct from 'NOT_ADMIN' then
-    raise exception 'FAIL UA10b removed member kept admin rights: %', jc_me_get(); end if;
+  if pg_temp.s19_err('select jc_me_get()') is distinct from 'NOT_MEMBER'   -- RMV: was no scopes and NOT_ADMIN; Remove ends the membership too
+     or pg_temp.s19_err('select jc_admin_events_list()') is distinct from 'NOT_MEMBER' then
+    raise exception 'FAIL UA10b a removed member is still one: %', pg_temp.s19_err('select jc_admin_events_list()'); end if;
   execute 'reset role';
   if not exists (select 1 from jc_admin_log where community_id = 'testville19' and action = 'member_remove'
                   and (target ->> 'user_id')::uuid = mx and actor = ca

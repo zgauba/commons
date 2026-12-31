@@ -194,13 +194,19 @@ test("an address another household has: admin wording, form kept open", async ({
 test("remove a member: the right person, account kept unless ticked", async ({ page }) => {
   const { calls } = await openHouseholds(page);
   await card(page, "h7").locator('[data-hh="remove"][data-m="1"]').click();
-  await expect(page.locator('[data-form="remove"]')).toContainText("Remove b•••@example.com from Villa 7?");
+  const ask = page.locator('[data-form="remove"]');
+  await expect(ask.locator("p.help")).toHaveText([                         // others still live there: no line about the home's things
+    "Remove b•••@example.com from Villa 7 and from Commons? They lose what members see, and any role they have here. To come back they need the join code.",
+    "If they know the join code, change it under Codes to keep them out."]);
   await expect(page.locator("#hhDelete")).not.toBeChecked();
   await page.locator('[data-form="remove"] button[type="submit"]').click();
-  await expect(page.locator("#msg")).toHaveText("b•••@example.com removed from the home.");
+  await expect(page.locator("#msg")).toHaveText("b•••@example.com removed from Commons.");
   expect(writes(calls, "jc_admin_member_remove")).toEqual([{ p_user: "u-secret-bob", p_delete_account: false }]);
   await expect(card(page, "h7")).not.toContainText("b•••@example.com");
   await expect(card(page, "h7")).toContainText("Alice");
+  await card(page, "h7").locator('[data-hh="remove"][data-m="0"]').click();   // RMV: Alice is the last one there
+  await expect(ask.locator("p.help").nth(1)).toHaveText("Nobody else lives here: the home's pets, bookings and event sign-ups go too.");
+  await expect(ask.locator("p.help")).toHaveCount(3);
 });
 
 test("deleting the account asks again by name; saying no sends nothing", async ({ page }) => {
@@ -224,6 +230,22 @@ test("removing yourself: told to use My Home", async ({ page }) => {
   await card(page, "h10").locator('[data-hh="remove"]').click();
   await page.locator('[data-form="remove"] button[type="submit"]').click();
   await expect(page.locator("#msg")).toHaveText("That's you. Leave your home from My Home instead.");
+});
+
+test("removing the person who runs Commons: refused in one sentence, the screen works on (EN + AR)", async ({ page }) => {
+  await openHouseholds(page, { wrap: (rpc) => ({ rpc: Object.assign({}, rpc, { jc_admin_member_remove: (a) =>
+    (a.p_user === "u-secret-alice" ? raise("RUNS_COMMONS") : rpc.jc_admin_member_remove(a)) }) }) });
+  const go = page.locator('[data-form="remove"] button[type="submit"]');
+  await card(page, "h7").locator('[data-hh="remove"][data-m="0"]').click();
+  await go.click();
+  await expect(page.locator("#msg")).toHaveText("This person runs Commons. Another admin can't remove them or take away their roles.");
+  await expect(card(page, "h7")).toContainText("Alice");
+  await page.locator("#langBtn").click();
+  await go.click();
+  await expect(page.locator("#msg")).toHaveText("هذا الشخص يدير كومنز. لا يمكن لمشرف آخر إزالته أو سحب صلاحياته.");
+  await card(page, "h7").locator('[data-hh="remove"][data-m="1"]').click();
+  await go.click();
+  await expect(page.locator("#msg")).toHaveText("أُزيل b•••@example.com من كومنز.");
 });
 
 test("admin log: actions in words, a scheduled job shows as Automatic, only home labels from the target", async ({ page }) => {
@@ -279,6 +301,13 @@ test("Arabic: households in Arabic, right to left, an open edit keeps what was t
   await expect(page.locator("h1")).toHaveText("الأسر");
   await expect(page.locator("#hhNumber")).toHaveValue("7A");
   await expect(card(page, "h7").locator('[data-hh="edit"]')).toHaveText("تصحيح العنوان");
+  await card(page, "h10").locator('[data-hh="remove"]').click();              // RMV: Carol, alone there
+  await expect(page.locator('[data-form="remove"] p.help')).toHaveText([
+    "إزالة Carol من شقة 304، B2 ومن كومنز؟ لن يرى ما يراه الأعضاء، وتنتهي أي صلاحية له هنا. للعودة يحتاج إلى رمز الانضمام.",
+    "لا يسكن هنا أحد غيره: تُزال أيضًا حيوانات المنزل وحجوزاته وتسجيلاته في الفعاليات.",
+    "إذا كان يعرف رمز الانضمام، فغيّره من «الرموز» لمنع عودته."]);
+  await page.locator('[data-form="remove"] button[type="submit"]').click();
+  await expect(page.locator("#msg")).toHaveText("أُزيل Carol من كومنز.");
 });
 
 // ---------- R1.1: fix a home's pin from Households ----------
@@ -515,6 +544,19 @@ test("G4: 12px between the join-request cards and the search box", async ({ page
     const reqs = await page.locator("[data-invite]").last().boundingBox(), s = await page.locator("#hhSearch").boundingBox();
     return Math.round(s.y - (reqs.y + reqs.height));
   }).toBeGreaterThanOrEqual(12);
+});
+
+test("nobody waiting: 12px between Admin Log and the search box, also on a small phone and in Arabic", async ({ page }) => {
+  await openHouseholds(page, { pending: [] });
+  const gap = () => page.evaluate(() => Math.round(document.querySelector("#view .jcsearch").getBoundingClientRect().top - document.getElementById("logOpen").getBoundingClientRect().bottom));
+  const size = page.viewportSize();
+  for (const lang of ["en", "ar"]) {
+    if (lang === "ar") await page.locator("#langBtn").click();
+    for (const width of [size.width, 320]) {
+      await page.setViewportSize({ width, height: size.height });
+      await expect.poll(gap, { message: `${lang}, ${width}px` }).toBe(12);
+    }
+  }
 });
 
 // ---------- SN-2 (contract docs/plans/SN-2b-contract.md rows 5, 5b) ----------

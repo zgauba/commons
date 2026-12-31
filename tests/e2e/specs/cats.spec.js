@@ -840,7 +840,8 @@ test("a coordinator adds a station: area, pin, private choice all required; the 
 test("a coordinator edits a station: its people pre-chosen, earlier locations listed, two leads refused", async ({ page }) => {
   const rpc = member(["cats"]);
   const sent = [];
-  rpc.jc_cat_station_save = (a) => { sent.push(a); return ok(progFor(true)); };
+  let refuse = true;
+  rpc.jc_cat_station_save = (a) => { if (refuse) return raise("RUNS_COMMONS"); sent.push(a); return ok(progFor(true)); };
   await stubBackend(page, { rpc });
   await signIn(page);
   await page.goto("cats/");
@@ -856,6 +857,10 @@ test("a coordinator edits a station: its people pre-chosen, earlier locations li
   await expect(page.locator("#msg")).toHaveText("A station has one lead.");
   expect(sent).toHaveLength(0);
   await page.locator(`[data-person="${CORA}"]`).selectOption("feeder");
+  await page.locator("#caSave").click();                                 // RMV: they left out the person who runs Commons
+  await expect(page.locator("#msg")).toHaveText("This person runs Commons. Another admin can't remove them or take away their roles.");
+  await expect(page.locator(`[data-person="${CORA}"]`)).toHaveValue("feeder");   // the form keeps what was chosen
+  refuse = false;
   await page.locator("#caSave").click();
   await expect(page.locator("#msg")).toHaveText("Saved.");
   expect(sent[0]).toMatchObject({ p_station: S2, p_fields: { area_id: A_SEEF, lat: 24.5401, lng: 54.4401, private: true,

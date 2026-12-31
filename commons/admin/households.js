@@ -89,6 +89,8 @@ function homeCard(h){
   if (open && open.what === "remove" && h.members[open.m]) {
     form = '<form class="suform" data-form="remove" data-id="' + esc(h.id) + '" novalidate>' +
       '<p class="help">' + esc(jcFmt("adm_hh_remove_q", { n: h.members[open.m].name, h: jcHomeLabel(h) })) + '</p>' +
+      (h.members.length === 1 ? '<p class="help">' + esc(jcT("adm_hh_remove_last")) + '</p>' : '') +
+      '<p class="help">' + esc(jcT("adm_hh_remove_code")) + '</p>' +
       '<label class="check"><input type="checkbox" id="hhDelete"> <span><b>' + esc(jcT("adm_hh_delete")) + '</b>' +
         '<small>' + esc(jcT("adm_hh_delete_help")) + '</small></span></label>' +
       '<div class="row"><button class="btn small danger" type="submit">' + esc(jcT("adm_hh_remove_go")) + '</button>' +
