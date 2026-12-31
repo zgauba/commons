@@ -388,6 +388,7 @@ function openSighting(catIdOrNull, back, stationId){
   sd = { cat_id: catIdOrNull || "", desc: "", note: "", station_id: stationId || "", area_id: "", head: "", colony: false,   /* IM-2 */
          when: now.getFullYear() + "-" + pad(now.getMonth() + 1) + "-" + pad(now.getDate()) + "T" + pad(now.getHours()) + ":" + pad(now.getMinutes()),
          w: { lat: null, lng: null, picking: false }, back: back || { to: "log" } };
+  prWant();                                              /* CC-8c: the line to Protocols */
   show("sighting");
   try { window.scrollTo(0, 0); } catch(e){}
 }
@@ -400,7 +401,7 @@ function sightingView(){
   var live = catsList(reg).filter(function(c){ return !merged(c); });
   var areas = areasOf(prog).filter(function(a){ return a.archived !== true; });
   /* D9: choosing the cat or the station only shows / hides the part that depends on it (hidden, not removed) */
-  el("view").innerHTML = '<h1>' + esc(jcT("ca_l_log")) + '</h1>' + msgBox() +
+  el("view").innerHTML = '<h1>' + esc(jcT("ca_l_log")) + '</h1>' + prLineHtml() + msgBox() +
     '<form class="panel" id="caSightForm" novalidate>' + kindHtml("sighting", off) +
     '<label>' + esc(jcT("ca_s_cat")) + '<select id="caSCat"' + off + '><option value="">' + esc(jcT("ca_s_unknown")) + '</option>' +
       live.map(function(c){ return '<option value="' + esc(c.id) + '"' + (c.id === s.cat_id ? ' selected' : '') + '>' + esc([c.code, c.name].filter(Boolean).join(" · ")) + '</option>'; }).join("") + '</select></label>' +
@@ -419,6 +420,7 @@ function sightingView(){
       '<p class="help">' + esc(jcT("ca_s_place_help")) + '</p></div>' +
     '<label>' + esc(jcT("ca_v_note")) + '<textarea id="caSNote" maxlength="500" dir="auto"' + off + '></textarea></label>' +
     '<button class="btn" type="submit" id="caSSave"' + (busy || s.w.picking ? ' disabled' : '') + '>' + esc(jcT("ct_save")) + '</button></form>';
+  prWireLine();
   wireKind("sighting", function(){ return s.station_id; }, s.back);
   el("caSCat").addEventListener("change", function(){ s.cat_id = el("caSCat").value; el("caSDescBox").hidden = !!s.cat_id; });
   var dsc = el("caSDesc");

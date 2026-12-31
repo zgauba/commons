@@ -73,6 +73,8 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 - **Repeated requests to join the same full home** (security review of NTF-d, 2026-12-29, Low, older than NTF-d): one person can accept invite after invite to a full home, and each adds a row to Waiting for You. Its own small change: a second request for the same home, while the first waits, adds nothing. ✓ **Done: RJR, live 2026-12-30** (#271, contract `docs/plans/RJR-contract.md`).
 - **Waiting for You keeps people who no longer need it** (found by RJR, 2026-12-30, Low): someone who asked for a full home and then joins it by another link, or gets another home, stays on the list until an admin declines; Approve answers that they already have a home. Its own small change.
 - **Someone removed as a member, but whose account isn't deleted, can still read what every member reads** (found in CC-8a's security review, 2026-12-30; existing behaviour, not caused by it): the account stays a member account. Once Protocols is in use, this also covers phone numbers on the pages for everyone.
+- **The Cats page keeps what it has loaded until it is closed or reloaded** (CC-8c's security review, 2026-12-30, Low; stations, notes and reports already did): it should clear when the account on this phone changes. Its own small change, for the whole Cats page.
+- **Phone numbers in the page editor read in the wrong order in Arabic** (found by CC-8c, 2026-12-30, Low): only the line under a row, only for the person editing, in Info Pages and in Protocols. `info-editor.js`.
 - **Deleting an account while waiting reopens that person's link**: the request's person is cleared with the account (requested_by is set null on delete), so the link counts as unused again until it expires.
 - **A request can wait without a new alert**: if an admin resolves the over-limit notice without deciding, a repeat request gives no new alert, though the request stays on Waiting for You. An old request can also absorb one made after the home changed hands.
 - **Accepting an invite at the instant its sender leaves can deadlock once**: one takes the invite, then the home; the other the home, then its invites. It works on retry. From reading the code, not reproduced.
@@ -477,7 +479,7 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
   the road-incident decision Q2; volunteers need "a cat dies": steps + log it as Deceased / incident), so a page-level
   "everyone / programme only" choice; who can edit (Cats coordinators); a link from the incident and sighting screens.
 - Content is the programme's to write; Claude can draft from their existing guidance for review.
-- **Planned 2026-12-30:** `docs/plans/CC-8-plan.md`: ✓ CC-8a database (live 2026-12-30, `CC-8a-contract.md`) → CC-8b the Info reader and editor shared (#274) → CC-8c the tab. A coordinator's own number may be shown "if that person agreed" (Zeeshan 2026-12-30).
+- **Planned 2026-12-30:** `docs/plans/CC-8-plan.md`: ✓ CC-8a database (live 2026-12-30, `CC-8a-contract.md`) → ✓ CC-8b the Info reader and editor shared (#274) → CC-8c the tab (#279, `CC-8c-contract.md`). A coordinator's own number may be shown "if that person agreed" (Zeeshan 2026-12-30).
 
 ### Cats: road incidents, new colonies, one map with layers  ·  idea (programme coordinator, 2026-11-20)
 **The asks (her words, paraphrased):** (1) pin where cats are found **hit or dead on community roads**: many are run

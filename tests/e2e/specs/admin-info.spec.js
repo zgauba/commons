@@ -49,6 +49,8 @@ test("list: order, chips, actions, sample pages", async ({ page }) => {
   await expect(item(page, CI_P2).locator("[data-cihide]")).toHaveText("Hide");
   await expect(item(page, CI_P2).locator("[data-ciedit]")).toHaveText("Edit");
   await expect(page.locator("#ciAdd")).toBeEnabled();
+  const add = await page.locator("#ciAdd").boundingBox(), first = await item(page, CI_P1).boundingBox();
+  expect(first.y - add.y - add.height, "the gap under Add a Page").toBeGreaterThanOrEqual(12);
   await expect(page.locator("#ciOff")).toHaveCount(0);
   expect(callsTo(calls, "jc_admin_info_list")).toHaveLength(1);
 });
@@ -368,6 +370,49 @@ test("TOO_MANY and a network failure keep the text", async ({ page }) => {
   expect(aborted).toBe(1);
 });
 
+// CC-8c row 20: an app update never reloads over a page being written, also once a redraw has made every box look untouched
+// (update.js compares a box with the text it was drawn with) and on the Directions map, which has no boxes at all
+for (const [what, act, kept] of [
+  ["a row added and closed", async (page) => {
+    await page.locator("#ci_title_en").fill("Typed name");
+    await page.locator("#ciRowAdd").click();
+    await page.locator("#ciRn_en").fill("Row one");
+    await page.locator("#ciRowDone").click();
+    await expect(page.locator("#ciRn_en")).toHaveCount(0);
+  }, true],
+  ["the Directions map open", async (page) => {
+    await page.locator("#ci_title_en").fill("Typed name");
+    await page.locator("#ciRowAdd").click();
+    await page.locator("#ciRn_en").fill("Row one");
+    await page.locator("#ciK0").selectOption("dir");
+    await page.locator('[data-cipin="0"]').click();
+    await expect(page.locator("#ciPinUse")).toBeVisible();
+  }, true],
+  ["nothing changed", async () => {}, false],
+]) test(`a new version of the app while a page is written: ${what} → ${kept ? "the banner, no reload" : "it reloads"}`, async ({ page }) => {
+  let polls = 0, deployed = false, loads = 0;
+  // in place before the page opens: its first check is the version every later one is compared with
+  await page.route("**/admin/info.js", (route) => {
+    if (route.request().method() !== "HEAD") return route.fallback();
+    polls++;
+    return route.fulfill({ status: 200, headers: { etag: deployed ? '"v2"' : '"v1"' }, body: "" });
+  });
+  await page.addInitScript(() => { window.JC_UPDATE_MS = 300; });
+  await openInfo(page, infoAdminBackend());
+  await page.locator("#ciAdd").click();
+  await act(page);
+  page.on("load", () => { loads++; });
+  await expect.poll(() => polls, { timeout: 10000 }).toBeGreaterThanOrEqual(2);   // the first check is over
+  await expect(page.locator("#jcUpdate")).toHaveCount(0);
+  loads = 0; deployed = true;
+  if (!kept) { await expect.poll(() => loads).toBeGreaterThan(0); return; }
+  await expect(page.locator("#jcUpdate")).toBeVisible();
+  expect(loads).toBe(0);
+  if (await page.locator("#ciPinCancel").count()) { await page.locator("#ciPinCancel").click(); await page.locator("#ciRowDone").click(); }
+  await expect(page.locator("#ci_title_en")).toHaveValue("Typed name");
+  await expect(page.locator("#ciRows")).toContainText("Row one");
+});
+
 test("language switch keeps the draft", async ({ page }) => {
   const b = infoAdminBackend();
   await openInfo(page, b);
@@ -389,15 +434,17 @@ test("admin log names info_save / info_hide", async ({ page }) => {
   const b = infoAdminBackend({ log: [
     { at: "2026-12-15T08:00:00Z", actor: "Zee", action: "info_save", target: { page: CI_P1 } },
     { at: "2026-12-15T07:00:00Z", actor: "Zee", action: "info_hide", target: { page: CI_P2 } },
+    { at: "2026-12-15T06:00:00Z", actor: "Zee", action: "cat_protocol_save", target: { page: CI_P1, audience: "programme" } },   // CC-8c
+    { at: "2026-12-15T05:00:00Z", actor: "Zee", action: "cat_protocol_hide", target: { page: CI_P1, hidden: true } },
   ] });
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
   await page.goto("admin/?tab=community");
   await page.locator("#hhOpen").click();
   await page.locator("#logOpen").click();
-  await expect(page.locator(".fblist .fbkind")).toHaveText(["Info page saved", "Info page hidden"]);
+  await expect(page.locator(".fblist .fbkind")).toHaveText(["Info page saved", "Info page hidden", "Cats protocol saved", "Cats protocol hidden"]);
   await page.locator("#langBtn").click();
-  await expect(page.locator(".fblist .fbkind")).toHaveText(["حُفظت صفحة معلومات", "أُخفيت صفحة معلومات"]);
+  await expect(page.locator(".fblist .fbkind")).toHaveText(["حُفظت صفحة معلومات", "أُخفيت صفحة معلومات", "حُفظت صفحة إرشادات للقطط", "أُخفيت صفحة إرشادات للقطط"]);
 });
 
 test("Pets admin doesn't see the Info row", async ({ page }) => {

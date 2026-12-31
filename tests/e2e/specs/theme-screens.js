@@ -5,6 +5,7 @@ const B = require("./backends");
 const T = require("./theme-fixtures");
 const { marketBackend, mkId, mkIso, MK_V40 } = require("./market-backend");
 const { metricsRpc } = require("./metrics-backend");
+const { protocolsRpc, PROTOCOLS_CALM } = require("./protocols-backend");
 
 const on = (keys) => Object.fromEntries(["events", "bookings", "pets", "cats", "marketplace", "borrow", "community"]
   .map((k) => [k, { enabled: keys.includes(k) }]));
@@ -108,6 +109,7 @@ const joinNoPin = () => {
     jc_invite_accept_v2: () => { me = MEMBER_NO_PIN; return ok({ status: "joined", me }); } });
 };
 const LONG_EMAIL = Object.assign({}, MEMBER, { account: { email: "alexandria.montgomery-fitzgerald.jubail@example-household.com", display_name: "Alexandria" } });
+const protocols = () => Object.assign(T.catsMap(), protocolsRpc(["cats"], { pages: PROTOCOLS_CALM }).rpc);
 const tools = () => Object.assign(events(), B.adminBackend({ scopes: ["community", "events"] }).rpc, config(["events", "bookings", "pets", "community"]));
 // Organizer Tools' Events with all six states an event can have (RB3-i): draft, coming soon, open, paused, ended, closed; the paused one has a
 // long name and place
@@ -215,11 +217,15 @@ const MORE = [
     press(...["Weeks", "Ret", "Funnel", "Src", "Mod"].map((k) => `#met${k} > summary`)), true],
   ["help-article", "help/events/", false, "main", () => config(ALL), null, true],
   ["terms", "legal/terms/", false, "main", () => ({})],
+  // CC-8c: Protocols as a coordinator sees it (every label), a page with each button, the editor with a row open
+  ["cats-protocols", "cats/?tab=protocols", true, "#caPro .setrow", protocols, null, true],
+  ["cats-protocol", "cats/?tab=protocols", true, "#caPro .setrow", protocols, press("#caPro .setrow"), true],
+  ["cats-protocols-edit", "cats/?tab=protocols", true, "#caPro .setrow", protocols, press("#caProEdit", "[data-ciedit]", "[data-rowedit]"), true],
   // DIG-b2: the page speaks the link's language, not the phone's; the longest button on top
   ["email", (lang) => "email/#" + "0".repeat(32) + "-weekly-" + lang + "-daily", false, "#emAsk", () => ({})],
   ["email-dead", "email/", false, "#emDead", () => ({})],
 ];
-const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|your-home|set-pin|invite-question|stay-in-the-loop|my-home-(account|full|no-pin))/;
+const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|cats-protocol|your-home|set-pin|invite-question|stay-in-the-loop|my-home-(account|full|no-pin))/;
 
 // draw one row: the stubs, the language, signed in or not, then whatever it presses
 async function drawScreen(page, expect, stubBackend, row, { lang = "en", light = false } = {}) {

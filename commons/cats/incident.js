@@ -36,6 +36,7 @@ function openIncident(back, it){
          w: ed0 && finite(it.lat) && finite(it.lng) ? { lat: it.lat, lng: it.lng, picking: false } : { lat: null, lng: null, picking: false },
          note: ed0 && typeof it.note === "string" ? it.note : "", back: back || { to: "log" } };
   nd.orig = ed0 ? { cat_id: nd.cat_id, desc: nd.desc, outcome: nd.outcome, when: nd.when, lat: nd.w.lat, lng: nd.w.lng, note: nd.note } : null;
+  prWant();                                              /* CC-8c: the line to Protocols */
   show("incident");
   try { window.scrollTo(0, 0); } catch(e){}
 }
@@ -49,7 +50,7 @@ function incidentView(){
   jcBack(incBack);
   var n = nd, off = busy ? ' disabled' : '', coord = canEditCats();
   var live = catsList(reg).filter(function(c){ return !merged(c) || c.id === n.cat_id; });
-  el("view").innerHTML = '<h1>' + esc(jcT(n.id ? "ca_in_edit_h" : "ca_l_log")) + '</h1>' + msgBox() +
+  el("view").innerHTML = '<h1>' + esc(jcT(n.id ? "ca_in_edit_h" : "ca_l_log")) + '</h1>' + prLineHtml() + msgBox() +
     '<form class="panel" id="caIncForm" novalidate>' + (n.id ? '' : kindHtml("incident", off)) +
     '<label>' + esc(jcT("ca_s_cat")) + '<select id="caICat"' + off + '><option value="">' + esc(jcT("ca_s_unknown")) + '</option>' +
       live.map(function(c){ return '<option value="' + esc(c.id) + '"' + (c.id === n.cat_id ? ' selected' : '') + '>' + esc([c.code, c.name].filter(Boolean).join(" · ")) + '</option>'; }).join("") + '</select></label>' +
@@ -64,6 +65,7 @@ function incidentView(){
     '<p class="help" id="caIPlaceHelp">' + esc(jcT("ca_in_place_help")) + '</p>' +
     '<label>' + esc(jcT("ca_v_note")) + '<textarea id="caINote" maxlength="500" dir="auto"' + off + '></textarea></label>' +
     '<button class="btn" type="submit" id="caISave"' + (busy || n.w.picking ? ' disabled' : '') + '>' + esc(jcT("ct_save")) + '</button></form>';
+  prWireLine();
   if (!n.id) wireKind("incident", function(){ return ""; }, n.back);
   el("caICat").addEventListener("change", function(){ n.cat_id = el("caICat").value; el("caIDescBox").hidden = !!n.cat_id; });
   var dsc = el("caIDesc");

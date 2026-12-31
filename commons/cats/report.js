@@ -24,6 +24,7 @@ function openReport(seen){
   if (busy) return;
   rep = { id: repId(), note: "", place: "", w: { lat: null, lng: null, picking: false }, photo: null, shrinking: null,
           wa: false, phone: "", confirm: false, seen: seen && seen.id ? seen : null };
+  prWant();                                              /* CC-8c: the line to Protocols */
   show("report");
   try { window.scrollTo(0, 0); } catch(e){}
 }
@@ -63,7 +64,7 @@ function reportView(){
     : '<button class="btn" type="submit" id="rpSend"' + (busy || r.shrinking || r.w.picking ? ' disabled' : '') + '>' + esc(jcT("ca_rp_send")) + '</button>';
   el("view").innerHTML = '<h1 dir="auto">' + esc(r.seen ? jcFmt("ca_rp_seen_title", { n: r.seen.name || r.seen.code }) : jcT("ca_rp_title")) + '</h1>' +
     (r.seen ? '<p class="notice" id="rpSeen">' + esc(jcFmt("ca_rp_seen_about", { c: "\u2068" + seenTag + "\u2069" })) + '</p>' : '') +
-    '<p class="help">' + esc(jcT("ca_rp_help")) + '</p>' +
+    prLineHtml() + '<p class="help">' + esc(jcT("ca_rp_help")) + '</p>' +
     (r.seen ? '' : '<p class="help" id="rpOther">' + esc(jcT("ca_rp_other")) + '</p>') + msgBox() +
     '<form class="panel" id="rpForm" novalidate>' +
     '<label>' + esc(jcT("ca_rp_note")) + '<textarea id="rpNote" maxlength="' + noteMax + '" dir="auto"' + lock + '></textarea></label>' +
@@ -83,6 +84,7 @@ function reportView(){
       (r.wa ? '<label>' + esc(jcT("ca_rp_phone")) + '<input type="tel" id="rpPhone" inputmode="tel" autocomplete="tel" maxlength="24" dir="ltr" placeholder="+971 50 123 4567"' + lock + '></label>' : '') +
       '<p class="help" id="rpWaHelp">' + esc(jcT("ca_rp_wa_help")) + '</p></fieldset>' +
     '<p class="help" id="rpPrivacy">' + esc(jcT("ca_rp_privacy")) + '</p>' + send + '</form>';
+  prWireLine();
   el("rpNote").value = r.note; el("rpNote").addEventListener("input", function(){ r.note = el("rpNote").value; });
   if (el("rpPlace")) { el("rpPlace").value = r.place; el("rpPlace").addEventListener("input", function(){ r.place = el("rpPlace").value; }); }
   if (el("rpPhone")) { el("rpPhone").value = r.phone; el("rpPhone").addEventListener("input", function(){ r.phone = el("rpPhone").value; }); }

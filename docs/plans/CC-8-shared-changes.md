@@ -1,5 +1,5 @@
 # CC-8: shared changes (rule: `docs/plans/PARALLEL-lanes.md`)
-Status: the documents part is applied with CC-8a, 2026-12-30 (Zeeshan, question box: "Yes, apply them (Recommended)"). The code for CC-8c isn't, and the line on `architecture.md` after CC-8c isn't either.
+Status: the documents part is applied with CC-8a, 2026-12-30 (Zeeshan, question box: "Yes, apply them (Recommended)"). The code for CC-8c and its lines in `ROADMAP.md` and `architecture.md` are applied with zgauba/commons#279.
 
 ## Code, applied with CC-8b
 | File | Change | Proof |
@@ -8,16 +8,19 @@ Status: the documents part is applied with CC-8a, 2026-12-30 (Zeeshan, question 
 | `commons/admin/index.html`, `commons/community/index.html` | Load the shared file or files | Same, and `community.spec.js`, unchanged |
 
 ## Code, applied with CC-8c
-| File | Before | After | Proof |
-|---|---|---|---|
-| `commons/assets/api.js`, `jcSafeNext` | `tab=(reports\|cats\|log(&kind=incident)?)` | `tab=(reports\|cats\|protocols\|log(&kind=incident)?)`, so a link to the tab survives signing in | `home.spec.js` "jcSafeNext admits exactly the Cats links…", one more admitted |
-| `commons/assets/app.css` | The three `.setrow b …` rules move here from `community.css` (a long name ends in "…" and its label stays in view) and are deleted there. They are narrowed to rows with a `.nm` name, so no other settings row changes; `.ci-pages` moves from `admin.css`. Moved here from CC-8b on 2026-12-30: nothing needs it before Cats draws the list. Done after RB3-h1, from what `community.css` then holds | `community.spec.js` "a long Info title ends in …" |
-| `commons/assets/strings/cats.js` | — | A marked `CC-8` block at the end of the English and of the Arabic object: tab name, labels, "Who can read this page?", the reminder about phone numbers (exact words in the plan, row 8), the forms' line, errors, two log names (`adm_log_cat_protocol_save`, `_hide`). No existing line changes | `strings-parity.spec.js` |
-| `commons/assets/strings/frm.js` | — | Two empty lines (resident, coordinator), both languages | `frm-empty.spec.js` |
-| `commons/admin/modules.js`, `LOG_KEYS` | `cat_area_save: "y", cat_station_save: "y",` | the same, then `cat_protocol_save: "y", cat_protocol_hide: "y",` | One line in `admin-info.spec.js`'s log test |
-| `tests/e2e/specs/backends.js` | — | A marked `CC-8` block: made-up pages and the five functions | The Cats tests |
+CC-8c ran beside other lanes, so its words are in a pack of its own (`strings/cc8.js`) and its made-up pages in a test file of their own (`protocols-backend.js`). Nothing is added to `strings/cats.js`, `strings/frm.js` or `backends.js`.
 
-If CC-8c runs beside other lanes, its words go in a pack of its own instead (`strings/cc8.js`, loaded by every page).
+| File | Before | After | Proof | When |
+|---|---|---|---|---|
+| `commons/assets/api.js`, `jcSafeNext` | `tab=(reports\|cats\|log(&kind=incident)?)` | `tab=(reports\|cats\|protocols\|log(&kind=incident)?)`, so a link to the tab survives signing in | `home.spec.js` "jcSafeNext admits exactly the Cats links…" | Applied |
+| 27 `index.html` pages, all but Organizer Tools' two | — | One line after `strings/blk.js`: `strings/cc8.js` | `strings-parity.spec.js` | Applied |
+| `commons/admin/index.html`, `commons/admin/metrics/index.html` (**Organizer Tools**) | — | The same line | Same | Applied, after RB3-i (#278) |
+| `commons/assets/app.css` (**shared CSS**), `commons/admin/admin.css` | `admin.css` has `.ci-pages{margin-top:12px}` with a comment | **No change after all.** Moved to `app.css`, a later rule there (`.bklist`, margin 0) beat it, and Info Pages lost the gap under Add a Page (security review of ffbe141e). Cats doesn't need it: its page layout gives 12 px. The three `.setrow b …` rules of `community.css` stay there too: Protocols shows names whole, with one rule in `cats.css` | The gap, measured in `admin-info.spec.js` and `cats.spec.js` | Not applied |
+| `commons/admin/modules.js`, `LOG_KEYS` (**Organizer Tools**) | `cat_area_save: "y", cat_station_save: "y",` | the same, then `cat_protocol_save: "y", cat_protocol_hide: "y",` | `admin-info.spec.js`, the log test, two entries more | Applied, after RB3-i (#278) |
+
+## Documents, applied with CC-8c
+- `docs/plans/ROADMAP.md`: CC-8b and CC-8c in the "Planned" bullet of "Cats: Protocols section"; two low-priority issues (the open Cats page, the phone number in Arabic).
+- `docs/architecture.md`: one [repo] line for the tab and the shared files. LAST VERIFIED stays: nothing live was re-read.
 
 ## `docs/plans/ROADMAP.md`, "Cats: Protocols section", new last bullet
 > - **Planned 2026-12-30:** `docs/plans/CC-8-plan.md`: CC-8a database → CC-8b the Info reader and editor shared → CC-8c the tab. A coordinator's own number may be shown "if that person agreed" (Zeeshan 2026-12-30). c waits for zgauba/commons#270.
