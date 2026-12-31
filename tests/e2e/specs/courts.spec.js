@@ -652,19 +652,17 @@ test("no home, by a court link: the server's NO_HOME takes it back to the list a
   expect(calls.some((c) => c.name === "jc_facility_day")).toBe(true);                // the server decided, not the page
 });
 
-test("Courts switched off: a plain page, nothing asked of the server", async ({ page }) => {
-  for (const me of [MEMBER, MEMBER_NO_HOME]) {                                             // RB3-j row 7: no home yet, the same screen
+for (const [who, me, back] of [["a member", MEMBER, /\/commons\/$/], ["no home yet", MEMBER_NO_HOME, /\/commons\/home\/$/]]) {   // RB3-j row 7: the same screen
+  test(`Courts switched off, ${who}: a plain page, nothing asked of the server`, async ({ page }) => {
     const { calls } = await open(page, backend({ enabled: false, me }));
     await expect(page.locator("#bkOff")).toHaveText("This section isn't open in your community right now.");   // RM Q1: name-free
     await expect(page.locator('#tabbar a[data-tab="bookings"]')).toHaveCount(0);           // flag off (Jubail today): no Courts tab
     expect(calls.some((c) => /^jc_(facilit|my_book|booking)/.test(c.name))).toBe(false);
     await page.locator("#offHome").click();
     await expect(page.locator("#bkOff")).toHaveCount(0);
-    await expect(page).toHaveURL(/\/commons\/$/);
-    await page.evaluate(() => localStorage.clear());                                       // the next one signs in afresh
-    await page.unrouteAll({ behavior: "ignoreErrors" });
-  }
-});
+    await expect(page).toHaveURL(back);                                                    // no home: the Commons home sends them on to claim one
+  });
+}
 
 test("a language switch keeps the open sheet and its Private tick", async ({ page }) => {
   await open(page, backend(), { q: "?court=" + C1 });
