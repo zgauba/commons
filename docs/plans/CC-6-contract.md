@@ -39,8 +39,8 @@ Rows 1 to 10 are from the last run, 2026-12-31, on the SQL in the same commit as
 | 11 | The three stations without a pin have one in open water, apart from each other and from every station, are private, and say so at the start of their note | OpenStreetMap shapes and a satellite picture (below) | Pass, 2026-12-31 |
 | 12 | `load` sends only what was rehearsed, unchanged | Unit test "load refuses records that were not rehearsed" | Pass, 2026-12-31 |
 | 13 | No private data in the diff | Every name, old ID, landmark, note, story and exact coordinate of the private files searched for in the diff | Pass, 2026-12-31 |
-| 14 | Live, after the load: Jubail has 4 areas, 20 stations, 46 cats and 10 vet visits, `private_stations` is 4 (as in the file), Cats is off, and `e2e`'s numbers are as before | `status`, before and after | Not yet: waits for the live load |
-| 15 | Before the load, Zeeshan has been shown the final rehearsal's numbers plus 3 cats and 3 stations (one of them private, with a stand-in pin), the same ones as the programme and as a resident sees them, and gave the word after that | One line under "Shown, then the word" below: date and time shown, date and time of the word, no private values | Not yet: waits for Zeeshan |
+| 14 | Live, after the load: Jubail has 4 areas, 20 stations, 46 cats and 10 vet visits, `private_stations` is 4 (as in the file), Cats is off, and `e2e`'s numbers are as before | `status`, before and after | Pass 2026-12-31, 10:06: all as listed, plus 46 status rows and 10 cat links; `e2e` the same before and after. Cats was switched on in Jubail straight afterwards, on Zeeshan's word, so the undo no longer runs |
+| 15 | Before the load, Zeeshan has been shown the final rehearsal's numbers plus 3 cats and 3 stations (one of them private, with a stand-in pin), the same ones as the programme and as a resident sees them, and gave the word after that | One line under "Shown, then the word" below: date and time shown, date and time of the word, no private values | Pass 2026-12-31: see "Shown, then the word" |
 
 ## The three stand-in pins
 In open water beside the island, clearly apart from each other and from every real station. More than 200 m from every shore, mangrove, road, bridge and pier in OpenStreetMap; the satellite picture shows open water at all three. The numbers are only in the private file; the file before the change is saved beside it (`stations.original-2026-12-31.csv`).
@@ -57,7 +57,7 @@ What else uses a station's pin:
 ## The live load (only after Zeeshan has seen the sample and then gives the word)
 **The condition:** nobody runs `load` until row 15 is met. Zeeshan sees the sample by running `rehearse … --sample` in their own terminal. A word given before that doesn't count. If the files or `import.sql` change afterwards, they are shown it again.
 
-**Shown, then the word:** not yet. (To fill in: "Shown <date, time>. Word <date, time>." Nothing else.)
+**Shown, then the word:** Shown 2026-12-31, about 09:56, in the private session chat (numbers and sample) instead of in their own terminal. Word 2026-12-31, before 10:06.
 
 From a checkout with this branch, `D` is the private folder. Rehearse again on the day: `load` refuses anything that changed since.
 ```bash
