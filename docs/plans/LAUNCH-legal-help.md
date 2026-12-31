@@ -18,6 +18,7 @@
 | P5 | Notification tracking, if built: what is recorded when one is opened | ROADMAP, notification tracking | NTF follow-up |
 | P6 | Pages in Community Cats → Protocols can show a contact number the programme chose; a coordinator's own number is shown only with that person's agreement, and stays until the page is changed | CC-8 |
 | P7 | What happens when a community admin removes someone: their membership goes at once, with their name, settings, activity days, roles, home, digest choice and any request to join a home; their Marketplace and Borrow items close. Their sign-in (email and password) stays until it hasn't been used for 30 days, with the record of what they agreed to and their phone's registration; nothing is sent to it. They can delete it themselves from the join screen. Feedback, pet sightings and reports they sent stay for their usual time | `RMV-contract.md`, the table under "What changes" | RMV |
+| P8 | Microchip numbers of community cats, where the programme types one: kept with the cat, seen by coordinators and community admins only. A chip can be registered to an owner elsewhere; Commons keeps no owner | CC-9 |
 
 **Check first:** is the Mailtrap account's region Global or EU? Read Mailtrap's own privacy policy and terms (the addresses tried on 2026-12-29 answered "not found").
 
@@ -52,6 +53,7 @@
 | H16 | My Home → deleting your account; Getting started → join your community | Someone signed in who isn't a member (never finished joining, or was removed) deletes the account with "Delete my account" under Sign out on the join screen. Leaving a home by yourself still doesn't take you out of Commons | RMV |
 | H17 | Joining a home (the invite section, where the ? on this screen leads) | A full home: My Home keeps showing it with "Waiting for approval" until an admin answers; Claim Another Home ends the request | WFA |
 | H18 | None for residents: they see nothing new. Only if Help gains a page for the person who runs Commons: My Home → Account → My communities (switch, Add a community), Sign Out of one community or of both, a password reset changes only the account it was asked for, and notifications on a device come from one community at a time (Turn On Notifications in the other one moves them) | MCO |
+| H19 | Community Cats → Volunteers, Coordinators | A cat's Microchip under Health (Not Scanned, No Chip Found, Chipped); the number is for coordinators only. Security's reference on a feeding station, for the cat team | CC-9 |
 
 Already up to date: the eight notifications of NTF-c (#249).
 
@@ -80,5 +82,7 @@ Compared with the app on 2026-12-31, by reading the code. Every button and tab n
 | N7 | The Community | Line 1 says the Map tab "shows every home that has joined". Homes without a pin are only under Homes, so it isn't quite true. Not mentioned: telling a home that you have their parcel (its button is on the map and under Homes). To add once built: Places (CMP-b), and what lines 1 and 2 say where homes are switched off | Comparison, 2026-12-31; PN; CMP |
 
 Checked for RMV and WFA (2026-12-31): no card names Households, the join screen or My Home, so no line here.
+
+Checked for CC-9 (2026-12-31): the chip and Security's reference are for the cat team only, so no line here.
 
 Checked for MCO (2026-12-31): the switch is only for a super admin and no card names Account, so no line here.
