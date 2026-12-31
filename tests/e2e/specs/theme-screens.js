@@ -212,6 +212,11 @@ const MORE = [
   ["community-places-empty", "community/", true, "#cmTab_places", () => B.communityBackend().rpc, press("#cmTab_places")],
   ["community-filters", "community/", true, "#cmFiltersBtn", () => B.placesBackend().rpc, press("#cmFiltersBtn", '[data-group="sport"]', "#cmOpenOnly")],
   ["community-labels", "community/", true, "#cmFiltersBtn", () => B.placesBackend().rpc, press("#cmLabelsBtn")],
+  // CMP-c: Report Status on a place, its pin step, what the answer did; a court closed for now, with counts, that can still be booked
+  ["community-report", "community/", true, "#cmTab_places", () => B.placesBackend().rpc, press("#cmTab_places", '[data-report^="p-"]')],
+  ["community-report-pin", "community/", true, "#cmTab_places", () => B.placesBackend().rpc, press("#cmTab_places", '[data-report^="p-"]', '[name="cmRpKind"][value="pin"]', "#cmReportSend")],
+  ["community-report-said", "community/", true, "#cmTab_places", () => B.placesBackend().rpc, press("#cmTab_places", '[data-report^="p-"]', '[name="cmRpKind"][value="temp_closed"]', "#cmReportSend")],
+  ["community-counts", "community/", true, "#cmTab_places", () => B.placesBackend({ places: B.CM_REPORTED, courtRows: B.CM_COURT_ROWS }).rpc, press("#cmTab_places"), true],
   ["community-lists-fail", "community/", true, "#cmPlErr", () => B.placesBackend({ placesFail: "UNKNOWN", courtsFail: "UNKNOWN" }).rpc],
   ["organizer-event", "admin/?tab=events", true, "#newEv", tools, press("#newEv"), true],
   ["organizer-states", "admin/?tab=events&show=all", true, 'li[data-event="quiz"]', eventStates, null, true],

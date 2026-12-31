@@ -23,3 +23,14 @@
 html[dir="rtl"] #cmMap .leaflet-popup-content-wrapper{text-align:right}
 html[dir="rtl"] #cmMap .leaflet-popup-close-button{right:auto; left:0}
 .cmgroups label.check:last-child{margin-top:6px; padding-top:10px; border-top:1px solid var(--jc-line)}
+/* CMP-c: Report Status. A line with its small button; the window's choices, note, pin map and answer */
+.cmask{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px}
+#cmReport h2{min-width:0; overflow-wrap:anywhere}
+#cmReport .sheethead .lang{flex:0 0 auto}
+.cmrp label.check{padding:7px 0; gap:10px}
+#cmReport form > *{margin-block:0}
+#cmReport .pinmap{height:34vh; min-height:236px}   /* room between the ring and Find Me with a two-line map credit */
+#cmReportMsg{scroll-margin-block:84px}   /* a refusal comes into view with the buttons under it */
+/* a place's popup taller than the map scrolls inside: its buttons stay in sight */
+#cmMap .leaflet-popup-scrolled .popacts{position:sticky; bottom:0; margin:0; padding-top:8px; background:var(--jc-surface)}
+#cmReportNoteBox[hidden]{display:none}

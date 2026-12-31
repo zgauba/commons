@@ -444,7 +444,7 @@ test("language switch keeps the draft", async ({ page }) => {
   await expect(page.locator("#ciPrivacy")).toHaveText("لا أرقام هواتف شخصية ولا أسماء سكان. جهات ومؤسسات فقط.");
 });
 
-test("admin log names info_save / info_hide, the Cats protocols and what was loaded by script", async ({ page }) => {
+test("admin log names info_save / info_hide, the Cats protocols, what was loaded by script and what was done with reports", async ({ page }) => {
   const b = infoAdminBackend({ log: [
     { at: "2026-12-15T08:00:00Z", actor: "Zee", action: "info_save", target: { page: CI_P1 } },
     { at: "2026-12-15T07:00:00Z", actor: "Zee", action: "info_hide", target: { page: CI_P2 } },
@@ -453,6 +453,10 @@ test("admin log names info_save / info_hide, the Cats protocols and what was loa
     { at: "2026-12-15T04:00:00Z", actor: "Zee", action: "cat_import", target: {} },                                              // CC-6
     { at: "2026-12-15T03:00:00Z", actor: "Zee", action: "cat_import_undo", target: {} },
     { at: "2026-12-15T02:00:00Z", actor: "Zee", action: "facility_import", target: {} },
+    { at: "2026-12-15T01:00:00Z", actor: "Zee", action: "place_check", target: { place: CI_P1 } },                                // CMP-c
+    { at: "2026-12-15T00:00:00Z", actor: "Zee", action: "place_check", target: { court: CI_P1, action: "dismiss" } },
+    { at: "2026-12-14T23:00:00Z", actor: "Zee", action: "place_check", target: { court: CI_P1, action: "use_pin" } },
+    { at: "2026-12-14T22:00:00Z", actor: "Zee", action: "court_status", target: { court: CI_P1, status: "open" } },
   ] });
   await stubBackend(page, { rpc: b.rpc });
   await signIn(page);
@@ -460,10 +464,12 @@ test("admin log names info_save / info_hide, the Cats protocols and what was loa
   await page.locator("#hhOpen").click();
   await page.locator("#logOpen").click();
   await expect(page.locator(".fblist .fbkind")).toHaveText(["Info page saved", "Info page hidden", "Cats protocol saved", "Cats protocol hidden",
-    "Loaded the cat programme's records", "Took the loaded cat records out again", "Courts loaded"]);
+    "Loaded the cat programme's records", "Took the loaded cat records out again", "Courts loaded",
+    "Decided on a neighbour's report about a place or court", "Decided on a neighbour's report about a place or court", "Moved a court's pin to the spot a neighbour reported", "Set a court's status"]);
   await page.locator("#langBtn").click();
   await expect(page.locator(".fblist .fbkind")).toHaveText(["حُفظت صفحة معلومات", "أُخفيت صفحة معلومات", "حُفظت صفحة إرشادات للقطط", "أُخفيت صفحة إرشادات للقطط",
-    "حمّل سجلات برنامج القطط", "أزال سجلات القطط المحمّلة", "حُمّلت الملاعب"]);
+    "حمّل سجلات برنامج القطط", "أزال سجلات القطط المحمّلة", "حُمّلت الملاعب",
+    "بتّ في بلاغ من أحد الجيران عن مكان أو ملعب", "بتّ في بلاغ من أحد الجيران عن مكان أو ملعب", "نقل علامة ملعب إلى المكان الذي أبلغ عنه أحد الجيران", "حدّد حالة ملعب"]);
 });
 
 test("Pets admin doesn't see the Info row", async ({ page }) => {

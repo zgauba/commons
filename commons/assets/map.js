@@ -405,19 +405,23 @@ function jcMinisDraw(st, root){
 
 /* ---------- pin picker: the map pans under a fixed centre ring; the page reads map.getCenter() on Save ---------- */
 /* markup for jcPinPicker; cls: an extra class on the box (the organizer's shorter "vpin"); attrs: e.g. data-no-autoreload.
-   cls and attrs are raw HTML — literals only, or escaped by the caller. */
-function jcPinPickerHtml(mapId, cls, attrs){
+   cls and attrs are raw HTML — literals only, or escaped by the caller. ids: the two buttons' ids ({ layer, locate }) where the
+   page has a full map too, whose buttons use the usual ones (CMP-c: a pin step in a window over The Community map). */
+var JC_PICKER_IDS = { layer: "layerBtn", locate: "locateBtn" };
+function jcPinPickerHtml(mapId, cls, attrs, ids){
+  ids = ids || JC_PICKER_IDS;
   return '<div class="pinmap' + (cls ? ' ' + cls : '') + '"' + (attrs || '') + '><div class="map" id="' + mapId + '"></div><div class="ring" aria-hidden="true"></div>' +
-    '<div class="layers"><button type="button" class="lang" id="layerBtn">' + esc(jcT("pin_street")) + '</button></div>' +
-    '<button type="button" class="lang locate" id="locateBtn">' + esc(jcT("pin_locate")) + '</button></div>';
+    '<div class="layers"><button type="button" class="lang" id="' + ids.layer + '">' + esc(jcT("pin_street")) + '</button></div>' +
+    '<button type="button" class="lang locate" id="' + ids.locate + '">' + esc(jcT("pin_locate")) + '</button></div>';
 }
 /* Wire it: satellite first, Street toggle, Find Me (the phone's location only moves the map — the person
    still confirms the spot under the ring). o: { center: [lat,lng], zoom, locateZoom,
-   onError(code), onBusy(on) — Find Me waiting, alive() — false once the page has moved on }. Returns the map. */
+   onError(code), onBusy(on) — Find Me waiting, alive() — false once the page has moved on, ids — see jcPinPickerHtml }. Returns the map. */
 function jcPinPicker(mapId, o){
   var m = L.map(mapId, { zoomControl: true }).setView(o.center, o.zoom);
-  jcMapLayers(m, "layerBtn", "sat");
-  var b = document.getElementById("locateBtn");
+  var ids = o.ids || JC_PICKER_IDS;
+  jcMapLayers(m, ids.layer, "sat");
+  var b = document.getElementById(ids.locate);
   if (b) b.addEventListener("click", function(){
     if (o.onBusy) o.onBusy(true);
     jcLocate(function(lat, lng){

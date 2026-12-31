@@ -1,6 +1,6 @@
 # CMP-c review: Report Status and Drop a Pin (2026-12-31)
 Contract: `docs/plans/CMP-c-contract.md`, blob `77b078b4ce479cb18a0d7fe26c61f4e267153da0`. Intent check: FIX on the first version (`0aa73d79`), corrected before any code, then PASS on this one.
-Part c1 (database) is built and rehearsed on the copy. **Nothing is applied to live.** Part c2 (screens) has not started.
+Part c1 (database) is built and rehearsed on the copy. **Nothing is applied to live.** Part c2 (screens) is built and tested on stubbed data; see "Part c2" at the end.
 
 **Still open for c1:** a count of live's older answers before the apply (second reads, below); `compare_live.sh` before and after the apply.
 
@@ -102,3 +102,47 @@ The variable `today_plus30` went with them. `00_grants` gained two names in a bl
 
 ## Row 19: no real place
 Every place, court and person in the new files is made up; places and courts are marked "(sample)" and pins sit around the test community's centre. The filler name `court` in a court's row is never shown.
+
+# Part c2: the screens
+**Still open for c2:** a code review of the screens; Zeeshan's acceptance of the pictures (row 17); GitHub's `e2e` and `e2e-webkit`. WebKit was not run locally. **c1 goes live before c2 is merged:** on the old database every court would show as Not confirmed.
+
+## What was built
+- **Report Status** on every place and court, in the popup and on the card. The window has the choices of row 9, a note for Wrong Details, a pin step, and the outcome in words.
+- **"Know where it is? Drop a Pin"** on the card of a place or court without a pin.
+- **Counts and dates** on cards and popups; "Last checked" with "Still Open?" after more than 6 months. Only the month is stored, so exactly 6 months back doesn't count yet.
+- **Courts take their status from the places list.** If it can't be loaded they show as Not confirmed.
+- **Organizer log:** words in English and Arabic for `place_check` and `court_status`, which would have shown as code names. A court's pin moved from a report has its own line.
+
+## Screens matched
+| New | Matches | Differs |
+|---|---|---|
+| Report Status window | "I Have Their Parcel" window, with the shared `label.check` list | Taller, so it scrolls |
+| Pin step, Drop a Pin | My Home's pin screen, the shared picker | Inside the window, with a lower map |
+| No home yet | The parcel window's "Add your home first" | Words only |
+| Card, popup | Part b's own | Lines and buttons added; a popup taller than the map scrolls, with its buttons always in sight |
+
+## Tests
+- Mobile Chromium, 2 workers, 14 specs (community, a11y, button-case, admin-info, admin, strings-parity, courts, map-tiles, cats, home, looks-pins, theme-looks, page-rules, events): 1095 tests, **1093 passed, 2 failed**. Both were in `button-case`: its source check couldn't read the labels of the window's two buttons. Three lines added to `button-labels.js`; `button-case` alone then: **313 passed**. The other 13 were not run again, as no app file changed after that run.
+- New in `community.spec.js`: report status, counts and still open, a court's status, small phones in English and Arabic. Extended: "escaping", part b's button lists, the organizer log test in `admin-info.spec.js`, four rows in `theme-screens.js`.
+
+## Found and fixed while testing and looking at the pictures
+| Found | By | Fix |
+|---|---|---|
+| A pin's name kept the old status after a report: Leaflet reuses the element | Test | The name is set again |
+| In a tall popup, Report Status was below the fold with nothing to show it | Pictures | The buttons stay at the bottom of a popup that scrolls. Test at four widths |
+| After a refusal, the message sat on the window's edge and Send Report was out of sight | Pictures | Both come into view. Test |
+| At 320 px, Find Me almost touched the ring | Pictures | A higher map. Test: at least 12 px |
+| "18 Dec" broke over two lines | Pictures | Day and month stay together |
+
+With the three layout fixes taken out, the two small-phone tests failed at the popup check and the refusal test failed at Send Report. The 12 px check was not reached in that run, so it has not been seen failing.
+
+## Pictures (row 17, waiting for Zeeshan)
+14 sheets, all looked at: 390 and 320 px, English and Arabic, light and dark, beside a reference where there is one. "Every answer" and the organizer log are in fewer combinations. They are outside the repository, as asked by the session that ordered the work; row 17 names `docs/qa/cmp/`, so they have to be added there or the difference accepted.
+
+## Known, not fixed
+- At 320 x 568 px, a court's popup shows its status only half until it is scrolled. The pin itself shows the status, and the card shows all of it.
+- `place_save`, `place_import`, `place_remove`, `place_still_open` and `homes_set` still show as code names in the organizer log: part d.
+- Until part d there is no screen for Places to Check: reports wait in the database.
+
+## Rows 18 and 19
+Nothing under `commons/help/` or `commons/legal/` changed; P4 and H2 in `LAUNCH-legal-help.md` cover this part. Every place, court and pin in the c2 tests is made up and marked "(sample)" where it has a name that shows.
