@@ -27,7 +27,7 @@ function progFor(coord) {
     stations: [
       { id: S1, code: "S-001", area_id: A_SOUK, lat: 24.5301, lng: 54.4301, landmark: "Behind the souk", access_notes: null,
         private: false, located_at: "2026-11-18T08:00:00Z", archived: false, people: [], moves: [] },
-      { id: S2, code: "S-002", area_id: A_SEEF, lat: 24.5401, lng: 54.4401, landmark: "Next door", access_notes: "Ring twice",
+      { id: S2, code: "S-002", area_id: A_SEEF, lat: 24.5401, lng: 54.4401, landmark: "Next door", access_notes: "Ring twice", security_ref: "SEC-14",
         private: true, located_at: "2026-11-18T09:00:00Z", archived: false,
         people: [who(VERA, "lead", "Vera"), who(CORA, "backup", "Cora")],
         moves: [{ lat: 24.54, lng: 54.44, landmark: "A villa", from: "2026-11-01T08:00:00Z", until: "2026-11-18T09:00:00Z" }] },
@@ -59,6 +59,8 @@ function regFor(coord) {
   if (coord) cats.push(full({ id: K3, code: "C-003", name: "Caramel 2", sex: "male", life_stage: "adult", coat: null, confirmed: false,
     story: null, status: "clinic", ear_tip: "unclear", sterilised: "unknown", area: null, photos: [] },
     { merged_into: { id: K1, code: "C-001", name: "Caramel" }, merged_at: "2026-11-16T08:00:00Z" }));
+  // CC-9: the status for the whole cat team, the number for coordinators only, as the server sends them
+  cats.forEach((c, i) => Object.assign(c, { chip: i ? "unscanned" : "chipped" }, coord ? { chip_number: i ? null : "985141000123456" } : {}));
   return { can_edit: coord, cats };
 }
 
@@ -826,12 +828,13 @@ test("a coordinator adds a station: area, pin, private choice all required; the 
   await expect(page.locator("#msg")).toHaveText("Choose who can see this station.");
   await page.locator("#caLandmark").fill("Upper terraces");
   await page.locator("#caNotes").fill("Gate code from the lead");
+  await page.locator("#caSecRef").fill(" SEC-20 ");                       // CC-9
   await page.locator('input[name="caVis"][value="private"]').check();
   await page.locator(`[data-person="${VERA}"]`).selectOption("lead");
   await page.locator("#caSave").click();
   await expect(page.locator("#msg")).toHaveText("Saved.");
   expect(sent.p_station).toBeNull();
-  expect(sent.p_fields).toMatchObject({ area_id: A_SEEF, landmark: "Upper terraces", access_notes: "Gate code from the lead",
+  expect(sent.p_fields).toMatchObject({ area_id: A_SEEF, landmark: "Upper terraces", access_notes: "Gate code from the lead", security_ref: "SEC-20",
                                         private: true, people: [{ user_id: VERA, role: "lead" }] });
   expect(Math.abs(sent.p_fields.lat - 24.5333)).toBeLessThan(0.001);
   expect(Math.abs(sent.p_fields.lng - 54.4333)).toBeLessThan(0.001);
@@ -1071,7 +1074,7 @@ test("a coordinator adds a cat: name or coat required, the server gets the form,
   // DS-4 premortem #1: the exact payload, every field (the editor's rebuild must not drop or rename one)
   expect(sent.p_fields).toEqual({ name: "Gwen", old_id: "JB-12", coat: null, story: null, status_source: null, sterilised_source: null,
     tnvr_place: null, sex: "unknown", life_stage: "unknown", status: "foster", ear_tip: "present", sterilised: "unknown", tnvr: "none",
-    ear_side: "right", status_on: "2026-11-12", tnvr_on: null, area_id: A_SOUK, station_id: S1, confirmed: false });
+    ear_side: "right", status_on: "2026-11-12", tnvr_on: null, area_id: A_SOUK, station_id: S1, confirmed: false, chip: "unscanned", chip_number: null });
   await expect(page.locator("h1")).toHaveText("Edit C-004");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cats-coordinator-editor.png", fullPage: true });
   await page.locator("#caPhotoIn").setInputFiles(await smallJpeg(page));
@@ -3183,4 +3186,57 @@ test("HLF: every app screen has the ? (EN + AR): Cats", async ({ page }) => {
       await expect(page.locator("#caWho")).toBeVisible();
     });
   }
+});
+
+// CC-9: the microchip and Security's reference
+for (const lang of ["en", "ar"]) for (const [who, scopes] of [["coordinator", ["cats"]], ["volunteer", ["cats_vol"]], ["resident", []]]) {
+  test(`CC-9: what a ${who} sees of a cat's chip and Security's reference (${lang})`, async ({ page }) => {
+    const chipped = lang === "ar" ? "لديها شريحة" : "Chipped", team = who !== "resident";
+    await stubBackend(page, { rpc: member(scopes) });
+    await signIn(page);
+    await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
+    await page.goto("cats/");
+    await page.locator(`[data-cat="${K1}"]`).first().click();
+    const health = page.locator("#caHealth"), body = page.locator("#view");
+    await expect(health).toBeVisible();
+    if (team) await expect(health).toContainText(chipped); else await expect(body).not.toContainText(chipped);
+    if (who === "coordinator") await expect(health).toContainText("985141000123456"); else await expect(body).not.toContainText("985141");
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/cc9-cat-${who}-${lang}.png`, fullPage: true });
+    if (!team) return;
+    await page.goto("cats/");
+    await page.locator("#caTab_stations").click();
+    await expect(page.locator(`[data-station="${S2}"] [data-secref]`)).toContainText("SEC-14");
+    await expect(page.locator(`[data-station="${S1}"] [data-secref]`)).toHaveCount(0);
+    if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/cc9-stations-${who}-${lang}.png`, fullPage: true });
+  });
+}
+
+test("CC-9: the editor asks for a number only for Chipped, says what is wrong, and drops it when the cat isn't chipped", async ({ page }) => {
+  const rpc = member(["cats"]), sent = [];
+  rpc.jc_cat_save = (a) => { sent.push(a.p_fields); return ok(regFor(true)); };
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caQ").fill("985141000123456");                       // a scanned cat is found by its number
+  await expect(page.locator("#caCats [data-cat]")).toHaveCount(1);
+  await page.locator(`#caCats [data-cat="${K1}"]`).click();
+  await page.locator("#caEditCat").click();
+  const no = page.locator("#caCChipNo");
+  await expect(no).toHaveValue("985141000123456");
+  await no.fill("12345");
+  await page.locator("#caCatSave").click();
+  await expect(page.locator("#msg")).toHaveText("A chip number has 9 to 15 letters or digits.");
+  await expect(no).toBeFocused();
+  expect(sent).toHaveLength(0);
+  await no.fill("985 141-000 999 999");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cc9-editor.png", fullPage: true });
+  await page.locator("#caCatSave").click();
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0]).toMatchObject({ chip: "chipped", chip_number: "985141000999999" });
+  await page.locator("#caEditCat").click();
+  await page.locator('[data-pill="chip"][data-v="none"]').click();
+  await expect(no).toBeHidden();
+  await page.locator("#caCatSave").click();
+  await expect.poll(() => sent.length).toBe(2);
+  expect(sent[1]).toMatchObject({ chip: "none", chip_number: null });
 });

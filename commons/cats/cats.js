@@ -116,6 +116,7 @@ function stationCard(d, s, programme){
     (dist !== null ? '<div class="meta"><bdi dir="ltr">' + esc(jcFmt("sort_dist", { d: jcFmtDist(dist) })) + '</bdi></div>' : '') +
     (programme && peopleLine(s) ? '<div>' + peopleLine(s) + '</div>' : '') +
     (programme && typeof s.access_notes === "string" && s.access_notes ? '<div class="caNotes" dir="auto">' + esc(s.access_notes) + '</div>' : '') +
+    (programme && typeof s.security_ref === "string" && s.security_ref ? '<div class="meta" data-secref>' + esc(jcFmt("ca_sec_line", { r: "\u2068" + s.security_ref + "\u2069" })) + '</div>' : '') +   /* CC-9 */
     '<div class="acts">' + acts.join("") + '</div></li>';
 }
 /* the server's area order, then nearest first from the phone / the home pin when there is one */
@@ -295,6 +296,8 @@ var VIEWS = {
       '<label>' + esc(jcT("ca_landmark")) + '<input type="text" id="caLandmark" maxlength="120" dir="auto" autocomplete="off"' + off + '></label>' +
       '<label>' + esc(jcT("ca_notes")) + '<textarea id="caNotes" maxlength="400" dir="auto" aria-describedby="caNotesHelp"' + off + '></textarea></label>' +
       '<p class="help" id="caNotesHelp">' + esc(jcT("ca_notes_help")) + '</p>' +
+      '<label>' + esc(jcT("ca_sec")) + '<input type="text" id="caSecRef" maxlength="40" dir="auto" autocomplete="off" aria-describedby="caSecHelp"' + off + '></label>' +   /* CC-9 */
+      '<p class="help" id="caSecHelp">' + esc(jcT("ca_sec_help")) + '</p>' +
       '<fieldset id="caPriv"><legend>' + esc(jcT("ca_vis")) + '</legend>' +
         '<label class="check"><input type="radio" name="caVis" value="public"' + (s.private === false ? ' checked' : '') + off + '> <span>' + esc(jcT("ca_vis_public")) + '</span></label>' +
         '<label class="check"><input type="radio" name="caVis" value="private"' + (s.private === true ? ' checked' : '') + off + '> <span>' + esc(jcT("ca_vis_private")) + '</span></label>' +
@@ -319,6 +322,7 @@ var VIEWS = {
       '</form>';
     el("caLandmark").value = s.landmark; el("caLandmark").addEventListener("input", function(){ s.landmark = el("caLandmark").value; });
     el("caNotes").value = s.notes; el("caNotes").addEventListener("input", function(){ s.notes = el("caNotes").value; });
+    el("caSecRef").value = s.security_ref; el("caSecRef").addEventListener("input", function(){ s.security_ref = el("caSecRef").value; });
     el("caArea").addEventListener("change", function(){ s.area_id = el("caArea").value; });
     each('input[name="caVis"]', function(b){ s.private = b.value === "private"; }, "change");
     each("[data-person]", function(x){ s.people[x.dataset.person] = x.value; }, "change");
@@ -340,7 +344,7 @@ var VIEWS = {
       if (leads > 1) { caMsg("TWO_LEADS"); return; }
       var ppl = Object.keys(s.people).filter(function(k){ return s.people[k]; }).map(function(k){ return { user_id: k, role: s.people[k] }; });
       save("jc_cat_station_save", { p_station: s.id, p_fields: {
-        area_id: s.area_id, lat: s.w.lat, lng: s.w.lng, landmark: s.landmark.trim() || null, access_notes: s.notes.trim() || null,
+        area_id: s.area_id, lat: s.w.lat, lng: s.w.lng, landmark: s.landmark.trim() || null, access_notes: s.notes.trim() || null, security_ref: s.security_ref.trim() || null,
         "private": s.private, people: ppl } }, "ca_saved", function(){ ed = null; current = "home"; });
     });
   }
@@ -368,7 +372,7 @@ function openEditor(id){
   if (id && !st) return;
   var people = {};
   if (st) (st.people || []).forEach(function(p){ if (hObj(p) && typeof p.user_id === "string") people[p.user_id] = p.role; });
-  ed = { id: st ? st.id : null, area_id: st ? st.area_id : "", landmark: st && st.landmark || "", notes: st && st.access_notes || "",
+  ed = { id: st ? st.id : null, area_id: st ? st.area_id : "", landmark: st && st.landmark || "", notes: st && st.access_notes || "", security_ref: st && st.security_ref || "",
          "private": st ? st.private === true : null, people: people,
          w: { lat: st ? st.lat : null, lng: st ? st.lng : null, picking: false } };
   show("station");
@@ -461,6 +465,7 @@ function helpKey(name){
 var CA_SEX = ["female", "male", "unknown"], CA_LIFE = ["kitten", "adult", "senior", "unknown"],
     CA_STATUS = ["community", "clinic", "foster", "adopted", "transferred", "missing", "deceased", "unknown"],
     CA_EAR = ["present", "absent", "unclear"], CA_STER = ["yes", "no", "unknown"],
+    CA_CHIP = ["unscanned", "none", "chipped"],                              /* CC-9 */
     CA_TNVR = ["none", "needed", "booked", "captured", "clinic", "returned"];
 var CA_TEXT = ["name", "old_id", "coat", "story", "status_source", "sterilised_source", "tnvr_place"];
 function isCat(c){ return hObj(c) && typeof c.id === "string" && typeof c.code === "string"; }
@@ -489,7 +494,7 @@ function catCard(c, dueLine){
       catChips(c) && '<span class="head">' + catChips(c) + '</span>'] });
 }
 function catMatches(c){
-  return jcMatches(catQ, [c.name, c.code, c.old_id, c.coat, c.area].map(function(x){ return typeof x === "string" ? x : ""; }));
+  return jcMatches(catQ, [c.name, c.code, c.old_id, c.coat, c.area, c.chip_number].map(function(x){ return typeof x === "string" ? x : ""; }));
 }
 function live(d){ return catsList(d).filter(function(c){ return !merged(c); }); }
 /* NTF-c: the cat's vet dates still to be dealt with, as the server decides them (jc_private.cat_vet_dates): programme only.
@@ -597,6 +602,8 @@ function catView(){
       ["ca_f_ear", join([lab("ca_ear_", CA_EAR, c.ear_tip), programme && c.ear_side ? lab("ca_side_", ["left", "right"], c.ear_side) : ""])],
       ["ca_fl_ster", join([lab("ca_ster_", CA_STER, c.sterilised), programme ? typed(c.sterilised_source) : ""])],
       ["ca_f_tnvr", programme && c.tnvr !== "none" ? join([lab("ca_tnvr_", CA_TNVR, c.tnvr), dateText(c.tnvr_on), typed(c.tnvr_place)]) : ""],
+      /* CC-9: the cat team only; the number reaches coordinators only */
+      ["ca_f_chip", programme ? join([lab("ca_chip_", CA_CHIP, c.chip), typed(c.chip_number)]) : ""],
       /* CC-5: residents see only "Vaccinated" (rabies up to date); the programme sees each vaccine below */
       ["ca_vt_vaccinated", !programme && c.vaccinated === true ? jcT("ca_vt_vaccinated_yes") : ""]]);
     if (programme && vetDates(c).length) health.push([jcT("ca_vd_h"), vetDatesText(vetDates(c))]);
@@ -640,12 +647,17 @@ function openCatEditor(id){
   CA_TEXT.forEach(function(k){ f[k] = c && typeof c[k] === "string" ? c[k] : ""; });
   f.sex = c ? c.sex : "unknown"; f.life_stage = c ? c.life_stage : "unknown"; f.status = c ? c.status : "community";
   f.ear_tip = c ? c.ear_tip : "unclear"; f.ear_side = c && c.ear_side || ""; f.sterilised = c ? c.sterilised : "unknown";
+  f.chip_number = c && typeof c.chip_number === "string" ? c.chip_number : "";
+  f.chip = c && CA_CHIP.indexOf(c.chip) >= 0 ? c.chip : "unscanned";
   f.tnvr = c ? c.tnvr : "none"; f.status_on = c && c.status_on || ""; f.tnvr_on = c && c.tnvr_on || "";
   f.area_id = c && c.area_id || ""; f.station_id = c && c.station_id || ""; f.confirmed = !!(c && c.confirmed === true);
   ced = { id: id, f: f, merge_into: "", shrinking: null };
   show("catedit");
   try { window.scrollTo(0, 0); } catch(e){}
 }
+/* CC-9: the server's rule, so the form can say what is wrong: 9 to 15 letters or digits, spaces, dots and dashes aside */
+function chipTidy(v){ return v.replace(/[\s.\-]/g, ""); }
+function chipOk(v){ return /^[0-9A-Za-z\u0660-\u0669]{9,15}$/.test(chipTidy(v)); }
 /* a dropdown for a fixed list of 6+ (TNVR stage, status): its only caption is the fieldset's legend (D8) */
 function selHtml(id, lg, prefix, list, v, off){
   return '<select id="' + id + '" aria-labelledby="' + lg + '"' + off + '>' + list.map(function(x){
@@ -666,7 +678,7 @@ function dateHtml(id, key, off){
   return '<label>' + esc(jcT(key)) + '<input type="date" id="' + id + '" min="2000-01-01" max="' + today + '"' + off + '></label>';
 }
 var CA_IDS = { name: "caCName", old_id: "caCOld", coat: "caCCoat", story: "caCStory", status_source: "caCStSrc",
-               sterilised_source: "caCSterSrc", tnvr_place: "caCTPlace", status_on: "caCStOn", tnvr_on: "caCTOn" };
+               sterilised_source: "caCSterSrc", chip_number: "caCChipNo", tnvr_place: "caCTPlace", status_on: "caCStOn", tnvr_on: "caCTOn" };
 function edStationOpts(f){
   var list = prog ? stationsOf(prog).filter(function(s){ return (s.archived !== true || s.id === f.station_id) && (!f.area_id || s.area_id === f.area_id); }) : [];
   return '<option value="">' + esc(jcT("ca_none_opt")) + '</option>' + list.map(function(s){
@@ -714,6 +726,10 @@ function catEditView(){
         '</select></label>') +
     pillsHtml("caCSter", "ca_ster_h", "sterilised", "ca_ster_", CA_STER, f.sterilised, off,
       txtHtml("caCSterSrc", "ca_f_ster_source", f.sterilised_source, 120, off)) +
+    /* CC-9: the number shows only for Chipped, as "Which ear" does for an ear tip */
+    pillsHtml("caCChip", "ca_f_chip", "chip", "ca_chip_", CA_CHIP, f.chip, off,
+      '<div id="caCChipBox" class="jcstack"' + (f.chip === "chipped" ? '' : ' hidden') + '>' + txtHtml("caCChipNo", "ca_f_chip_no", f.chip_number, 40, off) +
+        '<p class="help" id="caCChipHelp">' + esc(jcT("ca_chip_help")) + '</p></div>') +
     '<fieldset><legend id="caCTnvrLg">' + esc(jcT("ca_f_tnvr")) + '</legend>' + selHtml("caCTnvr", "caCTnvrLg", "ca_tnvr_", CA_TNVR, f.tnvr, off) +
       dateHtml("caCTOn", "ca_f_tnvr_on", off) + txtHtml("caCTPlace", "ca_f_tnvr_place", f.tnvr_place, 120, off) + '</fieldset>' +
     '<h2 class="group" id="caCRecordH">' + esc(jcT("ca_g_record")) + '</h2>' +
@@ -740,6 +756,7 @@ function catEditView(){
     f[k] = b.dataset.v;
     Array.prototype.forEach.call(document.querySelectorAll('[data-pill="' + k + '"]'), function(x){ x.setAttribute("aria-pressed", String(x === b)); });
     if (k === "ear_tip") { if (f.ear_tip !== "present") { f.ear_side = ""; el("caCSide").value = ""; } el("caCSideBox").hidden = f.ear_tip !== "present"; }
+    if (k === "chip") el("caCChipBox").hidden = f.chip !== "chipped";
   });
   /* D9: a new area rebuilds only the station list — never the form, never a re-focus (iPhone re-opens the picker) */
   el("caCArea").addEventListener("change", function(){ f.area_id = el("caCArea").value; f.station_id = ""; el("caCStation").innerHTML = edStationOpts(f); });
@@ -748,9 +765,11 @@ function catEditView(){
     ev.preventDefault();
     if (busy || e.shrinking) return;
     if (!f.name.trim() && !f.coat.trim()) { caMsg("NO_CAT_NAME"); el("caCName").focus(); return; }
+    if (f.chip === "chipped" && f.chip_number.trim() && !chipOk(f.chip_number)) { caMsg("BAD_CHIP"); el("caCChipNo").focus(); return; }
     var p = {};
     CA_TEXT.forEach(function(k){ p[k] = f[k].trim() || null; });
-    ["sex", "life_stage", "status", "ear_tip", "sterilised", "tnvr"].forEach(function(k){ p[k] = f[k]; });
+    ["sex", "life_stage", "status", "ear_tip", "sterilised", "tnvr", "chip"].forEach(function(k){ p[k] = f[k]; });
+    p.chip_number = f.chip === "chipped" && chipTidy(f.chip_number) || null;
     p.ear_side = f.ear_tip === "present" && f.ear_side ? f.ear_side : null;
     p.status_on = f.status_on || null; p.tnvr_on = f.tnvr_on || null;
     p.area_id = f.area_id || null; p.station_id = f.station_id || null; p.confirmed = f.confirmed;
