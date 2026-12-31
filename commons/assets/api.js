@@ -32,6 +32,7 @@ function jcCommunity(){
   /* SMF: Help opened from the iPhone app shows that app's community; not stored, and only in Help */
   var app = !q && location.pathname.indexOf("/help/") >= 0 && window.jcFromApp ? jcFromApp(2) : "";
   if (app) return app;
+  if (window.JC_MCO && JC_MCO.c) return JC_MCO.c;   /* MCO: two communities signed in: the one this page is in */
   try {
     if (q) localStorage.setItem("jc_community", q);
     var s = localStorage.getItem("jc_community");
@@ -452,7 +453,7 @@ function jcMcoDayKey(){ return JC_MCO.key === JC_MCO_KEY ? "jc_active_day" : "jc
    browser holds the matching verifier, i.e. it requested the email itself.
    Cost: a reset link must be opened in the browser that asked for it. */
 var jcDb = supabase.createClient(JC_URL, JC_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
+  auth: Object.assign({ persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }, jcMcoAuth())   /* MCO: which sign-in */
 });
 /* R4b-1a (security review L3): an admin invite / event grant (EAL) kept for this tab (admin.js) never outlives
    the session that opened it — on a shared phone the next person must not be asked to accept it */
@@ -580,7 +581,7 @@ function jcState(){
     }
     if (!session) return { status: "signed_out" };
     var email = session.user && session.user.email;
-    return rpc("jc_me_get").then(function(me){
+    return rpc("jc_me_get").then(jcMcoSeen, jcMcoUnseen).then(function(me){   /* MCO: a second sign-in only for a super admin */
       JC_ME = me;
       jcActiveMark();                                   /* MET: once per device per Dubai day, fire-and-forget */
       /* SN-2: a member who still owes a name (new sign-up, a failed save, or an admin cleared it) gives one before
@@ -747,13 +748,13 @@ function jcActiveMark(){
   try {
     if (jcActiveAsked) return;
     var day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dubai" });
-    if (localStorage.getItem("jc_active_day") === day) return;
+    if (localStorage.getItem(jcMcoDayKey()) === day) return;
     jcActiveAsked = true;
-    rpc("jc_active_mark").then(function(){ try { localStorage.setItem("jc_active_day", day); } catch(e){} }, function(){});
+    rpc("jc_active_mark").then(function(){ try { localStorage.setItem(jcMcoDayKey(), day); } catch(e){} }, function(){});
   } catch(e){}
 }
 /* A signed-out device forgets the day, so the next account to sign in on it is counted (security review L1). */
-try { jcDb.auth.onAuthStateChange(function(ev){ if (ev === "SIGNED_OUT") { try { localStorage.removeItem("jc_active_day"); } catch(e){} } }); } catch(e){}
+try { jcDb.auth.onAuthStateChange(function(ev){ if (ev === "SIGNED_OUT") { try { localStorage.removeItem(jcMcoDayKey()); } catch(e){} } }); } catch(e){}
 
 /* MET: how this person found Commons, sent once right after a successful join: "invite" when a household invite is
    waiting in the way back (next), "whatsapp" when this browser first arrived by a ?s=wa link, else "direct". Totals
