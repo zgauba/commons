@@ -115,7 +115,7 @@ jobs:
     needs: changes
     # inheriting → seconds on the cheap runner; else the lane's runner (a variable, only while the repo is private)
     runs-on: ${{ needs.changes.outputs.inherit == 'true' && 'ubuntu-slim' || (github.event.repository.private && vars.E2E_CHROMIUM_RUNNER) || 'ubuntu-latest' }}
-    # a shard's tests take 8 to 15 min depending on the runner (14.8 on 2026-12-28); same limit as WebKit's
+    # a shard's tests take 8 to 17 min depending on the runner (16.9 on 2026-12-31)
     timeout-minutes: 20
     strategy:
       fail-fast: false  # let every shard finish, so a red run shows all its failures
@@ -178,8 +178,9 @@ jobs:
     needs: changes
     # inheriting → seconds on the cheap runner; else the lane's runner (a variable, only while the repo is private)
     runs-on: ${{ needs.changes.outputs.inherit == 'true' && 'ubuntu-slim' || (github.event.repository.private && vars.E2E_WEBKIT_RUNNER) || 'ubuntu-latest' }}
-    # with 3 shards the slowest took 19.3 min and was cut off twice at this limit (2026-12-30): 4 shards since
-    timeout-minutes: 20
+    # with 3 shards the slowest took 19.3 min and was cut off twice at 20 min (2026-12-30): 4 shards since. They take up to
+    # 17.5 min; on 2026-12-31 a 4-minute browser download cut one off at 663 of 697 tests, none failed: 30 min since
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
