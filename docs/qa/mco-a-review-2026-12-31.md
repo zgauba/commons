@@ -1,6 +1,6 @@
 # MCO-a: a super admin signed in to several communities (2026-12-31)
 Contract: `docs/plans/MCO-contract.md`, rows a1 to a16. Plan: `docs/plans/MCO-plan.md`. Branch `feat/mco-a-switch`. Tier: sign-in, so full rigor: code review and security review, two rounds each.
-**Reviewed at `22897fcc` (round 1) and `6878509f` (round 2). Round 2: 0 critical, 0 high. Everything raised is fixed or listed under "Known limits".** The fixes after round 2 (`fd7f4ade`) have not been through a third review.
+**Reviewed at `22897fcc` (round 1) and `6878509f` (round 2). Round 2: 0 critical, 0 high. Everything raised is fixed or listed under "Known limits".** Round 3, code only, at `f597ab98`: 0 critical, 0 high, 0 medium, 3 low.
 
 The findings below are written by the builder from the coordinator's summaries of the reviewers' reports, not copied from the reports.
 
@@ -41,6 +41,15 @@ For a resident nothing is drawn and nothing new is stored. Nothing under `supaba
 | Low | A Sign In page left open from his added sign-in, while a resident took the device over in another tab: the next person to sign in on it was signed out at once | **Fixed:** they stay signed in, as the only one on the device. Also for a super admin, who is then signed in as anyone is, without a second one |
 | Low | The server fails right after a neighbour signs in on a page tied to his sign-in | **Written down** under "Known limits" |
 | Wording | a7, a8, a14 in the contract | **Changed**, each with a "Re-agreed 2026-12-31 (self)" line |
+
+## Round 3, code review on `f597ab98`: APPROVE
+The reviewer reran the simulations: an account deleted elsewhere loses only its own sign-in, a resident on a stale Sign In page keeps theirs, and five kinds of ordinary resident behave as on main. Read only, no Playwright.
+
+| Severity | Finding | Done |
+|---|---|---|
+| Low | When one of his sign-ins ends by itself, the notifications can move to his other account at the next visit to My Home, without a tap | **Accepted**, under "Known limits": his own accounts on his own device |
+| Low | a3 had no "Re-agreed" line | **Added** |
+| Low | This file said there was no third review; a7, a8 and a14 should be named to Zeeshan | **Done** here; named in the merge question |
 
 ## The new tests on the code from before
 | Round | Result |
@@ -86,6 +95,7 @@ After round 1, 104 of 120 raw screens were identical and 16 differed by a few fa
 - **The server fails right after a neighbour signed in on a page left open from one of his sign-ins:** nobody can say who they are yet. Their sign-in isn't used, so they have to sign in again. Until they do, his other sign-in stays on the device behind the "signed out" message, one tap on Open away, and his notifications stay on.
 - **Ending a removed sign-in on the server is best effort, 3 seconds at most.** Without a connection, or when it can't be renewed, it is still removed from the device, but its session runs on until it is ended elsewhere, and the server keeps a notification entry for a device that no longer listens.
 - Notifications that belong to neither of his accounts may be shown as the other community's.
+- When one of his sign-ins ends by itself, or its account is deleted elsewhere, this device's notifications can move to the account that is left at the next visit to My Home, without a tap on Turn On.
 - "Last one used" is the last one switched to or signed in to, not the last one looked at.
 - A tap on a notification opens the last one used, which may not be the one it came from (plan, section 4; part b).
 - Not checked: a real iPhone (row a16), Back in a real browser's page cache, the live sign-in service. All tests use a stand-in server.
