@@ -28,6 +28,8 @@ async function openOff(page, config, signedIn) {
 }
 // the cards' home labels, top to bottom
 const labels = (page) => page.locator("#cmList li[data-home] > b").allTextContents();
+// marks one element on the page: a rebuilt one has lost the mark
+const mark = (page, sel) => page.locator(sel).evaluate((n) => { n.dataset.same = "1"; });
 
 test("map: pins, popup, directions, no names", async ({ page }) => {
   await open(page);
@@ -259,8 +261,10 @@ test("load error + retry: homes fail, places show; Try Again adds the homes to t
   await page.locator("#cmTab_homes").click();
   await expect(page.locator("#cmErr")).toHaveText("Couldn't load homes.");
   await page.locator("#cmTab_map").click();
+  await mark(page, "#cmMap");
   await page.locator("#cmErrRetry").click();
   await expect(page.locator("#cmMap path.leaflet-interactive")).toHaveCount(10);
+  await expect(page.locator("#cmMap[data-same]")).toHaveCount(1);
   await expect(page.locator("#cmMap .pin.place")).toHaveCount(9);
   await expect(page.locator("#cmErr")).toHaveCount(0);
 });
@@ -492,12 +496,19 @@ test("escaping: a hostile home number or village never becomes markup (map, popu
     updated_at: "2026-12-01T09:00:00Z", recent: false }];
   // CMP-b row 3: a place's name and note too; ids and kinds from the server never reach the markup raw
   const places = [cmPlace("shops", '"><b id="vx">', 1, { id: 'x"><b id="vx">', name_en: bad, name_ar: bad, note_en: bad, lat: 24.5312, lng: 54.4312 })];
-  await open(page, { homes, pages, places });
-  await tapWhenStill(page, page.locator("#cmMap .pin.place"));
-  await expect(page.locator(".leaflet-popup .pop > b")).toContainText("<img src=x");
-  await expect(page.locator(".leaflet-popup .note")).toContainText("<img src=x");
+  const courts = [cmCourt("tennis", 1, { id: 'y"><b id="vx">', name_en: bad, name_ar: bad, location_note: bad, lat: 24.5288, lng: 54.4288 })];
+  await open(page, { config: CM_PLACES_CONFIG, homes, pages, places, courts });
+  await expect(page.locator("#cmMap .pin.place")).toHaveCount(2);
+  for (const i of [0, 1]) {                                                                  // the place, then the court
+    await tapWhenStill(page, page.locator("#cmMap .pin.place").nth(i));
+    await expect(page.locator(".leaflet-popup")).toHaveCount(1);
+    await expect(page.locator(".leaflet-popup [data-popopen]")).toHaveCount(i);
+    await expect(page.locator(".leaflet-popup .pop > b")).toContainText("<img src=x");
+    await expect(page.locator(".leaflet-popup .note")).toContainText("<img src=x");
+  }
   await page.locator("#cmTab_places").click();
-  await expect(page.locator("#cmPlList li b")).toContainText("<img src=x");
+  await expect(page.locator("#cmPlList li b", { hasText: "<img src=x" })).toHaveCount(2);
+  await expect(page.locator("#cmPlList li .note", { hasText: "<img src=x" })).toHaveCount(2);
   await page.locator("#cmTab_map").click();
   await tapWhenStill(page, page.locator("#cmMap path.leaflet-interactive").first());
   await expect(page.locator(".leaflet-popup")).toContainText("<img src=x");
@@ -1057,4 +1068,81 @@ test("homes switched off: no Homes tab, chip, pins or parcel button, and the hom
   await open(page, { config, homes: [], courts: [] }, null, true);
   await expect(page.locator("#cmPlEmpty")).toBeVisible();
   await expect(page.locator("#cmEmpty, #cmMap")).toHaveCount(0);
+
+  // places listed, none with a pin: the line says so and leads to them
+  await open(page, { config, places: CM_PLACES.filter((p) => p.lat === null), courts: [] }, null, true);
+  await expect(page.locator("#cmNoSpotPin")).toHaveText("No place has a pin yet — See Places");
+  await expect(page.locator("#cmPlEmpty, #cmMap")).toHaveCount(0);
+  await page.locator("#langBtn").click();
+  await expect(page.locator("#cmNoSpotPin")).toHaveText("لم يحدد موقع أي مكان بعد — عرض الأماكن");
+  await page.locator("#cmSeePlaces").click();
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(2);
+});
+
+// the courts answer only when the test lets them
+async function openHeld(page, tab) {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const b = communityBackend({ config: CM_PLACES_CONFIG, places: CM_PLACES, courts: CM_COURTS });
+  await stubBackend(page, { rpc: Object.assign({}, b.rpc, { jc_facilities_list: async (a, c) => { await gate; return b.rpc.jc_facilities_list(a, c); } }) });
+  await signIn(page);
+  await page.goto("community/");
+  await page.locator("#cmTab_" + tab).click();
+  return release;
+}
+
+test("a list that arrives late adds its pins: the open popup, the place on the map and the zoom stay", async ({ page }) => {
+  const release = await openHeld(page, "map");
+  await expect(homePins(page)).toHaveCount(10);
+  await expect(placePins(page)).toHaveCount(9);
+  await mark(page, "#cmMap");
+  await tapWhenStill(page, pinOf(page, "Dune Playground"));
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("Dune Playground (sample)");
+  const view = () => page.evaluate(() => [map.getCenter().lat, map.getCenter().lng, map.getZoom()]);
+  let last = null;                                                                            // Leaflet pans to fit the popup: let that end first
+  await expect.poll(async () => { const v = String(await view()), still = v === last; last = v; return still; }, { intervals: [250] }).toBe(true);
+  await page.evaluate(() => map.panBy([40, 30], { animate: false }));
+  const before = await view();
+  expect(String(before)).not.toBe(last);
+  release();
+  await expect(placePins(page)).toHaveCount(11);
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("Dune Playground (sample)");
+  expect(await view()).toEqual(before);
+  await expect(page.locator("#cmMap[data-same]")).toHaveCount(1);
+});
+
+test("a list that arrives late on Places: working until then, never \"No place matches\"; the box being typed in stays", async ({ page }) => {
+  const release = await openHeld(page, "places");
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(12);
+  await expect(page.locator("#cmPlList > .help")).toHaveText("One moment…");
+  await mark(page, "#cmQ");
+  await page.locator("#cmQ").fill("Reed Tennis");
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(0);
+  await expect(page.locator("#cmPlList")).toHaveText("One moment…");
+  release();
+  await expect(page.locator("#cmPlList li b")).toHaveText("Reed Tennis (sample)");
+  await expect(page.locator("#cmQ[data-same]")).toBeFocused();
+  await expect(page.locator("#cmQ")).toHaveValue("Reed Tennis");
+  await expect(page.locator("#cmPlList")).not.toContainText("One moment…");
+  await page.locator("#cmQ").fill("zzz");
+  await expect(page.locator("#cmNoMatch")).toHaveText('No place matches "zzz".');
+});
+
+test("Find Me: the dot is drawn over a place pin, and the pin under it still opens", async ({ page, context }) => {
+  const spot = CM_PLACES.find((p) => p.name_en.startsWith("Dune Playground"));
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: spot.lat, longitude: spot.lng });
+  await open(page, { places: CM_PLACES });
+  await expect(placePins(page)).toHaveCount(9);
+  await page.locator("#locateBtn").click();
+  const dot = page.locator(".leaflet-cmMe-pane path");
+  await expect(dot).toHaveCount(1);
+  const z = await page.evaluate(() => ["cmMe", "markerPane", "tooltipPane", "popupPane"].map((k) => Number(getComputedStyle(map.getPane(k)).zIndex)));
+  expect(z[0]).toBeGreaterThan(z[1]);
+  expect(z[0]).toBeLessThan(Math.min(z[2], z[3]));
+  await tapWhenStill(page, dot);                                                             // the map has come to rest; this one opens nothing
+  await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+  const b = await dot.boundingBox();
+  await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);                              // a real tap, on the dot
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("Dune Playground (sample)");
 });

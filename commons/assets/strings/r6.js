@@ -207,6 +207,7 @@ Object.assign(JC_STRINGS.en, {
     cm_other_homes_1: "1 home matches too",
     cm_other_homes: "{n} homes match too",
     cm_see_places: "See Places",
+    cm_places_unpinned: "No place has a pin yet",
     cm_coming_n: "Coming Soon ({n})",
     frm_cm_places: "Shops, parks, playgrounds and more show up here once the community team adds them.",
     /* === end CMP-b === */
@@ -418,6 +419,7 @@ Object.assign(JC_STRINGS.ar, {
     cm_other_homes_1: "ومنزل واحد مطابق أيضاً",
     cm_other_homes: "والمنازل المطابقة أيضاً: {n}",
     cm_see_places: "عرض الأماكن",
+    cm_places_unpinned: "لم يحدد موقع أي مكان بعد",
     cm_coming_n: "قريباً ({n})",
     frm_cm_places: "تظهر هنا المتاجر والحدائق ومناطق الألعاب وغيرها بعد أن يضيفها فريق المجتمع.",
     /* === end CMP-b === */

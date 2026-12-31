@@ -170,15 +170,18 @@ function mapHtml(){
 function mapLabel(){ return jcT(anySpotPin() ? "cm_map_label_places" : "cm_map_label"); }
 function linesHtml(){
   var errs = (homesErr ? homesErrHtml() : '') + spotErrsHtml();
-  if (!mapWanted()) return errs + (waiting() ? workingHtml() : homes ? emptyHtml() : errs ? '' : placesEmptyHtml());
+  if (!mapWanted()) return errs + (waiting() ? workingHtml() : homes ? emptyHtml() : errs ? '' : spots().length ? noSpotPinHtml() : placesEmptyHtml());
   var unpinned = (homes || []).filter(function(h){ return !pinned(h); }).length, withHomes = !!(homes && homes.length);
   return errs + '<p class="help" id="cmMapNote">' + esc(jcT(!anySpotPin() ? "cm_map_note" : withHomes ? "cm_map_note_both" : "cm_map_note_places")) + '</p>' +
     (homes && !homes.length ? emptyHtml() : '') +
     (unpinned ? '<p class="help" id="cmUnpinned">' + esc(unpinned === 1 ? jcT("cm_unpinned_1") : jcFmt("cm_unpinned", { n: unpinned })) +
       ' — <a href="#" id="cmSeeHomes">' + esc(jcT("cm_see_homes")) + '</a></p>' : '');
 }
+/* homes switched off, and places or courts listed but none of them on the map yet */
+function noSpotPinHtml(){ return '<p class="help" id="cmNoSpotPin">' + esc(jcT("cm_places_unpinned")) + ' — <a href="#" id="cmSeePlaces">' + esc(jcT("cm_see_places")) + '</a></p>'; }
 function wireLines(){
   wireRetry();
+  on("cmSeePlaces", function(e){ e.preventDefault(); tab = "places"; draw(); });
   on("cmSeeHomes", function(e){ e.preventDefault(); tab = "homes"; draw(); });
 }
 /* each list has its own Try Again */
@@ -297,7 +300,8 @@ function drawMap(){
   on("cmLabelsBtn", openLabels);
   function touched(){ if (map === m) moved = true; }
   ["pointerdown", "wheel", "keydown"].forEach(function(t){ m.getContainer().addEventListener(t, touched, { passive: true }); });
-  jcFindMe(m, { alive: function(){ return map === m; }, onPos: touched, onError: function(code){ full.set(false); cmMsg(code); } });
+  m.createPane("cmMe").style.zIndex = 620;               /* over the place pins (600), under the numbers (650) and popups (700) */
+  jcFindMe(m, { pane: "cmMe", alive: function(){ return map === m; }, onPos: touched, onError: function(code){ full.set(false); cmMsg(code); } });
   jcMapPopups(m, function(id){ location.href = courtUrl(id); }, { open: touched });
   homesLayer = L.layerGroup().addTo(m);
   spotsLayer = L.layerGroup().addTo(m);
@@ -471,7 +475,8 @@ function drawPlaces(){
   if (!box) return;
   if (el("cmPlErrs")) { el("cmPlErrs").innerHTML = spotErrsHtml(); wireRetry(); }
   var needle = q.trim(), list = spots().filter(spotMatches), org = jcOrigin();
-  if (!list.length) { box.innerHTML = '<p class="notice" id="cmNoMatch">' + esc(jcFmt("cm_no_match_places", { q: needle })) + '</p>' + otherHtml("homes"); wireOther(); return; }
+  var working = spotsLoading() ? workingHtml() : '';     /* places or courts still to come: "no match" isn't known yet */
+  if (!list.length) { box.innerHTML = (working || '<p class="notice" id="cmNoMatch">' + esc(jcFmt("cm_no_match_places", { q: needle })) + '</p>') + otherHtml("homes"); wireOther(); return; }
   function dist(s){ return org ? jcDistOf(org, s) : null; }
   function nearest(l){ var d = dist(l[0]); return d === null ? Infinity : d; }
   function cards(l, full){ return '<ul class="bklist">' + l.map(function(s){ return spotCard(s, dist(s), full); }).join("") + '</ul>'; }
@@ -480,7 +485,7 @@ function drawPlaces(){
     return { key: g.key, i: i, list: spotSort(list.filter(function(s){ return s.grp === g.key && s.status !== "coming"; }), org) };
   }).filter(function(g){ return g.list.length; });
   if (org) groups.sort(function(a, b){ var x = nearest(a.list), y = nearest(b.list); return x === y ? a.i - b.i : x - y; });   /* as Homes: the nearest group first */
-  box.innerHTML = (needle ? '<p class="help" id="cmCount">' + esc(jcFmt(list.length === 1 ? "cm_match_places_1" : "cm_match_places", { n: list.length, q: needle })) + '</p>' : '') + otherHtml("homes") +
+  box.innerHTML = working + (needle ? '<p class="help" id="cmCount">' + esc(jcFmt(list.length === 1 ? "cm_match_places_1" : "cm_match_places", { n: list.length, q: needle })) + '</p>' : '') + otherHtml("homes") +
     groups.map(function(g){
       return '<h2 class="group" data-group="' + g.key + '">' + esc(jcPlaceGroupText(g.key)) + ' · ' + esc(g.list.length) + '</h2>' + cards(g.list);
     }).join("") +
