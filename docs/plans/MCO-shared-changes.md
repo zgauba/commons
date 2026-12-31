@@ -32,7 +32,7 @@ Before: `return rpc("jc_me_get").then(function(me){`
 
 After: `return rpc("jc_me_get").then(jcMcoSeen, jcMcoUnseen).then(function(me){   /* MCO: a second sign-in only for a super admin */`
 
-Why: this is the one place every page learns who is signed in. `jcMcoSeen` passes a resident's answer on unchanged, and removes a second sign-in when the server doesn't say super admin. `jcMcoUnseen` passes every error on unchanged. Proving check: a5, a7, a8.
+Why: this is the one place every page learns who is signed in. `jcMcoSeen` passes a resident's answer on unchanged, and removes a second sign-in when the server doesn't say super admin. `jcMcoUnseen` passes every error on unchanged, except where one of two sign-ins is no longer a member: that one is removed. Proving check: a5, a7, a8.
 
 ## 4. "Active today": one key per sign-in (three places)
 

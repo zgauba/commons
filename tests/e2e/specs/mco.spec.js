@@ -81,8 +81,8 @@ test("a3: which community a page opens: the address if signed in there, this tab
     await t.goto(""); await atHome(t); await place(t, "e2e");  // the last switch
     await t.close();
   });
-  await test.step("the original, when the last one used is gone", async () => {
-    await page.evaluate((k) => { localStorage.removeItem(k); const r = JSON.parse(localStorage.getItem("jc_mco")); r.last = "jubail"; localStorage.setItem("jc_mco", JSON.stringify(r)); }, JKEY);
+  await test.step("the original, when no last one is noted", async () => {
+    await page.evaluate(() => { const r = JSON.parse(localStorage.getItem("jc_mco")); delete r.last; localStorage.setItem("jc_mco", JSON.stringify(r)); });
     const t = await tab(context, w);
     await t.goto(""); await atHome(t); await place(t, "e2e");
   });
@@ -475,6 +475,84 @@ for (const which of ["added", "original"]) test(`the ${which} account is gone fr
   await page.goto("home/");
   await expect(page.locator("#mcoLeft")).toContainText(which === "added" ? "signed out of Jubail Commons" : "signed out of Harbour Test Commons");
   expect(await signIns(page)).toEqual(which === "added" ? { original: E2E } : { jubail: JUB });
+});
+
+// one sign-in left after a second one: "not a member" is what it is for anyone, the join screen
+for (const left of ["added", "original"]) test(`only the ${left} sign-in is left, and it is no longer a member: still signed in, asked to join`, async ({ page }) => {
+  const w = world();
+  await both(page, w);
+  await account(page);
+  if (left === "added") { await page.locator("#mcoGo-e2e").click(); await atHome(page); await account(page); }
+  await page.locator("#signOut").click();
+  await page.locator("#mcoOpen").click();
+  await atHome(page);
+  await settle(page);
+  const who = left === "added" ? JUB : E2E;
+  w.accounts[who].community = null;
+  await page.goto("account/");
+  await expect.poll(() => signIns(page)).toEqual({ original: who });
+  await page.goto("account/");
+  await expect(page.locator("#view")).toContainText(who);
+  await expect(page.locator("#mcoLeft")).toHaveCount(0);
+  expect(await signIns(page)).toEqual({ original: who });
+  await noMco(page);
+});
+
+test("the added sign-in ends on a page that never asks who is signed in (Help): a new tab says so, and doesn't open the other one", async ({ page, context }) => {
+  const w = world();
+  await dead(page, w);
+  await page.goto("help/");
+  await expect.poll(() => signIns(page)).toEqual({ original: E2E });
+  const t = await tab(context, w);
+  await t.goto("home/");
+  await expect(t.locator("#mcoLeft")).toContainText("signed out of Jubail Commons");
+});
+
+for (const who of ["pat@example.com", E2E]) test(`a8: a Sign In page left open from his added sign-in, another tab now a resident's: ${who === E2E ? "a super admin" : "a second resident"} signs in on it and stays signed in`, async ({ page, context }) => {
+  const w = world();
+  w.accounts["pat@example.com"] = Object.assign(w.acct("jubail", false), { scopes: [] });
+  await dead(page, w);
+  await offline(page, w);
+  const other = await tab(context, w);
+  await other.goto("home/?tab=account&community=e2e");
+  await other.locator("#signOut").click();              // only this one: the page left open hears nothing of it
+  await expect(other.locator("#mcoLeft")).toBeVisible();
+  await form(other, RES);
+  await atHome(other);
+  expect(await signIns(other)).toEqual({ original: RES });
+  await noMco(other);
+  await form(page, who);
+  await atHome(page);
+  await page.goto("home/?tab=account");
+  await expect(page.locator(".signline .who b")).toHaveText(who);
+  expect(await signIns(page)).toEqual({ original: who });
+  await noMco(page);
+});
+
+// his other sign-in was last used over an hour ago: what ends it has to be renewed first, and is never stored
+for (const how of ["answers", "fails", "never answers"]) test(`a8: his other sign-in had been idle for over an hour when a resident signs in: ended on the server too; the renewal ${how}`, async ({ page }) => {
+  const w = world({ pushOn: true });
+  await fakePush(page, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+  await dead(page, w);
+  w.push.endpoints = { [EP1]: E2E };
+  await page.goto("account/");
+  await expect(page.locator("#mcoLeft")).toBeVisible();
+  await expire(page, KEY);
+  w.idle = [E2E];
+  if (how !== "answers") w.down = how === "fails" ? "renewal" : "renewal hangs";
+  const from = w.sent.length;
+  await form(page, RES);
+  await atHome(page);
+  expect(await signIns(page)).toEqual({ original: RES });
+  expect(await unsubs(page)).toBe(1);
+  await noMco(page);
+  await settle(page);
+  const his = w.sent.slice(from).filter((r) => r.who === E2E);
+  if (how === "answers") {
+    await expect.poll(() => w.push.endpoints).toEqual({});
+    expect(his.map((r) => r.name).sort()).toEqual(["jc_push_unsubscribe", "logout"]);
+    for (const r of his) expect(r.auth).toMatch(/\.renewed$/);
+  } else expect(his).toEqual([]);
 });
 
 // a8 and a10: his notifications go with his sign-in. who has them; what the server says when asked

@@ -163,7 +163,7 @@ var jcMcoMem = null, jcMcoTo = null;       /* the unconfirmed sign-in, and the s
 var jcMcoBase = null;                      /* the name the library was given, where jcMcoAuth stands between it and the browser */
 /* this page's sign-in: key = its storage name; c = its community (null = never added a second one); mode = null, or
    "add" (adding JC_MCO.add) / "left" (this tab's community was signed out, another one is still signed in): then the
-   page itself is signed out and `from` is the sign-in that stays */
+   page itself is signed out and `from` is the sign-in that stays; u = who it was when the page opened it */
 var JC_MCO = jcMcoPick();
 
 function jcMcoNoop(){}
@@ -224,12 +224,15 @@ function jcMcoPick(){
       return pending(ask ? "add" : "left", ask);
     }
     if (!held.length) return page;
-    var left = tab || jcMcoSlug(r && r.left);     /* a new tab, or the app opened again, starts signed out too */
+    /* a new tab, or the app opened again, starts signed out too; also where the last one used ended on a page that
+       couldn't note it (Help, a renewal refused in the background): it isn't one of the sign-ins any more */
+    var left = tab || jcMcoSlug(r && r.left) || jcMcoSlug(r && r.last);
     if (!cur && left && held[0].c && !jcMcoIn(held, left)) { page.left = left; return pending("left", null); }
     cur = cur || stay;
     var add = account ? jcMcoSlug(q.get("add")) : null;
     if (add && !jcMcoIn(held, add)) { stay = cur; return pending("add", add); }
     page.key = cur.key; page.c = cur.c;
+    page.u = jcMcoUid(cur.key);
     if (cur.c) jcMcoTab(cur.c);
   } catch(e){}
   return page;
@@ -284,9 +287,9 @@ function jcMcoDropOthers(){
 }
 function jcMcoForget(key){ ["", "-user", "-code-verifier"].forEach(function(x){ jcMcoDel(key + x); }); }
 function jcMcoToken(raw){ try { return JSON.parse(raw).access_token || null; } catch(e){ return null; } }
-/* the tokens of the sign-ins the note vouches for, less this page's own: read before they are removed, to end them */
-function jcMcoTokens(){
-  var r = jcMcoRead(), out = [], add = function(key, u){ if (key !== JC_MCO.key && u && jcMcoUid(key) === u) out.push(jcMcoToken(jcMcoRaw(key))); };
+/* the sign-ins the note vouches for (as stored), less this page's own: read before they are removed, to end them */
+function jcMcoStored(){
+  var r = jcMcoRead(), out = [], add = function(key, u){ if (key !== JC_MCO.key && u && jcMcoUid(key) === u) out.push(jcMcoRaw(key)); };
   if (r) { add(JC_MCO_KEY, r.main && r.main.u); Object.keys(r.alt).forEach(function(c){ if (jcMcoSlug(c)) add(jcMcoAltKey(c), r.alt[c]); }); }
   return out;
 }
@@ -295,43 +298,55 @@ function jcMcoSend(token, path, args){
   return fetch(JC_URL + path, { method: "POST", keepalive: true, body: JSON.stringify(args || {}),
     headers: { "apikey": JC_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json" } });
 }
-/* removed sign-ins (their tokens) end on the server too: this session only, never the account's other ones. And this
-   device's notifications, if they were theirs or nobody can say whose: asked with `ask`'s token, they stay when the answer
-   to "are they yours?" is `keep`. Best effort: resolves whatever happens, at the latest after 3 s */
+/* a removed sign-in's token, renewed first when it has run out (it lasts an hour): the server would refuse it otherwise.
+   Never stored. null = it can't be renewed, so there is nothing to end it with */
+function jcMcoFresh(raw){
+  var s = JSON.parse(raw);
+  if (!s) return Promise.resolve(null);      /* another tab removed it first */
+  if (s.expires_at * 1000 > Date.now() + 10000) return Promise.resolve(s.access_token);
+  return jcMcoSend(JC_KEY, "/auth/v1/token?grant_type=refresh_token", { refresh_token: s.refresh_token })
+    .then(function(res){ return res.ok ? res.json() : null; }).then(function(n){ return n && n.access_token || null; }).catch(jcMcoNoop);
+}
+/* removed sign-ins (as they were stored) end on the server too: this session only, never the account's other ones. And
+   this device's notifications, if they were theirs or nobody can say whose: asked with `ask`'s token, they stay when the
+   answer to "are they yours?" is `keep`. Best effort: resolves whatever happens, at the latest after 3 s */
 function jcMcoEnd(gone, ask, keep){
-  gone.forEach(function(t){ jcMcoSend(t, "/auth/v1/logout?scope=local").catch(jcMcoNoop); });
-  var sw = navigator.serviceWorker;
-  if (!sw || !sw.getRegistration) return Promise.resolve();
-  return jcMcoWithin(Promise.resolve().then(function(){ return sw.getRegistration(JC_ROOT.href); }).then(function(reg){
+  var each = function(path, args){
+    return Promise.all(fresh.map(function(f){ return f.then(function(t){ if (t) jcMcoSend(t, path, args).catch(jcMcoNoop); }); }));
+  };
+  var fresh = gone.map(jcMcoFresh), ended = each("/auth/v1/logout?scope=local"), sw = navigator.serviceWorker;
+  if (!sw || !sw.getRegistration) return jcMcoWithin(ended, 3000);
+  return jcMcoWithin(Promise.all([ended, Promise.resolve().then(function(){ return sw.getRegistration(JC_ROOT.href); }).then(function(reg){
     return reg && reg.pushManager ? reg.pushManager.getSubscription() : null;
   }).then(function(sub){
     if (!sub) return;
     var to = { p_endpoint: sub.endpoint };
     return jcMcoWithin(jcMcoSend(ask, "/rest/v1/rpc/jc_push_status", to).then(function(res){ return res.ok ? res.json() : null; }).catch(jcMcoNoop), 1500).then(function(st){
       if (st && st.this_device === keep) return;
-      gone.forEach(function(t){ jcMcoSend(t, "/rest/v1/rpc/jc_push_unsubscribe", to).catch(jcMcoNoop); });
-      return sub.unsubscribe();
+      return Promise.all([sub.unsubscribe(), each("/rest/v1/rpc/jc_push_unsubscribe", to)]);
     });
-  }).catch(jcMcoNoop), 3000);
+  }).catch(jcMcoNoop)]), 3000);
 }
 function jcMcoKeep(key, c, raw){
   if (raw !== null) localStorage.setItem(key, raw);
   jcMcoTo = key; jcMcoMem = null;
-  JC_MCO = { key: key, c: c, mode: null, add: null, from: null, left: null };
+  JC_MCO = { key: key, c: c, mode: null, add: null, from: null, left: null, u: jcMcoUid(key) };
 }
 /* did somebody else sign in on this page than the one it opened with? (Sign In showed there because Commons couldn't be
-   reached, or the sign-in had ended) */
+   reached, or the sign-in had ended). No note any more: another tab's person took the device over meanwhile; then it is
+   anyone but the one this page opened with, whose own sign-in must not come back */
 function jcMcoOther(){
-  if (JC_MCO.mode || !jcMcoHere()) return false;
-  var r = jcMcoRead(), u = jcMcoUid(JC_MCO.key);
-  return !!u && u !== (JC_MCO.key === JC_MCO_KEY ? r.main && r.main.u : r.alt[JC_MCO.c]);
+  var here = jcMcoHere(), r = jcMcoRead(), u = JC_MCO.mode ? null : jcMcoUid(JC_MCO.key);
+  if (!u) return false;
+  if (!here) return JC_MCO.key !== JC_MCO_KEY && u !== JC_MCO.u;
+  return u !== (JC_MCO.key === JC_MCO_KEY ? r.main && r.main.u : r.alt[JC_MCO.c]);
 }
-/* somebody who isn't a super admin signed in or signed up here: only their own sign-in stays, under the usual name.
+/* somebody who isn't a super admin (or is, on a device another tab's person took over) signed in or signed up here: only their own sign-in stays, under the usual name.
    What is stored changes at once; resolves when the other sign-ins and their notifications are ended (jcMcoEnd) */
 function jcMcoTakeOver(){
   var raw = JC_MCO.mode === "left" ? jcMcoMem : jcMcoOther() ? jcMcoRaw(JC_MCO.key) : null;
   if (raw === null) return Promise.resolve();
-  var gone = jcMcoTokens();
+  var gone = jcMcoStored();
   jcMcoDropOthers();
   jcMcoForget(JC_MCO_KEY);
   jcMcoDel("jc_active_day");
@@ -391,20 +406,23 @@ function jcMcoSeen(me){
     return jcMcoRefuse(c && c !== JC_MCO.add ? "MCO_ELSEWHERE" : "MCO_NOT_SUPER");
   });
   if (JC_MCO.mode === "left" || jcMcoOther()) {
-    if (owner) { jcMcoStore(c); return me; }
+    if (owner && jcMcoRead()) { jcMcoStore(c); return me; }
     return jcMcoTakeOver().then(function(){ return me; });
   }
   if (JC_MCO.key !== JC_MCO_KEY && (!owner || c !== JC_MCO.c)) return jcMcoEndSecond();
   if (owner && jcMcoHere()) return me;
-  var gone = jcMcoTokens(), own = jcMcoToken(jcMcoRaw(JC_MCO_KEY));
+  var gone = jcMcoStored(), own = jcMcoToken(jcMcoRaw(JC_MCO_KEY));
   JC_MCO.c = null;
   return jcMcoDropOthers() ? jcMcoEnd(gone, own, true).then(function(){ return me; }) : me;
 }
-/* the same for "not a member": certainly not a super admin. "Not signed in": the account is gone. Any other failure says
-   nothing about who this is; if it is somebody else than before, the next tab must not open the super admin's other one */
+/* the same for "not a member": certainly not a super admin. Where it is one of his own two sign-ins, that account was
+   deleted or removed from its community: only that one goes (the server says NOT_MEMBER for a deleted account as long as
+   its token works, NOT_SIGNED_IN after). Any other failure says nothing about who this is; if it is somebody else than
+   before, the next tab must not open the super admin's other one */
 function jcMcoUnseen(e){
+  var gone = e.code === "NOT_SIGNED_IN" || (e.code === "NOT_MEMBER" && jcMcoHeld().length > 1);
   if (jcMcoOther()) { if (e.code !== "NOT_MEMBER") { jcMcoLeft(false); throw e; } }
-  else if (e.code === "NOT_SIGNED_IN" && !JC_MCO.mode && jcMcoHere()) { jcMcoForget(JC_MCO.key); return jcMcoGone(null); }
+  else if (gone && !JC_MCO.mode && jcMcoHere()) { jcMcoForget(JC_MCO.key); return jcMcoGone(null); }
   if (e.code !== "NOT_MEMBER") throw e;
   return Promise.resolve(jcMcoSeen(null)).then(function(){ throw e; });
 }
@@ -429,11 +447,11 @@ function jcMcoGone(s){
 function jcMcoEndSecond(){
   var end = Promise.resolve();
   if (jcMcoUid(JC_MCO_KEY)) {
-    var r = jcMcoRead(), own = jcMcoToken(jcMcoRaw(JC_MCO.key));
+    var r = jcMcoRead(), own = jcMcoRaw(JC_MCO.key);
     jcMcoForget(JC_MCO.key);
-    if (r) { delete r.alt[JC_MCO.c]; jcMcoSave(r); }
+    if (r) { delete r.alt[JC_MCO.c]; if (r.last === JC_MCO.c) delete r.last; jcMcoSave(r); }
     jcMcoTab(null);
-    end = jcMcoEnd([own], own, false);
+    end = jcMcoEnd([own], jcMcoToken(own), false);
   } else {
     try { localStorage.setItem(JC_MCO_KEY, localStorage.getItem(JC_MCO.key)); } catch(e){}
     jcMcoDropOthers();

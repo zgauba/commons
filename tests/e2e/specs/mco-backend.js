@@ -17,6 +17,7 @@ function world(over = {}) {
     accounts: { [E2E]: acct("e2e", true), [JUB]: acct("jubail", true), [RES]: acct("jubail", false) },
     acct, names: NAMES, sent: [], logs: [], down: false, refused: [], handlers: {}, newPassword: {}, resetFor: null,
     push: { endpoints: {} },                     // endpoint → the account that holds it
+    idle: [],                                    // accounts whose access token has run out: refused until it is renewed
   };
   w.accounts[RES].scopes = [];
   return Object.assign(w, over);
@@ -31,6 +32,7 @@ const meOf = (w, email) => {
     admin_scopes: a.scopes, admin_events: [], is_owner: a.owner };
 };
 const sessionOf = (w, email) => { const s = session(email); s.user.id = w.accounts[email].id; return s; };
+const renewed = (s) => Object.assign(s, { access_token: s.access_token.replace(/[^.]*$/, "renewed") });
 
 // answers one tab; call it for each tab of the context
 async function serve(page, w) {
@@ -67,13 +69,15 @@ async function answer(page, w) {
     if (w.handlers[name]) return say(await w.handlers[name](req.postDataJSON() || {}, who));
     if (name === "token" && /grant_type=refresh_token/.test(req.url())) {
       const e = req.postDataJSON().refresh_token.replace(/^rt-/, "");
+      if (w.down === "renewal hangs") return;
       if (w.down === "renewal") return say({ status: 503, body: { message: "upstream unavailable" } });
-      return say(w.refused.includes(e) ? { status: 400, body: { code: "refresh_token_not_found", error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" } } : ok(sessionOf(w, e)));
+      return say(w.refused.includes(e) ? { status: 400, body: { code: "refresh_token_not_found", error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" } } : ok(renewed(sessionOf(w, e))));
     }
     if (name === "token" && /grant_type=pkce/.test(req.url())) return say(ok(sessionOf(w, w.resetFor)));
     if (name === "user" && req.method() === "PUT") { w.newPassword[who] = req.postDataJSON().password; return say(ok(sessionOf(w, who).user)); }
     const a = who && w.accounts[who], body = req.method() === "POST" && req.postData() ? req.postDataJSON() : {};
-    if (who && (!a || a.deleted)) return say(raise("NOT_SIGNED_IN"));
+    if (w.idle.includes(who) && !/\.renewed$/.test(req.headers()["authorization"])) return say({ status: 401, body: { code: "PGRST303", message: "JWT expired" } });
+    if (who && (!a || a.deleted)) return say(raise("NOT_MEMBER"));      // a deleted account's token still works for a while: jc_me() finds a user, but no membership
     if (name === "jc_me_get") return say(!who ? raise("NOT_SIGNED_IN") : !a.community ? raise("NOT_MEMBER") : ok(meOf(w, who)));
     if (name === "jc_join_v2") { a.community = body.p_community; return say(ok(meOf(w, who))); }
     if (name === "jc_display_name_set") { a.name = body.p_name; return say(ok(meOf(w, who))); }
