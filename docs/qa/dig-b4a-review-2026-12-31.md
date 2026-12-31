@@ -1,25 +1,26 @@
 # DIG-b4a review: deletions, the daily check, one start at a time
 
-Contract: `docs/plans/DIG-b4-contract.md`, rows 1 to 13 and 28. Tier: data. Built 2026-12-31, reviewed the same day at `79081779`, then corrected. **Nothing is live, no key exists, no email or notification was sent.** Three reviews and what became of each finding: below. **Open: the database reviewer's second look at the corrections.**
+Contract: `docs/plans/DIG-b4-contract.md`, rows 1 to 13 and 28. Tier: data. Built 2026-12-31, reviewed the same day at `79081779`, then corrected; looked at again at `8c0cb213`, then a last small round. **Nothing is live, no key exists, no email or notification was sent.** Three reviews and what became of each finding: below. **The last round itself hasn't been reviewed.**
 
-## Builder's own checks, after the corrections
+## Builder's own checks, after the last round
 | What | Result |
 |---|---|
-| Rehearsal on the copy, `20261231110000` under test | `REHEARSAL PASS`, **9,215 checks** in 93 files: 8,987 before and 228 more. (9,257 before the reviews: 42 fewer in all, because repeated ones were taken out and new ones added) |
+| Rehearsal on the copy, `20261231110000` under test | `REHEARSAL PASS`, **9,239 checks** in 93 files: 8,987 before and 252 more. `MIN_CHECKS` is still 9,215 and is counted again on the new `main`, after SMF |
 | `tests/email/` | 70 of 70 (57 before b4a) |
 | `tests/push/` | 25 of 25 (24 before) |
 | Type check, strict | No errors |
-| Undo, with a lease, the check's times, a contact, an open run and four alarms in place | Same structure as before, 2,442 lines, no difference. `check` and `twice` alarms gone, the others, the contact and the run kept. Afterwards `main`'s own suite passes: 8,987 checks |
-| What the migration changes | Structure compared before and after: 12 functions, 7 columns and 1 rule new; 5 functions and 1 rule changed; nothing else. No grant changed on anything that existed, no job |
+| Undo, with a lease, the check's times, a contact, strangers left, a refusal, an open run and five alarms in place | Same structure as before, 2,442 lines, no difference. `check`, `twice` and `strangers` alarms gone, the others, the contact and the run kept. Afterwards `main`'s own suite passes: 8,987 checks |
+| What the migration changes | Structure compared before and after: 12 functions, 9 columns and 1 rule new; 6 functions and 1 rule changed; nothing else. No grant changed on anything that existed, no job |
 
 ## Planted faults
-Each was put into a copy of the code, one at a time, and the tests had to fail. All but those for `push.ts` were run again after the corrections.
+Each was put into a copy of the code, one at a time, and the tests had to fail. All but those for `push.ts` were run again after the first corrections; for the last round only the new ones in the last line.
 
 | Where | Planted | Found |
 |---|---|---|
 | Migration, against `s93` (and `00_grants`) | 61, 18 of them for the corrections | All in the end. **Two weren't at first:** a reader confirmed anew without having turned off, whose old contact carries the mark (K74 added), and "last shown" noted on contacts that are wanted (K54 added) |
 | `resend.ts`, `contacts.ts`, `codes.ts`, against `tests/email/` | 47, 13 of them for the corrections | All in the end. **One wasn't at first:** asking for the lease again after a lost answer (a case added to row 3) |
-| `push.ts`, against `tests/push/`, before the reviews; unchanged since | 4 | 4 |
+| `push.ts`, against `tests/push/`, before the reviews | 4 | 4 |
+| Last round: the migration (13), the restore SQL (1), `contacts.ts` (3) | 17 | 17. One, the alarm losing its reason, is found by `s92` J140, not by `s93` |
 
 A fault caught only by reading the source: the lock in `jc_digest_work_take` (K28). Two real sessions at once weren't tried, as the contract says.
 
@@ -86,5 +87,20 @@ Found nothing: who can start the functions, where the key goes, sending by accid
 
 `CODE-REVIEW: critical=0 high=0 head=79081779c9ffd7aba681481804fa82f0285b1721`
 
-### After the corrections
-The database reviewer's second look: open.
+## Second look, at `8c0cb213`
+**Database: READY. 0 critical, 0 high, 1 medium, 2 low.** One rehearsal of its own on the copy. All earlier findings fixed; L6 stays noted.
+**Security: PASS. 0 critical, 0 high, 1 medium, 2 low, 2 for information.** M1, M2 and L1 closed.
+
+| # | Finding | What became of it |
+|---|---|---|
+| Medium, both (database N1, tried on the copy) | Restore step 5 clears the confirmation but not `turned_on_at`, so the next nightly clean-up drops every reader who turned on over 7 days ago | **Fixed.** `turned_on_at = now()` in step 5, and the text says they have 7 days. `s93` K121 to K124 take readers of 30 days and run the clean-up in between; it fails without the line |
+| Database N2, low (tried on the copy) | The hourly pace went by the first reason under a hold: after "too many contacts" a revoked key was tried every minute, and the other way round deletions were slowed. After a repaired key it stayed slow until the hold was lifted | **Fixed.** `jc_digest_watch.refused_why` holds why the **last** start was refused. The next start that takes work clears it, and a refusal sets it again. The alarm keeps the first reason, and there is still only one. K17 with both orders, K18 |
+| Security L-a, low | Brake on, every community off, known contacts deleted: the check switches itself off, the alarm stops, strangers stay at Resend | **Fixed.** The check notes how many it left (`strangers_left`) and stays on until that is 0. K79. A word of its own, `strangers`, instead of `count`, which only said "nothing was sent" |
+| Security L-b, low | For b4b: a run that leaves over 20 strangers would read `to_delete` 0 and finish | **Written into row 21, with a test;** row 28 and the go-live file point to it |
+| Database N3, low | For b4b: `to_delete` counts any unwanted contact the full list shows, so one that can never be deleted could keep a run open for good | **Written into row 21, with a test.** b4b decides how |
+| Database L6, low | Idle cost with a key | **Written into row 22** |
+| Security, information | Contract row 7 still said "only if the contact is the wanted one" | **Row 7 corrected,** Re-agreed 8 |
+| Security, information | An unsubscribed mark now also removes the settings of a **paused** reader, with the record that they reported spam | **Meant so.** It is their own wish. To get the digest again they need a new code. What Commons counts as spam reports (32 days) isn't touched |
+
+### Still open
+The last round hasn't been reviewed. Whoever looks: the pace (`digest_wake`, `jc_digest_work_take`, `jc_digest_refused`), `strangers_left`, and the new word in `push.ts`.

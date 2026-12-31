@@ -18,7 +18,7 @@
 > **Closeout DIG-b4a, ⟨date⟩, only what its live apply re-read**: **⟨107⟩ migrations = ⟨107⟩ files**, live = the copy (⟨n⟩ items, ⟨n⟩ known differences, 0 unexplained), SQL suite **9215 checks** on the copy, service_role +⟨7⟩, signed in and anon unchanged, **20 cron jobs**. Before:
 
 **Line 54, migrations.** Put in front of "**106 migrations applied = 106 files**", which becomes "**Before it, 106 = 106**":
-> **⟨107⟩ migrations applied = ⟨107⟩ files** (⟨date⟩: + `20261231110000 digb4_sender` (DIG-b4a), server key only: `jc_digest_work_take()`, `jc_digest_work_done(uuid)`, `jc_digest_run_open(bigint)`, `jc_digest_alarm(text)`, `jc_digest_checked(timestamptz, text[])`, `jc_digest_unsubscribed(text[])`, `jc_digest_strangers(text[])`; new columns on `jc_digest_watch` (lease, daily check) and `jc_digest_contacts.seen_at`; two more kinds of alarm, `check` and `twice`; new bodies for `jc_private.digest_wake`, `digest_minute`, `digest_let_in`, `jc_digest_contacts_seen` and `jc_digest_get` ("queued" also at 950 places); undo in `tests/sql/rollback/`).
+> **⟨107⟩ migrations applied = ⟨107⟩ files** (⟨date⟩: + `20261231110000 digb4_sender` (DIG-b4a), server key only: `jc_digest_work_take()`, `jc_digest_work_done(uuid)`, `jc_digest_run_open(bigint)`, `jc_digest_alarm(text)`, `jc_digest_checked(timestamptz, text[], int)`, `jc_digest_unsubscribed(text[])`, `jc_digest_strangers(text[])`; new columns on `jc_digest_watch` (lease, daily check, last refusal) and `jc_digest_contacts.seen_at`; three more kinds of alarm, `check`, `twice` and `strangers`; new bodies for `jc_private.digest_wake`, `digest_minute`, `digest_let_in`, `jc_digest_contacts_seen`, `jc_digest_refused` and `jc_digest_get` ("queued" also at 950 places); undo in `tests/sql/rollback/`).
 
 **Line 121, jobs.**
 - Before: `(calls the function only when a code is waiting and the key is in Vault)`
@@ -26,7 +26,7 @@
 
 **Line 122, `jc-push-send`.**
 - Before: `version 8, ACTIVE, deployed and re-read 2026-12-30: + the owner's digest alarms (DIG-b3)`
-- After: `version ⟨9⟩, ACTIVE, deployed and re-read ⟨date⟩: + two alarms, for the daily check and for a double send (DIG-b4a); before, + the owner's digest alarms (DIG-b3)`
+- After: `version ⟨9⟩, ACTIVE, deployed and re-read ⟨date⟩: + three alarms, for the daily check, a double send and unknown contacts (DIG-b4a); before, + the owner's digest alarms (DIG-b3)`
 
 **Line 126, `jc-email-send`.** The line from "emails the 6-digit" on:
 - After b4a: `emails the 6-digit digest code (DIG-b3), deletes contacts at Resend and compares its list with ours once a day (DIG-b4a); the morning's run comes with DIG-b4b. One start at a time, by a lease of 3 minutes in the database. Same nonce gate as jc-push-send (job email_send). Reads Resend's key through jc_digest_key(); **until DIG-b5 there is no key in Vault, so nothing calls it and it can send nothing.** Logs no code, address or key.` Version ⟨2⟩, ⟨date⟩.

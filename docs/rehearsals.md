@@ -104,17 +104,18 @@ A backup brings back readers who have turned the digest off since, and nobody ca
    ```sql
    select public.jc_digest_event('<address>', 'unsubscribed', now());   -- true = turned off; false = nobody has the digest on at this address
    ```
-5. **Every other reader confirms again.** Their choices stay; they get nothing until they have typed in a new code:
+5. **Every other reader confirms again.** They get nothing until they have typed in a new code. **Their choices stay for 7 days from this moment;** whoever hasn't confirmed by then is dropped by the nightly clean-up, as anyone who never confirmed, and has to choose again:
    ```sql
-   update public.jc_digest_prefs set confirmed_at = null, confirmed_fp = null, let_in_at = null, let_in_how = null,
+   update public.jc_digest_prefs set turned_on_at = now(), confirmed_at = null, confirmed_fp = null, let_in_at = null, let_in_how = null,
      code_hash = null, code_fp = null, code_at = null, code_tries = 0,
      code_ask_id = null, code_ask_state = null, code_ask_at = null, code_ask_due = null, code_ask_moved = null where true;
    ```
+   Nothing tells them by itself, so tell them. A code can only be sent once step 7 is done. If that takes days, start the 7 days again: `update public.jc_digest_prefs set turned_on_at = now() where confirmed_at is null;`
 6. **Read it back:** `select count(*) from public.jc_digest_prefs where confirmed_at is not null;` is 0. Every contact Commons has is now one to delete.
 7. **A new key, and compare**, still held. First Zeeshan looks at Resend's contact list once more: only the digest's own contacts may be there, and step 4 is done for all of them. Zeeshan makes the key, it goes into Vault under the same name, then `select jc_private.digest_check_now();`
    - **`true`:** it runs within a minute. `select checked_at, check_done_at from public.jc_digest_watch;` are a moment ago when it has worked. Contacts are deleted 100 at a time, one start a minute.
-   - **`false`:** the daily check is off by design, because no community is on and Commons has no contact. It does **not** mean that Resend is empty: contacts there stay until a community is on. Delete them by hand in Resend's dashboard.
-   - **The alarm "the lists didn't match":** Resend has more than 20 contacts Commons doesn't know, and more of them than of those it knows. Then none of them is put on the list to delete. After a restore of an old backup that is to be expected; look at them, and delete them by hand.
+   - **`false`:** the daily check is off by design, because no community is on, Commons has no contact, and the last check left no strangers. It does **not** mean that Resend is empty: contacts there stay until a community is on. Delete them by hand in Resend's dashboard.
+   - **The alarm "Resend has many contacts we don't know, none was deleted":** more than 20, and more than those it knows. **They are still at Resend, with their addresses.** The check stays on until none is left over. After a restore of an old backup that is to be expected; look at them, and delete them by hand.
 8. **Only then lift the hold**, with Zeeshan's yes: `select jc_private.digest_resume();` Whoever has confirmed again by then gets the next digest.
 
 The SQL of steps 3 and 5 is run on the copy with every rehearsal (`s93`, K120 to K124), word for word.

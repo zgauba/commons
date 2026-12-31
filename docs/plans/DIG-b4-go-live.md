@@ -6,7 +6,7 @@ Contract: `docs/plans/DIG-b4-contract.md`. This is **b4a**, rows 25 and 26. b4b 
 | # | Step | Closes |
 |---|---|---|
 | 1 | Check that live is as expected; stop if an untold alarm is waiting | rows 25, 26, before |
-| 2 | `jc-push-send` version 9, `verify_jwt` off | it must know `check` and `twice` before the database can write them |
+| 2 | `jc-push-send` version 9, `verify_jwt` off | it must know `check`, `twice` and `strangers` before the database can write them |
 | 3 | Migration | |
 | 4 | `jc-email-send` version 2, `verify_jwt` off | the old one works with the new database: it only sends codes |
 | 5 | Refusals, live compared again, one canary run | row 25 |
@@ -80,7 +80,7 @@ Then Supabase's advisors: no new kind of warning.
 live "select (select count(*) from cron.job_run_details d join cron.job j using (jobid) where j.jobname = 'jc-email-send' and d.start_time > now() - interval '10 minutes') runs,
   (select count(*) from cron.job_run_details d join cron.job j using (jobid) where j.jobname = 'jc-email-send' and d.start_time > now() - interval '10 minutes' and d.status <> 'succeeded') failed,
   (select woke_at from jc_digest_watch) called_last, (select lease from jc_digest_watch) lease, (select check_since from jc_digest_watch) check_since,
-  (select count(*) from jc_digest_alarms where what in ('check', 'twice')) new_alarms, (select count(*) from jc_push_queue where kind = 'digest_alarm') told"
+  (select count(*) from jc_digest_alarms where what in ('check', 'twice', 'strangers')) new_alarms, (select count(*) from jc_push_queue where kind = 'digest_alarm') told"
 ```
 Expected: 9 to 11 runs, 0 failed, `called_last`, `lease` and `check_since` empty, 0 new alarms, 0 told. **`called_last` empty is the proof of 0 web calls:** the only function that calls writes that time first.
 
@@ -97,8 +97,8 @@ If none has come by the time everything else is done, the merge doesn't wait: st
 | The server key was changed, a backup was restored, or somebody worked at Resend by hand: compare the lists now, not tomorrow | `select jc_private.digest_check_now();` `true` = it runs within a minute, if the key is in Vault; `false` = the daily check is off by design (no community on, no contacts) |
 | Did it work? | `select checked_at, check_tried_at, lease_until from jc_digest_watch;` `checked_at` is a moment ago. `check_tried_at` later than it = it broke off, and is tried again after an hour |
 
-| **Resend refused us** (alarm `refused`). While that isn't lifted, deletions and the check are tried once an hour, not every minute. "Too many contacts" is the exception: deleting is the cure | Once the cause is gone: `select jc_private.digest_resume();`, with Zeeshan's yes, or only `select jc_private.digest_check_now();`, which tries at once and leaves the hold |
-| **The alarm `count`,** "the lists didn't match, nothing was sent", without a morning's run that day: Resend has more than 20 contacts Commons doesn't know, and more of them than of those it knows. None of them was deleted | Look at Resend's contact list with Zeeshan. Another account's key, or contacts of something else: take the key out. Really left over from the digest: delete them there by hand |
+| **Resend refused us** (alarm `refused`). As long as the last start was refused and the hold isn't lifted, deletions and the check are tried once an hour, not every minute. The first start that isn't refused brings back the usual pace. "Too many contacts" is the exception: deleting is the cure. The alarm shows the first reason under that hold; the last one is in `select refused_why from jc_digest_watch;` | Once the cause is gone: `select jc_private.digest_resume();`, with Zeeshan's yes, or only `select jc_private.digest_check_now();`, which tries at once and leaves the hold |
+| **The alarm `strangers`,** "Resend has many contacts we don't know, none was deleted": more than 20, and more than those Commons knows. **They are still at Resend, with their addresses and any text on them.** The check stays on and says so about once a day until they are gone, also with every community off. `select strangers_left from jc_digest_watch;` says how many | Look at Resend's contact list with Zeeshan. Another account's key, or contacts of something else: take the key out. Really left over from the digest: delete them there by hand, then `select jc_private.digest_check_now();`. Do it before the key goes out for good: without a key nothing looks any more, and after 3 days `check` says so once |
 
 ## For b5: before the key goes in
 **Zeeshan looks at the contact list at Resend** (dashboard, Audience), and Claude waits for their answer. **This account's contacts are the digest's own, and nothing else's:** from then on the daily check deletes every contact Commons doesn't know, 100 a start, and its "unsubscribed" mark with it.
@@ -115,7 +115,7 @@ OLD=$(mktemp -d) && for f in jc-push-send/index.ts jc-push-send/push.ts jc-email
 ```
 **Fastest, from b5 on:** take the key out of Vault. From the next minute nothing is called: `live "delete from vault.secrets where name = 'jc_resend_digest_key'"`.
 
-**Only the push sender is at fault:** deploy it from `$OLD`. The old one would say "There's an update on Commons." for `check` and `twice` and nothing else is lost. Neither can come up while the digest is off.
+**Only the push sender is at fault:** deploy it from `$OLD`. The old one would say "There's an update on Commons." for `check`, `twice` and `strangers`, and nothing else is lost. None can come up while the digest is off.
 
 **Everything,** in this order:
 1. Is a run open (`counts`: `runs`)? Hold first, let it empty. In b4a there can be none.
@@ -137,5 +137,7 @@ OLD=$(mktemp -d) && for f in jc-push-send/index.ts jc-push-send/push.ts jc-email
 - A contact's deletion must be reported (`jc_digest_contacts_done`) before a new contact for the same person is saved: Resend may give it the old id again.
 - **K6 begins in b5, before the first real digest:** its first reading (Resend's daily count) is taken just before that email, the second just after. Without the first there is nothing to compare.
 - **The order "deleted, then made"** (row 6) is shown there, in rows 16 and 23: nothing is made at Resend in b4a.
-- **The brake isn't in `jc_digest_contacts_seen`,** but in the daily check, which asks `jc_digest_strangers` first. The run has to decide for itself: it must find its own lost contacts (a few at most), so more than 20 strangers there mean stop and `count`, not delete.
+- **The brake isn't in `jc_digest_contacts_seen`,** but in the daily check, which asks `jc_digest_strangers` first. The run has to decide for itself: it must find its own lost contacts (a few at most), so more than 20 strangers there mean stop and tell, not delete. **They then aren't in `to_delete`, which reads 0: the run must not finish on that** (row 21).
+- **`to_delete` counts every unwanted contact the full list shows,** also one that has nothing to do with this run. If such a one can never be deleted, no run would ever finish. b4b decides how to tell them apart (row 21).
+- **Idle cost:** with a key, `digest_work()` looks at every contact each minute, up to 1,000. Measured with row 22.
 - **Each contact is looked at just before it is deleted,** so a deletion is two calls. 100 take at least 25 seconds.
