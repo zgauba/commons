@@ -133,7 +133,23 @@ test("row 5: an unsubscribe pressed at Resend is passed on before the contact is
   assert.deepEqual([w.db.marked, w.at.contacts.size, r.said], [["c-2"], 0, []]);
   assert.ok(r.order.indexOf("jc_digest_unsubscribed") < r.order.indexOf("DELETE /contacts/c-2"));
   const bad = make(), b = await bad.start({ db: { jc_digest_unsubscribed: () => ({ data: null, error: {} }) } });
-  assert.deepEqual([[...bad.at.contacts.keys()], [...bad.db.unwanted], b.said], [["c-2"], ["c-2"], say("deletions")]);
+  assert.deepEqual([[...bad.at.contacts.keys()], [...bad.db.unwanted], b.said], [["c-2"], ["c-2"], ["jc-email-send: an unsubscribe could not be passed on"]]);
+});
+
+test("row 29: one unsubscribe that can't be passed on doesn't block the others: that contact stays and is reported as failed, the rest and the check go on", async () => {
+  const ids = many(5).map((c) => c.id);
+  for (const bad of [["c-1"], ["c-3"], ["c-5"], ids]) for (const how of [() => ({ data: null, error: {} }), () => { throw new Error("secretly " + ANA.address); }]) {
+    const w = world({ contacts: many(5).map((c) => ({ ...c, unsubscribed: true })), unwanted: ids, check: true }), good = ids.filter((i) => !bad.includes(i));
+    const r = await w.start({ db: { jc_digest_unsubscribed: ({ p_ids }) => (bad.includes(p_ids[0]) ? how() : undefined) } });
+    assert.deepEqual([[...w.at.contacts.keys()], [...w.db.unwanted], w.db.marked, w.db.check, w.db.lease], [bad, bad, good, false, null], bad.join());
+    assert.deepEqual(r.calls.find(([fn]) => fn === "jc_digest_contacts_done")[1].p_results, ids.map((id) => ({ id, result: bad.includes(id) ? "failed" : "deleted" })));
+    assert.ok([...w.at.contacts.values()].every((c) => c.unsubscribed), "the mark is still at Resend");
+    assert.deepEqual([r.calls.filter(([fn, a]) => fn === "jc_digest_unsubscribed" && a.p_ids[0] === bad[0]).length, r.answer.work.deleted, r.said.length, r.web.some((x) => x.method === "DELETE" && x.url.endsWith(bad[0]))], [2, good.length, bad.length, false]);
+    w.db.failed.clear(); await w.start(); assert.equal(w.at.contacts.size, 0, "tried again after its ten minutes");
+  }
+  // only that call is passed over: a refusal still ends the start
+  const w = world({ contacts: many(3), unwanted: ids.slice(0, 3) }), r = await w.start({ web: (p) => (p === "/contacts/c-2" ? no(401, "") : undefined) });
+  assert.deepEqual([w.db.refused, w.db.unwanted.size, r.web.length], [["key"], 2, 3]);
 });
 
 test("row 7: far more strangers than Commons knows: none is deleted and the owner is told; a few lost ones are cleaned up", async () => {
