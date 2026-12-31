@@ -28,7 +28,7 @@ Zeeshan's words:
 | 9 | Nothing else changes in the database: all earlier checks pass, live equals the repository before and after, and the undo puts it back exactly. After the apply: the digest on in 0 communities, 0 runs, the hold as it was | `tests/sql/rehearse.sh`; `compare_live.sh` before, after and with the undo; a read-only query | Pass, 2026-12-31: REHEARSAL PASS, 10,088 checks; live comparison 0 unexplained before, with the undo and after; digest on in 0 communities, 0 runs, the hold as it was |
 | 10 | A database review and a security review find nothing critical and nothing high before anything goes live | `docs/qa/dig-c3-review-<date>.md` | Pass, 2026-12-31: 0 critical, 0 high left after round 2 |
 | 11 | Small phones, Arabic, light and dark: nothing cut off, contrast right, every button on one line | Rows added to `theme-screens.js`; pictures at 390, 375 and 320 px | Pass, 2026-12-31: 18 pictures looked at; the `organizer-health` rows pass the contrast and button checks |
-| 12 | **Zeeshan has seen the pictures and said yes before the screen goes live** | Sheets in `docs/qa/dig-c3/`; Zeeshan's word, quoted in the review (HUMAN) | |
+| 12 | **Zeeshan has seen the pictures and said yes before the screen goes live** | Sheets in `docs/qa/dig-c3/`; Zeeshan's word, quoted in the review (HUMAN) | Pass, 2027-01-01: Zeeshan said yes, quoted in the review |
 | 13 | The rest of App Health and the app are as before | GitHub's `e2e` and `e2e-webkit` green on the PR | **Pass**: run 53027589046 on `6a1dcbbf`, all 10 parts |
 
 Decided (Claude): **"last accepted" covers digests and codes, not feedback and alert emails**: those are sent by other jobs, straight from the database, and the question here is whether the digest's sender still works.

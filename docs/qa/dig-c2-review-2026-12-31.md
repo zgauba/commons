@@ -7,7 +7,7 @@ First answer FIX: the draft let nobody switch a section off during sign-up, thou
 
 ## Pictures
 `docs/qa/dig-c2/`: not ticked, ticked, waiting for the code, on; dark in English and Arabic at 390 and 320 px, light at 390, Arabic at 375. Nothing cut off. Worth knowing: ticked, the step is long on an iPhone, because the Add to Home Screen steps stand above the box and the section switches are in it.
-**Zeeshan's word on the pictures: not yet asked (row 9).**
+**Zeeshan, 2027-01-01: "Yes to all six" and "Merge", in answer to the list of the six pull requests that asked for it. The pictures were offered there, not sent along (row 9).**
 
 ## Code review
 First pass, on `a8aebf75`: 0 critical, 1 high, 1 medium, 5 low. Second, on `ac370c73`: 0 critical, 0 high, 0 medium, 1 low. It ran no browser suite.
@@ -42,7 +42,7 @@ The tests for 1, 2, 5 and 6 were run against the code before the fix: all four f
 | 6. On: day, hours, address, Continue; unticking turns it off | FOLLOWED | "c2 rows 4 and 6", "c2 row 6" twice |
 | 7. Notifications and the box don't disturb each other | FOLLOWED | "c2 row 7", three tests |
 | 8. Small phones, Arabic, light and dark | FOLLOWED | Four rows in `theme-screens.js`; the sheets |
-| 9. Zeeshan's yes to the pictures | WAITS | |
+| 9. Zeeshan's yes to the pictures | FOLLOWED | Zeeshan's word above |
 | 10. The rest of sign-up and the app as before | FOLLOWED | GitHub run 53008603081 on `bedca7ef`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
 | Decided: the language is asked here too | FOLLOWED | "c2 rows 2 and 3" |
 

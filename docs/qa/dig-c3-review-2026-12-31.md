@@ -56,7 +56,7 @@ The new tests for 1 to 7 were run against the screen before the fix: they failed
 
 ## Pictures
 `docs/qa/dig-c3/`: everything wrong at once, stopped by hand (as it is today), and App Health with other checks failing; dark in English and Arabic at 390 and 320 px, light at 390, Arabic at 375. Nothing cut off.
-**Zeeshan's word on the pictures: not yet asked (row 12).**
+**Zeeshan, 2027-01-01: "Yes to all six" and "Merge", in answer to the list of the six pull requests that asked for it. The pictures were offered there, not sent along (row 12).**
 
 ## Plan conformance
 | Contract line | FOLLOWED / NOT FOLLOWED | Evidence |
@@ -74,9 +74,11 @@ The new tests for 1 to 7 were run against the screen before the fix: they failed
 | 9. Nothing else changes | FOLLOWED | "Rehearsal and live" above |
 | 10. Reviews before live | FOLLOWED | The two review lines above |
 | 11. Small phones, Arabic, light and dark | FOLLOWED | Two rows in `theme-screens.js`, and App Health's own; the sheets |
-| 12. Zeeshan's yes to the pictures | WAITS | |
+| 12. Zeeshan's yes to the pictures | FOLLOWED | Zeeshan's word above |
 | 13. The rest as before | FOLLOWED | GitHub run 53027589046 on `6a1dcbbf`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
 | Decided: owner only, no switching on from here, blocked by a digest under "came back" | FOLLOWED | N01 to N04; no such button; the words under Blocked addresses |
+
+**Accepted, rows 9 (the live results):** Zeeshan, 2027-01-01: "Yes to all six" and "Merge", in answer to the list of the six pull requests that asked for it.
 
 ## Evaluator
 ### Evaluator — DIG-c3, round 2 (final), 2027-01-01, HEAD aaae5636, contract 5dc54dc2
