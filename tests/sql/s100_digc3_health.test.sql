@@ -18,6 +18,9 @@ begin
     $f$create function @red() returns text language sql as $b$ select coalesce(v ->> 'raised', v ->> 'red') from (select @own('jc_digest_health()') as v) x $b$ $f$,
     $f$create function @ids(v jsonb) returns text language sql as $b$ select coalesce('{' || string_agg(x ->> 'id', ',') || '}', '{}') from jsonb_array_elements(v -> 'alarms') x $b$ $f$,
     $f$create function @log() returns text language sql as $b$ select coalesce(string_agg(action || ' ' || target::text, ', ' order by id), '-') from jc_admin_log where actor = @u(1) $b$ $f$,
+    -- a function's text without its comments, its texts and whatever is in brackets: a where in a subquery is not the update's own
+    $f$create function @bare(p text) returns text language plpgsql immutable as $b$ declare v text := regexp_replace(regexp_replace(p, '--[^\n]*', '', 'g'), '''[^'']*''', '''''', 'g'); w text; begin
+         loop w := regexp_replace(v, '\([^()]*\)', ' ', 'g'); exit when w = v; v := w; end loop; return v; end $b$ $f$,
     -- a quiet morning: no hold, nothing unread, the watch alive
     $f$create function @quiet() returns void language sql as $b$ delete from jc_digest_alarms where true; delete from jc_digest_runs where true; delete from jc_digest_mail_events where true; delete from jc_digest_counts where true;
          update jc_digest_watch set ran_at = now(), day = null, ours = 0, theirs = 0, codes_from = null, accepted_at = null $b$ $f$
@@ -49,8 +52,10 @@ begin
 
   -- Supabase refuses these when the app or a job calls through its API; the copy doesn't (docs/rehearsals.md)
   perform pg_temp.s100_t('N08 no update or delete without a where in anything the API can reach, nor in what those call', (select string_agg(p.proname || ': ' || left(m[1], 60), ', ')
-    from pg_proc p cross join lateral regexp_matches(regexp_replace(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '''[^'']*''', '''''', 'g'), '((?:\mupdate\s+(?:public\.)?jc_\w+(?:\s+(?:as\s+)?\w+)?\s+set\M|\mdelete\s+from\s+(?:public\.)?jc_\w+)[^;]*)', 'gi') m
+    from pg_proc p cross join lateral regexp_matches(pg_temp.s100_bare(p.prosrc), '((?:\mupdate\s+(?:public\.)?jc_\w+(?:\s+(?:as\s+)?\w+)?\s+set\M|\mdelete\s+from\s+(?:public\.)?jc_\w+)[^;]*)', 'gi') m
    where p.pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace) and m[1] !~* '\mwhere\M' and p.oid <> 'jc_private.digest_watch()'::regprocedure /* only its schedule calls it */), null);
+
+  perform pg_temp.s100_t('N09 a where inside brackets doesn''t count', pg_temp.s100_bare('update jc_x set a = (select b from y where f(c) = 1); -- where'), 'update jc_x set a =  ; ');
 
   -- ================= row 15: quiet, and the digest on nowhere =================
   v := pg_temp.s100_own('jc_digest_health()');
