@@ -1,5 +1,5 @@
 # SMF: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: written up 2026-12-31. **The two protected files (`api.js`, `strings.js`) are applied in a commit of their own, `717f7f0e`, on `fix/smf-small-fixes`, for Zeeshan to review in the pull request.** `design.md` is applied with them; the `architecture.md` lines and the ROADMAP ticks are not.
+Status: written up 2026-12-31. **The two protected files (`api.js`, `strings.js`) are applied in a commit of their own, `717f7f0e`, on `fix/smf-small-fixes`, for Zeeshan to review in the pull request.** `design.md` is applied with them; the app part's `architecture.md` line and ROADMAP ticks are applied on the branch shared with RB3-j; those of the database part are not.
 
 Two things differ from the table below, both narrower:
 - The community handed over by the app counts **only on Help pages**, not for the whole tab. Otherwise someone who goes on from Help to sign in in Safari could be kept on the wrong community.
