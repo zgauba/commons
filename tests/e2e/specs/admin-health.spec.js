@@ -476,11 +476,23 @@ for (const [name, over, says] of [
   await expect(page.locator("#dghNumbers li").nth(5)).toHaveText(/^[^.]+\.[^.]+\.[^.]+\.$/);                 // one sentence about it, not two
 });
 
-test("DIG-c3: codes again during a stop by Commons doesn't say they go out", async ({ page }) => {
-  await openHealth(page, { dig: digestHealth(Object.assign({}, ON, { hold: { id: 7, by_hand: false, at: DAY }, red: ["hold", "codes"], alarms: [alarm(7, "reports")], codes: { today: 1, resend_today: 1, full: false, over: "codes" } })) });
+for (const [name, over, says] of [
+  ["during a stop by Commons", { hold: { id: 7, by_hand: false, at: DAY }, red: ["hold", "codes"], alarms: [alarm(7, "reports")], codes: { today: 1, resend_today: 1, full: false, over: "codes" } }, "Done. Codes go out once you resume sending."],
+  ["on a full day", { red: ["codes"], codes: { today: 70, resend_today: 70, full: true, over: "codes" } }, "Done. Codes go out again from tomorrow."],
+]) test("DIG-c3: codes again doesn't say they go out when they don't: " + name, async ({ page }) => {
+  await openHealth(page, { dig: digestHealth(Object.assign({}, ON, over)) });
   asks(page);
   await page.locator("#dghCodes").click();
-  await expect(page.locator("#msg")).toHaveText("Done. Codes go out once you resume sending.");
+  await expect(page.locator("#msg")).toHaveText(says);
+});
+
+test("DIG-c3: a stop that fails after they left App Health is said by name", async ({ page }) => {
+  let go; const held = new Promise((r) => { go = r; });
+  await openHealth(page, { dig: digestHealth(ON), rpc: { jc_digest_pause: async () => { await held; return raise("UNKNOWN"); } } });
+  asks(page);
+  await page.locator("#dghStop").click(); await page.locator("#jcBackBtn").click();
+  await expect(page.locator("#healthOpen")).toBeVisible(); go();
+  await expect(page.locator("#msg")).toHaveText("The change to the email digest may not have worked. Check it in App Health.");
 });
 
 test("DIG-c3: the question leads with why it stopped, and has no empty list; codes again is refused when something new came in", async ({ page }) => {

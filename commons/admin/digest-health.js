@@ -83,6 +83,8 @@ function dghDo(ask, fn, args, done){
     return rpc("jc_digest_health").then(function(d){ h.dig = { d: d }; }, function(){ h.dig = { d: null }; }).then(function(){
       resolving = false; return draw();
     }).then(function(){                                            /* after the reading, or it would wipe the message */
+      if (current === "lock") return;
+      if (current !== "health") return jcSay("err", jcT("adm_dg_away"));      /* they went on: it names what failed */
       if (err && err.code === "CHANGED") jcSay("err", jcT("adm_dg_changed")); else fail(err || { code: "UNKNOWN" });
     });
   });
@@ -96,7 +98,7 @@ function dghWire(){
   function why(key){ return jcT(key) + (list.length ? "\n\n" + jcT("adm_dg_open") + "\n" + list.slice(0, 8).map(function(a){ return "\u2022 " + dghAlarm(a); }).join("\n") + (ids.length > 8 ? "\n" + jcFmt("adm_dg_more", { n: ids.length - 8 }) : "") : ""); }
   on("dghStop", function(){ dghDo(jcT("adm_dg_stop_q"), "jc_digest_pause", {}, "adm_dg_stopped"); });
   on("dghResume", function(){ dghDo(why("adm_dg_resume_q"), "jc_digest_resume", { p_hold: d.hold.id, p_seen: ids }, "adm_dg_resumed"); });
-  on("dghCodes", function(){ dghDo(why("adm_dg_codes_q"), "jc_digest_codes_resume", { p_seen: ids }, function(x){ return dghOwnHold(x) ? "adm_dg_codes_gone_hold" : "adm_dg_codes_gone"; }); });
+  on("dghCodes", function(){ dghDo(why("adm_dg_codes_q"), "jc_digest_codes_resume", { p_seen: ids }, function(x){ return dghOwnHold(x) ? "adm_dg_codes_gone_hold" : x.codes.full ? "adm_dg_codes_gone_full" : "adm_dg_codes_gone"; }); });
   on("dghSeen", function(){ dghDo(jcT("adm_dg_seen_q"), "jc_digest_alarms_seen", { p_seen: ids }, "adm_dg_seen_done"); });
 }
 Object.assign(LOG_KEYS, { digest_pause: "y", digest_resume: "y", digest_codes_resume: "y" });
