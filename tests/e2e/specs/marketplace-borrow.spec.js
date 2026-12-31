@@ -4,6 +4,7 @@ const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, raise } = require("./stub");
 const { signIn } = require("./backends");
+const placeholder = require("./placeholder");
 const { marketBackend: backend, mkId: ID, MK_NOW: NOW, mkIso: iso, MK_V40: V40 } = require("./market-backend");
 
 test.use({ timezoneId: "Asia/Dubai" });
@@ -36,7 +37,7 @@ async function open(page, b, opts = {}) {
   await page.addInitScript(() => {
     window.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[target="_blank"]'); if (a) e.preventDefault(); }, true);
   });
-  const stub = await stubBackend(page, { rpc: b.rpc });
+  const stub = await stubBackend(page, { rpc: b.rpc, storage: opts.storage });
   await signIn(page);
   if (opts.hub) return stub;
   await page.goto("marketplace/" + (opts.q || ""));
@@ -477,6 +478,17 @@ test("Arabic: Borrow tab, the contact line and the disclosure in Arabic, right t
   await page.locator("#jcBackBtn").click();
   await expect(page.locator('[role="tab"]')).toHaveText(["بيع وشراء", "استعارة", "إعلاناتي"]);
   await expect(page.locator("h1")).toHaveText("استعارة");
+});
+
+// SMF row 11: full screen, the icon of Borrow's own cards (the Marketplace one), never the paw
+test("an item's photo opened full screen, when it can't be loaded, shows the icon its card shows", async ({ page }) => {
+  const b = both({ listings: BORROW.map((l) => Object.assign({ photos: ["jubail/m/" + l.id + "/a.jpg"] }, l)) });
+  await open(page, b, { q: "?tab=borrow", storage: { image: () => null } });
+  const card = await placeholder(page.locator(`[data-open="${ID(11)}"] .ptph`));
+  await page.locator(`[data-open="${ID(11)}"]`).click();
+  await page.locator(".pthero [data-view]").click();
+  expect([card, await placeholder(page.locator("#jcPhotoView .ptph.full"))]).toEqual(["marketplace", "marketplace"]);
+  await shot(page, "photo-borrow");
 });
 
 for (const lang of ["en", "ar"]) {

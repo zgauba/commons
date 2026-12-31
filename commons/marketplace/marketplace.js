@@ -16,6 +16,7 @@
    is on, Mine while either is; the page, the heading and the bar button are named after the area shown. */
 
 JC_PET_PHOTO_TTL = 300; JC_PET_PHOTO_EARLY = 60;          /* pet-photo.js: listing photos, signed for ≤ 5 minutes */
+JC_PET_PHOTO_ICON = "marketplace";                        /* no photo here = this section's icon: cards, pages and the viewer (SMF) */
 
 var params = new URLSearchParams(location.search);
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -95,7 +96,7 @@ function myHomeText(){
   var h = state && state.me && state.me.home;
   return h ? [jcHomeLabel(h), jcVillageName(cfg, h.village)].filter(Boolean).join(" · ") : "";
 }
-function photoHtml(path, size, cls, opt){ return jcPetPhotoHtml({ photo_path: path || null }, size, cls, Object.assign({ icon: "marketplace" }, opt || {})); }
+function photoHtml(path, size, cls, opt){ return jcPetPhotoHtml({ photo_path: path || null }, size, cls, opt); }
 /* the number as the server takes it: international, and never +971 0… (MK-a review) */
 function mkPhone(v){ var p = jcWaPhone(latin(v)); return p && !/^\+9710/.test(p) ? p : null; }
 /* Arabic-Indic and Persian digits typed on an Arabic keyboard → 0–9 (review L4) */

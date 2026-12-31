@@ -329,6 +329,38 @@ test("invite outcomes: over the cap → pending; dead link → explained", async
   await expect(page.locator("#msg")).toHaveText("This invite link isn't valid anymore. Ask for a new one.");
 });
 
+// SMF row 10: "you already belong to a home" can mean the very home they were approved for a moment ago
+for (const lang of ["en", "ar"]) test(`invite outcomes: already in a home (${lang}): approved a moment ago → Household; a home from before → the advice; the account unread → no advice`, async ({ page }) => {
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  const T = S[lang], joined = Object.assign({}, MEMBER, { home: Object.assign({}, HOME_V12, {
+    members: [{ you: false, name: "Sara", joined_at: "x" }, { you: true, name: "a***@example.com", joined_at: "y" }] }) });
+  const hb = homeBackend(MEMBER_NO_HOME);
+  let approved = joined;
+  hb.rpc.jc_invite_accept_v2 = () => { hb.st.me = approved; return raise("ALREADY_HAS_HOME"); };
+  await stubBackend(page, { rpc: hb.rpc });
+  await signIn(page, /\/commons\/home\/$/);
+  const accept = async () => {
+    await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
+    await page.locator("#cnsHome").check();
+    await page.locator("#inviteYes").click();
+  };
+  await accept();
+  await expect(page.locator("#msg")).toHaveText(T.invite_joined.replace("{h}", T.home_villa.replace("{n}", "12")));
+  await expect(page.locator(".members li")).toHaveCount(2);
+  await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
+  expect(new URL(page.url()).search).toBe("?tab=household");
+
+  await accept();                                                          // they have had this home since before the page opened
+  await expect(page.locator("#msg")).toHaveText(T.err_ALREADY_HAS_HOME);
+
+  hb.st.me = MEMBER_NO_HOME;
+  await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
+  await page.locator("#cnsHome").check();
+  await page.route("**/rest/v1/rpc/jc_me_get", (route) => (route.request().method() === "OPTIONS" ? route.fallback() : route.abort("connectionreset")));
+  await page.locator("#inviteYes").click();
+  await expect(page.locator("#msg")).toHaveText(T.err_NETWORK);
+});
+
 test("the Commons home's bar link (#bar), old or new, opens App's Bottom Bar & Start Page screen", async ({ page }) => {
   const hb = homeBackend(MEMBER);
   await stubBackend(page, { rpc: hb.rpc });

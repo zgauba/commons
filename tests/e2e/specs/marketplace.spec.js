@@ -5,6 +5,7 @@ const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, MEMBER_NO_HOME } = require("./stub");
 const { signIn } = require("./backends");
 const { marketBackend: backend, mkId: ID, MK_NOW: NOW } = require("./market-backend");
+const placeholder = require("./placeholder");
 
 test.use({ timezoneId: "Asia/Dubai" });
 
@@ -18,7 +19,7 @@ async function open(page, b, opts = {}) {
   await page.addInitScript(() => {
     window.addEventListener("click", (e) => { const a = e.target.closest && e.target.closest('a[target="_blank"]'); if (a) e.preventDefault(); }, true);
   });
-  const stub = await stubBackend(page, { rpc: b.rpc });
+  const stub = await stubBackend(page, { rpc: b.rpc, storage: opts.storage });
   await signIn(page);
   if (opts.hub) return stub;
   await page.goto("marketplace/" + (opts.q || ""));
@@ -417,6 +418,26 @@ test("Mine: Dismiss an ended card", async ({ page }) => {
   await expect(page.locator("#msg")).toHaveText("Dismissed.");
   expect(lastCall(calls, "jc_market_ended_dismiss").args).toEqual({ p_id: ID(13) });
   await expect(page.locator("#mkCards")).toHaveCount(0);
+});
+
+// SMF row 11: the viewer used to draw the paw
+test("a listing's page: its photo opened full screen shows the section's icon while it loads and when it can't be loaded", async ({ page }) => {
+  let release;
+  const held = new Promise((r) => { release = r; });
+  await open(page, backend(), { storage: {
+    sign: async (bucket, a) => { await held; return { status: 200, body: a.paths.map((p) => ({ path: p, signedURL: "/object/sign/" + bucket + "/" + p + "?token=t", error: null })) }; },
+    image: () => null } });
+  await page.locator(`[data-open="${ID(1)}"]`).click();
+  const hero = page.locator(".pthero .ptph"), full = page.locator("#jcPhotoView .ptph.full");
+  expect(await placeholder(hero)).toBe("marketplace");
+  await page.locator(".pthero [data-view]").click();
+  expect(await placeholder(full), "while it loads").toBe("marketplace");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/photo-buy-sell.png" });
+  const asked = page.waitForResponse((r) => /\/object\/sign\/.+token=/.test(r.url()) && r.status() === 400);
+  release();
+  await asked;
+  await expect(page.locator(".ptph img"), "the photo can't be loaded").toHaveCount(0);
+  expect(await placeholder(full), "not loaded").toBe("marketplace");
 });
 
 test("safe display: HTML in a title or description shows as text and runs nothing; photos signed for ≤ 5 minutes", async ({ page }) => {

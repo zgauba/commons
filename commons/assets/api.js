@@ -29,6 +29,9 @@ function jcCommunity(){
 function jcCommunity(){
   var re = /^[a-z][a-z0-9-]{1,30}$/, q = new URLSearchParams(location.search).get("community");
   q = q && re.test(q) ? q : null;
+  /* SMF: Help opened from the iPhone app shows that app's community; not stored, and only in Help */
+  var app = !q && location.pathname.indexOf("/help/") >= 0 && window.jcFromApp ? jcFromApp(2) : "";
+  if (app) return app;
   try {
     if (q) localStorage.setItem("jc_community", q);
     var s = localStorage.getItem("jc_community");
@@ -532,10 +535,17 @@ document.addEventListener("click", function(e){
      (Zeeshan 2026-12-21, the Activity Playbook method). x-safari-https:// is undocumented (works since iOS 17); no
      fallback timer (iOS doesn't reliably report going to the background, so a fallback opened a second copy). If an
      iOS update breaks it, the tap does nothing: delete this branch and Help opens inside the app again. */
-  if (jcIosSafariHandoff() && /^https?:/.test(a.href)) { e.preventDefault(); jcOpenInSafari("x-safari-" + a.href); return; }
+  if (jcIosSafariHandoff() && /^https?:/.test(a.href)) { e.preventDefault(); jcOpenInSafari("x-safari-" + jcCarry(a.href)); return; }
   a.target = "_blank"; a.rel = "noopener";
 }, true);
 function jcOpenInSafari(url){ location.href = url; }          /* its own function so a test can see the address */
+/* SMF: Safari doesn't share this app's storage, so the look on screen, the language and the community go along in the address
+   (theme.js reads them and takes them out again). Nothing about the person. */
+function jcCarry(href){
+  var u = new URL(href);
+  u.searchParams.set("app", [document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark", jcLang() === "ar" ? "ar" : "en", jcCommunity()].join("."));
+  return u.href;
+}
 function jcIosSafariHandoff(){
   var m = /(?:iPhone|iPad|iPod).*? OS (\d+)_/.exec(navigator.userAgent || "");
   return !!m && parseInt(m[1], 10) >= 17 && jcStandalone();

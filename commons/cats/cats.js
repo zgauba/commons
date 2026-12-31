@@ -818,6 +818,26 @@ el("langBtn").addEventListener("click", function(){
   if (current) show(current);
 });
 
+/* SMF: what this page has loaded is for the person who was signed in when it opened. Someone else on this phone, or signed
+   out, also from another tab: empty it at once and start again. The same person, a renewed sign-in or no network: nothing. */
+var caReader = null;
+function caReaderIs(session){
+  var id = session && session.user ? session.user.id : null;
+  if (!caReader) { caReader = id; return; }
+  if (id === caReader) return;
+  el("view").innerHTML = "";
+  current = null; show = function(){};        /* until the new start, neither the language button nor an answer on its way draws again */
+  jcPvClose();
+  location.reload();
+}
+function caReaderCheck(){
+  jcDb.auth.getSession().then(function(r){ if (!r.error) caReaderIs(r.data.session); }, function(){});
+}
+caReaderCheck();
+jcDb.auth.onAuthStateChange(function(ev, session){ if (session || ev === "SIGNED_OUT") caReaderIs(session); });
+document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") caReaderCheck(); });
+window.addEventListener("pageshow", function(e){ if (e.persisted) caReaderCheck(); });
+
 jcSetLang(jcLang());
 paint();
 jcPageState().then(function(s){
