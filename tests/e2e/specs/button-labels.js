@@ -96,9 +96,9 @@ const HELPERS = [
     from: { 'cut ? text.slice(0, cut) + " " : text': /\bbar\("[^"]*", *([^,]*(?:jcT\([^)]*\))[^,]*),/g },
     none: ["assets/api.js b.dataset.label || b.textContent", 'assets/nav.js "?"', "assets/rich.js b[1]", "events/events.js text"] },   // its own label back; the Help and text-style symbols; Events' "Updated" line, not a button
   { of: ["marketplace/borrow.js .btn"], call: /\bbDateHtml\(/g, label: 1 },
-  { of: ["community/community.js #cmReportSend"], file: "community/community.js", call: /\bformHtml\(/g, label: 1 },     // CMP-c: the Report Status window's two buttons
-  { of: ["community/community.js #cmReportOther"], file: "community/community.js", call: /\bformHtml\(/g, label: 2 },
-  { of: [], file: "community/community.js", call: /\breportBtn\(/g, label: (a) => a[1] || null },                      // "Still Open?", "Drop a Pin"; without one it says Report Status
+  { of: ["community/report.js #cmReportSend"], file: "community/report.js", call: /\bformHtml\(/g, label: 1 },     // CMP-c: the Report Status window's two buttons
+  { of: ["community/report.js #cmReportOther"], file: "community/report.js", call: /\bformHtml\(/g, label: 2 },
+  { of: [], call: /\breportBtn\(/g, label: (a) => a[1] || null },                      // "Still Open?", "Drop a Pin"; without one it says Report Status
 ];
 // the comma-separated parts from i up to the bracket that closes them (or, for a property, up to the end of its value)
 function parts(src, i, prop) {
