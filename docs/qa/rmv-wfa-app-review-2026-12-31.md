@@ -115,3 +115,17 @@ One real bug, one gap in a test, and paperwork in the contracts.
 **The first committed text of `RMV-contract.md` (`e7fbfab8`) was not checked at the time.** An earlier text (`31eef8c9`) had passed a few minutes before. Read afterwards, on 2026-12-31, the checker says it would have passed; it lacked the check that Zeeshan's own row is in `jc_platform_owners`, added before anything went live.
 
 **On top of DIG-b4a** (live since 03:27 UTC, zgauba/commons#283), merged into this branch: no function is changed by both. Rehearsed together: `REHEARSAL PASS`, 9,669 checks in 96 files; `MIN_CHECKS` is raised to that.
+
+## The independent check, round 2 (`d3f27fce`)
+No failing row in the code or the tests. It repeated its own wrong-account steps, for Delete and for Leave This Home: nothing was sent, and the page opened again for the person signed in. Both housemate faults fail `s95` now. Rehearsal 9,669 checks; undo on top of DIG-b4a: 0 lines differ.
+
+It says NOT READY for two reasons:
+- RMV rows 8 and 8b and WFA row 4 are the live step, done after the green GitHub run and before the merge. Their results go into the pull request's text, because a commit here would start the full browser run again.
+- The first committed text of `RMV-contract.md` has no verdict from its own time (see above). Only Zeeshan can accept that.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=d3f27fcec63127c7bb2c7c0cfa0fda867a48ea29 contract=f21b3923
+CODE-REVIEW: critical=0 high=0 head=b9aebd2403693d4e626cfa90a28aa3736dd0cdbf
+
+WFA has the same EVALUATOR line with contract 5ed1fbe7. After the code review only documents changed here, plus the merges of `feat/dig-b4-sender` and `main` and the number in `MIN_CHECKS`.
