@@ -135,7 +135,7 @@ test("row 10: when Resend refuses us it is said why, and no further code goes; a
   const REFUSALS = [
     [400, "validation_error", "API key is invalid", "key"], [401, "missing_api_key", "Missing API key in the authorization header", "key"], [401, "restricted_api_key", "This API key is restricted to only send emails", "key"], [401, "", "", "key"],
     [403, "restricted_api_key", "", "key"], [403, "invalid_permission", "", "key"], [403, "suspended_api_key", "This API key is suspended", "closed"],
-    [403, "validation_error", "Your team has 1200 contacts, above your plan's limit", "limit"], [403, "validation_error", "The news.commons.ae domain is not verified. Please, add and verify your domain", "domain"],
+    [403, "validation_error", "Your team has 1200 contacts, above your plan's limit", "limit"], [403, "validation_error", "You have reached your contacts quota.", "limit"], [403, "validation_error", "The news.commons.ae domain is not verified. Please, add and verify your domain", "domain"],
     [403, "validation_error", "You can only send testing emails to your own email address (x@home.test)", "domain"], [403, "something_new", "", "unknown"], [403, "something_new", "no words we know", "unknown"],
   ];
   for (const [status, name, message, why] of REFUSALS) for (const at of ["look", "send"]) {
@@ -230,6 +230,6 @@ test("row 11: it looks like the digest: every colour in it is one of the digest'
 test("row 17: the function holds no key, takes the exact library version, and imports nothing else", () => {
   const src = (f) => readFileSync(new URL("../../supabase/commons/functions/jc-email-send/" + f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
   const from = (f) => [...src(f).matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([from("index.ts"), from("codes.ts"), from("code-email.ts")], [["npm:@supabase/supabase-js@2.121.0", "./codes.ts"], ["./code-email.ts", "./digest.ts"], ["./digest.ts"]]);
+  assert.deepEqual([from("index.ts"), from("codes.ts"), from("code-email.ts")], [["npm:@supabase/supabase-js@2.121.0", "./codes.ts", "./contacts.ts"], ["./code-email.ts", "./digest.ts", "./resend.ts", "./resend.ts"], ["./digest.ts"]]);
   for (const f of ["index.ts", "codes.ts", "code-email.ts"]) assert.doesNotMatch(src(f), /re_[A-Za-z0-9]{8}|console\.(log|info|warn)/);
 });
