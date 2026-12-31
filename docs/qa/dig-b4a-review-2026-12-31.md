@@ -1,6 +1,6 @@
 # DIG-b4a review: deletions, the daily check, one start at a time
 
-Contract: `docs/plans/DIG-b4-contract.md`, rows 1 to 13 and 28. Tier: data. Built 2026-12-31, reviewed the same day at `79081779`, then corrected; looked at again at `8c0cb213`, then a last small round, read once more at `2cd7974f`. **Nothing of it is live, no key exists, no email or notification was sent.** Three reviews and what became of each finding: below. **All reviews: 0 critical, 0 high.**
+Contract: `docs/plans/DIG-b4-contract.md`, rows 1 to 13 and 28. Tier: data. Built 2026-12-31, reviewed the same day at `79081779`, then corrected; looked at again at `8c0cb213`, then a last small round, read once more at `2cd7974f`. **Live since 2026-12-31, off and on hold:** no key exists, and no digest or code was sent ("Live step" below). Three reviews and what became of each finding: below. **All reviews: 0 critical, 0 high.**
 
 ## Builder's own checks, after the last round
 | What | Result |
@@ -134,7 +134,26 @@ Each was planted again and failed the test named, and so did an email sent in ev
 
 Also: Re-agreed 15 names row 25 (108 migrations), Re-agreed 16 names `jc_digest_refused` for row 13. The go-live file no longer lets the merge go ahead by itself without the notification of row 26: Zeeshan decides.
 
-**Still open:** Zeeshan's word on rows 2, 6, 7, 8, 12 and 13, which are weaker than first agreed (the coordinator is asking); the live rows 25 and 26; the record of the intent check for the contract as first committed, which was corrected and passed before any code.
+**Still open at that point:** Zeeshan's word on rows 2, 6, 7, 8, 12 and 13, which are weaker than first agreed (given since, next section); the live rows 25 and 26 ("Live step"); the record of the intent check for the contract as first committed, which was corrected and passed before any code.
+
+## Zeeshan accepted six changed rows, 2026-12-31
+The coordinator asked: "Do you accept the six changed digest rules, so I can run b4's live step on the live database and its two server functions once the added tests pass?", with a table of rows 2, 6, 7, 8, 12 and 13. Zeeshan answered: **"Accept"**. (Written down here as the coordinator passed it on.)
+
+It covers exactly rows **2, 6, 7, 8, 12 and 13**, and the live step. **It is not the word to merge.** Every other line under "Re-agreed" in the contract stays the coordinator's.
+
+## Live step, 2026-12-31
+Done by the coordinator, after `docs/plans/DIG-b4-go-live.md`; the results are theirs.
+
+| Step | Result |
+|---|---|
+| Before | `COMPARISON PASS` without this migration: 2,442 the same, 26 known, 0 unexplained. 0 communities on, held by `by_hand`, 0 readers, 0 contacts, key 0, 0 runs, 0 untold, 20 jobs, 107 migrations, `called_last` empty |
+| `jc-push-send` | Version 9, 03:27:02 UTC. 403 to a stranger. Read back identical, 2 files |
+| Migration | 03:27:22 UTC, at the first try, from `c7bcc53c`. Its history row is there |
+| `jc-email-send` | Version 2, 03:27:36 UTC. 403 to a stranger. Read back identical, 6 files |
+| After | `COMPARISON PASS`: 2,464 the same, 26 known, 0 unexplained. The same counts, with 108 migrations; `called_last` empty. Security advice: the same size as before the apply, not compared line by line |
+| Canary (row 25) | **Open** |
+| Ten quiet minutes (row 26) | **Open** |
+| First ordinary notification after the deploy (row 26) | **Open** |
 
 ## On top of SMF
 SMF (`20261231120000`) went live on 2026-12-31 before this migration, whose number is lower. Checked, so the number stays:
