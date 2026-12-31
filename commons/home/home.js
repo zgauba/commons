@@ -406,13 +406,14 @@ var VIEWS = {
       obStep("sgn_step", obTotal()) +
       '<p class="sub">' + esc(jcT("ahs_loop_lede") + (covers ? " " + jcT("ahs_loop_covers").replace("{m}", function(){ return covers; }) : "")) + '</p>' +
       '<div class="panel jcstack" id="loop">' +
-        '<p class="help" id="loopWhy">' + esc(jcT("ahs_why")) + '</p>' + body + msgBox() + foot +
+        '<p class="help" id="loopWhy">' + esc(jcT("ahs_why")) + '</p>' + body + msgBox() + digLoopHtml() + foot +   /* DIG-c2 */
       '</div>' + themeHtml();
     themeWire();
     jcInstallWire();
     on("loopOn", doLoopOn);
     on("loopLater", obDone);
     on("loopNext", obDone);
+    digWire(); digLoad();
     if (!loop.watch) { loop.watch = true; jcInstallOnChange(function(){ if (current === "loop" && !loop.busy) show("loop"); }); }
   },
 

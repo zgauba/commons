@@ -5,6 +5,7 @@ const { execFileSync } = require("child_process");
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok } = require("./stub");
 const { signIn } = require("./backends");
+const { signUpToPin, atCommonsHome } = require("./sgn-flow");
 const { digestBackend, RESIDENT, EVERY, MAIL, GOOD } = require("./digest-backend");
 
 const ROOT = path.join(__dirname, "../../..");
@@ -292,4 +293,132 @@ test("turned off on another device: asking for a code says so, and the sentence 
   await page.locator("#digAsk").click();
   await expect(page.locator("#digWhen")).toBeVisible();
   await expect(msg(page)).toHaveText("The digest is off.");
+});
+
+/* ---------- DIG-c2 (docs/plans/DIG-c2-contract.md): the box in sign-up's last step, Stay in the loop ---------- */
+async function signUp(page, o = {}, { lang, dev = {}, rpc = {} } = {}) {
+  const b = digestBackend(o);
+  await signUpToPin(page, { over: Object.assign({}, b.rpc, rpc) }, dev, lang);
+  await expect(page.locator("#loop")).toBeVisible();
+  return b;
+}
+const box = (page) => page.locator("#digBox"), later = (page) => page.locator("#loopLater");
+const reads = (b) => b.calls.every((c) => c[0] === "get");
+
+for (const [name, o] of [["off in the community", { o: { available: false } }], ["unreadable", { rpc: { jc_digest_get: () => ({ status: 500, body: { message: "boom" } }) } }]]) {
+  test(`c2 row 1: the digest is ${name}: the step as today`, async ({ page }) => {
+    const answered = page.waitForResponse(/\/rpc\/jc_digest_get/);
+    await signUp(page, o.o, { rpc: o.rpc });
+    await (await answered).finished();
+    await expect(page.locator("#digSec")).toBeHidden();
+    await expect(page.locator("#loop input")).toHaveCount(0);
+    await expect(later(page)).toHaveText("Later");
+    await later(page).click();
+    await atCommonsHome(page);
+  });
+}
+
+for (const lang of ["en", "ar"]) {
+  test(`c2 rows 2 and 3 (${lang}): not ticked; ticked: Weekly, the app's language, every section, when it comes; nothing asked or saved`, async ({ page }) => {
+    const b = await signUp(page, {}, { lang });
+    await expect(box(page)).not.toBeChecked();
+    await expect(page.locator("#digSec button")).toHaveCount(0);
+    await box(page).check();
+    await expect(box(page)).toBeFocused();
+    await expect(page.locator("#digWhen li")).toHaveText(WHEN[lang]);
+    expect(await pressed(page)).toEqual(["dig-how-weekly", "dig-lang-" + lang]);
+    expect(await names(page)).toEqual(RESIDENT.map((k) => SENDER[lang][k]));
+    expect(await lit(page)).toEqual(RESIDENT);
+    await expect(page.locator("#digLater")).toHaveText(lang === "en" ? "Change it or turn it off any time in My Home → App → Notifications → Email Digest."
+      : "غيّره أو أوقفه في أي وقت من منزلي ← التطبيق ← الإشعارات ← الملخص بالبريد.");
+    for (const k of RESIDENT.slice(1)) await page.locator("#dig-sec-" + k).click();
+    await page.locator("#dig-sec-home").click();
+    await expect(page.locator("#dig-sec-home")).toHaveAttribute("aria-checked", "true");                 // the last one can't
+    await box(page).uncheck();
+    await expect(page.locator("#digSec button")).toHaveCount(0);
+    expect(reads(b)).toBe(true);
+    await later(page).click();
+    await atCommonsHome(page);
+    expect(reads(b)).toBe(true);
+  });
+}
+
+test("c2 rows 4 and 6: Marketplace off, wrong code, right code; then it says when it comes, and Continue; unticking turns it off", async ({ page }) => {
+  const b = await signUp(page);
+  await box(page).check();
+  await page.locator("#dig-sec-marketplace").click();
+  await page.locator("#digAsk").evaluate((x) => { x.click(); x.click(); });
+  await expect(say(page)).toHaveText("We're sending your code. It can take a minute.");
+  expect(b.named("save")).toEqual([{ p_how: "weekly", p_lang: "en", p_unticked: ["marketplace"], p_known: RESIDENT }]);
+  expect(b.named("ask")).toHaveLength(1);
+  await expect(page.locator("#digLater")).toHaveText("No need to wait here: you can type the code later, in My Home → App → Notifications → Email Digest.");
+  b.st.code = { state: "sent" };
+  await expect(say(page)).toHaveText("We've emailed you a code.");
+  await page.locator("#digCode").fill("999999");
+  await page.locator("#digOk").click();
+  await expect(msg(page)).toHaveText("That's not the code. You have 4 tries left.");
+  await page.locator("#digCode").fill(GOOD);
+  await page.locator("#digOk").click();
+  await says(state(page), `On. It comes every Tuesday, between 09:00 and 12:00, to ${MAIL}. If it can't be sent that morning, it comes the next morning.`);
+  await expect(later(page)).toHaveText("Continue");
+  await box(page).click();
+  await expect(msg(page)).toHaveText("Turned off. No more digests.");
+  await expect(box(page)).not.toBeChecked();
+  await expect(later(page)).toHaveText("Later");
+  expect(b.named("off")).toHaveLength(1);
+});
+
+test("c2 rows 4 and 5: every answer to Email Me a Code has its sentence here too, and Later works after each", async ({ page }) => {
+  const b = await signUp(page, { state: "waiting", how: "weekly", lang: "en" });
+  for (const [s, [text, hasBox]] of Object.entries(ANSWERS)) {
+    b.st.code = null; b.st.ask = Object.assign({ state: s }, s === "morning" ? { date: today() } : {});
+    await page.locator("#digAsk").click();
+    await expect(say(page), s).toHaveText(text);
+    await expect(page.locator("#digCode"), s).toHaveCount(hasBox ? 1 : 0);
+    await expect(box(page), s).toBeChecked();
+    await expect(later(page), s).toBeEnabled();
+  }
+  await later(page).click();
+  await atCommonsHome(page);
+  b.st.code = { state: "sent" };                                                    // a code still waiting is typed on the settings screen
+  await page.goto("home/?tab=app#digest");
+  await page.locator("#digCode").fill(GOOD);
+  await page.locator("#digOk").click();
+  await expect(msg(page)).toHaveText("Your digest is on.");
+});
+
+for (const [name, answer] of [["fails", () => ({ status: 500, body: { message: "boom" } })], ["never answers", () => new Promise(() => {})]]) {
+  test(`c2 row 5: the call ${name}: Later still works`, async ({ page }) => {
+    let asked = 0;
+    await signUp(page, {}, { rpc: { jc_digest_save: () => { asked++; return answer(); } } });
+    await box(page).check();
+    await page.locator("#digAsk").click();
+    await expect.poll(() => asked).toBe(1);
+    if (name === "fails") await expect(msg(page)).not.toBeEmpty();
+    await later(page).click();
+    await atCommonsHome(page);
+  });
+}
+
+test("c2 row 7: turning notifications on keeps the box, the choice and a typed code; and the other way round", async ({ page }) => {
+  const b = await signUp(page, {}, { dev: { standalone: true } });
+  await box(page).check();
+  await page.locator("#dig-how-daily").click();
+  await page.locator("#dig-sec-pets").click();
+  await page.locator("#loopOn").click();
+  await expect(page.locator("#loopState")).toHaveText("Notifications are on for this device.");
+  await expect(box(page)).toBeChecked();
+  expect(await pressed(page)).toEqual(["dig-how-daily", "dig-lang-en"]);
+  expect(await lit(page)).toEqual(RESIDENT.filter((k) => k !== "pets"));
+  await page.locator("#digAsk").click();
+  await expect(page.locator("#digCode")).toBeVisible();
+  await expect(page.locator("#loopState")).toHaveText("Notifications are on for this device.");
+  expect(b.named("save")[0]).toMatchObject({ p_how: "daily", p_unticked: ["pets"] });
+});
+test("c2 row 7: a typed code survives turning notifications on", async ({ page }) => {
+  await signUp(page, WAITING, { dev: { standalone: true } });
+  await page.locator("#digCode").pressSequentially("123");
+  await page.locator("#loopOn").click();
+  await expect(page.locator("#loopState")).toHaveText("Notifications are on for this device.");
+  await expect(page.locator("#digCode")).toHaveValue("123");
 });

@@ -108,6 +108,7 @@ const toEnd = (shows, ...sels) => async (page) => {
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 };
 const digest = (o) => () => Object.assign(events(), config(ALL), digestBackend(Object.assign({ keys: EVERY, email: "a•••@neighbourhood-association.example.com" }, o)).rpc);
+const loopDigest = (o) => () => Object.assign(signUp(MEMBER_NO_PIN)(), digestBackend(Object.assign({ email: "a•••@neighbourhood-association.example.com" }, o)).rpc);
 // My Home (RB3-h1): a long email; a full household with a long home, long names and two events; a home without a pin
 const HOME_LONG = Object.assign({}, MEMBER.home, { type: "apartment", building: "Building 12", number: "1204", members: [
   { you: true, name: "Alexandria Montgomery-Fitzgerald", joined_at: "x" }, { you: false, name: "Mohammed Abdulrahman Al Mansoori", joined_at: "x" },
@@ -183,6 +184,11 @@ const MORE = [
   ["my-home-no-pin", "home/?invite=TOKEN_abcdefghijklmnop", true, "#inviteYes", joinNoPin, press("#cnsHome", "#inviteYes", "#view .status.warn"), true],
   ["app-notifications", "home/?tab=app#notifications", true, "#pushSec", () => Object.assign(events(), config(ALL)), null, true],
   // DIG-c1: the digest's settings, with every section and a long address
+  // DIG-c2: the digest's box in Stay in the loop: not ticked, ticked, waiting for the code, on
+  ["digest-loop-off", "home/?view=pin", true, "#savePin", loopDigest({}), toEnd("#digBox", "#savePin"), true],
+  ["digest-loop-ticked", "home/?view=pin", true, "#savePin", loopDigest({}), toEnd("#digAsk", "#savePin", "#digBox"), true],
+  ["digest-loop-code", "home/?view=pin", true, "#savePin", loopDigest({ state: "waiting", how: "weekly", lang: "en", code: { state: "sent" } }), toEnd("#digCode", "#savePin"), true],
+  ["digest-loop-on", "home/?view=pin", true, "#savePin", loopDigest({ state: "on", how: "weekly", lang: "en", day: 3 }), toEnd("#digState", "#savePin"), true],
   ["digest-row", "home/?tab=app#notifications", true, "#appDigest", digest({}), null, true],
   ["digest-off", "home/?tab=app#digest", true, "#digWhen", digest({}), toEnd("#digAsk"), true],
   ["digest-code", "home/?tab=app#digest", true, "#digCode", digest({ state: "waiting", how: "weekly", lang: "en", code: { state: "sent" } }), toEnd("#digOff"), true],
@@ -262,7 +268,7 @@ const MORE = [
   ["email", (lang) => "email/#" + "0".repeat(32) + "-weekly-" + lang + "-daily", false, "#emAsk", () => ({})],
   ["email-dead", "email/", false, "#emDead", () => ({})],
 ];
-const OWN_ME = /^(organizer|off-admin|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|cats-protocol|your-home|set-pin|invite-question|stay-in-the-loop|my-home-(account|full|no-pin))/;
+const OWN_ME = /^(organizer|off-admin|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|cats-protocol|your-home|set-pin|invite-question|stay-in-the-loop|digest-loop|my-home-(account|full|no-pin))/;
 
 // draw one row: the stubs, the language, signed in or not, then whatever it presses
 async function drawScreen(page, expect, stubBackend, row, { lang = "en", light = false } = {}) {
