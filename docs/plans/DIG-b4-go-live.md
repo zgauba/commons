@@ -97,6 +97,16 @@ If none has come by the time everything else is done, the merge doesn't wait: st
 | The server key was changed, a backup was restored, or somebody worked at Resend by hand: compare the lists now, not tomorrow | `select jc_private.digest_check_now();` `true` = it runs within a minute, if the key is in Vault; `false` = the daily check is off by design (no community on, no contacts) |
 | Did it work? | `select checked_at, check_tried_at, lease_until from jc_digest_watch;` `checked_at` is a moment ago. `check_tried_at` later than it = it broke off, and is tried again after an hour |
 
+| **Resend refused us** (alarm `refused`). While that isn't lifted, deletions and the check are tried once an hour, not every minute. "Too many contacts" is the exception: deleting is the cure | Once the cause is gone: `select jc_private.digest_resume();`, with Zeeshan's yes, or only `select jc_private.digest_check_now();`, which tries at once and leaves the hold |
+| **The alarm `count`,** "the lists didn't match, nothing was sent", without a morning's run that day: Resend has more than 20 contacts Commons doesn't know, and more of them than of those it knows. None of them was deleted | Look at Resend's contact list with Zeeshan. Another account's key, or contacts of something else: take the key out. Really left over from the digest: delete them there by hand |
+
+## For b5: before the key goes in
+**Zeeshan looks at the contact list at Resend** (dashboard, Audience), and Claude waits for their answer. **This account's contacts are the digest's own, and nothing else's:** from then on the daily check deletes every contact Commons doesn't know, 100 a start, and its "unsubscribed" mark with it.
+- Empty, or only the test address left over from b2: go on.
+- Anything else, a newsletter or another project: **stop, no key.** Those contacts need another Resend account, or the check needs a rule to tell them apart.
+
+The brake (row 28 of the contract) is only a second net: up to 20 unknown contacts are deleted without a question.
+
 ## Going back
 **The old code** is that of `main` before this slice was merged: commit `e5a1bc34`. Not "main": after the merge that is the new code. If `main` has moved before the merge, check that `git diff --stat e5a1bc34 <last commit before the merge> -- supabase/commons/functions/jc-email-send supabase/commons/functions/jc-push-send` is empty.
 ```bash
@@ -119,9 +129,13 @@ OLD=$(mktemp -d) && for f in jc-push-send/index.ts jc-push-send/push.ts jc-email
    ```
 4. Deploy `jc-push-send` from `$OLD` (two files, `verify_jwt: false`).
 5. If merged: revert the pull request.
+6. **Contacts at Resend stay there.** The undo doesn't touch them, and the old code deletes none. Commons keeps its own list of them. Before b5 there are none; from b5 on delete them at Resend by hand if the digest isn't coming back.
 
 ## For b4b, found while building b4a
 - `jc_digest_run_open` gives `why` = `late` after 12:00. **During sending that isn't a reason to stop:** only `held` and `off` are.
 - `to_delete` counts what turned up since the run began. A stranger only turns up when the full list is read (`jc_digest_contacts_seen`), so the run reads that list itself before it asks. The daily check never runs while a run is open.
 - A contact's deletion must be reported (`jc_digest_contacts_done`) before a new contact for the same person is saved: Resend may give it the old id again.
 - **K6 begins in b5, before the first real digest:** its first reading (Resend's daily count) is taken just before that email, the second just after. Without the first there is nothing to compare.
+- **The order "deleted, then made"** (row 6) is shown there, in rows 16 and 23: nothing is made at Resend in b4a.
+- **The brake isn't in `jc_digest_contacts_seen`,** but in the daily check, which asks `jc_digest_strangers` first. The run has to decide for itself: it must find its own lost contacts (a few at most), so more than 20 strangers there mean stop and `count`, not delete.
+- **Each contact is looked at just before it is deleted,** so a deletion is two calls. 100 take at least 25 seconds.

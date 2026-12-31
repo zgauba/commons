@@ -79,19 +79,45 @@ tests/sql/rehearse.sh --before tests/sql/probes/<name>_before.sql --after tests/
 
 ## After live was restored from a backup: the digest first
 
-A backup brings back readers who have turned the digest off since. Nothing may go out before that is put right. In this order:
+A backup brings back readers who have turned the digest off since, and nobody can say for certain who they are. **So after a restore every reader confirms again before the hold is lifted.** In this order; every line is run on live, as `postgres`:
 
-1. **Hold everyone**, before anything else: `select jc_private.digest_hold('by_hand');`
-2. **Take Resend's key out**, so that nothing is called: `delete from vault.secrets where name = 'jc_resend_digest_key';`. Codes stop as well, which is right. (Resend shows a key only once, so step 5 needs a new one.)
-3. **Make the two triggers on `auth.users` again.** They sit on Supabase's own table, so a restore of our tables alone leaves them out. Without them a deleted account or a changed address isn't noticed.
+1. **Take Resend's key out, then hold everyone**, before anything else:
+   ```sql
+   delete from vault.secrets where name = 'jc_resend_digest_key';
+   select jc_private.digest_hold('by_hand');
+   ```
+   The key first: without it nothing is called. The hold alone would stop neither codes nor the daily check, and that check would have contacts deleted at Resend, together with the only record of who unsubscribed there. Remove the key at Resend too (it shows a key only once, so step 7 needs a new one anyway).
+2. **Make the two triggers on `auth.users` again.** They sit on Supabase's own table, so a restore of our tables alone leaves them out. Without them a deleted account or a changed address isn't noticed.
    ```sql
    select tgname from pg_trigger where tgrelid = 'auth.users'::regclass and tgname in ('jc_users_offboard', 'jc_users_digest_moved');   -- two rows, or:
    ```
    The missing one: its `create trigger` from `20261104000000_s4_pets.sql` or `20261229130000_diga1_digest_settings.sql`. Then `tests/sql/compare_live.sh` must end in `COMPARISON PASS`.
-4. **Compare with Resend's unsubscribed readers.** In Resend's dashboard, Audience: everyone marked "Unsubscribed" there must be off in Commons. Also the people who told us so since the backup was made.
-5. **Put a new key in and compare at once**, still held. Zeeshan makes the key at Resend and deletes the old one there; it goes into Vault under the same name. Then `select jc_private.digest_check_now();`. Within a few minutes `select checked_at from jc_digest_watch;` is a moment ago. This turns off whoever is unsubscribed at Resend and puts contacts Commons doesn't know on the list to delete.
-   It doesn't notice somebody who turned off **in Commons** since the backup: their contact is gone at Resend, and nothing there says why. So step 4's second sentence matters, and whoever has no contact at Resend any more is asked, not written to.
-6. **Only then lift the hold**, with Zeeshan's yes: `select jc_private.digest_resume();`
+3. **Close a morning that was open when the backup was made.** `select id, day, stage from public.jc_digest_runs where stage <> 'done';` With DIG-b4a alone there is none. A row: look at Resend, Broadcasts, for the ones named `Commons run <id> en` and `ar`, and cancel or delete whatever hasn't gone yet. Then, also when there was no row:
+   ```sql
+   delete from public.jc_digest_run_readers where true;
+   update public.jc_digest_runs set stage = 'done', finished_at = now() where stage <> 'done';
+   update public.jc_digest_alarms set lifted_at = now() where what = 'run' and lifted_at is null;
+   update public.jc_digest_watch set lease = null, lease_until = null where true;
+   ```
+   Any text still on a contact goes with the contact, in step 7. While a run is open there is no daily check.
+4. **Turn off whoever unsubscribed.** In Resend's dashboard, Audience: everyone marked "Unsubscribed", and everyone who has told us so. One line for each address. **Before steps 5 and 7:** step 5 forgets which address belongs to whom, and step 7 deletes the marks.
+   ```sql
+   select public.jc_digest_event('<address>', 'unsubscribed', now());   -- true = turned off; false = nobody has the digest on at this address
+   ```
+5. **Every other reader confirms again.** Their choices stay; they get nothing until they have typed in a new code:
+   ```sql
+   update public.jc_digest_prefs set confirmed_at = null, confirmed_fp = null, let_in_at = null, let_in_how = null,
+     code_hash = null, code_fp = null, code_at = null, code_tries = 0,
+     code_ask_id = null, code_ask_state = null, code_ask_at = null, code_ask_due = null, code_ask_moved = null where true;
+   ```
+6. **Read it back:** `select count(*) from public.jc_digest_prefs where confirmed_at is not null;` is 0. Every contact Commons has is now one to delete.
+7. **A new key, and compare**, still held. First Zeeshan looks at Resend's contact list once more: only the digest's own contacts may be there, and step 4 is done for all of them. Zeeshan makes the key, it goes into Vault under the same name, then `select jc_private.digest_check_now();`
+   - **`true`:** it runs within a minute. `select checked_at, check_done_at from public.jc_digest_watch;` are a moment ago when it has worked. Contacts are deleted 100 at a time, one start a minute.
+   - **`false`:** the daily check is off by design, because no community is on and Commons has no contact. It does **not** mean that Resend is empty: contacts there stay until a community is on. Delete them by hand in Resend's dashboard.
+   - **The alarm "the lists didn't match":** Resend has more than 20 contacts Commons doesn't know, and more of them than of those it knows. Then none of them is put on the list to delete. After a restore of an old backup that is to be expected; look at them, and delete them by hand.
+8. **Only then lift the hold**, with Zeeshan's yes: `select jc_private.digest_resume();` Whoever has confirmed again by then gets the next digest.
+
+The SQL of steps 3 and 5 is run on the copy with every rehearsal (`s93`, K120 to K124), word for word.
 
 **After a change of the server key** (`service_role`), or of Resend's key: `select jc_private.digest_check_now();`. The full list is then compared within a minute, not the next day.
 
