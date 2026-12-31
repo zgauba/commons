@@ -877,7 +877,7 @@ No switch.
       yesterday; an item still waiting is not repeated every day. Weekly = the next 7 days and what still waits.
     - **Database part (DIG-a), 2026-12-29:** ✓ a1 settings and the code (#255) · ✓ a2 what each email says (#257) · ✓ a3 the list at Resend and stopping everyone (#259)
       · ✓ a4 one morning's run: own weekday, slow start, last check before sending (#263, `DIG-a4-contract.md`). Nothing can send: the digest is off in every community and everyone is held until
-      Zeeshan has seen the email. Next: **DIG-b**, the program that sends (texts, Resend, the owner's alarms): planned in `DIG-b-plan.md`, five slices, agreed 2026-12-30: ✓ b1 the look, with test emails to Zeeshan only (#267, its GitHub job #268; `DIG-b1-contract.md`) · ✓ b2 stopping: the page behind the email's links and Resend's messages (#272, `DIG-b2-contract.md`) · ✓ b3 codes and telling the owner (#280, `DIG-b3-contract.md`) · next b4, the sender; then b5, DIG-c (settings screen) and DIG-d (trial).
+      Zeeshan has seen the email. Next: **DIG-b**, the program that sends (texts, Resend, the owner's alarms): planned in `DIG-b-plan.md`, five slices, agreed 2026-12-30: ✓ b1 the look, with test emails to Zeeshan only (#267, its GitHub job #268; `DIG-b1-contract.md`) · ✓ b2 stopping: the page behind the email's links and Resend's messages (#272, `DIG-b2-contract.md`) · ✓ b3 codes and telling the owner (#280, `DIG-b3-contract.md`) · ✓ b4a deletions and the daily check, live 2026-12-31 but off and on hold (`DIG-b4-contract.md`) · next b4b, the morning's run; then b5, the first real digest, to Zeeshan only; then DIG-c (settings screen) and DIG-d (trial).
     - Whatever the sender, clean up text residents typed (listing titles, pet names) before it goes into an email.
     - **Count check instead of a nightly job** (Zeeshan asked for one): Resend returns the running count with each email sent through
       its API. Proposed: a phone notification to Zeeshan at 80 in a day, and the count in App Health (rule 10).
@@ -1060,9 +1060,9 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     browser → "Open in Chrome first". Same steps on the Help site install page (`/help/install/`), EN + AR, with
     screenshots for iPhone Safari, Android Chrome and Samsung Internet.
   - **Email in the same step only once the daily digest exists** (decided with Zeeshan 2026-12-17): no checkbox for an
-    email that can't arrive yet. When the digest ships, the step adds "Also send me a daily email (only on days with
-    news)", opt-in, default off, with the address confirmed at that moment (2026-11-17 answers). Daily stays the only
-    choice at first; weekly later as a per-person option.
+    email that can't arrive yet. When the digest ships (DIG-c), the step adds a box, not ticked. Ticking it
+    offers Daily and Weekly, with Weekly already selected; the code is asked for there, and Later always works
+    (Zeeshan 2026-12-31, `DIG-plan.md` section 9).
 - ✅ **For You: nothing dropped, a More button (FYM): DONE 2026-12-17** (#104, docs/plans/FYM-contract.md). Original entry: **For You: nothing dropped, a More button (FYM)**  ·  app  ·  **pre-launch**, right after AHS (Zeeshan 2026-12-17: "we
   shouldnt be dropping anything... we should have a more button the shows the rest"). Replaces the HV2 H5 cut "at most 4
   cards" (2026-12-14), which silently drops everything past the 4th. The home still shows the first 4 in the same order
