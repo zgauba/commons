@@ -781,6 +781,9 @@ for (let part = 0; part < DIGEST.length; part += 4) test(`MCO-c: every page a di
     expect([...new Set(w.sent.slice(from).filter((r) => r.page === n && r.who).map((r) => r.who))], url).toEqual([JUB]);
     await n.close();
   }
+  const last = await tab(context, w);                                      // the last link's page didn't change what was used last either
+  await last.goto(bare(DIGEST[part])); await last.waitForFunction(() => typeof jcCommunity === "function" && !!window.JC_MCO);
+  expect(await picked(last), "after the last link").toEqual(["e2e", "e2e"]);
 });
 
 test("MCO-c: a resident gets the same page as without the name", async ({ page }) => {

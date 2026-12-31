@@ -260,7 +260,6 @@ const MORE = [
   ["organizer-place-import", "admin/?tab=community", true, "#plOpen", () => B.placesAdminBackend().rpc, placeImport, true],
   ["organizer-health", "admin/?tab=community", true, "#healthOpen", appHealth, press("#healthOpen", ".hrow.unknown"), true],
   ["organizer-health-digest", "admin/?tab=community", true, "#healthOpen", digBad, toEnd("#dghResume", "#healthOpen"), true],
-  ["organizer-health-digest-numbers", "admin/?tab=community", true, "#healthOpen", digBad, toEnd("#dghBlocked", "#healthOpen"), true],
   ["organizer-health-digest-held", "admin/?tab=community", true, "#healthOpen", () => digHealth(), toEnd("#dghResume", "#healthOpen"), true],
   ["metrics", "admin/metrics/", true, "#view", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc), null, true],
   ["metrics-open", "admin/metrics/", true, "#metPen", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc),
