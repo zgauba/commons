@@ -1,58 +1,61 @@
 # MCO — contract: the super admin in several communities at one time
-Status: proposed 2026-12-31. **Not agreed, nothing built.** Before any build: Zeeshan's answers to questions 1 to 4, the intent check (not run yet), and a fresh look at `main` for collisions. Migration and SQL slice numbers are chosen then.
+Status: agreed 2026-12-31 (Zeeshan: "yes"). The intent check's verdict is recorded by the check itself, against this exact file. Migration: none.
 Plan: `docs/plans/MCO-plan.md`
 
-## Zeeshan's words
-- 2026-12-31: "well as a super admin, i need to be allowed to be in multiple communities at one time".
+## Zeeshan's words (all 2026-12-31)
+- "Well why don't we get rid of end to end now and work off of Jubail moving forward?"
+- "well as a super admin, i need to be allowed to be in multiple communities at one time"
+- "i agree with your plan" (the plan: Jubail is the home for all real content and his own reviews; e2e is kept only for testing)
+- "oh and let's get rid off all the test users in e2e"
+- "yes", to "Do you approve all three: building the switch, the three one-off Jubail changes, and preparing the e2e deletion?" The message he answered recommended separate sign-ins plus a switch only he sees, in My Home → Account, and named the main drawback: "You appear as two people, with two emails". It also told him that "Join" replaces "Opens Soon" for Jubail on the front page while the code exists, and that notifications stay with one community per phone, to be decided after a week of use.
+
+## What this contract covers
+- **MCO-0:** his Jubail account, by hand on live. It waits until the cats and the three courts are loaded in Jubail, so its rows are filled after the app part may already be merged.
+- **MCO-a:** the switch in the app.
+- **Not here:** both communities' notifications on one phone, and the digest's links (plan, section 12); deleting the e2e sign-ins (its own contract).
 
 ## MCO-0: his Jubail account, by hand (no code)
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 0.1 | One super admin account is a member of `jubail` and another of `e2e`, each with exactly one community | Live query, counts per community only | |
-| 0.2 | The `jubail` account is a community admin there, and the `e2e` account is still one in `e2e` | Live query, counts only; he opens Organizer Tools in both | |
-| 0.3 | There are exactly two super admin rows, both for his accounts | Live query (count); he confirms both addresses privately, never in this repo | |
-| 0.4 | After he has joined, `jubail` has no join code, and the front page says "Opens soon" for Jubail again | Live query on code scopes; screenshot of commons.ae | |
+| 0.1 | Post-merge: before Jubail gets a join code, its cats and its three courts are loaded | Live query just before the code is made: 3 courts, and as many cats as the import file holds | |
+| 0.2 | Post-merge: he has one account in `jubail` and one in `e2e`, and there are exactly two super admin rows, one for each | Live query, counts per community only; he confirms both addresses privately, never in this repo | |
+| 0.3 | Post-merge: he is a community admin in both | Live query, counts only; he opens Organizer Tools in both | |
+| 0.4 | Post-merge: right after he joins, `jubail` has no join code, the front page says "Opens soon" for Jubail again, and he is Jubail's only account | Live query on code scopes and the account count; screenshot of commons.ae | |
 
-## MCO-a: two sign-ins and the switcher (app only)
+## MCO-a: two sign-ins and the switch (app only)
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| a1 | A resident who was signed in before the update is still signed in after it, in the same community, and sees no new control on My Home → Account | `account.spec.js`, extended: a stored sign-in from before, then the new page; the stored names are unchanged | |
+| a1 | A resident who was signed in before the update is still signed in after it, in the same community, and My Home → Account looks the same as before | `account.spec.js`, extended: a stored sign-in from before, then the new page; what is stored is unchanged; before and after pictures | |
 | a2 | With two tabs open, one in Jubail and one in E2E, each keeps its community after a reload, a move to another page and the other tab switching; a save in each tab is sent with that tab's own sign-in | New `mco.spec.js`: two tabs, the sign-in on every request compared, Chromium and WebKit | |
 | a3 | The community is chosen in this order: `?community=` with a stored sign-in, this tab's choice, the last one used, the original sign-in. A `?community=` without a stored sign-in changes nothing for someone signed in | `mco.spec.js`, one case per step | |
-| a4 | On My Home → Account the super admin sees "My communities", the current one marked, and "Add a community". Tapping the other one reopens Commons there, with that place in the header | `mco.spec.js`; pictures EN and AR | |
-| a5 | Adding Jubail but signing in with an account that belongs to E2E, or one that isn't a super admin, keeps nothing: a message says why, and the first sign-in still works | `mco.spec.js`, both cases; stored names compared before and after | |
-| a6 | Sign Out ends only the community shown. The other still opens without a password, the message names it, and its notifications on this phone stay on | `mco.spec.js`, with notifications held by either community | |
-| a7 | For someone who isn't a super admin, "My communities" never appears, also with a made-up second entry in the browser's storage | `mco.spec.js` | |
-| a8 | Opening My Home in the other community never moves the phone's notifications. The screen says which community has them; a tap on Turn On there moves them | `push.spec.js`, extended: no subscribe request without the tap | |
-| a9 | Using both communities on one device on one day marks both accounts active; reopening either doesn't send it again | The existing activity test, extended | |
-| a10 | "My communities" looks like the settings list on My Home → App, and adding looks like Sign In, in EN and AR, on a small phone and with a long community name | Side-by-side screenshots; Zeeshan's yes on the pictures | |
-| a11 | A password reset asked for in the second community, opened in the same browser while the first is in use, changes the second account's password only | `account.spec.js`, extended | |
-| a12 | Deleting the account in one community leaves the other's sign-in working. The last-admin question still appears where he is the only admin | `mco.spec.js`; the existing last-admin SQL test stays green | |
-| a13 | No database object changes, and every existing browser test passes | `git diff` shows nothing under `supabase/`; GitHub's full run, Chromium and WebKit | |
-| a14 | Post-merge: on his iPhone, in the app, he adds the second community, switches both ways, closes and reopens the app, and is in the last one used | Zeeshan, on his phone | |
+| a4 | On My Home → Account the super admin sees "My communities", the current one marked, and "Add a community". Tapping the other one reopens Commons there, with that place in the header. The list shows community names only, never the other account's email | `mco.spec.js`; pictures EN and AR | |
+| a5 | Adding Jubail but signing in with an account that belongs to E2E, or one that isn't a super admin, keeps nothing: a message says why, and the first sign-in still works | `mco.spec.js`, both cases; what is stored compared before and after | |
+| a6 | **Signing out does what the button says.** With one sign-in on the device: "Sign Out", as today. With two, everywhere the app offers Sign Out, there are two buttons: "Sign Out of ⟨this community⟩" ends that one only, and a message names the one still signed in; "Sign Out of Both" leaves no sign-in on the device, and neither community opens without a password, also when the server can't be reached | `mco.spec.js`: My Home and the account page, each button, with the server answering and not answering; stored sign-ins and the next page checked in both communities | |
+| a7 | **A resident never sees or uses the switch.** "My communities" is drawn only after the server says this account is a super admin. For anyone else it never appears and a second stored sign-in is never used but removed, also when it was put into the browser's storage by hand, and for an account that stops being super admin | `mco.spec.js`: a plain resident, a community admin, a hand-made second entry, and a super admin whose server answer changes | |
+| a8 | **The second sign-in never reaches someone else.** After he signs out of one community, a person who isn't a super admin and signs in or signs up on the same device gets only their own account: his other sign-in is removed at that moment, and `?community=` for it shows them nothing of his | `mco.spec.js`: his two sign-ins, sign out of one, then a resident signs in and, separately, a new one signs up; both addresses opened, no request carries his sign-in | |
+| a9 | No sign-in is ever sent to the other community's pages as a parameter, a link or a log line; each stays in this browser's storage for commons.ae only | `mco.spec.js`: every address and request body in the run is searched for both sign-ins; only the authorization header, and the sign-in service's own calls, may hold one | |
+| a10 | Notifications on a phone belong to one community. Opening My Home in the other never moves them; the screen says which community has them; a tap on Turn On there moves them. Signing out of the community that doesn't have them leaves them on; signing out of the one that has them, or of both, ends them | `push.spec.js`, extended: no subscribe or unsubscribe request without the matching tap | |
+| a11 | Using both communities on one device on one day marks both accounts active; reopening either doesn't send it again | The existing activity test, extended | |
+| a12 | "My communities" looks like the settings list on My Home → App, and adding looks like Sign In, in EN and AR, on a small phone and with a long community name | Side-by-side screenshots; Zeeshan's yes on the pictures | |
+| a13 | A password reset asked for in the second community, opened in the same browser while the first is in use, changes the second account's password only | `account.spec.js`, extended | |
+| a14 | Deleting the account in one community leaves the other's sign-in working. The last-admin question still appears where he is the only admin, which after the e2e sign-ins are deleted is both communities | `mco.spec.js`; the existing last-admin SQL test stays green | |
+| a15 | No database object changes, and every existing browser test passes | `git diff` shows nothing under `supabase/`; GitHub's full run, Chromium and WebKit | |
+| a16 | Post-merge: on his iPhone, in the app, he adds the second community, switches both ways, closes and reopens the app, and is in the last one used | Zeeshan, on his phone, with his own two accounts | |
 
-## MCO-b: both communities' notifications on one phone (only after a yes to question 4)
-| # | Check | Proof | Pass/Fail |
-|---|---|---|---|
-| b1 | A phone registered from both of his accounts gets one notification for something in each | SQL slice; `tests/push` | |
-| b2 | A phone that passes from one resident to another belongs to the second only; the first gets nothing on it. The same for two super admins who aren't the same person | SQL slice: both cases, and two registrations at the same moment | |
-| b3 | When both accounts hold the phone, a notification names its community, its tap opens there, and one community's never replaces the other's | `tests/push`; `sw.spec.js`; one real notification from each on his phone (Post-merge) | |
-| b4 | Everyone else's notifications are byte for byte as before | `tests/push`, before and after | |
-| b5 | No function's name, parameters or permissions change, and a page from before the update can still turn notifications on and off | `00_grants.test.sql`; SQL slice with the old calls | |
-| b6 | The migration passes on the copy with the whole suite, with database and security reviews at 0 critical and 0 high; live equals the copy before and after | `tests/sql/rehearse.sh`, `tests/sql/compare_live.sh`; reviews in `docs/qa/` | |
-
-## MCO-c: the digest's links name their community
-| # | Check | Proof | Pass/Fail |
-|---|---|---|---|
-| c1 | Each link to a Commons page in a digest names the reader's community. For the super admin it opens there; for a resident it opens the same page as today | `tests/email` and `mco.spec.js`, after the digest lane has finished with the sender | |
+## Decided (Zeeshan 2026-12-31, "yes" to the message above)
+- Two separate sign-ins, with a second email address. He appears as two people.
+- The switch is in My Home → Account, and only he sees it.
+- A temporary join code for Jubail, removed right after he joins, and a super admin row for that account; not before the cats and the three courts are loaded.
+- Notifications stay with one community per phone for now.
 
 ## Decided (Claude), open to Zeeshan's veto
-- One sign-in per community, not one account in several: it leaves the wall between communities untouched just before launch.
 - Everyone else stays one account, one community: no strong reason found to change it.
 - "Add a community" only signs in to an account that already exists; making the account is MCO-0. Fewer paths, and the super admin row must exist first.
 - Super admin rows are only added by hand: no button or function can make one.
 - A tab never changes community by itself; a new tab opens in the last one used.
-- Parts a, b and c ship separately.
+- A notification's link names no community, so its tap opens in the last community used on that phone, which may not be the one it came from. The header shows which; he switches if needed. Naming the community in the link needs a database and sender change, which is part b.
+- With two sign-ins, Sign Out becomes two buttons that name what they end: one plain "Sign Out" would be wrong for one of the two meanings.
+- When someone who isn't a super admin signs in on the device, any second sign-in there is removed (row a8).
 
 ## Out of scope
-Option A; "View as this person"; residents in two communities; switching on Jubail's sections; clearing `e2e`; the Terms line (plan, section 10).
+One account in several communities; "View as this person"; residents in two communities; switching on Jubail's sections; loading its cats and courts; deleting the e2e sign-ins or e2e's data; the Terms line (plan, section 10).
