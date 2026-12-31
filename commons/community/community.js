@@ -599,7 +599,6 @@ function waNumber(v){
 function parcelOpen(h, opener){
   var mine = state.me.home, d = ntbSheet("cmParcel", jcFmt("cm_parcel_title", { h: homeLine(h) }), "ntb_bell_close", '<div id="cmParcelBody"></div>', opener);
   var body = el("cmParcelBody");
-  function shut(){ if (d.close) d.close(); else d.remove(); }
   function noHome(){
     body.innerHTML = '<p id="cmParcelNoHome" tabindex="-1">' + esc(jcT("cm_parcel_nohome")) + '</p><div class="acts"><a class="btn" id="cmParcelClaim" href="../home/">' + esc(jcT("home_claim")) + '</a></div>';
     el("cmParcelNoHome").focus();
@@ -646,7 +645,7 @@ function parcelOpen(h, opener){
       '<div class="acts"><button class="btn" type="submit" id="cmParcelSend">' + esc(jcT("cm_parcel_send")) + '</button>' +
       '<button class="btn ghost" type="button" id="cmParcelCancel">' + esc(jcT("cm_parcel_cancel")) + '</button></div></form>';
     el("cmParcelWa").value = wa;
-    on("cmParcelCancel", shut);
+    on("cmParcelCancel", d.shut);
     el("cmParcelForm").addEventListener("submit", function(e){
       e.preventDefault();
       send(el("cmParcelWa").value);

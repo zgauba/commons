@@ -9,11 +9,11 @@ function reportAgain(key, as){
   var all = Array.prototype.filter.call(document.querySelectorAll("[data-report]"), function(b){ return b.dataset.report === key; });
   return all.filter(function(b){ return b.dataset.as === as; })[0] || all[all.length - 1];
 }
-/* jcFocusKeep finds a button by its id; these have none */
+/* jcFocusKeep finds a button by its id; these, and a court popup's Book This Court, have none */
 function focusKeep(){
   var a = document.activeElement, was = a && a.dataset, keep = jcFocusKeep();
   return function(){
-    var to = was && was.report && !a.isConnected && reportAgain(was.report, was.as);
+    var to = was && !a.isConnected && (was.report ? reportAgain(was.report, was.as) : was.popopen && document.querySelector(".leaflet-popup [data-popopen]"));
     if (to) to.focus({ preventScroll: true });
     keep();
   };
@@ -80,7 +80,6 @@ function reportOpen(s, opener, pinFirst){
     var to = reportAgain(s.key, opener.dataset.as) || el("cmTab_" + tab);   /* the card or popup was drawn again */
     if (to) to.focus();
   });
-  function shut(){ if (d.close) d.close(); else d.remove(); }
   function noHome(){
     dropPm();
     body.innerHTML = '<p id="cmReportNoHome" tabindex="-1">' + esc(jcT("cm_rp_nohome")) + '</p><div class="acts"><a class="btn" id="cmReportClaim" href="../home/">' + esc(jcT("home_claim")) + '</a></div>';
@@ -119,7 +118,7 @@ function reportOpen(s, opener, pinFirst){
         el("cmReportMsg").className = "msg";
       });
     });
-    on("cmReportOther", shut);
+    on("cmReportOther", d.shut);
     onSubmit(function(){
       if (!kind) return oops(jcT("cm_rp_pick"));
       if (kind === "pin") return point();
@@ -127,12 +126,12 @@ function reportOpen(s, opener, pinFirst){
     });
   }
   function point(){
-    var c = (cfg && cfg.map) || {}, had = pinned(s);
+    var had = pinned(s);
     body.innerHTML = formHtml('<p id="cmReportPoint" tabindex="-1">' + esc(jcT("cm_rp_point")) + '</p>' +
       jcPinPickerHtml("cmReportMap", "", "", PICK) + '<p class="help" id="cmReportFirst">' + esc(jcT(had ? "cm_rp_first_pin" : "cm_rp_first_drop")) + '</p>',
       "cm_rp_send", pinFirst ? "cm_parcel_cancel" : "cm_rp_back");
-    var at = view || (had ? { c: [s.lat, s.lng], z: 18 } : { c: [c.lat || JC_MAP_HOME.lat, c.lng || JC_MAP_HOME.lng], z: Math.max(c.zoom || 15, 16) });
-    var m = pm = jcPinPicker("cmReportMap", { center: at.c, zoom: at.z, locateZoom: 19, ids: PICK, alive: function(){ return pm === m; },
+    var at = view || jcPinStart(cfg, had ? [s.lat, s.lng] : null, 18);
+    var m = pm = jcPinPicker("cmReportMap", { center: at.center, zoom: at.zoom, locateZoom: 19, ids: PICK, alive: function(){ return pm === m; },
       onError: function(code){ if (pm === m) oops(jcErrTextFor("cm_err_", code)); }, onBusy: function(b){ jcBusy(PICK.locate, b); } });
     /* zooming, wherever the fingers or the mouse are, or the window changing size, chooses nothing */
     Object.assign(m.options, { touchZoom: "center", scrollWheelZoom: "center", doubleClickZoom: "center" });
@@ -143,8 +142,8 @@ function reportOpen(s, opener, pinFirst){
       chosen = true;
       el("cmReportMsg").className = "msg";
     });
-    m.on("moveend", function(){ var p = m.getCenter(); view = { c: [p.lat, p.lng], z: m.getZoom() }; });
-    on("cmReportOther", pinFirst ? shut : function(){ choose(); body.querySelector("[name=cmRpKind]:checked").focus(); });
+    m.on("moveend", function(){ var p = m.getCenter(); view = { center: [p.lat, p.lng], zoom: m.getZoom() }; });
+    on("cmReportOther", pinFirst ? d.shut : function(){ choose(); body.querySelector("[name=cmRpKind]:checked").focus(); });
     onSubmit(function(){
       if (!chosen) return oops(jcT("cm_rp_move"));
       var p = m.getCenter();
@@ -160,8 +159,8 @@ function reportOpen(s, opener, pinFirst){
   function send(at){
     if (sending) return;
     if (!(state.me && state.me.home)) return noHome();
-    /* the marks a copied text can carry and the server refuses */
-    var text = kind === "details" ? note.replace(/[\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, "").trim() : "";
+    /* without the marks a copied text can carry: the server refuses them (rich.js) */
+    var text = kind === "details" ? note.replace(JC_INFO_REFUSED, "").trim() : "";
     var args = { p_kind: kind, p_note: text || null, p_lat: at ? at[0] : null, p_lng: at ? at[1] : null }, sent = kind;
     el("cmReportMsg").className = "msg";
     hold(true);
