@@ -48,3 +48,19 @@ Same two reviewers, reading only. **database: 0 critical, 0 high, 0 medium, 3 lo
 
 ## Found while building
 The tests' helper gave null when nothing was refused, so a missing refusal could pass. Found by breaking the import on purpose; it now says "no error". Three broken copies (private flag lost, undo that ignores later work, no count check) all fail the tests.
+
+## Evaluator, round 1, HEAD 2e7580a6
+It ran the real-file rehearsal, the made-up-file rehearsal, the unit tests, `status`, the private-data search and the pin distances itself. **PASS 12, FAIL 4, NOT READY.** Every proof it ran was green; the four are about the record.
+
+| Row | Verdict | Why | Since then |
+|---|---|---|---|
+| 2 to 7, 9 to 13, 15 | PASS | Re-run or re-read by the evaluator | |
+| 1, 8, 14 | FAIL | The Check text changed after the first commit with no `Re-agreed` line; the proofs pass. Row 14: Cats is on now, so "off straight after the load" was read from the load's recorded output | Lines added to the contract; not judged again |
+| Intent check | FAIL | The only PASS is for the contract's second version (22ce93b1), not the first (bc092c8e). The second already had today's Check text for these rows | Can't be put right afterwards: for Zeeshan |
+
+Row 13: 455 values and pieces of text from the private files were searched for in the diff, the history and the pull request: none is there.
+Row 15: the sample was shown as a table in the chat, not in Zeeshan's own terminal as the contract's section first asked; the contract says so.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=2e7580a6227c9956095a5924d94e04cb4789e495 contract=e8e2afd0

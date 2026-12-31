@@ -42,6 +42,11 @@ Rows 1 to 10 are from the last run, 2026-12-31, on the SQL in the same commit as
 | 14 | Live, after the load: Jubail has 4 areas, 20 stations, 46 cats and 10 vet visits, `private_stations` is 4 (as in the file), Cats is off, and `e2e`'s numbers are as before | `status`, before and after | Pass 2026-12-31, 10:06: all as listed, plus 46 status rows and 10 cat links; `e2e` the same before and after. Cats was switched on in Jubail straight afterwards, on Zeeshan's word, so the undo no longer runs |
 | 15 | Before the load, Zeeshan has been shown the final rehearsal's numbers plus 3 cats and 3 stations (one of them private, with a stand-in pin), the same ones as the programme and as a resident sees them, and gave the word after that | One line under "Shown, then the word" below: date and time shown, date and time of the word, no private values | Pass 2026-12-31: see "Shown, then the word" |
 
+Re-agreed 2026-12-31 (self): #1: names the 4 private stations and how cats and stations are numbered; asks for more than the first version.
+Re-agreed 2026-12-31 (self): #8: also asks for the exact author text on imported vet visits.
+Re-agreed 2026-12-31 (self): #14: the numbers are written out. "The private ones private" became `private_stations` is 4; which four was proved on the copy (row 5), and `load` sends only what was rehearsed (row 12).
+These lines were written after the evaluator's round 1, which found the changes without them.
+
 ## The three stand-in pins
 In open water beside the island, clearly apart from each other and from every real station. More than 200 m from every shore, mangrove, road, bridge and pier in OpenStreetMap; the satellite picture shows open water at all three. The numbers are only in the private file; the file before the change is saved beside it (`stations.original-2026-12-31.csv`).
 
