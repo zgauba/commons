@@ -259,11 +259,13 @@ begin
   insert into jc_home_members (user_id, community_id, home_id, via, joined_at) values (a2, 'testville84', h2, 'claim', now() - interval '30 days');
   msg := pg_temp.s83_do(ca, format('select jc_admin_member_remove(%L, false)', a2));
   if msg is not null or pg_temp.s83_who('admin_left') <> '{}' then raise exception 'FAIL P27 removed by an admin → neither of the two: % %', msg, pg_temp.s83_who('admin_left'); end if;
+  insert into jc_accounts (user_id, community_id, display_name) values (a2, 'testville84', 'Person');   -- RMV: removing took the membership
   insert into jc_home_members (user_id, community_id, home_id, via, joined_at) values (a2, 'testville84', h2, 'claim', now() - interval '30 days');
   insert into jc_module_admins (user_id, community_id, scope, granted_at) values (a2, 'testville84', 'community', now() - interval '20 days');   -- removing took the role
   update jc_admin_notices set resolved_at = now() where community_id = 'testville84';
   msg := pg_temp.s83_do(ca, format('select jc_admin_member_remove(%L, false)', jn));
   if msg is not null or pg_temp.s83_who('admin_left') is distinct from array[a2] then raise exception 'FAIL P28 an admin removes a resident → the other admins: %', pg_temp.s83_who('admin_left'); end if;
+  insert into jc_accounts (user_id, community_id, display_name) values (jn, 'testville84', 'Person');   -- RMV
   k := k + 3;
 
   -- reports spiking: 4 in an hour nothing; the same person again on one listing nothing; the 5th → community admins

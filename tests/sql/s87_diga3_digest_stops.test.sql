@@ -132,7 +132,7 @@ begin
   perform pg_temp.s87_reader(20, a);
   insert into jc_module_admins (user_id, community_id, scope) values (pg_temp.s87_u(20), a, 'community');
   -- what: gone = to delete, and nothing says whose it was; due = to delete; kept. {u} = the person, {m} = their address, {l} = the link in their email
-  for r in select row_number() over () as i, * from (values
+  for r in select case when row_number() over () < 16 then row_number() over () else 21 end as i, * from (values   -- 16 and 17 are b's readers
     ('off, in the app',            'gone', 'select pg_temp.s87_q({u}, ''jc_digest_off()'')'),
     ('off, by the link',           'gone', 'select pg_temp.s87_srv(format(''jc_digest_link(%L, %L)'', {l}, ''stop''))'),
     ('off, at Resend',             'gone', 'select pg_temp.s87_say(null, {m}, ''unsubscribed'', now())'),
@@ -147,7 +147,8 @@ begin
     ('left home',                  'kept', 'select pg_temp.s87_q({u}, ''jc_home_leave()'')'),
     ('Daily to Weekly, sections',  'kept', 'select pg_temp.s87_q({u}, ''jc_digest_save(''''weekly'''', ''''en'''', array[''''pets''''], array[''''home'''',''''events'''',''''pets''''])'')'),
     ('language',                   'kept', 'select pg_temp.s87_srv(format(''jc_digest_link(%L, %L)'', {l}, ''ar''))'),
-    ('held, lifted, held again',   'kept', 'select jc_private.digest_resume(); select jc_private.digest_hold(''by_hand'')')) x(who, want, act) loop
+    ('held, lifted, held again',   'kept', 'select jc_private.digest_resume(); select jc_private.digest_hold(''by_hand'')'),
+    ('removed by an admin',        'gone', 'select pg_temp.s87_q(pg_temp.s87_u(20), format(''jc_admin_member_remove(%L, false)'', {u}))')) x(who, want, act) loop   -- RMV
     u := pg_temp.s87_reader(r.i::int, a); f := 'c' || r.i;
     if pg_temp.s87_due() ~ ('\m' || f || '\M') or pg_temp.s87_con(f) ->> 'user_id' is distinct from u::text then raise exception 'FAIL F16 %: to delete from the start', r.who; end if;
     select to_jsonb(p) into v from jc_digest_prefs p where user_id = u;
@@ -173,6 +174,7 @@ begin
     end if;
     k := k + 1;
   end loop;
+  delete from jc_digest_contacts where contact_id = 'c21';   -- the lists below are about the first fifteen
   -- the community's switch: all its readers, no one else's; and on again before anything was deleted
   perform pg_temp.s87_reader(16, b), pg_temp.s87_reader(17, b);
   update jc_communities set digest_on = false where id = b; e := pg_temp.s87_due();

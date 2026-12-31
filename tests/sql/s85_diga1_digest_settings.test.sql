@@ -386,7 +386,8 @@ begin
   if a ? 'raised' or exists (select 1 from jc_home_members where user_id = h) or pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'on' then raise exception 'FAIL D72 leaving a home: %', a; end if;
   insert into jc_home_members (user_id, community_id, home_id, via) values (h, 'testville85', hm, 'claim');
   a := pg_temp.s85_q(ca, format('jc_admin_member_remove(%L, false)', h));
-  if a ? 'raised' or exists (select 1 from jc_home_members where user_id = h) or pg_temp.s85_q(h, 'jc_digest_get()') ->> 'state' is distinct from 'on' then raise exception 'FAIL D73 removed from a home: %', a; end if;
+  if a ? 'raised' or exists (select 1 from jc_home_members where user_id = h) or exists (select 1 from jc_digest_prefs where user_id = h) then raise exception 'FAIL D73 removed by an admin: %', a; end if;   -- RMV: was still on
+  insert into jc_accounts (user_id, community_id) values (h, 'testville85');
   a := pg_temp.s85_run('authenticated', n, $q$jc_account_delete('DELETE')$q$);
   if exists (select 1 from auth.users where id = n) or exists (select 1 from jc_digest_prefs where user_id = n) then raise exception 'FAIL D74 deleted by the person: %', a; end if;
   a := pg_temp.s85_q(ca, format('jc_admin_member_remove(%L, true)', cv));

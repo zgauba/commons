@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { webcrypto } from "node:crypto";
 import * as lib from "@block65/webcrypto-web-push";
 import * as push from "../../supabase/commons/functions/jc-push-send/push.ts";
@@ -639,4 +639,12 @@ test("handler: 25 people, never more than 10 sends at once, everyone reported on
   assert.equal(r.rows.length, 25);
   assert.ok(r.rows.every((x) => x.outcome === "sent"));
   assert.equal(new Set(r.rows.map((x) => x.id)).size, 25);
+});
+
+test("functions: every package an Edge Function loads names its exact version", () => {
+  const dir = new URL("../../supabase/commons/functions/", import.meta.url);
+  const loads = readdirSync(dir, { recursive: true }).filter((f) => f.endsWith(".ts")).flatMap((f) =>
+    [...readFileSync(new URL(f, dir), "utf8").matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["']([^"'.][^"']*)["']/g)].map((m) => f + " " + m[1]));
+  assert.ok(loads.length >= 6, "it found the imports: " + loads.length);
+  assert.deepEqual(loads.filter((l) => !/ (npm|jsr):(@[\w.-]+\/)?[\w.-]+@\d+\.\d+\.\d+(\/[\w./-]+)?$/.test(l)), []);
 });
