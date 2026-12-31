@@ -194,3 +194,27 @@ Only the fixes made after the second look, and the merge of `main` (it changed n
 | P1 | With the keyboard focus on a court popup's Book button, a change of the map's size moves the focus to the selected tab (`focusKeep` restores Report Status only) | **For part d**, with the split of `community.js`. Needs a keyboard and a resize with that one button focused |
 
 CODE-REVIEW: critical=0 high=0 head=65a3294c6576eb1ad7f484dde1b49cccf752a940
+
+## Plan conformance (code reviewer, at `d6878726`, by reading only)
+| Plan row | FOLLOWED / NOT FOLLOWED | Evidence |
+|---|---|---|
+| 1 to 6 | FOLLOWED | migration:47-110, 147-211, 223, 265, 286-287, 338-410; `s97`:104-182, 195-224, 284-398, 410-526 |
+| 7, 8 | FOLLOWED; the runs themselves are recorded above, not readable from code | migration:110, 241; `run.sh`:23; "The live step" |
+| 9 to 13 | FOLLOWED | `community.js`:63-107, 312-318, 524, 706-868; `community.spec.js`:1200, 1240, 1333, 1387, 1464, 1494 |
+| 14 | FOLLOWED, one deferred focus case (P1) | `community.css`:26; `theme-screens.js`:216-219; `community.spec.js`:1540 |
+| 15, 18, 19 | FOLLOWED | `community.js`:755; `community.spec.js`:491; `s97`:529-532; nothing under help or legal |
+| 16, 17, 20 | Can't be judged from code | GitHub's run; Zeeshan; after the merge |
+| Screens to match, all five | FOLLOWED (the popup's status moved up, recorded in "Screens matched") | `community.js`:311-320, 524, 753-800, 811-835 |
+| Decided, all lines | FOLLOWED | migration:157-195, 265, 286-287, 343, 389; `community.js`:706-728 |
+
+Duplicated code the reviewer found:
+
+| Duplicate | Places | Answer |
+|---|---|---|
+| `shut()` | `community.js`:765 and :602; near-copy `nav.js`:414 | NOT FOLLOWED |
+| Invisible-character pattern | `community.js`:846, `rich.js`:41 | NOT FOLLOWED |
+| Wrapping row | `community.css`:27 `.cmask`, `mapui.css`:52 `.sortedby` | NOT FOLLOWED (minor) |
+| Pin map's starting centre and zoom | `community.js`:812-816, `home.js`:189-191 | NOT FOLLOWED (minor) |
+| "Add your home first"; the answer said on the page when the window is closed | `community.js`, both windows | Allowed: the contract asks to match the parcel window |
+
+Proposed: these four go into part d, which moves the Report Status code to its own file and touches all four places. None changes what anyone sees. **Zeeshan's to accept, with the merge.**
