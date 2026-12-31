@@ -1,5 +1,5 @@
 # CC-6: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: written up 2026-12-31, nothing applied. Contract: `docs/plans/CC-6-contract.md`.
+Status: all applied 2026-12-31: the app words went out with #288, the two documents change with this pull request. The same commit also brings other lines up to date that the day's live work changed (modules, codes and accounts, MCO, CMP-b). Contract: `docs/plans/CC-6-contract.md`.
 
 ## App: the admin log's words for the import (protected files)
 Without this the log shows `cat_import` as it is. Only admins see it, so it isn't needed for the load. A small app change, to go with the next app pull request.

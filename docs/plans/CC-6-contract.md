@@ -1,5 +1,5 @@
 # CC-6 — contract: the cat programme's records go into Jubail
-Status: 2026-12-31. Built and rehearsed on `feat/cc6-import`. **Nothing is live, pushed or merged.** The records stay in Zeeshan's private folder; this repo is public and holds only the import, its tests with made-up records, and docs. File format: `CC-6-import-format.md`.
+Status: 2026-12-31. Built and rehearsed on `feat/cc6-import`, and **the records were loaded into live Jubail the same day** (rows 14 and 15). Cats is on there since, on Zeeshan's word. The records stay in Zeeshan's private folder; this repo is public and holds only the import, its tests with made-up records, and docs. File format: `CC-6-import-format.md`.
 
 ## Zeeshan's words
 - 2026-12-09: the real records go into `jubail`, never `e2e`; Cats stays off there until R8.
