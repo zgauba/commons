@@ -4,7 +4,6 @@ Object.assign(JC_STRINGS.en, {
     /* events (T5.1) */
     ev_title: "Events",
     ev_sub: "What the neighbourhood is up to",
-    ev_off: "This section isn't open yet in your community.",
     ev_homes_in: "{n} homes in",
     ev_open: "sign-ups open",
     ev_closed: "sign-ups closed",
@@ -255,7 +254,6 @@ Object.assign(JC_STRINGS.ar, {
     /* events (T5.1) — DRAFT, pending native review */
     ev_title: "الفعاليات",
     ev_sub: "ما يجري في الحي",
-    ev_off: "هذا القسم غير متاح بعد في مجتمعك.",
     ev_homes_in: "{n} منزلاً مشاركاً",
     ev_open: "التسجيل مفتوح",
     ev_closed: "التسجيل مغلق",

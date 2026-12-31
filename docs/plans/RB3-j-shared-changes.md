@@ -1,6 +1,6 @@
 # RB3-j — changes to shared files, for review
 
-**Written up, not applied.** Applied when this lane is integrated. Line numbers are main at `e5a1bc34`. `#<PR>` is filled in once there is one.
+**Applied 2026-12-31 in a commit of its own ("RB3-j shared files"), for Zeeshan to review in the pull request.** Two small differences: ROADMAP names the contract, not the pull request's number, and the four unused keys go in both protected and unprotected packs. Line numbers are main at `e5a1bc34`. `#<PR>` is filled in once there is one.
 
 `commons/assets/app.css` isn't here: this is the one lane in this round that may change shared styles, and it only adds rules, in its own marked block.
 
@@ -12,7 +12,7 @@
 
 Also unused, in packs that aren't protected: `cm_off` (`strings/r6.js` 25, 162) and `mk_off_help` (`strings/mk.js` 84, 299, used nowhere today).
 Kept: `err_MODULE_OFF` (`strings.js`) and `cm_err_MODULE_OFF` (`strings/r6.js`): still the answer when one action is refused.
-Proof: `grep -rnw` for the four keys in `commons` and `tests` finds only these lines; `strings-parity.spec.js`.
+Proof: `grep -rnw` for the four keys in `commons` and `tests` finds only these lines (and an unrelated `ev_off` variable in `tests/sql/s15`); `strings-parity.spec.js`.
 
 ## `docs/design.md`
 **New entry after "No home yet":**

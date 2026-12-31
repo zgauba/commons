@@ -45,6 +45,7 @@
 | H11 | My Home → Household, Account | A pinned home shows a green "On the map" label; "Who Lives Here" stands above the people; Our Year is a list of rows with the event's date; Sign Out is beside your email; "Leaving" stands above Leave This Home and Delete My Account, and the box says "Type DELETE to confirm". Nothing there is untrue today; check each step still names what is on screen | Rebrand stage 3, My Home |
 | H12 | Getting started (create your account, claim your home, pin it) | A bar under "Step 2 of 4" shows how far you are; "My Village Isn't Listed" is underlined text under the villages; a village that isn't ready says when it is coming. Steps and names are unchanged; check each step still names what is on screen | Rebrand stage 3, sign up |
 | H13 | Organizers → Publish and open sign-ups | In Organizer Tools → Events an event's status is now labels: Draft, Coming Soon, Live with Sign-ups open or Sign-ups paused, Ended, Closed. Nothing there is untrue today; check each step still names what is on screen | Rebrand stage 3, Organizer Tools |
+| H14 | Every topic page of a section that is off; Organizers → Community | The Help page of a section that is off keeps its own box ("This section isn't switched on in your community"): give it the new look and words. The section itself now shows what is open and, to community admins, Open Modules: add that to the Modules steps | Rebrand stage 3, section switched off |
 
 Already up to date: the eight notifications of NTF-c (#249).
 
