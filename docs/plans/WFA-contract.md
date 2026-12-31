@@ -1,5 +1,5 @@
 # WFA — contract: My Home says you're waiting for approval
-Status: agreed, 2026-12-31. **Zeeshan has accepted all nine pictures (2026-12-31); see row 5.** The database part and the app part are built, rehearsed and reviewed (0 critical, 0 high), on `feat/rmv-wfa-app`, one pull request with RMV's. Nothing is live, pushed or merged. The independent check's first round is answered in `docs/qa/rmv-wfa-app-review-2026-12-31.md`; its second round is open. Reserved: migration `20261231140000`, SQL slice `s96`.
+Status: agreed, 2026-12-31. **Zeeshan has accepted all nine pictures (2026-12-31); see row 5.** The database part and the app part are built, rehearsed and reviewed (0 critical, 0 high), on `feat/rmv-wfa-app`, one pull request with RMV's. **Live and merged 2026-12-31 (#284).** Both rounds of the independent check and the live numbers: `docs/qa/rmv-wfa-app-review-2026-12-31.md`. Reserved: migration `20261231140000`, SQL slice `s96`.
 
 ## Zeeshan's words
 - 2026-12-31, asked "Should My Home keep showing someone that they're waiting for approval?" (a small feature of its own, picture first). **Answer: "Yes".**
@@ -38,7 +38,7 @@ The pictures sent are accepted as drawn (row 5). They were made from the real pa
 | 1 | A new function, `jc_home_waiting()`, gives the signed-in person the homes they are waiting for: village, type, building and number. Nobody else's requests, no names, no link. Nothing for someone who has a home or never asked; `NOT_MEMBER` for someone who isn't a member | `s96`, through the app's role; `00_grants`: signed-in people only | Pass (rehearsal, 2026-12-31) |
 | 2 | It is empty as soon as the request ends: approved, declined, another home claimed, the home emptied | `s96`: the four ways | Pass (rehearsal, 2026-12-31) |
 | 3 | No existing function changes, so phones with an older page work as before. Rehearsed, undone; database and security review 0 critical, 0 high | `rehearse.sh`; reviews saved | Pass (2026-12-31): rehearsed, undone and compared; database and security review 0 critical, 0 high (`docs/qa/wfa-db-review-2026-12-31.md`) |
-| 4 | Live, before the merge: compared before and after, history row there | `compare_live.sh`; in the review | |
+| 4 | Live, before the merge: compared before and after, history row there | `compare_live.sh`; in the review | Pass (2026-12-31): applied 04:39:23 UTC; compared before (2464 the same) and after (2473), 26 known, 0 unexplained; 110 migrations = 110 files |
 
 ### App (one pull request together with RMV's app part)
 | # | Check | Proof | Pass/Fail |
@@ -49,7 +49,7 @@ The pictures sent are accepted as drawn (row 5). They were made from the real pa
 | 8 | Once approved, My Home shows the home the next time it is opened, reloaded or brought to the front. Once declined, it shows today's form | The same test | Pass (Chromium, 2026-12-31) |
 | 9 | If the new function can't be read, My Home shows today's form, not an error. Someone with a home, or who never asked, sees no change; for someone with a home nothing extra is asked of the server | `home.spec.js`: the call fails; the existing tests unchanged | Pass (Chromium, 2026-12-31) |
 | 10 | Claiming a home when an admin approved the request a moment earlier opens that home, and doesn't say "Leave it first" (from SMF's code review, `ROADMAP.md`). If the account can't be read again, a plain "couldn't load" message, never that advice, and what was typed stays | `home.spec.js`, the claim test extended: both cases, English and Arabic | Pass (Chromium, 2026-12-31) |
-| 11 | Post-merge: commons.ae serves the changed files | Files compared | |
+| 11 | Post-merge: commons.ae serves the changed files | Files compared | Pass (2026-12-31, 04:40 UTC): the 6 changed app files on commons.ae equal `main` |
 
 Locally the affected specs run once, no repeats and no extra sweeps; the full suite runs once, on GitHub, on the shared app pull request.
 
