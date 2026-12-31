@@ -1409,7 +1409,7 @@ test("DS-4a: cats are photo cards with no heading repeating the tab; a missing c
   await expect(page.locator(".pthero .meta")).toHaveText("C-001 · Souk");
   await expect(page.locator("#caPg_about")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#caPage h2.group")).toHaveText(["Health", "Where", "Status history"]);
-  await expect(page.locator("#caHealth dt")).toHaveText(["Ear tip", "Sterilised", "TNVR stage"]);
+  await expect(page.locator("#caHealth dt")).toHaveText(["Ear tip", "Sterilised", "TNVR stage", "Microchip"]);
   await expect(page.locator("#caHist li .nm")).toHaveText(["In the community", "Clinic or recovery"]);
   await expect(page.locator("#caPage ul.helplist")).toHaveCount(0);                          // D3, D5: no bullets
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/ds4a-cat-page.png", fullPage: true });
@@ -1525,7 +1525,7 @@ test("DS-4b: cat editor — pills for sex / life stage / ear tip / sterilisation
   await page.locator('[data-pill="life_stage"][data-v="senior"]').click();
   await page.locator("#caCatSave").click();
   await expect(page.locator("#msg")).toHaveText("Saved.");
-  expect(sent.p_fields).toEqual({ name: "Caramel", old_id: "JB-07", coat: "Orange tabby", story: "Very gentle, loves cuddles.",
+  expect(sent.p_fields).toEqual({ chip: "chipped", chip_number: "985141000123456", name: "Caramel", old_id: "JB-07", coat: "Orange tabby", story: "Very gentle, loves cuddles.",
     status_source: "Lead feeder", sterilised_source: "Clinic card", tnvr_place: "Souk station", sex: "male", life_stage: "senior",
     status: "community", ear_tip: "absent", sterilised: "yes", tnvr: "returned", ear_side: null, status_on: "2026-11-15", tnvr_on: "2026-10-20",
     area_id: A_SOUK, station_id: S1, confirmed: true });

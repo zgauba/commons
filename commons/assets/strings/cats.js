@@ -202,7 +202,7 @@ Object.assign(JC_STRINGS.en, {
     ca_ster_yes: "Sterilised", ca_ster_no: "Not Sterilised", ca_ster_unknown: "Not Confirmed",
     ca_f_ster_source: "Sterilisation source (clinic, card, vet)",
     ca_f_chip: "Microchip", ca_chip_unscanned: "Not Scanned", ca_chip_none: "No Chip Found", ca_chip_chipped: "Chipped",   /* CC-9 */
-    ca_f_chip_no: "Chip number", ca_chip_help: "Optional. Only Cats coordinators and community admins see the number.",
+    ca_f_chip_no: "Chip number", ca_chiphelp: "Optional. Only Cats coordinators and community admins see the number.",
     ca_err_BAD_CHIP: "A chip number has 9 to 15 letters or digits.",
     ca_f_tnvr: "TNVR stage",
     ca_tnvr_none: "Nothing planned", ca_tnvr_needed: "Needs TNVR", ca_tnvr_booked: "Booked", ca_tnvr_captured: "Captured",
@@ -535,7 +535,7 @@ Object.assign(JC_STRINGS.ar, {
     ca_ster_yes: "معقّمة", ca_ster_no: "غير معقّمة", ca_ster_unknown: "غير مؤكد",
     ca_f_ster_source: "مصدر التعقيم (عيادة، بطاقة، طبيب)",
     ca_f_chip: "الشريحة الإلكترونية", ca_chip_unscanned: "لم تُفحص", ca_chip_none: "لا توجد شريحة", ca_chip_chipped: "لديها شريحة",   /* CC-9 */
-    ca_f_chip_no: "رقم الشريحة", ca_chip_help: "اختياري. لا يرى الرقم إلا منسقو القطط ومشرفو المجتمع.",
+    ca_f_chip_no: "رقم الشريحة", ca_chiphelp: "اختياري. لا يرى الرقم إلا منسقو القطط ومشرفو المجتمع.",
     ca_err_BAD_CHIP: "رقم الشريحة من 9 إلى 15 حرفاً أو رقماً.",
     ca_f_tnvr: "مرحلة الإمساك والتعقيم والإعادة",
     ca_tnvr_none: "لا شيء مخطط", ca_tnvr_needed: "تحتاج إلى ذلك", ca_tnvr_booked: "محجوزة", ca_tnvr_captured: "تم الإمساك بها",

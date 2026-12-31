@@ -734,7 +734,7 @@ function catEditView(){
     /* CC-9: the number shows only for Chipped, as "Which ear" does for an ear tip */
     pillsHtml("caCChip", "ca_f_chip", "chip", "ca_chip_", CA_CHIP, f.chip, off,
       '<div id="caCChipBox" class="jcstack"' + (f.chip === "chipped" ? '' : ' hidden') + '>' + txtHtml("caCChipNo", "ca_f_chip_no", f.chip_number, 40, off) +
-        '<p class="help" id="caCChipHelp">' + esc(jcT("ca_chip_help")) + '</p></div>') +
+        '<p class="help" id="caCChipHelp">' + esc(jcT("ca_chiphelp")) + '</p></div>') +
     '<fieldset><legend id="caCTnvrLg">' + esc(jcT("ca_f_tnvr")) + '</legend>' + selHtml("caCTnvr", "caCTnvrLg", "ca_tnvr_", CA_TNVR, f.tnvr, off) +
       dateHtml("caCTOn", "ca_f_tnvr_on", off) + txtHtml("caCTPlace", "ca_f_tnvr_place", f.tnvr_place, 120, off) + '</fieldset>' +
     '<h2 class="group" id="caCRecordH">' + esc(jcT("ca_g_record")) + '</h2>' +
