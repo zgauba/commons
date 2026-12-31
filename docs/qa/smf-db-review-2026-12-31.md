@@ -1,6 +1,6 @@
 # SMF database part: requests to join a full home, and one exact package version (2026-12-31)
 Contract: `docs/plans/SMF-contract.md`, rows 1 to 9. Branch `fix/smf-join-db`, from `main`; built and reviewed on `fix/smf-join-requests`. Tier: data and sign-in, full rigor.
-**Rehearsed only. Nothing is live, pushed or merged.** Database and security review of `23c2cb94`, and both re-checks of `8fff687f`: 0 critical, 0 high; findings and what was done about each are at the end. The numbers below are from after those changes.
+**Live since 2026-12-31, 02:52 UTC** (table near the end). Database and security review of `23c2cb94`, and both re-checks of `8fff687f`: 0 critical, 0 high; findings and what was done about each are at the end. The numbers below are from after those changes.
 
 ## What was wrong, and what changed
 | Row | Before | Now |
@@ -148,8 +148,14 @@ Rows 1 to 7 pass, repeated by the evaluator itself (its own two-session races: t
 
 No statement of the migration changed. Rehearsed again: 9,048 checks, PASS.
 
+## The independent check, last two rounds (`71d46d5a`, `cc8aa712`)
+Rows 1 to 7 and the test of row 9 pass, repeated by the evaluator itself: rehearsal 9,048 checks, undo, twelve two-session races, N33 and N34 fail without their condition. The migration is the same file as in the first round.
+
+- It found rows 20 to 24 missing from the contract. They are back, word for word, marked open and not part of this pull request.
+- **Rows 8 and 9, the live results, are Zeeshan's to accept:** the evaluator doesn't touch the live database. That is the only reason it says NOT READY.
+
 ## Live, 2026-12-31 (by the coordinator)
-Contract blob `6b248c30`, intent check PASS. The results of rows 8 and 9 are kept here, so the checked contract stays as it is.
+Applied with contract blob `6b248c30`, intent check PASS; the present text, `020f3b10`, has PASS too. The results of rows 8 and 9 are kept here, so the checked contract stays as it is.
 
 | Step | Result |
 |---|---|
@@ -161,6 +167,15 @@ Contract blob `6b248c30`, intent check PASS. The results of rows 8 and 9 are kep
 | Health | `jc_health` ok, 0 failed jobs in the hour, 211 `jc_` functions callable signed in and 5 without, as before |
 | Supabase's security advice | The same five kinds as before; neither new trigger function is named |
 | `jc-photo-purge` | Version 2, 02:55:17 UTC; read back identical to the branch; answers a stranger 403 |
+| Its next run | 03:35:04 UTC: answered 200, `photo_purge` in `jc_maintenance_log` without an error, 0 photos were due; `jc_health` ok |
 
 ## Still open
-- Row 9: the next run of `jc-photo-purge` (03:35 UTC) without an error.
+Nothing for rows 1 to 9. No photo was due at 03:35 UTC, so that run proves the new version starts, signs in and records its run; the first real deletion comes with the first photo that is due.
+
+## Code review of `cc8aa712`
+APPROVE: 0 critical, 0 high, 0 medium, 0 low. It read the migration, the undo (the same three bodies as the repo's earlier definitions), the tests, `jc-photo-purge` and the push test, and ran nothing. No follow-up migration is needed.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=cc8aa71282fd3c632fb300f72da62c12c7921556 contract=020f3b10
+CODE-REVIEW: critical=0 high=0 head=cc8aa71282fd3c632fb300f72da62c12c7921556
