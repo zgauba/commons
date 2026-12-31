@@ -49,6 +49,6 @@ The tests for M1, M2, M3 and L2 were run against the code before the fix: all fo
 | 9. Coming back, double taps, lost connection | FOLLOWED | "row 9", three tests |
 | 10. Small phones, Arabic, light and dark | FOLLOWED | Five rows in `theme-screens.js`; the sheets |
 | 11. Zeeshan's yes to the pictures | WAITS | |
-| 12. The rest of the app as before | WAITS FOR GITHUB | |
+| 12. The rest of the app as before | FOLLOWED | GitHub run 53023097462 on `7802811e`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
 | Decided: "Email Digest", a general sentence for a missed morning, Turn Off asks nothing | FOLLOWED | The screen's words; the tests |
 | Not here: the email's own link | FOLLOWED | Noted in the ROADMAP for the sender's next change |

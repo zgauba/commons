@@ -30,7 +30,7 @@ Zeeshan's words:
 | 9 | Coming back to the screen while a code is waiting shows the code box, not the start; a double tap asks once; a lost connection leaves the choice on the screen with a sentence | Same spec | Pass, 2026-12-31 |
 | 10 | Small phones, Arabic, light and dark: nothing cut off, contrast right, every button on one line | Rows added to `theme-screens.js`, read by `a11y.spec.js` and `button-case.spec.js`; pictures at 390, 375 and 320 px | Pass, 2026-12-31: 5 rows in each sweep; 30 pictures looked at |
 | 11 | **Zeeshan has seen the pictures and said yes before it goes live** | Sheets in `docs/qa/dig-c1/`; his word, quoted in the review (HUMAN) | |
-| 12 | Notifications and the rest of the app are as before | GitHub's `e2e` and `e2e-webkit` green on the PR | |
+| 12 | Notifications and the rest of the app are as before | GitHub's `e2e` and `e2e-webkit` green on the PR | **Pass**: run 53023097462 on `7802811e`, all 10 parts |
 
 Decided (Claude): **the screen is called "Email Digest"**, not "Weekly Email" as in the plan, because it can be daily.
 Decided (Claude): **"This week's comes on Wednesday" is replaced by a general sentence** (row 6): the server tries once more the next morning, but doesn't tell the app that it moved, and naming the day would need a database change.
