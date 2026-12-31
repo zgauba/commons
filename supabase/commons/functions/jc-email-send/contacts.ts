@@ -4,7 +4,7 @@
 // One start at a time: jc_digest_work_take() gives a lease of 3 minutes and says what there is to do, or nothing. The morning's run comes with DIG-b4b;
 // until then an open run and a due morning are left alone.
 // Here a contact is only read or deleted, by its id. No call changes one. Never log an address, an id, the key, or a reply's text: only the name of the step.
-// Resend's answers: resend.com/docs/api-reference/contacts/{list-contacts,delete-contact}, /broadcasts/list-broadcasts, /webhooks/list-webhooks (read 2026-12-31).
+// Resend's answers: resend.com/docs/api-reference/contacts/{list-contacts,delete-contact}, /broadcasts/list-broadcasts, /webhooks/list-webhooks (read 2026-12-31); /contacts/get-contact.
 import { call, pause, refusal, tried, type Deps, type Reply, type Why } from "./resend.ts";
 
 export const HOOK = "https://qrpxfssdeeuzmsmlbtbu.supabase.co/functions/v1/jc-email-hook";
@@ -13,6 +13,7 @@ export const PAGE = 100;                 // always asked for: what Resend gives 
 export const PAGES_MAX = 60;
 export const GAP_MS = 125;               // 8 calls a second; Resend allows the whole account 10
 export const LAST_CALL_MS = 100000;      // no new call after this: one takes 44 s at worst, and a function lives 150 s
+export const STRANGERS = 20;             // more than this, and more than those Commons knows: something is wrong, delete none of them
 export const READERS = 800;              // of the 1,000 contacts a free account may have
 const ID = /^[A-Za-z0-9_-]{1,100}$/;     // as jc_digest_contacts holds it
 
@@ -70,11 +71,17 @@ export async function work(deps: Deps, key: string, start: number): Promise<Reco
     let end: unknown = null;
     for (const id of ids ?? []) {
       try {
-        const r = await resend("deletions", "DELETE", "/contacts/" + encodeURIComponent(id));
-        results.push({ id, result: r?.status === 200 && r.body?.deleted === true ? "deleted" : r?.status === 404 && r.name === "not_found" ? "not_found" : "failed" });
+        // looked at first: an unsubscribe pressed there would be gone with it, and our copy may have missed it
+        const path = "/contacts/" + encodeURIComponent(id), gone = (r: Reply | null) => r?.status === 404 && r.name === "not_found";
+        let r = await resend("deletions", "GET", path);
+        if (r?.status === 200 && typeof r.body?.unsubscribed === "boolean") {
+          if (r.body.unsubscribed) await ask("deletions", "jc_digest_unsubscribed", { p_ids: [id] });
+          r = await resend("deletions", "DELETE", path);
+          results.push({ id, result: r?.status === 200 && r.body?.deleted === true ? "deleted" : gone(r) ? "not_found" : "failed" });
+        } else results.push({ id, result: gone(r) ? "not_found" : "failed" });
       } catch (e) { end = e; break; }                                    // refused, or no time left: what is done so far still counts
     }
-    if (results.length) await ask("deletions", "jc_digest_contacts_done", { p_results: results });
+    if (results.length) try { await ask("deletions", "jc_digest_contacts_done", { p_results: results }); } catch (e) { end ??= e; }      // a refusal is said all the same
     did.deleted = results.filter((x) => x.result !== "failed").length;
     if (end) throw end;
   }
@@ -83,7 +90,10 @@ export async function work(deps: Deps, key: string, start: number): Promise<Reco
     const contacts = await all("the list of contacts", "/contacts"), hooks = await all("the list of webhooks", "/webhooks"), sends = await all("the list of Broadcasts", "/broadcasts");
     const alarm = (what: string) => ask("an alarm", "jc_digest_alarm", { p_what: what });
     const good = contacts.filter((c) => typeof c.id === "string" && ID.test(c.id)), ids = [...new Set(good.map((c) => c.id as string))];
-    did.strangers = Number(await ask("the comparison", "jc_digest_contacts_seen", { p_ids: ids })) || 0;
+    const strange = Number(await ask("the comparison", "jc_digest_strangers", { p_ids: ids }));
+    // another account's key, somebody else's contacts in ours, or a restored backup: a person has to look
+    if (!(strange <= Math.max(STRANGERS, ids.length - strange))) { did.left = strange; await alarm("count"); }
+    else did.strangers = Number(await ask("the comparison", "jc_digest_contacts_seen", { p_ids: ids })) || 0;
     if (good.length < contacts.length) await alarm("ids");
     if (contacts.length >= READERS) await alarm("readers");
     if (!hooks.some((h) => h.endpoint === HOOK && h.status === "enabled" && Array.isArray(h.events) && EVENTS.every((e) => (h.events as unknown[]).includes(e)))) await alarm("webhook");
@@ -92,6 +102,7 @@ export async function work(deps: Deps, key: string, start: number): Promise<Reco
     did.unsubscribed = Number(await ask("the comparison", "jc_digest_checked", { p_at: w.at, p_unsubscribed: good.filter((c) => c.unsubscribed === true).map((c) => c.id) })) || 0;
   }
 
+  if (!inTime()) return did;                                           // the codes took it all: leave the lease, and the check, to the next start
   let w: Work | null = null;
   try {
     w = await once(deps, "jc_digest_work_take") as Work | null;

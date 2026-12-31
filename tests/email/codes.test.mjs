@@ -230,6 +230,6 @@ test("row 11: it looks like the digest: every colour in it is one of the digest'
 test("row 17: the function holds no key, takes the exact library version, and imports nothing else", () => {
   const src = (f) => readFileSync(new URL("../../supabase/commons/functions/jc-email-send/" + f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
   const from = (f) => [...src(f).matchAll(/from "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([from("index.ts"), from("codes.ts"), from("code-email.ts")], [["npm:@supabase/supabase-js@2.121.0", "./codes.ts", "./contacts.ts"], ["./code-email.ts", "./digest.ts", "./resend.ts", "./resend.ts"], ["./digest.ts"]]);
-  for (const f of ["index.ts", "codes.ts", "code-email.ts"]) assert.doesNotMatch(src(f), /re_[A-Za-z0-9]{8}|console\.(log|info|warn)/);
+  assert.deepEqual([from("index.ts"), from("codes.ts"), from("code-email.ts"), from("resend.ts"), from("contacts.ts")], [["npm:@supabase/supabase-js@2.121.0", "./codes.ts", "./contacts.ts"], ["./code-email.ts", "./digest.ts", "./resend.ts", "./resend.ts"], ["./digest.ts"], [], ["./resend.ts"]]);
+  for (const f of ["index.ts", "codes.ts", "code-email.ts", "resend.ts", "contacts.ts"]) assert.doesNotMatch(src(f), /re_[A-Za-z0-9]{8}|console\.(log|info|warn)/);
 });
