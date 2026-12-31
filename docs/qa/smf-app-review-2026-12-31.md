@@ -1,6 +1,6 @@
 # SMF app part: small fixes (2026-12-31)
 Contract: `docs/plans/SMF-contract.md`, rows 10 to 19. Branch `fix/smf-small-fixes`; it shares one pull request with RB3-j (`rb3-j-review-2026-12-31.md`), on `feat/rb3-j-off-and-404`. Tier: screen logic, plus a security look at rows 12 and 17.
-Code review: approved, see the end. **Not pushed, not merged.** The security look at rows 12 and 17 isn't recorded yet.
+Code review: approved, see the end. **Not pushed, not merged.** Security look at rows 12 and 17: PASS, see the end.
 
 ## What was wrong, and what changed
 | Row | Cause | Now |
@@ -58,7 +58,7 @@ Noticed, not part of this work: in Help in Arabic, WebKit draws the search box's
 
 ## Not proved here
 - On a real iPhone: that Safari opens in the app's look (row 19, Zeeshan's next ordinary use of Help), and Back out of the browser's memory on the Cats page (tested by sending the page the event).
-- Row 18: the full run on GitHub and the security look.
+- Row 18: the full run on GitHub.
 
 ## Code review
 CODE-REVIEW: critical=0 high=0 head=5d0ca28b53063def087c7511af0c4ecb2a66701b
@@ -73,3 +73,12 @@ Approved, started by the coordinator: 0 critical, 0 high, 0 medium, 4 low.
 | 4 | `home.js`, the claim form: still says "Leave it first" when a request is approved while the form is open | **No code change**, a line in `ROADMAP.md` |
 
 After these, the hand-over test (two versions) and the Cats account test once each in Chromium: 3 passed. With the two lines they check taken out: 3 failed, at the new steps. The rest runs on the combined branch.
+
+## Security look, 2026-12-31 (rows 12 and 17, and `404.html`)
+
+Security reviewer, reading only, on `b21e64e8` (combined branch). **PASS: 0 critical, 0 high, 0 medium, 1 low.**
+
+- **Row 12:** the page empties at once, no late answer can draw the old data again, and the check can't loop.
+- **Row 17:** the address holds nothing about the person; the whole value must match one strict pattern before it is kept, for that tab only; it can't run a script, lead to another site or show another community's private information.
+- **`404.html`:** no finding; the page still can't make requests.
+- **Low, accepted:** `cats/cats.js:834`. If a frozen Cats page missed the account change, the new person's sign-in has expired and the check fails (no network), the previous person's page stays until the next check that works. It needs all of these at once. A plain sign-out isn't affected.
