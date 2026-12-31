@@ -90,6 +90,15 @@
   --jc-ring-3:#7cc4ff; --jc-ring-4:#c6f36b; --jc-ring-5:#111111;
 }
 
+/* === CMP-b (places on The Community map) additions === */
+/* one colour per group of places, the same in light and dark (the pins sit on satellite pictures). The icon on it is --jc-pin-bg.
+   Kept clear of each other, the signals, the accent and "you are here" (theme-colours.spec.js) */
+:root{
+  --jc-place-shops:#b794f4; --jc-place-food:#c17f3a; --jc-place-sport:#e3f04a; --jc-place-parks:#9be22d;
+  --jc-place-faith:#f3dfc4; --jc-place-schools:#f07fd0; --jc-place-marina:#a9cdf5; --jc-place-transport:#a3a7b8;
+}
+/* === end CMP-b === */
+
 /* Event looks (T5.2 PR 5a) — layer 3: the event page sets html[data-look] from the
    event's `look`; an events-list card carries its own data-look. "plain" = no overlay.
    The logo stays green on every look (Zeeshan 2026-12-28): a look never sets --jc-wordmark or --jc-mark-*.

@@ -85,10 +85,12 @@ function jcLocate(ok, fail, fresh){
     { enableHighAccuracy: true, timeout: 15000, maximumAge: fresh ? 0 : 60000 });
 }
 
-/* the blue "you are here" dot: moved if it exists, else added. Returns the dot. */
-function jcMeDot(m, latlng, dot){
+/* the blue "you are here" dot: moved if it exists, else added. Returns the dot. pane (optional): a map pane of the
+   page's own, for a map whose pins would cover it; taps then go through to the pin under it. */
+function jcMeDot(m, latlng, dot, pane){
   if (dot) { dot.setLatLng(latlng); return dot; }
-  return L.circleMarker(latlng, { radius: 6, weight: 3, color: "#fff", fillColor: jcMapColors().me, fillOpacity: 1 }).addTo(m);
+  return L.circleMarker(latlng, Object.assign({ radius: 6, weight: 3, color: "#fff", fillColor: jcMapColors().me, fillOpacity: 1 },
+    pane ? { pane: pane, interactive: false } : {})).addTo(m);
 }
 
 /* The full map's buttons (Events, Courts): Street (+ any extra buttons before it) top right, Find Me bottom
@@ -166,7 +168,7 @@ function jcBigMap(mapId, o){
 
 /* Find Me on a full map: the blue dot, and the map zooms in to JC_LABEL_ZOOM (never out).
    o: { alive() — false once the page has drawn another map or left; onPos(lat, lng) — the page keeps the position
-   (Events: distances); onError(code) }. Neither the dot nor an error lands on a map that has gone. */
+   (Events: distances); onError(code); pane — see jcMeDot }. Neither the dot nor an error lands on a map that has gone. */
 function jcFindMe(m, o){
   var b = document.getElementById("locateBtn"), dot = null;
   if (!b) return;
@@ -175,7 +177,7 @@ function jcFindMe(m, o){
       jcHere = { lat: lat, lng: lng };      /* the lists sort from it too, this visit (NF-2) */
       if (o.onPos) o.onPos(lat, lng);
       if (o.alive && !o.alive()) return;
-      dot = jcMeDot(m, [lat, lng], dot);
+      dot = jcMeDot(m, [lat, lng], dot, o.pane);
       m.setView([lat, lng], Math.max(m.getZoom(), JC_LABEL_ZOOM));
     }, function(code){
       if (o.alive && !o.alive()) return;
@@ -424,4 +426,15 @@ function jcPinPicker(mapId, o){
     }, function(code){ if (o.onBusy) o.onBusy(false); if (o.onError) o.onError(code); });
   });
   return m;
+}
+
+/* OpenStreetMap's credit in the corner while places are drawn, on both layers (CMP-b: some pins come from there). Leaflet
+   writes the same words once, so Street, which has them already, doesn't say it twice. The class lifts the buttons over a
+   corner text of two lines (mapui.css). */
+function jcMapOsmCredit(m, on){
+  var wrap = m.getContainer().closest(".evmapwrap");
+  if (!!m.jcOsm === !!on) return;
+  m.jcOsm = !!on;
+  m.attributionControl[on ? "addAttribution" : "removeAttribution"](jcTiles.street.opts.attribution);
+  if (wrap) wrap.classList.toggle("osm", !!on);
 }

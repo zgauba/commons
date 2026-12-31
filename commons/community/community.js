@@ -1,27 +1,37 @@
-/* The Community page (R6b): Map · Homes · Info. Plan: docs/plans/R6-plan.md; contract docs/plans/R6b-contract.md.
+/* The Community page (R6b, CMP-b): Map · Homes · Places · Info. Plan: docs/plans/R6-plan.md; contract docs/plans/R6b-contract.md.
    Server (R6a, 20261214170000_r6a_community.sql):
    - jc_directory_list(): the homes of the caller's community that joined Commons — village, type, building, number and
      the pin (lat / lng, null when not set). Never a person: nothing about members comes back.
    - jc_info_pages(): the community team's Info pages, in their order (title, line, body, rows of buttons, recent).
    Both need the 'community' module on; off = this page asks the server nothing (the kill switch). The Borrow card
    (Zeeshan 2026-12-14) is a link to the Marketplace's Borrow tab, shown only while 'borrow' is on.
+   CMP-b (docs/plans/CMP-plan.md, CMP-b-contract.md) — places on the same map, and their own tab:
+   - jc_places_list(): the community's places (group, kind, names, note, status, pin or null).
+   - jc_facilities_list(): Bookings' published courts and pitches, asked only while 'bookings' is on; never typed twice.
+   Homes, places and courts load and fail apart. modules.community.homes === false: homes are off and never asked for.
    PN (docs/plans/PN-contract.md): "I Have Their Parcel" on every home but mine → a window → jc_parcel_send / _undo. */
 
 var state = null, cfg = null, current = null;
 var ar = jcIsAr, on = jcOn, hObj = jcObj, finite = jcFinite;
-var tab = "map";                      /* map · homes · info */
+var tab = "map";                      /* map · homes · places · info */
 var homes = null, homesErr = null;    /* the directory, validated; or the error code */
 var pages = null, pagesErr = null;    /* the Info pages; or the error code */
+var places = null, placesErr = null;  /* the places as spots (below); or the error code */
+var courts = null, courtsErr = null;  /* Bookings' courts as spots; [] while Bookings is off */
 var pageId = null;                    /* the open Info page */
-var q = "", village = "";             /* the Homes search and village filter ("" = all) */
+var q = "", village = "";             /* the search, shared by Homes and Places; the village filter ("" = all) */
 var listSort = null;                  /* null: the kit decides (home pin → nearest home); "number" · "distance" */
-var map = null, layer = "sat", markers = {}, openOnMap = null;
+var comingOpen = false;               /* Places: "Coming Soon (n)" was opened */
+var map = null, layer = "sat", markers = {}, spotMarks = {}, homesLayer = null, spotsLayer = null;
+var openOnMap = null;                 /* Show on Map: { home: i } or { spot: key }, for the next map drawn */
+var forced = null;                    /* that pin: drawn even when Filters would hide it, until a filter is changed */
+var moved = false;                    /* the map was touched: pins that load later no longer move it */
 var full = jcMapFull(function(){ return map; }, null);
 var CM_NUMBER_ZOOM = 18;              /* numbers show from here in (as Events: further out they pile up) */
 
 function cmMsg(code){ jcShowErrFor("cm_err_", code); }
 function draw(){ show(current); }
-function dropMap(){ full.reset(); markers = {}; if (map) { var m = map; map = null; jcMapRemove(m); } }
+function dropMap(){ full.reset(); markers = {}; spotMarks = {}; homesLayer = spotsLayer = null; moved = false; if (map) { var m = map; map = null; jcMapRemove(m); } }
 
 /* ---------- data ---------- */
 function isHome(h){
@@ -37,6 +47,69 @@ function loadHomes(){
     });
   }, function(e){ homes = null; homesErr = (e && e.code) || "UNKNOWN"; });
 }
+/* Show Homes off (jc_admin_places_homes_set): no key = on */
+function homesOn(){ var c = cfg && cfg.modules && cfg.modules.community; return !(c && c.homes === false); }
+
+/* A spot = a place or a court, in one shape for the map, the list and the search. */
+function spotOf(x, grp, kind, more){
+  return Object.assign({ key: "p-" + x.id, id: x.id, grp: grp, kind: kind, name_en: x.name_en, name_ar: x.name_ar,
+    lat: finite(x.lat) ? x.lat : null, lng: finite(x.lng) ? x.lng : null }, more);
+}
+function isSpot(x){ return hObj(x) && typeof x.id === "string" && typeof x.name_en === "string"; }
+function loadPlaces(){
+  placesErr = null;
+  return rpc("jc_places_list").then(function(d){
+    places = (Array.isArray(d) ? d : []).filter(function(x){
+      /* D8: after CMP-c a court has a row here too (court = its Bookings id; null on an ordinary place). The court is
+         drawn from Bookings, so that row would be a second pin */
+      return isSpot(x) && jcPlaceGroup(x.group) && !x.court;
+    }).map(function(x){
+      return spotOf(x, x.group, jcPlaceGroup(x.group).kinds.indexOf(x.kind) >= 0 ? x.kind : "other",
+        { status: jcPlaceStatus(x.status), note_en: x.note_en, note_ar: x.note_ar });
+    });
+  }, function(e){ places = null; placesErr = (e && e.code) || "UNKNOWN"; });
+}
+function loadCourts(){
+  courtsErr = null;
+  if (!jcModuleOn(cfg, "bookings")) { courts = []; return Promise.resolve(); }
+  return rpc("jc_facilities_list").then(function(d){
+    courts = (Array.isArray(d) ? d : []).filter(isSpot).map(function(x){
+      return spotOf(x, "sport", JC_FAC_KINDS.indexOf(x.kind) >= 0 ? x.kind : "other",
+        { key: "c-" + x.id, court: true, walkOn: x.walk_on === true, status: "open", note_en: x.location_note, note_ar: null });
+    });
+  }, function(e){
+    var code = (e && e.code) || "UNKNOWN";
+    if (code === "MODULE_OFF") { courts = []; return; }    /* switched off since the settings were read: nothing to load */
+    courts = null; courtsErr = code;
+  });
+}
+function spots(){ return (places || []).concat(courts || []); }
+function spotsLoading(){ return (!places && !placesErr) || (!courts && !courtsErr); }
+function anySpotPin(){ return spots().some(pinned); }
+function spotName(s){ return (ar() && s.name_ar) || s.name_en; }
+function spotNote(s){ return (ar() && s.note_ar) || s.note_en || ""; }
+
+/* What the map shows: the chips and Filters. Kept on this phone; a damaged value gives the starting set */
+var VIS_KEY = "jc_cm_show";
+function visStart(){ return { homes: true, places: true, coming: false, open: false, off: [] }; }
+function visRead(){
+  var v = null;
+  try { v = JSON.parse(localStorage.getItem(VIS_KEY)); } catch(e){}
+  var good = hObj(v) && ["homes", "places", "coming", "open"].every(function(k){ return typeof v[k] === "boolean"; }) &&
+    Array.isArray(v.off) && v.off.every(function(k, i){ return jcPlaceGroup(k) && v.off.indexOf(k) === i; });
+  return good ? v : visStart();
+}
+var vis = visRead();
+function visSave(){ try { localStorage.setItem(VIS_KEY, JSON.stringify(vis)); } catch(e){} }
+/* the status side of the filters: also what Filters counts */
+function statusShown(s){ return s.status === "coming" ? vis.coming && !vis.open : !vis.open || s.status === "open"; }
+function spotShown(s){
+  if (forced && forced.spot === s.key) return true;
+  return (s.status === "coming" || vis.places) && statusShown(s) && vis.off.indexOf(s.grp) < 0;
+}
+/* with no place on the map there are no chips, so a Homes chip left off can't hide the homes for good */
+function homeShown(h){ return (forced && forced.home === h.i) || vis.homes || (!anySpotPin() && !spotsLoading()); }
+
 function isPage(p){ return hObj(p) && typeof p.id === "string" && typeof p.title_en === "string"; }
 function loadPages(){
   pagesErr = null;
@@ -55,13 +128,15 @@ function digits(s){
   return String(s).replace(/[٠-٩]/g, function(c){ return String(c.charCodeAt(0) - 0x0660); })
                   .replace(/[۰-۹]/g, function(c){ return String(c.charCodeAt(0) - 0x06F0); });
 }
+function spotMatches(s){ return jcMatches(digits(q), [digits(s.name_en), digits(s.name_ar || "")]); }
 function matches(h){
   if (village && h.village !== village && parentOf(h.village) !== village) return false;
   return jcMatches(digits(q), [jcHomeLabel(h), h.number, h.building || ""]);
 }
 function distText(d){ return '<bdi dir="ltr">' + esc(jcFmt("sort_dist", { d: jcFmtDist(d) })) + '</bdi>'; }
-function errHtml(id, code){
-  return '<p class="notice" id="' + id + '">' + esc(jcErrTextFor("cm_err_", code)) + '</p>' +
+/* key: what couldn't be loaded, in words (homes, places, courts); a switched-off module keeps its own text */
+function errHtml(id, code, key){
+  return '<p class="notice" id="' + id + '">' + esc(key && code !== "MODULE_OFF" ? jcT(key) : jcErrTextFor("cm_err_", code)) + '</p>' +
     '<div class="acts"><button class="btn" type="button" id="' + id + 'Retry">' + esc(jcT("cm_retry")) + '</button></div>';
 }
 /* FRM-a: no homes yet. No home → Claim My Home (today's no-home button, jcNoHomeHtml's); a home with no pin → Pin My
@@ -73,57 +148,212 @@ function emptyHtml(){
                        : jcEmptyHtml("cmEmpty", "frm_cm");
 }
 
+function homesErrHtml(){ return errHtml("cmErr", homesErr, "cm_load_homes"); }
+function spotErrsHtml(){
+  return (placesErr ? errHtml("cmPlErr", placesErr, "cm_load_places") : '') + (courtsErr ? errHtml("cmCtErr", courtsErr, "cm_load_courts") : '');
+}
+function workingHtml(){ return '<p class="help">' + esc(jcT("working")) + '</p>'; }
+function placesEmptyHtml(){ return jcEmptyHtml("cmPlEmpty", "frm_cm_places"); }
+/* what is still loading: homes, places or courts */
+function waiting(){ return (homesOn() && !homes && !homesErr) || spotsLoading(); }
+
 /* ---------- Map ---------- */
+/* a map as soon as there is something to put on it; the lines under it say what is missing */
+function mapWanted(){ return !!(homes && homes.length) || anySpotPin(); }
 function mapHtml(){
-  if (homesErr) return errHtml("cmErr", homesErr);
-  if (!homes) return '<p class="help">' + esc(jcT("working")) + '</p>';
-  if (!homes.length) return emptyHtml();
-  var unpinned = homes.filter(function(h){ return !pinned(h); }).length;
-  return (typeof L !== "undefined" ? jcMapHtml("cmMap", layer, { attrs: ' role="region" aria-label="' + esc(jcT("cm_map_label")) + '"',
+  return '<div id="cmChips"></div>' +
+    (mapWanted() && typeof L !== "undefined" ? jcMapHtml("cmMap", layer, { attrs: ' role="region" aria-label="' + esc(mapLabel()) + '"',
       before: '<button type="button" class="lang" id="cmLabelsBtn" aria-haspopup="dialog">' + esc(jcT("ev_labels")) + '</button>' }) +
-      jcKeySheetHtml("cmLabels") : '') +
-    '<p class="help" id="cmMapNote">' + esc(jcT("cm_map_note")) + '</p>' +
+      jcKeySheetHtml("cmLabels") + jcKeySheetHtml("cmFilters") : '') +
+    '<div class="jcstack" id="cmLines">' + linesHtml() + '</div>';
+}
+function mapLabel(){ return jcT(anySpotPin() ? "cm_map_label_places" : "cm_map_label"); }
+function linesHtml(){
+  var errs = (homesErr ? homesErrHtml() : '') + spotErrsHtml();
+  if (!mapWanted()) return errs + (waiting() ? workingHtml() : homes ? emptyHtml() : errs ? '' : spots().length ? noSpotPinHtml() : placesEmptyHtml());
+  var unpinned = (homes || []).filter(function(h){ return !pinned(h); }).length, withHomes = !!(homes && homes.length);
+  return errs + '<p class="help" id="cmMapNote">' + esc(jcT(!anySpotPin() ? "cm_map_note" : withHomes ? "cm_map_note_both" : "cm_map_note_places")) + '</p>' +
+    (homes && !homes.length ? emptyHtml() : '') +
     (unpinned ? '<p class="help" id="cmUnpinned">' + esc(unpinned === 1 ? jcT("cm_unpinned_1") : jcFmt("cm_unpinned", { n: unpinned })) +
       ' — <a href="#" id="cmSeeHomes">' + esc(jcT("cm_see_homes")) + '</a></p>' : '');
 }
-function popupHtml(h){
-  var o = jcOrigin(), d = o ? jcDistOf(o, h) : null;
-  return jcPopHtml({ head: esc(jcHomeLabel(h)), headAuto: true, lat: h.lat, lng: h.lng,
-    acts: parcelBtn(h),
-    body: '<div class="meta" dir="auto">' + esc(jcVillageName(cfg, h.village)) + '</div>' +
-      (d !== null ? '<div class="meta" data-dist>' + esc(jcFmt(o.from === "here" ? "ev_dist_from_you" : "ev_dist_from_home",
-        { d: "⁦" + jcFmtDist(d) + "⁩" })) + '</div>' : '') });
+/* homes switched off, and places or courts listed but none of them on the map yet */
+function noSpotPinHtml(){ return '<p class="help" id="cmNoSpotPin">' + esc(jcT("cm_places_unpinned")) + ' — <a href="#" id="cmSeePlaces">' + esc(jcT("cm_see_places")) + '</a></p>'; }
+function wireLines(){
+  wireRetry();
+  on("cmSeePlaces", function(e){ e.preventDefault(); tab = "places"; draw(); });
+  on("cmSeeHomes", function(e){ e.preventDefault(); tab = "homes"; draw(); });
 }
+/* each list has its own Try Again */
+function wireRetry(){
+  on("cmErrRetry", function(){ homes = null; homesErr = null; arrived(); loadHomes().then(arrived); });
+  on("cmPlErrRetry", function(){ places = null; placesErr = null; arrived(); loadPlaces().then(arrived); });
+  on("cmCtErrRetry", function(){ courts = null; courtsErr = null; arrived(); loadCourts().then(arrived); });
+}
+/* A list has loaded or failed. A map or a list already on the screen is added to, never rebuilt: an open popup, a moved
+   map and the text being typed stay */
+function arrived(){
+  if (current !== "home" || tab === "info") return;
+  var keep = jcFocusKeep();
+  if (tab === "map" && map && mapWanted()) {
+    el("cmMap").setAttribute("aria-label", mapLabel());
+    el("cmLines").innerHTML = linesHtml();
+    wireLines(); drawChips(); drawCounts(); syncPins();
+    if (!moved) fitMap();
+  }
+  else if (tab === "homes" && el("cmList") && homes) drawList();
+  else if (tab === "places" && el("cmPlList") && spots().length) drawPlaces();
+  else draw();
+  keep();
+}
+
+/* ---------- chips and Filters ---------- */
+function filtersText(){
+  return [jcT("cm_filters")].concat(vis.off.length ? [jcFmt("cm_filters_off", { n: vis.off.length })] : [], vis.open ? [jcT("cm_open_only")] : []).join(" · ");
+}
+function chipKeys(){ return (homesOn() ? ["homes"] : []).concat(["places", "coming"]); }
+function drawChips(){
+  var box = el("cmChips");
+  if (!box) return;
+  if (!anySpotPin()) { box.innerHTML = ""; return; }
+  if (!el("cmFiltersBtn")) {
+    box.innerHTML = '<div class="acts">' + jcChipsHtml({ id: "cmShow", prefix: "cmShow_", label: jcT("cm_chips_label"), multi: true,
+        items: chipKeys().map(function(k){ return { key: k, text: jcT("cm_show_" + k) }; }), current: [] }) +
+      '<button type="button" class="mini" id="cmFiltersBtn" aria-haspopup="dialog">' + esc(jcT("cm_filters")) + '</button></div>';
+    jcChipsWire("cmShow", "cmShow_", function(k){ vis[k] = !vis[k]; visChanged(); });
+    on("cmFiltersBtn", openFilters);
+  }
+  chipKeys().forEach(function(k){ el("cmShow_" + k).setAttribute("aria-pressed", String(vis[k])); });
+  el("cmFiltersBtn").textContent = filtersText();
+}
+function visChanged(){ forced = null; visSave(); drawChips(); syncPins(); }
+/* how many pins each group has under the choices beside it (Coming Soon, Open Only) */
+function groupCount(g){ return spots().filter(function(s){ return s.grp === g && pinned(s) && statusShown(s); }).length; }
+/* the counts in the open Filters window; nothing while it has never been opened */
+function drawCounts(){ Array.prototype.forEach.call(document.querySelectorAll("#cmFilters [data-count]"), function(n){ n.textContent = groupCount(n.dataset.count); }); }
+function openFilters(){
+  jcKeySheet("cmFilters", '<p class="help">' + esc(jcT("cm_filters_help")) + '</p><div class="cmgroups">' +
+    JC_PLACE_GROUPS.map(function(g){
+      return '<label class="check"><input type="checkbox" data-group="' + g.key + '">' + jcPlacePinCopy(g.key, g.icon, "open") +
+        '<span>' + esc(jcPlaceGroupText(g.key)) + '</span><span class="n" data-count="' + g.key + '"></span></label>';
+    }).join("") + '<label class="check"><input type="checkbox" id="cmOpenOnly"><span>' + esc(jcT("cm_open_only")) +
+      '<small>' + esc(jcT("cm_open_only_help")) + '</small></span></label></div>' +
+    '<div class="acts"><button class="btn" type="button" id="cmFiltersShow">' + esc(jcT("cm_show_map")) + '</button>' +
+    '<button class="btn ghost" type="button" id="cmFiltersReset">' + esc(jcT("cm_reset")) + '</button></div>', "cm_filters");
+  var d = el("cmFilters"), boxes = Array.prototype.slice.call(d.querySelectorAll("[data-group]"));
+  function fill(){
+    boxes.forEach(function(b){ b.checked = vis.off.indexOf(b.dataset.group) < 0; });
+    el("cmOpenOnly").checked = vis.open;
+    drawCounts();
+  }
+  boxes.forEach(function(b){
+    b.addEventListener("change", function(){
+      vis.off = boxes.filter(function(x){ return !x.checked; }).map(function(x){ return x.dataset.group; });
+      visChanged();
+    });
+  });
+  el("cmOpenOnly").addEventListener("change", function(){ vis.open = this.checked; visChanged(); fill(); });
+  on("cmFiltersReset", function(){ vis.open = false; vis.off = []; visChanged(); fill(); });
+  on("cmFiltersShow", function(){ jcKeySheetClose(d); });
+  fill();
+}
+function openLabels(){
+  var home = '<li><b>' + esc(jcT("cm_key_home")) + '</b><div class="meta">' + esc(jcT("cm_key_number")) + '</div></li>';
+  if (!anySpotPin()) return jcKeySheet("cmLabels", '<ul class="bklist">' + home + '</ul>');
+  function row(pin, text, small){ return '<li>' + pin + '<span>' + esc(text) + (small ? '<small class="lblsub">' + esc(small) + '</small>' : '') + '</span></li>'; }
+  jcKeySheet("cmLabels", '<div class="legend">' +
+    (homesOn() ? '<ul class="cmkey" id="cmKeyHomes">' + row('<span class="plpin home" aria-hidden="true"><span class="pin"></span></span>', jcT("cm_key_homes"), jcT("cm_key_number")) + '</ul>' : '') +
+    '<h3>' + esc(jcT("cm_key_status")) + '</h3><ul class="cmkey two" id="cmKeyStatus">' +
+      JC_PLACE_STATUSES.map(function(k){ return row(jcPlacePinCopy("parks", "park", k), jcPlaceStatusText(k)); }).join("") + '</ul>' +
+    '<h3>' + esc(jcT("cm_key_groups")) + '</h3><ul class="cmkey two" id="cmKeyGroups">' +
+      JC_PLACE_GROUPS.map(function(g){ return row(jcPlacePinCopy(g.key, g.icon, "open"), jcPlaceGroupText(g.key)); }).join("") + '</ul>' +
+    '<p class="help">' + esc(jcT("cm_key_icon")) + '</p></div>');
+}
+
+/* ---------- pins and popups ---------- */
+function popDistHtml(pos){
+  var o = jcOrigin(), d = o ? jcDistOf(o, pos) : null;
+  return d === null ? '' : '<div class="meta" data-dist>' + esc(jcFmt(o.from === "here" ? "ev_dist_from_you" : "ev_dist_from_home",
+    { d: "\u2066" + jcFmtDist(d) + "\u2069" })) + '</div>';
+}
+function popupHtml(h){
+  return jcPopHtml({ head: esc(jcHomeLabel(h)), headAuto: true, lat: h.lat, lng: h.lng, acts: parcelBtn(h),
+    body: '<div class="meta" dir="auto">' + esc(jcVillageName(cfg, h.village)) + '</div>' + popDistHtml(h) });
+}
+function statusChip(s){
+  var cls = s.status === "open" ? " good" : s.status === "closed_now" ? " warn" : "";
+  return '<span class="chip' + cls + '" data-status="' + s.status + '">' + esc(jcPlaceStatusText(s.status)) + '</span>';
+}
+function walkOnHtml(s){ return s.walkOn ? '<div class="meta" data-walkon>' + esc(jcT("bk_walk_on")) + '</div>' : ''; }
+function groupKind(s){ return jcPlaceGroupText(s.grp) + " · " + jcPlaceKindText(s.kind); }
+function courtUrl(id){ return "../bookings/?court=" + encodeURIComponent(id); }
+function spotPopupHtml(s){
+  var note = spotNote(s);
+  return jcPopHtml({ head: esc(spotName(s)), headAuto: true, lat: s.lat, lng: s.lng,
+    open: s.court && !s.walkOn ? { id: s.id, label: jcT("cm_book") } : null,
+    body: '<div class="meta">' + esc(groupKind(s)) + '</div>' + popDistHtml(s) + '<div>' + statusChip(s) + '</div>' + walkOnHtml(s) +
+      (note ? '<div class="note" dir="auto">' + esc(note) + '</div>' : '') });
+}
+/* the kit's popup, narrower on a small phone: with a long name its × was outside the map (the box adds 44px, the edges 24) */
+function popOpts(){ return Object.assign({}, JC_POPUP, { maxWidth: Math.max(JC_POPUP.minWidth, Math.min(JC_POPUP.maxWidth, map.getSize().x - 70)) }); }
 function drawMap(){
   if (typeof L === "undefined" || !el("cmMap")) return;
   var m = map = jcBigMap("cmMap", { cfg: cfg, layer: layer, onLayer: function(l){ layer = l; }, full: full });
-  on("cmLabelsBtn", function(){
-    jcKeySheet("cmLabels", '<ul class="bklist"><li><b>' + esc(jcT("cm_key_home")) + '</b><div class="meta">' + esc(jcT("cm_key_number")) + '</div></li></ul>');
-  });
-  jcFindMe(m, { alive: function(){ return map === m; }, onError: function(code){ full.set(false); cmMsg(code); } });
-  jcMapPopups(m, null);
-  var col = jcMapColors(), pts = [], group = L.layerGroup().addTo(m);
-  homes.forEach(function(h){
-    if (!pinned(h)) return;
-    pts.push([h.lat, h.lng]);
-    /* Leaflet sets string content as HTML: the number is escaped. The popup is built on open (distance stays current) */
-    markers[h.i] = L.circleMarker([h.lat, h.lng], { radius: 9, weight: 3, color: col.ink, fillColor: col.accent, fillOpacity: .95 })
-      .bindTooltip('<span dir="auto">' + esc(numberLabel(h)) + '</span>', { permanent: true, direction: "top", offset: [0, -10], className: "bklabel" })
-      .bindPopup(function(){ return popupHtml(h); }, JC_POPUP).addTo(group);
-  });
-  var box = el("cmMap");
-  function numbers(){
-    if (map !== m || !box) return;
-    var hide = m.getZoom() < CM_NUMBER_ZOOM;
-    if (box.classList.contains("nolabels") === hide) return;
-    box.classList.toggle("nolabels", hide);
-    if (!hide) group.eachLayer(function(l){ var t = l.getTooltip(); if (t) t.update(); });   /* placed while hidden: 0×0 */
-  }
+  on("cmLabelsBtn", openLabels);
+  function touched(){ if (map === m) moved = true; }
+  ["pointerdown", "wheel", "keydown"].forEach(function(t){ m.getContainer().addEventListener(t, touched, { passive: true }); });
+  m.createPane("cmMe").style.zIndex = 620;               /* over the place pins (600), under the numbers (650) and popups (700) */
+  jcFindMe(m, { pane: "cmMe", alive: function(){ return map === m; }, onPos: touched, onError: function(code){ full.set(false); cmMsg(code); } });
+  jcMapPopups(m, function(id){ location.href = courtUrl(id); }, { open: touched });
+  homesLayer = L.layerGroup().addTo(m);
+  spotsLayer = L.layerGroup().addTo(m);
   m.on("zoomend", numbers);
-  var want = openOnMap !== null ? homes.filter(function(h){ return h.i === openOnMap; })[0] : null;
+  syncPins();
+  var want = openOnMap && (openOnMap.spot ? spotMarks[openOnMap.spot] : markers[openOnMap.home]);
   openOnMap = null;
-  if (want && markers[want.i]) { m.setView([want.lat, want.lng], CM_NUMBER_ZOOM, { animate: false }); numbers(); markers[want.i].openPopup(); }
-  else { jcFitPins(m, pts, CM_NUMBER_ZOOM); numbers(); }
+  if (want) { m.setView(want.getLatLng(), CM_NUMBER_ZOOM, { animate: false }); numbers(); want.openPopup(); }
+  else fitMap();
+}
+function homeMark(h){
+  var col = jcMapColors();
+  /* Leaflet sets string content as HTML: the number is escaped. The popup is built on open (distance stays current) */
+  return L.circleMarker([h.lat, h.lng], { radius: 9, weight: 3, color: col.ink, fillColor: col.accent, fillOpacity: .95 })
+    .bindTooltip('<span dir="auto">' + esc(numberLabel(h)) + '</span>', { permanent: true, direction: "top", offset: [0, -10], className: "bklabel" })
+    .bindPopup(function(){ return popupHtml(h); }, popOpts());
+}
+function spotMark(s){
+  return L.marker([s.lat, s.lng], { icon: jcPlacePin(s.grp, s.kind, s.status), title: spotName(s) + " · " + jcPlaceStatusText(s.status) })
+    .bindPopup(function(){ return spotPopupHtml(s); }, popOpts());
+}
+/* the pins the choices ask for: the missing ones added, the others taken off, the rest left alone (an open popup stays) */
+function syncPins(){
+  if (!map) return;
+  function sync(items, marks, keyOf, group, shown, make){
+    items.forEach(function(x){
+      var k = keyOf(x), want = pinned(x) && shown(x);
+      if (want && !marks[k]) marks[k] = make(x).addTo(group);
+      else if (!want && marks[k]) { group.removeLayer(marks[k]); delete marks[k]; }
+    });
+  }
+  sync(homes || [], markers, function(h){ return h.i; }, homesLayer, homeShown, homeMark);
+  sync(spots(), spotMarks, function(s){ return s.key; }, spotsLayer, spotShown, spotMark);
+  jcMapOsmCredit(map, Object.keys(spotMarks).length > 0);
+  numbers();
+}
+function fitMap(){
+  var pts = [homesLayer, spotsLayer].reduce(function(a, g){ return a.concat(g.getLayers()); }, [])
+    .map(function(l){ var p = l.getLatLng(); return [p.lat, p.lng]; });
+  jcFitPins(map, pts, CM_NUMBER_ZOOM);
+  numbers();
+}
+/* the house numbers, from CM_NUMBER_ZOOM in */
+function numbers(){
+  var box = el("cmMap");
+  if (!map || !box) return;
+  var hide = map.getZoom() < CM_NUMBER_ZOOM;
+  if (box.classList.contains("nolabels") === hide) return;
+  box.classList.toggle("nolabels", hide);
+  if (!hide) homesLayer.eachLayer(function(l){ var t = l.getTooltip(); if (t) t.update(); });   /* placed while hidden: 0×0 */
 }
 
 /* ---------- Homes ---------- */
@@ -139,8 +369,8 @@ function villageOptions(){
   return out;
 }
 function homesHtml(){
-  if (homesErr) return errHtml("cmErr", homesErr);
-  if (!homes) return '<p class="help">' + esc(jcT("working")) + '</p>';
+  if (homesErr) return homesErrHtml();
+  if (!homes) return workingHtml();
   if (!homes.length) return emptyHtml();
   if (village && !villageOptions().some(function(o){ return o.key === village; })) village = "";
   return jcSearchHtml({ id: "cmQ", placeholder: jcT("cm_search"), value: q }) +
@@ -167,7 +397,7 @@ function drawList(){
   var box = el("cmList");
   if (!box) return;
   var list = homes.filter(matches), needle = q.trim();
-  if (!list.length) { box.innerHTML = '<p class="notice" id="cmNoMatch">' + esc(jcFmt("cm_no_match", { q: needle })) + '</p>'; return; }
+  if (!list.length) { box.innerHTML = '<p class="notice" id="cmNoMatch">' + esc(jcFmt("cm_no_match", { q: needle })) + '</p>' + otherHtml("places"); wireOther(); return; }
   var org = jcSortMode({ house: true, mode: listSort === "number" ? "house" : null }) === "house" ? null : jcOrigin();
   var groups = {};
   list.forEach(function(h){ (groups[h.village] = groups[h.village] || []).push(h); });
@@ -178,16 +408,29 @@ function drawList(){
   var keys = Object.keys(groups).sort(function(a, b){
     return (org ? nearest(a) - nearest(b) : 0) || order.indexOf(a) - order.indexOf(b);
   });
-  box.innerHTML = (needle ? '<p class="help" id="cmCount">' + esc(list.length === 1 ? jcFmt("cm_match_1", { q: needle }) : jcFmt("cm_match", { n: list.length, q: needle })) + '</p>' : '') +
+  box.innerHTML = (needle ? '<p class="help" id="cmCount">' + esc(list.length === 1 ? jcFmt("cm_match_1", { q: needle }) : jcFmt("cm_match", { n: list.length, q: needle })) + '</p>' : '') + otherHtml("places") +
     keys.map(function(v){
       var hs = groups[v].slice().sort(jcHomeNumCmp);          /* number order first: ties and unpinned homes keep it */
       if (org) hs = jcNear(hs, org, function(h){ return h; });
       return '<h2 class="group" data-village="' + esc(v) + '">' + esc(jcVillageName(cfg, v)) + ' · ' + esc(hs.length) + '</h2>' +
         '<ul class="bklist">' + hs.map(function(h){ return homeCard(h, dist(h)); }).join("") + '</ul>';
     }).join("");
+  wireOther();
   Array.prototype.forEach.call(box.querySelectorAll("[data-showmap]"), function(b){
-    b.addEventListener("click", function(){ openOnMap = Number(b.dataset.showmap); tab = "map"; draw(); try { window.scrollTo(0, 0); } catch(e){} });
+    b.addEventListener("click", function(){ showOnMap({ home: Number(b.dataset.showmap) }); });
   });
+}
+function showOnMap(what){ openOnMap = what; tab = "map"; draw(); try { window.scrollTo(0, 0); } catch(e){} }
+/* one search for both tabs: under this tab's count, how many the other one has (homes: in the village picked there) */
+function otherHtml(k){
+  if (!q.trim()) return '';
+  var n = k === "places" ? spots().filter(spotMatches).length : (homes || []).filter(matches).length;
+  if (!n) return '';
+  return '<p class="help" id="cmOther">' + esc(n === 1 ? jcT("cm_other_" + k + "_1") : jcFmt("cm_other_" + k, { n: n })) +
+    ' — <a href="#" id="cmOtherGo" data-tab="' + k + '">' + esc(jcT("cm_see_" + k)) + '</a></p>';
+}
+function wireOther(){
+  on("cmOtherGo", function(e){ e.preventDefault(); tab = e.currentTarget.dataset.tab; draw(); el("cmTab_" + tab).focus(); });
 }
 function wireHomes(){
   var input = el("cmQ"), sel = el("cmVillage");
@@ -200,6 +443,74 @@ function wireSort(){
   function again(){ var b = el("cmSortBox"); if (!b) return; b.innerHTML = sortHtml(); wireSort(); drawList(); }
   jcSortChoiceWire({ onHouse: function(){ listSort = "number"; again(); }, onNear: function(){ listSort = "distance"; again(); },
     onError: cmMsg, alive: function(){ return current === "home" && tab === "homes" && !!el("cmList"); } });
+}
+
+/* ---------- Places (CMP-b): as Homes, one heading per group ---------- */
+function placesHtml(){
+  var errs = spotErrsHtml();
+  if (!spots().length) return errs + (spotsLoading() ? workingHtml() : errs ? '' : placesEmptyHtml());
+  return '<div class="jcstack" id="cmPlErrs">' + errs + '</div>' +
+    jcSearchHtml({ id: "cmQ", placeholder: jcT("cm_search_places"), value: q }) +
+    '<div id="cmPlSortBox">' + placesSortHtml() + '</div>' +
+    '<div id="cmPlList"></div>' +
+    '<p class="help" id="cmOsm"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" dir="ltr">© OpenStreetMap contributors</a></p>';
+}
+function placesSortHtml(){ return jcSortChoiceHtml({ id: "cmPlSorted", fallback: "sort_name" }); }
+function spotCard(s, d, full){
+  var note = spotNote(s), pin = pinned(s), book = s.court && !s.walkOn;
+  return '<li data-spot="' + esc(s.key) + '"><div class="plhead">' + jcPlacePinCopy(s.grp, s.kind, s.status) + '<div><b dir="auto">' + esc(spotName(s)) + '</b>' +
+      '<div class="meta">' + esc(full ? groupKind(s) : jcPlaceKindText(s.kind)) + (d !== null ? ' · ' + distText(d) : '') + '</div></div></div>' +
+    '<div>' + statusChip(s) + '</div>' + walkOnHtml(s) +
+    (note ? '<div class="meta note" dir="auto">' + esc(note) + '</div>' : '') +
+    (pin ? '' : '<div class="meta" data-nopin>' + esc(jcT("cm_no_pin")) + '</div>') +
+    (pin || book ? '<div class="acts">' + (pin ? jcDirLink(s.lat, s.lng) +
+        '<button class="mini" type="button" data-showspot="' + esc(s.key) + '">' + esc(jcT("cm_show_map")) + '</button>' : '') +
+      (book ? '<button class="mini" type="button" data-book="' + esc(s.id) + '">' + esc(jcT("cm_book")) + '</button>' : '') + '</div>' : '') + '</li>';
+}
+/* nearest first, no pin last; with nowhere to measure from: by name, no pin last */
+function spotSort(list, org){
+  var by = list.slice().sort(function(a, b){ return (pinned(b) - pinned(a)) || spotName(a).localeCompare(spotName(b), jcLang(), { numeric: true }); });
+  return org ? jcNear(by, org, function(s){ return s; }) : by;
+}
+function drawPlaces(){
+  var box = el("cmPlList");
+  if (!box) return;
+  if (el("cmPlErrs")) { el("cmPlErrs").innerHTML = spotErrsHtml(); wireRetry(); }
+  var needle = q.trim(), list = spots().filter(spotMatches), org = jcOrigin();
+  var working = spotsLoading() ? workingHtml() : '';     /* places or courts still to come: "no match" isn't known yet */
+  if (!list.length) { box.innerHTML = (working || '<p class="notice" id="cmNoMatch">' + esc(jcFmt("cm_no_match_places", { q: needle })) + '</p>') + otherHtml("homes"); wireOther(); return; }
+  function dist(s){ return org ? jcDistOf(org, s) : null; }
+  function nearest(l){ var d = dist(l[0]); return d === null ? Infinity : d; }
+  function cards(l, full){ return '<ul class="bklist">' + l.map(function(s){ return spotCard(s, dist(s), full); }).join("") + '</ul>'; }
+  var coming = spotSort(list.filter(function(s){ return s.status === "coming"; }), org);
+  var groups = JC_PLACE_GROUPS.map(function(g, i){
+    return { key: g.key, i: i, list: spotSort(list.filter(function(s){ return s.grp === g.key && s.status !== "coming"; }), org) };
+  }).filter(function(g){ return g.list.length; });
+  if (org) groups.sort(function(a, b){ var x = nearest(a.list), y = nearest(b.list); return x === y ? a.i - b.i : x - y; });   /* as Homes: the nearest group first */
+  box.innerHTML = working + (needle ? '<p class="help" id="cmCount">' + esc(jcFmt(list.length === 1 ? "cm_match_places_1" : "cm_match_places", { n: list.length, q: needle })) + '</p>' : '') + otherHtml("homes") +
+    groups.map(function(g){
+      return '<h2 class="group" data-group="' + g.key + '">' + esc(jcPlaceGroupText(g.key)) + ' · ' + esc(g.list.length) + '</h2>' + cards(g.list);
+    }).join("") +
+    (coming.length ? jcFoldHtml("cmComing", jcFmt("cm_coming_n", { n: coming.length }), cards(coming, true), { open: comingOpen || !!needle }) : '');
+  var fold = el("cmComing");
+  if (fold) fold.addEventListener("toggle", function(){ if (!q.trim()) comingOpen = fold.open; });   /* a search opens it by itself */
+  wireOther();
+  Array.prototype.forEach.call(box.querySelectorAll("[data-showspot]"), function(b){
+    b.addEventListener("click", function(){ showOnMap({ spot: b.dataset.showspot }); });
+  });
+  Array.prototype.forEach.call(box.querySelectorAll("[data-book]"), function(b){
+    b.addEventListener("click", function(){ location.href = courtUrl(b.dataset.book); });
+  });
+}
+function wirePlaces(){
+  var input = el("cmQ");
+  if (input) input.addEventListener("input", function(){ q = input.value; drawPlaces(); });
+  wirePlacesSort();
+  drawPlaces();
+}
+function wirePlacesSort(){
+  jcSortChoiceWire({ onNear: function(){ var b = el("cmPlSortBox"); if (!b) return; b.innerHTML = placesSortHtml(); wirePlacesSort(); drawPlaces(); },
+    onError: cmMsg, alive: function(){ return current === "home" && tab === "places" && !!el("cmPlList"); } });
 }
 
 /* ---------- PN: I Have Their Parcel ---------- */
@@ -331,7 +642,7 @@ function wireInfo(){
 
 /* ---------- views ---------- */
 function redrawIf(t){ return function(){ if (current === "home" && tab === t) draw(); }; }
-var TABS = ["map", "homes", "info"];
+function tabs(){ return homesOn() ? ["map", "homes", "places", "info"] : ["map", "places", "info"]; }
 var VIEWS = {
   off: function(){
     jcBack(null);
@@ -346,16 +657,15 @@ var VIEWS = {
     jcBack(null);
     dropMap();
     document.body.classList.remove("mapfull");
-    var body = tab === "map" ? mapHtml() : tab === "homes" ? homesHtml() : infoHtml();
+    forced = tab === "map" ? openOnMap : null;
+    var body = tab === "map" ? mapHtml() : tab === "homes" ? homesHtml() : tab === "places" ? placesHtml() : infoHtml();
     el("view").innerHTML = jcModHead("community", jcModTitle("community")) + jcMsgBox() + jcIntroHtml("community") +
-      jcTabsHtml("cmTab_", TABS, tab, function(k){ return jcT("cm_tab_" + k); }, jcModTitle("community"), "cmPanel") +
+      jcTabsHtml("cmTab_", tabs(), tab, function(k){ return jcT("cm_tab_" + k); }, jcModTitle("community"), "cmPanel") +
       '<div ' + jcTabPanel("cmTab_", tab, "cmPanel") + '><div class="jcstack">' + body + '</div></div>';
-    jcTabsWire("cmTab_", TABS, function(k){ tab = k; draw(); });
-    on("cmErrRetry", function(){ homes = null; homesErr = null; draw(); loadHomes().then(function(){ if (current === "home" && tab !== "info") draw(); }); });
-    if (tab === "map") {
-      on("cmSeeHomes", function(e){ e.preventDefault(); tab = "homes"; draw(); });
-      if (homes && homes.length) drawMap();
-    } else if (tab === "homes") { if (homes && homes.length) wireHomes(); }
+    jcTabsWire("cmTab_", tabs(), function(k){ tab = k; draw(); });
+    if (tab === "map") { wireLines(); drawChips(); if (mapWanted()) drawMap(); }
+    else if (tab === "homes") { wireRetry(); if (homes && homes.length) wireHomes(); }
+    else if (tab === "places") { wireRetry(); if (spots().length) wirePlaces(); }
     else wireInfo();
   },
   page: function(){
@@ -403,7 +713,7 @@ jcPageState().then(function(s){
     if (!jcModuleOn(cfg, "community")) return show("off");   /* the kill switch: nothing asked of the server */
     jcHit("community");
     show("home");
-    return Promise.all([loadHomes().then(function(){ if (current === "home" && tab !== "info") draw(); }),
+    return Promise.all([homesOn() ? loadHomes().then(arrived) : null, loadPlaces().then(arrived), loadCourts().then(arrived),
                         loadPages().then(redrawIf("info"))]);
   });
 }, function(e){

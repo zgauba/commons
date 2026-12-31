@@ -206,6 +206,13 @@ const MORE = [
   ["community-info", "community/", true, "#cmTab_info", () => B.communityBackend().rpc, press("#cmTab_info", "#cmInfo .setrow")],
   ["community-empty", "community/", true, "#cmEmpty", () => B.communityBackend({ homes: [] }).rpc],
   ["community-error", "community/", true, "#cmErr", () => B.communityBackend({ homesFail: "UNKNOWN" }).rpc],
+  // CMP-b: the Places tab with every status, courts and a long name; Filters with some off; Map Labels; the lines when lists fail
+  ["community-places", "community/", true, "#cmTab_places", () => B.placesBackend().rpc, press("#cmTab_places", "#cmComing > summary"), true],
+  ["community-places-search", "community/", true, "#cmTab_places", () => B.placesBackend().rpc, async (page) => { await page.locator("#cmTab_places").click(); await page.locator("#cmQ").fill("1"); }, true],
+  ["community-places-empty", "community/", true, "#cmTab_places", () => B.communityBackend().rpc, press("#cmTab_places")],
+  ["community-filters", "community/", true, "#cmFiltersBtn", () => B.placesBackend().rpc, press("#cmFiltersBtn", '[data-group="sport"]', "#cmOpenOnly")],
+  ["community-labels", "community/", true, "#cmFiltersBtn", () => B.placesBackend().rpc, press("#cmLabelsBtn")],
+  ["community-lists-fail", "community/", true, "#cmPlErr", () => B.placesBackend({ placesFail: "UNKNOWN", courtsFail: "UNKNOWN" }).rpc],
   ["organizer-event", "admin/?tab=events", true, "#newEv", tools, press("#newEv"), true],
   ["organizer-states", "admin/?tab=events&show=all", true, 'li[data-event="quiz"]', eventStates, null, true],
   // as the platform's owner sees it: with Platform Metrics
