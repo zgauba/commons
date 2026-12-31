@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COLUMNS, parseCsv, readFiles, parseArgs, liveSql, insideGit } from './cats-import.mjs';
+import { COLUMNS, parseCsv, readFiles, parseArgs, liveSql, insideGit, withTemp, noDetails } from './cats-import.mjs';
 
 const file = (name, ...rows) => Buffer.from([COLUMNS[name].join(','), ...rows].join('\r\n'));
 const good = () => ({
@@ -89,4 +89,15 @@ test('what is sent to live is one transaction that gives up rather than wait', (
   assert.match(s, /^begin;\nset local lock_timeout = '5s';\nset local transaction_timeout = '7s';\n/);
   assert.match(s, /\ncommit;\n$/);
   assert.equal(s.match(/^(begin|commit|rollback);/gm).length, 2);
+});
+
+test('a stop signal is not lost while a command runs, and the private file is gone', async () => {
+  let file;
+  await assert.rejects(withTemp('x.sql', 'made up', (f) => { file = f; spawnSync('kill', ['-TERM', String(process.pid)]); return 'fine'; }), /stopped/);
+  assert.equal(fs.existsSync(path.dirname(file)), false);
+  assert.equal(await withTemp('x.sql', 'made up', (f) => fs.readFileSync(f, 'utf8')), 'made up');
+});
+
+test('what the database adds below an error is not printed', () => {
+  assert.equal(noDetails('ERROR:  no\nDETAIL:  Failing row contains (Made Up).\nCONTEXT:  x'), 'ERROR:  no');
 });

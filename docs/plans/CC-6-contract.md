@@ -17,23 +17,30 @@ A script and not a migration, because a migration file would be public. So there
 
 **Not loaded:** volunteers (no emails or roles yet) and photos (below).
 
+**Separate work, after the load:** the programme's own list of data requirements against today's app. Each gap is checked in the code first, and the real ones go into `docs/plans/ROADMAP.md` under Community Cats; nothing is built for it here. Tracked as a ROADMAP line in `CC-6-shared-changes.md`.
+
+**Decided (Claude), for Zeeshan to overrule:** the author on imported vet visits is `the programme's records`. His prompt suggested "Imported from the programme's records", but the app puts "by" in front of the name, so that would read "by Imported from the programme's records". Now it reads "by the programme's records".
+
 ## Done when
+Rows 1 to 10 are from the last run, 2026-12-31, on the SQL in the same commit as this table, after the author text changed: real files pass, made-up files pass (53 checks), the whole suite beside each (9669 checks).
+
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | 4 areas, 20 stations, 46 cats, 46 first status rows and 10 vet visits with 10 cat links load, in one transaction | `rehearse` with the real files: "proved" line | Pass, 2026-12-31 (copy, real files) |
+| 1 | 4 areas, 20 stations (4 of them private), 46 cats, 46 first status rows and 10 vet visits with 10 cat links load, in one transaction. Cat numbers follow the order of the file; station numbers are as given | `rehearse` with the real files: "proved" line; numbers: probe CI04; private stations: the first `sample` line, and `prove.sql` compares each with the file | Pass, 2026-12-31 (copy, real files) |
 | 2 | Bad files load nothing, and every problem in every file is listed at once | Probe CI02 (30 planted problems, all named, nothing loaded); unit test "bad files" | Pass, 2026-12-31 (copy, made-up files) |
 | 3 | A number that isn't the agreed one, or a row that gets lost on the way, takes everything back | Probe CI03 | Pass, 2026-12-31 (copy, made-up files) |
 | 4 | It can't go to `e2e`, to an unnamed community, where Cats is on, or in twice | Probe CI01, CI03; unit test "a careless command" | Pass, 2026-12-31 (copy, made-up files) |
 | 5 | No resident-level read returns a private station: not its pin, landmark, note or id. A cat tells a resident its area, never its station | `prove.sql` with the real files, through every read function a resident may call; existing suite `s33` CS05, `s34` CR05 | Pass, 2026-12-31 (copy, real files) |
 | 6 | Cats is still off in Jubail, as a new switch that is off; while it is off a resident's reads are refused | `prove.sql` with the real files | Pass, 2026-12-31 (copy, real files) |
 | 7 | `e2e` and every other community are unchanged | `prove.sql`: fingerprint of all their cat rows and switches before and after, with the real files (`e2e` has no cats on the copy) and with a made-up neighbour that has some | Pass, 2026-12-31 (copy, real files) |
-| 8 | Rows without an author read normally: no "former volunteer", no error | `prove.sql`: register, programme and activity as a coordinator | Pass, 2026-12-31 (copy, real files) |
+| 8 | Rows without an account behind them read normally: no "former volunteer", no error. Every imported vet visit has the author text `the programme's records`, exactly | `prove.sql`: register, programme and activity as a coordinator | Pass, 2026-12-31 (copy, real files) |
 | 9 | The admin log gets one line with numbers only | `prove.sql` | Pass, 2026-12-31 (copy, real files) |
 | 10 | The undo puts everything back as it was, and removes nothing once the records were used | `prove.sql` with the real files; probe CI05 (eight kinds of later work), CI06 | Pass, 2026-12-31 (copy, real files) |
 | 11 | The three stations without a pin have one in open water, apart from each other and from every station, are private, and say so at the start of their note | OpenStreetMap shapes and a satellite picture (below) | Pass, 2026-12-31 |
 | 12 | `load` sends only what was rehearsed, unchanged | Unit test "load refuses records that were not rehearsed" | Pass, 2026-12-31 |
 | 13 | No private data in the diff | Every name, old ID, landmark, note, story and exact coordinate of the private files searched for in the diff | Pass, 2026-12-31 |
-| 14 | Live, after the load: Jubail's numbers equal row 1, the private ones private, Cats off, `e2e`'s numbers as before | `status`, before and after | Not yet: waits for the live load |
+| 14 | Live, after the load: Jubail has 4 areas, 20 stations, 46 cats and 10 vet visits, `private_stations` is 4 (as in the file), Cats is off, and `e2e`'s numbers are as before | `status`, before and after | Not yet: waits for the live load |
+| 15 | Before the load, Zeeshan has been shown the final rehearsal's numbers plus 3 cats and 3 stations (one of them private, with a stand-in pin), the same ones as the programme and as a resident sees them, and gave the word after that | One line under "Shown, then the word" below: date and time shown, date and time of the word, no private values | Not yet: waits for Zeeshan |
 
 ## The three stand-in pins
 In open water beside the island, clearly apart from each other and from every real station. More than 200 m from every shore, mangrove, road, bridge and pier in OpenStreetMap; the satellite picture shows open water at all three. The numbers are only in the private file; the file before the change is saved beside it (`stations.original-2026-12-31.csv`).
@@ -47,7 +54,11 @@ What else uses a station's pin:
 | Sightings logged at the station without their own pin | Drawn on the water until the pin is moved, then at the right spot |
 | "Earlier places" of a station | Keeps the water spot after the move; only the programme sees it |
 
-## The live load (only after Zeeshan's word)
+## The live load (only after Zeeshan has seen the sample and then gives the word)
+**The condition:** nobody runs `load` until row 15 is met. Zeeshan sees the sample by running `rehearse … --sample` in their own terminal. A word given before that doesn't count. If the files or `import.sql` change afterwards, they are shown it again.
+
+**Shown, then the word:** not yet. (To fill in: "Shown <date, time>. Word <date, time>." Nothing else.)
+
 From a checkout with this branch, `D` is the private folder. Rehearse again on the day: `load` refuses anything that changed since.
 ```bash
 node ops/cats-import/cats-import.mjs rehearse --community jubail --from "$D" --expect 4,20,46,10 --sample   # copy only; --sample prints 3 cats and 3 stations as residents and the programme see them
@@ -56,9 +67,24 @@ node ops/cats-import/cats-import.mjs load     --community jubail --from "$D" --e
 - `rehearse` runs on the Mac mini: take its lock first. The data is in a temporary folder there while it runs, deleted with the copy.
 - Before the load, `tests/sql/compare_live.sh` must end in `COMPARISON PASS`: then live has the functions this was rehearsed with.
 - The load gives up after 5 seconds of waiting or 7 in all, like a migration. It prints `status` before and after, also when it fails. After a dropped connection, `status` says whether it is in.
-- A refusal from live is printed and may quote the files, and `--sample` prints private stations: don't paste either into this repo.
+- A refusal, from live or from a rehearsal, is printed and may quote the files, and `--sample` prints private stations: don't paste either into this repo.
 
-**Undo**, as long as Cats is off in Jubail and nobody has changed the records:
+**Still to be confirmed at that moment:**
+- Row 15: Zeeshan has seen the numbers and the sample, with the stand-in pins in, and gave the word after that.
+- `compare_live.sh` says `COMPARISON PASS`, and today's `rehearse` ends in `IMPORT REHEARSAL PASS`.
+- `status` shows Jubail with 0 everywhere. Note `e2e`'s numbers.
+
+**What `load` says when it worked:** `before:`, the numbers, `loaded. after:`, the numbers again, exit code 0. Jubail is then `areas 4, stations 20, private_stations 4, cats 46, status_log 46, vet_visits 10, vet_cats 10, cats_switch {"enabled": false}`; `e2e` is as before, unless a tester changed something.
+
+**If it breaks off, or the answer gets lost:** don't run `load` again yet. It is one transaction, so either all of it is in or nothing is, and the database ends it after 7 seconds.
+1. Wait a minute, then run `status`. If `status` can't connect, nothing is known yet: try again until it does.
+2. Jubail shows the numbers above: **it is loaded**, whatever the error said. Done.
+3. Jubail shows 0 everywhere and `cats_switch` as in the `before:` lines (null today): **it is not loaded.** Read the error, then run `load` again; after three tries stop and find the cause.
+4. Anything else: stop, neither load nor undo. The import can't leave this, so something else changed it.
+
+A second `load` by mistake is refused with `ALREADY_LOADED` and changes nothing; its `NOT done, or not sure` is then about the second try only.
+
+**Undo** deletes live records, so it needs Zeeshan's word too, given for the undo itself. It works as long as Cats is off in Jubail and nobody has changed the records:
 ```bash
 node ops/cats-import/cats-import.mjs undo --community jubail --live
 ```
@@ -71,6 +97,9 @@ It refuses, and removes nothing, once anything was added or changed: a moved pin
 - **Look at every picture first.** Residents see them. One that shows a villa, a house number, a face or a number plate can give away a private station that the import itself hides.
 - **After the photos the undo refuses.** Taking them out: delete the files through Storage, then their rows, then undo. The photo script has to come with that step.
 - Residents can't open them until Cats is on: `jc_private.pet_photo_can_read` asks for the switch.
+
+## Tests that could assume Jubail has no cats
+None does. `build_dryrun.sh` refuses to build the suite if a test file names `jubail`. The rollback file that names it, `20261221140000_hdr_a_place.down.sql`, only takes `brand.place` off the community. The suite runs on the copy, never on live, and `compare_live.sh` compares structure, not rows. The browser tests use a stand-in backend; the one smoke test on live is run by hand and uses only `e2e`.
 
 ## Premortem
 | What could go wrong | Answer |

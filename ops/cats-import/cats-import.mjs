@@ -5,7 +5,7 @@
 //
 //   node ops/cats-import/cats-import.mjs rehearse --community <id> --from <folder> --expect <areas>,<stations>,<cats>,<vet visits> [--sample]
 //        checks the files, then loads, reads back and undoes them on the rehearsal copy. Never touches live.
-//        --sample also prints 3 cats and 3 stations as a resident and as the programme would see them (private!)
+//        --sample also prints 3 cats and 3 stations (one private) as the programme and as a resident would see them (private!)
 //   node ops/cats-import/cats-import.mjs load     (same options) --live    exactly what was last rehearsed, into the live database
 //   node ops/cats-import/cats-import.mjs undo     --community <id> --live  takes it out again: only while Cats is off and nothing was touched
 //   node ops/cats-import/cats-import.mjs status                            counts per community, live, read-only
@@ -124,14 +124,26 @@ commit;
 `;
 }
 
-/* a private file that is gone again when fn returns, also when it throws or someone presses Ctrl-C: that ends the child, not
-   Node, so the clean-up still runs */
-function withTemp(name, text, fn) {
-  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'], stay = () => {};
+/* a private file that is gone again when fn returns, also when it throws or someone presses Ctrl-C. Node only hears of the
+   signal once fn is back: then it stops here, so a load never follows a Ctrl-C */
+export async function withTemp(name, text, fn) {
+  const signals = ['SIGINT', 'SIGTERM', 'SIGHUP'];
+  let stopped = false;
+  const stay = () => { stopped = true; };
   for (const s of signals) process.on(s, stay);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cats-import-'));   // readable by this user only
-  try { const f = path.join(dir, name); fs.writeFileSync(f, text, { mode: 0o600 }); return fn(f); }
-  finally { fs.rmSync(dir, { recursive: true, force: true }); for (const s of signals) process.off(s, stay); }
+  let dir;
+  try {
+    let out;
+    try {
+      dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cats-import-'));   // readable by this user only
+      const f = path.join(dir, name);
+      fs.writeFileSync(f, text, { mode: 0o600 });
+      out = fn(f);
+    } finally { if (dir) fs.rmSync(dir, { recursive: true, force: true }); }
+    await new Promise(setImmediate);
+    if (stopped) throw new Error('stopped by you');
+    return out;
+  } finally { for (const s of signals) process.off(s, stay); }
 }
 
 /* any git folder: the main checkout and the other worktrees are as public as this one */
@@ -142,6 +154,9 @@ export function insideGit(folder) {
   throw new Error('could not tell whether the folder is inside a git repo');
 }
 
+/* what the database adds below an error can quote the records */
+export const noDetails = (text) => text.replace(/\n\s*(DETAIL|CONTEXT|QUERY|LINE \d+):[\s\S]*/, '');
+
 /* the main checkout is the only one linked to live (docs/rehearsals.md) */
 function live(text) {
   const main = execFileSync('git', ['-C', REPO, 'worktree', 'list', '--porcelain'], { encoding: 'utf8' }).match(/^worktree (.+)$/m)[1];
@@ -151,13 +166,13 @@ function live(text) {
   const env = { ...process.env }; delete env.SUPABASE_PROJECT_ID; delete env.SUPABASE_WORKDIR;
   return withTemp('live.sql', text, (f) => {
     const r = spawnSync('supabase', ['db', 'query', '--linked', '--workdir', main, '-f', f, '-o', 'json'], { cwd: main, env, encoding: 'utf8' });
-    if (r.error || r.status !== 0) throw new Error(`the database refused it or didn't answer:\n${(r.stderr || String(r.error)).replace(/\\n/g, '\n').replace(/\n\s*(DETAIL|CONTEXT|QUERY|LINE \d+):[\s\S]*/, '')}`);
+    if (r.error || r.status !== 0) throw new Error(`the database refused it or didn't answer:\n${noDetails((r.stderr || r.error?.message || r.signal || 'no message').replace(/\\n/g, '\n'))}`);
     return r.stdout;
   });
 }
 
-function status() {
-  const out = live(`select c.id as community, c.modules -> 'cats' as cats_switch,
+async function status() {
+  const out = await live(`select c.id as community, c.modules -> 'cats' as cats_switch,
     (select count(*) from jc_cat_areas a where a.community_id = c.id) as areas,
     (select count(*) from jc_cat_stations s where s.community_id = c.id) as stations,
     (select count(*) from jc_cat_stations s where s.community_id = c.id and s.private) as private_stations,
@@ -171,19 +186,19 @@ function status() {
 }
 
 /* one change on live, then what is there now, whether it worked or not */
-function change(call, done) {
+async function change(call, done) {
   let failed;
-  try { live(liveSql(call)); console.log(`${done}. after:`); } catch (e) { failed = e; console.log('NOT done, or not sure. Now:'); }
-  try { status(); } catch (e) { console.log(`could not read the numbers (${e.message}): run status`); }
+  try { await live(liveSql(call)); console.log(`${done}. after:`); } catch (e) { failed = e; console.log('NOT done, or not sure. Now:'); }
+  try { await status(); } catch (e) { console.log(`could not read the numbers (${e.message}): run status`); }
   if (failed) throw failed;
 }
 
-function main() {
+async function main() {
   const o = parseArgs(process.argv.slice(2));
   if (o.cmd === 'status') return status();
   if (o.cmd === 'undo') {
-    console.log('before:'); status();
-    change(`pg_temp.cats_import_undo('${o.community}')`, 'undone');
+    console.log('before:'); await status();
+    await change(`pg_temp.cats_import_undo('${o.community}')`, 'undone');
     return;
   }
   const from = path.resolve(o.from);
@@ -199,10 +214,10 @@ function main() {
 
   if (o.cmd === 'rehearse') {
     fs.rmSync(receipt, { force: true });
-    const r = withTemp('cats_import_real.sql', rehearsalSql(o, data), (f) => spawnSync(path.join(REPO, 'tests/sql/rehearse.sh'),
+    const r = await withTemp('cats_import_real.sql', rehearsalSql(o, data), (f) => spawnSync(path.join(REPO, 'tests/sql/rehearse.sh'),
       ['--before', path.join(HERE, 'import.sql'), '--before', path.join(HERE, 'prove.sql'), '--after', f], { encoding: 'utf8' }));
     const said = `${r.stdout}${r.stderr}`.trim();
-    console.log(said.replace(/^TIME /gm, ''));
+    console.log((r.status === 0 ? said : noDetails(said)).replace(/^TIME /gm, ''));
     if (/^TIME problem: /m.test(said)) throw new Error('the files have the problems listed above. Nothing is ready to load.');
     if (r.status !== 0 || !/^TIME proved: /m.test(said)) throw new Error('the rehearsal did not pass');
     fs.writeFileSync(receipt, `${print}\n`, { mode: 0o600 });
@@ -211,10 +226,10 @@ function main() {
   }
   if (!fs.existsSync(receipt) || fs.readFileSync(receipt, 'utf8').trim() !== print) {
     throw new Error('these records (or the import itself) have not passed a rehearsal as they are now: run rehearse first'); }
-  console.log('before:'); status();
-  change(`pg_temp.cats_import('${o.community}', ${b64(data)}, ${b64(o.expect)})`, 'loaded');
+  console.log('before:'); await status();
+  await change(`pg_temp.cats_import('${o.community}', ${b64(data)}, ${b64(o.expect)})`, 'loaded');
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  try { main(); } catch (e) { console.error(`cats-import: ${e.message}`); process.exitCode = 1; }
+  try { await main(); } catch (e) { console.error(`cats-import: ${e.message}`); process.exitCode = 1; }
 }

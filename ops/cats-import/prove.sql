@@ -86,13 +86,20 @@ begin
   if jsonb_array_length(v_prog -> 'stations') is distinct from (p_expect ->> 'stations')::int or jsonb_array_length(v_reg -> 'cats') is distinct from (p_expect ->> 'cats')::int
      or (select count(*) from jsonb_array_elements(v_prog -> 'stations') y where y -> 'private' = 'true') <> v_priv
      or jsonb_array_length(v_act -> 'items') is distinct from least((p_expect ->> 'vet_visits')::int, 50)
-     or exists (select 1 from jsonb_array_elements(v_act -> 'items') y where y -> 'former' is distinct from 'false' or coalesce(y ->> 'by', '') not like 'Imported%') then
+     or exists (select 1 from jsonb_array_elements(v_act -> 'items') y where y -> 'former' is distinct from 'false' or y ->> 'by' is distinct from 'the programme''s records') then
     raise exception 'FAIL what the programme reads'; end if;
   if p_sample then      -- rehearse.sh passes on lines that start with TIME
-    raise notice 'TIME sample, a resident: %', (select jsonb_agg(c) from (select c from jsonb_array_elements(v_res -> 'cats') c limit 3) y);
-    raise notice 'TIME sample, a resident: %', (select jsonb_agg(c) from (select c from jsonb_array_elements(v_res #> '{places,stations}') c limit 3) y);
-    raise notice 'TIME sample, the programme: %', (select jsonb_agg(c) from (select c from jsonb_array_elements(v_reg -> 'cats') c limit 3) y);
-    raise notice 'TIME sample, the programme: %', (select jsonb_agg(c) from (select c from jsonb_array_elements(v_prog -> 'stations') c limit 3) y);
+    -- the same 3 cats and 3 stations in both views; one of the stations is private, a stand-in pin if there is one
+    raise notice 'TIME sample: % stations, % of them private', p_expect ->> 'stations', v_priv;
+    for s in select id::text, 'cat ' || num as what from jc_cats where community_id = p_comm and num <= 3 order by num loop
+      raise notice 'TIME sample, %, the programme: %', s.what, (select c from jsonb_array_elements(v_reg -> 'cats') c where c ->> 'id' = s.id);
+      raise notice 'TIME sample, %, a resident: %', s.what, coalesce((select c from jsonb_array_elements(v_res -> 'cats') c where c ->> 'id' = s.id)::text, 'NOT SHOWN');
+    end loop;
+    for s in select id::text, 'station ' || num as what from (select *, row_number() over (partition by private order by access_notes like 'PLACEHOLDER PIN%' desc nulls last, num) as n
+               from jc_cat_stations where community_id = p_comm) t where n <= case when private then 1 else 2 end order by private desc, num loop
+      raise notice 'TIME sample, %, the programme: %', s.what, (select c from jsonb_array_elements(v_prog -> 'stations') c where c ->> 'id' = s.id);
+      raise notice 'TIME sample, %, a resident: %', s.what, coalesce((select c from jsonb_array_elements(v_res #> '{places,stations}') c where c ->> 'id' = s.id)::text, 'NOT SHOWN');
+    end loop;
   end if;
 
   -- while Cats is on: neither again nor undone. Off again: still not twice

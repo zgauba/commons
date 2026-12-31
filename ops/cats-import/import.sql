@@ -214,10 +214,10 @@ begin
   insert into jc_cat_status_log (cat_id, status, status_on, source, logged_at)
   select id, status, status_on, status_source, now() from jc_cats where community_id = p_comm;
 
-  -- no account did this. The name is there because the app shows a visit with neither as "a former volunteer"
+  -- no account did this. The name reads as "by the programme's records"; without one the app says "a former volunteer"
   insert into jc_cat_vet_visits (id, community_id, visited_on, clinic, done, vaccine, vaccine_name, next_due, invoice_no, doc_url, shared, note, logged_at, logged_name)
   select id, p_comm, (r ->> 'visited_on')::date, r ->> 'clinic', pg_temp.ci_list(r ->> 'done'), r ->> 'vaccine', r ->> 'vaccine_name', (r ->> 'next_due')::date,
-         r ->> 'invoice_no', btrim(r ->> 'doc_url'), coalesce(r ->> 'shared', 'no') = 'yes', r ->> 'note', now(), 'Imported from the programme''s records'
+         r ->> 'invoice_no', btrim(r ->> 'doc_url'), coalesce(r ->> 'shared', 'no') = 'yes', r ->> 'note', now(), 'the programme''s records'
     from ci_rows where file = 'vet_visits';
   insert into jc_cat_vet_cats (visit_id, cat_id)
   select v.id, k.id from ci_rows v cross join unnest(pg_temp.ci_list(v.r ->> 'cats')) c
