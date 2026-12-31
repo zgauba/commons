@@ -117,8 +117,8 @@ const ANSWERS = {
 test("row 4: every answer to Email Me a Code has its own sentence", async ({ page }) => {
   const dir = path.join(ROOT, "supabase/commons/migrations"), all = fs.readdirSync(dir).sort().map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
   const sql = ["public.jc_digest_code_ask", "jc_private.digest_code_state"].map((f) => {         // each function as it was last defined
-    const defs = [...all.matchAll(new RegExp("create (?:or replace )?function " + f.replace(".", "\\.") + "\\(", "g"))];
-    return all.slice(defs.at(-1).index, all.indexOf("$$;", defs.at(-1).index));
+    const defs = [...all.matchAll(new RegExp("create (?:or replace )?function " + f.replace(".", "\\.") + "\\(", "gi"))], from = defs.at(-1).index;
+    return all.slice(from).match(/^[\s\S]*?as (\$\w*\$)[\s\S]*?\1;/i)[0];
   }).join("\n");
   const said = new Set(["sent", "blocked", "failed"]);
   for (const m of sql.matchAll(/'state', '([a-z]+)'|"state": "([a-z]+)"/g)) said.add(m[1] || m[2]);
@@ -233,9 +233,9 @@ test("row 9: back while a code waits: the code box; a lost connection keeps the 
 test("row 3: the language follows the app's until something is chosen; a section no longer offered is forgotten", async ({ page }) => {
   const b = await open(page);
   await expect(page.locator("#dig-lang-en")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#dig-sec-pets").click();
   await page.locator("#langBtn").click();
   await expect(page.locator("#dig-lang-ar")).toHaveAttribute("aria-pressed", "true");
-  await page.locator("#dig-sec-pets").click();
   b.st.keys = RESIDENT.filter((k) => k !== "pets");
   await page.locator("#jcBackBtn").click();
   await page.locator("#appDigest").click();

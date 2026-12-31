@@ -5,16 +5,17 @@
    dig.ask = wait or limit, the two answers to Email Me a Code that jc_digest_get never repeats; shown until the next news.
    dig.turn = counts the actions, so a read that began before one and answers after it is dropped. */
 var DIG_PAUSED = ["bounced", "reported", "address"];
-var dig = { st: null, loading: false, busy: false, draft: null, ask: null, turn: 0, looks: 0, timer: null };
+var dig = { st: null, loading: null, busy: false, draft: null, ask: null, turn: 0, looks: 0, timer: null };
 
 function digShown(){ var s = dig.st; return !!(s && (s.available === true || (s.state && s.state !== "off"))); }
 function digScreen(){ return current === "myhome" && mhTab === "app" ? appScreen : null; }
 /* read on each opening of Notifications or this screen, so a code asked for earlier is still being waited for */
 function digLoad(text){
-  if (dig.loading || dig.busy) return;
+  if (dig.loading === dig.turn || dig.busy) return;   /* one read at a time; one that began before an action doesn't count */
   var turn = dig.turn;
-  dig.loading = true; dig.looks = 0;
-  rpc("jc_digest_get").then(function(st){ dig.loading = false; return st || {}; }, function(){ dig.loading = false; return null; }).then(function(st){
+  dig.loading = turn; dig.looks = 0;
+  rpc("jc_digest_get").then(function(st){ return st || {}; }, function(){ return null; }).then(function(st){
+    if (dig.loading === turn) dig.loading = null;
     if (dig.busy || turn !== dig.turn) return;
     if (st) dig.ask = null;
     dig.st = st || dig.st || {};
@@ -35,8 +36,8 @@ function digRowPaint(){
 function digChoice(){
   var s = dig.st, secs = s.sections || [];
   if (s.state !== "off") return { how: s.how, lang: s.lang, off: secs.filter(function(x){ return !x.on; }).map(function(x){ return x.key; }) };
-  if (!dig.draft) return { how: "weekly", lang: jcLang(), off: [] };   /* not kept until something is chosen: the language follows the app's */
-  return { how: dig.draft.how, lang: dig.draft.lang, off: dig.draft.off.filter(function(k){ return secs.some(function(x){ return x.key === k; }); }) };
+  if (!dig.draft) return { how: "weekly", lang: jcLang(), off: [] };
+  return { how: dig.draft.how, lang: dig.draft.lang || jcLang(), off: dig.draft.off.filter(function(k){ return secs.some(function(x){ return x.key === k; }); }) };
 }
 function digMail(){ return "\u2068" + (dig.st.email || "") + "\u2069"; }
 function digCode(){ return dig.ask || dig.st.code || null; }
@@ -160,7 +161,11 @@ function digSet(name, v){
     if (n.off.length >= (dig.st.sections || []).length) return digPaint(false, jcT(isOff ? "dig_last_new" : "dig_last"), sel);
   } else if (n[name] === v) return;
   else n[name] = v;
-  if (isOff) { dig.draft = n; return digPaint(true, "", sel); }
+  if (isOff) {
+    if (name !== "lang") n.lang = dig.draft && dig.draft.lang;   /* the app's language, until one is chosen here */
+    dig.draft = n;
+    return digPaint(true, "", sel);
+  }
   digDo(function(){ return digSave(n); }, function(st){ dig.st = st; digPaint(true, jcT("wp_saved"), sel); }, null, sel);
 }
 function digAsk(){
