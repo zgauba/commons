@@ -6,8 +6,8 @@ const { stubBackend, ok, raise, MEMBER_NO_HOME, HOME_V12 } = require("./stub");
 // SGN (2026-12-19): Zeeshan's simpler wording and one short error for both boxes
 const JOIN_TEXT = "I have read the Privacy Policy and agree to the Terms of Use";
 const JOIN_TEXT_AR = "قرأت سياسة الخصوصية وأوافق على شروط الاستخدام";
-const HOME_TEXT = "My home will show on the community map";
-const HOME_TEXT_AR = "سيظهر منزلي على خريطة المجتمع";
+const HOME_TEXT = "I understand that neighbours will see my house number on the community map";
+const HOME_TEXT_AR = "أفهم أن الجيران سيرون رقم منزلي على خريطة المجتمع";
 const JOIN_ERR = "Please tick the box to continue.";
 const HOME_ERR = "Please tick the box to continue.";
 
