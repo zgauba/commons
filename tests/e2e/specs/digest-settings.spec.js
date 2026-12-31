@@ -466,6 +466,20 @@ test("c2 row 6: unticking while a code is waiting turns it off, and Later waits 
   expect(b.st.state).toBe("off");
 });
 
+test("c2 row 6: Turn Off fails while Later waits: the step stays and says so, the next press leaves", async ({ page }) => {
+  let fail;
+  const held = new Promise((x) => { fail = x; });
+  await signUp(page, WAITING, { rpc: { jc_digest_off: async () => { await held; return { status: 500, body: { message: "boom" } }; } } });
+  await box(page).click();
+  await later(page).click();
+  await expect(later(page)).toBeDisabled();
+  fail();
+  await expect(msg(page)).not.toBeEmpty();
+  await expect(box(page)).toBeChecked();
+  await later(page).click();
+  await atCommonsHome(page);
+});
+
 test("c2 row 7: turning notifications on keeps 'no more codes today'; an install offer leaves the cursor in the code box", async ({ page }) => {
   await signUp(page, Object.assign({}, WAITING, { ask: { state: "limit" } }), { dev: { standalone: true } });
   await page.locator("#digAsk").click();

@@ -1014,11 +1014,15 @@ function obFinish(after){
   loop.after = after; loop.on = false; loop.read = false;
   show("loop");
 }
-/* Later or Continue. A digest being turned off is waited for (4 s at most): leaving would cut it short, and the email would stay on */
+/* Later or Continue. A digest being turned off is waited for (4 s at most): leaving would cut it short, and the
+   email would stay on. If it fails, the step stays and says so; the next press leaves */
 function obLeave(e){
   if (!dig.busy || !dig.ending) return obDone();
-  e.currentTarget.disabled = true;
-  orNull(dig.ending.catch(function(){})).then(obDone);
+  var b = e.currentTarget;
+  b.disabled = true;
+  orNull(dig.ending.then(function(){ return true; }, function(){ return false; })).then(function(ok){
+    if (ok === false) b.disabled = false; else obDone();
+  });
 }
 function obDone(){ var f = loop.after; loop.after = null; if (f) f(); else show("myhome"); }
 /* Turn On from step 4: the same first-device rule as the Notifications section (jcPushTurnOnFirst) */
