@@ -259,7 +259,12 @@ test("another account on this phone, or signed out: an open Cats page empties an
   await kept("no network");
 
   // someone else, seen when the page comes to the front: empty at once, before the new start is even asked for
-  await page.evaluate(() => { window.addEventListener("beforeunload", () => { sessionStorage.setItem("leftWith", document.getElementById("view").innerHTML); }); });
+  // and it stays empty when the language button is tapped or a save's answer arrives before the new start
+  await page.evaluate(() => { window.addEventListener("beforeunload", () => {
+    const tap = () => document.getElementById("langBtn").click();
+    tap(); tap(); current = "home"; draw();
+    sessionStorage.setItem("leftWith", document.getElementById("view").innerHTML);
+  }); });
   await becomes("00000000-0000-4000-8000-000000000002");
   who = "resident";
   await front();

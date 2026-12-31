@@ -820,6 +820,7 @@ function caReaderIs(session){
   if (!caReader) { caReader = id; return; }
   if (id === caReader) return;
   el("view").innerHTML = "";
+  current = null; show = function(){};        /* until the new start, neither the language button nor an answer on its way draws again */
   jcPvClose();
   location.reload();
 }

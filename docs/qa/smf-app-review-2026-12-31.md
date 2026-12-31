@@ -1,6 +1,6 @@
 # SMF app part: small fixes (2026-12-31)
 Contract: `docs/plans/SMF-contract.md`, rows 10 to 19. Branch `fix/smf-small-fixes`; it goes into one pull request with RB3-j. Tier: screen logic, plus a security look at rows 12 and 17.
-**Not reviewed, not pushed, not merged yet.** The coordinator starts the code review and the security look; their findings go at the end.
+Code review: approved, see the end. **Not pushed, not merged.** The security look at rows 12 and 17 isn't recorded yet.
 
 ## What was wrong, and what changed
 | Row | Cause | Now |
@@ -16,7 +16,7 @@ Protected files: `api.js` and `strings.js`, alone in commit `717f7f0e`. No share
 
 ## Departures from the contract
 - **Narrower, row 16:** the handed-over community counts on Help pages only (`SMF-shared-changes.md` says why). Row 16 asks for "the community whose sections Help lists", so the Check is met.
-- **One more app file:** `commons/assets/pet-photo.js`, a comment and the unused option. In the tests, `marketplace-moderation.spec.js` (Reports, row 11) and a small helper, `reads-ltr.js`.
+- **One more app file:** `commons/assets/pet-photo.js`, a comment and the unused option. In the tests, a small helper, `reads-ltr.js`.
 - **Row 12, no network:** the test gives the page the sign-in library's own "couldn't reach" answer instead of waiting 30 seconds for it, as `account.spec.js` does.
 
 ## The new checks on the old code
@@ -58,4 +58,18 @@ Noticed, not part of this work: in Help in Arabic, WebKit draws the search box's
 
 ## Not proved here
 - On a real iPhone: that Safari opens in the app's look (row 19, Zeeshan's next ordinary use of Help), and Back out of the browser's memory on the Cats page (tested by sending the page the event).
-- Row 18: the full run on GitHub, the code review and the security look.
+- Row 18: the full run on GitHub and the security look.
+
+## Code review
+CODE-REVIEW: critical=0 high=0 head=5d0ca28b53063def087c7511af0c4ecb2a66701b
+
+Approved, started by the coordinator: 0 critical, 0 high, 0 medium, 4 low.
+
+| # | Low finding | Outcome |
+|---|---|---|
+| 1 | `cats.js`: between emptying the page and starting again, a tap on the language button or a load still running could draw the previous person's stations and notes once more | **Fixed.** Nothing on the page draws after it is emptied. A little more than suggested (`current = null`), because a save still running sets `current` itself. The existing Cats test now taps the language button and draws again at that moment |
+| 2 | `theme.js`: no test for picking another look in the tab that Help was handed to | **Tested**, in the existing hand-over test: the pick holds after a reload |
+| 3 | `marketplace-moderation.spec.js`: the Reports icon check rests on the same line as the others | **Dropped.** Row 11's Check does name Reports: it failed on the old code and passed at `5d0ca28b`, and has no test of its own from here on |
+| 4 | `home.js`, the claim form: still says "Leave it first" when a request is approved while the form is open | **No code change**, a line in `ROADMAP.md` |
+
+After these, the hand-over test (two versions) and the Cats account test once each in Chromium: 3 passed. With the two lines they check taken out: 3 failed, at the new steps. The rest runs on the combined branch.

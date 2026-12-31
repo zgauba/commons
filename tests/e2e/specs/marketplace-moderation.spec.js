@@ -5,7 +5,6 @@ const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("./axe").AxeBuilder;
 const { stubBackend, MEMBER } = require("./stub");
 const { signIn } = require("./backends");
-const placeholder = require("./placeholder");
 const { marketBackend, mkId: ID, MK_NOW: NOW, mkIso } = require("./market-backend");
 
 test.use({ timezoneId: "Asia/Dubai" });
@@ -80,11 +79,6 @@ for (const scope of ["marketplace", "community"]) {
     // nothing on the tab is a phone number or a WhatsApp link
     await expect(page.locator("#mkBody")).not.toContainText(/\+?971|050|wa\.me/);
     await expect(page.locator('#mkBody a[href*="wa.me"]')).toHaveCount(0);
-    // SMF row 11: opened full screen when it can't be loaded, the icon of the tile, not the paw
-    await page.context().route(/\/storage\/v1\/object\/sign\/.+token=/, (route) => route.abort());
-    await r1.locator(".mkrq .ptview").click();
-    expect(await placeholder(page.locator("#jcPhotoView .ptph.full"))).toBe("marketplace");
-    await page.locator("#pvClose").click();
     // the Hidden filter
     await page.locator("#rqShow-hidden").click();
     await expect(page.locator("#rqList > li")).toHaveCount(2);

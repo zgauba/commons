@@ -455,6 +455,10 @@ for (const [look, other, lang] of [["light", "dark", "en"], ["dark", "light", "a
       await expect(later.locator("h1")).toBeVisible();
       expect(await looks(later), "a later visit").toEqual(LOOKS[other]);
       await expect(later.locator("html")).toHaveAttribute("lang", kept.lang || "en");
+      await page.evaluate((v) => jcThemeSet(v), other);                    // a look picked in this tab ends the handed-over one
+      await page.reload();
+      await expect(page.locator("h1")).toBeVisible();
+      expect(await looks(page), "picked in this tab, then reloaded").toEqual(LOOKS[other]);
       await ctx.close();
     }
   });
