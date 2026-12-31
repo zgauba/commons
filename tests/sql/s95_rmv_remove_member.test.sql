@@ -436,7 +436,13 @@ begin
   if not exists (select 1 from pg_proc where proname = 'jc_cat_station_save' and prosrc ~* 'delete\s+from\s+(only\s+)?(public\.)?jc_cat_station_people') then raise exception 'FAIL R83 row 4d looks for nothing'; end if;
   if exists (select 1 from pg_proc p, unnest(array['anon', 'authenticated', 'service_role']) g where p.proname in ('runs_commons_guard', 'runs_commons_trg') and has_function_privilege(g, p.oid, 'execute')) then
     raise exception 'FAIL R84 who may call the check'; end if;
-  k := k + 5;
+  -- two sessions can't be shown here: the order is read. Their requests end, their account is locked, then the home; the requests again at the end
+  if (select prosrc from pg_proc where oid = to_regprocedure('public.jc_admin_member_remove(uuid,boolean)')) !~
+     ('\n  update jc_home_invites set requested_by = null\n   where requested_by = p_user and used_at is null and declined_at is null;\n'
+      || '.*\n  perform 1 from jc_accounts where user_id = p_user for update;\n  v_home := jc_home_detach\(p_user, false\);\n'
+      || '.*\n    delete from jc_accounts where user_id = p_user;\n(    --[^\n]*\n)*    update jc_home_invites set requested_by = null\n     where requested_by = p_user and used_at is null and declined_at is null;\n') then
+    raise exception 'FAIL R85 the order of Remove'; end if;
+  k := k + 6;
 
   -- ---------- row 5: nobody else changes ----------
   perform pg_temp.s95_put(lv, 'sale', 'Leaver', 'open');
