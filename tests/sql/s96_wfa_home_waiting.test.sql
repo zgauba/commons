@@ -39,12 +39,13 @@ begin
   -- ---------- row 1: who sees what ----------
   if pg_temp.s96_waits(p1) is distinct from '[]' then raise exception 'FAIL W01 before asking: %', pg_temp.s96_waits(p1); end if;
   t1 := pg_temp.s96_do(a[1], 'select public.jc_invite_create() ->> ''token'''); t2 := pg_temp.s96_do(b[1], 'select public.jc_invite_create() ->> ''token''');
-  v := pg_temp.s96_do(p1, format('select public.jc_invite_accept_v2(%L) ->> ''status''', t1));
-  if v is distinct from 'pending_approval' or pg_temp.s96_waits(p1)::jsonb is distinct from jsonb_build_array(one) then raise exception 'FAIL W02 waits for a villa: % %', v, pg_temp.s96_waits(p1); end if;
   v := pg_temp.s96_do(p1, format('select public.jc_invite_accept_v2(%L) ->> ''status''', t2));
+  if v is distinct from 'pending_approval' or pg_temp.s96_waits(p1)::jsonb is distinct from jsonb_build_array(two) then raise exception 'FAIL W02 waits for an apartment: % %', v, pg_temp.s96_waits(p1); end if;
+  v := pg_temp.s96_do(p1, format('select public.jc_invite_accept_v2(%L) ->> ''status''', t1));
   -- the exact list: these four things and no more, so no id, name, link or date
   if v is distinct from 'pending_approval' or not (pg_temp.s96_waits(p1)::jsonb in (jsonb_build_array(one, two), jsonb_build_array(two, one))) then raise exception 'FAIL W03 waits for two: % %', v, pg_temp.s96_waits(p1); end if;
-  if pg_temp.s96_waits(p1) is distinct from pg_temp.s96_waits(p1) then raise exception 'FAIL W04 the order changes'; end if;
+  -- by home, not by when they asked: the villa comes first, although the apartment was asked for first
+  if pg_temp.s96_waits(p1)::jsonb is distinct from jsonb_build_array(one, two) then raise exception 'FAIL W04 the order: %', pg_temp.s96_waits(p1); end if;
   t1 := pg_temp.s96_do(a[2], 'select public.jc_invite_create() ->> ''token''');
   v := pg_temp.s96_do(p2, format('select public.jc_invite_accept_v2(%L) ->> ''status''', t1));
   if v is distinct from 'pending_approval' or pg_temp.s96_waits(p2)::jsonb is distinct from jsonb_build_array(one) then raise exception 'FAIL W05 the other one sees their own only: % %', v, pg_temp.s96_waits(p2); end if;

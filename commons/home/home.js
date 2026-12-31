@@ -28,6 +28,7 @@ var NEXT = params.get("next");
 if (NEXT && jcSafeNext(NEXT) !== NEXT) NEXT = null;   /* only our own pages, never off-site */
 
 var state = null;       /* jcState() result; state.me = jc_me_get */
+var drawnFor = null;    /* RMV: the user id this page was opened for (Delete Account) */
 var cfg = null;         /* the member's community config (villages, map) */
 var current = null;
 var map = null;         /* live Leaflet map while the pin view is open */
@@ -46,6 +47,14 @@ var loop = { st: null, on: false, busy: false, unknown: false, after: null, watc
 var msgBox = jcMsgBox, showErr = jcShowErr, showOk = jcShowOk, busy = jcBusy, on = jcOn;
 function me(){ return (state && state.me) || {}; }
 function home(){ return me().home; }
+/* the signed-in user's id; null when signed out, or when it is no longer the person with this email */
+function sessionUser(email){
+  return jcDb.auth.getSession().then(function(r){
+    var s = r.data && r.data.session;
+    if (!s && r.error && r.error.name === "AuthRetryableFetchError") throw jcErr("NETWORK", r.error);
+    return s && (!email || s.user.email === email) ? s.user.id : null;
+  });
+}
 function homeTitle(){ return jcHomeLabel(home()); }
 function backTo(rel){ return encodeURIComponent(rel); }
 
@@ -316,11 +325,14 @@ var VIEWS = {
     var delLock = function(locked){ ["delete", "delAnyway"].forEach(function(id){ if (el(id)) el(id).disabled = locked; }); };
     var deleteAccount = function(btn, word, fail){
       busy(btn, true); delLock(true);
-      rpc("jc_account_delete", { p_confirm: word })
-        .then(function(){ return jcPushForget(); })   /* WP-b: the server rows went with the account; drop the browser's too */
-        .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
-        .then(function(){ location.href = "../"; },
-              function(e){ busy(btn, false); delLock(false); fail(e.code); });
+      sessionUser().then(function(id){
+        /* all tabs share one session: somebody else's by now → delete nothing, and open the page again for them */
+        if (!id || id !== drawnFor) return location.reload();
+        return rpc("jc_account_delete", { p_confirm: word })
+          .then(function(){ return jcPushForget(); })   /* WP-b: the server rows went with the account; drop the browser's too */
+          .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
+          .then(function(){ location.href = "../"; });
+      }).catch(function(e){ busy(btn, false); delLock(false); fail(e.code); });
     };
     /* LAD: the last community admin is warned in the panel, and may still delete with a second confirm word */
     var warnLastAdmin = function(){
@@ -882,11 +894,15 @@ function joined(me){
   after();
 }
 /* SMF, WFA: "you already belong to a home" on a page that opened without one: an admin approved them a moment ago, and
-   "leave it first" would be wrong. Read the account again and show the home; fail(code) when that can't be done. */
+   "leave it first" would be wrong. Read the account again and show the home, or the pin step when nobody has put it on
+   the map yet; fail(code) when that can't be done. */
 function approvedMeanwhile(fail){
   return rpc("jc_me_get").then(function(me){
-    if (me && me.home) return joined(me);
-    fail("UNKNOWN");
+    if (!me || !me.home) return fail("UNKNOWN");
+    if (me.home.pin_set_at) return joined(me);
+    state.me = me; waiting = [];
+    onboard.invite = false;   /* an invitee's three steps have no pin step */
+    show("pin");
   }, function(e){ fail(e.code); });
 }
 
@@ -1005,6 +1021,7 @@ jcPageState().then(function(s){
     location.replace("../account/?view=join&next=" + backTo(back));
     return;
   }
+  sessionUser(s.email).then(function(id){ drawnFor = id; }, function(){});
   onboard.invite = !!INVITE && !home();
   var onboarding = !home() || !home().pin_set_at;   /* claim, first pin, or an invitee's first home: counter + step 4 */
   var cfgRead = jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; });

@@ -1,6 +1,6 @@
 # RMV and WFA, app part (2026-12-31)
 Contracts: `docs/plans/RMV-contract.md` rows 9 to 12, `docs/plans/WFA-contract.md` rows 5 to 10. Branch `feat/rmv-wfa-app`, one pull request for both. Tier: screen logic, with an account deletion in it.
-**Code review: open. Not pushed, not merged.** Order: `RMV-contract.md` row 8 (the database first, the merge straight after).
+**Reviewed at `270edcdb`: 0 critical, 0 high; every point fixed, see "Reviews" at the end. Not pushed, not merged.** Order: `RMV-contract.md` row 8 (the database first, the merge straight after).
 
 ## What changed
 | Where | What |
@@ -51,3 +51,30 @@ Not run: WebKit (needs a commit; GitHub runs it on the pull request), the other 
 | `4-join-screen.jpg`, `5-…-english.jpg`, `6-…-arabic.jpg` | The accepted sheets left, the built screens right; made-up names, long name at 320 px, light and dark. The only difference: the two 12 px gaps |
 | `7-admin-log-gap.jpg` | The Admin Log gap before and after, normal and 320 px, English and Arabic, light and dark |
 | `8-waiting.jpg`, `9-waiting-two-homes-and-long-name.jpg` | Accepted beside built. Compared by program: no visible pixel differs in any of the eight, nor in "today" |
+
+## Reviews of `270edcdb` (2026-12-31)
+0 critical, 0 high.
+
+| Point | What was done |
+|---|---|
+| Security, low, can't be undone: all tabs share one session, so Delete could delete the account of someone who signed in in another tab since | **Fixed on both screens.** Just before the delete, the signed-in user's id is compared with the one the screen was drawn for. If it differs, nothing is deleted: the join screen is drawn again for whoever is signed in, My Home opens again |
+| The same on the join screen, for someone who has joined in another tab | **Fixed:** it also asks whether they are still not a member. If they are one, nothing is deleted and the page says they are signed in |
+| Claiming (or accepting an invite), approved a moment earlier for a home nobody has put on the map: "You've joined" and no pin step | **Fixed:** the pin step (step 3 of signing up), also for an invitee |
+| Join screen: "Delete my account" could take the box away while a delete was running | **Fixed:** the link is disabled while it runs, and enabled again if it fails |
+| Two database tests (R15, W04) couldn't fail | **Fixed:** `rmv-db-review-2026-12-31.md` and `wfa-db-review-2026-12-31.md` |
+
+**Known and accepted:** a few milliseconds remain between the check and the delete. Somebody would have to finish signing in in another tab in that instant.
+
+**Not changed:** the waiting card, when it is brought back to the front after an approval, still says "You've joined" for a home without a pin. My Home then shows its usual "not on the map" line with a button, and opening the page again gives the pin step.
+
+**On the old code** (Chromium, `166a2b33`), all six new or changed tests failed as they should:
+
+| Test | Failed with |
+|---|---|
+| Join screen, someone else signed in | `jc_account_delete` and the sign-out were sent |
+| Join screen, they joined | the same |
+| My Home, someone else signed in | the same |
+| Approved, home not on the map | no pin step |
+| Join-screen delete (English, Arabic) | the link was enabled while the delete ran |
+
+**On the new code:** `account.spec.js` and `home.spec.js` once, 130 passed, 0 failed (Chromium, 2 workers). `.claude/verify.sh` green. Not run: WebKit and the other specs; GitHub runs them on the pull request.

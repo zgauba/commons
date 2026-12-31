@@ -21,6 +21,7 @@ var joinName = "";      /* the name typed on the account step (required, SN-2) �
 var signinEmail = "";   /* sign-up → Sign In hand-off (email taken / confirm first); memory only, used once */
 var handedEmail = "";   /* the email that hand-off was for: a different one signing in drops the typed name (shared phone) */
 var state = null;       /* last jcState() */
+var drawnFor = null;    /* RMV: who the signed-in join screen was drawn for: a promise of their user id, or null */
 var joinAgreed = false; /* CNS: the join box was ticked on this page visit (memory only); the record is made before jc_join */
 
 /* Supabase Auth errors → our codes (err_* strings). Codes first, messages as a
@@ -82,6 +83,7 @@ var VIEWS = {
 
   code: function(){
     var signedIn = state && state.status === "not_member";
+    drawnFor = signedIn ? sessionUser(state.email) : null;
     el("view").innerHTML =
       '<h1>' + esc(jcT("join_title")) + '</h1>' +
       '<div class="jcstack">' +
@@ -454,13 +456,31 @@ function toggleDelete(){
   el("delConfirm").focus();
 }
 function delErr(code){ var m = el("delMsg"); if (m) { m.className = "msg err"; m.textContent = jcErrText({ code: code }); } }
+/* the signed-in user's id; null when signed out, or when it is no longer the person with this email */
+function sessionUser(email){
+  return jcDb.auth.getSession().then(function(r){
+    var s = r.data && r.data.session;
+    return s && (!email || s.user.email === email) ? s.user.id : null;
+  }, function(){ return null; });
+}
+/* All tabs share one session: by now it may be somebody else's, or this person may have joined in another tab. Then
+   nothing is deleted and the page is drawn again for whoever is signed in. */
 function doDelete(){
   if (val("delConfirm") !== "DELETE") return delErr("CONFIRM_REQUIRED");
-  busy("delete", true);
-  rpc("jc_account_delete", { p_confirm: "DELETE" })
-    .then(function(){ return jcPushForget(); })
-    .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
-    .then(function(){ location.href = "../"; }, function(e){ busy("delete", false); delErr(e.code || "UNKNOWN"); });
+  var lock = function(locked){ busy("delete", locked); if (el("toDelete")) el("toDelete").disabled = locked; };
+  lock(true);
+  jcState()
+    .then(function(s){
+      return s.status === "not_member" && Promise.all([drawnFor, sessionUser()]).then(function(ids){ return !!ids[0] && ids[0] === ids[1]; });
+    })
+    .then(function(same){
+      if (!same) return routeNormally();
+      return rpc("jc_account_delete", { p_confirm: "DELETE" })
+        .then(function(){ return jcPushForget(); })
+        .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
+        .then(function(){ location.href = "../"; });
+    })
+    .catch(function(e){ lock(false); delErr(e.code || "UNKNOWN"); });
 }
 
 /* ---------- boot ---------- */

@@ -1,6 +1,6 @@
 // T5.0b — claim a home, pin it, My Home (household, invites, account), tab bar, hub.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN } = require("./stub");
+const { stubBackend, ok, raise, session, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN } = require("./stub");
 const { settle } = require("./settle");
 const path = require("path");
 const { adminBackend } = require("./backends");
@@ -148,6 +148,21 @@ for (const lang of ["en", "ar"]) test(`claim, approved a moment ago (${lang}): t
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText(T.invite_joined.replace("{h}", T.home_villa.replace("{n}", "12")));
   await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
+});
+
+test("claim, approved a moment ago for a home that isn't on the map yet: the pin step, not \"You've joined\"", async ({ page }) => {
+  const hb = homeBackend(MEMBER_NO_HOME);
+  hb.rpc.jc_home_claim_v2 = () => { hb.st.me = MEMBER_NO_PIN; return raise("ALREADY_HAS_HOME"); };
+  await stubBackend(page, { rpc: hb.rpc });
+  await signIn(page, /\/commons\/home\/$/);
+  await page.locator('[data-village="ain-al-maha"]').click();
+  await page.locator('[data-type="villa"]').click();
+  await page.locator("#number").fill("99");
+  await page.locator("#cnsHome").check();
+  await page.locator("#go").click();
+  await expect(page.locator("#savePin")).toBeVisible();
+  await expect(page.locator("#sgnStep")).toContainText("Step 3");
+  await expect(page.locator("#msg")).toBeHidden();
 });
 
 test("pin: saving sends the map center; My Home shows it pinned", async ({ page }) => {
@@ -566,6 +581,29 @@ test("delete account needs DELETE typed; then signs out to the public landing", 
   await expect(page.locator("#brand")).toHaveText("Commons");
   expect(calls.find((c) => c.name === "jc_account_delete").args).toEqual({ p_confirm: "DELETE" });
   expect(calls.some((c) => c.name === "logout")).toBe(true);
+});
+
+// All tabs share one session: a delete can't be undone, so it is only ever for the person this page was opened for
+test("delete account, and someone else signed in in another tab: nothing is deleted, the page opens again for them", async ({ page }) => {
+  const hb = homeBackend(MEMBER);
+  const { calls } = await stubBackend(page, { rpc: hb.rpc });
+  await signIn(page);
+  await page.goto("home/?tab=account");
+  await expect(page.locator(".who b")).toHaveText("a@example.com");
+  await page.locator("#delConfirm").fill("DELETE");
+  const tab = await page.context().newPage(), id = "00000000-0000-4000-8000-000000000002";
+  await stubBackend(tab, { rpc: hb.rpc, auth: { password: () => {
+    const s = session("b@example.com");
+    return ok(Object.assign(s, { user: Object.assign(s.user, { id }) }));
+  } } });
+  await tab.goto("account/");
+  expect(await tab.evaluate(async () => (await jcDb.auth.signInWithPassword({ email: "b@example.com", password: "their-own-pw" })).error)).toBeNull();
+  hb.st.me = Object.assign({}, MEMBER, { account: Object.assign({}, MEMBER.account, { email: "b@example.com" }) });
+  await page.evaluate(() => { window.before = true; });
+  await page.locator("#delete").click();
+  await page.waitForFunction(() => !window.before);   // another page, or this one opened again
+  expect(calls.filter((c) => c.name === "jc_account_delete" || c.name === "logout")).toEqual([]);
+  await expect(page.locator(".who b")).toHaveText("b@example.com");
 });
 
 // LAD: the server answers LAST_ADMIN to the ordinary word; only the second word deletes

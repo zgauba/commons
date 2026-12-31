@@ -53,3 +53,10 @@ Rehearsed again together with the final RMV: `REHEARSAL PASS`, 9,413 checks in 9
 
 - **Database low, left for later:** no index on `jc_home_invites.requested_by`, so each look by someone without a home reads the whole table. Well under a millisecond for one community. When the table has grown: `create index on public.jc_home_invites (requested_by) where used_at is null and declined_at is null`; it also helps SMF's trigger.
 - **Security note, accepted:** the waiting person now reads the address of the home they asked to join. The invite screen doesn't show it, the share title usually does, and members already see claimed homes in the directory.
+
+## Database code review at `270edcdb` (2026-12-31)
+RMV and WFA together: 0 critical, 0 high, 1 medium, 1 low, both in the tests. The medium one (R15) is in `rmv-db-review-2026-12-31.md`.
+
+**Low: W04 compared a call with itself**, so it couldn't fail. **Fixed:** the person now asks for the apartment first and the villa second, and the list has to be exactly villa, then apartment (by home, not by when they asked). With the function's order turned round on a throwaway copy, the new test says `FAIL W04 the order` and the old one passes. With no order at all in the function the new test still passes, because Postgres happens to read the homes in that order.
+
+Rehearsed again, both migrations together: `REHEARSAL PASS`, 9,414 checks in 95 files. `s96` still has 28.

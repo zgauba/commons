@@ -301,9 +301,9 @@ test("signed in but not a member → straight to the code step", async ({ page }
 // RMV rows 10c and 11: never finished joining, or removed by an admin: the same screen, the only place to delete the account
 for (const lang of ["en", "ar"]) test(`signed in but not a member (${lang}): a quiet link opens the delete box; DELETE typed → deleted and signed out`, async ({ page }) => {
   await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
-  let down = true;
+  let down = true, answer;
   const { calls } = await stubBackend(page, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)), {
-    jc_account_delete: () => (down ? raise("SOMETHING_ELSE") : { status: 204, body: null }) }) });
+    jc_account_delete: () => (down ? new Promise((done) => { answer = () => done(raise("SOMETHING_ELSE")); }) : { status: 204, body: null }) }) });
   await page.goto("account/");
   await signIn(page, "correct-horse");
   const link = page.locator("#toDelete"), box = page.locator("#delBox"), msg = page.locator("#delMsg");
@@ -325,13 +325,37 @@ for (const lang of ["en", "ar"]) test(`signed in but not a member (${lang}): a q
   expect(calls.some((c) => c.name === "jc_account_delete")).toBe(false);
   await page.locator("#delConfirm").fill("DELETE");
   await page.locator("#delete").click();
+  await expect.poll(() => typeof answer).toBe("function");   // the server has it and hasn't answered yet
+  await expect(link).toBeDisabled();                         // or a tap would take the box away with the delete still running
+  await expect(page.locator("#delete")).toBeDisabled();
+  answer();
   await expect(msg).toHaveText({ en: "Something went wrong. Try again in a moment.", ar: "حدث خطأ ما. حاول مرة أخرى بعد قليل." }[lang]);
+  await expect(link).toBeEnabled();
   expect(calls.some((c) => c.name === "logout")).toBe(false);
   down = false;
   await page.locator("#delete").click();
   await expect(page).toHaveURL(/\/commons\/$/);
   expect(calls.filter((c) => c.name === "jc_account_delete").map((c) => c.args)).toEqual([{ p_confirm: "DELETE" }, { p_confirm: "DELETE" }]);
   expect(calls.some((c) => c.name === "logout")).toBe(true);
+});
+
+// All tabs share one session: a delete can't be undone, so it is only ever for the person this screen was drawn for
+for (const now of ["someone else signed in", "they joined"]) test(`the join screen's delete, and in another tab ${now}: nothing is deleted, the screen is drawn again`, async ({ page }) => {
+  let me = () => raise("NOT_MEMBER");
+  const { calls } = await stubBackend(page, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)), {
+    jc_me_get: (a, ctx) => (ctx.signedIn ? me() : raise("NOT_SIGNED_IN")), jc_account_delete: () => ({ status: 204, body: null }) }) });
+  await page.goto("account/");
+  await signIn(page, "correct-horse");
+  await expect(page.locator(".who b")).toHaveText("a@example.com");
+  await page.locator("#toDelete").click();
+  await page.locator("#delConfirm").fill("DELETE");
+  if (now === "they joined") me = () => ok(MEMBER);
+  else await signInInAnotherTab(page, "b@example.com", "00000000-0000-4000-8000-000000000002");
+  await page.locator("#delete").click();
+  await expect(page.locator("#delBox")).toHaveCount(0);
+  expect(calls.filter((c) => c.name === "jc_account_delete" || c.name === "logout")).toEqual([]);
+  if (now === "they joined") await expect(page.locator("#view").getByText("Continue to Commons")).toBeVisible();
+  else await expect(page.locator(".who b")).toHaveText("b@example.com");
 });
 
 test("forgot password: same answer either way, redirect back to this page", async ({ page, baseURL }) => {

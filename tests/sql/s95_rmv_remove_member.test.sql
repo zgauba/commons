@@ -226,9 +226,28 @@ begin
   perform jc_push_claim(100);
   if (select array_agg(distinct error) from jc_push_queue where user_id in (rm, so)) is distinct from array['not_member'] then
     raise exception 'FAIL R14 a notification already waiting: %', (select array_agg(error) from jc_push_queue where user_id in (rm, so)); end if;
-  perform jc_private.push_market_scan();
-  if exists (select 1 from jc_push_queue where user_id in (rm, so) and error is null) then raise exception 'FAIL R15 a new reminder for someone removed'; end if;
-  k := k + 3;
+  -- a borrowed item due back tomorrow, at 9 in the morning there (the only hour reminders are made): m1, a member, is
+  -- reminded; rm and so, with the same loan, are not
+  begin
+    n := 9 - extract(hour from now() at time zone 'UTC')::int; if n < -12 then n := n + 24; end if;
+    s := case when n > 0 then 'Etc/GMT-' || n when n < 0 then 'Etc/GMT+' || (-n) else 'Etc/GMT' end;
+    update jc_communities set tz = s where id = 'testville95';
+    insert into jc_push_subs (user_id, community_id, endpoint, p256dh, auth, lang)
+    values (m1, 'testville95', 'https://fcm.googleapis.com/fcm/send/s95-21', repeat('Bx_-', 21) || 'Bx1', repeat('Ab-_', 5) || 'Zz', 'en');
+    insert into jc_push_prefs (user_id, kinds) values (m1, array['home_member', 'borrow_due']);
+    insert into jc_market_loans (id, listing_id, community_id, borrower, borrower_home, state, return_by, decided_at)
+    values (gen_random_uuid(), pg_temp.s95_put(nb, 'borrow', 'Drill21', 'open'), 'testville95', m1, h[1], 'active', current_date, now());
+    update jc_market_loans set return_by = (now() at time zone s)::date + 1, decided_at = now() - interval '3 days'
+     where listing_id in (select id from jc_market_listings where title in ('Drill20', 'Drill21', 'Drill22'));
+    get diagnostics n = row_count;
+    delete from jc_push_queue where community_id = 'testville95';
+    perform jc_private.push_market_scan();
+    select string_agg(right(user_id::text, 2) || ' ' || kind, ', ' order by user_id, kind) into v from jc_push_queue where community_id = 'testville95';
+    if n <> 3 or coalesce(v, '') !~ '21 borrow_due' then raise exception 'FAIL R15a the member isn''t reminded, so this proves nothing: % loans, %', n, v; end if;
+    if v <> '21 borrow_due' then raise exception 'FAIL R15 a new reminder for someone removed: %', v; end if;
+    raise exception 's95_undo';
+  exception when raise_exception then if sqlerrm <> 's95_undo' then raise; end if; end;
+  k := k + 4;
 
   -- an ordinary admin, a coordinator, someone who runs an event, a member without a home who waits for one
   tok := pg_temp.s95_do(ca, 'select public.jc_invite_create() ->> ''token''');

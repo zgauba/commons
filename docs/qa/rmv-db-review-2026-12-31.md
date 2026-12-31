@@ -122,3 +122,16 @@ select (select count(*) from jc_accounts a where not exists (select 1 from jc_ho
 | Database note: a listing or a request to borrow made in the same instant | Accepted, above |
 
 Changed after the reviews: the second look, R85, `MIN_CHECKS`, and these notes. **The database reviewer's look at `ba0e95bd`: READY,** 0 critical, 0 high, 0 medium, 1 low (three sentences in the contract's premortem said slightly too much; corrected). A deadlock through the second look needs three actions in one instant and ends one call, which can be tried again: accepted.
+
+## Database code review at `270edcdb` (2026-12-31)
+0 critical, 0 high, 1 medium, 1 low, both in the tests. The migration didn't change. The low one (W04) is in `wfa-db-review-2026-12-31.md`.
+
+**Medium: R15 couldn't fail.** Reminders are only made at 9 in the morning, for something due back the next day or due the day before. The test ran at midday with a loan due in three days, so nobody would have been reminded, removed or not. **Fixed:** it is 9 in the morning there and the loan is due tomorrow. A current member with the same loan has to be reminded (new check R15a), and the two removed people must not be.
+
+**Seen failing** on a throwaway copy where Remove leaves the membership in place. R05 to R13 were turned into notices there and R14 was taken out, because several of them stop such a copy earlier:
+```
+Remove as built,       new test:  pass
+membership left there, new test:  FAIL R15 a new reminder for someone removed: 20 borrow_due, 21 borrow_due, 22 borrow_due
+membership left there, old test:  gets past R15, stops at R17
+```
+**Rehearsed again, both migrations together:** `REHEARSAL PASS`, 9,414 checks in 95 files (one more: R15a). `MIN_CHECKS` is 9,414.
