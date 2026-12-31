@@ -310,6 +310,7 @@ for (const [name, o] of [["off in the community", { o: { available: false } }], 
     const answered = page.waitForResponse(/\/rpc\/jc_digest_get/);
     await signUp(page, o.o, { rpc: o.rpc });
     await (await answered).finished();
+    await expect.poll(() => page.evaluate(() => dig.st !== null && dig.loading === null)).toBe(true);       // read and drawn, not just asked
     await expect(page.locator("#digSec")).toBeHidden();
     await expect(page.locator("#loop input")).toHaveCount(0);
     await expect(later(page)).toHaveText("Later");
@@ -378,6 +379,7 @@ test("c2 rows 4 and 5: every answer to Email Me a Code has its sentence here too
     await expect(box(page), s).toBeChecked();
     await expect(later(page), s).toBeEnabled();
   }
+  await expect(say(page)).toHaveText("That didn't work. Try again later.");               // refused, and Later goes on
   await later(page).click();
   await atCommonsHome(page);
   b.st.code = { state: "sent" };                                                    // a code still waiting is typed on the settings screen
@@ -421,4 +423,61 @@ test("c2 row 7: a typed code survives turning notifications on", async ({ page }
   await page.locator("#loopOn").click();
   await expect(page.locator("#loopState")).toHaveText("Notifications are on for this device.");
   await expect(page.locator("#digCode")).toHaveValue("123");
+});
+
+test("a half-typed code goes on where it was after the screen is drawn again; a new code starts empty", async ({ page }) => {
+  const b = await open(page, WAITING);
+  await page.locator("#digCode").pressSequentially("12");
+  await page.locator("#digOk").click();
+  await expect(msg(page)).toHaveText("Type the 6 digits from the email.");
+  await expect(page.locator("#digCode")).toBeFocused();
+  await page.keyboard.type("3456");
+  await expect(page.locator("#digCode")).toHaveValue(GOOD);
+  await page.locator("#digAsk").click();
+  await expect.poll(() => b.named("ask").length).toBe(1);
+  await expect(page.locator("#digCode")).toHaveValue("");
+  await page.locator("#digCode").pressSequentially("99");
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#appDigest").click();
+  await expect(page.locator("#digCode")).toHaveValue("");
+});
+
+test("c2 row 1: switched off for the community while the box is ticked: the step says so and goes on", async ({ page }) => {
+  const b = await signUp(page);
+  await box(page).check();
+  b.st.available = false;
+  await page.locator("#digAsk").click();
+  await expect(page.locator("#digSec")).toBeHidden();
+  await expect(page.locator("#msg")).toHaveText("The digest is off.");
+  await later(page).click();
+  await atCommonsHome(page);
+});
+
+test("c2 row 6: unticking while a code is waiting turns it off, and Later waits until that is done", async ({ page }) => {
+  let done;
+  const b = digestBackend(WAITING), off = b.rpc.jc_digest_off, held = new Promise((x) => { done = x; });
+  await signUpToPin(page, { over: Object.assign({}, b.rpc, { jc_digest_off: async (a) => { await held; return off(a); } }) }, {});
+  await box(page).click();
+  await later(page).click();
+  await expect(later(page)).toBeDisabled();
+  await expect(page.locator("#loop")).toBeVisible();
+  done();
+  await atCommonsHome(page);
+  expect(b.st.state).toBe("off");
+});
+
+test("c2 row 7: turning notifications on keeps 'no more codes today'; an install offer leaves the cursor in the code box", async ({ page }) => {
+  await signUp(page, Object.assign({}, WAITING, { ask: { state: "limit" } }), { dev: { standalone: true } });
+  await page.locator("#digAsk").click();
+  await expect(say(page)).toHaveText("That's all the codes for today. Try again tomorrow.");
+  await page.locator("#loopOn").click();
+  await expect(page.locator("#loopState")).toHaveText("Notifications are on for this device.");
+  await expect(say(page)).toHaveText("That's all the codes for today. Try again tomorrow.");
+  await page.locator("#digCode").pressSequentially("12");
+  const was = await page.locator("#digCode").elementHandle();
+  await page.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => {}; window.dispatchEvent(e); });
+  await expect.poll(() => was.evaluate((n) => n.isConnected)).toBe(false);                 // the step was drawn again
+  await expect(page.locator("#digCode")).toBeFocused();
+  await page.keyboard.type("34");
+  await expect(page.locator("#digCode")).toHaveValue("1234");
 });

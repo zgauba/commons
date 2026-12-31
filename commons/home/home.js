@@ -323,6 +323,7 @@ var VIEWS = {
     wireShell();
     wirePush();
     pushLoad();
+    if (screen === "notifications") dig.typed = "";   /* the code screen was left */
     if (screen === "notifications" || screen === "digest") { digRowPaint(); digWire(); digLoad(); }
     /* WP-b: this device stops getting this person's pushes first (never blocks: 3 s at most) */
     on("signOut", function(){
@@ -411,10 +412,16 @@ var VIEWS = {
     themeWire();
     jcInstallWire();
     on("loopOn", doLoopOn);
-    on("loopLater", obDone);
-    on("loopNext", obDone);
-    digWire(); digLoad();
-    if (!loop.watch) { loop.watch = true; jcInstallOnChange(function(){ if (current === "loop" && !loop.busy) show("loop"); }); }
+    on("loopLater", obLeave);
+    on("loopNext", obLeave);
+    digWire();
+    if (loop.read && dig.st && dig.st.state) digLook(); else { loop.read = true; digLoad(); }   /* once per visit: drawn again, it keeps what it says */
+    if (!loop.watch) { loop.watch = true; jcInstallOnChange(function(){
+      if (current !== "loop" || loop.busy) return;
+      var at = document.activeElement, id = at && el("digSec").contains(at) && at.id;   /* DIG-c2: someone may be typing the code */
+      show("loop");
+      if (id && el(id)) el(id).focus();
+    }); }
   },
 
   /* one-off outcome screens (invite pending / invite error) */
@@ -1004,8 +1011,14 @@ function obPlan(cfgRead){
 /* the end of the home step: step 4 unless it is skipped (or the plan never read), then `after` */
 function obFinish(after){
   if (!onboard.planned || onboard.skip) return after();
-  loop.after = after; loop.on = false;
+  loop.after = after; loop.on = false; loop.read = false;
   show("loop");
+}
+/* Later or Continue. A digest being turned off is waited for (4 s at most): leaving would cut it short, and the email would stay on */
+function obLeave(e){
+  if (!dig.busy || !dig.ending) return obDone();
+  e.currentTarget.disabled = true;
+  orNull(dig.ending.catch(function(){})).then(obDone);
 }
 function obDone(){ var f = loop.after; loop.after = null; if (f) f(); else show("myhome"); }
 /* Turn On from step 4: the same first-device rule as the Notifications section (jcPushTurnOnFirst) */

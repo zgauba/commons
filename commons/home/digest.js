@@ -5,9 +5,10 @@
    dig.draft = the choice while Off, kept on this page until it is saved; once saved every change goes to the server at once.
    dig.ask = wait or limit, the two answers to Email Me a Code that jc_digest_get never repeats; shown until the next news.
    dig.turn = counts the actions, so a read that began before one and answers after it is dropped. dig.typed = the code being typed,
-   kept when a screen is drawn again. dig.box = sign-up's box is ticked. */
+   kept when a screen is drawn again. dig.box = sign-up's box is ticked.
+   dig.ending = the last Turn Off, which Later waits for. */
 var DIG_PAUSED = ["bounced", "reported", "address"];
-var dig = { st: null, loading: null, busy: false, draft: null, ask: null, turn: 0, looks: 0, timer: null, typed: "", box: false };
+var dig = { st: null, loading: null, busy: false, draft: null, ask: null, turn: 0, looks: 0, timer: null, typed: "", box: false, ending: null };
 
 function digShown(){ var s = dig.st; return !!(s && (s.available === true || (s.state && s.state !== "off"))); }
 function digScreen(){ return current === "myhome" && mhTab === "app" ? appScreen : null; }
@@ -85,7 +86,7 @@ function digAct(){
   var code = dig.st.state !== "off" && digCode(), box = !!code && ["sending", "sent", "wait", "limit"].indexOf(code.state) >= 0, act = "";
   if (code) act = '<p class="status' + (["blocked", "failed", "limit"].indexOf(code.state) >= 0 ? ' warn' : '') + '" id="digCodeSay">' + esc(digCodeText(code)) + '</p>';
   else if (DIG_PAUSED.indexOf(dig.st.state) < 0) act = '<p class="help" id="digCodeSay">' + esc(jcFmt("dig_code_why", { e: digMail() })) + '</p>';
-  if (box) act += '<label>' + esc(jcT("dig_code_l")) + '<input type="text" id="digCode" inputmode="numeric" autocomplete="one-time-code" maxlength="20" dir="ltr" value="' + esc(dig.typed) + '"></label>' +
+  if (box) act += '<label>' + esc(jcT("dig_code_l")) + '<input type="text" id="digCode" inputmode="numeric" autocomplete="one-time-code" maxlength="20" dir="ltr"></label>' +
     digBtn("digOk", "dig_code_ok");
   return act + digBtn("digAsk", box ? "dig_code_new" : "dig_code_btn", box);
 }
@@ -131,7 +132,9 @@ function digPaint(ok, text, focusSel){
   if (!focusSel && at && at.id && sec.contains(at)) focusSel = "#" + at.id;
   sec.outerHTML = current === "loop" ? digLoopHtml() : digHtml();
   digWire();
-  if (text) { var m = el("digMsg"); m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; }
+  var m = text && el("digMsg");
+  if (m) { m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; }
+  else if (text && current === "loop") jcSay(ok ? "ok" : "err", text);   /* switched off meanwhile: the box is gone, the step says so */
   var f = focusSel && (document.querySelector(focusSel) || el("digState"));
   if (f) { if (f.id === "digState") f.tabIndex = -1; f.focus(); }
 }
@@ -194,7 +197,7 @@ function digAsk(){
       .then(function(){ return rpc("jc_digest_code_ask"); });
   }, function(r){
     dig.looks = 0;
-    if (r.state === "wait" || r.state === "limit") dig.ask = r; else { dig.st.code = r; dig.ask = null; }
+    if (r.state === "wait" || r.state === "limit") dig.ask = r; else { dig.st.code = r; dig.ask = null; dig.typed = ""; }
     digPaint(true, "", el("digCode") || ["sending", "sent"].indexOf(r.state) >= 0 ? "#digCode, #digAsk" : "#digAsk");
   }, null, "#digAsk");
 }
@@ -223,6 +226,7 @@ function digWire(){
   });
   on("digOff", function(){ digTurnOff("#digOff"); });
   if (el("digCode")) {
+    el("digCode").value = dig.typed;   /* set here, not in the HTML: the cursor then stands after it */
     el("digCode").addEventListener("input", function(){ dig.typed = el("digCode").value; });
     el("digCode").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); digConfirm(); } });
   }
@@ -231,7 +235,7 @@ function digWire(){
   });
 }
 function digTurnOff(focusSel){
-  digDo(function(){ return rpc("jc_digest_off"); }, function(st){
+  digDo(function(){ return (dig.ending = rpc("jc_digest_off")); }, function(st){
     dig.st = st; dig.ask = null; dig.draft = null; dig.typed = ""; dig.box = false;
     digPaint(true, jcT("dig_off_ok"), current === "loop" ? "#digBox" : "#digState");
   }, null, focusSel);
