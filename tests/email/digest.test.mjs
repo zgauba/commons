@@ -165,7 +165,7 @@ function checkPieces(r, o) {
 test("row 6: pieces of 2,048 bytes at most, cut between lines; too long: fewer lines and a higher number; under 60 KB", () => {
   for (const k of ["A", "B", "D", "E", "Ear", "F", "Far"]) {
     checkPieces(READERS[k]);
-    const e = email(READERS[k]);
+    const e = whole({ ...READERS[k], community: "a" + "b".repeat(30) });                // as it is sent, with the longest name a community can have
     assert.ok(d.bytes(e.html) + d.bytes(e.text) < 60000, k);
   }
   const full = READERS.E.sections.reduce((s, q) => s + q.lines.length, 0);

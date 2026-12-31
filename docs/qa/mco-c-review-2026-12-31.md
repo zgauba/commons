@@ -30,8 +30,12 @@ Known and unchanged: `admin/?tab=events` isn't an allowed way back after a promp
 
 | # | Severity | Finding | What was done |
 |---|---|---|---|
-| 7 | Low | Two checks in `s88` are both labelled G74, so a failure named G74 is ambiguous | Accepted for this PR: it changes no result. The label is changed with the next digest change (DIG-c) |
-| 8 | Low | The email size check measures the text without the community name, slightly less than what is sent | Accepted for this PR: with a 31-character name the longest email is 45,404 bytes, under the 60,000 limit. Fixed with DIG-c |
+| 7 | Low | Two checks in `s88` are both labelled G74, so a failure named G74 is ambiguous | Fixed: the new one is G74b |
+| 8 | Low | The email size check measures the text without the community name, slightly less than what is sent | Fixed: the check now reads the email as it is sent, with a 31-character name |
+
+**Found by GitHub's full run on `a0cd1d28`** (2 of 10 parts red, the same one test in both browsers): `email-page.spec.js`, "row 5", still expected the community in the page's address after a button was used. The page clears its whole address then, on purpose, and remembers the community on the phone. The test was wrong, not the page: corrected, and it now also checks that the community is remembered. Missed earlier because only part of that file was run locally; the whole file now passes, 45 of 45 in both browsers.
+
+**Proof still owed by #294 (its row 5): done.** This PR's first run restored the packages saved on main and says "Need to get 0 B/21.9 MB of archives".
 
 ## Plan conformance
 | Plan row | FOLLOWED / NOT FOLLOWED | Evidence |

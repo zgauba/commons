@@ -143,7 +143,8 @@ test("row 5: the code leaves the address once it is used, not before", async ({ 
     const before = page.url(), n = await page.evaluate(() => history.length);
     await press(page, what).click();
     await expect(page.locator(end)).toBeVisible();
-    expect(page.url()).toBe(end === "#emFailed" ? before : before.split("#")[0]);
+    expect(page.url()).toBe(end === "#emFailed" ? before : before.split("?")[0]);
+    expect(await page.evaluate(() => localStorage.getItem("jc_community"))).toBe("testville");      // MCO-c: Back to Commons still knows it
     expect(await page.evaluate(() => history.length)).toBe(n);
   }
 });
