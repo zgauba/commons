@@ -1,8 +1,12 @@
 # CMP-c review: Report Status and Drop a Pin (2026-12-31)
 Contract: `docs/plans/CMP-c-contract.md`, blob `77b078b4ce479cb18a0d7fe26c61f4e267153da0`. Intent check: FIX on the first version (`0aa73d79`), corrected before any code, then PASS on this one.
-Part c1 (database) is built and rehearsed on the copy. **Nothing is applied to live.** Part c2 (screens) is built and tested on stubbed data; see "Part c2" at the end.
+Part c1 (database) is **live since 2026-12-31** ("The live step", below). Part c2 (screens) is built and tested on stubbed data; see "Part c2" at the end.
 
-**Still open for c1:** a count of live's older answers before the apply (second reads, below); `compare_live.sh` before and after the apply.
+## The live step (c1), 2026-12-31
+After `main` with DIG-b5's gaps (#290) was merged into this branch; the two migrations replace no function in common.
+- Rehearsal with both: **REHEARSAL PASS, 9860 checks, 98 test files** (9819 + the 41 of DIG-b5), on the empty copy and with `--residents`. `MIN_CHECKS` is 9860.
+- `compare_live.sh --without` this migration: COMPARISON PASS, 2474 the same, 0 unexplained. Applied with `build_apply.sh`. After: **COMPARISON PASS, 2487 the same, 26 known differences, 0 unexplained**.
+- Read back at 10:37 UTC: 112 migrations, the last `20270102100000`; 20 cron jobs. `jc_place_reports` and `jc_places` had 0 rows, so no older answer was changed. Security advice: the same 5 kinds as before.
 
 ## Zeeshan's answers, after the contract was written
 Question box, 2026-12-31 08:21 UTC. The contract says no answer is on record; its text stays as it passed.
@@ -140,7 +144,7 @@ Every place, court and person in the new files is made up; places and courts are
 With the first three layout fixes taken out, the two small-phone tests failed at the popup check and the refusal test failed at Send Report. The 12 px check was not reached in that run, so it has not been seen failing.
 
 ## Pictures (row 17, waiting for Zeeshan)
-15 sheets, all looked at: 390 and 320 px, English and Arabic, light and dark, beside a reference where there is one. "Every answer" and the organizer log are in fewer combinations. They are outside the repository, as asked by the session that ordered the work; row 17 names `docs/qa/cmp/`, so they have to be added there or the difference accepted.
+15 sheets, all looked at: 390 and 320 px, English and Arabic, light and dark, beside a reference where there is one. "Every answer" and the organizer log are in fewer combinations. They are in `docs/qa/cmp/`, `c-01` to `c-15`. Zeeshan was sent 01, 05, 08, 12 and 15.
 
 ## Known, not fixed
 - `place_save`, `place_import`, `place_remove`, `place_still_open` and `homes_set` still show as code names in the organizer log: part d.
