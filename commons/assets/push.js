@@ -6,7 +6,7 @@
 var JC_PUSH_SW = "../sw.js";       /* both pages sit one folder below the site root; scope = the root */
 function jcPushNoop(){}
 /* NTB: the "notifications are off" bell (nav.js) re-reads after Turn On / Turn Off, with no reload */
-function jcPushChanged(st){ try { window.dispatchEvent(new Event("jc-push-changed")); } catch(e){} return st; }
+function jcPushChanged(st){ jcMcoPushSeen(st); try { window.dispatchEvent(new Event("jc-push-changed")); } catch(e){} return st; }
 
 /* iPhone / iPad (iPadOS reports a Mac browser; a Mac with a touch screen is an iPad) */
 function jcPushIos(){
@@ -56,7 +56,15 @@ function jcPushSub(){
 }
 /* jc_push_status for this device (its endpoint, or none): read only, never asks or registers */
 function jcPushStatus(){
-  return jcPushSub().then(function(sub){ return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null }); });
+  return jcPushSub().then(function(sub){ return rpc("jc_push_status", { p_endpoint: sub ? sub.endpoint : null }); })
+    .then(function(st){ if (st && st.this_device) jcMcoPushSeen(st); return st; });
+}
+/* MCO: a super admin signed in to two communities, and this device's notifications belong to the other one: its id. Then
+   nothing here may send the subscription again: only a tap on Turn On moves it. null for everyone else */
+function jcPushElsewhere(st, me){
+  var others = st && !st.this_device ? jcMcoOthers(me) : [], r = others.length ? jcMcoRead() : null;
+  if (!r || r.push === JC_MCO.c) return Promise.resolve(null);
+  return jcPushSub().then(function(sub){ return !sub ? null : others.indexOf(r.push) >= 0 ? r.push : others[0]; });
 }
 /* the subscription for this key: the existing one, or a new one (an old key's is dropped first) */
 function jcPushEnsure(reg, key){
@@ -163,13 +171,23 @@ function jcPushTurnOff(){
 
 /* Before Sign Out: this device stops getting this person's pushes (server row + browser subscription, side by
    side). Never blocks sign-out: always resolves, at the latest after 3 seconds. */
-function jcPushForget(){
-  var work = jcPushSub().then(function(sub){
+/* MCO: with a second community signed in, signing out of one ends them only if they are that one's (the server says;
+   no answer = the last it said, and if it never did, they end); every = signing out of all, so whichever has them */
+function jcPushForget(every){
+  var held = jcMcoUsed() ? jcMcoHeld() : [], work = jcPushSub().then(function(sub){
     if (!sub) return;
-    return Promise.all([
-      rpc("jc_push_unsubscribe", { p_endpoint: sub.endpoint }).catch(jcPushNoop),
-      Promise.resolve().then(function(){ return sub.unsubscribe(); }).catch(jcPushNoop)
-    ]);
+    var end = function(asks){
+      return Promise.all(asks.map(function(ask){ return Promise.resolve(ask("jc_push_unsubscribe", { p_endpoint: sub.endpoint })).catch(jcPushNoop); })
+        .concat(Promise.resolve().then(function(){ return sub.unsubscribe(); }).catch(jcPushNoop)));
+    };
+    if (held.length < 2) return end([rpc]);
+    if (every) return end(held.map(function(h){
+      if (h.key === JC_MCO.key) return rpc;
+      return function(name, args){ return jcMcoClient(h.key).rpc(name, args); };
+    }));
+    var note = jcMcoRead(), noted = !note || !note.push || note.push === JC_MCO.c;
+    return jcMcoWithin(jcPushStatus().then(function(st){ return !!(st && st.this_device); }, function(){ return noted; }), 1500)
+      .then(function(mine){ if (mine === undefined ? noted : mine) return end([rpc]); });
   }).catch(jcPushNoop);
   return Promise.race([work, new Promise(function(r){ setTimeout(r, 3000); })]);
 }

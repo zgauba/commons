@@ -28,6 +28,7 @@
 | # | Change | From |
 |---|---|---|
 | T1 | Nothing known yet. Read them once against the finished app; if the text changes, move the date | R8 |
+| T2 | "One account per person" (`content-terms.js`) isn't true of the person who runs Commons, who holds one per community, each with its own email address. Residents still have one. Reword, or decide it stays as it is | MCO |
 
 ## Help (English and Arabic)
 
@@ -50,6 +51,7 @@
 | H15 | Organizers → Households | Remove now takes someone out of Commons, not only out of the home: they lose what members see and any role, and need the join code to come back; the last person's removal also takes the home's pets, bookings and event sign-ups; if they know the code, change it under Codes. Nobody can remove the person who runs Commons or take away their roles | RMV |
 | H16 | My Home → deleting your account; Getting started → join your community | Someone signed in who isn't a member (never finished joining, or was removed) deletes the account with "Delete my account" under Sign out on the join screen. Leaving a home by yourself still doesn't take you out of Commons | RMV |
 | H17 | Joining a home (the invite section, where the ? on this screen leads) | A full home: My Home keeps showing it with "Waiting for approval" until an admin answers; Claim Another Home ends the request | WFA |
+| H18 | None for residents: they see nothing new. Only if Help gains a page for the person who runs Commons: My Home → Account → My communities (switch, Add a community), Sign Out of one community or of both, a password reset changes only the account it was asked for, and notifications on a device come from one community at a time (Turn On Notifications in the other one moves them) | MCO |
 
 Already up to date: the eight notifications of NTF-c (#249).
 
@@ -78,3 +80,5 @@ Compared with the app on 2026-12-31, by reading the code. Every button and tab n
 | N7 | The Community | Line 1 says the Map tab "shows every home that has joined". Homes without a pin are only under Homes, so it isn't quite true. Not mentioned: telling a home that you have their parcel (its button is on the map and under Homes). To add once built: Places (CMP-b), and what lines 1 and 2 say where homes are switched off | Comparison, 2026-12-31; PN; CMP |
 
 Checked for RMV and WFA (2026-12-31): no card names Households, the join screen or My Home, so no line here.
+
+Checked for MCO (2026-12-31): the switch is only for a super admin and no card names Account, so no line here.
