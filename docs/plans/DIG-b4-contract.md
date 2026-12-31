@@ -1,11 +1,12 @@
 # DIG-b4: contract: the sender
-Status: agreed; the intent check passed on 2026-12-31 (blob `2ea41ccc`). **b4a is built, reviewed twice and corrected, not live**, see "Re-agreed" and `docs/qa/dig-b4a-review-2026-12-31.md`. b4b isn't built. Zeeshan agreed the same day to the key in b5, the two pull requests and the few seconds in row 19.
+Status: agreed; the intent check passed on 2026-12-31 (blob `2ea41ccc`, again `8f15a411`). **b4a is live since 2026-12-31 and merged (zgauba/commons#283)**, off and on hold, see `docs/qa/dig-b4a-review-2026-12-31.md`; only row 26 is open, for the first ordinary notification. **b4b isn't built: this version brings its rows up to date, and needs an intent check of its own before any code** ("For b4b: what b4a taught us"). Zeeshan agreed the same day to the key in b5, the two pull requests and the few seconds in row 19.
 Plan: `docs/plans/DIG-b-plan.md`, slice b4 (sections 3, 4, 7) and "What b4 takes over from b3". It builds the program that deletes contacts, does the morning's run and compares the lists with Resend every day. **It goes live unable to send a digest: the digest stays off in every community, the hold set by hand stays, nobody is a reader, and no key goes into Vault until b5.**
 
 Zeeshan's words:
 - 2026-12-31: asked "Shall I start round 2 with these three lanes, and write Daily or Weekly into the digest's sign-up plan? I recommend yes to both.", they answered "Yes". The lane was described as "Digest b4: the program that sends the digest. It stays off and on hold."
 - 2026-12-31, question box: "may the new sending key at Resend wait until b5…? The plan you agreed to has you create it in b4… If it waits, we also learn some details of how Resend really behaves in b5 instead of b4." Answer: "Wait for b5 (Recommended)".
 - 2026-12-31, after being told of the key, the two pull requests and the few seconds in which someone who turns the digest off may still get that morning's email: "Agree with digest plan".
+- 2026-12-31, asked by the coordinator whether they accept the six changed rules (rows 2, 6, 7, 8, 12, 13) and b4a's live step: "Accept".
 - Standing: no digest goes to anyone until they have seen one.
 
 How sure: **[V]** read in Resend's or Supabase's public docs on 2026-12-31, or seen in b1's own test (then it says b1). **[I]** worked out. **[T]** not known until tried with the real Resend.
@@ -23,6 +24,8 @@ How sure: **[V]** read in Resend's or Supabase's public docs on 2026-12-31, or s
 | Lease | "I'm at work", for 3 minutes, held in the database. Only its holder deletes, runs or compares |
 | Daily check | Commons reads Resend's full list of contacts and compares. The plan's "weekly pass", daily at first |
 | Open run | A morning that isn't finished: handing over, sending or emptying |
+| Run mark | The number of the run ("run 12"), written in a contact's last-name field at Resend, in the same call as the text. No email uses that field |
+| Stranger | A contact at Resend that Commons doesn't know |
 
 ## Two pull requests, not one (agreed 2026-12-31)
 The run is the only part that can write to many people at once. It should be reviewed alone, not beside a migration.
@@ -30,10 +33,10 @@ The run is the only part that can write to many people at once. It should be rev
 | | **b4a: the ground** | **b4b: the run** |
 |---|---|---|
 | Builds | Lease, waking, deletions, daily check, alarms, places at 950, the push wording, restore steps | Lists, handing over, last check, sending, waiting, emptying |
-| Database | Migration `20261231110000`, slice `s93`. Also what b4b needs, so that b4b has none | None. If one is needed after all, it gets a new number from the coordinator, and this contract is agreed again |
+| Database | Migration `20261231110000`, slice `s93`. Also what b4b needs, so that b4b has none | **None**, looked at again on 2026-12-31. Kept free in case building shows otherwise: `20261231150000` and slice `s97`, after RMV + WFA's (`…130000`, `…140000`, `s95`, `s96`). Then this contract is agreed again first |
 | Functions | `jc-email-send` version 2, `jc-push-send` version 9 | `jc-email-send` version 3 |
 | Live alone | Safe: with no key nothing is called. With a key it could only send codes, as today, delete contacts and read | Safe: off, held, no key |
-| Rows | 1 to 13, 28, 25, 26 | 14 to 24, 27 |
+| Rows | 1 to 13, 28, 25, 26 | 14 to 24, 29, 27 |
 
 In between, b4a leaves an open run and a due morning alone. The database would call the function for either, as it does for b4b, and the function would find nothing it may do. Neither can exist while everyone is held.
 
@@ -61,7 +64,7 @@ The answers above are not a yes to any email: **the one code email to Zeeshan's 
 | K1 | **One code email with an invented code to Zeeshan's own address** | That Resend answers 404 for an address it doesn't block ([T], its page doesn't say). Anything else means no code would go out. And that the answer carries the daily count at all |
 | K2 | One marked code email to Resend's own test address for returned mail, `bounced@resend.dev`. No person gets it | The real shape of the mark in Resend's message ([T]; its page shows `tags` as an object, `kind: code`). One row is stored for 32 days; one alone holds nobody and stops no codes, even if the mark isn't recognised |
 | K3 | Nothing: a look-up of an address Resend already holds as blocked | 200 for a blocked address |
-| K4 | Nothing: a contact on Resend's test address is made twice, then deleted | What Resend answers when an address already has a contact [T] |
+| K4 | Nothing: a contact on Resend's test address is made twice, with a different run mark, then deleted and made once more | What Resend answers when an address already has a contact, and whether the last-name field then shows the new mark, also in the full list [T]. **If it doesn't, no leftover contact is ever passed over** (step 9, rule 5): the run stays open instead |
 | K5 | Nothing: all 31 values written to that contact and cleared | That the live program can do what b1's script did |
 | K6 | **On the day of the real digest,** the only kind of day that can show it: the count is read just before that Broadcast and again after it reads "sent", both between the same two midnights UTC. First with a call that only reads. If such answers don't carry the count [T], a second code email to Zeeshan's own address is needed, **with a yes of its own** | **Whether Resend's daily count includes Broadcasts.** Up by one with no other email in between: it does, and codes stop earlier on a morning with a run. Other emails of those minutes (feedback, alerts) are looked up in Resend's list and taken off. K1 can't show this: there is no Broadcast that day. Resend's price page says Broadcasts don't use up the limit for single emails [V], but not what this number holds |
 
@@ -84,13 +87,13 @@ From Resend's page [Create an API key](https://resend.com/docs/create-an-api-key
 | # | Step | Rules |
 |---|---|---|
 | 0 | Codes first, as today. Then take the lease. Somebody else has it: stop | Codes never wait for the lease |
-| 1 | No open run: delete waiting contacts; the daily check, if due | "Not found" counts as deleted. While a run hands over or sends, nothing is deleted; in step 9 it is |
+| 1 | No open run: delete waiting contacts; the daily check, if due | "Not found" counts as deleted. One that fails doesn't stop the others (row 29). While a run hands over or sends, nothing is deleted from Commons' list; in step 9 it is. The one exception is a reader's own old contact in step 4 (row 16) |
 | 2 | Start a run (`jc_digest_run_start`) | Held, off, early, late, already, nobody: stop |
 | 3 | Delete lists left over from finished runs. See that the 31 values a contact needs exist. Make the two lists | The free plan has 3 lists and one is Resend's own ([V] b1), so old ones go first |
-| 4 | Hand over, 50 at a time, 100 a start: build the email, write it to the contact, put the contact on its list, read everything back, report | Any difference on reading back: that reader is left out |
+| 4 | Hand over, 50 at a time, 100 a start: build the email, write it and the run mark to the contact in one call, put the contact on its list, read everything back, report | Any difference on reading back: that reader is left out. An old contact is deleted, and that is reported (`jc_digest_contacts_done`), before a new one for the same person is made: it may get the old id |
 | 5 | Last check (`jc_digest_run_check`), only with enough of the start left for 5 to 7 | The yes comes once |
 | 6 | Make the lists equal: take off whoever isn't to get an email, read both lists again, compare **id by id** with those Commons names | Someone missing, or someone still too many: no send, alarm |
-| 7 | Look once more that nothing is held or off. Then per language with readers: make a draft, press Send | **Send is pressed once, and only by the start that did step 5** |
+| 7 | Look once more that nothing is held or off (`jc_digest_run_open`). "Late" stops nothing here: 12:00 is the limit for step 5. Then per language with readers: make a draft, press Send | **Send is pressed once, and only by the start that did step 5** |
 | 8 | Every minute: has Resend sent it? Then report each language | After 60 minutes, or when a hold comes: cancel, "unknown" |
 | 9 | Clear all 31 values on every contact of the run, report. **Readers handed over and never answered: see below.** Delete the two lists | No new run until this is done |
 
@@ -99,7 +102,10 @@ From Resend's page [Create an API key](https://resend.com/docs/create-an-api-key
 2. Hand all ids to Commons (`jc_digest_contacts_seen`). One it doesn't know goes on the list to delete.
 3. Delete what is on that list.
 4. **Only when no contact that turned up since the run began is still waiting to be deleted** is that reader reported as emptied. If a deletion fails, or an id can't be read, the run stays open and the next start tries again. A failed deletion waits its 10 minutes, and the database answers this question itself, so a contact in that pause isn't overlooked.
-5. **A leftover contact is passed over only when it is shown not to be the run's own.** Any doubt keeps the run open, and the owner is told. That it was on Commons' list before the run began doesn't show it: Resend may have given that id again for a contact of this run ([V] b1). More than 20 strangers in the list: none is deleted, so the run stays open too (row 28).
+5. **A leftover contact is passed over only when it is shown not to be the run's own.** Any doubt keeps the run open, and the owner is told. That it was on Commons' list before the run began doesn't show it: Resend may have given that id again for a contact of this run ([V] b1).
+   **What shows it:** its deletion was tried in this very start and failed; it can be read; it carries the run mark of **another** run; and all 31 values are empty. No mark, this run's mark, any text, or not readable is doubt. The mark goes to Resend in the same call as the text, so a contact of this run can't have one without the other ([V] [one call takes both](https://resend.com/docs/api-reference/contacts/create-contact); K4 tries it).
+   **The count must fit:** the run finishes only when the database's number of contacts still waiting equals the number passed over in this start. One in its 10-minute pause wasn't looked at, so the numbers differ and the run stays open. A contact passed over isn't reported as failed by the run, so it doesn't fall into that pause; the ordinary deletions take care of it afterwards, and tell the owner after 3 days.
+6. **More than 20 strangers,** however many contacts Commons knows. This is stricter than the daily check (row 28): a run loses a few answers at most. The run asks for the number (`jc_digest_strangers`) **before** step 2 and then does neither 2 nor 3 nor 4: none is deleted, the owner is told (`strangers`), and **the run stays open**. The database's number would read 0 here, because strangers aren't on its list yet, so it isn't asked. Each start looks again; once a person has cleared them up at Resend, the run finishes by itself. Until then nobody gets a digest.
 
 Before the send such a contact does no harm: it isn't one of the ids Commons names, so step 6 takes it off the lists. The plan deletes it in step 5 already; here it waits for step 9, so that nothing is deleted while sending.
 
@@ -112,6 +118,7 @@ Before the send such a contact does no harm: it isn't one of the ids Commons nam
 |---|---|---|
 | 0 Lease | Two starts at the same second | One gets it. The other sends codes at most |
 | 1 Deletion | No answer, 5xx | "Failed": offered again after 10 minutes, without end; alarm after 3 days (a3) |
+| 1, 9 | **Resend says "unsubscribed", but passing that on to Commons fails for one contact** | That one is "failed" and not deleted; the next ones go on (row 29) |
 | 1 | Deleted at Resend, but the report to Commons is lost | Offered again, "not found", done |
 | 1 Daily check | Breaks off halfway through the list | **Nothing is compared:** half a list would look like missing people. Again after an hour; alarm after 3 days |
 | 2 Start | Dies straight after | The run is open; the next start goes on with step 3 |
@@ -128,6 +135,7 @@ Before the send such a contact does no harm: it isn't one of the ids Commons nam
 | 8 Wait | No answer from Resend | Asked again each minute |
 | 8 | More than 60 minutes, cancelled, two with one name, or a state we don't know | Cancelled where possible, "unknown". It may have gone to some, so nobody gets it again: a Weekly reader waits for next week, a Daily reader's next one covers this morning's news again |
 | 9 Emptying | One contact fails, the full list breaks off, or a lost contact can't be deleted | Tried again each minute; alarm `run` the next day; **no new run until it is done** |
+| 9 | **More than 20 strangers in the full list** | None deleted, alarm `strangers` once a day, the run stays open (rule 6) |
 | Any | Resend refuses us (key, limit, domain, closed) | `jc_digest_refused(why)`: everyone held, owner told. A run then goes to step 9 as far as it can |
 | Any | "Too many requests" (429), or "locked" (409, new in Resend's docs) | Waits as long as Resend asks, 3 tries |
 | Any | The database gives no answer | The start ends; the next one goes on from what is stored |
@@ -151,29 +159,30 @@ All rows without "live" are proved on the Mac, the rehearsal copy and GitHub. **
 | 11 | **What the owner reads:** a report followed by two reports, both not yet told, is "2 spam reports", without "And 1 more to look at". `check` and `twice` have their words in English and Arabic: "the daily check with Resend hasn't worked for 3 days", "a morning's email may have gone out twice"; so has `strangers`: "Resend has many contacts we don't know, none was deleted". Every other notification reads as before | `push.test.mjs`: the pair, the three new kinds, and all 24 earlier tests | Pass: `push.test.mjs`, 26 tests, one of them SMF's |
 | 12 | **The restore steps** are in `docs/rehearsals.md`: the key out, then the hold; the two triggers on `auth.users` again; an open run closed; whoever unsubscribed at Resend turned off; **every other reader confirms again, within 7 days, or their choices are dropped**; a new key and the comparison; only then lift. Also: after a change of the server key, one line starts the check at once | The file. `s93`: the one line makes the check due; the SQL of the steps, word for word, with readers of 30 days and the nightly clean-up after it | Pass: the file; `s93` K70 to K73, K78, K120 to K124 |
 | 13 | **Nothing else changes.** Only the server key can call the new functions; the new columns can be read by nobody. No signature changes. Of the older functions only those named under "Files" differ. All earlier checks pass, apart from the lists that name functions and tables. Undo puts the structure back line for line, also with a lease and alarms in place. Database, security and code reviews: 0 critical, 0 high | `REHEARSAL PASS` with at least 8,987 checks plus the new ones; fingerprint before and after; undo compared; `docs/qa/dig-b4a-review-<date>.md` | Pass: 9,303 checks, on top of SMF; undo identical; all reviews 0 critical, 0 high; the database reviewer also read the last round (`2cd7974f`) |
-| 28 | **A brake on deleting strangers** (new, Re-agreed 5). More than 20 contacts at Resend that Commons doesn't know, and more than those it knows: none goes on the list to delete, the owner is told (`strangers`). Marks of known contacts still count, and the check counts as done. **As long as the last check left some there, it stays on,** also with every community off and no contact in Commons. 20 or fewer, or fewer than the known ones, are deleted as before, so a contact whose id was lost is always cleaned up | `run.test.mjs`: 20, 21, as many as known, one more. `s93`: the count, which changes nothing; all off with strangers left: still due; none left: off. **b4b:** its run meets more than 20 strangers (row 21) | Pass for b4a: `run.test.mjs` row 7; `s93` K69b, K77, K79 |
+| 28 | **A brake on deleting strangers** (new, Re-agreed 5). More than 20 contacts at Resend that Commons doesn't know, and more than those it knows: none goes on the list to delete, the owner is told (`strangers`). Marks of known contacts still count, and the check counts as done. **As long as the last check left some there, it stays on,** also with every community off and no contact in Commons. 20 or fewer, or fewer than the known ones, are deleted as before, so a contact whose id was lost is always cleaned up | `run.test.mjs`: 20, 21, as many as known, one more. `s93`: the count, which changes nothing; all off with strangers left: still due; none left: off. **b4b:** its run meets more than 20 strangers (row 21) | Pass for b4a: `run.test.mjs` row 7; `s93` K69b, K77, K79. The run: row 21 |
 
 ### b4b: the run
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
 | 14 | **Everyone gets their own text and nobody else's.** Address, contact and text of a reader come from one row and go out in one piece of work. 50 readers, answers in any order: at the end each contact holds exactly the email built for that address | `run.test.mjs`: 50 different readers, answers shuffled; every value on every contact compared with `build()` | |
-| 15 | **Read back before it counts.** One value missing, old or changed: that reader gets nothing today, the others do. A value not used today is cleared, not left out: Resend ignores empty text and would leave yesterday's standing ([V] b1) | `run.test.mjs`: a long email yesterday, a short one today; one value altered, one that kept its old text | |
+| 15 | **Read back before it counts.** One value or the run mark missing, old or changed: that reader gets nothing today, the others do. A value not used today is cleared, not left out: Resend ignores empty text and would leave yesterday's standing ([V] b1) | `run.test.mjs`: a long email yesterday, a short one today; one value altered, one that kept its old text | |
 | 16 | **Every kind of contact:** known; known but gone at Resend; none known; none known but one is there; there and unsubscribed. The last two: the old one is deleted and a new one made, **in that order, and the deletion is reported to Commons in between** (from row 6). A known, wanted contact that is unsubscribed: that is the person's own wish, passed on to Commons, no email. **No call ever contains an address change, an "unsubscribed" value or an unblocking** | `run.test.mjs`: the five cases; every call of every test is looked through for the three | |
 | 17 | **Only those Commons names, right before the send.** Both lists are compared id by id. A stranger is taken off; one stranger and one missing at once doesn't pass; somebody missing stops the send. Then: nothing sent, "failed", alarm `count` | `run.test.mjs`: too many, too few, swapped, in the wrong language | |
 | 18 | **At most one email per reader and morning, wherever it stops.** Send is pressed at most once per language, only by the start that did the last check, never by a later one. No later start calls something "failed" that may still go out | `run.test.mjs`: stopped at every call, and with the answer lost at every call, then carried on until the run is finished. Each time: the emails counted per reader (0 or 1), and what Commons recorded compared with what Resend did | |
 | 19 | **A stop is a stop.** A hold, the switch, or a reader's Off before step 5: no email. A hold or switch between step 5 and Send: nothing is sent. While Resend is sending: cancelled, "unknown". **Off by one reader between step 5 and Send, a few seconds: that email can still go.** DIG-a4 left this open for DIG-b. It is accepted here: Zeeshan was told on 2026-12-31 and answered "Agree with digest plan" | `run.test.mjs`: each stop before every step. `s88` unchanged | |
 | 20 | **Waiting:** sent = reported for Daily and Weekly in that language. 60 minutes: cancelled, "unknown". Only one language with readers: only one Broadcast | `run.test.mjs`: 1, 59 and 61 minutes, each state in Resend's docs, one unknown, two with one name | |
-| 21 | **Emptied afterwards, always:** also after a failed run, a hold and a refusal once that is lifted. All 31 values cleared on every contact of the run, both lists deleted. **A contact made at Resend whose answer was lost is found through the full list and deleted, and only then is its reader reported as emptied and the run finished.** **A leftover contact is passed over only when it is shown not to be the run's own; any doubt keeps the run open and the owner is told** (step 9, rule 5). Nothing new starts until then | `run.test.mjs`: at the end of every test in the file no contact holds any text and no list is left, or the run is still open. **The lost contact:** made, answer lost; then also with the full list broken off, its deletion failing once and tried again after 10 minutes, and an id that can't be read. Each time: the run isn't finished while that contact exists at Resend. **More than 20 strangers in the full list:** they aren't in `to_delete`, which reads 0, and still the run doesn't finish, and the owner is told. **The test "a leftover contact: passed over only when shown not to be the run's own"**, both ways, each with a contact that can never be deleted: shown not to be the run's own, the run finishes; any doubt (not readable, or an older id that Resend may have given again), the run stays open and the owner is told. `s93` (built in b4a): the database's answer "still waiting to be deleted since the run began", also in the 10 minutes after a failure. Row 23's morning has one such reader | |
-| 22 | **It fits.** Time for 20, 100 and 1,000 readers, calls per second (at most 8) and computing time per start are measured and written here. Target: under 1 second for 100 readers on the Mac, because a start gets 2 ([V] limits); otherwise fewer readers a start. The real number shows only live [T]. Also the cost of doing nothing: `digest_work()` each minute with 1,000 contacts | A measuring script, run by hand as in a3; the calls per second in `run.test.mjs`; `explain analyze` of `digest_work()` on the copy | |
+| 21 | **Emptied afterwards, always:** also after a failed run, a hold and a refusal once that is lifted. All 31 values cleared on every contact of the run, both lists deleted. **A contact made at Resend whose answer was lost is found through the full list and deleted, and only then is its reader reported as emptied and the run finished.** **A leftover contact is passed over only when it is shown not to be the run's own; any doubt keeps the run open and the owner is told** (step 9, rule 5). **More than 20 strangers never finish a run** (rule 6). Nothing new starts until then | `run.test.mjs`: at the end of every test in the file no contact holds any text and no list is left, or the run is still open. **The lost contact:** made, answer lost; then also with the full list broken off, its deletion failing once and tried again after 10 minutes, and an id that can't be read. Each time: the run isn't finished while that contact exists at Resend. **Strangers:** 20: deleted, the run finishes; 21, also with 1,000 known ones: none deleted, `jc_digest_contacts_seen` not called, the run open though the database's number would read 0, the owner told once a day; then cleared up by hand: the run finishes. **The test "a leftover contact: passed over only when shown not to be the run's own"**, both ways, each with a contact that can never be deleted: another run's mark and no text, the run finishes; this run's mark, no mark, another run's mark but text on it, not readable, or an older id that Resend has given again: the run stays open and the owner is told. Also two leftovers, one of them in its pause: open. `s93` (built in b4a): the database's answer "still waiting to be deleted since the run began", also in the 10 minutes after a failure. Row 23's morning has one such reader | |
+| 22 | **It fits.** Time for 20, 100 and 1,000 readers, calls per second (at most 8) and computing time per start are measured and written here. Target: under 1 second for 100 readers on the Mac, because a start gets 2 ([V] limits); otherwise fewer readers a start. The real number shows only live [T]. Deletions count two calls each: 100 take at least 25 seconds. **The cost of doing nothing:** `digest_work()` each minute with 1,000 contacts takes under 200 ms, otherwise it is made cheaper first (a migration, so agreed again). **A run that stays open** makes one call of the function a minute, with 10 pages of the full list for 1,000 contacts; it lets go of the lease each time, and codes still go out | A measuring script, run by hand as in a3; the calls per second in `run.test.mjs`, also for a run that stays open; `digest_work()` timed on the copy | Idle cost: **59 ms on average**, 1,000 contacts, all wanted, timed 12 times on the copy, 2026-12-31. That is 0.1% of the time, so no migration. The rest: open |
 | 23 | **One whole morning with the real database:** the real `run.ts` against the real functions on the rehearsal copy, only Resend is pretended. 45 readers in two communities, both languages, Daily and Weekly, one of each kind in row 16 and one hand-over never answered. One reader had turned off and on: their old contact is deleted before the new one is made, with the old id coming back (from row 6). The day after: nobody twice | A probe on the copy, like those in `tests/sql/probes/`, run by hand; output in the review. It keeps the pretend database in `run.test.mjs` honest | |
 | 24 | **Nothing readable stays behind.** No address, code, key, text or answer from Resend in a log or an error, only the name of the step. Lists and Broadcasts are named by run number and language. All earlier email tests pass. Security and code reviews: 0 critical, 0 high | Everything said in every test is searched, as in `codes.test.mjs`; `email-tests.yml` green; `docs/qa/dig-b4b-review-<date>.md` | |
+| 29 | **One failing contact doesn't block the others** (new, from b4a's code review). Passing one contact's "unsubscribed" on to Commons fails, twice: that contact is reported as failed and **not** deleted, all others in the start are done, and the check or the run goes on. It is tried again after 10 minutes, and the owner hears after 3 days, as with any other failed deletion. Only that call is passed over: a refusal or no time left ends the start as before | `run.test.mjs`: the first, a middle and the last of 5 fail; all 5 fail; each time what was deleted, what was reported and that the mark is still at Resend. Its present test, "not deleted if that fails", stays | |
 
 ### Live, before each merge (one lane at a time, by the coordinator)
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 25 | **b4a is live and nothing moved.** 108 migrations = 108 files, still 20 jobs. **Digest off everywhere, one hold set by hand, 0 readers, 0 contacts, no key in Vault,** before and after | `compare_live.sh` before (with `--without`) and after; counts read twice; one canary run green | |
-| 26 | **Both functions of b4a answer:** `jc-email-send` and `jc-push-send` refuse a call without the single-use number (403), and are read back file by file. After ten minutes: the minute job ran without an error and made **0** web calls to `jc-email-send`. The next ordinary notification reads "sent" | The refusals, the read-back, the job log, the queue | |
-| 27 | **b4b is live and still can't send:** `jc-email-send` version 3, read back, 403 without the number, 0 web calls in ten minutes, the same five counts as in row 25 | The same | |
+| 25 | **b4a is live and nothing moved.** 108 migrations = 108 files, still 20 jobs. **Digest off everywhere, one hold set by hand, 0 readers, 0 contacts, no key in Vault,** before and after | `compare_live.sh` before (with `--without`) and after; counts read twice; one canary run green | Pass, 2026-12-31 (review file, "Live step") |
+| 26 | **Both functions of b4a answer:** `jc-email-send` and `jc-push-send` refuse a call without the single-use number (403), and are read back file by file. After ten minutes: the minute job ran without an error and made **0** web calls to `jc-email-send`. The next ordinary notification reads "sent" | The refusals, the read-back, the job log, the queue | **Open** only for the first ordinary notification after 03:27:02 UTC on 2026-12-31; the coordinator checks it. The rest: Pass |
+| 27 | **b4b is live and still can't send:** `jc-email-send` version 3, read back, 403 without the number, 0 web calls in ten minutes, the same five counts as in row 25. No migration: their number is the same before and after | The same | |
 
 ## What is kept, and for how long
 | What | Where | Until |
@@ -181,9 +190,25 @@ All rows without "live" are proved on the Mac, the rehearsal copy and GitHub. **
 | The lease: a random number and a time | One row in `jc_digest_watch` | Overwritten by the next start |
 | When the daily check was last tried, last began and ended well, and since when it is due; how many strangers it left; why Resend last refused a start | The same row | Overwritten daily |
 | Alarms `webhook`, `ids`, `readers`, `count`, `check`, `twice`, `strangers`: the word and the time, no person | `jc_digest_alarms` | 12 months, as today |
-| **At Resend, on a run's mornings:** each reader's address and that morning's email, on their contact | Resend | The text is cleared straight after sending; the contact is deleted within minutes after Off [I]; the sent email stays 30 days, as in `LAUNCH-legal-help.md` P3 |
+| **At Resend, on a run's mornings:** each reader's address and that morning's email, on their contact, with the number of the run | Resend | The text is cleared straight after sending; the number stays until the next run or until the contact is deleted; the contact is deleted within minutes after Off [I]; the sent email stays 30 days, as in `LAUNCH-legal-help.md` P3 |
 
 Commons stores no text of an email and no address in addition.
+
+## For b4b: what b4a taught us
+Every point of that list in `DIG-b4-go-live.md`, and where it went.
+
+| Point | Now in |
+|---|---|
+| "Late" isn't a reason to stop while sending | Step 7, row 19 |
+| Strangers show only in the full list, so the run reads it before it asks | Step 9, rules 1 and 2, row 21 |
+| Report a deletion before a new contact for the same person | Step 4, row 16 |
+| K6 begins just before the first real digest | Not b4b: b5 |
+| "Deleted, then made" is shown here | Rows 16 and 23 |
+| More than 20 strangers must not finish a run | Step 9, rule 6, row 21 |
+| A leftover that can never be deleted | Step 9, rule 5, row 21 |
+| Idle cost | Row 22, measured |
+| Two calls for each deletion | Row 22 |
+| One failed unsubscribe must not block the others | Row 29 |
 
 ## Every duty handed to b4, and its row
 | From | Duty | Row |
@@ -206,7 +231,7 @@ Commons stores no text of an email and no address in addition.
 | Plan, section 10 | Owner told at 800; places stop at 950 | 8, 9 |
 
 ## Re-agreed
-**All by the coordinator on 2026-12-31, after b4a's three reviews. Not by Zeeshan.** They have been told about rows 12 and 28 and haven't answered.
+**All by the coordinator on 2026-12-31, after b4a's three reviews. Not by Zeeshan,** except that they accepted rows 2, 6, 7, 8, 12 and 13 as changed the same day ("Accept"). **17 to 20 are proposed by the build lane for b4b and wait for the intent check.** None of the four is weaker.
 
 | # | Row | Now |
 |---|---|---|
@@ -226,6 +251,10 @@ Commons stores no text of an email and no address in addition.
 | 14 | "In between", 2 | The database would call the function for an open run or a due morning already with b4a. The function leaves both alone. The contract first said that no call is made |
 | 15 | #25 | 2026-12-31: 108 migrations = 108 files instead of 107, because the join-request change (SMF, `20261231120000`) went live first |
 | 16 | #13 | 2026-12-31: `jc_digest_refused` also gets a new body, same signature and grants: it notes the latest reason (Re-agreed 9). So six older functions change instead of the three first named: `digest_wake`, `digest_minute`, `digest_let_in`, and `jc_digest_get`, `jc_digest_contacts_seen` (Re-agreed 3), `jc_digest_refused` |
+| 17 | 21 | Not weaker: says what "shown not to be the run's own" means (run mark of another run, no text, readable, deletion tried in this start, and the count fits). Before, no way to show it was named, and the run would have had to guess or never finish |
+| 18 | 21 | Not weaker: with more than 20 strangers the run neither deletes nor asks the database's number (which would read 0), and tells the owner by `strangers`. The limit is 20 whatever Commons knows, as rule 5 said; only the daily check also weighs the known ones |
+| 19 | 15, 22 | Stricter: the run mark is read back too; the idle cost has a limit, 200 ms, and is measured |
+| 20 | 29 | New |
 
 ## What is not in b4
 - The key, K0 to K6, and the first real digest, to Zeeshan alone (b5).
@@ -244,6 +273,8 @@ Commons stores no text of an email and no address in addition.
 - Decided (Claude): a new alarm, `check`. Without it the daily check could stop for good and nobody would hear. `jc-push-send` is deployed anyway because of row 11.
 - Decided (Claude): two Broadcasts with one name get an alarm of their own, `twice`. "The lists didn't match, nothing was sent" would say the opposite of what happened. It holds nobody: by then the emails are out.
 - Decided (Claude): lists at Resend are always asked for in pages of 100, because from 9 March 2027 Resend returns 100 instead of everything ([V]). Code that relied on "all" would miss readers from then on.
+- Decided (Claude): the run mark is a number in the last-name field, not a 32nd value: the full list shows that field ([V] [list](https://resend.com/docs/api-reference/contacts/list-contacts)), and b1's 31 values stay as tested. It says nothing about the person.
+- Decided (Claude): **better a run that stays open than a text left behind.** Price: while it is open nobody gets a digest, and a person has to look. The owner hears the next day (`run`), for strangers the same day.
 - Decided (Claude): **the daily check stays off while no community is on, Commons has no contacts and the last check left no strangers at Resend.** Otherwise its first act would be to delete contacts at Resend that Commons doesn't know, among them the test address that b2 left marked unsubscribed for DIG-d. The first reader or contact, so b5, turns it on: before that, note down that address or accept its deletion.
 
 ## Prior art
@@ -270,7 +301,8 @@ Commons stores no text of an email and no address in addition.
 - New bodies, same signatures: `jc_private.digest_wake` (reasons), `jc_private.digest_minute` (`check`), `jc_private.digest_let_in` (950), `jc_digest_get` ("queued" at 950), `jc_digest_contacts_seen` (`seen_at`), `jc_digest_refused` (the latest reason)
 
 **b4b, new:** `jc-email-send/run.ts` · a measuring script and a probe (rows 22, 23) · `docs/qa/dig-b4b-review-<date>.md`
-**b4b, changed:** `jc-email-send/index.ts` · `tests/email/run.test.mjs` · `docs/plans/DIG-b4-go-live.md`
+**b4b, changed:** `jc-email-send/index.ts`, `contacts.ts` (row 29, and handing an open run or a due morning to `run.ts`), `resend.ts` only if both need the same helper · `tests/email/run.test.mjs`, `codes.test.mjs` (only its list of which file imports which) · `docs/plans/DIG-b4-go-live.md` · `docs/plans/DIG-b-plan.md` (status)
+**b4b, not touched:** any migration, `jc-push-send`, `MIN_CHECKS`, every SQL slice
 
 **Through `docs/plans/DIG-b4-shared-changes.md` only:** `docs/architecture.md`, `docs/plans/ROADMAP.md`, `docs/plans/LAUNCH-legal-help.md`, `docs/plans/PARALLEL-lanes.md`, `MIN_CHECKS` in `tests/sql/copy/run.sh`, the two lists in `s85` (how many digest functions, who may call each), the columns of a contact in two checks of `s87`, and one line of preparation in `s92`: its test communities are switched on, so the daily check would be due and add a web call to its counts. `00_grants`, `s86` and `s88` need no change; the rehearsal shows it. The rehearsal needs these lines, so they go onto b4a's branch when it is built.
 
@@ -296,6 +328,7 @@ Tier: data. Cost: none ([V] [pricing](https://resend.com/pricing): Broadcasts do
 | 1 Wrong data | A neighbour got another's email | One row, one piece of work (14); read back (15); ids compared (17) |
 | 1 | Yesterday's lines were in today's email | All 31 values written or cleared (15); emptied before anything new (21) |
 | 1 | A lost contact with somebody's text lay at Resend for months | Found, deleted, and only then is the run finished (21) |
+| 2 | One contact that can't be deleted stopped every digest for good | Passed over once shown to be another run's (21); otherwise the owner is told, and one failure never blocks the rest (29) |
 | 2 Runs, does nothing | The digest silently stopped | b3's `no_run`; `run`; the new `check` (8); the canary |
 | 2 | "Sent", but some got none | Not fully prevented: "sent" is Resend's word for the whole list ([V] b1). Bounces and reports come back one by one |
 | 2b Outside settings drift | Someone switched the webhook off, or Resend did after errors | Daily check (8) |
@@ -313,10 +346,11 @@ Tier: data. Cost: none ([V] [pricing](https://resend.com/pricing): Broadcasts do
 | The pretend Resend behaves better than the real one | **The largest.** b1 showed three surprises that no page mentions | It behaves as b1 saw it; K0 to K6; then b5 with one reader |
 | Off in the seconds between last check and Send | One unwanted email, rare | Left open by DIG-a4, accepted here; Zeeshan was told on 2026-12-31 (row 19) |
 | The 2 seconds of computing time are measured on the Mac | A start could be cut off | Then the next carries on (18); fewer readers a start |
-| The database part for b4b is built one pull request early | A second small migration | Row 23's morning is tried on the copy before b4a goes live, as far as `run.ts` exists |
+| The database part for b4b was built one pull request early | A second small migration | Looked through for this version: every step has its function. Row 23's morning proves it before b4b goes live; if one is missing, stop and agree again |
+| The run mark behaves differently at the real Resend | A run stays open that could have finished | K4 in b5; the mistake is on the safe side |
 
 ## Questions for Zeeshan
-None now. The key and the two pull requests are answered (see their words at the top).
+None now, also not for b4b: none of its rows gets weaker. The key and the two pull requests are answered (see their words at the top).
 
 **To ask in b5, on that day:** may one code email with an invented code go to your own address (K1)? *Recommended: yes.* It is the only way to learn whether codes would really go out. Nothing is sent before that yes. K2, the real digest and, if it is needed, K6's second code email are asked for the same way.
 

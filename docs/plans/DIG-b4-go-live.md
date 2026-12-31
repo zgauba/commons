@@ -132,6 +132,8 @@ OLD=$(mktemp -d) && for f in jc-push-send/index.ts jc-push-send/push.ts jc-email
 6. **Contacts at Resend stay there.** The undo doesn't touch them, and the old code deletes none. Commons keeps its own list of them. Before b5 there are none; from b5 on delete them at Resend by hand if the digest isn't coming back.
 
 ## For b4b, found while building b4a
+**All of these are now rows or lines of the contract,** see "For b4b: what b4a taught us" there. The contract counts; this list stays as the record.
+
 - `jc_digest_run_open` gives `why` = `late` after 12:00. **During sending that isn't a reason to stop:** only `held` and `off` are.
 - `to_delete` counts what turned up since the run began. A stranger only turns up when the full list is read (`jc_digest_contacts_seen`), so the run reads that list itself before it asks. The daily check never runs while a run is open.
 - A contact's deletion must be reported (`jc_digest_contacts_done`) before a new contact for the same person is saved: Resend may give it the old id again.
