@@ -490,8 +490,10 @@ for (const left of ["added", "original"]) test(`only the ${left} sign-in is left
   const who = left === "added" ? JUB : E2E;
   w.accounts[who].community = null;
   await page.goto("account/");
-  await expect.poll(() => signIns(page)).toEqual({ original: who });
-  await page.goto("account/");
+  if (left === "added") {                                    // it becomes the ordinary one, and the page moves on to the start
+    await expect(page.getByRole("link", { name: "Finish Joining" })).toBeVisible();
+    await page.goto("account/");
+  }
   await expect(page.locator("#view")).toContainText(who);
   await expect(page.locator("#mcoLeft")).toHaveCount(0);
   expect(await signIns(page)).toEqual({ original: who });
@@ -530,7 +532,7 @@ for (const who of ["pat@example.com", E2E]) test(`a8: a Sign In page left open f
 });
 
 // his other sign-in was last used over an hour ago: what ends it has to be renewed first, and is never stored
-for (const how of ["answers", "fails", "never answers"]) test(`a8: his other sign-in had been idle for over an hour when a resident signs in: ended on the server too; the renewal ${how}`, async ({ page }) => {
+for (const how of ["answers", "fails", "never answers"]) test(`a8: his other sign-in had been idle for over an hour when a resident signs in: it is renewed only to end it; the renewal ${how}`, async ({ page }) => {
   const w = world({ pushOn: true });
   await fakePush(page, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
   await dead(page, w);
