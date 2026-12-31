@@ -35,7 +35,7 @@ let turn = Promise.resolve(), k = 0;
 // one after the other: it is one connection
 const sql = (s) => { const mine = turn.then(async () => { const mark = "=done=" + ++k; psql.stdin.write(s + ";\n\\echo " + mark + "\n"); const r = (await until(mark)).trim(); if (/^(psql:.*)?ERROR: /m.test(r)) throw new Error(r.match(/ERROR: .*/)[0]); return r; }); turn = mine.catch(() => {}); return mine; };
 const q = (s) => "'" + String(s).replaceAll("'", "''") + "'";
-const value = (name, v) => (v === null ? "null" : typeof v === "number" ? String(v) : Array.isArray(v) && name === "p_ids" ? `array[${v.map(q).join()}]::text[]` : typeof v === "object" ? q(JSON.stringify(v)) + "::jsonb" : q(v));
+const value = (name, v) => (v === null ? "null" : typeof v === "number" ? String(v) : Array.isArray(v) && ["p_ids", "p_unsubscribed"].includes(name) ? `array[${v.map(q).join()}]::text[]` : typeof v === "object" ? q(JSON.stringify(v)) + "::jsonb" : q(v));
 const one = async (s) => JSON.parse(await sql(`select coalesce(to_jsonb((${s})), 'null')`));
 // as the function calls it: with the server key's rights, by name
 let onRpc = () => {};
@@ -167,12 +167,23 @@ for (let at7 = 8; at7 <= 330; at7 += 7) {
   played++;
 }
 // what keeps failing, with nobody's contact known beforehand: the run ends all the same (H1), and one lost answer costs ten readers at most (M-a)
+const fresh = async () => { await sql("delete from jc_digest_runs where tz like '<s96>%'; delete from jc_digest_mornings; delete from jc_digest_counts; delete from jc_digest_alarms where what <> 'by_hand'; update jc_digest_prefs set daily_at = null where true; update jc_market_listings set expires_at = now() - interval '20 hours' where community_id like 'testville96%'"); await clock(); at.mails.length = 0; at.pressed.length = 0; at.sends.clear(); given.clear(); die = 0; };
 for (const [name, how, mails, alarms] of [["no report ever arrives", (fn) => fn === "jc_digest_run_answers", 0, ["count"]], ["one answer of jc_digest_run_give is lost", (() => { let k = 0; return (fn) => fn === "jc_digest_run_give" && ++k === 1 && "lost"; })(), 34, []]]) {
-  await sql("delete from jc_digest_contacts where true; delete from jc_digest_runs where tz like '<s96>%'; delete from jc_digest_mornings; delete from jc_digest_counts; delete from jc_digest_alarms where what <> 'by_hand'; update jc_digest_prefs set daily_at = null where true; update jc_market_listings set expires_at = now() - interval '20 hours' where community_id like 'testville96%'");
-  await clock(); at.contacts.clear(); at.mails.length = 0; at.pressed.length = 0; at.sends.clear(); given.clear(); die = 0; broken = how;
+  await sql("delete from jc_digest_contacts where true"); at.contacts.clear(); await fresh(); broken = how;
   const n = await morning(); broken = null; sound(name, mails);
   const got = await one("select coalesce(jsonb_agg(what order by what), '[]') from jc_digest_alarms where what <> 'by_hand'"); assert.deepEqual([await stage(), got], ["done", alarms], name);
   console.log(`${name}: ${n} starts, ${mails} emails, finished; alarms: ${got.join(" ") || "none"}`);
+}
+// the contact Commons knew is gone, and another one is there, unsubscribed, with old text: their wish. Passed on at once, or found by the daily check
+for (const [i, how, mails] of [[1, null, 43], [3, (fn) => fn === "jc_digest_unsubscribed", 42]]) {
+  await fresh(); const mail = `n${i}@home.test`, was = at.idOf(mail), name = `n${i}, unsubscribed on a contact Commons doesn't know`; at.contacts.delete(was); at.ids.set(mail, "c-900" + i); put(i, { unsubscribed: true }, old); broken = how;
+  const on = () => one(`select count(*) from jc_digest_prefs where user_id = ${q(U(i))}`), text = () => [...at.contacts.values()].filter(hasText).length;
+  assert.equal((await one(`select to_jsonb(contact_id) from jc_digest_contacts where user_id = ${q(U(i))}`)), was); await morning(); sound(name, mails);
+  assert.deepEqual([await on(), text(), at.contacts.has("c-900" + i)], how ? [1, 0, true] : [0, 0, false], name); broken = null;
+  await sql("update jc_digest_watch set checked_at = now() - interval '2 days', check_tried_at = null"); await morning(); await rest(); await morning();
+  assert.deepEqual(errors, [], name); assert.equal(await one("select checked_at > now() - interval '1 hour' from jc_digest_watch"), true, name + ": the daily check worked");
+  assert.deepEqual([await on(), at.contacts.has("c-900" + i), await one(`select count(*) from jc_digest_contacts where contact_id in (${q(was)}, ${q("c-900" + i)})`), at.contacts.size], [0, false, 0, mails], name + ": after the daily check");
+  console.log(`${name}: ${mails} emails; ${how ? "not passed on that morning, off after the daily check" : "off at once"}; contact and text gone`);
 }
 assert.deepEqual(errors, []);
 console.log(`stopped at ${played} different calls of ${total > 0 ? "a morning" : "?"}: at most one email each, recorded as sent = emails out, always emptied`);

@@ -2,7 +2,7 @@
 
 Stopped at a safe point because Zeeshan is wrapping up the session. Branch `feat/dig-b4b-run`, `main` `4bac871e` (#284) merged in. **Not pushed, no pull request, nothing live, no key, no email.** The digest is off and on hold. Delete this file when b4b is merged.
 
-**Since then:** the two reviews are in and their findings corrected; `tests/email/` is 102 now. The state is in `docs/qa/dig-b4b-review-2026-12-31.md`, "The two reviews". Where this file differs, that one counts.
+**Since then:** two rounds of reviews are in and their findings corrected; `tests/email/` is 103 now. The state is in `docs/qa/dig-b4b-review-2026-12-31.md`, "The two reviews". Where this file differs, that one counts.
 
 ## Built
 - **The morning's run:** `supabase/commons/functions/jc-email-send/run.ts` (new); `contacts.ts`, `resend.ts`, `index.ts` changed. No migration, no database function missing.

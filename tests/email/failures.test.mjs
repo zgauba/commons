@@ -3,11 +3,11 @@
 // Every start is also held against the rules in morning.mjs. Run: (cd tests/email && node --test)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { hasText, json, morning, no, people, person, T0 } from "./morning.mjs";
+import { digestOf, hasText, json, morning, no, people, person, T0 } from "./morning.mjs";
 import { runName } from "../../supabase/commons/functions/jc-email-send/contacts.ts";
 
 const HOUR = 3600000, MINUTE = 60000;
-const texts = (w) => [...w.at.contacts.values()].filter(hasText).length, results = (w) => [...new Set(w.db.recorded.values())];
+const names = (w) => w.mails().sort(), texts = (w) => [...w.at.contacts.values()].filter(hasText).length, results = (w) => [...new Set(w.db.recorded.values())];
 /* a database function that fails when when(nth call) says so. lost: it did its work, only the answer is missing */
 const failing = (w, fn, when, lost = false) => { const rpc = w.db.rpc; let n = 0; w.db.rpc = (f, a) => { if (f !== fn || !when(++n)) return rpc(f, a); if (lost) rpc(f, a); throw new Error("no"); }; };
 /* played to its end; gives the most contacts at Resend that Commons didn't know while the run handed over */
@@ -164,9 +164,39 @@ test("Low: a list on which one is named twice and one is missing isn't the right
   await played(v); assert.equal(v.mails().length, 8, "all there, one named twice");
 });
 
-test("Low: Commons knew a contact, it is gone, and another one is there unsubscribed: that reader is left out that morning", async () => {
-  const list = people(3), w = morning(list), c = w.at.put(list[1].address, { unsubscribed: true }); w.db.known("c-99", list[1].id);
-  await w.start();
-  assert.deepEqual([w.calls.some((x) => x.is === "POST /contacts" && x.body.email === list[1].address), w.at.contacts.get(c.id)?.unsubscribed, w.db.marked, w.db.recorded.get(list[1].id)], [false, true, [c.id], "failed"]);
-  await played(w); assert.deepEqual([w.mails().length, w.db.alarms], [2, []]);
+test("Low: Commons knew a contact, it is gone, and another one is there unsubscribed: that is their wish. They are off, also the day after", async () => {
+  const text = digestOf(person(50));
+  /* n2's own contact c-99 is gone; the one there holds old text */
+  const make = () => { const list = people(3), w = morning(list), c = w.at.put(list[1].address, { unsubscribed: true }, text); w.db.known("c-99", list[1].id); w.who = list[1]; w.other = c.id; w.off = () => !w.db.people.get(list[1].id).on; w.made = () => w.calls.some((x) => x.is === "POST /contacts" && x.body.email === list[1].address); return w; };
+  const after = async (w, name) => { await w.nextDay(); w.sound(name); assert.deepEqual([w.off(), names(w), w.made(), w.at.contacts.has(w.other), texts(w), w.db.alarms], [true, ["n1@home.test", "n3@home.test"], false, false, 0, []], name + ", the day after"); };
+  { // passed on by the id Commons knows; the marked one is deleted at once, with its text
+    const w = make(); await played(w);
+    assert.deepEqual([w.off(), w.made(), w.at.contacts.has(w.other), w.mails().length, w.db.marked, w.db.recorded.get(w.who.id), w.db.alarms], [true, false, false, 2, ["c-99"], undefined, []]); await after(w, "passed on");
+  }
+  { // the only reader: their own wish is nobody's failure, so no alarm
+    const w = morning([person(1)]); w.at.put("n1@home.test", { unsubscribed: true }); w.db.known("c-99", person(1).id); await played(w); assert.deepEqual([w.db.stage(), w.db.people.get(person(1).id).on, w.db.alarms], ["done", false, []]);
+  }
+  { // it can't be deleted that morning: the daily check does it
+    const w = make(); w.at.undeletable.add(w.other); await played(w); assert.deepEqual([w.off(), w.made(), w.at.contacts.has(w.other)], [true, false, true]); w.at.undeletable.clear(); await after(w, "not deleted");
+  }
+  { // it can't be passed on: the marked one becomes theirs, its text is cleared the same morning, and the daily check finds the mark
+    const w = make(); failing(w, "jc_digest_unsubscribed", (n) => n <= 2); await played(w);
+    assert.deepEqual([w.off(), w.made(), w.db.contacts.get(w.other)?.user, texts(w), w.mails().length], [false, false, w.who.id, 0, 2]); await after(w, "not passed on");
+  }
+});
+
+test("round 2: a start that goes on can't read the list of contacts: nobody else is handed over, and those who are ready get their email", async () => {
+  const slow = (w) => { w.clock += 8000; throw new TypeError("no answer"); }, bad = { "500": () => no(500, ""), "no answer in 8 seconds": slow };
+  for (const [name, how] of Object.entries(bad)) for (const path of ["GET /contacts", "GET /contact-properties"]) for (const step of [10, 1500]) {      // how long the other calls take
+    const w = morning(people(230)); await w.start(); w.at.tick(); w.clock += MINUTE; w.step = step; assert.equal(w.db.run.readers.filter((r) => r.state === "ready").length, 100);
+    w.web = (is) => (is === path ? how(w) : undefined); await w.start(); assert.equal(w.at.pressed.length, 2, "in the same start"); w.at.tick(); w.clock += MINUTE; await played(w);
+    assert.deepEqual([w.db.stage(), w.mails().length, w.db.recorded.size, w.db.alarms], ["done", 100, 230, ["count"]], `${path}: ${name}, ${step}`);
+  }
+  { // it works at the second try: everybody gets theirs
+    const w = morning(people(230)); let n = 0; w.web = (is) => (is === "GET /contacts" && n++ < 1 ? no(500, "") : undefined); await played(w); assert.deepEqual([w.mails().length, w.db.alarms], [230, []]);
+  }
+  { // nobody is ready yet: there is nothing to save, so the next starts try again until it works
+    const w = morning(people(30)); w.faults.push({ n: 12, how: "dies before" }); w.web = (is) => (is === "GET /contacts" && w.clock < T0 + 10 * MINUTE ? no(500, "") : undefined);
+    await played(w); assert.deepEqual([w.db.stage(), w.mails().length >= 20, w.db.alarms], ["done", true, []]);
+  }
 });

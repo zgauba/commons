@@ -3,7 +3,7 @@
 // the pretend one honest. Every address, id, code and title is made up.
 import assert from "node:assert/strict";
 import { handle } from "../../supabase/commons/functions/jc-email-send/codes.ts";
-import { work } from "../../supabase/commons/functions/jc-email-send/contacts.ts";
+import { EVENTS, HOOK, work } from "../../supabase/commons/functions/jc-email-send/contacts.ts";
 import { build } from "../../supabase/commons/functions/jc-email-send/digest.ts";
 import { API, GAP_MS, LAST_CALL_MS } from "../../supabase/commons/functions/jc-email-send/resend.ts";
 import { KEYS, run, valuesOf } from "../../supabase/commons/functions/jc-email-send/run.ts";
@@ -64,7 +64,7 @@ export function resend(o) {
       case "GET contact-properties": return page([...at.values].map((key) => ({ id: "p-" + key, key, type: "string" })), u.searchParams);
       case "POST contact-properties": at.values.add(body.key); return json(201, { object: "contact_property", id: "p-" + body.key });
       case "GET broadcasts": return page([...at.sends.values()].map(({ id, name, status, created_at }) => ({ id, name, status, created_at })), u.searchParams);
-      case "GET webhooks": return page([], u.searchParams);
+      case "GET webhooks": return page([{ id: "h1", status: "enabled", endpoint: HOOK, events: [...EVENTS] }], u.searchParams);
       case "POST broadcasts": return at.segments.has(body.segment_id) ? json(201, { id: at.send(body.name, "draft", { segment: body.segment_id, html: body.html, text: body.text, subject: body.subject, from: body.from }).id }) : no(422, "validation_error");
       case "POST broadcasts/x/send":
         if (!b) return gone("Broadcast");
@@ -95,15 +95,17 @@ export function commons(o, list) {
   const wanted = (k) => { const p = D.people.get(k.user); return !!p?.on && !D.off && !k.old; }, why = () => (D.held ? "held" : D.off ? "off" : D.late ? "late" : null), still = (r) => { const p = D.people.get(r.user); return !!p?.on && !D.off; };
   const note = (r, what) => { assert.ok(!D.recorded.has(r.user) || D.recorded.get(r.user) === what, "recorded twice"); if (r.user) D.recorded.set(r.user, what); };
   const known = (user) => [...D.contacts.values()].find((k) => k.user === user && wanted(k)), waits = (k) => { if (!wanted(k)) k.waiting ??= o.clock(); else k.waiting = null; return !wanted(k); };
+  // jc_private.digest_unsubscribe: only through a contact Commons has for somebody, made since they confirmed. An id it doesn't know does nothing, and says 0
+  const unsubscribe = (ids, before) => { let n = 0; for (const i of ids) { const k = D.contacts.get(i), p = k && D.people.get(k.user); if (p?.on && !k.old && k.made < before) { p.on = false; n++; } } return n; };
   const due = () => [...D.contacts.values()].filter((k) => waits(k) && !(k.tried > o.clock() - 600000));
   const open = (id) => { assert.ok(id === undefined || id === D.run?.id, "another run"); return D.run && D.run.stage !== "done" ? D.run : null; };
-  D.known = (id, user, more = {}) => D.contacts.set(id, { id, user, waiting: null, seen: 0, tried: null, ...more });
+  D.known = (id, user, more = {}) => D.contacts.set(id, { id, user, waiting: null, seen: 0, tried: null, made: o.clock(), ...more });
   D.stage = () => D.run?.stage ?? "none";
   const rpcs = {
     jc_cron_nonce_use: () => true, jc_digest_key: () => KEY, jc_digest_code_take: () => D.wishes.shift() ?? null, jc_digest_code_done: (a) => { D.codes.push(a.p_result); return true; },
     jc_digest_work_take: () => {
       if (D.until > o.clock()) return null;
-      const r = open(), v = { ...(r && { run: { id: r.id, stage: r.stage } }), ...((!r || r.stage === "emptying") && due().length && { delete: true }), ...(!r && !why() && !D.ran && D.due && { morning: true }) };
+      const r = open(), v = { ...(r && { run: { id: r.id, stage: r.stage } }), ...((!r || r.stage === "emptying") && due().length && { delete: true }), ...(!r && D.check && { check: true }), ...(!r && !why() && !D.ran && D.due && { morning: true }) };
       if (!Object.keys(v).length) return null;
       D.lease = "lease-" + o.clock(); D.until = o.clock() + 180000;
       return { ...v, lease: D.lease, at: new Date(o.clock()).toISOString() };
@@ -180,14 +182,15 @@ export function commons(o, list) {
     jc_digest_contacts_done: ({ p_results }) => { for (const x of p_results) { const k = D.contacts.get(x.id); if (k && !wanted(k)) { if (x.result === "failed") k.tried = o.clock(); else D.contacts.delete(x.id); } } return p_results.length; },
     jc_digest_strangers: ({ p_ids }) => p_ids.filter((i) => !D.contacts.has(i)).length,
     jc_digest_contacts_seen: ({ p_ids }) => { for (const i of p_ids) { if (!D.contacts.has(i)) D.known(i, null); const k = D.contacts.get(i); if (!wanted(k)) { k.seen = o.clock(); k.waiting ??= o.clock(); } } return 0; },
-    jc_digest_unsubscribed: ({ p_ids }) => { for (const i of p_ids) { D.marked.push(i); const k = D.contacts.get(i); if (k && wanted(k)) D.people.get(k.user).on = false; } return p_ids.length; },
+    jc_digest_unsubscribed: ({ p_ids }) => { D.marked.push(...p_ids); return unsubscribe(p_ids, Infinity); },
+    jc_digest_checked: ({ p_at, p_unsubscribed, p_left }) => { D.check = false; D.left = p_left; return unsubscribe(p_unsubscribed, Date.parse(p_at)); },
     jc_digest_alarm: ({ p_what }) => { D.alarms.push(p_what); return null; }, jc_digest_refused: ({ p_why }) => { D.refused.push(p_why); D.held = "refused"; return null; },
   };
   D.rpc = (fn, a) => { assert.ok(rpcs[fn], "no such function: " + fn); return structuredClone(rpcs[fn](a ?? {})) ?? null; };
   return D;
 }
 
-const FREE = /^(GET|DELETE) \/(contacts|segments|broadcasts)\/[^/?]+$|^GET \/(contacts|segments|segments\/[^/?]+\/contacts|broadcasts|contact-properties)\?limit=100(&after=[^&]+)?$|^(POST|DELETE) \/contacts\/[^/?]+\/segments\/[^/?]+$|^POST \/(contacts|segments|contact-properties|broadcasts|broadcasts\/[^/]+\/(send|cancel))$|^PATCH \/contacts\/c-\d+$/;
+const FREE = /^(GET|DELETE) \/(contacts|segments|broadcasts)\/[^/?]+$|^GET \/(contacts|segments|segments\/[^/?]+\/contacts|broadcasts|webhooks|contact-properties)\?limit=100(&after=[^&]+)?$|^(POST|DELETE) \/contacts\/[^/?]+\/segments\/[^/?]+$|^POST \/(contacts|segments|contact-properties|broadcasts|broadcasts\/[^/]+\/(send|cancel))$|^PATCH \/contacts\/c-\d+$/;
 // what a call may hold. Never an address on a contact that is there, "unsubscribed", or a block lifted (row 16)
 const MAY = { "POST /contacts": ["email", "last_name", "properties", "segments"], PATCH: ["last_name", "properties"], "POST /segments": ["name"], "POST /contact-properties": ["key", "type"], "POST /broadcasts": ["name", "segment_id", "from", "reply_to", "subject", "html", "text"] };
 export function allowed(method, url, body) {
@@ -250,6 +253,14 @@ export function morning(list, { db: make = commons, marks } = {}) {
   };
   // a start a minute, as the database calls it. A dead start's lease runs out first
   w.play = async (max = 60) => { for (let i = 0; i < max; i++) { const r = await w.start(); w.starts = i + 1; w.at.tick(); if (w.db.stage() === "done" && !r.order.some((x) => x.includes(" "))) return w; w.clock += 60000; } return w; };
+  /* the day after: first the daily check with what it has deleted, until nothing waits, then a new morning */
+  w.nextDay = async () => {
+    w.clock += 23 * 3600000; w.db.check = true; w.db.due = false;
+    for (let i = 0; i < 10; i++) { const r = await w.start(); w.clock += 60000; if (!r.order.some((x) => x.includes(" "))) break; }
+    assert.equal(w.db.check, false, "the daily check got to its end");
+    w.db.due = true; w.db.ran = 0; w.db.nextRun++; w.db.recorded.clear(); w.db.alarms.length = 0; w.at.mails.length = 0; w.at.pressed.length = 0;
+    await w.play(); return w;
+  };
   w.mails = () => w.at.mails.map((m) => m.to);
   /* what must hold whatever happened. finished: the run got to its end */
   w.sound = (at = "") => {

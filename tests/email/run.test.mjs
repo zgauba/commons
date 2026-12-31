@@ -31,7 +31,7 @@ function world({ contacts = [], hooks = [hook()], sends = [], known = contacts.m
     jc_digest_work_done: ({ p_lease }) => { const mine = p_lease === D.lease; if (mine) { D.lease = null; D.until = 0; } return mine; },
     jc_digest_contacts_due: ({ p_limit }) => [...D.unwanted].filter((i) => !D.failed.has(i)).slice(0, p_limit),
     jc_digest_contacts_done: ({ p_results }) => { for (const r of p_results) if (r.result === "failed") D.failed.add(r.id); else if (D.unwanted.delete(r.id)) D.known.delete(r.id); return p_results.length; },
-    jc_digest_strangers: ({ p_ids }) => p_ids.filter((i) => !D.known.has(i)).length, jc_digest_unsubscribed: ({ p_ids }) => { D.marked.push(...p_ids); return 1; },
+    jc_digest_strangers: ({ p_ids }) => p_ids.filter((i) => !D.known.has(i)).length, jc_digest_unsubscribed: ({ p_ids }) => { D.marked.push(...p_ids); return p_ids.filter((i) => D.known.has(i)).length; },
     jc_digest_contacts_seen: ({ p_ids }) => { const n = p_ids.filter((i) => !D.known.has(i)); for (const i of n) { D.known.add(i); D.unwanted.add(i); } return n.length; },
     jc_digest_alarm: ({ p_what }) => { D.alarms.push(p_what); return null; }, jc_digest_refused: ({ p_why }) => { D.refused.push(p_why); return null; },
     jc_digest_checked: ({ p_at, p_unsubscribed, p_left }) => { D.check = false; D.left = p_left; D.since = p_at; D.off = p_unsubscribed; return p_unsubscribed.length; },

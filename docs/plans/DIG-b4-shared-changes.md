@@ -32,7 +32,7 @@
 - After b4a: `emails the 6-digit digest code (DIG-b3), deletes contacts at Resend and compares its list with ours once a day (DIG-b4a); the morning's run comes with DIG-b4b. One start at a time, by a lease of 3 minutes in the database. Same nonce gate as jc-push-send (job email_send). Reads Resend's key through jc_digest_key(); **until DIG-b5 there is no key in Vault, so nothing calls it and it can send nothing.** Logs no code, address or key.` Version ⟨2⟩, ⟨date⟩.
 - After b4b: `and the morning's run comes with DIG-b4b` becomes `and does the morning's run (DIG-b4b): lists, hand-over, last check, one send per language, emptying`. Version ⟨3⟩, ⟨date⟩. Seven files, with `run.ts`. No migration and no new database function in b4b, so the SQL suite's number doesn't change with it.
 
-**Lines 169 and 170, tests.** `runs the 24 push sender tests` → 26 (one is SMF's) · `runs the 57 digest email tests` → 70 · after b4b: 70 → 102
+**Lines 169 and 170, tests.** `runs the 24 push sender tests` → 26 (one is SMF's) · `runs the 57 digest email tests` → 70 · after b4b: 70 → 103
 
 **Line 184, Vault.** Only once the key is there (b5): add `jc_resend_digest_key` (full access, read only by `jc-email-send`).
 

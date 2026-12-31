@@ -133,9 +133,9 @@ The words of the alarm are in `jc-push-send`. They change when that function cha
 - the last check said no because it was 12:00, or because nobody was ready although readers had been handed over or were still waiting;
 - a language with ready readers ended as "failed", and nothing had been held or switched off. The other language may have gone out;
 - a run gave up on Resend after five hours: its readers are recorded as "unknown" and may have got their email;
-- 11 or more contacts may be at Resend without Commons knowing them, so the rest of that morning's readers weren't handed over. **Those who were ready still get theirs.**
+- 11 or more contacts may be at Resend without Commons knowing them, or a start that went on with the run couldn't find out how many, so the rest of that morning's readers weren't handed over. **Those who were ready still get theirs.**
 
-So "nothing was sent" can be wrong. See what happened: `live "select id, day, stage, sent, failed, nothing from jc_digest_runs order by id desc limit 3"`, and Broadcasts in Resend's dashboard. Nothing has to be done for that morning: nobody is written to again. Two mornings in a row: look for the cause. The words change when `jc-push-send` changes for another reason.
+So "nothing was sent" can be wrong. See what happened: `live "select id, day, stage, sent, failed, nothing from jc_digest_runs order by id desc limit 3"`, and Broadcasts in Resend's dashboard. Nothing has to be done for that morning: nobody is written to again. Two mornings in a row: look for the cause. **The alarm gets words of its own the next time `jc-push-send` changes, and before the digest is switched on for residents** (`DIG-b-plan.md`, b5).
 
 ## The key is taken out while a run is open
 `live "select id, day, stage from jc_digest_runs where stage <> 'done'"`. No row: nothing is stranded but the contacts, with their addresses and without text. **A row: this stays at Resend, and nothing of ours clears it or counts the hours any more:**

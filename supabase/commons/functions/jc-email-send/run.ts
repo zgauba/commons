@@ -11,7 +11,7 @@
 // Resend's answers: resend.com/docs/api-reference/{contacts,segments,broadcasts,contact-properties}, /dashboard/broadcasts/manage-broadcasts (read 2026-12-31).
 import { deletions, OURS, passOn, runName, STRANGERS, type Done, type Removed, type Work } from "./contacts.ts";
 import { build, FROM, HTML_PIECES, layout, pieceKey, REPLY_TO, TEXT_PIECES, type Digest, type Lang, type Section } from "./digest.ts";
-import { gone, ID, ok, Refused, Stopped, when, type Deps, type Row, type Talk } from "./resend.ts";
+import { gone, ID, ok, pause, Refused, Stopped, TIMEOUT_MS, TRIES, when, type Deps, type Repeat, type Row, type Talk } from "./resend.ts";
 
 // The switch for the run mark: the number of the run in a contact's last-name field. K4 in b5 shows whether the real Resend keeps it. If not: false. Then the
 // mark is neither written nor read back, and no leftover contact is ever passed over: a run in doubt stays open.
@@ -87,8 +87,8 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
     for (const x of rows) { const r = await t.resend("old lists", "DELETE", "/segments/" + encodeURIComponent(String(x.id))); if (r?.status !== 200 && !gone(r)) all = false; }
     return all;
   }
-  async function values() {
-    const there = new Set((await t.all("the values", "/contact-properties")).map((x) => x.key));
+  async function values(repeat?: Repeat) {
+    const there = new Set((await t.all("the values", "/contact-properties", repeat)).map((x) => x.key));
     for (const key of KEYS) if (!there.has(key) && !ok(await t.resend("the values", "POST", "/contact-properties", { key, type: "string" }, "not done"))) throw new Stopped("the values");
   }
 
@@ -123,12 +123,16 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
         const c = await t.resend(step, "GET", at(r.address));
         if (c?.status === 200 && typeof c.body?.id === "string" && ID.test(c.body.id)) {
           const old = c.body.id;
-          // Commons had one made since they confirmed, and this isn't it: the mark may be newer than their yes. Not made anew over it
-          if (r.contact && c.body.unsubscribed === true) { own.add(r.id); await passOn(t, old); return no(); }
+          // Commons had one made since they confirmed, and it is gone: the mark on this one may be newer than their yes, so it counts as their wish.
+          // Passed on by the id Commons knows, not by this one's. Until it is deleted this one is reported too: its text is cleared today, and if Commons
+          // didn't take the wish, the daily check finds the mark on it
+          const wish = !!r.contact && c.body.unsubscribed === true;
+          if (wish) { own.add(r.id); contact = old; if (!await passOn(t, r.contact!)) return no(); }
           const d = await t.resend(step, "DELETE", at(old));
           if (!(d?.status === 200 && d.body?.deleted === true) && !gone(d)) return no();
           // before the new one is saved: Resend may give it the old id again
           try { await t.ask(step, "jc_digest_contacts_done", { p_results: [{ id: old, result: "deleted" }] }); } catch { return no(); }
+          if (wish) { contact = null; return no(); }
         } else if (!gone(c)) return no();
         const m = await t.resend(step, "POST", "/contacts", { email: r.address, ...(marks && { last_name: mark }), properties: want, segments: [{ id: list }] }, "not done");
         if (ok(m) && typeof m?.body?.id === "string" && ID.test(m.body.id)) contact = m.body.id;
@@ -158,9 +162,19 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
   // asked once: whoever is in an answer that got lost isn't given again, and a second try would give, and perhaps lose, the next ones too
   const give = () => t.ask("handing over", "jc_digest_run_give", { p_run: run, p_limit: BATCH }, 1) as Promise<{ readers: Reader[]; left: number; why?: string }>;
   // what earlier starts may have left at Resend without our knowing. None made lately: 0, whatever else is there. Otherwise all count, as they will in lost()
-  async function strays(): Promise<number> {
-    const rows = await t.all("the list of contacts", "/contacts"), unknown = async (x: Row[]) => Number(await t.ask("the comparison", "jc_digest_strangers", { p_ids: x.map((c) => String(c.id)) }));
+  async function strays(repeat?: Repeat): Promise<number> {
+    const rows = await t.all("the list of contacts", "/contacts", repeat), unknown = async (x: Row[]) => Number(await t.ask("the comparison", "jc_digest_strangers", { p_ids: x.map((c) => String(c.id)) }));
     return await unknown(rows.filter((c) => !(t.now() - when(c.created_at) > RECENT_MS))) === 0 ? 0 : await unknown(rows);
+  }
+  // the same, when some are ready already: tried only as long as the last check still fits into this start. null = it can't be found out
+  async function soon(): Promise<number | null> {
+    // two lists, each of which may take as long as an answer is waited for
+    for (let n = 0; n < TRIES && t.since() + 2 * TIMEOUT_MS < CHECK_LAST_MS; n++) try {
+      if (n) await pause(deps)(1000);
+      await values("once");
+      return await strays("once");
+    } catch (e) { if (!(e instanceof Stopped)) throw e; }
+    return null;
   }
   // true = everyone who can be has been handed over
   async function handing(): Promise<boolean> {
@@ -168,8 +182,10 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
     if (o.why !== null) { if (!stopped(o)) waiting = (await give()).left; return true; }        // held, off or late: nobody is given any more, only the last check is left, which says no
     const to = await lists(true) as Lists | null;
     if (!to) { await alarm("count"); return true; }
-    await values();
-    let doubt = resumed ? await strays() : 0;
+    let doubt = 0;
+    // can't be found out: nobody else is handed over, so that those who are ready get theirs. With nobody ready the next start tries again
+    if (resumed && LANGS.some((l) => o.ready[l].length)) doubt = await soon() ?? Infinity;
+    else { await values(); if (resumed) doubt = await strays(); }
     for (let n = 0; n < BATCHES && t.since() < HAND_LAST_MS; n++) {
       // over the limit lost() would delete none of them, and the run could never finish. The rest get nothing today
       if (!(doubt + BATCH <= STRANGERS)) { await alarm("count"); return true; }

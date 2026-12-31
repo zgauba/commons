@@ -67,7 +67,7 @@ export type Repeat = "again" | "not done" | "once";
 export interface Talk {
   ask(step: string, fn: string, args?: Record<string, unknown>, times?: number): Promise<unknown>;      // times: 1 for a function that does more the second time
   resend(step: string, method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown, repeat?: Repeat): Promise<Reply | null>;
-  all(step: string, path: string): Promise<Row[]>;
+  all(step: string, path: string, repeat?: Repeat): Promise<Row[]>;
   now(): number;
   since(): number;                       // milliseconds since this start began
   inTime(): boolean;
@@ -102,11 +102,11 @@ export function talk(deps: Deps, key: string, start: number): Talk {
     return r;
   };
   // to the end, or not at all: half a list would look as if people were missing
-  const all = async (step: string, path: string): Promise<Row[]> => {
+  const all = async (step: string, path: string, repeat: Repeat = "again"): Promise<Row[]> => {
     const rows: Row[] = [];
     let after = "";
     for (let page = 0; page < PAGES_MAX; page++) {
-      const r = await resend(step, "GET", `${path}?limit=${PAGE}` + (after && "&after=" + encodeURIComponent(after)));
+      const r = await resend(step, "GET", `${path}?limit=${PAGE}` + (after && "&after=" + encodeURIComponent(after)), undefined, repeat);
       const b = r?.status === 200 ? r.body : null, data = b?.data;
       if (!Array.isArray(data) || typeof b?.has_more !== "boolean" || data.some((x) => !x || typeof x !== "object")) throw new Stopped(step);
       rows.push(...data);
