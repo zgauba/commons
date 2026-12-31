@@ -172,6 +172,10 @@ Applied with contract blob `6b248c30`, intent check PASS; the present text, `020
 ## Still open
 Nothing for rows 1 to 9. No photo was due at 03:35 UTC, so that run proves the new version starts, signs in and records its run; the first real deletion comes with the first photo that is due.
 
+## Code review of `cc8aa712`
+APPROVE: 0 critical, 0 high, 0 medium, 0 low. It read the migration, the undo (the same three bodies as the repo's earlier definitions), the tests, `jc-photo-purge` and the push test, and ran nothing. No follow-up migration is needed.
+
 ## Merge evidence
 TIER: 3
 EVALUATOR: NOT READY head=cc8aa71282fd3c632fb300f72da62c12c7921556 contract=020f3b10
+CODE-REVIEW: critical=0 high=0 head=cc8aa71282fd3c632fb300f72da62c12c7921556
