@@ -1121,7 +1121,7 @@ test("a list that arrives late while Filters is open: the counts follow; the win
   await page.locator("#cmFiltersBtn").click();
   const count = page.locator('#cmFilters [data-count="sport"]'), food = page.locator('#cmFilters [data-group="food"]');
   await expect(count).toHaveText("1");                                                        // the gym
-  await food.click();
+  await food.press("Space");                                                                  // a click doesn't focus a checkbox in every browser
   await mark(page, '#cmFilters [data-group="food"]');
   release();
   await expect(count).toHaveText("3");                                                        // and the two courts with a pin

@@ -3,7 +3,7 @@ Contract: `docs/plans/CMP-b-contract.md`. Reviewed at `e6bc3bba` on `feat/cmp-b-
 **Verdict: APPROVE.** Critical 0, high 0, medium 1, low 4. All five are fixed below, and were re-read in the second review.
 The findings are written here by the builder from the coordinator's summary of the review. The reviewer read the code and did not run Playwright.
 
-**Still open:** the re-read of the second review's two fixes; GitHub's full run; Zeeshan's word on the pictures (row 12); the check on commons.ae (row 18).
+**Still open:** GitHub's full run; Zeeshan's word on the pictures (row 12); the check on commons.ae (row 18).
 
 ## Findings and what was done
 | # | Severity | Finding | Done |
@@ -15,7 +15,7 @@ The findings are written here by the builder from the coordinator's summary of t
 | 5 | Low | The escaping test had no hostile court | One added: id, both names and the location note, on the map, in the popup and in the list |
 
 ## Second review, at `df33bde4`
-The reviewer read `e6bc3bba..df33bde4` and the whole diff, and did not run Playwright. **Verdict: APPROVE.** Critical 0, high 0, medium 0, low 2. Both are fixed; the fixes are to be re-read. As above, the findings are written from the coordinator's summary.
+The reviewer read `e6bc3bba..df33bde4` and the whole diff, and did not run Playwright. **Verdict: APPROVE.** Critical 0, high 0, medium 0, low 2. Both are fixed, and were re-read in the third review. As above, the findings are written from the coordinator's summary.
 
 | # | Severity | Finding | Done |
 |---|---|---|---|
@@ -28,6 +28,13 @@ The reviewer read `e6bc3bba..df33bde4` and the whole diff, and did not run Playw
 - `frm-empty.spec.js` #15 (the empty Places tab, English and Arabic) had been failing since `ef6d37eb`: that commit changed the test stub, and the spec was last run before it. The app was right; the stub gave no courts, so the page said they couldn't be loaded. The test now gives an empty list.
 - The new map test was unsteady at first: Leaflet's own pan, which fits a popup into view, was still running when the "before" position was read. The view drifted the same way in 12 of 12 runs where no list had arrived. The test now waits for the pan to end.
 - Not changed, already so on Homes today: in Arabic, a number typed in the shared search box sits under its ×. Worth one fix for every search box.
+
+## Third review: the two fixes re-read
+The reviewer read `df33bde4..8e7bea83` and did not run Playwright. **Verdict: APPROVE.** Critical 0, high 0, medium 1, low 0; both earlier lows are closed.
+
+| Severity | Finding | Done |
+|---|---|---|
+| Medium | The new Filters test expects a click to put the focus on a checkbox. WebKit on a Mac doesn't, so the test could fail there | The test presses Space on the box instead, which focuses and unticks it in every browser. Only that line of the test changed |
 
 ## Row 17: no real place in the repository
 The reviewer compared the added text with 598 values and 193 coordinates from the private folder. Only generic sport and kind words matched; no coordinate matched. All nine pictures show made-up names and a drawn background. The fixes add no place other than one hostile test court on the made-up centre.
