@@ -495,20 +495,24 @@ test("escaping: a hostile home number or village never becomes markup (map, popu
     { name_en: "Comma", btns: [{ k: "email", v: "a%2Cb@example.com" }] }],
     updated_at: "2026-12-01T09:00:00Z", recent: false }];
   // CMP-b row 3: a place's name and note too; ids and kinds from the server never reach the markup raw
-  const places = [cmPlace("shops", '"><b id="vx">', 1, { id: 'x"><b id="vx">', name_en: bad, name_ar: bad, note_en: bad, lat: 24.5312, lng: 54.4312 })];
-  const courts = [cmCourt("tennis", 1, { id: 'y"><b id="vx">', name_en: bad, name_ar: bad, location_note: bad, lat: 24.5288, lng: 54.4288 })];
+  const places = [cmPlace("shops", '"><b id="vx">', 1, { id: 'x"><b id="vx">', name_en: bad + " place", name_ar: bad + " place", note_en: bad, lat: 24.5312, lng: 54.4312 })];
+  const courts = [cmCourt("tennis", 1, { id: 'y"><b id="vx">', name_en: bad + " court", name_ar: bad + " court", location_note: bad, lat: 24.5288, lng: 54.4288 })];
   await open(page, { config: CM_PLACES_CONFIG, homes, pages, places, courts });
   await expect(page.locator("#cmMap .pin.place")).toHaveCount(2);
-  for (const i of [0, 1]) {                                                                  // the place, then the court
-    await tapWhenStill(page, page.locator("#cmMap .pin.place").nth(i));
-    await expect(page.locator(".leaflet-popup")).toHaveCount(1);
-    await expect(page.locator(".leaflet-popup [data-popopen]")).toHaveCount(i);
-    await expect(page.locator(".leaflet-popup .pop > b")).toContainText("<img src=x");
+  for (const [what, books] of [["place", 0], ["court", 1]]) {
+    await tapWhenStill(page, page.locator(`#cmMap .leaflet-marker-icon[title*=" ${what} "]`));
+    await expect(page.locator(".leaflet-popup")).toHaveCount(1);                              // the one before has faded
+    await expect(page.locator(".leaflet-popup .pop > b")).toHaveText(bad + " " + what);
     await expect(page.locator(".leaflet-popup .note")).toContainText("<img src=x");
+    await expect(page.locator(".leaflet-popup [data-popopen]")).toHaveCount(books);
+    await expect(page.locator("main img:not(.leaflet-tile), #vx")).toHaveCount(0);            // while the popup is there to look at
   }
   await page.locator("#cmTab_places").click();
   await expect(page.locator("#cmPlList li b", { hasText: "<img src=x" })).toHaveCount(2);
   await expect(page.locator("#cmPlList li .note", { hasText: "<img src=x" })).toHaveCount(2);
+  await expect(page.locator("#cmPlList [data-showspot]")).toHaveCount(2);
+  await expect(page.locator("#cmPlList [data-book]")).toHaveCount(1);
+  await expect(page.locator("main img, #vx")).toHaveCount(0);
   await page.locator("#cmTab_map").click();
   await tapWhenStill(page, page.locator("#cmMap path.leaflet-interactive").first());
   await expect(page.locator(".leaflet-popup")).toContainText("<img src=x");
@@ -1109,6 +1113,22 @@ test("a list that arrives late adds its pins: the open popup, the place on the m
   await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("Dune Playground (sample)");
   expect(await view()).toEqual(before);
   await expect(page.locator("#cmMap[data-same]")).toHaveCount(1);
+});
+
+test("a list that arrives late while Filters is open: the counts follow; the window, its focus and a choice made in it stay", async ({ page }) => {
+  const release = await openHeld(page, "map");
+  await expect(placePins(page)).toHaveCount(9);
+  await page.locator("#cmFiltersBtn").click();
+  const count = page.locator('#cmFilters [data-count="sport"]'), food = page.locator('#cmFilters [data-group="food"]');
+  await expect(count).toHaveText("1");                                                        // the gym
+  await food.click();
+  await mark(page, '#cmFilters [data-group="food"]');
+  release();
+  await expect(count).toHaveText("3");                                                        // and the two courts with a pin
+  await expect(page.locator('#cmFilters [data-group="food"][data-same]')).toBeFocused();
+  await expect(food).not.toBeChecked();
+  await expect(page.locator("#cmFilters")).toBeVisible();
+  await expect(placePins(page)).toHaveCount(10);                                              // 9 + 2 courts, less the café
 });
 
 test("a list that arrives late on Places: working until then, never \"No place matches\"; the box being typed in stays", async ({ page }) => {

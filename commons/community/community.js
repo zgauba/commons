@@ -198,7 +198,7 @@ function arrived(){
   if (tab === "map" && map && mapWanted()) {
     el("cmMap").setAttribute("aria-label", mapLabel());
     el("cmLines").innerHTML = linesHtml();
-    wireLines(); drawChips(); syncPins();
+    wireLines(); drawChips(); drawCounts(); syncPins();
     if (!moved) fitMap();
   }
   else if (tab === "homes" && el("cmList") && homes) drawList();
@@ -229,6 +229,8 @@ function drawChips(){
 function visChanged(){ forced = null; visSave(); drawChips(); syncPins(); }
 /* how many pins each group has under the choices beside it (Coming Soon, Open Only) */
 function groupCount(g){ return spots().filter(function(s){ return s.grp === g && pinned(s) && statusShown(s); }).length; }
+/* the counts in the open Filters window; nothing while it has never been opened */
+function drawCounts(){ Array.prototype.forEach.call(document.querySelectorAll("#cmFilters [data-count]"), function(n){ n.textContent = groupCount(n.dataset.count); }); }
 function openFilters(){
   jcKeySheet("cmFilters", '<p class="help">' + esc(jcT("cm_filters_help")) + '</p><div class="cmgroups">' +
     JC_PLACE_GROUPS.map(function(g){
@@ -242,7 +244,7 @@ function openFilters(){
   function fill(){
     boxes.forEach(function(b){ b.checked = vis.off.indexOf(b.dataset.group) < 0; });
     el("cmOpenOnly").checked = vis.open;
-    Array.prototype.forEach.call(d.querySelectorAll("[data-count]"), function(n){ n.textContent = groupCount(n.dataset.count); });
+    drawCounts();
   }
   boxes.forEach(function(b){
     b.addEventListener("change", function(){
