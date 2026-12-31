@@ -461,11 +461,13 @@ function adminBackend(opts = {}) {
         if (!st.dig.hold || a.p_hold !== st.dig.hold.id || !st.dig.alarms.every((x) => a.p_seen.includes(x.id))) return raise("CHANGED");
         return ok(st.dig = Object.assign({}, st.dig, { hold: null, alarms: [], red: [] }));
       },
-      jc_digest_alarms_seen: (a) => (st.owner ? ok(st.dig = Object.assign({}, st.dig, { red: [], alarms: st.dig.alarms.filter((x) => x.what === "by_hand" || !a.p_seen.includes(x.id)) })) : raise("NOT_OWNER")),
+      jc_digest_alarms_seen: (a) => (st.owner ? ok(st.dig = Object.assign({}, st.dig, { red: st.dig.red.filter((r) => r !== "alarms"),
+        alarms: st.dig.alarms.filter((x) => (st.dig.hold && x.id >= st.dig.hold.id && /^(by_hand|reports|bounces|refused)$/.test(x.what)) || !a.p_seen.includes(x.id)) })) : raise("NOT_OWNER")),
       jc_digest_codes_resume: (a) => {
         if (!st.owner) return raise("NOT_OWNER");
         if (!st.dig.alarms.every((x) => a.p_seen.includes(x.id))) return raise("CHANGED");
-        return ok(st.dig = Object.assign({}, st.dig, { red: [], codes: Object.assign({}, st.dig.codes, { over: null }), alarms: st.dig.alarms.filter((x) => !/^code(s|_report|_account)$/.test(x.what)) }));
+        const left = st.dig.alarms.filter((x) => !/^code(s|_report|_account)$/.test(x.what));
+        return ok(st.dig = Object.assign({}, st.dig, { red: st.dig.red.filter((r) => r !== "codes" && (r !== "alarms" || left.some((x) => x.what !== "by_hand"))), codes: Object.assign({}, st.dig.codes, { over: null }), alarms: left }));
       },
       jc_admin_notice_resolve: (a) => {
         if (!community()) return raise("NOT_ADMIN");

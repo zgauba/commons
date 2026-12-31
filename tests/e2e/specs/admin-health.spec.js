@@ -2,7 +2,7 @@
 // The rule under test: a missing / odd value is "couldn't check" — never a green tick.
 const { test, expect } = require("@playwright/test");
 const { readable } = require("./contrast");
-const { stubBackend, raise } = require("./stub");
+const { stubBackend, ok, raise } = require("./stub");
 const { adminBackend, signIn, healthReport, digestHealth } = require("./backends");
 const { ORDER } = require("./push-backend");
 
@@ -341,6 +341,7 @@ for (const [name, over, st, text] of [
   ["codes stopped", { red: ["codes"], codes: { today: 1, resend_today: 1, full: false, over: "codes" } }, "bad", "Codes have stopped."],
   ["the watch silent", { red: ["watch"] }, "bad", "isn't running"],
   ["a problem this app has no words for", { red: ["new_thing"] }, "bad", "Something is wrong."],
+  ["stopped by hand, and then a reason of Commons' own", { hold: { id: 4, by_hand: true, at: DAY }, alarms: [alarm(5, "bounces"), alarm(4, "by_hand")], red: ["hold", "alarms"] }, "bad", "Stopped by hand, and Commons now has its own reason to keep it stopped. There are new warnings."],
   ["on hold by hand", { hold: { id: 4, by_hand: true, at: DAY }, alarms: [alarm(4, "by_hand")] }, "info", "Stopped by hand. Nobody gets a digest."],
   ["on in no community", { communities_on: 0 }, "info", "Not on in any community yet."],
   ["both", { hold: { id: 4, by_hand: true, at: DAY }, alarms: [alarm(4, "by_hand")], communities_on: 0 }, "info", "Stopped by hand, and not on in any community yet."],
@@ -451,4 +452,65 @@ test("DIG-c3: an answer that got lost: the state is read again, so a stop that a
   await expect(page.locator("#msg")).toHaveClass(/\berr\b/);
   await expect(page.locator("#dghResume")).toBeVisible();
   await expect(page.locator("#dghResume")).toBeEnabled();
+});
+
+test("DIG-c3: marking as read in a stop by Commons: its reason stays, the button goes", async ({ page }) => {
+  await openHealth(page, { dig: digestHealth(Object.assign({}, ON, { hold: { id: 7, by_hand: false, at: DAY }, red: ["hold", "alarms"], alarms: [alarm(9, "webhook"), alarm(7, "bounces")] })) });
+  asks(page);
+  await page.locator("#dghSeen").click();
+  await expect(page.locator("#msg")).toHaveText("Marked as read.");
+  await expect(page.locator("#dghAlarms li")).toHaveCount(1);
+  await expect(page.locator("#dghAlarms")).toContainText("Too many digests came back.");
+  await expect(page.locator("#dghSeen")).toHaveCount(0);
+  await expect(page.locator("#dghResume")).toBeVisible();
+});
+
+for (const [name, over, says] of [
+  ["a stop by Commons stops codes too", { hold: { id: 7, by_hand: false, at: DAY }, red: ["hold"], alarms: [alarm(7, "bounces")] }, "They have stopped until you resume sending."],
+  ["a stop by hand doesn't", { hold: { id: 4, by_hand: true, at: DAY }, alarms: [alarm(4, "by_hand")] }, "They stop for the day when either reaches 70."],
+  ["the day is full", { codes: { today: 70, resend_today: 70, full: true, over: null } }, "They have stopped until tomorrow."],
+  ["the day is full and they were stopped: tomorrow won't help", { red: ["codes"], codes: { today: 70, resend_today: 70, full: true, over: "codes" } }, "They have stopped until you start them again."],
+]) test("DIG-c3: what is said about codes: " + name, async ({ page }) => {
+  await openHealth(page, { dig: digestHealth(Object.assign({}, ON, over)) });
+  await expect(page.locator("#dghNumbers li").nth(5)).toContainText(says);
+  await expect(page.locator("#dghNumbers li").nth(5)).toHaveText(/^[^.]+\.[^.]+\.[^.]+\.$/);                 // one sentence about it, not two
+});
+
+test("DIG-c3: codes again during a stop by Commons doesn't say they go out", async ({ page }) => {
+  await openHealth(page, { dig: digestHealth(Object.assign({}, ON, { hold: { id: 7, by_hand: false, at: DAY }, red: ["hold", "codes"], alarms: [alarm(7, "reports")], codes: { today: 1, resend_today: 1, full: false, over: "codes" } })) });
+  asks(page);
+  await page.locator("#dghCodes").click();
+  await expect(page.locator("#msg")).toHaveText("Done. Codes go out once you resume sending.");
+});
+
+test("DIG-c3: the question leads with why it stopped, and has no empty list; codes again is refused when something new came in", async ({ page }) => {
+  const many = [...Array(9)].map((_, i) => alarm(20 - i, "code_lost"));
+  const { ab } = await openHealth(page, { dig: digestHealth(Object.assign({}, ON, { hold: { id: 7, by_hand: false, at: DAY }, red: ["hold", "alarms"], alarms: [...many, alarm(7, "bounces")] })) });
+  const said = asks(page, false);
+  await page.locator("#dghResume").click();
+  expect(said[0]).toMatch(/Open warnings:\n\u2022 Too many digests came back\./); expect(said[0]).toContain("And 2 more.");
+  ab.st.dig = digestHealth(Object.assign({}, ON, { red: ["codes"], codes: { today: 1, resend_today: 1, full: false, over: "codes" } }));
+  await page.locator("#healthRefresh").click(); await page.locator("#dghCodes").click();
+  expect(said[1]).toMatch(/Resend still counts it\.$/);
+  page.removeAllListeners("dialog"); asks(page);
+  ab.st.dig = Object.assign({}, ab.st.dig, { red: ["codes", "alarms"], alarms: [alarm(30, "code_report")] });
+  await page.locator("#dghCodes").click();
+  await expect(page.locator("#msg")).toContainText("Something new came in, so nothing was changed.");
+  await expect(page.locator("#dghAlarms")).toContainText("A code was marked as spam");
+});
+
+for (const fails of [false, true]) test("DIG-c3: pressed twice, left and opened again while it runs: one write, and the screen shows how it ended" + (fails ? " (it failed)" : ""), async ({ page }) => {
+  let go, n = 0, st; const held = new Promise((r) => { go = r; });
+  ({ ab: { st } } = await openHealth(page, { dig: digestHealth(ON), rpc: { jc_digest_pause: async () => { n++; await held; if (fails) return raise("UNKNOWN"); st.dig = digestHealth({ communities_on: 2 }); return ok(st.dig); } } }));
+  asks(page);
+  await page.evaluate(() => { const b = document.getElementById("dghStop"); b.click(); b.click(); });
+  await expect.poll(() => n).toBe(1);
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#healthOpen").click();
+  await expect(page.locator("#dghStop")).toBeVisible();                    // read before the write arrived
+  await page.locator("#dghStop").click();
+  go();
+  if (fails) { await expect(page.locator("#msg")).toHaveClass(/\berr\b/); await expect(page.locator("#dghStop")).toBeEnabled(); }
+  else await expect(page.locator("#dghResume")).toBeEnabled();
+  expect(n).toBe(1);
 });
