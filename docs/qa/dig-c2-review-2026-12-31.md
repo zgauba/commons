@@ -28,7 +28,8 @@ The tests for 1, 2, 5 and 6 were run against the code before the fix: all four f
 ## Checks run on this Mac
 - `digest-settings.spec.js`: 74 of 74 (37 tests, Chromium and WebKit). The sign-up specs (`ahs-signup`, `sgn-*`) in both browsers: green.
 - Contrast and one-line buttons on the digest and Stay in the loop rows: 62 of 62.
-- The full suite runs on GitHub.
+- The full suite ran on GitHub: green on `bedca7ef`.
+- After the second pass, two more commits were reviewed, both clean: the last fix (`00275a54`) and the merged house-rule fix (`bedca7ef`: `dig.js` on every page, the helper-drawn buttons named for the button-label check).
 
 ## Plan conformance
 | Contract line | FOLLOWED / NOT FOLLOWED | Evidence |
@@ -42,5 +43,5 @@ The tests for 1, 2, 5 and 6 were run against the code before the fix: all four f
 | 7. Notifications and the box don't disturb each other | FOLLOWED | "c2 row 7", three tests |
 | 8. Small phones, Arabic, light and dark | FOLLOWED | Four rows in `theme-screens.js`; the sheets |
 | 9. Zeeshan's yes to the pictures | WAITS | |
-| 10. The rest of sign-up and the app as before | WAITS FOR GITHUB | |
+| 10. The rest of sign-up and the app as before | FOLLOWED | GitHub run 53008603081 on `bedca7ef`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
 | Decided: the language is asked here too | FOLLOWED | "c2 rows 2 and 3" |

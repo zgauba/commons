@@ -26,6 +26,6 @@ Zeeshan's words:
 | 7 | Turning on notifications in the same step doesn't lose the box, the choice or a typed code, and the other way round | Same spec, both orders | Pass, 2026-12-31: both orders |
 | 8 | Small phones, Arabic, light and dark: nothing cut off, contrast right, every button on one line | Rows added to `theme-screens.js`; pictures at 390, 375 and 320 px | Pass, 2026-12-31: 4 rows in each sweep, 62 of 62; 24 pictures looked at |
 | 9 | **Zeeshan has seen the pictures and said yes before it goes live** | Sheets in `docs/qa/dig-c2/`; Zeeshan's word, quoted in the review (HUMAN) | |
-| 10 | The rest of sign-up and the app are as before | GitHub's `e2e` and `e2e-webkit` green on the PR | |
+| 10 | The rest of sign-up and the app are as before | GitHub's `e2e` and `e2e-webkit` green on the PR | **Pass**: run 53008603081 on `bedca7ef`, all 10 parts |
 
 Decided (Claude): **the language is asked here too**, because it was agreed on 2026-12-19 that it is asked when the email is turned on.
