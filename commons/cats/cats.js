@@ -494,6 +494,8 @@ function catCard(c, dueLine){
       catChips(c) && '<span class="head">' + catChips(c) + '</span>'] });
 }
 function catMatches(c){
+  var no = chipTidy(catQ).toLowerCase();                      /* CC-9: a number typed any way the form takes it */
+  if (no.length > 5 && typeof c.chip_number === "string" && c.chip_number.toLowerCase().indexOf(no) >= 0) return true;
   return jcMatches(catQ, [c.name, c.code, c.old_id, c.coat, c.area, c.chip_number].map(function(x){ return typeof x === "string" ? x : ""; }));
 }
 function live(d){ return catsList(d).filter(function(c){ return !merged(c); }); }
@@ -655,10 +657,10 @@ function openCatEditor(id){
   show("catedit");
   try { window.scrollTo(0, 0); } catch(e){}
 }
-/* CC-9: the number as it is sent: no spaces, dots or dashes, Arabic and Persian digits as ordinary ones. Then the server's
+/* CC-9: the number as it is sent: no spaces, dots, dashes or invisible direction marks (a paste from an Arabic chat), Arabic and Persian digits as ordinary ones. Then the server's
    rule, so the form can say what is wrong */
 function chipTidy(v){
-  return v.replace(/[\s.\-]/g, "").replace(/[\u0660-\u0669\u06f0-\u06f9]/g, function(d){ return String(d.charCodeAt(0) & 15); });
+  return v.replace(/[\s.\-\u200b-\u200f\u061c\u202a-\u202e\u2066-\u2069]/g, "").replace(/[\u0660-\u0669\u06f0-\u06f9]/g, function(d){ return String(d.charCodeAt(0) & 15); });
 }
 function chipOk(v){ return /^[0-9A-Za-z]{9,15}$/.test(chipTidy(v)); }
 /* a dropdown for a fixed list of 6+ (TNVR stage, status): its only caption is the fieldset's legend (D8) */

@@ -855,6 +855,7 @@ test("a coordinator edits a station: its people pre-chosen, earlier locations li
   await expect(page.locator('input[name="caVis"][value="private"]')).toBeChecked();
   await expect(page.locator("#caMoves li")).toHaveCount(1);
   await expect(page.locator("#caMoves li")).toContainText("A villa");
+  await expect(page.locator("#caSecRef")).toHaveValue("SEC-14");           // CC-9: another change keeps it
   await page.locator(`[data-person="${CORA}"]`).selectOption("lead");
   await page.locator("#caSave").click();
   await expect(page.locator("#msg")).toHaveText("A station has one lead.");
@@ -866,7 +867,7 @@ test("a coordinator edits a station: its people pre-chosen, earlier locations li
   refuse = false;
   await page.locator("#caSave").click();
   await expect(page.locator("#msg")).toHaveText("Saved.");
-  expect(sent[0]).toMatchObject({ p_station: S2, p_fields: { area_id: A_SEEF, lat: 24.5401, lng: 54.4401, private: true,
+  expect(sent[0]).toMatchObject({ p_station: S2, p_fields: { area_id: A_SEEF, lat: 24.5401, lng: 54.4401, private: true, security_ref: "SEC-14",
     people: [{ user_id: VERA, role: "lead" }, { user_id: CORA, role: "feeder" }] } });
 });
 
@@ -3192,7 +3193,9 @@ test("HLF: every app screen has the ? (EN + AR): Cats", async ({ page }) => {
 for (const lang of ["en", "ar"]) for (const [who, scopes] of [["coordinator", ["cats"]], ["volunteer", ["cats_vol"]], ["resident", []]]) {
   test(`CC-9: what a ${who} sees of a cat's chip and Security's reference (${lang})`, async ({ page }) => {
     const chipped = lang === "ar" ? "لديها شريحة" : "Chipped", team = who !== "resident";
-    await stubBackend(page, { rpc: member(scopes) });
+    const rpc = member(scopes);
+    if (!team) rpc.jc_cat_places = () => ok(Object.assign({}, PLACES, { stations: PLACES.stations.map((x) => Object.assign({ security_ref: "SEC-14" }, x)) }));
+    await stubBackend(page, { rpc });
     await signIn(page);
     await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
     await page.goto("cats/");
@@ -3202,9 +3205,13 @@ for (const lang of ["en", "ar"]) for (const [who, scopes] of [["coordinator", ["
     if (team) await expect(health).toContainText(chipped); else await expect(body).not.toContainText(chipped);
     if (who === "coordinator") await expect(health).toContainText("985141000123456"); else await expect(body).not.toContainText("985141");
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/cc9-cat-${who}-${lang}.png`, fullPage: true });
-    if (!team) return;
     await page.goto("cats/");
     await page.locator("#caTab_stations").click();
+    if (!team) {                                              // the page holds it back even if the server ever sent it
+      await expect(page.locator(`[data-station="${S1}"]`)).toBeVisible();
+      await expect(page.locator("[data-secref]")).toHaveCount(0);
+      return expect(body).not.toContainText("SEC-14");
+    }
     await expect(page.locator(`[data-station="${S2}"] [data-secref]`)).toContainText("SEC-14");
     await expect(page.locator(`[data-station="${S1}"] [data-secref]`)).toHaveCount(0);
     if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/cc9-stations-${who}-${lang}.png`, fullPage: true });
@@ -3217,8 +3224,10 @@ test("CC-9: the editor asks for a number only for Chipped, says what is wrong, a
   await stubBackend(page, { rpc });
   await signIn(page);
   await page.goto("cats/");
-  await page.locator("#caQ").fill("985141000123456");                       // a scanned cat is found by its number
-  await expect(page.locator("#caCats [data-cat]")).toHaveCount(1);
+  for (const q of ["985141000123456", "985-141.000 123 456", "٩٨٥١٤١٠٠٠١٢٣٤٥٦"]) {   // a scanned cat is found by its number
+    await page.locator("#caQ").fill(q);
+    await expect(page.locator("#caCats [data-cat]")).toHaveCount(1);
+  }
   await page.locator(`#caCats [data-cat="${K1}"]`).click();
   await page.locator("#caEditCat").click();
   const no = page.locator("#caCChipNo");
@@ -3231,7 +3240,7 @@ test("CC-9: the editor asks for a number only for Chipped, says what is wrong, a
     await expect(no).toBeFocused();
     expect(sent).toHaveLength(0);
   }
-  await no.fill("985 141-000.999 999");
+  await no.fill("\u200f985 141-000.999 999\u200e");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cc9-editor.png", fullPage: true });
   await page.locator("#caCatSave").click();
   await expect.poll(() => sent.length).toBe(1);
