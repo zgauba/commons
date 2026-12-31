@@ -80,6 +80,8 @@ const HELPERS = [
   { of: ["admin/events.js #su"], file: "admin/events.js", call: /\bb\(/g, label: 1 },
   { of: ["admin/households.js #hh"], file: "admin/households.js", call: /\bb\(/g, label: 1 },
   { of: ["admin/places.js #plb"], file: "admin/places.js", call: /\bplBtn\(/g, label: 1 },   // CMP-d
+  { of: ["home/digest.js .btn"], file: "home/digest.js", call: /\bdigBtn\(/g, label: 1 },   // DIG-c1
+  { of: ["home/digest.js #dig-"], file: "home/digest.js", call: /\bdigPick\(/g, label: (a) => a[4] + " + v" },
   { of: ["admin/rows.js #act"], file: "admin/rows.js", call: /\bbtn\(/g, label: 1 },
   { of: ["assets/map.js #sort"], file: "assets/map.js", call: /\bb\((?="sort)/g, label: 1, from: { "o.house": /\bjcSortChoiceHtml\(\{[^}]*?house: *("[a-z_]+")/g } },
   { of: ["assets/api.js .", "assets/api.js ."], call: /\bjcEmptyHtml\(/g, label: (a) => (/\bbtn:/.test(a[2] || "") ? (/\blabel: *([^,}]+)/.exec(a[2]) || /\bb: *([^,}]+)/.exec(a[2]) || [, ""])[1] : null) },

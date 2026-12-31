@@ -28,6 +28,8 @@ A reviewer agent read the change three times. First pass, on `fad9c2b1`: 0 criti
 
 The tests for M1, M2, M3 and L2 were run against the code before the fix: all four failed, each for its own reason.
 
+**Found by GitHub's first full run** (2 parts red, 5 tests, two house rules): the new words file was loaded on My Home only, and every page must load every words file; and the two helpers that draw this screen's buttons were not named in the list of button labels. Both fixed. These tests need no browser and take 4 seconds; they now run here before every push: 93 of 93.
+
 ## Checks run on this Mac
 - `digest-settings.spec.js`: 44 of 44 (22 tests, Chromium and WebKit).
 - Contrast and one-line buttons on the digest rows and Notifications: 34 of 34, before the review's fixes (they change no layout).
