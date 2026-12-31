@@ -429,7 +429,7 @@ async function safari(browser, kept, phone, rpc = {}) {
   });
   const page = await ctx.newPage();
   const { calls } = await stubBackend(page, { rpc: Object.assign({ jc_config_get: () => ok(ALL_ON) }, rpc) });
-  await page.goto("404.html");                                             // no script of ours: only the storage is set
+  await page.goto("404.html");                                             // asks the server nothing: only the storage is set
   await page.evaluate(stored, kept);
   return { ctx, page, calls };
 }

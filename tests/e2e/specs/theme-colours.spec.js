@@ -269,6 +269,21 @@ for (const [phone, pick, want] of [["light", null, LIGHT_PAGE], ["dark", null, D
   });
 }
 
+// RB3-j row 16 with SMF: page not found loads theme.js too, which reads what the iPhone app hands over (?app=) only on Help's addresses
+test("page not found: ?app= counts on a wrong address inside Help, as in Help, and nowhere else; a kept pick holds", async ({ browser, baseURL }) => {
+  const app = "?app=light.ar.jubail";
+  for (const [at, pick, want, left] of [["/x", null, DARK_PAGE, app], ["/events/a/b/c", null, DARK_PAGE, app], ["/x", "light", LIGHT_PAGE, "?app=dark.ar.jubail"], ["/help/no/such/", null, LIGHT_PAGE, ""], ["/help/no/such/", "dark", LIGHT_PAGE, ""]]) {
+    const context = await browser.newContext({ baseURL, colorScheme: "dark" }), page = await context.newPage(), what = at + " " + pick;
+    if (pick) await keepPick(page, pick);
+    await rootAssets(page);
+    await page.route((u) => u.pathname === at, (r) => r.fulfill({ status: 404, contentType: "text/html; charset=utf-8", path: path.join(ROOT, "404.html") }));
+    await page.goto(at + (left || app));
+    expect(await looks(page), what).toEqual({ bg: want.bg, bar: undefined, scheme: want.scheme });
+    expect(await page.evaluate(() => [location.search, sessionStorage.getItem("jc_app"), localStorage.getItem("jc_theme")]), what).toEqual([left, left ? null : app.slice(5), pick]);
+    await context.close();
+  }
+});
+
 // RB3-j row 16: the 404 page without its script is still whole, in the phone's colours
 for (const phone of ["light", "dark"]) for (const how of ["theme.js doesn't load", "scripts are off"]) {
   test(`page not found on a phone set to ${phone} when ${how}`, async ({ browser, baseURL }) => {
