@@ -134,7 +134,12 @@ begin
     if pg_temp.s99_do(co, format('select jc_cat_station_save(%L, %L)', st, v)) is distinct from 'BAD_FIELDS' then raise exception 'FAIL H14 not refused: %', v; end if;
     k := k + 1;
   end loop;
-  if pg_temp.s99_do(vo, format('select jc_cat_station_save(%L, %L)', st, '{"security_ref":"X"}')) is distinct from 'NOT_ADMIN' then raise exception 'FAIL H15 volunteer writes'; end if;
+  foreach u in array array[vo, re, pe] loop
+    if pg_temp.s99_do(u, format('select jc_cat_station_save(%L, %L)', st, '{"security_ref":"X"}')) is distinct from 'NOT_ADMIN' then raise exception 'FAIL H15 % writes', u; end if;
+    k := k + 1;
+  end loop;
+  v := pg_temp.s99_do(ca, format('select jc_cat_station_save(%L, %L)', st, '{"security_ref":"SEC-14"}'));
+  if v not like '{%' or v !~ 'SEC-14' then raise exception 'FAIL H15a a community admin can''t write it: %', left(v, 40); end if;
   v := pg_temp.s99_do(re, 'select jc_cat_places()');
   if v !~ 'Gate 2' or v ~ 'SEC-|security_ref' then raise exception 'FAIL H16 residents and the public station: %', v; end if;
   k := k + 2;
