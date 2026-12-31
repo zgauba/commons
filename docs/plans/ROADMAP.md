@@ -300,6 +300,7 @@ turned on for Jubail. Not yet decided how or when; at the latest, part of R8.
 - **Security's reference** on a feeding station: optional, for the cat team only.
 - **Numbers stay as they are:** one C-001 per cat, S-001 per station. No separate cat number per station (SOU01-001): a sighting already records the cat and the station, and a second number per station makes the duplicates the team wants to avoid. No JUB- or area codes.
 - Small database change: `/plan-change`, rehearsal, database and security review.
+- **Status, 2026-12-31:** the database part (CC-9a) is live, contract `docs/plans/CC-9a-contract.md`. Volunteers get the status, not the number (Claude's pick, to confirm). The screens (CC-9b) are built and wait for Zeeshan's look at the pictures.
 
 **Where the real data goes (Zee 2026-12-09):** the CC-6 import loads into **`jubail`**, never `e2e`; `e2e` is for testing
 only (its sample data goes with the R7 `e2e` teardown, not before the import). Cats on Jubail stays off until R8 like
@@ -963,8 +964,8 @@ No switch.
     screen (`?tab=app#notifications`, `#bar`, `#feedback`) and a reload stays on it. Digest settings come with the digest.
   - **Build order (Zeeshan 2026-12-26):** MHA → NTF-a → PN (parcel alert) → NTF-b → NTF-c → digest.
 - **The Community, plan checked 2026-12-26** (Zeeshan: "check & confirm plans for The Community module"). Live: Map, Homes, Info,
-  Suggest Info, and the places database (CMP-a). Not built: CMP-b map + Places, CMP-c Report Status, CMP-d Organizer Tools (order
-  unchanged: after light mode, before launch), and PN parcel alert (needs its own `/plan-change`).
+  Suggest Info, and the places database (CMP-a). Not built on that day: CMP-b map + Places, CMP-c Report Status, CMP-d Organizer Tools (all three
+  ✓ live 2026-12-31, #286, #291, #293), and PN parcel alert (needs its own `/plan-change`).
   - **Answered (Zeeshan 2026-12-26):** "Yes even parcel alert needs to be launched ... all need to be there for launch". The
     launch rule at the top is changed; PN is before launch.
   - **Order proposed (Claude), to confirm:** R8 build work → MHA → NTF-a → PN → NTF-b → NTF-c → light mode → CMP-b → CMP-c → CMP-d →
@@ -1054,7 +1055,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     also show in the community"). Confirms the first bullet: each is added once, in Bookings, with its pin, and the map shows it from there.
     Jubail's three (tennis, basketball, football) are live in Bookings with their pins since 2026-12-31, all bookable.
   - **Jubail's place list and Info page brief are kept outside this repo**, in Zeeshan's private `commons-private/community` folder, with an
-    import file in the database's columns (2026-12-29). Loaded once CMP-d is live.
+    import file in the database's columns (2026-12-29). ✓ Loaded into `jubail` 2026-12-31: 82 places, 47 with a pin.
   - **A Google Maps check replaces the site walk** (Zeeshan 2026-12-29: "anything that isnt confirmable via Google Maps should be marked as
     unconfirmed and should wait for resident feedback via the app"). Done, privately. Google's terms restrict copying its content, so pins
     come from OpenStreetMap (with its credit), residents' Drop a Pin or Zeeshan, never from Google.
@@ -1302,7 +1303,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - **Protocols in Jubail** (CC-8): after Cats is switched on and before residents are invited, enter the programme's pages, then open the "injured cat" page as a resident and try its button.
 - **Privacy Policy, Terms and Help, all in one go, the last thing before launch** (Zeeshan 2026-12-29): work through `docs/plans/LAUNCH-legal-help.md`. Must be live before residents are invited: it names Mailtrap, which sends password resets since 2026-12-29.
 - **The "New to …?" cards, checked for every module, at the very end** (Zeeshan 2026-12-31): once the last feature is in, read each card (Events, Bookings, Marketplace, Borrow, Pets, Community Cats, The Community) against the finished module, English and Arabic, and update what it says and the buttons and tabs it names. List and what is known so far: `docs/plans/LAUNCH-legal-help.md`, "New to …? cards".
-- **Make Commons private** (Zee 2026-11-26: public first, private at launch). Decide first: Actions minutes (measured ~4,900/month vs 2,000 free on private Free: move WebKit off per-PR runs, accept overage, or GitHub Pro) and the server-side merge lock / push protection that private-on-Free loses. Then flip visibility; Cloudflare keeps deploying (it has access to all repos). Re-run `/gate-probe` after.
+- **Make Commons private** (Zee 2026-11-26: public first, private at launch). Decide first: Actions minutes (measured ~4,900/month vs 2,000 free on private Free: move WebKit off per-PR runs, accept overage, or GitHub Pro) and the server-side merge lock / push protection that private-on-Free loses. Then flip visibility; Cloudflare keeps deploying (it has access to all repos). Re-run `/gate-probe` after. The number of test parts then comes from the repository variables `E2E_CHROMIUM_SHARDS` and `E2E_WEBKIT_SHARDS` (unset = 4 and 6, as today); how to set them is at the top of `.github/workflows/commons-e2e.yml`.
   **Option added (Zeeshan 2026-12-17: "not opposed to running some of the CI work on this machine"):** a self-hosted
   runner on the laptop, **only once the repo is private** (never on a public repo). Likely hybrid: light checks stay on
   GitHub; WebKit (Chromium too if needed) on the laptop. Watch: laptop asleep → checks wait; memory with two
@@ -1351,7 +1352,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - **Launch messages link to `commons.ae/?s=wa`** (MET: counts members who arrived from WhatsApp; a plain link counts as "direct").
 - Fresh Jubail codes (join, community admin) — never the Halloween code; rotate at invite time. The join code must be long and random (JWC 2026-12-15: a wrong-community message confirms a code is valid somewhere).
 - ✓ Password-reset email tested end to end (Zeeshan 2026-12-23, sender `Commons <account@commons.ae>`).
-- **Password reset email gets the new email design**: after the feedback email is approved, before residents join (Zeeshan 2026-12-25: "Agree").
+- ✓ **Password reset email gets the new email design**: live 2026-12-25 (PRE, above).
 - **Email (decision 2026-11-17, see "Email" above):**
   - ✓ Verify **commons.ae in Resend** (done 2026-12-23). ✓ Feedback email moved off the test sender (FBM, 2026-12-25). ✓ Backup failure email from
     Commons <backup@commons.ae> (LGL).

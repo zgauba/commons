@@ -86,7 +86,7 @@ begin
         'select jc_cat_map_points(90)', 'select jc_cat_reports_list(''open'')', 'select jc_cat_incidents_public(90)', 'select jc_cat_incident_points(90)',
         'select jc_cat_protocols_public()', 'select jc_cat_protocols_programme()', 'select jc_stray_reports_mine()', 'select jc_home_for_me()']) q loop
       v := pg_temp.s99_do(u, c.q);
-      if v !~ '^[{[]' and not (u <> co and v = 'NOT_ADMIN') then raise exception 'FAIL H10a % got % from %', u, v, c.q; end if;
+      if coalesce(v, '') !~ '^[{[]' and not (u <> co and v = 'NOT_ADMIN') then raise exception 'FAIL H10a % got % from %', u, v, c.q; end if;
       if u <> co and (v like '%985141000%' or v like '%chip_number%') then raise exception 'FAIL H10 % sees a number in %', u, c.q; end if;
       if (u in (re, pe) or c.q ~ 'public|places') and v ~ 'chip|security_ref|SEC-0' then raise exception 'FAIL H11 residents'' function names it: %', c.q; end if;
       k := k + 1;
@@ -105,19 +105,27 @@ begin
    where p.pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace) and p.prokind = 'f'
      and p.prorettype in ('public.jc_cats'::regtype, 'public.jc_cat_stations'::regtype);
   if v is not null then raise exception 'FAIL H12b functions handing out whole rows: %', v; end if;
-  -- nor turns a row of either table into JSON whole, or selects all of it, under any alias or variable name it gives it
-  select string_agg(distinct p.oid::regproc::text, ' ') into v from pg_proc p
-    cross join lateral (select m[1] a from regexp_matches(p.prosrc, '\mjc_cat(?:s|_stations)\M\s+(?:as\s+)?(\w+)', 'gi') m
-                        union select m[1] from regexp_matches(p.prosrc, '(\w+)\s+(?:public\.)?jc_cat(?:s|_stations)\M', 'gi') m) n
-   where p.pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace)
-     and p.prosrc ~* ('\m(to_jsonb|to_json|row_to_json|jsonb_agg|json_agg)\(\s*' || n.a || '\s*[,)]|\m' || n.a || '\.\*');
-  if v is not null then raise exception 'FAIL H12d functions taking whole rows: %', v; end if;
+  -- nor hands out a row of either table whole, under any alias or variable name; proved on three made-up functions that do
+  execute $f$create function pg_temp.s99_whole() returns text language sql as
+    $b$ select string_agg(distinct p.proname, ' ' order by p.proname) from pg_proc p
+          cross join lateral (select m[1] a from regexp_matches(p.prosrc, '\mjc_cat(?:s|_stations)\M\s+(?:as\s+)?(\w+)', 'gi') m
+                              union select m[1] from regexp_matches(p.prosrc, '(\w+)\s+(?:public\.)?jc_cat(?:s|_stations)\M', 'gi') m) n
+         where p.pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace)
+           and p.prosrc ~* ('\m(to_jsonb?|row_to_json|jsonb?_agg|array_agg)\(\s*' || n.a || '\s*(,|\)|order\M)|''\s*,\s*' || n.a || '\s*[,)]|\m' || n.a || '\.\*') $b$$f$;
+  v := pg_temp.s99_whole();
+  if v is not null then raise exception 'FAIL H12d functions handing out whole rows: %', v; end if;
+  create function public.s99_probe1() returns jsonb language sql as 'select jsonb_agg(zz order by zz.num) from jc_cats zz';
+  create function public.s99_probe2() returns jsonb language sql as 'select jsonb_build_object(''cat'', zz) from jc_cats as zz limit 1';
+  create function public.s99_probe3() returns jsonb language plpgsql as 'declare zz public.jc_cat_stations; begin return to_jsonb(zz); end';
+  v := pg_temp.s99_whole();
+  drop function public.s99_probe1(), public.s99_probe2(), public.s99_probe3();
+  if v is distinct from 's99_probe1 s99_probe2 s99_probe3' then raise exception 'FAIL H12e the check above misses a whole row: %', v; end if;
   foreach u in array array[vo, re, co] loop
-    if pg_temp.s99_do(u, 'select chip_number from jc_cats limit 1') !~ 'permission denied'
-       or pg_temp.s99_do(u, 'select security_ref from jc_cat_stations limit 1') !~ 'permission denied' then raise exception 'FAIL H12c % reads a table', u; end if;
+    if coalesce(pg_temp.s99_do(u, 'select chip_number from jc_cats limit 1'), '') !~ 'permission denied'
+       or coalesce(pg_temp.s99_do(u, 'select security_ref from jc_cat_stations limit 1'), '') !~ 'permission denied' then raise exception 'FAIL H12c % reads a table', u; end if;
     k := k + 1;
   end loop;
-  k := k + 3;
+  k := k + 4;
 
   -- row 5: Security's reference
   for c in select * from (values ('{"security_ref":"  SEC-14 / B "}', 'SEC-14 / B'), ('{"landmark":"Gate 2"}', 'SEC-14 / B'),
@@ -134,7 +142,12 @@ begin
     if pg_temp.s99_do(co, format('select jc_cat_station_save(%L, %L)', st, v)) is distinct from 'BAD_FIELDS' then raise exception 'FAIL H14 not refused: %', v; end if;
     k := k + 1;
   end loop;
-  if pg_temp.s99_do(vo, format('select jc_cat_station_save(%L, %L)', st, '{"security_ref":"X"}')) is distinct from 'NOT_ADMIN' then raise exception 'FAIL H15 volunteer writes'; end if;
+  foreach u in array array[vo, re, pe] loop
+    if pg_temp.s99_do(u, format('select jc_cat_station_save(%L, %L)', st, '{"security_ref":"X"}')) is distinct from 'NOT_ADMIN' then raise exception 'FAIL H15 % writes', u; end if;
+    k := k + 1;
+  end loop;
+  v := pg_temp.s99_do(ca, format('select jc_cat_station_save(%L, %L)', st, '{"security_ref":"SEC-14"}'));
+  if v not like '{%' or v !~ 'SEC-14' then raise exception 'FAIL H15a a community admin can''t write it: %', left(v, 40); end if;
   v := pg_temp.s99_do(re, 'select jc_cat_places()');
   if v !~ 'Gate 2' or v ~ 'SEC-|security_ref' then raise exception 'FAIL H16 residents and the public station: %', v; end if;
   k := k + 2;
