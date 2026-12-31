@@ -11,13 +11,18 @@
 --    jc_digest_codes_resume(the alarms shown) → codes go again. CHANGED as above.
 --    The last four answer with the new jc_digest_health(). Pause and both resumes are written to the admin log of the owner's community.
 -- 3. Changed: jc_digest_code_done and jc_digest_run_result also write 1. Same names, parameters and permissions.
+-- 4. jc_digest_alarms.read_at: the owner has seen it in App Health. told_at only says a phone took the notification: that doesn't take it off the list.
+-- 5. Repaired: jc_digest_code_take (live since DIG-b3) and jc_private.digest_codes_resume had an update without a where. Supabase refuses that
+--    in every call through its API, so no code could ever have been handed out. Not seen: the digest is off, and the copy doesn't refuse it. s100 N08 looks for it now.
 -- Grants: authenticated +5, service_role and anon unchanged. Rollback: tests/sql/rollback/20270104100000_digc3_health.down.sql
 
 set local lock_timeout = '5s';
 
 -- ---------- 1. what wasn't kept yet ----------
-alter table public.jc_digest_watch add column accepted_at timestamptz;      -- when Resend last accepted a digest or a code
 alter table public.jc_digest_prefs add column blocked_fp text;               -- the address Resend refused as blocked, as a fingerprint; null once one is accepted
+alter table public.jc_digest_watch add column accepted_at timestamptz;      -- when Resend last accepted a digest or a code
+alter table public.jc_digest_alarms add column read_at timestamptz;         -- seen in App Health, or by hand: digest_alarms_read()
+update public.jc_digest_alarms set read_at = told_at where told_at is not null;
 
 create or replace function public.jc_digest_code_done(p_id uuid, p_result text, p_today int) returns boolean
 language plpgsql security definer set search_path = public, pg_temp
@@ -33,7 +38,7 @@ begin
   if p_result = 'failed' then perform jc_private.digest_alarm('code_lost', now() - interval '24 hours'); end if;
   update jc_digest_watch set theirs = greatest(theirs, p_today, case when p_result = 'full' then 70 end),
                              ours = ours - case when p_result = 'blocked' then 1 else 0 end where day = v_day and v_taken = v_day;
-  if p_result = 'sent' then update jc_digest_watch set accepted_at = now(); end if;                 -- DIG-c3: also when the person is gone
+  if p_result = 'sent' then update jc_digest_watch set accepted_at = now() where one; end if;                 -- DIG-c3: also when the person is gone
   if p_result = 'full' then perform jc_private.digest_alarm('codes_full', coalesce(v_taken, v_day)::timestamp at time zone 'UTC'); end if;
   if p.user_id is null then return false; end if;
   if p_result = 'full' then                                                    -- not sent: it doesn't count as one of the 3
@@ -74,21 +79,80 @@ begin
     perform jc_private.digest_run_count(p_run, case p_result when 'failed' then 'failed' else 'sent' end, x.community_id, x.n);
     n := n + x.n;
   end loop;
-  if p_result = 'sent' and n > 0 then update jc_digest_watch set accepted_at = now(); end if;      -- DIG-c3
+  if p_result = 'sent' and n > 0 then update jc_digest_watch set accepted_at = now() where one; end if;      -- DIG-c3
   if not exists (select 1 from jc_digest_run_readers where run_id = p_run and state = 'ready') then update jc_digest_runs set stage = 'emptying' where id = p_run; end if;
   return n;
 end;
 $$;
 
+create or replace function public.jc_digest_code_take() returns jsonb
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare p jc_digest_prefs; v_day date := (now() at time zone 'UTC')::date; v_code text; v_email text;
+begin
+  loop
+    select * into p from jc_digest_prefs
+     where code_ask_state in ('waiting', 'morning') and coalesce(code_ask_due, code_ask_at) <= now() and coalesce(code_ask_due, code_ask_at) > now() - interval '10 minutes'
+     order by code_ask_at, user_id limit 1 for update skip locked;
+    if not found then return null; end if;
+    perform 1 from jc_digest_watch for update;                                 -- two at once count one after the other
+    if jc_private.digest_code_barred(encode(sha256(convert_to(p.user_id::text, 'UTF8')), 'hex')) then      -- one came back or was reported after the asking
+      update jc_digest_prefs set code_ask_state = 'blocked', code_ask_due = null, code_ask_moved = now() where user_id = p.user_id;
+      continue;
+    end if;
+    if jc_private.digest_codes_stopped() then                                  -- the owner has the alarm that says why
+      update jc_digest_prefs set code_ask_state = 'failed', code_ask_due = null, code_ask_moved = now() where user_id = p.user_id;
+      continue;
+    end if;
+    if jc_private.digest_codes_full() then
+      update jc_digest_prefs set code_ask_state = 'morning', code_ask_due = jc_private.digest_code_morning(community_id, now()), code_ask_moved = now() where user_id = p.user_id;
+      perform jc_private.digest_alarm('codes_full', v_day::timestamp at time zone 'UTC');
+      continue;
+    end if;
+    begin
+      select o_code, o_email into v_code, v_email from jc_private.digest_code_new(p.user_id);
+    exception when raise_exception then                                        -- switched off meanwhile, no address, or a 4th
+      update jc_digest_prefs set code_ask_state = 'failed', code_ask_due = null, code_ask_moved = now() where user_id = p.user_id;
+      continue;
+    end;
+    update jc_digest_prefs set code_ask_state = 'taken', code_ask_due = null, code_ask_moved = now() where user_id = p.user_id;
+    update jc_digest_watch set ours = case when day = v_day then ours else 0 end + 1, theirs = case when day = v_day then theirs else 0 end, day = v_day where one;                       -- DIG-c3
+    return jsonb_build_object('id', p.code_ask_id, 'address', v_email, 'code', v_code, 'lang', p.lang);
+  end loop;
+end;
+$$;
+
+create or replace function jc_private.digest_codes_resume() returns boolean
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare v boolean := jc_private.digest_codes_over() is not null;
+begin
+  update jc_digest_watch set codes_from = now() where one;
+  return v;                                                                  -- false = they weren't stopped by this
+end;
+$$;
+
+create or replace function jc_private.digest_alarms_read() returns int
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare n int;
+begin
+  update jc_digest_alarms set told_at = coalesce(told_at, now()), read_at = now() where read_at is null;
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+
 -- ---------- 2. the state ----------
--- the alarms the owner sees: not read yet, and those of the hold that is open; the newest 50
+-- the alarms the owner sees: those of the hold that is open, and all not read yet; at most 50, why it stopped before the rest
 create function jc_private.digest_alarms_open() returns table (id bigint, what text, why text, at timestamptz)
 language sql stable security definer set search_path = public, pg_temp
 as $$
-  select a.id, a.what, a.why, a.at from jc_digest_alarms a
-   where a.told_at is null
-      or (a.what in ('by_hand', 'reports', 'bounces', 'refused') and a.id >= (select h.id from jc_digest_alarms h where h.holds and h.lifted_at is null))
-   order by a.id desc limit 50;
+  select a.id, a.what, a.why, a.at
+    from jc_digest_alarms a cross join lateral (select coalesce(a.what in ('by_hand', 'reports', 'bounces', 'refused')
+                                                       and a.id >= (select h.id from jc_digest_alarms h where h.holds and h.lifted_at is null), false) as of_hold) x
+   where x.of_hold or (a.read_at is null and a.what <> 'by_hand')
+   order by x.of_hold desc, a.id desc limit 50;
 $$;
 
 -- what makes it a problem; empty = nothing. The words are the screen's
@@ -103,7 +167,7 @@ as $$
     case when exists (select 1 from jc_digest_alarms a where a.what = 'no_run' and a.at > now() - interval '24 hours'
                          and not exists (select 1 from jc_digest_runs r where r.started_at > a.at)) then 'no_run' end,
     case when exists (select 1 from jc_digest_runs where stage <> 'done' and day < (now() at time zone tz)::date) then 'run_open' end,
-    case when exists (select 1 from jc_digest_alarms where told_at is null and what <> 'by_hand') then 'alarms' end,
+    case when exists (select 1 from jc_digest_alarms where read_at is null and what <> 'by_hand') then 'alarms' end,
     case when jc_private.digest_codes_over() is not null then 'codes' end,
     case when not (exists (select 1 from cron.job where jobname = 'jc-digest-watch' and active)
                    and exists (select 1 from jc_digest_watch where ran_at > now() - interval '1 hour')) then 'watch' end], null);
@@ -140,6 +204,7 @@ end;
 $$;
 
 -- ---------- 3. the buttons ----------
+-- a line for the admins of the owner's community. An owner without an account has none: they can stop, but not resume
 create function jc_private.digest_owner_log(p_action text) returns void
 language sql security definer set search_path = public, pg_temp
 as $$ select jc_admin_log_add(a.community_id, p_action, '{}') from jc_accounts a where a.user_id = auth.uid() $$;
@@ -147,7 +212,7 @@ as $$ select jc_admin_log_add(a.community_id, p_action, '{}') from jc_accounts a
 -- everything on the owner's list was on their screen
 create function jc_private.digest_seen_all(p_seen bigint[]) returns boolean
 language sql stable security definer set search_path = public, pg_temp
-as $$ select not exists (select 1 from jc_private.digest_alarms_open() a where not (a.id = any (coalesce(p_seen, '{}')))) $$;
+as $$ select not exists (select 1 from jc_private.digest_alarms_open() a where (a.id = any (coalesce(p_seen, '{}'))) is not true) $$;
 
 create function public.jc_digest_pause() returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
@@ -168,12 +233,13 @@ language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
   if not jc_is_owner() then raise exception 'NOT_OWNER'; end if;
+  perform jc_me();                                                             -- NOT_MEMBER: nowhere to write it down
   perform pg_advisory_xact_lock(hashtext('jc_digest'), hashtext('hold'));
   if not exists (select 1 from jc_digest_alarms where holds and lifted_at is null and id = p_hold) or not jc_private.digest_seen_all(p_seen) then
     raise exception 'CHANGED';
   end if;
   perform jc_private.digest_resume();
-  update jc_digest_alarms set told_at = now() where told_at is null and id = any (p_seen);
+  update jc_digest_alarms set told_at = coalesce(told_at, now()), read_at = now() where read_at is null and id = any (p_seen);
   perform jc_private.digest_owner_log('digest_resume');
   return jc_digest_health();
 end;
@@ -184,7 +250,7 @@ language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
   if not jc_is_owner() then raise exception 'NOT_OWNER'; end if;
-  update jc_digest_alarms set told_at = now() where told_at is null and id = any (p_seen);
+  update jc_digest_alarms set told_at = coalesce(told_at, now()), read_at = now() where read_at is null and id = any (p_seen);
   return jc_digest_health();
 end;
 $$;
@@ -194,11 +260,12 @@ language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
   if not jc_is_owner() then raise exception 'NOT_OWNER'; end if;
-  perform 1 from jc_digest_watch for update;                                   -- two at once: one line in the log
+  perform jc_me();
+  perform pg_advisory_xact_lock(hashtext('jc_digest'), hashtext('hold'));      -- a report on its way waits, so none is forgotten unseen; two at once: one line in the log
   if not jc_private.digest_seen_all(p_seen) then raise exception 'CHANGED'; end if;
   if jc_private.digest_codes_over() is not null then                           -- else nothing: it would forget the codes that came back so far
     perform jc_private.digest_codes_resume();
-    update jc_digest_alarms set told_at = now() where told_at is null and id = any (p_seen) and what in ('codes', 'code_report', 'code_account');
+    update jc_digest_alarms set told_at = coalesce(told_at, now()), read_at = now() where read_at is null and id = any (p_seen) and what in ('codes', 'code_report', 'code_account');
     perform jc_private.digest_owner_log('digest_codes_resume');
   end if;
   return jc_digest_health();

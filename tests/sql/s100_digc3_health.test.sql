@@ -47,6 +47,11 @@ begin
   perform pg_temp.s100_t('N07 digest_red only reads: of the jobs just whether one is active', (select provolatile::text || ' ' || (replace(prosrc, 'from cron.job where jobname = ''jc-digest-watch'' and active', '') ~* '\mnet\.|http|\mvault\.|\mcron\.|\mdblink|\mcopy\M|\mpg_notify\M')
     from pg_proc where oid = 'jc_private.digest_red()'::regprocedure), 's false');
 
+  -- Supabase refuses these when the app or a job calls through its API; the copy doesn't (docs/rehearsals.md)
+  perform pg_temp.s100_t('N08 no update or delete without a where in anything the API can reach, nor in what those call', (select string_agg(p.proname || ': ' || left(m[1], 60), ', ')
+    from pg_proc p cross join lateral regexp_matches(regexp_replace(regexp_replace(p.prosrc, '--[^\n]*', '', 'g'), '''[^'']*''', '''''', 'g'), '((?:\mupdate\s+(?:public\.)?jc_\w+(?:\s+(?:as\s+)?\w+)?\s+set\M|\mdelete\s+from\s+(?:public\.)?jc_\w+)[^;]*)', 'gi') m
+   where p.pronamespace in ('public'::regnamespace, 'jc_private'::regnamespace) and m[1] !~* '\mwhere\M' and p.oid <> 'jc_private.digest_watch()'::regprocedure /* only its schedule calls it */), null);
+
   -- ================= row 15: quiet, and the digest on nowhere =================
   v := pg_temp.s100_own('jc_digest_health()');
   perform pg_temp.s100_t('N10 the fields, no others', (select string_agg(k, ' ' order by k) from jsonb_object_keys(v) k), 'accepted_at alarms blocked codes communities_on generated_at hold last_run readers red week');
@@ -109,17 +114,19 @@ begin
   -- ================= row 15: each problem alone =================
   perform pg_temp.s100_quiet(); delete from jc_digest_run_readers where true; perform pg_temp.s100_t('N40 nothing', pg_temp.s100_red(), '[]');
   foreach f in array array['reports', 'bounces', 'refused'] loop
-    perform pg_temp.s100_quiet(); perform jc_private.digest_hold(f); update jc_digest_alarms set told_at = now();
-    perform pg_temp.s100_t('N41 a hold of its own, also when the phone was told: ' || f, pg_temp.s100_red(), '["hold"]');
+    perform pg_temp.s100_quiet(); perform jc_private.digest_hold(f); update jc_digest_alarms set told_at = now(), read_at = now();
+    perform pg_temp.s100_t('N41 a hold of its own, also when it was read: ' || f, pg_temp.s100_red(), '["hold"]');
   end loop;
   perform pg_temp.s100_quiet(); perform jc_private.digest_hold('by_hand'); perform pg_temp.s100_t('N42 a hold by hand is no problem', pg_temp.s100_red() || (pg_temp.s100_own('jc_digest_health()') #>> '{hold,by_hand}'), '[]true');
-  perform jc_private.digest_hold('refused'); update jc_digest_alarms set told_at = now(); perform pg_temp.s100_t('N43 until a reason of its own comes', pg_temp.s100_red(), '["hold"]');
-  perform pg_temp.s100_quiet(); insert into jc_digest_alarms (what, told_at) values ('no_run', now()); perform pg_temp.s100_t('N44 a morning that never started', pg_temp.s100_red(), '["no_run"]');
+  perform jc_private.digest_hold('refused'); update jc_digest_alarms set told_at = now(), read_at = now(); perform pg_temp.s100_t('N43 until a reason of its own comes', pg_temp.s100_red(), '["hold"]');
+  perform pg_temp.s100_quiet(); insert into jc_digest_alarms (what, told_at, read_at) values ('no_run', now(), now()); perform pg_temp.s100_t('N44 a morning that never started', pg_temp.s100_red(), '["no_run"]');
   insert into jc_digest_runs (day, tz, stage, started_at) values ((now() at time zone 'UTC')::date, 'UTC', 'done', now() + interval '1 second'); perform pg_temp.s100_t('N45 over with the next run', pg_temp.s100_red(), '[]');
-  perform pg_temp.s100_quiet(); insert into jc_digest_alarms (what, told_at, at) values ('no_run', now(), now() - interval '25 hours'); perform pg_temp.s100_t('N46 or after a day', pg_temp.s100_red(), '[]');
+  perform pg_temp.s100_quiet(); insert into jc_digest_alarms (what, told_at, read_at, at) values ('no_run', now(), now(), now() - interval '25 hours'); perform pg_temp.s100_t('N46 or after a day', pg_temp.s100_red(), '[]');
   perform pg_temp.s100_quiet(); insert into jc_digest_runs (day, tz, stage) values ((now() at time zone 'UTC')::date - 1, 'UTC', 'sending'); perform pg_temp.s100_t('N47 a run that never finished', pg_temp.s100_red(), '["run_open"]');
   update jc_digest_runs set day = (now() at time zone 'UTC')::date; perform pg_temp.s100_t('N48 today''s is still at it', pg_temp.s100_red(), '[]');
   perform pg_temp.s100_quiet(); insert into jc_digest_alarms (what) values ('webhook'); perform pg_temp.s100_t('N49 any alarm not read', pg_temp.s100_red(), '["alarms"]');
+  update jc_digest_alarms set told_at = now(); perform pg_temp.s100_t('N49b also when a phone was told', pg_temp.s100_red() || (pg_temp.s100_own('jc_digest_health()') #>> '{alarms,0,what}'), '["alarms"]webhook');
+  perform jc_private.digest_alarms_read(); perform pg_temp.s100_t('N49c read by hand', pg_temp.s100_red(), '[]');
   perform pg_temp.s100_quiet(); insert into jc_digest_mail_events (id, what, at, acct) values ('s100r', 'code_report', now(), 'x'); perform pg_temp.s100_t('N50 codes stopped', pg_temp.s100_red() || (pg_temp.s100_own('jc_digest_health()') #>> '{codes,over}'), '["codes"]code_report');
   perform pg_temp.s100_quiet(); update jc_digest_watch set ran_at = now() - interval '61 minutes'; perform pg_temp.s100_t('N51 the watch is silent', pg_temp.s100_red(), '["watch"]');
   perform pg_temp.s100_quiet(); perform cron.unschedule('jc-digest-watch'); perform pg_temp.s100_t('N52 the watch''s job is gone', pg_temp.s100_red(), '["watch"]'); perform cron.schedule('jc-digest-watch', '*/10 * * * *', 'select jc_private.digest_watch()');
@@ -131,10 +138,11 @@ begin
   w := pg_temp.s100_own('jc_digest_pause()'); perform pg_temp.s100_t('N62 again: the same hold, one line in the log', (w #>> '{hold,id}') || ' ' || pg_temp.s100_log(), h || ' digest_pause {}');
   insert into jc_digest_alarms (what) values ('webhook');
   perform pg_temp.s100_t('N63 an alarm came in between', pg_temp.s100_own(format('jc_digest_resume(%s, %L)', h, pg_temp.s100_ids(v))) ->> 'raised', 'CHANGED');
-  perform pg_temp.s100_t('N64 nothing was wiped or lifted', concat_ws(' ', jc_private.digest_held(), (select count(*) from jc_digest_alarms where told_at is null)), 't 1');
+  perform pg_temp.s100_t('N64 nothing was wiped or lifted', concat_ws(' ', jc_private.digest_held(), (select count(*) from jc_digest_alarms where read_at is null and what <> 'by_hand')), 't 1');
   v := pg_temp.s100_own('jc_digest_health()');
   perform pg_temp.s100_t('N65 another hold''s number', pg_temp.s100_own(format('jc_digest_resume(%s, %L)', h + 1000, pg_temp.s100_ids(v))) ->> 'raised', 'CHANGED');
   perform pg_temp.s100_t('N66 no numbers at all', pg_temp.s100_own('jc_digest_resume(null, null)') ->> 'raised', 'CHANGED');
+  perform pg_temp.s100_t('N66b an empty place in the list', pg_temp.s100_own(format('jc_digest_resume(%s, ''{NULL}'')', h)) ->> 'raised', 'CHANGED');
   v := pg_temp.s100_own(format('jc_digest_resume(%s, %L)', h, pg_temp.s100_ids(v)));
   perform pg_temp.s100_t('N67 resumed, what was shown is read', concat_ws(' ', jc_private.digest_held(), v ->> 'hold', v ->> 'alarms', v ->> 'red'), 'f [] []');
   perform pg_temp.s100_t('N68 a second tap', pg_temp.s100_own(format('jc_digest_resume(%s, ''{}'')', h)) ->> 'raised', 'CHANGED');
@@ -147,6 +155,12 @@ begin
   v := pg_temp.s100_own(format('jc_digest_alarms_seen(%L)', pg_temp.s100_ids(v))); perform pg_temp.s100_t('N73 read: only those shown', (v #>> '{alarms,0,what}') || jsonb_array_length(v -> 'alarms'), 'twice1');
   perform pg_temp.s100_quiet(); insert into jc_digest_alarms (what) select 'webhook' from generate_series(1, 60); v := pg_temp.s100_own('jc_digest_health()');
   v := pg_temp.s100_own(format('jc_digest_alarms_seen(%L)', pg_temp.s100_ids(v))); perform pg_temp.s100_t('N74 more than 50: the rest comes next', jsonb_array_length(v -> 'alarms')::text, '10');
+
+  perform pg_temp.s100_quiet(); perform jc_private.digest_hold('bounces'); insert into jc_digest_alarms (what) select 'report' from generate_series(1, 60);
+  perform pg_temp.s100_t('N75 why it stopped is always among them', (select count(*) || ' ' || count(*) filter (where x ->> 'what' = 'bounces') from jsonb_array_elements(pg_temp.s100_own('jc_digest_health()') -> 'alarms') x), '50 1');
+  perform pg_temp.s100_quiet(); h := (pg_temp.s100_own('jc_digest_pause()') #>> '{hold,id}')::bigint; delete from jc_accounts where user_id = pg_temp.s100_u(1);
+  perform pg_temp.s100_t('N76 an owner without an account can''t resume unrecorded', pg_temp.s100_own(format('jc_digest_resume(%s, ''{%s}'')', h, h)) ->> 'raised', 'NOT_MEMBER');
+  insert into jc_accounts (user_id, community_id, display_name) values (pg_temp.s100_u(1), a, 'Markedname1');
 
   -- ================= row 7: codes again =================
   perform pg_temp.s100_quiet(); delete from jc_admin_log where actor = pg_temp.s100_u(1);
