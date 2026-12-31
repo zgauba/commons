@@ -109,6 +109,7 @@ label.check span b{display:block}
 .hsum{margin:4px 0; font-size:17px; font-weight:800}
 .hsum.ok{color:var(--jc-good)} .hsum.warn{color:var(--jc-warn)} .hsum.bad{color:var(--jc-danger)}
 .hlist{list-style:none; margin:10px 0 0; padding:0; display:flex; flex-direction:column; gap:6px}
+.dghh{margin:12px 0 0}   /* the digest: the stack's own gap is enough under a heading */
 .hrow{display:flex; gap:10px; align-items:flex-start; background:var(--jc-surface); border:1px solid var(--jc-line);
   border-radius:var(--jc-radius); padding:10px 12px}
 .hrow.bad{border-color:var(--jc-danger)} .hrow.warn, .hrow.unknown{border-color:var(--jc-warn)}

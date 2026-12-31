@@ -389,6 +389,14 @@ test("DIG-c3: every alarm the database can raise has its own sentence, in Englis
   }
 });
 
+test("DIG-c3: in Arabic no number is pulled to the wrong side of a Latin name", async ({ page }) => {
+  await openHealth(page, { dig: digestHealth(ON) });
+  await page.locator("#langBtn").click();
+  await expect(page.locator("#dghNumbers li")).toHaveCount(7);
+  // "Resend: 31" is read as one left-to-right piece, unless a right-to-left mark stands between them
+  for (const s of await page.locator("#dgh li").allTextContents()) expect(s).not.toMatch(/[A-Za-z][^\p{L}\u200f]*\d/u);
+});
+
 test("DIG-c3: Stop asks once; a No does nothing", async ({ page }) => {
   const { ab } = await openHealth(page, { dig: digestHealth(ON) });
   page.once("dialog", (d) => d.dismiss()); await page.locator("#dghStop").click();

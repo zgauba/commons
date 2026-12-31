@@ -44,13 +44,13 @@ function dghHtml(){
   if (!dghOk(d)) return html + '<p class="help" id="dghFailed">' + esc(jcT("adm_dg_failed")) + '</p>';
   var li = function(s){ return '<li>' + esc(s) + '</li>'; }, l = d.last_run, w = d.week;
   html += '<div class="jcstack" id="dgh">';
-  if (d.alarms.length) html += '<h3>' + esc(jcT(d.hold ? "adm_dg_why" : "adm_dg_alarms")) + '</h3><ul class="helplist" id="dghAlarms">' +
+  if (d.alarms.length) html += '<h3 class="dghh">' + esc(jcT(d.hold ? "adm_dg_why" : "adm_dg_alarms")) + '</h3><ul class="helplist" id="dghAlarms">' +
     d.alarms.map(function(a){ return li(jcFmt("adm_dg_alarm", { a: dghAlarm(a), t: fmtDate(a.at) })); }).join("") + '</ul>';
   html += (d.hold ? '<button class="btn" type="button" id="dghResume">' + esc(jcT("adm_dg_resume")) + '</button>'
                   : '<button class="btn" type="button" id="dghStop">' + esc(jcT("adm_dg_stop")) + '</button>') +
     (d.codes.over ? '<button class="btn ghost" type="button" id="dghCodes">' + esc(jcT("adm_dg_codes_go")) + '</button>' : '') +
     (d.alarms.some(function(a){ return a.what !== "by_hand"; }) ? '<button class="btn ghost" type="button" id="dghSeen">' + esc(jcT("adm_dg_seen")) + '</button>' : '');
-  html += '<h3>' + esc(jcT("adm_dg_numbers")) + '</h3><ul class="helplist" id="dghNumbers">' +
+  html += '<h3 class="dghh">' + esc(jcT("adm_dg_numbers")) + '</h3><ul class="helplist" id="dghNumbers">' +
     li(jcFmt("adm_dg_on", { n: d.communities_on })) +
     li(jcFmt("adm_dg_readers", { d: d.readers.daily, w: d.readers.weekly })) +
     li(l ? jcFmt(l.over ? "adm_dg_run" : "adm_dg_run_open", { t: jcDayText(l.day), s: l.sent, f: l.failed, n: l.nothing }) : jcT("adm_dg_run_none")) +
@@ -58,7 +58,7 @@ function dghHtml(){
     li(jcFmt("adm_dg_week_people", { c: w.confirmed, o: w.stopped })) +
     li(jcFmt("adm_dg_codes", { n: d.codes.today, r: d.codes.resend_today }) + " " + jcT(d.codes.full ? "adm_dg_codes_full" : d.codes.over ? "adm_dg_codes_over" : "adm_dg_codes_rule")) +
     li(d.accepted_at ? jcFmt("adm_dg_accepted", { t: fmtDate(d.accepted_at) }) : jcT("adm_dg_accepted_none")) + '</ul>' +
-    '<h3>' + esc(jcFmt("adm_dg_blocked", { n: d.blocked })) + '</h3><ul class="helplist" id="dghBlocked">' +
+    '<h3 class="dghh">' + esc(jcFmt("adm_dg_blocked", { n: d.blocked })) + '</h3><ul class="helplist" id="dghBlocked">' +
     ["adm_dg_blocked_what", "adm_dg_blocked_back", "adm_dg_blocked_1", "adm_dg_blocked_2", "adm_dg_blocked_3", "adm_dg_blocked_after"].map(function(k){ return li(jcT(k)); }).join("") + '</ul></div>';
   return html;
 }
