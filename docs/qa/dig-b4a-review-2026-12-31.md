@@ -1,15 +1,15 @@
 # DIG-b4a review: deletions, the daily check, one start at a time
 
-Contract: `docs/plans/DIG-b4-contract.md`, rows 1 to 13 and 28. Tier: data. Built 2026-12-31, reviewed the same day at `79081779`, then corrected; looked at again at `8c0cb213`, then a last small round. **Nothing is live, no key exists, no email or notification was sent.** Three reviews and what became of each finding: below. **The last round itself hasn't been reviewed.**
+Contract: `docs/plans/DIG-b4-contract.md`, rows 1 to 13 and 28. Tier: data. Built 2026-12-31, reviewed the same day at `79081779`, then corrected; looked at again at `8c0cb213`, then a last small round, read once more at `2cd7974f`. **Nothing of it is live, no key exists, no email or notification was sent.** Three reviews and what became of each finding: below. **All reviews: 0 critical, 0 high.**
 
 ## Builder's own checks, after the last round
 | What | Result |
 |---|---|
-| Rehearsal on the copy, `20261231110000` under test | `REHEARSAL PASS`, **9,239 checks** in 93 files: 8,987 before and 252 more. `MIN_CHECKS` is still 9,215 and is counted again on the new `main`, after SMF |
+| Rehearsal on the copy, `20261231110000` under test | `REHEARSAL PASS`, **9,300 checks** in 94 files, on top of SMF: 9,048 with SMF alone and 252 more |
 | `tests/email/` | 70 of 70 (57 before b4a) |
-| `tests/push/` | 25 of 25 (24 before) |
+| `tests/push/` | 26 of 26 (24 before, one is SMF's) |
 | Type check, strict | No errors |
-| Undo, with a lease, the check's times, a contact, strangers left, a refusal, an open run and five alarms in place | Same structure as before, 2,442 lines, no difference. `check`, `twice` and `strangers` alarms gone, the others, the contact and the run kept. Afterwards `main`'s own suite passes: 8,987 checks |
+| Undo, with a lease, the check's times, a contact, strangers left, a refusal, an open run and five alarms in place | Same structure as before, 2,446 lines with SMF, no difference. `check`, `twice` and `strangers` alarms gone, the others, the contact and the run kept. Afterwards SMF's own suite passes: 9,048 checks |
 | What the migration changes | Structure compared before and after: 12 functions, 9 columns and 1 rule new; 6 functions and 1 rule changed; nothing else. No grant changed on anything that existed, no job |
 
 ## Planted faults
@@ -102,5 +102,15 @@ Found nothing: who can start the functions, where the key goes, sending by accid
 | Security, information | Contract row 7 still said "only if the contact is the wanted one" | **Row 7 corrected,** Re-agreed 8 |
 | Security, information | An unsubscribed mark now also removes the settings of a **paused** reader, with the record that they reported spam | **Meant so.** It is their own wish. To get the digest again they need a new code. What Commons counts as spam reports (32 days) isn't touched |
 
-### Still open
-The last round hasn't been reviewed. Whoever looks: the pace (`digest_wake`, `jc_digest_work_take`, `jc_digest_refused`), `strangers_left`, and the new word in `push.ts`.
+## Last look, database, at `2cd7974f`
+**READY. 0 critical, 0 high, 0 medium, 1 low.** Read in the source, nothing run. Restore step 5, the pace in both orders, `strangers_left`, the word `strangers` and the undo: all fine.
+
+| # | Finding | What became of it |
+|---|---|---|
+| L1, low | `digest_resume()` doesn't clear `refused_why`. If the hold is lifted and set again by hand before any start has taken work, the next work can wait up to an hour, once. The earlier K17 case for this was taken out | **Left, as the reviewer says.** `select jc_private.digest_check_now();` calls at once |
+
+## On top of SMF
+SMF (`20261231120000`) went live on 2026-12-31 before this migration, whose number is lower. Checked, so the number stays:
+- **Applying:** `build_apply.sh` sends one named file and adds its own row to the history; it asks for no order. A rehearsal applies the file under test last, which is the order live will have. `compare_live.sh --without` leaves out one file by name.
+- **Later copies** replay by number, so this one before SMF. Both orders were built and compared: the same structure, line for line (2,468 lines). The two have no table or function in common.
+- What would mind is Supabase's own `db push`. It isn't used here.

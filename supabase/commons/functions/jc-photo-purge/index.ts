@@ -6,7 +6,7 @@
 // Every run ends in jc_photo_purge_done, which writes jc_maintenance_log — including the
 // first Storage error. Runtime logs are not SQL-queryable, so a failure that only reached
 // console.error would be invisible to the admin report.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 
 const BUCKET = "pet-photos";
 const BATCH = 100;

@@ -1,11 +1,11 @@
 # DIG-b4: lines for shared files
 
-**Listed 2026-12-31. Section 1 is applied on this branch; nothing else is.** Line numbers are those of `main` at `e5a1bc34`; go by the words if they have moved. ⟨…⟩ is filled in from the build and the live steps. Everything adds words or replaces the words shown; nothing else on those lines changes. Function names are those built.
+**Listed 2026-12-31. Section 1 is applied on this branch; nothing else is.** Line numbers are those of `main` at `e5a1bc34`; SMF has since moved some in `architecture.md` and `ROADMAP.md` by one; go by the words if they have moved. ⟨…⟩ is filled in from the build and the live steps. Everything adds words or replaces the words shown; nothing else on those lines changes. Function names are those built.
 
 ## 1. Applied with b4a's code, because the rehearsal needs them (agreed with the coordinator 2026-12-31)
 | File | Before | After |
 |---|---|---|
-| `tests/sql/copy/run.sh`, line 23 | `MIN_CHECKS=8987` | `MIN_CHECKS=9215`. SMF (`20261231120000`, `s94`) raises it too: whoever merges second takes the number of a new rehearsal |
+| `tests/sql/copy/run.sh`, line 23 | `MIN_CHECKS=9048` (SMF's) | `MIN_CHECKS=9300`, rehearsed on top of SMF |
 | `tests/sql/s85_diga1_digest_settings.test.sql`, D03 | `… 'public.jc_digest_code_ask()') is not null then 26 else 0 end)` | The same, plus `case when to_regprocedure('public.jc_digest_work_take()') is not null then 12 else 0 end`, and "DIG-b4's twelve" in the message |
 | The same file, D28 | `'jc_digest_code_take', 'jc_digest_code_done') then 'server'` | `'jc_digest_code_take', 'jc_digest_code_done', 'jc_digest_work_take', 'jc_digest_work_done', 'jc_digest_run_open', 'jc_digest_alarm', 'jc_digest_checked', 'jc_digest_unsubscribed', 'jc_digest_strangers') then 'server'` |
 | `tests/sql/s87_diga3_digest_stops.test.sql`, F21 and the check of `late2` | A contact's columns, without `seen_at` | With `seen_at`, empty. Nothing else changes |
@@ -14,11 +14,11 @@
 `00_grants`, `s86` and `s88`: no change needed, the rehearsal passes.
 
 ## 2. `docs/architecture.md`, after b4a's live steps
-**Line 7, `LAST VERIFIED`.** Put in front of "**Closeout DIG-b3, 2026-12-30":
-> **Closeout DIG-b4a, ⟨date⟩, only what its live apply re-read**: **⟨107⟩ migrations = ⟨107⟩ files**, live = the copy (⟨n⟩ items, ⟨n⟩ known differences, 0 unexplained), SQL suite **9215 checks** on the copy, service_role +⟨7⟩, signed in and anon unchanged, **20 cron jobs**. Before:
+**Line 7, `LAST VERIFIED`.** Put in front of "**Closeout SMF, 2026-12-31":
+> **Closeout DIG-b4a, ⟨date⟩, only what its live apply re-read**: **⟨108⟩ migrations = ⟨108⟩ files**, live = the copy (⟨n⟩ items, ⟨n⟩ known differences, 0 unexplained), SQL suite **9300 checks** on the copy, service_role +⟨7⟩, signed in and anon unchanged, **20 cron jobs**. Before:
 
-**Line 54, migrations.** Put in front of "**106 migrations applied = 106 files**", which becomes "**Before it, 106 = 106**":
-> **⟨107⟩ migrations applied = ⟨107⟩ files** (⟨date⟩: + `20261231110000 digb4_sender` (DIG-b4a), server key only: `jc_digest_work_take()`, `jc_digest_work_done(uuid)`, `jc_digest_run_open(bigint)`, `jc_digest_alarm(text)`, `jc_digest_checked(timestamptz, text[], int)`, `jc_digest_unsubscribed(text[])`, `jc_digest_strangers(text[])`; new columns on `jc_digest_watch` (lease, daily check, last refusal) and `jc_digest_contacts.seen_at`; three more kinds of alarm, `check`, `twice` and `strangers`; new bodies for `jc_private.digest_wake`, `digest_minute`, `digest_let_in`, `jc_digest_contacts_seen`, `jc_digest_refused` and `jc_digest_get` ("queued" also at 950 places); undo in `tests/sql/rollback/`).
+**Line 54, migrations.** Put in front of "**107 migrations applied = 107 files**", which becomes "**Before it, 107 = 107**":
+> **⟨108⟩ migrations applied = ⟨108⟩ files** (⟨date⟩: + `20261231110000 digb4_sender` (DIG-b4a), server key only: `jc_digest_work_take()`, `jc_digest_work_done(uuid)`, `jc_digest_run_open(bigint)`, `jc_digest_alarm(text)`, `jc_digest_checked(timestamptz, text[], int)`, `jc_digest_unsubscribed(text[])`, `jc_digest_strangers(text[])`; new columns on `jc_digest_watch` (lease, daily check, last refusal) and `jc_digest_contacts.seen_at`; three more kinds of alarm, `check`, `twice` and `strangers`; new bodies for `jc_private.digest_wake`, `digest_minute`, `digest_let_in`, `jc_digest_contacts_seen`, `jc_digest_refused` and `jc_digest_get` ("queued" also at 950 places); undo in `tests/sql/rollback/`).
 
 **Line 121, jobs.**
 - Before: `(calls the function only when a code is waiting and the key is in Vault)`
@@ -32,7 +32,7 @@
 - After b4a: `emails the 6-digit digest code (DIG-b3), deletes contacts at Resend and compares its list with ours once a day (DIG-b4a); the morning's run comes with DIG-b4b. One start at a time, by a lease of 3 minutes in the database. Same nonce gate as jc-push-send (job email_send). Reads Resend's key through jc_digest_key(); **until DIG-b5 there is no key in Vault, so nothing calls it and it can send nothing.** Logs no code, address or key.` Version ⟨2⟩, ⟨date⟩.
 - After b4b: `and the morning's run comes with DIG-b4b` becomes `and does the morning's run (DIG-b4b): lists, hand-over, last check, one send per language, emptying`. Version ⟨3⟩, ⟨date⟩.
 
-**Lines 169 and 170, tests.** `runs the 24 push sender tests` → 25 · `runs the 57 digest email tests` → 70 (again after b4b)
+**Lines 169 and 170, tests.** `runs the 24 push sender tests` → 26 (one is SMF's) · `runs the 57 digest email tests` → 70 (again after b4b)
 
 **Line 184, Vault.** Only once the key is there (b5): add `jc_resend_digest_key` (full access, read only by `jc-email-send`).
 

@@ -14,7 +14,7 @@ Contract: `docs/plans/DIG-b4-contract.md`. This is **b4a**, rows 25 and 26. b4b 
 | 7 | The next ordinary notification reads "sent" | row 26 |
 | 8 | The lines of `DIG-b4-shared-changes.md`, then the merge | |
 
-All commands run from the checkout of this branch, rebased on `main`. No other live apply at the same time: SMF (`20261231120000`) goes before or after, not in between. The coordinator does every step.
+All commands run from the checkout of this branch, which holds everything that is live. No other live apply at the same time. SMF (`20261231120000`) is live already; that its number is higher makes no difference to our scripts. The coordinator does every step.
 
 ```bash
 M=$PWD/supabase/commons/migrations/20261231110000_digb4_sender.sql
@@ -32,7 +32,7 @@ counts() { live "select (select count(*) from jc_communities where digest_on) co
 tests/sql/compare_live.sh --without $M     # must end in COMPARISON PASS
 counts                                     # keep the line
 ```
-**The five that matter:** 0 communities on, held by `by_hand`, 0 readers, 0 contacts, key 0. Also 0 runs, 20 jobs, 106 migrations, `called_last` empty. **Any of the five is different: stop.**
+**The five that matter:** 0 communities on, held by `by_hand`, 0 readers, 0 contacts, key 0. Also 0 runs, 20 jobs, 107 migrations, `called_last` empty. **Any of the five is different: stop.**
 
 **`untold` is more than 0: stop here.** The first look after step 2 would tell the owner with the new words, which is fine, but Zeeshan should hear it from us first. Tell them what the alarm says, then ask: mark it as read (**recommended**: `live "select jc_private.digest_alarms_read()"`), or let it come.
 
@@ -69,7 +69,7 @@ curl -sS -w ' %{http_code}\n' -X POST $F/jc-email-send     # {"error":"forbidden
 ## 5. After
 ```bash
 tests/sql/compare_live.sh                  # COMPARISON PASS
-counts                                     # as in step 1, but 107 migrations. Read it twice, a few minutes apart
+counts                                     # as in step 1, but 108 migrations. Read it twice, a few minutes apart
 gh workflow run commons-canary.yml && gh run list --workflow commons-canary.yml -L 1     # green
 ```
 Then Supabase's advisors: no new kind of warning.
