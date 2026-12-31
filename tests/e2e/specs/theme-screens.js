@@ -49,6 +49,13 @@ const cats = () => ({
     { id: "dddddddd-0000-4000-8000-000000000002", code: "C-002", name: null, sex: "unknown", life_stage: "kitten", coat: "Black",
       confirmed: false, story: null, status: "missing", ear_tip: "unclear", sterilised: "unknown", area: "Seef", photos: [] }] }),
 });
+// CC-9: a chipped cat, and a station with the longest reference Security could have (40 characters)
+const chipped = () => {
+  const r = T.catsMap(), cats = r.jc_cat_register().body, prog = r.jc_cat_programme().body;
+  return Object.assign(r, {
+    jc_cat_register: () => ok(Object.assign({}, cats, { can_edit: true, cats: cats.cats.map((c) => Object.assign({}, c, { chip: "chipped", chip_number: "985141000123456" })) })),
+    jc_cat_programme: () => ok(Object.assign({}, prog, { can_edit: true, stations: prog.stations.map((s, i) => Object.assign({}, s, { security_ref: i ? null : "GATE-HOUSE-NORTH-14/B-MARFAA-WEST-000001" })) })) });
+};
 const events = () => B.eventsBackend().rpc;
 const admin = () => Object.assign(events(), B.adminBackend({ scopes: ["community", "events"] }).rpc, config(["events"]));
 
@@ -216,6 +223,10 @@ const MORE = [
   ["pet-form", "pets/?tab=mine", true, "#ptAdd", () => B.petsBackend().rpc, press("#ptAdd"), true],
   ["cats-report", "cats/?report=1", true, "#rpNote", () => Object.assign(cats(), config(["cats"])), null, true],
   ["cats-add", "cats/", true, "#caAddCat", T.catsMap, press("#caAddCat"), true],
+  ["cats-chip", "cats/", true, "[data-cat]", chipped, toEnd("#caHealth", "[data-cat]"), true],                 // CC-9
+  ["cats-chip-edit", "cats/", true, "[data-cat]", chipped, toEnd("#caCChipNo", "[data-cat]", "#caEditCat"), true],
+  ["cats-security-ref", "cats/", true, "#caTab_stations", chipped, toEnd("[data-secref]", "#caTab_stations"), true],
+  ["cats-security-ref-edit", "cats/", true, "#caTab_stations", chipped, toEnd("#caSecRef", "#caTab_stations", "[data-edit]"), true],
   ["market-listing", "marketplace/?listing=" + mkId(1), true, "#mkWa", market(), null, true],
   ["market-post", "marketplace/", true, "#mkPost", market(), press("#mkPost"), true],
   ["market-empty", "marketplace/", true, "#view", market({ listings: [] })],
@@ -268,7 +279,7 @@ const MORE = [
   ["email", (lang) => "email/#" + "0".repeat(32) + "-weekly-" + lang + "-daily", false, "#emAsk", () => ({})],
   ["email-dead", "email/", false, "#emDead", () => ({})],
 ];
-const OWN_ME = /^(organizer|off-admin|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|cats-protocol|your-home|set-pin|invite-question|stay-in-the-loop|digest-loop|my-home-(account|full|no-pin))/;
+const OWN_ME = /^(organizer|off-admin|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|cats-chip|cats-security-ref|cats-protocol|your-home|set-pin|invite-question|stay-in-the-loop|digest-loop|my-home-(account|full|no-pin))/;
 
 // draw one row: the stubs, the language, signed in or not, then whatever it presses
 async function drawScreen(page, expect, stubBackend, row, { lang = "en", light = false } = {}) {
