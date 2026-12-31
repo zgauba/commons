@@ -2,6 +2,7 @@
 // By hand, from the Mac (Node), with the copy on the Mac mini; about a minute. Never CI, never live: it builds its own throwaway Postgres, as tests/sql/copy/run.sh does.
 //   node tests/sql/probes/digb4_morning.mjs            the morning, the day after, and stopped at every 7th call
 //   node tests/sql/probes/digb4_morning.mjs idle       row 22: what a minute with nothing to do costs, and one with many contacts waiting to be deleted
+// The last part is DIG-b5's (docs/plans/DIG-b5-gaps-contract.md row 6): a community switched off, or an account deleted, between the last check and Send, and while Resend is sending.
 // It keeps the pretend database of morning.mjs honest. Every person, address and title is made up.
 import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -108,6 +109,7 @@ await sql("update jc_digest_watch set checked_at = now()");           // the dai
 onRpc = () => {};
 let lose = "n8@home.test", die = 0, n = 0, dead = false, broken = null;   // broken(fn): the database gives no answer; "lost" = it did its work first. n8: the hand-over that is never answered
 
+let meanwhile = null;                                                 // meanwhile(call): something else happens just before it
 async function start() {
   // as every minute: the database looks whether there is something to do, and calls. No call: nothing to do
   await sql("update jc_digest_watch set woke_at = null; delete from net.http_request_queue; select jc_private.digest_watch(); select jc_private.digest_minute()");
@@ -115,9 +117,9 @@ async function start() {
   if (!nonce) return null;
   dead = false; let stop; const died = new Promise((r) => { stop = () => { dead = true; r(null); return new Promise(() => {}); }; });
   const count = () => { if (dead) return new Promise(() => {}); if (++n === die) return stop(); };
-  const db = { rpc: async (fn, a) => { order.push(fn); await count(); const bad = broken?.(fn); if (bad && bad !== "lost") return { error: { message: "x" }, data: null }; const r = await rpc(fn, a); if (bad) return { error: { message: "x" }, data: null }; if (fn === "jc_digest_run_give") for (const x of r.data?.readers ?? []) given.set(x.address, x); return r; } };
+  const db = { rpc: async (fn, a) => { order.push(fn); await count(); await meanwhile?.(fn); const bad = broken?.(fn); if (bad && bad !== "lost") return { error: { message: "x" }, data: null }; const r = await rpc(fn, a); if (bad) return { error: { message: "x" }, data: null }; if (fn === "jc_digest_run_give") for (const x of r.data?.readers ?? []) given.set(x.address, x); return r; } };
   const fetch = async (url, init) => {
-    const method = init.method ?? "GET", body = init.body && JSON.parse(init.body); allowed(method, url, init.body); order.push(method + " " + decodeURIComponent(url.slice(API.length)).replace(/\?.*/, "")); await count(); o.ms += 10;
+    const method = init.method ?? "GET", body = init.body && JSON.parse(init.body); allowed(method, url, init.body); order.push(method + " " + decodeURIComponent(url.slice(API.length)).replace(/\?.*/, "")); await count(); await meanwhile?.(order.at(-1)); o.ms += 10;
     const r = at.answer(method, url, init); if (body?.email === lose && lose) { lose = ""; throw new TypeError("lost"); } return r;
   };
   const r = await Promise.race([died, handle(new Request("https://x.test/", { method: "POST", headers: { "x-jc-cron": nonce } }), { db, fetch, now: () => o.ms, wait: async (ms) => { o.ms += ms; }, log: (x) => said.push(x) }, (d, key, s) => work(d, key, s, run))]);
@@ -186,6 +188,42 @@ for (const [i, how, mails] of [[1, null, 43], [3, (fn) => fn === "jc_digest_unsu
   assert.deepEqual(errors, [], name); assert.equal(await one("select checked_at > now() - interval '1 hour' from jc_digest_watch"), true, name + ": the daily check worked");
   assert.deepEqual([await on(), at.contacts.has("c-900" + i), await one(`select count(*) from jc_digest_contacts where contact_id in (${q(was)}, ${q("c-900" + i)})`), at.contacts.size], [0, false, 0, mails], name + ": after the daily check");
   console.log(`${name}: ${mails} emails; ${how ? "not passed on that morning, off after the daily check" : "off at once"}; contact and text gone`);
+}
+assert.deepEqual(errors, []);
+
+// ---------- DIG-b5 row 6: the two gaps ----------
+const readers = async (where) => (await one(`select coalesce(jsonb_agg(split_part(u.email, '@', 1) order by u.email), '[]') from jc_digest_prefs p join auth.users u on u.id = p.user_id where p.community_id ${where}`));
+const mailed = () => at.mails.map((m) => m.to.split("@")[0]).sort(), alarmed = () => one("select coalesce(jsonb_agg(what order by what), '[]') from jc_digest_alarms where what <> 'by_hand'"), lastRun = () => one("select jsonb_build_object('stage', stage, 'sent', sent, 'failed', failed) from jc_digest_runs where tz like '<s96>%' order by id desc limit 1");
+const onceAt = (call, what) => { let n = 0; meanwhile = async (is) => { if (is === call && !n++) await what(); }; };
+// another session, on the machine with the copy: it deletes an account and takes its time over it
+const socket = await sql("show unix_socket_directories");
+const deleting = async (i, seconds) => { await sql(`\\! /opt/homebrew/opt/postgresql@17/bin/psql -X -q -h ${socket} -U postgres -d postgres -c "begin" -c "delete from auth.users where id = '${U(i)}'" -c "select pg_sleep(${seconds})" -c "commit" >/dev/null 2>&1 &\nselect 1`); await new Promise((yes) => setTimeout(yes, 700)); };
+{
+  await fresh(); const all = await readers("like 'testville96%'"), b = await readers("= 'testville96b'"), was = () => one("select jsonb_agg(jsonb_build_array(user_id, daily_at, weekly_on) order by user_id) from jc_digest_prefs where community_id = 'testville96b'"), then = await was();
+  onceAt("POST /broadcasts", () => sql("update jc_communities set digest_on = false where id = 'testville96b'")); await morning(); meanwhile = null; sound("switched off before Send");
+  assert.ok(b.length > 10); assert.deepEqual(mailed(), all.filter((x) => !b.includes(x))); assert.deepEqual([await lastRun(), await alarmed(), await was()], [{ stage: "done", sent: all.length - b.length, failed: 0 }, [], then]);
+  console.log(`a community switched off after the last check, before Send: ${mailed().length} emails to the other one, 0 of ${b.length} to it, neither sent nor failed; its next digest covers this morning`);
+  await sql("update jc_communities set digest_on = true where id = 'testville96b'");
+}
+{
+  await fresh(); const all = await readers("like 'testville96%'"); at.stuck = true;
+  for (let i = 0; i < 5 && at.pressed.length < 2; i++) await start(); assert.equal(at.pressed.length, 2); const cancels = order.filter((x) => x.endsWith("/cancel")).length;
+  await start(); assert.equal(order.filter((x) => x.endsWith("/cancel")).length, cancels, "nothing has changed: it waits");
+  await sql("update jc_communities set digest_on = false where id = 'testville96b'"); await start(); at.stuck = false; await morning(); sound("switched off while sending");
+  assert.deepEqual([order.filter((x) => x.endsWith("/cancel")).length - cancels, await lastRun(), await alarmed()], [2, { stage: "done", sent: all.length, failed: 0 }, ["count"]]);
+  console.log(`a community switched off while Resend is sending: both languages cancelled, ${mailed().length} had gone, all ${all.length} recorded as "unknown", the owner told`);
+  await sql("update jc_communities set digest_on = true where id = 'testville96b'");
+}
+{
+  await fresh(); const all = await readers("like 'testville96%'"); let ms = 0;
+  meanwhile = async (is) => { if (is === "POST /broadcasts" && !ms) { ms = 1; await deleting(10, 2); ms = Date.now(); } if (is.endsWith("/send") && ms > 1) { ms = ms - Date.now(); } }; await morning(); meanwhile = null; sound("an account being deleted");
+  assert.ok(all.includes("n10")); assert.deepEqual(mailed(), all.filter((x) => x !== "n10")); assert.deepEqual([await lastRun(), await alarmed()], [{ stage: "done", sent: all.length - 1, failed: 0 }, []]); assert.ok(ms < -800, "it waited: " + -ms);
+  console.log(`an account whose deletion had begun, in another session, but wasn't finished: waited for, ${mailed().length} emails, none to it`);
+}
+{ // it takes longer than 3 seconds, twice: nothing is sent in that language rather than to somebody who is leaving
+  await fresh(); let n = 0; meanwhile = async (is) => { if (is === "POST /broadcasts" && !n++) await deleting(11, 9); }; await morning(); meanwhile = null; sound("a deletion that takes long");
+  assert.ok(!mailed().includes("n11")); assert.deepEqual([errors.length, errors.every((x) => x.startsWith("jc_digest_run_last") && x.includes("lock timeout")), (await lastRun()).stage, await alarmed()], [2, true, "done", ["count"]]); errors.length = 0;
+  console.log(`a deletion that takes 9 seconds: ${mailed().length} emails, none to it, the owner told`);
 }
 assert.deepEqual(errors, []);
 console.log(`stopped at ${played} different calls of ${total > 0 ? "a morning" : "?"}: at most one email each, recorded as sent = emails out, always emptied`);

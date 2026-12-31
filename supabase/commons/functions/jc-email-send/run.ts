@@ -5,6 +5,7 @@
 // The rules it must not break:
 //   - address, contact and text of a reader come from one row and go out in one piece of work (one())
 //   - Send is pressed once per language, only by the start that got the last check's yes (send()); a later start only looks (look())
+//   - Send is pressed only straight after Commons has said who may still get it, and the list at Resend holds exactly those (DIG-b5, docs/plans/DIG-b5-gaps-contract.md)
 //   - no call changes an address, writes "unsubscribed" or lifts a block
 //   - a run is finished only when no contact of its own can still hold text (emptying(), lost())
 // Never log an address, an id, the key, any text, or a reply's text: only the name of the step.
@@ -22,6 +23,7 @@ export const HAND_LAST_MS = 45000;               // no new batch after this
 export const CHECK_LAST_MS = 30000;              // no last check after this: the lists and Send must fit in the same start
 const COUNT_BY_MS = CHECK_LAST_MS - 2000;         // with somebody ready, the count of unknown contacts is over by then, or left off
 export const COUNT_MAX_MS = 3600000;              // the lists this old and still handing over: the count isn't waited for any more where it could cost the last check
+export const ROUNDS = 5;                         // how often readers may leave between the draft and Send before that language isn't sent
 export const SENDING_MAX_MS = 3600000;           // then it is cancelled
 // and when Resend won't cancel, or won't say: no longer waited for. Counted from the making of the lists, up to 3 hours before Send
 export const GIVE_UP_MS = 5 * 3600000;
@@ -30,7 +32,8 @@ const RECENT_MS = 4 * 3600000;                   // a run hands over between 9:0
 const LANGS: Lang[] = ["en", "ar"], HOWS = ["daily", "weekly"];
 
 interface Reader { id: string; address: string; contact: string | null; how: string; lang: string; day?: number | null; code: string; sections: Section[] | null }
-interface Open { stage: string; day: string; why: string | null; ready: Record<Lang, string[]>; to_delete: number }
+// off: languages in which a community with readers in "ready" has been switched off (DIG-b5)
+interface Open { stage: string; day: string; why: string | null; ready: Record<Lang, string[]>; off?: Lang[]; to_delete: number }
 type Lists = Record<Lang, string>;
 
 // ---------- a digest as the 31 values of a contact ----------
@@ -60,7 +63,7 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
   }
   const run = id, mark = "run " + run, resumed = w.run !== undefined;
   const state = async (): Promise<Open> => { const o = await t.ask("the run", "jc_digest_run_open", { p_run: run }) as Open | null; if (!o) throw new Stopped("the run"); return o; };
-  const stopped = (o: Open) => o.why !== null && o.why !== "late";       // 12:00 is the limit for the last check, not for what follows
+  const stopped = (o: { why: string | null }) => o.why !== null && o.why !== "late";       // 12:00 is the limit for the last check, not for what follows
   const told = new Set<string>();
   const alarm = async (what: string) => { if (!told.has(what)) { await t.ask("an alarm", "jc_digest_alarm", { p_what: what }); told.add(what); } };
   const result = async (lang: Lang | null, is: "sent" | "failed" | "unknown") => { for (const how of HOWS) await t.ask("a result", "jc_digest_run_result", { p_run: run, p_how: how, p_lang: lang, p_result: is }); };
@@ -176,8 +179,8 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
   async function soon(): Promise<number | null> {
     // time for two lists that aren't answered, and the last check after them
     const fits = () => t.since() + 2 * TIMEOUT_MS < CHECK_LAST_MS;
-    // the first try is made however late the start got here, for an hour: then every start has been late or has failed, and those who are ready wait no longer
-    if (!fits() && old()) return null;
+    // the first try is made however late the start got here. After an hour every start has been late or has failed: then only if the check still fits after a call that isn't answered
+    if (t.since() + TIMEOUT_MS >= CHECK_LAST_MS && old()) return null;
     for (let n = 0; n < TRIES && (!n || fits()); n++) try {
       if (n) await pause(deps)(1000);
       await values(true);
@@ -208,6 +211,38 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
     return false;
   }
 
+  // who may still get it, asked just before Send: Commons takes out whoever isn't wanted any more, whole communities too. null = held or off, nothing may go
+  async function last(lang: Lang): Promise<string[] | null> {
+    const x = await t.ask("the last look", "jc_digest_run_last", { p_run: run, p_lang: lang }) as { why: string | null; ready: string[] } | null;
+    if (!x || !Array.isArray(x.ready)) throw new Stopped("the last look");
+    return stopped(x) ? null : x.ready;
+  }
+  const same = (rows: Row[], ids: string[]) => { const is = new Set(rows.map((c) => String(c.id))), want = new Set(ids); return is.size === want.size && [...is].every((x) => want.has(x)); };      // sets: one named twice must not hide one missing
+
+  // one language: Send, only when Commons has just named exactly those who are on the list. false = held or off, the other one mustn't go either
+  async function press(lang: Lang, o: Open, list: string, on: (l: string) => Promise<Row[]>): Promise<boolean> {
+    let now = await last(lang);
+    if (!now?.length) return !!now;                                      // [] = all of them have left: nothing to send
+    const l = layout(lang, o.day);
+    const b = await t.resend("the send", "POST", "/broadcasts", { name: runName(run, lang), segment_id: list, from: FROM, reply_to: REPLY_TO, subject: "{{{contact.jc_subject}}}", html: l.html, text: l.text }, "not done");
+    if (!ok(b) || typeof b?.body?.id !== "string") return true;          // the next start looks for it: a draft is deleted, never sent
+    const draft = "/broadcasts/" + encodeURIComponent(b.body.id);
+    let there = o.ready[lang], fits = false;                             // there: who is on the list at Resend
+    for (let n = 0; n <= ROUNDS; n++) {
+      now = await last(lang);
+      if (!now?.length) break;
+      const may = new Set(now), left = there.filter((x) => !may.has(x));
+      fits = !left.length && may.size === there.length;
+      if (fits || n === ROUNDS) break;
+      await lanes(left, async (x) => { await t.resend("the lists", "DELETE", `/contacts/${encodeURIComponent(x)}/segments/${encodeURIComponent(list)}`); });
+      if (!same(await on(list), now)) break;
+      there = now;
+    }
+    if (fits) await t.resend("the send", "POST", draft + "/send", {}, "once");
+    else await t.resend("the send", "DELETE", draft);                    // with readers still ready the next start calls it failed, and tells the owner
+    return !!now;
+  }
+
   // ---------- steps 6 and 7: right after the last check's yes, in the same start ----------
   async function send() {
     const o = await state(), none = async () => { await alarm("count"); await result(null, "failed"); };
@@ -216,18 +251,9 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
     for (const lang of LANGS) for (const c of await on(to[lang]!)) if (!o.ready[lang].includes(String(c.id)))
       await t.resend("the lists", "DELETE", `/contacts/${encodeURIComponent(String(c.id))}/segments/${encodeURIComponent(to[lang]!)}`);
     // read again: id by id, because one too many and one missing make the right number
-    for (const lang of LANGS) {
-      const is = new Set((await on(to[lang]!)).map((c) => String(c.id))), want = new Set(o.ready[lang]);       // sets: one named twice must not hide one missing
-      if (is.size !== want.size || [...is].some((x) => !want.has(x))) return await none();
-    }
-    for (const lang of LANGS) if (o.ready[lang].length) {
-      const l = layout(lang, o.day);
-      const b = await t.resend("the send", "POST", "/broadcasts", { name: runName(run, lang), segment_id: to[lang], from: FROM, reply_to: REPLY_TO, subject: "{{{contact.jc_subject}}}", html: l.html, text: l.text }, "not done");
-      if (!ok(b) || typeof b?.body?.id !== "string") continue;           // the next start looks for it: a draft is deleted, never sent
-      const draft = "/broadcasts/" + encodeURIComponent(b.body.id);
-      if (stopped(await state())) { await t.resend("the send", "DELETE", draft); return; }
-      await t.resend("the send", "POST", draft + "/send", {}, "once");
-    }
+    for (const lang of LANGS) if (!same(await on(to[lang]!), o.ready[lang])) return await none();
+    // a language that breaks off doesn't take the other one with it. Its draft, if there is one, is the next start's to delete
+    for (const lang of LANGS) if (o.ready[lang].length) try { if (!await press(lang, o, to[lang]!, on)) return; } catch (e) { if (!(e instanceof Stopped)) throw e; t.log("jc-email-send: stopped at " + e.step); }
     // what became of it is the next start's to find out: right after Send, a Broadcast could still read "draft"
   }
 
@@ -236,11 +262,13 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
     let rows: Row[] | null = null, waits = false;
     try { rows = await t.all("the sends", "/broadcasts"); } catch (e) { if (!(e instanceof Stopped) || !await enough(o)) throw e; }
     for (const lang of LANGS) if (o.ready[lang].length) {
-      let is = rows && await became(rows.filter((x) => x.name === runName(run, lang)), stopped(o));
+      const off = !!o.off?.includes(lang);                               // one Broadcast for all: it can only be cancelled for the other communities' readers too
+      let is = rows && await became(rows.filter((x) => x.name === runName(run, lang)), stopped(o) || off);
+      if (is === "unknown" && off && !stopped(o)) await alarm("count");
       if (!is && await enough(o)) { await alarm("count"); is = "unknown"; }
       if (is === "failed" && !stopped(o)) await alarm("count");          // before the result: afterwards nobody looks again
       if (is) { did[is] = (did[is] ?? 0) + o.ready[lang].length; await result(lang, is); } else waits = true;
-    }
+    } else for (const b of rows ?? []) if (b.name === runName(run, lang) && b.status === "draft") await t.resend("the sends", "DELETE", "/broadcasts/" + encodeURIComponent(String(b.id)));      // everybody had left, and the start broke off
     return !waits;
   }
   // waited long enough for an answer: readers' text can't stay at Resend without end

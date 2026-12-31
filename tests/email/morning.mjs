@@ -84,15 +84,19 @@ export function resend(o) {
 /* ---------- readers ---------- */
 const uid = (i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
 export const person = (i, more = {}) => ({ id: uid(i), address: `n${i}@home.test`, how: i % 3 ? "daily" : "weekly", lang: i % 4 ? "en" : "ar", code: String(i).padStart(32, "a"), on: true, contact: null,
-  sections: [{ key: "marketplace", lines: Array.from({ length: 1 + (i % 5) }, (_, k) => ({ kind: "market_ended", ref: uid(1000 + i * 10 + k), title_en: `Lamp ${i}-${k} of nobody` })), more: i % 7 }], ...more });
+  comm: "a", sections: [{ key: "marketplace", lines: Array.from({ length: 1 + (i % 5) }, (_, k) => ({ kind: "market_ended", ref: uid(1000 + i * 10 + k), title_en: `Lamp ${i}-${k} of nobody` })), more: i % 7 }], ...more });
 export const people = (n, more = () => ({})) => Array.from({ length: n }, (_, i) => person(i + 1, more(i + 1)));
 const given = (p) => ({ address: p.address, how: p.how, lang: p.lang, code: p.code, sections: p.sections, ...(p.how === "weekly" && { day: 2 }) });
 export const digestOf = (p) => valuesOf(build(given(p)));
 
 /* ---------- Commons, by the rules of the SQL ---------- */
 export function commons(o, list) {
-  const D = { people: new Map(list.map((p) => [p.id, p])), contacts: new Map(), run: null, ran: 0, held: null, off: false, late: false, lease: null, until: 0, alarms: [], refused: [], recorded: new Map(), marked: [], due: true, wishes: [], codes: [], check: false, nextRun: 12 };
-  const wanted = (k) => { const p = D.people.get(k.user); return !!p?.on && !D.off && !k.old; }, why = () => (D.held ? "held" : D.off ? "off" : D.late ? "late" : null), still = (r) => { const p = D.people.get(r.user); return !!p?.on && !D.off; };
+  const D = { people: new Map(list.map((p) => [p.id, p])), contacts: new Map(), run: null, ran: 0, held: null, off: false, out: new Set(), late: false, lease: null, until: 0, alarms: [], refused: [], recorded: new Map(), marked: [], due: true, wishes: [], codes: [], check: false, nextRun: 12 };
+  // D.out: communities switched off, each person's is .comm. D.off: all of them
+  const comms = new Set(list.map((p) => p.comm)), onNow = (p) => !!p?.on && !p.paused && !D.off && !D.out.has(p.comm), allOff = () => D.off || [...comms].every((c) => D.out.has(c));
+  const wanted = (k) => onNow(D.people.get(k.user)) && !k.old, why = () => (D.held ? "held" : allOff() ? "off" : D.late ? "late" : null), still = (r) => { const p = D.people.get(r.user); return onNow(p) && p.how === r.how; };
+  // the account is gone, and with it the settings and the link to the contact
+  D.gone = (id) => { D.people.delete(id); for (const k of D.contacts.values()) if (k.user === id) { k.user = null; k.waiting ??= o.clock(); } };
   const note = (r, what) => { assert.ok(!D.recorded.has(r.user) || D.recorded.get(r.user) === what, "recorded twice"); if (r.user) D.recorded.set(r.user, what); };
   const known = (user) => [...D.contacts.values()].find((k) => k.user === user && wanted(k)), waits = (k) => { if (!wanted(k)) k.waiting ??= o.clock(); else k.waiting = null; return !wanted(k); };
   // jc_private.digest_unsubscribe: only through a contact Commons has for somebody, made since they confirmed. An id it doesn't know does nothing, and says 0
@@ -114,15 +118,15 @@ export function commons(o, list) {
     jc_digest_run_start: () => {
       if (open()) return { run: null, why: "not_finished", open: D.run.id, stage: D.run.stage };
       if (why() || D.ran) return { run: null, why: why() ?? "already" };
-      const rows = [...D.people.values()].filter((p) => p.on);
+      const rows = [...D.people.values()].filter(onNow);
       if (!rows.length) return { run: null, why: "nobody" };
-      D.ran++; D.run = { id: D.nextRun, stage: "handing", started: o.clock(), readers: rows.map((p, i) => ({ id: "r-" + (i + 1), user: p.id, contact: known(p.id)?.id ?? null, how: p.how, lang: p.lang, state: "waiting", holds: false, unanswered: false, tried: null, given: false })) };
+      D.ran++; D.run = { id: D.nextRun, stage: "handing", started: o.clock(), readers: rows.map((p, i) => ({ id: "r-" + (i + 1), user: p.id, contact: known(p.id)?.id ?? null, how: p.how, lang: p.lang, comm: p.comm, state: "waiting", holds: false, unanswered: false, tried: null, given: false })) };
       return { run: D.run.id, readers: rows.length };
     },
     jc_digest_run_open: ({ p_run }) => {
       const r = D.run; assert.equal(p_run, r.id);
       const ready = (l) => r.readers.filter((q) => q.state === "ready" && q.lang === l).map((q) => q.contact).sort();
-      return { stage: r.stage, day: DAY, why: why(), ready: { en: ready("en"), ar: ready("ar") }, to_delete: [...D.contacts.values()].filter((k) => Math.max(k.waiting ?? 0, k.seen) >= r.started && !wanted(k)).length };
+      return { stage: r.stage, day: DAY, why: why(), ready: { en: ready("en"), ar: ready("ar") }, off: ["en", "ar"].filter((l) => r.readers.some((q) => q.state === "ready" && q.lang === l && (D.off || D.out.has(q.comm)))), to_delete: [...D.contacts.values()].filter((k) => Math.max(k.waiting ?? 0, k.seen) >= r.started && !wanted(k)).length };
     },
     jc_digest_run_give: ({ p_run, p_limit }) => {
       const r = open(p_run); if (r?.stage !== "handing") return { readers: [], left: 0, why: "stage" };
@@ -160,6 +164,16 @@ export function commons(o, list) {
       for (const q of r.readers) if (["waiting", "given"].includes(q.state) || (q.state === "ready" && !go)) { q.state = "over"; note(q, "failed"); }
       r.stage = go ? "sending" : "emptying"; D.checked = (D.checked ?? 0) + (go ? 1 : 0);
       return { go, readers: go ? ready.length : 0, out: [], unanswered: [], ...(!go && { why: why() ?? "nobody" }) };
+    },
+    // DIG-b5: right before Send. Whoever isn't wanted any more is out, neither sent nor failed
+    jc_digest_run_last: ({ p_run, p_lang }) => {
+      assert.ok(["en", "ar"].includes(p_lang));
+      const r = open(p_run); if (r?.stage !== "sending") return { why: "stage", ready: [] };
+      if (["held", "off"].includes(why())) return { why: why(), ready: [] };
+      const mine = () => r.readers.filter((q) => q.state === "ready" && q.lang === p_lang);
+      for (const q of mine()) if (!still(q) || !(D.contacts.has(q.contact) && D.contacts.get(q.contact).user === q.user && wanted(D.contacts.get(q.contact)))) q.state = "over";
+      if (!r.readers.some((q) => q.state === "ready")) r.stage = "emptying";
+      return { why: why(), ready: mine().map((q) => q.contact).sort() };
     },
     jc_digest_run_result: ({ p_run, p_how, p_lang, p_result }) => {
       const r = open(p_run); if (r?.stage !== "sending") return 0;

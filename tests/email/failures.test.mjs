@@ -5,6 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { digestOf, hasText, json, morning, no, people, person, T0 } from "./morning.mjs";
 import { runName } from "../../supabase/commons/functions/jc-email-send/contacts.ts";
+import { when } from "../../supabase/commons/functions/jc-email-send/resend.ts";
 
 const HOUR = 3600000, MINUTE = 60000;
 const names = (w) => w.mails().sort(), texts = (w) => [...w.at.contacts.values()].filter(hasText).length, results = (w) => [...new Set(w.db.recorded.values())];
@@ -239,4 +240,58 @@ test("round 3: a list of contacts of many slow pages doesn't use up the time of 
     const w = await pages(page, delay); await w.start(); assert.equal(w.at.pressed.length, 2, `${page}, ${delay}`);
     w.at.tick(); w.clock += MINUTE; await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 100, ["count"]], `${page}, ${delay}`);
   }
+});
+
+// ---------- DIG-b5, docs/plans/DIG-b5-gaps-contract.md rows 4, 5 and 8 ----------
+const two = (n, more) => morning(people(n, more ?? ((i) => ({ comm: i % 3 ? "a" : "b" }))));
+const offAt = (w, fn = "POST /broadcasts") => { let n = 0; w.before = (is) => { if (is === fn && !n++) w.db.out.add("b"); }; };
+
+test("b5 row 4: readers left before Send, and something fails: that language isn't sent, its draft is gone, and the owner is told", async () => {
+  const inList = /^DELETE \/contacts\/[^/]+\/segments/;
+  let armed = false; const after = (w) => { const b = w.before; armed = false; w.before = (is) => { b(is); if (is === "POST /broadcasts") armed = true; }; };
+  for (const [name, web] of Object.entries({
+    "can't be taken off": (is) => (inList.test(is) ? no(500, "") : undefined), "Resend says yes and does nothing": (is) => (inList.test(is) ? json(200, { deleted: true }) : undefined),
+    "the list can't be read": (is) => (armed && /^GET \/segments\/.*contacts$/.test(is) ? no(500, "") : undefined), "half a list": (is) => (armed && /^GET \/segments\/.*contacts$/.test(is) ? json(200, { data: [{ id: "c-1" }], has_more: false }) : undefined),
+  })) {
+    const w = two(12, (i) => ({ lang: "en", comm: i % 3 ? "a" : "b" })); offAt(w); after(w); w.web = web; await w.start(); assert.deepEqual(w.at.pressed, [], name); w.web = null; w.clock += MINUTE; await played(w);
+    assert.deepEqual([w.mails(), results(w), w.db.recorded.size, w.db.alarms, w.at.sends.size, w.db.stage()], [[], ["failed"], 8, ["count"], 0, "done"], name);
+  }
+  for (const [name, answer] of Object.entries({ "no answer, or a database without the function": () => { throw new Error("no"); }, nothing: () => null, "no list": () => ({ why: null }) })) {
+    const w = two(12), rpc = w.db.rpc; w.db.rpc = (f, a) => (f === "jc_digest_run_last" ? answer() : rpc(f, a)); await played(w);
+    assert.deepEqual([w.at.pressed, w.mails(), results(w), w.db.alarms, w.db.stage()], [[], [], ["failed"], ["count"], "done"], name);
+  }
+});
+
+test("b5 row 4: one language breaks off at the last question: the other one goes all the same", async () => {
+  for (const from of [1, 2]) {      // before the English draft, and after it
+    const w = morning(people(12)); failing(w, "jc_digest_run_last", (n) => n === from || n === from + 1); await played(w);
+    assert.deepEqual([w.at.pressed, w.mails().length, w.people.map((p) => w.db.recorded.get(p.id)).join(), w.db.alarms, w.at.sends.size, w.db.stage()], [[runName(12, "ar")], 3, w.people.map((p) => (p.lang === "ar" ? "sent" : "failed")).join(), ["count"], 1, "done"], "from " + from);
+  }
+});
+
+test("b5 row 4: readers who keep leaving: five rounds, then that language isn't sent", async () => {
+  for (const [leave, mails] of [[5, 15], [6, 0]]) {
+    const w = morning(people(20, () => ({ lang: "en" }))); let n = -1, gone = 0;      // one at each question after the draft
+    w.before = (is) => { if (is === "POST /broadcasts") n = 0; if (is === "jc_digest_run_last" && n >= 0 && gone < leave) w.db.gone(w.people[gone++].id); };
+    await played(w); assert.deepEqual([w.mails().length, w.at.pressed.length, w.db.alarms, w.at.sends.size, w.db.stage()], [mails, mails ? 1 : 0, mails ? [] : ["count"], mails ? 1 : 0, "done"], `${leave} leave`);
+  }
+});
+
+test("b5 row 4: 200 readers switched off fit into one start; with more than fit, nobody gets that language's email, never the wrong people", async () => {
+  for (const [n, off, mails] of [[400, 200, 200], [900, 700, 0]]) {
+    const w = morning(people(n, (i) => ({ lang: "en", comm: i <= off ? "b" : "a" }))); offAt(w);
+    for (let i = 0; i < 20 && w.db.stage() !== "sending" && w.db.stage() !== "done"; i++) { w.step = 10; if (w.db.run?.readers.every((r) => r.state !== "waiting")) w.step = 250; const b = w.before; w.before = (is) => { b(is); if (is === "POST /broadcasts") w.step = 250; }; await w.start(); w.before = b; w.at.tick(); w.clock += MINUTE; }
+    w.step = 10; await played(w, 60); assert.deepEqual([w.mails().length, w.mails().filter((x) => Number(x.match(/\d+/)[0]) <= off), w.db.recorded.size, w.db.alarms, w.db.stage()], [mails, [], n - off, mails ? [] : ["count"], "done"], `${off} of ${n}`);
+  }
+});
+
+test("b5 row 5: a run over an hour old, a start 14 to 22 seconds late: it counts, and nobody is given up", async () => {
+  for (const ms of [14000, 15000, 21000]) {
+    const w = await late(230, ms); w.clock += 69 * MINUTE; assert.equal(w.db.run.readers.filter((r) => r.state === "ready").length, 100); await played(w);
+    assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 230, []], `${ms} ms`);
+  }
+});
+
+test("b5 row 8: a date as Resend's page shows it is read; a missing one is no date", () => {
+  assert.equal(when("2026-10-06 22:59:55.977+00"), Date.UTC(2026, 9, 6, 22, 59, 55, 977)); assert.ok(Number.isNaN(when(undefined)));
 });

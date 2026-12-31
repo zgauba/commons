@@ -196,7 +196,7 @@ const ALARMS = {   // what → [item, EN, AR], after "The digest needs a look: "
   no_run: [{}, "readers were due this morning and nothing was sent", "كان هناك قراء بانتظار البريد هذا الصباح ولم يُرسل شيء"],
   run: [{}, "a morning's run isn't finished", "لم يكتمل إرسال أحد الصباحات"],
   twice: [{}, "a morning's email may have gone out twice", "ربما أُرسل بريد أحد الصباحات مرتين"],
-  count: [{}, "the lists didn't match, nothing was sent", "لم تتطابق القوائم، ولم يُرسل شيء"],
+  count: [{}, "some of a morning's emails may not have gone out", "ربما لم تُرسل بعض رسائل أحد الصباحات"],
   strangers: [{}, "Resend has many contacts we don't know, none was deleted", "لدى Resend جهات اتصال كثيرة لا نعرفها، ولم يُحذف أي منها"],
   ids: [{}, "Resend gave an id we can't read", "أرسل Resend معرّفاً لا يمكننا قراءته"],
   webhook: [{}, "Resend's messages are switched off", "رسائل Resend إلينا متوقفة"],
