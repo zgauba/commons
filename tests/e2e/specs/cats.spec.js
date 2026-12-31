@@ -858,8 +858,11 @@ test("a coordinator edits a station: its people pre-chosen, earlier locations li
   await expect(page.locator("#caSecRef")).toHaveValue("SEC-14");           // CC-9: another change keeps it
   const wide = page.viewportSize();                                        // the longest one shows in full on the smallest phone
   await page.setViewportSize({ width: 320, height: 640 });
-  await page.locator("#caSecRef").fill("GATE-HOUSE-NORTH-14/B-MARFAA-WEST-000001");
-  expect(await page.locator("#caSecRef").evaluate((x) => [x.scrollWidth <= x.clientWidth, x.scrollHeight <= x.clientHeight])).toEqual([true, true]);
+  for (const size of ["", "26px"]) {                                       // and with letters so large that two lines aren't enough
+    await page.locator("#caSecRef").evaluate((x, z) => { x.style.fontSize = z; }, size);
+    await page.locator("#caSecRef").fill("GATE-HOUSE-NORTH-14/B-MARFAA-WEST-000001");
+    expect(await page.locator("#caSecRef").evaluate((x) => [x.scrollWidth <= x.clientWidth, x.scrollHeight <= x.clientHeight]), size).toEqual([true, true]);
+  }
   await page.locator("#caSecRef").fill("SEC-14"); await page.setViewportSize(wide);
   await page.locator(`[data-person="${CORA}"]`).selectOption("lead");
   await page.locator("#caSave").click();

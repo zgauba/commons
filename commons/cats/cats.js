@@ -322,7 +322,9 @@ var VIEWS = {
       '</form>';
     el("caLandmark").value = s.landmark; el("caLandmark").addEventListener("input", function(){ s.landmark = el("caLandmark").value; });
     el("caNotes").value = s.notes; el("caNotes").addEventListener("input", function(){ s.notes = el("caNotes").value; });
-    el("caSecRef").value = s.security_ref; el("caSecRef").addEventListener("input", function(){ s.security_ref = el("caSecRef").value.replace(/\s+/g, " "); });
+    function secFits(){ var x = el("caSecRef"); if (x.scrollHeight > x.clientHeight) x.style.height = (x.scrollHeight + x.offsetHeight - x.clientHeight) + "px"; }   /* wider letters need a third line */
+    el("caSecRef").value = s.security_ref; secFits();
+    el("caSecRef").addEventListener("input", function(){ s.security_ref = el("caSecRef").value.replace(/\s+/g, " "); secFits(); });
     el("caSecRef").addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); el("caForm").requestSubmit(); } });   /* one line, as the fields around it: Enter saves */
     el("caArea").addEventListener("change", function(){ s.area_id = el("caArea").value; });
     each('input[name="caVis"]', function(b){ s.private = b.value === "private"; }, "change");
