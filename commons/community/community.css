@@ -5,3 +5,21 @@
 /* PN: the answer in the parcel window keeps clear of the Close button */
 #cmParcel .msg{margin-top:12px}
 #cmParcelWaHelp{margin-top:8px}
+/* CMP-b: places. The row over the map (chips and Filters), the windows' rows, a card's pin beside its name */
+#cmChips:empty, #cmPlErrs:empty{display:none}
+.cmgroups{display:flex; flex-direction:column}
+.cmgroups label.check{align-items:center; gap:10px; min-height:44px}
+.cmgroups .n{margin-inline-start:auto; color:var(--jc-muted); font-weight:600}
+.cmkey{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; font-size:14px}
+.cmkey li{display:flex; align-items:center; gap:10px; min-width:0}
+.cmkey.two{display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px 12px}
+.legend > .help{margin:10px 0 0}
+.plpin.home .pin{width:22px; height:22px; margin:auto; border-width:3px}
+.plhead{display:flex; align-items:flex-start; gap:10px; min-width:0}
+.plhead > div{min-width:0; overflow-wrap:anywhere}
+.plhead bdi{white-space:nowrap}
+.bklist .meta.note{white-space:pre-wrap; overflow-wrap:anywhere}
+/* Leaflet sets a popup's text to the left and its × to the right, in Arabic too */
+html[dir="rtl"] #cmMap .leaflet-popup-content-wrapper{text-align:right}
+html[dir="rtl"] #cmMap .leaflet-popup-close-button{right:auto; left:0}
+.cmgroups label.check:last-child{margin-top:6px; padding-top:10px; border-top:1px solid var(--jc-line)}

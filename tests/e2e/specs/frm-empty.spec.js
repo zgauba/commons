@@ -63,6 +63,7 @@ const STATES = [
   { n: 12, name: "community-info", url: "community/", tabBtn: "#cmTab_info", rpc: () => communityBackend({ pages: [] }).rpc, id: "cmInfoEmpty",
     key: "frm_cm_info", b: "fbr_cm_suggest", named: "#cmSuggest",
     tap: async (page) => { await page.locator("#cmSuggest").click(); await expect(page.locator("#fbReason")).toHaveValue("info_suggest"); } },
+  { n: 15, name: "community-places", url: "community/", tabBtn: "#cmTab_places", rpc: () => communityBackend({ courts: [] }).rpc, id: "cmPlEmpty", key: "frm_cm_places" },   // CMP-b
   { n: 14, name: "cats-protocols", url: "cats/", tabBtn: "#caTab_protocols", rpc: () => Object.assign({}, CATS_EMPTY, protocolsRpc([], { pages: [] }).rpc), id: "caProNone",
     key: "frm_ca_protocols" },                                                                                  // CC-8c
   { n: 13, name: "cats-cats", url: "cats/", rpc: () => CATS_EMPTY, id: "caCatsNone", key: "frm_ca_cats", b: "ca_rp_cta", named: "#rpOpen",

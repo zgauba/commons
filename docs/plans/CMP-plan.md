@@ -1,302 +1,224 @@
-# CMP — The Community map shows places, not just homes (plan)
+# CMP: The Community map shows places, not just homes (plan)
 
-**Help and Privacy Policy lines below wait for launch** (Zeeshan 2026-12-29): `LAUNCH-legal-help.md`.
+Status: planned 2026-12-20; **refreshed 2026-12-31** for parts b, c and d. Part a (the database, migration
+`20261221130000`) has been live since 2026-12-21. Nothing in b, c or d is built.
+Contracts: `CMP-b-contract.md`, `CMP-c-contract.md`, `CMP-d-contract.md` (one per part). `CMP-contract.md` keeps part a's record.
+Zeeshan's words: `ROADMAP.md`, entries **CIN** and **CMP**, 2026-12-20 to 2026-12-29.
+Mockup: claude.ai artifact `5kNmoCoTP79WTnqH69fqC2`. It predates the rebrand and light mode: its layout and wording guide the
+build, its colours don't, and its "You can report this place again in 30 days" line is withdrawn.
+Real place data stays outside this repository. Every fixture, test and picture uses made-up places marked "(sample)".
 
-Status: planned 2026-12-20 (`/plan-change`, lane CMP). Contract: `docs/plans/CMP-contract.md`.
-Source of Zeeshan's words: `docs/plans/ROADMAP.md` R7, entries **CIN** ("Community Info" module dropped, one map) and
-**CMP** (as of `main` ea84a89). Mockup: claude.ai artifact `5kNmoCoTP79WTnqH69fqC2` ("The Community: one map, homes and
-places", Arabic, Map Labels, Places to Check). The research brief and the real list of places live in Claude.ai and
-are **never** committed here: every fixture, test and screenshot uses placeholder names.
+## 0. What changed since 2026-12-20
 
-## 0. Scope, tier, manifest
+| Then | Now | Whose decision |
+|---|---|---|
+| A court or pitch had no Report Status (old call C9) | Every place can be reported, courts included | Zeeshan 2026-12-29: "All places should be reportable by residents... if it's marked open on the app but isn't in reality, the residents should be able to report it... and vice versa for places not open yet" |
+| One report per home per place every 30 days | **No such limit.** A home's latest answer counts; a change still needs two homes | Zeeshan 2026-12-29: "I do not agree with one report per place every 30 days ... we should not have that type of limit" |
+| Six choices | Seventh choice "Not open yet", only on a place marked Open. Two homes → Not confirmed, and into Places to Check | Claude (the need is Zeeshan's, above; ROADMAP marks the choice as proposed) |
+| Part c listed app work only | c needs its own small migration (section 4) | Follows from the three rows above |
+| Courts come from Bookings | Confirmed: added once, in Bookings, shown in both | Zeeshan 2026-12-29: "we should not exclude them... yes they will show in Bookings but they should also show in the community" |
+| "Book This Court" on every court | Only on a bookable one. A walk-on court says so and has no button: its Bookings link ends in an error message today. Jubail's own three courts will all be bookable (Zeeshan 2026-12-31: "Make all three bookable"); the app still handles walk-on courts for other communities | Claude (checked in `bookings.js`) |
+| Unconfirmed places were an admin's judgement | Anything not confirmable is Not confirmed and waits for residents | Zeeshan 2026-12-29: "anything that isnt confirmable via Google Maps should be marked as unconfirmed and should wait for resident feedback via the app" |
+| Nothing said about where pins come from | Never from Google. OpenStreetMap, a resident's Drop a Pin, or Zeeshan; OpenStreetMap is credited where used | ROADMAP, 2026-12-29 |
+| Help and Privacy pages changed with each part | Not edited. Lines go into `LAUNCH-legal-help.md` | Zeeshan 2026-12-29: "Let's wait on privacy policy, terms, and help updates until the last thing before launch" |
+| Dark mode only | Light and dark; pins keep their dark-mode colours on the map in both (LGT-b) | Existing rule |
+| Kind icons in the app's dots style | Solid shapes from Mapbox's Maki set: dots can't be told apart at 18 px | Claude; Zeeshan accepts or refuses in b's pictures |
+| New strings pack `cmp.js` | `strings/r6.js`, which is The Community's pack and is already on every page. A new pack would mean editing 29 pages, Help and legal among them | Claude |
+| Views registered in `admin.js`; tile rules in the page | Views are in `admin/views.js`; the security headers are in `commons/_headers` and already allow both tile sources | Checked in the code |
+| "Coming Soon (n)" fold is new | `jcFoldHtml` (`blocks.js`) exists: reuse | Checked in the code |
 
-- **Tier: Cross-layer** (new tables + RPCs, a replaced live body, the resident map, Organizer Tools, Help, the Privacy
-  Policy). Full protocol.
-- **Manifest:** `LAST VERIFIED: 2026-12-20` (fresh). The `[live]` database layer is touched, so it was re-queried
-  2026-12-20: 65 `jc_` tables, RLS on all, 0 policies, 81 migration rows (last `20261219210000`), no `place` table and
-  no `place` function except `jc_cat_places` (Cats, unrelated). `jc_facilities` has `kind, name_en, name_ar, lat, lng,
-  status, village_key`; `jc_facilities_list()` returns published courts with their pins (needs `bookings` on);
-  `jc_config_get` returns `modules` whole (so a `modules.community.homes` flag reaches every page without a new read);
-  `jc_assert_admin(p_scope text)`. Matches the manifest; no manifest edit needed.
+Still as decided on 2026-12-20: one map with tabs Map · Homes · Places · Info; chips and Filters; the key in Map Labels, never
+under the map; four statuses; Coming soon hidden unless switched on; two homes; never changed by age alone; a resident's pin is
+only a suggestion; counts and dates, never who; "Show homes" switch; one admin role.
 
-## 1. What Zeeshan decided (2026-12-20) and the calls made here
+## 1. Decisions
 
-Decided by Zeeshan (ROADMAP CMP / CIN): one map in The Community, tabs **Map · Homes · Places · Info**; courts and
-pitches come from Bookings (nothing typed twice, tapping opens booking); everything else is a new places list typed or
-imported by The Community's admins (name EN + AR, kind, short note, same pin picker as homes); an own coloured pin per
-kind **group** (8 groups) with an icon per kind, colour never the only signal; the key in the existing **Map Labels**
-window, never under the map; quick chips Homes · Places · Coming Soon + a **Filters** button with a count of what's off
-(8 groups + Open only), defaults homes on / all groups on / Coming Soon off, remembered on the phone; one search for
-house numbers and place names; Directions like homes; four statuses Open · Not confirmed · Coming soon (hidden unless
-switched on) · Closed for now; **Report Status** with six choices and the stated rules; one report per home per place
-every 30 days; counts and dates on the card, never who; places with no pin listed with "Know where it is? Drop a Pin";
-a resident's pin is only ever a suggestion; admin-only source / evidence / checked-on; developer "Now Open" listings
-start Not confirmed; CSV / GeoJSON import that goes straight from the admin's device to the database; "Show homes"
-switch in Organizer Tools; one admin role (The Community); Help → The Community updated; Privacy Policy line.
+**Zeeshan's** (besides section 0):
+- 2026-12-20: "we need to show the courts, pitches, playgrounds, bus stops, community centers, etc.... and each should have its own colored pin..."
+- 2026-12-20: "we only need 1 map... not two... The Community should be the map with more robust filtering mechanisms...."
+- 2026-12-20: "I think we need a Report Status or something like that where residents can report a place closed, temporarily closed, never opened, wrong place, or wrong pin...."
+- 2026-12-20, question box: "2 homes (Recommended)", "Never from age (Recommended)". Two "Temporarily closed" act at once: "Yes". Coming soon hidden by default: "Yes".
+- 2026-12-21: two homes' "It's open" on a Coming soon place make it Open: "Yes for CMP".
 
-"Recommended, awaiting his OK" in the ROADMAP (two homes' "open" → Open; no automatic downgrade; 6-month "Still open?")
-is built as recommended; the mockup he reviewed shows exactly that ("Two homes confirm it as open", "Not checked in 6
-months · Mark All Still Open"). The intent check decides whether that needs his word.
-
-Calls made here (each also a `Decided (Claude)` line in the contract):
+**Claude's:**
 
 | # | Call | Why |
 |---|---|---|
-| C1 | **Kind list** (the one item the ROADMAP left open): Shops & Services: supermarket, pharmacy, shop, clinic, salon, laundry, ATM · Food & Drink: restaurant, café · Sport & Fitness: gym, court, pitch, pool, running / cycling track · Parks & Play: park, playground, dog park, skate park · Faith & Community: mosque, community centre · Schools & Nurseries: school, nursery · Marina & Water: marina, beach · Getting Around: bus stop, parking, EV charging; plus **Other** in every group (the group's own icon) | Covers every kind in his list (court, pitch, playground, bus stop, community centre, mosque, pool, park, beach, shop, clinic) inside his 8 groups. The list lives in one database helper and one app table, so adding a kind later is a one-line change, not a redesign |
-| C2 | Two homes count toward a status change only if both reported **after the place's last status change and within 180 days** | Without a window a year-old report plus one today flips a place. 180 days = the 6-month "Still open?" period (Zeeshan 2026-12-20: 2 homes; never from age) |
-| C3 | Report rows store the **home**, the choice, the date, the optional note (Wrong details only, ≤ 200 characters) and the pin (pin suggestions only); never the person. Deleted when an admin acts on them, and any left after 180 days by the nightly retention job | "PII only when necessary": one-per-home needs the home, nothing needs the person. 180 days = C2's window |
-| C4 | A home can send at most **20 reports a day** across all places (on top of one per place per 30 days) | Stops one account bulk-flipping the map; far above real use |
-| C5 | **Show homes off** = the server's directory answers an empty list (`jc_directory_list` body change, same signature) and the page hides the Homes chip, tab and the home pins | The privacy benefit has to hold on cached pages and for anyone calling the API, not only in the page |
-| C6 | Imports: at most 500 rows a file; a row may carry a `ref` (its id in the admin's file) and re-importing the same `ref` updates that place instead of adding a copy; a pin more than 15 km from the community's map centre is refused (catches swapped lat / lng); the server takes a batch all-or-nothing, the screen shows a preview (count, refused rows with their row number and reason) and sends only the valid rows when the admin taps Import | Silent-corruption guard on the riskiest write path (a researched list of ~75 places) |
-| C7 | "One search": the Homes and Places tabs share one search text (typed once, kept when switching tab); each tab also says how many matches the other tab has ("2 places match pool — see Places") | Meets "one search for house numbers and place names" without a third list mixing homes and places |
-| C8 | Admins learn about new items through the **Places row in Organizer Tools → Community** (highlighted, with the count to check, like Feedback's unread count). No push to admins in CMP | The mockup's "An organizer is told" without a new push kind; a push can be its own follow-up |
-| C9 | A bookable court / pitch shows as an Open place in Sport & Fitness with its Bookings name, and its card's main action is **Book This Court** (→ `../bookings/?court=<id>`); it has no Report Status (Bookings owns it). Shown only while Bookings is on | "Tapping one opens its booking page. Nothing typed twice." |
-| C10 | Colours: 8 new group tokens in `tokens.css` (`--jc-place-<group>`; every place pin takes its colour from its token), none equal to `--jc-good`, `--jc-warn`, `--jc-danger`, `--jc-info`, `--jc-accent` (homes) or `--jc-me` (you-are-here) | design.md: four reserved signals; homes stay the green dots |
+| D1 | A home's five status answers (open, temporarily closed, closed for good, never opened, not open yet) replace one another. "Wrong details" and "wrong pin" are separate: a new one replaces only that home's earlier one of the same sort | "Latest report counts" is about the place's status. A wrong pin doesn't take back "it's open" |
+| D2 | Replaced reports are kept and marked, not deleted; the nightly job clears them after 180 days as now | The daily stop counts rows. Deleting would let one home send without end |
+| D3 | The stop of 20 reports a day per home, across all places, stays until Zeeshan answers question 1 | ROADMAP lists it as "to confirm in CMP-c's plan" |
+| D4 | A court shown as Closed for now can still be booked. Its card says so in words and Places to Check shows it; an admin closes times in Bookings | Two homes must not cancel neighbours' bookings |
+| D5 | A court's name, kind and pin are always read from Bookings. The places table holds only its status and reports, in a hidden row made at the first report | "Nothing typed twice" |
+| D6 | Eight group colours, one value each in light and dark, with a dark icon. Status is always also a shape and a word | Colour is never the only signal |
+| D7 | OpenStreetMap credit in the map's corner whenever places are drawn, on both map layers, and a linked line at the foot of the Places tab | Its attribution guidelines, read 2026-12-31. Shown always, as the app doesn't record which pins came from there |
+| D8 | Part b skips any row carrying a `court` key and ignores `again_on` | c's database change can then go live while phones still hold b's page |
+| D9 | Re-importing a `ref` updates names and notes only; status and pin stay unless the admin ticks "Replace status and pin too" | Otherwise a second import wipes what residents reported |
+| D10 | One search text shared by Homes and Places; each says how many matches the other has. No push to admins. Import ≤ 500 rows, pins within 15 km | Unchanged from 2026-12-20 (C6, C7, C8) |
 
-## 2. Inventory (every layer of the Stack Manifest)
+Colours for b (starting values, final in the pictures): shops `#b794f4`, food `#c17f3a`, sport `#e3f04a`, parks `#9be22d`,
+faith `#f3dfc4`, schools `#f07fd0`, marina `#a9cdf5`, transport `#a3a7b8`. Icon `#141210`. Computed 2026-12-31: contrast with
+the icon ≥ 5.7:1; OKLab distance ≥ 0.09 from each other and from good, warn, danger, info, accent and "you are here".
 
-| Layer | Touched? | Check that ran |
+Icons: Maki, licence CC0-1.0 (free to use, no credit needed). Paths are copied into our file; no dependency.
+
+## 2. Reuse
+
+| Piece | Existing | Decision |
 |---|---|---|
-| Static app on Cloudflare Pages (`commons/`) | **Yes**: `community/` (Map, Homes, Places, Info), `admin/` (Community → Places, Show homes), `help/`, `legal/content-privacy.js`, `assets/` (map pin helper, tokens, icons, strings pack) | read `community/community.js`, `admin/core.js` `admCommunityHtml`, `assets/map.js`, `help/content-sections.js` §community |
-| Supabase DB (JubailCommons) | **Yes**: 2 new tables, ~10 new RPCs, 2 replaced bodies (`jc_directory_list`, `jc_private.records_retention`) | live query 2026-12-20 above; `20261214170000_r6a_community.sql`; `20261217150000_ret_retention.sql` |
-| Supabase Auth | Not touched: no new sign-in path; every new RPC uses `jc_me()` | grep of the plan's RPC list for `auth.` other than `auth.uid()` |
-| Storage (photos) | Not touched: places have no photo in CMP | ROADMAP CMP lists no photo; mockup has none |
-| Edge Functions / push | Not touched: C8 (no admin push) | `supabase/commons/functions/` unchanged by the plan |
-| pg_cron jobs | **Yes, body only**: the nightly `jc_private.records_retention()` gains one step (place reports > 180 days); no new schedule | `20261217150000_ret_retention.sql` header |
-| Map tiles (Esri / OSM) | Not touched: same tile layers and CSP | community `index.html` CSP `img-src` unchanged |
-| CI gates (`design-guard`, `review-saved`, `plan-followed`, `secret-scan`) | Not changed; the build must pass them | `.github/workflows/` untouched by the plan |
-| Help site | **Yes**: The Community and Organizers → Community pages (standing rule) | `help/content.js` pages list |
-| Privacy Policy | **Yes**: one "what we keep" line | `legal/content-privacy.js` |
-
-## 3. Prior art
-
-| Building block | Existing version | Decision |
-|---|---|---|
-| Full map, layers button, Find Me, full screen | `jcMapHtml` / `jcBigMap` / `jcFindMe` / `jcMapFull` (`assets/map.js`), used by The Community today | REUSE |
-| A round pin with an icon inside | `jcGlyphPin` (`map.js:290`, Events home pins, Cats colonies) + `.pin` (`mapui.css`) | REUSE (a place pin = `jcGlyphPin` with a group-colour class, the kind icon and a status class) |
-| Pin popup with Directions | `jcPopHtml` + `jcDirLink` (`map.js:302`) | REUSE |
-| Map key window | `jcKeySheet` / `jcKeySheetHtml` (`map.js:339`), "Map Labels" button as on The Community today | REUSE |
-| Key layout (heading per layer, chips with a copy of the mark) | Cats `mapKeyHtml` (`cats/maplayers.js:212`), Events `legendHtml` | REUSE the `.legend` markup; no new CSS |
-| Several-at-once chips above a map | `jcChipsHtml({multi: true})` (Cats map layers, IM-1) | REUSE for Homes · Places · Coming Soon |
-| Filters window (group toggles, Open only) | `dialog.sheet` via `jcKeySheet(id, html, titleKey)` (title "Show on Map") + multi `jcChipsHtml` + checkbox | REUSE (no custom overlay; design.md §7) |
-| Search box | `jcSearchHtml` (with the HLF clear ×) | REUSE |
-| Sort Nearest Home / Nearest Me | `jcSortChoiceHtml` / `jcSortChoiceWire` / `jcNear` | REUSE on Places |
-| Grouped list with `h2.group` + `ul.bklist` cards + `.acts` | The Community Homes tab (`community.js` `drawList`) | REUSE |
-| Status label on a card | `.chip` (label, never tappable) | REUSE |
-| Folded "Coming Soon (n)" section | `details`/accordion: EVL plans "Past events (n)" folded the same day; nothing shared on `main` yet (grep `details` in `commons/**/*.js`: Help only) | NEW here, one shared helper if EVL lands first → EXTRACT at the 2nd use (design.md §10) |
-| Report form with choices | Choice pills / radio list (design.md §5 "Choice pills"); Cats "Report" forms | REUSE choice pills inside a `dialog.sheet` |
-| Pin picker (admin Add Place, resident Drop a Pin) | `jcPinPickerHtml` + `jcPinPicker` (`map.js:407`), used by admin events and `where.js` | REUSE |
-| Organizer list with card actions | Organizer Tools → Events (`design/admin.jpg`), Info Pages (`admin/info.js`) | REUSE |
-| Organizer Tools row with a count | `setRow(id, title, desc, hot)` (`admin/core.js`, Feedback unread) | REUSE |
-| Save with "someone else saved" guard | `jc_admin_info_save` STALE pattern (R6a) | REUSE (same pattern for `jc_admin_place_save`) |
-| Text field checks | `jc_info_text(p, key, max, required)` (R6a) | REUSE |
-| File import on the admin's device | none (grep `FileReader\|\.csv\|geojson` in `commons/`: no hits) | NEW (`admin/places.js`; parse in the browser, no upload) |
-| Group colours | `tokens.css` has no categorical palette | NEW: 8 tokens (C10) |
-| Kind icons | `assets/icons.js` (`JC_ICONS` dot style) | REUSE the set + NEW glyphs for kinds without one, drawn in the same style |
-| "Book This Court" | Bookings `?court=<id>` deep link (`bookings.js:11`) | REUSE |
+| Map, layers, Find Me, full screen, fit | `jcMapHtml`, `jcBigMap`, `jcFindMe`, `jcMapFull`, `jcFitPins` (`map.js`) | Reuse |
+| Pin, popup, Directions | `jcGlyphPin`, `jcPopHtml`, `jcDirLink` | Reuse; status styles are new classes |
+| Map Labels and Filters windows | `jcKeySheetHtml`, `jcKeySheet(id, html, titleKey)` | Reuse |
+| Chips above the map, search, sort | `jcChipsHtml({multi})`, `jcSearchHtml`, `jcSortChoiceHtml`, `jcNear` | Reuse. Chip text is escaped, so the pin copies in Filters need their own small markup |
+| Fold, empty states, "add your home first" | `jcFoldHtml`, `jcEmptyHtml`, `jcNoHomeHtml` | Reuse |
+| Report window | `ntbSheet`, as the parcel window uses; `label.check` radio list | Reuse. Seven choices are too many for pills (`design.md`) |
+| Pin picker | `jcPinPickerHtml`, `jcPinPicker` | Reuse in c and d |
+| Organizer row, list, edit, "someone else saved" | `setRow`, Info Pages (`admin/info.js`) | Reuse |
+| Groups, kinds, icons, place pin | none | New `commons/assets/places.js`, used by b, c and d |
+| Reading a file on the device | none | New, in `admin/places.js` |
 
 **Screens to match**
 
-| New / changed screen | Must look like | Match? |
-|---|---|---|
-| The Community → Map with places + chips + Filters button | The Community → Map today (`community/`), Cats map with layer chips (`cats/`, IM-1) | MATCH |
-| The Community → Places tab | The Community → Homes tab (grouped list, sort row) | MATCH |
-| Map Labels window | The Community / Events Map Labels window | MATCH |
-| Filters window | Map Labels window (same `dialog.sheet`) | MATCH |
-| A place's popup / card | The Community home popup; Courts popup (`bookings/`) | MATCH |
-| Report Status window | A `dialog.sheet` with choice pills (Events Share window for the frame; choice pills per design.md §5) | MATCH |
-| Organizer Tools → Community → Places (To Check · All · No Pin), Add / Edit Place, Import a File | Organizer Tools → Events (`docs/design/admin.jpg`) and → Info Pages (`admin/info.js`) | MATCH |
+| New or changed | Must look like |
+|---|---|
+| Map with places and chips | The Community → Map today; Cats → Map for the chips |
+| Places tab | The Community → Homes |
+| Map Labels, Filters | The Community's Map Labels window |
+| A place's popup | The Community's home popup; a court's popup in Bookings |
+| Report Status, Drop a Pin | The "I Have Their Parcel" window; My Home's pin picker |
+| Organizer Tools: Places, Add, Import, To Check | Organizer Tools → Info Pages and its editor; Events for cards with actions |
 
-Note: design.md §9 names `qa/ds-4c/c-stations.jpg` as the "list of places with a map" reference, but that file is not
-in `docs/qa/` on `main` (checked 2026-12-20); the reference is the live Homes tab screenshot taken at build time.
+## 3. The parts
 
-## 4. The database (CMP-a)
+**CMP-b: map, filters, Places tab.** App only. Tier: screen logic. About 600 to 800 lines, plus tests.
+- Tabs Map · Homes · Places · Info. Chips Homes · Places · Coming Soon. Filters opens eight groups with counts, Open Only, Reset
+  and Show; its button counts what is off. Choices are remembered on the phone (`jc_cm_show`, checked when read).
+- Homes, places and courts load and fail on their own. Today `mapHtml` returns an error or empty state before drawing a map when homes
+  fail or there are none: places must still show. A home list that fails gets its own line with Try Again, and so do places.
+- Courts from `jc_facilities_list`, only while Bookings is on: tennis, basketball and football, bookable or walk-on, on the map, in
+  the Places tab under Sport & Fitness and in the search. One without a pin is listed with "No pin yet". Bookings off means no
+  courts and no message; a list that fails gets its own line with Try Again.
+- Show homes off: no Homes tab, chip or pins, and `jc_directory_list` is never asked. The parcel button goes with it.
+- A place with no pin is listed with "No pin yet". Its Drop a Pin button comes with c, so b never shows a button that does nothing.
 
-Migration `supabase/commons/migrations/<reserved version>_cmp_a_places.sql`, header naming **JubailCommons
-(`qrpxfssdeeuzmsmlbtbu`) — never SignalPost**. Proposed version `20261221130000`, to be reserved in the next lanes table
-(`docs/plans/PARALLEL-lanes.md`, a shared file this lane does not edit). Rehearsed with `/db-rehearse` (rolled-back dry
-run of the whole SQL suite); **never applied by the lane**: the live apply runs at integration, one lane at a time.
+**CMP-c: Report Status, Drop a Pin.** Two pull requests.
+- **c1, the database** (section 4). Tier: full rigor. About 400 to 500 lines of SQL, plus its test slice.
+- **c2, the app.** Tier: screen logic. About 300 lines, plus tests. Needs b merged and c1 live.
+  - Report Status on every place: courts, Coming soon and places without a pin.
+  - The window lists the choices with one line each on what happens next, as in the mockup. Send Report, then the outcome.
+  - An Open place not checked for 6 months shows "Last checked" and "Still open?". Nothing changes by age.
 
-**Tables** (RLS on, zero policies, `revoke all … from public, anon, authenticated`: RPC-only)
-- `jc_places`: `id uuid pk`, `community_id text → jc_communities`, `grp text` (8 keys), `kind text` (C1; pair checked by
-  `jc_place_kind_ok(grp, kind)`), `name_en` 1–60, `name_ar` ≤ 60, `note_en` / `note_ar` ≤ 200, `lat` / `lng` (both or
-  neither; within 15 km of the community's map centre when it has one), `status` (`open`, `unconfirmed`, `coming`,
-  `closed_now`), `status_at` (last status change), `checked_at` (last "it's open" from a home or an admin check; drives
-  "Last checked" and the 6-month "Still open?"), admin-only `source` (`operator`, `developer`, `press`, `resident`,
-  `site_visit`), `evidence` ≤ 300, `ref` ≤ 60 (unique per community when set), `created_at`, `updated_at`,
-  `updated_by → auth.users on delete set null`. At most 1,000 places per community.
-- `jc_place_reports`: `id`, `place_id → jc_places on delete cascade`, `community_id`, `home_id → jc_homes on delete
-  cascade`, `kind` (`open`, `temp_closed`, `closed_good`, `never`, `details`, `pin`), `note` ≤ 200 (details only),
-  `lat` / `lng` (pin only, both required), `created_at`, `to_check boolean` (in Places to Check until an admin acts).
-  **No user id column.** Index `(place_id, created_at)`, `(home_id, created_at)`.
+**CMP-d: Organizer Tools.** Tier: screen logic, plus a security review of the import. About 600 to 700 lines, plus tests.
+Needs b merged and c1 live.
+- Community → Places, with the number to check: To Check · All · No Pin, Add Place, Edit, Remove, Import a File, Show Homes.
+- Published courts are listed too, read-only for name and pin, with a link to Organizer Tools → Courts, and their status can be set here.
+- Import reads `.csv` (with or without a byte-order mark, quoted commas, Arabic) and `.geojson` (longitude first). Columns:
+  `name_en, name_ar, group, kind, note_en, note_ar, lat, lng, status, source, evidence, ref, checked_on`. These are exactly the
+  keys `jc_place_fields` accepts and the headers of the private file. A blank cell is left out of the row. No status means Not confirmed.
+- The import screen says that pins must not come from Google.
 
-**Residents** (authenticated; `community` module on, else `MODULE_OFF`)
-- `jc_places_list()` → every place of the caller's community: id, group, kind, names, notes, pin, status, `checked_at`
-  (month precision), report counts since the last status change and within 180 days (`open`, `temp_closed`, with the
-  latest date of each), and `again_on` (when the caller's home may report this place again, null when it may now).
-  Never `source`, `evidence`, `ref`, `updated_by`, a home or a person.
-- `jc_place_report(p_place, p_kind, p_note, p_lat, p_lng)` → `{place, outcome}`. Errors: `NO_HOME` (no claimed home),
-  `NOT_FOUND`, `RATE_LIMITED` (detail = the date it may report again; also C4), `BAD_FIELDS` (detail = field).
-  Rules, in one transaction holding the place row lock:
-  - `open`: when this makes two different homes since the last status change (C2) and the place isn't Open → **Open**,
-    `status_at = checked_at = now()`; on an Open place it only refreshes `checked_at`.
-  - `temp_closed`: when this makes two homes (C2) on an Open or Not confirmed place → **Closed for now** at once and the
-    two reports go to Places to Check (an admin can undo). On a Coming soon place: Places to Check only, status
-    unchanged. On a Closed for now place: counted, nothing changes.
-  - `closed_good`, `never`, `details` (optional note), `pin` (a suggested pin; also "Drop a Pin" on a place with none)
-    → Places to Check only. Status and pin never change on their own.
-  - Coming soon places accept every choice; two "open" → Open.
+## 4. The database change for c (c1)
 
-**Community admins** (`jc_assert_admin('community')`; work while the module is off, as Info pages do; every write logs
-to the admin log with the place id only)
-- `jc_admin_places_list()` → every place with the admin fields + the To Check items (each: kind, how many homes, the
-  latest date, the note, the suggested pin; never which homes) + the places whose `checked_at` is over 6 months old.
-- `jc_admin_place_save(p_id, p_place jsonb, p_seen)` → create (`p_id` null) / update; `STALE` when another admin saved
-  since; admin may set any status (sets `status_at`). A **new** place with source `developer` is stored Not confirmed
-  even if Open was sent (Zeeshan: developer "Now Open" listings start as Not confirmed); Coming soon stays; the import
-  applies the same rule.
-- `jc_admin_places_import(p_rows jsonb)` → `{added, updated}`; ≤ 500 rows; all-or-nothing; `ref` upsert (C6).
-- `jc_admin_place_remove(p_id)`; `jc_admin_place_check(p_place, p_action, p_report)` with actions `keep_closed`,
-  `reopen`, `keep`, `use_pin`, `keep_pin`, `dismiss`; `jc_admin_places_still_open(p_ids uuid[])` (Mark All Still Open).
-  Acting on an item deletes its report rows (C3).
-- `jc_admin_community_homes_set(p_on boolean)` → sets `modules.community.homes` (missing = on).
+Proposed version `20270102100000`, slice `s97`; reserve both when the lane starts (`CMP-shared-changes.md`). Target JubailCommons
+`qrpxfssdeeuzmsmlbtbu`. An undo file goes in `tests/sql/rollback/`.
 
-**Replaced bodies** (regenerated from the LIVE definition at integration, lines marked `CMP`; signatures, volatility,
-SECURITY DEFINER, `search_path` and grants unchanged): `jc_directory_list()` (C5: `[]` when homes are off) and
-`jc_private.records_retention()` (+ a step deleting place reports older than 180 days, in its own block).
+1. `jc_place_reports`: the `kind` check also allows `not_open`; new column `superseded boolean not null default false`.
+2. `jc_places`: new column `facility_id uuid` (null for ordinary places), unique, with a foreign key on (`facility_id`,
+   `community_id`) to `jc_facilities` (`id`, `community_id`), on delete cascade.
+3. New bodies, **same signatures**, each starting from the live definition read just before writing:
 
-**Rollback** (pre-launch, one transaction): drop the new functions, the two tables, restore the two bodies from
-`pg_get_functiondef` taken just before apply (recorded in the PR), `modules - 'homes'` inside `community`, delete the
-history row.
+| Function | Change |
+|---|---|
+| `jc_place_report` | The 30-day block goes. A status answer marks that home's earlier ones for the place as superseded (D1); so does a repeat of the same details or pin report. Superseded "closed for good", "never", details and pin reports leave Places to Check; one that already changed the status stays there until an admin acts. Only current answers count. `not_open`: two homes on an Open place → Not confirmed and Places to Check; on any other place it is only counted. The 20-a-day stop stays (D3) |
+| `jc_place_json` | Counts current answers only; adds `notopen_count`, `notopen_last` and `court` (the Bookings id, null for a place). `again_on` stays as a key and is always null, for phones holding an older page |
+| `jc_places_list` | Adds a court's row (status and counts, name and pin from Bookings) while Bookings is on and the court is published |
+| `jc_admin_places_list` | The same rows for admins; a court is never in the 6-month list |
+| `jc_admin_place_check` | `not_open` takes `keep` (still Not confirmed), `reopen` or `dismiss`. `use_pin` on a court writes the pin to `jc_facilities` |
+| `jc_admin_place_save`, `jc_admin_place_remove` | Refuse a court's row: courts are edited in Bookings |
 
-SQL slice `tests/sql/s69_cmp_places.test.sql` (own test communities, never a real one) + `00_grants` lines.
+4. Two new functions, because a court has no place id until its first report: `jc_court_report(p_facility, p_kind, p_note, p_lat,
+   p_lng)`, with the same rules and answers as `jc_place_report`, and `jc_admin_court_status_set(p_facility, p_status)` for
+   Community admins (Open, Not confirmed, Closed for now). Both are added to `00_grants`.
 
-## 5. The app
+**No live signature changes** (the rule in `CLAUDE.md`). Not touched: `jc_private.records_retention` (its 180-day step already
+covers the new rows, and the digest lane works there), every Bookings function, cron, triggers, email and push.
 
-**CMP-b — the resident map and Places tab** (`community/community.js`, `community.css`, `community/index.html` script
-tag, `assets/strings/cmp.js` (new pack, loaded by every page), `assets/map.js` (one place-pin helper), `assets/icons.js`
-(kind glyphs), `assets/tokens.css` (C10), `docs/design.md` Maps entry, `tests/e2e/specs/community-places.spec.js`, stub
-+ backends blocks).
-- Tabs Map · Homes · Places · Info (Homes hidden when the switch is off). Chips Homes · Places · Coming Soon; Filters
-  button with the count of what's off; the window lists the 8 groups (each with its count), Open only, Reset, and a
-  "Show N Places (and Homes)" button. State saved in `localStorage` (`jc_cm_show`) and restored on load.
-- Pins: homes keep today's small green dots; a place = round pin in its group colour with its kind icon; status by
-  style: Open solid, Not confirmed outlined with "?", Closed for now with a slash, Coming soon grey dashed. Names show
-  from the same zoom as house numbers. Popup: name, group · kind, distance, status in words, the counts line,
-  Directions, Book This Court (courts) or Report Status (others).
-- Places tab: one search (C7), Nearest Home / Nearest Me, grouped by group, status chip on each card, "No pin yet"
-  cards with "Know where it is? Drop a Pin", "Coming Soon (n)" folded and closed by default.
-- Map Labels: the four statuses (a small copy of each pin style), the 8 groups (colour + icon) and Homes.
-- Places fail to load → their own error line and Try Again; homes still draw (and the reverse).
+## 5. Files, and what can run side by side
 
-**CMP-c — Report Status and Drop a Pin** (`community.js`, `strings/cmp.js`, spec).
-- One "Report Status" button on every non-court place card. The window: "What's it like now?" + six choices; Wrong
-  details opens an optional note (≤ 200); Pin in the wrong spot / Drop a Pin → the shared pin picker, then send. After
-  sending: "Thanks, report sent" + what happens next (the mockup's outcome lines) + "You can report this place again in
-  30 days." `RATE_LIMITED` shows the date. No home → "Claim your home first" with the claim link.
-- Card counts: "1 home said it's open · Nov 2026 · One more home confirms it", "Reported closed by 1 neighbour ·
-  12 Mar"; never a name or number.
-- `checked_at` over 6 months on an Open place: "Last checked: <month>" and a "Still open?" button that opens Report
-  Status.
-
-**CMP-d — Organizer Tools** (`admin/places.js` (new), `admin/core.js` (one row), `admin/admin.js` (view registration,
-protected), `admin/index.html` (script tag), `strings/cmp.js`, `tests/e2e/specs/admin-places.spec.js`).
-- Community → **Places** row (hot with the To Check count, C8) → tabs To Check · All · No Pin; Add Place (names EN /
-  AR, group, kind, note EN / AR, pin picker, status, source, evidence, checked on); Edit; Remove.
-- Import a File: pick a `.csv` or `.geojson` on the device; parsed in the browser; preview (N ready, M refused with row
-  number + reason, pins on a small map); Import sends the ready rows (C6). The file never leaves the device except as
-  the rows sent to the database.
-- Places to Check: one card per item with its actions (mockup): Keep Closed / Reopen / Edit (temporarily closed);
-  Remove Place / Keep It / Edit (closed for good, never opened); Use New Pin / Keep Pin / See Both on Map (pin);
-  Edit / Dismiss (wrong details); Mark All Still Open / Review Each (6 months).
-- Community → Modules (or the Places screen head): **Show homes** switch.
-
-**Help and Privacy** (in the part that ships each behaviour): Help → The Community gets Places, Filters & Coming Soon,
-the pin key (Map Labels), Report Status, Drop a Pin, Show homes off; Help → Organizers → Community gets Places, Import a
-File, Places to Check, Show homes; EN + AR. New `JC_HELP_PAGE` keys (`cmplaces`, `cmreport`, `adplaces`) point at those
-sections. Privacy Policy "what we keep" line: "Place reports: the home that sent it, the choice, the date and any note;
-deleted when an organizer acts on it, and after 180 days at the latest."
-
-## 6. Split and order
-
-Data migration + 4 layers → split (Split Protocol), carried on without a stop:
-
-| Part | What | Merges after |
-|---|---|---|
-| **CMP-a** | Migration + SQL slice + `00_grants` + DB / security reviews | its live apply at integration (one lane at a time) |
-| **CMP-b** | Map, chips, Filters, Map Labels, Places tab, courts, Show homes respected, Help (The Community) | CMP-a live |
-| **CMP-c** | Report Status, Drop a Pin, counts, Still open?, Help (Report Status), Privacy line | CMP-b |
-| **CMP-d** | Organizer Tools Places, Import, Places to Check, Show homes switch, Help (Organizers) | CMP-a live (parallel with b / c only if no browser-lane limit is hit) |
-
-Diff size: well over 200 lines in all (≈ 700 SQL + tests in CMP-a, ≈ 500 each in b–d). Justified by the split: each
-part ships and is reviewed on its own.
-
-## 7. Impact map
-
-| Change | Behaviour | Who else uses it | What could break | Assumption → how verified |
+| File | b | c1 | c2 | d |
 |---|---|---|---|---|
-| `jc_directory_list` body (C5) | `[]` when homes are off | The Community map / Homes (only caller: grep `jc_directory_list` in `commons/`) | an old cached page shows "No homes yet" instead of an error when off: acceptable (it is true for residents) | only one caller → grep at build |
-| `records_retention` body | + one purge step | nightly cron | a failing step must not stop the others → own exception block (RET pattern) | RET's per-step blocks → read the live body at integration |
-| `modules.community.homes` | new key under an existing module object | `jc_admin_module_set` writes `modules.community.enabled` with `||`, keeping other keys | a module switch wiping `homes` → no: it merges (`… || jsonb_build_object('enabled', p_on)`) | R6a body above; s69 asserts it survives a module toggle |
-| `jc_facilities_list` read from The Community | courts as places | Bookings | `MODULE_OFF` when Bookings is off → The Community must treat that as "no courts", not an error | stubbed e2e case |
-| `community.js` restructure | Map draws two layers | Homes, Info, HLF search ×, Borrow card | the existing `community.spec.js` (20 tests) must pass unchanged | CI |
-| New strings pack | loaded by every page | `strings-parity.spec.js`, `strings-load.js` | missing AR twin → parity spec fails | CI |
-| `tokens.css` group colours | new tokens only | all pages (protected file) | none if additive; a look (Halloween) must not override them | marker block / shared change |
+| `community/community.js`, `community.css` | ✎ | | ✎ | |
+| `community/index.html` (script tag) | ✎ | | | |
+| `assets/places.js` (new) | creates | | reads | reads |
+| `assets/strings/r6.js` | own block | | own block | own block |
+| `assets/tokens.css` (protected) | 8 tokens | | | |
+| `assets/mapui.css` | pin status styles | | | |
+| `assets/map.js` | credit line | | | |
+| `admin/places.js` (new), `admin/index.html`, `admin/core.js`, `admin/views.js`, `admin/events.js` | | | | ✎ |
+| `admin/admin.js`, `admin/admin.css` (protected) | | | | few lines, if needed |
+| Migration, undo file, `tests/sql/s97_…`, `00_grants.test.sql`, `MIN_CHECKS` in `copy/run.sh` | | ✎ | | |
+| `tests/e2e/specs/backends.js` (protected), `theme-screens.js` | ✎ | | ✎ | ✎ |
+| `community.spec.js` | ✎ | | ✎ | |
+| `theme-fixtures.js`, `theme-colours.spec.js`, `a11y.spec.js`, `frm-empty.spec.js` | ✎ | | | a11y, frm-empty |
+| `organizer-screens.js`, `admin-places.spec.js` (new), `tests/ci/affected-specs.mjs` | | | | ✎ |
 
-## 8. Regression surface (must keep working)
+- **d can't run beside b.** It needs b's `places.js`, colours and pack, and c1's answers for courts.
+- **c1 can be written and rehearsed beside b**: no shared file. D8 makes either order of going live safe.
+- **c2 and d can run side by side** once b is merged and c1 is live. Shared: `r6.js` (own marked blocks), `backends.js` and
+  `theme-screens.js` (added lines). c2 leaves `places.js` and `mapui.css` alone; if it must change one, d waits for it.
+- **Order: b → c1 → c2 and d together.** One laptop browser run, one rehearsal and one live apply at a time, across all lanes.
+- **The digest lane** shares only `architecture.md`, `ROADMAP.md` and the turn for rehearsing and applying. Those edits wait in
+  `CMP-shared-changes.md`.
 
-- The Community → Map: home pins, number labels from zoom 18, popup with village and Directions, Find Me, full screen,
-  layers, "N homes have no pin — see Homes".
-- The Community → Homes: search (incl. Arabic digits), village filter with sub-villages, By Number / Nearest Home /
-  Nearest Me, Show on Map, HLF clear ×.
-- The Community → Info: pages, recent chip, rows' buttons, Borrow card, "Tell us" link, empty / error states.
-- `community` module off: the off message and **no** RPC call. Signed out / not a member: redirects.
-- Bookings: courts list, court day, booking; Organizer Tools → Courts, Info Pages, Households, Modules.
-- Help `?` on The Community opens its section; `JC_HELP_PAGE` targets exist.
+## 6. Help and Privacy
 
-## 9. Premortem (catalog §0.5)
+No page under `commons/help/` or `commons/legal/` is edited. Lines for `LAUNCH-legal-help.md` (rows P4, H2 and N7 hold them):
+- **The Community:** Places, Map Labels, Filters, Coming Soon, Report Status with its seven choices, Drop a Pin, courts, homes switched off.
+- **Organizers → Community:** Places, Import a File, Places to Check, Show Homes, setting a court's status.
+- **Privacy Policy, "what we keep":** "Place reports, courts included: the home that sent it, the choice, the date, any note and any
+  suggested pin; deleted when an organizer acts on it, and after 180 days at the latest."
+- Until then the `?` on every new screen opens a section that exists today (keys `community` and `admin`).
 
-| # | Mode | Exposed? | Mitigation |
-|---|---|---|---|
-| 1 | Silent data corruption | **Yes**: an import with lat / lng swapped or a mistyped group puts ~75 places in the sea or the wrong colour; a re-import doubles them | C6: server range check (15 km of map centre), kind / group pair check, `ref` upsert, all-or-nothing batches; preview on a map before Import; s69 cases |
-| 2 | Silent zero-output | **Yes**: places fail to load and the map just shows homes; a report "sends" but changes nothing | Places have their own error line + Try Again; `jc_place_report` returns the outcome and the screen says it; s69 asserts each rule's effect |
-| 2b | Out-of-band drift | **Yes**: the Show homes flag rides in `jc_config_get`, read once per page load; old cached pages ignore it | C5: the server returns no homes when off, whatever the page does; kinds live in one DB helper + one app table, both checked by a test that compares the two lists |
-| 3 | Cost blowout | No paid layer. Tiles: same requests. `jc_places_list` ≤ 1,000 rows | none needed |
-| 4 | Contract drift | `jc_facilities_list` shape (owned here) | The Community validates each court row as Bookings does |
-| 5 | Race | Two homes reporting at once could both miss the "second home" | the report takes the place row lock (`for update`) before counting |
-| 6 | Auth / RLS | **Yes**: new tables; admin-only fields; reporter homes | RLS on, zero policies, no table grants; residents' JSON built by one function that never includes `source`, `evidence`, `ref`, `updated_by` or a home id; s69 asserts the exact key set; anon cannot execute any new function; another community's member gets nothing |
-| 7 | Rollback | Pre-launch, additive | §4 rollback; app parts revert by `git revert` |
-| 8 | Visual drift | **Yes**: a busy map (≈ 75 places + homes) with 8 colours | shared pins / key / sheet only; colours checked against the reserved four; side-by-side screenshots EN + AR against the reference screens; UI review |
-| — | Abuse | Two colluding homes close a place | it goes to Places to Check at once; an admin undoes it in one tap; counts show on the card |
-| — | Cross-lane | NTB, FBR, EVL, APP touch the same files (§10) | marker blocks + `CMP-shared-changes.md`; integration one lane at a time |
-| — | Users notice it behaves differently | Homes tab and search must feel unchanged | regression rows + the existing spec |
+## 7. What must keep working
 
-**Top 3:** (1) a bad import silently misplaces or duplicates the researched list (#1); (2) admin-only fields or a
-reporter's home leak to residents (#6); (3) the map gets cluttered or colours clash with the reserved signals (#8).
+- Map: home pins, numbers from zoom 18, popup, Find Me, full screen, "see Homes" line, parcel button.
+- Homes: search with Arabic digits, village filter, three sorts, Show on Map, clear ×, parcel button and its window.
+- Info: pages, buttons, Suggest Info, Borrow card. Module off: the message, and nothing asked.
+- Bookings and Organizer Tools → Courts, Info Pages, Households, Modules. The digest and For You.
 
-## 10. Files other lanes may also touch
+## 8. Premortem
 
-| File | CMP part | Other lane |
+| # | What goes wrong | Guard |
 |---|---|---|
-| `commons/community/community.js` | b, c | **FBR** ("Suggest Info" on the Info tab and its empty state) |
-| `commons/community/index.html` | b (script tag for `strings/cmp.js`) | **NTB** (bell in the top bar of every signed-in page; its own pack tag) |
-| every page's `index.html` (pack tag) | b | **NTB**, FBR / EVL / APP if they add packs |
-| `commons/admin/core.js` (`admCommunityHtml` rows) | d | **FBR** (feedback rows / area admins' requests in Organizer Tools), **APP** (moves Organizer Tools entry in My Home, not core.js; low risk) |
-| `commons/admin/admin.js`, `admin/index.html` | d | **FBR** (Organizer Tools requests view), **NTB** (top bar) |
-| `commons/assets/icons.js` | b | **NTB** (crossed-out bell glyph) |
-| `commons/assets/map.js` | b | none known |
-| `commons/assets/tokens.css` (protected) | b | NTB uses `--jc-danger` (no edit expected) |
-| `commons/assets/api.js` (`JC_HELP_PAGE`, protected) | b–d | **FBR** (Help "Ask Us"), **APP** (My Home help targets), **NTB** |
-| `commons/help/content-sections.js`, `content-organizers.js` | b–d | **EVL** (Help → Events), **FBR** (feedback / Ask Us), **APP** (My Home), **NTB** (Notifications) |
-| `commons/legal/content-privacy.js` | c | **FBR** (WhatsApp number line) |
-| `tests/e2e/specs/stub.js`, `backends.js` (protected) | b–d | all lanes |
-| `tests/sql/00_grants.test.sql` | a | **FBR** (feedback RPCs) |
-| `jc_private.records_retention` (live body) | a | **FBR** if it adds a WhatsApp-number purge |
-| `docs/design.md` | b | EVL (folded past events), NTB (bell) |
+| 1 | A second import wipes residents' reports, or swapped coordinates put places in the sea | D9; the 15 km check; all-or-nothing batches; a preview on a map before Import |
+| 2 | A home, a person or an admin-only field reaches residents | One function builds the residents' answer; the slice checks its exact keys, courts included |
+| 3 | With no 30-day limit, one home flips a place alone by sending again and again | Two different homes, each home's latest answer only; the slice tries one home sending ten times |
+| 4 | c1 goes live and phones holding b's page draw each court twice | D8, tested in b |
+| 5 | c1 starts from an old copy of a function and undoes a later fix | Read the live definitions just before writing and again before applying; `compare_live.sh` before and after |
+| 6 | Homes fail and the whole map disappears, or places fail in silence | Separate loading, separate error lines, a test for each; courts the same |
+| 7 | The map is crowded, colours clash, or the credit covers a button at 320 px | Pictures with about 80 made-up places, light and dark, English and Arabic, before going live |
+| 8 | Pins copied from Google get published | The import screen says so; Zeeshan loads the private list only after its Google-sourced pins are replaced or removed |
+| 9 | "Show homes" is off but homes still appear | The server already returns none (part a); the page doesn't ask |
+| 10 | Rollback | b, c2, d: revert. c1: the undo file, rehearsed; while c2 is unshipped nothing calls the new functions |
 
-## 11. Proposed ROADMAP edits (for the coordinator; this lane does not edit ROADMAP.md)
+**Top three:** 1, 2, 3.
 
-Under CMP: replace "needs `/plan-change` + `/db-rehearse`" with "planned 2026-12-20 (`docs/plans/CMP-plan.md`,
-contract `docs/plans/CMP-contract.md`): CMP-a DB → CMP-b map + Places → CMP-c Report Status → CMP-d Organizer Tools";
-and replace "Open for Zeeshan: the kind list … and whether places also get a list tab" with the C1 kind list (Places
-tab already decided).
+## 9. Open questions for Zeeshan
+
+Neither holds up b. Both are needed before c1 is built.
+
+1. **Keep a stop at 20 reports a day per home, across all places?**
+   - Today: the database refuses a home's 21st report in 24 hours. Your "we should not have that type of limit" was about the
+     30-day rule per place, which goes.
+   - Example: you walk the island and report 25 places in one afternoon; the last five are refused until the next day.
+   - **Recommendation: keep it.** It stops one account flooding Places to Check, and normal use never reaches it.
+2. **Who handles a report about a court: Community admins only, or people who are only Bookings admins too?**
+   - The screen: Organizer Tools → Community → Places → To Check, which only Community admins can open. They can manage courts as well.
+   - Example: two homes say a tennis court is closed. A Bookings-only admin wouldn't see that in Organizer Tools, only on the map.
+   - On 2026-12-20 you said, about feedback, "admins of those areas need to be able to see it as well".
+   - **Recommendation: Community admins only to start.** Adding Bookings admins later is a small, separate change.
+
+## 10. Not checked
+
+- The live database was not queried for this refresh; section 4 rests on the migration files and `architecture.md`. c1 starts by reading live.
+- Colours and icons are computed or chosen, not yet seen on a map.
+- Whether every row of the private file passes the import; only its headers were compared.

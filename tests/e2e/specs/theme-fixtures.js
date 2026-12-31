@@ -85,6 +85,7 @@ const MAPS = [
   ["pets", "pets/?pet=" + B.petId(3) + "&show=map", "#ptpmap", 1, () => B.petsBackend().rpc],
   ["cats", "cats/", "#caMap", 5, catsMap, catsLayers],
   ["community", "community/", "#cmMap", 10, () => B.communityBackend().rpc],
+  ["community-places", "community/", "#cmMap", 22, () => B.placesBackend().rpc, (page) => page.locator("#cmShow_coming").click()],   // CMP-b: homes, places, courts, one coming soon
 ];
 const PINS = ".leaflet-marker-icon .pin, path.leaflet-interactive";
 
