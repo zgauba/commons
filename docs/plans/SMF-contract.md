@@ -9,6 +9,8 @@ Status: agreed. Intent check PASS on 2026-12-31 for pull requests 1 and 2 (blob 
 
 **Re-agreed 2026-12-31 (row 8, #8, tighter):** the counts before the live step went from two to four. Added on the security and database reviews' advice: a home that changed hands, and links that work again after their person's account was deleted. No other Check changed since the intent check of fcf8fd99.
 
+**2026-12-31 (order only, no Check changed):** in the end the app part (rows 10 to 19) merged first, in #281; rows 1 to 9 follow on their own.
+
 Lane: `fix/smf-small-fixes`, from `main` at e5a1bc34. Reserved: migration `20261231120000`, SQL slice `s94`.
 
 ## Zeeshan's words
@@ -76,7 +78,15 @@ All found by reading the code on `main`, function bodies as the migrations leave
 | 19 | Post-merge: commons.ae serves the changed files, and on Zeeshan's next ordinary use of Help from the iPhone app it opens in the app's look | Files compared; the second part is Zeeshan's word, not a test asked of them | |
 
 ### Pull request 3: removed members
-Rows 20 to 24 moved to `docs/plans/RMV-contract.md` on 2026-12-31. "Waiting for approval" is in `docs/plans/WFA-contract.md`. Both files come with their own pull requests.
+Built under `docs/plans/RMV-contract.md`, which covers these five rows and more. They stay here, word for word, until that pull request is merged. "Waiting for approval" is in `docs/plans/WFA-contract.md`. Both files come with their own pull request.
+
+| # | Check | Proof | Pass/Fail |
+|---|---|---|---|
+| 20 | Someone an admin removed can read nothing members read: every function a member may call answers `NOT_MEMBER`, photos included | `s95`: loop over the signed-in list in `00_grants` with an explicit list of the exceptions, so a new function is covered by itself; the photo rule for a pet's and a cat's photo | Open; not in this pull request. Built as row 1 of `RMV-contract.md` |
+| 21 | They can still sign in, see the join screen, join again with the residents' code, delete their account and sign out. After joining they start like a new member: a name, then a home. No old role, home or digest comes back | `s95`; `account.spec.js`: the join screen with Delete My Account | Open; not in this pull request. Built as rows 2 and 11 of `RMV-contract.md` |
+| 22 | Nobody else changes: someone who leaves a home by themselves, who hasn't claimed one yet, or an organizer without a home | `s95`; the whole suite. `s18` MA13a and MA13b and `s19` UA10b change: `NOT_MEMBER` instead of an empty role list | Open; not in this pull request. Built as rows 5 and 6 of `RMV-contract.md` |
+| 23 | Remove in Organizer Tools says what it does, in English and Arabic | `admin-households.spec.js`, the exact words; Zeeshan sees them first | Open; not in this pull request. Built as rows 9 and 10 of `RMV-contract.md` |
+| 24 | Rehearsed, reviewed (database, security, code), live compared before and after | As rows 7 and 8 | Open; not in this pull request. Built as rows 7, 8 and 8b of `RMV-contract.md` |
 
 ## B: someone removed as a member
 **What "removed" means in the data: nothing is recorded.** Organizer Tools → Households → Remove ends the person's home, roles and links and leaves `jc_accounts`, which is what makes someone a member. After it, they look exactly like someone who left a home or never claimed one. The dialog says so: "Remove {n} from {h}? They keep their account and can join a home again." So today it means "removed from the home", and whether it should also mean "out of Commons" is Zeeshan's to say.
