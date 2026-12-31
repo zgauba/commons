@@ -323,6 +323,7 @@ var VIEWS = {
     el("caLandmark").value = s.landmark; el("caLandmark").addEventListener("input", function(){ s.landmark = el("caLandmark").value; });
     el("caNotes").value = s.notes; el("caNotes").addEventListener("input", function(){ s.notes = el("caNotes").value; });
     el("caSecRef").value = s.security_ref; el("caSecRef").addEventListener("input", function(){ s.security_ref = el("caSecRef").value.replace(/\s+/g, " "); });
+    el("caSecRef").addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); el("caForm").requestSubmit(); } });   /* one line, as the fields around it: Enter saves */
     el("caArea").addEventListener("change", function(){ s.area_id = el("caArea").value; });
     each('input[name="caVis"]', function(b){ s.private = b.value === "private"; }, "change");
     each("[data-person]", function(x){ s.people[x.dataset.person] = x.value; }, "change");

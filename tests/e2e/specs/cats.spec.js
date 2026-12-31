@@ -828,13 +828,13 @@ test("a coordinator adds a station: area, pin, private choice all required; the 
   await expect(page.locator("#msg")).toHaveText("Choose who can see this station.");
   await page.locator("#caLandmark").fill("Upper terraces");
   await page.locator("#caNotes").fill("Gate code from the lead");
-  await page.locator("#caSecRef").fill(" SEC-20\n");                      // CC-9: a line break isn't kept
+  await page.locator("#caSecRef").fill(" SEC\n20\n");                     // CC-9: a pasted line break becomes a space
   await page.locator('input[name="caVis"][value="private"]').check();
   await page.locator(`[data-person="${VERA}"]`).selectOption("lead");
   await page.locator("#caSave").click();
   await expect(page.locator("#msg")).toHaveText("Saved.");
   expect(sent.p_station).toBeNull();
-  expect(sent.p_fields).toMatchObject({ area_id: A_SEEF, landmark: "Upper terraces", access_notes: "Gate code from the lead", security_ref: "SEC-20",
+  expect(sent.p_fields).toMatchObject({ area_id: A_SEEF, landmark: "Upper terraces", access_notes: "Gate code from the lead", security_ref: "SEC 20",
                                         private: true, people: [{ user_id: VERA, role: "lead" }] });
   expect(Math.abs(sent.p_fields.lat - 24.5333)).toBeLessThan(0.001);
   expect(Math.abs(sent.p_fields.lng - 54.4333)).toBeLessThan(0.001);
@@ -870,7 +870,7 @@ test("a coordinator edits a station: its people pre-chosen, earlier locations li
   await expect(page.locator("#msg")).toHaveText("This person runs Commons. Another admin can't remove them or take away their roles.");
   await expect(page.locator(`[data-person="${CORA}"]`)).toHaveValue("feeder");   // the form keeps what was chosen
   refuse = false;
-  await page.locator("#caSave").click();
+  await page.locator("#caSecRef").press("Enter");                         // CC-9: Enter saves, as in the fields around it
   await expect(page.locator("#msg")).toHaveText("Saved.");
   expect(sent[0]).toMatchObject({ p_station: S2, p_fields: { area_id: A_SEEF, lat: 24.5401, lng: 54.4401, private: true, security_ref: "SEC-14",
     people: [{ user_id: VERA, role: "lead" }, { user_id: CORA, role: "feeder" }] } });
