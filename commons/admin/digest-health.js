@@ -11,7 +11,7 @@ function dghOk(d){
   function t(x){ return typeof x === "string" && isFinite(Date.parse(x)); }
   function id(x){ return Number.isSafeInteger(x) && x > 0; }
   function flag(x){ return x === true || x === false; }
-  function has(k){ return jcOwn(d, k); }
+  function has(k){ return d[k] !== undefined; }                   /* null is an answer, missing is not */
   if (!hObj(d) || !t(d.generated_at) || !["hold", "last_run", "accepted_at"].every(has)) return false;
   var r = hObj(d.readers), w = hObj(d.week), c = hObj(d.codes), h = d.hold, l = d.last_run;
   return Array.isArray(d.red) && d.red.every(function(x){ return typeof x === "string"; }) &&
@@ -20,7 +20,7 @@ function dghOk(d){
     n(d.communities_on) && !!r && n(r.daily) && n(r.weekly) && n(d.blocked) &&
     (l === null || (!!hObj(l) && typeof l.day === "string" && /^\d{4}-\d\d-\d\d$/.test(l.day) && flag(l.over) && n(l.sent) && n(l.failed) && n(l.nothing))) &&
     !!w && DGH_WEEK.every(function(k){ return n(w[k]); }) &&
-    !!c && n(c.today) && n(c.resend_today) && flag(c.full) && jcOwn(c, "over") && (c.over === null || typeof c.over === "string") &&
+    !!c && n(c.today) && n(c.resend_today) && flag(c.full) && (c.over === null || typeof c.over === "string") &&
     (d.accepted_at === null || t(d.accepted_at));
 }
 /* the line in the list of checks */
