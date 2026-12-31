@@ -1,14 +1,18 @@
-/* DIG-c1 (docs/plans/DIG-c1-contract.md): My Home → App → Notifications → Email Digest. Loaded before home.js and uses its
+/* DIG-c1 (docs/plans/DIG-c1-contract.md): My Home → App → Notifications → Email Digest, and DIG-c2: its box in sign-up's last
+   step, Stay in the loop (digLoopHtml): the same state, calls and sentences. Loaded before home.js and uses its
    helpers (me, cfg, on, appGo). The server decides everything (jc_digest_get): whether the digest exists here, which sections
    this person may have, the state (off, waiting for the code, on, or paused: bounced, reported, address).
    dig.draft = the choice while Off, kept on this page until it is saved; once saved every change goes to the server at once.
    dig.ask = wait or limit, the two answers to Email Me a Code that jc_digest_get never repeats; shown until the next news.
-   dig.turn = counts the actions, so a read that began before one and answers after it is dropped. */
+   dig.turn = counts the actions, so a read that began before one and answers after it is dropped. dig.typed = the code being typed,
+   kept when a screen is drawn again. dig.box = sign-up's box is ticked.
+   dig.ending = the last Turn Off, which Later waits for. */
 var DIG_PAUSED = ["bounced", "reported", "address"];
-var dig = { st: null, loading: null, busy: false, draft: null, ask: null, turn: 0, looks: 0, timer: null };
+var dig = { st: null, loading: null, busy: false, draft: null, ask: null, turn: 0, looks: 0, timer: null, typed: "", box: false, ending: null };
 
 function digShown(){ var s = dig.st; return !!(s && (s.available === true || (s.state && s.state !== "off"))); }
 function digScreen(){ return current === "myhome" && mhTab === "app" ? appScreen : null; }
+function digOpen(){ return digScreen() === "digest" || current === "loop"; }
 /* read on each opening of Notifications or this screen, so a code asked for earlier is still being waited for */
 function digLoad(text){
   if (dig.loading === dig.turn || dig.busy) return;   /* one read at a time; one that began before an action doesn't count */
@@ -74,45 +78,63 @@ function digChoicesHtml(c){
     }).join("") + '</ul></fieldset>';
 }
 function digBtn(id, key, ghost){ return '<button class="btn' + (ghost ? ' ghost' : '') + '" type="button" id="' + id + '"' + (dig.busy ? ' disabled' : '') + '>' + esc(jcT(key)) + '</button>'; }
+function digWhenHtml(){
+  return '<ul class="helplist" id="digWhen">' + ["daily", "weekly", "hours", "none", "urgent"].map(function(k){ return '<li>' + esc(jcT("dig_when_" + k)) + '</li>'; }).join("") + '</ul>';
+}
+/* the code: what became of it, its box, and the button that asks for one */
+function digAct(){
+  var code = dig.st.state !== "off" && digCode(), box = !!code && ["sending", "sent", "wait", "limit"].indexOf(code.state) >= 0, act = "";
+  if (code) act = '<p class="status' + (["blocked", "failed", "limit"].indexOf(code.state) >= 0 ? ' warn' : '') + '" id="digCodeSay">' + esc(digCodeText(code)) + '</p>';
+  else if (DIG_PAUSED.indexOf(dig.st.state) < 0) act = '<p class="help" id="digCodeSay">' + esc(jcFmt("dig_code_why", { e: digMail() })) + '</p>';
+  if (box) act += '<label>' + esc(jcT("dig_code_l")) + '<input type="text" id="digCode" inputmode="numeric" autocomplete="one-time-code" maxlength="20" dir="ltr"></label>' +
+    digBtn("digOk", "dig_code_ok");
+  return act + digBtn("digAsk", box ? "dig_code_new" : "dig_code_btn", box);
+}
 function digHtml(){
   var s = dig.st, body, p = function(cls, id, text){ return '<p class="' + cls + '" id="' + id + '">' + esc(text) + '</p>'; };
   if (!s) body = p("help", "digState", jcT("dig_loading"));
   else if (s.available !== true) body = p("help", "digState", jcT(s.state === "off" ? "dig_is_off" : "dig_gone"));
   else {
-    var code = digCode(), paused = DIG_PAUSED.indexOf(s.state) >= 0, box = false;
+    var code = digCode(), paused = DIG_PAUSED.indexOf(s.state) >= 0;
     body = "";
     if (s.state === "on") body = p("status " + (s.queued ? "warn" : "ok"), "digState", digOnText(s));
     else {
       if (paused) body = p("status warn", "digState", jcFmt("dig_" + s.state, { e: digMail() }));
-      else body = p("status", "digState", jcT("dig_intro")) + (code && s.state !== "off" ? "" : '<ul class="helplist" id="digWhen">' +   /* a code was asked for: its box comes first */
-        ["daily", "weekly", "hours", "none", "urgent"].map(function(k){ return '<li>' + esc(jcT("dig_when_" + k)) + '</li>'; }).join("") + '</ul>');
+      else body = p("status", "digState", jcT("dig_intro")) + (code && s.state !== "off" ? "" : digWhenHtml());   /* a code was asked for: its box comes first */
     }
     /* Off: choose first, then the code. Waiting or paused: the code first, the choices under it */
-    var act = "";
-    if (s.state !== "on") {
-      if (code && s.state !== "off") {
-        box = ["sending", "sent", "wait", "limit"].indexOf(code.state) >= 0;
-        act += p(["blocked", "failed", "limit"].indexOf(code.state) >= 0 ? "status warn" : "status", "digCodeSay", digCodeText(code));
-      } else if (!paused) act += p("help", "digCodeSay", jcFmt("dig_code_why", { e: digMail() }));
-      if (box) act += '<label>' + esc(jcT("dig_code_l")) + '<input type="text" id="digCode" inputmode="numeric" autocomplete="one-time-code" maxlength="20" dir="ltr"></label>' +
-        digBtn("digOk", "dig_code_ok");
-      act += digBtn("digAsk", box ? "dig_code_new" : "dig_code_btn", box);
-    }
+    var act = s.state === "on" ? "" : digAct();
     body += s.state === "off" ? digChoicesHtml(digChoice()) + act : act + digChoicesHtml(digChoice());
   }
   return '<div class="section" id="digSec"><div class="panel">' + body + '<p class="msg" id="digMsg" role="alert"></p>' +
     (s && s.state && s.state !== "off" ? '<div class="row">' + digBtn("digOff", "dig_off", true) + '</div>' : '') + '</div></div>';
 }
+/* sign-up: nothing while the community has no digest. Not ticked, and nothing is asked or saved until Email Me a Code */
+function digLoopHtml(){
+  var s = dig.st;
+  if (!s || s.available !== true) return '<div id="digSec" hidden></div>';
+  var off = s.state === "off", on = s.state === "on", code = !off && digCode(), h = "";
+  if (on) h = '<p class="status ' + (s.queued ? "warn" : "ok") + '" id="digState">' + esc(digOnText(s)) + '</p>';
+  else if (!off) h = (DIG_PAUSED.indexOf(s.state) >= 0 ? '<p class="status warn" id="digState">' + esc(jcFmt("dig_" + s.state, { e: digMail() })) + '</p>' : "") + digAct();
+  else if (dig.box) h = digWhenHtml() + digChoicesHtml(digChoice()) + digAct();
+  return '<div class="section jcstack" id="digSec"><label class="check"><input type="checkbox" id="digBox" aria-describedby="digBoxHelp"' + (dig.box || !off ? ' checked' : '') +
+    (dig.busy ? ' disabled' : '') + '> <span>' + esc(jcT("dig_loop_box")) + '</span></label><p class="help" id="digBoxHelp">' + esc(jcT("dig_intro")) + '</p>' + h +
+    (dig.box || !off ? '<p class="help" id="digLater">' + esc(jcT(code && !on && ["blocked", "failed"].indexOf(code.state) < 0 ? "dig_loop_later" : "dig_loop_change")) + '</p>' : "") + '<p class="msg" id="digMsg" role="alert"></p></div>';
+}
+function digLoopPaint(){
+  if (el("loopLater")) el("loopLater").textContent = jcT(dig.st && dig.st.available === true && dig.st.state === "on" ? "ahs_loop_continue" : "ahs_loop_later");
+}
 function digPaint(ok, text, focusSel){
   digRowPaint();
   var sec = el("digSec");
   if (!sec) return;
-  var typed = el("digCode") ? el("digCode").value : "", at = document.activeElement;
+  var at = document.activeElement;
   if (!focusSel && at && at.id && sec.contains(at)) focusSel = "#" + at.id;
-  sec.outerHTML = digHtml();
+  sec.outerHTML = current === "loop" ? digLoopHtml() : digHtml();
   digWire();
-  if (el("digCode") && typed) el("digCode").value = typed;
-  if (text) { var m = el("digMsg"); m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; }
+  var m = text && el("digMsg");
+  if (m) { m.className = "msg " + (ok ? "ok" : "err"); m.textContent = text; }
+  else if (text && current === "loop") jcSay(ok ? "ok" : "err", text);   /* switched off meanwhile: the box is gone, the step says so */
   var f = focusSel && (document.querySelector(focusSel) || el("digState"));
   if (f) { if (f.id === "digState") f.tabIndex = -1; f.focus(); }
 }
@@ -120,10 +142,10 @@ function digPaint(ok, text, focusSel){
 function digLook(){
   clearTimeout(dig.timer);
   var c = dig.st && dig.st.state !== "off" && dig.st.code;
-  if (!c || c.state !== "sending" || digScreen() !== "digest" || dig.looks >= 60) return;
+  if (!c || c.state !== "sending" || !digOpen() || dig.looks >= 60) return;
   dig.timer = setTimeout(function(){
     dig.looks++;
-    if (dig.busy || digScreen() !== "digest") return digLook();
+    if (dig.busy || !digOpen()) return digLook();
     var turn = dig.turn;
     rpc("jc_digest_get").then(function(st){
       if (dig.busy || turn !== dig.turn || !st) return;
@@ -137,7 +159,7 @@ function digLook(){
 function digDo(call, done, fail, focusSel){
   if (dig.busy) return;
   dig.busy = true; dig.turn++; clearTimeout(dig.timer);
-  Array.prototype.forEach.call(document.querySelectorAll("#digSec button"), function(b){ b.disabled = true; });
+  Array.prototype.forEach.call(document.querySelectorAll("#digSec button, #digBox"), function(b){ b.disabled = true; });
   call().then(function(r){
     dig.busy = false;
     done(r);
@@ -175,7 +197,7 @@ function digAsk(){
       .then(function(){ return rpc("jc_digest_code_ask"); });
   }, function(r){
     dig.looks = 0;
-    if (r.state === "wait" || r.state === "limit") dig.ask = r; else { dig.st.code = r; dig.ask = null; }
+    if (r.state === "wait" || r.state === "limit") dig.ask = r; else { dig.st.code = r; dig.ask = null; dig.typed = ""; }
     digPaint(true, "", el("digCode") || ["sending", "sent"].indexOf(r.state) >= 0 ? "#digCode, #digAsk" : "#digAsk");
   }, null, "#digAsk");
 }
@@ -185,7 +207,7 @@ function digConfirm(){
   if (code.length !== 6) return digPaint(false, jcT("dig_code_none"), "#digCode");
   digDo(function(){ return rpc("jc_digest_confirm", { p_code: code }); }, function(st){
     dig.st = st; dig.ask = null;
-    if (el("digCode")) el("digCode").value = "";
+    dig.typed = "";
     digPaint(true, jcT("dig_on_ok"), "#digState");
   }, function(e){
     var left = e && e.detail && e.detail.left;
@@ -196,14 +218,25 @@ function digConfirm(){
 function digWire(){
   on("digAsk", digAsk);
   on("digOk", digConfirm);
-  on("digOff", function(){
-    digDo(function(){ return rpc("jc_digest_off"); }, function(st){
-      dig.st = st; dig.ask = null; dig.draft = null;
-      digPaint(true, jcT("dig_off_ok"), "#digState");
-    }, null, "#digOff");
+  if (current === "loop") digLoopPaint();
+  if (el("digBox")) el("digBox").addEventListener("change", function(){
+    if (dig.st.state !== "off") return digTurnOff("#digBox");
+    dig.box = el("digBox").checked;
+    digPaint(true, "", "#digBox");
   });
-  if (el("digCode")) el("digCode").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); digConfirm(); } });
+  on("digOff", function(){ digTurnOff("#digOff"); });
+  if (el("digCode")) {
+    el("digCode").value = dig.typed;   /* set here, not in the HTML: the cursor then stands after it */
+    el("digCode").addEventListener("input", function(){ dig.typed = el("digCode").value; });
+    el("digCode").addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); digConfirm(); } });
+  }
   Array.prototype.forEach.call(document.querySelectorAll("#digSec [data-dig]"), function(b){
     b.addEventListener("click", function(){ digSet(b.dataset.dig, b.dataset.v); });
   });
+}
+function digTurnOff(focusSel){
+  digDo(function(){ return (dig.ending = rpc("jc_digest_off")); }, function(st){
+    dig.st = st; dig.ask = null; dig.draft = null; dig.typed = ""; dig.box = false;
+    digPaint(true, jcT("dig_off_ok"), current === "loop" ? "#digBox" : "#digState");
+  }, null, focusSel);
 }
