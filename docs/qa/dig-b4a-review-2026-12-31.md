@@ -164,3 +164,27 @@ SMF (`20261231120000`) went live on 2026-12-31 before this migration, whose numb
 - **Applying:** `build_apply.sh` sends one named file and adds its own row to the history; it asks for no order. A rehearsal applies the file under test last, which is the order live will have. `compare_live.sh --without` leaves out one file by name.
 - **Later copies** replay by number, so this one before SMF. Both orders were built and compared: the same structure, line for line (2,468 lines). The two have no table or function in common.
 - What would mind is Supabase's own `db push`. It isn't used here.
+
+## Evaluator, final round, at `95bd847a`
+Contract `8f15a411`. The result, as the coordinator passed it on: **no fault in the code, NOT READY** for the two reasons below.
+
+| Rows | Verdict |
+|---|---|
+| 1, 3, 4, 5, 9, 10, 11, 28 | PASS |
+| 2, 6, 7, 8, 12, 13 | Weaker re-agreements, which Zeeshan accepted ("Accept", 2026-12-31, 03:24 UTC) |
+| 25, 26 | Live results, for Zeeshan to accept |
+
+The six planted faults missed in round 1 are caught now, and so were five new ones. Rehearsal: 9,303 checks. Undo: identical, 2,446 lines.
+
+**What keeps it NOT READY:**
+1. Row 26 still waits for the first ordinary notification after 03:27:02 UTC.
+2. The contract as first added (`841813f2`) has only a FIX on record from the intent check. It was corrected and passed (`2ea41ccc`) before any code.
+
+**A limit of one test:** K19 reads the hourly warning from the source. It proves the words are there, not that they are logged.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=95bd847af6d931631126cc5a593fa4c050701856 contract=8f15a411
+CODE-REVIEW: critical=0 high=0 head=2c3e6b17bd24d5d3f020731960c4b3e304ca68d7
+
+After the code review's head came only tests, documents and the merge of main (#281, #282); the migration, its undo and both functions are unchanged since.
