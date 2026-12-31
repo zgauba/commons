@@ -248,6 +248,13 @@ function healthReport(over = {}) {
             last_run_at: ago(5), last_run_failed: false, last_error: null },
   }, over);
 }
+// DIG-c3: jc_digest_health, as live on 2026-12-31: on hold by hand, on nowhere, nothing sent yet
+function digestHealth(over = {}) {
+  const at = new Date(Date.now() - 86400000).toISOString();
+  return Object.assign({ generated_at: new Date().toISOString(), red: [], hold: { id: 4, by_hand: true, at }, alarms: [{ id: 4, what: "by_hand", why: null, at }], communities_on: 0,
+    readers: { daily: 0, weekly: 0 }, last_run: null, week: { sent: 0, failed: 0, bounced: 0, reported: 0, stopped: 0, confirmed: 0 },
+    codes: { today: 0, resend_today: 0, full: false, over: null }, accepted_at: null, blocked: 0 }, over);
+}
 const NOTICES = [
   { id: 11, kind: "departure", detail: { vacant: true, self_serve: true }, created_at: "2026-11-05T08:00:00Z",
     home: { id: "h7", village: "ain-al-maha", building: null, number: "7" } },
@@ -266,6 +273,7 @@ function adminBackend(opts = {}) {
     owner: !!opts.owner,                      // T5.3: jc_me_get.is_owner — the feedback inbox
     feedback: opts.feedback || [],
     report: opts.report || healthReport(),     // T5.2 PR 6
+    dig: opts.dig === undefined ? digestHealth() : opts.dig,      // DIG-c3
     notices: (opts.notices || NOTICES).map((n) => Object.assign({}, n)),
     events: [
       { id: ADMIN_DRAFT_ID, slug: "national-day-2026", title_en: "National Day", title_ar: null, description_en: null, description_ar: null,
@@ -441,6 +449,24 @@ function adminBackend(opts = {}) {
       // T5.2 PR 6 — community admins only (jc_assert_admin('community'))
       jc_admin_report: () => (community() ? ok(st.report) : raise("NOT_ADMIN")),
       jc_admin_notices_list: () => (community() ? ok(st.notices) : raise("NOT_ADMIN")),
+      // DIG-c3: the platform owner only; an alarm not among p_seen, or another hold, refuses
+      jc_digest_health: () => (st.owner ? ok(st.dig) : raise("NOT_OWNER")),
+      jc_digest_pause: () => {
+        if (!st.owner) return raise("NOT_OWNER");
+        if (!st.dig.hold) { const h = digestHealth(); st.dig = Object.assign({}, st.dig, { hold: h.hold, alarms: h.alarms.concat(st.dig.alarms) }); }
+        return ok(st.dig);
+      },
+      jc_digest_resume: (a) => {
+        if (!st.owner) return raise("NOT_OWNER");
+        if (!st.dig.hold || a.p_hold !== st.dig.hold.id || !st.dig.alarms.every((x) => a.p_seen.includes(x.id))) return raise("CHANGED");
+        return ok(st.dig = Object.assign({}, st.dig, { hold: null, alarms: [], red: [] }));
+      },
+      jc_digest_alarms_seen: (a) => (st.owner ? ok(st.dig = Object.assign({}, st.dig, { red: [], alarms: st.dig.alarms.filter((x) => x.what === "by_hand" || !a.p_seen.includes(x.id)) })) : raise("NOT_OWNER")),
+      jc_digest_codes_resume: (a) => {
+        if (!st.owner) return raise("NOT_OWNER");
+        if (!st.dig.alarms.every((x) => a.p_seen.includes(x.id))) return raise("CHANGED");
+        return ok(st.dig = Object.assign({}, st.dig, { red: [], codes: Object.assign({}, st.dig.codes, { over: null }), alarms: st.dig.alarms.filter((x) => !/^code(s|_report|_account)$/.test(x.what)) }));
+      },
       jc_admin_notice_resolve: (a) => {
         if (!community()) return raise("NOT_ADMIN");
         if (!st.notices.some((n) => n.id === a.p_id)) return raise("NOT_FOUND");
@@ -954,7 +980,7 @@ function hubBackend(opts = {}) {
   return { rpc };
 }
 module.exports = { tapWhenStill, petsBackend, courtsBackend, COURT_ID, PET_GROUP, petId, PET_MY_HOME, PET_V40, PET_MINE_HOME, PET_PNG, eventsBackend, adminBackend, signIn, LIVE_ID, PAST_ID, SCHEMA, LIVE, PAST, ENTRIES, STATS,
-  PIN_SCHEMA, home, pinEvent, PINS_ID, HAQ_ID, DAY_ID, LIGHTS_ID, LIGHTS_EVENT, LIGHTS_SAFETY, dayBackend, healthReport, NOTICES,
+  PIN_SCHEMA, home, pinEvent, PINS_ID, HAQ_ID, DAY_ID, LIGHTS_ID, LIGHTS_EVENT, LIGHTS_SAFETY, dayBackend, healthReport, digestHealth, NOTICES,
   ADMIN_DRAFT_ID, ADMIN_LIVE_ID, ADMIN_PAST_ID, ADMIN_MARKET_ID, ADMIN_MARKET,
   petsV2Backend, PV2_DEFAULTS,                                                                    // PV2
   communityBackend, CM_CONFIG, CM_HOMES, CM_HERE, CM_PAGES, CM_PAGE_BUS, CM_PAGE_CONTACTS, infoAdminBackend, CI_SAMPLE, CI_P1, CI_P2, CI_P3,   // R6

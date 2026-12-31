@@ -141,6 +141,13 @@ const eventStates = () => {
 // App Health with every icon it has: fine, needs a look, failed, couldn't check (LGT-c)
 const appHealth = () => B.adminBackend({ scopes: ["community"], owner: true, report: Object.assign(B.healthReport(), {
   snapshot: { last_at: null, age_minutes: 300, stale: true }, storage: { bytes: "lots", limit_bytes: 1073741824 }, traffic: { hits_24h: 0, counter_suspect: true } }) }).rpc;
+// DIG-c3: the digest in App Health at its longest: Commons stopped it, codes stopped, every kind of warning, big numbers; and as it is before the first digest
+const digAt = new Date(Date.now() - 3 * 3600e3).toISOString();
+const digHealth = (over) => B.adminBackend({ scopes: ["community"], owner: true, dig: B.digestHealth(over) }).rpc;
+const digBad = () => digHealth({ red: ["hold", "no_run", "run_open", "alarms", "codes", "watch"], hold: { id: 1, by_hand: false, at: digAt }, communities_on: 12,
+  alarms: ["bounces", "reports", "refused", "strangers", "check", "code_account", "code_report", "count", "webhook"].map((what, i) => ({ id: i + 1, what, why: what === "refused" ? "limit" : null, at: digAt })),
+  readers: { daily: 412, weekly: 538 }, last_run: { day: "2026-12-30", over: false, sent: 811, failed: 104, nothing: 35 },
+  week: { sent: 5677, failed: 104, bounced: 61, reported: 12, stopped: 48, confirmed: 197 }, codes: { today: 70, resend_today: 96, full: false, over: "codes" }, accepted_at: digAt, blocked: 14 });
 // every kind of For You card: news with Seen, a parcel with all three buttons and one with only Got It, to-dos, the two first steps and the
 // notifications card with Dismiss, a return due and one overdue, a booking today
 const homeCards = () => {
@@ -252,6 +259,9 @@ const MORE = [
   ["organizer-place", "admin/?tab=community", true, "#plOpen", () => B.placesAdminBackend().rpc, press("#plOpen", "#plTab-all", '[data-plb="edit"]'), true],
   ["organizer-place-import", "admin/?tab=community", true, "#plOpen", () => B.placesAdminBackend().rpc, placeImport, true],
   ["organizer-health", "admin/?tab=community", true, "#healthOpen", appHealth, press("#healthOpen", ".hrow.unknown"), true],
+  ["organizer-health-digest", "admin/?tab=community", true, "#healthOpen", digBad, toEnd("#dghResume", "#healthOpen"), true],
+  ["organizer-health-digest-numbers", "admin/?tab=community", true, "#healthOpen", digBad, toEnd("#dghBlocked", "#healthOpen"), true],
+  ["organizer-health-digest-held", "admin/?tab=community", true, "#healthOpen", () => digHealth(), toEnd("#dghResume", "#healthOpen"), true],
   ["metrics", "admin/metrics/", true, "#view", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc), null, true],
   ["metrics-open", "admin/metrics/", true, "#metPen", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc),
     press(...["Weeks", "Ret", "Funnel", "Src", "Mod"].map((k) => `#met${k} > summary`)), true],

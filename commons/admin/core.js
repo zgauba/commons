@@ -371,17 +371,18 @@ var CHANGE_KEYS = { signup: "y", live_state: "y", supply_level: "y", report: "y"
 
 function loadHealth(){
   function settle(p){ return p.then(function(d){ return { d: d }; }, function(e){ return { e: e }; }); }
-  return Promise.all([settle(rpc("jc_admin_report")), settle(rpc("jc_admin_notices_list"))]).then(function(x){
+  return Promise.all([settle(rpc("jc_admin_report")), settle(rpc("jc_admin_notices_list")), owner ? settle(rpc("jc_digest_health")) : {}]).then(function(x){
     var denied = [x[0].e, x[1].e].filter(function(e){ return e && e.code === "NOT_ADMIN"; })[0];
     if (denied) return fail(denied);
     var rep = x[0].d && typeof x[0].d === "object" && !Array.isArray(x[0].d) ? x[0].d : null;
     health = { report: rep, reportErr: x[0].e ? (x[0].e.code || "UNKNOWN") : rep ? null : "UNKNOWN",
                /* well-formed rows only (a null row would throw while drawing — H4 / H8) */
                notices: Array.isArray(x[1].d) ? x[1].d.filter(function(n){ return hObj(n) && Number.isSafeInteger(n.id); }) : null, noticesErr: x[1].e ? (x[1].e.code || "UNKNOWN") : Array.isArray(x[1].d) ? null : "UNKNOWN",
+               dig: owner ? { d: x[2].d || null } : null,   /* DIG-c3 */
                at: new Date() };
     if (current === "health") VIEWS.health();
   }).catch(function(){
-    health = { report: null, reportErr: "UNKNOWN", notices: null, noticesErr: "UNKNOWN", at: new Date() };
+    health = { report: null, reportErr: "UNKNOWN", notices: null, noticesErr: "UNKNOWN", dig: owner ? { d: null } : null, at: new Date() };
     if (current === "health") VIEWS.health();
   });
 }
