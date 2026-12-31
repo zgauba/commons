@@ -224,3 +224,10 @@ All green but `e2e-webkit` shard 2: the small-phone test, in English and in Arab
 - **Fix (`community.css`):** The Community's map is at least 310 px high (was 260; only screens lower than about 675 px notice), and Report Status keeps room for the arrow.
 - **Test:** its height limits follow the new map. It leaves Full Screen with the button instead of Escape: with the focus on the map, Leaflet closes the popup on Escape as well, which made the test fail sometimes in WebKit.
 - **Checked:** the two tests pass in WebKit, and in a temporary copy with wider letters that gave the same three rows of buttons; `community.spec.js` in Chromium passes.
+
+**Read of the fix (`21882ef9`)**, code reviewer, reading only: 0 critical, 0 high, 0 medium, 2 low; approved. The test isn't materially weaker.
+
+| # | Finding | Disposition |
+|---|---|---|
+| Q1 | On a low landscape phone the map (310 px) can be taller than what is in view | **For part d:** the higher floor in portrait only. Full Screen works there meanwhile |
+| Q2 | "Still Open?" in a popup that scrolls gets the arrow's 20 px as well | **For part d:** cosmetic, one selector |
