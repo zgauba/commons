@@ -2,7 +2,7 @@
 
 Lane MCO-a adds its own marked block to `commons/assets/api.js` (`/* === MCO … additions === */` to `/* === end MCO === */`). The changes below touch existing lines there, so they are in a commit of their own, for Zeeshan's review. One other protected file has changed lines: `docs/plans/ROADMAP.md`, in the planning commits (item 6).
 
-**Status: applied on `feat/mco-a-switch`, waiting for review.** The added block does nothing useful without them, so the two commits ship together or not at all.
+**Status: applied on `feat/mco-a-switch`, accepted by Zeeshan on 2026-12-31 ("Merge both").** The added block does nothing useful without them, so the two commits ship together or not at all.
 
 **For a resident** (nobody ever added a second community on the device) every one of them gives the same result as before: the same storage name, the same community, the same request, the same activity key. Proven by `account.spec.js`, "MCO a1".
 

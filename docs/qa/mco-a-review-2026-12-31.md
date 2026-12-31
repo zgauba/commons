@@ -167,3 +167,11 @@ Disputes: none
 | a12 | For Zeeshan: the pictures |
 | 0.1 to 0.4 | Read on live by the coordinator; the open halves are Zeeshan's look at Organizer Tools and the picture of commons.ae |
 | Intent check | The first file was a draft marked "Not agreed, nothing built". The version with Zeeshan's answers has its PASS, before any code. The record for the draft stays missing: for Zeeshan's word at the merge |
+
+### Zeeshan's word
+On 2026-12-31 the coordinator asked Zeeshan to accept: the look, from the four pictures sent before; the changes to the shared sign-in code in `api.js`; and rows a3, a7, a8 and a14 as reworded, each described in a sentence. Zeeshan was also told that the first draft of the plan has no passed check on record. The answer: **"Merge both"** (this and zgauba/commons#286).
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=8039502a2e59ab16f109fd5e60ca041af5fbffe8 contract=faed9cd5
+CODE-REVIEW: critical=0 high=0 head=f597ab981f6005601f6b4b779215696424d78883
