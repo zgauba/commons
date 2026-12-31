@@ -146,12 +146,75 @@ test("row 19: a stop is a stop: held, switched off or late before each call of t
     const w = morning(people(6)); w.before = (is) => { if (is === "POST /broadcasts") w.db.held = "by_hand"; };
     const r = await w.start(); assert.deepEqual([w.at.sends.size, w.at.pressed, r.order.filter((x) => x.includes("/broadcasts")).map((x) => x.split("/")[0].trim())], [0, [], ["POST", "DELETE"]]);
   }
-  // one reader's Off: before the last check no email; between it and Send, the few seconds that were accepted, it can still go
-  for (const [fn, gets] of [["jc_digest_run_give", false], ["jc_digest_run_answers", false], ["jc_digest_run_check", false], ["POST /broadcasts", true]]) {
+  // one reader's Off: no email, also between the last check and Send (since DIG-b5, below)
+  for (const fn of ["jc_digest_run_give", "jc_digest_run_answers", "jc_digest_run_check", "POST /broadcasts"]) {
     const w = morning(people(6)); let once = 0;
     w.before = (is) => { if (is === fn && !once++) w.db.people.get(w.people[0].id).on = false; };
     await w.play(); w.sound(fn);
-    assert.deepEqual([names(w).includes("n1@home.test"), w.mails().length], [gets, gets ? 6 : 5], fn);
+    assert.deepEqual([names(w).includes("n1@home.test"), w.mails().length], [false, 5], fn);
+  }
+});
+
+// ---------- DIG-b5, docs/plans/DIG-b5-gaps-contract.md rows 1 to 3 (numbers in the names below are that contract's) ----------
+/* the calls of an undisturbed morning: the last check, and Send for each language. From one to the other is where the two gaps were */
+const calls = async (make) => { const w = make(); await w.play(); const at = (re) => w.order.findIndex((x) => re.test(x)) + 1; return { check: at(/^jc_digest_run_check$/), en: at(/\/send$/), ar: w.order.findLastIndex((x) => x.endsWith("/send")) + 1, order: w.order }; };
+const before = (w, n, what) => { let k = 0; w.before = () => { if (++k === n) what(w); }; };
+const drafts = (w) => [...w.at.sends.values()].filter((b) => b.status === "draft").length;
+const TWO = { "both in both languages": (i) => ({ comm: i % 3 ? "a" : "b" }), "b has all the Arabic readers": (i) => ({ comm: i % 4 ? "a" : "b" }), "b has all the English ones": (i) => ({ comm: i % 4 ? "b" : "a" }) };
+
+test("b5 row 1: a community switched off at any call between the last check and Send, another one still on: none of its readers gets an email, all the others do", async () => {
+  for (const early of [false, true]) for (const [name, more] of Object.entries(TWO)) {      // early: Resend fixes who gets it when the draft is made
+    const make = () => morning(people(12, more), { early }), at = await calls(make); assert.ok(at.check < at.en && at.en < at.ar);
+    for (let n = at.check + 1; n <= at.ar; n++) {
+      const w = make(); before(w, n, () => w.db.out.add("b")); await w.play(); const is = `${name}, before ${n} ${at.order[n - 1]}`; w.sound(is);
+      // Send itself is the moment that stays: the answer has been given
+      const want = w.people.filter((p) => p.comm === "a" || n >= at[p.lang]).map((p) => p.address).sort();
+      assert.deepEqual(names(w), want, is);
+      assert.deepEqual([w.db.recorded.size, all(w, "sent"), w.db.alarms, w.db.stage(), drafts(w), w.said], [want.length, true, [], "done", 0, []], is + ": neither sent nor failed, no alarm");
+      assert.equal(w.at.pressed.length, new Set(w.people.filter((p) => want.includes(p.address)).map((p) => p.lang)).size, is);
+    }
+  }
+});
+
+test("b5 row 2: a community switched off while Resend is sending: cancelled at the next look, only where it has readers, and the owner is told", async () => {
+  const sending = async (more) => { const w = morning(people(12, more)); w.at.stuck = true; await w.start(); assert.equal(w.at.pressed.length, 2); w.clock += 60000; return w; };
+  const cancels = (w) => count(w, /\/cancel$/), by = (w, lang) => [...new Set(w.people.filter((p) => p.lang === lang).map((p) => w.db.recorded.get(p.id)))];
+  for (const [name, more, langs] of [["both languages", TWO["both in both languages"], ["en", "ar"]], ["Arabic only", TWO["b has all the Arabic readers"], ["ar"]]]) {
+    const w = await sending(more); w.db.out.add("b"); await w.start();
+    assert.deepEqual([cancels(w), by(w, "en"), by(w, "ar"), w.db.alarms], [langs.length, [langs.includes("en") ? "unknown" : undefined], ["unknown"], ["count"]], name);
+    w.at.stuck = false; await w.play(); w.sound(name); assert.deepEqual([w.db.stage(), by(w, "en"), w.db.alarms], ["done", [langs.includes("en") ? "unknown" : "sent"], ["count"]], name);
+  }
+  { // refused: it waits, and no text is cleared
+    const w = await sending(TWO["both in both languages"]); w.db.out.add("b"); w.web = (is) => (is.endsWith("/cancel") ? no(500, "") : undefined); await w.start(); w.clock += 60000; await w.start();
+    assert.deepEqual([w.db.recorded.size, [...w.at.contacts.values()].every(hasText), w.db.stage()], [0, true, "sending"]); w.web = null; await w.play(); w.sound(); assert.ok(all(w, "unknown") && w.db.recorded.size === 12);
+  }
+  { // Resend was quicker
+    const w = await sending(TWO["both in both languages"]); w.at.stuck = false; w.at.tick(); w.db.out.add("b"); await w.play(); w.sound(); assert.deepEqual([w.mails().length, all(w, "sent"), cancels(w), w.db.alarms], [12, true, 0, []]);
+  }
+  for (const what of [(w) => w.db.gone(w.people[0].id), (w) => { w.db.people.get(w.people[0].id).on = false; }]) {      // one person stops nobody else's
+    const w = await sending(TWO["both in both languages"]); what(w); await w.start(); assert.deepEqual([cancels(w), w.db.recorded.size], [0, 0]); w.at.stuck = false; await w.play(); assert.deepEqual([w.db.alarms, w.db.stage()], [[], "done"]);
+  }
+});
+
+test("b5 row 3: an account deleted at any call between the last check and Send: no email to them, everybody else gets theirs. Off, paused, or Daily to Weekly: the same", async () => {
+  for (const early of [false, true]) {
+  const make = () => morning(people(6), { early }), at = await calls(make);
+  const WAYS = { deleted: (w, p) => w.db.gone(p.id), off: (w, p) => { w.db.people.get(p.id).on = false; }, paused: (w, p) => { w.db.people.get(p.id).paused = "reported"; }, "Daily to Weekly": (w, p) => { w.db.people.get(p.id).how = p.how === "daily" ? "weekly" : "daily"; } };
+  for (const [way, what] of Object.entries(WAYS)) for (const i of [0, 3]) {      // one English reader of five; the only Arabic one
+    for (let n = at.check + 1; n < at[people(6)[i].lang]; n++) {
+      const w = make(), p = w.people[i]; before(w, n, () => what(w, p)); await w.play(); const is = `${way}, n${i + 1}, before ${n} ${at.order[n - 1]}`; w.sound(is);
+      assert.deepEqual(names(w), w.people.filter((x) => x !== p).map((x) => x.address), is);
+      assert.deepEqual([w.db.recorded.has(p.id), all(w, "sent"), w.db.alarms, w.db.stage(), drafts(w)], [false, true, [], "done", 0], is);
+    }
+  }
+  }
+});
+
+test("b5 row 3: somebody leaves after the draft: it is deleted before a new one is made, and only the new one is sent", async () => {
+  for (const early of [false, true]) {
+    const w = morning(people(5, () => ({ lang: "en" })), { early }); let n = 0; w.before = (is) => { if (is === "POST /broadcasts" && n < 2) w.db.gone(w.people[n++].id); }; await w.play(); w.sound();
+    assert.deepEqual([names(w), w.order.filter((x) => /broadcasts|_last|^DELETE .contacts.*segments/.test(x)).slice(0, 14).map((x) => x.replace(/\/(c|s|b)-\d+/g, "/$1"))], [["n3@home.test", "n4@home.test", "n5@home.test"],
+      ["jc_digest_run_last", "POST /broadcasts", "jc_digest_run_last", "DELETE /broadcasts/b", "DELETE /contacts/c/segments/s", "POST /broadcasts", "jc_digest_run_last", "DELETE /broadcasts/b", "DELETE /contacts/c/segments/s", "POST /broadcasts", "jc_digest_run_last", "POST /broadcasts/b/send", "GET /broadcasts", "GET /broadcasts"]]);
   }
 });
 
