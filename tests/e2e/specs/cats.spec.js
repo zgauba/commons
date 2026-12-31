@@ -858,12 +858,11 @@ test("a coordinator edits a station: its people pre-chosen, earlier locations li
   await expect(page.locator("#caSecRef")).toHaveValue("SEC-14");           // CC-9: another change keeps it
   const wide = page.viewportSize();                                        // the longest one shows in full on the smallest phone
   await page.setViewportSize({ width: 320, height: 640 });
-  for (const size of ["", "26px"]) {                                       // and with letters so large that two lines aren't enough
-    await page.locator("#caSecRef").evaluate((x, z) => { x.style.fontSize = z; }, size);
-    await page.locator("#caSecRef").fill("GATE-HOUSE-NORTH-14/B-MARFAA-WEST-000001");
-    expect(await page.locator("#caSecRef").evaluate((x) => [x.scrollWidth <= x.clientWidth, x.scrollHeight <= x.clientHeight]), size).toEqual([true, true]);
-  }
-  await page.locator("#caSecRef").fill("SEC-14"); await page.setViewportSize(wide);
+  const fits = async (when) => expect(await page.locator("#caSecRef").evaluate((x) => [x.scrollWidth <= x.clientWidth, x.scrollHeight <= x.clientHeight]), when).toEqual([true, true]);
+  const LONG = "GATE-HOUSE-NORTH-14/B-MARFAA-WEST-000001";
+  await page.locator("#caSecRef").fill(LONG); await fits("typed");
+  await page.addStyleTag({ content: "#caSecRef{font-size:26px}" });        // and with letters so large that two lines aren't enough
+  await page.locator("#caSecRef").fill(LONG); await fits("typed, large letters");
   await page.locator(`[data-person="${CORA}"]`).selectOption("lead");
   await page.locator("#caSave").click();
   await expect(page.locator("#msg")).toHaveText("A station has one lead.");
@@ -872,6 +871,8 @@ test("a coordinator edits a station: its people pre-chosen, earlier locations li
   await page.locator("#caSave").click();                                 // RMV: they left out the person who runs Commons
   await expect(page.locator("#msg")).toHaveText("This person runs Commons. Another admin can't remove them or take away their roles.");
   await expect(page.locator(`[data-person="${CORA}"]`)).toHaveValue("feeder");   // the form keeps what was chosen
+  await expect(page.locator("#caSecRef")).toHaveValue(LONG); await fits("drawn with it, nothing typed");
+  await page.locator("#caSecRef").fill("SEC-14"); await page.setViewportSize(wide);
   refuse = false;
   await page.locator("#caSecRef").press("Enter");                         // CC-9: Enter saves, as in the fields around it
   await expect(page.locator("#msg")).toHaveText("Saved.");
