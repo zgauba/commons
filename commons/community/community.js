@@ -323,23 +323,29 @@ function popOpts(tall){
   return Object.assign({}, JC_POPUP, { maxWidth: Math.max(JC_POPUP.minWidth, Math.min(JC_POPUP.maxWidth, map.getSize().x - 70)) },
     tall ? { maxHeight: Math.max(160, map.getSize().y - 78), autoPanPaddingTopLeft: [12, 8] } : {});
 }
+/* a tall popup scrolled to its end: nothing more to point at */
+function popEnd(b){
+  if (b.classList && b.classList.contains("leaflet-popup-content")) b.classList.toggle("end", b.scrollTop + b.clientHeight >= b.scrollHeight - 2);
+}
 function drawMap(){
   if (typeof L === "undefined" || !el("cmMap")) return;
-  /* a tall popup scrolled to its end: nothing more to point at. (Heard on the way down: a scroll doesn't bubble) */
-  el("cmMap").addEventListener("scroll", function(e){
-    var b = e.target;
-    if (b.classList && b.classList.contains("leaflet-popup-scrolled")) b.classList.toggle("end", b.scrollTop + b.clientHeight >= b.scrollHeight - 2);
-  }, true);
+  /* (heard on the way down: a scroll doesn't bubble) */
+  el("cmMap").addEventListener("scroll", function(e){ popEnd(e.target); }, true);
   var m = map = jcBigMap("cmMap", { cfg: cfg, layer: layer, onLayer: function(l){ layer = l; }, full: full });
   on("cmLabelsBtn", openLabels);
   function touched(){ if (map === m) moved = true; }
   ["pointerdown", "wheel", "keydown"].forEach(function(t){ m.getContainer().addEventListener(t, touched, { passive: true }); });
   m.createPane("cmMe").style.zIndex = 620;               /* over the place pins (600), under the numbers (650) and popups (700) */
   jcFindMe(m, { pane: "cmMe", alive: function(){ return map === m; }, onPos: touched, onError: function(code){ full.set(false); cmMsg(code); } });
-  jcMapPopups(m, function(id){ location.href = courtUrl(id); }, { open: touched });
+  jcMapPopups(m, function(id){ location.href = courtUrl(id); }, { open: function(pe){
+    touched();
+    popEnd(popBox(pe.popup));   /* Leaflet keeps the element: opened again, it starts at the top */
+  } });
   homesLayer = L.layerGroup().addTo(m);
   spotsLayer = L.layerGroup().addTo(m);
   m.on("zoomend", numbers);
+  /* a turned phone, or out of Full Screen: the name and the status stay in sight */
+  m.on("resize", function(){ Object.keys(spotMarks).forEach(function(k){ popFresh(spotMarks[k], true); }); });
   syncPins();
   var want = openOnMap && (openOnMap.spot ? spotMarks[openOnMap.spot] : markers[openOnMap.home]);
   openOnMap = null;
@@ -371,9 +377,16 @@ function spotMarkFresh(m, s){
   m.options.title = spotTitle(s);
   m.setIcon(jcPlacePin(s.grp, s.kind, s.status));
   if (m.getElement()) m.getElement().title = m.options.title;   /* Leaflet keeps the element, and with it the old name */
+  popFresh(m);
+}
+function popBox(p){ return p.getElement().querySelector(".leaflet-popup-content"); }
+/* an open popup, built again for what is known and for the map's size now */
+function popFresh(m, top){
   if (!m.isPopupOpen()) return;
-  var keep = focusKeep();
-  m.getPopup().update();
+  var p = m.getPopup(), keep = focusKeep();
+  p.update();
+  if (top) popBox(p).scrollTop = 0;
+  popEnd(popBox(p));
   keep();
 }
 /* the pins the choices ask for: the missing ones added, the others taken off, the rest left alone (an open popup stays) */
@@ -803,9 +816,11 @@ function reportOpen(s, opener, pinFirst){
     var at = view || (had ? { c: [s.lat, s.lng], z: 18 } : { c: [c.lat || JC_MAP_HOME.lat, c.lng || JC_MAP_HOME.lng], z: Math.max(c.zoom || 15, 16) });
     var m = pm = jcPinPicker("cmReportMap", { center: at.c, zoom: at.z, locateZoom: 19, ids: PICK, alive: function(){ return pm === m; },
       onError: function(code){ if (pm === m) oops(jcErrTextFor("cm_err_", code)); }, onBusy: function(b){ jcBusy(PICK.locate, b); } });
+    /* zooming, wherever the fingers or the mouse are, or the window changing size, chooses nothing */
+    Object.assign(m.options, { touchZoom: "center", scrollWheelZoom: "center", doubleClickZoom: "center" });
     var start = m.getCenter();
-    /* zooming on the spot, or the window changing size, chooses nothing */
-    m.on("move", function(){
+    m.on("move", function(e){
+      if (e.pinch) start = m.getCenter();   /* each pinch may round the centre by half a pixel */
       if (chosen || m.project(m.getCenter()).distanceTo(m.project(start)) <= 2) return;
       chosen = true;
       el("cmReportMsg").className = "msg";
@@ -842,6 +857,7 @@ function reportOpen(s, opener, pinFirst){
       el("cmReportMsg").focus();
     }, function(e){
       var code = (e && e.code) || "UNKNOWN", why = jcObj(e && e.detail) && e.detail.details;
+      if (jcObj(e && e.detail) && e.detail.code === "42501") code = "NOT_SIGNED_IN";   /* the session ended: these RPCs are closed to anyone signed out */
       var said = code === "RATE_LIMITED" && jcIsDate(why) ? jcFmt("cm_rp_err_limit", { d: jcDayText(why) })
         : code === "BAD_FIELDS" && why === "pin" ? jcT("cm_rp_err_far") : jcErrTextFor("cm_rp_err_", code);
       if (!d.isConnected) { full.set(false); return jcSay("err", said); }

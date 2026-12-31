@@ -124,6 +124,7 @@ Every place, court and person in the new files is made up; places and courts are
 ## Tests
 - Mobile Chromium, 2 workers, 14 specs (community, a11y, button-case, admin-info, admin, strings-parity, courts, map-tiles, cats, home, looks-pins, theme-looks, page-rules, events): 1095 tests, **1093 passed, 2 failed**. Both were in `button-case`: its source check couldn't read the labels of the window's two buttons. Three lines added to `button-labels.js`; `button-case` alone then: **313 passed**. The other 13 were not run again, as no app file changed after that run.
 - After the popup and code review fixes: community, a11y, button-case, looks-pins, theme-looks and strings-parity, **617 passed**, 0 failed.
+- After the second look's fixes: community, a11y, button-case and strings-parity, **560 passed**, 0 failed.
 - New in `community.spec.js`: report status, counts and still open, a court's status, small phones in English and Arabic. Extended: "escaping", part b's button lists, the organizer log test in `admin-info.spec.js`, four rows in `theme-screens.js`.
 
 ## Found and fixed while testing and looking at the pictures
@@ -167,4 +168,16 @@ Also noted: `jcNoHomeHtml` isn't used, because the window matches the parcel win
 
 Seen failing: M1, L1 and L2 on the reviewed code; L3 and L4 with only that fix taken out. L6 tests words that were already right.
 
-CODE-REVIEW: critical=0 high=0 head=e88f081482b435bd778e9e7ab23af1a361838bbb
+## Second look at c2 (`867c997e`), 2026-12-31
+0 critical, 0 high, 0 medium, 3 low; approved. M1 and L1 to L7 confirmed fixed. What was done, in the change after that commit:
+
+| # | Finding | Disposition |
+|---|---|---|
+| N1 | The "more below" arrow stayed hidden when a popup was closed at its end and opened again | **Fixed.** Checked again each time a popup opens. The small-phone test closes and reopens |
+| N2 | An open popup kept its height when the map got smaller | **Fixed.** When the map changes size, an open place or court popup is laid out again from its top. The small-phone test: out of Full Screen with Escape, then a higher and a lower screen, at 320 px |
+| N3 | A pinch or wheel zoom away from the middle counted as choosing a spot | **Fixed**, in this window only: wheel, double tap and pinch zoom around the centre. Leaflet 1.9.4 reads these options at each zoom, so they can be set on the finished map. My Home's picker is unchanged. The "each choice" test does all three, for a place and a court |
+| L7, again | A session that has really ended is refused by the database itself ("permission denied", 42501) and showed the general words | **Fixed**, one line: the same signed-out words. Both RPCs are granted to signed-in people only, so that code means signed out here. Test: the refusal test |
+
+Seen failing: N1, N2 (popup outside the map after Full Screen), N3 for each of the three ways to zoom, and L7.
+
+CODE-REVIEW: critical=0 high=0 head=867c997ebd09bcd80b359dd3cd5902625e33a851

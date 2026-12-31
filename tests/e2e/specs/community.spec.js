@@ -1285,9 +1285,22 @@ test("report status: each choice sends what it says, for a place and for a court
     await expect(page.locator("#cmReportFirst")).toHaveText("An organizer checks it first. The pin appears after that.");
     await page.locator("#cmReportSend").click();
     await expect(rpMsg(page)).toHaveText("Move the map to the right spot first, then send.");
-    await page.evaluate(() => picker.setZoom(picker.getZoom() - 1, { animate: false }));       // zooming on the spot chooses nothing
-    await page.locator("#cmReportSend").click();
-    await expect(rpMsg(page)).toHaveText("Move the map to the right spot first, then send.");
+    await page.evaluate(() => { window.pickedAt = picker.getCenter(); });
+    for (const how of ["wheel", "double tap", "pinch"]) {                                        // zooming chooses nothing, wherever the finger is
+      const was = await page.evaluate(() => picker.getZoom());
+      await page.evaluate((how) => {
+        const box = document.getElementById("cmReportMap"), b = box.getBoundingClientRect(), at = { clientX: b.left + 50, clientY: b.top + 90, bubbles: true, cancelable: true };
+        const touch = (type, gap) => box.dispatchEvent(Object.assign(new Event(type, at), { touches: gap ? [0, gap].map((d) => ({ clientX: at.clientX + d, clientY: at.clientY, target: box })) : [] }));
+        if (how === "wheel") box.dispatchEvent(new WheelEvent("wheel", Object.assign({ deltaY: 240 }, at)));
+        else if (how === "double tap") box.dispatchEvent(new MouseEvent("dblclick", at));
+        else { touch("touchstart", 40); touch("touchmove", 100); requestAnimationFrame(() => touch("touchend")); }
+      }, how);
+      await expect.poll(() => page.evaluate(() => picker.getZoom()), how).not.toBe(was);
+      await expect.poll(() => page.evaluate(() => Number.isInteger(picker.getZoom()) && !picker._animatingZoom), how).toBe(true);
+      expect(await page.evaluate(() => picker.project(picker.getCenter()).distanceTo(picker.project(window.pickedAt))), how + " keeps the spot").toBeLessThan(2);
+      await page.locator("#cmReportSend").click();
+      await expect(rpMsg(page), how).toHaveText("Move the map to the right spot first, then send.");
+    }
     if (name === "Nopin Shop") await rpNudge(page);
     else {                                                                                       // Find Me chooses a spot as well
       await page.context().grantPermissions(["geolocation"]);
@@ -1383,7 +1396,9 @@ test("report status: refused in plain words with everything kept, a double tap, 
     [() => refuse("NOT_FOUND"), "This one isn't listed any more. Reload the page to see what is."],
     [() => refuse("MODULE_OFF"), "Reports are switched off here right now."],
     [() => refuse("NOT_SIGNED_IN"), "You're signed out. Reload the page, sign in and send it again."],
-    [() => refuse("BAD_FIELDS", "note"), "Something in the report isn't right. Check it and try again."]]) {
+    [() => refuse("BAD_FIELDS", "note"), "Something in the report isn't right. Check it and try again."],
+    [() => ({ status: 401, body: { code: "42501", message: "permission denied for function jc_place_report", details: null, hint: null } }),   // the session really ended
+      "You're signed out. Reload the page, sign in and send it again."]]) {
     st.report = answer;
     await send.click();
     await expect(rpMsg(page)).toHaveText(words);
@@ -1541,36 +1556,45 @@ for (const lang of ["en", "ar"]) test(`report status: small phones: the window f
       return out;
     }, sel), what).toEqual([]);
   };
+  /* an open popup: inside the map, and before anything is scrolled the name, the whole status and Report Status are in sight;
+     where there is more, the text fades out and scrolls clear of the buttons */
+  const inSight = (what) => expect.poll(() => page.evaluate(() => {
+    const r = (q) => document.querySelector(q).getBoundingClientRect(), box = document.querySelector(".leaflet-popup-content"), b = box.getBoundingClientRect();
+    const m = r("#cmMap"), w = r(".leaflet-popup-content-wrapper"), acts = r(".leaflet-popup .popacts"), chip = r(".leaflet-popup [data-status]"), send = r(".leaflet-popup .popacts [data-report]");
+    const more = box.scrollHeight > box.clientHeight + 1, fade = more ? parseFloat(getComputedStyle(document.querySelector(".leaflet-popup .popacts"), "::before").height) || 0 : 0;
+    const out = [], name = r(".leaflet-popup .pop > b");
+    if (w.top < m.top || w.left < m.left || w.right > m.right) out.push("popup outside the map");
+    if (box.scrollTop !== 0) out.push("already scrolled");
+    if (name.top < b.top || name.bottom > chip.top) out.push("name cut");
+    if (chip.top < b.top || chip.bottom > Math.min(acts.top - fade, b.bottom) + 0.5) out.push("status cut by " + Math.round(chip.bottom - acts.top + fade));
+    if (send.top < b.top || send.bottom > b.bottom + 0.5) out.push("Report Status out of sight");
+    const arrow = getComputedStyle(document.querySelector(".leaflet-popup .popacts"), "::after");
+    if (more !== (arrow.content.includes("\u2193") && arrow.visibility === "visible") || (more && !fade)) out.push("more to read and the arrow don't agree");
+    if (more && (document.dir === "rtl" ? send.left - acts.left : acts.right - send.right) < parseFloat(arrow.width) + 4) out.push("the arrow touches Report Status");
+    if (more) {
+      box.scrollTop = box.scrollHeight;
+      if (r(".leaflet-popup .note").bottom > r(".leaflet-popup .popacts").top - fade + 0.5) out.push("the end stays under the fade");
+      box.scrollTop = 0;
+    }
+    return out;
+  }), what).toEqual([]);
   for (const width of [320, 345, 360, 390]) {
     await page.setViewportSize({ width, height: 568 });
     await page.locator("#cmTab_map").click();
-    /* the court's popup, then the place's: inside the map, and before anything is scrolled the whole status and Report Status
-       are in sight; where there is more, the text fades out and scrolls clear of the buttons */
+    // the court's popup, then the place's
     for (const key of ["c-", "p-"]) {
       await page.evaluate((k) => showOnMap({ spot: spots().find((s) => s.key.startsWith(k)).key }), key);
       await expect(page.locator(".leaflet-popup")).toHaveCount(1);
       await expect(page.locator(".leaflet-popup .meta").first()).toHaveText(key === "c-" ? /Tennis|تنس/ : /Park|حديقة/);
-      await expect.poll(() => page.evaluate(() => {
-        const r = (q) => document.querySelector(q).getBoundingClientRect(), box = document.querySelector(".leaflet-popup-content"), b = box.getBoundingClientRect();
-        const m = r("#cmMap"), w = r(".leaflet-popup-content-wrapper"), acts = r(".leaflet-popup .popacts"), chip = r(".leaflet-popup [data-status]"), send = r(".leaflet-popup .popacts [data-report]");
-        const more = box.scrollHeight > box.clientHeight + 1, fade = more ? parseFloat(getComputedStyle(document.querySelector(".leaflet-popup .popacts"), "::before").height) || 0 : 0;
-        const out = [];
-        if (w.top < m.top || w.left < m.left || w.right > m.right) out.push("popup outside the map");
-        if (box.scrollTop !== 0) out.push("already scrolled");
-        if (chip.top < b.top || chip.bottom > Math.min(acts.top - fade, b.bottom) + 0.5) out.push("status cut by " + Math.round(chip.bottom - acts.top + fade));
-        if (send.top < b.top || send.bottom > b.bottom + 0.5) out.push("Report Status out of sight");
-        const arrow = getComputedStyle(document.querySelector(".leaflet-popup .popacts"), "::after");
-        if (more !== (arrow.content.includes("\u2193") && arrow.visibility === "visible") || (more && !fade)) out.push("more to read and the arrow don't agree");
-        if (more && (document.dir === "rtl" ? send.left - acts.left : acts.right - send.right) < parseFloat(arrow.width) + 4) out.push("the arrow touches Report Status");
-        if (more) {
-          box.scrollTop = box.scrollHeight;
-          if (r(".leaflet-popup .note").bottom > r(".leaflet-popup .popacts").top - fade + 0.5) out.push("the end stays under the fade");
-          box.scrollTop = 0;
-        }
-        return out;
-      }), width + " popup " + key).toEqual([]);
-      if (await page.locator(".leaflet-popup-content").evaluate((b) => { b.scrollTop = b.scrollHeight; return b.scrollTop > 0; }))
+      await inSight(width + " popup " + key);
+      if (await page.locator(".leaflet-popup-content").evaluate((b) => { b.scrollTop = b.scrollHeight; return b.scrollTop > 0; })) {
         await expect(page.locator(".leaflet-popup-content"), "at the end, no arrow").toHaveClass(/\bend\b/);
+        await page.locator(".leaflet-popup-close-button").click();                               // closed there and opened again: from the top
+        await expect(page.locator(".leaflet-popup")).toHaveCount(0);
+        await page.evaluate((k) => spotMarks[Object.keys(spotMarks).find((x) => x.startsWith(k))].openPopup(), key);
+        await expect(page.locator(".leaflet-popup-content"), "opened again, the arrow is back").not.toHaveClass(/\bend\b/);
+        await inSight(width + " popup again " + key);
+      }
     }
     await page.locator(".leaflet-popup .popacts [data-report]").click();
     await good(width + " choices", "#cmReport");
@@ -1600,4 +1624,20 @@ for (const lang of ["en", "ar"]) test(`report status: small phones: the window f
   await expect.poll(() => page.locator("#cmMap").evaluate((n) => n.clientHeight)).toBeLessThan(high - 100);
   await tapWhenStill(page, page.locator("#cmMap .leaflet-marker-icon.leaflet-interactive").last());
   await expect.poll(() => page.evaluate(() => document.querySelector(".leaflet-popup-content").clientHeight <= document.getElementById("cmMap").clientHeight - 78)).toBe(true);
+  // the map gets lower under an open popup: out of Full Screen, then a turned phone
+  await page.locator(".leaflet-popup-close-button").click();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.locator("#fullBtn").click();
+  await expect.poll(() => page.locator("#cmMap").evaluate((n) => n.clientHeight)).toBe(568);
+  await page.evaluate(() => spotMarks[Object.keys(spotMarks).find((x) => x.startsWith("p-"))].openPopup());
+  await inSight("full screen");
+  await page.keyboard.press("Escape");
+  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeLessThan(300);
+  await inSight("out of Full Screen");
+  await page.setViewportSize({ width: 320, height: 844 });
+  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeGreaterThan(300);
+  await inSight("a higher screen");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeLessThan(300);
+  await inSight("a lower screen");
 });
