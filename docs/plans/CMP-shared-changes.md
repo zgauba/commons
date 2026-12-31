@@ -103,7 +103,8 @@ Check that no other lane has taken the version or the slice number first.
 - **No existing line of a protected file was changed or removed**, so there is nothing here for Zeeshan to approve line by line.
 
 ## 14. Shared files that aren't on the protected list, also changed
-- `commons/assets/map.js`: one new function at the end, `jcMapOsmCredit`. `commons/assets/mapui.css`: place pins, their small copies, and the
+- `commons/assets/map.js`: one new function at the end, `jcMapOsmCredit`; `jcFindMe` and `jcMeDot` take an optional `pane` (the Find Me dot over
+  the place pins), which only The Community passes. `commons/assets/mapui.css`: place pins, their small copies, and the
   map's two lower buttons 46px up while the credit takes two lines. Other maps don't use either.
 - `strings/r6.js`: a marked CMP-b block in English and one in Arabic.
 
