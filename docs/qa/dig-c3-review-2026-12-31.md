@@ -52,7 +52,7 @@ The new tests for 1 to 7 were run against the screen before the fix: they failed
 
 ## Checks run
 - `admin-health.spec.js`: 60 of 60 in Chromium, 60 of 60 in WebKit. `button-case.spec.js` in WebKit: green. Contrast on the `organizer-health` rows: green.
-- The full suite: WAITS FOR GITHUB.
+- The full suite: green on GitHub, run 53025111662 on `326708b3`. After it only a database test and documents changed.
 
 ## Pictures
 `docs/qa/dig-c3/`: everything wrong at once, stopped by hand (as it is today), and App Health with other checks failing; dark in English and Arabic at 390 and 320 px, light at 390, Arabic at 375. Nothing cut off.
@@ -75,5 +75,5 @@ The new tests for 1 to 7 were run against the screen before the fix: they failed
 | 10. Reviews before live | FOLLOWED | The two review lines above |
 | 11. Small phones, Arabic, light and dark | FOLLOWED | Two rows in `theme-screens.js`, and App Health's own; the sheets |
 | 12. Zeeshan's yes to the pictures | WAITS | |
-| 13. The rest as before | WAITS FOR GITHUB | |
+| 13. The rest as before | FOLLOWED | GitHub run 53025111662 on `326708b3`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
 | Decided: owner only, no switching on from here, blocked by a digest under "came back" | FOLLOWED | N01 to N04; no such button; the words under Blocked addresses |
