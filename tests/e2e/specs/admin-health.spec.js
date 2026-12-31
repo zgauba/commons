@@ -33,7 +33,7 @@ test("all healthy: one ✅ summary, every check in words, notices listed by home
   await expect(row(page, "Activity")).toContainText("14 switch flips · 3 neighbour reports · 2 sign-up changes");
   await expect(row(page, "Notifications")).toContainText("5 sent in the last 24 hours · phones removed (app deleted): 1.");   // WP-c
   await expect(row(page, "Notifications")).toHaveClass(/\bok\b/);
-  await expect(page.locator(".hrow")).toHaveCount(10);
+  await expect(page.locator(".hrow")).toHaveCount(11);   // DIG-c3 added the digest
   // notices: the home's label + village, never the account stored in `detail`
   await expect(page.locator("h2", { hasText: "Notices" })).toHaveText("Notices (2)");
   await expect(page.locator(".fblist li").nth(0)).toContainText("Villa 7 · Ain Al Maha");
@@ -317,7 +317,7 @@ test("DIG-c3: the numbers, in English and Arabic", async ({ page }) => {
   const n = page.locator("#dghNumbers li");
   await expect(n.nth(0)).toHaveText("Communities with the digest: 2");
   await expect(n.nth(1)).toContainText("12 Daily, 30 Weekly");
-  await expect(n.nth(2)).toContainText("Wed, 30 Dec: 40 sent, 1 failed, 3 with nothing to say");
+  await expect(n.nth(2)).toContainText(/Wed,? 30 Dec: 40 sent, 1 failed, 3 with nothing to say/);
   await expect(n.nth(3)).toHaveText("Digests in the last 7 days: 250 sent, 4 failed, 3 came back, 1 marked as spam");
   await expect(n.nth(4)).toHaveText("People in the last 7 days: 9 confirmed, 2 turned it off");
   await expect(n.nth(5)).toHaveText("Code emails today: 5. Resend counts 41 emails. They stop for the day when either reaches 70.");
@@ -436,9 +436,9 @@ test("DIG-c3: codes again, and warnings marked as read, each with its own questi
 });
 
 test("DIG-c3: an answer that got lost: the state is read again, so a stop that arrived is shown", async ({ page }) => {
-  const { ab } = await openHealth(page, { dig: digestHealth(ON) });
+  let st;
+  ({ ab: { st } } = await openHealth(page, { dig: digestHealth(ON), rpc: { jc_digest_pause: () => { st.dig = digestHealth({ communities_on: 2 }); return raise("UNKNOWN"); } } }));
   asks(page);
-  ab.rpc.jc_digest_pause = () => { ab.st.dig = digestHealth(ON.communities_on ? { communities_on: 2 } : {}); return raise("UNKNOWN"); };
   await page.locator("#dghStop").click();
   await expect(page.locator("#msg")).toHaveClass(/\berr\b/);
   await expect(page.locator("#dghResume")).toBeVisible();
