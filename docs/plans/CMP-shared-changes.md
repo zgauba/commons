@@ -61,6 +61,8 @@ nothing below has been applied there.
 - "Report Status" bullet: strike "one report per home per place every 30 days" (withdrawn 2026-12-29), and "six choices" becomes
   "six choices, and Not open yet on a place marked Open".
 - "Colours by group" bullet: its last sentence stays; add "and can be reported like any place (2026-12-29)".
+- "Jubail has no courts in Bookings yet: add them, bookable or walk-on": becomes "add all three (tennis, basketball, football), bookable
+  (Zeeshan 2026-12-31: 'Make all three bookable')". The digest branch edits this line too.
 - "Help → The Community gets the places and the legend": becomes "listed in `LAUNCH-legal-help.md`".
 - The digest branch changes the "Courts and pitches show in both" bullet: apply these after it merges.
 

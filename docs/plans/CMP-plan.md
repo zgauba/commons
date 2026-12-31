@@ -17,7 +17,7 @@ Real place data stays outside this repository. Every fixture, test and picture u
 | Six choices | Seventh choice "Not open yet", only on a place marked Open. Two homes → Not confirmed, and into Places to Check | Claude (the need is Zeeshan's, above; ROADMAP marks the choice as proposed) |
 | Part c listed app work only | c needs its own small migration (section 4) | Follows from the three rows above |
 | Courts come from Bookings | Confirmed: added once, in Bookings, shown in both | Zeeshan 2026-12-29: "we should not exclude them... yes they will show in Bookings but they should also show in the community" |
-| "Book This Court" on every court | Only on a bookable one. A walk-on court says so and has no button: its Bookings link ends in an error message today | Claude (checked in `bookings.js`) |
+| "Book This Court" on every court | Only on a bookable one. A walk-on court says so and has no button: its Bookings link ends in an error message today. Jubail's own three courts will all be bookable (Zeeshan 2026-12-31: "Make all three bookable"); the app still handles walk-on courts for other communities | Claude (checked in `bookings.js`) |
 | Unconfirmed places were an admin's judgement | Anything not confirmable is Not confirmed and waits for residents | Zeeshan 2026-12-29: "anything that isnt confirmable via Google Maps should be marked as unconfirmed and should wait for resident feedback via the app" |
 | Nothing said about where pins come from | Never from Google. OpenStreetMap, a resident's Drop a Pin, or Zeeshan; OpenStreetMap is credited where used | ROADMAP, 2026-12-29 |
 | Help and Privacy pages changed with each part | Not edited. Lines go into `LAUNCH-legal-help.md` | Zeeshan 2026-12-29: "Let's wait on privacy policy, terms, and help updates until the last thing before launch" |
@@ -92,9 +92,11 @@ Icons: Maki, licence CC0-1.0 (free to use, no credit needed). Paths are copied i
 **CMP-b: map, filters, Places tab.** App only. Tier: screen logic. About 600 to 800 lines, plus tests.
 - Tabs Map · Homes · Places · Info. Chips Homes · Places · Coming Soon. Filters opens eight groups with counts, Open Only, Reset
   and Show; its button counts what is off. Choices are remembered on the phone (`jc_cm_show`, checked when read).
-- Homes and places load and fail on their own. Today `mapHtml` returns an error or empty state before drawing a map when homes
+- Homes, places and courts load and fail on their own. Today `mapHtml` returns an error or empty state before drawing a map when homes
   fail or there are none: places must still show. A home list that fails gets its own line with Try Again, and so do places.
-- Courts from `jc_facilities_list`, only while Bookings is on. Off or failing means no courts, not an error on this page.
+- Courts from `jc_facilities_list`, only while Bookings is on: tennis, basketball and football, bookable or walk-on, on the map, in
+  the Places tab under Sport & Fitness and in the search. One without a pin is listed with "No pin yet". Bookings off means no
+  courts and no message; a list that fails gets its own line with Try Again.
 - Show homes off: no Homes tab, chip or pins, and `jc_directory_list` is never asked. The parcel button goes with it.
 - A place with no pin is listed with "No pin yet". Its Drop a Pin button comes with c, so b never shows a button that does nothing.
 
@@ -108,7 +110,7 @@ Icons: Maki, licence CC0-1.0 (free to use, no credit needed). Paths are copied i
 **CMP-d: Organizer Tools.** Tier: screen logic, plus a security review of the import. About 600 to 700 lines, plus tests.
 Needs b merged and c1 live.
 - Community → Places, with the number to check: To Check · All · No Pin, Add Place, Edit, Remove, Import a File, Show Homes.
-- Courts are listed read-only for name and pin, with a link to Organizer Tools → Courts, and their status can be set here.
+- Published courts are listed too, read-only for name and pin, with a link to Organizer Tools → Courts, and their status can be set here.
 - Import reads `.csv` (with or without a byte-order mark, quoted commas, Arabic) and `.geojson` (longitude first). Columns:
   `name_en, name_ar, group, kind, note_en, note_ar, lat, lng, status, source, evidence, ref, checked_on`. These are exactly the
   keys `jc_place_fields` accepts and the headers of the private file. A blank cell is left out of the row. No status means Not confirmed.
@@ -192,7 +194,7 @@ No page under `commons/help/` or `commons/legal/` is edited. Lines for `LAUNCH-l
 | 3 | With no 30-day limit, one home flips a place alone by sending again and again | Two different homes, each home's latest answer only; the slice tries one home sending ten times |
 | 4 | c1 goes live and phones holding b's page draw each court twice | D8, tested in b |
 | 5 | c1 starts from an old copy of a function and undoes a later fix | Read the live definitions just before writing and again before applying; `compare_live.sh` before and after |
-| 6 | Homes fail and the whole map disappears, or places fail in silence | Separate loading, separate error lines, a test for each |
+| 6 | Homes fail and the whole map disappears, or places fail in silence | Separate loading, separate error lines, a test for each; courts the same |
 | 7 | The map is crowded, colours clash, or the credit covers a button at 320 px | Pictures with about 80 made-up places, light and dark, English and Arabic, before going live |
 | 8 | Pins copied from Google get published | The import screen says so; Zeeshan loads the private list only after its Google-sourced pins are replaced or removed |
 | 9 | "Show homes" is off but homes still appear | The server already returns none (part a); the page doesn't ask |
