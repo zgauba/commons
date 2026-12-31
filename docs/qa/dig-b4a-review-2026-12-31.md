@@ -151,9 +151,12 @@ Done by the coordinator, after `docs/plans/DIG-b4-go-live.md`; the results are t
 | Migration | 03:27:22 UTC, at the first try, from `c7bcc53c`. Its history row is there |
 | `jc-email-send` | Version 2, 03:27:36 UTC. 403 to a stranger. Read back identical, 6 files |
 | After | `COMPARISON PASS`: 2,464 the same, 26 known, 0 unexplained. The same counts, with 108 migrations; `called_last` empty. Security advice: the same size as before the apply, not compared line by line |
-| Canary (row 25) | **Open** |
-| Ten quiet minutes (row 26) | **Open** |
-| First ordinary notification after the deploy (row 26) | **Open** |
+| Canary (row 25) | Run 52894019055: success |
+| Ten quiet minutes (row 26), read at 03:39:08 UTC | `jc-email-send` job: 10 runs in the last 10 minutes, 0 failed; no failed run of any other job. `called_last`, `lease` and `check_since` empty, so 0 web calls. 0 new alarms, 0 told, 0 untold |
+| The counts again, same time (row 25) | 0 communities on, held by `by_hand`, 0 readers, 0 contacts, no key, 0 runs, 20 jobs, 108 migrations. `jc_health`: `ok`, `digest_ok`, `push_ok`, `maintenance_ok` and `cron_active` all true |
+| First ordinary notification after the deploy (row 26) | **Open:** none has gone out since 03:27:02 UTC |
+
+**Row 25: Pass. Row 26: open,** only for that notification.
 
 ## On top of SMF
 SMF (`20261231120000`) went live on 2026-12-31 before this migration, whose number is lower. Checked, so the number stays:
