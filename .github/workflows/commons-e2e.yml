@@ -141,9 +141,19 @@ jobs:
       - name: Install Playwright (pinned in package-lock.json)
         if: needs.changes.outputs.inherit != 'true'
         run: npm ci
+      # the Ubuntu packages main saved (e2e-packages.yml): apt then downloads only what is missing. No copy → as before
+      - if: needs.changes.outputs.inherit != 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/apt-debs
+          key: e2e-debs-chromium-
+          restore-keys: e2e-debs-chromium-
       - name: Install Chromium
         if: needs.changes.outputs.inherit != 'true'
-        run: npx playwright install --with-deps chromium
+        run: |
+          sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || echo "no saved packages: downloading them"
+          npx playwright install --with-deps chromium
       - name: Run this shard (Chromium project)
         if: needs.changes.outputs.inherit != 'true'
         env:
@@ -205,9 +215,19 @@ jobs:
       - name: Install Playwright (pinned in package-lock.json)
         if: needs.changes.outputs.inherit != 'true'
         run: npm ci
+      # the Ubuntu packages main saved (e2e-packages.yml): apt then downloads only what is missing. No copy → as before
+      - if: needs.changes.outputs.inherit != 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/apt-debs
+          key: e2e-debs-webkit-
+          restore-keys: e2e-debs-webkit-
       - name: Install WebKit
         if: needs.changes.outputs.inherit != 'true'
-        run: npx playwright install --with-deps webkit
+        run: |
+          sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || echo "no saved packages: downloading them"
+          npx playwright install --with-deps webkit
       - name: Run this shard (WebKit project)
         if: needs.changes.outputs.inherit != 'true'
         env:

@@ -1,0 +1,73 @@
+# Keeps a saved copy of the Ubuntu packages the browser tests install (ci-packages, 2026-12-31). Every part of "Commons
+# e2e" needs 22 MB (Chromium) or 139 MB (WebKit) of them. That normally takes seconds, but on 2026-12-31 Ubuntu's mirror
+# gave 186 kB/s and two parts spent 14 minutes on it before their first test.
+#
+# A pull request can read what main saved, but not what another pull request saved, so this runs on main: daily (GitHub
+# drops a copy nobody used for 7 days; packages change), and when the tests' setup changes. The parts only read the copy;
+# apt checks every package against Ubuntu's signed list and downloads whatever is missing or out of date.
+name: E2E packages
+
+on:
+  schedule:
+    - cron: "20 1 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/e2e-packages.yml"
+      - "tests/e2e/package-lock.json"
+  pull_request:
+    paths:
+      - ".github/workflows/e2e-packages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-packages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    name: e2e packages ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    defaults:
+      run:
+        working-directory: tests/e2e
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/apt-debs
+          key: e2e-debs-${{ matrix.browser }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: e2e-debs-${{ matrix.browser }}-
+      - name: Install with the saved copy
+        run: |
+          mkdir -p ~/apt-debs
+          sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || echo "no saved copy yet"
+          npm ci
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Has anything changed?
+        id: diff
+        run: |
+          sudo apt-get autoclean -y >/dev/null
+          before=$(cd ~/apt-debs && ls | sort | sha256sum); after=$(cd /var/cache/apt/archives && ls | grep '\.deb$' | sort | sha256sum)
+          echo "packages: $(ls /var/cache/apt/archives | grep -c '\.deb$')"
+          if [ "$before" = "$after" ]; then echo "The saved copy is current."; exit 0; fi
+          rm -f ~/apt-debs/*.deb && cp /var/cache/apt/archives/*.deb ~/apt-debs/ && du -sh ~/apt-debs
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - if: steps.diff.outputs.changed == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/apt-debs
+          key: e2e-debs-${{ matrix.browser }}-${{ github.run_id }}-${{ github.run_attempt }}
