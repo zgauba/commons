@@ -190,6 +190,20 @@ MORNING PASS
 | `measure.mjs` | The same calls and starts as before |
 | Row 23 on the real database | `MORNING PASS`, the same lines as after round 2. **A first run failed on the probe's own side:** readers are handed over in a random order, and whoever is in the ten whose answer is lost has no contact afterwards; the next part needs n1 and n3 to have one. So it failed by chance, about four times in ten. A good morning in between now gives everybody one |
 
+### Round 4: code review of `fb782711` (difference from `b48c5007`)
+**APPROVE: 0 critical, 0 high, 0 medium, 2 low.** The email tests, 106 of 106, were run again by the reviewer and by the coordinator. All three new tests fail on the old code; the reviewer's ten planted faults were caught.
+
+| Finding | What was done |
+|---|---|
+| 1 Low, reproduced: **a run more than an hour old** (an outage, say) **and one start that is 14 to 22 seconds late: the count isn't tried, and everybody not yet handed over gets nothing that morning.** 230 readers, 100 handed over, 70 minutes of outage, 15 seconds late: 100 emails instead of 230, and the alarm `count`. So "the first try is always made" holds for the first hour only | **Deferred to b5** (`DIG-b-plan.md`), before residents get the digest. The reviewer's fix, one line: skip only if a single unanswered call would already cost the check |
+| 2 Low: the words of the alarm `count` | As above: due before residents get the digest |
+
+Seen by the reviewer, very narrow: Resend's list of lists without a readable date, every start late and every count failing: nobody gets an email. So b5 checks that the real list has `created_at`. And a run that begins after 11:00 whose last start before 12:00 is late and fails its count: nobody gets one.
+
+**The intent check of the contract** (blob `f713801f`) answered PASS. Not blocking, for the contract's next edit: Re-agreed 24 doesn't name its price (when the count is in doubt, readers not yet handed over get nothing that morning), nor the sentence rule 7 gained.
+
+**Closeout for RMV + WFA:** the results of the older contracts' open rows are in `rmv-wfa-app-review-2026-12-31.md`, "Live", and not in those contracts: a merged contract isn't edited in a later pull request.
+
 ### Open, on purpose not built
 **Both are "not met" in the contract's row 19 since round 3. Each is closed with a test, or accepted by Zeeshan in their own words: 1 before the digest is switched on in a second community in the same time zone, 2 before it is switched on for residents.**
 
