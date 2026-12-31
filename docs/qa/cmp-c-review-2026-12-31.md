@@ -104,7 +104,7 @@ The variable `today_plus30` went with them. `00_grants` gained two names in a bl
 Every place, court and person in the new files is made up; places and courts are marked "(sample)" and pins sit around the test community's centre. The filler name `court` in a court's row is never shown.
 
 # Part c2: the screens
-**Still open for c2:** a code review of the screens; Zeeshan's acceptance of the pictures (row 17); GitHub's `e2e` and `e2e-webkit`. WebKit was not run locally. **c1 goes live before c2 is merged:** on the old database every court would show as Not confirmed.
+**Still open for c2:** Zeeshan's acceptance of the pictures (row 17); GitHub's `e2e` and `e2e-webkit`. WebKit was not run locally. **c1 goes live before c2 is merged:** on the old database every court would show as Not confirmed.
 
 ## What was built
 - **Report Status** on every place and court, in the popup and on the card. The window has the choices of row 9, a note for Wrong Details, a pin step, and the outcome in words.
@@ -119,10 +119,11 @@ Every place, court and person in the new files is made up; places and courts are
 | Report Status window | "I Have Their Parcel" window, with the shared `label.check` list | Taller, so it scrolls |
 | Pin step, Drop a Pin | My Home's pin screen, the shared picker | Inside the window, with a lower map |
 | No home yet | The parcel window's "Add your home first" | Words only |
-| Card, popup | Part b's own | Lines and buttons added; a popup taller than the map scrolls, with its buttons always in sight |
+| Card, popup | Part b's own | Lines and buttons added; the popup's status moved up under the name; one taller than the map scrolls, with its buttons always in sight |
 
 ## Tests
 - Mobile Chromium, 2 workers, 14 specs (community, a11y, button-case, admin-info, admin, strings-parity, courts, map-tiles, cats, home, looks-pins, theme-looks, page-rules, events): 1095 tests, **1093 passed, 2 failed**. Both were in `button-case`: its source check couldn't read the labels of the window's two buttons. Three lines added to `button-labels.js`; `button-case` alone then: **313 passed**. The other 13 were not run again, as no app file changed after that run.
+- After the popup and code review fixes: community, a11y, button-case, looks-pins, theme-looks and strings-parity, **617 passed**, 0 failed.
 - New in `community.spec.js`: report status, counts and still open, a court's status, small phones in English and Arabic. Extended: "escaping", part b's button lists, the organizer log test in `admin-info.spec.js`, four rows in `theme-screens.js`.
 
 ## Found and fixed while testing and looking at the pictures
@@ -133,16 +134,37 @@ Every place, court and person in the new files is made up; places and courts are
 | After a refusal, the message sat on the window's edge and Send Report was out of sight | Pictures | Both come into view. Test |
 | At 320 px, Find Me almost touched the ring | Pictures | A higher map. Test: at least 12 px |
 | "18 Dec" broke over two lines | Pictures | Day and month stay together |
+| At 320 px a popup's status was cut in half | The coordinating session, on sheet 12 | Status right under the name; kind and distance on one line below; the group's name only where the kind is "Other". The popup sits closer to the map's top. While there is more to read, the text fades out and an arrow shows beside the buttons. Homes' popups are unchanged. The small-phone test checks it for a place and a court with a long name, at four widths in both languages; on `e88f0814` it failed with the court's status 54 px too low |
 
-With the three layout fixes taken out, the two small-phone tests failed at the popup check and the refusal test failed at Send Report. The 12 px check was not reached in that run, so it has not been seen failing.
+With the first three layout fixes taken out, the two small-phone tests failed at the popup check and the refusal test failed at Send Report. The 12 px check was not reached in that run, so it has not been seen failing.
 
 ## Pictures (row 17, waiting for Zeeshan)
-14 sheets, all looked at: 390 and 320 px, English and Arabic, light and dark, beside a reference where there is one. "Every answer" and the organizer log are in fewer combinations. They are outside the repository, as asked by the session that ordered the work; row 17 names `docs/qa/cmp/`, so they have to be added there or the difference accepted.
+15 sheets, all looked at: 390 and 320 px, English and Arabic, light and dark, beside a reference where there is one. "Every answer" and the organizer log are in fewer combinations. They are outside the repository, as asked by the session that ordered the work; row 17 names `docs/qa/cmp/`, so they have to be added there or the difference accepted.
 
 ## Known, not fixed
-- At 320 x 568 px, a court's popup shows its status only half until it is scrolled. The pin itself shows the status, and the card shows all of it.
 - `place_save`, `place_import`, `place_remove`, `place_still_open` and `homes_set` still show as code names in the organizer log: part d.
 - Until part d there is no screen for Places to Check: reports wait in the database.
 
 ## Rows 18 and 19
 Nothing under `commons/help/` or `commons/legal/` changed; P4 and H2 in `LAUNCH-legal-help.md` cover this part. Every place, court and pin in the c2 tests is made up and marked "(sample)" where it has a name that shows.
+
+## Code review of c2 (`e88f0814`), 2026-12-31
+0 critical, 0 high, 1 medium, 8 low; approved. What was done, in the change after that commit:
+
+| # | Finding | Disposition |
+|---|---|---|
+| M1 | The focus was lost when the answer came after the window was closed | **Fixed** (`focusKeep`, also when a list loads again). Test: "closed while sending" checks the focus |
+| L1 | After Try Again an open popup contradicted its pin | **Fixed.** The popup follows whenever the status, the counts or the last check change. Test: "a court's status" |
+| L2 | The pin step could send a spot nobody chose | **Fixed.** Until the map is moved, by hand or with Find Me, nothing is sent and the window says "Move the map to the right spot first, then send." Zooming on the spot doesn't count as moving. My Home's screen is unchanged. Tests for a place, a court, zoom and Find Me |
+| L3 | After Drop a Pin or Still Open?, the focus went to another button | **Fixed.** The button of the same sort, else the place's Report Status. Test with Drop a Pin |
+| L4 | A popup's height limit was fixed when its pin was made | **Fixed.** Set when the popup opens. Test: the screen gets lower after the pins are made |
+| L5 | A check in `community.spec.js` couldn't fail | **Fixed.** It now looks for doubled ids while the pin step is open over the map |
+| L6 | Two outcomes weren't in the cases | **Added**: already Not confirmed; counted |
+| L7 | Signed out had only general words | **Fixed.** The app has no route for a write refused this way, so it has its own words in both languages |
+| L8 | `community.js` is past 800 lines | **For part d:** move the Report Status block to its own file |
+
+Also noted: `jcNoHomeHtml` isn't used, because the window matches the parcel window, as the contract asks.
+
+Seen failing: M1, L1 and L2 on the reviewed code; L3 and L4 with only that fix taken out. L6 tests words that were already right.
+
+CODE-REVIEW: critical=0 high=0 head=e88f081482b435bd778e9e7ab23af1a361838bbb

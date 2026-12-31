@@ -215,7 +215,7 @@ function wireRetry(){
    map and the text being typed stay */
 function arrived(){
   if (current !== "home" || tab === "info") return;
-  var keep = jcFocusKeep();
+  var keep = focusKeep();
   if (tab === "map" && map && mapWanted()) {
     el("cmMap").setAttribute("aria-label", mapLabel());
     el("cmLines").innerHTML = linesHtml();
@@ -292,11 +292,11 @@ function openLabels(){
 }
 
 /* ---------- pins and popups ---------- */
-function popDistHtml(pos){
+function popDistText(pos){
   var o = jcOrigin(), d = o ? jcDistOf(o, pos) : null;
-  return d === null ? '' : '<div class="meta" data-dist>' + esc(jcFmt(o.from === "here" ? "ev_dist_from_you" : "ev_dist_from_home",
-    { d: "\u2066" + jcFmtDist(d) + "\u2069" })) + '</div>';
+  return d === null ? '' : jcFmt(o.from === "here" ? "ev_dist_from_you" : "ev_dist_from_home", { d: "\u2066" + jcFmtDist(d) + "\u2069" });
 }
+function popDistHtml(pos){ var t = popDistText(pos); return t && '<div class="meta" data-dist>' + esc(t) + '</div>'; }
 function popupHtml(h){
   return jcPopHtml({ head: esc(jcHomeLabel(h)), headAuto: true, lat: h.lat, lng: h.lng, acts: parcelBtn(h),
     body: '<div class="meta" dir="auto">' + esc(jcVillageName(cfg, h.village)) + '</div>' + popDistHtml(h) });
@@ -308,21 +308,28 @@ function statusChip(s){
 function walkOnHtml(s){ return s.walkOn ? '<div class="meta" data-walkon>' + esc(jcT("bk_walk_on")) + '</div>' : ''; }
 function groupKind(s){ return jcPlaceGroupText(s.grp) + " · " + jcPlaceKindText(s.kind); }
 function courtUrl(id){ return "../bookings/?court=" + encodeURIComponent(id); }
+/* the status first, right under the name: on a small phone the rest may need a scroll */
 function spotPopupHtml(s){
-  var note = spotNote(s);
+  var note = spotNote(s), dist = popDistText(s);
   return jcPopHtml({ head: esc(spotName(s)), headAuto: true, lat: s.lat, lng: s.lng,
     open: s.court && !s.walkOn ? { id: s.id, label: jcT("cm_book") } : null, acts: reportBtn(s),
-    body: '<div class="meta">' + esc(groupKind(s)) + '</div>' + popDistHtml(s) + '<div>' + statusChip(s) + '</div>' + saidHtml(s) + walkOnHtml(s) +
+    body: '<div>' + statusChip(s) + '</div><div class="meta" data-kind>' + esc(s.kind === "other" ? groupKind(s) : jcPlaceKindText(s.kind)) +
+        (dist && ' · <span data-dist>' + esc(dist) + '</span>') + '</div>' + saidHtml(s) + walkOnHtml(s) +
       (note ? '<div class="note" dir="auto">' + esc(note) + '</div>' : '') });
 }
 /* the kit's popup, narrower on a small phone: with a long name its × was outside the map (the box adds 44px, the edges 24).
-   A place's can be taller than that map as well: it scrolls inside */
+   A place's can be taller than that map as well: it goes closer to the top (the buttons there are hidden meanwhile) and scrolls inside */
 function popOpts(tall){
   return Object.assign({}, JC_POPUP, { maxWidth: Math.max(JC_POPUP.minWidth, Math.min(JC_POPUP.maxWidth, map.getSize().x - 70)) },
-    tall ? { maxHeight: Math.max(160, map.getSize().y - 100) } : {});
+    tall ? { maxHeight: Math.max(160, map.getSize().y - 78), autoPanPaddingTopLeft: [12, 8] } : {});
 }
 function drawMap(){
   if (typeof L === "undefined" || !el("cmMap")) return;
+  /* a tall popup scrolled to its end: nothing more to point at. (Heard on the way down: a scroll doesn't bubble) */
+  el("cmMap").addEventListener("scroll", function(e){
+    var b = e.target;
+    if (b.classList && b.classList.contains("leaflet-popup-scrolled")) b.classList.toggle("end", b.scrollTop + b.clientHeight >= b.scrollHeight - 2);
+  }, true);
   var m = map = jcBigMap("cmMap", { cfg: cfg, layer: layer, onLayer: function(l){ layer = l; }, full: full });
   on("cmLabelsBtn", openLabels);
   function touched(){ if (map === m) moved = true; }
@@ -348,18 +355,26 @@ function homeMark(h){
 }
 function spotMark(s){
   var m = L.marker([s.lat, s.lng], { icon: jcPlacePin(s.grp, s.kind, s.status), title: spotTitle(s) })
-    .bindPopup(function(){ return spotPopupHtml(s); }, popOpts(true));
-  m.cmStatus = s.status;
+    .bindPopup(function(){
+      Object.assign(m.getPopup().options, popOpts(true));   /* the map's size now, not when the pin was made: a turned phone */
+      return spotPopupHtml(s);
+    }, popOpts(true));
+  m.cmFacts = spotFacts(s);
   return m;
 }
 function spotTitle(s){ return spotName(s) + " · " + jcPlaceStatusText(s.status); }
-/* a pin already on the map follows its place's status; an open popup stays */
+function spotFacts(s){ return JSON.stringify([s.status, s.said, s.checked]); }
+/* a pin already on the map follows its place, and so does its popup, which stays open */
 function spotMarkFresh(m, s){
-  if (m.cmStatus === s.status) return;
-  m.cmStatus = s.status;
+  if (m.cmFacts === spotFacts(s)) return;
+  m.cmFacts = spotFacts(s);
   m.options.title = spotTitle(s);
   m.setIcon(jcPlacePin(s.grp, s.kind, s.status));
   if (m.getElement()) m.getElement().title = m.options.title;   /* Leaflet keeps the element, and with it the old name */
+  if (!m.isPopupOpen()) return;
+  var keep = focusKeep();
+  m.getPopup().update();
+  keep();
 }
 /* the pins the choices ask for: the missing ones added, the others taken off, the rest left alone (an open popup stays) */
 function syncPins(){
@@ -656,7 +671,21 @@ document.addEventListener("click", function(e){
 /* ---------- CMP-c: Report Status ---------- */
 /* key and pin: another name for the same window ("Still Open?"), or straight to its pin step ("Drop a Pin") */
 function reportBtn(s, key, pin){
-  return '<button class="mini" type="button" data-report="' + esc(s.key) + '"' + (pin ? ' data-pin' : '') + ' aria-haspopup="dialog">' + esc(jcT(key || "cm_rp")) + '</button>';
+  return '<button class="mini" type="button" data-report="' + esc(s.key) + '" data-as="' + (key || "cm_rp") + '"' + (pin ? ' data-pin' : '') + ' aria-haspopup="dialog">' + esc(jcT(key || "cm_rp")) + '</button>';
+}
+/* the button that opened a place's window, once its card or popup was drawn again: the one of the same sort, else its Report Status */
+function reportAgain(key, as){
+  var all = Array.prototype.filter.call(document.querySelectorAll("[data-report]"), function(b){ return b.dataset.report === key; });
+  return all.filter(function(b){ return b.dataset.as === as; })[0] || all[all.length - 1];
+}
+/* jcFocusKeep finds a button by its id; these have none */
+function focusKeep(){
+  var a = document.activeElement, was = a && a.dataset, keep = jcFocusKeep();
+  return function(){
+    var to = was && was.report && !a.isConnected && reportAgain(was.report, was.as);
+    if (to) to.focus({ preventScroll: true });
+    keep();
+  };
 }
 /* a question or a fact in words, with its button beside it */
 function askHtml(key, btn, vals){ return '<div class="cmask"><span class="meta">' + esc(jcFmt(key, vals)) + '</span>' + btn + '</div>'; }
@@ -699,24 +728,25 @@ function reportShown(s, row){
   if (current !== "home") return;
   if (tab === "map" && map) {
     drawChips(); drawCounts(); syncPins();
-    var m = spotMarks[s.key];
-    if (m && m.isPopupOpen()) m.getPopup().update();
   }
-  else if (tab === "places" && el("cmPlList")) drawPlaces();
+  else if (tab === "places" && el("cmPlList")) {
+    var keep = focusKeep();
+    drawPlaces();
+    keep();
+  }
 }
 /* One window, as the parcel's (ntbSheet): what did you find → for a pin, where → what your answer did. Nothing is sent before Send
    Report, and a refusal leaves what was chosen, typed and pointed at. Closed while sending: the answer is said on the page. */
 function reportOpen(s, opener, pinFirst){
   var name = "\u2068" + spotName(s) + "\u2069";
   var d = ntbSheet("cmReport", jcFmt(pinFirst ? "cm_rp_drop_title" : "cm_rp_title", { p: name }), "ntb_bell_close", '<div id="cmReportBody" data-no-autoreload></div>', opener);
-  var body = el("cmReportBody"), kind = pinFirst ? "pin" : null, note = "", view = null, pm = null, sending = false;
+  var body = el("cmReportBody"), kind = pinFirst ? "pin" : null, note = "", view = null, chosen = false, pm = null, sending = false;   /* chosen: the map was moved, by hand or Find Me */
   var PICK = { layer: "cmRpLayer", locate: "cmRpLocate" };
   function dropPm(){ if (pm) { var m = pm; pm = null; jcMapRemove(m); } }
   d.addEventListener("close", function(){
     dropPm();
     if (opener.isConnected) return;                     /* ntbSheet gave it the focus */
-    var again = Array.prototype.filter.call(document.querySelectorAll("[data-report]"), function(b){ return b.dataset.report === s.key; });
-    var to = again[again.length - 1] || el("cmTab_" + tab);   /* the card or popup was drawn again: its Report Status is the last one */
+    var to = reportAgain(s.key, opener.dataset.as) || el("cmTab_" + tab);   /* the card or popup was drawn again */
     if (to) to.focus();
   });
   function shut(){ if (d.close) d.close(); else d.remove(); }
@@ -773,9 +803,20 @@ function reportOpen(s, opener, pinFirst){
     var at = view || (had ? { c: [s.lat, s.lng], z: 18 } : { c: [c.lat || JC_MAP_HOME.lat, c.lng || JC_MAP_HOME.lng], z: Math.max(c.zoom || 15, 16) });
     var m = pm = jcPinPicker("cmReportMap", { center: at.c, zoom: at.z, locateZoom: 19, ids: PICK, alive: function(){ return pm === m; },
       onError: function(code){ if (pm === m) oops(jcErrTextFor("cm_err_", code)); }, onBusy: function(b){ jcBusy(PICK.locate, b); } });
+    var start = m.getCenter();
+    /* zooming on the spot, or the window changing size, chooses nothing */
+    m.on("move", function(){
+      if (chosen || m.project(m.getCenter()).distanceTo(m.project(start)) <= 2) return;
+      chosen = true;
+      el("cmReportMsg").className = "msg";
+    });
     m.on("moveend", function(){ var p = m.getCenter(); view = { c: [p.lat, p.lng], z: m.getZoom() }; });
     on("cmReportOther", pinFirst ? shut : function(){ choose(); body.querySelector("[name=cmRpKind]:checked").focus(); });
-    onSubmit(function(){ var p = m.getCenter(); send([p.lat, p.lng]); });
+    onSubmit(function(){
+      if (!chosen) return oops(jcT("cm_rp_move"));
+      var p = m.getCenter();
+      send([p.lat, p.lng]);
+    });
     el("cmReportPoint").focus();
   }
   function hold(is){
