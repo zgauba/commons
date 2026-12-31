@@ -174,6 +174,8 @@ for (const [name, how, mails, alarms] of [["no report ever arrives", (fn) => fn 
   const got = await one("select coalesce(jsonb_agg(what order by what), '[]') from jc_digest_alarms where what <> 'by_hand'"); assert.deepEqual([await stage(), got], ["done", alarms], name);
   console.log(`${name}: ${n} starts, ${mails} emails, finished; alarms: ${got.join(" ") || "none"}`);
 }
+// readers are handed over in a random order: whoever was in the lost ten has no contact yet. One good morning, and everybody has
+await fresh(); await morning(); sound("everybody has a contact", 44);
 // the contact Commons knew is gone, and another one is there, unsubscribed, with old text: their wish. Passed on at once, or found by the daily check
 for (const [i, how, mails] of [[1, null, 43], [3, (fn) => fn === "jc_digest_unsubscribed", 42]]) {
   await fresh(); const mail = `n${i}@home.test`, was = at.idOf(mail), name = `n${i}, unsubscribed on a contact Commons doesn't know`; at.contacts.delete(was); at.ids.set(mail, "c-900" + i); put(i, { unsubscribed: true }, old); broken = how;

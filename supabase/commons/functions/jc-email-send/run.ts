@@ -20,6 +20,8 @@ export const BATCH = 10, BATCHES = 10;           // readers handed over and repo
 export const LANES = 4;                          // readers worked on side by side; the calls keep to 8 a second all the same
 export const HAND_LAST_MS = 45000;               // no new batch after this
 export const CHECK_LAST_MS = 30000;              // no last check after this: the lists and Send must fit in the same start
+const COUNT_BY_MS = CHECK_LAST_MS - 2000;         // with somebody ready, the count of unknown contacts is over by then, or left off
+export const COUNT_MAX_MS = 3600000;              // the lists this old and still handing over: the count isn't waited for any more where it could cost the last check
 export const SENDING_MAX_MS = 3600000;           // then it is cancelled
 // and when Resend won't cancel, or won't say: no longer waited for. Counted from the making of the lists, up to 3 hours before Send
 export const GIVE_UP_MS = 5 * 3600000;
@@ -65,12 +67,13 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
 
   // ---------- steps 3 and 6: the two lists ----------
   // by name. null = two with one name: which one a reader is on can't be told, so nothing goes out
+  let made = NaN;
   async function lists(make: boolean): Promise<Partial<Lists> | null> {
     const rows = await t.all("the lists", "/segments"), found: Partial<Lists> = {};
     for (const lang of LANGS) {
       const mine = rows.filter((x) => x.name === runName(run, lang));
       if (mine.length > 1) return null;
-      if (mine.length) found[lang] = String(mine[0].id);
+      if (mine.length) { found[lang] = String(mine[0].id); made = when(mine[0].created_at); }
     }
     if (!make) return found;
     // the free plan has three, and one is Resend's own: those of finished runs go first
@@ -87,8 +90,10 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
     for (const x of rows) { const r = await t.resend("old lists", "DELETE", "/segments/" + encodeURIComponent(String(x.id))); if (r?.status !== 200 && !gone(r)) all = false; }
     return all;
   }
-  async function values(repeat?: Repeat) {
-    const there = new Set((await t.all("the values", "/contact-properties", repeat)).map((x) => x.key));
+  // quick: each call once, and no page that wouldn't be there in time for the last check
+  const only = (quick: boolean): [Repeat, number] => (quick ? ["once", COUNT_BY_MS] : ["again", Infinity]);
+  async function values(quick = false) {
+    const there = new Set((await t.all("the values", "/contact-properties", ...only(quick))).map((x) => x.key));
     for (const key of KEYS) if (!there.has(key) && !ok(await t.resend("the values", "POST", "/contact-properties", { key, type: "string" }, "not done"))) throw new Stopped("the values");
   }
 
@@ -162,18 +167,23 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
   // asked once: whoever is in an answer that got lost isn't given again, and a second try would give, and perhaps lose, the next ones too
   const give = () => t.ask("handing over", "jc_digest_run_give", { p_run: run, p_limit: BATCH }, 1) as Promise<{ readers: Reader[]; left: number; why?: string }>;
   // what earlier starts may have left at Resend without our knowing. None made lately: 0, whatever else is there. Otherwise all count, as they will in lost()
-  async function strays(repeat?: Repeat): Promise<number> {
-    const rows = await t.all("the list of contacts", "/contacts", repeat), unknown = async (x: Row[]) => Number(await t.ask("the comparison", "jc_digest_strangers", { p_ids: x.map((c) => String(c.id)) }));
+  async function strays(quick = false): Promise<number> {
+    const rows = await t.all("the list of contacts", "/contacts", ...only(quick)), unknown = async (x: Row[]) => Number(await t.ask("the comparison", "jc_digest_strangers", { p_ids: x.map((c) => String(c.id)) }));
     return await unknown(rows.filter((c) => !(t.now() - when(c.created_at) > RECENT_MS))) === 0 ? 0 : await unknown(rows);
   }
-  // the same, when some are ready already: tried only as long as the last check still fits into this start. null = it can't be found out
+  const old = () => t.now() - made > COUNT_MAX_MS;
+  // the same, when some are ready already. null = tried, and it can't be found out in time for the last check of this start
   async function soon(): Promise<number | null> {
-    // two lists, each of which may take as long as an answer is waited for
-    for (let n = 0; n < TRIES && t.since() + 2 * TIMEOUT_MS < CHECK_LAST_MS; n++) try {
+    // time for two lists that aren't answered, and the last check after them
+    const fits = () => t.since() + 2 * TIMEOUT_MS < CHECK_LAST_MS;
+    // the first try is made however late the start got here, for an hour: then every start has been late or has failed, and those who are ready wait no longer
+    if (!fits() && old()) return null;
+    for (let n = 0; n < TRIES && (!n || fits()); n++) try {
       if (n) await pause(deps)(1000);
-      await values("once");
-      return await strays("once");
+      await values(true);
+      return await strays(true);
     } catch (e) { if (!(e instanceof Stopped)) throw e; }
+    if (t.since() >= CHECK_LAST_MS) throw new Stopped("the list of contacts");      // the check doesn't fit any more: nobody is given up for it, the next start tries again
     return null;
   }
   // true = everyone who can be has been handed over
@@ -183,8 +193,9 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
     const to = await lists(true) as Lists | null;
     if (!to) { await alarm("count"); return true; }
     let doubt = 0;
-    // can't be found out: nobody else is handed over, so that those who are ready get theirs. With nobody ready the next start tries again
-    if (resumed && LANGS.some((l) => o.ready[l].length)) doubt = await soon() ?? Infinity;
+    // can't be found out: nobody else is handed over, so that those who are ready get theirs. With nobody ready the next start tries again.
+    // Already too late for the last check: then this start may take its time, and hands over
+    if (resumed && t.since() < (old() ? CHECK_LAST_MS : COUNT_BY_MS) && LANGS.some((l) => o.ready[l].length)) doubt = await soon() ?? Infinity;
     else { await values(); if (resumed) doubt = await strays(); }
     for (let n = 0; n < BATCHES && t.since() < HAND_LAST_MS; n++) {
       // over the limit lost() would delete none of them, and the run could never finish. The rest get nothing today

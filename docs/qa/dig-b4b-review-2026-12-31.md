@@ -1,11 +1,11 @@
 # DIG-b4b review: the morning's run
 
-Contract: `docs/plans/DIG-b4-contract.md`, rows 14 to 24, 27 and 29 (row 10 again, for the run). Its text is the one the intent check passed (blob `9bf5b6bc`), unchanged by the build. Tier: data. Built 2026-12-31. **Not live, nothing sent, no key, no email to anyone. No migration.** Two independent reviews: 0 critical, 1 high, corrected the same day; see "The two reviews"; then a second round, see "Round 2". The later section counts where an older one differs.
+Contract: `docs/plans/DIG-b4-contract.md`, rows 14 to 24, 27 and 29 (row 10 again, for the run). Its text is the one the intent check passed (blob `9bf5b6bc`), unchanged by the build. Tier: data. Built 2026-12-31. **Not live, nothing sent, no key, no email to anyone. No migration.** Two independent reviews: 0 critical, 1 high, corrected the same day; see "The two reviews"; then a second and a third round, see "Round 2" and "Round 3". The later section counts where an older one differs.
 
 ## Builder's own checks
 | What | Result |
 |---|---|
-| `tests/email/` | 92 of 92 (70 before b4b); **102 of 102 after the reviews, 103 of 103 after round 2** |
+| `tests/email/` | 92 of 92 (70 before b4b); **102 of 102 after the reviews, 103 of 103 after round 2, 106 of 106 after round 3** |
 | `tests/push/` | 26 of 26, unchanged |
 | Type check, strict (`run.ts`, `contacts.ts`, `codes.ts`) | No errors |
 | `.claude/verify.sh` | Green |
@@ -160,7 +160,39 @@ stopped at 47 different calls of a morning: at most one email each, recorded as 
 MORNING PASS
 ```
 
+## Round 3
+2026-12-31, of `b48c5007`. **APPROVE: 0 critical, 0 high, 1 medium, 2 low.** The correction of the unsubscribe (round 2, 1) is confirmed. The first two are in `soon()`, the count of unknown contacts when somebody is ready already; the reviewer reproduced both.
+
+| # | Finding | Right? | Now | Proof (fails on `b48c5007`) |
+|---|---|---|---|---|
+| 1 Medium | The time kept free for a second try also stops the first one. A start that gets to the count after 14 seconds never tries, and gives up everybody not handed over, with an alarm, although nothing failed | Yes: 230 readers, second start 15 seconds late, 100 emails | The first try is always made; the margin holds for the next ones. **If the first try fails and has used up the time of the last check,** nobody is given up and no alarm raised: the next start tries again. A start that arrives after 28 seconds takes its time and goes on handing over | `round 3: a start that gets to the count late`: 13 to 40 seconds late, 230 emails each; fails late and the check doesn't fit: nobody given up, 230; fails late and it fits: 100 in the same start |
+| 2 Low | A list of contacts of many slow pages (ten of 3.2 seconds) uses up every start; the last check is never reached, and nobody gets an email | Yes | No further page is asked for if, at the pace of the slowest so far, it would come after 28 seconds. **Not a fixed 20 seconds:** a late start with quick pages would then give people up for nothing. So the check still fits, and those who are ready get theirs | `round 3: a list of contacts of many slow pages`: 1 second a page 230 emails, also when it is too late for the check anyway; 3.2 and 7 seconds, also after a late beginning: 100, in the same start |
+| 3 Low | The words of the alarm `count` | Known, round 2, 3 | **Open,** due before residents get the digest (contract; `DIG-b-plan.md`, b5) | None yet |
+
+**Both together, no start lost every minute until 12:00:** with every start late *and* every count failing, 1 alone would try again each minute until 12:00. So once the lists are an hour old, a start in which the check wouldn't fit after a failed try gives up the count, and those who are ready get theirs (`round 3: every start is late`, 22.5, 27 and 29 seconds). An ordinary run of 1,000 readers takes 14 minutes, and a hold ends a hand-over, so an hour means that something is broken. **What stays:** if every start takes 30 seconds or more before it even gets to the count, the last check never fits. Then nobody gets an email that morning and the owner is told at 12:00. That is the limit of 30 seconds for the last check, not the count.
+
+**Rule 7 in the contract** has one sentence more, for the start in which the check no longer fits.
+
+**Seen by reading, not built (reviewer):** a wish can still be missed if two rare things come together: Resend gives the same address a contact with a new id, **and** the start dies between reading the mark on it and recording it with Commons. The marked contact may then be gone without Commons having heard of it, and that reader could be written to again.
+
+**The intent check of the contract** (blob `b5aa9cf6`) answered FIX, on wording. Corrected: row 19 says in its cell that two gaps are not met, with a fixed point for each; rows 16 and 20, Re-agreed 22 and 25 and "What is kept" name every limit; the questions for Zeeshan no longer say "none". No Check got weaker.
+
+### Checks after round 3
+| What | Result |
+|---|---|
+| `tests/email/` | 106 of 106 |
+| The three new tests against `run.ts` and `resend.ts` of `b48c5007` | All three fail, the other 11 in the file pass |
+| The reviewer's own probes | 15 seconds late: 230 emails (before: 100). Pages of 3.2 seconds: 100 (before: none) |
+| Planted faults, all rounds of corrections | 55 of 55 caught in the end. Five got through at first, all in the new code: one hid behind a test that finished the run with quick starts; the three tests were sharpened. One round didn't count: another lane had overwritten the copy |
+| `tests/push/` | 26 of 26 |
+| Type check, strict | No errors |
+| `.claude/verify.sh` | Green |
+| `measure.mjs` | The same calls and starts as before |
+| Row 23 on the real database | `MORNING PASS`, the same lines as after round 2. **A first run failed on the probe's own side:** readers are handed over in a random order, and whoever is in the ten whose answer is lost has no contact afterwards; the next part needs n1 and n3 to have one. So it failed by chance, about four times in ten. A good morning in between now gives everybody one |
+
 ### Open, on purpose not built
+**Both are "not met" in the contract's row 19 since round 3. Each is closed with a test, or accepted by Zeeshan in their own words: 1 before the digest is switched on in a second community in the same time zone, 2 before it is switched on for residents.**
+
 1. **Two communities in one time zone, one of them switched off after the last check: its emails still go out.** One run serves every community of a time zone. After the check the run looks only at `why` from `jc_digest_run_open`, which is `off` only when **no** community of that time zone is on (`jc_private.digest_run_why`). The other one's readers were marked ready by the check and stay on the list. Just before Send, and while Resend is sending, nothing notices. **Row 19 reads as if it did** ("A hold or switch between step 5 and Send: nothing is sent. While Resend is sending: cancelled"), and its test has one community. How long: the seconds between check and Send, and then as long as Resend sends. With one community on, or all switched off, row 19 holds. **To close it:** `jc_digest_run_open` would have to leave out of `ready` whoever isn't wanted any more, a migration, or the row would have to say "the last community". It matters once a second community in the same time zone is on.
 2. **Deleting an account has the same few seconds.** Between the last check and Send the contact is still on the list, with its text, and the email can go to somebody whose account has just been deleted. It is the window accepted for Off by one reader in row 19, but nobody has been asked about it for a deleted account. The contact itself is deleted afterwards, as always.
 

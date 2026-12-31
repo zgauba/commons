@@ -200,3 +200,43 @@ test("round 2: a start that goes on can't read the list of contacts: nobody else
     await played(w); assert.deepEqual([w.db.stage(), w.mails().length >= 20, w.db.alarms], ["done", true, []]);
   }
 });
+
+/* the first call of the second start takes `ms`: codes went first, or Resend is slow with the lists */
+const late = async (n, ms) => { const w = morning(people(n)); await w.start(); w.at.tick(); w.clock += MINUTE; let once = 0; w.web = (is) => { if (is === "GET /segments" && !once++) w.clock += ms; }; return w; };
+
+test("round 3: a start that gets to the count late still counts, and gives nobody up unless the count failed and the last check still fits", async () => {
+  for (const ms of [13000, 15000, 22000, 27000, 29000, 40000]) {      // nothing fails: everybody gets theirs
+    const w = await late(230, ms); await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 230, []], `${ms} ms`);
+  }
+  { // the only try begins late, fails, and takes the time of the last check with it: nobody is given up, the next start counts
+    const w = await late(230, 23000), web = w.web; let n = 0; w.web = (is) => { web(is); if (is === "GET /contacts" && !n++) { w.clock += 8000; throw new TypeError("no answer"); } };
+    await w.start(); assert.deepEqual([w.at.pressed.length, w.db.alarms, w.db.run.readers.filter((r) => r.state === "ready").length], [0, [], 100]);
+    w.at.tick(); w.clock += MINUTE; await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 230, []]);
+  }
+  { // it fails late, but the check still fits: those who are ready get theirs in this start
+    const w = await late(230, 15000), web = w.web; w.web = (is) => { web(is); if (is === "GET /contacts") { w.clock += 8000; throw new TypeError("no answer"); } };
+    await w.start(); assert.equal(w.at.pressed.length, 2, "in the same start"); w.at.tick(); w.clock += MINUTE; await played(w); assert.deepEqual([w.mails().length, w.db.alarms], [100, ["count"]]);
+  }
+});
+
+test("round 3: every start is late and the count fails every time: after an hour those who are ready get their email all the same", async () => {
+  for (const ms of [22500, 27000, 29000]) {
+    const w = await late(230, 0); let first = true;
+    w.web = (is) => { if (is === "GET /segments" && first) { first = false; w.clock += ms; } if (is === "GET /contacts") { w.clock += 8000; throw new TypeError("no answer"); } };
+    let hour = 0; for (let n = 0; n < 100 && !w.at.pressed.length; n++) { first = true; await w.start(); w.at.tick(); if (!w.at.pressed.length) { assert.deepEqual(w.db.alarms, []); hour = w.clock; } w.clock += MINUTE; }
+    assert.equal(w.at.pressed.length, 2, `${ms} ms: a late start presses Send`); assert.ok(hour - T0 > 55 * MINUTE && hour - T0 < 70 * MINUTE, "after the hour, not before"); await played(w);
+    assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 100, ["count"]], `${ms} ms`);
+  }
+});
+
+test("round 3: a list of contacts of many slow pages doesn't use up the time of the last check", async () => {
+  const pages = async (page, delay = 0) => { const w = await late(230, delay), web = w.web; for (let i = 0; i < 900; i++) w.at.put(`s${i}@else.test`, { created_at: "2027-01-01 08:00:00.1+00" }); w.web = (is) => { web(is); if (is === "GET /contacts") w.clock += page; }; return w; };
+  { const w = await pages(1000); await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 230, []], "quick enough: everybody"); }
+  // nothing to save any more, or one page and no more to come: not given up for want of time
+  { const w = await pages(1000, 28500); await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 230, []], "too late for the last check: hands over"); }
+  { const w = await late(230, 26000), web = w.web; w.web = (is) => { web(is); if (is === "GET /contact-properties") w.clock += 3000; }; await played(w); assert.deepEqual([w.mails().length, w.db.alarms], [230, []], "the first page is always read"); }
+  for (const [page, delay] of [[3200, 0], [3200, 12000], [7000, 0], [6000, 2500]]) {      // too slow: those who are ready get theirs, in this same start
+    const w = await pages(page, delay); await w.start(); assert.equal(w.at.pressed.length, 2, `${page}, ${delay}`);
+    w.at.tick(); w.clock += MINUTE; await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 100, ["count"]], `${page}, ${delay}`);
+  }
+});

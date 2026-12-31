@@ -32,7 +32,7 @@
 - After b4a: `emails the 6-digit digest code (DIG-b3), deletes contacts at Resend and compares its list with ours once a day (DIG-b4a); the morning's run comes with DIG-b4b. One start at a time, by a lease of 3 minutes in the database. Same nonce gate as jc-push-send (job email_send). Reads Resend's key through jc_digest_key(); **until DIG-b5 there is no key in Vault, so nothing calls it and it can send nothing.** Logs no code, address or key.` Version ⟨2⟩, ⟨date⟩.
 - After b4b: `and the morning's run comes with DIG-b4b` becomes `and does the morning's run (DIG-b4b): lists, hand-over, last check, one send per language, emptying`. Version ⟨3⟩, ⟨date⟩. Seven files, with `run.ts`. No migration and no new database function in b4b, so the SQL suite's number doesn't change with it.
 
-**Lines 169 and 170, tests.** `runs the 24 push sender tests` → 26 (one is SMF's) · `runs the 57 digest email tests` → 70 · after b4b: 70 → 103
+**Lines 169 and 170, tests.** `runs the 24 push sender tests` → 26 (one is SMF's) · `runs the 57 digest email tests` → 70 · after b4b: 70 → 106
 
 **Line 184, Vault.** Only once the key is there (b5): add `jc_resend_digest_key` (full access, read only by `jc-email-send`).
 
@@ -40,6 +40,9 @@
 **Line 880, DIG-b's slices.**
 - Before: `· next b4, the sender; then b5, DIG-c`
 - After: `· ✓ b4a deletions and the daily check (#⟨n⟩, DIG-b4-contract.md) · ✓ b4b the morning's run (#⟨n⟩), live but off and on hold · next b5, the first real digest, to Zeeshan only; then DIG-c`
+
+**Straight after line 880, a new line (b4b):**
+> - **Before the digest is switched on, two gaps of DIG-b4 row 19:** an email can still go to someone who deletes their account in the seconds between the last check and Send, and to a whole community switched off in those seconds while another in the same time zone stays on. **Closed with a test, or accepted by Zeeshan in their own words: the account deletion before the digest is switched on for residents, the community before the digest is switched on in a second community in the same time zone.** Recommended: one small migration for both. Also before residents: the alarm `count` gets words of its own (`DIG-b-plan.md`, b5)
 
 **Line 1063, the sign-up step,** still says a daily email. Can go in at once, it doesn't depend on b4:
 - Before (lines 1063 to 1065): `When the digest ships, the step adds "Also send me a daily email (only on days with news)", opt-in, default off, with the address confirmed at that moment (2026-11-17 answers). Daily stays the only choice at first; weekly later as a per-person option.`
@@ -50,7 +53,7 @@
 > . New with DIG-b4: once a day Commons compares Resend's list of readers with its own; whoever unsubscribed there is turned off here, and contacts we no longer need are deleted there. Without people: when that was last done
 
 **The same place (b4b):**
-> . On a morning with a digest, Resend holds that morning's email on the reader's entry until just after it has been sent, then the text is cleared; the number of that run stays on the entry; the sent email stays there 30 days
+> . On a morning with a digest, Resend holds that morning's email on the reader's entry, and Commons normally clears the text just after it has been sent. When something goes wrong it can stay longer: up to 5 hours, the longest when Resend doesn't confirm that a sending was stopped; until 36 hours after midnight UTC of that day when Resend can't tell when the run began either; and as long as that morning's run stays open, until a person has looked. The number of that run stays on the entry until the next run; the sent email stays there 30 days
 
 **Last column:** add `, DIG-b4`. H1: nothing new for readers.
 
