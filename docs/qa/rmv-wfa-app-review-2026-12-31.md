@@ -78,3 +78,11 @@ Not run: WebKit (needs a commit; GitHub runs it on the pull request), the other 
 | Join-screen delete (English, Arabic) | the link was enabled while the delete ran |
 
 **On the new code:** `account.spec.js` and `home.spec.js` once, 130 passed, 0 failed (Chromium, 2 workers). `.claude/verify.sh` green. Not run: WebKit and the other specs; GitHub runs them on the pull request.
+
+## Re-checks of `02787edf`
+| Re-check | Answer | Critical | High | Medium | Low |
+|---|---|---|---|---|---|
+| Code, app and database, range `a90f44c5..02787edf` | APPROVE; all four earlier findings closed | 0 | 0 | 0 | 0 |
+| Security, the wrong-account finding | PASS; closed on the join screen and in My Home | 0 | 0 | 0 | 0 |
+
+Both by reading; neither ran a test. For an invitee the pin step after a late approval has no test of its own: breaking it would only mislabel the step counter.
