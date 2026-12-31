@@ -10,4 +10,4 @@ Status: 2026-12-31, applied on `feat/rmv-wfa-app`, in a commit of their own. No 
 
 `err_NOT_MEMBER` is a shared message: every screen that used to say "Something went wrong" for that answer now says the new sentence.
 
-At the merge: tick RMV and WFA in the ROADMAP, and `jc_home_waiting`, `RUNS_COMMONS` and what Remove deletes in `architecture.md`, with the database parts.
+`ROADMAP.md` also: RMV and WFA ticked as built, three lines. After the live step, in the next pull request (digest b4b): `jc_home_waiting`, `RUNS_COMMONS`, what Remove deletes and the new counts in `architecture.md`; rows 20 to 24 of `SMF-contract.md` closed.
