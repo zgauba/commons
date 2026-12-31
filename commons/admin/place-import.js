@@ -183,7 +183,7 @@ VIEWS.placeimport = function(){
           '<small>' + esc(jcT("adm_pl_imp_replace_d")) + '</small></span></label>' : '') +
         (pins.length ? '<p class="help">' + esc(plImpCount("adm_pl_imp_pins_1", "adm_pl_imp_pins", pins.length)) + '</p>' + plPinsMapHtml("plImpMap") : '') +
         jcFoldHtml("plReadyRows", jcT("adm_pl_imp_list"), '<ul class="bklist">' + ready.map(function(o){ return plImpRowHtml(o, imp.geo); }).join("") + '</ul>', { open: imp.open }) +
-        '<button class="btn" type="button" id="plImpGo"' + off + '>' + esc(plImpCount("adm_pl_imp_go_1", "adm_pl_imp_go", ready.length)) + '</button>') + '</section>';
+        '<button class="btn" type="button" id="plImpGo"' + off + '>' + esc(ready.length === 1 ? jcT("adm_pl_imp_go_1") : jcFmt("adm_pl_imp_go", { n: ready.length })) + '</button>') + '</section>';
   }
   el("view").innerHTML = '<h1>' + esc(jcT("adm_pl_import")) + '</h1><p class="sub">' + esc(jcT("adm_pl_imp_sub")) + '</p><div class="jcstack">' + (html ? '' : plImpHelpHtml()) +
     '<input type="file" id="plFile" class="sr-only" accept=".csv,.geojson,.json,text/csv,application/geo+json"' + off + '>' +

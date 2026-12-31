@@ -125,3 +125,10 @@ APPROVE: 0 critical, 0 high, 0 medium, 3 low. Rows 5 and 6 FOLLOWED; the four sh
 ## Security review of the import (row 13; security-reviewer, 2026-12-31, `a1f6bd8d`)
 **0 critical, 0 high, 0 medium, 4 low** (S1 to S4 above, all fixed). Row 13 passes: hostile text shows as plain text, a formula-like cell is only text, only the ready rows are sent, every call checks the Community admin's own community on the server, and residents never see source, evidence, `ref` or who reported.
 Known and accepted: a Community admin without Bookings rights can move a court's pin with "Use New Pin" (server behaviour since CMP-c); with the tick, a report that arrives between the preview and the import is overridden, as the screen warns.
+
+## GitHub's first full run (`14257260`): 5 tests failed, three causes, fixed
+| Test | Cause | Done |
+|---|---|---|
+| `button-case`, WebKit, `organizer-place-import` in English and Arabic | Two fold labels broke onto a second line at 345 and 320 px | Shorter: "See Ready Rows", "Columns and Words", and the second one in Arabic. The sheets d-07 and d-08 show the longer words |
+| `button-case`, "every button in the source" and "a button whose label is taken out" | The Import button got its label from a helper the check can't read | The label is written in the button; same words |
+| `photo-rule`, "every photo picker" | The import's file picker counted as a photo picker | That exact picker, which takes only `.csv`, `.geojson` and `.json`, is let off; any other still counts |
