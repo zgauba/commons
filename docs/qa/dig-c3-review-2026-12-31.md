@@ -48,6 +48,7 @@ The new tests for 1 to 7 were run against the screen before the fix: they failed
 ## Found while testing
 - Pictures: in Arabic the day stood on the wrong side of "Resend". Fixed, with a test that fails without the fix. Too much empty space under the headings: fixed.
 - The digest link test of MCO-c ran out of time on GitHub and was split there; here each part also checks that its last page left the community used last alone.
+- `s99` H10a (CC-9a) let an empty answer pass for three of its four users, found by the last review of zgauba/commons#295. Fixed here: the whole suite passes, 10,088 checks, so none of those functions gives an empty answer.
 
 ## Checks run
 - `admin-health.spec.js`: 60 of 60 in Chromium, 60 of 60 in WebKit. `button-case.spec.js` in WebKit: green. Contrast on the `organizer-health` rows: green.
