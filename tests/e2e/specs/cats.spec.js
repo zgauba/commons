@@ -89,6 +89,20 @@ test("Cats off: the page says so, asks nothing of the server, and isn't in the b
   expect(calls.filter((c) => /jc_cat/.test(c.name))).toEqual([]);
 });
 
+test("Cats: settings that can't be read are not \"switched off\": Try Again, and nothing asked (RB3-j)", async ({ page }) => {
+  let down = true;
+  const { calls } = await stubBackend(page, { rpc: Object.assign(member([]), { jc_config_get: () => (down ? raise("NETWORK_X") : ok(CATS_ON)) }) });
+  await signIn(page);
+  await page.goto("cats/");
+  await expect(page.locator(".fyfail p")).toHaveText("Commons couldn't be reached. You're still signed in.");
+  await expect(page.locator("#view h1")).toHaveText("Community Cats");
+  await expect(page.locator("#caOff")).toHaveCount(0);
+  expect(calls.filter((c) => /jc_cat/.test(c.name))).toEqual([]);
+  down = false;
+  await page.locator("#caRetry").click();
+  await expect(page.locator("#rpOpen")).toBeVisible();
+});
+
 test("Cats on, a resident: the page, the bar button, the page hit; no role line; help", async ({ page }) => {
   const { calls } = await stubBackend(page, { rpc: Object.assign(member([]), protocolsRpc([]).rpc) });
   const asked = () => calls.filter((c) => /protocol/.test(c.name)).map((c) => c.name);

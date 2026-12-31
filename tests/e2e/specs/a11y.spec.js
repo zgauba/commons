@@ -6,6 +6,7 @@
 const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const { AxeBuilder, scan } = require("./axe");
+const { rootAssets } = require("./theme-pick");
 const { signUpToPin } = require("./sgn-flow");
 const { SCREENS: ALL_SCREENS, drawScreen } = require("./theme-screens");
 const { stubBackend, ok, CONFIG } = require("./stub");
@@ -64,7 +65,15 @@ for (const lang of ["en", "ar"]) {
 
 // LGT-c: every section, each scanned in dark and in light (axe.js): its main screen in both languages, the rest in English.
 // Event looks have their own scans (theme-looks.spec.js); screens in the list above aren't repeated in the language they have there.
-const SECTIONS = ["front-door", "create-account", "your-home", "your-home-apartment", "your-home-error", "set-pin", "invite-question", "stay-in-the-loop", "home", "home-cards", "home-quiet", "events", "events-cards", "bookings", "bookings-cards", "court-day", "court-early", "court-over", "pets", "pets-cards", "pet-missing-new", "cats", "cats-protocols", "cats-protocol", "cats-protocols-edit", "marketplace", "market-listing", "market-mine", "borrow", "borrow-item", "community", "my-home", "my-home-account", "my-home-full", "my-home-no-pin", "account", "organizer", "organizer-states", "metrics-open", "help", "privacy"];
+const SECTIONS = ["front-door", "create-account", "your-home", "your-home-apartment", "your-home-error", "set-pin", "invite-question", "stay-in-the-loop", "home", "home-cards", "home-quiet", "events", "events-cards", "bookings", "bookings-cards", "court-day", "court-early", "court-over", "pets", "pets-cards", "pet-missing-new", "cats", "cats-protocols", "cats-protocol", "cats-protocols-edit", "marketplace", "market-listing", "market-mine", "borrow", "borrow-item", "community", "my-home", "my-home-account", "my-home-full", "my-home-no-pin", "account", "organizer", "organizer-states", "metrics-open", "help", "privacy", "off-section", "off-admin", "email", "email-dead"];
+test("axe, both modes: page not found has no serious or critical issues, and one main heading", async ({ page }) => {   // RB3-j: both languages on one page
+  await rootAssets(page);
+  await page.goto("404.html");
+  await expect(page.locator(".placeico")).toHaveCSS("width", "88px");
+  await expect(page.locator("h1")).toHaveCount(1);
+  await expect(page.locator(".placeico")).toHaveAttribute("aria-hidden", "true");
+  expect(await scan(page)).toEqual([]);
+});
 const ABOVE = ["front-door", "home", "events", "event", "my-home", "my-home-app", "app-notifications", "app-bar", "app-feedback", "account", "organizer", "organizer-banner", "organizer-community"];
 for (const lang of ["en", "ar"]) for (const row of ALL_SCREENS) {
   const name = row[0];

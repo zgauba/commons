@@ -126,7 +126,13 @@ test("module off: the page says so without naming the section", async ({ page })
   await signIn(page);
   await page.goto("bookings/");
   await expect(page.locator("h1")).toHaveText("Island Sports");
-  await expect(page.locator("#bkOff")).toHaveText("This section isn't open yet in your community.");
+  await expect(page.locator("#bkOff")).toHaveText("This section isn't open in your community right now.");
+  // RB3-j: what is open, and only that
+  await expect(page.locator(".placeopen")).toHaveText("Here is what is open:");
+  await expect(page.locator(".jcplace a.setrow")).toHaveCount(1);
+  await expect(page.locator(".jcplace a.setrow")).toHaveAttribute("href", "../events/");
+  await expect(page.locator(".jcplace a.setrow b")).toHaveText("What's On");
+  await expect(page.locator(".jcplace a.setrow small")).toHaveText("What's on, mapped");
 });
 
 test("config fails on a later page: the last names this browser saw, never the old ones", async ({ page }) => {

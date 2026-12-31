@@ -39,7 +39,7 @@ async function bigJpeg(page, label) {
 test("off: the switched-off screen, no Marketplace RPC, no bar button, no home card", async ({ page }) => {
   const b = backend({ enabled: false });
   const { calls } = await open(page, b);
-  await expect(page.locator("#mkOff")).toHaveText("This section isn't open yet in your community.");
+  await expect(page.locator("#mkOff")).toHaveText("This section isn't open in your community right now.");
   expect(calls.filter((c) => /^jc_market/.test(c.name))).toEqual([]);
   await expect(page.locator('#tabbar a[data-tab="marketplace"]')).toHaveCount(0);
   await page.goto("./");

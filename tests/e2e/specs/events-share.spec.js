@@ -1,7 +1,7 @@
 // WSH — an organizer's "Share to WhatsApp" on the event page (email rule 8: community-wide news goes by WhatsApp,
 // never email). Contract: docs/plans/WSH-contract.md.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
+const { stubBackend, ok, raise, EVENTS_ON, MEMBER } = require("./stub");
 const { eventsBackend, adminBackend, signIn, LIVE_ID, LIVE, PAST_ID, PINS_ID } = require("./backends");
 
 const GROUP = "https://chat.whatsapp.com/AbCdEfGhIjKlMnOp1234";
@@ -23,7 +23,7 @@ async function openEvent(page, opts = {}) {
   const eb = eventsBackend();
   const ab = adminBackend({ scopes: opts.scopes || [] });
   const rpc = Object.assign({}, ab.rpc, eb.rpc, {
-    jc_config_get: () => ok(Object.assign({}, CONFIG, { links: opts.links || {} })),
+    jc_config_get: () => ok(Object.assign({}, EVENTS_ON, { links: opts.links || {} })),
   });
   if (opts.me) rpc.jc_me_get = (a, c) => (c.signedIn ? ok(opts.me) : raise("NOT_SIGNED_IN"));
   if (opts.event) rpc.jc_event_get = (a) => (a.p_event === LIVE_ID

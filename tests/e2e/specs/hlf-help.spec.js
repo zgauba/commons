@@ -8,7 +8,7 @@ const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } 
 const { eventsBackend, adminBackend, courtsBackend, petsBackend, communityBackend, signIn, LIVE_ID, COURT_ID } = require("./backends");
 const { marketBackend, mkId, mkIso, MK_V40, MK_MY_HOME } = require("./market-backend");
 const { helpLands, searchX, oneQ, screenHelp } = require("./hlf-x");
-const { ROOT } = require("./strings-load");
+const { ROOT, loadStrings } = require("./strings-load");
 const { checkSteps, shot: stepShot } = require("./install-steps");
 
 const MODS = ["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"];
@@ -247,6 +247,8 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
+const OFF_NAMES = ["ev_title", "module_bookings", "module_pets", "module_cats", "module_community", "module_marketplace", "module_borrow"];
+const OFF_WORDS = { en: { line: "This section isn't open in your community right now.", back: "Back to Commons" }, ar: { line: "هذا القسم غير متاح حالياً في مجتمعك.", back: "العودة إلى كومنز" } };
 test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
   const off = Object.assign({}, ALL_ON, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: false }])) });
   const mb = marketBackend({ enabled: false });
@@ -261,9 +263,19 @@ test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
       await expect(page.locator("#jcHelpBtn"), url).toHaveCount(0);
       await expect(page.locator("#ftHelp"), url).toHaveAttribute("href", re(""));
     }
-    for (const [url, offSel] of [["marketplace/", "#mkOff"], ["pets/", "#ptOff"], ["bookings/", "#bkOff"], ["community/", "#cmOff"], ["cats/", "#caOff"]]) {
+    // RB3-j: every section, and an old link to one thing in it, lands on the same screen
+    const id = "/?X=11111111-aaaa-4aaa-8aaa-000000000001", w = Object.assign({ names: OFF_NAMES.map((k) => loadStrings()[lang][k]) }, OFF_WORDS[lang]);
+    for (const [url, offSel, name] of [["events/", "#evOff", 0], ["events" + id.replace("X", "id"), "#evOff", 0], ["bookings/", "#bkOff", 1], ["bookings" + id.replace("X", "court"), "#bkOff", 1],
+      ["pets/", "#ptOff", 2], ["pets" + id.replace("X", "pet"), "#ptOff", 2], ["cats/", "#caOff", 3], ["cats" + id.replace("X", "cat"), "#caOff", 3], ["community/", "#cmOff", 4],
+      ["marketplace/", "#mkOff", 5], ["marketplace" + id.replace("X", "listing"), "#mkOff", 5], ["marketplace/?tab=borrow", "#mkOff", 6]]) {
       await page.goto(url);
-      await expect(page.locator(offSel)).toBeVisible();                     // the module's off screen
+      await expect(page.locator(offSel), url).toHaveText(w.line);           // the module's off screen
+      await expect(page.locator("#view h1"), url).toHaveText(w.names[name]);
+      await expect(page, url).toHaveTitle(new RegExp("^" + w.names[name] + " — "));
+      await expect(page.locator(".jcplace .placeico svg"), url).toHaveCount(1);
+      await expect(page.locator("#offHome"), url).toHaveText(w.back);
+      await expect(page.locator("#offHome"), url).toHaveAttribute("href", "../");
+      await expect(page.locator(".jcplace .setrow, .placeopen, #jcBackBtn, #msg"), url + ": nothing else is open").toHaveCount(0);
       await expect(page.locator(".intro"), url + " off: no intro (FRM-c)").toHaveCount(0);
       expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("jc_intro_")))).toEqual([]);
       await expect(page.locator("#jcHelpBtn"), url + " off").toHaveCount(0);

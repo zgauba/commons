@@ -653,11 +653,17 @@ test("no home, by a court link: the server's NO_HOME takes it back to the list a
 });
 
 test("Courts switched off: a plain page, nothing asked of the server", async ({ page }) => {
-  const b = backend({ enabled: false });
-  const { calls } = await open(page, b);
-  await expect(page.locator("#bkOff")).toHaveText("This section isn't open yet in your community.");   // RM Q1: name-free
-  await expect(page.locator('#tabbar a[data-tab="bookings"]')).toHaveCount(0);           // flag off (Jubail today): no Courts tab
-  expect(calls.some((c) => /^jc_(facilit|my_book|booking)/.test(c.name))).toBe(false);
+  for (const me of [MEMBER, MEMBER_NO_HOME]) {                                             // RB3-j row 7: no home yet, the same screen
+    const { calls } = await open(page, backend({ enabled: false, me }));
+    await expect(page.locator("#bkOff")).toHaveText("This section isn't open in your community right now.");   // RM Q1: name-free
+    await expect(page.locator('#tabbar a[data-tab="bookings"]')).toHaveCount(0);           // flag off (Jubail today): no Courts tab
+    expect(calls.some((c) => /^jc_(facilit|my_book|booking)/.test(c.name))).toBe(false);
+    await page.locator("#offHome").click();
+    await expect(page.locator("#bkOff")).toHaveCount(0);
+    await expect(page).toHaveURL(/\/commons\/$/);
+    await page.evaluate(() => localStorage.clear());                                       // the next one signs in afresh
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
 });
 
 test("a language switch keeps the open sheet and its Private tick", async ({ page }) => {
@@ -784,8 +790,12 @@ test("Past survives cancelling an upcoming booking; MODULE_OFF from Past shows t
   expect(calls.filter((c) => c.name === "jc_my_bookings_past").length).toBe(1);
   b.st.pastError = "MODULE_OFF";
   await page.locator("#bktab-list").click();
+  await expect(page.locator('#tabbar a[data-tab="bookings"]')).toHaveCount(1);
   await page.locator("#bktab-mine").click();
   await expect(page.locator("#bkOff")).toBeVisible();
+  // RB3-j: the page's own settings still said on. No way back into it, neither in the rows nor in the bar
+  await expect(page.locator('#tabbar a[data-tab="bookings"]')).toHaveCount(0);
+  await expect(page.locator(".jcplace a.setrow")).toHaveCount(0);
 });
 
 // ── NF-2: nearest first (docs/plans/nearest-first.md) ──

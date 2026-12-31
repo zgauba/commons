@@ -24,7 +24,7 @@ test("every page is sent exactly its rules, and no page is missing from the list
 test("no page carries a rules tag, except page-not-found", { tag: "@nobrowser" }, () => {
   for (const p of pageFiles()) expect(fs.readFileSync(path.join(COMMONS, p, p.endsWith("/") ? "index.html" : ""), "utf8"), p).not.toMatch(TAG);
   expect(fs.readFileSync(path.join(COMMONS, "404.html"), "utf8")).toContain(
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`);
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">`);
 });
 
 test("an address with no line of its own gets the base rules", { tag: "@nobrowser" }, async ({ request }) => {
@@ -82,7 +82,7 @@ for (const p of ["/", "/events/", "/bookings/", "/pets/", "/home/"]) {
 }
 
 // ---- row 4 ----
-for (const p of ["/", "/events/", "/marketplace/", "/admin/"]) {
+for (const p of ["/", "/events/", "/marketplace/", "/admin/", "/404.html"]) {
   test(`the rules hold: ${p} refuses a script from another site and an inline one`, async ({ page }) => {
     await stubBackend(page);
     await signIn(page);                                    // signed out, a section sends you to account/
@@ -92,6 +92,7 @@ for (const p of ["/", "/events/", "/marketplace/", "/admin/"]) {
     const refused = await page.evaluate(() => new Promise((done) => {
       const seen = [];
       document.addEventListener("securitypolicyviolation", (e) => {
+        if (seen.some((x) => x[1] === e.blockedURI)) return;      // the test server's rules and page-not-found's own each refuse it
         seen.push([e.effectiveDirective.replace(/-elem$/, ""), e.blockedURI]);
         if (seen.length === 2) done(seen.sort((a, b) => (a[1] < b[1] ? 1 : -1)));
       });
