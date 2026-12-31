@@ -51,3 +51,42 @@ Known and unchanged: `admin/?tab=events` isn't an allowed way back after a promp
 | Decided: one database function also gives the community, live first | FOLLOWED | the migration; the review |
 
 Beyond the contract: `jcHereSearch` in `commons/assets/api.js`, from security finding 2 (the way back after a name or terms prompt).
+
+## Evaluator
+### Evaluator — MCO-c, round 1 (final), 2026-12-31, HEAD 61f6fdc5, contract 3acdfb98
+
+The brief did not name the branch. I took it from PR #296 and the checkout, which agree: `feat/mco-c-digest-links`, base `origin/main` 3395e33c. The working tree was clean before and after.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Every digest link, html and text, names the reader's community | PASS | `node --test tests/email/*.test.mjs` → "tests 122, pass 122, fail 0, skipped 0"; "MCO-c: every link names the reader's own community, once, and is otherwise the link it was" is in the output. I read the test: every entry in `KINDS`, en/ar, daily/weekly, two communities, html links equal to text links. My own script built all the sample emails and checked every `href` and URL: 360 links, 0 without the name. |
+| 2 | Super admin lands in the named community; a resident gets the same page | PASS | Read from GitHub, not run here (the brief's limit). Run 53004090836, head sha = this HEAD, success. In `mco.spec.js` both row 2 tests ("every page a digest links to opens in the community the link names, also when the other one was used last" and "a resident gets the same page as without the name") passed in Chromium (e2e shard 4) and WebKit (e2e-webkit shard 5). Config has `retries: 0`; no failed or flaky test in the log. The tests build their links from the real `digest.ts`. They leave out the footer's `/email/` links; `email-page.spec.js` covers those for the remembered community (45 passes across both browsers), but not with a super admin's two sign-ins. |
+| 3 | Emails otherwise word for word the same | PASS | Same 122/122 run. `tests/email/expected.mjs` is unchanged against main. The only loosening is the `unnamed()` helper, which removes exactly `community=testville` and its separator, as the contract allows. |
+| 4 | Sender gets the community from Commons; missing or malformed means no email | HUMAN | **Email half proved:** the "row 1" test in `tests/email` rejects a community that is undefined, "", "Jubail", "a b" or "x&id=1"; `run.ts` then sends that reader nothing. **`s88` half not run by me:** it needs the rehearsal on the shared Mac mini, which the brief ruled out. `--here` can't work: I found no Postgres 17 server or Docker on this Mac. By reading, G74b tests two communities in one morning and G74 expects the field. **To check:** `tests/sql/rehearse.sh` at this HEAD ends in `REHEARSAL PASS`. |
+| 5 | Nothing else changes in the database; live matches the repo; the undo is exact | HUMAN | Needs the live database and the Mac mini. **By reading:** `jc_digest_run_give` differs from its previous version only by `'community', r.community_id` (plus `or replace`); name, parameters and security settings are the same; the undo's body is identical to the previous version; the migration has no grant, drop or alter. **To check:** `REHEARSAL PASS` with at least 9,986 checks at this HEAD, and `compare_live.sh` with 0 unexplained. |
+| 6 | The live sender is the repo's; the digest is off everywhere | HUMAN | Needs the live project. **To check:** download `jc-email-send` and compare it with `supabase/commons/functions/`; a read-only query shows the digest on in 0 communities and 0 runs. |
+| 7 | Database and security reviews: nothing critical or high before live | PASS | I compared `docs/qa/mco-c-review-2026-12-31.md` with both reviewers' original reports; it matches. Database: "The migration and its undo have no Critical or High finding". Security: "Security Critical: none. Security High: none". Both raised one High outside the SQL and sender: `email-page.spec.js` would not load. It was fixed, and that file passes on this HEAD. Session tool-call times show reviews done 16:35 UTC, fix 16:39, live apply from 16:42. Every other finding is fixed or has a written reason. Neither reviewer re-reviewed after the fix; the recorded code review of this HEAD is 0 critical / 0 high. |
+
+PASS 4 · FAIL 0 · DEFERRED 0 · HUMAN 3 · CI-LATER 0 → NOT READY
+
+Proofs run (each once): `node --test tests/email/*.test.mjs`; a link check over the sample emails; git diffs of the contract, tests, migration and undo
+CI checks read: e2e, 4 shards, 733 + 733 + 733 + 732 passed; e2e-webkit, 6 shards, 473 passed each; both in run 53004090836, no failed, flaky or skipped tests reported. email-tests, run 53004090910, success. All on this HEAD. No `.github/` change on the branch.
+Contract history: added in 9bd73eed (75f233b5). Since then only the Pass/Fail cells changed; no Check, Proof or row changed.
+Intent check on record: PASS for 75f233b5 (MCO-c) and for c0835eda (CC-9a, also added by this branch).
+Possible flakes: none
+Re-agreed rows: none
+Disputes: none
+
+What clears the HUMAN rows: Zeeshan accepts rows 4, 5 and 6 on output he has seen. The builder's recorded results are not evidence here. The last commit also relabelled an `s88` check (G74 → G74b), so the rehearsal output should be from this HEAD.
+
+Worth knowing:
+- This branch contains all of CC-9a (zgauba/commons#295, still open), including its migration. Merging #296 merges CC-9a too. I did not judge CC-9a's contract. The evaluator verdict I found for it is NOT READY (head 1997abcd, 16:42 UTC).
+
+(Word for word, except the local path. Its verdict line is under "Merge evidence".)
+
+**Rows 4, 5 and 6 wait for Zeeshan:** the evaluator may not read the live database. Run by the builder on this very commit afterwards: `tests/sql/rehearse.sh`, REHEARSAL PASS, 9,986 checks; `compare_live.sh`, 2,494 the same, 26 known differences, 0 unexplained. Row 6's readings are under "Applied live" above.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=61f6fdc56375fd787f670b5d2c978f8d7570ce9c contract=3acdfb98
+CODE-REVIEW: critical=0 high=0 head=61f6fdc56375fd787f670b5d2c978f8d7570ce9c
