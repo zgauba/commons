@@ -129,3 +129,12 @@ EVALUATOR: NOT READY head=d3f27fcec63127c7bb2c7c0cfa0fda867a48ea29 contract=f21b
 CODE-REVIEW: critical=0 high=0 head=b9aebd2403693d4e626cfa90a28aa3736dd0cdbf
 
 WFA has the same EVALUATOR line with contract 5ed1fbe7. After the code review only documents changed here, plus the merges of `feat/dig-b4-sender` and `main` and the number in `MIN_CHECKS`.
+
+## Live (2026-12-31)
+| Step | Result |
+|---|---|
+| Just before | `COMPARISON PASS`: 2464 the same, 26 known, 0 unexplained. Members without a home 0; one row in `jc_platform_owners` (04:39:18 UTC) |
+| Applied | `20261231130000 rmv_remove_member` 04:39:20 UTC, `20261231140000 wfa_home_waiting` 04:39:23 UTC, both first try |
+| After | `COMPARISON PASS`: 2473 the same, 26 known, 0 unexplained. 110 migrations = 110 files; `jc_` functions callable signed in 212, anon 5; 20 cron jobs, 0 failed in the hour; `jc_health` ok; canary run 52902966241 success |
+| Merged | #284 at 04:39:43 UTC (`4bac871e`), after the green full run on `51032a67` |
+| commons.ae | The 6 changed app files equal `main`, 04:40 UTC |
