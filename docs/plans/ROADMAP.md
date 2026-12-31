@@ -80,7 +80,7 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 - ✓ live 2026-12-31 (WFA, #284, `WFA-contract.md`). **Waiting for approval, said again** · DB + app · someone whose invite needs an admin's approval (home already has 4 members) is told once; opening My Home later shows Your Home as if nothing had been asked. The app isn't told they are waiting. Found while planning RB3-h, 2026-12-30. **Decided (Zeeshan 2026-12-31: "Yes"):** My Home keeps showing it. A small feature of its own (WFA), with a picture for Zeeshan first, built after the join-request database part (SMF).
 
 **Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
-(CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
+(CC-6 import into `jubail`, the two account-deletion DB fixes; the files are ready since 2026-12-19, kept privately; three of the 20 stations still need a map pin, and volunteers wait for their sign-up) →
 **PN parcel alert** (Zeeshan 2026-12-16: push + Commons home card + digest email; built once WP-c is live, switched on together with The Community; detail under
 "Parcel notice") → switch on The Community, Pets v2, Marketplace and Commons home v2 (built in step 6) → help-copy review
 for each module as it switches on. Then the "After launch" list at the end of this file.
@@ -1020,7 +1020,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - **One map, robust filters (Zeeshan 2026-12-20, CIN dropped):** tabs Map · Homes · Places · Info. Quick chips above the map: Homes · Places · Coming Soon; a "Filters" button (with a count of what's off) opens the eight place groups and "Open only"; defaults homes on, all groups on, Coming Soon off; remembered on the phone; one search for house numbers and place names. Organizer Tools gets a **"Show homes"** switch: off, the map and tabs show places only (places and Info can launch before the homes directory). One admin role (The Community) for homes settings, places and Info.
   - **Courts and pitches show in both** (Zeeshan 2026-12-29: "we should not exclude them... yes they will show in Bookings but they should
     also show in the community"). Confirms the first bullet: each is added once, in Bookings, with its pin, and the map shows it from there.
-    Jubail has no courts in Bookings yet: add them, bookable or walk-on, before the switch-on.
+    Jubail's three (tennis, basketball, football) are documented with pins in the private folder; still to do before the switch-on: add them in Bookings, each bookable or walk-on.
   - **Jubail's place list and Info page brief are kept outside this repo**, in Zeeshan's private `commons-private/community` folder, with an
     import file in the database's columns (2026-12-29). Loaded once CMP-d is live.
   - **A Google Maps check replaces the site walk** (Zeeshan 2026-12-29: "anything that isnt confirmable via Google Maps should be marked as
