@@ -116,6 +116,8 @@ Object.assign(JC_STRINGS.en, {
     ca_landmark: "Landmark",
     ca_notes: "Access notes",
     ca_notes_help: "For example: ask the lead for the gate code, food goes behind the bins. Seen by Cats coordinators and volunteers only.",
+    ca_sec: "Security's reference", ca_sec_line: "Security's reference: {r}",   /* CC-9 */
+    ca_sec_help: "Optional: what Security calls this station. Seen by Cats coordinators and volunteers only.",
     ca_vis: "Who can see this station?",
     ca_vis_public: "Everyone in the community (on the Cats page)",
     ca_vis_private: "Private location: programme only (for example a homeowner's villa)",
@@ -199,6 +201,9 @@ Object.assign(JC_STRINGS.en, {
     ca_ster_h: "Sterilisation",
     ca_ster_yes: "Sterilised", ca_ster_no: "Not Sterilised", ca_ster_unknown: "Not Confirmed",
     ca_f_ster_source: "Sterilisation source (clinic, card, vet)",
+    ca_f_chip: "Microchip", ca_chip_unscanned: "Not Scanned", ca_chip_none: "No Chip Found", ca_chip_chipped: "Chipped",   /* CC-9 */
+    ca_f_chip_no: "Chip number", ca_chiphelp: "Optional. Only Cats coordinators and community admins see the number.",
+    ca_err_BAD_CHIP: "A chip number has 9 to 15 letters or digits.",
     ca_f_tnvr: "TNVR stage",
     ca_tnvr_none: "Nothing planned", ca_tnvr_needed: "Needs TNVR", ca_tnvr_booked: "Booked", ca_tnvr_captured: "Captured",
     ca_tnvr_clinic: "At the clinic", ca_tnvr_returned: "Returned",
@@ -444,6 +449,8 @@ Object.assign(JC_STRINGS.ar, {
     ca_landmark: "معلم قريب",
     ca_notes: "ملاحظات الوصول",
     ca_notes_help: "مثلاً: اطلب رمز البوابة من المسؤول، الطعام خلف الحاويات. يراها منسقو القطط ومتطوعوها فقط.",
+    ca_sec: "مرجع الأمن", ca_sec_line: "مرجع الأمن: {r}",   /* CC-9 */
+    ca_sec_help: "اختياري: ما يسمّي به الأمن هذه النقطة. يراه منسقو القطط ومتطوعوها فقط.",
     ca_vis: "من يمكنه رؤية هذه النقطة؟",
     ca_vis_public: "الجميع في المجتمع (في صفحة القطط)",
     ca_vis_private: "موقع خاص: للبرنامج فقط (مثلاً فيلا أحد السكان)",
@@ -527,6 +534,9 @@ Object.assign(JC_STRINGS.ar, {
     ca_ster_h: "التعقيم",
     ca_ster_yes: "معقّمة", ca_ster_no: "غير معقّمة", ca_ster_unknown: "غير مؤكد",
     ca_f_ster_source: "مصدر التعقيم (عيادة، بطاقة، طبيب)",
+    ca_f_chip: "الشريحة الإلكترونية", ca_chip_unscanned: "لم تُفحص", ca_chip_none: "لا توجد شريحة", ca_chip_chipped: "لديها شريحة",   /* CC-9 */
+    ca_f_chip_no: "رقم الشريحة", ca_chiphelp: "اختياري. لا يرى الرقم إلا منسقو القطط ومشرفو المجتمع.",
+    ca_err_BAD_CHIP: "رقم الشريحة من 9 إلى 15 حرفاً أو رقماً.",
     ca_f_tnvr: "مرحلة الإمساك والتعقيم والإعادة",
     ca_tnvr_none: "لا شيء مخطط", ca_tnvr_needed: "تحتاج إلى ذلك", ca_tnvr_booked: "محجوزة", ca_tnvr_captured: "تم الإمساك بها",
     ca_tnvr_clinic: "في العيادة", ca_tnvr_returned: "أُعيدت",
