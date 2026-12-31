@@ -29,7 +29,7 @@ Zeeshan's words:
 | 10 | A database review and a security review find nothing critical and nothing high before anything goes live | `docs/qa/dig-c3-review-<date>.md` | Pass, 2026-12-31: 0 critical, 0 high left after round 2 |
 | 11 | Small phones, Arabic, light and dark: nothing cut off, contrast right, every button on one line | Rows added to `theme-screens.js`; pictures at 390, 375 and 320 px | Pass, 2026-12-31: 18 pictures looked at; the `organizer-health` rows pass the contrast and button checks |
 | 12 | **Zeeshan has seen the pictures and said yes before the screen goes live** | Sheets in `docs/qa/dig-c3/`; Zeeshan's word, quoted in the review (HUMAN) | |
-| 13 | The rest of App Health and the app are as before | GitHub's `e2e` and `e2e-webkit` green on the PR | **Pass**: run 53025111662 on `326708b3`, all 10 parts |
+| 13 | The rest of App Health and the app are as before | GitHub's `e2e` and `e2e-webkit` green on the PR | **Pass**: run 53027589046 on `6a1dcbbf`, all 10 parts |
 
 Decided (Claude): **"last accepted" covers digests and codes, not feedback and alert emails**: those are sent by other jobs, straight from the database, and the question here is whether the digest's sender still works.
 Decided (Claude): **blocked addresses found by a digest stay under "came back"**: Resend tells the two apart, but Commons records both as "bounced" (`DIG-b-plan.md` section 6), because for the person the result is the same: paused, with the reason. Counting them apart means changing the live function that receives Resend's messages; it can go with that function's next change.

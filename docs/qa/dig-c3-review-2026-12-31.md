@@ -25,7 +25,7 @@ Round 1 on `4a1b3366`, round 2 on `8ba11d69`. After round 2 only the test slice 
 ## Rehearsal and live
 - `rehearse.sh`: REHEARSAL PASS, 10,088 checks.
 - `compare_live.sh` before: 2,494 the same, 26 known, 0 unexplained. With the undo on top: the same.
-- Applied 2026-12-31, 17:55 UTC. `compare_live.sh` after: 2,506 the same, 26 known, 0 unexplained; the history row is there.
+- Applied 2026-12-31, 17:59 UTC, after both reviews (17:56). `compare_live.sh` after: 2,506 the same, 26 known, 0 unexplained; the history row is there.
 - A read-only query before and after: the digest on in 0 communities, 0 runs, 0 people, one open hold, by hand. No button was pressed on live and nothing was sent.
 
 ## Code review
@@ -52,7 +52,7 @@ The new tests for 1 to 7 were run against the screen before the fix: they failed
 
 ## Checks run
 - `admin-health.spec.js`: 60 of 60 in Chromium, 60 of 60 in WebKit. `button-case.spec.js` in WebKit: green. Contrast on the `organizer-health` rows: green.
-- The full suite: green on GitHub, run 53025111662 on `326708b3`. After it only a database test and documents changed.
+- The full suite: green on GitHub, run 53027589046 on `6a1dcbbf`. After it only documents changed.
 
 ## Pictures
 `docs/qa/dig-c3/`: everything wrong at once, stopped by hand (as it is today), and App Health with other checks failing; dark in English and Arabic at 390 and 320 px, light at 390, Arabic at 375. Nothing cut off.
@@ -75,5 +75,5 @@ The new tests for 1 to 7 were run against the screen before the fix: they failed
 | 10. Reviews before live | FOLLOWED | The two review lines above |
 | 11. Small phones, Arabic, light and dark | FOLLOWED | Two rows in `theme-screens.js`, and App Health's own; the sheets |
 | 12. Zeeshan's yes to the pictures | WAITS | |
-| 13. The rest as before | FOLLOWED | GitHub run 53025111662 on `326708b3`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
+| 13. The rest as before | FOLLOWED | GitHub run 53027589046 on `6a1dcbbf`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
 | Decided: owner only, no switching on from here, blocked by a digest under "came back" | FOLLOWED | N01 to N04; no such button; the words under Blocked addresses |
