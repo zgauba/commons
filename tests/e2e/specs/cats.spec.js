@@ -828,7 +828,7 @@ test("a coordinator adds a station: area, pin, private choice all required; the 
   await expect(page.locator("#msg")).toHaveText("Choose who can see this station.");
   await page.locator("#caLandmark").fill("Upper terraces");
   await page.locator("#caNotes").fill("Gate code from the lead");
-  await page.locator("#caSecRef").fill(" SEC-20 ");                       // CC-9
+  await page.locator("#caSecRef").fill(" SEC-20\n");                      // CC-9: a line break isn't kept
   await page.locator('input[name="caVis"][value="private"]').check();
   await page.locator(`[data-person="${VERA}"]`).selectOption("lead");
   await page.locator("#caSave").click();
@@ -856,6 +856,11 @@ test("a coordinator edits a station: its people pre-chosen, earlier locations li
   await expect(page.locator("#caMoves li")).toHaveCount(1);
   await expect(page.locator("#caMoves li")).toContainText("A villa");
   await expect(page.locator("#caSecRef")).toHaveValue("SEC-14");           // CC-9: another change keeps it
+  const wide = page.viewportSize();                                        // the longest one shows in full on the smallest phone
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.locator("#caSecRef").fill("GATE-HOUSE-NORTH-14/B-MARFAA-WEST-000001");
+  expect(await page.locator("#caSecRef").evaluate((x) => [x.scrollWidth <= x.clientWidth, x.scrollHeight <= x.clientHeight])).toEqual([true, true]);
+  await page.locator("#caSecRef").fill("SEC-14"); await page.setViewportSize(wide);
   await page.locator(`[data-person="${CORA}"]`).selectOption("lead");
   await page.locator("#caSave").click();
   await expect(page.locator("#msg")).toHaveText("A station has one lead.");

@@ -296,7 +296,7 @@ var VIEWS = {
       '<label>' + esc(jcT("ca_landmark")) + '<input type="text" id="caLandmark" maxlength="120" dir="auto" autocomplete="off"' + off + '></label>' +
       '<label>' + esc(jcT("ca_notes")) + '<textarea id="caNotes" maxlength="400" dir="auto" aria-describedby="caNotesHelp"' + off + '></textarea></label>' +
       '<p class="help" id="caNotesHelp">' + esc(jcT("ca_notes_help")) + '</p>' +
-      '<label>' + esc(jcT("ca_sec")) + '<input type="text" id="caSecRef" maxlength="40" dir="auto" autocomplete="off" aria-describedby="caSecHelp"' + off + '></label>' +   /* CC-9 */
+      '<label>' + esc(jcT("ca_sec")) + '<textarea id="caSecRef" maxlength="40" dir="auto" autocomplete="off" aria-describedby="caSecHelp"' + off + '></textarea></label>' +   /* CC-9: a long one wraps, so all of it shows on a small phone */
       '<p class="help" id="caSecHelp">' + esc(jcT("ca_sec_help")) + '</p>' +
       '<fieldset id="caPriv"><legend>' + esc(jcT("ca_vis")) + '</legend>' +
         '<label class="check"><input type="radio" name="caVis" value="public"' + (s.private === false ? ' checked' : '') + off + '> <span>' + esc(jcT("ca_vis_public")) + '</span></label>' +
@@ -322,7 +322,7 @@ var VIEWS = {
       '</form>';
     el("caLandmark").value = s.landmark; el("caLandmark").addEventListener("input", function(){ s.landmark = el("caLandmark").value; });
     el("caNotes").value = s.notes; el("caNotes").addEventListener("input", function(){ s.notes = el("caNotes").value; });
-    el("caSecRef").value = s.security_ref; el("caSecRef").addEventListener("input", function(){ s.security_ref = el("caSecRef").value; });
+    el("caSecRef").value = s.security_ref; el("caSecRef").addEventListener("input", function(){ s.security_ref = el("caSecRef").value.replace(/\s+/g, " "); });
     el("caArea").addEventListener("change", function(){ s.area_id = el("caArea").value; });
     each('input[name="caVis"]', function(b){ s.private = b.value === "private"; }, "change");
     each("[data-person]", function(x){ s.people[x.dataset.person] = x.value; }, "change");
