@@ -9,7 +9,9 @@ export type RowOutcome = "sent" | "failed" | "too_large" | "retry" | "release";
 export interface Item { id: number; kind: string; ref: string; n: number; title_en?: string | null; title_ar?: string | null;
                         listing?: string | null;                        // NTF-b: the listing a tap opens
                         today?: boolean; list?: boolean; cat?: string | null;   // NTF-c, vet dates: due today; all cats, or this one
-                        species?: string | null; at?: string | null }   // NTF-a: pets / courts; at = community-local "YYYY-MM-DDTHH:MM"
+                        species?: string | null; at?: string | null;    // NTF-a: pets / courts; at = community-local "YYYY-MM-DDTHH:MM"
+                        alarms?: Alarm[] }                               // DIG-b3: what the owner must be told
+export interface Alarm { id: number; what: string; why?: string | null; n?: number | null; holds?: boolean }   // holds: everyone is on hold now
 export interface Device { id: string; endpoint: string; p256dh: string; auth: string; lang: string }
 export interface Person { items: Item[]; devices: Device[] }
 // The shape agreed with the service worker (WP-b). Never change it without Lane A.
@@ -63,6 +65,7 @@ export function allowedEndpoint(endpoint: string): boolean {
   return PUSH_HOSTS.includes(u.hostname) || /^([a-z0-9-]+\.)+notify\.windows\.com$/.test(u.hostname);
 }
 
+type AlarmText = string | ((n: number, held: boolean, why: string) => string);
 const TEXT = {
   en: {
     brand: "Commons",
@@ -101,6 +104,28 @@ const TEXT = {
     admin_reports: "Several reports about listings came in within an hour. Tap to check.",
     admin_moderation: "A lot of Pets moderation in the last day. Tap to check.",
     admin_full: "Someone is asking to join a full home. Tap to approve or decline.",
+    // DIG-b3, for the platform owner. In order: the one that matters most first
+    digest: "The digest needs a look", digest_more: "And {n} more to look at.",
+    alarms: {
+      reports: (n, held) => (held ? "everyone is on hold after " : "") + (n > 1 ? n + " spam reports" : "spam reports"),
+      bounces: (n, held) => (held ? "everyone is on hold after " : "") + (n > 1 ? n + " emails that came back" : "emails that came back"),
+      refused: (_n, held, why) => `Resend refused us (${({ key: "the key", limit: "the contact limit", domain: "the domain", closed: "the account is closed" } as Record<string, string>)[why] ?? "no reason given"})` + (held ? " and everyone is on hold" : ""),
+      code_report: (n) => n > 1 ? `codes are stopped, ${n} accounts reported one as spam` : "a code was reported as spam, no codes for 24 hours",
+      codes: "codes are stopped, too many came back",
+      code_account: "an account gets no more codes, two came back",
+      no_run: "readers were due this morning and nothing was sent",
+      run: "a morning's run isn't finished",
+      count: "the lists didn't match, nothing was sent",
+      ids: "Resend gave an id we can't read",
+      webhook: "Resend's messages are switched off",
+      messages: "a message from Resend couldn't be recorded",
+      stuck: "a contact couldn't be deleted for 3 days",
+      code_lost: "a code couldn't be emailed",
+      codes_full: "today's 70 codes are used",
+      report: "one spam report",
+      readers: "800 of 1,000 readers",
+      by_hand: "someone put it on hold by hand",
+    } as Record<string, AlarmText>,
     species: { cat: "cat", dog: "dog", bird: "bird", rabbit: "rabbit", other: "pet" } as Record<string, string>,
     days: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     months: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
@@ -143,6 +168,27 @@ const TEXT = {
     admin_reports: "وصلت عدة بلاغات عن إعلانات خلال ساعة. اضغط للتحقق.",
     admin_moderation: "إشراف كثير على الحيوانات الأليفة خلال اليوم الماضي. اضغط للتحقق.",
     admin_full: "يطلب شخص الانضمام إلى منزل اكتمل عدد أفراده. اضغط للموافقة أو الرفض.",
+    digest: "بريد كومنز يحتاج إلى مراجعة", digest_more: "وأمور أخرى للمراجعة: {n}.",
+    alarms: {
+      reports: (n, held) => (held ? "أُوقف البريد عن الجميع بسبب بلاغات عن بريد مزعج" : "بلاغات عن بريد مزعج") + (n > 1 ? ` (${n})` : ""),
+      bounces: (n, held) => (held ? "أُوقف البريد عن الجميع بسبب رسائل لم تصل" : "رسائل لم تصل") + (n > 1 ? ` (${n})` : ""),
+      refused: (_n, held, why) => `رفض Resend طلباتنا (${({ key: "المفتاح", limit: "حد جهات الاتصال", domain: "النطاق", closed: "الحساب مغلق" } as Record<string, string>)[why] ?? "دون ذكر السبب"})` + (held ? " وأُوقف البريد عن الجميع" : ""),
+      code_report: (n) => n > 1 ? `أُوقف إرسال الرموز، عدد الحسابات التي أبلغت عن بريد مزعج: ${n}` : "أُبلغ عن أحد الرموز كبريد مزعج، فأُوقف إرسال الرموز 24 ساعة",
+      codes: "أُوقف إرسال الرموز، فقد تعذّر وصول عدد كبير منها",
+      code_account: "لن يحصل أحد الحسابات على رموز أخرى، فقد تعذّر وصول رمزين",
+      no_run: "كان هناك قراء بانتظار البريد هذا الصباح ولم يُرسل شيء",
+      run: "لم يكتمل إرسال أحد الصباحات",
+      count: "لم تتطابق القوائم، ولم يُرسل شيء",
+      ids: "أرسل Resend معرّفاً لا يمكننا قراءته",
+      webhook: "رسائل Resend إلينا متوقفة",
+      messages: "تعذّر تسجيل رسالة من Resend",
+      stuck: "تعذّر حذف إحدى جهات الاتصال منذ 3 أيام",
+      code_lost: "تعذّر إرسال أحد الرموز",
+      codes_full: "استُخدمت رموز اليوم كلها، وعددها 70",
+      report: "بلاغ واحد عن بريد مزعج",
+      readers: "بلغ عدد القراء 800 من 1,000",
+      by_hand: "أوقفه أحدهم يدوياً",
+    } as Record<string, AlarmText>,
     species: { cat: "هذه القطة", dog: "هذا الكلب", bird: "هذا الطائر", rabbit: "هذا الأرنب", other: "هذا الحيوان" } as Record<string, string>,
     days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
     months: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
@@ -168,6 +214,19 @@ function localTime(at: string | null | undefined, t: { days: string[]; months: s
 // (landing.js startPage).
 const PARCEL_URL = "/?from=parcel";
 
+// DIG-b3: fixed words and one number. Never a name, an address, a home or a community
+function digestAlarm(alarms: Alarm[], t: typeof TEXT.en | typeof TEXT.ar): Payload {
+  const order = Object.keys(t.alarms), rank = (a: Alarm) => order.indexOf(a.what) - (a.holds === true ? order.length : 0);
+  const known = alarms.filter((a) => Object.hasOwn(t.alarms, a?.what)).sort((a, b) => rank(a) - rank(b));
+  const words = known.length ? t.alarms[known[0].what] : null;
+  const first = typeof words === "function" ? words(Math.floor(Number(known[0].n) || 0), known[0].holds === true, known[0].why ?? "") : words;
+  const body = [t.digest + (first ? ": " + first : "") + "."];
+  // a number in the words covers every alarm of that kind; without one, each is something more to look at
+  const more = alarms.length - (Number(known[0]?.n) > 1 ? known.filter((a) => a.what === known[0].what).length : 1);
+  if (first && more > 0) body.push(t.digest_more.replace("{n}", String(more)));
+  return { title: t.brand, body: body.join(" "), url: "/admin/?open=health", tag: "digest_alarm" };
+}
+
 // Built from the live rows the claim returns: the event's, court's or pet's name and a fixed sentence,
 // nothing about residents.
 export function buildPayload(items: Item[], lang: string): Payload {
@@ -180,6 +239,7 @@ export function buildPayload(items: Item[], lang: string): Payload {
     return { title: t.brand, body: t.updates.replace("{n}", count(n)), url, tag: "updates" };
   }
   const it = items[0];
+  if (it.kind === "digest_alarm") return digestAlarm(Array.isArray(it.alarms) ? it.alarms : [], t);
   if (it.kind === "event_todo") {
     const n = Math.max(1, Math.floor(Number(it.n) || 1));
     return { title: t.brand, body: n === 1 ? t.todo_one : t.todo_many.replace("{n}", count(n)),
@@ -240,6 +300,12 @@ export function wirePayload(items: Item[], d: Device): Payload {
   const p = buildPayload(items, d.lang);
   return d.endpoint.startsWith("https://web.push.apple.com/") ? declarative(p, d.lang) : p;
 }
+
+// DIG-b3: the owner's alarm is a notification of its own. Beside a missing pet or a parcel, neither may shrink to "2 updates"
+export const apart = (p: Person): Person[] => {
+  const alarm = Array.isArray(p?.items) ? p.items.filter((i) => i?.kind === "digest_alarm") : [];
+  return alarm.length && alarm.length < p.items.length ? [{ ...p, items: p.items.filter((i) => i?.kind !== "digest_alarm") }, { ...p, items: alarm }] : [p];
+};
 
 // null = no answer (timeout / network). 429 and 5xx are the push service's problem, never the device's.
 export function classify(status: number | null): DeviceResult {
@@ -367,7 +433,7 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
     if (vapid) {
       const { data, error } = await deps.db.rpc("jc_push_claim", { p_limit: BATCH });
       if (error) note("claim: " + error.message);
-      else people = Array.isArray(data) ? (data as Person[]) : [];
+      else people = Array.isArray(data) ? (data as Person[]).flatMap(apart) : [];
     }
 
     const auth = new Map<string, Promise<string>>();

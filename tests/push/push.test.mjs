@@ -185,6 +185,93 @@ test("payload: the last nine kinds, exact text and address, EN and AR; never a n
     { title: "Commons", body: "2 updates on Commons", url: "/home/", tag: "updates" });
 });
 
+// ---------- DIG-b3 row 14: the digest needs a look ----------
+const ALARMS = {   // what → [item, EN, AR], after "The digest needs a look: "
+  reports: [{ n: 2, holds: true }, "everyone is on hold after 2 spam reports", "أُوقف البريد عن الجميع بسبب بلاغات عن بريد مزعج (2)"],
+  bounces: [{ n: 4, holds: true }, "everyone is on hold after 4 emails that came back", "أُوقف البريد عن الجميع بسبب رسائل لم تصل (4)"],
+  refused: [{ why: "key", holds: true }, "Resend refused us (the key) and everyone is on hold", "رفض Resend طلباتنا (المفتاح) وأُوقف البريد عن الجميع"],
+  code_report: [{ n: 1 }, "a code was reported as spam, no codes for 24 hours", "أُبلغ عن أحد الرموز كبريد مزعج، فأُوقف إرسال الرموز 24 ساعة"],
+  code_account: [{}, "an account gets no more codes, two came back", "لن يحصل أحد الحسابات على رموز أخرى، فقد تعذّر وصول رمزين"],
+  codes: [{}, "codes are stopped, too many came back", "أُوقف إرسال الرموز، فقد تعذّر وصول عدد كبير منها"],
+  no_run: [{}, "readers were due this morning and nothing was sent", "كان هناك قراء بانتظار البريد هذا الصباح ولم يُرسل شيء"],
+  run: [{}, "a morning's run isn't finished", "لم يكتمل إرسال أحد الصباحات"],
+  count: [{}, "the lists didn't match, nothing was sent", "لم تتطابق القوائم، ولم يُرسل شيء"],
+  ids: [{}, "Resend gave an id we can't read", "أرسل Resend معرّفاً لا يمكننا قراءته"],
+  webhook: [{}, "Resend's messages are switched off", "رسائل Resend إلينا متوقفة"],
+  messages: [{}, "a message from Resend couldn't be recorded", "تعذّر تسجيل رسالة من Resend"],
+  stuck: [{}, "a contact couldn't be deleted for 3 days", "تعذّر حذف إحدى جهات الاتصال منذ 3 أيام"],
+  code_lost: [{}, "a code couldn't be emailed", "تعذّر إرسال أحد الرموز"],
+  codes_full: [{}, "today's 70 codes are used", "استُخدمت رموز اليوم كلها، وعددها 70"],
+  report: [{}, "one spam report", "بلاغ واحد عن بريد مزعج"],
+  readers: [{}, "800 of 1,000 readers", "بلغ عدد القراء 800 من 1,000"],
+  by_hand: [{}, "someone put it on hold by hand", "أوقفه أحدهم يدوياً"],
+};
+const LOOK = ["The digest needs a look", "بريد كومنز يحتاج إلى مراجعة"], HEALTH = { url: "/admin/?open=health", tag: "digest_alarm" };
+const digestItem = (...alarms) => ({ id: 1, kind: "digest_alarm", ref: "", n: 1, alarms: alarms.map((a, i) => ({ id: i + 1, ...a })) });
+const digestSays = (items, en, ar) => {
+  assert.deepEqual(push.buildPayload(items, "en"), { title: "Commons", body: en, ...HEALTH });
+  if (ar) assert.deepEqual(push.buildPayload(items, "ar"), { title: "كومنز", body: ar, ...HEALTH });
+};
+test("payload: every alarm the database allows has its words, exact, EN and AR; nothing else of the row shows", () => {
+  const sql = readFileSync(new URL("../../supabase/commons/migrations/20261231100000_digb3_codes_alarms.sql", import.meta.url), "utf8");
+  const allowed = /jc_digest_alarms_what_check check \(what in \(([^)]+)\)/.exec(sql)[1].match(/[a-z_]+/g);
+  assert.deepEqual(Object.keys(ALARMS).sort(), allowed.sort());
+  for (const [what, [more, en, ar]] of Object.entries(ALARMS)) {
+    const extra = { address: "ana@home.test", home: "V-117", name: "Sample Neighbour", community: "e2e" };   // must never show
+    digestSays([digestItem({ what, ...more, ...extra })], `${LOOK[0]}: ${en}.`, `${LOOK[1]}: ${ar}.`);
+  }
+});
+test("payload: the owner reads why Resend refused, and 'on hold' only while everyone is", () => {
+  const why = { key: ["the key", "المفتاح"], limit: ["the contact limit", "حد جهات الاتصال"], domain: ["the domain", "النطاق"], closed: ["the account is closed", "الحساب مغلق"],
+    unknown: ["no reason given", "دون ذكر السبب"], undefined: ["no reason given", "دون ذكر السبب"] };
+  for (const [w, [en, ar]] of Object.entries(why)) {
+    digestSays([digestItem({ what: "refused", why: w })], `${LOOK[0]}: Resend refused us (${en}).`, `${LOOK[1]}: رفض Resend طلباتنا (${ar}).`);
+    digestSays([digestItem({ what: "refused", why: w, holds: true })], `${LOOK[0]}: Resend refused us (${en}) and everyone is on hold.`);
+  }
+  digestSays([digestItem({ what: "reports", n: 3 })], "The digest needs a look: 3 spam reports.", `${LOOK[1]}: بلاغات عن بريد مزعج (3).`);
+  digestSays([digestItem({ what: "bounces", n: 3 })], "The digest needs a look: 3 emails that came back.", `${LOOK[1]}: رسائل لم تصل (3).`);
+  digestSays([digestItem({ what: "code_report", n: 2 })], "The digest needs a look: codes are stopped, 2 accounts reported one as spam.", `${LOOK[1]}: أُوقف إرسال الرموز، عدد الحسابات التي أبلغت عن بريد مزعج: 2.`);
+  // the reports are gone from the record by now: no made-up number
+  for (const n of [undefined, null, 0, 1, "x"]) digestSays([digestItem({ what: "reports", n, holds: true })], "The digest needs a look: everyone is on hold after spam reports.");
+});
+test("payload: several alarms: a hold first, then the most serious", () => {
+  const three = [{ what: "report" }, { what: "no_run" }, { what: "bounces", n: 4, holds: true }];
+  digestSays([digestItem(...three)], "The digest needs a look: everyone is on hold after 4 emails that came back. And 2 more to look at.", `${LOOK[1]}: أُوقف البريد عن الجميع بسبب رسائل لم تصل (4). وأمور أخرى للمراجعة: 2.`);
+  digestSays([digestItem({ what: "reports", n: 2 }, { what: "refused", why: "key", holds: true })], "The digest needs a look: Resend refused us (the key) and everyone is on hold. And 1 more to look at.");
+  digestSays([digestItem({ what: "readers" }, { what: "codes" })], "The digest needs a look: codes are stopped, too many came back. And 1 more to look at.");
+});
+test("payload: alarms that the number already covers aren't counted again; two of a kind without a number are", () => {
+  const two = [{ what: "code_report", n: 2 }, { what: "code_report", n: 2 }], said = "The digest needs a look: codes are stopped, 2 accounts reported one as spam.";
+  digestSays([digestItem(...two)], said, `${LOOK[1]}: أُوقف إرسال الرموز، عدد الحسابات التي أبلغت عن بريد مزعج: 2.`);
+  digestSays([digestItem(two[0], { what: "code_lost" }, two[1], { what: "some_future_alarm" })], said + " And 2 more to look at.");
+  digestSays([digestItem({ what: "code_account" }, { what: "code_account" })], "The digest needs a look: an account gets no more codes, two came back. And 1 more to look at.");
+  digestSays([digestItem({ what: "code_report", n: 1 }, { what: "code_report", n: 1 })], "The digest needs a look: a code was reported as spam, no codes for 24 hours. And 1 more to look at.");
+});
+test("DIG-b3: an alarm is a notification of its own: a missing pet or a parcel beside it keeps its words, and each row its own outcome", async () => {
+  const vapid = await vapidPair(), dev = await devicePair(), got = [], reports = [];
+  const pet = { id: 2, kind: "pet_missing", ref: UUID, n: 1, title_en: "Luna", species: "cat" }, parcel = { id: 4, kind: "parcel", ref: UUID, n: 1 };
+  const run = async (items, status = () => 201) => {
+    got.length = reports.length = 0;
+    const db = { rpc: async (fn, args) => { if (fn === "jc_push_done") reports.push(args.p_results);
+      return { error: null, data: { jc_cron_nonce_use: true, jc_push_vapid: { public_key: vapid.publicKey, private_key: vapid.privateKey }, jc_push_done: {},
+        jc_push_claim: [{ items, devices: [{ id: "00000000-0000-4000-8000-000000000001", endpoint: "https://fcm.googleapis.com/fcm/send/abc", p256dh: dev.p256dh, auth: dev.auth, lang: "en" }] }] }[fn] }; } };
+    await push.handle(cronReq(), { db, lib, fetch: async (_url, init) => { const p = JSON.parse((await decrypt(new Uint8Array(init.body), dev)).text); got.push(p.body); return new Response(null, { status: status(p) }); } });
+    return [got.toSorted(), Object.fromEntries(reports[0].rows.map((r) => [r.id, r.outcome]))];
+  };
+  const LOOK_RUN = "The digest needs a look: a morning's run isn't finished.", alarm = digestItem({ what: "run" });
+  assert.deepEqual(await run([alarm, pet]), [["Have you seen this cat? Tap to help.", LOOK_RUN], { 1: "sent", 2: "sent" }]);
+  assert.deepEqual(await run([parcel, alarm]), [["A neighbour has a parcel for you. Tap to see where.", LOOK_RUN], { 1: "sent", 4: "sent" }]);
+  assert.deepEqual(await run([pet, alarm, parcel]), [["2 updates on Commons", LOOK_RUN], { 1: "sent", 2: "sent", 4: "sent" }]);      // the other two as always
+  assert.deepEqual(await run([alarm, pet], (p) => (p.tag === "digest_alarm" ? 500 : 201)), [["Have you seen this cat? Tap to help.", LOOK_RUN], { 1: "retry", 2: "sent" }]);
+  assert.deepEqual(await run([alarm]), [[LOOK_RUN], { 1: "sent" }]);
+  assert.deepEqual(await run([pet, parcel]), [["2 updates on Commons"], { 2: "sent", 4: "sent" }]);
+});
+test("payload: an alarm this file doesn't know, or none, still says that the digest needs a look", () => {
+  for (const alarms of [[], [{ what: "some_future_alarm" }], [{ what: "constructor" }], [{}], [null]]) digestSays([{ ...digestItem(), alarms }], "The digest needs a look.", LOOK[1] + ".");
+  for (const alarms of [undefined, null, "x"]) digestSays([{ ...digestItem(), alarms }], "The digest needs a look.");
+  digestSays([digestItem({ what: "some_future_alarm" }, { what: "report" })], "The digest needs a look: one spam report. And 1 more to look at.");
+});
+
 // ---------- NTAP2: iPhone opens the link itself ----------
 test("every kind to an iPhone carries its own link, and is still readable by sw.js; other push services get what they got", () => {
   const dev = (endpoint, lang) => ({ id: "d", endpoint, p256dh: "", auth: "", lang });
@@ -208,6 +295,7 @@ test("every kind to an iPhone carries its own link, and is still readable by sw.
     ...["market_check", "market_ended", "borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check"]   // NTF-b
       .map((k) => [one(k, { title_en: "Drill", listing: OTHER }), "/marketplace/?listing=" + OTHER, k + ":" + UUID]),
     ...LAST_NINE_ROWS.map(([row, , , , , url]) => [one(row.kind, { ...row, ref: "" }), url, row.kind]),   // NTF-c
+    [[digestItem({ what: "reports", n: 2, holds: true })], HEALTH.url, HEALTH.tag],   // DIG-b3
     [one("not_known_yet"), "/home/", "updates"],
   ];
   for (const [items, url, tag] of cases) for (const [lang, dir] of [["en", "ltr"], ["ar", "rtl"]]) {
@@ -507,6 +595,7 @@ test("the library tested is the version the function imports", () => {
   const installed = JSON.parse(readFileSync(new URL("./node_modules/@block65/webcrypto-web-push/package.json", import.meta.url), "utf8")).version;
   const declared = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")).dependencies["@block65/webcrypto-web-push"];
   assert.equal(pinned, "2.0.0");
+  assert.match(index, /"npm:@supabase\/supabase-js@2\.121\.0"/);      // DIG-b3: the exact version, as in the other functions
   assert.equal(installed, pinned);
   assert.equal(declared, pinned);
 });

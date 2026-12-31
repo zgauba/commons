@@ -61,17 +61,19 @@ begin
   if (select count(*) from jc_communities where id like 'testville85%' and digest_on is false) is distinct from 2 then raise exception 'FAIL D02 on in a new community'; end if;
   select array_agg(p.oid::regprocedure::text) into fns from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname in ('public', 'jc_private') and (p.proname like '%digest%' or p.proname = 'records_retention');
-  if cardinality(fns) is distinct from (47 + case when to_regprocedure('public.jc_digest_hook_secret()') is not null then 3 else 0 end) then   -- DIG-b2: absent after its undo
-    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three and the clean-up: %', fns; end if;
+  if cardinality(fns) is distinct from (47 + case when to_regprocedure('public.jc_digest_hook_secret()') is not null then 3 else 0 end
+                                       + case when to_regprocedure('public.jc_digest_code_ask()') is not null then 26 else 0 end) then   -- DIG-b2, DIG-b3: absent after their undo
+    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three, DIG-b3''s 26 and the clean-up: %', fns; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p
    where p.oid::regprocedure::text = any (fns) and p.oid is distinct from to_regprocedure('jc_private.digest_hook_secret()')   -- DIG-b2: reads its one secret (s89 H02 to H06)
+     and p.oid is distinct from to_regprocedure('jc_private.digest_key()') and p.oid is distinct from to_regprocedure('jc_private.digest_wake()')   -- DIG-b3: the key, and the call that wakes the sender (s92)
      and p.prosrc ~* '\mnet\.|http|\mvault\.|\mcron\.|\mdblink|\mcopy\M|\mpg_notify\M';
   if e is not null then raise exception 'FAIL D04 can reach the outside: %', e; end if;
-  if exists (select 1 from cron.job where command ~* 'digest' or jobname ~* 'digest') then raise exception 'FAIL D05 a scheduled job mentions the digest'; end if;
+  if exists (select 1 from cron.job where (command ~* 'digest' or jobname ~* 'digest') and jobname not in ('jc-email-send', 'jc-digest-watch')) then raise exception 'FAIL D05 a scheduled job mentions the digest'; end if;
   if has_function_privilege('anon', 'jc_private.digest_code_new(uuid)', 'execute') or has_function_privilege('authenticated', 'jc_private.digest_code_new(uuid)', 'execute')
      or has_function_privilege('service_role', 'jc_private.digest_code_new(uuid)', 'execute') then raise exception 'FAIL D06 somebody can ask for a code'; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-   where s.nspname in ('public', 'jc_private') and p.proname is distinct from 'digest_code_new' and p.prosrc like '%digest_code_new%';
+   where s.nspname in ('public', 'jc_private') and p.proname not in ('digest_code_new', 'jc_digest_code_take' /* DIG-b3 */) and p.prosrc like '%digest_code_new%';
   if e is not null then raise exception 'FAIL D07 the code is made by: %', e; end if;
   select count(*) into web0 from net.http_request_queue; select count(*) into push0 from jc_push_queue;
   k := k + 7;
@@ -193,10 +195,11 @@ begin
   for r in select p.oid, p.proname, s.nspname from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('public', 'jc_private') and p.proname like '%digest%' loop
     e := concat_ws(' ', case when has_function_privilege('anon', r.oid, 'execute') then 'anon' end, case when has_function_privilege('authenticated', r.oid, 'execute') then 'member' end,
                         case when has_function_privilege('service_role', r.oid, 'execute') then 'server' end);
-    if e is distinct from (case when r.proname in ('jc_digest_get', 'jc_digest_save', 'jc_digest_confirm', 'jc_digest_off') then 'member'
+    if e is distinct from (case when r.proname in ('jc_digest_get', 'jc_digest_save', 'jc_digest_confirm', 'jc_digest_off', 'jc_digest_code_ask') then 'member'
                                when r.proname in ('jc_digest_link', 'jc_digest_event', 'jc_digest_contacts_due', 'jc_digest_contacts_done', 'jc_digest_contacts_seen', 'jc_digest_mail',
                                                     'jc_digest_run_start', 'jc_digest_run_give', 'jc_digest_run_answers', 'jc_digest_run_check', 'jc_digest_run_result', 'jc_digest_run_emptied',
-                                                    'jc_digest_hook_secret', 'jc_digest_hook_failed') then 'server' else '' end) then raise exception 'FAIL D28 % can be called by: %', r.proname, e; end if;
+                                                    'jc_digest_hook_secret', 'jc_digest_hook_failed',
+                                                    'jc_digest_key', 'jc_digest_refused', 'jc_digest_code_take', 'jc_digest_code_done') then 'server' else '' end) then raise exception 'FAIL D28 % can be called by: %', r.proname, e; end if;
     k := k + 1;
   end loop;
   for r in select t, ro, pr from unnest(array['jc_digest_prefs', 'jc_digest_counts', 'jc_digest_asks']) t, unnest(array['anon', 'authenticated', 'service_role']) ro,

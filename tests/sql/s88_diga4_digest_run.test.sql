@@ -101,7 +101,7 @@ begin
    where s.nspname in ('public', 'jc_private') and (p.proname = any (fns) or p.proname in ('records_retention', 'jc_digest_get', 'jc_digest_mail')) and p.prosrc ~* '\mnet\.|http|\mvault\.|\mcron\.|\mdblink|\mcopy\M|\mpg_notify\M|\mexecute\M';
   perform pg_temp.s88_t('G01 can reach the outside', e, null);
   perform pg_temp.s88_t('G02 thirteen functions', (select count(*)::text from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('public', 'jc_private') and p.proname = any (fns)), '13');
-  perform pg_temp.s88_t('G03 scheduled jobs', (select count(*)::text from cron.job where command ~* 'digest' or jobname ~* 'digest'), '0');
+  perform pg_temp.s88_t('G03 scheduled jobs', (select count(*)::text from cron.job where (command ~* 'digest' or jobname ~* 'digest') and jobname not in ('jc-email-send', 'jc-digest-watch')), '0');
   perform pg_temp.s88_t('G04 on in a real community', (select string_agg(id, ' ') from jc_communities where digest_on and id not like 'testville%'), null);
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p join pg_namespace s on s.oid = p.pronamespace
    where s.nspname in ('public', 'jc_private') and p.proname = any (fns) and (p.prosrc ~* 'digest_resume|digest_on\s*=|lifted_at = now\(\) where holds' or not p.prosecdef or p.proconfig::text !~ 'search_path');

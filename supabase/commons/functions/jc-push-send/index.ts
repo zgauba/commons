@@ -8,7 +8,7 @@
 //
 // Web Push library: @block65/webcrypto-web-push, pinned. Web Crypto only (RFC 8291 aes128gcm + RFC 8292 VAPID); it
 // builds the request, push.ts sends it (manual redirects, timeout, body never read). tests/push/ pins the same version.
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 import { encryptNotification, vapidHeaders } from "npm:@block65/webcrypto-web-push@2.0.0";
 import { handle } from "./push.ts";
 

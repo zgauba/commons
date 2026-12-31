@@ -63,16 +63,17 @@ begin
            ('borrow_overdue', '{borrow_overdue}', null), ('borrow_check', '{borrow_check}', null), ('home_member', '{home_member}', null), ('cat_report', '{cat_report}', null),
            ('cat_incident', '{cat_incident}', null), ('event_todo', '{event_todo}', null), ('admin_pin', '{admin_pin}', null), ('admin_left', '{admin_left}', null),
            ('admin_reports', '{admin_reports}', null), ('admin_moderation', '{admin_moderation}', null), ('admin_full', '{admin_full}', null), ('cat_vet_due', '{cat_vet,cat_vet_overdue}', null),
-           ('event_starting', null, 'in 2 hours is too late for an email; the event is in event_mine'), ('booking_soon', null, 'the same; the booking is in booking_mine'), ('test', null, 'it tests the phone')),
+           ('event_starting', null, 'in 2 hours is too late for an email; the event is in event_mine'), ('booking_soon', null, 'the same; the booking is in booking_mine'), ('test', null, 'it tests the phone'),
+           ('digest_alarm', null, 'the platform owner''s, about the digest itself: phone only')),
          -- the names of the digest's own lines: without the calls that ask the phone's rules by a kind's name
          src as (select coalesce(string_agg(regexp_replace(prosrc, 'push_(section_on|market_ok|has_role)\([^)]*\)', '', 'g'), ' '), '') as s from pg_proc
                   where pronamespace = 'jc_private'::regnamespace and proname in ('digest_home', 'digest_events', 'digest_bookings', 'digest_pets', 'digest_market', 'digest_borrow', 'digest_cats', 'digest_admins'))
          select string_agg(p, ', ' order by p) from (
            select 'not decided: ' || k.kind as p from jc_push_kinds k where not exists (select 1 from want w where w.kind = k.kind)
-           union all select 'no such notification: ' || w.kind from want w where not exists (select 1 from jc_push_kinds k where k.kind = w.kind)
+           union all select 'no such notification: ' || w.kind from want w where (w.kind <> 'digest_alarm' or to_regprocedure('jc_private.digest_watch()') is not null /* DIG-b3: absent after its undo */) and not exists (select 1 from jc_push_kinds k where k.kind = w.kind)
            union all select 'neither a line nor a reason: ' || w.kind from want w where (w.lines is null) = (w.why is null)
            union all select 'no such line: ' || l from want w cross join unnest(w.lines) l cross join src where position('''' || l || '''' in src.s) = 0
-           union all select 'kinds: ' || count(*) from want having count(*) <> 28) z $b$ $f$
+           union all select 'kinds: ' || count(*) from want having count(*) <> 29) z $b$ $f$
   ] loop
     execute replace(e, '@', 'pg_temp.s87_');
   end loop;
@@ -83,7 +84,7 @@ begin
    where s.nspname in ('public', 'jc_private') and (p.proname = any (fns) or p.proname = 'records_retention') and p.prosrc ~* '\mnet\.|http|\mvault\.|\mcron\.|\mdblink|\mcopy\M|\mpg_notify\M|\mexecute\M';
   if e is not null then raise exception 'FAIL F01 can reach the outside: %', e; end if;
   if (select count(*) from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('public', 'jc_private') and p.proname = any (fns)) is distinct from 10 then raise exception 'FAIL F02 ten functions'; end if;
-  if exists (select 1 from cron.job where command ~* 'digest' or jobname ~* 'digest') then raise exception 'FAIL F03 a scheduled job mentions the digest'; end if;
+  if exists (select 1 from cron.job where (command ~* 'digest' or jobname ~* 'digest') and jobname not in ('jc-email-send', 'jc-digest-watch')) then raise exception 'FAIL F03 a scheduled job mentions the digest'; end if;
   if exists (select 1 from jc_communities where digest_on and id not like 'testville%') then raise exception 'FAIL F04 the digest is on in a community'; end if;
   insert into jc_communities (id, name_en, map_lat, map_lng, tz, modules) select x, x, 24.53, 54.43, 'Asia/Dubai', '{"events":{"enabled":true},"pets":{"enabled":true},"community":{"enabled":true}}' from unnest(array[a, b]) x;
   if (select count(*) from jc_communities where id in (a, b) and digest_on is false) is distinct from 2 then raise exception 'FAIL F05 on in a new community'; end if;
@@ -301,7 +302,8 @@ begin
   foreach e in array array['''z'', ''x'', ''opened'', now()', '''z'', ''x'', null, now()', '''z'', ''x'', ''reported'', null'] loop
     if pg_temp.s87_srv('jc_digest_mail(' || e || ')') is distinct from '{"raised": "BAD_EVENT"}' or exists (select 1 from jc_digest_mail_events where id = 'z') then raise exception 'FAIL F62 %', e; end if;
   end loop;
-  if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_mail_events'::regclass and attnum > 0 and not attisdropped) is distinct from 'id what at' then raise exception 'FAIL F63 more than ids'; end if;
+  if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_mail_events'::regclass and attnum > 0 and not attisdropped) is distinct from ('id what at' || case when to_regprocedure('jc_private.digest_watch()') is not null then ' acct' else '' end) then   -- DIG-b3: code emails only, a fingerprint of the account (s92 J136)
+    raise exception 'FAIL F63 more than ids'; end if;
   k := k + 5;
 
   -- ================= rows 9, 11, 13: stopping everyone. Steps, the alarms before the last step, and after it =================
@@ -363,7 +365,7 @@ begin
   delete from jc_digest_alarms; delete from jc_digest_mail_events;
   perform pg_temp.s87_say('same', 'x', 'bounced', now()), pg_temp.s87_say('same', 'x', 'reported', now());
   if pg_temp.s87_state() is distinct from 'report?' or (select count(*) from jc_digest_mail_events) is distinct from 2 then raise exception 'FAIL F68 a bounce and a report of one email'; end if;
-  if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_alarms'::regclass and attnum > 0 and not attisdropped) is distinct from 'id what at holds lifted_at told_at' then
+  if (select string_agg(attname, ' ' order by attnum) from pg_attribute where attrelid = 'public.jc_digest_alarms'::regclass and attnum > 0 and not attisdropped) is distinct from ('id what at holds lifted_at told_at' || case when to_regprocedure('jc_private.digest_watch()') is not null then ' why told_in' else '' end) then   -- DIG-b3
     raise exception 'FAIL F69 the alarms hold more than what and when'; end if;
   if jc_private.digest_held() is distinct from false or jc_private.digest_resume() is distinct from false then raise exception 'FAIL F70 lifting without a hold'; end if;
   k := k + 4;

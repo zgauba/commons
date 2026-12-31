@@ -10,11 +10,11 @@ export interface Deps { db: Db; now?: () => number; log?: (line: string) => void
 export type Read =
   | { is: "ignored" }
   | { is: "unreadable" }
-  | { is: "news"; id: string | null; address: string; what: "unsubscribed" | "bounced" | "reported"; at: string };
+  | { is: "news"; id: string | null; address: string; what: "unsubscribed" | "bounced" | "code_bounced" | "reported" | "code_reported"; at: string };
 
 export const BODY_MAX = 256 * 1024;
 export const AGE_MAX_S = 300;
-const OURS = "digest@news.commons.ae";                    // the digest's address, and its code emails' (b3)
+const OURS = "digest@news.commons.ae";                    // the digest's address, and its code emails'
 const EMAIL_ID = /^[A-Za-z0-9_.:-]{1,200}$/;              // as jc_digest_mail_events holds it
 const ADDRESS = /^[^\s@<>]+@[^\s@<>]+$/;
 
@@ -64,6 +64,10 @@ export async function signed(body: Uint8Array<ArrayBuffer>, id: string, time: st
   return false;
 }
 
+// DIG-b3: the mark code-email.ts puts on a code email. A digest is a Broadcast and never has it; in doubt it counts as a digest
+// deno-lint-ignore no-explicit-any
+const isCode = (d: any) => !d.broadcast_id && !!d.tags && typeof d.tags === "object" && !Array.isArray(d.tags) && d.tags.kind === "code";
+
 export function read(text: string): Read {
   const bad: Read = { is: "unreadable" };
   // deno-lint-ignore no-explicit-any
@@ -94,7 +98,7 @@ export function read(text: string): Read {
   const at = new Date(m.created_at.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"));
   if (isNaN(at.getTime())) return bad;
   return { is: "news", id: mail ? d.email_id : null, address, at: at.toISOString(),
-    what: m.type === "contact.updated" ? "unsubscribed" : m.type === "email.complained" ? "reported" : "bounced" };
+    what: m.type === "contact.updated" ? "unsubscribed" : m.type === "email.complained" ? (isCode(d) ? "code_reported" : "reported") : isCode(d) ? "code_bounced" : "bounced" };
 }
 
 export async function handle(req: Request, { db, now = Date.now, log = console.error }: Deps): Promise<Response> {
