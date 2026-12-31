@@ -56,6 +56,19 @@ function jcPlaceStatusText(status){ return jcT("cm_s_" + status); }
 /* a status this page doesn't know is not confirmed, never open */
 function jcPlaceStatus(s){ return JC_PLACE_STATUSES.indexOf(s) >= 0 ? s : "unconfirmed"; }
 
+/* a place in a list or a popup, the same for residents and organizers. Its name in the reader's language: */
+function jcSpotName(p){ return jcLang() === "ar" && typeof p.name_ar === "string" && p.name_ar.trim() ? p.name_ar : p.name_en; }
+function jcPlaceChip(status){
+  var s = jcPlaceStatus(status);
+  return '<span class="chip' + (s === "open" ? ' good' : s === "closed_now" ? ' warn' : '') + '" data-status="' + s + '">' + esc(jcPlaceStatusText(s)) + '</span>';
+}
+/* pin, name and the line under it (meta: HTML). kind must be a key of JC_PLACE_ICONS */
+function jcPlaceHeadHtml(grp, kind, status, name, meta){
+  return '<div class="plhead">' + jcPlacePinCopy(grp, kind, status) + '<div><b dir="auto">' + esc(name) + '</b><div class="meta">' + meta + '</div></div></div>';
+}
+/* "2026-05" → May 2026: {m} in cm_checked */
+function jcPlaceMonth(ym){ return jcDayText(ym + "-15", { weekday: undefined, day: undefined, month: "long", year: "numeric" }); }
+
 function jcPlacePinParts(grp, icon, status){
   return { cls: " place " + status, style: ' style="--place:var(--jc-place-' + grp + ')"',
     inner: '<svg viewBox="0 0 15 15" aria-hidden="true" focusable="false"><path fill="currentColor" d="' + JC_PLACE_ICONS[icon] + '"/></svg>' };

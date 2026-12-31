@@ -34,6 +34,8 @@ function plLeave(){
   if (pl.ed.lost) pl.data = null;
   pl.ed = null; show("places");
 }
+/* it was removed meanwhile: the list as it is now, and a line that says so */
+function plGone(){ pl.ed = null; show("places"); plRefresh(jcT("adm_pl_err_NOT_FOUND"), "err"); }
 function plOptions(list, cur, text){
   return '<option value="">' + esc(jcT("adm_pl_choose")) + '</option>' + list.map(function(k){
     return '<option value="' + k + '"' + (cur === k ? ' selected' : '') + '>' + esc(text(k)) + '</option>'; }).join("");
@@ -139,10 +141,14 @@ function plSave(){
     if (pl !== mine || pl.ed !== ed) return;
     ed.busy = false;
     if (e.code === "NOT_ADMIN") return fail(e);
+    if (e.code === "NOT_FOUND") return plGone();
     ed.stale = e.code === "STALE";
-    if (e.code === "NETWORK" || e.code === "UNKNOWN") ed.lost = true;
+    var lost = e.code === "NETWORK" || e.code === "UNKNOWN";
+    if (lost) ed.lost = true;
     if (current === "placepin") return;
-    show("placeedit"); plErr(e);
+    show("placeedit");
+    if (lost && !ed.id) return jcSay("err", jcT("adm_pl_unsure"));   /* a second Save could add it twice */
+    plErr(e);
   });
 }
 
@@ -153,7 +159,7 @@ VIEWS.placecourt = function(){
   if (!p) { if (pl) pl.ed = null; return show(plMay() ? "places" : "home"); }
   jcBack(plLeave);
   var off = ed.busy ? ' disabled' : '';
-  el("view").innerHTML = '<h1 dir="auto">' + esc(jcFmt("adm_pl_court_t", { p: plName(p) })) + '</h1>' +
+  el("view").innerHTML = '<h1 dir="auto">' + esc(jcFmt("adm_pl_court_t", { p: jcSpotName(p) })) + '</h1>' +
     '<form class="panel" id="plCourtForm"' + (ed.touched ? ' data-no-autoreload' : '') + '><p class="help">' + esc(jcT("adm_pl_court_d")) + '</p>' +
     plStatusHtml(["open", "unconfirmed", "closed_now"], ed.status) + '<p class="help">' + esc(jcT("cm_can_book")) + '</p>' + msgBox() +
     '<button class="btn" type="submit" id="plCourtSave"' + off + '>' + esc(jcT("adm_ci_save")) + '</button>' +
@@ -168,11 +174,12 @@ VIEWS.placecourt = function(){
     rpc("jc_admin_court_status_set", { p_facility: p.court, p_status: ed.status }).then(function(){
       if (pl !== mine || pl.ed !== ed) return;
       pl.ed = null; show("places");
-      plRefresh(jcFmt("adm_pl_court_saved", { p: plName(p), s: jcPlaceStatusText(ed.status) }));
+      plRefresh(jcFmt("adm_pl_court_saved", { p: jcSpotName(p), s: jcPlaceStatusText(ed.status) }));
     }, function(x){
       if (pl !== mine || pl.ed !== ed) return;
       ed.busy = false;
       if (x.code === "NOT_ADMIN") return fail(x);
+      if (x.code === "NOT_FOUND") return plGone();
       show("placecourt"); plErr(x);
     });
   });

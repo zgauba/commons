@@ -1145,7 +1145,7 @@ function placesAdminBackend(opts = {}) {
     },
     jc_admin_places_import: (a) => {
       let added = 0;
-      a.p_rows.forEach((r) => { const p = r.ref && st.places.find((x) => x.ref === r.ref); if (p) write(p, r); else { add(r); added += 1; } });
+      a.p_rows.forEach((r) => { const p = r.ref && st.places.find((x) => x.ref === r.ref); if (p) { const was = p.status; write(p, r); if (p.source === "developer" && r.status === "open") p.status = was; } else { add(r); added += 1; } });
       return ok({ added, updated: a.p_rows.length - added });
     },
     jc_admin_place_remove: (a) => { if (!at(a.p_id)) return raise("NOT_FOUND"); st.places = st.places.filter((p) => p.id !== a.p_id); st.checks = st.checks.filter((c) => c.place !== a.p_id); return ok({ removed: true }); },

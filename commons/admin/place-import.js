@@ -5,7 +5,7 @@
    a plain object; only the server's own columns are read, and each value is checked against its list or its length.
    pl.imp = { name, rows: [{ n: its row in the spreadsheet (the heading is 1) or its feature, v: { column: text }, bad }],
      extra: columns that aren't used, replace, busy, done | undefined } | { err: a word's key, vals } */
-var PL_IMP_ROWS = 500, PL_IMP_BYTES = 2e6;
+var PL_IMP_ROWS = 500, PL_IMP_COLS = 50, PL_IMP_BYTES = 2e6;
 var PL_COLS = ["ref", "name_en", "name_ar", "note_en", "note_ar", "group", "kind", "lat", "lng", "status", "source", "evidence", "checked_on"];
 var PL_WORDS = ["group", "kind", "status", "source"];
 
@@ -29,7 +29,15 @@ function plCsv(text){
   end();
   return rows;
 }
-function plClean(v){ return String(v).replace(/\r\n?/g, "\n").replace(JC_INFO_REFUSED, "").trim(); }
+/* also out: NUL and half a character (an unpaired surrogate), which the database refuses */
+function plClean(v){
+  return String(v).replace(/\r\n?/g, "\n").replace(JC_INFO_REFUSED, "").replace(/\0/g, "")
+    .replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, function(m){ return m.length === 2 ? m : ""; }).trim();
+}
+/* asked before any row is read: a small file can hold thousands of blank rows and columns */
+function plTooMany(rows, cols){
+  return rows > PL_IMP_ROWS ? { err: "adm_pl_imp_many", vals: { n: rows, m: PL_IMP_ROWS } } : cols > PL_IMP_COLS ? { err: "adm_pl_imp_wide", vals: { m: PL_IMP_COLS } } : null;
+}
 /* one record → { n, v, bad }: blank cells are left out, so "not said" never overwrites */
 function plRecord(n, pairs){
   var v = Object.create(null);
@@ -45,9 +53,12 @@ function plReadCsv(text){
   var head = rows[0].map(function(h){ return plClean(h).toLowerCase(); }), twice = head.filter(function(h, i){ return PL_COLS.indexOf(h) >= 0 && head.indexOf(h) !== i; })[0];
   if (twice) return { err: "adm_pl_imp_col_twice", vals: { c: twice } };
   if (head.indexOf("name_en") < 0 && head.indexOf("ref") < 0) return { err: "adm_pl_imp_no_head" };
+  function filled(r){ return r.some(function(c){ return c.trim(); }); }
+  var many = plTooMany(rows.slice(1).filter(filled).length, head.filter(Boolean).length);
+  if (many) return many;
   var out = [];
   rows.slice(1).forEach(function(r, i){
-    if (!r.some(function(c){ return c.trim(); })) return;
+    if (!filled(r)) return;
     var x = plRecord(i + 2, head.map(function(h, j){ return [h, r[j] || ""]; }).filter(function(p){ return PL_COLS.indexOf(p[0]) >= 0; }));
     if (r.slice(head.length).some(function(c){ return c.trim(); })) x.bad = "cells";
     out.push(x);
@@ -58,22 +69,24 @@ function plReadGeo(text){
   var d;
   try { d = JSON.parse(text); } catch(e){ return { err: "adm_pl_imp_json" }; }
   if (!hObj(d) || d.type !== "FeatureCollection" || !Array.isArray(d.features)) return { err: "adm_pl_imp_json" };
-  var extra = [];
-  return { rows: d.features.map(function(f, i){
+  var extra = [], many = plTooMany(d.features.length, 0);
+  if (many) return many;
+  var rows = d.features.map(function(f, i){
     var g = hObj(f) && f.geometry, bad, pairs = [];
     var props = hObj(f) && hObj(f.properties) || {};
     Object.keys(props).forEach(function(k){
       var h = k.trim().toLowerCase(), x = props[k];
-      if (PL_COLS.indexOf(h) < 0 || h === "lat" || h === "lng") { if (extra.indexOf(k) < 0) extra.push(k); return; }
+      if (PL_COLS.indexOf(h) < 0 || h === "lat" || h === "lng") { if (extra.length <= PL_IMP_COLS && extra.indexOf(k) < 0) extra.push(k); return; }
       if (x === null) return;
       if (typeof x === "object") bad = "cells"; else pairs.push([h, x]);
     });
-    if (hObj(g) && g.type === "Point" && Array.isArray(g.coordinates)) pairs.push(["lng", g.coordinates[0]], ["lat", g.coordinates[1]]);
+    if (hObj(g) && g.type === "Point" && Array.isArray(g.coordinates) && jcFinite(g.coordinates[0]) && jcFinite(g.coordinates[1])) pairs.push(["lng", g.coordinates[0]], ["lat", g.coordinates[1]]);
     else if (g) bad = "shape";
     var r = plRecord(i + 1, pairs);
     r.bad = hObj(f) ? bad : "shape";
     return r;
-  }), extra: extra };
+  });
+  return plTooMany(0, extra.length) || { rows: rows, extra: extra };
 }
 function plReadFile(name, text){
   text = text.replace(/^\ufeff/, "");
@@ -82,7 +95,6 @@ function plReadFile(name, text){
   var o = /^\s*[{[]/.test(text) ? plReadGeo(text) : plReadCsv(text);
   if (o.err) return o;
   if (!o.rows.length) return { err: "adm_pl_imp_empty" };
-  if (o.rows.length > PL_IMP_ROWS) return { err: "adm_pl_imp_many", vals: { n: o.rows.length, m: PL_IMP_ROWS } };
   o.name = name;
   return o;
 }
@@ -113,11 +125,12 @@ function plPlan(imp){
   var byRef = Object.create(null), seen = Object.create(null);
   plList().forEach(function(p){ if (p.ref) byRef[p.ref] = p; });
   return imp.rows.map(function(r){
-    var v = r.v, old = v.ref && byRef[v.ref] || null, o = { n: r.n, name: (ar() && v.name_ar) || v.name_en || v.name_ar || (old && plName(old)) || v.ref || "", old: old, send: {} };
+    var v = r.v, old = v.ref && byRef[v.ref] || null, o = { n: r.n, name: (ar() && v.name_ar) || v.name_en || v.name_ar || (old && jcSpotName(old)) || v.ref || "", old: old, send: {} };
     o.err = plRowErr(v, r.bad, old) || (v.ref && seen[v.ref] ? ["adm_pl_no_twice", { r: v.ref, n: seen[v.ref] }] : null);
     if (v.ref && !seen[v.ref]) seen[v.ref] = r.n;
     if (o.err) return o;
-    var dev = (v.source || old && old.source) === "developer" && v.status === "open";
+    /* the server goes by the source a place already has; a developer's file can't open one either, so its status isn't sent */
+    var dev = (v.source === "developer" || !!old && old.source === "developer") && v.status === "open";
     var keys = !old ? PL_COLS : ["ref", "name_en", "name_ar", "note_en", "note_ar"].concat(imp.replace ? ["lat", "lng"].concat(dev ? [] : "status") : []);
     keys.forEach(function(k){ if (v[k]) o.send[k] = k === "lat" || k === "lng" ? plNum(v[k]) : v[k]; });
     if (!old && dev) o.send.status = "unconfirmed";
@@ -145,7 +158,7 @@ function plImpErrText(err){ return jcFmt(err[0], err[1] || {}); }
 function plImpRowHtml(o, geo){
   return '<li data-n="' + o.n + '"><b dir="auto">' + esc(o.name || jcT("adm_pl_imp_noname")) + '</b><div class="meta">' +
     esc(jcFmt(geo ? "adm_pl_imp_feature" : "adm_pl_imp_row", { n: o.n }) + (o.err ? '' : " · " + jcT(o.old ? "adm_pl_imp_old" : "adm_pl_imp_new") + " · " + jcPlaceKindText(o.p.kind))) + '</div>' +
-    (o.err ? '<div data-why>' + esc(plImpErrText(o.err)) + '</div>' : '<div class="head">' + plStatusChip(o) + '</div>' + (o.note ? '<div class="meta" data-devnote>' + esc(jcT(o.note)) + '</div>' : '')) + '</li>';
+    (o.err ? '<div data-why>' + esc(plImpErrText(o.err)) + '</div>' : '<div class="head">' + jcPlaceChip(o.status) + '</div>' + (o.note ? '<div class="meta" data-devnote>' + esc(jcT(o.note)) + '</div>' : '')) + '</li>';
 }
 VIEWS.placeimport = function(){
   if (!pl || !pl.data || !plMay()) return show(plMay() ? "places" : "home");
@@ -189,7 +202,8 @@ function plImpFile(file){
   var mine = pl;
   function got(o){ if (pl !== mine || current !== "placeimport") return; pl.imp = o; show("placeimport"); if (el("plPreview")) el("plPreview").scrollIntoView({ block: "nearest" }); }
   if (file.size > PL_IMP_BYTES) return got({ err: "adm_pl_imp_big" });
-  file.text().then(function(t){ var o = plReadFile(file.name, t); o.geo = /^\s*[{[]/.test(t.replace(/^\ufeff/, "")); got(o); }, function(){ got({ err: "adm_pl_imp_unread" }); });
+  file.text().then(function(t){ var o = plReadFile(file.name, t); o.geo = /^\s*[{[]/.test(t.replace(/^\ufeff/, "")); got(o); })
+    .then(null, function(){ got({ err: "adm_pl_imp_unread" }); });   /* unreadable, or odd in a way nobody thought of */
 }
 function plSends(imp){ return imp.plan.filter(function(o){ return !o.err; }).map(function(o){ return o.send; }); }
 /* The list is asked for again first: what another admin did since the preview may turn a new row into one already here */

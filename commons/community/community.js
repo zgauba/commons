@@ -107,7 +107,6 @@ function loadCourts(){
 function spots(){ return (places || []).concat((places || placesLost) && courts || []); }
 function spotsLoading(){ return (!places && !placesErr) || (!courts && !courtsErr); }
 function anySpotPin(){ return spots().some(pinned); }
-function spotName(s){ return (ar() && s.name_ar) || s.name_en; }
 function spotNote(s){ return (ar() && s.note_ar) || s.note_en || ""; }
 
 /* What the map shows: the chips and Filters. Kept on this phone; a damaged value gives the starting set */
@@ -301,19 +300,15 @@ function popupHtml(h){
   return jcPopHtml({ head: esc(jcHomeLabel(h)), headAuto: true, lat: h.lat, lng: h.lng, acts: parcelBtn(h),
     body: '<div class="meta" dir="auto">' + esc(jcVillageName(cfg, h.village)) + '</div>' + popDistHtml(h) });
 }
-function statusChip(s){
-  var cls = s.status === "open" ? " good" : s.status === "closed_now" ? " warn" : "";
-  return '<span class="chip' + cls + '" data-status="' + s.status + '">' + esc(jcPlaceStatusText(s.status)) + '</span>';
-}
 function walkOnHtml(s){ return s.walkOn ? '<div class="meta" data-walkon>' + esc(jcT("bk_walk_on")) + '</div>' : ''; }
 function groupKind(s){ return jcPlaceGroupText(s.grp) + " · " + jcPlaceKindText(s.kind); }
 function courtUrl(id){ return "../bookings/?court=" + encodeURIComponent(id); }
 /* the status first, right under the name: on a small phone the rest may need a scroll */
 function spotPopupHtml(s){
   var note = spotNote(s), dist = popDistText(s);
-  return jcPopHtml({ head: esc(spotName(s)), headAuto: true, lat: s.lat, lng: s.lng,
+  return jcPopHtml({ head: esc(jcSpotName(s)), headAuto: true, lat: s.lat, lng: s.lng,
     open: s.court && !s.walkOn ? { id: s.id, label: jcT("cm_book") } : null, acts: reportBtn(s),
-    body: '<div>' + statusChip(s) + '</div><div class="meta" data-kind>' + esc(s.kind === "other" ? groupKind(s) : jcPlaceKindText(s.kind)) +
+    body: '<div>' + jcPlaceChip(s.status) + '</div><div class="meta" data-kind>' + esc(s.kind === "other" ? groupKind(s) : jcPlaceKindText(s.kind)) +
         (dist && ' · <span data-dist>' + esc(dist) + '</span>') + '</div>' + saidHtml(s) + walkOnHtml(s) +
       (note ? '<div class="note" dir="auto">' + esc(note) + '</div>' : '') });
 }
@@ -368,7 +363,7 @@ function spotMark(s){
   m.cmFacts = spotFacts(s);
   return m;
 }
-function spotTitle(s){ return spotName(s) + " · " + jcPlaceStatusText(s.status); }
+function spotTitle(s){ return jcSpotName(s) + " · " + jcPlaceStatusText(s.status); }
 function spotFacts(s){ return JSON.stringify([s.status, s.said, s.checked]); }
 /* a pin already on the map follows its place, and so does its popup, which stays open */
 function spotMarkFresh(m, s){
@@ -523,9 +518,8 @@ function placesHtml(){
 function placesSortHtml(){ return jcSortChoiceHtml({ id: "cmPlSorted", fallback: "sort_name" }); }
 function spotCard(s, d, full){
   var note = spotNote(s), pin = pinned(s), book = s.court && !s.walkOn;
-  return '<li data-spot="' + esc(s.key) + '"><div class="plhead">' + jcPlacePinCopy(s.grp, s.kind, s.status) + '<div><b dir="auto">' + esc(spotName(s)) + '</b>' +
-      '<div class="meta">' + esc(full ? groupKind(s) : jcPlaceKindText(s.kind)) + (d !== null ? ' · ' + distText(d) : '') + '</div></div></div>' +
-    '<div>' + statusChip(s) + '</div>' + saidHtml(s) + walkOnHtml(s) +
+  return '<li data-spot="' + esc(s.key) + '">' + jcPlaceHeadHtml(s.grp, s.kind, s.status, jcSpotName(s), esc(full ? groupKind(s) : jcPlaceKindText(s.kind)) + (d !== null ? ' · ' + distText(d) : '')) +
+    '<div>' + jcPlaceChip(s.status) + '</div>' + saidHtml(s) + walkOnHtml(s) +
     (note ? '<div class="meta note" dir="auto">' + esc(note) + '</div>' : '') +
     (pin ? '' : '<div class="meta" data-nopin>' + esc(jcT("cm_no_pin")) + '</div>' + askHtml("cm_rp_know", reportBtn(s, "cm_rp_drop", true))) +
     '<div class="acts">' + (pin ? jcDirLink(s.lat, s.lng) +
@@ -534,7 +528,7 @@ function spotCard(s, d, full){
 }
 /* nearest first, no pin last; with nowhere to measure from: by name, no pin last */
 function spotSort(list, org){
-  var by = list.slice().sort(function(a, b){ return (pinned(b) - pinned(a)) || spotName(a).localeCompare(spotName(b), jcLang(), { numeric: true }); });
+  var by = list.slice().sort(function(a, b){ return (pinned(b) - pinned(a)) || jcSpotName(a).localeCompare(jcSpotName(b), jcLang(), { numeric: true }); });
   return org ? jcNear(by, org, function(s){ return s; }) : by;
 }
 function drawPlaces(){

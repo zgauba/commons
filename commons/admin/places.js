@@ -9,7 +9,6 @@ Object.assign(LOG_KEYS, { place_save: "y", place_import: "y", place_remove: "y",
 var PL_TABS = ["check", "all", "nopin"];
 
 function plMay(){ return has("community"); }
-function plName(p){ return ar() && typeof p.name_ar === "string" && p.name_ar.trim() ? p.name_ar : p.name_en; }
 function plKey(p){ return p.court ? "c-" + p.court : "p-" + p.id; }
 function plList(){ return (pl && pl.data && pl.data.places) || []; }
 function plFind(key){ return plList().filter(function(p){ return plKey(p) === key; })[0] || null; }
@@ -25,6 +24,8 @@ function plChecks(){
   return (pl && pl.data ? pl.data.checks : []).map(function(c){ return { c: c, p: plById(c.place) }; }).filter(function(x){ return x.p; });
 }
 function plStale(){ return (pl && pl.data ? pl.data.stale : []).map(plById).filter(Boolean); }
+/* what the search box lets through: "Mark All" marks what its card counts */
+function plHit(p){ return jcMatches(pl.q || "", [p.name_en, p.name_ar]); }
 /* the open places nobody checked lately are one thing to do, however many they are */
 function plCount(){ return plChecks().length + (plStale().length ? 1 : 0); }
 function plCountText(){ var n = plCount(); return n === 1 ? jcT("adm_pl_n_check_1") : n ? jcFmt("adm_pl_n_check", { n: n }) : jcT("adm_row_places_d"); }
@@ -94,22 +95,17 @@ function plErrText(e){
 }
 function plErr(e){ jcSay("err", plErrText(e)); }
 function plRemove(p){
-  if (!p || pl.busy || !window.confirm(jcFmt("adm_pl_remove_q", { p: plName(p) }))) return;
+  if (!p || pl.busy || !window.confirm(jcFmt("adm_pl_remove_q", { p: jcSpotName(p) }))) return;
   if (current !== "places") { pl.ed = null; show("places"); }
-  plCall("jc_admin_place_remove", { p_id: p.id }, function(){ return jcFmt("adm_pl_removed", { p: plName(p) }); });
+  plCall("jc_admin_place_remove", { p_id: p.id }, function(){ return jcFmt("adm_pl_removed", { p: jcSpotName(p) }); });
 }
 
 /* ---------- the pieces of a card ---------- */
-function plPinHtml(p){ return jcPlacePinCopy(p.group, jcOwn(JC_PLACE_ICONS, p.kind) ? p.kind : "other", jcPlaceStatus(p.status)); }
-function plStatusChip(p){
-  var s = jcPlaceStatus(p.status);
-  return '<span class="chip' + (s === "open" ? ' good' : s === "closed_now" ? ' warn' : '') + '" data-status="' + s + '">' + esc(jcPlaceStatusText(s)) + '</span>';
-}
 /* grouped: under its group's name, which is then not said again */
 function plHeadHtml(p, grouped){
-  return '<div class="plhead">' + plPinHtml(p) + '<div><b dir="auto">' + esc(plName(p)) + '</b><div class="meta">' +
-    esc((grouped ? "" : jcPlaceGroupText(p.group) + " · ") + jcPlaceKindText(p.kind)) + '</div></div></div>' +
-    '<div class="head">' + plStatusChip(p) + (jcHasPos(p) ? '' : '<span class="chip" data-nopin>' + esc(jcT("cm_no_pin")) + '</span>') + '</div>';
+  return jcPlaceHeadHtml(p.group, jcOwn(JC_PLACE_ICONS, p.kind) ? p.kind : "other", jcPlaceStatus(p.status), jcSpotName(p),
+      esc((grouped ? "" : jcPlaceGroupText(p.group) + " · ") + jcPlaceKindText(p.kind))) +
+    '<div class="head">' + jcPlaceChip(p.status) + (jcHasPos(p) ? '' : '<span class="chip" data-nopin>' + esc(jcT("cm_no_pin")) + '</span>') + '</div>';
 }
 /* a small button on a card: what = which one (data-plb), arg = what it is about */
 function plBtn(what, label, arg, danger){
@@ -125,7 +121,7 @@ function plRowHtml(p){
 /* under each group's name, groups in the map's order, names A to Z */
 function plGroupsHtml(list){
   return JC_PLACE_GROUPS.map(function(g){
-    var own = list.filter(function(p){ return p.group === g.key; }).sort(function(a, b){ return plName(a).localeCompare(plName(b), jcLang()); });
+    var own = list.filter(function(p){ return p.group === g.key; }).sort(function(a, b){ return jcSpotName(a).localeCompare(jcSpotName(b), jcLang()); });
     return own.length ? '<h2 class="group">' + esc(jcPlaceGroupText(g.key)) + '</h2><ul class="bklist" data-plgroup="' + g.key + '">' + own.map(plRowHtml).join("") + '</ul>' : '';
   }).join("");
 }
@@ -136,10 +132,12 @@ function plSaidText(c, p){
   var k = c.kind === "pin" && !jcHasPos(p) ? "adm_pl_said_drop" : PL_SAID[c.kind], n = c.homes || 1;
   return (n === 1 ? jcT(k + "_1") : jcFmt(k, { n: n })) + (jcIsDate(c.last) ? " · " + jcDayText(c.last, { weekday: undefined }).replace(/ /g, "\u00a0") : "");
 }
+/* a report can outlive the status it led to: "Keep Closed" only on a place that is closed for now, and so on */
+function plKeeps(what, p){ var s = jcPlaceStatus(p.status); return what === "keep_closed" ? s === "closed_now" : s === "unconfirmed"; }
 function plCheckHtml(x, i){
   var p = x.p, k = x.c.kind, edit = p.court ? plBtn("bookings", "adm_pl_to_bookings", plKey(p)) : plBtn("edit", "adm_ci_edit", plKey(p));
-  var acts = k === "temp_closed" ? plBtn("keep_closed", "adm_pl_keep_closed", i) + plBtn("reopen", "adm_pl_reopen", i) + edit
-    : k === "not_open" ? plBtn("keep", "adm_pl_keep_unconfirmed", i) + plBtn("reopen", "adm_pl_mark_open", i) + edit
+  var acts = k === "temp_closed" ? plBtn("keep_closed", plKeeps("keep_closed", p) ? "adm_pl_keep_closed" : "adm_pl_keep_it", i) + plBtn("reopen", "adm_pl_reopen", i) + edit
+    : k === "not_open" ? plBtn("keep", plKeeps("keep", p) ? "adm_pl_keep_unconfirmed" : "adm_pl_keep_it", i) + plBtn("reopen", "adm_pl_mark_open", i) + edit
     : k === "pin" ? plBtn("use_pin", "adm_pl_use_pin", i) + plBtn("keep_pin", jcHasPos(p) ? "adm_pl_keep_pin" : "adm_pl_dismiss", i) + plBtn("both", jcHasPos(p) ? "adm_pl_both" : "adm_pl_see_spot", i) + (p.court ? edit : '')
     : k === "details" ? edit + plBtn("dismiss", "adm_pl_dismiss", i)
     : (p.court ? edit : plBtn("remove", "adm_pl_remove", plKey(p), true)) + plBtn("keep", "adm_pl_keep_it", i) + (p.court ? '' : edit);
@@ -154,7 +152,7 @@ function plStaleHtml(list){
     (pl.review ? '' : plBtn("review", "adm_pl_review", "")) + '</div></li>' +
     (pl.review ? list.map(function(p){
       return '<li data-plstale="' + esc(plKey(p)) + '">' + plHeadHtml(p) +
-        (/^\d{4}-\d\d$/.test(p.checked || "") ? '<div class="meta">' + esc(jcFmt("cm_checked", { m: jcDayText(p.checked + "-15", { weekday: undefined, day: undefined, month: "long", year: "numeric" }) })) + '</div>' : '') +
+        (/^\d{4}-\d\d$/.test(p.checked || "") ? '<div class="meta">' + esc(jcFmt("cm_checked", { m: jcPlaceMonth(p.checked) })) + '</div>' : '') +
         '<div class="acts">' + plBtn("stillopen", "adm_pl_still_open", p.id) + plEditBtns(p) + '</div></li>';
     }).join("") : '');
 }
@@ -172,7 +170,7 @@ function plAct(b){
   if (what === "status") return plCourt(p);
   if (what === "bookings") { admTab = "courts"; jcSetUrl("tab=courts"); return show("home"); }
   if (what === "remove") return plRemove(p);
-  if (what === "allopen") return plMark(plStale().map(function(s){ return s.id; }));
+  if (what === "allopen") return plMark(plStale().filter(plHit).map(function(s){ return s.id; }));
   if (what === "stillopen") return plMark([arg]);
   if (what === "review") {
     pl.review = true; plDraw();
@@ -184,7 +182,7 @@ function plAct(b){
   if (what === "both") return plBoth(x, b);
   plCall("jc_admin_place_check", { p_place: x.c.place, p_action: what, p_report: x.c.report }, function(){
     if (what === "use_pin" && x.p.court) ct = null;     /* the pin is Bookings' own: its list asks again */
-    return jcFmt(PL_DID[what], { p: plName(x.p) });
+    return jcFmt(what === "keep_closed" && !plKeeps(what, x.p) ? "adm_pl_did_keep" : PL_DID[what], { p: jcSpotName(x.p) });
   });
 }
 /* a map to look at, not to choose on: pts = [{ lat, lng, p: a place, label (stays on the pin) }]. Returns the map */
@@ -196,7 +194,7 @@ function plPinsMap(id, pts){
   var from = jcPinStart(cfg, null), m = L.map(id, { zoomControl: true }).setView(from.center, from.zoom);
   jcMapLayers(m, id + "Layer", "sat");
   pts.forEach(function(x){
-    var k = L.marker([x.lat, x.lng], { icon: jcPlacePin(x.p.group, jcOwn(JC_PLACE_ICONS, x.p.kind) ? x.p.kind : "other", jcPlaceStatus(x.p.status)), title: plName(x.p), alt: plName(x.p), keyboard: false }).addTo(m);
+    var k = L.marker([x.lat, x.lng], { icon: jcPlacePin(x.p.group, jcOwn(JC_PLACE_ICONS, x.p.kind) ? x.p.kind : "other", jcPlaceStatus(x.p.status)), title: jcSpotName(x.p), alt: jcSpotName(x.p), keyboard: false }).addTo(m);
     if (x.label) k.bindTooltip(esc(x.label), { permanent: true, direction: "top", offset: [0, -16], className: "bklabel" });   /* Leaflet draws a string as HTML */
   });
   /* clear of the buttons and the credit in the corners; a label stands above its pin */
@@ -208,7 +206,7 @@ function plPinsMap(id, pts){
 function plBoth(x, opener){
   var c = x.c, p = x.p, pts = jcHasPos(p) ? [{ lat: p.lat, lng: p.lng, p: p, label: jcT("adm_pl_pin_now") }] : [];
   if (jcHasPos(c)) pts.push({ lat: c.lat, lng: c.lng, p: p, label: jcT("adm_pl_pin_new") });
-  var d = ntbSheet("plBoth", "\u2068" + plName(p) + "\u2069", "ntb_bell_close",
+  var d = ntbSheet("plBoth", "\u2068" + jcSpotName(p) + "\u2069", "ntb_bell_close",
     (pts.length > 1 ? '<p class="help" id="plApart">' + esc(jcFmt("adm_pl_apart", { d: "\u2066" + jcFmtDist(jcDist(p, c)) + "\u2069" })) + '</p>' : '') + plPinsMapHtml("plBothMap"), opener);
   var m = plPinsMap("plBothMap", pts);
   d.addEventListener("close", function(){ jcMapRemove(m); });
@@ -239,9 +237,8 @@ function plHomes(){
 
 /* ---------- the screen ---------- */
 function plParts(){
-  function hit(p){ return jcMatches(pl.q || "", [p.name_en, p.name_ar]); }
-  var all = plList().filter(hit), pinless = all.filter(function(p){ return !jcHasPos(p); });
-  var checks = plChecks().map(function(x, i){ return { x: x, i: i }; }).filter(function(o){ return hit(o.x.p); }), stale = plStale().filter(hit);
+  var all = plList().filter(plHit), pinless = all.filter(function(p){ return !jcHasPos(p); });
+  var checks = plChecks().map(function(x, i){ return { x: x, i: i }; }).filter(function(o){ return plHit(o.x.p); }), stale = plStale().filter(plHit);
   var n = { check: checks.length + (stale.length ? 1 : 0), all: all.length, nopin: pinless.length }, tab = pl.tab;
   var list = tab === "check" ? (n.check ? '<ul class="bklist" id="plChecks">' + checks.map(function(o){ return plCheckHtml(o.x, o.i); }).join("") + plStaleHtml(stale) + '</ul>' : '')
     : plGroupsHtml(tab === "all" ? all : pinless);

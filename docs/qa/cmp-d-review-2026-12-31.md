@@ -88,3 +88,27 @@ Read through the diff, 2026-12-31: every added place is a made-up name, nearly a
 2. Residents see the month of "date checked", as the live app already does (the contract says admins only).
 3. Show Homes asks for confirmation when turned on as well as off.
 4. Importing the same file again updates names and notes; status and pin only with the tick; group and kind never. A row without `ref` would be added twice, and the preview says so.
+
+## Findings and what was done
+Two reviews of `a1f6bd8d`, 2026-12-31. All fixes are in the app; no database change. "Test" names are in `admin-places.spec.js`. The six new tests were run once against the code before the fixes (an exported copy of `99d60783`): 6 failed, each at the line it is meant for.
+
+| # | Finding | Done | Test |
+|---|---|---|---|
+| H1 | "Mark All Still Open" sent every old place, its card counted those the search lets through | Fixed: the button sends what the card counts | "Mark All Still Open marks only the places its card counts" |
+| H2 | A developer's place with another source in the file showed Open; the database keeps the stored source, so its status wouldn't change | Fixed: the preview looks at the stored source too. The reverse (stored operator, file developer): the database would open it if asked, so the file's Open isn't sent, as row 6 of the contract says, and the preview says "keeps its present status". The test's stand-in server now has the database's rule | "importing again with another source" |
+| M1 | "Keep Closed" on a place that isn't closed said it "stays Closed for now" | Fixed: "Keep It", "stays as it is". The same for "Keep as Not Confirmed" on a place that isn't Not confirmed | "a report that no longer fits the status" |
+| M2 | A new place whose save got no answer could be added twice | Fixed: the line says it may be saved, and to look under All first | "a new place whose save has no answer" |
+| L1 | Saving a removed place promised the list but stayed on the form | Fixed, for a place and a court: back to the list, asked for again, with the line. What was typed is gone, as is the place | "saving what another admin removed" |
+| L2 | An action that fails after the organizer left Places says nothing | Left: Info Pages (`ciAct` in `info-editor.js`) does the same. Opening Places again asks the server afresh | None |
+| S1 | 20,000 rows and columns froze the tab | Fixed: rows (500) and named columns (50) are counted before any row is read; GeoJSON too, counting its unused properties | "odd files" |
+| S2 | An odd GeoJSON coordinate stopped everything without a word | Fixed: only numbers are coordinates; anything unexpected says the file couldn't be read | "odd files" |
+| S3 | NUL and half characters reached the server | Fixed: taken out | "odd files" |
+| S4 | The places stayed in memory after an admin removed themselves | Fixed: cleared with the other lists | None: nothing on screen shows it |
+| Duplicates | The status chip, a place's name, its heading and the month of the last check existed twice | Now once, in `assets/places.js`: `jcPlaceChip`, `jcSpotName`, `jcPlaceHeadHtml`, `jcPlaceMonth` | `community.spec.js`, unchanged |
+
+**Pictures:** none retaken. The new words appear only in cases that no sheet shows.
+
+**Runs after the fixes** (Chromium):
+- `admin-places`, `community`, `strings-parity`, `admin`, `admin-admins`: 185 passed, **27 failed**, all in `admin-places` and `community`. The new shared `jcPlaceName` had the name of an older function in `nav.js` (the community's own name) and lost to it, so places had no name. Renamed `jcSpotName`. One new test also set its data up too late.
+- After that, `admin-places` and `community` again: **92 passed**. The other three had passed (120) and use nothing that changed but the name.
+- `.claude/verify.sh`: green. WebKit and the full suite: not run again here, GitHub does.

@@ -32,7 +32,7 @@ function saidHtml(s){
       var x = s.said[k], text = x.n === 1 ? jcT("cm_said_" + k + "_1") : jcFmt("cm_said_" + k, { n: x.n });
       return '<div class="meta" data-said="' + k + '">' + esc(text + (x.last ? " · " + jcDayText(x.last, { weekday: undefined }).replace(/ /g, "\u00a0") : "")) + '</div>';
     }).join("") +
-    (isStale(s) ? askHtml("cm_checked", reportBtn(s, "cm_still"), { m: jcDayText(s.checked + "-15", { weekday: undefined, day: undefined, month: "long", year: "numeric" }) }) : '') +
+    (isStale(s) ? askHtml("cm_checked", reportBtn(s, "cm_still"), { m: jcPlaceMonth(s.checked) }) : '') +
     (s.court && !s.walkOn && s.status === "closed_now" ? '<div class="meta" data-canbook>' + esc(jcT("cm_can_book")) + '</div>' : '');
 }
 /* the choices: [kind, its name, what happens next]. "Not Open Yet" only on one marked Open: anywhere else it would change nothing */
@@ -69,7 +69,7 @@ function reportShown(s, row){
 /* One window, as the parcel's (ntbSheet): what did you find → for a pin, where → what your answer did. Nothing is sent before Send
    Report, and a refusal leaves what was chosen, typed and pointed at. Closed while sending: the answer is said on the page. */
 function reportOpen(s, opener, pinFirst){
-  var name = "\u2068" + spotName(s) + "\u2069";
+  var name = "\u2068" + jcSpotName(s) + "\u2069";
   var d = ntbSheet("cmReport", jcFmt(pinFirst ? "cm_rp_drop_title" : "cm_rp_title", { p: name }), "ntb_bell_close", '<div id="cmReportBody" data-no-autoreload></div>', opener);
   var body = el("cmReportBody"), kind = pinFirst ? "pin" : null, note = "", view = null, chosen = false, pm = null, sending = false;   /* chosen: the map was moved, by hand or Find Me */
   var PICK = { layer: "cmRpLayer", locate: "cmRpLocate" };

@@ -171,6 +171,35 @@ test("a refused save keeps what was typed: someone else first, a far pin, a take
   expect(callsTo(calls, "jc_admin_place_save")).toHaveLength(5);
 });
 
+test("a new place whose save has no answer may be there already: the line says to look under All first", async ({ page }) => {
+  const { b } = await open(page);
+  await page.locator("#plAdd").click();
+  await page.locator("#pl_name_en").fill("Reed Bakery (sample)");
+  await page.locator("#pl_group").selectOption("food");
+  await page.locator("#pl_kind").selectOption("cafe");
+  b.st.fail.jc_admin_place_save = { status: 503, body: { message: "boom" } };
+  await page.locator("#plSave").click();
+  await expect(msg(page)).toHaveText("No answer came back, so we can't tell if the place was saved. Look under All before you save again.");
+  await expect(page.locator("#pl_name_en")).toHaveValue("Reed Bakery (sample)");
+  b.st.fail.jc_admin_place_save = refuse("BAD_FIELDS", "pin");                       // an answer again: that one is said
+  await page.locator("#plSave").click();
+  await expect(msg(page)).toHaveText(/too far from the community/);
+});
+
+test("saving what another admin removed: back to the list as it is now, which says so", async ({ page }) => {
+  const { b } = await open(page);
+  await tab(page, "all");
+  for (const [key, btn, save, rpc] of [["p-" + paId(1), "edit", "#plSave", "jc_admin_place_save"], ["c-" + CM_COURTS[1].id, "status", "#plCourtSave", "jc_admin_court_status_set"]]) {
+    await card(page, key).locator(`[data-plb="${btn}"]`).click();
+    b.st.fail[rpc] = raise("NOT_FOUND");
+    b.st.places = b.st.places.filter((p) => (p.court ? "c-" + p.court : "p-" + p.id) !== key);
+    await page.locator(save).click();
+    await expect(msg(page)).toHaveText(/isn't there any more. Here is the list as it is now/);
+    await expect(page.locator("#plList")).toBeVisible();
+    await expect(card(page, key)).toHaveCount(0);
+  }
+});
+
 test("Remove asks first, naming the place; no = nothing is sent", async ({ page }) => {
   const { calls } = await open(page);
   await tab(page, "all");
@@ -220,6 +249,7 @@ for (const what of ["place", "court"]) test(`Places to Check, a ${what}: each ki
   const b = placesAdminBackend({ checks: [], stale: [] }), n = what === "place" ? 1 : 101, name = what === "place" ? "Corner Market (sample)" : "Reed Tennis (sample)";
   const { calls } = await open(page, b);
   for (const [kind, [buttons, acts]] of Object.entries(PLACE)) for (const [act, did] of Object.entries(acts)) {
+    b.st.places.find((p) => p.id === paId(n)).status = kind === "temp_closed" ? "closed_now" : "unconfirmed";
     b.st.checks = [paCheck(n, kind, { homes: 2, note: kind === "details" ? "Name is <i>old</i>" : null, lat: kind === "pin" ? 24.531 : null, lng: kind === "pin" ? 54.434 : null })];
     await page.locator("#jcBackBtn").click();
     await page.locator("#plOpen").click();
@@ -232,6 +262,21 @@ for (const what of ["place", "court"]) test(`Places to Check, a ${what}: each ki
     await expect(msg(page)).toContainText(did);
     expect(last(calls, "jc_admin_place_check").args).toEqual({ p_place: paId(n), p_action: act, p_report: paReport(n) });
     await expect(page.locator("#plChecks")).toHaveCount(0);
+  }
+});
+
+test("Places to Check: a report that no longer fits the status says Keep It, and that the place stays as it is", async ({ page }) => {
+  const b = placesAdminBackend({ checks: [], stale: [] }), { calls } = await open(page, b);
+  for (const [kind, status, act] of [["temp_closed", "coming", "keep_closed"], ["temp_closed", "open", "keep_closed"], ["not_open", "open", "keep"]]) {
+    b.st.places[0].status = status;
+    b.st.checks = [paCheck(1, kind)];
+    await page.locator("#jcBackBtn").click();
+    await page.locator("#plOpen").click();
+    const c = page.locator(`#plChecks [data-plcheck="${kind}"]`);
+    await expect(c.locator("button").first()).toHaveText("Keep It");
+    await c.locator(`[data-plb="${act}"]`).click();
+    await expect(msg(page)).toHaveText("Done. Corner Market (sample) stays as it is.");
+    expect(last(calls, "jc_admin_place_check").args.p_action).toBe(act);
   }
 });
 
@@ -268,6 +313,15 @@ test("open places unchecked for 6 months are one item: Mark All Still Open, or R
   expect(last(calls, "jc_admin_places_still_open").args).toEqual({ p_ids: [paId(4)] });
   await page.locator('#plStale [data-plb="allopen"]').click();
   await expect(page.locator("#plStale")).toHaveCount(0);
+  expect(last(calls, "jc_admin_places_still_open").args).toEqual({ p_ids: [paId(7)] });
+});
+
+test("Mark All Still Open marks only the places its card counts: a search leaves the others alone", async ({ page }) => {
+  const { b, calls } = await open(page);
+  await page.locator("#plSearch").fill(b.st.places.find((p) => p.id === paId(7)).name_en);
+  await expect(page.locator("#plStale")).toContainText("1 open place hasn't been checked");
+  await page.locator('#plStale [data-plb="allopen"]').click();
+  await expect(msg(page)).toHaveText("1 place marked as checked today.");
   expect(last(calls, "jc_admin_places_still_open").args).toEqual({ p_ids: [paId(7)] });
 });
 
@@ -356,6 +410,45 @@ test("importing again: status and pin only with the tick; a row without a status
   await page.locator("#plImpGo").click();
   await expect(msg(page)).toHaveText("Imported. Added: 0. Updated: 2.");
   expect(last(calls, "jc_admin_places_import").args.p_rows).toEqual([{ ref: "s-001", name_en: "A (sample)" }, { ref: "n-9", name_en: "C (sample)" }]);
+});
+
+test("importing again with another source: the preview shows the status that is saved, a developer's place isn't opened by a file", async ({ page }) => {
+  const b = placesAdminBackend();
+  b.st.places[0].status = "closed_now";                                               // s-001: an operator's; s-006 is a developer's, Not confirmed
+  const { calls } = await openImport(page, b);
+  await pick(page, file(["ref,status,source", "s-006,open,site_visit", "s-001,open,developer"].join("\n")));
+  await page.locator("#plReplace").check();
+  await page.locator("#plReadyRows summary").click();
+  const shown = [];
+  for (const [n, says] of [[2, "Not confirmed"], [3, "Closed for now"]]) {
+    const row = page.locator(`#plReadyRows li[data-n="${n}"]`);
+    await expect(row.locator("[data-status]")).toHaveText(says);
+    await expect(row.locator("[data-devnote]")).toContainText("keeps its present status");
+    shown.push(await row.locator("[data-status]").getAttribute("data-status"));
+  }
+  await page.locator("#plImpGo").click();
+  await expect(msg(page)).toHaveText("Imported. Added: 0. Updated: 2.");
+  expect(last(calls, "jc_admin_places_import").args.p_rows).toEqual([{ ref: "s-006" }, { ref: "s-001" }]);
+  expect(["s-006", "s-001"].map((r) => b.st.places.find((p) => p.ref === r).status)).toEqual(shown);
+});
+
+test("odd files: thousands of blank rows and columns, half characters, a coordinate that isn't a number, a surprise", async ({ page }) => {
+  await openImport(page);
+  const n = 20000;
+  await pick(page, file("ref,name_en" + ",c".repeat(n) + "\n" + "x\n".repeat(n)));
+  await expect(msg(page)).toHaveText("This file has 20000 rows. The limit is 500: split it into smaller files.");
+  await pick(page, file("ref,name_en" + ",c".repeat(49) + "\nx"));
+  await expect(msg(page)).toHaveText("This file has more than 50 columns. Delete those that aren't needed and choose it again.");
+  const geo = (features) => file(JSON.stringify({ type: "FeatureCollection", features }), "p.geojson"), at = (c, p) => ({ type: "Feature", geometry: { type: "Point", coordinates: c }, properties: Object.assign({ name_en: "Pond (sample)", group: "parks", kind: "park" }, p) });
+  await pick(page, geo([at([54.43, 24.53], Object.fromEntries(Array.from({ length: 51 }, (_, i) => ["c" + i, 1])))]));
+  await expect(msg(page)).toHaveText(/more than 50 columns/);
+  await pick(page, geo([at([{ toString: 1 }, 24.53]), at(["54.43", "24.53"]), at([54.43, 24.53], { name_en: "Po\ud800n\u0000d\udc00 😀" })]));
+  await expect(page.locator("#plRefused [data-why]")).toHaveText(["This isn't a single point on the map.", "This isn't a single point on the map."]);
+  await page.locator("#plReadyRows summary").click();
+  expect(await page.locator("#plReadyRows li b").textContent()).toBe("Pond 😀");
+  await page.evaluate(() => { window.plReadGeo = () => { throw new TypeError("odd"); }; });
+  await pick(page, geo([at([54.43, 24.53])]));
+  await expect(msg(page)).toHaveText("This file couldn't be read. Choose it again.");
 });
 
 test("a failed import says nothing changed, naming the row in the file; no answer says it can't tell", async ({ page }) => {
