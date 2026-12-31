@@ -185,3 +185,12 @@ Seen failing: M1, L1 and L2 on the reviewed code; L3 and L4 with only that fix t
 Seen failing: N1, N2 (popup outside the map after Full Screen), N3 for each of the three ways to zoom, and L7.
 
 CODE-REVIEW: critical=0 high=0 head=867c997ebd09bcd80b359dd3cd5902625e33a851
+
+## Third look (`65a3294c`), 2026-12-31
+Only the fixes made after the second look, and the merge of `main` (it changed nothing under `commons/` or `tests/e2e`). Read only, no tests run. 0 critical, 0 high, 0 medium, 1 low; approved. N1 to N3 and L7 confirmed fixed, their tests not empty.
+
+| # | Finding | Disposition |
+|---|---|---|
+| P1 | With the keyboard focus on a court popup's Book button, a change of the map's size moves the focus to the selected tab (`focusKeep` restores Report Status only) | **For part d**, with the split of `community.js`. Needs a keyboard and a resize with that one button focused |
+
+CODE-REVIEW: critical=0 high=0 head=65a3294c6576eb1ad7f484dde1b49cccf752a940
