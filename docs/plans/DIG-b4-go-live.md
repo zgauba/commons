@@ -1,6 +1,6 @@
 # DIG-b4: going live, in this order
 
-Contract: `docs/plans/DIG-b4-contract.md`. This is **b4a**, rows 25 and 26. b4b (the morning's run, row 27) adds its own part here later.
+Contract: `docs/plans/DIG-b4-contract.md`. First **b4a**, rows 25 and 26 (done 2026-12-31). **b4b**, the morning's run, row 27, is the part "b4b" below.
 **Nothing here sends an email, or a notification to anyone. The digest stays off in every community, the hold set by hand stays, nobody is a reader, and no key goes into Vault.** So the new program isn't even called. Zeeshan has nothing to do, except in one case each in steps 1 and 7.
 
 | # | Step | Closes |
@@ -91,6 +91,25 @@ live "select kind, sent_at, error from jc_push_queue where sent_at > '⟨time of
 ```
 **Without such a notification, sent after the deploy and with an empty `error`, row 26 is open.** If none has come by the time everything else is done, Zeeshan decides at the merge: wait for one (**recommended**), or merge with row 26 open. Nothing here decides that for them, and the review says which it was.
 
+## b4b: the morning's run (row 27)
+One function, no migration, no key, no email. **The digest stays off and on hold, so this program isn't called.** The coordinator does every step, with nothing else going live at the same time. `live` and `counts` are those above.
+
+1. **Before.** `tests/sql/compare_live.sh` ends in `COMPARISON PASS`; `counts`, keep the line. The five that matter: 0 communities on, held by `by_hand`, 0 readers, 0 contacts, key 0. Any of them different: stop. The number of migrations is whatever `main` has; it must be the same afterwards.
+2. **Deploy** `jc-email-send`, version 3, `entrypoint_path: index.ts`, **`verify_jwt: false`**. Seven files: `index.ts`, `codes.ts`, `code-email.ts`, `digest.ts`, `resend.ts`, `contacts.ts` and the new **`run.ts`**. Note the time.
+   ```bash
+   curl -sS -w ' %{http_code}\n' -X POST $F/jc-email-send     # {"error":"forbidden"} 403. 401: verify_jwt is on. 500 or 503: a file is missing, go back
+   ```
+3. **Read back.** `list_edge_functions`: ACTIVE, version 3, `verify_jwt` false. `get_edge_function`: seven files, each the same text as on the branch.
+4. **Ten quiet minutes** after the deploy: the query of step 6 above. 9 to 11 runs, 0 failed, `called_last`, `lease` and `check_since` empty, 0 new alarms, 0 told.
+5. **After.** `COMPARISON PASS` again; `counts` as in 1, read twice.
+6. The b4b lines of `DIG-b4-shared-changes.md`, then the merge.
+
+**Going back from b4b:** version 2 again, six files, from `main` as it was before b4b's merge. No migration to undo.
+```bash
+OLD=$(mktemp -d) && for f in index codes code-email digest resend contacts; do git show ea650859:supabase/commons/functions/jc-email-send/$f.ts > "$OLD/$f.ts"; done; ls -l "$OLD"
+```
+Has `main` moved? `git diff --stat ea650859 <last commit before the merge> -- supabase/commons/functions/jc-email-send` must be empty. **From b5 on, never go back while a run is open:** version 2 doesn't know runs, so text would stay at Resend. Hold first (`digest_hold`, `DIG-b3-go-live.md`), wait until `select stage from jc_digest_runs order by id desc limit 1` says `done`, then deploy. In a hurry: take the key out of Vault; from the next minute nothing is called.
+
 ## Later, by hand
 | When | One line |
 |---|---|
@@ -100,12 +119,26 @@ live "select kind, sent_at, error from jc_push_queue where sent_at > '⟨time of
 | **Resend refused us** (alarm `refused`). As long as the last start was refused and the hold isn't lifted, deletions and the check are tried once an hour, not every minute. The first start that isn't refused brings back the usual pace. "Too many contacts" is the exception: deleting is the cure. The alarm shows the first reason under that hold; the last one is in `select refused_why from jc_digest_watch;` | Once the cause is gone: `select jc_private.digest_resume();`, with Zeeshan's yes, or only `select jc_private.digest_check_now();`, which tries at once and leaves the hold |
 | **The alarm `strangers`,** "Resend has many contacts we don't know, none was deleted": more than 20, and more than those Commons knows. **They are still at Resend, with their addresses and any text on them.** The check stays on and says so about once a day until they are gone, also with every community off. `select strangers_left from jc_digest_watch;` says how many | Look at Resend's contact list with Zeeshan. Another account's key, or contacts of something else: take the key out. Really left over from the digest: delete them there by hand, then `select jc_private.digest_check_now();`. Do it before the key goes out for good: without a key nothing looks any more, and after 3 days `check` says so once |
 
+## The alarm `strangers` during a morning's run: digests have stopped
+**Its words don't say this.** They say that Resend has many contacts we don't know and that none was deleted. If a run is open at that moment, it means more: a hand-over was never answered, so Resend may hold a contact with text that we can't name, and more than 20 unknown contacts are in the way. The run deletes none of them and stays open. **As long as it is open, no new run starts: nobody gets a digest, today or on the days after.** Codes still go out.
+
+- See it: `live "select id, day, stage, sent, failed from jc_digest_runs where stage <> 'done'"`. A row there together with this alarm = digests have stopped.
+- Cure it: look at Resend's contact list with Zeeshan and clear up there what isn't the digest's. Once 20 or fewer unknown ones are left, the run finds its own, deletes it and finishes by itself, within minutes.
+- On a morning where every hand-over was answered, unknown contacts don't stop anything; the daily check reports them.
+
+The words of the alarm are in `jc-push-send`. They change when that function changes for another reason, not for this alone (coordinator, 2026-12-31).
+
 ## For b5: before the key goes in
 **Zeeshan looks at the contact list at Resend** (dashboard, Audience), and Claude waits for their answer. **This account's contacts are the digest's own, and nothing else's:** from then on the daily check deletes every contact Commons doesn't know, 100 a start, and its "unsubscribed" mark with it.
 - Empty, or only the test address left over from b2: go on.
 - Anything else, a newsletter or another project: **stop, no key.** Those contacts need another Resend account, or the check needs a rule to tell them apart.
 
 The brake (row 28 of the contract) is only a second net: up to 20 unknown contacts are deleted without a question.
+
+## For b5: with K4, before the first real digest
+1. **Does the last-name field work as the run needs it?** K4 makes a contact with one run mark, then with another, and reads it back, also in the full list. The run writes its number there (`run 12`) in the same call as the text.
+2. **It doesn't** (the field stays empty, keeps the old mark, or is missing from the full list): set **`MARKS` in `run.ts` to `false`** and deploy `jc-email-send` again, **before the first real digest.** Then the mark is neither written nor read back, and no leftover contact is ever passed over: a run in doubt stays open, and its contact has to be cleared up. Left on `true` with a field that isn't kept, nobody would get a digest: every reader fails the read-back.
+3. **Resend's own unsubscribe page:** open it from the first real digest, or from K1's test contact if that gets one. Does it show a contact's name? If so, a reader would read "run 12" there. Then `MARKS` goes to `false` as well, or the mark moves to another field; that is Zeeshan's to decide, with a picture. *Recommended if it shows: `false` at once, because a run that stays open is the smaller harm.* Look without pressing the button: pressing it unsubscribes.
 
 ## Going back
 **The old code** is that of `main` before this slice was merged: commit `e5a1bc34`. Not "main": after the merge that is the new code. If `main` has moved before the merge, check that `git diff --stat e5a1bc34 <last commit before the merge> -- supabase/commons/functions/jc-email-send supabase/commons/functions/jc-push-send` is empty.

@@ -1,6 +1,6 @@
 # DIG-b: the program that sends the digest: plan
 
-Status: agreed 2026-12-30: Zeeshan said "Yes" to both questions in section 12, so b1 can start; each slice still gets its own contract. b1 (the look) and b2 (stopping) are built, b2's database change, functions and webhook are live since 2026-12-30; b3 (codes, telling the owner) is live since 2026-12-30 (#280); b4b and b5 are not built. Only b1's test emails were sent; the digest is off and on hold. b4a (deletions, the daily check) is live since 2026-12-31, off and on hold (`docs/qa/dig-b4a-review-2026-12-31.md`).
+Status: agreed 2026-12-30: Zeeshan said "Yes" to both questions in section 12, so b1 can start; each slice still gets its own contract. b1 (the look) and b2 (stopping) are built, b2's database change, functions and webhook are live since 2026-12-30; b3 (codes, telling the owner) is live since 2026-12-30 (#280); b4b (the morning's run) is built, not live (`docs/qa/dig-b4b-review-2026-12-31.md`); b5 is not built. Only b1's test emails were sent; the digest is off and on hold. b4a (deletions, the daily check) is live since 2026-12-31, off and on hold (`docs/qa/dig-b4a-review-2026-12-31.md`).
 Follows `DIG-plan.md` (section 2a first) and the contracts DIG-a1 to DIG-a4, all live. Where this plan and `DIG-plan.md` differ about the sender, this one wins.
 Marks: **[V]** read in the linked page on 2026-12-30, or in this repo · **[I]** inference · **[T]** only a test can settle it.
 
