@@ -425,3 +425,14 @@ function jcPinPicker(mapId, o){
   });
   return m;
 }
+
+/* OpenStreetMap's credit in the corner while places are drawn, on both layers (CMP-b: some pins come from there). Leaflet
+   writes the same words once, so Street, which has them already, doesn't say it twice. The class lifts the buttons over a
+   corner text of two lines (mapui.css). */
+function jcMapOsmCredit(m, on){
+  var wrap = m.getContainer().closest(".evmapwrap");
+  if (!!m.jcOsm === !!on) return;
+  m.jcOsm = !!on;
+  m.attributionControl[on ? "addAttribution" : "removeAttribution"](jcTiles.street.opts.attribution);
+  if (wrap) wrap.classList.toggle("osm", !!on);
+}
