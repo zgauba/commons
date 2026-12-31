@@ -90,3 +90,28 @@ Check that no other lane has taken the version or the slice number first.
 ## 12. `docs/architecture.md` (at c1's live apply)
 - One migration more; two functions more for signed-in people; `jc_places.facility_id`, `jc_place_reports.superseded`; seven bodies
   replaced with unchanged signatures; no new table, trigger, cron job or edge function; the suite's new check count.
+
+---
+
+# Part b as built (2026-12-31, `feat/cmp-b-map`)
+
+## 13. Protected files: only added lines
+- `commons/assets/tokens.css`: one block, `/* === CMP-b (places on The Community map) additions === */`, the eight `--jc-place-<group>` colours.
+- `tests/e2e/specs/backends.js`: two marked blocks. One inside `communityBackend` (answers for `jc_places_list` and `jc_facilities_list`),
+  one at the end of the file (made-up places and courts, `placesBackend`).
+- No markers PR had made these blocks, so the lane made its own, as item 9 listed (CMP-a did the same, item 1).
+- **No existing line of a protected file was changed or removed**, so there is nothing here for Zeeshan to approve line by line.
+
+## 14. Shared files that aren't on the protected list, also changed
+- `commons/assets/map.js`: one new function at the end, `jcMapOsmCredit`. `commons/assets/mapui.css`: place pins, their small copies, and the
+  map's two lower buttons 46px up while the credit takes two lines. Other maps don't use either.
+- `strings/r6.js`: a marked CMP-b block in English and one in Arabic.
+
+## 15. `docs/design.md`, section 6: rows to add once Zeeshan has accepted the icons (item 10, the exact text)
+| Piece | Status | Markup / function | Use |
+|---|---|---|---|
+| Place pin | Shared | `jcPlacePin(group, kind, status)`, `jcPlacePinCopy(group, icon, status)` (`places.js`); `.pin.place`, `.plpin` | A place or court. Colour = group, icon = kind, shape and words = status. Icons are solid Maki shapes, an exception to the dots style |
+| Map credit | Shared | `jcMapOsmCredit(map, on)` (`map.js`) | On while pins that may come from OpenStreetMap are drawn |
+
+## 16. `docs/plans/PARALLEL-lanes.md` and `docs/architecture.md`
+- Item 8's CMP-b row still has to be added to the lanes table. Nothing for `architecture.md` from b: no database change, no new service.
