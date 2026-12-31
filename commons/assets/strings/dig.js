@@ -3,6 +3,7 @@
 Object.assign(JC_STRINGS.en, {
     dig_title: "Email Digest",
     dig_row_d: "What's coming up and what's waiting for you, by email",
+    dig_loading: "Loading…",
     dig_intro: "One short email with what's coming up and what's waiting for you.",
     dig_when_daily: "Daily: every morning.",
     dig_when_weekly: "Weekly: one morning a week, on a day we give you.",
@@ -47,6 +48,7 @@ Object.assign(JC_STRINGS.en, {
 Object.assign(JC_STRINGS.ar, {
     dig_title: "الملخص بالبريد",
     dig_row_d: "ما هو قادم وما ينتظرك، عبر البريد الإلكتروني",
+    dig_loading: "جارٍ التحميل…",
     dig_intro: "رسالة قصيرة واحدة بما هو قادم وما ينتظرك.",
     dig_when_daily: "يومي: كل صباح.",
     dig_when_weekly: "أسبوعي: صباح واحد في الأسبوع، في يوم نحدده لك.",

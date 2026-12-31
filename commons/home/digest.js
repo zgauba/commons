@@ -2,28 +2,32 @@
    helpers (me, cfg, on, appGo). The server decides everything (jc_digest_get): whether the digest exists here, which sections
    this person may have, the state (off, waiting for the code, on, or paused: bounced, reported, address).
    dig.draft = the choice while Off, kept on this page until it is saved; once saved every change goes to the server at once.
-   dig.ask = the last answer to Email Me a Code (wait and limit are only ever said there). */
+   dig.ask = wait or limit, the two answers to Email Me a Code that jc_digest_get never repeats; shown until the next news.
+   dig.turn = counts the actions, so a read that began before one and answers after it is dropped. */
 var DIG_PAUSED = ["bounced", "reported", "address"];
-var dig = { st: null, loading: false, busy: false, draft: null, ask: null, looks: 0, timer: null };
+var dig = { st: null, loading: false, busy: false, draft: null, ask: null, turn: 0, looks: 0, timer: null };
 
 function digShown(){ var s = dig.st; return !!(s && (s.available === true || (s.state && s.state !== "off"))); }
 function digScreen(){ return current === "myhome" && mhTab === "app" ? appScreen : null; }
 /* read on each opening of Notifications or this screen, so a code asked for earlier is still being waited for */
-function digLoad(){
+function digLoad(text){
   if (dig.loading || dig.busy) return;
-  dig.loading = true;
-  rpc("jc_digest_get").then(function(st){ return st || {}; }, function(){ return dig.st || {}; }).then(function(st){
-    dig.loading = false;
-    if (dig.busy) return;
-    dig.st = st;
+  var turn = dig.turn;
+  dig.loading = true; dig.looks = 0;
+  rpc("jc_digest_get").then(function(st){ dig.loading = false; return st || {}; }, function(){ dig.loading = false; return null; }).then(function(st){
+    if (dig.busy || turn !== dig.turn) return;
+    if (st) dig.ask = null;
+    dig.st = st || dig.st || {};
     if (digScreen() === "digest" && !digShown()) return appGo("notifications");   /* no digest here: as an unknown link */
-    digPaint(); digLook();
+    digPaint(false, text); digLook();
   });
 }
 /* the row under the notification groups; nothing at all while the digest is off for the community */
 function digRowPaint(){
   var at = el("digRow");
-  if (!at || !digShown() || el("appDigest")) return;
+  if (!at) return;
+  if (!digShown()) { at.innerHTML = ""; return; }
+  if (el("appDigest")) return;
   at.innerHTML = '<ul class="setrows">' + jcSetRowHtml("appDigest", jcT("dig_title"), jcT("dig_row_d")) + '</ul>';
   on("appDigest", function(){ appGo("digest"); });
 }
@@ -31,8 +35,8 @@ function digRowPaint(){
 function digChoice(){
   var s = dig.st, secs = s.sections || [];
   if (s.state !== "off") return { how: s.how, lang: s.lang, off: secs.filter(function(x){ return !x.on; }).map(function(x){ return x.key; }) };
-  if (!dig.draft) dig.draft = { how: "weekly", lang: jcLang(), off: [] };
-  return dig.draft;
+  if (!dig.draft) return { how: "weekly", lang: jcLang(), off: [] };   /* not kept until something is chosen: the language follows the app's */
+  return { how: dig.draft.how, lang: dig.draft.lang, off: dig.draft.off.filter(function(k){ return secs.some(function(x){ return x.key === k; }); }) };
 }
 function digMail(){ return "\u2068" + (dig.st.email || "") + "\u2069"; }
 function digCode(){ return dig.ask || dig.st.code || null; }
@@ -71,7 +75,7 @@ function digChoicesHtml(c){
 function digBtn(id, key, ghost){ return '<button class="btn' + (ghost ? ' ghost' : '') + '" type="button" id="' + id + '"' + (dig.busy ? ' disabled' : '') + '>' + esc(jcT(key)) + '</button>'; }
 function digHtml(){
   var s = dig.st, body, p = function(cls, id, text){ return '<p class="' + cls + '" id="' + id + '">' + esc(text) + '</p>'; };
-  if (!s) body = p("help", "digState", jcT("wp_checking"));
+  if (!s) body = p("help", "digState", jcT("dig_loading"));
   else if (s.available !== true) body = p("help", "digState", jcT(s.state === "off" ? "dig_is_off" : "dig_gone"));
   else {
     var code = digCode(), paused = DIG_PAUSED.indexOf(s.state) >= 0, box = false;
@@ -112,19 +116,18 @@ function digPaint(ok, text, focusSel){
   if (f) { if (f.id === "digState") f.tabIndex = -1; f.focus(); }
 }
 /* while the code is on its way: look every 3 seconds, for 3 minutes at most, only while the screen is open */
-function digLook(fresh){
-  if (fresh) dig.looks = 0;
+function digLook(){
   clearTimeout(dig.timer);
-  var c = dig.st && dig.st.state !== "off" && digCode();
+  var c = dig.st && dig.st.state !== "off" && dig.st.code;
   if (!c || c.state !== "sending" || digScreen() !== "digest" || dig.looks >= 60) return;
   dig.timer = setTimeout(function(){
     dig.looks++;
     if (dig.busy || digScreen() !== "digest") return digLook();
+    var turn = dig.turn;
     rpc("jc_digest_get").then(function(st){
-      if (dig.busy) return;
-      var was = digCode();
-      dig.st = st; dig.ask = null;
-      if (!was || (digCode() || {}).state !== was.state || digScreen() !== "digest") digPaint();
+      if (dig.busy || turn !== dig.turn || !st) return;
+      dig.st = st;
+      if ((st.code || {}).state !== c.state) { dig.ask = null; digPaint(); }
     }, function(){}).then(function(){ digLook(); });
   }, 3000);
 }
@@ -132,16 +135,16 @@ function digLook(fresh){
 /* one call at a time: every button waits, then the screen is drawn from the answer. fail(e) = that action's own sentence, or "" */
 function digDo(call, done, fail, focusSel){
   if (dig.busy) return;
-  dig.busy = true; clearTimeout(dig.timer);
+  dig.busy = true; dig.turn++; clearTimeout(dig.timer);
   Array.prototype.forEach.call(document.querySelectorAll("#digSec button"), function(b){ b.disabled = true; });
   call().then(function(r){
     dig.busy = false;
     done(r);
   }, function(e){
     dig.busy = false;
-    var own = fail && fail(e);
-    digPaint(false, own || jcErrText(e && e.code === "DIGEST_OFF" ? null : e), focusSel);
-    if (e && e.code === "DIGEST_OFF") digLoad();             /* switched off for the community meanwhile */
+    var gone = e && e.code === "DIGEST_OFF", text = gone ? jcT("dig_is_off") : (fail && fail(e)) || jcErrText(e);
+    digPaint(false, text, focusSel);
+    if (gone) digLoad(text);             /* turned off meanwhile, for the community or on another device */
   }).then(function(){ digLook(); });
 }
 function digSave(c){
@@ -166,7 +169,8 @@ function digAsk(){
     return (dig.st.state === "off" ? digSave(digChoice()).then(function(st){ dig.st = st; dig.draft = null; }) : Promise.resolve())
       .then(function(){ return rpc("jc_digest_code_ask"); });
   }, function(r){
-    dig.ask = r; dig.looks = 0;
+    dig.looks = 0;
+    if (r.state === "wait" || r.state === "limit") dig.ask = r; else { dig.st.code = r; dig.ask = null; }
     digPaint(true, "", el("digCode") || ["sending", "sent"].indexOf(r.state) >= 0 ? "#digCode, #digAsk" : "#digAsk");
   }, null, "#digAsk");
 }
@@ -176,7 +180,7 @@ function digConfirm(){
   if (code.length !== 6) return digPaint(false, jcT("dig_code_none"), "#digCode");
   digDo(function(){ return rpc("jc_digest_confirm", { p_code: code }); }, function(st){
     dig.st = st; dig.ask = null;
-    el("digCode").value = "";
+    if (el("digCode")) el("digCode").value = "";
     digPaint(true, jcT("dig_on_ok"), "#digState");
   }, function(e){
     var left = e && e.detail && e.detail.left;

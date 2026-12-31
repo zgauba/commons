@@ -115,7 +115,11 @@ const ANSWERS = {
   blocked: ["We can't email you a code at this address. Check that it's right, or write to hello@commons.ae.", false], failed: ["That didn't work. Try again later.", false],
 };
 test("row 4: every answer to Email Me a Code has its own sentence", async ({ page }) => {
-  const sql = fs.readFileSync(path.join(ROOT, "supabase/commons/migrations/20261231100000_digb3_codes_alarms.sql"), "utf8");
+  const dir = path.join(ROOT, "supabase/commons/migrations"), all = fs.readdirSync(dir).sort().map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
+  const sql = ["public.jc_digest_code_ask", "jc_private.digest_code_state"].map((f) => {         // each function as it was last defined
+    const defs = [...all.matchAll(new RegExp("create (?:or replace )?function " + f.replace(".", "\\.") + "\\(", "g"))];
+    return all.slice(defs.at(-1).index, all.indexOf("$$;", defs.at(-1).index));
+  }).join("\n");
   const said = new Set(["sent", "blocked", "failed"]);
   for (const m of sql.matchAll(/'state', '([a-z]+)'|"state": "([a-z]+)"/g)) said.add(m[1] || m[2]);
   expect([...said].sort()).toEqual(Object.keys(ANSWERS).sort());
@@ -224,4 +228,68 @@ test("row 9: back while a code waits: the code box; a lost connection keeps the 
   await page.locator("#digAsk").click();
   await expect(page.locator("#digCode")).toBeVisible();
   expect(b.named("save")).toEqual([{ p_how: "daily", p_lang: "en", p_unticked: ["events"], p_known: RESIDENT }]);
+});
+
+test("row 3: the language follows the app's until something is chosen; a section no longer offered is forgotten", async ({ page }) => {
+  const b = await open(page);
+  await expect(page.locator("#dig-lang-en")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#langBtn").click();
+  await expect(page.locator("#dig-lang-ar")).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#dig-sec-pets").click();
+  b.st.keys = RESIDENT.filter((k) => k !== "pets");
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#appDigest").click();
+  await expect(page.locator("#dig-sec-pets")).toHaveCount(0);
+  await page.locator("#digAsk").click();
+  await expect(page.locator("#digCode")).toBeVisible();
+  expect(b.named("save")).toEqual([{ p_how: "weekly", p_lang: "ar", p_unticked: [], p_known: b.st.keys }]);
+});
+
+test("row 9: asked again while the code is on its way: the screen still says when it was sent; coming back forgets 'wait'", async ({ page }) => {
+  const b = await open(page, { state: "waiting", how: "weekly", lang: "en", code: { state: "sending" } });
+  await expect(say(page)).toHaveText("We're sending your code. It can take a minute.");
+  b.st.ask = { state: "wait", seconds: 40 };
+  await page.locator("#digAsk").click();
+  await expect(say(page)).toHaveText("Wait a minute before you ask again.");
+  b.st.code = { state: "sent" };
+  await expect(say(page)).toHaveText("We've emailed you a code.");
+  await page.locator("#digAsk").click();
+  await expect(say(page)).toHaveText("Wait a minute before you ask again.");
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#appDigest").click();
+  await expect(say(page)).toHaveText("We've emailed you a code.");
+});
+
+test("row 9: a slow read that began before Turn Off doesn't bring the digest back", async ({ page }) => {
+  const b = await open(page, { state: "on", how: "daily", lang: "en" });
+  await expect(page.locator("#digOff")).toBeVisible();
+  await page.locator("#jcBackBtn").click();
+  await expect(page.locator("#appDigest")).toBeVisible();
+  await expect.poll(() => b.named("get").length).toBe(2);
+  let free, asked;
+  const held = new Promise((r) => { free = r; }), began = new Promise((r) => { asked = r; });
+  const old = JSON.stringify(b.rpc.jc_digest_get().body);
+  await page.route(/\/rpc\/jc_digest_get/, async (r) => {
+    if (r.request().method() === "OPTIONS") return r.fallback();
+    asked(); await held;
+    await r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: old });
+  });
+  await page.locator("#appDigest").click();
+  await began;
+  await page.locator("#digOff").click();
+  await expect(msg(page)).toHaveText("Turned off. No more digests.");
+  const late = page.waitForResponse(/\/rpc\/jc_digest_get/);
+  free(); await (await late).finished();
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  await expect(msg(page)).toHaveText("Turned off. No more digests.");
+  await expect(page.locator("#digOff")).toHaveCount(0);
+});
+
+test("turned off on another device: asking for a code says so, and the sentence stays", async ({ page }) => {
+  const b = await open(page, WAITING);
+  await expect(page.locator("#digAsk")).toBeVisible();
+  Object.assign(b.st, { state: "off", code: null });
+  await page.locator("#digAsk").click();
+  await expect(page.locator("#digWhen")).toBeVisible();
+  await expect(msg(page)).toHaveText("The digest is off.");
 });
