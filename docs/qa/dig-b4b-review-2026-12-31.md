@@ -204,6 +204,18 @@ Seen by the reviewer, very narrow: Resend's list of lists without a readable dat
 
 **Closeout for RMV + WFA:** the results of the older contracts' open rows are in `rmv-wfa-app-review-2026-12-31.md`, "Live", and not in those contracts: a merged contract isn't edited in a later pull request.
 
+### Live step (row 27), 2026-12-31
+| Step | Result |
+|---|---|
+| Before | `COMPARISON PASS`: 2473 the same, 26 known, 0 unexplained. 0 communities on, held `by_hand`, 0 readers, 0 contacts, no key; 0 runs, 0 untold alarms, 20 jobs, 110 migrations, never called |
+| GitHub | All checks of #285 green on `68b539dd`, `email-tests` among them |
+| Deployed | `jc-email-send` version 3, 06:15 UTC, `verify_jwt` off, seven files, with the Supabase command line instead of the connector |
+| A call without the number | `{"error":"forbidden"}` 403 |
+| Read back | Downloaded again: all seven files the same as on the branch |
+| Ten minutes | 10 runs of the minute job, 0 failed; `called_last`, `lease` and `check_since` empty: 0 web calls. 0 new alarms, 0 told |
+| After | `COMPARISON PASS`, the same numbers; the five counts as before; 110 migrations, 20 jobs |
+| Row 26 of b4a | The first ordinary notification after 03:27:02 UTC: `event_todo`, sent 05:36:04 UTC, no error |
+
 ### Open, on purpose not built
 **Both are "not met" in the contract's row 19 since round 3. Each is closed with a test, or accepted by Zeeshan in their own words: 1 before the digest is switched on in a second community in the same time zone, 2 before it is switched on for residents.**
 

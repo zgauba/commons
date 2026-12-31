@@ -1,6 +1,6 @@
 # DIG-b4: lines for shared files
 
-**Listed 2026-12-31. Sections 1 to 4 are applied on this branch, as far as they concern b4a. Open: what is marked b4b or b5, and section 5 (the coordinator's table).** b4a is merged (#283); its number is in `ROADMAP.md`, in a commit of its own on `feat/dig-b4b-run`. Line numbers are those of `main` at `e5a1bc34`; SMF has since moved some in `architecture.md` and `ROADMAP.md` by one; go by the words if they have moved. ⟨…⟩ is filled in from the build and the live steps. Everything adds words or replaces the words shown; nothing else on those lines changes. Function names are those built.
+**Listed 2026-12-31. Sections 1 to 4 are applied, b4b's lines too (2026-12-31, #285). Open: what is marked b5, and section 5 (the coordinator's table).** b4a is merged (#283); its number is in `ROADMAP.md`, in a commit of its own on `feat/dig-b4b-run`. Line numbers are those of `main` at `e5a1bc34`; SMF has since moved some in `architecture.md` and `ROADMAP.md` by one; go by the words if they have moved. ⟨…⟩ is filled in from the build and the live steps. Everything adds words or replaces the words shown; nothing else on those lines changes. Function names are those built.
 
 ## 1. Applied with b4a's code, because the rehearsal needs them (agreed with the coordinator 2026-12-31)
 | File | Before | After |
