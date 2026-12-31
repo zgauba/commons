@@ -143,7 +143,7 @@ Every place, court and person in the new files is made up; places and courts are
 
 With the first three layout fixes taken out, the two small-phone tests failed at the popup check and the refusal test failed at Send Report. The 12 px check was not reached in that run, so it has not been seen failing.
 
-## Pictures (row 17, waiting for Zeeshan)
+## Pictures (row 17, accepted by Zeeshan 2026-12-31)
 15 sheets, all looked at: 390 and 320 px, English and Arabic, light and dark, beside a reference where there is one. "Every answer" and the organizer log are in fewer combinations. They are in `docs/qa/cmp/`, `c-01` to `c-15`. Zeeshan was sent 01, 05, 08, 12 and 15.
 
 ## Known, not fixed
@@ -257,6 +257,9 @@ PASS 11 · FAIL 5 · DEFERRED 1 · HUMAN 3 · CI-LATER 0 → NOT READY. Disputes
 - **13, 16, the group's name:** a real difference from part b, made so that the status stays in sight on small phones. The group still shows in the Places tab's headings, the pin's colour and Map Labels. **Zeeshan's to accept.**
 - **7, 8:** `compare_live.sh` ended in COMPARISON PASS before and after the apply ("The live step"). `b37cf9a0` is security's own wording for its last finding, read by the coordinating session and rehearsed since; the code reviewer read it, database and security did not read it again. Zeeshan's to accept.
 - **1, 5, intent:** the record only. Can't be mended without changing the contract that was judged. Zeeshan's to accept.
+
+### Zeeshan's answer, 2026-12-31
+Asked with the pictures and the five points: the look; the popup without the group; no organizer screen yet; the four duplicates for part d; the record and the proof (rows 1, 5, 7, 8 and the intent check). Answer, typed: "1. The look -- all good 2. Got it and agree with the change 3. Ok 4. Got it 5. Ok. Yes to all 5".
 
 ## Merge evidence
 TIER: 3
