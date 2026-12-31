@@ -1,6 +1,6 @@
 # DIG-b: the program that sends the digest: plan
 
-Status: agreed 2026-12-30: Zeeshan said "Yes" to both questions in section 12, so b1 can start; each slice still gets its own contract. b1 (the look) and b2 (stopping) are built, b2's database change, functions and webhook are live since 2026-12-30; b3 (codes, telling the owner) is live since 2026-12-30 (#280); b4b and b5 are not built. Only b1's test emails were sent; the digest is off and on hold. b4a (deletions, the daily check) is built since 2026-12-31, not reviewed and not live.
+Status: agreed 2026-12-30: Zeeshan said "Yes" to both questions in section 12, so b1 can start; each slice still gets its own contract. b1 (the look) and b2 (stopping) are built, b2's database change, functions and webhook are live since 2026-12-30; b3 (codes, telling the owner) is live since 2026-12-30 (#280); b4b and b5 are not built. Only b1's test emails were sent; the digest is off and on hold. b4a (deletions, the daily check) is built and reviewed since 2026-12-31 (`docs/qa/dig-b4a-review-2026-12-31.md`), not live.
 Follows `DIG-plan.md` (section 2a first) and the contracts DIG-a1 to DIG-a4, all live. Where this plan and `DIG-plan.md` differ about the sender, this one wins.
 Marks: **[V]** read in the linked page on 2026-12-30, or in this repo · **[I]** inference · **[T]** only a test can settle it.
 
@@ -109,7 +109,7 @@ A timer asks Commons every minute whether there is work. No work: no call is mad
 | a3 | Not counted: answer with an error; check the id first; one that never counts reaches the owner | b2. We use the email's id, which `jc_digest_mail_events` is built for. An alarm of the kind `messages` is written an hour after the event, or at once if it can't be read or its id is unusable; at most one a day (`jc_digest_hook_failed`). b3 tells the owner about it |
 | a3 | "Is anything waiting" by the list's own rule | b4: the timer asks with `digest_contact_wanted` |
 | a3 | Full list after a key change, and weekly between runs | b4 |
-| a3 | Restore steps | b4 writes them in `docs/rehearsals.md`: hold first, make the two triggers again, compare with Resend's unsubscribed readers, only then lift |
+| a3 | Restore steps | Written with b4a in `docs/rehearsals.md`: the key out, then the hold; the two triggers again; an open run closed; whoever unsubscribed at Resend turned off; every other reader confirms again within 7 days; a new key and the comparison; only then lift |
 | a3 | The footer names the weekday | b1 |
 | a4 | Deletions and hand-overs never together | b4: one lease for both |
 | a4 | "Not found" at hand-over | Step 4 |
