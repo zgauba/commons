@@ -1,6 +1,9 @@
 # CMP — The Community map shows places, not just homes (contract)
 
 Status: agreed 2026-12-20 (Claude; intent check)
+**Since 2026-12-31 this file is the record of part a only** (rows 1 to 4, live since 2026-12-21; their slice is `s71`, not `s69`).
+Rows 5 to 12 are replaced by `CMP-b-contract.md`, `CMP-c-contract.md` and `CMP-d-contract.md`; what changed and why: `CMP-plan.md`
+section 0. Withdrawn by Zeeshan's words of 2026-12-29: row 2's 30-day limit (goes with CMP-c1) and row 7's "except a bookable court".
 Plan: `docs/plans/CMP-plan.md` (/plan-change in session, 2026-12-20). Zeeshan's words: `docs/plans/ROADMAP.md` R7,
 entries CIN and CMP. Mockup: claude.ai artifact `5kNmoCoTP79WTnqH69fqC2`.
 Split: **CMP-a** (database) → **CMP-b** (map, filters, Map Labels, Places tab) → **CMP-c** (Report Status, Drop a Pin)

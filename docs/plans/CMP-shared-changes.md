@@ -47,3 +47,44 @@ parts (CMP-b map / Places, CMP-c Report Status, CMP-d Organizer Tools) add their
 - **Change:** read as `s71_cmp_places` / `s71`. The slice was renamed (and its fixtures moved to `testville71`, `@s71.test`,
   user ids `…71NN`) because FBR-a (#154) also uses `s69` and EVL reserves `s70`. The contract is left as it was at the
   intent PASS; fix the four names at integration.
+
+---
+
+# Parts b, c and d (added 2026-12-31)
+
+Items 1 to 6 above are done: CMP-a went live on 2026-12-21. The digest lane is editing `ROADMAP.md` and `architecture.md`, so
+nothing below has been applied there.
+
+## 7. `docs/plans/ROADMAP.md`, the CMP entry (now)
+- Plan line: add "refreshed 2026-12-31; contracts `CMP-b-contract.md`, `CMP-c-contract.md`, `CMP-d-contract.md`; order b → c1
+  (database) → c2 (app) and d side by side".
+- "Report Status" bullet: strike "one report per home per place every 30 days" (withdrawn 2026-12-29), and "six choices" becomes
+  "six choices, and Not open yet on a place marked Open".
+- "Colours by group" bullet: its last sentence stays; add "and can be reported like any place (2026-12-29)".
+- "Help → The Community gets the places and the legend": becomes "listed in `LAUNCH-legal-help.md`".
+- The digest branch changes the "Courts and pitches show in both" bullet: apply these after it merges.
+
+## 8. `docs/plans/PARALLEL-lanes.md`, next batch's table (when a lane starts)
+| ID | Feature | Worktree branch | Migration version |
+|---|---|---|---|
+| CMP-b | The Community map shows places | `feat/cmp-b-map` | none (app only) |
+| CMP-c1 | Report rules, courts | `feat/cmp-c1-db` | `20270102100000` (SQL slice `s97`) |
+| CMP-c2 | Report Status, Drop a Pin | `feat/cmp-c2-report` | none |
+| CMP-d | Places in Organizer Tools | `feat/cmp-d-organizers` | none |
+
+Check that no other lane has taken the version or the slice number first.
+
+## 9. Protected app files (additions only, each in the part that needs it)
+- b: `tokens.css`, eight `--jc-place-<group>` tokens; `backends.js`, places and courts for `communityBackend`.
+- c2, d: `backends.js`, the report and admin answers. d: `admin.js` and `admin.css`, a few lines if needed.
+
+## 10. `docs/design.md`, Maps (with b)
+- Place pins: colour by group, icon by kind, status by shape and word; icons are solid, an exception to the dots style (once Zeeshan has accepted them).
+- OpenStreetMap credit while places are drawn.
+
+## 11. `tests/sql/00_grants.test.sql` (with c1)
+- Fold the CMP block (item 1) into the main list and add `jc_court_report` and `jc_admin_court_status_set`.
+
+## 12. `docs/architecture.md` (at c1's live apply)
+- One migration more; two functions more for signed-in people; `jc_places.facility_id`, `jc_place_reports.superseded`; seven bodies
+  replaced with unchanged signatures; no new table, trigger, cron job or edge function; the suite's new check count.
