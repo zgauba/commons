@@ -6,6 +6,7 @@ const { readable } = require("./contrast");
 const { stubBackend, ok, raise, CONFIG, MEMBER } = require("./stub");
 const { settle } = require("./settle");
 const placeholder = require("./placeholder");
+const readsLtr = require("./reads-ltr");
 const { adminBackend, signIn, tapWhenStill } = require("./backends");
 const { protocolsRpc, protocolsTrip, PROTOCOLS, pid } = require("./protocols-backend");
 
@@ -215,6 +216,72 @@ test("Protocols: a resident reads a page", async ({ page, context }) => {
   await context.setOffline(false);
 });
 
+// SMF row 12: the page holds what its reader may see (stations, notes, an open form); it goes when the account on this phone does
+test("another account on this phone, or signed out: an open Cats page empties and starts again; the same person keeps their form", async ({ page, context }) => {
+  let who = "coordinator";
+  const as = { coordinator: Object.assign(member(["cats"]), protocolsRpc(["cats"]).rpc), resident: Object.assign(member([]), protocolsRpc([]).rpc) };
+  await stubBackend(page, { rpc: Object.fromEntries(Object.keys(as.coordinator).map((k) => [k, (a, c) => as[who][k](a, c)])) });
+  const KEY = "sb-qrpxfssdeeuzmsmlbtbu-auth-token", form = page.locator("#ci_line_en");
+  const writing = async () => {
+    who = "coordinator";
+    await page.goto("cats/?tab=protocols");
+    await page.locator("#caProEdit").click();
+    await page.locator(`[data-ciedit="${pid(1)}"]`).click();
+    await form.fill("Typed here");
+    await page.evaluate(() => { window.sameVisit = true; });
+  };
+  const becomes = (id) => page.evaluate(([k, i]) => {
+    const s = JSON.parse(localStorage.getItem(k)); s.user.id = i; localStorage.setItem(k, JSON.stringify(s));
+  }, [KEY, id]);
+  const front = () => page.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); });
+  const back = () => page.evaluate(() => { window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })); });
+  // the page asks who is signed in first, so an answer to this later question means it has had its own
+  const kept = async (what) => {
+    await page.evaluate(() => jcDb.auth.getSession());
+    expect(await page.evaluate(() => window.sameVisit), what).toBe(true);
+    await expect(form, what).toHaveValue("Typed here");
+  };
+  await signIn(page);
+
+  await writing();
+  await front();
+  await kept("the same person, back at the page");
+  await back();
+  await kept("the same person, with Back");
+  await page.evaluate(() => jcDb.auth.refreshSession());
+  await kept("the same person, sign-in renewed");
+  await page.evaluate(() => {                                              // the library's own answer once it gives up (offline it retries for 30 s)
+    const real = jcDb.auth.getSession;
+    jcDb.auth.getSession = async () => ({ data: { session: null }, error: Object.assign(new Error("Failed to fetch"), { name: "AuthRetryableFetchError", status: 0 }) });
+    document.dispatchEvent(new Event("visibilitychange"));
+    jcDb.auth.getSession = real;
+  });
+  await kept("no network");
+
+  // someone else, seen when the page comes to the front: empty at once, before the new start is even asked for
+  await page.evaluate(() => { window.addEventListener("beforeunload", () => { sessionStorage.setItem("leftWith", document.getElementById("view").innerHTML); }); });
+  await becomes("00000000-0000-4000-8000-000000000002");
+  who = "resident";
+  await front();
+  await expect(page.locator("#view [role=tab]")).toHaveText(["Cats", "Map", "Protocols"]);
+  await expect(page.locator("#caProEdit, #ci_line_en")).toHaveCount(0);
+  expect(await page.evaluate(() => sessionStorage.getItem("leftWith"))).toBe("");
+
+  await writing();
+  await becomes("00000000-0000-4000-8000-000000000003");
+  who = "resident";
+  await back();
+  await expect(page.locator("#view [role=tab]")).toHaveText(["Cats", "Map", "Protocols"]);
+
+  // signed out in another tab
+  await writing();
+  const tab = await context.newPage();
+  await tab.goto("home/?tab=account");
+  await tab.locator("#signOut").click();
+  await expect(page).toHaveURL(/\/account\/\?next=/);
+  await expect(page.locator("#email")).toBeVisible();
+});
+
 // exact words (contract row 8)
 const NOTE = { en: ["No gate codes, home numbers or residents' names.",
   "Before you add someone's phone number, ask them first: on a page for everyone, every neighbour sees it.", "A number that belongs to the programme is better."],
@@ -318,6 +385,11 @@ test("Protocols: a coordinator writes a page", async ({ page }) => {
 
   // someone else saved first; no connection: the typed text stays
   await edit(1);
+  await lang.click();                                                      // SMF row 13: a phone number under a row, in Arabic
+  const phone = await readsLtr(page.locator('[data-cirow="0"] .meta', { hasText: "+971 00 000 0000" }), "+971 00 000 0000");
+  expect(phone.first, "the + stands left of the last digit").toBeLessThan(phone.last);
+  expect(phone.words, "the words start on the right").toBeGreaterThan(phone.last);
+  await lang.click();
   await page.locator("#ci_line_en").fill("Typed here");
   b.st.pages.find((p) => p.id === pid(1)).updated_at = "2026-12-30T09:00:00+00:00";
   await page.locator("#ciSave").click();

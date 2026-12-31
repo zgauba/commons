@@ -30,7 +30,8 @@ const T = {
     agree: "أوافق وأتابع", signOut: "سجّل الخروج", del: "لا توافق؟ يمكنك حذف حسابك", later: "لاحقًا",
     tick: "يرجى وضع علامة في المربع للمتابعة.",
     update: "نسخة جديدة من كومنز جاهزة. اضغط للتحديث.",
-    note: "تتغير سياسة الخصوصية وشروط الاستخدام في 1 يناير 2099.", review: "راجِع ووافق",
+    // SMF: Safari's engine on macOS writes a comma after the month; the rest is exact
+    note: /تتغير سياسة الخصوصية وشروط الاستخدام في 1 يناير،? 2099\./, review: "راجِع ووافق",
   },
 };
 
@@ -251,7 +252,15 @@ for (const lang of ["en", "ar"]) {
     await expect(page).toHaveURL(/\/commons\/$/);                       // not owed: no screen after signing in
     await expect(page.locator("#hub")).toBeVisible();
     await expect(page.locator("#rcnNote .rolenote")).toHaveCount(1);
-    await expect(page.locator("#rcnNote .rnmsg")).toHaveText(t.note);
+    const whole = lang === "ar" ? new RegExp("^" + t.note.source + "$") : t.note;
+    await expect(page.locator("#rcnNote .rnmsg")).toHaveText(whole);
+    if (lang === "ar") {
+      const said = (await page.locator("#rcnNote .rnmsg").innerText()).trim();
+      for (const [right, wrong] of [["في 1 ", "في 2 "], ["يناير", "فبراير"], ["2099", "2098"]]) {
+        expect(said).toContain(right);
+        expect(said.replace(right, wrong), "another date: " + wrong).not.toMatch(whole);
+      }
+    }
     await expect(page.locator("#rcnReview")).toHaveText(t.review);
     await expect(page.locator("#foryou")).not.toContainText(t.note);    // never a For You card
     expect(await page.locator("html").getAttribute("data-jc-prompt")).toBeNull();

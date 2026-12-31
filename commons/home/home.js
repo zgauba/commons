@@ -836,24 +836,32 @@ function acceptInvite(){
 }
 
 function doAccept(token){
+  function joined(me){
+    state.me = me;
+    var after = function(){
+      mhTab = "household";
+      jcSetUrl("tab=household");
+      show("myhome");
+      showOk(jcFmt("invite_joined", { h: homeTitle() }));
+    };
+    if (onboard.invite) return obFinish(after);   /* SGN: had no home before → step 4 last, then the household */
+    after();
+  }
   return rpc("jc_invite_accept_v2", { p_token: token }).then(function(r){   /* CGT: the gated accept */
-    if (r && r.status === "joined") {
-      state.me = r.me;
-      var after = function(){
-        mhTab = "household";
-        jcSetUrl("tab=household");
-        show("myhome");
-        showOk(jcFmt("invite_joined", { h: homeTitle() }));
-      };
-      if (onboard.invite) return obFinish(after);   /* SGN: had no home before → step 4 last, then the household */
-      after();
-    } else {
-      show("notice", { text: jcT("invite_pending") });
-    }
+    if (r && r.status === "joined") return joined(r.me);
+    show("notice", { text: jcT("invite_pending") });
   }, function(e){
     /* CGT: out of date → stay on the invite with the banner on top, and put the token back on the URL so the reload
        the banner does comes back to this same question (it is single use only once answered) */
     if (window.jcAppOutdated && window.jcAppOutdated(e)) { busy("inviteYes", false); jcSetUrl("invite=" + encodeURIComponent(token)); return; }
+    /* SMF: they had no home when this page opened, so an admin approved them a moment ago: "leave it first" would be
+       wrong. Read the account again and show the home */
+    if (e.code === "ALREADY_HAS_HOME" && !home()) {
+      return rpc("jc_me_get").then(function(me){
+        if (me && me.home) return joined(me);
+        show("notice", { code: "UNKNOWN" });
+      }, function(e2){ show("notice", { code: e2.code }); });
+    }
     show("notice", { code: e.code });
   });
 }
