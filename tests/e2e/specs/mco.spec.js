@@ -749,3 +749,67 @@ for (const lang of ["en", "ar"]) test(`a12: a long community name at 320 px (${l
   await expect(page.locator("#mcoLeft")).toContainText(LONG[i]);
   await fits("signed out of one");
 });
+
+// MCO-c (docs/plans/MCO-c-contract.md row 2): every page a digest links to, as jc-email-send/digest.ts writes the links
+const DIGEST = JSON.parse(require("child_process").execFileSync(process.execPath, ["--input-type=module", "-e", `
+  const d = await import(${JSON.stringify("file://" + require("path").join(__dirname, "../../../supabase/commons/functions/jc-email-send/digest.ts"))});
+  const ref = "00000000-0000-4000-8000-0000000000aa", at = "2027-01-16T17:00", out = new Set();
+  const more = { n: { n: 1 }, event: { ref, at, title_en: "X" }, court: { at, title_en: "X" }, thing: { ref, title_en: "X" } };
+  for (const [kind, k] of Object.entries(d.KINDS)) {
+    const x = d.build({ how: "daily", lang: "en", day: null, code: "a".repeat(32), community: "jubail", sections: [{ key: "home", lines: [{ kind, ...more[k.needs] }], more: 0 }] });
+    for (const m of x.text.join("").matchAll(/https:\\/\\/commons\\.ae\\/(\\S*)/g)) if (!m[1].startsWith("email/")) out.add(m[1]);
+  }
+  console.log(JSON.stringify([...out]));`], { encoding: "utf8" }));
+const bare = (u) => u.replace(/[?&]community=jubail/, "");
+const picked = (page) => page.evaluate(() => [JC_MCO.c, jcCommunity()]);
+
+test("MCO-c: the digest's links are read from its own code", () => { expect(DIGEST.length).toBeGreaterThan(12); });
+
+// four links a test: two whole pages each, and all of them in one took WebKit on GitHub longer than a test may last
+for (let part = 0; part < DIGEST.length; part += 4) test(`MCO-c: every page a digest links to opens in the community the link names, also when the other one was used last (${part / 4 + 1})`, async ({ page, context }) => {
+  const w = world();
+  await both(page, w);
+  await account(page); await page.locator("#mcoGo-e2e").click(); await atHome(page); await place(page, "e2e");      // last used: the other one
+  for (const url of DIGEST.slice(part, part + 4)) {
+    const t = await tab(context, w);
+    await t.goto(bare(url)); await t.waitForFunction(() => typeof jcCommunity === "function" && !!window.JC_MCO);
+    expect(await picked(t), "without the name: " + bare(url)).toEqual(["e2e", "e2e"]);
+    await t.goto("about:blank"); await t.close();
+    const n = await tab(context, w), from = w.sent.length;
+    await n.goto(url); await expect(n.locator(".lk-place").first()).toHaveText("Jubail Island"); await settle(n);
+    expect(await picked(n), url).toEqual(["jubail", "jubail"]);
+    expect([...new Set(w.sent.slice(from).filter((r) => r.page === n && r.who).map((r) => r.who))], url).toEqual([JUB]);
+    await n.close();
+  }
+});
+
+test("MCO-c: a resident gets the same page as without the name", async ({ page }) => {
+  const w = world();
+  await use(page, w); await signInAs(page, RES);
+  const open = async (url) => {
+    await page.goto("about:blank"); await page.goto(url); await expect(page.locator(".lk-place").first()).toHaveText("Jubail Island"); await settle(page);
+    return { at: bare(page.url()), text: await page.locator("main").innerText() };
+  };
+  for (const url of DIGEST) {
+    const plain = await open(bare(url));
+    expect(plain.text.trim().length, url).toBeGreaterThan(10);
+    expect(await open(url), url).toEqual(plain);
+  }
+});
+
+for (const [owes, extra, view] of [["a name", { account: { email: RES, display_name: null, name_needed: true } }, "name"],
+                                   ["a yes to new terms", { consent: { needed: true, version: "2026-12-23", upcoming: null } }, "consent"]])
+  test(`MCO-c: a resident who owes ${owes} first is sent back to what the link was about`, async ({ page }) => {
+    const w = world();
+    await use(page, w); await signInAs(page, RES);
+    w.handlers.jc_me_get = () => ({ status: 200, body: Object.assign({ community: "jubail", account: { email: RES, display_name: "Noor", prefs: {}, name_needed: false }, home: null, admin_scopes: [], admin_events: [], is_owner: false }, extra) });
+    const back = async (url) => {
+      await page.goto("about:blank"); await page.goto(url);
+      await expect(page).toHaveURL(new RegExp("account/\\?view=" + view));
+      return new URL(page.url()).searchParams.get("next");
+    };
+    // the pages whose query is an allowed way back (jcSafeNext); admin/?tab=events isn't one, with or without the name
+    const pages = DIGEST.filter((u) => /^(pets|cats|admin\/\?open|marketplace\/\?tab)/.test(u));
+    expect(pages.length).toBeGreaterThan(5);
+    for (const url of pages) { const plain = await back(bare(url)); expect(plain).toContain("?"); expect(await back(url), url).toBe(plain); }
+  });

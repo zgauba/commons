@@ -8,7 +8,7 @@
 export type Lang = "en" | "ar";
 export interface Line { kind: string; n?: number; ref?: string; title_en?: string; title_ar?: string; species?: string; at?: string; by?: string }
 export interface Section { key: string; lines: Line[]; more?: number }
-export interface Reader { how: string; lang: string; day?: number | null; code: string; sections: Section[] | null }
+export interface Reader { how: string; lang: string; day?: number | null; code: string; community: string; sections: Section[] | null }
 export interface Digest { lang: Lang; count: number; subject: string; html: string[]; text: string[] }
 
 export const FROM = "Commons <digest@news.commons.ae>";
@@ -23,7 +23,7 @@ export class DigestError extends Error {
   constructor(why: "reader" | "section" | "line" | "kind" | "key" | "size") { super("digest: " + why); this.name = "DigestError"; }
 }
 
-const HEX32 = /^[0-9a-f]{32}$/;
+const HEX32 = /^[0-9a-f]{32}$/, COMMUNITY = /^[a-z][a-z0-9-]{1,30}$/;      // as jc_communities.id
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const KEYS = ["kind", "n", "ref", "title_en", "title_ar", "species", "at", "by"];
 const ICON: Record<string, string> = { home: "home", events: "events", bookings: "bookings", pets: "pets", marketplace: "marketplace",
@@ -199,7 +199,7 @@ function whenOf(at: string | undefined, t: { days: string[]; months: string[]; c
 
 // ---------- one line ----------
 interface Said { chip: "missing" | "found" | null; title: string; detail: string; label: string; url: string; button: boolean }
-function say(l: Line, lang: Lang): Said {
+function say(l: Line, lang: Lang, open: (path: string) => string): Said {
   if (!l || typeof l !== "object") throw new DigestError("line");
   if (Object.keys(l).some((k) => !KEYS.includes(k))) throw new DigestError("key");
   if (typeof l.kind !== "string" || !Object.hasOwn(KINDS, l.kind)) throw new DigestError("kind");
@@ -216,7 +216,7 @@ function say(l: Line, lang: Lang): Said {
   const grey = detail.split(/(?<=[.?؟]) /).filter((x) => !(x.includes("{w}") && !w) && !(x.includes("{d}") && !d)).join(" ");
   return { chip: l.kind === "pet_missing" ? "missing" : l.kind === "pet_found" ? "found" : null,
            title: put(Array.isArray(title) ? title[l.n === 1 ? 0 : 1] : title, v).replace(/^[a-z]/, (c) => c.toUpperCase()), detail: put(grey, v), label,
-           url: SITE + shape.url(l.ref ?? ""), button: l.kind === "event_open" };
+           url: open(shape.url(l.ref ?? "")), button: l.kind === "event_open" };
 }
 
 // ---------- html ----------
@@ -256,21 +256,23 @@ const filled = (p: string[], n: number) => [...p, ...Array(n - p.length).fill(""
 // null = nothing to say, no email. Throws DigestError for anything this file doesn't know: no email, never half a one.
 export function build(r: Reader, o: { images?: string; htmlPieces?: number; textPieces?: number } = {}): Digest | null {
   if (!r.sections || !r.sections.length) return null;
-  if ((r.lang !== "en" && r.lang !== "ar") || (r.how !== "daily" && r.how !== "weekly") || !HEX32.test(r.code ?? "")) throw new DigestError("reader");
+  if ((r.lang !== "en" && r.lang !== "ar") || (r.how !== "daily" && r.how !== "weekly") || !HEX32.test(r.code ?? "") || !COMMUNITY.test(r.community ?? "")) throw new DigestError("reader");
   if (r.how === "weekly" && !(Number.isInteger(r.day) && r.day! >= 0 && r.day! <= 6)) throw new DigestError("reader");
   const lang: Lang = r.lang, t = TEXT[lang], img = (o.images ?? SITE + "/assets/email/");
   const maxH = o.htmlPieces ?? HTML_PIECES, maxT = o.textPieces ?? TEXT_PIECES;
+  // MCO-c: every link names the reader's community, so a super admin's opens there and not in the one used last
+  const open = (path: string) => SITE + path + (path.includes("?") ? "&" : "?") + "community=" + r.community;
   const sections = r.sections.map((s) => {
     if (!Object.hasOwn(ICON, s.key) || !Array.isArray(s.lines) || !s.lines.length) throw new DigestError("section");
     if (Object.keys(s).some((k) => !["key", "lines", "more"].includes(k))) throw new DigestError("key");
     if (s.more != null && !(Number.isInteger(s.more) && s.more >= 0)) throw new DigestError("section");
-    return { key: s.key, said: s.lines.map((l) => say(l, lang)), more: s.more ?? 0 };
+    return { key: s.key, said: s.lines.map((l) => say(l, lang, open)), more: s.more ?? 0 };
   });
   const count = sections.reduce((n, s) => n + s.said.length + s.more, 0), one = count === 1 ? 0 : 1;
   const heading = r.how === "weekly" ? t.weekly : t.daily, nums = { n: String(count), h: heading };
-  const sub = put(t.sub[one], nums), own = (what: string) => `${SITE}/email/#${r.code}-${what}-${lang}-${r.how}`;   // read by commons/email/email.js
+  const sub = put(t.sub[one], nums), own = (what: string) => `${open("/email/")}#${r.code}-${what}-${lang}-${r.how}`;   // read by commons/email/email.js
   const why = r.how === "weekly" ? put(t.why_weekly, { day: t.fullDays[r.day!] }) : t.why_daily;
-  const feet: [string, string][] = [[t.choose, SITE + "/home/?tab=app#notifications"], [t.language, own("lang")],
+  const feet: [string, string][] = [[t.choose, open("/home/?tab=app") + "#notifications"], [t.language, own("lang")],
     ...(r.how === "daily" ? [[t.less, own("weekly")] as [string, string]] : []), [t.stop, own("stop")]];
 
   for (;;) {
@@ -288,11 +290,11 @@ export function build(r: Reader, o: { images?: string; htmlPieces?: number; text
       }
       html.push(cardClose);
     }
-    html.push(`<table role="presentation" class="card2" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E2D8C6;border-radius:12px"><tr><td align="center" style="padding:0"><a class="ink" href="${SITE}/" style="display:block;padding:12px;${INK};font-weight:700;text-decoration:none">${esc(t.open)}</a></td></tr></table>`,
+    html.push(`<table role="presentation" class="card2" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E2D8C6;border-radius:12px"><tr><td align="center" style="padding:0"><a class="ink" href="${esc(open("/"))}" style="display:block;padding:12px;${INK};font-weight:700;text-decoration:none">${esc(t.open)}</a></td></tr></table>`,
       `<div class="rule" style="margin:26px 0 0;padding:20px 0 0;border-top:1px solid #E2D8C6;font-size:14px;line-height:22px"><div class="ink" style="${INK};font-weight:700">${esc(t.run)}</div><div class="muted" style="${MUTED}">${esc(t.reply)}</div><div class="muted" style="${MUTED};padding:10px 0 0">${esc(why)}</div></div>`,
       `<div style="padding:10px 0 0;font-size:14px;line-height:30px">${feet.map(([l, u]) => `<span style="white-space:nowrap">${link(u, l)}</span>`).join(" &nbsp; ")}</div>`,
       `<div class="muted" style="${MUTED};padding:10px 0 0;font-size:13px;line-height:20px">${esc(t.address)}</div>`);
-    text.push(`\n${t.open}: ${SITE}/\n\n${t.run}\n${t.reply}\n${why}\n`, feet.map(([l, u]) => `${l}: ${u}`).join("\n"), "\n" + t.address);
+    text.push(`\n${t.open}: ${open("/")}\n\n${t.run}\n${t.reply}\n${why}\n`, feet.map(([l, u]) => `${l}: ${u}`).join("\n"), "\n" + t.address);
     const h = pack(html, ""), x = pack(text, "\n");
     if (h && x && h.length <= maxH && x.length <= maxT)
       return { lang, count, subject: put(t.subject[one], nums), html: filled(h, maxH), text: filled(x, maxT) };

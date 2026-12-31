@@ -96,7 +96,7 @@ if (process.argv[2] === "idle") {
 await seed(45);
 const o = { ms: Date.now(), clock: () => o.ms }, at = resend(o), said = [], order = [], given = new Map();
 const put = (i, more, props) => at.put(`n${i}@home.test`, more, props), contact = (id, i, more = "") => sql(`insert into jc_digest_contacts (contact_id, user_id, made_at) values (${q(id)}, ${i ? q(U(i)) : "null"}, now() - interval '1 day' ${more})`);
-const old = valuesOf(build({ how: "daily", lang: "en", code: "b".repeat(32), sections: [{ key: "marketplace", lines: [{ kind: "market_ended", ref: U(99), title_en: "Old lamp" }] }] }));
+const old = valuesOf(build({ how: "daily", lang: "en", code: "b".repeat(32), community: "jubail", sections: [{ key: "marketplace", lines: [{ kind: "market_ended", ref: U(99), title_en: "Old lamp" }] }] }));
 await contact(put(1).id, 1);                                          // known
 await contact(at.idOf("n2@home.test"), 2);                            // known, gone at Resend
 put(4, {}, old);                                                      // none known, one is there. n3: none known, none there

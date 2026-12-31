@@ -52,12 +52,12 @@ const hostile = [
   { key: "borrow", lines: HOSTILE.slice(14).map((s, i) => ({ kind: "borrow_request", ref: ID(70 + i), title_en: s })), more: 0 },
 ];
 export const READERS = {
-  A: { how: "weekly", lang: "en", day: 2, code: CODE, sections: all },
-  B: { how: "daily", lang: "en", day: null, code: CODE, sections: [{ key: "home", lines: [{ kind: "parcel", n: 1 }], more: 0 }] },
-  C: { how: "weekly", lang: "en", day: 2, code: CODE, sections: null },
-  D: { how: "weekly", lang: "ar", day: 2, code: CODE, sections: all },
-  E: { how: "weekly", lang: "en", day: 2, code: CODE, sections: full },
-  Ear: { how: "weekly", lang: "ar", day: 2, code: CODE, sections: full },
-  F: { how: "daily", lang: "en", day: null, code: CODE, sections: hostile },
-  Far: { how: "daily", lang: "ar", day: null, code: CODE, sections: hostile },
+  A: { how: "weekly", lang: "en", day: 2, code: CODE, community: "testville", sections: all },
+  B: { how: "daily", lang: "en", day: null, code: CODE, community: "testville", sections: [{ key: "home", lines: [{ kind: "parcel", n: 1 }], more: 0 }] },
+  C: { how: "weekly", lang: "en", day: 2, code: CODE, community: "testville", sections: null },
+  D: { how: "weekly", lang: "ar", day: 2, code: CODE, community: "testville", sections: all },
+  E: { how: "weekly", lang: "en", day: 2, code: CODE, community: "testville", sections: full },
+  Ear: { how: "weekly", lang: "ar", day: 2, code: CODE, community: "testville", sections: full },
+  F: { how: "daily", lang: "en", day: null, code: CODE, community: "testville", sections: hostile },
+  Far: { how: "daily", lang: "ar", day: null, code: CODE, community: "testville", sections: hostile },
 };

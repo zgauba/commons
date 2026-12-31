@@ -87,7 +87,7 @@ const uid = (i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`;
 export const person = (i, more = {}) => ({ id: uid(i), address: `n${i}@home.test`, how: i % 3 ? "daily" : "weekly", lang: i % 4 ? "en" : "ar", code: String(i).padStart(32, "a"), on: true, contact: null,
   comm: "a", sections: [{ key: "marketplace", lines: Array.from({ length: 1 + (i % 5) }, (_, k) => ({ kind: "market_ended", ref: uid(1000 + i * 10 + k), title_en: `Lamp ${i}-${k} of nobody` })), more: i % 7 }], ...more });
 export const people = (n, more = () => ({})) => Array.from({ length: n }, (_, i) => person(i + 1, more(i + 1)));
-const given = (p) => ({ address: p.address, how: p.how, lang: p.lang, code: p.code, sections: p.sections, ...(p.how === "weekly" && { day: 2 }) });
+const given = (p) => ({ address: p.address, how: p.how, lang: p.lang, code: p.code, community: "town-" + p.comm, sections: p.sections, ...(p.how === "weekly" && { day: 2 }) });
 export const digestOf = (p) => valuesOf(build(given(p)));
 
 /* ---------- Commons, by the rules of the SQL ---------- */
@@ -136,7 +136,7 @@ export function commons(o, list) {
         if (!still(q)) { q.state = "over"; continue; }
         const p = D.people.get(q.user); if (p.quiet) { q.state = "over"; continue; }      // nothing new for them
         Object.assign(q, { state: "given", holds: true, unanswered: true, given: true, contact: known(q.user)?.id ?? null });
-        out.push({ id: q.id, address: p.address, contact: q.contact, how: p.how, lang: p.lang, day: p.how === "weekly" ? 2 : null, code: p.code, sections: p.sections });
+        out.push({ id: q.id, address: p.address, contact: q.contact, how: p.how, lang: p.lang, day: p.how === "weekly" ? 2 : null, code: p.code, community: "town-" + p.comm, sections: p.sections });
       }
       return { readers: out, left: r.readers.filter((x) => x.state === "waiting").length, ...(why() && { why: why() }) };
     },

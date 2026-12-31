@@ -32,7 +32,7 @@ export const GIVE_UP_DAY_MS = 36 * 3600000;      // the lists can't be read eith
 const RECENT_MS = 4 * 3600000;                   // a run hands over between 9:00 and 12:00: a contact older than this isn't one it has just lost
 const LANGS: Lang[] = ["en", "ar"], HOWS = ["daily", "weekly"];
 
-interface Reader { id: string; address: string; contact: string | null; how: string; lang: string; day?: number | null; code: string; sections: Section[] | null }
+interface Reader { id: string; address: string; contact: string | null; how: string; lang: string; day?: number | null; code: string; community: string; sections: Section[] | null }
 // off: languages in which a community with readers in "ready" has been switched off (DIG-b5)
 interface Open { stage: string; day: string; why: string | null; ready: Record<Lang, string[]>; off?: Lang[]; to_delete: number }
 type Lists = Record<Lang, string>;
@@ -112,7 +112,7 @@ export async function run(t: Talk, w: Work, did: Done, deps: Deps): Promise<void
     const same = (c: Row) => typeof c.email === "string" && c.email.trim().toLowerCase() === r.address.trim().toLowerCase();
     try {
       let x: Digest | null = null;
-      try { x = build({ how: r.how, lang: r.lang, day: r.day, code: r.code, sections: r.sections }); } catch { t.log("jc-email-send: a digest could not be written"); }
+      try { x = build({ how: r.how, lang: r.lang, day: r.day, code: r.code, community: r.community, sections: r.sections }); } catch { t.log("jc-email-send: a digest could not be written"); }
       if (!x) return no();
       const want = valuesOf(x), list = to[x.lang];
 

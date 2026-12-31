@@ -711,12 +711,20 @@ function jcGoNameScreen(){
   if (!JC_ROOT) return false;                         /* no root (api.js loaded async): never stall the page */
   var here = location.pathname.indexOf(JC_ROOT.pathname) === 0 ? location.pathname.slice(JC_ROOT.pathname.length) : "";
   /* the page with its query when that's an allowed way back (a pet, an event tab), else the page itself */
-  var next = jcSafeNext("../" + here + location.search);
+  var next = jcSafeNext("../" + here + jcHereSearch());
   if (next === "../" && here) next = jcSafeNext("../" + here);
   location.replace(new URL("account/?view=name&next=" + encodeURIComponent(next), JC_ROOT).href);
   return true;
 }
 
+/* MCO-c: this page's query without the community a digest's link names. It is chosen by now (jcCommunity, jcMcoPick), and
+   the list below knows the pages, not the name: with it, a pet's link would come back to the Pets page only */
+function jcHereSearch(){
+  var q = new URLSearchParams(location.search);
+  if (!q.has("community")) return location.search;
+  q.delete("community");
+  return q.toString() ? "?" + q.toString() : "";
+}
 /* Post-sign-in / post-pin destination: relative Commons paths only (never an open
    redirect). Two queries are allowed: a household invite token, so an invitee who must
    first sign in or join lands back on the invite (T5.0b); and an event + tab, so a
@@ -1071,7 +1079,7 @@ function jcGoConsentScreen(){
   if (!JC_ROOT) return false;                         /* no root (api.js loaded async): never stall the page */
   jcRcnPrompt(true);
   var here = jcRcnHere();
-  var next = jcSafeNext("../" + here + location.search);
+  var next = jcSafeNext("../" + here + jcHereSearch());
   if (next === "../" && here) next = jcSafeNext("../" + here);
   location.replace(new URL("account/?view=consent&next=" + encodeURIComponent(next), JC_ROOT).href);
   return true;
