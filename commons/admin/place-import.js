@@ -56,10 +56,11 @@ function plReadCsv(text){
   function filled(r){ return r.some(function(c){ return c.trim(); }); }
   var many = plTooMany(rows.slice(1).filter(filled).length, head.filter(Boolean).length);
   if (many) return many;
-  var out = [];
+  var out = [], cols = [];   /* only the columns we know: blank names aren't counted above */
+  head.forEach(function(h, j){ if (PL_COLS.indexOf(h) >= 0) cols.push([h, j]); });
   rows.slice(1).forEach(function(r, i){
     if (!filled(r)) return;
-    var x = plRecord(i + 2, head.map(function(h, j){ return [h, r[j] || ""]; }).filter(function(p){ return PL_COLS.indexOf(p[0]) >= 0; }));
+    var x = plRecord(i + 2, cols.map(function(c){ return [c[0], r[c[1]] || ""]; }));
     if (r.slice(head.length).some(function(c){ return c.trim(); })) x.bad = "cells";
     out.push(x);
   });

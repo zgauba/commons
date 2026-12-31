@@ -30,7 +30,7 @@ function isStale(s){
 function saidHtml(s){
   return Object.keys(SAID).filter(function(k){ return s.said[k]; }).map(function(k){
       var x = s.said[k], text = x.n === 1 ? jcT("cm_said_" + k + "_1") : jcFmt("cm_said_" + k, { n: x.n });
-      return '<div class="meta" data-said="' + k + '">' + esc(text + (x.last ? " · " + jcDayText(x.last, { weekday: undefined }).replace(/ /g, "\u00a0") : "")) + '</div>';
+      return '<div class="meta" data-said="' + k + '">' + esc(text + (x.last ? " · " + jcPlaceDay(x.last) : "")) + '</div>';
     }).join("") +
     (isStale(s) ? askHtml("cm_checked", reportBtn(s, "cm_still"), { m: jcPlaceMonth(s.checked) }) : '') +
     (s.court && !s.walkOn && s.status === "closed_now" ? '<div class="meta" data-canbook>' + esc(jcT("cm_can_book")) + '</div>' : '');

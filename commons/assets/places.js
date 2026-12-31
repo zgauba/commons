@@ -66,6 +66,7 @@ function jcPlaceChip(status){
 function jcPlaceHeadHtml(grp, kind, status, name, meta){
   return '<div class="plhead">' + jcPlacePinCopy(grp, kind, status) + '<div><b dir="auto">' + esc(name) + '</b><div class="meta">' + meta + '</div></div></div>';
 }
+function jcPlaceDay(d){ return jcDayText(d, { weekday: undefined }).replace(/ /g, "\u00a0"); }   /* 28 Dec, kept on one line */
 /* "2026-05" → May 2026: {m} in cm_checked */
 function jcPlaceMonth(ym){ return jcDayText(ym + "-15", { weekday: undefined, day: undefined, month: "long", year: "numeric" }); }
 

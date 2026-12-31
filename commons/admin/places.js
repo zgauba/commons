@@ -130,7 +130,7 @@ function plGroupsHtml(list){
 var PL_SAID = { temp_closed: "cm_said_closed", not_open: "cm_said_notopen", closed_good: "adm_pl_said_gone", never: "adm_pl_said_never", details: "adm_pl_said_details", pin: "adm_pl_said_pin" };
 function plSaidText(c, p){
   var k = c.kind === "pin" && !jcHasPos(p) ? "adm_pl_said_drop" : PL_SAID[c.kind], n = c.homes || 1;
-  return (n === 1 ? jcT(k + "_1") : jcFmt(k, { n: n })) + (jcIsDate(c.last) ? " · " + jcDayText(c.last, { weekday: undefined }).replace(/ /g, "\u00a0") : "");
+  return (n === 1 ? jcT(k + "_1") : jcFmt(k, { n: n })) + (jcIsDate(c.last) ? " · " + jcPlaceDay(c.last) : "");
 }
 /* a report can outlive the status it led to: "Keep Closed" only on a place that is closed for now, and so on */
 function plKeeps(what, p){ var s = jcPlaceStatus(p.status); return what === "keep_closed" ? s === "closed_now" : s === "unconfirmed"; }

@@ -1,5 +1,5 @@
 # CMP-d review: places in Organizer Tools (2026-12-31)
-Contract: `docs/plans/CMP-d-contract.md`. Written by the builder. **Still to come:** the independent code review, the security review of the import (row 13), GitHub's full run, Zeeshan's acceptance (row 12).
+Contract: `docs/plans/CMP-d-contract.md`. Written by the builder. Both reviews, the fixes and Zeeshan's acceptance are further down.
 
 ## What was built
 App only. No database change was needed.
@@ -68,8 +68,8 @@ The full suite was not run here; GitHub runs it.
 | 9 | Pass | "Show Homes" |
 | 10 | Pass | `admin-info.spec.js`, the log test |
 | 11 | Pass | Small-phone tests in `admin-places.spec.js`; rows in `organizer-screens.js`, `theme-screens.js`, `a11y.spec.js` |
-| 12 | **Open, Zeeshan** | `docs/qa/cmp/d-01` to `d-14`; the builder looked at each |
-| 13 | **Open, security review** | A row with hostile text and a formula is in the row 6 files and shows as plain text |
+| 12 | Pass | "Pictures yes" (Zeeshan, 2026-12-31), below; `docs/qa/cmp/d-01` to `d-14` |
+| 13 | Pass: no Critical or High, below | A row with hostile text and a formula is in the row 6 files and shows as plain text |
 | 14 | Pass here; GitHub to come | `admin*.spec.js` in Chromium here; GitHub's runs to come |
 | 15 | Pass | Nothing under `commons/help/` or `commons/legal/`; H2 in `LAUNCH-legal-help.md`; `hlp-links.spec.js` |
 | 16 | Pass here; `secret-scan` to come | "No real place", below |
@@ -112,3 +112,16 @@ Two reviews of `a1f6bd8d`, 2026-12-31. All fixes are in the app; no database cha
 - `admin-places`, `community`, `strings-parity`, `admin`, `admin-admins`: 185 passed, **27 failed**, all in `admin-places` and `community`. The new shared `jcPlaceName` had the name of an older function in `nav.js` (the community's own name) and lost to it, so places had no name. Renamed `jcSpotName`. One new test also set its data up too late.
 - After that, `admin-places` and `community` again: **92 passed**. The other three had passed (120) and use nothing that changed but the name.
 - `.claude/verify.sh`: green. WebKit and the full suite: not run again here, GitHub does.
+
+## Re-check of the fixes (code-reviewer, 2026-12-31, head `28409ee1`)
+APPROVE: 0 critical, 0 high, 0 medium, 3 low. Rows 5 and 6 FOLLOWED; the four shared pieces FOLLOWED.
+
+| # | Finding | Done |
+|---|---|---|
+| L-a | Blank column names aren't counted by the limit, and every row was still mapped over all of them | Fixed: rows are read over the known columns only. Measured with 60,000 blank columns and 499 rows: 1,639 ms before, 24 ms after, same rows. No test: it would have to time something |
+| L-b | The said-date format existed twice | Fixed: `jcPlaceDay` in `assets/places.js` |
+| L-c | `plPinsMapHtml` repeats a few lines of the pin picker's map markup | Accepted: the picker's markup is tied to placing one pin; sharing it would change the picker for every screen that uses it |
+
+## Security review of the import (row 13; security-reviewer, 2026-12-31, `a1f6bd8d`)
+**0 critical, 0 high, 0 medium, 4 low** (S1 to S4 above, all fixed). Row 13 passes: hostile text shows as plain text, a formula-like cell is only text, only the ready rows are sent, every call checks the Community admin's own community on the server, and residents never see source, evidence, `ref` or who reported.
+Known and accepted: a Community admin without Bookings rights can move a court's pin with "Use New Pin" (server behaviour since CMP-c); with the tick, a report that arrives between the preview and the import is overridden, as the screen warns.
