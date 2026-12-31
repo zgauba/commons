@@ -23,6 +23,8 @@ var tab = TABS.indexOf(params.get("tab")) >= 0 ? params.get("tab") : "map";
 var editing = false;      /* My home tab: the sign-up form is open */
 
 /* ---------- helpers ---------- */
+/* a refusal: Events switched off meanwhile has its own screen, whatever was being done (RB3-j) */
+function showErr(code){ if (code === "MODULE_OFF") show("off"); else jcShowErr(code); }
 function isVenue(ev){ return !!ev && ev.kind === "venue"; }
 function tabsFor(ev){ return isVenue(ev) ? ["map", "mine"] : TABS; }
 function placeName(ev){ return ar() && ev.venue_name_ar ? ev.venue_name_ar : (ev.venue_name_en || ""); }
@@ -34,7 +36,7 @@ function comingLine(n, ev, full){
   return line;
 }
 /* page helpers: the shared copies in assets/api.js (structural audit SA-1) */
-var msgBox = jcMsgBox, showErr = jcShowErr, showOk = jcShowOk, on = jcOn, busy = jcBusy, ar = jcIsAr, hasPos = jcHasPos;
+var msgBox = jcMsgBox, showOk = jcShowOk, on = jcOn, busy = jcBusy, ar = jcIsAr, hasPos = jcHasPos;
 function title(ev){ return ar() && ev.title_ar ? ev.title_ar : ev.title_en; }
 function desc(ev){ return ar() && ev.description_ar ? ev.description_ar : (ev.description_en || ""); }
 function myHome(){ return state && state.me && state.me.home; }
@@ -199,9 +201,9 @@ function show(name){
   full.reset();   /* any redraw: the map is back in the page */
   jcMapRemove(old);
   current = name;
-  setLook(name === "list" ? null : lookOf(data && data.event));
-  jcBack(name === "list" ? null : "./", "ev_back");   /* back to the events list, in the top bar */
-  jcHelp(name === "detail" ? "event" : "events");
+  setLook(name === "list" || name === "off" ? null : lookOf(data && data.event));
+  jcBack(name === "list" || name === "off" ? null : "./", "ev_back");   /* back to the events list, in the top bar */
+  jcHelp(name === "off" ? null : name === "detail" ? "event" : "events");
   document.body.classList.remove("evfit");
   var refocus = jcFocusKeep();
   VIEWS[name]();
@@ -242,6 +244,10 @@ function kindsWire(){
 
 /* ---------- views ---------- */
 var VIEWS = {
+  off: function(){
+    editing = false;
+    jcSectionOff("events", "evOff", cfg, state && state.me, paint);
+  },
   list: function(){
     el("view").innerHTML = jcModHead("events", jcModTitle("events")) + (jcModuleOn(cfg, "events") ? jcIntroHtml("events") : "") +   /* FRM-c row 5: no intro with Events off */ '<p class="sub">' + esc(jcT("ev_sub")) + '</p>' +
       msgBox() + '<div id="lists"><p class="sub">' + esc(jcT("working")) + '</p></div>';
@@ -1103,6 +1109,7 @@ jcPageState().then(function(s){
   return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
     cfg = c;
     paint();
+    if (cfg && !jcModuleOn(cfg, "events")) return show("off");   /* the kill switch: nothing asked of the server (RB3-j) */
     if (EVENT_ID) return loadEvent();
     jcHit("events");
     show("list");

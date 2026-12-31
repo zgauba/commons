@@ -225,7 +225,13 @@ function reqLinkHtml(){ return '<p class="help" id="caRequests"><a href="../admi
 
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = jcModHead("cats", jcModTitle("cats")) + '<p class="notice" id="caOff">' + esc(jcT("bk_off")) + '</p>';
+    jcBack(null);
+    jcSectionOff("cats", "caOff", cfg, state && state.me, paint);
+  },
+  fail: function(){                            /* the settings can't be read: not the same as switched off (RB3-j) */
+    jcBack(null);
+    el("view").innerHTML = jcModHead("cats", jcModTitle("cats")) + jcFailHtml("caRetry", jcT("blk_fail"));
+    on("caRetry", jcWaitRetry);
   },
   home: function(){
     jcBack(null);
@@ -823,7 +829,8 @@ jcPageState().then(function(s){
   return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
     cfg = c;
     paint();
-    if (!cfg || !jcModuleOn(cfg, "cats")) return show("off");   /* the kill switch: nothing asked of the server */
+    if (!cfg) return show("fail");
+    if (!jcModuleOn(cfg, "cats")) return show("off");   /* the kill switch: nothing asked of the server */
     jcHit("cats");
     if (openOnLoad === "report") { openOnLoad = null; openReport(); } else show("home");
     return load().then(function(){

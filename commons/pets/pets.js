@@ -540,7 +540,7 @@ function noHomeHtml(){
 
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = jcModHead("pets", jcModTitle("pets")) + '<p class="notice" id="ptOff">' + esc(jcT("bk_off")) + '</p>';
+    jcSectionOff("pets", "ptOff", cfg, state && state.me, paint);
   },
 
   list: function(){
