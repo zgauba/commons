@@ -142,6 +142,9 @@ begin
     v_auth_expected := v_auth_expected || array['jc_cat_protocols_public', 'jc_cat_protocols_programme', 'jc_cat_protocol_save',
       'jc_cat_protocol_hide', 'jc_cat_protocol_move'];
   end if;
+  if to_regprocedure('public.jc_home_waiting()') is not null then   -- WFA: the homes the caller waits for
+    v_auth_expected := v_auth_expected || array['jc_home_waiting'];
+  end if;
   -- RCN-a: jc_private.consent_state(uuid) is a private helper, never on either list above; jc_me_get (already listed)
   -- only gains a key. G13 covers jc_private in general; this pins the helper by name (callable by no client role).
   if to_regprocedure('jc_private.consent_state(uuid)') is not null then   -- absent before RCN-a (s73 RC13 proves it exists)

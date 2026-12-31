@@ -365,9 +365,9 @@ begin
   perform pg_temp.s18_as(c1);
   perform jc_admin_member_remove(pt, false);
   perform pg_temp.s18_as(pt);
-  if pg_temp.s18_err('select jc_admin_pets_list()') is distinct from 'NOT_ADMIN' then
+  if pg_temp.s18_err('select jc_admin_pets_list()') is distinct from 'NOT_MEMBER' then   -- RMV: was NOT_ADMIN; Remove ends the membership too
     raise exception 'FAIL MA13a a removed member kept pets admin'; end if;
-  if jc_me_get() -> 'admin_scopes' is distinct from '[]'::jsonb then raise exception 'FAIL MA13b removed member scopes'; end if;
+  if pg_temp.s18_err('select jc_me_get()') is distinct from 'NOT_MEMBER' then raise exception 'FAIL MA13b a removed member is still one'; end if;   -- RMV: was no scopes
   execute 'reset role';
   if not exists (select 1 from jc_admin_log where community_id = 'testville18' and action = 'member_remove'
                   and (target ->> 'user_id')::uuid = pt and target -> 'module_admin_removed' = '["pets"]'::jsonb) then

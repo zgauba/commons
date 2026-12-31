@@ -1,6 +1,6 @@
 // T5.0b — claim a home, pin it, My Home (household, invites, account), tab bar, hub.
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN } = require("./stub");
+const { stubBackend, ok, raise, session, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN, HOME_V12, HOME_V12_NO_PIN } = require("./stub");
 const { settle } = require("./settle");
 const path = require("path");
 const { adminBackend } = require("./backends");
@@ -120,6 +120,49 @@ test("claim errors: no village chosen (client), HOME_TAKEN (server) → invite a
   await page.locator('[data-type="villa"]').click();
   await page.locator("#go").click();
   await expect(page.locator("#msg")).toHaveText("This home already has residents. Ask one of them for an invite.");
+});
+
+// WFA row 10: "you already belong to a home" can mean the home an admin approved them for while the form was open
+for (const lang of ["en", "ar"]) test(`claim, approved a moment ago (${lang}): that home opens; the account unread → no "leave it first", what was typed stays`, async ({ page }) => {
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  const T = S[lang], hb = homeBackend(MEMBER_NO_HOME);
+  let unread = false;
+  hb.rpc.jc_me_get = (a, ctx) => (!ctx.signedIn ? raise("NOT_SIGNED_IN") : unread ? raise("SOMETHING_ELSE") : ok(hb.st.me));
+  hb.rpc.jc_home_claim_v2 = () => { hb.st.me = MEMBER; return raise("ALREADY_HAS_HOME"); };
+  await stubBackend(page, { rpc: hb.rpc });
+  await signIn(page, /\/commons\/home\/$/);
+  await page.locator('[data-village="ain-al-maha"]').click();
+  await page.locator('[data-type="villa"]').click();
+  await page.locator("#number").fill("99");
+  await page.locator("#cnsHome").check();
+  unread = true;
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveText(T.err_UNKNOWN);
+  await expect(page.locator("#number")).toHaveValue("99");
+  await page.route("**/rest/v1/rpc/jc_me_get", (route) => (route.request().method() === "OPTIONS" ? route.fallback() : route.abort("connectionreset")));
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveText(T.err_NETWORK);
+  await expect(page.locator("#number")).toHaveValue("99");
+  await page.unroute("**/rest/v1/rpc/jc_me_get");
+  unread = false;
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveText(T.invite_joined.replace("{h}", T.home_villa.replace("{n}", "12")));
+  await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true");
+});
+
+test("claim, approved a moment ago for a home that isn't on the map yet: the pin step, not \"You've joined\"", async ({ page }) => {
+  const hb = homeBackend(MEMBER_NO_HOME);
+  hb.rpc.jc_home_claim_v2 = () => { hb.st.me = MEMBER_NO_PIN; return raise("ALREADY_HAS_HOME"); };
+  await stubBackend(page, { rpc: hb.rpc });
+  await signIn(page, /\/commons\/home\/$/);
+  await page.locator('[data-village="ain-al-maha"]').click();
+  await page.locator('[data-type="villa"]').click();
+  await page.locator("#number").fill("99");
+  await page.locator("#cnsHome").check();
+  await page.locator("#go").click();
+  await expect(page.locator("#savePin")).toBeVisible();
+  await expect(page.locator("#sgnStep")).toContainText("Step 3");
+  await expect(page.locator("#msg")).toBeHidden();
 });
 
 test("pin: saving sends the map center; My Home shows it pinned", async ({ page }) => {
@@ -317,12 +360,81 @@ test("invite outcomes: over the cap → pending; dead link → explained", async
   const hb = homeBackend(MEMBER_NO_HOME);
   let n = 0;
   hb.rpc.jc_invite_accept_v2 = () => (++n === 1 ? ok({ status: "pending_approval" }) : raise("BAD_INVITE"));
+  let waits = [];
+  hb.rpc.jc_home_waiting = () => ok(waits);
   await stubBackend(page, { rpc: hb.rpc });
   await signIn(page, /\/commons\/home\/$/);
   await page.goto("home/?invite=TOKEN_abcdefghijklmnop");
   await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#inviteYes").click();
   await expect(page.locator("#msg")).toContainText("a community admin has to approve you");
+
+  // WFA rows 6 to 8: My Home opened again says so, instead of an empty form
+  waits = [{ village: "ain-al-maha", type: "villa", building: null, number: "14" }];
+  await page.goto("home/");
+  const cards = page.locator("[data-waiting]"), other = page.locator("#claimOther");
+  await expect(page.locator("h1")).toHaveText("Your Home");
+  await expect(cards).toHaveCount(1);
+  await expect(cards.locator(".homehead")).toHaveText("Villa 14Ain Al MahaWaiting for approval");
+  await expect(cards.locator(".chip.warn")).toHaveText("Waiting for approval");
+  await expect(cards).toContainText("This home was full when you asked, so a community admin has to approve you. You'll get in once they do.");
+  await expect(page.locator("#view p.help")).toHaveText("If you claim another home, this request ends.");
+  await expect(other).toHaveText("Claim Another Home");
+  await expect(page.locator("#form")).toHaveCount(0);
+  await page.locator("#langBtn").click();
+  await expect(cards.locator(".homehead")).toHaveText("فيلا 14عين المهابانتظار الموافقة");
+  await expect(cards).toContainText("كان هذا المنزل مكتملاً عند طلبك، لذا يلزم أن يوافق مشرف المجتمع على انضمامك. ستدخل فور موافقته.");
+  await expect(page.locator("#view p.help")).toHaveText("إذا سجّلت منزلاً آخر ينتهي هذا الطلب.");
+  await expect(other).toHaveText("سجّل منزلاً آخر");
+  // two homes: a card each, one button; a home from elsewhere in the page's list stays text
+  waits = waits.concat([{ village: "seef-al-jubail", type: "apartment", building: "<i>B2</i>", number: "304" }]);
+  await page.reload();
+  await expect(cards).toHaveCount(2);
+  await expect(cards.nth(1)).toContainText("<i>B2</i>");
+  await expect(other).toHaveCount(1);
+  await expect(page.locator("#view p.help")).toHaveText("إذا سجّلت منزلاً آخر تنتهي طلباتك الحالية.");
+  await page.locator("#langBtn").click();
+  await expect(page.locator("#view p.help")).toHaveText("If you claim another home, your requests end.");
+
+  // the form and back; a changed answer shows when the app comes to the front again
+  const front = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await other.click();
+  await expect(page.locator("#form")).toBeVisible();
+  await expect(page.locator("#sgnStep")).toHaveText(S.en.sgn_step_claim.replace("{n}", "2").replace("{t}", "3"));
+  await page.locator("#jcBackBtn").click();
+  await expect(cards).toHaveCount(2);
+  await expect(page.locator("#jcBackBtn")).toHaveCount(0);
+  waits = waits.slice(0, 1);
+  await front();
+  await expect(cards).toHaveCount(1);
+  waits = [];                                                              // declined
+  await front();
+  await expect(page.locator("#form")).toBeVisible();
+  await expect(page.locator("#jcBackBtn")).toHaveCount(0);
+  waits = [{ village: "ain-al-maha", type: "villa", building: null, number: "12" }];
+  await page.reload();
+  await expect(cards).toHaveCount(1);
+  hb.st.me = MEMBER;                                                       // approved
+  await front();
+  await expect(page.locator("#msg")).toHaveText("You've joined Villa 12.");
+  await expect(page.locator(".members li")).toHaveCount(1);
+
+  hb.st.me = MEMBER_NO_HOME;                                               // claiming another home instead
+  await page.goto("home/");
+  await other.click();
+  await page.locator('[data-village="seef-al-jubail"]').click();
+  await page.locator('[data-type="villa"]').click();
+  await page.locator("#number").fill("31");
+  await page.locator("#cnsHome").check();
+  await page.locator("#go").click();
+  await expect(page.locator("h1")).toHaveText("Pin Your Home");
+  await expect(page.locator("#jcBackBtn")).toHaveCount(0);
+  await page.locator("#savePin").click();
+  await expect(page).toHaveURL(/\/commons\/$/);
+  await page.goto("home/");
+  await expect(page.locator(".homehead b")).toHaveText("Villa 31");
+
+  hb.st.me = MEMBER_NO_HOME;
   await page.goto("home/?invite=TOKEN_zzzzzzzzzzzzzzzz");
   await page.locator("#cnsHome").check();   // CNS: the required home-location box
   await page.locator("#inviteYes").click();
@@ -470,6 +582,73 @@ test("delete account needs DELETE typed; then signs out to the public landing", 
   expect(calls.find((c) => c.name === "jc_account_delete").args).toEqual({ p_confirm: "DELETE" });
   expect(calls.some((c) => c.name === "logout")).toBe(true);
 });
+
+// a second tab of the same browser, where somebody signs in (all tabs share one session)
+const A_ID = "00000000-0000-4000-8000-000000000001", B_ID = "00000000-0000-4000-8000-000000000002";
+const asB = (me) => Object.assign({}, me, { account: Object.assign({}, me.account, { email: "b@example.com" }) });
+async function signInInAnotherTab(page, rpc, email, id) {
+  const tab = await page.context().newPage();
+  await stubBackend(tab, { rpc, auth: { password: () => {
+    const s = session(email);
+    return ok(Object.assign(s, { user: Object.assign(s.user, { id }) }));
+  } } });
+  await tab.goto("account/");
+  expect(await tab.evaluate(async (e) => (await jcDb.auth.signInWithPassword({ email: e, password: "their-own-pw" })).error, email)).toBeNull();
+}
+// the button sends nothing, and the page opens again
+async function sendsNothing(page, calls, button) {
+  await page.evaluate(() => { window.before = true; });
+  await page.locator(button).click();
+  await page.waitForFunction(() => !window.before);   // another page, or this one opened again
+  expect(calls.filter((c) => ["jc_account_delete", "jc_home_leave", "logout"].includes(c.name))).toEqual([]);
+}
+
+// a delete can't be undone, so it is only ever for the person this page was opened for
+test("delete account, and someone else signed in in another tab: nothing is deleted, the page opens again for them", async ({ page }) => {
+  const hb = homeBackend(MEMBER);
+  const { calls } = await stubBackend(page, { rpc: hb.rpc });
+  await signIn(page);
+  await page.goto("home/?tab=account");
+  await expect(page.locator(".who b")).toHaveText("a@example.com");
+  await page.locator("#delConfirm").fill("DELETE");
+  await signInInAnotherTab(page, hb.rpc, "b@example.com", B_ID);
+  hb.st.me = asB(MEMBER);
+  await sendsNothing(page, calls, "#delete");
+  await expect(page.locator(".who b")).toHaveText("b@example.com");
+});
+
+// the page asked again while B was signed in, and shows B; then A signs in again elsewhere: Delete or Leave under B's name must not reach A
+for (const [button, how, start] of [["#delete", "the waiting card, back in front", MEMBER_NO_HOME], ["#delete", "claiming a home", MEMBER_NO_HOME], ["#delete", "saving the name", MEMBER], ["#leave", "saving the name", MEMBER]])
+  test(`${button} on a page that became someone else's (${how}): nothing is sent, the page opens again`, async ({ page }) => {
+    const hb = homeBackend(start), card = how.startsWith("the waiting");
+    hb.rpc.jc_home_waiting = () => ok(card ? [{ village: "ain-al-maha", type: "villa", building: null, number: "14" }] : []);
+    hb.rpc.jc_home_claim_v2 = () => raise("ALREADY_HAS_HOME");
+    const { calls } = await stubBackend(page, { rpc: hb.rpc });
+    await signIn(page, start === MEMBER ? undefined : /\/commons\/home\/$/);
+    await page.goto(start === MEMBER ? "home/?tab=account" : "home/");
+    if (card) await expect(page.locator("[data-waiting]")).toHaveCount(1);
+    else if (start === MEMBER) await page.locator("#dname").fill("Sam");
+    else {
+      await page.locator('[data-village="ain-al-maha"]').click();
+      await page.locator('[data-type="villa"]').click();
+      await page.locator("#number").fill("99");
+      await page.locator("#cnsHome").check();
+    }
+    await signInInAnotherTab(page, hb.rpc, "b@example.com", B_ID);
+    hb.st.me = asB(MEMBER);
+    if (card) await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    else await page.locator(start === MEMBER ? "#saveName" : "#go").click();
+    if (start !== MEMBER) {
+      await expect(page.locator(".homehead b")).toHaveText("Villa 12");
+      await page.locator("#mh-account").click();
+    }
+    await expect(page.locator(".who b")).toHaveText("b@example.com");
+    await signInInAnotherTab(page, hb.rpc, "a@example.com", A_ID);
+    hb.st.me = start;
+    if (button === "#delete") await page.locator("#delConfirm").fill("DELETE");
+    else page.once("dialog", (d) => d.accept());
+    await sendsNothing(page, calls, button);
+  });
 
 // LAD: the server answers LAST_ADMIN to the ordinary word; only the second word deletes
 function lastAdminBackend() {
@@ -622,6 +801,26 @@ test("invite: already in a home → explained", async ({ page }) => {
   await expect(page.locator("#msg")).toHaveText("You already belong to a home. Leave it first in My Home.");
 });
 
+test("who waits for approval is asked only without a home; not readable → the form, no error", async ({ page }) => {
+  const hb = homeBackend(MEMBER);
+  let gone = false;                                                        // the real server's answer for a function it doesn't have
+  hb.rpc.jc_home_waiting = () => (gone ? { status: 404, body: { code: "PGRST202", message: "Could not find the function" } } : raise("SOMETHING_ELSE"));
+  const { calls } = await stubBackend(page, { rpc: hb.rpc });
+  const asked = () => calls.filter((c) => c.name === "jc_home_waiting").length;
+  await signIn(page);
+  await page.goto("home/");
+  await expect(page.locator(".homehead")).toBeVisible();
+  expect(asked()).toBe(0);
+  hb.st.me = MEMBER_NO_HOME;
+  for (gone of [false, true]) {                                            // it fails; the server doesn't have it (yet)
+    const before = asked();
+    await page.goto("home/");
+    await expect(page.locator("#form")).toBeVisible();
+    await expect(page.locator("#msg")).toBeEmpty();
+    expect(asked()).toBe(before + 1);
+  }
+});
+
 test("malformed invite tokens are ignored (no server call, normal My Home)", async ({ page }) => {
   const hb = homeBackend(MEMBER);
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
@@ -770,7 +969,7 @@ test("jcSafeNext admits exactly an event + known tab", async ({ page }) => {
 test("SN-2 name errors in My Home: empty, reserved, too long — in words; copy says required (EN + AR)", async ({ page }) => {
   const hb = homeBackend(MEMBER);
   const set = hb.rpc.jc_display_name_set;
-  hb.rpc.jc_display_name_set = (a) => (a.p_name === "Admin" ? raise("RESERVED_NAME")
+  hb.rpc.jc_display_name_set = (a) => (a.p_name === "Admin" ? raise("RESERVED_NAME") : a.p_name === "Removed" ? raise("NOT_MEMBER")
     : a.p_name === "LongLongName" ? raise("BAD_NAME") : set(a));
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
   await signIn(page);
@@ -788,7 +987,14 @@ test("SN-2 name errors in My Home: empty, reserved, too long — in words; copy 
   await page.locator("#dname").fill("LongLongName");
   await page.locator("#saveName").click();
   await expect(page.locator("#msg")).toHaveText("Names can be up to 40 characters.");
+  const removed = async (text) => {                                        // RMV row 12: removed by an admin while this page was open
+    await page.locator("#dname").fill("Removed");
+    await page.locator("#saveName").click();
+    await expect(page.locator("#msg")).toHaveText(text);
+  };
+  await removed("You're not a member of this community any more. Open Commons again to join.");
   await page.locator("#langBtn").click();
+  await removed("لم تعد عضوًا في هذا المجتمع. افتح كومنز من جديد للانضمام.");
   await expect(page.locator("label:has(#dname)")).toHaveText("اسمك");
   await expect(page.locator(".panel:has(#dname) .help")).toContainText("مطلوب، ليعرف المشرفون والجيران من أنت");
 });

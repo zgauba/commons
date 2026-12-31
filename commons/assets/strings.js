@@ -76,6 +76,7 @@ var JC_STRINGS = {
     acct_signed_in_as: "Signed in as",
     acct_continue: "Continue to Commons",
     acct_sign_out: "Sign Out",
+    acct_delete_link: "Delete my account", acct_delete_help: "This deletes your account for good.",   /* RMV: join screen, signed in */
     acct_sign_out_link: "Sign out",              /* the text link on the join code step (C4); buttons keep acct_sign_out */
     recover_new_link: "Send me a new link",
     acct_no_home: "Next step: claim your home.",
@@ -170,6 +171,11 @@ var JC_STRINGS = {
     invite_no: "Not Now",
     invite_joined: "You've joined {h}.",
     invite_pending: "This home already has 4 members, so a community admin has to approve you. You'll get in once they do.",
+    /* WFA: My Home while an admin still has to approve them */
+    mh_wait_label: "Waiting for approval",
+    mh_wait_text: "This home was full when you asked, so a community admin has to approve you. You'll get in once they do.",
+    mh_wait_ends_1: "If you claim another home, this request ends.", mh_wait_ends: "If you claim another home, your requests end.",
+    mh_wait_btn: "Claim Another Home",
     tab_home: "Commons",
     tab_bar_label: "Main",              /* the bottom bar's name for screen readers (R3c P2) */
     update_ready: "A new version is ready. Tap to refresh.",
@@ -323,6 +329,8 @@ var JC_STRINGS = {
     err_LINK_UNCHECKED: "We couldn't check your reset link just now. Wait a few minutes, then request a new one here and open it in this browser.",
     err_LINK_OTHER_PERSON: "Someone else has signed in here since you opened your reset link, so no password was changed. Request a new link here and open it in this browser.",
     err_SAME_PASSWORD: "That's your current password. Choose a different one.",
+    err_NOT_MEMBER: "You're not a member of this community any more. Open Commons again to join.",
+    err_RUNS_COMMONS: "This person runs Commons. Another admin can't remove them or take away their roles.",
     err_NETWORK: "Couldn't reach Commons. Check your connection and try again.",
     err_UNKNOWN: "Something went wrong. Try again in a moment.",
     sgn_step: "Step {n} of {t}",
@@ -393,6 +401,7 @@ var JC_STRINGS = {
     acct_signed_in_as: "مسجّل الدخول باسم",
     acct_continue: "تابع إلى كومنز",
     acct_sign_out: "سجّل الخروج",
+    acct_delete_link: "احذف حسابي", acct_delete_help: "يُحذف حسابك نهائياً.",
     acct_sign_out_link: "سجّل الخروج",
     recover_new_link: "أرسل لي رابطاً جديداً",
     acct_no_home: "الخطوة التالية: سجّل منزلك.",
@@ -485,6 +494,10 @@ var JC_STRINGS = {
     invite_no: "ليس الآن",
     invite_joined: "انضممت إلى {h}.",
     invite_pending: "في هذا المنزل 4 أعضاء بالفعل، لذا يلزم أن يوافق مشرف المجتمع على انضمامك. ستدخل فور موافقته.",
+    mh_wait_label: "بانتظار الموافقة",
+    mh_wait_text: "كان هذا المنزل مكتملاً عند طلبك، لذا يلزم أن يوافق مشرف المجتمع على انضمامك. ستدخل فور موافقته.",
+    mh_wait_ends_1: "إذا سجّلت منزلاً آخر ينتهي هذا الطلب.", mh_wait_ends: "إذا سجّلت منزلاً آخر تنتهي طلباتك الحالية.",
+    mh_wait_btn: "سجّل منزلاً آخر",
     tab_home: "كومنز",
     tab_bar_label: "القائمة الرئيسية",   /* R3c — DRAFT Arabic, pending review */
     update_ready: "نسخة جديدة من كومنز جاهزة. اضغط للتحديث.",
@@ -637,6 +650,8 @@ var JC_STRINGS = {
     err_LINK_UNCHECKED: "تعذّر التحقق من رابط الاستعادة الآن. انتظر بضع دقائق، ثم اطلب رابطاً جديداً من هنا وافتحه في هذا المتصفح.",
     err_LINK_OTHER_PERSON: "سجّل شخص آخر الدخول هنا بعد أن فتحت رابط الاستعادة، لذلك لم تتغيّر أي كلمة مرور. اطلب رابطاً جديداً من هنا وافتحه في هذا المتصفح.",
     err_SAME_PASSWORD: "هذه كلمة مرورك الحالية. اختر كلمة مرور مختلفة.",
+    err_NOT_MEMBER: "لم تعد عضوًا في هذا المجتمع. افتح كومنز من جديد للانضمام.",
+    err_RUNS_COMMONS: "هذا الشخص يدير كومنز. لا يمكن لمشرف آخر إزالته أو سحب صلاحياته.",
     err_NETWORK: "تعذّر الوصول إلى كومنز. تحقّق من اتصالك وحاول مرة أخرى.",
     err_UNKNOWN: "حدث خطأ ما. حاول مرة أخرى بعد قليل.",
     sgn_step: "الخطوة {n} من {t}",

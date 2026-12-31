@@ -17,6 +17,7 @@
 | P4 | Place reports: the home, the choice, the date and any note | `CMP-plan.md`, "Help and Privacy" | CMP-c |
 | P5 | Notification tracking, if built: what is recorded when one is opened | ROADMAP, notification tracking | NTF follow-up |
 | P6 | Pages in Community Cats → Protocols can show a contact number the programme chose; a coordinator's own number is shown only with that person's agreement, and stays until the page is changed | CC-8 |
+| P7 | What happens when a community admin removes someone: their membership goes at once, with their name, settings, activity days, roles, home, digest choice and any request to join a home; their Marketplace and Borrow items close. Their sign-in (email and password) stays until it hasn't been used for 30 days, with the record of what they agreed to and their phone's registration; nothing is sent to it. They can delete it themselves from the join screen. Feedback, pet sightings and reports they sent stay for their usual time | `RMV-contract.md`, the table under "What changes" | RMV |
 
 **Check first:** is the Mailtrap account's region Global or EU? Read Mailtrap's own privacy policy and terms (the addresses tried on 2026-12-29 answered "not found").
 
@@ -46,6 +47,9 @@
 | H12 | Getting started (create your account, claim your home, pin it) | A bar under "Step 2 of 4" shows how far you are; "My Village Isn't Listed" is underlined text under the villages; a village that isn't ready says when it is coming. Steps and names are unchanged; check each step still names what is on screen | Rebrand stage 3, sign up |
 | H13 | Organizers → Publish and open sign-ups | In Organizer Tools → Events an event's status is now labels: Draft, Coming Soon, Live with Sign-ups open or Sign-ups paused, Ended, Closed. Nothing there is untrue today; check each step still names what is on screen | Rebrand stage 3, Organizer Tools |
 | H14 | Every topic page of a section that is off; Organizers → Community | The Help page of a section that is off keeps its own box ("This section isn't switched on in your community"): give it the new look and words. The section itself now shows what is open and, to community admins, Open Modules: add that to the Modules steps | Rebrand stage 3, section switched off |
+| H15 | Organizers → Households | Remove now takes someone out of Commons, not only out of the home: they lose what members see and any role, and need the join code to come back; the last person's removal also takes the home's pets, bookings and event sign-ups; if they know the code, change it under Codes. Nobody can remove the person who runs Commons or take away their roles | RMV |
+| H16 | My Home → deleting your account; Getting started → join your community | Someone signed in who isn't a member (never finished joining, or was removed) deletes the account with "Delete my account" under Sign out on the join screen. Leaving a home by yourself still doesn't take you out of Commons | RMV |
+| H17 | Joining a home (the invite section, where the ? on this screen leads) | A full home: My Home keeps showing it with "Waiting for approval" until an admin answers; Claim Another Home ends the request | WFA |
 
 Already up to date: the eight notifications of NTF-c (#249).
 
@@ -73,3 +77,4 @@ Compared with the app on 2026-12-31, by reading the code. Every button and tab n
 | N6 | Community Cats | The Protocols tab isn't mentioned: what to do for an injured cat, for example | CC-8c |
 | N7 | The Community | Line 1 says the Map tab "shows every home that has joined". Homes without a pin are only under Homes, so it isn't quite true. Not mentioned: telling a home that you have their parcel (its button is on the map and under Homes). To add once built: Places (CMP-b), and what lines 1 and 2 say where homes are switched off | Comparison, 2026-12-31; PN; CMP |
 
+Checked for RMV and WFA (2026-12-31): no card names Households, the join screen or My Home, so no line here.
