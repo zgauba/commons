@@ -1,5 +1,5 @@
 # NTK: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: proposed 2026-12-30, for Zeeshan to review. Nothing here is applied. Plan: `docs/plans/NTK-contract.md`. S1 can go in now: Zeeshan answered both questions on 2026-12-30. S2 to S5 go with the build, which he has not asked for yet; check their line numbers against `main` then. S2's code is a sketch: the build writes and tests the final lines.
+Status: proposed 2026-12-30, for Zeeshan to review. Only S1 is applied. Plan: `docs/plans/NTK-contract.md`. S1 was applied on 2026-12-31: Zeeshan answered both questions on 2026-12-30. S2 to S5 go with the build, which he has not asked for yet; check their line numbers against `main` then. S2's code is a sketch: the build writes and tests the final lines.
 
 ## S1. `docs/plans/ROADMAP.md`, the NTK entry (lines 64 to 68)
 Replace the text after `("yes add the tracking to the roadmap")` with:

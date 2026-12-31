@@ -20,5 +20,4 @@ Before: `and one call with {icon} (Marketplace)`. After: `Marketplace and Borrow
 ## `docs/plans/ROADMAP.md`
 - With pull request 1: ✓ on "Waiting for You keeps people…" (74), "Deleting an account while waiting…", "A request can wait without a new alert", "Accepting an invite at the instant…", and "Pin `supabase-js`…".
 - With pull request 2: ✓ on "After an approval at the same moment…", "The Cats page keeps…", "Phone numbers in the page editor…", "A test that fails only on a Mac", and the small fix at the end of the stage 3 Progress line. New: Help opened from the iPhone app, done.
-- "Someone removed as a member…" stays open until question 1 is answered.
-- From the notification tracking plan, not part of this lane: `NTK-shared-changes.md` S1 has new text for the NTK entry that "can go in now".
+- Applied 2026-12-31 with the paperwork: Zeeshan's two answers on "Someone removed as a member…" and "Waiting for approval, said again", and the NTK entry's new text (`NTK-shared-changes.md` S1).

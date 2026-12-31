@@ -1,5 +1,8 @@
 # SMF — contract: small fixes
-Status: proposed 2026-12-31, for the check against Zeeshan's words. Nothing built.
+Status: agreed. Intent check PASS on 2026-12-31 for pull requests 1 and 2 (blob fcf8fd99). Rows 20 to 24 aren't built here.
+
+**Re-agreed 2026-12-31 (order only, no Check changed):** the app part (pull request 2, rows 10 to 19) goes first, on `fix/smf-small-fixes` with the paperwork, because Zeeshan ran into the Help fault. It doesn't wait for RB3-j; RB3-j moves onto it. The database part (pull request 1, rows 1 to 9) follows on `fix/smf-join-requests`, branched from it. `20261231130000` and `s95` are reserved for rows 20 to 24.
+
 Lane: `fix/smf-small-fixes`, from `main` at e5a1bc34. Reserved: migration `20261231120000`, SQL slice `s94`.
 
 ## Zeeshan's words
@@ -141,3 +144,5 @@ Functions with a new body in pull request 1: `jc_private.jc_invite_accept_core`,
 ## Questions for Zeeshan
 1. **Should Remove in Households also take someone out of Commons?** Today: Organizer Tools → Households → Remove takes them out of the home only. Example: you remove a tenant who moved away; they can still open Commons and see the map of homes, events and pets, and later the phone numbers on Protocols pages. **Recommended: yes.** They'd need the residents' code to come back, someone who moves within Jubail included. If they know the code, you'd also have to change it to keep them out. Leaving a home by themselves stays as it is.
 2. **Tell someone each time they open My Home that they are still waiting for approval?** Today: said once, then My Home looks as if they never asked. **Recommended: yes, as its own small feature after pull request 1**, with a picture first.
+
+**Answered by Zeeshan 2026-12-31: "1. Yes 2. Yes".** Both become pull requests of their own after the database part: removed members in `RMV-contract.md`, still waiting for approval in `WFA-contract.md`.
