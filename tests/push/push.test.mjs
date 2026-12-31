@@ -195,9 +195,11 @@ const ALARMS = {   // what → [item, EN, AR], after "The digest needs a look: "
   codes: [{}, "codes are stopped, too many came back", "أُوقف إرسال الرموز، فقد تعذّر وصول عدد كبير منها"],
   no_run: [{}, "readers were due this morning and nothing was sent", "كان هناك قراء بانتظار البريد هذا الصباح ولم يُرسل شيء"],
   run: [{}, "a morning's run isn't finished", "لم يكتمل إرسال أحد الصباحات"],
+  twice: [{}, "a morning's email may have gone out twice", "ربما أُرسل بريد أحد الصباحات مرتين"],
   count: [{}, "the lists didn't match, nothing was sent", "لم تتطابق القوائم، ولم يُرسل شيء"],
   ids: [{}, "Resend gave an id we can't read", "أرسل Resend معرّفاً لا يمكننا قراءته"],
   webhook: [{}, "Resend's messages are switched off", "رسائل Resend إلينا متوقفة"],
+  check: [{}, "the daily check with Resend hasn't worked for 3 days", "لم تنجح المراجعة اليومية مع Resend منذ 3 أيام"],
   messages: [{}, "a message from Resend couldn't be recorded", "تعذّر تسجيل رسالة من Resend"],
   stuck: [{}, "a contact couldn't be deleted for 3 days", "تعذّر حذف إحدى جهات الاتصال منذ 3 أيام"],
   code_lost: [{}, "a code couldn't be emailed", "تعذّر إرسال أحد الرموز"],
@@ -213,7 +215,7 @@ const digestSays = (items, en, ar) => {
   if (ar) assert.deepEqual(push.buildPayload(items, "ar"), { title: "كومنز", body: ar, ...HEALTH });
 };
 test("payload: every alarm the database allows has its words, exact, EN and AR; nothing else of the row shows", () => {
-  const sql = readFileSync(new URL("../../supabase/commons/migrations/20261231100000_digb3_codes_alarms.sql", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../../supabase/commons/migrations/20261231110000_digb4_sender.sql", import.meta.url), "utf8");
   const allowed = /jc_digest_alarms_what_check check \(what in \(([^)]+)\)/.exec(sql)[1].match(/[a-z_]+/g);
   assert.deepEqual(Object.keys(ALARMS).sort(), allowed.sort());
   for (const [what, [more, en, ar]] of Object.entries(ALARMS)) {
@@ -246,6 +248,16 @@ test("payload: alarms that the number already covers aren't counted again; two o
   digestSays([digestItem(two[0], { what: "code_lost" }, two[1], { what: "some_future_alarm" })], said + " And 2 more to look at.");
   digestSays([digestItem({ what: "code_account" }, { what: "code_account" })], "The digest needs a look: an account gets no more codes, two came back. And 1 more to look at.");
   digestSays([digestItem({ what: "code_report", n: 1 }, { what: "code_report", n: 1 })], "The digest needs a look: a code was reported as spam, no codes for 24 hours. And 1 more to look at.");
+});
+test("DIG-b4 row 11: the first report's own alarm is one of the '2 spam reports'; what the number doesn't cover still counts", () => {
+  const two = "The digest needs a look: everyone is on hold after 2 spam reports.", report = { what: "report" }, reports = { what: "reports", n: 2, holds: true };
+  digestSays([digestItem(report, reports)], two, `${LOOK[1]}: أُوقف البريد عن الجميع بسبب بلاغات عن بريد مزعج (2).`);
+  digestSays([digestItem(reports, report)], two);
+  digestSays([digestItem(report, reports, { what: "check" })], two + " And 1 more to look at.", `${LOOK[1]}: أُوقف البريد عن الجميع بسبب بلاغات عن بريد مزعج (2). وأمور أخرى للمراجعة: 1.`);
+  digestSays([digestItem(report, report, reports)], two + " And 1 more to look at.");                                                    // an older report, no longer in the number
+  digestSays([digestItem(report, { ...reports, n: 3 }, { ...reports, n: 3 })], "The digest needs a look: everyone is on hold after 3 spam reports.");
+  digestSays([digestItem(report, { ...reports, n: null })], "The digest needs a look: everyone is on hold after spam reports. And 1 more to look at.");
+  digestSays([digestItem(report, { what: "bounces", n: 3, holds: true })], "The digest needs a look: everyone is on hold after 3 emails that came back. And 1 more to look at.");
 });
 test("DIG-b3: an alarm is a notification of its own: a missing pet or a parcel beside it keeps its words, and each row its own outcome", async () => {
   const vapid = await vapidPair(), dev = await devicePair(), got = [], reports = [];

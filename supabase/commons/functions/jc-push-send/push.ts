@@ -115,9 +115,11 @@ const TEXT = {
       code_account: "an account gets no more codes, two came back",
       no_run: "readers were due this morning and nothing was sent",
       run: "a morning's run isn't finished",
+      twice: "a morning's email may have gone out twice",
       count: "the lists didn't match, nothing was sent",
       ids: "Resend gave an id we can't read",
       webhook: "Resend's messages are switched off",
+      check: "the daily check with Resend hasn't worked for 3 days",
       messages: "a message from Resend couldn't be recorded",
       stuck: "a contact couldn't be deleted for 3 days",
       code_lost: "a code couldn't be emailed",
@@ -178,9 +180,11 @@ const TEXT = {
       code_account: "لن يحصل أحد الحسابات على رموز أخرى، فقد تعذّر وصول رمزين",
       no_run: "كان هناك قراء بانتظار البريد هذا الصباح ولم يُرسل شيء",
       run: "لم يكتمل إرسال أحد الصباحات",
+      twice: "ربما أُرسل بريد أحد الصباحات مرتين",
       count: "لم تتطابق القوائم، ولم يُرسل شيء",
       ids: "أرسل Resend معرّفاً لا يمكننا قراءته",
       webhook: "رسائل Resend إلينا متوقفة",
+      check: "لم تنجح المراجعة اليومية مع Resend منذ 3 أيام",
       messages: "تعذّر تسجيل رسالة من Resend",
       stuck: "تعذّر حذف إحدى جهات الاتصال منذ 3 أيام",
       code_lost: "تعذّر إرسال أحد الرموز",
@@ -222,7 +226,10 @@ function digestAlarm(alarms: Alarm[], t: typeof TEXT.en | typeof TEXT.ar): Paylo
   const first = typeof words === "function" ? words(Math.floor(Number(known[0].n) || 0), known[0].holds === true, known[0].why ?? "") : words;
   const body = [t.digest + (first ? ": " + first : "") + "."];
   // a number in the words covers every alarm of that kind; without one, each is something more to look at
-  const more = alarms.length - (Number(known[0]?.n) > 1 ? known.filter((a) => a.what === known[0].what).length : 1);
+  const n = Math.floor(Number(known[0]?.n) || 0), kind = (what: string) => known.filter((a) => a.what === what).length;
+  // DIG-b4: the first spam report has an alarm of its own ("report"); the reports counted in "2 spam reports" include it
+  const covered = n > 1 ? kind(known[0].what) + (known[0].what === "reports" ? Math.min(kind("report"), Math.max(n - kind("reports"), 0)) : 0) : 1;
+  const more = alarms.length - covered;
   if (first && more > 0) body.push(t.digest_more.replace("{n}", String(more)));
   return { title: t.brand, body: body.join(" "), url: "/admin/?open=health", tag: "digest_alarm" };
 }
