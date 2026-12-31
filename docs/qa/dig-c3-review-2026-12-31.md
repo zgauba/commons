@@ -29,7 +29,7 @@ Round 1 on `4a1b3366`, round 2 on `8ba11d69`. After round 2 only the test slice 
 - A read-only query before and after: the digest on in 0 communities, 0 runs, 0 people, one open hold, by hand. No button was pressed on live and nothing was sent.
 
 ## Code review
-First pass, on `9ce69a4b`: 0 critical, 0 high, 3 medium, 5 low. Second, on `33f2f61b`: 0 critical, 0 high, 0 medium, 3 low. It ran no browser suite.
+First pass, on `9ce69a4b`: 0 critical, 0 high, 3 medium, 5 low. Second, on `33f2f61b`: 0 critical, 0 high, 0 medium, 3 low. Third, on `b6dba2d6`: nothing found. It ran no browser suite.
 
 | # | Severity | Finding | What was done |
 |---|---|---|---|
