@@ -115,7 +115,8 @@ begin
   foreach yes in array array[true, false] loop
     begin
       v := pg_temp.s90_do(ca, format('select ''ok'' from public.jc_admin_invite_decide(%L, %L)', i1, yes));
-      if v is distinct from 'ok' or pg_temp.s90_list(ca) <> array['P1@2', 'P2@1']
+      -- SMF (s94): approved, their request for home 2 ends too; declined, it stays
+      if v is distinct from 'ok' or pg_temp.s90_list(ca) <> (case when yes then array['P2@1'] else array['P1@2', 'P2@1'] end)
          or exists (select 1 from jc_home_members where user_id = p1 and home_id = h1) is distinct from yes
          or exists (select 1 from jc_admin_notices where kind = 'over_cap' and resolved_at is null and detail ->> 'invite_id' = i1::text) then
         raise exception 'FAIL J14 decided %: % %', yes, v, pg_temp.s90_list(ca); end if;
@@ -140,7 +141,7 @@ begin
       if yes then   -- approved, moved out, asks again
         delete from jc_home_members where user_id = p1;
         v := pg_temp.s90_accept(p1, pg_temp.s90_link(r1));
-        if v is distinct from 'pending_approval' or pg_temp.s90_list(ca) <> array['P1@1', 'P1@2', 'P2@1'] then
+        if v is distinct from 'pending_approval' or pg_temp.s90_list(ca) <> array['P1@1', 'P2@1'] then
           raise exception 'FAIL J19 approved, left, asks again: % %', v, pg_temp.s90_list(ca); end if;
         k := k + 1;
       end if;
