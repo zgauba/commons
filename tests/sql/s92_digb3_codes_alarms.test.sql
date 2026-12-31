@@ -108,6 +108,8 @@ begin
   perform pg_temp.s92_t('J14 nothing about a code on the screen before asking', (pg_temp.s92_run('authenticated', pg_temp.s92_u(1), 'jc_digest_get()') ? 'code')::text, 'false');
 
   -- ================= row 5: waking the sender =================
+  -- DIG-b4: the daily check would be due here too, and add a call. Its own checks: s93
+  if exists (select 1 from pg_attribute where attrelid = 'public.jc_digest_watch'::regclass and attname = 'checked_at' and not attisdropped) then execute 'update jc_digest_watch set checked_at = now()'; end if;
   perform pg_temp.s92_t('J20 without a key, asking', pg_temp.s92_ask(1), 'sending');
   perform jc_private.digest_minute();
   perform pg_temp.s92_t('J21 makes no call', pg_temp.s92_web()::text, '0');
