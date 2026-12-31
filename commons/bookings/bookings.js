@@ -311,7 +311,7 @@ function drawMap(list){
 
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = jcModHead("bookings", jcModTitle("bookings")) + '<p class="notice" id="bkOff">' + esc(jcT("bk_off")) + '</p>';
+    jcSectionOff("bookings", "bkOff", cfg, state && state.me, paint);
   },
 
   list: function(){

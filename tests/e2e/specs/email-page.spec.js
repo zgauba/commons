@@ -20,12 +20,12 @@ const LINKS = JSON.parse(execFileSync(process.execPath, ["--input-type=module", 
   console.log(JSON.stringify(out));`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
 
 const W = {
-  en: { title: "Commons Emails", stop: "Stop These Emails", weekly: "Get This Weekly Instead",
+  en: { title: "Commons Emails", back: "Back to Commons", stop: "Stop These Emails", weekly: "Get This Weekly Instead",
     done: { stop: "You won't get these emails any more. You can turn them on again in My Home.", weekly: "From now on it comes once a week.",
       en: "Your next one comes in English.", ar: "Your next one comes in Arabic." },
     dead: "This link no longer works. These emails may already be off. If you still get them, write to hello@commons.ae and we'll stop them.",
     failed: "That didn't work. Check your connection and try again." },
-  ar: { title: "رسائل كومنز", stop: "أوقف هذه الرسائل", weekly: "اجعلها أسبوعية",
+  ar: { title: "رسائل كومنز", back: "العودة إلى كومنز", stop: "أوقف هذه الرسائل", weekly: "اجعلها أسبوعية",
     done: { stop: "لن تصلك هذه الرسائل بعد الآن. يمكنك تفعيلها من جديد في منزلي.", weekly: "ستصلك من الآن مرة واحدة في الأسبوع.",
       en: "ستصلك الرسالة القادمة بالإنجليزية.", ar: "ستصلك الرسالة القادمة بالعربية." },
     dead: "هذا الرابط لم يعد يعمل. ربما أُوقفت هذه الرسائل بالفعل. إذا كانت لا تزال تصلك، راسلنا على hello@commons.ae وسنوقفها.",
@@ -80,6 +80,8 @@ for (const [key, links] of Object.entries(LINKS)) {
       await expect(buttons(page)).toHaveText([first, ...rest].map((x) => label[x]));
       expect(await buttons(page).evaluateAll((l) => l.map((b) => b.classList.contains("ghost")))).toEqual([false, ...rest.map(() => true)]);
       await expect(press(page, to)).toHaveAttribute("lang", to);
+      await expect(page.locator("#emHome")).toHaveCount(0);
+      await expect(page.locator(".jcplace .placeico .lk-ring")).toHaveCount(1);
       await page.waitForLoadState("networkidle");
       expect(s.away().map((r) => r.url()), what).toEqual([]);
       expect(await page.evaluate(() => localStorage.getItem("jc_lang"))).toBe(to);
@@ -99,6 +101,7 @@ for (const [key, links] of Object.entries(LINKS)) {
       const says = what === to ? to : lang;                                      // after a change of language: in the new one
       await expect(page.locator("#emDone")).toHaveText(W[says].done[what]);
       await expect(page.locator("#emDone")).toBeFocused();
+      await expect(page.locator("#emHome")).toHaveText(W[says].back);             // RB3-j: the way on, also for a dead link below
       await expect(page.locator("html")).toHaveAttribute("lang", says);
       await expect(buttons(page)).toHaveCount(0);
       expect(s.presses()).toEqual([{ code: CODE, action: what }]);
@@ -197,6 +200,8 @@ for (const lang of ["en", "ar"]) {
       const s = await open(page, "email/" + hash, { app: lang });
       await expect(page.locator("#emDead"), hash).toHaveText(w.dead);
       await expect(page.locator("#emDead a")).toHaveAttribute("href", "mailto:hello@commons.ae");
+      await expect(page.locator("#emHome")).toHaveText(w.back);
+      await expect(page.locator("#emHome")).toHaveAttribute("href", "../");
       await expect(buttons(page)).toHaveCount(0);
       expect(s.away().map((r) => r.url())).toEqual([]);
     }

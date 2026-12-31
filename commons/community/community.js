@@ -335,7 +335,12 @@ var TABS = ["map", "homes", "info"];
 var VIEWS = {
   off: function(){
     jcBack(null);
-    el("view").innerHTML = jcModHead("community", jcModTitle("community")) + '<p class="notice" id="cmOff">' + esc(jcT("cm_off")) + '</p>';
+    jcSectionOff("community", "cmOff", cfg, state && state.me, paint);
+  },
+  fail: function(){                            /* the settings can't be read: not the same as switched off (RB3-j) */
+    jcBack(null);
+    el("view").innerHTML = jcModHead("community", jcModTitle("community")) + jcFailHtml("cmRetry", jcT("blk_fail"));
+    on("cmRetry", jcWaitRetry);
   },
   home: function(){
     jcBack(null);
@@ -394,7 +399,8 @@ jcPageState().then(function(s){
   return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
     cfg = c;
     paint();
-    if (!cfg || !jcModuleOn(cfg, "community")) return show("off");   /* the kill switch: nothing asked of the server */
+    if (!cfg) return show("fail");
+    if (!jcModuleOn(cfg, "community")) return show("off");   /* the kill switch: nothing asked of the server */
     jcHit("community");
     show("home");
     return Promise.all([loadHomes().then(function(){ if (current === "home" && tab !== "info") draw(); }),

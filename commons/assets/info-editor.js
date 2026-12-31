@@ -186,16 +186,16 @@ function ciInput(id, label, val, max, dir, req){
     '<input type="text" id="' + id + '" maxlength="' + max + '" dir="' + dir + '" autocomplete="off"' + (req ? ' aria-required="true"' : '') +
     ' value="' + esc(val) + '"></label>';
 }
-function ciBtnSummary(b){
+function ciBtnSummaryHtml(b){
   var what = jcT("adm_ci_k_" + b.k);
-  if (b.k === "dir") return what + " · " + jcT(b.v ? "adm_ci_pin_set" : "adm_ci_pin_none");
-  return what + (b.v ? " · " + b.v : "");
+  if (b.k === "dir") return esc(what + " · " + jcT(b.v ? "adm_ci_pin_set" : "adm_ci_pin_none"));
+  return esc(what) + (b.v ? ' · <bdi dir="ltr">' + esc(b.v) + '</bdi>' : "");   /* SMF: a number, address or link reads left to right in Arabic too */
 }
 function ciRowHtml(r, i){
   var ed = ci.ed, open = ed.open === i, n = ed.rows.length;
   var head = '<div class="head"><b dir="auto">' + esc(r.name_en || jcT("adm_ci_row_new")) + '</b></div>' +
     (r.line_en ? '<div class="meta" dir="auto">' + esc(r.line_en) + '</div>' : '') +
-    r.btns.filter(Boolean).map(function(b){ return '<div class="meta" dir="auto">' + esc(jcFmt("adm_ci_btn_line", { b: ciBtnSummary(b) })) + '</div>'; }).join("");
+    r.btns.filter(Boolean).map(function(b){ return '<div class="meta" dir="auto">' + esc(jcT("adm_ci_btn_line")).replace("{b}", function(){ return ciBtnSummaryHtml(b); }) + '</div>'; }).join("");
   if (!open) return '<li data-cirow="' + i + '">' + head + '<div class="acts">' +
     '<button class="mini" type="button" data-rowedit="' + i + '">' + esc(jcT("adm_ci_edit")) + '</button>' +
     (i > 0 ? '<button class="mini" type="button" data-rowup="' + i + '">' + esc(jcT("adm_ci_up")) + '</button>' : '') +

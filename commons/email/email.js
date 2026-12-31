@@ -26,7 +26,7 @@ function button(a, i){
 function buttons(){ return Array.prototype.slice.call(document.querySelectorAll("#view [data-do]")); }
 
 function render(){
-  var ar = jcLang() === "ar", b = el("langBtn"), html = "<h1>" + esc(word("title")) + "</h1>";
+  var ar = jcLang() === "ar", b = el("langBtn"), line, body = "";
   document.documentElement.setAttribute("lang", ar ? "ar" : "en");
   document.documentElement.setAttribute("dir", ar ? "rtl" : "ltr");
   document.title = word("title") + " — " + jcT("platform_brand");
@@ -36,15 +36,17 @@ function render(){
   jcLockup(null, null);
   jcFooter("../");
   if (state === "dead") {
-    html += '<p class="notice" id="emDead">' + esc(word("dead")).replace("hello@commons.ae", '<a href="mailto:hello@commons.ae">hello@commons.ae</a>') + "</p>";
+    line = '<p id="emDead">' + esc(word("dead")).replace("hello@commons.ae", '<a href="mailto:hello@commons.ae">hello@commons.ae</a>') + "</p>";
   } else if (/^done_/.test(state)) {
-    html += '<p class="msg ok" id="emDone" tabindex="-1">' + esc(word(state)) + "</p>";
+    line = '<p class="msg ok" id="emDone" tabindex="-1">' + esc(word(state)) + "</p>";
   } else {
     var c = choices();
-    html += '<p class="notice" id="emAsk">' + esc(word("ask_" + c[0])) + "</p>" +
-      (state === "failed" ? '<p class="msg err" id="emFailed">' + esc(word("failed")) + "</p>" : "") + c.map(button).join("");
+    line = '<p id="emAsk">' + esc(word("ask_" + c[0])) + "</p>";
+    body = (state === "failed" ? '<p class="msg err" id="emFailed">' + esc(word("failed")) + "</p>" : "") + c.map(button).join("");
   }
-  el("view").innerHTML = html;
+  /* nothing left to press: the way on */
+  if (!body) body = '<a class="btn ghost wide" id="emHome" href="../">' + esc(jcT("ahs_back_home")) + "</a>";
+  el("view").innerHTML = jcPlaceHtml({ iconHtml: JC_RING, headHtml: "<h1>" + esc(word("title")) + "</h1>", lineHtml: line, bodyHtml: body });
   buttons().forEach(function(x){ x.disabled = state === "busy"; });
 }
 

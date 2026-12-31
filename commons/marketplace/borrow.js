@@ -274,10 +274,10 @@ function wireBorrowMine(){
     var id = b.dataset.id, st = b.dataset.lend, t = cardTitle(id);
     if (st !== "still" && st !== "pause") return;
     mkWrite(b, function(){ return rpc("jc_market_lending_set", { p_id: id, p_state: st }); },
-      function(){ afterMine(jcFmt(st === "still" ? "mk_b_still_done" : "mk_b_paused_done", { t: t })); }, bMineStale);
+      function(){ afterMine(jcFmt(st === "still" ? "mk_b_still_done" : "mk_b_paused_done", { t: t })); }, bMineStale, "borrow");
   });
   each("[data-seen]", function(b){
     var id = b.dataset.seen;
-    mkWrite(b, function(){ return rpc("jc_market_request_seen", { p_loan_id: id }); }, function(){ afterMine(jcT("mk_dismissed")); }, bMineStale);
+    mkWrite(b, function(){ return rpc("jc_market_request_seen", { p_loan_id: id }); }, function(){ afterMine(jcT("mk_dismissed")); }, bMineStale, "borrow");
   });
 }
