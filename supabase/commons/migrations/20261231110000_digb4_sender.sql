@@ -4,17 +4,18 @@
 -- NOTHING HERE CAN SEND: the digest stays off everywhere and on hold; without the key in Vault (not before DIG-b5) jc-email-send isn't even called.
 --
 -- 1. jc_digest_watch: + the lease ("I'm at work", 3 minutes) and the daily check: tried, began, ended, since when it should be running (null = off by design).
---    jc_digest_alarms: + 'check' (it hasn't worked for 3 days) and 'twice' (two Broadcasts at Resend with one name).
+--    jc_digest_alarms: + 'check' (it hasn't worked for 3 days), 'twice' (two Broadcasts at Resend with one name) and 'strangers' (too many unknown contacts, none deleted).
+--    Also there: why the last start was refused, for the pace, and how many strangers were left at Resend.
 -- 2. jc_private.digest_work(): what waits right now, null = nothing. Asked by digest_wake (is a call needed) and jc_digest_work_take (what to do), so the two can't disagree.
 -- 3. service_role only:
 --    jc_digest_work_take() → {"lease", "at", "since", "run": {"id", "stage"}, "delete", "check", "morning"}, only what applies; null = nothing to do, or somebody is at it.
 --    jc_digest_work_done(lease) → false = it wasn't yours any more.
 --    jc_digest_run_open(run) → {"stage", "day", "why": held | off | late | null, "ready": {"en": [contacts], "ar": [...]}, "to_delete": contacts that turned up since the run began and still have to go}
---    jc_digest_alarm('count' | 'webhook' | 'ids' | 'readers' | 'twice'); BAD_ALARM.
+--    jc_digest_alarm('count' | 'webhook' | 'ids' | 'readers' | 'twice' | 'strangers'); BAD_ALARM.
 --    jc_digest_unsubscribed(contacts) → the same for contacts about to be deleted.   jc_digest_strangers(contacts) → how many Commons doesn't know; changes nothing.
---    jc_digest_checked(at, contacts Resend marks as unsubscribed) → how many readers were turned off. "at" is the one jc_digest_work_take gave; BAD_RESULTS = nothing changed.
+--    jc_digest_checked(at, contacts Resend marks as unsubscribed, strangers left there) → how many readers were turned off. "at" is the one jc_digest_work_take gave; BAD_RESULTS = nothing changed.
 -- 4. By hand: select jc_private.digest_check_now();   the daily check runs within a minute (after the server key was changed, or a restore). false = it is off by design.
--- 5. New bodies, same signatures: digest_wake (more reasons), digest_minute (the 'check' alarm), digest_let_in (950), jc_digest_get ("queued" at 950 too), jc_digest_contacts_seen (+ seen_at, a new column of jc_digest_contacts).
+-- 5. New bodies, same signatures: digest_wake (more reasons), digest_minute (the 'check' alarm), digest_let_in (950), jc_digest_get ("queued" at 950 too), jc_digest_refused (+ refused_why), jc_digest_contacts_seen (+ seen_at, a new column of jc_digest_contacts).
 -- Grants: service_role +7, anon and authenticated unchanged. No new job. Rollback: tests/sql/rollback/20261231110000_digb4_sender.down.sql
 
 set local lock_timeout = '5s';
@@ -27,6 +28,8 @@ alter table public.jc_digest_watch
   add column check_tried_at timestamptz,
   add column checked_at     timestamptz,       -- the last one that got to its end: when it began
   add column check_done_at  timestamptz,       -- and when it ended
+  add column strangers_left int not null default 0,   -- contacts at Resend it didn't know and didn't dare to delete: then it stays on, whatever is switched off
+  add column refused_why    text,              -- why Resend refused the last start, null = it didn't
   add constraint jc_digest_watch_lease check ((lease is null) = (lease_until is null));
 
 -- when Resend's full list last showed a contact that is to be deleted. Not waiting_since: the 3 days of 'stuck' count from that
@@ -35,7 +38,7 @@ alter table public.jc_digest_contacts add column seen_at timestamptz;
 alter table public.jc_digest_alarms drop constraint jc_digest_alarms_what_check;
 alter table public.jc_digest_alarms add constraint jc_digest_alarms_what_check check (what in ('by_hand', 'report', 'reports', 'bounces', 'refused', 'stuck', 'run', 'messages',
                                                              'no_run', 'codes', 'code_report', 'code_account', 'codes_full', 'code_lost', 'count', 'webhook', 'ids', 'readers',
-                                                             'check', 'twice'));
+                                                             'check', 'twice', 'strangers'));
 
 -- ---------- 2. what waits ----------
 create function jc_private.digest_places() returns int
@@ -45,7 +48,8 @@ as $$ select 950 $$;
 -- with nobody to write to and nothing at Resend that Commons knows of, the check would only delete what it doesn't know
 create function jc_private.digest_check_on() returns boolean
 language sql stable security definer set search_path = public, pg_temp
-as $$ select exists (select 1 from jc_communities where digest_on) or exists (select 1 from jc_digest_contacts); $$;
+as $$ select exists (select 1 from jc_communities where digest_on) or exists (select 1 from jc_digest_contacts)
+       or exists (select 1 from jc_digest_watch where strangers_left > 0); $$;
 
 create function jc_private.digest_work() returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp
@@ -86,7 +90,7 @@ begin
   if w.lease_until > now() then return null; end if;
   v := jc_private.digest_work();
   if v is null then return null; end if;
-  update jc_digest_watch set lease = gen_random_uuid(), lease_until = now() + interval '3 minutes',
+  update jc_digest_watch set lease = gen_random_uuid(), lease_until = now() + interval '3 minutes', refused_why = null,      -- refused again, and it is back
                              check_tried_at = case when v ? 'check' then now() else check_tried_at end where one returning * into w;
   return v || jsonb_strip_nulls(jsonb_build_object('lease', w.lease, 'at', now(), 'since', w.checked_at));
 end;
@@ -115,7 +119,7 @@ create function public.jc_digest_alarm(p_what text) returns void
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
-  if p_what is null or p_what not in ('count', 'webhook', 'ids', 'readers', 'twice') then raise exception 'BAD_ALARM'; end if;
+  if p_what is null or p_what not in ('count', 'webhook', 'ids', 'readers', 'twice', 'strangers') then raise exception 'BAD_ALARM'; end if;
   perform jc_private.digest_alarm(p_what, case p_what when 'readers' then now() - interval '30 days'
                                                       when 'twice' then coalesce((select check_done_at from jc_digest_watch), '-infinity')   -- a check that broke off and is repeated doesn't say it again
                                                       else now() - interval '24 hours' end);
@@ -152,14 +156,14 @@ create function public.jc_digest_strangers(p_ids text[]) returns int
 language sql stable security definer set search_path = public, pg_temp
 as $$ select count(distinct x)::int from unnest(p_ids) x where not exists (select 1 from jc_digest_contacts where contact_id = x) $$;
 
-create function public.jc_digest_checked(p_at timestamptz, p_unsubscribed text[]) returns int
+create function public.jc_digest_checked(p_at timestamptz, p_unsubscribed text[], p_left int) returns int
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 declare n int;
 begin
-  if p_at is null or p_at > now() or p_at < now() - interval '10 minutes' then raise exception 'BAD_RESULTS'; end if;
+  if p_at is null or p_at > now() or p_at < now() - interval '10 minutes' or p_left is null or p_left < 0 then raise exception 'BAD_RESULTS'; end if;
   n := jc_private.digest_unsubscribe(p_unsubscribed, p_at);                    -- made before the list was read
-  update jc_digest_watch set checked_at = p_at, check_done_at = now() where one;
+  update jc_digest_watch set checked_at = p_at, check_done_at = now(), strangers_left = p_left where one;
   return n;
 end;
 $$;
@@ -184,10 +188,8 @@ begin
                     and coalesce(code_ask_due, code_ask_at) > now() - interval '10 minutes') then
     -- DIG-b4: or something else to do, and nobody at it. Codes don't wait for the lease
     if exists (select 1 from jc_digest_watch where lease_until > now()) then return; end if;
-    -- refused, and that hold isn't lifted: once an hour. Not for too many contacts: deleting is the cure
-    if exists (select 1 from jc_digest_watch where woke_at > now() - interval '1 hour')
-       and exists (select 1 from jc_digest_alarms h join jc_digest_alarms a on a.id >= h.id and a.what = 'refused' and a.why is distinct from 'limit'
-                    where h.holds and h.lifted_at is null) then return; end if;
+    -- the last start was refused, and the hold isn't lifted: once an hour. Not for too many contacts: deleting is the cure
+    if jc_private.digest_held() and exists (select 1 from jc_digest_watch where refused_why <> 'limit' and woke_at > now() - interval '1 hour') then return; end if;
     if jc_private.digest_work() is null then return; end if;
   end if;
   -- called a moment ago: that call takes this wish too, or the next minute's does
@@ -216,6 +218,19 @@ begin
   begin perform jc_private.digest_wake();                                      -- nor may one in here undo the two above
   exception when others then raise warning 'digest_minute: calling the sender, error %', sqlstate;
   end;
+end;
+$$;
+
+-- DIG-b3's, and: the last reason decides how soon the next call comes. The alarm keeps the first
+create or replace function public.jc_digest_refused(p_why text) returns void
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare v_why text := case when p_why in ('key', 'limit', 'domain', 'closed') then p_why else 'unknown' end;
+begin
+  perform jc_private.digest_hold('refused');                                 -- a hold, or one alarm for the hold that is open
+  update jc_digest_alarms set why = v_why
+   where id = (select max(id) from jc_digest_alarms where what = 'refused') and coalesce(why, 'unknown') = 'unknown';
+  update jc_digest_watch set refused_why = v_why where one;
 end;
 $$;
 
@@ -288,7 +303,7 @@ $$;
 
 revoke execute on function jc_private.digest_places(), jc_private.digest_check_on(), jc_private.digest_work(), jc_private.digest_check_now(), jc_private.digest_unsubscribe(text[], timestamptz),
   public.jc_digest_unsubscribed(text[]), public.jc_digest_strangers(text[]),
-  public.jc_digest_work_take(), public.jc_digest_work_done(uuid), public.jc_digest_run_open(bigint), public.jc_digest_alarm(text), public.jc_digest_checked(timestamptz, text[])
+  public.jc_digest_work_take(), public.jc_digest_work_done(uuid), public.jc_digest_run_open(bigint), public.jc_digest_alarm(text), public.jc_digest_checked(timestamptz, text[], int)
 from public, anon, authenticated, service_role;
 grant execute on function public.jc_digest_work_take(), public.jc_digest_work_done(uuid), public.jc_digest_run_open(bigint), public.jc_digest_alarm(text),
-  public.jc_digest_checked(timestamptz, text[]), public.jc_digest_unsubscribed(text[]), public.jc_digest_strangers(text[]) to service_role;
+  public.jc_digest_checked(timestamptz, text[], int), public.jc_digest_unsubscribed(text[]), public.jc_digest_strangers(text[]) to service_role;

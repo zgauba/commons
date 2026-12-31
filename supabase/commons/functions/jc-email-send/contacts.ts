@@ -92,14 +92,15 @@ export async function work(deps: Deps, key: string, start: number): Promise<Reco
     const good = contacts.filter((c) => typeof c.id === "string" && ID.test(c.id)), ids = [...new Set(good.map((c) => c.id as string))];
     const strange = Number(await ask("the comparison", "jc_digest_strangers", { p_ids: ids }));
     // another account's key, somebody else's contacts in ours, or a restored backup: a person has to look
-    if (!(strange <= Math.max(STRANGERS, ids.length - strange))) { did.left = strange; await alarm("count"); }
+    let left = 0;
+    if (!(strange <= Math.max(STRANGERS, ids.length - strange))) { did.left = left = strange; await alarm("strangers"); }
     else did.strangers = Number(await ask("the comparison", "jc_digest_contacts_seen", { p_ids: ids })) || 0;
     if (good.length < contacts.length) await alarm("ids");
     if (contacts.length >= READERS) await alarm("readers");
     if (!hooks.some((h) => h.endpoint === HOOK && h.status === "enabled" && Array.isArray(h.events) && EVENTS.every((e) => (h.events as unknown[]).includes(e)))) await alarm("webhook");
     if (twice(sends, w.since)) await alarm("twice");
     // last: only this says that the check got to its end
-    did.unsubscribed = Number(await ask("the comparison", "jc_digest_checked", { p_at: w.at, p_unsubscribed: good.filter((c) => c.unsubscribed === true).map((c) => c.id) })) || 0;
+    did.unsubscribed = Number(await ask("the comparison", "jc_digest_checked", { p_at: w.at, p_unsubscribed: good.filter((c) => c.unsubscribed === true).map((c) => c.id), p_left: left })) || 0;
   }
 
   if (!inTime()) return did;                                           // the codes took it all: leave the lease, and the check, to the next start

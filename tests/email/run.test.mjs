@@ -34,7 +34,7 @@ function world({ contacts = [], hooks = [hook()], sends = [], known = contacts.m
     jc_digest_strangers: ({ p_ids }) => p_ids.filter((i) => !D.known.has(i)).length, jc_digest_unsubscribed: ({ p_ids }) => { D.marked.push(...p_ids); return 1; },
     jc_digest_contacts_seen: ({ p_ids }) => { const n = p_ids.filter((i) => !D.known.has(i)); for (const i of n) { D.known.add(i); D.unwanted.add(i); } return n.length; },
     jc_digest_alarm: ({ p_what }) => { D.alarms.push(p_what); return null; }, jc_digest_refused: ({ p_why }) => { D.refused.push(p_why); return null; },
-    jc_digest_checked: ({ p_at, p_unsubscribed }) => { D.check = false; D.since = p_at; D.off = p_unsubscribed; return p_unsubscribed.length; },
+    jc_digest_checked: ({ p_at, p_unsubscribed, p_left }) => { D.check = false; D.left = p_left; D.since = p_at; D.off = p_unsubscribed; return p_unsubscribed.length; },
   };
   const page = (rows, q) => { const n = Number(q.get("limit")), i = q.has("after") ? rows.findIndex((r) => r.id === q.get("after")) + 1 : 0; return json(200, { object: "list", has_more: i + n < rows.length, data: rows.slice(i, i + n) }); };
   const resend = (method, url, init) => {
@@ -130,7 +130,7 @@ test("row 5: an unsubscribe pressed at Resend is passed on before the contact is
 test("row 7: far more strangers than Commons knows: none is deleted and the owner is told; a few lost ones are cleaned up", async () => {
   for (const [n, known, brake] of [[20, 0, false], [21, 0, true], [50, 25, false], [51, 25, true], [250, 125, false], [3, 1, false]]) {
     const contacts = many(n), w = world({ contacts: [...contacts.slice(0, -1), contact(n, { unsubscribed: true })], known: contacts.slice(n - known).map((c) => c.id), check: true }), r = await w.start();
-    assert.deepEqual([w.db.alarms, w.db.unwanted.size, r.calls.some(([fn]) => fn === "jc_digest_contacts_seen"), w.db.check, w.db.off, r.said], [brake ? ["count"] : [], brake ? 0 : n - known, !brake, false, ["c-" + n], []], `${n}, ${known} known`);
+    assert.deepEqual([w.db.alarms, w.db.unwanted.size, r.calls.some(([fn]) => fn === "jc_digest_contacts_seen"), w.db.check, w.db.left, w.db.off, r.said], [brake ? ["strangers"] : [], brake ? 0 : n - known, !brake, false, brake ? n - known : 0, ["c-" + n], []], `${n}, ${known} known`);
     assert.equal(r.answer.work[brake ? "left" : "strangers"], n - known);
   }
 });

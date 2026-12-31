@@ -93,12 +93,22 @@ begin
 end;
 $$;
 
-drop function public.jc_digest_unsubscribed(text[]), public.jc_digest_strangers(text[]), public.jc_digest_work_take(), public.jc_digest_work_done(uuid), public.jc_digest_run_open(bigint), public.jc_digest_alarm(text), public.jc_digest_checked(timestamptz, text[]),
+create or replace function public.jc_digest_refused(p_why text) returns void
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+begin
+  perform jc_private.digest_hold('refused');                                 -- a hold, or one alarm for the hold that is open
+  update jc_digest_alarms set why = case when p_why in ('key', 'limit', 'domain', 'closed') then p_why else 'unknown' end
+   where id = (select max(id) from jc_digest_alarms where what = 'refused') and coalesce(why, 'unknown') = 'unknown';
+end;
+$$;
+
+drop function public.jc_digest_unsubscribed(text[]), public.jc_digest_strangers(text[]), public.jc_digest_work_take(), public.jc_digest_work_done(uuid), public.jc_digest_run_open(bigint), public.jc_digest_alarm(text), public.jc_digest_checked(timestamptz, text[], int),
   jc_private.digest_check_now(), jc_private.digest_work(), jc_private.digest_check_on(), jc_private.digest_places(), jc_private.digest_unsubscribe(text[], timestamptz);
 
-delete from public.jc_digest_alarms where what in ('check', 'twice');
+delete from public.jc_digest_alarms where what in ('check', 'twice', 'strangers');
 alter table public.jc_digest_alarms drop constraint jc_digest_alarms_what_check;
 alter table public.jc_digest_alarms add constraint jc_digest_alarms_what_check check (what in ('by_hand', 'report', 'reports', 'bounces', 'refused', 'stuck', 'run', 'messages',
                                                              'no_run', 'codes', 'code_report', 'code_account', 'codes_full', 'code_lost', 'count', 'webhook', 'ids', 'readers'));
-alter table public.jc_digest_watch drop constraint jc_digest_watch_lease, drop column lease, drop column lease_until, drop column check_since, drop column check_tried_at, drop column checked_at, drop column check_done_at;
+alter table public.jc_digest_watch drop constraint jc_digest_watch_lease, drop column lease, drop column lease_until, drop column check_since, drop column check_tried_at, drop column checked_at, drop column check_done_at, drop column strangers_left, drop column refused_why;
 alter table public.jc_digest_contacts drop column seen_at;
