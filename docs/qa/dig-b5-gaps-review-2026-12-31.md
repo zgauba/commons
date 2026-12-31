@@ -1,6 +1,6 @@
 # DIG-b5, part 1 review: closing the two gaps before Send
 
-Contract: `docs/plans/DIG-b5-gaps-contract.md`, blob `8189a335`, unchanged since its first commit. Tier: data. Built 2026-12-31. **Not live, nothing sent, no key, Resend's service never called.** Three reviews of `2117a533` approve it; what they found is dealt with below, "The three reviews".
+Contract: `docs/plans/DIG-b5-gaps-contract.md`, blob `8189a335`, unchanged since its first commit. Tier: data. Built 2026-12-31. **Live since 2026-12-31 and off: nothing sent, no key, Resend's service never called.** Three reviews of `2117a533` approve it; what they found is dealt with below, "The three reviews".
 
 ## Agreement
 - **Intent check:** first ASK, on one question: a community is switched off while its emails are already going out, and another one shares that send. Then PASS for the same blob (2026-12-31 08:22 UTC).
@@ -19,7 +19,7 @@ Contract: `docs/plans/DIG-b5-gaps-contract.md`, blob `8189a335`, unchanged since
 | 7 | Pass | `push.test.mjs`, 26 of 26 |
 | 8 | Pass for what can be shown without a key | `DIG-b5-gaps-go-live.md`, "The day of the key"; `failures.test.mjs` "b5 row 8". The look itself is on the day of the key |
 | 9 | Pass. Reviews: 0 critical, 0 high; the 58 lines read, 0 findings | `REHEARSAL PASS`; undo identical; old program with the new database: it ignores the new answer (nothing else in the answer changed); new program without the function: "no answer, or a database without the function", nothing sent |
-| 10 | Open | Live, by the coordinator |
+| 10 | Pass | "Live", below |
 
 ## Builder's own checks
 | What | Result |
@@ -93,6 +93,15 @@ The database's part changed only in comments, so it wasn't read again.
 | Finding | Disposition |
 |---|---|
 | Low, code: emptying waits for the list of Broadcasts even when no list of ours is left (`run.ts:321`). If that one Resend call fails for a whole day, the next morning's digest is missed | **Deferred** to b5 part 2, before residents: read the segments first, and ask for the drafts to be gone only if there is a list to drop. Nobody wrong gets an email |
+
+## Live, 2026-12-31 (row 10)
+| Step | Result |
+|---|---|
+| Before | `compare_live.sh --without` this migration: `COMPARISON PASS`, 2473 items the same, 26 known differences, 0 unexplained. 0 communities on, held `by_hand`, 0 readers, 0 contacts, no key, 0 runs, 0 untold alarms, 20 jobs, 110 migrations. `postgres` may lock rows of `auth.users`: yes |
+| Migration `20261231150000` | Applied in one transaction with its history row. `compare_live.sh`: `COMPARISON PASS`, 2474 the same, 26 known, 0 unexplained |
+| `jc-push-send` version 10, `jc-email-send` version 4 | Deployed 09:12:23 and 09:12:27 UTC, `verify_jwt` off, downloaded again: the same as the repo, 2 and 7 files. Both answer 403 `forbidden` to a call without the number |
+| Ten minutes, 09:12:28 to 09:23:22 UTC | 11 starts of the job `jc-email-send`, 0 not succeeded; 0 failed runs of any job; `called_last` empty, so 0 web calls |
+| After | Every count as before, 111 migrations. Supabase's security advisors: the same 5 kinds of notice, none about the new function |
 
 ## What stays
 - **`jc_digest_run_last` locks rows of `auth.users`** (`for key share`), so that a deletion that has only just begun is waited for. An ordinary sign-in isn't held up by it; deleting an account waits for it, for milliseconds.
