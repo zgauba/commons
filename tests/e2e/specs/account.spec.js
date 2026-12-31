@@ -4,6 +4,7 @@ const { oneQ } = require("./hlf-x");
 const { stubBackend, ok, raise, session, fakeJwt, MEMBER_NO_HOME, MEMBER, CONFIG } = require("./stub");
 const { looks, LIGHT, DARK } = require("./theme-pick");
 const { settle } = require("./settle");
+const mco = require("./mco-backend");
 
 const joined = { member: false };
 // jc_me_get answers NOT_MEMBER until jc_join_v2 succeeds — the real server's behaviour.
@@ -1159,4 +1160,68 @@ test("LGT-e: the phone changes to light with the sign-in form half typed: the pa
   await expect.poll(() => looks(page)).toEqual(LIGHT);
   await expect(page.locator("#email")).toHaveValue("a@example.com");
   await expect(page.locator("#password")).toHaveValue("half-typed");
+});
+
+// ---------- MCO (docs/plans/MCO-contract.md) ----------
+// a1: the sign-in a page from before the update stored is the one the new page uses, and a resident stores nothing new
+test("MCO a1: signed in before the update → still signed in after it; Account as before; nothing new is stored", async ({ page }) => {
+  const { calls } = await stubBackend(page);
+  await page.goto("manifest.webmanifest");
+  const before = await page.evaluate(([k, s]) => {
+    localStorage.clear();                                    // the stub's "seen" marks: set again by the next page
+    localStorage.setItem(k, s);
+    localStorage.setItem("jc_community", "jubail");
+    return s;
+  }, [AUTH_KEY, JSON.stringify(session("a@example.com"))]);
+  await page.goto("home/?tab=account");
+  await expect(page.locator(".signline .who b")).toHaveText("a@example.com");
+  await expect(page.locator(".signline button")).toHaveText(["Sign Out"]);
+  await expect(page.locator("#mhPanel > *")).toHaveCount(3);                    // who you are, your name, Leaving
+  await expect(page.locator(".lk-place")).toHaveText("Jubail Island");
+  await page.goto("");
+  await expect(page.locator("#hub")).toBeVisible();
+  await page.goto("account/");
+  await expect(page.locator(".panel button")).toHaveText(["Sign Out"]);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("jc_active_day"))).toBeTruthy();
+  await settle(page);
+  const kept = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => !/^jc_intro_/.test(k)).map((k) => [k, localStorage.getItem(k)])));
+  expect(kept[AUTH_KEY]).toBe(before);
+  expect(Object.keys(kept).sort()).toEqual(["jc_active_day", "jc_community", "jc_lang", "jc_name", "jc_place", AUTH_KEY].sort());
+  expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual(["jc_seen"]);
+  expect(calls.filter((c) => c.kind === "auth")).toEqual([]);                   // no new sign-in, no renewal
+});
+
+// a13: the reset link finishes for the sign-in that asked for it, whoever else is signed in here
+for (const from of ["Add a community", "after signing out of one"]) test(`MCO a13: a reset asked for in the second community (${from}), opened while the first is in use: only its password changes`, async ({ page, context }) => {
+  const w = mco.world({ resetFor: mco.JUB });
+  await mco.use(page, w);
+  await mco.signInAs(page, mco.E2E);
+  if (from === "Add a community") { await page.goto("home/?tab=account"); await page.locator("#mcoAdd-jubail").click(); }
+  else {
+    await mco.addSecond(page);
+    await page.goto("home/?tab=account");
+    await page.locator("#signOut").click();
+    await expect(page.locator("#mcoLeft")).toBeVisible();
+  }
+  await page.locator("#toForgot").click();
+  await page.locator("#email").fill(mco.JUB);
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveText(ON_ITS_WAY.en);
+  const first = await page.evaluate((k) => localStorage.getItem(k), AUTH_KEY);
+
+  const using = await mco.tab(context, w);                                      // the first community, in use
+  await using.goto("account/");
+  if (from !== "Add a community") await using.locator("#mcoOpen").click();      // signed out of one: a new tab asks first
+  await using.goto(""); await mco.atHome(using); await mco.place(using, "e2e");
+  const link = await mco.tab(context, w);
+  await link.goto("account/?code=reset-code-1");
+  await expect(link.locator("h1")).toHaveText("Choose a New Password");
+  expect(await mco.signIns(link)).toEqual({ original: mco.E2E });               // not stored before the server confirmed it
+  await link.locator("#password").fill("brand-new-pw");
+  await link.locator("#go").click();
+  await mco.atHome(link); await mco.place(link, "jubail");
+  expect(w.newPassword).toEqual({ [mco.JUB]: "brand-new-pw" });
+  expect(await mco.signIns(link)).toEqual({ original: mco.E2E, jubail: mco.JUB });
+  expect(await link.evaluate((k) => localStorage.getItem(k), AUTH_KEY)).toBe(first);
+  await using.reload(); await mco.atHome(using); await mco.place(using, "e2e");
 });
