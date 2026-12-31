@@ -22,19 +22,23 @@ Proof: `grep -rnw` for the four keys in `commons` and `tests` finds only these l
 |---|---|
 | Status | **Shared** (`jcPlaceHtml(o)` and `jcSectionOffHtml(key, cfg, me)` in `assets/blocks.js`, `.jcplace` in `app.css`, words in `strings/off.js`; RB3-j) |
 | Markup | Centred: an 88 px circle with the section's icon in the muted colour (or the Commons ring, always green), `h1`, one sentence, then `ul.setrows` links and full-width buttons |
-| Variants / states | Section off: rows for the sections that are open, Back to Commons; a community admin also gets Open Modules · Commons Emails: its own buttons · `404.html`: the same classes written by hand, because it allows no scripts |
+| Variants / states | Section off: rows for the sections that are open, Back to Commons; a community admin also gets Open Modules · Commons Emails: its own buttons · `404.html`: the same classes written by hand, because it loads only `theme.js` |
 | Accessibility | Icon and ring `aria-hidden`; one `h1`; `#view` is `aria-live`, so a change is read out |
 | Use / Don't | When the whole page has nothing else to show. An empty list uses "Empty screen"; a failed load uses "Page wait". Never a link to a section that is off, never "off" when the settings couldn't be read |
 | Reference | `docs/qa/rb3-j/` |
 
 **§9 "Screens to match", new row:** `| A page with nothing to show but a way on | A section that is off | qa/rb3-j/1-section-off.jpg |`
 
+**"Light and dark":**
+- Line 52, before: "(`404.html` repeats the few it needs)". After: "(`404.html` repeats the few it needs, used only when `theme.js` doesn't run)".
+
 ## `docs/plans/ROADMAP.md`, RBR stage 3, "Progress" (line 937)
 Before: `next: j section switched off, page not found.`
 After: `✓ j section switched off, page not found, Commons Emails (#<PR>, RB3-j-contract.md): stage 3 is complete.`
 
 ## `docs/architecture.md`
-- Line 152, `404.html`, add at the end: `Static, no scripts; holds its own copy of the ring and wordmark, checked against nav.js by theme-colours.spec.js (RB3-j).`
+- Line 147, light and dark: "the 28 pages that allow scripts" becomes "every page"; "`404.html` follows the phone with its own few styles" becomes "`404.html` has its own few light styles for when the script doesn't run".
+- Line 152, `404.html`, add at the end: `Static; its only script is theme.js, for the Light or Dark pick, and without it the page follows the phone; holds its own copy of the ring and wordmark, checked against nav.js by theme-colours.spec.js (RB3-j).`
 - Line 43, Events, add: `With Events off, the page shows the shared off screen and asks the server nothing (RB3-j).`
 
 ## `docs/plans/LAUNCH-legal-help.md`, Help table, next free number
