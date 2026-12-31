@@ -20,6 +20,7 @@ const NOT_LABELS = new Set([
   "tpl_sub",                                                        // the template picker's intro line
   "tpl_haq_al_laila",                                               // a proper name: "al" is part of it
   "adm_ev_filter", "adm_ev_search",                                 // share the adm_ev_ chip prefix: the row's name + search placeholder
+  "mco_out_one_link", "mco_out_both_link",                          // text links on the account page, sentence case like "Sign out" beside them (acct_sign_out_link)
 ]);
 
 function enStrings() {

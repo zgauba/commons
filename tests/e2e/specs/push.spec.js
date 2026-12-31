@@ -6,6 +6,8 @@ const { stubBackend, MEMBER, MEMBER_NO_HOME } = require("./stub");
 const { signIn, adminBackend, courtsBackend, petsBackend, petId } = require("./backends");
 const { pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2, ORDER, openGroups } = require("./push-backend");
 const { marketBackend, mkId } = require("./market-backend");
+const mco = require("./mco-backend");
+const { settle } = require("./settle");
 
 const keyBytes = (b64) => Array.from(Buffer.from(b64, "base64url"));
 
@@ -394,6 +396,95 @@ test("Sign Out with no subscription on this device: no push call", async ({ page
   await page.locator("#signOut").click();
   await expect.poll(() => calls.some((c) => c.name === "logout")).toBe(true);
   expect(named(calls, "jc_push_unsubscribe")).toHaveLength(0);
+});
+
+// ---------- MCO a10: with two communities signed in, this device's notifications belong to one ----------
+const moves = (w) => w.sent.filter((r) => /^jc_push_(un)?subscribe$/.test(r.name || "")).map((r) => [r.name.replace("jc_push_", ""), r.who]);
+async function twoCommunities(page, holder) {
+  const w = mco.world({ pushOn: true });
+  await fakePush(page, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+  await mco.both(page, w);
+  w.push.endpoints = holder ? { [EP1]: holder } : {};
+  await page.goto("home/?tab=account");
+  return w;
+}
+const goIn = async (page, c, path) => { await page.goto("home/?community=" + c + "&tab=" + path); await mco.place(page, c); };
+
+for (const lang of ["en", "ar"]) test(`MCO a10: opening the other community never moves them, the screen says whose they are, a tap on Turn On moves them (${lang})`, async ({ page }) => {
+  await page.addInitScript((l) => localStorage.setItem("jc_lang", l), lang);
+  const w = mco.world({ pushOn: true }), i = lang === "ar" ? 1 : 0, names = (c) => mco.NAMES[c][i];
+  await fakePush(page, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+  await mco.use(page, w);
+  await page.goto("account/"); await mco.form(page, mco.E2E); await mco.atHome(page);
+  w.push.endpoints = { [EP1]: mco.E2E };
+  await page.goto("home/?tab=account"); await page.locator("#mcoAdd-jubail").click();
+  await mco.form(page, mco.JUB); await mco.atHome(page);
+  await settle(page);
+  const from = w.sent.length, said = page.locator("#pushState");
+  const open = async (c) => { await page.goto("home/?community=" + c + "&tab=app#notifications"); await page.reload(); };
+  await open("jubail");
+  await expect(said).toHaveText({ en: `This device gets the notifications of ${names("e2e")}. Turn them on here and it gets the ones of ${names("jubail")} instead.`,
+    ar: `تصل إلى هذا الجهاز إشعارات ${names("e2e")}. فعّلها هنا لتصله إشعارات ${names("jubail")} بدلاً منها.` }[lang]);
+  for (const t of ["household", "account"]) await page.goto("home/?tab=" + t);
+  await settle(page);
+  w.sent.splice(0, from);
+  expect(moves(w)).toEqual([]);
+  expect(w.push.endpoints).toEqual({ [EP1]: mco.E2E });
+
+  await open("jubail");
+  await page.locator("#pushOn").click();
+  await expect(said).toHaveText({ en: "On for this device.", ar: "مفعّلة على هذا الجهاز." }[lang]);
+  expect(moves(w)).toEqual([["subscribe", mco.JUB]]);
+  expect(w.push.endpoints).toEqual({ [EP1]: mco.JUB });
+  w.sent.length = 0;
+  await open("e2e");
+  await expect(said).toContainText(names("jubail"));
+  await settle(page);
+  expect(moves(w)).toEqual([]);
+});
+
+test("MCO a10: signing out of the community that doesn't have them leaves them on; of the one that has them, ends them", async ({ page }) => {
+  const w = await twoCommunities(page, mco.E2E);                       // this page: Jubail
+  w.sent.length = 0;
+  await page.locator("#signOut").click();
+  await expect(page.locator("#mcoLeft")).toBeVisible();
+  expect(moves(w)).toEqual([]);
+  expect(w.push.endpoints).toEqual({ [EP1]: mco.E2E });
+  expect(await unsubCount(page)).toBe(0);
+
+  await mco.form(page, mco.JUB);
+  await mco.atHome(page);
+  await goIn(page, "e2e", "account");
+  await settle(page);
+  w.sent.length = 0;
+  await page.locator("#signOut").click();
+  await expect(page.locator("#mcoLeft")).toBeVisible();
+  expect(moves(w)).toEqual([["unsubscribe", mco.E2E]]);
+  expect(w.push.endpoints).toEqual({});
+  expect(await unsubCount(page)).toBe(1);
+});
+
+for (const holder of [mco.E2E, mco.JUB]) test(`MCO a10: Sign Out of Both ends them, whichever community has them (${holder === mco.E2E ? "the other one" : "this one"})`, async ({ page }) => {
+  const w = await twoCommunities(page, holder);
+  await page.locator("#signOutAll").click();
+  await expect(page.locator("#picker")).toBeVisible();
+  expect(w.push.endpoints).toEqual({});
+  expect(moves(w)).toContainEqual(["unsubscribe", holder]);
+  expect(await unsubCount(page)).toBe(1);
+});
+
+for (const [name, act] of [
+  ["deleting the account that has them", async (page) => { await page.locator("#delConfirm").fill("DELETE"); await page.locator("#delete").click(); }],
+  ["signing out with the server out of reach, when it never said who has them", async (page, w) => { w.down = true; await page.locator("#signOut").click(); }],
+]) test(`MCO a10: ${name} ends them on this device`, async ({ page }) => {
+  const w = await twoCommunities(page, mco.JUB);                       // this page: Jubail
+  await expect(page.locator("#signOut")).toBeVisible();
+  await settle(page);
+  await page.evaluate(() => { const r = JSON.parse(localStorage.getItem("jc_mco")); delete r.push; localStorage.setItem("jc_mco", JSON.stringify(r)); });
+  await act(page, w);
+  await expect(page.locator("#mcoLeft")).toBeVisible();
+  expect(await unsubCount(page)).toBe(1);
+  expect(await mco.signIns(page)).toEqual({ original: mco.E2E });
 });
 
 // ---------- WP-c: Send Me a Test (docs/plans/WP-c-contract.md row 12) ----------

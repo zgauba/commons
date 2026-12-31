@@ -13,6 +13,22 @@ Object.assign(JC_STRINGS.en, {
     mha_pick_dark: "Dark",
     mha_pick_phone: "Match Phone",
     mha_theme_help: "Match Phone changes when your phone does. Your choice is saved on this device.",
+    /* === MCO (My communities, a super admin only) additions === */
+    mco_title: "My communities",
+    mco_here: "You're here",
+    mco_switch: "Switch to this community",
+    mco_add: "Add a community",
+    mco_add_help: "Sign in with the account you have there. You stay signed in to {c}.",
+    mco_left: "You're signed out of {c}. This device is still signed in to {o}.",
+    mco_open: "Open {c}",
+    mco_out_one: "Sign Out of {c}",
+    mco_out_both: "Sign Out of Both",
+    mco_out_one_link: "Sign out of {c}",
+    mco_out_both_link: "Sign out of both",
+    mco_push_other: "This device gets the notifications of {c}. Turn them on here and it gets the ones of {d} instead.",
+    err_MCO_ELSEWHERE: "That account isn't in this community, so nothing was added. Sign in with the account you have there.",
+    err_MCO_NOT_SUPER: "That account doesn't run Commons, so nothing was added.",
+    /* === end MCO === */
     mh_lives: "Who Lives Here", mh_leaving: "Leaving", mh_delete_label: "Type DELETE to confirm"
 });
 Object.assign(JC_STRINGS.ar, {
@@ -28,5 +44,21 @@ Object.assign(JC_STRINGS.ar, {
     mha_pick_dark: "داكن",
     mha_pick_phone: "حسب الهاتف",
     mha_theme_help: "«حسب الهاتف» يتغير مع تغيّر مظهر هاتفك. يُحفظ اختيارك على هذا الجهاز.",
+    /* === MCO additions === */
+    mco_title: "مجتمعاتي",
+    mco_here: "أنت هنا",
+    mco_switch: "انتقل إلى هذا المجتمع",
+    mco_add: "أضف مجتمعاً",
+    mco_add_help: "سجّل الدخول بحسابك هناك. تبقى مسجّل الدخول في {c}.",
+    mco_left: "سجّلت الخروج من {c}. هذا الجهاز لا يزال مسجّل الدخول في {o}.",
+    mco_open: "افتح {c}",
+    mco_out_one: "سجّل الخروج من {c}",
+    mco_out_both: "سجّل الخروج من الاثنين",
+    mco_out_one_link: "سجّل الخروج من {c}",
+    mco_out_both_link: "سجّل الخروج من الاثنين",
+    mco_push_other: "تصل إلى هذا الجهاز إشعارات {c}. فعّلها هنا لتصله إشعارات {d} بدلاً منها.",
+    err_MCO_ELSEWHERE: "هذا الحساب ليس في هذا المجتمع، لذا لم يُضف شيء. سجّل الدخول بحسابك هناك.",
+    err_MCO_NOT_SUPER: "هذا الحساب لا يدير كومنز، لذا لم يُضف شيء.",
+    /* === end MCO === */
     mh_lives: "من يسكن هنا", mh_leaving: "المغادرة", mh_delete_label: "اكتب DELETE للتأكيد"
 });
