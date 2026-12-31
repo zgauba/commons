@@ -77,6 +77,24 @@ tests/sql/rehearse.sh --before tests/sql/probes/<name>_before.sql --after tests/
 - `--around <test file>` runs one test file between the two (see `foreign_feedback.sql`).
 - `--residents` gives the real communities a made-up resident each before the tests. Use it when the shared fixtures change.
 
+## After live was restored from a backup: the digest first
+
+A backup brings back readers who have turned the digest off since. Nothing may go out before that is put right. In this order:
+
+1. **Hold everyone**, before anything else: `select jc_private.digest_hold('by_hand');`
+2. **Take Resend's key out**, so that nothing is called: `delete from vault.secrets where name = 'jc_resend_digest_key';`. Codes stop as well, which is right. (Resend shows a key only once, so step 5 needs a new one.)
+3. **Make the two triggers on `auth.users` again.** They sit on Supabase's own table, so a restore of our tables alone leaves them out. Without them a deleted account or a changed address isn't noticed.
+   ```sql
+   select tgname from pg_trigger where tgrelid = 'auth.users'::regclass and tgname in ('jc_users_offboard', 'jc_users_digest_moved');   -- two rows, or:
+   ```
+   The missing one: its `create trigger` from `20261104000000_s4_pets.sql` or `20261229130000_diga1_digest_settings.sql`. Then `tests/sql/compare_live.sh` must end in `COMPARISON PASS`.
+4. **Compare with Resend's unsubscribed readers.** In Resend's dashboard, Audience: everyone marked "Unsubscribed" there must be off in Commons. Also the people who told us so since the backup was made.
+5. **Put a new key in and compare at once**, still held. Zeeshan makes the key at Resend and deletes the old one there; it goes into Vault under the same name. Then `select jc_private.digest_check_now();`. Within a few minutes `select checked_at from jc_digest_watch;` is a moment ago. This turns off whoever is unsubscribed at Resend and puts contacts Commons doesn't know on the list to delete.
+   It doesn't notice somebody who turned off **in Commons** since the backup: their contact is gone at Resend, and nothing there says why. So step 4's second sentence matters, and whoever has no contact at Resend any more is asked, not written to.
+6. **Only then lift the hold**, with Zeeshan's yes: `select jc_private.digest_resume();`
+
+**After a change of the server key** (`service_role`), or of Resend's key: `select jc_private.digest_check_now();`. The full list is then compared within a minute, not the next day.
+
 ## When something fails
 
 - **Rehearsal:** the message names the part, the file and the check. Fix the cause and run it again.

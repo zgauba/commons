@@ -1,0 +1,127 @@
+# DIG-b4: going live, in this order
+
+Contract: `docs/plans/DIG-b4-contract.md`. This is **b4a**, rows 25 and 26. b4b (the morning's run, row 27) adds its own part here later.
+**Nothing here sends an email, or a notification to anyone. The digest stays off in every community, the hold set by hand stays, nobody is a reader, and no key goes into Vault.** So the new program isn't even called. Zeeshan has nothing to do, except in one case in step 1.
+
+| # | Step | Closes |
+|---|---|---|
+| 1 | Check that live is as expected; stop if an untold alarm is waiting | rows 25, 26, before |
+| 2 | `jc-push-send` version 9, `verify_jwt` off | it must know `check` and `twice` before the database can write them |
+| 3 | Migration | |
+| 4 | `jc-email-send` version 2, `verify_jwt` off | the old one works with the new database: it only sends codes |
+| 5 | Refusals, live compared again, one canary run | row 25 |
+| 6 | Both functions read back; ten quiet minutes | row 26 |
+| 7 | The next ordinary notification reads "sent" | row 26 |
+| 8 | The lines of `DIG-b4-shared-changes.md`, then the merge | |
+
+All commands run from the checkout of this branch, rebased on `main`. No other live apply at the same time: SMF (`20261231120000`) goes before or after, not in between. The coordinator does every step.
+
+```bash
+M=$PWD/supabase/commons/migrations/20261231110000_digb4_sender.sql
+F=https://qrpxfssdeeuzmsmlbtbu.supabase.co/functions/v1
+live() { (cd /Users/zeegauba/code/commons && grep -qx qrpxfssdeeuzmsmlbtbu supabase/.temp/project-ref \
+  && env -u SUPABASE_PROJECT_ID -u SUPABASE_WORKDIR supabase db query --linked "$1"); }
+counts() { live "select (select count(*) from jc_communities where digest_on) communities_on, (select string_agg(what, ' ') from jc_digest_alarms where holds and lifted_at is null) held_by,
+  (select count(*) from jc_digest_prefs) readers, (select count(*) from jc_digest_contacts) contacts, (select count(*) from vault.secrets where name = 'jc_resend_digest_key') b5_key,
+  (select count(*) from jc_digest_runs) runs, (select count(*) from jc_digest_alarms where told_at is null) untold, (select count(*) from cron.job where active) jobs,
+  (select count(*) from supabase_migrations.schema_migrations) migrations, (select woke_at from jc_digest_watch) called_last"; }
+```
+
+## 1. Before
+```bash
+tests/sql/compare_live.sh --without $M     # must end in COMPARISON PASS
+counts                                     # keep the line
+```
+**The five that matter:** 0 communities on, held by `by_hand`, 0 readers, 0 contacts, key 0. Also 0 runs, 20 jobs, 106 migrations, `called_last` empty. **Any of the five is different: stop.**
+
+**`untold` is more than 0: stop here.** The first look after step 2 would tell the owner with the new words, which is fine, but Zeeshan should hear it from us first. Tell them what the alarm says, then ask: mark it as read (**recommended**: `live "select jc_private.digest_alarms_read()"`), or let it come.
+
+## 2. `jc-push-send`
+With the Supabase connector, `deploy_edge_function`, project `qrpxfssdeeuzmsmlbtbu`, `entrypoint_path: index.ts`, **`verify_jwt: false`**. Note the time.
+
+| Name | Files, from `supabase/commons/functions/<name>/` |
+|---|---|
+| `jc-push-send` | `index.ts` (unchanged), `push.ts` |
+
+```bash
+curl -sS -w ' %{http_code}\n' -X POST $F/jc-push-send      # {"error":"forbidden"} 403
+```
+A 401 means `verify_jwt` is on. A 500 or 503 means it doesn't start: put the old one back at once ("Going back"), because missing-pet alerts depend on it.
+
+## 3. Migration
+`docs/rehearsals.md`, step 3.
+```bash
+F2=$(mktemp) && tests/sql/build_apply.sh "$M" > "$F2" && (cd /Users/zeegauba/code/commons \
+  && grep -qx qrpxfssdeeuzmsmlbtbu supabase/.temp/project-ref \
+  && env -u SUPABASE_PROJECT_ID -u SUPABASE_WORKDIR supabase db query --linked -f "$F2")
+live "select version, name from supabase_migrations.schema_migrations where version = '20261231110000'"
+```
+
+## 4. `jc-email-send`
+| Name | Files |
+|---|---|
+| `jc-email-send` | `index.ts`, `codes.ts`, `code-email.ts`, `digest.ts`, **`resend.ts`, `contacts.ts`** (the last two are new) |
+
+```bash
+curl -sS -w ' %{http_code}\n' -X POST $F/jc-email-send     # {"error":"forbidden"} 403. 500 or 503: a file is missing
+```
+
+## 5. After
+```bash
+tests/sql/compare_live.sh                  # COMPARISON PASS
+counts                                     # as in step 1, but 107 migrations. Read it twice, a few minutes apart
+gh workflow run commons-canary.yml && gh run list --workflow commons-canary.yml -L 1     # green
+```
+Then Supabase's advisors: no new kind of warning.
+
+## 6. Read back, and ten quiet minutes
+`list_edge_functions`: both ACTIVE, `verify_jwt` false. `get_edge_function`: each file the same text as on the branch. Ten minutes after step 4:
+```bash
+live "select (select count(*) from cron.job_run_details d join cron.job j using (jobid) where j.jobname = 'jc-email-send' and d.start_time > now() - interval '10 minutes') runs,
+  (select count(*) from cron.job_run_details d join cron.job j using (jobid) where j.jobname = 'jc-email-send' and d.start_time > now() - interval '10 minutes' and d.status <> 'succeeded') failed,
+  (select woke_at from jc_digest_watch) called_last, (select lease from jc_digest_watch) lease, (select check_since from jc_digest_watch) check_since,
+  (select count(*) from jc_digest_alarms where what in ('check', 'twice')) new_alarms, (select count(*) from jc_push_queue where kind = 'digest_alarm') told"
+```
+Expected: 9 to 11 runs, 0 failed, `called_last`, `lease` and `check_since` empty, 0 new alarms, 0 told. **`called_last` empty is the proof of 0 web calls:** the only function that calls writes that time first.
+
+## 7. The next ordinary notification
+Nothing extra is sent for this, and nobody is asked for anything.
+```bash
+live "select kind, sent_at, error from jc_push_queue where sent_at > '⟨time of step 2⟩' order by sent_at desc limit 5"     # error is empty = sent
+```
+If none has come by the time everything else is done, the merge doesn't wait: step 2 has shown that the function starts, and `tests/push/` runs the same file. The check then stays open in the review until the first one is seen.
+
+## Later, by hand
+| When | One line |
+|---|---|
+| The server key was changed, a backup was restored, or somebody worked at Resend by hand: compare the lists now, not tomorrow | `select jc_private.digest_check_now();` `true` = it runs within a minute, if the key is in Vault; `false` = the daily check is off by design (no community on, no contacts) |
+| Did it work? | `select checked_at, check_tried_at, lease_until from jc_digest_watch;` `checked_at` is a moment ago. `check_tried_at` later than it = it broke off, and is tried again after an hour |
+
+## Going back
+**The old code** is that of `main` before this slice was merged: commit `e5a1bc34`. Not "main": after the merge that is the new code. If `main` has moved before the merge, check that `git diff --stat e5a1bc34 <last commit before the merge> -- supabase/commons/functions/jc-email-send supabase/commons/functions/jc-push-send` is empty.
+```bash
+OLD=$(mktemp -d) && for f in jc-push-send/index.ts jc-push-send/push.ts jc-email-send/index.ts jc-email-send/codes.ts jc-email-send/code-email.ts jc-email-send/digest.ts; do
+  mkdir -p "$OLD/${f%/*}" && git show e5a1bc34:supabase/commons/functions/$f > "$OLD/$f"; done; ls -l "$OLD"/*
+```
+**Fastest, from b5 on:** take the key out of Vault. From the next minute nothing is called: `live "delete from vault.secrets where name = 'jc_resend_digest_key'"`.
+
+**Only the push sender is at fault:** deploy it from `$OLD`. The old one would say "There's an update on Commons." for `check` and `twice` and nothing else is lost. Neither can come up while the digest is off.
+
+**Everything,** in this order:
+1. Is a run open (`counts`: `runs`)? Hold first, let it empty. In b4a there can be none.
+2. Deploy `jc-email-send` from `$OLD` (four files, `verify_jwt: false`).
+3. The undo, in one transaction with its history row:
+   ```bash
+   U=$(mktemp) && { echo "begin;" && cat tests/sql/rollback/20261231110000_digb4_sender.down.sql \
+     && echo "delete from supabase_migrations.schema_migrations where version = '20261231110000';" && echo "commit;"; } > "$U" &&
+   (cd /Users/zeegauba/code/commons && grep -qx qrpxfssdeeuzmsmlbtbu supabase/.temp/project-ref \
+     && env -u SUPABASE_PROJECT_ID -u SUPABASE_WORKDIR supabase db query --linked -f "$U")
+   ```
+4. Deploy `jc-push-send` from `$OLD` (two files, `verify_jwt: false`).
+5. If merged: revert the pull request.
+
+## For b4b, found while building b4a
+- `jc_digest_run_open` gives `why` = `late` after 12:00. **During sending that isn't a reason to stop:** only `held` and `off` are.
+- `to_delete` counts what turned up since the run began. A stranger only turns up when the full list is read (`jc_digest_contacts_seen`), so the run reads that list itself before it asks. The daily check never runs while a run is open.
+- A contact's deletion must be reported (`jc_digest_contacts_done`) before a new contact for the same person is saved: Resend may give it the old id again.
+- **K6 begins in b5, before the first real digest:** its first reading (Resend's daily count) is taken just before that email, the second just after. Without the first there is nothing to compare.
