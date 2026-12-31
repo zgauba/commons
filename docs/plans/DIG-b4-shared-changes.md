@@ -2,10 +2,10 @@
 
 **Listed 2026-12-31, nothing applied.** Line numbers are those of `main` at `e5a1bc34`; go by the words if they have moved. ⟨…⟩ is filled in from the build and the live steps. Everything adds words or replaces the words shown; nothing else on those lines changes. Function names are the contract's and may still change.
 
-## 1. With b4a's code, because the rehearsal needs them
+## 1. With b4a's code, because the rehearsal needs them (agreed with the coordinator 2026-12-31)
 | File | Before | After |
 |---|---|---|
-| `tests/sql/copy/run.sh`, line 23 | `MIN_CHECKS=8987` | `MIN_CHECKS=⟨the rehearsal's number⟩`. If another lane has raised it too: the number of the rehearsal after the merge |
+| `tests/sql/copy/run.sh`, line 23 | `MIN_CHECKS=8987` | `MIN_CHECKS=⟨the rehearsal's number⟩`. SMF (`20261231120000`, `s94`) raises it too: whoever merges second takes the number of a new rehearsal |
 | `tests/sql/s85_diga1_digest_settings.test.sql`, D03 | `… 'public.jc_digest_code_ask()') is not null then 26 else 0 end)` | The same, plus `case when to_regprocedure('public.jc_digest_work_take()') is not null then ⟨number⟩ else 0 end`, and "DIG-b4's ⟨number⟩" in the message |
 | The same file, D28 | `'jc_digest_code_take', 'jc_digest_code_done') then 'server'` | `'jc_digest_code_take', 'jc_digest_code_done', 'jc_digest_work_take', 'jc_digest_work_done', 'jc_digest_run_open', 'jc_digest_alarm', 'jc_digest_checked') then 'server'` |
 | `tests/sql/s92_digb3_codes_alarms.test.sql`, preparation, before the first count of web calls | (nothing) | One line that marks the daily check as just done, only if its column exists. Otherwise the check would be due in the test communities and add a call to J23 to J29, J78 and J80. No check changes its expected value |
@@ -17,7 +17,7 @@
 > **Closeout DIG-b4a, ⟨date⟩, only what its live apply re-read**: **⟨107⟩ migrations = ⟨107⟩ files**, live = the copy (⟨n⟩ items, ⟨n⟩ known differences, 0 unexplained), SQL suite **⟨n⟩ checks** on the copy, service_role +⟨5⟩, signed in and anon unchanged, **20 cron jobs**. Before:
 
 **Line 54, migrations.** Put in front of "**106 migrations applied = 106 files**", which becomes "**Before it, 106 = 106**":
-> **⟨107⟩ migrations applied = ⟨107⟩ files** (⟨date⟩: + `20261231110000 digb4_sender` (DIG-b4a), server key only: `jc_digest_work_take()`, `jc_digest_work_done(uuid)`, `jc_digest_run_open(bigint)`, `jc_digest_alarm(text)`, `jc_digest_checked(⟨types⟩)`; new columns on `jc_digest_watch` (lease, daily check); one more kind of alarm, `check`; new bodies for `jc_private.digest_wake`, `digest_minute`, `digest_let_in`; undo in `tests/sql/rollback/`).
+> **⟨107⟩ migrations applied = ⟨107⟩ files** (⟨date⟩: + `20261231110000 digb4_sender` (DIG-b4a), server key only: `jc_digest_work_take()`, `jc_digest_work_done(uuid)`, `jc_digest_run_open(bigint)`, `jc_digest_alarm(text)`, `jc_digest_checked(⟨types⟩)`; new columns on `jc_digest_watch` (lease, daily check); two more kinds of alarm, `check` and `twice`; new bodies for `jc_private.digest_wake`, `digest_minute`, `digest_let_in`; undo in `tests/sql/rollback/`).
 
 **Line 121, jobs.**
 - Before: `(calls the function only when a code is waiting and the key is in Vault)`
@@ -25,16 +25,15 @@
 
 **Line 122, `jc-push-send`.**
 - Before: `version 8, ACTIVE, deployed and re-read 2026-12-30: + the owner's digest alarms (DIG-b3)`
-- After: `version ⟨9⟩, ACTIVE, deployed and re-read ⟨date⟩: + the alarm for the daily check (DIG-b4a); before, + the owner's digest alarms (DIG-b3)`
+- After: `version ⟨9⟩, ACTIVE, deployed and re-read ⟨date⟩: + two alarms, for the daily check and for a double send (DIG-b4a); before, + the owner's digest alarms (DIG-b3)`
 
 **Line 126, `jc-email-send`.** The line from "emails the 6-digit" on:
 - After b4a: `emails the 6-digit digest code (DIG-b3), deletes contacts at Resend and compares its list with ours once a day (DIG-b4a); the morning's run comes with DIG-b4b. One start at a time, by a lease of 3 minutes in the database. Same nonce gate as jc-push-send (job email_send). Reads Resend's key through jc_digest_key(); **until DIG-b5 there is no key in Vault, so nothing calls it and it can send nothing.** Logs no code, address or key.` Version ⟨2⟩, ⟨date⟩.
 - After b4b: `and the morning's run comes with DIG-b4b` becomes `and does the morning's run (DIG-b4b): lists, hand-over, last check, one send per language, emptying`. Version ⟨3⟩, ⟨date⟩.
-- If Zeeshan wants the key in b4: the bold sentence becomes `the key has been in Vault since ⟨date⟩; no digest goes out while the digest is off and on hold`.
 
 **Lines 169 and 170, tests.** `runs the 24 push sender tests` → ⟨n⟩ · `runs the 57 digest email tests` → ⟨n⟩ (again after b4b)
 
-**Line 184, Vault.** Only once the key is there: add `jc_resend_digest_key` (full access, read only by `jc-email-send`).
+**Line 184, Vault.** Only once the key is there (b5): add `jc_resend_digest_key` (full access, read only by `jc-email-send`).
 
 ## 3. `docs/plans/ROADMAP.md`
 **Line 880, DIG-b's slices.**
