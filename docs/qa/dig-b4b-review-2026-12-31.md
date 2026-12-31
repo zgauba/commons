@@ -1,11 +1,11 @@
 # DIG-b4b review: the morning's run
 
-Contract: `docs/plans/DIG-b4-contract.md`, rows 14 to 24, 27 and 29 (row 10 again, for the run). Its text is the one the intent check passed (blob `9bf5b6bc`), unchanged by the build. Tier: data. Built 2026-12-31. **Not live, nothing sent, no key, no email to anyone. No migration.** Code and security reviews: not done yet.
+Contract: `docs/plans/DIG-b4-contract.md`, rows 14 to 24, 27 and 29 (row 10 again, for the run). Its text is the one the intent check passed (blob `9bf5b6bc`), unchanged by the build. Tier: data. Built 2026-12-31. **Not live, nothing sent, no key, no email to anyone. No migration.** Two independent reviews: 0 critical, 1 high, corrected the same day; see "The two reviews", which counts where an older section differs.
 
 ## Builder's own checks
 | What | Result |
 |---|---|
-| `tests/email/` | 92 of 92 (70 before b4b) |
+| `tests/email/` | 92 of 92 (70 before b4b); **102 of 102 after the reviews** |
 | `tests/push/` | 26 of 26, unchanged |
 | Type check, strict (`run.ts`, `contacts.ts`, `codes.ts`) | No errors |
 | `.claude/verify.sh` | Green |
@@ -75,10 +75,65 @@ Each alone, in a copy of the code; all of `tests/email/` run each time; the unto
 - **The switch `MARKS` in `run.ts`** (coordinator): `false` = the run mark is neither written nor read back, and nothing is passed over. When to use it: `DIG-b4-go-live.md`, "For b5: with K4".
 
 ## For the reviewers to look at
-- **A start that breaks off after the last check's yes and before Send:** that morning is recorded as failed for everyone, nobody gets an email, and no alarm says so. Only the counts show it. Safe, but quiet.
+- **A start that breaks off after the last check's yes and before Send:** that morning is recorded as failed for everyone, nobody gets an email, and no alarm says so. Only the counts show it. Safe, but quiet. *Since the reviews the alarm `count` says so (M-b).*
 - **A list that can't be deleted when nobody was handed over:** the run finishes, and step 3 of the next run deletes the list. It holds no text.
 - **An old contact found at a reader's address that can't be deleted:** that reader fails that morning, and the contact stays for the daily check.
-- **Readers not reached for lack of time** in a slow start are reported as failed, not tried again that day.
+- **Readers not reached for lack of time** in a slow start are reported as failed, not tried again that day. *Since the reviews ten of them at most.*
+
+## The two reviews
+2026-12-31, two independent reviews of `5b0ec9ce`: **0 critical, 1 high, 4 medium, 2 low, and two points to write down.** Each was checked against the code first. No migration, no database function changed, no cell of the contract touched. New tests: `tests/email/failures.test.mjs` (10), and row 20 in `morning.test.mjs`.
+
+| # | Finding | Right? | Now | Proof (fails on the old code) |
+|---|---|---|---|---|
+| **H1** High | Reports that keep failing: contacts pile up that Commons doesn't know, more than 20 trip the strangers limit, and the run stays in emptying for good | Yes. Played on the old code: 60 readers, 200 starts, still `emptying`, 60 contacts with text left, alarm `strangers` | Ten at a time, ten times a start, the time looked at before each. A failed report ends the hand-over of that start. **Over several starts:** a start that goes on with a run first counts the contacts at Resend that Commons doesn't know, if any was made in the last four hours. Those and answers lost in this start together: with fewer than ten to spare below 20, nobody else is handed over, those who are ready get theirs, and `count` is raised. So the run always finds and deletes its own | `H1`: one report fails, all fail, several bad starts, starts that die there, every answer of `POST /contacts` lost: 20 unknown at most, always `done`. On the real database too, below |
+| **M-a** Medium | `jc_digest_run_give` is asked again after a lost answer, and drops a batch silently | Yes | Asked once. The loss can't be undone without a migration, because the database gives nobody twice; it is **ten readers instead of fifty**. The start ends and the next one goes on. They hear the day after, Weekly readers on their second try | `M-a`: 50 readers, 40 emails; every answer lost for a whole start: 40. `H1, M-a`: one fault at each of the calls of a morning with 25 readers, three ways: at least 15 emails, or the alarm |
+| **M-b** Medium | A whole morning can fail without an alarm | Yes, all four ways | `count` when a language with ready readers ends "failed" without a hold or switch-off, and when the last check says no by `late` or `nobody` although somebody was handed over or still waiting | `M-b`, nine ways to lose a morning, with 8 and with 130 readers: one alarm each. `M-b: no alarm`: quiet mornings, holds, switch-offs, readers who turned it off or unsubscribed. That one passes on the old code, which never raised it; planted faults show that it bites |
+| **M-c** Medium | Any other status is cancelled and called unknown, and the text is wiped, perhaps while still sending | Yes. A refused cancel counted as done, after an hour also for `queued` | The result is "unknown" only if Resend confirms the cancel. Refused or unanswered: asked again each minute, the text stays. **After five hours,** counted from the making of the run's lists (at least two hours after Send), given up: "unknown", alarm, cleared. `scheduled` is deleted like a draft, which Resend allows, and is "failed": it never went | `M-c`: a state nobody documents that can't be cancelled; a cancel answered 422, 500 or not at all, under a hold and after an hour; two with one name; the limit, a minute before and after. Row 20 |
+| **M-d** Medium | A run that can't advance leaves text at Resend without limit and blocks deletions | Yes | A list of Broadcasts that can't be read: the same five hours. Can't the run's lists be read either, there is no date to count from: then 36 hours after midnight UTC of the run's day, which is 16:00 the next day in Abu Dhabi. Lists that can't be read no longer stop contacts being cleared; the run stays open for the lists. Deletions run although emptying broke off, except after a refusal. The key taken out in the middle: `DIG-b4-go-live.md` | `M-d`, two tests |
+| **L1** Low | Lists compared with duplicates: one named twice hides one missing | Yes | Compared as sets | `Low: a list on which one is named twice` |
+| **L2** Low | An old, unsubscribed contact found by address is made anew as subscribed | **Partly.** For a reader for whom Commons knows no contact this is what row 16's Check demands ("there and unsubscribed: the old one is deleted and a new one made"), and rightly: they confirmed with a code since, and Commons has made none since, so the mark is older than their yes. Skipping them would need a change to that cell | **Changed where row 16 says nothing:** Commons knew one, it is gone, and another is there unsubscribed. The mark may be newer than their yes: passed on, left alone, no email that morning. **Not changed for "none known".** Once the daily check has deleted the marked one, the reader is written to again, as nothing in Commons says otherwise | `Low: Commons knew a contact`; row 16 unchanged |
+
+**Resend's states of a Broadcast,** read 2026-12-31: `draft`, `scheduled`, `queued`, `sent`, `canceled` ([manage Broadcasts](https://resend.com/docs/dashboard/broadcasts/manage-broadcasts)). **There is no "sending":** being sent is `queued`. Only `queued` and `scheduled` can be cancelled; a cancelled `scheduled` one becomes a draft again, a `queued` one stops for those not yet sent to ([cancel](https://resend.com/docs/api-reference/broadcasts/cancel-broadcast)). Only drafts and scheduled ones can be deleted. Lists and contacts carry `created_at` ([segments](https://resend.com/docs/api-reference/segments/list-segments), [contacts](https://resend.com/docs/api-reference/contacts/list-contacts)). That a list or a contact has it at the real Resend is seen in b5.
+
+### Checks after the corrections
+| What | Result |
+|---|---|
+| `tests/email/` | 102 of 102 |
+| The new tests against the old `run.ts` and `resend.ts` | 9 of the 10 in `failures.test.mjs` fail, and row 20. The tenth is "no alarm", see M-b |
+| Planted faults, only for these corrections | 36 of 36 caught in the end. Two got through at first, asking for `give` twice and a refused cancel with two of one name; both tests were sharpened. A first round didn't count, its copy lacked files |
+| `tests/push/` | 26 of 26 |
+| Type check, strict (TypeScript 7.1.2; `run.ts`, `contacts.ts`, `codes.ts`) | No errors |
+| `.claude/verify.sh` | Green |
+| Row 23 on the real database, with two mornings more | `MORNING PASS`, below |
+| Rehearsal with the SQL suite | Not run again: nothing under `supabase/commons/migrations/` or `tests/sql/*.sql` changed |
+
+```
+the morning: 2 starts, 45 readers, 43 emails, one unsubscribed (no reader any more, so not counted), one hand-over never answered and its contact deleted; run {"id":29,"day":"2026-12-31","sent":43,"stage":"done","failed":1,"nothing":0}
+the day after: 2 starts, 1 emails (n8), nobody twice; errors 0
+no report ever arrives: 3 starts, 0 emails, finished; alarms: count
+one answer of jc_digest_run_give is lost: 3 starts, 34 emails, finished; alarms: none
+stopped at 47 different calls of a morning: at most one email each, recorded as sent = emails out, always emptied
+MORNING PASS
+```
+**Row 22 again:** 20 readers 97 calls, 2 starts; 100 readers 420 calls, 3 starts, 28 ms at most; 1,000 readers 4,111 calls, 13 starts, done after 14 minutes, 50 ms at most; 8 calls a second. The 55 calls more for 1,000 readers are the full list read by each start that goes on with the hand-over.
+
+### Where the code now differs from the contract's text
+No Check or Proof cell. For whoever agrees the text again:
+- Step 4: ten at a time, not 50; still 100 a start.
+- Step 9 and the coordinator's narrow reading of rows 21 and 29: the full list is now also read by a start that goes on with a hand-over, to count only. Somebody else's contacts change nothing there unless at least one was made in the last four hours.
+- Failure table, step 8, "more than 60 minutes … cancelled where possible, unknown": if the cancel is refused, up to five hours.
+
+### Open, on purpose not built
+1. **Two communities in one time zone, one of them switched off after the last check: its emails still go out.** One run serves every community of a time zone. After the check the run looks only at `why` from `jc_digest_run_open`, which is `off` only when **no** community of that time zone is on (`jc_private.digest_run_why`). The other one's readers were marked ready by the check and stay on the list. Just before Send, and while Resend is sending, nothing notices. **Row 19 reads as if it did** ("A hold or switch between step 5 and Send: nothing is sent. While Resend is sending: cancelled"), and its test has one community. How long: the seconds between check and Send, and then as long as Resend sends. With one community on, or all switched off, row 19 holds. **To close it:** `jc_digest_run_open` would have to leave out of `ready` whoever isn't wanted any more, a migration, or the row would have to say "the last community". It matters once a second community in the same time zone is on.
+2. **Deleting an account has the same few seconds.** Between the last check and Send the contact is still on the list, with its text, and the email can go to somebody whose account has just been deleted. It is the window accepted for Off by one reader in row 19, but nobody has been asked about it for a deleted account. The contact itself is deleted afterwards, as always.
+
+### What stays quiet, or can't be told apart without a migration
+- A start that dies between the last check's **no** and the alarm: the next one can't see why the run is emptying.
+- Every digest fails to be **built in the database**: `jc_digest_run_give` counts them as failed and hands over nobody, which looks like a quiet morning. Only `failed` in `jc_digest_runs` shows it.
+- A possible false alarm: a run over several starts, nobody ready at the end, and all who had been handed over had turned it off themselves.
+- More than ten contacts of somebody else at Resend, unknown to Commons, plus the first bad start of a run can still pass 20. Then a person has to look, as rule 6 has it. The daily check normally leaves none.
+- After five hours without an answer the text is cleared although Resend might still send: such an email would be empty. The alarm says so.
+- Resend refuses us while a run is sending: everyone is held and the owner told, but the text stays until the refusal is over.
 
 ## What was looked up
 Resend's docs, 2026-12-31, generic questions only: the states of a Broadcast, cancelling (only queued or scheduled), deleting (only draft or scheduled), Send without protection against being pressed twice, creating a contact with text, name and list in one call, the full list (has the last name, not the values), clearing with `null`, 100 a page. **Not known until b5:** what the real Resend does with the last-name field when an address already has a contact (K4), and whether its unsubscribe page shows a name.

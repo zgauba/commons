@@ -25,11 +25,11 @@ export function resend(o) {
   // the same address gets the same id again (seen in DIG-b1)
   at.idOf = (email) => { if (!at.ids.has(email)) at.ids.set(email, "c-" + (at.ids.size + 1)); return at.ids.get(email); };
   at.put = (email, more = {}, props = {}) => { const id = at.idOf(email), c = { id, email, first_name: null, last_name: null, created_at: stamp(o.clock()), unsubscribed: false, properties: { ...props }, ...more }; at.contacts.set(id, c); return c; };
-  at.segment = (name) => { const id = "s-" + ++n; at.segments.set(id, { id, name, members: new Set() }); return at.segments.get(id); };
+  at.segment = (name) => { const id = "s-" + ++n; at.segments.set(id, { id, name, created_at: stamp(o.clock()), members: new Set() }); return at.segments.get(id); };
   at.send = (name, status, more = {}) => { const id = "b-" + ++n; at.sends.set(id, { id, name, status, created_at: stamp(o.clock()), members: [], ...more }); return at.sends.get(id); };
   // the values are read when an email goes out, not when Send is pressed: 5 seconds later here
   const deliver = (b, some = b.members) => { for (const id of some) { const c = at.contacts.get(id); if (c && !c.unsubscribed) at.mails.push({ to: c.email, send: b.name, subject: c.properties.jc_subject ?? "", values: Object.fromEntries(KEYS.map((k) => [k, c.properties[k] ?? ""])), html: b.html, day: b.day }); } };
-  at.tick = () => { for (const b of at.sends.values()) if (b.status === "queued" && !at.stuck && o.clock() - b.at >= 5000) { deliver(b); b.status = "sent"; } };
+  at.tick = () => { for (const b of at.sends.values()) if (["queued", "sending"].includes(b.status) && !at.stuck && o.clock() - b.at >= 5000) { deliver(b); b.status = "sent"; } };
   const page = (rows, q) => {
     assert.equal(q.get("limit"), "100", "always asked for");
     const i = q.has("after") ? rows.findIndex((r) => r.id === q.get("after")) + 1 : 0;
@@ -71,8 +71,10 @@ export function resend(o) {
         at.pressed.push(b.name);
         if (b.status !== "draft") return no(422, "validation_error", "Broadcast already sent");
         Object.assign(b, { status: "queued", at: o.clock(), members: [...at.segments.get(b.segment)?.members ?? []] }); return json(200, { id: b.id });
-      case "POST broadcasts/x/cancel": if (b?.status !== "queued") return no(422, "validation_error"); deliver(b, b.members.slice(0, 1)); b.status = "canceled"; return json(200, { object: "broadcast", id: b.id });      // one had already gone
-      case "DELETE broadcasts/x": if (!b) return gone("Broadcast"); if (b.status !== "draft") return no(422, "validation_error"); at.sends.delete(one); return json(200, { object: "broadcast", id: one, deleted: true });
+      case "POST broadcasts/x/cancel": if (b?.status === "scheduled") { b.status = "draft"; return json(200, { object: "broadcast", id: b.id }); }
+        // "sending" and "paused" are in no page of Resend's: one that can't be cancelled, and one that can
+        if (!["queued", "paused"].includes(b?.status)) return no(422, "validation_error"); deliver(b, b.members.slice(0, 1)); b.status = "canceled"; return json(200, { object: "broadcast", id: b.id });      // one had already gone
+      case "DELETE broadcasts/x": if (!b) return gone("Broadcast"); if (!["draft", "scheduled"].includes(b.status)) return no(422, "validation_error"); at.sends.delete(one); return json(200, { object: "broadcast", id: one, deleted: true });
     }
     throw new Error("the pretend Resend doesn't know " + is);
   };
@@ -125,7 +127,8 @@ export function commons(o, list) {
       const out = [];
       if (!why()) for (const q of r.readers.filter((x) => x.state === "waiting").slice(0, Math.min(p_limit, 50))) {
         if (!still(q)) { q.state = "over"; continue; }
-        const p = D.people.get(q.user); Object.assign(q, { state: "given", holds: true, unanswered: true, given: true, contact: known(q.user)?.id ?? null });
+        const p = D.people.get(q.user); if (p.quiet) { q.state = "over"; continue; }      // nothing new for them
+        Object.assign(q, { state: "given", holds: true, unanswered: true, given: true, contact: known(q.user)?.id ?? null });
         out.push({ id: q.id, address: p.address, contact: q.contact, how: p.how, lang: p.lang, day: p.how === "weekly" ? 2 : null, code: p.code, sections: p.sections });
       }
       return { readers: out, left: r.readers.filter((x) => x.state === "waiting").length, ...(why() && { why: why() }) };
@@ -196,7 +199,7 @@ export function allowed(method, url, body) {
 }
 
 /* one morning over several starts.
-   fault: { n, how } for the nth call of the whole morning, database and Resend together: "dies before" | "dies after" | "lost" | a function giving Resend's answer
+   fault: { n, how } for the nth call of the whole morning, database and Resend together, or { on, how } for every call of that name: "dies before" | "dies after" | "lost" | a function giving Resend's answer
    web(is, at): another answer for a call, is = "GET /contacts/c-1"; before(name): something happens just before a call */
 export function morning(list, { db: make = commons, marks } = {}) {
   const w = { clock: T0, n: 0, order: [], said: [], calls: [], times: [], answered: [], faults: [], web: null, before: null, step: 10, slow: null };
@@ -208,7 +211,7 @@ export function morning(list, { db: make = commons, marks } = {}) {
     const died = new Promise((r) => { die = () => { dead = true; r("dead"); return new Promise(() => {}); }; }), never = () => new Promise(() => {}), t0 = w.clock, mine = [], mineWeb = [];
     const doIt = async (name, real) => {
       if (dead) return never();
-      const n = ++w.n, hit = w.faults.find((f) => f.n === n)?.how;
+      const n = ++w.n, hit = w.faults.find((f) => f.n === n || f.on === name)?.how;
       w.order.push(name); mine.push(name);
       await w.before?.(name, w);
       if (hit === "dies before") return die();

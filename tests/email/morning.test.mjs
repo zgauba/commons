@@ -167,11 +167,11 @@ test("row 20: waiting: every state in Resend's docs, one unknown, 60 minutes, tw
     await w.start();
     return [w, w.db.recorded.get(w.people[0].id), b, w.db.recorded.get(w.people[3].id)];
   };
-  for (const [state, minutes, want, cancelled] of [["sent", 1, "sent", 0], ["queued", 1, undefined, 0], ["queued", 59, undefined, 0], ["queued", 61, "unknown", 1], ["canceled", 1, "unknown", 0], ["scheduled", 1, "unknown", 1], ["paused", 1, "unknown", 1], [undefined, 1, undefined, 0]]) {
+  for (const [state, minutes, want, cancelled] of [["sent", 1, "sent", 0], ["queued", 1, undefined, 0], ["queued", 59, undefined, 0], ["queued", 61, "unknown", 1], ["canceled", 1, "unknown", 0], ["scheduled", 1, "failed", 0], ["paused", 1, "unknown", 1], ["sending", 1, undefined, 1], [undefined, 1, undefined, 0]]) {
     const [w, got] = await play(state, { minutes });
     assert.deepEqual([got, w.order.filter((x) => x.endsWith("/cancel")).length > 0], [want, cancelled > 0], `${state} after ${minutes}`);
     assert.equal(w.at.pressed.length, 2);
-    w.at.stuck = false; await w.play(); w.at.pressed.length = 2; if (state !== "scheduled" && state !== "paused") w.sound(state);
+    w.at.stuck = false; await w.play(); w.at.pressed.length = 2; w.sound(state);
     assert.equal(w.db.stage(), "done");
   }
   { // daily and weekly of a language together
@@ -180,10 +180,11 @@ test("row 20: waiting: every state in Resend's docs, one unknown, 60 minutes, tw
   { // a date that can't be read is over the hour: better cancelled than waited for without end
     const [, got] = await play("queued", { more: (_w, b) => { b.created_at = "soon"; } }); assert.equal(got, "unknown");
   }
-  { // cancelling fails: asked again within the hour, after it "unknown" all the same
+  { // cancelling fails: asked again each minute, also after the hour; "unknown" only once nobody can wait any longer (failures.test.mjs)
     const bad = (is) => (is.endsWith("/cancel") ? no(500, "") : undefined);
     const [w, first] = await play("queued", { web: bad, more: (x) => { x.db.held = "by_hand"; } }); assert.equal(first, undefined);
-    w.clock += 3600000; await w.start(); assert.equal(w.db.recorded.get(w.people[0].id), "unknown");
+    w.clock += 3600000; await w.start(); assert.deepEqual([w.db.recorded.size, [...w.at.contacts.values()].every(hasText)], [0, true]);
+    w.clock += 4 * 3600000; await w.start(); assert.equal(w.db.recorded.get(w.people[0].id), "unknown");
   }
   { // two with one name: which one went can't be told
     const [w, got, b, ar] = await play("queued", { more: (x) => { x.at.send(runName(12, "en"), "draft"); } });
@@ -353,7 +354,7 @@ test("row 22: it fits: at most 100 readers a start, 8 calls a second, none after
   const big = morning(people(1000)); await big.play(); big.sound(); assert.deepEqual([big.mails().length, big.db.stage()], [1000, "done"]);
   // every call takes 2 seconds: who isn't reached is answered for, so no hand-over stays in doubt
   const s = morning(people(60)); s.step = 2000; await s.start();
-  assert.ok(s.db.run.readers.every((r) => !r.given || !r.unanswered)); s.step = 10; s.clock += 60000; await s.play(); s.sound(); assert.deepEqual([s.db.stage(), s.order.includes("GET /contacts")], ["done", false]);
+  assert.ok(s.db.run.readers.every((r) => !r.given || !r.unanswered)); s.step = 10; s.clock += 60000; await s.play(); s.sound(); assert.deepEqual([s.db.stage(), s.order.includes("jc_digest_contacts_seen")], ["done", false]);
   // a run that stays open: every minute the same few calls, the lease goes back, and a code still goes out
   const o = orphan(); for (let i = 0; i < 40; i++) o.at.put(`s${i}@else.test`); await o.play(4);
   const n = o.calls.length; o.db.wishes.push({ id: "w1", address: "n1@home.test", code: "048213", lang: "en" }); await o.start();

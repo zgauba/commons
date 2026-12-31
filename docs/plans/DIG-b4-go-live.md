@@ -108,7 +108,7 @@ One function, no migration, no key, no email. **The digest stays off and on hold
 ```bash
 OLD=$(mktemp -d) && for f in index codes code-email digest resend contacts; do git show ea650859:supabase/commons/functions/jc-email-send/$f.ts > "$OLD/$f.ts"; done; ls -l "$OLD"
 ```
-Has `main` moved? `git diff --stat ea650859 <last commit before the merge> -- supabase/commons/functions/jc-email-send` must be empty. **From b5 on, never go back while a run is open:** version 2 doesn't know runs, so text would stay at Resend. Hold first (`digest_hold`, `DIG-b3-go-live.md`), wait until `select stage from jc_digest_runs order by id desc limit 1` says `done`, then deploy. In a hurry: take the key out of Vault; from the next minute nothing is called.
+Has `main` moved? `git diff --stat ea650859 <last commit before the merge> -- supabase/commons/functions/jc-email-send` must be empty. **From b5 on, never go back while a run is open:** version 2 doesn't know runs, so text would stay at Resend. Hold first (`digest_hold`, `DIG-b3-go-live.md`), wait until `select stage from jc_digest_runs order by id desc limit 1` says `done`, then deploy. In a hurry: take the key out of Vault; from the next minute nothing is called. **While a run is open that leaves text at Resend:** see "The key is taken out while a run is open".
 
 ## Later, by hand
 | When | One line |
@@ -128,6 +128,36 @@ Has `main` moved? `git diff --stat ea650859 <last commit before the merge> -- su
 
 The words of the alarm are in `jc-push-send`. They change when that function changes for another reason, not for this alone (coordinator, 2026-12-31).
 
+## The alarm `count`: more than its words say
+**Its words are "the lists didn't match, nothing was sent".** Since the reviews of b4b the run also raises it, at most once in 24 hours, when:
+- the last check said no because it was 12:00, or because nobody was ready although readers had been handed over or were still waiting;
+- a language with ready readers ended as "failed", and nothing had been held or switched off. The other language may have gone out;
+- a run gave up on Resend after five hours: its readers are recorded as "unknown" and may have got their email;
+- 11 or more contacts may be at Resend without Commons knowing them, so the rest of that morning's readers weren't handed over. **Those who were ready still get theirs.**
+
+So "nothing was sent" can be wrong. See what happened: `live "select id, day, stage, sent, failed, nothing from jc_digest_runs order by id desc limit 3"`, and Broadcasts in Resend's dashboard. Nothing has to be done for that morning: nobody is written to again. Two mornings in a row: look for the cause. The words change when `jc-push-send` changes for another reason.
+
+## The key is taken out while a run is open
+`live "select id, day, stage from jc_digest_runs where stage <> 'done'"`. No row: nothing is stranded but the contacts, with their addresses and without text. **A row: this stays at Resend, and nothing of ours clears it or counts the hours any more:**
+
+| Stranded | Where in Resend's dashboard |
+|---|---|
+| Each reader's address **with that morning's email on it** | Audience, contacts |
+| Two lists, `Commons run <id> en` and `ar` | Audience, segments |
+| A Broadcast of the same name. **One already "queued" goes on sending without our key** | Broadcasts |
+| At Commons: the run stays open, so no new one starts. The database says so by itself, but only the next day (alarm `run`) | |
+
+**Is the key coming back within hours? Do nothing by hand (recommended).** Set the hold first, `live "select jc_private.digest_hold('by_hand')"`, then put the key in: from the next minute the run cancels what is still going out, clears the text and finishes. Check that `stage` says `done`, and only then think about the hold.
+
+**It isn't coming back, or the text must go now.** Hold first, then at Resend, in this order:
+1. **Broadcasts:** the ones named `Commons run <id> …`. Queued: cancel. Draft or scheduled: delete. Wait until none reads "queued": a contact deleted earlier could cost its reader the email, or send an empty one.
+2. **Audience:** write down who is marked "Unsubscribed", because the mark goes with the contact. Then delete every contact. They are the digest's own and nothing else's (the look before the key went in). Deleting takes address and text together.
+3. **Segments:** delete the two lists.
+4. **Commons:** turn off those from 2 (`docs/rehearsals.md`, restore, step 4), then close the run with the four lines of step 3 there. That also counts nobody as sent: a Daily reader's next digest covers this morning again, and a Weekly reader may get theirs a second time.
+5. With a new key later: `select jc_private.digest_check_now();` before the hold is lifted.
+
+Removing the key at Resend itself does the same as taking it out of Vault, except that the function is still called, is refused, and sets the hold by itself.
+
 ## For b5: before the key goes in
 **Zeeshan looks at the contact list at Resend** (dashboard, Audience), and Claude waits for their answer. **This account's contacts are the digest's own, and nothing else's:** from then on the daily check deletes every contact Commons doesn't know, 100 a start, and its "unsubscribed" mark with it.
 - Empty, or only the test address left over from b2: go on.
@@ -146,7 +176,7 @@ The brake (row 28 of the contract) is only a second net: up to 20 unknown contac
 OLD=$(mktemp -d) && for f in jc-push-send/index.ts jc-push-send/push.ts jc-email-send/index.ts jc-email-send/codes.ts jc-email-send/code-email.ts jc-email-send/digest.ts; do
   mkdir -p "$OLD/${f%/*}" && git show e5a1bc34:supabase/commons/functions/$f > "$OLD/$f"; done; ls -l "$OLD"/*
 ```
-**Fastest, from b5 on:** take the key out of Vault. From the next minute nothing is called: `live "delete from vault.secrets where name = 'jc_resend_digest_key'"`.
+**Fastest, from b5 on:** take the key out of Vault. While a run is open, hold first if there are minutes to spare; if not, read "The key is taken out while a run is open" afterwards. From the next minute nothing is called: `live "delete from vault.secrets where name = 'jc_resend_digest_key'"`.
 
 **Only the push sender is at fault:** deploy it from `$OLD`. The old one would say "There's an update on Commons." for `check`, `twice` and `strangers`, and nothing else is lost. None can come up while the digest is off.
 

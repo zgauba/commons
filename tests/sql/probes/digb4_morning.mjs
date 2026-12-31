@@ -106,7 +106,7 @@ await sql(`update jc_digest_prefs set confirmed_at = now() - interval '1 hour' w
 await sql("select jc_private.digest_contacts_stamp()"); await sql(`update jc_digest_contacts set tried_at = now(), tries = 1 where user_id = ${q(U(7))}`);
 await sql("update jc_digest_watch set checked_at = now()");           // the daily check has just been
 onRpc = () => {};
-let lose = "n8@home.test", die = 0, n = 0, dead = false;              // n8: the hand-over that is never answered
+let lose = "n8@home.test", die = 0, n = 0, dead = false, broken = null;   // broken(fn): the database gives no answer; "lost" = it did its work first. n8: the hand-over that is never answered
 
 async function start() {
   // as every minute: the database looks whether there is something to do, and calls. No call: nothing to do
@@ -115,7 +115,7 @@ async function start() {
   if (!nonce) return null;
   dead = false; let stop; const died = new Promise((r) => { stop = () => { dead = true; r(null); return new Promise(() => {}); }; });
   const count = () => { if (dead) return new Promise(() => {}); if (++n === die) return stop(); };
-  const db = { rpc: async (fn, a) => { order.push(fn); await count(); const r = await rpc(fn, a); if (fn === "jc_digest_run_give") for (const x of r.data?.readers ?? []) given.set(x.address, x); return r; } };
+  const db = { rpc: async (fn, a) => { order.push(fn); await count(); const bad = broken?.(fn); if (bad && bad !== "lost") return { error: { message: "x" }, data: null }; const r = await rpc(fn, a); if (bad) return { error: { message: "x" }, data: null }; if (fn === "jc_digest_run_give") for (const x of r.data?.readers ?? []) given.set(x.address, x); return r; } };
   const fetch = async (url, init) => {
     const method = init.method ?? "GET", body = init.body && JSON.parse(init.body); allowed(method, url, init.body); order.push(method + " " + decodeURIComponent(url.slice(API.length)).replace(/\?.*/, "")); await count(); o.ms += 10;
     const r = at.answer(method, url, init); if (body?.email === lose && lose) { lose = ""; throw new TypeError("lost"); } return r;
@@ -165,6 +165,14 @@ for (let at7 = 8; at7 <= 330; at7 += 7) {
   assert.equal(await stage(), "done", name); assert.ok(at.pressed.length <= 2, name);
   const r = await one("select jsonb_build_object('sent', sent, 'failed', failed) from jc_digest_runs where tz like '<s96>%'"); assert.equal(r.sent, at.mails.length, name + ": what Commons recorded"); assert.equal(r.sent + r.failed, 44, name);
   played++;
+}
+// what keeps failing, with nobody's contact known beforehand: the run ends all the same (H1), and one lost answer costs ten readers at most (M-a)
+for (const [name, how, mails, alarms] of [["no report ever arrives", (fn) => fn === "jc_digest_run_answers", 0, ["count"]], ["one answer of jc_digest_run_give is lost", (() => { let k = 0; return (fn) => fn === "jc_digest_run_give" && ++k === 1 && "lost"; })(), 34, []]]) {
+  await sql("delete from jc_digest_contacts where true; delete from jc_digest_runs where tz like '<s96>%'; delete from jc_digest_mornings; delete from jc_digest_counts; delete from jc_digest_alarms where what <> 'by_hand'; update jc_digest_prefs set daily_at = null where true; update jc_market_listings set expires_at = now() - interval '20 hours' where community_id like 'testville96%'");
+  await clock(); at.contacts.clear(); at.mails.length = 0; at.pressed.length = 0; at.sends.clear(); given.clear(); die = 0; broken = how;
+  const n = await morning(); broken = null; sound(name, mails);
+  const got = await one("select coalesce(jsonb_agg(what order by what), '[]') from jc_digest_alarms where what <> 'by_hand'"); assert.deepEqual([await stage(), got], ["done", alarms], name);
+  console.log(`${name}: ${n} starts, ${mails} emails, finished; alarms: ${got.join(" ") || "none"}`);
 }
 assert.deepEqual(errors, []);
 console.log(`stopped at ${played} different calls of ${total > 0 ? "a morning" : "?"}: at most one email each, recorded as sent = emails out, always emptied`);

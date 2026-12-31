@@ -65,7 +65,7 @@ export type Row = Record<string, unknown>;
 /* how often a call may be made. "again": it changes nothing the second time. "not done": it makes something new, so only if Resend says it did nothing. "once": pressing Send */
 export type Repeat = "again" | "not done" | "once";
 export interface Talk {
-  ask(step: string, fn: string, args?: Record<string, unknown>): Promise<unknown>;
+  ask(step: string, fn: string, args?: Record<string, unknown>, times?: number): Promise<unknown>;      // times: 1 for a function that does more the second time
   resend(step: string, method: "GET" | "POST" | "PATCH" | "DELETE", path: string, body?: unknown, repeat?: Repeat): Promise<Reply | null>;
   all(step: string, path: string): Promise<Row[]>;
   now(): number;
@@ -78,8 +78,8 @@ export function talk(deps: Deps, key: string, start: number): Talk {
   const now = deps.now ?? Date.now, log = deps.log ?? console.error, wait = pause(deps), since = () => now() - start, inTime = () => since() < LAST_CALL_MS;
   let last = 0, refused: Refused | null = null, turn: Promise<unknown> = Promise.resolve();
   // a database error's text can repeat a value: only that there was one
-  const ask = async (step: string, fn: string, args?: Record<string, unknown>): Promise<unknown> => {
-    for (let n = 0; n < 2; n++) try { const { data, error } = await deps.db.rpc(fn, args); if (!error) return data; } catch { /* once more */ }
+  const ask = async (step: string, fn: string, args?: Record<string, unknown>, times = 2): Promise<unknown> => {
+    for (let n = 0; n < times; n++) try { const { data, error } = await deps.db.rpc(fn, args); if (!error) return data; } catch { /* once more */ }
     throw new Stopped(step);
   };
   // several may wait at once: each takes its turn, and only the beginnings are spaced
