@@ -5,6 +5,12 @@ Status: agreed. Intent check PASS on 2026-12-31 for pull requests 1 and 2 (blob 
 
 **Re-agreed 2026-12-31 (pull requests only, no Check changed):** the app part gets no pull request of its own; it goes into one app pull request with RB3-j, for one full GitHub run. Zeeshan: "make sure the pull request has enough for a full suite. If the pull request has minor stuff, then wait till there's more stuff added to the pull request." The coordinator combines the branches. Combined 2026-12-31 on `feat/rb3-j-off-and-404`: this app part shares its pull request with RB3-j (`RB3-j-contract.md`).
 
+**Re-agreed 2026-12-31 (order only, no Check changed):** the database part (pull request 1, rows 1 to 9) ships first, on its own, on `fix/smf-join-db`, made from `main` with the content of `fix/smf-join-requests`. The app part follows with RB3-j. This text of the contract is the final one; the app branch still carries an earlier one.
+
+**Re-agreed 2026-12-31 (row 8, #8, tighter):** the counts before the live step went from two to four. Added on the security and database reviews' advice: a home that changed hands, and links that work again after their person's account was deleted. No other Check changed since the intent check of fcf8fd99.
+
+**2026-12-31 (order only, no Check changed):** in the end the app part (rows 10 to 19) merged first, in #281; rows 1 to 9 follow on their own.
+
 Lane: `fix/smf-small-fixes`, from `main` at e5a1bc34. Reserved: migration `20261231120000`, SQL slice `s94`.
 
 ## Zeeshan's words
@@ -47,15 +53,15 @@ All found by reading the code on `main`, function bodies as the migrations leave
 ### Pull request 1: database
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | **A1.** Someone with waiting requests who gets a home in any way (claims one, joins by another link, is approved for one of two) is gone from Waiting for You at once, everywhere. The notices of those requests are closed, and a notification still queued for them isn't sent. Their old links no longer work. Other people's requests stay | `s94`, through the app's own functions: the three ways, the list, the notices, `jc_push_claim`, the link again (`BAD_INVITE`) | |
-| 2 | **A2.** When someone who is waiting deletes their account, or an admin deletes it, or the nightly clean-up does, their link is dead (`BAD_INVITE` for the next person) and the notice is closed. An unused link that nobody asked with still works | `s94`: the three ways, a second person tries the link | |
-| 3 | **A3a.** If the notice was marked resolved while the request waits, asking again adds no second request but does write one new notice, so admins are told again, within the existing limit of one notification every 6 hours. If the notice is still open, a repeat writes nothing, as today | `s94`; `s90` J05 unchanged | |
-| 4 | **A3b.** When the last person leaves a home, its waiting requests end. Someone invited by the next family makes a new request with its own alert. If only the person who sent the link leaves and others stay, the request keeps waiting for the admin, as today | `s94`: empty the home, a new family of four, the same person asks | |
-| 5 | **A4.** Accepting, and approving, at the moment the sender leaves finish without a deadlock, in both orders. The answer is a clear one: joined, waiting, or `BAD_INVITE` | Two real sessions on a throwaway copy, with today's functions beside them, output in the review (as RJR row 7); `s94` reads both functions: the home is locked before the link | |
-| 6 | **Nothing else changes.** Same names, parameters, permissions and answers. Approving one of two requests now also ends the other: that is row 1, and it changes what RJR kept "as today", so two expectations in `s90` (J14 for Approve, J19) change and are listed in the review | The whole SQL suite; `s1`, `s68`, `s84` and `00_grants` unchanged | |
-| 7 | **Safe to apply and undo.** Rehearsed; the undo gives back exactly today's functions; no stored row changes | `rehearse.sh` ends in `REHEARSAL PASS` with at least the count on `main` (8,987 today) plus the new checks; structure compared after the undo; database and security reviews saved | |
-| 8 | **Live, before the merge.** Just before: live is the repo without this migration, and no request waits for someone who has a home or for an empty home (if one does, stop: it needs a clean-up first). After: live is the repo, history row there | `compare_live.sh` before and after; read-only counts; in the review | |
-| 9 | **F.** Every Edge Function names an exact version of every package it loads | `tests/push/push.test.mjs`, one new check over all `supabase/commons/functions/*/index.ts`. After the coordinator's deploy: `jc-photo-purge` read back the same as the branch, and its next run in `jc_maintenance_log` without an error | |
+| 1 | **A1.** Someone with waiting requests who gets a home in any way (claims one, joins by another link, is approved for one of two) is gone from Waiting for You at once, everywhere. The notices of those requests are closed, and a notification still queued for them isn't sent. Their old links no longer work. Other people's requests stay | `s94`, through the app's own functions: the three ways, the list, the notices, `jc_push_claim`, the link again (`BAD_INVITE`) | Pass here, 2026-12-31: `s94` N01 to N08, N25 to N29, N31, N34 |
+| 2 | **A2.** When someone who is waiting deletes their account, or an admin deletes it, or the nightly clean-up does, their link is dead (`BAD_INVITE` for the next person) and the notice is closed. An unused link that nobody asked with still works | `s94`: the three ways, a second person tries the link | Pass here, 2026-12-31: `s94` N09 to N12 |
+| 3 | **A3a.** If the notice was marked resolved while the request waits, asking again adds no second request but does write one new notice, so admins are told again, within the existing limit of one notification every 6 hours. If the notice is still open, a repeat writes nothing, as today | `s94`; `s90` J05 unchanged | Pass here, 2026-12-31: `s94` N13 to N15; J05 unchanged |
+| 4 | **A3b.** When the last person leaves a home, its waiting requests end. Someone invited by the next family makes a new request with its own alert. If only the person who sent the link leaves and others stay, the request keeps waiting for the admin, as today | `s94`: empty the home, a new family of four, the same person asks | Pass here, 2026-12-31: `s94` N17 to N23, N30, N32 |
+| 5 | **A4.** Accepting, and approving, at the moment the sender leaves finish without a deadlock, in both orders. The answer is a clear one: joined, waiting, or `BAD_INVITE` | Two real sessions on a throwaway copy, with today's functions beside them, output in the review (as RJR row 7); `s94` reads both functions: the home is locked before the link | Pass here, 2026-12-31: today's functions deadlock in both, the new ones in none; `s94` N16 |
+| 6 | **Nothing else changes.** Same names, parameters, permissions and answers. Approving one of two requests now also ends the other: that is row 1, and it changes what RJR kept "as today", so two expectations in `s90` (J14 for Approve, J19) change and are listed in the review | The whole SQL suite; `s1`, `s68`, `s84` and `00_grants` unchanged | Pass here, 2026-12-31, with one more changed expectation: `s60` E81 leaves out the two new triggers. N33: only an admin of the request's own community decides it, as before |
+| 7 | **Safe to apply and undo.** Rehearsed; the undo gives back exactly today's functions; no stored row changes | `rehearse.sh` ends in `REHEARSAL PASS` with at least the count on `main` (8,987 today) plus the new checks; structure compared after the undo; database and security reviews saved | Pass here, 2026-12-31: rehearsal (9,048 checks), undo and stored rows. Reviews of `23c2cb94` and re-checks of `8fff687f`: 0 critical, 0 high; the one low left has its test (N32) |
+| 8 | **Live, before the merge.** Just before: live is the repo without this migration, and these four counts are 0 (if one isn't, stop: it needs a clean-up first). Requests waiting (1) for someone who has a home, (2) for an empty home, (3) for a home where nobody living there now had joined when the link was made: it changed hands. (4) Links that work again after their person's account was deleted: unused, not declined, not expired, nobody on them, but named by a full-home notice, resolved ones too. After: live is the repo, history row there | `compare_live.sh` before and after; the read-only query in `docs/qa/smf-db-review-2026-12-31.md`; in the review | |
+| 9 | **F.** Every Edge Function names an exact version of every package it loads | `tests/push/push.test.mjs`, one new check over all `supabase/commons/functions/*/index.ts`. After the coordinator's deploy: `jc-photo-purge` read back the same as the branch, and its next run in `jc_maintenance_log` without an error | Test passes here, 2026-12-31. Open: the deploy and its next run |
 
 ### Pull request 2: app
 | # | Check | Proof | Pass/Fail |
@@ -71,14 +77,16 @@ All found by reading the code on `main`, function bodies as the migrations leave
 | 18 | **Nothing else breaks** | The affected specs once on the Mac, one full GitHub run (`e2e`, `e2e-webkit`), `design-guard` with no new line; code review and a security look at rows 12 and 17, 0 critical and 0 high | |
 | 19 | Post-merge: commons.ae serves the changed files, and on Zeeshan's next ordinary use of Help from the iPhone app it opens in the app's look | Files compared; the second part is Zeeshan's word, not a test asked of them | |
 
-### Pull request 3: removed members (only after question 1; rows assume the recommended answer)
+### Pull request 3: removed members
+Built under `docs/plans/RMV-contract.md`, which covers these five rows and more. They stay here, word for word, until that pull request is merged. "Waiting for approval" is in `docs/plans/WFA-contract.md`. Both files come with their own pull request.
+
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 20 | Someone an admin removed can read nothing members read: every function a member may call answers `NOT_MEMBER`, photos included | `s95`: loop over the signed-in list in `00_grants` with an explicit list of the exceptions, so a new function is covered by itself; the photo rule for a pet's and a cat's photo | |
-| 21 | They can still sign in, see the join screen, join again with the residents' code, delete their account and sign out. After joining they start like a new member: a name, then a home. No old role, home or digest comes back | `s95`; `account.spec.js`: the join screen with Delete My Account | |
-| 22 | Nobody else changes: someone who leaves a home by themselves, who hasn't claimed one yet, or an organizer without a home | `s95`; the whole suite. `s18` MA13a and MA13b and `s19` UA10b change: `NOT_MEMBER` instead of an empty role list | |
-| 23 | Remove in Organizer Tools says what it does, in English and Arabic | `admin-households.spec.js`, the exact words; Zeeshan sees them first | |
-| 24 | Rehearsed, reviewed (database, security, code), live compared before and after | As rows 7 and 8 | |
+| 20 | Someone an admin removed can read nothing members read: every function a member may call answers `NOT_MEMBER`, photos included | `s95`: loop over the signed-in list in `00_grants` with an explicit list of the exceptions, so a new function is covered by itself; the photo rule for a pet's and a cat's photo | Open; not in this pull request. Built as row 1 of `RMV-contract.md` |
+| 21 | They can still sign in, see the join screen, join again with the residents' code, delete their account and sign out. After joining they start like a new member: a name, then a home. No old role, home or digest comes back | `s95`; `account.spec.js`: the join screen with Delete My Account | Open; not in this pull request. Built as rows 2 and 11 of `RMV-contract.md` |
+| 22 | Nobody else changes: someone who leaves a home by themselves, who hasn't claimed one yet, or an organizer without a home | `s95`; the whole suite. `s18` MA13a and MA13b and `s19` UA10b change: `NOT_MEMBER` instead of an empty role list | Open; not in this pull request. Built as rows 5 and 6 of `RMV-contract.md` |
+| 23 | Remove in Organizer Tools says what it does, in English and Arabic | `admin-households.spec.js`, the exact words; Zeeshan sees them first | Open; not in this pull request. Built as rows 9 and 10 of `RMV-contract.md` |
+| 24 | Rehearsed, reviewed (database, security, code), live compared before and after | As rows 7 and 8 | Open; not in this pull request. Built as rows 7, 8 and 8b of `RMV-contract.md` |
 
 ## B: someone removed as a member
 **What "removed" means in the data: nothing is recorded.** Organizer Tools → Households → Remove ends the person's home, roles and links and leaves `jc_accounts`, which is what makes someone a member. After it, they look exactly like someone who left a home or never claimed one. The dialog says so: "Remove {n} from {h}? They keep their account and can join a home again." So today it means "removed from the home", and whether it should also mean "out of Commons" is Zeeshan's to say.
@@ -99,7 +107,7 @@ All found by reading the code on `main`, function bodies as the migrations leave
 
 ## Decided (Claude)
 - **One rule for a request that ends without an admin** (A1, A2, A3b): the person is taken off the link, the link's date is ended and its notice closed, in one trigger on `jc_home_invites`. Deleting an account already takes the person off, so every way of deleting is covered.
-- A trigger on `jc_home_members` closes the other requests, so claim, invite and approval don't each need to remember. It skips a request that is locked at that moment, so it can't cause a new deadlock. What can remain: one request approved in the same instant; Approve then says they have a home, and Decline ends it.
+- A trigger on `jc_home_members` closes the other requests, so claim, invite and approval don't each need to remember. It skips a request that is locked at that moment, so it never waits for one. One rare new deadlock is left and accepted: two crossed leftovers, in the review. What can remain for a while: a request locked, or made, in the same instant. Approve then says they have a home, Decline ends it, and it ends by itself when they leave that home (the same trigger, after the security review).
 - Everywhere the order becomes home, then link. The link's home never changes, so it can be read first without a lock and checked again after.
 - Mark Resolved keeps working for this notice: refusing it would leave App Health with a line nobody can clear.
 - C: the viewer shows what the card shows. Borrow's cards use the Marketplace icon today; giving Borrow its own on cards would be a change of look, not this fix.
@@ -120,7 +128,7 @@ All found by reading the code on `main`, function bodies as the migrations leave
 | Help keeps Arabic in Safari for ever because the page stores its language at start | `jcSetLang` doesn't store a value that was carried; row 15 and 16 check the stored one |
 | The look flashes dark first | `theme.js` reads the value in the head, before the first paint; row 15 |
 | Someone sends a link that turns Help dark | Harmless: one tab, look and language only |
-| B: an admin removes someone who only moved house | They need the code again. The words in the dialog (row 23), and question 1 |
+| B: an admin removes someone who only moved house | They need the code again. The words in the question (`RMV-contract.md`) |
 | B: the platform's owner is removed by another admin | They lose the owner's screens until they join again with the code. Told in the review |
 
 ## Not included
