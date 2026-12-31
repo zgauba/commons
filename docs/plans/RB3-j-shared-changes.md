@@ -20,7 +20,7 @@ Proof: `grep -rnw` for the four keys in `commons` and `tests` finds only these l
 ### Full-page message (a section that is off, page not found)
 | | |
 |---|---|
-| Status | **Shared** (`jcPlaceHtml(o)` and `jcSectionOffHtml(key, cfg, me)` in `assets/blocks.js`, `.jcplace` in `app.css`, words in `strings/off.js`; RB3-j) |
+| Status | **Shared** (`jcPlaceHtml(o)` and `jcSectionOffHtml(key, id, cfg, me)` in `assets/blocks.js`, drawn by `jcSectionOff(key, id, cfg, me, paint)`, `.jcplace` in `app.css`, words in `strings/off.js`; RB3-j) |
 | Markup | Centred: an 88 px circle with the section's icon in the muted colour (or the Commons ring, always green), `h1`, one sentence, then `ul.setrows` links and full-width buttons |
 | Variants / states | Section off: rows for the sections that are open, Back to Commons; a community admin also gets Open Modules · Commons Emails: its own buttons · `404.html`: the same classes written by hand, because it loads only `theme.js` |
 | Accessibility | Icon and ring `aria-hidden`; one `h1`; `#view` is `aria-live`, so a change is read out |
@@ -45,4 +45,6 @@ After: `✓ j section switched off, page not found, Commons Emails (#<PR>, RB3-j
 `| H14 | Every topic page of a section that is off; Organizers → Community | The Help page of a section that is off keeps its own box ("This section isn't switched on in your community"): give it the new look and words. The section itself now shows what is open and, to community admins, Open Modules: add that to the Modules steps | Rebrand stage 3, section switched off |`
 
 ## Nothing else
-No change to `nav.js`, `api.js`, `landing.js`, `tokens.css`, `strings.js`, `backends.js`, `stub.js`, Privacy Policy or Terms.
+No change to `nav.js`, `api.js`, `landing.js`, `tokens.css`, `strings.js`, `backends.js`, Privacy Policy or Terms.
+
+Test files the lanes share: `tests/e2e/specs/stub.js` changed (the default settings have Events on when a test's fake server answers an Events call), because Events now honours its switch at the start.
