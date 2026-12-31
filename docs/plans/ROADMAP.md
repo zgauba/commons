@@ -725,11 +725,34 @@ so nothing is weakened; per-session (`sessionStorage`), off on a new visit. Need
 in the household, used to show the resident view. Its strength: the server itself answers as it would for a resident, which the
 display-only switch above can't promise. Its cost: a second person per admin that every count, list, notification, the
 four-per-home limit, Remove and account deletion must leave out; one miss shows a person who doesn't exist.
-**Recommended instead (Claude, 2026-12-31, waiting for Zeeshan):** the same switch, with the server told too. While it is on,
-requests carry "answer me as a resident", and the server treats the person as having no admin role. It can only take rights away,
-so a faked one gains nothing. Same person, same home, no extra records. About 75 database functions already ask one shared check;
-about 20 read the roles by themselves and need looking at one by one. Not checked yet: whether the browser may send such a
-marker through Supabase. Replaces "The server is unchanged" above if chosen.
+**Shape to plan (Claude's recommendation; the idea is Zeeshan's, after launch):** the same switch, with the server told too.
+While it is on, requests carry "answer me as a resident", and the server treats the person as having no admin role. It can only
+take rights away, so a faked one gains nothing. Same person, same home, no extra records. About 75 database functions already ask
+one shared check; about 20 read the roles by themselves and need looking at one by one. Not checked yet: whether the browser may
+send such a marker through Supabase. Replaces "The server is unchanged" above.
+
+### The person who runs Commons: super admin  ·  decided (Zeeshan 2026-12-31: "Treat me as a super admin because I created Commons")
+The role exists: a row in `jc_platform_owners`. It is what "super admin" means in the plans.
+- **Before launch:** no other admin can take them out, in any way (`RMV-contract.md`).
+- **After launch:** View as this person, below, is theirs alone.
+- **Unchanged (2026-11-08):** one account per community; acting in several communities is designed when a second one is real.
+
+### View as this person  ·  DB + app  ·  idea (Zeeshan 2026-12-31)  ·  **→ after launch**  ·  needs `/plan-change`
+When someone reports a problem, see the app as they see it. **Only for the person who runs Commons, no other admin** (Zeeshan
+2026-12-31). To settle in the plan, with Claude's recommendations:
+- view-only, enforced by the server: nothing can be saved, sent or deleted while it is on;
+- short, with a banner on every page, and each use recorded: who, whom, when, why;
+- the person agrees first, for example with a tick on the problem report, and can see that it was used;
+- never shown: sign-in codes and links, or anything else that lets someone act as them;
+- the Privacy Policy says it exists before it is switched on.
+It shows account and data problems. It can't show what comes from the person's phone.
+
+### Problem reports carry phone details  ·  DB + app  ·  idea (2026-12-31)  ·  **→ after launch**  ·  needs `/plan-change`
+Today a report has the message, the page, the home and a contact if they leave one. Add: phone and browser type, app or browser,
+screen size, language, light or dark, Commons version, last error code. The person sees the list before sending; deleted with the
+report; one line in the Privacy Policy. The browser gives these to the app itself.
+- **BuiltWith (Zeeshan 2026-12-31): not for this.** It looks up what a website is built with, from the outside. It knows nothing
+  about the visitor's phone, so it would only describe commons.ae.
 
 ### Pets admins mark / un-mark a pet missing  ·  DB + app  ·  asked (Zee 2026-11-19)  ·  ✓ **built 2026-11-19** (`20261119140000_pets_admin_missing`, live; the pet page calls `jc_admin_pet_missing_set`)
 Today only the owner's household can (`jc_pet_missing_set` → `jc_pet_manage`: an owned pet is the home's only). A
@@ -1357,8 +1380,9 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 
 **Tagged "after launch" on 2026-12-09** (described where they sit above): News on the Commons home · Events
 village-only events + sign-up limits (unless Haq al Laila needs it) · Events organizers draft / admin publishes ·
-"See it as a resident" · Daily digest email · Add to calendar (.ics) · Bookings rooms / BBQ / halls.
+"See it as a resident" · ~~Daily digest email~~ (before launch since 2026-12-26) · Add to calendar (.ics) · Bookings rooms / BBQ / halls.
 (Web push notifications moved to pre-launch, build order step 7, Zeeshan 2026-12-15.)
+**Added 2026-12-31 (Zeeshan):** View as this person, only for the person who runs Commons · Problem reports carry phone details.
 
 - **"Did you know…" tips** (Zeeshan 2026-12-21, idea; "do both" with first-run messages)  ·  app (+ reads existing
   data)  ·  **after launch** (Claude's recommendation, not contradicted: pick tips from MET's discovery gaps)  ·  needs
