@@ -64,11 +64,13 @@ begin
   if cardinality(fns) is distinct from (47 + case when to_regprocedure('public.jc_digest_hook_secret()') is not null then 3 else 0 end
                                        + case when to_regprocedure('public.jc_digest_code_ask()') is not null then 26 else 0 end
                                        + case when to_regprocedure('public.jc_digest_work_take()') is not null then 12 else 0 end
-                                       + case when to_regprocedure('public.jc_digest_run_last(bigint,text)') is not null then 1 else 0 end) then   -- DIG-b2, DIG-b3, DIG-b4, DIG-b5: absent after their undo
-    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three, DIG-b3''s 26, DIG-b4''s twelve, DIG-b5''s one and the clean-up: %', fns; end if;
+                                       + case when to_regprocedure('public.jc_digest_run_last(bigint,text)') is not null then 1 else 0 end
+                                       + case when to_regprocedure('public.jc_digest_health()') is not null then 9 else 0 end) then   -- DIG-b2, DIG-b3, DIG-b4, DIG-b5, DIG-c3: absent after their undo
+    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three, DIG-b3''s 26, DIG-b4''s twelve, DIG-b5''s one, DIG-c3''s nine and the clean-up: %', fns; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p
    where p.oid::regprocedure::text = any (fns) and p.oid is distinct from to_regprocedure('jc_private.digest_hook_secret()')   -- DIG-b2: reads its one secret (s89 H02 to H06)
      and p.oid is distinct from to_regprocedure('jc_private.digest_key()') and p.oid is distinct from to_regprocedure('jc_private.digest_wake()')   -- DIG-b3: the key, and the call that wakes the sender (s92)
+     and p.oid is distinct from to_regprocedure('jc_private.digest_red()')   -- DIG-c3: reads whether the watch's job is active, nothing else (s100 N07)
      and p.prosrc ~* '\mnet\.|http|\mvault\.|\mcron\.|\mdblink|\mcopy\M|\mpg_notify\M';
   if e is not null then raise exception 'FAIL D04 can reach the outside: %', e; end if;
   if exists (select 1 from cron.job where (command ~* 'digest' or jobname ~* 'digest') and jobname not in ('jc-email-send', 'jc-digest-watch')) then raise exception 'FAIL D05 a scheduled job mentions the digest'; end if;
@@ -197,7 +199,8 @@ begin
   for r in select p.oid, p.proname, s.nspname from pg_proc p join pg_namespace s on s.oid = p.pronamespace where s.nspname in ('public', 'jc_private') and p.proname like '%digest%' loop
     e := concat_ws(' ', case when has_function_privilege('anon', r.oid, 'execute') then 'anon' end, case when has_function_privilege('authenticated', r.oid, 'execute') then 'member' end,
                         case when has_function_privilege('service_role', r.oid, 'execute') then 'server' end);
-    if e is distinct from (case when r.proname in ('jc_digest_get', 'jc_digest_save', 'jc_digest_confirm', 'jc_digest_off', 'jc_digest_code_ask') then 'member'
+    if e is distinct from (case when r.proname in ('jc_digest_get', 'jc_digest_save', 'jc_digest_confirm', 'jc_digest_off', 'jc_digest_code_ask',
+                                                    'jc_digest_health', 'jc_digest_pause', 'jc_digest_resume', 'jc_digest_alarms_seen', 'jc_digest_codes_resume' /* DIG-c3: they ask for the platform owner themselves, s100 */) then 'member'
                                when r.proname in ('jc_digest_link', 'jc_digest_event', 'jc_digest_contacts_due', 'jc_digest_contacts_done', 'jc_digest_contacts_seen', 'jc_digest_mail',
                                                     'jc_digest_run_start', 'jc_digest_run_give', 'jc_digest_run_answers', 'jc_digest_run_check', 'jc_digest_run_result', 'jc_digest_run_emptied',
                                                     'jc_digest_hook_secret', 'jc_digest_hook_failed',

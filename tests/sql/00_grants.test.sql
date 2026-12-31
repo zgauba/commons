@@ -109,6 +109,8 @@ begin
   v_auth_expected := v_auth_expected || array['jc_push_test'];   -- WP-c: Send Me a Test (members)
   v_anon_expected := v_anon_expected || array['jc_hit_v2'];      -- MET: page visit with installed / browser
   v_auth_expected := v_auth_expected || array['jc_hit_v2', 'jc_active_mark', 'jc_join_source_note', 'jc_platform_metrics'];
+  -- DIG-c3: the digest in App Health, platform owner only (NOT_OWNER)
+  v_auth_expected := v_auth_expected || array['jc_digest_health', 'jc_digest_pause', 'jc_digest_resume', 'jc_digest_alarms_seen', 'jc_digest_codes_resume'];
   v_auth_expected := v_auth_expected || array['jc_inbox_dismiss'];   -- INB: For You Seen ✕ (members)
   v_auth_expected := v_auth_expected || array['jc_consent_record'];   -- CNS: join tick box + home-location acknowledgement
   /* === CGT (server-side consent gate) additions === */
