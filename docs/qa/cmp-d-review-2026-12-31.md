@@ -132,3 +132,8 @@ Known and accepted: a Community admin without Bookings rights can move a court's
 | `button-case`, WebKit, `organizer-place-import` in English and Arabic | Two fold labels broke onto a second line at 345 and 320 px | Shorter: "See Ready Rows", "Columns and Words", and the second one in Arabic. The sheets d-07 and d-08 show the longer words |
 | `button-case`, "every button in the source" and "a button whose label is taken out" | The Import button got its label from a helper the check can't read | The label is written in the button; same words |
 | `photo-rule`, "every photo picker" | The import's file picker counted as a photo picker | That exact picker, which takes only `.csv`, `.geojson` and `.json`, is let off; any other still counts |
+
+## GitHub's second full run (`bee39c56`)
+- The five tests above pass. WebKit and Chromium's shard 2: green.
+- **Chromium's shard 1, first try:** cut off by its 20-minute limit after a 7-minute browser download; 1,347 of 1,464 passed, none failed. Only that part was run again, on the same code.
+- **Second try:** 1,463 passed, 1 failed: `email-page.spec.js`, "no connection, an error or no answer in 15 seconds" (en). Not touched by this change; it passed in the run before. **Cause:** the test's clock keeps running in real time, and it looked at the button 100 ms before the 15-second limit, so a slow machine got there late. **Fixed:** the clock is stopped before that press. **Proof:** with a 400 ms delay put in on purpose, the old test fails and the new one passes, English and Arabic, Chromium and WebKit.

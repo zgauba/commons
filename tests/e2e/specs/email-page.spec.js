@@ -229,6 +229,7 @@ for (const lang of ["en", "ar"]) {
     }
     await shot(page, "failed-" + lang);
     next = new Promise(() => {});
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 60000);     // from here time moves only by runFor: a slow machine used up the last 100 ms
     await press(page, "stop").click();
     await expect.poll(() => s.presses().length).toBe(4);
     await page.clock.runFor(14900);
