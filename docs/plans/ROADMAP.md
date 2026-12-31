@@ -735,7 +735,26 @@ send such a marker through Supabase. Replaces "The server is unchanged" above.
 The role exists: a row in `jc_platform_owners`. It is what "super admin" means in the plans.
 - **Before launch:** no other admin can take them out, in any way (`RMV-contract.md`; ✓ live 2026-12-31, #284).
 - **After launch:** View as this person, below, is theirs alone.
-- **Unchanged (2026-11-08):** one account per community; acting in several communities is designed when a second one is real.
+- **Several communities at one time** (Zeeshan 2026-12-31: "well as a super admin, i need to be allowed to be in multiple communities
+  at one time"): MCO, next entry. Replaces the 2026-11-08 line "one account per community; acting in several communities is designed
+  when a second one is real" for the super admin. Everyone else stays one account, one community.
+
+### MCO: the super admin in several communities  ·  app only  ·  **agreed (Zeeshan 2026-12-31: "yes")**, not built
+Plan `docs/plans/MCO-plan.md`, contract `docs/plans/MCO-contract.md` (the intent check comes before any build).
+- **How:** two separate sign-ins, one per community, kept side by side on the device, with a switch only he sees in My Home → Account.
+  The drawback he accepted: "You appear as two people, with two emails". One account in several communities: not before launch.
+- **MCO-0, by hand on live, approved:** a temporary Jubail join code, he joins, the code is removed right after, and that account gets a
+  super admin row. **Only once the cats and the three courts are loaded in Jubail.** While the code exists the front page says Join
+  instead of "Opens soon". Until the switch is live, he uses two browsers.
+- **MCO-a, the switch:** before launch if there is room.
+- **Not now:** notifications stay with one community per phone; he decides after a week of use (MCO-b). Community in the digest's links
+  (MCO-c): before the digest is switched on.
+- **What each community is for** (Zeeshan 2026-12-31: "Well why don't we get rid of end to end now and work off of Jubail moving
+  forward?", then "i agree with your plan"): **`jubail`** is the home for all real content and his own reviews; **`e2e`** is kept only
+  for testing.
+- **The `e2e` sign-ins, all except his, are to be deleted** (Zeeshan 2026-12-31: "oh and let's get rid off all the test users in e2e").
+  Preparing that is approved; it gets its own contract. It must leave out every account with a super admin row: the protection against
+  other admins does not stop a deletion run by hand in the database.
 
 ### View as this person  ·  DB + app  ·  idea (Zeeshan 2026-12-31)  ·  **→ after launch**  ·  needs `/plan-change`
 When someone reports a problem, see the app as they see it. **Only for the person who runs Commons, no other admin** (Zeeshan
@@ -1248,6 +1267,8 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     membership starts `name_needed = true`) and claim a real home. Check at the plan: the code step shows for a signed-in
     non-member, and the never-joined purge (T4c, 30 days) does or doesn't count a left-`e2e` account. Zeeshan's own
     account is in `e2e` too.
+    **Replaced (Zeeshan 2026-12-31: "oh and let's get rid off all the test users in e2e"):** every `e2e` sign-in except his is deleted,
+    not kept. A tester who joins Jubail later signs up like any resident. See MCO.
 - ~~**Commons into its own repo**~~ ✓ **Done 2026-11-26** as a **public** repo, `zgauba/commons` (contract `docs/plans/SPLIT-commons-repo-contract.md`): full history, commons.ae moved to Cloudflare project `commons-app`, zgauba.github.io keeps the personal page + Halloween site and forwards `/commons/` links. Going private moved to R8 (below). Leftovers:
   - ~~Old Cloudflare Pages project `commons` (was on zgauba.github.io): disconnect it from Git so it stops posting a failing "Cloudflare Pages" check on zgauba.github.io PRs.~~ ✓ Done 2026-11-27/28 by Zeeshan (Wrangler listed it with no Git provider on 2026-11-28). ✓ **Deleted 2026-11-28** as well: 553 deployments removed with Wrangler, then the project; `commons-7ii.pages.dev` no longer serves (HTTP 523), `commons-app` is the only Pages project left.
   - ~~Remove the `https://zgauba.github.io/commons/**` entry from Supabase Auth Redirect URLs (nothing is served there any more; the 404 page forwards before any auth step).~~ ✓ Done 2026-11-27 by Zeeshan (dashboard; not machine-verified).

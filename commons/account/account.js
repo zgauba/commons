@@ -63,21 +63,35 @@ var msgBox = jcMsgBox, showErr = jcShowErr, showOk = jcShowOk, busy = jcBusy, on
 function linkBtn(id, key){ return '<button type="button" id="' + id + '">' + esc(jcT(key)) + '</button>'; }
 function onSubmit(fn){ el("form").addEventListener("submit", function(ev){ ev.preventDefault(); fn(); }); }
 
+/* MCO (docs/plans/MCO-contract.md): Sign out as a text link, or two that say what they end (jcMcoOutHtml) */
+function outLinks(){ return jcMcoOutHtml(state.me, linkBtn("signOut", "acct_sign_out_link"), true); }
+/* above the Sign In form: the community being added; or what was signed out, and which one still is signed in */
+function mcoTop(){
+  if (JC_MCO.mode === "add") return '<p class="who">' + esc(jcT("join_community")) + ' <b dir="auto">' + esc(jcMcoName(JC_MCO.add)) + '</b></p>' +
+    (JC_MCO.from && JC_MCO.from.c ? '<p class="help">' + esc(jcFmt("mco_add_help", { c: jcMcoName(JC_MCO.from.c) })) + '</p>' : '');
+  if (!JC_MCO.from || !JC_MCO.left) return '';
+  return '<p class="notice" id="mcoLeft" role="status">' + esc(jcFmt("mco_left", { c: jcMcoName(JC_MCO.left), o: jcMcoName(JC_MCO.from.c) })) + '</p>' +
+    '<button class="btn ghost" type="button" id="mcoOpen">' + esc(jcFmt("mco_open", { c: jcMcoName(JC_MCO.from.c) })) + '</button>';
+}
+
 /* ---------- views ---------- */
 var VIEWS = {
   signin: function(){
+    var top = mcoTop();
     el("view").innerHTML =
-      '<h1>' + esc(jcT("acct_signin_title")) + '</h1>' +
+      '<h1>' + esc(jcT("acct_signin_title")) + '</h1>' + (top && '<div class="jcstack mcotop">' + top) +
       '<form class="panel" id="form" novalidate>' +
         field("email", "acct_email", "email", "email") +
         field("password", "acct_password", "password", "current-password") +
         msgBox() +
         '<button class="btn" id="go" type="submit">' + esc(jcT("acct_signin_btn")) + '</button>' +
-      '</form>' +
-      '<div class="links">' + linkBtn("toForgot", "acct_forgot") + linkBtn("toJoin", "acct_join_prompt") + '</div>';
+      '</form>' + (top && '</div>') +
+      '<div class="links">' + linkBtn("toForgot", "acct_forgot") +
+        (JC_MCO.mode === "add" ? '<a id="mcoBack" href="../home/?tab=account">' + esc(jcT("acct_back")) + '</a>' : linkBtn("toJoin", "acct_join_prompt")) + '</div>';
     if (signinEmail) { el("email").value = handedEmail = signinEmail; signinEmail = ""; }
     on("toForgot", function(){ show("forgot"); });
     on("toJoin", function(){ show("code"); });
+    on("mcoOpen", function(){ jcMcoGo(JC_MCO.from.c); });
     onSubmit(doSignIn);
   },
 
@@ -156,8 +170,9 @@ var VIEWS = {
         '<button class="btn" id="go" type="submit">' + esc(jcT("name_save")) + '</button>' +
         reqNote() +
       '</form>' +
-      '<div class="links">' + linkBtn("signOut", "acct_sign_out_link") + '</div>';
+      '<div class="links">' + outLinks() + '</div>';
     on("signOut", doSignOut);
+    on("signOutAll", doSignOutAll);
     onSubmit(doSaveName);
   },
 
@@ -175,10 +190,11 @@ var VIEWS = {
         msgBox() +
         '<button class="btn" id="go" type="submit">' + esc(jcT("rcn_agree")) + '</button>' +
       '</form>' +
-      '<div class="links">' + linkBtn("signOut", "acct_sign_out_link") +
+      '<div class="links">' + outLinks() +
         (needed ? '<a id="rcnDelete" href="../home/?tab=account">' + esc(jcT("rcn_delete")) + '</a>'
                 : linkBtn("rcnLater", "rcn_later")) + '</div>';
     on("signOut", function(){ doSignOut("../"); });          /* signed out: the Commons home, as anywhere else */
+    on("signOutAll", doSignOutAll);
     on("rcnLater", function(){ jcRcnPrompt(false); location.href = NEXT; });
     onSubmit(doAgree);
   },
@@ -238,9 +254,10 @@ var VIEWS = {
         '<p class="who">' + esc(jcT("acct_signed_in_as")) + ' <b>' + esc(state.email) + '</b></p>' +
         (home ? '' : '<p class="help">' + esc(jcT("acct_no_home")) + '</p>') +
         '<a class="btn" href="' + esc(NEXT) + '">' + esc(jcT("acct_continue")) + '</a>' +
-        '<button class="btn ghost" type="button" id="signOut">' + esc(jcT("acct_sign_out")) + '</button>' +
+        jcMcoOutHtml(state.me, '<button class="btn ghost" type="button" id="signOut">' + esc(jcT("acct_sign_out")) + '</button>') +
       '</div>';
     on("signOut", doSignOut);
+    on("signOutAll", doSignOutAll);
   }
 };
 
@@ -308,7 +325,7 @@ function doSignUp(){
       /* Email confirmation is OFF by decision (manifest, Auth layer). No session
          here means the dashboard drifted — say so instead of failing silently. */
       if (!r.data || !r.data.session) throw jcErr("EMAIL_CONFIRM_REQUIRED");
-      return doJoin("go");
+      return jcMcoTakeOver().then(function(){ return doJoin("go"); });   /* MCO: a new person: a super admin's sign-in left on this device goes now */
     })
     .catch(function(e){
       /* confirm-first (drift): not an error — Sign In, email filled, the next step said in green (C3) */
@@ -398,6 +415,7 @@ function doAgree(){
 
 function doForgot(){
   busy("go", true);
+  jcMcoAsk();                           /* MCO: which sign-in the emailed link is for */
   /* Same answer whether or not the email has an account (UC-A2: don't leak). */
   jcDb.auth.resetPasswordForEmail(val("email"), { redirectTo: location.origin + location.pathname })
     .then(function(r){
@@ -433,11 +451,23 @@ function doRecover(){
 
 function doSignOut(to){
   joinName = ""; joinCode = ""; handedEmail = ""; signinEmail = ""; otherCfg = null; joinAgreed = false;   /* a shared phone: never carry one person's typed name or code into the next account */
+  if (jcMcoUsed()) return jcMcoLeave(false, to);   /* MCO: a second community was added on this device */
   /* WP-b: this device stops getting this person's pushes first (assets/push.js; never blocks: 3 s at most) */
   jcPushForget().then(function(){ return jcDb.auth.signOut(); }).then(function(){
     if (typeof to === "string") { location.href = to; return; }   /* RCN: the consent screen's Sign out → the Commons home */
     state = { status: "signed_out" }; show("signin");
   });
+}
+
+function doSignOutAll(){ jcMcoLeave(true); }
+/* MCO: Add a community (My Home → Account). The form is drawn only once the server says the account already signed in here
+   is a super admin; anyone else gets the ordinary page */
+function openAdd(){
+  jcWaitStart();
+  Promise.all([jcMcoFrom(), jcMcoNames([JC_MCO.add])]).then(function(r){
+    if (!r[0]) return location.replace("./");
+    return jcMcoNames([JC_MCO.from.c]).then(function(){ show("signin"); });
+  }).catch(function(){ jcWaitStop(); jcWaitDraw("fail"); });
 }
 
 /* RMV: someone signed in but not a member (never finished joining, or removed by an admin) has no My Home to delete the
@@ -568,6 +598,8 @@ if (LINK_ERROR) {
   showErr(LINK_UNCHECKED ? "LINK_UNCHECKED" : "LINK_EXPIRED");
 } else if (HAS_CODE) {
   routeFromLink();
+} else if (JC_MCO.mode === "add") {
+  openAdd();
 } else {
   routeNormally();
 }

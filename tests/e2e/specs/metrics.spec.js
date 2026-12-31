@@ -6,6 +6,7 @@ const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, MEMBER_NO_HOME } = require("./stub");
 const { adminBackend, signIn } = require("./backends");
 const { metricsRpc } = require("./metrics-backend");
+const mco = require("./mco-backend");
 
 const named = (calls, name) => calls.filter((c) => c.name === name);
 // a percentage is wrapped in direction marks (so Arabic doesn't flip it): match with or without them
@@ -60,6 +61,26 @@ test.describe("row 9: the activity mark", () => {
     await page.waitForLoadState("networkidle");
     expect(named(nm.calls, "jc_me_get").length).toBeGreaterThan(0);
     expect(named(nm.calls, "jc_active_mark")).toHaveLength(0);
+  });
+
+  test("MCO a11: two communities on one device: both accounts are marked, and reopening either sends nothing again", async ({ page }) => {
+    const w = mco.world(), marks = () => w.sent.filter((r) => r.name === "jc_active_mark").map((r) => r.who);
+    const day = (k) => expect.poll(() => page.evaluate((x) => localStorage.getItem(x), k)).toBe(dubaiToday());
+    await mco.both(page, w);
+    await day("jc_active_day:jubail");
+    await page.goto("home/?tab=account");
+    await page.locator("#mcoGo-e2e").click();
+    await mco.atHome(page); await mco.place(page, "e2e");
+    await day("jc_active_day");
+    await settled(page);
+    expect([...new Set(marks())].sort()).toEqual([mco.JUB, mco.E2E].sort());
+    const n = marks().length;                                // as above: a page left before its answer may have asked twice
+    for (const c of ["jubail", "e2e", "jubail"]) {
+      await page.goto("?community=" + c);
+      await mco.place(page, c);
+      await settled(page);
+    }
+    expect(marks()).toHaveLength(n);
   });
 
   test("a 500 from jc_active_mark never touches the page, and the day is tried again next load", async ({ page }) => {
