@@ -63,8 +63,8 @@ begin
    where s.nspname in ('public', 'jc_private') and (p.proname like '%digest%' or p.proname = 'records_retention');
   if cardinality(fns) is distinct from (47 + case when to_regprocedure('public.jc_digest_hook_secret()') is not null then 3 else 0 end
                                        + case when to_regprocedure('public.jc_digest_code_ask()') is not null then 26 else 0 end
-                                       + case when to_regprocedure('public.jc_digest_work_take()') is not null then 9 else 0 end) then   -- DIG-b2, DIG-b3, DIG-b4: absent after their undo
-    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three, DIG-b3''s 26, DIG-b4''s nine and the clean-up: %', fns; end if;
+                                       + case when to_regprocedure('public.jc_digest_work_take()') is not null then 12 else 0 end) then   -- DIG-b2, DIG-b3, DIG-b4: absent after their undo
+    raise exception 'FAIL D03 expected 13 digest functions, DIG-a2''s ten, DIG-a3''s ten, DIG-a4''s thirteen, DIG-b2''s three, DIG-b3''s 26, DIG-b4''s twelve and the clean-up: %', fns; end if;
   select string_agg(p.oid::regprocedure::text, ', ') into e from pg_proc p
    where p.oid::regprocedure::text = any (fns) and p.oid is distinct from to_regprocedure('jc_private.digest_hook_secret()')   -- DIG-b2: reads its one secret (s89 H02 to H06)
      and p.oid is distinct from to_regprocedure('jc_private.digest_key()') and p.oid is distinct from to_regprocedure('jc_private.digest_wake()')   -- DIG-b3: the key, and the call that wakes the sender (s92)
@@ -201,7 +201,7 @@ begin
                                                     'jc_digest_run_start', 'jc_digest_run_give', 'jc_digest_run_answers', 'jc_digest_run_check', 'jc_digest_run_result', 'jc_digest_run_emptied',
                                                     'jc_digest_hook_secret', 'jc_digest_hook_failed',
                                                     'jc_digest_key', 'jc_digest_refused', 'jc_digest_code_take', 'jc_digest_code_done',
-                                                    'jc_digest_work_take', 'jc_digest_work_done', 'jc_digest_run_open', 'jc_digest_alarm', 'jc_digest_checked') then 'server' else '' end) then raise exception 'FAIL D28 % can be called by: %', r.proname, e; end if;
+                                                    'jc_digest_work_take', 'jc_digest_work_done', 'jc_digest_run_open', 'jc_digest_alarm', 'jc_digest_checked', 'jc_digest_unsubscribed', 'jc_digest_strangers') then 'server' else '' end) then raise exception 'FAIL D28 % can be called by: %', r.proname, e; end if;
     k := k + 1;
   end loop;
   for r in select t, ro, pr from unnest(array['jc_digest_prefs', 'jc_digest_counts', 'jc_digest_asks']) t, unnest(array['anon', 'authenticated', 'service_role']) ro,

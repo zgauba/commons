@@ -5,7 +5,7 @@
 -- Afterwards: delete from supabase_migrations.schema_migrations where version = '20261231110000';
 set local lock_timeout = '5s';
 
--- the four bodies as they were
+-- the five bodies as they were
 create or replace function jc_private.digest_wake() returns void
 language plpgsql security definer set search_path = public, pg_temp
 as $$
@@ -81,11 +81,24 @@ begin
 end;
 $$;
 
-drop function public.jc_digest_work_take(), public.jc_digest_work_done(uuid), public.jc_digest_run_open(bigint), public.jc_digest_alarm(text), public.jc_digest_checked(timestamptz, text[]),
-  jc_private.digest_check_now(), jc_private.digest_work(), jc_private.digest_check_on(), jc_private.digest_places();
+create or replace function public.jc_digest_contacts_seen(p_ids text[]) returns int
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare n int;
+begin
+  if p_ids is null or exists (select 1 from unnest(p_ids) x where x is null or x !~ '^[A-Za-z0-9_-]{1,100}$') then raise exception 'BAD_RESULTS'; end if;
+  insert into jc_digest_contacts (contact_id, waiting_since) select distinct x, now() from unnest(p_ids) x on conflict do nothing;
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+
+drop function public.jc_digest_unsubscribed(text[]), public.jc_digest_strangers(text[]), public.jc_digest_work_take(), public.jc_digest_work_done(uuid), public.jc_digest_run_open(bigint), public.jc_digest_alarm(text), public.jc_digest_checked(timestamptz, text[]),
+  jc_private.digest_check_now(), jc_private.digest_work(), jc_private.digest_check_on(), jc_private.digest_places(), jc_private.digest_unsubscribe(text[], timestamptz);
 
 delete from public.jc_digest_alarms where what in ('check', 'twice');
 alter table public.jc_digest_alarms drop constraint jc_digest_alarms_what_check;
 alter table public.jc_digest_alarms add constraint jc_digest_alarms_what_check check (what in ('by_hand', 'report', 'reports', 'bounces', 'refused', 'stuck', 'run', 'messages',
                                                              'no_run', 'codes', 'code_report', 'code_account', 'codes_full', 'code_lost', 'count', 'webhook', 'ids', 'readers'));
-alter table public.jc_digest_watch drop constraint jc_digest_watch_lease, drop column lease, drop column lease_until, drop column check_since, drop column check_tried_at, drop column checked_at;
+alter table public.jc_digest_watch drop constraint jc_digest_watch_lease, drop column lease, drop column lease_until, drop column check_since, drop column check_tried_at, drop column checked_at, drop column check_done_at;
+alter table public.jc_digest_contacts drop column seen_at;

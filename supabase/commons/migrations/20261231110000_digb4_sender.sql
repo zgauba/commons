@@ -3,7 +3,7 @@
 -- Contract docs/plans/DIG-b4-contract.md rows 1 to 3, 5 to 9, 12, 13, and what the run (b4b) will ask for (rows 17, 21). Needs DIG-b3 (20261231100000).
 -- NOTHING HERE CAN SEND: the digest stays off everywhere and on hold; without the key in Vault (not before DIG-b5) jc-email-send isn't even called.
 --
--- 1. jc_digest_watch: + the lease ("I'm at work", 3 minutes) and the daily check: tried, worked, since when it should be running (null = off by design).
+-- 1. jc_digest_watch: + the lease ("I'm at work", 3 minutes) and the daily check: tried, began, ended, since when it should be running (null = off by design).
 --    jc_digest_alarms: + 'check' (it hasn't worked for 3 days) and 'twice' (two Broadcasts at Resend with one name).
 -- 2. jc_private.digest_work(): what waits right now, null = nothing. Asked by digest_wake (is a call needed) and jc_digest_work_take (what to do), so the two can't disagree.
 -- 3. service_role only:
@@ -11,10 +11,11 @@
 --    jc_digest_work_done(lease) → false = it wasn't yours any more.
 --    jc_digest_run_open(run) → {"stage", "day", "why": held | off | late | null, "ready": {"en": [contacts], "ar": [...]}, "to_delete": contacts that turned up since the run began and still have to go}
 --    jc_digest_alarm('count' | 'webhook' | 'ids' | 'readers' | 'twice'); BAD_ALARM.
+--    jc_digest_unsubscribed(contacts) → the same for contacts about to be deleted.   jc_digest_strangers(contacts) → how many Commons doesn't know; changes nothing.
 --    jc_digest_checked(at, contacts Resend marks as unsubscribed) → how many readers were turned off. "at" is the one jc_digest_work_take gave; BAD_RESULTS = nothing changed.
 -- 4. By hand: select jc_private.digest_check_now();   the daily check runs within a minute (after the server key was changed, or a restore). false = it is off by design.
--- 5. New bodies, same signatures: digest_wake (more reasons), digest_minute (the 'check' alarm), digest_let_in (950), jc_digest_get ("queued" at 950 too).
--- Grants: service_role +5, anon and authenticated unchanged. No new job. Rollback: tests/sql/rollback/20261231110000_digb4_sender.down.sql
+-- 5. New bodies, same signatures: digest_wake (more reasons), digest_minute (the 'check' alarm), digest_let_in (950), jc_digest_get ("queued" at 950 too), jc_digest_contacts_seen (+ seen_at, a new column of jc_digest_contacts).
+-- Grants: service_role +7, anon and authenticated unchanged. No new job. Rollback: tests/sql/rollback/20261231110000_digb4_sender.down.sql
 
 set local lock_timeout = '5s';
 
@@ -25,7 +26,11 @@ alter table public.jc_digest_watch
   add column check_since    timestamptz,       -- since when the daily check should be running
   add column check_tried_at timestamptz,
   add column checked_at     timestamptz,       -- the last one that got to its end: when it began
+  add column check_done_at  timestamptz,       -- and when it ended
   add constraint jc_digest_watch_lease check ((lease is null) = (lease_until is null));
+
+-- when Resend's full list last showed a contact that is to be deleted. Not waiting_since: the 3 days of 'stuck' count from that
+alter table public.jc_digest_contacts add column seen_at timestamptz;
 
 alter table public.jc_digest_alarms drop constraint jc_digest_alarms_what_check;
 alter table public.jc_digest_alarms add constraint jc_digest_alarms_what_check check (what in ('by_hand', 'report', 'reports', 'bounces', 'refused', 'stuck', 'run', 'messages',
@@ -102,7 +107,7 @@ as $$
   select jsonb_build_object('stage', o.stage, 'day', o.day, 'why', jc_private.digest_run_why(o.tz, o.day),
            'ready', (select jsonb_object_agg(l.lang, (select coalesce(jsonb_agg(q.contact_id order by q.contact_id), '[]') from jc_digest_run_readers q where q.run_id = o.id and q.state = 'ready' and q.lang = l.lang))
                        from (values ('en'), ('ar')) l(lang)),
-           'to_delete', (select count(*) from jc_digest_contacts k where k.waiting_since >= o.started_at and not jc_private.digest_contact_wanted(k.user_id, k.made_at)))
+           'to_delete', (select count(*) from jc_digest_contacts k where greatest(k.waiting_since, k.seen_at) >= o.started_at and not jc_private.digest_contact_wanted(k.user_id, k.made_at)))
     from jc_digest_runs o where o.id = p_run;
 $$;
 
@@ -112,27 +117,49 @@ as $$
 begin
   if p_what is null or p_what not in ('count', 'webhook', 'ids', 'readers', 'twice') then raise exception 'BAD_ALARM'; end if;
   perform jc_private.digest_alarm(p_what, case p_what when 'readers' then now() - interval '30 days'
-                                                      when 'twice' then coalesce((select checked_at from jc_digest_watch), '-infinity')      -- a check that is repeated doesn't say it again
+                                                      when 'twice' then coalesce((select check_done_at from jc_digest_watch), '-infinity')   -- a check that broke off and is repeated doesn't say it again
                                                       else now() - interval '24 hours' end);
 end;
 $$;
 
-create function public.jc_digest_checked(p_at timestamptz, p_unsubscribed text[]) returns int
+-- an unsubscribe pressed at Resend: off here too, if it is on the contact made since they last confirmed. An old mark can't undo a newer choice.
+-- Also when the contact isn't wanted any more, because the community was switched off, say: it is their wish all the same
+create function jc_private.digest_unsubscribe(p_ids text[], p_before timestamptz) returns int
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 declare r record; n int := 0;
 begin
-  if p_at is null or p_at > now() or p_at < now() - interval '10 minutes' or p_unsubscribed is null
-     or exists (select 1 from unnest(p_unsubscribed) x where x is null or x !~ '^[A-Za-z0-9_-]{1,100}$') then raise exception 'BAD_RESULTS'; end if;
-  -- only a contact that is theirs today and was made before the list was read: an old mark can't undo a newer choice
-  for r in select p.user_id, k.contact_id from jc_digest_prefs p join jc_digest_contacts k on k.user_id = p.user_id and k.contact_id = any (p_unsubscribed)
+  if p_ids is null or exists (select 1 from unnest(p_ids) x where x is null or x !~ '^[A-Za-z0-9_-]{1,100}$') then raise exception 'BAD_RESULTS'; end if;
+  for r in select p.user_id, k.contact_id from jc_digest_prefs p join jc_digest_contacts k on k.user_id = p.user_id and k.contact_id = any (p_ids)
             order by p.user_id for update of p loop
-    if exists (select 1 from jc_digest_contacts k where k.contact_id = r.contact_id and k.user_id = r.user_id and k.made_at < p_at and jc_private.digest_contact_wanted(k.user_id, k.made_at)) then
+    if exists (select 1 from jc_digest_contacts k join jc_digest_prefs p on p.user_id = k.user_id
+                where k.contact_id = r.contact_id and k.user_id = r.user_id and k.made_at < p_before and p.confirmed_at <= k.made_at) then
       perform jc_private.digest_stop(r.user_id);
       n := n + 1;
     end if;
   end loop;
-  update jc_digest_watch set checked_at = p_at where one;
+  return n;
+end;
+$$;
+
+-- asked of Resend just before a contact is deleted, because the mark goes with it
+create function public.jc_digest_unsubscribed(p_ids text[]) returns int
+language sql security definer set search_path = public, pg_temp
+as $$ select jc_private.digest_unsubscribe(p_ids, 'infinity') $$;
+
+-- how many of these Commons doesn't know. Asked before jc_digest_contacts_seen, which puts every one of them on the list to delete
+create function public.jc_digest_strangers(p_ids text[]) returns int
+language sql stable security definer set search_path = public, pg_temp
+as $$ select count(distinct x)::int from unnest(p_ids) x where not exists (select 1 from jc_digest_contacts where contact_id = x) $$;
+
+create function public.jc_digest_checked(p_at timestamptz, p_unsubscribed text[]) returns int
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare n int;
+begin
+  if p_at is null or p_at > now() or p_at < now() - interval '10 minutes' then raise exception 'BAD_RESULTS'; end if;
+  n := jc_private.digest_unsubscribe(p_unsubscribed, p_at);                    -- made before the list was read
+  update jc_digest_watch set checked_at = p_at, check_done_at = now() where one;
   return n;
 end;
 $$;
@@ -142,7 +169,7 @@ create function jc_private.digest_check_now() returns boolean
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
-  update jc_digest_watch set checked_at = least(checked_at, now() - interval '24 hours'), check_tried_at = null where one;
+  update jc_digest_watch set checked_at = case when checked_at is not null then least(checked_at, now() - interval '24 hours') end, check_tried_at = null, woke_at = null where one;
   return jc_private.digest_check_on();
 end;
 $$;
@@ -154,9 +181,15 @@ as $$
 begin
   if jc_private.digest_key() is null then return; end if;
   if not exists (select 1 from jc_digest_prefs where code_ask_state in ('waiting', 'morning') and coalesce(code_ask_due, code_ask_at) <= now()
-                    and coalesce(code_ask_due, code_ask_at) > now() - interval '10 minutes')
-     -- DIG-b4: or something else to do, and nobody at it. Codes don't wait for the lease
-     and (exists (select 1 from jc_digest_watch where lease_until > now()) or jc_private.digest_work() is null) then return; end if;
+                    and coalesce(code_ask_due, code_ask_at) > now() - interval '10 minutes') then
+    -- DIG-b4: or something else to do, and nobody at it. Codes don't wait for the lease
+    if exists (select 1 from jc_digest_watch where lease_until > now()) then return; end if;
+    -- refused, and that hold isn't lifted: once an hour. Not for too many contacts: deleting is the cure
+    if exists (select 1 from jc_digest_watch where woke_at > now() - interval '1 hour')
+       and exists (select 1 from jc_digest_alarms h join jc_digest_alarms a on a.id >= h.id and a.what = 'refused' and a.why is distinct from 'limit'
+                    where h.holds and h.lifted_at is null) then return; end if;
+    if jc_private.digest_work() is null then return; end if;
+  end if;
   -- called a moment ago: that call takes this wish too, or the next minute's does
   update jc_digest_watch set woke_at = now() where woke_at is null or woke_at <= now() - interval '5 seconds';
   if not found then return; end if;
@@ -180,7 +213,23 @@ begin
     if v_since <= now() - interval '3 days' then perform jc_private.digest_alarm('check', v_since); end if;      -- once, until it has worked again
   exception when others then raise warning 'digest_minute: the daily check, error %', sqlstate;
   end;
-  perform jc_private.digest_wake();
+  begin perform jc_private.digest_wake();                                      -- nor may one in here undo the two above
+  exception when others then raise warning 'digest_minute: calling the sender, error %', sqlstate;
+  end;
+end;
+$$;
+
+-- DIG-a3's, and: the full list shows a contact again that is still to be deleted. The run asks for those (jc_digest_run_open)
+create or replace function public.jc_digest_contacts_seen(p_ids text[]) returns int
+language plpgsql security definer set search_path = public, pg_temp
+as $$
+declare n int;
+begin
+  if p_ids is null or exists (select 1 from unnest(p_ids) x where x is null or x !~ '^[A-Za-z0-9_-]{1,100}$') then raise exception 'BAD_RESULTS'; end if;
+  insert into jc_digest_contacts (contact_id, waiting_since) select distinct x, now() from unnest(p_ids) x on conflict do nothing;
+  get diagnostics n = row_count;
+  update jc_digest_contacts set seen_at = now() where contact_id = any (p_ids) and not jc_private.digest_contact_wanted(user_id, made_at);
+  return n;
 end;
 $$;
 
@@ -237,8 +286,9 @@ begin
 end;
 $$;
 
-revoke execute on function jc_private.digest_places(), jc_private.digest_check_on(), jc_private.digest_work(), jc_private.digest_check_now(),
+revoke execute on function jc_private.digest_places(), jc_private.digest_check_on(), jc_private.digest_work(), jc_private.digest_check_now(), jc_private.digest_unsubscribe(text[], timestamptz),
+  public.jc_digest_unsubscribed(text[]), public.jc_digest_strangers(text[]),
   public.jc_digest_work_take(), public.jc_digest_work_done(uuid), public.jc_digest_run_open(bigint), public.jc_digest_alarm(text), public.jc_digest_checked(timestamptz, text[])
 from public, anon, authenticated, service_role;
 grant execute on function public.jc_digest_work_take(), public.jc_digest_work_done(uuid), public.jc_digest_run_open(bigint), public.jc_digest_alarm(text),
-  public.jc_digest_checked(timestamptz, text[]) to service_role;
+  public.jc_digest_checked(timestamptz, text[]), public.jc_digest_unsubscribed(text[]), public.jc_digest_strangers(text[]) to service_role;

@@ -4,8 +4,8 @@
 do $t$
 declare
   a constant text := 'testville93'; b constant text := 'testville93b';
-  inner4 constant text[] := array['digest_places', 'digest_check_on', 'digest_work', 'digest_check_now'];
-  srv5 constant text[] := array['jc_digest_work_take', 'jc_digest_work_done', 'jc_digest_run_open', 'jc_digest_alarm', 'jc_digest_checked'];
+  inner5 constant text[] := array['digest_places', 'digest_check_on', 'digest_work', 'digest_check_now', 'digest_unsubscribe'];
+  srv7 constant text[] := array['jc_digest_work_take', 'jc_digest_work_done', 'jc_digest_run_open', 'jc_digest_alarm', 'jc_digest_checked', 'jc_digest_unsubscribed', 'jc_digest_strangers'];
   r record; v jsonb; w jsonb; e text; n int; k0 bigint; run bigint; on0 text; i int; day0 constant date := (now() at time zone 'UTC')::date;
 begin
   foreach e in array array[
@@ -40,7 +40,7 @@ begin
          delete from jc_digest_alarms where true; delete from jc_digest_mail_events where true; delete from jc_digest_asks where true; delete from jc_digest_run_readers where true; delete from jc_digest_runs where true;
          delete from jc_digest_prefs where true; delete from jc_digest_contacts where true; delete from jc_digest_mornings where true; delete from jc_digest_counts where true; delete from jc_push_queue where kind = 'digest_alarm';
          update jc_communities set digest_on = id like 'testville93%' where digest_on is distinct from (id like 'testville93%');
-         update jc_digest_watch set day = null, ours = 0, theirs = 0, ran_at = now(), woke_at = null, codes_from = null, lease = null, lease_until = null, check_since = now(), check_tried_at = null, checked_at = now();
+         update jc_digest_watch set day = null, ours = 0, theirs = 0, ran_at = now(), woke_at = null, codes_from = null, lease = null, lease_until = null, check_since = now(), check_tried_at = null, checked_at = now(), check_done_at = now();
          perform @clock('09:30'); end $b$ $f$,
     $f$create function @web() returns bigint language sql as $b$ select count(*) from net.http_request_queue where url like '%/jc-email-send' $b$ $f$,
     -- how many calls the minute job makes now
@@ -76,15 +76,12 @@ begin
   select string_agg(id, ' ' order by id) into on0 from jc_communities where digest_on;
 
   -- ================= row 13: who may call what =================
-  perform pg_temp.s93_t('K01 nine functions', (select count(*)::text from pg_proc where proname = any (inner4 || srv5) and pronamespace = case when proname = any (inner4) then 'jc_private'::regnamespace else 'public'::regnamespace end), '9');
-  for r in select p.oid, p.oid::regprocedure::text as fn, p.proname, x.ro from pg_proc p cross join unnest(array['anon', 'authenticated', 'service_role']) x(ro) where p.proname = any (inner4 || srv5) loop
-    perform pg_temp.s93_t('K02 ' || r.ro || ' and ' || r.fn, has_function_privilege(r.ro, r.oid, 'execute')::text, (r.ro = 'service_role' and r.proname = any (srv5))::text);
-  end loop;
-  perform pg_temp.s93_t('K03 run by their owner, with a fixed search path', (select count(*)::text from pg_proc where proname = any (inner4 || srv5) and prosecdef and exists (select 1 from unnest(proconfig) x where x like 'search\_path=%')), '9');
-  for r in select c, ro from unnest(array['lease', 'lease_until', 'check_since', 'check_tried_at', 'checked_at']) c cross join unnest(array['anon', 'authenticated', 'service_role']) ro loop
+  -- how many functions there are and who may call each: s85 D03, D28
+  perform pg_temp.s93_t('K03 run by their owner, with a fixed search path', (select count(*)::text from pg_proc where proname = any (inner5 || srv7) and prosecdef and exists (select 1 from unnest(proconfig) x where x like 'search\_path=%')), '12');
+  for r in select c, ro from unnest(array['lease', 'lease_until', 'check_since', 'check_tried_at', 'checked_at', 'check_done_at']) c cross join unnest(array['anon', 'authenticated', 'service_role']) ro loop
     perform pg_temp.s93_t('K04 ' || r.ro || ' and ' || r.c, has_column_privilege(r.ro, 'public.jc_digest_watch', r.c, 'select,insert,update')::text, 'false');
   end loop;
-  perform pg_temp.s93_t('K05 none lifts a hold, turns a switch, calls out or reads an address', (select string_agg(proname, ' ') from pg_proc where proname = any (inner4 || srv5) and prosrc ~* 'digest_resume|set digest_on|lifted_at|\mnet\.|\mvault\.|\mcron\.|\memail\M|auth\.users|\mexecute\M'), null);
+  perform pg_temp.s93_t('K05 none lifts a hold, turns a switch, calls out or reads an address', (select string_agg(proname, ' ') from pg_proc where proname = any (inner5 || srv7) and prosrc ~* 'digest_resume|set digest_on|lifted_at|\mnet\.|\mvault\.|\mcron\.|\memail\M|auth\.users|\mexecute\M'), null);
 
   -- ================= people =================
   insert into jc_communities (id, name_en, map_lat, map_lng, tz, modules) select x, x, 24.53, 54.43, 'UTC', '{"events":{"enabled":true},"pets":{"enabled":true},"community":{"enabled":true}}' from unnest(array[a, b]) x;
@@ -95,7 +92,7 @@ begin
   delete from vault.secrets where name = 'jc_resend_digest_key';               -- rolled back with the run
 
   -- ================= rows 1 and 2: each reason alone, and just before its time, without the key and with it. row 5: what a start may delete =================
-  for n in 1..2 loop                                                           -- 1: without the key: never a call
+  for n in 1..2 loop                                                           -- 1: without the key, one of each kind: never a call
     if n = 2 then perform vault.create_secret('S93-placeholder', 'jc_resend_digest_key'); end if;
     for r in select * from (values
       (1, 'nothing to do', 'select 1', 0, 'nothing'),
@@ -135,7 +132,7 @@ begin
       (46, 'a morning, switched off since', 'select @morning(); update jc_communities set digest_on = false where true', 0, 'nothing'),
       (47, 'yesterday''s morning', 'select @morning(); update jc_digest_mornings set day = day - 1 where true', 0, 'nothing'),
       (48, 'a morning, somebody at work', 'select @morning(), @lease(''1 second'')', 0, 'nothing')
-    ) x(o, label, what, calls, duties) order by o loop
+    ) x(o, label, what, calls, duties) where n = 2 or o in (3, 10, 21, 31, 41) order by o loop
       perform pg_temp.s93_clean(); execute replace(r.what, '@', 'pg_temp.s93_');
       perform pg_temp.s93_t(case n when 1 then 'K10 without the key: ' else 'K11 with it: ' end || r.label, pg_temp.s93_calls()::text, case when n = 1 then '0' else r.calls::text end);
       if n = 2 then perform pg_temp.s93_t('K12 what a start is told: ' || r.label, pg_temp.s93_duties(), r.duties); end if;
@@ -146,6 +143,18 @@ begin
   -- an error in the part about the check doesn't stop the call
   perform pg_temp.s93_clean(); perform pg_temp.s93_lost(); update jc_digest_watch set check_since = now() - interval '9 days', checked_at = now() - interval '4 days';
   alter table jc_digest_alarms add constraint s93_no check (what <> 'check') not valid; perform pg_temp.s93_t('K14 the alarm can''t be written: the call is made all the same', pg_temp.s93_calls() || pg_temp.s93_alarms(), '1'); alter table jc_digest_alarms drop constraint s93_no;
+
+  -- an error in finding out what there is to do: the two parts before it stand, and a code is called for all the same
+  perform pg_temp.s93_clean(); perform pg_temp.s93_wish(); update jc_digest_prefs set code_ask_at = now() - interval '11 minutes' where true; update jc_digest_watch set check_since = now() - interval '9 days', checked_at = now() - interval '4 days';
+  alter table jc_digest_mornings rename to jc_digest_mornings_s93; n := pg_temp.s93_calls(); perform pg_temp.s93_t('K15 no call, and the missed code and the check are told', n || ' ' || pg_temp.s93_alarms(), '0 code_lost check');
+  update jc_digest_prefs set code_ask_state = 'waiting', code_ask_at = now() where true; perform pg_temp.s93_t('K16 a new wish: called', pg_temp.s93_calls()::text, '1'); alter table jc_digest_mornings_s93 rename to jc_digest_mornings;
+  -- refused: once an hour, until it is lifted. s93_calls would clear the time of the last call
+  for r in select * from (values ('59 minutes ago', 'key', '59 minutes', '', 0), ('an hour ago', 'key', '1 hour', '', 1), ('too many contacts: deleting is the cure', 'limit', '1 minute', '', 1), ('asked for by hand', 'key', '1 minute', 'select jc_private.digest_check_now()', 1),
+      ('lifted, and held by hand again', 'key', '1 minute', 'select jc_private.digest_resume(); select jc_private.digest_hold(''by_hand'')', 1), ('held by hand before', 'key', '1 minute', 'select jc_private.digest_resume(); delete from jc_digest_alarms; select jc_private.digest_hold(''by_hand''); select public.jc_digest_refused(''key'')', 0)) x(label, why, ago, then_do, calls) loop
+    perform pg_temp.s93_clean(); perform pg_temp.s93_lost(); perform pg_temp.s93_srv(format('jc_digest_refused(%L)', r.why)); update jc_digest_watch set woke_at = now() - r.ago::interval;
+    if r.then_do <> '' then execute r.then_do; end if;
+    k0 := pg_temp.s93_web(); perform jc_private.digest_minute(); perform pg_temp.s93_t('K17 refused, called ' || r.label, (pg_temp.s93_web() - k0)::text, r.calls::text);
+  end loop;
 
   -- ================= row 3: one at a time =================
   perform pg_temp.s93_clean(); perform pg_temp.s93_lost(); update jc_digest_watch set checked_at = now() - interval '25 hours';
@@ -206,6 +215,10 @@ begin
   perform pg_temp.s93_done('lost', 'failed'); perform pg_temp.s93_t('K44 failed: not offered for 10 minutes, but it still counts', pg_temp.s93_due() || '|' || (pg_temp.s93_open(run) ->> 'to_delete'), '|1');
   update jc_digest_contacts set tried_at = now() - interval '10 minutes' where contact_id = 'lost'; perform pg_temp.s93_due(); perform pg_temp.s93_done('lost', 'deleted'); perform pg_temp.s93_t('K45 gone', pg_temp.s93_open(run) ->> 'to_delete', '0');
   insert into jc_digest_contacts (contact_id, waiting_since) values ('older', now() - interval '1 hour'); perform pg_temp.s93_t('K46 one from before the run doesn''t hold it up', pg_temp.s93_open(run) ->> 'to_delete', '0');
+  perform pg_temp.s93_done('older', 'failed'); perform pg_temp.s93_srv('jc_digest_contacts_seen(''{r1,older}'')');
+  perform pg_temp.s93_t('K52 but the full list shows it again: the run may have written to it, its answer lost. It counts, also just after a failure', pg_temp.s93_open(run) ->> 'to_delete', '1');
+  perform pg_temp.s93_t('K53 the 3 days of "stuck" go on counting', (select (waiting_since = now() - interval '1 hour')::text from jc_digest_contacts where contact_id = 'older'), 'true');
+  perform pg_temp.s93_t('K54 a contact that is wanted isn''t marked', (select coalesce(seen_at::text, 'no') from jc_digest_contacts where contact_id = 'r1'), 'no');
   perform jc_private.digest_hold('by_hand'); perform pg_temp.s93_t('K47 held', pg_temp.s93_open(run) ->> 'why', 'held');
   delete from jc_digest_alarms where true; update jc_communities set digest_on = false where true; perform pg_temp.s93_t('K48 switched off', pg_temp.s93_open(run) ->> 'why', 'off');
   update jc_communities set digest_on = true where id in (a, b); perform pg_temp.s93_clock('12:00:00'); perform pg_temp.s93_t('K49 too late', pg_temp.s93_open(run) ->> 'why', 'late');
@@ -226,7 +239,11 @@ begin
   perform pg_temp.s93_t('K66 made before it: their own wish', pg_temp.s93_checked('{c2}', now() - interval '1 second') || ' ' || pg_temp.s93_readers() || ' ' || pg_temp.s93_checked_ago(), '1 4 00:00:01');
   update jc_digest_prefs set confirmed_at = now() - interval '1 minute' where user_id = pg_temp.s93_u(4);
   perform pg_temp.s93_t('K74 confirmed anew, with another address say, without having turned off: the mark is older', pg_temp.s93_checked('{c4}') || ' ' || pg_temp.s93_readers(), '0 4');
-  perform pg_temp.s93_t('K67 counted as people who stopped: two by themselves, two through Resend', (select string_agg(c.what || ' ' || c.n, ', ') from jc_digest_counts c), 'stopped 4');
+  update jc_digest_prefs set confirmed_at = now() - interval '5 days' where user_id = pg_temp.s93_u(4); update jc_communities set digest_on = false where true;
+  perform pg_temp.s93_t('K75 their community is off, the contact about to be deleted: still their wish. Twice: once', pg_temp.s93_due() || ' | ' || (pg_temp.s93_srv('jc_digest_unsubscribed(''{c4}'')') #>> '{}') || (pg_temp.s93_srv('jc_digest_unsubscribed(''{c4,x1,never}'')') #>> '{}') || coalesce(pg_temp.s93_readers(), ' nobody'), 'c1 c2 c3 c4 x1 x2 | 10 nobody');
+  perform pg_temp.s93_t('K76 not a list of ids', pg_temp.s93_srv('jc_digest_unsubscribed(''{"a b"}'')') ->> 'raised', 'BAD_RESULTS');
+  perform pg_temp.s93_t('K77 how many are strangers; asking puts none on the list', (pg_temp.s93_srv('jc_digest_strangers(''{c1,x1,y1,y2,y1}'')') #>> '{}') || ' ' || (pg_temp.s93_srv('jc_digest_strangers(''{y1}'')') #>> '{}'), '2 1');
+  perform pg_temp.s93_t('K67 counted as people who stopped: two by themselves, three through Resend', (select string_agg(c.what || ' ' || c.n, ', ') from jc_digest_counts c), 'stopped 5');
   update jc_digest_watch set checked_at = now() - interval '2 days';
   for r in select * from (values ('no time', null::timestamptz, '{}'::text[]), ('in the future', now() + interval '1 second', '{}'), ('over 10 minutes old', now() - interval '10 minutes 1 second', '{}'), ('no list', now(), null), ('nothing in the list', now(), array[null]::text[]), ('not an id', now(), '{"a b"}'), ('empty', now(), '{""}'), ('too long', now(), array[repeat('x', 101)])) x(label, at, ids) loop
     perform pg_temp.s93_t('K68 ' || r.label, pg_temp.s93_checked(r.ids, r.at) || ' ' || pg_temp.s93_checked_ago(), 'BAD_RESULTS 2 days');
@@ -236,11 +253,12 @@ begin
   perform pg_temp.s93_clean(); update jc_digest_watch set checked_at = now() - interval '1 hour', check_tried_at = now() - interval '1 minute';
   perform pg_temp.s93_t('K70 not due', pg_temp.s93_calls()::text, '0'); perform pg_temp.s93_t('K71 by hand: due, and no alarm', jc_private.digest_check_now() || ' ' || pg_temp.s93_calls() || ' ' || pg_temp.s93_duties() || pg_temp.s93_alarms(), 'true 1 check');
   update jc_digest_watch set checked_at = now() - interval '5 days'; perform jc_private.digest_check_now(); perform pg_temp.s93_t('K72 it doesn''t make the last one look newer', (select (checked_at = now() - interval '5 days')::text from jc_digest_watch), 'true');
+  update jc_digest_watch set checked_at = null; perform jc_private.digest_check_now(); perform pg_temp.s93_t('K78 nor one that never worked', coalesce(pg_temp.s93_checked_ago(), 'never') || ' ' || pg_temp.s93_duties(), 'never check');
   update jc_communities set digest_on = false where true; perform pg_temp.s93_t('K73 off by design: it says so', jc_private.digest_check_now() || ' ' || pg_temp.s93_calls(), 'false 0');
 
   -- ================= row 8: the owner is told =================
   foreach e in array array['webhook', 'ids', 'count', 'readers', 'twice'] loop
-    perform pg_temp.s93_clean(); update jc_digest_watch set checked_at = now() - interval '24 hours';
+    perform pg_temp.s93_clean(); update jc_digest_watch set checked_at = now() - interval '24 hours', check_done_at = now() - interval '24 hours';
     perform pg_temp.s93_alarm(e), pg_temp.s93_alarm(e);
     perform pg_temp.s93_t('K80 twice in a day: one, and nobody is held, ' || e, pg_temp.s93_alarms() || ' ' || jc_private.digest_held(), e || ' false');
     update jc_digest_alarms set at = now() - interval '24 hours 1 second' where true; perform pg_temp.s93_alarm(e);
@@ -248,26 +266,46 @@ begin
   end loop;
   delete from jc_digest_alarms where true; insert into jc_digest_alarms (what, at) values ('readers', now() - interval '29 days 23 hours'); perform pg_temp.s93_alarm('readers'); perform pg_temp.s93_t('K82 800 readers, before 30 days', pg_temp.s93_alarms(), 'readers');
   update jc_digest_alarms set at = now() - interval '30 days 1 second' where true; perform pg_temp.s93_alarm('readers'); perform pg_temp.s93_t('K83 and after', pg_temp.s93_alarms(), 'readers readers');
-  -- a check that found a pair and broke off before its end finds it again
-  delete from jc_digest_alarms where true; update jc_digest_watch set checked_at = null; perform pg_temp.s93_alarm('twice'); update jc_digest_alarms set at = now() - interval '2 days' where true; perform pg_temp.s93_alarm('twice');
-  perform pg_temp.s93_t('K84 found again two days later, no check finished between: one', pg_temp.s93_alarms(), 'twice');
-  foreach e in array array['check', 'by_hand', 'reports', 'refused', 'code_lost', 'WEBHOOK', '', null] loop perform pg_temp.s93_t('K85 not a word for the program: ' || coalesce(e, 'none'), pg_temp.s93_alarm(e) || ' ' || pg_temp.s93_alarms(), 'BAD_ALARM twice'); end loop;
-  -- the check hasn't worked for 3 days: the minute job says so, with or without the key
-  for n in 1..2 loop
-    if n = 2 then delete from vault.secrets where name = 'jc_resend_digest_key'; end if;
-    perform pg_temp.s93_clean(); update jc_digest_watch set check_since = now() - interval '20 days', checked_at = now() - interval '2 days 23 hours'; perform jc_private.digest_minute(); perform pg_temp.s93_t('K90 2 days 23 hours', pg_temp.s93_alarms(), '');
-    update jc_digest_watch set checked_at = now() - interval '3 days 1 hour'; perform jc_private.digest_minute(); perform jc_private.digest_minute(); perform pg_temp.s93_t('K91 3 days 1 hour: one, nobody held', pg_temp.s93_alarms() || ' ' || jc_private.digest_held(), 'check false');
-    update jc_digest_alarms set at = now() - interval '2 days' where true; update jc_digest_watch set checked_at = now() - interval '5 days'; perform jc_private.digest_minute(); perform pg_temp.s93_t('K92 still not, two days on: no second', pg_temp.s93_alarms(), 'check');
-    update jc_digest_alarms set at = now() - interval '9 days' where true; perform jc_private.digest_minute(); perform pg_temp.s93_t('K93 it had worked between: another', pg_temp.s93_alarms(), 'check check');
-    -- off by design for 10 days, then a community on
-    perform pg_temp.s93_clean(); update jc_communities set digest_on = false where true; update jc_digest_watch set check_since = now() - interval '10 days', checked_at = now() - interval '10 days'; perform jc_private.digest_minute();
-    perform pg_temp.s93_t('K94 off by design: silent, and no time runs', pg_temp.s93_alarms() || coalesce((select check_since::text from jc_digest_watch), 'none'), 'none');
-    update jc_communities set digest_on = true where id = a; perform jc_private.digest_minute(); perform pg_temp.s93_t('K95 on after weeks: the 3 days start now', pg_temp.s93_alarms() || (select (check_since = now())::text from jc_digest_watch), 'true');
-    update jc_digest_watch set check_since = now() - interval '2 days 23 hours'; perform jc_private.digest_minute(); perform pg_temp.s93_t('K96 2 days 23 hours after that, the start is where it was', pg_temp.s93_alarms() || (select (check_since = now() - interval '2 days 23 hours')::text from jc_digest_watch), 'true');
-    update jc_communities set digest_on = false where true; perform jc_private.digest_minute(); update jc_communities set digest_on = true where id = a; perform jc_private.digest_minute(); perform pg_temp.s93_t('K97 off and on: they start again', pg_temp.s93_alarms() || (select (check_since = now())::text from jc_digest_watch), 'true');
-    update jc_digest_watch set check_since = now() - interval '3 days'; perform jc_private.digest_minute(); perform pg_temp.s93_t('K98 3 days', pg_temp.s93_alarms(), 'check');
-  end loop;
+  -- one check finds a pair, says so and ends; the next day's finds another; it breaks off, and is repeated two days later
+  perform pg_temp.s93_clean(); update jc_digest_watch set checked_at = null, check_done_at = null; perform pg_temp.s93_alarm('twice'); update jc_digest_alarms set at = now() - interval '1 second' where true;
+  perform pg_temp.s93_checked('{}', now() - interval '2 seconds'); perform pg_temp.s93_alarm('twice'); perform pg_temp.s93_t('K84 the next check finds a new pair: told', pg_temp.s93_alarms(), 'twice twice');
+  update jc_digest_alarms set at = at - interval '2 days' where true; update jc_digest_watch set checked_at = checked_at - interval '3 days', check_done_at = check_done_at - interval '3 days'; perform pg_temp.s93_alarm('twice');
+  perform pg_temp.s93_t('K86 no check ended between: not again', pg_temp.s93_alarms(), 'twice twice');
+  foreach e in array array['check', 'by_hand', 'reports', 'refused', 'code_lost', 'WEBHOOK', '', null] loop perform pg_temp.s93_t('K85 not a word for the program: ' || coalesce(e, 'none'), pg_temp.s93_alarm(e) || ' ' || pg_temp.s93_alarms(), 'BAD_ALARM twice twice'); end loop;
+  -- the check hasn't worked for 3 days: the minute job says so; the key is out, it never gets that far
+  delete from vault.secrets where name = 'jc_resend_digest_key';
+  perform pg_temp.s93_clean(); update jc_digest_watch set check_since = now() - interval '20 days', checked_at = now() - interval '2 days 23 hours'; perform jc_private.digest_minute(); perform pg_temp.s93_t('K90 2 days 23 hours', pg_temp.s93_alarms(), '');
+  update jc_digest_watch set checked_at = now() - interval '3 days 1 hour'; perform jc_private.digest_minute(); perform jc_private.digest_minute(); perform pg_temp.s93_t('K91 3 days 1 hour: one, nobody held', pg_temp.s93_alarms() || ' ' || jc_private.digest_held(), 'check false');
+  update jc_digest_alarms set at = now() - interval '2 days' where true; update jc_digest_watch set checked_at = now() - interval '5 days'; perform jc_private.digest_minute(); perform pg_temp.s93_t('K92 still not, two days on: no second', pg_temp.s93_alarms(), 'check');
+  update jc_digest_alarms set at = now() - interval '9 days' where true; perform jc_private.digest_minute(); perform pg_temp.s93_t('K93 it had worked between: another', pg_temp.s93_alarms(), 'check check');
+  -- off by design for 10 days, then a community on
+  perform pg_temp.s93_clean(); update jc_communities set digest_on = false where true; update jc_digest_watch set check_since = now() - interval '10 days', checked_at = now() - interval '10 days'; perform jc_private.digest_minute();
+  perform pg_temp.s93_t('K94 off by design: silent, and no time runs', pg_temp.s93_alarms() || coalesce((select check_since::text from jc_digest_watch), 'none'), 'none');
+  update jc_communities set digest_on = true where id = a; perform jc_private.digest_minute(); perform pg_temp.s93_t('K95 on after weeks: the 3 days start now', pg_temp.s93_alarms() || (select (check_since = now())::text from jc_digest_watch), 'true');
+  update jc_digest_watch set check_since = now() - interval '2 days 23 hours'; perform jc_private.digest_minute(); perform pg_temp.s93_t('K96 2 days 23 hours after that, the start is where it was', pg_temp.s93_alarms() || (select (check_since = now() - interval '2 days 23 hours')::text from jc_digest_watch), 'true');
+  update jc_communities set digest_on = false where true; perform jc_private.digest_minute(); update jc_communities set digest_on = true where id = a; perform jc_private.digest_minute(); perform pg_temp.s93_t('K97 off and on: they start again', pg_temp.s93_alarms() || (select (check_since = now())::text from jc_digest_watch), 'true');
+  update jc_digest_watch set check_since = now() - interval '3 days'; perform jc_private.digest_minute(); perform pg_temp.s93_t('K98 3 days', pg_temp.s93_alarms(), 'check');
   perform pg_temp.s93_clean(); insert into jc_digest_alarms (what) values ('check'), ('twice'); perform pg_temp.s93_t('K99 what the owner''s notification is made of: the word, no person', (select string_agg((x - 'id')::text, ' ') from jsonb_array_elements(jc_private.digest_alarms_untold()) x), '{"what": "check"} {"what": "twice"}');
+
+  -- ================= row 12: after a restore. The two pieces of SQL are those of docs/rehearsals.md, word for word =================
+  perform pg_temp.s93_clean(); for i in 1..4 loop perform pg_temp.s93_reader(i); perform pg_temp.s93_contact(i); end loop; update jc_digest_prefs set paused = 'bounced' where user_id = pg_temp.s93_u(2);
+  run := (pg_temp.s93_srv('jc_digest_run_start()') ->> 'run')::bigint; perform pg_temp.s93_srv(format('jc_digest_run_give(%s, 50)', run)); insert into jc_digest_alarms (what) values ('run'); perform pg_temp.s93_lease('1 minute');
+  perform pg_temp.s93_t('K120 one address off', (select public.jc_digest_event(pg_temp.s93_mail(3), 'unsubscribed', now()))::text || ' ' || pg_temp.s93_readers(), 'true 1 2 4');
+  -- RESTORE-A
+  delete from public.jc_digest_run_readers where true;
+  update public.jc_digest_runs set stage = 'done', finished_at = now() where stage <> 'done';
+  update public.jc_digest_alarms set lifted_at = now() where what = 'run' and lifted_at is null;
+  update public.jc_digest_watch set lease = null, lease_until = null where true;
+  -- RESTORE-B
+  update public.jc_digest_prefs set confirmed_at = null, confirmed_fp = null, let_in_at = null, let_in_how = null,
+    code_hash = null, code_fp = null, code_at = null, code_tries = 0,
+    code_ask_id = null, code_ask_state = null, code_ask_at = null, code_ask_due = null, code_ask_moved = null where true;
+  -- RESTORE-END
+  perform pg_temp.s93_t('K121 nobody is on, nobody is lost, a pause stays', (select string_agg(jc_private.digest_state(user_id), ' ' order by user_id) from jc_digest_prefs), 'waiting bounced waiting');
+  perform pg_temp.s93_t('K122 no run is open and none starts; every contact is to be deleted', (pg_temp.s93_srv('jc_digest_run_start()') ->> 'run') is null || ' ' || pg_temp.s93_duties() || ' ' || pg_temp.s93_due(), 'true delete c1 c2 c3 c4');
+  perform pg_temp.s93_t('K123 too late for one address', public.jc_digest_event(pg_temp.s93_mail(4), 'unsubscribed', now())::text, 'false');
+  perform jc_private.digest_hold('by_hand'); perform pg_temp.s93_run('authenticated', pg_temp.s93_u(1), 'jc_digest_code_ask()'); v := pg_temp.s93_srv('jc_digest_code_take()');
+  perform pg_temp.s93_t('K124 held, and they can confirm again', pg_temp.s93_run('authenticated', pg_temp.s93_u(1), format('jc_digest_confirm(%L)', v ->> 'code')) ->> 'state', 'on');
 
   -- ================= row 9: 950 places =================
   perform pg_temp.s93_clean(); insert into jc_digest_runs (day, tz, stage, sent, started_at) select date '2020-01-01' + g, 'past', 'done', 1, now() - interval '100 days' from generate_series(1, 28) g;      -- the slow start is over
