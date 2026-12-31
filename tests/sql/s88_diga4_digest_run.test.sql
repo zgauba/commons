@@ -297,9 +297,9 @@ begin
   perform pg_temp.s88_t('G70 51 due', jsonb_array_length(v -> 'readers') || ' and ' || (v ->> 'left'), '50 and 1');
   v := pg_temp.s88_give(); perform pg_temp.s88_t('G71 the last one', jsonb_array_length(v -> 'readers') || ' and ' || (v ->> 'left'), '1 and 0');
   perform pg_temp.s88_t('G72 nobody twice', jsonb_array_length(pg_temp.s88_give() -> 'readers')::text, '0');
-  -- MCO-c (G74): each reader comes with their own community, two of them in one morning
+  -- MCO-c (G74b): each reader comes with their own community, two of them in one morning
   perform pg_temp.s88_clear(); perform pg_temp.s88_past(28); perform pg_temp.s88_reader(1, a, 'daily'); perform pg_temp.s88_reader(2, b, 'daily'); perform pg_temp.s88_start(); v := pg_temp.s88_give();
-  perform pg_temp.s88_t('G74 each with their own community', (select string_agg(x ->> 'community', ' ' order by x ->> 'address') from jsonb_array_elements(v -> 'readers') x), a || ' ' || b);
+  perform pg_temp.s88_t('G74b each with their own community', (select string_agg(x ->> 'community', ' ' order by x ->> 'address') from jsonb_array_elements(v -> 'readers') x), a || ' ' || b);
   perform pg_temp.s88_clear(); perform pg_temp.s88_reader(1, a, 'weekly'); perform pg_temp.s88_own(1, 0); perform pg_temp.s88_reader(2, a, 'daily', false); perform pg_temp.s88_reader(3, a, 'daily'); perform pg_temp.s88_reader(4, a, 'daily');
   perform pg_temp.s88_reader(6, a, 'weekly', false);  delete from jc_home_members where user_id in (pg_temp.s88_u(2), pg_temp.s88_u(6)); perform pg_temp.s88_own(6, 0);
   perform jc_private.digest_contact_save(pg_temp.s88_u(1), 'old1', now());
