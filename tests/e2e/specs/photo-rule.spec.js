@@ -115,6 +115,8 @@ for (const s of SCREENS) for (const lang of ["en", "ar"]) {
   });
 }
 
+// not a photo: Organizer Tools reads a list of places from a spreadsheet file (CMP-d). Only this exact picker is let off
+const LIST_FILE = '<input type="file" id="plFile" class="sr-only" accept=".csv,.geojson,.json,text/csv,application/geo+json"';
 test("LGL: every photo picker in the app is one of the screens above", { tag: "@nobrowser" }, () => {
   const found = [];
   (function walk(dir) {
@@ -122,7 +124,8 @@ test("LGL: every photo picker in the app is one of the screens above", { tag: "@
       const p = path.join(dir, f.name);
       if (f.isDirectory()) walk(p);
       else if (/\.(js|html)$/.test(f.name)) {
-        const n = (fs.readFileSync(p, "utf8").match(/\btype\\?["']?\s*[=,:]\s*\\?["']?file\b/g) || []).length;
+        const src = fs.readFileSync(p, "utf8").replaceAll(LIST_FILE, "");
+        const n = (src.match(/\btype\\?["']?\s*[=,:]\s*\\?["']?file\b/g) || []).length;
         for (let i = 0; i < n; i++) found.push(path.relative(ROOT, p));
       }
     }

@@ -144,6 +144,7 @@ var pm = null;            /* pin move: { x (an entry of su.list) } */
 var owner = false;        /* jc_me_get.is_owner — the platform owner reads feedback (T5.3) */
 var fb = null;            /* jc_feedback_list: { unread, items } */
 var rq = null;            /* FBR jc_feedback_area_list: { areas, open, items } — this person's sections' requests */
+var pl = null;            /* CMP-d Places: see places.js */
 var resolving = false;    /* a Mark Resolved is in flight */
 /* the organizer home's sub-menu (?tab=); which tabs a person sees: adminTabs() */
 var admTab = new URLSearchParams(location.search).get("tab") || "events";
@@ -301,6 +302,7 @@ function fail(e){
   hh = null; hlog = null; health = null; ct = null; ctEd = null; ctBusy = false; cd = null; cdBusy = false;   /* a right that ended must not leave its data cached (security L5) */
   pa = null; paBusy = false; paSeq++;
   rq = null;                                                                     /* FBR */
+  pl = null;                                                                     /* CMP-d */
   rpc("jc_me_get").then(function(me){
     scopes = me.admin_scopes || []; adminEvents = me.admin_events || []; owner = !!me.is_owner;
     if (!canEnter()) { show("lock"); return showErr("NOT_ADMIN"); }
@@ -602,6 +604,7 @@ function admCommunityHtml(){
     setRow("mnOpen", jcT("adm_mn_open"), jcT("adm_row_names_d")),
     setRow("mdOpen", jcT("adm_md_open"), jcT("adm_row_modules_d")),
     setRow("ciOpen", jcT("adm_ci_open"), jcT("adm_row_info_d")),   /* R6 */
+    plRow(),                                                       /* CMP-d */
     setRow("codesOpen", jcT("adm_codes"), jcT("adm_row_codes_d")));
   if (isAreaAdmin()) rows.push(setRow("rqOpen", jcT("fbr_rq_title"),            /* FBR: the open count lands later (rqButton) */
     rq && rq.open ? jcFmt("fbr_rq_open", { n: rq.open }) : jcT("fbr_rq_row_d"), !!(rq && rq.open)));

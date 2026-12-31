@@ -155,7 +155,7 @@ function wireAdminsView(){
       /* a community admin's removal also cancelled every link they made, at every level: re-read them all */
       if (what === "reload") { ad = null; return loadAdmins(function(){ showOk(jcT("adm_admins_removed")); }, adLinks); }
       if (what !== "self") return draw(jcT("adm_admins_removed"));
-      ad = null; hh = null; hlog = null; health = null; fb = null; ct = null; ctEd = null; cd = null;   /* nothing of theirs stays cached (security L5) */
+      ad = null; hh = null; hlog = null; health = null; fb = null; ct = null; ctEd = null; cd = null; pl = null;   /* nothing of theirs stays cached (security L5) */
       if (!canEnter()) { events = []; show("lock"); return showOk(jcT("adm_ad_self_removed")); }
       return loadHome().then(function(){ showOk(jcT("adm_ad_self_removed")); });
     });

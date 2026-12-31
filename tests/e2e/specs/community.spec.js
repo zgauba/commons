@@ -1503,6 +1503,10 @@ test("a court's status: what residents said, on the map, in the list and with Op
   await expect(pop.locator("[data-status]")).toHaveText("Closed for now");
   await expect(pop.locator("[data-canbook]")).toHaveText(BOOK);
   await expect(pop.locator(".popacts > *")).toHaveText(["Book This Court", "Directions", "Report Status"]);
+  // the popup is built again when the map changes size: the keyboard's place on Book This Court stays
+  await pop.locator("[data-popopen]").evaluate((b) => { b.focus(); b.dataset.old = "1"; });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(pop.locator("[data-popopen]:not([data-old])")).toBeFocused();
   await page.locator("#cmFiltersBtn").click();
   await page.locator("#cmOpenOnly").check();
   await expect(page.locator('#cmFilters [data-count="sport"]')).toHaveText("1");               // the gym
@@ -1640,4 +1644,6 @@ for (const lang of ["en", "ar"]) test(`report status: small phones: the window f
   await page.setViewportSize({ width: 320, height: 568 });
   await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeLessThan(330);
   await inSight("a lower screen");
+  await page.setViewportSize({ width: 740, height: 360 });   // on its side: the map's floor is the kit's 260, so all of it fits between the bars
+  await expect.poll(() => page.locator("#cmMap").evaluate((n) => n.offsetHeight), "the map on a phone on its side").toBeLessThanOrEqual(262);
 });

@@ -1113,3 +1113,61 @@ const CM_COURT_ROWS = { [CM_COURTS[0].id]: { id: "dddddddd-7777-4777-8777-000000
   [CM_COURTS[2].id]: { id: "dddddddd-7777-4777-8777-000000000102", status: "unconfirmed", notopen_count: 2, notopen_last: "2026-12-17" } };
 Object.assign(module.exports, { CM_REPORTED, CM_COURT_ROWS });
 /* === end CMP-c === */
+
+/* === CMP-d (places in Organizer Tools) additions === */
+// The admin list as jc_admin_places_list answers it: CM_REPORTED with the admin's own fields, the courts, what is to check and what is old
+const PA_ADMIN = { source: null, evidence: null, ref: null, court: null, status_at: "2026-12-20T08:00:00.123456+00:00", checked_at: "2026-12-20T08:00:00+00:00",
+  created_at: "2026-12-01T08:00:00+00:00", updated_at: "2026-12-20T08:00:00.123456+00:00" };
+const paId = (n) => "dddddddd-7777-4777-8777-" + String(n).padStart(12, "0"), paReport = (n) => "ffffffff-7777-4777-8777-" + String(n).padStart(12, "0");
+const paCheck = (n, kind, o = {}) => Object.assign({ place: paId(n), kind, report: paReport(n), homes: 1, last: "2026-12-28", note: null, lat: null, lng: null }, o);
+const PA_CHECKS = [
+  paCheck(3, "temp_closed", { homes: 2 }), paCheck(2, "not_open", { homes: 2 }), paCheck(9, "closed_good"), paCheck(10, "never"),
+  paCheck(1, "details", { note: "It moved next door. <b>New name</b>" }), paCheck(5, "pin", { lat: 24.5312, lng: 54.4341 }), paCheck(11, "pin", { lat: 24.5282, lng: 54.4301 }),
+  paCheck(101, "temp_closed", { homes: 3 }), paCheck(102, "pin", { lat: 24.5341, lng: 54.4262 }),
+];
+const paPlaces = () => CM_REPORTED.map((p, i) => Object.assign({}, PA_ADMIN, p, i === 0 ? { source: "operator", evidence: "Sign on the door", ref: "s-001" } : i === 5 ? { source: "developer", ref: "s-006" } : {}))
+  .concat(CM_COURTS.map((c) => Object.assign({}, PA_ADMIN, { id: null, court: c.id, group: "sport", kind: c.kind, name_en: c.name_en, name_ar: c.name_ar, note_en: null, note_ar: null,
+    lat: c.lat, lng: c.lng, status: "open", checked: null, checked_at: null }, CM_COURT_ROWS[c.id])));
+const PA_FIELDS = ["group", "kind", "name_en", "name_ar", "note_en", "note_ar", "lat", "lng", "status", "source", "evidence", "ref"];
+// opts: places, checks, stale (ids), log; st.fail = { <rpc>: a reply or a function of the call } answers in its place, st.hold[<rpc>] = a promise to wait for
+function placesAdminBackend(opts = {}) {
+  const ab = infoAdminBackend({ scopes: opts.scopes, log: opts.log, modules: CM_PLACES_CONFIG.modules });
+  const st = Object.assign(ab.st, { places: opts.places || paPlaces(), checks: opts.checks || PA_CHECKS.slice(), stale: opts.stale || [paId(4), paId(7)], fail: {}, hold: {}, n: 200 });
+  const now = () => new Date(st.clock += 60000).toISOString(), at = (id) => st.places.find((p) => p.id === id);
+  const write = (p, f, all) => { if (all) PA_FIELDS.forEach((k) => { p[k] = f[k] === undefined ? null : f[k]; }); else Object.assign(p, f); p.status = p.status || "unconfirmed"; p.updated_at = now(); return p; };
+  const add = (f) => { st.n += 1; const p = write(Object.assign({}, cmPlace("shops", "shop", st.n), PA_ADMIN, { id: paId(st.n) }), f, true); if (p.source === "developer" && p.status === "open") p.status = "unconfirmed"; st.places.push(p); return p; };
+  const own = {
+    jc_admin_places_list: () => ok({ places: st.places, checks: st.checks, stale: st.stale }),
+    jc_admin_place_save: (a) => {
+      if (!a.p_id) return ok(add(a.p_place));
+      const p = at(a.p_id);
+      return !p ? raise("NOT_FOUND") : Date.parse(a.p_seen) !== Date.parse(p.updated_at) ? raise("STALE") : ok(write(p, a.p_place, true));
+    },
+    jc_admin_places_import: (a) => {
+      let added = 0;
+      a.p_rows.forEach((r) => { const p = r.ref && st.places.find((x) => x.ref === r.ref); if (p) { const was = p.status; write(p, r); if (p.source === "developer" && r.status === "open") p.status = was; } else { add(r); added += 1; } });
+      return ok({ added, updated: a.p_rows.length - added });
+    },
+    jc_admin_place_remove: (a) => { if (!at(a.p_id)) return raise("NOT_FOUND"); st.places = st.places.filter((p) => p.id !== a.p_id); st.checks = st.checks.filter((c) => c.place !== a.p_id); return ok({ removed: true }); },
+    jc_admin_place_check: (a) => {
+      if (!st.checks.some((c) => c.place === a.p_place && c.report === a.p_report)) return raise("NOT_FOUND");
+      st.checks = st.checks.filter((c) => c.report !== a.p_report || c.place !== a.p_place);
+      const p = at(a.p_place);
+      if (a.p_action === "reopen") p.status = "open";
+      return ok(p);
+    },
+    jc_admin_places_still_open: (a) => { st.stale = st.stale.filter((x) => !a.p_ids.includes(x)); return ok({ marked: a.p_ids.length }); },
+    jc_admin_court_status_set: (a) => { const p = st.places.find((x) => x.court === a.p_facility); p.status = a.p_status; return ok(p); },
+    jc_admin_community_homes_set: (a) => { st.modules = Object.assign({}, st.modules, { community: Object.assign({}, st.modules.community, { homes: a.p_on }) }); return ok(st.modules); },
+  };
+  const guarded = {};
+  for (const [name, fn] of Object.entries(own)) guarded[name] = async (a, ctx) => {
+    if (st.hold[name]) await st.hold[name];
+    if (!st.scopes.includes("community")) return raise("NOT_ADMIN");
+    const f = st.fail[name];
+    return f ? (typeof f === "function" ? f(a) || fn(a, ctx) : f) : fn(a, ctx);
+  };
+  return { st, rpc: Object.assign({}, ab.rpc, guarded) };
+}
+Object.assign(module.exports, { paId, paReport, paCheck, PA_CHECKS, paPlaces, placesAdminBackend });
+/* === end CMP-d === */

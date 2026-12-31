@@ -64,6 +64,9 @@ h2.group{font-size:13px; letter-spacing:.06em; text-transform:uppercase; color:v
 label.check span b{display:block}
 .notice{margin:0; padding:10px 12px; border-radius:10px; border:1px solid var(--jc-accent);
   background:var(--jc-surface); font-size:13.5px; line-height:1.4}
+/* Places → Import a File (CMP-d): the preview's lines are spaced by its panel; a long word from a file breaks */
+#plPreview > :is(h2, p){margin:0}
+#plPreview{overflow-wrap:anywhere}
 .pinmap.vpin{height:240px; min-height:240px}
 
 /* T5.2 PR 4 — sign-ups tab */

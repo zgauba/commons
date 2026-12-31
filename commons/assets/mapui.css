@@ -49,7 +49,8 @@ body.mapfull{overflow:hidden}
   background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius-pill); padding:4px 10px; white-space:nowrap}
 .legend h3{margin:10px 0 6px; font-size:13px; color:var(--jc-muted); font-weight:700}
 /* NF-2: the "Sorted by" line on every resident list — the words, then Use Where I Am / Use My Home beside them */
-.sortedby{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:8px 0 10px}
+.sortedby, .cmask{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px}   /* .cmask: a place's line with its small button (CMP-c) */
+.sortedby{margin:8px 0 10px}
 .sortedby .help{margin:0; flex:1 1 12em}
 /* the sort choice row (map.js jcSortChoiceHtml, UI review E3): one line of equal choices, the reason under it */
 main:not(.jcpage) .sortbox{margin:8px 0 12px}           /* Events: no shared 12px stack around it */
@@ -74,6 +75,11 @@ main:not(.jcpage) .sortbox{margin:8px 0 12px}           /* Events: no shared 12p
 /* the copy beside words; the outline shows its light ring on a white card */
 .plpin{display:inline-flex; flex:0 0 auto; width:26px; height:26px}
 .plpin .pin, .plpin .pin.unconfirmed::after{box-shadow:0 0 0 1px var(--jc-pin-edge)}
+/* that copy beside a place's name: The Community and Organizer Tools (CMP-d) */
+.plhead{display:flex; align-items:flex-start; gap:10px; min-width:0}
+.plhead > div{min-width:0; overflow-wrap:anywhere}
+.plhead bdi{white-space:nowrap}
+.bklist .meta.note{white-space:pre-wrap; overflow-wrap:anywhere}
 /* two lines of credit on a phone: Find Me and Full Screen stand above them */
 @media (max-width:599px){ .evmapwrap.osm .maplocate, .evmapwrap.osm .mapfull{bottom:46px} }
 @media (max-width:599px){ .evmapwrap.osm.full .maplocate, .evmapwrap.osm.full .mapfull{bottom:calc(46px + env(safe-area-inset-bottom))} }
