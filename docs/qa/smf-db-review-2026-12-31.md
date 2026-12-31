@@ -1,6 +1,6 @@
 # SMF database part: requests to join a full home, and one exact package version (2026-12-31)
 Contract: `docs/plans/SMF-contract.md`, rows 1 to 9. Branch `fix/smf-join-db`, from `main`; built and reviewed on `fix/smf-join-requests`. Tier: data and sign-in, full rigor.
-**Rehearsed only. Nothing is live, pushed or merged.** Database and security review of `23c2cb94`, and both re-checks of `8fff687f`: 0 critical, 0 high; findings and what was done about each are at the end. The numbers below are from after those changes.
+**Live since 2026-12-31, 02:52 UTC** (table near the end). Database and security review of `23c2cb94`, and both re-checks of `8fff687f`: 0 critical, 0 high; findings and what was done about each are at the end. The numbers below are from after those changes.
 
 ## What was wrong, and what changed
 | Row | Before | Now |
@@ -161,6 +161,7 @@ Contract blob `6b248c30`, intent check PASS. The results of rows 8 and 9 are kep
 | Health | `jc_health` ok, 0 failed jobs in the hour, 211 `jc_` functions callable signed in and 5 without, as before |
 | Supabase's security advice | The same five kinds as before; neither new trigger function is named |
 | `jc-photo-purge` | Version 2, 02:55:17 UTC; read back identical to the branch; answers a stranger 403 |
+| Its next run | 03:35:04 UTC: answered 200, `photo_purge` in `jc_maintenance_log` without an error, 0 photos were due; `jc_health` ok |
 
 ## Still open
-- Row 9: the next run of `jc-photo-purge` (03:35 UTC) without an error.
+Nothing for rows 1 to 9. No photo was due at 03:35 UTC, so that run proves the new version starts, signs in and records its run; the first real deletion comes with the first photo that is due.
