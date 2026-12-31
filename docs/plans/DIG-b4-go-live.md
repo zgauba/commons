@@ -128,14 +128,15 @@ Has `main` moved? `git diff --stat ea650859 <last commit before the merge> -- su
 
 The words of the alarm are in `jc-push-send`. They change when that function changes for another reason, not for this alone (coordinator, 2026-12-31).
 
-## The alarm `count`: more than its words say
-**Its words are "the lists didn't match, nothing was sent".** Since the reviews of b4b the run also raises it, at most once in 24 hours, when:
+## The alarm `count`
+**Its words are "some of a morning's emails may not have gone out"** (since DIG-b5, `jc-push-send` version 10; before: "the lists didn't match, nothing was sent"). The run raises it, at most once in 24 hours, when the lists didn't match, and also when:
 - the last check said no because it was 12:00, or because nobody was ready although readers had been handed over or were still waiting;
 - a language with ready readers ended as "failed", and nothing had been held or switched off. The other language may have gone out;
+- a community was switched off while Resend was sending: that language was cancelled for everybody in it, also for the other communities' readers (DIG-b5);
 - a run gave up on Resend after five hours: its readers are recorded as "unknown" and may have got their email;
 - 11 or more contacts may be at Resend without Commons knowing them, or a start that went on with the run couldn't find out how many, so the rest of that morning's readers weren't handed over. **Those who were ready still get theirs.**
 
-So "nothing was sent" can be wrong. See what happened: `live "select id, day, stage, sent, failed, nothing from jc_digest_runs order by id desc limit 3"`, and Broadcasts in Resend's dashboard. Nothing has to be done for that morning: nobody is written to again. Two mornings in a row: look for the cause. **The alarm gets words of its own the next time `jc-push-send` changes, and before the digest is switched on for residents** (`DIG-b-plan.md`, b5).
+See what happened: `live "select id, day, stage, sent, failed, nothing from jc_digest_runs order by id desc limit 3"`, and Broadcasts in Resend's dashboard. Nothing has to be done for that morning: nobody is written to again. Two mornings in a row: look for the cause.
 
 ## The key is taken out while a run is open
 `live "select id, day, stage from jc_digest_runs where stage <> 'done'"`. No row: nothing is stranded but the contacts, with their addresses and without text. **A row: this stays at Resend, and nothing of ours clears it or counts the hours any more:**

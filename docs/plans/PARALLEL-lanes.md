@@ -160,6 +160,7 @@ file. One local browser run, one rehearsal and one live apply at a time.
 | DIG-b4 | The sender of the digest (`docs/plans/DIG-b-plan.md`) | `feat/dig-b4-sender` | `20261231110000` (SQL slice `s93`) |
 | RB3-j | A section that is switched off, and page not found (`docs/plans/RB3-stage-3-plan.md`); the only lane that may change shared CSS or `commons/admin/` | `feat/rb3-j-off-and-404` | none (app only) |
 | SMF | Small fixes (`docs/plans/SMF-contract.md`) | `fix/smf-small-fixes` | `20261231120000` (SQL slice `s94`) |
+| DIG-b5 | The digest's two gaps (`docs/plans/DIG-b5-gaps-contract.md`) | `feat/dig-b5-gaps` | `20261231150000` (SQL slice `s98`) |
 
 No marker blocks. Lines for `architecture.md` and any other protected file go in each lane's shared-changes file. One local
 browser run, one rehearsal and one live apply at a time.

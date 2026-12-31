@@ -30,6 +30,18 @@ for (const how of HOWS) test(`row 18: ${how}, at each of the ${clean.n} calls, t
   assert.ok(some > clean.n / 2 && none >= 1, `${some} mornings with emails, ${none} without`);
 });
 
+// DIG-b5 row 4: on that same morning a community is switched off and an account deleted, just as a draft is made
+for (const how of HOWS) test(`b5 row 4: ${how}, at each call of a morning on which readers leave before Send`, async () => {
+  for (const early of [false, true]) for (const [name, more, k] of [["at the English draft", (i) => ({ comm: i % 3 ? "a" : "b" }), 1], ["at the Arabic draft, all Arabic readers", (i) => ({ comm: i % 4 ? "a" : "b" }), 2]]) {
+    const two = () => { const w = morning(people(9, more), { early }); let n = 0; w.left = new Set(); w.before = (is) => { if (is !== "POST /broadcasts" || ++n !== k) return; w.db.out.add("b"); w.db.gone(w.people[k === 1 ? 0 : 3].id); w.left = new Set(w.people.filter((p) => (p.comm === "b" || (k === 1 && p === w.people[0])) && (k === 1 || p.lang === "ar")).map((p) => p.address)); }; return w; };
+    const still = two(); await still.play(); still.sound(name); assert.equal(still.mails().length, 9 - still.left.size); assert.ok(still.left.size >= 2); if (k === 1) assert.ok(still.calls.filter((x) => x.is === "POST /broadcasts").length === 3, "cut off between the old draft and the new one too");
+    for (let n = 1; n <= still.n; n++) {
+      const w = two(), at = `${name}, ${early}: ${how} ${n} ${still.order[n - 1]}`; w.faults.push({ n, how }); await w.play(40); w.sound(at);
+      assert.deepEqual([w.db.stage(), w.mails().filter((x) => w.left.has(x)), [...w.at.sends.values()].filter((b) => b.status === "draft").length], ["done", [], 0], at); assert.ok(w.at.pressed.length <= 2, at);
+    }
+  }
+});
+
 test("row 18: while the lease of a dead start runs, nobody else sends or deletes", async () => {
   for (let n = 5; n <= clean.n; n += 3) {
     const w = make(); w.faults.push({ n, how: "dies after" }); let r;
