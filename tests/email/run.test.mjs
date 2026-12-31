@@ -31,7 +31,7 @@ function world({ contacts = [], hooks = [hook()], sends = [], known = contacts.m
     jc_digest_work_done: ({ p_lease }) => { const mine = p_lease === D.lease; if (mine) { D.lease = null; D.until = 0; } return mine; },
     jc_digest_contacts_due: ({ p_limit }) => [...D.unwanted].filter((i) => !D.failed.has(i)).slice(0, p_limit),
     jc_digest_contacts_done: ({ p_results }) => { for (const r of p_results) if (r.result === "failed") D.failed.add(r.id); else if (D.unwanted.delete(r.id)) D.known.delete(r.id); return p_results.length; },
-    jc_digest_strangers: ({ p_ids }) => p_ids.filter((i) => !D.known.has(i)).length, jc_digest_unsubscribed: ({ p_ids }) => { D.marked.push(...p_ids); return 1; },
+    jc_digest_strangers: ({ p_ids }) => p_ids.filter((i) => !D.known.has(i)).length, jc_digest_unsubscribed: ({ p_ids }) => { D.marked.push(...p_ids); return p_ids.filter((i) => D.known.has(i)).length; },
     jc_digest_contacts_seen: ({ p_ids }) => { const n = p_ids.filter((i) => !D.known.has(i)); for (const i of n) { D.known.add(i); D.unwanted.add(i); } return n.length; },
     jc_digest_alarm: ({ p_what }) => { D.alarms.push(p_what); return null; }, jc_digest_refused: ({ p_why }) => { D.refused.push(p_why); return null; },
     jc_digest_checked: ({ p_at, p_unsubscribed, p_left }) => { D.check = false; D.left = p_left; D.since = p_at; D.off = p_unsubscribed; return p_unsubscribed.length; },
@@ -133,7 +133,23 @@ test("row 5: an unsubscribe pressed at Resend is passed on before the contact is
   assert.deepEqual([w.db.marked, w.at.contacts.size, r.said], [["c-2"], 0, []]);
   assert.ok(r.order.indexOf("jc_digest_unsubscribed") < r.order.indexOf("DELETE /contacts/c-2"));
   const bad = make(), b = await bad.start({ db: { jc_digest_unsubscribed: () => ({ data: null, error: {} }) } });
-  assert.deepEqual([[...bad.at.contacts.keys()], [...bad.db.unwanted], b.said], [["c-2"], ["c-2"], say("deletions")]);
+  assert.deepEqual([[...bad.at.contacts.keys()], [...bad.db.unwanted], b.said], [["c-2"], ["c-2"], ["jc-email-send: an unsubscribe could not be passed on"]]);
+});
+
+test("row 29: one unsubscribe that can't be passed on doesn't block the others: that contact stays and is reported as failed, the rest and the check go on", async () => {
+  const ids = many(5).map((c) => c.id);
+  for (const bad of [["c-1"], ["c-3"], ["c-5"], ids]) for (const how of [() => ({ data: null, error: {} }), () => { throw new Error("secretly " + ANA.address); }]) {
+    const w = world({ contacts: many(5).map((c) => ({ ...c, unsubscribed: true })), unwanted: ids, check: true }), good = ids.filter((i) => !bad.includes(i));
+    const r = await w.start({ db: { jc_digest_unsubscribed: ({ p_ids }) => (bad.includes(p_ids[0]) ? how() : undefined) } });
+    assert.deepEqual([[...w.at.contacts.keys()], [...w.db.unwanted], w.db.marked, w.db.check, w.db.lease], [bad, bad, good, false, null], bad.join());
+    assert.deepEqual(r.calls.find(([fn]) => fn === "jc_digest_contacts_done")[1].p_results, ids.map((id) => ({ id, result: bad.includes(id) ? "failed" : "deleted" })));
+    assert.ok([...w.at.contacts.values()].every((c) => c.unsubscribed), "the mark is still at Resend");
+    assert.deepEqual([r.calls.filter(([fn, a]) => fn === "jc_digest_unsubscribed" && a.p_ids[0] === bad[0]).length, r.answer.work.deleted, r.said.length, r.web.some((x) => x.method === "DELETE" && x.url.endsWith(bad[0]))], [2, good.length, bad.length, false]);
+    w.db.failed.clear(); await w.start(); assert.equal(w.at.contacts.size, 0, "tried again after its ten minutes");
+  }
+  // only that call is passed over: a refusal still ends the start
+  const w = world({ contacts: many(3), unwanted: ids.slice(0, 3) }), r = await w.start({ web: (p) => (p === "/contacts/c-2" ? no(401, "") : undefined) });
+  assert.deepEqual([w.db.refused, w.db.unwanted.size, r.web.length], [["key"], 2, 3]);
 });
 
 test("row 7: far more strangers than Commons knows: none is deleted and the owner is told; a few lost ones are cleaned up", async () => {
