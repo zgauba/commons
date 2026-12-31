@@ -655,9 +655,12 @@ function openCatEditor(id){
   show("catedit");
   try { window.scrollTo(0, 0); } catch(e){}
 }
-/* CC-9: the server's rule, so the form can say what is wrong: 9 to 15 letters or digits, spaces, dots and dashes aside */
-function chipTidy(v){ return v.replace(/[\s.\-]/g, ""); }
-function chipOk(v){ return /^[0-9A-Za-z\u0660-\u0669]{9,15}$/.test(chipTidy(v)); }
+/* CC-9: the number as it is sent: no spaces, dots or dashes, Arabic and Persian digits as ordinary ones. Then the server's
+   rule, so the form can say what is wrong */
+function chipTidy(v){
+  return v.replace(/[\s.\-]/g, "").replace(/[\u0660-\u0669\u06f0-\u06f9]/g, function(d){ return String(d.charCodeAt(0) & 15); });
+}
+function chipOk(v){ return /^[0-9A-Za-z]{9,15}$/.test(chipTidy(v)); }
 /* a dropdown for a fixed list of 6+ (TNVR stage, status): its only caption is the fieldset's legend (D8) */
 function selHtml(id, lg, prefix, list, v, off){
   return '<select id="' + id + '" aria-labelledby="' + lg + '"' + off + '>' + list.map(function(x){

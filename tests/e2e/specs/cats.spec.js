@@ -3223,20 +3223,62 @@ test("CC-9: the editor asks for a number only for Chipped, says what is wrong, a
   await page.locator("#caEditCat").click();
   const no = page.locator("#caCChipNo");
   await expect(no).toHaveValue("985141000123456");
-  await no.fill("12345");
-  await page.locator("#caCatSave").click();
-  await expect(page.locator("#msg")).toHaveText("A chip number has 9 to 15 letters or digits.");
-  await expect(no).toBeFocused();
-  expect(sent).toHaveLength(0);
-  await no.fill("985 141-000 999 999");
+  for (const wrong of ["12345", "9851410001234567", "98514100012#456"]) {     // too short, too long, another character
+    await no.fill(wrong);
+    await page.locator("#caCName").focus();
+    await page.locator("#caCatSave").click();
+    await expect(page.locator("#msg")).toHaveText("A chip number has 9 to 15 letters or digits.");
+    await expect(no).toBeFocused();
+    expect(sent).toHaveLength(0);
+  }
+  await no.fill("985 141-000.999 999");
   if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/cc9-editor.png", fullPage: true });
   await page.locator("#caCatSave").click();
   await expect.poll(() => sent.length).toBe(1);
   expect(sent[0]).toMatchObject({ chip: "chipped", chip_number: "985141000999999" });
   await page.locator("#caEditCat").click();
+  for (const typed of ["٩٨٥١٤١٠٠٠٩٩٩٩٩٩", "۹۸۵۱۴۱۰۰۰۹۹۹۹۹۹"]) {                 // an Arabic and a Persian keyboard
+    await no.fill(typed);
+    await page.locator("#caCatSave").click();
+    await expect.poll(() => sent.length).toBe(1 + ["٩", "۹"].indexOf(typed[0]) + 1);
+    expect(sent.at(-1).chip_number).toBe("985141000999999");
+    await page.locator("#caEditCat").click();
+  }
   await page.locator('[data-pill="chip"][data-v="none"]').click();
   await expect(no).toBeHidden();
   await page.locator("#caCatSave").click();
+  await expect.poll(() => sent.length).toBe(4);
+  expect(sent[3]).toMatchObject({ chip: "none", chip_number: null });
+  await page.locator("#caEditCat").click();
+  await no.fill("");                                                         // chipped, the number not known yet
+  await page.locator("#caCatSave").click();
+  await expect.poll(() => sent.length).toBe(5);
+  expect(sent[4]).toMatchObject({ chip: "chipped", chip_number: null });
+});
+
+test("CC-9: a cat nobody scanned says Not Scanned, and saving it or a new cat without touching Microchip keeps it so", async ({ page }) => {
+  const rpc = member(["cats"]), sent = [], reg = regFor(true);
+  reg.cats.forEach((c) => { if (c.id === K1) Object.assign(c, { chip: "unscanned", chip_number: null }); });
+  rpc.jc_cat_register = () => ok(reg);
+  rpc.jc_cat_save = (a) => { sent.push(a); return ok(reg); };
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator(`[data-cat="${K1}"]`).first().click();
+  await expect(page.locator("#caHealth")).toContainText("Not Scanned");
+  const start = page.locator('[data-pill="chip"][data-v="unscanned"]');
+  await page.locator("#caEditCat").click();
+  await expect(start).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#caCChipNo")).toBeHidden();
+  await page.locator("#caCatSave").click();
+  await expect.poll(() => sent.length).toBe(1);
+  await expect(page.locator("#caHealth")).toContainText("Not Scanned");       // back on the cat's page: the save is done
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#caAddCat").click();
+  await expect(start).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#caCName").fill("Biscuit");
+  await page.locator("#caCatSave").click();
   await expect.poll(() => sent.length).toBe(2);
-  expect(sent[1]).toMatchObject({ chip: "none", chip_number: null });
+  await expect(page.locator("#caCatForm")).toHaveCount(0);
+  expect(sent.map((x) => [x.p_cat, x.p_fields.chip, x.p_fields.chip_number])).toEqual([[K1, "unscanned", null], [null, "unscanned", null]]);
 });
