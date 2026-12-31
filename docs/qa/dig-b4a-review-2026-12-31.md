@@ -5,7 +5,7 @@ Contract: `docs/plans/DIG-b4-contract.md`, rows 1 to 13 and 28. Tier: data. Buil
 ## Builder's own checks, after the last round
 | What | Result |
 |---|---|
-| Rehearsal on the copy, `20261231110000` under test | `REHEARSAL PASS`, **9,300 checks** in 94 files, on top of SMF: 9,048 with SMF alone and 252 more |
+| Rehearsal on the copy, `20261231110000` under test | `REHEARSAL PASS`, **9,303 checks** in 94 files, on top of SMF: 9,048 with SMF alone and 255 more |
 | `tests/email/` | 70 of 70 (57 before b4a) |
 | `tests/push/` | 26 of 26 (24 before, one is SMF's) |
 | Type check, strict | No errors |
@@ -21,6 +21,7 @@ Each was put into a copy of the code, one at a time, and the tests had to fail. 
 | `resend.ts`, `contacts.ts`, `codes.ts`, against `tests/email/` | 47, 13 of them for the corrections | All in the end. **One wasn't at first:** asking for the lease again after a lost answer (a case added to row 3) |
 | `push.ts`, against `tests/push/`, before the reviews | 4 | 4 |
 | Last round: the migration (13), the restore SQL (1), `contacts.ts` (3) | 17 | 17. One, the alarm losing its reason, is found by `s92` J140, not by `s93` |
+| After the evaluator: the migration (3), `contacts.ts` (4) | 7 | 7, see "Evaluator, round 1" |
 
 A fault caught only by reading the source: the lock in `jc_digest_work_take` (K28). Two real sessions at once weren't tried, as the contract says.
 
@@ -117,6 +118,23 @@ Found nothing: who can start the functions, where the key goes, sending by accid
 | Low | If an unsubscribe can't be passed on for one contact (`jc_digest_unsubscribed` fails for just that one, `contacts.ts` lines 78 and 82), the deletions stop there. That contact stays first in the queue and blocks those behind it. Proposed: count it as failed, don't delete it, go on with the next | **Left for b4b** (coordinator's decision), written into the go-live file's list. Until then there are no readers, and the alarms after 3 days would report it |
 
 `CODE-REVIEW: critical=0 high=0 head=2c3e6b17bd24d5d3f020731960c4b3e304ca68d7`
+
+## Evaluator, round 1, at `5ad583fc`
+**No fault in the code; every local proof repeats.** NOT READY, for what stands under "Still open". It planted 34 faults of its own and 28 were caught. The code was right in the other six; the tests were blind to them. No code was changed.
+
+| Missed fault | Now |
+|---|---|
+| An email sent from the daily check, once when it finds a double send and once when the brake is on (2) | **Caught.** In every test of `run.test.mjs` a call to `/emails` or `/suppressions` is allowed only before the other work begins, and an email only with the number of a code that this start was given |
+| Only the first of several unsubscribes counts | **Caught.** `s93` K59: three at once, through the check and through the look before a deletion |
+| A paused reader's unsubscribe is ignored | **Caught.** K59: the second of the three is paused |
+| A double send in Arabic isn't noticed | **Caught.** A case in `run.test.mjs`, rows 7 and 8 |
+| An error in the check's part of the minute job leaves no warning | **Caught.** K19, read from the source, as `s87` F79 does: a test can't hear a warning |
+
+Each was planted again and failed the test named, and so did an email sent in every daily check.
+
+Also: Re-agreed 15 names row 25 (108 migrations), Re-agreed 16 names `jc_digest_refused` for row 13. The go-live file no longer lets the merge go ahead by itself without the notification of row 26: Zeeshan decides.
+
+**Still open:** Zeeshan's word on rows 2, 6, 7, 8, 12 and 13, which are weaker than first agreed (the coordinator is asking); the live rows 25 and 26; the record of the intent check for the contract as first committed, which was corrected and passed before any code.
 
 ## On top of SMF
 SMF (`20261231120000`) went live on 2026-12-31 before this migration, whose number is lower. Checked, so the number stays:

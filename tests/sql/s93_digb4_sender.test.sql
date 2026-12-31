@@ -148,6 +148,9 @@ begin
   perform pg_temp.s93_clean(); perform pg_temp.s93_wish(); update jc_digest_prefs set code_ask_at = now() - interval '11 minutes' where true; update jc_digest_watch set check_since = now() - interval '9 days', checked_at = now() - interval '4 days';
   alter table jc_digest_mornings rename to jc_digest_mornings_s93; n := pg_temp.s93_calls(); perform pg_temp.s93_t('K15 no call, and the missed code and the check are told', n || ' ' || pg_temp.s93_alarms(), '0 code_lost check');
   update jc_digest_prefs set code_ask_state = 'waiting', code_ask_at = now() where true; perform pg_temp.s93_t('K16 a new wish: called', pg_temp.s93_calls()::text, '1'); alter table jc_digest_mornings_s93 rename to jc_digest_mornings;
+  -- both errors above are said in the log, with the kind of error only. The words are read from the source: a test can't hear a warning
+  perform pg_temp.s93_t('K19 what the minute job says when a part breaks', (select string_agg(m[1], ' / ') from pg_proc p, regexp_matches(p.prosrc, 'exception when others then raise warning ([^;]*);', 'g') m where p.oid = 'jc_private.digest_minute()'::regprocedure),
+    '''digest_minute: the daily check, error %'', sqlstate / ''digest_minute: calling the sender, error %'', sqlstate');
   -- refused: once an hour, until it is lifted. s93_calls would clear the time of the last call
   for r in select * from (values ('59 minutes ago', 'key', '59 minutes', '', 0), ('an hour ago', 'key', '1 hour', '', 1), ('too many contacts: deleting is the cure', 'limit', '1 minute', '', 1), ('asked for by hand', 'key', '1 minute', 'select jc_private.digest_check_now()', 1),
       ('lifted', 'key', '1 minute', 'select jc_private.digest_resume()', 1), ('too many contacts first, then the key', 'limit', '1 minute', 'select public.jc_digest_refused(''key'')', 0), ('the key first, then too many contacts', 'key', '1 minute', 'select public.jc_digest_refused(''limit'')', 1),
@@ -251,6 +254,11 @@ begin
     perform pg_temp.s93_t('K68 ' || r.label, pg_temp.s93_checked(r.ids, r.at) || ' ' || pg_temp.s93_checked_ago(), 'BAD_RESULTS 2 days');
   end loop;
   perform pg_temp.s93_t('K69 10 minutes old', pg_temp.s93_checked('{}', now() - interval '10 minutes'), '0');
+  -- several at once, one of them paused: each is their own wish
+  foreach e in array array['jc_digest_checked(now(), ''{c1,c2,c3}'', 0)', 'jc_digest_unsubscribed(''{c1,c2,c3}'')'] loop
+    perform pg_temp.s93_clean(); for i in 1..4 loop perform pg_temp.s93_reader(i); perform pg_temp.s93_contact(i); end loop; update jc_digest_prefs set paused = 'reported' where user_id = pg_temp.s93_u(2);
+    perform pg_temp.s93_t('K59 three at once, the second paused: ' || e, (pg_temp.s93_srv(e) #>> '{}') || ' off, left: ' || pg_temp.s93_readers(), '3 off, left: 4');
+  end loop;
   -- row 12: one line by hand
   perform pg_temp.s93_clean(); update jc_digest_watch set checked_at = now() - interval '1 hour', check_tried_at = now() - interval '1 minute';
   perform pg_temp.s93_t('K70 not due', pg_temp.s93_calls()::text, '0'); perform pg_temp.s93_t('K71 by hand: due, and no alarm', jc_private.digest_check_now() || ' ' || pg_temp.s93_calls() || ' ' || pg_temp.s93_duties() || pg_temp.s93_alarms(), 'true 1 check');

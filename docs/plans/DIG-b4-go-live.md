@@ -1,7 +1,7 @@
 # DIG-b4: going live, in this order
 
 Contract: `docs/plans/DIG-b4-contract.md`. This is **b4a**, rows 25 and 26. b4b (the morning's run, row 27) adds its own part here later.
-**Nothing here sends an email, or a notification to anyone. The digest stays off in every community, the hold set by hand stays, nobody is a reader, and no key goes into Vault.** So the new program isn't even called. Zeeshan has nothing to do, except in one case in step 1.
+**Nothing here sends an email, or a notification to anyone. The digest stays off in every community, the hold set by hand stays, nobody is a reader, and no key goes into Vault.** So the new program isn't even called. Zeeshan has nothing to do, except in one case each in steps 1 and 7.
 
 | # | Step | Closes |
 |---|---|---|
@@ -12,7 +12,7 @@ Contract: `docs/plans/DIG-b4-contract.md`. This is **b4a**, rows 25 and 26. b4b 
 | 5 | Refusals, live compared again, one canary run | row 25 |
 | 6 | Both functions read back; ten quiet minutes | row 26 |
 | 7 | The next ordinary notification reads "sent" | row 26 |
-| 8 | The lines of `DIG-b4-shared-changes.md`, then the merge | |
+| 8 | The lines of `DIG-b4-shared-changes.md`, then the merge. Row 26 still open: Zeeshan decides | |
 
 All commands run from the checkout of this branch, which holds everything that is live. No other live apply at the same time. SMF (`20261231120000`) is live already; that its number is higher makes no difference to our scripts. The coordinator does every step.
 
@@ -89,7 +89,7 @@ Nothing extra is sent for this, and nobody is asked for anything.
 ```bash
 live "select kind, sent_at, error from jc_push_queue where sent_at > '⟨time of step 2⟩' order by sent_at desc limit 5"     # error is empty = sent
 ```
-If none has come by the time everything else is done, the merge doesn't wait: step 2 has shown that the function starts, and `tests/push/` runs the same file. The check then stays open in the review until the first one is seen.
+**Without such a notification, sent after the deploy and with an empty `error`, row 26 is open.** If none has come by the time everything else is done, Zeeshan decides at the merge: wait for one (**recommended**), or merge with row 26 open. Nothing here decides that for them, and the review says which it was.
 
 ## Later, by hand
 | When | One line |

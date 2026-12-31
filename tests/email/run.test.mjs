@@ -50,7 +50,7 @@ function world({ contacts = [], hooks = [hook()], sends = [], known = contacts.m
   w.start = async ({ fault = {}, step = 10, web, db: other = {}, after = work } = {}) => {
     let n = 0, die, asked = new Map();
     const dead = new Promise((r) => { die = () => { r("dead"); return new Promise(() => {}); }; });
-    const mine = { order: [], web: [] };
+    const mine = { order: [], web: [], codes: [] };
     const doIt = async (name, real) => {
       const hit = ++n === fault.n;
       w.order.push(name); mine.order.push(name);
@@ -61,11 +61,15 @@ function world({ contacts = [], hooks = [hook()], sends = [], known = contacts.m
       if (hit && fault.how === "lost") throw new TypeError("lost " + ANA.address);
       return r;
     };
-    const seen = watched((fn, args) => doIt(fn, async () => other[fn]?.(args) ?? { error: null, data: structuredClone(rpcs[fn](args ?? {})) ?? null }));
+    const seen = watched((fn, args) => doIt(fn, async () => {
+      const a = other[fn]?.(args) ?? { error: null, data: structuredClone(rpcs[fn](args ?? {})) ?? null };
+      if (fn === "jc_digest_code_take" && a.data) mine.codes.push("code-" + a.data.id);
+      return a;
+    }));
     const fetch = (url, init) => {
       const method = init.method ?? "GET", path = new URL(url).pathname, k = method + path, times = (asked.get(k) ?? 0) + 1;
       asked.set(k, times); w.times.push(w.clock); w.clock += step;
-      const x = { method, url, headers: new Headers(init.headers), body: init.body }; w.web.push(x); mine.web.push(x);
+      const x = { method, url, headers: new Headers(init.headers), body: init.body, late: mine.order.includes("jc_digest_work_take") }; w.web.push(x); mine.web.push(x);
       return doIt(`${method} ${path}`, () => web?.(path, times, new URL(url).searchParams, method) ?? resend(method, url, init));
     };
     const req = new Request("https://x.test/functions/v1/jc-email-send", { method: "POST", headers: { "x-jc-cron": NONCE } });
@@ -82,7 +86,12 @@ function world({ contacts = [], hooks = [hook()], sends = [], known = contacts.m
     assert.doesNotMatch(JSON.stringify(seen.calls), /home\.test|048213|invented/);
     for (const x of mine.web) {
       assert.equal(x.headers.get("authorization"), "Bearer " + KEY);
-      if (/^\/(suppressions\/|emails$)/.test(new URL(x.url).pathname)) continue;
+      const { pathname } = new URL(x.url);
+      if (/^\/(suppressions\/|emails$)/.test(pathname)) {                       // only for a code this start was given, and never once the other work has begun
+        assert.ok(!x.late && mine.codes.length, x.method + " " + pathname + " outside the codes");
+        if (pathname === "/emails") assert.ok(mine.codes.includes(x.headers.get("idempotency-key")), "an email that isn't a code");
+        continue;
+      }
       assert.match(x.method + " " + x.url.slice(API.length), /^(GET \/(contacts|webhooks|broadcasts)\?limit=100(&after=[^&]+)?|(GET|DELETE) \/contacts\/c-[\w-]+)$/);
       assert.equal(x.body, undefined);
     }
@@ -230,7 +239,7 @@ test("rows 7 and 8: two Broadcasts of one run and language, the later one new: t
   const a = runName(12, "en"), OLD = "2027-01-01 05:00:00+00", since = "2027-01-04T08:00:00+00:00";
   for (const [name, sends, want, from = since] of [
     ["two with one name", [sent(a), sent(a)], true], ["the second one new", [sent(a, OLD), sent(a)], true], ["two old ones", [sent(a, OLD), sent(a, OLD)], false], ["two old ones, never looked before", [sent(a, OLD), sent(a, OLD)], true, null],
-    ["two languages", [sent(a), sent(runName(12, "ar"))], false], ["two runs", [sent(a), sent(runName(13, "en"))], false], ["two alike that aren't ours", [sent("Announcements"), sent("Announcements")], false],
+    ["two in Arabic", [sent(runName(12, "ar")), sent(runName(12, "ar"))], true], ["two languages", [sent(a), sent(runName(12, "ar"))], false], ["two runs", [sent(a), sent(runName(13, "en"))], false], ["two alike that aren't ours", [sent("Announcements"), sent("Announcements")], false],
     ["not quite ours", [sent(a + " (copy)"), sent(a + " (copy)")], false], ["no names", [sent(null), sent(null), sent(undefined)], false], ["a date we can't read", [sent(a, OLD), sent(a, "soon")], true], ["none", [], false]]) {
     const w = world({ sends, check: true, since: from }); await w.start();
     assert.deepEqual([w.db.alarms, w.db.check], [want ? ["twice"] : [], false], name);

@@ -5,7 +5,7 @@
 ## 1. Applied with b4a's code, because the rehearsal needs them (agreed with the coordinator 2026-12-31)
 | File | Before | After |
 |---|---|---|
-| `tests/sql/copy/run.sh`, line 23 | `MIN_CHECKS=9048` (SMF's) | `MIN_CHECKS=9300`, rehearsed on top of SMF |
+| `tests/sql/copy/run.sh`, line 23 | `MIN_CHECKS=9048` (SMF's) | `MIN_CHECKS=9303`, rehearsed on top of SMF |
 | `tests/sql/s85_diga1_digest_settings.test.sql`, D03 | `… 'public.jc_digest_code_ask()') is not null then 26 else 0 end)` | The same, plus `case when to_regprocedure('public.jc_digest_work_take()') is not null then 12 else 0 end`, and "DIG-b4's twelve" in the message |
 | The same file, D28 | `'jc_digest_code_take', 'jc_digest_code_done') then 'server'` | `'jc_digest_code_take', 'jc_digest_code_done', 'jc_digest_work_take', 'jc_digest_work_done', 'jc_digest_run_open', 'jc_digest_alarm', 'jc_digest_checked', 'jc_digest_unsubscribed', 'jc_digest_strangers') then 'server'` |
 | `tests/sql/s87_diga3_digest_stops.test.sql`, F21 and the check of `late2` | A contact's columns, without `seen_at` | With `seen_at`, empty. Nothing else changes |
@@ -15,7 +15,7 @@
 
 ## 2. `docs/architecture.md`, after b4a's live steps
 **Line 7, `LAST VERIFIED`.** Put in front of "**Closeout SMF, 2026-12-31":
-> **Closeout DIG-b4a, ⟨date⟩, only what its live apply re-read**: **⟨108⟩ migrations = ⟨108⟩ files**, live = the copy (⟨n⟩ items, ⟨n⟩ known differences, 0 unexplained), SQL suite **9300 checks** on the copy, service_role +⟨7⟩, signed in and anon unchanged, **20 cron jobs**. Before:
+> **Closeout DIG-b4a, ⟨date⟩, only what its live apply re-read**: **⟨108⟩ migrations = ⟨108⟩ files**, live = the copy (⟨n⟩ items, ⟨n⟩ known differences, 0 unexplained), SQL suite **9303 checks** on the copy, service_role +⟨7⟩, signed in and anon unchanged, **20 cron jobs**. Before:
 
 **Line 54, migrations.** Put in front of "**107 migrations applied = 107 files**", which becomes "**Before it, 107 = 107**":
 > **⟨108⟩ migrations applied = ⟨108⟩ files** (⟨date⟩: + `20261231110000 digb4_sender` (DIG-b4a), server key only: `jc_digest_work_take()`, `jc_digest_work_done(uuid)`, `jc_digest_run_open(bigint)`, `jc_digest_alarm(text)`, `jc_digest_checked(timestamptz, text[], int)`, `jc_digest_unsubscribed(text[])`, `jc_digest_strangers(text[])`; new columns on `jc_digest_watch` (lease, daily check, last refusal) and `jc_digest_contacts.seen_at`; three more kinds of alarm, `check`, `twice` and `strangers`; new bodies for `jc_private.digest_wake`, `digest_minute`, `digest_let_in`, `jc_digest_contacts_seen`, `jc_digest_refused` and `jc_digest_get` ("queued" also at 950 places); undo in `tests/sql/rollback/`).
