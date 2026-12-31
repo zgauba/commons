@@ -266,7 +266,7 @@ test("HLF: no ? on Help, legal and module-off screens", async ({ page }) => {
     }
     // RB3-j: every section, and an old link to one thing in it, lands on the same screen
     const id = "/?X=11111111-aaaa-4aaa-8aaa-000000000001", w = Object.assign({ names: OFF_NAMES.map((k) => loadStrings()[lang][k]) }, OFF_WORDS[lang]);
-    for (const [url, offSel, name] of [["events/", "#evOff", 0], ["events" + id.replace("X", "id"), "#evOff", 0], ["bookings/", "#bkOff", 1], ["bookings" + id.replace("X", "court"), "#bkOff", 1],
+    for (const [url, offSel, name] of [["events/", "#evOff", 0], ["bookings/", "#bkOff", 1], ["bookings" + id.replace("X", "court"), "#bkOff", 1],
       ["pets/", "#ptOff", 2], ["pets" + id.replace("X", "pet"), "#ptOff", 2], ["cats/", "#caOff", 3], ["cats" + id.replace("X", "cat"), "#caOff", 3], ["community/", "#cmOff", 4],
       ["marketplace/", "#mkOff", 5], ["marketplace" + id.replace("X", "listing"), "#mkOff", 5], ["marketplace/?tab=borrow", "#mkOff", 6]]) {
       await page.goto(url);

@@ -72,6 +72,12 @@ function goOff(kind){
   offKey = kind === "borrow" ? "borrow" : "marketplace";
   show("off"); paint();
 }
+/* what opens from Mine before it has loaded: my own listing's kind; anything else there is a thing I borrow or asked for */
+function mineKind(id){
+  if (tab !== "mine" || !mine) return null;
+  var c = mine.filter(function(x){ return x.id === id; })[0];
+  return c ? c.kind : "borrow";
+}
 function listsReset(){ LS.sell.items = null; LS.borrow.items = null; LS.sell.err = null; LS.borrow.err = null; }
 function isCard(c){ return hObj(c) && typeof c.id === "string" && UUID.test(c.id) && typeof c.title === "string"; }
 function listUrl(){ return tab === "sell" ? null : "tab=" + tab; }
@@ -109,8 +115,8 @@ function newId(){
   return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
 }
 
-/* every write: one at a time; mkBusy always comes back down */
-function mkWrite(b, call, done, fail){
+/* every write: one at a time; mkBusy always comes back down. kind: for a write with no form or listing open */
+function mkWrite(b, call, done, fail, kind){
   if (mkBusy) return;
   mkBusy = true; if (b) b.disabled = true;
   var view = current;
@@ -122,7 +128,7 @@ function mkWrite(b, call, done, fail){
     mkBusy = false; if (b) b.disabled = false;
     if (current !== view) return;
     var code = (e && e.code) || "UNKNOWN";
-    if (code === "MODULE_OFF") return goOff((form || listing || {}).kind);
+    if (code === "MODULE_OFF") return goOff(kind || (form || listing || {}).kind);
     if (fail && fail(code) === true) return;
     mkMsg(code);
   });
@@ -185,7 +191,7 @@ function loadListing(id, then){
   }, function(e){
     if (seq !== listingSeq) return;
     var code = e.code || "UNKNOWN";
-    if (code === "MODULE_OFF") return goOff(listing && listing.kind);
+    if (code === "MODULE_OFF") return goOff(listing ? listing.kind : mineKind(id));
     if (current !== "listing") return;
     if (code === "NOT_FOUND") return backToList("NOT_FOUND");
     listingErr = code;

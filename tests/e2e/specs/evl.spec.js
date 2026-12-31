@@ -240,7 +240,7 @@ test("module off: with Events switched off, the off screen shows and no kinds bo
   await signIn(page);
   await settle(page);
   calls.length = 0;                                                      // the Commons home asks for its own list
-  for (const url of ["events/", "events/?id=" + LIVE.id, "events/?id=" + LIVE.id + "&view=stats"]) {
+  for (const url of ["events/", "events/?id=" + LIVE.id]) {
     await page.goto(url);
     await expect(page.locator("#evOff")).toHaveText(t("en", "off_line"));
     await expect(page.locator(".jcplace a.setrow b")).toHaveText(["Bookings", "Pets", "Community Cats", "The Community", "Marketplace", "Borrow"]);

@@ -113,14 +113,22 @@ test("Borrow off: no Borrow tab, bar button or home card; ?tab=borrow falls back
 });
 
 test("switched off while the page is open: the area the server refused is named, and gone from the bar; My Listings: both (RB3-j)", async ({ page }) => {
-  for (const [tab, name, rows, bar] of [["", "Marketplace", ["Borrow"], ["borrow"]], ["?tab=borrow", "Borrow", ["Marketplace"], ["marketplace"]], ["?tab=mine", "Marketplace", [], []]]) {
-    const b = both(), list = b.rpc.jc_market_list;
-    b.rpc.jc_market_list = (a) => (a.p_mine ? (tab === "?tab=mine" ? raise("MODULE_OFF") : list(a)) : raise("MODULE_OFF"));
+  const borrowOff = ["Borrow", ["Marketplace"], ["marketplace"]];
+  for (const [tab, name, rows, bar, tap] of [["", "Marketplace", ["Borrow"], ["borrow"]], ["?tab=borrow", ...borrowOff], ["?tab=mine", "Marketplace", [], []],
+    // on My Listings, Borrow off since it was drawn: a button on a card, my own Borrow item, a thing I borrowed (code review)
+    ["?tab=mine", ...borrowOff, '[data-lend="still"]'], ["?tab=mine", ...borrowOff, `#mkMine [data-open="${ID(13)}"]`], ["?tab=mine", ...borrowOff, `#mkBMine [data-open="${ID(12)}"]`]]) {
+    const b = both(tap ? { bForMe: B_FOR_ME, borrowing: BORROWING } : {}), list = b.rpc.jc_market_list;
+    if (!tap) b.rpc.jc_market_list = (a) => (a.p_mine ? (tab === "?tab=mine" ? raise("MODULE_OFF") : list(a)) : raise("MODULE_OFF"));
     await stubBackend(page, { rpc: b.rpc });
     if (!tab) await signIn(page);
     await page.goto("marketplace/" + tab);
+    if (tap) {
+      await expect(page.locator(tap)).toBeVisible();
+      b.st.borrow = false;
+      await page.locator(tap).click();
+    }
     await expect(page.locator("#mkOff"), tab).toBeVisible();
-    await expect(page.locator("#view h1"), tab).toHaveText(name);
+    await expect(page.locator("#view h1"), tap || tab).toHaveText(name);
     await expect(page, tab).toHaveTitle(new RegExp("^" + name + " — "));
     await expect(page.locator(".jcplace a.setrow b"), tab).toHaveText(rows);
     expect(await page.locator("#tabbar a").evaluateAll((l) => l.map((a) => a.dataset.tab).filter((k) => /^(marketplace|borrow)$/.test(k))), tab).toEqual(bar);
