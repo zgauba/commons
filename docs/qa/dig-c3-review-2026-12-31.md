@@ -77,3 +77,47 @@ The new tests for 1 to 7 were run against the screen before the fix: they failed
 | 12. Zeeshan's yes to the pictures | WAITS | |
 | 13. The rest as before | FOLLOWED | GitHub run 53027589046 on `6a1dcbbf`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
 | Decided: owner only, no switching on from here, blocked by a digest under "came back" | FOLLOWED | N01 to N04; no such button; the words under Blocked addresses |
+
+## Evaluator
+### Evaluator — DIG-c3, round 2 (final), 2027-01-01, HEAD aaae5636, contract 5dc54dc2
+Repo: (this branch's worktree)
+
+I ran every local proof again on this HEAD. "Rehearsal" is this round's single run of `tests/sql/rehearse.sh`: REHEARSAL PASS, 10088 checks, 100 test files. It includes `s100_digc3_health`, where a failed N-check fails the run. "Browser spec" is this round's single run of `specs/admin-health.spec.js`: 120 passed (Chromium and WebKit), 0 failed.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Only the platform owner reads, stops and resumes | PASS | Rehearsal: N01 to N07, all 5 functions refused for community admin, member, signed out and service_role; nothing written. Browser spec: "only the platform owner sees the digest; nobody else's App Health asks for it" |
+| 2 | Hold and why, counts, codes apart, counts only | PASS | Rehearsal: N10 and N11 (exact fields), N20 to N27 (readers, 7 days, last morning, 70 by either count), N90 (no marked name, address, id or community in the answer). The words are in my pictures |
+| 3 | When Resend last accepted a digest or a code; "none yet" | PASS | Rehearsal: N30, N34, N36 to N38 (written only by an accepted code or a sent digest). Pictures show "Resend hasn't accepted a digest or a code yet" and its Arabic |
+| 14 | Blocked addresses: count, steps, "came back" note | PASS | Rehearsal: N30 to N35. Browser spec: "the numbers, in English and Arabic", 6 bullets in each. Pictures show the steps and the "came back" bullet in both languages |
+| 4 | Stop holds everyone at once; no run or hand-over on hold | PASS | Rehearsal: N60 to N62, N72, and the existing hold checks in the same run (s88 G31, s93 K47). Browser spec: "Stop asks once; a No does nothing" |
+| 5 | Resume shows the open alarms; refuses if something came in | PASS | Rehearsal: N63 to N68, N66b, N71, N76. Browser spec: "Resume shows why it stopped; something new in between is shown, not wiped" |
+| 6 | A sentence per alarm in EN and AR; only shown alarms are read | PASS | Browser spec: "every alarm the database can raise has its own sentence", with the list read from the migration's own check. Rehearsal: N67, N73, N74 |
+| 15 | The row's state | PASS | Rehearsal: N40 to N52. Browser spec: 12 state cases, plus every field left out or odd in turn gives "couldn't check", without buttons |
+| 7 | Codes can be started again, with their own question | PASS | Rehearsal: N80 to N82. Browser spec: "codes again, and warnings marked as read, each with its own question" |
+| 8 | Stop and resume in the admin log, no personal data | PASS | Rehearsal: N62, N69, N82. The log lines hold only the action and `{}` |
+| 9 | Nothing else changes in the database; live equals the repo; undo exact; live state as it was | HUMAN | The local half passes: the rehearsal above. `compare_live.sh` (before, after, with the undo) and the read-only query need the live database, which I must not reach. Zeeshan must check or accept: comparison PASS with 0 unexplained in all three, digest on in 0 communities, 0 runs, one open hold by hand |
+| 10 | Database and security reviews: 0 critical, 0 high before live | PASS | From the reviewers' own transcripts, read in round 1: security 0 critical / 0 high at 17:56:24 UTC, database 0 / 0 at 17:56:41 UTC, both on `8ba11d69`. The apply command was issued at 17:59:47 UTC. `git diff 8ba11d69 HEAD -- supabase` is still empty. The saved review now says 17:59 UTC, which matches |
+| 11 | Small phones, Arabic, light and dark | PASS | 24 new pictures: the 2 new rows at 390, 375 and 320 px, EN and AR, dark and light. I viewed them as side-by-side sheets of the digest part in (a temporary folder). Nothing in the digest part is cut off and every button is on one line. Contrast and button checks: 22 passed. The automatic contrast scan covers these rows in English only; Arabic I judged by eye |
+| 12 | Zeeshan has seen the pictures and said yes | HUMAN | The review still says "not yet asked (row 12)". Zeeshan must look at the sheets in (this branch's worktree), and his word must be quoted in the review |
+| 13 | The rest of App Health and the app as before | PASS | CI run 53027589046 on `6a1dcbbf`: conclusion success, first attempt. It really tested; no shard inherited a result. `e2e` 760+759+759+759 passed, `e2e-webkit` 491+491+491+491+490+490 passed, no failed or flaky tests. `6a1dcbbf` is an ancestor of HEAD, and only 2 files under `docs/` changed since. `e2e` and `e2e-webkit` are also green on HEAD, inherited |
+
+PASS 13 · FAIL 0 · DEFERRED 0 · HUMAN 2 · CI-LATER 0 → NOT READY
+
+**What is left:** only rows 9 and 12, and both need Zeeshan. No builder work is open. Round 1's failure on row 13 is cleared by the new run.
+
+Intent check: a recorded PASS exists for all 5 contracts the branch adds, at the hash as added: CC-9a c0835eda, DIG-c1 90102e48, DIG-c2 97593763, DIG-c3 9e62ef8f, MCO-c 75f233b5.
+Contract drift: only the Pass/Fail column changed since 3cd4546a. No Check or Proof was changed and no row removed.
+Tests changed by the branch: none since round 1, when I read the diffs of the changed SQL tests and most of the changed browser and email tests and found nothing weakened.
+`.github/`: no change on the branch.
+
+Proofs run (each once this round, one at a time): `tests/sql/rehearse.sh` · `npx playwright test specs/admin-health.spec.js --workers=2` · `npx playwright test specs/a11y.spec.js specs/button-case.spec.js -g "organizer-health|…button labels…" --workers=2` · `playwright.theme.config.js -g organizer-health-digest` at 3 widths, dark and light · CI checks read: all 20 PR checks on HEAD pass; run 53027589046 (counts in row 13)
+Possible flakes: none
+Re-agreed rows: none
+Disputes: none
+EVALUATOR: NOT READY head=aaae56367d315dfd3e52399bd6c196a7b4519b65 contract=5dc54dc2
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=aaae56367d315dfd3e52399bd6c196a7b4519b65 contract=5dc54dc2
+CODE-REVIEW: critical=0 high=0 head=540b37ede42371d46afc23580c8e097e84cf6f8f
