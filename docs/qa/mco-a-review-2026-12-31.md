@@ -99,3 +99,71 @@ After round 1, 104 of 120 raw screens were identical and 16 differed by a few fa
 - "Last one used" is the last one switched to or signed in to, not the last one looked at.
 - A tap on a notification opens the last one used, which may not be the one it came from (plan, section 4; part b).
 - Not checked: a real iPhone (row a16), Back in a real browser's page cache, the live sign-in service. All tests use a stand-in server.
+
+## Evaluator — MCO, round 1 (final), 2026-12-31, HEAD 8039502a, contract faed9cd5
+Repo: the worktree of `feat/mco-a-switch`
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 0.1 | Cats and 3 courts loaded before the join code | HUMAN | Needs the live database. Not DEFERRED: nothing in it waits for the merge. The "Pass" in the cell is the builder's word. Zeeshan must check: 3 courts and the full cat count, before the code was made |
+| 0.2 | One account in each community, two super admin rows | HUMAN | Needs the live database, plus his private confirmation of both addresses |
+| 0.3 | Community admin in both | HUMAN | Needs the live database, and he opens Organizer Tools in both (the contract says that part is still open) |
+| 0.4 | No join code, "Opens soon", his is Jubail's only account | HUMAN | Needs the live database and a screenshot of commons.ae (the contract says the screenshot is still open) |
+| a1 | Resident still signed in; Account looks as before | PASS | `account.spec.js` "MCO a1" green: stored sign-in unchanged, no unexpected storage keys. My own before/after pictures (before = main's app files) are byte-identical (`cmp`); I opened the after picture: one Sign Out, no "My communities" |
+| a2 | Two tabs keep their own community and sign-in | PASS | `mco.spec.js` "a2" green in Chromium and WebKit. It asserts each tab's requests carry only its own account, through a reload, another page, a save and the other tab switching |
+| a3 | Order in which the community is chosen | HUMAN | weaker re-agreement: the cells are unchanged, but the line changes what they mean. A community opened by a link no longer counts as "last used", and after a sign-out a new tab shows the signed-out page instead of the original sign-in. That is a different outcome, not clearly a stricter one. New proof: PASS ("a3" green in both browsers, one step per case) |
+| a4 | "My communities", current one marked, switch, no email | PASS | "a4" green in EN and AR, both browsers. My pictures show the list, the "You're here" chip, "Add a community", and the header changing to Harbour Test after the tap; no other-account email |
+| a5 | Adding with the wrong account keeps nothing | PASS | "a5" green in both browsers: wrong community, not a super admin, and a third account. Storage equal before and after, a message each time, first sign-in still works |
+| a6 | Sign Out does what the button says | PASS | All 8 "a6" tests green in both browsers: My Home and account page, with the sign-out request answered, refused and never answered, plus the name and terms screens. After "Both", each community asks for a password |
+| a7 | A resident never sees or uses the switch | HUMAN | weaker re-agreement: "never used but removed" became "asked once who it is, and then ended" for a sign-in the browser's note names. New proof: PASS (all "a7" tests green in both browsers; the forged-note case sends exactly `jc_me_get`, then `logout`) |
+| a8 | His second sign-in never reaches someone else | HUMAN | weaker re-agreement: "no request carries his sign-in" now allows requests that end his session and this device's notifications. New proof: PASS (all "a8" tests green in both browsers). When his sign-in has expired, it is also renewed once, only to end it |
+| a9 | No sign-in in an address, link or log | PASS | "a9" green in both browsers: 4 secrets searched for in every address, link, log line and non-auth request body, 0 hits |
+| a10 | Notifications belong to one community | PASS | All 7 "MCO a10" tests in `push.spec.js` green, EN and AR included: no subscribe or unsubscribe without the matching tap; each sign-out case as written |
+| a11 | Both accounts marked active once a day | PASS | `metrics.spec.js` "MCO a11" green: both accounts marked, 0 more marks on reopening |
+| a12 | Looks like the settings list and Sign In | HUMAN | Needs Zeeshan's yes on the pictures; I have no record of one. My side-by-sides (EN, AR, 320 px with a long name) match: same rows, chevrons and form; nothing overflows. Worth his eye: at 320 px a long name in the switch row is cut with "…". The "a12" tests are green |
+| a13 | Reset changes only the second account's password | PASS | Both "MCO a13" tests in `account.spec.js` green: only the Jubail account's password changed, first sign-in unchanged |
+| a14 | Deleting one account leaves the other; last-admin question | HUMAN | weaker re-agreement: the SQL test is replaced by another branch's run of the same day. Browser half: PASS ("a14" green in both browsers, question shown for both accounts). SQL half: not run by me. This Mac has no Postgres 17, and the script's default route signs in to another machine over ssh, which I don't use. The saved "9,669 checks" is not my evidence |
+| a15 | No database change; every browser test passes | PASS | `git diff` shows nothing under `supabase/`, `tests/sql/` or `.github/`. CI run 52923013963 on cb1ebb98: `e2e` success, 2,815 passed (1408 + 1407); `e2e-webkit` success, 2,723 passed (681 + 681 + 681 + 680); 0 failed, 0 flaky. cb1ebb98 is an ancestor of HEAD, and only `docs/plans/MCO-contract.md` changed since |
+| a16 | On his iPhone: add, switch, reopen | DEFERRED | Post-merge; needs his phone, his two accounts and the released app |
+| — | intent check docs/plans/MCO-contract.md | FAIL | no intent check. The file was added in e5b0315f with hash 935a0a15, and no intent record exists for that hash. What does exist: a PASS for d0221f2f, the next version (commit e25e700a), which precedes the first code commit in the branch history |
+
+PASS 10 · FAIL 1 · DEFERRED 1 · HUMAN 9 · CI-LATER 0 → NOT READY
+
+**What the FAIL needs to pass:** an intent PASS recorded for the contract as first added (935a0a15). It is a records gap, not an app fault. The first version calls itself "Not agreed, nothing built", and the version with Zeeshan's answers did get its PASS. My rules accept only the added version's hash, so I can't clear it myself.
+
+**Baseline I used:** I compared rows with d0221f2f, the version marked agreed and intent-checked, not with the first draft. Against the draft, many rows were rewritten and parts MCO-b and MCO-c were dropped, with no Re-agreed lines. Read strictly, my rule would fail those rows as well. Against d0221f2f, the only changed Check or Proof cells are a7 and a8, and both have a line.
+
+**What Zeeshan has to decide or check:**
+- Accept or refuse the weaker re-agreements: a3, a7, a8, a14.
+- Say yes or no to the a12 pictures.
+- Confirm rows 0.1 to 0.4 on live.
+
+**Also worth knowing:**
+- The PR's head on GitHub is still cb1ebb98. The HEAD I judged, 8039502a, isn't pushed; it changes only the contract file.
+- An earlier `plan-followed` run on cb1ebb98 failed; the later run on the same commit passed.
+- Test changes: the diff under `tests/e2e` removes no lines. The one loosening is two new text links added to the exceptions list in `button-case.spec.js`; they are sentence-case links like the existing "Sign out". No skips or sleeps in the new spec files.
+
+My pictures are in `ev/pics/`. The side-by-sides are:
+- `ev/pics/s1-en.png`
+- `ev/pics/s1-ar.png`
+- `ev/pics/s2-en.png`
+- `ev/pics/s2-ar.png`
+- `ev/pics/s3-en.png`
+- `ev/pics/s3-ar.png`
+
+They come from a throwaway script outside the repo that uses the branch's stand-in backend, because main's app-check flows have no super admin.
+
+Proofs run (each once): `npx playwright test specs/mco.spec.js --project=mobile --project=webkit --workers=2` → 114 passed; `npx playwright test specs/account.spec.js specs/push.spec.js specs/metrics.spec.js --project=mobile --workers=2` → 184 passed; my picture script → 6 passed; git diffs · CI checks read: `e2e` and `e2e-webkit`, run 52923013963, counts in a15
+Possible flakes: none
+Re-agreed rows: #a3 weaker (HUMAN), (self) · #a7 weaker (HUMAN), (self) · #a8 weaker (HUMAN), (self) · #a14 weaker (HUMAN), (self)
+Disputes: none
+
+(Word for word, except local paths. Its verdict line is under "Merge evidence".)
+
+### What was done with it
+| Row | Done |
+|---|---|
+| a3, a7, a8, a14 | For Zeeshan, named in the merge question |
+| a12 | For Zeeshan: the pictures |
+| 0.1 to 0.4 | Read on live by the coordinator; the open halves are Zeeshan's look at Organizer Tools and the picture of commons.ae |
+| Intent check | The first file was a draft marked "Not agreed, nothing built". The version with Zeeshan's answers has its PASS, before any code. The record for the draft stays missing: for Zeeshan's word at the merge |
