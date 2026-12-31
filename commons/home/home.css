@@ -28,6 +28,10 @@ html[dir="rtl"] #history b{text-align:right}   /* an English event name still st
 .signline{flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between}
 .signline .who{flex:1 1 auto; min-width:0; max-width:100%; overflow-wrap:break-word}
 .signline .who b{display:block}
+/* MCO: with two communities signed in, the two Sign Out buttons stand under the email; My communities: the row you are in isn't a button */
+.signline .row{flex:1 1 100%; min-width:0}
+.mcohere, .mcohere:active{cursor:default; background:none}
+.mcohere .chip{flex:0 0 auto; margin:0}
 .invitebox{word-break:break-all; font-size:13px; background:var(--jc-surface-2); border:1px dashed var(--jc-line);
   border-radius:10px; padding:10px 12px; color:var(--jc-ink)}
 .danger{color:var(--jc-danger); border-color:var(--jc-danger)}

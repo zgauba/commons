@@ -148,6 +148,304 @@ function jcStandalone(){
   catch(e){ return false; }
 }
 
+/* === MCO (the super admin in several communities) additions === docs/plans/MCO-contract.md
+   One sign-in per community, side by side in this browser. The first one keeps the library's own storage name, so for
+   everyone else nothing changes and nothing new is stored. Another one is stored only after the server said that account
+   is a super admin (jc_me_get is_owner), is noted in jc_mco with its user id, and is removed as soon as the server says
+   otherwise. A page opens one sign-in and keeps it. No sign-in is ever put in an address, a log or an error. */
+var JC_MCO_LIST = ["jubail", "e2e"];       /* what "Add a community" offers (shown to a super admin only) */
+var JC_MCO_BASE = "sb-" + new URL(JC_URL).hostname.split(".")[0] + "-";
+var JC_MCO_KEY = JC_MCO_BASE + "auth-token";             /* the library's own name: the original sign-in */
+var JC_MCO_NEW = JC_MCO_BASE + "mco--new-auth-token";    /* a sign-in the server hasn't confirmed: page memory only */
+var JC_MCO_NAMES = {};                     /* community id → { en, ar } read on this page */
+var jcMcoMem = null, jcMcoTo = null;       /* the unconfirmed sign-in, and the storage name it got once confirmed */
+/* this page's sign-in: key = its storage name; c = its community (null = never added a second one); mode = null, or
+   "add" (adding JC_MCO.add) / "left" (this tab's community was signed out, another one is still signed in): then the
+   page itself is signed out and `from` is the sign-in that stays */
+var JC_MCO = jcMcoPick();
+
+function jcMcoNoop(){}
+function jcMcoRaw(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function jcMcoDel(k){ try { if (localStorage.getItem(k) !== null) localStorage.removeItem(k); } catch(e){} }
+function jcMcoTab(c){
+  try {
+    if (c) sessionStorage.setItem("jc_mco_tab", c);
+    else if (c === null) sessionStorage.removeItem("jc_mco_tab");
+    return sessionStorage.getItem("jc_mco_tab");
+  } catch(e){ return null; }
+}
+function jcMcoSlug(c){ return typeof c === "string" && /^[a-z][a-z0-9-]{1,30}$/.test(c) ? c : null; }
+function jcMcoAltKey(c){ return JC_MCO_BASE + "mco-" + c + "-auth-token"; }
+/* the note: { main: { c, u }, alt: { community: user id }, last, push (whose notifications this device gets), names, ask } */
+function jcMcoRead(){
+  try {
+    var r = JSON.parse(localStorage.getItem("jc_mco") || "null");
+    if (!r || typeof r !== "object" || Array.isArray(r)) return null;
+    ["alt", "names"].forEach(function(k){ if (!r[k] || typeof r[k] !== "object") r[k] = {}; });
+    return r;
+  } catch(e){ return null; }
+}
+function jcMcoSave(r){ try { localStorage.setItem("jc_mco", JSON.stringify(r)); } catch(e){} }
+/* whose sign-in is stored under this name */
+function jcMcoUid(key){
+  try {
+    var s = JSON.parse(localStorage.getItem(key) || "null");
+    return s && s.access_token && s.user && typeof s.user.id === "string" ? s.user.id : null;
+  } catch(e){ return null; }
+}
+/* the sign-ins this device may use: [{ c, key }], the original first. One that isn't in the note, or belongs to somebody
+   else than the note says (a page from before this update signed them in), makes the note worthless: only the original */
+function jcMcoHeld(){
+  var r = jcMcoRead(), u0 = jcMcoUid(JC_MCO_KEY), out = [];
+  if (!r || (u0 && !(r.main && r.main.u === u0))) return u0 ? [{ c: null, key: JC_MCO_KEY }] : [];
+  if (u0) out.push({ c: r.main.c, key: JC_MCO_KEY });
+  Object.keys(r.alt).forEach(function(c){
+    if (jcMcoSlug(c) && r.alt[c] && jcMcoUid(jcMcoAltKey(c)) === r.alt[c]) out.push({ c: c, key: jcMcoAltKey(c) });
+  });
+  return out;
+}
+function jcMcoIn(held, c){ return c ? held.filter(function(h){ return h.c === c; })[0] : undefined; }
+function jcMcoAsked(){ return jcMcoRaw(JC_MCO_NEW + "-code-verifier") !== null; }
+/* which sign-in this page opens: ?community= if it is signed in here, this tab's choice, the last one used, the original */
+function jcMcoPick(){
+  var page = { key: JC_MCO_KEY, c: null, mode: null, add: null, from: null, left: null };
+  try {
+    var q = new URLSearchParams(location.search), account = jcOnAccountPage(), r = jcMcoRead(), held = jcMcoHeld();
+    var tab = r && jcMcoSlug(jcMcoTab()), cur = jcMcoIn(held, q.get("community"));
+    var stay = jcMcoIn(held, tab) || jcMcoIn(held, r && r.last) || held[0];
+    var pending = function(mode, add){ page.key = JC_MCO_NEW; page.mode = mode; page.add = add; page.from = stay || null; return page; };
+    if (account && q.has("code")) {          /* a reset link: the sign-in that asked for it finishes it */
+      if (!jcMcoAsked()) return page;
+      var ask = r && r.ask && jcMcoSlug(r.ask.add);
+      return pending(ask ? "add" : "left", ask);
+    }
+    if (!held.length) return page;
+    if (!cur && tab && held[0].c && !jcMcoIn(held, tab)) { page.left = tab; return pending("left", null); }
+    cur = cur || stay;
+    var add = account ? jcMcoSlug(q.get("add")) : null;
+    if (add && !jcMcoIn(held, add)) { stay = cur; return pending("add", add); }
+    page.key = cur.key; page.c = cur.c;
+    if (cur.c) { jcMcoTab(cur.c); if (r.last !== cur.c) { r.last = cur.c; jcMcoSave(r); } }
+  } catch(e){}
+  return page;
+}
+/* Back to a page kept alive from before a switch: the tab is in that page's community again */
+window.addEventListener("pageshow", function(e){ if (e.persisted && JC_MCO.c && jcMcoRead()) jcMcoTab(JC_MCO.c); });
+
+/* the library's storage settings for this page. Not confirmed yet = kept in page memory, only the reset link's own proof
+   (the code verifier) in the browser, because the link opens in another tab */
+function jcMcoAuth(){
+  if (!JC_MCO.mode) return { storageKey: JC_MCO.key };
+  var mine = function(k){ return k.indexOf(JC_MCO_NEW) === 0 && /-code-verifier$/.test(k); };
+  return { storageKey: JC_MCO_NEW, storage: {
+    getItem: function(k){ return k === JC_MCO_NEW ? (jcMcoTo ? jcMcoRaw(jcMcoTo) : jcMcoMem) : mine(k) ? jcMcoRaw(k) : null; },
+    setItem: function(k, v){
+      if (k === JC_MCO_NEW) { if (jcMcoTo) localStorage.setItem(jcMcoTo, v); else jcMcoMem = v; }
+      else if (mine(k)) localStorage.setItem(k, v);
+    },
+    removeItem: function(k){
+      if (k === JC_MCO_NEW) { jcMcoMem = null; if (jcMcoTo) jcMcoDel(jcMcoTo); }
+      else if (mine(k)) jcMcoDel(k);
+    }
+  } };
+}
+/* a second client, for the sign-in this page doesn't use: who it is (adding) and signing it out */
+function jcMcoClient(key){
+  return supabase.createClient(JC_URL, JC_KEY, {
+    auth: { persistSession: true, autoRefreshToken: false, detectSessionInUrl: false, flowType: "pkce", storageKey: key }
+  });
+}
+function jcMcoWithin(work, ms){ return Promise.race([work, new Promise(function(done){ setTimeout(done, ms); })]); }
+
+/* everything but the original sign-in goes */
+function jcMcoDropOthers(){
+  var gone = [];
+  try {
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k.indexOf(JC_MCO_BASE + "mco-") === 0 || k.indexOf("jc_active_day:") === 0 ||
+          (k.indexOf(JC_MCO_BASE) === 0 && /-auth-token$/.test(k) && k !== JC_MCO_KEY)) gone.push(k);
+    }
+  } catch(e){}
+  gone.concat("jc_mco").forEach(jcMcoDel);
+  if (jcMcoTab()) jcMcoTab(null);
+}
+function jcMcoForget(key){ ["", "-user", "-code-verifier"].forEach(function(x){ jcMcoDel(key + x); }); }
+function jcMcoKeep(key, c){
+  if (jcMcoMem !== null) localStorage.setItem(key, jcMcoMem);
+  jcMcoTo = key; jcMcoMem = null;
+  JC_MCO = { key: key, c: c, mode: null, add: null, from: null, left: null };
+}
+/* somebody who isn't a super admin signed in or signed up here: only their own sign-in stays, under the usual name */
+function jcMcoTakeOver(){
+  if (JC_MCO.mode !== "left" || jcMcoMem === null) return;
+  jcMcoDropOthers();
+  jcMcoForget(JC_MCO_KEY);
+  jcMcoDel("jc_active_day");
+  jcMcoKeep(JC_MCO_KEY, null);
+}
+/* a confirmed super admin sign-in is stored: in its community's place, else the original one's if free, else its own */
+function jcMcoStore(c){
+  var held = jcMcoHeld(), r = jcMcoRead() || { alt: {}, names: {} }, had = jcMcoIn(held, c);
+  if (JC_MCO.mode === "add") jcMcoMain(r);
+  var key = had ? had.key : jcMcoUid(JC_MCO_KEY) ? jcMcoAltKey(c) : JC_MCO_KEY;
+  jcMcoKeep(key, c);
+  if (key === JC_MCO_KEY) r.main = { c: c, u: jcMcoUid(key) }; else r.alt[c] = jcMcoUid(key);
+  delete r.ask;
+  r.last = c;
+  Object.assign(r.names, JC_MCO_NAMES);
+  jcMcoSave(r);
+  jcMcoTab(c);
+  jcCommunityRemember(c);
+}
+/* the note's line for the original sign-in, written the first time a second one is added */
+function jcMcoMain(r){
+  if (JC_MCO.from && JC_MCO.from.key === JC_MCO_KEY) r.main = { c: JC_MCO.from.c, u: jcMcoUid(JC_MCO_KEY) };
+}
+/* adding: the sign-in already here, asked who it is with its own client. Its jc_me_get if it is a super admin, else null */
+var jcMcoFromAsk = null;
+function jcMcoFrom(){
+  if (!JC_MCO.from) return Promise.resolve(null);
+  if (!jcMcoFromAsk) jcMcoFromAsk = Promise.resolve(jcMcoClient(JC_MCO.from.key).rpc("jc_me_get")).then(function(res){
+    if (res.error) {
+      var e = jcErr(jcCode(res.error.message));
+      e.status = res.status;
+      if (e.code === "NOT_MEMBER" || e.code === "NOT_SIGNED_IN") return null;
+      throw e;
+    }
+    if (!res.data || res.data.is_owner !== true) return null;
+    JC_MCO.from.c = res.data.community;
+    return res.data;
+  }).catch(function(e){ jcMcoFromAsk = null; throw e; });
+  return jcMcoFromAsk;
+}
+/* nothing of the attempt is kept: only this new session ends ("local"), never the account's other ones */
+function jcMcoRefuse(code){
+  return jcMcoWithin(jcDb.auth.signOut({ scope: "local" }).catch(jcMcoNoop), 3000).then(function(){ jcMcoMem = null; throw jcErr(code); });
+}
+/* jcState passes every jc_me_get answer through here first */
+function jcMcoSeen(me){
+  var owner = !!me && me.is_owner === true, c = me && me.community;
+  if (JC_MCO.mode === "add") return jcMcoFrom().then(function(from){
+    if (from && owner && c === JC_MCO.add) { jcMcoStore(c); return me; }
+    return jcMcoRefuse(c && c !== JC_MCO.add ? "MCO_ELSEWHERE" : "MCO_NOT_SUPER");
+  });
+  if (JC_MCO.mode === "left") { if (owner) jcMcoStore(c); else jcMcoTakeOver(); return me; }
+  if (JC_MCO.key !== JC_MCO_KEY && (!owner || c !== JC_MCO.c)) return jcMcoEndSecond();
+  if (!owner || !jcMcoHere()) { jcMcoDropOthers(); JC_MCO.c = null; }
+  return me;
+}
+/* the same for "not a member": certainly not a super admin. Any other failure says nothing about who this is */
+function jcMcoUnseen(e){
+  if (e.code !== "NOT_MEMBER") throw e;
+  return Promise.resolve(jcMcoSeen(null)).then(function(){ throw e; });
+}
+/* the server no longer calls this second account a super admin: it goes; with no other one here it becomes the ordinary one */
+function jcMcoEndSecond(){
+  if (jcMcoUid(JC_MCO_KEY)) {
+    var r = jcMcoRead();
+    jcMcoForget(JC_MCO.key);
+    if (r) { delete r.alt[JC_MCO.c]; jcMcoSave(r); }
+    jcMcoTab(null);
+  } else {
+    try { localStorage.setItem(JC_MCO_KEY, localStorage.getItem(JC_MCO.key)); } catch(e){}
+    jcMcoDropOthers();
+  }
+  location.replace(JC_ROOT.href);
+  return new Promise(jcMcoNoop);             /* the page never renders behind the redirect */
+}
+
+/* this page's community, null where no second sign-in was ever added. Looked up again each time: a page that was already
+   open learns it here when another tab adds the second one */
+function jcMcoHere(){
+  if (!JC_MCO.c && !JC_MCO.mode && jcMcoRead()) {
+    var h = jcMcoHeld()[0];
+    if (h && h.c && h.key === JC_MCO.key) { JC_MCO.c = h.c; jcMcoTab(h.c); }
+  }
+  return jcMcoRead() ? JC_MCO.c : null;
+}
+
+/* ---- for the screens ---- */
+/* the other communities this super admin is signed in to on this device; [] for anyone else */
+function jcMcoOthers(me){
+  if (!me || me.is_owner !== true || !jcMcoHere()) return [];
+  return jcMcoHeld().filter(function(h){ return h.c && h.key !== JC_MCO.key; }).map(function(h){ return h.c; });
+}
+function jcMcoName(c){
+  var r = jcMcoRead(), n = JC_MCO_NAMES[c] || (r && r.names[c]);
+  return n && typeof n.en === "string" && n.en ? (jcLang() === "ar" && n.ar ? String(n.ar) : n.en) : c;
+}
+/* read the communities' names from their configs (never fails; a name that can't be read stays the id) */
+function jcMcoNames(ids){
+  return Promise.all(ids.filter(function(c){ return c && !JC_MCO_NAMES[c]; }).map(function(c){
+    return jcAnon("jc_config_get", { p_community: c }).then(function(cfg){
+      if (cfg && cfg.name_en) JC_MCO_NAMES[c] = { en: cfg.name_en, ar: cfg.name_ar || "" };
+    }, jcMcoNoop);
+  })).then(function(){
+    var r = jcMcoRead(), was = r && JSON.stringify(r.names);
+    if (r && JSON.stringify(Object.assign(r.names, JC_MCO_NAMES)) !== was) jcMcoSave(r);
+  });
+}
+/* open Commons in another community this device is signed in to */
+function jcMcoGo(c){
+  var r = jcMcoRead();
+  if (r) { r.last = c; jcMcoSave(r); }
+  jcMcoTab(c);
+  jcCommunityRemember(c);
+  location.href = JC_ROOT.href;
+}
+/* Sign Out: `one` (the page's own button) as it is, or two that say what they end. link = the account page's text links */
+function jcMcoOutHtml(me, one, link){
+  if (!jcMcoOthers(me).length) return one;
+  var c = { c: jcMcoName(JC_MCO.c) };
+  return link ? '<button type="button" id="signOut">' + esc(jcFmt("mco_out_one_link", c)) + '</button><button type="button" id="signOutAll">' + esc(jcT("mco_out_both_link")) + '</button>'
+    : '<button class="btn ghost typed" type="button" id="signOut">' + esc(jcFmt("mco_out_one", c)) + '</button><button class="btn ghost" type="button" id="signOutAll">' + esc(jcT("mco_out_both")) + '</button>';
+}
+/* does Sign Out go through jcMcoLeave? Only where a second sign-in was added */
+function jcMcoUsed(){ return !!jcMcoHere(); }
+/* Sign out of this community, or of every one, then on: to the account page, which names the one still signed in; or
+   where Sign Out goes today. What is stored is removed whatever the server answers (3 s at most) */
+function jcMcoLeave(all, to){
+  var held = jcMcoHeld(), out = held.filter(function(h){ return all || h.key === JC_MCO.key; }), none = out.length === held.length;
+  return jcPushForget(none).then(function(){
+    return jcMcoWithin(Promise.all(out.map(function(h){
+      return (h.key === JC_MCO.key ? jcDb : jcMcoClient(h.key)).auth.signOut().catch(jcMcoNoop);
+    })), 3000);
+  }).then(function(){
+    out.forEach(function(h){ jcMcoForget(h.key); jcMcoDel(h.key === JC_MCO_KEY ? "jc_active_day" : "jc_active_day:" + h.c); });
+    try { sessionStorage.removeItem("jc_admin_invite"); sessionStorage.removeItem("jc_event_grant"); } catch(e){}
+    if (none) { jcMcoDropOthers(); location.href = typeof to === "string" ? to : jcOnAccountPage() ? "./" : JC_ROOT.href; return; }
+    var r = jcMcoRead();
+    if (r) {
+      if (JC_MCO.key === JC_MCO_KEY) delete r.main; else delete r.alt[JC_MCO.c];
+      if (r.push === JC_MCO.c) delete r.push;
+      jcMcoSave(r);
+    }
+    jcMcoTab(JC_MCO.c);                      /* this tab stays with the community it left, signed out */
+    location.href = new URL("account/", JC_ROOT).href;
+  });
+}
+/* a password reset is asked for: one at a time per device (as today), and note which form asked */
+function jcMcoAsk(){
+  if (!JC_MCO.mode) { if (jcMcoAsked()) jcMcoForget(JC_MCO_NEW); return; }
+  var r = jcMcoRead() || { alt: {}, names: {} };
+  if (JC_MCO.mode === "add") jcMcoMain(r);
+  r.ask = { add: JC_MCO.add };
+  Object.assign(r.names, JC_MCO_NAMES);
+  jcMcoSave(r);
+  jcMcoDel(JC_MCO_KEY + "-code-verifier");
+}
+/* whose notifications this device gets, noted from a server answer about this device (push.js) */
+function jcMcoPushSeen(st){
+  var r = st && jcMcoHere() ? jcMcoRead() : null;
+  if (!r || (st.this_device ? r.push === JC_MCO.c : r.push !== JC_MCO.c)) return;
+  if (st.this_device) r.push = JC_MCO.c; else delete r.push;
+  jcMcoSave(r);
+}
+/* MET: "active today" is noted per sign-in; the original keeps today's name */
+function jcMcoDayKey(){ return JC_MCO.key === JC_MCO_KEY ? "jc_active_day" : "jc_active_day:" + (JC_MCO.c || ""); }
+/* === end MCO === */
+
 /* flowType 'pkce' (PR #18 review): the default implicit flow adopts ANY session
    handed to it in a URL fragment — a crafted link could silently swap a resident's
    session for an attacker's (login CSRF). PKCE only exchanges a ?code= when THIS
