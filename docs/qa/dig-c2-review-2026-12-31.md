@@ -45,3 +45,40 @@ The tests for 1, 2, 5 and 6 were run against the code before the fix: all four f
 | 9. Zeeshan's yes to the pictures | WAITS | |
 | 10. The rest of sign-up and the app as before | FOLLOWED | GitHub run 53008603081 on `bedca7ef`: `e2e` 4 of 4, `e2e-webkit` 6 of 6 |
 | Decided: the language is asked here too | FOLLOWED | "c2 rows 2 and 3" |
+
+## Evaluator
+### Evaluator — DIG-c2, round 1 (final), 2026-12-31, HEAD c532f5b6, contract cddc537b
+Repo: the branch's worktree
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | Digest off or unreadable: step exactly as today | PASS | My run of `digest-settings`, `ahs-signup`, `sgn-signup` and `sgn-screens`: "170 passed", exit 0, both browsers. It includes "c2 row 1: the digest is off in the community" and "…is unreadable". `git diff origin/main...HEAD` on the three sign-up specs and `sgn-flow.js` is empty. My own probe: with the digest off, the step's full-page screenshot is byte-identical with and without the new hidden element |
+| 2 | Box not ticked; nothing saved or asked before Email Me a Code | PASS | "c2 rows 2 and 3 (en)" and "(ar)" green in both browsers. They assert `not.toBeChecked`, and that every server call is `get`, also after ticking, switching sections, unticking and Later |
+| 3 | Ticked: Weekly, app's language, every section on and each can be switched off (not the last), when it comes, nothing to say = no email, where to change it | PASS | Same tests, EN and AR. They assert Weekly and the app's language pressed, all 6 sections lit, 5 switched off with the last one refused, the 5 "when" lines, and the My Home → App → Notifications sentence |
+| 4 | Code works as on Email Digest; every answer has the same sentence; a section switched off reaches the server | PASS | "c2 rows 4 and 6" asserts the save payload `p_unticked: ["marketplace"]`, one ask, wrong code then right code. "c2 rows 4 and 5" loops over the 7 answers in the shared `ANSWERS` list. "row 4: every answer…" compares that list with the states read from the migrations' SQL. The spec covers "tomorrow morning" only on the settings screen, so I probed it in sign-up: "We'll email your code tomorrow morning." |
+| 5 | Later works at every moment; a waiting code can be typed later, and the step says so | PASS | "c2 rows 4 and 5" and "c2 row 5: the call fails / never answers" green in both browsers. The spec presses Later only after the last answer and checks "enabled" for the others. My probe (Chromium) pressed it after each of sending, sent, wait, limit, this morning, tomorrow, blocked and failed, with the box only ticked, after a wrong code, and with a confirm or Turn Off that never answers. It reached Commons home every time (about 4 s wait for the hanging Turn Off). "No need to wait here: you can type the code later…" shows for every answer except blocked and failed |
+| 6 | On: day, hours, masked address, Continue; unticking turns it off | PASS | "c2 rows 4 and 6": "On. It comes every Tuesday, between 09:00 and 12:00, to z•••@example.com…", button "Continue", unticking sends one `off`. "c2 row 6: unticking while a code is waiting…" and "Turn Off fails while Later waits" green in both browsers |
+| 7 | Notifications and the box don't disturb each other | PASS | Three "c2 row 7" tests green in both browsers: choice kept, typed "123" kept, limit sentence kept, and asking for a code keeps "Notifications are on" |
+| 8 | Small phones, Arabic, light and dark: nothing cut off, contrast, one-line buttons | PASS | `a11y` + `button-case`, filtered to `digest-loop\|stay-in-the-loop`: "32 passed" (contrast in both modes; buttons at 390, 360, 345 and 320 px, EN and AR). I took 48 pictures (4 states × EN/AR × 390/375/320 × dark/light) and looked at all of them, on contact sheets: nothing cut off or overlapping. Sheets: (a temporary folder),ticked,code,on}-{en,ar}.png`. The contrast scan covers the four digest rows in English only (the sweep's existing rule); Arabic was judged from the pictures |
+| 9 | Zeeshan has seen the pictures and said yes | HUMAN | The four sheets are in `docs/qa/dig-c2/`, but the review says "not yet asked (row 9)" and quotes no word from him. Zeeshan must look at them and say yes |
+| 10 | Rest of sign-up and the app as before | PASS | CI run 53008603081 on `bedca7ef`: `e2e` shards 749+749+749+748 passed, `e2e-webkit` shards 484+484+484+484+483+483 passed; no failed, flaky or skipped lines in the shard logs. `bedca7ef` is an ancestor of HEAD, and the diff to HEAD is two files under `docs/`. HEAD's own run 53011785324 is `success`, but it inherited that result and did not test again. No `.github/` changes on the branch |
+
+PASS 9 · FAIL 0 · DEFERRED 0 · HUMAN 1 · CI-LATER 0 → NOT READY
+Proofs run (each once): `npx playwright test digest-settings.spec.js ahs-signup.spec.js sgn-signup.spec.js sgn-screens.spec.js --workers=2` (170 passed) · `npx playwright test a11y.spec.js button-case.spec.js -g "digest-loop|stay-in-the-loop" --workers=2` (32 passed) · `playwright.theme.config.js -g "digest-loop"` at 390/375/320, dark and light (6 runs, 8 passed each) · my own probe outside the repo, (a temporary folder) (21 passed: 13 checks, 8 contact sheets) · CI checks read: `e2e` and `e2e-webkit`, runs 53008603081 (counts above) and 53011785324 (inherited)
+Possible flakes: none
+Re-agreed rows: none. Against the adding commit `fcdf7e97`, only the Pass/Fail cells changed.
+Disputes: none
+
+Notes:
+- **Intent check:** PASS is on record for all four contracts the branch adds: DIG-c2 `97593763`, DIG-c1 `90102e48`, MCO-c `75f233b5`, CC-9a `c0835eda`.
+- **Scope:** relative to `origin/main`, PR #299 also carries CC-9a, MCO-c and DIG-c1, including two migrations and changes to the email-sending function. I judged only the DIG-c2 contract. This verdict is not evidence for the other three.
+- **Tests changed on the branch:** I found none weakened. `email-page.spec.js` changed its expected links for MCO-c and gained assertions. The other existing test files under `tests/e2e/specs` only gained rows, tests or a default stub.
+- **For row 9 to pass:** Zeeshan's yes to the pictures, quoted in the review.
+- The worktree is clean after my runs, and `tests/e2e/node_modules` was already there.
+
+EVALUATOR: NOT READY head=c532f5b63f3285d164b2fffbe43bf3f78034879f contract=cddc537b
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=c532f5b63f3285d164b2fffbe43bf3f78034879f contract=cddc537b
+CODE-REVIEW: critical=0 high=0 head=bedca7ef14e6093a578594d8340ca863ad5194ba
