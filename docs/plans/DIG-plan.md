@@ -232,7 +232,7 @@ Password resets go from Supabase straight to Resend. We can't queue or see them,
 - **Code:** a code, not a link, because a link would open Safari and not the installed app.
 - **On:** "Every Tuesday, between 09:00 and 12:00, to z•••@example.com", sections, language, **Turn Off**. If a day was full: "This week's comes on Wednesday."
 - **Paused:** why, and the one thing to do.
-- **Stay in the loop** (sign-up) gets the box agreed on 2026-12-17, in weekly words: "Also send me a weekly email (only in weeks with news)", off until ticked. It asks for the code there, and **Later** always works.
+- **Stay in the loop** (sign-up) gets a box, not ticked. Ticking it offers **Daily** and **Weekly**, with Weekly already selected. The code is asked for there, and **Later** always works. Agreed by Zeeshan 2026-12-31; replaces the weekly-only box of 2026-12-17. Built in DIG-c.
 - Screens to match: Notifications and its groups. No bare-element styles.
 
 **Help pages (EN and AR):** Notifications (what, when, which day, stop it, change language, "it didn't arrive"), My Home → App, Getting started, Organizers (App Health's email numbers), Privacy. A test checks that Help names each section as the switches do.

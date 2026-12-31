@@ -20,7 +20,7 @@ while [ $# -gt 0 ]; do case "$1" in
   --parts) PARTS=$2; shift 2 ;; --residents) RESIDENTS=--residents; shift ;; --times) TIMES=1; shift ;; --probe) PROBE=1; shift ;;
   *) echo "run.sh: unknown option $1" >&2; exit 2 ;;
 esac; done
-MIN_CHECKS=9414      # the rehearsal of 2026-12-31 (RMV and WFA after the independent check). Raise it as the suite grows; lower it only when checks are removed on purpose
+MIN_CHECKS=9669      # the rehearsal of 2026-12-31 (RMV and WFA, on top of DIG-b4a). Raise it as the suite grows; lower it only when checks are removed on purpose
 MAX_SECONDS=900      # give up after 15 minutes, whatever is stuck
 SQL=$T/repo/tests/sql
 MIGRATIONS=$T/repo/supabase/commons/migrations

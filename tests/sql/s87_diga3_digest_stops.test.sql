@@ -163,7 +163,7 @@ begin
     if (w ->> 'user_id' is null) is distinct from (r.want = 'gone') then raise exception 'FAIL F20 %: whose it is: %', r.who, w; end if;
     if r.want = 'gone' then
       select to_jsonb(c) into w from jc_digest_contacts c where contact_id = f;
-      if (select string_agg(x.key || case when x.value = 'null' then '' else '+' end, ' ' order by x.key) from jsonb_each(w) x) is distinct from 'contact_id+ made_at+ tried_at tries+ user_id waiting_since+' then
+      if (select string_agg(x.key || case when x.value = 'null' then '' else '+' end, ' ' order by x.key) from jsonb_each(w) x) is distinct from 'contact_id+ made_at+ seen_at tried_at tries+ user_id waiting_since+' then
         raise exception 'FAIL F21 %: what is left: %', r.who, w; end if;
       foreach e in array tabs loop
         execute format('select count(*) from public.%I t where to_jsonb(t)::text ~* any ($1)', e) into n
@@ -201,7 +201,7 @@ begin
   if e !~ '\mc12\M' or e ~ 'second12' or pg_temp.s87_con('c12') ->> 'user_id' is not null or pg_temp.s87_con('second12') ->> 'user_id' is distinct from pg_temp.s87_u(12)::text then raise exception 'FAIL F32 a second contact: %', e; end if;
   update jc_digest_contacts set tries = 4, tried_at = now() where contact_id = 'late2';
   perform jc_private.digest_contact_save(pg_temp.s87_u(13), 'late2', now()); e := pg_temp.s87_due();
-  if e ~ 'late2' or e !~ '\mc13\M' or (pg_temp.s87_con('late2') - 'made_at') is distinct from jsonb_build_object('contact_id', 'late2', 'user_id', pg_temp.s87_u(13), 'waiting_since', null, 'tries', 0, 'tried_at', null) then
+  if e ~ 'late2' or e !~ '\mc13\M' or (pg_temp.s87_con('late2') - 'made_at') is distinct from jsonb_build_object('contact_id', 'late2', 'user_id', pg_temp.s87_u(13), 'waiting_since', null, 'seen_at', null, 'tries', 0, 'tried_at', null) then
     raise exception 'FAIL F33 an id that came back: %', pg_temp.s87_con('late2'); end if;
   -- the same id again for its own reader; and a late id for somebody gone, which is another reader's contact by now
   v := pg_temp.s87_con('late2'); perform jc_private.digest_contact_save(pg_temp.s87_u(13), 'late2', now()); perform jc_private.digest_contact_save(pg_temp.s87_u(2), 'late2', now());

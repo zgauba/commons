@@ -104,3 +104,14 @@ One real bug, one gap in a test, and paperwork in the contracts.
 **Known and accepted:** Save and Claim on a page left open still act for whoever is signed in at that moment, as on every page of the app. The page then opens again for that person.
 
 **Read in the migrations, not the stubs:** every function whose answer goes through `setMe` ends in `jc_me_get()`, which gives `account.email` from `auth.users`: `jc_home_claim_v2`, `jc_home_edit`, `jc_home_pin_set`, `jc_home_leave`, `jc_display_name_set`, `jc_prefs_set`, and `jc_invite_accept_v2` under `me`. So the page doesn't reload after ordinary use.
+
+## Re-checks after the independent check's first round
+| Check | Answer |
+|---|---|
+| Code review of `b9aebd24`, range `a90f44c5..b9aebd24` without SMF's files | APPROVE: 0 critical, 0 high, 0 medium, 0 low, app and database |
+| Intent, `RMV-contract.md` `f21b3923` | PASS |
+| Intent, `WFA-contract.md` `5ed1fbe7` | PASS |
+
+**The first committed text of `RMV-contract.md` (`e7fbfab8`) was not checked at the time.** An earlier text (`31eef8c9`) had passed a few minutes before. Read afterwards, on 2026-12-31, the checker says it would have passed; it lacked the check that Zeeshan's own row is in `jc_platform_owners`, added before anything went live.
+
+**On top of DIG-b4a** (live since 03:27 UTC, zgauba/commons#283), merged into this branch: no function is changed by both. Rehearsed together: `REHEARSAL PASS`, 9,669 checks in 96 files; `MIN_CHECKS` is raised to that.
