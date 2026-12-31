@@ -1054,7 +1054,7 @@ test("homes switched off: no Homes tab, chip, pins or parcel button, and the hom
   expect(calls.filter((c) => c.name === "jc_directory_list")).toEqual([]);
 
   // and with no places yet: the places' empty line, not the homes'
-  await open(page, { config, homes: [] }, null, true);
+  await open(page, { config, homes: [], courts: [] }, null, true);
   await expect(page.locator("#cmPlEmpty")).toBeVisible();
   await expect(page.locator("#cmEmpty, #cmMap")).toHaveCount(0);
 });

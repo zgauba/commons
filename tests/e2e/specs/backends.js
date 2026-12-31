@@ -771,12 +771,13 @@ function communityBackend(opts = {}) {
       if (opts.placesFail && (!opts.placesOnce || st.placesCalls === 1)) return raise(opts.placesFail);
       return ok(opts.places || []);
     },
-    jc_facilities_list: () => {
+    /* only where a test gives courts: other specs mix this backend with courtsBackend, whose courts must stay */
+    ...(opts.courts || opts.courtsFail) && { jc_facilities_list: () => {
       st.courtsCalls = (st.courtsCalls || 0) + 1;
       if (!(config.modules && config.modules.bookings && config.modules.bookings.enabled === true)) return raise("MODULE_OFF");
       if (opts.courtsFail && (!opts.courtsOnce || st.courtsCalls === 1)) return raise(opts.courtsFail);
       return ok((opts.courts || []).filter((c) => c.published !== false).map((c) => { const r = Object.assign({}, c); delete r.published; return r; }));
-    },
+    } },
     /* === end CMP-b === */
   };
   return { rpc, st };
