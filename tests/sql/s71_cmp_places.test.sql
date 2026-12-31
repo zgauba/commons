@@ -83,6 +83,8 @@ begin
   perform pg_temp.jc_test_role(ea, 'events');
   perform pg_temp.jc_test_role(pa, 'pets');
   perform pg_temp.jc_test_role(ba, 'bookings');
+  -- they have lived there for two years: a test that makes a report older must not make it older than its family
+  perform pg_temp.s71_pg($q$update jc_home_members set joined_at = now() - interval '2 years' where community_id = 'testville71'$q$);
   if h1 is null or h2 is null or h3 is null or h4 is null then raise exception 'FAIL CP00 fixtures: homes not claimed'; end if;
 
   -- ================= row 3: admin writes =================

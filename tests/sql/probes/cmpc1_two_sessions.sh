@@ -45,6 +45,7 @@ race() {
   wait $pa $pb
   a=$(grep -v '^[tf]$' "$T/a" | tr '\n' ' '); b=$(grep -v '^[tf]$' "$T/b" | tr '\n' ' ')
   echo "$name: first: ${a:-nothing}| second: ${b:-nothing}| second waited: $waited"
+  [ "$waited" = yes ] || bad=1
   case "$a" in "$first"*) ;; *) bad=1 ;; esac
   case "$b" in "$want"*) ;; *) bad=1 ;; esac
 }

@@ -2,7 +2,7 @@
 Contract: `docs/plans/CMP-c-contract.md`, blob `77b078b4ce479cb18a0d7fe26c61f4e267153da0`. Intent check: FIX on the first version (`0aa73d79`), corrected before any code, then PASS on this one.
 Part c1 (database) is built and rehearsed on the copy. **Nothing is applied to live.** Part c2 (screens) has not started.
 
-**Still open for c1:** security reads the fixes below again; `compare_live.sh` before and after the apply.
+**Still open for c1:** a count of live's older answers before the apply (second reads, below); `compare_live.sh` before and after the apply.
 
 ## Zeeshan's answers, after the contract was written
 Question box, 2026-12-31 08:21 UTC. The contract says no answer is on record; its text stays as it passed.
@@ -10,9 +10,10 @@ Question box, 2026-12-31 08:21 UTC. The contract says no answer is on record; it
 - Who handles reports about courts: "Community admins, go ahead (Recommended)".
 
 ## Rehearsal
-- `tests/sql/rehearse.sh` with migration `20270102100000_cmp_c1_reports.sql`: **REHEARSAL PASS, 9817 checks, 97 test files** (9669 before CMP-c; 9781 before the review fixes). Run once on the empty copy and once with `--residents`, 13:05 to 13:10 Dubai time, under both of the mini's locks. (The digest lane's run without the locks was at 12:50 to 12:52; no run counted here overlaps it.)
+- `tests/sql/rehearse.sh` with migration `20270102100000_cmp_c1_reports.sql`: **REHEARSAL PASS, 9819 checks, 97 test files** (9669 before CMP-c; 9781 before the first review's fixes, 9817 before the second's). Run once on the empty copy and once with `--residents`, between 13:14 and 13:19 Dubai time, under both of the mini's locks. (The digest lane's run without the locks was at 12:50 to 12:52; no run counted here overlaps it.)
 - Rows from before the migration (`cmpc1_undo_before.sql`, `cmpc1_undo_rows.sql`): of what one home had said about one place, only the latest answer and the latest note still count. A "Temporarily closed" that had changed the status stays in Places to Check.
 - Two real sessions at once (`tests/sql/probes/cmpc1_two_sessions.sh`), the second seen waiting each time: two homes closing one place → closed once, both in Places to Check; one home sending its 20th report twice → one taken, one refused.
+- How long the residents' list takes (`tests/sql/probes/cmpc1_speed_after.sql`): 500 places, 20 courts and 2,000 answers from 40 homes, five times: 44, 43, 43, 43, 43 ms on the Mac mini.
 - The undo file ran after the migration, on rows only the migration allows. Functions with their rights, columns, rules and indexes were then the same as before, and the older places were still there, with each home's latest answer (`tests/sql/probes/cmpc1_undo_*.sql`). The undo deletes replaced reports, the older ones included.
 - The tests were tried against a blank migration and six with one rule broken. Each run failed at the check meant for it:
 
@@ -39,6 +40,8 @@ After the review fixes, one new rule broken at a time:
 | Older answers are not marked | the probe on older rows |
 | No lock on the place | two sessions: both homes only counted, still Open |
 | No lock on the home | two sessions: 21 reports taken |
+| A new family brings back what the one before said | RC16e |
+| A new family's report replaces the one before's note, pin and "Closed for good" | RC17e |
 
 ## Reviews of c1 (`e22d301b`), 2026-12-31
 Database: APPROVE, 0 critical, 0 high, 0 medium, 8 low. Security: CHANGES NEEDED, 1 high. What was done:
@@ -55,9 +58,22 @@ Database: APPROVE, 0 critical, 0 high, 0 medium, 8 low. Security: CHANGES NEEDED
 | 8 | Tests: a twin of RC07 for "Not open yet"; a home that took its answer back; a date that could be wrong at midnight; two sessions | **Added**: RC07g to RC07k, RC09, RC10d and RC20 read the date from the rows, the two-session probe |
 | 9 | Courts' rows were built once per column | **Fixed**, lateral form |
 
+### Second reads, at `29be52af`
+Database: APPROVE, 0 critical, 0 high, 0 medium. Security: APPROVE, 0 critical, 0 high, 1 medium, 2 low. What was done:
+
+| Finding | Disposition |
+|---|---|
+| **Medium.** An emptied home's old answer counted again once a new family claimed it | **Fixed.** An answer counts only while someone who already lived there when it was given still does (`jc_place_votes`). RC16e: an answer planted in an unclaimed home, then the real family moves in: still 1 home. RC18: a new family doesn't bring back the old answer. The fixtures of `s71` and `s97` now say their homes have been lived in for two years, so a test that makes a report older keeps its meaning |
+| Low. A newcomer's report replaced the previous family's note, pin or "Closed for good" | **Fixed.** A home replaces only what it said since its longest-standing member moved in. The daily stop still counts every report of the home. RC17e |
+| Low. The number of homes in Places to Check could be raised by one person moving | **Fixed here**, by the same test, never below 1. RC17b |
+| Low. The two-session probe printed whether the second session waited, but didn't fail on it | **Fixed** |
+| Speed of the residents' list | Measured: 43 to 44 ms, see Rehearsal |
+
+The marking of older answers in the migration goes by home number alone, and doesn't retire opposite answers from before an earlier change. Live's rows are counted before the apply.
+
 Known, not fixed:
 - Someone in a home where others stay can still leave it and claim another number: both homes count, because both are lived in.
-- A home that emptied counts again once a new family claims it, with the old family's answer until they give their own, or until the status changes or 180 days pass.
+- When the only member who lived in a home at the time of an answer leaves, the answer stops counting, also if someone who joined later still lives there. They can answer again.
 - A new home starts a new count of 20 reports a day.
 - A family's note can stay for up to 180 days after they moved out. Follow-up: clear it in `jc_home_vacated`.
 - Database L7: a Bookings form opened before an admin took a new pin can put the old one back. Check in part d.

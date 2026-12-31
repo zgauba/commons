@@ -6,7 +6,7 @@ Part c1, the database (`feat/cmp-c-reports`). The screens (c2) add their own ent
 - Later clean-up: fold this block and the CMP one into the main list (`CMP-shared-changes.md`, item 11).
 
 ## 2. `tests/sql/copy/run.sh`, line 23 (done here; not a protected file)
-- `MIN_CHECKS` 9669 → 9817, with its comment. The digest lane may raise the same line: at integration take the count of a rehearsal that has both.
+- `MIN_CHECKS` 9669 → 9819, with its comment. The digest lane may raise the same line: at integration take the count of a rehearsal that has both.
 
 ## 3. `docs/architecture.md` (protected; at c1's live apply)
 - Migration `20270102100000`. `jc_places.facility_id` (one row per court, made at the first report or when an admin sets its status) and `jc_place_reports.superseded`; the report kind `not_open`.

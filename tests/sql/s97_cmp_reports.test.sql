@@ -73,6 +73,8 @@ begin
     i := i + 1; perform pg_temp.s97_as(u);
     h := h || (jc_home_claim('north', 'villa', null, i::text) -> 'home' ->> 'id')::uuid;
   end loop;
+  -- they have lived there for two years: a test that makes a report older must not make it older than its family
+  perform pg_temp.s97_pg($q$update jc_home_members set joined_at = now() - interval '2 years' where community_id = 'testville97'$q$);
   perform pg_temp.s97_as(a1); perform jc_admin_unlock('S97-COMMUNITY-01');
   perform pg_temp.s97_as(a2); perform jc_join('testville97b', 'S97-JOIN-CODE-02'); perform jc_admin_unlock('S97-COMMUNITY-02');
   perform pg_temp.jc_test_role(ea, 'events'); perform pg_temp.jc_test_role(pa, 'pets'); perform pg_temp.jc_test_role(ba, 'bookings');
@@ -237,6 +239,12 @@ begin
   perform jc_home_leave(); perform jc_home_claim_v2('north', 'villa', null, '976');
   if pg_temp.s97_rep(r5, p, 'temp_closed') <> 'counted/open' then raise exception 'FAIL RC16b one person closed it from two homes'; end if;
   if (pg_temp.s97_row(p) ->> 'closed_count')::int <> 1 or pg_temp.s97_item(a1, p, 'temp_closed') is not null then raise exception 'FAIL RC16c %', pg_temp.s97_row(p); end if;
+  -- then the real family of 975 moves in: what was planted there stays uncounted. (now() stands still here, so when they joined is written)
+  perform pg_temp.s97_as(a1); perform jc_consent_record('home_location', g); perform jc_home_claim_v2('north', 'villa', null, '975');
+  perform pg_temp.s97_pg(format('update jc_home_members set joined_at = clock_timestamp() where user_id = %L', a1));
+  if (pg_temp.s97_row(p) ->> 'closed_count')::int <> 1 or pg_temp.s97_row(p) ->> 'status' <> 'open' or pg_temp.s97_rep(r5, p, 'temp_closed') <> 'counted/open' then
+    raise exception 'FAIL RC16e the new family revived it: %', pg_temp.s97_row(p); end if;
+  k := k + 1;
   if pg_temp.s97_rep(r6, p, 'temp_closed') <> 'closed/closed_now' or (pg_temp.s97_item(a1, p, 'temp_closed') ->> 'homes')::int is distinct from 2 then
     raise exception 'FAIL RC16d a second person: %', pg_temp.s97_item(a1, p, 'temp_closed'); end if;
   k := k + 4;
@@ -244,19 +252,33 @@ begin
   perform pg_temp.s97_rep(r5, row_id, 'not_open');
   if pg_temp.s97_rep(r6, row_id, 'not_open') <> 'unconfirmed/unconfirmed' then raise exception 'FAIL RC17'; end if;
   perform jc_place_report(row_id, 'details', 'Gate moved (sample)', null, null); perform jc_place_report(row_id, 'pin', null, 24.5344, 54.4344);
+  perform pg_temp.s97_rep(r6, pl[7], 'closed_good');
   perform pg_temp.s97_rep(r5, q, 'open');
   perform jc_home_leave(); perform pg_temp.s97_as(r6); perform jc_home_leave();
-  if (pg_temp.s97_item(a1, row_id, 'not_open') ->> 'homes')::int is distinct from 2 or pg_temp.s97_item(a1, row_id, 'details') ->> 'note' is distinct from 'Gate moved (sample)'
-     or (pg_temp.s97_item(a1, row_id, 'pin') ->> 'lat')::float is distinct from 24.5344 or (pg_temp.s97_item(a1, p, 'temp_closed') ->> 'homes')::int is distinct from 2 then
+  -- (nobody of them is left: the number says 1, the floor)
+  if (pg_temp.s97_item(a1, row_id, 'not_open') ->> 'homes')::int is distinct from 1 or pg_temp.s97_item(a1, row_id, 'details') ->> 'note' is distinct from 'Gate moved (sample)'
+     or (pg_temp.s97_item(a1, row_id, 'pin') ->> 'lat')::float is distinct from 24.5344 or (pg_temp.s97_item(a1, p, 'temp_closed') ->> 'homes')::int is distinct from 1 then
     raise exception 'FAIL RC17b items lost'; end if;
   if (pg_temp.s97_row(row_id) ->> 'notopen_count')::int <> 0 or pg_temp.s97_row(row_id) ->> 'status' <> 'unconfirmed' then raise exception 'FAIL RC17c %', pg_temp.s97_row(row_id); end if;
   v := pg_temp.s97_item(a1, row_id, 'not_open');
   if jc_admin_place_check(row_id, 'reopen', (v ->> 'report')::uuid) ->> 'status' <> 'open' or pg_temp.s97_item(a1, row_id, 'not_open') is not null then
     raise exception 'FAIL RC17d the admin can still act'; end if;
   k := k + 4;
-  -- RC18 a family that moved out and one neighbour don't open a place; a second neighbour does
+  -- RC17e a new family in that home replaces only its own: the note, the pin and "Closed for good" of the one before stay for the admin
+  perform pg_temp.s97_as(a1); perform jc_home_leave(); perform jc_home_claim_v2('north', 'villa', null, '977');
+  perform pg_temp.s97_pg(format('update jc_home_members set joined_at = clock_timestamp() where user_id = %L', a1));
+  perform jc_place_report(row_id, 'details', 'New one (sample)', null, null); perform jc_place_report(row_id, 'details', 'Newer (sample)', null, null);
+  perform jc_place_report(row_id, 'pin', null, 24.5355, 54.4355); perform pg_temp.s97_rep(a1, pl[7], 'open');
+  if (select array_agg(coalesce(x ->> 'note', x ->> 'lat') order by coalesce(x ->> 'note', x ->> 'lat') collate "C") from jsonb_array_elements(jc_admin_places_list() -> 'checks') x
+       where (x ->> 'place')::uuid = row_id) is distinct from array['24.5344', '24.5355', 'Gate moved (sample)', 'Newer (sample)']
+     or pg_temp.s97_item(a1, pl[7], 'closed_good') is null then raise exception 'FAIL RC17e replaced: %', jc_admin_places_list() -> 'checks'; end if;
+  k := k + 1;
+  -- RC18 a family that moved out and one neighbour don't open a place, also with a new family in that home; a second neighbour does
+  perform jc_home_leave(); perform jc_home_claim_v2('north', 'villa', null, '976');
+  perform pg_temp.s97_pg(format('update jc_home_members set joined_at = clock_timestamp() where user_id = %L', a1));
   if (pg_temp.s97_row(q) ->> 'open_count')::int <> 0 then raise exception 'FAIL RC18 the empty home is shown'; end if;
   if pg_temp.s97_rep(r1, q, 'open') <> 'counted/unconfirmed' then raise exception 'FAIL RC18b opened by one'; end if;
+  perform pg_temp.s97_as(a1); perform jc_home_leave();
   if pg_temp.s97_rep(r2, q, 'open') <> 'opened/open' or (pg_temp.s97_row(q) ->> 'open_count')::int <> 2 then raise exception 'FAIL RC18c'; end if;
   k := k + 3;
   -- RC19 an answer given between the two that changed the status is from before the change: alone it can't turn it back, and it isn't shown

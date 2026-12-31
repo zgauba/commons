@@ -10,7 +10,7 @@
 --    jc_places_shown (places and courts, for the lists), jc_court_row (makes a court's row), jc_place_votes (the answers that
 --    count), jc_place_report_any (the rules, for a place or a court).
 -- 3. Rules changed: no 30-day limit per place. Each home's latest answer counts; one home alone changes nothing, and a
---    home nobody lives in any more doesn't count. Two "Not open
+--    home counts only while someone who lived there when it answered still does. Two "Not open
 --    yet" on an Open place -> Not confirmed and Places to Check. 20 reports a day per home, places and courts together, stays.
 -- 4. New for signed-in members: jc_court_report (as jc_place_report), jc_admin_court_status_set (Community admins).
 -- 5. New bodies, same signatures: jc_place_json, jc_places_list, jc_place_report, jc_admin_places_list, jc_admin_place_save,
@@ -78,14 +78,15 @@ as $$
 $$;
 
 -- The answers about a place's status that count: each home's latest, given since the status last changed (p_since) and within
--- 180 days, from homes somebody lives in. So one person who moves from one home number to the next is still one home.
+-- 180 days, while someone who already lived in that home when it was given still does. So one person who moves from one home
+-- number to the next is still one home, and a new family doesn't bring back what the one before it said.
 create function public.jc_place_votes(p_place uuid, p_since timestamptz) returns setof public.jc_place_reports
 language sql stable set search_path = public, pg_temp
 as $$
   select r.* from jc_place_reports r
    where r.place_id = p_place and r.kind in ('open', 'temp_closed', 'not_open') and not r.superseded
      and r.created_at >= p_since and r.created_at > now() - interval '180 days'
-     and exists (select 1 from jc_home_members m where m.home_id = r.home_id);
+     and exists (select 1 from jc_home_members m where m.home_id = r.home_id and m.joined_at <= r.created_at);
 $$;
 
 create or replace function public.jc_place_json(p public.jc_places, p_admin boolean, p_home uuid, p_tz text) returns jsonb
@@ -160,11 +161,12 @@ begin
   -- the home's latest answer counts: a status answer replaces its earlier one, a details or pin report its earlier one of
   -- that sort. Replaced reports are marked, not deleted (the daily stop counts them). One that only waits for an admin leaves
   -- Places to Check; temp_closed / not_open are there only once two homes agreed, and stay until an admin acts.
-  -- A replaced note is gone: nobody will read it again
+  -- A replaced note is gone: nobody will read it again. What a family said that lived here before is not this one's to replace
   update jc_place_reports
      set superseded = true, to_check = to_check and kind in ('temp_closed', 'not_open'), note = null
    where place_id = pl.id and home_id = v_home and not superseded
-     and (kind = p_kind or (kind = any (c_status) and p_kind = any (c_status)));
+     and (kind = p_kind or (kind = any (c_status) and p_kind = any (c_status)))
+     and created_at >= (select min(m.joined_at) from jc_home_members m where m.home_id = v_home);
 
   -- clock_timestamp: a report that waited on the place lock behind an admin's status change counts after it (review 5)
   insert into jc_place_reports (place_id, community_id, home_id, kind, note, lat, lng, to_check, created_at)
@@ -270,7 +272,9 @@ begin
                                           'last', (i.last_at at time zone v_tz)::date, 'note', i.note,
                                           'lat', i.lat, 'lng', i.lng) order by i.last_at desc, i.report)
         from (select r.place_id, r.kind, (array_agg(r.id order by r.created_at desc, r.id))[1] report,
-                     count(distinct r.home_id) homes, max(r.created_at) last_at,
+                     -- CMP-c: as jc_place_votes, so one person who moved is one home; never 0, the item is there
+                     greatest(1, count(distinct r.home_id) filter (where exists (
+                       select 1 from jc_home_members m where m.home_id = r.home_id and m.joined_at <= r.created_at))) homes, max(r.created_at) last_at,
                      max(r.note) note, max(r.lat) lat, max(r.lng) lng
                 from jc_place_reports r
                where r.community_id = v_comm and r.to_check
