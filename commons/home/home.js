@@ -1,7 +1,8 @@
 /* My Home page — UC-B1 claim a home, pin drop, UC-B2 household invites, UC-H1
-   leave / delete account. Views: claim · edit · pin · myhome · notice.
+   leave / delete account. Views: waiting · claim · edit · pin · myhome · notice.
    Routing: signed out → account page (sign in / join) and back here; signed in
-   but not a member → the join code step; member without a home → claim;
+   but not a member → the join code step; member without a home → claim,
+   or, while an admin still has to approve them, the home they asked for (WFA);
    ?invite=<token> → accept the invite; ?view=pin → the pin drop.
    The pin is REQUIRED (T5.2 plan Q4): a home without one always lands on the pin
    screen, which has no "skip". ?view=pin&next=<event tab> returns there once saved. */
@@ -31,6 +32,7 @@ var cfg = null;         /* the member's community config (villages, map) */
 var current = null;
 var map = null;         /* live Leaflet map while the pin view is open */
 var claimSel = { village: null, type: null };
+var waiting = [];       /* WFA: the homes this person asked to join and an admin hasn't answered yet (jc_home_waiting) */
 var homeAgreed = false; /* CNS: the home-location box ticked on this page visit (survives a language re-render) */
 /* SGN (docs/plans/SGN-contract.md): sign-up is Create Your Account (1, account page) → Your Home (2) → Pin (3) →
    Stay in the loop (4, last). An invitee's home step is the invite question (3 steps). Step 4 is skipped only when
@@ -54,10 +56,20 @@ function show(name, arg){
   current = name;
   jcHelp(helpKey());
   var refocus = jcFocusKeep();
-  jcBack(name === "myhome" && mhTab === "app" && appScreen ? function(){ appGo(null); } : null, "back");
+  jcBack(name === "myhome" && mhTab === "app" && appScreen ? function(){ appGo(null); }
+    : name === "claim" && waiting.length ? function(){ goTop("waiting"); } : null, "back");
   VIEWS[name](arg);
   holdReload();
   refocus();
+}
+
+/* another screen, read from its top; the focus goes to its heading */
+function goTop(name){
+  show(name);
+  window.scrollTo(0, 0);
+  var t = document.querySelector("#view h1");
+  t.tabIndex = -1;
+  t.focus();
 }
 
 /* MHA: open one of the App tab's screens, or its list (null). linked: from a link rather than its row, so the feedback
@@ -105,7 +117,7 @@ window.addEventListener("jc-feedback-settled", holdReload);   /* Send, then Back
 
 /* HLF: the "?" (and footer Help) per screen: claiming / editing the home and the pin have their own Help sections */
 function helpKey(){ return current === "claim" || current === "edit" ? "claim" : current === "pin" ? "pin" : current === "loop" ? "loop"
-  : current === "invite" || current === "notice" ? "invite"   /* HCR-44: the invite's question, and its answer */
+  : current === "invite" || current === "notice" || current === "waiting" ? "invite"   /* HCR-44: the invite's question, and its answer */
   : current === "myhome" && mhTab === "app" ? "homeapp" : "home"; }   /* APP: the App tab has its own Help section */   /* SGN: Stay in the loop (step 4) lives here now */
 
 /* Re-render the current view in the other language without losing typed input. */
@@ -119,6 +131,22 @@ function rerender(){
 /* ---------- views ---------- */
 var VIEWS = {
   claim: function(){ claimForm(false); },
+
+  /* WFA: asked to join a full home and not answered yet: that home (My Home's own card), instead of an empty form. Asked
+     for more than one: a card each, one button under them. */
+  waiting: function(){
+    var one = waiting.length === 1;
+    var act = '<p class="help">' + esc(jcT(one ? "mh_wait_ends_1" : "mh_wait_ends")) + '</p>' +
+      '<div class="row"><button class="btn ghost" type="button" id="claimOther">' + esc(jcT("mh_wait_btn")) + '</button></div>';
+    el("view").innerHTML = '<h1>' + esc(jcT("claim_title")) + '</h1>' + waiting.map(function(h, i){
+      return '<div class="panel' + (i ? ' section' : '') + '" data-waiting>' +
+        '<div class="homehead">' + jcIcon("house", 34) +
+          '<div class="homeline"><div><b dir="auto">' + esc(jcHomeLabel(h)) + '</b><span>' + esc(jcVillageName(cfg, h.village)) + '</span></div>' +
+          '<p class="chip warn">' + esc(jcT("mh_wait_label")) + '</p></div></div>' +
+        '<p>' + esc(jcT("mh_wait_text")) + '</p>' + (one ? act : '') + '</div>';
+    }).join("") + (one ? '' : '<div class="panel section">' + act + '</div>');
+    on("claimOther", function(){ goTop("claim"); });
+  },
   edit: function(){ claimForm(true); },
 
   pin: function(){
@@ -462,8 +490,14 @@ function claimForm(editing){
       });
     }).then(function(m){
       state.me = m;
+      waiting = [];                       /* a home of their own ends their requests */
       show(editing ? "myhome" : "pin");
-    }, function(e){ busy("go", false); if (window.jcAppOutdated && window.jcAppOutdated(e)) return; showErr(e.code); });
+    }, function(e){
+      if (window.jcAppOutdated && window.jcAppOutdated(e)) return busy("go", false);
+      var fail = function(code){ busy("go", false); showErr(code); };
+      if (e.code === "ALREADY_HAS_HOME" && !editing) return approvedMeanwhile(fail);
+      fail(e.code);
+    });
   });
 }
 
@@ -824,7 +858,7 @@ function acceptInvite(){
       jcConsentBoxHtml("home_location", "../", homeAgreed) + msgBox() +
       '<button class="btn" type="button" id="inviteYes">' + esc(jcT("invite_yes")) + '</button>' +
       '<button class="btn ghost" type="button" id="inviteNo">' + esc(jcT("invite_no")) + '</button></div>';
-  on("inviteNo", function(){ onboard.invite = false; home() ? show("myhome") : show("claim"); });   /* SGN: now the 4-step path */
+  on("inviteNo", function(){ onboard.invite = false; show(home() ? "myhome" : noHomeView()); });   /* SGN: now the 4-step path */
   el("cnsHome").addEventListener("change", function(){ homeAgreed = this.checked; });
   /* CNS: joining a home puts you on the map too: the same required acknowledgement, recorded before the accept */
   on("inviteYes", function(){
@@ -835,18 +869,28 @@ function acceptInvite(){
   });
 }
 
+function joined(me){
+  state.me = me;
+  waiting = [];
+  var after = function(){
+    mhTab = "household";
+    jcSetUrl("tab=household");
+    show("myhome");
+    showOk(jcFmt("invite_joined", { h: homeTitle() }));
+  };
+  if (onboard.invite) return obFinish(after);   /* SGN: had no home before → step 4 last, then the household */
+  after();
+}
+/* SMF, WFA: "you already belong to a home" on a page that opened without one: an admin approved them a moment ago, and
+   "leave it first" would be wrong. Read the account again and show the home; fail(code) when that can't be done. */
+function approvedMeanwhile(fail){
+  return rpc("jc_me_get").then(function(me){
+    if (me && me.home) return joined(me);
+    fail("UNKNOWN");
+  }, function(e){ fail(e.code); });
+}
+
 function doAccept(token){
-  function joined(me){
-    state.me = me;
-    var after = function(){
-      mhTab = "household";
-      jcSetUrl("tab=household");
-      show("myhome");
-      showOk(jcFmt("invite_joined", { h: homeTitle() }));
-    };
-    if (onboard.invite) return obFinish(after);   /* SGN: had no home before → step 4 last, then the household */
-    after();
-  }
   return rpc("jc_invite_accept_v2", { p_token: token }).then(function(r){   /* CGT: the gated accept */
     if (r && r.status === "joined") return joined(r.me);
     show("notice", { text: jcT("invite_pending") });
@@ -854,29 +898,23 @@ function doAccept(token){
     /* CGT: out of date → stay on the invite with the banner on top, and put the token back on the URL so the reload
        the banner does comes back to this same question (it is single use only once answered) */
     if (window.jcAppOutdated && window.jcAppOutdated(e)) { busy("inviteYes", false); jcSetUrl("invite=" + encodeURIComponent(token)); return; }
-    /* SMF: they had no home when this page opened, so an admin approved them a moment ago: "leave it first" would be
-       wrong. Read the account again and show the home */
-    if (e.code === "ALREADY_HAS_HOME" && !home()) {
-      return rpc("jc_me_get").then(function(me){
-        if (me && me.home) return joined(me);
-        show("notice", { code: "UNKNOWN" });
-      }, function(e2){ show("notice", { code: e2.code }); });
-    }
-    show("notice", { code: e.code });
+    var fail = function(code){ show("notice", { code: code }); };
+    if (e.code === "ALREADY_HAS_HOME" && !home()) return approvedMeanwhile(fail);
+    fail(e.code);
   });
 }
 
 /* ---------- SGN: the sign-up steps on this page ---------- */
 function obTotal(){ return (onboard.invite ? 3 : 4) - (onboard.skip ? 1 : 0); }
 function obStep(key, n){ return '<p class="sub" id="sgnStep">' + esc(jcFmt(key, { n: n, t: obTotal() })) + '</p>' + jcStepBar(n, obTotal()); }
+/* a read that hangs never holds the first screen: after 4 s it counts as unreadable, null (code review M1) */
+function orNull(read){ return Promise.race([read, new Promise(function(r){ setTimeout(function(){ r(null); }, 4000); })]); }
 /* this device's push status, once, before the first onboarding screen (cfgRead: the config read in flight, or null =
    use cfg). Never fails: an unreadable status still shows step 4, without Turn On (AHS row 4). */
 function obPlan(cfgRead){
   if (onboard.planned) return Promise.resolve();
   var read = jcPushStatus().then(function(s){ return s && typeof s === "object" && !Array.isArray(s) ? s : null; }, function(){ return null; });
-  /* a read that hangs never holds the first screen: after 4 s it counts as unreadable (code review M1) */
-  var st = Promise.race([read, new Promise(function(r){ setTimeout(function(){ r(null); }, 4000); })]);
-  return Promise.all([st, cfgRead || cfg]).then(function(r){
+  return Promise.all([orNull(read), cfgRead || cfg]).then(function(r){
     var s = r[0];
     onboard.planned = true;
     onboard.skip = !!(s && (!s.public_key || (s.this_device && jcPushState() === "ok")));
@@ -909,6 +947,31 @@ function doLoopOn(){
     jcSay("err", jcT(c === "PUSH_DISMISSED" ? "wp_dismissed" : c === "RATE_LIMITED" ? "wp_rate" : "wp_on_fail"));
   });
 }
+
+/* ---------- WFA: waiting for an admin's approval ---------- */
+/* asked only for someone without a home. null = couldn't be read (also while the server doesn't have it yet) */
+function readWaiting(){
+  return orNull(rpc("jc_home_waiting").then(function(l){
+    return Array.isArray(l) ? l.filter(function(h){ return h && h.number; }) : null;
+  }, function(){ return null; }));
+}
+function noHomeView(){ return waiting.length ? "waiting" : "claim"; }
+/* back in front with the card showing: approved → the home, declined → the form. Unreadable: the card stays */
+var waitChecking = false;
+function waitCheck(){
+  if (current !== "waiting" || waitChecking) return;
+  waitChecking = true;
+  Promise.all([rpc("jc_me_get"), readWaiting()]).then(function(r){
+    waitChecking = false;
+    if (current !== "waiting") return;
+    if (r[0] && r[0].home) return joined(r[0]);
+    if (!r[1] || JSON.stringify(r[1]) === JSON.stringify(waiting)) return;
+    waiting = r[1];
+    show(noHomeView());
+  }, function(){ waitChecking = false; });
+}
+document.addEventListener("visibilitychange", function(){ if (!document.hidden) waitCheck(); });
+window.addEventListener("pageshow", function(e){ if (e.persisted) waitCheck(); });
 
 /* ---------- boot ---------- */
 function paint(){
@@ -945,13 +1008,14 @@ jcPageState().then(function(s){
   onboard.invite = !!INVITE && !home();
   var onboarding = !home() || !home().pin_set_at;   /* claim, first pin, or an invitee's first home: counter + step 4 */
   var cfgRead = jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; });
-  return Promise.all([cfgRead, onboarding ? obPlan(cfgRead) : null]).then(function(r){
+  return Promise.all([cfgRead, onboarding ? obPlan(cfgRead) : null, home() ? [] : readWaiting()]).then(function(r){
     cfg = r[0];
+    waiting = r[2] || [];
     paint();
     if (INVITE) return acceptInvite();
     /* RCN: owed terms and sent here to delete the account: the Account tab, even before a home is claimed or pinned */
     if (mhTab === "account" && jcConsentNeeded(s.me)) return show("myhome");
-    if (!home()) return show("claim");
+    if (!home()) return show(noHomeView());
     show(VIEW === "pin" || !home().pin_set_at ? "pin" : "myhome");
     if (el("fbBody")) el("fbBody").focus();   /* the feedback link lands in the message box */
   });

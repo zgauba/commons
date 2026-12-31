@@ -298,6 +298,42 @@ test("signed in but not a member → straight to the code step", async ({ page }
   await expect(page.locator("#signOut")).toHaveText("Sign out");   // a text link here (C4); Sign Out buttons keep Title Case
 });
 
+// RMV rows 10c and 11: never finished joining, or removed by an admin: the same screen, the only place to delete the account
+for (const lang of ["en", "ar"]) test(`signed in but not a member (${lang}): a quiet link opens the delete box; DELETE typed → deleted and signed out`, async ({ page }) => {
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  let down = true;
+  const { calls } = await stubBackend(page, { rpc: Object.assign(joinFlowRpc(() => ok(MEMBER_NO_HOME)), {
+    jc_account_delete: () => (down ? raise("SOMETHING_ELSE") : { status: 204, body: null }) }) });
+  await page.goto("account/");
+  await signIn(page, "correct-horse");
+  const link = page.locator("#toDelete"), box = page.locator("#delBox"), msg = page.locator("#delMsg");
+  await expect(link).toHaveText({ en: "Delete my account", ar: "احذف حسابي" }[lang]);
+  await expect(box).toHaveCount(0);
+  const gap = (a, b) => page.evaluate(([x, y]) => Math.round(document.querySelector(y).getBoundingClientRect().top - document.querySelector(x).getBoundingClientRect().bottom), [a, b]);
+  await expect.poll(() => gap(".who", "#form")).toBe(12);
+  const look = (id) => page.locator(id).evaluate((n) => { const s = getComputedStyle(n); return [s.color, s.fontSize, s.textDecorationLine, s.backgroundColor]; });
+  expect(await look("#toDelete")).toEqual(await look("#signOut"));
+  await link.click();
+  await expect(box.locator("p.help")).toHaveText({ en: "This deletes your account for good.", ar: "يُحذف حسابك نهائياً." }[lang]);
+  await expect(box.locator("label")).toHaveText({ en: "Type DELETE to confirm", ar: "اكتب DELETE للتأكيد" }[lang]);
+  await expect.poll(() => gap("#toDelete", "#delBox")).toBe(12);
+  await link.click();
+  await expect(box).toHaveCount(0);
+  await link.click();
+  await page.locator("#delete").click();
+  await expect(msg).toHaveText({ en: "Type DELETE to confirm.", ar: "اكتب DELETE للتأكيد." }[lang]);
+  expect(calls.some((c) => c.name === "jc_account_delete")).toBe(false);
+  await page.locator("#delConfirm").fill("DELETE");
+  await page.locator("#delete").click();
+  await expect(msg).toHaveText({ en: "Something went wrong. Try again in a moment.", ar: "حدث خطأ ما. حاول مرة أخرى بعد قليل." }[lang]);
+  expect(calls.some((c) => c.name === "logout")).toBe(false);
+  down = false;
+  await page.locator("#delete").click();
+  await expect(page).toHaveURL(/\/commons\/$/);
+  expect(calls.filter((c) => c.name === "jc_account_delete").map((c) => c.args)).toEqual([{ p_confirm: "DELETE" }, { p_confirm: "DELETE" }]);
+  expect(calls.some((c) => c.name === "logout")).toBe(true);
+});
+
 test("forgot password: same answer either way, redirect back to this page", async ({ page, baseURL }) => {
   const { calls } = await stubBackend(page);
   await page.goto("account/");

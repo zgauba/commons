@@ -1,0 +1,53 @@
+# RMV and WFA, app part (2026-12-31)
+Contracts: `docs/plans/RMV-contract.md` rows 9 to 12, `docs/plans/WFA-contract.md` rows 5 to 10. Branch `feat/rmv-wfa-app`, one pull request for both. Tier: screen logic, with an account deletion in it.
+**Code review: open. Not pushed, not merged.** Order: `RMV-contract.md` row 8 (the database first, the merge straight after).
+
+## What changed
+| Where | What |
+|---|---|
+| Households, Remove | The new question, "Nobody else lives here…" only for the last person, the line about the join code, "… removed from Commons." The same call as before |
+| Households, Admin Log | 12 px above the search field (was 0), with the existing `jcstack` |
+| Refusal `RUNS_COMMONS` | One shared sentence; Households, Admins, an event's admins and a Cats station already fall back to the shared messages, so no code |
+| Join screen, signed in but not a member | "Delete my account" under Sign out. A tap draws the red box, another tap takes it away. DELETE typed, then deleted and signed out. 12 px between "Signed in as" and the box |
+| A page still open after someone was removed | "You're not a member of this community any more…" instead of "Something went wrong" |
+| My Home without a home | Asks `jc_home_waiting`. Waiting: the card. Claim Another Home opens the form; the arrow at the top goes back. Back in front, the card looks again: approved opens the home, declined gives the form |
+| Claiming, approved a moment earlier | Reads the account again and opens that home, with the same code as SMF's fix for accepting an invite |
+
+**While the database part isn't live:** My Home gets no answer from `jc_home_waiting` and shows today's form, no error (tested with the server's own answer for a missing function). Two things would be untrue until then, which is why row 8 puts the database first: the Remove question, and "Delete my account" on the join screen, which today's server refuses for someone who isn't a member.
+
+## Choices worth a look
+- The box's own messages stand in the box, not above Continue as My Home's would: there are two forms on this screen.
+- The waiting read has at most 4 seconds, the same limit as the notification read beside it; after that, today's form.
+- If the look on coming back to the front fails, the card stays as it is.
+- The ? on the card opens Help's section about invites; its text is on the launch list (H17).
+- After an approval the message is "You've joined Villa 14.", as after accepting an invite.
+
+## The new checks on the old code
+Chromium, before the change: all 14 new and changed tests failed, as they should (two of them after the correction named below).
+
+| Row | Failed with |
+|---|---|
+| RMV 10 (English, Arabic) | the old question |
+| RMV 10a, all four screens | "Something went wrong. Try again in a moment." |
+| RMV 10b | 0 instead of 12 |
+| RMV 11 (English, Arabic) | no link. A test stops at its first failure, so 10c, measured after it, wasn't seen failing; today's gap shows in picture 4 |
+| RMV 12 | "Something went wrong. Try again in a moment." |
+| WFA 6 to 8 | no card |
+| WFA 9 | the server was never asked |
+| WFA 10 (English, Arabic) | "You already belong to a home. Leave it first in My Home." |
+
+## Tests on the new code
+| Run | Result |
+|---|---|
+| The new and changed tests, first run | 12 passed, 3 failed, all three mistakes in the tests: "Step 2 of 4" is 3 where this phone has no notifications step, and in two tests the refusal didn't reach the page. Corrected, then passed |
+| 15 spec files once: the six changed, and those around sign-up, joining, consent, notifications, Help, empty screens, colours and the bottom bar | 761 passed, 0 failed, no retries (Chromium, 2 workers) |
+| `.claude/verify.sh` | Green |
+
+Not run: WebKit (needs a commit; GitHub runs it on the pull request), the other specs (GitHub).
+
+## Pictures, `docs/qa/rmv-wfa-app/`
+| File | |
+|---|---|
+| `4-join-screen.jpg`, `5-…-english.jpg`, `6-…-arabic.jpg` | The accepted sheets left, the built screens right; made-up names, long name at 320 px, light and dark. The only difference: the two 12 px gaps |
+| `7-admin-log-gap.jpg` | The Admin Log gap before and after, normal and 320 px, English and Arabic, light and dark |
+| `8-waiting.jpg`, `9-waiting-two-homes-and-long-name.jpg` | Accepted beside built. Compared by program: no visible pixel differs in any of the eight, nor in "today" |

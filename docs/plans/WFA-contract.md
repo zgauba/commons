@@ -1,5 +1,5 @@
 # WFA — contract: My Home says you're waiting for approval
-Status: agreed, 2026-12-31. **Zeeshan has accepted all nine pictures (2026-12-31); see row 5.** The database part is built and rehearsed, not live; the app part isn't built. Reserved: migration `20261231140000`, SQL slice `s96`.
+Status: agreed, 2026-12-31. **Zeeshan has accepted all nine pictures (2026-12-31); see row 5.** The database part is built and rehearsed, not live. The app part is built on `feat/rmv-wfa-app` together with RMV's (`docs/qa/rmv-wfa-app-review-2026-12-31.md`), not reviewed, pushed or merged. Reserved: migration `20261231140000`, SQL slice `s96`.
 
 ## Zeeshan's words
 - 2026-12-31, asked "Should My Home keep showing someone that they're waiting for approval?" (a small feature of its own, picture first). **Answer: "Yes".**
@@ -44,11 +44,11 @@ The pictures sent are accepted as drawn (row 5). They were made from the real pa
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
 | 5 | Zeeshan has seen the pictures and said yes | Their answer, quoted here | Pass, 2026-12-31: "yes to 1–4". Seen before the answer, seven files: `today-en-light`, `waiting-en-light`, `waiting-small-ar-dark`, `two-homes-en`, `two-homes-ar`, `long-name-small-en`, `long-name-small-ar`. The other two, `waiting-en-dark` and `waiting-ar-light`, were sent afterwards: "Pics look good" (2026-12-31). So all nine are accepted |
-| 6 | Someone who is waiting and opens My Home sees the card as in the pictures, in English and Arabic, instead of the form. Waiting for two homes: two cards, one button | `home.spec.js`, "invite outcomes: over the cap → pending" extended: open My Home again | |
-| 7 | Claim Another Home opens today's form; Back returns to the card. After claiming, My Home is the claimed home | The same test | |
-| 8 | Once approved, My Home shows the home the next time it is opened, reloaded or brought to the front. Once declined, it shows today's form | The same test | |
-| 9 | If the new function can't be read, My Home shows today's form, not an error. Someone with a home, or who never asked, sees no change; for someone with a home nothing extra is asked of the server | `home.spec.js`: the call fails; the existing tests unchanged | |
-| 10 | Claiming a home when an admin approved the request a moment earlier opens that home, and doesn't say "Leave it first" (from SMF's code review, `ROADMAP.md`). If the account can't be read again, a plain "couldn't load" message, never that advice, and what was typed stays | `home.spec.js`, the claim test extended: both cases, English and Arabic | |
+| 6 | Someone who is waiting and opens My Home sees the card as in the pictures, in English and Arabic, instead of the form. Waiting for two homes: two cards, one button | `home.spec.js`, "invite outcomes: over the cap → pending" extended: open My Home again | Pass (Chromium, 2026-12-31). The built screens and the accepted pictures: no visible pixel differs |
+| 7 | Claim Another Home opens today's form; Back returns to the card. After claiming, My Home is the claimed home | The same test | Pass (Chromium, 2026-12-31) |
+| 8 | Once approved, My Home shows the home the next time it is opened, reloaded or brought to the front. Once declined, it shows today's form | The same test | Pass (Chromium, 2026-12-31) |
+| 9 | If the new function can't be read, My Home shows today's form, not an error. Someone with a home, or who never asked, sees no change; for someone with a home nothing extra is asked of the server | `home.spec.js`: the call fails; the existing tests unchanged | Pass (Chromium, 2026-12-31) |
+| 10 | Claiming a home when an admin approved the request a moment earlier opens that home, and doesn't say "Leave it first" (from SMF's code review, `ROADMAP.md`). If the account can't be read again, a plain "couldn't load" message, never that advice, and what was typed stays | `home.spec.js`, the claim test extended: both cases, English and Arabic | Pass (Chromium, 2026-12-31) |
 | 11 | Post-merge: commons.ae serves the changed files | Files compared | |
 
 Locally the affected specs run once, no repeats and no extra sweeps; the full suite runs once, on GitHub, on the shared app pull request.
@@ -58,6 +58,7 @@ Locally the affected specs run once, no repeats and no extra sweeps; the full su
 - The card reuses the look of My Home's own home card and the amber label. No shared CSS.
 - No date on the card: the database keeps when the link was made, not when they asked.
 - Row 10 is a small extra: same file, same moment, and it was going to need a change of its own.
+- **Addition by the coordinator, 2026-12-31:** "The claim form gives the same wrong advice" in `ROADMAP.md`. It is row 10 itself, so nothing was added beyond it.
 
 ## Premortem
 | What could go wrong | Answer |

@@ -84,6 +84,7 @@ var VIEWS = {
     var signedIn = state && state.status === "not_member";
     el("view").innerHTML =
       '<h1>' + esc(jcT("join_title")) + '</h1>' +
+      '<div class="jcstack">' +
       (signedIn ? '<p class="who">' + esc(jcT("acct_signed_in_as")) + ' <b>' + esc(state.email) + '</b></p>' : '') +
       /* ?community= override (e2e smoke test): never let it be silent */
       (jcCommunity() !== "jubail" ? '<p class="who">' + esc(jcT("join_community")) + ' <b>' + esc(jcCommunity()) + '</b></p>' : '') +
@@ -95,13 +96,14 @@ var VIEWS = {
         (signedIn ? jcConsentBoxHtml("join", "../", joinAgreed) : '') +
         msgBox() +
         '<button class="btn" id="go" type="submit">' + esc(jcT("join_continue")) + '</button>' +
-      '</form>' +
+      '</form></div>' +
       '<div class="links">' +
-        (signedIn ? linkBtn("signOut", "acct_sign_out_link") : linkBtn("toSignin", "acct_have_account")) +
+        (signedIn ? linkBtn("signOut", "acct_sign_out_link") + linkBtn("toDelete", "acct_delete_link") : linkBtn("toSignin", "acct_have_account")) +
       '</div>';
     el("code").value = joinCode;
     on("toSignin", function(){ joinCode = ""; show("signin"); });   /* plain Sign In: the join is dropped (LV2 code review M1) */
     on("signOut", doSignOut);
+    on("toDelete", toggleDelete);
     if (signedIn) el("cnsJoin").addEventListener("change", function(){ joinAgreed = this.checked; });
     onSubmit(function(){
       joinCode = el("code").value.trim();
@@ -434,6 +436,31 @@ function doSignOut(to){
     if (typeof to === "string") { location.href = to; return; }   /* RCN: the consent screen's Sign out → the Commons home */
     state = { status: "signed_out" }; show("signin");
   });
+}
+
+/* RMV: someone signed in but not a member (never finished joining, or removed by an admin) has no My Home to delete the
+   account from. The box is drawn on the tap: this is also a new resident's first screen. My Home's question and word. */
+function toggleDelete(){
+  var box = el("delBox");
+  el("toDelete").setAttribute("aria-expanded", String(!box));
+  if (box) return box.remove();
+  el("view").insertAdjacentHTML("beforeend", '<div class="panel danger-zone" id="delBox">' +
+    '<p class="help">' + esc(jcT("acct_delete_help")) + '</p>' +
+    '<label>' + esc(jcT("mh_delete_label")) +
+      '<input id="delConfirm" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>' +
+    '<p class="msg" id="delMsg" role="alert"></p>' +
+    '<button class="btn ghost danger" type="button" id="delete">' + esc(jcT("mh_delete_btn")) + '</button></div>');
+  on("delete", doDelete);
+  el("delConfirm").focus();
+}
+function delErr(code){ var m = el("delMsg"); if (m) { m.className = "msg err"; m.textContent = jcErrText({ code: code }); } }
+function doDelete(){
+  if (val("delConfirm") !== "DELETE") return delErr("CONFIRM_REQUIRED");
+  busy("delete", true);
+  rpc("jc_account_delete", { p_confirm: "DELETE" })
+    .then(function(){ return jcPushForget(); })
+    .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
+    .then(function(){ location.href = "../"; }, function(e){ busy("delete", false); delErr(e.code || "UNKNOWN"); });
 }
 
 /* ---------- boot ---------- */
