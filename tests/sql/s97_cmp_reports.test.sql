@@ -1,5 +1,5 @@
 -- CMP-c1 — residents report the status of every place, courts included. Migration 20270102100000_cmp_c1_reports.
--- Done-when (docs/plans/CMP-c-contract.md): row 1 RC01–RC08 · row 2 RC10–RC15 · row 3 RC20–RC21 · row 4 RC30–RC39 ·
+-- Done-when (docs/plans/CMP-c-contract.md): row 1 RC01–RC09 · row 2 RC10–RC19 · row 3 RC20–RC21 · row 4 RC30–RC39 ·
 -- row 5 RC50–RC59 · row 6 RC60–RC62 · row 15 RC63. The rules CMP-a already had are in s71.
 -- Own communities testville97 / testville97b. Every name is made up, "(sample)". now() is frozen in the rehearsal, so a test
 -- that needs an age writes a past time as postgres (pg_temp.s97_pg).
@@ -17,7 +17,9 @@ declare
   ba uuid := '00000000-0000-4000-8000-000000009709';
   a2 uuid := '00000000-0000-4000-8000-000000009710';  -- community admin of testville97b
   h uuid[] := '{}'; u uuid; k int := 0; n int; i int; v jsonb; w jsonb; e text; s text; f text; g text; stamp timestamptz;
-  p uuid; q uuid; pl uuid[] := '{}'; rep uuid; row_id uuid;
+  p uuid; q uuid; pl uuid[] := '{}'; rep uuid; row_id uuid; d_last date;
+  r5 uuid := '00000000-0000-4000-8000-000000009711';  -- residents who move out: homes 975 (then 976) and 977
+  r6 uuid := '00000000-0000-4000-8000-000000009712';
   ct uuid; cb uuid; cf uuid; cd uuid; cx uuid; c5 uuid; c7 uuid; cn uuid; ck uuid;
   hostile text := '<img src=x onerror=alert(1)> & "note" (sample)';
 begin
@@ -50,7 +52,7 @@ begin
   execute 'grant execute on function pg_temp.s97_err(text) to anon';
 
   -- ---------- fixtures (as postgres) ----------
-  foreach u in array array[a1, r1, r2, r3, r4, rn, ea, pa, ba, a2] loop
+  foreach u in array array[a1, r1, r2, r3, r4, r5, r6, rn, ea, pa, ba, a2] loop
     insert into auth.users (id, email) values (u, right(u::text, 4) || '@s97.test');
   end loop;
   insert into jc_communities (id, name_en, map_lat, map_lng, tz, modules) values
@@ -63,7 +65,7 @@ begin
   perform jc_code_set('testville97b', 'join', 'S97-JOIN-CODE-02');
   perform jc_code_set('testville97b', 'community', 'S97-COMMUNITY-02');
   execute 'set local role authenticated';
-  foreach u in array array[a1, r1, r2, r3, r4, rn, ea, pa, ba] loop
+  foreach u in array array[a1, r1, r2, r3, r4, r5, r6, rn, ea, pa, ba] loop
     perform pg_temp.s97_as(u); perform jc_join('testville97', 'S97-JOIN-CODE-01');
   end loop;
   i := 970;
@@ -154,6 +156,33 @@ begin
   perform jc_admin_place_check(pl[4], 'dismiss', (v ->> 'report')::uuid);
   if pg_temp.s97_item(a1, pl[4], 'temp_closed') is not null then raise exception 'FAIL RC07f dismissed'; end if;
   k := k + 6;
+  -- RC07g the same for "Not open yet": two homes change it, one and then both change their answer, the item stays
+  perform pg_temp.s97_rep(r1, pl[11], 'not_open');
+  if pg_temp.s97_rep(r2, pl[11], 'not_open') <> 'unconfirmed/unconfirmed' then raise exception 'FAIL RC07g not confirmed'; end if;
+  if pg_temp.s97_rep(r1, pl[11], 'open') <> 'counted/unconfirmed' or pg_temp.s97_item(a1, pl[11], 'not_open') is null then raise exception 'FAIL RC07h item gone after one'; end if;
+  if pg_temp.s97_rep(r2, pl[11], 'open') <> 'opened/open' then raise exception 'FAIL RC07i reopened by two'; end if;
+  v := pg_temp.s97_item(a1, pl[11], 'not_open');
+  if v is null then raise exception 'FAIL RC07j item gone after both'; end if;
+  perform jc_admin_place_check(pl[11], 'dismiss', (v ->> 'report')::uuid);
+  if pg_temp.s97_item(a1, pl[11], 'not_open') is not null then raise exception 'FAIL RC07k dismissed'; end if;
+  k := k + 5;
+  -- RC09 a home that took its answer back before two others agreed isn't in the item: 2 homes, not 3
+  foreach s in array array['temp_closed|closed/closed_now', 'not_open|unconfirmed/unconfirmed'] loop
+    perform pg_temp.s97_pg(format('delete from jc_place_reports where place_id = %L', pl[12]));
+    perform pg_temp.s97_pg(format($q$update jc_places set status = 'open', status_at = clock_timestamp() where id = %L$q$, pl[12]));
+    f := split_part(s, '|', 1);
+    perform pg_temp.s97_rep(r1, pl[12], f); perform pg_temp.s97_rep(r1, pl[12], 'open'); perform pg_temp.s97_rep(r2, pl[12], f);
+    if pg_temp.s97_rep(r3, pl[12], f) <> split_part(s, '|', 2) then raise exception 'FAIL RC09 %', s; end if;
+    if (pg_temp.s97_item(a1, pl[12], f) ->> 'homes')::int is distinct from 2 then raise exception 'FAIL RC09b %: %', s, pg_temp.s97_item(a1, pl[12], f); end if;
+    k := k + 2;
+  end loop;
+  -- RC05c a replaced note is gone from the row, not only from the list
+  execute 'reset role';
+  select count(*) into n from jc_place_reports where place_id = pl[3] and kind = 'details' and superseded and note is null;
+  select count(*) into i from jc_place_reports where place_id = pl[3] and note is not null;
+  execute 'set local role authenticated';
+  if n <> 1 or i <> 1 then raise exception 'FAIL RC05c notes kept: % cleared, % left', n, i; end if;
+  k := k + 1;
   -- RC08 again_on is never set
   if exists (select 1 from jsonb_array_elements(jc_places_list()) x where x -> 'again_on' <> 'null'::jsonb) then raise exception 'FAIL RC08'; end if;
   k := k + 1;
@@ -165,7 +194,8 @@ begin
   if pg_temp.s97_rep(r2, pl[5], 'not_open') <> 'unconfirmed/unconfirmed' then raise exception 'FAIL RC10b two homes'; end if;
   if (pg_temp.s97_item(a1, pl[5], 'not_open') ->> 'homes')::int is distinct from 2 then raise exception 'FAIL RC10c to check'; end if;
   v := pg_temp.s97_row(pl[5]);
-  if (v ->> 'notopen_count')::int <> 2 or v ->> 'notopen_last' <> to_char((now() at time zone 'Asia/Dubai')::date, 'YYYY-MM-DD') then
+  execute 'reset role'; select (max(created_at) at time zone 'Asia/Dubai')::date into d_last from jc_place_reports where place_id = pl[5]; execute 'set local role authenticated';
+  if (v ->> 'notopen_count')::int <> 2 or (v ->> 'notopen_last')::date <> d_last then
     raise exception 'FAIL RC10d counts: %', v; end if;
   k := k + 4;
   -- RC11 Not confirmed, Coming soon, Closed for now: only counted, no item
@@ -192,10 +222,62 @@ begin
   if pg_temp.s97_rep(r3, pl[6], 'not_open') <> 'counted/open' then raise exception 'FAIL RC13b before the change'; end if;
   k := k + 2;
 
+  -- RC16 one person, two homes: reports from home 975, leaves it, claims 976 and reports again. Still one home; nothing changes
+  perform pg_temp.s97_pg(format('delete from jc_place_reports where home_id = any(%L)', h));
+  execute 'reset role';
+  insert into jc_places (community_id, grp, kind, name_en, status) select 'testville97', 'parks', 'park', 'Leaving ' || x || ' (sample)', case x when 2 then 'unconfirmed' else 'open' end
+    from generate_series(1, 3) x;
+  select version into g from jc_legal_versions where kind = 'home_location' and published <= current_date order by published desc, version desc limit 1;
+  select id into p from jc_places where name_en = 'Leaving 1 (sample)'; select id into q from jc_places where name_en = 'Leaving 2 (sample)';
+  select id into row_id from jc_places where name_en = 'Leaving 3 (sample)';
+  execute 'set local role authenticated';
+  perform pg_temp.s97_as(r6); perform jc_consent_record('home_location', g); perform jc_home_claim_v2('north', 'villa', null, '977');
+  perform pg_temp.s97_as(r5); perform jc_consent_record('home_location', g); perform jc_home_claim_v2('north', 'villa', null, '975');
+  if pg_temp.s97_rep(r5, p, 'temp_closed') <> 'counted/open' then raise exception 'FAIL RC16 first home'; end if;
+  perform jc_home_leave(); perform jc_home_claim_v2('north', 'villa', null, '976');
+  if pg_temp.s97_rep(r5, p, 'temp_closed') <> 'counted/open' then raise exception 'FAIL RC16b one person closed it from two homes'; end if;
+  if (pg_temp.s97_row(p) ->> 'closed_count')::int <> 1 or pg_temp.s97_item(a1, p, 'temp_closed') is not null then raise exception 'FAIL RC16c %', pg_temp.s97_row(p); end if;
+  if pg_temp.s97_rep(r6, p, 'temp_closed') <> 'closed/closed_now' or (pg_temp.s97_item(a1, p, 'temp_closed') ->> 'homes')::int is distinct from 2 then
+    raise exception 'FAIL RC16d a second person: %', pg_temp.s97_item(a1, p, 'temp_closed'); end if;
+  k := k + 4;
+  -- RC17 what changed a status, a note and a pin stay in Places to Check after both homes are empty; residents see no count
+  perform pg_temp.s97_rep(r5, row_id, 'not_open');
+  if pg_temp.s97_rep(r6, row_id, 'not_open') <> 'unconfirmed/unconfirmed' then raise exception 'FAIL RC17'; end if;
+  perform jc_place_report(row_id, 'details', 'Gate moved (sample)', null, null); perform jc_place_report(row_id, 'pin', null, 24.5344, 54.4344);
+  perform pg_temp.s97_rep(r5, q, 'open');
+  perform jc_home_leave(); perform pg_temp.s97_as(r6); perform jc_home_leave();
+  if (pg_temp.s97_item(a1, row_id, 'not_open') ->> 'homes')::int is distinct from 2 or pg_temp.s97_item(a1, row_id, 'details') ->> 'note' is distinct from 'Gate moved (sample)'
+     or (pg_temp.s97_item(a1, row_id, 'pin') ->> 'lat')::float is distinct from 24.5344 or (pg_temp.s97_item(a1, p, 'temp_closed') ->> 'homes')::int is distinct from 2 then
+    raise exception 'FAIL RC17b items lost'; end if;
+  if (pg_temp.s97_row(row_id) ->> 'notopen_count')::int <> 0 or pg_temp.s97_row(row_id) ->> 'status' <> 'unconfirmed' then raise exception 'FAIL RC17c %', pg_temp.s97_row(row_id); end if;
+  v := pg_temp.s97_item(a1, row_id, 'not_open');
+  if jc_admin_place_check(row_id, 'reopen', (v ->> 'report')::uuid) ->> 'status' <> 'open' or pg_temp.s97_item(a1, row_id, 'not_open') is not null then
+    raise exception 'FAIL RC17d the admin can still act'; end if;
+  k := k + 4;
+  -- RC18 a family that moved out and one neighbour don't open a place; a second neighbour does
+  if (pg_temp.s97_row(q) ->> 'open_count')::int <> 0 then raise exception 'FAIL RC18 the empty home is shown'; end if;
+  if pg_temp.s97_rep(r1, q, 'open') <> 'counted/unconfirmed' then raise exception 'FAIL RC18b opened by one'; end if;
+  if pg_temp.s97_rep(r2, q, 'open') <> 'opened/open' or (pg_temp.s97_row(q) ->> 'open_count')::int <> 2 then raise exception 'FAIL RC18c'; end if;
+  k := k + 3;
+  -- RC19 an answer given between the two that changed the status is from before the change: alone it can't turn it back, and it isn't shown
+  foreach s in array array['open|not_open|open|unconfirmed|open_count', 'open|temp_closed|open|closed_now|open_count', 'unconfirmed|open|temp_closed|open|closed_count',
+                           'unconfirmed|temp_closed|open|closed_now|open_count', 'open|not_open|temp_closed|unconfirmed|closed_count'] loop
+    perform pg_temp.s97_pg(format('delete from jc_place_reports where place_id = %L', pl[8]));
+    perform pg_temp.s97_pg(format($q$update jc_places set status = %L, status_at = clock_timestamp() where id = %L$q$, split_part(s, '|', 1), pl[8]));
+    f := split_part(s, '|', 2); g := split_part(s, '|', 3); e := split_part(s, '|', 4);
+    perform pg_temp.s97_rep(r1, pl[8], f); perform pg_temp.s97_rep(r3, pl[8], g);
+    if split_part(pg_temp.s97_rep(r2, pl[8], f), '/', 2) <> e or (pg_temp.s97_row(pl[8]) ->> split_part(s, '|', 5))::int <> 0 then
+      raise exception 'FAIL RC19 %: %', s, pg_temp.s97_row(pl[8]); end if;
+    if pg_temp.s97_rep(r4, pl[8], g) <> 'counted/' || e then raise exception 'FAIL RC19b % turned back by one', s; end if;
+    if split_part(pg_temp.s97_rep(r3, pl[8], g), '/', 1) = 'counted' then raise exception 'FAIL RC19c % two new answers', s; end if;
+    k := k + 3;
+  end loop;
+
   -- ================= row 3: 20 a day, across places and courts, replaced ones included =================
   perform pg_temp.s97_pg(format('delete from jc_place_reports where home_id = any(%L)', h));
   for i in 1..20 loop perform pg_temp.s97_rep(r4, pl[10], 'open'); end loop;
-  s := 'RATE_LIMITED/' || to_char(((now() + interval '24 hours') at time zone 'Asia/Dubai')::date, 'YYYY-MM-DD');
+  -- the day after the first of the 20, read from the row: now() stands still in a rehearsal, and midnight may pass
+  execute 'reset role'; select 'RATE_LIMITED/' || ((min(created_at) + interval '24 hours') at time zone 'Asia/Dubai')::date into s from jc_place_reports where home_id = h[4]; execute 'set local role authenticated';
   -- RC20 the 21st, on the same place, another place and a court
   foreach e in array array[pg_temp.s97_err(format('select jc_place_report(%L, ''open'', null, null, null)', pl[10])),
                            pg_temp.s97_err(format('select jc_place_report(%L, ''open'', null, null, null)', pl[11])),
@@ -384,13 +466,14 @@ begin
     if u <> a2 and pg_temp.s97_err('select jc_admin_places_list()') is distinct from 'NOT_ADMIN' then raise exception 'FAIL RC57b %', u; end if;
     k := k + 1;
   end loop;
-  -- RC58 each write is one log line, naming the court and never the home
+  -- RC58 each write is one log line, naming the court and what was done (a pin taken over changes Bookings), never the home
   execute 'reset role';
   select count(*) into n from jc_admin_log where community_id = 'testville97' and action = 'court_status';
   select count(*) into i from jc_admin_log where community_id = 'testville97' and action = 'place_check' and target ? 'court';
   if n <> 7 or i <> 5 or exists (select 1 from jc_admin_log l, unnest(h) x where l.community_id = 'testville97' and l.action in ('court_status', 'place_check') and l.target::text like '%' || x::text || '%')
      or exists (select 1 from jc_admin_log where community_id = 'testville97' and action = 'place_check'
-                 and (select array_agg(kk) from jsonb_object_keys(target) kk) not in (array['court'], array['place'])) then raise exception 'FAIL RC58 log: % / %', n, i; end if;
+                 and (select array_agg(kk order by kk) from jsonb_object_keys(target) kk) not in (array['action', 'court'], array['place']))
+     or (select array_agg(target ->> 'action') from jc_admin_log where community_id = 'testville97' and action = 'place_check' and target ->> 'court' = cf::text) is distinct from array['use_pin'] then raise exception 'FAIL RC58 log: % / %', n, i; end if;
   k := k + 1;
   -- RC59 a court deleted in Bookings takes its row and its reports with it
   delete from jc_facilities where id = cn;
@@ -412,7 +495,7 @@ begin
   end loop;
   k := k + 2;
   -- RC62 signed out: refused by both; the helpers by a member too
-  foreach s in array array['jc_place_courts(''testville97'')', 'jc_places_shown(''testville97'')', format('jc_court_row(%L, ''testville97'')', ct),
+  foreach s in array array['jc_place_courts(''testville97'')', 'jc_places_shown(''testville97'')', format('jc_court_row(%L, ''testville97'')', ct), format('jc_place_votes(%L, now())', pl[1]),
       format('jc_place_report_any(null, %L, ''open'', null, null, null)', ct)] loop
     if pg_temp.s97_err('select ' || s) not like 'permission denied%' then raise exception 'FAIL RC62 %', s; end if;
   end loop;

@@ -2,17 +2,22 @@
 -- CMP-c1 — residents report the status of every place, courts included. Contract docs/plans/CMP-c-contract.md, rows 1 to 8;
 -- plan docs/plans/CMP-plan.md, section 4.
 --
--- 1. jc_place_reports: the kind `not_open` ("Not open yet"); `superseded` = that home has answered again since.
+-- 1. jc_place_reports: the kind `not_open` ("Not open yet"); `superseded` = it no longer counts: that home has
+--    answered again since, or neighbours changed the status against it.
 --    jc_places.facility_id: a court's row. It holds only the status and what reports hang on; name, kind and pin are read from
 --    Bookings (jc_facilities). Made at the first report or when an admin sets the status; never shown as a place of its own.
 -- 2. Helpers, callable by no client role: jc_place_courts (the published courts as places, while Bookings is on),
---    jc_places_shown (places and courts, for the lists), jc_court_row (makes a court's row), jc_place_report_any (the rules, for a place or a court).
--- 3. Rules changed: no 30-day limit per place. Each home's latest answer counts; one home alone changes nothing. Two "Not open
+--    jc_places_shown (places and courts, for the lists), jc_court_row (makes a court's row), jc_place_votes (the answers that
+--    count), jc_place_report_any (the rules, for a place or a court).
+-- 3. Rules changed: no 30-day limit per place. Each home's latest answer counts; one home alone changes nothing, and a
+--    home nobody lives in any more doesn't count. Two "Not open
 --    yet" on an Open place -> Not confirmed and Places to Check. 20 reports a day per home, places and courts together, stays.
 -- 4. New for signed-in members: jc_court_report (as jc_place_report), jc_admin_court_status_set (Community admins).
 -- 5. New bodies, same signatures: jc_place_json, jc_places_list, jc_place_report, jc_admin_places_list, jc_admin_place_save,
 --    jc_admin_place_remove, jc_admin_place_check. From 20261221130000, the only migration that defines them.
--- No existing row changes. records_retention, Bookings' functions, cron and triggers are not touched.
+-- 6. EXISTING ROWS: where a home had answered about the same place more than once, only its latest answer keeps counting; the
+--    earlier ones are marked `superseded` and lose their note. No place's status changes, no row is deleted.
+-- records_retention, Bookings' functions, cron and triggers are not touched.
 -- Rollback: tests/sql/rollback/20270102100000_cmp_c1_reports.down.sql
 
 set local lock_timeout = '5s';
@@ -22,6 +27,13 @@ alter table public.jc_place_reports drop constraint jc_place_reports_kind_check;
 alter table public.jc_place_reports add constraint jc_place_reports_kind_check
   check (kind in ('open', 'temp_closed', 'closed_good', 'never', 'not_open', 'details', 'pin'));
 alter table public.jc_place_reports add column superseded boolean not null default false;
+-- what homes had already sent, by the rule new reports follow (jc_place_report_any)
+update public.jc_place_reports r
+   set superseded = true, to_check = r.to_check and r.kind = 'temp_closed', note = null
+  from (select id, row_number() over (partition by place_id, home_id, case when kind in ('details', 'pin') then kind else 'status' end
+                                      order by created_at desc, id desc) nth
+          from public.jc_place_reports) x
+ where x.id = r.id and x.nth > 1;
 
 alter table public.jc_places add column facility_id uuid;
 alter table public.jc_places add constraint jc_places_facility_key unique (facility_id);
@@ -35,14 +47,15 @@ alter table public.jc_places add constraint jc_places_court_not_coming check (fa
 create function public.jc_place_courts(p_comm text) returns setof public.jc_places
 language sql stable set search_path = public, pg_temp
 as $$
-  select (jsonb_populate_record(null::jc_places, jsonb_build_object(
-           'id', p.id, 'community_id', f.community_id, 'grp', 'sport', 'kind', f.kind, 'name_en', f.name_en, 'name_ar', f.name_ar,
-           'note_en', f.location_note, 'lat', f.lat, 'lng', f.lng, 'status', coalesce(p.status, 'open'),
-           'status_at', p.status_at, 'checked_at', p.checked_at, 'created_at', p.created_at, 'updated_at', p.updated_at,
-           'updated_by', p.updated_by, 'facility_id', f.id))).*
+  select r.*
     from jc_facilities f
     join jc_communities c on c.id = f.community_id and coalesce((c.modules -> 'bookings' ->> 'enabled')::boolean, false)
     left join jc_places p on p.facility_id = f.id
+   cross join lateral jsonb_populate_record(null::jc_places, jsonb_build_object(
+           'id', p.id, 'community_id', f.community_id, 'grp', 'sport', 'kind', f.kind, 'name_en', f.name_en, 'name_ar', f.name_ar,
+           'note_en', f.location_note, 'lat', f.lat, 'lng', f.lng, 'status', coalesce(p.status, 'open'),
+           'status_at', p.status_at, 'checked_at', p.checked_at, 'created_at', p.created_at, 'updated_at', p.updated_at,
+           'updated_by', p.updated_by, 'facility_id', f.id)) r
    where f.community_id = p_comm and f.status = 'published';
 $$;
 
@@ -64,14 +77,23 @@ as $$
   on conflict (facility_id) do nothing;
 $$;
 
+-- The answers about a place's status that count: each home's latest, given since the status last changed (p_since) and within
+-- 180 days, from homes somebody lives in. So one person who moves from one home number to the next is still one home.
+create function public.jc_place_votes(p_place uuid, p_since timestamptz) returns setof public.jc_place_reports
+language sql stable set search_path = public, pg_temp
+as $$
+  select r.* from jc_place_reports r
+   where r.place_id = p_place and r.kind in ('open', 'temp_closed', 'not_open') and not r.superseded
+     and r.created_at >= p_since and r.created_at > now() - interval '180 days'
+     and exists (select 1 from jc_home_members m where m.home_id = r.home_id);
+$$;
+
 create or replace function public.jc_place_json(p public.jc_places, p_admin boolean, p_home uuid, p_tz text) returns jsonb
 language sql stable set search_path = public, pg_temp
 as $$
   with r as (
     select kind, count(distinct home_id) n, max(created_at) last_at
-      from jc_place_reports
-     where place_id = p.id and kind in ('open', 'temp_closed', 'not_open') and not superseded   -- CMP-c: each home's latest answer
-       and created_at >= p.status_at and created_at > now() - interval '180 days'
+      from jc_place_votes(p.id, p.status_at)   -- CMP-c: each home's latest answer
      group by kind)
   select jsonb_build_object(
            'id', p.id, 'group', p.grp, 'kind', p.kind, 'name_en', p.name_en, 'name_ar', p.name_ar,
@@ -137,9 +159,10 @@ begin
 
   -- the home's latest answer counts: a status answer replaces its earlier one, a details or pin report its earlier one of
   -- that sort. Replaced reports are marked, not deleted (the daily stop counts them). One that only waits for an admin leaves
-  -- Places to Check; temp_closed / not_open are there only once two homes agreed, and stay until an admin acts
+  -- Places to Check; temp_closed / not_open are there only once two homes agreed, and stay until an admin acts.
+  -- A replaced note is gone: nobody will read it again
   update jc_place_reports
-     set superseded = true, to_check = to_check and kind in ('temp_closed', 'not_open')
+     set superseded = true, to_check = to_check and kind in ('temp_closed', 'not_open'), note = null
    where place_id = pl.id and home_id = v_home and not superseded
      and (kind = p_kind or (kind = any (c_status) and p_kind = any (c_status)));
 
@@ -150,11 +173,8 @@ begin
           p_kind in ('closed_good', 'never', 'details', 'pin'), clock_timestamp());
 
   if p_kind in ('open', 'temp_closed', 'not_open') then
-    -- the earliest report of each home that counts (at or after status_at, within 180 days); two homes = the rule
-    select count(*), min(f) into n, v_first from (
-      select min(created_at) f from jc_place_reports
-       where place_id = pl.id and kind = p_kind and not superseded and created_at >= pl.status_at and created_at > now() - interval '180 days'
-       group by home_id) h;
+    -- two homes = the rule; v_first = the earliest of the answers that count
+    select count(distinct home_id), min(created_at) into n, v_first from jc_place_votes(pl.id, pl.status_at) where kind = p_kind;
     if p_kind = 'open' then
       if pl.status = 'open' then
         update jc_places set checked_at = now() where id = pl.id;
@@ -168,21 +188,25 @@ begin
     elsif p_kind = 'not_open' then
       if n >= 2 and pl.status = 'open' then
         update jc_place_reports set to_check = true
-         where place_id = pl.id and kind = 'not_open' and not superseded and created_at >= pl.status_at
-           and created_at > now() - interval '180 days' and not to_check;
+         where id in (select x.id from jc_place_votes(pl.id, pl.status_at) x where x.kind = 'not_open');
         update jc_places set status = 'unconfirmed', status_at = v_first, updated_at = clock_timestamp() where id = pl.id;
         v_outcome := 'unconfirmed';
       end if;
     elsif n >= 2 and pl.status in ('open', 'unconfirmed', 'coming') then
       update jc_place_reports set to_check = true
-       where place_id = pl.id and kind = 'temp_closed' and not superseded and created_at >= pl.status_at
-         and created_at > now() - interval '180 days' and not to_check;
+       where id in (select x.id from jc_place_votes(pl.id, pl.status_at) x where x.kind = 'temp_closed');
       if pl.status = 'coming' then
         v_outcome := 'to_check';
       else
         update jc_places set status = 'closed_now', status_at = v_first, updated_at = clock_timestamp() where id = pl.id;
         v_outcome := 'closed';
       end if;
+    end if;
+    -- status_at is when the first of the agreeing homes said it, so that their answers still count. Other answers given in between
+    -- are from before the change as well: they stop counting (contract row 2)
+    if v_outcome in ('opened', 'closed', 'unconfirmed') then
+      update jc_place_reports set superseded = true
+       where place_id = pl.id and kind in ('open', 'temp_closed', 'not_open') and kind <> p_kind and not superseded;
     end if;
   else
     v_outcome := 'to_check';
@@ -195,7 +219,7 @@ end;
 $$;
 
 revoke all on function public.jc_place_courts(text), public.jc_places_shown(text), public.jc_court_row(uuid, text),
-  public.jc_place_report_any(uuid, uuid, text, text, double precision, double precision) from public, anon, authenticated, service_role;
+  public.jc_place_votes(uuid, timestamptz), public.jc_place_report_any(uuid, uuid, text, text, double precision, double precision) from public, anon, authenticated, service_role;
 
 -- ---------- 3. residents ----------
 create or replace function public.jc_places_list() returns jsonb
@@ -345,7 +369,7 @@ begin
     delete from jc_place_reports where place_id = p_place and kind = rp.kind and to_check and created_at <= rp.created_at;
   end if;
   perform jc_admin_log_add(v_comm, 'place_check', case when pl.facility_id is null then jsonb_build_object('place', p_place)
-                                                       else jsonb_build_object('court', pl.facility_id) end);
+                                                       else jsonb_build_object('court', pl.facility_id, 'action', p_action) end);   -- use_pin changes Bookings
   if pl.facility_id is not null then select * into pl from jc_place_courts(v_comm) x where x.facility_id = pl.facility_id;
   else select * into pl from jc_places where id = p_place; end if;
   return jc_place_json(pl, true, null, (select tz from jc_communities where id = v_comm));
@@ -364,6 +388,7 @@ begin
   end if;
   if not exists (select 1 from jc_place_courts(v_comm) x where x.facility_id = p_facility) then raise exception 'NOT_FOUND'; end if;
   perform jc_court_row(p_facility, v_comm);
+  perform 1 from jc_places where facility_id = p_facility and community_id = v_comm for no key update;   -- a report on its way goes first
   update jc_places
      set status_at = case when status <> p_status then clock_timestamp() else status_at end,
          status = p_status,

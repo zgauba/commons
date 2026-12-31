@@ -372,14 +372,15 @@ begin
     raise exception 'FAIL CP12b open: %', v; end if;
   k := k + 4;
   -- CP13 two homes' "Temporarily closed" on an Open place → Closed for now at once, and into Places to Check.
-  -- The first is made 30 minutes old: after the flip both closed reports count, and the hour-old "open" no longer does
+  -- The first is made 30 minutes old: after the flip both closed reports count, and neither "open" does: the hour-old one,
+  -- and the one given between the two (CMP-c: it is from before the change)
   if pg_temp.s71_rep(pu, 'temp_closed') <> 'counted' or pg_temp.s71_row(pu) ->> 'status' <> 'open' then
     raise exception 'FAIL CP13 first closed report'; end if;
   perform pg_temp.s71_pg(format($q$update jc_place_reports set created_at = now() - interval '30 minutes' where place_id = %L and home_id = %L$q$, pu, h3));
   perform pg_temp.s71_as(r4);
   if pg_temp.s71_rep(pu, 'temp_closed') <> 'closed' then raise exception 'FAIL CP13b second'; end if;
   v := pg_temp.s71_row(pu);
-  if v ->> 'status' <> 'closed_now' or (v ->> 'closed_count')::int <> 2 or (v ->> 'open_count')::int <> 1 then
+  if v ->> 'status' <> 'closed_now' or (v ->> 'closed_count')::int <> 2 or (v ->> 'open_count')::int <> 0 then
     raise exception 'FAIL CP13c: %', v; end if;
   perform pg_temp.s71_as(a1);
   if not exists (select 1 from jsonb_array_elements(jc_admin_places_list() -> 'checks') x

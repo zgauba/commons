@@ -17,3 +17,10 @@ insert into public.jc_homes (community_id, village_key, home_type, number_raw) v
 insert into public.jc_places (community_id, grp, kind, name_en, status) values ('testvilleu', 'parks', 'park', 'Park (sample)', 'open');
 insert into public.jc_place_reports (place_id, community_id, home_id, kind)
   select p.id, 'testvilleu', h.id, 'open' from public.jc_places p, public.jc_homes h where p.community_id = 'testvilleu' and h.community_id = 'testvilleu';
+-- a home that had answered more than once about a second place (the 30-day limit was per place): day = how long ago
+insert into public.jc_places (community_id, grp, kind, name_en, status, status_at) values ('testvilleu', 'parks', 'park', 'Twice (sample)', 'closed_now', now() - interval '170 days');
+insert into public.jc_place_reports (place_id, community_id, home_id, kind, note, to_check, created_at)
+  select p.id, 'testvilleu', h.id, x.kind, x.note, x.to_check, now() - x.day * interval '1 day' from public.jc_places p, public.jc_homes h,
+    (values ('never', null, true, 160), ('temp_closed', null, true, 120), ('open', null, false, 80), ('open', null, false, 40),
+            ('details', 'old (sample)', true, 100), ('details', 'new (sample)', true, 60)) x(kind, note, to_check, day)
+   where p.community_id = 'testvilleu' and p.name_en = 'Twice (sample)' and h.community_id = 'testvilleu';

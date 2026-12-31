@@ -1,8 +1,8 @@
 -- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost.
--- Undo of 20270102100000_cmp_c1_reports.sql: the seven functions as they were before it; its four helpers and two functions go.
+-- Undo of 20270102100000_cmp_c1_reports.sql: the seven functions as they were before it; its five helpers and two functions go.
 -- Undo the app's pull request (CMP-c2) first: it calls jc_court_report.
--- DELETES ROWS: what residents said about courts, courts' statuses, "Not open yet" reports and replaced reports. Places and
--- their statuses stay as they are now. The 30-day limit per place is back.
+-- DELETES ROWS: what residents said about courts, courts' statuses, "Not open yet" reports and replaced reports. Notes and older answers that the migration
+-- retired do not come back. Places and their statuses stay as they are now. The 30-day limit per place is back.
 -- Afterwards: delete from supabase_migrations.schema_migrations where version = '20270102100000';
 
 set local lock_timeout = '5s';
@@ -244,6 +244,7 @@ end;
 $$;
 
 drop function public.jc_place_report_any(uuid, uuid, text, text, double precision, double precision);
+drop function public.jc_place_votes(uuid, timestamptz);
 drop function public.jc_court_row(uuid, text);
 drop function public.jc_places_shown(text);
 drop function public.jc_place_courts(text);
