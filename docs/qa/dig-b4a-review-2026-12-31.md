@@ -109,6 +109,15 @@ Found nothing: who can start the functions, where the key goes, sending by accid
 |---|---|---|
 | L1, low | `digest_resume()` doesn't clear `refused_why`. If the hold is lifted and set again by hand before any start has taken work, the next work can wait up to an hour, once. The earlier K17 case for this was taken out | **Left, as the reviewer says.** `select jc_private.digest_check_now();` calls at once |
 
+## Second look, code, `79081779..2c3e6b17`
+**APPROVE. 0 critical, 0 high, 0 medium, 1 low.** `tests/email/` 70 of 70, `tests/push/` 26 of 26. The three faults the reviewer planted the first time are now all caught.
+
+| # | Finding | What became of it |
+|---|---|---|
+| Low | If an unsubscribe can't be passed on for one contact (`jc_digest_unsubscribed` fails for just that one, `contacts.ts` lines 78 and 82), the deletions stop there. That contact stays first in the queue and blocks those behind it. Proposed: count it as failed, don't delete it, go on with the next | **Left for b4b** (coordinator's decision), written into the go-live file's list. Until then there are no readers, and the alarms after 3 days would report it |
+
+`CODE-REVIEW: critical=0 high=0 head=2c3e6b17bd24d5d3f020731960c4b3e304ca68d7`
+
 ## On top of SMF
 SMF (`20261231120000`) went live on 2026-12-31 before this migration, whose number is lower. Checked, so the number stays:
 - **Applying:** `build_apply.sh` sends one named file and adds its own row to the history; it asks for no order. A rehearsal applies the file under test last, which is the order live will have. `compare_live.sh --without` leaves out one file by name.
