@@ -137,3 +137,30 @@ Known and accepted: a Community admin without Bookings rights can move a court's
 - The five tests above pass. WebKit and Chromium's shard 2: green.
 - **Chromium's shard 1, first try:** cut off by its 20-minute limit after a 7-minute browser download; 1,347 of 1,464 passed, none failed. Only that part was run again, on the same code.
 - **Second try:** 1,463 passed, 1 failed: `email-page.spec.js`, "no connection, an error or no answer in 15 seconds" (en). Not touched by this change; it passed in the run before. **Cause:** the test's clock keeps running in real time, and it looked at the button 100 ms before the 15-second limit, so a slow machine got there late. **Fixed:** the clock is stopped before that press. **Proof:** with a 400 ms delay put in on purpose, the old test fails and the new one passes, English and Arabic, Chromium and WebKit.
+
+## GitHub's third full run (`6a4950f4`)
+All green: Chromium 1,464 + 1,463 passed; WebKit 709 + 709 + 708 + 708 passed; none failed.
+
+## Evaluator
+Round 1 (final), 2026-12-31, HEAD `6a4950f4`, contract `9d9a4d5f`. PASS 17 · FAIL 0 · DEFERRED 1 (row 19, after the merge) · HUMAN 1 (row 12) → NOT READY.
+
+| # | Verdict | Evidence, shortened |
+|---|---|---|
+| 1, 2, 4, 5, 6, 7, 9, 10, 18 | PASS | The named tests in its own run: 514 passed, 0 failed |
+| 3 | PASS | Residents see the month of the date checked, live before this branch; Zeeshan was told before "Pictures yes" |
+| 8 | PASS | The Arabic import screen has no test of its own: read in the code (same string) and seen on d-07 |
+| 11 | PASS | Its own second run, 18 passed; the same tests in CI, both engines |
+| 12 | HUMAN | He was sent 7 of the 14 sheets. Not sent: d-02, d-03 (All, No Pin, beside Events) and d-10 (Show Homes off). Two import fold labels changed after his yes |
+| 13 | PASS | 0 critical, 0 high; later fixes re-read by the code reviewer, not the security reviewer |
+| 14 | PASS | `e2e` and `e2e-webkit` green, every shard |
+| 15 | PASS | Nothing under help or legal; the `?` is covered by `hlf-help` in CI |
+| 16 | PASS | The diff compared with all 84 names of the private list: no match; `secret-scan` green |
+| 17 | PASS | `community.spec.js` 66 passed, its diff only adds lines |
+| 19 | DEFERRED | Needs the merged, live site |
+
+Contract: only Pass/Fail cells changed since `c1affb29`. No test weakened. No flakes, re-agreed rows or disputes.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=6a4950f46fa547daa6b3fee20915e51ebe0cfa7d contract=9d9a4d5f
+CODE-REVIEW: critical=0 high=0 head=6a4950f46fa547daa6b3fee20915e51ebe0cfa7d
