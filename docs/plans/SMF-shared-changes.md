@@ -1,5 +1,11 @@
 # SMF: shared changes (lane rule: `docs/plans/PARALLEL-lanes.md`)
-Status: written up 2026-12-31, nothing applied. Contract: `docs/plans/SMF-contract.md`. The code here is a sketch: the build writes and tests the final lines. Line numbers are `main` at e5a1bc34.
+Status: written up 2026-12-31. **The two protected files (`api.js`, `strings.js`) are applied in a commit of their own, `717f7f0e`, on `fix/smf-small-fixes`, for Zeeshan to review in the pull request.** `design.md` is applied with them; the `architecture.md` lines and the ROADMAP ticks are not.
+
+Two things differ from the table below, both narrower:
+- The community handed over by the app counts **only on Help pages**, not for the whole tab. Otherwise someone who goes on from Help to sign in in Safari could be kept on the wrong community.
+- Both files still work if an older `theme.js` is loaded beside them (`window.jcFromApp ?`).
+
+As first written: Contract: `docs/plans/SMF-contract.md`. The code here is a sketch: the build writes and tests the final lines. Line numbers are `main` at e5a1bc34.
 
 ## With pull request 2 (app), item H
 | File | Before | After | Proof |
