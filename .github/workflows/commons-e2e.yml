@@ -2,7 +2,7 @@
 # touches commons/ or the tests. Never touches the live backend (all RPC + Auth
 # calls are stubbed; the real-backend smoke test stays manual — it needs a code).
 #
-# ci-shard (2026-11-25): each lane is split into parallel shards (Chromium 2, WebKit 4) so a run takes
+# ci-shard (2026-11-25): each lane is split into parallel shards (since 2026-12-31 Chromium 4, WebKit 6; 2 and 4 before) so a run takes
 # ~5 min instead of ~13. One summary job per lane keeps the check names `e2e` and `e2e-webkit`
 # (merge-check looks for them by name) and is green only when every shard of its lane passed.
 # WebKit is no longer continue-on-error: a WebKit failure shows red (Zeeshan, 2026-11-25).
@@ -17,7 +17,7 @@
 #    runner must never run a public repo's pull requests). Unset = GitHub's runner, as before.
 #      E2E_CHROMIUM_RUNNER / E2E_WEBKIT_RUNNER   runner label, e.g. commons-mini
 #      E2E_CHROMIUM_SHARDS / E2E_WEBKIT_SHARDS   JSON list, e.g. [1] for one job on a single machine
-#        (merge-check asks for "e2e shard 1" and "e2e shard 2": change the Chromium list only together with
+#        (merge-check asks for "e2e shard 1" to "e2e shard 4": change the Chromium list only together with
 #        required_checks_when in .claude/auto-merge.json)
 #      E2E_CHROMIUM_WORKERS / E2E_WEBKIT_WORKERS Playwright workers, e.g. 2
 #    Back to GitHub's runners in one command: gh variable delete E2E_WEBKIT_RUNNER -R zgauba/commons
@@ -115,12 +115,13 @@ jobs:
     needs: changes
     # inheriting → seconds on the cheap runner; else the lane's runner (a variable, only while the repo is private)
     runs-on: ${{ needs.changes.outputs.inherit == 'true' && 'ubuntu-slim' || (github.event.repository.private && vars.E2E_CHROMIUM_RUNNER) || 'ubuntu-latest' }}
-    # a shard's tests take 8 to 17 min depending on the runner (16.9 on 2026-12-31)
+    # with 2 shards the slower one took up to 18 min; on 2026-12-31 a 7-minute browser download cut one off at 1,347 of
+    # 1,464 tests, none failed: 4 shards since
     timeout-minutes: 20
     strategy:
       fail-fast: false  # let every shard finish, so a red run shows all its failures
       matrix:
-        shard: ${{ fromJSON((github.event.repository.private && vars.E2E_CHROMIUM_SHARDS) || '[1, 2]') }}
+        shard: ${{ fromJSON((github.event.repository.private && vars.E2E_CHROMIUM_SHARDS) || '[1, 2, 3, 4]') }}
     defaults:
       run:
         working-directory: tests/e2e
@@ -140,9 +141,19 @@ jobs:
       - name: Install Playwright (pinned in package-lock.json)
         if: needs.changes.outputs.inherit != 'true'
         run: npm ci
+      # the Ubuntu packages main saved (e2e-packages.yml): apt then downloads only what is missing. No copy → as before
+      - if: needs.changes.outputs.inherit != 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/apt-debs
+          key: e2e-debs-chromium-
+          restore-keys: e2e-debs-chromium-
       - name: Install Chromium
         if: needs.changes.outputs.inherit != 'true'
-        run: npx playwright install --with-deps chromium
+        run: |
+          sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || echo "no saved packages: downloading them"
+          npx playwright install --with-deps chromium
       - name: Run this shard (Chromium project)
         if: needs.changes.outputs.inherit != 'true'
         env:
@@ -179,12 +190,12 @@ jobs:
     # inheriting → seconds on the cheap runner; else the lane's runner (a variable, only while the repo is private)
     runs-on: ${{ needs.changes.outputs.inherit == 'true' && 'ubuntu-slim' || (github.event.repository.private && vars.E2E_WEBKIT_RUNNER) || 'ubuntu-latest' }}
     # with 3 shards the slowest took 19.3 min and was cut off twice at 20 min (2026-12-30): 4 shards since. They take up to
-    # 17.5 min; on 2026-12-31 a 4-minute browser download cut one off at 663 of 697 tests, none failed: 30 min since
+    # 17.5 min; on 2026-12-31 a 4-minute browser download cut one off at 663 of 697 tests, none failed: 30 min since, and 6 shards
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON((github.event.repository.private && vars.E2E_WEBKIT_SHARDS) || '[1, 2, 3, 4]') }}
+        shard: ${{ fromJSON((github.event.repository.private && vars.E2E_WEBKIT_SHARDS) || '[1, 2, 3, 4, 5, 6]') }}
     defaults:
       run:
         working-directory: tests/e2e
@@ -204,9 +215,19 @@ jobs:
       - name: Install Playwright (pinned in package-lock.json)
         if: needs.changes.outputs.inherit != 'true'
         run: npm ci
+      # the Ubuntu packages main saved (e2e-packages.yml): apt then downloads only what is missing. No copy → as before
+      - if: needs.changes.outputs.inherit != 'true'
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/apt-debs
+          key: e2e-debs-webkit-
+          restore-keys: e2e-debs-webkit-
       - name: Install WebKit
         if: needs.changes.outputs.inherit != 'true'
-        run: npx playwright install --with-deps webkit
+        run: |
+          sudo cp ~/apt-debs/*.deb /var/cache/apt/archives/ 2>/dev/null || echo "no saved packages: downloading them"
+          npx playwright install --with-deps webkit
       - name: Run this shard (WebKit project)
         if: needs.changes.outputs.inherit != 'true'
         env:
