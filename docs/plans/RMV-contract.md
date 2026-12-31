@@ -1,5 +1,5 @@
 # RMV — contract: Remove takes someone out of Commons
-Status: 2026-12-31. Intent check passed. Database part built and reviewed (`feat/rmv-db`), not live. App part built on `feat/rmv-wfa-app` together with WFA's (`docs/qa/rmv-wfa-app-review-2026-12-31.md`), not reviewed, pushed or merged. Goes live after SMF's database part. Reserved: migration `20261231130000`, SQL slice `s95`. Replaces rows 20 to 24 of `SMF-contract.md`; the cause and the count of functions are there, under "B".
+Status: 2026-12-31. Intent check passed. The database part and the app part are built, rehearsed and reviewed (0 critical, 0 high), on `feat/rmv-wfa-app`, one pull request with WFA's. Nothing is live, pushed or merged. The independent check's first round is answered in `docs/qa/rmv-wfa-app-review-2026-12-31.md`; its second round is open. Goes live after SMF's database part. Reserved: migration `20261231130000`, SQL slice `s95`. Replaces rows 20 to 24 of `SMF-contract.md`; the cause and the count of functions are there, under "B".
 
 ## Zeeshan's words
 - 2026-12-31, asked "Should Remove in Organizer Tools → Households also take someone out of Commons?", with: they'd need the residents' code to come back, also if they only moved within Jubail; someone who still knows the code could rejoin; leaving a home by themselves stays as it is; its own pull request. **Answer: "Yes".**
@@ -82,7 +82,7 @@ Every way in the code today, also when the function is called directly and not t
 **What the removed person sees:** the next time they open Commons, the existing Join Your Community screen, with their email and Sign out. New on it: a quiet link, "Delete my account", under Sign out. Only a tap on it opens the red box: this is also a new resident's first screen. It doesn't say they were removed: nothing in the data tells that from someone who never finished joining.
 
 ## Done when
-### Database (its own pull request)
+### Database (in one pull request with the app part, see "Re-agreed")
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
 | 1 | Someone an admin removed can read and write nothing a member can: every function a signed-in person may call answers `NOT_MEMBER`, and a pet's or cat's photo isn't served | `s95`: loop over the signed-in list in `00_grants`, with an explicit list of the exceptions and why, so a new function is covered by itself; the photo rule. Twelve exceptions: deleting their account, joining again, what signed-out visitors get too, three retired functions, and one only for the person who runs Commons | Pass (rehearsal, 2026-12-31) |
@@ -95,7 +95,7 @@ Every way in the code today, also when the function is called directly and not t
 | 4d | Functions written later that **delete** a membership, home, role or station row are covered too. A role ended by an update isn't caught | `s95`: the six tables have the trigger, switched on. Any table named like a list of people (`…_accounts`, `_admins`, `_grants`, `_members`, `_people`, `_owners`) that isn't on the list fails, `jc_cat_station_people` named as the exception; and any function that deletes from that one must call the shared check | Pass (rehearsal, 2026-12-31) |
 | 5 | Nobody else changes: someone who leaves a home by themselves, hasn't claimed one yet, or an organizer without a home. Other people in the home keep everything | `s95`; the whole suite | Pass (rehearsal, 2026-12-31) |
 | 6 | Same names, parameters and permissions. These tests expected a removed person to stay a member and change: `s18` MA13a and MA13b, `s19` UA10b, `s83` P27 and what follows it, `s85` D73 | The whole suite; each change listed in the review | Pass (rehearsal, 2026-12-31) |
-| 7 | Rehearsed; the undo gives back today's functions; no stored row changes when it is applied. Database, security and code review with 0 critical and 0 high | `rehearse.sh`; undo with a removed person in place; reviews saved |  Rehearsed, undone and compared. Reviews: open |
+| 7 | Rehearsed; the undo gives back today's functions; no stored row changes when it is applied. Database, security and code review with 0 critical and 0 high | `rehearse.sh`; undo with a removed person in place; reviews saved | Pass (2026-12-31): rehearsed, undone and compared; database, security and code review 0 critical, 0 high (`docs/qa/rmv-db-review-2026-12-31.md`) |
 | 8 | **Order.** The database change is applied only once Zeeshan has accepted the pictures (row 9) and the app pull request is green and ready to merge; the merge follows straight after. Until then Organizer Tools says "They keep their account and can join a home again", which would be untrue | The review records both times: the apply, and the app pull request's merge; and that row 9 and the green run came before | |
 | 8b | Live, at the apply: compared before and after, history row there. Members without a home counted just before (0 on 2026-12-31, 02:13 UTC). `jc_platform_owners` has Zeeshan's own account in it: without that row the protection covers nobody. **If that row is missing, the apply stops. If the count of members without a home isn't 0, it stops too,** until it's known whether those people left or were removed, and Zeeshan is told | `compare_live.sh`, read-only count; in the review | |
 
@@ -120,6 +120,21 @@ Locally the affected specs run once, no repeats and no extra sweeps; the full su
 - `jc_account_delete` asks for membership first today and would refuse a removed person. It gets a new body that also works without one. Same name and parameters.
 - The person's own old Cats entries keep their name until the sign-in is deleted, as records.
 - Remove closes the person's open and expired listings itself, in the same way as the nightly clean-up; photos and loans of a closed listing are the clean-up's work, as today.
+
+## Re-agreed
+Rows changed since this file's first commit. "Self" is the build lane; nobody else was asked, except where it says so.
+
+Re-agreed 2026-12-31 (self): #4: the Check cell now says why the last community admin can't be removed: whoever removes is an admin who stays, and Step Down refuses. Only wording was added, because the database gives no separate refusal for it. Same meaning.
+
+Re-agreed 2026-12-31 (self): #8b: the Check cell also asks for Zeeshan's own row in `jc_platform_owners`, and the apply stops without it, because the protection would then cover nobody. Tighter.
+
+Re-agreed 2026-12-31 (self; Zeeshan accepted the pictures that show it, "Yes", quoted at the top): #11: the box opens from a quiet link, "Delete my account", instead of always being there, because this is also a new resident's first screen. The question, the typed word and the sign-out are the same.
+
+Re-agreed 2026-12-31 (self): #1: the Check cell is unchanged; the Proof cell now also counts the exceptions, twelve, and says what they are. Same proof.
+
+Added 2026-12-31: #10b, asked for by Zeeshan (quoted at the top), and #10c, the same gap on the join screen (self).
+
+Re-agreed 2026-12-31 (coordinator's decision, not put to Zeeshan): the database part no longer has a pull request of its own. It shares one with the app part, with WFA's two parts and with SMF's database part, which this one is built on, so that the database change and the screens that describe it go live together, with one full GitHub run. Zeeshan's "Yes" at the top was to a question that said "its own pull request". The order in row 8 stays. No Check or Proof cell changes.
 
 ## Premortem
 | What could go wrong | Answer |

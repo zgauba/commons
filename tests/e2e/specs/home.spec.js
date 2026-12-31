@@ -583,7 +583,27 @@ test("delete account needs DELETE typed; then signs out to the public landing", 
   expect(calls.some((c) => c.name === "logout")).toBe(true);
 });
 
-// All tabs share one session: a delete can't be undone, so it is only ever for the person this page was opened for
+// a second tab of the same browser, where somebody signs in (all tabs share one session)
+const A_ID = "00000000-0000-4000-8000-000000000001", B_ID = "00000000-0000-4000-8000-000000000002";
+const asB = (me) => Object.assign({}, me, { account: Object.assign({}, me.account, { email: "b@example.com" }) });
+async function signInInAnotherTab(page, rpc, email, id) {
+  const tab = await page.context().newPage();
+  await stubBackend(tab, { rpc, auth: { password: () => {
+    const s = session(email);
+    return ok(Object.assign(s, { user: Object.assign(s.user, { id }) }));
+  } } });
+  await tab.goto("account/");
+  expect(await tab.evaluate(async (e) => (await jcDb.auth.signInWithPassword({ email: e, password: "their-own-pw" })).error, email)).toBeNull();
+}
+// nothing is deleted, and the page opens again
+async function deleteSendsNothing(page, calls) {
+  await page.evaluate(() => { window.before = true; });
+  await page.locator("#delete").click();
+  await page.waitForFunction(() => !window.before);   // another page, or this one opened again
+  expect(calls.filter((c) => c.name === "jc_account_delete" || c.name === "logout")).toEqual([]);
+}
+
+// a delete can't be undone, so it is only ever for the person this page was opened for
 test("delete account, and someone else signed in in another tab: nothing is deleted, the page opens again for them", async ({ page }) => {
   const hb = homeBackend(MEMBER);
   const { calls } = await stubBackend(page, { rpc: hb.rpc });
@@ -591,20 +611,43 @@ test("delete account, and someone else signed in in another tab: nothing is dele
   await page.goto("home/?tab=account");
   await expect(page.locator(".who b")).toHaveText("a@example.com");
   await page.locator("#delConfirm").fill("DELETE");
-  const tab = await page.context().newPage(), id = "00000000-0000-4000-8000-000000000002";
-  await stubBackend(tab, { rpc: hb.rpc, auth: { password: () => {
-    const s = session("b@example.com");
-    return ok(Object.assign(s, { user: Object.assign(s.user, { id }) }));
-  } } });
-  await tab.goto("account/");
-  expect(await tab.evaluate(async () => (await jcDb.auth.signInWithPassword({ email: "b@example.com", password: "their-own-pw" })).error)).toBeNull();
-  hb.st.me = Object.assign({}, MEMBER, { account: Object.assign({}, MEMBER.account, { email: "b@example.com" }) });
-  await page.evaluate(() => { window.before = true; });
-  await page.locator("#delete").click();
-  await page.waitForFunction(() => !window.before);   // another page, or this one opened again
-  expect(calls.filter((c) => c.name === "jc_account_delete" || c.name === "logout")).toEqual([]);
+  await signInInAnotherTab(page, hb.rpc, "b@example.com", B_ID);
+  hb.st.me = asB(MEMBER);
+  await deleteSendsNothing(page, calls);
   await expect(page.locator(".who b")).toHaveText("b@example.com");
 });
+
+// the page asked again while B was signed in, and shows B; then A signs in again elsewhere: Delete under B's name must not reach A
+for (const [how, start] of [["the waiting card, back in front", MEMBER_NO_HOME], ["claiming a home", MEMBER_NO_HOME], ["saving the name", MEMBER]])
+  test(`delete account, on a page that became someone else's (${how}): nothing is deleted`, async ({ page }) => {
+    const hb = homeBackend(start), card = how.startsWith("the waiting");
+    hb.rpc.jc_home_waiting = () => ok(card ? [{ village: "ain-al-maha", type: "villa", building: null, number: "14" }] : []);
+    hb.rpc.jc_home_claim_v2 = () => raise("ALREADY_HAS_HOME");
+    const { calls } = await stubBackend(page, { rpc: hb.rpc });
+    await signIn(page, start === MEMBER ? undefined : /\/commons\/home\/$/);
+    await page.goto(start === MEMBER ? "home/?tab=account" : "home/");
+    if (card) await expect(page.locator("[data-waiting]")).toHaveCount(1);
+    else if (start === MEMBER) await page.locator("#dname").fill("Sam");
+    else {
+      await page.locator('[data-village="ain-al-maha"]').click();
+      await page.locator('[data-type="villa"]').click();
+      await page.locator("#number").fill("99");
+      await page.locator("#cnsHome").check();
+    }
+    await signInInAnotherTab(page, hb.rpc, "b@example.com", B_ID);
+    hb.st.me = asB(MEMBER);
+    if (card) await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    else await page.locator(start === MEMBER ? "#saveName" : "#go").click();
+    if (start !== MEMBER) {
+      await expect(page.locator(".homehead b")).toHaveText("Villa 12");
+      await page.locator("#mh-account").click();
+    }
+    await expect(page.locator(".who b")).toHaveText("b@example.com");
+    await signInInAnotherTab(page, hb.rpc, "a@example.com", A_ID);
+    hb.st.me = start;
+    await page.locator("#delConfirm").fill("DELETE");
+    await deleteSendsNothing(page, calls);
+  });
 
 // LAD: the server answers LAST_ADMIN to the ordinary word; only the second word deletes
 function lastAdminBackend() {

@@ -86,3 +86,17 @@ Not run: WebKit (needs a commit; GitHub runs it on the pull request), the other 
 | Security, the wrong-account finding | PASS; closed on the join screen and in My Home | 0 | 0 | 0 | 0 |
 
 Both by reading; neither ran a test. For an invitee the pin step after a late approval has no test of its own: breaking it would only mislabel the step counter.
+
+## Independent check, first round, at `86f93380` (2026-12-31)
+One real bug, one gap in a test, and paperwork in the contracts.
+
+| Point | What was done |
+|---|---|
+| **My Home could still delete the wrong account.** The person it was opened for was noted once, but a later answer could turn the page into somebody else's. Reproduced: A's waiting card is open; B signs in in another tab; A's page comes to the front and becomes B's; A signs in again elsewhere; Delete under B's name deleted A | **Fixed: one page stays one person's.** Every new answer about "me" goes through one function, `setMe`. If the answer is about somebody else (another email), the page opens again for them instead of being redrawn. That covers all eight places that took over an answer: the waiting card, a late approval (two), an accepted invite, claiming or editing a home, the pin, the name, leaving a home, and the bottom bar's settings |
+| The join screen, looked at for the same | No change needed: each time it is drawn it notes again whom it is drawn for, and that has to fit the email it shows |
+| `s95` couldn't see Remove hitting a housemate's things | **Fixed:** `rmv-db-review-2026-12-31.md` |
+| Contracts: changed rows without a "Re-agreed" line, old status lines, the shared pull request | **Written down** in both contracts |
+
+**On `86f93380`** the new test fails in all three of its cases (the waiting card, claiming a home, saving the name): `jc_account_delete` and the sign-out were sent. **Now:** `home.spec.js` once, 60 passed, 0 failed (Chromium, 2 workers); `.claude/verify.sh` green. `account.js` didn't change, so `account.spec.js` wasn't run again.
+
+**Known and accepted:** the other buttons on a page left open (Save, Leave This Home, Claim) still act for whoever is signed in at that moment, as on every page of the app. The page then opens again for that person.

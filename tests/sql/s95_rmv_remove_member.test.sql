@@ -144,6 +144,10 @@ begin
     insert into jc_activity_days (user_id, community_id, day) values (u, 'testville95', current_date);
     perform pg_temp.s95_do(u, 'select public.jc_invite_create()');
   end loop;
+  -- m1, who lives with rm: an open and an expired listing, and an unanswered request to borrow, for R04b
+  perform pg_temp.s95_put(m1, 'sale', 'Open21', 'open'), pg_temp.s95_put(m1, 'sale', 'Expired21', 'expired');
+  insert into jc_market_loans (id, listing_id, community_id, borrower, borrower_home, state)
+  values (gen_random_uuid(), pg_temp.s95_put(nb, 'borrow', 'Tent21', 'open'), 'testville95', m1, h[1], 'requested');
   insert into jc_cats (community_id, num, name) values ('testville95', 1, 'Caramel') returning id into cat;
   insert into jc_pet_photos (path, community_id, cat_id, state) values ('testville95/cat.jpg', 'testville95', cat, 'current');
   delete from jc_push_queue where community_id like 'testville95%';
@@ -154,7 +158,7 @@ begin
   v := pg_temp.s95_do(rm, 'select jc_private.pet_photo_can_read(''testville95/dog20.jpg'') || '' '' || jc_private.pet_photo_can_read(''testville95/cat.jpg'') || '' '' || jc_private.pet_photo_can_read(''testville95/stray20.jpg'') || '' '' || jc_private.pet_photo_can_write(''testville95/new20.jpg'')');
   if v is distinct from 'true true true true' then raise exception 'FAIL R00 photos before: %', v; end if;
   v := pg_temp.s95_board(nb);
-  if v is distinct from 'Drill20 Drill22 Lends20 Lends22 Open20 Open22 Tent20 Tent22' then raise exception 'FAIL R01 the board before: %', v; end if;
+  if v is distinct from 'Drill20 Drill22 Lends20 Lends22 Open20 Open21 Open22 Tent20 Tent21 Tent22' then raise exception 'FAIL R01 the board before: %', v; end if;
   k := k + 1;
 
   -- ---------- row 4: refused as before, and nothing changed ----------
@@ -222,7 +226,7 @@ begin
     update jc_market_loans set state = 'active', returned_at = null where listing_id = w and borrower = u;
     k := k + 9;
   end loop;
-  if pg_temp.s95_board(nb) is distinct from 'Drill20 Drill22 Tent20 Tent22' then raise exception 'FAIL R13 the board after: %', pg_temp.s95_board(nb); end if;
+  if pg_temp.s95_board(nb) is distinct from 'Drill20 Drill22 Open21 Tent20 Tent21 Tent22' then raise exception 'FAIL R13 the board after: %', pg_temp.s95_board(nb); end if;
   perform jc_push_claim(100);
   if (select array_agg(distinct error) from jc_push_queue where user_id in (rm, so)) is distinct from array['not_member'] then
     raise exception 'FAIL R14 a notification already waiting: %', (select array_agg(error) from jc_push_queue where user_id in (rm, so)); end if;
@@ -332,7 +336,7 @@ begin
     if pg_temp.s95_do(u, 'select public.jc_digest_get() ->> ''state''') is distinct from 'off' then raise exception 'FAIL R35 % digest: %', b, pg_temp.s95_do(u, 'select public.jc_digest_get()'); end if;
     v := pg_temp.s95_do(u, format('select public.jc_home_claim_v2(''north'', ''villa'', null, %L) -> ''home'' ->> ''number''', case when u = so then '2' else '9' end));
     if v is distinct from (case when u = so then '2' else '9' end) then raise exception 'FAIL R36 % claims a home: %', b, v; end if;
-    if pg_temp.s95_board(nb) is distinct from 'Drill20 Drill22 Tent20 Tent22' then raise exception 'FAIL R37 % is back, and so are old listings: %', b, pg_temp.s95_board(nb); end if;
+    if pg_temp.s95_board(nb) is distinct from 'Drill20 Drill22 Open21 Tent20 Tent21 Tent22' then raise exception 'FAIL R37 % is back, and so are old listings: %', b, pg_temp.s95_board(nb); end if;
     select string_agg((x ->> 'title') || ':' || (x ->> 'state'), ' ' order by x ->> 'title') into v from jsonb_array_elements(pg_temp.s95_do(u, 'select public.jc_market_list(''sell'', true)')::jsonb) x;
     if v is distinct from format('Expired%s:closed Lends%s:closed Open%s:closed', b, b, b) then raise exception 'FAIL R38 % own list: %', b, v; end if;
     for r in select id, title from jc_market_listings where poster = u loop

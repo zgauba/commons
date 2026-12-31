@@ -1,5 +1,5 @@
 # WFA — contract: My Home says you're waiting for approval
-Status: agreed, 2026-12-31. **Zeeshan has accepted all nine pictures (2026-12-31); see row 5.** The database part is built and rehearsed, not live. The app part is built on `feat/rmv-wfa-app` together with RMV's (`docs/qa/rmv-wfa-app-review-2026-12-31.md`), not reviewed, pushed or merged. Reserved: migration `20261231140000`, SQL slice `s96`.
+Status: agreed, 2026-12-31. **Zeeshan has accepted all nine pictures (2026-12-31); see row 5.** The database part and the app part are built, rehearsed and reviewed (0 critical, 0 high), on `feat/rmv-wfa-app`, one pull request with RMV's. Nothing is live, pushed or merged. The independent check's first round is answered in `docs/qa/rmv-wfa-app-review-2026-12-31.md`; its second round is open. Reserved: migration `20261231140000`, SQL slice `s96`.
 
 ## Zeeshan's words
 - 2026-12-31, asked "Should My Home keep showing someone that they're waiting for approval?" (a small feature of its own, picture first). **Answer: "Yes".**
@@ -32,12 +32,12 @@ The pictures sent are accepted as drawn (row 5). They were made from the real pa
 "Was full when you asked", not "already has 4 members": someone may have moved out since, and the request still waits.
 
 ## Done when
-### Database (its own pull request)
+### Database (in one pull request with the app part, see "Re-agreed")
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
 | 1 | A new function, `jc_home_waiting()`, gives the signed-in person the homes they are waiting for: village, type, building and number. Nobody else's requests, no names, no link. Nothing for someone who has a home or never asked; `NOT_MEMBER` for someone who isn't a member | `s96`, through the app's role; `00_grants`: signed-in people only | Pass (rehearsal, 2026-12-31) |
 | 2 | It is empty as soon as the request ends: approved, declined, another home claimed, the home emptied | `s96`: the four ways | Pass (rehearsal, 2026-12-31) |
-| 3 | No existing function changes, so phones with an older page work as before. Rehearsed, undone; database and security review 0 critical, 0 high | `rehearse.sh`; reviews saved | Rehearsed, undone and compared. Reviews: open |
+| 3 | No existing function changes, so phones with an older page work as before. Rehearsed, undone; database and security review 0 critical, 0 high | `rehearse.sh`; reviews saved | Pass (2026-12-31): rehearsed, undone and compared; database and security review 0 critical, 0 high (`docs/qa/wfa-db-review-2026-12-31.md`) |
 | 4 | Live, before the merge: compared before and after, history row there | `compare_live.sh`; in the review | |
 
 ### App (one pull request together with RMV's app part)
@@ -59,6 +59,9 @@ Locally the affected specs run once, no repeats and no extra sweeps; the full su
 - No date on the card: the database keeps when the link was made, not when they asked.
 - Row 10 is a small extra: same file, same moment, and it was going to need a change of its own.
 - **Addition by the coordinator, 2026-12-31:** "The claim form gives the same wrong advice" in `ROADMAP.md`. It is row 10 itself, so nothing was added beyond it.
+
+## Re-agreed
+Re-agreed 2026-12-31 (coordinator's decision, not put to Zeeshan): the database part no longer has a pull request of its own. It shares one with the app part, with RMV's two parts, so that the database change and the screens that describe it go live together, with one full GitHub run. No Check or Proof cell changes.
 
 ## Premortem
 | What could go wrong | Answer |

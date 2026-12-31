@@ -55,6 +55,15 @@ function sessionUser(email){
     return s && (!email || s.user.email === email) ? s.user.id : null;
   });
 }
+/* One page stays one person's: every new answer about "me" goes through here. All tabs share one session, so an answer
+   can be about somebody who signed in in another tab since: then the page opens again for them instead of turning into
+   theirs, which would leave their name over a Delete checked against the first person. false = the page is on its way out */
+function setMe(m){
+  if (emailOf(m) !== emailOf(me())) { location.reload(); return false; }
+  state.me = m;
+  return true;
+}
+function emailOf(m){ return (m && m.account && m.account.email) || ""; }
 function homeTitle(){ return jcHomeLabel(home()); }
 function backTo(rel){ return encodeURIComponent(rel); }
 
@@ -183,7 +192,7 @@ var VIEWS = {
       var p = map.getCenter();
       busy("savePin", true);
       rpc("jc_home_pin_set", { p_lat: p.lat, p_lng: p.lng }).then(function(m){
-        state.me = m;
+        if (!setMe(m)) return;
         var after = function(){
           if (NEXT) { location.href = NEXT; return; }   /* back to the event's sign-up */
           show("myhome");   /* its label already says "On the map" — no second flash (H3) */
@@ -299,7 +308,8 @@ var VIEWS = {
       if (!el("dname").value.trim()) return showErr("NAME_MISSING");   /* SN-2: required (the server refuses it too) */
       busy("saveName", true);
       rpc("jc_display_name_set", { p_name: el("dname").value }).then(function(m2){
-        state.me = m2; show("myhome"); showOk(jcT("mh_saved"));
+        if (!setMe(m2)) return;
+        show("myhome"); showOk(jcT("mh_saved"));
       }, function(e){ busy("saveName", false); showErr(e.code); });
     });
     if (organizer) on("toAdmin", function(){ location.href = "../admin/"; });
@@ -318,7 +328,11 @@ var VIEWS = {
     on("leave", function(){
       if (!window.confirm(jcFmt("mh_leave_confirm", { h: homeTitle() }))) return;
       busy("leave", true);
-      rpc("jc_home_leave").then(function(m2){ state.me = m2; onboard.planned = false; return obPlan(null).then(function(){ show("claim"); }); },
+      rpc("jc_home_leave").then(function(m2){
+        if (!setMe(m2)) return;
+        onboard.planned = false;
+        return obPlan(null).then(function(){ show("claim"); });
+      },
                                 function(e){ busy("leave", false); showErr(e.code); });
     });
     /* both delete buttons wait together: a second word must never race the first */
@@ -501,7 +515,7 @@ function claimForm(editing){
         p_number: el("number").value
       });
     }).then(function(m){
-      state.me = m;
+      if (!setMe(m)) return;
       waiting = [];                       /* a home of their own ends their requests */
       show(editing ? "myhome" : "pin");
     }, function(e){
@@ -636,7 +650,8 @@ function saveShell(){
     next.shell = { v: 1, tabs: tabs, start: d.start, known: known, hdr: 1 };   /* hdr: Organizer is a choice in this save (nav.js HDR-c) */
     return rpc("jc_prefs_set", { p_prefs: next });
   }).then(function(m){
-    state.me = JC_ME = m;
+    if (!setMe(m)) return;
+    JC_ME = m;
     shellDraft = null;
     paint();                                  /* the bar, redrawn from what was saved */
     holdReload();
@@ -881,8 +896,8 @@ function acceptInvite(){
   });
 }
 
-function joined(me){
-  state.me = me;
+function joined(m){
+  if (!setMe(m)) return;
   waiting = [];
   var after = function(){
     mhTab = "household";
@@ -897,10 +912,11 @@ function joined(me){
    "leave it first" would be wrong. Read the account again and show the home, or the pin step when nobody has put it on
    the map yet; fail(code) when that can't be done. */
 function approvedMeanwhile(fail){
-  return rpc("jc_me_get").then(function(me){
-    if (!me || !me.home) return fail("UNKNOWN");
-    if (me.home.pin_set_at) return joined(me);
-    state.me = me; waiting = [];
+  return rpc("jc_me_get").then(function(m){
+    if (!m || !m.home) return fail("UNKNOWN");
+    if (m.home.pin_set_at) return joined(m);
+    if (!setMe(m)) return;
+    waiting = [];
     onboard.invite = false;   /* an invitee's three steps have no pin step */
     show("pin");
   }, function(e){ fail(e.code); });
@@ -980,6 +996,7 @@ function waitCheck(){
   Promise.all([rpc("jc_me_get"), readWaiting()]).then(function(r){
     waitChecking = false;
     if (current !== "waiting") return;
+    if (r[0] && !setMe(r[0])) return;   /* before the list: it may be somebody else's too */
     if (r[0] && r[0].home) return joined(r[0]);
     if (!r[1] || JSON.stringify(r[1]) === JSON.stringify(waiting)) return;
     waiting = r[1];

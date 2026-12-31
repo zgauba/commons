@@ -135,3 +135,16 @@ membership left there, new test:  FAIL R15 a new reminder for someone removed: 2
 membership left there, old test:  gets past R15, stops at R17
 ```
 **Rehearsed again, both migrations together:** `REHEARSAL PASS`, 9,414 checks in 95 files (one more: R15a). `MIN_CHECKS` is 9,414.
+
+## Independent check, first round, at `86f93380` (2026-12-31)
+**`s95` couldn't see Remove hitting a housemate's things:** the housemate in the test had no listings and no requests. **Fixed:** they now have an open listing, an expired one and an unanswered request to borrow, which R04b compares before and after. The migration didn't change.
+
+On throwaway copies where Remove goes too far:
+```
+                                          new test                                      old test
+Remove as built                           pass                                          pass
+also closes the housemate's listings      FAIL R04b somebody else changed: listings     passes
+also closes only their expired ones       FAIL R04b somebody else changed: listings     passes
+also withdraws the housemate's requests   FAIL R04b somebody else changed: loans        passes
+```
+Rehearsed again, both migrations together: `REHEARSAL PASS`, 9,414 checks in 95 files. The count is the same: more is compared, in the same checks.
