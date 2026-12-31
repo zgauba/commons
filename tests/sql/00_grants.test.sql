@@ -123,6 +123,11 @@ begin
       'jc_admin_places_still_open', 'jc_admin_community_homes_set'];
   end if;
   /* === end CMP === */
+  /* === CMP-c (report the status of a place or a court) additions === */
+  if to_regprocedure('public.jc_court_report(uuid, text, text, double precision, double precision)') is not null then
+    v_auth_expected := v_auth_expected || array['jc_court_report', 'jc_admin_court_status_set'];
+  end if;
+  /* === end CMP-c === */
   /* === FBR (feedback requests) additions === */
   v_auth_expected := v_auth_expected || array['jc_feedback_send_v2', 'jc_feedback_area_list', 'jc_feedback_area_done'];
   /* === end FBR === */

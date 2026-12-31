@@ -23,7 +23,7 @@ declare
   h1 uuid; h2 uuid; h3 uuid; h4 uuid; u uuid;
   k int := 0; n int; i int; m0 bigint; m1 bigint; v jsonb; w jsonb; e text; s text; f text; g text; seen timestamptz;
   pu uuid; pc uuid; pk uuid; pd uuid; po uuid; pb uuid; px uuid; pp uuid; pq uuid; p7 uuid; p5 uuid; pr uuid;
-  pdev uuid; pcom uuid; rep uuid; rows jsonb; today_plus30 text;
+  pdev uuid; pcom uuid; rep uuid; rows jsonb;
   pay text := '{"group": "parks", "kind": "playground", "name_en": "Small Play Area 2 (sample)", "lat": 24.531, "lng": 54.431, "status": "open", "ref": "S71-1"}';
 begin
   -- before CMP-a is applied live, a dry run of the live schema has nothing to test here (the CMP block in 00_grants
@@ -49,7 +49,6 @@ begin
   execute 'grant execute on function pg_temp.s71_as(uuid), pg_temp.s71_err(text), pg_temp.s71_pg(text),
            pg_temp.s71_row(uuid), pg_temp.s71_rep(uuid, text) to authenticated';
   execute 'grant execute on function pg_temp.s71_err(text) to anon';   -- the refusal must come from the function
-  today_plus30 := to_char(((now() + interval '30 days') at time zone 'Asia/Dubai')::date, 'YYYY-MM-DD');
 
   -- ---------- fixtures (as postgres) ----------
   insert into auth.users (id, email) values (a1, 'a1@s71.test'), (r1, 'r1@s71.test'), (r2, 'r2@s71.test'),
@@ -281,8 +280,8 @@ begin
   -- CP02 exactly the resident keys
   if exists (select 1 from jsonb_array_elements(v) x
               where (select array_agg(kk order by kk) from jsonb_object_keys(x) kk) is distinct from
-                    array['again_on', 'checked', 'closed_count', 'closed_last', 'group', 'id', 'kind', 'lat', 'lng', 'name_ar',
-                          'name_en', 'note_ar', 'note_en', 'open_count', 'open_last', 'status']) then
+                    array['again_on', 'checked', 'closed_count', 'closed_last', 'court', 'group', 'id', 'kind', 'lat', 'lng', 'name_ar',
+                          'name_en', 'note_ar', 'note_en', 'notopen_count', 'notopen_last', 'open_count', 'open_last', 'status']) then
     raise exception 'FAIL CP02 keys: %', v -> 0; end if;
   -- CP03 never source, evidence, ref, updated_by, a home or a person
   if v::text ~ '(S71-|Visited|site_visit|developer|operator)' or v::text like '%' || a1::text || '%'
@@ -323,7 +322,7 @@ begin
   -- CP27 the report row has no column for the person
   if (select array_agg(column_name::text order by column_name) from information_schema.columns
        where table_schema = 'public' and table_name = 'jc_place_reports')
-     is distinct from array['community_id', 'created_at', 'home_id', 'id', 'kind', 'lat', 'lng', 'note', 'place_id', 'to_check'] then
+     is distinct from array['community_id', 'created_at', 'home_id', 'id', 'kind', 'lat', 'lng', 'note', 'place_id', 'superseded', 'to_check'] then
     raise exception 'FAIL CP27 report columns'; end if;
   execute 'set local role authenticated';
   k := k + 2;
@@ -344,10 +343,10 @@ begin
   if pg_temp.s71_rep(pu, 'open') <> 'counted' or pg_temp.s71_row(pu) ->> 'status' <> 'unconfirmed'
      or (pg_temp.s71_row(pu) ->> 'open_count')::int <> 1 then
     raise exception 'FAIL CP10 one home: %', pg_temp.s71_row(pu); end if;
-  -- CP11 the same home again within 30 days: RATE_LIMITED with the date; again_on shows it
-  e := pg_temp.s71_err(format('select jc_place_report(%L, ''open'', null, null, null)', pu));
-  if e is distinct from 'RATE_LIMITED/' || today_plus30 or pg_temp.s71_row(pu) ->> 'again_on' <> today_plus30 then
-    raise exception 'FAIL CP11 again → % (%)', e, pg_temp.s71_row(pu); end if;
+  -- CP11 the same home again at once (CMP-c: no 30-day limit): taken, and still one home; again_on is always empty
+  if pg_temp.s71_rep(pu, 'open') <> 'counted' or pg_temp.s71_row(pu) ->> 'status' <> 'unconfirmed'
+     or (pg_temp.s71_row(pu) ->> 'open_count')::int <> 1 or pg_temp.s71_row(pu) -> 'again_on' <> 'null'::jsonb then
+    raise exception 'FAIL CP11 again: %', pg_temp.s71_row(pu); end if;
   k := k + 2;
   -- CP12 a second home's "open" makes it Open; counts with the latest date; another home's again_on is null.
   -- The first report is made an hour old first: the flip's status_at is that report's time, so both still count.
@@ -488,15 +487,13 @@ begin
   perform pg_temp.s71_as(r3);
   if pg_temp.s71_rep(pr, 'open') <> 'opened' then raise exception 'FAIL CP22b 179 days'; end if;
   k := k + 2;
-  -- CP23 the same home on the same place: RATE_LIMITED within 30 days, allowed again after 31
+  -- CP23 the same home on the same Open place, twice in a row and again after a month: taken each time (CMP-c)
   perform pg_temp.s71_as(r1);
-  if pg_temp.s71_rep(p5, 'open') <> 'checked'
-     or pg_temp.s71_err(format('select jc_place_report(%L, ''open'', null, null, null)', p5)) is distinct from 'RATE_LIMITED/' || today_plus30 then
-    raise exception 'FAIL CP23 within 30 days'; end if;
+  if pg_temp.s71_rep(p5, 'open') <> 'checked' or pg_temp.s71_rep(p5, 'open') <> 'checked' then
+    raise exception 'FAIL CP23 at once'; end if;
   perform pg_temp.s71_pg(format($q$update jc_place_reports set created_at = now() - interval '31 days' where place_id = %L and home_id = %L$q$, p5, h1));
-  if pg_temp.s71_row(p5) ->> 'again_on' is not null
-     or pg_temp.s71_err(format('select jc_place_report(%L, ''open'', null, null, null)', p5)) is not null then
-    raise exception 'FAIL CP23b after 30 days'; end if;
+  if pg_temp.s71_rep(p5, 'open') <> 'checked' or pg_temp.s71_row(p5) -> 'again_on' <> 'null'::jsonb then
+    raise exception 'FAIL CP23b after a month'; end if;
   k := k + 2;
   -- CP24 a member with no home: NO_HOME
   perform pg_temp.s71_as(rn);
