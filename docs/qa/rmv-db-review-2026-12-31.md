@@ -1,6 +1,6 @@
 # RMV database part: Remove takes someone out of Commons (2026-12-31)
 Contract: `docs/plans/RMV-contract.md`, rows 1 to 8b. Branch `feat/rmv-db`, on top of `fix/smf-join-db`. Tier: data and sign-in, full rigor.
-**Rehearsed only. Nothing is live, pushed or merged. Database, security and code review: not done yet.**
+**Rehearsed only. Nothing is live, pushed or merged.**
 
 ## What changes
 | Part | What |
@@ -14,7 +14,7 @@ Contract: `docs/plans/RMV-contract.md`, rows 1 to 8b. Branch `feat/rmv-db`, on t
 Names, parameters, answers and permissions stay as they are. None of DIG-b4's functions is touched, and nothing under `commons/` or `tests/e2e`.
 
 ## Rehearsal
-`REHEARSAL PASS`: 9,381 checks in 94 files, 51 seconds (9,046 before, plus 334 in `s95` and 1 in `s87`). `MIN_CHECKS` is raised to 9,381. **DIG-b4 raises the same number: whoever is integrated second counts again.** Two earlier runs failed: `s13` (below), and `s95` counting an error another test file had written on purpose; that check now looks only at rows written after it starts.
+`REHEARSAL PASS`: 9,384 checks in 94 files (9,048 with the final SMF, plus 335 in `s95` and 1 in `s87`). `MIN_CHECKS` is raised to 9,384. **DIG-b4 raises the same number: whoever is integrated second counts again.** Two earlier runs failed: `s13` (below), and `s95` counting an error another test file had written on purpose; that check now looks only at rows written after it starts.
 
 `s95` on today's functions fails, as it should: `R05 still there: account digest activity listing request to borrow`.
 
@@ -33,7 +33,7 @@ One run on a throwaway copy on the Mac mini, with a script outside the repo that
 ```
 today:                          FAIL R05 20: still there: account digest activity listing request to borrow
 anyone_may_call:                FAIL R84 who may call the check
-as_built:                       ALL_TESTS_PASSED (334 checks)
+as_built:                       ALL_TESTS_PASSED (334 checks; 335 since R85, whose three broken copies are under "Reviews")
 begun_photo_stays:              FAIL R22 20 and photo new20.jpg: false true
 borrow_request_stays:           FAIL R05 20: still there: request to borrow
 borrowed_item_ends_too:         FAIL R07 20: gone: loan
@@ -86,7 +86,7 @@ Remove and saving their name, both orders:          removed; the later saving ge
 ```
 
 ## Known and accepted
-- **One leftover is possible:** they use a link to a full home in the same instant as Remove. The request can then stay on Waiting for You. Approve fails and Decline ends it. From reading the code, not tried.
+- **Made in the very instant of Remove:** a request to join a full home is ended by a second look at the end of Remove, so the window left is almost nothing (corrected after the database review: such a request would have been hidden from the admins, not shown on Waiting for You, and back after joining again). A listing posted then closes in the nightly clean-up; a request to borrow runs out.
 - A removed person's row in `jc_cat_station_people` stays, as when only the role is taken away. It isn't shown and gives nothing: a role given later is newer than the row.
 - Creating the six triggers locks six tables for a moment. The apply is all or nothing with a 5-second limit: if it fails, nothing changed; run it again.
 - After an undo, `s95`, `s18`, `s19`, `s85` and the new case in `s87` fail until the test files go back too.
@@ -105,5 +105,20 @@ select (select count(*) from jc_accounts a where not exists (select 1 from jc_ho
 | `compare_live.sh` after, history row | | |
 | App pull request merged | | |
 
-## Reviews
-Open: database, security, code. Started by the coordinator.
+## Reviews of `bf68071e` (2026-12-31)
+| Review | Answer | Critical | High | Medium | Low |
+|---|---|---|---|---|---|
+| Database | READY | 0 | 0 | 0 | 2 |
+| Security | PASS; no way found round the protection of the person who runs Commons; the twelve exceptions each justified | 0 | 0 | 0 | 1 |
+
+| Point | What was done |
+|---|---|
+| Database L1: a request made in the same instant is hidden, can't be declined, and comes back after joining again; the note said otherwise | **Fixed:** the same update once more after the membership is deleted; the note is corrected |
+| Database L2: nothing tested the account lock or its place | **Test R85.** Rehearsed on three broken copies, each fails with `FAIL R85`: the lock taken out, the lock before the requests, the second look taken out |
+| Security L1: photo links already issued work until they run out | Accepted, in the contract's premortem |
+| Security note: unused invite links others sent them survive | Accepted, in the contract's premortem |
+| Security note: an admin who is removed shows in the organizer log by masked email, not by name | Accepted: the name goes with the membership |
+| Security note, not verified: an upload link made just before Remove may still take a file for about 2 hours | Accepted: the photo can't be attached or read, only a stray file is left |
+| Database note: a listing or a request to borrow made in the same instant | Accepted, above |
+
+Changed after the reviews: the second look, R85, `MIN_CHECKS`, and these notes. **The database reviewer's look at `ba0e95bd`: READY,** 0 critical, 0 high, 0 medium, 1 low (three sentences in the contract's premortem said slightly too much; corrected). A deadlock through the second look needs three actions in one instant and ends one call, which can be tried again: accepted.

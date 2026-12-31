@@ -101,6 +101,9 @@ begin
      where pending_photo_by = p_user;
     -- RMV: the membership itself. Name, settings, activity days, what they have seen and the digest go with it
     delete from jc_accounts where user_id = p_user;
+    -- RMV: again, for a link to a full home used a moment ago: nobody could see that request, and it would be back if they join again
+    update jc_home_invites set requested_by = null
+     where requested_by = p_user and used_at is null and declined_at is null;
   end if;
   perform jc_admin_log_add(v_comm, 'member_remove', jsonb_build_object(
     'user_id', p_user, 'home_id', v_home, 'account_deleted', coalesce(p_delete_account, false),

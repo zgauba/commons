@@ -75,7 +75,7 @@ Every way in the code today, also when the function is called directly and not t
 | Join screen, a quiet link under Sign out, in the same style | Delete my account | احذف حسابي |
 | In the box the link opens, over Delete My Account. My Home's sentence ("Your home and its history stay with the house") doesn't fit someone without a home | This deletes your account for good. | يُحذف حسابك نهائياً. |
 
-**Pictures** (`docs/qa/rmv/`, before beside after, light and dark, made-up names): 1 one of several people; 2 the last person; 3 the refusal; 4 the join screen, with the box closed and open; 5 and 6 all four on a small phone (320 px) with a long name, English and Arabic. **Sheets 4, 5 and 6 as redrawn on 2026-12-31 (the link instead of a box that is always there) are the ones to match.** The gap under Admin Log (row 10b) isn't in them yet. They are drafts: the real pages, with the new words and the box put in while they are served; no app code changed. The refusal and the box use looks that exist, so no shared CSS is needed.
+**Pictures** (`docs/qa/rmv/`, before beside after, light and dark, made-up names): 1 one of several people; 2 the last person; 3 the refusal; 4 the join screen, with the box closed and open; 5 and 6 all four on a small phone (320 px) with a long name, English and Arabic. **Sheets 4, 5 and 6 as redrawn on 2026-12-31 (the link instead of a box that is always there) are the ones to match.** The gaps under Admin Log (row 10b) and on the join screen (row 10c) aren't in them yet; both are shown when the screens are built. They are drafts: the real pages, with the new words and the box put in while they are served; no app code changed. The refusal and the box use looks that exist, so no shared CSS is needed.
 
 "Join code" is what Organizer Tools calls the residents' code. "Also delete their account" stays as it is.
 
@@ -97,7 +97,7 @@ Every way in the code today, also when the function is called directly and not t
 | 6 | Same names, parameters and permissions. These tests expected a removed person to stay a member and change: `s18` MA13a and MA13b, `s19` UA10b, `s83` P27 and what follows it, `s85` D73 | The whole suite; each change listed in the review | Pass (rehearsal, 2026-12-31) |
 | 7 | Rehearsed; the undo gives back today's functions; no stored row changes when it is applied. Database, security and code review with 0 critical and 0 high | `rehearse.sh`; undo with a removed person in place; reviews saved |  Rehearsed, undone and compared. Reviews: open |
 | 8 | **Order.** The database change is applied only once Zeeshan has accepted the pictures (row 9) and the app pull request is green and ready to merge; the merge follows straight after. Until then Organizer Tools says "They keep their account and can join a home again", which would be untrue | The review records both times: the apply, and the app pull request's merge; and that row 9 and the green run came before | |
-| 8b | Live, at the apply: compared before and after, history row there. Members without a home counted just before (0 on 2026-12-31, 02:13 UTC). `jc_platform_owners` has Zeeshan's own account in it: without that row the protection covers nobody. **If it isn't 0, the apply stops** until it's known whether those people left or were removed, and Zeeshan is told | `compare_live.sh`, read-only count; in the review | |
+| 8b | Live, at the apply: compared before and after, history row there. Members without a home counted just before (0 on 2026-12-31, 02:13 UTC). `jc_platform_owners` has Zeeshan's own account in it: without that row the protection covers nobody. **If that row is missing, the apply stops. If the count of members without a home isn't 0, it stops too,** until it's known whether those people left or were removed, and Zeeshan is told | `compare_live.sh`, read-only count; in the review | |
 
 ### App (one pull request together with WFA's app part)
 | # | Check | Proof | Pass/Fail |
@@ -131,6 +131,9 @@ Locally the affected specs run once, no repeats and no extra sweeps; the full su
 | The undo after someone was removed | They stay out and can join with the code; nothing is lost that Remove wouldn't delete anyway |
 | The trigger stops something that should work | It only looks at people in `jc_platform_owners`, and only when someone else is signed in. Row 4c, and the whole suite |
 | The person who runs Commons has to be taken out some day, and won't do it | By hand in Supabase, on purpose |
+| Something of theirs is made in the very instant of Remove | A request to join a home is ended by a second look at the end of Remove; the window that is left is almost nothing. A listing closes in the nightly clean-up (it could be back only if they join again and claim a home before that), a request to borrow runs out. None lets them read anything |
+| Photos already open on their phone | Links the app made work until they run out: up to an hour, 5 minutes for listings. Someone who called Storage by hand while a member could have asked for longer; they could also have saved the photo. They get no new ones |
+| An invite link someone sent them, never used | Still works if they join again, for which they need the code, within the link's 72 hours and while its sender still lives there. Row 2 is about what they had, not about that |
 | Another lane changes one of these functions | Bodies compared with live just before the apply |
 
 ## Not included
