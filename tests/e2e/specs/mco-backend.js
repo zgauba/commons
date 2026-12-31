@@ -15,7 +15,7 @@ function world(over = {}) {
   const acct = (community, owner) => ({ id: `00000000-0000-4000-8000-0000000000${10 + n++}`, community, owner, scopes: ["community"], name: "Sam", deleted: false });
   const w = {
     accounts: { [E2E]: acct("e2e", true), [JUB]: acct("jubail", true), [RES]: acct("jubail", false) },
-    acct, names: NAMES, sent: [], logs: [], down: false, handlers: {}, newPassword: {}, resetFor: null,
+    acct, names: NAMES, sent: [], logs: [], down: false, refused: [], handlers: {}, newPassword: {}, resetFor: null,
     push: { endpoints: {} },                     // endpoint → the account that holds it
   };
   w.accounts[RES].scopes = [];
@@ -65,6 +65,11 @@ async function answer(page, w) {
     if (w.down === "hang" && name === "logout") return;             // never answers
     if (w.down === true) return route.abort("internetdisconnected");
     if (w.handlers[name]) return say(await w.handlers[name](req.postDataJSON() || {}, who));
+    if (name === "token" && /grant_type=refresh_token/.test(req.url())) {
+      const e = req.postDataJSON().refresh_token.replace(/^rt-/, "");
+      if (w.down === "renewal") return say({ status: 503, body: { message: "upstream unavailable" } });
+      return say(w.refused.includes(e) ? { status: 400, body: { code: "refresh_token_not_found", error_code: "refresh_token_not_found", msg: "Invalid Refresh Token" } } : ok(sessionOf(w, e)));
+    }
     if (name === "token" && /grant_type=pkce/.test(req.url())) return say(ok(sessionOf(w, w.resetFor)));
     if (name === "user" && req.method() === "PUT") { w.newPassword[who] = req.postDataJSON().password; return say(ok(sessionOf(w, who).user)); }
     const a = who && w.accounts[who], body = req.method() === "POST" && req.postData() ? req.postDataJSON() : {};
@@ -104,6 +109,8 @@ async function signInAs(page, email) {
   await form(page, email);
   await atHome(page);
 }
+// the sign-in stored under this key runs out: the next page has to renew it
+const expire = (page, key) => page.evaluate((k) => { const s = JSON.parse(localStorage.getItem(k)); s.expires_at = 1; localStorage.setItem(k, JSON.stringify(s)); }, key);
 const place = (page, c) => expect(page.locator(".lk-place")).toHaveText(PLACES[c][0]);
 async function atHome(page) { await expect(page).toHaveURL(/\/commons\/(\?community=\w+)?$/); await expect(page.locator("#hub")).toBeVisible(); }
 // what a person does: My Home → Account → Add a community → signs in there
@@ -122,4 +129,4 @@ const stored = (page) => page.evaluate(() => Object.fromEntries(Object.keys(loca
 const signIns = (page) => page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter((k) => /-auth-token$/.test(k)).sort()
   .map((k) => [(/-mco-(.+)-auth-token$/.exec(k) || [0, "original"])[1], JSON.parse(localStorage.getItem(k)).user.email])));
 
-module.exports = { KEY, E2E, JUB, RES, NEW, NAMES, PLACES, world, use, tab, form, signInAs, addSecond, both, stored, signIns, place, atHome, sessionOf };
+module.exports = { KEY, E2E, JUB, RES, NEW, NAMES, PLACES, world, use, tab, form, signInAs, addSecond, both, stored, signIns, place, atHome, sessionOf, expire };

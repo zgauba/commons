@@ -159,7 +159,8 @@ var JC_MCO_BASE = "sb-" + new URL(JC_URL).hostname.split(".")[0] + "-";
 var JC_MCO_KEY = JC_MCO_BASE + "auth-token";             /* the library's own name: the original sign-in */
 var JC_MCO_NEW = JC_MCO_BASE + "mco--new-auth-token";    /* a sign-in the server hasn't confirmed: page memory only */
 var JC_MCO_NAMES = {};                     /* community id → { en, ar } read on this page */
-var jcMcoMem = null, jcMcoTo = null;       /* the unconfirmed sign-in, and the storage name it got once confirmed */
+var jcMcoMem = null, jcMcoTo = null;       /* the unconfirmed sign-in, and the storage name this page's sign-in moved to */
+var jcMcoBase = null;                      /* the name the library was given, where jcMcoAuth stands between it and the browser */
 /* this page's sign-in: key = its storage name; c = its community (null = never added a second one); mode = null, or
    "add" (adding JC_MCO.add) / "left" (this tab's community was signed out, another one is still signed in): then the
    page itself is signed out and `from` is the sign-in that stays */
@@ -177,7 +178,8 @@ function jcMcoTab(c){
 }
 function jcMcoSlug(c){ return typeof c === "string" && /^[a-z][a-z0-9-]{1,30}$/.test(c) ? c : null; }
 function jcMcoAltKey(c){ return JC_MCO_BASE + "mco-" + c + "-auth-token"; }
-/* the note: { main: { c, u }, alt: { community: user id }, last, push (whose notifications this device gets), names, ask } */
+/* the note: { main: { c, u }, alt: { community: user id }, last (switched to or signed in to), left (signed out of, the
+   other one still in), push (whose notifications this device gets), names, ask } */
 function jcMcoRead(){
   try {
     var r = JSON.parse(localStorage.getItem("jc_mco") || "null");
@@ -207,7 +209,8 @@ function jcMcoHeld(){
 }
 function jcMcoIn(held, c){ return c ? held.filter(function(h){ return h.c === c; })[0] : undefined; }
 function jcMcoAsked(){ return jcMcoRaw(JC_MCO_NEW + "-code-verifier") !== null; }
-/* which sign-in this page opens: ?community= if it is signed in here, this tab's choice, the last one used, the original */
+/* which sign-in this page opens: ?community= if it is signed in here, this tab's choice, the last one used, the original.
+   An address is for this tab only: it never changes the last one used */
 function jcMcoPick(){
   var page = { key: JC_MCO_KEY, c: null, mode: null, add: null, from: null, left: null };
   try {
@@ -221,35 +224,42 @@ function jcMcoPick(){
       return pending(ask ? "add" : "left", ask);
     }
     if (!held.length) return page;
-    if (!cur && tab && held[0].c && !jcMcoIn(held, tab)) { page.left = tab; return pending("left", null); }
+    var left = tab || jcMcoSlug(r && r.left);     /* a new tab, or the app opened again, starts signed out too */
+    if (!cur && left && held[0].c && !jcMcoIn(held, left)) { page.left = left; return pending("left", null); }
     cur = cur || stay;
     var add = account ? jcMcoSlug(q.get("add")) : null;
     if (add && !jcMcoIn(held, add)) { stay = cur; return pending("add", add); }
     page.key = cur.key; page.c = cur.c;
-    if (cur.c) { jcMcoTab(cur.c); if (r.last !== cur.c) { r.last = cur.c; jcMcoSave(r); } }
+    if (cur.c) jcMcoTab(cur.c);
   } catch(e){}
   return page;
 }
 /* Back to a page kept alive from before a switch: the tab is in that page's community again */
 window.addEventListener("pageshow", function(e){ if (e.persisted && JC_MCO.c && jcMcoRead()) jcMcoTab(JC_MCO.c); });
 
-/* the library's storage settings for this page. Not confirmed yet = kept in page memory, only the reset link's own proof
-   (the code verifier) in the browser, because the link opens in another tab */
+/* the library's storage settings for this page. Nobody ever added a second one = the library's own, only the name is given.
+   Not confirmed yet = the sign-in is kept in page memory. Else it is the browser's storage, but the page can move the
+   sign-in to another name when somebody else signs in on it (jcMcoStore, jcMcoTakeOver). The reset link's own proof (the
+   code verifier) always goes under JC_MCO_NEW, in the browser: the link opens in another tab */
 function jcMcoAuth(){
-  if (!JC_MCO.mode) return { storageKey: JC_MCO.key };
-  var mine = function(k){ return k.indexOf(JC_MCO_NEW) === 0 && /-code-verifier$/.test(k); };
-  return { storageKey: JC_MCO_NEW, storage: {
-    getItem: function(k){ return k === JC_MCO_NEW ? (jcMcoTo ? jcMcoRaw(jcMcoTo) : jcMcoMem) : mine(k) ? jcMcoRaw(k) : null; },
+  if (!JC_MCO.mode && !JC_MCO.c) return { storageKey: JC_MCO.key };
+  var base = jcMcoBase = JC_MCO.mode ? JC_MCO_NEW : JC_MCO.key, asked = false;
+  if (!JC_MCO.mode) jcMcoTo = base;
+  var proof = function(k){ return k.indexOf(base) === 0 && /-code-verifier$/.test(k) ? (jcMcoApart() ? JC_MCO_NEW : JC_MCO_KEY) + k.slice(base.length) : null; };
+  return { storageKey: base, storage: {
+    getItem: function(k){ return k === base ? (jcMcoTo ? jcMcoRaw(jcMcoTo) : jcMcoMem) : proof(k) ? jcMcoRaw(proof(k)) : null; },
     setItem: function(k, v){
-      if (k === JC_MCO_NEW) { if (jcMcoTo) localStorage.setItem(jcMcoTo, v); else jcMcoMem = v; }
-      else if (mine(k)) localStorage.setItem(k, v);
+      if (k === base) { if (jcMcoTo) localStorage.setItem(jcMcoTo, v); else jcMcoMem = v; }
+      else if (proof(k)) { asked = true; localStorage.setItem(proof(k), v); }
     },
     removeItem: function(k){
-      if (k === JC_MCO_NEW) { jcMcoMem = null; if (jcMcoTo) jcMcoDel(jcMcoTo); }
-      else if (mine(k)) jcMcoDel(k);
+      if (k === base) { jcMcoMem = null; if (jcMcoTo) jcMcoDel(jcMcoTo); }
+      else if (proof(k) && (JC_MCO.mode || asked)) jcMcoDel(proof(k));     /* signing out here leaves a link another page asked for */
     }
   } };
 }
+/* is this page's reset link kept apart from the original sign-in's? Until somebody else took the device over */
+function jcMcoApart(){ return !!jcMcoBase && (!!JC_MCO.mode || !!JC_MCO.c); }
 /* a second client, for the sign-in this page doesn't use: who it is (adding) and signing it out */
 function jcMcoClient(key){
   return supabase.createClient(JC_URL, JC_KEY, {
@@ -258,41 +268,90 @@ function jcMcoClient(key){
 }
 function jcMcoWithin(work, ms){ return Promise.race([work, new Promise(function(done){ setTimeout(done, ms); })]); }
 
-/* everything but the original sign-in goes */
+/* everything but the original sign-in goes. True = there was something of a second one */
 function jcMcoDropOthers(){
   var gone = [];
   try {
     for (var i = 0; i < localStorage.length; i++) {
       var k = localStorage.key(i);
-      if (k.indexOf(JC_MCO_BASE + "mco-") === 0 || k.indexOf("jc_active_day:") === 0 ||
+      if (k === "jc_mco" || k.indexOf(JC_MCO_BASE + "mco-") === 0 || k.indexOf("jc_active_day:") === 0 ||
           (k.indexOf(JC_MCO_BASE) === 0 && /-auth-token$/.test(k) && k !== JC_MCO_KEY)) gone.push(k);
     }
   } catch(e){}
-  gone.concat("jc_mco").forEach(jcMcoDel);
+  gone.forEach(jcMcoDel);
   if (jcMcoTab()) jcMcoTab(null);
+  return gone.length > 0;
 }
 function jcMcoForget(key){ ["", "-user", "-code-verifier"].forEach(function(x){ jcMcoDel(key + x); }); }
-function jcMcoKeep(key, c){
-  if (jcMcoMem !== null) localStorage.setItem(key, jcMcoMem);
+function jcMcoToken(raw){ try { return JSON.parse(raw).access_token || null; } catch(e){ return null; } }
+/* the tokens of the sign-ins the note vouches for, less this page's own: read before they are removed, to end them */
+function jcMcoTokens(){
+  var r = jcMcoRead(), out = [], add = function(key, u){ if (key !== JC_MCO.key && u && jcMcoUid(key) === u) out.push(jcMcoToken(jcMcoRaw(key))); };
+  if (r) { add(JC_MCO_KEY, r.main && r.main.u); Object.keys(r.alt).forEach(function(c){ if (jcMcoSlug(c)) add(jcMcoAltKey(c), r.alt[c]); }); }
+  return out;
+}
+/* one request with a sign-in that is no longer stored; sent even if the page moves on */
+function jcMcoSend(token, path, args){
+  return fetch(JC_URL + path, { method: "POST", keepalive: true, body: JSON.stringify(args || {}),
+    headers: { "apikey": JC_KEY, "Authorization": "Bearer " + token, "Content-Type": "application/json" } });
+}
+/* removed sign-ins (their tokens) end on the server too: this session only, never the account's other ones. And this
+   device's notifications, if they were theirs or nobody can say whose: asked with `ask`'s token, they stay when the answer
+   to "are they yours?" is `keep`. Best effort: resolves whatever happens, at the latest after 3 s */
+function jcMcoEnd(gone, ask, keep){
+  gone.forEach(function(t){ jcMcoSend(t, "/auth/v1/logout?scope=local").catch(jcMcoNoop); });
+  var sw = navigator.serviceWorker;
+  if (!sw || !sw.getRegistration) return Promise.resolve();
+  return jcMcoWithin(Promise.resolve().then(function(){ return sw.getRegistration(JC_ROOT.href); }).then(function(reg){
+    return reg && reg.pushManager ? reg.pushManager.getSubscription() : null;
+  }).then(function(sub){
+    if (!sub) return;
+    var to = { p_endpoint: sub.endpoint };
+    return jcMcoWithin(jcMcoSend(ask, "/rest/v1/rpc/jc_push_status", to).then(function(res){ return res.ok ? res.json() : null; }).catch(jcMcoNoop), 1500).then(function(st){
+      if (st && st.this_device === keep) return;
+      gone.forEach(function(t){ jcMcoSend(t, "/rest/v1/rpc/jc_push_unsubscribe", to).catch(jcMcoNoop); });
+      return sub.unsubscribe();
+    });
+  }).catch(jcMcoNoop), 3000);
+}
+function jcMcoKeep(key, c, raw){
+  if (raw !== null) localStorage.setItem(key, raw);
   jcMcoTo = key; jcMcoMem = null;
   JC_MCO = { key: key, c: c, mode: null, add: null, from: null, left: null };
 }
-/* somebody who isn't a super admin signed in or signed up here: only their own sign-in stays, under the usual name */
+/* did somebody else sign in on this page than the one it opened with? (Sign In showed there because Commons couldn't be
+   reached, or the sign-in had ended) */
+function jcMcoOther(){
+  if (JC_MCO.mode || !jcMcoHere()) return false;
+  var r = jcMcoRead(), u = jcMcoUid(JC_MCO.key);
+  return !!u && u !== (JC_MCO.key === JC_MCO_KEY ? r.main && r.main.u : r.alt[JC_MCO.c]);
+}
+/* somebody who isn't a super admin signed in or signed up here: only their own sign-in stays, under the usual name.
+   What is stored changes at once; resolves when the other sign-ins and their notifications are ended (jcMcoEnd) */
 function jcMcoTakeOver(){
-  if (JC_MCO.mode !== "left" || jcMcoMem === null) return;
+  var raw = JC_MCO.mode === "left" ? jcMcoMem : jcMcoOther() ? jcMcoRaw(JC_MCO.key) : null;
+  if (raw === null) return Promise.resolve();
+  var gone = jcMcoTokens();
   jcMcoDropOthers();
   jcMcoForget(JC_MCO_KEY);
   jcMcoDel("jc_active_day");
-  jcMcoKeep(JC_MCO_KEY, null);
+  jcMcoKeep(JC_MCO_KEY, null, raw);
+  return jcMcoEnd(gone, jcMcoToken(raw), true);
 }
 /* a confirmed super admin sign-in is stored: in its community's place, else the original one's if free, else its own */
 function jcMcoStore(c){
-  var held = jcMcoHeld(), r = jcMcoRead() || { alt: {}, names: {} }, had = jcMcoIn(held, c);
+  var r = jcMcoRead() || { alt: {}, names: {} }, raw = jcMcoMem;
+  if (!JC_MCO.mode) {                        /* another account of theirs, signed in where one of theirs was stored */
+    raw = jcMcoRaw(JC_MCO.key);
+    if (JC_MCO.key === JC_MCO_KEY) delete r.main; else delete r.alt[JC_MCO.c];
+    jcMcoForget(JC_MCO.key);
+    jcMcoSave(r);
+  }
   if (JC_MCO.mode === "add") jcMcoMain(r);
-  var key = had ? had.key : jcMcoUid(JC_MCO_KEY) ? jcMcoAltKey(c) : JC_MCO_KEY;
-  jcMcoKeep(key, c);
+  var had = jcMcoIn(jcMcoHeld(), c), key = had ? had.key : jcMcoUid(JC_MCO_KEY) ? jcMcoAltKey(c) : JC_MCO_KEY;
+  jcMcoKeep(key, c, raw);
   if (key === JC_MCO_KEY) r.main = { c: c, u: jcMcoUid(key) }; else r.alt[c] = jcMcoUid(key);
-  delete r.ask;
+  delete r.ask; delete r.left;
   r.last = c;
   Object.assign(r.names, JC_MCO_NAMES);
   jcMcoSave(r);
@@ -331,29 +390,58 @@ function jcMcoSeen(me){
     if (from && owner && c === JC_MCO.add) { jcMcoStore(c); return me; }
     return jcMcoRefuse(c && c !== JC_MCO.add ? "MCO_ELSEWHERE" : "MCO_NOT_SUPER");
   });
-  if (JC_MCO.mode === "left") { if (owner) jcMcoStore(c); else jcMcoTakeOver(); return me; }
+  if (JC_MCO.mode === "left" || jcMcoOther()) {
+    if (owner) { jcMcoStore(c); return me; }
+    return jcMcoTakeOver().then(function(){ return me; });
+  }
   if (JC_MCO.key !== JC_MCO_KEY && (!owner || c !== JC_MCO.c)) return jcMcoEndSecond();
-  if (!owner || !jcMcoHere()) { jcMcoDropOthers(); JC_MCO.c = null; }
-  return me;
+  if (owner && jcMcoHere()) return me;
+  var gone = jcMcoTokens(), own = jcMcoToken(jcMcoRaw(JC_MCO_KEY));
+  JC_MCO.c = null;
+  return jcMcoDropOthers() ? jcMcoEnd(gone, own, true).then(function(){ return me; }) : me;
 }
-/* the same for "not a member": certainly not a super admin. Any other failure says nothing about who this is */
+/* the same for "not a member": certainly not a super admin. "Not signed in": the account is gone. Any other failure says
+   nothing about who this is; if it is somebody else than before, the next tab must not open the super admin's other one */
 function jcMcoUnseen(e){
+  if (jcMcoOther()) { if (e.code !== "NOT_MEMBER") { jcMcoLeft(false); throw e; } }
+  else if (e.code === "NOT_SIGNED_IN" && !JC_MCO.mode && jcMcoHere()) { jcMcoForget(JC_MCO.key); return jcMcoGone(null); }
   if (e.code !== "NOT_MEMBER") throw e;
   return Promise.resolve(jcMcoSeen(null)).then(function(){ throw e; });
 }
+/* note that this page's community was signed out while another one stays; done = it isn't one of the sign-ins any more */
+function jcMcoLeft(done){
+  var r = jcMcoRead();
+  if (!r) return;
+  if (done) { if (JC_MCO.key === JC_MCO_KEY) delete r.main; else delete r.alt[JC_MCO.c]; }
+  r.left = JC_MCO.c;
+  jcMcoSave(r);
+}
+/* jcState found nobody signed in. Where this page opened one of two sign-ins, that one has ended by itself (the server
+   refused to renew it, or another tab signed it out): load again, and the page is the "signed out of one" one, tied to
+   neither. It can't loop: a sign-in that isn't stored is never opened. Anywhere else: `s`, as it always was */
+function jcMcoGone(s){
+  if (JC_MCO.mode || !jcMcoHere() || jcMcoUid(JC_MCO.key)) return s;
+  jcMcoLeft(true);
+  location.reload();
+  return new Promise(jcMcoNoop);
+}
 /* the server no longer calls this second account a super admin: it goes; with no other one here it becomes the ordinary one */
 function jcMcoEndSecond(){
+  var end = Promise.resolve();
   if (jcMcoUid(JC_MCO_KEY)) {
-    var r = jcMcoRead();
+    var r = jcMcoRead(), own = jcMcoToken(jcMcoRaw(JC_MCO.key));
     jcMcoForget(JC_MCO.key);
     if (r) { delete r.alt[JC_MCO.c]; jcMcoSave(r); }
     jcMcoTab(null);
+    end = jcMcoEnd([own], own, false);
   } else {
     try { localStorage.setItem(JC_MCO_KEY, localStorage.getItem(JC_MCO.key)); } catch(e){}
     jcMcoDropOthers();
   }
-  location.replace(JC_ROOT.href);
-  return new Promise(jcMcoNoop);             /* the page never renders behind the redirect */
+  return end.then(function(){
+    location.replace(JC_ROOT.href);
+    return new Promise(jcMcoNoop);           /* the page never renders behind the redirect */
+  });
 }
 
 /* this page's community, null where no second sign-in was ever added. Looked up again each time: a page that was already
@@ -390,7 +478,7 @@ function jcMcoNames(ids){
 /* open Commons in another community this device is signed in to */
 function jcMcoGo(c){
   var r = jcMcoRead();
-  if (r) { r.last = c; jcMcoSave(r); }
+  if (r) { r.last = c; delete r.left; jcMcoSave(r); }
   jcMcoTab(c);
   jcCommunityRemember(c);
   location.href = JC_ROOT.href;
@@ -417,18 +505,15 @@ function jcMcoLeave(all, to){
     try { sessionStorage.removeItem("jc_admin_invite"); sessionStorage.removeItem("jc_event_grant"); } catch(e){}
     if (none) { jcMcoDropOthers(); location.href = typeof to === "string" ? to : jcOnAccountPage() ? "./" : JC_ROOT.href; return; }
     var r = jcMcoRead();
-    if (r) {
-      if (JC_MCO.key === JC_MCO_KEY) delete r.main; else delete r.alt[JC_MCO.c];
-      if (r.push === JC_MCO.c) delete r.push;
-      jcMcoSave(r);
-    }
+    if (r && r.push === JC_MCO.c) { delete r.push; jcMcoSave(r); }
+    jcMcoLeft(true);
     jcMcoTab(JC_MCO.c);                      /* this tab stays with the community it left, signed out */
     location.href = new URL("account/", JC_ROOT).href;
   });
 }
 /* a password reset is asked for: one at a time per device (as today), and note which form asked */
 function jcMcoAsk(){
-  if (!JC_MCO.mode) { if (jcMcoAsked()) jcMcoForget(JC_MCO_NEW); return; }
+  if (!jcMcoApart()) { if (jcMcoAsked()) jcMcoForget(JC_MCO_NEW); return; }
   var r = jcMcoRead() || { alt: {}, names: {} };
   if (JC_MCO.mode === "add") jcMcoMain(r);
   r.ask = { add: JC_MCO.add };

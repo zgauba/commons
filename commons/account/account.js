@@ -325,8 +325,7 @@ function doSignUp(){
       /* Email confirmation is OFF by decision (manifest, Auth layer). No session
          here means the dashboard drifted — say so instead of failing silently. */
       if (!r.data || !r.data.session) throw jcErr("EMAIL_CONFIRM_REQUIRED");
-      jcMcoTakeOver();                  /* MCO: a new person: a super admin's sign-in left on this device goes now */
-      return doJoin("go");
+      return jcMcoTakeOver().then(function(){ return doJoin("go"); });   /* MCO: a new person: a super admin's sign-in left on this device goes now */
     })
     .catch(function(e){
       /* confirm-first (drift): not an error — Sign In, email filled, the next step said in green (C3) */

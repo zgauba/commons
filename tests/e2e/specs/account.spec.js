@@ -1210,6 +1210,8 @@ for (const from of ["Add a community", "after signing out of one"]) test(`MCO a1
   const first = await page.evaluate((k) => localStorage.getItem(k), AUTH_KEY);
 
   const using = await mco.tab(context, w);                                      // the first community, in use
+  await using.goto("account/");
+  if (from !== "Add a community") await using.locator("#mcoOpen").click();      // signed out of one: a new tab asks first
   await using.goto(""); await mco.atHome(using); await mco.place(using, "e2e");
   const link = await mco.tab(context, w);
   await link.goto("account/?code=reset-code-1");

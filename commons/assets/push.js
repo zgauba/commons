@@ -172,7 +172,7 @@ function jcPushTurnOff(){
 /* Before Sign Out: this device stops getting this person's pushes (server row + browser subscription, side by
    side). Never blocks sign-out: always resolves, at the latest after 3 seconds. */
 /* MCO: with a second community signed in, signing out of one ends them only if they are that one's (the server says;
-   no answer = the last it said); every = signing out of all, so whichever has them */
+   no answer = the last it said, and if it never did, they end); every = signing out of all, so whichever has them */
 function jcPushForget(every){
   var held = jcMcoUsed() ? jcMcoHeld() : [], work = jcPushSub().then(function(sub){
     if (!sub) return;
@@ -185,7 +185,7 @@ function jcPushForget(every){
       if (h.key === JC_MCO.key) return rpc;
       return function(name, args){ return jcMcoClient(h.key).rpc(name, args); };
     }));
-    var note = jcMcoRead(), noted = !!note && note.push === JC_MCO.c;
+    var note = jcMcoRead(), noted = !note || !note.push || note.push === JC_MCO.c;
     return jcMcoWithin(jcPushStatus().then(function(st){ return !!(st && st.this_device); }, function(){ return noted; }), 1500)
       .then(function(mine){ if (mine === undefined ? noted : mine) return end([rpc]); });
   }).catch(jcPushNoop);

@@ -1,11 +1,17 @@
 // MCO-a: the super admin in several communities at one time (docs/plans/MCO-contract.md, rows a2 to a9 and a14).
 const { test, expect } = require("@playwright/test");
 const { settle } = require("./settle");
-const { KEY, E2E, JUB, RES, NEW, NAMES, world, use, tab, form, signInAs, addSecond, both, stored, signIns, place, atHome, sessionOf } = require("./mco-backend");
+const { KEY, E2E, JUB, RES, NEW, NAMES, world, use, tab, form, signInAs, addSecond, both, stored, signIns, place, atHome, sessionOf, expire } = require("./mco-backend");
+const { fakePush, EP1, KEY1 } = require("./push-backend");
 
 const JKEY = KEY.replace("auth-token", "mco-jubail-auth-token");
 const account = async (page) => { await page.goto("home/?tab=account"); await expect(page.locator("#signOut")).toBeVisible(); };
 const by = (w, from) => [...new Set(w.sent.slice(from).filter((r) => r.who).map((r) => r.who))].sort();
+// ending a sign-in that was removed (its session, its notifications) is the one thing it may still be sent for
+const ENDS = ["logout", "jc_push_unsubscribe"];
+const used = (w, from) => by({ sent: w.sent.slice(from).filter((r) => !ENDS.includes(r.name)) }, 0);
+const unsubs = (page) => page.evaluate(() => Number(sessionStorage.getItem("__push_unsub") || 0));
+const noMco = async (page) => expect(Object.keys(await stored(page)).filter((k) => /mco/.test(k))).toEqual([]);
 const signedOut = async (page, path = "home/") => { await page.goto(path); await expect(page).toHaveURL(/account\//); await expect(page.locator("#password")).toBeVisible(); };
 
 test("a2: two tabs, two communities: each keeps its own through a reload, another page and the other tab switching; every request carries its own sign-in", async ({ page, context }) => {
@@ -54,10 +60,17 @@ test("a3: which community a page opens: the address if signed in there, this tab
   });
   await test.step("the address, then this tab's choice", async () => {
     await page.goto("?community=e2e"); await atHome(page); await place(page, "e2e");
-    const t = await tab(context, w);                          // elsewhere Jubail becomes the last one used again
+    const t = await tab(context, w);
     await t.goto("?community=jubail"); await atHome(t); await place(t, "jubail");
     await t.close();
     await page.goto(""); await atHome(page); await place(page, "e2e");
+  });
+  await test.step("an address is for its own tab: the last one used stays what he last switched to", async () => {
+    const t = await tab(context, w);
+    await t.goto(""); await atHome(t); await place(t, "jubail");
+    await account(t); await t.locator("#mcoGo-e2e").click(); await atHome(t); await place(t, "e2e");
+    await t.goto("?community=jubail"); await atHome(t); await place(t, "jubail");
+    await t.close();
   });
   await test.step("a community without a sign-in in the address changes nothing", async () => {
     const before = await stored(page);
@@ -65,7 +78,7 @@ test("a3: which community a page opens: the address if signed in there, this tab
     const after = await stored(page);
     expect([after.jc_community, Object.keys(after)]).toEqual([before.jc_community, Object.keys(before)]);
     const t = await tab(context, w);
-    await t.goto(""); await atHome(t); await place(t, "e2e");  // the last page opened was this one
+    await t.goto(""); await atHome(t); await place(t, "e2e");  // the last switch
     await t.close();
   });
   await test.step("the original, when the last one used is gone", async () => {
@@ -97,6 +110,7 @@ for (const lang of ["en", "ar"]) test(`a4: My communities: the one you're in, th
   await account(page);
   await expect(sec.locator('[aria-current="true"]')).toContainText(NAMES.jubail[i]);
   await expect(page.locator("#mcoGo-e2e b")).toHaveText(NAMES.e2e[i]);
+  await expect(page.locator("#mcoGo-e2e b")).toHaveAttribute("dir", "auto");
   await expect(sec.locator("li")).toHaveCount(2);                 // nothing left to add
   await expect(page.locator("#view")).not.toContainText(E2E);     // never the other account's email
   await page.locator("#mcoGo-e2e").click();
@@ -165,7 +179,7 @@ for (const down of [false, "logout", "hang"]) for (const at of ["home/?tab=accou
   });
 }
 
-test("a6: the original one signed out: the added one stays, also in a new tab; then Sign Out is the plain one and leaves nothing", async ({ page, context }) => {
+test("a6: the original one signed out: the added one stays; a new tab starts signed out too, and Open goes there; then Sign Out is the plain one and leaves nothing", async ({ page, context }) => {
   const w = world();
   await both(page, w);
   await account(page);
@@ -175,8 +189,14 @@ test("a6: the original one signed out: the added one stays, also in a new tab; t
   await page.locator("#signOut").click();
   await expect(page.locator("#mcoLeft")).toContainText("signed out of Harbour Test Commons");
   expect(await signIns(page)).toEqual({ jubail: JUB });
-  const t = await tab(context, w);
-  await t.goto(""); await atHome(t); await place(t, "jubail");
+  const t = await tab(context, w);                                // as when the app is closed and opened again
+  await t.goto("home/");
+  await expect(t.locator("#mcoLeft")).toContainText("signed out of Harbour Test Commons");
+  await t.locator("#mcoOpen").click();
+  await atHome(t); await place(t, "jubail");
+  const next = await tab(context, w);
+  await next.goto(""); await atHome(next); await place(next, "jubail");      // chosen: no longer signed out
+  await next.close();
   await account(t);
   await expect(t.locator("#signOut")).toHaveText("Sign Out");
   await t.locator("#signOut").click();
@@ -236,7 +256,7 @@ test("a7: a second sign-in put into the browser by hand is never used and goes; 
   }
 });
 
-test("a7: the note forged by hand as well: the account is asked who it is, once, and nothing else; then it goes", async ({ page }) => {
+test("a7: the note forged by hand as well: the account is asked who it is, once; then it goes and its session is ended", async ({ page }) => {
   const w = world();
   w.accounts["pat@example.com"] = Object.assign(w.acct("e2e", false), { scopes: [] });
   await use(page, w);
@@ -253,7 +273,7 @@ test("a7: the note forged by hand as well: the account is asked who it is, once,
   await expect(page.locator(".signline .who b")).toHaveText(RES);
   await expect(page.locator("#mcoSec")).toHaveCount(0);
   expect(await signIns(page)).toEqual({ original: RES });
-  expect(w.sent.slice(from).filter((r) => r.who === "pat@example.com").map((r) => r.name)).toEqual(["jc_me_get"]);
+  expect(w.sent.slice(from).filter((r) => r.who === "pat@example.com").map((r) => r.name)).toEqual(["jc_me_get", "logout"]);
 });
 
 for (const on of ["original", "added"]) test(`a7: no longer a super admin, seen on the ${on} community's page: the second sign-in goes`, async ({ page }) => {
@@ -270,7 +290,7 @@ for (const on of ["original", "added"]) test(`a7: no longer a super admin, seen 
   await expect(page.locator("#signOut")).toHaveText("Sign Out");
   expect(await signIns(page)).toEqual({ original: E2E });
   expect(Object.keys(await stored(page)).filter((k) => /mco/.test(k))).toEqual([]);
-  expect(w.sent.slice(from).filter((r) => r.who === JUB).map((r) => r.name)).toEqual(on === "original" ? [] : ["jc_me_get"]);
+  expect(w.sent.slice(from).filter((r) => r.who === JUB).map((r) => r.name)).toEqual(on === "original" ? ["logout"] : ["jc_me_get", "logout"]);
 });
 
 test("a7: no longer a super admin, and the added sign-in is the only one left: it becomes an ordinary one", async ({ page }) => {
@@ -313,7 +333,8 @@ for (const left of ["jubail", "e2e"]) for (const how of ["signs in", "signs up"]
     join();
     await expect(page).toHaveURL(/\/commons\/home\/$/);
   }
-  const me = how === "signs in" ? RES : NEW;
+  const me = how === "signs in" ? RES : NEW, then = w.sent.length, his = left === "jubail" ? E2E : JUB;
+  expect(w.sent.slice(from).filter((r) => r.who === his).map((r) => [r.name, new URL(r.url).searchParams.get("scope")])).toEqual([["logout", "local"]]);   // this session only
   for (const c of ["jubail", "e2e"]) {
     await page.goto("home/?tab=account&community=" + c);
     await expect(page.locator("#view")).not.toContainText("Sam");
@@ -321,8 +342,9 @@ for (const left of ["jubail", "e2e"]) for (const how of ["signs in", "signs up"]
     await settle(page);
   }
   expect(await signIns(page)).toEqual({ original: me });
-  expect(Object.keys(await stored(page)).filter((k) => /mco/.test(k))).toEqual([]);
-  expect(by(w, from)).toEqual([me]);
+  await noMco(page);
+  expect(used(w, from)).toEqual([me]);
+  expect(by(w, then)).toEqual([me]);                       // both addresses opened: nothing carries his sign-in, not even to end it
 });
 
 test("a8: a resident signs in on a page from before the update, which knows only the original: his other sign-in is not used and goes", async ({ page }) => {
@@ -335,7 +357,189 @@ test("a8: a resident signs in on a page from before the update, which knows only
   await expect(page.locator(".signline .who b")).toHaveText(RES);
   expect(await signIns(page)).toEqual({ original: RES });
   await settle(page);
-  expect(by(w, from)).toEqual([RES]);
+  expect(used(w, from)).toEqual([RES]);
+});
+
+// a8: the page's own sign-in has ended by itself, or can't be renewed just now: Sign In shows, and somebody else uses it
+const dead = async (page, w) => {
+  await both(page, w);                                       // this tab: Jubail, the added one
+  await account(page); await settle(page);
+  w.refused = [JUB];
+  await expire(page, JKEY);
+};
+// the library tries the renewal for about 30 s before the page draws Sign In: its clock is moved on until then
+const offline = async (page, w) => {
+  w.down = "renewal";
+  await page.clock.install();
+  await page.goto("account/");
+  await expect.poll(async () => { await page.clock.runFor(2000); return page.locator("#password").count(); }, { timeout: 15000 }).toBe(1);
+  w.down = false;
+  await page.clock.resume();
+};
+for (const how of ["signs in", "resets a password"]) test(`a8: the added sign-in has ended by itself, then a resident ${how}: only their own account`, async ({ page, context }) => {
+  const w = world({ resetFor: RES });
+  await dead(page, w);
+  const from = w.sent.length;
+  await page.goto("account/");
+  await expect(page.locator("#mcoLeft")).toHaveText("You're signed out of Jubail Commons. This device is still signed in to Harbour Test Commons.");
+  expect(await signIns(page)).toEqual({ original: E2E });
+  const kept = await stored(page);
+  expect([kept["jc_active_day:jubail"], !!kept.jc_active_day]).toEqual([undefined, true]);      // only the ended one's day is forgotten
+  let p = page;
+  if (how === "signs in") await form(page, RES);
+  else {
+    await page.locator("#toForgot").click();
+    await page.locator("#email").fill(RES);
+    await page.locator("#go").click();
+    await expect(page.locator("#msg")).toHaveClass(/\bok\b/);
+    p = await tab(context, w);
+    await p.goto("account/?code=reset-code-1");
+    await expect(p.locator("h1")).toHaveText("Choose a New Password");
+    await p.locator("#password").fill("brand-new-pw");
+    await p.locator("#go").click();
+  }
+  await atHome(p);
+  if (how !== "signs in") expect(w.newPassword).toEqual({ [RES]: "brand-new-pw" });
+  for (const c of ["jubail", "e2e"]) {
+    await p.goto("home/?tab=account&community=" + c);
+    await expect(p.locator(".signline .who b")).toHaveText(RES);
+  }
+  await settle(p);
+  expect(await signIns(p)).toEqual({ original: RES });
+  await noMco(p);
+  expect(used(w, from)).toEqual([RES]);
+});
+
+for (const who of [RES, NEW, E2E]) test(`a8: the added sign-in can't be renewed just now, and ${who === RES ? "a resident signs in" : who === NEW ? "a new resident signs up" : "he signs in with his other account"}: it stays theirs`, async ({ page }) => {
+  const w = world();
+  await dead(page, w);
+  await offline(page, w);
+  if (who === NEW) {
+    await page.locator("#toJoin").click();
+    await page.locator("#code").fill("ABCD-EFGH-JK");
+    await page.locator("#go").click();
+    await page.locator("#email").fill(NEW);
+    await page.locator("#password").fill("long-enough-pw");
+    await page.locator("#dname").fill("Lina");
+    await page.locator("#cnsJoin").check();
+    await page.locator("#go").click();
+    await expect(page).toHaveURL(/\/commons\/home\/$/);
+  } else { await form(page, who); await atHome(page); }
+  await page.goto("home/?tab=account");
+  if (who === NEW) await expect(page.locator("#view")).not.toContainText("Sam");          // no home yet: My Home asks for one first
+  else await expect(page.locator(".signline .who b")).toHaveText(who);
+  await settle(page);
+  expect(await signIns(page)).toEqual({ original: who });
+  if (who !== E2E) await noMco(page);
+  else { await place(page, "e2e"); await expect(page.locator("#mcoAdd-jubail")).toBeVisible(); }
+});
+
+test("a8: the added sign-in can't be renewed just now, and a resident resets a password: only theirs changes", async ({ page, context }) => {
+  const w = world({ resetFor: RES });
+  await dead(page, w);
+  await offline(page, w);
+  await page.locator("#toForgot").click();
+  await page.locator("#email").fill(RES);
+  await page.locator("#go").click();
+  await expect(page.locator("#msg")).toHaveClass(/\bok\b/);
+  const link = await tab(context, w);
+  await link.goto("account/?code=reset-code-1");
+  await expect(link.locator("h1")).toHaveText("Choose a New Password");
+  await link.locator("#password").fill("brand-new-pw");
+  await link.locator("#go").click();
+  await atHome(link);
+  expect(w.newPassword).toEqual({ [RES]: "brand-new-pw" });
+  expect(await signIns(link)).toEqual({ original: RES });
+  await noMco(link);
+});
+
+test("a8: a resident signs in where the added one couldn't be renewed, and the server fails right after: a new tab doesn't open his other one", async ({ page, context }) => {
+  const w = world();
+  await dead(page, w);
+  await offline(page, w);
+  w.handlers.jc_me_get = () => ({ status: 503, body: { message: "upstream unavailable" } });
+  await form(page, RES);
+  await expect(page.locator("#msg")).not.toHaveText("");
+  delete w.handlers.jc_me_get;
+  const t = await tab(context, w);
+  await t.goto("home/");
+  await expect(t.locator("#mcoLeft")).toBeVisible();
+});
+
+for (const which of ["added", "original"]) test(`the ${which} account is gone from the server: its sign-in goes, the other one stays`, async ({ page }) => {
+  const w = world();
+  await both(page, w);
+  if (which === "original") { await account(page); await page.locator("#mcoGo-e2e").click(); await atHome(page); }
+  await settle(page);
+  w.accounts[which === "added" ? JUB : E2E].deleted = true;
+  await page.goto("home/");
+  await expect(page.locator("#mcoLeft")).toContainText(which === "added" ? "signed out of Jubail Commons" : "signed out of Harbour Test Commons");
+  expect(await signIns(page)).toEqual(which === "added" ? { original: E2E } : { jubail: JUB });
+});
+
+// a8 and a10: his notifications go with his sign-in. who has them; what the server says when asked
+for (const [holder, says] of [[E2E, "answers"], [JUB, "answers"], [E2E, "fails"], [E2E, "never answers"], [RES, "answers"]]) {
+  test(`a8: ${holder === RES ? "the resident's own notifications stay" : "his notifications (" + (holder === E2E ? "the one that stayed" : "the one that ended") + ") end when a resident signs in"}, the server ${says}`, async ({ page }) => {
+    const w = world({ pushOn: true });
+    await fakePush(page, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+    await dead(page, w);
+    w.push.endpoints = { [EP1]: holder };
+    await page.goto("account/");
+    await expect(page.locator("#mcoLeft")).toBeVisible();
+    expect(await unsubs(page)).toBe(0);
+    if (says !== "answers") w.handlers.jc_push_status = () => (says === "fails" ? { status: 503, body: { message: "upstream unavailable" } } : new Promise(() => {}));
+    await form(page, RES);
+    await atHome(page);
+    expect(await signIns(page)).toEqual({ original: RES });
+    expect(await unsubs(page)).toBe(holder === RES ? 0 : 1);
+    if (holder === E2E) await expect.poll(() => w.push.endpoints).toEqual({});     // the one whose sign-in was still there: on the server too
+    if (holder === RES) expect(w.push.endpoints).toEqual({ [EP1]: RES });
+  });
+}
+for (const holder of [JUB, E2E]) test(`a7: no longer a super admin on the added community's page: this device's notifications ${holder === JUB ? "go with it" : "stay with the other one"}`, async ({ page }) => {
+  const w = world({ pushOn: true });
+  await fakePush(page, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });
+  await both(page, w);
+  await settle(page);
+  w.push.endpoints = { [EP1]: holder };
+  w.accounts[E2E].owner = w.accounts[JUB].owner = false;
+  await page.goto("");
+  await atHome(page); await place(page, "e2e");
+  expect(await signIns(page)).toEqual({ original: E2E });
+  if (holder === JUB) expect(await unsubs(page)).toBeGreaterThan(0);      // the stand-in subscription is back on each page
+  else expect(await unsubs(page)).toBe(0);
+  await expect.poll(() => w.push.endpoints).toEqual(holder === JUB ? {} : { [EP1]: E2E });
+});
+
+test("both sign-ins run out: each page renews its own, under its own name", async ({ page, context }) => {
+  const w = world();
+  await both(page, w);
+  const other = await tab(context, w);
+  await other.goto("?community=e2e"); await atHome(other); await place(other, "e2e");
+  await settle(page); await settle(other);
+  for (const [p, key, email, c] of [[page, JKEY, JUB, "jubail"], [other, KEY, E2E, "e2e"]]) {
+    await expire(p, key);
+    const was = await stored(p), from = w.sent.length;
+    await p.reload(); await atHome(p); await place(p, c);
+    await settle(p);
+    expect(w.sent.slice(from).filter((r) => r.name === "token").map((r) => JSON.parse(r.body).refresh_token)).toEqual(["rt-" + email]);
+    const now = await stored(p);
+    expect(JSON.parse(now[key]).expires_at).toBeGreaterThan(1);
+    expect(now[key === KEY ? JKEY : KEY]).toBe(was[key === KEY ? JKEY : KEY]);
+    expect(await signIns(p)).toEqual({ original: E2E, jubail: JUB });
+  }
+});
+
+test("Back to a page kept alive from before a switch: the tab is in that page's community again", async ({ page }) => {
+  const w = world();
+  await both(page, w);                                       // this page: Jubail
+  await page.evaluate(() => {                                // what the switch and then Back leave behind and send
+    sessionStorage.setItem("jc_mco_tab", "e2e");
+    dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await page.goto("home/?tab=account");
+  await place(page, "jubail");
+  await expect(page.locator(".signline .who b")).toHaveText(JUB);
 });
 
 test("a8: he signs in again instead: both are back, each in its own place", async ({ page }) => {

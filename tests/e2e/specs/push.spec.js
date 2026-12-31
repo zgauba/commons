@@ -473,6 +473,20 @@ for (const holder of [mco.E2E, mco.JUB]) test(`MCO a10: Sign Out of Both ends th
   expect(await unsubCount(page)).toBe(1);
 });
 
+for (const [name, act] of [
+  ["deleting the account that has them", async (page) => { await page.locator("#delConfirm").fill("DELETE"); await page.locator("#delete").click(); }],
+  ["signing out with the server out of reach, when it never said who has them", async (page, w) => { w.down = true; await page.locator("#signOut").click(); }],
+]) test(`MCO a10: ${name} ends them on this device`, async ({ page }) => {
+  const w = await twoCommunities(page, mco.JUB);                       // this page: Jubail
+  await expect(page.locator("#signOut")).toBeVisible();
+  await settle(page);
+  await page.evaluate(() => { const r = JSON.parse(localStorage.getItem("jc_mco")); delete r.push; localStorage.setItem("jc_mco", JSON.stringify(r)); });
+  await act(page, w);
+  await expect(page.locator("#mcoLeft")).toBeVisible();
+  expect(await unsubCount(page)).toBe(1);
+  expect(await mco.signIns(page)).toEqual({ original: mco.E2E });
+});
+
 // ---------- WP-c: Send Me a Test (docs/plans/WP-c-contract.md row 12) ----------
 test("Send Me a Test: shown only when on for this device; queues jc_push_test and says it's on its way", async ({ page }) => {
   const { calls } = await setup(page, { endpoints: [EP1] }, { standalone: true, existing: { endpoint: EP1, key: KEY1 } });

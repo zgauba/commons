@@ -451,6 +451,7 @@ function mcoWire(){
   if (!el("mcoSec")) return;
   var l = mcoLists();
   l.others.forEach(function(c){ on("mcoGo-" + c, function(){ jcMcoGo(c); }); });
+  document.querySelectorAll('#mcoSec [id^="mcoGo-"] b, #mcoSec [id^="mcoAdd-"] small').forEach(function(n){ n.dir = "auto"; });   /* names typed by an admin */
   l.add.forEach(function(c){ on("mcoAdd-" + c, function(){ location.href = "../account/?add=" + encodeURIComponent(c); }); });
   jcMcoNames([l.here].concat(l.others, l.add)).then(function(){
     l.others.forEach(function(c){ var name = document.querySelector("#mcoGo-" + c + " b"); if (name) name.textContent = mcoName(c); });

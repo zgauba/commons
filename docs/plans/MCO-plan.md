@@ -60,7 +60,7 @@ Found while checking, all harmless today and all live under option A [V for the 
 | Effort | Large: keys or unique rules on 11 tables, `on conflict` in 10 functions, 134 functions to read, tests throughout | Medium to look at, large to finish: see below | Small: the app only. No database change in the first part |
 | What breaks | Everything in section 2's second table, until each is fixed | No membership row in X, so the foreign keys refuse a home, a role, activity days and digest choices. No home means no bookings, pets or event sign-ups. He could look, not live there | Nothing on the server. In the app: sign-in storage, sign-out, notifications on a shared phone |
 | Two open tabs | Works only if each request names its community. A header can carry it: the browser is allowed to send one [V], and the database can read it [D: [Securing your API](https://supabase.com/docs/guides/api/securing-your-api)]. Photo uploads go through a separate service, where this is [?] | With a stored "active community", switching in one tab silently moves the other: **a write can land in the wrong community** | Works: a page holds one sign-in for as long as it is open |
-| Security | The wall between communities depends on 134 functions each being right | `jc_me()`, the most important check, gets a way past membership | Unchanged. The server never learns about switching |
+| Security | The wall between communities depends on 134 functions each being right | `jc_me()`, the most important check, gets a way past membership | The server's checks are unchanged; it never learns about switching. On the device there is more to lose: a script that got into the page (XSS), or someone holding his unlocked phone, reaches both super admin sign-ins instead of one |
 | Privacy | One identity links both communities; name and email could cross in lists | The owner reads a community without being on its member list | Each community sees only its own account |
 | Ordinary residents | Same screens, but every one of their checks is rewritten | `jc_me()` changes for all | No change: they never have a second sign-in stored |
 | Leave or delete one only | Must be built | Not meaningful | Already right |
@@ -75,7 +75,7 @@ Found while checking, all harmless today and all live under option A [V for the 
 **Choosing the community, per page, in this order:**
 1. `?community=` in the address, if this device has a sign-in for it;
 2. this tab's choice (session storage);
-3. the last community used on this device (local storage);
+3. the last community switched to or signed in to on this device (local storage); a `?community=` link is for its own tab and doesn't change it;
 4. the sign-in the device already had.
 
 The page opens one sign-in and keeps it until it is closed. The library supports a storage name per sign-in, and two names don't disturb each other ([D: supabase-js `storageKey`](https://github.com/supabase/supabase-js/blob/master/packages/core/supabase-js/src/SupabaseClient.ts)). The existing sign-in keeps its current name, so nobody is signed out.
@@ -88,8 +88,8 @@ The page opens one sign-in and keeps it until it is closed. The library supports
 | Email link | The digest's links don't name a community [V], so they open in the last one used. Fixed in part c (section 12). The digest is off in both communities today [V] |
 | Link shared by a neighbour | Names no community either: opens in the last one used. The header says which |
 | Password reset | The page finds which sign-in asked for the email on this browser and finishes that one |
-| Sign Out | One sign-in: "Sign Out", as today. Two: "Sign Out of ⟨this community⟩" and "Sign Out of Both", so the label always says what ends. After the first, a message names the community still signed in |
-| Someone else uses the device | After Sign Out of Both, nothing of his is left. After signing out of one, the other is still open to whoever holds the device, which is why the message says so. If a person who isn't a super admin signs in, his remaining sign-in is removed at that moment |
+| Sign Out | One sign-in: "Sign Out", as today. Two: "Sign Out of ⟨this community⟩" and "Sign Out of Both", so the label always says what ends. After the first, a message names the community still signed in, with a button to open it. A new tab, or the app opened again, starts with that message too, until he opens it, switches or signs in |
+| Someone else uses the device | After Sign Out of Both, nothing of his is left. After signing out of one, the other is still open to whoever holds the device, which is why the message says so. If a person who isn't a super admin signs in, his remaining sign-in is removed at that moment and ended on the server, with this device's notifications if they were his |
 | Wrong account typed | The server's answer is compared with the community chosen. No match: that sign-in is dropped and he is told. Never kept under the wrong label |
 | Cached old page | Knows only the original sign-in and shows that community, as today. It can't write to the other |
 
