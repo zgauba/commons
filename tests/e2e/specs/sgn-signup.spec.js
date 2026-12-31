@@ -275,7 +275,7 @@ const sectionText = (page, id) => page.evaluate((i) => {
   while (n && !/^H[23]$/.test(n.tagName)) { t += " " + n.textContent; n = n.nextElementSibling; }
   return t;
 }, id);
-for (const [lang, loopT, box] of [["en", "Stay in the loop", "My home will show on the community map"], ["ar", null, "سيظهر منزلي على خريطة المجتمع"]]) {
+for (const [lang, loopT, box] of [["en", "Stay in the loop", "I understand that neighbours will see my house number on the community map"], ["ar", null, "أفهم أن الجيران سيرون رقم منزلي على خريطة المجتمع"]]) {
   test(`SGN: Help → Getting started follows the new order (${lang})`, async ({ page }) => {
     await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
     await require("./stub").stubBackend(page);
