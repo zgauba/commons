@@ -46,11 +46,11 @@ begin
   insert into jc_communities (id, name_en, map_lat, map_lng, tz, modules) select x, x, 24.53, 54.43, 'UTC', '{}' from unnest(array[a, b]) x;
 
   -- ================= row 9: who may call it =================
-  perform pg_temp.s98_t('N01 run by its owner, with a fixed search path and at most 3 seconds'' wait', (select prosecdef || ' ' || (select string_agg(x, '; ' order by x) from unnest(proconfig) x) from pg_proc where oid = 'public.jc_digest_run_last(bigint,text)'::regprocedure), 'true lock_timeout=3s; search_path=public, pg_temp');
+  perform pg_temp.s98_t('N01 run by its owner, with a fixed search path and at most 3 seconds'' wait for a lock', (select prosecdef || ' ' || (select string_agg(x, '; ' order by x) from unnest(proconfig) x) from pg_proc where oid = 'public.jc_digest_run_last(bigint,text)'::regprocedure), 'true lock_timeout=3s; search_path=public, pg_temp');
   for r in select unnest(array['anon', 'authenticated']) as ro loop
     perform pg_temp.s98_t('N02 not for ' || r.ro, pg_temp.s98_run(r.ro, null, 'jc_digest_run_last(1, ''en'')') ->> 'raised', 'permission denied for function jc_digest_run_last');
   end loop;
-  select prosrc into src from pg_proc where oid = 'public.jc_digest_run_last(bigint,text)'::regprocedure;
+  select regexp_replace(prosrc, '--[^\n]*', '', 'g') into src from pg_proc where oid = 'public.jc_digest_run_last(bigint,text)'::regprocedure;      -- the code, not what its comments say
   perform pg_temp.s98_t('N03 waits for a deletion: the run, the sign-ins, the settings, only then who may still get it', (position('for update' in src) between 1 and position('from auth.users' in src))::text || (position('from auth.users' in src) < position('from jc_digest_prefs' in src)) || (position('from jc_digest_prefs' in src) < position('digest_run_why' in src)) || (select count(*) from regexp_matches(src, 'for key share', 'g')), 'truetruetrue2');
   perform pg_temp.s98_t('N04 lifts no hold, turns no switch, calls nobody, gives no address', (src ~* 'digest_resume|digest_on\s*=|lifted_at|\mnet\.|\mvault\.|\mcron\.|\memail\M|\mexecute\M')::text, 'false');
 

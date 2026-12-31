@@ -197,7 +197,10 @@ const mailed = () => at.mails.map((m) => m.to.split("@")[0]).sort(), alarmed = (
 const onceAt = (call, what) => { let n = 0; meanwhile = async (is) => { if (is === call && !n++) await what(); }; };
 // another session, on the machine with the copy: it deletes an account and takes its time over it
 const socket = await sql("show unix_socket_directories");
-const deleting = async (i, seconds) => { await sql(`\\! /opt/homebrew/opt/postgresql@17/bin/psql -X -q -h ${socket} -U postgres -d postgres -c "begin" -c "delete from auth.users where id = '${U(i)}'" -c "select pg_sleep(${seconds})" -c "commit" >/dev/null 2>&1 &\nselect 1`); await new Promise((yes) => setTimeout(yes, 700)); };
+// own: as the person does it in the app, jc_account_delete, signed in
+const deleting = async (i, seconds, own = false) => { const how = own ? `-c "select set_config('request.jwt.claims', json_build_object('sub', '${U(i)}', 'role', 'authenticated')::text, true)" -c "set local role authenticated" -c "select jc_account_delete('DELETE')"` : `-c "delete from auth.users where id = '${U(i)}'"`;
+  await sql(`\\! /opt/homebrew/opt/postgresql@17/bin/psql -X -q -v ON_ERROR_STOP=1 -h ${socket} -U postgres -d postgres -c "begin" ${how} -c "select pg_sleep(${seconds})" -c "commit" >/dev/null 2>&1 &\nselect 1`); await new Promise((yes) => setTimeout(yes, 700)); };
+at.early = at.tied = true;                                             // Resend at its strictest: who gets it is fixed when the draft is made, and a list in use can't be deleted
 {
   await fresh(); const all = await readers("like 'testville96%'"), b = await readers("= 'testville96b'"), was = () => one("select jsonb_agg(jsonb_build_array(user_id, daily_at, weekly_on) order by user_id) from jc_digest_prefs where community_id = 'testville96b'"), then = await was();
   onceAt("POST /broadcasts", () => sql("update jc_communities set digest_on = false where id = 'testville96b'")); await morning(); meanwhile = null; sound("switched off before Send");
@@ -214,11 +217,11 @@ const deleting = async (i, seconds) => { await sql(`\\! /opt/homebrew/opt/postgr
   console.log(`a community switched off while Resend is sending: both languages cancelled, ${mailed().length} had gone, all ${all.length} recorded as "unknown", the owner told`);
   await sql("update jc_communities set digest_on = true where id = 'testville96b'");
 }
-{
-  await fresh(); const all = await readers("like 'testville96%'"); let ms = 0;
-  meanwhile = async (is) => { if (is === "POST /broadcasts" && !ms) { ms = 1; await deleting(10, 2); ms = Date.now(); } if (is.endsWith("/send") && ms > 1) { ms = ms - Date.now(); } }; await morning(); meanwhile = null; sound("an account being deleted");
-  assert.ok(all.includes("n10")); assert.deepEqual(mailed(), all.filter((x) => x !== "n10")); assert.deepEqual([await lastRun(), await alarmed()], [{ stage: "done", sent: all.length - 1, failed: 0 }, []]); assert.ok(ms < -800, "it waited: " + -ms);
-  console.log(`an account whose deletion had begun, in another session, but wasn't finished: waited for, ${mailed().length} emails, none to it`);
+for (const [i, own] of [[10, false], [13, true]]) {
+  await fresh(); const all = await readers("like 'testville96%'"), who = "n" + i; let ms = 0;
+  meanwhile = async (is) => { if (is === "POST /broadcasts" && !ms) { ms = 1; await deleting(i, 2, own); ms = Date.now(); } if (is.endsWith("/send") && ms > 1) { ms = ms - Date.now(); } }; await morning(); meanwhile = null; sound("an account being deleted");
+  assert.ok(all.includes(who)); assert.deepEqual(mailed(), all.filter((x) => x !== who)); assert.equal(await one(`select count(*) from auth.users where id = ${q(U(i))}`), 0); assert.deepEqual([await lastRun(), await alarmed()], [{ stage: "done", sent: all.length - 1, failed: 0 }, []]); assert.ok(ms < -800, "it waited: " + -ms);
+  console.log(`an account whose deletion had begun, in another session${own ? ", by the person in the app (jc_account_delete)" : ""}, but wasn't finished: waited for, ${mailed().length} emails, none to it`);
 }
 { // it takes longer than 3 seconds, twice: nothing is sent in that language rather than to somebody who is leaving
   await fresh(); let n = 0; meanwhile = async (is) => { if (is === "POST /broadcasts" && !n++) await deleting(11, 9); }; await morning(); meanwhile = null; sound("a deletion that takes long");

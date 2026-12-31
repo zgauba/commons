@@ -163,8 +163,8 @@ const drafts = (w) => [...w.at.sends.values()].filter((b) => b.status === "draft
 const TWO = { "both in both languages": (i) => ({ comm: i % 3 ? "a" : "b" }), "b has all the Arabic readers": (i) => ({ comm: i % 4 ? "a" : "b" }), "b has all the English ones": (i) => ({ comm: i % 4 ? "b" : "a" }) };
 
 test("b5 row 1: a community switched off at any call between the last check and Send, another one still on: none of its readers gets an email, all the others do", async () => {
-  for (const [name, more] of Object.entries(TWO)) {
-    const make = () => morning(people(12, more)), at = await calls(make); assert.ok(at.check < at.en && at.en < at.ar);
+  for (const early of [false, true]) for (const [name, more] of Object.entries(TWO)) {      // early: Resend fixes who gets it when the draft is made
+    const make = () => morning(people(12, more), { early }), at = await calls(make); assert.ok(at.check < at.en && at.en < at.ar);
     for (let n = at.check + 1; n <= at.ar; n++) {
       const w = make(); before(w, n, () => w.db.out.add("b")); await w.play(); const is = `${name}, before ${n} ${at.order[n - 1]}`; w.sound(is);
       // Send itself is the moment that stays: the answer has been given
@@ -197,7 +197,8 @@ test("b5 row 2: a community switched off while Resend is sending: cancelled at t
 });
 
 test("b5 row 3: an account deleted at any call between the last check and Send: no email to them, everybody else gets theirs. Off, paused, or Daily to Weekly: the same", async () => {
-  const make = () => morning(people(6)), at = await calls(make);
+  for (const early of [false, true]) {
+  const make = () => morning(people(6), { early }), at = await calls(make);
   const WAYS = { deleted: (w, p) => w.db.gone(p.id), off: (w, p) => { w.db.people.get(p.id).on = false; }, paused: (w, p) => { w.db.people.get(p.id).paused = "reported"; }, "Daily to Weekly": (w, p) => { w.db.people.get(p.id).how = p.how === "daily" ? "weekly" : "daily"; } };
   for (const [way, what] of Object.entries(WAYS)) for (const i of [0, 3]) {      // one English reader of five; the only Arabic one
     for (let n = at.check + 1; n < at[people(6)[i].lang]; n++) {
@@ -205,6 +206,15 @@ test("b5 row 3: an account deleted at any call between the last check and Send: 
       assert.deepEqual(names(w), w.people.filter((x) => x !== p).map((x) => x.address), is);
       assert.deepEqual([w.db.recorded.has(p.id), all(w, "sent"), w.db.alarms, w.db.stage(), drafts(w)], [false, true, [], "done", 0], is);
     }
+  }
+  }
+});
+
+test("b5 row 3: somebody leaves after the draft: it is deleted before a new one is made, and only the new one is sent", async () => {
+  for (const early of [false, true]) {
+    const w = morning(people(5, () => ({ lang: "en" })), { early }); let n = 0; w.before = (is) => { if (is === "POST /broadcasts" && n < 2) w.db.gone(w.people[n++].id); }; await w.play(); w.sound();
+    assert.deepEqual([names(w), w.order.filter((x) => /broadcasts|_last|^DELETE .contacts.*segments/.test(x)).slice(0, 14).map((x) => x.replace(/\/(c|s|b)-\d+/g, "/$1"))], [["n3@home.test", "n4@home.test", "n5@home.test"],
+      ["jc_digest_run_last", "POST /broadcasts", "jc_digest_run_last", "DELETE /broadcasts/b", "DELETE /contacts/c/segments/s", "POST /broadcasts", "jc_digest_run_last", "DELETE /broadcasts/b", "DELETE /contacts/c/segments/s", "POST /broadcasts", "jc_digest_run_last", "POST /broadcasts/b/send", "GET /broadcasts", "GET /broadcasts"]]);
   }
 });
 

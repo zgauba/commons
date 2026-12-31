@@ -188,10 +188,13 @@ test("Low: Commons knew a contact, it is gone, and another one is there unsubscr
 
 test("round 2: a start that goes on can't read the list of contacts: nobody else is handed over, and those who are ready get their email", async () => {
   const slow = (w) => { w.clock += 8000; throw new TypeError("no answer"); }, bad = { "500": () => no(500, ""), "no answer in 8 seconds": slow };
-  for (const [name, how] of Object.entries(bad)) for (const path of ["GET /contacts", "GET /contact-properties"]) for (const step of [10, 1500]) {      // how long the other calls take
+  for (const [name, how] of Object.entries(bad)) for (const path of ["GET /contacts"]) for (const step of [10, 1500]) {      // how long the other calls take
     const w = morning(people(230)); await w.start(); w.at.tick(); w.clock += MINUTE; w.step = step; assert.equal(w.db.run.readers.filter((r) => r.state === "ready").length, 100);
     w.web = (is) => (is === path ? how(w) : undefined); await w.start(); assert.equal(w.at.pressed.length, 2, "in the same start"); w.at.tick(); w.clock += MINUTE; await played(w);
     assert.deepEqual([w.db.stage(), w.mails().length, w.db.recorded.size, w.db.alarms], ["done", 100, 230, ["count"]], `${path}: ${name}, ${step}`);
+  }
+  { // the values can't be read: somebody is ready, so they were all there, and they aren't asked for again (DIG-b5)
+    const w = morning(people(230)); await w.start(); w.at.tick(); w.clock += MINUTE; w.web = (is) => (is === "GET /contact-properties" ? slow(w) : undefined); await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 230, []]);
   }
   { // it works at the second try: everybody gets theirs
     const w = morning(people(230)); let n = 0; w.web = (is) => (is === "GET /contacts" && n++ < 1 ? no(500, "") : undefined); await played(w); assert.deepEqual([w.mails().length, w.db.alarms], [230, []]);
@@ -235,7 +238,7 @@ test("round 3: a list of contacts of many slow pages doesn't use up the time of 
   { const w = await pages(1000); await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 230, []], "quick enough: everybody"); }
   // nothing to save any more, or one page and no more to come: not given up for want of time
   { const w = await pages(1000, 28500); await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 230, []], "too late for the last check: hands over"); }
-  { const w = await late(230, 26000), web = w.web; w.web = (is) => { web(is); if (is === "GET /contact-properties") w.clock += 3000; }; await played(w); assert.deepEqual([w.mails().length, w.db.alarms], [230, []], "the first page is always read"); }
+  { const w = await late(230, 27900); await played(w); assert.deepEqual([w.mails().length, w.db.alarms], [230, []], "the first page is always read"); }
   for (const [page, delay] of [[3200, 0], [3200, 12000], [7000, 0], [6000, 2500]]) {      // too slow: those who are ready get theirs, in this same start
     const w = await pages(page, delay); await w.start(); assert.equal(w.at.pressed.length, 2, `${page}, ${delay}`);
     w.at.tick(); w.clock += MINUTE; await played(w); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 100, ["count"]], `${page}, ${delay}`);
@@ -255,6 +258,10 @@ test("b5 row 4: readers left before Send, and something fails: that language isn
   })) {
     const w = two(12, (i) => ({ lang: "en", comm: i % 3 ? "a" : "b" })); offAt(w); after(w); w.web = web; await w.start(); assert.deepEqual(w.at.pressed, [], name); w.web = null; w.clock += MINUTE; await played(w);
     assert.deepEqual([w.mails(), results(w), w.db.recorded.size, w.db.alarms, w.at.sends.size, w.db.stage()], [[], ["failed"], 8, ["count"], 0, "done"], name);
+  }
+  { // the draft from before can't be deleted: no second one beside it, and neither is sent
+    const w = two(12, (i) => ({ lang: "en", comm: i % 3 ? "a" : "b" })); offAt(w); w.web = (is) => (/^DELETE \/broadcasts/.test(is) ? no(500, "") : undefined); await w.start(); assert.deepEqual([w.at.pressed, w.at.sends.size], [[], 1]);
+    w.web = null; w.clock += MINUTE; await played(w); assert.deepEqual([w.mails(), results(w), w.db.alarms, w.at.sends.size, w.db.stage()], [[], ["failed"], ["count"], 0, "done"]);
   }
   for (const [name, answer] of Object.entries({ "no answer, or a database without the function": () => { throw new Error("no"); }, nothing: () => null, "no list": () => ({ why: null }) })) {
     const w = two(12), rpc = w.db.rpc; w.db.rpc = (f, a) => (f === "jc_digest_run_last" ? answer() : rpc(f, a)); await played(w);
@@ -289,6 +296,32 @@ test("b5 row 5: a run over an hour old, a start 14 to 22 seconds late: it counts
   for (const ms of [14000, 15000, 21000]) {
     const w = await late(230, ms); w.clock += 69 * MINUTE; assert.equal(w.db.run.readers.filter((r) => r.state === "ready").length, 100); await played(w);
     assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 230, []], `${ms} ms`);
+  }
+});
+
+test("b5 row 5: every start late, and the list of contacts never answers: after an hour those who are ready get theirs, however slow the values are", async () => {
+  for (const [ms, values] of [[15000, 7500], [19000, 3500], [21000, 1500], [25000, 3000], ...Array.from({ length: 12 }, (_, i) => [21400 + 50 * i, 0])]) {
+    const w = await late(230, 0); w.clock += 69 * MINUTE; w.step = 100; let first = true;
+    w.web = (is) => { if (is === "GET /segments" && first) { first = false; w.clock += ms; } if (is === "GET /contact-properties") w.clock += values; if (is === "GET /contacts") { w.clock += 8000; throw new TypeError("no answer"); } };
+    await w.start(); assert.equal(w.at.pressed.length, 2, `${ms}, ${values}: the first start after the hour presses Send`); w.at.tick(); w.clock += MINUTE; await played(w);
+    assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 100, ["count"]], `${ms}, ${values}`);
+  }
+});
+
+test("b5: everybody leaves once the draft is made, and it can't be deleted, or the start dies: a later start deletes it before its list, and no morning gets stuck", async () => {
+  const draft = /^DELETE \/broadcasts/, left = (w) => [w.mails(), w.at.pressed, w.at.sends.size, w.at.segments.size, texts(w), w.db.stage()], none = [[], [], 0, 1, 0, "done"];
+  const make = (early) => { const w = morning(people(4, () => ({ lang: "en" })), { early }); let n = 0; w.before = (is) => { if (is === "POST /broadcasts" && !n++) for (const p of w.people) w.db.people.get(p.id).on = false; }; return w; };
+  for (const early of [false, true]) {
+    { // Resend fails for the first start only, or the start dies before it can delete the draft
+      const w = make(early); w.web = (is) => (draft.test(is) && w.clock < T0 + MINUTE ? no(500, "") : undefined); await played(w); assert.deepEqual(left(w), none);
+      assert.ok(w.order.findLastIndex((x) => draft.test(x)) < w.order.findIndex((x) => /^DELETE \/segments/.test(x)), "the draft first");
+      const v = make(early), b = v.before; v.before = (is) => { b(is); if (is === "POST /broadcasts") v.faults.push({ n: v.n + 2, how: "dies before" }); }; await played(v); assert.deepEqual([v.order.filter((x) => draft.test(x)).length, ...left(v)], [2, ...none]);
+    }
+    for (const bad of [draft, /^(DELETE|GET) \/broadcasts/]) { // all morning. No text stays, the run ends when their contacts are gone, and the next morning clears up first: everybody gets theirs
+      const w = make(early); w.web = (is) => (bad.test(is) ? no(500, "") : undefined); for (let i = 0; i < 10 && w.db.stage() !== "done"; i++) { await w.start(); w.clock += MINUTE; }
+      assert.deepEqual([w.db.stage(), w.mails(), w.at.pressed, w.at.sends.size, w.at.contacts.size], ["done", [], [], 1, 0]);
+      w.web = null; for (const p of w.people) w.db.people.get(p.id).on = true; await w.nextDay(); w.sound("the day after"); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms, [...w.at.sends.values()].map((x) => x.status)], ["done", 4, [], ["sent"]]);
+    }
   }
 });
 

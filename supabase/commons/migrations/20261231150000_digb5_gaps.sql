@@ -19,13 +19,15 @@ begin
   if p_lang is null or p_lang not in ('en', 'ar') then raise exception 'BAD_LANG'; end if;
   select * into o from jc_digest_runs where id = p_run and stage = 'sending' for update;
   if not found then return '{"why": "stage", "ready": []}'; end if;
-  -- somebody is deleting their account, or turning it off, this very moment: wait for it, 3 seconds at most. An account goes in this order too: the sign-in, then the settings
+  -- somebody's account is being deleted, or their digest turned off, this very moment: wait for it. 3 seconds at most for each lock, not for the whole call: two that hang cost
+  -- up to 6. Only what has reached these rows is waited for: a deletion from its sign-in row on, not a pause or a switched-off community that isn't committed yet.
+  -- An account goes in this order too: the sign-in, then the settings. No lock on jc_accounts: when an admin removes somebody it is taken the other way round
   select array_agg(user_id) into v_ids from jc_digest_run_readers where run_id = p_run and state = 'ready' and lang = p_lang and user_id is not null;
   perform 1 from auth.users where id = any (v_ids) order by id for key share;
   perform 1 from jc_digest_prefs where user_id = any (v_ids) order by user_id for key share;
   v_why := jc_private.digest_run_why(o.tz, o.day);
   if v_why in ('held', 'off') then return jsonb_build_object('why', v_why, 'ready', '[]'::jsonb); end if;
-  -- the last check's own rule
+  -- the last check's own rule. It stands in jc_digest_run_check (20261229230000_diga4_digest_run.sql) too: change both
   update jc_digest_run_readers r set state = 'over'
    where r.run_id = p_run and r.state = 'ready' and r.lang = p_lang
      and (not jc_private.digest_run_still(r.user_id, r.how)

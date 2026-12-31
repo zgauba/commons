@@ -16,9 +16,10 @@ const stamp = (ms) => new Date(ms).toISOString().replace("T", " ").replace("Z", 
 export const hasText = (c) => KEYS.some((k) => c.properties[k]);
 
 /* ---------- Resend, as DIG-b1 saw it ----------
-   o.clock(): the time. o.twin: what making a contact at a taken address does ("same": the old one comes back untouched) */
+   o.clock(): the time. What Resend's pages don't say, so both ways are played: at.early = a Broadcast goes to those who were on its list when the draft was made, not when Send
+   was pressed; at.tied = a list that a draft uses can't be deleted */
 export function resend(o) {
-  const at = { contacts: new Map(), segments: new Map([["s-own", { id: "s-own", name: "General", members: new Set() }]]), values: new Set(KEYS), sends: new Map(), mails: [], ids: new Map(), pressed: [], undeletable: new Set(), stuck: false };
+  const at = { contacts: new Map(), segments: new Map([["s-own", { id: "s-own", name: "General", members: new Set() }]]), values: new Set(KEYS), sends: new Map(), mails: [], ids: new Map(), pressed: [], undeletable: new Set(), stuck: false, early: false, tied: false, twice: false };
   let n = 0;
   const gone = (what) => no(404, "not_found", what + " not found");
   const find = (x) => at.contacts.get(x) ?? [...at.contacts.values()].find((c) => c.email === x);
@@ -59,18 +60,18 @@ export function resend(o) {
       case "DELETE contacts/x/segments/x": if (!c || !s) return gone("Contact"); s.members.delete(c.id); return json(200, { object: "contact_segment", id: c.id, deleted: true });
       case "GET segments": return page([...at.segments.values()].map(({ members: _m, ...x }) => x), u.searchParams);
       case "POST segments": return at.segments.size >= 3 ? no(403, "validation_error", "Your plan includes 3 segments") : json(201, { object: "segment", ...at.segment(body.name), members: undefined });
-      case "DELETE segments/x": return at.segments.delete(one) ? json(200, { object: "segment", id: one, deleted: true }) : gone("Segment");
+      case "DELETE segments/x": if (at.tied && [...at.sends.values()].some((x) => x.segment === one && x.status === "draft")) return no(422, "validation_error"); return at.segments.delete(one) ? json(200, { object: "segment", id: one, deleted: true }) : gone("Segment");
       case "GET segments/x/contacts": return s ? page([...s.members].map((x) => short(at.contacts.get(x))), u.searchParams) : gone("Segment");
       case "GET contact-properties": return page([...at.values].map((key) => ({ id: "p-" + key, key, type: "string" })), u.searchParams);
       case "POST contact-properties": at.values.add(body.key); return json(201, { object: "contact_property", id: "p-" + body.key });
       case "GET broadcasts": return page([...at.sends.values()].map(({ id, name, status, created_at }) => ({ id, name, status, created_at })), u.searchParams);
       case "GET webhooks": return page([{ id: "h1", status: "enabled", endpoint: HOOK, events: [...EVENTS] }], u.searchParams);
-      case "POST broadcasts": return at.segments.has(body.segment_id) ? json(201, { id: at.send(body.name, "draft", { segment: body.segment_id, html: body.html, text: body.text, subject: body.subject, from: body.from }).id }) : no(422, "validation_error");
+      case "POST broadcasts": at.twice ||= [...at.sends.values()].some((x) => x.name === body.name); return at.segments.has(body.segment_id) ? json(201, { id: at.send(body.name, "draft", { members: [...at.segments.get(body.segment_id).members], segment: body.segment_id, html: body.html, text: body.text, subject: body.subject, from: body.from }).id }) : no(422, "validation_error");
       case "POST broadcasts/x/send":
         if (!b) return gone("Broadcast");
         at.pressed.push(b.name);
         if (b.status !== "draft") return no(422, "validation_error", "Broadcast already sent");
-        Object.assign(b, { status: "queued", at: o.clock(), members: [...at.segments.get(b.segment)?.members ?? []] }); return json(200, { id: b.id });
+        Object.assign(b, { status: "queued", at: o.clock(), members: at.early ? b.members : [...at.segments.get(b.segment)?.members ?? []] }); return json(200, { id: b.id });
       case "POST broadcasts/x/cancel": if (b?.status === "scheduled") { b.status = "draft"; return json(200, { object: "broadcast", id: b.id }); }
         // "sending" and "paused" are in no page of Resend's: one that can't be cancelled, and one that can
         if (!["queued", "paused"].includes(b?.status)) return no(422, "validation_error"); deliver(b, b.members.slice(0, 1)); b.status = "canceled"; return json(200, { object: "broadcast", id: b.id });      // one had already gone
@@ -218,10 +219,10 @@ export function allowed(method, url, body) {
 /* one morning over several starts.
    fault: { n, how } for the nth call of the whole morning, database and Resend together, or { on, how } for every call of that name: "dies before" | "dies after" | "lost" | a function giving Resend's answer
    web(is, at): another answer for a call, is = "GET /contacts/c-1"; before(name): something happens just before a call */
-export function morning(list, { db: make = commons, marks } = {}) {
+export function morning(list, { db: make = commons, marks, early = false } = {}) {
   const w = { clock: T0, n: 0, order: [], said: [], calls: [], times: [], answered: [], faults: [], web: null, before: null, step: 10, slow: null };
   const o = { clock: () => w.clock };
-  w.at = resend(o); w.db = make(o, list); w.people = list; w.marks = marks;
+  w.at = resend(o); w.at.early = w.at.tied = early; w.db = make(o, list); w.people = list; w.marks = marks;
   const secrets = () => [KEY, NONCE, "home.test", "Lamp ", ...list.map((p) => p.code)];
   w.start = async () => {
     let dead = false, die;
@@ -289,6 +290,7 @@ export function morning(list, { db: make = commons, marks } = {}) {
     for (const [id, n] of got) { assert.equal(n, 1, at + ": two emails"); assert.ok(["sent", "unknown"].includes(w.db.recorded.get(id)), `${at}: got one, recorded as ${w.db.recorded.get(id)}`); }
     for (const [id, what] of w.db.recorded) if (what === "sent") assert.equal(got.get(id), 1, at + ": recorded as sent, got none");
     assert.equal(new Set(w.at.pressed).size, w.at.pressed.length, at + ": Send pressed twice");
+    assert.ok(!w.at.twice, at + ": a second Broadcast while the first was still there");
     assert.ok(!w.db.mixed, at + ": an id taken for somebody else's");
     if (w.db.stage() === "done") {
       assert.deepEqual([[...w.at.contacts.values()].filter(hasText).map((c) => c.id), [...w.at.segments.values()].map((s) => s.name).filter((n) => n.startsWith("Commons run"))], [[], []], at + ": finished, and text or a list is left");

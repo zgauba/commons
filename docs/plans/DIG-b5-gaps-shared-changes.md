@@ -8,7 +8,7 @@ Applied at integration, after the live steps. Go by the words, not the line numb
 | "**110 migrations applied = 110 files**" | Put in front: **⟨111⟩ migrations applied = ⟨111⟩ files** (⟨date⟩: + `20261231150000 digb5_gaps` (DIG-b5), server key only: `jc_digest_run_last(bigint, text)`, who may still get the digest just before Send; `jc_digest_run_open` also says in which languages a switched-off community still has readers). Before it, |
 | `jc-push-send` | "version 9" → "version ⟨10⟩, ⟨date⟩: the alarm `count` has words of its own (DIG-b5); before," |
 | `jc-email-send` | "version 3, ACTIVE, deployed and re-read 2026-12-31" → "version ⟨4⟩, ACTIVE, deployed and re-read ⟨date⟩"; after "last check," add "one more look at who may still get it," |
-| Tests | "106 digest email tests" → 118 |
+| Tests | "106 digest email tests" → 121 |
 
 ## `docs/plans/ROADMAP.md`
 | Where | Change |
