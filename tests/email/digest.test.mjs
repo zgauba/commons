@@ -8,8 +8,12 @@ import { READERS, HOSTILE, ID, CODE, DAY } from "./readers.mjs";
 import { SAID, EMAIL_A, EMAIL_B, EMAIL_D } from "./expected.mjs";
 
 const ROOT = new URL("../../", import.meta.url);
-const email = (r, o) => { const x = d.build(r, o); return { x, ...d.filledIn(d.layout(r.lang, DAY, o), x) }; };
-const one = (line, lang = "en", key = "home") => ({ how: "daily", lang, day: null, code: CODE, sections: [{ key, lines: [line], more: 0 }] });
+const whole = (r, o) => { const x = d.build(r, o); return { x, ...d.filledIn(d.layout(r.lang, DAY, o), x) }; };
+// MCO-c: every link names the reader's community. The tests of the words and pages read the email with only that name taken out;
+// the MCO-c test reads it as it is sent
+const unnamed = (s) => s.replace(/(?:\?|&(?:amp;|#38;)?)community=testville/g, "");
+const email = (r, o) => { const e = whole(r, o); return { ...e, html: unnamed(e.html), text: unnamed(e.text) }; };
+const one = (line, lang = "en", key = "home") => ({ how: "daily", lang, day: null, code: CODE, community: "testville", sections: [{ key, lines: [line], more: 0 }] });
 const SECTION = { parcel: "home", home: "home", event: "events", booking: "bookings", pet: "pets", market: "marketplace", borrow: "borrow", cat: "cats", admin: "admins" };
 const sectionOf = (kind) => kind === "event_todo" ? "admins" : SECTION[kind.split("_")[0]];
 const unesc = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&nbsp;/g, " ");
@@ -135,7 +139,7 @@ test("row 1: anything this file doesn't know gives no email, never half a one", 
   const bad = [[{ kind: "new_thing", n: 1 }, "kind"], [{ kind: "constructor", n: 1 }, "kind"], [{ kind: "parcel" }, "line"], [{ kind: "parcel", n: 0 }, "line"], [{ kind: "parcel", n: "2" }, "line"],
     [{ kind: "pet_found", title_en: "x" }, "line"], [{ kind: "pet_found", title_en: "x", ref: "../admin" }, "line"], [null, "line"]];
   for (const [l, why] of bad) assert.throws(() => d.build({ ...one(good), sections: [{ key: "home", lines: [good, l], more: 0 }] }), { message: "digest: " + why });
-  for (const x of [{ lang: "fr" }, { how: "off" }, { code: "short" }, { code: undefined }, { how: "weekly", day: null }, { how: "weekly", day: 7 }]) assert.throws(() => d.build({ ...one(good), ...x }), { message: "digest: reader" });
+  for (const x of [{ lang: "fr" }, { how: "off" }, { code: "short" }, { code: undefined }, { community: undefined }, { community: "" }, { community: "Jubail" }, { community: "a b" }, { community: "x&id=1" }, { how: "weekly", day: null }, { how: "weekly", day: 7 }]) assert.throws(() => d.build({ ...one(good), ...x }), { message: "digest: reader" });
   for (const s of [{ key: "news", lines: [good] }, { key: "home", lines: [] }, { key: "home", lines: [good], more: -1 }]) assert.throws(() => d.build({ ...one(good), sections: [s] }), { message: "digest: section" });
 });
 
@@ -187,7 +191,7 @@ test("row 6: 500 random mixes", () => {
     }) }));
     if (!sections.length) continue;
     const o = rnd(2) ? undefined : { htmlPieces: 8 + rnd(8), textPieces: 4 + rnd(4) };
-    const r = { how: pick(["daily", "weekly"]), lang: pick(["en", "ar"]), day: rnd(7), code: CODE, sections };
+    const r = { how: pick(["daily", "weekly"]), lang: pick(["en", "ar"]), day: rnd(7), code: CODE, community: "testville", sections };
     if (checkPieces(r, o).lines < sections.reduce((s, q) => s + q.lines.length, 0)) cut++;
   }
   assert.ok(cut > 20, "some were too long: " + cut);
@@ -229,6 +233,26 @@ test("row 9: every link opens a page that exists, the one the phone notification
     }
   }
   assert.ok(readFileSync(new URL("commons/home/home.js", ROOT), "utf8").includes("^#(bar|notifications|"));       // Choose What's In It
+});
+
+test("MCO-c: every link names the reader's own community, once, and is otherwise the link it was", () => {
+  const every = Object.keys(d.KINDS).map((kind) => ({ kind, n: 1, ref: ID(1), title_en: "X", title_ar: "X", species: "cat", at: "2027-01-16T17:00" }));
+  for (const lang of ["en", "ar"]) for (const how of ["daily", "weekly"]) for (const community of ["jubail", "e2e"]) {
+    let seen = 0;
+    for (const line of every) {
+      const fields = { n: ["n"], event: ["ref", "title_en", "title_ar", "at"], court: ["title_en", "title_ar", "at"], thing: ["ref", "title_en"] }[d.KINDS[line.kind].needs];
+      const l = Object.fromEntries(Object.entries(line).filter(([k]) => k === "kind" || fields.includes(k)));
+      const e = whole({ ...one(l, lang, sectionOf(line.kind)), how, day: how === "weekly" ? 1 : null, community });
+      const inText = [...e.text.matchAll(/https:\/\/commons\.ae\/\S*/g)].map((m) => m[0]);
+      assert.deepEqual(inText, links(e.html), line.kind);
+      assert.ok(inText.length >= 5, line.kind);                       // the line, Open Commons, and three or four in the footer
+      for (const x of inText) assert.deepEqual(new URL(x).searchParams.getAll("community"), [community], x);
+      const u = new URL(inText[0]); u.searchParams.delete("community");
+      assert.equal(u.pathname + u.search + u.hash, d.KINDS[line.kind].url(ID(1)), line.kind);
+      seen++;
+    }
+    assert.equal(seen, Object.keys(d.KINDS).length);
+  }
 });
 
 test("row 11: words on their background are at least 4.5:1, light and dark; every coloured word has a dark twin", () => {

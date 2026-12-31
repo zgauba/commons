@@ -1,0 +1,19 @@
+# MCO-c review: the digest's links name their community (2026-12-31)
+
+Contract: `docs/plans/MCO-c-contract.md`. Migration: `20270103110000_mcoc_digest_links.sql`. Sender: `jc-email-send`.
+Two reviewer agents read the change. The security reviewer also ran `tests/email` (122 of 122). Neither touched a database or sent anything.
+
+**Database review: 0 critical, 1 high (in a browser test, not in the SQL), 1 medium, 2 low. Security review: 0 critical and 0 high in security; the same broken browser test, 1 medium, 2 low.**
+
+| # | From | Severity | Finding | What was done |
+|---|---|---|---|---|
+| 1 | Both | High | `email-page.spec.js` builds a digest without a community, so it would fail to load; this PR's GitHub run would not have shown it, because no app file changed | Fixed: it builds and reads the new links. The PR now changes an app file and browser tests, so GitHub runs them all |
+| 2 | Security | Medium | A resident who first has to give a name or accept new terms lost what the link was about (a pet, a queue): the list of allowed ways back doesn't know the added name | Fixed in `api.js` (`jcHereSearch`): the name is left out of the way back; it is remembered by then. Tested for both prompts |
+| 3 | Database, Security | Medium, Low | Row 2's browser test didn't exist yet | Written: every page a digest links to, for the super admin and for a resident |
+| 4 | Database | Low | The contract names the wrong check for "two communities in one morning" | The check is now labelled G74, as the contract says |
+| 5 | Database | Low | The undo note understated what the new sender does without the field | Said in the migration's header |
+| 6 | Security | Low | Opening a footer link now remembers the community on that phone; before, the page stored nothing | Accepted: any link with a community does this, "Back to Commons" needs it, and the server still decides who is a member. The browser test checks that the reader's code is not kept |
+
+Found beside the change, not part of it: `jc_digest_save` keeps one settings row per person, with the community it was first saved in. Each sign-in is its own person here, so the super admin's two sign-ins have a row each.
+
+Known and unchanged: `admin/?tab=events` isn't an allowed way back after a prompt, with or without the name; it returns to Organizer Tools' first tab.

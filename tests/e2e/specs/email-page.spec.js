@@ -10,12 +10,12 @@ const { settle } = require("./settle");
 const ROOT = path.join(__dirname, "../../..");
 const CODE = "0123456789abcdef0123456789abcdef";
 const FN = /\/functions\/v1\/jc-email-link$/;
-/* { "en-daily": { lang: "email/#…", weekly: …, stop: … }, … } */
+/* { "en-daily": { lang: "email/?community=…#…", weekly: …, stop: … }, … } */
 const LINKS = JSON.parse(execFileSync(process.execPath, ["--input-type=module", "-e", `
   const d = await import(${JSON.stringify("file://" + ROOT + "/supabase/commons/functions/jc-email-send/digest.ts")}), out = {};
   for (const lang of ["en", "ar"]) for (const how of ["daily", "weekly"]) {
-    const x = d.build({ how, lang, day: how === "weekly" ? 1 : null, code: "${CODE}", sections: [{ key: "home", lines: [{ kind: "home_member", n: 1 }], more: 0 }] });
-    out[lang + "-" + how] = Object.fromEntries([...x.text.join("").matchAll(/https:\\/\\/commons\\.ae\\/(email\\/#[0-9a-f]+-([a-z]+)\\S*)/g)].map((m) => [m[2], m[1]]));
+    const x = d.build({ how, lang, day: how === "weekly" ? 1 : null, code: "${CODE}", community: "testville", sections: [{ key: "home", lines: [{ kind: "home_member", n: 1 }], more: 0 }] });
+    out[lang + "-" + how] = Object.fromEntries([...x.text.join("").matchAll(/https:\\/\\/commons\\.ae\\/(email\\/\\?community=testville#[0-9a-f]+-([a-z]+)\\S*)/g)].map((m) => [m[2], m[1]]));
   }
   console.log(JSON.stringify(out));`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }));
 
@@ -62,7 +62,7 @@ test("the email has the links this page reads", { tag: "@nobrowser" }, () => {
   expect(Object.keys(LINKS)).toEqual(["en-daily", "en-weekly", "ar-daily", "ar-weekly"]);
   for (const [k, l] of Object.entries(LINKS)) {
     expect(Object.keys(l), k).toEqual(k.endsWith("daily") ? ["lang", "weekly", "stop"] : ["lang", "stop"]);
-    for (const [what, url] of Object.entries(l)) expect(url).toBe(`email/#${CODE}-${what}-${k}`);
+    for (const [what, url] of Object.entries(l)) expect(url).toBe(`email/?community=testville#${CODE}-${what}-${k}`);
   }
 });
 
@@ -85,6 +85,10 @@ for (const [key, links] of Object.entries(LINKS)) {
       await page.waitForLoadState("networkidle");
       expect(s.away().map((r) => r.url()), what).toEqual([]);
       expect(await page.evaluate(() => localStorage.getItem("jc_lang"))).toBe(to);
+      // MCO-c: the community it names is remembered, for "Back to Commons". The reader's code is not
+      const kept = await page.evaluate(() => JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)]));
+      expect(await page.evaluate(() => localStorage.getItem("jc_community"))).toBe("testville");
+      expect(kept).not.toContain(CODE);
       await shot(page, `${key}-${what}`);
     }
   });
