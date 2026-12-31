@@ -2,7 +2,8 @@
 // The server is stubbed as the live R6a functions answer (backends.js, R6 block).
 const { test, expect } = require("@playwright/test");
 const { stubBackend, askedSince, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME, MEMBER_NO_PIN } = require("./stub");
-const { signIn, tapWhenStill, communityBackend, CM_PAGES, CM_CONFIG, CM_HERE, CM_PAGE_BUS, CM_PAGE_CONTACTS } = require("./backends");
+const { signIn, tapWhenStill, communityBackend, CM_PAGES, CM_CONFIG, CM_HERE, CM_PAGE_BUS, CM_PAGE_CONTACTS,
+  cmPlace, cmCourt, CM_PLACES, CM_COURTS, CM_PLACES_CONFIG } = require("./backends");
 
 const withMods = (mods) => Object.assign({}, CM_CONFIG, { modules: Object.assign({}, CM_CONFIG.modules, mods) });
 const DIRECTIONS = (lat, lng) => "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(lat + "," + lng) + "&travelmode=walking";
@@ -30,7 +31,7 @@ const labels = (page) => page.locator("#cmList li[data-home] > b").allTextConten
 
 test("map: pins, popup, directions, no names", async ({ page }) => {
   await open(page);
-  await expect(page.locator('[role="tab"]')).toHaveText(["Map", "Homes", "Info"]);
+  await expect(page.locator('[role="tab"]')).toHaveText(["Map", "Homes", "Places", "Info"]);
   await expect(page.locator("#cmTab_map")).toHaveAttribute("aria-selected", "true");          // Map first
   await expect(page.locator("#cmMap path.leaflet-interactive")).toHaveCount(10);              // 12 homes, 10 pinned
   await expect(page.locator("#cmMapNote")).toHaveText("Got a parcel for another home? Find it here and get directions. Shows homes that have joined Commons. Homes only: no names.");
@@ -100,6 +101,7 @@ test("homes: search, Arabic digits, match count, village, sub-village, sort, no 
   expect(await labels(page)).toEqual(["Villa 16", "Villa 16"]);
   await expect(page.locator("#cmCount")).toHaveText('2 homes match "١٦"');
   await expect(page.locator("#cmQ")).toBeFocused();                                          // only the list was redrawn
+  await expect(page.locator("#cmOther")).toHaveCount(0);                                      // no places here: nothing said
   await page.locator("#cmQ").fill("");
   // the village dropdown: All + villages with homes, the sub-village under its parent
   await expect(page.locator("#cmVillage option")).toHaveText(["All villages", "Ain Al Maha", "Al Marfaa", "— Al Marsa", "Seef Al Jubail"]);
@@ -110,6 +112,46 @@ test("homes: search, Arabic digits, match count, village, sub-village, sort, no 
   await page.locator("#cmVillage").selectOption("marsa");
   await expect(page.locator("#cmList h2.group")).toHaveText(["Al Marsa · 2"]);
   await expect(page.locator("main")).not.toContainText(NAMES);
+});
+
+// CMP-b row 9: one search for homes and places, courts and pitches included
+test("homes: search goes on in Places, and each tab says what the other has", async ({ page }) => {
+  await open(page, { config: CM_PLACES_CONFIG, courts: CM_COURTS, places: CM_PLACES.concat(
+    [cmPlace("transport", "bus_stop", 16, { name_en: "Stop 16 (sample)", name_ar: "موقف ١٦ (sample)" })]) }, "homes");
+  const names = page.locator("#cmPlList li[data-spot] b"), q = page.locator("#cmQ"), other = page.locator("#cmOther");
+  await q.fill("16");
+  await expect(page.locator("#cmCount")).toHaveText('2 homes match "16"');
+  await expect(other).toHaveText("1 place matches too — See Places");
+  await page.locator("#cmOtherGo").click();
+  await expect(page.locator("#cmTab_places")).toHaveAttribute("aria-selected", "true");
+  await expect(q).toHaveValue("16");
+  await expect(names).toHaveText(["Stop 16 (sample)"]);
+  await expect(page.locator("#cmCount")).toHaveText('1 place matches "16"');
+  await expect(other).toHaveText("2 homes match too — See Homes");
+  await q.fill("١٦");                                                                        // Arabic digits, in both
+  await expect(names).toHaveText(["Stop 16 (sample)"]);
+  await expect(other).toHaveText("2 homes match too — See Homes");
+  await expect(q).toBeFocused();
+  // tennis (bookable), basketball (walk-on), football (no pin): each by its English and its Arabic name
+  for (const [en, arName, full] of [["reed tennis", "تنس القصب", "Reed Tennis (sample)"], ["shell", "سلة الصدف", "Shell Basketball (sample)"], ["tide", "قدم المد", "Tide Football (sample)"]])
+    for (const typed of [en, arName]) {
+      await q.fill(typed);
+      await expect(names).toHaveText([full]);
+      await expect(other).toHaveCount(0);                                                      // no home matches
+      await page.locator("#cmTab_homes").click();
+      await expect(q).toHaveValue(typed);
+      await expect(page.locator("#cmNoMatch")).toBeVisible();
+      await expect(other).toHaveText("1 place matches too — See Places");                      // the court is counted
+      await page.locator("#cmTab_places").click();
+    }
+  await q.fill("(sample)");                                                                   // 13 places + 3 courts
+  await expect(page.locator("#cmCount")).toHaveText('16 places match "(sample)"');
+  await expect(page.locator("#cmComing")).toHaveAttribute("open", "");                         // what was found is never behind a closed fold
+  await page.locator("#cmTab_homes").click();
+  await expect(other).toHaveText("16 places match too — See Places");
+  await page.locator("#cmTab_places").click();
+  await q.fill("zzz");
+  await expect(page.locator("#cmNoMatch")).toHaveText('No place matches "zzz".');
 });
 
 test("homes: no home pin → Nearest Home is off and says why", async ({ page }) => {
@@ -164,6 +206,29 @@ test("empty directory", async ({ page }) => {
   await page.locator("#cmTab_homes").click();
   await expect(page.locator("#cmEmpty")).toHaveText(EMPTY);
   await expect(page.locator("#cmQ")).toHaveCount(0);
+  // CMP-b row 7: the Places tab has its own empty line; no chips and no places' credit without places
+  await page.locator("#cmTab_places").click();
+  await expect(page.locator("#cmPlEmpty")).toHaveText("Shops, parks, playgrounds and more show up here once the community team adds them.");
+  await expect(page.locator("#cmQ, #cmOsm")).toHaveCount(0);
+});
+
+test("empty directory: no homes joined, places still show, on the map and in their tab", async ({ page }) => {
+  await open(page, { homes: [], places: CM_PLACES });
+  await expect(page.locator("#cmMap .pin.place")).toHaveCount(9);                              // 12, less two coming soon and one without a pin
+  await expect(page.locator("#cmMap path.leaflet-interactive")).toHaveCount(0);
+  await expect(page.locator("#cmEmpty")).toContainText("Homes show up here once they join Commons");
+  await page.locator("#cmTab_places").click();
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(12);
+});
+
+test("no places: the map is as before, whatever was chosen on this phone", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("jc_cm_show", JSON.stringify({ homes: false, places: true, coming: false, open: false, off: [] })));
+  await open(page);
+  await expect(page.locator("#cmMap path.leaflet-interactive")).toHaveCount(10);              // no chips to bring them back with
+  await expect(page.locator("#cmShow, #cmFiltersBtn")).toHaveCount(0);
+  await expect(page.locator("#cmMap")).toHaveAttribute("aria-label", "Map of the homes that joined Commons");
+  await page.locator("#cmLabelsBtn").click();
+  await expect(page.locator("#cmLabels li")).toHaveCount(1);
 });
 
 test("no match", async ({ page }) => {
@@ -181,6 +246,37 @@ test("load error + retry", async ({ page }) => {
   await page.locator("#cmErrRetry").click();
   await expect(page.locator("#cmMap path.leaflet-interactive")).toHaveCount(10);
   expect(calls.filter((c) => c.name === "jc_directory_list").length).toBe(2);
+});
+
+// CMP-b row 7: one list failing never takes the others with it
+test("load error + retry: homes fail, places show; Try Again adds the homes to the same map", async ({ page }) => {
+  await open(page, { homesFail: "UNKNOWN", once: true, places: CM_PLACES });
+  await expect(page.locator("#cmErr")).toHaveText("Couldn't load homes.");
+  await expect(page.locator("#cmMap .pin.place")).toHaveCount(9);
+  await expect(page.locator("#cmPlErr, #cmCtErr")).toHaveCount(0);
+  await page.locator("#cmTab_places").click();
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(12);
+  await page.locator("#cmTab_homes").click();
+  await expect(page.locator("#cmErr")).toHaveText("Couldn't load homes.");
+  await page.locator("#cmTab_map").click();
+  await page.locator("#cmErrRetry").click();
+  await expect(page.locator("#cmMap path.leaflet-interactive")).toHaveCount(10);
+  await expect(page.locator("#cmMap .pin.place")).toHaveCount(9);
+  await expect(page.locator("#cmErr")).toHaveCount(0);
+});
+
+test("load error + retry: places fail, homes show; Try Again brings the places", async ({ page }) => {
+  await open(page, { placesFail: "UNKNOWN", placesOnce: true, places: CM_PLACES });
+  await expect(page.locator("#cmPlErr")).toHaveText("Couldn't load places.");
+  await expect(page.locator("#cmMap path.leaflet-interactive")).toHaveCount(10);
+  await expect(page.locator("#cmErr")).toHaveCount(0);
+  await page.locator("#cmTab_places").click();
+  await expect(page.locator("#cmPlErr")).toHaveText("Couldn't load places.");
+  await expect(page.locator("#cmPlEmpty")).toHaveCount(0);                                     // failed is not empty
+  await page.locator("#cmPlErrRetry").click();
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(12);
+  await page.locator("#cmTab_map").click();
+  await expect(page.locator("#cmMap .pin.place")).toHaveCount(9);
 });
 
 for (const [lang, title, word] of [["en", "Shuttle buses, school runs and the ferry to the city", "Updated"], ["ar", "حافلات الجزيرة ونقل المدارس والعبّارة إلى المدينة والمواعيد", "محدّث"]])
@@ -394,7 +490,15 @@ test("escaping: a hostile home number or village never becomes markup (map, popu
   const pages = [{ id: "p1", title_en: "Contacts", rows: [{ name_en: "Desk", btns: [{ k: "call", v: "+" }, { k: "email", v: "a@b.com?bcc=x@y.com" }] },
     { name_en: "Comma", btns: [{ k: "email", v: "a%2Cb@example.com" }] }],
     updated_at: "2026-12-01T09:00:00Z", recent: false }];
-  await open(page, { homes, pages });
+  // CMP-b row 3: a place's name and note too; ids and kinds from the server never reach the markup raw
+  const places = [cmPlace("shops", '"><b id="vx">', 1, { id: 'x"><b id="vx">', name_en: bad, name_ar: bad, note_en: bad, lat: 24.5312, lng: 54.4312 })];
+  await open(page, { homes, pages, places });
+  await tapWhenStill(page, page.locator("#cmMap .pin.place"));
+  await expect(page.locator(".leaflet-popup .pop > b")).toContainText("<img src=x");
+  await expect(page.locator(".leaflet-popup .note")).toContainText("<img src=x");
+  await page.locator("#cmTab_places").click();
+  await expect(page.locator("#cmPlList li b")).toContainText("<img src=x");
+  await page.locator("#cmTab_map").click();
   await tapWhenStill(page, page.locator("#cmMap path.leaflet-interactive").first());
   await expect(page.locator(".leaflet-popup")).toContainText("<img src=x");
   await page.locator("#cmTab_homes").click();
@@ -624,4 +728,333 @@ test("parcel: the window closed while sending → the answer is said on the page
   await expect(page.locator("#cmParcel")).toHaveCount(0);
   release();
   await expect(page.locator("#msg")).toHaveText(PN.en.limit);
+});
+
+// ---------- CMP-b (docs/plans/CMP-b-contract.md): places and courts on the map, Filters, the Places tab ----------
+// typed here from the plan, not read from the app: a pin drawn in another colour fails
+const GROUP_RGB = { shops: "rgb(183, 148, 244)", food: "rgb(193, 127, 58)", sport: "rgb(227, 240, 74)", parks: "rgb(155, 226, 45)",
+  faith: "rgb(243, 223, 196)", schools: "rgb(240, 127, 208)", marina: "rgb(169, 205, 245)", transport: "rgb(163, 167, 184)" };
+const GROUPS = Object.keys(GROUP_RGB);
+const GROUP_NAMES = ["Shops & Services", "Food & Drink", "Sport & Fitness", "Parks & Play", "Faith & Community", "Schools & Nurseries", "Marina & Water", "Getting Around"];
+const pinOf = (page, name) => page.locator(`#cmMap .leaflet-marker-icon[title^="${name} (sample)"] .pin`);
+const placePins = (page) => page.locator("#cmMap .pin.place");
+const homePins = (page) => page.locator("#cmMap path.leaflet-interactive");
+// jc_place_kinds() as the database has it
+function dbKinds() {
+  const sql = require("fs").readFileSync(require("path").join(__dirname, "../../../supabase/commons/migrations/20261221130000_cmp_a_places.sql"), "utf8");
+  return JSON.parse(sql.match(/function public\.jc_place_kinds\(\)[\s\S]*?select '(\{[\s\S]*?\})'::jsonb/)[1]);
+}
+
+test("places on the map: a pin per place, an icon per kind, the database's own groups and kinds, names in both languages", async ({ page }) => {
+  const db = dbKinds();
+  let n = 0;
+  const places = GROUPS.flatMap((g) => db[g].map((k) => cmPlace(g, k, ++n, { name_en: `${g} ${k} (sample)` })));
+  await open(page, { places });
+  await expect(placePins(page)).toHaveCount(35);
+  await expect(homePins(page)).toHaveCount(10);                                                // homes as before
+  expect(await homePins(page).evaluateAll((ps) => [...new Set(ps.map((p) => p.getAttribute("fill")))])).toEqual(["#3e9b76"]);
+  expect(await page.evaluate(() => Object.fromEntries(JC_PLACE_GROUPS.map((g) => [g.key, g.kinds])))).toEqual(db);
+  for (const g of GROUPS) {
+    const icons = [];
+    for (const k of db[g]) icons.push(await pinOf(page, `${g} ${k}`).locator("path").getAttribute("d"));
+    expect(icons.every((d) => d && d !== "undefined" && d.length > 20), g + ": every kind has an icon").toBe(true);
+    expect(new Set(icons).size, g + ": no icon twice").toBe(icons.length);
+  }
+  for (const lang of ["en", "ar"]) {
+    const texts = await page.evaluate((l) => JC_PLACE_GROUPS.flatMap((g) => ["cm_g_" + g.key].concat(g.kinds.map((k) => "cm_k_" + k)))
+      .map((k) => [k, Object.prototype.hasOwnProperty.call(JC_STRINGS[l], k) ? JC_STRINGS[l][k] : ""]), lang);
+    expect(texts.filter(([, v]) => !v).map(([k]) => k), lang).toEqual([]);
+    if (lang === "ar") expect(texts.filter(([, v]) => !/[\u0600-\u06ff]/.test(v)).map(([k]) => k)).toEqual([]);
+  }
+});
+
+for (const look of ["dark", "light"]) {
+  test(`places on the map: each group's own colour is painted, open, closed and not confirmed (${look})`, async ({ page }) => {
+    await page.addInitScript((l) => localStorage.setItem("jc_theme", l), look);
+    let n = 0;
+    await open(page, { places: GROUPS.flatMap((g) => ["open", "closed_now", "unconfirmed", "coming"].map((s) => cmPlace(g, "other", ++n, { name_en: `${g} ${s} (sample)`, status: s }))) });
+    expect(await page.evaluate(() => document.documentElement.getAttribute("data-theme") || "dark")).toBe(look);
+    await page.locator("#cmShow_coming").click();
+    await expect(placePins(page)).toHaveCount(32);
+    const seen = {}, grey = new Set();
+    for (const g of GROUPS) {
+      const css = (s, prop) => pinOf(page, `${g} ${s}`).evaluate((e, p) => getComputedStyle(e)[p], prop);
+      seen[g] = [await css("open", "backgroundColor"), await css("closed_now", "backgroundColor"), await css("unconfirmed", "borderTopColor")];
+      expect(seen[g], g).toEqual([GROUP_RGB[g], GROUP_RGB[g], GROUP_RGB[g]]);
+      expect(await css("unconfirmed", "backgroundColor"), g + ": outlined, not filled").not.toBe(GROUP_RGB[g]);
+      grey.add(await css("coming", "borderTopColor"));
+      expect(await css("coming", "borderTopStyle")).toBe("dashed");
+    }
+    expect(new Set(GROUPS.map((g) => seen[g][0])).size).toBe(8);
+    expect([...grey]).toEqual(["rgb(154, 147, 132)"]);                                         // coming soon: one grey for all
+  });
+}
+
+test("places on the map: status by shape and in words, the popup, Map Labels", async ({ page }) => {
+  const S = { open: "Open", unconfirmed: "Not confirmed", coming: "Coming soon", closed_now: "Closed for now", burnt_down: "Not confirmed" };
+  const places = Object.keys(S).map((s, i) => cmPlace("parks", "playground", i + 1, { name_en: `Play ${s} (sample)`, status: s, note_en: "Swings.\nShade <b>until</b> noon.", lat: 24.528 + i * 0.002, lng: 54.43 }));
+  await open(page, { places });
+  await page.locator("#cmShow_coming").click();
+  await expect(placePins(page)).toHaveCount(5);
+  const mark = (s) => pinOf(page, `Play ${s}`).evaluate((e) => { const a = getComputedStyle(e, "::after"); return { q: a.content, turned: a.transform !== "none", line: getComputedStyle(e).borderTopStyle, fill: getComputedStyle(e).backgroundColor }; });
+  const FILL = GROUP_RGB.parks;
+  expect(await mark("open")).toEqual({ q: "none", turned: false, line: "solid", fill: FILL });
+  expect(await mark("unconfirmed")).toMatchObject({ q: '"?"', line: "solid" });
+  expect((await mark("unconfirmed")).fill).not.toBe(FILL);
+  expect(await mark("burnt_down")).toEqual(await mark("unconfirmed"));                         // unknown: never shown as open
+  expect(await mark("closed_now")).toEqual({ q: '""', turned: true, line: "solid", fill: FILL });
+  expect(await mark("coming")).toMatchObject({ q: "none", line: "dashed" });
+  const pop = page.locator(".leaflet-popup");
+  for (const s of Object.keys(S)) {
+    await tapWhenStill(page, pinOf(page, `Play ${s}`));
+    await expect(pop.locator(".pop > b")).toHaveText(`Play ${s} (sample)`);
+    await expect(pop.locator("[data-status]")).toHaveText(S[s]);
+    await expect(pop.locator(".meta").first()).toHaveText("Parks & Play · Playground");
+    await expect(pop.locator("[data-dist]")).toHaveText(/^≈ ⁦[\d.]+ k?m⁩ from your home$/);
+    await expect(pop.locator(".note")).toHaveText("Swings.\nShade <b>until</b> noon.");
+    await expect(pop.locator(".popacts a, .popacts button")).toHaveText(["Directions"]);        // no Report Status before CMP-c
+    await pop.locator(".leaflet-popup-close-button").click();
+    await expect(pop).toHaveCount(0);
+  }
+  // a long name on a small phone: the popup and its × stay inside the map, in both languages
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const lang of ["en", "ar"]) {
+    if (lang === "ar") await page.locator("#langBtn").click();
+    await page.evaluate(() => { const s = places[0]; s.name_en = s.name_ar = "The Long Mangrove Boardwalk Park and Picnic Gardens (sample)"; showOnMap({ spot: s.key }); });
+    await expect.poll(() => page.evaluate(() => {
+      const m = document.getElementById("cmMap").getBoundingClientRect(), r = (q) => document.querySelector(q).getBoundingClientRect();
+      const x = r(".leaflet-popup-close-button"), w = r(".leaflet-popup-content-wrapper"), b = document.createRange(); b.selectNodeContents(document.querySelector(".pop > b"));
+      return [w.left >= m.left && w.right <= m.right && w.top >= m.top, [...b.getClientRects()].every((t) => t.right <= x.left || t.left >= x.right || t.top >= x.bottom || t.bottom <= x.top)];
+    }), lang).toEqual([true, true]);
+  }
+  await page.locator("#langBtn").click();
+  // the words on the list as well
+  await page.locator("#cmTab_places").click();
+  await page.locator("#cmComing > summary").click();
+  for (const s of Object.keys(S)) await expect(page.locator("#cmPlList li[data-spot]", { hasText: s === "open" ? "Long Mangrove" : `Play ${s} (` }).locator("[data-status]")).toHaveText(S[s]);
+  // row 6: Map Labels: Homes, the four statuses with their shapes, the eight groups with their colours; nothing under the map
+  await page.locator("#cmTab_map").click();
+  await page.locator("#cmLabelsBtn").click();
+  await expect(page.locator("#cmKeyHomes li")).toHaveText(["HomesIts number shows when you zoom in close"]);
+  await expect(page.locator("#cmKeyStatus li")).toHaveText(["Open", "Not confirmed", "Coming soon", "Closed for now"]);
+  expect(await page.locator("#cmKeyStatus .pin").evaluateAll((ps) => ps.map((p) => p.className.replace("pin place ", "")))).toEqual(["open", "unconfirmed", "coming", "closed_now"]);
+  await expect(page.locator("#cmKeyGroups li")).toHaveText(GROUP_NAMES);
+  expect(await page.locator("#cmKeyGroups .pin").evaluateAll((ps) => ps.map((p) => getComputedStyle(p).backgroundColor))).toEqual(GROUPS.map((g) => GROUP_RGB[g]));
+  await page.locator("#cmLabelsClose").click();
+  await expect(page.locator("#view .legend:visible")).toHaveCount(0);
+});
+
+test("courts: Bookings' courts and pitches in Sport & Fitness, bookable or walk-on, with a pin or without", async ({ page }) => {
+  const kinds = ["tennis", "basketball", "football"];
+  const courts = kinds.flatMap((k, i) => [false, true].map((w, j) => cmCourt(k, i * 2 + j + 1, { name_en: `${k} ${w ? "walk" : "book"} (sample)`, walk_on: w })))
+    .concat([cmCourt("tennis", 7, { name_en: "nopin book (sample)", lat: null, lng: null }), cmCourt("football", 8, { name_en: "nopin walk (sample)", walk_on: true, lat: null, lng: null }),
+      cmCourt("tennis", 9, { name_en: "hidden (sample)", published: false })]);
+  // row 11: CMP-c's rows. One for a court (court = its Bookings id) is not drawn; court: null is an ordinary place; again_on is ignored
+  const places = [cmPlace("sport", "court", 1, { name_en: "tennis book (sample)", court: courts[0].id, again_on: "2027-01-20" }),
+    cmPlace("sport", "pool", 2, { name_en: "Pool (sample)", court: null, again_on: "2027-01-20" })];
+  const { calls } = await open(page, { config: CM_PLACES_CONFIG, courts, places });
+  await expect(placePins(page)).toHaveCount(7);                                                // six courts and the pool
+  const icons = [];
+  for (const k of kinds) for (const w of ["book", "walk"]) {
+    const pin = pinOf(page, `${k} ${w}`);
+    await expect(pin).toHaveCount(1);
+    expect(await pin.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(GROUP_RGB.sport);
+    if (w === "book") icons.push(await pin.locator("path").getAttribute("d"));
+    await tapWhenStill(page, pin);
+    const pop = page.locator(".leaflet-popup");
+    await expect(pop.locator(".meta").first()).toHaveText("Sport & Fitness · " + { tennis: "Tennis", basketball: "Basketball", football: "Football" }[k]);
+    await expect(pop.locator("[data-status]")).toHaveText("Open");
+    await expect(pop.locator(".popacts a, .popacts button")).toHaveText(w === "book" ? ["Book This Court", "Directions"] : ["Directions"]);
+    await expect(pop.locator("[data-walkon]")).toHaveText(w === "walk" ? ["Walk-on: no booking needed."] : []);
+    await pop.locator(".leaflet-popup-close-button").click();
+    await expect(pop).toHaveCount(0);
+  }
+  expect(new Set(icons).size).toBe(3);                                                          // each sport its own
+  await page.locator("#cmTab_places").click();
+  await expect(page.locator("#cmPlList h2")).toHaveText(["Sport & Fitness · 9"]);
+  const card = (n) => page.locator("#cmPlList li[data-spot]", { hasText: n + " (sample)" });
+  await expect(card("hidden")).toHaveCount(0);
+  await expect(card("tennis book")).toHaveCount(1);
+  for (const k of kinds) {
+    await expect(card(k + " book").locator(".acts > *")).toHaveText(["Directions", "Show on Map", "Book This Court"]);
+    await expect(card(k + " walk").locator(".acts > *")).toHaveText(["Directions", "Show on Map"]);
+    await expect(card(k + " walk").locator("[data-walkon]")).toHaveText("Walk-on: no booking needed.");
+  }
+  await expect(card("nopin book").locator("[data-nopin]")).toHaveText("No pin yet");
+  await expect(card("nopin book").locator(".acts > *")).toHaveText(["Book This Court"]);
+  await expect(card("nopin walk").locator("[data-nopin]")).toHaveText("No pin yet");
+  await expect(card("nopin walk").locator("[data-walkon]")).toHaveCount(1);
+  await expect(card("nopin walk").locator(".acts")).toHaveCount(0);
+  expect(calls.filter((c) => c.name === "jc_facilities_list")).toHaveLength(1);
+  // the button opens the court's own page in Bookings, from the list and from the map
+  await card("nopin book").locator("[data-book]").click();
+  await expect(page).toHaveURL(new RegExp("/bookings/\\?court=" + courts[6].id + "$"));
+  await page.goto("community/");
+  await tapWhenStill(page, pinOf(page, "football book"));
+  await page.locator(".leaflet-popup [data-popopen]").click();
+  await expect(page).toHaveURL(new RegExp("/bookings/\\?court=" + courts[4].id + "$"));
+});
+
+test("courts: Bookings off → none, and nothing said; a list that fails has its own line and Try Again", async ({ page }) => {
+  const { calls } = await open(page, { config: CM_CONFIG, courts: CM_COURTS, places: CM_PLACES });
+  await expect(placePins(page)).toHaveCount(9);
+  await expect(page.locator("#cmLines .notice")).toHaveCount(0);
+  await page.locator("#cmTab_places").click();
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(12);
+  await expect(page.locator("#view .notice")).toHaveCount(0);
+  expect(calls.filter((c) => c.name === "jc_facilities_list")).toEqual([]);
+
+  await open(page, { config: CM_PLACES_CONFIG, courts: CM_COURTS, courtsFail: "UNKNOWN", courtsOnce: true, places: CM_PLACES }, null, true);
+  await expect(page.locator("#cmCtErr")).toHaveText("Couldn't load courts.");
+  await expect(placePins(page)).toHaveCount(9);
+  await expect(homePins(page)).toHaveCount(10);
+  await page.locator("#cmTab_places").click();
+  await expect(page.locator("#cmCtErr")).toHaveText("Couldn't load courts.");
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(12);
+  await page.locator("#cmCtErrRetry").click();
+  await expect(page.locator("#cmPlList li[data-spot]")).toHaveCount(15);
+  await expect(page.locator("#cmCtErr")).toHaveCount(0);
+  await page.locator("#cmTab_map").click();
+  await expect(placePins(page)).toHaveCount(11);                                               // the tennis and the basketball court have pins
+});
+
+test("filters: chips, groups, Open Only, Reset; kept after a reload, a damaged value starts again", async ({ page }) => {
+  const opts = { config: CM_PLACES_CONFIG, places: CM_PLACES, courts: CM_COURTS };
+  await open(page, opts);
+  const chip = (k) => page.locator("#cmShow_" + k), btn = page.locator("#cmFiltersBtn"), count = (h, p) => Promise.all([expect(homePins(page)).toHaveCount(h), expect(placePins(page)).toHaveCount(p)]);
+  await expect(page.locator("#cmShow button")).toHaveText(["Homes", "Places", "Coming Soon"]);
+  const pressed = async (...want) => { for (const [i, k] of ["homes", "places", "coming"].entries()) await expect(chip(k)).toHaveAttribute("aria-pressed", String(want[i])); };
+  await pressed(true, true, false);
+  await expect(btn).toHaveText("Filters");
+  await count(10, 11);                                                                         // nine places and two courts with a pin
+  await chip("coming").click(); await count(10, 12);
+  await expect(chip("coming")).toBeFocused();
+  await chip("homes").click(); await count(0, 12);
+  await chip("places").click(); await count(0, 1);                                             // Coming Soon on its own
+  await chip("places").click(); await chip("homes").click(); await chip("coming").click(); await count(10, 11);
+
+  await btn.click();
+  const box = page.locator("#cmFilters"), group = (g) => box.locator(`[data-group="${g}"]`);
+  await expect(box.locator("h2")).toHaveText("Filters");
+  await expect(box.locator("label:has([data-group]) > span:nth-of-type(2)")).toHaveText(GROUP_NAMES);
+  expect(await box.locator("[data-count]").allTextContents()).toEqual(["2", "1", "3", "2", "1", "0", "1", "1"]);   // sport: the gym and two courts
+  expect(await box.locator("label .pin").evaluateAll((ps) => ps.map((p) => getComputedStyle(p).backgroundColor))).toEqual(GROUPS.map((g) => GROUP_RGB[g]));
+  await expect(box.locator("label .pin path")).toHaveCount(8);
+  for (const g of GROUPS) await expect(group(g)).toBeChecked();
+  await group("sport").click(); await count(10, 8);                                            // the courts go with their group
+  await group("shops").click(); await count(10, 6);
+  await box.locator("#cmFiltersShow").click();
+  await expect(box).toBeHidden();
+  await expect(btn).toHaveText("Filters · 2 Off");
+  await expect(btn).toBeFocused();
+  await btn.click();
+  await expect(group("sport")).not.toBeChecked();
+  await box.locator("#cmOpenOnly").click(); await count(10, 4);                                // not the café (closed) and the park (not confirmed)
+  expect(await box.locator("[data-count]").allTextContents()).toEqual(["1", "0", "3", "1", "1", "0", "1", "1"]);
+  await box.locator("#cmFiltersClose").click();
+  await chip("coming").click(); await count(10, 4);                                            // Open Only leaves coming soon out
+  await expect(btn).toHaveText("Filters · 2 Off · Open Only");
+
+  await page.reload();
+  await count(10, 4);
+  await pressed(true, true, true);
+  await expect(btn).toHaveText("Filters · 2 Off · Open Only");
+  // Show on Map brings a pin the filters hide; the choices stay as they were
+  await page.locator("#cmTab_places").click();
+  await page.locator("#cmPlList li[data-spot]", { hasText: "Lagoon Gym" }).locator("[data-showspot]").click();
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("Lagoon Gym (sample)");
+  await expect(btn).toHaveText("Filters · 2 Off · Open Only");
+  await btn.click();
+  await box.locator("#cmFiltersReset").click(); await count(10, 12);
+  for (const g of GROUPS) await expect(group(g)).toBeChecked();
+  await expect(box.locator("#cmOpenOnly")).not.toBeChecked();
+  await box.locator("#cmFiltersClose").click();
+  await expect(btn).toHaveText("Filters");
+
+  for (const bad of ["{", "null", '{"homes":false}', '{"homes":false,"places":true,"coming":false,"open":false,"off":["nowhere"]}', '{"homes":"no","places":true,"coming":true,"open":false,"off":[]}']) {
+    await page.evaluate((v) => localStorage.setItem("jc_cm_show", v), bad);
+    await page.reload();
+    await count(10, 11);
+    await pressed(true, true, false);
+  }
+});
+
+test("places tab: groups nearest first, words for each status, no pin last, Coming Soon closed at first", async ({ page, context }) => {
+  await context.grantPermissions(["geolocation"]);
+  await context.setGeolocation({ latitude: 24.5325, longitude: 54.4275 });                     // beside the courts
+  await open(page, { config: CM_PLACES_CONFIG, places: CM_PLACES, courts: CM_COURTS }, "places");
+  await expect(page.locator('[role="tab"]')).toHaveText(["Map", "Homes", "Places", "Info"]);
+  const heads = page.locator("#cmPlList h2"), names = (g) => page.locator(`#cmPlList h2[data-group="${g}"] + ul li b`);
+  await expect(heads).toHaveCount(7);                                                          // the only school is coming soon
+  await expect(heads.first()).toHaveText("Parks & Play · 2");                                  // the playground is next to the member's home
+  await expect(page.locator("#sortHome")).toHaveAttribute("aria-pressed", "true");
+  await expect(names("parks")).toHaveText(["Dune Playground (sample)", /^The Long Mangrove/]);
+  // sport: a tennis court, a walk-on basketball court, a football pitch without a pin, with the gym
+  await expect(page.locator('#cmPlList h2[data-group="sport"]')).toHaveText("Sport & Fitness · 4");
+  await expect(names("sport").last()).toHaveText("Tide Football (sample)");
+  const sport = page.locator('#cmPlList h2[data-group="sport"] + ul li');
+  await expect(sport.locator("[data-status]")).toHaveText(["Open", "Open", "Open", "Open"]);
+  await expect(sport.last().locator("[data-nopin]")).toHaveText("No pin yet");
+  await expect(sport.last().locator("[data-showspot]")).toHaveCount(0);
+  await expect(page.locator("#cmPlList li", { hasText: "Shell Basketball" }).locator("[data-walkon]")).toHaveCount(1);
+  await expect(names("transport")).toHaveText(["Bus Stop 1 (sample)", "Old Parking (sample)"]);   // no pin: last
+  for (const [n, w] of [["Corner Market", "Open"], ["Garden Pharmacy", "Not confirmed"], ["Harbour Café", "Closed for now"]])
+    await expect(page.locator("#cmPlList li", { hasText: n }).locator("[data-status]")).toHaveText(w);
+  // coming soon: folded away, whatever the map's chip says
+  const fold = page.locator("#cmComing");
+  await expect(fold.locator("summary")).toHaveText("Coming Soon (2)");
+  await expect(fold).not.toHaveAttribute("open", "");
+  await expect(fold.locator("li").first()).toBeHidden();
+  await fold.locator("summary").click();
+  await expect(fold.locator("li b")).toHaveText(["Little Reeds Nursery (sample)", "Palm Kitchen (sample)"]);
+  await expect(fold.locator("li").last().locator("[data-nopin]")).toHaveText("No pin yet");
+  // Nearest Me: beside the courts
+  await page.locator("#sortHere").click();
+  await expect(heads.first()).toHaveText("Sport & Fitness · 4");
+  await expect(names("sport").first()).toHaveText("Reed Tennis (sample)");
+  await expect(names("sport").last()).toHaveText("Tide Football (sample)");
+  await expect(fold).toHaveAttribute("open", "");                                              // stays as it was left
+  // Show on Map; one without a pin is not on it
+  await page.locator("#cmPlList li", { hasText: "East Mosque" }).locator("[data-showspot]").click();
+  await expect(page.locator(".leaflet-popup .pop > b")).toHaveText("East Mosque (sample)");
+  await expect(pinOf(page, "Old Parking")).toHaveCount(0);
+  await expect(pinOf(page, "Tide Football")).toHaveCount(0);
+});
+
+test("places tab: no home pin → by name, and says why; Arabic names in Arabic", async ({ page }) => {
+  await open(page, { me: MEMBER_NO_PIN, places: CM_PLACES }, "places");
+  await expect(page.locator("#sortHome")).toBeDisabled();
+  await expect(page.locator("#cmPlSorted")).toHaveText("Sorted by: name. Pin your home on My Home to see the nearest first.");
+  await expect(page.locator("#cmPlList h2")).toHaveText(["Shops & Services · 2", "Food & Drink · 1", "Sport & Fitness · 1", "Parks & Play · 2", "Faith & Community · 1", "Marina & Water · 1", "Getting Around · 2"]);
+  await page.locator("#langBtn").click();
+  await expect(page.locator("#cmPlList li b").first()).toHaveText("سوق الزاوية (sample)");
+  await expect(page.locator("#cmPlList li", { hasText: "Old Parking" })).toHaveCount(1);       // no Arabic name: the English one
+});
+
+test("homes switched off: no Homes tab, chip, pins or parcel button, and the homes are never asked for", async ({ page }) => {
+  const config = Object.assign({}, CM_PLACES_CONFIG, { modules: Object.assign({}, CM_PLACES_CONFIG.modules, { community: { enabled: true, homes: false } }) });
+  const { calls } = await open(page, { config, places: CM_PLACES, courts: CM_COURTS });
+  await expect(placePins(page)).toHaveCount(11);
+  await expect(page.locator('[role="tab"]')).toHaveText(["Map", "Places", "Info"]);
+  await expect(page.locator("#cmShow button")).toHaveText(["Places", "Coming Soon"]);
+  await expect(homePins(page)).toHaveCount(0);
+  await expect(page.locator("#cmMapNote")).toHaveText("Shops, parks, courts and more around the community. Tap a pin for details and directions.");
+  await page.locator("#cmLabelsBtn").click();
+  await expect(page.locator("#cmKeyStatus li")).toHaveCount(4);
+  await expect(page.locator("#cmKeyHomes")).toHaveCount(0);
+  await page.locator("#cmLabelsClose").click();
+  await tapWhenStill(page, pinOf(page, "Dune Playground"));
+  await expect(page.locator(".leaflet-popup")).toBeVisible();
+  await expect(page.locator("[data-parcel]")).toHaveCount(0);
+  await page.locator("#cmTab_places").click();
+  await page.locator("#cmQ").fill("1");
+  await expect(page.locator("#cmOther, [data-parcel]")).toHaveCount(0);
+  await page.locator("#cmTab_info").click();
+  await expect(page.locator("#cmInfo")).toBeVisible();
+  expect(calls.filter((c) => c.name === "jc_directory_list")).toEqual([]);
+
+  // and with no places yet: the places' empty line, not the homes'
+  await open(page, { config, homes: [] }, null, true);
+  await expect(page.locator("#cmPlEmpty")).toBeVisible();
+  await expect(page.locator("#cmEmpty, #cmMap")).toHaveCount(0);
 });

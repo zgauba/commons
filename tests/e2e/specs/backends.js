@@ -763,6 +763,21 @@ function communityBackend(opts = {}) {
       if (opts.pagesFail) return raise(opts.pagesFail);
       return ok(opts.pages || CM_PAGES);
     },
+    /* === CMP-b additions: places and courts, each failing on its own (places / courts: rows; …Fail: code; …Once: the
+       first call only). Courts as the live jc_facilities_list answers: published ones, MODULE_OFF while Bookings is off === */
+    jc_places_list: () => {
+      st.placesCalls = (st.placesCalls || 0) + 1;
+      if (!on()) return raise("MODULE_OFF");
+      if (opts.placesFail && (!opts.placesOnce || st.placesCalls === 1)) return raise(opts.placesFail);
+      return ok(opts.places || []);
+    },
+    jc_facilities_list: () => {
+      st.courtsCalls = (st.courtsCalls || 0) + 1;
+      if (!(config.modules && config.modules.bookings && config.modules.bookings.enabled === true)) return raise("MODULE_OFF");
+      if (opts.courtsFail && (!opts.courtsOnce || st.courtsCalls === 1)) return raise(opts.courtsFail);
+      return ok((opts.courts || []).filter((c) => c.published !== false).map((c) => { const r = Object.assign({}, c); delete r.published; return r; }));
+    },
+    /* === end CMP-b === */
   };
   return { rpc, st };
 }
@@ -1031,3 +1046,36 @@ function h26Backend() {
   } };
 }
 Object.assign(module.exports, { h26Backend, H26_ID, H26_EVENT, H26_STATS, H26_CONFIG });
+
+/* === CMP-b (places on The Community map) additions === */
+// Made-up places and courts round the test community's made-up centre (24.53, 54.43). Every name says "(sample)".
+const cmPlace = (group, kind, n, o = {}) => Object.assign({ id: "dddddddd-7777-4777-8777-" + String(n).padStart(12, "0"), group, kind,
+  name_en: `Place ${n} (sample)`, name_ar: `مكان ${n} (sample)`, note_en: null, note_ar: null, lat: 24.524 + ((n * 3) % 7) * 0.0018, lng: 54.424 + ((n * 5) % 11) * 0.0014,
+  status: "open", checked: "2026-12-20", open_count: 0, open_last: null, closed_count: 0, closed_last: null, again_on: null }, o);
+const cmCourt = (kind, n, o = {}) => Object.assign({ id: "eeeeeeee-7777-4777-8777-" + String(n).padStart(12, "0"), kind,
+  name_en: `Court ${n} (sample)`, name_ar: `ملعب ${n} (sample)`, location_note: null, village_key: null, lat: 24.5325 + n * 0.0004, lng: 54.4275,
+  open_time: "06:00:00", close_time: "22:00:00", slot_minutes: 60, window_days: 7, walk_on: false }, o);
+// a few of each: four statuses, a place with no pin, a long name; the sports court of each kind, one walk-on, one with no pin
+const CM_PLACES = [
+  cmPlace("shops", "supermarket", 1, { name_en: "Corner Market (sample)", name_ar: "سوق الزاوية (sample)", note_en: "Open late on weekends.", note_ar: "مفتوح لوقت متأخر في نهاية الأسبوع." }),
+  cmPlace("shops", "pharmacy", 2, { name_en: "Garden Pharmacy (sample)", name_ar: "صيدلية الحديقة (sample)", status: "unconfirmed" }),
+  cmPlace("food", "cafe", 3, { name_en: "Harbour Café (sample)", name_ar: "مقهى الميناء (sample)", status: "closed_now" }),
+  cmPlace("sport", "gym", 4, { name_en: "Lagoon Gym (sample)", name_ar: "نادي البحيرة (sample)" }),
+  cmPlace("parks", "playground", 5, { name_en: "Dune Playground (sample)", name_ar: "ألعاب الكثبان (sample)", lat: 24.5303, lng: 54.4326 }),
+  cmPlace("parks", "park", 6, { name_en: "The Long Mangrove Boardwalk Park and Picnic Gardens (sample)", name_ar: "حديقة ممشى القرم الطويل وحدائق النزهات العائلية (sample)", status: "unconfirmed" }),
+  cmPlace("faith", "mosque", 7, { name_en: "East Mosque (sample)", name_ar: "المسجد الشرقي (sample)" }),
+  cmPlace("schools", "nursery", 8, { name_en: "Little Reeds Nursery (sample)", name_ar: "حضانة القصب الصغير (sample)", status: "coming" }),
+  cmPlace("marina", "beach", 9, { name_en: "South Beach (sample)", name_ar: "الشاطئ الجنوبي (sample)" }),
+  cmPlace("transport", "bus_stop", 10, { name_en: "Bus Stop 1 (sample)", name_ar: "موقف حافلات ١ (sample)" }),
+  cmPlace("transport", "parking", 11, { name_en: "Old Parking (sample)", name_ar: null, lat: null, lng: null }),
+  cmPlace("food", "restaurant", 12, { name_en: "Palm Kitchen (sample)", name_ar: "مطبخ النخيل (sample)", status: "coming", lat: null, lng: null }),
+];
+const CM_COURTS = [
+  cmCourt("tennis", 1, { name_en: "Reed Tennis (sample)", name_ar: "تنس القصب (sample)", location_note: "Behind the park" }),
+  cmCourt("basketball", 2, { name_en: "Shell Basketball (sample)", name_ar: "سلة الصدف (sample)", walk_on: true }),
+  cmCourt("football", 3, { name_en: "Tide Football (sample)", name_ar: "قدم المد (sample)", lat: null, lng: null }),
+];
+const CM_PLACES_CONFIG = Object.assign({}, CM_CONFIG, { modules: Object.assign({}, CM_CONFIG.modules, { bookings: { enabled: true } }) });
+const placesBackend = (opts = {}) => communityBackend(Object.assign({ config: CM_PLACES_CONFIG, places: CM_PLACES, courts: CM_COURTS }, opts));
+Object.assign(module.exports, { cmPlace, cmCourt, CM_PLACES, CM_COURTS, CM_PLACES_CONFIG, placesBackend });
+/* === end CMP-b === */
