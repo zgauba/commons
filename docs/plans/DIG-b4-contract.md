@@ -280,6 +280,7 @@ Every point of that list in `DIG-b4-go-live.md`, and where it went.
 | 23 | Step 4 | 2026-12-31, coordinator. Ten readers at a time instead of 50, still 100 a start: one lost answer costs ten readers their email, not fifty |
 | 24 | Step 9, 21 | 2026-12-31, coordinator. Rule 7 is new: a start that goes on with a hand-over reads the full list, only to count, so that the run can't leave more than 20 contacts of its own and never finish. Rules 1 to 6 and the narrow reading of rows 21 and 29 stay |
 | 25 | Failure table, step 8 | 2026-12-31, coordinator. As 22, and the same limits when the list of Broadcasts can't be read: 5 hours from the making of the lists, or 36 hours after midnight UTC of the run's day when their date can't be read |
+| 26 | #27 | 2026-12-31, coordinator. Stricter: "No migration: their number is the same before and after" was added to the row when b4b turned out to need none. The evaluator found it had no line here |
 
 ## What is not in b4
 - The key, K0 to K6, and the first real digest, to Zeeshan alone (b5).

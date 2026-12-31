@@ -232,3 +232,84 @@ Seen by the reviewer, very narrow: Resend's list of lists without a readable dat
 
 ## What was looked up
 Resend's docs, 2026-12-31, generic questions only: the states of a Broadcast, cancelling (only queued or scheduled), deleting (only draft or scheduled), Send without protection against being pressed twice, creating a contact with text, name and list in one call, the full list (has the last name, not the values), clearing with `null`, 100 a page. **Not known until b5:** what the real Resend does with the last-name field when an address already has a contact (K4), and whether its unsubscribe page shows a name.
+
+## Evaluator — DIG-b4, round 1 (final), 2026-12-31, HEAD 67a3e008, contract 1abbc56d
+Repo: the worktree of `feat/dig-b4b-run`
+
+The agreed version I compared against is the one in the commit that added the contract (`249ad6e6`). Rows 1 to 13, 25, 26 and 28 are b4a; it is already merged, and their Check and Proof cells are unchanged from `origin/main`. The contract's Proof cells name `run.test.mjs` for the b4b rows, but the tests are in `morning`, `stops`, `failures` and `run.test.mjs`. I judged the cases described, not the file name.
+
+| # | Check (short) | Verdict | Evidence |
+|---|---|---|---|
+| 1 | No key: nothing is called | PASS | Rehearsal on the throwaway copy: `REHEARSAL PASS`, 9,669 checks in 96 files. `s93` K10 and K11 are in it. |
+| 2 | With the key, called only when there is work | HUMAN | weaker re-agreement: after a refusal it now calls once an hour, not each minute; new proof: PASS (`s93`, `s92` in the rehearsal). |
+| 3 | One at a time (lease) | PASS | `run.test.mjs` 14/14, including "row 3: two starts at once"; `s93` K20 to K29. Two real sessions are untested, as the Proof itself says. |
+| 4 | Codes work as before | PASS | `codes.test.mjs` 11/11. The branch changed only the import list and added one assertion there (Re-agreed 4). `run.test.mjs` row 4 is green. |
+| 5 | Deletions | HUMAN | weaker re-agreement: "never during a run" became "yes while it empties"; other parts are tighter. New proof: PASS (`run.test.mjs` row 5; `s93` K12, K43, K75, K76). |
+| 6 | Off and on again | HUMAN | weaker re-agreement: after a community is switched off and on, the old contact now stays instead of going first; new proof: PASS (`s93` K30 to K38; `morning` row 16; probe). |
+| 7 | Daily check | HUMAN | weaker re-agreement: an unsubscribe mark no longer has to be on the wanted contact, so more people can be turned off; other parts are tighter. New proof: PASS (`run.test.mjs` rows 7; `s93`). |
+| 8 | The owner is told | HUMAN | weaker re-agreement: `check` is silent while the daily check is off by design, and `twice` comes once per check; other parts are tighter. New proof: PASS (`run.test.mjs` row 8; `s93` K80 to K98). |
+| 9 | 950 places | PASS | `s93` K100 to K105 in the rehearsal. |
+| 10 | A refusal in any call holds everyone | PASS | `codes` row 10, `run` row 10, and `morning` "row 10, the run": a 401 and a 403 at every Resend call. |
+| 11 | What the owner reads | PASS | `push.test.mjs` 26/26, including "DIG-b4 row 11". Tighter re-agreement. |
+| 12 | Restore steps | HUMAN | weaker re-agreement: "hold first" became key out first, then hold; the rest demands more. New proof: PASS (steps read in `docs/rehearsals.md`; `s93` K70 to K73, K78, K120 to K124). |
+| 13 | Nothing else changes | HUMAN | weaker re-agreement: six older functions change instead of the three first named. New proof: rehearsal PASS (9,669 checks). I did not repeat the undo comparison or the before/after fingerprint. The branch touches no migration. |
+| 14 | Everyone gets their own text | PASS | `morning.test.mjs` 14/14. 50 readers in three shuffled orders, all 31 values compared. A planted wrong-text fault was caught. |
+| 15 | Read back before it counts | PASS | `morning` row 15, six kinds of alteration. A planted fault was caught. Tighter re-agreement. |
+| 16 | Every kind of contact | HUMAN | weaker re-agreement: in one case (known contact gone, another there unsubscribed) the reader is now turned off and gets no email, where the agreed row made a new contact. New proof: PASS (`morning` row 16; `failures` "Commons knew a contact"; probe n1 and n3). |
+| 17 | Only those Commons names | PASS | `morning` row 17 (too many, missing, swapped, wrong language); `failures`, one named twice. A planted fault was caught. |
+| 18 | At most one email, wherever it stops | PASS | `stops.test.mjs` 7/7: three ways at each of 89 calls, plus 600 mornings with two faults. A planted "later start sends a draft" was caught. |
+| 19 | A stop is a stop | FAIL | The Check says a switch between step 5 and Send means nothing is sent, and while sending it is cancelled. **Not true with two communities in one time zone.** `jc_private.digest_run_why` says `off` only when no community in that time zone is on, and `run.ts` checks nothing else before Send. The contract admits this ("Not met in full"). The test passes but covers one community only. The Check cell was also changed with no Re-agreed line for #19. |
+| 20 | Waiting | HUMAN | weaker re-agreement: at 60 minutes the agreed row recorded "unknown"; now it waits for a confirmed cancel. Readers' text can stay at Resend 5 hours, or until 36 hours after midnight UTC of the run's day. New proof: PASS (`morning` row 20; `failures` M-c, M-d). |
+| 21 | Emptied afterwards, always | PASS | The four row 21 tests in `morning`; `failures` H1 and M-d. Two planted faults were caught (stranger limit, own run mark). Tighter re-agreement. The 20-stranger rule applies only on mornings with an unanswered hand-over, as the contract's step 9 says. |
+| 22 | It fits | PASS | `measure.mjs`: 100 readers 34 ms at most in one start, 420 calls; 1,000 readers 4,111 calls, 13 starts, 14 minutes, 56 ms; 8 calls a second at most. Idle probe: `digest_work()` averages 57.8 ms, limit 200 ms. Tighter re-agreement. |
+| 23 | One morning on the real database | PASS | `digb4_morning.mjs`: "45 readers, 43 emails", "the day after … nobody twice", `MORNING PASS`. The Check grew. Re-agreed 2 names row 23 for the off-and-on case, but no line mentions the added unanswered hand-over. |
+| 24 | Nothing readable stays behind | PASS | Every start in the tests searches what is said. CI `email-tests`, run 52914182847: success, 106 pass, 0 fail, 0 skipped, on `68b539dd`, an ancestor of HEAD with only `docs/` changed since. Reviews in `docs/qa/dig-b4b-review-2026-12-31.md`: 0 critical, 0 high open; code review recorded on `fb782711`. Limit: the last security review was on `8bffe453`; 58 changed lines in `run.ts` and `resend.ts` came later and had only code review. |
+| 25 | b4a live, nothing moved | HUMAN | Needs the live database: the counts, 20 jobs, hold on, no key. The Re-agreed line for 108 migrations is equivalent. |
+| 26 | b4a's functions answer | HUMAN | Needs live: the 403s, the read-back, the job log, and the ordinary notification reported at 05:36:04 UTC. |
+| 27 | b4b live, still can't send | FAIL | contract rewritten without agreement: "No migration: their number is the same before and after" was added with no Re-agreed line for #27. It makes the row stricter, but the rule has no exception. The rest needs live access, so it would then be HUMAN. |
+| 28 | Brake on deleting strangers | PASS | `run.test.mjs` "far more strangers"; `s93` K69b, K77, K79; the run's side is in row 21. |
+| 29 | One failure doesn't block the others | PASS | `run.test.mjs` row 29: first, middle, last and all of 5 fail. One older expected log line changed to match this row; what is and isn't deleted is still asserted. |
+
+PASS 16 · FAIL 2 · DEFERRED 0 · HUMAN 11 · CI-LATER 0 → NOT READY
+
+**What would have to be true for the FAILs to pass**
+- **Row 19:** a switched-off community's readers get nothing after the last check even while another community in the same time zone is on, shown by a test. Otherwise the row is re-agreed; that would be weaker, so only Zeeshan can accept it. The contract lists a deleted account in those seconds as a second gap.
+- **Row 27:** a Re-agreed line names #27. Its live results then still need Zeeshan's acceptance.
+
+**What Zeeshan must decide**
+- **New in this PR:** the weaker rows 16 and 20, and row 19's gap.
+- **Already merged with b4a:** rows 2, 5, 6, 7, 8, 12 and 13. The b4a review file records his "Accept" for all of these except row 5. I can't verify that, so they stay HUMAN.
+- **Live results:** rows 25 and 26, and row 27 once its line exists.
+
+**Other facts**
+- HEAD `67a3e008` is not pushed. PR #285 is still at `68b539dd`; the difference is `docs/` only.
+- Intent check: the branch adds no contract, so none is required. The latest PASS on record is for blob `f713801f`, not the current `1abbc56d`.
+
+Proofs run (each once, one at a time):
+- `node --test` on `run`, `morning`, `stops`, `failures` and `codes.test.mjs` in `tests/email`, then `push.test.mjs` in `tests/push`
+- `node tests/email/measure.mjs`
+- `tests/sql/rehearse.sh supabase/commons/migrations/20261231110000_digb4_sender.sql`, on the Mac mini's throwaway copy
+- `node tests/sql/probes/digb4_morning.mjs`, then the same with `idle`
+- Nine planted faults in a scratch copy outside the repo, all caught; the untouched copy passed
+
+CI checks read: `email-tests`, run 52914182847, 106 pass, 0 fail. The other PR checks showed success on `68b539dd`.
+The repo was not changed.
+Possible flakes: none
+Re-agreed rows (the contract attributes all to the coordinator): #2, #5, #6, #7, #8, #12, #13, #16, #20 weaker (HUMAN) · #11, #15, #21, #22, #28, #29 tighter · #23 tighter, named only in the text of line 2 · #25 equivalent · #19 and #27 changed with no line
+Disputes: none
+
+(Word for word, except the local path. Its verdict line is under "Merge evidence".)
+
+### What was done with it
+| Row | Done |
+|---|---|
+| 19 | Correct, and known: the two gaps under "Open, on purpose not built". Nothing was changed to make it pass. **For Zeeshan: accept merging with the gaps open, or not.** While the digest is off everywhere, nobody can be affected |
+| 27 | The missing line is in the contract now, Re-agreed 26. Only the record was missing: the live results are above |
+| 2, 5 to 8, 12, 13, 16, 20 | Less strict than first agreed, each with its reason under "Re-agreed". For Zeeshan |
+| 25, 26 | Live results, read by the coordinator |
+| 24 | The last security review read `8bffe453`; the 58 lines after it had the code review only. To be read again with b5, before the first real email |
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=67a3e0081552c74be05a845dafcb43d84b789bec contract=1abbc56d
+CODE-REVIEW: critical=0 high=0 head=fb7827119aede9e0d09dc86d8bf9a76432ea6485
