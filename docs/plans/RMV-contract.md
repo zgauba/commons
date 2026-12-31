@@ -131,9 +131,9 @@ Locally the affected specs run once, no repeats and no extra sweeps; the full su
 | The undo after someone was removed | They stay out and can join with the code; nothing is lost that Remove wouldn't delete anyway |
 | The trigger stops something that should work | It only looks at people in `jc_platform_owners`, and only when someone else is signed in. Row 4c, and the whole suite |
 | The person who runs Commons has to be taken out some day, and won't do it | By hand in Supabase, on purpose |
-| Something of theirs is made in the very instant of Remove | A request to join a home is ended by a second look at the end of Remove; the window that is left is almost nothing. A listing closes in the nightly clean-up, a request to borrow runs out. None lets them read anything |
-| Photos already open on their phone | Links they already have work until they run out: up to an hour, 5 minutes for listings. They get no new ones |
-| An invite link someone sent them, never used | Still works if they join again, for which they need the code. Row 2 is about what they had, not about that |
+| Something of theirs is made in the very instant of Remove | A request to join a home is ended by a second look at the end of Remove; the window that is left is almost nothing. A listing closes in the nightly clean-up (it could be back only if they join again and claim a home before that), a request to borrow runs out. None lets them read anything |
+| Photos already open on their phone | Links the app made work until they run out: up to an hour, 5 minutes for listings. Someone who called Storage by hand while a member could have asked for longer; they could also have saved the photo. They get no new ones |
+| An invite link someone sent them, never used | Still works if they join again, for which they need the code, within the link's 72 hours and while its sender still lives there. Row 2 is about what they had, not about that |
 | Another lane changes one of these functions | Bodies compared with live just before the apply |
 
 ## Not included

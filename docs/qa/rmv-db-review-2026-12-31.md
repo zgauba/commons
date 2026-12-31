@@ -33,7 +33,7 @@ One run on a throwaway copy on the Mac mini, with a script outside the repo that
 ```
 today:                          FAIL R05 20: still there: account digest activity listing request to borrow
 anyone_may_call:                FAIL R84 who may call the check
-as_built:                       ALL_TESTS_PASSED (334 checks)
+as_built:                       ALL_TESTS_PASSED (334 checks; 335 since R85, whose three broken copies are under "Reviews")
 begun_photo_stays:              FAIL R22 20 and photo new20.jpg: false true
 borrow_request_stays:           FAIL R05 20: still there: request to borrow
 borrowed_item_ends_too:         FAIL R07 20: gone: loan
@@ -121,4 +121,4 @@ select (select count(*) from jc_accounts a where not exists (select 1 from jc_ho
 | Security note, not verified: an upload link made just before Remove may still take a file for about 2 hours | Accepted: the photo can't be attached or read, only a stray file is left |
 | Database note: a listing or a request to borrow made in the same instant | Accepted, above |
 
-Changed after the reviews: the second look, R85, `MIN_CHECKS`, and these notes. The database reviewer looks at that once more before the apply.
+Changed after the reviews: the second look, R85, `MIN_CHECKS`, and these notes. **The database reviewer's look at `ba0e95bd`: READY,** 0 critical, 0 high, 0 medium, 1 low (three sentences in the contract's premortem said slightly too much; corrected). A deadlock through the second look needs three actions in one instant and ends one call, which can be tried again: accepted.
