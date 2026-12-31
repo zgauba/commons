@@ -35,15 +35,15 @@ The pictures sent are accepted as drawn (row 5). They were made from the real pa
 ### Database (its own pull request)
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 1 | A new function, `jc_home_waiting()`, gives the signed-in person the homes they are waiting for: village, type, building and number. Nobody else's requests, no names, no link. Nothing for someone who has a home or never asked; `NOT_MEMBER` for someone who isn't a member | `s96`, through the app's role; `00_grants`: signed-in people only | |
-| 2 | It is empty as soon as the request ends: approved, declined, another home claimed, the home emptied | `s96`: the four ways | |
-| 3 | No existing function changes, so phones with an older page work as before. Rehearsed, undone; database and security review 0 critical, 0 high | `rehearse.sh`; reviews saved | |
+| 1 | A new function, `jc_home_waiting()`, gives the signed-in person the homes they are waiting for: village, type, building and number. Nobody else's requests, no names, no link. Nothing for someone who has a home or never asked; `NOT_MEMBER` for someone who isn't a member | `s96`, through the app's role; `00_grants`: signed-in people only | Pass (rehearsal, 2026-12-31) |
+| 2 | It is empty as soon as the request ends: approved, declined, another home claimed, the home emptied | `s96`: the four ways | Pass (rehearsal, 2026-12-31) |
+| 3 | No existing function changes, so phones with an older page work as before. Rehearsed, undone; database and security review 0 critical, 0 high | `rehearse.sh`; reviews saved | Rehearsed, undone and compared. Reviews: open |
 | 4 | Live, before the merge: compared before and after, history row there | `compare_live.sh`; in the review | |
 
 ### App (one pull request together with RMV's app part)
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 5 | Zeeshan has seen the pictures and said yes | Their answer, quoted here | Pass, 2026-12-31: "yes to 1–4". Seen before the answer, seven files: `today-en-light`, `waiting-en-light`, `waiting-small-ar-dark`, `two-homes-en`, `two-homes-ar`, `long-name-small-en`, `long-name-small-ar`. **Not sent by then: `waiting-en-dark` and `waiting-ar-light`.** They are the same drawing in a look and a language already seen, were sent afterwards for information, and no answer is claimed for them |
+| 5 | Zeeshan has seen the pictures and said yes | Their answer, quoted here | Pass, 2026-12-31: "yes to 1–4". Seen before the answer, seven files: `today-en-light`, `waiting-en-light`, `waiting-small-ar-dark`, `two-homes-en`, `two-homes-ar`, `long-name-small-en`, `long-name-small-ar`. The other two, `waiting-en-dark` and `waiting-ar-light`, were sent afterwards: "Pics look good" (2026-12-31). So all nine are accepted |
 | 6 | Someone who is waiting and opens My Home sees the card as in the pictures, in English and Arabic, instead of the form. Waiting for two homes: two cards, one button | `home.spec.js`, "invite outcomes: over the cap → pending" extended: open My Home again | |
 | 7 | Claim Another Home opens today's form; Back returns to the card. After claiming, My Home is the claimed home | The same test | |
 | 8 | Once approved, My Home shows the home the next time it is opened, reloaded or brought to the front. Once declined, it shows today's form | The same test | |
