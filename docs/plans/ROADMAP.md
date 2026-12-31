@@ -721,6 +721,16 @@ vs `jc_cat_register`), hides Organizer Tools and every editor. The server is unc
 so nothing is weakened; per-session (`sessionStorage`), off on a new visit. Needs a short `/plan-change` (touches
 `nav.js` / `api.js` shared state; every module's role checks read through one helper).
 
+**Second idea (Zeeshan 2026-12-31): a "shadow" resident profile for each admin**, made when they become an admin, not counted
+in the household, used to show the resident view. Its strength: the server itself answers as it would for a resident, which the
+display-only switch above can't promise. Its cost: a second person per admin that every count, list, notification, the
+four-per-home limit, Remove and account deletion must leave out; one miss shows a person who doesn't exist.
+**Recommended instead (Claude, 2026-12-31, waiting for Zeeshan):** the same switch, with the server told too. While it is on,
+requests carry "answer me as a resident", and the server treats the person as having no admin role. It can only take rights away,
+so a faked one gains nothing. Same person, same home, no extra records. About 75 database functions already ask one shared check;
+about 20 read the roles by themselves and need looking at one by one. Not checked yet: whether the browser may send such a
+marker through Supabase. Replaces "The server is unchanged" above if chosen.
+
 ### Pets admins mark / un-mark a pet missing  ·  DB + app  ·  asked (Zee 2026-11-19)  ·  ✓ **built 2026-11-19** (`20261119140000_pets_admin_missing`, live; the pet page calls `jc_admin_pet_missing_set`)
 Today only the owner's household can (`jc_pet_missing_set` → `jc_pet_manage`: an owned pet is the home's only). A
 Pets / community admin needs to do it for an owner who phones or messages instead. Shape: a NEW admin RPC
