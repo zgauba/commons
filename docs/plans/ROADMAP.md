@@ -295,6 +295,12 @@ turned on for Jubail. Not yet decided how or when; at the latest, part of R8.
 - Volunteers: once there are emails and roles.
 - The programme's list of data requirements (kept with the private files) against today's app: check each point in the code and file each real gap here. No building.
 
+**CC-9: ready for microchips, and Security's station reference (Zeeshan 2026-12-31: "Yes").** From the cat team's ID proposal. Built after the Places screens (CMP-d); doesn't hold up launch, because no cats are being chipped yet.
+- **Microchip, optional:** a status (Not scanned, No chip found, Chipped; every cat starts at Not scanned) and a number that can only be filled in once Chipped. The cat team sees it, residents never do, and nobody has to fill it in. The 2026-11-17 decision kept chip numbers to coordinators: the plan settles whether volunteers see the number or only the status.
+- **Security's reference** on a feeding station: optional, for the cat team only.
+- **Numbers stay as they are:** one C-001 per cat, S-001 per station. No separate cat number per station (SOU01-001): a sighting already records the cat and the station, and a second number per station makes the duplicates the team wants to avoid. No JUB- or area codes.
+- Small database change: `/plan-change`, rehearsal, database and security review.
+
 **Where the real data goes (Zee 2026-12-09):** the CC-6 import loads into **`jubail`**, never `e2e`; `e2e` is for testing
 only (its sample data goes with the R7 `e2e` teardown, not before the import). Cats on Jubail stays off until R8 like
 every module.
