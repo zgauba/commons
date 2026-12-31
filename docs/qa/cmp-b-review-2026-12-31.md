@@ -1,9 +1,9 @@
 # CMP-b code review: places on The Community map (2026-12-31)
 Contract: `docs/plans/CMP-b-contract.md`. Reviewed at `e6bc3bba` on `feat/cmp-b-map`. Tier: screen logic, so a code review; no database or security review.
-**Verdict: APPROVE.** Critical 0, high 0, medium 1, low 4. All five are fixed below; the fixes are still to be re-read.
+**Verdict: APPROVE.** Critical 0, high 0, medium 1, low 4. All five are fixed below, and were re-read in the second review.
 The findings are written here by the builder from the coordinator's summary of the review. The reviewer read the code and did not run Playwright.
 
-**Still open:** the re-read of the fixes; GitHub's full run; Zeeshan's word on the pictures (row 12); the check on commons.ae (row 18).
+**Still open:** the re-read of the second review's two fixes; GitHub's full run; Zeeshan's word on the pictures (row 12); the check on commons.ae (row 18).
 
 ## Findings and what was done
 | # | Severity | Finding | Done |
@@ -13,6 +13,16 @@ The findings are written here by the builder from the coordinator's summary of t
 | 3 | Low | Places said "No place matches" before every list had answered | "One moment…" shows until places and courts have both answered, and "No place matches" only after that. Tested |
 | 4 | Low | The Find Me dot was hidden under a place pin | On this map the dot has its own layer: over the pins, under the house numbers and popups. A tap on it reaches the pin below. `map.js` takes the layer as an option that no other module passes. Home dots under a pin are left as they were, as agreed. Tested |
 | 5 | Low | The escaping test had no hostile court | One added: id, both names and the location note, on the map, in the popup and in the list |
+
+## Second review, at `df33bde4`
+The reviewer read `e6bc3bba..df33bde4` and the whole diff, and did not run Playwright. **Verdict: APPROVE.** Critical 0, high 0, medium 0, low 2. Both are fixed; the fixes are to be re-read. As above, the findings are written from the coordinator's summary.
+
+| # | Severity | Finding | Done |
+|---|---|---|---|
+| 6 | Low | The escaping test looked for injected markup only after switching to Homes, when the popups and the Places list were gone, so an unescaped id there would have passed. It also picked the pins by order, which depends on the list that answers first | It now looks while each popup is open and on the Places tab, and picks each pin by its own title. It fails with the id left unescaped in the popup's button, in Show on Map and in Book This Court, each tried alone |
+| 7 | Low | Courts that arrived while Filters was open left the Sport & Fitness count low until Open Only, Reset or reopening | `arrived()` refreshes the counts alone (`drawCounts()`). A new test beside the other late-list ones: the count goes from 1 to 3 while the window, the focus and a group just switched off stay. Without the fix it stays at 1 and the test fails |
+
+`community.spec.js` after both fixes: 58 passed (Chromium, 2 workers).
 
 ## Found while fixing
 - `frm-empty.spec.js` #15 (the empty Places tab, English and Arabic) had been failing since `ef6d37eb`: that commit changed the test stub, and the spec was last run before it. The app was right; the stub gave no courts, so the page said they couldn't be loaded. The test now gives an empty list.
