@@ -10,6 +10,7 @@ const { marketBackend, mkId, mkIso, MK_V40, MK_MY_HOME } = require("./market-bac
 const { helpLands, searchX, oneQ, screenHelp } = require("./hlf-x");
 const { ROOT } = require("./strings-load");
 const { checkSteps, shot: stepShot } = require("./install-steps");
+const { looks, LIGHT, DARK } = require("./theme-pick");
 
 const MODS = ["events", "bookings", "pets", "cats", "community", "marketplace", "borrow"];
 const allOn = (cfg) => Object.assign({ tz: "Asia/Dubai" }, cfg || CONFIG, { modules: Object.fromEntries(MODS.map((m) => [m, { enabled: true }])) });
@@ -377,7 +378,7 @@ for (const [os, safari] of [["17_2", true], ["16_6", false]]) {
       await page.locator(link).click();
       const href = await page.locator(link).getAttribute("href");
       if (safari) {
-        await expect.poll(() => page.evaluate(() => window.__safari)).toBe("x-safari-" + href);
+        await expect.poll(() => page.evaluate(() => window.__safari)).toBe("x-safari-" + href + "?app=dark.en.jubail");   // SMF
         expect(href).toMatch(/^https?:\/\/.*\/help\/events\/$/);
       } else await expect.poll(() => tabs).toBeGreaterThan(0);
       await expect(page).toHaveURL(/\/commons\/events\/$/);           // the app screen stays as it was
@@ -386,6 +387,123 @@ for (const [os, safari] of [["17_2", true], ["16_6", false]]) {
     await ctx.close();
   });
 }
+// SMF rows 15 to 17: Safari has its own storage, so the app hands over its look, language and community, for that tab only.
+// app / safari = { look, lang, community } kept on each side; phone = what the device is set to
+async function handOver(browser, app, phone, screen = "events/?id=" + LIVE_ID) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: test.info().project.use.baseURL, colorScheme: phone,
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148" });
+  await ctx.addInitScript(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); });
+  const page = await ctx.newPage();
+  await stubBackend(page, { rpc: on(eventsBackend().rpc) });
+  await signIn(page);
+  await page.evaluate(stored, app);
+  await page.goto(screen);
+  await page.evaluate(() => { window.jcOpenInSafari = (u) => { window.__safari = u; }; });
+  await page.locator("#jcHelpBtn").click();
+  await expect.poll(() => page.evaluate(() => window.__safari)).toMatch(/^x-safari-http/);
+  const address = (await page.evaluate(() => window.__safari)).replace(/^x-safari-/, "");
+  await ctx.close();
+  return address;
+}
+const stored = (s) => { [["jc_theme", s.look], ["jc_lang", s.lang], ["jc_community", s.community]].forEach(([k, v]) => { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); }); };
+const keeps = (page) => page.evaluate(() => ({ look: localStorage.getItem("jc_theme"), lang: localStorage.getItem("jc_lang"), community: localStorage.getItem("jc_community") }));
+// a Safari of its own: what it kept from before, and every look and language a page had from its first paint on
+async function safari(browser, kept, phone, rpc = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: test.info().project.use.baseURL, colorScheme: phone });
+  await ctx.addInitScript(() => {
+    window.looksSeen = [];
+    const see = () => { if (document.body) { const l = document.documentElement.getAttribute("data-theme") || "dark"; if (window.looksSeen.at(-1) !== l) window.looksSeen.push(l); } };
+    new MutationObserver(see).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-theme"] });
+  });
+  const page = await ctx.newPage();
+  const { calls } = await stubBackend(page, { rpc: Object.assign({ jc_config_get: () => ok(ALL_ON) }, rpc) });
+  await page.goto("404.html");                                             // no script of ours: only the storage is set
+  await page.evaluate(stored, kept);
+  return { ctx, page, calls };
+}
+const LOOKS = { light: LIGHT, dark: DARK };
+
+for (const [look, other, lang] of [["light", "dark", "en"], ["dark", "light", "ar"]]) {
+  test(`HLF: Help handed to Safari by the iPhone app opens ${look} and in ${lang}, as the app shows, in that tab only`, async ({ browser }) => {
+    const address = await handOver(browser, { look, lang }, other);
+    const at = new URL(address);
+    expect(at.pathname.replace(/^.*\/help\//, "") + at.search + at.hash).toBe(`events/?app=${look}.${lang}.jubail#map`);
+    for (const kept of [{ look: null, lang: null }, { look: other, lang: lang === "en" ? "ar" : "en" }]) {
+      const was = Object.assign({ community: null }, kept), { ctx, page } = await safari(browser, was, other);
+      const asTheApp = async (what) => {
+        await expect(page.locator("h1"), what).toBeVisible();
+        expect(await page.evaluate(() => window.looksSeen), what + ": from the first paint").toEqual([look]);
+        expect(await looks(page), what).toEqual(LOOKS[look]);
+        await expect(page.locator("html"), what).toHaveAttribute("lang", lang);
+        expect(await keeps(page), what + ": Safari's own is untouched").toEqual(was);
+      };
+      await page.goto(address);
+      await asTheApp("opened");
+      await expect(page).toHaveURL(/\/help\/events\/#map$/);               // out of the address, the section kept
+      await expect(page.locator("#map")).toBeInViewport();
+      if (process.env.SHOT_DIR && !kept.look) await page.screenshot({ path: `${process.env.SHOT_DIR}/help-${look}-${lang}.png` });
+      await page.reload();
+      await asTheApp("reloaded");
+      await page.locator("#ftHelp").click();
+      await expect(page).toHaveURL(/\/help\/$/);
+      await asTheApp("Help's own link");
+      await page.locator('#view [data-page="pets"]').click();
+      await expect(page).toHaveURL(/\/help\/pets\/$/);
+      await asTheApp("a guide from the list");
+      const later = await ctx.newPage();
+      await later.goto("help/");
+      await expect(later.locator("h1")).toBeVisible();
+      expect(await looks(later), "a later visit").toEqual(LOOKS[other]);
+      await expect(later.locator("html")).toHaveAttribute("lang", kept.lang || "en");
+      await ctx.close();
+    }
+  });
+}
+
+test("HLF: Help handed to Safari lists the app's community's sections, and a language tapped there is kept", async ({ browser }) => {
+  const address = await handOver(browser, { look: "dark", lang: "ar", community: "e2e" }, "dark");
+  expect(new URL(address).searchParams.get("app")).toBe("dark.ar.e2e");
+  const config = (a) => ok(a.p_community === "e2e" ? Object.assign({}, ALL_ON, { modules: Object.assign({}, ALL_ON.modules, { pets: { enabled: false } }) }) : ALL_ON);
+  const { ctx, page, calls } = await safari(browser, { community: "jubail" }, "dark", { jc_config_get: config });
+  const asked = () => calls.filter((c) => c.name === "jc_config_get").map((c) => c.args.p_community);
+  await page.goto(address);
+  await expect(page.locator("#map")).toBeInViewport();
+  await page.locator("#ftHelp").click();
+  await expect(page.locator('[data-page="events"]')).toBeVisible();
+  await expect(page.locator('[data-page="pets"]')).toHaveCount(0);
+  expect([...new Set(asked())]).toEqual(["e2e"]);
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  expect(await keeps(page)).toEqual({ look: null, lang: null, community: "jubail" });
+  await page.locator("#langBtn").click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  expect((await keeps(page)).lang, "tapped: kept").toBe("en");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await page.locator("#langBtn").click();                                  // back to the one handed over: a tap like any other
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  expect((await keeps(page)).lang).toBe("ar");
+  const later = await ctx.newPage(), before = asked().length;
+  await later.goto("help/");
+  await expect(later.locator('[data-page="pets"]')).toBeVisible();
+  expect(asked().slice(before)).toEqual(["jubail"]);
+  await ctx.close();
+});
+
+test("HLF: a wrong value in Help's address changes nothing", async ({ browser }) => {
+  const { ctx, page, calls } = await safari(browser, {}, "dark");
+  for (const bad of ["sepia.ar.e2e", "light.fr.e2e", "light.ar", "light.ar.E2E", "light.ar.e2e.<b>"]) {
+    calls.length = 0;
+    await page.goto("help/events/?app=" + encodeURIComponent(bad) + "#map");
+    await expect(page.locator("#map"), bad).toBeInViewport();
+    await expect(page, bad).toHaveURL(/\/help\/events\/#map$/);
+    expect(await looks(page), bad).toEqual(DARK);
+    await expect(page.locator("html"), bad).toHaveAttribute("lang", "en");
+    expect(calls.filter((c) => c.name === "jc_config_get").map((c) => c.args.p_community), bad).toEqual(["jubail"]);
+  }
+  await ctx.close();
+});
+
 test("HLF: iPhone Safari (not the Home Screen app) → Help opens in a new tab, no Safari hand-off", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: test.info().project.use.baseURL,
     userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.2 Mobile/15E148 Safari/604.1" });
