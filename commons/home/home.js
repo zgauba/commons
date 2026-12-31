@@ -28,7 +28,7 @@ var NEXT = params.get("next");
 if (NEXT && jcSafeNext(NEXT) !== NEXT) NEXT = null;   /* only our own pages, never off-site */
 
 var state = null;       /* jcState() result; state.me = jc_me_get */
-var drawnFor = null;    /* RMV: the user id this page was opened for (Delete Account) */
+var drawnFor = null;    /* RMV: the user id this page was opened for (ifStillThem) */
 var cfg = null;         /* the member's community config (villages, map) */
 var current = null;
 var map = null;         /* live Leaflet map while the pin view is open */
@@ -54,6 +54,12 @@ function sessionUser(email){
     if (!s && r.error && r.error.name === "AuthRetryableFetchError") throw jcErr("NETWORK", r.error);
     return s && (!email || s.user.email === email) ? s.user.id : null;
   });
+}
+/* for what can't be taken back (Leave This Home, Delete Account): act() only while the signed-in person is still the one
+   this page was opened for. All tabs share one session: somebody else's by now → nothing is sent, and the page opens
+   again for them */
+function ifStillThem(act){
+  return sessionUser().then(function(id){ return id && id === drawnFor ? act() : location.reload(); });
 }
 /* One page stays one person's: every new answer about "me" goes through here. All tabs share one session, so an answer
    can be about somebody who signed in in another tab since: then the page opens again for them instead of turning into
@@ -328,20 +334,19 @@ var VIEWS = {
     on("leave", function(){
       if (!window.confirm(jcFmt("mh_leave_confirm", { h: homeTitle() }))) return;
       busy("leave", true);
-      rpc("jc_home_leave").then(function(m2){
-        if (!setMe(m2)) return;
-        onboard.planned = false;
-        return obPlan(null).then(function(){ show("claim"); });
-      },
-                                function(e){ busy("leave", false); showErr(e.code); });
+      ifStillThem(function(){
+        return rpc("jc_home_leave").then(function(m2){
+          if (!setMe(m2)) return;
+          onboard.planned = false;
+          return obPlan(null).then(function(){ show("claim"); });
+        });
+      }).catch(function(e){ busy("leave", false); showErr(e.code); });
     });
     /* both delete buttons wait together: a second word must never race the first */
     var delLock = function(locked){ ["delete", "delAnyway"].forEach(function(id){ if (el(id)) el(id).disabled = locked; }); };
     var deleteAccount = function(btn, word, fail){
       busy(btn, true); delLock(true);
-      sessionUser().then(function(id){
-        /* all tabs share one session: somebody else's by now → delete nothing, and open the page again for them */
-        if (!id || id !== drawnFor) return location.reload();
+      ifStillThem(function(){
         return rpc("jc_account_delete", { p_confirm: word })
           .then(function(){ return jcPushForget(); })   /* WP-b: the server rows went with the account; drop the browser's too */
           .then(function(){ return jcDb.auth.signOut().catch(function(){}); })

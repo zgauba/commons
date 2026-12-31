@@ -134,7 +134,9 @@ Re-agreed 2026-12-31 (self): #1: the Check cell is unchanged; the Proof cell now
 
 Added 2026-12-31: #10b, asked for by Zeeshan (quoted at the top), and #10c, the same gap on the join screen (self).
 
-Re-agreed 2026-12-31 (coordinator's decision, not put to Zeeshan): the database part no longer has a pull request of its own. It shares one with the app part, with WFA's two parts and with SMF's database part, which this one is built on, so that the database change and the screens that describe it go live together, with one full GitHub run. Zeeshan's "Yes" at the top was to a question that said "its own pull request". The order in row 8 stays. No Check or Proof cell changes.
+Re-agreed 2026-12-31 (coordinator's decision, not put to Zeeshan): the database part no longer has a pull request of its own. It shares one with the app part and with WFA's two parts, so that the database change and the screens that describe it go live together, with one full GitHub run. Zeeshan's "Yes" at the top was to a question that said "its own pull request". SMF's database part, which this one is built on, isn't in it: it was merged on its own (zgauba/commons#282). The order in row 8 stays. No Check or Proof cell changes.
+
+Added 2026-12-31, after the independent check (coordinator's decision, not put to Zeeshan): "Leave". In My Home, Leave This Home has the same check as Delete: if somebody else has signed in in another tab since, nothing is sent and the page opens again for them. For the last person in a home, leaving also takes its pets and bookings. Proof: `home.spec.js`, "#leave on a page that became someone else's".
 
 ## Premortem
 | What could go wrong | Answer |

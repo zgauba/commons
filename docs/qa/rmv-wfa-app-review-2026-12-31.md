@@ -99,4 +99,8 @@ One real bug, one gap in a test, and paperwork in the contracts.
 
 **On `86f93380`** the new test fails in all three of its cases (the waiting card, claiming a home, saving the name): `jc_account_delete` and the sign-out were sent. **Now:** `home.spec.js` once, 60 passed, 0 failed (Chromium, 2 workers); `.claude/verify.sh` green. `account.js` didn't change, so `account.spec.js` wasn't run again.
 
-**Known and accepted:** the other buttons on a page left open (Save, Leave This Home, Claim) still act for whoever is signed in at that moment, as on every page of the app. The page then opens again for that person.
+**Leave This Home** has the same check now (coordinator's decision, after this round): it could take the wrong person out of their home, and for the last person there the pets and bookings go too. Its case in the same test fails on `28c65be9`: `jc_home_leave` was sent. `home.spec.js` once more: 61 passed, 0 failed.
+
+**Known and accepted:** Save and Claim on a page left open still act for whoever is signed in at that moment, as on every page of the app. The page then opens again for that person.
+
+**Read in the migrations, not the stubs:** every function whose answer goes through `setMe` ends in `jc_me_get()`, which gives `account.email` from `auth.users`: `jc_home_claim_v2`, `jc_home_edit`, `jc_home_pin_set`, `jc_home_leave`, `jc_display_name_set`, `jc_prefs_set`, and `jc_invite_accept_v2` under `me`. So the page doesn't reload after ordinary use.
