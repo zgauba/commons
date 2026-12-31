@@ -21,7 +21,7 @@ Zeeshan's words: 2026-12-31, on the cat team's ID proposal (`ROADMAP.md`, "CC-9"
 | 5 | A coordinator saves Security's reference with a station, up to 40 characters, optional | `cats.spec.js`, "a coordinator adds a station" | Pass, 2026-12-31: added, and kept when something else is edited |
 | 6 | Small phones, Arabic, light and dark: nothing is cut off, contrast is right, no button breaks over two lines, with the longest number and reference | Four rows added to `theme-screens.js`, read by `a11y.spec.js` and `button-case.spec.js`; pictures at 390 and 320 px | Pass, 2026-12-31: both sweeps 80 of 80 on the Cats screens; 24 pictures looked at |
 | 7 | **Zeeshan has seen the pictures and said yes before it goes live** | The sheets in `docs/qa/cc-9b/`; his word, quoted in the review (HUMAN) | |
-| 8 | The rest of Cats is as before | GitHub's `e2e` and `e2e-webkit` green on the PR | |
+| 8 | The rest of Cats is as before | GitHub's `e2e` and `e2e-webkit` green on the PR | Pass, 2026-12-31: GitHub run 53006323859 on 44220867, all 10 parts green |
 | 9 | Every cat starts at Not Scanned and nobody has to fill it in: a cat nobody scanned says so to the cat team, and saving it, or adding a new cat, without touching Microchip keeps it Not Scanned | `cats.spec.js`, "CC-9: a cat nobody scanned" | Pass, 2026-12-31: both browsers |
 
 Decided (Claude): **volunteers see the status, not the number**, as in part a. Zeeshan can change it: one line in the database, one on the screen.
