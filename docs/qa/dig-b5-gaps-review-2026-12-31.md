@@ -118,3 +118,19 @@ The database's part changed only in comments, so it wasn't read again.
 | `run.ts` | 14, 23 to 24, 70, 76, 93 to 96 (`only`, `values`), 131 to 140 (the unsubscribe passed on in `one()`), 170 to 188 (`strays`, `old`, `soon`), 195 to 199 (`handing`) |
 
 One of them, the first line of `soon()`, is changed here (row 5).
+
+## Evaluator, round 1 (final), HEAD b27e2e28
+It ran the email and push tests, the rehearsal, the probe and the undo comparison itself, the new tests on the old code, and the old program on the new database. **PASS 8, FAIL 1, HUMAN 1: NOT READY.**
+
+| Row | Verdict | Why |
+|---|---|---|
+| 1, 2, 4 to 9 | PASS | Re-run by the evaluator; CI on the same head: email 121 of 121, push 26 of 26 |
+| 3 | FAIL | "Deleted: no email" is proved. The last sentence, "A deletion that has begun but isn't finished is waited for", is wider than what is built: `jc_account_delete` first gives up the home and clears the account's data, and only then deletes the sign-in row, which is what is waited for. A deletion still in its first steps isn't. By reading, that is normally very short. For Zeeshan: accept, or not |
+| 10 | HUMAN | On the live database, which the evaluator doesn't reach; the record is under "Live" |
+
+It counted the two changed earlier email tests ("row 19" and "round 2") as stricter, not weakened.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=b27e2e283ce38ad28c8d8de6d9d6d6c34c0a11da contract=8189a335
+CODE-REVIEW: critical=0 high=0 head=3049bfa2c5c5efc51236ab00dc9665007ab84859
