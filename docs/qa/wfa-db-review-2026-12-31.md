@@ -43,3 +43,14 @@ stored data: 1,198 lines; 0 changed by the migration, 0 by the undo
 ## Still open
 - Database and security review, started by the coordinator.
 - Row 4, live, before the app pull request is merged: `compare_live.sh` before and after, and the history row.
+
+## Reviews of `1ed79cc0` (2026-12-31)
+Rehearsed again together with the final RMV: `REHEARSAL PASS`, 9,413 checks in 95 files.
+
+| Review | Answer | Critical | High | Medium | Low |
+|---|---|---|---|---|---|
+| Database | READY | 0 | 0 | 0 | 1 |
+| Security | PASS | 0 | 0 | 0 | 0 |
+
+- **Database low, left for later:** no index on `jc_home_invites.requested_by`, so each look by someone without a home reads the whole table. Well under a millisecond for one community. When the table has grown: `create index on public.jc_home_invites (requested_by) where used_at is null and declined_at is null`; it also helps SMF's trigger.
+- **Security note, accepted:** the waiting person now reads the address of the home they asked to join. The invite screen doesn't show it, the share title usually does, and members already see claimed homes in the directory.
