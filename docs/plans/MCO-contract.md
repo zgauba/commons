@@ -17,10 +17,10 @@ Plan: `docs/plans/MCO-plan.md`
 ## MCO-0: his Jubail account, by hand (no code)
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
-| 0.1 | Post-merge: before Jubail gets a join code, its cats and its three courts are loaded | Live query just before the code is made: 3 courts, and as many cats as the import file holds | |
-| 0.2 | Post-merge: he has one account in `jubail` and one in `e2e`, and there are exactly two super admin rows, one for each | Live query, counts per community only; he confirms both addresses privately, never in this repo | |
-| 0.3 | Post-merge: he is a community admin in both | Live query, counts only; he opens Organizer Tools in both | |
-| 0.4 | Post-merge: right after he joins, `jubail` has no join code, the front page says "Opens soon" for Jubail again, and he is Jubail's only account | Live query on code scopes and the account count; screenshot of commons.ae | |
+| 0.1 | Post-merge: before Jubail gets a join code, its cats and its three courts are loaded | Live query just before the code is made: 3 courts, and as many cats as the import file holds | Pass 2026-12-31, live: 46 cats, as many as the import file, and 3 courts before the code was made |
+| 0.2 | Post-merge: he has one account in `jubail` and one in `e2e`, and there are exactly two super admin rows, one for each | Live query, counts per community only; he confirms both addresses privately, never in this repo | Pass 2026-12-31, live: one account in each community, two super admin rows, one for each |
+| 0.3 | Post-merge: he is a community admin in both | Live query, counts only; he opens Organizer Tools in both | Live query passes 2026-12-31: 1 community admin in each. Open: he opens Organizer Tools in both |
+| 0.4 | Post-merge: right after he joins, `jubail` has no join code, the front page says "Opens soon" for Jubail again, and he is Jubail's only account | Live query on code scopes and the account count; screenshot of commons.ae | Live query passes 2026-12-31: no join code, 1 account. Open: the screenshot of commons.ae |
 
 ## MCO-a: two sign-ins and the switch (app only)
 | # | Check | Proof | Pass/Fail |
@@ -42,6 +42,7 @@ Plan: `docs/plans/MCO-plan.md`
 | a15 | No database object changes, and every existing browser test passes | `git diff` shows nothing under `supabase/`; GitHub's full run, Chromium and WebKit | Nothing under `supabase/`; waiting for GitHub's full run |
 | a16 | Post-merge: on his iPhone, in the app, he adds the second community, switches both ways, closes and reopens the app, and is in the last one used | Zeeshan, on his phone, with his own two accounts | |
 
+Re-agreed 2026-12-31 (self): a3: "the last one used" now means last switched to or signed in to, not last opened by a link; and when that sign-in has ended, or he signed out of it, a new tab shows the signed-out page with Open instead of going on to the original sign-in. Why: the security review found that a link changed the default for later tabs, and that signing out of one community opened the other account by itself. Stricter; the order itself is unchanged.
 Re-agreed 2026-12-31 (self): a7: added what happens to a second sign-in that the browser's note names. Was: never used. Why: only the server can say whether that account is a super admin, so it has to be asked once; the code review found the old words weren't literally true for a forged note. Nothing of it is shown.
 Re-agreed 2026-12-31 (self): a8: proof was "no request carries his sign-in". Now none after the moment of removal, and at that moment only to end it. Why: ending his session and his notifications on the server, which the security review asked for, needs that sign-in once (renewed first if it has run out). Safer for him than leaving both running.
 Re-agreed 2026-12-31 (self): a14: the SQL half is met by the full suite's run of the same day, not by a run of its own. Why: this branch has no database change, so its own run would test the same code again. Check and Proof cells unchanged.
