@@ -82,6 +82,18 @@ Of `2117a533`, critical / high / medium / low. The findings are as the coordinat
 | 10 | Go-live file | **Added:** the check of the right on `auth.users`; "does somebody taken off a list still get the email?", a stop condition; whether a list in use can be deleted |
 | 11 to 13 | Three limits of the waiting | **Recorded** under "Where it differs from the contract" |
 
+### Second look, at `3049bfa2`, after the fixes
+| Review | Count | Verdict |
+|---|---|---|
+| Security | 0 / 0 / 0 / 0. Both earlier findings fixed | Approved |
+| Code | 0 / 0 / 0 / 1. Both mediums and the lows it read again fixed | Approved |
+
+The database's part changed only in comments, so it wasn't read again.
+
+| Finding | Disposition |
+|---|---|
+| Low, code: emptying waits for the list of Broadcasts even when no list of ours is left (`run.ts:321`). If that one Resend call fails for a whole day, the next morning's digest is missed | **Deferred** to b5 part 2, before residents: read the segments first, and ask for the drafts to be gone only if there is a list to drop. Nobody wrong gets an email |
+
 ## What stays
 - **`jc_digest_run_last` locks rows of `auth.users`** (`for key share`), so that a deletion that has only just begun is waited for. An ordinary sign-in isn't held up by it; deleting an account waits for it, for milliseconds.
 - **The moment that stays:** from the answer to Send there is one call, at most an eighth of a second of our own spacing before it. The tests show it: switched off just before the call of Send itself, the email goes.
