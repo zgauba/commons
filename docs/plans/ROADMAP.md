@@ -760,8 +760,8 @@ Plan `docs/plans/MCO-plan.md`, contract `docs/plans/MCO-contract.md` (the intent
   super admin row. **Only once the cats and the three courts are loaded in Jubail.** While the code exists the front page says Join
   instead of "Opens soon". Until the switch is live, he uses two browsers.
 - ✓ **MCO-a, the switch:** merged and live 2026-12-31 (#287). Known limits: `docs/qa/mco-a-review-2026-12-31.md`.
-- **Not now:** notifications stay with one community per phone; he decides after a week of use (MCO-b). Community in the digest's links
-  (MCO-c): before the digest is switched on.
+- **Not now:** notifications stay with one community per phone; he decides after a week of use (MCO-b). ✓ Community in the digest's
+  links (MCO-c): database and email sender live 2026-12-31, contract `docs/plans/MCO-c-contract.md`.
 - **What each community is for** (Zeeshan 2026-12-31: "Well why don't we get rid of end to end now and work off of Jubail moving
   forward?", then "i agree with your plan"): **`jubail`** is the home for all real content and his own reviews; **`e2e`** is kept only
   for testing.

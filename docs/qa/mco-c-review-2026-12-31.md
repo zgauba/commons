@@ -17,3 +17,10 @@ Two reviewer agents read the change. The security reviewer also ran `tests/email
 Found beside the change, not part of it: `jc_digest_save` keeps one settings row per person, with the community it was first saved in. Each sign-in is its own person here, so the super admin's two sign-ins have a row each.
 
 Known and unchanged: `admin/?tab=events` isn't an allowed way back after a prompt, with or without the name; it returns to Organizer Tools' first tab.
+
+## Applied live, 2026-12-31
+- Before anything: the digest on in 0 communities, 0 runs ever. The same after.
+- The database first: `compare_live.sh` 2,494 the same, 26 known differences, 0 unexplained, before, after and with the undo.
+- Then `jc-email-send`, version 5, 16:43 UTC, `verify_jwt` off: downloaded again, the same as the repository, 7 files. A call without the number gets 403.
+- Tests: `REHEARSAL PASS` 9,986 checks; `tests/email` 122 of 122; the MCO-c browser tests 8 of 8 (both browsers).
+- The app half (`api.js`) goes live with this PR. Until then the only effect would be a lost target after a prompt, and no digest is sent.
