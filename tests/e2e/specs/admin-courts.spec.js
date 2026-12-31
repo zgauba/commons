@@ -164,6 +164,21 @@ test("edit sends only what changed; saving untouched sends nothing", async ({ pa
   expect(lastCall(calls, "jc_admin_facility_save").args).toEqual({ p_facility: "c1", p_fields: { name_ar: "ملعب ١", window_days: 10 } });
 });
 
+test("a form opened before a neighbour's pin was taken doesn't put the old pin back (CMP-d row 18)", async ({ page }) => {
+  const b = backend({ courts: [COURT()] });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await openCourts(page);
+  await page.locator('[data-ct="edit"][data-id="c1"]').click();
+  await expect(page.locator("#ctPinState")).toHaveText("Place pinned.");
+  Object.assign(b.st.courts[0], { lat: 24.5333, lng: 54.4344 });          // Places to Check → Use New Pin, meanwhile
+  await page.locator("#ct_note").fill("Behind the clubhouse");
+  await page.locator("#ctSave").click();
+  await expect(page.locator("#msg")).toContainText("Saved as a draft.");
+  expect(lastCall(calls, "jc_admin_facility_save").args).toEqual({ p_facility: "c1", p_fields: { location_note: "Behind the clubhouse" } });
+  expect(b.st.courts[0]).toMatchObject({ lat: 24.5333, lng: 54.4344 });
+});
+
 test("village (NF-1): Whole community or a delivered village; only a change is sent; the list says where", async ({ page }) => {
   const b = backend({ courts: [COURT()] });
   const { calls } = await stubBackend(page, { rpc: b.rpc });

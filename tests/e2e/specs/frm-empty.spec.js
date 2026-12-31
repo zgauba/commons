@@ -197,6 +197,9 @@ const ORG = [
   { n: 6, name: "info", url: "admin/?tab=community", go: async (page) => { await page.locator("#ciOpen").click(); },
     rpc: () => adm({ jc_admin_info_list: () => ok([]) }), id: "ciNone", key: "frm_ci", b: "adm_ci_add",
     tap: async (page, lang) => { await page.locator("#ciAdd").click(); await expect(page.locator("#ciSave")).toBeVisible(); } },
+  { n: 18, name: "places", url: "admin/?tab=community", go: async (page) => { await page.locator("#plOpen").click(); },                   // CMP-d
+    rpc: () => adm({ jc_admin_places_list: () => ok({ places: [], checks: [], stale: [] }) }), id: "plNone", key: "frm_pl", b: "adm_pl_add", t: "adm_pl_import",
+    tap: async (page, lang) => { await page.locator("#plAdd").click(); await expect(page.locator("h1")).toHaveText(t(lang, "adm_pl_new")); } },
   { n: 7, name: "pets", url: "admin/?tab=pets", rpc: () => adm({ jc_admin_pets_list: () => ok([]) }), id: "paNone", key: "frm_pa" },
   { n: 8, name: "signups", url: "admin/?show=all", go: async (page) => { await page.locator('li[data-event="test-event"] [data-act="signups"]').click(); },
     rpc: () => adm({ jc_admin_entries_list: () => ok([]) }), id: "suNone", key: "frm_su" },
@@ -233,7 +236,7 @@ for (const lang of ["en", "ar"]) {
       await page.goto(s.url);
       if (s.go) await s.go(page);
       const line = page.locator("#" + s.id);
-      await expect(line).toHaveText(fill(lang, s.key, s.b));
+      await expect(line).toHaveText(fill(lang, s.key, s.b, s.t));
       await expect(line).toHaveClass(/\bhelp\b.*\bjcempty\b|\bjcempty\b.*\bhelp\b/);
       expect(await line.evaluate((n) => n.tagName)).toBe("P");
       await expect(page.locator("#view p.notice.jcempty, #view p.notice#ciNone")).toHaveCount(0);   // row 1: Info's p.notice is gone

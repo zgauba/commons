@@ -79,6 +79,7 @@ const HELPERS = [
   { of: ["admin/courts.js #ct"], file: "admin/courts.js", call: /\[(?="(?:day|edit|published|draft|retired)",)/g, label: 1 },
   { of: ["admin/events.js #su"], file: "admin/events.js", call: /\bb\(/g, label: 1 },
   { of: ["admin/households.js #hh"], file: "admin/households.js", call: /\bb\(/g, label: 1 },
+  { of: ["admin/places.js #plb"], file: "admin/places.js", call: /\bplBtn\(/g, label: 1 },   // CMP-d
   { of: ["admin/rows.js #act"], file: "admin/rows.js", call: /\bbtn\(/g, label: 1 },
   { of: ["assets/map.js #sort"], file: "assets/map.js", call: /\bb\((?="sort)/g, label: 1, from: { "o.house": /\bjcSortChoiceHtml\(\{[^}]*?house: *("[a-z_]+")/g } },
   { of: ["assets/api.js .", "assets/api.js ."], call: /\bjcEmptyHtml\(/g, label: (a) => (/\bbtn:/.test(a[2] || "") ? (/\blabel: *([^,}]+)/.exec(a[2]) || /\bb: *([^,}]+)/.exec(a[2]) || [, ""])[1] : null) },

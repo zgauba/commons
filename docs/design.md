@@ -567,6 +567,8 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | Pin popup | Shared | `jcPopHtml({head, body, acts})`; `.pop` | Every pin |
 | Map key | Shared | `jcKeySheet` / `jcKeySheetHtml`; `dialog.sheet .legend` | "Map Labels" |
 | Pin picker | Shared | `jcPinPickerHtml` + `jcPinPicker`; `.pinmap` (fixed ring, map pans) | Choosing a place |
+| Start of a pin map | Shared | `jcPinStart` (`map.js`) | Where a pin picker opens: the saved pin, else the community |
+| Place heading | Shared | `.plhead` (`mapui.css`): pin, name, group and kind | A place in a list: The Community → Places, Organizer Tools → Places |
 | Where field | Shared | `jcWhereHtml` / `jcWhereWire` (`where.js`) | "Where" on a report form |
 | Mini map | Shared | `jcMiniHtml(lat, lng)` + `jcMinisDraw` / `jcMinisClear` (DS-4b); `.ptmini` in `app.css` | A still dot inside a list entry |
 | Map links | Shared | `jcMapLink(lat, lng, cls)` "Open in Google Maps" — where something was **seen** · `jcDirLink(lat, lng)` "Directions" — a place you **go** (stations, venues) | Never build either link inline |

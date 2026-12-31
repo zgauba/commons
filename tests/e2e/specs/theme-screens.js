@@ -86,6 +86,15 @@ const SCREENS = [
 const OFF_LABELS = { bookings: { name: { en: "Island Courts", ar: "ملاعب الجزيرة" }, title: { en: "Island Courts, Pitches and Meeting Rooms", ar: "ملاعب الجزيرة وقاعات الاجتماعات والأنشطة" } },
   pets: { name: { en: "Our Pets", ar: "حيواناتنا" }, title: { en: "Pets and Other Animals in Our Community", ar: "الحيوانات الأليفة لدى جميع سكان الحي كله" } } };
 const press = (...sels) => async (page) => { for (const x of sels) await page.locator(x).first().click(); };
+// CMP-d: Organizer Tools → Places, and a made-up file with ready, refused and developer rows
+const placesAdmin = () => Object.fromEntries(Object.entries(B.placesAdminBackend().rpc).filter(([k]) => /^jc_admin_(place|court_status|community_homes)/.test(k)));
+const PLACE_FILE = ["ref,name_en,group,kind,lat,lng,status,source", "s-001,Corner Market (sample),shops,supermarket,,,,", "n-1,Reed Kiosk (sample),shops,shop,24.531,54.431,open,developer",
+  "n-2,Mud Fort (sample),shops,castle,,,,", ",Sand Café (sample),food,cafe,,,,", "n-3,Far Beach (sample),marina,beach,54.431,24.531,,"].join("\n");
+const placeImport = async (page) => {
+  await press("#plOpen", "#plImport")(page);
+  await page.locator("#plFile").setInputFiles({ name: "places.csv", mimeType: "text/csv", buffer: Buffer.from(PLACE_FILE) });
+  await page.locator("#plReadyRows summary").click();
+};
 const market = (opts) => () => marketBackend(Object.assign({ borrow: true, listings: MK_ROWS.concat(MK_OWN).map((l) => Object.assign({}, l)) }, opts)).rpc;
 const noHome = (me) => () => ({ jc_me_get: (a, c) => (c.signedIn ? ok(me) : raise("NOT_SIGNED_IN")) });
 // Sign-up (RB3-h2): a server with a push key, so Stay in the loop is a step (4 in all), and all of Jubail's villages, their long names too
@@ -225,6 +234,9 @@ const MORE = [
     config(["events", "bookings", "pets", "community"])), null, true],
   ["organizer-banner", "admin/?tab=banner", true, "#bannerText", tools],
   ["organizer-info", "admin/?tab=community", true, "#ciOpen", () => B.infoAdminBackend().rpc, press("#ciOpen", "[data-ciedit]"), true],
+  ["organizer-places", "admin/?tab=community", true, "#plOpen", () => B.placesAdminBackend().rpc, press("#plOpen"), true],                              // CMP-d
+  ["organizer-place", "admin/?tab=community", true, "#plOpen", () => B.placesAdminBackend().rpc, press("#plOpen", "#plTab-all", '[data-plb="edit"]'), true],
+  ["organizer-place-import", "admin/?tab=community", true, "#plOpen", () => B.placesAdminBackend().rpc, placeImport, true],
   ["organizer-health", "admin/?tab=community", true, "#healthOpen", appHealth, press("#healthOpen", ".hrow.unknown"), true],
   ["metrics", "admin/metrics/", true, "#view", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc), null, true],
   ["metrics-open", "admin/metrics/", true, "#metPen", () => Object.assign(B.adminBackend({ owner: true, scopes: ["community"] }).rpc, metricsRpc().rpc),
@@ -258,4 +270,4 @@ async function drawScreen(page, expect, stubBackend, row, { lang = "en", light =
   if (act) await act(page);
   await page.waitForLoadState("networkidle");
 }
-module.exports = { SCREENS: SCREENS.concat(MORE), drawScreen, press };
+module.exports = { SCREENS: SCREENS.concat(MORE), drawScreen, press, placesAdmin };

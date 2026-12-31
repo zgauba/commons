@@ -15,10 +15,6 @@
 .cmkey.two{display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:10px 12px}
 .legend > .help{margin:10px 0 0}
 .plpin.home .pin{width:22px; height:22px; margin:auto; border-width:3px}
-.plhead{display:flex; align-items:flex-start; gap:10px; min-width:0}
-.plhead > div{min-width:0; overflow-wrap:anywhere}
-.plhead bdi{white-space:nowrap}
-.bklist .meta.note{white-space:pre-wrap; overflow-wrap:anywhere}
 /* Leaflet sets a popup's text to the left and its × to the right, in Arabic too */
 html[dir="rtl"] #cmMap .leaflet-popup-content-wrapper{text-align:right}
 html[dir="rtl"] #cmMap .leaflet-popup-close-button{right:auto; left:0}
