@@ -11,13 +11,12 @@ var JC_PET_PHOTO_MAX = 1280, JC_PET_PHOTO_TTL = 3600;
    listing photos live at most 5 minutes, MK-a security review) */
 var JC_PET_PHOTO_EARLY = 300;
 var JC_PET_PHOTO_IN_MAX = 25e6, JC_PET_PHOTO_PX_MAX = 50e6;        /* refuse before decoding: a huge file / bitmap can kill the tab */
-var JC_PET_PHOTO_ICON = "pets";                               /* the placeholder. A page may set its own before it draws (Cats) */
+var JC_PET_PHOTO_ICON = "pets";                               /* the placeholder. A page may set its own before it draws (Cats, Marketplace) */
 var jcPetPhotoUrls = {}, jcPetPhotoAsked = {};                 /* path → { url, exp } · path → true while being signed */
 /* opt.view: the saved photo becomes a button that opens the photo viewer (PV-1) — true, or a list of paths (several
-   photos, this one first). Never inside another button (a list card): the card opens the pet instead.
-   opt.icon: the placeholder's icon (default JC_PET_PHOTO_ICON; Marketplace: its own). */
+   photos, this one first). Never inside another button (a list card): the card opens the pet instead. */
 function jcPetPhotoHtml(p, size, cls, opt){
-  var path = typeof p.photo_path === "string" && p.photo_path ? p.photo_path : null, ic = (opt && opt.icon) || JC_PET_PHOTO_ICON;
+  var path = typeof p.photo_path === "string" && p.photo_path ? p.photo_path : null, ic = JC_PET_PHOTO_ICON;
   if (!path) return cls === "tile" ? '<span class="ptph tile">' + jcIcon(ic, size) + '</span>' : jcIcon(ic, size);
   var h = '<span class="ptph ' + cls + '" data-photo="' + esc(path) + '">' + jcIcon(ic, size) + '</span>';
   if (!opt || !opt.view) return h;

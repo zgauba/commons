@@ -114,8 +114,8 @@ No email and no notification was sent. The hold and the switches weren't touched
 # Still open
 - Step 7 above.
 - Zeeshan's answer to the pictures of the code email; the merge doesn't wait for it.
-- Zeeshan's review of the lines in shared files (`docs/plans/DIG-b3-shared-changes.md`), with the merge.
-- The contract's Status line still says "Nothing is live" and calls the live step open. It is out of date since 2026-12-30; the contract isn't edited after the evaluator's last round.
+- ~~Zeeshan's review of the lines in shared files (`docs/plans/DIG-b3-shared-changes.md`), with the merge.~~ Merged with #280, see "Merged".
+- ~~The contract's Status line still says "Nothing is live" and calls the live step open.~~ Corrected 2026-12-31, after the merge: the contract isn't edited between the evaluator's last round and the merge.
 
 # Code review of the rebased branch, `571e197c`
 0 critical, 0 high, 0 medium. The slice is the same patch as `6d3b395d`. Two Low points in documents: one corrected above, the other in `DIG-b-plan.md` (and the contract's Status line, just above).
@@ -131,3 +131,7 @@ Head `571e197c`, contract blob `83ad6b46`: PASS 13, FAIL 0, HUMAN 8. NOT READY, 
 TIER: 3
 EVALUATOR: NOT READY head=571e197cf7ff1ece3cfd82cc2702f2c3d772e1b6 contract=83ad6b46
 CODE-REVIEW: critical=0 high=0 head=571e197cf7ff1ece3cfd82cc2702f2c3d772e1b6
+
+# Merged
+#280, on Zeeshan's pick "Merge", 2026-12-31, as `e5a1bc34`. The three live functions are the same as `main`.
+**Still open:** go-live step 7, the next ordinary notification: none had been sent up to 2026-12-31 01:22 UTC.

@@ -5,6 +5,8 @@ const { test, expect } = require("@playwright/test");
 const { stubBackend } = require("./stub");
 const { signIn, infoAdminBackend, CI_SAMPLE, CI_P1, CI_P2, CI_P3, CM_CONFIG } = require("./backends");
 
+const readsLtr = require("./reads-ltr");
+
 const callsTo = (calls, name) => calls.filter((c) => c.name === name);
 const FIELDS = ["title_en", "title_ar", "line_en", "line_ar", "body_en", "body_ar"];
 // what the editor sends back for a stored page it didn't change (empty optional row keys are left out)
@@ -205,6 +207,18 @@ test("edit: row edit / move / remove", async ({ page }) => {
     { name_en: "Civil Defence (fire)", name_ar: "الدفاع المدني", btns: [{ k: "call", v: "997" }] },
     { name_en: "Ambulance", name_ar: "الإسعاف", line_en: "Call for an ambulance", btns: [{ k: "call", v: "998" }] },
   ]);
+  // SMF row 13: in Arabic the number under a row reads left to right, its words right to left
+  await item(page, CI_P1).locator("[data-ciedit]").click();
+  await page.locator('[data-rowedit="0"]').click();
+  await page.locator("#ciV0").fill("+971 2 000 0000");
+  await page.locator("#ciRowDone").click();
+  await page.locator("#langBtn").click();
+  const line = page.locator('[data-cirow="0"] .meta', { hasText: "+971 2 000 0000" });
+  await expect(line).toHaveCount(1);
+  const at = await readsLtr(line, "+971 2 000 0000");
+  expect(at.first, "the + stands left of the last digit").toBeLessThan(at.last);
+  expect(at.words, "the words start on the right").toBeGreaterThan(at.last);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: process.env.SHOT_DIR + "/info-row-ar.png", fullPage: true });
 });
 
 test("button slots stay put: slot 1 empty + slot 2 Directions; clearing slot 1 keeps slot 2's spot", async ({ page }) => {

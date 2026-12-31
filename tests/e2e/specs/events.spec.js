@@ -1,6 +1,6 @@
 // T5.1 — Events: list, detail (map/list), schema-driven signup, withdraw, stats, "Our Year".
 const { test, expect } = require("@playwright/test");
-const { stubBackend, ok, raise, CONFIG, MEMBER, MEMBER_NO_PIN, HOME_V12 } = require("./stub");
+const { stubBackend, ok, raise, CONFIG, EVENTS_ON, MEMBER, MEMBER_NO_PIN, HOME_V12 } = require("./stub");
 const { settle } = require("./settle");
 const { eventsBackend, adminBackend, signIn, LIVE_ID, PAST_ID, SCHEMA, LIVE, PAST, ENTRIES, STATS } = require("./backends");
 
@@ -101,12 +101,20 @@ for (const scope of ["events", "community"]) test(`organizers (${scope} scope) s
 });
 
 test("module off → explained, no blank page", async ({ page }) => {
-  await stubBackend(page, { rpc: { jc_events_list: () => raise("MODULE_OFF") } });
-  await signIn(page);
-  await page.goto("events/");
-  await expect(page.locator("#msg")).toHaveText("This section isn't open yet in your community.");   // RM Q1: name-free
-  await expect(page.locator("#evKinds [data-kind]")).toHaveCount(0);             // EVL row 6: no kinds box or request button
-  await expect(page.locator("#evRequest")).toHaveCount(0);
+  // RB3-j: the settings say on, or can't be read, and the server says off: the off screen, not a red box
+  let signed = false;
+  for (const config of [null, () => raise("NETWORK_X")]) for (const url of ["events/", "events/?id=" + LIVE_ID]) {
+    const off = () => raise("MODULE_OFF");
+    await stubBackend(page, { rpc: Object.assign({ jc_events_list: off, jc_event_get: off }, config ? { jc_config_get: config } : {}) });
+    if (!signed) { await signIn(page); signed = true; }
+    await page.goto(url);
+    await expect(page.locator("#evOff")).toHaveText("This section isn't open in your community right now.");   // RM Q1: name-free
+    await expect(page.locator("#msg, #jcBackBtn, .jcplace a.setrow")).toHaveCount(0);
+    await expect(page.locator('#tabbar a[data-tab="events"]')).toHaveCount(0);
+    await expect(page.locator("#evKinds [data-kind]")).toHaveCount(0);             // EVL row 6: no kinds box or request button
+    await expect(page.locator("#evRequest")).toHaveCount(0);
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
 });
 
 test("detail: map pins only pinned homes; list groups by village, search, unpinned flagged", async ({ page }) => {
@@ -548,7 +556,7 @@ test("the organizers' note to my home is shown on the event", async ({ page }) =
 test("WhatsApp link: shown when configured, never for a non-WhatsApp URL", async ({ page }) => {
   const eb = eventsBackend();
   let wa = "https://chat.whatsapp.com/AbC123xyz";
-  await stubBackend(page, { rpc: Object.assign(eb.rpc, { jc_config_get: () => ok(Object.assign({}, CONFIG, { links: { whatsapp: wa } })) }) });
+  await stubBackend(page, { rpc: Object.assign(eb.rpc, { jc_config_get: () => ok(Object.assign({}, EVENTS_ON, { links: { whatsapp: wa } })) }) });
   await signIn(page);
   await page.goto("events/?id=" + LIVE_ID + "&tab=mine");
   await expect(page.getByRole("link", { name: "WhatsApp the Organizers" })).toHaveAttribute("href", wa);
@@ -1059,7 +1067,7 @@ test("link-buttons keep their label color after the link is visited", async ({ p
 // ("E2E Test Commons") — a flash of the wrong community. Now: last name seen, else neutral "Commons".
 test("header never flashes another community's name while the config loads", async ({ page }) => {
   const eb = eventsBackend();
-  const E2E = Object.assign({}, CONFIG, { id: "e2e", name_en: "E2E Test Commons", name_ar: "كومنز التجربة", brand: { place: { en: "E2E Test" } } });
+  const E2E = Object.assign({}, EVENTS_ON, { id: "e2e", name_en: "E2E Test Commons", name_ar: "كومنز التجربة", brand: { place: { en: "E2E Test" } } });
   let release, gate;
   const hold = () => { gate = new Promise((r) => { release = r; }); };
   hold();

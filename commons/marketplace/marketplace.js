@@ -16,6 +16,7 @@
    is on, Mine while either is; the page, the heading and the bar button are named after the area shown. */
 
 JC_PET_PHOTO_TTL = 300; JC_PET_PHOTO_EARLY = 60;          /* pet-photo.js: listing photos, signed for ≤ 5 minutes */
+JC_PET_PHOTO_ICON = "marketplace";                        /* no photo here = this section's icon: cards, pages and the viewer (SMF) */
 
 var params = new URLSearchParams(location.search);
 var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -58,7 +59,25 @@ function mkOn(){ return !cfg || jcModuleOn(cfg, "marketplace"); }
 function bOn(){ return jcModuleOn(cfg, "borrow"); }
 function moduleOn(){ return mkOn() || bOn(); }
 /* the area the page is named after (heading, title, bar button): Borrow on its tab or when it is the only one on */
-function areaKey(){ return tab === "borrow" || !mkOn() ? "borrow" : "marketplace"; }
+function areaKey(){ return current === "off" ? offKey : tab === "borrow" || !mkOn() ? "borrow" : "marketplace"; }
+/* RB3-j: the area that is off. kind: the refused list's or listing's, when known. A refused link whose kind isn't known
+   belongs to the area that isn't on; with both on or both off, to the tab's */
+var offKey = "marketplace";
+function goOff(kind){
+  if (kind === "mine") {                    /* Mine is refused only with both off */
+    kind = homeTab();
+    if (kind === "sell" && bOn()) cfg.modules.borrow.enabled = false;
+  }
+  if (!kind) kind = cfg && mkOn() !== bOn() ? (mkOn() ? "borrow" : "sell") : tab;
+  offKey = kind === "borrow" ? "borrow" : "marketplace";
+  show("off"); paint();
+}
+/* what opens from Mine before it has loaded: my own listing's kind; anything else there is a thing I borrow or asked for */
+function mineKind(id){
+  if (tab !== "mine" || !mine) return null;
+  var c = mine.filter(function(x){ return x.id === id; })[0];
+  return c ? c.kind : "borrow";
+}
 function listsReset(){ LS.sell.items = null; LS.borrow.items = null; LS.sell.err = null; LS.borrow.err = null; }
 function isCard(c){ return hObj(c) && typeof c.id === "string" && UUID.test(c.id) && typeof c.title === "string"; }
 function listUrl(){ return tab === "sell" ? null : "tab=" + tab; }
@@ -83,7 +102,7 @@ function myHomeText(){
   var h = state && state.me && state.me.home;
   return h ? [jcHomeLabel(h), jcVillageName(cfg, h.village)].filter(Boolean).join(" · ") : "";
 }
-function photoHtml(path, size, cls, opt){ return jcPetPhotoHtml({ photo_path: path || null }, size, cls, Object.assign({ icon: "marketplace" }, opt || {})); }
+function photoHtml(path, size, cls, opt){ return jcPetPhotoHtml({ photo_path: path || null }, size, cls, opt); }
 /* the number as the server takes it: international, and never +971 0… (MK-a review) */
 function mkPhone(v){ var p = jcWaPhone(latin(v)); return p && !/^\+9710/.test(p) ? p : null; }
 /* Arabic-Indic and Persian digits typed on an Arabic keyboard → 0–9 (review L4) */
@@ -96,8 +115,8 @@ function newId(){
   return h.slice(0, 8) + "-" + h.slice(8, 12) + "-" + h.slice(12, 16) + "-" + h.slice(16, 20) + "-" + h.slice(20);
 }
 
-/* every write: one at a time; mkBusy always comes back down */
-function mkWrite(b, call, done, fail){
+/* every write: one at a time; mkBusy always comes back down. kind: for a write with no form or listing open */
+function mkWrite(b, call, done, fail, kind){
   if (mkBusy) return;
   mkBusy = true; if (b) b.disabled = true;
   var view = current;
@@ -109,7 +128,7 @@ function mkWrite(b, call, done, fail){
     mkBusy = false; if (b) b.disabled = false;
     if (current !== view) return;
     var code = (e && e.code) || "UNKNOWN";
-    if (code === "MODULE_OFF") return show("off");
+    if (code === "MODULE_OFF") return goOff(kind || (form || listing || {}).kind);
     if (fail && fail(code) === true) return;
     mkMsg(code);
   });
@@ -129,7 +148,7 @@ function loadList(kind, then){
   }, function(e){
     if (seq !== x.seq) return;
     x.loading = false;
-    if (e.code === "MODULE_OFF") return show("off");
+    if (e.code === "MODULE_OFF") return goOff(kind);
     x.err = e.code || "UNKNOWN";
     if (current === "list" && tab === kind) show("list");
   });
@@ -151,7 +170,7 @@ function loadMine(then){
   }, function(e){
     if (seq !== mineSeq) return;
     mineLoading = false;
-    if (e.code === "MODULE_OFF") return show("off");
+    if (e.code === "MODULE_OFF") return goOff("mine");
     mineErr = e.code || "UNKNOWN";
     if (current === "list" && tab === "mine") show("list");
   });
@@ -172,7 +191,7 @@ function loadListing(id, then){
   }, function(e){
     if (seq !== listingSeq) return;
     var code = e.code || "UNKNOWN";
-    if (code === "MODULE_OFF") return show("off");
+    if (code === "MODULE_OFF") return goOff(listing ? listing.kind : mineKind(id));
     if (current !== "listing") return;
     if (code === "NOT_FOUND") return backToList("NOT_FOUND");
     listingErr = code;
@@ -251,7 +270,7 @@ function typeOk(c){ return tab === "borrow" || typeF === "all" || c.kind === typ
 
 var VIEWS = {
   off: function(){
-    el("view").innerHTML = jcModHead(cfg && !mkOn() && bOn() ? "borrow" : "marketplace", jcModTitle(cfg && !mkOn() && bOn() ? "borrow" : "marketplace")) + '<p class="notice" id="mkOff">' + esc(jcT("bk_off")) + '</p>';
+    jcSectionOff(offKey, "mkOff", cfg, state && state.me, paint);
   },
 
   list: function(){
@@ -691,8 +710,8 @@ function paint(){
   var name = jcCommunityName(cfg, state && state.me && state.me.community);
   jcLockup(cfg, state && state.me && state.me.community);
   el("langBtn").textContent = jcT("toggle_label");
-  document.title = jcModTitle(cfg ? areaKey() : "marketplace") + " — " + name;
-  if (state && state.status === "member") jcTabBar("../", cfg ? areaKey() : "marketplace", cfg);
+  document.title = jcModTitle(cfg || current === "off" ? areaKey() : "marketplace") + " — " + name;
+  if (state && state.status === "member") jcTabBar("../", cfg || current === "off" ? areaKey() : "marketplace", cfg);
 }
 
 el("langBtn").addEventListener("click", function(){
@@ -711,7 +730,7 @@ jcPageState().then(function(s){
   return jcAnon("jc_config_get", { p_community: s.me.community }).catch(function(){ return null; }).then(function(c){
     cfg = c;
     paint();
-    if (cfg && !moduleOn()) return show("off");   /* the kill switch: nothing asked of the server */
+    if (cfg && !moduleOn()) return goOff();   /* the kill switch: nothing asked of the server */
     jcHit("marketplace");
     if (LISTING) { current = "listing"; openListing(LISTING); return; }
     current = "list";

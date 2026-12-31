@@ -83,6 +83,8 @@ const SCREENS = [
   ["privacy", "legal/privacy/", false, "main", () => ({})],
 ];
 
+const OFF_LABELS = { bookings: { name: { en: "Island Courts", ar: "ملاعب الجزيرة" }, title: { en: "Island Courts, Pitches and Meeting Rooms", ar: "ملاعب الجزيرة وقاعات الاجتماعات والأنشطة" } },
+  pets: { name: { en: "Our Pets", ar: "حيواناتنا" }, title: { en: "Pets and Other Animals in Our Community", ar: "الحيوانات الأليفة لدى جميع سكان الحي كله" } } };
 const press = (...sels) => async (page) => { for (const x of sels) await page.locator(x).first().click(); };
 const market = (opts) => () => marketBackend(Object.assign({ borrow: true, listings: MK_ROWS.concat(MK_OWN).map((l) => Object.assign({}, l)) }, opts)).rpc;
 const noHome = (me) => () => ({ jc_me_get: (a, c) => (c.signedIn ? ok(me) : raise("NOT_SIGNED_IN")) });
@@ -221,11 +223,14 @@ const MORE = [
   ["cats-protocols", "cats/?tab=protocols", true, "#caPro .setrow", protocols, null, true],
   ["cats-protocol", "cats/?tab=protocols", true, "#caPro .setrow", protocols, press("#caPro .setrow"), true],
   ["cats-protocols-edit", "cats/?tab=protocols", true, "#caPro .setrow", protocols, press("#caProEdit", "[data-ciedit]", "[data-rowedit]"), true],
+  // RB3-j: a switched-off section under a 40-letter name, others open; everything off, as a community admin sees it
+  ["off-section", "bookings/", true, "#bkOff", () => ({ jc_config_get: () => ok(Object.assign({}, CONFIG, { tz: "Asia/Dubai", modules: on(ALL.filter((k) => k !== "bookings")), labels: OFF_LABELS })) }), null, true],
+  ["off-admin", "events/", true, "#offModules", () => Object.assign(B.adminBackend({ scopes: ["community"] }).rpc, config([])), null, true],
   // DIG-b2: the page speaks the link's language, not the phone's; the longest button on top
   ["email", (lang) => "email/#" + "0".repeat(32) + "-weekly-" + lang + "-daily", false, "#emAsk", () => ({})],
   ["email-dead", "email/", false, "#emDead", () => ({})],
 ];
-const OWN_ME = /^(organizer|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|cats-protocol|your-home|set-pin|invite-question|stay-in-the-loop|my-home-(account|full|no-pin))/;
+const OWN_ME = /^(organizer|off-admin|metrics|home$|home-for-you|home-cards|home-quiet|events-cards|bookings-cards|key-cats|map-cats|cats-add|cats-protocol|your-home|set-pin|invite-question|stay-in-the-loop|my-home-(account|full|no-pin))/;
 
 // draw one row: the stubs, the language, signed in or not, then whatever it presses
 async function drawScreen(page, expect, stubBackend, row, { lang = "en", light = false } = {}) {

@@ -4,6 +4,7 @@
 
 - **From now on** a change doesn't edit `commons/legal/` or `commons/help/`. It adds its lines here instead: what changed, and which page it affects. "None" needs no line.
 - A contract's "Help pages" row now reads "Listed in LAUNCH-legal-help.md" or "none: why". `?` buttons must still open a section that exists.
+- **The "New to …?" cards too** (Zeeshan, 2026-12-31): a change that adds or renames something a module's card should mention adds its line under "New to …? cards" below, and its contract says so in the "Help pages" row.
 - **At R8**, after the last feature and before any resident is invited: work through this list in one PR, English and Arabic, then read every Help page against the finished app.
 
 ## Privacy Policy
@@ -44,5 +45,31 @@
 | H11 | My Home → Household, Account | A pinned home shows a green "On the map" label; "Who Lives Here" stands above the people; Our Year is a list of rows with the event's date; Sign Out is beside your email; "Leaving" stands above Leave This Home and Delete My Account, and the box says "Type DELETE to confirm". Nothing there is untrue today; check each step still names what is on screen | Rebrand stage 3, My Home |
 | H12 | Getting started (create your account, claim your home, pin it) | A bar under "Step 2 of 4" shows how far you are; "My Village Isn't Listed" is underlined text under the villages; a village that isn't ready says when it is coming. Steps and names are unchanged; check each step still names what is on screen | Rebrand stage 3, sign up |
 | H13 | Organizers → Publish and open sign-ups | In Organizer Tools → Events an event's status is now labels: Draft, Coming Soon, Live with Sign-ups open or Sign-ups paused, Ended, Closed. Nothing there is untrue today; check each step still names what is on screen | Rebrand stage 3, Organizer Tools |
+| H14 | Every topic page of a section that is off; Organizers → Community | The Help page of a section that is off keeps its own box ("This section isn't switched on in your community"): give it the new look and words. The section itself now shows what is open and, to community admins, Open Modules: add that to the Modules steps | Rebrand stage 3, section switched off |
 
 Already up to date: the eight notifications of NTF-c (#249).
+
+**Look at every Help page before it goes live** (Zeeshan, 2026-12-31: "we also need to make sure the Help site is also in light mode and not just dark"): in light and in dark, in English and in Arabic, and also opened from the iPhone app, where Help opens in Safari and has to arrive in the app's look and language (`SMF-contract.md`, item H).
+
+## "New to …?" cards (English and Arabic)
+
+**Decided (Zeeshan, 2026-12-31):** "Also at the very end before launch, we need to make sure the "New to [module name]" section that shows up when you first enter a module is updated with latest functionality for all modules".
+
+- **What they are:** the card at the top of a module on someone's first visit: a heading, three lines, a link to that module's Help page, and Got It. Seven modules, three lines each.
+- **Where they are:** the words are `frm_in_<module>_1` to `_3` in `commons/assets/strings/frm.js` (each line has a bold part, `b`, and a text, `t`). `commons/assets/blocks.js` (`JC_INTRO`, about line 138) says which button or tab each line names, and draws the card. Those names come from the module's own words, so a renamed button changes on the card by itself; a new or removed one doesn't.
+- **From now on** a change that adds or renames something a card should mention adds its line here.
+- **At R8** they are done together with Help, because each card links to its module's Help page.
+- **An updated card reaches new residents only.** Got It is remembered on the phone, per module (`jc_intro_<module>`), and the card isn't drawn there again, whatever it says by then. Someone who never tapped Got It, uses another phone or cleared the browser's data does see the new one.
+
+Compared with the app on 2026-12-31, by reading the code. Every button and tab named on a card exists today, in both languages.
+
+| # | Card | Change | From |
+|---|---|---|---|
+| N1 | Events | Line 2 says "Tap an event to see the homes signed up". True for an event where each home is a stop; an event in one place shows only how many are coming, never which homes. Reword it to fit both | Comparison, 2026-12-31 |
+| N2 | Bookings | Nothing to change today. Not mentioned: "Missing a Court or Pitch? Request It" | Comparison, 2026-12-31 |
+| N3 | Marketplace | Nothing to change today | Comparison, 2026-12-31 |
+| N4 | Borrow | Nothing to change today | Comparison, 2026-12-31 |
+| N5 | Pets | Nothing to change today. Not mentioned: reporting that you have seen a neighbour's missing pet (Report Seeing) | Comparison, 2026-12-31 |
+| N6 | Community Cats | The Protocols tab isn't mentioned: what to do for an injured cat, for example | CC-8c |
+| N7 | The Community | Line 1 says the Map tab "shows every home that has joined". Homes without a pin are only under Homes, so it isn't quite true. Not mentioned: telling a home that you have their parcel (its button is on the map and under Homes). To add once built: Places (CMP-b), and what lines 1 and 2 say where homes are switched off | Comparison, 2026-12-31; PN; CMP |
+

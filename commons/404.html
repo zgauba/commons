@@ -4,26 +4,37 @@
 <meta charset="utf-8">
 <!-- Served by Cloudflare Pages (with HTTP 404) for any path that doesn't exist —
      without this file Pages answers unknown paths with the landing page and a 200,
-     so a broken link would look like it worked. Static: no scripts, no requests. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+     so a broken link would look like it worked. It can be answered at any address, so every link starts with "/".
+     One script, theme.js, for the light or dark someone picked; nothing is sent anywhere (app-manifest.spec.js). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <!-- light and dark are both ours: browsers' auto-dark modes and Dark Reader must not repaint it (blank-button report, 2026-11-05) -->
 <meta name="color-scheme" content="light dark">
 <meta name="darkreader-lock">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Not found — Commons</title>
+<script src="/assets/theme.js"></script>
 <link rel="stylesheet" href="/assets/tokens.css">
 <link rel="stylesheet" href="/assets/app.css">
-<!-- no scripts here, so this page follows the phone by itself: tokens.css's light values, the same ones (theme-colours.spec.js) -->
-<style>@media (prefers-color-scheme: light){:root{color-scheme:light; --jc-bg:#fbf7ef; --jc-surface:#ffffff; --jc-surface-2:#f4eee2; --jc-line:#e2d8c6; --jc-ink:#1b1a16; --jc-muted:#6a6456; --jc-accent:#1c6b52; --jc-accent-ink:#fbf7ef}}</style>
+<!-- without theme.js (it didn't load, or scripts are off) the page follows the phone by itself: theme.js rewrites the color-scheme
+     tag above, so these rules hold only until it has run. tokens.css's light values, the same ones (theme-colours.spec.js) -->
+<style>@media (prefers-color-scheme: light){:root:has(meta[name="color-scheme"][content="light dark"]){color-scheme:light; --jc-bg:#fbf7ef; --jc-surface:#ffffff; --jc-surface-2:#f4eee2; --jc-line:#e2d8c6; --jc-ink:#1b1a16; --jc-muted:#6a6456; --jc-accent:#1c6b52; --jc-wordmark:#1c6b52; --jc-mark-dot:#1c6b52; --jc-accent-ink:#fbf7ef}}</style>
 </head>
 <body>
-<main>
-  <h1>Page not found</h1>
-  <p class="sub">This page doesn't exist (yet).</p>
-  <h1 dir="rtl" lang="ar">الصفحة غير موجودة</h1>
-  <p class="sub" dir="rtl" lang="ar">هذه الصفحة غير موجودة (بعد).</p>
-  <a class="btn" href="/">Commons · كومنز</a>
+<main class="jcpage">
+  <!-- the logo and the ring are nav.js's drawings, copied: this page loads none of the app (theme-colours.spec.js compares them) -->
+  <div class="topbar">
+    <a class="home" href="/"><span class="lockup"><svg class="lk-ring" width="36" height="36" viewBox="8.5 8.5 79 79" aria-hidden="true" focusable="false"><circle cx="48" cy="48" r="9" style="fill:var(--jc-mark-dot)"></circle><g style="fill:var(--jc-mark-ring)"><circle cx="82" cy="48" r="5.5"></circle><circle cx="72.04" cy="23.96" r="5.5"></circle><circle cx="48" cy="14" r="5.5"></circle><circle cx="23.96" cy="23.96" r="5.5"></circle><circle cx="14" cy="48" r="5.5"></circle><circle cx="23.96" cy="72.04" r="5.5"></circle><circle cx="48" cy="82" r="5.5"></circle><circle cx="72.04" cy="72.04" r="5.5"></circle></g></svg><span class="lk-name"><span class="lk-brand"><svg class="lk-word lk-word-en" viewBox="41 -710 4939 720" fill="currentColor" aria-hidden="true" focusable="false"><path d="M364 10Q269 10 198 -19Q127 -49 87 -109Q46 -169 42 -261Q41 -302 41 -349Q41 -396 42 -439Q46 -529 88 -589Q129 -650 200 -680Q272 -710 364 -710Q430 -710 487 -694Q545 -679 590 -648Q635 -616 661 -570Q687 -524 688 -462Q688 -452 682 -446Q675 -440 666 -440H497Q482 -440 475 -446Q468 -452 463 -467Q450 -510 425 -525Q400 -540 364 -540Q320 -540 294 -516Q268 -493 266 -434Q262 -352 266 -266Q268 -207 294 -184Q320 -160 364 -160Q400 -160 425 -176Q451 -192 463 -233Q467 -249 475 -254Q482 -260 497 -260H666Q675 -260 682 -254Q688 -248 688 -238Q687 -176 661 -130Q635 -84 590 -52Q545 -21 487 -6Q430 10 364 10ZM1023 10Q935 10 875 -16Q814 -42 782 -92Q750 -143 746 -214Q745 -235 745 -260Q745 -285 746 -306Q750 -378 784 -428Q818 -478 879 -504Q939 -530 1023 -530Q1107 -530 1168 -504Q1228 -478 1262 -428Q1296 -378 1300 -306Q1302 -285 1302 -260Q1302 -235 1300 -214Q1296 -143 1264 -92Q1232 -42 1172 -16Q1111 10 1023 10ZM1023 -131Q1060 -131 1074 -153Q1088 -175 1090 -219Q1091 -234 1091 -260Q1091 -286 1090 -301Q1088 -344 1074 -367Q1060 -389 1023 -389Q987 -389 973 -367Q959 -344 956 -301Q955 -286 955 -260Q955 -234 956 -219Q959 -175 973 -153Q987 -131 1023 -131ZM1406 0Q1395 0 1387 -8Q1380 -15 1380 -26V-494Q1380 -505 1387 -512Q1395 -520 1406 -520H1543Q1554 -520 1562 -512Q1569 -505 1569 -494V-461Q1588 -485 1624 -507Q1660 -528 1709 -530Q1826 -533 1867 -446Q1890 -482 1933 -506Q1975 -530 2023 -530Q2075 -530 2116 -507Q2158 -483 2183 -435Q2208 -386 2208 -308V-26Q2208 -15 2200 -8Q2193 0 2182 0H2036Q2025 0 2017 -8Q2010 -15 2010 -26V-302Q2010 -328 2002 -343Q1994 -359 1982 -366Q1969 -374 1952 -374Q1936 -374 1923 -366Q1910 -359 1903 -343Q1895 -328 1895 -302V-26Q1895 -15 1887 -8Q1880 0 1869 0H1723Q1712 0 1704 -8Q1697 -15 1697 -26V-302Q1697 -328 1689 -343Q1681 -359 1668 -366Q1656 -374 1639 -374Q1623 -374 1610 -366Q1597 -358 1589 -343Q1581 -328 1581 -302V-26Q1581 -15 1574 -8Q1566 0 1555 0ZM2325 0Q2314 0 2306 -8Q2299 -15 2299 -26V-494Q2299 -505 2306 -512Q2314 -520 2325 -520H2462Q2473 -520 2480 -512Q2488 -505 2488 -494V-461Q2507 -485 2543 -507Q2579 -528 2628 -530Q2745 -533 2786 -446Q2809 -482 2852 -506Q2894 -530 2942 -530Q2994 -530 3036 -507Q3077 -483 3102 -435Q3127 -386 3127 -308V-26Q3127 -15 3119 -8Q3112 0 3101 0H2955Q2944 0 2936 -8Q2929 -15 2929 -26V-302Q2929 -328 2921 -343Q2913 -359 2901 -366Q2888 -374 2871 -374Q2855 -374 2842 -366Q2829 -359 2822 -343Q2814 -328 2814 -302V-26Q2814 -15 2806 -8Q2799 0 2788 0H2642Q2631 0 2623 -8Q2616 -15 2616 -26V-302Q2616 -328 2608 -343Q2600 -359 2587 -366Q2575 -374 2558 -374Q2542 -374 2529 -366Q2516 -358 2508 -343Q2500 -328 2500 -302V-26Q2500 -15 2493 -8Q2485 0 2474 0ZM3479 10Q3391 10 3331 -16Q3270 -42 3238 -92Q3206 -143 3202 -214Q3201 -235 3201 -260Q3201 -285 3202 -306Q3206 -378 3240 -428Q3274 -478 3335 -504Q3395 -530 3479 -530Q3563 -530 3624 -504Q3684 -478 3718 -428Q3752 -378 3756 -306Q3758 -285 3758 -260Q3758 -235 3756 -214Q3752 -143 3720 -92Q3688 -42 3628 -16Q3567 10 3479 10ZM3479 -131Q3516 -131 3530 -153Q3544 -175 3546 -219Q3547 -234 3547 -260Q3547 -286 3546 -301Q3544 -344 3530 -367Q3516 -389 3479 -389Q3443 -389 3429 -367Q3415 -344 3412 -301Q3411 -286 3411 -260Q3411 -234 3412 -219Q3415 -175 3429 -153Q3443 -131 3479 -131ZM3862 0Q3851 0 3843 -8Q3836 -15 3836 -26V-494Q3836 -505 3843 -512Q3851 -520 3862 -520H4007Q4018 -520 4026 -512Q4033 -505 4033 -494V-458Q4059 -488 4102 -509Q4145 -530 4200 -530Q4254 -530 4298 -505Q4342 -480 4369 -430Q4396 -380 4396 -304V-26Q4396 -15 4388 -8Q4380 0 4369 0H4211Q4200 0 4193 -8Q4185 -15 4185 -26V-297Q4185 -334 4167 -354Q4149 -374 4116 -374Q4083 -374 4064 -354Q4045 -334 4045 -297V-26Q4045 -15 4038 -8Q4030 0 4019 0ZM4715 10Q4647 10 4599 -4Q4551 -19 4520 -41Q4490 -63 4476 -86Q4462 -110 4461 -128Q4460 -139 4467 -146Q4475 -154 4484 -154H4628Q4630 -154 4632 -153Q4634 -153 4636 -151Q4649 -147 4661 -138Q4672 -129 4687 -122Q4701 -115 4721 -115Q4738 -115 4752 -122Q4765 -130 4765 -144Q4765 -156 4758 -165Q4750 -174 4726 -183Q4702 -191 4649 -201Q4600 -211 4560 -231Q4519 -250 4495 -283Q4472 -316 4472 -364Q4472 -405 4499 -443Q4526 -481 4580 -506Q4633 -530 4711 -530Q4770 -530 4816 -516Q4861 -502 4893 -481Q4924 -460 4941 -436Q4957 -412 4958 -393Q4959 -382 4952 -375Q4945 -367 4936 -367H4805Q4802 -367 4798 -368Q4795 -368 4793 -370Q4779 -373 4768 -381Q4756 -390 4743 -398Q4730 -405 4710 -405Q4693 -405 4682 -397Q4672 -389 4672 -376Q4672 -365 4679 -356Q4686 -347 4711 -339Q4736 -331 4790 -322Q4860 -311 4902 -286Q4944 -260 4962 -226Q4980 -192 4980 -158Q4980 -107 4949 -69Q4918 -31 4859 -10Q4800 10 4715 10Z"></path></svg><span class="sr-only">Commons</span></span></span></span></a>
+  </div>
+  <div class="jcplace">
+    <span class="placeico" aria-hidden="true"><svg class="lk-ring" width="36" height="36" viewBox="8.5 8.5 79 79" aria-hidden="true" focusable="false"><circle cx="48" cy="48" r="9" style="fill:var(--jc-mark-dot)"></circle><g style="fill:var(--jc-mark-ring)"><circle cx="82" cy="48" r="5.5"></circle><circle cx="72.04" cy="23.96" r="5.5"></circle><circle cx="48" cy="14" r="5.5"></circle><circle cx="23.96" cy="23.96" r="5.5"></circle><circle cx="14" cy="48" r="5.5"></circle><circle cx="23.96" cy="72.04" r="5.5"></circle><circle cx="48" cy="82" r="5.5"></circle><circle cx="72.04" cy="72.04" r="5.5"></circle></g></svg></span>
+    <h1>Page not found</h1>
+    <p>This page doesn't exist (yet).</p>
+    <h2 lang="ar" dir="rtl">الصفحة غير موجودة</h2>
+    <p lang="ar" dir="rtl">هذه الصفحة غير موجودة (بعد).</p>
+    <a class="btn wide" href="/">Commons · كومنز</a>
+    <a class="btn ghost wide" href="/help/">Help · المساعدة</a>
+  </div>
 </main>
 </body>
 </html>

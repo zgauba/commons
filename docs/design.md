@@ -49,7 +49,7 @@ Every component uses the same fields (shape borrowed from shadcn-html's per-comp
 
 ### Light and dark
 Commons follows the phone; Light · Dark · Match Phone in My Home → App (and on the last sign-up step) overrides it, per device.
-- `commons/assets/theme.js` decides before the first paint and sets `data-theme="light"`; dark is the plain `:root`. The colours are in `tokens.css`, nowhere else (`404.html` repeats the few it needs).
+- `commons/assets/theme.js` decides before the first paint and sets `data-theme="light"`; dark is the plain `:root`. The colours are in `tokens.css`, nowhere else (`404.html` repeats the few it needs, used only when `theme.js` doesn't run).
 - Build every screen from the `--jc-*` tokens and look at it in both. The scans run in both (`tests/e2e/specs/axe.js`); the suite's phones are set to dark.
 - Night events (Halloween, Haq al Laila, Holiday Lights) are dark pages in both; in light their cards on the Events list have a soft wash of their own colour (`--jc-wash`, LNC), background only: labels keep the plain card base. Map pins look the same in both.
 - To turn light mode off for everyone: revert zgauba/commons#245. `JC_THEME_ON = false` in `theme.js` alone leaves the 404 page, Help and the tests on light.
@@ -398,6 +398,16 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 | Markup | `p.help#<id>` with the module's sentence ("Claim your home first to …") + `.row` › `a.btn` **Claim My Home** → `../home/` |
 | Use / Don't | Where a module needs a home and the account has none. The filled button is the next step, so it's the one primary action on the screen. Don't use a bordered notice or a ghost "Go to My Home" |
 
+### Full-page message (a section that is off, page not found)
+| | |
+|---|---|
+| Status | **Shared** (`jcPlaceHtml(o)` and `jcSectionOffHtml(key, id, cfg, me)` in `assets/blocks.js`, drawn by `jcSectionOff(key, id, cfg, me, paint)`; `.jcplace` in `app.css`, words in `strings/off.js`; RB3-j) |
+| Markup | Centred: an 88 px circle with the section's icon in the muted colour (or the Commons ring, always green), `h1`, one sentence, then `ul.setrows` links and full-width buttons |
+| Variants / states | Section off: rows for the sections that are open, Back to Commons; a community admin also gets Open Modules · Commons Emails: its own buttons · `404.html`: the same classes written by hand, because it loads only `theme.js` |
+| Accessibility | Icon and ring `aria-hidden`; one `h1`; `#view` is `aria-live`, so a change is read out |
+| Use / Don't | When the whole page has nothing else to show. An empty list uses "Empty screen"; a failed load uses "Page wait". Never a link to a section that is off, never "off" when the settings couldn't be read |
+| Reference | `docs/qa/rb3-j/` |
+
 ### Empty screen (first run)
 | | |
 |---|---|
@@ -418,7 +428,7 @@ Status line: `p.status` (`.ok` green, `.warn` amber) is shared in `app.css` sinc
 |---|---|
 | Status | **Shared**, with zoom (DS-3c, D12) |
 | Native basis | `button` (tappable photo), `dialog` (viewer) |
-| Markup | `jcPetPhotoHtml(p, size, cls, {view})` (`pet-photo.js`); `.ptph` `.thumb` 44px · `.tile` · `.big`; placeholder until loaded, or when there is no photo or it can't be loaded: the paw; a page sets its own once with `JC_PET_PHOTO_ICON` (Cats: the cat's head, also in the viewer, RB3-g), and one call with `{icon}` (Marketplace). A `.tile` that opens several photos carries a `.ptcount` badge ("1 of 3", the viewer's own `pv_count`; 2026-12-10) |
+| Markup | `jcPetPhotoHtml(p, size, cls, {view})` (`pet-photo.js`); `.ptph` `.thumb` 44px · `.tile` · `.big`; placeholder until loaded, or when there is no photo or it can't be loaded: the paw; a page sets its own once with `JC_PET_PHOTO_ICON` (Cats: the cat's head, also in the viewer, RB3-g), Marketplace and Borrow: their own, also in the viewer, SMF. A `.tile` that opens several photos carries a `.ptcount` badge ("1 of 3", the viewer's own `pv_count`; 2026-12-10) |
 | Variants / states | `{view:true}` or a list of paths → opens `jcPhotoView(paths, i, from)`: full screen, count, prev/next, **Zoom** (button `#pvZoom`, one label, state in `aria-pressed`) or a double-tap on the photo = 2.5× toward the tapped point; drag — or the arrow keys — to look around (the photo always covers the screen). Zoom waits for the photo to load. While zoomed a drag never changes photo and a tap never closes; a new photo starts unzoomed |
 | Accessibility | Count `aria-live`; prev/next labelled, mirrored in Arabic; ←/→ keys; one-finger swipe; focus returns to the photo on close |
 | Wiring | `jcPetPhotoFill()` after `innerHTML` |
@@ -606,6 +616,7 @@ and each mini map has a text link next to it.
 | A sightings or activity log on that page | Pet page, Sightings | `design/pet-sightings.jpg` |
 | An add / edit form | Edit pet | `design/pet-edit.jpg` |
 | An organizer list with card actions | Organizer Tools → Events | `design/admin.jpg` |
+| A page with nothing to show but a way on | A section that is off | `qa/rb3-j/1-section-off.jpg` |
 
 ---
 

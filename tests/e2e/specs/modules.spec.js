@@ -256,3 +256,34 @@ test("the log shows the four Marketplace moderation actions in words", async ({ 
   await expect(page.locator(".fblist .fbkind")).toHaveText(["Hid a Marketplace listing", "Showed a Marketplace listing again",
     "Removed a Marketplace listing", "Kept a reported Marketplace listing up"]);
 });
+
+test("RB3-j: from a switched-off section to Modules, where the switch still asks; nobody else is offered it", async ({ page }) => {
+  const off = Object.assign({}, START, { events: { enabled: false } });
+  const b = modulesBackend({ modules: off });
+  const { calls } = await stubBackend(page, { rpc: b.rpc });
+  await signIn(page);
+  await page.goto("events/");
+  await expect(page.locator("#offAdmin")).toHaveText("You can switch it on in Organizer Tools → Modules.");
+  await page.locator("#offModules").click();
+  await expect(page.locator("h1")).toHaveText("Modules");
+  await expect(rowState(page, "events")).toHaveText("Off");
+  expect(callsTo(calls, "jc_admin_module_set")).toEqual([]);
+  page.once("dialog", (d) => d.accept());
+  await page.locator('[data-mdpick="events"]').click();
+  await expect(rowState(page, "events")).toHaveText("On");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+
+  for (const who of [{}, { scopes: ["pets"] }, { scopes: ["events"] }, { owner: true }]) {
+    const rpc = Object.assign({}, adminBackend(who).rpc, { jc_config_get: () => ok(Object.assign({}, CONFIG, { modules: off })) });
+    await stubBackend(page, { rpc });
+    await page.goto("events/");
+    await expect(page.locator("#evOff"), JSON.stringify(who)).toBeVisible();
+    await expect(page.locator("#offAdmin, #offModules"), JSON.stringify(who)).toHaveCount(0);
+    if (who.scopes) {                                                 // the address typed by an organizer without the role: Organizer Tools as ever
+      await page.goto("admin/?open=modules");
+      await expect(page.locator('[role="tabpanel"]')).toBeVisible();
+      await expect(page.locator("[data-mdpick]")).toHaveCount(0);
+    }
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  }
+});

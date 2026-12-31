@@ -36,7 +36,7 @@ async function open(page, b, opts = {}) {
 test("module off: the kill switch — a notice, no pets RPC, no Pets in the bar, no My Pets on My Home", async ({ page }) => {
   const b = backend({ enabled: false });
   const { calls } = await open(page, b);
-  await expect(page.locator("#ptOff")).toHaveText("This section isn't open yet in your community.");
+  await expect(page.locator("#ptOff")).toHaveText("This section isn't open in your community right now.");
   expect(calls.filter((c) => /^jc_pet/.test(c.name))).toEqual([]);
   await expect(page.locator('#tabbar a[data-tab="pets"]')).toHaveCount(0);
   await page.goto("home/");

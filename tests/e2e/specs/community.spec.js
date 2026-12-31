@@ -264,11 +264,25 @@ test("module off: message, no RPC", async ({ page }) => {
   for (const config of [withMods({ community: { enabled: false } }), CONFIG]) {   // off, and no 'community' key at all
     const { calls } = await openOff(page, config, signedIn);
     signedIn = true;
-    await expect(page.locator("#cmOff")).toHaveText("The Community isn't switched on here yet.");
+    await expect(page.locator("#cmOff")).toHaveText("This section isn't open in your community right now.");
     expect(calls.filter((c) => c.name === "jc_directory_list" || c.name === "jc_info_pages")).toEqual([]);
     expect(calls.some((c) => c.name === "jc_hit_v2" && c.args.p_page === "community")).toBe(false);
     await page.unrouteAll({ behavior: "ignoreErrors" });
   }
+});
+
+test("The Community: settings that can't be read are not \"switched off\": Try Again, and nothing asked (RB3-j)", async ({ page }) => {
+  let down = true;
+  const { calls } = await stubBackend(page, { rpc: Object.assign(communityBackend().rpc, { jc_config_get: () => (down ? raise("NETWORK_X") : ok(withMods({ community: { enabled: true } }))) }) });
+  await signIn(page);
+  await page.goto("community/");
+  await expect(page.locator(".fyfail p")).toHaveText("Commons couldn't be reached. You're still signed in.");
+  await expect(page.locator("#view h1")).toHaveText("The Community");
+  await expect(page.locator("#cmOff")).toHaveCount(0);
+  expect(calls.filter((c) => /jc_directory_list|jc_info_pages/.test(c.name))).toEqual([]);
+  down = false;
+  await page.locator("#cmRetry").click();
+  await expect(page.locator("#view [role=tabpanel]")).toBeVisible();
 });
 
 test("bar + hub card follow the switch", async ({ page }) => {

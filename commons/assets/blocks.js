@@ -229,3 +229,34 @@ function jcWaChatHref(num, text){
   if (d.length < 8 || d.length > 15) return "";
   return "https://wa.me/" + d + (text ? "?text=" + encodeURIComponent(text) : "");
 }
+
+/* === RB3-j: a screen that is only a message (docs/plans/RB3-j-contract.md) === */
+/* An icon in a circle, a heading, one line and what to do next. o: { iconHtml; headHtml — the h1; lineHtml — the line's p;
+   bodyHtml — optional }, all trusted markup. Also on /email/, which loads no icons */
+function jcPlaceHtml(o){
+  return '<div class="jcplace"><span class="placeico" aria-hidden="true">' + o.iconHtml + '</span>' + o.headHtml + o.lineHtml + (o.bodyHtml || '') + '</div>';
+}
+/* A section that is switched off. key: the section; id: on the line. The rows are what the bottom bar could show, in its
+   standard order. Needs icons.js and nav.js */
+function jcSectionOffHtml(key, id, cfg, me){
+  var scopes = (me && me.admin_scopes) || [];
+  var rows = JC_DEST.filter(function(d){ return d.page && d.key !== key && jcDestOk(d.key, me, cfg); }).map(function(d){
+    return jcSetRowHtml("", jcModTitle(d.key), jcT("hv2_tile_" + d.key), false, "../" + d.path);
+  });
+  return jcPlaceHtml({ iconHtml: jcIcon(key, 40),
+    headHtml: '<h1 class="modh" dir="auto">' + esc(jcModTitle(key)) + '</h1>',
+    lineHtml: '<p id="' + esc(id) + '">' + esc(jcT("off_line")) + '</p>',
+    bodyHtml: (rows.length ? '<p class="placeopen">' + esc(jcT("off_open")) + '</p><ul class="setrows">' + rows.join("") + '</ul>' : '') +
+      /* who may switch sections: community admins (jc_admin_module_set); the server checks again */
+      (Array.isArray(scopes) && scopes.indexOf("community") >= 0
+        ? '<p id="offAdmin">' + esc(jcFmt("off_admin", { t: jcT("adm_title"), m: jcT("adm_md_title") })) + '</p>' +
+          '<a class="btn wide" id="offModules" href="../admin/?open=modules">' + esc(jcT("off_admin_btn")) + '</a>' : '') +
+      '<a class="btn ghost wide" id="offHome" href="../">' + esc(jcT("ahs_back_home")) + '</a>' });
+}
+/* Draws it. When the server refused a section the page's settings still call on, they are corrected first and the page
+   repainted, so neither the rows nor the bottom bar lead back into it */
+function jcSectionOff(key, id, cfg, me, paint){
+  if (jcModuleOn(cfg, key)) { cfg.modules[key].enabled = false; paint(); }
+  el("view").innerHTML = jcSectionOffHtml(key, id, cfg, me);
+}
+/* === end RB3-j === */

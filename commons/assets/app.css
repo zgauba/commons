@@ -497,3 +497,17 @@ html[lang="en"] #langBtn{font-size:16px; padding-bottom:4px}   /* ع's tail hang
 /* the real app icon: dark on the dark theme, so it carries an edge */
 .stepapp{width:1.6em; height:1.6em; vertical-align:-.45em; margin-inline-end:.15em; border-radius:24%; box-shadow:0 0 0 1px var(--jc-muted)}
 /* === end ISI === */
+
+/* === RB3-j: a screen that is only a message (blocks.js jcPlaceHtml; 404.html writes the same markup by hand) === */
+.jcplace{display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; max-width:440px; margin:0 auto; padding:clamp(12px, 6vh, 56px) 0 8px; text-align:center}
+.jcplace > *{margin:0; max-width:100%}
+.jcplace .placeico{flex:0 0 auto; width:88px; height:88px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background:var(--jc-surface-2); border:1px solid var(--jc-line); color:var(--jc-faint)}
+.jcplace .placeico .lk-ring{width:52px; height:52px}
+.jcplace :is(h1, h2){font-size:24px; font-weight:800; line-height:1.25; overflow-wrap:anywhere; text-wrap:balance}
+.jcplace > p{font-size:15px; line-height:1.5; color:var(--jc-muted); text-wrap:balance}
+.jcplace > .setrows{width:100%; text-align:start}
+.jcplace > .msg.ok{color:var(--jc-good); background:none; border:0; padding:0}   /* the page's own line, not a notice above something else */
+.jcplace > .msg.err{width:100%; font-size:14px; color:var(--jc-danger)}
+.jcplace > .placeopen, .jcplace > #offAdmin, .jcplace > h2, .jcplace > p + .btn{margin-top:8px}
+/* === end RB3-j === */

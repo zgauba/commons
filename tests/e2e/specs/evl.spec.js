@@ -6,6 +6,7 @@ const { test, expect } = require("@playwright/test");
 const fs = require("fs");
 const path = require("path");
 const { stubBackend, ok, raise, CONFIG } = require("./stub");
+const { settle } = require("./settle");
 const { eventsBackend, signIn, LIVE, PAST, HUB_ALL_ON } = require("./backends");
 const { loadStrings, ROOT } = require("./strings-load");
 
@@ -235,10 +236,17 @@ test("events list: the ? opens Help → Events", async ({ page }) => {
 
 test("module off: with Events switched off, the off screen shows and no kinds box or request button", async ({ page }) => {
   const off = Object.assign({}, ALL_ON, { modules: Object.assign({}, HUB_ALL_ON, { events: { enabled: false } }) });
-  await stubBackend(page, { rpc: Object.assign(backend(), { jc_config_get: () => ok(off), jc_events_list: () => raise("MODULE_OFF") }) });
+  const { calls } = await stubBackend(page, { rpc: Object.assign(backend(), { jc_config_get: () => ok(off), jc_events_list: () => raise("MODULE_OFF") }) });
   await signIn(page);
-  await page.goto("events/");
-  await expect(page.locator("#msg")).toHaveText(t("en", "err_MODULE_OFF"));
-  await expect(page.locator("#evKinds [data-kind]")).toHaveCount(0);
-  await expect(page.locator("#evRequest")).toHaveCount(0);
+  await settle(page);
+  calls.length = 0;                                                      // the Commons home asks for its own list
+  for (const url of ["events/", "events/?id=" + LIVE.id]) {
+    await page.goto(url);
+    await expect(page.locator("#evOff")).toHaveText(t("en", "off_line"));
+    await expect(page.locator(".jcplace a.setrow b")).toHaveText(["Bookings", "Pets", "Community Cats", "The Community", "Marketplace", "Borrow"]);
+    await expect(page.locator("#evKinds [data-kind]")).toHaveCount(0);
+    await expect(page.locator("#evRequest")).toHaveCount(0);
+  }
+  await settle(page);                                                    // RB3-j row 3: nothing asked, no visit counted
+  expect(calls.filter((c) => /^jc_event/.test(c.name) || (/^jc_hit/.test(c.name) && c.args.p_page === "events"))).toEqual([]);
 });

@@ -6,6 +6,7 @@ Contract: `docs/plans/DIG-b4-contract.md`, rows 1 to 13 and 28. Tier: data. Buil
 | What | Result |
 |---|---|
 | Rehearsal on the copy, `20261231110000` under test | `REHEARSAL PASS`, **9,303 checks** in 94 files, on top of SMF: 9,048 with SMF alone and 255 more |
+| Again after merging main `9ba7f057` (#281, #282), 2026-12-31 | `REHEARSAL PASS`, the same **9,303 checks** in 94 files, so `MIN_CHECKS` stays; `tests/email/` 70 of 70, `tests/push/` 26 of 26, `.claude/verify.sh` green. The migration, its undo and both functions are byte for byte what was deployed (`git diff 34b275c9`: empty). The undo check was not repeated: neither file changed |
 | `tests/email/` | 70 of 70 (57 before b4a) |
 | `tests/push/` | 26 of 26 (24 before, one is SMF's) |
 | Type check, strict | No errors |
