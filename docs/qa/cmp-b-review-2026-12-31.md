@@ -3,7 +3,7 @@ Contract: `docs/plans/CMP-b-contract.md`. Reviewed at `e6bc3bba` on `feat/cmp-b-
 **Verdict: APPROVE.** Critical 0, high 0, medium 1, low 4. All five are fixed below, and were re-read in the second review.
 The findings are written here by the builder from the coordinator's summary of the review. The reviewer read the code and did not run Playwright.
 
-**Still open:** GitHub's full run; Zeeshan's word on the pictures (row 12); the check on commons.ae (row 18).
+**Still open:** the check on commons.ae (row 18).
 
 ## Findings and what was done
 | # | Severity | Finding | Done |
@@ -117,3 +117,11 @@ Disputes: none
 | 12 | Zeeshan's word: see "Row 12" below |
 | Intent check, CMP-b | The first version got FIX, the corrected one a PASS, both before any code. A first version can't get a PASS afterwards, so this stays open for Zeeshan's word at the merge |
 | Intent check, CMP-c and CMP-d | Both contracts are taken out of this pull request. They stay on `docs/cmp-refresh`, and each comes with its own part, after its own intent check |
+
+### Row 12: Zeeshan's word
+All nine sheets were sent on 2026-12-31, and sheets 1, 4 and 6 again with this text: "**Colour and icon:** the colour shows the group (eight colours), and the icon inside shows the kind. So a playground and a park have the same colour and different icons. **Solid icons:** they're solid shapes, not the app's usual dots. **Colours:** they differ from the mockup's." He was also told about the six reworded rules, row 4's change, and the first draft's failed check. The question named "the look" and both pull requests. His answer: **"Merge both"**.
+
+## Merge evidence
+TIER: 2
+EVALUATOR: NOT READY head=8b332b07234c21bedde7928b4d8f102625599185 contract=92114e2f
+CODE-REVIEW: critical=0 high=0 head=8e7bea8371b15d71349a75e52ada0b9e8874a86d
