@@ -1,6 +1,6 @@
 # MCO-a: changes to existing lines of a protected file
 
-Lane MCO-a adds its own marked block to `commons/assets/api.js` (`/* === MCO … additions === */` to `/* === end MCO === */`). The changes below touch existing lines there, so they are in a commit of their own, for Zeeshan's review. No other protected file has an existing line changed.
+Lane MCO-a adds its own marked block to `commons/assets/api.js` (`/* === MCO … additions === */` to `/* === end MCO === */`). The changes below touch existing lines there, so they are in a commit of their own, for Zeeshan's review. One other protected file has changed lines: `docs/plans/ROADMAP.md`, in the planning commits (item 6).
 
 **Status: applied on `feat/mco-a-switch`, waiting for review.** The added block does nothing useful without them, so the two commits ship together or not at all.
 
@@ -39,3 +39,19 @@ Why: this is the one place every page learns who is signed in. `jcMcoSeen` passe
 `"jc_active_day"` becomes `jcMcoDayKey()` in the read and the write in `jcActiveMark()`, and in the sign-out listener under it.
 
 Why: with one key, the second community would never be marked active. `jcMcoDayKey()` is `"jc_active_day"` for the original sign-in. Proving check: a11 (`metrics.spec.js`), and the existing activity tests.
+
+## 5. `jcState()`: nobody is signed in (added after the code review of 2026-12-31)
+
+Before: `if (!session) return { status: "signed_out" };`
+
+After: `if (!session) return jcMcoGone({ status: "signed_out" });   /* MCO */`
+
+Why: when one of two sign-ins had ended by itself, the page showed Sign In but stayed tied to the ended one, and the next person to sign in there was sent to the super admin's other account. `jcMcoGone` loads the page once more, tied to neither. For everyone without a second community it hands back the same answer, unchanged. Proving check: a8, "the added sign-in has ended by itself" (`mco.spec.js`); a1.
+
+## 6. `docs/plans/ROADMAP.md` (planning commits, before the build)
+
+- "The person who runs Commons": the line "**Unchanged (2026-11-08):** one account per community; acting in several communities is designed when a second one is real." is replaced by "**Several communities at one time**" with Zeeshan's words of 2026-12-31, pointing to MCO.
+- A new entry, "MCO: the super admin in several communities", is added under it.
+- Under the testers' move to Jubail, two lines are added: every `e2e` sign-in except his is deleted, not kept.
+
+Why: his answers of 2026-12-31. No code depends on it.

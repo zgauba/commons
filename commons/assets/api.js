@@ -664,7 +664,7 @@ function jcState(){
       un.status = r.error.status;
       throw un;
     }
-    if (!session) return { status: "signed_out" };
+    if (!session) return jcMcoGone({ status: "signed_out" });   /* MCO */
     var email = session.user && session.user.email;
     return rpc("jc_me_get").then(jcMcoSeen, jcMcoUnseen).then(function(me){   /* MCO: a second sign-in only for a super admin */
       JC_ME = me;
