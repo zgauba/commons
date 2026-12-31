@@ -763,12 +763,14 @@ const DIGEST = JSON.parse(require("child_process").execFileSync(process.execPath
 const bare = (u) => u.replace(/[?&]community=jubail/, "");
 const picked = (page) => page.evaluate(() => [JC_MCO.c, jcCommunity()]);
 
-test("MCO-c: every page a digest links to opens in the community the link names, also when the other one was used last", async ({ page, context }) => {
-  expect(DIGEST.length).toBeGreaterThan(12);
+test("MCO-c: the digest's links are read from its own code", () => { expect(DIGEST.length).toBeGreaterThan(12); });
+
+// four links a test: two whole pages each, and all of them in one took WebKit on GitHub longer than a test may last
+for (let part = 0; part < DIGEST.length; part += 4) test(`MCO-c: every page a digest links to opens in the community the link names, also when the other one was used last (${part / 4 + 1})`, async ({ page, context }) => {
   const w = world();
   await both(page, w);
   await account(page); await page.locator("#mcoGo-e2e").click(); await atHome(page); await place(page, "e2e");      // last used: the other one
-  for (const url of DIGEST) {
+  for (const url of DIGEST.slice(part, part + 4)) {
     const t = await tab(context, w);
     await t.goto(bare(url)); await t.waitForFunction(() => typeof jcCommunity === "function" && !!window.JC_MCO);
     expect(await picked(t), "without the name: " + bare(url)).toEqual(["e2e", "e2e"]);
