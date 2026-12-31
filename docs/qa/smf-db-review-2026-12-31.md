@@ -148,8 +148,14 @@ Rows 1 to 7 pass, repeated by the evaluator itself (its own two-session races: t
 
 No statement of the migration changed. Rehearsed again: 9,048 checks, PASS.
 
+## The independent check, last two rounds (`71d46d5a`, `cc8aa712`)
+Rows 1 to 7 and the test of row 9 pass, repeated by the evaluator itself: rehearsal 9,048 checks, undo, twelve two-session races, N33 and N34 fail without their condition. The migration is the same file as in the first round.
+
+- It found rows 20 to 24 missing from the contract. They are back, word for word, marked open and not part of this pull request.
+- **Rows 8 and 9, the live results, are Zeeshan's to accept:** the evaluator doesn't touch the live database. That is the only reason it says NOT READY.
+
 ## Live, 2026-12-31 (by the coordinator)
-Contract blob `6b248c30`, intent check PASS. The results of rows 8 and 9 are kept here, so the checked contract stays as it is.
+Applied with contract blob `6b248c30`, intent check PASS; the present text, `020f3b10`, has PASS too. The results of rows 8 and 9 are kept here, so the checked contract stays as it is.
 
 | Step | Result |
 |---|---|
@@ -165,3 +171,7 @@ Contract blob `6b248c30`, intent check PASS. The results of rows 8 and 9 are kep
 
 ## Still open
 Nothing for rows 1 to 9. No photo was due at 03:35 UTC, so that run proves the new version starts, signs in and records its run; the first real deletion comes with the first photo that is due.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=cc8aa71282fd3c632fb300f72da62c12c7921556 contract=020f3b10
