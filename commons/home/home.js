@@ -258,8 +258,8 @@ var VIEWS = {
            Sign Out never reads as a step of saving the name (Home UI review H2, 2026-11-25) */
         '<div class="panel signline">' +
           '<p class="who">' + esc(jcT("acct_signed_in_as")) + ' <b>' + esc(acct.email || state.email || "") + '</b></p>' +
-          '<button class="btn ghost" type="button" id="signOut">' + esc(jcT("acct_sign_out")) + '</button>' +
-        '</div>' +
+          mcoOutHtml() +
+        '</div>' + mcoHtml() +
         '<div class="panel section">' +
           '<label>' + esc(jcT("mh_name")) +
             '<input id="dname" type="text" maxlength="40" autocomplete="nickname" dir="auto" required></label>' +
@@ -328,9 +328,12 @@ var VIEWS = {
     /* WP-b: this device stops getting this person's pushes first (never blocks: 3 s at most) */
     on("signOut", function(){
       busy("signOut", true);
+      if (jcMcoUsed()) { if (el("signOutAll")) el("signOutAll").disabled = true; return jcMcoLeave(false); }
       jcPushForget().then(function(){ return jcDb.auth.signOut(); })
         .then(function(){ location.href = "../"; }, function(){ busy("signOut", false); showErr("NETWORK"); });
     });
+    on("signOutAll", function(){ busy("signOutAll", true); el("signOut").disabled = true; jcMcoLeave(true); });
+    mcoWire();
     on("leave", function(){
       if (!window.confirm(jcFmt("mh_leave_confirm", { h: homeTitle() }))) return;
       busy("leave", true);
@@ -348,7 +351,7 @@ var VIEWS = {
       busy(btn, true); delLock(true);
       ifStillThem(function(){
         return rpc("jc_account_delete", { p_confirm: word })
-          .then(function(){ return jcPushForget(); })   /* WP-b: the server rows went with the account; drop the browser's too */
+          .then(function(){ return jcMcoUsed() ? jcMcoLeave(false).then(function(){ return new Promise(function(){}); }) : jcPushForget(); })   /* WP-b: the server rows went with the account; drop the browser's too */
           .then(function(){ return jcDb.auth.signOut().catch(function(){}); })
           .then(function(){ location.href = "../"; });
       }).catch(function(e){ busy(btn, false); delLock(false); fail(e.code); });
@@ -422,6 +425,39 @@ var VIEWS = {
     if (arg.code) showErr(arg.code); else showOk(arg.text);
   }
 };
+
+/* ---------- MCO: My communities (docs/plans/MCO-contract.md), for a super admin only ---------- */
+function mcoName(c){ return cfg && c === me().community && cfg.name_en ? (jcIsAr() && cfg.name_ar ? cfg.name_ar : cfg.name_en) : jcMcoName(c); }
+/* Sign Out; with two communities signed in, two buttons under the email that say what they end */
+function mcoOutHtml(){
+  var one = '<button class="btn ghost" type="button" id="signOut">' + esc(jcT("acct_sign_out")) + '</button>', html = jcMcoOutHtml(me(), one);
+  return html === one ? one : '<div class="row">' + html + '</div>';
+}
+/* the community this page is in, the others signed in on this device, then the ones that can be added */
+function mcoLists(){
+  var here = me().community, others = jcMcoOthers(me());
+  return { here: here, others: others, add: JC_MCO_LIST.filter(function(c){ return c !== here && others.indexOf(c) < 0; }) };
+}
+function mcoHtml(){
+  if (me().is_owner !== true) return "";
+  var l = mcoLists();
+  return '<div class="section" id="mcoSec"><h2>' + esc(jcT("mco_title")) + '</h2><ul class="setrows">' +
+    '<li><div class="setrow mcohere" aria-current="true"><span><b dir="auto">' + esc(mcoName(l.here)) + '</b></span>' +
+      '<p class="chip good">' + esc(jcT("mco_here")) + '</p></div></li>' +
+    l.others.map(function(c){ return jcSetRowHtml("mcoGo-" + c, mcoName(c), jcT("mco_switch")); }).join("") +
+    l.add.map(function(c){ return jcSetRowHtml("mcoAdd-" + c, jcT("mco_add"), mcoName(c)); }).join("") + '</ul></div>';
+}
+function mcoWire(){
+  if (!el("mcoSec")) return;
+  var l = mcoLists();
+  l.others.forEach(function(c){ on("mcoGo-" + c, function(){ jcMcoGo(c); }); });
+  document.querySelectorAll('#mcoSec [id^="mcoGo-"] b, #mcoSec [id^="mcoAdd-"] small').forEach(function(n){ n.dir = "auto"; });   /* names typed by an admin */
+  l.add.forEach(function(c){ on("mcoAdd-" + c, function(){ location.href = "../account/?add=" + encodeURIComponent(c); }); });
+  jcMcoNames([l.here].concat(l.others, l.add)).then(function(){
+    l.others.forEach(function(c){ var name = document.querySelector("#mcoGo-" + c + " b"); if (name) name.textContent = mcoName(c); });
+    l.add.forEach(function(c){ var s = document.querySelector("#mcoAdd-" + c + " small"); if (s) s.textContent = mcoName(c); });
+  });
+}
 
 /* LGT-d: Light · Dark · Match Phone, on its own App screen and under the last sign-up step. Nothing if JC_THEME_ON is false */
 function themeHtml(){
@@ -680,8 +716,12 @@ function pushLoad(){
   if (pushLoading) return pushLoading;
   pushLoading = jcPushStatus().then(function(st){
     pushSt = st || {};
-    /* a re-sync that fails (RATE_LIMITED, offline) is silent: the next visit tries again */
-    return jcPushResync(pushSt.public_key).then(function(st2){ if (st2) pushSt = st2; }, function(){});
+    return jcPushElsewhere(pushSt, me()).then(function(c){
+      pushSt.elsewhere = c;
+      if (c) return;                          /* MCO: they are the other community's; opening this page never moves them */
+      /* a re-sync that fails (RATE_LIMITED, offline) is silent: the next visit tries again */
+      return jcPushResync(pushSt.public_key).then(function(st2){ if (st2) { pushSt = st2; jcMcoPushSeen(st2); } }, function(){});
+    });
   }, function(){ pushSt = { error: true }; }).then(pushPaint);
   return pushLoading;
 }
@@ -737,7 +777,8 @@ function pushHtml(){
   else if (s.error) body = say("status warn", "wp_load_err");
   else if (!s.public_key) body = say("help", "wp_soon");
   else if (here) body = say("status ok", "wp_on_here");
-  else body = say("help", "wp_off_here") +
+  else body = (s.elsewhere ? '<p class="help" id="pushState">' + esc(jcFmt("mco_push_other", { c: mcoName(s.elsewhere), d: mcoName(me().community) })) + '</p>'
+      : say("help", "wp_off_here")) +
     '<button class="btn" type="button" id="pushOn"' + (pushBusy ? ' disabled' : '') + '>' + esc(jcT("wp_turn_on")) + '</button>' + pushInstallHtml();
   /* NTF-a: what is sent and when. With a device on: switches. Before that (also on iPhone Safari, blocked, unsupported):
      the same list to read, under the way to turn it on. Not while checking (it would flash before the switches) or

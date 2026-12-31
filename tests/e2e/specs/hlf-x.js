@@ -9,6 +9,12 @@ async function searchX(page, id, query, rows, label = "Clear search") {
   await expect(box).toHaveValue("");
   await expect(x).toBeHidden();                                              // nothing to clear
   const full = await rows.count();
+  // numbers run left to right in Arabic too, and Arabic text right to left in English: the room for the × stays on its side
+  const xSide = (await page.locator("html").getAttribute("dir")) === "rtl" ? "paddingLeft" : "paddingRight";
+  for (const typed of ["12", "قط"]) {
+    await box.fill(typed);
+    expect(await box.evaluate((n, side) => parseFloat(getComputedStyle(n)[side]), xSide), `${id}: "${typed}" keeps clear of the ×`).toBeGreaterThanOrEqual(44);
+  }
   await box.fill(query);
   await expect.poll(() => rows.count(), id + ": the search narrows the list").toBeLessThan(full);
   await expect(x).toBeVisible();

@@ -133,6 +133,30 @@ test("light: no look's colour can be taken for the warning amber", { tag: "@nobr
   expect(near.filter(([, d]) => d < 15)).toEqual([]);
 });
 
+// CMP-b: the eight group colours of The Community's places. One value for dark and light; distance in OKLab
+const oklab = (c) => {
+  const [r, g, b] = c.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459945 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b),
+    s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+};
+test("places: every group's colour reads with its icon and can't be taken for another group's or a reserved colour", { tag: "@nobrowser" }, () => {
+  const GROUPS = { shops: "#b794f4", food: "#c17f3a", sport: "#e3f04a", parks: "#9be22d", faith: "#f3dfc4", schools: "#f07fd0", marina: "#a9cdf5", transport: "#a3a7b8" };
+  const far = (a, b) => { const y = oklab(rgb(b)); return Math.hypot(...oklab(rgb(a)).map((v, i) => v - y[i])); };
+  const low = [];
+  for (const [mode, t] of [["dark", DARK], ["light", LIGHT]]) {
+    expect(Object.fromEntries(Object.keys(GROUPS).map((g) => [g, t["place-" + g]])), mode).toEqual(GROUPS);
+    const names = Object.keys(GROUPS);
+    names.forEach((g, i) => {
+      // the icon on the filled pin, and the outlined pin's icon, border and dark fill
+      const r = ratio(rgb(GROUPS[g]), rgb(LIGHT["pin-bg"])); if (!(r >= 4.5)) low.push(`${g} with its icon: ${r.toFixed(2)}`);
+      for (const o of names.slice(i + 1)) { const d = far(GROUPS[g], GROUPS[o]); if (!(d >= 0.09)) low.push(`${g} and ${o}: ${d.toFixed(3)}`); }
+      for (const k of ["good", "warn", "danger", "info", "accent", "me"]) { const d = far(GROUPS[g], t[k]); if (!(d >= 0.09)) low.push(`${mode} ${g} and ${k}: ${d.toFixed(3)}`); }
+    });
+  }
+  expect(low).toEqual([]);
+});
+
 test("no look, dark or light, sets a signal colour", { tag: "@nobrowser" }, () => {
   const set = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /\[data-look/.test(m[1]) && m[1].trim() !== LIGHT_SEL)
     .flatMap((m) => [...m[2].matchAll(/--jc-(good|warn|danger|danger-ink|info)\s*:/g)].map((d) => m[1].trim() + " " + d[1]));

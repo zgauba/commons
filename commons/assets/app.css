@@ -242,7 +242,9 @@ fieldset:has(> .opts){min-width:0}   /* browsers never let a fieldset be narrowe
 /* the search box over a list (api.js jcSearchHtml) */
 .jcsearch{margin:0; position:relative}
 /* HLF (HLB §4): the clear (×), a 44px target over the box's end side; hidden while the box is empty */
-.jcsearch input{padding-inline-end:44px}
+/* by the page's side, not the text's: the box is dir="auto", so a number in Arabic would sit under the × */
+.jcsearch input{padding-right:44px}
+html[dir="rtl"] .jcsearch input{padding-right:12px; padding-left:44px; text-align:right}
 .jcsearch-x{position:absolute; inset-inline-end:1px; bottom:1px; width:44px; height:44px; display:flex; align-items:center; justify-content:center;
   padding:0; border:0; background:none; color:var(--jc-muted); cursor:pointer; border-radius:var(--jc-radius-pill)}
 .jcsearch input:placeholder-shown ~ .jcsearch-x{display:none}

@@ -68,7 +68,7 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 - **A fifth person waiting to join a full home notifies the community admins** (Zeeshan 2026-12-29: "Yes"). Its own small change after NTF-c, same sender. ✓ **Done: NTF-d, live 2026-12-29** (zgauba/commons#252, `docs/plans/NTF-d-contract.md`; row 13 proven: live = the repo with 0 unexplained, sender version 7 read back the same as the branch, commons.ae serves the 6 changed files). Undo the app part: `git revert -m 1 d73d6a0b747c`.
 - **Repeated requests to join the same full home** (security review of NTF-d, 2026-12-29, Low, older than NTF-d): one person can accept invite after invite to a full home, and each adds a row to Waiting for You. Its own small change: a second request for the same home, while the first waits, adds nothing. ✓ **Done: RJR, live 2026-12-30** (#271, contract `docs/plans/RJR-contract.md`).
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **Waiting for You keeps people who no longer need it** (found by RJR, 2026-12-30, Low): someone who asked for a full home and then joins it by another link, or gets another home, stays on the list until an admin declines; Approve answers that they already have a home. Its own small change.
-- ✓ built 2026-12-31 (RMV, `RMV-contract.md`; live with its pull request). **Someone removed as a member, but whose account isn't deleted, can still read what every member reads** (found in CC-8a's security review, 2026-12-30; existing behaviour, not caused by it): the account stays a member account. Once Protocols is in use, this also covers phone numbers on the pages for everyone. **Decided (Zeeshan 2026-12-31: "Yes"):** Remove in Organizer Tools → Households also takes the person out of Commons; to come back they need the residents' code. Leaving a home by themselves stays as it is. Its own pull request (RMV), built after the join-request database part (SMF).
+- ✓ live 2026-12-31 (RMV, #284, `RMV-contract.md`). **Someone removed as a member, but whose account isn't deleted, can still read what every member reads** (found in CC-8a's security review, 2026-12-30; existing behaviour, not caused by it): the account stays a member account. Once Protocols is in use, this also covers phone numbers on the pages for everyone. **Decided (Zeeshan 2026-12-31: "Yes"):** Remove in Organizer Tools → Households also takes the person out of Commons; to come back they need the residents' code. Leaving a home by themselves stays as it is. Its own pull request (RMV), built after the join-request database part (SMF).
 - ✓ **Help opened from the iPhone app** (Zeeshan 2026-12-31: "I have the site marked as light but when I opened help it was dark"): it opens in the app's look, language and community (SMF, 2026-12-31). Still to see on a real iPhone.
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **The Cats page keeps what it has loaded until it is closed or reloaded** (CC-8c's security review, 2026-12-30, Low; stations, notes and reports already did): it should clear when the account on this phone changes. Its own small change, for the whole Cats page.
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **Phone numbers in the page editor read in the wrong order in Arabic** (found by CC-8c, 2026-12-30, Low): only the line under a row, only for the person editing, in Info Pages and in Protocols. `info-editor.js`.
@@ -77,10 +77,10 @@ medium; fixes go in the retire-code migration, G5 with the account-deletion fixe
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **Accepting an invite at the instant its sender leaves can deadlock once**: one takes the invite, then the home; the other the home, then its invites. It works on retry. Reproduced with two real sessions while fixing it.
 - ✓ fixed 2026-12-31 (SMF, `SMF-contract.md`). **After an approval at the same moment the app gives the wrong advice**: it says "You already belong to a home. Leave it first in My Home", which could make someone leave the home they just got. It should read the account again and open Household (home.js, doAccept). App only.
 - ✓ fixed 2026-12-31 (WFA, `WFA-contract.md` row 10). **The claim form gives the same wrong advice** (SMF's code review, 2026-12-31, Low): when an admin approves someone's request while they have the claim form open, Claim still says "You already belong to a home. Leave it first in My Home". SMF corrects this for accepting an invite only. Its own small change, in `home.js`.
-- ✓ built 2026-12-31 (WFA, `WFA-contract.md`; live with its pull request). **Waiting for approval, said again** · DB + app · someone whose invite needs an admin's approval (home already has 4 members) is told once; opening My Home later shows Your Home as if nothing had been asked. The app isn't told they are waiting. Found while planning RB3-h, 2026-12-30. **Decided (Zeeshan 2026-12-31: "Yes"):** My Home keeps showing it. A small feature of its own (WFA), with a picture for Zeeshan first, built after the join-request database part (SMF).
+- ✓ live 2026-12-31 (WFA, #284, `WFA-contract.md`). **Waiting for approval, said again** · DB + app · someone whose invite needs an admin's approval (home already has 4 members) is told once; opening My Home later shows Your Home as if nothing had been asked. The app isn't told they are waiting. Found while planning RB3-h, 2026-12-30. **Decided (Zeeshan 2026-12-31: "Yes"):** My Home keeps showing it. A small feature of its own (WFA), with a picture for Zeeshan first, built after the join-request database part (SMF).
 
 **Also before launch since 2026-12-26** (this was the "after the Events launch" list; switched on for Jubail through AM-1 at R8): Cats pre-launch work
-(CC-6 import into `jubail`, the two account-deletion DB fixes; runs between PRs whenever Zee's CSVs are ready) →
+(CC-6 import into `jubail`, the two account-deletion DB fixes; the files are ready since 2026-12-19, kept privately; three of the 20 stations still need a map pin, and volunteers wait for their sign-up) →
 **PN parcel alert** (Zeeshan 2026-12-16: push + Commons home card + digest email; built once WP-c is live, switched on together with The Community; detail under
 "Parcel notice") → switch on The Community, Pets v2, Marketplace and Commons home v2 (built in step 6) → help-copy review
 for each module as it switches on. Then the "After launch" list at the end of this file.
@@ -733,9 +733,28 @@ send such a marker through Supabase. Replaces "The server is unchanged" above.
 
 ### The person who runs Commons: super admin  ·  decided (Zeeshan 2026-12-31: "Treat me as a super admin because I created Commons")
 The role exists: a row in `jc_platform_owners`. It is what "super admin" means in the plans.
-- **Before launch:** no other admin can take them out, in any way (`RMV-contract.md`; ✓ built 2026-12-31, live with its pull request).
+- **Before launch:** no other admin can take them out, in any way (`RMV-contract.md`; ✓ live 2026-12-31, #284).
 - **After launch:** View as this person, below, is theirs alone.
-- **Unchanged (2026-11-08):** one account per community; acting in several communities is designed when a second one is real.
+- **Several communities at one time** (Zeeshan 2026-12-31: "well as a super admin, i need to be allowed to be in multiple communities
+  at one time"): MCO, next entry. Replaces the 2026-11-08 line "one account per community; acting in several communities is designed
+  when a second one is real" for the super admin. Everyone else stays one account, one community.
+
+### MCO: the super admin in several communities  ·  app only  ·  **agreed (Zeeshan 2026-12-31: "yes")**, not built
+Plan `docs/plans/MCO-plan.md`, contract `docs/plans/MCO-contract.md` (the intent check comes before any build).
+- **How:** two separate sign-ins, one per community, kept side by side on the device, with a switch only he sees in My Home → Account.
+  The drawback he accepted: "You appear as two people, with two emails". One account in several communities: not before launch.
+- **MCO-0, by hand on live, approved:** a temporary Jubail join code, he joins, the code is removed right after, and that account gets a
+  super admin row. **Only once the cats and the three courts are loaded in Jubail.** While the code exists the front page says Join
+  instead of "Opens soon". Until the switch is live, he uses two browsers.
+- **MCO-a, the switch:** before launch if there is room.
+- **Not now:** notifications stay with one community per phone; he decides after a week of use (MCO-b). Community in the digest's links
+  (MCO-c): before the digest is switched on.
+- **What each community is for** (Zeeshan 2026-12-31: "Well why don't we get rid of end to end now and work off of Jubail moving
+  forward?", then "i agree with your plan"): **`jubail`** is the home for all real content and his own reviews; **`e2e`** is kept only
+  for testing.
+- **The `e2e` sign-ins, all except his, are to be deleted** (Zeeshan 2026-12-31: "oh and let's get rid off all the test users in e2e").
+  Preparing that is approved; it gets its own contract. It must leave out every account with a super admin row: the protection against
+  other admins does not stop a deletion run by hand in the database.
 
 ### View as this person  ·  DB + app  ·  idea (Zeeshan 2026-12-31)  ·  **→ after launch**  ·  needs `/plan-change`
 When someone reports a problem, see the app as they see it. **Only for the person who runs Commons, no other admin** (Zeeshan
@@ -908,7 +927,8 @@ No switch.
       yesterday; an item still waiting is not repeated every day. Weekly = the next 7 days and what still waits.
     - **Database part (DIG-a), 2026-12-29:** ✓ a1 settings and the code (#255) · ✓ a2 what each email says (#257) · ✓ a3 the list at Resend and stopping everyone (#259)
       · ✓ a4 one morning's run: own weekday, slow start, last check before sending (#263, `DIG-a4-contract.md`). Nothing can send: the digest is off in every community and everyone is held until
-      Zeeshan has seen the email. Next: **DIG-b**, the program that sends (texts, Resend, the owner's alarms): planned in `DIG-b-plan.md`, five slices, agreed 2026-12-30: ✓ b1 the look, with test emails to Zeeshan only (#267, its GitHub job #268; `DIG-b1-contract.md`) · ✓ b2 stopping: the page behind the email's links and Resend's messages (#272, `DIG-b2-contract.md`) · ✓ b3 codes and telling the owner (#280, `DIG-b3-contract.md`) · ✓ b4a deletions and the daily check, live 2026-12-31 but off and on hold (`DIG-b4-contract.md`) · next b4b, the morning's run; then b5, the first real digest, to Zeeshan only; then DIG-c (settings screen) and DIG-d (trial).
+      Zeeshan has seen the email. Next: **DIG-b**, the program that sends (texts, Resend, the owner's alarms): planned in `DIG-b-plan.md`, five slices, agreed 2026-12-30: ✓ b1 the look, with test emails to Zeeshan only (#267, its GitHub job #268; `DIG-b1-contract.md`) · ✓ b2 stopping: the page behind the email's links and Resend's messages (#272, `DIG-b2-contract.md`) · ✓ b3 codes and telling the owner (#280, `DIG-b3-contract.md`) · ✓ b4a deletions and the daily check (#283, `DIG-b4-contract.md`), live 2026-12-31 · ✓ b4b the morning's run (#285), live 2026-12-31. Both off and on hold · next b5, the first real digest, to Zeeshan only; then DIG-c (settings screen) and DIG-d (trial).
+    - **Before the digest is switched on, two gaps of DIG-b4 row 19:** an email can still go to someone who deletes their account in the seconds between the last check and Send, and to a whole community switched off in those seconds while another in the same time zone stays on. **Closed with a test, or accepted by Zeeshan in their own words: the account deletion before the digest is switched on for residents, the community before the digest is switched on in a second community in the same time zone.** Recommended: one small migration for both. Also before residents: the alarm `count` gets words of its own (`DIG-b-plan.md`, b5)
     - Whatever the sender, clean up text residents typed (listing titles, pet names) before it goes into an email.
     - **Count check instead of a nightly job** (Zeeshan asked for one): Resend returns the running count with each email sent through
       its API. Proposed: a phone notification to Zeeshan at 80 in a day, and the count in App Health (rule 10).
@@ -1020,7 +1040,7 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
   - **One map, robust filters (Zeeshan 2026-12-20, CIN dropped):** tabs Map · Homes · Places · Info. Quick chips above the map: Homes · Places · Coming Soon; a "Filters" button (with a count of what's off) opens the eight place groups and "Open only"; defaults homes on, all groups on, Coming Soon off; remembered on the phone; one search for house numbers and place names. Organizer Tools gets a **"Show homes"** switch: off, the map and tabs show places only (places and Info can launch before the homes directory). One admin role (The Community) for homes settings, places and Info.
   - **Courts and pitches show in both** (Zeeshan 2026-12-29: "we should not exclude them... yes they will show in Bookings but they should
     also show in the community"). Confirms the first bullet: each is added once, in Bookings, with its pin, and the map shows it from there.
-    Jubail has no courts in Bookings yet: add them, bookable or walk-on, before the switch-on.
+    Jubail's three (tennis, basketball, football) are documented with pins in the private folder; still to do before the switch-on: add them in Bookings, each bookable or walk-on.
   - **Jubail's place list and Info page brief are kept outside this repo**, in Zeeshan's private `commons-private/community` folder, with an
     import file in the database's columns (2026-12-29). Loaded once CMP-d is live.
   - **A Google Maps check replaces the site walk** (Zeeshan 2026-12-29: "anything that isnt confirmable via Google Maps should be marked as
@@ -1247,6 +1267,8 @@ The free, first-party **real-time** channel; email (above) stays the safety net 
     membership starts `name_needed = true`) and claim a real home. Check at the plan: the code step shows for a signed-in
     non-member, and the never-joined purge (T4c, 30 days) does or doesn't count a left-`e2e` account. Zeeshan's own
     account is in `e2e` too.
+    **Replaced (Zeeshan 2026-12-31: "oh and let's get rid off all the test users in e2e"):** every `e2e` sign-in except his is deleted,
+    not kept. A tester who joins Jubail later signs up like any resident. See MCO.
 - ~~**Commons into its own repo**~~ ✓ **Done 2026-11-26** as a **public** repo, `zgauba/commons` (contract `docs/plans/SPLIT-commons-repo-contract.md`): full history, commons.ae moved to Cloudflare project `commons-app`, zgauba.github.io keeps the personal page + Halloween site and forwards `/commons/` links. Going private moved to R8 (below). Leftovers:
   - ~~Old Cloudflare Pages project `commons` (was on zgauba.github.io): disconnect it from Git so it stops posting a failing "Cloudflare Pages" check on zgauba.github.io PRs.~~ ✓ Done 2026-11-27/28 by Zeeshan (Wrangler listed it with no Git provider on 2026-11-28). ✓ **Deleted 2026-11-28** as well: 553 deployments removed with Wrangler, then the project; `commons-7ii.pages.dev` no longer serves (HTTP 523), `commons-app` is the only Pages project left.
   - ~~Remove the `https://zgauba.github.io/commons/**` entry from Supabase Auth Redirect URLs (nothing is served there any more; the 404 page forwards before any auth step).~~ ✓ Done 2026-11-27 by Zeeshan (dashboard; not machine-verified).
