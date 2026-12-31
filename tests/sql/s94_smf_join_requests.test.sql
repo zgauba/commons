@@ -11,6 +11,7 @@ declare
   p1 uuid := '00000000-0000-4000-8000-000000009451';  -- asks
   p2 uuid := '00000000-0000-4000-8000-000000009452';  -- asks too
   p3 uuid := '00000000-0000-4000-8000-000000009453';  -- tries links afterwards
+  cb uuid := '00000000-0000-4000-8000-000000009461';  -- admin of another community
   h1 uuid; h2 uuid; h3 uuid; t1 text; t2 text; t3 text; u1 text; v text; b text; way text; i1 uuid; n1 bigint; i int; k int := 0; x uuid; everyone uuid[];
 begin
   everyone := array[ca, s1, p1, p2, p3] || r || q || f;
@@ -143,6 +144,35 @@ begin
     if pg_temp.s94_list(ca) <> array['P2@1'] or v is distinct from 'NOT_FOUND' or exists (select 1 from jc_home_members where user_id = p1) then
       raise exception 'FAIL N29 left the home, an older request can still be approved: % %', v, pg_temp.s94_list(ca); end if;
     k := k + 2;
+    raise exception 's94_undo';
+  exception when others then if sqlerrm <> 's94_undo' then raise; end if;
+  end;
+
+  -- only an admin of the request's own community decides it
+  begin
+    insert into auth.users (id, email) values (cb, 'u9461@s94.test');
+    insert into jc_communities (id, name_en, map_lat, map_lng) values ('testville94b', 'testville94b', 24.53, 54.43);
+    insert into jc_accounts (user_id, community_id, display_name) values (cb, 'testville94b', 'Other admin');
+    insert into jc_module_admins (user_id, community_id, scope) values (cb, 'testville94b', 'community');
+    if pg_temp.s94_list(cb) <> '{}' then raise exception 'FAIL N33 set-up: the other admin sees %', pg_temp.s94_list(cb); end if;
+    v := pg_temp.s94_do(cb, format('select ''ok'' from public.jc_admin_invite_decide(%L, true)', pg_temp.s94_id(t1)))
+         || ' ' || pg_temp.s94_do(cb, format('select ''ok'' from public.jc_admin_invite_decide(%L, false)', pg_temp.s94_id(t2)));
+    if v is distinct from 'NOT_FOUND NOT_FOUND' or pg_temp.s94_list(ca) <> array['P1@1', 'P1@2'] or exists (select 1 from jc_home_members where user_id = p1) then
+      raise exception 'FAIL N33 an admin of another community decided a request: % %', v, pg_temp.s94_list(ca); end if;
+    k := k + 1;
+    raise exception 's94_undo';
+  exception when others then if sqlerrm <> 's94_undo' then raise; end if;
+  end;
+
+  -- a declined request keeps its person when they get a home
+  begin
+    perform pg_temp.s94_accept(p2, u1);
+    perform pg_temp.s94_do(ca, format('select public.jc_admin_invite_decide(%L, false)::text', pg_temp.s94_id(u1)));
+    perform pg_temp.s94_do(p2, $q$select public.jc_home_claim_v2('north', 'villa', null, '9')::text$q$);
+    if not exists (select 1 from jc_home_members where user_id = p2)
+       or not exists (select 1 from jc_home_invites where id = pg_temp.s94_id(u1) and requested_by = p2 and declined_at is not null) then
+      raise exception 'FAIL N34 the declined request lost its person when they got a home'; end if;
+    k := k + 1;
     raise exception 's94_undo';
   exception when others then if sqlerrm <> 's94_undo' then raise; end if;
   end;

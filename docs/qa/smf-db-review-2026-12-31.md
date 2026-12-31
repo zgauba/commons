@@ -15,7 +15,7 @@ Contract: `docs/plans/SMF-contract.md`, rows 1 to 9. Branch `fix/smf-join-db`, f
 Two triggers (`jc_home_invites`, `jc_home_members`) and new bodies for `jc_private.jc_invite_accept_core`, `jc_admin_invite_decide` and `jc_home_vacated`. Same names, parameters, answers and permissions. None of DIG-b4's functions is touched, and nothing under `commons/` or `tests/e2e`.
 
 ## Rehearsal
-`REHEARSAL PASS`: 9,046 checks in 93 files, 53 seconds, on `fix/smf-join-db` (8,987 before, plus the 59 of `s94`). `MIN_CHECKS` is raised to 9,046. **DIG-b4 raises the same number: whoever is integrated second counts again.**
+`REHEARSAL PASS`: 9,048 checks in 93 files, 53 seconds, on `fix/smf-join-db` (8,987 before, plus the 61 of `s94`). `MIN_CHECKS` is raised to 9,048. **DIG-b4 raises the same number: whoever is integrated second counts again.**
 
 `s94` on today's functions fails, as it should: `N03 claims a home: still on Waiting for you: {P1@1,P1@2}`.
 
@@ -136,6 +136,17 @@ Started by the coordinator, who passed on the points below. The security medium 
 - **The low:** nothing tested that an approved request keeps its person when the home becomes empty. **Fixed:** test N32, and it fails when that condition is taken out (`approved_loses_person` above).
 - Also corrected: the deadlock note above, which had said "none".
 - Changed after the re-checks: that test, `MIN_CHECKS`, and one comment at the top of the migration (it had said "can't add a deadlock"). No statement of the migration.
+
+## The independent check, first round (`c76efe43`)
+Rows 1 to 7 pass, repeated by the evaluator itself (its own two-session races: today's functions deadlock in 6 of 6, the new ones in 0 of 6). Rows 8 and 9 wait for the live step. It asked for an intent check of the contract's present text, and planted ten faults, of which three weren't caught. The shipped code is right in all three:
+
+| Fault not caught | What was done |
+|---|---|
+| Approve no longer checks that the request is in the admin's own community | Test N33. On a copy with that check taken out: `FAIL N33` |
+| A declined request loses its person when they get a home | Test N34. On a copy with that condition taken out: `FAIL N34` |
+| Accept no longer checks that the sender still lives there | Left as it is: a second safeguard, since leaving a home already ends the sender's unused links |
+
+No statement of the migration changed. Rehearsed again: 9,048 checks, PASS.
 
 ## Still open
 - Row 8, live, by the coordinator: `compare_live.sh` before and after, and the four counts above.
