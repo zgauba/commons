@@ -38,4 +38,6 @@ html[dir="rtl"] #cmMap .leaflet-popup-close-button{right:auto; left:0}
   background:linear-gradient(to top, var(--jc-surface), transparent)}
 #cmMap .leaflet-popup-scrolled .popacts::after{content:"\2193"; content:"\2193" / ""; position:absolute; inset-inline-end:0; bottom:6px; font-size:16px; font-weight:700; color:var(--jc-muted)}
 #cmMap .leaflet-popup-scrolled.end .popacts::after{visibility:hidden}
+#cmMap .leaflet-popup-scrolled [data-report]{margin-inline-end:20px}   /* the arrow's room, whatever the font's width */
+.evmapwrap:not(.full) #cmMap{min-height:310px}   /* a low screen: a long name, the status and two rows of buttons fit in a wider font too */
 #cmReportNoteBox[hidden]{display:none}

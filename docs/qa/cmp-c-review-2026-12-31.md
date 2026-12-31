@@ -218,3 +218,9 @@ Duplicated code the reviewer found:
 | "Add your home first"; the answer said on the page when the window is closed | `community.js`, both windows | Allowed: the contract asks to match the parcel window |
 
 Proposed: these four go into part d, which moves the Report Status code to its own file and touches all four places. None changes what anyone sees. **Zeeshan's to accept, with the merge.**
+
+## GitHub's first run (`d6878726`), and the fix
+All green but `e2e-webkit` shard 2: the small-phone test, in English and in Arabic, at 320 px. A real fault, not a flake: GitHub's Safari engine draws with a wider font, so a court popup's buttons took three rows and cut the status, and in Arabic Report Status touched the arrow. With an iPhone's own font it fitted with no room to spare.
+- **Fix (`community.css`):** The Community's map is at least 310 px high (was 260; only screens lower than about 675 px notice), and Report Status keeps room for the arrow.
+- **Test:** its height limits follow the new map. It leaves Full Screen with the button instead of Escape: with the focus on the map, Leaflet closes the popup on Escape as well, which made the test fail sometimes in WebKit.
+- **Checked:** the two tests pass in WebKit, and in a temporary copy with wider letters that gave the same three rows of buttons; `community.spec.js` in Chromium passes.

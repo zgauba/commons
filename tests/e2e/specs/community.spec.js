@@ -1621,7 +1621,7 @@ for (const lang of ["en", "ar"]) test(`report status: small phones: the window f
   await expect(placePins(page)).toHaveCount(2);
   const high = await page.locator("#cmMap").evaluate((n) => n.clientHeight);
   await page.setViewportSize({ width: 390, height: 568 });
-  await expect.poll(() => page.locator("#cmMap").evaluate((n) => n.clientHeight)).toBeLessThan(high - 100);
+  await expect.poll(() => page.locator("#cmMap").evaluate((n) => n.clientHeight)).toBeLessThan(high - 60);
   await tapWhenStill(page, page.locator("#cmMap .leaflet-marker-icon.leaflet-interactive").last());
   await expect.poll(() => page.evaluate(() => document.querySelector(".leaflet-popup-content").clientHeight <= document.getElementById("cmMap").clientHeight - 78)).toBe(true);
   // the map gets lower under an open popup: out of Full Screen, then a turned phone
@@ -1631,13 +1631,13 @@ for (const lang of ["en", "ar"]) test(`report status: small phones: the window f
   await expect.poll(() => page.locator("#cmMap").evaluate((n) => n.clientHeight)).toBe(568);
   await page.evaluate(() => spotMarks[Object.keys(spotMarks).find((x) => x.startsWith("p-"))].openPopup());
   await inSight("full screen");
-  await page.keyboard.press("Escape");
-  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeLessThan(300);
+  await page.locator("#fullBtn").click();   // not Escape: with the focus on the map Leaflet closes the popup too
+  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeLessThan(330);
   await inSight("out of Full Screen");
   await page.setViewportSize({ width: 320, height: 844 });
-  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeGreaterThan(300);
+  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeGreaterThan(330);
   await inSight("a higher screen");
   await page.setViewportSize({ width: 320, height: 568 });
-  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeLessThan(300);
+  await expect.poll(() => page.evaluate(() => map.getSize().y)).toBeLessThan(330);
   await inSight("a lower screen");
 });
