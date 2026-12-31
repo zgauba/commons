@@ -231,3 +231,34 @@ All green but `e2e-webkit` shard 2: the small-phone test, in English and in Arab
 |---|---|---|
 | Q1 | On a low landscape phone the map (310 px) can be taller than what is in view | **For part d:** the higher floor in portrait only. Full Screen works there meanwhile |
 | Q2 | "Still Open?" in a popup that scrolls gets the arrow's 20 px as well | **For part d:** cosmetic, one selector |
+
+## Evaluator
+### Round 1 (final), 2026-12-31, HEAD 25fe5d05, contract 77b078b4
+CI: run 52952571228 on `21882ef9`. Chromium 2880 passed, WebKit 2787 passed, 0 failed, no retries (WebKit shard 1 ran twice: the first was cut off at its 20-minute limit after a slow download, 663 of 697 passed, none failed). It ran the rehearsal itself: 9860 checks, REHEARSAL PASS, with the undo probes.
+
+| # | Verdict | Evidence, shortened |
+|---|---|---|
+| 1 | FAIL | `contract rewritten without agreement`: two sentences added to the Check since the first commit (`eea95148`), stricter, before any code, no `Re-agreed` line. The proof itself passes |
+| 2, 3, 4, 6 | PASS | Rehearsal; `s97`, `s71`, `00_grants` |
+| 5 | FAIL | `contract rewritten without agreement`: the 6-month rule for courts added, stricter, before any code. The proof itself passes |
+| 7 | HUMAN | Local part passes. `compare_live.sh` reads live, which the evaluator may not do |
+| 8 | HUMAN | Local part passes. `compare_live.sh` as in 7; the reviews are in this file, not `cmp-c1-review`; the migration changed once more after the database and security reads (`b37cf9a0`) |
+| 9 to 12, 14, 15 | PASS | GitHub, both engines |
+| 13 | FAIL | `test weakened`: part b's "courts" test now expects the kind without the group |
+| 16 | FAIL | `test weakened`: the popup of a place or court no longer names its group ("Parks & Play · Park" is now "Park · ≈ 320 m from your home"); CMP-b's row 3 agreed "name, group and kind" |
+| 17 | HUMAN | Zeeshan's acceptance; he should be told about the group |
+| 18, 19 | PASS | The diff; `secret-scan` |
+| 20 | DEFERRED | After the merge |
+| intent | FAIL | `no intent check` for the contract as first committed (that one was FIX); the current text did PASS before any code |
+
+PASS 11 · FAIL 5 · DEFERRED 1 · HUMAN 3 · CI-LATER 0 → NOT READY. Disputes: none.
+
+### What was done with it
+- **13, 16, the group's name:** a real difference from part b, made so that the status stays in sight on small phones. The group still shows in the Places tab's headings, the pin's colour and Map Labels. **Zeeshan's to accept.**
+- **7, 8:** `compare_live.sh` ended in COMPARISON PASS before and after the apply ("The live step"). `b37cf9a0` is security's own wording for its last finding, read by the coordinating session and rehearsed since; the code reviewer read it, database and security did not read it again. Zeeshan's to accept.
+- **1, 5, intent:** the record only. Can't be mended without changing the contract that was judged. Zeeshan's to accept.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=25fe5d055d0eae368138060079b92c323bd5db4d contract=77b078b4
+CODE-REVIEW: critical=0 high=0 head=21882ef9a33729aec0e15f9d0ea0ac532c220cfd
