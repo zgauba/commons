@@ -79,3 +79,12 @@ The full suite was not run here; GitHub runs it.
 
 ## No real place
 Read through the diff, 2026-12-31: every added place is a made-up name, nearly all marked "(sample)"; pins are made-up points near the test map's centre; "New name" and the like are test text. The private list was not opened.
+
+## Accepted by Zeeshan (2026-12-31)
+
+"Pictures yes", after seven of the sheets were sent (d-01, d-04, d-08, d-11, d-12, d-13, d-14). The same message named four details, accepted with them:
+
+1. A court's status is changed here, its name and pin in Bookings; the button says "Open in Bookings" (the contract says Courts). A court can't be set to Coming soon.
+2. Residents see the month of "date checked", as the live app already does (the contract says admins only).
+3. Show Homes asks for confirmation when turned on as well as off.
+4. Importing the same file again updates names and notes; status and pin only with the tick; group and kind never. A row without `ref` would be added twice, and the preview says so.
