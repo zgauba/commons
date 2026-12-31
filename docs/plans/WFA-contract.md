@@ -1,5 +1,5 @@
 # WFA — contract: My Home says you're waiting for approval
-Status: draft, 2026-12-31, for the intent check. **Zeeshan has accepted the pictures sent to them (2026-12-31); which ones: row 5.** No code yet. Built after SMF's database part is live. Reserved: migration `20261231140000`, SQL slice `s96`.
+Status: agreed, 2026-12-31. **Zeeshan has accepted all nine pictures (2026-12-31); see row 5.** The database part is built and rehearsed, not live; the app part isn't built. Reserved: migration `20261231140000`, SQL slice `s96`.
 
 ## Zeeshan's words
 - 2026-12-31, asked "Should My Home keep showing someone that they're waiting for approval?" (a small feature of its own, picture first). **Answer: "Yes".**
@@ -77,4 +77,4 @@ Locally the affected specs run once, no repeats and no extra sweeps; the full su
 - `LAUNCH-legal-help.md`: one line for Help, "Joining a home".
 
 ## Answered by Zeeshan, 2026-12-31
-**Are the pictures right?** Yes, the seven sent before the answer ("yes to 1–4"); see row 5. The button stays "Claim Another Home".
+**Are the pictures right?** Yes: seven with "yes to 1–4", the last two with "Pics look good"; see row 5. The button stays "Claim Another Home".
