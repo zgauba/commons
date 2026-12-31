@@ -24,3 +24,26 @@ Known and unchanged: `admin/?tab=events` isn't an allowed way back after a promp
 - Then `jc-email-send`, version 5, 16:43 UTC, `verify_jwt` off: downloaded again, the same as the repository, 7 files. A call without the number gets 403.
 - Tests: `REHEARSAL PASS` 9,986 checks; `tests/email` 122 of 122; the MCO-c browser tests 8 of 8 (both browsers).
 - The app half (`api.js`) goes live with this PR. Until then the only effect would be a lost target after a prompt, and no digest is sent.
+
+## Code review
+0 critical, 0 high, 0 medium, 2 low, on `a0cd1d28`. The reviewer ran `digest.test.mjs` (17 of 17), not the browser or database suites.
+
+| # | Severity | Finding | What was done |
+|---|---|---|---|
+| 7 | Low | Two checks in `s88` are both labelled G74, so a failure named G74 is ambiguous | Accepted for this PR: it changes no result. The label is changed with the next digest change (DIG-c) |
+| 8 | Low | The email size check measures the text without the community name, slightly less than what is sent | Accepted for this PR: with a 31-character name the longest email is 45,404 bytes, under the 60,000 limit. Fixed with DIG-c |
+
+## Plan conformance
+| Plan row | FOLLOWED / NOT FOLLOWED | Evidence |
+|---|---|---|
+| 1. Every link names the reader's community | FOLLOWED | `digest.ts`; `digest.test.mjs`, every kind, both languages, daily and weekly |
+| 2. The super admin lands in the named community, a resident on the same page | FOLLOWED | `mco.spec.js`, "MCO-c" |
+| 3. Emails otherwise word for word the same | FOLLOWED | `digest.test.mjs`; the expected texts are unchanged |
+| 4. The sender gets the community from Commons; missing or malformed means no email | FOLLOWED | the migration; `digest.ts`; `run.ts`; `s88`; the malformed cases are in the "row 1" email test |
+| 5. Nothing else changes in the database | FOLLOWED (results as recorded, not re-run by the reviewer) | one function replaced; the undo matches the earlier body |
+| 6. The live sender is the repository's, the digest still off | FOLLOWED (as recorded) | the review, "Applied live" |
+| 7. Database and security reviews before live | FOLLOWED (as recorded) | the review |
+| Decided: Stop, Weekly and Language links name it too | FOLLOWED | `digest.ts`; `email-page.spec.js` |
+| Decided: one database function also gives the community, live first | FOLLOWED | the migration; the review |
+
+Beyond the contract: `jcHereSearch` in `commons/assets/api.js`, from security finding 2 (the way back after a name or terms prompt).
