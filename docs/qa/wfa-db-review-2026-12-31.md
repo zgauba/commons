@@ -1,6 +1,6 @@
 # WFA database part: the homes someone is waiting for (2026-12-31)
 Contract: `docs/plans/WFA-contract.md`, rows 1 to 4. Branch `feat/wfa-db`, on top of `feat/rmv-db`. Tier: data and sign-in, full rigor.
-**Rehearsed only. Nothing is live, pushed or merged. Database and security review: not done yet.**
+**Rehearsed only. Nothing is live, pushed or merged. Database and security reviews: at the end.**
 
 ## What changes
 One new function, `jc_home_waiting()`, for signed-in people only. It gives the caller the homes they asked to join and an admin hasn't decided about: village, type, building, number. No id, name, link or date. It gives an empty list to someone who has a home or never asked, and `NOT_MEMBER` to someone who isn't a member. No existing function, table or row changes.
@@ -41,7 +41,6 @@ stored data: 1,198 lines; 0 changed by the migration, 0 by the undo
 - After an undo, `s96` fails until the test files go back too. My Home then shows today's form (row 9).
 
 ## Still open
-- Database and security review, started by the coordinator.
 - Row 4, live, before the app pull request is merged: `compare_live.sh` before and after, and the history row.
 
 ## Reviews of `1ed79cc0` (2026-12-31)
