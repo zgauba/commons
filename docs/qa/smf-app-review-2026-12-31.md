@@ -1,5 +1,5 @@
 # SMF app part: small fixes (2026-12-31)
-Contract: `docs/plans/SMF-contract.md`, rows 10 to 19. Branch `fix/smf-small-fixes`; it goes into one pull request with RB3-j. Tier: screen logic, plus a security look at rows 12 and 17.
+Contract: `docs/plans/SMF-contract.md`, rows 10 to 19. Branch `fix/smf-small-fixes`; it shares one pull request with RB3-j (`rb3-j-review-2026-12-31.md`), on `feat/rb3-j-off-and-404`. Tier: screen logic, plus a security look at rows 12 and 17.
 Code review: approved, see the end. **Not pushed, not merged.** The security look at rows 12 and 17 isn't recorded yet.
 
 ## What was wrong, and what changed

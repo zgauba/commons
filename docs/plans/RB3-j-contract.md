@@ -2,6 +2,8 @@
 Status: contract written 2026-12-31; first intent check said FIX (the light or dark pick on page not found), fixed the same day, then PASS. Built 2026-12-31; rows 13, 14 and 15 open.
 Plan: `docs/plans/RB3-stage-3-plan.md`, slice j (§3 "Section switched off, page not found"; §4, §6, §7, §8). App only: no database, sign-in or permission change. Written against main at `e5a1bc34`, with slices a to i live.
 
+This contract shares its pull request with SMF's app part (`SMF-contract.md`, rows 10 to 19), combined 2026-12-31 on `feat/rb3-j-off-and-404`.
+
 Zeeshan's words:
 - 2026-12-31: asked "Shall I start round 2 with these three lanes…? I recommend yes to both.", they answered "Yes". This lane was described as: "Redesign: the switched-off section and page-not-found screens. You get pictures before anything goes live."
 - 2026-12-28: "agree with rebrand stage 3 recommendations". For these screens the plan says: "Icon in a circle, a plain sentence, buttons to somewhere useful", and keeps "Both languages on page not found".
@@ -60,6 +62,7 @@ Re-agreed 2026-12-31 (self, on the intent check's FIX): #9: "no script" becomes 
 Re-agreed 2026-12-31 (self, on the intent check's FIX): #14: sheets 3 and 5 also at 320 px, and sheet 4 also with Light picked on a dark phone. Tighter.
 Added 2026-12-31 (on the intent check's FIX): #16.
 Re-agreed 2026-12-31 (self, while building): #11, #12: `theme-screens.js` already had the two email screens, as `email` and `email-dead`, so two rows were added, not four. All four screens are checked as written, the email ones now in Arabic for `a11y` too. Equivalent.
+Re-agreed 2026-12-31 (self, on taking in SMF): #16: on a wrong address inside Help that the iPhone app handed to Safari (`/help/…?app=`), the look handed over counts for that tab, before a pick kept in Safari, as on every Help page. Anywhere else `?app=` is ignored. Proof: one added test in `theme-colours.spec.js`.
 
 ## The pictures (row 14)
 Before beside after, English and Arabic, dark and light, made-up data.

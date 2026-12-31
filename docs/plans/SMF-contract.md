@@ -3,7 +3,7 @@ Status: agreed. Intent check PASS on 2026-12-31 for pull requests 1 and 2 (blob 
 
 **Re-agreed 2026-12-31 (order only, no Check changed):** the app part (pull request 2, rows 10 to 19) goes first, on `fix/smf-small-fixes` with the paperwork, because Zeeshan ran into the Help fault. It doesn't wait for RB3-j; RB3-j moves onto it. The database part (pull request 1, rows 1 to 9) follows on `fix/smf-join-requests`, branched from it. `20261231130000` and `s95` are reserved for rows 20 to 24.
 
-**Re-agreed 2026-12-31 (pull requests only, no Check changed):** the app part gets no pull request of its own; it goes into one app pull request with RB3-j, for one full GitHub run. Zeeshan: "make sure the pull request has enough for a full suite. If the pull request has minor stuff, then wait till there's more stuff added to the pull request." The coordinator combines the branches.
+**Re-agreed 2026-12-31 (pull requests only, no Check changed):** the app part gets no pull request of its own; it goes into one app pull request with RB3-j, for one full GitHub run. Zeeshan: "make sure the pull request has enough for a full suite. If the pull request has minor stuff, then wait till there's more stuff added to the pull request." The coordinator combines the branches. Combined 2026-12-31 on `feat/rb3-j-off-and-404`: this app part shares its pull request with RB3-j (`RB3-j-contract.md`).
 
 Lane: `fix/smf-small-fixes`, from `main` at e5a1bc34. Reserved: migration `20261231120000`, SQL slice `s94`.
 
