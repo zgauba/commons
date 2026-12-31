@@ -1,0 +1,59 @@
+# DIG-b4: lines for shared files
+
+**Listed 2026-12-31, nothing applied.** Line numbers are those of `main` at `e5a1bc34`; go by the words if they have moved. ⟨…⟩ is filled in from the build and the live steps. Everything adds words or replaces the words shown; nothing else on those lines changes. Function names are the contract's and may still change.
+
+## 1. With b4a's code, because the rehearsal needs them
+| File | Before | After |
+|---|---|---|
+| `tests/sql/copy/run.sh`, line 23 | `MIN_CHECKS=8987` | `MIN_CHECKS=⟨the rehearsal's number⟩`. If another lane has raised it too: the number of the rehearsal after the merge |
+| `tests/sql/s85_diga1_digest_settings.test.sql`, D03 | `… 'public.jc_digest_code_ask()') is not null then 26 else 0 end)` | The same, plus `case when to_regprocedure('public.jc_digest_work_take()') is not null then ⟨number⟩ else 0 end`, and "DIG-b4's ⟨number⟩" in the message |
+| The same file, D28 | `'jc_digest_code_take', 'jc_digest_code_done') then 'server'` | `'jc_digest_code_take', 'jc_digest_code_done', 'jc_digest_work_take', 'jc_digest_work_done', 'jc_digest_run_open', 'jc_digest_alarm', 'jc_digest_checked') then 'server'` |
+| `tests/sql/s92_digb3_codes_alarms.test.sql`, preparation, before the first count of web calls | (nothing) | One line that marks the daily check as just done, only if its column exists. Otherwise the check would be due in the test communities and add a call to J23 to J29, J78 and J80. No check changes its expected value |
+
+`00_grants`, `s86`, `s87` and `s88`: no change expected (no new function for members, no new job). If the rehearsal shows otherwise, the line is added here first.
+
+## 2. `docs/architecture.md`, after b4a's live steps
+**Line 7, `LAST VERIFIED`.** Put in front of "**Closeout DIG-b3, 2026-12-30":
+> **Closeout DIG-b4a, ⟨date⟩, only what its live apply re-read**: **⟨107⟩ migrations = ⟨107⟩ files**, live = the copy (⟨n⟩ items, ⟨n⟩ known differences, 0 unexplained), SQL suite **⟨n⟩ checks** on the copy, service_role +⟨5⟩, signed in and anon unchanged, **20 cron jobs**. Before:
+
+**Line 54, migrations.** Put in front of "**106 migrations applied = 106 files**", which becomes "**Before it, 106 = 106**":
+> **⟨107⟩ migrations applied = ⟨107⟩ files** (⟨date⟩: + `20261231110000 digb4_sender` (DIG-b4a), server key only: `jc_digest_work_take()`, `jc_digest_work_done(uuid)`, `jc_digest_run_open(bigint)`, `jc_digest_alarm(text)`, `jc_digest_checked(⟨types⟩)`; new columns on `jc_digest_watch` (lease, daily check); one more kind of alarm, `check`; new bodies for `jc_private.digest_wake`, `digest_minute`, `digest_let_in`; undo in `tests/sql/rollback/`).
+
+**Line 121, jobs.**
+- Before: `(calls the function only when a code is waiting and the key is in Vault)`
+- After: `(calls the function only when the key is in Vault and something waits: a code, a contact to delete, a morning's run, the daily check)`
+
+**Line 122, `jc-push-send`.**
+- Before: `version 8, ACTIVE, deployed and re-read 2026-12-30: + the owner's digest alarms (DIG-b3)`
+- After: `version ⟨9⟩, ACTIVE, deployed and re-read ⟨date⟩: + the alarm for the daily check (DIG-b4a); before, + the owner's digest alarms (DIG-b3)`
+
+**Line 126, `jc-email-send`.** The line from "emails the 6-digit" on:
+- After b4a: `emails the 6-digit digest code (DIG-b3), deletes contacts at Resend and compares its list with ours once a day (DIG-b4a); the morning's run comes with DIG-b4b. One start at a time, by a lease of 3 minutes in the database. Same nonce gate as jc-push-send (job email_send). Reads Resend's key through jc_digest_key(); **until DIG-b5 there is no key in Vault, so nothing calls it and it can send nothing.** Logs no code, address or key.` Version ⟨2⟩, ⟨date⟩.
+- After b4b: `and the morning's run comes with DIG-b4b` becomes `and does the morning's run (DIG-b4b): lists, hand-over, last check, one send per language, emptying`. Version ⟨3⟩, ⟨date⟩.
+- If Zeeshan wants the key in b4: the bold sentence becomes `the key has been in Vault since ⟨date⟩; no digest goes out while the digest is off and on hold`.
+
+**Lines 169 and 170, tests.** `runs the 24 push sender tests` → ⟨n⟩ · `runs the 57 digest email tests` → ⟨n⟩ (again after b4b)
+
+**Line 184, Vault.** Only once the key is there: add `jc_resend_digest_key` (full access, read only by `jc-email-send`).
+
+## 3. `docs/plans/ROADMAP.md`
+**Line 880, DIG-b's slices.**
+- Before: `· next b4, the sender; then b5, DIG-c`
+- After: `· ✓ b4a deletions and the daily check (#⟨n⟩, DIG-b4-contract.md) · ✓ b4b the morning's run (#⟨n⟩), live but off and on hold · next b5, the first real digest, to Zeeshan only; then DIG-c`
+
+**Line 1063, the sign-up step,** still says a daily email. Can go in at once, it doesn't depend on b4:
+- Before (lines 1063 to 1065): `When the digest ships, the step adds "Also send me a daily email (only on days with news)", opt-in, default off, with the address confirmed at that moment (2026-11-17 answers). Daily stays the only choice at first; weekly later as a per-person option.`
+- After: `When the digest ships (DIG-c), the step adds a box, not ticked. Ticking it offers Daily and Weekly, with Weekly already selected; the code is asked for there, and Later always works (Zeeshan 2026-12-31, DIG-plan.md section 9).`
+
+## 4. `docs/plans/LAUNCH-legal-help.md`
+**Line 15, P3, at the end of the third column (b4a):**
+> . New with DIG-b4: once a day Commons compares Resend's list of readers with its own; whoever unsubscribed there is turned off here, and contacts we no longer need are deleted there. Without people: when that was last done
+
+**The same place (b4b):**
+> . On a morning with a digest, Resend holds that morning's email on the reader's entry until just after it has been sent, then the text is cleared; the sent email stays there 30 days
+
+**Last column:** add `, DIG-b4`. H1: nothing new for readers.
+
+## 5. `docs/plans/PARALLEL-lanes.md`
+A row in this batch's table (the coordinator makes the table with the other two lanes):
+> | DIG-b4 | The digest's sender: b4a deletions, daily check, lease; b4b the morning's run (`docs/plans/DIG-b4-contract.md`) | `feat/dig-b4-sender` | `20261231110000` (SQL slice `s93`); b4b none |
