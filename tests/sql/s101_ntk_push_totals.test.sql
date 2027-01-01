@@ -109,6 +109,11 @@ begin
   perform vault.create_secret('', 'jc_push_open_key');
   perform pg_temp.s101_t('T49 an empty key is no key', pg_temp.s101_open(1, pg_temp.s101_mark(d, 'parcel', 5, '')) || (pg_temp.s101_state() = s0) || (jc_push_vapid() -> 'open_key'), 'truenull');
   delete from vault.secrets where name = 'jc_push_open_key'; perform vault.create_secret('ntk-example-key', 'jc_push_open_key');
+  f := pg_get_functiondef('jc_private.push_open_key()'::regprocedure); v := jc_push_vapid();
+  execute replace(f, 'vault.decrypted_secrets', 'vault.s101_unreadable');
+  perform pg_temp.s101_t('T51 a key that can''t be read: the sender still gets its own two, nothing counts', (jc_push_vapid() = v || '{"open_key": null}')::text || pg_temp.s101_open(1, good) || (pg_temp.s101_state() = s0), 'truetrue');
+  execute f;
+  perform pg_temp.s101_t('T52 readable again', (jc_push_vapid() = v)::text || (v ->> 'open_key'), 'truentk-example-key');
   perform pg_temp.s101_t('T50 7 days old is not too old; the good one still counts', pg_temp.s101_open(1, pg_temp.s101_mark(t - 7, 'parcel', 6)) || pg_temp.s101_open(1, good) || pg_temp.s101_sums(),
     '101 7 parcel 0 1, 101 2 parcel 0 1, 101 2 pet_missing 0 2, 101 0 updates 0 1, 101b 2 pet_missing 0 1');
 
@@ -172,9 +177,9 @@ begin
   delete from jc_push_counts where true;
   insert into jc_push_counts (community_id, day, kind, sent, opened) values
     (a, t, 'parcel', 1000, 1000), (a, t - 1, 'parcel', 1, 2), (a, t - 7, 'parcel', 10, 20), (a, t - 8, 'parcel', 100, 200), (a, t - 28, 'parcel', 1000, 2000), (a, t - 29, 'parcel', 10000, 20000),
-    (a, t - 20, 'digest_alarm', 3, 0), (a, t - 3, 'test', 0, 4), (a, t - 29, 'pet_seen', 5, 5);
+    (a, t - 20, 'digest_alarm', 3, 0), (a, t - 1, 'digest_alarm', 0, 6), (a, t - 3, 'test', 0, 4), (a, t - 29, 'pet_seen', 5, 5);
   v := pg_temp.s101_run('authenticated', pg_temp.s101_u(9), 'jc_push_numbers()');
-  perform pg_temp.s101_t('T80 7 and 28 days up to yesterday; a kind with nothing sent is left out', (select x -> 'kinds' from jsonb_array_elements(v -> 'communities') x where x ->> 'id' = a)::text,
+  perform pg_temp.s101_t('T80 7 and 28 days up to yesterday; a kind with nothing sent is left out, and a day not counted yet', (select x -> 'kinds' from jsonb_array_elements(v -> 'communities') x where x ->> 'id' = a)::text,
     '[{"kind": "digest_alarm", "sent_7": 0, "opened_7": 0, "sent_28": 3, "opened_28": 0}, {"kind": "parcel", "sent_7": 11, "opened_7": 22, "sent_28": 1111, "opened_28": 2222}]'::jsonb::text);
   perform pg_temp.s101_t('T81 a community without any is there too', (select x from jsonb_array_elements(v -> 'communities') x where x ->> 'id' = b)::text, jsonb_build_object('id', b, 'kinds', '[]'::jsonb)::text);
   perform pg_temp.s101_t('T82 every community, and yesterday''s date', (v - 'communities')::text || jsonb_array_length(v -> 'communities'), jsonb_build_object('to', to_char(t - 1, 'YYYY-MM-DD'))::text || (select count(*) from jc_communities));

@@ -45,9 +45,15 @@ begin
 end;
 $$;
 
+-- null = no key, an empty one, or one that can't be read: sending goes on without marks
 create function jc_private.push_open_key() returns text
-language sql stable security definer set search_path = ''
-as $$ select nullif(decrypted_secret, '') from vault.decrypted_secrets where name = 'jc_push_open_key' limit 1 $$;
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  return (select nullif(decrypted_secret, '') from vault.decrypted_secrets where name = 'jc_push_open_key' limit 1);
+exception when others then return null;
+end;
+$$;
 
 -- ---------- 3. what the sender reads ----------
 create or replace function public.jc_push_vapid() returns jsonb
@@ -65,8 +71,9 @@ begin
   select o_community into v_comm from jc_me();
   if p_mark is null or char_length(p_mark) > 200 then return; end if;
   m := regexp_match(p_mark, '^(([0-9]{8})-([a-z_]{3,30})-([0-9a-f]{32}))-([0-9a-f]{64})$');
+  if m is null then return; end if;
   v_key := jc_private.push_open_key();
-  if m is null or v_key is null then return; end if;
+  if v_key is null then return; end if;
   if m[5] <> encode(extensions.hmac(convert_to(m[1], 'UTF8'), convert_to(v_key, 'UTF8'), 'sha256'), 'hex') then return; end if;
   -- today or one of the 7 days before it
   select d into v_day from (select (now() at time zone 'UTC')::date - i as d from generate_series(0, 7) i) x where to_char(d, 'YYYYMMDD') = m[2];
@@ -93,8 +100,8 @@ begin
           select n.community_id, n.kind,
                  coalesce(sum(n.sent) filter (where n.day >= v_today - 7), 0) as sent_7, coalesce(sum(n.opened) filter (where n.day >= v_today - 7), 0) as opened_7,
                  sum(n.sent) as sent_28, sum(n.opened) as opened_28
-            from jc_push_counts n where n.day between v_today - 28 and v_today - 1
-           group by n.community_id, n.kind having sum(n.sent) > 0) x
+            from jc_push_counts n where n.day between v_today - 28 and v_today - 1 and n.sent > 0   -- not yet counted (before 03:30 UTC) = not shown
+           group by n.community_id, n.kind) x
          group by x.community_id) k on k.community_id = c.id));
 end;
 $$;
