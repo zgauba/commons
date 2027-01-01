@@ -38,7 +38,7 @@ Zeeshan's yes, each asked for by itself: the settings ("Yes -- but why not daily
 | 9 | It arrives | "got the weekly email"; "in apple mail it landed in Updates" |
 | 9 | Every line true, nothing that shouldn't be there | "yes all lines you mention are there... all looks good" |
 | 9 | Each link opens the right page | Zeeshan's "all looks good" came after being asked to tap one in each section; links weren't named in the answer. Checked besides: all 10 links read back from the sent email go to commons.ae and answer 200: two listings, Cats, three in Organizer Tools, Home, "Choose What's In It", the language and Stop |
-| 9 | Stop | Pressed by Zeeshan: "You won't get these emails any more." (picture). The settings row was gone in the database |
+| 9 | Stop | Zeeshan: "I pressed stop the emails". The page they got: "You won't get these emails any more." (picture). The settings row was gone in the database |
 | 10 | Resend's unsubscribe page, opened from the email's `List-Unsubscribe` address, button not pressed | No name, no "run 0", no address (picture). Opening it unsubscribed nobody: the contact still read `unsubscribed: false`. `MARKS` stays |
 | 11 | K6 | See below |
 | 12 | `clean`, by the deployed sender | It deleted the contact within a minute and made its first daily check: done, 0 strangers, 0 unsubscribed. Then 0 settings rows, 0 contacts on both sides, 0 runs, off everywhere, on hold by hand, the one alarm from 2026-12-29 and no other |
@@ -54,7 +54,7 @@ Zeeshan's yes, each asked for by itself: the settings ("Yes -- but why not daily
 | 07:51 | 1 code | 1 |
 | 13:14 | 2 codes, 2 Broadcasts ("Test 1" 07:55, the digest 09:52) | 2 |
 
-With Broadcasts in it, the last would read 4. So digests don't take from the 100 a day that codes need. Shown for Broadcasts to one reader each; the count is looked at again in DIG-d.
+The emails of the day are from Resend's own list, read just before the third code: these four and no other. The reading before the digest is the one of 07:51, not one taken right before it: nothing that `send` calls carries the count. With Broadcasts in it, the last would read 4. So digests don't take from the 100 a day that codes need. Shown for Broadcasts to one reader each; the count is looked at again in DIG-d.
 
 ## Reviews
 
@@ -72,3 +72,26 @@ Database: 0 critical, 0 high, 0 medium, 3 low. Security: 0, 0, 0, 3. Code: 0, 0,
 | No way out if the contact can't be emptied | Fixed: `DIGEST_OWNER_CLEAN=unfinished` |
 | "Nothing sent" after a crash, when it may have gone | Fixed: it names the saved result |
 | The key read past `digest_key()` | Fixed |
+
+## Evaluator
+
+Round 1 (interim), HEAD 451cbcb9, contract f4cb97c0. Shortened here; the verdicts are its own.
+
+| # | Verdict | Why |
+|---|---|---|
+| 1, 2, 3, 4, 6 | PASS | It ran the rehearsal (10247 checks) and `owner.test.mjs` (17 of 17) itself |
+| 5, 8, 10, 11, 12 | HUMAN | Live Commons, the deployed program and Resend are out of its reach |
+| 7 | CI-LATER | GitHub's `email-tests`: green since |
+| 9 | FAIL | No words of Zeeshan's on the links, and none on Stop |
+
+PASS 5, FAIL 1, DEFERRED 0, HUMAN 5, CI-LATER 1: NOT READY. No second round: what was left was Zeeshan's to answer.
+
+**What happened with the open rows**
+- **Row 9, Stop:** the words were there and had been left out: "I pressed stop the emails". Added above.
+- **Row 9, links:** Zeeshan was asked whether each link opened the right thing, and told not to merge if one didn't. The answer was "merge". The links were not named, so that is all that is recorded; besides it, all 10 links open live pages.
+- **Rows 5, 8, 10, 11, 12:** put to Zeeshan as a list, with the recommendation to accept. The answer was "merge". Rows 8 and 12 were read again just before: `compare_live.sh` 2547 the same, 0 unexplained; 0 settings rows, 0 contacts on both sides, 0 runs, off everywhere, on hold, the one alarm from 2026-12-29.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=451cbcb954da551e41b82f1d82623ee07585efa3 contract=f4cb97c0
+CODE-REVIEW: critical=0 high=0 head=cd786bdc491f1ffff691c6f5511f84bc3753851c
