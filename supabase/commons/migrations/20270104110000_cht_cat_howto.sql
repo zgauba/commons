@@ -14,7 +14,7 @@ set local lock_timeout = '5s';
 alter table public.jc_cat_protocols add column howto boolean not null default false;
 
 create table public.jc_cat_howto_defaults (
-  sort      int primary key,
+  sort      int primary key check (sort between 1 and 30),   -- 30 pages is the most jc_cat_protocol_save allows
   title_en  text not null check (char_length(title_en) between 1 and 60),
   title_ar  text not null check (char_length(title_ar) between 1 and 60),
   line_en   text not null check (char_length(line_en) between 1 and 100),

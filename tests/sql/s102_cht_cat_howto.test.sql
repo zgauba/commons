@@ -2,7 +2,7 @@
 -- Own communities (testville102*), never a real one. Every text here is made up.
 do $t$
 declare
-  a constant text := 'testville102'; b constant text := 'testville102b'; c constant text := 'testville102c'; d constant text := 'testville102d';
+  a constant text := 'testville102'; b constant text := 'testville102b'; c constant text := 'testville102c'; d constant text := 'testville102d'; own constant text := 'testville102e';
   co constant uuid := '00000000-0000-4000-8000-000000010201'; vo constant uuid := '00000000-0000-4000-8000-000000010202';
   re constant uuid := '00000000-0000-4000-8000-000000010203'; ad constant uuid := '00000000-0000-4000-8000-000000010204';
   e text; v text; j jsonb; p2 uuid; n0 int; r text;
@@ -91,6 +91,12 @@ begin
   update jc_communities set modules = off_ where id = b;
   update jc_communities set modules = on_ where id = b;
   perform pg_temp.s102_t('H22 hidden ones count', pg_temp.s102_pages(b), 'H1:p*- H2:p*- H3:p*-');
+  insert into jc_communities (id, name_en, map_lat, map_lng, modules) values (own, own, 24.53, 54.43, off_);
+  insert into jc_cat_protocols (community_id, audience, sort, title_en) values (own, 'programme', 1, 'Ours');
+  update jc_communities set modules = on_ where id = own;
+  perform pg_temp.s102_t('H23 a programme with only its own pages gets nothing', pg_temp.s102_pages(own), 'Ours:p');
+  begin insert into jc_cat_howto_defaults values (31, 'X', 'X', 'X', 'X', 'X', 'X'); r := 'stored'; exception when check_violation then r := 'refused'; end;
+  perform pg_temp.s102_t('H24 never more than 30', r, 'refused');
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + current_setting('s102.k')::int)::text, true);
   raise notice 's102_cht_cat_howto: % checks passed', current_setting('s102.k');
 end $t$;
