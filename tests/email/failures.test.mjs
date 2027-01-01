@@ -325,6 +325,27 @@ test("b5: everybody leaves once the draft is made, and it can't be deleted, or t
   }
 });
 
+test("b5: no list of ours is left, and the list of Broadcasts can't be read all day: the run ends that morning, and the next morning everybody gets theirs", async () => {
+  const w = morning(people(4)), patch = (is) => is.startsWith("PATCH /contacts") && w.db.stage() === "emptying"; let first = null;
+  // the first start that empties gets the lists away but no text; from the next one on Resend doesn't answer for Broadcasts
+  w.web = (is) => { if (patch(is)) first ??= w.clock; if (first === null) return; return w.clock < first + MINUTE / 2 ? (patch(is) ? no(500, "") : undefined) : is === "GET /broadcasts" ? no(500, "") : undefined; };
+  let open = 0;
+  for (let i = 0; i < 10 && w.db.stage() !== "done"; i++) { await w.start(); w.at.tick(); w.clock += MINUTE; if (w.db.stage() === "emptying" && w.at.segments.size === 1) open++; }
+  assert.ok(open > 0, "a start ended with the lists gone and the run open");
+  assert.deepEqual([w.db.stage(), texts(w), w.at.segments.size, w.mails().length], ["done", 0, 1, 4]);
+  w.web = null; await w.nextDay(); w.sound("the day after"); assert.deepEqual([w.db.stage(), w.mails().length, w.db.alarms], ["done", 4, []]);
+});
+
+test("b5: everybody leaves once the draft is made, and then the lists can't be read: the draft is deleted all the same", async () => {
+  for (const early of [false, true]) {
+    const w = morning(people(4, () => ({ lang: "en" })), { early }); let n = 0;
+    w.before = (is) => { if (is === "POST /broadcasts" && !n++) for (const p of w.people) w.db.people.get(p.id).on = false; };
+    w.web = (is) => (w.clock < T0 + MINUTE ? (/^DELETE \/broadcasts/.test(is) ? no(500, "") : undefined) : is === "GET /segments" ? no(500, "") : undefined);
+    for (let i = 0; i < 4 && w.db.stage() !== "done"; i++) { await w.start(); w.clock += MINUTE; }
+    assert.ok(n > 0, "a draft was made"); assert.deepEqual([w.at.sends.size, w.at.pressed, w.mails()], [0, [], []]);
+  }
+});
+
 test("b5 row 8: a date as Resend's page shows it is read; a missing one is no date", () => {
   assert.equal(when("2026-10-06 22:59:55.977+00"), Date.UTC(2026, 9, 6, 22, 59, 55, 977)); assert.ok(Number.isNaN(when(undefined)));
 });
