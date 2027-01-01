@@ -414,6 +414,7 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
   these villages can sign up" (the page says why you can't join). Enforced on the server in `jc_event_signup` (body
   only — frozen signature); new refusal code.
 - Sign-up limit for every event kind (today only one-place events have a capacity).
+- **A limit per sign-up option, and a waiting list** (2027-01-01, from Zeeshan's weekly scan): kayak trips have so many places per kind of craft. Claude's recommendation: after launch.
 
 ### Events map: house-number labels when zoomed in  ·  app only  (neighbour request via Zee, 2026-11-19)
 - On an event's map, once zoomed in close (≈ street level), each home pin shows its number ("206") as a small
@@ -1450,6 +1451,8 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
   At most one tip per screen, using the For You card look; hidden when its module is off; each links to its Help
   section; 10–15 tips EN + AR, kept true on every change (like Help pages). If a tip ever uses server data, the
   Privacy Policy says data is used for in-app suggestions.
+- **"Home quick fixes" Info page** (2027-01-01, from Zeeshan's weekly scan)  ·  content only, in the Info tab  ·  **after launch** (Claude's recommendation): a first,
+  small step towards Resolved issues. No gas-reset steps: a page must send people with a gas smell to the gas company.
 - **Resolved issues: "I had this problem, here's how it was fixed"** (Zeeshan 2026-12-22, idea)  ·  new module  ·  DB + app  ·
   **after launch**  ·  needs `/plan-change`. A resident posts an issue they had at home or in the community and how it
   was resolved, with pictures, so neighbours with the same problem find the fix. Open for its `/plan-change`:
