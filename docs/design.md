@@ -102,7 +102,8 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Variants / states | Back present on any page below a module's list |
 | Accessibility | Back has a label from `labelKey`; mirrored in Arabic. Help: `aria-haspopup="dialog"`, opens `dialog.sheet` |
 | Wiring | Called once per page by the shell |
-| Use / Don't | Back left of the logo. Never a "‹ Events" text line |
+| Scrolled (PIN, 2027-01-01) | The top bar scrolls away. One slim row (at most 54px) stays, never two: the tab row, with Back at its start on an inner page; without tabs, `#jcPin` = Back + the page's `h1` on one line. Drawn by `jcPinUpdate` in `assets/nav.js`, nothing to call. It is for touch and mouse: its Back is `aria-hidden` and presses the real one. It steps aside while someone types on a touch screen. Help has its own sticky bar |
+| Use / Don't | Back left of the logo. Never a "‹ Events" text line. Never pin a second row, and never put anything over z-index 1001 but a full-screen map (1100) or a `dialog` |
 
 ### Header lockup (ring · Commons · place)
 | | |
@@ -149,7 +150,7 @@ Cats today: sex (3), life stage (4), ear tip (3), sterilisation (3) → pills ·
 | Status | **Shared** |
 | Native basis | `button` in a `div` |
 | Markup | `jcTabsHtml(prefix, keys, selected, labelOf, name, panelId)`; content wrapper gets `jcTabPanel(prefix, selected, panelId)`; `.subtabs` |
-| Variants / states | `aria-selected="true"` = accent underline. A row too wide scrolls sideways |
+| Variants / states | `aria-selected="true"` = accent underline. A row too wide scrolls sideways: a fade at the edge and a thin bar under it (`.tabscroll`) show there is more. The row stays at the top of a scrolled page (`.pinrow`, see Top bar); a tab chosen from there opens at its top |
 | Accessibility | `role=tablist` (labelled), `role=tab` + `aria-controls`, `role=tabpanel` + `aria-labelledby`. ←/→ (mirrored in Arabic), Home/End; roving tabindex; focus returns to the tab after redraw |
 | Wiring | `jcTabsWire(prefix, keys, pick)` after `innerHTML` |
 | Use / Don't | Sections of one page. **Never a heading inside a tab that repeats its name (D1)**; use `h2.group`. **One sanctioned exception:** the Events page's Sign Up tab is filled (accent) while the household hasn't signed up (`.subtabs button.cta`), and plain once it's in. Testers missed Sign Up as a plain tab (Zee, kept in the Events UI review 2026-11-21); don't flag it or copy it elsewhere |

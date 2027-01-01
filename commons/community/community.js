@@ -241,7 +241,7 @@ function drawChips(){
         items: chipKeys().map(function(k){ return { key: k, text: jcT("cm_show_" + k) }; }), current: [] }) +
       '<button type="button" class="mini" id="cmFiltersBtn" aria-haspopup="dialog">' + esc(jcT("cm_filters")) + '</button></div>';
     jcChipsWire("cmShow", "cmShow_", function(k){ vis[k] = !vis[k]; visChanged(); });
-    on("cmFiltersBtn", openFilters);
+    on("cmFiltersBtn", function(){ el("cmFiltersBtn").focus(); openFilters(); });   /* Safari on a Mac gives a clicked button no focus, so closing had nothing to return to */
   }
   chipKeys().forEach(function(k){ el("cmShow_" + k).setAttribute("aria-pressed", String(vis[k])); });
   el("cmFiltersBtn").textContent = filtersText();

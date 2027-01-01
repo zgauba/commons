@@ -414,6 +414,7 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
   these villages can sign up" (the page says why you can't join). Enforced on the server in `jc_event_signup` (body
   only — frozen signature); new refusal code.
 - Sign-up limit for every event kind (today only one-place events have a capacity).
+- **A limit per sign-up option, and a waiting list** (2027-01-01, from Zeeshan's weekly scan): kayak trips have so many places per kind of craft. Claude's recommendation: after launch.
 
 ### Events map: house-number labels when zoomed in  ·  app only  (neighbour request via Zee, 2026-11-19)
 - On an event's map, once zoomed in close (≈ street level), each home pin shows its number ("206") as a small
@@ -1315,6 +1316,7 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
 - **The "New to …?" cards, checked for every module, at the very end** (Zeeshan 2026-12-31): once the last feature is in, read each card (Events, Bookings, Marketplace, Borrow, Pets, Community Cats, The Community) against the finished module, English and Arabic, and update what it says and the buttons and tabs it names. List and what is known so far: `docs/plans/LAUNCH-legal-help.md`, "New to …? cards".
 - **Make Commons private, before launch** (Zeeshan 2027-01-01: "i would still go private before launch as I do not want live code in public"; first decided 2026-11-26). **When:** after the last feature and the legal and Help update have merged, before any resident is invited. Until then the repo stays public: tests are free there, and the last week of December used about 5 times a private month's free minutes. **No spend** (Zeeshan 2026-12-17): no GitHub Pro, no paid overage.
   - **Minutes after the switch:** 2,000 free a month. Measured 2026-12-25 → 12-31 (269 browser-test runs): WebKit 7,285 minutes, Chromium 4,053, small checks about 1,100 (partly estimated). WebKit moves to the Mac mini, which is free. Chromium stays on GitHub at about 40 minutes per tested push, so a month covers roughly 45 tested pushes, fewer if private runners are slower. Close to the limit → trial Chromium on the laptop (it failed on the mini).
+  - **Timed 2027-01-01** (`eb794d63`, Node 24, 2 workers): 26 minutes, 3,005 passed, 3 failed. All three are how Safari on a Mac moves focus: two tests pressed Tab where a Mac needs Option+Tab, one small app gap (Filters, opened with a mouse, lost its place on closing). Fixed in PIN's PR, 30 of 30 on the mini. Other `jcKeySheet` windows may share the gap (not checked).
   - **Before switch day:** run the full WebKit suite on the mini once more (2 workers; the December trials used a smaller suite) and time it: it takes one job at a time.
   - **Switch day, one sitting, in this order:** (1) a separate non-admin user on the mini, logged in; (2) make the repo private; (3) register the mini as a runner, **never while the repo is public**; (4) set `E2E_WEBKIT_RUNNER`, `E2E_WEBKIT_SHARDS=[1]`, `E2E_WEBKIT_WORKERS=2` (top of `.github/workflows/commons-e2e.yml`); leave the Chromium parts at 4, because merge-check asks for `e2e shard 1` to `4`; (5) give the mini's test copies a GitHub login, they use the public address; (6) run `/gate-probe`, one PR that should pass and one that should fail; (7) confirm Cloudflare still deploys `main`. Measure the first real week.
   - **Two GitHub safety nets go away on a private Free repo. What covers them:**
@@ -1428,6 +1430,10 @@ From `docs/qa/SYNTHESIS-2026-11-03.md` T6, plus items found since:
     data"): "(sample)" listings, loans, Info pages, the sample event and booking, the stray report, PV2 pet fields.
 - **Every module** switched on for Jubail (Zeeshan 2026-12-26; was Events only); invites go out.
 
+### PIN — Back and the tabs stay at the top  ·  app only  ·  Zeeshan 2027-01-01 ("Let's build it")
+`docs/plans/PIN-contract.md`. One slim row stays on a scrolled page: the tabs (with Back on inner pages), or Back and the title. The small logo bar he first
+asked about wasn't built: same room, less use. Jubail's Info pages were loaded the same day (5 of the brief's 7; text kept outside this repo).
+
 ## After launch
 
 **Tagged "after launch" on 2026-12-09** (described where they sit above): News on the Commons home · Events
@@ -1445,6 +1451,8 @@ village-only events + sign-up limits (unless Haq al Laila needs it) · Events or
   At most one tip per screen, using the For You card look; hidden when its module is off; each links to its Help
   section; 10–15 tips EN + AR, kept true on every change (like Help pages). If a tip ever uses server data, the
   Privacy Policy says data is used for in-app suggestions.
+- **"Home quick fixes" Info page** (2027-01-01, from Zeeshan's weekly scan)  ·  content only, in the Info tab  ·  **after launch** (Claude's recommendation): a first,
+  small step towards Resolved issues. No gas-reset steps: a page must send people with a gas smell to the gas company.
 - **Resolved issues: "I had this problem, here's how it was fixed"** (Zeeshan 2026-12-22, idea)  ·  new module  ·  DB + app  ·
   **after launch**  ·  needs `/plan-change`. A resident posts an issue they had at home or in the community and how it
   was resolved, with pictures, so neighbours with the same problem find the fix. Open for its `/plan-change`:

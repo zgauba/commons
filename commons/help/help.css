@@ -44,3 +44,4 @@ body[data-help] .legal .legh2:first-of-type{border-top:0; padding-top:0; margin-
    apart from the group above and close to their own list */
 #helpTopics h2.group, #helpFound h2.group{font-size:14px; color:var(--jc-ink); margin:28px 0 10px}
 #helpTopics h2.group:first-child, #helpFound h2.group:first-child{margin-top:8px}
+.pinrow{position:static}   /* Help's own bar already stays at the top (PIN) */
