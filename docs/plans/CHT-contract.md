@@ -22,6 +22,12 @@ Today: the six pages are live in `jubail` (added 2027-01-01), each with the pill
 | 7 | Rehearsal passes, its undo too. Live after the apply equals the copy | `rehearse.sh`, `compare_live.sh`, live query → **10123 checks, `REHEARSAL PASS`; undo then the earlier suite, `REHEARSAL PASS`; live = copy after the apply: 2526 items, 0 unexplained** | Pass |
 | 8 | Reviews: 0 critical, 0 high. Help: none, Help doesn't name this pill | `docs/qa/cht-review-2027-01-01.md` → **`docs/qa/cht-review-2027-01-01.md`: database, security and code review, 0 critical, 0 high** | Pass |
 
+Re-agreed 2027-01-01 (self): reworded before any code, written down here only after the evaluator asked for it; after the intent check said FIX on the first version (`ca5833b5`) and PASS on this one (`c5b83f6d`): #4, #6, #6a, #6b, #7.
+- #4: its last clause (a changed page stays as the coordinators left it, and keeps its pill) moved to the new #5, which asks for more. `s102` H21 still covers it.
+- #6 (was #5): the texts are no longer in a function, so the clause is about the table that holds them.
+- #6a, #6b (were #6): the texts moved out of this public repository, as Zeeshan had been told; the comparison with live stayed.
+- #7: "`jubail` still has six pages, each marked" moved to #6b.
+
 ## How
 - `jc_cat_protocols.howto boolean not null default false`. The programme's answer (`jc_cat_protocol_json`) carries it; a resident's doesn't.
 - `jc_cat_howto_defaults`, a table no client can reach, holds the default pages; the migration leaves it empty. A trigger on `jc_communities` copies them (rows 3, 4). With nothing in it, nothing is added and Cats still switches on.
