@@ -1,8 +1,9 @@
 # NTK: how many notifications were sent and opened: contract
-Status: proposed
-Plan: /plan-change in a planning session, 2026-12-30. Planning only: nothing built, rehearsed or sent. Zeeshan answered both questions on 2026-12-30 (section 11). **He has not said to build it.**
-**Before any build** (it waits until DIG-b3 and DIG-b4 are live), redo against `main` as it is then: the collision list (section 7), the size (section 8) and the intent check, which has not run yet.
-Marks: **[V]** read on 2026-12-30 in the linked page or in this repo · **[I]** inference · **[?]** I cannot confirm this.
+Status: ready to build, once the intent check says PASS
+Plan: /plan-change in a planning session, 2026-12-30. Nothing built, rehearsed or sent. Zeeshan answered both questions on 2026-12-30 (section 11).
+**2027-01-01: Zeeshan said to build it, before launch:** "Yes to all three questions", one of which was "Build notification totals before launch? I recommend yes, so its privacy line goes into the single legal update."
+**2027-01-01: checked again against `main` at `20444e77`** (after DIG-b3 to b5 part 1, DIG-c1 to c3, MCO and the Organizer Tools redesign): line references, function bodies, collisions (section 7), size and slices (section 8). No "Done when" row was changed; additions are in section 5a. **Still to do before any code: the intent check**, in the session that holds his words.
+Marks: **[V]** read on 2026-12-30 in the linked page or in this repo; everything about this repo was read again on 2027-01-01 · **[I]** inference · **[?]** I cannot confirm this.
 
 ## 0. The conclusion first
 **Build a smaller version than the roadmap describes: totals of sent and opened, per kind, for the owner only. Leave "shown" out.**
@@ -17,10 +18,11 @@ Marks: **[V]** read on 2026-12-30 in the linked page or in this repo · **[I]** 
 | Words | Where |
 |---|---|
 | "yes add the tracking to the roadmap" (2026-12-27) | `docs/plans/ROADMAP.md:64` |
-| About the two missing tests: "don't worry about why the two notifications never appeared" (2026-12-29) | `docs/plans/ROADMAP.md:70` |
+| About the two missing tests: "don't worry about why the two notifications never appeared" (2026-12-29) | `docs/plans/ROADMAP.md:66` |
+| "Yes to all three questions" (2027-01-01), one being "Build notification totals before launch? I recommend yes, so its privacy line goes into the single legal update." | His answer in the coordinating session, 2027-01-01 |
 | "PII only when necessary" and app copy that makes "no privacy promises" (the rule, 2026-12-16) | `CLAUDE.md:28` |
 
-The rest of the roadmap entry (queued → sent → shown → opened, a recent list in App Health, never a name or a home; lines 64 to 68) is Claude's proposal that he said yes to. This plan departs from it in three ways: totals instead of a list and no "shown" (both his decisions, section 11), and Platform Metrics instead of App Health (Decided, section 9).
+The rest of the roadmap entry (queued → sent → shown → opened, a recent list in App Health, never a name or a home; now only in the history of `ROADMAP.md`, replaced by the 2026-12-30 text at line 64) is Claude's proposal that he said yes to. This plan departs from it in three ways: totals instead of a list and no "shown" (both his decisions, section 11), and Platform Metrics instead of App Health (Decided, section 9).
 
 ## 2. What is recorded, and who sees it
 **Question answered:** of the notifications sent in the last 7 and 28 days, how many were opened, by kind and community?
@@ -38,7 +40,7 @@ No record per person is needed. With small numbers the owner could still guess (
 
 | Word | Meaning |
 |---|---|
-| Sent | Apple, Google, Mozilla or Microsoft accepted it for at least one of the person's devices. Counted per person, not per device. Several waiting notifications that go out as one count once, as "Several at once" |
+| Sent | Apple, Google, Mozilla or Microsoft accepted it for at least one of the person's devices. Counted per person, not per device. Several waiting notifications that go out as one count once, as "Several at once". The owner's digest alarm always goes out on its own (`apart`, `push.ts:314`), so it counts on its own, also when it left in the same minute |
 | Opened | Someone tapped it and Commons loaded, signed in, within 7 days. The first tap counts, on any of their devices |
 | Not opened | Ignored, swiped away, read without a tap, never shown, or the report was lost. **We can't tell which** |
 
@@ -47,7 +49,7 @@ So "opened" is a minimum. The screen says so in one line.
 ## 3. Why "shown" is left out
 | Fact | Source |
 |---|---|
-| Our iPhone notifications use Apple's own format without `mutable`. iPhone then shows them itself and the background program (`sw.js`) isn't asked | [V] `push.ts` `declarative()`; [Apple, WWDC25](https://developer.apple.com/videos/play/wwdc2025/235/): if `mutable` "is missing, or false, the browser displays the notification automatically"; [Push API](https://www.w3.org/TR/push-api/): default false |
+| Our iPhone notifications use Apple's own format without `mutable`. iPhone then shows them itself and the background program (`sw.js`) isn't asked | [V] `push.ts:302` `declarative()`; [Apple, WWDC25](https://developer.apple.com/videos/play/wwdc2025/235/): if `mutable` "is missing, or false, the browser displays the notification automatically"; [Push API](https://www.w3.org/TR/push-api/): default false |
 | WebKit's first article reads differently: with a worker installed, "a push event is dispatched to it like before" | [V] [WebKit](https://webkit.org/blog/16535/meet-declarative-web-push/). The two newer sources above win; which one a given iOS version follows: [?] |
 | `mutable: true` would wake `sw.js`, but the message then comes without the data `sw.js` reads | [V] Push API: the event carries the notification "and no data" |
 | `sw.js` answers a push without data by showing "Commons", with no text and no link, **in place of the real one** | [V] `commons/sw.js` `jcPushView`; replacing is Apple's rule [V]. That a real iPhone does this with our worker: [I] |
@@ -81,7 +83,7 @@ So "opened" is a minimum. The screen says so in one line.
 **Why the mark is a query and not a `#`:** opening the page you are already on with only a `#` added doesn't reload it ([V] [HTML standard](https://html.spec.whatwg.org/multipage/browsing-the-web.html)), so a pet's page could keep saying "missing" after "has been found" (NTAP2 row 7).
 
 ## 5. Done when
-(a) = database part, (b) = app and sender part.
+(a) = database part (slice a), (b) = app and sender part (slices b and c: rows 1 to 3 need the sender, rows 9 to 14 the app).
 
 | # | Check | Proof | Pass/Fail |
 |---|---|---|---|
@@ -106,6 +108,19 @@ So "opened" is a minimum. The screen says so in one line.
 
 **No new phone check.** Opening a notification's link with a query in it on an iPhone is already proven (`NTAP2-contract.md` rows 1 and 5, 2026-12-27). This plan only makes that query longer. If "shown" were ever added on iPhone, a phone check would be needed first: whether the right notification still appears, with the old and the new background program.
 
+## 5a. Added 2027-01-01, on top of the rows above
+No row is weaker. These are extra cases, each in a proof the row already names.
+
+| Row | Extra case | Why |
+|---|---|---|
+| 2, 6 | One person with two kinds **and** a digest alarm in the same run: two notifications, two marks (`updates`, `digest_alarm`), and the night's count gives 1 and 1 | New since DIG-b3: `jc_push_done` gives both the same `sent_at`. Grouping by person and time alone would count one message of three |
+| 12 | `test`, `digest_alarm` and several at once have names, EN and AR; a kind the page doesn't know shows its code, never "undefined" | They have no `wp_kind_*` name |
+| 13 | The "None opened" line shows without opening anything | The long parts of the page are folded since RB3-i; a warning inside a closed fold isn't visible |
+| 8 | Signed-in callable functions go from 219 to 221 | Today's list in `00_grants.test.sql` holds 219 [V] |
+| 15 | `tests/email` passes too | `digest.test.mjs` imports `buildPayload` from `push.ts` |
+
+**Known limit: two communities on one phone (MCO; super admin only).** A notification's link names no community, so a tap opens the community used last (`MCO-contract.md`, "Decided (Claude)": "A notification's link names no community"). Row 3 counts the opening in the caller's community, so for Zeeshan alone a Jubail notification can be counted as opened in e2e. Accepted: nobody else can have two sign-ins, and a fix would mean putting the community in the mark or changing `jc_push_claim`. It ends by itself if links ever name their community.
+
 ## 6. Prior art
 | Building block | Existing version | Decision |
 |---|---|---|
@@ -114,44 +129,62 @@ So "opened" is a minimum. The screen says so in one line.
 | Owner-only numbers and screen | `jc_platform_metrics`, `commons/admin/metrics/` | EXTEND the screen; a separate function, so the live one isn't replaced |
 | Nightly clean-up with logged errors | `jc_push_retention` | EXTEND |
 | Key in Vault, read by the sender | `jc_push_vapid`, `jc_private.push_vapid_private` | EXTEND: one more field; no extra call |
-| Names of the kinds | `wp_kind_*` in `strings/wp.js` | REUSE |
+| Names of the kinds | `wp_kind_*` in `strings/wp.js`: 27 of the 29 kinds | REUSE; `test`, `digest_alarm` and "Several at once" get names in `strings/met.js` |
 | Leaving for a tapped page | `leave()` in `update.js` | EXTEND: replace instead of add when the page is the same apart from the mark |
 | A signed, single-use mark | None (searched `hmac`, `sign`, `nonce` in migrations and functions; the cron nonces are stored before use) | NEW |
 
 | Changed screen | Must look like | |
 |---|---|---|
-| Platform Metrics → Notifications | The Modules part of the same page (`metrics.js` `modules`) | MATCH |
+| Platform Metrics → Notifications | The Modules part of the same page (`metrics.js:129` `modules`, folded with `fold`, `:29`) | MATCH. The "None opened" lines stand above the fold |
 
 ## 7. What changes, and what it could break
 Cross-layer; tier 3 (data and PII): rehearsal, suite twice, database, security and code reviews.
 
 | Layer | Change | Could break |
 |---|---|---|
-| Database | One migration: two tables; key created inside the database with `gen_random_bytes`, so it is never in the repo; `jc_push_opened(text)`, `jc_push_numbers()`; new bodies for `jc_push_vapid` and `jc_push_retention`, same arguments | Clean-up (row 6), sending without a key (row 1) |
-| Sender | `push.ts`: mark added after `buildPayload`, which stays as it is, because the digest's tests compare addresses with it | Every link (rows 1, 2) |
-| App | `api.js`, `update.js`, `admin/metrics/metrics.js`, `strings/met.js` | Start page, sign-in return, Back (rows 9 to 11) |
+| Database | One migration, `20270105100000_ntk_push_totals.sql`: two tables; key created inside the database with `gen_random_bytes` and `vault.create_secret`, so it is never in the repo; `jc_private.push_open_key()` (public functions may not name `vault.`, `00_grants` G17); `jc_push_opened(text)`, `jc_push_numbers()`; new bodies for `jc_push_vapid` and `jc_push_retention`, same arguments. **Start from** `20261216120000_wpc_push_send.sql` lines 108 and 324: still the only definition of each [V] | Clean-up (row 6), sending without a key (row 1) |
+| Sender | `push.ts`: one mark per person and message, made in `handle` after `apart`; `wirePayload` (`:308`, called at `:456`) adds it after `buildPayload` (`:241`), which stays as it is, because the digest's tests compare addresses with it | Every link (rows 1, 2) |
+| App | `api.js` (before line 118; line 689; after `jcActiveMark`, line 858), `update.js` (`leave`, line 79), `admin/metrics/metrics.js`, `strings/met.js` | Start page, sign-in return, Back (rows 9 to 11) |
 | Not touched | `sw.js`, `push.js`, page heads and `_headers` (same Supabase address), jobs, `jc_health`, `jc_admin_report`, `jc_push_claim`, `jc_push_done`. Checked by reading each; nothing live was queried | |
 
-Manifest: `docs/architecture.md` LAST VERIFIED 2026-12-29, fresh. Re-read the two live function bodies just before the apply.
+Manifest: `docs/architecture.md` LAST VERIFIED 2026-12-31, fresh. Live was not queried for this update: re-read the two live function bodies, and the live sender (version 10 by the manifest), just before the apply and the deploy.
+- `jc_push_claim` has a newer body than when this was written (`20261231100000_digb3_codes_alarms.sql:493`). NTK still doesn't touch it.
+- The nightly count gets its own error block inside `jc_push_retention`: the one there now undoes everything in the run when something fails (row 6). A failed count is logged under `push_purge`, which also turns `jc_health` red: wanted.
+- Every `update` and `delete` carries a `where` (`s100` N08).
+- First migration here that creates a Vault secret. The copy's Vault is a stand-in, so after the live apply check that the name exists, never its value.
+- Backups hold no Vault keys. After a restore tracking is off until the key is made again; slice a adds that line to `docs/rehearsals.md`.
 
-**Collisions with the digest**
+**Collisions, as of 2027-01-01**
 
-| Slice | Same files as NTK | Rule |
+| Work | Shares with NTK | Rule |
 |---|---|---|
-| **DIG-b3** (codes, telling the owner) | `supabase/commons/functions/jc-push-send/push.ts` (a new kind with its text and link), `tests/push/push.test.mjs`, `tests/sql/00_grants.test.sql`. It adds a row to `jc_push_kinds` and probably a new `jc_push_claim` body; NTK changes neither | **Real collision.** The sender deploys as a whole: deploying NTK from a branch without b3 would remove b3's texts from live. Build after b3 is merged and live |
-| **DIG-b4** (`jc-email-send`) | No shared program file: it has its own function. Shared: `00_grants.test.sql`, `docs/architecture.md`, `LAUNCH-legal-help.md`, the order of live migrations, possibly Vault names | Weaker. Wait anyway: one live migration at a time |
-
-Also: a rebrand slice of Organizer Tools would meet NTK in `metrics.js`. One after the other.
+| DIG-b3, b4, b5 part 1, c1 to c3, MCO, Organizer Tools redesign | All merged, in `main` | Gone. The reason to wait is met |
+| `fix/dig-b5-sender-links`, about to merge | `ROADMAP.md` only, other lines than NTK's. Its program change is in `jc-email-send` | None |
+| `feat/ril-road-incident-rows` (zgauba/commons#301): `cats/maplayers.js`, `cats.spec.js` | `ROADMAP.md` only, other lines | None |
+| DIG-b5 part 2 and DIG-d (first real digest, trial), later | No file today. A fix to the alarm's words would be in `push.ts` | Not two sender changes at once. Don't deploy NTK-c on the morning of the first real digest |
+| Anything new that edits `api.js`, `update.js` or `admin/metrics/` | NTK-b | One after the other |
+| Any other migration | Order of live applies, `00_grants.test.sql`, `MIN_CHECKS` | One live migration at a time; take the next free version and slice number if one lands first |
 
 ## 8. Slices, size, cost, undo
-| Slice | Holds | Size, estimated |
-|---|---|---|
-| **NTK-a** Database | Migration, undo, new SQL slice, `00_grants` | About 150 lines of SQL plus about 250 of tests. Live but idle: nothing makes marks yet |
-| **NTK-b** App, then sender | App merged and served first, then the sender deployed | About 130 lines plus about 200 of tests |
+| Slice | Holds | Files | Size, estimated |
+|---|---|---|---|
+| **NTK-a** Database | Migration `20270105100000`, its undo, tests | `supabase/commons/migrations/20270105100000_ntk_push_totals.sql`, `tests/sql/rollback/20270105100000_ntk_push_totals.down.sql`, `tests/sql/s101_ntk_push_totals.test.sql`, `00_grants.test.sql`, `MIN_CHECKS` in `tests/sql/copy/run.sh` (10088 now), `docs/rehearsals.md` | About 160 lines of SQL, 40 of undo, 250 of tests. Live but idle: nothing makes marks yet |
+| **NTK-b** App | Takes the mark out and reports it; the Notifications part of Platform Metrics | `api.js`, `update.js`, `admin/metrics/metrics.js`, `strings/met.js`; `metrics.spec.js`, `push.spec.js`, `shell.spec.js`, `update.spec.js`, `metrics-backend.js`, `push-backend.js` | About 120 lines, 190 of tests |
+| **NTK-c** Sender | The mark | `jc-push-send/push.ts`, `tests/push/push.test.mjs` | About 35 lines, 90 of tests |
 
-Over the 200-line guide only because of tests. Migration version and slice number: the first free ones when the build starts; other lanes are taking numbers now.
+NTK-b was one slice, "app, then sender"; it is now two, because the app must be served before the sender is deployed, and `main` should never hold a sender that isn't live.
 
-**Cost: $0.** Reports go to the database's own address, not to an Edge Function, so function calls don't rise at all (500,000 a month free, [V] [pricing](https://supabase.com/docs/guides/functions/pricing)). API requests are unlimited on the free plan ([V] [pricing](https://supabase.com/pricing)). Even 1,000 residents opening 5 a day is 150,000 tiny requests a month; at about 1 KB each [I], 0.15 GB of the free 5 GB.
+**Built at the same time:** a, b and c share no file, so each can have its own worktree. What they must agree on is fixed here:
+- **Mark:** `<YYYYMMDD, UTC>-<kind>-<32 hex>-<64 hex>`, at most 124 characters with today's kinds. Kind is the queue's own name, or `updates` for several at once. The last part is HMAC-SHA-256, in lower-case hex, of everything before the last `-`; its key is the Vault text as it stands, read as UTF-8.
+- **Fixed example for row 3:** key `ntk-example-key`, mark `20270105-pet_missing-000102030405060708090a0b0c0d0e0f-11171f745be3999a990fd508e1d0b6041f71816c0858b7125874260e65444dde`.
+- **Key:** Vault name `jc_push_open_key`; `jc_push_vapid()` returns it as `open_key`, null when missing.
+- **`jc_push_opened(p_mark text)`** returns nothing. **`jc_push_numbers()`** returns `{"to": "YYYY-MM-DD", "communities": [{"id", "kinds": [{"kind", "sent_7", "opened_7", "sent_28", "opened_28"}]}]}`.
+
+**Going live, one at a time:** a (rehearse, reviews, compare, apply) → b (merge; commons.ae serves it) → c (merge, then deploy and read back). Each step is harmless without the next: today's sender ignores the extra field, and the app finds no marks. Documents (`ROADMAP.md`, `architecture.md`, `LAUNCH-legal-help.md`) are changed at close-out only, by whoever merges.
+
+Migration version and slice number are the first free ones on 2027-01-01, checked on every branch here: the newest migration is `20270104100000`, the newest slice `s100`.
+
+**Cost: $0.** Reports go to the database's own address, not to an Edge Function, so function calls don't rise at all (500,000 a month free, [V] [pricing](https://supabase.com/docs/guides/functions/pricing)). API requests are unlimited on the free plan ([V] [pricing](https://supabase.com/pricing)). Even 1,000 residents opening 5 a day is 150,000 tiny requests a month; at about 1 KB each [I], 0.15 GB of the free 5 GB. Both pages read again 2027-01-01: unchanged.
 
 **Undo:** (1) at once: delete the Vault key; links go back to today's. (2) Sender: deploy the previous version. (3) App: `git revert`. (4) Database: the undo file, last. Marks already on phones keep opening the right page throughout.
 
@@ -166,6 +199,8 @@ Over the 200-line guide only because of tests. Migration version and slice numbe
 - Decided (Claude): 90 days, the digest's figure; 28 days is the longest period shown.
 - Decided (Claude): 20 sent before "none opened" is flagged: with fewer, none opened can be chance. No alarm to a phone; it is a line on the page.
 - Decided (Claude): iPhone and Android aren't separated: knowing which phone opened would add data about people. Limit: if only iPhones stopped, Android opens could hide it.
+- Decided (Claude), 2027-01-01: the Notifications part is folded like its neighbours, with the "None opened" lines above it: a warning nobody sees is no warning.
+- Decided (Claude), 2027-01-01: random part and signature in hex, not base64: base64url may contain `-`, which separates the parts.
 - Decided (Claude): Privacy Policy and Help lines are listed in `NTK-shared-changes.md`, not edited. The policy text must be live before residents join; until then only testers are counted.
 
 ## 10. Premortem
@@ -188,9 +223,11 @@ Over the 200-line guide only because of tests. Migration version and slice numbe
 | "Notification tracking: totals only, for you as owner?" with the example "Parcels, last 7 days: 9 sent, 6 opened", against the roadmap's list of single notifications, such as "Parcel, 17:04, opened", "which in a small community can point to one person" | "Totals only (Recommended)" | No list of single notifications. Totals per kind, owner only |
 | "Notification tracking: leave out "was it shown", and count only sent and opened?" He was told that asking iPhones could replace a real notification with an empty "Commons" on some phones, and: "The catch: tracking then can't explain a notification that never appeared, which is what started this idea." | "Leave it out (Recommended)" | Sent and opened only. The limit in section 0 is known and accepted |
 
-No open questions. These answers settle what it would be, not that it gets built.
+No open questions. These answers settled what it would be; his "Yes to all three questions" of 2027-01-01 (section 1) settles that it gets built, before launch.
 
 ## 12. Not verified
+- The outside sources in sections 3 and 4 were not read again on 2027-01-01: "shown" stays out by his decision, and opening a link with a query is proven on his iPhone. Only the prices were.
+- Live itself: on 2027-01-01 only this repo was read.
 - Apple's own developer page on web push returned only its title, so it isn't used as a source.
 - Which iOS versions wake the background program for our current format (section 3).
 - Whether Apple or Google offer delivery receipts.
