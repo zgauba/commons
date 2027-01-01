@@ -27,6 +27,8 @@ Change: the launch texts (`docs/plans/LGH-contract.md`): Privacy Policy 1.2, Ter
 
 Second round at `16930778`: APPROVE, 0 critical, 0 high, 0 medium, 0 low, nothing open. Third, the one-line change at `f0fcee1f`: APPROVE, nothing open.
 
+Fourth, the evaluator's points at `60a8868b`: APPROVE, nothing open. Deferred, older than this change: `pt_out_none` in Pets says only the household sees "out on its own" reports; the Pets admins do too, as `pt_out_privacy` and Help say. One line in each language, for the next small Pets change.
+
 ## Help, item by item
 Line numbers: the English text in `commons/help/`. Arabic is in the same file, same section.
 
@@ -100,6 +102,7 @@ Left as they are: a household's own limit on digest codes (5 a day) on top of th
 | GitHub at `16930778` | Chromium 4 of 4 groups, Safari 5 of 6: The Community's one-line description on the main Help page took two lines in Safari. Shortened: "Homes, places and the Info pages." |
 | `hlp-help`, `hlp-links` after that, Chromium and WebKit | 189 passed |
 | GitHub at `f0fcee1f` | `e2e` 4 of 4 and `e2e-webkit` 6 of 6 groups green, every other check green |
+| GitHub at `60a8868b` | `e2e` 4 of 4 and `e2e-webkit` 6 of 6 groups green, every other check green |
 | Live apply of `20270109100000`, 2027-01-01 | `compare_live.sh` PASS before and after (2578 the same, 0 unexplained); both rows read back, published 2027-01-04, one history row. No advisor run: the migration adds two rows and changes no object |
 
 ## Plan conformance
