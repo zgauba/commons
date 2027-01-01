@@ -35,3 +35,9 @@ Evaluator round 1 (interim): 17 PASS, 1 FAIL, 1 HUMAN, 1 CI-LATER, 2 DEFERRED, N
 | 14 | At 320 px a name broke inside a word; the cards differed a little from Modules; the table is Zeeshan's to accept | **Fixed**: each name has its own line with its numbers under it, in the same cards as Modules. New check in the 320 px test; it failed on a planted break, EN and AR. `metrics`, `strings-parity` and pictures: 90 passed, both browsers. The table itself: Zeeshan asked for it, his to accept |
 
 Fourth review, head `e39da822`: approve, 0 critical, 0 high, 0 medium, 4 low. **Fixed**: the word-break check reads every name, not only the first; a style that never applied is gone; "pending" in contract row 15 and a stale word in `design.md`. **Accepted**: some screen readers may not repeat the kind's name with each number (`scope="rowgroup"`); read in order it is right, and only the platform owner opens this page.
+Confirmed at `5fa1f09b`: fixed, nothing new. No final evaluator round: what is left is row 14, Zeeshan's to accept, and GitHub's own runs.
+
+## Merge evidence
+TIER: 3
+EVALUATOR: NOT READY head=ce8fb5bf1b82742d15f2e8884761ca3b60fa83e5 contract=7196aaeb
+CODE-REVIEW: critical=0 high=0 head=5fa1f09b8c572e4f294bfb3c133d21cb73f1bd23
