@@ -120,6 +120,8 @@ A backup brings back readers who have turned the digest off since, and nobody ca
 
 The SQL of steps 3 and 5 is run on the copy with every rehearsal (`s93`, K120 to K124), word for word.
 
+**After a restore, notification totals are off** until their key is made again: a backup holds no Vault keys. Notifications go out as always, their links just carry no mark, and nothing counts as opened. As `postgres`; it answers with an id, never the key: `select vault.create_secret(encode(extensions.gen_random_bytes(32), 'hex'), 'jc_push_open_key');`
+
 **After a change of the server key** (`service_role`), or of Resend's key: `select jc_private.digest_check_now();`. The full list is then compared within a minute, not the next day.
 
 ## When something fails
