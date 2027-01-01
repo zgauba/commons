@@ -16,3 +16,11 @@ Found while building, already so before this change: signed out, a tap on a Mark
 ## After the review: the report as tables (Zeeshan 2027-01-01)
 Asked: "Make sure the notification report is easy to read -- headings, bullets, bold etc..." and "Tables even". Each community is a heading with a table; the explanation is two bullets; the words of the two numbers moved to column headings. New test: at 320 px, with four-digit numbers, each number and heading stays on one line and nothing scrolls sideways (EN, AR). It failed on the first design, which broke numbers in two. `metrics` and `strings-parity` with the pictures: 90 passed, both browsers. Pictures taken again and looked at.
 Second review, head `ec302d27`: approve, 0 critical, 0 high. One new Low: the group headings named no column group; **fixed** (`colgroup`).
+
+## The hosting companies' request logs (contract row 19), read 2027-01-01
+| Company | What its own pages say | Source |
+|---|---|---|
+| Supabase | API and database logs: Free 1 day, Pro 7, Team 28, Enterprise 90. A logged request can hold path, IP address, country, browser; request bodies of Edge Functions are not logged | supabase.com/pricing; docs: log-field-reference, functions/logging |
+| Cloudflare | Sampled request records: at least 31 days on every plan | developers.cloudflare.com/analytics/graphql-api/limits |
+
+**Not confirmed:** whether Cloudflare's records hold the visitor's IP address and the end of the tapped address. P5 says so, and promises nothing about it.
