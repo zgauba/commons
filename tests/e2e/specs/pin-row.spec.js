@@ -113,8 +113,8 @@ for (const lang of ["en", "ar"]) {
       await tabs.evaluate((n) => { n.scrollLeft = 0; });
       const gap = async () => { const t = await box(thumb), b = await box(bar); return lang === "ar" ? b.right - t.right : t.left - b.left; };
       await expect.poll(gap).toBeLessThan(1);
-      const part = await tabs.evaluate((n) => n.clientWidth / n.scrollWidth), t = await box(thumb), b = await box(bar);
-      expect(Math.abs((t.right - t.left) / (b.right - b.left) - part)).toBeLessThan(0.02);
+      const off = async () => { const part = await tabs.evaluate((n) => n.clientWidth / n.scrollWidth), t = await box(thumb), b = await box(bar); return Math.abs((t.right - t.left) / (b.right - b.left) - part); };
+      await expect.poll(off).toBeLessThan(0.02);      // the bar is redrawn a frame after the tabs widen
       await tabs.evaluate((n, s) => { n.scrollLeft = s * 9999; }, s);
       await expect.poll(async () => { const t = await box(thumb), b = await box(bar); return Math.abs(lang === "ar" ? t.left - b.left : b.right - t.right); }).toBeLessThan(2);
     });
