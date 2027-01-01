@@ -784,8 +784,7 @@ const LEADS = {
     await expect(page.locator(signedIn ? "#bkMineBox" : "#bkCourts")).toBeVisible(); }],
   "a pet": [[], "pets/?pet=" + petId(2), async (page) => {
     await expect(page.locator("#view")).toContainText("Luna"); await expect(page.locator("#view")).not.toContainText("Ginger"); }],
-  "a listing": [[], "marketplace/?listing=" + mkId(1), async (page, { signedIn }) => {     // signed out first: the Commons home, with or without a mark (jcSafeNext)
-    if (signedIn) await expect(page.locator("#view h1")).toContainText("Oak table"); else await expect(page.locator("#hub")).toBeVisible(); }],
+  "a listing": [[], "marketplace/?listing=" + mkId(1), (page) => expect(page.locator("#view h1")).toContainText("Oak table")],
   "someone joined your home": [[], "home/?tab=household", async (page) => {
     await expect(page.locator("#mh-household")).toHaveAttribute("aria-selected", "true"); await expect(page.locator("#view")).toContainText("Household"); }],
   "a new cat report, a volunteer": [["cats_vol"], "cats/?tab=reports", (page) => expect(page.locator("#caTab_reports")).toHaveAttribute("aria-selected", "true")],
