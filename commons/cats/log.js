@@ -158,6 +158,7 @@ function logWrite(name, args, okKey, btn, after){                 /* after: run 
       logs[k].items = logs[k].items.map(function(x){ return x.id === it.id && x.kind === it.kind ? it : x; });
       /* CTG: marked or taken back, it leaves the list it no longer belongs to */
       if (k === "all:problem" || k === "all:solved") logs[k].items = logs[k].items.filter(function(x){ return (x.solved === true) === (k === "all:solved"); });
+      if ((k === "all:problem" || k === "all:solved") && !logs[k].items.length && logs[k].more) delete logs[k];      /* older ones are left: read them, never "No problems" */
       logPaint(k);
     });
     if (name === "jc_cat_log_hide") mapReset();                 /* IM-1: a hidden sighting leaves the map */

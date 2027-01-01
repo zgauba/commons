@@ -1845,7 +1845,7 @@ for (const lang of ["en", "ar"]) {
     await expect(list.locator(".caLog")).toHaveCount(2);
   });
 
-  test(`CTG rows 6 and 8: the cat's page shows the team note and the TNVR history to the cat team, never to residents (${lang})`, async ({ page }) => {
+  test(`CTG rows 6 and 8: the cat's page shows the team note and the TNVR history to a volunteer (${lang})`, async ({ page }) => {
     const T = { en: ["Team note", "TNVR history", ["Returned", "At the clinic", "Booked", "Needs TNVR"]], ar: ["ملاحظة الفريق", "سجل الإمساك والتعقيم والإعادة", ["أُعيدت", "في العيادة", "محجوزة", "تحتاج إلى ذلك"]] }[lang];
     await inLang(page);
     const extra = { team_note: "Hides under the ramp.\nBring the blue carrier.", merged_notes: [{ code: "C-003", note: "Limps a little" }],
@@ -1933,7 +1933,25 @@ for (const lang of ["en", "ar"]) {
   });
 }
 
-test("CTG row 4: a volunteer sees the mark, not the button; residents' cat pages have no team texts", async ({ page }) => {
+test("CTG row 4: every loaded problem solved and older ones left: the next ones come, not 'No problems to solve.'", async ({ page }) => {
+  const sink = { activity: [] }, rpc = logBackend(["cats"], sink);
+  let solved = false;
+  const entry = (id, x) => Object.assign({}, ITEMS[0], { id, can_solve: true, solved: false }, x);
+  rpc.jc_cat_activity = (a) => ok(a.p_kind !== "problem" ? { items: [], more: false, can_edit: true }
+    : { items: [solved ? entry(V2, { problem: "Ants in the food" }) : entry(V1)], more: !solved, can_edit: true });
+  rpc.jc_cat_problem_solve = (a) => { solved = true; return ok({ visit: entry(a.p_visit, { solved: true, solved_on: "2027-01-01", solved_by: "Cora" }) }); };
+  await stubBackend(page, { rpc });
+  await signIn(page);
+  await page.goto("cats/");
+  await page.locator("#caTab_log").click();
+  await page.locator("#caLk_problem").click();
+  await expect(page.locator("#caLogList [data-lmore]")).toBeVisible();
+  await page.locator(`.caLog[data-log="${V1}"] [data-lsolve]`).click();
+  await expect(page.locator("#caLogList .caProblem")).toContainText("Ants in the food");
+  await expect(page.locator("#caLogList [data-lognone]")).toHaveCount(0);
+});
+
+test("CTG row 4: a volunteer sees the mark, not the button; without the solver's account, no name", async ({ page }) => {
   const sink = { activity: [] }, rpc = logBackend(["cats_vol"], sink);
   rpc.jc_cat_activity = () => ok({ items: [Object.assign({}, ITEMS[0], { solved: true, solved_on: "2027-01-01", solved_by: null, can_solve: false })], more: false, can_edit: false });
   await stubBackend(page, { rpc });

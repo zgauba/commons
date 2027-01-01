@@ -568,7 +568,7 @@ function teamNoteHtml(c){
   var own = typeof c.team_note === "string" ? c.team_note : "", more = Array.isArray(c.merged_notes) ? c.merged_notes.filter(hObj) : [];
   if (!own && !more.length) return "";
   return '<h2 class="group">' + esc(jcT("ca_team_note")) + '</h2><div class="jcstack" id="caTeam">' + (own ? '<p class="desc" dir="auto">' + esc(own) + '</p>' : '') +
-    more.map(function(m){ return '<div><div class="meta">' + esc(m.code) + '</div><p class="desc" dir="auto">' + esc(m.note) + '</p></div>'; }).join("") + '</div>';
+    more.map(function(m){ return '<div><div class="help">' + esc(m.code) + '</div><p class="desc" dir="auto">' + esc(m.note) + '</p></div>'; }).join("") + '</div>';
 }
 function catView(){
   var programme = !!reg, d = programme ? reg : pubCats, c = catFind(d, catId);
