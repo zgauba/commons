@@ -7,7 +7,7 @@ const { ok, raise, askedSince } = require("./stub");
 const { settle } = require("./settle");
 
 const pid = (n) => "eeeeeeee-0000-4000-8000-" + String(n).padStart(12, "0");
-const page = (o) => Object.assign({ title_ar: null, line_en: null, line_ar: null, body_en: null, body_ar: null, rows: [], hidden: false, recent: false,
+const page = (o) => Object.assign({ title_ar: null, line_en: null, line_ar: null, body_en: null, body_ar: null, rows: [], howto: false, hidden: false, recent: false,
   marked_at: null, created_at: "2026-12-20T08:00:00+00:00", updated_at: "2026-12-20T08:00:00.123456+00:00" }, o);
 const HOSTILE = '<img src=x onerror="window.xssHit=1">';
 const PAGES = [
@@ -34,8 +34,8 @@ function protocolsRpc(scopes, opts = {}) {
   const coord = () => st.scopes.includes("cats") || st.scopes.includes("community"), reader = () => coord() || st.scopes.includes("cats_vol");
   const now = () => new Date((st.clock += 60000)).toISOString().replace("Z", "+00:00");
   const seen = (p, who) => {
-    const { audience, hidden, sort, marked_at, created_at, ...rest } = p;
-    return Object.assign(rest, who === "resident" ? {} : { audience }, who === "coordinator" ? { hidden, sort, marked_at, created_at } : {});
+    const { audience, howto, hidden, sort, marked_at, created_at, ...rest } = p;
+    return Object.assign(rest, who === "resident" ? {} : { audience, howto }, who === "coordinator" ? { hidden, sort, marked_at, created_at } : {});
   };
   const programme = () => st.pages.filter((p) => coord() || !p.hidden).map((p) => seen(p, coord() ? "coordinator" : "volunteer"));
   const write = (fn) => (a) => (coord() ? fn(a) : raise("NOT_ADMIN"));
@@ -113,4 +113,4 @@ async function protocolsTrip(page, b, calls, { go, first, kept }) {
     expect(askedSince(calls, from).names).toEqual([]);                                            // nothing sent
   };
 }
-module.exports = { protocolsRpc, protocolsTrip, PROTOCOLS: PAGES, PROTOCOLS_CALM: CALM, pid };
+module.exports = { page, protocolsRpc, protocolsTrip, PROTOCOLS: PAGES, PROTOCOLS_CALM: CALM, pid };

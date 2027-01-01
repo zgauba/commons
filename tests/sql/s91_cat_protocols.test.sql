@@ -102,6 +102,7 @@ begin
     if c.extra <> '' and got ->> 'audience' is distinct from c.page ->> 'audience' then raise exception 'FAIL P07 % audience: %', c.who, got; end if;
     v := case c.extra when 'all' then 'audience body_ar body_en created_at hidden id line_ar line_en marked_at recent rows sort title_ar title_en updated_at'
                       else c.extra || 'body_ar body_en id line_ar line_en recent rows title_ar title_en updated_at' end;
+    if c.extra <> '' then got := got - 'howto'; end if;   -- CHT: the programme is told where a page came from (s102); a resident never is
     if pg_temp.s91_keys(got) is distinct from v then raise exception 'FAIL P08 % is given: %', c.who, pg_temp.s91_keys(got); end if;
     k := k + case when c.extra = '' then 2 else 3 end;
   end loop;
