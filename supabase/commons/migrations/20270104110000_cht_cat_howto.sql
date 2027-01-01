@@ -4,8 +4,9 @@
 --    read a page is still `audience`. Nobody sets it from the app; a coordinator's edit, rename, move or hide leaves it as it is.
 -- 2. jc_cat_howto_defaults: the default pages. EMPTY HERE: the texts are put in by hand from the private folder, never from this public
 --    repository. While it is empty nothing is added, and Cats switches on all the same.
--- 3. A trigger on jc_communities: a community with Cats on and no Protocols page at all, hidden ones included, gets the defaults, for the
---    programme only. Pages can't be deleted, so that happens once.
+-- 3. A trigger on jc_communities: when Cats goes on (a new community with Cats on, or off to on) and the community has no Protocols page
+--    at all, hidden ones included, it gets the defaults, for the programme only. Pages can't be deleted, so that happens once.
+--    Another section's switch never adds them.
 -- 4. jc_cat_protocol_json also says `howto`, to volunteers and coordinators only. Same arguments, same callers.
 -- No page is written or changed here. Grants: unchanged. Rollback: tests/sql/rollback/20270104110000_cht_cat_howto.down.sql
 
