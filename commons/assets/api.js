@@ -115,6 +115,18 @@ function jcCancelText(r){
 }
 function jcModTitle(key){ return jcLabel(key, "title") || jcLabel(key, "name") || jcT(JC_MOD_TITLE[key] || key); }
 
+/* NTK: a tapped notification's link carries ?jcn=<mark>. Out of the address before anything reads it (the start page,
+   the way back after sign-in), and kept for this tab until it is reported (jcOpenedMark). */
+(function(){
+  try {
+    var q = new URLSearchParams(location.search), m = q.get("jcn");
+    if (m === null) return;
+    q.delete("jcn");
+    history.replaceState(history.state, "", location.pathname + (q.toString() ? "?" + q.toString() : "") + location.hash);
+    sessionStorage.setItem("jc_opened", m.slice(0, 200));
+  } catch(e){}
+})();
+
 /* Captured BEFORE createClient: the client consumes and clears auth parameters
    (?code=…, #error_code=…) as soon as it is created, so a page reading the URL
    afterwards would never know it was opened from a reset link. */
@@ -687,6 +699,7 @@ function jcState(){
     return rpc("jc_me_get").then(jcMcoSeen, jcMcoUnseen).then(function(me){   /* MCO: a second sign-in only for a super admin */
       JC_ME = me;
       jcActiveMark();                                   /* MET: once per device per Dubai day, fire-and-forget */
+      jcOpenedMark();                                   /* NTK: a tapped notification, fire-and-forget */
       /* SN-2: a member who still owes a name (new sign-up, a failed save, or an admin cleared it) gives one before
          using any page; the account page hosts that screen and handles the flag itself. Old accounts are never marked. */
       if (me && me.account && me.account.name_needed === true && !jcOnAccountPage() && jcGoNameScreen()) {
@@ -862,6 +875,20 @@ function jcActiveMark(){
     if (localStorage.getItem(jcMcoDayKey()) === day) return;
     jcActiveAsked = true;
     rpc("jc_active_mark").then(function(){ try { localStorage.setItem(jcMcoDayKey(), day); } catch(e){} }, function(){});
+  } catch(e){}
+}
+/* NTK: "a notification was opened": its mark, never who. Never awaited; the mark is forgotten once the call succeeds, so
+   after a failure the next page in this tab tries again. Not from the account page: it is only the way to the
+   notification's page, and leaving it before the answer would send the mark twice. */
+var jcOpenedAsked = false;
+function jcOpenedMark(){
+  try {
+    var m = sessionStorage.getItem("jc_opened");
+    if (!m || jcOpenedAsked || jcOnAccountPage()) return;
+    jcOpenedAsked = true;
+    rpc("jc_push_opened", { p_mark: m }).then(function(){
+      try { if (sessionStorage.getItem("jc_opened") === m) sessionStorage.removeItem("jc_opened"); } catch(e){}
+    }, function(){});
   } catch(e){}
 }
 /* A signed-out device forgets the day, so the next account to sign in on it is counted (security review L1). */

@@ -15,6 +15,11 @@ const ORDER = EVENT_KINDS.concat("event_todo", "booking_cancelled", "booking_soo
   "market_check", "market_ended", "borrow_request", "borrow_accepted", "borrow_declined", "borrow_due", "borrow_overdue", "borrow_check",
   "home_member", "cat_report", "cat_vet_due", "cat_incident", "admin_pin", "admin_left", "admin_reports", "admin_moderation", "admin_full");
 
+// NTK: the mark a notification's link carries (the contract's fixed example; only the server can check it)
+const MARK = "20270105-pet_missing-000102030405060708090a0b0c0d0e0f-11171f745be3999a990fd508e1d0b6041f71816c0858b7125874260e65444dde";
+const marked = (address, mark = MARK) => { const [a, hash] = address.split("#"); return a + (a.includes("?") ? "&" : "?") + "jcn=" + mark + (hash ? "#" + hash : ""); };
+const openedRpc = { jc_push_opened: () => ({ status: 204, body: null }) };      // the same empty answer whatever the mark
+
 // opts: key (null = no Vault key yet), endpoints (this account's devices on the server), kinds, me, events,
 //       modules ([names]: exactly these are on; default: Events only),
 //       rate (subscribe → RATE_LIMITED), testRate / testFail / testNoDevice (jc_push_test answers), prefsFail, hangUnsub, holdPrefs (a Promise the prefs save waits for)
@@ -33,6 +38,7 @@ function pushBackend(opts = {}) {
     jc_my_history: () => raise("MODULE_OFF"),
     jc_events_list: () => ok([]),
     jc_push_status: (a) => ok(status(a.p_endpoint)),
+    ...openedRpc,
     jc_push_subscribe: (a) => {
       if (opts.rate) return raise("RATE_LIMITED");
       if (!st.endpoints.includes(a.p_endpoint)) st.endpoints.push(a.p_endpoint);
@@ -119,4 +125,4 @@ async function openGroups(page) {
   for (const t of await page.locator(".pushtog").all()) if ((await t.getAttribute("aria-expanded")) === "false") await t.click();
 }
 
-module.exports = { openGroups, ORDER, EVENT_KINDS, pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2 };
+module.exports = { MARK, marked, openedRpc, openGroups, ORDER, EVENT_KINDS, pushBackend, fakePush, pushLog, KEY1, KEY2, P256, AUTH, EP1, EP2 };

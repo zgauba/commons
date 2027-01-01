@@ -4,6 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, askedSince, ok, raise, CONFIG, MEMBER, MEMBER_NO_HOME } = require("./stub");
 const { signIn } = require("./backends");
+const { MARK } = require("./push-backend");
 
 const EVENTS_ON = { events: { enabled: true }, bookings: { enabled: false }, pets: { enabled: false } };
 
@@ -283,11 +284,12 @@ test("start page: first page of a visit only; never on a second Commons tap, a d
   const v2 = await newVisit(context, b.rpc);
   await v2.p.goto("./?community=jubail");
   await expect(v2.p).toHaveURL(/\/commons\/events\/$/);
-  for (const deep of ["home/?tab=account", "./?ref=whatsapp", "./?from=parcel", "./#feedback"]) {
+  for (const deep of ["home/?tab=account", "./?ref=whatsapp", "./?from=parcel", "./?from=parcel&jcn=" + MARK, "./#feedback"]) {
     const d = await newVisit(context, b.rpc);
     await d.p.goto(deep);
     await d.p.waitForLoadState("networkidle");
     expect(new URL(d.p.url()).pathname).toBe(deep.startsWith("home") ? "/commons/home/" : "/commons/");
+    expect(d.p.url()).not.toContain("jcn");                                 // NTK: a notification's mark is taken out
     await d.p.close();
   }
   // a member without a home: the existing redirect to home/ wins

@@ -51,9 +51,22 @@ const PLATFORM = {
   ],
 };
 
+// NTK: jc_push_numbers (docs/plans/NTK-contract.md, section 8): totals per community and kind, never a person
+const kind = (k, s7, o7, s28, o28) => ({ kind: k, sent_7: s7, opened_7: o7, sent_28: s28, opened_28: o28 });
+const PUSH = {
+  to: "2026-12-17",
+  communities: [
+    { id: "e2e", kinds: [] },
+    { id: "jubail", kinds: [kind("parcel", 9, 6, 31, 22), kind("pet_missing", 14, 3, 14, 3), kind("event_open", 0, 0, 40, 12), kind("cat_report", 0, 0, 0, 0),
+      kind("test", 2, 1, 5, 4), kind("digest_alarm", 1, 0, 1, 0), kind("updates", 3, 2, 8, 5), kind("new_kind", 1, 1, 1, 1)] },
+  ],
+};
+// the same with these kinds for Jubail
+const pushWith = (...kinds) => ({ to: PUSH.to, communities: [PUSH.communities[0], { id: "jubail", kinds }] });
+
 // the screen's rpc stubs: the owner gets the numbers, anyone else NOT_OWNER (the server's own rule)
 function metricsRpc(opts = {}) {
-  const calls = { n: 0 };
+  const calls = { n: 0, push: 0 };
   return {
     calls,
     rpc: {
@@ -62,8 +75,13 @@ function metricsRpc(opts = {}) {
         if (opts.fail) return { status: 500, body: { message: "down" } };
         return opts.owner === false ? raise("NOT_OWNER") : ok(opts.data || PLATFORM);
       },
+      jc_push_numbers: () => {
+        calls.push++;
+        if (opts.pushFail) return { status: 500, body: { message: "down" } };
+        return opts.owner === false ? raise("NOT_OWNER") : ok(opts.push || PUSH);
+      },
     },
   };
 }
 
-module.exports = { PLATFORM, SNAP, metricsRpc };
+module.exports = { PLATFORM, SNAP, PUSH, kind, pushWith, metricsRpc };

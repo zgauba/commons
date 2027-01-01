@@ -5,7 +5,8 @@
 const { test, expect } = require("@playwright/test");
 const { stubBackend, ok, raise, MEMBER_NO_HOME } = require("./stub");
 const { adminBackend, signIn } = require("./backends");
-const { metricsRpc } = require("./metrics-backend");
+const { metricsRpc, PUSH, kind, pushWith } = require("./metrics-backend");
+const { MARK, marked, openedRpc } = require("./push-backend");
 const mco = require("./mco-backend");
 
 const named = (calls, name) => calls.filter((c) => c.name === name);
@@ -98,6 +99,52 @@ test.describe("row 9: the activity mark", () => {
     await page.reload();
     await settled(page);
     expect(named(calls, "jc_active_mark")).toHaveLength(before + 2);
+  });
+});
+
+// docs/plans/NTK-contract.md row 10 (the loop over every section's address, signed in and out, is in push.spec.js)
+test.describe("NTK: a tapped notification is reported", () => {
+  const sent = (calls) => named(calls, "jc_push_opened").map((c) => c.args.p_mark);
+  const kept = (page) => page.evaluate(() => sessionStorage.getItem("jc_opened"));
+
+  test("once for each mark, never for an ordinary visit", async ({ page }) => {
+    const { calls } = await stubBackend(page, { rpc: openedRpc });
+    await signIn(page);
+    await page.goto("events/");
+    await settled(page);
+    expect(sent(calls)).toEqual([]);
+    await page.goto(marked("home/?tab=app#notifications"));
+    await settled(page);
+    await expect(page).toHaveURL(/\/home\/\?tab=app#notifications$/);      // the rest of the address stays as it was
+    expect(sent(calls)).toEqual([MARK]);
+    await expect.poll(() => kept(page)).toBeNull();
+    await page.reload();
+    await settled(page);
+    await page.goto("events/");
+    await settled(page);
+    expect(sent(calls)).toEqual([MARK]);
+    await page.goto(marked("events/", "another"));
+    await settled(page);
+    expect(sent(calls)).toEqual([MARK, "another"]);
+  });
+
+  for (const how of ["fails", "never answers"]) test(`a report that ${how}: the page works, shows no error, and the next page in the tab tries again`, async ({ page }) => {
+    let answer = how === "fails" ? () => ({ status: 500, body: { message: "down" } }) : () => new Promise(() => {});
+    const { calls } = await stubBackend(page, { rpc: { jc_push_opened: (a) => answer(a) } });
+    await signIn(page);
+    for (const [i, address] of [marked(""), "events/"].entries()) {
+      await page.goto(address);
+      await expect(page.locator(i ? "#view h1" : "#hub")).toBeVisible();
+      await expect(page.locator("#tabbar")).toBeVisible();
+      await expect.poll(() => sent(calls)).toEqual(Array(i + 1).fill(MARK));          // one try per page
+      await expect(page.locator("#msg")).toBeHidden();
+      await expect(page.locator('[role="alert"]:visible')).toHaveCount(0);
+      expect(await kept(page)).toBe(MARK);
+    }
+    answer = openedRpc.jc_push_opened;
+    await page.goto("");
+    await expect.poll(() => kept(page)).toBeNull();
+    expect(sent(calls)).toHaveLength(3);
   });
 });
 
@@ -218,7 +265,7 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     await expect(page.locator("h2.group")).toHaveText(["Penetration", "Active Users"]);
     // RB3-i: the long sections are closed at first; what isn't in one is in view
     const folds = page.locator("#view details");
-    await expect(folds.locator("summary")).toHaveText(["Last 12 weeks", "Retention", "Funnel", "Sources", "Modules"]);
+    await expect(folds.locator("summary")).toHaveText(["Last 12 weeks", "Retention", "Funnel", "Sources", "Modules", "Notifications"]);
     for (const text of ["Counts only. No name, email or home appears on this screen.", /^Updated 18 Dec\D+10:20$/, "The platform total leaves out test communities.",
       /^As of Thu 17 Dec\. A day counts/, "Jubail Commons", "End-to-End Test (test community"]) await expect(page.locator("#view").getByText(text).filter({ visible: true })).toHaveCount(1);
     for (const f of await folds.all()) {
@@ -230,6 +277,7 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     await expect(folds.first().locator("li")).toHaveCount(3);                 // 21 days: three weeks
     await expect(folds.first().locator("li").first()).toContainText("35 this week · 44 this month");
     expect(named(calls, "jc_platform_metrics")).toHaveLength(1);
+    expect(named(calls, "jc_push_numbers")).toHaveLength(1);
 
     // Penetration: the platform total, then each community; the test community is labelled
     const box = (id) => page.locator(id + " > div").evaluateAll((all) => all.map((d) => [...d.children].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top).map((n) => n.textContent.replace(/[\u2066\u2069]/g, ""))));
@@ -322,7 +370,7 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     await page.goto("admin/metrics/");
     await expect(page.locator("#metDenied")).toHaveText("Only the person who runs Commons can see platform metrics.");
     await expect(page.locator("#metPen")).toHaveCount(0);
-    expect(m.calls.n).toBe(0);                                              // not even asked
+    expect([m.calls.n, m.calls.push]).toEqual([0, 0]);                      // not even asked
   });
 
   test("Arabic: the screen is right-to-left and every section label is Arabic", async ({ page }) => {
@@ -334,6 +382,79 @@ test.describe("row 11: the owner's Platform Metrics screen", () => {
     await expect(page.locator("h2.group").first()).toHaveText("نسبة الانتشار");
     await expect(page.locator("#view")).not.toContainText("met_");
   });
+});
+
+// docs/plans/NTK-contract.md rows 12, 13 and 21
+test.describe("NTK: the Notifications part", () => {
+  const W = {
+    en: { name: "Notifications", help: "7 and 28 days up to Thu 17 Dec. Opened is a minimum: not opened can also mean the phone never showed it, or the report was lost.",
+      kinds: ["Parcel for your home", "A pet is missing", "Sign-ups open for an event", "Test notification", "The digest needs a look", "Several at once", "\u2066new_kind\u2069"],
+      line: (k, a, b, c, d) => `${k}: ${a} sent, ${b} opened in 7 days · ${c} sent, ${d} opened in 28 days`, none: "Nothing sent in 28 days.",
+      quiet: "None opened in 7 days. Check that notifications arrive.", failed: "Couldn't load the numbers." },
+    ar: { name: "الإشعارات", help: /حدّ أدنى: ما لم يُفتح قد يعني أيضًا أن الهاتف لم يعرضه، أو أن بلاغ فتحه ضاع\.$/,
+      kinds: ["طرد لمنزلك", "حيوان أليف مفقود", "فتح التسجيل في فعالية", "إشعار تجريبي", "بريد كومنز يحتاج إلى مراجعة", "عدة إشعارات معًا", "\u2066new_kind\u2069"],
+      line: (k, a, b, c, d) => `${k}: أُرسل ${a} وفُتح ${b} خلال 7 أيام · أُرسل ${c} وفُتح ${d} خلال 28 يومًا`, none: "لم يُرسل شيء خلال 28 يومًا.",
+      quiet: "لم يُفتح أي إشعار خلال 7 أيام. تحقق من وصول الإشعارات.", failed: "تعذّر تحميل الأرقام." },
+  };
+  const row = (page, name) => page.locator("#metPush li", { hasText: name }).locator(".note");
+  async function show(page, lang, opts) {
+    await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+    const x = await openMetrics(page, opts);
+    await page.goto("admin/metrics/");
+    await expect(page.locator("#metPen")).toBeVisible();
+    return x;
+  }
+
+  for (const lang of ["en", "ar"]) {
+    const t = W[lang];
+    test(`per community and kind, sent and opened in 7 and 28 days; what opened means; no percentage (${lang})`, async ({ page }) => {
+      await show(page, lang);
+      await page.locator("#metPush > summary").click();
+      await expect(page.locator("#metPush > summary")).toHaveText(t.name);
+      await expect(page.locator("#metPush > .help")).toHaveText(t.help);
+      const sent = PUSH.communities[1].kinds.filter((k) => k.sent_28);                       // cat_report: nothing sent, left out
+      await expect(row(page, "Jubail Commons")).toHaveText(sent.map((k, i) => t.line(t.kinds[i], k.sent_7, k.opened_7, k.sent_28, k.opened_28)));
+      await expect(row(page, "End-to-End Test")).toHaveText([t.none]);
+      await expect(page.locator("#metPush")).not.toContainText(/[%٪]|undefined|null|NaN/);
+      await expect(page.locator(".metquiet")).toHaveCount(0);
+    });
+
+    test(`a missing or odd number is a dash, not 0 (${lang})`, async ({ page }) => {
+      await show(page, lang, { push: pushWith({ kind: "parcel", sent_7: null, opened_7: "6", sent_28: 31 }) });
+      await page.locator("#metPush > summary").click();
+      await expect(row(page, "Jubail Commons")).toHaveText([t.line(t.kinds[0], "–", "–", 31, "–")]);
+    });
+
+    for (const [how, opts] of [["can't be read", { pushFail: true }], ["comes back odd", { push: { to: null, communities: null } }]]) test(`only this part ${how}: it says so, the rest still shows (${lang})`, async ({ page }) => {
+      await show(page, lang, opts);
+      await expect(page.locator(".metquiet")).toContainText([t.name + t.failed]);
+      await expect(page.locator(".metquiet")).toBeVisible();
+      await expect(page.locator("#metActive, #metMod")).toHaveCount(2);
+      await expect(page.locator("#metPush, #metFailed")).toHaveCount(0);
+    });
+
+    test(`going quiet: 20 sent and none opened in 7 days shows without a tap; 19 sent, or 1 opened, doesn't (${lang})`, async ({ page }) => {
+      const opts = {}, parcel = t.kinds[0], pet = t.kinds[1];
+      await show(page, lang, opts);
+      for (const [what, kinds, want] of [
+        ["one kind", [kind("parcel", 20, 0, 20, 0), kind("pet_missing", 5, 1, 5, 1)], ["Jubail Commons · " + parcel]],
+        ["19 sent", [kind("parcel", 19, 0, 60, 0)], []],
+        ["1 opened", [kind("parcel", 20, 1, 20, 1)], []],
+        ["the community, from two kinds", [kind("parcel", 10, 0, 10, 0), kind("pet_missing", 10, 0, 10, 0)], ["Jubail Commons"]],
+        ["19 in the community", [kind("parcel", 10, 0, 10, 0), kind("pet_missing", 9, 0, 9, 0)], []],
+        ["two kinds, a third opened", [kind("parcel", 20, 0, 20, 0), kind("pet_missing", 30, 0, 30, 0), kind("test", 1, 1, 1, 1)], ["Jubail Commons · " + parcel, "Jubail Commons · " + pet]],
+        ["opened isn't known", [kind("parcel", 20, null, 20, null)], []],
+      ]) {
+        opts.push = pushWith(...kinds);
+        await page.locator("#metRefresh").click();
+        await expect(page.locator(".metquiet"), what).toHaveText(want.map((w) => w + t.quiet));
+        await expect(row(page, "Jubail Commons"), what).toHaveCount(kinds.length);
+        await expect(row(page, "Jubail Commons").first(), what).toContainText(String(kinds[0].sent_28));    // this round's numbers are the ones drawn
+        await expect(page.locator(".metquiet"), what).toHaveText(want.map((w) => w + t.quiet));
+        for (const line of await page.locator(".metquiet").all()) await expect(line, what).toBeVisible();
+      }
+    });
+  }
 });
 
 test("HLF: every app screen has the ? (EN + AR): Organizer Tools metrics", async ({ page }) => {
