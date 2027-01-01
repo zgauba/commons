@@ -151,7 +151,7 @@ module.exports = { buttons, elsewhere, HELPERS, helped, made, keysIn, sourceFile
 // "words": no words (an arrow, a photo) or only stored / typed text. "screen": drawn on a screen of the every-screen test.
 // Never listed because a label breaks. Listed once for each such button: one more with the same name is a fault. A button whose label is passed in is not left out: HELPERS finds it.
 const NO_LABEL = {
-  words: ["admin/events.js #qact", "admin/events.js #qact", "admin/events.js #cact", "admin/views.js #cdPrev", "admin/views.js #cdNext", "assets/api.js #clear",
+  words: ["admin/events.js #qact", "admin/events.js #qact", "admin/events.js #cact", "admin/views.js #cdPrev", "admin/views.js #cdNext", "assets/api.js #clear", "assets/nav.js .pinback",
     "assets/pet-photo.js #view", "assets/pet-photo.js #pvPrev", "assets/pet-photo.js #pvNext", "cats/log.js #lcat", "cats/log.js #pick",
     "cats/reports.js #rqcat", "home/home.js #act", "home/home.js #act", "home/home.js #village", "assets/blocks.js .ptcard", "events/events.js #field"],
   screen: ["404.html .btn wide", "404.html .btn ghost wide", "admin/views.js .mini fbcontact", "assets/blocks.js .setrow", "assets/blocks.js .setrow", "assets/blocks.js .xrow", "bookings/bookings.js #bkDay-", "email/email.js #do", "home/home.js #pushTog-",

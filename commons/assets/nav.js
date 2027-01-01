@@ -183,10 +183,6 @@ function jcTabsHtml(prefix, keys, selected, labelOf, name, panelId){
       ' aria-controls="' + esc(panelId) + '" tabindex="' + (on ? 0 : -1) + '">' + esc(labelOf(k)) + '</button>';
   }).join("") + '</div><span class="tabscroll" aria-hidden="true" hidden><i></i></span></div></div>';
 }
-/* A row wider than the screen (Organizer Tools, Cats: admin UI review G2): the selected tab scrolls fully into view,
-   a fade marks each edge with more tabs past it (.more-start / .more-end, logical: mirrored in Arabic), and a thin bar
-   under the row shows how much there is and where you are (PIN).
-   Only the row scrolls, never the page. */
 var JC_BACK_ICON = '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
       '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* the chosen tab in sight, clear of the 32px fade (code review) */
@@ -197,6 +193,10 @@ function jcTabShow(row){
   if (b.left < r.left + pad) row.scrollLeft -= r.left + pad - b.left;
   else if (b.right > r.right - pad) row.scrollLeft += b.right - (r.right - pad);
 }
+/* A row wider than the screen (Organizer Tools, Cats: admin UI review G2): the selected tab scrolls fully into view,
+   a fade marks each edge with more tabs past it (.more-start / .more-end, logical: mirrored in Arabic), and a thin bar
+   under the row shows how much there is and where you are (PIN).
+   Only the row scrolls, never the page. */
 function jcTabsOverflow(row){
   if (!row || !row.classList.contains("subtabs")) return;
   var ro = window.ResizeObserver ? new ResizeObserver(edges) : null, bar = row.parentNode.querySelector(".tabscroll");
@@ -313,7 +313,7 @@ function jcPinUpdate(){
   document.addEventListener("mousedown", function(e){ if (e.target.closest && e.target.closest(".pinback")) e.preventDefault(); });
   /* typing with the on-screen keyboard open: the little room left is for the field */
   function typing(t){
-    return !!t && !!t.matches && !t.disabled && t.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range])') &&
+    return !!t && !!t.matches && !t.disabled && t.matches("textarea, input") && !/^(checkbox|radio|button|submit|file|range)$/.test(t.type) &&
       window.matchMedia("(pointer:coarse)").matches;
   }
   /* it comes back just after the tap that left the field: in the middle of it, the row would slide under the finger and take the tap */
