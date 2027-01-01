@@ -2,7 +2,7 @@
 // The stub (market-backend.js) mirrors MK-a: a home label, never a name; the number only while a listing is visible.
 const { test, expect } = require("@playwright/test");
 const AxeBuilder = require("./axe").AxeBuilder;
-const { stubBackend, MEMBER_NO_HOME } = require("./stub");
+const { stubBackend, MEMBER_NO_HOME, ok } = require("./stub");
 const { signIn } = require("./backends");
 const { marketBackend: backend, mkId: ID, MK_NOW: NOW } = require("./market-backend");
 const placeholder = require("./placeholder");
@@ -153,6 +153,26 @@ test("posting: Appliances and Building & Renovation are each accepted on save", 
     await page.locator("#jcBackBtn").click();
     await expect(page.locator("#mkList li").first().locator("b")).toHaveText(title);
   }
+});
+
+test("LSI: a listing's link without a home: Claim My Home, then that listing", async ({ page }) => {
+  const b = backend({ me: MEMBER_NO_HOME });
+  const home = (h) => { b.st.me = Object.assign({}, b.st.me, { home: h }); return ok(b.st.me); };
+  b.rpc.jc_home_claim_v2 = (a) => home({ id: "h9", village: a.p_village, type: a.p_type, building: a.p_building, number: a.p_number,
+    lat: null, lng: null, pin_set_at: null, members: [{ you: true, name: "a***@example.com", joined_at: "2026-11-03T00:00:00Z" }] });
+  b.rpc.jc_home_pin_set = (a) => home(Object.assign({}, b.st.me.home, { lat: a.p_lat, lng: a.p_lng, pin_set_at: "2026-11-03T10:00:00Z" }));
+  await open(page, b, { q: "?listing=" + ID(1) });
+  await expect(page.locator("#mkNoHome")).toHaveText("Claim your home first to see and post listings.");
+  await expect(page.locator("#mkGetRetry")).toHaveCount(0);
+  await page.locator("#mkNoHomeClaim").click();
+  await page.locator('[data-village="ain-al-maha"]').click();
+  await page.locator('[data-type="villa"]').click();
+  await page.locator("#number").fill("12");
+  await page.locator("#cnsHome").check();
+  await page.locator("#go").click();
+  await page.locator("#savePin").click();
+  await expect(page).toHaveURL(new RegExp("/commons/marketplace/\\?listing=" + ID(1) + "$"));
+  await expect(page.locator("#view h1")).toContainText("Oak dining table");
 });
 
 test("no home: Claim My Home instead of the board and the Post button", async ({ page }) => {

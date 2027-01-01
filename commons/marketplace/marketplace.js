@@ -325,6 +325,12 @@ var VIEWS = {
   },
 
   listing: function(){
+    /* LSI: no home yet (somebody who has just joined): claim it, then back to this listing (jcSafeNext) */
+    if (listingErr === "NO_HOME") {
+      el("view").innerHTML = jcEmptyHtml("mkNoHome", "mk_no_home", { b: "home_claim", btn: { id: "mkNoHomeClaim",
+        href: "../home/?next=" + encodeURIComponent("../marketplace/?listing=" + String(listingId).toLowerCase()) } });
+      return;
+    }
     if (listingErr) {
       el("view").innerHTML = msgBox() + '<div class="row"><button class="btn ghost" type="button" id="mkGetRetry">' + esc(jcT("adm_ad_retry")) + '</button></div>';
       mkMsg(listingErr);
