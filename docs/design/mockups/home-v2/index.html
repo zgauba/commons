@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mockup: Commons home v2</title>
+<!-- MOCKUP, not app code (2026-12-14). Self-contained: tokens copied from commons/assets/tokens.css, shared looks from
+     app.css / tabbar.css, icons from commons/assets/icons.js. Sample data only; no requests. -->
+<style>
+:root{
+  color-scheme:dark;
+  --jc-bg:#141210; --jc-surface:#1f1c17; --jc-surface-2:#2a2620; --jc-line:#3b352c;
+  --jc-ink:#f6f2e9; --jc-muted:#a9a294; --jc-faint:#9a9384;
+  --jc-accent:#3e9b76; --jc-accent-ink:#06231b; --jc-brand-deep:#14453a;
+  --jc-good:#6fcf8f; --jc-warn:#f2b33c; --jc-danger:#ef7b7b; --jc-info:#58c4d4; --jc-mine:#8fb4ff;
+  --jc-radius:14px; --jc-radius-pill:999px;
+  --jc-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans Arabic","Geeza Pro",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0; background:#0b0a09; color:var(--jc-ink); font:15px/1.5 var(--jc-font); -webkit-font-smoothing:antialiased}
+[hidden]{display:none !important}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--jc-accent); outline-offset:2px}
+
+/* ---------- page around the phone (not part of the design) ---------- */
+.stage{display:flex; flex-wrap:wrap; justify-content:center; align-items:flex-start; gap:28px; padding:20px 16px 40px}
+.controls{width:100%; display:flex; flex-wrap:wrap; justify-content:center; gap:10px 18px; padding:14px 16px 0}
+.ctl{display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--jc-muted)}
+.ctl > span{font-weight:700; text-transform:uppercase; letter-spacing:.06em}
+.seg{display:flex; gap:4px; background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius-pill); padding:3px}
+.seg button{border:0; background:none; color:var(--jc-muted); font-size:13px; font-weight:700; padding:6px 12px; border-radius:var(--jc-radius-pill); cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--jc-accent); color:var(--jc-accent-ink)}
+.notes{width:330px; max-width:100%; font-size:13.5px; color:var(--jc-muted); display:flex; flex-direction:column; gap:10px}
+.notes h2{font-size:13px; letter-spacing:.08em; text-transform:uppercase; margin:6px 0 0; color:var(--jc-ink)}
+.notes p, .notes ul{margin:0}
+.notes ul{padding-inline-start:18px; display:flex; flex-direction:column; gap:4px}
+.notes b{color:var(--jc-ink)}
+.barstat{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:10px; padding:10px 12px; color:var(--jc-ink)}
+.barstat .bad{color:var(--jc-warn); font-weight:700}
+
+/* ---------- the phone (iPhone 13: 390 × 844) ---------- */
+.phone{width:390px; height:844px; flex:0 0 auto; border-radius:48px; border:10px solid #000; box-shadow:0 0 0 2px #2b2a28, 0 30px 80px rgba(0,0,0,.6);
+  position:relative; overflow:hidden; background:var(--jc-bg)}
+.statusbar{position:absolute; inset-inline:0; top:0; height:44px; z-index:5; display:flex; align-items:center; justify-content:space-between;
+  padding:0 30px; font-size:15px; font-weight:700; background:var(--jc-bg); direction:ltr}
+.statusbar .notch{position:absolute; left:50%; top:0; transform:translateX(-50%); width:150px; height:30px; background:#000; border-radius:0 0 18px 18px}
+.screen{position:absolute; inset:44px 0 0 0; overflow-y:auto; overflow-x:hidden; scrollbar-width:none}
+.screen::-webkit-scrollbar{display:none}
+.homebar{position:absolute; left:50%; bottom:6px; transform:translateX(-50%); width:130px; height:5px; border-radius:3px; background:#d9d4c8; z-index:30}
+
+/* ---------- the Commons home (tokens + shared looks only) ---------- */
+main{padding:14px 16px 24px; display:flex; flex-direction:column; gap:12px}
+.top{display:flex; align-items:center; gap:10px}
+.top .brand{flex:1; min-width:0; display:flex; align-items:center; gap:10px}
+.top .brand b{font-size:22px; font-weight:800; letter-spacing:-.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.lang{border:1px solid var(--jc-line); background:var(--jc-surface); color:var(--jc-ink); border-radius:var(--jc-radius-pill);
+  padding:7px 16px; font-size:13.5px; font-weight:700; cursor:pointer; min-height:36px}
+.who{margin:-6px 0 0; color:var(--jc-muted); font-size:13px}
+h2.group{font-weight:700; font-size:12.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--jc-muted); margin:10px 0 0}
+.chip{display:inline-block; font-size:11.5px; line-height:1.5; border:1px solid var(--jc-line); border-radius:999px; padding:0 8px; color:var(--jc-muted); white-space:nowrap}
+.chip.miss{background:var(--jc-danger); border-color:var(--jc-danger); color:#2d0808; font-weight:700}
+.chip.warn{border-color:var(--jc-warn); color:var(--jc-warn); font-weight:700}
+.chip.new{border-color:var(--jc-accent); color:var(--jc-good); font-weight:700}
+.ico{color:var(--jc-accent); flex:0 0 auto}
+
+/* For you: list cards (ul.bklist look), each card one button */
+.foryou{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px}
+.fy{width:100%; display:flex; gap:12px; align-items:flex-start; text-align:start; cursor:pointer; color:var(--jc-ink);
+  background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px 14px; font-size:15px}
+.fy:active{background:var(--jc-surface-2)}
+.fy.missing{border:2px solid var(--jc-danger); padding:11px 13px}
+.fy.todo{border-color:var(--jc-warn)}
+.fy .badge{flex:0 0 auto; width:40px; height:40px; border-radius:12px; background:var(--jc-surface-2); display:flex; align-items:center; justify-content:center}
+.fy.missing .badge .ico{color:var(--jc-danger)}
+.fy.todo .badge .ico{color:var(--jc-warn)}
+.fy .txt{flex:1; min-width:0; display:flex; flex-direction:column; gap:3px}
+.fy .kicker{font-size:12px; font-weight:700; color:var(--jc-muted); text-transform:uppercase; letter-spacing:.06em}
+.fy.missing .kicker{color:var(--jc-danger)}
+.fy.todo .kicker{color:var(--jc-warn)}
+.fy b{font-size:15.5px; line-height:1.3}
+.fy .meta{font-size:13px; color:var(--jc-muted); line-height:1.4}
+.fy .chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:3px}
+.chev{flex:0 0 auto; align-self:center; color:var(--jc-muted)}
+[dir=rtl] .chev{transform:scaleX(-1)}
+.fyempty{background:var(--jc-surface); border:1px dashed var(--jc-line); border-radius:var(--jc-radius); padding:16px 14px; display:flex; gap:12px; align-items:flex-start}
+.fyempty b{display:block; font-size:15px}
+.fyempty p{margin:2px 0 0; font-size:13px; color:var(--jc-muted)}
+.fyempty .ico{color:var(--jc-good); margin-top:2px}
+
+/* Modules: compact tiles, 2 columns */
+.tiles{list-style:none; margin:0; padding:0; display:grid; grid-template-columns:1fr 1fr; grid-auto-rows:1fr; gap:8px}
+.tile{width:100%; height:100%; display:flex; flex-direction:column; align-items:flex-start; gap:6px; text-align:start; cursor:pointer;
+  background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:12px; color:var(--jc-ink)}
+.tile:active{background:var(--jc-surface-2)}
+.tile .row1{display:flex; width:100%; align-items:center; justify-content:space-between; gap:6px; min-height:26px}
+.tile b{font-size:15px; line-height:1.25}
+.tile small{font-size:12.5px; line-height:1.35; color:var(--jc-muted)}
+.tile small.live{color:var(--jc-ink)}
+.tile small.live .dot{display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--jc-accent); margin-inline-end:5px; vertical-align:1px}
+.tile small.live.alert .dot{background:var(--jc-danger)}
+
+/* What you can do here */
+.explain{background:var(--jc-surface); border:1px solid var(--jc-line); border-radius:var(--jc-radius); padding:4px 14px}
+.explain ul{list-style:none; margin:0; padding:0}
+.explain li{display:flex; gap:12px; align-items:flex-start; padding:11px 0; font-size:14px; line-height:1.45}
+.explain li + li{border-top:1px solid var(--jc-line)}
+.explain li .ico{margin-top:2px}
+.explain li b{color:var(--jc-ink)}
+.explain li span{color:var(--jc-muted)}
+.explain .foot{padding:10px 0 12px; border-top:1px solid var(--jc-line); font-size:13px; color:var(--jc-muted)}
+.explain .foot button{background:none; border:0; padding:0; color:var(--jc-accent); font-weight:700; font-size:13px; cursor:pointer; text-decoration:underline}
+footer{color:var(--jc-faint); font-size:12px; text-align:center; padding:4px 16px 8px}
+
+/* Bottom bar (tabbar.css, inside the phone) */
+.tabbar{position:sticky; bottom:0; z-index:10; display:flex; justify-content:space-around; gap:4px;
+  background:var(--jc-surface); border-top:1px solid var(--jc-line); padding:3px 8px 22px}
+.tabbar button{flex:1; max-width:120px; min-width:0; display:flex; flex-direction:column; align-items:center; gap:2px;
+  min-height:44px; padding:5px 4px 4px; border-radius:10px; border:0; background:none; cursor:pointer; color:var(--jc-muted);
+  font-size:11px; font-weight:700; line-height:1.2}
+.tabbar button span{max-width:100%; text-align:center; overflow-wrap:anywhere;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden}
+.tabbar button span.tight{font-size:9.5px; -webkit-line-clamp:3}
+.tabbar button .ico{color:var(--jc-muted)}
+.tabbar button[aria-current="page"]{color:var(--jc-ink); background:var(--jc-surface-2)}
+.tabbar button[aria-current="page"] .ico{color:var(--jc-accent)}
+/* variant B: the fixed Commons button, icon only, narrow; a hairline keeps it apart from the chosen buttons */
+.tabbar button.fixed{flex:0 0 40px; max-width:40px; justify-content:center; padding:0}
+.tabbar .sep{flex:0 0 1px; align-self:stretch; margin-block:8px; background:var(--jc-line)}
+
+.toast{position:absolute; inset-inline:16px; bottom:96px; z-index:40; background:var(--jc-ink); color:var(--jc-bg); border-radius:12px;
+  padding:10px 14px; font-size:14px; font-weight:700; text-align:center; box-shadow:0 8px 24px rgba(0,0,0,.5);
+  opacity:0; transform:translateY(8px); transition:opacity .18s, transform .18s; pointer-events:none}
+.toast.on{opacity:1; transform:none}
+
+@media (max-width:430px){ .phone{border-width:0; border-radius:0; box-shadow:none; width:100%} .stage{padding:12px 0} }
+</style>
+</head>
+<body>
+
+<div class="controls" role="group" aria-label="Mockup controls">
+  <div class="ctl"><span>Language</span><div class="seg" data-ctl="lang"><button data-v="en">EN</button><button data-v="ar">AR</button></div></div>
+  <div class="ctl"><span>Who</span><div class="seg" data-ctl="role"><button data-v="res">Resident</button><button data-v="org">Organizer</button></div></div>
+  <div class="ctl"><span>Bottom bar</span><div class="seg" data-ctl="bar"><button data-v="A">A · Today</button><button data-v="B">B · Fixed Commons Icon</button></div></div>
+  <div class="ctl"><span>For you</span><div class="seg" data-ctl="fy"><button data-v="full">Full</button><button data-v="empty">Empty</button></div></div>
+  <div class="ctl"><span>Section names</span><div class="seg" data-ctl="names"><button data-v="std">Standard</button><button data-v="renamed">Renamed</button></div></div>
+  <div class="ctl"><span>Tiles</span><div class="seg" data-ctl="tiles"><button data-v="desc">Description</button><button data-v="live">Live Line</button></div></div>
+</div>
+
+<div class="stage">
+  <div class="phone" id="phone">
+    <div class="statusbar"><span>9:41</span><span class="notch"></span><span>●●● ▮</span></div>
+    <div class="screen" id="screen"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="homebar"></div>
+  </div>
+
+  <aside class="notes">
+    <h2>What this is</h2>
+    <p>A clickable mockup of <b>Commons home v2</b> (ROADMAP "Commons home v2"). Nothing here is built; sample data only. Tap any card, tile or bar button.</p>
+    <h2>Bar check</h2>
+    <div class="barstat" id="barstat"></div>
+    <h2>Read it like this</h2>
+    <ul>
+      <li><b>For you</b> is ordered by urgency: missing pet (red), organizer to-do (amber), deadline (event sign-up), then plans (your booking). Max 4 cards.</li>
+      <li><b>Organizer</b> adds the to-do card and the Organizer button in the bar.</li>
+      <li><b>Bar B</b> keeps each person's chosen buttons and adds a fixed, icon-only Commons button at the start (right side in Arabic). Commons stops taking one of the chosen slots, so the freed slot is refilled (Cats): that's the 6-button worst case.</li>
+      <li><b>Renamed</b> shows a community that renamed its sections (up to 14 EN / 18 AR characters).</li>
+      <li><b>Live Line</b> swaps each tile's description for a status line from data the app already loads.</li>
+      <li>Marketplace icon is a new dot drawing (a bag); not in icons.js yet.</li>
+      <li>The bar check measures with this browser's fonts; an iPhone's font differs a little, so check B on a real phone before deciding on a near miss.</li>
+    </ul>
+  </aside>
+</div>
+
+<script>
+/* ---- icons: copied from commons/assets/icons.js (+ "market", new for this mockup) ---- */
+var ICONS = {
+  events:{vb:"17.14 5.14 85.71 85.71",body:'<circle cx="36" cy="12" r="6.86"/><circle cx="60" cy="12" r="6.86"/><circle cx="84" cy="12" r="6.86"/><circle cx="36" cy="36" r="6.86"/><circle cx="84" cy="36" r="6.86"/><circle cx="48" cy="60" r="6.86"/><circle cx="72" cy="60" r="6.86"/><circle cx="60" cy="84" r="6.86"/>'},
+  bookings:{vb:"2.86 2.86 114.29 114.29",body:'<circle cx="12" cy="12" r="9.14"/><circle cx="60" cy="12" r="9.14"/><circle cx="108" cy="12" r="9.14"/><circle cx="12" cy="36" r="9.14"/><circle cx="108" cy="36" r="9.14"/><circle cx="12" cy="60" r="9.14"/><circle cx="36" cy="60" r="9.14"/><circle cx="60" cy="60" r="9.14"/><circle cx="84" cy="60" r="9.14"/><circle cx="108" cy="60" r="9.14"/><circle cx="12" cy="84" r="9.14"/><circle cx="108" cy="84" r="9.14"/><circle cx="12" cy="108" r="9.14"/><circle cx="60" cy="108" r="9.14"/><circle cx="108" cy="108" r="9.14"/>'},
+  pets:{vb:"2 -5 76 76",body:'<circle cx="10" cy="30" r="8"/><circle cx="28" cy="12" r="8"/><circle cx="52" cy="12" r="8"/><circle cx="70" cy="30" r="8"/><circle cx="40" cy="46" r="16"/>'},
+  cats:{vb:"0 0 100 100",body:'<circle cx="8" cy="8" r="8"/><circle cx="12" cy="27" r="8"/><circle cx="29" cy="19" r="8"/><circle cx="92" cy="8" r="8"/><circle cx="88" cy="27" r="8"/><circle cx="71" cy="19" r="8"/><circle cx="50" cy="62" r="34"/>'},
+  mark:{vb:"3.95 3.95 88.1 88.1",body:'<circle cx="48" cy="48" r="11.75"/><g opacity=".75"><circle cx="48" cy="11" r="7.05"/><circle cx="80" cy="29.5" r="7.05"/><circle cx="80" cy="66.5" r="7.05"/><circle cx="48" cy="85" r="7.05"/><circle cx="16" cy="66.5" r="7.05"/><circle cx="16" cy="29.5" r="7.05"/></g>'},
+  house:{vb:"5.24 5.24 109.52 109.52",body:'<circle cx="60" cy="14" r="8.76"/><circle cx="38" cy="34" r="8.76"/><circle cx="82" cy="34" r="8.76"/><circle cx="18" cy="54" r="8.76"/><circle cx="102" cy="54" r="8.76"/><circle cx="30" cy="80" r="8.76"/><circle cx="90" cy="80" r="8.76"/><circle cx="30" cy="106" r="8.76"/><circle cx="90" cy="106" r="8.76"/><circle cx="60" cy="96" r="13.63"/>'},
+  tools:{vb:"2.5 0.5 95 95",body:'<circle cx="14" cy="18" r="7.6"/><circle cx="38" cy="18" r="7.6"/><circle cx="62" cy="18" r="11.5"/><circle cx="86" cy="18" r="7.6"/><circle cx="14" cy="48" r="11.5"/><circle cx="38" cy="48" r="7.6"/><circle cx="62" cy="48" r="7.6"/><circle cx="86" cy="48" r="7.6"/><circle cx="14" cy="78" r="7.6"/><circle cx="38" cy="78" r="7.6"/><circle cx="62" cy="78" r="7.6"/><circle cx="86" cy="78" r="11.5"/>'},
+  community:{vb:"7.52 7.52 80.95 80.95",body:'<circle cx="48" cy="48" r="11.87"/><g opacity=".55"><circle cx="48" cy="14" r="6.48"/><circle cx="78" cy="31" r="6.48"/><circle cx="78" cy="65" r="6.48"/><circle cx="48" cy="82" r="6.48"/><circle cx="18" cy="65" r="6.48"/><circle cx="18" cy="31" r="6.48"/></g>'},
+  /* NEW (mockup only): Marketplace, a bag in the dot language: 3-dot handle, outlined body, a larger centre dot as the tag */
+  market:{vb:"0 2 100 100",body:'<circle cx="32" cy="24" r="8"/><circle cx="50" cy="12" r="8"/><circle cx="68" cy="24" r="8"/><circle cx="10" cy="46" r="8"/><circle cx="36" cy="46" r="8"/><circle cx="64" cy="46" r="8"/><circle cx="90" cy="46" r="8"/><circle cx="10" cy="70" r="8"/><circle cx="50" cy="70" r="12"/><circle cx="90" cy="70" r="8"/><circle cx="10" cy="94" r="8"/><circle cx="36" cy="94" r="8"/><circle cx="64" cy="94" r="8"/><circle cx="90" cy="94" r="8"/>'}
+};
+function icon(n, s){ var i = ICONS[n]; s = s || 22;
+  return '<svg class="ico" width="'+s+'" height="'+s+'" viewBox="'+i.vb+'" fill="currentColor" aria-hidden="true" focusable="false">'+i.body+'</svg>'; }
+var CHEV = '<svg class="chev" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var CHECK = '<svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var MARK_FULL = '<svg width="30" height="30" viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="9" fill="#6FCF8F"/><g fill="#3E9B76"><circle cx="82" cy="48" r="5.5"/><circle cx="72.04" cy="23.96" r="5.5"/><circle cx="48" cy="14" r="5.5"/><circle cx="23.96" cy="23.96" r="5.5"/><circle cx="14" cy="48" r="5.5"/><circle cx="23.96" cy="72.04" r="5.5"/><circle cx="48" cy="82" r="5.5"/><circle cx="72.04" cy="72.04" r="5.5"/></g></svg>';
+
+/* ---- copy (Arabic is a draft for native review) ---- */
+var T = {
+  en: {
+    brand:"Jubail Commons", lang:"عربي", who:"Villa 12 · Ain Al Maha",
+    fy:"For You", explore:"Explore", explain:"What You Can Do Here",
+    open:"Would open {x}",
+    k_missing:"Missing nearby", k_todo:"Waiting for you", k_event:"Sign-ups open", k_booking:"Your next booking",
+    missing_t:"Biscuit, a ginger cat", missing_m:"Last seen near Souk Al Jubail · 2 hours ago", missing_chip:"Missing",
+    missing_go:"Pets → Biscuit",
+    todo_t:"3 stray reports waiting", todo_m:"Community Cats · the oldest is from yesterday",
+    todo_go:"Community Cats → Reports",
+    event_t:"Haq al Laila · Sat 23 Jan", event_m:"Villa 12 hasn't signed up yet.", event_chip:"Closes Fri 15 Jan",
+    event_go:"Events → Haq al Laila → Sign Up",
+    book_t:"Football pitch 2 · Tomorrow", book_m:"6:00–7:00 PM · Seef Al Jubail",
+    book_go:"Bookings → My Bookings",
+    empty_t:"Nothing needs you right now.",
+    empty_m:"Event sign-ups, your next booking and missing pets nearby show up here.",
+    empty_m_org:"Event sign-ups, your next booking, missing pets nearby and your organizer to-dos show up here.",
+    new_chip:"New",
+    m_events:"Events", m_bookings:"Bookings", m_pets:"Pets", m_cats:"Community Cats", b_cats:"Cats", m_community:"The Community", m_market:"Marketplace",
+    r_events:"Celebrations", r_bookings:"Sports Courts", r_pets:"Pets of Jubail",
+    d_events:"Community events, mapped", d_bookings:"Book courts and pitches", d_pets:"The neighborhood pet directory",
+    d_cats:"Feeding, care and the cat register", d_community:"Find any home, get directions", d_market:"Buy, sell, give away, borrow",
+    l_events:"Haq al Laila: sign-ups open", l_bookings:"3 slots free tonight", l_pets:"1 missing pet",
+    l_cats:"12 cats fed this week", l_community:"214 homes on the map", l_market:"8 new listings",
+    x_events:["Sign your home up", " for Haq al Laila and other community events, and see every home taking part on the map."],
+    x_bookings:["Book a court or pitch", " in a few taps; your bookings stay in My Bookings."],
+    x_pets:["Add your pet,", " report a missing one, or tell a neighbor you've seen theirs."],
+    x_cats:["Help the community cats:", " report a stray, join a feeding round, see each cat's care."],
+    x_community:["Find any home", " and get directions, plus buses and helpful contacts."],
+    x_market:["Sell, give away or lend", " things to neighbors. Commons isn't part of the deal."],
+    x_foot:"Make the bottom bar yours in ", x_foot_link:"My Home → Account",
+    t_commons:"Commons", t_home:"My Home", t_admin:"Organizer", t_commons_aria:"Commons home",
+    foot:"Made by neighbors, for neighbors",
+    s_home:"Commons home", s_acct:"My Home → Account → Bottom bar", s_lang:"Arabic"
+  },
+  ar: {
+    brand:"كومنز الجبيل", lang:"EN", who:"فيلا 12 · عين المها",
+    fy:"يخصّك", explore:"استكشف", explain:"ماذا يمكنك أن تفعل هنا",
+    open:"سيفتح: {x}",
+    k_missing:"مفقود بالقرب منك", k_todo:"بانتظارك", k_event:"التسجيل مفتوح", k_booking:"حجزك القادم",
+    missing_t:"بسكويت، قط برتقالي", missing_m:"شوهد آخر مرة قرب سوق الجبيل · قبل ساعتين", missing_chip:"مفقود",
+    missing_go:"الحيوانات الأليفة ← بسكويت",
+    todo_t:"3 بلاغات عن قطط ضالة بانتظارك", todo_m:"قطط المجتمع · أقدمها من الأمس",
+    todo_go:"قطط المجتمع ← البلاغات",
+    event_t:"حق الليلة · السبت 23 يناير", event_m:"لم تسجّل فيلا 12 بعد.", event_chip:"يُغلق الجمعة 15 يناير",
+    event_go:"الفعاليات ← حق الليلة ← التسجيل",
+    book_t:"ملعب كرة القدم 2 · غداً", book_m:"6:00–7:00 مساءً · سيف الجبيل",
+    book_go:"الحجوزات ← حجوزاتي",
+    empty_t:"لا شيء يحتاجك الآن.",
+    empty_m:"تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم والحيوانات المفقودة بالقرب منك.",
+    empty_m_org:"تظهر هنا الفعاليات المفتوحة للتسجيل وحجزك القادم والحيوانات المفقودة بالقرب منك ومهامك كمنظّم.",
+    new_chip:"جديد",
+    m_events:"الفعاليات", m_bookings:"الحجوزات", m_pets:"الحيوانات الأليفة", m_cats:"قطط المجتمع", b_cats:"القطط", m_community:"المجتمع", m_market:"السوق",
+    r_events:"احتفالات الحي", r_bookings:"الملاعب الرياضية", r_pets:"حيوانات الجبيل",
+    d_events:"فعاليات المجتمع على الخريطة", d_bookings:"احجز الملاعب", d_pets:"دليل حيوانات الحي الأليفة",
+    d_cats:"الإطعام والرعاية وسجل القطط", d_community:"اعثر على أي منزل واحصل على الاتجاهات", d_market:"بيع وشراء وإهداء وإعارة",
+    l_events:"حق الليلة: التسجيل مفتوح", l_bookings:"3 مواعيد متاحة الليلة", l_pets:"حيوان أليف مفقود",
+    l_cats:"أُطعمت 12 قطة هذا الأسبوع", l_community:"214 منزلاً على الخريطة", l_market:"8 إعلانات جديدة",
+    x_events:["سجّل منزلك", " في حق الليلة وفعاليات المجتمع الأخرى، وشاهد كل المنازل المشاركة على الخريطة."],
+    x_bookings:["احجز ملعباً", " بضغطات قليلة؛ تبقى حجوزاتك في «حجوزاتي»."],
+    x_pets:["أضف حيوانك الأليف،", " أو أبلغ عن حيوان مفقود، أو أخبر جارك أنك رأيت حيوانه."],
+    x_cats:["ساعد قطط المجتمع:", " أبلغ عن قطة ضالة، وشارك في جولات الإطعام، وتابع رعاية كل قطة."],
+    x_community:["اعثر على أي منزل", " واحصل على الاتجاهات، مع مواعيد الحافلات وأرقام مفيدة."],
+    x_market:["بِع أو أهدِ أو أعِر", " أغراضك للجيران. كومنز ليس طرفاً في الصفقة."],
+    x_foot:"خصّص الشريط السفلي من ", x_foot_link:"منزلي ← الحساب",
+    t_commons:"كومنز", t_home:"منزلي", t_admin:"التنظيم", t_commons_aria:"الصفحة الرئيسية لكومنز",
+    foot:"من الجيران، للجيران",
+    s_home:"الصفحة الرئيسية", s_acct:"منزلي ← الحساب ← الشريط السفلي", s_lang:"English"
+  }
+};
+
+var S = { lang:"en", role:"res", bar:"A", fy:"full", names:"std", tiles:"desc" };
+function t(k){ return T[S.lang][k]; }
+function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+function modName(k){ return S.names === "renamed" && T[S.lang]["r_" + k] ? t("r_" + k) : t("m_" + k); }
+
+/* ---- the screen ---- */
+function forYou(){
+  if (S.fy === "empty") {
+    return '<div class="fyempty">' + CHECK + '<div><b>' + esc(t("empty_t")) + '</b><p>' +
+      esc(t(S.role === "org" ? "empty_m_org" : "empty_m")) + '</p></div></div>';
+  }
+  var cards = [
+    { cls:"missing", ic:"pets", k:"k_missing", ti:"missing_t", m:"missing_m", chip:'<span class="chip miss">' + esc(t("missing_chip")) + '</span>', go:"missing_go" },
+    S.role === "org" ? { cls:"todo", ic:"tools", k:"k_todo", ti:"todo_t", m:"todo_m", go:"todo_go" } : null,
+    { cls:"", ic:"events", k:"k_event", ti:"event_t", m:"event_m", chip:'<span class="chip warn">' + esc(t("event_chip")) + '</span>', go:"event_go" },
+    { cls:"", ic:"bookings", k:"k_booking", ti:"book_t", m:"book_m", go:"book_go" }
+  ].filter(Boolean);
+  return '<ul class="foryou">' + cards.map(function(c){
+    return '<li><button type="button" class="fy ' + c.cls + '" data-go="' + esc(t(c.go)) + '">' +
+      '<span class="badge">' + icon(c.ic, 22) + '</span>' +
+      '<span class="txt"><span class="kicker">' + esc(t(c.k)) + '</span><b dir="auto">' + esc(t(c.ti)) + '</b>' +
+      '<span class="meta">' + esc(t(c.m)) + '</span>' + (c.chip ? '<span class="chips">' + c.chip + '</span>' : '') + '</span>' +
+      CHEV + '</button></li>';
+  }).join("") + '</ul>';
+}
+
+var MODS = [
+  { k:"events", ic:"events" }, { k:"bookings", ic:"bookings" }, { k:"pets", ic:"pets", alert:true },
+  { k:"cats", ic:"cats" }, { k:"community", ic:"community" }, { k:"market", ic:"market", isNew:true }
+];
+function tiles(){
+  return '<ul class="tiles">' + MODS.map(function(m){
+    var line = S.tiles === "live"
+      ? '<small class="live' + (m.alert ? ' alert' : '') + '"><span class="dot"></span>' + esc(t("l_" + m.k)) + '</small>'
+      : '<small>' + esc(t("d_" + m.k)) + '</small>';
+    return '<li><button type="button" class="tile" data-go="' + esc(modName(m.k)) + '">' +
+      '<span class="row1">' + icon(m.ic, 24) + (m.isNew ? '<span class="chip new">' + esc(t("new_chip")) + '</span>' : '') + '</span>' +
+      '<b dir="auto">' + esc(modName(m.k)) + '</b>' + line + '</button></li>';
+  }).join("") + '</ul>';
+}
+
+function explain(){
+  var rows = [["events","x_events"],["bookings","x_bookings"],["pets","x_pets"],["cats","x_cats"],["community","x_community"],["market","x_market"]];
+  return '<div class="explain"><ul>' + rows.map(function(r){
+    var x = t(r[1]);
+    return '<li>' + icon(r[0], 20) + '<div><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></div></li>';
+  }).join("") + '</ul><p class="foot">' + esc(t("x_foot")) +
+    '<button type="button" data-go="' + esc(t("s_acct")) + '">' + esc(t("x_foot_link")) + '</button>.</p></div>';
+}
+
+/* Bar contents. A (today, nav.js): Commons is one of the chosen buttons (4 for residents, 3 for organizers),
+   then Organizer (organizers), then My Home. B: a fixed icon-only Commons button first; chosen slots unchanged,
+   so the slot Commons used is refilled by the next module in the default order. */
+function barItems(){
+  var chosen = S.bar === "A" ? ["commons","events","bookings","pets","cats"] : ["events","bookings","pets","cats"];
+  chosen = chosen.slice(0, S.role === "org" ? 3 : 4);
+  var items = chosen.map(function(k){
+    if (k === "commons") return { k:k, ic:"mark", label:t("t_commons"), go:t("s_home"), current:true };
+    var lab = k === "cats" ? t("b_cats") : modName(k);   /* the bar uses the short name (api.js JC_MOD_NAME: feat_cats) */
+    return { k:k, ic:k, label:lab, go:modName(k) };
+  });
+  if (S.role === "org") items.push({ k:"admin", ic:"tools", label:t("t_admin"), go:t("t_admin") });
+  items.push({ k:"home", ic:"house", label:t("t_home"), go:t("t_home") });
+  if (S.bar === "B") items.unshift({ k:"commons", ic:"mark", fixed:true, label:"", go:t("s_home"), current:true });
+  return items;
+}
+function bar(){
+  return '<nav class="tabbar" id="tabbar" aria-label="' + (S.lang === "ar" ? "القائمة الرئيسية" : "Main") + '">' +
+    barItems().map(function(it){
+      if (it.fixed) return '<button type="button" class="fixed" aria-label="' + esc(t("t_commons_aria")) + '" aria-current="page" data-go="' + esc(it.go) + '">' +
+        icon("mark", 20) + '</button><span class="sep" aria-hidden="true"></span>';
+      return '<button type="button" data-go="' + esc(it.go) + '"' + (it.current ? ' aria-current="page"' : '') + '>' +
+        icon(it.ic, 20) + '<span dir="auto">' + esc(it.label) + '</span></button>';
+    }).join("") + '</nav>';
+}
+
+function render(){
+  var ph = document.getElementById("phone");
+  ph.setAttribute("dir", S.lang === "ar" ? "rtl" : "ltr");
+  ph.setAttribute("lang", S.lang);
+  document.getElementById("screen").innerHTML =
+    '<main>' +
+      '<div class="top"><span class="brand">' + MARK_FULL + '<b>' + esc(t("brand")) + '</b></span>' +
+        '<button type="button" class="lang" data-lang="1">' + esc(t("lang")) + '</button></div>' +
+      '<p class="who">' + esc(t("who")) + '</p>' +
+      '<h2 class="group">' + esc(t("fy")) + '</h2>' + forYou() +
+      '<h2 class="group">' + esc(t("explore")) + '</h2>' + tiles() +
+      '<h2 class="group">' + esc(t("explain")) + '</h2>' + explain() +
+      '<footer>' + esc(t("foot")) + '</footer>' +
+    '</main>' + bar();
+  fitBar();
+  document.querySelectorAll(".seg").forEach(function(g){
+    g.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", String(S[g.dataset.ctl] === b.dataset.v)); });
+  });
+}
+
+/* tabbar.css + nav.js: a label that would be cut at 11px gets smaller text (and a 3rd line). Then report it. */
+function fitBar(){
+  var nav = document.getElementById("tabbar");
+  var spans = nav.querySelectorAll("button span");
+  var tight = [];
+  spans.forEach(function(s){ s.classList.remove("tight"); if (s.scrollHeight > s.clientHeight + 1) { s.classList.add("tight"); tight.push(s.textContent); } });
+  /* a word wider than its button is split mid-word (overflow-wrap:anywhere): "Booking/s" */
+  var cv = document.createElement("canvas").getContext("2d"), broken = [];
+  spans.forEach(function(s){
+    var cs = getComputedStyle(s); cv.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+    if (s.textContent.split(/\s+/).some(function(w){ return cv.measureText(w).width > s.clientWidth + 0.5; })) broken.push(s.textContent);
+  });
+  var btns = nav.querySelectorAll("button");
+  var widths = Array.prototype.map.call(btns, function(b){ return b.classList.contains("fixed") ? Infinity : Math.round(b.getBoundingClientRect().width); });
+  var min = Math.min.apply(null, widths);
+  document.getElementById("barstat").innerHTML =
+    '<div><b>' + btns.length + ' buttons</b> in the bar' + (btns.length > 5 ? ' <span class="bad">(over Apple\'s 3–5)</span>' : '') + '</div>' +
+    '<div>Narrowest labelled button: <b>' + min + ' px</b>' + (min < 56 ? ' <span class="bad">(tight)</span>' : '') + '</div>' +
+    '<div>Labels shrunk to 9.5 px: ' + (tight.length ? '<span class="bad">' + tight.map(esc).join(", ") + '</span>' : 'none') + '</div>' +
+    '<div>Words split mid-word: ' + (broken.length ? '<span class="bad">' + broken.map(esc).join(", ") + '</span>' : 'none') + '</div>';
+}
+
+var toastTimer;
+function toast(x){
+  var el = document.getElementById("toast");
+  el.textContent = t("open").replace("{x}", x);
+  el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("on"); }, 1800);
+}
+
+document.addEventListener("click", function(e){
+  var seg = e.target.closest(".seg button");
+  if (seg) { S[seg.parentNode.dataset.ctl] = seg.dataset.v; render(); return; }
+  if (e.target.closest("[data-lang]")) { S.lang = S.lang === "en" ? "ar" : "en"; render(); return; }
+  var go = e.target.closest("[data-go]");
+  if (go) toast(go.dataset.go);
+});
+render();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBar);
+</script>
+</body>
+</html>
