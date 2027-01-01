@@ -492,6 +492,11 @@ Make residents' pet pages richer and more fun now that strays leave Pets. Sequen
 - Content is the programme's to write; Claude can draft from their existing guidance for review.
 - **Planned 2026-12-30:** `docs/plans/CC-8-plan.md`: ✓ CC-8a database (live 2026-12-30, `CC-8a-contract.md`) → ✓ CC-8b the Info reader and editor shared (#274) → ✓ CC-8c the tab (#279, live 2026-12-31, `CC-8c-contract.md`). A coordinator's own number may be shown "if that person agreed" (Zeeshan 2026-12-30).
 
+### Cats: a playbook for coordinators and volunteers  ·  content, no code  ·  asked (Zeeshan 2027-01-01)  ·  **proposed: before the first volunteer gets a role**
+- **Asked:** "Is there enough in the help files for cat coordinators and volunteers to know what to do or should [we] still have a separate playbook for the prescribed way to use the module and help them [understand] the data model?"
+- **Found (read 2027-01-01):** Help → Community Cats says who can do what and where the buttons are. It doesn't say the agreed way of working: when something is a visit, a sighting, an incident or a report; what each status, stage and ID means; how to avoid and merge duplicates; what residents can see.
+- **Proposed (Claude), for Zeeshan to confirm:** yes, a playbook, as "Programme Only" pages in Cats → Protocols (CC-8), so it is in the app, the coordinators can change it, and residents don't see it. Claude drafts from the live app, the coordinators correct it. The draft is kept with the private files, never in this public repository. Help stays about the buttons and links to Protocols (`LAUNCH-legal-help.md`, H5).
+
 ### Cats: road incidents, new colonies, one map with layers  ·  idea (programme coordinator, 2026-11-20)
 **The asks (her words, paraphrased):** (1) pin where cats are found **hit or dead on community roads**: many are run
 over, alive, and need expensive vet care; it is a traffic-safety issue too. She wants it as a programme metric so
@@ -565,7 +570,8 @@ delete account"); a delete by hand in the Supabase dashboard skips it (Stack Man
 - An encoded comma in an account email could add a second recipient when an admin taps the link (`fbExtrasHtml`, `admin/views.js`).
   Check first whether sign-up accepts such an address. Small.
 
-### Residents' road-incident list: revisit its rows  ·  app  ·  found 2026-12-08 (IM-4 PR #19)
+### Residents' road-incident list: revisit its rows  ·  app  ·  found 2026-12-08 (IM-4 PR #19)  ·  ✓ done 2027-01-01 (RIL)
+- **Chosen (Zeeshan 2027-01-01): B, record rows**, one line each: outcome, then the day, as a cat's status history. Review `docs/qa/ril-review-2027-01-01.md`.
 - The plan (IM-incident-map, IM-4 Prior art) named NEW `ul.care` record rows for the residents' dated incident list under
   the Stations map; IM-4 shipped it on the shared dated-entry list (`jcEntriesHtml`: day as the meta line, the outcome
   as the body) to match the Pet page's Sightings rows (evaluator round 1 #7). Zee parked the choice here rather than
