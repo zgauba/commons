@@ -74,6 +74,7 @@ Object.assign(JC_HELP.text, {
         { id: "app", h: "Save Commons as an app", b: [
           ["ul", [
             "Commons works in your browser, and works better as an app on your Home Screen.",
+            "Commons isn't in the App Store or Google Play. You save it from your browser.",
             ["As an app:", [
               "It gets its own icon and opens like an app.",
               "On iPhone, notifications only work from the app." ]],
@@ -154,6 +155,7 @@ Object.assign(JC_HELP.text, {
         { id: "app", h: "احفظ كومنز كتطبيق", b: [
           ["ul", [
             "يعمل كومنز في المتصفح، ويعمل بشكل أفضل كتطبيق على شاشتك الرئيسية.",
+            "كومنز غير موجود في App Store أو Google Play. تحفظه من متصفحك.",
             ["كتطبيق:", [
               "له أيقونته الخاصة ويُفتح كأي تطبيق.",
               "على الآيفون لا تعمل الإشعارات إلا من التطبيق." ]],
