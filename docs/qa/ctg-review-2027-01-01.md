@@ -1,0 +1,27 @@
+# CTG: solved problems, TNVR history, team note, the vet date's name. Review, 2027-01-01
+
+Contract: `docs/plans/CTG-contract.md`. Tier 3 (database, who may read what). Reviewers: database, security, code.
+
+## Findings
+
+| # | From | Severity | Finding | Disposition |
+|---|---|---|---|---|
+| 1 | Database | Low | The first TNVR lines of merged records had no order between them | **Fixed:** by their own day; `s105` T17 |
+| 2 | Database | Low | Only `jc_cat_save` writes the history; a later import by direct SQL would add none | **Accepted:** the import into `jubail` is done; noted in the roadmap |
+| 3 | Database | Low | No index on `solved_by` and `logged_by` | **Accepted:** small tables, same as every other such column |
+| 4 | Database, security | Low | A merged record's note can only be changed after Undo Merge | **Accepted:** as every field of a merged record; noted in the roadmap |
+| 5 | Security | Low | No line for the Privacy Policy | **Fixed:** H22 in `LAUNCH-legal-help.md` |
+
+Also fixed: Arabic dates in the history lists read in the wrong order (an older fault, in the list this change shares).
+
+## Tests
+
+| What | Result |
+|---|---|
+| Rehearsal on the copy | PASS, 10,324 checks (35 new), 105 test files; data probe passed |
+| Undo on the same copy | Functions, grants, triggers, columns and constraints as in a snapshot from before |
+| Browser, one local run of `cats.spec.js` (`mobile`) | 166 passed |
+| Live before the apply | `compare_live.sh --without`: 2557 the same, 0 unexplained |
+| Live after the apply | 2578 the same, 0 unexplained; history row 1; 35 cats with a stage, 35 lines |
+| Security advisors | One per kind of notice, no new kind |
+| Pictures, today and new, 375 px, EN and AR | `docs/qa/ctg/`: looked at |
