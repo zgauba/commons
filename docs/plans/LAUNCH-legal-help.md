@@ -29,7 +29,7 @@
 | # | Change | From |
 |---|---|---|
 | T1 | Nothing known yet. Read them once against the finished app; if the text changes, move the date | R8 |
-| T2 | "One account per person" (`content-terms.js`) isn't true of the person who runs Commons, who holds one per community, each with its own email address. Residents still have one. Reword, or decide it stays as it is | MCO |
+| T2 | "One account per person" (`content-terms.js`) isn't true of the person who runs Commons, who holds one per community. **Agreed (Zeeshan, 2027-01-01):** "**One account per person in each community.**" The version and date move with it | MCO |
 
 ## Help (English and Arabic)
 
