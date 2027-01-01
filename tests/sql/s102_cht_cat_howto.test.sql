@@ -97,6 +97,13 @@ begin
   perform pg_temp.s102_t('H23 a programme with only its own pages gets nothing', pg_temp.s102_pages(own), 'Ours:p');
   begin insert into jc_cat_howto_defaults values (31, 'X', 'X', 'X', 'X', 'X', 'X'); r := 'stored'; exception when check_violation then r := 'refused'; end;
   perform pg_temp.s102_t('H24 never more than 30', r, 'refused');
+  update jc_communities set modules = modules || '{"pets":{"enabled":true}}' where id = d;
+  perform pg_temp.s102_t('H25 Cats on already, without pages: another section''s switch adds nothing', pg_temp.s102_pages(d), '');
+  delete from jc_cat_protocols where community_id = a;
+  v := pg_temp.s102_do(ad, $q$select public.jc_admin_module_set('cats', false)$q$);
+  perform pg_temp.s102_t('H26 the app''s own switch, off', (v::jsonb #>> '{cats,enabled}') || pg_temp.s102_pages(a), 'false');
+  v := pg_temp.s102_do(ad, $q$select public.jc_admin_module_set('cats', true)$q$);
+  perform pg_temp.s102_t('H27 and on, by a community admin', (v::jsonb #>> '{cats,enabled}') || ' ' || pg_temp.s102_pages(a), 'true H1:p* H2:p* H3:p*');
   perform set_config('jc_test.checks', (coalesce(nullif(current_setting('jc_test.checks', true), ''), '0')::int + current_setting('s102.k')::int)::text, true);
   raise notice 's102_cht_cat_howto: % checks passed', current_setting('s102.k');
 end $t$;

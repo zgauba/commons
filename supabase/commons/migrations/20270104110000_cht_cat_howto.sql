@@ -31,6 +31,7 @@ create function jc_private.cat_howto_add() returns trigger
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
+  if tg_op = 'UPDATE' and old.modules #>> '{cats,enabled}' = 'true' then return null; end if;   -- Cats was on already: another section's switch
   -- the community's row is locked by the statement that fired this, and jc_cat_protocol_save locks it before adding: never both
   if not exists (select 1 from jc_cat_protocols where community_id = new.id) then
     insert into jc_cat_protocols (community_id, audience, howto, sort, title_en, title_ar, line_en, line_ar, body_en, body_ar)

@@ -1,6 +1,7 @@
 -- TARGET PROJECT: JubailCommons (qrpxfssdeeuzmsmlbtbu) — NEVER SignalPost.
 -- Undo of 20270104110000_cht_cat_howto.sql. The pages stay, as ordinary programme pages; the stored defaults and the marks are lost
 -- (the texts are in the private folder). The app says "Programme Only" again by itself.
+-- Run it before CC-8a's undo: with the pages table gone, this trigger would stop Cats from being switched on.
 set local lock_timeout = '5s';
 
 create or replace function public.jc_cat_protocol_json(p public.jc_cat_protocols, p_reader text) returns jsonb
