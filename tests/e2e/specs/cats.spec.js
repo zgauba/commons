@@ -8,7 +8,7 @@ const { settle } = require("./settle");
 const placeholder = require("./placeholder");
 const readsLtr = require("./reads-ltr");
 const { adminBackend, signIn, tapWhenStill } = require("./backends");
-const { protocolsRpc, protocolsTrip, PROTOCOLS, pid } = require("./protocols-backend");
+const { protocolsRpc, protocolsTrip, PROTOCOLS, pid, page: proPage } = require("./protocols-backend");
 
 const CATS_ON = Object.assign({}, CONFIG, { modules: Object.assign({}, CONFIG.modules, { cats: { enabled: true } }) });
 const TOKEN = "INVITEtoken_abcdefghij12";
@@ -553,6 +553,40 @@ test("Protocols: an add that never arrived, and someone else's page with its nam
   await expect(page.locator("#msg")).toHaveText("Saved.");
   expect(sent()).toMatchObject([{ p_id: null, p_seen: null, p_page: { title_en: "My page (sample)" } }]);
   expect(JSON.stringify(named(NEW)[0])).toBe(was);
+});
+
+// CHT: the pages Commons supplies say so instead of "Programme Only", also after a coordinator renamed and moved one
+for (const [lang, howto, own] of [["en", "Commons How To", "Programme Only"], ["ar", "دليل كومنز", "للبرنامج فقط"]]) test(`Protocols: Commons' own pages are marked, ${lang}`, async ({ page }) => {
+  const HOWTO = [["How one (sample)", true, "programme"], ["Ours (sample)", false, "programme"], ["How two (sample)", true, "everyone"]]
+    .map(([title_en, mark, audience], n) => proPage({ id: pid(300 + n), sort: n + 1, title_en, howto: mark, audience, body_en: "Sample text." }));
+  const scopes = ["cats"], b = protocolsRpc(scopes, { pages: HOWTO });
+  await stubBackend(page, { rpc: Object.assign(member(scopes), b.rpc) });
+  await page.addInitScript((l) => { try { localStorage.setItem("jc_lang", l); } catch (e) {} }, lang);
+  await signIn(page);
+  await page.goto("cats/?tab=protocols");
+  const row = (n) => page.locator("#caPro .setrow").nth(n).locator(".head .chip");
+  await expect(row(0)).toHaveText(howto);
+  await expect(row(1)).toHaveText(own);
+  await expect(page.locator("#caPro .setrow").nth(2)).toBeVisible();
+  await expect(row(2)).toHaveCount(0);                                       // for everyone: no label, wherever it came from
+  await page.locator("#caPro .setrow").first().click();
+  await expect(page.locator("#view [data-programme]")).toHaveText(howto);
+  await page.locator("#jcBackBtn").click();
+  await page.locator("#caProEdit").click();
+  const ci = (n) => page.locator(`[data-ci="${pid(300 + n)}"]`);
+  await expect(ci(0).locator("[data-programme]")).toHaveText(howto);
+  await expect(ci(1).locator("[data-programme]")).toHaveText(own);
+  await page.locator(`[data-ciedit="${pid(300)}"]`).click();
+  await page.locator("#ci_title_en").fill("Renamed (sample)");
+  await page.locator("#ciSave").click();
+  await expect(ci(0)).toContainText("Renamed (sample)");
+  await page.locator(`[data-ciup="${pid(301)}"]`).click();
+  await expect(page.locator("#ciList > li").nth(1)).toContainText("Renamed (sample)");
+  await expect(ci(0).locator("[data-programme]")).toHaveText(howto);
+  scopes[0] = "cats_vol";                                                    // and as a volunteer reads it
+  await page.goto("cats/?tab=protocols");
+  await expect(page.locator("#caPro .setrow .nm")).toHaveText(["Ours (sample)", "Renamed (sample)", "How two (sample)"]);
+  await expect(row(1)).toHaveText(howto);
 });
 
 // a coordinator refused while writing: still a volunteer = the volunteer's pages; the account can't be read = the residents'
@@ -2925,7 +2959,7 @@ test("IM-4 residents: pins and the list show the day and outcome only", async ({
   await expect(page.locator("#caMapCount")).toHaveText("2 incidents");
   expect(sink.pub).toEqual([{ p_days: 90 }]);
   const d1 = await page.evaluate(() => dateText("2026-12-05")), d2 = await page.evaluate(() => dateText("2026-12-01"));
-  await expect(page.locator("#caIncList li .meta")).toHaveText([d1, d2]);
+  await expect(page.locator("ul.care#caIncList li .st")).toHaveText([d1, d2]);
   await expect(page.locator("#caIncList li [data-iout-row]")).toHaveText(["Killed", "Near Miss"]);
   const pins = page.locator("#caMap .pin.caInc");
   await expect(pins).toHaveCount(2);

@@ -272,7 +272,7 @@ export function build(r: Reader, o: { images?: string; htmlPieces?: number; text
   const heading = r.how === "weekly" ? t.weekly : t.daily, nums = { n: String(count), h: heading };
   const sub = put(t.sub[one], nums), own = (what: string) => `${open("/email/")}#${r.code}-${what}-${lang}-${r.how}`;   // read by commons/email/email.js
   const why = r.how === "weekly" ? put(t.why_weekly, { day: t.fullDays[r.day!] }) : t.why_daily;
-  const feet: [string, string][] = [[t.choose, open("/home/?tab=app") + "#notifications"], [t.language, own("lang")],
+  const feet: [string, string][] = [[t.choose, open("/home/?tab=app") + "#digest"], [t.language, own("lang")],
     ...(r.how === "daily" ? [[t.less, own("weekly")] as [string, string]] : []), [t.stop, own("stop")]];
 
   for (;;) {
