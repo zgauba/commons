@@ -84,7 +84,7 @@ begin
   select * into w from jc_cat_vet_visits where id = p_visit and hidden_at is null;
   if not found or not w.done && array['sterilisation', 'microchip'] then return; end if;
   for k in select c.id, c.sterilised, c.sterilised_source, c.chip from jc_cats c
-            where c.id in (select cat_id from jc_cat_vet_cats where visit_id = p_visit) order by c.id for update loop
+            where c.id in (select cat_id from jc_cat_vet_cats where visit_id = p_visit) order by c.id for no key update loop
     if 'sterilisation' = any (w.done) and k.sterilised <> 'yes' then
       update jc_cat_vet_cats set old_sterilised = k.sterilised, old_sterilised_source = k.sterilised_source
        where visit_id = p_visit and cat_id = k.id;
@@ -98,26 +98,38 @@ begin
 end;
 $$;
 
+-- does another visible visit prove it on a record merged with this one? Its page counts those visits too, so the cat stays as it is
+create function jc_private.cat_vet_family(p_cat uuid, p_visit uuid, p_done text) returns boolean
+language sql stable security definer set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1 from jc_cats me join jc_cats c on coalesce(c.merged_into, c.id) = coalesce(me.merged_into, me.id) and c.id <> me.id
+      join jc_cat_vet_cats vc on vc.cat_id = c.id join jc_cat_vet_visits w on w.id = vc.visit_id
+     where me.id = p_cat and w.id <> p_visit and w.hidden_at is null and p_done = any (w.done));
+$$;
+
 -- the visit was hidden. Changed since = no longer exactly what the visit wrote: another source, a chip number added, another answer
 create function jc_private.cat_vet_undo(p_visit uuid) returns void
 language plpgsql security definer set search_path = public, pg_temp
 as $$
 declare v_clinic text; k record; n record;
 begin
+  -- every cat of the visit first, changed by it or not: another visit being hidden right now may be handing its "before" to this one
+  perform 1 from jc_cats where id in (select cat_id from jc_cat_vet_cats where visit_id = p_visit) order by id for no key update;
   select clinic into v_clinic from jc_cat_vet_visits where id = p_visit;
   for k in select c.id, c.sterilised, c.sterilised_source, c.chip, c.chip_number, vc.old_sterilised, vc.old_sterilised_source, vc.old_chip
              from jc_cats c join jc_cat_vet_cats vc on vc.cat_id = c.id
             where vc.visit_id = p_visit and (vc.old_sterilised is not null or vc.old_chip is not null)
-            order by c.id for update of c loop
+            order by c.id loop
     if k.old_sterilised is not null and k.sterilised = 'yes' and k.sterilised_source is not distinct from v_clinic then
       select w.id, w.clinic into n from jc_cat_vet_visits w join jc_cat_vet_cats vc on vc.visit_id = w.id
        where vc.cat_id = k.id and w.id <> p_visit and w.hidden_at is null and 'sterilisation' = any (w.done)
        order by w.visited_on, w.logged_at, w.id limit 1;
       if found then
         update jc_cat_vet_cats set old_sterilised = k.old_sterilised, old_sterilised_source = k.old_sterilised_source
-         where visit_id = n.id and cat_id = k.id;
+         where visit_id = n.id and cat_id = k.id and old_sterilised is null;      -- its own "before" is newer
         update jc_cats set sterilised_source = n.clinic, updated_at = now(), updated_by = auth.uid() where id = k.id;
-      else
+      elsif not jc_private.cat_vet_family(k.id, p_visit, 'sterilisation') then
         update jc_cats set sterilised = k.old_sterilised, sterilised_source = k.old_sterilised_source,
                            updated_at = now(), updated_by = auth.uid() where id = k.id;
       end if;
@@ -127,8 +139,8 @@ begin
        where vc.cat_id = k.id and w.id <> p_visit and w.hidden_at is null and 'microchip' = any (w.done)
        order by w.visited_on, w.logged_at, w.id limit 1;
       if found then
-        update jc_cat_vet_cats set old_chip = k.old_chip where visit_id = n.id and cat_id = k.id;
-      else
+        update jc_cat_vet_cats set old_chip = k.old_chip where visit_id = n.id and cat_id = k.id and old_chip is null;
+      elsif not jc_private.cat_vet_family(k.id, p_visit, 'microchip') then
         update jc_cats set chip = k.old_chip, updated_at = now(), updated_by = auth.uid() where id = k.id;
       end if;
     end if;
@@ -136,7 +148,7 @@ begin
   update jc_cat_vet_cats set old_sterilised = null, old_sterilised_source = null, old_chip = null where visit_id = p_visit;
 end;
 $$;
-revoke all on function jc_private.cat_vet_apply(uuid), jc_private.cat_vet_undo(uuid) from public, anon, authenticated, service_role;
+revoke all on function jc_private.cat_vet_apply(uuid), jc_private.cat_vet_undo(uuid), jc_private.cat_vet_family(uuid, uuid, text) from public, anon, authenticated, service_role;
 
 create or replace function public.jc_cat_vet_add(p_fields jsonb) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp
@@ -205,7 +217,7 @@ begin
   end if;
   v_shared := coalesce((p_fields ->> 'shared')::boolean, false);
   if v_shared and v_inv is null and v_url is null then raise exception 'NO_INVOICE'; end if;
-  -- cats: 1–60 distinct uuids of this community, not merged. CVP: locked for update (they may change below), in one order
+  -- cats: 1–60 distinct uuids of this community, not merged. CVP: locked as for a change (they may change below), in one order
   begin
     select coalesce(array_agg(distinct x::uuid), '{}') into v_cats from jsonb_array_elements_text(p_fields -> 'cats') x;
   exception when others then raise exception 'BAD_CAT';
@@ -214,7 +226,7 @@ begin
   if cardinality(v_cats) > 60
      -- security L2: lock the cats so a merge can't land between this check and the insert
      or (select count(*) from (select 1 from jc_cats where id = any (v_cats) and community_id = v_comm and merged_into is null
-                                 order by id for update) x) <> cardinality(v_cats) then
+                                 order by id for no key update) x) <> cardinality(v_cats) then
     raise exception 'BAD_CAT';
   end if;
   perform jc_rate_take(auth.uid(), 'cat_log', 60, interval '1 hour');
