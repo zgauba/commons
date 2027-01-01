@@ -8,8 +8,8 @@ The steps are in `docs/plans/DIG-b4-contract.md` (K0 to K6) and `docs/plans/DIG-
 | K0 | `news.commons.ae` verified, open and click tracking off. Zeeshan saw the same on Resend's page |
 | Date of a list | 1 segment, 1 with a date the program reads: pass |
 | K1, with Zeeshan's yes | Sent through the live program's own `sendCode`. An address that isn't blocked: 404 as expected. Sent: 200. It arrived. The answer carries the daily count, but it said 0 right after this email: one behind, or slow. Harmless for the limit: the program stops at 70 of 100 |
-| K2 | **Open:** needs Zeeshan's yes |
-| K3 | **Open:** Resend holds no blocked address yet, so there is nothing to look up. Again after K2 |
+| K2, with Zeeshan's yes | One code email to Resend's returned-mail address. The message came back within seconds and was stored as a returned **code** (`what = code`), to be kept 32 days; nobody held, no alarm. The daily count said 1, so it holds the emails before this one |
+| K3 | Resend doesn't block its own test address after a bounce, so it was blocked by hand, looked up, and unblocked: 200 while blocked, 404 after. The program's own `sendCode` answered "blocked" and sent nothing |
 | K4 | An address that has a contact: 201, the same contact, and the new mark shows in the look-up and in the full list. Deleted and made again: the old id comes back, as seen in b1; the program expects that (`run.ts`, `morning.test.mjs`) |
 | K5 | 31 of 31 values written, 31 of 31 cleared. The 31 value names now exist at Resend, as the program needs |
 | Afterwards | 0 contacts at Resend; on our side 0 contacts, 0 runs, no new alarm |
