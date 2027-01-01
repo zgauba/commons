@@ -4,6 +4,7 @@ Status: written 2027-01-01, before any code. Tier 3 (a migration). Plan: none ap
 ## Zeeshan's words, 2027-01-01
 - "Yes draft the 6 pages and add them to the app -- I can always tell the coordinator to edit as needed"
 - "Instead of Programme Only ... can we have "Commons How To" as the pill label? It'll act as the default for any new community cat Programme"
+- "And coordinators can edit, rename the title, and change the order of the protocol pages?"
 
 Today: the six pages are live in `jubail` (added 2027-01-01), each with the pill "Programme Only". Another community would start with none.
 
@@ -13,27 +14,30 @@ Today: the six pages are live in `jubail` (added 2027-01-01), each with the pill
 | 1 | **The pill:** on the six pages, in the Protocols list, on the page and in Edit Pages, the pill says "Commons How To" (Arabic: «دليل كومنز») instead of "Programme Only" | `cats.spec.js`, EN and AR; pictures EN and AR, phone size, in `docs/qa/cht/` | |
 | 2 | **Only those pages:** a programme page the coordinators write themselves still says "Programme Only". A how-to page a coordinator opens to everyone has no pill, as any page for everyone today | `cats.spec.js`; SQL test | |
 | 3 | **The default for a new programme:** when a community gets Cats for the first time (a new community with Cats on, or Cats switched on later) and has no Protocols pages, it gets the six pages, EN and AR, in order, programme only | SQL test | |
-| 4 | **Nothing is overwritten or doubled:** switching Cats off and on, or any other change to the community, adds nothing when pages exist, hidden ones included; a page a coordinator changed stays as they left it, and keeps its pill | SQL test | |
-| 5 | **Who can read doesn't change:** residents never get these pages, or a sign that they exist; only coordinators and community admins can change them; the function that holds the six texts can't be called by anyone signed in or out | SQL test; `00_grants`; security review | |
-| 6 | The texts in the migration are the six pages live in `jubail`, word for word. They hold no name, phone number, station, place or gate code. `e2e` (Cats on, no pages) gets them too | Compared by script with live; live query after the apply | |
-| 7 | Rehearsal passes, its undo too. Live after the apply equals the copy, and `jubail` still has six pages, each marked | `rehearse.sh`, `compare_live.sh`, live query | |
+| 4 | **Nothing is overwritten or doubled:** switching Cats off and on, or any other change to the community, adds nothing when pages exist, hidden ones included | SQL test | |
+| 5 | **Coordinators can edit, rename and move them:** after a coordinator changes a how-to page's text, its title in both languages and its place in the order, a volunteer reads the new text, title and order, and the pill is still "Commons How To" | SQL test (the three functions); `cats.spec.js` (rename and move in Edit Pages) | |
+| 6 | **Who can read doesn't change:** residents never get these pages, or a sign that they exist; only coordinators and community admins can change them; nobody signed in or out can read or change the stored defaults | SQL test; `00_grants`; security review | |
+| 6a | **The texts fit any community, and stay out of this public repository:** the six defaults name no community, island, village, station, person, phone number or gate code. The repository holds only made-up "(sample)" texts. The defaults are put into the live table from Zeeshan's private folder | A script over the six texts, EN and AR, for those words; a search of the branch's diff for lines of the texts: none | |
+| 6b | `jubail`'s six pages say the same as the defaults (two lines named "the island"; changed only where a page is still as it was added) and carry the mark. `e2e` (Cats on, no pages) gets the six | Live query after the apply, compared with the private file | |
+| 7 | Rehearsal passes, its undo too. Live after the apply equals the copy | `rehearse.sh`, `compare_live.sh`, live query | |
 | 8 | Reviews: 0 critical, 0 high. Help: none, Help doesn't name this pill | `docs/qa/cht-review-2027-01-01.md` | |
 
 ## How
 - `jc_cat_protocols.howto boolean not null default false`. The programme's answer (`jc_cat_protocol_json`) carries it; a resident's doesn't.
-- `jc_private.cat_howto_pages()` holds the six pages; a trigger on `jc_communities` adds them (rows 3, 4).
+- `jc_cat_howto_defaults`, a table no client can reach, holds the default pages; the migration leaves it empty. A trigger on `jc_communities` copies them (rows 3, 4). With nothing in it, nothing is added and Cats still switches on.
+- The texts go in by a one-time data script kept in the private folder, after the migration is live.
 - `protocols.js` `prLabels`: one word differs. `strings/cc8.js`: one new word, EN and AR.
 
 ## Decided (Claude)
-- Decided (Claude): the pill replaces "Programme Only" on Commons' own pages only, not everywhere: a coordinator's page about their own clinic isn't a Commons how-to, and the pill is the only sign of who can read a page.
+- Decided (Claude): the pill replaces "Programme Only" on Commons' own pages only, not everywhere: a coordinator's page about their own clinic isn't a Commons how-to, and the pill is the only sign of who can read a page. On the six pages that sign goes; "Who can read this page?" in the editor still says it.
 - Decided (Claude): in the editor, "Who can read this page?" keeps the choice "Programme Only": it asks who, not where the page came from.
 - Decided (Claude): an edited page keeps the pill: it is still the how-to, made to fit the programme.
 - Decided (Claude): later changes to the defaults don't reach communities that already have them: their coordinators may have changed them.
-- Decided (Claude): the six texts are in this public repository. They are general instructions for the app, like Help, with nothing about Jubail in them.
+- Decided (Claude): the texts stay out of this public repository, as Zeeshan was told when they said yes to the pages. The nightly backup holds them.
 - Decided (Claude): Arabic «دليل كومنز», because «الإرشادات» is already the tab's name.
 
 ## Prior art
 `jc_info_text` and the CC-8a table: REUSE. `prLabels`: EXTEND. Screens to match: Protocols list and page, as they are today.
 
 ## Undo
-The undo file drops the trigger, the function and the column. The pages stay, as ordinary programme pages. The app shows "Programme Only" when the mark is missing.
+The undo file drops the trigger, its function, the defaults table and the column. The pages stay, as ordinary programme pages. The app shows "Programme Only" when the mark is missing.
