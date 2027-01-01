@@ -582,7 +582,7 @@ function catView(){
   var histHtml = function(id, key, list, words){
     return list.length ? '<h2 class="group">' + esc(jcT(key)) + '</h2><ul class="care" id="' + id + '">' + list.map(function(x){
       var w = words(x), d = dateText(x.on) || (x.at ? dayOf(x.at) : ""), note = join([w[1], x.code && x.code !== c.code ? x.code : ""]);
-      return '<li><span class="nm">' + esc(w[0]) + '</span>' + (d ? '<span class="st">⁦' + esc(d) + '⁩</span>' : '') +
+      return '<li><span class="nm">' + esc(w[0]) + '</span>' + (d ? '<span class="st">\u2068' + esc(d) + '\u2069</span>' : '') +
         (note ? '<span class="note" dir="auto">' + esc(note) + '</span>' : '') + '</li>';
     }).join("") + '</ul>' : '';
   };

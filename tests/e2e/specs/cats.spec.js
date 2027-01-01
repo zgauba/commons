@@ -1793,7 +1793,7 @@ for (const lang of ["en", "ar"]) {
   test(`CTG row 4: a coordinator marks a problem as solved, sees the solved ones and takes it back (${lang})`, async ({ page }) => {
     const T = { en: { solve: "Mark as Solved", undo: "Not Solved", ok: "Marked as solved.", back: "Back in the problems to solve.", show: "Show Solved", hide: "Show Unsolved",
       none: "No problems to solve.", noneS: "No solved problems yet.", line: /^Solved · .*2027 · by \u2068?Cora\u2069?$/ },
-    ar: { solve: "تم حلها", undo: "لم تُحل", ok: "سُجّلت المشكلة على أنها محلولة.", back: "عادت إلى المشكلات التي تنتظر الحل.", show: "عرض المحلولة", hide: "عرض غير المحلولة",
+    ar: { solve: "تحديد كمحلولة", undo: "لم تُحل", ok: "سُجّلت المشكلة على أنها محلولة.", back: "عادت إلى المشكلات التي تنتظر الحل.", show: "عرض المحلولة", hide: "عرض غير المحلولة",
       none: "لا مشكلات تنتظر الحل.", noneS: "لا مشكلات محلولة بعد.", line: /^حُلّت · .*Cora/ } }[lang];
     await inLang(page);
     const sink = { activity: [] }, rpc = logBackend(["cats"], sink), solved = { [V1]: false, [V2]: false };
@@ -1863,6 +1863,8 @@ for (const lang of ["en", "ar"]) {
     await expect(page.locator("#caTeam > div")).toHaveText("C-003Limps a little");
     await expect(page.locator("h2.group", { hasText: T[1] })).toHaveCount(1);
     await expect(page.locator("#caTnvrHist .nm")).toHaveText(T[2]);
+    if (lang === "ar") expect(await page.locator("#caTnvrHist .st").first().evaluate((e) => { const r = document.createRange(), t = e.firstChild;   // the day stands right of the month
+      const x = (w) => { const i = t.data.indexOf(w); r.setStart(t, i); r.setEnd(t, i + w.length); return r.getBoundingClientRect().left; }; return x("20 ") > x("2026"); })).toBe(true);
     await expect(page.locator("#caTnvrHist .st")).toHaveCount(3);                                  // the last one's day isn't known: no day
     await expect(page.locator("#caTnvrHist li").nth(0).locator(".note")).toHaveText("Souk station");
     await expect(page.locator("#caTnvrHist li").nth(2).locator(".note")).toHaveText("C-003");

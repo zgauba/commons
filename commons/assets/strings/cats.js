@@ -356,7 +356,7 @@ Object.assign(JC_STRINGS.ar, {
     ca_l_headcount_1: "قطة واحدة شوهدت", ca_l_kittens_1: "صغير واحد",
     ca_l_recognised: "تم التعرف على:", ca_l_problem: "مشكلة", ca_l_linked: "(رُبطت لاحقاً)", ca_l_unid: "لم يُتعرّف عليها بعد",
     ca_l_hidden: "مخفية", ca_l_hide: "إخفاء", ca_l_show: "إظهار مجدداً",
-    ca_l_solve: "تم حلها", ca_l_unsolve: "لم تُحل", ca_l_solved: "حُلّت", ca_l_solved_ok: "سُجّلت المشكلة على أنها محلولة.", ca_l_unsolved_ok: "عادت إلى المشكلات التي تنتظر الحل.",
+    ca_l_solve: "تحديد كمحلولة", ca_l_unsolve: "لم تُحل", ca_l_solved: "حُلّت", ca_l_solved_ok: "سُجّلت المشكلة على أنها محلولة.", ca_l_unsolved_ok: "عادت إلى المشكلات التي تنتظر الحل.",
     ca_l_show_solved: "عرض المحلولة", ca_l_show_unsolved: "عرض غير المحلولة", ca_l_none_problem: "لا مشكلات تنتظر الحل.", ca_l_none_solved: "لا مشكلات محلولة بعد.",
     ca_l_hidden_ok: "تم الإخفاء.", ca_l_shown_ok: "ظهرت مجدداً.",
     ca_l_link_to: "هذه هي", ca_l_link: "ربط", ca_l_unlink_opt: "غير معروفة",
