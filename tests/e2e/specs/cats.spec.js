@@ -2959,7 +2959,7 @@ test("IM-4 residents: pins and the list show the day and outcome only", async ({
   await expect(page.locator("#caMapCount")).toHaveText("2 incidents");
   expect(sink.pub).toEqual([{ p_days: 90 }]);
   const d1 = await page.evaluate(() => dateText("2026-12-05")), d2 = await page.evaluate(() => dateText("2026-12-01"));
-  await expect(page.locator("#caIncList li .meta")).toHaveText([d1, d2]);
+  await expect(page.locator("ul.care#caIncList li .st")).toHaveText([d1, d2]);
   await expect(page.locator("#caIncList li [data-iout-row]")).toHaveText(["Killed", "Near Miss"]);
   const pins = page.locator("#caMap .pin.caInc");
   await expect(pins).toHaveCount(2);
